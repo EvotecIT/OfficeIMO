@@ -14,19 +14,18 @@ namespace PSWriteOffice.Cmdlets.Excel;
 /// <example>
 /// <summary>Apply a built-in theme</summary>
 /// <code>Open-OfficeExcel -Path .\Reports\Q3-Sales.xlsx {
-///     ExcelTheme Minimal
+///     Set-OfficeExcelTheme Minimal
 /// }</code>
 /// <para>Restyles the workbook's cell styles, table styles and charts with the Minimal theme.</para>
 /// </example>
 /// <example>
 /// <summary>Apply the corporate theme from a template</summary>
 /// <code>Open-OfficeExcel -Path .\Reports\Legacy-Report.xlsx {
-///     ExcelTheme .\Templates\Northwind.xltx
+///     Set-OfficeExcelTheme .\Templates\Northwind.xltx
 /// }</code>
 /// <para>Takes the colours and fonts from the company template so an older workbook matches current branding.</para>
 /// </example>
 [Cmdlet(VerbsCommon.Set, "OfficeExcelTheme", DefaultParameterSetName = "Name")]
-[Alias("ExcelTheme")]
 public sealed class SetOfficeExcelThemeCommand : PSCmdlet {
     /// <summary>Caller-owned workbook; omission uses the enclosing Excel content block.</summary>
     [Parameter(ValueFromPipeline = true)]

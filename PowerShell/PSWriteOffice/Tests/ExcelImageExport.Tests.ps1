@@ -23,10 +23,10 @@ Describe 'Excel image export cmdlets' {
         $outputPath = Join-Path $TestDrive 'range-output\nested\range.png'
         New-OfficeExcel -Path $workbookPath {
             ExcelSheet -Name Data {
-                ExcelCell -Address A1 -Value 'Name'
-                ExcelCell -Address B1 -Value 'Value'
-                ExcelCell -Address A2 -Value 'Alpha'
-                ExcelCell -Address B2 -Value 42
+                Set-OfficeExcelCell -Address A1 -Value 'Name'
+                Set-OfficeExcelCell -Address B1 -Value 'Value'
+                Set-OfficeExcelCell -Address A2 -Value 'Alpha'
+                Set-OfficeExcelCell -Address B2 -Value 42
             }
         } | Out-Null
 
@@ -42,10 +42,10 @@ Describe 'Excel image export cmdlets' {
         $script:exportChartName = $null
         New-OfficeExcel -Path $workbookPath {
             ExcelSheet -Name Data {
-                ExcelCell -Address A1 -Value 'Name'
-                ExcelCell -Address B1 -Value 'Value'
-                ExcelCell -Address A2 -Value 'Alpha'
-                ExcelCell -Address B2 -Value 42
+                Set-OfficeExcelCell -Address A1 -Value 'Name'
+                Set-OfficeExcelCell -Address B1 -Value 'Value'
+                Set-OfficeExcelCell -Address A2 -Value 'Alpha'
+                Set-OfficeExcelCell -Address B2 -Value 42
                 $chart = Add-OfficeExcelChart -Range A1:B2 -Address A4 -Title 'Values' -PassThru
                 $script:exportChartName = $chart.Name
             }

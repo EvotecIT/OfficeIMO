@@ -33,6 +33,7 @@ namespace OfficeIMO.Visio {
                 RasterOverflowBehavior = resolved.RasterOverflowBehavior,
                 ImageCodec = resolved.ImageCodec
             };
+            canonical.Validate();
             return VisioImageExportEngine.Render(
                 page,
                 OfficeImageExportFormat.Png,

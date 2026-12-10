@@ -44,21 +44,6 @@ Import-OfficeCsv -LiteralPath <string[]> -UseCulture [-NoHeader] [-Header <strin
 Import-OfficeCsv -LiteralPath <string[]> -DetectDelimiter [-NoHeader] [-Header <string[]>] [-SkipRows <int>] [-DelimiterCandidates <char[]>] [-TrimWhitespace] [-AllowEmptyLines] [-NoSkipCommentRowsBeforeHeader] [-SkipCommentRows] [-CommentCharacter <char>] [-NoW3CFieldsHeader] [-ColumnCountMismatchPolicy <CsvColumnCountMismatchPolicy>] [-DuplicateHeaderBehavior <CsvDuplicateHeaderBehavior>] [-NullValue <string>] [-QuoteCharacter <char>] [-EscapeCharacter <Char>] [-DateTimeFormats <string[]>] [-QuoteParsingMode <CsvQuoteParsingMode>] [-StaticColumns <IDictionary>] [-CompressionType <CsvCompressionType>] [-MaxDecompressedBytes <Int64>] [-MaxInputBytes <Int64>] [-Mode <CsvReadMode>] [-Culture <cultureinfo>] [-Encoding <Encoding>] [-ParseErrorAction <CsvParseErrorAction>] [-MaxParseErrors <int>] [-MaxFieldLength <Int32>] [-MaxQuotedFieldLength <Int32>] [-NormalizeQuotes] [-InternStrings] [-ProgressInterval <Int32>] [-InferSchema] [-SchemaSampleRows <int>] [-ColumnType <IDictionary>] [-As <OfficeCsvOutput>] [<CommonParameters>]
 ```
 
-### Text
-```powershell
-Import-OfficeCsv -Text <string> [-NoHeader] [-Header <string[]>] [-SkipRows <int>] [-Delimiter <string>] [-TrimWhitespace] [-AllowEmptyLines] [-NoSkipCommentRowsBeforeHeader] [-SkipCommentRows] [-CommentCharacter <char>] [-NoW3CFieldsHeader] [-ColumnCountMismatchPolicy <CsvColumnCountMismatchPolicy>] [-DuplicateHeaderBehavior <CsvDuplicateHeaderBehavior>] [-NullValue <string>] [-QuoteCharacter <char>] [-EscapeCharacter <Char>] [-DateTimeFormats <string[]>] [-QuoteParsingMode <CsvQuoteParsingMode>] [-StaticColumns <IDictionary>] [-Mode <CsvReadMode>] [-Culture <cultureinfo>] [-ParseErrorAction <CsvParseErrorAction>] [-MaxParseErrors <int>] [-MaxFieldLength <Int32>] [-MaxQuotedFieldLength <Int32>] [-NormalizeQuotes] [-InternStrings] [-ProgressInterval <Int32>] [-InferSchema] [-SchemaSampleRows <int>] [-ColumnType <IDictionary>] [-As <OfficeCsvOutput>] [<CommonParameters>]
-```
-
-### TextCulture
-```powershell
-Import-OfficeCsv -Text <string> -UseCulture [-NoHeader] [-Header <string[]>] [-SkipRows <int>] [-TrimWhitespace] [-AllowEmptyLines] [-NoSkipCommentRowsBeforeHeader] [-SkipCommentRows] [-CommentCharacter <char>] [-NoW3CFieldsHeader] [-ColumnCountMismatchPolicy <CsvColumnCountMismatchPolicy>] [-DuplicateHeaderBehavior <CsvDuplicateHeaderBehavior>] [-NullValue <string>] [-QuoteCharacter <char>] [-EscapeCharacter <Char>] [-DateTimeFormats <string[]>] [-QuoteParsingMode <CsvQuoteParsingMode>] [-StaticColumns <IDictionary>] [-Mode <CsvReadMode>] [-Culture <cultureinfo>] [-ParseErrorAction <CsvParseErrorAction>] [-MaxParseErrors <int>] [-MaxFieldLength <Int32>] [-MaxQuotedFieldLength <Int32>] [-NormalizeQuotes] [-InternStrings] [-ProgressInterval <Int32>] [-InferSchema] [-SchemaSampleRows <int>] [-ColumnType <IDictionary>] [-As <OfficeCsvOutput>] [<CommonParameters>]
-```
-
-### TextDetect
-```powershell
-Import-OfficeCsv -Text <string> -DetectDelimiter [-NoHeader] [-Header <string[]>] [-SkipRows <int>] [-DelimiterCandidates <char[]>] [-TrimWhitespace] [-AllowEmptyLines] [-NoSkipCommentRowsBeforeHeader] [-SkipCommentRows] [-CommentCharacter <char>] [-NoW3CFieldsHeader] [-ColumnCountMismatchPolicy <CsvColumnCountMismatchPolicy>] [-DuplicateHeaderBehavior <CsvDuplicateHeaderBehavior>] [-NullValue <string>] [-QuoteCharacter <char>] [-EscapeCharacter <Char>] [-DateTimeFormats <string[]>] [-QuoteParsingMode <CsvQuoteParsingMode>] [-StaticColumns <IDictionary>] [-Mode <CsvReadMode>] [-Culture <cultureinfo>] [-ParseErrorAction <CsvParseErrorAction>] [-MaxParseErrors <int>] [-MaxFieldLength <Int32>] [-MaxQuotedFieldLength <Int32>] [-NormalizeQuotes] [-InternStrings] [-ProgressInterval <Int32>] [-InferSchema] [-SchemaSampleRows <int>] [-ColumnType <IDictionary>] [-As <OfficeCsvOutput>] [<CommonParameters>]
-```
-
 ## DESCRIPTION
 Uses the CSV header to map fields to property names.
 
@@ -92,7 +77,7 @@ Allow empty lines in the input.
 
 ```yaml
 Type: SwitchParameter
-Parameter Sets: Path, PathCulture, PathDetect, LiteralPath, LiteralPathCulture, LiteralPathDetect, Text, TextCulture, TextDetect
+Parameter Sets: Path, PathCulture, PathDetect, LiteralPath, LiteralPathCulture, LiteralPathDetect
 Aliases: None
 Possible values:
 
@@ -108,7 +93,7 @@ Output shape: Object, Hashtable, DataTable, DataReader or Document.
 
 ```yaml
 Type: OfficeCsvOutput
-Parameter Sets: Path, Document, PathCulture, PathDetect, LiteralPath, LiteralPathCulture, LiteralPathDetect, Text, TextCulture, TextDetect
+Parameter Sets: Path, Document, PathCulture, PathDetect, LiteralPath, LiteralPathCulture, LiteralPathDetect
 Aliases: None
 Possible values: Object, Hashtable, DataTable, DataReader, Document
 
@@ -124,7 +109,7 @@ Controls how rows with fewer or more fields than the header are handled.
 
 ```yaml
 Type: CsvColumnCountMismatchPolicy
-Parameter Sets: Path, PathCulture, PathDetect, LiteralPath, LiteralPathCulture, LiteralPathDetect, Text, TextCulture, TextDetect
+Parameter Sets: Path, PathCulture, PathDetect, LiteralPath, LiteralPathCulture, LiteralPathDetect
 Aliases: None
 Possible values: Strict, PadMissingFieldsAndIgnoreExtraFields
 
@@ -140,7 +125,7 @@ Explicit column types used when emitting DataTable or IDataReader output.
 
 ```yaml
 Type: IDictionary
-Parameter Sets: Path, PathCulture, PathDetect, LiteralPath, LiteralPathCulture, LiteralPathDetect, Text, TextCulture, TextDetect
+Parameter Sets: Path, PathCulture, PathDetect, LiteralPath, LiteralPathCulture, LiteralPathDetect
 Aliases: None
 Possible values:
 
@@ -156,7 +141,7 @@ Character that identifies comment rows.
 
 ```yaml
 Type: Char
-Parameter Sets: Path, PathCulture, PathDetect, LiteralPath, LiteralPathCulture, LiteralPathDetect, Text, TextCulture, TextDetect
+Parameter Sets: Path, PathCulture, PathDetect, LiteralPath, LiteralPathCulture, LiteralPathDetect
 Aliases: None
 Possible values:
 
@@ -188,7 +173,7 @@ Culture used for type conversions.
 
 ```yaml
 Type: CultureInfo
-Parameter Sets: Path, PathCulture, PathDetect, LiteralPath, LiteralPathCulture, LiteralPathDetect, Text, TextCulture, TextDetect
+Parameter Sets: Path, PathCulture, PathDetect, LiteralPath, LiteralPathCulture, LiteralPathDetect
 Aliases: None
 Possible values:
 
@@ -204,7 +189,7 @@ Additional date/time formats used by typed conversions and validation.
 
 ```yaml
 Type: String[]
-Parameter Sets: Path, PathCulture, PathDetect, LiteralPath, LiteralPathCulture, LiteralPathDetect, Text, TextCulture, TextDetect
+Parameter Sets: Path, PathCulture, PathDetect, LiteralPath, LiteralPathCulture, LiteralPathDetect
 Aliases: None
 Possible values:
 
@@ -220,7 +205,7 @@ Field delimiter, including multi-character delimiters.
 
 ```yaml
 Type: String
-Parameter Sets: Path, LiteralPath, Text
+Parameter Sets: Path, LiteralPath
 Aliases: None
 Possible values:
 
@@ -236,7 +221,7 @@ Delimiter candidates to consider when detecting the delimiter.
 
 ```yaml
 Type: Char[]
-Parameter Sets: PathDetect, LiteralPathDetect, TextDetect
+Parameter Sets: PathDetect, LiteralPathDetect
 Aliases: None
 Possible values:
 
@@ -252,7 +237,7 @@ Detect the delimiter from the first meaningful records.
 
 ```yaml
 Type: SwitchParameter
-Parameter Sets: PathDetect, LiteralPathDetect, TextDetect
+Parameter Sets: PathDetect, LiteralPathDetect
 Aliases: None
 Possible values:
 
@@ -284,7 +269,7 @@ Controls how duplicate header names are handled.
 
 ```yaml
 Type: CsvDuplicateHeaderBehavior
-Parameter Sets: Path, PathCulture, PathDetect, LiteralPath, LiteralPathCulture, LiteralPathDetect, Text, TextCulture, TextDetect
+Parameter Sets: Path, PathCulture, PathDetect, LiteralPath, LiteralPathCulture, LiteralPathDetect
 Aliases: None
 Possible values: Preserve, Rename, Throw
 
@@ -316,7 +301,7 @@ Character that escapes the quote character, or itself, inside quoted fields, suc
 
 ```yaml
 Type: Char
-Parameter Sets: Path, PathCulture, PathDetect, LiteralPath, LiteralPathCulture, LiteralPathDetect, Text, TextCulture, TextDetect
+Parameter Sets: Path, PathCulture, PathDetect, LiteralPath, LiteralPathCulture, LiteralPathDetect
 Aliases: None
 Possible values:
 
@@ -332,7 +317,7 @@ Explicit header names to use; when provided, the first CSV record is treated as 
 
 ```yaml
 Type: String[]
-Parameter Sets: Path, PathCulture, PathDetect, LiteralPath, LiteralPathCulture, LiteralPathDetect, Text, TextCulture, TextDetect
+Parameter Sets: Path, PathCulture, PathDetect, LiteralPath, LiteralPathCulture, LiteralPathDetect
 Aliases: None
 Possible values:
 
@@ -348,7 +333,7 @@ Infer typed columns when -As DataTable or -As DataReader is used.
 
 ```yaml
 Type: SwitchParameter
-Parameter Sets: Path, PathCulture, PathDetect, LiteralPath, LiteralPathCulture, LiteralPathDetect, Text, TextCulture, TextDetect
+Parameter Sets: Path, PathCulture, PathDetect, LiteralPath, LiteralPathCulture, LiteralPathDetect
 Aliases: None
 Possible values:
 
@@ -364,7 +349,7 @@ Reuse repeated string values through a per-read cache.
 
 ```yaml
 Type: SwitchParameter
-Parameter Sets: Path, PathCulture, PathDetect, LiteralPath, LiteralPathCulture, LiteralPathDetect, Text, TextCulture, TextDetect
+Parameter Sets: Path, PathCulture, PathDetect, LiteralPath, LiteralPathCulture, LiteralPathDetect
 Aliases: None
 Possible values:
 
@@ -412,7 +397,7 @@ Maximum length allowed for any parsed field.
 
 ```yaml
 Type: Int32
-Parameter Sets: Path, PathCulture, PathDetect, LiteralPath, LiteralPathCulture, LiteralPathDetect, Text, TextCulture, TextDetect
+Parameter Sets: Path, PathCulture, PathDetect, LiteralPath, LiteralPathCulture, LiteralPathDetect
 Aliases: None
 Possible values:
 
@@ -445,7 +430,7 @@ Maximum number of records skipped with -ParseErrorAction SkipRow before parsing 
 
 ```yaml
 Type: Int32
-Parameter Sets: Path, PathCulture, PathDetect, LiteralPath, LiteralPathCulture, LiteralPathDetect, Text, TextCulture, TextDetect
+Parameter Sets: Path, PathCulture, PathDetect, LiteralPath, LiteralPathCulture, LiteralPathDetect
 Aliases: None
 Possible values:
 
@@ -461,7 +446,7 @@ Maximum length allowed for fields parsed from quoted records.
 
 ```yaml
 Type: Int32
-Parameter Sets: Path, PathCulture, PathDetect, LiteralPath, LiteralPathCulture, LiteralPathDetect, Text, TextCulture, TextDetect
+Parameter Sets: Path, PathCulture, PathDetect, LiteralPath, LiteralPathCulture, LiteralPathDetect
 Aliases: None
 Possible values:
 
@@ -477,7 +462,7 @@ Load mode controlling materialization.
 
 ```yaml
 Type: CsvReadMode
-Parameter Sets: Path, PathCulture, PathDetect, LiteralPath, LiteralPathCulture, LiteralPathDetect, Text, TextCulture, TextDetect
+Parameter Sets: Path, PathCulture, PathDetect, LiteralPath, LiteralPathCulture, LiteralPathDetect
 Aliases: None
 Possible values: Stream, InMemory
 
@@ -493,7 +478,7 @@ Treat the first record as data and generate default column names.
 
 ```yaml
 Type: SwitchParameter
-Parameter Sets: Path, PathCulture, PathDetect, LiteralPath, LiteralPathCulture, LiteralPathDetect, Text, TextCulture, TextDetect
+Parameter Sets: Path, PathCulture, PathDetect, LiteralPath, LiteralPathCulture, LiteralPathDetect
 Aliases: None
 Possible values:
 
@@ -509,7 +494,7 @@ Normalize curly quote characters to straight quotes.
 
 ```yaml
 Type: SwitchParameter
-Parameter Sets: Path, PathCulture, PathDetect, LiteralPath, LiteralPathCulture, LiteralPathDetect, Text, TextCulture, TextDetect
+Parameter Sets: Path, PathCulture, PathDetect, LiteralPath, LiteralPathCulture, LiteralPathDetect
 Aliases: None
 Possible values:
 
@@ -525,7 +510,7 @@ Keep comment rows while discovering the header.
 
 ```yaml
 Type: SwitchParameter
-Parameter Sets: Path, PathCulture, PathDetect, LiteralPath, LiteralPathCulture, LiteralPathDetect, Text, TextCulture, TextDetect
+Parameter Sets: Path, PathCulture, PathDetect, LiteralPath, LiteralPathCulture, LiteralPathDetect
 Aliases: None
 Possible values:
 
@@ -541,7 +526,7 @@ Disable W3C Extended Log File Format #Fields: headers.
 
 ```yaml
 Type: SwitchParameter
-Parameter Sets: Path, PathCulture, PathDetect, LiteralPath, LiteralPathCulture, LiteralPathDetect, Text, TextCulture, TextDetect
+Parameter Sets: Path, PathCulture, PathDetect, LiteralPath, LiteralPathCulture, LiteralPathDetect
 Aliases: None
 Possible values:
 
@@ -557,7 +542,7 @@ Token that is materialized as null when importing rows.
 
 ```yaml
 Type: String
-Parameter Sets: Path, PathCulture, PathDetect, LiteralPath, LiteralPathCulture, LiteralPathDetect, Text, TextCulture, TextDetect
+Parameter Sets: Path, PathCulture, PathDetect, LiteralPath, LiteralPathCulture, LiteralPathDetect
 Aliases: None
 Possible values:
 
@@ -573,7 +558,7 @@ How malformed records are handled. With SkipRow, each file's skipped records are
 
 ```yaml
 Type: CsvParseErrorAction
-Parameter Sets: Path, PathCulture, PathDetect, LiteralPath, LiteralPathCulture, LiteralPathDetect, Text, TextCulture, TextDetect
+Parameter Sets: Path, PathCulture, PathDetect, LiteralPath, LiteralPathCulture, LiteralPathDetect
 Aliases: None
 Possible values: Throw, SkipRow
 
@@ -605,7 +590,7 @@ Report progress every N parsed records.
 
 ```yaml
 Type: Int32
-Parameter Sets: Path, PathCulture, PathDetect, LiteralPath, LiteralPathCulture, LiteralPathDetect, Text, TextCulture, TextDetect
+Parameter Sets: Path, PathCulture, PathDetect, LiteralPath, LiteralPathCulture, LiteralPathDetect
 Aliases: None
 Possible values:
 
@@ -621,7 +606,7 @@ Character that encloses quoted fields. Defaults to the double quote.
 
 ```yaml
 Type: Char
-Parameter Sets: Path, PathCulture, PathDetect, LiteralPath, LiteralPathCulture, LiteralPathDetect, Text, TextCulture, TextDetect
+Parameter Sets: Path, PathCulture, PathDetect, LiteralPath, LiteralPathCulture, LiteralPathDetect
 Aliases: None
 Possible values:
 
@@ -637,7 +622,7 @@ Controls whether malformed quoted fields are parsed leniently or rejected.
 
 ```yaml
 Type: CsvQuoteParsingMode
-Parameter Sets: Path, PathCulture, PathDetect, LiteralPath, LiteralPathCulture, LiteralPathDetect, Text, TextCulture, TextDetect
+Parameter Sets: Path, PathCulture, PathDetect, LiteralPath, LiteralPathCulture, LiteralPathDetect
 Aliases: None
 Possible values: Lenient, Strict, None
 
@@ -653,7 +638,7 @@ Maximum row count inspected when schema inference is enabled.
 
 ```yaml
 Type: Int32
-Parameter Sets: Path, PathCulture, PathDetect, LiteralPath, LiteralPathCulture, LiteralPathDetect, Text, TextCulture, TextDetect
+Parameter Sets: Path, PathCulture, PathDetect, LiteralPath, LiteralPathCulture, LiteralPathDetect
 Aliases: None
 Possible values:
 
@@ -669,7 +654,7 @@ Skip comment rows throughout the file.
 
 ```yaml
 Type: SwitchParameter
-Parameter Sets: Path, PathCulture, PathDetect, LiteralPath, LiteralPathCulture, LiteralPathDetect, Text, TextCulture, TextDetect
+Parameter Sets: Path, PathCulture, PathDetect, LiteralPath, LiteralPathCulture, LiteralPathDetect
 Aliases: None
 Possible values:
 
@@ -685,7 +670,7 @@ Number of parsed CSV records to skip before header discovery or data output.
 
 ```yaml
 Type: Int32
-Parameter Sets: Path, PathCulture, PathDetect, LiteralPath, LiteralPathCulture, LiteralPathDetect, Text, TextCulture, TextDetect
+Parameter Sets: Path, PathCulture, PathDetect, LiteralPath, LiteralPathCulture, LiteralPathDetect
 Aliases: None
 Possible values:
 
@@ -701,27 +686,11 @@ Static columns appended to every imported row.
 
 ```yaml
 Type: IDictionary
-Parameter Sets: Path, PathCulture, PathDetect, LiteralPath, LiteralPathCulture, LiteralPathDetect, Text, TextCulture, TextDetect
+Parameter Sets: Path, PathCulture, PathDetect, LiteralPath, LiteralPathCulture, LiteralPathDetect
 Aliases: None
 Possible values:
 
 Required: False
-Position: named
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
-### -Text
-CSV text to parse without creating a temporary file.
-
-```yaml
-Type: String
-Parameter Sets: Text, TextCulture, TextDetect
-Aliases: None
-Possible values:
-
-Required: True
 Position: named
 Default value: None
 Accept pipeline input: False
@@ -733,7 +702,7 @@ Trim whitespace around unquoted fields.
 
 ```yaml
 Type: SwitchParameter
-Parameter Sets: Path, PathCulture, PathDetect, LiteralPath, LiteralPathCulture, LiteralPathDetect, Text, TextCulture, TextDetect
+Parameter Sets: Path, PathCulture, PathDetect, LiteralPath, LiteralPathCulture, LiteralPathDetect
 Aliases: None
 Possible values:
 
@@ -749,7 +718,7 @@ Use the list separator from the selected or current culture as the delimiter.
 
 ```yaml
 Type: SwitchParameter
-Parameter Sets: PathCulture, LiteralPathCulture, TextCulture
+Parameter Sets: PathCulture, LiteralPathCulture
 Aliases: None
 Possible values:
 

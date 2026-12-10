@@ -433,6 +433,7 @@ namespace OfficeIMO.Excel {
 
             if (!TryRenderChart(officeSnapshot, diagnostics, snapshot.SheetName + "!" + chart.Snapshot.Name, out OfficeDrawing drawing)) return;
             drawing.Fonts.AddRange(options.Fonts);
+            drawing.SvgTextAsPaths = options.SvgTextAsPaths;
             drawing.AppendFontDiagnostics(
                 diagnostics ?? new List<OfficeImageExportDiagnostic>(),
                 snapshot.SheetName + "!" + chart.Snapshot.Name);

@@ -4,10 +4,11 @@ using PSWriteOffice.Foundation;
 
 namespace PSWriteOffice.Cmdlets.Pdf;
 
-/// <summary>Creates native PDF rewrite preservation checks for Test-OfficePdfRewrite.</summary>
+/// <summary>Creates native PDF rewrite preservation checks for Test-OfficeDocument.</summary>
 /// <example><summary>Permit a rewrite to update document metadata.</summary>
 /// <code>$options = New-OfficePdfRewriteOptions -NoMetadata -NoXmpMetadata
-/// Test-OfficePdfRewrite -ReferencePath ./Original.pdf -DifferencePath ./Updated.pdf -Options $options -FailOnLoss</code></example>
+/// (Test-OfficeDocument -Path ./Original.pdf -Options $options, @{ DifferencePath = './Updated.pdf' }).ThrowIfFailed()</code>
+/// <para>The rewrite comparison runs with the Structure check; its PdfRewritePreservationReport is in NativeReports.</para></example>
 [Cmdlet(VerbsCommon.New, "OfficePdfRewriteOptions", DefaultParameterSetName = "Default")]
 [OutputType(typeof(PdfRewritePreservationOptions))]
 public sealed class NewOfficePdfRewriteOptionsCommand : OfficeCmdlet {

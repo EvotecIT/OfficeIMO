@@ -10,11 +10,13 @@ internal sealed class PstTableContextReader {
     private readonly Action<string>? _reportCellWarning;
     private readonly long _maximumDecodedPropertyBytes;
     private readonly bool _hasMaximumDecodedPropertyBytesOverride;
+    private readonly int? _fallbackCodePage;
 
     internal PstTableContextReader(PstHeap heap, bool isUnicode, EmailStoreReaderOptions options,
         CancellationToken cancellationToken, Action<string>? reportCellWarning = null,
-        long? maximumDecodedPropertyBytes = null) {
+        long? maximumDecodedPropertyBytes = null, int? fallbackCodePage = null) {
         _heap = heap;
+        _fallbackCodePage = fallbackCodePage;
         _isUnicode = isUnicode;
         _options = options;
         _cancellationToken = cancellationToken;
@@ -85,6 +87,10 @@ internal sealed class PstTableContextReader {
                         (row.Bytes[existenceByte] & (1 << (7 - column.BitIndex % 8))) == 0) continue;
                     MapiProperty? property = DecodeColumn(row, rowIndex, column, ref decodedBytes);
                     if (property != null) properties.Add(property);
+                }
+                if (properties.Exists(static property => property.PropertyType is MapiPropertyType.String8 or MapiPropertyType.MultipleString8)) {
+                    PstPropertyContextReader.DecodeString8Values(properties,
+                        PstPropertyContextReader.ResolveCodePage(properties, _fallbackCodePage));
                 }
                 yield return properties;
             }

@@ -1,4 +1,5 @@
 using OfficeIMO.Html;
+using OfficeIMO.Html.Dom;
 using Xunit;
 
 namespace OfficeIMO.Tests;
@@ -160,6 +161,105 @@ public sealed class HtmlCoreTests {
 
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
             HtmlConversionDocument.LoadAsync(stream, cancellationToken: cancellation.Token));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task HtmlConversionDocument_UndeclaredLegacyBytesUseTheWhatwgDefault(bool utf8) {
+        // No BOM and no meta charset: browsers keep valid UTF-8 and otherwise read windows-1252.
+        byte[] text = utf8 ? Encoding.UTF8.GetBytes("café – €") : new byte[] { 0x63, 0x61, 0x66, 0xE9, 0x20, 0x96, 0x20, 0x80 };
+        byte[] html = Encoding.ASCII.GetBytes("<p>").Concat(text).Concat(Encoding.ASCII.GetBytes("</p>")).ToArray();
+
+        HtmlConversionDocument[] conversions = {
+            HtmlConversionDocument.Load(new MemoryStream(html)),
+            await HtmlConversionDocument.LoadAsync(new MemoryStream(html))
+        };
+
+        Assert.All(conversions, conversion => Assert.Contains(
+            conversion.SemanticDocument.Sections.SelectMany(section => section.Blocks),
+            block => block.Text == "café – €"));
+    }
+
+    [Fact]
+    public async Task HtmlConversionDocument_LoadAsyncSniffsUndeclaredBytesWithoutSynchronousReads() {
+        byte[] html = Encoding.ASCII.GetBytes("<p>").Concat(Encoding.UTF8.GetBytes("café")).Concat(Encoding.ASCII.GetBytes("</p>")).ToArray();
+
+        HtmlConversionDocument conversion = await HtmlConversionDocument.LoadAsync(new AsyncOnlyStream(html));
+
+        Assert.Contains(conversion.SemanticDocument.Sections.SelectMany(section => section.Blocks), block => block.Text == "café");
+    }
+
+    [Theory]
+    [InlineData(7)]
+    [InlineData(4096)]
+    [InlineData(1024 * 1024)]
+    public async Task HtmlConversionDocument_UndeclaredInputEndingInALegacyByteUsesWindows1252(int length) {
+        // The last byte is not UTF-8: inside the prescan prefix, past it, and as the last byte of the 1 MiB window.
+        // Seekable and forward-only streams must agree, and an input ending at the window bound is a complete input.
+        byte[] html = Encoding.ASCII.GetBytes("<p>" + new string('a', length - 7) + "caf").Concat(new byte[] { 0xE9 }).ToArray();
+
+        HtmlConversionDocument[] conversions = {
+            HtmlConversionDocument.Load(new ForwardOnlyStream(html)),
+            await HtmlConversionDocument.LoadAsync(new ForwardOnlyStream(html)),
+            HtmlConversionDocument.Load(new MemoryStream(html, writable: false)),
+            await HtmlConversionDocument.LoadAsync(new MemoryStream(html, writable: false))
+        };
+
+        Assert.All(conversions, conversion => Assert.Contains(
+            conversion.SemanticDocument.Sections.SelectMany(section => section.Blocks), block => block.Text.EndsWith("café", StringComparison.Ordinal)));
+    }
+
+    [Fact]
+    public void HtmlConversionDocument_ProviderWithoutWindows1252KeepsReplacementCharacters() {
+        // The invalid byte is mid-text: .NET Framework's StreamReader drops an incomplete sequence at the very end.
+        byte[] html = Encoding.ASCII.GetBytes("<p>caf").Concat(new byte[] { 0xE9 }).Concat(Encoding.ASCII.GetBytes(" bar</p>")).ToArray();
+
+        HtmlConversionDocument conversion = HtmlConversionDocument.Load(new MemoryStream(html, writable: false),
+            new HtmlConversionDocumentOptions { InputEncodingProvider = new Utf8OnlyEncodingProvider() });
+
+        Assert.Contains(conversion.SemanticDocument.Sections.SelectMany(section => section.Blocks), block => block.Text == "caf\uFFFD bar");
+    }
+
+    private sealed class Utf8OnlyEncodingProvider : IHtmlEncodingProvider {
+        public Encoding? ResolveLabel(string label) => label.Equals("utf-8", StringComparison.OrdinalIgnoreCase) ? Encoding.UTF8 : null;
+        public Encoding? ResolveMetaContent(string content) => null;
+    }
+
+    private sealed class ForwardOnlyStream : Stream {
+        private readonly MemoryStream _inner;
+        public ForwardOnlyStream(byte[] buffer) => _inner = new MemoryStream(buffer, writable: false);
+        public override bool CanRead => true;
+        public override bool CanSeek => false;
+        public override bool CanWrite => false;
+        public override long Length => throw new NotSupportedException();
+        public override long Position { get => throw new NotSupportedException(); set => throw new NotSupportedException(); }
+        public override int Read(byte[] buffer, int offset, int count) => _inner.Read(buffer, offset, count);
+        public override long Seek(long offset, SeekOrigin origin) => throw new NotSupportedException();
+        public override void Flush() { }
+        public override void SetLength(long value) => throw new NotSupportedException();
+        public override void Write(byte[] buffer, int offset, int count) => throw new NotSupportedException();
+    }
+
+    private sealed class AsyncOnlyStream : Stream {
+        private readonly MemoryStream _inner;
+        public AsyncOnlyStream(byte[] buffer) => _inner = new MemoryStream(buffer, writable: false);
+        public override bool CanRead => true;
+        public override bool CanSeek => true;
+        public override bool CanWrite => false;
+        public override long Length => _inner.Length;
+        public override long Position { get => _inner.Position; set => _inner.Position = value; }
+        public override int Read(byte[] buffer, int offset, int count) => throw new NotSupportedException("Synchronous reads are not supported.");
+        public override Task<int> ReadAsync(byte[] buffer, int offset, int count, CancellationToken cancellationToken) =>
+            Task.FromResult(_inner.Read(buffer, offset, count));
+#if NET8_0_OR_GREATER
+        public override ValueTask<int> ReadAsync(Memory<byte> buffer, CancellationToken cancellationToken = default) =>
+            new(_inner.Read(buffer.Span));
+#endif
+        public override long Seek(long offset, SeekOrigin origin) => _inner.Seek(offset, origin);
+        public override void Flush() { }
+        public override void SetLength(long value) => throw new NotSupportedException();
+        public override void Write(byte[] buffer, int offset, int count) => throw new NotSupportedException();
     }
 
     [Fact]

@@ -24,7 +24,7 @@ public sealed partial class PowerPointNativeOutputWorkflowTests : IDisposable {
                 $firstRun.Bold = $true
                 $null = [OfficeIMO.PowerPoint.PowerPointTextRunFluent]::Hyperlink($firstRun, 'https://contoso.com/before', $null)
                 $script:second = PowerPointParagraph 'Repeated' -PassThru
-                $script:noteSlide = PowerPointNotes 'Original notes' -PassThru
+                $script:noteSlide = Set-OfficePowerPointNotes 'Original notes' -PassThru
                 $noteSlide.Notes.Text = 'Edited during collection'
                 $first.Text = 'First edited during collection'
                 $script:richRun = $first.AddText(' linked')
@@ -97,7 +97,7 @@ public sealed partial class PowerPointNativeOutputWorkflowTests : IDisposable {
                 PowerPointColumn -Title 'Before' {
                     $script:lede = PowerPointParagraph 'Repeated' -PassThru
                     $script:left = PowerPointList 'Repeated', 'Repeated' -PassThru
-                    $script:notes = PowerPointNotes 'Column notes' -PassThru
+                    $script:notes = Set-OfficePowerPointNotes 'Column notes' -PassThru
                     $left.Paragraphs[1].Text = 'Changed left during collection'
                 }
                 PowerPointColumn -Title 'After' {
@@ -250,7 +250,7 @@ public sealed partial class PowerPointNativeOutputWorkflowTests : IDisposable {
             shell.AddScript("""
                 PowerPointSlide -Document $deck -Title 'Rejected' {
                     $script:rejected = PowerPointParagraph 'Rejected native body' -PassThru
-                    PowerPointNotes 'Rejected notes' -PassThru | Out-Null
+                    Set-OfficePowerPointNotes 'Rejected notes' -PassThru | Out-Null
                     if ($renderFailure) { PowerPointImage $missingImage } else { throw 'slide-block-failed' }
                 }
                 """);
@@ -262,10 +262,10 @@ public sealed partial class PowerPointNativeOutputWorkflowTests : IDisposable {
         Assert.Equal(initialNotes, NotesEntries(Save(deck, "after-failed-slide.pptx")));
         Invoke(runspace, """
             PowerPointSlide -Document $deck -Title 'Recovered' {
-                PowerPointNotes 'Original notes'
+                Set-OfficePowerPointNotes 'Original notes'
                 try {
                     PowerPointColumn -ErrorAction Stop {
-                        PowerPointNotes 'Discarded column notes'
+                        Set-OfficePowerPointNotes 'Discarded column notes'
                         PowerPointParagraph 'Discarded one' -PassThru | Out-Null
                         PowerPointParagraph 'Discarded two'
                         PowerPointParagraph 'Discarded three'
@@ -300,13 +300,13 @@ public sealed partial class PowerPointNativeOutputWorkflowTests : IDisposable {
                         try { PowerPointText 'Must not leak' -ErrorAction Stop } catch { $script:isolated = $true }
                         PowerPointSlide -Title 'Inner' {
                             $script:innerParagraph = PowerPointParagraph 'Private' -PassThru
-                            $script:innerNotes = PowerPointNotes 'Inner notes' -PassThru
+                            $script:innerNotes = Set-OfficePowerPointNotes 'Inner notes' -PassThru
                             $innerParagraph.Text = 'Private edited'
                         }
                     }
                     PowerPointText 'After'
                 }
-                $script:outerNotes = PowerPointNotes 'Outer notes' -PassThru
+                $script:outerNotes = Set-OfficePowerPointNotes 'Outer notes' -PassThru
             }
             $outerParagraph.AddText(' saved') | Out-Null
             """);

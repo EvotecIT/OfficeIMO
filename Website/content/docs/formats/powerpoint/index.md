@@ -50,7 +50,7 @@ Start with these types: [`PowerPointDocument`](/api/powerpoint/officeimo-powerpo
 
 ## PowerShell cmdlets
 
-56 cmdlets, grouped by what they do. Each name opens its reference with every parameter and example.
+54 cmdlets, grouped by what they do. Each name opens its reference with every parameter and example.
 
 | Group | Cmdlet | What it does |
 | --- | --- | --- |
@@ -95,16 +95,14 @@ Start with these types: [`PowerPointDocument`](/api/powerpoint/officeimo-powerpo
 | Edit and organize | [`Rename-OfficePowerPointSection`](/api/powershell/rename-officepowerpointsection/) | Renames the first section matching the supplied name. |
 | Edit and organize | [`Set-OfficePowerPointLayoutPlaceholder`](/api/powershell/set-officepowerpointlayoutplaceholder/) | Updates a template layout placeholder's geometry, text margins and text style. |
 | Edit and organize | [`Set-OfficePowerPointNotes`](/api/powershell/set-officepowerpointnotes/) | Sets speaker notes on a native slide or in the current slide content block. |
-| Edit and organize | [`Set-OfficePowerPointPlaceholder`](/api/powershell/set-officepowerpointplaceholder/) | Replaces a native slide placeholder with plain text or rich paragraph content. |
 | Edit and organize | [`Set-OfficePowerPointShapeLayout`](/api/powershell/set-officepowerpointshapelayout/) | Aligns, distributes, or arranges PowerPoint shapes using OfficeIMO layout helpers. |
-| Edit and organize | [`Set-OfficePowerPointShapeText`](/api/powershell/set-officepowerpointshapetext/) | Sets text on an existing PowerPoint text box. |
+| Edit and organize | [`Set-OfficePowerPointShapeText`](/api/powershell/set-officepowerpointshapetext/) | Sets text on an existing PowerPoint text box or slide placeholder. |
 | Edit and organize | [`Set-OfficePowerPointSlide`](/api/powershell/set-officepowerpointslide/) | Changes a selected slide's title, template layout, background or transition. |
 | Edit and organize | [`Set-OfficePowerPointSlideSize`](/api/powershell/set-officepowerpointslidesize/) | Sets a presentation's slide size using a preset or physical lengths. |
 | Edit and organize | [`Set-OfficePowerPointTableCell`](/api/powershell/set-officepowerpointtablecell/) | Sets text in an existing PowerPoint table cell. |
 | Edit and organize | [`Set-OfficePowerPointTheme`](/api/powershell/set-officepowerpointtheme/) | Restyles a deck or changes the selected masters' colors, fonts and theme name. |
 | Edit and organize | [`Update-OfficePowerPointText`](/api/powershell/update-officepowerpointtext/) | Replaces text in the selected slide or document, including tables by default. |
 | Convert, export and publish | [`Export-OfficePowerPoint`](/api/powershell/export-officepowerpoint/) | Exports objects as a designed presentation with editable tables and optional charts. |
-| Validate, protect and compare | [`Test-OfficePowerPoint`](/api/powershell/test-officepowerpoint/) | Inspects a live or saved presentation without changing or reopening a supplied document. |
 | Settings for other commands | [`New-OfficePowerPointHtmlOptions`](/api/powershell/new-officepowerpointhtmloptions/) | Creates native PowerPoint-to-HTML settings for Convert-OfficeDocument. |
 | Settings for other commands | [`New-OfficePowerPointImageOptions`](/api/powershell/new-officepowerpointimageoptions/) | Creates discoverable slide selection and rendering settings for Export-OfficeDocumentImage. |
 | Settings for other commands | [`New-OfficePowerPointInspectionOptions`](/api/powershell/new-officepowerpointinspectionoptions/) | Chooses native presentation inspection reports without changing a document. |

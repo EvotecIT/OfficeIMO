@@ -726,6 +726,8 @@ These are the capabilities the [Word](officeimo.word-support-matrix.md), [Excel]
 
 - [ ] Qualify XML Spreadsheet 2003 physical column widths against native Excel across Normal fonts and window DPI settings. Cover point-to-character conversion, default and explicit widths, zero-width hidden columns, and repeated XML/XLSX conversion. Extend the current reported 96-DPI approximation only with independent evidence for the receiving environment. See the [Excel compatibility contract](../Sources/OfficeIMO.Excel/COMPATIBILITY.md).
 
+- [ ] Qualify OneNote paragraph text stored in `TextExtendedAscii` (`0x1C003498`) for non-Latin scripts. The reader takes those bytes as Latin-1 and ignores the paragraph language. Obtain a section written by OneNote in a Polish, Cyrillic, Greek or East Asian locale that stores single-byte text there, record which code page it uses, and decode it from the language ID only if that evidence supports it. Until then, keep Latin-1 and don't guess a code page.
+
 ### Legacy Word note qualification
 
 - [ ] Qualify Word 95 (`nFib=104`) endnotes with an independently produced original containing an endnote story, beyond the [current qualified note profile](officeimo.word.legacy-doc-compatibility.md#import-word-6-and-word-95-documents). Record provenance and rights, complete anchors and paragraph content, supported formatting and note settings, editable DOCX save/reopen and native Word readback.

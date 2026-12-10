@@ -15,7 +15,7 @@ namespace PSWriteOffice.Cmdlets.Excel;
 /// <summary>Group detail rows</summary>
 /// <code>Open-OfficeExcel -Path .\Reports\Budget-2027.xlsx {
 ///     ExcelSheet 'Departments' {
-///         ExcelRowGroup 3 12
+///         Set-OfficeExcelRowGroup 3 12
 ///     }
 /// }</code>
 /// <para>Groups rows 3 to 12 so they can be collapsed under their summary row.</para>
@@ -24,15 +24,14 @@ namespace PSWriteOffice.Cmdlets.Excel;
 /// <summary>Collapse each region's detail</summary>
 /// <code>Open-OfficeExcel -Path .\Reports\Regional-Sales.xlsx {
 ///     ExcelSheet 'Detail' {
-///         ExcelRowGroup 3 40 -Collapsed -SummaryAbove
-///         ExcelRowGroup 42 77 -Collapsed -SummaryAbove
-///         ExcelRowGroup 79 120 -Collapsed -SummaryAbove
+///         Set-OfficeExcelRowGroup 3 40 -Collapsed -SummaryAbove
+///         Set-OfficeExcelRowGroup 42 77 -Collapsed -SummaryAbove
+///         Set-OfficeExcelRowGroup 79 120 -Collapsed -SummaryAbove
 ///     }
 /// }</code>
 /// <para>Groups and collapses the detail rows of each region with the summary row above them, so the sheet opens showing only the regional totals.</para>
 /// </example>
 [Cmdlet(VerbsCommon.Set, "OfficeExcelRowGroup", DefaultParameterSetName = "Default")]
-[Alias("ExcelRowGroup")]
 public sealed class SetOfficeExcelRowGroupCommand : PSCmdlet {
     /// <summary>Caller-owned workbook; omission uses the enclosing Excel content block.</summary>
     [Parameter(ParameterSetName = "Default", ValueFromPipeline = true)]

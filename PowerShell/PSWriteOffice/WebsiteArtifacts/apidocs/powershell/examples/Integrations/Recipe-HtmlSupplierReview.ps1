@@ -99,23 +99,23 @@ Convert-OfficeDocument -Path $docx -To Pdf -OutputPath $pdf
 
 New-OfficeExcel -Path $xlsx {
     ExcelSheet 'Offers' {
-        ExcelSheetView -NoGridlines
-        ExcelCell -Address A1 -Value 'Supplier offers / USD per unit'
-        ExcelRow -Row 1 -Height 30 -Bold -Font 'Carlito'
-        ExcelCell -Address A2 -Value 'Editable numeric values; freight and tax excluded.'
+        Set-OfficeExcelSheetView -NoGridlines
+        Set-OfficeExcelCell -Address A1 -Value 'Supplier offers / USD per unit'
+        Set-OfficeExcelRow -Row 1 -Height 30 -Bold -Font 'Carlito'
+        Set-OfficeExcelCell -Address A2 -Value 'Editable numeric values; freight and tax excluded.'
         ExcelTable -InputObject $offers -Address A4 -Name SupplierOffers -TableStyle TableStyleMedium2
         for ($row = 5; $row -lt 5 + $offers.Count; $row++) {
             # Keep each quote's decimal places visible rather than rounding every price to cents.
             $priceText = $offers[$row - 5].UnitPriceUsd.ToString($priceTextFormat, [Globalization.CultureInfo]::InvariantCulture)
             $decimalPlaces = $priceText.Split('.')[1].Length
-            ExcelCell -Row $row -Column 3 -Value $offers[$row - 5].UnitPriceUsd -NumberFormat ('0.' + ('0' * $decimalPlaces))
-            ExcelRow -Row $row -Height 24
+            Set-OfficeExcelCell -Row $row -Column 3 -Value $offers[$row - 5].UnitPriceUsd -NumberFormat ('0.' + ('0' * $decimalPlaces))
+            Set-OfficeExcelRow -Row $row -Height 24
         }
-        ExcelColumn -Column 1 -Width 25
-        ExcelColumn -Column 2 -Width 22
-        ExcelColumn -Column 3 -AutoFit
-        ExcelColumn -Column 4 -Width 16
-        ExcelSheetView -FreezeRows 4
+        Set-OfficeExcelColumn -Column 1 -Width 25
+        Set-OfficeExcelColumn -Column 2 -Width 22
+        Set-OfficeExcelColumn -Column 3 -AutoFit
+        Set-OfficeExcelColumn -Column 4 -Width 16
+        Set-OfficeExcelSheetView -FreezeRows 4
     }
 }
 Get-Item -LiteralPath $docx, $pdf, $xlsx | Select-Object Name, Length

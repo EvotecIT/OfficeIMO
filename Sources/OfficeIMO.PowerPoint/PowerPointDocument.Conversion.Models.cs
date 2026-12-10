@@ -172,13 +172,6 @@ internal sealed class PowerPointDocumentConversionOptions {
     /// </remarks>
     public bool EmbedSourceWhenLossy { get; set; }
 
-    /// <summary>
-    /// Gets or sets how conversion handles existing digital-signature metadata. The safe default blocks
-    /// package rewriting; removing or preserving invalidated markup still produces a reported security loss.
-    /// </summary>
-    public OfficeSignatureMutationPolicy SignatureMutationPolicy { get; set; } =
-        OfficeSignatureMutationPolicy.BlockSave;
-
     /// <summary>Gets or sets optional source load settings.</summary>
     public PowerPointLoadOptions? LoadOptions { get; set; }
 

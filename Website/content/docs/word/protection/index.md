@@ -125,7 +125,7 @@ document.Save("payroll-open.docx", new WordSaveOptions { Password = null });
 ```powershell
 $password = Read-Host -AsSecureString
 $document = Open-OfficeWord -Path .\payroll.docx -Password $password
-Get-OfficeWordText -Document $document
+Get-OfficeWordParagraph -Document $document
 Close-OfficeWord -Document $document
 
 Unprotect-OfficeDocument -Path .\payroll.docx -Password $password -OutputPath .\payroll-open.docx

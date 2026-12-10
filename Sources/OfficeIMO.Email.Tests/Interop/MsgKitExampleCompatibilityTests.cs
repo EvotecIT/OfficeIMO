@@ -4,6 +4,8 @@ using Xunit;
 namespace OfficeIMO.Email.Tests;
 
 public sealed class MsgKitExampleCompatibilityTests {
+    static MsgKitExampleCompatibilityTests() => MsgReaderOracle.RegisterCodePages();
+
     [Fact]
     public void ProcessesMsgKitGeneratedMailAppointmentContactAndTaskAcrossEveryFormat() {
         MsgKitArtifact[] artifacts = {

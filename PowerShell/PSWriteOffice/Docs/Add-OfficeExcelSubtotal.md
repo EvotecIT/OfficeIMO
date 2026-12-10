@@ -34,7 +34,7 @@ Adds a subtotal row under each region group for the Amount column.
 ```powershell
 Open-OfficeExcel -Path .\Finance\Expenses-October.xlsx {
     ExcelSheet 'Expenses' {
-        ExcelSort CostCentre
+        Invoke-OfficeExcelSort CostCentre
         ExcelSubtotal -GroupColumn CostCentre -ValueColumn Amount, Vat -Function Sum -GrandTotalLabel 'All cost centres' -HideDetailRows
     }
 }

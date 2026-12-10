@@ -11,7 +11,7 @@ $data = @(
 New-OfficePowerPoint -Path $path -Force {
     PowerPointSlide -Title 'Status Update' -Subtitle 'Generated with PSWriteOffice' {
         PowerPointList 'Wins', 'Risks', 'Next Steps'
-        PowerPointNotes 'Keep this under five minutes.'
+        Set-OfficePowerPointNotes 'Keep this under five minutes.'
     }
     PowerPointSlide -Title 'Inventory' {
         PowerPointTable -InputObject $data

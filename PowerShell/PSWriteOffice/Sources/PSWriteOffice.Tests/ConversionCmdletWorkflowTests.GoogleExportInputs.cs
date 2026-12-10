@@ -49,7 +49,7 @@ public sealed partial class ConversionCmdletWorkflowTests {
                 & $command -Document $document -Mode Batch -Options @{ Title = 'Borrowed report' } -ErrorAction Stop
                 if ($excel) {
                     New-OfficeExcel -Path $scopedPath {
-                        ExcelSheet Data { ExcelCell -Address A1 -Value 'Scoped source' }
+                        ExcelSheet Data { Set-OfficeExcelCell -Address A1 -Value 'Scoped source' }
                         $script:scopeBatch = Export-OfficeExcelGoogleSpreadsheet -Mode Batch -Options @{ Title = 'Scoped report' } -ErrorAction Stop
                     } | Out-Null
                 } else {

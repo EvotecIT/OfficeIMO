@@ -149,6 +149,70 @@ public sealed class EmailMimeReaderTests {
     }
 
     [Fact]
+    public void JoinsMultiByteCharactersSplitAcrossAdjacentEncodedWords() {
+        // 日本語 in UTF-8 split inside 本 across the utf8 and utf-8 labels, and in ISO-2022-JP with the escape sequence
+        // only in the first word.
+        byte[] utf8 = Encoding.UTF8.GetBytes("日本語");
+        byte[] jis = { 0x1B, 0x24, 0x42, 0x46, 0x7C, 0x4B, 0x5C, 0x38, 0x6C, 0x1B, 0x28, 0x42 };
+        string eml = string.Concat(
+            "Subject: =?utf8?B?", Convert.ToBase64String(utf8, 0, 4), "?=\r\n =?utf-8*ja?B?", Convert.ToBase64String(utf8, 4, 5), "?=\r\n",
+            "Comments: =?ISO-2022-JP?B?", Convert.ToBase64String(jis, 0, 5), "?= =?ISO-2022-JP?B?", Convert.ToBase64String(jis, 5, 7), "?=\r\n\r\nbody");
+
+        EmailReadResult result = new EmailDocumentReader().ReadDocument(Encoding.ASCII.GetBytes(eml));
+
+        Assert.Equal("日本語", result.Document.Subject);
+        Assert.Contains(result.Document.Headers, header => header.Name == "Comments" && header.Value == "日本語");
+    }
+
+    [Theory]
+    [InlineData("single")]
+    [InlineData("multipart")]
+    [InlineData("text-attachment")]
+    [InlineData("preamble")]
+    [InlineData("multipart-attachment")]
+    [InlineData("boundary-prefix")]
+    public void DecodesRawLegacyHeadersWithTheCharsetTheMessageDeclares(string layout) {
+        // Japanese mailers write raw Shift-JIS in Subject and From without encoded-words. The charset comes from the
+        // inline text part. An attachment, a charset inside a quoted parameter or body text naming another charset
+        // must not supply it, because Latin-1 would accept the bytes and corrupt the subject.
+        byte[] subject = { 0x93, 0xFA, 0x96, 0x7B };
+        string latin1Attachment = "--b\r\nContent-Type: text/plain; charset=iso-8859-1\r\nContent-Disposition: attachment; filename=a.txt\r\n\r\ndata\r\n";
+        string textPart = "--b\r\nContent-Type: text/plain; charset=Shift_JIS\r\n\r\nbody\r\n--b--\r\n";
+        string contentType = layout switch {
+            "single" => "Content-Type: text/plain;\r\n charset=\"shift-jis\"; name=\"x; charset=iso-8859-1\"\r\n\r\nbody",
+            "multipart" => "Content-Type: multipart/mixed; boundary=b\r\n\r\n--b\r\nContent-Type: application/octet-stream; charset=iso-8859-1\r\n\r\ndata\r\n" + textPart,
+            "text-attachment" => "Content-Type: multipart/mixed; boundary=b\r\n\r\n" + latin1Attachment + textPart,
+            "preamble" => "Content-Type: multipart/mixed; boundary=b\r\n\r\nContent-Type: text/plain; charset=iso-8859-1\r\n\r\n" + textPart,
+            "multipart-attachment" => "Content-Type: multipart/mixed; boundary=b\r\n\r\n--b\r\nContent-Type: multipart/alternative; boundary=c\r\n" +
+                "Content-Disposition: attachment\r\n\r\n--c\r\nContent-Type: text/plain; charset=iso-8859-1\r\n\r\ndata\r\n--c--\r\n" + textPart,
+            // A body line that only starts with the delimiter is not a boundary, so what follows it is not a header.
+            _ => "Content-Type: multipart/mixed; boundary=b\r\n\r\n--b\r\nContent-Type: application/octet-stream\r\n\r\n" +
+                "--b-not-a-boundary\r\nContent-Type: text/plain; charset=iso-8859-1\r\n\r\ndata\r\n" + textPart
+        };
+        byte[] eml = Encoding.ASCII.GetBytes("Subject: ").Concat(subject)
+            .Concat(Encoding.ASCII.GetBytes("\r\n" + contentType)).ToArray();
+
+        EmailReadResult result = new EmailDocumentReader().ReadDocument(eml);
+
+        Assert.Equal("日本", result.Document.Subject);
+        Assert.Contains(result.Diagnostics, diagnostic => diagnostic.Code == "EMAIL_MIME_HEADER_CHARSET_FALLBACK");
+    }
+
+    [Theory]
+    [InlineData("us-ascii", new byte[] { 0xC5, 0x81, 0xC3, 0xB3, 0x64, 0xC5, 0xBA }, "Łódź", "EMAIL_MIME_CHARSET_MISMATCH")]
+    [InlineData("gb2312", new byte[] { 0x95, 0x32, 0x90, 0x31 }, "\U00020087", "EMAIL_MIME_CHARSET_MISMATCH")]
+    [InlineData("utf-8", new byte[] { 0x41, 0xFF }, "A\uFFFD", "EMAIL_MIME_CHARSET_INVALID_BYTES")]
+    public void DecodesBodiesWhoseBytesDoNotMatchTheDeclaredCharset(string charset, byte[] body, string expected, string code) {
+        byte[] eml = Encoding.ASCII.GetBytes("Subject: s\r\nContent-Type: text/plain; charset=" + charset +
+            "\r\nContent-Transfer-Encoding: 8bit\r\n\r\n").Concat(body).ToArray();
+
+        EmailReadResult result = new EmailDocumentReader().ReadDocument(eml);
+
+        Assert.Equal(expected, result.Document.Body.Text);
+        Assert.Contains(result.Diagnostics, diagnostic => diagnostic.Code == code);
+    }
+
+    [Fact]
     public void ReadsRawUtf8HeadersAndUsesTopmostReceivedTimestamp() {
         const string eml = "From: José <jose@example.com>\r\n" +
             "Subject: Café\r\n" +

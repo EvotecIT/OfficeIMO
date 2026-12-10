@@ -25,7 +25,7 @@ New-OfficeExcel -Path $path -Force {
             ExcelReportCallout Success 'Decision' 'Confirm the forecast remains within budget.'
         }
         ExcelReportParagraph 'Negative variance means the forecast is below budget.'
-        ExcelPageSetup -Orientation Landscape -FitToWidth 1 -FitToHeight 0
+        Set-OfficeExcelPageSetup -Orientation Landscape -FitToWidth 1 -FitToHeight 0
     }
 
     ExcelSheet 'Detail' {

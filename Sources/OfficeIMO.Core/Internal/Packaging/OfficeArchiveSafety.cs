@@ -670,8 +670,8 @@ internal static partial class OfficeArchiveSafety {
         internal bool UsesZip64Sizes { get; }
         internal bool UsesPairedZip64Sizes { get; }
         internal bool UsesZip64Offset { get; }
-        /// <summary>The raw extra field of the central-directory file header for WinZip AES members (method 99); empty
-        /// for every other member.</summary>
+        /// <summary>The raw extra field of the central-directory file header for WinZip AES members (method 99) and for
+        /// unflagged names with non-ASCII bytes; empty for every other member.</summary>
         internal byte[] CentralExtra { get; }
     }
 

@@ -10,7 +10,7 @@ $targetPath = Join-Path $OutputDirectory 'PowerPoint-SectionsAndImport.pptx'
 New-OfficePowerPoint -Path $sourcePath -Force {
     PowerPointSlide -Title 'FY24 Imported' {
         PowerPointParagraph 'FY24 details from source deck'
-        PowerPointNotes 'FY24 source notes'
+        Set-OfficePowerPointNotes 'FY24 source notes'
     }
 }
 

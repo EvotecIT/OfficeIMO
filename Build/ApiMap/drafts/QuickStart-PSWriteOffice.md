@@ -84,7 +84,7 @@ New-OfficePowerPoint -Path .\Review.pptx -Theme Boardroom {
         PowerPointStep 'Approve' 'Confirm owners for each priority.'
         PowerPointStep 'Deliver' 'Report progress monthly.'
         PowerPointStep 'Review' 'Assess results at quarter end.'
-        PowerPointNotes 'Close by assigning each decision to a named owner.'
+        Set-OfficePowerPointNotes 'Close by assigning each decision to a named owner.'
     }
 }
 ```

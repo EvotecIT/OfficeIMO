@@ -56,7 +56,7 @@ public static partial class OfficeDocument {
             };
         }
         cancellationToken.ThrowIfCancellationRequested();
-        if (settings.IncludeHiddenData) result.HiddenData = InspectHiddenData(bytes, sourceName);
+        if (settings.IncludeHiddenData) result.HiddenData = InspectHiddenData(bytes, sourceName, settings);
         cancellationToken.ThrowIfCancellationRequested();
         if (settings.PackageSignatures != null) result.PackageSignatures = OfficePackageSignatureService.Inspect(bytes, settings.PackageSignatures);
         if (settings.IncludeSummary) {

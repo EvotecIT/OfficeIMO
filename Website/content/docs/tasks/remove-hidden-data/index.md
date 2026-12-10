@@ -5,7 +5,7 @@ meta.seo_title: "Remove hidden data before sharing | OfficeIMO"
 packages:
   - "OfficeIMO"
 cmdlets:
-  - "Get-OfficeHiddenData"
+  - "Get-OfficeDocumentInfo"
   - "Remove-OfficeHiddenData"
   - "New-OfficeHiddenDataOptions"
 search_terms:
@@ -16,7 +16,7 @@ search_terms:
   - "personal information"
   - "comments"
   - "revisions"
-  - "Get-OfficeHiddenData"
+  - "Get-OfficeDocumentInfo"
   - "Remove-OfficeHiddenData"
   - "New-OfficeHiddenDataOptions"
   - "OfficeDocument.InspectHiddenData"
@@ -30,7 +30,7 @@ search_terms:
 
 | Step | PowerShell (PSWriteOffice) | .NET |
 | --- | --- | --- |
-| Report what is hidden | [`Get-OfficeHiddenData`](/api/powershell/get-officehiddendata/) | [`OfficeDocument.InspectHiddenData`](/api/officeimo/officeimo-officedocument/#method-inspecthiddendata-byte-string) |
+| Report what is hidden | [`Get-OfficeDocumentInfo`](/api/powershell/get-officedocumentinfo/) | [`OfficeDocument.InspectHiddenData`](/api/officeimo/officeimo-officedocument/#method-inspecthiddendata-byte-string) |
 | Remove it | [`Remove-OfficeHiddenData`](/api/powershell/remove-officehiddendata/) | [`OfficeDocument.RemoveHiddenData`](/api/officeimo/officeimo-officedocument/#method-removehiddendata-byte-string-officeimo-officehiddendataoptions-officeimo-officesignaturemutationpolicy) |
 | Choose what to remove | [`New-OfficeHiddenDataOptions`](/api/powershell/new-officehiddendataoptions/) | [`OfficeHiddenDataOptions`](/api/core/officeimo-officehiddendataoptions/) |
 
@@ -41,7 +41,7 @@ search_terms:
 ```powershell
 New-OfficeWord -Path .\Offer.docx { Add-OfficeWordParagraph -Text 'Offer for Northwind Traders' }
 
-Get-OfficeHiddenData -Path .\Offer.docx
+(Get-OfficeDocumentInfo -Path .\Offer.docx -HiddenData).HiddenData.Findings
 
 # The default categories keep tracked changes, hidden content, attachments and provenance; select them explicitly.
 $options = New-OfficeHiddenDataOptions -Kind All -TrackedChanges AcceptAll

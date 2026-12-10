@@ -15,23 +15,17 @@ BeforeAll {
 }
 
 Describe 'Hidden-data commands' {
-    It 'reports findings for each supported file without changing it and continues past unsupported files' {
+    It 'reports hidden data through Get-OfficeDocumentInfo without changing the file' {
         $proposal = Join-Path $TestDrive 'inspect.docx'
-        $notes = Join-Path $TestDrive 'notes.txt'
         New-ReviewedProposal $proposal
-        Set-Content -LiteralPath $notes -Value 'Plain text'
         $hash = (Get-FileHash -LiteralPath $proposal).Hash
 
-        $reports = @(Get-ChildItem -LiteralPath $proposal, $notes | Get-OfficeHiddenData -ErrorAction SilentlyContinue -ErrorVariable failures)
+        $report = (Get-ChildItem -LiteralPath $proposal | Get-OfficeDocumentInfo -HiddenData).HiddenData
 
-        $reports.Count | Should -Be 1
-        $reports[0].Path | Should -Be $proposal
-        $reports[0].OutputPath | Should -BeNullOrEmpty
-        $reports[0].Changed | Should -BeFalse
-        @($reports[0].Findings | Where-Object Kind -EQ 'Comments').Count | Should -Be 1
-        @($reports[0].Findings | Where-Object Outcome -NE 'Found').Count | Should -Be 0
-        @($failures).Count | Should -Be 1
-        $failures[0].FullyQualifiedErrorId | Should -BeLike 'hidden-data-unsupported-format*'
+        $report.Changed | Should -BeFalse
+        @($report.Findings | Where-Object Kind -EQ 'Comments').Count | Should -Be 1
+        @($report.Findings | Where-Object Outcome -NE 'Found').Count | Should -Be 0
+        (Get-OfficeDocumentInfo -Path $proposal).HiddenData | Should -BeNullOrEmpty
         (Get-FileHash -LiteralPath $proposal).Hash | Should -Be $hash
     }
 
@@ -47,7 +41,7 @@ Describe 'Hidden-data commands' {
         $report = Remove-OfficeHiddenData -Path $proposal
         $report.OutputPath | Should -Be $cleaned
         $report.Changed | Should -BeTrue
-        (Get-OfficeHiddenData -LiteralPath $cleaned).Findings.Count | Should -Be 0
+        (Get-OfficeDocumentInfo -LiteralPath $cleaned -HiddenData).HiddenData.Findings.Count | Should -Be 0
         (Get-FileHash -LiteralPath $proposal).Hash | Should -Be $hash
 
         $written = (Get-Item -LiteralPath $cleaned).LastWriteTimeUtc
@@ -68,7 +62,7 @@ Describe 'Hidden-data commands' {
         $author = @($report.Findings | Where-Object { $_.Kind -eq 'DocumentProperties' -and $_.Value -eq 'Jane Reviewer' })
         $author.Outcome | Should -Be 'Retained'
         $author.Reason | Should -Be 'NotSelected'
-        $remaining = (Get-OfficeHiddenData -LiteralPath $copy).Kinds.ToString() -split ', '
+        $remaining = (Get-OfficeDocumentInfo -LiteralPath $copy -HiddenData).HiddenData.Kinds.ToString() -split ', '
         $remaining | Should -Not -Contain 'Comments'
         $remaining | Should -Contain 'DocumentProperties'
     }

@@ -81,6 +81,14 @@ public sealed partial class PowerPointDocument {
                 $"The requested destination {destinationDescriptor.Id} is classified but is not a supported native write target. Inspect Result.Report.Compatibility for details.");
         }
 
+        if (embedSourceCarrier && presentation.ResolveSavePassword(options.SaveOptions) != null) {
+            // The source carrier is a clear-text compound stream, so it would expose the presentation the password protects.
+            throw new PowerPointDocumentConversionException(
+                OfficeConversionFailureReason.DestinationFeatureUnsupported,
+                assessment,
+                "A password-protected destination cannot carry the unencrypted source. Turn off EmbedSourceWhenLossy and PreservationOnly, or set SaveOptions.Password to null.");
+        }
+
         if (File.Exists(paths.Destination)
             && options.FileConflictPolicy == OfficeConversionFileConflictPolicy.FailIfExists) {
             throw new PowerPointDocumentConversionException(
@@ -99,7 +107,7 @@ public sealed partial class PowerPointDocument {
                     : null;
                 await presentation.SaveAsync(
                     stagingPath,
-                    CreateConversionSaveOptions(options.SaveOptions, allowsLoss, options.SignatureMutationPolicy),
+                    CreateConversionSaveOptions(options.SaveOptions, allowsLoss),
                     cancellationToken).ConfigureAwait(false);
                 if (embedSourceCarrier) {
                     byte[] destinationBytes = await OfficeFileConversion.ReadAllBytesAsync(
@@ -288,8 +296,8 @@ public sealed partial class PowerPointDocument {
         bool legacySignatureCanRemainByteExact = sourceDescriptor.Generation == OfficeFormatGeneration.Legacy
             && destinationDescriptor.Generation == OfficeFormatGeneration.Legacy;
         if (signatures.HasSignatureMetadata && !legacySignatureCanRemainByteExact) {
-            bool signatureRewriteAllowed = options.SignatureMutationPolicy
-                != OfficeSignatureMutationPolicy.BlockSave;
+            bool signatureRewriteAllowed = (options.SaveOptions?.SignatureMutationPolicy
+                ?? OfficeSignatureMutationPolicy.BlockSave) != OfficeSignatureMutationPolicy.BlockSave;
             OfficeCompatibilityState signatureState = signatureRewriteAllowed
                 ? GetPowerPointGenericLossState(compatibilityMode, preserveLossySource)
                 : OfficeCompatibilityState.Blocked;
@@ -423,17 +431,12 @@ public sealed partial class PowerPointDocument {
         };
     }
 
-    private static PowerPointSaveOptions CreateConversionSaveOptions(
-        PowerPointSaveOptions? source,
-        bool allowsLoss,
-        OfficeSignatureMutationPolicy signatureMutationPolicy) => new() {
-        LossPolicy = allowsLoss ? OfficeConversionLossPolicy.Allow : OfficeConversionLossPolicy.Block,
-        SignatureMutationPolicy = signatureMutationPolicy,
-        LegacyPptEncryptionKeySizeBits = source?.LegacyPptEncryptionKeySizeBits ?? 128,
-        LegacyPptEncryptDocumentProperties = source?.LegacyPptEncryptDocumentProperties ?? true,
-        LegacyPptAllowUnencryptedCompoundStreams = source?
-            .LegacyPptAllowUnencryptedCompoundStreams ?? false
-    };
+    // Copies every caller save setting (password, signature policy, legacy encryption) and applies the conversion loss decision.
+    private static PowerPointSaveOptions CreateConversionSaveOptions(PowerPointSaveOptions? source, bool allowsLoss) {
+        PowerPointSaveOptions options = source?.Clone() ?? new PowerPointSaveOptions();
+        options.LossPolicy = allowsLoss ? OfficeConversionLossPolicy.Allow : OfficeConversionLossPolicy.Block;
+        return options;
+    }
 
     private static OfficeCompatibilityMode GetCompatibilityMode(PowerPointDocumentConversionOptions options) {
         if (options.CompatibilityMode != OfficeCompatibilityMode.StrictNative) return options.CompatibilityMode;

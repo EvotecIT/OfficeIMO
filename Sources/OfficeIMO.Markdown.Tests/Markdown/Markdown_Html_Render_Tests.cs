@@ -109,6 +109,28 @@ namespace OfficeIMO.Tests.MarkdownSuite {
         }
 
         [Fact]
+        public async System.Threading.Tasks.Task SaveAsHtml_WithoutOptions_WritesTheSameDocumentToFilesAndStreams() {
+            MarkdownDocument doc = MarkdownDocument.Create().H1("Report title").Paragraph("Body");
+            string path = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N") + ".html");
+            try {
+                doc.SaveAsHtml(path);
+                string file = File.ReadAllText(path);
+                using var stream = new MemoryStream();
+                doc.SaveAsHtml(stream);
+                using var asyncStream = new MemoryStream();
+                await doc.SaveAsHtmlAsync(asyncStream);
+                await doc.SaveAsHtmlAsync(path);
+
+                Assert.Contains("<title>Report title</title>", file);
+                Assert.Equal(file, System.Text.Encoding.UTF8.GetString(stream.ToArray()));
+                Assert.Equal(file, System.Text.Encoding.UTF8.GetString(asyncStream.ToArray()));
+                Assert.Equal(file, File.ReadAllText(path));
+            } finally {
+                if (File.Exists(path)) File.Delete(path);
+            }
+        }
+
+        [Fact]
         public void External_Css_Writes_Sidecar() {
             var temp = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"));
             Directory.CreateDirectory(temp);

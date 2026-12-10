@@ -34,7 +34,7 @@ Describe 'CSV and Excel mutation contracts' {
         $target = Join-Path $TestDrive 'target.xlsx'
         New-OfficeExcel -Path $template {
             ExcelSheet -Name Data {
-                ExcelCell -Address A1 -Value 'Template'
+                Set-OfficeExcelCell -Address A1 -Value 'Template'
             }
         }
 
@@ -59,7 +59,7 @@ Describe 'CSV and Excel mutation contracts' {
         $document = New-OfficeExcel -Path $target
         try {
             Add-OfficeExcelSheet -Document $document -Name Data -Content {
-                ExcelCell -Address A1 -Value 'Ready'
+                Set-OfficeExcelCell -Address A1 -Value 'Ready'
             } | Out-Null
             Test-Path -LiteralPath $target | Should -BeFalse
             $document.Save($target)
@@ -175,12 +175,12 @@ Describe 'CSV and Excel mutation contracts' {
         $xlsx = Join-Path $TestDrive 'datatable-schema.xlsx'
         New-OfficeExcel -Path $xlsx {
             ExcelSheet -Name Data {
-                ExcelCell -Address A1 -Value 'Name'
-                ExcelCell -Address B1 -Value 'Quantity'
-                ExcelCell -Address C1 -Value 'When'
-                ExcelCell -Address A2 -Value 'Alpha'
-                ExcelCell -Address B2 -Value 42
-                ExcelCell -Address C2 -Value ([datetime]'2026-08-05')
+                Set-OfficeExcelCell -Address A1 -Value 'Name'
+                Set-OfficeExcelCell -Address B1 -Value 'Quantity'
+                Set-OfficeExcelCell -Address C1 -Value 'When'
+                Set-OfficeExcelCell -Address A2 -Value 'Alpha'
+                Set-OfficeExcelCell -Address B2 -Value 42
+                Set-OfficeExcelCell -Address C2 -Value ([datetime]'2026-08-05')
             }
         }
 

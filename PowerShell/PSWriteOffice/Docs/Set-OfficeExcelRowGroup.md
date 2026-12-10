@@ -23,7 +23,7 @@ Groups rows into a collapsible outline, or clears grouping.
 ```powershell
 Open-OfficeExcel -Path .\Reports\Budget-2027.xlsx {
     ExcelSheet 'Departments' {
-        ExcelRowGroup 3 12
+        Set-OfficeExcelRowGroup 3 12
     }
 }
 ```
@@ -34,9 +34,9 @@ Groups rows 3 to 12 so they can be collapsed under their summary row.
 ```powershell
 Open-OfficeExcel -Path .\Reports\Regional-Sales.xlsx {
     ExcelSheet 'Detail' {
-        ExcelRowGroup 3 40 -Collapsed -SummaryAbove
-        ExcelRowGroup 42 77 -Collapsed -SummaryAbove
-        ExcelRowGroup 79 120 -Collapsed -SummaryAbove
+        Set-OfficeExcelRowGroup 3 40 -Collapsed -SummaryAbove
+        Set-OfficeExcelRowGroup 42 77 -Collapsed -SummaryAbove
+        Set-OfficeExcelRowGroup 79 120 -Collapsed -SummaryAbove
     }
 }
 ```

@@ -15,7 +15,7 @@ namespace PSWriteOffice.Cmdlets.Excel;
 /// <summary>Set a column width</summary>
 /// <code>Open-OfficeExcel -Path .\Reports\Changes.xlsx {
 ///     ExcelSheet 'Changes' {
-///         ExcelColumn B -Width 60 -WrapText
+///         Set-OfficeExcelColumn B -Width 60 -WrapText
 ///     }
 /// }</code>
 /// <para>Makes column B wide enough for long descriptions and wraps nothing else.</para>
@@ -24,14 +24,13 @@ namespace PSWriteOffice.Cmdlets.Excel;
 /// <summary>Style table columns by header</summary>
 /// <code>Open-OfficeExcel -Path .\Reports\Q3-Sales.xlsx {
 ///     ExcelSheet 'Orders' {
-///         ExcelColumn -Header Amount -Table Orders -Style Currency -Decimals 2
-///         ExcelColumn -Header Status -Table Orders -BackgroundByText @{ Overdue = '#FEE2E2'; Paid = '#DCFCE7' }
+///         Set-OfficeExcelColumn -Header Amount -Table Orders -Style Currency -Decimals 2
+///         Set-OfficeExcelColumn -Header Status -Table Orders -BackgroundByText @{ Overdue = '#FEE2E2'; Paid = '#DCFCE7' }
 ///     }
 /// }</code>
 /// <para>Formats the Amount column of the Orders table as currency and colours the Status column cells by their text.</para>
 /// </example>
 [Cmdlet(VerbsCommon.Set, "OfficeExcelColumn", DefaultParameterSetName = "Column")]
-[Alias("ExcelColumn")]
 public sealed class SetOfficeExcelColumnCommand : PSCmdlet {
     /// <summary>1-based column index.</summary>
     [Parameter(ParameterSetName = "Column", Mandatory = true, Position = 0)]

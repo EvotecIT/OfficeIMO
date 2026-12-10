@@ -18,7 +18,8 @@ internal static partial class RtfAnsiCodePage {
         codePage == 874 ||
         IsDoubleByteCodePage(codePage) ||
         codePage == MacRomanCodePage ||
-        (codePage >= 1250 && codePage <= 1258);
+        (codePage >= 1250 && codePage <= 1258) ||
+        GetPlatformSingleByteTable(codePage) != null;
 
     public static int GetDefaultCodePage(RtfDocumentCharacterSet? characterSet) {
         return characterSet switch {
@@ -59,12 +60,22 @@ internal static partial class RtfAnsiCodePage {
         if (length <= 0) return;
 
         if (IsDoubleByteCodePage(codePage)) {
-            var bytes = new byte[length];
-            for (int index = 0; index < length; index++) {
-                bytes[index] = (byte)(text[start + index] & 0xFF);
+            // Text parsed from a string can already hold Unicode characters; only byte-valued runs are code-page bytes.
+            int runEnd = start + length;
+            int index = start;
+            while (index < runEnd) {
+                if (text[index] > byte.MaxValue) {
+                    builder.Append(text[index++]);
+                    continue;
+                }
+
+                int runStart = index;
+                while (index < runEnd && text[index] <= byte.MaxValue) index++;
+                var bytes = new byte[index - runStart];
+                for (int offset = 0; offset < bytes.Length; offset++) bytes[offset] = (byte)text[runStart + offset];
+                builder.Append(DecodeBytes(codePage, bytes));
             }
 
-            builder.Append(DecodeBytes(codePage, bytes));
             return;
         }
 
@@ -122,8 +133,44 @@ internal static partial class RtfAnsiCodePage {
             1257 => DecodeWindows1257(b),
             1258 => DecodeWindows1258(b),
             MacRomanCodePage => DecodeMacRoman(b),
-            _ => DecodeWindows1252(b)
+            _ => GetPlatformSingleByteTable(codePage) is char[] table ? table[b] : DecodeWindows1252(b)
         };
+    }
+
+    private static readonly ConcurrentDictionary<int, char[]?> SingleByteTables = new();
+
+    // Pages the platform lacks are remembered so their failed lookup runs once, not once per character. One bit per
+    // possible page (8 KB in all) covers every number a document can name, so the memory is fixed and nothing is evicted.
+    private const int MaxPlatformCodePage = 65000;
+    private static readonly int[] UnavailableSingleByteTables = new int[(MaxPlatformCodePage + 31) / 32];
+
+    private static bool IsKnownUnavailable(int codePage) =>
+        (Volatile.Read(ref UnavailableSingleByteTables[codePage >> 5]) & (1 << (codePage & 31))) != 0;
+
+    private static void MarkUnavailable(int codePage) {
+        ref int word = ref UnavailableSingleByteTables[codePage >> 5];
+        int bit = 1 << (codePage & 31);
+        int current;
+        do {
+            current = Volatile.Read(ref word);
+            if ((current & bit) != 0) return;
+        } while (Interlocked.CompareExchange(ref word, current | bit, current) != current);
+    }
+
+    // Other single-byte pages (866, KOI8-R and KOI8-U, ISO-8859-x, Mac Cyrillic and Central European) come from the
+    // platform's code-page provider. Only available pages are cached, so untrusted code page numbers cannot grow it.
+    private static char[]? GetPlatformSingleByteTable(int codePage) {
+        if (SingleByteTables.TryGetValue(codePage, out char[]? cached)) return cached;
+        if (codePage is <= 0 or >= MaxPlatformCodePage || IsKnownUnavailable(codePage)) return null;
+        Encoding? encoding = TryCreateEncoding(codePage);
+        if (encoding == null || !encoding.IsSingleByte) {
+            MarkUnavailable(codePage);
+            return null;
+        }
+        var bytes = new byte[256];
+        for (int index = 0; index < bytes.Length; index++) bytes[index] = (byte)index;
+        char[] table = encoding.GetChars(bytes);
+        return table.Length == 256 ? SingleByteTables.GetOrAdd(codePage, table) : null;
     }
 
     public static bool IsDoubleByteCodePage(int codePage) =>
@@ -136,7 +183,8 @@ internal static partial class RtfAnsiCodePage {
         }
 
         if (codePage == 1361) {
-            return b >= 0x84 && b <= 0xD3;
+            // Hangul syllables, then the symbol and Hanja rows.
+            return b >= 0x84 && b <= 0xD3 || b >= 0xD8 && b <= 0xDE || b >= 0xE0 && b <= 0xF9;
         }
 
         return (codePage == 936 || codePage == 949 || codePage == 950) && b >= 0x81 && b <= 0xFE;

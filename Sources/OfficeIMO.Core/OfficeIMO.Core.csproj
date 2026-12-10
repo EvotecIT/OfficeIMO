@@ -4,7 +4,7 @@
   </PropertyGroup>
 
   <PropertyGroup>
-    <Description>Shared zero-dependency document, security, drawing, color, image, and font primitives for OfficeIMO projects.</Description>
+    <Description>Shared document, security, drawing, color, image, and font primitives for OfficeIMO projects.</Description>
     <VersionPrefix>4.0.0</VersionPrefix>
     <TargetFrameworks>netstandard2.0;net10.0</TargetFrameworks>
     <OfficeIMOFluent>true</OfficeIMOFluent>
@@ -151,6 +151,11 @@
     <EmbeddedResource Include="Typography/LineBreaking/lao.trie.gz" LogicalName="OfficeIMO.Core.LineBreaking.lao" />
     <EmbeddedResource Include="Typography/Hyphenation/*.patterns" LogicalName="OfficeIMO.Core.Hyphenation.%(Filename)" />
     <None Include="Typography/Hyphenation/manifest.json" Pack="true" PackagePath="Typography/Hyphenation/" />
+  </ItemGroup>
+
+  <!-- Legacy names and property-set strings use double-byte Windows code pages that net10.0 ships in-box. -->
+  <ItemGroup Condition="'$(TargetFramework)' == 'net472' Or '$(TargetFramework)' == 'netstandard2.0'">
+    <PackageReference Include="System.Text.Encoding.CodePages" Version="10.0.16" />
   </ItemGroup>
 
   <ItemGroup Condition="'$(TargetFramework)' == 'net472'">

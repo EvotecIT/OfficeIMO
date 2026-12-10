@@ -47,17 +47,17 @@ New-OfficeWord -Path $wordPath {
 
 New-OfficeExcel -Path $excelPath {
     ExcelSheet -Name 'Summary' -Content {
-        ExcelCell -Address A1 {
+        Set-OfficeExcelCell -Address A1 {
             ExcelText 'Status: '
             ExcelText 'Ready' -Color SeaGreen -Bold
             ExcelText ' for review' -Italic
         }
-        ExcelCell -Address A3 {
+        Set-OfficeExcelCell -Address A3 {
             ExcelText 'Owner: '
             ExcelText 'Platform' -Color Navy -Bold
         }
         ExcelTable -InputObject $serviceRows -Name 'ServiceReadiness' -Address A5
-        ExcelAutoFit
+        Invoke-OfficeExcelAutoFit
     }
 }
 
@@ -71,14 +71,14 @@ New-OfficePdf -Path $pdfPath {
     }
     PdfTable -HeaderRowCount 1 -InputObject @(
         , @(
-            PdfTableCell -ColumnSpan 3 -BackgroundColor AliceBlue -Alignment Center -Content {
+            New-OfficePdfTableCell -ColumnSpan 3 -BackgroundColor AliceBlue -Alignment Center -Content {
                 PdfText 'Service '
                 PdfText 'readiness' -Color SeaGreen -Bold
             }
         )
         , @('Service', 'Status', 'Owner')
-        , @((PdfTableCell -Content { PdfText 'Identity Sync' -Bold; PdfText ' 99.98%' -Color SeaGreen }), 'Ready', 'Platform')
-        , @('Backup', (PdfTableCell -Text 'Watch' -Color DarkOrange -Bold), 'Operations')
+        , @((New-OfficePdfTableCell -Content { PdfText 'Identity Sync' -Bold; PdfText ' 99.98%' -Color SeaGreen }), 'Ready', 'Platform')
+        , @('Backup', (New-OfficePdfTableCell -Text 'Watch' -Color DarkOrange -Bold), 'Operations')
     )
 }
 

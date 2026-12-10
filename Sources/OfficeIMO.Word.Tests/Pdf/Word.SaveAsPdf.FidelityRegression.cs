@@ -424,8 +424,9 @@ public partial class Word {
         Assert.Contains("2026-09-29", OfficeIMO.Pdf.PdfTextExtractor.ExtractAllText(refreshed));
         Assert.DoesNotContain("cached-date", OfficeIMO.Pdf.PdfTextExtractor.ExtractAllText(refreshed));
         Assert.Contains("cached-sequence", OfficeIMO.Pdf.PdfTextExtractor.ExtractAllText(refreshed));
-        Assert.Contains(document.InspectFields(), field => field.ResultText == "2026-09-29");
-        Assert.Contains(document.InspectFields(), field => field.ResultText == "cached-sequence");
+        // The refresh applies to the rendered copy; the caller's document keeps its cached results.
+        Assert.Contains(document.InspectFields(), field => field.ResultText == "cached-date");
+        Assert.DoesNotContain(document.InspectFields(), field => field.ResultText == "2026-09-29");
     }
 
     [Fact]

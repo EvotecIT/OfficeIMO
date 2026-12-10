@@ -8,7 +8,7 @@ A signature object is not the same as a trusted signature decision. PSWriteOffic
 
 ## Inspect before rewriting
 
-Use `Get-OfficePdfSignature`, `Get-OfficePdfCompliance`, `Get-OfficePdfDiagnostic`, and `Get-OfficePdfDiagnostic -Type Preflight` to collect evidence. `Test-OfficePdfRewrite` helps assess whether a transformed candidate preserved the required document features.
+Use `Get-OfficePdfSignature`, `Test-OfficeDocument -Check Accessibility, Compliance`, `Get-OfficePdfDiagnostic`, and `Get-OfficePdfDiagnostic -Type Preflight` to collect evidence. `Test-OfficeDocument -Check Structure` with a `DifferencePath` in `-Options` checks whether a transformed candidate preserved the required document features.
 
 ## External signing flow
 

@@ -46,13 +46,13 @@ Omitted values retain existing metadata; an empty string clears a value. Increme
 
 ### EXAMPLE 1
 ```powershell
-New-OfficePdf -Path ./Report.pdf { PdfMetadata -Title 'Service review'; PdfHeading 'Service review' }
+New-OfficePdf -Path ./Report.pdf { Set-OfficePdfMetadata -Title 'Service review'; PdfHeading 'Service review' }
 ```
 
 
 ### EXAMPLE 2
 ```powershell
-Open-OfficePdf ./Report.pdf -OutputPath ./Reviewed.pdf { PdfMetadata -Title 'Reviewed report' }
+Open-OfficePdf ./Report.pdf -OutputPath ./Reviewed.pdf { Set-OfficePdfMetadata -Title 'Reviewed report' }
 ```
 
 

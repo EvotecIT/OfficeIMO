@@ -6,6 +6,8 @@ using Xunit;
 namespace OfficeIMO.Email.Tests;
 
 public sealed class EmailConversionMatrixTests {
+    static EmailConversionMatrixTests() => MsgReaderOracle.RegisterCodePages();
+
     [Theory]
     [InlineData(OutlookItemKind.Message)]
     [InlineData(OutlookItemKind.Appointment)]

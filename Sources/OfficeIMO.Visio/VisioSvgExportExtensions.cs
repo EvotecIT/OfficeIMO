@@ -83,6 +83,7 @@ namespace OfficeIMO.Visio {
                 IncludeSvgXmlDeclaration = resolved.IncludeXmlDeclaration,
                 ImageCodec = resolved.ImageCodec
             };
+            canonical.Validate();
             return VisioImageExportEngine.Render(
                 page,
                 OfficeImageExportFormat.Svg,

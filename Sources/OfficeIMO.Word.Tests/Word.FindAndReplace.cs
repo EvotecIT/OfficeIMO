@@ -308,5 +308,37 @@ namespace OfficeIMO.Tests {
             Assert.Equal(1, replaced);
             Assert.Equal("Joined", paragraph.Text);
         }
-    }
+    
+        [Theory]
+        [InlineData(false)]
+        [InlineData(true)]
+        public void ReplaceAll_ReplacesSelectedHyperlinkPropertiesOnce(bool withHeader) {
+            using WordDocument document = WordDocument.Create();
+            if (withHeader) document.PageSetup.Header.AddHyperLink("Header jump", "Old-target", tooltip: "Old header tip");
+            document.AddBookmark("Old-target");
+            document.AddHyperLink("Old site", new Uri("https://old.example.com/page"), tooltip: "Old tip");
+            document.AddHyperLink("Old jump", "Old-target", tooltip: "Old anchor tip");
+
+            Assert.Equal(2, document.ReplaceAll("Old", "Older Old"));
+            Assert.Equal("https://old.example.com/page", document.HyperLinks[0].Uri!.OriginalString);
+            Assert.Equal("Old-target", document.HyperLinks[1].Anchor);
+
+            int replaced = document.ReplaceAll("old", "new", new WordTextSearchOptions {
+                IncludeHyperlinkAddresses = true, IncludeHyperlinkAnchors = true, IncludeHyperlinkTooltips = true
+            });
+
+            Assert.Equal(withHeader ? 11 : 9, replaced);
+            Assert.Equal("newer new site", document.HyperLinks[0].Text);
+            Assert.Equal("https://new.example.com/page", document.HyperLinks[0].Uri!.OriginalString);
+            Assert.Equal("new tip", document.HyperLinks[0].Tooltip);
+            Assert.Equal("new-target", document.HyperLinks[1].Anchor);
+            Assert.Equal("new anchor tip", document.HyperLinks[1].Tooltip);
+            Assert.Equal("new-target", Assert.Single(document.Bookmarks).Name);
+            if (withHeader) {
+                WordHyperLink header = Assert.Single(document.PageSetup.Header.ParagraphsHyperLinks).Hyperlink!;
+                Assert.Equal("new-target", header.Anchor);
+                Assert.Equal("new header tip", header.Tooltip);
+            }
+        }
+}
 }

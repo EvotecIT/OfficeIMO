@@ -8,7 +8,7 @@ cmdlets:
   - New-OfficePowerPoint
   - Get-OfficePowerPointLayout
   - Get-OfficePowerPointPlaceholder
-  - Set-OfficePowerPointPlaceholder
+  - Set-OfficePowerPointShapeText
   - Set-OfficePowerPointTheme
 limits: OfficeIMO copies the template's masters, layouts, and theme as they are; it does not redesign a template or rebuild one from screenshots.
 search_terms:
@@ -82,8 +82,8 @@ presentation.Save();
 ```powershell
 New-OfficePowerPoint -Path .\QuarterlyReview.pptx -Template .\Corporate.potx {
     Add-OfficePowerPointSlide -TemplateLayout 'Title and Content' {
-        Set-OfficePowerPointPlaceholder -Type Title 'Quarterly review'
-        Set-OfficePowerPointPlaceholder -Type Body {
+        Set-OfficePowerPointShapeText -Type Title 'Quarterly review'
+        Set-OfficePowerPointShapeText -Type Body {
             Add-OfficePowerPointParagraph 'All regions are operational.'
         }
     }

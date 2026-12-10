@@ -17,7 +17,7 @@ internal static class VisioImageExportEngine {
         OfficeImageExportEncodingBudget? encodingBudget = null) {
         ArgumentNullException.ThrowIfNull(page);
         ArgumentNullException.ThrowIfNull(options);
-        options.Validate();
+        // Callers pass a private, validated snapshot. Batch pages share it across threads, so it is never validated (and resolved) again here.
         return OfficeImageExportExecutionScope.Run(
             options,
             cancellationToken,

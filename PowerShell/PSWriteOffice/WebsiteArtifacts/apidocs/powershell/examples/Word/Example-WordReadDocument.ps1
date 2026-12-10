@@ -21,7 +21,7 @@ try {
     Write-Host "Tables:" $tables.Count
 
     Write-Host 'First text segments:'
-    $paragraphs | Select-Object -First 1 | Get-OfficeWordText | Select-Object -First 3 | ForEach-Object {
+    ($paragraphs | Select-Object -First 1).GetRuns() | Select-Object -First 3 | ForEach-Object {
         Write-Host "  -" $_.Text
     }
 } finally {

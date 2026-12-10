@@ -1,6 +1,6 @@
 New-OfficeWord -Path .\Offer.docx { Add-OfficeWordParagraph -Text 'Offer for Northwind Traders' }
 
-Get-OfficeHiddenData -Path .\Offer.docx
+(Get-OfficeDocumentInfo -Path .\Offer.docx -HiddenData).HiddenData.Findings
 
 # The default categories keep tracked changes, hidden content, attachments and provenance; select them explicitly.
 $options = New-OfficeHiddenDataOptions -Kind All -TrackedChanges AcceptAll

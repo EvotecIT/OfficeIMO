@@ -154,14 +154,18 @@ namespace OfficeIMO.Word {
 
         }
 
-        /// <summary>Tests an instruction's visibility in its containing field and source story.</summary>
-        internal static bool IsVisibleBefore(OfficeXmlNode element) {
+        /// <summary>
+        /// Tests an instruction's visibility in its containing field and source story. Deleted and moved-from
+        /// content counts as hidden unless <paramref name="includeRevisionContent"/> is set, as it is for review
+        /// markup, which draws that content.
+        /// </summary>
+        internal static bool IsVisibleBefore(OfficeXmlNode element, bool includeRevisionContent = false) {
             OfficeXmlNode paragraph = element.Ancestor(W, "p");
-            if (paragraph.IsNone || IsInIgnoredRevisionContainer(element)) return false;
+            if (paragraph.IsNone || (!includeRevisionContent && IsInIgnoredRevisionContainer(element))) return false;
             WordComplexFieldRunVisibility visibility = ForParagraph(paragraph);
             foreach (OfficeXmlNode preceding in WordFieldInventory.EnumerateFieldContent(paragraph)) {
                 if (preceding == element) return visibility.IsVisible;
-                if (preceding.Is(W, "fldChar") && IsObservedFieldMarker(preceding, paragraph)) visibility.Observe(preceding);
+                if (preceding.Is(W, "fldChar") && IsObservedFieldMarker(preceding, paragraph, includeRevisionContent)) visibility.Observe(preceding);
             }
             return false;
         }
@@ -203,17 +207,19 @@ namespace OfficeIMO.Word {
             }
         }
 
-        private static bool IsObservedFieldMarker(OfficeXmlNode marker, OfficeXmlNode paragraph) {
+        private static bool IsObservedFieldMarker(OfficeXmlNode marker, OfficeXmlNode paragraph, bool includeRevisionContent = false) {
             OfficeXmlNode run = marker.Ancestor(W, "r");
             if (run.IsNone) return false;
             for (OfficeXmlNode parent = marker.Parent; parent != paragraph; parent = parent.Parent) {
                 if (parent.NamespaceId == W && parent.LocalName is "r" or "hyperlink" or "fldSimple" or "sdt" or "sdtContent"
                     or "customXml" or "smartTag" or "dir" or "bdo" or "ins" or "moveTo") continue;
+                // Review markup draws deleted and moved-from runs, so their field markers count there.
+                if (includeRevisionContent && parent.NamespaceId == W && parent.LocalName is "del" or "moveFrom") continue;
                 if (parent.NamespaceId == OfficeXmlNamespaces.MarkupCompatibility &&
                     parent.LocalName is "AlternateContent" or "Choice" or "Fallback") continue;
                 return false;
             }
-            return !IsInIgnoredRevisionContainer(paragraph);
+            return includeRevisionContent || !IsInIgnoredRevisionContainer(paragraph);
         }
 
         // Deleted and moved-from runs do not affect the fields in the visible story.

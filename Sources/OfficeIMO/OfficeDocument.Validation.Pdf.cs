@@ -50,10 +50,20 @@ public static partial class OfficeDocument {
                         OfficeDiagnosticSeverity.Error, issue.Message, sourcePath, "PDF"));
                 }
                 break;
-            case OfficeDocumentCheck.Compliance:
             case OfficeDocumentCheck.Accessibility:
-                PdfComplianceProfile profile = check == OfficeDocumentCheck.Accessibility ? PdfComplianceProfile.PdfUa1
-                    : settings.Profile ?? document.AssessCompliance().Profile;
+                // The PDF/UA-1 checker works on any PDF and reports each failing object; formal PdfUa1 readiness and
+                // external validator proof stay under the Compliance check.
+                var accessibility = document.Proof.CheckAccessibility(cancellationToken);
+                evidence.Add(accessibility);
+                foreach (var finding in accessibility.Findings) diagnostics.Add(new OfficeDiagnostic("Pdf.Accessibility." + finding.ConditionId,
+                    finding.Severity == PdfAccessibilityFindingSeverity.Error ? OfficeDiagnosticSeverity.Error : OfficeDiagnosticSeverity.Warning,
+                    finding.Message, PdfAccessibilityLocation(finding), "PDF"));
+                int notChecked = accessibility.Conditions.Count(result => result.Status == PdfAccessibilityConditionStatus.NotChecked);
+                if (notChecked != 0) diagnostics.Add(new OfficeDiagnostic("Pdf.Accessibility.Coverage", OfficeDiagnosticSeverity.Information,
+                    notChecked + " PDF/UA-1 conditions are not checked automatically, so no errors does not mean the file conforms.", format: "PDF"));
+                break;
+            case OfficeDocumentCheck.Compliance:
+                PdfComplianceProfile profile = settings.Profile ?? document.AssessCompliance().Profile;
                 if (profile == PdfComplianceProfile.None) {
                     ValidationNotApplicable(diagnostics, check, "PDF", "Select a formal Profile in PDF validation options.");
                     break;
@@ -118,6 +128,13 @@ public static partial class OfficeDocument {
         result.ExcludedLinkAnnotationUris.UnionWith(source.ExcludedLinkAnnotationUris);
         result.ExcludedActionUris.UnionWith(source.ExcludedActionUris);
         return result;
+    }
+
+    private static string? PdfAccessibilityLocation(PdfAccessibilityFinding finding) {
+        if (finding.PageNumber == null && finding.ObjectNumber == null) return finding.StructureType;
+        string location = finding.PageNumber.HasValue ? "page " + finding.PageNumber.Value.ToString(System.Globalization.CultureInfo.InvariantCulture) : string.Empty;
+        if (finding.ObjectNumber.HasValue) location += (location.Length == 0 ? "" : ", ") + "object " + finding.ObjectNumber.Value.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        return finding.StructureType == null ? location : location + " (" + finding.StructureType + ")";
     }
 
     private static void AddPdfValidationRequirements(IReadOnlyList<PdfComplianceRequirement> requirements, List<OfficeDiagnostic> diagnostics) {

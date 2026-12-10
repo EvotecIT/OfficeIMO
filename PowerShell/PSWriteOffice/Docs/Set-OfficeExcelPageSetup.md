@@ -23,7 +23,7 @@ Sets orientation, margins, scaling, print area and print titles, alone or from a
 ```powershell
 Open-OfficeExcel -Path .\Reports\Q3-Sales.xlsx {
     ExcelSheet 'Orders' {
-        ExcelPageSetup -Orientation Landscape -FitToWidth 1 -FitToHeight 0
+        Set-OfficeExcelPageSetup -Orientation Landscape -FitToWidth 1 -FitToHeight 0
     }
 }
 ```
@@ -34,7 +34,7 @@ Sets landscape orientation and fits the columns to one page width.
 ```powershell
 Open-OfficeExcel -Path .\Reports\Inventory.xlsx {
     ExcelSheet 'Servers' {
-        ExcelPageSetup -Preset DataTable -PrintArea A1:H420 -RepeatRows 1:1 -MarginPreset Narrow
+        Set-OfficeExcelPageSetup -Preset DataTable -PrintArea A1:H420 -RepeatRows 1:1 -MarginPreset Narrow
     }
 }
 ```

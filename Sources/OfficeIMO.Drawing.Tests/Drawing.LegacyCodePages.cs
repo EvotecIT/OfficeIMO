@@ -11,8 +11,15 @@ public sealed class DrawingLegacyCodePageTests {
         { 874, new byte[] { 0xCA, 0xC7, 0xD1, 0xCA, 0xB4, 0xD5 }, "สวัสดี" }
     };
 
+    // Japanese and Korean Office write SummaryInformation titles and authors as VT_LPSTR in their double-byte code page.
+    public static TheoryData<int, byte[], string> DoubleByteText => new() {
+        { 932, new byte[] { 0x93, 0xFA, 0x96, 0x7B, 0x8C, 0xEA }, "日本語" },
+        { 949, new byte[] { 0xC7, 0xD1, 0xB1, 0xB9 }, "한국" }
+    };
+
     [Theory]
     [MemberData(nameof(AnsiText))]
+    [MemberData(nameof(DoubleByteText))]
     public void PropertySetAnsiStringsUseTheSectionCodePage(int codePage, byte[] text, string expected) {
         byte[] propertySet = OfficeOlePropertySetWriter.CreatePropertySet((OfficeOlePropertySetWriter.SummaryInformationFormatId,
             OfficeOlePropertySetWriter.CreateSection(new[] {

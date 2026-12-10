@@ -437,7 +437,7 @@ namespace OfficeIMO.Word.Pdf {
             WordSection section,
             WordPdfExportOptions? options,
             IReadOnlyDictionary<WordParagraph, (int Level, string Marker)> listMarkers) {
-            if (options?.Margins != null) {
+            if (options?.EffectiveMargins != null) {
                 return (0D, 0D);
             }
 

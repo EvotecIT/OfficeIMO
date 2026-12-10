@@ -11,10 +11,6 @@ internal static class MimeTextCodec {
         @"(?<=\?=)[ \t\r\n]+(?==\?)",
         RegexOptions.Compiled | RegexOptions.CultureInvariant);
 
-    static MimeTextCodec() {
-        Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
-    }
-
     internal static bool ContainsEncodedWord(string value) =>
         !string.IsNullOrEmpty(value) && value.IndexOf("=?", StringComparison.Ordinal) >= 0 && EncodedWordPattern.IsMatch(value);
 
@@ -23,19 +19,41 @@ internal static class MimeTextCodec {
 
         try {
             string adjacentWords = EncodedWordSeparatorPattern.Replace(value, string.Empty);
-            return EncodedWordPattern.Replace(adjacentWords, match => {
-                string charset = match.Groups[1].Value;
-                string encoding = match.Groups[2].Value;
+            // Mailers split a multi-byte character (UTF-8, Shift-JIS) or an ISO-2022-JP escape sequence across adjacent
+            // encoded-words, so the bytes of adjacent words in one charset are joined before decoding.
+            var result = new StringBuilder(adjacentWords.Length);
+            var pending = new List<byte>();
+            string? pendingCharset = null;
+            int position = 0;
+            foreach (Match match in EncodedWordPattern.Matches(adjacentWords)) {
+                string charset = StripLanguage(match.Groups[1].Value);
+                if (pendingCharset != null && (match.Index != position ||
+                    !string.Equals(NormalizeCharset(charset), NormalizeCharset(pendingCharset), StringComparison.OrdinalIgnoreCase))) {
+                    result.Append(DecodeText(pending.ToArray(), pendingCharset, diagnostics, location));
+                    pending.Clear();
+                    pendingCharset = null;
+                }
+                result.Append(adjacentWords, position, match.Index - position);
                 string payload = match.Groups[3].Value;
-                byte[] bytes = string.Equals(encoding, "B", StringComparison.OrdinalIgnoreCase)
+                pending.AddRange(string.Equals(match.Groups[2].Value, "B", StringComparison.OrdinalIgnoreCase)
                     ? DecodeBase64(payload, diagnostics, location)
-                    : DecodeQuotedPrintable(Encoding.ASCII.GetBytes(payload.Replace('_', ' ')), true, diagnostics, location);
-                return DecodeText(bytes, charset, diagnostics, location);
-            });
+                    : DecodeQuotedPrintable(Encoding.ASCII.GetBytes(payload.Replace('_', ' ')), true, diagnostics, location));
+                pendingCharset = charset;
+                position = match.Index + match.Length;
+            }
+            if (pendingCharset != null) result.Append(DecodeText(pending.ToArray(), pendingCharset, diagnostics, location));
+            result.Append(adjacentWords, position, adjacentWords.Length - position);
+            return result.ToString();
         } catch (Exception ex) when (ex is FormatException || ex is ArgumentException) {
             diagnostics.Add(new EmailDiagnostic("EMAIL_MIME_ENCODED_WORD_INVALID", ex.Message, EmailDiagnosticSeverity.Warning, location));
             return value;
         }
+    }
+
+    // RFC 2231 section 5 allows a language after the charset of an encoded-word: =?UTF-8*ja?B?...?=.
+    private static string StripLanguage(string charset) {
+        int star = charset.IndexOf('*');
+        return star > 0 ? charset.Substring(0, star) : charset;
     }
 
     internal static string DecodeText(byte[] bytes, string? charset, IList<EmailDiagnostic> diagnostics, string location) {
@@ -50,15 +68,14 @@ internal static class MimeTextCodec {
             }
         }
 
-        string normalized = charset!.Trim().Trim('"').ToLowerInvariant();
+        string normalized = NormalizeCharset(charset!);
         try {
             switch (normalized) {
                 case "us-ascii":
                 case "ascii":
-                    return Encoding.ASCII.GetString(bytes);
                 case "utf-8":
                 case "utf8":
-                    return new UTF8Encoding(false, false).GetString(bytes);
+                    return DecodeDeclared(bytes, normalized, diagnostics, location);
                 case "utf-16":
                 case "unicode":
                     return Encoding.Unicode.GetString(bytes);
@@ -72,7 +89,7 @@ internal static class MimeTextCodec {
                 case "cp1252":
                     return DecodeWindows1252(bytes);
                 default:
-                    return Encoding.GetEncoding(normalized).GetString(bytes);
+                    return DecodeDeclared(bytes, normalized, diagnostics, location);
             }
         } catch (Exception ex) when (ex is ArgumentException || ex is NotSupportedException) {
             diagnostics.Add(new EmailDiagnostic("EMAIL_MIME_CHARSET_UNSUPPORTED",
@@ -80,6 +97,63 @@ internal static class MimeTextCodec {
                 EmailDiagnosticSeverity.Warning, location));
             return new UTF8Encoding(false, false).GetString(bytes);
         }
+    }
+
+    // Mailers label text with an older or narrower charset than the bytes use: 8-bit text as us-ascii, GBK as
+    // gb2312, Windows code page 949 as euc-kr, or UTF-8 under a legacy label. When the declared charset rejects the
+    // bytes, try its superset and then UTF-8 before replacing anything, and report what was done.
+    private static string DecodeDeclared(byte[] bytes, string normalized, IList<EmailDiagnostic> diagnostics, string location) {
+        Encoding strict = ResolveStrictEncoding(normalized);
+        try {
+            return strict.GetString(bytes);
+        } catch (DecoderFallbackException) {
+        }
+        foreach (string candidate in GetFallbackCharsets(normalized)) {
+            try {
+                string value = ResolveStrictEncoding(candidate).GetString(bytes);
+                diagnostics.Add(new EmailDiagnostic("EMAIL_MIME_CHARSET_MISMATCH",
+                    string.Concat("The text was not valid ", normalized, "; it was decoded as ", candidate, "."),
+                    EmailDiagnosticSeverity.Warning, location));
+                return value;
+            } catch (Exception exception) when (exception is DecoderFallbackException
+                                                || exception is ArgumentException
+                                                || exception is NotSupportedException) {
+            }
+        }
+        diagnostics.Add(new EmailDiagnostic("EMAIL_MIME_CHARSET_INVALID_BYTES",
+            string.Concat("The text contains bytes that are invalid in ", normalized, "; they were replaced with U+FFFD."),
+            EmailDiagnosticSeverity.Warning, location));
+        Encoding lenient = (Encoding)strict.Clone();
+        lenient.DecoderFallback = new DecoderReplacementFallback("\uFFFD");
+        return lenient.GetString(bytes);
+    }
+
+    private static IEnumerable<string> GetFallbackCharsets(string normalized) {
+        switch (normalized) {
+            case "gb2312":
+            case "gbk":
+                yield return "gb18030";
+                break;
+            case "euc-kr":
+                yield return "ks_c_5601-1987";
+                break;
+        }
+        if (normalized != "utf-8" && normalized != "utf8") yield return "utf-8";
+        if (normalized == "us-ascii" || normalized == "ascii") yield return "windows-1252";
+    }
+
+    /// <summary>Maps charset labels that mailers use but .NET does not recognise to their registered names.</summary>
+    internal static string NormalizeCharset(string charset) {
+        string normalized = charset.Trim().Trim('"').ToLowerInvariant();
+        return normalized switch {
+            "shift-jis" or "sjis" or "x-sjis" or "ms_kanji" or "cp932" or "windows-31j" => "shift_jis",
+            "x-gbk" or "cp936" => "gbk",
+            "cp949" or "ks_c_5601" => "ks_c_5601-1987",
+            "x-euc-jp" => "euc-jp",
+            "utf8" => "utf-8",
+            _ when normalized.StartsWith("cp125", StringComparison.Ordinal) && normalized.Length == 6 => "windows-" + normalized.Substring(2),
+            _ => normalized
+        };
     }
 
     internal static bool TryDecodeTextStrict(byte[] bytes, string? charset, out string value) {
@@ -102,12 +176,12 @@ internal static class MimeTextCodec {
     internal static Encoding ResolveStrictEncoding(string? charset) {
         string normalized = string.IsNullOrWhiteSpace(charset)
             ? "utf-8"
-            : charset!.Trim().Trim('"').ToLowerInvariant();
+            : NormalizeCharset(charset!);
         Encoding encoding;
         switch (normalized) {
             case "us-ascii":
             case "ascii":
-                encoding = Encoding.GetEncoding(Encoding.ASCII.CodePage,
+                encoding = OfficeCodePages.GetEncoding(Encoding.ASCII.CodePage,
                     EncoderFallback.ExceptionFallback, DecoderFallback.ExceptionFallback);
                 break;
             case "utf-8":
@@ -124,16 +198,16 @@ internal static class MimeTextCodec {
             case "iso-8859-1":
             case "latin1":
             case "latin-1":
-                encoding = Encoding.GetEncoding(28591,
+                encoding = OfficeCodePages.GetEncoding(28591,
                     EncoderFallback.ExceptionFallback, DecoderFallback.ExceptionFallback);
                 break;
             case "windows-1252":
             case "cp1252":
-                encoding = Encoding.GetEncoding(1252,
+                encoding = OfficeCodePages.GetEncoding(1252,
                     EncoderFallback.ExceptionFallback, DecoderFallback.ExceptionFallback);
                 break;
             default:
-                encoding = Encoding.GetEncoding(normalized,
+                encoding = OfficeCodePages.GetEncoding(normalized,
                     EncoderFallback.ExceptionFallback, DecoderFallback.ExceptionFallback);
                 break;
         }
@@ -143,7 +217,7 @@ internal static class MimeTextCodec {
     internal static string DecodeText(byte[] bytes, int codePage, IList<EmailDiagnostic> diagnostics,
         string location) {
         try {
-            return Encoding.GetEncoding(codePage).GetString(bytes);
+            return OfficeCodePages.GetEncoding(codePage).GetString(bytes);
         } catch (Exception exception) when (exception is ArgumentException || exception is NotSupportedException) {
             diagnostics.Add(new EmailDiagnostic("EMAIL_MIME_CHARSET_UNSUPPORTED",
                 string.Concat("Code page ", codePage.ToString(CultureInfo.InvariantCulture),

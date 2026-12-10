@@ -31,7 +31,7 @@ Composes running PDF Footer text, child runs or the native builder inside New-Of
 
 ### EXAMPLE 1
 ```powershell
-New-OfficePdf ./Report.pdf { PdfFooter { PdfText 'Internal' -Italic }; PdfParagraph 'Report' }
+New-OfficePdf ./Report.pdf { Set-OfficePdfFooter { PdfText 'Internal' -Italic }; PdfParagraph 'Report' }
 ```
 
 

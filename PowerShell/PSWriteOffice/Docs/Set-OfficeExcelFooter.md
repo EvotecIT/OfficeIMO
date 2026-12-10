@@ -31,7 +31,7 @@ Updates worksheet footer text, print flags or an image while retaining the heade
 
 ### EXAMPLE 1
 ```powershell
-ExcelSheet 'Data' { ExcelFooter -Right 'Page &P of &N' }
+ExcelSheet 'Data' { Set-OfficeExcelFooter -Right 'Page &P of &N' }
 ```
 
 
@@ -39,7 +39,7 @@ ExcelSheet 'Data' { ExcelFooter -Right 'Page &P of &N' }
 ```powershell
 Open-OfficeExcel -Path .\Reports\Q3-Sales.xlsx {
     ExcelSheet 'Orders' {
-        ExcelFooter -Right 'Page &P of &N'
+        Set-OfficeExcelFooter -Right 'Page &P of &N'
     }
 }
 ```
@@ -52,7 +52,7 @@ New-OfficeExcel -Path .\Reports\Security-Review.xlsx {
     foreach ($name in 'Findings', 'Accounts', 'Firewall') {
         ExcelSheet $name {
             ExcelTable (Import-OfficeCsv -Path ".\Data\$name.csv")
-            ExcelFooter -Left 'Internal' -Center '&F' -Right 'Page &P of &N'
+            Set-OfficeExcelFooter -Left 'Internal' -Center '&F' -Right 'Page &P of &N'
         }
     }
 }

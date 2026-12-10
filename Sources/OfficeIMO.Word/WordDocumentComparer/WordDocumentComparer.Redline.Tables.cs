@@ -198,7 +198,7 @@ namespace OfficeIMO.Word {
                 OfficeXmlNode row = rows[index];
                 List<OfficeXmlNode> cells = ChildrenW(row, "tc");
                 List<OfficeXmlNode> sourceCells = ChildrenW(sourceRows[index], "tc");
-                MarkRowDeleted(row, options);
+                MarkRowRevision(row, "del", options);
                 for (int cellIndex = 0; cellIndex < cells.Count; cellIndex++) {
                     OfficeXmlNode cell = cells[cellIndex];
                     foreach (OfficeXmlNode child in cell.Children().ToList()) {
@@ -217,15 +217,15 @@ namespace OfficeIMO.Word {
             }
         }
 
-        /// <summary>Marks a row deleted in its properties, in place of any revision it had.</summary>
-        private static void MarkRowDeleted(OfficeXmlNode row, WordComparisonOptions options) {
+        /// <summary>Marks a row inserted (<c>ins</c>) or deleted (<c>del</c>) in its properties, in place of any revision it had.</summary>
+        private static void MarkRowRevision(OfficeXmlNode row, string kind, WordComparisonOptions options) {
             OfficeXmlNode properties = row.Child(W, "trPr");
             if (properties.IsNone) {
                 OfficeXmlNode first = row.Children().ToList().FirstOrDefault(child => !child.Is(W, "tblPrEx"));
                 properties = row.InsertBefore(row.CreateElement(W, "trPr"), first);
             }
             foreach (string name in new[] { "ins", "del", "trPrChange" }) properties.RemoveChildren(W, name);
-            OfficeXmlNode revision = properties.CreateElement(W, "del");
+            OfficeXmlNode revision = properties.CreateElement(W, kind);
             SetRevisionAttributes(revision, options.RevisionAuthor, options.RevisionDate ?? DateTime.Now);
             properties.Append(revision);
         }

@@ -3,10 +3,10 @@ $invoice = '.\Invoice-1042.xlsx'
 
 New-OfficeExcel -Path $template {
     ExcelSheet 'Invoice' {
-        ExcelCell -Address A1 -Value 'Invoice {{Number}}'
-        ExcelCell -Address A3 -Value 'Customer: {{Customer}}'
-        ExcelCell -Address A5 -Value 'Amount: {{Amount:currency}}'
-        ExcelCell -Address A7 -Value 'Due: {{Due:date}}'
+        Set-OfficeExcelCell -Address A1 -Value 'Invoice {{Number}}'
+        Set-OfficeExcelCell -Address A3 -Value 'Customer: {{Customer}}'
+        Set-OfficeExcelCell -Address A5 -Value 'Amount: {{Amount:currency}}'
+        Set-OfficeExcelCell -Address A7 -Value 'Due: {{Due:date}}'
     }
 }
 

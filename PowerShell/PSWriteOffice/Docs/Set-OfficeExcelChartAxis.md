@@ -24,7 +24,7 @@ Configures common Excel chart axis titles, formats, scale, and gridlines.
 New-OfficeExcel -Path .\Reports\Regions.xlsx {
     ExcelSheet 'Summary' {
         ExcelTable (Import-OfficeCsv -Path .\Data\Region-Revenue.csv) -Name RegionSummary
-        ExcelChart -Table RegionSummary -Address F2 -Type Column -PassThru | ExcelChartAxis -ValueTitle 'Revenue (USD)'
+        ExcelChart -Table RegionSummary -Address F2 -Type Column -PassThru | Set-OfficeExcelChartAxis -ValueTitle 'Revenue (USD)'
     }
 }
 ```
@@ -36,7 +36,7 @@ Adds a value axis title to a new chart.
 New-OfficeExcel -Path .\Reports\Availability.xlsx {
     ExcelSheet 'Uptime' {
         $chart = ExcelChart -InputObject (Import-OfficeCsv -Path .\Data\Site-Uptime.csv) -Category Site -Value Uptime -Address A1 -Type Column -PassThru
-        ExcelChartAxis -Chart $chart -ValueMinimum 0.95 -ValueMaximum 1 -ValueMajorUnit 0.01 -ValueNumberFormat '0%' -CategoryTitle 'Site'
+        Set-OfficeExcelChartAxis -Chart $chart -ValueMinimum 0.95 -ValueMaximum 1 -ValueMajorUnit 0.01 -ValueNumberFormat '0%' -CategoryTitle 'Site'
     }
 }
 ```

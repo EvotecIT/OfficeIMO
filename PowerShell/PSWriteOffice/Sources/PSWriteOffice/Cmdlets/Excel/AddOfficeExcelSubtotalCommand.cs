@@ -20,7 +20,7 @@ namespace PSWriteOffice.Cmdlets.Excel;
 /// <summary>Summarise spend per cost centre</summary>
 /// <code>Open-OfficeExcel -Path .\Finance\Expenses-October.xlsx {
 ///     ExcelSheet 'Expenses' {
-///         ExcelSort CostCentre
+///         Invoke-OfficeExcelSort CostCentre
 ///         ExcelSubtotal -GroupColumn CostCentre -ValueColumn Amount, Vat -Function Sum -GrandTotalLabel 'All cost centres' -HideDetailRows
 ///     }
 /// }</code>

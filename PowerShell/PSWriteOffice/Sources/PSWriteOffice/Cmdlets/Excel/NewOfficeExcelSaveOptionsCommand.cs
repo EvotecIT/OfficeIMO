@@ -24,7 +24,7 @@ namespace PSWriteOffice.Cmdlets.Excel;
 /// <code>$saveOptions = New-OfficeExcelSaveOptions -EvaluateFormulas -FullCalculationOnOpen -RepairDefinedNames
 /// Open-OfficeExcel -Path .\Finance\Budget-2027.xlsx -SaveOptions $saveOptions {
 ///     ExcelSheet 'Assumptions' {
-///         ExcelCell B4 0.035
+///         Set-OfficeExcelCell B4 0.035
 ///     }
 /// }</code>
 /// <para>Changes an assumption in the budget model, evaluates the formulas and asks Excel to recalculate fully when the file is next opened.</para>

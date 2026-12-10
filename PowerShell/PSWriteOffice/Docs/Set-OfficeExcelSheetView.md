@@ -22,7 +22,7 @@ Set both frozen dimensions to zero to unfreeze the sheet, and both split sizes t
 
 ### EXAMPLE 1
 ```powershell
-ExcelSheet 'Dashboard' { ExcelSheetView -FreezeRows 3 -FreezeColumns 1 -NoGridlines -Zoom 85 }
+ExcelSheet 'Dashboard' { Set-OfficeExcelSheetView -FreezeRows 3 -FreezeColumns 1 -NoGridlines -Zoom 85 }
 ```
 
 
@@ -30,7 +30,7 @@ ExcelSheet 'Dashboard' { ExcelSheetView -FreezeRows 3 -FreezeColumns 1 -NoGridli
 ```powershell
 Open-OfficeExcel -Path .\Reports\Q3-Sales.xlsx {
     ExcelSheet 'Orders' {
-        ExcelSheetView -FreezeRows 1
+        Set-OfficeExcelSheetView -FreezeRows 1
     }
 }
 ```
@@ -42,7 +42,7 @@ Keeps the first row visible while scrolling the Orders sheet.
 New-OfficeExcel -Path .\Reports\Operations.xlsx {
     ExcelSheet 'Dashboard' {
         ExcelTable (Import-OfficeCsv -Path .\Data\Site-Kpis.csv) -Address A3
-        ExcelSheetView -FreezeRows 3 -FreezeColumns 1 -NoGridlines -Zoom 85
+        Set-OfficeExcelSheetView -FreezeRows 3 -FreezeColumns 1 -NoGridlines -Zoom 85
     }
 }
 ```
@@ -53,7 +53,7 @@ Hides gridlines, zooms out and freezes the title rows and the label column of th
 ```powershell
 Open-OfficeExcel -Path .\Reports\Inventory.xlsx {
     ExcelSheet 'Stock' {
-        ExcelSheetView -SplitLeft 150pt -SplitTop 60pt -SplitTopLeftCell D5
+        Set-OfficeExcelSheetView -SplitLeft 150pt -SplitTop 60pt -SplitTopLeftCell D5
     }
 }
 ```

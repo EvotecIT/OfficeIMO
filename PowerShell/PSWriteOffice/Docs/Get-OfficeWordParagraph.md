@@ -6,27 +6,27 @@ schema: 2.0.0
 ---
 # Get-OfficeWordParagraph
 ## SYNOPSIS
-Gets paragraphs from a document or section, optionally only those matching a pattern.
+Gets paragraphs from a document or section, optionally only those matching a pattern, or their text runs.
 
 ## SYNTAX
 ### Document (Default)
 ```powershell
-Get-OfficeWordParagraph [-Pattern <string>] [-SimpleMatch] [-CaseSensitive] [-AsResult] [-Document <WordDocument>] [<CommonParameters>]
+Get-OfficeWordParagraph [-Pattern <string>] [-SimpleMatch] [-CaseSensitive] [-AsResult] [-Run] [-Document <WordDocument>] [<CommonParameters>]
 ```
 
 ### Path
 ```powershell
-Get-OfficeWordParagraph [-Path] <string[]> [-Pattern <string>] [-SimpleMatch] [-CaseSensitive] [-AsResult] [<CommonParameters>]
+Get-OfficeWordParagraph [-Path] <string[]> [-Pattern <string>] [-SimpleMatch] [-CaseSensitive] [-AsResult] [-Run] [<CommonParameters>]
 ```
 
 ### LiteralPath
 ```powershell
-Get-OfficeWordParagraph -LiteralPath <string[]> [-Pattern <string>] [-SimpleMatch] [-CaseSensitive] [-AsResult] [<CommonParameters>]
+Get-OfficeWordParagraph -LiteralPath <string[]> [-Pattern <string>] [-SimpleMatch] [-CaseSensitive] [-AsResult] [-Run] [<CommonParameters>]
 ```
 
 ### Section
 ```powershell
-Get-OfficeWordParagraph -Section <WordSection> [-Pattern <string>] [-SimpleMatch] [-CaseSensitive] [-AsResult] [<CommonParameters>]
+Get-OfficeWordParagraph -Section <WordSection> [-Pattern <string>] [-SimpleMatch] [-CaseSensitive] [-AsResult] [-Run] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -36,21 +36,10 @@ Gets paragraphs from a document or section, optionally only those matching a pat
 
 ### EXAMPLE 1
 ```powershell
-Get-OfficeWordParagraph -AsResult
+Get-OfficeWordParagraph -Path .\Report.docx -Run | Select-Object Text, Bold, Italic
 ```
 
-
-### EXAMPLE 2
-```powershell
-Get-OfficeWordParagraph -LiteralPath @('C:\Path')
-```
-
-
-### EXAMPLE 3
-```powershell
-Get-OfficeWordParagraph -Path @('C:\Path')
-```
-
+Each run is the part of a paragraph that shares one formatting; use $paragraph.GetRuns() for a single paragraph.
 
 ## PARAMETERS
 
@@ -139,6 +128,22 @@ Optional regular expression, or literal text with SimpleMatch.
 
 ```yaml
 Type: String
+Parameter Sets: Document, Path, LiteralPath, Section
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -Run
+Return the text runs of each selected paragraph instead of the paragraphs.
+
+```yaml
+Type: SwitchParameter
 Parameter Sets: Document, Path, LiteralPath, Section
 Aliases: None
 Possible values:

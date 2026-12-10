@@ -10,7 +10,7 @@ namespace PSWriteOffice.Cmdlets.PowerPoint;
 /// <code>New-OfficePowerPoint -Path ./Review.pptx {
 ///     PowerPointSlide -Title 'Service review' {
 ///         PowerPointParagraph 'All regions healthy'
-///         PowerPointNotes 'Pause for questions before discussing capacity.'
+///         Set-OfficePowerPointNotes 'Pause for questions before discussing capacity.'
 ///     }
 /// }</code></example>
 /// <example><summary>Update an existing slide's notes.</summary>
@@ -19,7 +19,6 @@ namespace PSWriteOffice.Cmdlets.PowerPoint;
 /// Save-OfficePowerPoint -Document $deck</code></example>
 [Cmdlet(VerbsCommon.Set, "OfficePowerPointNotes", DefaultParameterSetName = "Text")]
 [OutputType(typeof(PowerPointSlide))]
-[Alias("PowerPointNotes") ]
 public sealed class SetOfficePowerPointNotesCommand : OfficeCmdlet {
     /// <summary>Gets or sets a native slide or one-based position; omission uses the current slide content block.</summary>
     [Parameter(ValueFromPipeline = true, ParameterSetName = "Text"), PowerPointSlideTransformation]
@@ -40,7 +39,7 @@ public sealed class SetOfficePowerPointNotesCommand : OfficeCmdlet {
             if (Slide == null) {
                 var content = PowerPointContentScope.Current;
                 if (content == null || !ReferenceEquals(content.Document, document))
-                    throw new ArgumentException("Supply -Slide, pipe a native slide, or invoke PowerPointNotes inside PowerPointSlide.");
+                    throw new ArgumentException("Supply -Slide, pipe a native slide, or invoke Set-OfficePowerPointNotes inside PowerPointSlide.");
                 content.NativeSlide.Notes.Text = Text;
                 if (PassThru) WriteObject(content.NativeSlide);
                 return;

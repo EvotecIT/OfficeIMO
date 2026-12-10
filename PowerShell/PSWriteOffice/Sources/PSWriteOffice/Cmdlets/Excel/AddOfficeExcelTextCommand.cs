@@ -15,7 +15,7 @@ namespace PSWriteOffice.Cmdlets.Excel;
 /// <summary>Add a bold run to a cell</summary>
 /// <code>New-OfficeExcel -Path .\Status.xlsx {
 ///     ExcelSheet 'Summary' {
-///         ExcelCell A1 {
+///         Set-OfficeExcelCell A1 {
 ///             ExcelText 'Owner: ' -Bold
 ///             ExcelText 'Infrastructure team'
 ///         }
@@ -27,12 +27,12 @@ namespace PSWriteOffice.Cmdlets.Excel;
 /// <summary>Highlight a status and add a footnote marker</summary>
 /// <code>Open-OfficeExcel -Path .\Reports\Migration.xlsx {
 ///     ExcelSheet 'Overview' {
-///         ExcelCell B3 {
+///         Set-OfficeExcelCell B3 {
 ///             ExcelText 'Cutover risk: '
 ///             ExcelText 'High' -Bold -Color Danger -Size 12pt
 ///             ExcelText '1' -VerticalAlignment Superscript
 ///         }
-///         ExcelCell B20 '1 Vendor patch not yet certified for production.'
+///         Set-OfficeExcelCell B20 '1 Vendor patch not yet certified for production.'
 ///     }
 /// }</code>
 /// <para>Colours the risk word by its theme role and adds a superscript reference to the notes below.</para>

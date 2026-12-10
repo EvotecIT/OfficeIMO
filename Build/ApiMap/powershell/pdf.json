@@ -426,7 +426,7 @@
         {
           "title": "Build a themed service review",
           "description": "Composes a branded A4 report with metadata, a running header and footer, a callout, a status table and a chart, then opens it.",
-          "code": "$services = @(\n    [pscustomobject]@{ Service = 'Identity'; Owner = 'Platform'; Availability = 99.98; Incidents = 0; Status = 'Healthy' }\n    [pscustomobject]@{ Service = 'Mail'; Owner = 'Messaging'; Availability = 99.71; Incidents = 2; Status = 'Watch' }\n    [pscustomobject]@{ Service = 'File shares'; Owner = 'Infrastructure'; Availability = 99.95; Incidents = 1; Status = 'Healthy' }\n    [pscustomobject]@{ Service = 'VPN'; Owner = 'Network'; Availability = 98.90; Incidents = 4; Status = 'At risk' }\n)\n$params = @{\n    Path                      = '.\\Reports\\Service-Review-2026-10.pdf'\n    Theme                     = 'Boardroom'\n    CreateOutlineFromHeadings = $true\n    Force                     = $true\n    Show                      = $true\n}\nNew-OfficePdf @params {\n    PdfMetadata -Title 'Service review - October 2026' -Author 'IT Operations' -Subject 'Monthly service review'\n    PdfPageSetup -PageSize A4 -Margin 2cm\n    PdfHeader 'Service review - October 2026' -Alignment Right\n    PdfFooter {\n        PdfText 'Internal - page '\n        PdfPageNumber -IncludeTotal\n    }\n    PdfHeading 'Service review'\n    PdfParagraph {\n        PdfText 'Overall status: '\n        PdfText 'On track' -Bold -Color Success\n    }\n    PdfPanel 'VPN availability fell below target after the 14 October ISP outage.'\n    PdfHeading 'Availability' -Level 2\n    PdfTable -InputObject $services\n    PdfChart -InputObject $services -Category Service -Value Incidents -Type Column -Title 'Incidents by service'\n}"
+          "code": "$services = @(\n    [pscustomobject]@{ Service = 'Identity'; Owner = 'Platform'; Availability = 99.98; Incidents = 0; Status = 'Healthy' }\n    [pscustomobject]@{ Service = 'Mail'; Owner = 'Messaging'; Availability = 99.71; Incidents = 2; Status = 'Watch' }\n    [pscustomobject]@{ Service = 'File shares'; Owner = 'Infrastructure'; Availability = 99.95; Incidents = 1; Status = 'Healthy' }\n    [pscustomobject]@{ Service = 'VPN'; Owner = 'Network'; Availability = 98.90; Incidents = 4; Status = 'At risk' }\n)\n$params = @{\n    Path                      = '.\\Reports\\Service-Review-2026-10.pdf'\n    Theme                     = 'Boardroom'\n    CreateOutlineFromHeadings = $true\n    Force                     = $true\n    Show                      = $true\n}\nNew-OfficePdf @params {\n    Set-OfficePdfMetadata -Title 'Service review - October 2026' -Author 'IT Operations' -Subject 'Monthly service review'\n    Set-OfficePdfPageSetup -PageSize A4 -Margin 2cm\n    Set-OfficePdfHeader 'Service review - October 2026' -Alignment Right\n    Set-OfficePdfFooter {\n        PdfText 'Internal - page '\n        PdfPageNumber -IncludeTotal\n    }\n    PdfHeading 'Service review'\n    PdfParagraph {\n        PdfText 'Overall status: '\n        PdfText 'On track' -Bold -Color Success\n    }\n    PdfPanel 'VPN availability fell below target after the 14 October ISP outage.'\n    PdfHeading 'Availability' -Level 2\n    PdfTable -InputObject $services\n    PdfChart -InputObject $services -Category Service -Value Incidents -Type Column -Title 'Incidents by service'\n}"
         },
         {
           "title": "Keep the document open and save it later",
@@ -641,7 +641,7 @@
         {
           "title": "Finalize a board pack in one block",
           "description": "Removes a draft page, updates metadata and stamps every page, writing the result to a new file when the block ends.",
-          "code": "Open-OfficePdf -Path .\\Reports\\Q3-Board-Pack.pdf -OutputPath .\\Reports\\Q3-Board-Pack-Final.pdf {\n    Remove-OfficePdfPage -Page 2\n    PdfMetadata -Title 'Q3 board pack' -Author 'Finance' -Subject 'Quarterly results'\n    Add-OfficePdfStamp -Text 'BOARD CONFIDENTIAL' -Size 36 -Rotation 30 -Opacity 0.15 -Behind\n}"
+          "code": "Open-OfficePdf -Path .\\Reports\\Q3-Board-Pack.pdf -OutputPath .\\Reports\\Q3-Board-Pack-Final.pdf {\n    Remove-OfficePdfPage -Page 2\n    Set-OfficePdfMetadata -Title 'Q3 board pack' -Author 'Finance' -Subject 'Quarterly results'\n    Add-OfficePdfStamp -Text 'BOARD CONFIDENTIAL' -Size 36 -Rotation 30 -Opacity 0.15 -Behind\n}"
         },
         {
           "title": "Open a password-protected PDF",
@@ -2408,7 +2408,7 @@
         {
           "title": "Write explicit rows with merged cells",
           "description": "Passes row arrays instead of objects; the first row is the header and a PdfTableCell spans the section label across all columns.",
-          "code": "New-OfficePdf -Path .\\Reports\\DR-Targets.pdf {\n    PdfHeading 'Recovery targets'\n    $rows = @(\n        @('System', 'Owner', 'RPO'),\n        @(PdfTableCell 'Tier 1' -ColumnSpan 3 -Bold),\n        @('ERP', 'Finance IT', '15 min'),\n        @('Payroll', 'HR IT', '1 h')\n    )\n    PdfTable -InputObject $rows\n}"
+          "code": "New-OfficePdf -Path .\\Reports\\DR-Targets.pdf {\n    PdfHeading 'Recovery targets'\n    $rows = @(\n        @('System', 'Owner', 'RPO'),\n        @(New-OfficePdfTableCell 'Tier 1' -ColumnSpan 3 -Bold),\n        @('ERP', 'Finance IT', '15 min'),\n        @('Payroll', 'HR IT', '1 h')\n    )\n    PdfTable -InputObject $rows\n}"
         },
         {
           "title": "Format money and percentages",
@@ -2419,7 +2419,7 @@
     },
     {
       "name": "New-OfficePdfTableCell",
-      "alias": "PdfTableCell",
+      "alias": null,
       "status": "existing",
       "synopsis": "Creates a table cell spec for explicit table rows, with text, runs, images or form fields.",
       "outputType": "OfficeTableCellSpec",
@@ -2607,12 +2607,12 @@
         {
           "title": "Span a cell across columns",
           "description": "Creates a cell that spans two columns of an explicit table row.",
-          "code": "New-OfficePdf -Path .\\Totals.pdf {\n    PdfTable -InputObject @(\n        @('Region', 'Q3 (USD m)'),\n        @('North', '1.71'),\n        @(PdfTableCell 'Total 1.71' -ColumnSpan 2 -Bold -Alignment Right)\n    )\n}"
+          "code": "New-OfficePdf -Path .\\Totals.pdf {\n    PdfTable -InputObject @(\n        @('Region', 'Q3 (USD m)'),\n        @('North', '1.71'),\n        @(New-OfficePdfTableCell 'Total 1.71' -ColumnSpan 2 -Bold -Alignment Right)\n    )\n}"
         },
         {
           "title": "Build a sign-off table with form fields",
           "description": "Places check boxes and a reviewer choice field inside table cells so approvers can complete the sheet in any PDF reader.",
-          "code": "$controls = 'Backups tested', 'Access reviewed', 'Patching current'\nNew-OfficePdf -Path .\\Audit\\Q4-Controls.pdf {\n    PdfHeading 'Q4 control sign-off'\n    $rows = @(, @('Control', 'Done', 'Reviewer'))\n    foreach ($control in $controls) {\n        $id = $control -replace '\\W', ''\n        $done = PdfTableCell { PdfFormField \"$id-Done\" -Type CheckBox }\n        $reviewer = PdfTableCell { PdfFormField \"$id-Reviewer\" -Type Choice -Option 'Unassigned', 'Ada', 'Grace' -Value 'Unassigned' }\n        $rows += , @($control, $done, $reviewer)\n    }\n    PdfTable -InputObject $rows\n}"
+          "code": "$controls = 'Backups tested', 'Access reviewed', 'Patching current'\nNew-OfficePdf -Path .\\Audit\\Q4-Controls.pdf {\n    PdfHeading 'Q4 control sign-off'\n    $rows = @(, @('Control', 'Done', 'Reviewer'))\n    foreach ($control in $controls) {\n        $id = $control -replace '\\W', ''\n        $done = New-OfficePdfTableCell { PdfFormField \"$id-Done\" -Type CheckBox }\n        $reviewer = New-OfficePdfTableCell { PdfFormField \"$id-Reviewer\" -Type Choice -Option 'Unassigned', 'Ada', 'Grace' -Value 'Unassigned' }\n        $rows += , @($control, $done, $reviewer)\n    }\n    PdfTable -InputObject $rows\n}"
         }
       ]
     },
@@ -3119,7 +3119,7 @@
         {
           "title": "Brand a report with a logo and screenshot",
           "description": "Places a fixed-size logo in the header and a centered screenshot with alternative text in the body.",
-          "code": "New-OfficePdf -Path .\\Reports\\Portal-Launch.pdf {\n    PdfHeader {\n        PdfImage .\\Branding\\Logo.png -Height 1cm\n    }\n    PdfHeading 'Customer portal launch'\n    PdfImage .\\Images\\Portal-Home.png -Width 14cm -Alignment Center -AlternativeText 'Portal home page with the new navigation bar'\n}"
+          "code": "New-OfficePdf -Path .\\Reports\\Portal-Launch.pdf {\n    Set-OfficePdfHeader {\n        PdfImage .\\Branding\\Logo.png -Height 1cm\n    }\n    PdfHeading 'Customer portal launch'\n    PdfImage .\\Images\\Portal-Home.png -Width 14cm -Alignment Center -AlternativeText 'Portal home page with the new navigation bar'\n}"
         },
         {
           "title": "Embed a prebuilt visual",
@@ -4075,18 +4075,18 @@
         {
           "title": "Number the pages",
           "description": "Shows the current page and the total in the footer.",
-          "code": "New-OfficePdf -Path .\\Numbered.pdf {\n    PdfFooter {\n        PdfText 'Page '\n        PdfPageNumber -IncludeTotal\n    }\n    PdfParagraph 'Body text.'\n}"
+          "code": "New-OfficePdf -Path .\\Numbered.pdf {\n    Set-OfficePdfFooter {\n        PdfText 'Page '\n        PdfPageNumber -IncludeTotal\n    }\n    PdfParagraph 'Body text.'\n}"
         },
         {
           "title": "Style the number in a branded footer",
           "description": "Combines a confidentiality label with a bold page number and a slash separator, aligned right.",
-          "code": "New-OfficePdf -Path .\\Reports\\Pricing-2027.pdf {\n    PdfFooter -Alignment Right {\n        PdfText 'Confidential - Northwind Traders - ' -Color TextMuted\n        PdfPageNumber -IncludeTotal -Separator ' / ' -Bold\n    }\n    PdfHeading 'Pricing 2027'\n}"
+          "code": "New-OfficePdf -Path .\\Reports\\Pricing-2027.pdf {\n    Set-OfficePdfFooter -Alignment Right {\n        PdfText 'Confidential - Northwind Traders - ' -Color TextMuted\n        PdfPageNumber -IncludeTotal -Separator ' / ' -Bold\n    }\n    PdfHeading 'Pricing 2027'\n}"
         }
       ]
     },
     {
       "name": "Set-OfficePdfPageSetup",
-      "alias": "PdfPageSetup",
+      "alias": null,
       "status": "existing",
       "synopsis": "Sets page size, orientation and margins of the generated PDF.",
       "outputType": "None",
@@ -4159,18 +4159,18 @@
         {
           "title": "Use A4 with wider margins",
           "description": "Sets the page size and an even margin for every page.",
-          "code": "New-OfficePdf -Path .\\A4.pdf {\n    PdfPageSetup -PageSize A4 -Margin 2.5cm\n    PdfParagraph 'A4 page with 2.5 cm margins.'\n}"
+          "code": "New-OfficePdf -Path .\\A4.pdf {\n    Set-OfficePdfPageSetup -PageSize A4 -Margin 2.5cm\n    PdfParagraph 'A4 page with 2.5 cm margins.'\n}"
         },
         {
           "title": "Print a wide table in landscape",
           "description": "Switches to US Letter landscape with a narrow binding margin so a wide inventory table fits.",
-          "code": "$servers = Import-Csv -Path .\\Data\\Servers.csv\nNew-OfficePdf -Path .\\Reports\\Server-Inventory.pdf {\n    PdfPageSetup -PageSize Letter -Orientation Landscape -Margin 0.5in -MarginLeft 1in\n    PdfHeading 'Server inventory'\n    PdfTable -InputObject $servers\n}"
+          "code": "$servers = Import-Csv -Path .\\Data\\Servers.csv\nNew-OfficePdf -Path .\\Reports\\Server-Inventory.pdf {\n    Set-OfficePdfPageSetup -PageSize Letter -Orientation Landscape -Margin 0.5in -MarginLeft 1in\n    PdfHeading 'Server inventory'\n    PdfTable -InputObject $servers\n}"
         }
       ]
     },
     {
       "name": "Set-OfficePdfHeader",
-      "alias": "PdfHeader",
+      "alias": null,
       "status": "existing",
       "synopsis": "Sets the running header from text or PdfText/PdfPageNumber/PdfImage children.",
       "outputType": "None",
@@ -4269,23 +4269,23 @@
         {
           "title": "Add a running header",
           "description": "Repeats a title at the top of every page.",
-          "code": "New-OfficePdf -Path .\\Header.pdf {\n    PdfHeader 'Service review'\n    PdfParagraph 'Body text.'\n}"
+          "code": "New-OfficePdf -Path .\\Header.pdf {\n    Set-OfficePdfHeader 'Service review'\n    PdfParagraph 'Body text.'\n}"
         },
         {
           "title": "Build a header from runs and a logo",
           "description": "Combines a logo and a bold report name, aligned right, using child commands.",
-          "code": "New-OfficePdf -Path .\\Reports\\Quarterly-Ops.pdf {\n    PdfHeader -Alignment Right {\n        PdfImage .\\Branding\\Logo.png -Height 0.8cm\n        PdfText ' Quarterly operations report' -Bold\n    }\n    PdfHeading 'Quarterly operations report'\n}"
+          "code": "New-OfficePdf -Path .\\Reports\\Quarterly-Ops.pdf {\n    Set-OfficePdfHeader -Alignment Right {\n        PdfImage .\\Branding\\Logo.png -Height 0.8cm\n        PdfText ' Quarterly operations report' -Bold\n    }\n    PdfHeading 'Quarterly operations report'\n}"
         },
         {
           "title": "Use a different first-page header",
           "description": "Keeps the cover page clean with its own header text while later pages show the document title and page number.",
-          "code": "New-OfficePdf -Path .\\Reports\\Annual-IT-Report.pdf {\n    PdfHeader 'Annual IT report 2026 - page {page} of {pages}' -Alignment Right\n    PdfHeader 'Northwind Traders' -FirstPage\n    PdfHeading 'Annual IT report 2026'\n    PdfPageBreak\n    PdfHeading 'Highlights'\n}"
+          "code": "New-OfficePdf -Path .\\Reports\\Annual-IT-Report.pdf {\n    Set-OfficePdfHeader 'Annual IT report 2026 - page {page} of {pages}' -Alignment Right\n    Set-OfficePdfHeader 'Northwind Traders' -FirstPage\n    PdfHeading 'Annual IT report 2026'\n    PdfPageBreak\n    PdfHeading 'Highlights'\n}"
         }
       ]
     },
     {
       "name": "Set-OfficePdfFooter",
-      "alias": "PdfFooter",
+      "alias": null,
       "status": "existing",
       "synopsis": "Sets the running footer from text or PdfText/PdfPageNumber/PdfImage children.",
       "outputType": "None",
@@ -4384,18 +4384,18 @@
         {
           "title": "Add a footer with page numbers",
           "description": "Uses the {page} and {pages} tokens in plain footer text.",
-          "code": "New-OfficePdf -Path .\\Footer.pdf {\n    PdfFooter 'Page {page} of {pages}' -Alignment Center\n    PdfParagraph 'Body text.'\n}"
+          "code": "New-OfficePdf -Path .\\Footer.pdf {\n    Set-OfficePdfFooter 'Page {page} of {pages}' -Alignment Center\n    PdfParagraph 'Body text.'\n}"
         },
         {
           "title": "Mirror footers for double-sided printing",
           "description": "Puts the page number on the outside edge: right on odd pages, left on even pages.",
-          "code": "New-OfficePdf -Path .\\Handbooks\\Employee-Handbook.pdf {\n    PdfFooter -Alignment Right {\n        PdfText 'Employee handbook - '\n        PdfPageNumber\n    }\n    PdfFooter -Alignment Left -EvenPage {\n        PdfPageNumber\n        PdfText ' - Employee handbook'\n    }\n    PdfHeading 'Welcome'\n}"
+          "code": "New-OfficePdf -Path .\\Handbooks\\Employee-Handbook.pdf {\n    Set-OfficePdfFooter -Alignment Right {\n        PdfText 'Employee handbook - '\n        PdfPageNumber\n    }\n    Set-OfficePdfFooter -Alignment Left -EvenPage {\n        PdfPageNumber\n        PdfText ' - Employee handbook'\n    }\n    PdfHeading 'Welcome'\n}"
         }
       ]
     },
     {
       "name": "Set-OfficePdfBackground",
-      "alias": "PdfBackground",
+      "alias": null,
       "status": "existing",
       "synopsis": "Sets or clears the page background color, background image or background shapes.",
       "outputType": "None",
@@ -4463,17 +4463,17 @@
         {
           "title": "Tint the page background",
           "description": "Sets a soft background color on every generated page.",
-          "code": "New-OfficePdf -Path .\\Tinted.pdf {\n    PdfBackground '#F8FAFC'\n    PdfHeading 'Report'\n}"
+          "code": "New-OfficePdf -Path .\\Tinted.pdf {\n    Set-OfficePdfBackground '#F8FAFC'\n    PdfHeading 'Report'\n}"
         },
         {
           "title": "Use a letterhead image",
           "description": "Draws a faint letterhead image behind the content of every page.",
-          "code": "New-OfficePdf -Path .\\Letters\\Welcome-Letter.pdf {\n    PdfBackground -ImagePath .\\Branding\\Letterhead.png -Fit Cover -Opacity 0.15\n    PdfParagraph 'Dear colleague,'\n    PdfParagraph 'Welcome to Northwind Traders.'\n}"
+          "code": "New-OfficePdf -Path .\\Letters\\Welcome-Letter.pdf {\n    Set-OfficePdfBackground -ImagePath .\\Branding\\Letterhead.png -Fit Cover -Opacity 0.15\n    PdfParagraph 'Dear colleague,'\n    PdfParagraph 'Welcome to Northwind Traders.'\n}"
         },
         {
           "title": "Clear background shapes",
           "description": "Removes background shapes, such as bands a theme draws, while keeping the background color, for a plain print variant.",
-          "code": "New-OfficePdf -Path .\\Plain.pdf -Theme Boardroom {\n    PdfBackground -Clear -Target Shapes\n    PdfHeading 'Plain variant'\n}"
+          "code": "New-OfficePdf -Path .\\Plain.pdf -Theme Boardroom {\n    Set-OfficePdfBackground -Clear -Target Shapes\n    PdfHeading 'Plain variant'\n}"
         }
       ]
     },
@@ -4598,7 +4598,7 @@
     },
     {
       "name": "Set-OfficePdfPageBorder",
-      "alias": "PdfPageBorder",
+      "alias": null,
       "status": "existing",
       "synopsis": "Sets or clears the generated page border.",
       "outputType": "None",
@@ -4657,12 +4657,12 @@
         {
           "title": "Frame every page",
           "description": "Draws a thin border inset from the page edge.",
-          "code": "New-OfficePdf -Path .\\Framed.pdf {\n    PdfPageBorder -Inset 1cm\n    PdfHeading 'Certificate'\n}"
+          "code": "New-OfficePdf -Path .\\Framed.pdf {\n    Set-OfficePdfPageBorder -Inset 1cm\n    PdfHeading 'Certificate'\n}"
         },
         {
           "title": "Design a certificate",
           "description": "Uses a dashed accent-colored border around a centered certificate.",
-          "code": "New-OfficePdf -Path .\\Certificates\\Ada-Lovelace.pdf {\n    PdfPageSetup -PageSize A4 -Orientation Landscape\n    PdfPageBorder -Color Accent1 -Width 2pt -Inset 1.2cm -DashStyle Dash\n    PdfSpacer 4cm\n    PdfHeading 'Certificate of completion' -Alignment Center\n    PdfParagraph 'Ada Lovelace completed Secure Operations Training on 24 October 2026.' -Alignment Center\n}"
+          "code": "New-OfficePdf -Path .\\Certificates\\Ada-Lovelace.pdf {\n    Set-OfficePdfPageSetup -PageSize A4 -Orientation Landscape\n    Set-OfficePdfPageBorder -Color Accent1 -Width 2pt -Inset 1.2cm -DashStyle Dash\n    PdfSpacer 4cm\n    PdfHeading 'Certificate of completion' -Alignment Center\n    PdfParagraph 'Ada Lovelace completed Secure Operations Training on 24 October 2026.' -Alignment Center\n}"
         }
       ]
     },
@@ -4728,7 +4728,7 @@
     },
     {
       "name": "Set-OfficePdfMetadata",
-      "alias": "PdfMetadata",
+      "alias": null,
       "status": "existing",
       "synopsis": "Sets title, author, subject and keywords on a generated document, a live document or an existing file.",
       "outputType": "PdfDocument, System.IO.FileInfo",
@@ -5122,7 +5122,7 @@
         {
           "title": "Set document properties while composing",
           "description": "Sets the title and author of a generated PDF.",
-          "code": "New-OfficePdf -Path .\\Report.pdf {\n    PdfMetadata -Title 'Service review' -Author 'IT Operations'\n    PdfHeading 'Service review'\n}"
+          "code": "New-OfficePdf -Path .\\Report.pdf {\n    Set-OfficePdfMetadata -Title 'Service review' -Author 'IT Operations'\n    PdfHeading 'Service review'\n}"
         },
         {
           "title": "Update properties of an existing file",
@@ -5138,7 +5138,7 @@
     },
     {
       "name": "Set-OfficePdfCompliance",
-      "alias": "PdfCompliance",
+      "alias": null,
       "status": "existing",
       "synopsis": "Requests a PDF/A or PDF/UA profile for the generated document, optionally applying groundwork.",
       "outputType": "None",
@@ -5175,12 +5175,12 @@
         {
           "title": "Target PDF/A-3b",
           "description": "Requests the PDF/A-3b profile for an archive copy.",
-          "code": "New-OfficePdf -Path .\\Archive.pdf {\n    PdfCompliance PdfA3B\n    PdfHeading 'Archived report'\n}"
+          "code": "New-OfficePdf -Path .\\Archive.pdf {\n    Set-OfficePdfCompliance PdfA3B\n    PdfHeading 'Archived report'\n}"
         },
         {
           "title": "Create an accessible report and check it",
           "description": "Applies PDF/UA groundwork with a document language, then checks readiness of the saved file.",
-          "code": "$services = @(\n    [pscustomobject]@{ Service = 'Identity'; Owner = 'Platform'; Availability = 99.98; Incidents = 0; Status = 'Healthy' }\n    [pscustomobject]@{ Service = 'Mail'; Owner = 'Messaging'; Availability = 99.71; Incidents = 2; Status = 'Watch' }\n    [pscustomobject]@{ Service = 'File shares'; Owner = 'Infrastructure'; Availability = 99.95; Incidents = 1; Status = 'Healthy' }\n    [pscustomobject]@{ Service = 'VPN'; Owner = 'Network'; Availability = 98.90; Incidents = 4; Status = 'At risk' }\n)\nNew-OfficePdf -Path .\\Reports\\Accessible-Review.pdf {\n    PdfCompliance PdfUa1 -Groundwork -Language 'en-US'\n    PdfMetadata -Title 'Service review'\n    PdfHeading 'Service review'\n    PdfTable -InputObject $services\n}\nGet-OfficePdfCompliance -Path .\\Reports\\Accessible-Review.pdf -Profile PdfUa1"
+          "code": "$services = @(\n    [pscustomobject]@{ Service = 'Identity'; Owner = 'Platform'; Availability = 99.98; Incidents = 0; Status = 'Healthy' }\n    [pscustomobject]@{ Service = 'Mail'; Owner = 'Messaging'; Availability = 99.71; Incidents = 2; Status = 'Watch' }\n    [pscustomobject]@{ Service = 'File shares'; Owner = 'Infrastructure'; Availability = 99.95; Incidents = 1; Status = 'Healthy' }\n    [pscustomobject]@{ Service = 'VPN'; Owner = 'Network'; Availability = 98.90; Incidents = 4; Status = 'At risk' }\n)\nNew-OfficePdf -Path .\\Reports\\Accessible-Review.pdf {\n    Set-OfficePdfCompliance PdfUa1 -Groundwork -Language 'en-US'\n    Set-OfficePdfMetadata -Title 'Service review'\n    PdfHeading 'Service review'\n    PdfTable -InputObject $services\n}\nTest-OfficeDocument -Path .\\Reports\\Accessible-Review.pdf -Check Accessibility, Compliance -Options @{ Profile = 'PdfUa1' }"
         }
       ]
     },
@@ -16203,345 +16203,6 @@
       ]
     },
     {
-      "name": "Get-OfficePdfCompliance",
-      "alias": null,
-      "status": "existing",
-      "synopsis": "Reports PDF/A or PDF/UA readiness, or a proof report with external validator evidence.",
-      "outputType": "PdfComplianceReadinessReport, PdfComplianceProofReport",
-      "parameterSets": [
-        {
-          "name": "Path",
-          "default": false,
-          "parameters": [
-            {
-              "name": "Path",
-              "type": "string[]",
-              "mandatory": true,
-              "position": 0,
-              "pipeline": "none",
-              "wildcards": true
-            },
-            {
-              "name": "Profile",
-              "type": "PdfComplianceProfile",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "Proof",
-              "type": "switch",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "ExternalValidator",
-              "type": "PdfExternalValidatorKind[]",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "ExternalValidation",
-              "type": "PdfExternalValidationResult[]",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "ExternalStatus",
-              "type": "PdfExternalValidationStatus",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "ExternalProfile",
-              "type": "string",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "ExternalDiagnostic",
-              "type": "string",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "ExternalValidatorName",
-              "type": "string",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "ExternalValidatorVersion",
-              "type": "string",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "ExternalExitCode",
-              "type": "int",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "ExternalSuccessExitCode",
-              "type": "int",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "ExternalExecutablePath",
-              "type": "string",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "ExternalArguments",
-              "type": "string",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "Password",
-              "type": "SecureString",
-              "mandatory": false,
-              "pipeline": "none",
-              "notes": "Argument transformation also accepts a plain string (with a warning) or a PSCredential (its password)."
-            },
-            {
-              "name": "IgnorePermissionRestrictions",
-              "type": "switch",
-              "mandatory": false,
-              "pipeline": "none",
-              "notes": "After successful authentication only; never bypasses a missing password."
-            },
-            {
-              "name": "LoadOptions",
-              "type": "PdfLoadOptions",
-              "mandatory": false,
-              "pipeline": "none"
-            }
-          ]
-        },
-        {
-          "name": "LiteralPath",
-          "default": false,
-          "parameters": [
-            {
-              "name": "LiteralPath",
-              "type": "string[]",
-              "mandatory": true,
-              "pipeline": "propertyName",
-              "wildcards": false,
-              "aliases": [
-                "PSPath",
-                "FullName"
-              ]
-            },
-            {
-              "name": "Profile",
-              "type": "PdfComplianceProfile",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "Proof",
-              "type": "switch",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "ExternalValidator",
-              "type": "PdfExternalValidatorKind[]",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "ExternalValidation",
-              "type": "PdfExternalValidationResult[]",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "ExternalStatus",
-              "type": "PdfExternalValidationStatus",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "ExternalProfile",
-              "type": "string",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "ExternalDiagnostic",
-              "type": "string",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "ExternalValidatorName",
-              "type": "string",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "ExternalValidatorVersion",
-              "type": "string",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "ExternalExitCode",
-              "type": "int",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "ExternalSuccessExitCode",
-              "type": "int",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "ExternalExecutablePath",
-              "type": "string",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "ExternalArguments",
-              "type": "string",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "Password",
-              "type": "SecureString",
-              "mandatory": false,
-              "pipeline": "none",
-              "notes": "Argument transformation also accepts a plain string (with a warning) or a PSCredential (its password)."
-            },
-            {
-              "name": "IgnorePermissionRestrictions",
-              "type": "switch",
-              "mandatory": false,
-              "pipeline": "none",
-              "notes": "After successful authentication only; never bypasses a missing password."
-            },
-            {
-              "name": "LoadOptions",
-              "type": "PdfLoadOptions",
-              "mandatory": false,
-              "pipeline": "none"
-            }
-          ]
-        },
-        {
-          "name": "Document",
-          "default": true,
-          "parameters": [
-            {
-              "name": "Document",
-              "type": "PdfDocument",
-              "mandatory": false,
-              "pipeline": "value"
-            },
-            {
-              "name": "Profile",
-              "type": "PdfComplianceProfile",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "Proof",
-              "type": "switch",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "ExternalValidator",
-              "type": "PdfExternalValidatorKind[]",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "ExternalValidation",
-              "type": "PdfExternalValidationResult[]",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "ExternalStatus",
-              "type": "PdfExternalValidationStatus",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "ExternalProfile",
-              "type": "string",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "ExternalDiagnostic",
-              "type": "string",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "ExternalValidatorName",
-              "type": "string",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "ExternalValidatorVersion",
-              "type": "string",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "ExternalExitCode",
-              "type": "int",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "ExternalSuccessExitCode",
-              "type": "int",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "ExternalExecutablePath",
-              "type": "string",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "ExternalArguments",
-              "type": "string",
-              "mandatory": false,
-              "pipeline": "none"
-            }
-          ]
-        }
-      ],
-      "notes": "External* parameters require -Proof; the implementation splits each input set into readiness and proof variants so this is enforced by binding.",
-      "examples": [
-        {
-          "title": "Check PDF/A readiness",
-          "description": "Reports what stands between a file and the PDF/A-3b profile.",
-          "code": "Get-OfficePdfCompliance -Path .\\Archive\\Report.pdf -Profile PdfA3B"
-        },
-        {
-          "title": "Record external validator evidence",
-          "description": "Builds a proof report for an archive file that includes the result of a veraPDF run.",
-          "code": "$params = @{\n    Path                     = '.\\Archive\\Report.pdf'\n    Profile                  = 'PdfA3B'\n    Proof                    = $true\n    ExternalValidator        = 'VeraPdf'\n    ExternalValidatorName    = 'veraPDF'\n    ExternalValidatorVersion = '1.28.1'\n    ExternalExitCode         = 0\n}\nGet-OfficePdfCompliance @params"
-        }
-      ]
-    },
-    {
       "name": "Get-OfficePdfInteractionMap",
       "alias": null,
       "status": "existing",
@@ -16681,175 +16342,6 @@
         }
       ],
       "notes": "-Options takes New-OfficePdfInteractionOptions. Inspection requires a file source or explicit live Document; a PDF creation block has no completed inspection document."
-    },
-    {
-      "name": "Test-OfficePdfAccessibility",
-      "alias": null,
-      "status": "new",
-      "synopsis": "Checks a PDF against PDF/UA-1 using the Matterhorn Protocol failure conditions.",
-      "outputType": "PdfAccessibilityReport",
-      "parameterSets": [
-        {
-          "name": "Path",
-          "default": true,
-          "parameters": [
-            {
-              "name": "Path",
-              "type": "string[]",
-              "mandatory": true,
-              "position": 0,
-              "pipeline": "none",
-              "wildcards": true
-            },
-            {
-              "name": "LoadOptions",
-              "type": "PdfLoadOptions",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "Password",
-              "type": "SecureString",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "IgnorePermissionRestrictions",
-              "type": "switch",
-              "mandatory": false,
-              "pipeline": "none"
-            }
-          ]
-        },
-        {
-          "name": "LiteralPath",
-          "default": false,
-          "parameters": [
-            {
-              "name": "LiteralPath",
-              "type": "string[]",
-              "mandatory": true,
-              "pipeline": "propertyName"
-            },
-            {
-              "name": "LoadOptions",
-              "type": "PdfLoadOptions",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "Password",
-              "type": "SecureString",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "IgnorePermissionRestrictions",
-              "type": "switch",
-              "mandatory": false,
-              "pipeline": "none"
-            }
-          ]
-        },
-        {
-          "name": "Document",
-          "default": false,
-          "parameters": [
-            {
-              "name": "Document",
-              "type": "PdfDocument",
-              "mandatory": true,
-              "pipeline": "value"
-            }
-          ]
-        }
-      ],
-      "examples": [
-        {
-          "title": "List failed accessibility conditions",
-          "description": "Checks any PDF, including files OfficeIMO did not produce, and lists the conditions it fails.",
-          "code": "(Test-OfficePdfAccessibility -Path .\\Report.pdf).FailedConditions"
-        }
-      ]
-    },
-    {
-      "name": "Test-OfficePdfRewrite",
-      "alias": null,
-      "status": "existing",
-      "synopsis": "Proves which user-visible signals a rewritten PDF preserved against its original.",
-      "outputType": "PdfRewritePreservationReport",
-      "parameterSets": [
-        {
-          "name": "Path",
-          "default": true,
-          "parameters": [
-            {
-              "name": "ReferencePath",
-              "type": "string",
-              "mandatory": true,
-              "position": 0,
-              "pipeline": "none",
-              "notes": "Original PDF; same names as Compare-OfficeDocument."
-            },
-            {
-              "name": "DifferencePath",
-              "type": "string",
-              "mandatory": true,
-              "position": 1,
-              "pipeline": "none"
-            },
-            {
-              "name": "Options",
-              "type": "object[]",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "FailOnLoss",
-              "type": "switch",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "Password",
-              "type": "SecureString",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "IgnorePermissionRestrictions",
-              "type": "switch",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "DifferencePassword",
-              "type": "SecureString",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "IgnoreDifferencePermissionRestrictions",
-              "type": "switch",
-              "mandatory": false,
-              "pipeline": "none"
-            }
-          ]
-        }
-      ],
-      "notes": "Never changes a file. -FailOnLoss is the design's loss control. -Options takes New-OfficePdfRewriteOptions.",
-      "examples": [
-        {
-          "title": "Compare a rewrite with its original",
-          "description": "Reports which visible signals, such as text, links and form fields, the optimized copy kept.",
-          "code": "Test-OfficePdfRewrite -ReferencePath .\\Report.pdf -DifferencePath .\\Report-Small.pdf"
-        },
-        {
-          "title": "Fail a pipeline when an edit loses content",
-          "description": "Optimizes a file and stops with an error if the result dropped anything a reader would notice.",
-          "code": "Optimize-OfficePdf -Path .\\Publications\\Annual-Report.pdf -OutputPath .\\Publications\\Annual-Report-Web.pdf\nTest-OfficePdfRewrite -ReferencePath .\\Publications\\Annual-Report.pdf -DifferencePath .\\Publications\\Annual-Report-Web.pdf -FailOnLoss -ErrorAction Stop"
-        }
-      ]
     },
     {
       "name": "Export-OfficePdfLayoutOverlay",
@@ -18373,12 +17865,12 @@
         {
           "title": "Ignore metadata changes",
           "description": "Accept a rewrite that updates the producer and modification date.",
-          "code": "$options = New-OfficePdfRewriteOptions -NoMetadata -NoXmpMetadata\nTest-OfficePdfRewrite -ReferencePath .\\Original.pdf -DifferencePath .\\Optimized.pdf -Options $options"
+          "code": "$options = New-OfficePdfRewriteOptions -NoMetadata -NoXmpMetadata\nTest-OfficeDocument -Path .\\Original.pdf -Check Structure -Options $options, @{ DifferencePath = '.\\Optimized.pdf' }"
         },
         {
           "title": "Gate an optimization step",
           "description": "Fail the job when anything but the document version changed.",
-          "code": "Optimize-OfficePdf -Path .\\Reports\\Annual.pdf -OutputPath .\\Out\\Annual.pdf\n$options = New-OfficePdfRewriteOptions -NoDocumentVersionState -FormWidgetActions\nTest-OfficePdfRewrite -ReferencePath .\\Reports\\Annual.pdf -DifferencePath .\\Out\\Annual.pdf -Options $options -FailOnLoss"
+          "code": "Optimize-OfficePdf -Path .\\Reports\\Annual.pdf -OutputPath .\\Out\\Annual.pdf\n$options = New-OfficePdfRewriteOptions -NoDocumentVersionState -FormWidgetActions\n(Test-OfficeDocument -Path .\\Reports\\Annual.pdf -Check Structure -Options $options, @{ DifferencePath = '.\\Out\\Annual.pdf' }).ThrowIfFailed()"
         }
       ]
     },
@@ -19072,7 +18564,7 @@
       "action": "merge",
       "new": "Set-OfficePdfBackground",
       "parameterSet": "Clear",
-      "hint": "PdfBackground -Clear -Target Shapes",
+      "hint": "Set-OfficePdfBackground -Clear -Target Shapes",
       "reason": "Background color, image and shapes are one page-background concept with one clear switch."
     },
     {
@@ -19340,7 +18832,7 @@
       "kind": "cmdlet",
       "action": "merge",
       "new": "Add-OfficePdfText",
-      "hint": "PdfFooter { PdfText 'Confidential - page ' -Bold; PdfPageNumber -IncludeTotal -Italic }",
+      "hint": "Set-OfficePdfFooter { PdfText 'Confidential - page ' -Bold; PdfPageNumber -IncludeTotal -Italic }",
       "reason": "Adapter existed only to feed native -Compose callbacks; PdfHeader/PdfFooter content blocks take PdfText and PdfPageNumber children directly."
     },
     {
@@ -19445,12 +18937,11 @@
     {
       "old": "Get-OfficePdfCompliance",
       "kind": "cmdlet",
-      "action": "keep",
-      "new": "Get-OfficePdfCompliance",
-      "parameters": {
-        "FullName": "LiteralPath",
-        "LiteralPath": "LiteralPath"
-      }
+      "new": "Test-OfficeDocument",
+      "action": "merge",
+      "parameterSet": "Path",
+      "reason": "Test-OfficeDocument -Check Compliance reports PDF/A and PDF/UA readiness; Options @{ Profile; Proof; ExternalValidation } selects the profile, proof report and external validator evidence.",
+      "hint": "Test-OfficeDocument -Path .\\Report.pdf -Check Compliance -Options @{ Profile = 'PdfA2b'; Proof = $true }"
     },
     {
       "old": "Get-OfficePdfDiagnostic",
@@ -19751,14 +19242,16 @@
         "FontSize": "Size",
         "VerticalAlign": "VerticalAlignment"
       },
-      "hint": "PdfTableCell -ColumnSpan 2 { PdfText 'Owner: ' -Bold; PdfFormField 'Approved' -Type CheckBox }",
+      "hint": "New-OfficePdfTableCell -ColumnSpan 2 { PdfText 'Owner: ' -Bold; PdfFormField 'Approved' -Type CheckBox }",
       "reason": "Runs, images and fields become child commands in a content block; colors follow the shared names."
     },
     {
       "old": "PdfTableCell",
       "kind": "alias",
-      "action": "keep",
-      "new": "PdfTableCell"
+      "action": "rename",
+      "new": "New-OfficePdfTableCell",
+      "reason": "Aliases stay only on Add- DSL commands; Set-, Invoke-, New- and Import- commands use their full name.",
+      "hint": "New-OfficePdfTableCell"
     },
     {
       "old": "New-OfficePdfTableCellCheckBox",
@@ -19770,7 +19263,7 @@
         "Size": "Width / Height",
         "CheckedValueName": "CheckedValue"
       },
-      "hint": "PdfTableCell { PdfFormField 'Approved' -Type CheckBox -Checked }",
+      "hint": "New-OfficePdfTableCell { PdfFormField 'Approved' -Type CheckBox -Checked }",
       "reason": "A check box in a cell is a form field; one field command everywhere."
     },
     {
@@ -19792,7 +19285,7 @@
         "Option": "Option",
         "FontSize": "Size"
       },
-      "hint": "PdfTableCell { PdfFormField 'Reviewer' -Type Choice -Option 'Ada','Grace' }",
+      "hint": "New-OfficePdfTableCell { PdfFormField 'Reviewer' -Type Choice -Option 'Ada','Grace' }",
       "reason": "A field in a cell is a form field; one field command everywhere."
     },
     {
@@ -19813,7 +19306,7 @@
         "ImagePath": "Path",
         "LinkUri": "Link"
       },
-      "hint": "PdfTableCell { PdfImage .\\logo.png -Width 24 -Height 24 -Link 'https://evotec.xyz' }",
+      "hint": "New-OfficePdfTableCell { PdfImage .\\logo.png -Width 24 -Height 24 -Link 'https://evotec.xyz' }",
       "reason": "An image in a cell is an image; one image command everywhere."
     },
     {
@@ -19941,7 +19434,7 @@
         "Pages": "Page",
         "OutputFilePath": "OutputPath"
       },
-      "reason": "Send-OfficePrinter prints any document OfficeIMO converts to PDF; Send-OfficePdfPrinter remains an alias with the same behavior for PDF files. Shared parameter names; Margin becomes OfficeLength.",
+      "reason": "Send-OfficePrinter prints any document OfficeIMO converts to PDF, including PDF files. Shared parameter names; Margin becomes OfficeLength.",
       "hint": "Send-OfficePrinter -Path .\\Report.pdf -PrinterName 'Office printer'"
     },
     {
@@ -19967,8 +19460,10 @@
     {
       "old": "PdfBackground",
       "kind": "alias",
-      "action": "keep",
-      "new": "PdfBackground"
+      "action": "rename",
+      "new": "Set-OfficePdfBackground",
+      "reason": "Aliases stay only on Add- DSL commands; Set-, Invoke-, New- and Import- commands use their full name.",
+      "hint": "Set-OfficePdfBackground '#F8FAFC'"
     },
     {
       "old": "Set-OfficePdfBackgroundImage",
@@ -19981,16 +19476,16 @@
         "FilePath": "ImagePath",
         "Clear": "Clear -Target Image"
       },
-      "hint": "PdfBackground -ImagePath .\\paper.png -Fit Cover -Opacity 0.2",
+      "hint": "Set-OfficePdfBackground -ImagePath .\\paper.png -Fit Cover -Opacity 0.2",
       "reason": "Background color and image are one page-background command."
     },
     {
       "old": "PdfBackgroundImage",
       "kind": "alias",
       "action": "rename",
-      "new": "PdfBackground",
-      "hint": "PdfBackground -ImagePath .\\paper.png",
-      "reason": "Folded into PdfBackground."
+      "new": "Set-OfficePdfBackground",
+      "hint": "Set-OfficePdfBackground -ImagePath .\\paper.png",
+      "reason": "Aliases stay only on Add- DSL commands; Set-, Invoke-, New- and Import- commands use their full name."
     },
     {
       "old": "Set-OfficePdfCompliance",
@@ -20001,8 +19496,10 @@
     {
       "old": "PdfCompliance",
       "kind": "alias",
-      "action": "keep",
-      "new": "PdfCompliance"
+      "action": "rename",
+      "new": "Set-OfficePdfCompliance",
+      "reason": "Aliases stay only on Add- DSL commands; Set-, Invoke-, New- and Import- commands use their full name.",
+      "hint": "Set-OfficePdfCompliance PdfA3B"
     },
     {
       "old": "Set-OfficePdfElectronicInvoice",
@@ -20036,8 +19533,10 @@
     {
       "old": "PdfFooter",
       "kind": "alias",
-      "action": "keep",
-      "new": "PdfFooter"
+      "action": "rename",
+      "new": "Set-OfficePdfFooter",
+      "reason": "Aliases stay only on Add- DSL commands; Set-, Invoke-, New- and Import- commands use their full name.",
+      "hint": "Set-OfficePdfFooter 'Page {page} of {pages}' -Alignment Center"
     },
     {
       "old": "Set-OfficePdfForm",
@@ -20068,8 +19567,10 @@
     {
       "old": "PdfHeader",
       "kind": "alias",
-      "action": "keep",
-      "new": "PdfHeader"
+      "action": "rename",
+      "new": "Set-OfficePdfHeader",
+      "reason": "Aliases stay only on Add- DSL commands; Set-, Invoke-, New- and Import- commands use their full name.",
+      "hint": "Set-OfficePdfHeader 'Service review'"
     },
     {
       "old": "Set-OfficePdfMetadata",
@@ -20084,8 +19585,10 @@
     {
       "old": "PdfMetadata",
       "kind": "alias",
-      "action": "keep",
-      "new": "PdfMetadata"
+      "action": "rename",
+      "new": "Set-OfficePdfMetadata",
+      "reason": "Aliases stay only on Add- DSL commands; Set-, Invoke-, New- and Import- commands use their full name.",
+      "hint": "Set-OfficePdfMetadata -Title 'Service review' -Author 'IT Operations'"
     },
     {
       "old": "Set-OfficePdfPage",
@@ -20116,8 +19619,10 @@
     {
       "old": "PdfPageBorder",
       "kind": "alias",
-      "action": "keep",
-      "new": "PdfPageBorder"
+      "action": "rename",
+      "new": "Set-OfficePdfPageBorder",
+      "reason": "Aliases stay only on Add- DSL commands; Set-, Invoke-, New- and Import- commands use their full name.",
+      "hint": "Set-OfficePdfPageBorder -Inset 1cm"
     },
     {
       "old": "Set-OfficePdfPageSetup",
@@ -20138,8 +19643,10 @@
     {
       "old": "PdfPageSetup",
       "kind": "alias",
-      "action": "keep",
-      "new": "PdfPageSetup"
+      "action": "rename",
+      "new": "Set-OfficePdfPageSetup",
+      "reason": "Aliases stay only on Add- DSL commands; Set-, Invoke-, New- and Import- commands use their full name.",
+      "hint": "Set-OfficePdfPageSetup -PageSize A4 -Margin 2.5cm"
     },
     {
       "old": "Set-OfficePdfSignature",
@@ -20193,13 +19700,11 @@
     {
       "old": "Test-OfficePdfRewrite",
       "kind": "cmdlet",
-      "action": "keep",
-      "new": "Test-OfficePdfRewrite",
-      "parameters": {
-        "ReferencePassword": "Password",
-        "IgnoreReferencePermissionRestrictions": "IgnorePermissionRestrictions"
-      },
-      "reason": "Same input names as Compare-OfficeDocument (-ReferencePath/-DifferencePath, -Password/-DifferencePassword)."
+      "new": "Test-OfficeDocument",
+      "action": "merge",
+      "parameterSet": "Path",
+      "reason": "Test-OfficeDocument -Check Structure with Options @{ DifferencePath = ... } compares the rewrite; New-OfficePdfRewriteOptions supplies the rewrite settings.",
+      "hint": "Test-OfficeDocument -Path .\\Source.pdf -Check Structure -Options @{ DifferencePath = '.\\Rewritten.pdf' }"
     }
   ]
 }

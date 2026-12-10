@@ -89,11 +89,11 @@ public sealed partial class PowerPointContentWorkflowTests : IDisposable {
         shell.AddScript("""
             New-OfficePowerPoint -Path $outer {
                 PowerPointSlide -Title 'Outer' {
-                    PowerPointNotes 'Outer talking points'
+                    Set-OfficePowerPointNotes 'Outer talking points'
                     PowerPointCard 'Before' -Text 'Outer content'
                     New-OfficePowerPoint -Path $inner {
                         PowerPointSlide -Title 'Inner' {
-                            PowerPointNotes 'Inner talking points'
+                            Set-OfficePowerPointNotes 'Inner talking points'
                             PowerPointCard 'Private' -Text 'Inner content'
                         }
                     }
@@ -131,10 +131,10 @@ public sealed partial class PowerPointContentWorkflowTests : IDisposable {
                 PowerPointSlide -Title 'Notes' {
                     PowerPointColumn {
                         PowerPointParagraph 'Visible body'
-                        PowerPointNotes 'Private talking points'
+                        Set-OfficePowerPointNotes 'Private talking points'
                     }
                 }
-                PowerPointSlide -Title 'Unchanged' { PowerPointNotes 'Other notes' }
+                PowerPointSlide -Title 'Unchanged' { Set-OfficePowerPointNotes 'Other notes' }
             }
             """);
         Assert.Empty(shell.Invoke());
@@ -336,6 +336,7 @@ public sealed partial class PowerPointContentWorkflowTests : IDisposable {
             foreach (string alias in type.GetCustomAttribute<AliasAttribute>()?.AliasNames ?? Array.Empty<string>())
                 state.Commands.Add(new SessionStateAliasEntry(alias, name));
         }
+        state.Commands.Add(new SessionStateCmdletEntry("Get-OfficeDocumentInfo", typeof(PSWriteOffice.Cmdlets.Reader.GetOfficeDocumentInfoCommand), null));
         var runspace = RunspaceFactory.CreateRunspace(state);
         runspace.Open();
         return runspace;

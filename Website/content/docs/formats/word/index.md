@@ -64,7 +64,7 @@ Start with these types: [`WordDocument`](/api/word/officeimo-word-worddocument/)
 
 ## PowerShell cmdlets
 
-80 cmdlets, grouped by what they do. Each name opens its reference with every parameter and example.
+79 cmdlets, grouped by what they do. Each name opens its reference with every parameter and example.
 
 | Group | Cmdlet | What it does |
 | --- | --- | --- |
@@ -117,14 +117,13 @@ Start with these types: [`WordDocument`](/api/word/officeimo-word-worddocument/)
 | Read and inspect | [`Get-OfficeWordHyperlink`](/api/powershell/get-officewordhyperlink/) | Gets hyperlinks, filtered by text, URL or bookmark anchor. |
 | Read and inspect | [`Get-OfficeWordImage`](/api/powershell/get-officewordimage/) | Gets images from a document, section or paragraph. |
 | Read and inspect | [`Get-OfficeWordList`](/api/powershell/get-officewordlist/) | Gets lists, optionally only those with an item matching a pattern. |
-| Read and inspect | [`Get-OfficeWordParagraph`](/api/powershell/get-officewordparagraph/) | Gets paragraphs from a document or section, optionally only those matching a pattern. |
+| Read and inspect | [`Get-OfficeWordParagraph`](/api/powershell/get-officewordparagraph/) | Gets paragraphs from a document or section, optionally only those matching a pattern, or their text runs. |
 | Read and inspect | [`Get-OfficeWordReview`](/api/powershell/get-officewordreview/) | Reports comments, threads, tracked revisions and unsupported review metadata. |
 | Read and inspect | [`Get-OfficeWordSection`](/api/powershell/get-officewordsection/) | Gets sections of a document. |
 | Read and inspect | [`Get-OfficeWordShape`](/api/powershell/get-officewordshape/) | Gets shapes from a document, section or paragraph. |
 | Read and inspect | [`Get-OfficeWordTable`](/api/powershell/get-officewordtable/) | Gets tables, optionally only those with a cell matching a pattern. |
 | Read and inspect | [`Get-OfficeWordTableCell`](/api/powershell/get-officewordtablecell/) | Gets cells from an OfficeIMO Word table. |
 | Read and inspect | [`Get-OfficeWordTableOfContents`](/api/powershell/get-officewordtableofcontents/) | Gets the table of contents of a document. |
-| Read and inspect | [`Get-OfficeWordText`](/api/powershell/get-officewordtext/) | Gets the text runs of paragraphs, sections or documents. |
 | Edit and organize | [`Invoke-OfficeWordMailMerge`](/api/powershell/invoke-officewordmailmerge/) | Executes a simple mail merge against MERGEFIELD values in a Word document. |
 | Edit and organize | [`Remove-OfficeWordTableOfContents`](/api/powershell/remove-officewordtableofcontents/) | Removes the table of contents from a Word document. |
 | Edit and organize | [`Resolve-OfficeWordRevision`](/api/powershell/resolve-officewordrevision/) | Accepts or rejects filtered Word revisions and returns an operation report. |

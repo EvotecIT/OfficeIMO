@@ -373,23 +373,6 @@ public sealed class MarkdownHtmlExportOptions {
     /// </summary>
     public MarkdownHtmlColorOverrides ColorOverrides { get; set; }
 
-    // TOC injection (used by higher-level pipelines like Word→Markdown→HTML)
-    /// <summary>
-    /// When true, injects a MarkdownTable of Contents at the top of the document before rendering HTML.
-    /// This is applied by host pipelines that have access to the MarkdownDocument model.
-    /// </summary>
-    public bool InjectTocAtTop { get; set; } = false;
-    /// <summary>Title for the injected TOC. Default: "Contents".</summary>
-    public string InjectTocTitle { get; set; } = "Contents";
-    /// <summary>Minimum heading level to include in injected TOC. Default: 1.</summary>
-    public int InjectTocMinLevel { get; set; } = 1;
-    /// <summary>Maximum heading level to include in injected TOC. Default: 3.</summary>
-    public int InjectTocMaxLevel { get; set; } = 3;
-    /// <summary>Whether the injected TOC should be ordered (true) or unordered (false). Default: false.</summary>
-    public bool InjectTocOrdered { get; set; } = false;
-    /// <summary>Heading level used for the TOC title. Default: 2.</summary>
-    public int InjectTocTitleLevel { get; set; } = 2;
-
     internal MarkdownHtmlExportOptions CloneForRender(MarkdownHtmlKind? kind = null) {
         var clone = new MarkdownHtmlExportOptions(assignDefaultObjects: false) {
             FailOnLoss = FailOnLoss,
@@ -443,12 +426,6 @@ public sealed class MarkdownHtmlExportOptions {
             ReaderOptions = ReaderOptions?.Clone(),
             ApplyDefaultTheme = ApplyDefaultTheme,
             ColorOverrides = ColorOverrides?.CloneForRender() ?? new MarkdownHtmlColorOverrides(),
-            InjectTocAtTop = InjectTocAtTop,
-            InjectTocTitle = InjectTocTitle,
-            InjectTocMinLevel = InjectTocMinLevel,
-            InjectTocMaxLevel = InjectTocMaxLevel,
-            InjectTocOrdered = InjectTocOrdered,
-            InjectTocTitleLevel = InjectTocTitleLevel
         };
         clone._additionalCssHrefs = CopyIfAny(_additionalCssHrefs);
         clone._additionalJsHrefs = CopyIfAny(_additionalJsHrefs);

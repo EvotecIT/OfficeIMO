@@ -105,10 +105,9 @@ string fragment = document.ToHtml(new MarkdownHtmlExportOptions {
     Kind = MarkdownHtmlKind.Fragment
 });
 
-document.SaveAsHtml("hello.html", new MarkdownHtmlExportOptions {
+document.TocAtTop().SaveAsHtml("hello.html", new MarkdownHtmlExportOptions {
     Kind = MarkdownHtmlKind.Document,
-    Style = MarkdownHtmlStyle.GithubAuto,
-    InjectTocAtTop = true
+    Style = MarkdownHtmlStyle.GithubAuto
 });
 
 Console.WriteLine(fragment);

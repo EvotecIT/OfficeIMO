@@ -285,7 +285,7 @@ internal static partial class PdfWriter {
         /// </summary>
         private string? PredictSavedContentPrefix(LayoutResult.Page page) {
             if (isRunningContent || !documentOptions.CompressContentStreams || documentOptions.FlattenVisualAnnotations ||
-                page.Images.Count > 0 || page.EffectGroups.Count > 0 || page.OverlayContent != null ||
+                page.Images.Count > 0 || page.EffectGroups.Count > 0 || page.OverlayContent != null || page.ForegroundContent != null ||
                 page.ContentTransform != null) return null;
             PdfCreateOptions pageOptions = page.Options ?? documentOptions;
             int pageNumber = pages.Count + 1;
@@ -309,7 +309,7 @@ internal static partial class PdfWriter {
             for (int i = activeLayers.Count - 1; i >= 0; i--) {
                 sb.Append("EMC\n");
             }
-            ApplyDeferredTextLayers();
+            ApplyDeferredTextLayers(orderWithForegroundImages: true);
             ApplyPageOverlay();
             ReportFreeTextAnnotationDiagnostics();
             BindSvgPageImages();

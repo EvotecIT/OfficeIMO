@@ -770,7 +770,7 @@
     {
       "name": "Add-OfficePdfPageNumber",
       "kind": "Cmdlet",
-      "synopsis": "Inserts a live page number (optionally 'of total') inside PdfHeader or PdfFooter.",
+      "synopsis": "Inserts a live page number (optionally 'of total') inside Set-OfficePdfHeader or PdfFooter.",
       "aliases": [
         "PdfPageNumber"
       ],
@@ -2219,8 +2219,8 @@
       "synopsis": "Inspects format, native counts and encryption without changing a source or reopening a live document.",
       "aliases": [],
       "sourcePath": "Sources/PSWriteOffice/Cmdlets/Reader/GetOfficeDocumentInfoCommand.cs",
-      "sourceLine": 19,
-      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Reader/GetOfficeDocumentInfoCommand.cs#L19"
+      "sourceLine": 31,
+      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Reader/GetOfficeDocumentInfoCommand.cs#L31"
     },
     {
       "name": "Get-OfficeDocumentProvenance",
@@ -2385,15 +2385,6 @@
       "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Excel/GetOfficeExcelValidationCommand.cs#L25"
     },
     {
-      "name": "Get-OfficeHiddenData",
-      "kind": "Cmdlet",
-      "synopsis": "Reports the metadata and hidden data that would leave with a file. The file is never changed.",
-      "aliases": [],
-      "sourcePath": "Sources/PSWriteOffice/Cmdlets/Security/GetOfficeHiddenDataCommand.cs",
-      "sourceLine": 24,
-      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Security/GetOfficeHiddenDataCommand.cs#L24"
-    },
-    {
       "name": "Get-OfficeMarkdownFrontMatter",
       "kind": "Cmdlet",
       "synopsis": "Gets top-level YAML or TOML front matter entries from a Markdown document as Key, Value, Node and SourceSpan objects.",
@@ -2464,15 +2455,6 @@
       "sourcePath": "Sources/PSWriteOffice/Cmdlets/Pdf/GetOfficePdfAttachmentCommand.cs",
       "sourceLine": 13,
       "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Pdf/GetOfficePdfAttachmentCommand.cs#L13"
-    },
-    {
-      "name": "Get-OfficePdfCompliance",
-      "kind": "Cmdlet",
-      "synopsis": "Gets a generated PDF document compliance readiness report.",
-      "aliases": [],
-      "sourcePath": "Sources/PSWriteOffice/Cmdlets/Pdf/GetOfficePdfComplianceCommand.cs",
-      "sourceLine": 22,
-      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Pdf/GetOfficePdfComplianceCommand.cs#L22"
     },
     {
       "name": "Get-OfficePdfDiagnostic",
@@ -2612,7 +2594,7 @@
     {
       "name": "Get-OfficePrinter",
       "kind": "Cmdlet",
-      "synopsis": "Lists system printer queues, or the paper sources or current state of a named queue. Requires PowerShell 7.6 or newer.",
+      "synopsis": "Lists system printer queues, or the current state of a named queue. Requires PowerShell 7.6 or newer.",
       "aliases": [],
       "sourcePath": "Sources/PSWriteOffice/Cmdlets/Pdf/GetOfficePrinterCommand.cs",
       "sourceLine": 21,
@@ -2783,11 +2765,11 @@
     {
       "name": "Get-OfficeWordParagraph",
       "kind": "Cmdlet",
-      "synopsis": "Gets paragraphs from a document or section, optionally only those matching a pattern.",
+      "synopsis": "Gets paragraphs from a document or section, optionally only those matching a pattern, or their text runs.",
       "aliases": [],
       "sourcePath": "Sources/PSWriteOffice/Cmdlets/Word/GetOfficeWordParagraphCommand.cs",
-      "sourceLine": 12,
-      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Word/GetOfficeWordParagraphCommand.cs#L12"
+      "sourceLine": 17,
+      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Word/GetOfficeWordParagraphCommand.cs#L17"
     },
     {
       "name": "Get-OfficeWordReview",
@@ -2842,15 +2824,6 @@
       "sourcePath": "Sources/PSWriteOffice/Cmdlets/Word/GetOfficeWordTableOfContentsCommand.cs",
       "sourceLine": 10,
       "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Word/GetOfficeWordTableOfContentsCommand.cs#L10"
-    },
-    {
-      "name": "Get-OfficeWordText",
-      "kind": "Cmdlet",
-      "synopsis": "Gets the text runs of paragraphs, sections or documents.",
-      "aliases": [],
-      "sourcePath": "Sources/PSWriteOffice/Cmdlets/Word/GetOfficeWordTextCommand.cs",
-      "sourceLine": 10,
-      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Word/GetOfficeWordTextCommand.cs#L10"
     },
     {
       "name": "Get-OfficeYamlNode",
@@ -2928,12 +2901,10 @@
       "name": "Import-OfficeVisioStencilCatalog",
       "kind": "Cmdlet",
       "synopsis": "Loads a stencil catalog (built-in, from .vssx/.vsdx packages or installed Visio); inside a diagram block it also registers it.",
-      "aliases": [
-        "VisioStencilCatalog"
-      ],
+      "aliases": [],
       "sourcePath": "Sources/PSWriteOffice/Cmdlets/Visio/ImportOfficeVisioStencilCatalogCommand.cs",
-      "sourceLine": 17,
-      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Visio/ImportOfficeVisioStencilCatalogCommand.cs#L17"
+      "sourceLine": 16,
+      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Visio/ImportOfficeVisioStencilCatalogCommand.cs#L16"
     },
     {
       "name": "Import-OfficeYaml",
@@ -2948,34 +2919,28 @@
       "name": "Invoke-OfficeExcelAutoFit",
       "kind": "Cmdlet",
       "synopsis": "Fits column widths and row heights to their content.",
-      "aliases": [
-        "ExcelAutoFit"
-      ],
+      "aliases": [],
       "sourcePath": "Sources/PSWriteOffice/Cmdlets/Excel/InvokeOfficeExcelAutoFitCommand.cs",
-      "sourceLine": 35,
-      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Excel/InvokeOfficeExcelAutoFitCommand.cs#L35"
+      "sourceLine": 34,
+      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Excel/InvokeOfficeExcelAutoFitCommand.cs#L34"
     },
     {
       "name": "Invoke-OfficeExcelSort",
       "kind": "Cmdlet",
       "synopsis": "Sorts the used range on the current worksheet.",
-      "aliases": [
-        "ExcelSort"
-      ],
+      "aliases": [],
       "sourcePath": "Sources/PSWriteOffice/Cmdlets/Excel/InvokeOfficeExcelSortCommand.cs",
-      "sourceLine": 30,
-      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Excel/InvokeOfficeExcelSortCommand.cs#L30"
+      "sourceLine": 29,
+      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Excel/InvokeOfficeExcelSortCommand.cs#L29"
     },
     {
       "name": "Invoke-OfficeExcelTemplate",
       "kind": "Cmdlet",
       "synopsis": "Fills {{Marker}} placeholders, repeats template rows or sheets, and keeps or removes optional rows.",
-      "aliases": [
-        "ExcelTemplate"
-      ],
+      "aliases": [],
       "sourcePath": "Sources/PSWriteOffice/Cmdlets/Excel/InvokeOfficeExcelTemplateCommand.cs",
-      "sourceLine": 49,
-      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Excel/InvokeOfficeExcelTemplateCommand.cs#L49"
+      "sourceLine": 48,
+      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Excel/InvokeOfficeExcelTemplateCommand.cs#L48"
     },
     {
       "name": "Invoke-OfficeNotebook",
@@ -3601,11 +3566,11 @@
     {
       "name": "New-OfficePdfRewriteOptions",
       "kind": "Cmdlet",
-      "synopsis": "Creates native PDF rewrite preservation checks for Test-OfficePdfRewrite.",
+      "synopsis": "Creates native PDF rewrite preservation checks for Test-OfficeDocument.",
       "aliases": [],
       "sourcePath": "Sources/PSWriteOffice/Cmdlets/Pdf/NewOfficePdfRewriteOptionsCommand.cs",
-      "sourceLine": 13,
-      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Pdf/NewOfficePdfRewriteOptionsCommand.cs#L13"
+      "sourceLine": 14,
+      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Pdf/NewOfficePdfRewriteOptionsCommand.cs#L14"
     },
     {
       "name": "New-OfficePdfSignature",
@@ -3620,12 +3585,10 @@
       "name": "New-OfficePdfTableCell",
       "kind": "Cmdlet",
       "synopsis": "Creates a native PDF cell containing text, images or form fields.",
-      "aliases": [
-        "PdfTableCell"
-      ],
+      "aliases": [],
       "sourcePath": "Sources/PSWriteOffice/Cmdlets/Pdf/NewOfficePdfTableCellCommand.cs",
-      "sourceLine": 15,
-      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Pdf/NewOfficePdfTableCellCommand.cs#L15"
+      "sourceLine": 14,
+      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Pdf/NewOfficePdfTableCellCommand.cs#L14"
     },
     {
       "name": "New-OfficePdfVisualComparisonOptions",
@@ -4486,12 +4449,10 @@
       "name": "Send-OfficePrinter",
       "kind": "Cmdlet",
       "synopsis": "Prints a document of any format OfficeIMO converts to PDF on an explicitly named printer queue or IPP printer. Requires PowerShell 7.6 or newer.",
-      "aliases": [
-        "Send-OfficePdfPrinter"
-      ],
+      "aliases": [],
       "sourcePath": "Sources/PSWriteOffice/Cmdlets/Pdf/SendOfficePrinterCommand.cs",
-      "sourceLine": 30,
-      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Pdf/SendOfficePrinterCommand.cs#L30"
+      "sourceLine": 29,
+      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Pdf/SendOfficePrinterCommand.cs#L29"
     },
     {
       "name": "Set-OfficeArchiveEntry",
@@ -4524,23 +4485,19 @@
       "name": "Set-OfficeExcelAutoFilter",
       "kind": "Cmdlet",
       "synopsis": "Adds an AutoFilter to a range and applies filter conditions.",
-      "aliases": [
-        "ExcelAutoFilter"
-      ],
+      "aliases": [],
       "sourcePath": "Sources/PSWriteOffice/Cmdlets/Excel/SetOfficeExcelAutoFilterCommand.cs",
-      "sourceLine": 44,
-      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Excel/SetOfficeExcelAutoFilterCommand.cs#L44"
+      "sourceLine": 43,
+      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Excel/SetOfficeExcelAutoFilterCommand.cs#L43"
     },
     {
       "name": "Set-OfficeExcelCell",
       "kind": "Cmdlet",
       "synopsis": "Sets a cell value, formula, rich text, number format, fill, indent or protection.",
-      "aliases": [
-        "ExcelCell"
-      ],
+      "aliases": [],
       "sourcePath": "Sources/PSWriteOffice/Cmdlets/Excel/SetOfficeExcelCellCommand.cs",
-      "sourceLine": 64,
-      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Excel/SetOfficeExcelCellCommand.cs#L64"
+      "sourceLine": 63,
+      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Excel/SetOfficeExcelCellCommand.cs#L63"
     },
     {
       "name": "Set-OfficeExcelChart",
@@ -4555,100 +4512,82 @@
       "name": "Set-OfficeExcelChartAxis",
       "kind": "Cmdlet",
       "synopsis": "Configures common Excel chart axis titles, formats, scale, and gridlines.",
-      "aliases": [
-        "ExcelChartAxis"
-      ],
+      "aliases": [],
       "sourcePath": "Sources/PSWriteOffice/Cmdlets/Excel/SetOfficeExcelChartAxisCommand.cs",
-      "sourceLine": 33,
-      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Excel/SetOfficeExcelChartAxisCommand.cs#L33"
+      "sourceLine": 32,
+      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Excel/SetOfficeExcelChartAxisCommand.cs#L32"
     },
     {
       "name": "Set-OfficeExcelChartDataLabel",
       "kind": "Cmdlet",
       "synopsis": "Shows and styles chart data labels.",
-      "aliases": [
-        "ExcelChartDataLabel"
-      ],
+      "aliases": [],
       "sourcePath": "Sources/PSWriteOffice/Cmdlets/Excel/SetOfficeExcelChartDataLabelCommand.cs",
-      "sourceLine": 37,
-      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Excel/SetOfficeExcelChartDataLabelCommand.cs#L37"
+      "sourceLine": 36,
+      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Excel/SetOfficeExcelChartDataLabelCommand.cs#L36"
     },
     {
       "name": "Set-OfficeExcelChartErrorBar",
       "kind": "Cmdlet",
       "synopsis": "Adds, replaces or removes series error bars.",
-      "aliases": [
-        "ExcelChartErrorBar"
-      ],
+      "aliases": [],
       "sourcePath": "Sources/PSWriteOffice/Cmdlets/Excel/SetOfficeExcelChartErrorBarCommand.cs",
-      "sourceLine": 37,
-      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Excel/SetOfficeExcelChartErrorBarCommand.cs#L37"
+      "sourceLine": 36,
+      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Excel/SetOfficeExcelChartErrorBarCommand.cs#L36"
     },
     {
       "name": "Set-OfficeExcelChartLegend",
       "kind": "Cmdlet",
       "synopsis": "Shows, hides, positions and styles the chart legend.",
-      "aliases": [
-        "ExcelChartLegend"
-      ],
+      "aliases": [],
       "sourcePath": "Sources/PSWriteOffice/Cmdlets/Excel/SetOfficeExcelChartLegendCommand.cs",
-      "sourceLine": 36,
-      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Excel/SetOfficeExcelChartLegendCommand.cs#L36"
+      "sourceLine": 35,
+      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Excel/SetOfficeExcelChartLegendCommand.cs#L35"
     },
     {
       "name": "Set-OfficeExcelChartSeries",
       "kind": "Cmdlet",
       "synopsis": "Styles a chart series or one of its data points.",
-      "aliases": [
-        "ExcelChartSeries"
-      ],
+      "aliases": [],
       "sourcePath": "Sources/PSWriteOffice/Cmdlets/Excel/SetOfficeExcelChartSeriesCommand.cs",
-      "sourceLine": 36,
-      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Excel/SetOfficeExcelChartSeriesCommand.cs#L36"
+      "sourceLine": 35,
+      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Excel/SetOfficeExcelChartSeriesCommand.cs#L35"
     },
     {
       "name": "Set-OfficeExcelChartTrendline",
       "kind": "Cmdlet",
       "synopsis": "Adds or replaces a series trendline.",
-      "aliases": [
-        "ExcelChartTrendline"
-      ],
+      "aliases": [],
       "sourcePath": "Sources/PSWriteOffice/Cmdlets/Excel/SetOfficeExcelChartTrendlineCommand.cs",
-      "sourceLine": 36,
-      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Excel/SetOfficeExcelChartTrendlineCommand.cs#L36"
+      "sourceLine": 35,
+      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Excel/SetOfficeExcelChartTrendlineCommand.cs#L35"
     },
     {
       "name": "Set-OfficeExcelColumn",
       "kind": "Cmdlet",
       "synopsis": "Writes values down a column and sets its width, visibility, number format and style, by position or header.",
-      "aliases": [
-        "ExcelColumn"
-      ],
+      "aliases": [],
       "sourcePath": "Sources/PSWriteOffice/Cmdlets/Excel/SetOfficeExcelColumnCommand.cs",
-      "sourceLine": 35,
-      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Excel/SetOfficeExcelColumnCommand.cs#L35"
+      "sourceLine": 34,
+      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Excel/SetOfficeExcelColumnCommand.cs#L34"
     },
     {
       "name": "Set-OfficeExcelColumnGroup",
       "kind": "Cmdlet",
       "synopsis": "Groups columns into a collapsible outline, or clears grouping.",
-      "aliases": [
-        "ExcelColumnGroup"
-      ],
+      "aliases": [],
       "sourcePath": "Sources/PSWriteOffice/Cmdlets/Excel/SetOfficeExcelColumnGroupCommand.cs",
-      "sourceLine": 37,
-      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Excel/SetOfficeExcelColumnGroupCommand.cs#L37"
+      "sourceLine": 36,
+      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Excel/SetOfficeExcelColumnGroupCommand.cs#L36"
     },
     {
       "name": "Set-OfficeExcelDateSystem",
       "kind": "Cmdlet",
       "synopsis": "Sets the workbook date system (1900 or 1904).",
-      "aliases": [
-        "ExcelDateSystem"
-      ],
+      "aliases": [],
       "sourcePath": "Sources/PSWriteOffice/Cmdlets/Excel/SetOfficeExcelDateSystemCommand.cs",
-      "sourceLine": 31,
-      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Excel/SetOfficeExcelDateSystemCommand.cs#L31"
+      "sourceLine": 30,
+      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Excel/SetOfficeExcelDateSystemCommand.cs#L30"
     },
     {
       "name": "Set-OfficeExcelDocumentProperty",
@@ -4663,89 +4602,73 @@
       "name": "Set-OfficeExcelFooter",
       "kind": "Cmdlet",
       "synopsis": "Updates worksheet footer text, print flags or an image while retaining the header.",
-      "aliases": [
-        "ExcelFooter"
-      ],
+      "aliases": [],
       "sourcePath": "Sources/PSWriteOffice/Cmdlets/Excel/SetOfficeExcelFooterCommand.cs",
-      "sourceLine": 34,
-      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Excel/SetOfficeExcelFooterCommand.cs#L34"
+      "sourceLine": 33,
+      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Excel/SetOfficeExcelFooterCommand.cs#L33"
     },
     {
       "name": "Set-OfficeExcelHeader",
       "kind": "Cmdlet",
       "synopsis": "Updates worksheet header text, print flags or an image while retaining the footer.",
-      "aliases": [
-        "ExcelHeader"
-      ],
+      "aliases": [],
       "sourcePath": "Sources/PSWriteOffice/Cmdlets/Excel/SetOfficeExcelHeaderCommand.cs",
-      "sourceLine": 31,
-      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Excel/SetOfficeExcelHeaderCommand.cs#L31"
+      "sourceLine": 30,
+      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Excel/SetOfficeExcelHeaderCommand.cs#L30"
     },
     {
       "name": "Set-OfficeExcelHyperlink",
       "kind": "Cmdlet",
       "synopsis": "Links a cell, or every cell of a range or header column, to a URL or a place in the workbook.",
-      "aliases": [
-        "ExcelHyperlink"
-      ],
+      "aliases": [],
       "sourcePath": "Sources/PSWriteOffice/Cmdlets/Excel/SetOfficeExcelHyperlinkCommand.cs",
-      "sourceLine": 49,
-      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Excel/SetOfficeExcelHyperlinkCommand.cs#L49"
+      "sourceLine": 48,
+      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Excel/SetOfficeExcelHyperlinkCommand.cs#L48"
     },
     {
       "name": "Set-OfficeExcelNamedRange",
       "kind": "Cmdlet",
       "synopsis": "Creates or updates a defined name.",
-      "aliases": [
-        "ExcelNamedRange"
-      ],
+      "aliases": [],
       "sourcePath": "Sources/PSWriteOffice/Cmdlets/Excel/SetOfficeExcelNamedRangeCommand.cs",
-      "sourceLine": 43,
-      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Excel/SetOfficeExcelNamedRangeCommand.cs#L43"
+      "sourceLine": 42,
+      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Excel/SetOfficeExcelNamedRangeCommand.cs#L42"
     },
     {
       "name": "Set-OfficeExcelPageSetup",
       "kind": "Cmdlet",
       "synopsis": "Sets orientation, margins, scaling, print area and print titles, alone or from a print preset.",
-      "aliases": [
-        "ExcelPageSetup"
-      ],
+      "aliases": [],
       "sourcePath": "Sources/PSWriteOffice/Cmdlets/Excel/SetOfficeExcelPageSetupCommand.cs",
-      "sourceLine": 34,
-      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Excel/SetOfficeExcelPageSetupCommand.cs#L34"
+      "sourceLine": 33,
+      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Excel/SetOfficeExcelPageSetupCommand.cs#L33"
     },
     {
       "name": "Set-OfficeExcelRefreshOnOpen",
       "kind": "Cmdlet",
       "synopsis": "Turns refresh-on-open on or off for pivot caches and connections.",
-      "aliases": [
-        "ExcelRefreshOnOpen"
-      ],
+      "aliases": [],
       "sourcePath": "Sources/PSWriteOffice/Cmdlets/Excel/SetOfficeExcelRefreshOnOpenCommand.cs",
-      "sourceLine": 30,
-      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Excel/SetOfficeExcelRefreshOnOpenCommand.cs#L30"
+      "sourceLine": 29,
+      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Excel/SetOfficeExcelRefreshOnOpenCommand.cs#L29"
     },
     {
       "name": "Set-OfficeExcelRow",
       "kind": "Cmdlet",
       "synopsis": "Writes values and applies row layout to a worksheet in a DSL block or through the pipeline.",
-      "aliases": [
-        "ExcelRow"
-      ],
+      "aliases": [],
       "sourcePath": "Sources/PSWriteOffice/Cmdlets/Excel/SetOfficeExcelRowCommand.cs",
-      "sourceLine": 40,
-      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Excel/SetOfficeExcelRowCommand.cs#L40"
+      "sourceLine": 39,
+      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Excel/SetOfficeExcelRowCommand.cs#L39"
     },
     {
       "name": "Set-OfficeExcelRowGroup",
       "kind": "Cmdlet",
       "synopsis": "Groups rows into a collapsible outline, or clears grouping.",
-      "aliases": [
-        "ExcelRowGroup"
-      ],
+      "aliases": [],
       "sourcePath": "Sources/PSWriteOffice/Cmdlets/Excel/SetOfficeExcelRowGroupCommand.cs",
-      "sourceLine": 36,
-      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Excel/SetOfficeExcelRowGroupCommand.cs#L36"
+      "sourceLine": 35,
+      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Excel/SetOfficeExcelRowGroupCommand.cs#L35"
     },
     {
       "name": "Set-OfficeExcelSheet",
@@ -4760,23 +4683,19 @@
       "name": "Set-OfficeExcelSheetView",
       "kind": "Cmdlet",
       "synopsis": "Sets frozen or split panes, gridlines, direction, zoom and view mode for a worksheet.",
-      "aliases": [
-        "ExcelSheetView"
-      ],
+      "aliases": [],
       "sourcePath": "Sources/PSWriteOffice/Cmdlets/Excel/SetOfficeExcelSheetViewCommand.cs",
-      "sourceLine": 45,
-      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Excel/SetOfficeExcelSheetViewCommand.cs#L45"
+      "sourceLine": 44,
+      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Excel/SetOfficeExcelSheetViewCommand.cs#L44"
     },
     {
       "name": "Set-OfficeExcelTheme",
       "kind": "Cmdlet",
       "synopsis": "Applies an OfficeTheme or theme XML to a workbook.",
-      "aliases": [
-        "ExcelTheme"
-      ],
+      "aliases": [],
       "sourcePath": "Sources/PSWriteOffice/Cmdlets/Excel/SetOfficeExcelThemeCommand.cs",
-      "sourceLine": 30,
-      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Excel/SetOfficeExcelThemeCommand.cs#L30"
+      "sourceLine": 29,
+      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Excel/SetOfficeExcelThemeCommand.cs#L29"
     },
     {
       "name": "Set-OfficeExcelValidation",
@@ -4800,12 +4719,10 @@
       "name": "Set-OfficeOpenDocumentCell",
       "kind": "Cmdlet",
       "synopsis": "Sets a typed zero-based cell value in an OpenDocument spreadsheet.",
-      "aliases": [
-        "OpenDocumentCell"
-      ],
+      "aliases": [],
       "sourcePath": "Sources/PSWriteOffice/Cmdlets/OpenDocument/SetOfficeOpenDocumentCellCommand.cs",
-      "sourceLine": 17,
-      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/OpenDocument/SetOfficeOpenDocumentCellCommand.cs#L17"
+      "sourceLine": 16,
+      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/OpenDocument/SetOfficeOpenDocumentCellCommand.cs#L16"
     },
     {
       "name": "Set-OfficePdfAnnotation",
@@ -4820,34 +4737,28 @@
       "name": "Set-OfficePdfBackground",
       "kind": "Cmdlet",
       "synopsis": "Sets or clears color, image and shape backgrounds in the enclosing PDF composition.",
-      "aliases": [
-        "PdfBackground"
-      ],
+      "aliases": [],
       "sourcePath": "Sources/PSWriteOffice/Cmdlets/Pdf/SetOfficePdfBackgroundCommand.cs",
-      "sourceLine": 14,
-      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Pdf/SetOfficePdfBackgroundCommand.cs#L14"
+      "sourceLine": 13,
+      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Pdf/SetOfficePdfBackgroundCommand.cs#L13"
     },
     {
       "name": "Set-OfficePdfCompliance",
       "kind": "Cmdlet",
       "synopsis": "Sets generated PDF compliance profile and readiness groundwork.",
-      "aliases": [
-        "PdfCompliance"
-      ],
+      "aliases": [],
       "sourcePath": "Sources/PSWriteOffice/Cmdlets/Pdf/SetOfficePdfComplianceCommand.cs",
-      "sourceLine": 21,
-      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Pdf/SetOfficePdfComplianceCommand.cs#L21"
+      "sourceLine": 20,
+      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Pdf/SetOfficePdfComplianceCommand.cs#L20"
     },
     {
       "name": "Set-OfficePdfFooter",
       "kind": "Cmdlet",
       "synopsis": "Composes running PDF Footer text, child runs or the native builder inside New-OfficePdf.",
-      "aliases": [
-        "PdfFooter"
-      ],
+      "aliases": [],
       "sourcePath": "Sources/PSWriteOffice/Cmdlets/Pdf/SetOfficePdfFooterCommand.cs",
-      "sourceLine": 15,
-      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Pdf/SetOfficePdfFooterCommand.cs#L15"
+      "sourceLine": 14,
+      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Pdf/SetOfficePdfFooterCommand.cs#L14"
     },
     {
       "name": "Set-OfficePdfFormField",
@@ -4862,23 +4773,19 @@
       "name": "Set-OfficePdfHeader",
       "kind": "Cmdlet",
       "synopsis": "Composes running PDF Header text, child runs or the native builder inside New-OfficePdf.",
-      "aliases": [
-        "PdfHeader"
-      ],
+      "aliases": [],
       "sourcePath": "Sources/PSWriteOffice/Cmdlets/Pdf/SetOfficePdfHeaderCommand.cs",
-      "sourceLine": 15,
-      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Pdf/SetOfficePdfHeaderCommand.cs#L15"
+      "sourceLine": 14,
+      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Pdf/SetOfficePdfHeaderCommand.cs#L14"
     },
     {
       "name": "Set-OfficePdfMetadata",
       "kind": "Cmdlet",
       "synopsis": "Updates metadata on a generated PDF, an open editing block, or file copies.",
-      "aliases": [
-        "PdfMetadata"
-      ],
+      "aliases": [],
       "sourcePath": "Sources/PSWriteOffice/Cmdlets/Pdf/SetOfficePdfMetadataCommand.cs",
-      "sourceLine": 17,
-      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Pdf/SetOfficePdfMetadataCommand.cs#L17"
+      "sourceLine": 16,
+      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Pdf/SetOfficePdfMetadataCommand.cs#L16"
     },
     {
       "name": "Set-OfficePdfPage",
@@ -4893,23 +4800,19 @@
       "name": "Set-OfficePdfPageBorder",
       "kind": "Cmdlet",
       "synopsis": "Sets or clears the generated PDF page border decoration.",
-      "aliases": [
-        "PdfPageBorder"
-      ],
+      "aliases": [],
       "sourcePath": "Sources/PSWriteOffice/Cmdlets/Pdf/SetOfficePdfPageBorderCommand.cs",
-      "sourceLine": 22,
-      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Pdf/SetOfficePdfPageBorderCommand.cs#L22"
+      "sourceLine": 21,
+      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Pdf/SetOfficePdfPageBorderCommand.cs#L21"
     },
     {
       "name": "Set-OfficePdfPageSetup",
       "kind": "Cmdlet",
       "synopsis": "Sets physical dimensions, orientation and margins in the enclosing PDF composition.",
-      "aliases": [
-        "PdfPageSetup"
-      ],
+      "aliases": [],
       "sourcePath": "Sources/PSWriteOffice/Cmdlets/Pdf/SetOfficePdfPageSetupCommand.cs",
-      "sourceLine": 12,
-      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Pdf/SetOfficePdfPageSetupCommand.cs#L12"
+      "sourceLine": 11,
+      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Pdf/SetOfficePdfPageSetupCommand.cs#L11"
     },
     {
       "name": "Set-OfficePdfSignature",
@@ -4933,43 +4836,28 @@
       "name": "Set-OfficePowerPointNotes",
       "kind": "Cmdlet",
       "synopsis": "Sets speaker notes on a native slide or in the current slide content block.",
-      "aliases": [
-        "PowerPointNotes"
-      ],
+      "aliases": [],
       "sourcePath": "Sources/PSWriteOffice/Cmdlets/PowerPoint/SetOfficePowerPointNotesCommand.cs",
-      "sourceLine": 23,
-      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/PowerPoint/SetOfficePowerPointNotesCommand.cs#L23"
-    },
-    {
-      "name": "Set-OfficePowerPointPlaceholder",
-      "kind": "Cmdlet",
-      "synopsis": "Replaces a native slide placeholder with plain text or rich paragraph content.",
-      "aliases": [
-        "PowerPointPlaceholder"
-      ],
-      "sourcePath": "Sources/PSWriteOffice/Cmdlets/PowerPoint/SetOfficePowerPointPlaceholderCommand.cs",
       "sourceLine": 22,
-      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/PowerPoint/SetOfficePowerPointPlaceholderCommand.cs#L22"
+      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/PowerPoint/SetOfficePowerPointNotesCommand.cs#L22"
     },
     {
       "name": "Set-OfficePowerPointShapeLayout",
       "kind": "Cmdlet",
       "synopsis": "Aligns, distributes, or arranges PowerPoint shapes using OfficeIMO layout helpers.",
-      "aliases": [
-        "PowerPointShapeLayout"
-      ],
+      "aliases": [],
       "sourcePath": "Sources/PSWriteOffice/Cmdlets/PowerPoint/SetOfficePowerPointShapeLayoutCommand.cs",
-      "sourceLine": 21,
-      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/PowerPoint/SetOfficePowerPointShapeLayoutCommand.cs#L21"
+      "sourceLine": 20,
+      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/PowerPoint/SetOfficePowerPointShapeLayoutCommand.cs#L20"
     },
     {
       "name": "Set-OfficePowerPointShapeText",
       "kind": "Cmdlet",
-      "synopsis": "Sets text on an existing PowerPoint text box.",
+      "synopsis": "Sets text on an existing PowerPoint text box or slide placeholder.",
       "aliases": [],
       "sourcePath": "Sources/PSWriteOffice/Cmdlets/PowerPoint/SetOfficePowerPointShapeTextCommand.cs",
-      "sourceLine": 34,
-      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/PowerPoint/SetOfficePowerPointShapeTextCommand.cs#L34"
+      "sourceLine": 48,
+      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/PowerPoint/SetOfficePowerPointShapeTextCommand.cs#L48"
     },
     {
       "name": "Set-OfficePowerPointSlide",
@@ -5029,23 +4917,19 @@
       "name": "Set-OfficeVisioShapeLayout",
       "kind": "Cmdlet",
       "synopsis": "Applies OfficeIMO Visio selection layout and layer operations to shapes.",
-      "aliases": [
-        "VisioLayout"
-      ],
+      "aliases": [],
       "sourcePath": "Sources/PSWriteOffice/Cmdlets/Visio/SetOfficeVisioShapeLayoutCommand.cs",
-      "sourceLine": 24,
-      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Visio/SetOfficeVisioShapeLayoutCommand.cs#L24"
+      "sourceLine": 23,
+      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Visio/SetOfficeVisioShapeLayoutCommand.cs#L23"
     },
     {
       "name": "Set-OfficeWordBackground",
       "kind": "Cmdlet",
       "synopsis": "Sets the background for a Word document.",
-      "aliases": [
-        "WordBackground"
-      ],
+      "aliases": [],
       "sourcePath": "Sources/PSWriteOffice/Cmdlets/Word/SetOfficeWordBackgroundCommand.cs",
-      "sourceLine": 30,
-      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Word/SetOfficeWordBackgroundCommand.cs#L30"
+      "sourceLine": 29,
+      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Word/SetOfficeWordBackgroundCommand.cs#L29"
     },
     {
       "name": "Set-OfficeWordDocumentProperty",
@@ -5069,12 +4953,10 @@
       "name": "Set-OfficeWordPageSetup",
       "kind": "Cmdlet",
       "synopsis": "Sets page setup options on Word sections.",
-      "aliases": [
-        "WordPageSetup"
-      ],
+      "aliases": [],
       "sourcePath": "Sources/PSWriteOffice/Cmdlets/Word/SetOfficeWordPageSetupCommand.cs",
-      "sourceLine": 20,
-      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Word/SetOfficeWordPageSetupCommand.cs#L20"
+      "sourceLine": 19,
+      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Word/SetOfficeWordPageSetupCommand.cs#L19"
     },
     {
       "name": "Set-OfficeWordParagraph",
@@ -5149,22 +5031,13 @@
       "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Pdf/StopOfficePrintJobCommand.cs#L17"
     },
     {
-      "name": "Test-OfficeAccessibility",
-      "kind": "Cmdlet",
-      "synopsis": "Checks Word, Excel and PowerPoint files for accessibility issues. The input is never changed.",
-      "aliases": [],
-      "sourcePath": "Sources/PSWriteOffice/Cmdlets/Accessibility/TestOfficeAccessibilityCommand.cs",
-      "sourceLine": 34,
-      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Accessibility/TestOfficeAccessibilityCommand.cs#L34"
-    },
-    {
       "name": "Test-OfficeDocument",
       "kind": "Cmdlet",
       "synopsis": "Validates native document structure, schema, security, accessibility or compliance without changing the input.",
       "aliases": [],
       "sourcePath": "Sources/PSWriteOffice/Cmdlets/Conversion/TestOfficeDocumentCommand.cs",
-      "sourceLine": 23,
-      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Conversion/TestOfficeDocumentCommand.cs#L23"
+      "sourceLine": 46,
+      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Conversion/TestOfficeDocumentCommand.cs#L46"
     },
     {
       "name": "Test-OfficeEmailMigration",
@@ -5183,33 +5056,6 @@
       "sourcePath": "Sources/PSWriteOffice/Cmdlets/Excel/TestOfficeExcelTemplateCommand.cs",
       "sourceLine": 30,
       "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Excel/TestOfficeExcelTemplateCommand.cs#L30"
-    },
-    {
-      "name": "Test-OfficePdfAccessibility",
-      "kind": "Cmdlet",
-      "synopsis": "Checks a PDF against PDF/UA-1 using the Matterhorn Protocol failure conditions.",
-      "aliases": [],
-      "sourcePath": "Sources/PSWriteOffice/Cmdlets/Pdf/TestOfficePdfAccessibilityCommand.cs",
-      "sourceLine": 33,
-      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Pdf/TestOfficePdfAccessibilityCommand.cs#L33"
-    },
-    {
-      "name": "Test-OfficePdfRewrite",
-      "kind": "Cmdlet",
-      "synopsis": "Creates a proof report for user-visible signals preserved by a PDF rewrite.",
-      "aliases": [],
-      "sourcePath": "Sources/PSWriteOffice/Cmdlets/Pdf/TestOfficePdfRewriteCommand.cs",
-      "sourceLine": 13,
-      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Pdf/TestOfficePdfRewriteCommand.cs#L13"
-    },
-    {
-      "name": "Test-OfficePowerPoint",
-      "kind": "Cmdlet",
-      "synopsis": "Inspects a live or saved presentation without changing or reopening a supplied document.",
-      "aliases": [],
-      "sourcePath": "Sources/PSWriteOffice/Cmdlets/PowerPoint/TestOfficePowerPointCommand.cs",
-      "sourceLine": 18,
-      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/PowerPoint/TestOfficePowerPointCommand.cs#L18"
     },
     {
       "name": "Test-OfficeToml",
@@ -5325,8 +5171,8 @@
       "synopsis": "Replaces text in a Word document.",
       "aliases": [],
       "sourcePath": "Sources/PSWriteOffice/Cmdlets/Word/UpdateOfficeWordTextCommand.cs",
-      "sourceLine": 24,
-      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Word/UpdateOfficeWordTextCommand.cs#L24"
+      "sourceLine": 26,
+      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Word/UpdateOfficeWordTextCommand.cs#L26"
     },
     {
       "name": "Update-OfficeYaml",

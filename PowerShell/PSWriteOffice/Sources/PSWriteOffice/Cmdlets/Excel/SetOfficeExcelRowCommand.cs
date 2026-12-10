@@ -11,7 +11,7 @@ namespace PSWriteOffice.Cmdlets.Excel;
 /// <summary>Write a header row</summary>
 /// <code>New-OfficeExcel -Path .\Rota.xlsx {
 ///     ExcelSheet 'On call' {
-///         ExcelRow 1 'Week', 'Primary', 'Secondary', 'Escalation' -Bold
+///         Set-OfficeExcelRow 1 'Week', 'Primary', 'Secondary', 'Escalation' -Bold
 ///     }
 /// }</code>
 /// <para>Writes column labels across row 1 and makes them bold.</para>
@@ -20,8 +20,8 @@ namespace PSWriteOffice.Cmdlets.Excel;
 /// <summary>Write a header band under a title</summary>
 /// <code>New-OfficeExcel -Path .\Reports\Budget-2027.xlsx {
 ///     ExcelSheet 'Departments' {
-///         ExcelCell A1 'Budget 2027 by department'
-///         ExcelRow 3 'Department', 'Q1', 'Q2', 'Q3', 'Q4', 'Total' -Bold -BackgroundColor '#F1F5F9' -Height 22
+///         Set-OfficeExcelCell A1 'Budget 2027 by department'
+///         Set-OfficeExcelRow 3 'Department', 'Q1', 'Q2', 'Q3', 'Q4', 'Total' -Bold -BackgroundColor '#F1F5F9' -Height 22
 ///     }
 /// }</code>
 /// <para>Writes the quarter labels into row 3 below the sheet title, with a light fill and a taller row so the band stands apart from the data.</para>
@@ -30,13 +30,12 @@ namespace PSWriteOffice.Cmdlets.Excel;
 /// <summary>Write a totals row with formulas</summary>
 /// <code>Open-OfficeExcel -Path .\Finance\Budget-2027.xlsx {
 ///     ExcelSheet 'Departments' {
-///         ExcelRow 20 'Total', '=SUM(B4:B19)', '=SUM(C4:C19)', '=SUM(D4:D19)', '=SUM(E4:E19)' -Formula -Bold
+///         Set-OfficeExcelRow 20 'Total', '=SUM(B4:B19)', '=SUM(C4:C19)', '=SUM(D4:D19)', '=SUM(E4:E19)' -Formula -Bold
 ///     }
 /// }</code>
 /// <para>Adds a totals row whose cells are formulas; without -Formula the same strings would be stored as text.</para>
 /// </example>
 [Cmdlet(VerbsCommon.Set, "OfficeExcelRow", DefaultParameterSetName = "Default")]
-[Alias("ExcelRow")]
 public sealed class SetOfficeExcelRowCommand : PSWriteOffice.Cmdlets.OfficeMutationCmdlet {
     /// <summary>Workbook to modify. Accepts pipeline input; select its worksheet with Sheet.</summary>
     [Parameter(ParameterSetName = "Default", ValueFromPipeline = true)]

@@ -75,7 +75,7 @@ Start with these types: [`PdfDocument`](/api/pdf/officeimo-pdf-pdfdocument/), [`
 
 ## PowerShell cmdlets
 
-82 cmdlets, grouped by what they do. Each name opens its reference with every parameter and example.
+79 cmdlets, grouped by what they do. Each name opens its reference with every parameter and example.
 
 ### PDF
 
@@ -102,7 +102,7 @@ Start with these types: [`PdfDocument`](/api/pdf/officeimo-pdf-pdfdocument/), [`
 | Add content | [`Add-OfficePdfList`](/api/powershell/add-officepdflist/) | Adds a bulleted or numbered list built from PdfListItem children. |
 | Add content | [`Add-OfficePdfListItem`](/api/powershell/add-officepdflistitem/) | Adds one list item, from -Text or from PdfText runs. |
 | Add content | [`Add-OfficePdfPageBreak`](/api/powershell/add-officepdfpagebreak/) | Adds a page break to a PDF document. |
-| Add content | [`Add-OfficePdfPageNumber`](/api/powershell/add-officepdfpagenumber/) | Inserts a live page number (optionally 'of total') inside PdfHeader or PdfFooter. |
+| Add content | [`Add-OfficePdfPageNumber`](/api/powershell/add-officepdfpagenumber/) | Inserts a live page number (optionally 'of total') inside Set-OfficePdfHeader or PdfFooter. |
 | Add content | [`Add-OfficePdfPanel`](/api/powershell/add-officepdfpanel/) | Adds a visually separated panel paragraph to a PDF document. |
 | Add content | [`Add-OfficePdfParagraph`](/api/powershell/add-officepdfparagraph/) | Adds a plain or rich PDF paragraph using PdfText children. |
 | Add content | [`Add-OfficePdfRow`](/api/powershell/add-officepdfrow/) | Adds a row of side-by-side PdfColumn blocks. |
@@ -113,7 +113,6 @@ Start with these types: [`PdfDocument`](/api/pdf/officeimo-pdf-pdfdocument/), [`
 | Add content | [`Add-OfficePdfWatermark`](/api/powershell/add-officepdfwatermark/) | Adds a generated-document text watermark. |
 | Read and inspect | [`Get-OfficePdfAnnotation`](/api/powershell/get-officepdfannotation/) | Gets page annotations and action evidence from a PDF. |
 | Read and inspect | [`Get-OfficePdfAttachment`](/api/powershell/get-officepdfattachment/) | Lists embedded files, or extracts them with -OutputDirectory. |
-| Read and inspect | [`Get-OfficePdfCompliance`](/api/powershell/get-officepdfcompliance/) | Gets a generated PDF document compliance readiness report. |
 | Read and inspect | [`Get-OfficePdfDiagnostic`](/api/powershell/get-officepdfdiagnostic/) | Returns native PDF structure, preflight, incremental, optimization or generated-text diagnostics. |
 | Read and inspect | [`Get-OfficePdfFont`](/api/powershell/get-officepdffont/) | Lists fonts with embedding and ToUnicode diagnostics. |
 | Read and inspect | [`Get-OfficePdfFormField`](/api/powershell/get-officepdfformfield/) | Gets simple AcroForm fields from a PDF. |
@@ -142,8 +141,6 @@ Start with these types: [`PdfDocument`](/api/pdf/officeimo-pdf-pdfdocument/), [`
 | Edit and organize | [`Update-OfficePdf`](/api/powershell/update-officepdf/) | Flattens forms or annotations, or adds a searchable OCR text layer, writing a new PDF. |
 | Convert, export and publish | [`Export-OfficePdfLayoutOverlay`](/api/powershell/export-officepdflayoutoverlay/) | Exports native PDF word, line, region and reading-order diagnostics as PNG or SVG. |
 | Convert, export and publish | [`Export-OfficePdfXfdf`](/api/powershell/export-officepdfxfdf/) | Exports native PDF form values as XFDF XML or atomically published XFDF files. |
-| Validate, protect and compare | [`Test-OfficePdfAccessibility`](/api/powershell/test-officepdfaccessibility/) | Checks a PDF against PDF/UA-1 using the Matterhorn Protocol failure conditions. |
-| Validate, protect and compare | [`Test-OfficePdfRewrite`](/api/powershell/test-officepdfrewrite/) | Creates a proof report for user-visible signals preserved by a PDF rewrite. |
 | Settings for other commands | [`New-OfficePdfEncryptionOptions`](/api/powershell/new-officepdfencryptionoptions/) | Creates PDF encryption settings; Protect-OfficeDocument supplies the actual passwords. |
 | Settings for other commands | [`New-OfficePdfExcelOptions`](/api/powershell/new-officepdfexceloptions/) | Creates discoverable PDF-table-to-Excel reconstruction settings. |
 | Settings for other commands | [`New-OfficePdfFormFillOptions`](/api/powershell/new-officepdfformfilloptions/) | Creates native XFDF field/value limits and appearance behavior for Import-OfficePdfXfdf. |
@@ -154,7 +151,7 @@ Start with these types: [`PdfDocument`](/api/pdf/officeimo-pdf-pdfdocument/), [`
 | Settings for other commands | [`New-OfficePdfMergeOptions`](/api/powershell/new-officepdfmergeoptions/) | Creates native PDF annotation-flattening and page-normalization settings. |
 | Settings for other commands | [`New-OfficePdfPowerPointOptions`](/api/powershell/new-officepdfpowerpointoptions/) | Creates discoverable PDF-to-PowerPoint reconstruction settings. |
 | Settings for other commands | [`New-OfficePdfReadOptions`](/api/powershell/new-officepdfreadoptions/) | Creates a detached native PDF read policy and optional OCR-review settings. |
-| Settings for other commands | [`New-OfficePdfRewriteOptions`](/api/powershell/new-officepdfrewriteoptions/) | Creates native PDF rewrite preservation checks for Test-OfficePdfRewrite. |
+| Settings for other commands | [`New-OfficePdfRewriteOptions`](/api/powershell/new-officepdfrewriteoptions/) | Creates native PDF rewrite preservation checks for Test-OfficeDocument. |
 | Settings for other commands | [`New-OfficePdfVisualComparisonOptions`](/api/powershell/new-officepdfvisualcomparisonoptions/) | Creates native PDF comparison settings and independent bounded policies for both inputs. |
 | Settings for other commands | [`New-OfficePdfWordOptions`](/api/powershell/new-officepdfwordoptions/) | Creates discoverable PDF-to-Word reconstruction settings. |
 | Settings for other commands | [`New-OfficeTextPdfOptions`](/api/powershell/new-officetextpdfoptions/) | Creates literal text decoding and PDF layout settings for Convert-OfficeDocument -To Pdf. |
@@ -163,7 +160,7 @@ Start with these types: [`PdfDocument`](/api/pdf/officeimo-pdf-pdfdocument/), [`
 
 | Group | Cmdlet | What it does |
 | --- | --- | --- |
-| Read and inspect | [`Get-OfficePrinter`](/api/powershell/get-officeprinter/) | Lists system printer queues, or the paper sources or current state of a named queue. Requires PowerShell 7.6 or newer. |
+| Read and inspect | [`Get-OfficePrinter`](/api/powershell/get-officeprinter/) | Lists system printer queues, or the current state of a named queue. Requires PowerShell 7.6 or newer. |
 | Read and inspect | [`Get-OfficePrinterCapability`](/api/powershell/get-officeprintercapability/) | Reports the media, paper sources, duplex, color, resolution and copy capabilities of a printer queue or IPP printer. Requires PowerShell 7.6 or newer. |
 | Read and inspect | [`Get-OfficePrintJob`](/api/powershell/get-officeprintjob/) | Reports the state of a print job submitted with Send-OfficePrinter, optionally waiting until it finishes. Requires PowerShell 7.6 or newer. |
 | Edit and organize | [`Stop-OfficePrintJob`](/api/powershell/stop-officeprintjob/) | Cancels a print job submitted with Send-OfficePrinter and returns its state afterwards. Requires PowerShell 7.6 or newer. |

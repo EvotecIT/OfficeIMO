@@ -11,9 +11,9 @@ The PSWriteOffice website catalog groups every exported cmdlet into exactly one 
 | Family | Exported commands | Guide |
 | --- | ---: | --- |
 | Excel | 104 | [Excel automation](/docs/pswriteoffice/excel/) |
-| Word | 80 | [Word automation](/docs/pswriteoffice/word/) |
-| PDF | 77 | [PDF automation](/docs/pswriteoffice/pdf/) |
-| PowerPoint | 56 | [PowerPoint automation](/docs/pswriteoffice/powerpoint/) |
+| Word | 79 | [Word automation](/docs/pswriteoffice/word/) |
+| PDF | 74 | [PDF automation](/docs/pswriteoffice/pdf/) |
+| PowerPoint | 54 | [PowerPoint automation](/docs/pswriteoffice/powerpoint/) |
 | Markdown | 31 | [Open and text formats](/docs/pswriteoffice/open-text-formats/) |
 | Visio | 20 | [Visio diagrams](/docs/pswriteoffice/visio/) |
 | Project | 20 | [Project, Access, and EPUB](/docs/pswriteoffice/project-access-epub/) |
@@ -28,7 +28,7 @@ The PSWriteOffice website catalog groups every exported cmdlet into exactly one 
 | EPUB | 8 | [Project, Access, and EPUB](/docs/pswriteoffice/project-access-epub/) |
 | Reader, extraction, and OCR | 7 | [Reader, extraction, and OCR](/docs/pswriteoffice/reader/) |
 | Confluence Cloud | 7 | [Confluence Cloud publishing](/docs/pswriteoffice/confluence/) |
-| Before sharing | 6 | [Clean files before sharing](/docs/pswriteoffice/before-sharing/) |
+| Before sharing | 4 | [Clean files before sharing](/docs/pswriteoffice/before-sharing/) |
 | HTML | 6 | [Open and text formats](/docs/pswriteoffice/open-text-formats/) |
 | AsciiDoc and LaTeX | 6 | [Open and text formats](/docs/pswriteoffice/open-text-formats/) |
 | Printing | 5 | [PDF operations](/docs/pdf/operations/) |

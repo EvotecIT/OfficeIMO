@@ -52,7 +52,9 @@ internal static partial class RtfSemanticReader {
                     // Font selection remains meaningful even in a suppressed RTF approximation.
                     if (!state.InHtmlTag && control.Name == "f") {
                         state.FontId = control.Parameter;
-                        state.AnsiCodePage = ResolveFontCodePage(state.FontId, state.DocumentCodePage);
+                        string pending = RtfTextDecoder.ChangeAnsiCodePage(state, ResolveFontCodePage(state.FontId, state.DocumentCodePage));
+                        // A suppressed group works on a copy of the state, so the parent still completes its own pair.
+                        if (pending.Length > 0 && !state.Suppressed) AppendHtmlText(html, pending, state, node.Position);
                         continue;
                     }
                     if (state.Suppressed && !state.InHtmlTag) continue;
@@ -60,11 +62,11 @@ internal static partial class RtfSemanticReader {
                     switch (control.Name) {
                         case "ansicpg" when !state.InHtmlTag && control.Parameter.HasValue:
                             state.DocumentCodePage = control.Parameter.Value;
-                            state.AnsiCodePage = ResolveFontCodePage(state.FontId, state.DocumentCodePage);
+                            AppendHtmlText(html, RtfTextDecoder.ChangeAnsiCodePage(state, ResolveFontCodePage(state.FontId, state.DocumentCodePage)), state, node.Position);
                             break;
                         case "plain" when !state.InHtmlTag:
                             state.FontId = _document.Settings.DefaultFontId;
-                            state.AnsiCodePage = ResolveFontCodePage(state.FontId, state.DocumentCodePage);
+                            AppendHtmlText(html, RtfTextDecoder.ChangeAnsiCodePage(state, ResolveFontCodePage(state.FontId, state.DocumentCodePage)), state, node.Position);
                             break;
                         case "uc" when control.Parameter >= 0:
                             state.UnicodeSkipCount = control.Parameter!.Value;
@@ -95,7 +97,7 @@ internal static partial class RtfSemanticReader {
                         decoded = RtfTextDecoder.DecodeAnsiByte(symbol.Parameter.Value, state);
                     } else {
                         decoded = symbol.Symbol switch {
-                            '\\' or '{' or '}' => RtfTextDecoder.DecodeLiteral(symbol.Symbol.ToString(), state),
+                            '\\' or '{' or '}' => RtfTextDecoder.DecodeEscapedSymbol(symbol.Symbol, state),
                             '~' => RtfTextDecoder.DecodeLiteral("\u00A0", state),
                             '_' => RtfTextDecoder.DecodeLiteral("\u2011", state),
                             '-' => RtfTextDecoder.DecodeLiteral("\u00AD", state),

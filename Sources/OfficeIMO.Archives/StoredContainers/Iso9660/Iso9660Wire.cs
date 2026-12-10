@@ -49,9 +49,15 @@ internal static class Iso9660Wire {
         var chars = new char[joliet ? bytes.Length / 2 : bytes.Length];
         for (int i = 0; i < chars.Length; i++) {
             int value = joliet ? BinaryPrimitives.ReadUInt16BigEndian(bytes.Slice(i * 2)) : bytes[i];
-            if (value == 0 || !joliet && value > 127 || value is >= 0xD800 and <= 0xDFFF)
+            if (value == 0 || !joliet && value > 127)
                 throw Corrupt(offset + (joliet ? i * 2 : i), joliet ? "a non-NUL UCS-2 character" : "a non-NUL ASCII character");
             chars[i] = (char)value;
+        }
+        // Windows mastering tools write Joliet names as UTF-16, so emoji and CJK Extension B characters arrive as
+        // surrogate pairs. Only a lone surrogate is malformed.
+        for (int i = 0; i < chars.Length; i++) {
+            if (char.IsHighSurrogate(chars[i]) && i + 1 < chars.Length && char.IsLowSurrogate(chars[i + 1])) { i++; continue; }
+            if (char.IsSurrogate(chars[i])) throw Corrupt(offset + i * 2, "a non-NUL UCS-2 character or a UTF-16 surrogate pair");
         }
         return new string(chars);
     }

@@ -8,12 +8,12 @@ Updating an existing document is different from rebuilding it. Use the smallest 
 
 ## Replace text and link metadata
 
-`Update-OfficeWordText` can update visible text and, when explicitly selected, hyperlink text, URI, anchor, and tooltip metadata.
+`Update-OfficeWordText` updates visible text, including hyperlink display text, and, when explicitly selected, hyperlink URI, anchor, and tooltip metadata.
 
 ```powershell
 Update-OfficeWordText -Path '.\Input\FY24-Report.docx' `
     -OldValue 'FY24' -NewValue 'FY25' `
-    -IncludeHyperlinkText -IncludeHyperlinkUri `
+    -IncludeHyperlinkUri `
     -IncludeHyperlinkAnchor -IncludeHyperlinkTooltip
 ```
 

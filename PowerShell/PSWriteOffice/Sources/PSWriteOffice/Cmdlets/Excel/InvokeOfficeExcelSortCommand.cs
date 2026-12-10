@@ -11,7 +11,7 @@ namespace PSWriteOffice.Cmdlets.Excel;
 /// <summary>Sort by one column</summary>
 /// <code>Open-OfficeExcel -Path .\Reports\Inventory.xlsx {
 ///     ExcelSheet 'Servers' {
-///         ExcelSort Name
+///         Invoke-OfficeExcelSort Name
 ///     }
 /// }</code>
 /// <para>Sorts the used range of the Servers sheet by the Name header.</para>
@@ -20,13 +20,12 @@ namespace PSWriteOffice.Cmdlets.Excel;
 /// <summary>Sort by several columns</summary>
 /// <code>Open-OfficeExcel -Path .\Reports\Helpdesk.xlsx {
 ///     ExcelSheet 'Tickets' {
-///         ExcelSort -Order ([ordered]@{ Priority = $true; AgeDays = $false })
+///         Invoke-OfficeExcelSort -Order ([ordered]@{ Priority = $true; AgeDays = $false })
 ///     }
 /// }</code>
 /// <para>Sorts tickets by priority ascending and then by age with the oldest first.</para>
 /// </example>
 [Cmdlet(VerbsLifecycle.Invoke, "OfficeExcelSort", DefaultParameterSetName = "Header")]
-[Alias("ExcelSort")]
 public sealed class InvokeOfficeExcelSortCommand : PSCmdlet
 {
 

@@ -236,6 +236,7 @@ public partial class Word {
     [InlineData(WordPdfMarkupView.AllMarkup, true, "hidden")]
     [InlineData(WordPdfMarkupView.AllMarkup, true, "instruction")]
     [InlineData(WordPdfMarkupView.AllMarkup, true, "result")]
+    [InlineData(WordPdfMarkupView.AllMarkup, true, "deleted")]
     [InlineData(WordPdfMarkupView.Final, false, "")]
     public void SaveAsPdf_DrawsADeletedCellsBalloonForEachDeletedCell(WordPdfMarkupView view, bool balloon, string before) {
         // The second cellDel sits in the previous properties kept by tcPrChange, so it is the same cell.
@@ -249,7 +250,9 @@ public partial class Word {
             _ => ""
         };
         // The field's result shares a run with fldChar separate and is the cell's only text.
-        string cellText = before == "result"
+        string cellText = before == "deleted"
+            ? "<w:del w:id=\"9\" " + ReviewMarkupRevision + "><w:r><w:delText>Cell</w:delText></w:r></w:del>"
+            : before == "result"
             ? "<w:r><w:fldChar w:fldCharType=\"begin\"/></w:r><w:r><w:instrText xml:space=\"preserve\"> QUOTE x </w:instrText></w:r>" +
                 "<w:r><w:fldChar w:fldCharType=\"separate\"/><w:t>Cell</w:t></w:r><w:r><w:fldChar w:fldCharType=\"end\"/></w:r>"
             : "<w:r><w:t>Cell</w:t></w:r>";

@@ -23,7 +23,7 @@ Shows, hides, positions and styles the chart legend.
 ```powershell
 New-OfficeExcel -Path .\Reports\Helpdesk-Trend.xlsx {
     ExcelSheet 'Trend' {
-        ExcelChart -InputObject (Import-OfficeCsv -Path .\Data\Ticket-Trend.csv) -Category Week -Value Opened, Closed -Type Line -Address A1 -PassThru | ExcelChartLegend -Position Bottom
+        ExcelChart -InputObject (Import-OfficeCsv -Path .\Data\Ticket-Trend.csv) -Category Week -Value Opened, Closed -Type Line -Address A1 -PassThru | Set-OfficeExcelChartLegend -Position Bottom
     }
 }
 ```
@@ -35,7 +35,7 @@ Places the legend of a line chart under the plot area.
 New-OfficeExcel -Path .\Reports\Availability.xlsx {
     ExcelSheet 'Uptime' {
         $chart = ExcelChart -InputObject (Import-OfficeCsv -Path .\Data\Site-Uptime.csv) -Category Site -Value Uptime -Address A1 -Type Column -Title 'Uptime by site' -PassThru
-        ExcelChartLegend -Chart $chart -Hidden
+        Set-OfficeExcelChartLegend -Chart $chart -Hidden
     }
 }
 ```

@@ -1,11 +1,10 @@
+using OfficeIMO.Core.Internal;
 namespace OfficeIMO.Email;
 
 public static partial class FastTransferMessageReader {
     private sealed partial class Parser {
         private const ushort ServerId = 0x00FB;
         private static readonly Encoding StrictUnicode = new UnicodeEncoding(false, false, true);
-
-        static Parser() => Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
 
         private MapiProperty ReadProperty() {
             TakeEntry();
@@ -131,7 +130,7 @@ public static partial class FastTransferMessageReader {
             Encoding encoding;
             try {
                 encoding = codePage == 1200 ? StrictUnicode :
-                    Encoding.GetEncoding(codePage, EncoderFallback.ExceptionFallback, DecoderFallback.ExceptionFallback);
+                    OfficeCodePages.GetEncoding(codePage, EncoderFallback.ExceptionFallback, DecoderFallback.ExceptionFallback);
             } catch (Exception exception) when (exception is ArgumentException or NotSupportedException) {
                 throw new InvalidDataException($"Unsupported FastTransfer string code page {codePage}.", exception);
             }

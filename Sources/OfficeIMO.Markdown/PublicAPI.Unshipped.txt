@@ -7,3 +7,21 @@ OfficeIMO.Markdown.QuoteBlock.ChildBlocks.get -> System.Collections.Generic.ILis
 *REMOVED*OfficeIMO.Markdown.QuoteBlock.ChildBlocks.get -> System.Collections.Generic.List<OfficeIMO.Markdown.IMarkdownBlock!>!
 OfficeIMO.Markdown.QuoteBlock.Lines.get -> System.Collections.Generic.IList<string!>!
 *REMOVED*OfficeIMO.Markdown.QuoteBlock.Lines.get -> System.Collections.Generic.List<string!>!
+*REMOVED*OfficeIMO.Markdown.MarkdownHtmlExportOptions.InjectTocAtTop.get -> bool
+*REMOVED*OfficeIMO.Markdown.MarkdownHtmlExportOptions.InjectTocAtTop.set -> void
+*REMOVED*OfficeIMO.Markdown.MarkdownHtmlExportOptions.InjectTocMaxLevel.get -> int
+*REMOVED*OfficeIMO.Markdown.MarkdownHtmlExportOptions.InjectTocMaxLevel.set -> void
+*REMOVED*OfficeIMO.Markdown.MarkdownHtmlExportOptions.InjectTocMinLevel.get -> int
+*REMOVED*OfficeIMO.Markdown.MarkdownHtmlExportOptions.InjectTocMinLevel.set -> void
+*REMOVED*OfficeIMO.Markdown.MarkdownHtmlExportOptions.InjectTocOrdered.get -> bool
+*REMOVED*OfficeIMO.Markdown.MarkdownHtmlExportOptions.InjectTocOrdered.set -> void
+*REMOVED*OfficeIMO.Markdown.MarkdownHtmlExportOptions.InjectTocTitle.get -> string!
+*REMOVED*OfficeIMO.Markdown.MarkdownHtmlExportOptions.InjectTocTitle.set -> void
+*REMOVED*OfficeIMO.Markdown.MarkdownHtmlExportOptions.InjectTocTitleLevel.get -> int
+*REMOVED*OfficeIMO.Markdown.MarkdownHtmlExportOptions.InjectTocTitleLevel.set -> void
+*REMOVED*static OfficeIMO.Markdown.MarkdownHtmlExportOptionsFluent.InjectTocAtTop(this OfficeIMO.Markdown.MarkdownHtmlExportOptions! markdownHtmlExportOptions, bool value = true) -> OfficeIMO.Markdown.MarkdownHtmlExportOptions!
+*REMOVED*static OfficeIMO.Markdown.MarkdownHtmlExportOptionsFluent.InjectTocMaxLevel(this OfficeIMO.Markdown.MarkdownHtmlExportOptions! markdownHtmlExportOptions, int value) -> OfficeIMO.Markdown.MarkdownHtmlExportOptions!
+*REMOVED*static OfficeIMO.Markdown.MarkdownHtmlExportOptionsFluent.InjectTocMinLevel(this OfficeIMO.Markdown.MarkdownHtmlExportOptions! markdownHtmlExportOptions, int value) -> OfficeIMO.Markdown.MarkdownHtmlExportOptions!
+*REMOVED*static OfficeIMO.Markdown.MarkdownHtmlExportOptionsFluent.InjectTocOrdered(this OfficeIMO.Markdown.MarkdownHtmlExportOptions! markdownHtmlExportOptions, bool value = true) -> OfficeIMO.Markdown.MarkdownHtmlExportOptions!
+*REMOVED*static OfficeIMO.Markdown.MarkdownHtmlExportOptionsFluent.InjectTocTitle(this OfficeIMO.Markdown.MarkdownHtmlExportOptions! markdownHtmlExportOptions, string! value) -> OfficeIMO.Markdown.MarkdownHtmlExportOptions!
+*REMOVED*static OfficeIMO.Markdown.MarkdownHtmlExportOptionsFluent.InjectTocTitleLevel(this OfficeIMO.Markdown.MarkdownHtmlExportOptions! markdownHtmlExportOptions, int value) -> OfficeIMO.Markdown.MarkdownHtmlExportOptions!

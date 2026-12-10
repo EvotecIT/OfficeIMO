@@ -55,13 +55,17 @@ public sealed class OfficeStreamReaderContracts {
         Assert.Equal(64, source.BytesRead);
         Assert.True(source.CanRead);
 
+#if NET8_0_OR_GREATER
         // The interrupted read leaves none of the document's bytes in the shared pool its scratch buffer came from.
+        // The pool hands this thread back the array it just returned. .NET Framework builds allocate the scratch
+        // instead of renting it, so there a rent returns whatever another test left in the pool.
         byte[] rented = System.Buffers.ArrayPool<byte>.Shared.Rent(81920);
         try {
             Assert.All(rented.Take(64), value => Assert.Equal(0, value));
         } finally {
             System.Buffers.ArrayPool<byte>.Shared.Return(rented);
         }
+#endif
     }
 
     [Theory]

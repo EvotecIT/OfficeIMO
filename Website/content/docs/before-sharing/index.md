@@ -8,7 +8,7 @@ A document that leaves your team carries more than its visible text. Author and 
 
 ## Three checks
 
-- **[Hidden data](/docs/before-sharing/hidden-data/):** what personal or internal information leaves with the file. `OfficeDocument.RemoveHiddenData(input, output, options)`, `InspectHiddenData()` and `RemoveHiddenData(options)` on a loaded document, `officeimo hidden-data` on the command line, or `Get-OfficeHiddenData` and `Remove-OfficeHiddenData` in PowerShell.
+- **[Hidden data](/docs/before-sharing/hidden-data/):** what personal or internal information leaves with the file. `OfficeDocument.RemoveHiddenData(input, output, options)`, `InspectHiddenData()` and `RemoveHiddenData(options)` on a loaded document, `officeimo hidden-data` on the command line, or `Get-OfficeDocumentInfo -HiddenData` and `Remove-OfficeHiddenData` in PowerShell.
 - **[Content Credentials and AI labels](/docs/before-sharing/provenance/):** does the file say how it was made, for example that a picture is AI-generated? Reported and removed as the `Provenance` category of hidden data, or on their own with `RemoveProvenance` and `officeimo provenance`.
 - **[Accessibility](/docs/before-sharing/accessibility/):** can everyone read it, including people who use a screen reader? `InspectAccessibility()` and `FixAccessibility(options)`.
 
@@ -80,7 +80,7 @@ Install [OfficeIMO.Tool](/cli/) first. The [hidden data page](/docs/before-shari
 ## PowerShell
 
 ```powershell
-Get-OfficeHiddenData -Path .\Proposal.docx
+(Get-OfficeDocumentInfo -Path .\Proposal.docx -HiddenData).HiddenData
 Remove-OfficeHiddenData -Path .\Proposal.docx -Options (New-OfficeHiddenDataOptions -Kind Default, Provenance)
 ```
 

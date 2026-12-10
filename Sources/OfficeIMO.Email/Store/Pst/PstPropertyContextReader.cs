@@ -1,3 +1,4 @@
+using OfficeIMO.Core.Internal;
 using OfficeIMO.Email;
 
 namespace OfficeIMO.Email.Store;
@@ -6,10 +7,6 @@ internal sealed class PstPropertyContextReader {
     private readonly PstHeap _heap;
     private readonly EmailStoreReaderOptions _options;
     private readonly CancellationToken _cancellationToken;
-
-    static PstPropertyContextReader() {
-        Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
-    }
 
     internal PstPropertyContextReader(PstHeap heap, EmailStoreReaderOptions options,
         CancellationToken cancellationToken) {
@@ -21,7 +18,7 @@ internal sealed class PstPropertyContextReader {
     internal List<MapiProperty> ReadProperties(IDictionary<ushort, uint>? sourceHnids = null,
         ISet<ushort>? includedPropertyIds = null,
         ISet<ushort>? deferredPropertyIds = null,
-        long? maximumDecodedBytes = null) {
+        long? maximumDecodedBytes = null, int? fallbackCodePage = null) {
         if (_heap.ClientSignature != 0xBC) {
             throw new InvalidDataException("The PST node is not a Property Context.");
         }
@@ -72,7 +69,12 @@ internal sealed class PstPropertyContextReader {
             }
         }
 
-        int codePage = ResolveCodePage(properties);
+        DecodeString8Values(properties, ResolveCodePage(properties, fallbackCodePage));
+        return properties;
+    }
+
+    /// <summary>Re-decodes STRING8 values from their raw bytes with the code page that owns them.</summary>
+    internal static void DecodeString8Values(IEnumerable<MapiProperty> properties, int codePage) {
         foreach (MapiProperty property in properties) {
             if (property.PropertyType == MapiPropertyType.String8 && property.RawData != null) {
                 property.Value = DecodeString8(property.RawData, codePage);
@@ -82,7 +84,6 @@ internal sealed class PstPropertyContextReader {
                     .ToArray();
             }
         }
-        return properties;
     }
 
     private MapiProperty DecodeProperty(ushort id, MapiPropertyType type, uint rawValue,
@@ -295,21 +296,22 @@ internal sealed class PstPropertyContextReader {
         }
     }
 
-    private static int ResolveCodePage(IEnumerable<MapiProperty> properties, bool preferMessageCodePage = false) {
-        if (preferMessageCodePage &&
-            properties.GetNullableMapiValue(MapiKnownProperties.PidTag.MessageCodepage) is int messageCodePage &&
-            IsString8CodePage(messageCodePage)) {
-            return messageCodePage;
-        }
+    // MS-OXCMSG 2.2.1.4 assigns PidTagMessageCodepage to non-Unicode string properties. PidTagInternetCodepage
+    // describes the MIME body and is often 65001 while Japanese or Cyrillic Outlook writes STRING8 in its ANSI code page.
+    // Attachments and recipient rows carry no code-page properties of their own, so they inherit the message's.
+    internal static int ResolveCodePage(IEnumerable<MapiProperty> properties, int? fallbackCodePage = null) =>
+        TryResolveCodePage(properties) ?? fallbackCodePage ?? 1252;
+
+    internal static int? TryResolveCodePage(IEnumerable<MapiProperty> properties) {
         foreach (MapiPropertyKey<int> key in new[] {
+            MapiKnownProperties.PidTag.MessageCodepage,
             MapiKnownProperties.PidTag.InternetCodepage,
-            MapiKnownProperties.PidTag.CodePageId,
-            MapiKnownProperties.PidTag.MessageCodepage
+            MapiKnownProperties.PidTag.CodePageId
         }) {
             MapiProperty? property = properties.FirstOrDefault(key.Matches);
             if (property?.Value is int value && IsString8CodePage(value)) return value;
         }
-        return 1252;
+        return null;
     }
 
     private static bool IsString8CodePage(int codePage) => codePage > 0 && codePage != 1200 && codePage != 1201;
@@ -321,9 +323,8 @@ internal sealed class PstPropertyContextReader {
 
         // MS-PST 2.5.3.1.1.1 stores the marker and length as two CHARs or WCHARs.
         // Skip them before decoding so an ANSI length byte cannot consume subject text in a multibyte code page.
-        // MS-OXCMSG 2.2.1.4 assigns the message code page to non-Unicode string properties.
         return subject.PropertyType switch {
-            MapiPropertyType.String8 => DecodeString8(bytes, ResolveCodePage(properties, preferMessageCodePage: true), startIndex: 2),
+            MapiPropertyType.String8 => DecodeString8(bytes, ResolveCodePage(properties), startIndex: 2),
             MapiPropertyType.Unicode when bytes.Length >= 4 && bytes[1] == 0 =>
                 Encoding.Unicode.GetString(bytes, 4, bytes.Length - 4).TrimEnd('\0'),
             _ => null
@@ -333,11 +334,11 @@ internal sealed class PstPropertyContextReader {
     internal static string DecodeString8(byte[] bytes, int codePage, int startIndex = 0) {
         int count = bytes.Length - startIndex;
         try {
-            return Encoding.GetEncoding(codePage).GetString(bytes, startIndex, count).TrimEnd('\0');
+            return OfficeCodePages.GetEncoding(codePage).GetString(bytes, startIndex, count).TrimEnd('\0');
         } catch (ArgumentException) {
-            return Encoding.GetEncoding(1252).GetString(bytes, startIndex, count).TrimEnd('\0');
+            return OfficeCodePages.GetEncoding(1252).GetString(bytes, startIndex, count).TrimEnd('\0');
         } catch (NotSupportedException) {
-            return Encoding.GetEncoding(1252).GetString(bytes, startIndex, count).TrimEnd('\0');
+            return OfficeCodePages.GetEncoding(1252).GetString(bytes, startIndex, count).TrimEnd('\0');
         }
     }
 }

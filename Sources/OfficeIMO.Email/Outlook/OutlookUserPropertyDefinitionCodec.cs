@@ -1,3 +1,4 @@
+using OfficeIMO.Core.Internal;
 namespace OfficeIMO.Email;
 
 internal static class OutlookUserPropertyDefinitionCodec {
@@ -5,10 +6,6 @@ internal static class OutlookUserPropertyDefinitionCodec {
     internal const ushort Version2 = 0x0103;
     private const int MaximumDefinitions = 16384;
     private const int MaximumSkipBlocksPerDefinition = 1024;
-
-    static OutlookUserPropertyDefinitionCodec() {
-        Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
-    }
 
     internal static ParseResult Parse(byte[]? bytes, int codePage) {
         if (bytes == null || bytes.Length == 0) return ParseResult.Missing;
@@ -31,10 +28,10 @@ internal static class OutlookUserPropertyDefinitionCodec {
 
         Encoding ansi;
         try {
-            ansi = Encoding.GetEncoding(codePage, EncoderFallback.ReplacementFallback,
+            ansi = OfficeCodePages.GetEncoding(codePage, EncoderFallback.ReplacementFallback,
                 DecoderFallback.ReplacementFallback);
         } catch (ArgumentException) {
-            ansi = Encoding.GetEncoding(1252, EncoderFallback.ReplacementFallback,
+            ansi = OfficeCodePages.GetEncoding(1252, EncoderFallback.ReplacementFallback,
                 DecoderFallback.ReplacementFallback);
         }
 
@@ -145,10 +142,10 @@ internal static class OutlookUserPropertyDefinitionCodec {
 
         Encoding ansi;
         try {
-            ansi = Encoding.GetEncoding(codePage, EncoderFallback.ReplacementFallback,
+            ansi = OfficeCodePages.GetEncoding(codePage, EncoderFallback.ReplacementFallback,
                 DecoderFallback.ReplacementFallback);
         } catch (ArgumentException) {
-            ansi = Encoding.GetEncoding(1252, EncoderFallback.ReplacementFallback,
+            ansi = OfficeCodePages.GetEncoding(1252, EncoderFallback.ReplacementFallback,
                 DecoderFallback.ReplacementFallback);
         }
 

@@ -29,8 +29,31 @@ internal static partial class PdfWriter {
             inFrontOfTextCanvases.Add((item.ZOrder, content));
         }
 
-        /// <summary>Places deferred behind-text paint under the story's content and in-front paint over it.</summary>
-        private void ApplyDeferredTextLayers() {
+        /// <summary>
+        /// A page's in-front canvases join its final foreground layer, above flow images. A foreground image that
+        /// sits below one of them in z-order is drawn at its place among them, so a higher drawing stays on top.
+        /// </summary>
+        private void InterleaveForegroundImages(List<(long ZOrder, string Content)> layers) {
+            long top = layers[layers.Count - 1].ZOrder;
+            bool moved = false;
+            foreach (PageImage image in currentPage!.Images) {
+                if (!image.IsForeground || !string.IsNullOrEmpty(image.InlineDrawToken) || image.ForegroundZOrder >= top) continue;
+                image.InlineDrawToken = AllocateInlineImageDrawToken(currentPage);
+                layers.Add((image.ForegroundZOrder, image.InlineDrawToken));
+                moved = true;
+            }
+            if (!moved) return;
+            var ordered = layers.Select((layer, index) => (layer, index)).OrderBy(item => item.layer.ZOrder).ThenBy(item => item.index)
+                .Select(item => item.layer).ToList();
+            layers.Clear();
+            layers.AddRange(ordered);
+        }
+
+        /// <summary>
+        /// Places deferred behind-text paint under the story's content and in-front paint over it. For the body,
+        /// <paramref name="orderWithForegroundImages"/> moves the in-front paint into the page's foreground layer.
+        /// </summary>
+        private void ApplyDeferredTextLayers(bool orderWithForegroundImages = false) {
             if (behindTextCanvases.Count > 0) {
                 var behind = new System.Text.StringBuilder();
                 foreach (var canvas in behindTextCanvases.OrderBy(item => item.ZOrder)) behind.Append(canvas.Content);
@@ -38,8 +61,16 @@ internal static partial class PdfWriter {
                 behindTextCanvases.Clear();
             }
             if (inFrontOfTextCanvases.Count > 0) {
-                foreach (var canvas in inFrontOfTextCanvases.OrderBy(item => item.ZOrder)) sb.Append(canvas.Content);
+                var layers = inFrontOfTextCanvases.OrderBy(item => item.ZOrder).ToList();
                 inFrontOfTextCanvases.Clear();
+                if (orderWithForegroundImages && currentPage != null) {
+                    InterleaveForegroundImages(layers);
+                    var foreground = new System.Text.StringBuilder();
+                    foreach (var canvas in layers) foreground.Append(canvas.Content);
+                    currentPage.ForegroundContent = pageContents.Store(foreground.ToString());
+                    return;
+                }
+                foreach (var canvas in layers) sb.Append(canvas.Content);
             }
         }
     }

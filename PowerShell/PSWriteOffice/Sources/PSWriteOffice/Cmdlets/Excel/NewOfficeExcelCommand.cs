@@ -12,7 +12,7 @@ namespace PSWriteOffice.Cmdlets.Excel;
 /// <para>Without a block no file is written, including on disposal. A block saves atomically; an existing destination requires Force. Template copies content; Theme reads only the visual theme. SaveOptions and Password apply to a completed content block.</para>
 /// <example><summary>Create a workbook and return its saved file.</summary>
 /// <code>New-OfficeExcel -Path ./Report.xlsx -Theme Modern -PassThru {
-///     ExcelSheet 'Data' { ExcelCell -Address A1 -Value 'Region' }
+///     ExcelSheet 'Data' { Set-OfficeExcelCell -Address A1 -Value 'Region' }
 /// }</code></example>
 /// <example><summary>Create a live workbook for explicit editing and saving.</summary>
 /// <code>$workbook = New-OfficeExcel -Theme Boardroom

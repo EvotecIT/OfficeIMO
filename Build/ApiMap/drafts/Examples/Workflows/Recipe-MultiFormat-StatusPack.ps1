@@ -33,30 +33,30 @@ New-OfficeExcel -Path .\Service-Status.xlsx -Theme $theme -Force {
         ExcelValidation -Type List -Table ServiceStatus -Header Status -Values Healthy, Watch, Action
         ExcelConditionalFormat -Table ServiceStatus -Header Availability -StartColor Danger -EndColor Success
         ExcelChart 'A1:B4' -Address A7 -Type Column -Title 'Incidents by service'
-        ExcelPageSetup -Orientation Landscape -FitToWidth 1 -FitToHeight 1
+        Set-OfficeExcelPageSetup -Orientation Landscape -FitToWidth 1 -FitToHeight 1
     }
     ExcelTableOfContents -Name Index -BackLink -BackLinkText 'Back to Index'
 }
 
 New-OfficePowerPoint -Path .\Service-Status.pptx -Theme $theme -Force {
     PowerPointSlide -Title 'Weekly service status' -Subtitle 'Three services, one owner conversation' {
-        PowerPointNotes 'Lead with the Remote access action and confirm its owner.'
+        Set-OfficePowerPointNotes 'Lead with the Remote access action and confirm its owner.'
     }
     PowerPointSlide -Title 'Current status' -Subtitle 'Decision: assign the Remote access action before the next service review.' {
         PowerPointTable $services
-        PowerPointNotes 'Use the table for exact values and confirm the action owner.'
+        Set-OfficePowerPointNotes 'Use the table for exact values and confirm the action owner.'
     }
     PowerPointSlide -Title 'Where to focus the review' -Subtitle 'Availability stays in the status table; this chart compares incident counts.' {
         PowerPointChart -InputObject $services -Category Service -Value Incidents -Type Column -Title 'Incidents by service'
-        PowerPointNotes 'Discuss incident reduction separately from availability targets.'
+        Set-OfficePowerPointNotes 'Discuss incident reduction separately from availability targets.'
     }
 }
 
 New-OfficePdf -Path .\Service-Status.pdf -Theme $theme -Force {
-    PdfMetadata -Title 'Weekly service status' -Author 'Operations'
-    PdfPageSetup -PageSize A4 -Margin 15mm
-    PdfHeader 'Weekly service status'
-    PdfFooter { PdfText 'Page '; PdfPageNumber -IncludeTotal }
+    Set-OfficePdfMetadata -Title 'Weekly service status' -Author 'Operations'
+    Set-OfficePdfPageSetup -PageSize A4 -Margin 15mm
+    Set-OfficePdfHeader 'Weekly service status'
+    Set-OfficePdfFooter { PdfText 'Page '; PdfPageNumber -IncludeTotal }
     PdfHeading 'Service status'
     PdfPanel 'Remote access requires an owner action before the next review.'
     PdfTable $services

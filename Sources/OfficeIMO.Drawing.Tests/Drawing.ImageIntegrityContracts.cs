@@ -28,6 +28,33 @@ public partial class DrawingTests {
     }
 
     [Fact]
+    public void EnsureAcceptedLeavesTheCallerOptionsUnchanged() {
+        byte[] png = OfficePngWriter.Encode(new OfficeRasterImage(1, 1, OfficeColor.White));
+        var options = new OfficeChartImageExportOptions { Scale = 1.5D, TargetDpi = 192D, TextShapingLanguage = " pl-PL " };
+
+        options.EnsureAccepted(new OfficeImageExportResult(OfficeImageExportFormat.Png, 1, 1, png));
+
+        Assert.Equal(1.5D, options.Scale);
+        Assert.Null(options.RasterEncoding.Resolution);
+        Assert.Equal(" pl-PL ", options.TextShapingLanguage);
+    }
+
+    [Fact]
+    public void ValidatingAResolvedSnapshotWritesNothing() {
+        var options = new OfficeChartImageExportOptions { TargetDpi = 192D, TextShapingLanguage = " pl-PL " };
+        OfficeChartImageExportOptions snapshot = options.CreateEffectiveImageExportOptions<OfficeChartImageExportOptions>();
+        OfficeImageResolution? resolution = snapshot.RasterEncoding.Resolution;
+        string? language = snapshot.TextShapingLanguage;
+
+        // Parallel page renders validate one shared snapshot, so a second validation must only read it.
+        snapshot.ValidateImageExportOptions();
+
+        Assert.Same(resolution, snapshot.RasterEncoding.Resolution);
+        Assert.Same(language, snapshot.TextShapingLanguage);
+        Assert.Equal(2D, snapshot.Scale);
+    }
+
+    [Fact]
     public void PngReaderAndExportResultRejectInvalidChunkCrc() {
         byte[] png = OfficePngWriter.Encode(new OfficeRasterImage(1, 1, OfficeColor.White));
         png[29] ^= 0x01;

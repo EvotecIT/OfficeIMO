@@ -14,7 +14,7 @@ Describe 'PowerPoint content workflows through the module' {
             PowerPointSlide -Title 'Service review' {
                 PowerPointColumn {
                     PowerPointParagraph 'All regions healthy'
-                    PowerPointNotes 'Pause for questions about capacity.'
+                    Set-OfficePowerPointNotes 'Pause for questions about capacity.'
                 }
             }
         }

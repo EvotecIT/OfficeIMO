@@ -94,7 +94,7 @@ namespace OfficeIMO.Word {
                             insertedIndex >= 0 &&
                             insertedIndex < targetParagraphs.Count &&
                             !string.IsNullOrEmpty(finding.TargetText) &&
-                            !IsContentControlParagraph(targetParagraphs[insertedIndex].Paragraph)) {
+                            (!IsContentControlParagraph(targetParagraphs[insertedIndex].Paragraph) || (IsNewParagraphHoldingControls(targetParagraphs[insertedIndex].Paragraph) && !pairedInsertions.ContainsKey(insertedIndex) && !movedTo.ContainsKey(insertedIndex)))) {
                             OfficeXmlNode insertedParagraph = targetParagraphs[insertedIndex].Paragraph;
                             if (pairedInsertions.TryGetValue(insertedIndex, out RedlineParagraphEntry? replacedParagraph)) {
                                 RewriteChangedParagraph(replacedParagraph, targetParagraphs[insertedIndex], options);
@@ -705,6 +705,10 @@ namespace OfficeIMO.Word {
                 localIndex++;
             }
         }
+
+        // A new paragraph holding content controls, outside any control: it is tracked as inserted as a whole, controls included.
+        private static bool IsNewParagraphHoldingControls(OfficeXmlNode paragraph) =>
+            !HasAncestorW(paragraph, "sdt") && HasDescendant(paragraph, W, "sdt");
 
         private static bool IsContentControlParagraph(OfficeXmlNode paragraph) {
             return HasAncestorW(paragraph, "sdt") || HasDescendant(paragraph, W, "sdt");

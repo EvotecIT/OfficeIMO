@@ -16,7 +16,7 @@ namespace PSWriteOffice.Cmdlets.Excel;
 /// <summary>Colour a series</summary>
 /// <code>New-OfficeExcel -Path .\Reports\Helpdesk-Trend.xlsx {
 ///     ExcelSheet 'Trend' {
-///         ExcelChart -InputObject (Import-OfficeCsv -Path .\Data\Ticket-Trend.csv) -Category Week -Value Opened, Closed -Type Line -Address A1 -PassThru | ExcelChartSeries -Index 2 -LineColor Success
+///         ExcelChart -InputObject (Import-OfficeCsv -Path .\Data\Ticket-Trend.csv) -Category Week -Value Opened, Closed -Type Line -Address A1 -PassThru | Set-OfficeExcelChartSeries -Index 2 -LineColor Success
 ///     }
 /// }</code>
 /// <para>Draws the second series, Closed, in the theme's success colour.</para>
@@ -26,13 +26,12 @@ namespace PSWriteOffice.Cmdlets.Excel;
 /// <code>New-OfficeExcel -Path .\Reports\Regions.xlsx {
 ///     ExcelSheet 'Summary' {
 ///         $chart = ExcelChart -InputObject (Import-OfficeCsv -Path .\Data\Region-Revenue.csv) -Category Region -Value Revenue -Address A1 -Type Column -PassThru
-///         ExcelChartSeries -Chart $chart -Name Revenue -Point 3 -FillColor Danger
+///         Set-OfficeExcelChartSeries -Chart $chart -Name Revenue -Point 3 -FillColor Danger
 ///     }
 /// }</code>
 /// <para>Colours the bar of the region that missed its target in the danger colour and leaves the others on the theme palette.</para>
 /// </example>
 [Cmdlet(VerbsCommon.Set, "OfficeExcelChartSeries", DefaultParameterSetName = "Index")]
-[Alias("ExcelChartSeries")]
 public sealed class SetOfficeExcelChartSeriesCommand : PSCmdlet {
     /// <summary>Chart to update.</summary>
     [Parameter(Mandatory = true, Position = 0, ValueFromPipeline = true)]

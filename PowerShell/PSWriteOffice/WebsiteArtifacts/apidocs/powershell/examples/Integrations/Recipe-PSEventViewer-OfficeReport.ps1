@@ -112,25 +112,25 @@ New-OfficeWord -Path $docx {
 Convert-OfficeDocument -Path $docx -To Pdf -OutputPath $pdf
 New-OfficeExcel -Path $xlsx {
     ExcelSheet 'Events' {
-        ExcelSheetView -NoGridlines
-        ExcelCell -Address A1 -Value 'Event register'
-        ExcelRow -Row 1 -Height 30 -Bold -Font 'Carlito'
-        ExcelCell -Address A2 -Value $scope
+        Set-OfficeExcelSheetView -NoGridlines
+        Set-OfficeExcelCell -Address A1 -Value 'Event register'
+        Set-OfficeExcelRow -Row 1 -Height 30 -Bold -Font 'Carlito'
+        Set-OfficeExcelCell -Address A2 -Value $scope
         if ($records.Count) {
             ExcelTable -InputObject $records -Address A4 -Name EventRegister -TableStyle TableStyleMedium2
             for ($row = 5; $row -lt 5 + $records.Count; $row++) {
-                ExcelCell -Row $row -Column 1 -Value $records[$row - 5].TimeCreated -NumberFormat 'yyyy-mm-dd hh:mm:ss.000'
-                ExcelRow -Row $row -Height 30 -WrapText
+                Set-OfficeExcelCell -Row $row -Column 1 -Value $records[$row - 5].TimeCreated -NumberFormat 'yyyy-mm-dd hh:mm:ss.000'
+                Set-OfficeExcelRow -Row $row -Height 30 -WrapText
             }
-        } else { ExcelCell -Address A4 -Value 'No matching events returned.' }
-        ExcelColumn -Column 1 -Width 32
-        ExcelColumn -Column 2 -Width 12
-        ExcelColumn -Column 3 -Width 26
-        ExcelColumn -Column 4 -Width 8
-        ExcelColumn -Column 5 -Width 22
-        ExcelColumn -Column 6 -Width 18
-        ExcelColumn -Column 7 -Width 60
-        ExcelSheetView -FreezeRows 4
+        } else { Set-OfficeExcelCell -Address A4 -Value 'No matching events returned.' }
+        Set-OfficeExcelColumn -Column 1 -Width 32
+        Set-OfficeExcelColumn -Column 2 -Width 12
+        Set-OfficeExcelColumn -Column 3 -Width 26
+        Set-OfficeExcelColumn -Column 4 -Width 8
+        Set-OfficeExcelColumn -Column 5 -Width 22
+        Set-OfficeExcelColumn -Column 6 -Width 18
+        Set-OfficeExcelColumn -Column 7 -Width 60
+        Set-OfficeExcelSheetView -FreezeRows 4
     }
 }
 Get-Item -LiteralPath $docx, $pdf, $xlsx | Select-Object Name, Length

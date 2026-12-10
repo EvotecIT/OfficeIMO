@@ -133,7 +133,7 @@ New-OfficePowerPoint -Path .\Review.pptx -Theme Boardroom -Force {
     }
     PowerPointSlide -Title 'Revenue trend' {
         PowerPointChart -InputObject $quarters -Category Quarter -Value Revenue -Type Column -Title 'Revenue (USD m)'
-        PowerPointNotes 'Explain the Q2 dip before the Q3 result.'
+        Set-OfficePowerPointNotes 'Explain the Q2 dip before the Q3 result.'
     }
     PowerPointSlide -Title 'Next steps' {
         PowerPointList 'Approve the budget', 'Confirm owners', 'Review in January'

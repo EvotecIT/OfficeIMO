@@ -10,11 +10,11 @@
   "articleSources": [
     {
       "path": "content/docs/integrations/supplier-review/index.md",
-      "codeSha256": "2fbb74ddb9ab34347de5bb76bb0a617703de7835596ed4574ddc4eb3504ed8dc"
+      "codeSha256": "99a5a5c88027d8d1b9cb1b199f88948f5a7128cd0402c3997a8f1b8d934d07d5"
     },
     {
       "path": "content/docs/integrations/event-brief/index.md",
-      "codeSha256": "5c37f2e66128cf97ad5ffaea202a826dee6400ac87a75d2f33809f22cd276509"
+      "codeSha256": "a776f9fb58a5f6e22fa5fb17ae0b7a30f21208b08245e4c8b60f7732ca467e18"
     },
     {
       "path": "content/docs/integrations/report-email/index.md",

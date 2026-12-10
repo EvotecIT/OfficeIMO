@@ -31,7 +31,8 @@ public sealed class PdfProofOptionsWorkflowTests {
             runspace.SessionStateProxy.SetVariable("allowChange", allowMetadataChange);
             var output = Invoke(runspace, """
                 $options = New-OfficePdfRewriteOptions -NoMetadata:$allowChange -NoXmpMetadata:$allowChange
-                Test-OfficePdfRewrite -ReferencePath $original -DifferencePath $difference -Options $options
+                (Test-OfficeDocument -Path $original -Check Structure -Options $options, @{ DifferencePath = $difference }).NativeReports |
+                    Where-Object { $_ -is [OfficeIMO.Pdf.PdfRewritePreservationReport] }
                 $options
                 """);
             var report = Assert.IsType<PdfRewritePreservationReport>(output[0].BaseObject);
