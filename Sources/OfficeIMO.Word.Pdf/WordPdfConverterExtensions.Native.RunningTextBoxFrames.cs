@@ -23,7 +23,8 @@ public static partial class WordPdfConverterExtensions {
         WordParagraph? nextParagraph) {
         // Body paragraphs place their boxes the same way; table cells, notes and text boxes keep the bounded flow.
         WordSection? section = defaults.RunningContentContext != null ? defaults.RunningContentSection
-            : IsNativePlainBodyParagraph(paragraph) ? paragraph.GetBodySection() : null;
+            : IsNativePlainBodyParagraph(paragraph) && CanPlaceNativeBodyTextBoxes(paragraph._document, options)
+                ? paragraph.GetBodySection() : null;
         if (section == null ||
             !TryCollectNativePlacedRunningTextBoxes(pdf.PageSize, paragraph, runs, section, options,
                 out List<(WordTextBox Box, NativePlacedTextBoxFrame Frame)> boxes, out List<WordParagraph> own, defaults)) return false;
@@ -38,13 +39,22 @@ public static partial class WordPdfConverterExtensions {
             double outline = GetNativePlacedTextBoxOutlineInset(decoration);
             double contentWidth = frame.Width - frame.LeftInset - frame.RightInset - 2D * outline;
             double contentHeight = frame.Height - frame.TopInset - frame.BottomInset - 2D * outline;
+            double clipHeight = frame.Height;
+            // A body box that resizes to fit its text grows downward from its top, so text past the stored
+            // height stays visible. Header and footer boxes keep their stored frame.
+            if (defaults.RunningContentContext == null &&
+                box.TextBodyPropertiesNode() is { Exists: true } textBody && textBody.Child(WordXml.A, "spAutoFit").Exists) {
+                double grownHeight = Math.Max(frame.Height, pdf.PageSize.Height.ToPoints());
+                contentHeight += grownHeight - frame.Height;
+                clipHeight = grownHeight;
+            }
             IReadOnlyList<WordParagraph> inner = GetNativeTextBoxParagraphs(box);
             if (inner.Count > 0 && contentWidth > 0D && contentHeight > 0D) {
                 IReadOnlyList<PdfCore.IPdfBlock> blocks = pdf.CaptureBlocks(builder => RenderNativeTextBoxFrameContent(builder,
                     pdf.PageSize, section, inner, getMarker, notes, options, defaults, fontMap, contentWidth));
                 if (blocks.Count > 0)
                     content.PlacedFlow(blocks, frame.LeftInset + outline, frame.TopInset + outline, contentWidth, contentHeight,
-                        0D, 0D, frame.Width, frame.Height);
+                        0D, 0D, frame.Width, clipHeight);
             }
             IReadOnlyList<PdfCore.PdfCanvasItem> items = content.Items;
             // An unpainted box still keeps wrapped text out of its rectangle.
@@ -82,6 +92,9 @@ public static partial class WordPdfConverterExtensions {
         }
         if (ShouldSuppressNativeContextualSpacingAfter(paragraph, nextParagraph)) style.SpacingAfter = global::OfficeIMO.OfficeLength.Points(0D);
         if (ShouldSuppressNativeContextualSpacingBefore(paragraph)) style.SpacingBefore = global::OfficeIMO.OfficeLength.Points(0D);
+        // The document's first paragraph keeps its space before, as on the ordinary route.
+        if (defaults.RunningContentContext == null && RenderNativeDocumentStartSpacing(pdf, paragraph, style.SpacingBefore.ToPoints()))
+            style.SpacingBefore = global::OfficeIMO.OfficeLength.Points(0D);
         if (anchored.Items.Count > 0) style.AnchoredCanvas = new PdfCore.PdfCanvasBlock(anchored.Items);
         WordParagraph[] selected = own.ToArray();
         bool visible = selected.Any(run => IsNativeRenderableTextRun(run, paragraph));
@@ -118,6 +131,45 @@ public static partial class WordPdfConverterExtensions {
         }
         RecordNativeParagraphBarTabDiagnostics(paragraph, options, "anchored text-box paragraph");
         return true;
+    }
+
+    private sealed class NativeBodyTextBoxPlacementResult {
+        internal WordPdfExportOptions? Options;
+        internal bool Computed, Result;
+    }
+
+    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<WordDocument, NativeBodyTextBoxPlacementResult>
+        NativeBodyTextBoxPlacement = new();
+
+    /// <summary>
+    /// Body text boxes float only when every one of them can: a box left in the flow takes room there and
+    /// moves the paragraphs that anchor the others, so mixing both routes misplaces the floating boxes.
+    /// </summary>
+    private static bool CanPlaceNativeBodyTextBoxes(WordDocument document, WordPdfExportOptions? options) {
+        NativeBodyTextBoxPlacementResult cached = NativeBodyTextBoxPlacement.GetValue(document, _ => new NativeBodyTextBoxPlacementResult());
+        lock (cached) {
+            if (cached.Computed && ReferenceEquals(cached.Options, options)) return cached.Result;
+        }
+        bool result = true;
+        foreach (OfficeXmlNode source in document.BodyNode().ModelDescendants("p")) {
+            options?.CancellationToken.ThrowIfCancellationRequested();
+            if (!source.HasDescendant(WordXml.W, "txbxContent") || source.Ancestor(WordXml.W, "txbxContent").Exists) continue;
+            WordParagraph paragraph = document.ParagraphView(source);
+            List<WordParagraph> runs = GetNativeRuns(paragraph, includeInlineContentControls: true);
+            if (GetNativeVisibleTextBoxes(paragraph, runs).Count == 0) continue;
+            if (!IsNativePlainBodyParagraph(paragraph) || paragraph.GetBodySection() is not WordSection section ||
+                !TryCollectNativePlacedRunningTextBoxes(GetNativePageSize(section, options), paragraph, runs, section, options,
+                    out _, out _)) {
+                result = false;
+                break;
+            }
+        }
+        lock (cached) {
+            cached.Options = options;
+            cached.Result = result;
+            cached.Computed = true;
+        }
+        return result;
     }
 
     private static bool IsNativePlainBodyParagraph(WordParagraph paragraph) =>
