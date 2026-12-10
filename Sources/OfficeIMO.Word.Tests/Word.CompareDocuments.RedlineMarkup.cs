@@ -1146,13 +1146,30 @@ namespace OfficeIMO.Tests {
                 if (!compareTables) options.ExcludedScopes = new HashSet<WordComparisonScope> { WordComparisonScope.Table };
                 WordDocumentComparer.Compare(sourcePath, targetPath, outputPath, options);
 
-                // However the cell is rewritten, the removed picture is in the redline once.
+                // However the cell is rewritten, the removed picture is in the redline once, in the cell.
                 using (var redline = WordprocessingDocument.Open(outputPath, false)) {
                     DocumentFormat.OpenXml.Wordprocessing.Drawing picture = Assert.Single(redline.MainDocumentPart!.Document.Body!.Descendants<DocumentFormat.OpenXml.Wordprocessing.Drawing>());
                     Assert.NotNull(picture.Ancestors<DeletedRun>().FirstOrDefault());
+                    Assert.NotNull(picture.Ancestors<TableCell>().FirstOrDefault());
                 }
 
                 AssertValidRedline(outputPath);
+
+                // Accepting every change takes the picture away; rejecting gives it back in the outer cell.
+                foreach (bool accept in new[] { true, false }) {
+                    string resolvedPath = Path.Combine(_directoryWithFiles, $"compare_redline_cell_control_table_{compareTables}_{(accept ? "accepted" : "rejected")}.docx");
+                    using (WordDocument resolved = WordDocument.Load(outputPath)) {
+                        if (accept) resolved.AcceptRevisions(); else resolved.RejectRevisions();
+                        resolved.Save(resolvedPath);
+                    }
+                    using var package = WordprocessingDocument.Open(resolvedPath, false);
+                    List<DocumentFormat.OpenXml.Wordprocessing.Drawing> pictures = package.MainDocumentPart!.Document.Body!.Descendants<DocumentFormat.OpenXml.Wordprocessing.Drawing>().ToList();
+                    if (accept) {
+                        Assert.Empty(pictures);
+                    } else {
+                        Assert.NotNull(Assert.Single(pictures).Ancestors<TableCell>().FirstOrDefault());
+                    }
+                }
             }
         }
 
