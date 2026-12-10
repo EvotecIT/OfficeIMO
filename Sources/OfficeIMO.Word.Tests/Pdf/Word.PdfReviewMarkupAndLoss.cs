@@ -25,22 +25,24 @@ public partial class Word {
         "<m:oMath><m:r><m:t>x=</m:t></m:r><m:f><m:num><m:r><m:t>-b</m:t></m:r></m:num><m:den><m:r><m:t>2a</m:t></m:r></m:den></m:f></m:oMath>";
 
     [Theory]
-    [InlineData("")]
-    [InlineData("<w:type w:val=\"continuous\"/>")]
-    public void SaveAsPdf_PageBreakBeforeAnEmptySectionBreakAddsNoPage(string secondSectionType) {
+    [InlineData("", "", 3)]
+    [InlineData("<w:type w:val=\"continuous\"/>", "", 3)]
+    [InlineData("", ReviewMarkupQuadraticFormula, 4)]
+    public void SaveAsPdf_PageBreakBeforeAnEmptySectionBreakAddsNoPage(string secondSectionType, string terminatorContent, int pages) {
         const string margins = "<w:pgSz w:w=\"12240\" w:h=\"15840\"/><w:pgMar w:top=\"1440\" w:right=\"1440\" w:bottom=\"1440\" " +
             "w:left=\"1440\" w:header=\"720\" w:footer=\"720\" w:gutter=\"0\"/>";
         string body =
             "<w:p><w:r><w:t>First</w:t></w:r></w:p>" +
             "<w:p><w:r><w:br w:type=\"page\"/></w:r></w:p>" +
-            "<w:p><w:pPr><w:sectPr>" + margins + "</w:sectPr></w:pPr></w:p>" +
+            "<w:p><w:pPr><w:sectPr>" + margins + "</w:sectPr></w:pPr>" + terminatorContent + "</w:p>" +
             "<w:p><w:pPr><w:sectPr>" + secondSectionType + margins + "</w:sectPr></w:pPr><w:r><w:t>Second</w:t></w:r></w:p>" +
             "<w:p><w:r><w:t>Third</w:t></w:r></w:p>";
 
         using WordDocument document = LoadReviewMarkupDocument(body);
         using PdfPigDocument pdf = OpenReviewMarkupPdf(document, WordPdfMarkupView.Final);
-        Assert.Equal(3, pdf.NumberOfPages);
-        Assert.Contains(pdf.GetPage(2).GetWords(), word => word.Text == "Second");
+        // A section break paragraph with an equation keeps the page break before it.
+        Assert.Equal(pages, pdf.NumberOfPages);
+        Assert.Contains(pdf.GetPage(pages - 1).GetWords(), word => word.Text == "Second");
     }
 
     [Theory]

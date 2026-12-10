@@ -309,7 +309,7 @@ internal static partial class PdfWriter {
             for (int i = activeLayers.Count - 1; i >= 0; i--) {
                 sb.Append("EMC\n");
             }
-            ApplyDeferredTextLayers();
+            ApplyDeferredTextLayers(orderWithForegroundImages: true);
             ApplyPageOverlay();
             ReportFreeTextAnnotationDiagnostics();
             BindSvgPageImages();

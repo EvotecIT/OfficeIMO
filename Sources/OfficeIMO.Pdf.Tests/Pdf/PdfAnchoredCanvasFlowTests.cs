@@ -31,4 +31,24 @@ public sealed class PdfAnchoredCanvasFlowTests {
             Assert.Contains("continuation", reopened.Reader.Text(PdfPageSelection.From(reopened.Reader.Pages().Count)));
         }
     }
+
+    [Theory]
+    [InlineData(1U, 2L, true)]
+    [InlineData(3U, 2L, false)]
+    public void ForegroundImagePaintsInZOrderWithAnInFrontOfTextCanvas(uint imageZOrder, long shapeZOrder, bool imageFirst) {
+        byte[] image = OfficeRasterImageEncoder.Encode(new OfficeRasterImage(12, 12, OfficeColor.Red), OfficeImageExportFormat.Png);
+        OfficeShape shape = OfficeShape.Rectangle(40D, 40D);
+        shape.FillColor = OfficeColor.Blue;
+        var front = new PdfPageCanvas().Shape(shape, global::OfficeIMO.OfficeLength.Points(5), global::OfficeIMO.OfficeLength.Points(5));
+        var canvas = new PdfPageCanvas().ForegroundImage(image, 5, 5, 40, 40, zOrder: imageZOrder);
+        canvas.AddItems(new PdfCanvasItem[] { new PdfCanvasInFrontOfTextItem(front.Items, shapeZOrder) });
+        var document = PdfDocument.Create(new PdfCreateOptions { CompressContentStreams = false })
+            .Paragraph(paragraph => paragraph.AddText("Anchor"), style: new PdfParagraphStyle { AnchoredCanvas = new PdfCanvasBlock(canvas.Items) });
+
+        string content = System.Text.Encoding.ASCII.GetString(document.ToBytes());
+        int imageAt = content.IndexOf(" Do", StringComparison.Ordinal);
+        int shapeAt = content.IndexOf("0 0 1 rg", StringComparison.Ordinal);
+        Assert.True(imageAt > 0 && shapeAt > 0);
+        Assert.Equal(imageFirst, imageAt < shapeAt);
+    }
 }

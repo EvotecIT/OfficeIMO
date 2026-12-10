@@ -10,24 +10,30 @@ public partial class Word {
     [Fact]
     public void SaveAsPdf_KeepsAWordWithASlashWholeAtTheLineEnd() {
         // The line has room for "content/" but Word breaks inside a word only after a hyphen or a dash.
-        string text = string.Concat(Enumerable.Repeat("alpha beta gamma ", 4)) +
-            "delta xx content/specific developmentally appropriate words here";
-        using WordDocument document = LoadReviewMarkupDocument("<w:p><w:r><w:t>" + text + "</w:t></w:r></w:p>");
-        using PdfPigDocument pdf = OpenAuditPdf(document);
-        Assert.Contains(pdf.GetPage(1).GetWords(), word => word.Text == "content/specific");
+        var words = ReadCompoundWordLine("content/specific");
+        Assert.Contains(words, word => word.Text == "content/specific");
     }
 
     [Fact]
     public void SaveAsPdf_WrapsACompoundWordAfterItsHyphen() {
         // The line has room for "content-" but not for the whole compound, so Word breaks after the hyphen.
-        string text = string.Concat(Enumerable.Repeat("alpha beta gamma ", 4)) +
-            "delta xx content-specific developmentally appropriate words here";
-        using WordDocument document = LoadReviewMarkupDocument("<w:p><w:r><w:t>" + text + "</w:t></w:r></w:p>");
-        using PdfPigDocument pdf = OpenAuditPdf(document);
-        var words = pdf.GetPage(1).GetWords().ToList();
+        var words = ReadCompoundWordLine("content-specific");
         var head = Assert.Single(words, word => word.Text == "content-");
         var tail = Assert.Single(words, word => word.Text == "specific");
         Assert.True(head.BoundingBox.Bottom > tail.BoundingBox.Top, "The rest of the compound starts the next line.");
+    }
+
+    private static List<UglyToad.PdfPig.Content.Word> ReadCompoundWordLine(string compound) {
+        // Courier advances 7.2 pt at 12 pt, so a Letter or A4 line holds 62 to 65 characters: the 53-character
+        // prefix leaves room for the first 8 characters of the compound but not for all 16.
+        using WordDocument document = WordDocument.Create();
+        WordParagraph paragraph = document.AddParagraph(string.Concat(Enumerable.Repeat("abcde ", 8)) + "wxyz " + compound + " tail");
+        paragraph.FontFamily = "Courier New";
+        paragraph.FontSize = global::OfficeIMO.OfficeLength.Points(12);
+        using var pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions {
+            IncludePageNumbers = false, ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic()
+        }).ToBytes());
+        return pdf.GetPage(1).GetWords().ToList();
     }
 
     [Theory]

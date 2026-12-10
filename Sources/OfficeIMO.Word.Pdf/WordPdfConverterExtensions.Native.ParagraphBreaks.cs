@@ -106,7 +106,8 @@ public static partial class WordPdfConverterExtensions {
         foreach (OfficeXmlNode element in node.DescendantElements()) {
             if (element.IsW("t") || element.IsW("delText") || element.IsW("drawing") || element.IsW("pict") ||
                 element.IsW("object") || element.IsW("sym") || element.IsW("br") || element.IsW("cr") ||
-                element.IsW("fldChar") || element.IsW("fldSimple") || element.IsW("tab") && element.Parent.IsW("r")) return false;
+                element.IsW("fldChar") || element.IsW("fldSimple") || element.IsW("tab") && element.Parent.IsW("r") ||
+                element.Is(WordXml.M, "oMath") || element.Is(WordXml.M, "oMathPara")) return false;
         }
         // A section's own type says how it starts, so the following section's properties decide.
         for (OfficeXmlNode next = node.NextSibling; !next.IsNone; next = next.NextSibling) {
