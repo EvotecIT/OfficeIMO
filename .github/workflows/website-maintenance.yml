@@ -40,5 +40,5 @@ jobs:
       dotnet_version: "10.0.x"
       social-cards: "false"
       powerforge_repository: EvotecIT/PSPublishModule
-      powerforge_ref: 396e00acba04dcaae4c3c95433338f4df65fbc01
+      powerforge_ref: c74dd1d9e69c9300995fc303945fa4cf6cfd558f
       report_artifact_name: powerforge-website-maintenance-reports

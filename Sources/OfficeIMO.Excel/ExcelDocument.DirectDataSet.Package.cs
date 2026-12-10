@@ -191,7 +191,7 @@ namespace OfficeIMO.Excel {
             return true;
         }
 
-        private static string MarkupText(OfficeXmlNode element) => Encoding.UTF8.GetString(element.OuterXml());
+        private static string MarkupText(OfficeXmlNode element) => element.OuterXmlText();
 
         private static bool HasStyledColumn(OfficeXmlNode columns) {
             foreach (OfficeXmlNode column in columns.Children(SpreadsheetNamespaces.SpreadsheetML, "col")) {

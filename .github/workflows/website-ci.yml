@@ -46,7 +46,7 @@ jobs:
       # Three extra Linux jobs share the API docs block with this one.
       apidocs_shards: 4
       powerforge_repository: EvotecIT/PSPublishModule
-      powerforge_ref: 3ae63d59af0954407e5a04c99dfd3ba699f0206c
+      powerforge_ref: c74dd1d9e69c9300995fc303945fa4cf6cfd558f
       report_artifact_name: powerforge-website-reports
 
   website-build-manual:
@@ -70,7 +70,7 @@ jobs:
       # Three extra Linux jobs share the API docs block with this one.
       apidocs_shards: 4
       powerforge_repository: EvotecIT/PSPublishModule
-      powerforge_ref: 3ae63d59af0954407e5a04c99dfd3ba699f0206c
+      powerforge_ref: c74dd1d9e69c9300995fc303945fa4cf6cfd558f
       report_artifact_name: powerforge-website-reports
       pipeline_mode: ci
       credential_mode: standard
