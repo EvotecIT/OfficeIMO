@@ -102,11 +102,12 @@ public abstract class ArchiveWriter : IDisposable, IAsyncDisposable {
             file.Dispose();
             if (volumeSize == 0) {
                 OfficeFileCommit.PublishGuardedFileIfAbsent(staged, target);
+                writer.PublishedPaths = new[] { target };
                 return;
             }
             IReadOnlyList<long>? zipStarts = zipVolumes ? ((ZipArchiveWriter)writer).VolumeStarts : null;
             try {
-                ArchiveVolumeFiles.Publish(staged, target, zipStarts, volumeSize);
+                writer.PublishedPaths = ArchiveVolumeFiles.Publish(staged, target, zipStarts, volumeSize);
             } finally {
                 File.Delete(staged);
             }
@@ -117,6 +118,10 @@ public abstract class ArchiveWriter : IDisposable, IAsyncDisposable {
         };
         return writer;
     }
+
+    /// <summary>The files a writer created by <see cref="Create(string, ArchiveFormat, ArchiveWriterOptions?)"/> published once
+    /// it finished: the destination, or its volumes in order. Empty before then and for stream writers.</summary>
+    public IReadOnlyList<string> PublishedPaths { get; private set; } = Array.Empty<string>();
 
     /// <summary>Adds one file or directory entry.</summary>
     /// <exception cref="NotSupportedException">The entry asks for a member compression the format cannot apply.</exception>

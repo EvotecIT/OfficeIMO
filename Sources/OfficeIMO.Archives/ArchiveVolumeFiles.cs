@@ -13,7 +13,7 @@ internal static class ArchiveVolumeFiles {
 
     /// <summary>Publishes the staged archive as volumes. ZIP volumes start where the writer placed them; byte slices start
     /// every <paramref name="volumeSize"/> bytes. Nothing is left behind when a volume cannot be published.</summary>
-    internal static void Publish(string staged, string target, IReadOnlyList<long>? zipStarts, long volumeSize) {
+    internal static IReadOnlyList<string> Publish(string staged, string target, IReadOnlyList<long>? zipStarts, long volumeSize) {
         long length = new FileInfo(staged).Length;
         bool zip = zipStarts != null;
         var starts = new List<long>();
@@ -56,6 +56,7 @@ internal static class ArchiveVolumeFiles {
             foreach (string name in published) File.Delete(name);
             throw;
         }
+        return Array.AsReadOnly(names);
     }
 
     private static string Name(string target, bool zip, int index, int count) =>
