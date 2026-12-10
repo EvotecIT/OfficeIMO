@@ -396,6 +396,8 @@ namespace OfficeIMO.Word {
                             List<OfficeXmlNode> targetRows = ChildrenW(targetTables[tableIndex].Table, "tr");
                             if (rowIndex >= 0 && rowIndex < targetRows.Count) {
                                 RewriteRowWithTrackedText(targetRows[rowIndex], trackInserted: true, options);
+                                // The row itself is marked inserted too, so rejecting removes it rather than leaving it empty.
+                                MarkRowRevision(targetRows[rowIndex], "ins", options);
                                 rewrittenRows.Add(rowKey);
                             }
                         }

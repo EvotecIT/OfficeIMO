@@ -881,6 +881,39 @@ namespace OfficeIMO.Tests {
             AssertValidRedline(outputPath);
         }
 
+        [Fact]
+        public void CompareStructureRedlineRemovesAnInsertedTableRowOnReject() {
+            string sourcePath = Path.Combine(_directoryWithFiles, "compare_redline_inserted_row_source.docx");
+            using (WordDocument document = WordDocument.Create(sourcePath)) {
+                WordTable table = document.AddTable(1, 1);
+                table.Rows[0].Cells[0].Paragraphs[0].Text = "Kept";
+                document.Save();
+            }
+
+            string targetPath = Path.Combine(_directoryWithFiles, "compare_redline_inserted_row_target.docx");
+            using (WordDocument document = WordDocument.Create(targetPath)) {
+                WordTable table = document.AddTable(2, 1);
+                table.Rows[0].Cells[0].Paragraphs[0].Text = "Kept";
+                table.Rows[1].Cells[0].Paragraphs[0].Text = "New";
+                document.Save();
+            }
+
+            string outputPath = Path.Combine(_directoryWithFiles, "compare_redline_inserted_row_output.docx");
+            WordDocumentComparer.Compare(sourcePath, targetPath, outputPath, new WordComparisonOptions { RevisionAuthor = "OfficeIMO Tests" });
+            AssertValidRedline(outputPath);
+
+            // Rejecting removes the added row rather than leaving it empty.
+            string rejectedPath = Path.Combine(_directoryWithFiles, "compare_redline_inserted_row_rejected.docx");
+            using (WordDocument rejected = WordDocument.Load(outputPath)) {
+                rejected.RejectRevisions();
+                rejected.Save(rejectedPath);
+            }
+            using (var restored = WordprocessingDocument.Open(rejectedPath, false)) {
+                TableRow row = Assert.Single(restored.MainDocumentPart!.Document.Body!.Descendants<TableRow>());
+                Assert.Equal("Kept", row.InnerText);
+            }
+        }
+
         private static void RewriteRedlineTestPart(string path, string partName, Func<string, string> rewrite) {
             using var archive = System.IO.Compression.ZipFile.Open(path, System.IO.Compression.ZipArchiveMode.Update);
             System.IO.Compression.ZipArchiveEntry entry = archive.GetEntry(partName)!;
