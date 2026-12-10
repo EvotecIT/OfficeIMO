@@ -10,7 +10,8 @@ internal sealed class ArchiveLinkPlan {
     private static readonly StringComparer PathComparer = StringComparer.OrdinalIgnoreCase;
     private readonly List<Link> _links = new();
 
-    private readonly record struct Link(string Path, bool Hard, string Target, string Resolved);
+    // Walk is the target joined to the link's folder before any ".." is applied, for the link-traversal check.
+    private readonly record struct Link(string Path, bool Hard, string Target, string Resolved, string Walk);
 
     internal int Count => _links.Count;
 
@@ -24,8 +25,8 @@ internal sealed class ArchiveLinkPlan {
         if (string.IsNullOrEmpty(target) || target!.IndexOf('\0') >= 0)
             throw new ArchiveCorruptionException(format + " " + description + " '" + path + "' has no target.");
         bool hard = kind == ArchiveEntryKind.HardLink;
-        string resolved = hard ? Normalize(target, path) : Resolve(path, target, path);
-        _links.Add(new Link(path, hard, target, resolved));
+        string walk = hard ? target.Replace('\\', '/') : Join(path, target, path);
+        _links.Add(new Link(path, hard, target, Normalize(walk, path), walk));
     }
 
     /// <summary>Checks the recorded links against each other and against the staged files, before publication.</summary>
@@ -39,12 +40,14 @@ internal sealed class ArchiveLinkPlan {
                     throw new IOException("Hard link '" + link.Path + "' must name a file extracted by the same call: " + link.Target);
                 continue;
             }
-            // Resolution walks the target one name at a time, so a path that runs through another link is refused even when
-            // a later ".." would bring it back.
-            string walked = string.Empty;
-            foreach (string part in link.Resolved.Split(new[] { '/' }, StringSplitOptions.RemoveEmptyEntries)) {
-                walked = walked.Length == 0 ? part : walked + "/" + part;
-                if (links.Contains(walked))
+            // The walk follows the target one name at a time, as the filesystem does, so a path that runs through another
+            // link is refused even when a later ".." would bring it back.
+            var walked = new List<string>();
+            foreach (string part in link.Walk.Split('/')) {
+                if (part.Length == 0 || part == ".") continue;
+                if (part == "..") { walked.RemoveAt(walked.Count - 1); continue; }
+                walked.Add(part);
+                if (links.Contains(string.Join("/", walked)))
                     throw new IOException("Symbolic link '" + link.Path + "' points through another link: " + link.Target);
             }
         }
@@ -86,15 +89,14 @@ internal sealed class ArchiveLinkPlan {
         return created.AsReadOnly();
     }
 
-    /// <summary>Resolves a relative symbolic link target from the link's folder, refusing absolute targets and any
-    /// target that leaves the destination.</summary>
-    private static string Resolve(string linkPath, string target, string subject) {
+    /// <summary>Joins a relative symbolic link target to the link's folder, refusing absolute targets.</summary>
+    private static string Join(string linkPath, string target, string subject) {
         string text = target.Replace('\\', '/');
         if (text.StartsWith("/", StringComparison.Ordinal) || text.Length >= 2 && text[1] == ':')
             throw new IOException("Symbolic link '" + subject + "' has an absolute target: " + target);
         int slash = linkPath.LastIndexOf('/');
         string folder = slash < 0 ? string.Empty : linkPath.Substring(0, slash);
-        return Normalize(folder.Length == 0 ? text : folder + "/" + text, subject);
+        return folder.Length == 0 ? text : folder + "/" + text;
     }
 
     private static string Normalize(string path, string subject) {

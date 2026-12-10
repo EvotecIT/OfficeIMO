@@ -84,7 +84,7 @@ internal sealed partial class ZipArchiveWriter : ArchiveWriter {
     /// <inheritdoc />
     internal void AddFile(string path, Stream content, DateTimeOffset? lastWriteTime = null,
         CancellationToken cancellationToken = default) =>
-        AddFile(path, content, lastWriteTime, null, cancellationToken, 0);
+        AddFile(path, content, lastWriteTime, null, cancellationToken, FileAttributes(ArchiveWriteEntry.DefaultFileMode));
 
     /// <summary>Adds one file member with its own compression from the stream's current position to its end. The stream is left open.</summary>
     public void AddFile(string path, Stream content, ArchiveCompression compression, DateTimeOffset? lastWriteTime = null,

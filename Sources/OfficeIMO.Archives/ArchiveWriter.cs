@@ -107,7 +107,7 @@ public abstract class ArchiveWriter : IDisposable, IAsyncDisposable {
             throw new NotSupportedException("Per-entry compression applies to ZIP archives only.");
         ArchiveWriteEntry written = entry;
         CountingStream? counter = null;
-        if (_settings.Progress != null && !entry.IsDirectory && entry.KnownLength == null)
+        if (_settings.Progress != null && entry.Kind == ArchiveEntryKind.File && entry.KnownLength == null)
             written = entry.WithContent(() => counter = new CountingStream(entry.OpenContent()));
         try {
             AddCore(written, cancellationToken);
@@ -128,7 +128,7 @@ public abstract class ArchiveWriter : IDisposable, IAsyncDisposable {
         ArchiveSpillStream? staged = null;
         try {
             ArchiveWriteEntry written = entry;
-            if (!entry.IsDirectory && entry.KnownLength == null) {
+            if (entry.Kind == ArchiveEntryKind.File && entry.KnownLength == null) {
                 staged = new ArchiveSpillStream();
                 using (Stream content = entry.OpenContent()) await content.CopyToAsync(staged, 81920, cancellationToken).ConfigureAwait(false);
                 staged.Position = 0;
@@ -445,13 +445,14 @@ internal sealed class ArchiveWriteBuffer {
         }
     }
 
+    /// <summary>Releases the staged content. The owning writer decides whether to finish first: an entry it refused
+    /// before staging must not be published as an archive without that entry.</summary>
     internal void Dispose() {
         if (_disposed) return;
+        _disposed = true;
         try {
-            if (!_faulted) Finish();
-        } finally {
-            _disposed = true;
             _store.Dispose();
+        } finally {
             if (!_leaveOpen) _destination.Dispose();
         }
     }
