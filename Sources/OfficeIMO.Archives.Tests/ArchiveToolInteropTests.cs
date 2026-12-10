@@ -154,6 +154,41 @@ public sealed class ArchiveToolInteropTests {
     }
 
     [SevenZipToolInteropFact]
+    public void SevenZipAcceptsWrittenAesMembersAndEncryptedHeaders() {
+        using var fixture = new ArchiveFixtures();
+        const string password = "Orbit!Fixture-żółć";
+        const string name = "docs/café.txt";
+        byte[] expected = Encoding.UTF8.GetBytes(string.Concat(Enumerable.Repeat("Encrypted 7z payload.\n", 2500)));
+        byte[] odd = Enumerable.Range(0, 1037).Select(index => (byte)(index * 7)).ToArray();
+        ArchiveWriteEntry[] entries = {
+            ArchiveWriteEntry.File("docs/odd.bin", odd),
+            ArchiveWriteEntry.Directory("docs/empty"),
+            ArchiveWriteEntry.File("docs/zero.txt", Array.Empty<byte>()),
+            ArchiveWriteEntry.File(name, expected)
+        };
+
+        string tool = Environment.GetEnvironmentVariable("OFFICEIMO_7Z_TOOL")!;
+        foreach (ArchiveCompression method in new[] { ArchiveCompression.Stored, ArchiveCompression.Lzma, ArchiveCompression.Lzma2 }) {
+            foreach ((bool solid, bool encryptHeader, bool compressHeader) in new[] {
+                (false, false, false), (true, false, false), (false, true, false), (true, true, true) }) {
+                string profile = method + (solid ? "-solid" : "") + (encryptHeader ? "-encrypted-header" : "") + (compressHeader ? "-compressed" : "");
+                string archive = Path.Combine(fixture.Root, profile + ".7z");
+                string destination = Path.Combine(fixture.Root, profile);
+                TestArchives.Write(ArchiveFormat.SevenZip, archive, entries, new SevenZipArchiveWriterOptions {
+                    Compression = method, Solid = solid, Password = password, EncryptHeader = encryptHeader, CompressHeader = compressHeader
+                });
+                Assert.Contains("Encrypted = +", Run(tool, "l", "-slt", "-p" + password, archive));
+                Run(tool, "t", "-p" + password, archive);
+                Run(tool, "x", "-y", "-p" + password, "-o" + destination, archive);
+                Assert.Equal(odd, File.ReadAllBytes(Path.Combine(destination, "docs/odd.bin")));
+                Assert.Equal(expected, File.ReadAllBytes(Path.Combine(destination, name)));
+                Assert.Empty(File.ReadAllBytes(Path.Combine(destination, "docs/zero.txt")));
+                Assert.True(Directory.Exists(Path.Combine(destination, "docs/empty")));
+            }
+        }
+    }
+
+    [SevenZipToolInteropFact]
     public void CabMsZipLevelsAreReadableThroughAnIndependentExtractor() {
         using var fixture = new ArchiveFixtures();
         byte[] expected = ArchiveDeflateEncoderTests.Sample("text");

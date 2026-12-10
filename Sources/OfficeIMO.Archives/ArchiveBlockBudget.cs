@@ -34,13 +34,14 @@ internal sealed class ArchiveBlockBudget {
         Expanded = nextExpanded;
     }
 
+    internal const long MaximumSevenZipKdfRounds = 1 << 22, MaximumSevenZipKdfBytes = 128L * 1024 * 1024;
+
     internal void ChargeSevenZipKey(int rounds, long bytes) {
-        const long maximumRounds = 1 << 22, maximumBytes = 128L * 1024 * 1024;
         const int maximumKeys = 64;
         ArchiveLimits.Check(_sevenZipKeys + 1, maximumKeys, "MaxSevenZipAesKeyDerivations");
         long nextRounds = _sevenZipKeyRounds, nextBytes = _sevenZipKeyBytes;
-        ArchiveLimits.Add(ref nextRounds, rounds, maximumRounds, "MaxSevenZipAesKdfRounds");
-        ArchiveLimits.Add(ref nextBytes, bytes, maximumBytes, "MaxSevenZipAesKdfBytes");
+        ArchiveLimits.Add(ref nextRounds, rounds, MaximumSevenZipKdfRounds, "MaxSevenZipAesKdfRounds");
+        ArchiveLimits.Add(ref nextBytes, bytes, MaximumSevenZipKdfBytes, "MaxSevenZipAesKdfBytes");
         Charge(0, rounds + bytes);
         _sevenZipKeyRounds = nextRounds;
         _sevenZipKeyBytes = nextBytes;

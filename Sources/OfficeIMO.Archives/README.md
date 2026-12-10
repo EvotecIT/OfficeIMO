@@ -1,6 +1,6 @@
 # OfficeIMO.Archives
 
-OfficeIMO.Archives inventories, verifies, reads and extracts ZIP, 7z, RAR5, qualified legacy RAR, CAB, ordinary MSI, ar, ASCII cpio, ISO 9660 (including UDF and El Torito boot images) and TAR. It reads gzip, Zstandard, xz, lzip, LZ4, bzip2, Unix compress and Brotli as standalone files or TAR wrappers. It also reads standalone LZMA (.lzma) and unencrypted LZMA files within ZIP archives. It creates deterministic ZIP, Copy or LZMA2 7z, MSZIP CAB, ar, cpio, ISO 9660, TAR, gzip, Zstandard, xz, lzip, LZ4, bzip2 and Brotli files, including .tar.gz, .tar.zst, .tar.xz, .tar.lz, .tar.lz4, .tar.bz2 and .tar.br. It also writes WinZip AES-256 ZIP members, updates ZIP archives while preserving retained compressed payloads, and rewrites TAR and 7z archives with added, removed, renamed or replaced members. MSI operations inspect and extract payloads without executing installer actions.
+OfficeIMO.Archives inventories, verifies, reads and extracts ZIP, 7z, RAR5, qualified legacy RAR, CAB, ordinary MSI, ar, ASCII cpio, ISO 9660 (including UDF and El Torito boot images) and TAR. It reads gzip, Zstandard, xz, lzip, LZ4, bzip2, Unix compress and Brotli as standalone files or TAR wrappers. It also reads standalone LZMA (.lzma) and unencrypted LZMA files within ZIP archives. It creates deterministic ZIP, Copy or LZMA2 7z, MSZIP CAB, ar, cpio, ISO 9660, TAR, gzip, Zstandard, xz, lzip, LZ4, bzip2 and Brotli files, including .tar.gz, .tar.zst, .tar.xz, .tar.lz, .tar.lz4, .tar.bz2 and .tar.br. It also writes WinZip AES-256 ZIP members and 7z AES-256 archives, updates ZIP archives while preserving retained compressed payloads, and rewrites TAR and 7z archives with added, removed, renamed or replaced members. MSI operations inspect and extract payloads without executing installer actions.
 
 ## Install
 
@@ -193,7 +193,7 @@ ArchiveEditor.Update("bundle.zip", edits => {
 });
 ```
 
-`ArchiveEditor.Update` edits ZIP, TAR (plain or compressed) and 7z files in place. The result is built beside the archive and replaces it only if the original is unchanged by then; cancellation before that leaves the original in place. Additions and replacements are written with the optional `ArchiveWriterOptions` (or the format's own options class), and the optional `ArchiveReaderOptions` bounds reading the original. TAR and 7z archives are rewritten in the same format: member content, names, modification times and execute bits are kept, while owners, other permission bits and extended attributes are not, and archives holding links or special files, or encrypted 7z content (the 7z writer does not encrypt), are refused.
+`ArchiveEditor.Update` edits ZIP, TAR (plain or compressed) and 7z files in place. The result is built beside the archive and replaces it only if the original is unchanged by then; cancellation before that leaves the original in place. Additions and replacements are written with the optional `ArchiveWriterOptions` (or the format's own options class), and the optional `ArchiveReaderOptions` bounds reading the original. TAR and 7z archives are rewritten in the same format: member content, names, modification times and execute bits are kept, while owners, other permission bits and extended attributes are not, and archives holding links or special files, or encrypted 7z content, are refused.
 
 For ZIP, the callback sees the source central-directory order. Use `Remove` or `Replace` with an original ordinal. Renaming or removing a directory record leaves its descendants' names unchanged. Retained entries use supported ZIP flags and stored, Deflate, or unencrypted bzip2, Zstandard or XZ compression. Stored and Deflate entries may use ZipCrypto or WinZip AES. They keep their compressed payloads, descriptors and entry metadata. Editing adjusts names and ZIP64 coordinates and preserves the declared archive comment. An update refuses to rewrite a ZIP with bytes after the end record and comment. A central-directory signed ZIP requires a separate signing workflow.
 
@@ -522,6 +522,25 @@ The Zstandard and LZ4 writers emit bounded, checksummed frames.
 Set `SevenZipArchiveWriterOptions.CompressHeader` to store the 7z header as an
 LZMA-encoded header, as 7-Zip does by default. Archives with many members or long
 shared path prefixes get noticeably smaller; the output stays deterministic.
+
+Set `Password` to encrypt every data folder with 7z AES-256. Names stay
+listable without the password unless `EncryptHeader` is also set. Each folder
+uses a random IV, so encrypted archives differ on every run.
+
+```csharp
+using (ArchiveWriter sevenZip = ArchiveWriter.Create("private.7z", ArchiveFormat.SevenZip,
+    new SevenZipArchiveWriterOptions {
+        Compression = ArchiveCompression.Lzma2,
+        Password = "correct horse battery staple",
+        EncryptHeader = true,
+        CompressHeader = true
+    })) {
+    sevenZip.Add(readme);
+    sevenZip.Finish();
+}
+using var archive = ArchiveReader.Open("private.7z",
+    new ArchiveReaderOptions { Password = "correct horse battery staple" });
+```
 
 ## Read and extract RAR5 archives
 

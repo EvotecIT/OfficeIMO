@@ -5,8 +5,11 @@ namespace OfficeIMO.Archives;
 /// <summary>Writes the plain 7z signature, stream tables and inline member properties.</summary>
 internal static class SevenZipWriterHeader {
     private static readonly byte[] Signature = { 0x37, 0x7a, 0xbc, 0xaf, 0x27, 0x1c, 0, 4 };
-    internal readonly record struct Member(byte[] Name, bool IsDirectory, long Size, long PackedSize, uint Crc, long FileTime, uint Attributes);
-    internal readonly record struct SolidFolder(long Size, long PackedSize, uint Crc, uint PackedCrc);
+    internal readonly record struct Member(byte[] Name, bool IsDirectory, long Size, long PackedSize, uint Crc, long FileTime, uint Attributes,
+        Encryption? Aes = null);
+    internal readonly record struct SolidFolder(long Size, long PackedSize, uint Crc, uint PackedCrc, Encryption? Aes = null);
+    /// <summary>The AES coder of one folder: its properties and its unpadded output, which feeds the next coder.</summary>
+    internal readonly record struct Encryption(byte[] Properties, long LogicalSize);
 
     internal static MemoryStream Create(IReadOnlyList<Member> members, SevenZipCompressionMethod method,
         SevenZip.LzmaArchiveEncoder? encoder, SolidFolder? solidFolder, CancellationToken token) {
@@ -25,9 +28,11 @@ internal static class SevenZipWriterHeader {
         }
     }
 
-    /// <summary>Writes the header-of-the-header that points at an LZMA-coded plain header stored after the payloads:
-    /// one packed stream at <paramref name="packedOffset"/>, one LZMA folder and the plain header's CRC.</summary>
-    internal static MemoryStream CreateEncoded(long packedOffset, long packedSize, long plainSize, uint plainCrc, int dictionaryBytes) {
+    /// <summary>Writes the header-of-the-header that points at the coded plain header stored after the payloads:
+    /// one packed stream at <paramref name="packedOffset"/>, one folder and the plain header's CRC. The folder is LZMA,
+    /// AES, or AES followed by LZMA.</summary>
+    internal static MemoryStream CreateEncoded(long packedOffset, long packedSize, long plainSize, uint plainCrc, int? dictionaryBytes,
+        Encryption? aes) {
         var output = new MemoryStream();
         using var writer = new BinaryWriter(output, System.Text.Encoding.UTF8, leaveOpen: true);
         writer.Write((byte)0x17); // EncodedHeader
@@ -41,14 +46,12 @@ internal static class SevenZipWriterHeader {
         writer.Write((byte)0x0b); // Folder
         WriteNumber(writer, 1);
         writer.Write((byte)0); // Inline folder descriptors
-        writer.Write((byte)1); // One coder
-        writer.Write((byte)0x23); // Three-byte method ID and one property field.
-        writer.Write((byte)0x03); writer.Write((byte)0x01); writer.Write((byte)0x01);
-        WriteNumber(writer, 5);
-        writer.Write(SevenZip.LzmaArchiveEncoder.ModelProperties);
-        writer.Write((uint)dictionaryBytes);
+        writer.Write((byte)(aes.HasValue && dictionaryBytes.HasValue ? 2 : 1));
+        if (aes is Encryption encryption) WriteAesCoder(writer, encryption);
+        if (dictionaryBytes is int dictionary) WriteLzmaCoder(writer, dictionary);
+        if (aes.HasValue && dictionaryBytes.HasValue) WriteAesBindPair(writer);
         writer.Write((byte)0x0c); // CodersUnPackSize
-        WriteNumber(writer, plainSize);
+        WriteUnpackSize(writer, plainSize, dictionaryBytes.HasValue ? aes : null);
         WriteDefinedDigests(writer);
         writer.Write(plainCrc);
         writer.Write((byte)0); // End UnPackInfo
@@ -92,30 +95,29 @@ internal static class SevenZipWriterHeader {
         WriteNumber(writer, folderCount);
         writer.Write((byte)0); // Inline folder descriptors
         for (int index = 0; index < folderCount; index++) {
-            writer.Write((byte)1); // One coder
+            Encryption? aes = solidFolder.HasValue ? solidFolder.Value.Aes : packed[index].Aes;
+            writer.Write((byte)(aes.HasValue ? 2 : 1));
+            if (aes is Encryption encryption) WriteAesCoder(writer, encryption);
             if (method == SevenZipCompressionMethod.Lzma2) {
                 writer.Write((byte)0x21); // One-byte method ID and one property field.
                 writer.Write((byte)0x21); // LZMA2
                 WriteNumber(writer, 1);
                 writer.Write(encoder!.DictionaryProperty);
             } else if (method == SevenZipCompressionMethod.Lzma) {
-                writer.Write((byte)0x23); // Three-byte method ID and one property field.
-                writer.Write((byte)0x03); writer.Write((byte)0x01); writer.Write((byte)0x01);
-                WriteNumber(writer, 5);
-                writer.Write(SevenZip.LzmaArchiveEncoder.ModelProperties);
-                writer.Write((uint)encoder!.DictionaryBytes);
+                WriteLzmaCoder(writer, encoder!.DictionaryBytes);
             } else {
                 writer.Write((byte)1); // One-byte method ID, one input and one output.
                 writer.Write((byte)0); // Copy
             }
+            if (aes.HasValue) WriteAesBindPair(writer);
         }
         writer.Write((byte)0x0c); // CodersUnPackSize
         if (solidFolder is SolidFolder folder) {
-            WriteNumber(writer, folder.Size);
+            WriteUnpackSize(writer, folder.Size, folder.Aes);
             WriteDefinedDigests(writer);
             writer.Write(folder.Crc);
         } else {
-            foreach (Member member in packed) WriteNumber(writer, member.Size);
+            foreach (Member member in packed) WriteUnpackSize(writer, member.Size, member.Aes);
             WriteDefinedDigests(writer);
             foreach (Member member in packed) writer.Write(member.Crc);
         }
@@ -142,6 +144,34 @@ internal static class SevenZipWriterHeader {
         }
         // A single substream inherits the folder digest.
         writer.Write((byte)0); // End SubStreamsInfo
+    }
+
+    private static void WriteLzmaCoder(BinaryWriter writer, int dictionaryBytes) {
+        writer.Write((byte)0x23); // Three-byte method ID and one property field.
+        writer.Write((byte)0x03); writer.Write((byte)0x01); writer.Write((byte)0x01);
+        WriteNumber(writer, 5);
+        writer.Write(SevenZip.LzmaArchiveEncoder.ModelProperties);
+        writer.Write((uint)dictionaryBytes);
+    }
+
+    /// <summary>Writes the 7zAES coder first, as the reference producer does; its output feeds the following coder.</summary>
+    private static void WriteAesCoder(BinaryWriter writer, Encryption aes) {
+        writer.Write((byte)0x24); // Four-byte method ID and one property field.
+        writer.Write((byte)0x06); writer.Write((byte)0xf1); writer.Write((byte)0x07); writer.Write((byte)0x01);
+        WriteNumber(writer, aes.Properties.Length);
+        writer.Write(aes.Properties);
+    }
+
+    /// <summary>Binds the AES output (coder 0, output 0) to the decoder input (coder 1, input 1).</summary>
+    private static void WriteAesBindPair(BinaryWriter writer) {
+        WriteNumber(writer, 1);
+        WriteNumber(writer, 0);
+    }
+
+    /// <summary>Writes coder output sizes in coder order: the unpadded AES output first, then the folder's decoded size.</summary>
+    private static void WriteUnpackSize(BinaryWriter writer, long size, Encryption? aes) {
+        if (aes is Encryption encryption) WriteNumber(writer, encryption.LogicalSize);
+        WriteNumber(writer, size);
     }
 
     private static void WriteDefinedDigests(BinaryWriter writer) {

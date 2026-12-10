@@ -127,7 +127,7 @@ public static class ArchiveEditor {
         ArchiveFormat format = reader.Format;
         if (format.Container is not (ArchiveContainer.Tar or ArchiveContainer.SevenZip))
             throw new NotSupportedException("ZIP, TAR and 7z archives can be edited, not " + format + ".");
-        // The 7z writer does not encrypt, so a rewrite would leave the protected content readable.
+        // A rewrite would decrypt the members and could leave the protected content readable, so encrypted sources are refused.
         if (reader.HasEncryptedSevenZipFolders)
             throw new NotSupportedException("Encrypted 7z archives cannot be edited, because the rewritten archive would not be encrypted.");
         IReadOnlyList<ArchiveEntry> entries = reader.Entries;

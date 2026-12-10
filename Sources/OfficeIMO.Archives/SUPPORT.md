@@ -29,9 +29,9 @@
 | bzip2 codec | bzip2 | Concatenated nonrandomized members with block and stream checksums. Header levels 1–9, block workspace, compressed input, decoded output and work are bounded. The writer emits one deterministic bzip2 member with a level-selected block-size digit and Huffman codebooks built from the block. `ArchiveFormat.TarBZip2` uses that writer. |
 | `ZipArchiveRecovery.Recover` | ZIP | Opt-in recovery from local headers when the central directory is missing or unusable. Keeps stored and Deflate members whose payload decodes completely and matches its CRC-32, with sizes from the local header, a ZIP64 extra field or a Deflate data descriptor, and writes them to a new deterministic ZIP. Reports recovered members and every skipped input range with its reason. Encrypted members, other methods, stored members sized only by a descriptor, unsafe and duplicate paths are skipped. Extraction limits apply. |
 | `ArchiveWriter.Create` / `Add` / `AddAsync` / `Finish` / `FinishAsync` | ZIP, TAR (plain or compressed), 7z, CAB, ar, cpio, ISO 9660 | One writer for every archive format, chosen by `ArchiveFormat`; TAR compression comes from the format (`TarGZip`, `TarZstandard`, ...). Path writers stage beside the target and publish only when finished; an existing target is refused and an unfinished or failed writer leaves no file. Per-entry compression (`ArchiveWriteEntry.File(..., compression)`) applies to ZIP only. `ArchiveWriteEntry.FromDirectory` lists a folder in ordinal path order and refuses links and reparse points. The format rows below describe each output. |
-| 7z writing (`SevenZipArchiveWriterOptions`) | 7z | Independent streams using Copy, LZMA or LZMA2. Copy is the default. `Solid` groups nonempty files in one checksummed folder of up to 256 MiB. Limits are 200,000 entries, 256 MiB per member, 448 MiB of payload for independent streams and 32 MiB of encoded names. Path creation is atomic. |
+| 7z writing (`SevenZipArchiveWriterOptions`) | 7z | Independent streams using Copy, LZMA or LZMA2. Copy is the default. `Solid` groups nonempty files in one checksummed folder of up to 256 MiB. Limits are 200,000 entries, 256 MiB per member, 448 MiB of payload for independent streams and 32 MiB of encoded names. `Password` adds AES-256 to every data folder and `EncryptHeader` also encrypts the header (see [7z AES writing](#7z-aes-writing)). Unencrypted creation is reproducible. Path creation is atomic. |
 | ZIP writing (`ZipArchiveWriterOptions`) | ZIP | Stored, Deflate, or unencrypted bzip2 (method 12), Zstandard (method 93) or XZ (method 95), with data descriptors and ZIP64 sizes and offsets. Stored and Deflate support optional WinZip AES-256 AE-2. Unencrypted creation is reproducible. |
-| `ArchiveEditor.Update` | ZIP, TAR (plain or compressed), 7z | Adds, removes, renames and replaces members, building the result beside the archive and replacing it only if the original is unchanged. ZIP keeps the compressed bytes of retained members in unsigned single-disk ZIPs whose end record and declared comment reach EOF. TAR and 7z are rewritten in the same format with member content, names, modification times and execute bits; owners, other permission bits and extended attributes are not kept, and archives holding links or special files, or encrypted 7z content (the 7z writer does not encrypt), are refused. |
+| `ArchiveEditor.Update` | ZIP, TAR (plain or compressed), 7z | Adds, removes, renames and replaces members, building the result beside the archive and replacing it only if the original is unchanged. ZIP keeps the compressed bytes of retained members in unsigned single-disk ZIPs whose end record and declared comment reach EOF. TAR and 7z are rewritten in the same format with member content, names, modification times and execute bits; owners, other permission bits and extended attributes are not kept, and archives holding links or special files, or encrypted 7z content, are refused. |
 | CAB writing | CAB | One MSZIP folder, up to 65,535 files, a cabinet size limit of 2,147,483,647 bytes and an uncompressed folder limit of 65,535 × 32 KiB. Relative names up to 255 UTF-8 bytes, DOS timestamps, per-frame checksums, atomic file creation. |
 | ar writing | ar | Flat regular files with BSD inline names when needed. It emits no linker index. |
 | cpio writing (`CpioArchiveWriterOptions`) | cpio | Regular files and directories with newc, crc or odc headers. UID and GID are fixed for reproducible output. |
@@ -279,6 +279,24 @@ key spelling. Passwords are limited to 1,024 UTF-16 code units. Key work counts 
 The [independent AES fixtures](../OfficeIMO.Archives.Tests/Fixtures/IndependentSevenZipAes/README.md)
 cover stored and compressed payloads, solid folders, encrypted headers,
 salt and IV spellings, empty passwords and ciphertext boundaries.
+
+### 7z AES writing
+
+Set `SevenZipArchiveWriterOptions.Password` to encrypt every data folder,
+independent or solid, with 7z AES-256-CBC as the first coder, followed by
+Copy, LZMA or LZMA2. The key is derived once per archive from the password's
+UTF-16LE code units with power 19 (2^19 SHA-256 rounds) and no salt, the
+spelling 7-Zip writes. Each folder starts from its own random 16-byte IV, so
+encrypted archives differ on every run. The last block is zero-filled. Every
+nonempty member keeps its decoded CRC-32, which readers need to detect a
+wrong password. An empty string is a valid password.
+
+Names, sizes and times stay readable unless `EncryptHeader` is also set,
+matching 7-Zip's default. `EncryptHeader` stores the header as an encoded
+header encrypted with AES alone or, with `CompressHeader`, AES followed by
+LZMA, and requires `Password`. Passwords are limited to 124 UTF-16 code units,
+the longest whose power-19 key derivation stays within the reader's 128 MiB
+key-derivation limit. 7-Zip 26.06 tests and extracts these archives.
 
 ### Split volumes and prepended 7z archives
 

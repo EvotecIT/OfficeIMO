@@ -32,7 +32,7 @@ public sealed class ArchiveLifecycleTests {
             Assert.Equal(0x1e4, file.UnixMode);
         }
         using var fixture = new ArchiveFixtures();
-        ArchiveReader.Extract(archive, fixture.Destination, new ArchiveExtractionOptions { RestoreUnixExecutePermissions = true });
+        ArchiveReader.Extract(archive, fixture.Destination, new ArchiveExtractionOptions { UnixPermissions = ArchiveExtractionPermissions.Execute });
         string directory = Path.Combine(fixture.Destination, "docs");
         string filePath = Path.Combine(directory, "hello.txt");
         Assert.Equal("A", File.ReadAllText(filePath));
