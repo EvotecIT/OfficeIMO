@@ -252,7 +252,7 @@ namespace OfficeIMO.Excel {
                     SelectedWorksheetMetadataChildren(WorksheetMetadataRoot, "mergeCells")
                         .SelectMany(group => SelectedWorksheetMetadataChildren(group, "mergeCell")), budget)
                 .Any(merge => ExcelReference.TryParse(merge.Attribute("ref"), out ExcelReference? merged) && merged!.Intersects(range))
-                || InspectMutationPlanElements(EnumerateFormulaCells(), budget).Any(formula =>
+                || InspectMutationPlanElements(FormulaModel.TypedFormulaCandidates(), budget).Any(formula =>
                     formula.FormulaKind is ExcelFormulaKind.Array or ExcelFormulaKind.DataTable
                     && ExcelReference.TryParse(formula.FormulaReference, out ExcelReference? formulaRange) && formulaRange!.Intersects(range))
                 || InspectMutationPlanElements(ExcelPartRef.WorksheetForMetadata(this).PartsOfKind(ExcelPartKind.Pivot), budget)
