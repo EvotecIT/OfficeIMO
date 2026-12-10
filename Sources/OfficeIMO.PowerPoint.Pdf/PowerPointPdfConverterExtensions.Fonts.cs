@@ -5,6 +5,8 @@ using OfficeIMO.Pdf;
 namespace OfficeIMO.PowerPoint.Pdf;
 
 public static partial class PowerPointPdfConverterExtensions {
+    private const double MinimumLayoutPagePoints = 216D;
+
     private static PdfCore.PdfCreateOptions CreatePdfOptions(PptCore.PowerPointDocument presentation, PowerPointPdfExportOptions options) {
         PdfCore.PdfCreateOptions pdfOptions = options.PdfOptions?.Clone() ?? PdfCore.PdfCreateOptions.CreateNeutralOptions();
         pdfOptions.UseContentStreamCompressionByDefault();
@@ -17,7 +19,12 @@ public static partial class PowerPointPdfConverterExtensions {
             throw new ArgumentException("PowerPoint PDF pages place their own margins; PdfOptions margins are not supported.", nameof(options));
         if (explicitPageSize && options.PageLayout == PowerPointPdfPageLayout.Slides)
             throw new ArgumentException("Slide pages take the presentation's slide size; set a PdfOptions page size only for notes or handout pages.", nameof(options));
-        if (!explicitPageSize) {
+        if (explicitPageSize) {
+            // The notes and handout layouts reserve fixed margins and gutters; below three inches nothing fits inside them.
+            PdfCore.PdfPageSize requested = options.PdfOptions!.PageSetup.Size;
+            if (requested.Width.ToPoints() < MinimumLayoutPagePoints || requested.Height.ToPoints() < MinimumLayoutPagePoints)
+                throw new ArgumentException("Notes and handout pages must be at least 3 by 3 inches.", nameof(options));
+        } else {
             pdfOptions.PageSetup.Size = options.PageLayout switch {
                 PowerPointPdfPageLayout.NotesPages => new PdfCore.PdfPageSize(OfficeIMO.OfficeLength.Points(612D), OfficeIMO.OfficeLength.Points(792D)),
                 PowerPointPdfPageLayout.Handouts => new PdfCore.PdfPageSize(OfficeIMO.OfficeLength.Points(792D), OfficeIMO.OfficeLength.Points(612D)),

@@ -36,4 +36,18 @@ public sealed class PowerPointPdfNestedPageSetupTests {
             PageLayout = PowerPointPdfPageLayout.Handouts, PdfOptions = margined
         }));
     }
+
+    [Theory]
+    [InlineData(PowerPointPdfPageLayout.NotesPages)]
+    [InlineData(PowerPointPdfPageLayout.Handouts)]
+    public void ToPdf_RejectsANestedPageSizeTooSmallForTheLayout(PowerPointPdfPageLayout layout) {
+        using PowerPointDocument presentation = PowerPointDocument.Create();
+        presentation.AddSlide().AddTitle("Small");
+        var pdfOptions = new PdfCreateOptions();
+        pdfOptions.PageSetup.Size = new PdfPageSize(OfficeLength.Points(288), OfficeLength.Points(144));
+
+        Assert.Throws<ArgumentException>(() => presentation.ToPdf(new PowerPointPdfExportOptions {
+            PageLayout = layout, PdfOptions = pdfOptions
+        }));
+    }
 }
