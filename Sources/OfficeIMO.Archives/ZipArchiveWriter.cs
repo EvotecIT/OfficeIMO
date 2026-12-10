@@ -42,8 +42,10 @@ public sealed class ZipArchiveWriterOptions : ArchiveWriterOptions {
 internal sealed partial class ZipArchiveWriter : ArchiveWriter {
     private const uint Max32 = 0xFFFFFFFF;
     private const ushort MadeBy = (3 << 8) | 63;
-    private const uint FileAttributes = 0x81A40000; // Unix regular file, rw-r--r--
-    private const uint DirectoryAttributes = 0x41ED0010; // Unix directory, rwxr-xr-x, plus the MS-DOS directory bit
+    // External attributes carry the Unix file type and permission bits in the high word (version made by: Unix).
+    private static uint FileAttributes(int mode) => (uint)(0x8000 | mode) << 16;
+    private static uint DirectoryAttributes(int mode) => (uint)(0x4000 | mode) << 16 | 0x10; // plus the MS-DOS directory bit
+    private static uint LinkAttributes => (uint)(0xA000 | ArchiveWriteEntry.LinkMode) << 16;
 
     private readonly CountingStream _sink;
     private readonly Stream _destination;
@@ -87,13 +89,14 @@ internal sealed partial class ZipArchiveWriter : ArchiveWriter {
     /// <summary>Adds one file member with its own compression from the stream's current position to its end. The stream is left open.</summary>
     public void AddFile(string path, Stream content, ArchiveCompression compression, DateTimeOffset? lastWriteTime = null,
         CancellationToken cancellationToken = default) =>
-        AddFile(path, content, lastWriteTime, Method(compression, nameof(compression)), cancellationToken, 0);
+        AddFile(path, content, lastWriteTime, Method(compression, nameof(compression)), cancellationToken,
+            FileAttributes(ArchiveWriteEntry.DefaultFileMode));
 
     private void AddFile(string path, Stream content, DateTimeOffset? lastWriteTime, ZipCompressionMethod? compression,
-        CancellationToken cancellationToken, int unixExecuteBits) {
+        CancellationToken cancellationToken, uint attributes) {
         ArgumentNullException.ThrowIfNull(content);
         long? length = content.CanSeek ? content.Length - content.Position : null;
-        EntryStream entry = Begin(path, lastWriteTime, compression, length, unixExecuteBits, cancellationToken);
+        EntryStream entry = Begin(path, lastWriteTime, compression, length, attributes, cancellationToken);
         try {
             var buffer = new byte[81920];
             int read;
@@ -122,13 +125,15 @@ internal sealed partial class ZipArchiveWriter : ArchiveWriter {
     }
 
     /// <summary>Adds an explicit directory member, written with a trailing '/'.</summary>
-    internal void AddDirectory(string path, DateTimeOffset? lastWriteTime = null) {
+    internal void AddDirectory(string path, DateTimeOffset? lastWriteTime = null, int mode = ArchiveWriteEntry.DefaultDirectoryMode) {
         ThrowIfUnavailable();
         ArgumentNullException.ThrowIfNull(path);
         string normalized = path.Replace('\\', '/').TrimEnd('/');
         _paths.AddDirectory(normalized);
         byte[] name = Encoding.UTF8.GetBytes(normalized + "/");
-        var record = new CentralRecord(name, Flags(name, false), 0, Dos(lastWriteTime), true, _sink.Position);
+        var record = new CentralRecord(name, Flags(name, false), 0, Dos(lastWriteTime), true, _sink.Position) {
+            ExternalAttributes = DirectoryAttributes(mode)
+        };
         record.Complete(0, 0, 0);
         try { WriteLocalHeader(record); }
         catch { _faulted = true; throw; }
@@ -138,11 +143,18 @@ internal sealed partial class ZipArchiveWriter : ArchiveWriter {
     /// <summary>Adds one described entry.</summary>
     private protected override void AddCore(ArchiveWriteEntry entry, CancellationToken cancellationToken) {
         ArgumentNullException.ThrowIfNull(entry);
-        if (entry.IsDirectory) { AddDirectory(entry.Path, entry.LastWriteTime); return; }
+        if (entry.IsDirectory) { AddDirectory(entry.Path, entry.LastWriteTime, entry.Mode); return; }
         ThrowIfUnavailable();
+        if (entry.Kind == ArchiveEntryKind.HardLink) entry.ThrowIfLink("ZIP");
+        if (entry.Kind == ArchiveEntryKind.SymbolicLink) {
+            // Info-ZIP convention: a stored member whose content is the target text and whose Unix type is a link.
+            using var target = new MemoryStream(Encoding.UTF8.GetBytes(entry.LinkTarget!), writable: false);
+            AddFile(entry.Path, target, entry.LastWriteTime, ZipCompressionMethod.Stored, cancellationToken, LinkAttributes);
+            return;
+        }
         ZipCompressionMethod? method = entry.Compression is { } compression ? Method(compression, nameof(entry)) : null;
         using Stream content = entry.OpenContent();
-        AddFile(entry.Path, content, entry.LastWriteTime, method, cancellationToken, entry.UnixExecuteBits);
+        AddFile(entry.Path, content, entry.LastWriteTime, method, cancellationToken, FileAttributes(entry.Mode));
     }
 
     /// <summary>Writes the central directory and end records. Further additions are rejected. Dispose also finishes.</summary>
@@ -189,7 +201,7 @@ internal sealed partial class ZipArchiveWriter : ArchiveWriter {
     }
 
     private EntryStream Begin(string path, DateTimeOffset? lastWriteTime, ZipCompressionMethod? compression, long? knownLength,
-        int unixExecuteBits = 0, CancellationToken cancellationToken = default) {
+        uint? attributes = null, CancellationToken cancellationToken = default) {
         ThrowIfUnavailable();
         ArgumentNullException.ThrowIfNull(path);
         ZipCompressionMethod method = compression ?? Method(_options.Compression, nameof(compression));
@@ -200,7 +212,9 @@ internal sealed partial class ZipArchiveWriter : ArchiveWriter {
         byte[] name = Encoding.UTF8.GetBytes(normalized);
         if (name.Length > 0xFFFF) throw new ArgumentException("The member name exceeds 65,535 UTF-8 bytes.", nameof(path));
         if (knownLength == 0) method = ZipCompressionMethod.Stored;
-        var record = new CentralRecord(name, Flags(name, _options.UseDataDescriptors), (ushort)method, Dos(lastWriteTime), false, _sink.Position) { UnixExecuteBits = unixExecuteBits };
+        var record = new CentralRecord(name, Flags(name, _options.UseDataDescriptors), (ushort)method, Dos(lastWriteTime), false, _sink.Position) {
+            ExternalAttributes = attributes ?? FileAttributes(ArchiveWriteEntry.DefaultFileMode)
+        };
         if (_aesPassword != null) {
             record.Aes = true;
             record.Flags |= 1;
@@ -303,7 +317,7 @@ internal sealed partial class ZipArchiveWriter : ArchiveWriter {
             .UInt16(record.HeaderMethod).UInt16(record.Time).UInt16(record.Date).UInt32(record.Crc32)
             .UInt32(record.Zip64 ? Max32 : (uint)record.Compressed).UInt32(record.Zip64 ? Max32 : (uint)record.Uncompressed)
             .UInt16((ushort)record.Name.Length).UInt16((ushort)((extra == 0 ? 0 : extra + 4) + record.AesExtraSize)).UInt16(0).UInt16(0).UInt16(0)
-            .UInt32(record.IsDirectory ? DirectoryAttributes : FileAttributes | ((uint)record.UnixExecuteBits << 16)).UInt32(offset64 ? Max32 : (uint)record.Offset)
+            .UInt32(record.ExternalAttributes).UInt32(offset64 ? Max32 : (uint)record.Offset)
             .Bytes(record.Name);
         if (extra != 0) {
             writer.UInt16(1).UInt16((ushort)extra);
@@ -369,7 +383,7 @@ internal sealed partial class ZipArchiveWriter : ArchiveWriter {
         internal ushort Time { get; }
         internal ushort Date { get; }
         internal bool IsDirectory { get; }
-        internal int UnixExecuteBits { get; set; }
+        internal uint ExternalAttributes { get; set; }
         internal long Offset { get; }
         internal long DataStart { get; set; }
         internal bool Zip64 { get; set; }

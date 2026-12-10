@@ -8,7 +8,7 @@ public sealed class SevenZipArchiveWriterTests {
         ArchiveWriteEntry[] entries = {
             ArchiveWriteEntry.Directory("tree/empty-dir/", stamp),
             ArchiveWriteEntry.File("tree/empty-file.txt", Array.Empty<byte>(), stamp),
-            ArchiveWriteEntry.File("tree/café.bin", () => new MemoryStream(payload, writable: false), stamp, unixExecuteBits: 0x40)
+            ArchiveWriteEntry.File("tree/café.bin", () => new MemoryStream(payload, writable: false), stamp, unixMode: 0x1E4)
         };
 
         using var first = new MemoryStream();

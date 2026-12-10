@@ -11,7 +11,8 @@ internal static partial class ArchiveExtractor {
         ref long total, CancellationToken token) {
         var directories = new List<(string Path, DateTimeOffset? LastWriteTime)>();
         foreach (var (entry, path) in tar.SelectFiles(limits, token, rejectLinks: true,
-                     (member, path) => directories.Add((path, member.LastWriteTime)))) {
+                     (member, path) => directories.Add((path, member.LastWriteTime)),
+                     (member, path) => limits.LinkPlan.Add(limits.Links, path, member.Kind, member.LinkTarget, "TAR"))) {
             token.ThrowIfCancellationRequested();
             using var payload = entry.OpenPayload(tar.Stream, token);
             WriteStream(staging, path, payload, entry.Length, limits, files, ref total, token);

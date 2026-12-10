@@ -38,9 +38,11 @@ internal sealed partial class Rar5Archive {
         ReadSelectedPayloads(plan, (ordinal, data) => consume(_members[ordinal].Path, data), token);
     }
 
-    /// <summary>Preflights the complete selection before asking the staging consumer to create files.</summary>
-    internal void CopySelection(Action<string, long, DateTimeOffset?, Action<Stream>> stage, Action<string> directory, CancellationToken token) {
-        ReadSelection plan = PlanSelectedMembers(_limits.Entry, token);
+    /// <summary>Preflights the complete selection before asking the staging consumer to create files. Selected symbolic
+    /// and hard links go to the optional link consumer (path, kind, target); without one they fail as unreadable.</summary>
+    internal void CopySelection(Action<string, long, DateTimeOffset?, Action<Stream>> stage, Action<string> directory, CancellationToken token,
+        Action<string, ArchiveEntryKind, string>? link = null) {
+        ReadSelection plan = PlanSelectedMembers(_limits.Entry, token, link);
         AdmitSelection(plan, token);
         CopySelectedPayloads(plan, (ordinal, copy) => {
             Member member = _members[ordinal];
@@ -55,12 +57,17 @@ internal sealed partial class Rar5Archive {
         token.ThrowIfCancellationRequested();
     }
 
-    private ReadSelection PlanSelectedMembers(long maxEntryBytes, CancellationToken token) {
+    private ReadSelection PlanSelectedMembers(long maxEntryBytes, CancellationToken token,
+        Action<string, ArchiveEntryKind, string>? link = null) {
         var selected = new List<int>();
         long total = 0;
         foreach (Member member in _members) {
             token.ThrowIfCancellationRequested();
             if (member.Kind == ArchiveEntryKind.Directory || !_limits.Select(member.Path)) continue;
+            if (link != null && member.Kind is ArchiveEntryKind.SymbolicLink or ArchiveEntryKind.HardLink) {
+                link(member.Path, member.Kind, member.Extras.Redirection!.Target);
+                continue;
+            }
             CheckReadable(member);
             ArchiveLimits.Check(member.Fields.Size, maxEntryBytes, nameof(ArchiveExtractionOptions.MaxEntryBytes));
             ArchiveLimits.Add(ref total, member.Fields.Size, _limits.Expanded, nameof(ArchiveExtractionOptions.MaxExpandedBytes));

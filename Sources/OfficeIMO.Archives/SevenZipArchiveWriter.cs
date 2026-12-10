@@ -149,9 +149,13 @@ internal sealed class SevenZipArchiveWriter : ArchiveWriter {
         int buffered = 0;
         uint folderCrc = OfficeCrc32.Begin();
         token.ThrowIfCancellationRequested();
-        foreach (ArchiveWriteEntry entry in entries) {
+        foreach (ArchiveWriteEntry item in entries) {
             token.ThrowIfCancellationRequested();
-            ArgumentNullException.ThrowIfNull(entry);
+            ArgumentNullException.ThrowIfNull(item);
+            if (item.Kind == ArchiveEntryKind.HardLink) item.ThrowIfLink("7z");
+            // A symbolic link is a file whose content is the target text and whose Unix type says link, as p7zip writes it.
+            ArchiveWriteEntry entry = item.Kind == ArchiveEntryKind.SymbolicLink
+                ? item.WithContent(() => new MemoryStream(Encoding.UTF8.GetBytes(item.LinkTarget!), writable: false)) : item;
             ArchiveLimits.Check(members.Count + 1, MaxEntries, "MaxEntryCount");
             string path = entry.IsDirectory ? paths.AddDirectory(entry.Path.TrimEnd('/', '\\')) : paths.Add(entry.Path);
             byte[] name = NameEncoding.GetBytes(path);
@@ -166,7 +170,7 @@ internal sealed class SevenZipArchiveWriter : ArchiveWriter {
             ArchiveLimits.Check(payloads.Length, MaxPayloadBytes, "MaxPackedBytes");
             expanded += size;
             members.Add(new SevenZipWriterHeader.Member(name, entry.IsDirectory, size, solid ? 0 : payloads.Length - start, crc,
-                fileTime, entry.UnixExecuteBits));
+                fileTime, Attributes(entry)));
         }
         if (!solid || expanded == 0) return (members, null);
         if (encoder != null) FinishFolder(payloads, encoder, buffer, ref buffered, token);
@@ -174,6 +178,13 @@ internal sealed class SevenZipArchiveWriter : ArchiveWriter {
         uint decodedCrc = OfficeCrc32.Complete(folderCrc);
         uint packedCrc = encoder == null ? decodedCrc : ComputePackedCrc(payloads, buffer, token);
         return (members, new SevenZipWriterHeader.SolidFolder(expanded, payloads.Length, decodedCrc, packedCrc));
+    }
+
+    /// <summary>Windows attributes in the low word, with the Unix extension flag (0x8000) and the Unix type and mode above.</summary>
+    private static uint Attributes(ArchiveWriteEntry entry) {
+        int type = entry.Kind switch { ArchiveEntryKind.Directory => 0x4000, ArchiveEntryKind.SymbolicLink => 0xA000, _ => 0x8000 };
+        uint windows = entry.IsDirectory ? 0x10u : 0x20u;
+        return (uint)(type | entry.Mode) << 16 | 0x8000u | windows;
     }
 
     private static (long Size, uint Crc) StageFile(ArchiveWriteEntry entry, Stream destination, byte[] buffer, long aggregateRemaining,

@@ -13,11 +13,28 @@ internal static partial class ArchiveExtractor {
         string target = StagingPath(staging, path);
         if (FilesystemTime(lastWriteTime) is DateTime time) File.SetLastWriteTimeUtc(target, time);
 #if NET6_0_OR_GREATER
-        if (limits.RestoreUnixExecutePermissions && unixMode.HasValue && !OperatingSystem.IsWindows()) {
+        if (limits.UnixPermissions != ArchiveExtractionPermissions.None && unixMode.HasValue && !OperatingSystem.IsWindows()) {
             const UnixFileMode execute = UnixFileMode.UserExecute | UnixFileMode.GroupExecute | UnixFileMode.OtherExecute;
-            File.SetUnixFileMode(target, (File.GetUnixFileMode(target) & ~execute) | ((UnixFileMode)unixMode.Value & execute));
+            // Setuid, setgid and sticky bits are never applied.
+            UnixFileMode applied = limits.UnixPermissions == ArchiveExtractionPermissions.All ? (UnixFileMode)0x1FF : execute;
+            File.SetUnixFileMode(target, (File.GetUnixFileMode(target) & ~applied) | ((UnixFileMode)unixMode.Value & applied));
         }
 #endif
+    }
+
+    /// <summary>Reads a link target stored as member content, within the path length limit.</summary>
+    private static string ReadLinkTarget(Stream payload, long length, ArchiveLimits limits, CancellationToken token) {
+        ArchiveLimits.Check(length, 4L * limits.PathLength, nameof(ArchiveExtractionOptions.MaxPathLength));
+        var bytes = new byte[length];
+        int read = 0;
+        while (read < bytes.Length) {
+            token.ThrowIfCancellationRequested();
+            int count = payload.Read(bytes, read, bytes.Length - read);
+            if (count == 0) throw new ArchiveCorruptionException("A link target is shorter than its declared size.");
+            read += count;
+        }
+        if (payload.ReadByte() != -1) throw new ArchiveCorruptionException("A link target is longer than its declared size.");
+        return System.Text.Encoding.UTF8.GetString(bytes);
     }
 
     private static DateTime? FilesystemTime(DateTimeOffset? timestamp) {

@@ -14,7 +14,7 @@ public sealed class ArchiveLifecycleTests {
         var entries = new[] {
             ArchiveWriteEntry.Directory("docs", time),
             ArchiveWriteEntry.Directory("docs/empty", time),
-            ArchiveWriteEntry.File("docs/hello.txt", new byte[] { 65 }, time, unixExecuteBits: 0x40)
+            ArchiveWriteEntry.File("docs/hello.txt", new byte[] { 65 }, time, unixMode: 0x1E4)
         };
         using var archive = new MemoryStream();
         if (format.StartsWith("zip", StringComparison.Ordinal)) TestArchives.Write(ArchiveFormat.Zip, archive, entries);

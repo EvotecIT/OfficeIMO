@@ -33,12 +33,26 @@ internal static partial class ArchiveExtractor {
         long stagedBytes = total;
         using var archive = SevenZipArchive.Open(source, limits, token);
         var selected = new List<SevenZipArchiveEntry>();
+        Func<SevenZipArchiveEntry, bool>? select = null;
+        if (limits.Links != ArchiveExtractionLinks.Refuse) {
+            // Links leave the file selection; their targets are the member content, read separately.
+            var links = archive.List().Where(entry => entry.Kind == ArchiveEntryKind.SymbolicLink && limits.Select(entry.RelativePath))
+                .ToDictionary(entry => entry.RelativePath, StringComparer.Ordinal);
+            select = entry => !links.ContainsKey(entry.RelativePath) && limits.Select(entry.RelativePath);
+            if (links.Count != 0) {
+                archive.Read((path, bytes, offset, length) => {
+                    ArchiveLimits.Check(length, 4L * limits.PathLength, nameof(ArchiveExtractionOptions.MaxPathLength));
+                    limits.LinkPlan.Add(limits.Links, path, ArchiveEntryKind.SymbolicLink,
+                        System.Text.Encoding.UTF8.GetString(bytes, offset, length), "7z");
+                }, token, entry => links.ContainsKey(entry.RelativePath), allowSymbolicLinks: true);
+            }
+        }
         archive.ExtractTo(entry => {
             ArchiveLimits.Add(ref stagedBytes, entry.Length, limits.Expanded, nameof(ArchiveExtractionOptions.MaxExpandedBytes));
             Record(files, new ExtractedArchiveFile(entry.RelativePath, entry.Length), limits);
             selected.Add(entry);
             return OpenStagedArchiveFile(staging, entry.RelativePath);
-        }, token);
+        }, token, select);
         foreach (SevenZipArchiveEntry entry in selected) {
             token.ThrowIfCancellationRequested();
             ApplyFileMetadata(staging, entry.RelativePath, entry.LastWriteTime, entry.UnixMode, limits);

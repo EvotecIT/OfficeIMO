@@ -17,7 +17,7 @@ public sealed class SevenZipSolidWriterTests {
             ArchiveWriteEntry.File("b-empty.bin", Array.Empty<byte>()),
             ArchiveWriteEntry.Directory("tree"),
             ArchiveWriteEntry.File("tree/Café.bin", () => new ZipArchiveWriterTests.NonSeekableStream(second), stamp,
-                unixExecuteBits: 0x40),
+                unixMode: 0x1E4),
             ArchiveWriteEntry.File("d-empty.bin", Array.Empty<byte>()),
             ArchiveWriteEntry.File("a-tail.bin", third)
         };

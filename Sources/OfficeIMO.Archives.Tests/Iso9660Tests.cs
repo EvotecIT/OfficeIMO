@@ -311,7 +311,7 @@ public sealed class Iso9660Tests {
 
     internal static ArchiveWriteEntry[] WriterEntries() => new[] {
         ArchiveWriteEntry.Directory("empty"),
-        ArchiveWriteEntry.File("docs/Résumé.txt", Encoding.UTF8.GetBytes("ISO interop\n"), unixExecuteBits: 0x49),
+        ArchiveWriteEntry.File("docs/Résumé.txt", Encoding.UTF8.GetBytes("ISO interop\n"), unixMode: 0x1ED),
         ArchiveWriteEntry.File("docs/resume-long.txt", Array.Empty<byte>()),
         ArchiveWriteEntry.File("docs/resume-longer.txt", Encoding.UTF8.GetBytes("level-one collision\n")),
         ArchiveWriteEntry.File("docs/" + new string('n', 248) + "é.txt", Encoding.UTF8.GetBytes("extended name\n"))

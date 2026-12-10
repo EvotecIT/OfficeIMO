@@ -163,6 +163,7 @@ internal static partial class ArchiveExtractor {
             var files = new List<ExtractedArchiveFile>();
             long total = extract(staging, files);
             cancellationToken.ThrowIfCancellationRequested();
+            limits.LinkPlan.Validate(files);
             ArchivePaths.RejectLinks(destination);
             if (limits.Overwrite != ArchiveExtractionOverwrite.Fail && Directory.Exists(destination)
                 && Directory.EnumerateFileSystemEntries(destination).Any()) {
@@ -172,14 +173,17 @@ internal static partial class ArchiveExtractor {
                     total -= files.Where(file => kept.Contains(file.RelativePath)).Sum(file => file.Length);
                     files.RemoveAll(file => kept.Contains(file.RelativePath));
                 }
+                IReadOnlyList<string> merged = limits.LinkPlan.Create(destination, files, limits.Overwrite, cancellationToken);
                 return new ArchiveExtractionResult(format, Array.AsReadOnly(files.OrderBy(file => file.RelativePath, StringComparer.Ordinal).ToArray()),
-                    total, limits.Operation.Usage, skipped);
+                    total, limits.Operation.Usage, skipped, merged);
             }
             CheckDestination(destination);
             if (Directory.Exists(destination)) Directory.Delete(destination, recursive: false);
             OfficeFileCommit.MoveDirectory(staging, destination);
             staging = string.Empty;
-            return new ArchiveExtractionResult(format, Array.AsReadOnly(files.OrderBy(file => file.RelativePath, StringComparer.Ordinal).ToArray()), total, limits.Operation.Usage);
+            IReadOnlyList<string> links = limits.LinkPlan.Create(destination, files, limits.Overwrite, cancellationToken);
+            return new ArchiveExtractionResult(format, Array.AsReadOnly(files.OrderBy(file => file.RelativePath, StringComparer.Ordinal).ToArray()),
+                total, limits.Operation.Usage, links: links);
         } catch (OfficeCabinetException exception) {
             throw limits.Translate(exception);
         } finally {

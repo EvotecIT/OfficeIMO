@@ -3,7 +3,10 @@ namespace OfficeIMO.Archives;
 /// <summary>Enumerates a source folder into archive entries in ordinal path order.</summary>
 internal static class ArchiveWriteSource {
     internal static List<ArchiveWriteEntry> FromDirectory(string sourceDirectory, bool preserveFileTimes,
-        bool preserveUnixExecutePermissions, string? archiveDirectory, CancellationToken token) {
+        bool preserveUnixPermissions, string? archiveDirectory, bool storeSymbolicLinks, CancellationToken token) {
+#if !NET6_0_OR_GREATER
+        if (storeSymbolicLinks) throw new PlatformNotSupportedException("Storing symbolic links needs .NET 6 or later.");
+#endif
         ArgumentException.ThrowIfNullOrWhiteSpace(sourceDirectory);
         string root = Path.GetFullPath(sourceDirectory);
         if (!Directory.Exists(root)) throw new DirectoryNotFoundException("The source directory does not exist: " + sourceDirectory);
@@ -24,27 +27,45 @@ internal static class ArchiveWriteSource {
             foreach (string child in Directory.EnumerateFileSystemEntries(directory)) {
                 token.ThrowIfCancellationRequested();
                 var info = new FileInfo(child);
-                if ((info.Attributes & FileAttributes.ReparsePoint) != 0)
-                    throw new IOException("Archive sources must not contain symbolic links or reparse points: " + child);
                 string relative = prefix + child.Substring(root.Length).TrimStart(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar)
                     .Replace(Path.DirectorySeparatorChar, '/');
                 DateTimeOffset? time = preserveFileTimes ? new DateTimeOffset(info.LastWriteTimeUtc, TimeSpan.Zero) : null;
+                if ((info.Attributes & FileAttributes.ReparsePoint) != 0) {
+                    // A symbolic link is recorded as a link and never followed, so the walk cannot leave the source folder.
+                    string? target = storeSymbolicLinks ? LinkTarget(info) : null;
+                    if (target == null) throw new IOException(storeSymbolicLinks
+                        ? "Archive sources must not contain reparse points other than symbolic links: " + child
+                        : "Archive sources must not contain symbolic links or reparse points: " + child);
+                    entries.Add((relative, ArchiveWriteEntry.SymbolicLink(relative, target.Replace(Path.DirectorySeparatorChar, '/'), time)));
+                    continue;
+                }
+                int? mode = preserveUnixPermissions ? UnixMode(child) : null;
                 if ((info.Attributes & FileAttributes.Directory) != 0) {
-                    entries.Add((relative + "/", ArchiveWriteEntry.Directory(relative, time)));
+                    entries.Add((relative + "/", ArchiveWriteEntry.Directory(relative, time, mode)));
                     pending.Push(child);
                 } else {
                     string file = child;
-                    int executeBits = 0;
-#if NET6_0_OR_GREATER
-                    if (preserveUnixExecutePermissions && !OperatingSystem.IsWindows())
-                        executeBits = (int)File.GetUnixFileMode(file) & 0x49;
-#endif
                     entries.Add((relative, ArchiveWriteEntry.File(relative,
-                        () => new FileStream(file, FileMode.Open, FileAccess.Read, FileShare.Read), time, executeBits)));
+                        () => new FileStream(file, FileMode.Open, FileAccess.Read, FileShare.Read), time, mode)));
                 }
             }
         }
         return entries.OrderBy(item => item.Path, StringComparer.Ordinal).Select(item => item.Entry).ToList();
+    }
+
+    private static int? UnixMode(string path) {
+#if NET6_0_OR_GREATER
+        if (!OperatingSystem.IsWindows()) return (int)File.GetUnixFileMode(path) & 0xFFF;
+#endif
+        return null;
+    }
+
+    private static string? LinkTarget(FileInfo info) {
+#if NET6_0_OR_GREATER
+        return info.LinkTarget;
+#else
+        return null;
+#endif
     }
 
 }

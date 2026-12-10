@@ -147,6 +147,10 @@ internal static partial class ZipArchiveContent {
     internal static int? UnixMode(OfficeArchiveSafety.ZipCentralDirectoryRecord record) =>
         (record.MadeBy >> 8) is 3 or 19 ? (int)((record.ExternalAttributes >> 16) & 0xFFF) : null;
 
+    /// <summary>Whether a Unix-made member's mode marks it as a symbolic link whose content is the target.</summary>
+    internal static bool IsSymbolicLink(OfficeIMO.Core.Internal.OfficeArchiveSafety.ZipCentralDirectoryRecord record) =>
+        (record.MadeBy >> 8) is 3 or 19 && (record.ExternalAttributes >> 16 & 0xF000) == 0xA000;
+
     internal static void Charge(OfficeArchiveSafety.ZipCentralDirectoryRecord record, ArchiveLimits limits, ref long work) {
         long next = work;
         long charge = Work(record);

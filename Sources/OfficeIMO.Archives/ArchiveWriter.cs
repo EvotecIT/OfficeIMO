@@ -381,13 +381,13 @@ internal sealed class ArchiveWriteBuffer {
     internal void Add(ArchiveWriteEntry entry, CancellationToken token) {
         ThrowIfUnavailable();
         ArgumentNullException.ThrowIfNull(entry);
-        if (entry.IsDirectory) {
+        if (entry.Kind != ArchiveEntryKind.File) {
             Stage(token, () => entry);
             return;
         }
         Stage(token, () => {
             using Stream content = entry.OpenContent();
-            return Copy(entry.Path, content, entry.LastWriteTime, entry.UnixExecuteBits, token);
+            return entry.WithContent(Copy(entry.Path, content, token));
         });
     }
 
@@ -395,7 +395,7 @@ internal sealed class ArchiveWriteBuffer {
         ThrowIfUnavailable();
         ArgumentNullException.ThrowIfNull(path);
         ArgumentNullException.ThrowIfNull(content);
-        Stage(token, () => Copy(path, content, lastWriteTime, 0, token));
+        Stage(token, () => ArchiveWriteEntry.File(path, Copy(path, content, token), lastWriteTime));
     }
 
     private void Stage(CancellationToken token, Func<ArchiveWriteEntry> stage) {
@@ -408,8 +408,8 @@ internal sealed class ArchiveWriteBuffer {
         }
     }
 
-    private ArchiveWriteEntry Copy(string path, Stream content, DateTimeOffset? lastWriteTime, int unixExecuteBits,
-        CancellationToken token) {
+    /// <summary>Copies content into the private store and returns a factory that reads it back.</summary>
+    private Func<Stream> Copy(string path, Stream content, CancellationToken token) {
         if (_checkSizes != null && content.CanSeek) {
             long remaining = content.Length - content.Position;
             if (remaining < 0) throw new IOException("An archive member starts beyond the end of its stream: " + path);
@@ -427,7 +427,7 @@ internal sealed class ArchiveWriteBuffer {
             _store.Write(buffer, 0, read);
         }
         token.ThrowIfCancellationRequested();
-        return ArchiveWriteEntry.File(path, () => new StagedReadStream(_store, start, length), lastWriteTime, unixExecuteBits);
+        return () => new StagedReadStream(_store, start, length);
     }
 
     internal bool Faulted => _faulted;

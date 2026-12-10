@@ -5,7 +5,7 @@ namespace OfficeIMO.Archives;
 /// <summary>Writes the plain 7z signature, stream tables and inline member properties.</summary>
 internal static class SevenZipWriterHeader {
     private static readonly byte[] Signature = { 0x37, 0x7a, 0xbc, 0xaf, 0x27, 0x1c, 0, 4 };
-    internal readonly record struct Member(byte[] Name, bool IsDirectory, long Size, long PackedSize, uint Crc, long FileTime, int ExecuteBits);
+    internal readonly record struct Member(byte[] Name, bool IsDirectory, long Size, long PackedSize, uint Crc, long FileTime, uint Attributes);
     internal readonly record struct SolidFolder(long Size, long PackedSize, uint Crc, uint PackedCrc);
 
     internal static MemoryStream Create(IReadOnlyList<Member> members, SevenZipCompressionMethod method,
@@ -175,11 +175,7 @@ internal static class SevenZipWriterHeader {
         writer.Write((byte)0x15); // WinAttributes
         WriteNumber(writer, 2 + members.Count * 4L);
         WriteInlineDefined(writer);
-        foreach (Member member in members) {
-            uint mode = (uint)(member.IsDirectory ? 0x41ed : 0x81a4 | member.ExecuteBits);
-            uint attributes = member.IsDirectory ? 0x10u : 0x20u;
-            writer.Write((mode << 16) | 0x8000u | attributes);
-        }
+        foreach (Member member in members) writer.Write(member.Attributes);
         writer.Write((byte)0); // End FilesInfo
     }
 
