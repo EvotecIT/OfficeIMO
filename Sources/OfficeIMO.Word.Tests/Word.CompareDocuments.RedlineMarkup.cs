@@ -818,6 +818,69 @@ namespace OfficeIMO.Tests {
             }
         }
 
+        [Fact]
+        public void CompareStructureRedlineKeepsATableTheOriginalHadWhenANewContentControlWrapsIt() {
+            const string Table = "<w:tbl><w:tblPr/><w:tblGrid><w:gridCol w:w=\"2000\"/></w:tblGrid><w:tr><w:tc><w:p/></w:tc></w:tr></w:tbl>";
+            string sourcePath = Path.Combine(_directoryWithFiles, "compare_redline_control_existing_table_source.docx");
+            using (WordDocument document = WordDocument.Create(sourcePath)) {
+                document.AddParagraph("Intro");
+                document.Save();
+            }
+            RewriteRedlineTestPart(sourcePath, "word/document.xml", xml => xml.Replace("</w:p>", "</w:p>" + Table));
+
+            string targetPath = Path.Combine(_directoryWithFiles, "compare_redline_control_existing_table_target.docx");
+            using (WordDocument document = WordDocument.Create(targetPath)) {
+                document.AddParagraph("Intro");
+                document.Save();
+            }
+            // The edited document wraps the same empty table, with a new caption, in a content control.
+            RewriteRedlineTestPart(targetPath, "word/document.xml", xml => xml.Replace("</w:p>", "</w:p><w:sdt><w:sdtPr><w:id w:val=\"8\"/></w:sdtPr><w:sdtContent>" +
+                "<w:p><w:r><w:t>Prices</w:t></w:r></w:p>" + Table + "</w:sdtContent></w:sdt>"));
+
+            string outputPath = Path.Combine(_directoryWithFiles, "compare_redline_control_existing_table_output.docx");
+            WordDocumentComparer.Compare(sourcePath, targetPath, outputPath, new WordComparisonOptions { RevisionAuthor = "OfficeIMO Tests" });
+            AssertValidRedline(outputPath);
+
+            // Rejecting removes the new caption and keeps the table the original had.
+            string rejectedPath = Path.Combine(_directoryWithFiles, "compare_redline_control_existing_table_rejected.docx");
+            using (WordDocument rejected = WordDocument.Load(outputPath)) {
+                rejected.RejectRevisions();
+                rejected.Save(rejectedPath);
+            }
+            using (var restored = WordprocessingDocument.Open(rejectedPath, false)) {
+                Body body = restored.MainDocumentPart!.Document.Body!;
+                Assert.Single(body.Descendants<Table>());
+                Assert.Equal("Intro", body.InnerText);
+            }
+        }
+
+        [Fact]
+        public void CompareStructureRedlineLeavesOutDefaultsTheOriginalDocumentLacks() {
+            string sourcePath = Path.Combine(_directoryWithFiles, "compare_redline_no_defaults_source.docx");
+            using (WordDocument document = WordDocument.Create(sourcePath)) {
+                document.AddParagraph("Kept text");
+                document.Save();
+            }
+            RewriteRedlineTestPart(sourcePath, "word/styles.xml", xml => System.Text.RegularExpressions.Regex.Replace(xml, "<w:docDefaults>.*?</w:docDefaults>", string.Empty));
+
+            string targetPath = Path.Combine(_directoryWithFiles, "compare_redline_no_defaults_target.docx");
+            using (WordDocument document = WordDocument.Create(targetPath)) {
+                document.Settings.FontSize = OfficeIMO.OfficeLength.Points(14);
+                document.AddParagraph("Kept text and more");
+                document.Save();
+            }
+
+            string outputPath = Path.Combine(_directoryWithFiles, "compare_redline_no_defaults_output.docx");
+            WordDocumentComparer.Compare(sourcePath, targetPath, outputPath, new WordComparisonOptions { RevisionAuthor = "OfficeIMO Tests" });
+
+            // The default styles match, so the redline takes the original's defaults: here, none.
+            using (var redline = WordprocessingDocument.Open(outputPath, false)) {
+                Assert.Null(redline.MainDocumentPart!.StyleDefinitionsPart!.Styles!.GetFirstChild<DocDefaults>());
+            }
+
+            AssertValidRedline(outputPath);
+        }
+
         private static void RewriteRedlineTestPart(string path, string partName, Func<string, string> rewrite) {
             using var archive = System.IO.Compression.ZipFile.Open(path, System.IO.Compression.ZipArchiveMode.Update);
             System.IO.Compression.ZipArchiveEntry entry = archive.GetEntry(partName)!;

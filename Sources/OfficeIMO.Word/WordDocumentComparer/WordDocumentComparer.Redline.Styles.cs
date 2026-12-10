@@ -28,15 +28,14 @@ namespace OfficeIMO.Word {
             OfficeXmlNode sourceStyles = StylesOf(sourceMain);
             OfficeXmlNode targetStyles = StylesOf(targetMain);
             OfficeXmlNode sourceDefaults = sourceStyles.Child(W, "docDefaults");
-            if (sameDefaultParagraphStyle && sourceDefaults.Exists && targetStyles.Exists) {
-                OfficeXmlNode copy = ImportWordDiffElement(targetStyles, sourceDefaults);
+            if (sameDefaultParagraphStyle && sourceStyles.Exists && targetStyles.Exists) {
                 OfficeXmlNode targetDefaults = targetStyles.Child(W, "docDefaults");
-                if (targetDefaults.Exists) {
-                    targetStyles.InsertBefore(copy, targetDefaults);
-                    targetDefaults.Remove();
-                } else {
-                    targetStyles.InsertBefore(copy, targetStyles.FirstChild);
+                // An original without document defaults gives the redline none either, so nothing the edited document
+                // set as a default stays.
+                if (sourceDefaults.Exists) {
+                    targetStyles.InsertBefore(ImportWordDiffElement(targetStyles, sourceDefaults), targetDefaults.Exists ? targetDefaults : targetStyles.FirstChild);
                 }
+                if (targetDefaults.Exists) targetDefaults.Remove();
             }
 
             OfficeXmlNode sourceSettings = sourceMain.FirstPart(WordPackageView.SettingsRelationshipType)?.RootNamed(W, "settings") ?? default;

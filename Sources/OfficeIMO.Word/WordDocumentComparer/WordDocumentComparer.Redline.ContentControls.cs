@@ -17,6 +17,7 @@ namespace OfficeIMO.Word {
             HashSet<int> deletedSourceIndexes = GetDeletedContentControlRedlineSourceIndexes(result, options, sourceControls);
             HashSet<int> redlineTargetIndexes = GetContentControlRedlineTargetIndexes(result, options, targetControls);
             var rewrittenControls = new HashSet<int>();
+            HashSet<OfficeXmlNode> insertedTables = GetInsertedRedlineTables(targetDocument, result);
 
             foreach (WordComparisonFinding finding in result.Findings) {
                 if (TryApplyDeletedContentControlFinding(finding, options, sourceControls, targetControls, deletedSourceIndexes, targetDocument, copiedControls)) {
@@ -52,7 +53,7 @@ namespace OfficeIMO.Word {
 
                         break;
                     case WordComparisonChangeKind.Inserted:
-                        if (TrackInsertedContentControl(entry.ContentControl, options)) {
+                        if (TrackInsertedContentControl(entry.ContentControl, insertedTables, options)) {
                             rewrittenControls.Add(targetIndex);
                         }
 
@@ -362,15 +363,30 @@ namespace OfficeIMO.Word {
         /// Tracks a content control the edited document added as inserted where it stands, so its formatting, pictures,
         /// shapes and fields stay as they are rather than becoming plain text.
         /// </summary>
-        private static bool TrackInsertedContentControl(OfficeXmlNode contentControl, WordComparisonOptions options) {
+        /// <summary>The edited document's tables the comparison found no counterpart for in the original.</summary>
+        private static HashSet<OfficeXmlNode> GetInsertedRedlineTables(WordPackageView targetDocument, WordComparisonResult result) {
+            List<RedlineTableEntry> targetTables = GetRedlineTableEntries(targetDocument);
+            var inserted = new HashSet<OfficeXmlNode>();
+            foreach (WordComparisonFinding finding in result.Findings) {
+                if (finding.Scope == WordComparisonScope.Table && finding.ChangeKind == WordComparisonChangeKind.Inserted &&
+                    TryParseTableLocation(finding.Location, out int index) && index >= 0 && index < targetTables.Count) {
+                    inserted.Add(targetTables[index].Table);
+                }
+            }
+            return inserted;
+        }
+
+        private static bool TrackInsertedContentControl(OfficeXmlNode contentControl, HashSet<OfficeXmlNode> insertedTables, WordComparisonOptions options) {
             OfficeXmlNode content = contentControl.Child(W, "sdtContent");
             if (content.IsNone) return false;
 
             DateTime date = options.RevisionDate ?? DateTime.Now;
             // A simple field only tracks its result, so it becomes a complex field whose instruction is tracked with it.
             ExpandSimpleFields(content);
-            // Rows of its tables are marked inserted too, so rejecting removes the tables rather than leaving them empty.
-            foreach (OfficeXmlNode row in content.DescendantElements(W, "tr").Where(row => !HasRunAncestor(row, content)).ToList()) {
+            // Rows of its new tables are marked inserted too, so rejecting removes those tables rather than leaving them
+            // empty; a table the original already had stays.
+            foreach (OfficeXmlNode row in content.DescendantElements(W, "tr")
+                .Where(row => !HasRunAncestor(row, content) && insertedTables.Contains(TableOf(row))).ToList()) {
                 MarkRowRevision(row, "ins", options);
             }
             // Paragraphs of the control itself; those in text boxes inside its pictures go with the run that holds them.
@@ -403,6 +419,12 @@ namespace OfficeIMO.Word {
                     run.Remove();
                     inserted.Append(run);
                 }
+            }
+
+            static OfficeXmlNode TableOf(OfficeXmlNode row) {
+                OfficeXmlNode parent = row.Parent;
+                while (parent.Exists && !parent.Is(W, "tbl")) parent = parent.Parent;
+                return parent;
             }
 
             static bool HasRunAncestor(OfficeXmlNode node, OfficeXmlNode stop) {
