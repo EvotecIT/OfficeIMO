@@ -197,6 +197,10 @@ namespace OfficeIMO.Excel {
                 private const int MinimumDuplicateReferences = 128;
                 private const int MinimumDuplicateCharacters = 4096;
                 private const int MaximumSeenOnceCandidates = 8192;
+#if NET
+                private const int UniqueHeavyPresizeCandidates = 256;
+                private const int UniqueHeavyPresizeHeadroom = 64;
+#endif
                 private const int MinimumEarlyUniqueHeavyStringReferences = 16384;
                 private const long MinimumDuplicateCharacterShareNumerator = 3L;
                 private const long MinimumDuplicateCharacterShareDenominator = 5L;
@@ -259,6 +263,9 @@ namespace OfficeIMO.Excel {
                     LongStringProbeComparer? probeComparer = null;
                     bool probeAbandoned = false;
                     var stringCounts = new Dictionary<string, int>(StringComparer.Ordinal);
+#if NET
+                    bool fillsSeenOnceCandidates = CountPossibleStringReferences(model, columnWritePlans) >= MinimumEarlyUniqueHeavyStringReferences;
+#endif
                     int totalStringReferences = 0;
                     int duplicateReferences = 0;
                     int sharedValueCount = 0;
@@ -488,6 +495,14 @@ namespace OfficeIMO.Excel {
 
                         stringCounts.Add(text, 1);
                         seenOnceCount++;
+#if NET
+                        // In a workbook large enough to reach the abandon check, text that is nearly all unique so far
+                        // usually fills the capped candidates, so grow once to that cap instead of through each doubling.
+                        if (seenOnceCount == UniqueHeavyPresizeCandidates && sharedValueCount * 4 < seenOnceCount
+                            && fillsSeenOnceCandidates) {
+                            stringCounts.EnsureCapacity(MaximumSeenOnceCandidates + UniqueHeavyPresizeHeadroom);
+                        }
+#endif
                     }
 
                     bool ShouldAbandonSharedStrings() {
@@ -496,6 +511,25 @@ namespace OfficeIMO.Excel {
                             && duplicateCharacters * MinimumDuplicateCharacterShareDenominator < totalStringCharacters * MinimumDuplicateCharacterShareNumerator;
                     }
                 }
+
+#if NET
+                private static long CountPossibleStringReferences(DirectDataSetWorkbookModel model, IReadOnlyList<DirectColumnWritePlan> columnWritePlans) {
+                    long possibleStringReferences = 0L;
+                    for (int sheetIndex = 0; sheetIndex < model.Sheets.Count; sheetIndex++) {
+                        var sheet = model.Sheets[sheetIndex];
+                        if (sheet.IncludeHeaders) {
+                            possibleStringReferences += sheet.Table.ColumnCount;
+                        }
+
+                        int[]? stringColumnIndexes = CreateSharedStringCandidateColumnIndexes(columnWritePlans[sheetIndex]);
+                        if (stringColumnIndexes != null) {
+                            possibleStringReferences += (long)sheet.Table.RowCount * stringColumnIndexes.Length;
+                        }
+                    }
+
+                    return possibleStringReferences;
+                }
+#endif
 
                 private static bool CanReachMinimumStringReferences(DirectDataSetWorkbookModel model, IReadOnlyList<DirectColumnWritePlan> columnWritePlans) {
                     long possibleStringReferences = 0L;
