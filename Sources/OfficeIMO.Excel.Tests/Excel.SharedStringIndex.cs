@@ -130,6 +130,8 @@ public sealed partial class SharedStringIndexTests {
     [Theory]
     [InlineData("<sz val=\"11\"val=\"12\"/>")]
     [InlineData("<sz val=\"11\" val=\"12\"/>")]
+    [InlineData("<sz bad:val=\"11\"/>")]
+    [InlineData("<sz val=\"1\u00011\"/>")]
     public void IndexedTable_LeavesMalformedRunPropertiesToTheXmlReader(string property) {
         using OpenXmlPooledPartStream stream = CreateStream(
             "<si><t>first</t></si><si><r><rPr>" + property + "</rPr><t>unreferenced</t></r></si>");

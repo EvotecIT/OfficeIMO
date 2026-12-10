@@ -204,7 +204,8 @@ namespace OfficeIMO.Excel {
                 if (Consume(bytes, length, ref position, "/>")) return true;
                 if (position == beforeWhitespace || position >= length || !IsAsciiNameStart(bytes[position])) return false;
                 int nameStart = position;
-                while (position < length && (IsAsciiNameCharacter(bytes[position]) || bytes[position] == (byte)':')) position++;
+                // Run-property attributes have no prefix; a prefixed name needs its declaration checked by the XML reader.
+                while (position < length && IsAsciiNameCharacter(bytes[position])) position++;
                 int nameLength = position - nameStart;
                 // Run properties carry at most two attributes; more, or a repeated name, goes to the XML reader.
                 if (hasSecondName) return false;
@@ -221,7 +222,11 @@ namespace OfficeIMO.Excel {
                 byte quote = bytes[position];
                 if (quote is not ((byte)'"' or (byte)'\'')) return false;
                 int close = Array.IndexOf(bytes, quote, position + 1, length - position - 1);
-                if (close < 0 || Array.IndexOf(bytes, (byte)'<', position + 1, close - position - 1) >= 0) return false;
+                if (close < 0) return false;
+                // Printable ASCII only: markup and control characters in a value are left to the XML reader.
+                for (int index = position + 1; index < close; index++) {
+                    if (bytes[index] is < 0x20 or > 0x7E or (byte)'<') return false;
+                }
                 position = close + 1;
             }
         }
