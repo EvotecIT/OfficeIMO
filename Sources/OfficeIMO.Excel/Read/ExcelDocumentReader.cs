@@ -194,7 +194,7 @@ namespace OfficeIMO.Excel {
                 bool canStream = !_qualifyWorksheets || _snapshot!.QualifiesForTabularReaders(partName, _opt);
                 if (canStream || livePart == null || !workbook.FindWorkbookPart(ExcelReadWorkbookParts.SharedStrings).IsRootLoaded) {
                     return new ExcelSheetReader(sheetName, partName, _sst, styles, _opt, _dateSystem,
-                        OpenWorksheetParts(), _richValueErrors, package: _package, canStreamWorksheetPart: canStream,
+                        OpenWorksheetParts(partName), _richValueErrors, package: _package, canStreamWorksheetPart: canStream,
                         readOnlySnapshot: _readOnlySnapshot);
                 }
             }
@@ -211,10 +211,12 @@ namespace OfficeIMO.Excel {
         /// <summary>
         /// Gives a worksheet its own archive cursor when the read may inflate it on a background thread while this
         /// thread indexes rows, as the tabular readers do. Shared strings and styles keep reading through the package.
+        /// A worksheet that qualification already inflated stays on the package, which hands over those bytes.
         /// </summary>
-        private OpenXmlPackagePartBufferReader OpenWorksheetParts() {
+        private OpenXmlPackagePartBufferReader OpenWorksheetParts(string worksheetPartName) {
             OpenXmlPackagePartBufferReader parts = _package!.Parts;
-            if (_opt.A1Range != null || !_opt.Execution.AllowsBackgroundProcessing) return parts;
+            if (_opt.A1Range != null || !_opt.Execution.AllowsBackgroundProcessing
+                || parts.HoldsReadBuffer(worksheetPartName)) return parts;
             OpenXmlPackagePartBufferReader? sibling = parts.TryOpenSibling(allowPipelining: true);
             if (sibling == null) return parts;
             lock (_worksheetPartsGate) (_worksheetParts ??= new List<OpenXmlPackagePartBufferReader>()).Add(sibling);

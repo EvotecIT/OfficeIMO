@@ -128,6 +128,17 @@ public sealed partial class SharedStringIndexTests {
     }
 
     [Fact]
+    public void IndexedTable_AppliesTheItemCharacterLimitToJoinedRichTextRuns() {
+        using OpenXmlPooledPartStream stream = CreateStream(
+            "<si><t>first</t></si><si><r><t>abc</t></r><r><t>def</t></r></si>");
+        using SharedStringCache cache = SharedStringCache.Build(() => stream,
+            new ExcelReaderOptions { MaxSharedStringItemCharacters = 5 });
+        var error = Assert.Throws<OfficeInspectionResourceLimitException>(() => cache.EnsureLoaded());
+        Assert.Equal(nameof(ExcelReaderOptions.MaxSharedStringItemCharacters), error.LimitName);
+        Assert.False(stream.CanRead);
+    }
+
+    [Fact]
     public void IndexedTable_CanceledInitializationReleasesTheOpenedStream() {
         using var cancellation = new CancellationTokenSource();
         using OpenXmlPooledPartStream stream = CreateStream("<si><t>first</t></si>");

@@ -157,6 +157,8 @@ namespace OfficeIMO.Excel {
                     || !ConsumeQualified(bytes, length, ref position, "</", prefixStart, prefixLength, "r>")) {
                     return false;
                 }
+                // Stop at the item limit before copying more runs, as the XML reader does.
+                EnsureItemCharacterBudget(itemLength, textLength, _maxSharedStringItemCharacters);
                 if (firstStart < 0) {
                     firstStart = textStart;
                 } else {
