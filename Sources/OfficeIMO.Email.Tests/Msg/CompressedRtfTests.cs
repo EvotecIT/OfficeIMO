@@ -4,6 +4,8 @@ using Xunit;
 namespace OfficeIMO.Email.Tests;
 
 public sealed class CompressedRtfTests {
+    static CompressedRtfTests() => MsgReaderOracle.RegisterCodePages();
+
     private static readonly byte[] OfficialSimpleExample = {
         0x2d, 0x00, 0x00, 0x00, 0x2b, 0x00, 0x00, 0x00, 0x4c, 0x5a, 0x46, 0x75, 0xf1, 0xc5, 0xc7, 0xa7,
         0x03, 0x00, 0x0a, 0x00, 0x72, 0x63, 0x70, 0x67, 0x31, 0x32, 0x35, 0x42, 0x32, 0x0a, 0xf3, 0x20,
@@ -89,7 +91,6 @@ public sealed class CompressedRtfTests {
 
     [Fact]
     public void MsgRoundTripProjectsRtfAndIsReadableByMsgReaderOracle() {
-        Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
         const string rtf = "{\\rtf1\\ansi\\ansicpg1252\\pard OfficeIMO RTF body\\par}";
         var source = new EmailDocument {
             Format = EmailFileFormat.OutlookMsg,

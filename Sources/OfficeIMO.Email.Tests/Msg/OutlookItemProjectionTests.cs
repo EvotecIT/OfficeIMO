@@ -4,6 +4,8 @@ using Xunit;
 namespace OfficeIMO.Email.Tests;
 
 public sealed class OutlookItemProjectionTests {
+    static OutlookItemProjectionTests() => MsgReaderOracle.RegisterCodePages();
+
     [Fact]
     public void ReadsMsgKitNamedPropertyLayoutWithoutMappingDiagnostics() {
         var sender = new MsgKit.Sender("sender@example.com", "Sender");

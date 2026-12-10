@@ -4,6 +4,8 @@ using Xunit;
 namespace OfficeIMO.Email.Tests;
 
 public sealed class MsgMetadataRoundTripTests {
+    static MsgMetadataRoundTripTests() => MsgReaderOracle.RegisterCodePages();
+
     [Fact]
     public void RoundTripsMessageRecipientAndAttachmentMetadata() {
         DateTimeOffset created = new DateTimeOffset(2026, 7, 11, 8, 15, 0, TimeSpan.Zero);
