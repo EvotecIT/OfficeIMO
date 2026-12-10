@@ -16,7 +16,7 @@ public sealed partial class IWorkWorkflowTests {
         IWorkWorkflow.RegisterConversions();
         const string password = "synthetic-iwork-destination";
         var options = new OfficeConversionOptions {
-            RegisteredSettings = new IWorkWorkflowSettings { ConversionOptions = new IWorkConversionOptions { AllowPartialEditableReconstruction = true } },
+            RouteOptions = new IWorkWorkflowOptions { ConversionOptions = new IWorkConversionOptions { AllowPartialEditableReconstruction = true } },
             WordSave = target == "docx" ? new OfficeIMO.Word.WordSaveOptions { Password = password } : null,
             ExcelSave = target == "xlsx" ? new OfficeIMO.Excel.ExcelSaveOptions { Password = password } : null,
             PowerPointSave = target == "pptx" ? new OfficeIMO.PowerPoint.PowerPointSaveOptions { Password = password } : null
@@ -41,7 +41,7 @@ public sealed partial class IWorkWorkflowTests {
         var request = new OfficeBatchOptions {
             InputPaths = [files.Input], OutputDirectory = Path.Combine(files.Root, "batch"), TargetExtension = "." + target,
             ConversionRouteId = explicitRoute ? route.ToUpperInvariant() : null,
-            ConversionOptions = new() { PlainText = new OfficeIMO.Pdf.PdfTextImportOptions { TabSize = 4 },RegisteredSettings = new IWorkWorkflowSettings { ConversionOptions = new IWorkConversionOptions { AllowPartialEditableReconstruction = true } } }
+            ConversionOptions = new() { PlainText = new OfficeIMO.Pdf.PdfTextImportOptions { TabSize = 4 },RouteOptions = new IWorkWorkflowOptions { ConversionOptions = new IWorkConversionOptions { AllowPartialEditableReconstruction = true } } }
         };
         var result = (await OfficeConverter.ConvertAsync(request, new BatchProgress(outcomes))).Summary;
         Assert.Equal(1, result.Completed);
@@ -183,7 +183,7 @@ public sealed partial class IWorkWorkflowTests {
 
         using var builtIn = new Files("numbers", "pdf");
         var request = builtIn.Request("docx-pdf");
-        request.RegisteredConversionSettings = null;
+        request.RouteOptions = null;
         OfficeWorkflowResult rejected = await runner.RunAsync(request);
         Assert.Equal(OfficeWorkflowFailureKind.ValidationFailed, rejected.FailureKind);
         Assert.False(File.Exists(builtIn.Output));
@@ -206,7 +206,7 @@ public sealed partial class IWorkWorkflowTests {
         policy.Mode = IWorkConversionMode.EditableOnly;
         reading.MaxPackageBytes = 1;
         var request = files.Request("pages-docx");
-        request.RegisteredConversionSettings = null; // Exercise the runner's captured policy.
+        request.RouteOptions = null; // Exercise the runner's captured policy.
         OfficeWorkflowResult result = await runner.RunAsync(request);
         Assert.False(result.Succeeded);
         Assert.Contains("complete", result.Summary, StringComparison.OrdinalIgnoreCase);
@@ -253,7 +253,7 @@ public sealed partial class IWorkWorkflowTests {
             cancellation.Cancel();
             return new(new EmptyReport(), new Dictionary<string, string> { ["producer"] = "registered-converter" });
         });
-        var request = files.Request("pages-docx"); request.RegisteredConversionSettings = null;
+        var request = files.Request("pages-docx"); request.RouteOptions = null;
         var result = await new OfficeWorkflowRunner(null, null, conversions: [converter]).RunAsync(request, cancellationToken: cancellation.Token);
         Assert.Equal(OfficeWorkflowStatus.Cancelled, result.Status);
         var evidence = Assert.IsType<OfficeWorkflowConversionEvidence>(result.ConversionEvidence);
@@ -417,11 +417,11 @@ public sealed partial class IWorkWorkflowTests {
         using var files = new Files("pages", "docx");
         var entered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var proceed = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        var settings = new IWorkWorkflowSettings {
+        var settings = new IWorkWorkflowOptions {
             ConversionOptions = new IWorkConversionOptions { Mode = IWorkConversionMode.VisualOnly, RequireCompleteVisualCoverage = false }
         };
         OfficeWorkflowRequest request = files.Request("pages-docx");
-        request.RegisteredConversionSettings = settings;
+        request.RouteOptions = settings;
         request.InputStream = new OfficeWorkflowStreamInput("source.pages", async token => {
             entered.TrySetResult();
             await proceed.Task.WaitAsync(token);
@@ -450,7 +450,7 @@ public sealed partial class IWorkWorkflowTests {
             opened = true;
             return Task.FromResult<Stream>(File.OpenRead(files.Input));
         });
-        request.RegisteredConversionSettings = new OtherSettings();
+        request.RouteOptions = new OtherSettings();
         OfficeWorkflowResult result = await IWorkWorkflow.CreateRunner().RunAsync(request);
         Assert.Equal(OfficeWorkflowFailureKind.ValidationFailed, result.FailureKind);
         Assert.False(opened);
@@ -459,7 +459,7 @@ public sealed partial class IWorkWorkflowTests {
 
     [Fact]
     public void Conversion_settings_snapshots_are_independent_from_the_caller() {
-        var settings = new IWorkWorkflowSettings();
+        var settings = new IWorkWorkflowOptions();
         var builder = (new OfficeWorkflowRequest
 {
     Operation = OfficeWorkflowOperation.Convert,
@@ -468,18 +468,18 @@ public sealed partial class IWorkWorkflowTests {
     OutputPath = "output.docx",
     ConversionOptions = new OfficeConversionOptions
     {
-        RegisteredSettings = settings
+        RouteOptions = settings
     }
 });
         var capturedOptions = builder.ConversionOptions!.Clone();
         settings.ConversionOptions.AllowPartialEditableReconstruction = true;
-        var captured = Assert.IsType<IWorkWorkflowSettings>(capturedOptions.RegisteredSettings);
+        var captured = Assert.IsType<IWorkWorkflowOptions>(capturedOptions.RouteOptions);
         Assert.False(captured.ConversionOptions.AllowPartialEditableReconstruction);
         Assert.True(captured.ConversionOptions.RequireCompleteVisualCoverage);
     }
 
-    private sealed class OtherSettings : IOfficeConversionSettings {
-        public IOfficeConversionSettings Snapshot() => new OtherSettings();
+    private sealed class OtherSettings : IOfficeConversionRouteOptions {
+        public IOfficeConversionRouteOptions Snapshot() => new OtherSettings();
     }
 
     private sealed class EmptyReport : OfficeConversionReport {
@@ -508,7 +508,7 @@ public sealed partial class IWorkWorkflowTests {
         public string Output { get; }
         public OfficeWorkflowRequest Request(string route) => new() { InputPath = Input, OutputPath = Output,
             Operation = OfficeWorkflowOperation.Convert, ConversionRouteId = route,
-            RegisteredConversionSettings = new IWorkWorkflowSettings {
+            RouteOptions = new IWorkWorkflowOptions {
                 ConversionOptions = new() { AllowPartialEditableReconstruction = true, RequireCompleteVisualCoverage = true }
             } };
         public void Dispose() => Directory.Delete(Root, recursive: true);

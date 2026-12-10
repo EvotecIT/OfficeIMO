@@ -32,8 +32,8 @@ out of the memory cap, or a process crash such as a stack overflow. `ContractExc
 | `eml`, `msg` | `EmailDocument.Load` |
 | `pst` | `EmailStoreSession.Open`, then the first 32 items; an item whose reference no longer resolves (`KeyNotFoundException` from `ReadItem`) is skipped, as mailbox migration and search do |
 | `mbox` | `EmailMailbox.Load` |
-| `zip`, `7z`, `rar`, `tar`, `cab-cpio-ar` | `ArchiveInspector.Open`, then up to 64 members |
-| `gzip`, `zstd`, `xz`, `bzip2`, `lz4` | The `*Archive.Decompress` methods (`xz` also covers lzip) |
+| `zip`, `7z`, `rar`, `tar`, `cab-cpio-ar` | `ArchiveReader.Open`, then up to 64 members |
+| `gzip`, `zstd`, `xz`, `bzip2`, `lz4` | `ArchiveCodec.Decompress` (`xz` also covers lzip) |
 | `html`, `markdown` | `HtmlConversionDocument.Parse`, `MarkdownDocument.Parse` with HTML rendering |
 | `epub`, `odf`, `onenote`, `visio` | `EpubDocument.Load`, `OdfDocument.Load`, `OneNoteSection.Load`, `VisioDocument.Load` |
 

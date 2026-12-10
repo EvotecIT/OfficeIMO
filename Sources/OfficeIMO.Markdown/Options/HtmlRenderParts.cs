@@ -11,6 +11,6 @@ public sealed class MarkdownHtmlParts {
     /// <summary>Inline scripts emitted by the renderer, if any.</summary>
     public string Scripts { get; set; } = string.Empty;
     /// <summary>Declared assets (CSS/JS) with stable ids so hosts can deduplicate across fragments/documents.</summary>
-    public System.Collections.Generic.List<MarkdownHtmlAsset> Assets { get; set; } = new();
+    public System.Collections.Generic.IReadOnlyList<MarkdownHtmlAsset> Assets { get; set; } = System.Array.Empty<MarkdownHtmlAsset>();
 }
 

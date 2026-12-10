@@ -2,7 +2,7 @@ using OfficeIMO.Archives.Compression;
 
 namespace OfficeIMO.Archives;
 
-public static partial class Lz4Archive {
+internal static partial class Lz4Archive {
     /// <summary>Returns a stream that writes one deterministic LZ4 frame with
     /// block and content checksums. Dispose the writer to finish the frame.</summary>
     /// <remarks>The default level uses linked 256 KiB blocks. Fastest uses independent 64 KiB blocks.

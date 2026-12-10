@@ -35,7 +35,7 @@ internal sealed class PackageArchiveIndex {
             foreach (ArchiveEntry entry in index.Entries) {
                 token.ThrowIfCancellationRequested();
                 limits.CheckEntry(entry.Length);
-                ArchiveLimits.Add(ref index._declaredBytes, entry.Length, limits.Expanded, nameof(ArchiveInspectionOptions.MaxExpandedBytes));
+                ArchiveLimits.Add(ref index._declaredBytes, entry.Length, limits.Expanded, nameof(ArchiveReaderOptions.MaxExpandedBytes));
             }
         }
         token.ThrowIfCancellationRequested();
@@ -49,7 +49,7 @@ internal sealed class PackageArchiveIndex {
     internal int EntryLimit => _limits.Entries;
 
     internal void AddIsoMember(ArchiveEntry entry, IReadOnlyList<(long Offset, long Length)> extents) {
-        ArchiveLimits.Check(_entries.Count + 1L, _limits.Entries, nameof(ArchiveInspectionOptions.MaxEntryCount));
+        ArchiveLimits.Check(_entries.Count + 1L, _limits.Entries, nameof(ArchiveReaderOptions.MaxEntryCount));
         ChargeMetadata(256 + 2L * (entry.RawName.Length + (entry.LinkTarget?.Length ?? 0)));
         _limits.Operation.AdmitEntries(1);
         _entries.Add(entry);
@@ -58,17 +58,17 @@ internal sealed class PackageArchiveIndex {
     }
 
     internal void ChargeMetadata(long bytes) =>
-        ArchiveLimits.Add(ref _metadataBytes, bytes, _limits.Metadata, nameof(ArchiveInspectionOptions.MaxMetadataBytes));
+        ArchiveLimits.Add(ref _metadataBytes, bytes, _limits.Metadata, nameof(ArchiveReaderOptions.MaxMetadataBytes));
 
     internal void ChargeWork(long bytes) {
-        ArchiveLimits.Check(bytes, _limits.DecompressionWork.MaximumBytes - Work, nameof(ArchiveInspectionOptions.MaxDecompressionWorkBytes));
+        ArchiveLimits.Check(bytes, _limits.DecompressionWork.MaximumBytes - Work, nameof(ArchiveReaderOptions.MaxDecompressionWorkBytes));
         _limits.Operation.Decode(0, bytes);
         Work += bytes;
     }
 
     internal void Add(string name, long offset, long length, ArchiveEntryKind kind, DateTimeOffset? time, int mode,
         uint? checksum = null, string? linkTarget = null) {
-        ArchiveLimits.Check(_entries.Count + 1L, _limits.Entries, nameof(ArchiveInspectionOptions.MaxEntryCount));
+        ArchiveLimits.Check(_entries.Count + 1L, _limits.Entries, nameof(ArchiveReaderOptions.MaxEntryCount));
         ChargeMetadata(256 + 2L * (name.Length + (linkTarget?.Length ?? 0)));
         _limits.Operation.AdmitEntries(1);
         _entries.Add(CreateEntry(_entries.Count, name, length, kind, time, mode, linkTarget));
@@ -76,6 +76,10 @@ internal sealed class PackageArchiveIndex {
     }
 
     internal long PayloadOffset(int ordinal) => _payloads[ordinal].Offset;
+
+    /// <summary>The byte ranges that hold a member's payload, in order. A negative offset marks a range that reads as zeros.</summary>
+    internal IReadOnlyList<(long Offset, long Length)> Extents(int ordinal) =>
+        _splitPayloads.TryGetValue(ordinal, out var extents) ? extents : new[] { (_payloads[ordinal].Offset, Entries[ordinal].Length) };
 
     internal void MarkHardLink(int ordinal, string linkTarget) {
         ArchiveEntry entry = _entries[ordinal];
@@ -99,7 +103,7 @@ internal sealed class PackageArchiveIndex {
         token.ThrowIfCancellationRequested();
         long bytes = Entries[ordinal].Length;
         ArchiveLimits.Check(WorkFor(ordinal), _limits.DecompressionWork.MaximumBytes - Work,
-            nameof(ArchiveInspectionOptions.MaxDecompressionWorkBytes));
+            nameof(ArchiveReaderOptions.MaxDecompressionWorkBytes));
         _limits.Operation.ReserveRead(bytes, bytes, WorkFor(ordinal));
         Work += WorkFor(ordinal);
     }
@@ -116,6 +120,15 @@ internal sealed class PackageArchiveIndex {
     }
 
     private void CopyExtent(long offset, long remaining, uint? expected, Stream destination, byte[] buffer, CancellationToken token) {
+        if (offset < 0) {
+            // An unrecorded UDF extent reads as zeros.
+            Array.Clear(buffer, 0, buffer.Length);
+            for (; remaining > 0; remaining -= Math.Min(buffer.Length, remaining)) {
+                token.ThrowIfCancellationRequested();
+                destination.Write(buffer, 0, (int)Math.Min(buffer.Length, remaining));
+            }
+            return;
+        }
         Position = offset;
         uint checksum = 0;
         while (remaining > 0) {
@@ -150,7 +163,7 @@ internal sealed class PackageArchiveIndex {
         if (count == 0 || Array.IndexOf(data, (byte)0, start, count) >= 0) throw Corrupt(offset, "a nonempty name without embedded NUL");
         try {
             string name = StrictUtf8.GetString(data, start, count);
-            ArchiveLimits.Check(name.Length, _limits.PathLength, nameof(ArchiveInspectionOptions.MaxPathLength));
+            ArchiveLimits.Check(name.Length, _limits.PathLength, nameof(ArchiveReaderOptions.MaxPathLength));
             return name;
         } catch (DecoderFallbackException error) {
             throw new ArchiveCorruptionException(FormatName, offset, "a UTF-8 name", error);

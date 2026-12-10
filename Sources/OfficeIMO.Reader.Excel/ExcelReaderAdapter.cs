@@ -162,8 +162,8 @@ internal static partial class ExcelReaderAdapter {
             AllowBinaryProjection = options.Projection == ReaderProjection.Full,
             CaptureSourcePackageSecurity = options.Inspection?.IncludePackageContent == true,
             PackageSecurity = OpenXmlReaderAdmission.Policy(options, ExcelLoadOptions.DefaultMaxInputBytes),
-            OpenSettings = options.OpenXmlMaxCharactersInPart.HasValue
-                ? new OfficeOpenXmlLoadSettings { MaxCharactersInPart = options.OpenXmlMaxCharactersInPart.Value }
+            PackageOptions = options.OpenXmlMaxCharactersInPart.HasValue
+                ? new OfficeOpenXmlPackageOptions { MaxCharactersInPart = options.OpenXmlMaxCharactersInPart.Value }
                 : null
         };
         try {
@@ -180,8 +180,8 @@ internal static partial class ExcelReaderAdapter {
             AllowBinaryProjection = options.Projection == ReaderProjection.Full,
             CaptureSourcePackageSecurity = options.Inspection?.IncludePackageContent == true,
             PackageSecurity = OpenXmlReaderAdmission.Policy(options, ExcelLoadOptions.DefaultMaxInputBytes),
-            OpenSettings = options.OpenXmlMaxCharactersInPart.HasValue
-                ? new OfficeOpenXmlLoadSettings { MaxCharactersInPart = options.OpenXmlMaxCharactersInPart.Value }
+            PackageOptions = options.OpenXmlMaxCharactersInPart.HasValue
+                ? new OfficeOpenXmlPackageOptions { MaxCharactersInPart = options.OpenXmlMaxCharactersInPart.Value }
                 : null
         };
         if (stream.CanSeek) stream.Position = 0;

@@ -34,7 +34,7 @@ public static partial class OfficeWorkflow {
 
     private sealed partial class PairRoute {
         private static async Task<OfficeConversionReport> ConvertManuscriptAsync(Stream input, Stream output,
-            OfficeConversionOptions conversion, OfficeWorkflowRouteSettings settings, CancellationToken token) {
+            OfficeConversionOptions conversion, OfficeWorkflowRouteOptions settings, CancellationToken token) {
             EpubManuscriptOptions options = settings.EpubManuscript ?? new EpubManuscriptOptions();
             string sourceName = conversion.SourceName!;
             EpubManuscriptResult imported = await ImportManuscriptAsync(input, conversion, options, settings, token).ConfigureAwait(false);
@@ -74,7 +74,7 @@ public static partial class OfficeWorkflow {
         }
 
         private static async Task<OfficeConversionReport> ConvertManuscriptAzw3Async(Stream input, Stream output,
-            OfficeConversionOptions conversion, OfficeWorkflowRouteSettings settings, CancellationToken token) {
+            OfficeConversionOptions conversion, OfficeWorkflowRouteOptions settings, CancellationToken token) {
             EpubManuscriptOptions options = settings.EpubManuscript ?? new EpubManuscriptOptions();
             EpubManuscriptResult imported = await ImportManuscriptAsync(input, conversion, options, settings, token,
                 includeWordShellStyles: false).ConfigureAwait(false);
@@ -94,7 +94,7 @@ public static partial class OfficeWorkflow {
         }
 
         private static Task<EpubManuscriptResult> ImportManuscriptAsync(Stream input, OfficeConversionOptions conversion,
-            EpubManuscriptOptions options, OfficeWorkflowRouteSettings settings, CancellationToken token, bool includeWordShellStyles = true) {
+            EpubManuscriptOptions options, OfficeWorkflowRouteOptions settings, CancellationToken token, bool includeWordShellStyles = true) {
             string sourceName = conversion.SourceName!;
             HtmlConversionDocumentOptions? htmlOptions = conversion.HtmlLoad?.Clone();
             if (conversion.ResourceDirectory != null) {

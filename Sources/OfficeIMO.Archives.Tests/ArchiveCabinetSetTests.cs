@@ -19,7 +19,7 @@ public sealed class ArchiveCabinetSetTests {
     public void CompleteNativeSetsDecodeTheirLogicalMembersOncePerFolder(string caseName, string names) {
         MemoryStream[] inputs = Volumes(caseName);
         try {
-            using var inspection = ArchiveInspector.OpenCabinetVolumes(inputs);
+            using var inspection = ArchiveReader.OpenCabinetVolumes(inputs);
             Assert.Equal(ArchiveFormat.Cab, inspection.Format);
             Assert.Equal(inputs.Length, inspection.VolumeCount);
             Assert.Equal(names.Split(' '), inspection.Entries.Select(entry => entry.RawName));
@@ -44,10 +44,10 @@ public sealed class ArchiveCabinetSetTests {
     public void StagedMembersRemainVerifiedAndReadableAfterTheSetInspectionIsDisposed(string caseName) {
         MemoryStream[] inputs = Volumes(caseName);
         try {
-            using var inspection = ArchiveInspector.OpenCabinetVolumes(inputs);
+            using var inspection = ArchiveReader.OpenCabinetVolumes(inputs);
             int[] ordinals = Enumerable.Range(0, inspection.Entries.Count).Reverse().ToArray();
             var plan = inspection.PlanRead(ordinals);
-            using var batch = inspection.ReadMembersToTemporaryStorage(ordinals, plan.SelectedBytes);
+            using var batch = inspection.ReadMembers(ordinals, plan.SelectedBytes, ArchiveMemberStorage.TemporaryFile);
             inspection.Dispose();
             Assert.Equal(ordinals, batch.Members.Select(member => member.Entry.Ordinal));
             Assert.Equal(plan.DecodedBytes, batch.DecodedBytes);
@@ -70,7 +70,7 @@ public sealed class ArchiveCabinetSetTests {
         else data[1][ReadOffset(data[1], 16)] ^= 1; // cbFile of the repeated member
         MemoryStream[] inputs = data.Select(bytes => new MemoryStream(bytes, writable: false)).ToArray();
         try {
-            var error = Assert.Throws<ArchiveCorruptionException>(() => ArchiveInspector.OpenCabinetVolumes(inputs));
+            var error = Assert.Throws<ArchiveCorruptionException>(() => ArchiveReader.OpenCabinetVolumes(inputs));
             Assert.StartsWith(code + ":", error.Message);
         } finally { foreach (MemoryStream input in inputs) input.Dispose(); }
     }
@@ -83,7 +83,7 @@ public sealed class ArchiveCabinetSetTests {
         using var first = new MemoryStream(data[0]);
         using var second = new MemoryStream(data[1]);
         using var third = new MemoryStream(data[2]);
-        using var inspection = ArchiveInspector.OpenCabinetVolumes(new Stream[] { first, second, third });
+        using var inspection = ArchiveReader.OpenCabinetVolumes(new Stream[] { first, second, third });
         using var destination = new MemoryStream();
         destination.WriteByte(42);
         var error = Assert.Throws<ArchiveCorruptionException>(() => inspection.CopyTo(1, destination));
@@ -128,7 +128,7 @@ public sealed class ArchiveCabinetSetTests {
         MemoryStream[] inputs = Volumes("linked");
         try {
             var error = Assert.Throws<OfficeInspectionResourceLimitException>(() =>
-                ArchiveInspector.OpenCabinetVolumes(inputs, new ArchiveInspectionOptions { MaxCabinetCount = 2 }));
+                ArchiveReader.OpenCabinetVolumes(inputs, new ArchiveReaderOptions { MaxCabinetCount = 2 }));
             Assert.Equal("MaxCabinetCount", error.LimitName);
             Assert.All(inputs, input => Assert.Equal(0, input.Position));
         } finally { foreach (MemoryStream input in inputs) input.Dispose(); }
@@ -139,13 +139,13 @@ public sealed class ArchiveCabinetSetTests {
     [InlineData(8)]
     public void ThreePhysicalPiecesCountAsOneFrameAndAllConsumeDirectoryBudget(int directoryRecords) {
         MemoryStream[] inputs = Volumes("tiny");
-        var options = new ArchiveInspectionOptions { MaxDirectoryRecords = directoryRecords, MaxEntryCount = 1 };
+        var options = new ArchiveReaderOptions { MaxDirectoryRecords = directoryRecords, MaxEntryCount = 1 };
         try {
             if (directoryRecords == 8) {
-                var error = Assert.Throws<OfficeInspectionResourceLimitException>(() => ArchiveInspector.OpenCabinetVolumes(inputs, options));
+                var error = Assert.Throws<OfficeInspectionResourceLimitException>(() => ArchiveReader.OpenCabinetVolumes(inputs, options));
                 Assert.Equal("MaxDirectoryRecords", error.LimitName);
             } else {
-                using var inspection = ArchiveInspector.OpenCabinetVolumes(inputs, options);
+                using var inspection = ArchiveReader.OpenCabinetVolumes(inputs, options);
                 Assert.Equal("one.bin", Assert.Single(inspection.Entries).RawName);
                 var plan = inspection.PlanRead(new[] { 0 });
                 Assert.Equal(1, plan.CabinetFolderCount);
@@ -164,10 +164,10 @@ public sealed class ArchiveCabinetSetTests {
         MemoryStream[] inputs = Volumes("store");
         try {
             const long oneFrame = 32776;
-            var options = new ArchiveInspectionOptions();
+            var options = new ArchiveReaderOptions();
             if (shared) options.OperationBudget = new ArchiveOperationBudget(new ArchiveOperationLimits { MaxDecompressionWorkBytes = oneFrame });
             else options.MaxDecompressionWorkBytes = oneFrame;
-            using var inspection = ArchiveInspector.OpenCabinetVolumes(inputs, options);
+            using var inspection = ArchiveReader.OpenCabinetVolumes(inputs, options);
             var error = Assert.Throws<OfficeInspectionResourceLimitException>(() => inspection.ReadMembers(new[] { 1 }, 172000));
             Assert.Equal(limit, error.LimitName);
             Assert.Equal(0, inspection.DecompressionWorkBytes);

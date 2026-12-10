@@ -15,14 +15,14 @@ namespace OfficeIMO.Archives.Qualification {
             var reader = new OfficeDocumentReaderBuilder().AddPlainTextHandlers().AddArchiveHandler().Build();
             var results = new List<object>();
             Measure("Inspection", () => {
-                using var inspection = ArchiveInspector.Open(input);
+                using var inspection = ArchiveReader.Open(input);
                 using var member = inspection.OpenRead(inspection.Entries.Single(e => e.RawName == "member.txt").Ordinal);
                 using var text = new StreamReader(member);
                 if (text.ReadToEnd() != "complete") throw new InvalidDataException("Inspection payload mismatch.");
                 return inspection.Entries.Count;
             });
             Measure("Traversal", () => {
-                using var inspection = ArchiveInspector.Open(input);
+                using var inspection = ArchiveReader.Open(input);
                 var traversal = inspection.Traverse();
                 if (traversal.Entries.Count != 2) throw new InvalidDataException("Traversal entry count mismatch.");
                 return traversal.Entries.Count;
@@ -42,7 +42,7 @@ namespace OfficeIMO.Archives.Qualification {
             File.WriteAllText(args[1], JsonSerializer.Serialize(new {
                 failureCleanup = cleanup,
                 runtime = System.Runtime.InteropServices.RuntimeInformation.FrameworkDescription,
-                assembly = typeof(ArchiveInspector).Assembly.GetName().Version?.ToString(),
+                assembly = typeof(ArchiveReader).Assembly.GetName().Version?.ToString(),
                 inputBytes = new FileInfo(input).Length,
                 inputSha256 = Convert.ToHexString(SHA256.HashData(hashInput)).ToLowerInvariant(),
                 results,
@@ -76,7 +76,7 @@ namespace OfficeIMO.Archives.Qualification {
             using var source = new FaultingFile(input, cancel ? cancellation : null);
             source.Position = 13;
             try {
-                using var unexpected = ArchiveInspector.Open(source, cancellationToken: cancellation.Token);
+                using var unexpected = ArchiveReader.Open(source, cancellationToken: cancellation.Token);
                 throw new InvalidDataException("Expected source failure.");
             } catch (OperationCanceledException) when (cancel) { }
             catch (IOException error) when (!cancel && error.Message == "Synthetic snapshot source failure") { }

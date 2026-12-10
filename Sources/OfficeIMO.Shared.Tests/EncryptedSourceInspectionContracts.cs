@@ -27,7 +27,7 @@ public sealed class EncryptedSourceInspectionContracts {
     public async Task EncryptedLoadCapturesOriginalContainerAndPreservesOptions(string format, string route) {
         byte[] source = CreateEncryptedSource(format);
         var policy = new OfficePackageSecurityOptions();
-        var settings = new OfficeOpenXmlLoadSettings { MaxCharactersInPart = 1_000_000 };
+        var settings = new OfficeOpenXmlPackageOptions { MaxCharactersInPart = 1_000_000 };
         string path = Path.Combine(Path.GetTempPath(), "office-source-" + Guid.NewGuid().ToString("N") + Extension(format));
         File.WriteAllBytes(path, source);
         using var stream = new MemoryStream(source, writable: false);
@@ -35,20 +35,20 @@ public sealed class EncryptedSourceInspectionContracts {
             if (format == "word") {
                 var options = new WordLoadOptions {
                     Password = Password, AccessMode = DocumentAccessMode.ReadOnly, CaptureSourcePackageSecurity = true,
-                    PackageSecurity = policy, OpenSettings = settings, OverrideStyles = false
+                    PackageSecurity = policy, PackageOptions = settings, OverrideStyles = false
                 };
                 using WordDocument loaded = route == "path"
                     ? WordDocument.Load(path, options)
                     : WordDocument.Load(stream, options);
                 AssertSource(loaded.SourcePackageSecurityReport, loaded.SourcePackageSecurityScope, source);
                 AssertOptions(options, policy);
-                Assert.Same(settings, options.OpenSettings);
+                Assert.Same(settings, options.PackageOptions);
                 Assert.False(options.OverrideStyles);
                 Assert.Contains(loaded.Paragraphs, paragraph => paragraph.Text == "Source evidence");
             } else if (format == "excel") {
                 var options = new ExcelLoadOptions {
                     Password = Password, AccessMode = DocumentAccessMode.ReadOnly, CaptureSourcePackageSecurity = true,
-                    PackageSecurity = policy, OpenSettings = settings
+                    PackageSecurity = policy, PackageOptions = settings
                 };
                 using ExcelDocument loaded = route switch {
                     "path" => ExcelDocument.Load(path, options),
@@ -58,12 +58,12 @@ public sealed class EncryptedSourceInspectionContracts {
                 };
                 AssertSource(loaded.SourcePackageSecurityReport, loaded.SourcePackageSecurityScope, source);
                 AssertOptions(options, policy);
-                Assert.Same(settings, options.OpenSettings);
+                Assert.Same(settings, options.PackageOptions);
                 Assert.Equal("Evidence", loaded.Sheets[0].Name);
             } else {
                                 var options = new PowerPointLoadOptions {
                     Password = Password, AccessMode = DocumentAccessMode.ReadOnly, CaptureSourcePackageSecurity = true,
-                    PackageSecurity = policy, OpenSettings = settings, MaxCommentCount = 123
+                    PackageSecurity = policy, PackageOptions = settings, MaxCommentCount = 123
                 };
                 using PowerPointDocument loaded = route switch {
                     "path" => PowerPointDocument.Load(path, options),
@@ -73,7 +73,7 @@ public sealed class EncryptedSourceInspectionContracts {
                 };
                 AssertSource(loaded.SourcePackageSecurityReport, loaded.SourcePackageSecurityScope, source);
                 AssertOptions(options, policy);
-                Assert.Same(settings, options.OpenSettings);
+                Assert.Same(settings, options.PackageOptions);
                 Assert.Equal(Password, options.Password);
                 Assert.Equal(123, options.MaxCommentCount);
                 Assert.Single(loaded.Slides);

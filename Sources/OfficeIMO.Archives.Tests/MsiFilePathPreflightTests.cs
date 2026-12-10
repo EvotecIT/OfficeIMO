@@ -10,7 +10,7 @@ public sealed class MsiFilePathPreflightTests {
         // one pool string across 2,000 rows; its input remains small while late path
         // validation would copy more than 32 MiB of rejected target strings.
         using (var warmup = new ArchiveFixtures())
-            ArchiveExtractor.Extract(warmup.Package(ArchiveFixtures.Msi()), warmup.Destination);
+            ArchiveReader.Extract(warmup.Package(ArchiveFixtures.Msi()), warmup.Destination);
         using var fixture = new ArchiveFixtures();
         string filename = new('x', 8192);
         var files = Enumerable.Range(0, 2000).Select(_ => new MsiFixtureFile(filename)).ToArray();
@@ -18,7 +18,7 @@ public sealed class MsiFilePathPreflightTests {
 #if !NETFRAMEWORK
         long before = GC.GetAllocatedBytesForCurrentThread();
 #endif
-        Assert.Throws<ArchiveCorruptionException>(() => ArchiveExtractor.Extract(package, fixture.Destination,
+        Assert.Throws<ArchiveCorruptionException>(() => ArchiveReader.Extract(package, fixture.Destination,
             new ArchiveExtractionOptions { IncludeFile = _ => false }));
 #if !NETFRAMEWORK
         long allocated = GC.GetAllocatedBytesForCurrentThread() - before;

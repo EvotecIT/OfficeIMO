@@ -66,15 +66,20 @@ foreach (ReaderChunk chunk in reader.Enumerate("Offer-Northwind.pdf")) {
 #endregion
 
 #region Archives
-ZipArchiveWriter.CreateFromDirectory("site", "site.zip");
+using (ArchiveWriter writer = ArchiveWriter.Create("site.zip", ArchiveFormat.Zip)) {
+    foreach (ArchiveWriteEntry entry in ArchiveWriteEntry.FromDirectory("site")) {
+        writer.Add(entry);
+    }
+    writer.Finish();
+}
 
-using (ArchiveInspection archive = ArchiveInspector.Open("site.zip")) {
+using (ArchiveReader archive = ArchiveReader.Open("site.zip")) {
     foreach (ArchiveEntry entry in archive.Entries) {
         Console.WriteLine($"{entry.Path}: {entry.Length} bytes");
     }
 }
 
-ArchiveExtractionResult extracted = ArchiveExtractor.Extract("site.zip", "site-copy");
+ArchiveExtractionResult extracted = ArchiveReader.Extract("site.zip", "site-copy");
 Console.WriteLine($"Extracted {extracted.Files.Count} files");
 #endregion
 

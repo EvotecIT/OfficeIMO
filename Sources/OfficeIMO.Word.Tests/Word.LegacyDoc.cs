@@ -2968,7 +2968,7 @@ namespace OfficeIMO.Tests {
                 File.WriteAllBytes(docPath, LegacyDocTestBuilder.CreateSimpleDoc("No open settings autosave"));
 
                 using WordDocument document = WordDocument.Load(docPath, new WordLoadOptions {
-                    OpenSettings = new OfficeOpenXmlLoadSettings()
+                    PackageOptions = new OfficeOpenXmlPackageOptions()
                 });
 
                 Assert.Equal(OfficeIMO.DocumentPersistenceMode.Explicit, document.PersistenceMode);

@@ -32,8 +32,12 @@ Describe 'Ordered archive volumes' {
             Join-Path $archiveFixtures ('IndependentZipVolumePrefix/native-byte/bytes.zip.{0:d3}' -f $_)
         }
         $inventory = Get-Item -LiteralPath $parts[0] |
-            Get-OfficeArchive -AdditionalVolume $parts[1..4] -ErrorAction Stop
+            Get-OfficeArchiveEntry -AdditionalVolume $parts[1..4] -ErrorAction Stop
         ($inventory.RawName -join ',') | Should -Be 'large.bin,late.bin'
+        $summary = Get-OfficeArchive -LiteralPath $parts[0] -AdditionalVolume $parts[1..4] -ErrorAction Stop
+        $summary.Format.ToString() | Should -Be 'Zip'
+        $summary.VolumeCount | Should -Be 5
+        $summary.FileCount | Should -Be 2
 
         $verified = Get-OfficeArchive -LiteralPath $parts[0] -AdditionalVolume $parts[1..4] -Verify -Ordinal 1 -ErrorAction Stop
         $verified.Entry.RawName | Should -Be 'late.bin'
@@ -68,5 +72,89 @@ Describe 'Ordered archive volumes' {
         $verified = Get-OfficeArchive -LiteralPath $parts[0] -AdditionalVolume $parts[1..2] -Verify -Ordinal 0 -ErrorAction Stop
         $verified.Entry.RawName | Should -Be 'piece.bin'
         $verified.Status.ToString() | Should -Be 'Verified'
+    }
+}
+
+Describe 'Archive authoring and editing' {
+    BeforeAll {
+        $source = Join-Path $TestDrive 'source'
+        New-Item -ItemType Directory -Path (Join-Path $source 'docs') -Force | Out-Null
+        Set-Content -LiteralPath (Join-Path $source 'docs/readme.md') -Value '# Readme' -NoNewline
+        Set-Content -LiteralPath (Join-Path $source 'notes.txt') -Value 'notes' -NoNewline
+        $extra = Join-Path $TestDrive 'extra.txt'
+        Set-Content -LiteralPath $extra -Value 'extra' -NoNewline
+    }
+
+    It 'creates <Name> archives from folders and files and reads them back' -ForEach @(
+        @{ Name = 'tree.zip' }, @{ Name = 'tree.tar.gz' }, @{ Name = 'tree.7z' }, @{ Name = 'tree.cab' }
+    ) {
+        $archive = Join-Path $TestDrive $Name
+        $created = Compress-OfficeArchive -Path $source, $extra -DestinationPath $archive -ErrorAction Stop
+        $created.FullName | Should -Be $archive
+
+        $files = Get-OfficeArchiveEntry -LiteralPath $archive -Kind File -ErrorAction Stop
+        ($files.Path | Sort-Object) -join ',' | Should -Be 'extra.txt,source/docs/readme.md,source/notes.txt'
+        (Get-OfficeArchiveEntry -LiteralPath $archive -Path 'source/*.txt').Path | Should -Be 'source/notes.txt'
+        Get-OfficeArchiveEntryContent -LiteralPath $archive -Entry 'source/docs/readme.md' | Should -Be '# Readme'
+
+        { Compress-OfficeArchive -Path $extra -DestinationPath $archive -ErrorAction Stop } | Should -Throw
+    }
+
+    It 'sets, renames and removes members in place' {
+        $archive = Join-Path $TestDrive 'edit.tar'
+        Compress-OfficeArchive -Path $source -DestinationPath $archive -ErrorAction Stop | Out-Null
+
+        Set-OfficeArchiveEntry -LiteralPath $archive -Entry 'source/notes.txt' -Value 'changed' -ErrorAction Stop
+        Set-OfficeArchiveEntry -LiteralPath $archive -Entry 'added.bin' -Value ([byte[]](1, 2, 3)) -ErrorAction Stop
+        Rename-OfficeArchiveEntry -LiteralPath $archive -Entry 'source/docs/readme.md' -NewName 'README.md' -ErrorAction Stop
+        Remove-OfficeArchiveEntry -LiteralPath $archive -Entry 'source/docs' -ErrorAction Stop
+        Remove-OfficeArchiveEntry -LiteralPath $archive -Entry 'missing.txt' -WhatIf
+
+        ((Get-OfficeArchiveEntry -LiteralPath $archive).Path | Sort-Object) -join ',' |
+            Should -Be 'added.bin,README.md,source,source/notes.txt'
+        Get-OfficeArchiveEntryContent -LiteralPath $archive -Entry 'source/notes.txt' | Should -Be 'changed'
+        $bytes = Get-OfficeArchiveEntryContent -LiteralPath $archive -Entry 'added.bin' -AsByteStream
+        $bytes | Should -Be ([byte[]](1, 2, 3))
+        { Remove-OfficeArchiveEntry -LiteralPath $archive -Entry 'missing.txt' -ErrorAction Stop } | Should -Throw
+    }
+
+    It 'merges into an existing folder only when asked' {
+        $archive = Join-Path $TestDrive 'merge.zip'
+        Compress-OfficeArchive -Path $extra -DestinationPath $archive -ErrorAction Stop | Out-Null
+        $destination = Join-Path $TestDrive 'merge'
+        New-Item -ItemType Directory -Path $destination | Out-Null
+        Set-Content -LiteralPath (Join-Path $destination 'extra.txt') -Value 'local' -NoNewline
+
+        { Expand-OfficeArchive -LiteralPath $archive -Destination $destination -ErrorAction Stop } | Should -Throw
+        $kept = Expand-OfficeArchive -LiteralPath $archive -Destination $destination -Overwrite Skip -ErrorAction Stop
+        $kept.SkippedFiles | Should -Be 'extra.txt'
+        Get-Content -LiteralPath (Join-Path $destination 'extra.txt') -Raw | Should -Be 'local'
+        Expand-OfficeArchive -LiteralPath $archive -Destination $destination -Overwrite Overwrite -ErrorAction Stop | Out-Null
+        Get-Content -LiteralPath (Join-Path $destination 'extra.txt') -Raw | Should -Be 'extra'
+    }
+}
+
+Describe 'Compressed data' {
+    It 'round-trips text through <Method>' -ForEach @(
+        @{ Method = 'GZip' }, @{ Method = 'Zstandard' }, @{ Method = 'Xz' }, @{ Method = 'Brotli' }
+    ) {
+        # Non-ASCII text built from code points keeps this file readable by Windows PowerShell 5.1.
+        $text = -join [char[]] @(0x7A, 0x61, 0x17C, 0xF3, 0x142, 0x107, 0x20, 0x67, 0x119, 0x15B, 0x6C, 0x105)
+        $bytes = ConvertTo-OfficeCompressedData -InputObject $text -Method $Method -ErrorAction Stop
+        $bytes.GetType() | Should -Be ([byte[]])
+        $from = @{ InputObject = $bytes; AsString = $true; ErrorAction = 'Stop' }
+        if ($Method -eq 'Brotli') { $from.Method = 'Brotli' }
+        ConvertFrom-OfficeCompressedData @from | Should -Be $text
+    }
+
+    It 'compresses and decompresses files' {
+        $plain = Join-Path $TestDrive 'data.json'
+        Set-Content -LiteralPath $plain -Value '{"a":1}' -NoNewline
+        $packed = ConvertTo-OfficeCompressedData -LiteralPath $plain -DestinationPath "$plain.gz" -ErrorAction Stop
+        $restored = Join-Path $TestDrive 'restored.json'
+        ConvertFrom-OfficeCompressedData -LiteralPath $packed.FullName -DestinationPath $restored -ErrorAction Stop | Out-Null
+        Get-Content -LiteralPath $restored -Raw | Should -Be '{"a":1}'
+        { ConvertFrom-OfficeCompressedData -LiteralPath $packed.FullName -DestinationPath $restored -ErrorAction Stop } | Should -Throw
+        { ConvertFrom-OfficeCompressedData -InputObject ([byte[]](1, 2, 3, 4)) -ErrorAction Stop } | Should -Throw
     }
 }

@@ -328,7 +328,7 @@ public sealed partial class ConversionWorkbenchViewModel : ObservableObject, IDi
         IsBusy = true;
         ProgressFraction = 0D;
         var conversionOptions = candidates.ToDictionary(job => job.Id, job => job.CreateConversionOptions());
-        var registeredSettings = candidates.ToDictionary(job => job.Id, job => job.CreateRegisteredConversionSettings());
+        var routeOptions = candidates.ToDictionary(job => job.Id, job => job.CreateRouteOptions());
         OfficePublicationPolicy conflictPolicy = SelectedConflict.Value;
         foreach (ConversionJobViewModel job in candidates) job.PrepareAttempt();
         ForgetLoss(candidates);
@@ -341,7 +341,7 @@ public sealed partial class ConversionWorkbenchViewModel : ObservableObject, IDi
             string folder = OutputFolder;
             if (!string.IsNullOrWhiteSpace(folder)) folder = StudioStorageAccess.RequireLocalOutputFolder(folder, _localizer);
             var requests = new List<OfficeWorkflowRequest>(candidates.Length);
-            foreach (var candidate in candidates) requests.Add(CreateRequest(candidate, conversionOptions[candidate.Id], registeredSettings[candidate.Id], conflictPolicy, folder, directoryInputs, operationCancellation.Token));
+            foreach (var candidate in candidates) requests.Add(CreateRequest(candidate, conversionOptions[candidate.Id], routeOptions[candidate.Id], conflictPolicy, folder, directoryInputs, operationCancellation.Token));
             if (_jobHistory is not null) {
                 foreach (OfficeWorkflowRequest request in requests) {
                     history.Add(request.Id, _jobHistory.Start(T("Job.Title", "Conversion"), request.InputPath,
@@ -421,7 +421,7 @@ public sealed partial class ConversionWorkbenchViewModel : ObservableObject, IDi
         ClearOutputPreview();
     }
 
-    private OfficeWorkflowRequest CreateRequest(ConversionJobViewModel job, OfficeConversionOptions options, IOfficeConversionSettings? registeredSettings, OfficePublicationPolicy conflictPolicy, string folder, StudioStorageAccess.DirectoryInputSession? directoryInputs, CancellationToken token) {
+    private OfficeWorkflowRequest CreateRequest(ConversionJobViewModel job, OfficeConversionOptions options, IOfficeConversionRouteOptions? routeOptions, OfficePublicationPolicy conflictPolicy, string folder, StudioStorageAccess.DirectoryInputSession? directoryInputs, CancellationToken token) {
         token.ThrowIfCancellationRequested();
         if (string.IsNullOrWhiteSpace(folder) && _storage?.UsesProviderPublication(job.InputPath) == true) {
             throw new InvalidOperationException(T("Output.ProviderFolderRequired", "Choose an output folder before converting provider documents."));
@@ -443,7 +443,7 @@ public sealed partial class ConversionWorkbenchViewModel : ObservableObject, IDi
             ConversionRouteId = job.Route.Route.Id,
             OutputProfile = job.OutputProfile,
             ConversionOptions = options,
-            RegisteredConversionSettings = registeredSettings,
+            RouteOptions = routeOptions,
             PublicationGuard = _publicationGuard,
             ConflictPolicy = conflictPolicy
         };

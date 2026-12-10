@@ -112,7 +112,7 @@ public sealed class IWorkDirectoryWorkflowTests {
     public async Task Directory_read_bounds_and_cancellation_leave_no_output() {
         using var bundle = new Bundle("numbers", "xlsx");
         var request = bundle.Request("numbers-xlsx");
-        request.RegisteredConversionSettings = new IWorkWorkflowSettings { ReadOptions = new() { MaxPackageBytes = 16 } };
+        request.RouteOptions = new IWorkWorkflowOptions { ReadOptions = new() { MaxPackageBytes = 16 } };
         var bounded = await IWorkWorkflow.CreateRunner().RunAsync(request);
         Assert.False(bounded.Succeeded);
         Assert.False(File.Exists(bundle.Output));
@@ -204,7 +204,7 @@ public sealed class IWorkDirectoryWorkflowTests {
         public string Output { get; }
         public OfficeWorkflowRequest Request(string route) => new() { Operation = OfficeWorkflowOperation.Convert,
             InputPath = Input, OutputPath = Output, ConversionRouteId = route,
-            RegisteredConversionSettings = new IWorkWorkflowSettings {
+            RouteOptions = new IWorkWorkflowOptions {
                 ConversionOptions = new() { AllowPartialEditableReconstruction = true, RequireCompleteVisualCoverage = true }
             } };
         public void Dispose() => Directory.Delete(Root, recursive: true);

@@ -26,14 +26,14 @@ namespace OfficeIMO.Archives.Benchmarks {
         [Benchmark(Baseline = true)]
         public string WholeMember() {
             using var input = new MemoryStream(_zip);
-            using var inspection = ArchiveInspector.Open(input);
+            using var inspection = ArchiveReader.Open(input);
             using var member = inspection.OpenRead(0);
             return Convert.ToHexString(SHA256.HashData(member));
         }
         [Benchmark]
         public string VerifiedSpool() {
             using var input = new MemoryStream(_zip);
-            using var inspection = ArchiveInspector.Open(input);
+            using var inspection = ArchiveReader.Open(input);
             using var sink = new HashSink(); inspection.CopyTo(0, sink);
             return sink.Digest();
         }

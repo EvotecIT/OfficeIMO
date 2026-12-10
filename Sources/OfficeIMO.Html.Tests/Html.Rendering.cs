@@ -577,7 +577,7 @@ public sealed partial class HtmlRenderingTests {
         options.UrlPolicy = HtmlUrlPolicy.CreateWebOnlyProfile();
         options.ResourceResolver = (request, cancellationToken) => Task.FromResult<HtmlResolvedResource?>(null);
 
-        HtmlPdfResourcePolicySummary summary = options.GetResourcePolicySummary();
+        HtmlPdfResourcePolicySummary summary = options.ResourcePolicySummary;
 
         Assert.True(summary.HasResourceResolver);
         Assert.True(summary.AllowSystemFontEmbedding);
@@ -611,8 +611,8 @@ public sealed partial class HtmlRenderingTests {
             .Parse("<p style=\"font-family:'" + installedFamily + "'\">Document font boundary</p>")
             .ConvertToPdfWithEvidence(options);
 
-        Assert.True(options.GetResourcePolicySummary().AllowSystemFontEmbedding);
-        Assert.False(options.GetResourcePolicySummary().AllowDocumentFontEmbedding);
+        Assert.True(options.ResourcePolicySummary.AllowSystemFontEmbedding);
+        Assert.False(options.ResourcePolicySummary.AllowDocumentFontEmbedding);
         Assert.NotEmpty(result.Value.Options.EmbeddedFonts);
         using PdfCore.PdfDocument control = HtmlConversionDocument
             .Parse("<p style=\"font-family:'OfficeIMO absent sans family'\">Document font boundary</p>")

@@ -1,7 +1,7 @@
 # ZIP bzip2 and Zstandard writer replay
 
 The producer writes original synthetic content through the public
-`ZipArchiveWriter` API to nonseekable staged and direct destinations.
+`ArchiveWriter` API (`ArchiveFormat.Zip` with `ZipArchiveWriterOptions`) to nonseekable staged and direct destinations.
 Each archive contains a UTF-8 name, Stored and Deflate members alongside
 the selected method, and both forms of empty file. The replay checks local
 and central fields, ZIP CRC-32, signed descriptor sizes, and exact

@@ -15,7 +15,7 @@ internal sealed partial class ArchiveLimits {
             case "CAB_FOLDER_BUFFER_LIMIT": return Exceeded(nameof(ArchiveExtractionOptions.MaxExpandedBytes), int.MaxValue, error);
             case "CAB_WORK_LIMIT": return Exceeded(nameof(ArchiveExtractionOptions.MaxDecompressionWorkBytes), DecompressionWork.MaximumBytes, error);
             case "CAB_DIRECTORY_LIMIT" when directoryMaximum.HasValue:
-                return Exceeded(nameof(ArchiveInspectionOptions.MaxDirectoryRecords), directoryMaximum.Value, error);
+                return Exceeded(nameof(ArchiveReaderOptions.MaxDirectoryRecords), directoryMaximum.Value, error);
             case "CAB_COMPRESSION": case "CAB_MULTIPART": case "CAB_LZX_WINDOW": case "CAB_NAME_ENCODING":
                 return new NotSupportedException(error.Code + ": " + error.Message, error);
             default:
@@ -27,7 +27,7 @@ internal sealed partial class ArchiveLimits {
 
     internal static Exception Translate(OfficeCompoundStreamLimitExceededException error) {
         string name = error.LimitName switch {
-            "MaxDirectoryEntries" => nameof(ArchiveInspectionOptions.MaxDirectoryRecords),
+            "MaxDirectoryEntries" => nameof(ArchiveReaderOptions.MaxDirectoryRecords),
             "MaxStreamCount" => "MaxStorageStreamCount",
             "MaxStreamBytes" or "MaxTotalStreamBytes" or "MaxAllocationTableBytes" => nameof(ArchiveExtractionOptions.MaxInputBytes),
             _ => error.LimitName

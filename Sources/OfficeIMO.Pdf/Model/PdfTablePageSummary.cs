@@ -103,20 +103,20 @@ public sealed class PdfTableAggregate {
 [PowerForge.Fluent.Fluent]
 public sealed class PdfTablePageSummary {
     /// <summary>Aggregates available to summary row tokens.</summary>
-    public System.Collections.Generic.List<PdfTableAggregate> Aggregates { get; } = new();
+    public System.Collections.Generic.IList<PdfTableAggregate> Aggregates { get; } = new System.Collections.Generic.List<PdfTableAggregate>();
 
     /// <summary>
     /// Rows drawn at the bottom of every page fragment that continues on a later page. They are not drawn on the
     /// table's final fragment, where the table's own footer rows close the table.
     /// </summary>
-    public System.Collections.Generic.List<PdfTableCell[]> PageFooterRows { get; } = new();
+    public System.Collections.Generic.IList<PdfTableCell[]> PageFooterRows { get; } = new System.Collections.Generic.List<PdfTableCell[]>();
 
     /// <summary>
     /// Rows drawn at the top of every continuation fragment, after the repeated header rows. They are drawn only
     /// when at least one body row appeared on an earlier page. They are laid out before the page's rows are known,
     /// so their cells can use <see cref="PdfTableAggregate.BroughtForwardToken"/> but not page or running tokens.
     /// </summary>
-    public System.Collections.Generic.List<PdfTableCell[]> ContinuationHeaderRows { get; } = new();
+    public System.Collections.Generic.IList<PdfTableCell[]> ContinuationHeaderRows { get; } = new System.Collections.Generic.List<PdfTableCell[]>();
 
     /// <summary>Declares a sum aggregate and returns it so its tokens can be used in rows.</summary>
     public PdfTableAggregate Sum(string name, int column, string? format = null, IFormatProvider? formatProvider = null) =>

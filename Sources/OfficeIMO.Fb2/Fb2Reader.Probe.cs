@@ -9,7 +9,7 @@ public static partial class Fb2Reader {
         token.ThrowIfCancellationRequested();
         try {
             if (name?.EndsWith(".fb2.zip", StringComparison.OrdinalIgnoreCase) == true) {
-                using var archive = ArchiveInspector.Open(source, new ArchiveInspectionOptions {
+                using var archive = ArchiveReader.Open(source, new ArchiveReaderOptions {
                     MaxInputBytes = maximumInputBytes, MaxEntryCount = 128, MaxEntryBytes = MaximumInputBytes
                 }, token);
                 if (archive.Format != ArchiveFormat.Zip) return false;

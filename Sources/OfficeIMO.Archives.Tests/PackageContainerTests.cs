@@ -11,7 +11,7 @@ public sealed class PackageContainerTests {
     [InlineData("bsd.a", "bsd name with spaces.txt", "long BSD member\n", null)]
     public void ArProfilesResolveProducerNamesAndVerifyStoredPayloads(string fixture, string longName, string longText, string? objectMember) {
         using var input = File.OpenRead(PathFor(fixture));
-        using var archive = ArchiveInspector.Open(input);
+        using var archive = ArchiveReader.Open(input);
         Assert.Equal(ArchiveFormat.Ar, archive.Format);
         string[] expected = objectMember == null ? new[] { "short.txt", longName } : new[] { "short.txt", longName, objectMember };
         Assert.Equal(expected, archive.Entries.Select(entry => entry.RawName));
@@ -36,7 +36,7 @@ public sealed class PackageContainerTests {
 
     [Fact]
     public void ThinArReportsItsExternalFileBoundary() {
-        var error = Assert.Throws<NotSupportedException>(() => ArchiveInspector.Open(PathFor("thin.a")));
+        var error = Assert.Throws<NotSupportedException>(() => ArchiveReader.Open(PathFor("thin.a")));
         Assert.Contains("external files", error.Message);
     }
 
@@ -46,7 +46,7 @@ public sealed class PackageContainerTests {
     [InlineData("odc.cpio", false)]
     public void CpioProfilesExposeLinksAsMetadataAndExtractRegularPayloads(string fixture, bool checksummed) {
         string path = PathFor(fixture);
-        using var archive = ArchiveInspector.Open(path);
+        using var archive = ArchiveReader.Open(path);
         Assert.Equal(ArchiveFormat.Cpio, archive.Format);
         Assert.Equal(new[] { ".", "notes", "notes/message.txt", "other-name.txt", "notes/passive-link" },
             archive.Entries.Select(entry => entry.RawName));
@@ -65,10 +65,10 @@ public sealed class PackageContainerTests {
         Assert.Equal(ArchiveIntegrityChecks.Structure | (checksummed ? ArchiveIntegrityChecks.Checksum : ArchiveIntegrityChecks.None), proof.IntegrityChecks);
 
         using var output = new ArchiveFixtures();
-        Assert.Throws<NotSupportedException>(() => ArchiveExtractor.Extract(path, output.Destination));
+        Assert.Throws<NotSupportedException>(() => ArchiveReader.Extract(path, output.Destination));
         Assert.False(Directory.Exists(output.Destination));
         string selected = file.RawName;
-        var result = ArchiveExtractor.Extract(path, output.Destination, new() {
+        var result = ArchiveReader.Extract(path, output.Destination, new() {
             AllowedFormats = new[] { ArchiveFormat.Cpio },
             IncludeFile = member => member == selected
         });
@@ -81,7 +81,7 @@ public sealed class PackageContainerTests {
         byte[] bytes = File.ReadAllBytes(PathFor("crc.cpio"));
         int payloadOffset = MarkerOffset(bytes, CpioText);
         bytes[payloadOffset] ^= 1;
-        using var archive = ArchiveInspector.Open(new MemoryStream(bytes));
+        using var archive = ArchiveReader.Open(new MemoryStream(bytes));
         int ordinal = Assert.Single(archive.Entries, entry => entry.Kind == ArchiveEntryKind.File).Ordinal;
         ArchiveMemberVerification outcome = Assert.Single(archive.Verify(new[] { ordinal }).Members);
         Assert.Equal(ArchiveVerificationStatus.Invalid, outcome.Status);
@@ -94,7 +94,7 @@ public sealed class PackageContainerTests {
         Assert.Equal(new byte[] { 42 }, destination.ToArray());
         using var output = new ArchiveFixtures();
         string selected = archive.Entries[ordinal].RawName;
-        Assert.Throws<ArchiveCorruptionException>(() => ArchiveExtractor.Extract(new MemoryStream(bytes), output.Destination,
+        Assert.Throws<ArchiveCorruptionException>(() => ArchiveReader.Extract(new MemoryStream(bytes), output.Destination,
             new() { IncludeFile = member => member == selected }));
         Assert.False(Directory.Exists(output.Destination));
     }
@@ -102,22 +102,22 @@ public sealed class PackageContainerTests {
     [Fact]
     public void CpioInventoryAdmitsMetadataAndPhysicalWorkBeforeReadingMembers() {
         string path = PathFor("newc.cpio");
-        var metadata = Assert.Throws<OfficeInspectionResourceLimitException>(() => ArchiveInspector.Open(path, new() { MaxMetadataBytes = 1 }));
+        var metadata = Assert.Throws<OfficeInspectionResourceLimitException>(() => ArchiveReader.Open(path, new() { MaxMetadataBytes = 1 }));
         Assert.Equal("MaxMetadataBytes", metadata.LimitName);
-        var work = Assert.Throws<OfficeInspectionResourceLimitException>(() => ArchiveInspector.Open(path, new() { MaxDecompressionWorkBytes = 109 }));
+        var work = Assert.Throws<OfficeInspectionResourceLimitException>(() => ArchiveReader.Open(path, new() { MaxDecompressionWorkBytes = 109 }));
         Assert.Equal("MaxDecompressionWorkBytes", work.LimitName);
     }
 
     [Fact]
     public void CpioTrailerUsesStructuralWorkOutsideTheEntryCount() {
         var budget = new ArchiveOperationBudget(new() { MaxEntryCount = 5 });
-        using var archive = ArchiveInspector.Open(PathFor("newc.cpio"), new() { MaxEntryCount = 5, OperationBudget = budget });
+        using var archive = ArchiveReader.Open(PathFor("newc.cpio"), new() { MaxEntryCount = 5, OperationBudget = budget });
         Assert.Equal(5, archive.Entries.Count);
         Assert.Equal(5, budget.Usage.EntryCount);
 
         var exceeded = Assert.Throws<OfficeInspectionResourceLimitException>(() =>
-            ArchiveInspector.Open(PathFor("newc.cpio"), new() { MaxEntryCount = 4 }));
-        Assert.Equal(nameof(ArchiveInspectionOptions.MaxEntryCount), exceeded.LimitName);
+            ArchiveReader.Open(PathFor("newc.cpio"), new() { MaxEntryCount = 4 }));
+        Assert.Equal(nameof(ArchiveReaderOptions.MaxEntryCount), exceeded.LimitName);
     }
 
     [Fact]
@@ -125,12 +125,12 @@ public sealed class PackageContainerTests {
         byte[] bytes = File.ReadAllBytes(PathFor("crc.cpio"));
         Assert.Equal("00000000", Encoding.ASCII.GetString(bytes, 102, 8));
         bytes[109] = (byte)'1';
-        var invalid = Assert.Throws<ArchiveCorruptionException>(() => ArchiveInspector.Open(new MemoryStream(bytes)));
+        var invalid = Assert.Throws<ArchiveCorruptionException>(() => ArchiveReader.Open(new MemoryStream(bytes)));
         Assert.Equal(102, invalid.Offset);
         Assert.Contains("empty cpio record", invalid.Expected);
 
         using var output = new ArchiveFixtures();
-        Assert.Throws<ArchiveCorruptionException>(() => ArchiveExtractor.Extract(new MemoryStream(bytes), output.Destination));
+        Assert.Throws<ArchiveCorruptionException>(() => ArchiveReader.Extract(new MemoryStream(bytes), output.Destination));
         Assert.False(Directory.Exists(output.Destination));
     }
 
@@ -140,7 +140,7 @@ public sealed class PackageContainerTests {
         int offset = MarkerOffset(bytes, "other-name.txt");
         Encoding.ASCII.GetBytes("../").CopyTo(bytes, offset);
         using var output = new ArchiveFixtures();
-        Assert.Throws<ArchiveCorruptionException>(() => ArchiveExtractor.Extract(new MemoryStream(bytes), output.Destination, new() {
+        Assert.Throws<ArchiveCorruptionException>(() => ArchiveReader.Extract(new MemoryStream(bytes), output.Destination, new() {
             IncludeFile = _ => false
         }));
         Assert.False(Directory.Exists(output.Destination));

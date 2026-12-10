@@ -13,6 +13,8 @@ public sealed class Iso9660Tests {
     [Theory]
     [InlineData("bsdtar.iso")]
     [InlineData("hdiutil.iso")]
+    [InlineData("hdiutil-udf.iso")]
+    [InlineData("hdiutil-hybrid-boot.iso")]
     public void IndependentImagesExposeAuthoredNamesMetadataAndVerifiedPayloads(string fixtureName) {
         string path = Fixture(fixtureName);
         using var manifest = JsonDocument.Parse(File.ReadAllText(Fixture("manifest.json")));
@@ -21,8 +23,8 @@ public sealed class Iso9660Tests {
 
         using var input = File.OpenRead(path);
         input.Position = 5;
-        Assert.Equal(ArchiveFormat.Iso9660, ArchiveInspector.Detect(input));
-        using var archive = ArchiveInspector.Open(input);
+        Assert.Equal(ArchiveFormat.Iso9660, ArchiveReader.Detect(input));
+        using var archive = ArchiveReader.Open(input);
         Assert.Equal(5, input.Position);
         Assert.Equal(ArchiveFormat.Iso9660, archive.Format);
         var members = fixture.GetProperty("members").EnumerateObject().ToDictionary(member => member.Name, member => member.Value);
@@ -34,7 +36,14 @@ public sealed class Iso9660Tests {
             JsonElement expected = members[entry.RawName];
             Assert.Equal(expected.GetProperty("kind").GetString(), entry.Kind.ToString());
             if (expected.TryGetProperty("target", out var target)) Assert.Equal(target.GetString(), entry.LinkTarget);
-            Assert.Equal(FixedTime, entry.LastWriteTime);
+            // El Torito boot images have no directory record and so no time.
+            if (!entry.RawName.StartsWith("[BOOT]/", StringComparison.Ordinal)) Assert.Equal(FixedTime, entry.LastWriteTime);
+            if (entry.Kind == ArchiveEntryKind.File && fixtureName.StartsWith("hdiutil-", StringComparison.Ordinal)
+                && !entry.RawName.StartsWith("[BOOT]/", StringComparison.Ordinal)) {
+                Assert.Equal(0x1A4, entry.UnixMode);
+                // Rock Ridge records a creation time and these UDF file entries do not, so this shows the hybrid image was read through UDF.
+                Assert.Null(entry.CreationTime);
+            }
             if (entry.Kind == ArchiveEntryKind.File) {
                 using var output = new MemoryStream();
                 archive.CopyTo(entry.Ordinal, output);
@@ -60,18 +69,19 @@ public sealed class Iso9660Tests {
             Assert.False(device.CanRead);
             foreach (string special in new[] { "symlink", "runner.sh", "fixture-device" }) {
                 using var blocked = new ArchiveFixtures();
-                Assert.Throws<NotSupportedException>(() => ArchiveExtractor.Extract(path, blocked.Destination, new() {
+                Assert.Throws<NotSupportedException>(() => ArchiveReader.Extract(path, blocked.Destination, new() {
                     IncludeFile = name => name == special
                 }));
                 Assert.False(Directory.Exists(blocked.Destination));
             }
         }
 
-        string selected = fixtureName == "bsdtar.iso" ? "a/b/c/d/e/f/g/h/i/leaf.txt" : "Notes Archive/Résumé.txt";
+        bool udf = fixtureName != "bsdtar.iso" && fixtureName != "hdiutil.iso";
+        string selected = fixtureName == "bsdtar.iso" ? "a/b/c/d/e/f/g/h/i/leaf.txt" : udf ? "docs/deep/note.txt" : "Notes Archive/Résumé.txt";
         using var staging = new ArchiveFixtures();
-        Assert.Throws<NotSupportedException>(() => ArchiveExtractor.Extract(path, staging.Destination,
+        Assert.Throws<NotSupportedException>(() => ArchiveReader.Extract(path, staging.Destination,
             new() { AllowedFormats = new[] { ArchiveFormat.Cpio } }));
-        var result = ArchiveExtractor.Extract(path, staging.Destination, new() {
+        var result = ArchiveReader.Extract(path, staging.Destination, new() {
             AllowedFormats = new[] { ArchiveFormat.Iso9660 },
             IncludeFile = name => name == selected
         });
@@ -80,7 +90,7 @@ public sealed class Iso9660Tests {
 
         var reader = new OfficeDocumentReaderBuilder().AddPlainTextHandlers().AddArchiveHandler().Build();
         Assert.Contains(reader.Enumerate(input, fixtureName, new() { ComputeHashes = false }), chunk =>
-            chunk.Location.Path == fixtureName + "::" + selected && chunk.Text.Contains(fixtureName == "bsdtar.iso" ? "Relocated directory" : "Apple Joliet"));
+            chunk.Location.Path == fixtureName + "::" + selected && chunk.Text.Contains(fixtureName == "bsdtar.iso" ? "Relocated directory" : udf ? "nested" : "Apple Joliet"));
     }
 
     [Theory]
@@ -117,7 +127,7 @@ public sealed class Iso9660Tests {
                 break;
         }
         using var output = new ArchiveFixtures();
-        var error = Assert.Throws<ArchiveCorruptionException>(() => ArchiveExtractor.Extract(new MemoryStream(image), output.Destination));
+        var error = Assert.Throws<ArchiveCorruptionException>(() => ArchiveReader.Extract(new MemoryStream(image), output.Destination));
         Assert.False(Directory.Exists(output.Destination));
         Assert.Equal("ISO 9660", error.Format);
         Assert.Contains(expected, error.Expected);
@@ -127,13 +137,13 @@ public sealed class Iso9660Tests {
     [Fact]
     public void DirectoryAndPayloadAdmissionUseExistingArchiveLimits() {
         string source = Fixture("bsdtar.iso");
-        foreach (var (options, limit) in new (ArchiveInspectionOptions, string)[] {
-            (new() { MaxEntryCount = 3 }, nameof(ArchiveInspectionOptions.MaxEntryCount)),
-            (new() { MaxPathDepth = 8 }, nameof(ArchiveInspectionOptions.MaxPathDepth)),
-            (new() { MaxMetadataBytes = 8192 }, nameof(ArchiveInspectionOptions.MaxMetadataBytes)),
-            (new() { MaxExpandedBytes = 1 }, nameof(ArchiveInspectionOptions.MaxExpandedBytes))
+        foreach (var (options, limit) in new (ArchiveReaderOptions, string)[] {
+            (new() { MaxEntryCount = 3 }, nameof(ArchiveReaderOptions.MaxEntryCount)),
+            (new() { MaxPathDepth = 8 }, nameof(ArchiveReaderOptions.MaxPathDepth)),
+            (new() { MaxMetadataBytes = 8192 }, nameof(ArchiveReaderOptions.MaxMetadataBytes)),
+            (new() { MaxExpandedBytes = 1 }, nameof(ArchiveReaderOptions.MaxExpandedBytes))
         }) {
-            var error = Assert.Throws<OfficeInspectionResourceLimitException>(() => ArchiveInspector.Open(source, options));
+            var error = Assert.Throws<OfficeInspectionResourceLimitException>(() => ArchiveReader.Open(source, options));
             Assert.Equal(limit, error.LimitName);
         }
     }
@@ -158,7 +168,7 @@ public sealed class Iso9660Tests {
         image[b + 33] = (byte)'A';
         record.CopyTo(image, c);
 
-        using var archive = ArchiveInspector.Open(new MemoryStream(image));
+        using var archive = ArchiveReader.Open(new MemoryStream(image));
         var member = Assert.Single(archive.Entries, entry => entry.RawName == "A.BIN");
         Assert.Equal(first.Length + last.Length, member.Length);
         byte[] expected = first.Concat(last).ToArray();
@@ -167,7 +177,7 @@ public sealed class Iso9660Tests {
         Assert.Single(batch.Members).Content.CopyTo(content);
         Assert.Equal(expected, content.ToArray());
         using var output = new ArchiveFixtures();
-        ArchiveExtractor.Extract(new MemoryStream(image), output.Destination, new() { IncludeFile = name => name == "A.BIN" });
+        ArchiveReader.Extract(new MemoryStream(image), output.Destination, new() { IncludeFile = name => name == "A.BIN" });
         Assert.Equal(expected, File.ReadAllBytes(Path.Combine(output.Destination, "A.BIN")));
     }
 
@@ -192,7 +202,7 @@ public sealed class Iso9660Tests {
         }
 
         using var output = new ArchiveFixtures();
-        ArchiveExtractor.Extract(new MemoryStream(image), output.Destination);
+        ArchiveReader.Extract(new MemoryStream(image), output.Destination);
         Assert.Equal(shared.Concat(shared).ToArray(), File.ReadAllBytes(Path.Combine(output.Destination, "A.BIN")));
         Assert.Equal(shared, File.ReadAllBytes(Path.Combine(output.Destination, "C.BIN")));
     }
@@ -203,7 +213,7 @@ public sealed class Iso9660Tests {
         byte[] image = Write(new[] { ArchiveWriteEntry.File(name, new byte[] { 1 }) }, new() { RockRidge = false });
 
         using var output = new ArchiveFixtures();
-        var result = ArchiveExtractor.Extract(new MemoryStream(image), output.Destination);
+        var result = ArchiveReader.Extract(new MemoryStream(image), output.Destination);
         Assert.Equal(new string('a', 63), Assert.Single(result.Files).RelativePath);
     }
 
@@ -213,7 +223,7 @@ public sealed class Iso9660Tests {
             new() { Level = Iso9660InterchangeLevel.Level2, RockRidge = false, Joliet = false });
 
         using var output = new ArchiveFixtures();
-        var result = ArchiveExtractor.Extract(new MemoryStream(image), output.Destination);
+        var result = ArchiveReader.Extract(new MemoryStream(image), output.Destination);
         string name = Assert.Single(result.Files).RelativePath;
         Assert.NotEqual("CON", name.Substring(0, name.IndexOf('.')), StringComparer.OrdinalIgnoreCase);
     }
@@ -226,7 +236,7 @@ public sealed class Iso9660Tests {
         }, new() { RockRidge = false });
 
         using var output = new ArchiveFixtures();
-        var result = ArchiveExtractor.Extract(new MemoryStream(image), output.Destination);
+        var result = ArchiveReader.Extract(new MemoryStream(image), output.Destination);
         Assert.Equal(2, result.Files.Select(file => file.RelativePath).Distinct(StringComparer.OrdinalIgnoreCase).Count());
         Assert.Equal(new byte[] { 1, 2 }, result.Files
             .SelectMany(file => File.ReadAllBytes(Path.Combine(output.Destination, file.RelativePath))).OrderBy(value => value));
@@ -244,7 +254,7 @@ public sealed class Iso9660Tests {
         image[a + 25] |= 4;
         image[b + 33] = (byte)'A';
 
-        using var archive = ArchiveInspector.Open(new MemoryStream(image));
+        using var archive = ArchiveReader.Open(new MemoryStream(image));
         var associated = Assert.Single(archive.Entries, entry => entry.IsAssociatedFile);
         Assert.Equal("A.BIN", associated.RawName);
         using var content = archive.OpenRead(associated.Ordinal);
@@ -252,7 +262,7 @@ public sealed class Iso9660Tests {
         Assert.Equal(new string?[] { null, "A.BIN" }, archive.GetPortablePaths());
 
         using var output = new ArchiveFixtures();
-        ArchiveExtractor.Extract(new MemoryStream(image), output.Destination, new() { IncludeFile = path => path == "A.BIN" });
+        ArchiveReader.Extract(new MemoryStream(image), output.Destination, new() { IncludeFile = path => path == "A.BIN" });
         Assert.Equal(new byte[] { 2 }, File.ReadAllBytes(Path.Combine(output.Destination, "A.BIN")));
     }
 
@@ -267,7 +277,7 @@ public sealed class Iso9660Tests {
             foreach (ArchiveWriteEntry entry in Enumerable.Reverse(entries)) writer.Add(entry);
         Assert.Equal(bytes, output.ToArray());
 
-        using var archive = ArchiveInspector.Open(new MemoryStream(bytes));
+        using var archive = ArchiveReader.Open(new MemoryStream(bytes));
         Assert.Equal(entries.Where(entry => !entry.IsDirectory).Select(entry => entry.Path).OrderBy(name => name, StringComparer.Ordinal),
             archive.Entries.Where(entry => entry.Kind == ArchiveEntryKind.File).Select(entry => entry.RawName).OrderBy(name => name, StringComparer.Ordinal));
         var main = Assert.Single(archive.Entries, entry => entry.RawName == "docs/Résumé.txt");
@@ -276,7 +286,7 @@ public sealed class Iso9660Tests {
         using var payload = new StreamReader(archive.OpenRead(main.Ordinal));
         Assert.Equal("ISO interop\n", payload.ReadToEnd());
 
-        using var plain = ArchiveInspector.Open(new MemoryStream(Write(new[] {
+        using var plain = ArchiveReader.Open(new MemoryStream(Write(new[] {
             ArchiveWriteEntry.File("longfilename.txt", new byte[1])
         }, new() { Level = Iso9660InterchangeLevel.Level2, Joliet = false, RockRidge = false })));
         Assert.Equal("LONGFILENAME.TXT", Assert.Single(plain.Entries).RawName);
@@ -288,7 +298,7 @@ public sealed class Iso9660Tests {
         using var input = new FourGiBStream();
         using var buffered = new Iso9660ArchiveWriter(output, leaveOpen: true);
         Assert.Contains("4 GiB", Assert.Throws<NotSupportedException>(() => buffered.AddFile("huge.bin", input)).Message);
-        Assert.Contains("4 GiB", Assert.Throws<NotSupportedException>(() => Iso9660ArchiveWriter.Create(output,
+        Assert.Contains("4 GiB", Assert.Throws<NotSupportedException>(() => TestArchives.Write(ArchiveFormat.Iso9660, output,
             new[] { ArchiveWriteEntry.File("huge.bin", () => new FourGiBStream()) })).Message);
         Assert.Equal(0, output.Length);
     }
@@ -309,7 +319,7 @@ public sealed class Iso9660Tests {
 
     private static byte[] Write(IEnumerable<ArchiveWriteEntry> entries, Iso9660ArchiveWriterOptions options) {
         using var output = new MemoryStream();
-        Iso9660ArchiveWriter.Create(output, entries, options);
+        TestArchives.Write(ArchiveFormat.Iso9660, output, entries, options);
         return output.ToArray();
     }
 
@@ -333,6 +343,57 @@ public sealed class Iso9660Tests {
         BinaryPrimitives.WriteUInt32LittleEndian(image.AsSpan(offset), value);
         BinaryPrimitives.WriteUInt32BigEndian(image.AsSpan(offset + 4), value);
     }
+    [Fact]
+    public void HybridImageWithAnUnsupportedUdfPartitionFallsBackToItsIsoTree() {
+        byte[] image = File.ReadAllBytes(Fixture("hdiutil-hybrid-boot.iso"));
+        int logical = FindUdfDescriptor(image, 6);
+        // Declare one sparable partition map, which this reader leaves to the ISO 9660 tree.
+        BinaryPrimitives.WriteUInt32LittleEndian(image.AsSpan(logical + 264), 64);
+        BinaryPrimitives.WriteUInt32LittleEndian(image.AsSpan(logical + 268), 1);
+        image[logical + 440] = 2;
+        image[logical + 441] = 64;
+        "*UDF Sparable Partition"u8.CopyTo(image.AsSpan(logical + 445));
+        SealUdfTag(image, logical, 440 + 64 - 16);
+
+        using var archive = ArchiveReader.Open(new MemoryStream(image));
+
+        ArchiveEntry note = Assert.Single(archive.Entries, entry => entry.RawName == "docs/deep/note.txt");
+        Assert.NotNull(note.CreationTime);
+        Assert.Equal("docs/deep/note.txt", Assert.Single(archive.Entries, entry => entry.RawName == "link-to-note").LinkTarget);
+        Assert.Contains(archive.Entries, entry => entry.RawName == "[BOOT]/1-BIOS-NoEmulation.img");
+    }
+
+    [Fact]
+    public void UdfImageWithADamagedFileIdentifierIsRejected() {
+        byte[] image = File.ReadAllBytes(Fixture("hdiutil-udf.iso"));
+        int sector = FindUdfDescriptor(image, 257);
+        image[sector + 4] ^= 0xFF;
+
+        Assert.Throws<ArchiveCorruptionException>(() => ArchiveReader.Open(new MemoryStream(image)));
+    }
+
+    private static int FindUdfDescriptor(byte[] image, ushort tag) {
+        for (int offset = 19 * Sector; offset < image.Length; offset += Sector) {
+            if (BinaryPrimitives.ReadUInt16LittleEndian(image.AsSpan(offset)) == tag
+                && BinaryPrimitives.ReadUInt16LittleEndian(image.AsSpan(offset + 2)) is 2 or 3) return offset;
+        }
+        throw new InvalidOperationException("The fixture has no UDF descriptor " + tag + ".");
+    }
+
+    /// <summary>Recomputes a UDF descriptor tag's CRC (CRC-ITU-T) and checksum after an edit.</summary>
+    private static void SealUdfTag(byte[] image, int offset, int crcLength) {
+        ushort crc = 0;
+        for (int i = 0; i < crcLength; i++) {
+            crc ^= (ushort)(image[offset + 16 + i] << 8);
+            for (int bit = 0; bit < 8; bit++) crc = (ushort)((crc & 0x8000) != 0 ? (crc << 1) ^ 0x1021 : crc << 1);
+        }
+        BinaryPrimitives.WriteUInt16LittleEndian(image.AsSpan(offset + 8), crc);
+        BinaryPrimitives.WriteUInt16LittleEndian(image.AsSpan(offset + 10), (ushort)crcLength);
+        byte sum = 0;
+        for (int i = 0; i < 16; i++) if (i != 4) sum = unchecked((byte)(sum + image[offset + i]));
+        image[offset + 4] = sum;
+    }
+
     private static string Fixture(string name) => Path.Combine(AppContext.BaseDirectory, "Fixtures", "Iso9660", name);
 
     private static string Hash(byte[] bytes) {

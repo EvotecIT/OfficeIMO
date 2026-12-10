@@ -4,7 +4,7 @@ namespace OfficeIMO.Archives.Tests {
         public void ZipPlanningIsDetachedAndDoesNotReserveAnExhaustedReadBudget() {
             var budget = new ArchiveOperationBudget(new() { MaxSelectedBytes = 0, MaxExpandedBytes = 0, MaxDecompressionWorkBytes = 0 });
             byte[] input = ArchiveZipInspectionTests.Zip(("same", "first"), ("same", "second"));
-            using var inspection = ArchiveInspector.Open(new MemoryStream(input), new() { OperationBudget = budget });
+            using var inspection = ArchiveReader.Open(new MemoryStream(input), new() { OperationBudget = budget });
             ArchiveResourceUsage before = budget.Usage;
             ArchiveReadPlan plan = inspection.PlanRead(new[] { 1, 0 });
             Assert.Equal(new[] { 1, 0 }, plan.Entries.Select(e => e.Ordinal));
@@ -22,7 +22,7 @@ namespace OfficeIMO.Archives.Tests {
 
         [Fact]
         public void MsiPlanCountsEachSelectedCabinetAndFolderOnce() {
-            using var inspection = ArchiveInspector.Open(new MemoryStream(ArchiveFixtures.Msi(twoCabinets: true)));
+            using var inspection = ArchiveReader.Open(new MemoryStream(ArchiveFixtures.Msi(twoCabinets: true)));
             ArchiveReadPlan plan = inspection.PlanRead(new[] { 1, 0 });
             Assert.Equal(2, plan.CabinetFolderCount); Assert.Equal(2, plan.CabinetFrameCount);
             Assert.Equal(10, plan.SelectedBytes); Assert.Equal(10, plan.DecodedBytes); Assert.Equal(10, plan.CompressedPayloadBytes);
@@ -33,14 +33,14 @@ namespace OfficeIMO.Archives.Tests {
 
         [Fact]
         public void PlanningValidatesSelectionWithoutDecodingOrChargingIt() {
-            using var inspection = ArchiveInspector.Open(new MemoryStream(ArchiveFixtures.StoredCab(("a", new byte[] { 1 }), ("b", new byte[] { 2 }))));
+            using var inspection = ArchiveReader.Open(new MemoryStream(ArchiveFixtures.StoredCab(("a", new byte[] { 1 }), ("b", new byte[] { 2 }))));
             Assert.Throws<ArgumentNullException>(() => inspection.PlanRead(null!));
             Assert.Throws<ArgumentException>(() => inspection.PlanRead(new[] { 0, 0 }));
             Assert.Throws<ArgumentOutOfRangeException>(() => inspection.PlanRead(new[] { -1 }));
             Assert.Throws<OperationCanceledException>(() => inspection.PlanRead(new[] { 0 }, new CancellationToken(true)));
             Assert.Empty(inspection.PlanRead(Array.Empty<int>()).Entries);
             Assert.Equal(0, inspection.ReadBytes); Assert.Equal(0, inspection.ResourceUsage.SelectedBytes);
-            using var external = ArchiveInspector.Open(new MemoryStream(ArchiveFixtures.Msi(externalCab: true)));
+            using var external = ArchiveReader.Open(new MemoryStream(ArchiveFixtures.Msi(externalCab: true)));
             Assert.Throws<NotSupportedException>(() => external.PlanRead(new[] { 0 }));
         }
     }

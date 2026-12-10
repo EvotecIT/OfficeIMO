@@ -115,7 +115,7 @@ public sealed partial class WordDocumentSettingsRoundTripTests {
             new XAttribute("PartName", "/" + part), new XAttribute("ContentType", "application/bibliography+xml"))));
 
         using WordDocument document = WordDocument.Load(fixture, new WordLoadOptions {
-            OpenSettings = new OfficeOpenXmlLoadSettings { MaxCharactersInPart = 100_000 }
+            PackageOptions = new OfficeOpenXmlPackageOptions { MaxCharactersInPart = 100_000 }
         });
         Assert.Throws<XmlException>(() => document.BibliographySources);
     }

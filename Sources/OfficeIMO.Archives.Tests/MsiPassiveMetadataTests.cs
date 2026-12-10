@@ -4,7 +4,7 @@ public sealed class MsiPassiveMetadataTests {
     [Fact]
     public void ReadsAuthoredMetadataWithoutFileTablesOrEvaluatingActionValues() {
         using var source = new MemoryStream(ArchiveFixtures.MsiMetadataOnly()) { Position = 17 };
-        MsiPackageMetadata metadata = ArchiveInspector.ReadMsiMetadata(source);
+        MsiPackageMetadata metadata = ArchiveReader.ReadMsiMetadata(source);
         Assert.Equal(17, source.Position);
         Assert.Equal("Metadata sample", metadata.ProductName);
         Assert.Equal("4.2.1", metadata.ProductVersion);
@@ -19,7 +19,7 @@ public sealed class MsiPassiveMetadataTests {
         Assert.Equal("[ProductName]", action.Target);
         Assert.Null(action.ExtendedType);
 
-        MsiPackageMetadata properties = ArchiveInspector.ReadMsiMetadata(source, includeSummary: false, includeCustomActions: false);
+        MsiPackageMetadata properties = ArchiveReader.ReadMsiMetadata(source, includeSummary: false, includeCustomActions: false);
         Assert.Equal(metadata.ProductName, properties.ProductName);
         Assert.Null(properties.Summary);
         Assert.Empty(properties.CustomActions);
@@ -28,7 +28,7 @@ public sealed class MsiPassiveMetadataTests {
     [Fact]
     public void RejectsAmbiguousAuthoredProductIdentityAndRestoresInputPosition() {
         using var source = new MemoryStream(ArchiveFixtures.MsiMetadataOnly(duplicateProperty: true)) { Position = 10 };
-        var error = Assert.Throws<ArchiveCorruptionException>(() => ArchiveInspector.ReadMsiMetadata(source));
+        var error = Assert.Throws<ArchiveCorruptionException>(() => ArchiveReader.ReadMsiMetadata(source));
         Assert.Contains("repeats an identifier", error.Message);
         Assert.Equal(10, source.Position);
     }

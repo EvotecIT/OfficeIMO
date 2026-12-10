@@ -13,7 +13,7 @@ namespace OfficeIMO.Workflows;
 public static partial class OfficeWorkflow {
     private sealed partial class PairRoute {
         private async Task<OfficeConversionReport> ConvertRtfAsync(Stream input, Stream output, OfficeConversionOptions options,
-            OfficeWorkflowRouteSettings settings, CancellationToken token) {
+            OfficeWorkflowRouteOptions settings, CancellationToken token) {
             if (Id.StartsWith("rtf-", StringComparison.Ordinal)) {
                 RtfReadResult read = await RtfDocument.LoadAsync(input, settings.RtfLoad, cancellationToken: token).ConfigureAwait(false);
                 using RtfDocument document = read.Document;

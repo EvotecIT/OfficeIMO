@@ -70,7 +70,9 @@ public sealed class ExtractedArchiveFile {
 
 /// <summary>The complete verified result of a single-container extraction.</summary>
 public sealed class ArchiveExtractionResult {
-    internal ArchiveExtractionResult(ArchiveFormatKind format, IReadOnlyList<ExtractedArchiveFile> files, long totalBytes, ArchiveResourceUsage usage) {
+    internal ArchiveExtractionResult(ArchiveFormatKind format, IReadOnlyList<ExtractedArchiveFile> files, long totalBytes, ArchiveResourceUsage usage,
+        IReadOnlyList<string>? skippedFiles = null) {
+        SkippedFiles = skippedFiles ?? Array.Empty<string>();
         Format = ArchiveFormat.From(format); Files = files; TotalBytes = totalBytes; ResourceUsage = usage;
     }
     /// <summary>Cumulative resource charges of the operation at publication.</summary>
@@ -81,4 +83,7 @@ public sealed class ArchiveExtractionResult {
     public IReadOnlyList<ExtractedArchiveFile> Files { get; }
     /// <summary>Aggregate complete length of published files.</summary>
     public long TotalBytes { get; }
+    /// <summary>Relative paths of archived files that a merging <see cref="ArchiveExtractionOptions.Overwrite"/> policy left
+    /// in place because the destination already held them.</summary>
+    public IReadOnlyList<string> SkippedFiles { get; }
 }

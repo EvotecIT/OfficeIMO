@@ -13,7 +13,7 @@ public partial class PdfDocumentVisualQualityTests {
     [InlineData("canvas")]
     public void TablePairedBorders_OneSidedBoundaryReservesNeighbourText(string surface) {
         var style = MixedPairedBorderStyle();
-        style.CellBorders![(0, 0)] = MixedPairedBorder(right: true);
+        style.SetCellBorder(0, 0, MixedPairedBorder(right: true));
         byte[] bytes = RenderMixedPairedTable(surface, style);
         var lines = PairedBorderLines(bytes);
         using var pdf = PdfPigDocument.Open(bytes);
@@ -31,11 +31,11 @@ public partial class PdfDocumentVisualQualityTests {
     [InlineData(true)]
     public void TablePairedBorders_DisabledOrNarrowerNeighbourStillReservesIncomingPaint(bool narrower) {
         var style = MixedPairedBorderStyle();
-        style.CellBorders![(0, 0)] = MixedPairedBorder(right: true);
-        style.CellBorders[(0, 1)] = new PdfCellBorder {
+        style.SetCellBorder(0, 0, MixedPairedBorder(right: true));
+        style.SetCellBorder(0, 1, new PdfCellBorder {
             Color = null, Top = false, Right = false, Bottom = false, Left = narrower,
             LeftBorder = new PdfCellBorderSide { Color = global::OfficeIMO.OfficeColor.FromRgb(0, 0, 255), Width = global::OfficeIMO.OfficeLength.Points(.25) }
-        };
+        });
         using var pdf = PdfPigDocument.Open(RenderMixedPairedTable("flow", style));
         var word = Assert.Single(pdf.GetPage(1).GetWords(), word => word.Text == "gypB");
         Assert.True(word.BoundingBox.Left >= 133);
@@ -48,7 +48,7 @@ public partial class PdfDocumentVisualQualityTests {
     public void TablePairedBorders_RowSpanReservesBothNeighboursWithCellSpacing(double spacing) {
         var style = MixedPairedBorderStyle();
         style.CellSpacing = global::OfficeIMO.OfficeLength.Points(spacing);
-        style.CellBorders![(0, 0)] = MixedPairedBorder(right: true);
+        style.SetCellBorder(0, 0, MixedPairedBorder(right: true));
         PdfTableCell[][] rows = {
             new[] { new PdfTableCell("gypA", rowSpan: 2), new PdfTableCell("gypB") },
             new[] { new PdfTableCell("gypD") }
@@ -69,7 +69,7 @@ public partial class PdfDocumentVisualQualityTests {
     [InlineData("canvas")]
     public void TablePairedBorders_LaterRowFillKeepsBothVisibleTracks(string surface) {
         var style = MixedPairedBorderStyle();
-        style.CellBorders![(0, 0)] = MixedPairedBorder(bottom: true);
+        style.SetCellBorder(0, 0, MixedPairedBorder(bottom: true));
         style.CellFills = new Dictionary<(int, int), global::OfficeIMO.OfficeColor> { [(1, 0)] = global::OfficeIMO.OfficeColor.FromRgb(255, 230, 160) };
         byte[] bytes = RenderMixedPairedTable(surface, style);
         var lines = PairedBorderLines(bytes);
@@ -91,7 +91,7 @@ public partial class PdfDocumentVisualQualityTests {
         style.PreferredWidth = global::OfficeIMO.OfficeLength.Points(300);
         style.ColumnWidths = new List<global::OfficeIMO.OfficeLength?> { global::OfficeIMO.OfficeLength.Points(100), global::OfficeIMO.OfficeLength.Points(100), global::OfficeIMO.OfficeLength.Points(100) };
         style.FixedRowHeights = new List<global::OfficeIMO.OfficeLength?> { global::OfficeIMO.OfficeLength.Points(20) };
-        for (int column = 0; column < 3; column++) style.CellBorders![(0, column)] = MixedPairedBorder(top: true);
+        for (int column = 0; column < 3; column++) style.SetCellBorder(0, column, MixedPairedBorder(top: true));
         byte[] bytes = RenderMixedPairedTable("flow", style,
             new[] { new[] { new PdfTableCell("gypA"), new PdfTableCell("gypB"), new PdfTableCell("gypC") } });
         OfficeRasterImage raster = OfficeDrawingRasterRenderer.Render(PdfPageImageRenderer.RenderPage(bytes));
@@ -112,9 +112,9 @@ public partial class PdfDocumentVisualQualityTests {
         var style = MixedPairedBorderStyle();
         style.CornerRadius = global::OfficeIMO.OfficeLength.Points(10);
         for (int row = 0; row < 2; row++)
-            for (int column = 0; column < 2; column++) style.CellBorders![(row, column)] = new PdfCellBorder {
+            for (int column = 0; column < 2; column++) style.SetCellBorder(row, column, new PdfCellBorder {
                 Color = global::OfficeIMO.OfficeColor.FromRgb(255, 0, 0), Width = global::OfficeIMO.OfficeLength.Points(2), LineStyle = PdfCellBorderLineStyle.TwoLine
-            };
+            });
         OfficeRasterImage raster = OfficeDrawingRasterRenderer.Render(PdfPageImageRenderer.RenderPage(RenderMixedPairedTable("flow", style)));
         Assert.Equal(OfficeColor.Red, raster.GetPixel(126, 34));
         foreach (var border in style.CellBorders!.Values) { border.Left = false; border.Right = false; border.Bottom = false; }

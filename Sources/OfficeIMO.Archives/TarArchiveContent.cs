@@ -40,6 +40,8 @@ internal sealed class TarArchiveEntry {
     /// <summary>The Unix permission bits (for example 0644), without the file type.</summary>
     public int Mode { get; }
     private readonly long _dataOffset;
+    internal long DataOffset => _dataOffset;
+    internal bool IsSparse => _sparse != null;
     private readonly TarSparseMap? _sparse;
     internal long BodySize { get; }
     internal long ReadExpansion(bool staged) => staged ? Length - (_sparse?.StoredBytes ?? Length) : Length;
@@ -91,34 +93,85 @@ internal static class TarArchiveContent {
     internal static List<TarArchiveEntry> ReadDirectory(Stream source, ArchiveLimits limits, CancellationToken token,
         bool checkEntrySize = true) {
         var entries = new List<TarArchiveEntry>();
-        var global = new Dictionary<string, string>(StringComparer.Ordinal);
-        Dictionary<string, string>? local = null;
-        List<KeyValuePair<string, string>>? sparseRecords = null;
-        string? longName = null, longLink = null;
-        long metadata = 0;
-        long length = source.Length;
-        long position = 0;
-        var block = new byte[Block];
-        source.Position = 0;
-        try {
+        var reader = new TarHeaderReader(source, limits, checkEntrySize);
+        while (reader.Next(token) is { } entry) entries.Add(entry);
+        return entries;
+    }
+
+    /// <summary>Reads TAR member headers one at a time, from a seekable stream or from a <see cref="ArchiveForwardStream"/>.
+    /// On a forward-only source the member bodies are passed over as the next header is read, sparse members are refused,
+    /// and truncation is found when the missing bytes are reached rather than up front.</summary>
+    internal sealed class TarHeaderReader {
+        private readonly Stream _source;
+        private readonly ArchiveForwardStream? _forward;
+        private readonly ArchiveLimits _limits;
+        private readonly bool _checkEntrySize;
+        private readonly byte[] _block = new byte[Block];
+        private readonly Dictionary<string, string> _global = new(StringComparer.Ordinal);
+        private Dictionary<string, string>? _local;
+        private List<KeyValuePair<string, string>>? _sparseRecords;
+        private string? _longName, _longLink;
+        private long _metadata, _position, _bodyEnd;
+        private readonly long _length;
+        private int _count;
+        private bool _done;
+
+        internal TarHeaderReader(Stream source, ArchiveLimits limits, bool checkEntrySize = true) {
+            _source = source; _limits = limits; _checkEntrySize = checkEntrySize;
+            _forward = source as ArchiveForwardStream;
+            if (_forward == null) {
+                _length = source.Length;
+                source.Position = 0;
+            } else {
+                _length = long.MaxValue;
+                _position = _forward.Position;
+            }
+        }
+
+        /// <summary>Returns the next member, or null after the end-of-archive marker or the end of the input.</summary>
+        internal TarArchiveEntry? Next(CancellationToken token) {
+            if (_done) return null;
+            try {
+                TarArchiveEntry? entry = ReadNext(token);
+                if (entry == null) _done = true;
+                return entry;
+            } catch (ArchiveCorruptionException error) when (error.Offset == null) {
+                _done = true;
+                // Every check concerns the header block that starts at the current position, or the records it introduces.
+                throw ArchiveCorruptionException.At("TAR", _position, error.Message, error.InnerException);
+            }
+        }
+
+        private bool AtEnd(long position) {
+            if (_forward == null) return position == _length;
+            if (_forward.TrySkipTo(position)) return !_forward.HasMoreData();
+            if (_forward.Position < _bodyEnd) throw new ArchiveCorruptionException("A TAR member body is truncated.");
+            // A producer may omit the last member's padding.
+            return true;
+        }
+
+        private TarArchiveEntry? ReadNext(CancellationToken token) {
+            long length = _length;
             while (true) {
                 token.ThrowIfCancellationRequested();
-                bool pending = local != null || longName != null || longLink != null;
-                if (position == length) {
+                long position = _position;
+                bool pending = _local != null || _longName != null || _longLink != null;
+                if (AtEnd(position)) {
                     if (pending) throw new ArchiveCorruptionException("The TAR archive ends after an extended header.");
-                    break;
+                    return null;
                 }
                 if (length - position < Block) throw new ArchiveCorruptionException("The TAR archive ends inside a header block.");
-                ReadExactly(source, position, block);
+                ReadExactly(_source, position, _block, token);
+                byte[] block = _block;
                 if (IsZeroBlock(block)) {
                     if (pending) throw new ArchiveCorruptionException("An extended TAR header is followed by the end-of-archive marker.");
                     // One zero block followed by EOF or a second zero block ends the archive; anything else is corrupt.
-                    if (position + Block == length) break;
+                    if (AtEnd(position + Block)) return null;
                     if (length - position < 2 * Block) throw new ArchiveCorruptionException("The TAR end-of-archive marker is truncated.");
                     var next = new byte[Block];
-                    ReadExactly(source, position + Block, next);
+                    ReadExactly(_source, position + Block, next, token);
                     if (!IsZeroBlock(next)) throw new ArchiveCorruptionException("A TAR header block is empty.");
-                    break;
+                    return null;
                 }
                 if (!TryParseOctal(block, 148, 8, out long checksum) || !ChecksumMatches(block, checksum))
                     throw new ArchiveCorruptionException("A TAR header checksum does not match.");
@@ -131,28 +184,28 @@ internal static class TarArchiveContent {
                 switch (type) {
                     case 'x':
                     case 'g': {
-                        var records = ReadExtension(source, dataOffset, size, length, limits, ref metadata, token);
-                        ParsePax(records, type == 'g' ? global : local ??= new Dictionary<string, string>(StringComparer.Ordinal),
-                            type == 'x', ref sparseRecords, token);
-                        position = Advance(dataOffset, size, length);
+                        var records = ReadExtension(_source, dataOffset, size, length, _limits, ref _metadata, token);
+                        ParsePax(records, type == 'g' ? _global : _local ??= new Dictionary<string, string>(StringComparer.Ordinal),
+                            type == 'x', ref _sparseRecords, token);
+                        Advance(dataOffset, size, length);
                         continue;
                     }
                     case 'L':
                     case 'K': {
-                        byte[] value = ReadExtension(source, dataOffset, size, length, limits, ref metadata, token);
+                        byte[] value = ReadExtension(_source, dataOffset, size, length, _limits, ref _metadata, token);
                         int end = Array.IndexOf(value, (byte)0); if (end < 0) end = value.Length;
                         string text = Decode(value, 0, end, "GNU long " + (type == 'L' ? "name" : "link"));
-                        if (type == 'L') longName = text; else longLink = text;
-                        position = Advance(dataOffset, size, length);
+                        if (type == 'L') _longName = text; else _longLink = text;
+                        Advance(dataOffset, size, length);
                         continue;
                     }
                     case 'V':
-                        position = Advance(dataOffset, size, length);
+                        Advance(dataOffset, size, length);
                         continue;
                     case 'S': case 'M': case 'N':
                         throw new NotSupportedException("Old GNU sparse, multi-volume and old long-name TAR members are not supported.");
                 }
-                Dictionary<string, string>? effective = local == null && global.Count == 0 ? null : Merge(global, local);
+                Dictionary<string, string>? effective = _local == null && _global.Count == 0 ? null : Merge(_global, _local);
                 // A deleted size has no replacement boundary, so the header size stays in force.
                 if (effective != null && effective.TryGetValue("size", out string? paxSize) && paxSize.Length != 0) size = ParseDecimal(paxSize, "size");
                 string? paxPath = null;
@@ -163,16 +216,17 @@ internal static class TarArchiveContent {
                 if (size > length - dataOffset) throw new ArchiveCorruptionException("A TAR member body is truncated.");
                 TarSparseMap? sparse = null;
                 if (effective != null && effective.Any(IsActiveSparseAttribute)) {
-                    if (sparseRecords == null || global.Any(pair => IsActiveSparseAttribute(pair) && local?.ContainsKey(pair.Key) != true))
+                    if (_forward != null) throw new NotSupportedException("Sparse TAR members cannot be read from a forward-only stream.");
+                    if (_sparseRecords == null || _global.Any(pair => IsActiveSparseAttribute(pair) && _local?.ContainsKey(pair.Key) != true))
                         throw new NotSupportedException("Global GNU sparse PAX records are not supported.");
                     if (type is not ('0' or '\0')) throw new ArchiveCorruptionException("Only regular TAR members can have a GNU sparse PAX map.");
-                    var sparsePax = new TarSparsePax(sparseRecords, token);
-                    sparse = TarSparseMap.Read(sparsePax, source, dataOffset, size, limits, ref metadata, token);
+                    var sparsePax = new TarSparsePax(_sparseRecords, token);
+                    sparse = TarSparseMap.Read(sparsePax, _source, dataOffset, size, _limits, ref _metadata, token);
                 }
                 long logicalSize = sparse?.Length ?? size;
-                string name = sparse?.Name ?? paxPath ?? longName ?? HeaderName(block, posix);
+                string name = sparse?.Name ?? paxPath ?? _longName ?? HeaderName(block, posix);
                 string? link = effective != null && effective.TryGetValue("linkpath", out string? paxLink) ? paxLink
-                    : longLink ?? Field(block, 157, 100, "link name");
+                    : _longLink ?? Field(block, 157, 100, "link name");
                 ArchiveEntryKind kind;
                 switch (type) {
                     case '0': case '\0': case '7':
@@ -187,20 +241,24 @@ internal static class TarArchiveContent {
                     ? paxTime.Length == 0 ? null : ParseTime(paxTime)
                     : ToTime(ParseNumber(block, 136, 12, "mtime"));
                 int mode = (int)(ParseNumber(block, 100, 8, "mode") & 0xfff);
-                if (entries.Count >= limits.Entries) throw ArchiveLimits.Exceeded(nameof(ArchiveExtractionOptions.MaxEntryCount), limits.Entries);
-                limits.Operation.AdmitEntries(1);
-                if (checkEntrySize && kind == ArchiveEntryKind.File) limits.CheckEntry(logicalSize);
-                entries.Add(new TarArchiveEntry(entries.Count, name.TrimEnd('/'), kind, kind == ArchiveEntryKind.File ? logicalSize : 0,
+                if (_count >= _limits.Entries) throw ArchiveLimits.Exceeded(nameof(ArchiveExtractionOptions.MaxEntryCount), _limits.Entries);
+                _limits.Operation.AdmitEntries(1);
+                if (_checkEntrySize && kind == ArchiveEntryKind.File) _limits.CheckEntry(logicalSize);
+                var entry = new TarArchiveEntry(_count++, name.TrimEnd('/'), kind, kind == ArchiveEntryKind.File ? logicalSize : 0,
                     kind == ArchiveEntryKind.HardLink || kind == ArchiveEntryKind.SymbolicLink ? link : null, time, mode, dataOffset,
-                    kind == ArchiveEntryKind.File ? size : 0, sparse));
-                local = null; sparseRecords = null; longName = null; longLink = null;
-                position = Advance(dataOffset, size, length);
+                    kind == ArchiveEntryKind.File ? size : 0, sparse);
+                _local = null; _sparseRecords = null; _longName = null; _longLink = null;
+                Advance(dataOffset, size, length);
+                return entry;
             }
-        } catch (ArchiveCorruptionException error) when (error.Offset == null) {
-            // Every check above concerns the header block that starts at position, or the records it introduces.
-            throw ArchiveCorruptionException.At("TAR", position, error.Message, error.InnerException);
         }
-        return entries;
+
+        private void Advance(long dataOffset, long size, long length) {
+            long padded = (size + Block - 1) / Block * Block;
+            _bodyEnd = dataOffset + size;
+            // A producer may omit the last member's padding; the content itself was already bounds-checked.
+            _position = padded > length - dataOffset ? length : dataOffset + padded;
+        }
     }
 
     /// <summary>Removes leading "./" segments so archives made with "tar -C dir ." map to relative paths. Returns null for the root.</summary>
@@ -208,12 +266,6 @@ internal static class TarArchiveContent {
         string value = name;
         while (value.StartsWith("./", StringComparison.Ordinal)) value = value.Substring(2).TrimStart('/');
         return value.Length == 0 || value == "." ? null : value;
-    }
-
-    private static long Advance(long dataOffset, long size, long length) {
-        long padded = (size + Block - 1) / Block * Block;
-        // A producer may omit the last member's padding; the content itself was already bounds-checked.
-        return padded > length - dataOffset ? length : dataOffset + padded;
     }
 
     /// <summary>Combines global and local pax records. An empty value is kept as a deletion marker: it hides the header

@@ -39,7 +39,7 @@ internal sealed partial class OfficeImoAgentService {
             ConversionOptions = epub != null || epubProfile.HasValue || epubGrayscale ? new OfficeConversionOptions {
                 EpubReaderProfile = epubProfile ?? EpubReaderProfile.Standard,
                 EpubGrayscale = epubGrayscale,
-                RegisteredSettings = epub != null ? new OfficeWorkflowRouteSettings { PdfEpub = epub } : null
+                RouteOptions = epub != null ? new OfficeWorkflowRouteOptions { PdfEpub = epub } : null
             } : null,
             ConflictPolicy = overwrite ? OfficePublicationPolicy.Replace : OfficePublicationPolicy.Fail,
             Limits = new OfficeOperationLimits { MaximumInputBytes = maximumInputBytes, MaximumOutputBytes = maximumOutputBytes },

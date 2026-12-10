@@ -56,7 +56,7 @@ namespace OfficeIMO.Archives.Qualification {
             using var hash = File.OpenRead(input);
             File.WriteAllText(args[1], JsonSerializer.Serialize(new {
                 runtime = System.Runtime.InteropServices.RuntimeInformation.FrameworkDescription,
-                assembly = typeof(ArchiveInspector).Assembly.GetName().Version?.ToString(),
+                assembly = typeof(ArchiveReader).Assembly.GetName().Version?.ToString(),
                 inputBytes = inputLength,
                 inputSha256 = Convert.ToHexString(SHA256.HashData(hash)).ToLowerInvariant(), results,
                 boundary = "Live private snapshot bytes observed inside a custom leaf handler; isolated opt-in process"
@@ -78,7 +78,7 @@ namespace OfficeIMO.Archives.Qualification {
                     } else if (route == "ReaderAsync") {
                         using var snapshot = ReaderInputLimits.EnsureSeekableReadStreamAsync(source, 512L * 1024 * 1024)
                             .GetAwaiter().GetResult();
-                    } else ArchiveInspector.Open(source).Dispose();
+                    } else ArchiveReader.Open(source).Dispose();
                     throw new InvalidDataException("Expected position restoration failure.");
                 } catch (IOException error) when (error.Message == "Synthetic position restoration failure") { }
                 if (!source.CanRead) throw new InvalidDataException("Caller stream closed.");
@@ -88,7 +88,7 @@ namespace OfficeIMO.Archives.Qualification {
             }
             File.WriteAllText(args[1], JsonSerializer.Serialize(new {
                 runtime = System.Runtime.InteropServices.RuntimeInformation.FrameworkDescription,
-                assembly = typeof(ArchiveInspector).Assembly.GetName().Version?.ToString(), results,
+                assembly = typeof(ArchiveReader).Assembly.GetName().Version?.ToString(), results,
                 boundary = "Opt-in isolated process, successful copy followed by caller Position restoration failure"
             }, new JsonSerializerOptions { WriteIndented = true }));
             return 0;

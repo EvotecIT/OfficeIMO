@@ -48,7 +48,7 @@ public sealed class PowerPointModernSubtypeLoadTests {
             package.AddRelationship(null, opaqueType, destination, id: "rIdOpaque");
         });
         using var deck = PowerPointDocument.Load(new MemoryStream(prepared, writable: false),
-            new PowerPointLoadOptions { OpenSettings = new OfficeOpenXmlLoadSettings {
+            new PowerPointLoadOptions { PackageOptions = new OfficeOpenXmlPackageOptions {
                 CompatibilityLevel = OfficeOpenXmlCompatibilityLevel.Version220,
                 MarkupCompatibilityTargetVersion = OfficeOpenXmlFileFormatVersion.Office2021
             } });
@@ -396,7 +396,7 @@ public sealed class PowerPointModernSubtypeLoadTests {
 
         Assert.Throws<ArgumentOutOfRangeException>(() => PowerPointDocument.Load(new MemoryStream(fixture, writable: false),
             new PowerPointLoadOptions {
-                OpenSettings = new OfficeOpenXmlLoadSettings { MaxCharactersInPart = -1 }
+                PackageOptions = new OfficeOpenXmlPackageOptions { MaxCharactersInPart = -1 }
             }));
     }
 

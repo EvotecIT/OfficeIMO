@@ -161,4 +161,9 @@
   <PropertyGroup>
     <DefineConstants>$(DefineConstants);OFFICEIMO_WORD_ENGINE_ALIAS</DefineConstants>
   </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="..\TestSupport\Archives\TestArchives.cs" Link="TestSupport\TestArchives.cs" />
+    <Using Include="OfficeIMO.Tests.Archives" />
+    <Using Include="OfficeIMO.Archives" />
+  </ItemGroup>
 </Project>

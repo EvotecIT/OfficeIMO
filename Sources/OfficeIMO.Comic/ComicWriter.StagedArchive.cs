@@ -15,7 +15,7 @@ public static partial class ComicWriter {
         if (!destination.CanWrite) throw new ArgumentException("A writable CBZ destination is required.", nameof(destination));
         ArgumentOutOfRangeException.ThrowIfLessThan(maximumOutputBytes, 1);
         var options = ComicReader.ComicInspectionOptions(maximumInputBytes, ExpandedLimit(maximumInputBytes, maximumOutputBytes));
-        using var inspection = ArchiveInspector.OpenRar5Volumes(volumes, options, cancellationToken);
+        using var inspection = ArchiveReader.OpenRar5Volumes(volumes, options, cancellationToken);
         using var staged = new OfficeBoundedTemporaryStream(maximumOutputBytes);
         OfficeConversionReport report = WriteSelectedArchive(inspection, sourceName, "CBR", staged, options.MaxTemporaryBytes,
             failOnLoss, cancellationToken);
@@ -40,7 +40,7 @@ public static partial class ComicWriter {
             return WriteCbtToStage(source, sourceName, staged, maximumInputBytes, maximumOutputBytes, failOnLoss, token, sourceIsPrivateSnapshot);
         ArgumentNullException.ThrowIfNull(source);
         var options = ComicReader.ComicInspectionOptions(maximumInputBytes, ExpandedLimit(maximumInputBytes, maximumOutputBytes), sourcePassword);
-        using Stream? snapshot = sourceIsPrivateSnapshot ? null : ArchiveReader.Snapshot(source, ArchiveInspector.CreateLimits(options), token);
+        using Stream? snapshot = sourceIsPrivateSnapshot ? null : ArchiveFormatReader.Snapshot(source, ArchiveReader.CreateLimits(options), token);
         Stream input = snapshot ?? source;
         input.Position = 0;
         ArchiveFormatKind? leading = ArchiveExtractor.DetectLeadingMagic(input, token);
@@ -52,17 +52,17 @@ public static partial class ComicWriter {
             ArchiveFormatKind.RarLegacy => ArchiveFormatKind.RarLegacy,
             _ => ArchiveFormatKind.Rar5
         };
-        using ArchiveInspection inspection = ArchiveInspector.OpenArchiveSnapshot(input, format, options, token, sourceName);
+        using ArchiveReader inspection = ArchiveReader.OpenArchiveSnapshot(input, format, options, token, sourceName);
         return WriteSelectedArchive(inspection, sourceName, format == ArchiveFormatKind.SevenZip ? "CB7" : "CBR", staged,
             options.MaxTemporaryBytes, failOnLoss, token);
     }
 
-    private static OfficeConversionReport WriteSelectedArchive(ArchiveInspection inspection, string sourceName, string format,
+    private static OfficeConversionReport WriteSelectedArchive(ArchiveReader inspection, string sourceName, string format,
         Stream staged, long maximumSelection, bool failOnLoss, CancellationToken token) {
         var diagnostics = new List<OfficeDiagnostic>();
         var (pages, metadata) = ComicReader.SelectComicMembers(inspection, format, diagnostics, token, reportHiddenMembers: true);
         int[] ordinals = pages.Concat(metadata).Select(item => item.Entry.Ordinal).ToArray();
-        using ArchiveReadBatch batch = inspection.ReadMembersToTemporaryStorage(ordinals, maximumSelection, token);
+        using ArchiveReadBatch batch = inspection.ReadMembers(ordinals, maximumSelection, ArchiveMemberStorage.TemporaryFile, cancellationToken: token);
         var entries = new List<ArchiveWriteEntry>(ordinals.Length);
         for (int index = 0; index < pages.Length; index++) {
             ArchiveReadMember member = batch.Members[index];
@@ -81,10 +81,17 @@ public static partial class ComicWriter {
         var report = new OfficeConversionReport(sourceName, Path.ChangeExtension(sourceName, ".cbz"),
             itemsWritten: pages.Length, diagnostics: diagnostics);
         if (failOnLoss) report.ThrowIfLoss();
-        ZipArchiveWriter.Create(staged, entries, new ZipArchiveWriterOptions {
-            Compression = ArchiveCompression.Stored, MaxPathDepth = ComicReader.ComicPathDepth
-        }, token);
+        WriteStoredZip(staged, entries, token);
         return report;
+    }
+
+    /// <summary>Writes already-encoded pages as a stored ZIP.</summary>
+    private static void WriteStoredZip(Stream destination, IEnumerable<ArchiveWriteEntry> entries, CancellationToken token) {
+        using ArchiveWriter writer = ArchiveWriter.Create(destination, ArchiveFormat.Zip, new ZipArchiveWriterOptions {
+            Compression = ArchiveCompression.Stored, MaxPathDepth = ComicReader.ComicPathDepth
+        }, leaveOpen: true);
+        foreach (ArchiveWriteEntry entry in entries) writer.Add(entry, token);
+        writer.Finish();
     }
 
     private static long ExpandedLimit(long maximumInputBytes, long maximumOutputBytes) =>

@@ -68,10 +68,10 @@ namespace OfficeIMO.Archives.Tests {
         [InlineData("input.tar.gz", true)]
         public void TarMembersReachDocumentHandlersWithVirtualPaths(string name, bool gzip) {
             using var archive = new MemoryStream();
-            TarArchiveWriter.Create(archive, new[] {
+            TestArchives.Write(new ArchiveFormat(ArchiveContainer.Tar, gzip ? ArchiveCompression.GZip : ArchiveCompression.Stored), archive, new[] {
                 ArchiveWriteEntry.File("docs/readme.txt", Encoding.UTF8.GetBytes("hello from tar")),
                 ArchiveWriteEntry.File("docs/skip.bin", new byte[] { 1, 2, 3 })
-            }, new TarArchiveWriterOptions { Compression = gzip ? ArchiveCompression.GZip : ArchiveCompression.Stored });
+            });
             var reader = new OfficeDocumentReaderBuilder().AddPlainTextHandlers().AddArchiveHandler().Build();
             archive.Position = 0;
             var chunks = reader.Enumerate(archive, name, new() { ComputeHashes = false }).ToArray();
@@ -133,7 +133,7 @@ namespace OfficeIMO.Archives.Tests {
         [Fact]
         public void NestedInputLimitCoversEveryTarMember() {
             using var archive = new MemoryStream();
-            TarArchiveWriter.Create(archive, new[] {
+            TestArchives.Write(ArchiveFormat.Tar, archive, new[] {
                 ArchiveWriteEntry.File("a.txt", Encoding.UTF8.GetBytes(new string('a', 3000))),
                 ArchiveWriteEntry.File("b.txt", Encoding.UTF8.GetBytes(new string('b', 3000)))
             });

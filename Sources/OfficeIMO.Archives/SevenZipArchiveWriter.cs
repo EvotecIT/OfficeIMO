@@ -33,7 +33,7 @@ public sealed class SevenZipArchiveWriterOptions : ArchiveWriterOptions {
 /// and each nonempty member has a CRC-32. Independent streams are limited to 448 MiB of decoded data
 /// and 448 MiB of packed data in total, with a 256 MiB limit per member. Solid mode limits the decoded folder to 256 MiB.
 /// The writer supports up to 200,000 entries and 32 MiB of encoded names.</remarks>
-public sealed class SevenZipArchiveWriter : ArchiveWriter {
+internal sealed class SevenZipArchiveWriter : ArchiveWriter {
     private const int MaxEntries = 200_000;
     private const long MaxMemberBytes = SevenZipFolder.MaximumFolderBytes;
     private const long MaxPayloadBytes = 448L * 1024 * 1024;
@@ -43,8 +43,9 @@ public sealed class SevenZipArchiveWriter : ArchiveWriter {
     private readonly ArchiveWriteBuffer _buffer;
 
     /// <summary>Starts an archive at the destination's current position. Entries are collected as they are added and
-    /// written by <see cref="Finish"/> or Dispose; file content is copied when it is added.</summary>
-    public SevenZipArchiveWriter(Stream destination, SevenZipArchiveWriterOptions? options = null, bool leaveOpen = false) {
+    /// written by <see cref="ArchiveWriter.Finish"/> or Dispose; file content is copied when it is added.</summary>
+    public SevenZipArchiveWriter(Stream destination, SevenZipArchiveWriterOptions? options = null, bool leaveOpen = false)
+        : base(ArchiveFormat.SevenZip, options) {
         SevenZipArchiveWriterOptions settings = options ?? new SevenZipArchiveWriterOptions();
         _buffer = new ArchiveWriteBuffer(destination, leaveOpen, (output, entries) =>
             Write(output, entries, settings, settings.CompressionLevel, CancellationToken.None), (entryBytes, totalBytes) => {
@@ -54,50 +55,36 @@ public sealed class SevenZipArchiveWriter : ArchiveWriter {
     }
 
     /// <inheritdoc />
-    public override void Add(ArchiveWriteEntry entry, CancellationToken cancellationToken = default) => _buffer.Add(entry, cancellationToken);
+    private protected override void AddCore(ArchiveWriteEntry entry, CancellationToken cancellationToken) => _buffer.Add(entry, cancellationToken);
 
     /// <inheritdoc />
-    public override void AddFile(string path, byte[] content, DateTimeOffset? lastWriteTime = null) {
+    internal void AddFile(string path, byte[] content, DateTimeOffset? lastWriteTime = null) {
         ArgumentNullException.ThrowIfNull(content);
         _buffer.Add(ArchiveWriteEntry.File(path, content, lastWriteTime), default);
     }
 
     /// <inheritdoc />
-    public override void AddFile(string path, Stream content, DateTimeOffset? lastWriteTime = null,
+    internal void AddFile(string path, Stream content, DateTimeOffset? lastWriteTime = null,
         CancellationToken cancellationToken = default) => _buffer.AddFile(path, content, lastWriteTime, cancellationToken);
 
     /// <inheritdoc />
-    public override void AddDirectory(string path, DateTimeOffset? lastWriteTime = null) =>
+    internal void AddDirectory(string path, DateTimeOffset? lastWriteTime = null) =>
         _buffer.Add(ArchiveWriteEntry.Directory(path, lastWriteTime), default);
 
     /// <inheritdoc />
-    public override void Finish() => _buffer.Finish();
+    private protected override void FinishCore() => _buffer.Finish();
+
+    /// <inheritdoc />
+    private protected override bool CoreFaulted => _buffer.Faulted;
 
     /// <inheritdoc />
     protected override void Dispose(bool disposing) {
-        if (disposing) _buffer.Dispose();
-    }
-
-    /// <summary>Archives a folder's files and subfolders in ordinal path order. Symbolic links and reparse points are rejected.</summary>
-    public static void CreateFromDirectory(string sourceDirectory, Stream destination, SevenZipArchiveWriterOptions? options = null,
-        CancellationToken cancellationToken = default) {
-        options ??= new SevenZipArchiveWriterOptions();
-        Create(destination, ArchiveWriteSource.FromDirectory(sourceDirectory, options, cancellationToken), options, cancellationToken);
-    }
-
-    /// <summary>Atomically archives a folder into a new file. An existing destination causes an I/O error.</summary>
-    public static void CreateFromDirectory(string sourceDirectory, string destinationPath, SevenZipArchiveWriterOptions? options = null,
-        CancellationToken cancellationToken = default) {
-        options ??= new SevenZipArchiveWriterOptions();
-        Create(destinationPath, ArchiveWriteSource.FromDirectory(sourceDirectory, options, cancellationToken), options, cancellationToken);
-    }
-
-    /// <summary>Writes to the current position of a writable stream and leaves it open. The stream need not seek.
-    /// All entry sources are staged before publication. Cancellation or I/O failure during publication can leave a prefix.</summary>
-    public static void Create(Stream destination, IEnumerable<ArchiveWriteEntry> entries,
-        SevenZipArchiveWriterOptions? options = null, CancellationToken cancellationToken = default) {
-        options ??= new SevenZipArchiveWriterOptions();
-        Write(destination, entries, options, options.CompressionLevel, cancellationToken);
+        if (!disposing) return;
+        try {
+            FinishOnDispose();
+        } finally {
+            _buffer.Dispose();
+        }
     }
 
     private static void Write(Stream destination, IEnumerable<ArchiveWriteEntry> entries, SevenZipArchiveWriterOptions options,
@@ -148,15 +135,6 @@ public sealed class SevenZipArchiveWriter : ArchiveWriter {
         }
         encoder.Finish(output);
         return output;
-    }
-
-    /// <summary>Atomically writes the supplied entry sequence to a new 7z path. An existing destination causes an I/O error.</summary>
-    public static void Create(string destinationPath, IEnumerable<ArchiveWriteEntry> entries,
-        SevenZipArchiveWriterOptions? options = null, CancellationToken cancellationToken = default) {
-        ArgumentException.ThrowIfNullOrWhiteSpace(destinationPath);
-        ArgumentNullException.ThrowIfNull(entries);
-        OfficeFileCommit.Write(Path.GetFullPath(destinationPath), output => Create(output, entries, options, cancellationToken),
-            cancellationToken, OfficeFileCommit.ConflictPolicy.FailIfExists);
     }
 
     private static (List<SevenZipWriterHeader.Member> Members, SevenZipWriterHeader.SolidFolder? SolidFolder) Stage(

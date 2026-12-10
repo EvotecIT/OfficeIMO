@@ -56,17 +56,17 @@ internal static class IWorkConvertCommand {
             string route = runner.ConversionRoutes.SingleOrDefault(item => item.SourceExtensions.Contains(sourceExtension)
                 && item.TargetExtension == targetExtension)?.Id
                 ?? throw new ConvertUsageException("Choose the matching DOCX, XLSX, PPTX, or PDF destination for this Apple document.");
-            IWorkWorkflowSettings? settings = null;
+            IWorkWorkflowOptions? settings = null;
             if (keynotePdfLayout is { } layout) {
                 if (route != "keynote-pdf") throw new ConvertUsageException("--keynote-pdf-layout requires Keynote-to-PDF conversion.");
-                settings = new IWorkWorkflowSettings { ConversionOptions = policy };
+                settings = new IWorkWorkflowOptions { ConversionOptions = policy };
                 settings.KeynotePdfOptions.PageLayout = layout;
                 settings.KeynotePdfOptions.IncludeSpeakerNotes = layout == PowerPointPdfPageLayout.NotesPages;
             }
             OfficeWorkflowResult result = await runner.RunAsync(new OfficeWorkflowRequest {
                 Operation = OfficeWorkflowOperation.Convert, InputPath = Path.GetFullPath(input!),
                 OutputPath = destination is null ? null : Path.GetFullPath(destination), ConversionRouteId = route,
-                RegisteredConversionSettings = settings,
+                RouteOptions = settings,
                 ConflictPolicy = force ? OfficePublicationPolicy.Replace : OfficePublicationPolicy.Fail, Limits = limits
             }, cancellationToken: token).ConfigureAwait(false);
             await JsonSerializer.SerializeAsync(output, result, IWorkConvertJsonContext.Default.OfficeWorkflowResult, token).ConfigureAwait(false);

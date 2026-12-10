@@ -36,7 +36,7 @@ public class ReaderExcelInspectionBenchmarks {
         using var stream = new MemoryStream(_workbook, writable: false);
         using ExcelDocument document = ExcelDocument.Load(stream, new ExcelLoadOptions {
             AccessMode = DocumentAccessMode.ReadOnly,
-            OpenSettings = new OfficeOpenXmlLoadSettings { MaxCharactersInPart = 256L * 1024L * 1024L }
+            PackageOptions = new OfficeOpenXmlPackageOptions { MaxCharactersInPart = 256L * 1024L * 1024L }
         });
         return document.Inspect();
     }

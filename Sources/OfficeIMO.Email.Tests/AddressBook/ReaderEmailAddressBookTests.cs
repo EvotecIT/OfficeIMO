@@ -107,7 +107,7 @@ public sealed class ReaderEmailAddressBookTests {
         OfficeDocumentReader reader = new OfficeDocumentReaderBuilder()
             .AddEmailAddressBookHandler(new ReaderEmailAddressBookOptions { MaxEntries = 1 })
             .Build();
-        ReaderHandlerCapability capability = Assert.Single(reader.GetCapabilities(), item =>
+        ReaderHandlerCapability capability = Assert.Single(reader.Capabilities, item =>
             item.Id == OfficeDocumentReaderBuilderEmailAddressBookExtensions.HandlerId);
         Assert.Equal(new[] { ".oab" }, capability.Extensions);
         Assert.True(capability.SupportsDocumentPath);

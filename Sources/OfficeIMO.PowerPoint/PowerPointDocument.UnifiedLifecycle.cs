@@ -79,7 +79,7 @@ public sealed partial class PowerPointDocument {
         package.Position = 0;
         using var snapshot = Load(package, new PowerPointLoadOptions {
             MaxInputBytes = package.Length,
-            OpenSettings = new OfficeOpenXmlLoadSettings { MaxCharactersInPart = _maximumSlideXmlCharacters },
+            PackageOptions = new OfficeOpenXmlPackageOptions { MaxCharactersInPart = _maximumSlideXmlCharacters },
             PersistenceMode = DocumentPersistenceMode.Explicit
         });
         var effective = options?.Clone() ?? new PowerPointSaveOptions();
@@ -114,14 +114,14 @@ public sealed partial class PowerPointDocument {
         } else {
             throw new InvalidOperationException("The presentation has no readable package.");
         }
-        if (processMarkupCompatibility && _deferredOpenSettings is { MarkupCompatibilityMode: not OfficeOpenXmlMarkupCompatibilityMode.NoProcess } settings)
+        if (processMarkupCompatibility && _deferredPackageOptions is { MarkupCompatibilityMode: not OfficeOpenXmlMarkupCompatibilityMode.NoProcess } settings)
             ApplyMarkupCompatibility(package, start, settings.MarkupCompatibilityTargetVersion, ConfiguredPartCharacterLimit);
     }
 
     /// <summary>
     /// The part character limit the caller set when loading, or zero for no limit.
     /// </summary>
-    internal long ConfiguredPartCharacterLimit => _deferredOpenSettings?.MaxCharactersInPart ?? 0;
+    internal long ConfiguredPartCharacterLimit => _deferredPackageOptions?.MaxCharactersInPart ?? 0;
 
     /// <summary>Saves the native presentation to a caller-owned stream.</summary>
     public void Save(Stream destination, PowerPointSaveOptions? options = null) {

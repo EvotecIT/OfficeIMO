@@ -81,7 +81,7 @@ public sealed class ReaderProjectionTests {
         Assert.Equal(ReaderProjection.TextAndMetadata, observed);
         Assert.Equal(1024L, observedPartLimit);
         Assert.Equal(4096L, observedPackageLimit);
-        Assert.True(Assert.Single(reader.GetCapabilities()).SupportsTextAndMetadata);
+        Assert.True(Assert.Single(reader.Capabilities).SupportsTextAndMetadata);
         using JsonDocument capabilities = JsonDocument.Parse(reader.GetCapabilityManifestJson());
         Assert.True(capabilities.RootElement.GetProperty("handlers")[0].GetProperty("supportsTextAndMetadata").GetBoolean());
     }
@@ -133,7 +133,7 @@ public sealed class ReaderProjectionTests {
         Assert.Throws<NotSupportedException>(() => reader.ReadDocument(bytes, "source.legacy", Lean()));
         Assert.Equal(0, calls);
         Assert.Single(reader.ReadDocument(bytes, "source.modern", Lean()).Chunks);
-        Assert.Equal(new[] { ".modern" }, Assert.Single(reader.GetCapabilities()).TextAndMetadataExtensions);
+        Assert.Equal(new[] { ".modern" }, Assert.Single(reader.Capabilities).TextAndMetadataExtensions);
         Assert.Single(reader.ReadDocument(bytes, "source.legacy").Chunks);
         Assert.Equal(2, calls);
     }

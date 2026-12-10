@@ -39,10 +39,10 @@ foreach (var fixture in manifest.RootElement.GetProperty("fixtures").EnumerateAr
     Require(inputHash == fixture.GetProperty("sha256").GetString(), "Fixture hash mismatch: " + name);
     int? codePage = fixture.GetProperty("legacyCodePage").ValueKind == JsonValueKind.Null ? null : fixture.GetProperty("legacyCodePage").GetInt32();
     if (codePage.HasValue) {
-        try { ArchiveInspector.Open(path).Dispose(); throw new InvalidDataException("Unflagged non-ASCII name accepted without a policy"); }
+        try { ArchiveReader.Open(path).Dispose(); throw new InvalidDataException("Unflagged non-ASCII name accepted without a policy"); }
         catch (NotSupportedException) { }
     }
-    using var inspection = ArchiveInspector.Open(path, new() { ZipLegacyCodePage = codePage });
+    using var inspection = ArchiveReader.Open(path, new() { ZipLegacyCodePage = codePage });
     var traversal = inspection.Traverse(new() { DeterministicOrder = false });
     var entries = fixture.GetProperty("entries").EnumerateArray().ToArray();
     Require(entries.Length == inspection.Entries.Count, "Entry count mismatch");
@@ -80,7 +80,7 @@ foreach (var fixture in manifest.RootElement.GetProperty("fixtures").EnumerateAr
         if (expectedTime.Year < 1980) expectedTime = File.GetLastWriteTimeUtc(path);
         Require(chunk.SourceLastWriteUtc == expectedTime, "Reader timestamp differs from platform ZipArchive: " + memberName);
     }
-    var extracted = ArchiveExtractor.Extract(path, Path.Combine(output, name), new() { ZipLegacyCodePage = codePage });
+    var extracted = ArchiveReader.Extract(path, Path.Combine(output, name), new() { ZipLegacyCodePage = codePage });
     Require(extracted.Files.Count == entries.Length, "Extracted count mismatch");
     foreach (var expected in entries) {
         string relative = expected.GetProperty("name").GetString()!;
@@ -91,7 +91,7 @@ foreach (var fixture in manifest.RootElement.GetProperty("fixtures").EnumerateAr
     results.Add(new { file = name, sha256 = inputHash, members = entries.Length, encoding = codePage, verified = true });
 }
 if (args.Length >= 5) {
-    using var msi = ArchiveInspector.Open(args[3]);
+    using var msi = ArchiveReader.Open(args[3]);
     using var batch = msi.ReadMembers(msi.Entries.Select(e => e.Ordinal).ToArray(), 128L * 1024 * 1024);
     var actual = batch.Members.Select(m => HashStream(m.Content)).OrderBy(h => h, StringComparer.Ordinal).ToArray();
     var expected = ExpectedMsiHashes(args[4]);
@@ -100,7 +100,7 @@ if (args.Length >= 5) {
         using var copied = new MemoryStream(); msi.CopyTo(entry.Ordinal, copied); copied.Position = 0;
         Require(HashStream(copied) == actualHash(entry.Ordinal), "Verified MSI copy mismatch");
     }
-    var extracted = ArchiveExtractor.Extract(args[3], Path.Combine(output, "msi"));
+    var extracted = ArchiveReader.Extract(args[3], Path.Combine(output, "msi"));
     var published = extracted.Files.Select(f => Hash(File.ReadAllBytes(Path.Combine(output, "msi", f.RelativePath)))).OrderBy(h => h, StringComparer.Ordinal);
     Require(published.SequenceEqual(expected), "Published MSI payload mismatch");
     results.Add(new { file = Path.GetFileName(args[3]), sha256 = Hash(File.ReadAllBytes(args[3])), members = actual.Length, verified = true });
@@ -110,7 +110,7 @@ if (args.Length >= 5) {
     }
 }
 if (args.Length >= 7) {
-    using var cab = ArchiveInspector.Open(args[5]);
+    using var cab = ArchiveReader.Open(args[5]);
     using var member = cab.OpenRead(0);
     Require(HashStream(member) == Hash(File.ReadAllBytes(args[6])), "Native makecab member mismatch");
     Require(cab.Verify(new[] { 0 }).Members.All(m => m.Status == ArchiveVerificationStatus.Verified), "Native CAB verification failed");
@@ -121,7 +121,7 @@ if (args.Length >= 7) {
 File.WriteAllText(args[2], JsonSerializer.Serialize(new {
     runtime = System.Runtime.InteropServices.RuntimeInformation.FrameworkDescription,
     os = System.Runtime.InteropServices.RuntimeInformation.OSDescription,
-    assembly = typeof(ArchiveInspector).Assembly.GetName().Version?.ToString(), results
+    assembly = typeof(ArchiveReader).Assembly.GetName().Version?.ToString(), results
 }, new JsonSerializerOptions { WriteIndented = true }));
 Console.WriteLine($"Qualified {results.Count} packed-consumer scenarios.");
 return 0;

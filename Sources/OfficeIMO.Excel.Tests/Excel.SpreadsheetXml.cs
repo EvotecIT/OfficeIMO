@@ -208,7 +208,7 @@ public sealed class ExcelSpreadsheetXmlTests {
         }
         using var document = ExcelDocument.Load(new MemoryStream(package.ToArray()), new ExcelLoadOptions {
             AccessMode = DocumentAccessMode.ReadOnly,
-            OpenSettings = new OfficeOpenXmlLoadSettings { MaxCharactersInPart = 4096 }
+            PackageOptions = new OfficeOpenXmlPackageOptions { MaxCharactersInPart = 4096 }
         });
         InvalidDataException error = Assert.Throws<InvalidDataException>(() => document.ExportSpreadsheetXml());
         Assert.Contains("expanded XML", error.Message, StringComparison.Ordinal);

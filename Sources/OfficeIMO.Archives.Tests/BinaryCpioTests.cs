@@ -8,7 +8,7 @@ public sealed class BinaryCpioTests {
     [InlineData("gnu-bin-be.cpio")]
     public void NativeBinaryCpioPreservesNamesLinkedMetadataAndSelectedContents(string fixture) {
         string path = Fixture(fixture);
-        using var archive = ArchiveInspector.Open(path);
+        using var archive = ArchiveReader.Open(path);
         Assert.Equal(ArchiveFormat.Cpio, archive.Format);
         Assert.Equal(new[] { "d", "d/ab", "empty", "even", "sym", "oddlink", "hard" },
             archive.Entries.Select(entry => entry.RawName));
@@ -32,7 +32,7 @@ public sealed class BinaryCpioTests {
         Assert.Empty(Bytes(read.Members[2].Content));
 
         using var output = new ArchiveFixtures();
-        var result = ArchiveExtractor.Extract(path, output.Destination, new() { IncludeFile = name => name == "d/ab" });
+        var result = ArchiveReader.Extract(path, output.Destination, new() { IncludeFile = name => name == "d/ab" });
         Assert.Equal("d/ab", Assert.Single(result.Files).RelativePath);
         Assert.Equal(new byte[] { 65, 0, 66 }, File.ReadAllBytes(Path.Combine(output.Destination, "d", "ab")));
         Assert.False(File.Exists(Path.Combine(output.Destination, "hard")));
@@ -42,7 +42,7 @@ public sealed class BinaryCpioTests {
     [InlineData("gnu-bin-le-wide.cpio")]
     [InlineData("gnu-bin-be-wide.cpio")]
     public void BinaryCpioCombinesTheHighAndLowFileSizeWords(string fixture) {
-        using var archive = ArchiveInspector.Open(Fixture(fixture));
+        using var archive = ArchiveReader.Open(Fixture(fixture));
         var entry = Assert.Single(archive.Entries);
         Assert.Equal("wide", entry.RawName);
         Assert.Equal(65539, entry.Length);
@@ -60,13 +60,13 @@ public sealed class BinaryCpioTests {
     [InlineData("mtime-upper-bit-le.cpio", 2147483648L)]
     [InlineData("mtime-upper-bit-be.cpio", 4294967295L)]
     public void BinaryCpioModificationTimeIsUnsigned(string fixture, long seconds) {
-        using var archive = ArchiveInspector.Open(Fixture(fixture));
+        using var archive = ArchiveReader.Open(Fixture(fixture));
         Assert.Equal(DateTimeOffset.FromUnixTimeSeconds(seconds), Assert.Single(archive.Entries).LastWriteTime);
     }
 
     [Fact]
     public void BinaryCpioAlignmentOctetsDoNotEnterThePayload() {
-        using var archive = ArchiveInspector.Open(Fixture("nonzero-record-padding.cpio"));
+        using var archive = ArchiveReader.Open(Fixture("nonzero-record-padding.cpio"));
         var entry = Assert.Single(archive.Entries);
         using var content = archive.OpenRead(entry.Ordinal);
         Assert.Equal("XYZ", Encoding.ASCII.GetString(Bytes(content)));
@@ -74,7 +74,7 @@ public sealed class BinaryCpioTests {
 
     [Fact]
     public void BinaryCpioAllowsExtraTerminalNulsOnAnOrdinaryName() {
-        using var archive = ArchiveInspector.Open(Fixture("duplicate-member-nul.cpio"));
+        using var archive = ArchiveReader.Open(Fixture("duplicate-member-nul.cpio"));
         var entry = Assert.Single(archive.Entries);
         Assert.Equal("ab", entry.RawName);
         using var content = archive.OpenRead(entry.Ordinal);
@@ -92,7 +92,7 @@ public sealed class BinaryCpioTests {
         source[0] = 0xc7;
         source[1] = 0x71;
         using var input = new MemoryStream(source);
-        using var archive = ArchiveInspector.Open(input, new() { MaxSevenZipPrefixBytes = 4096 });
+        using var archive = ArchiveReader.Open(input, new() { MaxSevenZipPrefixBytes = 4096 });
         Assert.Equal(format, archive.Format);
         var member = Assert.Single(archive.Entries, entry => entry.RawName == name);
         var proof = Assert.Single(archive.Verify(new[] { member.Ordinal }).Members);
@@ -108,7 +108,7 @@ public sealed class BinaryCpioTests {
     [InlineData("truncated-trailer-padding.cpio", 71)]
     [InlineData("duplicate-terminal-nul.cpio", 54)]
     public void MalformedBinaryCpioReportsAContainerOffset(string fixture, long offset) {
-        var error = Assert.Throws<ArchiveCorruptionException>(() => ArchiveInspector.Open(Fixture(fixture)));
+        var error = Assert.Throws<ArchiveCorruptionException>(() => ArchiveReader.Open(Fixture(fixture)));
         Assert.Equal("cpio", error.Format);
         Assert.Equal(offset, error.Offset);
     }

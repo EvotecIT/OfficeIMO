@@ -173,7 +173,7 @@ public sealed partial class PdfRotationNormalizationTests {
             ? new[] { -1D, 0, 0, -1, 293, 491 } : new[] { 0D, 1, -1, 0, 491, 7 };
         Assert.Equal(expected, ((PdfArray)selectedPattern.Dictionary.Items["Matrix"]).Items.Cast<PdfNumber>().Select(item => item.Value));
         Assert.Equal(tile, selectedPattern.Data);
-        Assert.Equal(rotation, output.Pages[1].GetRotationDegrees());
+        Assert.Equal(rotation, output.Pages[1].RotationDegrees);
         var sibling = (PdfDictionary)output.Objects[output.Pages[1].ObjectNumber].Value;
         Assert.False(sibling.Items.ContainsKey("Resources"));
         var inherited = Assert.IsType<PdfDictionary>(PdfObjectLookup.Resolve(output.Objects, sibling.Items["Parent"]));

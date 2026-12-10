@@ -11,14 +11,14 @@ public sealed class ArchiveCorruptionOffsetTests {
 
     [Fact]
     public void ZipCentralRecordWithAForeignSignatureIsReportedAtThatRecord() {
-        byte[] zip = Write(stream => ZipArchiveWriter.Create(stream, TwoFiles));
+        byte[] zip = Write(stream => TestArchives.Write(ArchiveFormat.Zip, stream, TwoFiles));
         int end = zip.Length - 22;
         int first = (int)BinaryPrimitives.ReadUInt32LittleEndian(zip.AsSpan(end + 16));
         int second = first + 46 + BinaryPrimitives.ReadUInt16LittleEndian(zip.AsSpan(first + 28))
             + BinaryPrimitives.ReadUInt16LittleEndian(zip.AsSpan(first + 30)) + BinaryPrimitives.ReadUInt16LittleEndian(zip.AsSpan(first + 32));
         zip[second] = 0x51;
 
-        ArchiveCorruptionException error = Assert.Throws<ArchiveCorruptionException>(() => ArchiveInspector.Open(new MemoryStream(zip)));
+        ArchiveCorruptionException error = Assert.Throws<ArchiveCorruptionException>(() => ArchiveReader.Open(new MemoryStream(zip)));
 
         Assert.Equal("ZIP", error.Format);
         Assert.Equal(second, error.Offset);
@@ -26,7 +26,7 @@ public sealed class ArchiveCorruptionOffsetTests {
 
     [Fact]
     public void ZipLocalHeaderThatDisagreesWithTheDirectoryIsReportedAtTheLocalHeader() {
-        byte[] zip = Write(stream => ZipArchiveWriter.Create(stream, TwoFiles));
+        byte[] zip = Write(stream => TestArchives.Write(ArchiveFormat.Zip, stream, TwoFiles));
         int end = zip.Length - 22;
         int first = (int)BinaryPrimitives.ReadUInt32LittleEndian(zip.AsSpan(end + 16));
         int second = first + 46 + BinaryPrimitives.ReadUInt16LittleEndian(zip.AsSpan(first + 28))
@@ -34,7 +34,7 @@ public sealed class ArchiveCorruptionOffsetTests {
         int local = (int)BinaryPrimitives.ReadUInt32LittleEndian(zip.AsSpan(second + 42));
         zip[local + 30] ^= 0x20; // first character of the local name
 
-        using ArchiveInspection inspection = ArchiveInspector.Open(new MemoryStream(zip));
+        using ArchiveReader inspection = ArchiveReader.Open(new MemoryStream(zip));
         ArchiveCorruptionException error = Assert.Throws<ArchiveCorruptionException>(() => inspection.ReadFiles().ToList());
 
         Assert.Equal("ZIP", error.Format);
@@ -43,10 +43,10 @@ public sealed class ArchiveCorruptionOffsetTests {
 
     [Fact]
     public void TarHeaderWithABadChecksumIsReportedAtItsBlock() {
-        byte[] tar = Write(stream => TarArchiveWriter.Create(stream, TwoFiles));
+        byte[] tar = Write(stream => TestArchives.Write(ArchiveFormat.Tar, stream, TwoFiles));
         tar[1024] ^= 0x01; // the second header follows one header block and one data block
 
-        ArchiveCorruptionException error = Assert.Throws<ArchiveCorruptionException>(() => ArchiveInspector.Open(new MemoryStream(tar)));
+        ArchiveCorruptionException error = Assert.Throws<ArchiveCorruptionException>(() => ArchiveReader.Open(new MemoryStream(tar)));
 
         Assert.Equal("TAR", error.Format);
         Assert.Equal(1024, error.Offset);
@@ -71,11 +71,11 @@ public sealed class ArchiveCorruptionOffsetTests {
 
     [Fact]
     public void SevenZipNextHeaderWithABadChecksumIsReportedAtTheHeader() {
-        byte[] archive = Write(stream => SevenZipArchiveWriter.Create(stream, TwoFiles));
+        byte[] archive = Write(stream => TestArchives.Write(ArchiveFormat.SevenZip, stream, TwoFiles));
         long header = 32 + BinaryPrimitives.ReadInt64LittleEndian(archive.AsSpan(12));
         archive[header + 1] ^= 0xFF;
 
-        ArchiveCorruptionException error = Assert.Throws<ArchiveCorruptionException>(() => ArchiveInspector.Open(new MemoryStream(archive)));
+        ArchiveCorruptionException error = Assert.Throws<ArchiveCorruptionException>(() => ArchiveReader.Open(new MemoryStream(archive)));
 
         Assert.Equal("7z", error.Format);
         Assert.Equal(header, error.Offset);

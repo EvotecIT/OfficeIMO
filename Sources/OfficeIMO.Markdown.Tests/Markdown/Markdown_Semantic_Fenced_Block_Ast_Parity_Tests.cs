@@ -302,7 +302,7 @@ public sealed class Markdown_Semantic_Fenced_Block_Ast_Parity_Tests {
         var htmlDetails = Assert.IsType<DetailsBlock>(Assert.Single(htmlDocument.Blocks));
 
         Assert.Equal(markdownDetails.Summary!.Inlines.RenderMarkdown(), htmlDetails.Summary!.Inlines.RenderMarkdown());
-        Assert.Equal(MarkdownAstParityFormatter.DescribeBlocks(markdownDetails.ChildBlocks), MarkdownAstParityFormatter.DescribeBlocks(htmlDetails.ChildBlocks));
+        Assert.Equal(MarkdownAstParityFormatter.DescribeBlocks(markdownDetails.ChildBlocks.ToList()), MarkdownAstParityFormatter.DescribeBlocks(htmlDetails.ChildBlocks.ToList()));
     }
 
     [Fact]
@@ -327,7 +327,7 @@ public sealed class Markdown_Semantic_Fenced_Block_Ast_Parity_Tests {
         var markdownQuote = Assert.IsType<QuoteBlock>(Assert.Single(markdownDocument.Blocks));
         var htmlQuote = Assert.IsType<QuoteBlock>(Assert.Single(htmlDocument.Blocks));
 
-        Assert.Equal(MarkdownAstParityFormatter.DescribeBlocks(markdownQuote.ChildBlocks), MarkdownAstParityFormatter.DescribeBlocks(htmlQuote.ChildBlocks));
+        Assert.Equal(MarkdownAstParityFormatter.DescribeBlocks(markdownQuote.ChildBlocks.ToList()), MarkdownAstParityFormatter.DescribeBlocks(htmlQuote.ChildBlocks.ToList()));
     }
 
     [Fact]

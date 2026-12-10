@@ -401,20 +401,17 @@ public sealed class AddOfficePdfTableCommand : PSCmdlet
 
             if (!string.IsNullOrWhiteSpace(cellStyle.FillColor))
             {
-                style.CellFills ??= new Dictionary<(int Row, int Column), global::OfficeIMO.OfficeColor>();
-                style.CellFills[key] = PdfCommandUtilities.ParseColor(cellStyle.FillColor)!.Value;
+                style.SetCellFill(key.RowIndex, key.ColumnIndex, PdfCommandUtilities.ParseColor(cellStyle.FillColor)!.Value);
             }
 
             if (!string.IsNullOrWhiteSpace(cellStyle.Align))
             {
-                style.CellAlignments ??= new Dictionary<(int Row, int Column), OfficeAlignment>();
-                style.CellAlignments[key] = ParseCellEnum<OfficeAlignment>(cellStyle.Align!, nameof(cellStyle.Align));
+                style.SetCellAlignment(key.RowIndex, key.ColumnIndex, ParseCellEnum<OfficeAlignment>(cellStyle.Align!, nameof(cellStyle.Align)));
             }
 
             if (!string.IsNullOrWhiteSpace(cellStyle.VerticalAlign))
             {
-                style.CellVerticalAlignments ??= new Dictionary<(int Row, int Column), PdfCellVerticalAlign>();
-                style.CellVerticalAlignments[key] = ParseCellEnum<PdfCellVerticalAlign>(cellStyle.VerticalAlign!, nameof(cellStyle.VerticalAlign));
+                style.SetCellVerticalAlignment(key.RowIndex, key.ColumnIndex, ParseCellEnum<PdfCellVerticalAlign>(cellStyle.VerticalAlign!, nameof(cellStyle.VerticalAlign)));
             }
         }
 

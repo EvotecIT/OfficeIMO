@@ -15,7 +15,7 @@ namespace OfficeIMO.Workflows;
 public static partial class OfficeWorkflow {
     private sealed partial class PairRoute {
         private async Task<OfficeConversionReport> ConvertOpenDocumentAsync(Stream input, Stream output, OfficeConversionOptions options,
-            OfficeWorkflowRouteSettings settings, CancellationToken token) {
+            OfficeWorkflowRouteOptions settings, CancellationToken token) {
             OdfLoadOptions load = settings.OpenDocumentLoad ?? new();
             load.Password ??= options.SourcePassword;
             load.MaxPackageBytes = Math.Min(load.MaxPackageBytes, options.MaximumInputBytes);

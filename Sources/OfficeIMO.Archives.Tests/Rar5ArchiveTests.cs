@@ -5,7 +5,7 @@ public sealed partial class Rar5ArchiveTests {
     public void ReadsStoredMembersFromTheAuthoritativeFileHeadersAndRefusesLinks() {
         byte[] source = Fixture("stored.rar");
         using var stream = new MemoryStream(source, writable: false);
-        var entries = ArchiveReader.ListRar5(stream);
+        var entries = ArchiveFormatReader.ListRar5(stream);
 
         Rar5ArchiveEntry target = Assert.Single(entries, entry => entry.RelativePath == "notes/café.txt");
         Assert.Equal(0, target.CompressionMethod);
@@ -17,10 +17,10 @@ public sealed partial class Rar5ArchiveTests {
             Assert.Single(entries, entry => entry.RelativePath == "notes/shortcut").Kind);
         Assert.Equal(ArchiveEntryKind.File,
             Assert.Single(entries, entry => entry.RelativePath == "notes/empty.txt").Kind);
-        Assert.Throws<NotSupportedException>(() => ArchiveReader.ReadRar5(source));
+        Assert.Throws<NotSupportedException>(() => ArchiveFormatReader.ReadRar5(source));
 
         var budget = new ArchiveOperationBudget();
-        var files = ArchiveReader.ReadRar5(source, new ArchiveMemberReadOptions {
+        var files = ArchiveFormatReader.ReadRar5(source, new ArchiveMemberReadOptions {
             IncludeFile = path => path == target.RelativePath, OperationBudget = budget, MaxExpandedBytes = target.Length
         });
         ArchiveMemberData selected = Assert.Single(files);
@@ -39,11 +39,11 @@ public sealed partial class Rar5ArchiveTests {
     public void ReadsEachSupportedMethodWithTheAuthoredCompressionProfile(int method) {
         byte[] data = Fixture($"method-{method}.rar");
         using var input = new MemoryStream(data, writable: false);
-        Rar5ArchiveEntry entry = Assert.Single(ArchiveReader.ListRar5(input));
+        Rar5ArchiveEntry entry = Assert.Single(ArchiveFormatReader.ListRar5(input));
         Assert.Equal(method, entry.CompressionMethod);
         Assert.Equal(128 * 1024, entry.DictionarySize);
         Assert.True(entry.CanRead);
-        ArchiveMemberData decoded = Assert.Single(ArchiveReader.ReadRar5(data));
+        ArchiveMemberData decoded = Assert.Single(ArchiveFormatReader.ReadRar5(data));
         Assert.Equal(entry.RelativePath, decoded.RelativePath);
         Assert.Equal(7, decoded.Length);
         using var output = new MemoryStream(decoded.Data, writable: false);
@@ -54,7 +54,7 @@ public sealed partial class Rar5ArchiveTests {
     public void ListsPublicHeadersWithoutTheMemberPassword() {
         using var input = new MemoryStream(Fixture("encrypted-member.rar"), writable: false);
 
-        Rar5ArchiveEntry entry = Assert.Single(ArchiveReader.ListRar5(input));
+        Rar5ArchiveEntry entry = Assert.Single(ArchiveFormatReader.ListRar5(input));
         Assert.Equal("notes/caf\u00e9.txt", entry.RelativePath);
         Assert.False(entry.CanRead);
     }
@@ -66,7 +66,7 @@ public sealed partial class Rar5ArchiveTests {
         using var input = new MemoryStream(Fixture("encrypted-headers.rar"), writable: false);
         var options = new ArchiveMemberReadOptions { Password = password };
 
-        var failure = Assert.Throws<ArchivePasswordException>(() => ArchiveReader.ListRar5(input, options));
+        var failure = Assert.Throws<ArchivePasswordException>(() => ArchiveFormatReader.ListRar5(input, options));
         Assert.Equal(supplied, failure.PasswordSupplied);
     }
 
@@ -75,7 +75,7 @@ public sealed partial class Rar5ArchiveTests {
     [InlineData("legacy-prefixed.sfx", 31)]
     public void RejectsRar4AtItsSignatureOffset(string name, int offset) {
         using var input = new MemoryStream(Fixture(name), writable: false);
-        var error = Assert.Throws<NotSupportedException>(() => ArchiveReader.ListRar5(input));
+        var error = Assert.Throws<NotSupportedException>(() => ArchiveFormatReader.ListRar5(input));
         Assert.Contains("RAR 4 not supported", error.Message, StringComparison.Ordinal);
         Assert.Contains($"byte offset {offset}", error.Message, StringComparison.Ordinal);
     }
@@ -89,7 +89,7 @@ public sealed partial class Rar5ArchiveTests {
         };
         string expected = string.Concat(Enumerable.Repeat("The north quay.\n", 80));
         using var good = new ArchiveFixtures();
-        ArchiveExtractionResult result = ArchiveExtractor.Extract(good.Package(bytes), good.Destination, options);
+        ArchiveExtractionResult result = ArchiveReader.Extract(good.Package(bytes), good.Destination, options);
         Assert.Equal(ArchiveFormat.Rar5, result.Format);
         Assert.Equal(expected, File.ReadAllText(Path.Combine(good.Destination, Assert.Single(result.Files).RelativePath)));
 
@@ -98,7 +98,7 @@ public sealed partial class Rar5ArchiveTests {
             .Single(offset => bytes.Skip(offset).Take(stored.Length).SequenceEqual(stored));
         bytes[start] ^= 1;
         using var bad = new ArchiveFixtures();
-        var error = Assert.Throws<ArchiveCorruptionException>(() => ArchiveExtractor.Extract(bad.Package(bytes), bad.Destination, options));
+        var error = Assert.Throws<ArchiveCorruptionException>(() => ArchiveReader.Extract(bad.Package(bytes), bad.Destination, options));
         Assert.Contains("file checksum", error.Message, StringComparison.Ordinal);
         Assert.False(Directory.Exists(bad.Destination));
         Assert.Empty(Directory.GetDirectories(bad.Root, ".officeimo-archive-*"));
@@ -118,7 +118,7 @@ public sealed partial class Rar5ArchiveTests {
             case "MaxPathDepth": options.MaxPathDepth = 1; break;
             case "MaxExpandedBytes": options.MaxExpandedBytes = 1279; break;
         }
-        var error = Assert.Throws<OfficeInspectionResourceLimitException>(() => ArchiveReader.ReadRar5(data, options));
+        var error = Assert.Throws<OfficeInspectionResourceLimitException>(() => ArchiveFormatReader.ReadRar5(data, options));
         Assert.Equal(limit, error.LimitName);
     }
 
@@ -128,7 +128,7 @@ public sealed partial class Rar5ArchiveTests {
         var options = new ArchiveMemberReadOptions {
             OperationBudget = new ArchiveOperationBudget(new ArchiveOperationLimits { MaxDecompressionWorkBytes = 1024 })
         };
-        var error = Assert.Throws<OfficeInspectionResourceLimitException>(() => ArchiveReader.ListRar5(input, options));
+        var error = Assert.Throws<OfficeInspectionResourceLimitException>(() => ArchiveFormatReader.ListRar5(input, options));
         Assert.Equal("Operation.MaxDecompressionWorkBytes", error.LimitName);
         Assert.Contains("byte offset 8", error.Message, StringComparison.Ordinal);
     }
@@ -140,8 +140,8 @@ public sealed partial class Rar5ArchiveTests {
             OperationBudget = new ArchiveOperationBudget(new ArchiveOperationLimits { MaxDepth = 0 }).CreateNested()
         };
         var cancelled = new CancellationToken(canceled: true);
-        Assert.ThrowsAny<OperationCanceledException>(() => ArchiveReader.ListRar5(input, options, cancelled));
-        Assert.ThrowsAny<OperationCanceledException>(() => ArchiveReader.ReadRar5(input, options, cancelled));
+        Assert.ThrowsAny<OperationCanceledException>(() => ArchiveFormatReader.ListRar5(input, options, cancelled));
+        Assert.ThrowsAny<OperationCanceledException>(() => ArchiveFormatReader.ReadRar5(input, options, cancelled));
         Assert.Equal(0, input.Position);
     }
 

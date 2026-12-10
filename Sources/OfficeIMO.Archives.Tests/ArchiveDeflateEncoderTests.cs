@@ -86,17 +86,14 @@ public sealed class ArchiveDeflateEncoderTests {
                         GZipArchive.Compress(source, output, new() { CompressionLevel = level });
                     break;
                 case "tgz":
-                    TarArchiveWriter.Create(output, entries, new() {
-                        Compression = ArchiveCompression.GZip,
-                        CompressionLevel = level
-                    });
+                    TestArchives.Write(ArchiveFormat.TarGZip, output, entries, new() { CompressionLevel = level });
                     break;
                 case "cab":
                     using (var writer = new CabArchiveWriter(output, new() { CompressionLevel = level }, leaveOpen: true))
                         writer.AddFile("input.bin", input);
                     break;
                 default:
-                    ZipArchiveWriter.Create(output, entries, new() {
+                    TestArchives.Write(ArchiveFormat.Zip, output, entries, new ZipArchiveWriterOptions {
                         CompressionLevel = level,
                         UseDataDescriptors = container == "zip-descriptor"
                     });

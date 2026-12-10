@@ -111,7 +111,7 @@ public partial class Excel {
         }
 
         using var document = ExcelDocument.Load(new MemoryStream(input), new ExcelLoadOptions {
-            OpenSettings = new OfficeOpenXmlLoadSettings { MaxCharactersInPart = limit }
+            PackageOptions = new OfficeOpenXmlPackageOptions { MaxCharactersInPart = limit }
         });
         ExcelSheet sheet = document["Sales"];
         // The pivot reader applies the part limit through XmlReaderSettings.MaxCharactersInDocument.
@@ -152,7 +152,7 @@ public partial class Excel {
     }
 
     private static ExcelLoadOptions PivotCompatibilityLoadOptions() => new() {
-        OpenSettings = new OfficeOpenXmlLoadSettings {
+        PackageOptions = new OfficeOpenXmlPackageOptions {
             MarkupCompatibilityMode = OfficeOpenXmlMarkupCompatibilityMode.ProcessLoadedPartsOnly,
             MarkupCompatibilityTargetVersion = OfficeOpenXmlFileFormatVersion.Office2010
         }

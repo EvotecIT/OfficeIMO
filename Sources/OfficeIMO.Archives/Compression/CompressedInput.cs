@@ -28,16 +28,16 @@ internal sealed class CompressedInput : IDisposable {
         if (ReferenceEquals(source, destination)) throw new ArgumentException("The source and destination must be different streams.", nameof(destination));
     }
 
-    /// <summary>Reads <see cref="ArchiveReadOptions.MaxWindowBytes"/> once, so a callback that changes the options
+    /// <summary>Reads <see cref="ArchiveDecompressionOptions.MaxWindowBytes"/> once, so a callback that changes the options
     /// mid-decode cannot split validation from use.</summary>
-    internal static long MaxWindow(ArchiveReadOptions options) {
+    internal static long MaxWindow(ArchiveDecompressionOptions options) {
         long maxWindow = options.MaxWindowBytes;
         if (maxWindow <= 0) throw new ArgumentOutOfRangeException(nameof(options), "MaxWindowBytes must be positive.");
         return maxWindow;
     }
 
     internal static CompressedInput Open(Stream source, ArchiveLimits limits, string formatName, CancellationToken cancellationToken) {
-        if (!source.CanSeek) return new CompressedInput(source, ArchiveReader.Snapshot(source, limits, cancellationToken), null, 0);
+        if (!source.CanSeek) return new CompressedInput(source, ArchiveFormatReader.Snapshot(source, limits, cancellationToken), null, 0);
         // The length is read once, so the start and the admitted range agree even if the source changes meanwhile, and
         // bytes appended later are never decoded.
         long end = source.Length;
@@ -60,7 +60,7 @@ internal sealed class CompressedInput : IDisposable {
         CancellationToken cancellationToken) {
         // Measuring the source can request cancellation; report that rather than a limit the measured length would break.
         cancellationToken.ThrowIfCancellationRequested();
-        ArchiveLimits.Check(length, limits.Input, nameof(ArchiveReadOptions.MaxInputBytes));
+        ArchiveLimits.Check(length, limits.Input, nameof(ArchiveDecompressionOptions.MaxInputBytes));
         Stream view;
         try {
             // Opening the view validates the range, so a source that shrank since it was measured is charged nothing.

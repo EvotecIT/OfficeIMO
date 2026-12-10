@@ -15,7 +15,7 @@ public sealed class ArchiveCorruptionQuotaClassificationTests {
     public void CheapMalformedFrameFactsPrecedeExpansionAdmission(string defect, long maximum, string code) {
         using var fixture = new ArchiveFixtures();
         byte[] cabinet = MalformedFrame(defect);
-        ArchiveCorruptionException error = Assert.Throws<ArchiveCorruptionException>(() => ArchiveExtractor.Extract(
+        ArchiveCorruptionException error = Assert.Throws<ArchiveCorruptionException>(() => ArchiveReader.Extract(
             fixture.Package(cabinet), fixture.Destination, new ArchiveExtractionOptions { MaxExpandedBytes = maximum }));
         Assert.StartsWith(code + ":", error.Message);
         Assert.False(Directory.Exists(fixture.Destination));
@@ -36,8 +36,8 @@ public sealed class ArchiveCorruptionQuotaClassificationTests {
     public void PassiveKnownFrameStructureIsValidatedBeforeExpansionAdmission(string defect, long maximum, string code) {
         byte[] cabinet = MalformedFrame(defect);
         using var source = new MemoryStream(cabinet); source.Position = 7;
-        ArchiveCorruptionException error = Assert.Throws<ArchiveCorruptionException>(() => ArchiveInspector.Open(source,
-            new ArchiveInspectionOptions { MaxExpandedBytes = maximum }));
+        ArchiveCorruptionException error = Assert.Throws<ArchiveCorruptionException>(() => ArchiveReader.Open(source,
+            new ArchiveReaderOptions { MaxExpandedBytes = maximum }));
         Assert.StartsWith(code + ":", error.Message);
         Assert.Equal(7, source.Position); Assert.True(source.CanRead);
     }
@@ -58,8 +58,8 @@ public sealed class ArchiveCorruptionQuotaClassificationTests {
         if (field == 8) Array.Clear(cabinet, 8, 4);
         else cabinet[field] = field == 24 ? (byte)2 : (byte)1;
         using var source = new MemoryStream(cabinet); source.Position = 7;
-        ArchiveCorruptionException error = Assert.Throws<ArchiveCorruptionException>(() => ArchiveInspector.Open(source,
-            new ArchiveInspectionOptions { MaxDirectoryRecords = maximum }));
+        ArchiveCorruptionException error = Assert.Throws<ArchiveCorruptionException>(() => ArchiveReader.Open(source,
+            new ArchiveReaderOptions { MaxDirectoryRecords = maximum }));
         Assert.StartsWith("CAB_HEADER:", error.Message);
         Assert.Equal(7, source.Position); Assert.True(source.CanRead);
     }
@@ -73,11 +73,11 @@ public sealed class ArchiveCorruptionQuotaClassificationTests {
         using var source = new MemoryStream(cabinet);
         OfficeInspectionResourceLimitException error;
         if (bound == "work") {
-            using ArchiveInspection inspection = ArchiveInspector.Open(source,
-                new ArchiveInspectionOptions { MaxDecompressionWorkBytes = maximum });
+            using ArchiveReader inspection = ArchiveReader.Open(source,
+                new ArchiveReaderOptions { MaxDecompressionWorkBytes = maximum });
             error = Assert.Throws<OfficeInspectionResourceLimitException>(() => inspection.OpenRead(0));
-        } else error = Assert.Throws<OfficeInspectionResourceLimitException>(() => ArchiveInspector.Open(source,
-            new ArchiveInspectionOptions { MaxExpandedBytes = bound == "expanded" ? maximum : 10,
+        } else error = Assert.Throws<OfficeInspectionResourceLimitException>(() => ArchiveReader.Open(source,
+            new ArchiveReaderOptions { MaxExpandedBytes = bound == "expanded" ? maximum : 10,
                 MaxDirectoryRecords = bound == "directory" ? (int)maximum : 3 }));
         Assert.Equal("archives", error.Owner); Assert.Equal(limit, error.LimitName); Assert.Equal(maximum, error.Maximum);
     }

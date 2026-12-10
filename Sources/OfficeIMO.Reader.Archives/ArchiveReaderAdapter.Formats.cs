@@ -3,13 +3,13 @@ using OfficeIMO.Archives;
 namespace OfficeIMO.Reader.Archives;
 
 internal static partial class ArchiveReaderAdapter {
-    /// <summary>Reads an indexed container through <see cref="ArchiveInspector"/>, which
+    /// <summary>Reads an indexed container through <see cref="ArchiveReader"/>, which
     /// verifies every member it returns. Wanted members of a shared folder or solid group are read together.
     /// Members the inventory cannot read become warnings.</summary>
     private static IEnumerable<ReaderChunk> ReadInspected(Stream source, ArchiveFormatKind format, string archivePath, int nestedDepth, ArchiveOperationBudget budget,
         ReadContext context) {
         source.Position = 0;
-        ArchiveInspection inspection;
+        ArchiveReader inspection;
         var data = new Dictionary<int, byte[]>();
         var failures = new Dictionary<int, Exception>();
         ArchiveEntry[] members;
@@ -19,12 +19,12 @@ internal static partial class ArchiveReaderAdapter {
             // The archive's total size is enforced while it is listed. 7z, CAB and MSI folders decode every member they hold, so
             // their member size is enforced there too; other formats read members one at a time, and selection skips an
             // oversized member with a warning.
-            ArchiveInspectionOptions options = InspectionOptions(context.Archive, budget);
+            ArchiveReaderOptions options = InspectionOptions(context.Archive, budget);
             options.MaxExpandedBytes = Math.Max(1, context.Traversal.MaxExpandedBytes ?? long.MaxValue);
             if (groupedFolders) options.MaxEntryBytes = Math.Max(1, context.Traversal.MaxEntryBytes ?? long.MaxValue);
-            inspection = ArchiveInspection.UsesStreamInventory(format)
-                ? ArchiveInspector.OpenArchiveSnapshot(source, format, options, context.Token, SourceName(archivePath, nestedDepth, context))
-                : ArchiveInspector.Open(source, options, context.Token);
+            inspection = ArchiveReader.UsesStreamInventory(format)
+                ? ArchiveReader.OpenArchiveSnapshot(source, format, options, context.Token, SourceName(archivePath, nestedDepth, context))
+                : ArchiveReader.Open(source, options, context.Token);
         } catch (OfficeIMO.OfficeInspectionResourceLimitException error) {
             throw LimitExceeded(error, nestedDepth);
         }
@@ -57,7 +57,7 @@ internal static partial class ArchiveReaderAdapter {
                             }, context.Token);
                             continue;
                         }
-                        using ArchiveReadBatch batch = inspection.ReadMembers(folder, long.MaxValue, context.Token);
+                        using ArchiveReadBatch batch = inspection.ReadMembers(folder, long.MaxValue, cancellationToken: context.Token);
                         foreach (ArchiveReadMember member in batch.Members) {
                             var bytes = new byte[member.Entry.Length];
                             using var output = new MemoryStream(bytes);

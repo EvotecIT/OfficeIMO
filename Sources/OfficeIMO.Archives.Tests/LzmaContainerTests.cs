@@ -29,7 +29,7 @@ public sealed class LzmaContainerTests {
     [InlineData("Descriptors/lzma-no-eos-offset64-wide-signed.zip")]
     [InlineData("Descriptors/lzma-no-eos-offset64-wide-unsigned.zip")]
     public void ReadsCompleteZipLzmaProfiles(string name, bool empty = false) {
-        var member = Assert.Single(ArchiveReader.ReadZip(Fixture(name)));
+        var member = Assert.Single(ArchiveFormatReader.ReadZip(Fixture(name)));
         Assert.Equal(Expected(empty), member.Data);
     }
 
@@ -38,7 +38,7 @@ public sealed class LzmaContainerTests {
     [InlineData("Descriptors/lzma-no-eos-full-unsigned.zip", "data.bin")]
     public void ZipLzmaIsInventoriedVerifiedAndExtractedWithItsCrc(string name, string memberName) {
         byte[] zip = Fixture(name);
-        using var inspection = ArchiveInspector.Open(new MemoryStream(zip));
+        using var inspection = ArchiveReader.Open(new MemoryStream(zip));
         var member = Assert.Single(inspection.Entries);
         Assert.True(member.CanRead);
         Assert.Equal(memberName, member.RawName);
@@ -54,7 +54,7 @@ public sealed class LzmaContainerTests {
         Assert.Single(batch.Members).Content.CopyTo(copied);
         Assert.Equal(Expected(), copied.ToArray());
         using var fixture = new ArchiveFixtures();
-        var extracted = ArchiveExtractor.Extract(fixture.Package(zip), fixture.Destination);
+        var extracted = ArchiveReader.Extract(fixture.Package(zip), fixture.Destination);
         Assert.Equal(ArchiveFormat.Zip, extracted.Format);
         var file = Assert.Single(extracted.Files);
         Assert.Equal(memberName, file.RelativePath);
@@ -96,7 +96,7 @@ public sealed class LzmaContainerTests {
     [Fact]
     public void ZipLzmaCrcFailureDoesNotPublishToAStreamOrDisk() {
         byte[] zip = Fixture("bad-zip-crc.zip");
-        using var inspection = ArchiveInspector.Open(new MemoryStream(zip));
+        using var inspection = ArchiveReader.Open(new MemoryStream(zip));
         Assert.True(Assert.Single(inspection.Entries).CanRead);
         Assert.Equal(ArchiveVerificationStatus.Invalid, Assert.Single(inspection.Verify().Members).Status);
         using var destination = Prefilled();
@@ -104,7 +104,7 @@ public sealed class LzmaContainerTests {
         AssertUnchanged(destination);
 
         using var fixture = new ArchiveFixtures();
-        Assert.Throws<ArchiveCorruptionException>(() => ArchiveExtractor.Extract(fixture.Package(zip), fixture.Destination));
+        Assert.Throws<ArchiveCorruptionException>(() => ArchiveReader.Extract(fixture.Package(zip), fixture.Destination));
         Assert.False(Directory.Exists(fixture.Destination));
     }
 
@@ -116,7 +116,7 @@ public sealed class LzmaContainerTests {
         int central = BitConverter.ToInt32(zip, zip.Length - 6);
         zip[6] |= flag;
         zip[central + 8] |= flag;
-        using var inspection = ArchiveInspector.Open(new MemoryStream(zip));
+        using var inspection = ArchiveReader.Open(new MemoryStream(zip));
         var member = Assert.Single(inspection.Entries);
         Assert.False(member.CanRead);
         Assert.Equal(code, member.Diagnostic?.Code);
@@ -145,7 +145,7 @@ public sealed class LzmaContainerTests {
         BitConverter.GetBytes(centralStart).CopyTo(eocd, 16);
         joined.Write(eocd, 0, eocd.Length);
 
-        using var inspection = ArchiveInspector.Open(joined);
+        using var inspection = ArchiveReader.Open(joined);
         Assert.Collection(inspection.Verify().Members,
             empty => {
                 Assert.Equal(0L, empty.Entry.Length);
@@ -207,7 +207,7 @@ public sealed class LzmaContainerTests {
         using var fixture = new ArchiveFixtures();
         string package = Path.Combine(fixture.Root, "sample.lzma.LZMA");
         File.WriteAllBytes(package, bytes);
-        using var inspection = ArchiveInspector.Open(package, new() {
+        using var inspection = ArchiveReader.Open(package, new() {
             OperationBudget = new ArchiveOperationBudget(new ArchiveOperationLimits { MaxEntryCount = 1 })
         });
         Assert.Equal(ArchiveFormat.LzmaAlone, inspection.Format);
@@ -218,11 +218,11 @@ public sealed class LzmaContainerTests {
         Assert.Equal(ArchiveVerificationStatus.Verified, verified.Status);
         Assert.Equal(ArchiveIntegrityChecks.Structure, verified.IntegrityChecks);
 
-        Assert.Throws<NotSupportedException>(() => ArchiveInspector.Open(fixture.Package(bytes)));
-        Assert.Throws<NotSupportedException>(() => ArchiveExtractor.Extract(package, fixture.Destination,
+        Assert.Throws<NotSupportedException>(() => ArchiveReader.Open(fixture.Package(bytes)));
+        Assert.Throws<NotSupportedException>(() => ArchiveReader.Extract(package, fixture.Destination,
             new() { AllowedFormats = new[] { ArchiveFormat.Tar } }));
         Assert.False(Directory.Exists(fixture.Destination));
-        var disk = ArchiveExtractor.Extract(package, fixture.Destination, new() {
+        var disk = ArchiveReader.Extract(package, fixture.Destination, new() {
             AllowedFormats = new[] { ArchiveFormat.LzmaAlone },
             OperationBudget = new ArchiveOperationBudget(new ArchiveOperationLimits { MaxEntryCount = 1 })
         });
@@ -232,10 +232,10 @@ public sealed class LzmaContainerTests {
         string streamedPath = Path.Combine(fixture.Root, "streamed");
         // XZ LZMA-alone output for 1,024 zero bytes, the two end blocks of an empty TAR.
         byte[] packedTar = Convert.FromBase64String("XQAAgAD//////////wAAb/3//6O3gAyC2///n/AAAA==");
-        Assert.Empty(ArchiveReader.ListTar(new MemoryStream(new byte[1024])));
+        Assert.Empty(ArchiveFormatReader.ListTar(new MemoryStream(new byte[1024])));
         using var source = new MemoryStream(new byte[] { 0xA5 }.Concat(packedTar).ToArray());
         source.Position = 1;
-        var streamed = ArchiveExtractor.Extract(source, streamedPath, sourceName: "virtual.tar.LzMa");
+        var streamed = ArchiveReader.Extract(source, streamedPath, new ArchiveExtractionOptions { SourceName = "virtual.tar.LzMa" });
         Assert.Equal(ArchiveFormat.LzmaAlone, streamed.Format);
         Assert.Equal("virtual.tar", Assert.Single(streamed.Files).RelativePath);
         Assert.Equal(new byte[1024], File.ReadAllBytes(Path.Combine(streamedPath, "virtual.tar")));
@@ -247,7 +247,7 @@ public sealed class LzmaContainerTests {
         using var output = Prefilled();
         var low = Assert.Throws<OfficeInspectionResourceLimitException>(() =>
             LzmaAloneArchive.Decompress(new MemoryStream(zeroDictionary), output, new() { MaxWindowBytes = 4095 }));
-        Assert.Equal(nameof(ArchiveReadOptions.MaxWindowBytes), low.LimitName);
+        Assert.Equal(nameof(ArchiveDecompressionOptions.MaxWindowBytes), low.LimitName);
         AssertUnchanged(output);
         Assert.Equal(6126L, LzmaAloneArchive.Decompress(new MemoryStream(zeroDictionary), Stream.Null, new() { MaxWindowBytes = 4096 }));
 
@@ -257,7 +257,7 @@ public sealed class LzmaContainerTests {
         oversizedDictionary[4] = 32; // 512 MiB + 1 byte
         var cap = Assert.Throws<OfficeInspectionResourceLimitException>(() =>
             LzmaAloneArchive.Decompress(new MemoryStream(oversizedDictionary), output, new() { MaxWindowBytes = long.MaxValue }));
-        Assert.Equal(nameof(ArchiveReadOptions.MaxWindowBytes), cap.LimitName);
+        Assert.Equal(nameof(ArchiveDecompressionOptions.MaxWindowBytes), cap.LimitName);
         Assert.Equal(512L * 1024 * 1024, cap.Maximum);
         AssertUnchanged(output);
 
@@ -267,7 +267,7 @@ public sealed class LzmaContainerTests {
             LzmaAloneArchive.Decompress(new MemoryStream(unsignedLength), output, new() {
                 MaxEntryBytes = long.MaxValue, MaxExpandedBytes = long.MaxValue
             }));
-        Assert.Equal(nameof(ArchiveReadOptions.MaxEntryBytes), size.LimitName);
+        Assert.Equal(nameof(ArchiveDecompressionOptions.MaxEntryBytes), size.LimitName);
         AssertUnchanged(output);
     }
 
@@ -275,22 +275,22 @@ public sealed class LzmaContainerTests {
     public void UnknownLzmaAloneBoundsProducedBytesAndDecoderWorkBeforePublication() {
         byte[] packed = Fixture("xz-unknown.lzma");
         using var output = Prefilled();
-        ArchiveReadOptions limit = new() { MaxExpandedBytes = 6125 };
+        ArchiveDecompressionOptions limit = new() { MaxExpandedBytes = 6125 };
         var expanded = Assert.Throws<OfficeInspectionResourceLimitException>(() =>
             LzmaAloneArchive.Decompress(new MemoryStream(packed), output, limit));
-        Assert.Equal(nameof(ArchiveReadOptions.MaxExpandedBytes), expanded.LimitName);
+        Assert.Equal(nameof(ArchiveDecompressionOptions.MaxExpandedBytes), expanded.LimitName);
         limit.MaxExpandedBytes = 6126;
         Assert.Equal(6126L, LzmaAloneArchive.Decompress(new MemoryStream(packed), Stream.Null, limit));
         limit.MaxDecompressionWorkBytes = packed.Length + 1;
         var work = Assert.Throws<OfficeInspectionResourceLimitException>(() =>
             LzmaAloneArchive.Decompress(new MemoryStream(packed), output, limit));
-        Assert.Equal(nameof(ArchiveReadOptions.MaxDecompressionWorkBytes), work.LimitName);
+        Assert.Equal(nameof(ArchiveDecompressionOptions.MaxDecompressionWorkBytes), work.LimitName);
         AssertUnchanged(output);
     }
 
     private static void AssertInvalidZip(string name) {
         using var source = new MemoryStream(Fixture(name));
-        using var inspection = ArchiveInspector.Open(source);
+        using var inspection = ArchiveReader.Open(source);
         Assert.True(Assert.Single(inspection.Entries).CanRead);
         var outcome = Assert.Single(inspection.Verify().Members);
         Assert.Equal(ArchiveVerificationStatus.Invalid, outcome.Status);

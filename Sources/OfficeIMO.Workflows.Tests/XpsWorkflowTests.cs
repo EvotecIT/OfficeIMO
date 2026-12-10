@@ -70,7 +70,7 @@ public sealed class XpsWorkflowTests {
             InputPath = input,
             OutputPath = output,
             ConversionOptions = (new OfficeConversionOptions() {
-                RegisteredSettings = new OfficeIMO.Workflows.OfficeWorkflowRouteSettings {
+                RouteOptions = new OfficeIMO.Workflows.OfficeWorkflowRouteOptions {
                     Xps = new XpsPdfExportOptions {
                         PreserveLogicalStructure = false
                     }
@@ -97,7 +97,7 @@ public sealed class XpsWorkflowTests {
             OutputPath = output,
             ConversionOptions = (new OfficeConversionOptions() {
                 CompressPdfOutput = compression,
-                RegisteredSettings = new OfficeIMO.Workflows.OfficeWorkflowRouteSettings {
+                RouteOptions = new OfficeIMO.Workflows.OfficeWorkflowRouteOptions {
                     Xps = new XpsPdfExportOptions {
                         PdfOptions = new PdfCreateOptions().Encryption("open")
                     }
@@ -176,7 +176,7 @@ public sealed class XpsWorkflowTests {
         Assert.Equal(1, (await OfficeBatchExecutor.RunAsync(new OfficeConversionExecutor(), request)).Reused);
         var changed = await OfficeBatchExecutor.RunAsync(new OfficeConversionExecutor(), request with {
             ConversionOptions = new() {
-                RegisteredSettings = new OfficeWorkflowRouteSettings { Xps = new() { PreserveLogicalStructure = false } }
+                RouteOptions = new OfficeWorkflowRouteOptions { Xps = new() { PreserveLogicalStructure = false } }
             }
         });
         Assert.Equal(1, changed.Failed);
@@ -192,7 +192,7 @@ public sealed class XpsWorkflowTests {
             OutputDirectory = scope.File("outputs"),
             ResumeFrom = Path.Combine(scope.File("state"), "plan.json"),
             ConversionOptions = new() {
-                RegisteredSettings = new OfficeWorkflowRouteSettings { Xps = new() { PdfOptions = new PdfCreateOptions().Encryption(password) } }
+                RouteOptions = new OfficeWorkflowRouteOptions { Xps = new() { PdfOptions = new PdfCreateOptions().Encryption(password) } }
             }
         };
         var runner = new OfficeWorkflowRunner();
@@ -202,7 +202,7 @@ public sealed class XpsWorkflowTests {
             Assert.DoesNotContain(password, File.ReadAllText(file));
         var changed = await OfficeBatchExecutor.RunAsync(new OfficeConversionExecutor(), request with {
             ConversionOptions = new() {
-                RegisteredSettings = new OfficeWorkflowRouteSettings { Xps = new() { PdfOptions = new PdfCreateOptions().Encryption("Changed native secret") } }
+                RouteOptions = new OfficeWorkflowRouteOptions { Xps = new() { PdfOptions = new PdfCreateOptions().Encryption("Changed native secret") } }
             }
         });
         Assert.Equal(1, changed.Failed);
@@ -211,16 +211,16 @@ public sealed class XpsWorkflowTests {
     [Fact]
     public void RouteSettingsAreSnapshottedAndRemainSpecificToXps() {
         var options = new OfficeConversionOptions {
-            RegisteredSettings = new OfficeWorkflowRouteSettings {
+            RouteOptions = new OfficeWorkflowRouteOptions {
                 Xps = new() { PreserveLogicalStructure = false, PdfOptions = new PdfCreateOptions().Encryption("original") }
             }
         };
         OfficeConversionOptions snapshot = options.Clone();
-        var native = Assert.IsType<OfficeWorkflowRouteSettings>(options.RegisteredSettings).Xps!;
+        var native = Assert.IsType<OfficeWorkflowRouteOptions>(options.RouteOptions).Xps!;
         native.PreserveLogicalStructure = true; native.PdfOptions!.Encryption("changed");
-        var copied = Assert.IsType<OfficeWorkflowRouteSettings>(snapshot.RegisteredSettings).Xps!;
+        var copied = Assert.IsType<OfficeWorkflowRouteOptions>(snapshot.RouteOptions).Xps!;
         Assert.False(copied.PreserveLogicalStructure); Assert.Equal("original", copied.PdfOptions!.Encryption!.UserPassword);
-        Assert.Null(options.ForRoute("txt-pdf").RegisteredSettings);
+        Assert.Null(options.ForRoute("txt-pdf").RouteOptions);
         Assert.Throws<ArgumentException>(() => OfficeWorkflowRenderingOptions.Capture(options).Snapshot(OfficeWorkflowCatalog.FindExecutable("txt-pdf")!));
     }
 

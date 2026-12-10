@@ -24,7 +24,7 @@ public sealed class ReaderEmailTests {
         Assert.Equal(ReaderInputKind.Email, OfficeIMO.Reader.Tests.ReaderTestReaders.All.DetectKind("winmail.dat"));
 
         ReaderHandlerCapability capability = Assert.Single(
-            OfficeIMO.Reader.Tests.ReaderTestReaders.All.GetCapabilities(), item => item.Id == "officeimo.reader.email");
+            OfficeIMO.Reader.Tests.ReaderTestReaders.All.Capabilities, item => item.Id == "officeimo.reader.email");
         Assert.Equal(ReaderInputKind.Email, capability.Kind);
         Assert.Contains(".tnef", capability.Extensions);
         Assert.True(capability.SupportsPath);

@@ -32,13 +32,13 @@ internal static partial class PdfWriter {
             rows.Add(neighbour.Cells);
             sourceIndexes.Add(neighbour.SourceIndex);
         }
-        Dictionary<(int Row, int Column), T>? RemapSource<T>(Dictionary<(int Row, int Column), T>? values) {
+        Dictionary<(int Row, int Column), T>? RemapSource<T>(IReadOnlyDictionary<(int Row, int Column), T>? values) {
             if (values == null) return null;
             var sourceToContext = sourceIndexes.Select((source, context) => (source, context)).ToDictionary(item => item.source, item => item.context);
             return values.Where(entry => sourceToContext.ContainsKey(entry.Key.Row))
                 .ToDictionary(entry => (sourceToContext[entry.Key.Row], entry.Key.Column), entry => entry.Value);
         }
-        Dictionary<(int Row, int Column), T>? SelectLocal<T>(Dictionary<(int Row, int Column), T>? values) =>
+        Dictionary<(int Row, int Column), T>? SelectLocal<T>(IReadOnlyDictionary<(int Row, int Column), T>? values) =>
             values?.Where(entry => localIndexes.ContainsKey(entry.Key.Row))
                 .ToDictionary(entry => (localIndexes[entry.Key.Row], entry.Key.Column), entry => entry.Value);
     }

@@ -8506,10 +8506,10 @@
       "name": "Get-OfficeArchive",
       "alias": null,
       "status": "new",
-      "synopsis": "Lists authored archive members or verifies their complete payloads.",
-      "outputType": "ArchiveInspectionEntry",
+      "synopsis": "Summarizes an archive or verifies its members.",
+      "outputType": "PSObject",
       "outputTypes": [
-        "ArchiveInspectionEntry",
+        "PSObject",
         "ArchiveMemberVerification"
       ],
       "parameterSets": [
@@ -8541,16 +8541,16 @@
             },
             {
               "name": "Options",
-              "type": "ArchiveInspectionOptions"
+              "type": "ArchiveReaderOptions"
             }
           ]
         }
       ],
       "examples": [
         {
-          "title": "List archive members",
-          "description": "Pass a ZIP file from Get-Item to inventory it in source order.",
-          "code": "Get-Item -LiteralPath ./documents.zip | Get-OfficeArchive"
+          "title": "Summarize an archive",
+          "description": "Report the format, volume count and the number and size of members.",
+          "code": "Get-OfficeArchive -LiteralPath ./documents.zip"
         },
         {
           "title": "Verify a selected member",
@@ -8560,10 +8560,485 @@
       ]
     },
     {
+      "name": "Get-OfficeArchiveEntry",
+      "alias": null,
+      "status": "new",
+      "synopsis": "Lists the members of an archive.",
+      "outputType": "ArchiveEntry",
+      "parameterSets": [
+        {
+          "name": "__AllParameterSets",
+          "parameters": [
+            {
+              "name": "LiteralPath",
+              "type": "string",
+              "mandatory": true,
+              "position": 0,
+              "pipeline": "byPropertyName",
+              "aliases": [
+                "FullName",
+                "PSPath"
+              ]
+            },
+            {
+              "name": "AdditionalVolume",
+              "type": "string[]"
+            },
+            {
+              "name": "Path",
+              "type": "string[]",
+              "position": 1
+            },
+            {
+              "name": "Kind",
+              "type": "ArchiveEntryKind[]"
+            },
+            {
+              "name": "Options",
+              "type": "ArchiveReaderOptions"
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "title": "List archive members",
+          "description": "Pass a file from Get-Item to list its members in stored order.",
+          "code": "Get-Item -LiteralPath ./documents.zip | Get-OfficeArchiveEntry"
+        },
+        {
+          "title": "List matching files",
+          "description": "Filter members by path pattern and kind.",
+          "code": "Get-OfficeArchiveEntry -LiteralPath ./reports.tar.gz -Path '*.pdf' -Kind File"
+        }
+      ]
+    },
+    {
+      "name": "Get-OfficeArchiveEntryContent",
+      "alias": null,
+      "status": "new",
+      "synopsis": "Reads one archive member as text, bytes or a file.",
+      "outputType": "String",
+      "outputTypes": [
+        "String",
+        "Byte[]",
+        "FileInfo"
+      ],
+      "parameterSets": [
+        {
+          "name": "Text",
+          "default": true,
+          "parameters": [
+            {
+              "name": "LiteralPath",
+              "type": "string",
+              "mandatory": true,
+              "position": 0,
+              "pipeline": "byPropertyName",
+              "aliases": [
+                "FullName",
+                "PSPath"
+              ]
+            },
+            {
+              "name": "AdditionalVolume",
+              "type": "string[]"
+            },
+            {
+              "name": "Entry",
+              "type": "string",
+              "position": 1,
+              "pipeline": "byPropertyName",
+              "aliases": [
+                "Path"
+              ]
+            },
+            {
+              "name": "Ordinal",
+              "type": "int"
+            },
+            {
+              "name": "Encoding",
+              "type": "string"
+            },
+            {
+              "name": "Options",
+              "type": "ArchiveReaderOptions"
+            }
+          ]
+        },
+        {
+          "name": "Bytes",
+          "parameters": [
+            {
+              "name": "LiteralPath",
+              "type": "string",
+              "mandatory": true,
+              "position": 0,
+              "pipeline": "byPropertyName",
+              "aliases": [
+                "FullName",
+                "PSPath"
+              ]
+            },
+            {
+              "name": "AdditionalVolume",
+              "type": "string[]"
+            },
+            {
+              "name": "Entry",
+              "type": "string",
+              "position": 1,
+              "pipeline": "byPropertyName",
+              "aliases": [
+                "Path"
+              ]
+            },
+            {
+              "name": "Ordinal",
+              "type": "int"
+            },
+            {
+              "name": "AsByteStream",
+              "type": "switch",
+              "mandatory": true
+            },
+            {
+              "name": "Options",
+              "type": "ArchiveReaderOptions"
+            }
+          ]
+        },
+        {
+          "name": "File",
+          "parameters": [
+            {
+              "name": "LiteralPath",
+              "type": "string",
+              "mandatory": true,
+              "position": 0,
+              "pipeline": "byPropertyName",
+              "aliases": [
+                "FullName",
+                "PSPath"
+              ]
+            },
+            {
+              "name": "AdditionalVolume",
+              "type": "string[]"
+            },
+            {
+              "name": "Entry",
+              "type": "string",
+              "position": 1,
+              "pipeline": "byPropertyName",
+              "aliases": [
+                "Path"
+              ]
+            },
+            {
+              "name": "Ordinal",
+              "type": "int"
+            },
+            {
+              "name": "Destination",
+              "type": "string",
+              "mandatory": true
+            },
+            {
+              "name": "Force",
+              "type": "switch"
+            },
+            {
+              "name": "Options",
+              "type": "ArchiveReaderOptions"
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "title": "Read a text member",
+          "description": "Return a member's content as UTF-8 text.",
+          "code": "Get-OfficeArchiveEntryContent -LiteralPath ./site.zip -Entry 'docs/readme.md'"
+        },
+        {
+          "title": "Save a member to a file",
+          "description": "Write a verified member to a new file.",
+          "code": "Get-OfficeArchiveEntryContent -LiteralPath ./site.zip -Entry 'images/logo.png' -Destination ./logo.png"
+        }
+      ]
+    },
+    {
+      "name": "Compress-OfficeArchive",
+      "alias": null,
+      "status": "new",
+      "synopsis": "Creates an archive from files and folders.",
+      "outputType": "FileInfo",
+      "shouldProcess": true,
+      "parameterSets": [
+        {
+          "name": "__AllParameterSets",
+          "parameters": [
+            {
+              "name": "Path",
+              "type": "string[]",
+              "mandatory": true,
+              "position": 0,
+              "pipeline": "byValueAndPropertyName",
+              "aliases": [
+                "FullName",
+                "PSPath",
+                "LiteralPath"
+              ]
+            },
+            {
+              "name": "DestinationPath",
+              "type": "string",
+              "mandatory": true,
+              "position": 1
+            },
+            {
+              "name": "Format",
+              "type": "ArchiveFormat"
+            },
+            {
+              "name": "CompressionLevel",
+              "type": "ArchiveCompressionLevel"
+            },
+            {
+              "name": "PreserveFileTimes",
+              "type": "switch"
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "title": "Archive a folder",
+          "description": "The format follows the destination's extension.",
+          "code": "Compress-OfficeArchive -Path ./reports -DestinationPath ./reports.tar.gz"
+        },
+        {
+          "title": "Archive piped files",
+          "description": "Collect files from Get-ChildItem into a 7z archive.",
+          "code": "Get-ChildItem ./logs -Filter *.log | Compress-OfficeArchive -DestinationPath ./logs.7z -CompressionLevel Smallest"
+        }
+      ]
+    },
+    {
+      "name": "Set-OfficeArchiveEntry",
+      "alias": null,
+      "status": "new",
+      "synopsis": "Adds or replaces one member of a ZIP, TAR or 7z archive.",
+      "outputType": "None",
+      "shouldProcess": true,
+      "parameterSets": [
+        {
+          "name": "Value",
+          "default": true,
+          "parameters": [
+            {
+              "name": "Entry",
+              "type": "string",
+              "mandatory": true,
+              "position": 1
+            },
+            {
+              "name": "Value",
+              "type": "object",
+              "mandatory": true,
+              "position": 2
+            },
+            {
+              "name": "Encoding",
+              "type": "string"
+            },
+            {
+              "name": "LiteralPath",
+              "type": "string",
+              "mandatory": true,
+              "position": 0,
+              "pipeline": "byPropertyName",
+              "aliases": [
+                "FullName",
+                "PSPath"
+              ]
+            },
+            {
+              "name": "CompressionLevel",
+              "type": "ArchiveCompressionLevel"
+            },
+            {
+              "name": "Options",
+              "type": "ArchiveReaderOptions"
+            }
+          ]
+        },
+        {
+          "name": "File",
+          "parameters": [
+            {
+              "name": "Entry",
+              "type": "string",
+              "mandatory": true,
+              "position": 1
+            },
+            {
+              "name": "Path",
+              "type": "string",
+              "mandatory": true
+            },
+            {
+              "name": "LiteralPath",
+              "type": "string",
+              "mandatory": true,
+              "position": 0,
+              "pipeline": "byPropertyName",
+              "aliases": [
+                "FullName",
+                "PSPath"
+              ]
+            },
+            {
+              "name": "CompressionLevel",
+              "type": "ArchiveCompressionLevel"
+            },
+            {
+              "name": "Options",
+              "type": "ArchiveReaderOptions"
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "title": "Replace a member with text",
+          "description": "Write a string as the member's new content.",
+          "code": "Set-OfficeArchiveEntry -LiteralPath ./site.zip -Entry 'config/app.json' -Value '{ \"debug\": false }'"
+        },
+        {
+          "title": "Add a file as a member",
+          "description": "Take the member's content from a file.",
+          "code": "Set-OfficeArchiveEntry -LiteralPath ./site.zip -Entry 'images/logo.png' -Path ./logo.png"
+        }
+      ]
+    },
+    {
+      "name": "Remove-OfficeArchiveEntry",
+      "alias": null,
+      "status": "new",
+      "synopsis": "Removes members from a ZIP, TAR or 7z archive.",
+      "outputType": "None",
+      "shouldProcess": true,
+      "parameterSets": [
+        {
+          "name": "__AllParameterSets",
+          "parameters": [
+            {
+              "name": "Entry",
+              "type": "string[]",
+              "mandatory": true,
+              "position": 1
+            },
+            {
+              "name": "LiteralPath",
+              "type": "string",
+              "mandatory": true,
+              "position": 0,
+              "pipeline": "byPropertyName",
+              "aliases": [
+                "FullName",
+                "PSPath"
+              ]
+            },
+            {
+              "name": "CompressionLevel",
+              "type": "ArchiveCompressionLevel"
+            },
+            {
+              "name": "Options",
+              "type": "ArchiveReaderOptions"
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "title": "Remove members",
+          "description": "Remove two named members.",
+          "code": "Remove-OfficeArchiveEntry -LiteralPath ./site.zip -Entry 'drafts/old.md', 'notes.txt'"
+        },
+        {
+          "title": "Preview a removal",
+          "description": "Show what would change without writing the archive.",
+          "code": "Remove-OfficeArchiveEntry -LiteralPath ./site.tar -Entry 'notes.txt' -WhatIf"
+        }
+      ]
+    },
+    {
+      "name": "Rename-OfficeArchiveEntry",
+      "alias": null,
+      "status": "new",
+      "synopsis": "Renames one member of a ZIP, TAR or 7z archive.",
+      "outputType": "None",
+      "shouldProcess": true,
+      "parameterSets": [
+        {
+          "name": "__AllParameterSets",
+          "parameters": [
+            {
+              "name": "Entry",
+              "type": "string",
+              "mandatory": true,
+              "position": 1
+            },
+            {
+              "name": "NewName",
+              "type": "string",
+              "mandatory": true,
+              "position": 2
+            },
+            {
+              "name": "LiteralPath",
+              "type": "string",
+              "mandatory": true,
+              "position": 0,
+              "pipeline": "byPropertyName",
+              "aliases": [
+                "FullName",
+                "PSPath"
+              ]
+            },
+            {
+              "name": "CompressionLevel",
+              "type": "ArchiveCompressionLevel"
+            },
+            {
+              "name": "Options",
+              "type": "ArchiveReaderOptions"
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "title": "Rename a member",
+          "description": "Give a member a new path.",
+          "code": "Rename-OfficeArchiveEntry -LiteralPath ./site.zip -Entry 'readme.txt' -NewName 'README.md'"
+        },
+        {
+          "title": "Move a member to a folder",
+          "description": "Renaming can change the member's folder.",
+          "code": "Rename-OfficeArchiveEntry -LiteralPath ./site.7z -Entry 'logo.png' -NewName 'images/logo.png'"
+        }
+      ]
+    },
+    {
       "name": "Expand-OfficeArchive",
       "alias": null,
       "status": "new",
-      "synopsis": "Extracts verified archive members to a new directory.",
+      "synopsis": "Extracts verified archive members to a directory.",
       "outputType": "ArchiveExtractionResult",
       "shouldProcess": true,
       "parameterSets": [
@@ -8577,17 +9052,21 @@
               "position": 0
             },
             {
+              "name": "AdditionalVolume",
+              "type": "string[]"
+            },
+            {
               "name": "Destination",
               "type": "string",
               "mandatory": true
             },
             {
-              "name": "AdditionalVolume",
+              "name": "Entry",
               "type": "string[]"
             },
             {
-              "name": "Entry",
-              "type": "string[]"
+              "name": "Overwrite",
+              "type": "ArchiveExtractionOverwrite"
             },
             {
               "name": "Options",
@@ -8603,9 +9082,168 @@
           "code": "Expand-OfficeArchive -LiteralPath ./documents.zip -Destination ./unpacked"
         },
         {
-          "title": "Extract a selected member",
-          "description": "Use the case-sensitive relative path to select one file.",
-          "code": "Expand-OfficeArchive -LiteralPath ./documents.zip -Destination ./unpacked -Entry 'reports/monthly.csv'"
+          "title": "Merge into an existing folder",
+          "description": "Replace local files only when the archived file is newer.",
+          "code": "Expand-OfficeArchive -LiteralPath ./update.tar.gz -Destination ./site -Overwrite OverwriteIfNewer"
+        }
+      ]
+    },
+    {
+      "name": "ConvertTo-OfficeCompressedData",
+      "alias": null,
+      "status": "new",
+      "synopsis": "Compresses a string, bytes or a file into one gzip, Zstandard, xz or other stream.",
+      "outputType": "Byte[]",
+      "outputTypes": [
+        "Byte[]",
+        "FileInfo"
+      ],
+      "parameterSets": [
+        {
+          "name": "Data",
+          "default": true,
+          "parameters": [
+            {
+              "name": "InputObject",
+              "type": "object",
+              "mandatory": true,
+              "position": 0,
+              "pipeline": "byValue"
+            },
+            {
+              "name": "Method",
+              "type": "ArchiveCompression"
+            },
+            {
+              "name": "CompressionLevel",
+              "type": "ArchiveCompressionLevel"
+            },
+            {
+              "name": "Encoding",
+              "type": "string"
+            }
+          ]
+        },
+        {
+          "name": "File",
+          "parameters": [
+            {
+              "name": "LiteralPath",
+              "type": "string",
+              "mandatory": true
+            },
+            {
+              "name": "DestinationPath",
+              "type": "string",
+              "mandatory": true
+            },
+            {
+              "name": "Force",
+              "type": "switch"
+            },
+            {
+              "name": "Method",
+              "type": "ArchiveCompression"
+            },
+            {
+              "name": "CompressionLevel",
+              "type": "ArchiveCompressionLevel"
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "title": "Compress text",
+          "description": "Return gzip bytes for a string.",
+          "code": "ConvertTo-OfficeCompressedData -InputObject 'hello' -Method GZip"
+        },
+        {
+          "title": "Compress a file",
+          "description": "Write a Zstandard file.",
+          "code": "ConvertTo-OfficeCompressedData -LiteralPath ./data.json -DestinationPath ./data.json.zst -Method Zstandard"
+        }
+      ]
+    },
+    {
+      "name": "ConvertFrom-OfficeCompressedData",
+      "alias": null,
+      "status": "new",
+      "synopsis": "Decompresses one gzip, Zstandard, xz or other stream.",
+      "outputType": "Byte[]",
+      "outputTypes": [
+        "Byte[]",
+        "String",
+        "FileInfo"
+      ],
+      "parameterSets": [
+        {
+          "name": "Data",
+          "default": true,
+          "parameters": [
+            {
+              "name": "InputObject",
+              "type": "byte[]",
+              "mandatory": true,
+              "position": 0,
+              "pipeline": "byValue"
+            },
+            {
+              "name": "Method",
+              "type": "ArchiveCompression"
+            },
+            {
+              "name": "AsString",
+              "type": "switch"
+            },
+            {
+              "name": "Encoding",
+              "type": "string"
+            },
+            {
+              "name": "Options",
+              "type": "ArchiveDecompressionOptions"
+            }
+          ]
+        },
+        {
+          "name": "File",
+          "parameters": [
+            {
+              "name": "LiteralPath",
+              "type": "string",
+              "mandatory": true
+            },
+            {
+              "name": "DestinationPath",
+              "type": "string",
+              "mandatory": true
+            },
+            {
+              "name": "Force",
+              "type": "switch"
+            },
+            {
+              "name": "Method",
+              "type": "ArchiveCompression"
+            },
+            {
+              "name": "Options",
+              "type": "ArchiveDecompressionOptions"
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "title": "Decompress bytes to text",
+          "description": "Detect the method and return text.",
+          "code": "ConvertFrom-OfficeCompressedData -InputObject $bytes -AsString"
+        },
+        {
+          "title": "Decompress a file",
+          "description": "Write the decoded file after verifying it.",
+          "code": "ConvertFrom-OfficeCompressedData -LiteralPath ./data.json.zst -DestinationPath ./data.json"
         }
       ]
     },

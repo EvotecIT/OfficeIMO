@@ -194,7 +194,12 @@ using (var output = File.Create(Path.Combine(source, "noise.bin"))) {
         output.Write(block);
     }
 }
-CabArchiveWriter.CreateFromDirectory(source, Path.Combine(root, "written.cab"));
+using (ArchiveWriter cab = ArchiveWriter.Create(Path.Combine(root, "written.cab"), ArchiveFormat.Cab)) {
+    foreach (ArchiveWriteEntry entry in ArchiveWriteEntry.FromDirectory(source)) {
+        if (!entry.IsDirectory) cab.Add(entry); // CAB stores files only
+    }
+    cab.Finish();
+}
 ```
 
 Pass the fresh scratch directory as the console program's first argument.

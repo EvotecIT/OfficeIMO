@@ -47,6 +47,41 @@ public class PdfBoundedObjectBufferTests {
     }
 
     [Fact]
+    public void PageContentStore_GivesCompressedPageOnlyForTheSamePrefix() {
+        const string prefix = "q\n1 1 1 rg\n0 0 612 792 re\nf\nQ\n";
+        const string content = "BT\n/F1 12 Tf\n(page) Tj\nET\n";
+        using var store = new PdfPageContentStore();
+        using var spilling = new PdfPageContentStore(memoryLimitBytes: 0);
+        // Room for the page but not for its compressed copy.
+        using var tight = new PdfPageContentStore(memoryLimitBytes: content.Length);
+
+        PdfPageContentHandle handle = store.Store(new StringBuilder(content), prefix);
+        PdfPageContentHandle spilled = spilling.Store(new StringBuilder(content), prefix);
+        PdfPageContentHandle unreserved = tight.Store(new StringBuilder(content), prefix);
+
+        Assert.False(store.TryTakeCompressed(handle, string.Empty, out _));
+        // A spilled page, or one whose copy would pass the memory limit, keeps only its bytes; the save compresses it.
+        Assert.False(spilling.TryTakeCompressed(spilled, prefix, out _));
+        Assert.Equal(content, spilling.Read(spilled));
+        Assert.False(tight.TryTakeCompressed(unreserved, prefix, out _));
+        Assert.False(tight.IsSpilled);
+        if (Environment.ProcessorCount == 1) {
+            Assert.False(store.TryTakeCompressed(handle, prefix, out _));
+            return;
+        }
+        Assert.True(store.TryTakeCompressed(handle, prefix, out byte[] compressed));
+        using var inflated = new MemoryStream();
+        using (var deflate = new System.IO.Compression.DeflateStream(new MemoryStream(compressed, 2, compressed.Length - 6),
+            System.IO.Compression.CompressionMode.Decompress)) {
+            deflate.CopyTo(inflated);
+        }
+        Assert.Equal(PdfEncoding.Latin1GetBytes(prefix + content), inflated.ToArray());
+        Assert.Equal(content, store.Read(handle));
+        // Taking the copy returns its share of the memory limit.
+        Assert.Equal(content.Length, store.RetainedMemoryBytes);
+    }
+
+    [Fact]
     public void ObjectStore_SpillsCompletedObjectsAndDeletesTemporaryStorage() {
         string spillPath;
         using (var store = new PdfObjectStore(memoryLimitBytes: 4)) {

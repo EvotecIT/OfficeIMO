@@ -25,7 +25,7 @@ public static partial class Fb2Reader {
         maximumInputBytes = Math.Min(MaximumInputBytes, maximumInputBytes);
         byte[] payload;
         if (sourceName.EndsWith(".fb2.zip", StringComparison.OrdinalIgnoreCase)) {
-            using ArchiveInspection archive = ArchiveInspector.Open(source, new ArchiveInspectionOptions {
+            using ArchiveReader archive = ArchiveReader.Open(source, new ArchiveReaderOptions {
                 MaxInputBytes = maximumInputBytes,
                 MaxEntryCount = 128,
                 MaxExpandedBytes = MaximumInputBytes,

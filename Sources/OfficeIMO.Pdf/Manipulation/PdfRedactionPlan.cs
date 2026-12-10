@@ -143,7 +143,7 @@ public sealed partial class PdfRedactionPlan {
             var identity = new System.Text.StringBuilder();
             IReadOnlyList<PdfPageDrawingEffectTransition> drawingEffects = page.GetIdentityGraphicsEffectTransitions();
             identity.Append(string.Join("|", new[] {
-                page.GetRotationDegrees().ToString(System.Globalization.CultureInfo.InvariantCulture),
+                page.RotationDegrees.ToString(System.Globalization.CultureInfo.InvariantCulture),
                 FormatPageBoxIdentity(geometry.MediaBox),
                 FormatPageBoxIdentity(geometry.CropBox),
                 geometry.UserUnit?.ToString("R", System.Globalization.CultureInfo.InvariantCulture) ?? "null"

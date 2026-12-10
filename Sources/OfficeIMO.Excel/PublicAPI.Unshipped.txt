@@ -5,202 +5,13 @@ OfficeIMO.Excel.ExcelBorderLine.Equals(OfficeIMO.Excel.ExcelBorderLine other) ->
 OfficeIMO.Excel.ExcelBorderLine.ExcelBorderLine() -> void
 OfficeIMO.Excel.ExcelBorderLine.ExcelBorderLine(OfficeIMO.Excel.ExcelBorderStyle style, OfficeIMO.OfficeColor? color = null) -> void
 OfficeIMO.Excel.ExcelBorderLine.Style.get -> OfficeIMO.Excel.ExcelBorderStyle
+*REMOVED*OfficeIMO.Excel.ExcelCellScope.FillColor(OfficeIMO.OfficeColor color) -> OfficeIMO.Excel.ExcelCellScope!
 OfficeIMO.Excel.ExcelCellScope.FillColor(OfficeIMO.OfficeColor color, OfficeIMO.Excel.ExcelPatternType pattern = OfficeIMO.Excel.ExcelPatternType.Solid, OfficeIMO.OfficeColor? patternColor = null) -> OfficeIMO.Excel.ExcelCellScope!
 OfficeIMO.Excel.ExcelCellScope.FormulaHidden(bool hidden = true) -> OfficeIMO.Excel.ExcelCellScope!
 OfficeIMO.Excel.ExcelCellScope.Indent(int indent) -> OfficeIMO.Excel.ExcelCellScope!
 OfficeIMO.Excel.ExcelCellScope.Locked(bool locked = true) -> OfficeIMO.Excel.ExcelCellScope!
 OfficeIMO.Excel.ExcelCellStyleInfo.FormulaHidden.get -> bool
 OfficeIMO.Excel.ExcelCellStyleInfo.Locked.get -> bool
-OfficeIMO.Excel.ExcelPane
-OfficeIMO.Excel.ExcelPane.BottomLeft = 2 -> OfficeIMO.Excel.ExcelPane
-OfficeIMO.Excel.ExcelPane.BottomRight = 0 -> OfficeIMO.Excel.ExcelPane
-OfficeIMO.Excel.ExcelPane.TopLeft = 3 -> OfficeIMO.Excel.ExcelPane
-OfficeIMO.Excel.ExcelPane.TopRight = 1 -> OfficeIMO.Excel.ExcelPane
-OfficeIMO.Excel.ExcelPatternType
-OfficeIMO.Excel.ExcelPatternType.DarkDown = 7 -> OfficeIMO.Excel.ExcelPatternType
-OfficeIMO.Excel.ExcelPatternType.DarkGray = 3 -> OfficeIMO.Excel.ExcelPatternType
-OfficeIMO.Excel.ExcelPatternType.DarkGrid = 9 -> OfficeIMO.Excel.ExcelPatternType
-OfficeIMO.Excel.ExcelPatternType.DarkHorizontal = 5 -> OfficeIMO.Excel.ExcelPatternType
-OfficeIMO.Excel.ExcelPatternType.DarkTrellis = 10 -> OfficeIMO.Excel.ExcelPatternType
-OfficeIMO.Excel.ExcelPatternType.DarkUp = 8 -> OfficeIMO.Excel.ExcelPatternType
-OfficeIMO.Excel.ExcelPatternType.DarkVertical = 6 -> OfficeIMO.Excel.ExcelPatternType
-OfficeIMO.Excel.ExcelPatternType.Gray0625 = 18 -> OfficeIMO.Excel.ExcelPatternType
-OfficeIMO.Excel.ExcelPatternType.Gray125 = 17 -> OfficeIMO.Excel.ExcelPatternType
-OfficeIMO.Excel.ExcelPatternType.LightDown = 13 -> OfficeIMO.Excel.ExcelPatternType
-OfficeIMO.Excel.ExcelPatternType.LightGray = 4 -> OfficeIMO.Excel.ExcelPatternType
-OfficeIMO.Excel.ExcelPatternType.LightGrid = 15 -> OfficeIMO.Excel.ExcelPatternType
-OfficeIMO.Excel.ExcelPatternType.LightHorizontal = 11 -> OfficeIMO.Excel.ExcelPatternType
-OfficeIMO.Excel.ExcelPatternType.LightTrellis = 16 -> OfficeIMO.Excel.ExcelPatternType
-OfficeIMO.Excel.ExcelPatternType.LightUp = 14 -> OfficeIMO.Excel.ExcelPatternType
-OfficeIMO.Excel.ExcelPatternType.LightVertical = 12 -> OfficeIMO.Excel.ExcelPatternType
-OfficeIMO.Excel.ExcelPatternType.MediumGray = 2 -> OfficeIMO.Excel.ExcelPatternType
-OfficeIMO.Excel.ExcelPatternType.None = 0 -> OfficeIMO.Excel.ExcelPatternType
-OfficeIMO.Excel.ExcelPatternType.Solid = 1 -> OfficeIMO.Excel.ExcelPatternType
-OfficeIMO.Excel.ExcelRangeScope.FillColor(OfficeIMO.OfficeColor color, OfficeIMO.Excel.ExcelPatternType pattern = OfficeIMO.Excel.ExcelPatternType.Solid, OfficeIMO.OfficeColor? patternColor = null) -> OfficeIMO.Excel.ExcelRangeScope!
-OfficeIMO.Excel.ExcelRangeScope.FormulaHidden(bool hidden = true) -> OfficeIMO.Excel.ExcelRangeScope!
-OfficeIMO.Excel.ExcelRangeScope.Indent(int indent) -> OfficeIMO.Excel.ExcelRangeScope!
-OfficeIMO.Excel.ExcelRangeScope.Locked(bool locked = true) -> OfficeIMO.Excel.ExcelRangeScope!
-OfficeIMO.Excel.ExcelSheetView.Split(OfficeIMO.OfficeLength leftPaneWidth = default(OfficeIMO.OfficeLength), OfficeIMO.OfficeLength topPaneHeight = default(OfficeIMO.OfficeLength), string? topLeftCell = null, OfficeIMO.Excel.ExcelPane? activePane = null) -> OfficeIMO.Excel.ExcelSheetView!
-OfficeIMO.Excel.ExcelStyleDefinition.BottomBorder.get -> OfficeIMO.Excel.ExcelBorderLine?
-OfficeIMO.Excel.ExcelStyleDefinition.BottomBorder.set -> void
-OfficeIMO.Excel.ExcelStyleDefinition.DiagonalBorder.get -> OfficeIMO.Excel.ExcelBorderLine?
-OfficeIMO.Excel.ExcelStyleDefinition.DiagonalBorder.set -> void
-OfficeIMO.Excel.ExcelStyleDefinition.DiagonalDown.get -> bool
-OfficeIMO.Excel.ExcelStyleDefinition.DiagonalDown.set -> void
-OfficeIMO.Excel.ExcelStyleDefinition.DiagonalUp.get -> bool
-OfficeIMO.Excel.ExcelStyleDefinition.DiagonalUp.set -> void
-OfficeIMO.Excel.ExcelStyleDefinition.FillPattern.get -> OfficeIMO.Excel.ExcelPatternType?
-OfficeIMO.Excel.ExcelStyleDefinition.FillPattern.set -> void
-OfficeIMO.Excel.ExcelStyleDefinition.FormulaHidden.get -> bool
-OfficeIMO.Excel.ExcelStyleDefinition.FormulaHidden.set -> void
-OfficeIMO.Excel.ExcelStyleDefinition.Indent.get -> int
-OfficeIMO.Excel.ExcelStyleDefinition.Indent.set -> void
-OfficeIMO.Excel.ExcelStyleDefinition.LeftBorder.get -> OfficeIMO.Excel.ExcelBorderLine?
-OfficeIMO.Excel.ExcelStyleDefinition.LeftBorder.set -> void
-OfficeIMO.Excel.ExcelStyleDefinition.Locked.get -> bool
-OfficeIMO.Excel.ExcelStyleDefinition.Locked.set -> void
-OfficeIMO.Excel.ExcelStyleDefinition.PatternColor.get -> OfficeIMO.OfficeColor?
-OfficeIMO.Excel.ExcelStyleDefinition.PatternColor.set -> void
-OfficeIMO.Excel.ExcelStyleDefinition.RightBorder.get -> OfficeIMO.Excel.ExcelBorderLine?
-OfficeIMO.Excel.ExcelStyleDefinition.RightBorder.set -> void
-OfficeIMO.Excel.ExcelStyleDefinition.TopBorder.get -> OfficeIMO.Excel.ExcelBorderLine?
-OfficeIMO.Excel.ExcelStyleDefinition.TopBorder.set -> void
-override OfficeIMO.Excel.ExcelBorderLine.Equals(object? obj) -> bool
-override OfficeIMO.Excel.ExcelBorderLine.GetHashCode() -> int
-static OfficeIMO.Excel.ExcelBorderLine.operator !=(OfficeIMO.Excel.ExcelBorderLine left, OfficeIMO.Excel.ExcelBorderLine right) -> bool
-static OfficeIMO.Excel.ExcelBorderLine.operator ==(OfficeIMO.Excel.ExcelBorderLine left, OfficeIMO.Excel.ExcelBorderLine right) -> bool
-static OfficeIMO.Excel.ExcelCellFluent.FillColor(this OfficeIMO.Excel.ExcelCell excelCell, OfficeIMO.OfficeColor color, OfficeIMO.Excel.ExcelPatternType pattern = OfficeIMO.Excel.ExcelPatternType.Solid, OfficeIMO.OfficeColor? patternColor = null) -> OfficeIMO.Excel.ExcelCell
-static OfficeIMO.Excel.ExcelCellFluent.FormulaHidden(this OfficeIMO.Excel.ExcelCell excelCell, bool hidden = true) -> OfficeIMO.Excel.ExcelCell
-static OfficeIMO.Excel.ExcelCellFluent.Indent(this OfficeIMO.Excel.ExcelCell excelCell, int indent) -> OfficeIMO.Excel.ExcelCell
-static OfficeIMO.Excel.ExcelCellFluent.Locked(this OfficeIMO.Excel.ExcelCell excelCell, bool locked = true) -> OfficeIMO.Excel.ExcelCell
-static OfficeIMO.Excel.ExcelRangeFluent.FillColor(this OfficeIMO.Excel.ExcelRange! excelRange, OfficeIMO.OfficeColor color, OfficeIMO.Excel.ExcelPatternType pattern = OfficeIMO.Excel.ExcelPatternType.Solid, OfficeIMO.OfficeColor? patternColor = null) -> OfficeIMO.Excel.ExcelRange!
-static OfficeIMO.Excel.ExcelRangeFluent.FormulaHidden(this OfficeIMO.Excel.ExcelRange! excelRange, bool hidden = true) -> OfficeIMO.Excel.ExcelRange!
-static OfficeIMO.Excel.ExcelRangeFluent.Indent(this OfficeIMO.Excel.ExcelRange! excelRange, int indent) -> OfficeIMO.Excel.ExcelRange!
-static OfficeIMO.Excel.ExcelRangeFluent.Locked(this OfficeIMO.Excel.ExcelRange! excelRange, bool locked = true) -> OfficeIMO.Excel.ExcelRange!
-static OfficeIMO.Excel.ExcelStyleDefinitionFluent.BottomBorder(this OfficeIMO.Excel.ExcelStyleDefinition! excelStyleDefinition, OfficeIMO.Excel.ExcelBorderLine? value) -> OfficeIMO.Excel.ExcelStyleDefinition!
-static OfficeIMO.Excel.ExcelStyleDefinitionFluent.DiagonalBorder(this OfficeIMO.Excel.ExcelStyleDefinition! excelStyleDefinition, OfficeIMO.Excel.ExcelBorderLine? value) -> OfficeIMO.Excel.ExcelStyleDefinition!
-static OfficeIMO.Excel.ExcelStyleDefinitionFluent.DiagonalDown(this OfficeIMO.Excel.ExcelStyleDefinition! excelStyleDefinition, bool value = true) -> OfficeIMO.Excel.ExcelStyleDefinition!
-static OfficeIMO.Excel.ExcelStyleDefinitionFluent.DiagonalUp(this OfficeIMO.Excel.ExcelStyleDefinition! excelStyleDefinition, bool value = true) -> OfficeIMO.Excel.ExcelStyleDefinition!
-static OfficeIMO.Excel.ExcelStyleDefinitionFluent.FillPattern(this OfficeIMO.Excel.ExcelStyleDefinition! excelStyleDefinition, OfficeIMO.Excel.ExcelPatternType? value) -> OfficeIMO.Excel.ExcelStyleDefinition!
-static OfficeIMO.Excel.ExcelStyleDefinitionFluent.FormulaHidden(this OfficeIMO.Excel.ExcelStyleDefinition! excelStyleDefinition, bool value = true) -> OfficeIMO.Excel.ExcelStyleDefinition!
-static OfficeIMO.Excel.ExcelStyleDefinitionFluent.Indent(this OfficeIMO.Excel.ExcelStyleDefinition! excelStyleDefinition, int value) -> OfficeIMO.Excel.ExcelStyleDefinition!
-static OfficeIMO.Excel.ExcelStyleDefinitionFluent.LeftBorder(this OfficeIMO.Excel.ExcelStyleDefinition! excelStyleDefinition, OfficeIMO.Excel.ExcelBorderLine? value) -> OfficeIMO.Excel.ExcelStyleDefinition!
-static OfficeIMO.Excel.ExcelStyleDefinitionFluent.Locked(this OfficeIMO.Excel.ExcelStyleDefinition! excelStyleDefinition, bool value = true) -> OfficeIMO.Excel.ExcelStyleDefinition!
-static OfficeIMO.Excel.ExcelStyleDefinitionFluent.PatternColor(this OfficeIMO.Excel.ExcelStyleDefinition! excelStyleDefinition, OfficeIMO.OfficeColor? value) -> OfficeIMO.Excel.ExcelStyleDefinition!
-static OfficeIMO.Excel.ExcelStyleDefinitionFluent.RightBorder(this OfficeIMO.Excel.ExcelStyleDefinition! excelStyleDefinition, OfficeIMO.Excel.ExcelBorderLine? value) -> OfficeIMO.Excel.ExcelStyleDefinition!
-static OfficeIMO.Excel.ExcelStyleDefinitionFluent.TopBorder(this OfficeIMO.Excel.ExcelStyleDefinition! excelStyleDefinition, OfficeIMO.Excel.ExcelBorderLine? value) -> OfficeIMO.Excel.ExcelStyleDefinition!
-OfficeIMO.Excel.ExcelImage.ReplaceImage(System.IO.Stream! stream) -> OfficeIMO.Excel.ExcelImage!
-OfficeIMO.Excel.ExcelImage.ReplaceImage(byte[]! imageBytes, string? contentType = null) -> OfficeIMO.Excel.ExcelImage!
-OfficeIMO.Excel.ExcelImage.ReplaceImage(string! path) -> OfficeIMO.Excel.ExcelImage!
-OfficeIMO.Excel.ExcelShape
-OfficeIMO.Excel.ExcelShape.ColumnIndex.get -> int
-OfficeIMO.Excel.ExcelShape.Description.get -> string!
-OfficeIMO.Excel.ExcelShape.Description.set -> void
-OfficeIMO.Excel.ExcelShape.HasAbsoluteAnchor.get -> bool
-OfficeIMO.Excel.ExcelShape.HasOutline.get -> bool
-OfficeIMO.Excel.ExcelShape.HasTwoCellAnchor.get -> bool
-OfficeIMO.Excel.ExcelShape.Height.get -> OfficeIMO.OfficeLength
-OfficeIMO.Excel.ExcelShape.IsTextBox.get -> bool
-OfficeIMO.Excel.ExcelShape.MoveTo(int row, int column, OfficeIMO.OfficeLength offsetX = default(OfficeIMO.OfficeLength), OfficeIMO.OfficeLength offsetY = default(OfficeIMO.OfficeLength)) -> OfficeIMO.Excel.ExcelShape!
-OfficeIMO.Excel.ExcelShape.OffsetX.get -> OfficeIMO.OfficeLength
-OfficeIMO.Excel.ExcelShape.OffsetY.get -> OfficeIMO.OfficeLength
-OfficeIMO.Excel.ExcelShape.OutlineColor.get -> OfficeIMO.OfficeColor?
-OfficeIMO.Excel.ExcelShape.OutlineColor.set -> void
-OfficeIMO.Excel.ExcelShape.OutlineDashStyle.get -> OfficeIMO.Drawing.OfficeStrokeDashStyle
-OfficeIMO.Excel.ExcelShape.OutlineDashStyle.set -> void
-OfficeIMO.Excel.ExcelShape.OutlineWidth.get -> OfficeIMO.OfficeLength
-OfficeIMO.Excel.ExcelShape.OutlineWidth.set -> void
-OfficeIMO.Excel.ExcelShape.Placement.get -> OfficeIMO.Excel.ExcelImagePlacement
-OfficeIMO.Excel.ExcelShape.Preset.get -> OfficeIMO.Drawing.OfficePresetShapeType?
-OfficeIMO.Excel.ExcelShape.Preset.set -> void
-OfficeIMO.Excel.ExcelShape.PresetName.get -> string!
-OfficeIMO.Excel.ExcelShape.RotationDegrees.get -> double
-OfficeIMO.Excel.ExcelShape.RotationDegrees.set -> void
-OfficeIMO.Excel.ExcelShape.RowIndex.get -> int
-OfficeIMO.Excel.ExcelShape.SetSize(OfficeIMO.OfficeLength width, OfficeIMO.OfficeLength height) -> OfficeIMO.Excel.ExcelShape!
-OfficeIMO.Excel.ExcelShape.Text.get -> string!
-OfficeIMO.Excel.ExcelShape.Text.set -> void
-OfficeIMO.Excel.ExcelShape.TextAlignment.get -> OfficeIMO.Drawing.OfficeTextAlignment
-OfficeIMO.Excel.ExcelShape.TextAlignment.set -> void
-OfficeIMO.Excel.ExcelShape.TextRuns.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Excel.ExcelRichTextRun!>!
-OfficeIMO.Excel.ExcelShape.TextRuns.set -> void
-OfficeIMO.Excel.ExcelShape.TextVerticalAlignment.get -> OfficeIMO.Drawing.OfficeTextVerticalAlignment
-OfficeIMO.Excel.ExcelShape.TextVerticalAlignment.set -> void
-OfficeIMO.Excel.ExcelShape.Title.get -> string!
-OfficeIMO.Excel.ExcelShape.Title.set -> void
-OfficeIMO.Excel.ExcelShape.ToColumnIndex.get -> int?
-OfficeIMO.Excel.ExcelShape.ToRowIndex.get -> int?
-OfficeIMO.Excel.ExcelShape.TryGetAbsoluteAnchorBounds(out OfficeIMO.OfficeLength x, out OfficeIMO.OfficeLength y, out OfficeIMO.OfficeLength width, out OfficeIMO.OfficeLength height) -> bool
-OfficeIMO.Excel.ExcelShape.Width.get -> OfficeIMO.OfficeLength
-OfficeIMO.Excel.ExcelShapeOptions
-OfficeIMO.Excel.ExcelShapeOptions.Description.get -> string?
-OfficeIMO.Excel.ExcelShapeOptions.Description.set -> void
-OfficeIMO.Excel.ExcelShapeOptions.EndOffsetX.get -> OfficeIMO.OfficeLength
-OfficeIMO.Excel.ExcelShapeOptions.EndOffsetX.set -> void
-OfficeIMO.Excel.ExcelShapeOptions.EndOffsetY.get -> OfficeIMO.OfficeLength
-OfficeIMO.Excel.ExcelShapeOptions.EndOffsetY.set -> void
-OfficeIMO.Excel.ExcelShapeOptions.ExcelShapeOptions() -> void
-OfficeIMO.Excel.ExcelShapeOptions.Height.get -> OfficeIMO.OfficeLength?
-OfficeIMO.Excel.ExcelShapeOptions.Height.set -> void
-OfficeIMO.Excel.ExcelShapeOptions.Name.get -> string?
-OfficeIMO.Excel.ExcelShapeOptions.Name.set -> void
-OfficeIMO.Excel.ExcelShapeOptions.OffsetX.get -> OfficeIMO.OfficeLength
-OfficeIMO.Excel.ExcelShapeOptions.OffsetX.set -> void
-OfficeIMO.Excel.ExcelShapeOptions.OffsetY.get -> OfficeIMO.OfficeLength
-OfficeIMO.Excel.ExcelShapeOptions.OffsetY.set -> void
-OfficeIMO.Excel.ExcelShapeOptions.OutlineColor.get -> OfficeIMO.OfficeColor?
-OfficeIMO.Excel.ExcelShapeOptions.OutlineColor.set -> void
-OfficeIMO.Excel.ExcelShapeOptions.OutlineDashStyle.get -> OfficeIMO.Drawing.OfficeStrokeDashStyle
-OfficeIMO.Excel.ExcelShapeOptions.OutlineDashStyle.set -> void
-OfficeIMO.Excel.ExcelShapeOptions.OutlineWidth.get -> OfficeIMO.OfficeLength
-OfficeIMO.Excel.ExcelShapeOptions.OutlineWidth.set -> void
-OfficeIMO.Excel.ExcelShapeOptions.Placement.get -> OfficeIMO.Excel.ExcelImagePlacement
-OfficeIMO.Excel.ExcelShapeOptions.Placement.set -> void
-OfficeIMO.Excel.ExcelShapeOptions.Preset.get -> OfficeIMO.Drawing.OfficePresetShapeType
-OfficeIMO.Excel.ExcelShapeOptions.Preset.set -> void
-OfficeIMO.Excel.ExcelShapeOptions.RotationDegrees.get -> double
-OfficeIMO.Excel.ExcelShapeOptions.RotationDegrees.set -> void
-OfficeIMO.Excel.ExcelShapeOptions.Text.get -> string?
-OfficeIMO.Excel.ExcelShapeOptions.Text.set -> void
-OfficeIMO.Excel.ExcelShapeOptions.TextAlignment.get -> OfficeIMO.Drawing.OfficeTextAlignment
-OfficeIMO.Excel.ExcelShapeOptions.TextAlignment.set -> void
-OfficeIMO.Excel.ExcelShapeOptions.TextBox.get -> bool
-OfficeIMO.Excel.ExcelShapeOptions.TextBox.set -> void
-OfficeIMO.Excel.ExcelShapeOptions.TextRuns.get -> System.Collections.Generic.IList<OfficeIMO.Excel.ExcelRichTextRun!>?
-OfficeIMO.Excel.ExcelShapeOptions.TextRuns.set -> void
-OfficeIMO.Excel.ExcelShapeOptions.TextVerticalAlignment.get -> OfficeIMO.Drawing.OfficeTextVerticalAlignment
-OfficeIMO.Excel.ExcelShapeOptions.TextVerticalAlignment.set -> void
-OfficeIMO.Excel.ExcelShapeOptions.Title.get -> string?
-OfficeIMO.Excel.ExcelShapeOptions.Title.set -> void
-OfficeIMO.Excel.ExcelShapeOptions.Width.get -> OfficeIMO.OfficeLength?
-OfficeIMO.Excel.ExcelShapeOptions.Width.set -> void
-OfficeIMO.Excel.ExcelShapeOptionsFluent
-OfficeIMO.Excel.ExcelSheet.AddShape(OfficeIMO.OfficeLength x, OfficeIMO.OfficeLength y, OfficeIMO.Excel.ExcelShapeOptions? options = null) -> OfficeIMO.Excel.ExcelShape!
-OfficeIMO.Excel.ExcelSheet.AddShape(int row, int column, OfficeIMO.Excel.ExcelShapeOptions? options = null) -> OfficeIMO.Excel.ExcelShape!
-OfficeIMO.Excel.ExcelSheet.AddShape(string! cellOrRange, OfficeIMO.Excel.ExcelShapeOptions? options = null) -> OfficeIMO.Excel.ExcelShape!
-OfficeIMO.Excel.ExcelSheet.GetShape(string! name) -> OfficeIMO.Excel.ExcelShape?
-OfficeIMO.Excel.ExcelSheet.Shapes.get -> System.Collections.Generic.IEnumerable<OfficeIMO.Excel.ExcelShape!>!
-static OfficeIMO.Excel.ExcelShapeOptionsFluent.Description(this OfficeIMO.Excel.ExcelShapeOptions! excelShapeOptions, string? value) -> OfficeIMO.Excel.ExcelShapeOptions!
-static OfficeIMO.Excel.ExcelShapeOptionsFluent.EndOffsetX(this OfficeIMO.Excel.ExcelShapeOptions! excelShapeOptions, OfficeIMO.OfficeLength value) -> OfficeIMO.Excel.ExcelShapeOptions!
-static OfficeIMO.Excel.ExcelShapeOptionsFluent.EndOffsetY(this OfficeIMO.Excel.ExcelShapeOptions! excelShapeOptions, OfficeIMO.OfficeLength value) -> OfficeIMO.Excel.ExcelShapeOptions!
-static OfficeIMO.Excel.ExcelShapeOptionsFluent.Height(this OfficeIMO.Excel.ExcelShapeOptions! excelShapeOptions, OfficeIMO.OfficeLength? value) -> OfficeIMO.Excel.ExcelShapeOptions!
-static OfficeIMO.Excel.ExcelShapeOptionsFluent.Name(this OfficeIMO.Excel.ExcelShapeOptions! excelShapeOptions, string? value) -> OfficeIMO.Excel.ExcelShapeOptions!
-static OfficeIMO.Excel.ExcelShapeOptionsFluent.OffsetX(this OfficeIMO.Excel.ExcelShapeOptions! excelShapeOptions, OfficeIMO.OfficeLength value) -> OfficeIMO.Excel.ExcelShapeOptions!
-static OfficeIMO.Excel.ExcelShapeOptionsFluent.OffsetY(this OfficeIMO.Excel.ExcelShapeOptions! excelShapeOptions, OfficeIMO.OfficeLength value) -> OfficeIMO.Excel.ExcelShapeOptions!
-static OfficeIMO.Excel.ExcelShapeOptionsFluent.OutlineColor(this OfficeIMO.Excel.ExcelShapeOptions! excelShapeOptions, OfficeIMO.OfficeColor? value) -> OfficeIMO.Excel.ExcelShapeOptions!
-static OfficeIMO.Excel.ExcelShapeOptionsFluent.OutlineDashStyle(this OfficeIMO.Excel.ExcelShapeOptions! excelShapeOptions, OfficeIMO.Drawing.OfficeStrokeDashStyle value) -> OfficeIMO.Excel.ExcelShapeOptions!
-static OfficeIMO.Excel.ExcelShapeOptionsFluent.OutlineWidth(this OfficeIMO.Excel.ExcelShapeOptions! excelShapeOptions, OfficeIMO.OfficeLength value) -> OfficeIMO.Excel.ExcelShapeOptions!
-static OfficeIMO.Excel.ExcelShapeOptionsFluent.Placement(this OfficeIMO.Excel.ExcelShapeOptions! excelShapeOptions, OfficeIMO.Excel.ExcelImagePlacement value) -> OfficeIMO.Excel.ExcelShapeOptions!
-static OfficeIMO.Excel.ExcelShapeOptionsFluent.Preset(this OfficeIMO.Excel.ExcelShapeOptions! excelShapeOptions, OfficeIMO.Drawing.OfficePresetShapeType value) -> OfficeIMO.Excel.ExcelShapeOptions!
-static OfficeIMO.Excel.ExcelShapeOptionsFluent.RotationDegrees(this OfficeIMO.Excel.ExcelShapeOptions! excelShapeOptions, double value) -> OfficeIMO.Excel.ExcelShapeOptions!
-static OfficeIMO.Excel.ExcelShapeOptionsFluent.Text(this OfficeIMO.Excel.ExcelShapeOptions! excelShapeOptions, string? value) -> OfficeIMO.Excel.ExcelShapeOptions!
-static OfficeIMO.Excel.ExcelShapeOptionsFluent.TextAlignment(this OfficeIMO.Excel.ExcelShapeOptions! excelShapeOptions, OfficeIMO.Drawing.OfficeTextAlignment value) -> OfficeIMO.Excel.ExcelShapeOptions!
-static OfficeIMO.Excel.ExcelShapeOptionsFluent.TextBox(this OfficeIMO.Excel.ExcelShapeOptions! excelShapeOptions, bool value = true) -> OfficeIMO.Excel.ExcelShapeOptions!
-static OfficeIMO.Excel.ExcelShapeOptionsFluent.TextRun(this OfficeIMO.Excel.ExcelShapeOptions! excelShapeOptions, OfficeIMO.Excel.ExcelRichTextRun! item) -> OfficeIMO.Excel.ExcelShapeOptions!
-static OfficeIMO.Excel.ExcelShapeOptionsFluent.TextRuns(this OfficeIMO.Excel.ExcelShapeOptions! excelShapeOptions, System.Collections.Generic.IEnumerable<OfficeIMO.Excel.ExcelRichTextRun!>! items) -> OfficeIMO.Excel.ExcelShapeOptions!
-static OfficeIMO.Excel.ExcelShapeOptionsFluent.TextVerticalAlignment(this OfficeIMO.Excel.ExcelShapeOptions! excelShapeOptions, OfficeIMO.Drawing.OfficeTextVerticalAlignment value) -> OfficeIMO.Excel.ExcelShapeOptions!
-static OfficeIMO.Excel.ExcelShapeOptionsFluent.Title(this OfficeIMO.Excel.ExcelShapeOptions! excelShapeOptions, string? value) -> OfficeIMO.Excel.ExcelShapeOptions!
-static OfficeIMO.Excel.ExcelShapeOptionsFluent.Width(this OfficeIMO.Excel.ExcelShapeOptions! excelShapeOptions, OfficeIMO.OfficeLength? value) -> OfficeIMO.Excel.ExcelShapeOptions!
 OfficeIMO.Excel.ExcelChart.ChartSheet.get -> OfficeIMO.Excel.ExcelChartSheet?
 OfficeIMO.Excel.ExcelChart.ClearSeriesErrorBars(int seriesIndex, OfficeIMO.Drawing.OfficeChartErrorBarDirection? direction = null) -> OfficeIMO.Excel.ExcelChart!
 OfficeIMO.Excel.ExcelChart.ClearSeriesErrorBars(string! seriesName, OfficeIMO.Drawing.OfficeChartErrorBarDirection? direction = null, bool ignoreCase = true) -> OfficeIMO.Excel.ExcelChart!
@@ -215,63 +26,6 @@ OfficeIMO.Excel.ExcelChartSheet.Chart.get -> OfficeIMO.Excel.ExcelChart?
 OfficeIMO.Excel.ExcelChartSheet.Hidden.get -> bool
 OfficeIMO.Excel.ExcelChartSheet.Name.get -> string!
 OfficeIMO.Excel.ExcelChartSheet.Remove() -> void
-OfficeIMO.Excel.ExcelDocument.ChartSheets.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Excel.ExcelChartSheet!>!
-static OfficeIMO.Excel.ExcelChartOptionsFluent.ChartSheetName(this OfficeIMO.Excel.ExcelChartOptions! excelChartOptions, string? value) -> OfficeIMO.Excel.ExcelChartOptions!
-OfficeIMO.Excel.ExcelDocument.ExternalLinks.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Excel.ExcelExternalLink!>!
-OfficeIMO.Excel.ExcelDocument.Parts.get -> OfficeIMO.Excel.ExcelPackageParts!
-OfficeIMO.Excel.ExcelExternalLink
-OfficeIMO.Excel.ExcelExternalLink.Break() -> void
-OfficeIMO.Excel.ExcelExternalLink.CachedValues.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Excel.ExcelExternalLinkCell!>!
-OfficeIMO.Excel.ExcelExternalLink.Index.get -> int
-OfficeIMO.Excel.ExcelExternalLink.Kind.get -> OfficeIMO.Excel.ExcelExternalLinkKind
-OfficeIMO.Excel.ExcelExternalLink.PartUri.get -> string!
-OfficeIMO.Excel.ExcelExternalLink.SheetNames.get -> System.Collections.Generic.IReadOnlyList<string!>!
-OfficeIMO.Excel.ExcelExternalLink.Target.get -> string?
-OfficeIMO.Excel.ExcelExternalLink.UpdateCachedValues(OfficeIMO.Excel.ExcelDocument! source) -> void
-OfficeIMO.Excel.ExcelExternalLinkCell
-OfficeIMO.Excel.ExcelExternalLinkCell.IsError.get -> bool
-OfficeIMO.Excel.ExcelExternalLinkCell.Reference.get -> string!
-OfficeIMO.Excel.ExcelExternalLinkCell.SheetName.get -> string!
-OfficeIMO.Excel.ExcelExternalLinkCell.Value.get -> object?
-OfficeIMO.Excel.ExcelExternalLinkKind
-OfficeIMO.Excel.ExcelExternalLinkKind.Dde = 1 -> OfficeIMO.Excel.ExcelExternalLinkKind
-OfficeIMO.Excel.ExcelExternalLinkKind.Ole = 2 -> OfficeIMO.Excel.ExcelExternalLinkKind
-OfficeIMO.Excel.ExcelExternalLinkKind.Workbook = 0 -> OfficeIMO.Excel.ExcelExternalLinkKind
-OfficeIMO.Excel.ExcelPackageParts
-OfficeIMO.Excel.ExcelPackageParts.Add(string? sourceUri, string! relationshipType, string! contentType, byte[]! content, string? uri = null) -> OfficeIMO.Excel.ExcelPackagePartInfo!
-OfficeIMO.Excel.ExcelPackageParts.Add(string? sourceUri, string! relationshipType, string! contentType, string! xml) -> OfficeIMO.Excel.ExcelPackagePartInfo!
-OfficeIMO.Excel.ExcelPackageParts.Contains(string! uri) -> bool
-OfficeIMO.Excel.ExcelPackageParts.GetRelatedParts(string? sourceUri) -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Excel.ExcelPackagePartInfo!>!
-OfficeIMO.Excel.ExcelPackageParts.GetWorksheetUri(OfficeIMO.Excel.ExcelSheet! sheet) -> string!
-OfficeIMO.Excel.ExcelPackageParts.List() -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Excel.ExcelPackagePartInfo!>!
-OfficeIMO.Excel.ExcelPackageParts.ReadBytes(string! uri) -> byte[]!
-OfficeIMO.Excel.ExcelPackageParts.ReadXml(string! uri) -> string!
-OfficeIMO.Excel.ExcelPackageParts.Remove(string! uri) -> void
-OfficeIMO.Excel.ExcelPackageParts.Replace(string! uri, byte[]! content) -> void
-OfficeIMO.Excel.ExcelPackageParts.Replace(string! uri, string! xml) -> void
-OfficeIMO.Excel.ExcelPackageParts.WorkbookUri.get -> string!
-OfficeIMO.Excel.ExcelSaveOptions.StrictOpenXml.get -> bool
-OfficeIMO.Excel.ExcelSaveOptions.StrictOpenXml.set -> void
-static OfficeIMO.Excel.ExcelSaveOptionsFluent.StrictOpenXml(this OfficeIMO.Excel.ExcelSaveOptions! excelSaveOptions, bool value = true) -> OfficeIMO.Excel.ExcelSaveOptions!
-*REMOVED*OfficeIMO.Excel.ExcelDocument.AddWorkbookMetadataPart(string! relationshipType, string! contentType, string! xml, string! targetExtension = "xml") -> OfficeIMO.Excel.ExcelPackagePartInfo!
-*REMOVED*OfficeIMO.Excel.ExcelDocument.AddWorksheetMetadataPart(OfficeIMO.Excel.ExcelSheet! sheet, string! relationshipType, string! contentType, string! xml, string! targetExtension = "xml") -> OfficeIMO.Excel.ExcelPackagePartInfo!
-*REMOVED*OfficeIMO.Excel.ExcelSheet.UpdateDataValidationMessages(string! a1Range, System.Action<OfficeIMO.Excel.ExcelDataValidationMessageOptions!>! update) -> void
-OfficeIMO.Excel.ExcelSheet.UpdateDataValidations(string! a1Range, System.Action<OfficeIMO.Excel.ExcelDataValidationInfo!>! update) -> void
-OfficeIMO.Excel.ExcelTable.CalculatedColumn(string! headerName, string! formula) -> OfficeIMO.Excel.ExcelTable!
-OfficeIMO.Excel.ExcelTable.ClearCalculatedColumn(string! headerName) -> OfficeIMO.Excel.ExcelTable!
-*REMOVED*OfficeIMO.Excel.ExcelTableColumnInfo.ExcelTableColumnInfo(int index, string! name, string? totalsRowFunction = null) -> void
-OfficeIMO.Excel.ExcelTableColumnInfo.ExcelTableColumnInfo(int index, string! name, string? totalsRowFunction = null, string? calculatedColumnFormula = null) -> void
-OfficeIMO.Excel.ExcelTableColumnInfo.CalculatedColumnFormula.get -> string?
-*REMOVED*OfficeIMO.Excel.ExcelDocument.AddPivotSlicer(string! pivotTableName, string! sourceField, string! worksheetName, OfficeIMO.Excel.ExcelSlicerViewOptions? options = null) -> OfficeIMO.Excel.ExcelPivotInteractionInfo!
-OfficeIMO.Excel.ExcelDocument.AddSlicer(string! source, string! sourceField, string! worksheetName, OfficeIMO.Excel.ExcelSlicerViewOptions? options = null) -> OfficeIMO.Excel.ExcelPivotInteractionInfo!
-OfficeIMO.Excel.ExcelPivotInteractionInfo.TableName.get -> string?
-*REMOVED*OfficeIMO.Excel.ExcelCellScope.FillColor(OfficeIMO.OfficeColor color) -> OfficeIMO.Excel.ExcelCellScope!
-*REMOVED*OfficeIMO.Excel.ExcelRangeScope.FillColor(OfficeIMO.OfficeColor color) -> OfficeIMO.Excel.ExcelRangeScope!
-*REMOVED*OfficeIMO.Excel.ExcelSheet.AddLine(OfficeIMO.OfficeLength x, OfficeIMO.OfficeLength y, OfficeIMO.OfficeLength width, OfficeIMO.OfficeLength height, OfficeIMO.OfficeLength stroke, OfficeIMO.OfficeColor strokeColor, OfficeIMO.Drawing.OfficeStrokeDashStyle dashStyle = OfficeIMO.Drawing.OfficeStrokeDashStyle.Solid) -> void
-*REMOVED*static OfficeIMO.Excel.ExcelCellFluent.FillColor(this OfficeIMO.Excel.ExcelCell excelCell, OfficeIMO.OfficeColor color) -> OfficeIMO.Excel.ExcelCell
-*REMOVED*static OfficeIMO.Excel.ExcelRangeFluent.FillColor(this OfficeIMO.Excel.ExcelRange! excelRange, OfficeIMO.OfficeColor color) -> OfficeIMO.Excel.ExcelRange!
-*REMOVED*OfficeIMO.Excel.ExcelImage.Name.set -> void
-*REMOVED*OfficeIMO.Excel.ExcelImage.Name.get -> string!
 OfficeIMO.Excel.ExcelConnector
 OfficeIMO.Excel.ExcelConnector.ColumnIndex.get -> int
 OfficeIMO.Excel.ExcelConnector.DashStyle.get -> OfficeIMO.Drawing.OfficeStrokeDashStyle
@@ -325,7 +79,37 @@ OfficeIMO.Excel.ExcelConnectorOptions.StartArrow.set -> void
 OfficeIMO.Excel.ExcelConnectorOptions.StartConnectionSite.get -> int?
 OfficeIMO.Excel.ExcelConnectorOptions.StartConnectionSite.set -> void
 OfficeIMO.Excel.ExcelConnectorOptionsFluent
+*REMOVED*OfficeIMO.Excel.ExcelCreateOptions.OpenSettings.get -> OfficeIMO.OfficeOpenXmlLoadSettings?
+*REMOVED*OfficeIMO.Excel.ExcelCreateOptions.OpenSettings.set -> void
+OfficeIMO.Excel.ExcelCreateOptions.PackageOptions.get -> OfficeIMO.OfficeOpenXmlPackageOptions?
+OfficeIMO.Excel.ExcelCreateOptions.PackageOptions.set -> void
+*REMOVED*OfficeIMO.Excel.ExcelDocument.AddPivotSlicer(string! pivotTableName, string! sourceField, string! worksheetName, OfficeIMO.Excel.ExcelSlicerViewOptions? options = null) -> OfficeIMO.Excel.ExcelPivotInteractionInfo!
+OfficeIMO.Excel.ExcelDocument.AddSlicer(string! source, string! sourceField, string! worksheetName, OfficeIMO.Excel.ExcelSlicerViewOptions? options = null) -> OfficeIMO.Excel.ExcelPivotInteractionInfo!
+*REMOVED*OfficeIMO.Excel.ExcelDocument.AddWorkbookMetadataPart(string! relationshipType, string! contentType, string! xml, string! targetExtension = "xml") -> OfficeIMO.Excel.ExcelPackagePartInfo!
+*REMOVED*OfficeIMO.Excel.ExcelDocument.AddWorksheetMetadataPart(OfficeIMO.Excel.ExcelSheet! sheet, string! relationshipType, string! contentType, string! xml, string! targetExtension = "xml") -> OfficeIMO.Excel.ExcelPackagePartInfo!
+OfficeIMO.Excel.ExcelDocument.ChartSheets.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Excel.ExcelChartSheet!>!
+OfficeIMO.Excel.ExcelDocument.ExternalLinks.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Excel.ExcelExternalLink!>!
+OfficeIMO.Excel.ExcelDocument.Parts.get -> OfficeIMO.Excel.ExcelPackageParts!
 OfficeIMO.Excel.ExcelDrawingObject
+OfficeIMO.Excel.ExcelDrawingObject.ParentGroup.get -> OfficeIMO.Excel.ExcelGroupShape?
+OfficeIMO.Excel.ExcelExternalLink
+OfficeIMO.Excel.ExcelExternalLink.Break() -> void
+OfficeIMO.Excel.ExcelExternalLink.CachedValues.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Excel.ExcelExternalLinkCell!>!
+OfficeIMO.Excel.ExcelExternalLink.Index.get -> int
+OfficeIMO.Excel.ExcelExternalLink.Kind.get -> OfficeIMO.Excel.ExcelExternalLinkKind
+OfficeIMO.Excel.ExcelExternalLink.PartUri.get -> string!
+OfficeIMO.Excel.ExcelExternalLink.SheetNames.get -> System.Collections.Generic.IReadOnlyList<string!>!
+OfficeIMO.Excel.ExcelExternalLink.Target.get -> string?
+OfficeIMO.Excel.ExcelExternalLink.UpdateCachedValues(OfficeIMO.Excel.ExcelDocument! source) -> void
+OfficeIMO.Excel.ExcelExternalLinkCell
+OfficeIMO.Excel.ExcelExternalLinkCell.IsError.get -> bool
+OfficeIMO.Excel.ExcelExternalLinkCell.Reference.get -> string!
+OfficeIMO.Excel.ExcelExternalLinkCell.SheetName.get -> string!
+OfficeIMO.Excel.ExcelExternalLinkCell.Value.get -> object?
+OfficeIMO.Excel.ExcelExternalLinkKind
+OfficeIMO.Excel.ExcelExternalLinkKind.Dde = 1 -> OfficeIMO.Excel.ExcelExternalLinkKind
+OfficeIMO.Excel.ExcelExternalLinkKind.Ole = 2 -> OfficeIMO.Excel.ExcelExternalLinkKind
+OfficeIMO.Excel.ExcelExternalLinkKind.Workbook = 0 -> OfficeIMO.Excel.ExcelExternalLinkKind
 OfficeIMO.Excel.ExcelGroupShape
 OfficeIMO.Excel.ExcelGroupShape.Children.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Excel.ExcelDrawingObject!>!
 OfficeIMO.Excel.ExcelGroupShape.ColumnIndex.get -> int
@@ -339,20 +123,204 @@ OfficeIMO.Excel.ExcelGroupShape.RowIndex.get -> int
 OfficeIMO.Excel.ExcelGroupShape.SetSize(OfficeIMO.OfficeLength width, OfficeIMO.OfficeLength height) -> OfficeIMO.Excel.ExcelGroupShape!
 OfficeIMO.Excel.ExcelGroupShape.Ungroup() -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Excel.ExcelDrawingObject!>!
 OfficeIMO.Excel.ExcelGroupShape.Width.get -> OfficeIMO.OfficeLength
+OfficeIMO.Excel.ExcelGroupShapeFluent
+*REMOVED*OfficeIMO.Excel.ExcelImage.Name.get -> string!
+*REMOVED*OfficeIMO.Excel.ExcelImage.Name.set -> void
+OfficeIMO.Excel.ExcelImage.ReplaceImage(System.IO.Stream! stream) -> OfficeIMO.Excel.ExcelImage!
+OfficeIMO.Excel.ExcelImage.ReplaceImage(byte[]! imageBytes, string? contentType = null) -> OfficeIMO.Excel.ExcelImage!
+OfficeIMO.Excel.ExcelImage.ReplaceImage(string! path) -> OfficeIMO.Excel.ExcelImage!
+OfficeIMO.Excel.ExcelImageScope.ParentGroup(System.Action<OfficeIMO.Excel.ExcelGroupShape!>! configure) -> OfficeIMO.Excel.ExcelImageScope!
+*REMOVED*OfficeIMO.Excel.ExcelLoadOptions.OpenSettings.get -> OfficeIMO.OfficeOpenXmlLoadSettings?
+*REMOVED*OfficeIMO.Excel.ExcelLoadOptions.OpenSettings.set -> void
+OfficeIMO.Excel.ExcelLoadOptions.PackageOptions.get -> OfficeIMO.OfficeOpenXmlPackageOptions?
+OfficeIMO.Excel.ExcelLoadOptions.PackageOptions.set -> void
+OfficeIMO.Excel.ExcelPackageParts
+OfficeIMO.Excel.ExcelPackageParts.Add(string? sourceUri, string! relationshipType, string! contentType, byte[]! content, string? uri = null) -> OfficeIMO.Excel.ExcelPackagePartInfo!
+OfficeIMO.Excel.ExcelPackageParts.Add(string? sourceUri, string! relationshipType, string! contentType, string! xml) -> OfficeIMO.Excel.ExcelPackagePartInfo!
+OfficeIMO.Excel.ExcelPackageParts.Contains(string! uri) -> bool
+OfficeIMO.Excel.ExcelPackageParts.GetRelatedParts(string? sourceUri) -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Excel.ExcelPackagePartInfo!>!
+OfficeIMO.Excel.ExcelPackageParts.GetWorksheetUri(OfficeIMO.Excel.ExcelSheet! sheet) -> string!
+OfficeIMO.Excel.ExcelPackageParts.List() -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Excel.ExcelPackagePartInfo!>!
+OfficeIMO.Excel.ExcelPackageParts.ReadBytes(string! uri) -> byte[]!
+OfficeIMO.Excel.ExcelPackageParts.ReadXml(string! uri) -> string!
+OfficeIMO.Excel.ExcelPackageParts.Remove(string! uri) -> void
+OfficeIMO.Excel.ExcelPackageParts.Replace(string! uri, byte[]! content) -> void
+OfficeIMO.Excel.ExcelPackageParts.Replace(string! uri, string! xml) -> void
+OfficeIMO.Excel.ExcelPackageParts.WorkbookUri.get -> string!
+OfficeIMO.Excel.ExcelPane
+OfficeIMO.Excel.ExcelPane.BottomLeft = 2 -> OfficeIMO.Excel.ExcelPane
+OfficeIMO.Excel.ExcelPane.BottomRight = 0 -> OfficeIMO.Excel.ExcelPane
+OfficeIMO.Excel.ExcelPane.TopLeft = 3 -> OfficeIMO.Excel.ExcelPane
+OfficeIMO.Excel.ExcelPane.TopRight = 1 -> OfficeIMO.Excel.ExcelPane
+OfficeIMO.Excel.ExcelPatternType
+OfficeIMO.Excel.ExcelPatternType.DarkDown = 7 -> OfficeIMO.Excel.ExcelPatternType
+OfficeIMO.Excel.ExcelPatternType.DarkGray = 3 -> OfficeIMO.Excel.ExcelPatternType
+OfficeIMO.Excel.ExcelPatternType.DarkGrid = 9 -> OfficeIMO.Excel.ExcelPatternType
+OfficeIMO.Excel.ExcelPatternType.DarkHorizontal = 5 -> OfficeIMO.Excel.ExcelPatternType
+OfficeIMO.Excel.ExcelPatternType.DarkTrellis = 10 -> OfficeIMO.Excel.ExcelPatternType
+OfficeIMO.Excel.ExcelPatternType.DarkUp = 8 -> OfficeIMO.Excel.ExcelPatternType
+OfficeIMO.Excel.ExcelPatternType.DarkVertical = 6 -> OfficeIMO.Excel.ExcelPatternType
+OfficeIMO.Excel.ExcelPatternType.Gray0625 = 18 -> OfficeIMO.Excel.ExcelPatternType
+OfficeIMO.Excel.ExcelPatternType.Gray125 = 17 -> OfficeIMO.Excel.ExcelPatternType
+OfficeIMO.Excel.ExcelPatternType.LightDown = 13 -> OfficeIMO.Excel.ExcelPatternType
+OfficeIMO.Excel.ExcelPatternType.LightGray = 4 -> OfficeIMO.Excel.ExcelPatternType
+OfficeIMO.Excel.ExcelPatternType.LightGrid = 15 -> OfficeIMO.Excel.ExcelPatternType
+OfficeIMO.Excel.ExcelPatternType.LightHorizontal = 11 -> OfficeIMO.Excel.ExcelPatternType
+OfficeIMO.Excel.ExcelPatternType.LightTrellis = 16 -> OfficeIMO.Excel.ExcelPatternType
+OfficeIMO.Excel.ExcelPatternType.LightUp = 14 -> OfficeIMO.Excel.ExcelPatternType
+OfficeIMO.Excel.ExcelPatternType.LightVertical = 12 -> OfficeIMO.Excel.ExcelPatternType
+OfficeIMO.Excel.ExcelPatternType.MediumGray = 2 -> OfficeIMO.Excel.ExcelPatternType
+OfficeIMO.Excel.ExcelPatternType.None = 0 -> OfficeIMO.Excel.ExcelPatternType
+OfficeIMO.Excel.ExcelPatternType.Solid = 1 -> OfficeIMO.Excel.ExcelPatternType
+OfficeIMO.Excel.ExcelPivotInteractionInfo.TableName.get -> string?
+*REMOVED*OfficeIMO.Excel.ExcelRangeScope.FillColor(OfficeIMO.OfficeColor color) -> OfficeIMO.Excel.ExcelRangeScope!
+OfficeIMO.Excel.ExcelRangeScope.FillColor(OfficeIMO.OfficeColor color, OfficeIMO.Excel.ExcelPatternType pattern = OfficeIMO.Excel.ExcelPatternType.Solid, OfficeIMO.OfficeColor? patternColor = null) -> OfficeIMO.Excel.ExcelRangeScope!
+OfficeIMO.Excel.ExcelRangeScope.FormulaHidden(bool hidden = true) -> OfficeIMO.Excel.ExcelRangeScope!
+OfficeIMO.Excel.ExcelRangeScope.Indent(int indent) -> OfficeIMO.Excel.ExcelRangeScope!
+OfficeIMO.Excel.ExcelRangeScope.Locked(bool locked = true) -> OfficeIMO.Excel.ExcelRangeScope!
+OfficeIMO.Excel.ExcelSaveOptions.StrictOpenXml.get -> bool
+OfficeIMO.Excel.ExcelSaveOptions.StrictOpenXml.set -> void
+OfficeIMO.Excel.ExcelShape
+OfficeIMO.Excel.ExcelShape.ColumnIndex.get -> int
+OfficeIMO.Excel.ExcelShape.Description.get -> string!
+OfficeIMO.Excel.ExcelShape.Description.set -> void
 OfficeIMO.Excel.ExcelShape.Fill.get -> OfficeIMO.Drawing.OfficeShapeFill?
 OfficeIMO.Excel.ExcelShape.Fill.set -> void
+OfficeIMO.Excel.ExcelShape.HasAbsoluteAnchor.get -> bool
+OfficeIMO.Excel.ExcelShape.HasOutline.get -> bool
+OfficeIMO.Excel.ExcelShape.HasTwoCellAnchor.get -> bool
+OfficeIMO.Excel.ExcelShape.Height.get -> OfficeIMO.OfficeLength
+OfficeIMO.Excel.ExcelShape.IsTextBox.get -> bool
+OfficeIMO.Excel.ExcelShape.MoveTo(int row, int column, OfficeIMO.OfficeLength offsetX = default(OfficeIMO.OfficeLength), OfficeIMO.OfficeLength offsetY = default(OfficeIMO.OfficeLength)) -> OfficeIMO.Excel.ExcelShape!
+OfficeIMO.Excel.ExcelShape.OffsetX.get -> OfficeIMO.OfficeLength
+OfficeIMO.Excel.ExcelShape.OffsetY.get -> OfficeIMO.OfficeLength
+OfficeIMO.Excel.ExcelShape.OutlineColor.get -> OfficeIMO.OfficeColor?
+OfficeIMO.Excel.ExcelShape.OutlineColor.set -> void
+OfficeIMO.Excel.ExcelShape.OutlineDashStyle.get -> OfficeIMO.Drawing.OfficeStrokeDashStyle
+OfficeIMO.Excel.ExcelShape.OutlineDashStyle.set -> void
+OfficeIMO.Excel.ExcelShape.OutlineWidth.get -> OfficeIMO.OfficeLength
+OfficeIMO.Excel.ExcelShape.OutlineWidth.set -> void
+OfficeIMO.Excel.ExcelShape.Placement.get -> OfficeIMO.Excel.ExcelImagePlacement
+OfficeIMO.Excel.ExcelShape.Preset.get -> OfficeIMO.Drawing.OfficePresetShapeType?
+OfficeIMO.Excel.ExcelShape.Preset.set -> void
+OfficeIMO.Excel.ExcelShape.PresetName.get -> string!
+OfficeIMO.Excel.ExcelShape.RotationDegrees.get -> double
+OfficeIMO.Excel.ExcelShape.RotationDegrees.set -> void
+OfficeIMO.Excel.ExcelShape.RowIndex.get -> int
+OfficeIMO.Excel.ExcelShape.SetSize(OfficeIMO.OfficeLength width, OfficeIMO.OfficeLength height) -> OfficeIMO.Excel.ExcelShape!
+OfficeIMO.Excel.ExcelShape.Text.get -> string!
+OfficeIMO.Excel.ExcelShape.Text.set -> void
+OfficeIMO.Excel.ExcelShape.TextAlignment.get -> OfficeIMO.Drawing.OfficeTextAlignment
+OfficeIMO.Excel.ExcelShape.TextAlignment.set -> void
+OfficeIMO.Excel.ExcelShape.TextRuns.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Excel.ExcelRichTextRun!>!
+OfficeIMO.Excel.ExcelShape.TextRuns.set -> void
+OfficeIMO.Excel.ExcelShape.TextVerticalAlignment.get -> OfficeIMO.Drawing.OfficeTextVerticalAlignment
+OfficeIMO.Excel.ExcelShape.TextVerticalAlignment.set -> void
+OfficeIMO.Excel.ExcelShape.Title.get -> string!
+OfficeIMO.Excel.ExcelShape.Title.set -> void
+OfficeIMO.Excel.ExcelShape.ToColumnIndex.get -> int?
+OfficeIMO.Excel.ExcelShape.ToRowIndex.get -> int?
+OfficeIMO.Excel.ExcelShape.TryGetAbsoluteAnchorBounds(out OfficeIMO.OfficeLength x, out OfficeIMO.OfficeLength y, out OfficeIMO.OfficeLength width, out OfficeIMO.OfficeLength height) -> bool
+OfficeIMO.Excel.ExcelShape.Width.get -> OfficeIMO.OfficeLength
+OfficeIMO.Excel.ExcelShapeFluent
+OfficeIMO.Excel.ExcelShapeOptions
+OfficeIMO.Excel.ExcelShapeOptions.Description.get -> string?
+OfficeIMO.Excel.ExcelShapeOptions.Description.set -> void
+OfficeIMO.Excel.ExcelShapeOptions.EndOffsetX.get -> OfficeIMO.OfficeLength
+OfficeIMO.Excel.ExcelShapeOptions.EndOffsetX.set -> void
+OfficeIMO.Excel.ExcelShapeOptions.EndOffsetY.get -> OfficeIMO.OfficeLength
+OfficeIMO.Excel.ExcelShapeOptions.EndOffsetY.set -> void
+OfficeIMO.Excel.ExcelShapeOptions.ExcelShapeOptions() -> void
 OfficeIMO.Excel.ExcelShapeOptions.Fill.get -> OfficeIMO.Drawing.OfficeShapeFill?
 OfficeIMO.Excel.ExcelShapeOptions.Fill.set -> void
+OfficeIMO.Excel.ExcelShapeOptions.Height.get -> OfficeIMO.OfficeLength?
+OfficeIMO.Excel.ExcelShapeOptions.Height.set -> void
+OfficeIMO.Excel.ExcelShapeOptions.Name.get -> string?
+OfficeIMO.Excel.ExcelShapeOptions.Name.set -> void
+OfficeIMO.Excel.ExcelShapeOptions.OffsetX.get -> OfficeIMO.OfficeLength
+OfficeIMO.Excel.ExcelShapeOptions.OffsetX.set -> void
+OfficeIMO.Excel.ExcelShapeOptions.OffsetY.get -> OfficeIMO.OfficeLength
+OfficeIMO.Excel.ExcelShapeOptions.OffsetY.set -> void
+OfficeIMO.Excel.ExcelShapeOptions.OutlineColor.get -> OfficeIMO.OfficeColor?
+OfficeIMO.Excel.ExcelShapeOptions.OutlineColor.set -> void
+OfficeIMO.Excel.ExcelShapeOptions.OutlineDashStyle.get -> OfficeIMO.Drawing.OfficeStrokeDashStyle
+OfficeIMO.Excel.ExcelShapeOptions.OutlineDashStyle.set -> void
+OfficeIMO.Excel.ExcelShapeOptions.OutlineWidth.get -> OfficeIMO.OfficeLength
+OfficeIMO.Excel.ExcelShapeOptions.OutlineWidth.set -> void
+OfficeIMO.Excel.ExcelShapeOptions.Placement.get -> OfficeIMO.Excel.ExcelImagePlacement
+OfficeIMO.Excel.ExcelShapeOptions.Placement.set -> void
+OfficeIMO.Excel.ExcelShapeOptions.Preset.get -> OfficeIMO.Drawing.OfficePresetShapeType
+OfficeIMO.Excel.ExcelShapeOptions.Preset.set -> void
+OfficeIMO.Excel.ExcelShapeOptions.RotationDegrees.get -> double
+OfficeIMO.Excel.ExcelShapeOptions.RotationDegrees.set -> void
+OfficeIMO.Excel.ExcelShapeOptions.Text.get -> string?
+OfficeIMO.Excel.ExcelShapeOptions.Text.set -> void
+OfficeIMO.Excel.ExcelShapeOptions.TextAlignment.get -> OfficeIMO.Drawing.OfficeTextAlignment
+OfficeIMO.Excel.ExcelShapeOptions.TextAlignment.set -> void
+OfficeIMO.Excel.ExcelShapeOptions.TextBox.get -> bool
+OfficeIMO.Excel.ExcelShapeOptions.TextBox.set -> void
+OfficeIMO.Excel.ExcelShapeOptions.TextRuns.get -> System.Collections.Generic.IList<OfficeIMO.Excel.ExcelRichTextRun!>?
+OfficeIMO.Excel.ExcelShapeOptions.TextRuns.set -> void
+OfficeIMO.Excel.ExcelShapeOptions.TextVerticalAlignment.get -> OfficeIMO.Drawing.OfficeTextVerticalAlignment
+OfficeIMO.Excel.ExcelShapeOptions.TextVerticalAlignment.set -> void
+OfficeIMO.Excel.ExcelShapeOptions.Title.get -> string?
+OfficeIMO.Excel.ExcelShapeOptions.Title.set -> void
+OfficeIMO.Excel.ExcelShapeOptions.Width.get -> OfficeIMO.OfficeLength?
+OfficeIMO.Excel.ExcelShapeOptions.Width.set -> void
+OfficeIMO.Excel.ExcelShapeOptionsFluent
 OfficeIMO.Excel.ExcelSheet.AddConnector(OfficeIMO.Excel.ExcelShape! from, OfficeIMO.Excel.ExcelShape! to, OfficeIMO.Excel.ExcelConnectorOptions? options = null) -> OfficeIMO.Excel.ExcelConnector!
 OfficeIMO.Excel.ExcelSheet.AddConnector(OfficeIMO.OfficeLength startX, OfficeIMO.OfficeLength startY, OfficeIMO.OfficeLength endX, OfficeIMO.OfficeLength endY, OfficeIMO.Excel.ExcelConnectorOptions? options = null) -> OfficeIMO.Excel.ExcelConnector!
+*REMOVED*OfficeIMO.Excel.ExcelSheet.AddLine(OfficeIMO.OfficeLength x, OfficeIMO.OfficeLength y, OfficeIMO.OfficeLength width, OfficeIMO.OfficeLength height, OfficeIMO.OfficeLength stroke, OfficeIMO.OfficeColor strokeColor, OfficeIMO.Drawing.OfficeStrokeDashStyle dashStyle = OfficeIMO.Drawing.OfficeStrokeDashStyle.Solid) -> void
+OfficeIMO.Excel.ExcelSheet.AddShape(OfficeIMO.OfficeLength x, OfficeIMO.OfficeLength y, OfficeIMO.Excel.ExcelShapeOptions? options = null) -> OfficeIMO.Excel.ExcelShape!
+OfficeIMO.Excel.ExcelSheet.AddShape(int row, int column, OfficeIMO.Excel.ExcelShapeOptions? options = null) -> OfficeIMO.Excel.ExcelShape!
+OfficeIMO.Excel.ExcelSheet.AddShape(string! cellOrRange, OfficeIMO.Excel.ExcelShapeOptions? options = null) -> OfficeIMO.Excel.ExcelShape!
 OfficeIMO.Excel.ExcelSheet.Connectors.get -> System.Collections.Generic.IEnumerable<OfficeIMO.Excel.ExcelConnector!>!
 OfficeIMO.Excel.ExcelSheet.GetConnector(string! name) -> OfficeIMO.Excel.ExcelConnector?
 OfficeIMO.Excel.ExcelSheet.GetGroup(string! name) -> OfficeIMO.Excel.ExcelGroupShape?
+OfficeIMO.Excel.ExcelSheet.GetShape(string! name) -> OfficeIMO.Excel.ExcelShape?
 OfficeIMO.Excel.ExcelSheet.GroupDrawings(System.Collections.Generic.IEnumerable<OfficeIMO.Excel.ExcelDrawingObject!>! drawings, string? name = null) -> OfficeIMO.Excel.ExcelGroupShape!
 OfficeIMO.Excel.ExcelSheet.Groups.get -> System.Collections.Generic.IEnumerable<OfficeIMO.Excel.ExcelGroupShape!>!
+OfficeIMO.Excel.ExcelSheet.Shapes.get -> System.Collections.Generic.IEnumerable<OfficeIMO.Excel.ExcelShape!>!
+*REMOVED*OfficeIMO.Excel.ExcelSheet.UpdateDataValidationMessages(string! a1Range, System.Action<OfficeIMO.Excel.ExcelDataValidationMessageOptions!>! update) -> void
+OfficeIMO.Excel.ExcelSheet.UpdateDataValidations(string! a1Range, System.Action<OfficeIMO.Excel.ExcelDataValidationInfo!>! update) -> void
+OfficeIMO.Excel.ExcelSheetView.Split(OfficeIMO.OfficeLength leftPaneWidth = default(OfficeIMO.OfficeLength), OfficeIMO.OfficeLength topPaneHeight = default(OfficeIMO.OfficeLength), string? topLeftCell = null, OfficeIMO.Excel.ExcelPane? activePane = null) -> OfficeIMO.Excel.ExcelSheetView!
+OfficeIMO.Excel.ExcelStyleDefinition.BottomBorder.get -> OfficeIMO.Excel.ExcelBorderLine?
+OfficeIMO.Excel.ExcelStyleDefinition.BottomBorder.set -> void
+OfficeIMO.Excel.ExcelStyleDefinition.DiagonalBorder.get -> OfficeIMO.Excel.ExcelBorderLine?
+OfficeIMO.Excel.ExcelStyleDefinition.DiagonalBorder.set -> void
+OfficeIMO.Excel.ExcelStyleDefinition.DiagonalDown.get -> bool
+OfficeIMO.Excel.ExcelStyleDefinition.DiagonalDown.set -> void
+OfficeIMO.Excel.ExcelStyleDefinition.DiagonalUp.get -> bool
+OfficeIMO.Excel.ExcelStyleDefinition.DiagonalUp.set -> void
+OfficeIMO.Excel.ExcelStyleDefinition.FillPattern.get -> OfficeIMO.Excel.ExcelPatternType?
+OfficeIMO.Excel.ExcelStyleDefinition.FillPattern.set -> void
+OfficeIMO.Excel.ExcelStyleDefinition.FormulaHidden.get -> bool
+OfficeIMO.Excel.ExcelStyleDefinition.FormulaHidden.set -> void
+OfficeIMO.Excel.ExcelStyleDefinition.Indent.get -> int
+OfficeIMO.Excel.ExcelStyleDefinition.Indent.set -> void
+OfficeIMO.Excel.ExcelStyleDefinition.LeftBorder.get -> OfficeIMO.Excel.ExcelBorderLine?
+OfficeIMO.Excel.ExcelStyleDefinition.LeftBorder.set -> void
+OfficeIMO.Excel.ExcelStyleDefinition.Locked.get -> bool
+OfficeIMO.Excel.ExcelStyleDefinition.Locked.set -> void
+OfficeIMO.Excel.ExcelStyleDefinition.PatternColor.get -> OfficeIMO.OfficeColor?
+OfficeIMO.Excel.ExcelStyleDefinition.PatternColor.set -> void
+OfficeIMO.Excel.ExcelStyleDefinition.RightBorder.get -> OfficeIMO.Excel.ExcelBorderLine?
+OfficeIMO.Excel.ExcelStyleDefinition.RightBorder.set -> void
+OfficeIMO.Excel.ExcelStyleDefinition.TopBorder.get -> OfficeIMO.Excel.ExcelBorderLine?
+OfficeIMO.Excel.ExcelStyleDefinition.TopBorder.set -> void
+OfficeIMO.Excel.ExcelTable.CalculatedColumn(string! headerName, string! formula) -> OfficeIMO.Excel.ExcelTable!
+OfficeIMO.Excel.ExcelTable.ClearCalculatedColumn(string! headerName) -> OfficeIMO.Excel.ExcelTable!
+OfficeIMO.Excel.ExcelTableColumnInfo.CalculatedColumnFormula.get -> string?
+*REMOVED*OfficeIMO.Excel.ExcelTableColumnInfo.ExcelTableColumnInfo(int index, string! name, string? totalsRowFunction = null) -> void
+OfficeIMO.Excel.ExcelTableColumnInfo.ExcelTableColumnInfo(int index, string! name, string? totalsRowFunction = null, string? calculatedColumnFormula = null) -> void
+OfficeIMO.Excel.ExcelVisualDrawingObject.EndArrow.get -> OfficeIMO.Drawing.OfficeLineMarkerKind
+OfficeIMO.Excel.ExcelVisualDrawingObject.Fill.get -> OfficeIMO.Drawing.OfficeShapeFill?
+OfficeIMO.Excel.ExcelVisualDrawingObject.StartArrow.get -> OfficeIMO.Drawing.OfficeLineMarkerKind
 abstract OfficeIMO.Excel.ExcelDrawingObject.Name.get -> string!
 abstract OfficeIMO.Excel.ExcelDrawingObject.Name.set -> void
 abstract OfficeIMO.Excel.ExcelDrawingObject.Remove() -> void
+override OfficeIMO.Excel.ExcelBorderLine.Equals(object? obj) -> bool
+override OfficeIMO.Excel.ExcelBorderLine.GetHashCode() -> int
 override OfficeIMO.Excel.ExcelConnector.Name.get -> string!
 override OfficeIMO.Excel.ExcelConnector.Name.set -> void
 override OfficeIMO.Excel.ExcelConnector.Remove() -> void
@@ -365,6 +333,14 @@ override OfficeIMO.Excel.ExcelImage.Remove() -> void
 override OfficeIMO.Excel.ExcelShape.Name.get -> string!
 override OfficeIMO.Excel.ExcelShape.Name.set -> void
 override OfficeIMO.Excel.ExcelShape.Remove() -> void
+static OfficeIMO.Excel.ExcelBorderLine.operator !=(OfficeIMO.Excel.ExcelBorderLine left, OfficeIMO.Excel.ExcelBorderLine right) -> bool
+static OfficeIMO.Excel.ExcelBorderLine.operator ==(OfficeIMO.Excel.ExcelBorderLine left, OfficeIMO.Excel.ExcelBorderLine right) -> bool
+*REMOVED*static OfficeIMO.Excel.ExcelCellFluent.FillColor(this OfficeIMO.Excel.ExcelCell excelCell, OfficeIMO.OfficeColor color) -> OfficeIMO.Excel.ExcelCell
+static OfficeIMO.Excel.ExcelCellFluent.FillColor(this OfficeIMO.Excel.ExcelCell excelCell, OfficeIMO.OfficeColor color, OfficeIMO.Excel.ExcelPatternType pattern = OfficeIMO.Excel.ExcelPatternType.Solid, OfficeIMO.OfficeColor? patternColor = null) -> OfficeIMO.Excel.ExcelCell
+static OfficeIMO.Excel.ExcelCellFluent.FormulaHidden(this OfficeIMO.Excel.ExcelCell excelCell, bool hidden = true) -> OfficeIMO.Excel.ExcelCell
+static OfficeIMO.Excel.ExcelCellFluent.Indent(this OfficeIMO.Excel.ExcelCell excelCell, int indent) -> OfficeIMO.Excel.ExcelCell
+static OfficeIMO.Excel.ExcelCellFluent.Locked(this OfficeIMO.Excel.ExcelCell excelCell, bool locked = true) -> OfficeIMO.Excel.ExcelCell
+static OfficeIMO.Excel.ExcelChartOptionsFluent.ChartSheetName(this OfficeIMO.Excel.ExcelChartOptions! excelChartOptions, string? value) -> OfficeIMO.Excel.ExcelChartOptions!
 static OfficeIMO.Excel.ExcelConnectorOptionsFluent.DashStyle(this OfficeIMO.Excel.ExcelConnectorOptions! excelConnectorOptions, OfficeIMO.Drawing.OfficeStrokeDashStyle value) -> OfficeIMO.Excel.ExcelConnectorOptions!
 static OfficeIMO.Excel.ExcelConnectorOptionsFluent.Description(this OfficeIMO.Excel.ExcelConnectorOptions! excelConnectorOptions, string? value) -> OfficeIMO.Excel.ExcelConnectorOptions!
 static OfficeIMO.Excel.ExcelConnectorOptionsFluent.EndArrow(this OfficeIMO.Excel.ExcelConnectorOptions! excelConnectorOptions, OfficeIMO.Drawing.OfficeLineMarkerKind value) -> OfficeIMO.Excel.ExcelConnectorOptions!
@@ -375,15 +351,31 @@ static OfficeIMO.Excel.ExcelConnectorOptionsFluent.LineWidth(this OfficeIMO.Exce
 static OfficeIMO.Excel.ExcelConnectorOptionsFluent.Name(this OfficeIMO.Excel.ExcelConnectorOptions! excelConnectorOptions, string? value) -> OfficeIMO.Excel.ExcelConnectorOptions!
 static OfficeIMO.Excel.ExcelConnectorOptionsFluent.StartArrow(this OfficeIMO.Excel.ExcelConnectorOptions! excelConnectorOptions, OfficeIMO.Drawing.OfficeLineMarkerKind value) -> OfficeIMO.Excel.ExcelConnectorOptions!
 static OfficeIMO.Excel.ExcelConnectorOptionsFluent.StartConnectionSite(this OfficeIMO.Excel.ExcelConnectorOptions! excelConnectorOptions, int? value) -> OfficeIMO.Excel.ExcelConnectorOptions!
-static OfficeIMO.Excel.ExcelShapeOptionsFluent.Fill(this OfficeIMO.Excel.ExcelShapeOptions! excelShapeOptions, OfficeIMO.Drawing.OfficeShapeFill? value) -> OfficeIMO.Excel.ExcelShapeOptions!
-OfficeIMO.Excel.ExcelDrawingObject.GetParentGroup() -> OfficeIMO.Excel.ExcelGroupShape?
-OfficeIMO.Excel.ExcelShapeFluent
+*REMOVED*static OfficeIMO.Excel.ExcelCreateOptionsFluent.OpenSettings(this OfficeIMO.Excel.ExcelCreateOptions! excelCreateOptions, OfficeIMO.OfficeOpenXmlLoadSettings? value) -> OfficeIMO.Excel.ExcelCreateOptions!
+*REMOVED*static OfficeIMO.Excel.ExcelCreateOptionsFluent.OpenSettings(this OfficeIMO.Excel.ExcelCreateOptions! excelCreateOptions, System.Action<OfficeIMO.OfficeOpenXmlLoadSettings!>! configure) -> OfficeIMO.Excel.ExcelCreateOptions!
+static OfficeIMO.Excel.ExcelCreateOptionsFluent.PackageOptions(this OfficeIMO.Excel.ExcelCreateOptions! excelCreateOptions, OfficeIMO.OfficeOpenXmlPackageOptions? value) -> OfficeIMO.Excel.ExcelCreateOptions!
+static OfficeIMO.Excel.ExcelCreateOptionsFluent.PackageOptions(this OfficeIMO.Excel.ExcelCreateOptions! excelCreateOptions, System.Action<OfficeIMO.OfficeOpenXmlPackageOptions!>! configure) -> OfficeIMO.Excel.ExcelCreateOptions!
+static OfficeIMO.Excel.ExcelGroupShapeFluent.Description(this OfficeIMO.Excel.ExcelGroupShape! excelGroupShape, string! value) -> OfficeIMO.Excel.ExcelGroupShape!
+static OfficeIMO.Excel.ExcelGroupShapeFluent.Name(this OfficeIMO.Excel.ExcelGroupShape! excelGroupShape, string! value) -> OfficeIMO.Excel.ExcelGroupShape!
+static OfficeIMO.Excel.ExcelGroupShapeFluent.ParentGroup(this OfficeIMO.Excel.ExcelGroupShape! excelGroupShape, System.Action<OfficeIMO.Excel.ExcelGroupShape!>! configure) -> OfficeIMO.Excel.ExcelGroupShape!
+static OfficeIMO.Excel.ExcelImageFluent.ParentGroup(this OfficeIMO.Excel.ExcelImage! excelImage, System.Action<OfficeIMO.Excel.ExcelGroupShape!>! configure) -> OfficeIMO.Excel.ExcelImage!
+*REMOVED*static OfficeIMO.Excel.ExcelLoadOptionsFluent.OpenSettings(this OfficeIMO.Excel.ExcelLoadOptions! excelLoadOptions, OfficeIMO.OfficeOpenXmlLoadSettings? value) -> OfficeIMO.Excel.ExcelLoadOptions!
+*REMOVED*static OfficeIMO.Excel.ExcelLoadOptionsFluent.OpenSettings(this OfficeIMO.Excel.ExcelLoadOptions! excelLoadOptions, System.Action<OfficeIMO.OfficeOpenXmlLoadSettings!>! configure) -> OfficeIMO.Excel.ExcelLoadOptions!
+static OfficeIMO.Excel.ExcelLoadOptionsFluent.PackageOptions(this OfficeIMO.Excel.ExcelLoadOptions! excelLoadOptions, OfficeIMO.OfficeOpenXmlPackageOptions? value) -> OfficeIMO.Excel.ExcelLoadOptions!
+static OfficeIMO.Excel.ExcelLoadOptionsFluent.PackageOptions(this OfficeIMO.Excel.ExcelLoadOptions! excelLoadOptions, System.Action<OfficeIMO.OfficeOpenXmlPackageOptions!>! configure) -> OfficeIMO.Excel.ExcelLoadOptions!
+*REMOVED*static OfficeIMO.Excel.ExcelRangeFluent.FillColor(this OfficeIMO.Excel.ExcelRange! excelRange, OfficeIMO.OfficeColor color) -> OfficeIMO.Excel.ExcelRange!
+static OfficeIMO.Excel.ExcelRangeFluent.FillColor(this OfficeIMO.Excel.ExcelRange! excelRange, OfficeIMO.OfficeColor color, OfficeIMO.Excel.ExcelPatternType pattern = OfficeIMO.Excel.ExcelPatternType.Solid, OfficeIMO.OfficeColor? patternColor = null) -> OfficeIMO.Excel.ExcelRange!
+static OfficeIMO.Excel.ExcelRangeFluent.FormulaHidden(this OfficeIMO.Excel.ExcelRange! excelRange, bool hidden = true) -> OfficeIMO.Excel.ExcelRange!
+static OfficeIMO.Excel.ExcelRangeFluent.Indent(this OfficeIMO.Excel.ExcelRange! excelRange, int indent) -> OfficeIMO.Excel.ExcelRange!
+static OfficeIMO.Excel.ExcelRangeFluent.Locked(this OfficeIMO.Excel.ExcelRange! excelRange, bool locked = true) -> OfficeIMO.Excel.ExcelRange!
+static OfficeIMO.Excel.ExcelSaveOptionsFluent.StrictOpenXml(this OfficeIMO.Excel.ExcelSaveOptions! excelSaveOptions, bool value = true) -> OfficeIMO.Excel.ExcelSaveOptions!
 static OfficeIMO.Excel.ExcelShapeFluent.Description(this OfficeIMO.Excel.ExcelShape! excelShape, string! value) -> OfficeIMO.Excel.ExcelShape!
 static OfficeIMO.Excel.ExcelShapeFluent.Fill(this OfficeIMO.Excel.ExcelShape! excelShape, OfficeIMO.Drawing.OfficeShapeFill? value) -> OfficeIMO.Excel.ExcelShape!
 static OfficeIMO.Excel.ExcelShapeFluent.Name(this OfficeIMO.Excel.ExcelShape! excelShape, string! value) -> OfficeIMO.Excel.ExcelShape!
 static OfficeIMO.Excel.ExcelShapeFluent.OutlineColor(this OfficeIMO.Excel.ExcelShape! excelShape, OfficeIMO.OfficeColor? value) -> OfficeIMO.Excel.ExcelShape!
 static OfficeIMO.Excel.ExcelShapeFluent.OutlineDashStyle(this OfficeIMO.Excel.ExcelShape! excelShape, OfficeIMO.Drawing.OfficeStrokeDashStyle value) -> OfficeIMO.Excel.ExcelShape!
 static OfficeIMO.Excel.ExcelShapeFluent.OutlineWidth(this OfficeIMO.Excel.ExcelShape! excelShape, OfficeIMO.OfficeLength value) -> OfficeIMO.Excel.ExcelShape!
+static OfficeIMO.Excel.ExcelShapeFluent.ParentGroup(this OfficeIMO.Excel.ExcelShape! excelShape, System.Action<OfficeIMO.Excel.ExcelGroupShape!>! configure) -> OfficeIMO.Excel.ExcelShape!
 static OfficeIMO.Excel.ExcelShapeFluent.Preset(this OfficeIMO.Excel.ExcelShape! excelShape, OfficeIMO.Drawing.OfficePresetShapeType? value) -> OfficeIMO.Excel.ExcelShape!
 static OfficeIMO.Excel.ExcelShapeFluent.RotationDegrees(this OfficeIMO.Excel.ExcelShape! excelShape, double value) -> OfficeIMO.Excel.ExcelShape!
 static OfficeIMO.Excel.ExcelShapeFluent.Text(this OfficeIMO.Excel.ExcelShape! excelShape, string! value) -> OfficeIMO.Excel.ExcelShape!
@@ -391,6 +383,37 @@ static OfficeIMO.Excel.ExcelShapeFluent.TextAlignment(this OfficeIMO.Excel.Excel
 static OfficeIMO.Excel.ExcelShapeFluent.TextRuns(this OfficeIMO.Excel.ExcelShape! excelShape, System.Collections.Generic.IReadOnlyList<OfficeIMO.Excel.ExcelRichTextRun!>! value) -> OfficeIMO.Excel.ExcelShape!
 static OfficeIMO.Excel.ExcelShapeFluent.TextVerticalAlignment(this OfficeIMO.Excel.ExcelShape! excelShape, OfficeIMO.Drawing.OfficeTextVerticalAlignment value) -> OfficeIMO.Excel.ExcelShape!
 static OfficeIMO.Excel.ExcelShapeFluent.Title(this OfficeIMO.Excel.ExcelShape! excelShape, string! value) -> OfficeIMO.Excel.ExcelShape!
-OfficeIMO.Excel.ExcelVisualDrawingObject.EndArrow.get -> OfficeIMO.Drawing.OfficeLineMarkerKind
-OfficeIMO.Excel.ExcelVisualDrawingObject.Fill.get -> OfficeIMO.Drawing.OfficeShapeFill?
-OfficeIMO.Excel.ExcelVisualDrawingObject.StartArrow.get -> OfficeIMO.Drawing.OfficeLineMarkerKind
+static OfficeIMO.Excel.ExcelShapeOptionsFluent.Description(this OfficeIMO.Excel.ExcelShapeOptions! excelShapeOptions, string? value) -> OfficeIMO.Excel.ExcelShapeOptions!
+static OfficeIMO.Excel.ExcelShapeOptionsFluent.EndOffsetX(this OfficeIMO.Excel.ExcelShapeOptions! excelShapeOptions, OfficeIMO.OfficeLength value) -> OfficeIMO.Excel.ExcelShapeOptions!
+static OfficeIMO.Excel.ExcelShapeOptionsFluent.EndOffsetY(this OfficeIMO.Excel.ExcelShapeOptions! excelShapeOptions, OfficeIMO.OfficeLength value) -> OfficeIMO.Excel.ExcelShapeOptions!
+static OfficeIMO.Excel.ExcelShapeOptionsFluent.Fill(this OfficeIMO.Excel.ExcelShapeOptions! excelShapeOptions, OfficeIMO.Drawing.OfficeShapeFill? value) -> OfficeIMO.Excel.ExcelShapeOptions!
+static OfficeIMO.Excel.ExcelShapeOptionsFluent.Height(this OfficeIMO.Excel.ExcelShapeOptions! excelShapeOptions, OfficeIMO.OfficeLength? value) -> OfficeIMO.Excel.ExcelShapeOptions!
+static OfficeIMO.Excel.ExcelShapeOptionsFluent.Name(this OfficeIMO.Excel.ExcelShapeOptions! excelShapeOptions, string? value) -> OfficeIMO.Excel.ExcelShapeOptions!
+static OfficeIMO.Excel.ExcelShapeOptionsFluent.OffsetX(this OfficeIMO.Excel.ExcelShapeOptions! excelShapeOptions, OfficeIMO.OfficeLength value) -> OfficeIMO.Excel.ExcelShapeOptions!
+static OfficeIMO.Excel.ExcelShapeOptionsFluent.OffsetY(this OfficeIMO.Excel.ExcelShapeOptions! excelShapeOptions, OfficeIMO.OfficeLength value) -> OfficeIMO.Excel.ExcelShapeOptions!
+static OfficeIMO.Excel.ExcelShapeOptionsFluent.OutlineColor(this OfficeIMO.Excel.ExcelShapeOptions! excelShapeOptions, OfficeIMO.OfficeColor? value) -> OfficeIMO.Excel.ExcelShapeOptions!
+static OfficeIMO.Excel.ExcelShapeOptionsFluent.OutlineDashStyle(this OfficeIMO.Excel.ExcelShapeOptions! excelShapeOptions, OfficeIMO.Drawing.OfficeStrokeDashStyle value) -> OfficeIMO.Excel.ExcelShapeOptions!
+static OfficeIMO.Excel.ExcelShapeOptionsFluent.OutlineWidth(this OfficeIMO.Excel.ExcelShapeOptions! excelShapeOptions, OfficeIMO.OfficeLength value) -> OfficeIMO.Excel.ExcelShapeOptions!
+static OfficeIMO.Excel.ExcelShapeOptionsFluent.Placement(this OfficeIMO.Excel.ExcelShapeOptions! excelShapeOptions, OfficeIMO.Excel.ExcelImagePlacement value) -> OfficeIMO.Excel.ExcelShapeOptions!
+static OfficeIMO.Excel.ExcelShapeOptionsFluent.Preset(this OfficeIMO.Excel.ExcelShapeOptions! excelShapeOptions, OfficeIMO.Drawing.OfficePresetShapeType value) -> OfficeIMO.Excel.ExcelShapeOptions!
+static OfficeIMO.Excel.ExcelShapeOptionsFluent.RotationDegrees(this OfficeIMO.Excel.ExcelShapeOptions! excelShapeOptions, double value) -> OfficeIMO.Excel.ExcelShapeOptions!
+static OfficeIMO.Excel.ExcelShapeOptionsFluent.Text(this OfficeIMO.Excel.ExcelShapeOptions! excelShapeOptions, string? value) -> OfficeIMO.Excel.ExcelShapeOptions!
+static OfficeIMO.Excel.ExcelShapeOptionsFluent.TextAlignment(this OfficeIMO.Excel.ExcelShapeOptions! excelShapeOptions, OfficeIMO.Drawing.OfficeTextAlignment value) -> OfficeIMO.Excel.ExcelShapeOptions!
+static OfficeIMO.Excel.ExcelShapeOptionsFluent.TextBox(this OfficeIMO.Excel.ExcelShapeOptions! excelShapeOptions, bool value = true) -> OfficeIMO.Excel.ExcelShapeOptions!
+static OfficeIMO.Excel.ExcelShapeOptionsFluent.TextRun(this OfficeIMO.Excel.ExcelShapeOptions! excelShapeOptions, OfficeIMO.Excel.ExcelRichTextRun! item) -> OfficeIMO.Excel.ExcelShapeOptions!
+static OfficeIMO.Excel.ExcelShapeOptionsFluent.TextRuns(this OfficeIMO.Excel.ExcelShapeOptions! excelShapeOptions, System.Collections.Generic.IEnumerable<OfficeIMO.Excel.ExcelRichTextRun!>! items) -> OfficeIMO.Excel.ExcelShapeOptions!
+static OfficeIMO.Excel.ExcelShapeOptionsFluent.TextVerticalAlignment(this OfficeIMO.Excel.ExcelShapeOptions! excelShapeOptions, OfficeIMO.Drawing.OfficeTextVerticalAlignment value) -> OfficeIMO.Excel.ExcelShapeOptions!
+static OfficeIMO.Excel.ExcelShapeOptionsFluent.Title(this OfficeIMO.Excel.ExcelShapeOptions! excelShapeOptions, string? value) -> OfficeIMO.Excel.ExcelShapeOptions!
+static OfficeIMO.Excel.ExcelShapeOptionsFluent.Width(this OfficeIMO.Excel.ExcelShapeOptions! excelShapeOptions, OfficeIMO.OfficeLength? value) -> OfficeIMO.Excel.ExcelShapeOptions!
+static OfficeIMO.Excel.ExcelStyleDefinitionFluent.BottomBorder(this OfficeIMO.Excel.ExcelStyleDefinition! excelStyleDefinition, OfficeIMO.Excel.ExcelBorderLine? value) -> OfficeIMO.Excel.ExcelStyleDefinition!
+static OfficeIMO.Excel.ExcelStyleDefinitionFluent.DiagonalBorder(this OfficeIMO.Excel.ExcelStyleDefinition! excelStyleDefinition, OfficeIMO.Excel.ExcelBorderLine? value) -> OfficeIMO.Excel.ExcelStyleDefinition!
+static OfficeIMO.Excel.ExcelStyleDefinitionFluent.DiagonalDown(this OfficeIMO.Excel.ExcelStyleDefinition! excelStyleDefinition, bool value = true) -> OfficeIMO.Excel.ExcelStyleDefinition!
+static OfficeIMO.Excel.ExcelStyleDefinitionFluent.DiagonalUp(this OfficeIMO.Excel.ExcelStyleDefinition! excelStyleDefinition, bool value = true) -> OfficeIMO.Excel.ExcelStyleDefinition!
+static OfficeIMO.Excel.ExcelStyleDefinitionFluent.FillPattern(this OfficeIMO.Excel.ExcelStyleDefinition! excelStyleDefinition, OfficeIMO.Excel.ExcelPatternType? value) -> OfficeIMO.Excel.ExcelStyleDefinition!
+static OfficeIMO.Excel.ExcelStyleDefinitionFluent.FormulaHidden(this OfficeIMO.Excel.ExcelStyleDefinition! excelStyleDefinition, bool value = true) -> OfficeIMO.Excel.ExcelStyleDefinition!
+static OfficeIMO.Excel.ExcelStyleDefinitionFluent.Indent(this OfficeIMO.Excel.ExcelStyleDefinition! excelStyleDefinition, int value) -> OfficeIMO.Excel.ExcelStyleDefinition!
+static OfficeIMO.Excel.ExcelStyleDefinitionFluent.LeftBorder(this OfficeIMO.Excel.ExcelStyleDefinition! excelStyleDefinition, OfficeIMO.Excel.ExcelBorderLine? value) -> OfficeIMO.Excel.ExcelStyleDefinition!
+static OfficeIMO.Excel.ExcelStyleDefinitionFluent.Locked(this OfficeIMO.Excel.ExcelStyleDefinition! excelStyleDefinition, bool value = true) -> OfficeIMO.Excel.ExcelStyleDefinition!
+static OfficeIMO.Excel.ExcelStyleDefinitionFluent.PatternColor(this OfficeIMO.Excel.ExcelStyleDefinition! excelStyleDefinition, OfficeIMO.OfficeColor? value) -> OfficeIMO.Excel.ExcelStyleDefinition!
+static OfficeIMO.Excel.ExcelStyleDefinitionFluent.RightBorder(this OfficeIMO.Excel.ExcelStyleDefinition! excelStyleDefinition, OfficeIMO.Excel.ExcelBorderLine? value) -> OfficeIMO.Excel.ExcelStyleDefinition!
+static OfficeIMO.Excel.ExcelStyleDefinitionFluent.TopBorder(this OfficeIMO.Excel.ExcelStyleDefinition! excelStyleDefinition, OfficeIMO.Excel.ExcelBorderLine? value) -> OfficeIMO.Excel.ExcelStyleDefinition!

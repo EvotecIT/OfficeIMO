@@ -5,6 +5,7 @@ namespace OfficeIMO.Html;
 /// </summary>
 public sealed class HtmlLogicalDocument {
     private readonly Dictionary<HtmlLogicalNodeKind, int> _counts;
+    private System.Collections.ObjectModel.ReadOnlyDictionary<HtmlLogicalNodeKind, int>? _readOnlyCounts;
     private readonly List<string> _capabilities;
 
     internal HtmlLogicalDocument(HtmlLogicalNode root, IDictionary<HtmlLogicalNodeKind, int> counts, IEnumerable<string> capabilities) {
@@ -28,8 +29,6 @@ public sealed class HtmlLogicalDocument {
         return _counts.TryGetValue(kind, out int count) ? count : 0;
     }
 
-    /// <summary>Returns a snapshot of node counts by kind.</summary>
-    public IReadOnlyDictionary<HtmlLogicalNodeKind, int> GetCounts() {
-        return new Dictionary<HtmlLogicalNodeKind, int>(_counts);
-    }
+    /// <summary>Gets the node counts by kind.</summary>
+    public IReadOnlyDictionary<HtmlLogicalNodeKind, int> Counts => _readOnlyCounts ??= new System.Collections.ObjectModel.ReadOnlyDictionary<HtmlLogicalNodeKind, int>(_counts);
 }

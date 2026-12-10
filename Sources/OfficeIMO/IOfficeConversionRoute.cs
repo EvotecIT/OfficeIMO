@@ -1,9 +1,9 @@
 namespace OfficeIMO;
 
 /// <summary>Adapter-owned settings that remain independent of the caller after capture.</summary>
-public interface IOfficeConversionSettings {
+public interface IOfficeConversionRouteOptions {
     /// <summary>Returns an independent settings snapshot, retaining only explicitly caller-owned runtime services.</summary>
-    IOfficeConversionSettings Snapshot();
+    IOfficeConversionRouteOptions Snapshot();
 }
 
 /// <summary>An opt-in implementation of a route in the canonical conversion capability catalog.</summary>

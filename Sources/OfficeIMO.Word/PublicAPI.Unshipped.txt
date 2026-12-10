@@ -1,47 +1,192 @@
 #nullable enable
+OfficeIMO.Word.WordArtOptions
+OfficeIMO.Word.WordArtOptions.Bold.get -> bool
+OfficeIMO.Word.WordArtOptions.Bold.set -> void
+OfficeIMO.Word.WordArtOptions.FillColor.get -> OfficeIMO.OfficeColor?
+OfficeIMO.Word.WordArtOptions.FillColor.set -> void
+OfficeIMO.Word.WordArtOptions.FontFamily.get -> string?
+OfficeIMO.Word.WordArtOptions.FontFamily.set -> void
+OfficeIMO.Word.WordArtOptions.FontSize.get -> int
+OfficeIMO.Word.WordArtOptions.FontSize.set -> void
+OfficeIMO.Word.WordArtOptions.OutlineColor.get -> OfficeIMO.OfficeColor?
+OfficeIMO.Word.WordArtOptions.OutlineColor.set -> void
+OfficeIMO.Word.WordArtOptions.OutlineWidth.get -> OfficeIMO.OfficeLength
+OfficeIMO.Word.WordArtOptions.OutlineWidth.set -> void
+OfficeIMO.Word.WordArtOptions.Shadow.get -> bool
+OfficeIMO.Word.WordArtOptions.Shadow.set -> void
+OfficeIMO.Word.WordArtOptions.Warp.get -> OfficeIMO.Word.WordTextWarp
+OfficeIMO.Word.WordArtOptions.Warp.set -> void
+OfficeIMO.Word.WordArtOptions.WordArtOptions() -> void
+OfficeIMO.Word.WordArtOptionsFluent
+OfficeIMO.Word.WordBuildingBlock
+OfficeIMO.Word.WordBuildingBlock.Category.get -> string!
+OfficeIMO.Word.WordBuildingBlock.Description.get -> string?
+OfficeIMO.Word.WordBuildingBlock.Gallery.get -> OfficeIMO.Word.WordBuildingBlockGallery
+OfficeIMO.Word.WordBuildingBlock.Id.get -> System.Guid?
+OfficeIMO.Word.WordBuildingBlock.InsertAfter(OfficeIMO.Word.WordParagraph! paragraph) -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.WordParagraph!>!
+OfficeIMO.Word.WordBuildingBlock.Name.get -> string!
+OfficeIMO.Word.WordBuildingBlock.Remove() -> void
+OfficeIMO.Word.WordBuildingBlock.Text.get -> string!
+OfficeIMO.Word.WordBuildingBlockGallery
+OfficeIMO.Word.WordBuildingBlockGallery.AutoText = 0 -> OfficeIMO.Word.WordBuildingBlockGallery
+OfficeIMO.Word.WordBuildingBlockGallery.Bibliographies = 11 -> OfficeIMO.Word.WordBuildingBlockGallery
+OfficeIMO.Word.WordBuildingBlockGallery.CoverPages = 2 -> OfficeIMO.Word.WordBuildingBlockGallery
+OfficeIMO.Word.WordBuildingBlockGallery.Equations = 9 -> OfficeIMO.Word.WordBuildingBlockGallery
+OfficeIMO.Word.WordBuildingBlockGallery.Footers = 4 -> OfficeIMO.Word.WordBuildingBlockGallery
+OfficeIMO.Word.WordBuildingBlockGallery.Headers = 3 -> OfficeIMO.Word.WordBuildingBlockGallery
+OfficeIMO.Word.WordBuildingBlockGallery.Other = 13 -> OfficeIMO.Word.WordBuildingBlockGallery
+OfficeIMO.Word.WordBuildingBlockGallery.PageNumbers = 5 -> OfficeIMO.Word.WordBuildingBlockGallery
+OfficeIMO.Word.WordBuildingBlockGallery.Placeholder = 12 -> OfficeIMO.Word.WordBuildingBlockGallery
+OfficeIMO.Word.WordBuildingBlockGallery.QuickParts = 1 -> OfficeIMO.Word.WordBuildingBlockGallery
+OfficeIMO.Word.WordBuildingBlockGallery.Tables = 6 -> OfficeIMO.Word.WordBuildingBlockGallery
+OfficeIMO.Word.WordBuildingBlockGallery.TablesOfContents = 10 -> OfficeIMO.Word.WordBuildingBlockGallery
+OfficeIMO.Word.WordBuildingBlockGallery.TextBoxes = 7 -> OfficeIMO.Word.WordBuildingBlockGallery
+OfficeIMO.Word.WordBuildingBlockGallery.Watermarks = 8 -> OfficeIMO.Word.WordBuildingBlockGallery
+OfficeIMO.Word.WordBuildingBlocks
+OfficeIMO.Word.WordBuildingBlocks.Add(string! name, OfficeIMO.Word.WordBuildingBlockGallery gallery, System.Collections.Generic.IEnumerable<OfficeIMO.Word.WordElement!>! content, string! category = "General", string? description = null) -> OfficeIMO.Word.WordBuildingBlock!
+OfficeIMO.Word.WordBuildingBlocks.Count.get -> int
+OfficeIMO.Word.WordBuildingBlocks.Find(string! name, OfficeIMO.Word.WordBuildingBlockGallery? gallery = null) -> OfficeIMO.Word.WordBuildingBlock?
+OfficeIMO.Word.WordBuildingBlocks.GetEnumerator() -> System.Collections.Generic.IEnumerator<OfficeIMO.Word.WordBuildingBlock!>!
+OfficeIMO.Word.WordBuildingBlocks.this[int index].get -> OfficeIMO.Word.WordBuildingBlock!
+OfficeIMO.Word.WordCaptionOptions
+OfficeIMO.Word.WordCaptionOptions.ChapterHeadingLevel.get -> int?
+OfficeIMO.Word.WordCaptionOptions.ChapterHeadingLevel.set -> void
+OfficeIMO.Word.WordCaptionOptions.ChapterSeparator.get -> string!
+OfficeIMO.Word.WordCaptionOptions.ChapterSeparator.set -> void
+OfficeIMO.Word.WordCaptionOptions.Label.get -> string?
+OfficeIMO.Word.WordCaptionOptions.Label.set -> void
+OfficeIMO.Word.WordCaptionOptions.Position.get -> OfficeIMO.Word.WordCaptionPosition?
+OfficeIMO.Word.WordCaptionOptions.Position.set -> void
+OfficeIMO.Word.WordCaptionOptions.Text.get -> string?
+OfficeIMO.Word.WordCaptionOptions.Text.set -> void
+OfficeIMO.Word.WordCaptionOptions.TextSeparator.get -> string!
+OfficeIMO.Word.WordCaptionOptions.TextSeparator.set -> void
+OfficeIMO.Word.WordCaptionOptions.WordCaptionOptions() -> void
+OfficeIMO.Word.WordCaptionOptionsFluent
+OfficeIMO.Word.WordCaptionPosition
+OfficeIMO.Word.WordCaptionPosition.Above = 0 -> OfficeIMO.Word.WordCaptionPosition
+OfficeIMO.Word.WordCaptionPosition.Below = 1 -> OfficeIMO.Word.WordCaptionPosition
+OfficeIMO.Word.WordCommentAuthor
+OfficeIMO.Word.WordCommentAuthor.Name.get -> string!
+OfficeIMO.Word.WordCommentAuthor.ProviderId.get -> string?
+OfficeIMO.Word.WordCommentAuthor.UserId.get -> string?
 *REMOVED*OfficeIMO.Word.WordComparisonOptions.RevisionAuthor.get -> string!
 OfficeIMO.Word.WordComparisonOptions.RevisionAuthor.get -> string?
-*REMOVED*static OfficeIMO.Word.WordComparisonOptionsFluent.RevisionAuthor(this OfficeIMO.Word.WordComparisonOptions! wordComparisonOptions, string! value) -> OfficeIMO.Word.WordComparisonOptions!
-static OfficeIMO.Word.WordComparisonOptionsFluent.RevisionAuthor(this OfficeIMO.Word.WordComparisonOptions! wordComparisonOptions, string? value) -> OfficeIMO.Word.WordComparisonOptions!
+OfficeIMO.Word.WordCustomXmlPart
+OfficeIMO.Word.WordCustomXmlPart.RootNamespace.get -> string?
+OfficeIMO.Word.WordCustomXmlPart.SchemaReferences.get -> System.Collections.Generic.IReadOnlyList<string!>!
+OfficeIMO.Word.WordCustomXmlPart.StoreItemId.get -> string?
+OfficeIMO.Word.WordCustomXmlPart.Xml.get -> string!
+OfficeIMO.Word.WordCustomXmlPart.Xml.set -> void
+OfficeIMO.Word.WordDocument.AddCaption(OfficeIMO.Word.WordElement! target, OfficeIMO.Word.WordCaptionOptions? options = null) -> OfficeIMO.Word.WordParagraph!
+OfficeIMO.Word.WordDocument.AddCustomXmlPart(string! xml) -> OfficeIMO.Word.WordCustomXmlPart!
+OfficeIMO.Word.WordDocument.BuildingBlocks.get -> OfficeIMO.Word.WordBuildingBlocks!
+OfficeIMO.Word.WordDocument.CommentAuthors.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.WordCommentAuthor!>!
+OfficeIMO.Word.WordDocument.CustomXmlParts.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.WordCustomXmlPart!>!
+OfficeIMO.Word.WordDocument.EditableRegions.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.WordEditableRegion!>!
+OfficeIMO.Word.WordDocument.FormFields.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.WordFormField!>!
+OfficeIMO.Word.WordDocument.GetCustomXmlPart(string! storeItemIdOrNamespace) -> OfficeIMO.Word.WordCustomXmlPart?
+*REMOVED*OfficeIMO.Word.WordDocument.GetDocumentVariables() -> System.Collections.Generic.IReadOnlyDictionary<string!, string!>!
+OfficeIMO.Word.WordDocument.GetFormField(string! name) -> OfficeIMO.Word.WordFormField?
+*REMOVED*OfficeIMO.Word.WordDocument.InspectReview() -> OfficeIMO.Word.WordReviewInfo!
+*REMOVED*OfficeIMO.Word.WordDocument.InspectReview(System.Threading.CancellationToken cancellationToken) -> OfficeIMO.Word.WordReviewInfo!
+OfficeIMO.Word.WordDocument.InspectReview(System.Threading.CancellationToken cancellationToken, params OfficeIMO.Word.WordRevisionOperationReport![]! actions) -> OfficeIMO.Word.WordReviewReport!
+OfficeIMO.Word.WordDocument.InspectReview(params OfficeIMO.Word.WordRevisionOperationReport![]! actions) -> OfficeIMO.Word.WordReviewReport!
+*REMOVED*OfficeIMO.Word.WordDocument.InspectReviewReport(params OfficeIMO.Word.WordRevisionOperationReport![]! actions) -> OfficeIMO.Word.WordReviewReport!
 OfficeIMO.Word.WordDocument.PackageParts.get -> OfficeIMO.Word.WordPackageParts!
-OfficeIMO.Word.WordPackageParts
-OfficeIMO.Word.WordPackageParts.Add(string! uri, string! contentType, byte[]! content, string! relationshipType, string? sourceUri = null) -> OfficeIMO.Word.WordPackageRelationship!
-OfficeIMO.Word.WordPackageParts.Contains(string! uri) -> bool
-OfficeIMO.Word.WordPackageParts.Count.get -> int
-OfficeIMO.Word.WordPackageParts.GetEnumerator() -> System.Collections.Generic.IEnumerator<OfficeIMO.Word.WordPackagePart!>!
-OfficeIMO.Word.WordPackageParts.Relationships.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.WordPackageRelationship!>!
-OfficeIMO.Word.WordPackageParts.this[string! uri].get -> OfficeIMO.Word.WordPackagePart!
-OfficeIMO.Word.WordPackagePart
-OfficeIMO.Word.WordPackagePart.ContentType.get -> string!
-OfficeIMO.Word.WordPackagePart.ReadBytes() -> byte[]!
-OfficeIMO.Word.WordPackagePart.ReadXml() -> string!
-OfficeIMO.Word.WordPackagePart.Relationships.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.WordPackageRelationship!>!
-OfficeIMO.Word.WordPackagePart.ReplaceBytes(byte[]! content) -> void
-OfficeIMO.Word.WordPackagePart.ReplaceXml(string! xml) -> void
-OfficeIMO.Word.WordPackagePart.Uri.get -> string!
-override OfficeIMO.Word.WordPackagePart.ToString() -> string!
-OfficeIMO.Word.WordPackageRelationship
-OfficeIMO.Word.WordPackageRelationship.Id.get -> string!
-OfficeIMO.Word.WordPackageRelationship.IsExternal.get -> bool
-OfficeIMO.Word.WordPackageRelationship.Target.get -> string!
-OfficeIMO.Word.WordPackageRelationship.TargetUri.get -> string?
-OfficeIMO.Word.WordPackageRelationship.Type.get -> string!
-override OfficeIMO.Word.WordPackageRelationship.ToString() -> string!
+OfficeIMO.Word.WordDocument.RevisionAuthor.get -> string!
+OfficeIMO.Word.WordDocument.RevisionAuthor.set -> void
+OfficeIMO.Word.WordDocument.SetCommentAuthor(string! name, string! userId, string! providerId = "AD") -> void
+*REMOVED*OfficeIMO.Word.WordDocument.UpdateFields() -> void
+*REMOVED*OfficeIMO.Word.WordDocument.UpdateFields(OfficeIMO.Word.WordFieldUpdateOptions! options) -> void
+OfficeIMO.Word.WordDocument.UpdateFields(OfficeIMO.Word.WordFieldUpdateOptions? options = null) -> OfficeIMO.Word.WordFieldUpdateReport!
+*REMOVED*OfficeIMO.Word.WordDocument.UpdateFieldsAndGetReport() -> OfficeIMO.Word.WordFieldUpdateReport!
+*REMOVED*OfficeIMO.Word.WordDocument.UpdateFieldsAndGetReport(OfficeIMO.Word.WordFieldUpdateOptions! options) -> OfficeIMO.Word.WordFieldUpdateReport!
+OfficeIMO.Word.WordDocumentScope.RevisionAuthor(string! value) -> OfficeIMO.Word.WordDocumentScope!
+OfficeIMO.Word.WordEditableRegion
+OfficeIMO.Word.WordEditableRegion.Editor.get -> string?
+OfficeIMO.Word.WordEditableRegion.EditorGroup.get -> string?
+OfficeIMO.Word.WordEditableRegion.GetRange() -> OfficeIMO.Word.WordRange!
+OfficeIMO.Word.WordEditableRegion.Id.get -> string?
+OfficeIMO.Word.WordEditableRegion.IsEditableByEveryone.get -> bool
+OfficeIMO.Word.WordEditableRegion.Remove() -> void
+OfficeIMO.Word.WordEditableRegion.Text.get -> string!
+OfficeIMO.Word.WordEffectiveFormatting
+OfficeIMO.Word.WordEffectiveFormatting.Alignment.get -> OfficeIMO.Word.WordParagraphAlignment?
+OfficeIMO.Word.WordEffectiveFormatting.Bold.get -> bool
+OfficeIMO.Word.WordEffectiveFormatting.Caps.get -> OfficeIMO.Word.WordCapsStyle
+OfficeIMO.Word.WordEffectiveFormatting.CharacterSpacing.get -> OfficeIMO.OfficeLength?
+OfficeIMO.Word.WordEffectiveFormatting.Color.get -> OfficeIMO.OfficeColor?
+OfficeIMO.Word.WordEffectiveFormatting.DoubleStrike.get -> bool
+OfficeIMO.Word.WordEffectiveFormatting.FirstLineIndentation.get -> OfficeIMO.OfficeLength?
+OfficeIMO.Word.WordEffectiveFormatting.FontFamily.get -> string?
+OfficeIMO.Word.WordEffectiveFormatting.FontSize.get -> OfficeIMO.OfficeLength?
+OfficeIMO.Word.WordEffectiveFormatting.HangingIndentation.get -> OfficeIMO.OfficeLength?
+OfficeIMO.Word.WordEffectiveFormatting.Hidden.get -> bool
+OfficeIMO.Word.WordEffectiveFormatting.Highlight.get -> OfficeIMO.Word.WordHighlightColor?
+OfficeIMO.Word.WordEffectiveFormatting.IndentationAfter.get -> OfficeIMO.OfficeLength?
+OfficeIMO.Word.WordEffectiveFormatting.IndentationBefore.get -> OfficeIMO.OfficeLength?
+OfficeIMO.Word.WordEffectiveFormatting.Italic.get -> bool
+OfficeIMO.Word.WordEffectiveFormatting.KeepLinesTogether.get -> bool
+OfficeIMO.Word.WordEffectiveFormatting.KeepWithNext.get -> bool
+OfficeIMO.Word.WordEffectiveFormatting.LineSpacing.get -> OfficeIMO.Word.WordLineSpacing?
+OfficeIMO.Word.WordEffectiveFormatting.OutlineLevel.get -> int?
+OfficeIMO.Word.WordEffectiveFormatting.PageBreakBefore.get -> bool
+OfficeIMO.Word.WordEffectiveFormatting.SpacingAfter.get -> OfficeIMO.OfficeLength?
+OfficeIMO.Word.WordEffectiveFormatting.SpacingBefore.get -> OfficeIMO.OfficeLength?
+OfficeIMO.Word.WordEffectiveFormatting.Strike.get -> bool
+OfficeIMO.Word.WordEffectiveFormatting.Underline.get -> OfficeIMO.Word.WordUnderlineStyle?
+OfficeIMO.Word.WordEffectiveFormatting.VerticalTextPosition.get -> OfficeIMO.Word.WordVerticalTextPosition?
+OfficeIMO.Word.WordFormField
+OfficeIMO.Word.WordFormField.CalculateOnExit.get -> bool
+OfficeIMO.Word.WordFormField.CalculateOnExit.set -> void
+OfficeIMO.Word.WordFormField.CheckBoxSize.get -> OfficeIMO.OfficeLength?
+OfficeIMO.Word.WordFormField.CheckBoxSize.set -> void
+OfficeIMO.Word.WordFormField.Checked.get -> bool
+OfficeIMO.Word.WordFormField.Checked.set -> void
+OfficeIMO.Word.WordFormField.DefaultChecked.get -> bool
+OfficeIMO.Word.WordFormField.DefaultChecked.set -> void
+OfficeIMO.Word.WordFormField.DefaultIndex.get -> int
+OfficeIMO.Word.WordFormField.DefaultIndex.set -> void
+OfficeIMO.Word.WordFormField.DefaultText.get -> string?
+OfficeIMO.Word.WordFormField.DefaultText.set -> void
+OfficeIMO.Word.WordFormField.Enabled.get -> bool
+OfficeIMO.Word.WordFormField.Enabled.set -> void
+OfficeIMO.Word.WordFormField.Field.get -> OfficeIMO.Word.WordField!
+OfficeIMO.Word.WordFormField.Items.get -> System.Collections.Generic.IReadOnlyList<string!>!
+OfficeIMO.Word.WordFormField.Items.set -> void
+OfficeIMO.Word.WordFormField.MaxLength.get -> int
+OfficeIMO.Word.WordFormField.MaxLength.set -> void
+OfficeIMO.Word.WordFormField.Name.get -> string?
+OfficeIMO.Word.WordFormField.Name.set -> void
+OfficeIMO.Word.WordFormField.Remove() -> void
+OfficeIMO.Word.WordFormField.SelectedIndex.get -> int
+OfficeIMO.Word.WordFormField.SelectedIndex.set -> void
+OfficeIMO.Word.WordFormField.SelectedItem.get -> string?
+OfficeIMO.Word.WordFormField.Text.get -> string!
+OfficeIMO.Word.WordFormField.Text.set -> void
+OfficeIMO.Word.WordFormField.TextFormat.get -> string?
+OfficeIMO.Word.WordFormField.TextFormat.set -> void
+OfficeIMO.Word.WordFormField.TextType.get -> OfficeIMO.Word.WordFormFieldTextType
+OfficeIMO.Word.WordFormField.TextType.set -> void
+OfficeIMO.Word.WordFormField.Type.get -> OfficeIMO.Word.WordFormFieldType
+OfficeIMO.Word.WordFormFieldTextType
+OfficeIMO.Word.WordFormFieldTextType.Calculated = 5 -> OfficeIMO.Word.WordFormFieldTextType
+OfficeIMO.Word.WordFormFieldTextType.CurrentDate = 3 -> OfficeIMO.Word.WordFormFieldTextType
+OfficeIMO.Word.WordFormFieldTextType.CurrentTime = 4 -> OfficeIMO.Word.WordFormFieldTextType
+OfficeIMO.Word.WordFormFieldTextType.Date = 2 -> OfficeIMO.Word.WordFormFieldTextType
+OfficeIMO.Word.WordFormFieldTextType.Number = 1 -> OfficeIMO.Word.WordFormFieldTextType
+OfficeIMO.Word.WordFormFieldTextType.Regular = 0 -> OfficeIMO.Word.WordFormFieldTextType
+OfficeIMO.Word.WordFormFieldType
+OfficeIMO.Word.WordFormFieldType.CheckBox = 1 -> OfficeIMO.Word.WordFormFieldType
+OfficeIMO.Word.WordFormFieldType.DropDown = 2 -> OfficeIMO.Word.WordFormFieldType
+OfficeIMO.Word.WordFormFieldType.Text = 0 -> OfficeIMO.Word.WordFormFieldType
 OfficeIMO.Word.WordImage.ReplaceImage(System.IO.Stream! imageStream, string! fileName) -> void
 OfficeIMO.Word.WordImage.ReplaceImage(string! filePath) -> void
-OfficeIMO.Word.WordPageSetup.IsFooterLinkedToPrevious(OfficeIMO.Word.WordHeaderFooterType type) -> bool
-OfficeIMO.Word.WordPageSetup.IsHeaderLinkedToPrevious(OfficeIMO.Word.WordHeaderFooterType type) -> bool
-OfficeIMO.Word.WordPageSetup.LinkFooterToPrevious(OfficeIMO.Word.WordHeaderFooterType type, bool linked = true) -> void
-OfficeIMO.Word.WordPageSetup.LinkHeaderToPrevious(OfficeIMO.Word.WordHeaderFooterType type, bool linked = true) -> void
 OfficeIMO.Word.WordLineNumberRestart
 OfficeIMO.Word.WordLineNumberRestart.Continuous = 2 -> OfficeIMO.Word.WordLineNumberRestart
 OfficeIMO.Word.WordLineNumberRestart.NewPage = 0 -> OfficeIMO.Word.WordLineNumberRestart
 OfficeIMO.Word.WordLineNumberRestart.NewSection = 1 -> OfficeIMO.Word.WordLineNumberRestart
-OfficeIMO.Word.WordSectionVerticalAlignment
-OfficeIMO.Word.WordSectionVerticalAlignment.Bottom = 3 -> OfficeIMO.Word.WordSectionVerticalAlignment
-OfficeIMO.Word.WordSectionVerticalAlignment.Center = 1 -> OfficeIMO.Word.WordSectionVerticalAlignment
-OfficeIMO.Word.WordSectionVerticalAlignment.Justified = 2 -> OfficeIMO.Word.WordSectionVerticalAlignment
-OfficeIMO.Word.WordSectionVerticalAlignment.Top = 0 -> OfficeIMO.Word.WordSectionVerticalAlignment
 OfficeIMO.Word.WordLineNumbering
 OfficeIMO.Word.WordLineNumbering.CountBy.get -> int
 OfficeIMO.Word.WordLineNumbering.CountBy.set -> void
@@ -53,273 +198,48 @@ OfficeIMO.Word.WordLineNumbering.Restart.get -> OfficeIMO.Word.WordLineNumberRes
 OfficeIMO.Word.WordLineNumbering.Restart.set -> void
 OfficeIMO.Word.WordLineNumbering.Start.get -> int
 OfficeIMO.Word.WordLineNumbering.Start.set -> void
-OfficeIMO.Word.WordSection.LineNumbering.get -> OfficeIMO.Word.WordLineNumbering!
-OfficeIMO.Word.WordSection.VerticalAlignment.get -> OfficeIMO.Word.WordSectionVerticalAlignment
-OfficeIMO.Word.WordSection.VerticalAlignment.set -> void
-OfficeIMO.Word.WordSettings.AutoHyphenation.get -> bool
-OfficeIMO.Word.WordSettings.AutoHyphenation.set -> void
-OfficeIMO.Word.WordSettings.ConsecutiveHyphenLimit.get -> int?
-OfficeIMO.Word.WordSettings.ConsecutiveHyphenLimit.set -> void
-OfficeIMO.Word.WordSettings.DoNotHyphenateCaps.get -> bool
-OfficeIMO.Word.WordSettings.DoNotHyphenateCaps.set -> void
-OfficeIMO.Word.WordSettings.HyphenationZone.get -> OfficeIMO.OfficeLength?
-OfficeIMO.Word.WordSettings.HyphenationZone.set -> void
-OfficeIMO.Word.WordSettings.AttachedTemplate.get -> string?
-OfficeIMO.Word.WordSettings.AttachedTemplate.set -> void
-OfficeIMO.Word.WordSettings.LinkStyles.get -> bool
-OfficeIMO.Word.WordSettings.LinkStyles.set -> void
-OfficeIMO.Word.WordDocument.BuildingBlocks.get -> OfficeIMO.Word.WordBuildingBlocks!
-OfficeIMO.Word.WordBuildingBlockGallery
-OfficeIMO.Word.WordBuildingBlockGallery.AutoText = 0 -> OfficeIMO.Word.WordBuildingBlockGallery
-OfficeIMO.Word.WordBuildingBlockGallery.QuickParts = 1 -> OfficeIMO.Word.WordBuildingBlockGallery
-OfficeIMO.Word.WordBuildingBlockGallery.CoverPages = 2 -> OfficeIMO.Word.WordBuildingBlockGallery
-OfficeIMO.Word.WordBuildingBlockGallery.Headers = 3 -> OfficeIMO.Word.WordBuildingBlockGallery
-OfficeIMO.Word.WordBuildingBlockGallery.Footers = 4 -> OfficeIMO.Word.WordBuildingBlockGallery
-OfficeIMO.Word.WordBuildingBlockGallery.PageNumbers = 5 -> OfficeIMO.Word.WordBuildingBlockGallery
-OfficeIMO.Word.WordBuildingBlockGallery.Tables = 6 -> OfficeIMO.Word.WordBuildingBlockGallery
-OfficeIMO.Word.WordBuildingBlockGallery.TextBoxes = 7 -> OfficeIMO.Word.WordBuildingBlockGallery
-OfficeIMO.Word.WordBuildingBlockGallery.Watermarks = 8 -> OfficeIMO.Word.WordBuildingBlockGallery
-OfficeIMO.Word.WordBuildingBlockGallery.Equations = 9 -> OfficeIMO.Word.WordBuildingBlockGallery
-OfficeIMO.Word.WordBuildingBlockGallery.TablesOfContents = 10 -> OfficeIMO.Word.WordBuildingBlockGallery
-OfficeIMO.Word.WordBuildingBlockGallery.Bibliographies = 11 -> OfficeIMO.Word.WordBuildingBlockGallery
-OfficeIMO.Word.WordBuildingBlockGallery.Placeholder = 12 -> OfficeIMO.Word.WordBuildingBlockGallery
-OfficeIMO.Word.WordBuildingBlockGallery.Other = 13 -> OfficeIMO.Word.WordBuildingBlockGallery
-OfficeIMO.Word.WordBuildingBlocks
-OfficeIMO.Word.WordBuildingBlocks.Add(string! name, OfficeIMO.Word.WordBuildingBlockGallery gallery, System.Collections.Generic.IEnumerable<OfficeIMO.Word.WordElement!>! content, string! category = "General", string? description = null) -> OfficeIMO.Word.WordBuildingBlock!
-OfficeIMO.Word.WordBuildingBlocks.Count.get -> int
-OfficeIMO.Word.WordBuildingBlocks.Find(string! name, OfficeIMO.Word.WordBuildingBlockGallery? gallery = null) -> OfficeIMO.Word.WordBuildingBlock?
-OfficeIMO.Word.WordBuildingBlocks.GetEnumerator() -> System.Collections.Generic.IEnumerator<OfficeIMO.Word.WordBuildingBlock!>!
-OfficeIMO.Word.WordBuildingBlocks.this[int index].get -> OfficeIMO.Word.WordBuildingBlock!
-OfficeIMO.Word.WordBuildingBlock
-OfficeIMO.Word.WordBuildingBlock.Category.get -> string!
-OfficeIMO.Word.WordBuildingBlock.Description.get -> string?
-OfficeIMO.Word.WordBuildingBlock.Gallery.get -> OfficeIMO.Word.WordBuildingBlockGallery
-OfficeIMO.Word.WordBuildingBlock.Id.get -> System.Guid?
-OfficeIMO.Word.WordBuildingBlock.InsertAfter(OfficeIMO.Word.WordParagraph! paragraph) -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.WordParagraph!>!
-OfficeIMO.Word.WordBuildingBlock.Name.get -> string!
-OfficeIMO.Word.WordBuildingBlock.Remove() -> void
-OfficeIMO.Word.WordBuildingBlock.Text.get -> string!
-OfficeIMO.Word.WordCommentAuthor
-OfficeIMO.Word.WordCommentAuthor.Name.get -> string!
-OfficeIMO.Word.WordCommentAuthor.ProviderId.get -> string?
-OfficeIMO.Word.WordCommentAuthor.UserId.get -> string?
-OfficeIMO.Word.WordDocument.CommentAuthors.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.WordCommentAuthor!>!
-OfficeIMO.Word.WordDocument.SetCommentAuthor(string! name, string! userId, string! providerId = "AD") -> void
 OfficeIMO.Word.WordLineNumberingFluent
-static OfficeIMO.Word.WordLineNumberingFluent.Enabled(this OfficeIMO.Word.WordLineNumbering! wordLineNumbering, bool value = true) -> OfficeIMO.Word.WordLineNumbering!
-static OfficeIMO.Word.WordLineNumberingFluent.CountBy(this OfficeIMO.Word.WordLineNumbering! wordLineNumbering, int value) -> OfficeIMO.Word.WordLineNumbering!
-static OfficeIMO.Word.WordLineNumberingFluent.Start(this OfficeIMO.Word.WordLineNumbering! wordLineNumbering, int value) -> OfficeIMO.Word.WordLineNumbering!
-static OfficeIMO.Word.WordLineNumberingFluent.Distance(this OfficeIMO.Word.WordLineNumbering! wordLineNumbering, OfficeIMO.OfficeLength? value) -> OfficeIMO.Word.WordLineNumbering!
-static OfficeIMO.Word.WordLineNumberingFluent.Restart(this OfficeIMO.Word.WordLineNumbering! wordLineNumbering, OfficeIMO.Word.WordLineNumberRestart value) -> OfficeIMO.Word.WordLineNumbering!
-static OfficeIMO.Word.WordSectionFluent.LineNumbering(this OfficeIMO.Word.WordSection! wordSection, System.Action<OfficeIMO.Word.WordLineNumbering!>! configure) -> OfficeIMO.Word.WordSection!
-static OfficeIMO.Word.WordSectionFluent.VerticalAlignment(this OfficeIMO.Word.WordSection! wordSection, OfficeIMO.Word.WordSectionVerticalAlignment value) -> OfficeIMO.Word.WordSection!
-OfficeIMO.Word.WordSectionScope.LineNumbering(System.Action<OfficeIMO.Word.WordLineNumbering!>! configure) -> OfficeIMO.Word.WordSectionScope!
-OfficeIMO.Word.WordSectionScope.VerticalAlignment(OfficeIMO.Word.WordSectionVerticalAlignment value) -> OfficeIMO.Word.WordSectionScope!
-static OfficeIMO.Word.WordSettingsFluent.AutoHyphenation(this OfficeIMO.Word.WordSettings! wordSettings, bool value = true) -> OfficeIMO.Word.WordSettings!
-static OfficeIMO.Word.WordSettingsFluent.HyphenationZone(this OfficeIMO.Word.WordSettings! wordSettings, OfficeIMO.OfficeLength? value) -> OfficeIMO.Word.WordSettings!
-static OfficeIMO.Word.WordSettingsFluent.ConsecutiveHyphenLimit(this OfficeIMO.Word.WordSettings! wordSettings, int? value) -> OfficeIMO.Word.WordSettings!
-static OfficeIMO.Word.WordSettingsFluent.DoNotHyphenateCaps(this OfficeIMO.Word.WordSettings! wordSettings, bool value = true) -> OfficeIMO.Word.WordSettings!
-static OfficeIMO.Word.WordSettingsFluent.AttachedTemplate(this OfficeIMO.Word.WordSettings! wordSettings, string? value) -> OfficeIMO.Word.WordSettings!
-static OfficeIMO.Word.WordSettingsFluent.LinkStyles(this OfficeIMO.Word.WordSettings! wordSettings, bool value = true) -> OfficeIMO.Word.WordSettings!
-OfficeIMO.Word.WordEffectiveFormatting
-OfficeIMO.Word.WordParagraph.EffectiveFormatting.get -> OfficeIMO.Word.WordEffectiveFormatting!
-OfficeIMO.Word.WordEffectiveFormatting.FontFamily.get -> string?
-OfficeIMO.Word.WordEffectiveFormatting.FontSize.get -> OfficeIMO.OfficeLength?
-OfficeIMO.Word.WordEffectiveFormatting.Bold.get -> bool
-OfficeIMO.Word.WordEffectiveFormatting.Italic.get -> bool
-OfficeIMO.Word.WordEffectiveFormatting.Underline.get -> OfficeIMO.Word.WordUnderlineStyle?
-OfficeIMO.Word.WordEffectiveFormatting.Strike.get -> bool
-OfficeIMO.Word.WordEffectiveFormatting.DoubleStrike.get -> bool
-OfficeIMO.Word.WordEffectiveFormatting.Hidden.get -> bool
-OfficeIMO.Word.WordEffectiveFormatting.Caps.get -> OfficeIMO.Word.WordCapsStyle
-OfficeIMO.Word.WordEffectiveFormatting.Color.get -> OfficeIMO.OfficeColor?
-OfficeIMO.Word.WordEffectiveFormatting.Highlight.get -> OfficeIMO.Word.WordHighlightColor?
-OfficeIMO.Word.WordEffectiveFormatting.VerticalTextPosition.get -> OfficeIMO.Word.WordVerticalTextPosition?
-OfficeIMO.Word.WordEffectiveFormatting.CharacterSpacing.get -> OfficeIMO.OfficeLength?
-OfficeIMO.Word.WordEffectiveFormatting.Alignment.get -> OfficeIMO.Word.WordParagraphAlignment?
-OfficeIMO.Word.WordEffectiveFormatting.SpacingBefore.get -> OfficeIMO.OfficeLength?
-OfficeIMO.Word.WordEffectiveFormatting.SpacingAfter.get -> OfficeIMO.OfficeLength?
-OfficeIMO.Word.WordEffectiveFormatting.LineSpacing.get -> OfficeIMO.Word.WordLineSpacing?
-OfficeIMO.Word.WordEffectiveFormatting.IndentationBefore.get -> OfficeIMO.OfficeLength?
-OfficeIMO.Word.WordEffectiveFormatting.IndentationAfter.get -> OfficeIMO.OfficeLength?
-OfficeIMO.Word.WordEffectiveFormatting.FirstLineIndentation.get -> OfficeIMO.OfficeLength?
-OfficeIMO.Word.WordEffectiveFormatting.HangingIndentation.get -> OfficeIMO.OfficeLength?
-OfficeIMO.Word.WordEffectiveFormatting.KeepWithNext.get -> bool
-OfficeIMO.Word.WordEffectiveFormatting.KeepLinesTogether.get -> bool
-OfficeIMO.Word.WordEffectiveFormatting.PageBreakBefore.get -> bool
-OfficeIMO.Word.WordEffectiveFormatting.OutlineLevel.get -> int?
-OfficeIMO.Word.WordTextWarp
-OfficeIMO.Word.WordTextWarp.None = 0 -> OfficeIMO.Word.WordTextWarp
-OfficeIMO.Word.WordTextWarp.ArchUp = 1 -> OfficeIMO.Word.WordTextWarp
-OfficeIMO.Word.WordTextWarp.ArchDown = 2 -> OfficeIMO.Word.WordTextWarp
-OfficeIMO.Word.WordTextWarp.Circle = 3 -> OfficeIMO.Word.WordTextWarp
-OfficeIMO.Word.WordTextWarp.Wave = 4 -> OfficeIMO.Word.WordTextWarp
-OfficeIMO.Word.WordTextWarp.Chevron = 5 -> OfficeIMO.Word.WordTextWarp
-OfficeIMO.Word.WordTextWarp.Inflate = 6 -> OfficeIMO.Word.WordTextWarp
-OfficeIMO.Word.WordTextWarp.Deflate = 7 -> OfficeIMO.Word.WordTextWarp
-OfficeIMO.Word.WordTextWarp.SlantUp = 8 -> OfficeIMO.Word.WordTextWarp
-OfficeIMO.Word.WordTextWarp.SlantDown = 9 -> OfficeIMO.Word.WordTextWarp
-OfficeIMO.Word.WordTextWarp.Triangle = 10 -> OfficeIMO.Word.WordTextWarp
-OfficeIMO.Word.WordTextWarp.Button = 11 -> OfficeIMO.Word.WordTextWarp
-OfficeIMO.Word.WordArtOptions
-OfficeIMO.Word.WordArtOptions.WordArtOptions() -> void
-OfficeIMO.Word.WordArtOptions.FillColor.get -> OfficeIMO.OfficeColor?
-OfficeIMO.Word.WordArtOptions.FillColor.set -> void
-OfficeIMO.Word.WordArtOptions.OutlineColor.get -> OfficeIMO.OfficeColor?
-OfficeIMO.Word.WordArtOptions.OutlineColor.set -> void
-OfficeIMO.Word.WordArtOptions.OutlineWidth.get -> OfficeIMO.OfficeLength
-OfficeIMO.Word.WordArtOptions.OutlineWidth.set -> void
-OfficeIMO.Word.WordArtOptions.Shadow.get -> bool
-OfficeIMO.Word.WordArtOptions.Shadow.set -> void
-OfficeIMO.Word.WordArtOptions.Warp.get -> OfficeIMO.Word.WordTextWarp
-OfficeIMO.Word.WordArtOptions.Warp.set -> void
-OfficeIMO.Word.WordArtOptions.FontSize.get -> int
-OfficeIMO.Word.WordArtOptions.FontSize.set -> void
-OfficeIMO.Word.WordArtOptions.FontFamily.get -> string?
-OfficeIMO.Word.WordArtOptions.FontFamily.set -> void
-OfficeIMO.Word.WordArtOptions.Bold.get -> bool
-OfficeIMO.Word.WordArtOptions.Bold.set -> void
-OfficeIMO.Word.WordTextBox.TextWarp.get -> OfficeIMO.Word.WordTextWarp
-OfficeIMO.Word.WordTextBox.TextWarp.set -> void
-OfficeIMO.Word.WordParagraph.AddWordArt(string! text, OfficeIMO.Word.WordArtOptions? options = null) -> OfficeIMO.Word.WordTextBox!
-OfficeIMO.Word.WordTextBoxScope.TextWarp(OfficeIMO.Word.WordTextWarp value) -> OfficeIMO.Word.WordTextBoxScope!
-static OfficeIMO.Word.WordTextBoxFluent.TextWarp(this OfficeIMO.Word.WordTextBox! wordTextBox, OfficeIMO.Word.WordTextWarp value) -> OfficeIMO.Word.WordTextBox!
-OfficeIMO.Word.WordArtOptionsFluent
-static OfficeIMO.Word.WordArtOptionsFluent.Bold(this OfficeIMO.Word.WordArtOptions! wordArtOptions, bool value = true) -> OfficeIMO.Word.WordArtOptions!
-static OfficeIMO.Word.WordArtOptionsFluent.FillColor(this OfficeIMO.Word.WordArtOptions! wordArtOptions, OfficeIMO.OfficeColor? value) -> OfficeIMO.Word.WordArtOptions!
-static OfficeIMO.Word.WordArtOptionsFluent.FontFamily(this OfficeIMO.Word.WordArtOptions! wordArtOptions, string? value) -> OfficeIMO.Word.WordArtOptions!
-static OfficeIMO.Word.WordArtOptionsFluent.FontSize(this OfficeIMO.Word.WordArtOptions! wordArtOptions, int value) -> OfficeIMO.Word.WordArtOptions!
-static OfficeIMO.Word.WordArtOptionsFluent.OutlineColor(this OfficeIMO.Word.WordArtOptions! wordArtOptions, OfficeIMO.OfficeColor? value) -> OfficeIMO.Word.WordArtOptions!
-static OfficeIMO.Word.WordArtOptionsFluent.OutlineWidth(this OfficeIMO.Word.WordArtOptions! wordArtOptions, OfficeIMO.OfficeLength value) -> OfficeIMO.Word.WordArtOptions!
-static OfficeIMO.Word.WordArtOptionsFluent.Shadow(this OfficeIMO.Word.WordArtOptions! wordArtOptions, bool value = true) -> OfficeIMO.Word.WordArtOptions!
-static OfficeIMO.Word.WordArtOptionsFluent.Warp(this OfficeIMO.Word.WordArtOptions! wordArtOptions, OfficeIMO.Word.WordTextWarp value) -> OfficeIMO.Word.WordArtOptions!
-OfficeIMO.Word.WordDocument.RevisionAuthor.get -> string!
-OfficeIMO.Word.WordDocument.RevisionAuthor.set -> void
-OfficeIMO.Word.WordDocumentScope.RevisionAuthor(string! value) -> OfficeIMO.Word.WordDocumentScope!
-static OfficeIMO.Word.WordDocumentFluent.RevisionAuthor(this OfficeIMO.Word.WordDocument! wordDocument, string! value) -> OfficeIMO.Word.WordDocument!
-OfficeIMO.Word.WordSettings.HasProtectionPassword.get -> bool
-OfficeIMO.Word.WordSettings.VerifyProtectionPassword(string! password) -> bool
-OfficeIMO.Word.WordDocument.EditableRegions.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.WordEditableRegion!>!
-OfficeIMO.Word.WordRange.AddEditableRegion(string? editor = null) -> OfficeIMO.Word.WordEditableRegion!
-OfficeIMO.Word.WordEditableRegion
-OfficeIMO.Word.WordEditableRegion.Id.get -> string?
-OfficeIMO.Word.WordEditableRegion.Editor.get -> string?
-OfficeIMO.Word.WordEditableRegion.EditorGroup.get -> string?
-OfficeIMO.Word.WordEditableRegion.IsEditableByEveryone.get -> bool
-OfficeIMO.Word.WordEditableRegion.Text.get -> string!
-OfficeIMO.Word.WordEditableRegion.GetRange() -> OfficeIMO.Word.WordRange!
-OfficeIMO.Word.WordEditableRegion.Remove() -> void
-OfficeIMO.Word.WordFormFieldType
-OfficeIMO.Word.WordFormFieldType.Text = 0 -> OfficeIMO.Word.WordFormFieldType
-OfficeIMO.Word.WordFormFieldType.CheckBox = 1 -> OfficeIMO.Word.WordFormFieldType
-OfficeIMO.Word.WordFormFieldType.DropDown = 2 -> OfficeIMO.Word.WordFormFieldType
-OfficeIMO.Word.WordFormFieldTextType
-OfficeIMO.Word.WordFormFieldTextType.Regular = 0 -> OfficeIMO.Word.WordFormFieldTextType
-OfficeIMO.Word.WordFormFieldTextType.Number = 1 -> OfficeIMO.Word.WordFormFieldTextType
-OfficeIMO.Word.WordFormFieldTextType.Date = 2 -> OfficeIMO.Word.WordFormFieldTextType
-OfficeIMO.Word.WordFormFieldTextType.CurrentDate = 3 -> OfficeIMO.Word.WordFormFieldTextType
-OfficeIMO.Word.WordFormFieldTextType.CurrentTime = 4 -> OfficeIMO.Word.WordFormFieldTextType
-OfficeIMO.Word.WordFormFieldTextType.Calculated = 5 -> OfficeIMO.Word.WordFormFieldTextType
-OfficeIMO.Word.WordFormField
-OfficeIMO.Word.WordFormField.Type.get -> OfficeIMO.Word.WordFormFieldType
-OfficeIMO.Word.WordFormField.Field.get -> OfficeIMO.Word.WordField!
-OfficeIMO.Word.WordFormField.Name.get -> string?
-OfficeIMO.Word.WordFormField.Name.set -> void
-OfficeIMO.Word.WordFormField.Enabled.get -> bool
-OfficeIMO.Word.WordFormField.Enabled.set -> void
-OfficeIMO.Word.WordFormField.CalculateOnExit.get -> bool
-OfficeIMO.Word.WordFormField.CalculateOnExit.set -> void
-OfficeIMO.Word.WordFormField.TextType.get -> OfficeIMO.Word.WordFormFieldTextType
-OfficeIMO.Word.WordFormField.TextType.set -> void
-OfficeIMO.Word.WordFormField.DefaultText.get -> string?
-OfficeIMO.Word.WordFormField.DefaultText.set -> void
-OfficeIMO.Word.WordFormField.MaxLength.get -> int
-OfficeIMO.Word.WordFormField.MaxLength.set -> void
-OfficeIMO.Word.WordFormField.TextFormat.get -> string?
-OfficeIMO.Word.WordFormField.TextFormat.set -> void
-OfficeIMO.Word.WordFormField.Text.get -> string!
-OfficeIMO.Word.WordFormField.Text.set -> void
-OfficeIMO.Word.WordFormField.Checked.get -> bool
-OfficeIMO.Word.WordFormField.Checked.set -> void
-OfficeIMO.Word.WordFormField.DefaultChecked.get -> bool
-OfficeIMO.Word.WordFormField.DefaultChecked.set -> void
-OfficeIMO.Word.WordFormField.CheckBoxSize.get -> OfficeIMO.OfficeLength?
-OfficeIMO.Word.WordFormField.CheckBoxSize.set -> void
-OfficeIMO.Word.WordFormField.Items.get -> System.Collections.Generic.IReadOnlyList<string!>!
-OfficeIMO.Word.WordFormField.Items.set -> void
-OfficeIMO.Word.WordFormField.SelectedIndex.get -> int
-OfficeIMO.Word.WordFormField.SelectedIndex.set -> void
-OfficeIMO.Word.WordFormField.SelectedItem.get -> string?
-OfficeIMO.Word.WordFormField.DefaultIndex.get -> int
-OfficeIMO.Word.WordFormField.DefaultIndex.set -> void
-OfficeIMO.Word.WordFormField.Remove() -> void
-OfficeIMO.Word.WordDocument.FormFields.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.WordFormField!>!
-OfficeIMO.Word.WordDocument.GetFormField(string! name) -> OfficeIMO.Word.WordFormField?
-OfficeIMO.Word.WordParagraph.AddFormField(OfficeIMO.Word.WordFormFieldType type, string! name) -> OfficeIMO.Word.WordFormField!
-OfficeIMO.Word.WordCustomXmlPart
-OfficeIMO.Word.WordCustomXmlPart.StoreItemId.get -> string?
-OfficeIMO.Word.WordCustomXmlPart.RootNamespace.get -> string?
-OfficeIMO.Word.WordCustomXmlPart.SchemaReferences.get -> System.Collections.Generic.IReadOnlyList<string!>!
-OfficeIMO.Word.WordCustomXmlPart.Xml.get -> string!
-OfficeIMO.Word.WordCustomXmlPart.Xml.set -> void
-OfficeIMO.Word.WordDocument.CustomXmlParts.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.WordCustomXmlPart!>!
-OfficeIMO.Word.WordDocument.AddCustomXmlPart(string! xml) -> OfficeIMO.Word.WordCustomXmlPart!
-OfficeIMO.Word.WordDocument.GetCustomXmlPart(string! storeItemIdOrNamespace) -> OfficeIMO.Word.WordCustomXmlPart?
-OfficeIMO.Word.WordStructuredDocumentTag.DataBindingXPath.get -> string?
-OfficeIMO.Word.WordStructuredDocumentTag.DataBindingPrefixMappings.get -> string?
-OfficeIMO.Word.WordStructuredDocumentTag.DataBindingStoreItemId.get -> string?
-OfficeIMO.Word.WordStructuredDocumentTag.Bind(OfficeIMO.Word.WordCustomXmlPart! part, string! xpath, string? prefixMappings = null) -> OfficeIMO.Word.WordStructuredDocumentTag!
-OfficeIMO.Word.WordStructuredDocumentTag.RemoveDataBinding() -> void
-*REMOVED*OfficeIMO.Word.WordMailMergeTemplateIssueKind.UnsupportedMailMergeControlField = 9 -> OfficeIMO.Word.WordMailMergeTemplateIssueKind
-*REMOVED*OfficeIMO.Word.WordMailMergeTemplateIssueKind.UnsupportedMergeFieldFormatting = 10 -> OfficeIMO.Word.WordMailMergeTemplateIssueKind
-*REMOVED*OfficeIMO.Word.WordMailMergeTemplateIssueKind.MalformedMergeField = 11 -> OfficeIMO.Word.WordMailMergeTemplateIssueKind
-OfficeIMO.Word.WordMailMergeTemplateIssueKind.UnsupportedMergeFieldFormatting = 9 -> OfficeIMO.Word.WordMailMergeTemplateIssueKind
-OfficeIMO.Word.WordMailMergeTemplateIssueKind.MalformedMergeField = 10 -> OfficeIMO.Word.WordMailMergeTemplateIssueKind
-OfficeIMO.Word.WordMailMergeExecutionReport.RecordSkipped.get -> bool
+*REMOVED*OfficeIMO.Word.WordLoadOptions.OpenSettings.get -> OfficeIMO.OfficeOpenXmlLoadSettings?
+*REMOVED*OfficeIMO.Word.WordLoadOptions.OpenSettings.set -> void
+OfficeIMO.Word.WordLoadOptions.PackageOptions.get -> OfficeIMO.OfficeOpenXmlPackageOptions?
+OfficeIMO.Word.WordLoadOptions.PackageOptions.set -> void
 OfficeIMO.Word.WordMailMergeBatchItemResult.RecordCount.get -> int
 OfficeIMO.Word.WordMailMergeBatchResult.SkippedRecordIndexes.get -> System.Collections.Generic.IReadOnlyList<int>!
-OfficeIMO.Word.WordCaptionPosition
-OfficeIMO.Word.WordCaptionPosition.Above = 0 -> OfficeIMO.Word.WordCaptionPosition
-OfficeIMO.Word.WordCaptionPosition.Below = 1 -> OfficeIMO.Word.WordCaptionPosition
-OfficeIMO.Word.WordCaptionOptions
-OfficeIMO.Word.WordCaptionOptions.WordCaptionOptions() -> void
-OfficeIMO.Word.WordCaptionOptions.Label.get -> string?
-OfficeIMO.Word.WordCaptionOptions.Label.set -> void
-OfficeIMO.Word.WordCaptionOptions.Text.get -> string?
-OfficeIMO.Word.WordCaptionOptions.Text.set -> void
-OfficeIMO.Word.WordCaptionOptions.TextSeparator.get -> string!
-OfficeIMO.Word.WordCaptionOptions.TextSeparator.set -> void
-OfficeIMO.Word.WordCaptionOptions.Position.get -> OfficeIMO.Word.WordCaptionPosition?
-OfficeIMO.Word.WordCaptionOptions.Position.set -> void
-OfficeIMO.Word.WordCaptionOptions.ChapterHeadingLevel.get -> int?
-OfficeIMO.Word.WordCaptionOptions.ChapterHeadingLevel.set -> void
-OfficeIMO.Word.WordCaptionOptions.ChapterSeparator.get -> string!
-OfficeIMO.Word.WordCaptionOptions.ChapterSeparator.set -> void
-OfficeIMO.Word.WordDocument.AddCaption(OfficeIMO.Word.WordElement! target, OfficeIMO.Word.WordCaptionOptions? options = null) -> OfficeIMO.Word.WordParagraph!
-OfficeIMO.Word.WordCaptionOptionsFluent
-static OfficeIMO.Word.WordCaptionOptionsFluent.Label(this OfficeIMO.Word.WordCaptionOptions! wordCaptionOptions, string? value) -> OfficeIMO.Word.WordCaptionOptions!
-static OfficeIMO.Word.WordCaptionOptionsFluent.Text(this OfficeIMO.Word.WordCaptionOptions! wordCaptionOptions, string? value) -> OfficeIMO.Word.WordCaptionOptions!
-static OfficeIMO.Word.WordCaptionOptionsFluent.TextSeparator(this OfficeIMO.Word.WordCaptionOptions! wordCaptionOptions, string! value) -> OfficeIMO.Word.WordCaptionOptions!
-static OfficeIMO.Word.WordCaptionOptionsFluent.Position(this OfficeIMO.Word.WordCaptionOptions! wordCaptionOptions, OfficeIMO.Word.WordCaptionPosition? value) -> OfficeIMO.Word.WordCaptionOptions!
-static OfficeIMO.Word.WordCaptionOptionsFluent.ChapterHeadingLevel(this OfficeIMO.Word.WordCaptionOptions! wordCaptionOptions, int? value) -> OfficeIMO.Word.WordCaptionOptions!
-static OfficeIMO.Word.WordCaptionOptionsFluent.ChapterSeparator(this OfficeIMO.Word.WordCaptionOptions! wordCaptionOptions, string! value) -> OfficeIMO.Word.WordCaptionOptions!
-OfficeIMO.Word.WordDocument.InspectReview(System.Threading.CancellationToken cancellationToken, params OfficeIMO.Word.WordRevisionOperationReport![]! actions) -> OfficeIMO.Word.WordReviewReport!
-OfficeIMO.Word.WordDocument.InspectReview(params OfficeIMO.Word.WordRevisionOperationReport![]! actions) -> OfficeIMO.Word.WordReviewReport!
-OfficeIMO.Word.WordDocument.UpdateFields(OfficeIMO.Word.WordFieldUpdateOptions? options = null) -> OfficeIMO.Word.WordFieldUpdateReport!
-OfficeIMO.Word.WordReviewReport.GetRevisionsByAuthor(string! author) -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.WordRevisionInfo!>!
-OfficeIMO.Word.WordReviewReport.HasReviewMetadata.get -> bool
-OfficeIMO.Word.WordReviewReport.ReplyCount.get -> int
-OfficeIMO.Word.WordReviewReport.ResolvedCommentCount.get -> int
-OfficeIMO.Word.WordReviewReport.UnresolvedCommentCount.get -> int
-static OfficeIMO.Word.WordMailMerge.Execute(OfficeIMO.Word.WordDocument! document, System.Collections.Generic.IDictionary<string!, string!>! values, bool removeFields = true) -> OfficeIMO.Word.WordMailMergeExecutionReport!
-static OfficeIMO.Word.WordMailMerge.ExecuteBatch(string! templatePath, System.Collections.Generic.IEnumerable<System.Collections.Generic.IDictionary<string!, string!>!>! records, System.Func<int, System.Collections.Generic.IDictionary<string!, string!>!, string!>! outputPathFactory, bool removeFields = true) -> OfficeIMO.Word.WordMailMergeBatchResult!
-*REMOVED*OfficeIMO.Word.WordDocument.InspectReview() -> OfficeIMO.Word.WordReviewInfo!
-*REMOVED*OfficeIMO.Word.WordDocument.InspectReview(System.Threading.CancellationToken cancellationToken) -> OfficeIMO.Word.WordReviewInfo!
-*REMOVED*OfficeIMO.Word.WordDocument.InspectReviewReport(params OfficeIMO.Word.WordRevisionOperationReport![]! actions) -> OfficeIMO.Word.WordReviewReport!
-*REMOVED*OfficeIMO.Word.WordDocument.UpdateFields() -> void
-*REMOVED*OfficeIMO.Word.WordDocument.UpdateFields(OfficeIMO.Word.WordFieldUpdateOptions! options) -> void
-*REMOVED*OfficeIMO.Word.WordDocument.UpdateFieldsAndGetReport() -> OfficeIMO.Word.WordFieldUpdateReport!
-*REMOVED*OfficeIMO.Word.WordDocument.UpdateFieldsAndGetReport(OfficeIMO.Word.WordFieldUpdateOptions! options) -> OfficeIMO.Word.WordFieldUpdateReport!
+OfficeIMO.Word.WordMailMergeExecutionReport.RecordSkipped.get -> bool
+OfficeIMO.Word.WordMailMergeTemplateIssueKind.MalformedMergeField = 10 -> OfficeIMO.Word.WordMailMergeTemplateIssueKind
+*REMOVED*OfficeIMO.Word.WordMailMergeTemplateIssueKind.MalformedMergeField = 11 -> OfficeIMO.Word.WordMailMergeTemplateIssueKind
+*REMOVED*OfficeIMO.Word.WordMailMergeTemplateIssueKind.UnsupportedMailMergeControlField = 9 -> OfficeIMO.Word.WordMailMergeTemplateIssueKind
+*REMOVED*OfficeIMO.Word.WordMailMergeTemplateIssueKind.UnsupportedMergeFieldFormatting = 10 -> OfficeIMO.Word.WordMailMergeTemplateIssueKind
+OfficeIMO.Word.WordMailMergeTemplateIssueKind.UnsupportedMergeFieldFormatting = 9 -> OfficeIMO.Word.WordMailMergeTemplateIssueKind
+OfficeIMO.Word.WordPackagePart
+OfficeIMO.Word.WordPackagePart.ContentType.get -> string!
+OfficeIMO.Word.WordPackagePart.ReadBytes() -> byte[]!
+OfficeIMO.Word.WordPackagePart.ReadXml() -> string!
+OfficeIMO.Word.WordPackagePart.Relationships.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.WordPackageRelationship!>!
+OfficeIMO.Word.WordPackagePart.ReplaceBytes(byte[]! content) -> void
+OfficeIMO.Word.WordPackagePart.ReplaceXml(string! xml) -> void
+OfficeIMO.Word.WordPackagePart.Uri.get -> string!
+OfficeIMO.Word.WordPackageParts
+OfficeIMO.Word.WordPackageParts.Add(string! uri, string! contentType, byte[]! content, string! relationshipType, string? sourceUri = null) -> OfficeIMO.Word.WordPackageRelationship!
+OfficeIMO.Word.WordPackageParts.Contains(string! uri) -> bool
+OfficeIMO.Word.WordPackageParts.Count.get -> int
+OfficeIMO.Word.WordPackageParts.GetEnumerator() -> System.Collections.Generic.IEnumerator<OfficeIMO.Word.WordPackagePart!>!
+OfficeIMO.Word.WordPackageParts.Relationships.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.WordPackageRelationship!>!
+OfficeIMO.Word.WordPackageParts.this[string! uri].get -> OfficeIMO.Word.WordPackagePart!
+OfficeIMO.Word.WordPackageRelationship
+OfficeIMO.Word.WordPackageRelationship.Id.get -> string!
+OfficeIMO.Word.WordPackageRelationship.IsExternal.get -> bool
+OfficeIMO.Word.WordPackageRelationship.Target.get -> string!
+OfficeIMO.Word.WordPackageRelationship.TargetUri.get -> string?
+OfficeIMO.Word.WordPackageRelationship.Type.get -> string!
+OfficeIMO.Word.WordPageSetup.IsFooterLinkedToPrevious(OfficeIMO.Word.WordHeaderFooterType type) -> bool
+OfficeIMO.Word.WordPageSetup.IsHeaderLinkedToPrevious(OfficeIMO.Word.WordHeaderFooterType type) -> bool
+OfficeIMO.Word.WordPageSetup.LinkFooterToPrevious(OfficeIMO.Word.WordHeaderFooterType type, bool linked = true) -> void
+OfficeIMO.Word.WordPageSetup.LinkHeaderToPrevious(OfficeIMO.Word.WordHeaderFooterType type, bool linked = true) -> void
+OfficeIMO.Word.WordParagraph.AddFormField(OfficeIMO.Word.WordFormFieldType type, string! name) -> OfficeIMO.Word.WordFormField!
+OfficeIMO.Word.WordParagraph.AddWordArt(string! text, OfficeIMO.Word.WordArtOptions? options = null) -> OfficeIMO.Word.WordTextBox!
+OfficeIMO.Word.WordParagraph.EffectiveFormatting.get -> OfficeIMO.Word.WordEffectiveFormatting!
+OfficeIMO.Word.WordRange.AddEditableRegion(string? editor = null) -> OfficeIMO.Word.WordEditableRegion!
 *REMOVED*OfficeIMO.Word.WordReviewInfo
 *REMOVED*OfficeIMO.Word.WordReviewInfo.CommentCount.get -> int
 *REMOVED*OfficeIMO.Word.WordReviewInfo.Comments.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.WordCommentInfo!>!
@@ -331,7 +251,87 @@ static OfficeIMO.Word.WordMailMerge.ExecuteBatch(string! templatePath, System.Co
 *REMOVED*OfficeIMO.Word.WordReviewInfo.Revisions.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.WordRevisionInfo!>!
 *REMOVED*OfficeIMO.Word.WordReviewInfo.UnresolvedCommentCount.get -> int
 *REMOVED*OfficeIMO.Word.WordReviewInfo.UnsupportedMetadata.get -> System.Collections.Generic.IReadOnlyList<string!>!
+OfficeIMO.Word.WordReviewReport.GetRevisionsByAuthor(string! author) -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.WordRevisionInfo!>!
+OfficeIMO.Word.WordReviewReport.HasReviewMetadata.get -> bool
+OfficeIMO.Word.WordReviewReport.ReplyCount.get -> int
+OfficeIMO.Word.WordReviewReport.ResolvedCommentCount.get -> int
+OfficeIMO.Word.WordReviewReport.UnresolvedCommentCount.get -> int
+OfficeIMO.Word.WordSection.LineNumbering.get -> OfficeIMO.Word.WordLineNumbering!
+OfficeIMO.Word.WordSection.VerticalAlignment.get -> OfficeIMO.Word.WordSectionVerticalAlignment
+OfficeIMO.Word.WordSection.VerticalAlignment.set -> void
+OfficeIMO.Word.WordSectionScope.LineNumbering(System.Action<OfficeIMO.Word.WordLineNumbering!>! configure) -> OfficeIMO.Word.WordSectionScope!
+OfficeIMO.Word.WordSectionScope.VerticalAlignment(OfficeIMO.Word.WordSectionVerticalAlignment value) -> OfficeIMO.Word.WordSectionScope!
+OfficeIMO.Word.WordSectionVerticalAlignment
+OfficeIMO.Word.WordSectionVerticalAlignment.Bottom = 3 -> OfficeIMO.Word.WordSectionVerticalAlignment
+OfficeIMO.Word.WordSectionVerticalAlignment.Center = 1 -> OfficeIMO.Word.WordSectionVerticalAlignment
+OfficeIMO.Word.WordSectionVerticalAlignment.Justified = 2 -> OfficeIMO.Word.WordSectionVerticalAlignment
+OfficeIMO.Word.WordSectionVerticalAlignment.Top = 0 -> OfficeIMO.Word.WordSectionVerticalAlignment
+OfficeIMO.Word.WordSettings.AttachedTemplate.get -> string?
+OfficeIMO.Word.WordSettings.AttachedTemplate.set -> void
+OfficeIMO.Word.WordSettings.AutoHyphenation.get -> bool
+OfficeIMO.Word.WordSettings.AutoHyphenation.set -> void
+OfficeIMO.Word.WordSettings.ConsecutiveHyphenLimit.get -> int?
+OfficeIMO.Word.WordSettings.ConsecutiveHyphenLimit.set -> void
+OfficeIMO.Word.WordSettings.DoNotHyphenateCaps.get -> bool
+OfficeIMO.Word.WordSettings.DoNotHyphenateCaps.set -> void
+OfficeIMO.Word.WordSettings.HasProtectionPassword.get -> bool
+OfficeIMO.Word.WordSettings.HyphenationZone.get -> OfficeIMO.OfficeLength?
+OfficeIMO.Word.WordSettings.HyphenationZone.set -> void
+OfficeIMO.Word.WordSettings.LinkStyles.get -> bool
+OfficeIMO.Word.WordSettings.LinkStyles.set -> void
+OfficeIMO.Word.WordSettings.VerifyProtectionPassword(string! password) -> bool
+OfficeIMO.Word.WordStructuredDocumentTag.Bind(OfficeIMO.Word.WordCustomXmlPart! part, string! xpath, string? prefixMappings = null) -> OfficeIMO.Word.WordStructuredDocumentTag!
+OfficeIMO.Word.WordStructuredDocumentTag.DataBindingPrefixMappings.get -> string?
+OfficeIMO.Word.WordStructuredDocumentTag.DataBindingStoreItemId.get -> string?
+OfficeIMO.Word.WordStructuredDocumentTag.DataBindingXPath.get -> string?
+OfficeIMO.Word.WordStructuredDocumentTag.RemoveDataBinding() -> void
+OfficeIMO.Word.WordTextBox.TextWarp.get -> OfficeIMO.Word.WordTextWarp
+OfficeIMO.Word.WordTextBox.TextWarp.set -> void
+OfficeIMO.Word.WordTextBoxScope.TextWarp(OfficeIMO.Word.WordTextWarp value) -> OfficeIMO.Word.WordTextBoxScope!
+OfficeIMO.Word.WordTextWarp
+OfficeIMO.Word.WordTextWarp.ArchDown = 2 -> OfficeIMO.Word.WordTextWarp
+OfficeIMO.Word.WordTextWarp.ArchUp = 1 -> OfficeIMO.Word.WordTextWarp
+OfficeIMO.Word.WordTextWarp.Button = 11 -> OfficeIMO.Word.WordTextWarp
+OfficeIMO.Word.WordTextWarp.Chevron = 5 -> OfficeIMO.Word.WordTextWarp
+OfficeIMO.Word.WordTextWarp.Circle = 3 -> OfficeIMO.Word.WordTextWarp
+OfficeIMO.Word.WordTextWarp.Deflate = 7 -> OfficeIMO.Word.WordTextWarp
+OfficeIMO.Word.WordTextWarp.Inflate = 6 -> OfficeIMO.Word.WordTextWarp
+OfficeIMO.Word.WordTextWarp.None = 0 -> OfficeIMO.Word.WordTextWarp
+OfficeIMO.Word.WordTextWarp.SlantDown = 9 -> OfficeIMO.Word.WordTextWarp
+OfficeIMO.Word.WordTextWarp.SlantUp = 8 -> OfficeIMO.Word.WordTextWarp
+OfficeIMO.Word.WordTextWarp.Triangle = 10 -> OfficeIMO.Word.WordTextWarp
+OfficeIMO.Word.WordTextWarp.Wave = 4 -> OfficeIMO.Word.WordTextWarp
+override OfficeIMO.Word.WordPackagePart.ToString() -> string!
+override OfficeIMO.Word.WordPackageRelationship.ToString() -> string!
+static OfficeIMO.Word.WordArtOptionsFluent.Bold(this OfficeIMO.Word.WordArtOptions! wordArtOptions, bool value = true) -> OfficeIMO.Word.WordArtOptions!
+static OfficeIMO.Word.WordArtOptionsFluent.FillColor(this OfficeIMO.Word.WordArtOptions! wordArtOptions, OfficeIMO.OfficeColor? value) -> OfficeIMO.Word.WordArtOptions!
+static OfficeIMO.Word.WordArtOptionsFluent.FontFamily(this OfficeIMO.Word.WordArtOptions! wordArtOptions, string? value) -> OfficeIMO.Word.WordArtOptions!
+static OfficeIMO.Word.WordArtOptionsFluent.FontSize(this OfficeIMO.Word.WordArtOptions! wordArtOptions, int value) -> OfficeIMO.Word.WordArtOptions!
+static OfficeIMO.Word.WordArtOptionsFluent.OutlineColor(this OfficeIMO.Word.WordArtOptions! wordArtOptions, OfficeIMO.OfficeColor? value) -> OfficeIMO.Word.WordArtOptions!
+static OfficeIMO.Word.WordArtOptionsFluent.OutlineWidth(this OfficeIMO.Word.WordArtOptions! wordArtOptions, OfficeIMO.OfficeLength value) -> OfficeIMO.Word.WordArtOptions!
+static OfficeIMO.Word.WordArtOptionsFluent.Shadow(this OfficeIMO.Word.WordArtOptions! wordArtOptions, bool value = true) -> OfficeIMO.Word.WordArtOptions!
+static OfficeIMO.Word.WordArtOptionsFluent.Warp(this OfficeIMO.Word.WordArtOptions! wordArtOptions, OfficeIMO.Word.WordTextWarp value) -> OfficeIMO.Word.WordArtOptions!
+static OfficeIMO.Word.WordCaptionOptionsFluent.ChapterHeadingLevel(this OfficeIMO.Word.WordCaptionOptions! wordCaptionOptions, int? value) -> OfficeIMO.Word.WordCaptionOptions!
+static OfficeIMO.Word.WordCaptionOptionsFluent.ChapterSeparator(this OfficeIMO.Word.WordCaptionOptions! wordCaptionOptions, string! value) -> OfficeIMO.Word.WordCaptionOptions!
+static OfficeIMO.Word.WordCaptionOptionsFluent.Label(this OfficeIMO.Word.WordCaptionOptions! wordCaptionOptions, string? value) -> OfficeIMO.Word.WordCaptionOptions!
+static OfficeIMO.Word.WordCaptionOptionsFluent.Position(this OfficeIMO.Word.WordCaptionOptions! wordCaptionOptions, OfficeIMO.Word.WordCaptionPosition? value) -> OfficeIMO.Word.WordCaptionOptions!
+static OfficeIMO.Word.WordCaptionOptionsFluent.Text(this OfficeIMO.Word.WordCaptionOptions! wordCaptionOptions, string? value) -> OfficeIMO.Word.WordCaptionOptions!
+static OfficeIMO.Word.WordCaptionOptionsFluent.TextSeparator(this OfficeIMO.Word.WordCaptionOptions! wordCaptionOptions, string! value) -> OfficeIMO.Word.WordCaptionOptions!
+*REMOVED*static OfficeIMO.Word.WordComparisonOptionsFluent.RevisionAuthor(this OfficeIMO.Word.WordComparisonOptions! wordComparisonOptions, string! value) -> OfficeIMO.Word.WordComparisonOptions!
+static OfficeIMO.Word.WordComparisonOptionsFluent.RevisionAuthor(this OfficeIMO.Word.WordComparisonOptions! wordComparisonOptions, string? value) -> OfficeIMO.Word.WordComparisonOptions!
+static OfficeIMO.Word.WordDocumentFluent.RevisionAuthor(this OfficeIMO.Word.WordDocument! wordDocument, string! value) -> OfficeIMO.Word.WordDocument!
+static OfficeIMO.Word.WordLineNumberingFluent.CountBy(this OfficeIMO.Word.WordLineNumbering! wordLineNumbering, int value) -> OfficeIMO.Word.WordLineNumbering!
+static OfficeIMO.Word.WordLineNumberingFluent.Distance(this OfficeIMO.Word.WordLineNumbering! wordLineNumbering, OfficeIMO.OfficeLength? value) -> OfficeIMO.Word.WordLineNumbering!
+static OfficeIMO.Word.WordLineNumberingFluent.Enabled(this OfficeIMO.Word.WordLineNumbering! wordLineNumbering, bool value = true) -> OfficeIMO.Word.WordLineNumbering!
+static OfficeIMO.Word.WordLineNumberingFluent.Restart(this OfficeIMO.Word.WordLineNumbering! wordLineNumbering, OfficeIMO.Word.WordLineNumberRestart value) -> OfficeIMO.Word.WordLineNumbering!
+static OfficeIMO.Word.WordLineNumberingFluent.Start(this OfficeIMO.Word.WordLineNumbering! wordLineNumbering, int value) -> OfficeIMO.Word.WordLineNumbering!
+*REMOVED*static OfficeIMO.Word.WordLoadOptionsFluent.OpenSettings(this OfficeIMO.Word.WordLoadOptions! wordLoadOptions, OfficeIMO.OfficeOpenXmlLoadSettings? value) -> OfficeIMO.Word.WordLoadOptions!
+*REMOVED*static OfficeIMO.Word.WordLoadOptionsFluent.OpenSettings(this OfficeIMO.Word.WordLoadOptions! wordLoadOptions, System.Action<OfficeIMO.OfficeOpenXmlLoadSettings!>! configure) -> OfficeIMO.Word.WordLoadOptions!
+static OfficeIMO.Word.WordLoadOptionsFluent.PackageOptions(this OfficeIMO.Word.WordLoadOptions! wordLoadOptions, OfficeIMO.OfficeOpenXmlPackageOptions? value) -> OfficeIMO.Word.WordLoadOptions!
+static OfficeIMO.Word.WordLoadOptionsFluent.PackageOptions(this OfficeIMO.Word.WordLoadOptions! wordLoadOptions, System.Action<OfficeIMO.OfficeOpenXmlPackageOptions!>! configure) -> OfficeIMO.Word.WordLoadOptions!
+static OfficeIMO.Word.WordMailMerge.Execute(OfficeIMO.Word.WordDocument! document, System.Collections.Generic.IDictionary<string!, string!>! values, bool removeFields = true) -> OfficeIMO.Word.WordMailMergeExecutionReport!
 *REMOVED*static OfficeIMO.Word.WordMailMerge.Execute(OfficeIMO.Word.WordDocument! document, System.Collections.Generic.IDictionary<string!, string!>! values, bool removeFields = true) -> void
+static OfficeIMO.Word.WordMailMerge.ExecuteBatch(string! templatePath, System.Collections.Generic.IEnumerable<System.Collections.Generic.IDictionary<string!, string!>!>! records, System.Func<int, System.Collections.Generic.IDictionary<string!, string!>!, string!>! outputPathFactory, bool removeFields = true) -> OfficeIMO.Word.WordMailMergeBatchResult!
 *REMOVED*static OfficeIMO.Word.WordMailMerge.ExecuteBatch(string! templatePath, System.Collections.Generic.IEnumerable<System.Collections.Generic.IDictionary<string!, string!>!>! records, System.Func<int, System.Collections.Generic.IDictionary<string!, string!>!, string!>! outputPathFactory, bool removeFields = true) -> System.Collections.Generic.IReadOnlyList<string!>!
 *REMOVED*static OfficeIMO.Word.WordMailMerge.ExecuteBatchWithReport(string! templatePath, System.Collections.Generic.IEnumerable<System.Collections.Generic.IDictionary<string!, string!>!>! records, System.Func<int, System.Collections.Generic.IDictionary<string!, string!>!, string!>! outputPathFactory, bool removeFields = true) -> OfficeIMO.Word.WordMailMergeBatchResult!
 *REMOVED*static OfficeIMO.Word.WordMailMerge.ExecuteWithReport(OfficeIMO.Word.WordDocument! document, System.Collections.Generic.IDictionary<string!, string!>! values, bool removeFields = true) -> OfficeIMO.Word.WordMailMergeExecutionReport!
@@ -350,3 +350,12 @@ static OfficeIMO.Word.WordTextSearchOptionsFluent.IncludeHyperlinkAnchors(this O
 static OfficeIMO.Word.WordTextSearchOptionsFluent.IncludeHyperlinkTooltips(this OfficeIMO.Word.WordTextSearchOptions! wordTextSearchOptions, bool value = true) -> OfficeIMO.Word.WordTextSearchOptions!
 static OfficeIMO.Word.WordTextSearchOptionsFluent.MatchCase(this OfficeIMO.Word.WordTextSearchOptions! wordTextSearchOptions, bool value = true) -> OfficeIMO.Word.WordTextSearchOptions!
 static OfficeIMO.Word.WordTextSearchOptionsFluent.WholeWords(this OfficeIMO.Word.WordTextSearchOptions! wordTextSearchOptions, bool value = true) -> OfficeIMO.Word.WordTextSearchOptions!
+static OfficeIMO.Word.WordSectionFluent.LineNumbering(this OfficeIMO.Word.WordSection! wordSection, System.Action<OfficeIMO.Word.WordLineNumbering!>! configure) -> OfficeIMO.Word.WordSection!
+static OfficeIMO.Word.WordSectionFluent.VerticalAlignment(this OfficeIMO.Word.WordSection! wordSection, OfficeIMO.Word.WordSectionVerticalAlignment value) -> OfficeIMO.Word.WordSection!
+static OfficeIMO.Word.WordSettingsFluent.AttachedTemplate(this OfficeIMO.Word.WordSettings! wordSettings, string? value) -> OfficeIMO.Word.WordSettings!
+static OfficeIMO.Word.WordSettingsFluent.AutoHyphenation(this OfficeIMO.Word.WordSettings! wordSettings, bool value = true) -> OfficeIMO.Word.WordSettings!
+static OfficeIMO.Word.WordSettingsFluent.ConsecutiveHyphenLimit(this OfficeIMO.Word.WordSettings! wordSettings, int? value) -> OfficeIMO.Word.WordSettings!
+static OfficeIMO.Word.WordSettingsFluent.DoNotHyphenateCaps(this OfficeIMO.Word.WordSettings! wordSettings, bool value = true) -> OfficeIMO.Word.WordSettings!
+static OfficeIMO.Word.WordSettingsFluent.HyphenationZone(this OfficeIMO.Word.WordSettings! wordSettings, OfficeIMO.OfficeLength? value) -> OfficeIMO.Word.WordSettings!
+static OfficeIMO.Word.WordSettingsFluent.LinkStyles(this OfficeIMO.Word.WordSettings! wordSettings, bool value = true) -> OfficeIMO.Word.WordSettings!
+static OfficeIMO.Word.WordTextBoxFluent.TextWarp(this OfficeIMO.Word.WordTextBox! wordTextBox, OfficeIMO.Word.WordTextWarp value) -> OfficeIMO.Word.WordTextBox!

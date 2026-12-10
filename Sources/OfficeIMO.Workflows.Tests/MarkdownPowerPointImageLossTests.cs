@@ -10,7 +10,7 @@ public class MarkdownPowerPointImageLossTests {
         const string markdown = "# Image slide\n\n![Image marker](data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGP4z8AAAAMBAQDJ/pLvAAAAAElFTkSuQmCC)";
         var options = new OfficeConversionOptions {
             FailOnLoss = true,
-            RegisteredSettings = new OfficeWorkflowRouteSettings {
+            RouteOptions = new OfficeWorkflowRouteOptions {
                 MarkdownPowerPoint = new MarkdownToPowerPointOptions {
                     AllowDataUriImages = true, MaximumDataUriImageBytes = 1
                 }

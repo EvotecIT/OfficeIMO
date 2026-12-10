@@ -16,7 +16,7 @@ public sealed class PowerPointOdpPresentationLossCoverageTests {
         string path = Path.Combine(AppContext.BaseDirectory, "Fixtures", "TransitionsThemes.pptx");
         using PowerPointDocument source = PowerPointDocument.Load(path, new PowerPointLoadOptions {
             AccessMode = DocumentAccessMode.ReadOnly,
-            OpenSettings = new OfficeOpenXmlLoadSettings {
+            PackageOptions = new OfficeOpenXmlPackageOptions {
                 MarkupCompatibilityMode = OfficeOpenXmlMarkupCompatibilityMode.ProcessLoadedPartsOnly,
                 MarkupCompatibilityTargetVersion = OfficeOpenXmlFileFormatVersion.Office2007
             }

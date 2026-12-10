@@ -52,7 +52,7 @@ public static partial class OfficeWorkflow {
         private async Task CaptureTocAsync(string source, string target, int depth, CancellationToken token) {
             token.ThrowIfCancellationRequested();
             if (depth > options.MaxSectionGroupDepth) throw new InvalidDataException("The notebook exceeds its section-group depth limit.");
-            OneNoteNotebookReaderOptions metadataOptions = OfficeWorkflowRouteSettings.Snapshot(options)!;
+            OneNoteNotebookReaderOptions metadataOptions = OfficeWorkflowRouteOptions.Snapshot(options)!;
             metadataOptions.LoadSectionContent = false;
             using var stream = new FileStream(target, FileMode.Open, FileAccess.Read, FileShare.Read);
             OneNoteNotebook toc = OneNoteNotebookReader.Read(stream, Path.GetFileName(source), metadataOptions);

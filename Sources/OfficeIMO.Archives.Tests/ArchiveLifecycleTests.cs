@@ -17,8 +17,8 @@ public sealed class ArchiveLifecycleTests {
             ArchiveWriteEntry.File("docs/hello.txt", new byte[] { 65 }, time, unixExecuteBits: 0x40)
         };
         using var archive = new MemoryStream();
-        if (format.StartsWith("zip", StringComparison.Ordinal)) ZipArchiveWriter.Create(archive, entries);
-        else TarArchiveWriter.Create(archive, entries, new TarArchiveWriterOptions { Compression = format == "tar.gz" ? ArchiveCompression.GZip : ArchiveCompression.Stored });
+        if (format.StartsWith("zip", StringComparison.Ordinal)) TestArchives.Write(ArchiveFormat.Zip, archive, entries);
+        else TestArchives.Write(new ArchiveFormat(ArchiveContainer.Tar, format == "tar.gz" ? ArchiveCompression.GZip : ArchiveCompression.Stored), archive, entries);
         archive.Position = 0;
         if (format == "zip-darwin") {
             var records = new List<OfficeArchiveSafety.ZipCentralDirectoryRecord>();
@@ -26,13 +26,13 @@ public sealed class ArchiveLifecycleTests {
             foreach (var record in records) archive.GetBuffer()[record.CentralHeaderOffset + 5] = 19;
             archive.Position = 0;
         }
-        using (ArchiveInspection inventory = ArchiveInspector.Open(archive)) {
+        using (ArchiveReader inventory = ArchiveReader.Open(archive)) {
             var file = Assert.Single(inventory.Entries, entry => entry.Kind == ArchiveEntryKind.File);
             Assert.Equal(time, file.LastWriteTime);
             Assert.Equal(0x1e4, file.UnixMode);
         }
         using var fixture = new ArchiveFixtures();
-        ArchiveExtractor.Extract(archive, fixture.Destination, new ArchiveExtractionOptions { RestoreUnixExecutePermissions = true });
+        ArchiveReader.Extract(archive, fixture.Destination, new ArchiveExtractionOptions { RestoreUnixExecutePermissions = true });
         string directory = Path.Combine(fixture.Destination, "docs");
         string filePath = Path.Combine(directory, "hello.txt");
         Assert.Equal("A", File.ReadAllText(filePath));
@@ -51,7 +51,7 @@ public sealed class ArchiveLifecycleTests {
     [InlineData("IndependentRar5", "stored.rar", "notes/café.txt", "The north quay.\n")]
     public void IndependentProducerMembersUseTheCommonInspectionSession(string folder, string name, string member, string expectedPrefix) {
         string path = Path.Combine(AppContext.BaseDirectory, "Fixtures", folder, name);
-        using var archive = ArchiveInspector.Open(path);
+        using var archive = ArchiveReader.Open(path);
         var entry = Assert.Single(archive.Entries, item => item.AuthoredPath == member);
         var plan = archive.PlanRead(new[] { entry.Ordinal });
         Assert.Equal(entry.Length, plan.SelectedBytes);
@@ -78,7 +78,7 @@ public sealed class ArchiveLifecycleTests {
             ArchiveWriteEntry.File("replace.txt", new byte[] { 2 })
         }, new ZipArchiveWriterOptions { UseDataDescriptors = true });
         string path = fixture.Package(original);
-        ZipArchiveEditor.Update(path, edits => {
+        ArchiveEditor.Update(path, edits => {
             Assert.Equal(new[] { "remove.txt", "keep.txt", "rename.txt", "replace.txt" }, edits.Names);
             edits.Remove(0);
             edits.Rename(2, "renamed-ł.txt");
@@ -95,7 +95,7 @@ public sealed class ArchiveLifecycleTests {
         Assert.Equal(65, replacement.ReadByte());
         using var added = runtime.GetEntry("added.txt")!.Open();
         Assert.Equal(66, added.ReadByte());
-        using var inspection = ArchiveInspector.Open(path);
+        using var inspection = ArchiveReader.Open(path);
         Assert.All(inspection.Verify().Members, member => Assert.Equal(ArchiveVerificationStatus.Verified, member.Status));
     }
 
@@ -112,8 +112,8 @@ public sealed class ArchiveLifecycleTests {
         }, new ZipArchiveWriterOptions { Password = password, UseDataDescriptors = descriptors });
 
         Assert.False(EncryptedSalt(archive, 0).SequenceEqual(EncryptedSalt(archive, 1)));
-        Assert.Throws<ArchivePasswordException>(() => ArchiveReader.ReadZip(archive));
-        using var inventory = ArchiveInspector.Open(new MemoryStream(archive), new ArchiveInspectionOptions { Password = password });
+        Assert.Throws<ArchivePasswordException>(() => ArchiveFormatReader.ReadZip(archive));
+        using var inventory = ArchiveReader.Open(new MemoryStream(archive), new ArchiveReaderOptions { Password = password });
         using var batch = inventory.ReadMembers(new[] { 1, 0, 2 }, data.Length * 2);
         foreach (var member in batch.Members.Take(2)) {
             using var output = new MemoryStream();
@@ -130,10 +130,10 @@ public sealed class ArchiveLifecycleTests {
         byte[] archive = ZipArchiveWriterTests.Write(new[] { ArchiveWriteEntry.File("empty", Array.Empty<byte>()) },
             new ZipArchiveWriterOptions { Password = "archive test password" });
         var budget = new ArchiveOperationBudget();
-        var error = Assert.Throws<OfficeInspectionResourceLimitException>(() => ArchiveReader.ReadZip(archive, new ArchiveMemberReadOptions {
+        var error = Assert.Throws<OfficeInspectionResourceLimitException>(() => ArchiveFormatReader.ReadZip(archive, new ArchiveMemberReadOptions {
             MaxDecompressionWorkBytes = 128, OperationBudget = budget, Password = "incorrect password"
         }));
-        Assert.Equal(nameof(ArchiveReadOptions.MaxDecompressionWorkBytes), error.LimitName);
+        Assert.Equal(nameof(ArchiveDecompressionOptions.MaxDecompressionWorkBytes), error.LimitName);
         Assert.Equal(0, budget.Usage.DecompressionWorkBytes);
     }
 
@@ -150,7 +150,7 @@ public sealed class ArchiveLifecycleTests {
         using var fixture = new ArchiveFixtures();
         byte[] original = ZipArchiveWriterTests.Write(new[] { ArchiveWriteEntry.File("original.txt", new byte[] { 1 }) });
         string path = fixture.Package(original);
-        Assert.Throws<IOException>(() => ZipArchiveEditor.Update(path,
+        Assert.Throws<IOException>(() => ArchiveEditor.Update(path,
             edits => edits.Add(ArchiveWriteEntry.File("added.txt", () => throw new IOException("Source read failed.")))));
         Assert.Equal(original, File.ReadAllBytes(path));
         Assert.Single(Directory.GetFiles(fixture.Root));
@@ -163,7 +163,7 @@ public sealed class ArchiveLifecycleTests {
         byte[] newer = ZipArchiveWriterTests.Write(new[] { ArchiveWriteEntry.File("newer.txt", new byte[] { 2 }) });
         string path = fixture.Package(original);
 
-        var error = Assert.Throws<IOException>(() => ZipArchiveEditor.Update(path, edits => {
+        var error = Assert.Throws<IOException>(() => ArchiveEditor.Update(path, edits => {
             Assert.Equal("original.txt", Assert.Single(edits.Names));
             File.WriteAllBytes(path, newer);
             edits.Remove(0);
@@ -183,12 +183,12 @@ public sealed class ArchiveLifecycleTests {
         using var fixture = new ArchiveFixtures();
         string path = fixture.Package(wide);
 
-        ZipArchiveEditor.Update(path, edits => edits.Rename(0, "renamed"));
+        ArchiveEditor.Update(path, edits => edits.Rename(0, "renamed"));
 
         byte[] edited = File.ReadAllBytes(path);
         int editedCentral = (int)BitConverter.ToUInt32(edited, edited.Length - 6);
         Assert.Equal(descriptor, edited.Skip(editedCentral - 24).Take(24).ToArray());
-        using var inspection = ArchiveInspector.Open(path);
+        using var inspection = ArchiveReader.Open(path);
         Assert.Equal(ArchiveVerificationStatus.Verified, Assert.Single(inspection.Verify().Members).Status);
     }
 
@@ -203,20 +203,20 @@ public sealed class ArchiveLifecycleTests {
         using var fixture = new ArchiveFixtures();
         string path = fixture.Package(original);
 
-        using (var inventory = ArchiveInspector.Open(path))
+        using (var inventory = ArchiveReader.Open(path))
             Assert.Equal("original.txt", Assert.Single(inventory.Entries).RawName);
 
         if (trailingBytes) {
-            var error = Assert.Throws<NotSupportedException>(() => ZipArchiveEditor.Update(path, edits => edits.Rename(0, "renamed.txt")));
+            var error = Assert.Throws<NotSupportedException>(() => ArchiveEditor.Update(path, edits => edits.Rename(0, "renamed.txt")));
             Assert.Contains("bytes after", error.Message);
             Assert.Equal(original, File.ReadAllBytes(path));
             Assert.Single(Directory.GetFiles(fixture.Root));
         } else {
-            ZipArchiveEditor.Update(path, edits => edits.Rename(0, "renamed.txt"));
+            ArchiveEditor.Update(path, edits => edits.Rename(0, "renamed.txt"));
             byte[] updated = File.ReadAllBytes(path);
             Assert.Equal(comment.Length, BitConverter.ToUInt16(updated, updated.Length - comment.Length - 2));
             Assert.Equal(comment, updated.Skip(updated.Length - comment.Length).ToArray());
-            using var inventory = ArchiveInspector.Open(path);
+            using var inventory = ArchiveReader.Open(path);
             Assert.Equal("renamed.txt", Assert.Single(inventory.Entries).RawName);
         }
     }
@@ -235,8 +235,8 @@ public sealed class ArchiveLifecycleTests {
         using var fixture = new ArchiveFixtures();
         string path = fixture.Package(named);
 
-        ZipArchiveEditor.Update(path, edits => edits.Rename(0, newName),
-            inputOptions: new ArchiveInspectionOptions { ZipLegacyCodePage = 1250 });
+        ArchiveEditor.Update(path, edits => edits.Rename(0, newName),
+            readerOptions: new ArchiveReaderOptions { ZipLegacyCodePage = 1250 });
 
         byte[] edited = File.ReadAllBytes(path);
         int editedCentral = (int)BitConverter.ToUInt32(edited, edited.Length - 6);
@@ -259,7 +259,7 @@ public sealed class ArchiveLifecycleTests {
             destination.FailNextWrite = true;
             Assert.Throws<IOException>(() => member.Write(new byte[] { 1 }, 0, 1));
         }
-        Assert.Throws<ArchiveCorruptionException>(() => ArchiveInspector.Open(destination));
+        Assert.Throws<ArchiveCorruptionException>(() => ArchiveReader.Open(destination));
     }
 
     private sealed class FailingWriteOnce : MemoryStream {
@@ -281,7 +281,7 @@ public sealed class ArchiveLifecycleTests {
         var root = new ArchiveOperationBudget(new ArchiveOperationLimits { MaxInputBytes = 0, MaxDepth = 0 });
         using var fixture = new ArchiveFixtures();
 
-        var error = Assert.Throws<OfficeInspectionResourceLimitException>(() => ArchiveExtractor.Extract(input, fixture.Destination,
+        var error = Assert.Throws<OfficeInspectionResourceLimitException>(() => ArchiveReader.Extract(input, fixture.Destination,
             new ArchiveExtractionOptions { OperationBudget = rejectDepth ? root.CreateNested() : root }));
         Assert.Equal(rejectDepth ? "Operation.MaxDepth" : "Operation.MaxInputBytes", error.LimitName);
         Assert.Equal(rejectDepth ? 0 : 1, input.Position);
@@ -296,10 +296,10 @@ public sealed class ArchiveLifecycleTests {
             ArchiveWriteEntry.Directory("old", timestamp), ArchiveWriteEntry.File("old/note.txt", new byte[] { 65 }, timestamp)
         });
         using var input = new MemoryStream(archive);
-        using var inspection = ArchiveInspector.Open(input);
+        using var inspection = ArchiveReader.Open(input);
         Assert.All(inspection.Entries, entry => Assert.Equal(timestamp, entry.LastWriteTime));
         using var fixture = new ArchiveFixtures();
-        ArchiveExtractor.Extract(input, fixture.Destination);
+        ArchiveReader.Extract(input, fixture.Destination);
         Assert.Equal("A", File.ReadAllText(Path.Combine(fixture.Destination, "old", "note.txt")));
     }
 
@@ -316,7 +316,7 @@ public sealed class ArchiveLifecycleTests {
         byte[] input = second == null ? frame : frame.Concat(second.Length == 0
             ? XzLzipArchiveTests.UncompressedChunksStream(0x16, new byte[] { 65 })
             : File.ReadAllBytes(Path.Combine(root, second))).ToArray();
-        using var inspection = ArchiveInspector.Open(new MemoryStream(input));
+        using var inspection = ArchiveReader.Open(new MemoryStream(input));
         ArchiveMemberVerification verified = Assert.Single(inspection.Verify().Members);
         Assert.Equal(ArchiveVerificationStatus.Verified, verified.Status);
         Assert.Equal(checksummed, (verified.IntegrityChecks & ArchiveIntegrityChecks.Checksum) != 0);

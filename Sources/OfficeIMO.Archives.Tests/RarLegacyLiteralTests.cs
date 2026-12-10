@@ -16,7 +16,7 @@ public sealed class RarLegacyLiteralTests {
     [InlineData(LiteralReference, 410, "e0abd5a4dfcd61ac44a724cb695be66b82fe5c9f686ea17dd83f55b2d3ccbd83")]
     [InlineData("literal-alternate-terminal.rar", 410, "e0abd5a4dfcd61ac44a724cb695be66b82fe5c9f686ea17dd83f55b2d3ccbd83")]
     public void ReadsIndependentlyVerifiedLiteralMembers(string fixture, int length, string digest) {
-        using var inspection = ArchiveInspector.Open(Fixture(fixture));
+        using var inspection = ArchiveReader.Open(Fixture(fixture));
         ArchiveEntry member = Assert.Single(inspection.Entries);
         Assert.Equal(ArchiveCompression.RarLegacy, member.Compression);
         Assert.Equal((ushort)0x33, member.RawCompression);
@@ -25,7 +25,7 @@ public sealed class RarLegacyLiteralTests {
         Assert.Equal(ArchiveVerificationStatus.Verified, Assert.Single(inspection.Verify().Members).Status);
 
         using var archive = File.OpenRead(Fixture(fixture));
-        var sourceMember = Assert.Single(ArchiveReader.ReadRarLegacy(archive));
+        var sourceMember = Assert.Single(ArchiveFormatReader.ReadRarLegacy(archive));
         Assert.Equal(length, sourceMember.Data.Length);
         using var sha = SHA256.Create();
         Assert.Equal(digest, BitConverter.ToString(sha.ComputeHash(sourceMember.Data)).Replace("-", "").ToLowerInvariant());
@@ -36,7 +36,7 @@ public sealed class RarLegacyLiteralTests {
     [InlineData("incomplete-literal-table-control.rar")]
     [InlineData("literal-without-footer.rar")]
     public void LeavesOtherValidProfilesUnsupported(string fixture) {
-        using var inspection = ArchiveInspector.Open(Fixture(fixture));
+        using var inspection = ArchiveReader.Open(Fixture(fixture));
         var member = Assert.Single(inspection.Entries);
         var result = Assert.Single(inspection.Verify().Members);
         Assert.Equal(ArchiveVerificationStatus.Unsupported, result.Status);
@@ -50,7 +50,7 @@ public sealed class RarLegacyLiteralTests {
     [InlineData("literal-extra-packed-byte.rar", "ARCHIVE_INTEGRITY", "extra packed bytes")]
     public void ReportsCorruptionWithoutPublishingCallerOutput(string fixture, string diagnostic, string reason) {
         string path = Fixture(fixture);
-        using var inspection = ArchiveInspector.Open(path);
+        using var inspection = ArchiveReader.Open(path);
         Assert.Single(inspection.Entries);
         var result = Assert.Single(inspection.Verify().Members);
         Assert.Equal(ArchiveVerificationStatus.Invalid, result.Status);
@@ -63,14 +63,14 @@ public sealed class RarLegacyLiteralTests {
         Assert.Equal(new byte[] { 0x71 }, destination.ToArray());
 
         using var output = new ArchiveFixtures();
-        Assert.Throws<ArchiveCorruptionException>(() => ArchiveExtractor.Extract(path, output.Destination));
+        Assert.Throws<ArchiveCorruptionException>(() => ArchiveReader.Extract(path, output.Destination));
         Assert.False(Directory.Exists(output.Destination));
     }
 
     [Fact]
     public void ChargesTableProbeAndReportsTheSubsequentVerifiedReadCost() {
         var budget = new ArchiveOperationBudget();
-        using var inspection = ArchiveInspector.Open(Fixture(LiteralReference), new ArchiveInspectionOptions { OperationBudget = budget });
+        using var inspection = ArchiveReader.Open(Fixture(LiteralReference), new ArchiveReaderOptions { OperationBudget = budget });
         long probeWork = budget.Usage.DecompressionWorkBytes;
         Assert.True(probeWork > 0);
         Assert.Equal(0, budget.Usage.SelectedBytes);
@@ -80,14 +80,14 @@ public sealed class RarLegacyLiteralTests {
         Assert.True(plan.DecompressionWorkBytes > plan.SelectedBytes);
         Assert.Equal(probeWork, budget.Usage.DecompressionWorkBytes);
 
-        var options = new ArchiveInspectionOptions { MaxDecompressionWorkBytes = probeWork + plan.DecompressionWorkBytes - 1 };
-        using var limited = ArchiveInspector.Open(Fixture(LiteralReference), options);
+        var options = new ArchiveReaderOptions { MaxDecompressionWorkBytes = probeWork + plan.DecompressionWorkBytes - 1 };
+        using var limited = ArchiveReader.Open(Fixture(LiteralReference), options);
         using var destination = new MemoryStream();
         var failure = Assert.Throws<OfficeInspectionResourceLimitException>(() => limited.CopyTo(0, destination));
-        Assert.Equal(nameof(ArchiveInspectionOptions.MaxDecompressionWorkBytes), failure.LimitName);
+        Assert.Equal(nameof(ArchiveReaderOptions.MaxDecompressionWorkBytes), failure.LimitName);
         Assert.Equal(0, destination.Length);
 
-        using var batch = inspection.ReadMembersToTemporaryStorage(new[] { 0 }, plan.SelectedBytes);
+        using var batch = inspection.ReadMembers(new[] { 0 }, plan.SelectedBytes, ArchiveMemberStorage.TemporaryFile);
         Assert.Equal(410, Assert.Single(batch.Members).Content.Length);
         Assert.Equal(probeWork + plan.DecompressionWorkBytes, budget.Usage.DecompressionWorkBytes);
     }

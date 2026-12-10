@@ -19,7 +19,7 @@ internal static partial class PdfWriter {
         }
         int offset = span.FirstFragmentRow - span.Row;
         int count = span.LastFragmentRow - span.FirstFragmentRow + 1;
-        HashSet<int>? Slice(HashSet<int>? hidden) => hidden == null ? null :
+        ISet<int>? Slice(ISet<int>? hidden) => hidden == null ? null :
             new HashSet<int>(hidden.Where(row => row >= offset && row < offset + count).Select(row => row - offset));
         border.HiddenLeftRowSegments = Slice(source.HiddenLeftRowSegments);
         border.HiddenRightRowSegments = Slice(source.HiddenRightRowSegments);

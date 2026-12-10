@@ -10,7 +10,7 @@ public sealed class MarkdownNativeQuoteBlock : MarkdownNativeBlock {
         IReadOnlyList<MarkdownNativeBlock> children)
         : base(MarkdownNativeBlockKind.Quote, quote, syntaxNode) {
         Quote = quote;
-        Lines = quote.Lines;
+        Lines = quote.Lines.AsReadOnlyList();
         MarkerSourceSpans = quote.MarkerSourceSpans;
         Children = children ?? Array.Empty<MarkdownNativeBlock>();
         BodySourceSpan = MarkdownNativeContainerSourceSpans.GetAggregateChildSourceSpan(Children);

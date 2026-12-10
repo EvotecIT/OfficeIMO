@@ -91,7 +91,7 @@ public sealed class ZipFramedWriterTests {
             Assert.Equal((uint)source.Length, BitConverter.ToUInt32(zip, frameEnd + 12));
         }
         Assert.Equal(central, frameEnd + (descriptors ? 16 : 0));
-        var member = Assert.Single(ArchiveReader.ReadZip(zip));
+        var member = Assert.Single(ArchiveFormatReader.ReadZip(zip));
         Assert.Equal(name, member.RelativePath);
         Assert.Equal(source, member.Data);
     }
@@ -116,7 +116,7 @@ public sealed class ZipFramedWriterTests {
             writer.AddFile("store.bin", new byte[] { 7, 8, 9 }, compression: ArchiveCompression.Stored);
         }
         output.Position = 0;
-        using var inspection = ArchiveInspector.Open(output);
+        using var inspection = ArchiveReader.Open(output);
         Assert.Equal(new[] { "tree/", "known.bin", "unknown.bin", "tree/framed.bin", "deflate.bin", "store.bin" },
             inspection.Entries.Select(member => member.RawName));
         Assert.Equal(ArchiveEntryKind.Directory, inspection.Entries[0].Kind);
@@ -144,7 +144,7 @@ public sealed class ZipFramedWriterTests {
             Assert.Equal(0, output.Length);
             writer.AddFile("member.bin", new byte[] { 1, 2, 3 });
         }
-        using var inspection = ArchiveInspector.Open(output, new() { Password = "zip-test" });
+        using var inspection = ArchiveReader.Open(output, new() { Password = "zip-test" });
         Assert.Equal(ArchiveVerificationStatus.Verified, Assert.Single(inspection.Verify().Members).Status);
     }
 
@@ -163,7 +163,7 @@ public sealed class ZipFramedWriterTests {
         byte[] zip = output.ToArray();
         Assert.Equal(30 + name.Length + headerBytes, zip.Length);
         Assert.Equal(magic, BitConverter.ToUInt32(zip, 30 + name.Length));
-        Assert.Throws<ArchiveCorruptionException>(() => ArchiveReader.ReadZip(zip));
+        Assert.Throws<ArchiveCorruptionException>(() => ArchiveFormatReader.ReadZip(zip));
     }
 
     private sealed class HeaderProbeSource(long length) : MemoryStream {

@@ -352,7 +352,7 @@ internal static partial class ArchiveReaderAdapter {
                 || options.ReadInstallerPackages && string.Equals(extension, ".msi", StringComparison.OrdinalIgnoreCase));
     }
 
-    private static byte[] ReadAllBytes(ArchiveInspection archive, ArchiveEntry entry, CancellationToken cancellationToken,
+    private static byte[] ReadAllBytes(ArchiveReader archive, ArchiveEntry entry, CancellationToken cancellationToken,
         int nestedDepth = 0) {
         ReaderNestedContent.ReserveDecodedInput(entry.Length);
         try {
@@ -367,16 +367,16 @@ internal static partial class ArchiveReaderAdapter {
         }
     }
 
-    private static ArchiveInspection OpenInspection(Stream source, ArchiveInspectionOptions options, int nestedDepth, CancellationToken token) {
+    private static ArchiveReader OpenInspection(Stream source, ArchiveReaderOptions options, int nestedDepth, CancellationToken token) {
         // Every caller holds either Reader's private snapshot or a verified nested member's immutable
         // bytes until inspection is disposed. Borrow that source instead of making a second snapshot.
-        try { return ArchiveInspector.OpenZipSnapshot(source, options, token, leaveOpen: true); }
+        try { return ArchiveReader.OpenZipSnapshot(source, options, token, leaveOpen: true); }
         catch (OfficeIMO.OfficeInspectionResourceLimitException error) {
             throw LimitExceeded(error, nestedDepth);
         }
     }
 
-    private static ArchiveInspectionOptions InspectionOptions(ReaderArchiveOptions options, ArchiveOperationBudget budget) => new() {
+    private static ArchiveReaderOptions InspectionOptions(ReaderArchiveOptions options, ArchiveOperationBudget budget) => new() {
         OperationBudget = budget, ZipLegacyCodePage = options.ZipLegacyCodePage, Password = options.Password,
         MaxInputBytes = options.MaxInputBytes, MaxEntryCount = options.MaxEntryCount,
         // Inventory preserves oversized entries so ingestion policy can skip them with a warning.

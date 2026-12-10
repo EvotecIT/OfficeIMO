@@ -4,7 +4,7 @@ using OfficeIMO.Drawing;
 
 namespace OfficeIMO.Archives;
 
-public sealed partial class ZipArchiveWriter {
+internal sealed partial class ZipArchiveWriter {
     private const ushort Zip64Extra = 0x0001;
     private const ushort UnicodePathExtra = 0x7075;
     private const ushort UnicodeCommentExtra = 0x6375;

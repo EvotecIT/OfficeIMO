@@ -30,7 +30,7 @@ public sealed partial class PdfDocument {
             cancellationToken.ThrowIfCancellationRequested();
             PdfReadPage page = document.Pages[index];
             var size = page.GetPageSize();
-            pages.Add(new PdfPageInfo(index + 1, size.Width, size.Height, page.GetRotationDegrees(), page.GetGeometry()));
+            pages.Add(new PdfPageInfo(index + 1, size.Width, size.Height, page.RotationDegrees, page.GetGeometry()));
         }
         return new PdfDocumentViewInfo(pages.AsReadOnly(), document.Security, canExtractText, null, canExtractContent);
     }

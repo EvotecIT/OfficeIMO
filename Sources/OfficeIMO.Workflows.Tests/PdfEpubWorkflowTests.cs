@@ -330,7 +330,7 @@ public sealed class PdfEpubWorkflowTests {
                 PdfPassword = password,
                 InputPdfLoadOptions = pages == null ? null : new PdfLoadOptions { PageSelection = pages },
                 ConversionOptions = new OfficeConversionOptions {
-                    RegisteredSettings = new OfficeWorkflowRouteSettings { PdfEpub = options, EpubManuscript = manuscript }
+                    RouteOptions = new OfficeWorkflowRouteOptions { PdfEpub = options, EpubManuscript = manuscript }
                 }
             });
 

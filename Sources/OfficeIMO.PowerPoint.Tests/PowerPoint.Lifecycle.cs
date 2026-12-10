@@ -50,7 +50,7 @@ namespace OfficeIMO.Tests {
 
             using (PowerPointDocument presentation = PowerPointDocument.Load(stream,
                        new PowerPointLoadOptions {
-                           OpenSettings = new OfficeOpenXmlLoadSettings()
+                           PackageOptions = new OfficeOpenXmlPackageOptions()
                        })) {
                 presentation.Slides[0].AddTextBox("Unsaved");
                 Assert.Equal(originalPosition, stream.Position);

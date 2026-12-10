@@ -323,7 +323,7 @@ namespace OfficeIMO.Tests {
 
             package.Position = 0;
             using var workbook = ExcelDocument.Load(package, processCompatibility ? new ExcelLoadOptions {
-                OpenSettings = new OfficeOpenXmlLoadSettings { MarkupCompatibilityMode = OfficeOpenXmlMarkupCompatibilityMode.ProcessLoadedPartsOnly }
+                PackageOptions = new OfficeOpenXmlPackageOptions { MarkupCompatibilityMode = OfficeOpenXmlMarkupCompatibilityMode.ProcessLoadedPartsOnly }
             } : null);
             ExcelSheet sheet = workbook.Sheets[0];
             sheet.Cell("A1").Value(1);

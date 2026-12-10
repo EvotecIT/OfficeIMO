@@ -93,7 +93,7 @@ public sealed class VisioPdfWorkflowTests {
                 ConflictPolicy = OfficePublicationPolicy.Replace,
                 ConversionOptions = new() {
                     FailOnLoss = !sourceStrict,
-                    RegisteredSettings = new OfficeWorkflowRouteSettings {
+                    RouteOptions = new OfficeWorkflowRouteOptions {
                         Visio = new() {
                             Mode = VisioPdfProjectionMode.DiagramPages,
                             DrawingOptions = new() { FailOnLoss = sourceStrict }
@@ -136,7 +136,7 @@ public sealed class VisioPdfWorkflowTests {
                     MaximumXmlCharactersInPart = limit == "xml" ? 64 : 1024 * 1024
                 },
                 ConversionOptions = new() {
-                    RegisteredSettings = new OfficeWorkflowRouteSettings {
+                    RouteOptions = new OfficeWorkflowRouteOptions {
                         Visio = new() {
                             Mode = VisioPdfProjectionMode.DiagramPages,
                             DrawingOptions = new() { MaximumPages = limit == "pages" ? 1 : 2 }
@@ -158,21 +158,21 @@ public sealed class VisioPdfWorkflowTests {
     public void DiagramSettingsAreDetachedAndMixedBatchSelectionRemainsRouteSpecific() {
         var options = new OfficeConversionOptions {
             FailOnLoss = true,
-            RegisteredSettings = new OfficeWorkflowRouteSettings {
+            RouteOptions = new OfficeWorkflowRouteOptions {
                 Visio = new() { Mode = VisioPdfProjectionMode.DiagramPages, DrawingOptions = new() { MaximumPages = 3 }, PdfOptions = new() }
             }
         };
         byte[] font = OfficeIMO.TestAssets.ManagedTextShapingTestAssets.CreateFont(['G']);
-        var native = Assert.IsType<OfficeWorkflowRouteSettings>(options.RegisteredSettings).Visio!;
+        var native = Assert.IsType<OfficeWorkflowRouteOptions>(options.RouteOptions).Visio!;
         native.DrawingOptions!.Fonts.Add("Snapshot font", font);
         OfficeConversionOptions copy = options.ForRoute("visio-pdf");
-        var copied = Assert.IsType<OfficeWorkflowRouteSettings>(copy.RegisteredSettings).Visio!;
+        var copied = Assert.IsType<OfficeWorkflowRouteOptions>(copy.RouteOptions).Visio!;
         native.DrawingOptions.MaximumPages = 30; native.DrawingOptions.Fonts.Add("Later font", font);
         Assert.Equal(3, copied.DrawingOptions!.MaximumPages); Assert.Single(copied.DrawingOptions.Fonts.Faces);
         Assert.NotSame(native.PdfOptions, copied.PdfOptions); Assert.True(copy.FailOnLoss);
-        Assert.Null(options.ForRoute("txt-pdf").RegisteredSettings); Assert.True(options.ForRoute("txt-pdf").FailOnLoss);
+        Assert.Null(options.ForRoute("txt-pdf").RouteOptions); Assert.True(options.ForRoute("txt-pdf").FailOnLoss);
         Assert.Throws<ArgumentException>(() => OfficeWorkflowRenderingOptions.Capture(new OfficeConversionOptions {
-            RegisteredSettings = new OfficeWorkflowRouteSettings { Visio = new() }
+            RouteOptions = new OfficeWorkflowRouteOptions { Visio = new() }
         }).Snapshot(OfficeWorkflowCatalog.FindExecutable("visio-pdf")!));
     }
 
@@ -189,7 +189,7 @@ public sealed class VisioPdfWorkflowTests {
                 ResumeFrom = Path.Combine(Path.Combine(root, "state"), "plan.json"),
                 MaxParallelism = 1,
                 ConversionOptions = new() {
-                    RegisteredSettings = new OfficeWorkflowRouteSettings {
+                    RouteOptions = new OfficeWorkflowRouteOptions {
                         Visio = new() {
                             Mode = VisioPdfProjectionMode.DiagramPages,
                             DrawingOptions = new() { MaximumPages = 3 }
@@ -227,10 +227,10 @@ public sealed class VisioPdfWorkflowTests {
                 ResumeFrom = Path.Combine(Path.Combine(root, "state"), "plan.json"),
                 MaxParallelism = 1,
                 ConversionOptions = new() {
-                    RegisteredSettings = new OfficeWorkflowRouteSettings { Visio = new() { Mode = VisioPdfProjectionMode.DiagramPages, DrawingOptions = new() } }
+                    RouteOptions = new OfficeWorkflowRouteOptions { Visio = new() { Mode = VisioPdfProjectionMode.DiagramPages, DrawingOptions = new() } }
                 }
             };
-            ((OfficeIMO.Workflows.OfficeWorkflowRouteSettings)(request.ConversionOptions).RegisteredSettings!).Visio!.DrawingOptions!.Fonts.FontVariationResolver = _ => new Dictionary<string, float>();
+            ((OfficeIMO.Workflows.OfficeWorkflowRouteOptions)(request.ConversionOptions).RouteOptions!).Visio!.DrawingOptions!.Fonts.FontVariationResolver = _ => new Dictionary<string, float>();
             var rejectedItems = new List<OfficeBatchItemReport>();
             var rejected = await OfficeBatchExecutor.RunAsync(new OfficeConversionExecutor(), request, new InlineProgress(rejectedItems));
             Assert.Equal(1, rejected.Failed);

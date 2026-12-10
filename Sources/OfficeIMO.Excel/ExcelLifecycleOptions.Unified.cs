@@ -12,7 +12,7 @@ public sealed partial class ExcelCreateOptions {
     /// <summary>Allows a template destination to replace an existing file. The default is true.</summary>
     public bool Overwrite { get; set; } = true;
     /// <summary>Optional package settings applied when reading the template.</summary>
-    public OfficeOpenXmlLoadSettings? OpenSettings { get; set; }
+    public OfficeOpenXmlPackageOptions? PackageOptions { get; set; }
     /// <summary>Optional worksheet created when a new workbook has no sheets.</summary>
     public string? FirstSheetName { get; set; }
 }

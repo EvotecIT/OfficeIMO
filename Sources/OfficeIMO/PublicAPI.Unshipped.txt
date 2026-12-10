@@ -1,3 +1,11 @@
 #nullable enable
 OfficeIMO.OfficeDocumentValidationOptions.AccessibilityProfile.get -> OfficeIMO.OfficeAccessibilityPolicyProfile
 OfficeIMO.OfficeDocumentValidationOptions.AccessibilityProfile.set -> void
+OfficeIMO.IOfficeConversionRouteOptions
+OfficeIMO.IOfficeConversionRouteOptions.Snapshot() -> OfficeIMO.IOfficeConversionRouteOptions!
+*REMOVED*OfficeIMO.IOfficeConversionSettings
+*REMOVED*OfficeIMO.IOfficeConversionSettings.Snapshot() -> OfficeIMO.IOfficeConversionSettings!
+*REMOVED*OfficeIMO.OfficeConversionOptions.RegisteredSettings.get -> OfficeIMO.IOfficeConversionSettings?
+*REMOVED*OfficeIMO.OfficeConversionOptions.RegisteredSettings.set -> void
+OfficeIMO.OfficeConversionOptions.RouteOptions.get -> OfficeIMO.IOfficeConversionRouteOptions?
+OfficeIMO.OfficeConversionOptions.RouteOptions.set -> void

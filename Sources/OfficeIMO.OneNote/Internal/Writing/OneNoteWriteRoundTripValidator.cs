@@ -237,7 +237,7 @@ internal static class OneNoteWriteRoundTripValidator {
             if (expectedStroke.Points.Count != actualStroke.Points.Count) Fail(path + "/stroke[" + strokeIndex + "] point count");
 
             OfficeTransform transform = expectedStroke.Transform ?? OfficeTransform.Identity;
-            (double transformedTipWidth, double transformedTipHeight) = expectedStroke.GetTransformedTipDimensions();
+            (double transformedTipWidth, double transformedTipHeight) = expectedStroke.TransformedTipDimensions;
             double expectedOpacity = OfficeInkRenderer.GetEffectiveOpacity(expectedStroke);
             double actualOpacity = OfficeInkRenderer.GetEffectiveOpacity(actualStroke);
             if (expectedStroke.Color.R != actualStroke.Color.R ||

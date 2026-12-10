@@ -155,6 +155,39 @@ public readonly struct ArchiveFormat : IEquatable<ArchiveFormat> {
     public override string ToString() => Container == ArchiveContainer.None ? Compression.ToString()
         : Compression == ArchiveCompression.Stored ? Container.ToString() : Container + "+" + Compression;
 
+    private static readonly (string Suffix, ArchiveFormat Format)[] FileSuffixes = {
+        (".tar.gz", TarGZip), (".tgz", TarGZip), (".tar.bz2", TarBZip2), (".tbz2", TarBZip2), (".tbz", TarBZip2),
+        (".tar.xz", TarXz), (".txz", TarXz), (".tar.zst", TarZstandard), (".tzst", TarZstandard), (".tar.lz4", TarLz4),
+        (".tar.lz", TarLzip), (".tar.Z", TarUnixCompress), (".taz", TarUnixCompress), (".tar.br", TarBrotli),
+        (".tar", Tar), (".zip", Zip), (".7z", SevenZip), (".rar", Rar5), (".cab", Cab), (".msi", Msi), (".a", Ar),
+        (".ar", Ar), (".deb", Ar), (".cpio", Cpio), (".iso", Iso9660), (".gz", GZip), (".bz2", BZip2), (".xz", Xz),
+        (".zst", Zstandard), (".lz4", Lz4), (".lz", Lzip), (".lzma", LzmaAlone), (".Z", UnixCompress), (".br", Brotli)
+    };
+
+    /// <summary>Returns the format named like one of this type's properties, such as <c>Zip</c> or <c>TarGZip</c>,
+    /// ignoring case. PowerShell uses it to convert a string parameter value.</summary>
+    /// <exception cref="FormatException">The name is not a known format.</exception>
+    public static ArchiveFormat Parse(string name) {
+        ArgumentException.ThrowIfNullOrWhiteSpace(name);
+        for (ArchiveFormatKind kind = ArchiveFormatKind.Cab; kind <= ArchiveFormatKind.TarBrotli; kind++) {
+            if (string.Equals(kind.ToString(), name.Trim(), StringComparison.OrdinalIgnoreCase)) return From(kind);
+        }
+        throw new FormatException("'" + name + "' is not an archive format.");
+    }
+
+    /// <summary>Returns the format its file name's extension conventionally names, such as <see cref="TarGZip"/> for
+    /// <c>.tar.gz</c> and <c>.tgz</c>, or null when the extension is not an archive's. A <c>.rar</c> name maps to
+    /// <see cref="Rar5"/>; reading detects the RAR generation from content.</summary>
+    public static ArchiveFormat? FromFileName(string fileName) {
+        ArgumentException.ThrowIfNullOrWhiteSpace(fileName);
+        foreach ((string suffix, ArchiveFormat format) in FileSuffixes) {
+            // .Z (Unix compress) is case-sensitive so that it never matches a .z volume or other lowercase name.
+            var comparison = suffix.EndsWith("Z", StringComparison.Ordinal) ? StringComparison.Ordinal : StringComparison.OrdinalIgnoreCase;
+            if (fileName.EndsWith(suffix, comparison)) return format;
+        }
+        return null;
+    }
+
     internal static ArchiveFormat From(ArchiveFormatKind kind) => kind switch {
         ArchiveFormatKind.Cab => Cab, ArchiveFormatKind.Msi => Msi, ArchiveFormatKind.Zip => Zip,
         ArchiveFormatKind.Tar => Tar, ArchiveFormatKind.TarGZip => TarGZip, ArchiveFormatKind.GZip => GZip,

@@ -116,12 +116,12 @@ internal sealed class Iso9660RockRidge {
 
     private void AppendComponent(string component, int pathLimit) {
         if (_link!.Length != 0 && _link[_link.Length - 1] != '/') _link.Append('/');
-        ArchiveLimits.Check(_link.Length + (long)component.Length, pathLimit, nameof(ArchiveInspectionOptions.MaxPathLength));
+        ArchiveLimits.Check(_link.Length + (long)component.Length, pathLimit, nameof(ArchiveReaderOptions.MaxPathLength));
         _link.Append(component);
     }
 
     private static void AppendBytes(List<byte> bytes, ReadOnlySpan<byte> fragment, int pathLimit) {
-        ArchiveLimits.Check(bytes.Count + (long)fragment.Length, 4L * pathLimit, nameof(ArchiveInspectionOptions.MaxPathLength));
+        ArchiveLimits.Check(bytes.Count + (long)fragment.Length, 4L * pathLimit, nameof(ArchiveReaderOptions.MaxPathLength));
         foreach (byte value in fragment) bytes.Add(value);
     }
 
@@ -147,7 +147,7 @@ internal sealed class Iso9660RockRidge {
         if (_name != null) {
             Name = Decode(_name, offset);
             Require(Name is not ("." or "..") && Name.IndexOf('/') < 0, offset, "one Rock Ridge NM path component");
-            ArchiveLimits.Check(Name.Length, pathLimit, nameof(ArchiveInspectionOptions.MaxPathLength));
+            ArchiveLimits.Check(Name.Length, pathLimit, nameof(ArchiveReaderOptions.MaxPathLength));
         }
         if (_link != null) Link = _link.ToString();
     }

@@ -200,8 +200,8 @@ public sealed partial class PdfTaggedPageOrganizationTests {
         var catalog = Catalog(after);
         Assert.Equal("en-US", ((PdfStringObj)catalog.Items["Lang"]).Value);
         Assert.True(((PdfBoolean)((PdfDictionary)catalog.Items["MarkInfo"]).Items["Marked"]).Value);
-        Assert.Equal(90, after.Pages[0].GetRotationDegrees());
-        Assert.Equal(90, after.Pages[1].GetRotationDegrees());
+        Assert.Equal(90, after.Pages[0].RotationDegrees);
+        Assert.Equal(90, after.Pages[1].RotationDegrees);
         AssertStructure(after, 2);
         using var independent = UglyToad.PdfPig.PdfDocument.Open(result.Bytes);
         Assert.Contains("Second", independent.GetPage(1).Text);

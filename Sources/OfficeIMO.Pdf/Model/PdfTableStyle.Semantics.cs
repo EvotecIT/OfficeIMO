@@ -6,7 +6,7 @@ public partial class PdfTableStyle {
 
     /// <summary>Additional tagged header cells keyed by zero-based table row and column. These scopes affect
     /// PDF structure only; visual header styling and repetition still follow HeaderRowCount and RepeatHeaderRowCount.</summary>
-    public System.Collections.Generic.Dictionary<(int Row, int Column), PdfCanvasTableHeaderScope>? CellHeaderScopes {
+    public System.Collections.Generic.IReadOnlyDictionary<(int Row, int Column), PdfCanvasTableHeaderScope>? CellHeaderScopes {
         get => _cellHeaderScopes;
         set {
             if (value != null) {
@@ -18,7 +18,7 @@ public partial class PdfTableStyle {
                 }
             }
             _cellHeaderScopes = value == null ? null :
-                new System.Collections.Generic.Dictionary<(int Row, int Column), PdfCanvasTableHeaderScope>(value);
+                CopyCells(value);
         }
     }
 }

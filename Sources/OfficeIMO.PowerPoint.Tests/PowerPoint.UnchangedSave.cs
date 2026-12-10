@@ -490,8 +490,8 @@ public class PowerPointUnchangedSaveTests {
     [Fact]
     public void ACharacterLimitedPresentationUsesTheSettingsAsTheyWereAtLoad() {
         byte[] source = CreateDeckWithStaleProperties();
-        var settings = new OfficeOpenXmlLoadSettings { MaxCharactersInPart = 10_000_000 };
-        using var presentation = PowerPointDocument.Load(new MemoryStream(source), new PowerPointLoadOptions { OpenSettings = settings });
+        var settings = new OfficeOpenXmlPackageOptions { MaxCharactersInPart = 10_000_000 };
+        using var presentation = PowerPointDocument.Load(new MemoryStream(source), new PowerPointLoadOptions { PackageOptions = settings });
 
         settings.MaxCharactersInPart = 1;
 
@@ -520,7 +520,7 @@ public class PowerPointUnchangedSaveTests {
         byte[] source = CreateDeckWithStaleProperties();
         long limit = ReadParts(source)[PresentationPart].Length + 64;
         source = PackageEntries.Rewrite(source, part, xml => xml.Replace("?>", "?>" + new string(' ', (int)limit)));
-        var options = new PowerPointLoadOptions { OpenSettings = new OfficeOpenXmlLoadSettings { MaxCharactersInPart = limit } };
+        var options = new PowerPointLoadOptions { PackageOptions = new OfficeOpenXmlPackageOptions { MaxCharactersInPart = limit } };
 
         if (atLoad) {
             Assert.ThrowsAny<System.Xml.XmlException>(() => PowerPointDocument.Load(new MemoryStream(source), options));

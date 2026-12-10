@@ -14,7 +14,7 @@ public sealed class OfficeConverterRegistrationTests {
         using var output = new MemoryStream();
         const string password = "synthetic-rtf-password";
         OfficeConversionReport report = await OfficeConverter.ConvertAsync(input, OfficeDocumentFormat.Rtf, output, OfficeDocumentFormat.Pdf,
-            new OfficeConversionOptions { CompressPdfOutput = compress, RegisteredSettings = new OfficeWorkflowRouteSettings {
+            new OfficeConversionOptions { CompressPdfOutput = compress, RouteOptions = new OfficeWorkflowRouteOptions {
                 Rtf = new RtfPdfExportOptions { PdfOptions = new PdfCreateOptions().Encryption(new PdfStandardEncryptionOptions(password)) }
             } });
         Assert.Equal(1, report.ItemsWritten);
@@ -32,7 +32,7 @@ public sealed class OfficeConverterRegistrationTests {
             File.WriteAllText(source, @"{\rtf1\ansi Checkpointed RTF route}", Encoding.ASCII);
             var options = new OfficeBatchOptions { InputPaths = new[] { source }, OutputDirectory = output,
                 ResumeFrom = Path.Combine(output, ".batch.json"), TargetExtension = ".pdf",
-                ConversionOptions = new OfficeConversionOptions { RegisteredSettings = new OfficeWorkflowRouteSettings {
+                ConversionOptions = new OfficeConversionOptions { RouteOptions = new OfficeWorkflowRouteOptions {
                     Rtf = new RtfPdfExportOptions { PdfOptions = new PdfCreateOptions { DefaultFontSize = OfficeLength.Points(14), Theme = OfficeTheme.Modern,
                         DefaultTextColor = OfficeColor.FromNormalizedRgb(0.123456, 0.3, 0.6) } }
                 } } };
@@ -42,14 +42,14 @@ public sealed class OfficeConverterRegistrationTests {
             Assert.Equal(1, resumed.Summary.Reused);
             byte[] original = File.ReadAllBytes(Path.Combine(output, "input.pdf"));
             OfficeConversionOptions changedSize = options.ConversionOptions.Clone();
-            var changedRoutes = Assert.IsType<OfficeWorkflowRouteSettings>(changedSize.RegisteredSettings);
+            var changedRoutes = Assert.IsType<OfficeWorkflowRouteOptions>(changedSize.RouteOptions);
             changedRoutes.Rtf!.PdfOptions!.DefaultFontSize = OfficeLength.Emus(OfficeLength.Points(14).ToEmus() + 1);
             OfficeBatchReport changed = await OfficeConverter.ConvertAsync(options with { ConversionOptions = changedSize });
             Assert.Equal(1, changed.Summary.Failed);
             Assert.Equal(0, changed.Summary.Reused);
             Assert.Equal(original, File.ReadAllBytes(Path.Combine(output, "input.pdf")));
             OfficeConversionOptions changedColor = options.ConversionOptions.Clone();
-            var colorRoutes = Assert.IsType<OfficeWorkflowRouteSettings>(changedColor.RegisteredSettings);
+            var colorRoutes = Assert.IsType<OfficeWorkflowRouteOptions>(changedColor.RouteOptions);
             colorRoutes.Rtf!.PdfOptions!.DefaultTextColor = OfficeColor.FromNormalizedRgb(0.12345601, 0.3, 0.6);
             OfficeBatchReport colorRejected = await OfficeConverter.ConvertAsync(options with { ConversionOptions = changedColor });
             Assert.Equal(1, colorRejected.Summary.Failed);

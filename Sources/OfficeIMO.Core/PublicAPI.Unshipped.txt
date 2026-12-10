@@ -1,7 +1,19 @@
 #nullable enable
+*REMOVED*OfficeIMO.Data.ObjectFlattenerOptions.CollectionMapColumns.get -> System.Collections.Generic.Dictionary<string!, OfficeIMO.Data.CollectionColumnMapping!>!
+OfficeIMO.Data.ObjectFlattenerOptions.CollectionMapColumns.get -> System.Collections.Generic.IDictionary<string!, OfficeIMO.Data.CollectionColumnMapping!>!
 OfficeIMO.Drawing.OfficeChartErrorBarDirection
 OfficeIMO.Drawing.OfficeChartErrorBarDirection.X = 0 -> OfficeIMO.Drawing.OfficeChartErrorBarDirection
 OfficeIMO.Drawing.OfficeChartErrorBarDirection.Y = 1 -> OfficeIMO.Drawing.OfficeChartErrorBarDirection
+OfficeIMO.Drawing.OfficeChartErrorBarType
+OfficeIMO.Drawing.OfficeChartErrorBarType.Both = 0 -> OfficeIMO.Drawing.OfficeChartErrorBarType
+OfficeIMO.Drawing.OfficeChartErrorBarType.Minus = 2 -> OfficeIMO.Drawing.OfficeChartErrorBarType
+OfficeIMO.Drawing.OfficeChartErrorBarType.Plus = 1 -> OfficeIMO.Drawing.OfficeChartErrorBarType
+OfficeIMO.Drawing.OfficeChartErrorBarValueType
+OfficeIMO.Drawing.OfficeChartErrorBarValueType.Custom = 4 -> OfficeIMO.Drawing.OfficeChartErrorBarValueType
+OfficeIMO.Drawing.OfficeChartErrorBarValueType.Fixed = 0 -> OfficeIMO.Drawing.OfficeChartErrorBarValueType
+OfficeIMO.Drawing.OfficeChartErrorBarValueType.Percentage = 1 -> OfficeIMO.Drawing.OfficeChartErrorBarValueType
+OfficeIMO.Drawing.OfficeChartErrorBarValueType.StandardDeviation = 2 -> OfficeIMO.Drawing.OfficeChartErrorBarValueType
+OfficeIMO.Drawing.OfficeChartErrorBarValueType.StandardError = 3 -> OfficeIMO.Drawing.OfficeChartErrorBarValueType
 OfficeIMO.Drawing.OfficeChartErrorBars
 OfficeIMO.Drawing.OfficeChartErrorBars.Color.get -> OfficeIMO.OfficeColor?
 OfficeIMO.Drawing.OfficeChartErrorBars.DashStyle.get -> OfficeIMO.Drawing.OfficeStrokeDashStyle?
@@ -15,20 +27,12 @@ OfficeIMO.Drawing.OfficeChartErrorBars.Type.get -> OfficeIMO.Drawing.OfficeChart
 OfficeIMO.Drawing.OfficeChartErrorBars.Value.get -> double
 OfficeIMO.Drawing.OfficeChartErrorBars.ValueType.get -> OfficeIMO.Drawing.OfficeChartErrorBarValueType
 OfficeIMO.Drawing.OfficeChartErrorBars.Width.get -> OfficeIMO.OfficeLength?
-OfficeIMO.Drawing.OfficeChartErrorBarType
-OfficeIMO.Drawing.OfficeChartErrorBarType.Both = 0 -> OfficeIMO.Drawing.OfficeChartErrorBarType
-OfficeIMO.Drawing.OfficeChartErrorBarType.Minus = 2 -> OfficeIMO.Drawing.OfficeChartErrorBarType
-OfficeIMO.Drawing.OfficeChartErrorBarType.Plus = 1 -> OfficeIMO.Drawing.OfficeChartErrorBarType
-OfficeIMO.Drawing.OfficeChartErrorBarValueType
-OfficeIMO.Drawing.OfficeChartErrorBarValueType.Custom = 4 -> OfficeIMO.Drawing.OfficeChartErrorBarValueType
-OfficeIMO.Drawing.OfficeChartErrorBarValueType.Fixed = 0 -> OfficeIMO.Drawing.OfficeChartErrorBarValueType
-OfficeIMO.Drawing.OfficeChartErrorBarValueType.Percentage = 1 -> OfficeIMO.Drawing.OfficeChartErrorBarValueType
-OfficeIMO.Drawing.OfficeChartErrorBarValueType.StandardDeviation = 2 -> OfficeIMO.Drawing.OfficeChartErrorBarValueType
-OfficeIMO.Drawing.OfficeChartErrorBarValueType.StandardError = 3 -> OfficeIMO.Drawing.OfficeChartErrorBarValueType
 OfficeIMO.Drawing.OfficeGradientPathShape
 OfficeIMO.Drawing.OfficeGradientPathShape.Circle = 0 -> OfficeIMO.Drawing.OfficeGradientPathShape
 OfficeIMO.Drawing.OfficeGradientPathShape.Rectangle = 1 -> OfficeIMO.Drawing.OfficeGradientPathShape
 OfficeIMO.Drawing.OfficeGradientPathShape.Shape = 2 -> OfficeIMO.Drawing.OfficeGradientPathShape
+*REMOVED*OfficeIMO.Drawing.OfficeInkStroke.GetTransformedTipDimensions() -> (double Width, double Height)
+OfficeIMO.Drawing.OfficeInkStroke.TransformedTipDimensions.get -> (double Width, double Height)
 OfficeIMO.Drawing.OfficePresetPatternType
 OfficeIMO.Drawing.OfficePresetPatternType.Cross = 22 -> OfficeIMO.Drawing.OfficePresetPatternType
 OfficeIMO.Drawing.OfficePresetPatternType.DarkDownwardDiagonal = 27 -> OfficeIMO.Drawing.OfficePresetPatternType
@@ -100,6 +104,32 @@ OfficeIMO.Drawing.OfficeShapeFillKind.PathGradient = 2 -> OfficeIMO.Drawing.Offi
 OfficeIMO.Drawing.OfficeShapeFillKind.Pattern = 3 -> OfficeIMO.Drawing.OfficeShapeFillKind
 OfficeIMO.Drawing.OfficeShapeFillKind.Picture = 4 -> OfficeIMO.Drawing.OfficeShapeFillKind
 OfficeIMO.Drawing.OfficeShapeFillKind.Solid = 0 -> OfficeIMO.Drawing.OfficeShapeFillKind
+OfficeIMO.OfficeChartType.Histogram = 40 -> OfficeIMO.OfficeChartType
+OfficeIMO.OfficeChartType.Pareto = 41 -> OfficeIMO.OfficeChartType
+*REMOVED*OfficeIMO.OfficeOpenXmlLoadSettings
+*REMOVED*OfficeIMO.OfficeOpenXmlLoadSettings.CompatibilityLevel.get -> OfficeIMO.OfficeOpenXmlCompatibilityLevel
+*REMOVED*OfficeIMO.OfficeOpenXmlLoadSettings.CompatibilityLevel.set -> void
+*REMOVED*OfficeIMO.OfficeOpenXmlLoadSettings.MarkupCompatibilityMode.get -> OfficeIMO.OfficeOpenXmlMarkupCompatibilityMode
+*REMOVED*OfficeIMO.OfficeOpenXmlLoadSettings.MarkupCompatibilityMode.set -> void
+*REMOVED*OfficeIMO.OfficeOpenXmlLoadSettings.MarkupCompatibilityTargetVersion.get -> OfficeIMO.OfficeOpenXmlFileFormatVersion
+*REMOVED*OfficeIMO.OfficeOpenXmlLoadSettings.MarkupCompatibilityTargetVersion.set -> void
+*REMOVED*OfficeIMO.OfficeOpenXmlLoadSettings.MaxCharactersInPart.get -> long
+*REMOVED*OfficeIMO.OfficeOpenXmlLoadSettings.MaxCharactersInPart.set -> void
+*REMOVED*OfficeIMO.OfficeOpenXmlLoadSettings.OfficeOpenXmlLoadSettings() -> void
+OfficeIMO.OfficeOpenXmlPackageOptions
+OfficeIMO.OfficeOpenXmlPackageOptions.CompatibilityLevel.get -> OfficeIMO.OfficeOpenXmlCompatibilityLevel
+OfficeIMO.OfficeOpenXmlPackageOptions.CompatibilityLevel.set -> void
+OfficeIMO.OfficeOpenXmlPackageOptions.MarkupCompatibilityMode.get -> OfficeIMO.OfficeOpenXmlMarkupCompatibilityMode
+OfficeIMO.OfficeOpenXmlPackageOptions.MarkupCompatibilityMode.set -> void
+OfficeIMO.OfficeOpenXmlPackageOptions.MarkupCompatibilityTargetVersion.get -> OfficeIMO.OfficeOpenXmlFileFormatVersion
+OfficeIMO.OfficeOpenXmlPackageOptions.MarkupCompatibilityTargetVersion.set -> void
+OfficeIMO.OfficeOpenXmlPackageOptions.MaxCharactersInPart.get -> long
+OfficeIMO.OfficeOpenXmlPackageOptions.MaxCharactersInPart.set -> void
+OfficeIMO.OfficeOpenXmlPackageOptions.OfficeOpenXmlPackageOptions() -> void
+OfficeIMO.Security.OfficeVbaSignatureInspectionOptions.RequireTimestamp.get -> bool
+OfficeIMO.Security.OfficeVbaSignatureInspectionOptions.RequireTimestamp.set -> void
+OfficeIMO.Security.OfficeVbaSignatureInspectionOptions.RequireV3Signature.get -> bool
+OfficeIMO.Security.OfficeVbaSignatureInspectionOptions.RequireV3Signature.set -> void
 static OfficeIMO.Drawing.OfficeShapeFill.LinearGradient(double angleDegrees, System.Collections.Generic.IEnumerable<OfficeIMO.Drawing.OfficeGradientStop>! stops) -> OfficeIMO.Drawing.OfficeShapeFill!
 static OfficeIMO.Drawing.OfficeShapeFill.LinearGradient(double angleDegrees, params OfficeIMO.OfficeColor[]! colors) -> OfficeIMO.Drawing.OfficeShapeFill!
 static OfficeIMO.Drawing.OfficeShapeFill.PathGradient(OfficeIMO.Drawing.OfficeGradientPathShape path, System.Collections.Generic.IEnumerable<OfficeIMO.Drawing.OfficeGradientStop>! stops) -> OfficeIMO.Drawing.OfficeShapeFill!
@@ -107,9 +137,3 @@ static OfficeIMO.Drawing.OfficeShapeFill.Patterned(OfficeIMO.Drawing.OfficePrese
 static OfficeIMO.Drawing.OfficeShapeFill.Picture(byte[]! imageBytes, string? contentType = null) -> OfficeIMO.Drawing.OfficeShapeFill!
 static OfficeIMO.Drawing.OfficeShapeFill.Solid(OfficeIMO.OfficeColor color) -> OfficeIMO.Drawing.OfficeShapeFill!
 static OfficeIMO.Drawing.OfficeShapeFill.implicit operator OfficeIMO.Drawing.OfficeShapeFill!(OfficeIMO.OfficeColor color) -> OfficeIMO.Drawing.OfficeShapeFill!
-OfficeIMO.OfficeChartType.Histogram = 40 -> OfficeIMO.OfficeChartType
-OfficeIMO.OfficeChartType.Pareto = 41 -> OfficeIMO.OfficeChartType
-OfficeIMO.Security.OfficeVbaSignatureInspectionOptions.RequireTimestamp.get -> bool
-OfficeIMO.Security.OfficeVbaSignatureInspectionOptions.RequireTimestamp.set -> void
-OfficeIMO.Security.OfficeVbaSignatureInspectionOptions.RequireV3Signature.get -> bool
-OfficeIMO.Security.OfficeVbaSignatureInspectionOptions.RequireV3Signature.set -> void
