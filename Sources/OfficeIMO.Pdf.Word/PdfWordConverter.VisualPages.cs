@@ -7,12 +7,13 @@ internal static partial class PdfWordConverter {
     internal static PdfWordConversionResult ConvertVisualPages(PdfCore.PdfDocument source, PdfWordExportOptions options) {
         var token = options.CancellationToken;
         token.ThrowIfCancellationRequested();
-        var renderOptions = new PdfCore.PdfPageRenderOptions {
-            Dpi = options.Dpi, MaxPages = options.MaxPages, MaxPixelsPerPage = options.MaxPixelsPerPage,
-            MaxOutputBytesPerPage = options.MaxOutputBytesPerPage, MaxTotalOutputBytes = options.MaxTotalOutputBytes,
-            ContinueOnError = false
+        var renderOptions = new PdfCore.PdfImageExportOptions {
+            Scale = options.Dpi / 96D, PageSelector = options.ReadOptions?.PageSelection?.ToPageSelector(),
+            MaxOutputs = options.MaxPages, MaxRasterPixels = options.MaxPixelsPerPage,
+            RasterOverflowBehavior = global::OfficeIMO.Drawing.OfficeRasterOverflowBehavior.Throw,
+            MaxOutputBytesPerPage = options.MaxOutputBytesPerPage, MaxOutputBytes = options.MaxTotalOutputBytes
         };
-        var pages = source.Render.Pages(options.ReadOptions?.PageSelection, renderOptions, token);
+        var pages = source.Render.Pages(renderOptions, token);
         if (pages.Count == 0) throw new InvalidOperationException("Select at least one PDF page for visual Word conversion.");
         WordDocument target = WordDocument.Create();
         try {

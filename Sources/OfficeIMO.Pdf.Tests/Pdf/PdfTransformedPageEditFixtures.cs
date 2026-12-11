@@ -175,7 +175,7 @@ public static class PdfTransformedPageEditFixtures {
     internal enum Ink { Red, Green, Blue, Dark }
 
     internal static OfficeRasterImage Render(byte[] pdf) {
-        (OfficeRasterImage raster, PdfPageRenderResult result) = PdfDocument.Load(pdf).Render.DisplayRaster(1, new PdfPageDisplayOptions { Scale = 1D }, default);
+        (OfficeRasterImage raster, PdfPageRenderResult result) = PdfDocument.Load(pdf).Render.RenderRaster(1, new PdfImageExportOptions { Scale = 0.75D }, default);
         if (!result.Succeeded) throw new InvalidOperationException(string.Join("; ", result.Diagnostics));
         return raster;
     }

@@ -240,7 +240,7 @@ public sealed class PdfMalformedInputHardeningTests {
     }
 
     private static PdfPageRenderResult Render(byte[] pdf) =>
-        PdfDocument.Load(new MemoryStream(pdf)).Render.Pages("1", new PdfPageRenderOptions { Dpi = 72, Format = OfficeImageExportFormat.Png, ContinueOnError = false })[0];
+        PdfDocument.Load(new MemoryStream(pdf)).Render.Pages(new PdfImageExportOptions { PageSelector = OfficePageSelector.Parse("1"), Scale = 72 / 96D, Format = OfficeImageExportFormat.Png, ContinueOnError = false })[0];
 
     private static T RunOnThreadWithStack<T>(int stackBytes, Func<T> action) {
         T result = default!;

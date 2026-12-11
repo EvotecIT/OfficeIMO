@@ -76,16 +76,17 @@ internal static partial class PdfRedactionVerification {
 
         if (options.CheckManagedRendering) {
             // Every page is rendered in batches within the per-call page limit; the output byte limit spans all batches.
-            var renderOptions = new PdfPageRenderOptions { Format = global::OfficeIMO.Drawing.OfficeImageExportFormat.Svg, ContinueOnError = true };
+            const int batchPages = 100;
+            var renderOptions = new PdfImageExportOptions { Format = global::OfficeIMO.Drawing.OfficeImageExportFormat.Svg, ContinueOnError = true, MaxOutputs = batchPages };
             PdfReadDocument rendered = PdfReadDocument.Open(redactedPdf, effectiveReadOptions, options.CancellationToken);
             int pageCount = rendered.Pages.Count;
             long totalOutputBytes = 0;
-            for (int first = 1; first <= pageCount; first += renderOptions.MaxPages) {
-                var batch = PdfPageSelection.From(new PdfPageRange(first, Math.Min(pageCount, first + renderOptions.MaxPages - 1)));
-                foreach (PdfPageRenderResult render in PdfPageImageRenderer.RenderPages(_ => rendered, batch, renderOptions, options.CancellationToken)) {
+            for (int first = 1; first <= pageCount; first += batchPages) {
+                renderOptions.PageSelector = PdfPageSelection.From(new PdfPageRange(first, Math.Min(pageCount, first + batchPages - 1))).ToPageSelector();
+                foreach (PdfPageRenderResult render in PdfImageExportEngine.RenderPages(_ => rendered, renderOptions, options.CancellationToken)) {
                     totalOutputBytes = checked(totalOutputBytes + render.OutputByteLength);
-                    if (totalOutputBytes > renderOptions.MaxTotalOutputBytes)
-                        throw PdfReadLimitException.Create(PdfReadLimitKind.RenderBytes, renderOptions.MaxTotalOutputBytes, totalOutputBytes);
+                    if (totalOutputBytes > renderOptions.MaxOutputBytes)
+                        throw PdfReadLimitException.Create(PdfReadLimitKind.RenderBytes, renderOptions.MaxOutputBytes, totalOutputBytes);
                     if (!render.Succeeded) {
                         string page = render.PageNumber.ToString(System.Globalization.CultureInfo.InvariantCulture);
                         issues.Add(new PdfRedactionVerificationIssue("ManagedRendering", page, "Managed rendering failed for redacted page " + page + ": " + string.Join("; ", render.Diagnostics)));

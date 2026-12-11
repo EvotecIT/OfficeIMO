@@ -5,7 +5,7 @@ namespace OfficeIMO.Pdf;
 /// <summary>
 /// Renders rectangles of pages to pixels for an interactive viewer. Recently used page drawings and their decoded and
 /// prefiltered images are kept between renders, so the tiles, zoom levels and repeated views of a page read and decode
-/// it once. As with <see cref="PdfDocumentRenderer.DisplayPage"/>, only pixels leave it, so documents that restrict
+/// it once. As with raster output from <see cref="PdfDocumentRenderer.Pages"/>, only pixels leave it, so documents that restrict
 /// content copying render the same way. One instance serves one unchanged document; callers serialize its renders.
 /// </summary>
 internal sealed class PdfPageDisplayRenderer {
@@ -118,7 +118,7 @@ internal sealed class PdfPageRegionLimits {
     /// <summary>Largest region, in pixels.</summary>
     internal long MaximumRegionPixels { get; init; } = 16_000_000L;
     /// <summary>The renderer's working budget: the region, intermediate surfaces and decoded source images.</summary>
-    internal long MaximumWorkingPixels { get; init; } = OfficeImageExportOptions.DefaultMaximumRasterPixels;
+    internal long MaximumWorkingPixels { get; init; } = OfficeImageExportOptions.DefaultMaxRasterPixels;
     /// <summary>Deadline for reading the page and rasterizing the region; infinite by default.</summary>
     internal TimeSpan Timeout { get; init; } = System.Threading.Timeout.InfiniteTimeSpan;
 }

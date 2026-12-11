@@ -70,7 +70,7 @@ public sealed partial class PdfRendererFidelityTests {
         };
         byte[] pdf = BuildPdf("/G1 gs 1 0 0 rg 10 10 80 80 re f",
             "<< /ExtGState << /G1 << /SMask << /Type /Mask /S /Luminosity /G 5 0 R " + transfer + " >> >> >> >>", objects: objects);
-        PdfPageRenderResult result = Assert.Single(PdfPageImageRenderer.RenderPages(pdf, options: new PdfPageRenderOptions { Dpi = 72D }));
+        PdfPageRenderResult result = Assert.Single(PdfPageImageRenderer.RenderPages(pdf, options: new PdfImageExportOptions { Scale = 72D / 96D }));
         Assert.DoesNotContain(result.CapabilityDiagnostics, static diagnostic => diagnostic.Code == PdfRenderCapabilities.UnsupportedSoftMaskId);
         AssertColor(PdfRendererQualitySupport.Decode(result.Bytes!), 50, 50, r, g, b, tolerance: 3);
     }
@@ -83,7 +83,7 @@ public sealed partial class PdfRendererFidelityTests {
              form.Length.ToString(CultureInfo.InvariantCulture) + " >>", form)
         };
         byte[] pdf = BuildPdf("/Fm1 Do", "<< /XObject << /Fm1 5 0 R >> >>", objects: objects);
-        PdfPageRenderResult result = Assert.Single(PdfPageImageRenderer.RenderPages(pdf, options: new PdfPageRenderOptions { Dpi = 72D }));
+        PdfPageRenderResult result = Assert.Single(PdfPageImageRenderer.RenderPages(pdf, options: new PdfImageExportOptions { Scale = 72D / 96D }));
         Assert.Contains(result.CapabilityDiagnostics, static diagnostic =>
             diagnostic.Code == PdfRenderCapabilities.KnockoutGroupId && diagnostic.Subject == "Fm1");
     }
@@ -129,7 +129,7 @@ public sealed partial class PdfRendererFidelityTests {
         // A 792pt page at 150 DPI is 1650.0000000000002 pixels in binary arithmetic, and exactly 1650 rows.
         byte[] pdf = BuildPdf("0 0 1 rg 0 0 612 792 re f", "<< >>", mediaBox: "0 0 612 792");
         OfficeImageExportResult result = PdfReadDocument.Open(pdf).Pages[0]
-            .ToImage(OfficeImageExportFormat.Png, new PdfImageExportOptions { TargetDpi = 150D });
+            .ToImage(new PdfImageExportOptions { Scale = 150D / 96D });
         OfficeRasterImage image = PdfRendererQualitySupport.Decode(result.Bytes!);
         Assert.Equal((1275, 1650), (image.Width, image.Height));
         AssertColor(image, 1274, 1649, 0, 0, 255);
@@ -185,7 +185,7 @@ public sealed partial class PdfRendererFidelityTests {
             "/DR << /Font << /Helv << /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >> >> >>" +
             (needAppearances ? " /NeedAppearances true" : string.Empty) + " >>";
         byte[] pdf = BuildPdf(string.Empty, "<< >>", objects: objects, catalogEntries: acroForm, pageEntries: "/Annots [" + references + " ]");
-        return Assert.Single(PdfPageImageRenderer.RenderPages(pdf, options: new PdfPageRenderOptions { Format = global::OfficeIMO.Drawing.OfficeImageExportFormat.Png, Dpi = 72D }));
+        return Assert.Single(PdfPageImageRenderer.RenderPages(pdf, options: new PdfImageExportOptions { Format = global::OfficeIMO.Drawing.OfficeImageExportFormat.Png, Scale = 72D / 96D }));
     }
 
     private static int CountPixels(OfficeRasterImage image, int left, int top, int right, int bottom, Func<OfficeColor, bool> predicate) {
@@ -216,7 +216,7 @@ public sealed partial class PdfRendererFidelityTests {
 
     private static OfficeRasterImage Render(byte[] pdf) {
         OfficeImageExportResult result = PdfReadDocument.Open(pdf).Pages[0]
-            .ToImage(OfficeImageExportFormat.Png, new PdfImageExportOptions { TargetDpi = 72D });
+            .ToImage(new PdfImageExportOptions { Scale = 72D / 96D });
         return PdfRendererQualitySupport.Decode(result.Bytes);
     }
 

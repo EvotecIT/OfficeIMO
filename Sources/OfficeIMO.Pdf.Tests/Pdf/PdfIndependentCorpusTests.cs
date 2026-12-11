@@ -21,9 +21,6 @@ public sealed class PdfIndependentCorpusTests {
     // Current defects found by the independent corpus run. Each entry must still fail at
     // every listed stage and nowhere else; the test fails once a defect is fixed so the entry gets removed.
     private static readonly Dictionary<string, KnownFailure> KnownFailures = new(StringComparer.Ordinal) {
-        ["qpdf-inline-images"] = new(
-            "Ghostscript 5.50 inline images at 600 dpi exceed the managed raster limits.",
-            Stage.Render)
     };
 
     private static readonly Lazy<IReadOnlyDictionary<string, CorpusEntry>> Entries = new(LoadEntries);
@@ -104,8 +101,11 @@ public sealed class PdfIndependentCorpusTests {
 
             if (pageCount > 0) {
                 try {
-                    PdfPageRenderResult page = document.Render.DisplayPage(
-                        1, new PdfPageDisplayOptions { MaximumDimension = MaximumRenderDimension, Timeout = RenderBudget }, cancellationToken);
+                    PdfPageRenderResult page = document.Render.Page(
+                        1, new PdfImageExportOptions {
+                            MaxRasterPixels = PdfImageExportOptions.ViewerMaxRasterPixels,
+                            MaxOutputWidth = MaximumRenderDimension, MaxOutputHeight = MaximumRenderDimension, RenderTimeout = RenderBudget
+                        }, cancellationToken);
                     if (!page.Succeeded && page.Diagnostics.Count == 0 && page.CapabilityDiagnostics.Count == 0) {
                         failures.Add(new StageFailure(Stage.Render, "no image and no diagnostics"));
                     }

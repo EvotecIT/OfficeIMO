@@ -77,9 +77,10 @@ internal static class OfficeRasterExportPlanner {
             requestedScale,
             maximumPixels,
             maximumDimension);
+        // The encoder density describes the requested scale; only a reduction below it changes the density.
         OfficeRasterEncodingOptions encodingOptions = options.RasterEncoding.Resolve(
             format,
-            limit.Scale / options.Scale);
+            limit.Scale / options.UnitScale);
 
         double minimumDpi = OfficeRasterImageEncoder.GetMinimumDpi(format);
         if (encodingOptions.ResolvedDpiX < minimumDpi || encodingOptions.ResolvedDpiY < minimumDpi) {

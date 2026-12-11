@@ -304,7 +304,7 @@ public partial class PdfDocumentVisualQualityTests {
         OfficeDrawing drawing = page.ToDrawing();
         IReadOnlyList<PdfRenderCapabilityDiagnostic> capabilities =
             page.GetRenderCapabilityDiagnostics();
-        OfficeImageExportResult result = page.ToImage(OfficeImageExportFormat.Png);
+        OfficeImageExportResult result = page.ToImage();
 
         Assert.Contains(
             drawing.Elements.OfType<OfficeDrawingText>(),
@@ -330,7 +330,7 @@ public partial class PdfDocumentVisualQualityTests {
         };
         OfficeImageExportPolicyException exception =
             Assert.Throws<OfficeImageExportPolicyException>(
-                () => page.ToImage(OfficeImageExportFormat.Png, strict));
+                () => page.ToImage(strict));
         Assert.Contains(
             exception.Diagnostics,
             item => item.Code == PdfRenderCapabilities.SynthesizedAnnotationAppearanceId);
@@ -346,7 +346,7 @@ public partial class PdfDocumentVisualQualityTests {
 
         IReadOnlyList<PdfRenderCapabilityDiagnostic> capabilities =
             page.GetRenderCapabilityDiagnostics();
-        OfficeImageExportResult result = page.ToImage(OfficeImageExportFormat.Png);
+        OfficeImageExportResult result = page.ToImage();
 
         Assert.True(result.Bytes.Length > 100);
         Assert.Contains(

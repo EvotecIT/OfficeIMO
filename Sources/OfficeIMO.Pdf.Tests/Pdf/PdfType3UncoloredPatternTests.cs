@@ -6,6 +6,9 @@ using Xunit;
 namespace OfficeIMO.Tests.Pdf;
 
 public partial class PdfType3UncoloredPatternTests {
+    // Budget scenarios read the diagnostics of the page result, which a failed page still reports.
+    private static readonly PdfImageExportOptions KeepFailures = new() { ContinueOnError = true };
+
     // Two intersecting concave glyph clips leave an inexact clip, so the patterned image mask cannot be projected.
     private const string UnprojectablePatternMaskGlyph = "500 0 d0 0 0 m 500 0 l 500 700 l 250 350 l 0 700 l h W n 0 0 m 500 0 l 500 700 l 250 400 l 0 700 l h W n q 500 0 0 700 0 0 cm /Im1 Do Q";
 
@@ -161,7 +164,7 @@ public partial class PdfType3UncoloredPatternTests {
             }
         };
 
-        PdfPageRenderResult result = Assert.Single(PdfPageImageRenderer.RenderPages(pdf, readOptions: readOptions));
+        PdfPageRenderResult result = Assert.Single(PdfPageImageRenderer.RenderPages(pdf, KeepFailures, readOptions));
 
         Assert.DoesNotContain(result.CapabilityDiagnostics, diagnostic => diagnostic.Code == PdfRenderCapabilities.Type3FontSubstitutionId);
     }
@@ -301,7 +304,7 @@ public partial class PdfType3UncoloredPatternTests {
             }
         };
 
-        PdfPageRenderResult result = Assert.Single(PdfPageImageRenderer.RenderPages(pdf, readOptions: readOptions));
+        PdfPageRenderResult result = Assert.Single(PdfPageImageRenderer.RenderPages(pdf, KeepFailures, readOptions));
 
         Assert.DoesNotContain(result.CapabilityDiagnostics, diagnostic => diagnostic.Code == PdfRenderCapabilities.Type3FontSubstitutionId);
     }

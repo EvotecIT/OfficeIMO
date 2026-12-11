@@ -116,7 +116,7 @@ public sealed class MarkdownPdfFidelityTests {
                 Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(300), global::OfficeIMO.OfficeLength.Points(300)),
                 Margins = { Left = global::OfficeIMO.OfficeLength.Points(20), Right = global::OfficeIMO.OfficeLength.Points(20), Top = global::OfficeIMO.OfficeLength.Points(20), Bottom = global::OfficeIMO.OfficeLength.Points(20) }
             } } });
-        var options = new PdfImageExportOptions { TargetDpi = 72, Format = format };
+        var options = new PdfImageExportOptions { Scale = 0.75D, Format = format };
         var direct = conversion.CreateImageExportOperation(options).Export();
         var reopened = PdfReadDocument.Open(conversion.ToBytes());
         var saved = reopened.CreateImageExportOperation(options).Export();

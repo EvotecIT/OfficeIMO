@@ -428,7 +428,7 @@ public partial class PdfType3UncoloredPatternTests {
             }
         };
 
-        PdfPageRenderResult result = Assert.Single(PdfPageImageRenderer.RenderPages(pdf, readOptions: readOptions));
+        PdfPageRenderResult result = Assert.Single(PdfPageImageRenderer.RenderPages(pdf, KeepFailures, readOptions));
 
         Assert.DoesNotContain(result.CapabilityDiagnostics, diagnostic => diagnostic.Code == PdfRenderCapabilities.Type3FontSubstitutionId);
     }

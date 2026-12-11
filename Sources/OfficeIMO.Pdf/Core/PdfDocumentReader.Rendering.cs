@@ -16,9 +16,8 @@ internal sealed partial class PdfDocumentReader {
     public IReadOnlyList<PdfRenderCapabilityDiagnostic> RenderCapabilityDiagnostics(
         int pageNumber,
         PdfLoadOptions? readOptions = null,
-        PdfPageRenderOptions? renderOptions = null) {
-        var diagnosticOptions = renderOptions ?? new PdfPageRenderOptions();
-        diagnosticOptions.Validate();
+        PdfImageExportOptions? renderOptions = null) {
+        var diagnosticOptions = (renderOptions ?? new PdfImageExportOptions()).CreateEffectiveImageExportOptions<PdfImageExportOptions>();
         PdfReadDocument document = ReadDocument(readOptions);
         if (pageNumber <= 0 || pageNumber > document.Pages.Count) {
             throw new ArgumentOutOfRangeException(nameof(pageNumber), pageNumber, "Page number must refer to an existing one-based PDF page.");
@@ -26,46 +25,5 @@ internal sealed partial class PdfDocumentReader {
         return document.Pages[pageNumber - 1].GetRenderCapabilityDiagnostics(
             diagnosticOptions.MaxDiagnosticsPerPage, diagnosticOptions.MaxDiagnosticCharactersPerPage,
             default);
-    }
-
-    /// <summary>
-    /// Exports all pages or a caller-ordered selection through the shared image-export contract.
-    /// </summary>
-    public IReadOnlyList<OfficeImageExportResult> ToImages(
-        OfficeImageExportFormat format,
-        PdfImageExportOptions? options = null,
-        PdfPageSelection? selection = null,
-        PdfLoadOptions? readOptions = null,
-        CancellationToken cancellationToken = default) {
-        return PdfImageExportEngine.Export(
-            token => {
-                token.ThrowIfCancellationRequested();
-                PdfReadDocument document = _document.GetReadDocument(ResolveReadOptions(readOptions), token);
-                token.ThrowIfCancellationRequested();
-                return document;
-            },
-            format,
-            options?.Clone() ?? new PdfImageExportOptions(),
-            _ => selection,
-            initialDiagnostics: null,
-            cancellationToken: cancellationToken);
-    }
-
-    /// <summary>Renders all pages or a caller-ordered selection through the managed batch renderer.</summary>
-    public IReadOnlyList<PdfPageRenderResult> RenderPages(
-        PdfPageSelection? selection = null,
-        PdfPageRenderOptions? options = null,
-        PdfLoadOptions? readOptions = null,
-        CancellationToken cancellationToken = default) {
-        return PdfPageImageRenderer.RenderPages(token => _document.GetReadDocument(ResolveReadOptions(readOptions), token), selection, options, cancellationToken);
-    }
-
-    /// <summary>Renders parsed page ranges such as <c>1-3,5</c> through the managed batch renderer.</summary>
-    public IReadOnlyList<PdfPageRenderResult> RenderPages(
-        string pageRanges,
-        PdfPageRenderOptions? options = null,
-        PdfLoadOptions? readOptions = null,
-        CancellationToken cancellationToken = default) {
-        return PdfPageImageRenderer.RenderPages(token => _document.GetReadDocument(ResolveReadOptions(readOptions), token), pageRanges, options, cancellationToken);
     }
 }

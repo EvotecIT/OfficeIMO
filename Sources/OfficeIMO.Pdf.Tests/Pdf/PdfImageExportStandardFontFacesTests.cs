@@ -15,11 +15,11 @@ public sealed class PdfImageExportStandardFontFacesTests {
             .ToBytes();
         using var document = PdfDocument.Load(pdf);
         PdfImageExportOptions Strict() => new() { Policy = new OfficeImageExportPolicy { FailOnLoss = true } };
-        Assert.Throws<OfficeImageExportPolicyException>(() => document.ToImages(OfficeImageExportFormat.Png, Strict()));
+        Assert.Throws<OfficeImageExportPolicyException>(() => document.ToImages(Strict()));
 
         var options = Strict().UseStandardFontFaces(PdfStandardFont.HelveticaBold,
             new PdfEmbeddedFontFamily("Substitute", File.ReadAllBytes(fontPath)));
-        var image = Assert.Single(document.ToImages(OfficeImageExportFormat.Png, options));
+        var image = Assert.Single(document.ToImages(options));
         Assert.All(image.Diagnostics, diagnostic => Assert.Equal(OfficeConversionLossKind.None, diagnostic.LossKind));
     }
 
@@ -43,6 +43,6 @@ public sealed class PdfImageExportStandardFontFacesTests {
         var options = new PdfImageExportOptions { Policy = new OfficeImageExportPolicy { FailOnLoss = true } }
             .UseStandardFontFaces(PdfStandardFont.Helvetica, new PdfEmbeddedFontFamily("Substitute", File.ReadAllBytes(fontPath)));
 
-        Assert.Throws<OfficeImageExportPolicyException>(() => document.ToImages(OfficeImageExportFormat.Png, options));
+        Assert.Throws<OfficeImageExportPolicyException>(() => document.ToImages(options));
     }
 }

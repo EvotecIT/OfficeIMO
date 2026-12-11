@@ -34,9 +34,10 @@ public sealed class PdfSearchableOcrReview {
         if (!Ocr.Pages.Any(page => page.PageNumber == pageNumber))
             throw new ArgumentOutOfRangeException(nameof(pageNumber), "Choose a page included in this review.");
         return PdfPageImageRenderer.RenderPages(_source.GetBytesForOperation(cancellationToken),
-            PdfPageSelection.From(pageNumber), new PdfPageRenderOptions {
-                Format = global::OfficeIMO.Drawing.OfficeImageExportFormat.Png, Dpi = _options.Dpi, MaxPages = 1,
-                MaxPixelsPerPage = _options.MaxPixelsPerPage, ContinueOnError = false,
+            new PdfImageExportOptions {
+                Format = global::OfficeIMO.Drawing.OfficeImageExportFormat.Png, Scale = _options.Dpi / 96D,
+                PageSelector = PdfPageSelection.From(pageNumber).ToPageSelector(),
+                MaxRasterPixels = _options.MaxPixelsPerPage, RasterOverflowBehavior = global::OfficeIMO.Drawing.OfficeRasterOverflowBehavior.Throw,
                 ImageCodec = _options.ImageCodec, MaxOutputBytesPerPage = _options.MaxRenderedBytesPerPage
             }, _source.ReadOptions, cancellationToken).Single();
     }

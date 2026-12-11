@@ -32,8 +32,8 @@ internal static class PdfAssetExtractor {
 
         ExtractFonts(document, resourceSets, output, report, token);
         int svgPage = 0;
-        PdfImageExportEngine.ExportEach(document, OfficeImageExportFormat.Svg,
-            new PdfImageExportOptions { MaximumOutputCount = options.MaximumPages, MaximumTotalEncodedBytes = options.MaximumOutputBytes }, null, image => {
+        PdfImageExportEngine.ExportEach(document,
+            new PdfImageExportOptions { Format = OfficeImageExportFormat.Svg, MaxOutputs = options.MaximumPages, MaxOutputBytes = options.MaximumOutputBytes }, image => {
                 int pageNumber = ++svgPage;
                 string file = "pages/" + pageNumber.ToString("D4", CultureInfo.InvariantCulture) + ".svg";
                 output.Write(file, image.Bytes);

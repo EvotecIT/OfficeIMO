@@ -5,7 +5,7 @@ namespace OfficeIMO.Pdf;
 /// <summary>
 /// Managed PDF page image renderer for the OfficeIMO-generated visual subset.
 /// </summary>
-internal static partial class PdfPageImageRenderer {
+internal static class PdfPageImageRenderer {
     /// <summary>Returns the generated manifest shared with per-page skipped and simplified feature diagnostics.</summary>
     public static PdfRenderCapabilityManifest GetCapabilityManifest() => PdfRenderCapabilities.Current;
 
@@ -92,6 +92,19 @@ internal static partial class PdfPageImageRenderer {
     public static byte[] RenderPageAsSvg(string path, int pageNumber = 1, double scale = 1D) =>
         RenderDrawingAsSvg(RenderPage(path, pageNumber, readOptions: null, functionShadingScale: scale), scale);
 
+    /// <summary>
+    /// Renders the pages selected by <see cref="OfficeImageExportOptions.PageSelector"/> with per-page reports through
+    /// <see cref="PdfImageExportEngine"/>, as <see cref="PdfDocumentRenderer.Pages"/> does for a loaded document.
+    /// </summary>
+    internal static IReadOnlyList<PdfPageRenderResult> RenderPages(
+        byte[] pdf,
+        PdfImageExportOptions? options = null,
+        PdfLoadOptions? readOptions = null,
+        CancellationToken cancellationToken = default) {
+        Guard.NotNull(pdf, nameof(pdf));
+        return PdfImageExportEngine.RenderPages(token => PdfReadDocument.Open(pdf, readOptions, token), options, cancellationToken);
+    }
+
     private static void ValidatePageNumber(PdfReadDocument document, int pageNumber) {
         if (pageNumber <= 0 || pageNumber > document.Pages.Count) {
             throw new ArgumentOutOfRangeException(nameof(pageNumber), pageNumber, "Page number must refer to an existing one-based PDF page.");
@@ -102,39 +115,11 @@ internal static partial class PdfPageImageRenderer {
         OfficeDrawingSvgExporter.ToSvgBytes(drawing.PostCompositionColorTransform == null
             ? drawing : PdfImageExportEngine.AddBackground(drawing, OfficeColor.White), scale);
 
-    private static byte[] RenderDrawingAsPng(
-        OfficeDrawing drawing,
-        double scale,
-        OfficeColor? background,
-        IOfficeRasterImageCodec? imageCodec = null,
-        long maximumRasterPixels = OfficeImageExportOptions.DefaultMaximumRasterPixels,
-        IOfficeTextShapingProvider? textShapingProvider = null,
-        string? textShapingLanguage = null,
-        ICollection<OfficeImageExportDiagnostic>? diagnosticSink = null,
-        OfficePngEncodeOptions? pngOptions = null,
-        CancellationToken cancellationToken = default) =>
-        OfficePngWriter.EncodeWithoutResolution(OfficeDrawingRasterRenderer.Render(drawing, RasterOptions(scale, background, imageCodec,
-            maximumRasterPixels, textShapingProvider, textShapingLanguage, diagnosticSink, cancellationToken)), pngOptions, cancellationToken);
-
-    /// <summary>Raster settings shared by PNG page renders and in-process pixel renders, so both produce the same pixels.</summary>
-    private static OfficeDrawingRasterRenderOptions RasterOptions(
-        double scale,
-        OfficeColor? background,
-        IOfficeRasterImageCodec? imageCodec,
-        long maximumRasterPixels,
-        IOfficeTextShapingProvider? textShapingProvider,
-        string? textShapingLanguage,
-        ICollection<OfficeImageExportDiagnostic>? diagnosticSink,
-        CancellationToken cancellationToken) => new() {
+    private static byte[] RenderDrawingAsPng(OfficeDrawing drawing, double scale, OfficeColor? background) =>
+        OfficePngWriter.EncodeWithoutResolution(OfficeDrawingRasterRenderer.Render(drawing, new OfficeDrawingRasterRenderOptions {
             Scale = scale,
-            DiagnosticSink = diagnosticSink,
             Background = background ?? OfficeColor.White,
-            ImageCodec = imageCodec,
             ThrowOnImageDecodeFailure = true,
-            TextShapingProvider = textShapingProvider,
-            TextShapingLanguage = textShapingLanguage,
-            MaximumRasterPixels = maximumRasterPixels,
-            PdfRasterConventions = true,
-            CancellationToken = cancellationToken
-        };
+            PdfRasterConventions = true
+        }), null, CancellationToken.None);
 }

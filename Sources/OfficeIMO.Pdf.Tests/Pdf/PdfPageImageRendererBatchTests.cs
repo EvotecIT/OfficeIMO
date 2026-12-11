@@ -7,21 +7,37 @@ namespace OfficeIMO.Tests.Pdf;
 
 public class PdfPageImageRendererBatchTests {
     [Fact]
-    public void BoundedPageRendering_RejectsAnUnsupportedSharedImageEncoding() {
-        using var document = PdfDocument.Load(BuildSinglePagePdf("0 0 10 10 re f"));
-        Assert.Throws<ArgumentOutOfRangeException>(() => document.Render.Pages(
-            options: new PdfPageRenderOptions { Format = OfficeImageExportFormat.Jpeg }));
+    public void ScaleIsRelativeTo96DpiOnEveryPageImagePath() {
+        byte[] pdf = BuildSinglePagePdf("0 0 10 10 re f");
+        var options = new PdfImageExportOptions { Scale = 1.5D };
+
+        PdfPageRenderResult rendered = Assert.Single(PdfDocument.Load(pdf).Render.Pages(options));
+        OfficeImageExportResult exported = PdfReadDocument.Open(pdf).Pages[0].ToImage(options);
+
+        Assert.True(rendered.Succeeded, string.Join(" ", rendered.Diagnostics));
+        Assert.Equal(400, rendered.Width);
+        Assert.Equal((rendered.Width, rendered.Height), (exported.Width, exported.Height));
     }
 
     [Fact]
-    public void BoundedPageRendering_TargetDpiUsesPdfPointsLikeDpi() {
-        byte[] pdf = BuildSinglePagePdf("0 0 10 10 re f");
-        PdfPageRenderResult byTargetDpi = Assert.Single(PdfPageImageRenderer.RenderPages(pdf, options: new PdfPageRenderOptions { TargetDpi = 144D }));
-        PdfPageRenderResult byDpi = Assert.Single(PdfPageImageRenderer.RenderPages(pdf, options: new PdfPageRenderOptions { Dpi = 144D }));
+    public void RenderPages_ReportsProgressInPageOrderWhenRenderingInParallel() {
+        byte[] pdf = BuildTwoPagePdf();
+        var progress = new List<OfficeProgress>();
+        var options = new PdfImageExportOptions {
+            Format = OfficeImageExportFormat.Svg,
+            MaxDegreeOfParallelism = 2,
+            Progress = new SynchronousProgress(progress.Add)
+        };
 
-        Assert.True(byTargetDpi.Succeeded, string.Join(" ", byTargetDpi.Diagnostics));
-        Assert.Equal(400, byTargetDpi.Width);
-        Assert.Equal((byDpi.Width, byDpi.Height), (byTargetDpi.Width, byTargetDpi.Height));
+        IReadOnlyList<PdfPageRenderResult> results = PdfDocument.Load(pdf).Render.Pages(options);
+
+        Assert.Equal(new[] { 1, 2 }, results.Select(static result => result.PageNumber));
+        Assert.Equal(new[] { 1, 2 }, progress.Where(static item => item.Stage == OfficeProgressStage.Completed)
+            .Select(static item => item.CompletedCount));
+    }
+
+    private sealed class SynchronousProgress(Action<OfficeProgress> report) : IProgress<OfficeProgress> {
+        public void Report(OfficeProgress value) => report(value);
     }
 
     [Fact]
@@ -40,7 +56,7 @@ public class PdfPageImageRendererBatchTests {
         byte[] pdf = BuildSinglePagePdf("1 M /RelativeColorimetric ri 0.5 i /Tag MP 1 2 FuturePaint");
         PdfPageRenderResult result = Assert.Single(PdfPageImageRenderer.RenderPages(
             pdf,
-            options: new PdfPageRenderOptions { Format = global::OfficeIMO.Drawing.OfficeImageExportFormat.Svg }));
+            options: new PdfImageExportOptions { Format = global::OfficeIMO.Drawing.OfficeImageExportFormat.Svg }));
 
         Assert.True(result.Succeeded, string.Join(" ", result.Diagnostics));
         Assert.DoesNotContain(result.CapabilityDiagnostics, static diagnostic => diagnostic.Subject == "M");
@@ -56,9 +72,8 @@ public class PdfPageImageRendererBatchTests {
     public void RenderPages_RendersCallerOrderedSvgRangeWithPerPageReports() {
         byte[] pdf = BuildTwoPagePdf();
 
-        IReadOnlyList<PdfPageRenderResult> results = PdfDocument.Load(pdf).Reader.RenderPages(
-            PdfPageSelection.From(2, 1),
-            new PdfPageRenderOptions { Format = global::OfficeIMO.Drawing.OfficeImageExportFormat.Svg, Scale = 2D });
+        IReadOnlyList<PdfPageRenderResult> results = PdfDocument.Load(pdf).Render.Pages(
+            new PdfImageExportOptions { PageSelector = OfficePageSelector.Parse("2,1"), Format = global::OfficeIMO.Drawing.OfficeImageExportFormat.Svg, Scale = 2D });
 
         Assert.Equal(new[] { 2, 1 }, results.Select(static result => result.PageNumber));
         Assert.All(results, result => {
@@ -75,8 +90,7 @@ public class PdfPageImageRendererBatchTests {
         byte[] pdf = BuildTwoPagePdf();
         IReadOnlyList<PdfPageRenderResult> thumbnails = PdfPageImageRenderer.RenderPages(
             pdf,
-            "1-2",
-            new PdfPageRenderOptions { ThumbnailMaxDimension = 96 });
+            new PdfImageExportOptions { PageSelector = OfficePageSelector.Parse("1-2"), MaxOutputWidth = 96, MaxOutputHeight = 96 });
 
         Assert.All(thumbnails, result => {
             Assert.True(result.Succeeded, string.Join(" ", result.Diagnostics));
@@ -84,16 +98,18 @@ public class PdfPageImageRendererBatchTests {
             Assert.Equal(new byte[] { 137, 80, 78, 71 }, result.Bytes!.Take(4));
         });
 
-        PdfReadLimitException pageLimit = Assert.Throws<PdfReadLimitException>(() =>
-            PdfPageImageRenderer.RenderPages(pdf, options: new PdfPageRenderOptions { MaxPages = 1 }));
-        Assert.Equal(PdfReadLimitKind.RenderPages, pageLimit.Kind);
+        OfficeImageExportBatchLimitException pageLimit = Assert.Throws<OfficeImageExportBatchLimitException>(() =>
+            PdfPageImageRenderer.RenderPages(pdf, options: new PdfImageExportOptions { MaxOutputs = 1 }));
+        Assert.Equal(nameof(PdfImageExportOptions.MaxOutputs), pageLimit.LimitName);
 
         PdfPageRenderResult pixelFailure = Assert.Single(PdfPageImageRenderer.RenderPages(
             pdf,
-            PdfPageSelection.From(1),
-            new PdfPageRenderOptions { MaxPixelsPerPage = 10 }));
+            new PdfImageExportOptions {
+                PageSelector = OfficePageSelector.Parse("1"), MaxRasterPixels = 10,
+                RasterOverflowBehavior = OfficeRasterOverflowBehavior.Throw, ContinueOnError = true
+            }));
         Assert.False(pixelFailure.Succeeded);
-        Assert.Contains(pixelFailure.Diagnostics, diagnostic => diagnostic.Contains("render pixel count", StringComparison.OrdinalIgnoreCase));
+        Assert.Contains(pixelFailure.Diagnostics, diagnostic => diagnostic.Contains("raster export", StringComparison.OrdinalIgnoreCase));
 
         using var cancellation = new CancellationTokenSource();
         cancellation.Cancel();
@@ -108,37 +124,36 @@ public class PdfPageImageRendererBatchTests {
         PdfReadLimitException perPage = Assert.Throws<PdfReadLimitException>(() =>
             PdfPageImageRenderer.RenderPages(
                 pdf,
-                PdfPageSelection.From(1),
-                new PdfPageRenderOptions {
+                new PdfImageExportOptions { PageSelector = OfficePageSelector.Parse("1"),
                     Format = global::OfficeIMO.Drawing.OfficeImageExportFormat.Svg,
                     MaxOutputBytesPerPage = 1,
                     ContinueOnError = false
                 }));
         Assert.Equal(PdfReadLimitKind.RenderBytes, perPage.Kind);
 
-        PdfReadLimitException aggregate = Assert.Throws<PdfReadLimitException>(() =>
+        OfficeImageExportBatchLimitException aggregate = Assert.Throws<OfficeImageExportBatchLimitException>(() =>
             PdfPageImageRenderer.RenderPages(
                 pdf,
-                options: new PdfPageRenderOptions {
+                options: new PdfImageExportOptions {
                     Format = global::OfficeIMO.Drawing.OfficeImageExportFormat.Svg,
-                    MaxTotalOutputBytes = 1
+                    MaxOutputBytes = 1
                 }));
-        Assert.Equal(PdfReadLimitKind.RenderBytes, aggregate.Kind);
+        Assert.Equal(nameof(PdfImageExportOptions.MaxOutputBytes), aggregate.LimitName);
     }
 
     [Fact]
     public void RenderPages_AppliesOneDeadlineToDocumentOpenAndEverySelectionOverload() {
         byte[] pdf = BuildTwoPagePdf();
         var timeout = TimeSpan.FromTicks(1);
-        var options = new PdfPageRenderOptions {
+        var options = new PdfImageExportOptions {
             Format = global::OfficeIMO.Drawing.OfficeImageExportFormat.Svg,
             RenderTimeout = timeout
         };
 
         OfficeImageExportTimeoutException rangeTimeout = Assert.Throws<OfficeImageExportTimeoutException>(() =>
-            PdfPageImageRenderer.RenderPages(pdf, "2,1", options));
+            PdfPageImageRenderer.RenderPages(pdf, options.ForPages("2,1")));
         OfficeImageExportTimeoutException selectorTimeout = Assert.Throws<OfficeImageExportTimeoutException>(() =>
-            PdfDocument.Load(pdf).Reader.RenderPages(OfficePageSelector.Parse("last..1"), options));
+            PdfDocument.Load(pdf).Render.Pages(options.ForPages("last..1")));
 
         Assert.Equal(timeout, rangeTimeout.Timeout);
         Assert.Equal(timeout, selectorTimeout.Timeout);

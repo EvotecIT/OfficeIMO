@@ -13,7 +13,7 @@ internal static class PdfRendererQualitySupport {
 
     internal static OfficeImageExportResult Export(string pdfFileName, double dpi = Dpi) {
         PdfReadDocument document = PdfReadDocument.Open(File.ReadAllBytes(CorpusPath(pdfFileName)));
-        return document.Pages[0].ToImage(OfficeImageExportFormat.Png, new PdfImageExportOptions { TargetDpi = dpi });
+        return document.Pages[0].ToImage(new PdfImageExportOptions { Scale = dpi / 96D });
     }
 
     internal static OfficeRasterImage Render(string pdfFileName, double dpi = Dpi) => Decode(Export(pdfFileName, dpi).Bytes);

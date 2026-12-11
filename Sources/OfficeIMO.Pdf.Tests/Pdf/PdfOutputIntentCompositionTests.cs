@@ -43,8 +43,8 @@ public sealed class PdfOutputIntentCompositionTests {
         Assert.Equal(raster.GetPixels(), OfficeDrawingRasterRenderer.Render(drawing.Clone(), background: OfficeColor.White).GetPixels());
 
         PdfPageRenderResult svgResult = Assert.Single(PdfDocument.Load(Fixture("reportlab-output-intent.pdf"))
-            .Render.Pages(PdfPageSelection.From(pageNumber), new PdfPageRenderOptions {
-                Format = OfficeImageExportFormat.Svg, Scale = 2D
+            .Render.Pages(new PdfImageExportOptions { PageSelector = OfficePageSelector.Parse(pageNumber.ToString(System.Globalization.CultureInfo.InvariantCulture)),
+                Format = OfficeImageExportFormat.Svg, Scale = 1.5D
             }));
         Assert.True(svgResult.Succeeded, string.Join(" ", svgResult.Diagnostics));
         string svg = Encoding.UTF8.GetString(svgResult.Bytes!);
@@ -98,8 +98,7 @@ public sealed class PdfOutputIntentCompositionTests {
     [Fact]
     public void SvgExport_PreservesRequestedTransparentBackdrop() {
         PdfReadPage page = PdfReadDocument.Open(File.ReadAllBytes(Fixture("reportlab-output-intent.pdf"))).Pages[1];
-        OfficeImageExportResult result = page.ToImage(OfficeImageExportFormat.Svg,
-            new PdfImageExportOptions { BackgroundColor = OfficeColor.Transparent });
+        OfficeImageExportResult result = page.ToImage(new PdfImageExportOptions { Format = OfficeImageExportFormat.Svg, Scale = 0.75D, BackgroundColor = OfficeColor.Transparent });
         XElement image = Assert.Single(XDocument.Parse(Encoding.UTF8.GetString(result.Bytes)).Descendants(),
             item => item.Name.LocalName == "image");
         Assert.True(OfficePngReader.TryDecode(Convert.FromBase64String(image.Attribute("href")!.Value.Split(',')[1]),
@@ -112,9 +111,7 @@ public sealed class PdfOutputIntentCompositionTests {
     public void SvgExport_RejectsProofSurfaceBeyondTheCallerRasterBudget() {
         PdfReadPage page = PdfReadDocument.Open(File.ReadAllBytes(Fixture("reportlab-output-intent.pdf"))).Pages[1];
         OfficeImageExportLimitException error = Assert.Throws<OfficeImageExportLimitException>(() =>
-            page.ToImage(OfficeImageExportFormat.Svg, new PdfImageExportOptions {
-                MaximumRasterPixels = 100, RasterOverflowBehavior = OfficeRasterOverflowBehavior.Throw
-            }));
+            page.ToImage(new PdfImageExportOptions { Format = OfficeImageExportFormat.Svg, Scale = 0.75D, MaxRasterPixels = 100, RasterOverflowBehavior = OfficeRasterOverflowBehavior.Throw }));
         Assert.Equal(100, error.MaximumPixels);
         Assert.Equal(128 * 96, error.RequestedPixels);
     }
@@ -123,8 +120,8 @@ public sealed class PdfOutputIntentCompositionTests {
     public void ProofedSvg_ReportsTheCallerEncodedByteBudget() {
         OfficeDrawing drawing = PdfReadDocument.Open(File.ReadAllBytes(Fixture("reportlab-output-intent.pdf"))).Pages[1].ToDrawing();
         OfficeImageExportBatchLimitException error = Assert.Throws<OfficeImageExportBatchLimitException>(() =>
-            drawing.ToImage(OfficeImageExportFormat.Svg, new OfficeImageExportOptions { MaximumTotalEncodedBytes = 256 }));
-        Assert.Equal(nameof(OfficeImageExportOptions.MaximumTotalEncodedBytes), error.LimitName);
+            drawing.ToImage(new OfficeImageExportOptions { Format = OfficeImageExportFormat.Svg, MaxOutputBytes = 256 }));
+        Assert.Equal(nameof(OfficeImageExportOptions.MaxOutputBytes), error.LimitName);
         Assert.Equal(256, error.Maximum);
         Assert.True(error.Actual > error.Maximum);
     }
@@ -134,8 +131,8 @@ public sealed class PdfOutputIntentCompositionTests {
         OfficeDrawing drawing = PdfReadDocument.Open(File.ReadAllBytes(Fixture("reportlab-output-intent.pdf"))).Pages[1].ToDrawing();
         drawing.AddImage(OfficePngWriter.Encode(new OfficeRasterImage(200, 200, OfficeColor.Red)), "image/png",
             new OfficeImageProjection(new OfficeImagePlacement(0, 0, 10, 10)));
-        Assert.Throws<NotSupportedException>(() => drawing.ToImage(OfficeImageExportFormat.Svg,
-            new OfficeImageExportOptions { MaximumRasterPixels = 20_000, FailOnLoss = true }));
+        Assert.Throws<NotSupportedException>(() => drawing.ToImage(
+            new OfficeImageExportOptions { Format = OfficeImageExportFormat.Svg, MaxRasterPixels = 20_000, LossPolicy = OfficeLossPolicy.Fail }));
     }
 
     [Fact]
@@ -173,7 +170,7 @@ public sealed class PdfOutputIntentCompositionTests {
         OfficeDrawing page = PdfReadDocument.Open(File.ReadAllBytes(Fixture("reportlab-output-intent.pdf"))).Pages[1].ToDrawing();
         var inner = new OfficeDrawing(128, 96).AddEffectDrawing(page, OfficeTransform.Scale(0.01D, 1D));
         var nested = new OfficeDrawing(128, 96).AddEffectDrawing(inner, OfficeTransform.Scale(100D, 1D));
-        var options = new OfficeImageExportOptions { MaximumRasterPixels = 20_000 };
+        var options = new OfficeImageExportOptions { Format = OfficeImageExportFormat.Svg, MaxRasterPixels = 20_000 };
 
         OfficeRasterImage identity = EmbeddedRaster(new OfficeDrawing(128, 96).AddEffectDrawing(page, OfficeTransform.Identity));
         OfficeRasterImage actual = EmbeddedRaster(nested);
@@ -182,7 +179,7 @@ public sealed class PdfOutputIntentCompositionTests {
         Assert.Equal(identity.GetPixels(), actual.GetPixels());
 
         OfficeRasterImage EmbeddedRaster(OfficeDrawing drawing) {
-            OfficeImageExportResult result = drawing.ToImage(OfficeImageExportFormat.Svg, options);
+            OfficeImageExportResult result = drawing.ToImage(options);
             XElement image = Assert.Single(XDocument.Parse(Encoding.UTF8.GetString(result.Bytes)).Descendants(),
                 element => element.Name.LocalName == "image");
             Assert.True(OfficePngReader.TryDecode(Convert.FromBase64String(image.Attribute("href")!.Value.Split(',')[1]),

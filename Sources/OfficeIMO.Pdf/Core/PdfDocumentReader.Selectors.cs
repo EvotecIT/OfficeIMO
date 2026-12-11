@@ -135,20 +135,6 @@ internal sealed partial class PdfDocumentReader {
             ResolveReadOptions(options));
     }
 
-    /// <summary>Renders pages resolved by a document-relative selector.</summary>
-    public IReadOnlyList<PdfPageRenderResult> RenderPages(
-        OfficePageSelector selector,
-        PdfPageRenderOptions? options = null,
-        PdfLoadOptions? readOptions = null,
-        CancellationToken cancellationToken = default) {
-        Guard.NotNull(selector, nameof(selector));
-        return PdfPageImageRenderer.RenderPages(
-            token => _document.GetReadDocument(ResolveReadOptions(readOptions), token),
-            selector,
-            options,
-            cancellationToken);
-    }
-
     private PdfPageSelection ResolveSelector(OfficePageSelector selector, PdfLoadOptions? readOptions) {
         Guard.NotNull(selector, nameof(selector));
         int pageCount = _document.Inspect(ResolveReadOptions(readOptions)).PageCount;

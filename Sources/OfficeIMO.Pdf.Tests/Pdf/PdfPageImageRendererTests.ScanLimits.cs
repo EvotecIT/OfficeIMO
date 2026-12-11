@@ -18,7 +18,7 @@ public partial class PdfPageImageRendererTests {
         byte[] pdf = BuildSingleStreamPdfWithBinaryImageXObject(payload, colorSpace: "/DeviceRGB",
             imageWidth: 1, imageFilterEntry: "/Filter /JPXDecode");
         Assert.False(Assert.Single(PdfPageImageRenderer.RenderPages(pdf,
-            options: new PdfPageRenderOptions { ImageCodec = codec })).Succeeded);
+            options: new PdfImageExportOptions { ImageCodec = codec, ContinueOnError = true })).Succeeded);
         Assert.Equal(0, codec.Calls);
     }
 
@@ -32,7 +32,7 @@ public partial class PdfPageImageRendererTests {
         byte[] pdf = BuildSingleStreamPdfWithBinaryImageXObject(payload, colorSpace: "/DeviceRGB",
             imageWidth: 2, imageFilterEntry: "/Filter /JPXDecode");
         Assert.False(Assert.Single(PdfPageImageRenderer.RenderPages(pdf,
-            options: new PdfPageRenderOptions { ImageCodec = codec })).Succeeded);
+            options: new PdfImageExportOptions { ImageCodec = codec, ContinueOnError = true })).Succeeded);
         Assert.Equal(0, codec.Calls);
     }
 
@@ -52,8 +52,10 @@ public partial class PdfPageImageRendererTests {
         byte[] pdf = BuildSingleStreamPdfWithBinaryImageXObject(payload, colorSpace: "/DeviceRGB",
             imageWidth: 100000, imageFilterEntry: "/Filter /JPXDecode");
         PdfPageRenderResult result = Assert.Single(PdfPageImageRenderer.RenderPages(pdf,
-            options: new PdfPageRenderOptions { ImageCodec = codec, Dpi = 72, MaxPixelsPerPage = 50000 }));
-        Assert.False(result.Succeeded);
+            options: new PdfImageExportOptions {
+                ImageCodec = codec, Scale = 72 / 96D, MaxRasterPixels = 50000
+            }));
+        Assert.Contains(result.Diagnostics, diagnostic => diagnostic.Contains("JPEG 2000 image dimensions exceed", StringComparison.Ordinal));
         Assert.Equal(0, codec.Calls);
     }
 
@@ -136,7 +138,7 @@ public partial class PdfPageImageRendererTests {
         byte[] wrapped = BuildSingleStreamPdfWithBinaryImageXObject(CompressWithDeflate(jpx),
             colorSpace: "/DeviceRGB", imageWidth: 1, imageFilterEntry: "/Filter [/FlateDecode /JPXDecode]");
         Assert.True(Assert.Single(PdfPageImageRenderer.RenderPages(wrapped,
-            options: new PdfPageRenderOptions { ImageCodec = codec })).Succeeded);
+            options: new PdfImageExportOptions { ImageCodec = codec })).Succeeded);
         Assert.Equal(0, codec.Calls);
     }
 

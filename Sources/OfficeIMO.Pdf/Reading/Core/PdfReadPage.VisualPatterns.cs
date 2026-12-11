@@ -104,8 +104,8 @@ public sealed partial class PdfReadPage {
         double width = paint.Resource.Tile.Width;
         double height = paint.Resource.Tile.Height;
         if (!IsFinite(width) || !IsFinite(height) || width <= 0D || height <= 0D) return false;
-        return width <= OfficeImageExportOptions.DefaultMaximumRasterPixels &&
-            height <= OfficeImageExportOptions.DefaultMaximumRasterPixels / width;
+        return width <= OfficeImageExportOptions.DefaultMaxRasterPixels &&
+            height <= OfficeImageExportOptions.DefaultMaxRasterPixels / width;
     }
 
     private static bool IsMagnifyingTilingPatternTransform(OfficeTransform transform) {

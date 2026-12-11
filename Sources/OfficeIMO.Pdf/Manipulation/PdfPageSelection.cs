@@ -142,6 +142,9 @@ public sealed class PdfPageSelection : IEquatable<PdfPageSelection> {
         }
     }
 
+    /// <summary>The same caller-ordered pages as a shared selector, for image options that select through <c>PageSelector</c>.</summary>
+    internal OfficePageSelector ToPageSelector() => OfficePageSelector.Parse(ToString());
+
     /// <inheritdoc />
     public override string ToString() {
         var parts = new string[_ranges.Length];

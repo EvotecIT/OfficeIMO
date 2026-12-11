@@ -47,9 +47,9 @@ public partial class PdfPageImageRendererTests {
 
         // The public batch path requests diagnostics before drawing. Its output must also survive
         // cold and warm cancellation, independently of the drawing-first export contract.
-        PdfPageRenderResult batch = Assert.Single(document.Render.Pages(options: new PdfPageRenderOptions { Format = global::OfficeIMO.Drawing.OfficeImageExportFormat.Png }));
+        PdfPageRenderResult batch = Assert.Single(document.Render.Pages(options: new PdfImageExportOptions { Format = global::OfficeIMO.Drawing.OfficeImageExportFormat.Png }));
         Assert.True(batch.Succeeded, string.Join(" ", batch.Diagnostics));
-        PdfPageRenderResult fresh = Assert.Single(PdfDocument.Load(pdf).Render.Pages(options: new PdfPageRenderOptions { Format = global::OfficeIMO.Drawing.OfficeImageExportFormat.Png }));
+        PdfPageRenderResult fresh = Assert.Single(PdfDocument.Load(pdf).Render.Pages(options: new PdfImageExportOptions { Format = global::OfficeIMO.Drawing.OfficeImageExportFormat.Png }));
         Assert.Equal(fresh.Bytes, batch.Bytes);
         Assert.Equal(fresh.CapabilityDiagnostics.Select(DiagnosticContract), batch.CapabilityDiagnostics.Select(DiagnosticContract));
     }
@@ -113,7 +113,7 @@ public partial class PdfPageImageRendererTests {
         }
         byte[] pdf = BuildSingleStreamPdf("1 0 0 rg 10 10 50 50 re f", "5 0 R", objects.ToArray());
 
-        PdfPageRenderResult result = PdfDocument.Load(pdf).Render.DisplayPage(1, new PdfPageDisplayOptions { Timeout = TimeSpan.FromSeconds(20) });
+        PdfPageRenderResult result = PdfDocument.Load(pdf).Render.Page(1, new PdfImageExportOptions { RenderTimeout = TimeSpan.FromSeconds(20) });
 
         Assert.True(result.Succeeded);
     }
