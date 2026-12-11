@@ -4894,7 +4894,7 @@
         {
           "title": "Make first-page thumbnails for a mixed folder",
           "description": "Renders the first page or slide of every PDF, Word and PowerPoint handout as a JPEG thumbnail, six files at a time.",
-          "code": "$thumbnail = New-OfficePdfImageOptions -ThumbnailMaxDimension 320\nGet-ChildItem -Path .\\Handouts -Filter *.pdf -Recurse |\n    Export-OfficeDocumentImage -OutputDirectory .\\Thumbnails -Page 1 -Format Jpeg -Options $thumbnail -ThrottleLimit 6"
+          "code": "$thumbnail = New-OfficePdfImageOptions -MaximumOutputWidth 320 -MaximumOutputHeight 320\nGet-ChildItem -Path .\\Handouts -Filter *.pdf -Recurse |\n    Export-OfficeDocumentImage -OutputDirectory .\\Thumbnails -Page 1 -Format Jpeg -Options $thumbnail -ThrottleLimit 6"
         }
       ]
     },

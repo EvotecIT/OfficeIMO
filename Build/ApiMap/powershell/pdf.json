@@ -16712,8 +16712,8 @@
           "default": true,
           "parameters": [
             {
-              "name": "ThumbnailMaxDimension",
-              "type": "int",
+              "name": "Target",
+              "type": "PdfImageTarget",
               "mandatory": false,
               "pipeline": "none"
             },
@@ -16777,6 +16777,12 @@
               "type": "string",
               "mandatory": false,
               "pipeline": "none"
+            },
+            {
+              "name": "LossPolicy",
+              "type": "OfficeLossPolicy",
+              "mandatory": false,
+              "pipeline": "none"
             }
           ]
         }
@@ -16785,7 +16791,7 @@
         {
           "title": "Render thumbnails",
           "description": "Creates options that limit rendered pages to 320 pixels on the longest side.",
-          "code": "$options = New-OfficePdfImageOptions -ThumbnailMaxDimension 320"
+          "code": "$options = New-OfficePdfImageOptions -MaximumOutputWidth 320 -MaximumOutputHeight 320"
         },
         {
           "title": "Render print-quality page images",

@@ -15593,50 +15593,38 @@
               "pipeline": "none"
             },
             {
-              "name": "IncludeHidden",
-              "type": "switch",
+              "name": "Content",
+              "type": "ExcelImageExportContent",
               "mandatory": false,
               "pipeline": "none"
             },
             {
-              "name": "IncludeImages",
-              "type": "switch",
+              "name": "HiddenContent",
+              "type": "ExcelHiddenContent",
               "mandatory": false,
               "pipeline": "none"
             },
             {
-              "name": "IncludeCharts",
-              "type": "switch",
+              "name": "Scope",
+              "type": "ExcelImageExportScope",
               "mandatory": false,
               "pipeline": "none"
             },
             {
-              "name": "IncludeDrawingObjects",
-              "type": "switch",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "IncludeConditionalFormatting",
-              "type": "switch",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "ShowHyperlinkHints",
-              "type": "switch",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "ShowCommentBodies",
-              "type": "switch",
+              "name": "PageBreaks",
+              "type": "ExcelImageExportPageBreaks",
               "mandatory": false,
               "pipeline": "none"
             },
             {
               "name": "MaximumRenderedCells",
               "type": "int",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "ChartFidelity",
+              "type": "OfficeChartFidelity",
               "mandatory": false,
               "pipeline": "none"
             },
@@ -15701,26 +15689,8 @@
               "pipeline": "none"
             },
             {
-              "name": "IncludeHiddenSheets",
-              "type": "switch",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "UseWorksheetPrintAreas",
-              "type": "switch",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "SplitWorksheetsByManualPageBreaks",
-              "type": "switch",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "ChartFidelity",
-              "type": "OfficeChartFidelity",
+              "name": "LossPolicy",
+              "type": "OfficeLossPolicy",
               "mandatory": false,
               "pipeline": "none"
             }
@@ -15737,7 +15707,7 @@
         {
           "title": "Render dashboard sheets for a status page",
           "description": "Renders the dashboard at double scale with charts and images, so the PNG stays sharp when embedded in a web page.",
-          "code": "$image = New-OfficeExcelImageOptions -IncludeCharts -IncludeImages -IncludeConditionalFormatting\nExport-OfficeDocumentImage -Path .\\Reports\\Operations.xlsx -Sheet Dashboard -OutputDirectory .\\Site\\Images -Scale 2 -Options $image"
+          "code": "$image = New-OfficeExcelImageOptions -Content Charts, Images, ConditionalFormatting\nExport-OfficeDocumentImage -Path .\\Reports\\Operations.xlsx -Sheet Dashboard -OutputDirectory .\\Site\\Images -Scale 2 -Options $image"
         }
       ]
     },
