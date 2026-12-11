@@ -311,7 +311,7 @@ namespace OfficeIMO.Word {
 
             /// <summary>
             /// Whether a place's paragraphs are plain text side by side in one story, with no table between them or their
-            /// unchanged neighbours, and none ends a section, is a list item (directly or through its style) or holds a picture. Pairing writes the removed
+            /// unchanged neighbours (a table in a content control included), and none ends a section, is a list item (directly or through its style) or holds a picture. Pairing writes the removed
             /// paragraph into its partner, and only then gives rejecting all of the removed paragraph back, in its place.
             /// </summary>
             private static bool PlainText(IReadOnlyList<RedlineParagraphEntry> paragraphs, int start, int end, WordListNumberingResolver.StyleCatalog? lists) {
@@ -329,7 +329,7 @@ namespace OfficeIMO.Word {
                 OfficeXmlNode from = Neighbour(paragraphs, start - 1, first) ?? first.Paragraph;
                 OfficeXmlNode to = Neighbour(paragraphs, end, first) ?? paragraphs[end - 1].Paragraph;
                 for (OfficeXmlNode node = from; node.Exists && !node.Equals(to); node = node.NextSibling) {
-                    if (node.Is(W, "tbl")) return false;
+                    if (node.Is(W, "tbl") || !node.Is(W, "p") && node.Descendants(W, "tbl").Count > 0) return false;
                 }
                 return true;
             }

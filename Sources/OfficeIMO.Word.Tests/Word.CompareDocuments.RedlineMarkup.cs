@@ -1970,6 +1970,7 @@ namespace OfficeIMO.Tests {
         [InlineData("styleNumbered", "red")]
         [InlineData("picture", "cat")]
         [InlineData("acrossTable", "cat")]
+        [InlineData("acrossWrappedTable", "cat")]
         public void CompareStructureRedlineKeepsApartTheRemovedParagraphsOfAPlaceThatIsNotPlainText(string form, string removed) {
             string sourcePath = Path.Combine(_directoryWithFiles, "compare_redline_plain_place_" + form + "_source.docx");
             using (WordDocument document = WordDocument.Create(sourcePath)) {
@@ -1978,7 +1979,7 @@ namespace OfficeIMO.Tests {
                     if (form == "numbered") document.AddList(WordListStyle.Bulleted).AddItem(removed);
                     else if (form == "picture") document.AddParagraph(removed).AddImage(Path.Combine(_directoryWithImages, "EvotecLogo.png"), OfficeIMO.OfficeLength.Pixels(80), OfficeIMO.OfficeLength.Pixels(40));
                     else document.AddParagraph(removed);
-                    if (form == "acrossTable") document.AddTable(1, 1).Rows[0].Cells[0].Paragraphs[0].Text = "Kept cell";
+                    if (form is "acrossTable" or "acrossWrappedTable") document.AddTable(1, 1).Rows[0].Cells[0].Paragraphs[0].Text = "Kept cell";
                     document.AddParagraph("blue green gold");
                     document.AddParagraph("Shared closing");
                     if (form == "styleNumbered") document.AddList(WordListStyle.Bulleted).AddItem("Shared item");
@@ -1995,6 +1996,7 @@ namespace OfficeIMO.Tests {
                 Paragraph red = body.Elements<Paragraph>().Single(paragraph => paragraph.InnerText == removed);
                 (red.ParagraphProperties ??= new ParagraphProperties()).ParagraphStyleId = new ParagraphStyleId { Val = "NumberedItem" };
             }
+            if (form == "acrossWrappedTable") WrapTableInContentControl(sourcePath);
             if (form == "sectionEnd") {
                 using var package = WordprocessingDocument.Open(sourcePath, true);
                 Paragraph red = package.MainDocumentPart!.Document!.Body!.Elements<Paragraph>().Single(paragraph => paragraph.InnerText == removed);
@@ -2005,14 +2007,16 @@ namespace OfficeIMO.Tests {
             using (WordDocument document = WordDocument.Create(targetPath)) {
                 document.AddParagraph("Shared opening");
                 {
-                    if (form == "acrossTable") document.AddTable(1, 1).Rows[0].Cells[0].Paragraphs[0].Text = "Kept cell";
-                    document.AddParagraph(form is "picture" or "acrossTable" ? "cats" : "yellow");
-                    document.AddParagraph(form is "picture" or "acrossTable" ? "blue green gold updated" : "red blue green gold updated");
+                    if (form is "acrossTable" or "acrossWrappedTable") document.AddTable(1, 1).Rows[0].Cells[0].Paragraphs[0].Text = "Kept cell";
+                    document.AddParagraph(form is "picture" or "acrossTable" or "acrossWrappedTable" ? "cats" : "yellow");
+                    document.AddParagraph(form is "picture" or "acrossTable" or "acrossWrappedTable" ? "blue green gold updated" : "red blue green gold updated");
                     document.AddParagraph("Shared closing");
                     if (form == "styleNumbered") document.AddList(WordListStyle.Bulleted).AddItem("Shared item");
                 }
                 document.Save();
             }
+
+            if (form == "acrossWrappedTable") WrapTableInContentControl(targetPath);
 
             string outputPath = Path.Combine(_directoryWithFiles, "compare_redline_plain_place_" + form + "_output.docx");
             WordDocumentComparer.Compare(sourcePath, targetPath, outputPath, new WordComparisonOptions { RevisionAuthor = "OfficeIMO Tests" });
@@ -2021,6 +2025,15 @@ namespace OfficeIMO.Tests {
             using var redline = WordprocessingDocument.Open(outputPath, false);
             Assert.Contains(redline.MainDocumentPart!.Document!.Body!.Descendants<Paragraph>(), paragraph =>
                 string.Concat(paragraph.Descendants<DeletedText>().Select(text => text.Text)) == removed && !paragraph.Descendants<InsertedRun>().Any());
+        }
+
+        private static void WrapTableInContentControl(string path) {
+            using var package = WordprocessingDocument.Open(path, true);
+            Table table = package.MainDocumentPart!.Document!.Body!.Elements<Table>().Single();
+            var control = new SdtBlock(new SdtProperties(new SdtId { Val = 7 }), new SdtContentBlock());
+            table.InsertBeforeSelf(control);
+            table.Remove();
+            control.SdtContentBlock!.Append(table);
         }
 
         [Fact]
