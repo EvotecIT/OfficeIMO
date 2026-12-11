@@ -4,11 +4,24 @@ internal sealed partial class OfficeXmlTree {
     /// <summary>
     /// Creates a detached deep copy of an element of another tree in this one: its attributes, namespace declarations,
     /// child elements and text. Comments and processing instructions are left out. The copy is written with the
-    /// prefixes in scope where it is inserted.
+    /// prefixes in scope where it is inserted. A prefix that a markup-compatibility attribute inside it names (such as
+    /// <c>Requires</c> or <c>mc:Ignorable</c>) keeps the namespace it had in the source, declared on the copy.
     /// </summary>
     internal int ImportElement(OfficeXmlTree source, int element) {
         ArgumentNullException.ThrowIfNull(source);
         if (ReferenceEquals(source, this)) return CloneElement(element);
+        int copy = ImportElementContent(source, element);
+        HashSet<string>? prefixes = null;
+        source.CollectCompatibilityPrefixes(element, ref prefixes);
+        if (prefixes == null) return copy;
+        foreach (string prefix in prefixes) {
+            if (prefix.Length == 0 || prefix == "xml" || FindAttribute(copy, OfficeXmlNamespaces.Xmlns, prefix) >= 0) continue;
+            if (source.LookupNamespace(element, prefix) is { Length: > 0 } uri) DeclareNamespace(copy, prefix, uri);
+        }
+        return copy;
+    }
+
+    private int ImportElementContent(OfficeXmlTree source, int element) {
         if (source.KindOf(element) != OfficeXmlTreeNodeKind.Element) throw new InvalidOperationException("Only an element can be copied.");
         bool sameTable = ReferenceEquals(source.Namespaces, Namespaces);
         OfficeXmlName name = source.Namespaces.GetName(source._nodes[element].Name);
@@ -22,7 +35,7 @@ internal sealed partial class OfficeXmlTree {
         for (int child = source._nodes[element].FirstChild; child != NoNode; child = source._nodes[child].Next) {
             switch (source._nodes[child].Kind) {
                 case OfficeXmlTreeNodeKind.Element:
-                    Append(copy, ImportElement(source, child));
+                    Append(copy, ImportElementContent(source, child));
                     break;
                 case OfficeXmlTreeNodeKind.Text:
                     Append(copy, CreateText(source.GetText(child)));

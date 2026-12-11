@@ -1600,6 +1600,12 @@ namespace OfficeIMO.Tests {
             }
         }
 
+        private static string ReadRedlineTestPart(string path, string partName) {
+            using var archive = System.IO.Compression.ZipFile.OpenRead(path);
+            using var reader = new StreamReader(archive.GetEntry(partName)!.Open());
+            return reader.ReadToEnd();
+        }
+
         private static void RewriteRedlineTestPart(string path, string partName, Func<string, string> rewrite) {
             using var archive = System.IO.Compression.ZipFile.Open(path, System.IO.Compression.ZipArchiveMode.Update);
             System.IO.Compression.ZipArchiveEntry entry = archive.GetEntry(partName)!;
@@ -2073,6 +2079,46 @@ namespace OfficeIMO.Tests {
                 Assert.NotNull(drawing.Ancestors<DeletedRun>().FirstOrDefault());
                 Assert.Single(redline.MainDocumentPart.ChartParts);
             }
+
+            AssertValidRedline(outputPath);
+        }
+
+        [Fact]
+        public void CompareStructureRedlineKeepsTheNamespaceAnAlternativeOfARemovedParagraphRequires() {
+            // The original binds wp14 to a pre-release namespace, so its alternative content must fall back.
+            const string PreRelease = "http://schemas.microsoft.com/office/word/2008/9/16/wordprocessingDrawing";
+            string sourcePath = Path.Combine(_directoryWithFiles, "compare_redline_required_prefix_source.docx");
+            using (WordDocument document = WordDocument.Create(sourcePath)) {
+                document.AddParagraph("Kept before");
+                document.AddParagraph("Removed");
+                document.AddParagraph("Kept after");
+                document.Save();
+            }
+            RewriteRedlineTestPart(sourcePath, "word/document.xml", xml => xml
+                .Replace("xmlns:wp14=\"http://schemas.microsoft.com/office/word/2010/wordprocessingDrawing\"", "xmlns:wp14=\"" + PreRelease + "\"")
+                .Replace("Removed</w:t></w:r>", "Removed</w:t></w:r><w:r><mc:AlternateContent><mc:Choice Requires=\"wp14\"><w:t>Choice</w:t></mc:Choice><mc:Fallback><w:t>Fallback</w:t></mc:Fallback></mc:AlternateContent></w:r>"));
+            Assert.Contains(PreRelease, ReadRedlineTestPart(sourcePath, "word/document.xml"));
+            Assert.Contains("mc:Choice", ReadRedlineTestPart(sourcePath, "word/document.xml"));
+
+            string targetPath = Path.Combine(_directoryWithFiles, "compare_redline_required_prefix_target.docx");
+            using (WordDocument document = WordDocument.Create(targetPath)) {
+                document.AddParagraph("Kept before");
+                document.AddParagraph("Kept after");
+                document.Save();
+            }
+
+            string outputPath = Path.Combine(_directoryWithFiles, "compare_redline_required_prefix_output.docx");
+            WordDocumentComparer.Compare(sourcePath, targetPath, outputPath, new WordComparisonOptions { RevisionAuthor = "OfficeIMO Tests" });
+
+            // The redline's own wp14 is the released namespace; the copied alternative still requires the original's.
+            var xml = new System.Xml.XmlDocument();
+            xml.LoadXml(ReadRedlineTestPart(outputPath, "word/document.xml"));
+            var namespaces = new System.Xml.XmlNamespaceManager(xml.NameTable);
+            namespaces.AddNamespace("mc", "http://schemas.openxmlformats.org/markup-compatibility/2006");
+            System.Xml.XmlNode choice = xml.SelectSingleNode("//mc:Choice", namespaces)!;
+            Assert.NotNull(choice);
+            Assert.Equal(PreRelease, choice.GetNamespaceOfPrefix("wp14"));
+            Assert.Equal("http://schemas.microsoft.com/office/word/2010/wordprocessingDrawing", xml.DocumentElement!.GetNamespaceOfPrefix("wp14"));
 
             AssertValidRedline(outputPath);
         }
