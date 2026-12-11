@@ -6,7 +6,23 @@ Changes from OfficeIMO 3.6.2 for `OfficeIMO.PowerPoint`. [All 4.0 changes](READM
 
 ## PowerPoint `Set...` methods
 
-Drop the `Set` prefix on charts, paragraphs, text runs, shapes, slides, tables and the other PowerPoint models: `chart.Title("Sales").CategoryAxisTitle("Quarter").ValueAxisScale(minimum: 0)`, `paragraph.Alignment(PowerPointTextAlignment.Center).LineSpacing(OfficeLength.Points(18))`, `run.Bold().Hyperlink(url)`, `shape.Size(width, height)`, `slide.Layout(layout)` and `presentation.SlideSize.Preset(PowerPointSlideSizePreset.Screen16x9)` replace `SetTitle(...)`, `SetAlignment(...)`, `SetBold()`, `SetHyperlink(...)`, `SetSize(...)`, `SetLayout(...)` and `SetPreset(...)`, with the same arguments. Methods that returned `void`, such as `SetLayout` and the slide size methods, now return the receiver. `chart.Legend(position, overlay)`, `table.RowHeight(index, height)` and `table.ColumnWidth(index, width)` replace `SetLegend(...)`, `SetRowHeight(...)` and `SetColumnWidth(...)`. The new methods are extension methods in the `OfficeIMO.PowerPoint` namespace. `slide.SetAnimationDuration(...)`, which returns whether a timing node was found, keeps its name.
+Configuration methods of charts, paragraphs, text runs, shapes, slides, tables and the other PowerPoint models drop the `Set` prefix and keep the same arguments; methods that returned `void`, such as `SetLayout` and the slide size methods, now return the receiver. The new methods are extension methods in the `OfficeIMO.PowerPoint` namespace. `slide.SetAnimationDuration(...)`, which returns whether a timing node was found, keeps its name.
+
+| Before | After |
+| --- | --- |
+| `chart.SetTitle(...)` | `chart.Title("Sales")` |
+| `chart.SetCategoryAxisTitle(...)` | `chart.CategoryAxisTitle("Quarter")` |
+| `chart.SetValueAxisScale(...)` | `chart.ValueAxisScale(minimum: 0)` |
+| `chart.SetLegend(...)` | `chart.Legend(position, overlay)` |
+| `paragraph.SetAlignment(...)` | `paragraph.Alignment(PowerPointTextAlignment.Center)` |
+| `paragraph.SetLineSpacing(...)` | `paragraph.LineSpacing(OfficeLength.Points(18))` |
+| `run.SetBold()` | `run.Bold()` |
+| `run.SetHyperlink(...)` | `run.Hyperlink(url)` |
+| `shape.SetSize(...)` | `shape.Size(width, height)` |
+| `slide.SetLayout(...)` | `slide.Layout(layout)` |
+| `presentation.SlideSize.SetPreset(...)` | `presentation.SlideSize.Preset(PowerPointSlideSizePreset.Screen16x9)` |
+| `table.SetRowHeight(...)` | `table.RowHeight(index, height)` |
+| `table.SetColumnWidth(...)` | `table.ColumnWidth(index, width)` |
 
 ```csharp
 // Before
@@ -42,7 +58,13 @@ The call is ambiguous now that `Create(path, compose)` exists. Drop the `null`, 
 
 ## Vertical text direction names
 
-Use `PowerPointTextDirection.EastAsianVertical` instead of `EastAsianVetical`, and `PowerPointTextDirection.WordArtVerticalRightToLeft` and `ExcelDrawingTextOrientation.WordArtVerticalRightToLeft` instead of `WordArtLeftToRight`. The values and the text layout they write are unchanged; `WordArtLeftToRight` always meant vertical WordArt read from right to left.
+The values and the text layout they write are unchanged. `WordArtLeftToRight` always meant vertical WordArt read from right to left.
+
+| Before | After |
+| --- | --- |
+| `PowerPointTextDirection.EastAsianVetical` | `PowerPointTextDirection.EastAsianVertical` |
+| `PowerPointTextDirection.WordArtLeftToRight` | `PowerPointTextDirection.WordArtVerticalRightToLeft` |
+| `ExcelDrawingTextOrientation.WordArtLeftToRight` | `ExcelDrawingTextOrientation.WordArtVerticalRightToLeft` |
 
 ## PowerPoint conversion save settings
 

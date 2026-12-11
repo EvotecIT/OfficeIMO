@@ -53,7 +53,22 @@
         "group": { "type": "string" },
         "old": { "type": "array", "items": { "type": "string" }, "minItems": 1, "description": "3.x API names the entry affects." },
         "new": { "type": "array", "items": { "type": "string" }, "minItems": 1, "description": "API names to use instead." },
-        "replacement": { "type": "string", "description": "Markdown: what to change and why." },
+        "replacement": { "type": "string", "description": "Markdown: what to change and why, in one or two sentences when the entry has renames." },
+        "renames": {
+          "type": "array",
+          "minItems": 1,
+          "description": "Old names and the names to use instead, shown as a table. Plain code, without backticks.",
+          "items": {
+            "type": "object",
+            "required": ["old", "new"],
+            "properties": {
+              "old": { "type": "string", "minLength": 1 },
+              "new": { "type": "string", "minLength": 1 },
+              "note": { "type": "string", "description": "Optional Markdown for this row." }
+            },
+            "additionalProperties": false
+          }
+        },
         "reason": { "type": "string" },
         "example": {
           "type": "object",

@@ -1,0 +1,23 @@
+{
+  "$schema": "../changes.schema.json",
+  "kind": "removed",
+  "packages": [
+    "*"
+  ],
+  "description": "The packages drop .NET 8 and the Open XML SDK, several packages are merged or renamed, and the Word, Excel and PowerPoint packages no longer expose SDK types.",
+  "breaking": [
+    "packages/net-8",
+    "packages/merged-packages",
+    "packages/renamed-packages",
+    "packages/officeimo-csv",
+    "packages/officeimo-reader-zip-officeimo-reader-archives",
+    "packages/word-package-access",
+    "packages/worddocument-validatedocument",
+    "packages/worddocument-documentvalidationerrors",
+    "packages/worddocument-documentisvalid",
+    "packages/excel-package-access",
+    "packages/excel-package-errors",
+    "packages/exceldocument-openxmlsdkfallbacks",
+    "packages/powerpoint-package-access"
+  ]
+}

@@ -36,7 +36,75 @@
         "DeletedRevision",
         "DefaultLanguages"
       ],
-      "replacement": "Drop the `Set` prefix on runs, paragraphs, tables, sections, styles, page setup, document settings, note settings and the lossless editor: `paragraph.AddText(\"Total\").Bold().FontSize(12).ForegroundColor(red)`, `paragraph.Alignment(RtfTextAlignment.Center).ParagraphSpacing(afterTwips: 120)`, `cell.Shading(colorIndex).Padding(leftTwips: 108)`, `document.PageSetup.Margins(1440, 1440, 1440, 1440).Landscape()` and `editor.Info(RtfDocumentInfoField.Title, \"Report\")` replace `SetBold()`, `SetFontSize(...)`, `SetForegroundColor(...)`, `SetAlignment(...)`, `SetParagraphSpacing(...)`, `SetShading(...)`, `SetPadding(...)`, `SetMargins(...)`, `SetLandscape()` and `SetInfo(...)`, with the same arguments. `SetList(...)`, `SetCharacterShading(...)`, `SetInsertedRevision(...)`, `SetDeletedRevision(...)` and the editor's `SetDefaultLanguages(...)` become `List(...)`, `CharacterShading(...)`, `InsertedRevision(...)`, `DeletedRevision(...)` and `DefaultLanguages(...)`. Lossless editor methods that write a table entry by id or index keep their names: `SetColor`, `SetFont`, `SetFileReference`, `SetStyleName`, `SetRevisionAuthor`, `SetXmlNamespace` and `SetDocumentVariable`. The new methods are extension methods in the `OfficeIMO.Rtf` namespace."
+      "replacement": "Drop the `Set` prefix on runs, paragraphs, tables, sections, styles, page setup, document settings, note settings and the lossless editor, with the same arguments: `paragraph.AddText(\"Total\").Bold().FontSize(12).ForegroundColor(red)`. The new methods are extension methods in the `OfficeIMO.Rtf` namespace. Lossless editor methods that write a table entry by id or index keep their names: `SetColor`, `SetFont`, `SetFileReference`, `SetStyleName`, `SetRevisionAuthor`, `SetXmlNamespace` and `SetDocumentVariable`.",
+      "renames": [
+        {
+          "old": "RtfRun.SetBold()",
+          "new": "RtfRun.Bold()"
+        },
+        {
+          "old": "RtfRun.SetFontSize(...)",
+          "new": "RtfRun.FontSize(...)"
+        },
+        {
+          "old": "RtfRun.SetForegroundColor(...)",
+          "new": "RtfRun.ForegroundColor(...)"
+        },
+        {
+          "old": "RtfRun.SetCharacterShading(...)",
+          "new": "RtfRun.CharacterShading(...)"
+        },
+        {
+          "old": "RtfRun.SetInsertedRevision(...)",
+          "new": "RtfRun.InsertedRevision(...)"
+        },
+        {
+          "old": "RtfRun.SetDeletedRevision(...)",
+          "new": "RtfRun.DeletedRevision(...)"
+        },
+        {
+          "old": "RtfParagraph.SetAlignment(...)",
+          "new": "RtfParagraph.Alignment(...)",
+          "note": "`paragraph.Alignment(RtfTextAlignment.Center)`"
+        },
+        {
+          "old": "RtfParagraph.SetParagraphSpacing(...)",
+          "new": "RtfParagraph.ParagraphSpacing(...)",
+          "note": "`ParagraphSpacing(afterTwips: 120)`"
+        },
+        {
+          "old": "RtfParagraph.SetList(...)",
+          "new": "RtfParagraph.List(...)"
+        },
+        {
+          "old": "RtfTableCell.SetShading(...)",
+          "new": "RtfTableCell.Shading(...)",
+          "note": "`cell.Shading(colorIndex)`"
+        },
+        {
+          "old": "RtfTableCell.SetPadding(...)",
+          "new": "RtfTableCell.Padding(...)",
+          "note": "`cell.Padding(leftTwips: 108)`"
+        },
+        {
+          "old": "RtfPageSetup.SetMargins(...)",
+          "new": "RtfPageSetup.Margins(...)",
+          "note": "`document.PageSetup.Margins(1440, 1440, 1440, 1440)`"
+        },
+        {
+          "old": "RtfPageSetup.SetLandscape()",
+          "new": "RtfPageSetup.Landscape()"
+        },
+        {
+          "old": "RtfLosslessEditor.SetInfo(...)",
+          "new": "RtfLosslessEditor.Info(...)",
+          "note": "`editor.Info(RtfDocumentInfoField.Title, \"Report\")`"
+        },
+        {
+          "old": "RtfLosslessEditor.SetDefaultLanguages(...)",
+          "new": "RtfLosslessEditor.DefaultLanguages(...)"
+        }
+      ]
     },
     {
       "id": "rtf-line-numbering-and-page-borders",
@@ -61,7 +129,21 @@
         "Load",
         "LoadAsync"
       ],
-      "replacement": "`Parse`, `Load` and `LoadAsync` return the read result, which carries the document and its diagnostics. The `...Result` methods are gone:\n\n- `RtfDocument.Parse(rtf)`, `Load(path, bytes or stream)` and `LoadAsync(...)` return `RtfReadResult`. Read `.Document` where an `RtfDocument` was used: `RtfDocument document = RtfDocument.Load(path).Document;`. `ParseResult` → `Parse`, `LoadResult` → `Load`, `LoadResultAsync` → `LoadAsync`.\n- `AsciiDocDocument.Parse(...)`, `Load(...)` and `LoadAsync(...)` return `AsciiDocParseResult`; `LatexDocument.Parse(...)`, `Load(...)` and `LoadAsync(...)` return `LatexParseResult`. Add `.Document` where the document was used, and rename `ParseResult`, `LoadResult` and `LoadResultAsync` in the same way.\n- The AsciiDoc and LaTeX overloads with and without a `CancellationToken` are one method each, with `cancellationToken = default`. `LatexDocument.Load(path, ...)` now takes a token too.",
+      "replacement": "`Parse`, `Load` and `LoadAsync` on `RtfDocument`, `AsciiDocDocument` and `LatexDocument` return the read result (`RtfReadResult`, `AsciiDocParseResult` or `LatexParseResult`), which carries the document and its diagnostics; add `.Document` where the document was used: `RtfDocument document = RtfDocument.Load(path).Document;`. `RtfDocument.Load` still takes a path, bytes or a stream. The AsciiDoc and LaTeX overloads with and without a `CancellationToken` are one method each, with `cancellationToken = default`, and `LatexDocument.Load(path, ...)` now takes a token too.",
+      "renames": [
+        {
+          "old": "ParseResult(...)",
+          "new": "Parse(...)"
+        },
+        {
+          "old": "LoadResult(...)",
+          "new": "Load(...)"
+        },
+        {
+          "old": "LoadResultAsync(...)",
+          "new": "LoadAsync(...)"
+        }
+      ],
       "example": {
         "language": "csharp",
         "before": "RtfDocument document = RtfDocument.Load(\"letter.rtf\");\nFile.WriteAllText(\"copy.rtf\", document.ToRtf());",
@@ -95,7 +177,29 @@
         "Merge",
         "Compare"
       ],
-      "replacement": "The `OfficeIMO.Word.Rtf` workflow extensions on `RtfDocument` and `RtfReadResult` drop the `Result` suffix and return the same `RtfWordWorkflowResult<T>`: `MailMergeResult` → `MailMerge`, `FindAndReplaceResult` → `FindAndReplace`, `UpdateFieldsResult` → `UpdateFields`, `MergeResult` → `Merge` and `CompareResult` → `Compare`. For example, `rtf.FindAndReplaceResult(\"Contoso Ltd.\", \"Contoso Europe\")` becomes `rtf.FindAndReplace(\"Contoso Ltd.\", \"Contoso Europe\")`."
+      "replacement": "The `OfficeIMO.Word.Rtf` workflow extensions on `RtfDocument` and `RtfReadResult` drop the `Result` suffix and return the same `RtfWordWorkflowResult<T>`: `rtf.FindAndReplaceResult(\"Contoso Ltd.\", \"Contoso Europe\")` becomes `rtf.FindAndReplace(\"Contoso Ltd.\", \"Contoso Europe\")`.",
+      "renames": [
+        {
+          "old": "MailMergeResult(...)",
+          "new": "MailMerge(...)"
+        },
+        {
+          "old": "FindAndReplaceResult(...)",
+          "new": "FindAndReplace(...)"
+        },
+        {
+          "old": "UpdateFieldsResult(...)",
+          "new": "UpdateFields(...)"
+        },
+        {
+          "old": "MergeResult(...)",
+          "new": "Merge(...)"
+        },
+        {
+          "old": "CompareResult(...)",
+          "new": "Compare(...)"
+        }
+      ]
     },
     {
       "id": "rtfmarkdownexportoptions-inlinereaderoptions",

@@ -21,7 +21,61 @@
         "SetRowHeight",
         "SetColumnWidth"
       ],
-      "replacement": "Drop the `Set` prefix on charts, paragraphs, text runs, shapes, slides, tables and the other PowerPoint models: `chart.Title(\"Sales\").CategoryAxisTitle(\"Quarter\").ValueAxisScale(minimum: 0)`, `paragraph.Alignment(PowerPointTextAlignment.Center).LineSpacing(OfficeLength.Points(18))`, `run.Bold().Hyperlink(url)`, `shape.Size(width, height)`, `slide.Layout(layout)` and `presentation.SlideSize.Preset(PowerPointSlideSizePreset.Screen16x9)` replace `SetTitle(...)`, `SetAlignment(...)`, `SetBold()`, `SetHyperlink(...)`, `SetSize(...)`, `SetLayout(...)` and `SetPreset(...)`, with the same arguments. Methods that returned `void`, such as `SetLayout` and the slide size methods, now return the receiver. `chart.Legend(position, overlay)`, `table.RowHeight(index, height)` and `table.ColumnWidth(index, width)` replace `SetLegend(...)`, `SetRowHeight(...)` and `SetColumnWidth(...)`. The new methods are extension methods in the `OfficeIMO.PowerPoint` namespace. `slide.SetAnimationDuration(...)`, which returns whether a timing node was found, keeps its name.",
+      "replacement": "Configuration methods of charts, paragraphs, text runs, shapes, slides, tables and the other PowerPoint models drop the `Set` prefix and keep the same arguments; methods that returned `void`, such as `SetLayout` and the slide size methods, now return the receiver. The new methods are extension methods in the `OfficeIMO.PowerPoint` namespace. `slide.SetAnimationDuration(...)`, which returns whether a timing node was found, keeps its name.",
+      "renames": [
+        {
+          "old": "chart.SetTitle(...)",
+          "new": "chart.Title(\"Sales\")"
+        },
+        {
+          "old": "chart.SetCategoryAxisTitle(...)",
+          "new": "chart.CategoryAxisTitle(\"Quarter\")"
+        },
+        {
+          "old": "chart.SetValueAxisScale(...)",
+          "new": "chart.ValueAxisScale(minimum: 0)"
+        },
+        {
+          "old": "chart.SetLegend(...)",
+          "new": "chart.Legend(position, overlay)"
+        },
+        {
+          "old": "paragraph.SetAlignment(...)",
+          "new": "paragraph.Alignment(PowerPointTextAlignment.Center)"
+        },
+        {
+          "old": "paragraph.SetLineSpacing(...)",
+          "new": "paragraph.LineSpacing(OfficeLength.Points(18))"
+        },
+        {
+          "old": "run.SetBold()",
+          "new": "run.Bold()"
+        },
+        {
+          "old": "run.SetHyperlink(...)",
+          "new": "run.Hyperlink(url)"
+        },
+        {
+          "old": "shape.SetSize(...)",
+          "new": "shape.Size(width, height)"
+        },
+        {
+          "old": "slide.SetLayout(...)",
+          "new": "slide.Layout(layout)"
+        },
+        {
+          "old": "presentation.SlideSize.SetPreset(...)",
+          "new": "presentation.SlideSize.Preset(PowerPointSlideSizePreset.Screen16x9)"
+        },
+        {
+          "old": "table.SetRowHeight(...)",
+          "new": "table.RowHeight(index, height)"
+        },
+        {
+          "old": "table.SetColumnWidth(...)",
+          "new": "table.ColumnWidth(index, width)"
+        }
+      ],
       "example": {
         "language": "csharp",
         "before": "run.SetBold().SetHyperlink(\"https://example.com\");",
@@ -92,7 +146,21 @@
         "PowerPointTextDirection.WordArtVerticalRightToLeft",
         "ExcelDrawingTextOrientation.WordArtVerticalRightToLeft"
       ],
-      "replacement": "Use `PowerPointTextDirection.EastAsianVertical` instead of `EastAsianVetical`, and `PowerPointTextDirection.WordArtVerticalRightToLeft` and `ExcelDrawingTextOrientation.WordArtVerticalRightToLeft` instead of `WordArtLeftToRight`. The values and the text layout they write are unchanged; `WordArtLeftToRight` always meant vertical WordArt read from right to left."
+      "replacement": "The values and the text layout they write are unchanged. `WordArtLeftToRight` always meant vertical WordArt read from right to left.",
+      "renames": [
+        {
+          "old": "PowerPointTextDirection.EastAsianVetical",
+          "new": "PowerPointTextDirection.EastAsianVertical"
+        },
+        {
+          "old": "PowerPointTextDirection.WordArtLeftToRight",
+          "new": "PowerPointTextDirection.WordArtVerticalRightToLeft"
+        },
+        {
+          "old": "ExcelDrawingTextOrientation.WordArtLeftToRight",
+          "new": "ExcelDrawingTextOrientation.WordArtVerticalRightToLeft"
+        }
+      ]
     },
     {
       "id": "powerpoint-conversion-save-settings",

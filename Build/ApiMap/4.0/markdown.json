@@ -23,7 +23,33 @@
       "new": [
         "MarkdownDocument.BulletList"
       ],
-      "replacement": "On `MarkdownDocument`, `P(...)` is `Paragraph(...)`, `Ul(...)` is `BulletList(...)`, `Ol(...)` is `NumberedList(...)`, `Dl(...)` is `DefinitionList(...)` and `Hr()` is `HorizontalRule()`, with the same parameters. `MarkdownQuoteBuilder.P(...)` is `Paragraph(...)`. `H1(...)` to `H6(...)` are unchanged. PowerShell scripts that call the document directly change the same way: `$doc.Paragraph('Totals above')`.",
+      "replacement": "The `MarkdownDocument` and `MarkdownQuoteBuilder` shorthand methods take their full names, with the same parameters; `H1(...)` to `H6(...)` are unchanged. PowerShell scripts that call the document directly change the same way: `$doc.Paragraph('Totals above')`.",
+      "renames": [
+        {
+          "old": "MarkdownDocument.P(...)",
+          "new": "MarkdownDocument.Paragraph(...)"
+        },
+        {
+          "old": "MarkdownDocument.Ul(...)",
+          "new": "MarkdownDocument.BulletList(...)"
+        },
+        {
+          "old": "MarkdownDocument.Ol(...)",
+          "new": "MarkdownDocument.NumberedList(...)"
+        },
+        {
+          "old": "MarkdownDocument.Dl(...)",
+          "new": "MarkdownDocument.DefinitionList(...)"
+        },
+        {
+          "old": "MarkdownDocument.Hr()",
+          "new": "MarkdownDocument.HorizontalRule()"
+        },
+        {
+          "old": "MarkdownQuoteBuilder.P(...)",
+          "new": "MarkdownQuoteBuilder.Paragraph(...)"
+        }
+      ],
       "example": {
         "language": "csharp",
         "before": "document.H1(\"Release\").P(\"Notes\").Ul(new[] { \"One\", \"Two\" }).Hr();",
@@ -79,7 +105,21 @@
       "old": [
         "MarkdownRenderer.ParseDocumentResult"
       ],
-      "replacement": "`MarkdownRenderer.ParseDocument(markdown, options)` returns `MarkdownRendererParseResult`, and `ParseDocumentResult` is gone. Read `.Document` for the `MarkdownDocument`. The `diagnostics` and `preProcessorDiagnostics` collection arguments are removed; read `result.TransformDiagnostics` and `result.PreProcessorDiagnostics` instead."
+      "replacement": "`MarkdownRenderer.ParseDocument(markdown, options)` returns `MarkdownRendererParseResult`; read `.Document` for the `MarkdownDocument`. The diagnostics collection arguments are removed in favour of properties on the result.",
+      "renames": [
+        {
+          "old": "MarkdownRenderer.ParseDocumentResult(...)",
+          "new": "MarkdownRenderer.ParseDocument(...)"
+        },
+        {
+          "old": "ParseDocument(..., diagnostics)",
+          "new": "result.TransformDiagnostics"
+        },
+        {
+          "old": "ParseDocument(..., preProcessorDiagnostics)",
+          "new": "result.PreProcessorDiagnostics"
+        }
+      ]
     },
     {
       "id": "markdown-html-streams",
@@ -99,7 +139,33 @@
         "MarkdownHtmlExportOptions.InjectTocOrdered",
         "MarkdownHtmlExportOptions.InjectTocTitleLevel"
       ],
-      "replacement": "`MarkdownHtmlExportOptions.InjectTocAtTop`, `InjectTocTitle`, `InjectTocMinLevel`, `InjectTocMaxLevel`, `InjectTocOrdered` and `InjectTocTitleLevel` are removed; no renderer read them. Call `document.TocAtTop(title, min, max, ordered, titleLevel)` before `SaveAsHtml` or `ToHtml`."
+      "replacement": "The `InjectToc...` options on `MarkdownHtmlExportOptions` are removed; no renderer read them. Call `document.TocAtTop(title, min, max, ordered, titleLevel)` before `SaveAsHtml` or `ToHtml`.",
+      "renames": [
+        {
+          "old": "MarkdownHtmlExportOptions.InjectTocAtTop",
+          "new": "document.TocAtTop(...)"
+        },
+        {
+          "old": "MarkdownHtmlExportOptions.InjectTocTitle",
+          "new": "TocAtTop(title: ...)"
+        },
+        {
+          "old": "MarkdownHtmlExportOptions.InjectTocMinLevel",
+          "new": "TocAtTop(min: ...)"
+        },
+        {
+          "old": "MarkdownHtmlExportOptions.InjectTocMaxLevel",
+          "new": "TocAtTop(max: ...)"
+        },
+        {
+          "old": "MarkdownHtmlExportOptions.InjectTocOrdered",
+          "new": "TocAtTop(ordered: ...)"
+        },
+        {
+          "old": "MarkdownHtmlExportOptions.InjectTocTitleLevel",
+          "new": "TocAtTop(titleLevel: ...)"
+        }
+      ]
     },
     {
       "id": "markdown-pdf-options",

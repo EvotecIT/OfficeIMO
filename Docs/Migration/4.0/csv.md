@@ -18,12 +18,14 @@ CsvDocument document = CsvDocument.Load("orders.csv", new CsvReaderOptions { Del
 
 ## CSV cancellation, progress and parse errors
 
-These moved from the options to the call and its result:
+Cancellation, progress and parse-error collection moved from the options to the call and its result. Stream-mode documents (`Mode = CsvLoadMode.Stream`) parse the source again on every pass: each `CreateDataReader` call reports its skipped records in that reader's `ParseErrors` and has its own `MaxParseErrors` budget, so they no longer accumulate in `document.ParseErrors`, which lists the records skipped while loading, replaced by those of the latest pass over `AsEnumerable()`.
 
-- `options.CancellationToken = token` → pass `cancellationToken: token` to `Load`, `Parse`, `LoadAsync`, `OpenReader`, `OpenReaderAsync` or `CreateDataReader`.
-- `options.ProgressCallback = callback` → pass `progress: new Progress<CsvProgress>(callback)`, or any `IProgress<CsvProgress>`. `ProgressReportInterval` now defaults to 10,000 records; set it to 0 to turn progress off.
-- `options.CollectParseErrors = true` and `options.ParseErrors` → set `ParseErrorAction = CsvParseErrorAction.SkipRow` and read `document.ParseErrors` after `Load`, or `reader.ParseErrors` on a reader from `OpenReader` after reading. Skipped records are always listed. A read that skips more than `MaxParseErrors` records (default 100) now fails with `CsvParseException`; set it to a negative value to remove the limit.
-- Stream-mode documents (`Mode = CsvLoadMode.Stream`) parse the source again on every pass. Each `CreateDataReader` call reports its skipped records in that reader's `ParseErrors` and has its own `MaxParseErrors` budget; they no longer accumulate in `document.ParseErrors`. `document.ParseErrors` lists the records skipped while loading, replaced by those of the latest pass over `AsEnumerable()`.
+| Before | After | Notes |
+| --- | --- | --- |
+| `options.CancellationToken = token` | `cancellationToken: token` | Pass it to `Load`, `Parse`, `LoadAsync`, `OpenReader`, `OpenReaderAsync` or `CreateDataReader`. |
+| `options.ProgressCallback = callback` | `progress: new Progress<CsvProgress>(callback)` | Or any `IProgress<CsvProgress>`. `ProgressReportInterval` now defaults to 10,000 records; set it to 0 to turn progress off. |
+| `options.CollectParseErrors = true` | `ParseErrorAction = CsvParseErrorAction.SkipRow` | Skipped records are always listed. A read that skips more than `MaxParseErrors` records (default 100) now fails with `CsvParseException`; set it to a negative value to remove the limit. |
+| `options.ParseErrors` | `document.ParseErrors` | Read it after `Load`, or read `reader.ParseErrors` on a reader from `OpenReader` after reading. |
 
 ## CSV line endings
 
@@ -31,7 +33,17 @@ These moved from the options to the call and its result:
 
 ## `CsvDocument.With...` methods
 
-Assign the property or call the generated method without the prefix: `document.Delimiter = ';'` or `document.Delimiter(';')`, `document.Header("Name", "Qty")`, `document.Culture(culture)`, `document.DateTimeFormats("yyyy-MM-dd")`, `document.Encoding(encoding)`, `document.DelimiterText("||")` and `document.MappingErrorValuePolicy(policy)` replace `WithDelimiter(...)`, `WithHeader(...)`, `WithCulture(...)`, `WithDateTimeFormats(...)`, `WithEncoding(...)`, `WithDelimiterText(...)` and `WithMappingErrorValuePolicy(...)`. In PowerShell, call them through their class: `[OfficeIMO.Csv.CsvDocumentFluent]::Header($document, [string[]]@('Name', 'Qty'))`.
+Assign the property or call the generated method without the `With` prefix, for example `document.Delimiter = ';'` or `document.Delimiter(';')`. In PowerShell, call them through their class: `[OfficeIMO.Csv.CsvDocumentFluent]::Header($document, [string[]]@('Name', 'Qty'))`.
+
+| Before | After |
+| --- | --- |
+| `WithDelimiter(';')` | `Delimiter(';')` |
+| `WithHeader("Name", "Qty")` | `Header("Name", "Qty")` |
+| `WithCulture(culture)` | `Culture(culture)` |
+| `WithDateTimeFormats("yyyy-MM-dd")` | `DateTimeFormats("yyyy-MM-dd")` |
+| `WithEncoding(encoding)` | `Encoding(encoding)` |
+| `WithDelimiterText("\|\|")` | `DelimiterText("\|\|")` |
+| `WithMappingErrorValuePolicy(policy)` | `MappingErrorValuePolicy(policy)` |
 
 ## CSV data reader interfaces
 
@@ -39,7 +51,20 @@ Assign the property or call the generated method without the prefix: `document.D
 
 ## Excel and CSV options
 
-`ExcelCsvImportOptions`, `ExcelCsvExportOptions` and `CsvExcelExportOptions` are one type, `ExcelCsvOptions`. Rename `ReaderOptions` to `CsvReader`, `SaveOptions` on worksheet exports to `CsvSave`, `ReadOptions` to `ExcelReader`, `CreateOptions` to `ExcelCreate`, `SaveOptions` on CSV-to-workbook exports to `ExcelSave`, and both `IncludeHeaders` and `HeadersInFirstRow` to `HeaderRow`. Settings that were nested under `CsvExcelExportOptions.ImportOptions` sit on `ExcelCsvOptions` itself.
+`ExcelCsvImportOptions`, `ExcelCsvExportOptions` and `CsvExcelExportOptions` are one type, `ExcelCsvOptions`, with the member names below. Settings that were nested under `CsvExcelExportOptions.ImportOptions` sit on `ExcelCsvOptions` itself.
+
+| Before | After | Notes |
+| --- | --- | --- |
+| `ExcelCsvImportOptions` | `ExcelCsvOptions` |  |
+| `ExcelCsvExportOptions` | `ExcelCsvOptions` |  |
+| `CsvExcelExportOptions` | `ExcelCsvOptions` |  |
+| `ReaderOptions` | `CsvReader` |  |
+| `SaveOptions` | `CsvSave` | On worksheet exports. |
+| `ReadOptions` | `ExcelReader` |  |
+| `CreateOptions` | `ExcelCreate` |  |
+| `SaveOptions` | `ExcelSave` | On CSV-to-workbook exports. |
+| `IncludeHeaders` | `HeaderRow` |  |
+| `HeadersInFirstRow` | `HeaderRow` |  |
 
 ## Excel CSV imports
 

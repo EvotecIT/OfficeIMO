@@ -1,0 +1,112 @@
+{
+  "$schema": "./changes.schema.json",
+  "version": "1.0.47",
+  "date": "2026-05-14",
+  "tag": "OfficeIMO-v20260514060337",
+  "changes": [
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Bump Microsoft.Bcl.AsyncInterfaces from 10.0.3 to 10.0.7",
+      "pr": 1781
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Bump Markdig from 1.1.2 to 1.1.3",
+      "pr": 1780
+    },
+    {
+      "kind": "fixed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Restore ImageSharp named color compatibility",
+      "pr": 1787
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Clean up docs dependencies and VS Code packaging",
+      "pr": 1785
+    },
+    {
+      "kind": "added",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Add release-based VS Code publishing",
+      "pr": 1788
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Simplify OfficeIMO VS Code release publishing",
+      "pr": 1789
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.Excel"
+      ],
+      "description": "Improve OfficeIMO Excel performance",
+      "pr": 1794
+    },
+    {
+      "kind": "fixed",
+      "packages": [
+        "OfficeIMO.Excel"
+      ],
+      "description": "Fix Excel package ordering for Office compatibility",
+      "pr": 1790
+    },
+    {
+      "kind": "added",
+      "packages": [
+        "OfficeIMO.Excel"
+      ],
+      "description": "Add DataTable append support for Excel tables",
+      "pr": 1795
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.Excel"
+      ],
+      "description": "Improve Excel reader performance and benchmarks",
+      "pr": 1796
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.Excel"
+      ],
+      "description": "Polish Excel read performance thresholds",
+      "pr": 1797
+    },
+    {
+      "kind": "fixed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Preserve typed numeric reads for date-styled cells",
+      "pr": 1798
+    },
+    {
+      "kind": "added",
+      "packages": [
+        "OfficeIMO.Excel"
+      ],
+      "description": "Add streaming typed Excel object reads",
+      "pr": 1799
+    }
+  ]
+}

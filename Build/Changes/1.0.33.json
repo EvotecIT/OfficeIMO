@@ -1,0 +1,1794 @@
+{
+  "$schema": "./changes.schema.json",
+  "version": "1.0.33",
+  "date": "2026-03-13",
+  "tag": "OfficeIMO-v20260313144302",
+  "changes": [
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.Archives",
+        "OfficeIMO.Epub",
+        "OfficeIMO.Reader"
+      ],
+      "description": "Modular Reader foundations: hardened ZIP/EPUB + JSON/XML structured ingestion",
+      "pr": 1450
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Bump SkiaSharp from 3.119.1 to 3.119.2",
+      "pr": 1424
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Bump coverlet.collector from 6.0.4 to 8.0.0",
+      "pr": 1436
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Bump Microsoft.Bcl.AsyncInterfaces from 9.0.3 to 10.0.3",
+      "pr": 1437
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Bump QuestPDF from 2025.12.1 to 2026.2.0",
+      "pr": 1438
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Bump System.IO.Packaging from 8.0.1 to 10.0.3",
+      "pr": 1439
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Bump Verify.Xunit from 31.9.3 to 31.12.5",
+      "pr": 1440
+    },
+    {
+      "kind": "fixed",
+      "packages": [
+        "OfficeIMO.Visio"
+      ],
+      "description": "Fix Visio round-tripping and improve fluent authoring",
+      "pr": 1453
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.PowerPoint"
+      ],
+      "description": "test(PowerPoint): harden stream lifecycle coverage",
+      "pr": 1461
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.PowerPoint"
+      ],
+      "description": "feat(PowerPoint): enrich markdown extraction output",
+      "pr": 1462
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.PowerPoint"
+      ],
+      "description": "feat(PowerPoint): add scatter chart data APIs",
+      "pr": 1463
+    },
+    {
+      "kind": "added",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Add fenced code block renderer extensions",
+      "pr": 1455
+    },
+    {
+      "kind": "added",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Add built-in IX visual fence renderers",
+      "pr": 1457
+    },
+    {
+      "kind": "added",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Add shared native visual metadata",
+      "pr": 1458
+    },
+    {
+      "kind": "added",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Add generic native visual contract",
+      "pr": 1459
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Dogfood the native visual contract fallback",
+      "pr": 1460
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.Visio"
+      ],
+      "description": "Improve Visio master fidelity and native flowchart support",
+      "pr": 1464
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.PowerPoint"
+      ],
+      "description": "feat(PowerPoint): add general chart axis helpers",
+      "pr": 1467
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Improve parser-aware markdown reader chunking",
+      "pr": 1465
+    },
+    {
+      "kind": "added",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Add markdown reader provenance metadata",
+      "pr": 1466
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.PowerPoint"
+      ],
+      "description": "feat(PowerPoint): add data label formatting helpers",
+      "pr": 1468
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.PowerPoint"
+      ],
+      "description": "feat(PowerPoint): add title and legend text styling",
+      "pr": 1469
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.PowerPoint"
+      ],
+      "description": "feat(PowerPoint): add axis title text styling",
+      "pr": 1470
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Improve markdown reader block anchors",
+      "pr": 1474
+    },
+    {
+      "kind": "added",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Add markdown highlight inline support",
+      "pr": 1475
+    },
+    {
+      "kind": "fixed",
+      "packages": [
+        "OfficeIMO.Word"
+      ],
+      "description": "Preserve markdown link label formatting in Word",
+      "pr": 1476
+    },
+    {
+      "kind": "fixed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Fix per-run hyperlink formatting for markdown round-trips",
+      "pr": 1478
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Improve autolink handling for balanced parentheses",
+      "pr": 1479
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Improve nested list block parsing after blank lines",
+      "pr": 1480
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.PowerPoint"
+      ],
+      "description": "test(PowerPoint): restore axis title formatting fact attribute",
+      "pr": 1477
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "test: fix xunit single assertions",
+      "pr": 1481
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Harden table parsing around unmatched backticks",
+      "pr": 1482
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.PowerPoint"
+      ],
+      "description": "feat(PowerPoint): support updating pie and doughnut charts",
+      "pr": 1471
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.PowerPoint"
+      ],
+      "description": "feat(PowerPoint): add pie and doughnut chart APIs",
+      "pr": 1472
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.PowerPoint"
+      ],
+      "description": "feat(PowerPoint): add scatter axis helpers",
+      "pr": 1473
+    },
+    {
+      "kind": "added",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Support explicit mailto angle autolinks",
+      "pr": 1484
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Expand angle autolink absolute URI coverage",
+      "pr": 1485
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.PowerPoint"
+      ],
+      "description": "feat(PowerPoint): add axis label text styling",
+      "pr": 1486
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.PowerPoint"
+      ],
+      "description": "feat(PowerPoint): add axis label rotation and tick helpers",
+      "pr": 1487
+    },
+    {
+      "kind": "added",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Support generic absolute URI angle autolinks",
+      "pr": 1488
+    },
+    {
+      "kind": "fixed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Guard blockquote lazy continuation boundaries",
+      "pr": 1489
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Prefer inner bold runs inside italic spans",
+      "pr": 1490
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.PowerPoint"
+      ],
+      "description": "feat(PowerPoint): add axis gridline and display unit helpers",
+      "pr": 1491
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Rebalance triple emphasis delimiter runs",
+      "pr": 1492
+    },
+    {
+      "kind": "fixed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Keep lone same-marker delimiters literal inside bold",
+      "pr": 1493
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.PowerPoint"
+      ],
+      "description": "feat(PowerPoint): add scatter axis gridline and display unit helpers",
+      "pr": 1494
+    },
+    {
+      "kind": "fixed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Keep lone double-marker runs literal inside italic",
+      "pr": 1495
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.PowerPoint"
+      ],
+      "description": "feat(PowerPoint): add chart and plot area styling",
+      "pr": 1496
+    },
+    {
+      "kind": "fixed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Keep nested quote continuation inside list items",
+      "pr": 1497
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.PowerPoint"
+      ],
+      "description": "feat(PowerPoint): add series trendline support",
+      "pr": 1499
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.PowerPoint"
+      ],
+      "description": "feat(PowerPoint): add data label styling helpers",
+      "pr": 1501
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.PowerPoint"
+      ],
+      "description": "feat(PowerPoint): add series data label styling helpers",
+      "pr": 1503
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.PowerPoint"
+      ],
+      "description": "feat(PowerPoint): add series data label configuration helpers",
+      "pr": 1504
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.PowerPoint"
+      ],
+      "description": "feat(PowerPoint): add chart data label callouts",
+      "pr": 1505
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.PowerPoint"
+      ],
+      "description": "feat(PowerPoint): add point data label overrides",
+      "pr": 1506
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.PowerPoint"
+      ],
+      "description": "feat(PowerPoint): add point data label callouts",
+      "pr": 1508
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.PowerPoint"
+      ],
+      "description": "feat(PowerPoint): add series data label templates",
+      "pr": 1510
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.PowerPoint"
+      ],
+      "description": "feat(PowerPoint): add chart data label templates",
+      "pr": 1512
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.PowerPoint"
+      ],
+      "description": "feat(PowerPoint): add point label templates",
+      "pr": 1514
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.PowerPoint"
+      ],
+      "description": "feat(PowerPoint): add point label reset helpers",
+      "pr": 1515
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.PowerPoint"
+      ],
+      "description": "feat(PowerPoint): add label reset helpers",
+      "pr": 1517
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.PowerPoint"
+      ],
+      "description": "feat(PowerPoint): add chart text reset helpers",
+      "pr": 1519
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.PowerPoint"
+      ],
+      "description": "feat(PowerPoint): add axis text reset helpers",
+      "pr": 1522
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Improve underscore emphasis fallback parity",
+      "pr": 1498
+    },
+    {
+      "kind": "added",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Allow same-type nested lists in markdown reader",
+      "pr": 1502
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Improve mixed-marker emphasis fallback",
+      "pr": 1509
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.PowerPoint"
+      ],
+      "description": "feat(PowerPoint): add gridline reset helpers",
+      "pr": 1523
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Improve bold-plus-italic delimiter rebalancing",
+      "pr": 1513
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Improve loose list child block ordering",
+      "pr": 1516
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Clean up blockquote lazy continuation spacing",
+      "pr": 1520
+    },
+    {
+      "kind": "added",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Add Markdig parity corpus tests",
+      "pr": 1521
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Improve markdown font and code round-tripping",
+      "pr": 1524
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.Html"
+      ],
+      "description": "Match Markdig code block HTML newline behavior",
+      "pr": 1525
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Tighten ambiguous autolink trailing parens",
+      "pr": 1526
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Refine autolink punctuation parity",
+      "pr": 1527
+    },
+    {
+      "kind": "fixed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Fix list continuation indent parity",
+      "pr": 1528
+    },
+    {
+      "kind": "added",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Support setext headings in list items",
+      "pr": 1529
+    },
+    {
+      "kind": "fixed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Avoid empty paragraphs after list setext headings",
+      "pr": 1530
+    },
+    {
+      "kind": "fixed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Honor non-one ordered paragraph interruption rules",
+      "pr": 1531
+    },
+    {
+      "kind": "fixed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Fix nested quote lazy continuation after non-one ordered text",
+      "pr": 1532
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Expand Markdig parity regression coverage",
+      "pr": 1533
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.Visio"
+      ],
+      "description": "Expand Visio native geometric master catalog",
+      "pr": 1483
+    },
+    {
+      "kind": "added",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Add markdown syntax tree parse result",
+      "pr": 1535
+    },
+    {
+      "kind": "fixed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Avoid definition list false positives for literal URLs",
+      "pr": 1534
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Capture nested syntax spans for quotes and callouts",
+      "pr": 1536
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Capture list item syntax spans",
+      "pr": 1537
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Derive list syntax spans",
+      "pr": 1538
+    },
+    {
+      "kind": "fixed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Fix nested list syntax offsets",
+      "pr": 1539
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Capture definition list syntax spans",
+      "pr": 1540
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Capture details body syntax spans",
+      "pr": 1541
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Capture details summary syntax spans",
+      "pr": 1542
+    },
+    {
+      "kind": "added",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Add syntax line targeting helpers",
+      "pr": 1543
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Capture footnote syntax children",
+      "pr": 1544
+    },
+    {
+      "kind": "added",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Add document syntax span helpers",
+      "pr": 1545
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Capture table row syntax nodes",
+      "pr": 1546
+    },
+    {
+      "kind": "added",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Add syntax range targeting helpers",
+      "pr": 1547
+    },
+    {
+      "kind": "added",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Add syntax overlap targeting helpers",
+      "pr": 1548
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Capture code block syntax structure",
+      "pr": 1549
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Capture definition list syntax structure",
+      "pr": 1550
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Capture image syntax structure",
+      "pr": 1551
+    },
+    {
+      "kind": "added",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Add AST block query helpers",
+      "pr": 1552
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Improve markdown reader provenance and renderer normalization",
+      "pr": 1553
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Normalize compact markdown heading/list structure",
+      "pr": 1554
+    },
+    {
+      "kind": "added",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Add built-in ix-dataview fenced renderer",
+      "pr": 1556
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Normalize compact markdown block boundaries",
+      "pr": 1555
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Extract ix-dataview fences as reader tables",
+      "pr": 1557
+    },
+    {
+      "kind": "fixed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Preserve IX dataview metadata in reader and renderer",
+      "pr": 1559
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Normalize compact fenced-code body boundaries",
+      "pr": 1558
+    },
+    {
+      "kind": "added",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Add IX dataview payload hashes to reader and renderer",
+      "pr": 1560
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Normalize broken signal bullet labels in markdown",
+      "pr": 1562
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Extract markdown visual fence metadata in reader",
+      "pr": 1563
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Align dataview renderer output with native visual contract",
+      "pr": 1564
+    },
+    {
+      "kind": "added",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Support richer IX dataview payload shapes",
+      "pr": 1561
+    },
+    {
+      "kind": "fixed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Fix repeated strong delimiter transcript artifacts",
+      "pr": 1565
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.Visio"
+      ],
+      "description": "Harden Visio load/save round-trips",
+      "pr": 1566
+    },
+    {
+      "kind": "fixed",
+      "packages": [
+        "OfficeIMO.Word"
+      ],
+      "description": "Fix Word document compatibility regressions",
+      "pr": 1569
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.Visio"
+      ],
+      "description": "Harden Visio load/save round-trips",
+      "pr": 1567
+    },
+    {
+      "kind": "fixed",
+      "packages": [
+        "OfficeIMO.Visio"
+      ],
+      "description": "Preserve Visio sparse connection point indices",
+      "pr": 1570
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.Visio"
+      ],
+      "description": "Tighten Visio connection point glue resolution",
+      "pr": 1571
+    },
+    {
+      "kind": "fixed",
+      "packages": [
+        "OfficeIMO.Visio"
+      ],
+      "description": "Handle guarded Visio style pattern cells",
+      "pr": 1572
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.Visio"
+      ],
+      "description": "Parse guarded Visio color cells",
+      "pr": 1573
+    },
+    {
+      "kind": "fixed",
+      "packages": [
+        "OfficeIMO.Visio"
+      ],
+      "description": "Handle numeric Visio color cells",
+      "pr": 1574
+    },
+    {
+      "kind": "fixed",
+      "packages": [
+        "OfficeIMO.Visio"
+      ],
+      "description": "Preserve Visio shape geometry sections",
+      "pr": 1575
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "fix(excel): harden sheet handling and save flows",
+      "pr": 1576
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.Word"
+      ],
+      "description": "Harden Word follow-up coverage and merge behavior",
+      "pr": 1577
+    },
+    {
+      "kind": "fixed",
+      "packages": [
+        "OfficeIMO.PowerPoint"
+      ],
+      "description": "Fix PowerPoint slide content integrity regressions",
+      "pr": 1568
+    },
+    {
+      "kind": "fixed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Fix markdown reader correctness and narrative definition handling",
+      "pr": 1580
+    },
+    {
+      "kind": "added",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Add markdown input normalization presets",
+      "pr": 1581
+    },
+    {
+      "kind": "performance",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Cache parsed inline AST for markdown tables",
+      "pr": 1582
+    },
+    {
+      "kind": "added",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Add inline AST support for markdown headings",
+      "pr": 1586
+    },
+    {
+      "kind": "performance",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Cache parsed inline AST for definition lists",
+      "pr": 1584
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.Html"
+      ],
+      "description": "Reuse parsed paragraphs in footnote HTML rendering",
+      "pr": 1585
+    },
+    {
+      "kind": "fixed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Fix markdown rendering for details summaries",
+      "pr": 1588
+    },
+    {
+      "kind": "added",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Add inline AST support for callout titles",
+      "pr": 1587
+    },
+    {
+      "kind": "fixed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Fix angle destination parity for links and images",
+      "pr": 1589
+    },
+    {
+      "kind": "fixed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Handle tab-indented list continuations",
+      "pr": 1595
+    },
+    {
+      "kind": "fixed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Handle lazy quote continuation after list items",
+      "pr": 1596
+    },
+    {
+      "kind": "fixed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Reject autolinks with query parentheses",
+      "pr": 1592
+    },
+    {
+      "kind": "fixed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Reject autolinks with query fragment ampersands",
+      "pr": 1593
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.PowerPoint"
+      ],
+      "description": "fix(PowerPoint): harden theme, table, and textbox behaviors",
+      "pr": 1598
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Tighten plain email autolink boundaries",
+      "pr": 1594
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "fix(excel): harden save validation and rename propagation",
+      "pr": 1597
+    },
+    {
+      "kind": "fixed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Fix empty destinations and invalid link title tails",
+      "pr": 1600
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Pin CI SDK versions to available .NET builds",
+      "pr": 1601
+    },
+    {
+      "kind": "added",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Support multiline reference link titles",
+      "pr": 1602
+    },
+    {
+      "kind": "fixed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Honor first reference link definition",
+      "pr": 1605
+    },
+    {
+      "kind": "fixed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Handle tab-indented code blocks",
+      "pr": 1606
+    },
+    {
+      "kind": "fixed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Keep invalid reference lines literal",
+      "pr": 1607
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "fix(excel): harden autosave and isolate parallel test outputs",
+      "pr": 1603
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "fix(word): harden section ordering and html/markdown edge cases",
+      "pr": 1599
+    },
+    {
+      "kind": "fixed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Keep empty reference lines literal",
+      "pr": 1608
+    },
+    {
+      "kind": "fixed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Keep invalid reference tails literal",
+      "pr": 1609
+    },
+    {
+      "kind": "added",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Add malformed reference body parity cases",
+      "pr": 1610
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "fix(tests): restore net472 markdown indented code coverage",
+      "pr": 1611
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Tighten autolink left boundaries",
+      "pr": 1612
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Tighten plain email left boundaries",
+      "pr": 1613
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Tighten adjacent URL token boundaries",
+      "pr": 1614
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "fix(tests): unblock markdown CI on master",
+      "pr": 1615
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Tighten plain email autolink colon boundaries",
+      "pr": 1616
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Tighten operator-prefixed autolink boundaries",
+      "pr": 1617
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Tighten bracket-prefixed autolink boundaries",
+      "pr": 1618
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Tighten ampersand-prefixed autolink boundaries",
+      "pr": 1619
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Tighten parenthesized autolink boundaries",
+      "pr": 1620
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Tighten apostrophe-prefixed autolink boundaries",
+      "pr": 1621
+    },
+    {
+      "kind": "added",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Add Markdig-compatible reader preset",
+      "pr": 1622
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Expand Markdig-compatible parity coverage",
+      "pr": 1623
+    },
+    {
+      "kind": "fixed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Fix quadruple emphasis opener rebalancing",
+      "pr": 1624
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "fix(powerpoint): harden notes, background, and chart duplication",
+      "pr": 1604
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Generalize odd closer emphasis rebalancing",
+      "pr": 1625
+    },
+    {
+      "kind": "fixed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Fix tight list rendering after setext headings",
+      "pr": 1626
+    },
+    {
+      "kind": "fixed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Fix loose list rendering across list items",
+      "pr": 1627
+    },
+    {
+      "kind": "fixed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Fix quoted ordered list continuations",
+      "pr": 1628
+    },
+    {
+      "kind": "fixed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Fix quote paragraph continuations after indented lines",
+      "pr": 1630
+    },
+    {
+      "kind": "fixed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Fix blank-line setext headings inside list items",
+      "pr": 1631
+    },
+    {
+      "kind": "fixed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Fix lazy paragraph continuations in list items",
+      "pr": 1632
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Tighten Markdig-compatible preset behavior",
+      "pr": 1633
+    },
+    {
+      "kind": "fixed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Fix renderer Markdig-compatible reader options",
+      "pr": 1634
+    },
+    {
+      "kind": "fixed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Preserve narrative definition renderer options",
+      "pr": 1635
+    },
+    {
+      "kind": "fixed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Preserve task list renderer options",
+      "pr": 1636
+    },
+    {
+      "kind": "added",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Expose typed inline AST nodes through InlineSequence",
+      "pr": 1637
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Move inline rendering onto node contracts",
+      "pr": 1638
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Move block syntax ownership onto AST nodes",
+      "pr": 1639
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Move syntax child ownership onto markdown nodes",
+      "pr": 1640
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Share TOC heading scope logic across render paths",
+      "pr": 1641
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.Html"
+      ],
+      "description": "Move contextual body HTML onto markdown blocks",
+      "pr": 1642
+    },
+    {
+      "kind": "fixed",
+      "packages": [
+        "OfficeIMO.Html"
+      ],
+      "description": "Preserve duplicate heading slugs in HTML TOC rendering",
+      "pr": 1648
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Extract markdown body render planning",
+      "pr": 1643
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Refactor markdown block capabilities and shared rendering logic",
+      "pr": 1649
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.Html"
+      ],
+      "description": "Move tight list item HTML onto block contracts",
+      "pr": 1650
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Move more list item behavior onto markdown model",
+      "pr": 1651
+    },
+    {
+      "kind": "added",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Expose footnote paragraph blocks as AST children",
+      "pr": 1652
+    },
+    {
+      "kind": "added",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Expose callout child blocks as AST children",
+      "pr": 1653
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Share nested markdown parsing across container readers",
+      "pr": 1654
+    },
+    {
+      "kind": "added",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Add owned syntax children contract for composite blocks",
+      "pr": 1655
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Move table and definition list syntax node ownership into blocks",
+      "pr": 1656
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Move simple block syntax node ownership into blocks",
+      "pr": 1657
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Move remaining leaf block syntax node ownership into blocks",
+      "pr": 1658
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Move composite block syntax node ownership into blocks",
+      "pr": 1659
+    },
+    {
+      "kind": "added",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Expose list item paragraph blocks as AST children",
+      "pr": 1660
+    },
+    {
+      "kind": "added",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Expose quote and details AST child blocks",
+      "pr": 1661
+    },
+    {
+      "kind": "added",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Expose list item child blocks",
+      "pr": 1662
+    },
+    {
+      "kind": "added",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Expose structured front matter entries",
+      "pr": 1663
+    },
+    {
+      "kind": "added",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Expose ordered list item block children",
+      "pr": 1664
+    },
+    {
+      "kind": "added",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Expose ordered top-level markdown blocks",
+      "pr": 1665
+    },
+    {
+      "kind": "added",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Add markdown block depth-first traversal",
+      "pr": 1666
+    },
+    {
+      "kind": "added",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Add markdown list item traversal APIs",
+      "pr": 1667
+    },
+    {
+      "kind": "added",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Add markdown heading query APIs",
+      "pr": 1669
+    },
+    {
+      "kind": "added",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Add typed markdown block query APIs",
+      "pr": 1670
+    },
+    {
+      "kind": "added",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Add resolved markdown heading info API",
+      "pr": 1671
+    },
+    {
+      "kind": "added",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Add markdown heading lookup helpers",
+      "pr": 1672
+    },
+    {
+      "kind": "added",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Add front matter lookup helpers",
+      "pr": 1673
+    },
+    {
+      "kind": "added",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Add document front matter accessors",
+      "pr": 1674
+    },
+    {
+      "kind": "added",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Add first-match markdown block query APIs",
+      "pr": 1675
+    },
+    {
+      "kind": "added",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Add singular heading lookup helper",
+      "pr": 1676
+    },
+    {
+      "kind": "added",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Add markdown query helper conveniences",
+      "pr": 1681
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Align markdown docs with current reader capabilities",
+      "pr": 1682
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Use neutral markdown profile naming",
+      "pr": 1683
+    },
+    {
+      "kind": "added",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Add markdown benchmark harness",
+      "pr": 1684
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Polish markdown release prep docs",
+      "pr": 1686
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Use shared PowerForge housekeeping workflow",
+      "pr": 1685
+    },
+    {
+      "kind": "added",
+      "packages": [
+        "OfficeIMO.Html"
+      ],
+      "description": "Add markdown HTML conversion package prototype",
+      "pr": 1688
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Make markdown renderer generic-first and semantic-aware",
+      "pr": 1689
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Align markdown release version map",
+      "pr": 1690
+    }
+  ]
+}

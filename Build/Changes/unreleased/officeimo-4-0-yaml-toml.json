@@ -1,0 +1,17 @@
+{
+  "$schema": "../changes.schema.json",
+  "kind": "changed",
+  "packages": [
+    "OfficeIMO.Yaml",
+    "OfficeIMO.Toml"
+  ],
+  "description": "YAML and TOML positions, reports, patch errors, list merging and comment handling changed.",
+  "breaking": [
+    "yaml-toml/yaml-and-toml-positions-reports-and-patch-errors",
+    "yaml-toml/yaml-and-toml-list-merging",
+    "yaml-toml/yaml-comments-and-node-verbs",
+    "yaml-toml/toml-comments-limits-and-serializer-options",
+    "yaml-toml/yaml-and-toml-configuration",
+    "yaml-toml/yaml-and-toml-scalar-values"
+  ]
+}

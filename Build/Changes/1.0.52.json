@@ -1,0 +1,24 @@
+{
+  "$schema": "./changes.schema.json",
+  "version": "1.0.52",
+  "date": "2026-05-20",
+  "tag": "OfficeIMO-v20260520125120",
+  "changes": [
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Bump OpenMcdf from 3.1.3 to 3.1.4",
+      "pr": 1814
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.Excel"
+      ],
+      "description": "Improve Excel performance benchmarks and readers",
+      "pr": 1815
+    }
+  ]
+}

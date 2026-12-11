@@ -1,0 +1,479 @@
+{
+  "$schema": "./changes.schema.json",
+  "version": "3.5.2",
+  "date": "2026-10-24",
+  "tag": "OfficeIMO-v3.5.2",
+  "changes": [
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO Studio"
+      ],
+      "description": "Prepare native Studio releases for Mac, iPhone and iPad",
+      "pr": 3111
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "PSWriteOffice"
+      ],
+      "description": "Integrate PSWriteOffice into OfficeIMO with coordinated builds and releases",
+      "pr": 3112
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.Markdown",
+        "Website"
+      ],
+      "description": "Complete website schema and Markdown discovery",
+      "pr": 3115
+    },
+    {
+      "kind": "fixed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Fix VS Code Marketplace publishing and recover released VSIX uploads",
+      "pr": 3103
+    },
+    {
+      "kind": "fixed",
+      "packages": [
+        "OfficeIMO.Excel"
+      ],
+      "description": "Fix native Excel formulas and preserve failed exports",
+      "pr": 3116
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.OneNote"
+      ],
+      "description": "OneNote: leave ChunkTerminatorFND out of a file-node list's committed node count",
+      "pr": 3119
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Bump actions/upload-artifact from 6 to 7 in the all-dependencies group across 1 directory",
+      "pr": 3117
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Bump @types/node from 26.6.4 to 26.6.5 in /OfficeIMO.Markup.VSCode in the all-dependencies group",
+      "pr": 3113
+    },
+    {
+      "kind": "fixed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Fix PowerForge crypto pins in sponsor and runtime workflows",
+      "pr": 3120
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.Archives"
+      ],
+      "description": "Verify archive reads with bounded CAB/MSI decoding and copying",
+      "pr": 3110
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO Studio"
+      ],
+      "description": "Exclude France from the initial Studio store release",
+      "pr": 3121
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Improve JavaScript reports and coordinate npm delivery",
+      "pr": 3122
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.Html",
+        "OfficeIMO.Markdown",
+        "OfficeIMO.Pdf"
+      ],
+      "description": "Improve PDF and image output quality across PDF, Office, HTML and Markdown conversions",
+      "pr": 3105
+    },
+    {
+      "kind": "added",
+      "packages": [
+        "OfficeIMO.Pdf",
+        "OfficeIMO.Word"
+      ],
+      "description": "Render embedded SVG images in Word previews and PDF export",
+      "pr": 3125
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Update Evotec integrations for current package releases",
+      "pr": 3123
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.Excel"
+      ],
+      "description": "Expand Excel interchange, native editing and encrypted workbook support",
+      "pr": 3126
+    },
+    {
+      "kind": "fixed",
+      "packages": [
+        "OfficeIMO.Excel"
+      ],
+      "description": "Preserve native XLS embeddings, styles and auxiliary encryption",
+      "pr": 3128
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.Html",
+        "OfficeIMO.Pdf"
+      ],
+      "description": "Improve HTML PDF accessibility validation and tagged output",
+      "pr": 3129
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.Html"
+      ],
+      "description": "Improve HTML rendering and editable document imports",
+      "pr": 3127
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Bump mermaid from 12.1.0 to 12.2.0 in /OfficeIMO.Markup.VSCode in the all-dependencies group",
+      "pr": 3133
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "PSWriteOffice"
+      ],
+      "description": "Unify PSWriteOffice document workflows and coordinated builds",
+      "pr": 3131
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.Pdf",
+        "OfficeIMO.Word"
+      ],
+      "description": "Improve Word PDF layout, inline forms, and text rendering",
+      "pr": 3132
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Build the JavaScript report engine and harden export APIs",
+      "pr": 3130
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.Pdf"
+      ],
+      "description": "Improve PDF editing, forms and report generation",
+      "pr": 3135
+    },
+    {
+      "kind": "fixed",
+      "packages": [
+        "OfficeIMO.Word"
+      ],
+      "description": "Keep Word footnotes with their reference pages",
+      "pr": 3136
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.Pdf.Ocr"
+      ],
+      "description": "Update certifi, Pillow and the OCR comparison environment",
+      "pr": 3134
+    },
+    {
+      "kind": "fixed",
+      "packages": [
+        "OfficeIMO.Html"
+      ],
+      "description": "Honor inherited HTML page-margin styles and automatic widths",
+      "pr": 3138
+    },
+    {
+      "kind": "fixed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Preserve concurrent unique and no-overwrite exports",
+      "pr": 3143
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Compose hierarchical analytical reports in JavaScript",
+      "pr": 3140
+    },
+    {
+      "kind": "added",
+      "packages": [
+        "OfficeIMO.Word"
+      ],
+      "description": "Render Word footnote separator rules and continuation notices",
+      "pr": 3142
+    },
+    {
+      "kind": "fixed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Bound font metadata parsing and substitution searches",
+      "pr": 3139
+    },
+    {
+      "kind": "fixed",
+      "packages": [
+        "OfficeIMO.Excel"
+      ],
+      "description": "Preserve Excel edits and drawings across repeated saves",
+      "pr": 3141
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.Pdf",
+        "OfficeIMO.Word"
+      ],
+      "description": "Word to PDF: treat <w:bidi w:val=\"0\"/> as left to right",
+      "pr": 3149
+    },
+    {
+      "kind": "fixed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Honor authored page-margin box geometry",
+      "pr": 3148
+    },
+    {
+      "kind": "added",
+      "packages": [
+        "OfficeIMO.Pdf"
+      ],
+      "description": "Add readable wide PDF reports and improve workbench downloads",
+      "pr": 3150
+    },
+    {
+      "kind": "fixed",
+      "packages": [
+        "OfficeIMO.Pdf",
+        "OfficeIMO.Word"
+      ],
+      "description": "Preserve rich Word notes and source paragraph layout in PDF",
+      "pr": 3153
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.Html",
+        "OfficeIMO.Pdf"
+      ],
+      "description": "Improve printed HTML reports and large-table PDF performance",
+      "pr": 3155
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.Rtf",
+        "OfficeIMO.Word"
+      ],
+      "description": "Carry paragraph alignment and indents across the Word RTF bridge",
+      "pr": 3156
+    },
+    {
+      "kind": "added",
+      "packages": [
+        "OfficeIMO.Excel"
+      ],
+      "description": "Read the active worksheet without an inspection snapshot",
+      "pr": 3158
+    },
+    {
+      "kind": "added",
+      "packages": [
+        "OfficeIMO.Html",
+        "OfficeIMO.PowerPoint"
+      ],
+      "description": "Let PowerPoint HTML omit its heading and visible render diagnostics",
+      "pr": 3157
+    },
+    {
+      "kind": "fixed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Keep images whose ICC profile has non-zero reserved tag bytes",
+      "pr": 3161
+    },
+    {
+      "kind": "added",
+      "packages": [
+        "OfficeIMO.Pdf"
+      ],
+      "description": "Add semantic tables and navigation to analytical PDFs",
+      "pr": 3164
+    },
+    {
+      "kind": "added",
+      "packages": [
+        "OfficeIMO.Html"
+      ],
+      "description": "Export email HTML in memory with data: URI images",
+      "pr": 3159
+    },
+    {
+      "kind": "added",
+      "packages": [
+        "OfficeIMO.Pdf"
+      ],
+      "description": "Add shared paper report APIs and final-layout PDF contents",
+      "pr": 3154
+    },
+    {
+      "kind": "fixed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Keep a registered document default font when font fallbacks are registered",
+      "pr": 3163
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Bump dompurify from 3.4.16 to 3.4.17 in /OfficeIMO.Markup.VSCode",
+      "pr": 3166
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "fix: 🐛 preserve CommonMark source whitespace and block boundaries",
+      "pr": 3165
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.Pdf",
+        "OfficeIMO.Rtf",
+        "OfficeIMO.Word"
+      ],
+      "description": "Improve justified Word-to-PDF layout and legacy RTF numbering",
+      "pr": 3170
+    },
+    {
+      "kind": "added",
+      "packages": [
+        "OfficeIMO.Html",
+        "OfficeIMO.PowerPoint",
+        "PSWriteOffice"
+      ],
+      "description": "Let PowerPoint HTML omit slide headings and expose output switches in PowerShell",
+      "pr": 3168
+    },
+    {
+      "kind": "performance",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Speed up PR validation with cached setup and affected contract suites",
+      "pr": 3169
+    },
+    {
+      "kind": "added",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Support current Node releases and reject trailing PNG zlib bytes",
+      "pr": 3173
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Auto-publish OfficeIMO npm after qualified JavaScript changes",
+      "pr": 3172
+    },
+    {
+      "kind": "fixed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Preserve tables in notes and render continued endnote stories",
+      "pr": 3175
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "Website"
+      ],
+      "description": "Reuse website content and remove duplicate CodeQL builds",
+      "pr": 3174
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.Pdf"
+      ],
+      "description": "Make analytical PDF reports compact, readable and efficient",
+      "pr": 3176
+    },
+    {
+      "kind": "fixed",
+      "packages": [
+        "OfficeIMO.Pdf"
+      ],
+      "description": "Fix PDF converter package compatibility baselines",
+      "pr": 3177
+    },
+    {
+      "kind": "fixed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Avoid redundant report work and preserve OPC extension inputs",
+      "pr": 3178
+    }
+  ]
+}

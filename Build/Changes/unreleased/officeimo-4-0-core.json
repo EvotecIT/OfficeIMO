@@ -1,0 +1,14 @@
+{
+  "$schema": "../changes.schema.json",
+  "kind": "changed",
+  "packages": [
+    "OfficeIMO.Core",
+    "OfficeIMO.Drawing"
+  ],
+  "description": "`OfficeColor` parsing and drawing shapes changed, and the image codecs and format helpers are internal.",
+  "breaking": [
+    "core/officecolor-parsing",
+    "core/image-codecs-and-format-helpers-are-internal",
+    "core/drawing-shapes"
+  ]
+}

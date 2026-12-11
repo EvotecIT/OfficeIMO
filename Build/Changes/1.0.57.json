@@ -1,0 +1,96 @@
+{
+  "$schema": "./changes.schema.json",
+  "version": "1.0.57",
+  "date": "2026-05-26",
+  "tag": "OfficeIMO-v20260526074100",
+  "changes": [
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Bump qs from 6.15.1 to 6.15.2 in /OfficeIMO.Markup.VSCode",
+      "pr": 1828
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.Excel"
+      ],
+      "description": "Expand Excel roadmap parity",
+      "pr": 1830
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.Excel"
+      ],
+      "description": "Improve OfficeIMO.Excel performance benchmarks",
+      "pr": 1831
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.Excel"
+      ],
+      "description": "Improve Excel benchmark performance",
+      "pr": 1832
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.Excel"
+      ],
+      "description": "Optimize Excel object export buffers",
+      "pr": 1833
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.Excel"
+      ],
+      "description": "Improve Excel PSObject export performance",
+      "pr": 1834
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Bump Markdig from 1.1.3 to 1.2.0",
+      "pr": 1836
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Bump Microsoft.Bcl.AsyncInterfaces from 10.0.7 to 10.0.8",
+      "pr": 1837
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Bump SkiaSharp from 3.119.2 to 3.119.4",
+      "pr": 1838
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Bump System.IO.Packaging from 10.0.7 to 10.0.8",
+      "pr": 1839
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.iWork"
+      ],
+      "description": "Bump System.Text.Encoding.CodePages from 10.0.0 to 10.0.8",
+      "pr": 1840
+    }
+  ]
+}

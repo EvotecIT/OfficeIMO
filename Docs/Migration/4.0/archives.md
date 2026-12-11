@@ -6,14 +6,24 @@ Changes from OfficeIMO 3.6.2 for `OfficeIMO.Archives`. [All 4.0 changes](README.
 
 ## Archive reading
 
-`ArchiveReader` is now the one class for reading archives. `ArchiveReader.Open(path or stream, options)` returns a disposable reader with `Entries`, `Format`, `PlanRead`, `OpenRead`, `ReadMembers`, `ReadFiles`, `Verify`, `CopyTo` and `Traverse`; `ArchiveReader.Extract(path or stream, destination, options)` extracts. `ArchiveReader.OpenAsync` and `ExtractAsync` take a stream.
+`ArchiveReader` is now the one class for reading archives. `ArchiveReader.Open(path or stream, options)` returns a disposable reader with `Entries`, `Format`, `PlanRead`, `OpenRead`, `ReadMembers`, `ReadFiles`, `Verify`, `CopyTo` and `Traverse`; `ArchiveReader.Extract(path or stream, destination, options)` extracts, and `ArchiveReader.OpenAsync` and `ExtractAsync` take a stream.
 
-- `ArchiveInspector.Open(...)` → `ArchiveReader.Open(...)`, and the `ArchiveInspection` it returned → `ArchiveReader`. `ArchiveInspectionOptions` → `ArchiveReaderOptions`. The stream overload no longer takes a source name: `ArchiveInspector.Open(stream, options, token, sourceName)` → set `ArchiveReaderOptions.SourceName = sourceName` and call `ArchiveReader.Open(stream, options, token)`.
-- `ArchiveExtractor.Extract(...)` → `ArchiveReader.Extract(...)`. `ArchiveExtractionOptions` now derives from `ArchiveReaderOptions`.
-- `ArchiveReader.ReadZip(source, options)` and `ReadTar(source, options)` → `ArchiveReader.Open(source, options).ReadFiles(entry => ...)`. A byte array becomes `new MemoryStream(bytes)`.
-- `ArchiveReader.ListTar(source, options)` → `ArchiveReader.Open(source, options).Entries`.
-- `ArchiveReader.TraverseZip(source, options)`, `TraverseZip(inspection, options)` and `EnumerateZip(source, options)` → `ArchiveReader.Open(source, readerOptions).Traverse(options)`, which works for every format; read `result.Entries`. The `TraverseZip(ZipArchive, ...)` overloads are removed: pass the archive's stream or path to `ArchiveReader.Open` instead.
-- `ArchiveReadOptions` is removed. Its limits and `ZipLegacyCodePage` are on `ArchiveReaderOptions`; `IncludeFile` becomes the `ReadFiles` filter.
+| Before | After | Notes |
+| --- | --- | --- |
+| `ArchiveInspector.Open(...)` | `ArchiveReader.Open(...)` |  |
+| `ArchiveInspection` | `ArchiveReader` |  |
+| `ArchiveInspectionOptions` | `ArchiveReaderOptions` |  |
+| `ArchiveInspector.Open(stream, options, token, sourceName)` | `ArchiveReader.Open(stream, options, token)` | The stream overload no longer takes a source name: set `ArchiveReaderOptions.SourceName = sourceName`. |
+| `ArchiveExtractor.Extract(...)` | `ArchiveReader.Extract(...)` | `ArchiveExtractionOptions` now derives from `ArchiveReaderOptions`. |
+| `ArchiveReader.ReadZip(source, options)` | `ArchiveReader.Open(source, options).ReadFiles(entry => ...)` | A byte array becomes `new MemoryStream(bytes)`. |
+| `ArchiveReader.ReadTar(source, options)` | `ArchiveReader.Open(source, options).ReadFiles(entry => ...)` | A byte array becomes `new MemoryStream(bytes)`. |
+| `ArchiveReader.ListTar(source, options)` | `ArchiveReader.Open(source, options).Entries` |  |
+| `ArchiveReader.TraverseZip(source, options)` | `ArchiveReader.Open(source, readerOptions).Traverse(options)` | Works for every format; read `result.Entries`. |
+| `ArchiveReader.TraverseZip(inspection, options)` | `ArchiveReader.Open(source, readerOptions).Traverse(options)` | Works for every format; read `result.Entries`. |
+| `ArchiveReader.EnumerateZip(source, options)` | `ArchiveReader.Open(source, readerOptions).Traverse(options)` | Works for every format; read `result.Entries`. |
+| `ArchiveReader.TraverseZip(ZipArchive, ...)` | `ArchiveReader.Open(source, readerOptions).Traverse(options)` | The `ZipArchive` overloads are removed: pass the archive's stream or path to `ArchiveReader.Open`. |
+| `ArchiveReadOptions` | `ArchiveReaderOptions` | Its limits and `ZipLegacyCodePage` are on `ArchiveReaderOptions`. |
+| `ArchiveReadOptions.IncludeFile` | `ReadFiles(entry => ...)` | The filter passed to `ReadFiles`. |
 
 ```csharp
 // Before
@@ -39,7 +49,18 @@ foreach (ArchiveEntry entry in reader.Entries) {
 
 ## Archive entries
 
-`ArchiveInspectionEntry`, `ArchiveEntryDescriptor` and `TarArchiveEntry` → `ArchiveEntry`. Use `Path` for the portable path (`FullName` and `Name` before), `Ordinal` (`EntryIndex`), `Length` (`UncompressedLength`), `LastWriteTime` (`LastWriteUtc`, now a `DateTimeOffset?`) and `Kind` (`IsDirectory` is still there).
+Every entry type is now `ArchiveEntry`, with the member names below. `Kind` is new, and `IsDirectory` is still there.
+
+| Before | After | Notes |
+| --- | --- | --- |
+| `ArchiveInspectionEntry` | `ArchiveEntry` |  |
+| `ArchiveEntryDescriptor` | `ArchiveEntry` |  |
+| `TarArchiveEntry` | `ArchiveEntry` |  |
+| `FullName` | `Path` | The portable path. |
+| `Name` | `Path` | The portable path. |
+| `EntryIndex` | `Ordinal` |  |
+| `UncompressedLength` | `Length` |  |
+| `LastWriteUtc` | `LastWriteTime` | Now a `DateTimeOffset?`. |
 
 ## Archive entry data
 
@@ -51,23 +72,51 @@ It is a struct with `Container` and `Compression`, so a gzip TAR is `Tar` + `GZi
 
 ## Archive compression values
 
-`ZipCompressionMethod` → `ArchiveCompression`. `ArchiveCompression.Store` and `None` → `Stored`.
+ZIP uses the same compression enum as the other formats, and an uncompressed entry is `Stored`.
+
+| Before | After |
+| --- | --- |
+| `ZipCompressionMethod` | `ArchiveCompression` |
+| `ArchiveCompression.Store` | `ArchiveCompression.Stored` |
+| `ArchiveCompression.None` | `ArchiveCompression.Stored` |
 
 ## Archive traversal limits
 
-On `ArchiveTraversalOptions`: `MaxEntries` → `MaxSelectedEntryCount`, `MaxDepth` → `MaxPathDepth`, `MaxTotalUncompressedBytes` → `MaxExpandedBytes`, `MaxEntryUncompressedBytes` → `MaxEntryBytes`, `IncludeDirectoryEntries` → `IncludeDirectories`. `MaxPhysicalEntries`, `MaxArchiveBytes`, `ZipLegacyCodePage` and `OperationBudget` move to `ArchiveReaderOptions` as `MaxEntryCount`, `MaxInputBytes`, `ZipLegacyCodePage` and `OperationBudget`. On `ArchiveTraversalResult`, `EntriesVisited` → `VisitedEntryCount` and `TotalUncompressedBytes` → `SelectedBytes`; on `ArchiveTraversalWarning`, `Warning` → `Message`.
+`ArchiveTraversalOptions` keeps the selection limits under new names, and the limits on the archive input move to `ArchiveReaderOptions`.
+
+| Before | After |
+| --- | --- |
+| `ArchiveTraversalOptions.MaxEntries` | `ArchiveTraversalOptions.MaxSelectedEntryCount` |
+| `ArchiveTraversalOptions.MaxDepth` | `ArchiveTraversalOptions.MaxPathDepth` |
+| `ArchiveTraversalOptions.MaxTotalUncompressedBytes` | `ArchiveTraversalOptions.MaxExpandedBytes` |
+| `ArchiveTraversalOptions.MaxEntryUncompressedBytes` | `ArchiveTraversalOptions.MaxEntryBytes` |
+| `ArchiveTraversalOptions.IncludeDirectoryEntries` | `ArchiveTraversalOptions.IncludeDirectories` |
+| `ArchiveTraversalOptions.MaxPhysicalEntries` | `ArchiveReaderOptions.MaxEntryCount` |
+| `ArchiveTraversalOptions.MaxArchiveBytes` | `ArchiveReaderOptions.MaxInputBytes` |
+| `ArchiveTraversalOptions.ZipLegacyCodePage` | `ArchiveReaderOptions.ZipLegacyCodePage` |
+| `ArchiveTraversalOptions.OperationBudget` | `ArchiveReaderOptions.OperationBudget` |
+| `ArchiveTraversalResult.EntriesVisited` | `ArchiveTraversalResult.VisitedEntryCount` |
+| `ArchiveTraversalResult.TotalUncompressedBytes` | `ArchiveTraversalResult.SelectedBytes` |
+| `ArchiveTraversalWarning.Warning` | `ArchiveTraversalWarning.Message` |
 
 ## Archive writers
 
-`ZipArchiveWriter` and `TarArchiveWriter` are no longer public. Create every archive with `ArchiveWriter.Create(path or stream, format, options)`, add entries with `Add`, then call `Finish`:
+`ZipArchiveWriter` and `TarArchiveWriter` are no longer public. Create every archive with `ArchiveWriter.Create(path or stream, format, options)`, add entries with `Add`, then call `Finish`. A path writer now refuses an existing destination; delete it first if it should be replaced.
 
-- `ZipArchiveWriter.Create(path, entries, options)` → `using var writer = ArchiveWriter.Create(path, ArchiveFormat.Zip, options);` then `writer.Add(entry)` for each entry and `writer.Finish()`. `TarArchiveWriter.Create` is the same with a TAR format.
-- `CreateFromDirectory(source, destination, options)` → add each entry of `ArchiveWriteEntry.FromDirectory(source)` to a writer.
-- `new ZipArchiveWriter(stream, options, leaveOpen)` → `ArchiveWriter.Create(stream, ArchiveFormat.Zip, options, leaveOpen)`. `AddFile(path, content, ...)` → `Add(ArchiveWriteEntry.File(path, content, ...))`, `AddDirectory(path)` → `Add(ArchiveWriteEntry.Directory(path))`. `CreateEntry(path)` returned a stream to write into; the writer now takes finished content instead. Pass the bytes, `Add(ArchiveWriteEntry.File(path, buffer.ToArray()))`, or a callback the writer calls when it reaches the entry, `Add(ArchiveWriteEntry.File(path, () => File.OpenRead(source)))`. The writer reads the returned stream from its current position and disposes it, so rewind a `MemoryStream` you have just written (`buffer.Position = 0`) before returning it. A per-file ZIP method is the `compression` argument of `ArchiveWriteEntry.File`.
-- `TarArchiveWriterOptions.GZip = true` → `ArchiveFormat.TarGZip`. TAR compression comes from the format, so `TarArchiveWriterOptions` is gone; pass `ArchiveWriterOptions`.
-- `ArchiveWriterOptions.PreserveFileTimes` → the `preserveFileTimes` argument of `ArchiveWriteEntry.FromDirectory`.
-- A path writer now refuses an existing destination; delete it first if it should be replaced.
-- `ArchiveWriteEntry.File(..., unixExecuteBits)` and `Directory(...)` take `unixMode`, the full permission bits, instead of execute bits only. Pass `0x1ED` (`0755`) where you passed `0x49`. `FromDirectory(..., preserveUnixExecutePermissions)` → `preserveUnixPermissions`, which records the whole mode.
+| Before | After | Notes |
+| --- | --- | --- |
+| `ZipArchiveWriter.Create(path, entries, options)` | `ArchiveWriter.Create(path, ArchiveFormat.Zip, options)` | Then `writer.Add(entry)` for each entry and `writer.Finish()`. |
+| `TarArchiveWriter.Create(path, entries, options)` | `ArchiveWriter.Create(path, format, options)` | The same as ZIP, with a TAR format. |
+| `CreateFromDirectory(source, destination, options)` | `ArchiveWriteEntry.FromDirectory(source)` | Add each entry it returns to a writer. |
+| `new ZipArchiveWriter(stream, options, leaveOpen)` | `ArchiveWriter.Create(stream, ArchiveFormat.Zip, options, leaveOpen)` |  |
+| `AddFile(path, content, ...)` | `Add(ArchiveWriteEntry.File(path, content, ...))` | A per-file ZIP method is the `compression` argument of `ArchiveWriteEntry.File`. |
+| `AddDirectory(path)` | `Add(ArchiveWriteEntry.Directory(path))` |  |
+| `CreateEntry(path)` | `Add(ArchiveWriteEntry.File(path, ...))` | `CreateEntry` returned a stream to write into; the writer now takes finished content. Pass the bytes, `Add(ArchiveWriteEntry.File(path, buffer.ToArray()))`, or a callback the writer calls when it reaches the entry, `Add(ArchiveWriteEntry.File(path, () => File.OpenRead(source)))`. The writer reads the returned stream from its current position and disposes it, so rewind a `MemoryStream` you have just written (`buffer.Position = 0`) before returning it. |
+| `TarArchiveWriterOptions.GZip = true` | `ArchiveFormat.TarGZip` | TAR compression comes from the format. |
+| `TarArchiveWriterOptions` | `ArchiveWriterOptions` |  |
+| `ArchiveWriterOptions.PreserveFileTimes` | `ArchiveWriteEntry.FromDirectory(..., preserveFileTimes)` |  |
+| `ArchiveWriteEntry.File(..., unixExecuteBits)` | `ArchiveWriteEntry.File(..., unixMode)` | `unixMode` is the full permission bits, not execute bits only: pass `0x1ED` (`0755`) where you passed `0x49`. `ArchiveWriteEntry.Directory(...)` takes `unixMode` the same way. |
+| `ArchiveWriteEntry.FromDirectory(..., preserveUnixExecutePermissions)` | `ArchiveWriteEntry.FromDirectory(..., preserveUnixPermissions)` | Records the whole mode. |
 
 ```csharp
 // Before
@@ -86,7 +135,14 @@ writer.Finish();
 
 ## gzip streams
 
-`GZipArchive` is no longer public; `ArchiveCodec` handles every single-stream format. `GZipArchive.Compress(source, destination, new GZipWriterOptions { FileName = name })` → `ArchiveCodec.Compress(source, destination, ArchiveCompression.GZip, new ArchiveCompressionOptions { FileName = name })`. `GZipArchive.CreateWriter(...)` → `ArchiveCodec.CreateCompressionStream(destination, ArchiveCompression.GZip, options, leaveOpen)`. `GZipArchive.Decompress(source, destination, readOptions)` → `ArchiveCodec.Decompress(source, destination, decompressionOptions)`, which returns `ArchiveDecompressionResult` with the same `FileName`, `ModificationTime`, `MemberCount` and `Length` as `GZipReadResult`; the limits from `ArchiveReadOptions` are on `ArchiveDecompressionOptions`.
+`GZipArchive` is no longer public; `ArchiveCodec` handles every single-stream format. The limits from `ArchiveReadOptions` are on `ArchiveDecompressionOptions`.
+
+| Before | After | Notes |
+| --- | --- | --- |
+| `GZipArchive.Compress(source, destination, new GZipWriterOptions { FileName = name })` | `ArchiveCodec.Compress(source, destination, ArchiveCompression.GZip, new ArchiveCompressionOptions { FileName = name })` |  |
+| `GZipArchive.CreateWriter(...)` | `ArchiveCodec.CreateCompressionStream(destination, ArchiveCompression.GZip, options, leaveOpen)` |  |
+| `GZipArchive.Decompress(source, destination, readOptions)` | `ArchiveCodec.Decompress(source, destination, decompressionOptions)` | Returns `ArchiveDecompressionResult`. |
+| `GZipReadResult` | `ArchiveDecompressionResult` | Same `FileName`, `ModificationTime`, `MemberCount` and `Length`. |
 
 ```csharp
 // Before

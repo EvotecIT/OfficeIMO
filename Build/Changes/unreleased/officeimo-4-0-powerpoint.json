@@ -1,0 +1,19 @@
+{
+  "$schema": "../changes.schema.json",
+  "kind": "changed",
+  "packages": [
+    "OfficeIMO.PowerPoint"
+  ],
+  "description": "The PowerPoint API follows the 4.0 conventions, with sealed types and new validation and compatibility results.",
+  "breaking": [
+    "powerpoint/powerpoint-set-methods",
+    "powerpoint/sealed-powerpoint-types",
+    "powerpoint/powerpoint-validation-results",
+    "powerpoint/powerpoint-compatibility-report",
+    "powerpoint/powerpoint-shape-titles",
+    "powerpoint/composing-a-powerpoint-presentation-in-one-block",
+    "powerpoint/powerpointdocument-create-path-null",
+    "powerpoint/vertical-text-direction-names",
+    "powerpoint/powerpoint-conversion-save-settings"
+  ]
+}

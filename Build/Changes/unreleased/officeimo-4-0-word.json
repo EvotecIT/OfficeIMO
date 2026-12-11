@@ -1,0 +1,35 @@
+{
+  "$schema": "../changes.schema.json",
+  "kind": "changed",
+  "packages": [
+    "OfficeIMO.Word"
+  ],
+  "description": "The Word API follows the 4.0 conventions, with fluent setters, sealed classes and a single way to compose, create and validate documents.",
+  "breaking": [
+    "word/word-set-methods",
+    "word/composing-a-word-document-in-one-block",
+    "word/worddocument-create-path-null",
+    "word/sealed-word-classes",
+    "word/word-collections-are-read-only",
+    "word/live-word-maps",
+    "word/wordfieldtype-hyperlinkif",
+    "word/word-comparison",
+    "word/word-comparison-redlines-mark-words",
+    "word/word-comparison-revision-author",
+    "word/compare-officedocument-outputpath",
+    "word/word-one-method-for-mail-merge-field-updates-and-review-inspection",
+    "word/word-document-protection",
+    "word/word-mail-merge-preflight",
+    "word/word-edits-with-trackchanges-on",
+    "word/word-revisions-in-every-part",
+    "word/drawing-layout-of-a-malformed-anchor",
+    "word/word-tables-on-save",
+    "word/word-to-pdf-markup",
+    "word/word-pdf-date-fields",
+    "word/read-only-word-and-powerpoint-documents-read-seekable-streams-in-place",
+    "word/word-to-pdf-lines-and-page-breaks-follow-word-more-closely",
+    "word/word-pdf-paragraph-spacing-and-section-starts",
+    "word/word-built-in-styles-are-found-by-name",
+    "word/word-field-page-numbers-follow-the-pdf-layout"
+  ]
+}

@@ -1,0 +1,156 @@
+{
+  "$schema": "./changes.schema.json",
+  "version": "1.0.22",
+  "date": "2026-02-04",
+  "tag": "OfficeIMO-v1.0.22",
+  "changes": [
+    {
+      "kind": "added",
+      "packages": [
+        "OfficeIMO.Excel"
+      ],
+      "description": "Add cached worksheet access with thread-safe invalidation",
+      "pr": 1375
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Make CellValues the canonical batch API",
+      "pr": 1372
+    },
+    {
+      "kind": "performance",
+      "packages": [
+        "OfficeIMO.Excel"
+      ],
+      "description": "Stream Excel file loading and add large file regression test",
+      "pr": 1371
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Power point improvement",
+      "pr": 1395
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.PowerPoint"
+      ],
+      "description": "feat(presentation): ✨ Enhance PowerPoint slide creation with advanced…",
+      "pr": 1396
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Bump PdfPig from 0.1.11 to 0.1.13",
+      "pr": 1397
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Bump QuestPDF from 2025.7.4 to 2025.12.1",
+      "pr": 1398
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Bump Verify.Xunit from 31.4.1 to 31.9.3",
+      "pr": 1399
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Multiple improvements",
+      "pr": 1400
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.PowerPoint"
+      ],
+      "description": "feat(tests): ✨ add functional smoke tests for PowerPoint presentation…",
+      "pr": 1401
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "feat(charts): 🎨 add support for creating and customizing charts",
+      "pr": 1402
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.Excel",
+        "OfficeIMO.PowerPoint",
+        "OfficeIMO.Visio"
+      ],
+      "description": "feat(Excel, PowerPoint, Visio): ✨ add stream support for document cre…",
+      "pr": 1405
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.Excel",
+        "OfficeIMO.PowerPoint",
+        "OfficeIMO.Visio"
+      ],
+      "description": "feat(Excel, PowerPoint, Visio): ✨ add stream support for document cre…",
+      "pr": 1404
+    },
+    {
+      "kind": "added",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Add formatting for structured document tags",
+      "pr": 1416
+    },
+    {
+      "kind": "added",
+      "packages": [
+        "OfficeIMO.Excel"
+      ],
+      "description": "Add Excel pivot tables, comments, protection, and sparklines",
+      "pr": 1417
+    },
+    {
+      "kind": "fixed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Fix #1418: cover page properties API + configurable TOC levels",
+      "pr": 1419
+    },
+    {
+      "kind": "fixed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Fix inline parsing in lists + heading priority",
+      "pr": 1420
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.Markdown"
+      ],
+      "description": "Markdown: guard null parsing context in definition terms",
+      "pr": 1422
+    }
+  ]
+}

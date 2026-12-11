@@ -1,0 +1,64 @@
+{
+  "$schema": "./changes.schema.json",
+  "version": "1.0.38",
+  "date": "2026-03-19",
+  "tag": "OfficeIMO-v20260319132410",
+  "changes": [
+    {
+      "kind": "fixed",
+      "packages": [
+        "OfficeIMO.PowerPoint"
+      ],
+      "description": "Fix PowerPoint section serialization and repair prompts",
+      "pr": 1716
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.Markdown"
+      ],
+      "description": "Revert unrelated Markdown commit accidentally merged in #1716",
+      "pr": 1717
+    },
+    {
+      "kind": "fixed",
+      "packages": [
+        "OfficeIMO.PowerPoint"
+      ],
+      "description": "Fix PowerPoint imported notes fidelity and package metadata",
+      "pr": 1718
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.Markdown"
+      ],
+      "description": "Improve Markdown AST structure and source fidelity",
+      "pr": 1715
+    },
+    {
+      "kind": "fixed",
+      "packages": [
+        "OfficeIMO.PowerPoint"
+      ],
+      "description": "Fix PowerPoint post-merge CI compatibility after #1718",
+      "pr": 1719
+    },
+    {
+      "kind": "added",
+      "packages": [
+        "OfficeIMO.Markdown"
+      ],
+      "description": "Add reusable WPF host for OfficeIMO.MarkdownRenderer",
+      "pr": 1720
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.Markdown"
+      ],
+      "description": "Harden MarkdownRenderer.Wpf host",
+      "pr": 1721
+    }
+  ]
+}

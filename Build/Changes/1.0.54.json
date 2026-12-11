@@ -1,0 +1,40 @@
+{
+  "$schema": "./changes.schema.json",
+  "version": "1.0.54",
+  "date": "2026-05-21",
+  "tag": "OfficeIMO-v20260521200454",
+  "changes": [
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.Excel"
+      ],
+      "description": "Improve Excel tabular projection performance",
+      "pr": 1819
+    },
+    {
+      "kind": "added",
+      "packages": [
+        "OfficeIMO.Excel"
+      ],
+      "description": "Add OfficeIMO.Excel URI loading",
+      "pr": 1820
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.Excel"
+      ],
+      "description": "Optimize Excel metadata cleanup paths",
+      "pr": 1821
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.Excel"
+      ],
+      "description": "Improve OfficeIMO.Excel reporting APIs",
+      "pr": 1822
+    }
+  ]
+}

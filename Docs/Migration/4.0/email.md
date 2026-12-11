@@ -6,7 +6,17 @@ Changes from OfficeIMO 3.6.2 for `OfficeIMO.Email`. [All 4.0 changes](README.md)
 
 ## Email item patches and follow-up flags
 
-On `EmailStoreItemPatch`, `SetReadState`, `SetImportance`, `SetSensitivity`, `SetCategories`, `SetFollowUp` and `SetReminder` are `ReadState`, `Importance`, `Sensitivity`, `Categories`, `FollowUp` and `Reminder`: `new EmailStoreItemPatch().ReadState(true).Importance(EmailMessageImportance.High)`. `OutlookFollowUp.SetFlagged(...)` is `Flagged(...)` and returns the follow-up. `EmailDocument`, the Outlook items and metadata it holds, `EmailMessageQuery` and the settable Email options also get a method per property (`document.Subject("Report").Body(b => b.Text("..."))`). Keyed writes keep their names: `SetProperty`, `SetParameter`, `SetTemporalValue`, `SetVCardText`, `IcsRecurrenceRule.SetValue`, `VCardDocument.SetVersion`, the MAPI `Set` and `SetNull`, `OutlookUserPropertyCollection.Set`, `SetKeywords` and `SetDuration`, the store `Set` methods and `SetItemAssociated`.
+Settable members get a method named after the property instead of a `Set` method: `new EmailStoreItemPatch().ReadState(true).Importance(EmailMessageImportance.High)`. `EmailDocument`, the Outlook items and metadata it holds, `EmailMessageQuery` and the settable Email options also get a method per property (`document.Subject("Report").Body(b => b.Text("..."))`). Keyed writes keep their names: `SetProperty`, `SetParameter`, `SetTemporalValue`, `SetVCardText`, `IcsRecurrenceRule.SetValue`, `VCardDocument.SetVersion`, the MAPI `Set` and `SetNull`, `OutlookUserPropertyCollection.Set`, `SetKeywords` and `SetDuration`, the store `Set` methods and `SetItemAssociated`.
+
+| Before | After | Notes |
+| --- | --- | --- |
+| `EmailStoreItemPatch.SetReadState` | `EmailStoreItemPatch.ReadState` |  |
+| `EmailStoreItemPatch.SetImportance` | `EmailStoreItemPatch.Importance` |  |
+| `EmailStoreItemPatch.SetSensitivity` | `EmailStoreItemPatch.Sensitivity` |  |
+| `EmailStoreItemPatch.SetCategories` | `EmailStoreItemPatch.Categories` |  |
+| `EmailStoreItemPatch.SetFollowUp` | `EmailStoreItemPatch.FollowUp` |  |
+| `EmailStoreItemPatch.SetReminder` | `EmailStoreItemPatch.Reminder` |  |
+| `OutlookFollowUp.SetFlagged(...)` | `OutlookFollowUp.Flagged(...)` | Returns the follow-up. |
 
 ## Email store search
 

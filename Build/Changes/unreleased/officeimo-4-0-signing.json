@@ -1,0 +1,15 @@
+{
+  "$schema": "../changes.schema.json",
+  "kind": "changed",
+  "packages": [
+    "OfficeIMO.Security",
+    "OfficeIMO.Word",
+    "OfficeIMO.Excel",
+    "OfficeIMO.PowerPoint"
+  ],
+  "description": "Document signing moved to one API in `OfficeIMO.Security`, including Excel package signatures.",
+  "breaking": [
+    "signing/signing",
+    "signing/excel-package-signatures"
+  ]
+}

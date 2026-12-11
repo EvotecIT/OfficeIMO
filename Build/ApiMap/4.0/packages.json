@@ -31,7 +31,24 @@
       "title": "Merged packages",
       "action": "merge",
       "group": "Package references",
-      "replacement": "Replace these package references with the package that now contains them. Namespaces and type names are unchanged, so code compiles once the reference is updated.\n\n- `OfficeIMO.Invoicing.Validation` → `OfficeIMO.Invoicing`. `InvoiceValidator`, `InvoiceRuleBundle` and the other `OfficeIMO.Invoicing.Validation` types keep their namespace and now ship for `netstandard2.0`, `net10.0` and `net472`, like the rest of the package.\n- `OfficeIMO.GoogleWorkspace.Drive` and `OfficeIMO.GoogleWorkspace.Sync` → `OfficeIMO.GoogleWorkspace`. The `OfficeIMO.GoogleWorkspace.Drive` and `OfficeIMO.GoogleWorkspace.Sync` namespaces stay as they are."
+      "replacement": "Replace these package references with the package that now contains them. Namespaces and type names are unchanged, so code compiles once the reference is updated.",
+      "renames": [
+        {
+          "old": "OfficeIMO.Invoicing.Validation",
+          "new": "OfficeIMO.Invoicing",
+          "note": "`InvoiceValidator`, `InvoiceRuleBundle` and the other `OfficeIMO.Invoicing.Validation` types keep their namespace and now ship for `netstandard2.0`, `net10.0` and `net472`, like the rest of the package."
+        },
+        {
+          "old": "OfficeIMO.GoogleWorkspace.Drive",
+          "new": "OfficeIMO.GoogleWorkspace",
+          "note": "The `OfficeIMO.GoogleWorkspace.Drive` namespace stays as it is."
+        },
+        {
+          "old": "OfficeIMO.GoogleWorkspace.Sync",
+          "new": "OfficeIMO.GoogleWorkspace",
+          "note": "The `OfficeIMO.GoogleWorkspace.Sync` namespace stays as it is."
+        }
+      ]
     },
     {
       "id": "renamed-packages",
@@ -47,7 +64,31 @@
         "ReaderJupyterOptions.ReaderJupyterOptions",
         "ReaderAllOptions.Jupyter"
       ],
-      "replacement": "Change the package reference and the namespace:\n\n- `OfficeIMO.Drawing.CodeGlyphX` → `OfficeIMO.CodeGlyphX`, with `using OfficeIMO.CodeGlyphX;` instead of `using OfficeIMO.Drawing.CodeGlyphX;`. The `OfficeIMO.Word.CodeGlyphX`, `OfficeIMO.Excel.CodeGlyphX`, `OfficeIMO.PowerPoint.CodeGlyphX` and `OfficeIMO.Pdf.CodeGlyphX` packages keep their names.\n- `OfficeIMO.Reader.Notebook` → `OfficeIMO.Reader.Jupyter`, with `using OfficeIMO.Reader.Jupyter;`. Call `AddJupyterHandler` instead of `AddNotebookHandler`, and use `ReaderJupyterOptions` instead of `ReaderNotebookOptions`. In `ReaderAllOptions`, set `Jupyter` instead of `Notebook`. The Jupyter document model it reads is now `OfficeIMO.Jupyter.JupyterDocument`."
+      "replacement": "Change the package reference and the `using` directive to the new namespace, and rename the members listed. The Jupyter document model that `OfficeIMO.Reader.Jupyter` reads is now `OfficeIMO.Jupyter.JupyterDocument`.",
+      "renames": [
+        {
+          "old": "OfficeIMO.Drawing.CodeGlyphX",
+          "new": "OfficeIMO.CodeGlyphX",
+          "note": "Package and namespace. The `OfficeIMO.Word.CodeGlyphX`, `OfficeIMO.Excel.CodeGlyphX`, `OfficeIMO.PowerPoint.CodeGlyphX` and `OfficeIMO.Pdf.CodeGlyphX` packages keep their names."
+        },
+        {
+          "old": "OfficeIMO.Reader.Notebook",
+          "new": "OfficeIMO.Reader.Jupyter",
+          "note": "Package and namespace."
+        },
+        {
+          "old": "AddNotebookHandler",
+          "new": "AddJupyterHandler"
+        },
+        {
+          "old": "ReaderNotebookOptions",
+          "new": "ReaderJupyterOptions"
+        },
+        {
+          "old": "ReaderAllOptions.Notebook",
+          "new": "ReaderAllOptions.Jupyter"
+        }
+      ]
     },
     {
       "id": "officeimo-csv",
@@ -77,7 +118,40 @@
         "ReaderAllOptions.ArchiveTraversal",
         "ReaderAllOptions.Archives"
       ],
-      "replacement": "The archive adapter for OfficeIMO.Reader is renamed and also reads 7z, Cabinet and, on request, Windows Installer packages. Change the package reference and the namespace, and rename these members:\n\n| 3.x | 4.0 |\n| --- | --- |\n| `AddZipHandler(zipOptions, readerZipOptions)` | `AddArchiveHandler(traversalOptions, readerArchiveOptions)` |\n| `ReaderZipOptions` | `ReaderArchiveOptions` |\n| `ReaderZipOptions.ReadNestedZipEntries` | `ReaderArchiveOptions.ReadNestedArchives` |\n| `OfficeDocumentReaderBuilderZipExtensions.HandlerId` (`officeimo.reader.zip`) | `OfficeDocumentReaderBuilderArchiveExtensions.HandlerId` (`officeimo.reader.archives`) |\n| `ReaderAllOptions.ZipTraversal` | `ReaderAllOptions.ArchiveTraversal` |\n| `ReaderAllOptions.Zip` | `ReaderAllOptions.Archives` |\n\nNested archives are no longer limited to `.zip`: 7z, Cabinet, TAR and single compressed files inside an archive are read too, within the same `MaxNestedDepth` and `MaxNestedArchiveBytes`. Set `ReadNestedArchives = false` to keep the top level only. Installer packages are read only with `ReadInstallerPackages = true`, which also registers `.msi`. Warning texts say \"archive entry\" and \"nested archive\" instead of naming ZIP.",
+      "replacement": "The archive adapter for OfficeIMO.Reader is renamed and also reads 7z, Cabinet and, on request, Windows Installer packages: installer packages are read only with `ReadInstallerPackages = true`, which also registers `.msi`. Change the package reference and the namespace, and rename the members listed. Warning texts say \"archive entry\" and \"nested archive\" instead of naming ZIP.",
+      "renames": [
+        {
+          "old": "OfficeIMO.Reader.Zip",
+          "new": "OfficeIMO.Reader.Archives",
+          "note": "Package and namespace."
+        },
+        {
+          "old": "AddZipHandler(zipOptions, readerZipOptions)",
+          "new": "AddArchiveHandler(traversalOptions, readerArchiveOptions)"
+        },
+        {
+          "old": "ReaderZipOptions",
+          "new": "ReaderArchiveOptions"
+        },
+        {
+          "old": "ReaderZipOptions.ReadNestedZipEntries",
+          "new": "ReaderArchiveOptions.ReadNestedArchives",
+          "note": "Nested archives are no longer limited to `.zip`: 7z, Cabinet, TAR and single compressed files inside an archive are read too, within the same `MaxNestedDepth` and `MaxNestedArchiveBytes`. Set `ReadNestedArchives = false` to keep the top level only."
+        },
+        {
+          "old": "OfficeDocumentReaderBuilderZipExtensions.HandlerId",
+          "new": "OfficeDocumentReaderBuilderArchiveExtensions.HandlerId",
+          "note": "The value changes from `officeimo.reader.zip` to `officeimo.reader.archives`."
+        },
+        {
+          "old": "ReaderAllOptions.ZipTraversal",
+          "new": "ReaderAllOptions.ArchiveTraversal"
+        },
+        {
+          "old": "ReaderAllOptions.Zip",
+          "new": "ReaderAllOptions.Archives"
+        }
+      ],
       "example": {
         "language": "csharp",
         "before": "using OfficeIMO.Reader.Zip;\n\nvar reader = new OfficeDocumentReaderBuilder()\n    .AddZipHandler(readerZipOptions: new ReaderZipOptions { ReadNestedZipEntries = false })\n    .Build();",

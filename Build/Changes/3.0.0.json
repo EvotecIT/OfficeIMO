@@ -1,0 +1,340 @@
+{
+  "$schema": "./changes.schema.json",
+  "version": "3.0.0",
+  "date": "2026-07-20",
+  "tag": "OfficeIMO-v20260720072058",
+  "changes": [
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.Pdf"
+      ],
+      "description": "Expand the dependency-free PDF engine",
+      "pr": 2074
+    },
+    {
+      "kind": "fixed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Keep source-only projects out of OfficeIMO package releases",
+      "pr": 2073
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Improve SVG import and add optional CodeGlyphX drawing bridge",
+      "pr": 2075
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.Pdf"
+      ],
+      "description": "Complete PDF engine roadmap goals 7-10",
+      "pr": 2077
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.Pdf"
+      ],
+      "description": "Complete advanced PDF layout and standards proof",
+      "pr": 2079
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.Html",
+        "OfficeIMO.Markdown",
+        "OfficeIMO.Pdf",
+        "OfficeIMO.Rtf",
+        "OfficeIMO.Word"
+      ],
+      "description": "Improve math support across DOCX, DOC, RTF, HTML, Markdown, and PDF",
+      "pr": 2078
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.Csv",
+        "OfficeIMO.Excel"
+      ],
+      "description": "Improve CSV and Excel performance with validated comparisons",
+      "pr": 2082
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Improve OfficeIMO.Email format conversion fidelity",
+      "pr": 2080
+    },
+    {
+      "kind": "fixed",
+      "packages": [
+        "OfficeIMO.Epub",
+        "OfficeIMO.Markdown",
+        "OfficeIMO.Reader"
+      ],
+      "description": "Preserve EPUB structure in Reader Markdown",
+      "pr": 2090
+    },
+    {
+      "kind": "added",
+      "packages": [
+        "OfficeIMO.Reader"
+      ],
+      "description": "Add deterministic Reader extraction evidence",
+      "pr": 2083
+    },
+    {
+      "kind": "added",
+      "packages": [
+        "OfficeIMO.Reader"
+      ],
+      "description": "Add Reader all-handlers composition preset",
+      "pr": 2084
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.Epub"
+      ],
+      "description": "Strengthen EPUB package parsing and diagnostics",
+      "pr": 2091
+    },
+    {
+      "kind": "added",
+      "packages": [
+        "OfficeIMO.Epub"
+      ],
+      "description": "Expose EPUB navigation and metadata contracts",
+      "pr": 2092
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.OpenDocument"
+      ],
+      "description": "Stabilize OpenDocument detection on .NET Framework",
+      "pr": 2096
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Align all OfficeIMO NuGet package versions",
+      "pr": 2097
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.Markdown",
+        "OfficeIMO.Project"
+      ],
+      "description": "Project ChartForgeX fences into the native Markdown AST",
+      "pr": 2094
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.Epub"
+      ],
+      "description": "Resolve EPUB resource references end to end",
+      "pr": 2093
+    },
+    {
+      "kind": "added",
+      "packages": [
+        "OfficeIMO.Reader"
+      ],
+      "description": "Add dependency-bounded Reader command-line tool",
+      "pr": 2085
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.GoogleWorkspace"
+      ],
+      "description": "Complete end-to-end Google Workspace libraries",
+      "pr": 2081
+    },
+    {
+      "kind": "fixed",
+      "packages": [
+        "OfficeIMO.Epub"
+      ],
+      "description": "Preserve EPUB accessibility, list, and footnote semantics",
+      "pr": 2095
+    },
+    {
+      "kind": "added",
+      "packages": [
+        "OfficeIMO.Markdown",
+        "OfficeIMO.Reader"
+      ],
+      "description": "Add thin Reader Markdown conversion helpers",
+      "pr": 2086
+    },
+    {
+      "kind": "added",
+      "packages": [
+        "OfficeIMO.Email",
+        "OfficeIMO.Html"
+      ],
+      "description": "Add managed email stores, Outlook address books, MHTML, and raster exports",
+      "pr": 2100
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.Excel",
+        "OfficeIMO.Word"
+      ],
+      "description": "Expand Word and Excel binary interoperability",
+      "pr": 2099
+    },
+    {
+      "kind": "added",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Add local image, notebook, and subtitle readers",
+      "pr": 2087
+    },
+    {
+      "kind": "added",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Add explicit bounded web ingestion",
+      "pr": 2088
+    },
+    {
+      "kind": "added",
+      "packages": [
+        "OfficeIMO.Email"
+      ],
+      "description": "Add managed PST writing and safe store conversion",
+      "pr": 2101
+    },
+    {
+      "kind": "added",
+      "packages": [
+        "OfficeIMO.OneNote"
+      ],
+      "description": "Add first-party offline OneNote support",
+      "pr": 2089
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Improve email store migration and streaming",
+      "pr": 2103
+    },
+    {
+      "kind": "added",
+      "packages": [
+        "OfficeIMO.OneNote"
+      ],
+      "description": "Add native OneNote ink, math, and visual exports",
+      "pr": 2107
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.Excel"
+      ],
+      "description": "Expand Excel formula, chart, pivot, and slicer workflows",
+      "pr": 2104
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.Pdf"
+      ],
+      "description": "Standardize PDF conversion and add loss-aware format adapters",
+      "pr": 2106
+    },
+    {
+      "kind": "added",
+      "packages": [
+        "OfficeIMO.PowerPoint"
+      ],
+      "description": "Add first-party binary PowerPoint PPT, POT, and PPS support",
+      "pr": 2102
+    },
+    {
+      "kind": "added",
+      "packages": [
+        "OfficeIMO.Email"
+      ],
+      "description": "Add first-class ICS/VCF and verified PST mutation",
+      "pr": 2105
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.Pdf"
+      ],
+      "description": "Unify PDF APIs, parsing, and proof gates",
+      "pr": 2109
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Unify and harden document image exports",
+      "pr": 2110
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.Email",
+        "OfficeIMO.Reader"
+      ],
+      "description": "Complete Outlook data support and unify Security and Reader packaging",
+      "pr": 2111
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.Pdf"
+      ],
+      "description": "Complete the OfficeIMO 3.0 PDF consumer facade",
+      "pr": 2112
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Prepare coordinated OfficeIMO 3.0 release",
+      "pr": 2114
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Clarify OfficeIMO 3.0 release state",
+      "pr": 2115
+    },
+    {
+      "kind": "added",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Add page-aware document search and layouts",
+      "pr": 2113
+    }
+  ]
+}
