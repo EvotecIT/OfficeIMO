@@ -16,7 +16,7 @@ var source = PdfDocument.Load(new MemoryStream(original, writable: false));
 var engine = TesseractOcrEngine.CreateDefault(new() { ExecutablePath = args[3] });
 var review = await new OfficeWorkflowRunner().PreparePdfFormOcrAsync(source, engine, new() {
     Language = "eng", Dpi = 144, MaxPages = 5, MaxPixelsPerPage = 10_000_000,
-    MinimumConfidence = 0.75, MaxOcrTextCharactersPerPage = 100_000
+    MinConfidence = 0.75, MaxOcrTextCharactersPerPage = 100_000
 });
 var values = JsonSerializer.Deserialize<Dictionary<string, string>>(File.ReadAllText(args[2]))
     ?? throw new ArgumentException("Provide a JSON object with existing field names and explicitly reviewed values.");

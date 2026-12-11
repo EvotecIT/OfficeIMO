@@ -114,7 +114,7 @@ internal static partial class NativeAdapters {
     // Materialize while the native document is open; do not retain a delegate over a disposed package.
     private static NativeExport Capture(PdfDocument pdf, OfficeConversionReport report,
         Func<OfficeImageExportFormat, IReadOnlyList<OfficeImageExportResult>> images, CancellationToken token) {
-        byte[] bytes = pdf.ToBytes(new PdfSaveOptions { AllowLoss = true }, token);
+        byte[] bytes = pdf.ToBytes(new PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }, token);
         // Shared ODF codes describe the loss category; keep the feature in the
         // acceptance key so allowing known worksheet approximations stays narrow.
         return Capture(bytes, images, report.Diagnostics.Select(item =>
