@@ -162,7 +162,15 @@ edited.Save("workflow-edited.odg");
 
 Pages and shape collections support insertion, removal, and reordering. Shapes expose bounds, names, XML IDs, solid fill/stroke, text, basic font properties, line endpoints, embedded image bytes, and nested group children. `ToXml()` returns a detached copy for inspection. Imported pages can share a layout, so changing their dimensions changes every page referencing that layout.
 
-`OdgDocument.ToDrawings()` projects all pages in order with original dimensions and page-qualified `OdfConversionReport` losses. It accepts a page-count limit, print or screen layer intent, strict loss policies and cancellation. `OdgPage.ToDrawing()` remains available for an individual page. The [Draw PDF package](../Sources/OfficeIMO.OpenDocument.Odg.Pdf/README.md) uses this shared projection for one PDF page per source page. Text stored inside image frames remains an explicit omission in the scene profile.
+`OdgDocument.ToDrawings()` projects all pages in order with original dimensions and page-qualified `OdfConversionReport` losses. It accepts a page-count limit, print or screen layer intent, strict loss policies and cancellation. `OdgPage.ToDrawing()` remains available for an individual page. The [Draw PDF package](../Sources/OfficeIMO.OpenDocument.Odg.Pdf/README.md) uses this shared projection for one PDF page per source page. Image frames can carry [editable captions](#draw-image-captions).
+
+For bounded reading, set `ReaderOpenDocumentOptions.MaxDrawingPages`. For
+PDF conversion, set `MaximumPages` on the Draw export settings or pass
+`--diagram-max-pages 100` to single or batch conversion. The limit applies
+to each drawing after loading and includes blank pages. An over-limit file
+produces no partial PDF. Workflow evidence records `sourcePages` and
+`maximumPages` even when the page limit prevents projection. Keep input
+byte and XML limits in place to bound loading.
 
 ### Native Draw text editing
 
@@ -216,7 +224,11 @@ anchor; raster and PDF painting retain their horizontal glyph ink and PDF links
 cover the complete text advance. Wrapped and vertical clipping retain the text
 frame. Native comparisons cover the network fixture's twelve caption instances
 and authored one-line ODG/FODG captions with explicit paragraph fonts, crop,
-horizontal mirror and image opacity. Native font metrics, automatic fitting,
+horizontal mirror and image opacity. In an ODF 1.4 flat sample, LibreOffice Draw 26.8.3.1 retained
+two image paragraphs at distinct declared sizes in reading order on ODG
+resave. Both strings were searchable in native PDF output. ODF 1.3 and
+1.4 package resaves retained the original image bytes and paragraph order.
+Native font metrics, automatic fitting,
 implicit padding and wrapping defaults and broader text-area layout remain outside this
 profile.
 

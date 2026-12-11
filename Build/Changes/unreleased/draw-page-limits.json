@@ -1,0 +1,5 @@
+{
+  "kind": "added",
+  "packages": ["OfficeIMO.Reader.OpenDocument", "OfficeIMO.Workflows", "OfficeIMO.Tool"],
+  "description": "Reader and PDF conversion can limit the number of Draw pages, including blank pages. Conversion reports retain the source count and configured page limit when a drawing exceeds it."
+}
