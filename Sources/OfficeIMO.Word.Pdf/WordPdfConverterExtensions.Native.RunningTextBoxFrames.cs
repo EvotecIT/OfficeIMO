@@ -66,7 +66,7 @@ public static partial class WordPdfConverterExtensions {
                     content.Shape(decoration, global::OfficeIMO.OfficeLength.Points(0D), global::OfficeIMO.OfficeLength.Points(0D));
                 if (blocks.Count > 0)
                     content.PlacedFlow(blocks, frame.LeftInset + outline, frame.TopInset + outline, contentWidth, contentHeight,
-                        0D, 0D, frame.Width, frame.Height);
+                        0D, 0D, frame.Width, frame.Height, contentAlignment: GetNativeTextBoxContentAlignment(box));
             }
             IReadOnlyList<PdfCore.PdfCanvasItem> items = content.Items;
             // An unpainted box still keeps wrapped text out of its rectangle.
@@ -403,12 +403,16 @@ public static partial class WordPdfConverterExtensions {
             HasNativeUnsupportedRunningTextBoxPaint(properties)) return false;
         if (CreateNativePlacedTextBoxDecoration(box, frame) is { StrokeOpacity: { } opacity } && opacity != 1D) return false;
         if (box.TextBodyPropertiesNode() is { Exists: true } body &&
-            (body.Attr("anchor") is { } anchor && anchor != "t" ||
+            (body.Attr("anchor") is { } anchor && anchor is not ("t" or "ctr" or "b") ||
              body.Child(WordXml.A, "prstTxWarp") is { Exists: true } warp && warp.Attr("prst") != "textNoShape" ||
              body.Child(WordXml.A, "scene3d").Exists || body.Child(WordXml.A, "sp3d").Exists ||
              body.Child(WordXml.A, "normAutofit").Exists)) return false;
         return true;
     }
+
+    /// <summary>Where a box's text sits vertically in its frame: at the top, centred or at the bottom.</summary>
+    private static double GetNativeTextBoxContentAlignment(WordTextBox box) =>
+        box.TextBodyPropertiesNode().Attr("anchor") switch { "ctr" => .5D, "b" => 1D, _ => 0D };
 
     /// <summary>Leaves paint that the fixed canvas cannot reproduce on the explicitly approximated route.</summary>
     private static bool HasNativeUnsupportedRunningTextBoxPaint(OfficeXmlNode properties) {
