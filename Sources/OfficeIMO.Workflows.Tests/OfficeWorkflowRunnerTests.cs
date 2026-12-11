@@ -399,15 +399,17 @@ public sealed partial class OfficeWorkflowRunnerTests {
         Assert.Equal(markdown, await File.ReadAllTextAsync(output));
     }
 
-    [Fact]
-    public async Task ConvertsProviderBookUsingItsCompoundFilename() {
+    [Theory]
+    [InlineData("epub")]
+    [InlineData("docx")]
+    public async Task ConvertsProviderBookUsingItsCompoundFilename(string format) {
         using var scope = new TestDirectory();
-        string output = Path.Combine(scope.Path, "book.epub");
+        string output = Path.Combine(scope.Path, "book." + format);
         string fixture = Path.Combine(AppContext.BaseDirectory, "Fixtures", "harbour.fb2.zip");
 
         OfficeWorkflowResult result = await new OfficeWorkflowRunner().RunAsync(new OfficeWorkflowRequest {
             Operation = OfficeWorkflowOperation.Convert,
-            ConversionRouteId = "ebook-fb2-epub",
+            ConversionRouteId = "ebook-fb2-" + format,
             InputPath = "content://provider/book",
             InputStream = new OfficeWorkflowStreamInput("book.fb2.zip",
                 _ => Task.FromResult<Stream>(File.OpenRead(fixture))),
@@ -416,6 +418,11 @@ public sealed partial class OfficeWorkflowRunnerTests {
 
         Assert.True(result.Succeeded, result.Summary);
         Assert.Contains(result.Diagnostics, finding => finding.Code == "conversion-output-reopened");
+        if (format == "docx") {
+            using WordDocument document = WordDocument.Load(output);
+            Assert.Contains(document.Paragraphs, paragraph => paragraph.Text.Contains("Opening Signal"));
+            return;
+        }
         using var artifact = File.OpenRead(output);
         Assert.Equal("Harbour Signal", EpubPublication.Load(artifact).Title);
     }
