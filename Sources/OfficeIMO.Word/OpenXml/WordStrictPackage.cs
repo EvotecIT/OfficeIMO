@@ -14,9 +14,9 @@ namespace OfficeIMO.Word.OpenXml;
 /// Values that Strict (ISO/IEC 29500-1, Strict conformance) spells differently take their Transitional form too:
 /// <c>w:jc</c> start and end become left and right, a Strict percentage such as <c>50%</c> becomes fiftieths of a
 /// percent in a WordprocessingML width, thousandths in DrawingML and a whole number in a chart.
-/// Shapes, groups and canvases, which Strict writes in the drawing namespace with their text in <c>wne:txbxContent</c>,
-/// take the Word 2010 namespaces and <c>w:txbxContent</c> that Transitional readers know them by, and their relative
-/// sizes and positions take thousandths of a percent.
+/// Shapes, groups, canvases and their graphic frames, which Strict writes in the drawing namespace with their text in
+/// <c>wp:txbxContent</c> (or Word's <c>wne:txbxContent</c>), take the Word 2010 namespaces and <c>w:txbxContent</c> that
+/// Transitional readers know them by, and their relative sizes and positions take thousandths of a percent.
 /// </summary>
 internal static class WordStrictPackage {
     private const string StrictNamespacePrefix = "http://purl.oclc.org/ooxml/";
@@ -27,6 +27,7 @@ internal static class WordStrictPackage {
     private const string WordprocessingCanvas = "http://schemas.microsoft.com/office/word/2010/wordprocessingCanvas";
     private const string WordprocessingDrawing2010 = "http://schemas.microsoft.com/office/word/2010/wordprocessingDrawing";
     private const string WordExtensions = "http://schemas.microsoft.com/office/word/2006/wordml";
+    private const string Word2010 = "http://schemas.microsoft.com/office/word/2010/wordml";
 
     /// <summary>Returns the Transitional package for a Strict one, or <see langword="null"/> when nothing needed translating.</summary>
     internal static byte[]? Translate(byte[] bytes) {
@@ -94,7 +95,8 @@ internal static class WordStrictPackage {
         bool changed = false;
         using (XmlWriter writer = XmlWriter.Create(output, writerOptions)) {
             var parents = new Stack<string>();
-            var parentNamespaces = new Stack<string>();
+            // For each open element, the Transitional namespace its own Strict drawing children take, or null.
+            var shapeContexts = new Stack<string?>();
             bool relativePercentage = false;
             var percentage = new StringBuilder();
             while (reader.Read()) {
@@ -103,8 +105,7 @@ internal static class WordStrictPackage {
                         writer.WriteProcessingInstruction("xml", reader.Value);
                         break;
                     case XmlNodeType.Element:
-                        string parentNamespace = parentNamespaces.Count > 0 ? parentNamespaces.Peek() : string.Empty;
-                        string? shapeNamespace = ShapeNamespace(reader.NamespaceURI, reader.LocalName, parentNamespace, parents.Count > 0 ? parents.Peek() : null);
+                        (string? shapeNamespace, string? shapeContext) = ShapeNamespace(reader.NamespaceURI, reader.LocalName, shapeContexts.Count > 0 ? shapeContexts.Peek() : null);
                         string elementNamespace = shapeNamespace ?? ProjectNamespace(reader.NamespaceURI, ref changed);
                         string elementPrefix = reader.Prefix;
                         if (shapeNamespace != null) {
@@ -159,12 +160,12 @@ internal static class WordStrictPackage {
                         if (empty) writer.WriteEndElement();
                         else {
                             parents.Push(reader.LocalName);
-                            parentNamespaces.Push(elementNamespace);
+                            shapeContexts.Push(shapeContext);
                         }
                         break;
                     case XmlNodeType.EndElement:
                         if (parents.Count > 0) parents.Pop();
-                        if (parentNamespaces.Count > 0) parentNamespaces.Pop();
+                        if (shapeContexts.Count > 0) shapeContexts.Pop();
                         // A relative size or position such as 40% is 40000 thousandths of a percent in Transitional. Its
                         // text is converted whole, however it was split.
                         if (relativePercentage) writer.WriteString(TransitionalPercentage(percentage.ToString().Trim(), 1000, ref changed));
@@ -199,58 +200,49 @@ internal static class WordStrictPackage {
         return changed ? output.ToArray() : null;
     }
 
-    // The prefix a translated shape, group, canvas or text box element is written with: its usual one, or a numbered one
-    // when the element itself declares that prefix for another namespace.
+    // The prefix a translated drawing element is written with: its usual one, or a numbered one when the usual one is
+    // already bound in scope to another namespace, so markup-compatibility attributes that name it keep their meaning.
     private static string ShapePrefix(XmlReader reader, string elementNamespace, ref bool changed) {
         string prefix = elementNamespace switch {
             WordprocessingShape => "wps",
             WordprocessingGroup => "wpg",
             WordprocessingCanvas => "wpc",
+            Word2010 => "w14",
             _ => "w"
         };
         string candidate = prefix;
-        for (int number = 1; reader.GetAttribute("xmlns:" + candidate) is { } declared && ProjectNamespace(declared, ref changed) != elementNamespace; number++) {
+        for (int number = 1; reader.LookupNamespace(candidate) is { } bound && ProjectNamespace(bound, ref changed) != elementNamespace; number++) {
             candidate = prefix + number.ToString(CultureInfo.InvariantCulture);
         }
         return candidate;
     }
 
-    // The Transitional namespace of a shape, group or canvas element that Strict writes in the drawing namespace, and of
-    // a text box's content, or null when the element keeps its namespace. Their non-visual properties, transforms and
-    // extensions belong to the element that holds them.
-    private static string? ShapeNamespace(string uri, string localName, string parentNamespace, string? parentName) {
-        if (uri == WordExtensions) {
-            return localName == "txbxContent" && parentNamespace == WordprocessingShape && parentName == "txbx"
-                ? OfficeXmlNamespaces.KnownUri(OfficeXmlNamespaces.WordprocessingML) : null;
+    // Strict (ECMA-376 Part 1) writes shapes, groups, canvases, their graphic frames and text box content in its drawing
+    // namespace; Transitional readers know them by the Word 2010 shape, group and canvas namespaces, with the text in
+    // w:txbxContent. Those schemas qualify local elements, so an element belongs to the namespace of the type that holds
+    // it: a shape's properties are wps, a group's wpg, a canvas's wpc. A graphic frame is named by its group or canvas
+    // and keeps its own properties in wpg. Returns the element's Transitional namespace, or null to project it as usual,
+    // and the namespace its own drawing children take, or null when they are no longer shape content.
+    private static (string? Namespace, string? Context) ShapeNamespace(string uri, string localName, string? context) {
+        bool drawing = uri == StrictWordprocessingDrawing;
+        if (localName == "txbxContent" && (drawing || uri == WordExtensions) && context == WordprocessingShape) {
+            return (OfficeXmlNamespaces.KnownUri(OfficeXmlNamespaces.WordprocessingML), null);
         }
-        if (uri != StrictWordprocessingDrawing) return null;
+        if (!drawing) return (null, null);
         switch (localName) {
             case "wsp":
-            case "cNvSpPr":
-            case "cNvCnPr":
-            case "spPr":
-            case "style":
-            case "txbx":
-            case "linkedTxbx":
-            case "bodyPr":
-                return WordprocessingShape;
+                return (WordprocessingShape, WordprocessingShape);
             case "wgp":
             case "grpSp":
-            case "cNvGrpSpPr":
-            case "grpSpPr":
-            case "graphicFrame":
-            case "cNvFrPr":
-                return WordprocessingGroup;
+                return (WordprocessingGroup, WordprocessingGroup);
             case "wpc":
-            case "bg":
-            case "whole":
-                return WordprocessingCanvas;
-            case "cNvPr":
-            case "xfrm":
-            case "extLst":
-                return parentNamespace is WordprocessingShape or WordprocessingGroup or WordprocessingCanvas ? parentNamespace : null;
+                return (WordprocessingCanvas, WordprocessingCanvas);
+            case "graphicFrame" when context is WordprocessingGroup or WordprocessingCanvas:
+                return (context, WordprocessingGroup);
+            case "contentPart" when context is WordprocessingGroup or WordprocessingCanvas:
+                return (Word2010, Word2010);
             default:
-                return null;
+                return context != null ? (context, context) : (null, null);
         }
     }
 
