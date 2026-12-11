@@ -315,9 +315,9 @@ public partial class PdfDocumentRasterVisualBaselineTests {
                         IncludePageNumbers = false
                     };
                     if (string.Equals(scenario.FontProfile, "officeimo-browser-compact", StringComparison.Ordinal)) {
-                        options.FontFamily = "Carlito";
                         options.PdfOptions = CreateBrowserCompactReferenceOptions(scenario);
-                        options.ResourcePolicy = PdfCore.PdfResourcePolicy.CreatePortableDeterministic();
+                        options.PdfOptions.FontFamily = "Carlito";
+                        options.PdfOptions.ResourcePolicy = PdfCore.PdfResourcePolicy.CreatePortableDeterministic();
                     }
 
                     document.SaveAsPdf(outputPath, options);

@@ -2445,7 +2445,7 @@ public sealed class PdfRenderingProfileTests {
             OfficeRenderingProfileApplyMode.Replace);
 
         Assert.False(options.HasExplicitPdfFontConfiguration);
-        Assert.False(options.CloneForConversion().HasExplicitPdfFontConfiguration);
+        Assert.False(options.Clone().HasExplicitPdfFontConfiguration);
     }
 
     [Fact]
@@ -2463,7 +2463,7 @@ public sealed class PdfRenderingProfileTests {
             OfficeRenderingProfileApplyMode.Replace);
 
         Assert.True(options.HasExplicitPdfFontConfiguration);
-        Assert.True(options.CloneForConversion().HasExplicitPdfFontConfiguration);
+        Assert.True(options.Clone().HasExplicitPdfFontConfiguration);
         Assert.Empty(options.PdfOptions!.NamedFontFamilies);
     }
 
@@ -2482,7 +2482,7 @@ public sealed class PdfRenderingProfileTests {
             OfficeRenderingProfileApplyMode.Replace);
 
         Assert.True(options.HasExplicitPdfFontConfiguration);
-        Assert.True(options.CloneForConversion().HasExplicitPdfFontConfiguration);
+        Assert.True(options.Clone().HasExplicitPdfFontConfiguration);
         Assert.Empty(options.PdfOptions!.NamedFontFamilies);
         Assert.Equal(PdfStandardFont.Courier, options.PdfOptions.DefaultFont);
     }
@@ -2499,7 +2499,7 @@ public sealed class PdfRenderingProfileTests {
             OfficeRenderingProfileApplyMode.Replace);
 
         Assert.True(options.HasExplicitPdfFontConfiguration);
-        Assert.True(options.CloneForConversion().HasExplicitPdfFontConfiguration);
+        Assert.True(options.Clone().HasExplicitPdfFontConfiguration);
         Assert.Equal(13, options.PdfOptions.DefaultFontSize.ToPoints());
     }
 
@@ -2557,7 +2557,7 @@ public sealed class PdfRenderingProfileTests {
 
         Assert.False(options.HasExplicitPdfDefaultFontSizeConfiguration);
         Assert.False(
-            options.CloneForConversion()
+            options.Clone()
                 .HasExplicitPdfDefaultFontSizeConfiguration);
         using var parsed = UglyToad.PdfPig.PdfDocument.Open(pdf);
         double pointSize = Assert.Single(
@@ -2568,7 +2568,7 @@ public sealed class PdfRenderingProfileTests {
         options.PdfOptions!.DefaultFontSize = global::OfficeIMO.OfficeLength.Points(13D);
         Assert.True(options.HasExplicitPdfDefaultFontSizeConfiguration);
         Assert.True(
-            options.CloneForConversion()
+            options.Clone()
                 .HasExplicitPdfDefaultFontSizeConfiguration);
     }
 

@@ -45,7 +45,7 @@ internal static partial class NativeAdapters {
                 var document = OdtDocument.Load(source);
                 var imageOptions = Images<WordImageExportOptions>(suite, profile);
                 var pdfOptions = new WordPdfExportOptions().RenderingProfile(profile);
-                using (PdfDocument pdf = document.ToPdf(new OdtPdfExportOptions { PdfOptions = pdfOptions }, out OfficeConversionReport report, token))
+                using (PdfDocument pdf = document.ToPdf(new OdtPdfExportOptions { WordPdfOptions = pdfOptions }, out OfficeConversionReport report, token))
                     return Capture(pdf, report,
                         format => document.ToImages(WithFormat(imageOptions, format), cancellationToken: token), token);
             }
@@ -53,7 +53,7 @@ internal static partial class NativeAdapters {
                 var document = OdsDocument.Load(source);
                 var imageOptions = Images<ExcelImageExportOptions>(suite, profile);
                 var pdfOptions = new ExcelPdfExportOptions().RenderingProfile(profile);
-                using (PdfDocument pdf = document.ToPdf(new OdsPdfExportOptions { PdfOptions = pdfOptions }, out OfficeConversionReport report, token))
+                using (PdfDocument pdf = document.ToPdf(new OdsPdfExportOptions { ExcelPdfOptions = pdfOptions }, out OfficeConversionReport report, token))
                     return Capture(pdf, report,
                         format => document.ToImages(WithFormat(imageOptions, format), cancellationToken: token), token);
             }
@@ -61,7 +61,7 @@ internal static partial class NativeAdapters {
                 var document = OdpPresentation.Load(source);
                 var imageOptions = Images<PowerPointImageExportOptions>(suite, profile);
                 var pdfOptions = new PowerPointPdfExportOptions().RenderingProfile(profile);
-                using (PdfDocument pdf = document.ToPdf(new OdpPdfExportOptions { PdfOptions = pdfOptions }, out OfficeConversionReport report, token))
+                using (PdfDocument pdf = document.ToPdf(new OdpPdfExportOptions { PowerPointPdfOptions = pdfOptions }, out OfficeConversionReport report, token))
                     return Capture(pdf, report,
                     format => document.ToImages(WithFormat(imageOptions, format), cancellationToken: token), token);
             }

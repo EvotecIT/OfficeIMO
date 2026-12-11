@@ -243,7 +243,7 @@ public sealed class PdfReverseConversionScorecardTests {
                 return;
             }
             case "pdf-to-odp": {
-                PdfOdpConversionResult odpResult = logical.ConvertToOdpWithEvidence(new PdfOdpExportOptions { PdfOptions = PdfPowerPointExportOptions.CreateEditableContent() }, default);
+                PdfOdpConversionResult odpResult = logical.ConvertToOdpWithEvidence(new PdfOdpExportOptions { PdfPowerPointOptions = PdfPowerPointExportOptions.CreateEditableContent() }, default);
                 byte[] artifact = odpResult.Value.ToBytes();
                 OdpPresentation reopened = OdpPresentation.Load(new MemoryStream(artifact));
                 Assert.Equal(logical.Pages.Count, reopened.Slides.Count);

@@ -27,12 +27,12 @@ internal static class ConversionBatchScenario {
             InputDirectory = input, OutputDirectory = output, ResumeFrom = Path.Combine(state, "batch.json"),
             ConversionOptions = new() {
                 PlainText = new() { PdfOptions = new PdfCreateOptions().Encryption(password, "Native smoke owner password") },
-                Word = new() { Title = "Native Word" },
+                Word = new() { PdfOptions = { Metadata = { Title = "Native Word" } } },
                 Excel = new() { IncludeSheetHeadings = true },
-                PowerPoint = new() { IncludeHiddenSlides = true },
+                PowerPoint = new() { Content = OfficeIMO.PowerPoint.Pdf.PowerPointPdfContent.Default | OfficeIMO.PowerPoint.Pdf.PowerPointPdfContent.HiddenSlides },
                 Html = new() { InteractiveFormControls = false },
                 Markdown = new() { PdfOptions = { Metadata = { Title = "Native Markdown" } } },
-                RouteOptions = new OfficeWorkflowRouteOptions { Rtf = new() { IncludeHiddenText = true, PdfOptions = new PdfCreateOptions { DefaultFontSize = OfficeLength.Points(14), Theme = OfficeTheme.Modern,
+                RouteOptions = new OfficeWorkflowRouteOptions { Rtf = new() { Content = OfficeIMO.Rtf.Pdf.RtfPdfContent.Default | OfficeIMO.Rtf.Pdf.RtfPdfContent.HiddenText, PdfOptions = new PdfCreateOptions { DefaultFontSize = OfficeLength.Points(14), Theme = OfficeTheme.Modern,
                     DefaultTextColor = OfficeColor.FromNormalizedRgb(0.123456, 0.3, 0.6) } } }
             }
         };

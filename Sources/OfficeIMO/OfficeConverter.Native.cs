@@ -87,7 +87,7 @@ public static partial class OfficeConverter {
     private static WordImageExportOptions WordVisualFallbackOptions(OfficeConversionOptions settings) {
         if (settings.Word == null) return new WordImageExportOptions { Format = OfficeImageExportFormat.Png };
         WordPdfExportOptions layout = settings.Word.Clone();
-        layout.FailOnLoss = false;
+        layout.LossPolicy = OfficeLossPolicy.Report;
         OfficeChartRenderOptions charts = layout.ChartRendering;
         layout.ChartRendering = new OfficeChartRenderOptions();
         return new WordImageExportOptions { Format = OfficeImageExportFormat.Png, LayoutOptions = layout, ChartRendering = charts };

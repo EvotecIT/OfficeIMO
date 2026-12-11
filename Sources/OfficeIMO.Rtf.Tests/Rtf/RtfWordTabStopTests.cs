@@ -47,8 +47,7 @@ public class RtfWordTabStopTests {
         })).ToBytes());
         using WordDocument word = source.ToWord();
         using PdfPigDocument composed = PdfPigDocument.Open((word.ToPdf(new WordPdfExportOptions {
-            ResourcePolicy = PdfCore.PdfResourcePolicy.CreatePortableDeterministic(),
-            TextFallbacks = PdfCore.PdfTextFallbackFeatures.None
+            PdfOptions = new PdfCore.PdfCreateOptions { ResourcePolicy = PdfCore.PdfResourcePolicy.CreatePortableDeterministic(), TextFallbacks = PdfCore.PdfTextFallbackFeatures.None }
         })).ToBytes());
         var directLetters = direct.GetPage(1).Letters;
         var composedLetters = composed.GetPage(1).Letters;

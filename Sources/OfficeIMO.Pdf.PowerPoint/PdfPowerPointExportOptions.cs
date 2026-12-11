@@ -255,9 +255,9 @@ public sealed class PdfPowerPointExportOptions : OfficeOutputOptions {
         MaxRows = maxRows,
         MergePageContinuations = source.MergePageContinuations,
         SuppressRepeatedBodyHeaderRows = source.SuppressRepeatedBodyHeaderRows,
-        MaximumSegmentsPerTable = source.MaximumSegmentsPerTable,
+        MaxSegmentsPerTable = source.MaxSegmentsPerTable,
         GeometryTolerance = source.GeometryTolerance,
-        MinimumConfidence = source.MinimumConfidence
+        MinConfidence = source.MinConfidence
     };
 
     private static OfficeIMO.Pdf.PdfImageExportOptions CreateDefaultPageImages() => new OfficeIMO.Pdf.PdfImageExportOptions {

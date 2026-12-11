@@ -24,13 +24,11 @@ public sealed class OpenDocumentPdfConversionContracts {
         Assert.Contains(report.Diagnostics, diagnostic =>
             diagnostic.Location == "source-tracked-changes" && diagnostic.LossKind != OfficeConversionLossKind.None);
         Assert.True(report.HasLoss);
-        OdfConversionLossException loss = Assert.Throws<OdfConversionLossException>(() => source.ToPdf(new OdtPdfExportOptions {
-            ConversionOptions = new WordOpenDocumentConversionOptions { LossPolicy = OdfConversionLossPolicy.ThrowOnSkippedOrUnsupported }
-        }, out _));
+        OdfConversionLossException loss = Assert.Throws<OdfConversionLossException>(() => source.ToPdf(new OdtPdfExportOptions { LossPolicy = OfficeLossPolicy.Fail }, out _));
         Assert.Contains(loss.Report.Mappings, mapping =>
             mapping.Feature == "source-tracked-changes" &&
             mapping.Status == OdfConversionMappingStatus.Unsupported);
-        Assert.Throws<OfficeConversionException>(() => source.ToPdf(new OdtPdfExportOptions { FailOnLoss = true }, out _));
+        Assert.Throws<OfficeConversionException>(() => source.ToPdf(new OdtPdfExportOptions { LossPolicy = OfficeLossPolicy.Fail }, out _));
     }
 
     [Fact]

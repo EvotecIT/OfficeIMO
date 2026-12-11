@@ -24,7 +24,7 @@ public static partial class OfficeOcrConversionExtensions {
         try {
             report = PdfConversionEvidence.CreateReport("Pdf", new OfficeConversionReport[] { converted.Report },
                 elapsed: timer.Elapsed, itemsWritten: value.Sections.Count, target: "Word");
-            if (options?.FailOnLoss == true) report.ThrowIfLoss();
+            if (options?.LossPolicy == OfficeLossPolicy.Fail) report.ThrowIfLoss();
             return value;
         } catch { value.Dispose(); throw; }
     }

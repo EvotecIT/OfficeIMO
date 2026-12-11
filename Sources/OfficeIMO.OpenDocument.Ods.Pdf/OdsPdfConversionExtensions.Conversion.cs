@@ -11,8 +11,10 @@ public static partial class OdsPdfConversionExtensions {
     private const string Source = "Ods";
 
     internal static PdfCore.PdfDocumentConversionResult ConvertToPdfWithEvidence(this OdsDocument source, OdsPdfExportOptions? options,
-        CancellationToken cancellationToken) =>
-        ConvertToPdfCore(source, options?.ConversionOptions, options?.PdfOptions, cancellationToken);
+        CancellationToken cancellationToken) {
+        OdsPdfExportOptions effective = OdsPdfExportOptions.CreateEffective(options);
+        return ConvertToPdfCore(source, effective.ConversionOptions, effective.ExcelPdfOptions, cancellationToken);
+    }
 
     /// <summary>Converts the OpenDocument spreadsheet to a PDF model.</summary>
     public static PdfDocument ToPdf(this OdsDocument source, OdsPdfExportOptions? options = null,
@@ -24,9 +26,9 @@ public static partial class OdsPdfConversionExtensions {
         out OfficeConversionReport report, CancellationToken cancellationToken = default) {
         cancellationToken.ThrowIfCancellationRequested();
         var timer = Stopwatch.StartNew();
-        PdfDocumentConversionResult converted = source.ConvertToPdfWithEvidence(options, cancellationToken);
-        return PdfConversionEvidence.CompleteModel(converted, Source, options?.FailOnLoss == true,
-            timer, cancellationToken, out report);
+        OdsPdfExportOptions effective = OdsPdfExportOptions.CreateEffective(options);
+        PdfDocumentConversionResult converted = source.ConvertToPdfWithEvidence(effective, cancellationToken);
+        return PdfConversionEvidence.CompleteModel(converted, Source, effective, timer, cancellationToken, out report);
     }
 
     /// <summary>Converts the OpenDocument spreadsheet, returning the model and report together.</summary>
@@ -34,11 +36,11 @@ public static partial class OdsPdfConversionExtensions {
     public static async Task<OfficeConversionResult<PdfDocument>> ToPdfAsync(this OdsDocument source,
         OdsPdfExportOptions? options = null, CancellationToken cancellationToken = default) {
         cancellationToken.ThrowIfCancellationRequested();
-        options = (options ?? new OdsPdfExportOptions()).Clone();
+        OdsPdfExportOptions effective = OdsPdfExportOptions.CreateEffective(options);
         var timer = Stopwatch.StartNew();
         PdfDocumentConversionResult converted = await Task.Run(
-            () => source.ConvertToPdfWithEvidence(options, cancellationToken), cancellationToken).ConfigureAwait(false);
-        PdfDocument value = PdfConversionEvidence.CompleteModel(converted, Source, options.FailOnLoss,
+            () => source.ConvertToPdfWithEvidence(effective, cancellationToken), cancellationToken).ConfigureAwait(false);
+        PdfDocument value = PdfConversionEvidence.CompleteModel(converted, Source, effective,
             timer, cancellationToken, out OfficeConversionReport report);
         return new OfficeConversionResult<PdfDocument>(value, report);
     }
@@ -47,28 +49,22 @@ public static partial class OdsPdfConversionExtensions {
     public static OfficeConversionReport SaveAsPdf(this OdsDocument source, string path,
         OdsPdfExportOptions? options = null, CancellationToken cancellationToken = default) {
         cancellationToken.ThrowIfCancellationRequested();
-        PdfConversionEvidence.ValidateDestination(path);
+        OdsPdfExportOptions effective = OdsPdfExportOptions.CreateEffective(options);
+        PdfConversionEvidence.ValidateDestination(path, effective.FileConflict);
         var timer = Stopwatch.StartNew();
-        PdfDocumentConversionResult converted = source.ConvertToPdfWithEvidence(options, cancellationToken);
-        using PdfDocument model = converted.Value;
-        PdfSaveResult saved = options?.FailOnLoss == true
-            ? PdfConversionEvidence.SaveLossless(converted, Source, path, timer, cancellationToken)
-            : PdfConversionEvidence.RunOutput(converted, Source, () => converted.Save(path, cancellationToken));
-        return PdfConversionEvidence.CreateReport(Source, saved.ConversionReports, saved.OutputPath, timer.Elapsed, saved.Pipeline.Output?.PageCount ?? 0);
+        PdfDocumentConversionResult converted = source.ConvertToPdfWithEvidence(effective, cancellationToken);
+        return PdfConversionEvidence.SaveReport(converted, Source, path, effective, timer, cancellationToken);
     }
 
     /// <summary>Writes the OpenDocument spreadsheet as PDF to a caller-owned stream and returns the complete conversion report.</summary>
     public static OfficeConversionReport SaveAsPdf(this OdsDocument source, Stream stream,
         OdsPdfExportOptions? options = null, CancellationToken cancellationToken = default) {
         cancellationToken.ThrowIfCancellationRequested();
+        OdsPdfExportOptions effective = OdsPdfExportOptions.CreateEffective(options);
         PdfConversionEvidence.ValidateDestination(stream);
         var timer = Stopwatch.StartNew();
-        PdfDocumentConversionResult converted = source.ConvertToPdfWithEvidence(options, cancellationToken);
-        using PdfDocument model = converted.Value;
-        PdfSaveResult saved = options?.FailOnLoss == true
-            ? PdfConversionEvidence.SaveLossless(converted, Source, stream, timer, cancellationToken)
-            : PdfConversionEvidence.RunOutput(converted, Source, () => converted.Save(stream, cancellationToken));
-        return PdfConversionEvidence.CreateReport(Source, saved.ConversionReports, elapsed: timer.Elapsed, itemsWritten: saved.Pipeline.Output?.PageCount ?? 0);
+        PdfDocumentConversionResult converted = source.ConvertToPdfWithEvidence(effective, cancellationToken);
+        return PdfConversionEvidence.SaveReport(converted, Source, stream, effective, timer, cancellationToken);
     }
 
     /// <summary>Asynchronously writes the OpenDocument spreadsheet as a PDF file and returns the complete conversion report.</summary>
@@ -76,16 +72,12 @@ public static partial class OdsPdfConversionExtensions {
     public static async Task<OfficeConversionReport> SaveAsPdfAsync(this OdsDocument source, string path,
         OdsPdfExportOptions? options = null, CancellationToken cancellationToken = default) {
         cancellationToken.ThrowIfCancellationRequested();
-        PdfConversionEvidence.ValidateDestination(path);
-        options = (options ?? new OdsPdfExportOptions()).Clone();
+        OdsPdfExportOptions effective = OdsPdfExportOptions.CreateEffective(options);
+        PdfConversionEvidence.ValidateDestination(path, effective.FileConflict);
         var timer = Stopwatch.StartNew();
         PdfDocumentConversionResult converted = await Task.Run(
-            () => source.ConvertToPdfWithEvidence(options, cancellationToken), cancellationToken).ConfigureAwait(false);
-        using PdfDocument model = converted.Value;
-        PdfSaveResult saved = options.FailOnLoss
-            ? await PdfConversionEvidence.SaveLosslessAsync(converted, Source, path, timer, cancellationToken).ConfigureAwait(false)
-            : await PdfConversionEvidence.RunOutputAsync(converted, Source, () => converted.SaveAsync(path, cancellationToken)).ConfigureAwait(false);
-        return PdfConversionEvidence.CreateReport(Source, saved.ConversionReports, saved.OutputPath, timer.Elapsed, saved.Pipeline.Output?.PageCount ?? 0);
+            () => source.ConvertToPdfWithEvidence(effective, cancellationToken), cancellationToken).ConfigureAwait(false);
+        return await PdfConversionEvidence.SaveReportAsync(converted, Source, path, effective, timer, cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>Asynchronously writes the OpenDocument spreadsheet as PDF to a caller-owned stream and returns the complete conversion report.</summary>
@@ -93,21 +85,17 @@ public static partial class OdsPdfConversionExtensions {
     public static async Task<OfficeConversionReport> SaveAsPdfAsync(this OdsDocument source, Stream stream,
         OdsPdfExportOptions? options = null, CancellationToken cancellationToken = default) {
         cancellationToken.ThrowIfCancellationRequested();
+        OdsPdfExportOptions effective = OdsPdfExportOptions.CreateEffective(options);
         PdfConversionEvidence.ValidateDestination(stream);
-        options = (options ?? new OdsPdfExportOptions()).Clone();
         var timer = Stopwatch.StartNew();
         PdfDocumentConversionResult converted = await Task.Run(
-            () => source.ConvertToPdfWithEvidence(options, cancellationToken), cancellationToken).ConfigureAwait(false);
-        using PdfDocument model = converted.Value;
-        PdfSaveResult saved = options.FailOnLoss
-            ? await PdfConversionEvidence.SaveLosslessAsync(converted, Source, stream, timer, cancellationToken).ConfigureAwait(false)
-            : await PdfConversionEvidence.RunOutputAsync(converted, Source, () => converted.SaveAsync(stream, cancellationToken)).ConfigureAwait(false);
-        return PdfConversionEvidence.CreateReport(Source, saved.ConversionReports, elapsed: timer.Elapsed, itemsWritten: saved.Pipeline.Output?.PageCount ?? 0);
+            () => source.ConvertToPdfWithEvidence(effective, cancellationToken), cancellationToken).ConfigureAwait(false);
+        return await PdfConversionEvidence.SaveReportAsync(converted, Source, stream, effective, timer, cancellationToken).ConfigureAwait(false);
     }
 
-    internal static PdfOdsConversionResult ConvertToOdsWithEvidence(this PdfCore.PdfDocument source, PdfOdsExportOptions? options,
+    internal static PdfOdsConversionResult ConvertToOdsWithEvidence(this PdfCore.PdfDocument source, PdfOdsExportOptions options,
         CancellationToken cancellationToken) =>
-        ConvertOdsCore(source, options?.PdfOptions, options?.OpenDocumentOptions, cancellationToken);
+        ConvertOdsCore(source, options.PdfExcelOptions, options.OpenDocumentOptions, cancellationToken);
 
     /// <summary>Reconstructs an Ods document from an opened PDF.</summary>
     public static OdsDocument ToOds(this PdfCore.PdfDocument source, PdfOdsExportOptions? options = null,
@@ -118,10 +106,11 @@ public static partial class OdsPdfConversionExtensions {
     /// <remarks>The report is a <see cref="PdfOdsConversionReport"/> with the PDF and OpenDocument stage reports.</remarks>
     public static OdsDocument ToOds(this PdfCore.PdfDocument source, PdfOdsExportOptions? options,
         out OfficeConversionReport report, CancellationToken cancellationToken = default) {
-        PdfOdsConversionResult result = source.ConvertToOdsWithEvidence(options, cancellationToken);
+        PdfOdsExportOptions effective = PdfOdsExportOptions.CreateEffective(options);
+        PdfOdsConversionResult result = source.ConvertToOdsWithEvidence(effective, cancellationToken);
         report = result.Report;
         try {
-            if (options?.FailOnLoss == true) report.ThrowIfLoss();
+            if (effective.LossPolicy == OfficeLossPolicy.Fail) report.ThrowIfLoss();
             return result.Value;
         } catch { result.Value.Dispose(); throw; }
     }
@@ -141,6 +130,7 @@ public static partial class OdsPdfConversionExtensions {
     /// <summary>Reconstructs and saves an Ods file from an opened PDF.</summary>
     public static OfficeConversionReport SaveAsOds(this PdfCore.PdfDocument source, string path,
         PdfOdsExportOptions? options = null, CancellationToken cancellationToken = default) {
+        PdfConversionEvidence.ValidateDestination(path, (options ?? new PdfOdsExportOptions()).FileConflict);
         var timer = Stopwatch.StartNew();
         using OdsDocument value = source.ToOds(options, out OfficeConversionReport report, cancellationToken);
         cancellationToken.ThrowIfCancellationRequested();
@@ -162,6 +152,7 @@ public static partial class OdsPdfConversionExtensions {
     /// <remarks>Reconstruction is CPU-bound and runs on the thread pool; the file is written asynchronously.</remarks>
     public static async Task<OfficeConversionReport> SaveAsOdsAsync(this PdfCore.PdfDocument source, string path,
         PdfOdsExportOptions? options = null, CancellationToken cancellationToken = default) {
+        PdfConversionEvidence.ValidateDestination(path, (options ?? new PdfOdsExportOptions()).FileConflict);
         var timer = Stopwatch.StartNew();
         OfficeConversionResult<OdsDocument> converted = await source.ToOdsAsync(options, cancellationToken).ConfigureAwait(false);
         using OdsDocument value = converted.Value;
@@ -182,9 +173,9 @@ public static partial class OdsPdfConversionExtensions {
         return new OfficeConversionReport("Pdf", "Ods", elapsed: timer.Elapsed, diagnostics: converted.Report.Diagnostics);
     }
 
-    internal static PdfOdsConversionResult ConvertToOdsWithEvidence(this PdfCore.PdfDocumentReadResult source, PdfOdsExportOptions? options,
+    internal static PdfOdsConversionResult ConvertToOdsWithEvidence(this PdfCore.PdfDocumentReadResult source, PdfOdsExportOptions options,
         CancellationToken cancellationToken) =>
-        ConvertOdsCore(source, options?.PdfOptions, options?.OpenDocumentOptions, cancellationToken);
+        ConvertOdsCore(source, options.PdfExcelOptions, options.OpenDocumentOptions, cancellationToken);
 
     /// <summary>Reconstructs an Ods document from a logical PDF model.</summary>
     public static OdsDocument ToOds(this PdfCore.PdfDocumentReadResult source, PdfOdsExportOptions? options = null,
@@ -195,10 +186,11 @@ public static partial class OdsPdfConversionExtensions {
     /// <remarks>The report is a <see cref="PdfOdsConversionReport"/> with the PDF and OpenDocument stage reports.</remarks>
     public static OdsDocument ToOds(this PdfCore.PdfDocumentReadResult source, PdfOdsExportOptions? options,
         out OfficeConversionReport report, CancellationToken cancellationToken = default) {
-        PdfOdsConversionResult result = source.ConvertToOdsWithEvidence(options, cancellationToken);
+        PdfOdsExportOptions effective = PdfOdsExportOptions.CreateEffective(options);
+        PdfOdsConversionResult result = source.ConvertToOdsWithEvidence(effective, cancellationToken);
         report = result.Report;
         try {
-            if (options?.FailOnLoss == true) report.ThrowIfLoss();
+            if (effective.LossPolicy == OfficeLossPolicy.Fail) report.ThrowIfLoss();
             return result.Value;
         } catch { result.Value.Dispose(); throw; }
     }
@@ -218,6 +210,7 @@ public static partial class OdsPdfConversionExtensions {
     /// <summary>Reconstructs and saves an Ods file from a logical PDF model.</summary>
     public static OfficeConversionReport SaveAsOds(this PdfCore.PdfDocumentReadResult source, string path,
         PdfOdsExportOptions? options = null, CancellationToken cancellationToken = default) {
+        PdfConversionEvidence.ValidateDestination(path, (options ?? new PdfOdsExportOptions()).FileConflict);
         var timer = Stopwatch.StartNew();
         using OdsDocument value = source.ToOds(options, out OfficeConversionReport report, cancellationToken);
         cancellationToken.ThrowIfCancellationRequested();
@@ -239,6 +232,7 @@ public static partial class OdsPdfConversionExtensions {
     /// <remarks>Reconstruction is CPU-bound and runs on the thread pool; the file is written asynchronously.</remarks>
     public static async Task<OfficeConversionReport> SaveAsOdsAsync(this PdfCore.PdfDocumentReadResult source, string path,
         PdfOdsExportOptions? options = null, CancellationToken cancellationToken = default) {
+        PdfConversionEvidence.ValidateDestination(path, (options ?? new PdfOdsExportOptions()).FileConflict);
         var timer = Stopwatch.StartNew();
         OfficeConversionResult<OdsDocument> converted = await source.ToOdsAsync(options, cancellationToken).ConfigureAwait(false);
         using OdsDocument value = converted.Value;

@@ -23,7 +23,7 @@ public sealed class OfficeConversionBatchTests {
         var items = new Items();
         var builder = (((new OfficeBatchOptions { InputDirectory = scope.Input } with { OutputDirectory = scope.Output }) with { ResumeFrom = Path.Combine(scope.State, "plan.json"), RetryFailed = false }) with {
             ConversionOptions = new OfficeConversionOptions {
-                Word = new OfficeIMO.Word.Pdf.WordPdfExportOptions { Title = "Batch Word" },
+                Word = new OfficeIMO.Word.Pdf.WordPdfExportOptions { PdfOptions = { Metadata = { Title = "Batch Word" } } },
                 Excel = new OfficeIMO.Excel.Pdf.ExcelPdfExportOptions { PdfOptions = new PdfCreateOptions { DefaultFontSize = global::OfficeIMO.OfficeLength.Points(12) } },
                 PowerPoint = new OfficeIMO.PowerPoint.Pdf.PowerPointPdfExportOptions { PdfOptions = new PdfCreateOptions { DefaultFontSize = global::OfficeIMO.OfficeLength.Points(12) } },
                 Html = new OfficeIMO.Html.Pdf.HtmlPdfExportOptions(),

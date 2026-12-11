@@ -222,17 +222,14 @@ public class PdfAdapterSecurityComplianceTests {
         "onenote" => CreateOneNote(route).ToPdf(new OneNotePdfExportOptions {
             MarkdownOptions = CreateMarkdownOptions(pdfOptions)
         }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }),
-        "odt" => CreateOdt(route).ToPdf(new OdtPdfExportOptions { PdfOptions = new WordPdfExportOptions {
-            PdfOptions = pdfOptions,
-            TextFallbacks = PdfCore.PdfTextFallbackFeatures.None
+        "odt" => CreateOdt(route).ToPdf(new OdtPdfExportOptions { WordPdfOptions = new WordPdfExportOptions {
+            PdfOptions = WithoutTextFallbacks(pdfOptions)
         } }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }),
-        "ods" => CreateOds(route).ToPdf(new OdsPdfExportOptions { PdfOptions = new ExcelPdfExportOptions {
-            PdfOptions = pdfOptions,
-            TextFallbacks = PdfCore.PdfTextFallbackFeatures.None
+        "ods" => CreateOds(route).ToPdf(new OdsPdfExportOptions { ExcelPdfOptions = new ExcelPdfExportOptions {
+            PdfOptions = WithoutTextFallbacks(pdfOptions)
         } }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }),
-        "odp" => CreateOdp(route).ToPdf(new OdpPdfExportOptions { PdfOptions = new PowerPointPdfExportOptions {
-            PdfOptions = pdfOptions,
-            TextFallbacks = PdfCore.PdfTextFallbackFeatures.None
+        "odp" => CreateOdp(route).ToPdf(new OdpPdfExportOptions { PowerPointPdfOptions = new PowerPointPdfExportOptions {
+            PdfOptions = WithoutTextFallbacks(pdfOptions)
         } }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }),
         "visio" => Serialize(CreateVisio(route).ToPdf(new VisioPdfExportOptions {
             Mode = VisioPdfProjectionMode.SemanticReport,
@@ -297,8 +294,7 @@ public class PdfAdapterSecurityComplianceTests {
         document.AddParagraph(Marker("docx"));
         document.AddParagraph("Adapter proof");
         return (document.ToPdf(new WordPdfExportOptions {
-            PdfOptions = pdfOptions,
-            TextFallbacks = PdfCore.PdfTextFallbackFeatures.None
+            PdfOptions = WithoutTextFallbacks(pdfOptions)
         })).ToBytes();
     }
 
@@ -308,8 +304,7 @@ public class PdfAdapterSecurityComplianceTests {
         sheet.Cell(1, 1).Value(Marker("xlsx"));
         sheet.Cell(2, 1).Value("Adapter proof");
         return (document.ToPdf(new ExcelPdfExportOptions {
-            PdfOptions = pdfOptions,
-            TextFallbacks = PdfCore.PdfTextFallbackFeatures.None
+            PdfOptions = WithoutTextFallbacks(pdfOptions)
         })).ToBytes(options:new global::OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
     }
 
@@ -318,8 +313,7 @@ public class PdfAdapterSecurityComplianceTests {
         presentation.AddSlide().AddTextBox(
             Marker("pptx") + "\nAdapter proof",left: global::OfficeIMO.OfficeLength.Points(36),top: global::OfficeIMO.OfficeLength.Points(36),width: global::OfficeIMO.OfficeLength.Points(420),height: global::OfficeIMO.OfficeLength.Points(100));
         return (presentation.ToPdf(new PowerPointPdfExportOptions {
-            PdfOptions = pdfOptions,
-            TextFallbacks = PdfCore.PdfTextFallbackFeatures.None
+            PdfOptions = WithoutTextFallbacks(pdfOptions)
         })).ToBytes(options:new global::OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
     }
 

@@ -24,7 +24,7 @@ public static partial class OfficeOcrConversionExtensions {
         try {
             report = PdfConversionEvidence.CreateReport("Pdf", new OfficeConversionReport[] { converted.Report },
                 elapsed: timer.Elapsed, itemsWritten: value.Slides.Count, target: "PowerPoint");
-            if (options?.FailOnLoss == true) report.ThrowIfLoss();
+            if (options?.LossPolicy == OfficeLossPolicy.Fail) report.ThrowIfLoss();
             return value;
         } catch { value.Dispose(); throw; }
     }
@@ -32,7 +32,7 @@ public static partial class OfficeOcrConversionExtensions {
     /// <summary>Asynchronously reconstructs PowerPoint content and returns the model with its report.</summary>
     public static async Task<OfficeConversionResult<PowerPointDocument>> ToPowerPointAsync(this PdfOcrMergeResult source,
         PdfPowerPointExportOptions? options = null, CancellationToken cancellationToken = default) {
-        options = (options ?? new PdfPowerPointExportOptions()).Snapshot();
+        options = (options ?? new PdfPowerPointExportOptions()).Clone();
         return await Task.Run(() => {
             PowerPointDocument value = source.ToPowerPoint(options, out OfficeConversionReport report, cancellationToken);
             try { cancellationToken.ThrowIfCancellationRequested(); }
@@ -44,7 +44,7 @@ public static partial class OfficeOcrConversionExtensions {
     /// <summary>Saves accepted OCR content as PowerPoint, retaining reconstruction findings.</summary>
     public static OfficeConversionReport SaveAsPowerPoint(this PdfOcrMergeResult source, string path,
         PdfPowerPointExportOptions? options = null, CancellationToken cancellationToken = default) {
-        options = (options ?? new PdfPowerPointExportOptions()).Snapshot();
+        options = (options ?? new PdfPowerPointExportOptions()).Clone();
         var timer = Stopwatch.StartNew();
         using PowerPointDocument value = source.ToPowerPoint(options, out OfficeConversionReport report, cancellationToken);
         cancellationToken.ThrowIfCancellationRequested();
@@ -65,7 +65,7 @@ public static partial class OfficeOcrConversionExtensions {
     /// <summary>Asynchronously saves accepted OCR content as PowerPoint.</summary>
     public static async Task<OfficeConversionReport> SaveAsPowerPointAsync(this PdfOcrMergeResult source, string path,
         PdfPowerPointExportOptions? options = null, CancellationToken cancellationToken = default) {
-        options = (options ?? new PdfPowerPointExportOptions()).Snapshot();
+        options = (options ?? new PdfPowerPointExportOptions()).Clone();
         var timer = Stopwatch.StartNew();
         using PowerPointDocument value = source.ToPowerPoint(options, out OfficeConversionReport report, cancellationToken);
         await global::OfficeIMO.Core.Internal.OfficeConversionFailures.RunAsync(report, () => value.SaveAsync(path, cancellationToken: cancellationToken)).ConfigureAwait(false);
@@ -75,7 +75,7 @@ public static partial class OfficeOcrConversionExtensions {
     /// <summary>Asynchronously writes accepted OCR content as PowerPoint to a caller-owned stream.</summary>
     public static async Task<OfficeConversionReport> SaveAsPowerPointAsync(this PdfOcrMergeResult source, Stream stream,
         PdfPowerPointExportOptions? options = null, CancellationToken cancellationToken = default) {
-        options = (options ?? new PdfPowerPointExportOptions()).Snapshot();
+        options = (options ?? new PdfPowerPointExportOptions()).Clone();
         var timer = Stopwatch.StartNew();
         using PowerPointDocument value = source.ToPowerPoint(options, out OfficeConversionReport report, cancellationToken);
         await global::OfficeIMO.Core.Internal.OfficeConversionFailures.RunAsync(report, () => value.SaveAsync(stream, cancellationToken: cancellationToken)).ConfigureAwait(false);

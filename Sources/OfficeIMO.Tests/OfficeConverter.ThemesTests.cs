@@ -36,7 +36,7 @@ public sealed class OfficeConverterThemesTests {
         byte[] bytes = source.ToBytes();
         OfficeTheme theme = Theme();
         var settings = new OfficeConversionOptions { Theme = theme,
-            Word = new WordPdfExportOptions { ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic() } };
+            Word = new WordPdfExportOptions { PdfOptions = new PdfCreateOptions { ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic() } } };
         byte[] pdf = await Convert(bytes, OfficeDocumentFormat.Word, OfficeDocumentFormat.Pdf, settings);
         Assert.Equal(21D, PdfSize(pdf, "Native marker"), 2);
         byte[] faithful = await Convert(bytes, OfficeDocumentFormat.Word, OfficeDocumentFormat.Pdf,

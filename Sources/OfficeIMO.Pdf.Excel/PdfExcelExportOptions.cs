@@ -192,18 +192,18 @@ namespace OfficeIMO.Pdf.Excel {
             MaxRows = maxRows,
             MergePageContinuations = TableContinuation.MergePageContinuations,
             SuppressRepeatedBodyHeaderRows = TableContinuation.SuppressRepeatedBodyHeaderRows,
-            MaximumSegmentsPerTable = TableContinuation.MaximumSegmentsPerTable,
+            MaxSegmentsPerTable = TableContinuation.MaxSegmentsPerTable,
             GeometryTolerance = TableContinuation.GeometryTolerance,
-            MinimumConfidence = TableContinuation.MinimumConfidence
+            MinConfidence = TableContinuation.MinConfidence
         };
 
         private static PdfLogicalTableContinuationOptions CopyTableContinuation(PdfLogicalTableContinuationOptions source) => new PdfLogicalTableContinuationOptions {
             MaxRows = source.MaxRows,
             MergePageContinuations = source.MergePageContinuations,
             SuppressRepeatedBodyHeaderRows = source.SuppressRepeatedBodyHeaderRows,
-            MaximumSegmentsPerTable = source.MaximumSegmentsPerTable,
+            MaxSegmentsPerTable = source.MaxSegmentsPerTable,
             GeometryTolerance = source.GeometryTolerance,
-            MinimumConfidence = source.MinimumConfidence
+            MinConfidence = source.MinConfidence
         };
     }
 }

@@ -97,9 +97,9 @@ public static partial class OfficeWorkflow {
             return Id switch {
                 "asciidoc-pdf" => settings.AsciiDocPdf?.MarkdownOptions.PdfOptions,
                 "latex-pdf" => settings.LatexPdf?.MarkdownOptions.PdfOptions,
-                "odt-pdf" => settings.OdtPdf?.PdfOptions?.PdfOptions,
-                "ods-pdf" => settings.OdsPdf?.PdfOptions?.PdfOptions,
-                "odp-pdf" => settings.OdpPdf?.PdfOptions?.PdfOptions,
+                "odt-pdf" => settings.OdtPdf?.WordPdfOptions.PdfOptions,
+                "ods-pdf" => settings.OdsPdf?.ExcelPdfOptions.PdfOptions,
+                "odp-pdf" => settings.OdpPdf?.PowerPointPdfOptions.PdfOptions,
                 "onenote-pdf" => settings.OneNoteVisualPdf?.PdfOptions ?? settings.OneNotePdf?.MarkdownOptions.PdfOptions,
                 _ => null
             };

@@ -2503,8 +2503,9 @@ public sealed class PdfConversionScenarioManifestTests {
         slide.PartRef.MarkEdited();
 
         var options = new PowerPointPdfExportOptions {
-            ResourcePolicy = PdfCore.PdfResourcePolicy.CreatePortableDeterministic(),
-            PdfOptions = new PdfCore.PdfCreateOptions { CompressContentStreams = false }
+            PdfOptions = new PdfCore.PdfCreateOptions {
+                CompressContentStreams = false, ResourcePolicy = PdfCore.PdfResourcePolicy.CreatePortableDeterministic()
+            }
         };
         PdfCore.PdfDocumentConversionResult result = presentation.ConvertToPdfWithEvidence(options);
         byte[] pdf = result.ToBytes();

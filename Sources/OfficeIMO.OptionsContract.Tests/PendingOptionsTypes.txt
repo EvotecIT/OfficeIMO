@@ -74,12 +74,6 @@ OfficeIMO.OneNote.Html.OneNoteVisualHtmlExportOptions
 OfficeIMO.OneNote.Markdown.OneNoteMarkdownExportOptions
 OfficeIMO.OneNote.OneNoteSaveOptions
 OfficeIMO.OpenDocument.OdfSaveOptions
-OfficeIMO.OpenDocument.Odp.Pdf.OdpPdfExportOptions
-OfficeIMO.OpenDocument.Odp.Pdf.PdfOdpExportOptions
-OfficeIMO.OpenDocument.Ods.Pdf.OdsPdfExportOptions
-OfficeIMO.OpenDocument.Ods.Pdf.PdfOdsExportOptions
-OfficeIMO.OpenDocument.Odt.Pdf.OdtPdfExportOptions
-OfficeIMO.OpenDocument.Odt.Pdf.PdfOdtExportOptions
 OfficeIMO.Opml.OpmlConversionOptions
 OfficeIMO.Opml.OpmlSaveOptions
 OfficeIMO.Pdf.Excel.PdfExcelExportOptions

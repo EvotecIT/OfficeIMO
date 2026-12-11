@@ -49,8 +49,8 @@ internal sealed class OfficeBatchPortableSettings {
         EpubReaderProfile = EpubReaderProfile, EpubGrayscale = EpubGrayscale,
         FailOnLoss = FailOnLoss, Word = CaptureWord(Word), WordLoad = WordFailOnLoss ? new OfficeIMO.Word.WordLoadOptions { FailOnLoss = true } : null, CompressPdfOutput = CompressPdfOutput,
         PdfLoad = PageRanges == null ? null : new PdfLoadOptions { PageSelection = PdfPageSelection.Parse(PageRanges) },
-        PdfWord = WordMode == null ? null : new PdfWordExportOptions { Mode = WordMode.Value, Dpi = RasterDpi ?? 144D },
-        PdfPowerPoint = PowerPointMode == null ? null : new PdfPowerPointExportOptions { Mode = PowerPointMode.Value, Dpi = RasterDpi ?? 144D },
+        PdfWord = WordMode == null ? null : new PdfWordExportOptions { Mode = WordMode.Value, PageImages = PageImages(RasterDpi) },
+        PdfPowerPoint = PowerPointMode == null ? null : new PdfPowerPointExportOptions { Mode = PowerPointMode.Value, PageImages = PageImages(RasterDpi) },
         Excel = WorksheetLayout == null ? null : new ExcelPdfExportOptions { WorksheetLayout = WorksheetLayout.Value },
         PdfHtml = HtmlProfile == null ? null : new PdfHtmlExportOptions { Profile = HtmlProfile.Value },
         PlainText = TextEncoding == null && TabSize == 8 ? null : new PdfTextImportOptions { EncodingName = TextEncoding, TabSize = TabSize },
@@ -69,7 +69,7 @@ internal sealed class OfficeBatchPortableSettings {
             Word = CaptureWord(options.Word),
             FailOnLoss = options.FailOnLoss, WordFailOnLoss = options.WordLoad?.FailOnLoss == true, CompressPdfOutput = options.CompressPdfOutput, PageRanges = options.PdfLoad?.PageSelection?.ToString(),
             WordMode = options.PdfWord?.Mode, PowerPointMode = options.PdfPowerPoint?.Mode,
-            RasterDpi = options.PdfWord?.Dpi ?? options.PdfPowerPoint?.Dpi,
+            RasterDpi = Dpi(options.PdfWord?.PageImages) ?? Dpi(options.PdfPowerPoint?.PageImages),
             WorksheetLayout = options.Excel?.WorksheetLayout, HtmlProfile = options.PdfHtml?.Profile,
             TextEncoding = options.PlainText?.EncodingName, TabSize = options.PlainText?.TabSize ?? 8,
             JupyterPdf = CaptureNotebookPdf(options.JupyterPdf), JupyterHtml = options.JupyterHtml?.Clone(),
@@ -99,7 +99,12 @@ internal sealed class OfficeBatchPortableSettings {
 
     private static OfficeIMO.Word.Pdf.WordPdfExportOptions? CaptureWord(OfficeIMO.Word.Pdf.WordPdfExportOptions? options) {
         if (options == null) return null;
-        if (options.PdfOptions != null || options.DateTimeFieldUpdateOptions != null)
+        // Document metadata and the resource policy are portable; other low-level PDF settings stay execution-only.
+        PdfCreateOptions pdf = options.PdfOptions.Clone();
+        pdf.Metadata = new PdfDocumentMetadata();
+        pdf.ResourcePolicy = PdfResourcePolicy.CreateDefault();
+        if (!Same(pdf, new OfficeIMO.Word.Pdf.WordPdfExportOptions().PdfOptions, OfficeBatchPdfSettingsJsonContext.Default.PdfOptions) ||
+            options.DateTimeFields != new OfficeIMO.Word.Pdf.WordPdfExportOptions().DateTimeFields)
             throw new NotSupportedException("Saved Word PDF settings support renderer properties and resource policies. Low-level PDF configuration and live field updates remain execution-only.");
         return options.Clone();
     }
@@ -118,6 +123,15 @@ internal sealed class OfficeBatchPortableSettings {
         return new PortableJupyterPdfSettings(options.IncludeCode, options.IncludeOutputs, options.IncludeExecutionCounts,
             metadata.Title, metadata.Author, options.LossPolicy == OfficeLossPolicy.Fail);
     }
+    // Saved batches keep the raster resolution as DPI; page images store it as a scale of 96 DPI.
+    private static PdfImageExportOptions PageImages(double? dpi) {
+        var images = new PdfWordExportOptions().PageImages.Clone();
+        if (dpi.HasValue) images.Scale = dpi.Value / 96D;
+        return images;
+    }
+
+    private static double? Dpi(PdfImageExportOptions? images) => images == null ? null : images.Scale * 96D;
+
     private static bool Same<T>(T? value, T? baseline, System.Text.Json.Serialization.Metadata.JsonTypeInfo<T> type) where T : class, new() =>
         JsonSerializer.Serialize(value ?? new T(), type) == JsonSerializer.Serialize(baseline ?? new T(), type);
 }

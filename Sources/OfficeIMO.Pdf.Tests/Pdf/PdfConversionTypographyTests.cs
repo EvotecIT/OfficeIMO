@@ -238,8 +238,7 @@ public sealed class PdfConversionTypographyTests {
             document.Save();
 
             return (document.ToPdf(new WordPdf.WordPdfExportOptions {
-                PdfOptions = CreatePdfOptions(fontPath),
-                ResourcePolicy = PdfCore.PdfResourcePolicy.CreatePortableDeterministic(),
+                PdfOptions = Portable(CreatePdfOptions(fontPath)),
                 IncludePageNumbers = false
             })).ToBytes();
         } finally {
@@ -269,8 +268,7 @@ public sealed class PdfConversionTypographyTests {
             document.Save();
 
             var options = new ExcelPdfExportOptions {
-                PdfOptions = CreatePdfOptions(fontPath),
-                ResourcePolicy = PdfCore.PdfResourcePolicy.CreatePortableDeterministic(),
+                PdfOptions = Portable(CreatePdfOptions(fontPath)),
                 IncludeSheetHeadings = false
             };
             PdfCore.PdfDocumentConversionResult result = document.ConvertToPdfWithEvidence(options);
@@ -349,8 +347,7 @@ Zażółć gęślą jaźń
             for (int column = 0; column < table.Columns.Count; column++) table.GetCell(row, column).FontFamily = FamilyName;
 
         var options = new PowerPointPdfExportOptions {
-            ResourcePolicy = PdfCore.PdfResourcePolicy.CreatePortableDeterministic(),
-            PdfOptions = CreateSlidePdfOptions(fontPath)
+            PdfOptions = Portable(CreateSlidePdfOptions(fontPath))
         };
         PdfCore.PdfDocumentConversionResult result = presentation.ConvertToPdfWithEvidence(options);
         byte[] pdf = result.ToBytes();
@@ -556,5 +553,10 @@ Zażółć gęślą jaźń
 
         Directory.CreateDirectory(outputDirectory);
         File.WriteAllBytes(Path.Combine(outputDirectory, fileName), bytes);
+    }
+
+    private static PdfCore.PdfCreateOptions Portable(PdfCore.PdfCreateOptions options) {
+        options.ResourcePolicy = PdfCore.PdfResourcePolicy.CreatePortableDeterministic();
+        return options;
     }
 }
