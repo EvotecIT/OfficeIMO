@@ -34,6 +34,22 @@ public class PdfPermissionPolicyTests {
         Assert.Equal(bytes, document.ToBytes());
     }
 
+    [Theory]
+    [InlineData(PdfStandardPermissions.Print | PdfStandardPermissions.CopyContents, false)]
+    [InlineData(PdfStandardPermissions.Print | PdfStandardPermissions.CopyContents | PdfStandardPermissions.HighQualityPrint, true)]
+    public void PrintSvgNeedsHighQualityPrinting(PdfStandardPermissions permissions, bool allowed) {
+        byte[] bytes = CreateEncryptedPdf("print-user", "print-owner", permissions, "Vector print");
+        PdfDocument document = PdfDocument.Load(bytes, new PdfLoadOptions { Password = "print-user" });
+        // Vector output prints at any resolution, so low-quality printing cannot allow it.
+        var options = new PdfImageExportOptions { Target = PdfImageTarget.Print, Format = OfficeIMO.Drawing.OfficeImageExportFormat.Svg };
+        if (allowed) {
+            Assert.NotEmpty(document.Render.Page(1, options).Bytes!);
+        } else {
+            PdfPermissionDeniedException denied = Assert.Throws<PdfPermissionDeniedException>(() => document.Render.Page(1, options));
+            Assert.Equal(PdfStandardPermissions.HighQualityPrint, denied.Permission);
+        }
+    }
+
     [Fact]
     public void OwnerCanPrintRestrictedDocumentAtHighQuality() {
         byte[] bytes = CreateEncryptedPdf("print-user", "print-owner", PdfStandardPermissions.None, "Owner print");

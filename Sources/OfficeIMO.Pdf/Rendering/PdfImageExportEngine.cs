@@ -243,9 +243,14 @@ internal static class PdfImageExportEngine {
         if (options.Target != PdfImageTarget.Print) return;
         PdfPermissionPolicy policy = document.PermissionPolicy;
         PdfPermissionAuthorization.DemandPrinting(document.Security, policy);
-        if (document.Security.HasEncryption && !document.Security.HasOwnerAuthorization &&
-            policy != PdfPermissionPolicy.IgnoreRestrictions && document.Security.AllowsHighQualityPrinting != true &&
-            options.UnitScale * 72D > 150D + 1e-9) {
+        if (!document.Security.HasEncryption || document.Security.HasOwnerAuthorization ||
+            policy == PdfPermissionPolicy.IgnoreRestrictions || document.Security.AllowsHighQualityPrinting == true) return;
+        // SVG keeps text and paths as vectors that print at any resolution, so only raster output can honour the limit.
+        if (options.Format == OfficeImageExportFormat.Svg) {
+            throw new PdfPermissionDeniedException(PdfStandardPermissions.HighQualityPrint,
+                document.Security.PasswordAuthenticationRole, "This document permits only raster printing at 150 DPI or below, not SVG.");
+        }
+        if (options.UnitScale * 72D > 150D + 1e-9) {
             throw new PdfPermissionDeniedException(PdfStandardPermissions.HighQualityPrint,
                 document.Security.PasswordAuthenticationRole, "This document permits raster printing only at 150 DPI or below.");
         }
