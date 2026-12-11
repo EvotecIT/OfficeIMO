@@ -2045,6 +2045,39 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
+        public void CompareStructureRedlineKeepsTheChartOfARemovedChartParagraph() {
+            string sourcePath = Path.Combine(_directoryWithFiles, "compare_redline_removed_chart_source.docx");
+            using (WordDocument document = WordDocument.Create(sourcePath)) {
+                document.AddParagraph("Kept before");
+                WordChart chart = document.AddChart("Outcome", false, OfficeIMO.OfficeLength.Pixels(400), OfficeIMO.OfficeLength.Pixels(240));
+                chart.AddPie("Passed", 42);
+                chart.AddPie("Failed", 30);
+                document.AddParagraph("Kept after");
+                document.Save();
+            }
+
+            string targetPath = Path.Combine(_directoryWithFiles, "compare_redline_removed_chart_target.docx");
+            using (WordDocument document = WordDocument.Create(targetPath)) {
+                document.AddParagraph("Kept before");
+                document.AddParagraph("Kept after");
+                document.Save();
+            }
+
+            string outputPath = Path.Combine(_directoryWithFiles, "compare_redline_removed_chart_output.docx");
+            WordDocumentComparer.Compare(sourcePath, targetPath, outputPath, new WordComparisonOptions { RevisionAuthor = "OfficeIMO Tests" });
+
+            // A paragraph that holds only a chart is a removed paragraph like any other: its chart stays, as removed.
+            using (var redline = WordprocessingDocument.Open(outputPath, false)) {
+                DocumentFormat.OpenXml.Wordprocessing.Drawing drawing = Assert.Single(redline.MainDocumentPart!.Document.Body!.Descendants<DocumentFormat.OpenXml.Wordprocessing.Drawing>());
+                Assert.Contains("/chart", drawing.Descendants<DocumentFormat.OpenXml.Drawing.GraphicData>().Single().Uri!.Value);
+                Assert.NotNull(drawing.Ancestors<DeletedRun>().FirstOrDefault());
+                Assert.Single(redline.MainDocumentPart.ChartParts);
+            }
+
+            AssertValidRedline(outputPath);
+        }
+
+        [Fact]
         public void CompareStructureRedlinePutsRemovedParagraphsBeforeAContentControlThatEndsTheStory() {
             string sourcePath = Path.Combine(_directoryWithFiles, "compare_redline_trailing_control_source.docx");
             using (WordDocument document = WordDocument.Create(sourcePath)) {
