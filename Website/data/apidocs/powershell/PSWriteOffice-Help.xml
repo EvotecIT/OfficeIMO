@@ -67405,6 +67405,20 @@ and an existing destination is never replaced.</maml:para>
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>PartSize</maml:name>
+          <maml:description>
+            <maml:para>For .tar.xz and .tar.zst: encodes the data in independent parts of this many bytes, from 64 KB to 1 GB, so -ThrottleLimit
+threads can encode them at once. The output depends only on the input, the level and this size, never on
+-ThrottleLimit. Without it the data is encoded as one part on one thread.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">Int32</command:parameterValue>
+          <dev:type>
+            <maml:name>Int32</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
         <command:parameter required="true" variableLength="true" globbing="false" pipelineInput="True (ByValue, ByPropertyName)" position="0" aliases="FullName,PSPath,LiteralPath">
           <maml:name>Path</maml:name>
           <maml:description>
@@ -67451,6 +67465,18 @@ folders that contain symbolic links. Needs PowerShell 7; Windows PowerShell 5.1 
           <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
           <dev:type>
             <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>ThrottleLimit</maml:name>
+          <maml:description>
+            <maml:para>How many parts -PartSize gives are encoded at once. Defaults to 1. It never changes the output.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">Int32</command:parameterValue>
+          <dev:type>
+            <maml:name>Int32</maml:name>
             <maml:uri />
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
@@ -67537,6 +67563,20 @@ name.002, ...). Every volume is returned.</maml:para>
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
       </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>PartSize</maml:name>
+        <maml:description>
+          <maml:para>For .tar.xz and .tar.zst: encodes the data in independent parts of this many bytes, from 64 KB to 1 GB, so -ThrottleLimit
+threads can encode them at once. The output depends only on the input, the level and this size, never on
+-ThrottleLimit. Without it the data is encoded as one part on one thread.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">Int32</command:parameterValue>
+        <dev:type>
+          <maml:name>Int32</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
       <command:parameter required="true" variableLength="true" globbing="false" pipelineInput="True (ByValue, ByPropertyName)" position="0" aliases="FullName,PSPath,LiteralPath">
         <maml:name>Path</maml:name>
         <maml:description>
@@ -67583,6 +67623,18 @@ folders that contain symbolic links. Needs PowerShell 7; Windows PowerShell 5.1 
         <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
         <dev:type>
           <maml:name>SwitchParameter</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>ThrottleLimit</maml:name>
+        <maml:description>
+          <maml:para>How many parts -PartSize gives are encoded at once. Defaults to 1. It never changes the output.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">Int32</command:parameterValue>
+        <dev:type>
+          <maml:name>Int32</maml:name>
           <maml:uri />
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
@@ -67646,6 +67698,13 @@ name.002, ...). Every volume is returned.</maml:para>
       <command:example>
         <maml:title>Archive the files Get-ChildItem returns, at the smallest size.</maml:title>
         <dev:code>Get-ChildItem ./logs -Filter *.log | Compress-OfficeArchive -DestinationPath ./logs.7z -CompressionLevel Smallest</dev:code>
+        <dev:remarks>
+          <maml:para></maml:para>
+        </dev:remarks>
+      </command:example>
+      <command:example>
+        <maml:title>Archive a folder as .tar.zst on eight threads, in 16 MB parts.</maml:title>
+        <dev:code>Compress-OfficeArchive -Path ./data -DestinationPath ./data.tar.zst -PartSize 16MB -ThrottleLimit 8</dev:code>
         <dev:remarks>
           <maml:para></maml:para>
         </dev:remarks>
@@ -73919,6 +73978,32 @@ nesting accepted (the engine default is 256).</maml:para>
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>PartSize</maml:name>
+          <maml:description>
+            <maml:para>For Xz and Zstandard: encodes the data in independent parts of this many bytes, from 64 KB to 1 GB, so -ThrottleLimit
+threads can encode them at once. The output depends only on the input, the level and this size, never on
+-ThrottleLimit. Without it the data is encoded as one part on one thread.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">Int32</command:parameterValue>
+          <dev:type>
+            <maml:name>Int32</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>ThrottleLimit</maml:name>
+          <maml:description>
+            <maml:para>How many parts -PartSize gives are encoded at once. Defaults to 1. It never changes the output.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">Int32</command:parameterValue>
+          <dev:type>
+            <maml:name>Int32</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
       </command:syntaxItem>
       <command:syntaxItem parameterSetName="File">
         <maml:name>ConvertTo-OfficeCompressedData</maml:name>
@@ -74007,6 +74092,32 @@ nesting accepted (the engine default is 256).</maml:para>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>ArchiveCompression</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>PartSize</maml:name>
+          <maml:description>
+            <maml:para>For Xz and Zstandard: encodes the data in independent parts of this many bytes, from 64 KB to 1 GB, so -ThrottleLimit
+threads can encode them at once. The output depends only on the input, the level and this size, never on
+-ThrottleLimit. Without it the data is encoded as one part on one thread.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">Int32</command:parameterValue>
+          <dev:type>
+            <maml:name>Int32</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>ThrottleLimit</maml:name>
+          <maml:description>
+            <maml:para>How many parts -PartSize gives are encoded at once. Defaults to 1. It never changes the output.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">Int32</command:parameterValue>
+          <dev:type>
+            <maml:name>Int32</maml:name>
             <maml:uri />
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
@@ -74127,6 +74238,32 @@ nesting accepted (the engine default is 256).</maml:para>
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
       </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>PartSize</maml:name>
+        <maml:description>
+          <maml:para>For Xz and Zstandard: encodes the data in independent parts of this many bytes, from 64 KB to 1 GB, so -ThrottleLimit
+threads can encode them at once. The output depends only on the input, the level and this size, never on
+-ThrottleLimit. Without it the data is encoded as one part on one thread.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">Int32</command:parameterValue>
+        <dev:type>
+          <maml:name>Int32</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>ThrottleLimit</maml:name>
+        <maml:description>
+          <maml:para>How many parts -PartSize gives are encoded at once. Defaults to 1. It never changes the output.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">Int32</command:parameterValue>
+        <dev:type>
+          <maml:name>Int32</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
     </command:parameters>
     <command:inputTypes>
       <command:inputType>
@@ -74157,6 +74294,13 @@ nesting accepted (the engine default is 256).</maml:para>
         <maml:title>Compress text to gzip bytes and a file to Zstandard.</maml:title>
         <dev:code>$bytes = ConvertTo-OfficeCompressedData -InputObject 'hello' -Method GZip
             ConvertTo-OfficeCompressedData -LiteralPath ./data.json -DestinationPath ./data.json.zst -Method Zstandard</dev:code>
+        <dev:remarks>
+          <maml:para></maml:para>
+        </dev:remarks>
+      </command:example>
+      <command:example>
+        <maml:title>Compress a large file to xz on eight threads, in 16 MB parts.</maml:title>
+        <dev:code>ConvertTo-OfficeCompressedData -LiteralPath ./dump.sql -DestinationPath ./dump.sql.xz -Method Xz -PartSize 16MB -ThrottleLimit 8</dev:code>
         <dev:remarks>
           <maml:para></maml:para>
         </dev:remarks>
