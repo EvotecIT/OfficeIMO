@@ -195,7 +195,9 @@ namespace OfficeIMO.Word {
                 IsListItem = paragraph.IsListItem,
                 IsOrderedList = ResolveOrderedList(paragraph),
                 ListLevel = paragraph.ListItemLevel,
-                CounterFormat = hasListMarker ? listMarker.Info.NumberFormat : null,
+                CounterFormat = hasListMarker
+                    ? WordDocumentTraversal.EffectiveCounterFormat(listMarker.Info.NumberFormat, listMarker.Info.LegalNumbering)
+                    : null,
                 CounterPattern = hasListMarker ? listMarker.Info.LevelText : null,
                 CounterSeparator = hasListMarker ? listMarker.Info.LevelSuffix : null,
                 ListMarker = hasListMarker ? listMarker.Marker : null,

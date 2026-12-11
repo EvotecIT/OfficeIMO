@@ -27,8 +27,11 @@ public enum OdtLabelSpacing {
 public sealed partial class OdtList {
     private static readonly XNamespace Text = OdfNamespaces.Text;
     private static readonly XNamespace Style = OdfNamespaces.Style;
-    private int Depth => _element.Ancestors(Text + "list").Count() + 1;
-    internal string? StyleName => _element.AncestorsAndSelf(Text + "list")
+    internal static IEnumerable<XElement> ContainingLists(XElement element) => element.AncestorsAndSelf()
+        .TakeWhile(parent => parent.Name != OdfNamespaces.Table + "table-cell")
+        .Where(parent => parent.Name == Text + "list");
+    private int Depth => ContainingLists(_element).Count();
+    internal string? StyleName => ContainingLists(_element)
         .Attributes(Text + "style-name").FirstOrDefault()?.Value;
     internal XElement? Level => OdfListStyleStore.FindLevel(
         OdfListStyleStore.Resolve(_document, StyleName, _document.GetPartPath(_element)), Depth);
@@ -69,7 +72,7 @@ public sealed partial class OdtList {
         var style = OdfListStyleStore.Resolve(_document, name, part)!;
         var level = style.Elements().Single();
         if (original != null) {
-            var replaced = OdfListStyleStore.FindLevel(original, depth);
+            var replaced = OdfListStyleStore.FindLevel(original, depth, exact: true);
             style.Add(original.Elements().Where(child => child != replaced));
         }
         level.SetAttributeValue(Style + "num-format", token);

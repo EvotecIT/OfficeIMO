@@ -63,7 +63,7 @@ public sealed class OdtListItem {
     /// <summary>Adds a list nested one level below this item, after its paragraphs.</summary>
     /// <param name="ordered">True for a numbered list; false for bullets.</param>
     public OdtList AddList(bool ordered = false) {
-        int level = _element.Ancestors(OdfNamespaces.Text + "list").Count() + 1;
+        int level = OdtList.ContainingLists(_element).Count() + 1;
         string styleName = OdfListStyleStore.Create(_document, ordered, listLevel: Math.Min(10, level));
         var list = new XElement(OdfNamespaces.Text + "list", new XAttribute(OdfNamespaces.Text + "style-name", styleName));
         _element.Add(list);

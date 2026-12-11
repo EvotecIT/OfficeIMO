@@ -3,6 +3,11 @@ using OfficeIMO.OpenDocument;
 namespace OfficeIMO.Word.OpenDocument;
 
 public static partial class WordOpenDocumentConversionExtensions {
+    private static System.Text.RegularExpressions.Match? SingleCounter(string pattern, string marker) {
+        var token = System.Text.RegularExpressions.Regex.Match(pattern, "%CurrentLevel|%[0-9]+");
+        return (token.Value == marker || token.Value == "%CurrentLevel") && !token.NextMatch().Success ? token : null;
+    }
+
     /// <summary>
     /// Writes consecutive Word list paragraphs as ODT lists, nesting a deeper item inside the item before it. A
     /// change between bullets and numbers at a level, or an ordered counter that starts again, begins a new list, which
@@ -71,13 +76,13 @@ public static partial class WordOpenDocumentConversionExtensions {
             };
             string pattern = paragraph.CounterPattern ?? string.Empty;
             string marker = "%" + (level + 1).ToString(System.Globalization.CultureInfo.InvariantCulture);
-            int position = pattern.IndexOf(marker, StringComparison.Ordinal);
-            if (format == null || position < 0 || pattern.Remove(position, marker.Length).Contains("%")) {
+            var token = SingleCounter(pattern, marker);
+            if (format == null || token == null) {
                 _report.Add("list-numbering", OdfConversionMappingStatus.Approximated, 1,
                     "The Word counter format or composite pattern was replaced with decimal numbering.");
                 return;
             }
-            list.SetNumbering(format.Value, pattern.Substring(0, position), pattern.Substring(position + marker.Length),
+            list.SetNumbering(format.Value, pattern.Substring(0, token.Index), pattern.Substring(token.Index + token.Length),
                 paragraph.CounterSeparator switch {
                     WordListLevelSuffix.Space => OdtLabelSpacing.Space,
                     WordListLevelSuffix.Nothing => OdtLabelSpacing.Nothing,

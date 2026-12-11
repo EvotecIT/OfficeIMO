@@ -29,17 +29,18 @@ namespace OfficeIMO.Word {
             Append(pattern.Substring(consumed));
             return marker.ToString();
 
-            // Legal labels use Arabic references; decimalZero retains its existing Arabic padding.
-            // The none format keeps its own visibility semantics rather than becoming a number.
-            WordNumberFormat? EffectiveFormat(WordNumberFormat? format) =>
-                legalNumbering && format != WordNumberFormat.DecimalZero && format != WordNumberFormat.None
-                    ? WordNumberFormat.Decimal : format;
+            WordNumberFormat? EffectiveFormat(WordNumberFormat? format) => EffectiveCounterFormat(format, legalNumbering);
 
             void Append(string value) {
                 if (value.Length > MaximumListMarkerLength - marker.Length) throw ListMarkerLengthExceeded();
                 marker.Append(value);
             }
         }
+
+        // Legal numbering preserves decimal padding and hidden counters.
+        internal static WordNumberFormat? EffectiveCounterFormat(WordNumberFormat? format, bool legalNumbering) =>
+            legalNumbering && format != WordNumberFormat.DecimalZero && format != WordNumberFormat.None
+                ? WordNumberFormat.Decimal : format;
 
         private static InvalidDataException ListMarkerLengthExceeded() =>
             new("Word list marker exceeds the supported length of 4096 characters.");

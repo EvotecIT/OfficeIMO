@@ -49,10 +49,21 @@ internal static class OdfListStyleStore {
         return style;
     }
 
-    internal static XElement? FindLevel(XElement? style, int level) =>
-        style?.Elements().FirstOrDefault(element =>
-            int.TryParse((string?)element.Attribute(OdfNamespaces.Text + "level"), NumberStyles.Integer,
-                CultureInfo.InvariantCulture, out int definedLevel) && definedLevel == level);
+    internal static XElement? FindLevel(XElement? style, int level, bool exact = false) {
+        if (style == null) return null;
+        XElement? fallback = null;
+        int closest = 0;
+        foreach (var element in style.Elements()) {
+            if (!int.TryParse((string?)element.Attribute(OdfNamespaces.Text + "level"), NumberStyles.Integer,
+                    CultureInfo.InvariantCulture, out int definedLevel)) continue;
+            if (definedLevel == level) return element;
+            if (!exact && definedLevel > closest && definedLevel < level) {
+                closest = definedLevel;
+                fallback = element;
+            }
+        }
+        return fallback;
+    }
 
     private static XElement? Find(OdfDocument document, string partPath, XName containerName, string styleName) {
         XElement? container = document.GetXml(partPath).Root?.Element(containerName);
