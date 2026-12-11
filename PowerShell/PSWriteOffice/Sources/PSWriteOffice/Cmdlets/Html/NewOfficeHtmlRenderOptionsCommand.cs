@@ -19,8 +19,6 @@ namespace PSWriteOffice.Cmdlets.Html;
 public sealed class NewOfficeHtmlRenderOptionsCommand : OfficeImageOptionsCommandBase<HtmlRenderOptions> {
     /// <summary>HTML render mode.</summary>
     [Parameter(ParameterSetName = "Default")] public HtmlRenderMode? Mode { get; set; }
-    /// <summary>Fidelity policy for unsupported content.</summary>
-    [Parameter] public HtmlRenderFidelityPolicy? FidelityPolicy { get; set; }
     /// <summary>Viewport width in CSS pixels.</summary>
     [Parameter, OfficeLengthTransformation] public OfficeLength? ViewportWidth { get; set; }
     /// <summary>Optional viewport height in CSS pixels.</summary>
@@ -53,7 +51,6 @@ public sealed class NewOfficeHtmlRenderOptionsCommand : OfficeImageOptionsComman
         var options = new HtmlRenderOptions();
         ApplyCommon(options);
         if (Mode.HasValue) options.Mode = Mode.Value;
-        if (FidelityPolicy.HasValue) options.FidelityPolicy = FidelityPolicy.Value;
         if (ViewportWidth.HasValue) options.ViewportWidth = ViewportWidth.Value.ToPixels();
         if (ViewportHeight.HasValue) options.ViewportHeight = ViewportHeight.Value.ToPixels();
         if (PageSize.HasValue) options.PageSize = PageSize.Value;
@@ -62,7 +59,7 @@ public sealed class NewOfficeHtmlRenderOptionsCommand : OfficeImageOptionsComman
         if (DefaultSize.HasValue) options.DefaultFontSize = DefaultSize.Value.ToPixels();
         if (DefaultLineHeight.HasValue) options.DefaultLineHeight = DefaultLineHeight.Value;
         if (!string.IsNullOrWhiteSpace(BaseUri)) options.BaseUri = HtmlOptionsCommandUtilities.NormalizeBaseUri(SessionState, BaseUri!);
-        if (MaxPageCount.HasValue) options.MaxPageCount = MaxPageCount.Value;
+        if (MaxPageCount.HasValue) options.MaxPages = MaxPageCount.Value;
         if (MaxInputCharacters.HasValue) options.MaxInputCharacters = MaxInputCharacters.Value;
         if (MaxHtmlNodes.HasValue) options.MaxHtmlNodes = MaxHtmlNodes.Value;
         if (MaxTotalResourceBytes.HasValue) options.MaxTotalResourceBytes = MaxTotalResourceBytes.Value;

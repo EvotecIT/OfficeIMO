@@ -199,6 +199,9 @@ public class OfficeImageExportOptions : OfficeOutputOptions {
         return target;
     }
 
+    /// <summary>Copies the shared image-export settings to options of another type, such as a chart inside the document.</summary>
+    internal T CopySharedImageExportOptionsTo<T>(T target) where T : OfficeImageExportOptions => CopyImageExportOptionsTo(target);
+
     /// <summary>
     /// Creates the detached, validated copy one image export works on. The caller's options are never changed.
     /// </summary>

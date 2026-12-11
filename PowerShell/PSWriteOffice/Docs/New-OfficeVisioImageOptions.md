@@ -11,7 +11,7 @@ Creates discoverable page and rendering settings for Export-OfficeDocumentImage 
 ## SYNTAX
 ### Options (Default)
 ```powershell
-New-OfficeVisioImageOptions [-NoText] [-NoStencilArtwork] [-NoConnectorLabels] [-NoConnectorLabelOverlapResolution] [-Supersampling <Int32>] [-IncludeSvgXmlDeclaration] [-FontPath <string>] [-Font <string>] [-FontCollectionIndex <Int32>] [-MaximumOutputWidth <Int32>] [-MaximumOutputHeight <Int32>] [-MaximumRasterPixelCount <Int64>] [-RasterOverflowBehavior <OfficeRasterOverflowBehavior>] [-MaximumOutputCount <Int32>] [-MaximumTotalRasterPixelCount <Int64>] [-MaximumTotalEncodedBytes <Int64>] [-RenderTimeoutSeconds <Double>] [-MaximumDegreeOfParallelism <Int32>] [-TextShapingLanguage <string>] [<CommonParameters>]
+New-OfficeVisioImageOptions [-Content <VisioImageContent>] [-NoConnectorLabelOverlapResolution] [-Supersampling <Int32>] [-IncludeSvgXmlDeclaration] [-FontPath <string>] [-Font <string>] [-MaximumOutputWidth <Int32>] [-MaximumOutputHeight <Int32>] [-MaximumRasterPixelCount <Int64>] [-RasterOverflowBehavior <OfficeRasterOverflowBehavior>] [-MaximumOutputCount <Int32>] [-MaximumTotalRasterPixelCount <Int64>] [-MaximumTotalEncodedBytes <Int64>] [-RenderTimeoutSeconds <Double>] [-MaximumDegreeOfParallelism <Int32>] [-TextShapingLanguage <string>] [-LossPolicy <OfficeLossPolicy>] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -21,15 +21,31 @@ Creates discoverable page and rendering settings for Export-OfficeDocumentImage 
 
 ### EXAMPLE 1
 ```powershell
-$options = New-OfficeVisioImageOptions -Font Arial -NoConnectorLabels
+$options = New-OfficeVisioImageOptions -FontPath ./Fonts/Inter.ttf -Font Inter -Content ShapeText, StencilArtwork
 Export-OfficeDocumentImage -Path ./Diagram.vsdx -Page 1 -Format Svg -OutputDirectory ./Preview -Options $options
 ```
 
 
 ## PARAMETERS
 
+### -Content
+Diagram parts to draw: ShapeText, ConnectorLabels and StencilArtwork. Defaults to All.
+
+```yaml
+Type: VisioImageContent
+Parameter Sets: Options
+Aliases: None
+Possible values: None, ShapeText, ConnectorLabels, StencilArtwork, All
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
 ### -Font
-Font face name used for text rendering.
+Family name for the FontPath face; shapes that name this family use it directly. Defaults to the file name.
 
 ```yaml
 Type: String
@@ -44,24 +60,8 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
-### -FontCollectionIndex
-Face index within a font collection.
-
-```yaml
-Type: Int32
-Parameter Sets: Options
-Aliases: None
-Possible values:
-
-Required: False
-Position: named
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
 ### -FontPath
-Literal font file used for text rendering.
+Literal TrueType or OpenType font file used for text the diagram's own fonts do not cover.
 
 ```yaml
 Type: String
@@ -84,6 +84,22 @@ Type: SwitchParameter
 Parameter Sets: Options
 Aliases: None
 Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -LossPolicy
+Report (default) returns content that cannot be drawn exactly as diagnostics; Fail rejects the export instead.
+
+```yaml
+Type: OfficeLossPolicy
+Parameter Sets: Options
+Aliases: None
+Possible values: Report, Fail
 
 Required: False
 Position: named
@@ -206,54 +222,6 @@ Accept wildcard characters: False
 
 ### -NoConnectorLabelOverlapResolution
 Resolve connector-label overlaps.
-
-```yaml
-Type: SwitchParameter
-Parameter Sets: Options
-Aliases: None
-Possible values:
-
-Required: False
-Position: named
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
-### -NoConnectorLabels
-Render connector labels.
-
-```yaml
-Type: SwitchParameter
-Parameter Sets: Options
-Aliases: None
-Possible values:
-
-Required: False
-Position: named
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
-### -NoStencilArtwork
-Render supported stencil artwork.
-
-```yaml
-Type: SwitchParameter
-Parameter Sets: Options
-Aliases: None
-Possible values:
-
-Required: False
-Position: named
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
-### -NoText
-Render page text.
 
 ```yaml
 Type: SwitchParameter

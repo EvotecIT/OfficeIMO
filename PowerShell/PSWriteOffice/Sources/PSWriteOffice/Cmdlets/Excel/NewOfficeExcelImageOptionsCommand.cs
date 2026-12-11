@@ -1,12 +1,7 @@
-using System.Collections;
-using System.Globalization;
 using System.Management.Automation;
-using System.Security;
 using OfficeIMO;
 using OfficeIMO.Excel;
-using PSWriteOffice.Foundation;
-using PSWriteOffice.Services;
-using PSWriteOffice.Services.Excel;
+using PSWriteOffice.Cmdlets.Imaging;
 using OfficeIMO.Drawing;
 
 namespace PSWriteOffice.Cmdlets.Excel;
@@ -20,99 +15,42 @@ namespace PSWriteOffice.Cmdlets.Excel;
 /// </example>
 /// <example>
 /// <summary>Render dashboard sheets for a status page</summary>
-/// <code>$image = New-OfficeExcelImageOptions -IncludeCharts -IncludeImages -IncludeConditionalFormatting
+/// <code>$image = New-OfficeExcelImageOptions -Content Charts, Images, ConditionalFormatting
 /// Export-OfficeDocumentImage -Path .\Reports\Operations.xlsx -Sheet Dashboard -OutputDirectory .\Site\Images -Scale 2 -Options $image</code>
 /// <para>Renders the dashboard at double scale with charts and images, so the PNG stays sharp when embedded in a web page.</para>
 /// </example>
+/// <example>
+/// <summary>Render print areas, split at manual page breaks, including hidden sheets</summary>
+/// <code>$image = New-OfficeExcelImageOptions -Scope PrintArea -PageBreaks Manual -HiddenContent Sheets
+/// Export-OfficeDocumentImage -Path .\Reports\Operations.xlsx -OutputDirectory .\Print -Options $image</code>
+/// </example>
 [Cmdlet(VerbsCommon.New, "OfficeExcelImageOptions", DefaultParameterSetName = "Default")]
-public sealed class NewOfficeExcelImageOptionsCommand : PSCmdlet {
+[OutputType(typeof(ExcelImageExportOptions))]
+public sealed class NewOfficeExcelImageOptionsCommand : OfficeImageOptionsCommandBase<ExcelImageExportOptions> {
     /// <summary>Renders worksheet gridlines; explicit false hides them.</summary>
     [Parameter(ParameterSetName = "Default")]
     public SwitchParameter ShowGridlines { get; set; }
 
-    /// <summary>Renders hidden rows and columns; explicit false omits them.</summary>
+    /// <summary>Worksheet parts to draw: Images, Charts, DrawingObjects, ConditionalFormatting, HyperlinkHints, CommentBodies and HeaderFooterWorkbookPath. Defaults to Default (all but comment bodies and the workbook path).</summary>
     [Parameter(ParameterSetName = "Default")]
-    public SwitchParameter IncludeHidden { get; set; }
+    public ExcelImageExportContent Content { get; set; }
 
-    /// <summary>Includes embedded worksheet images in the rendered output.</summary>
+    /// <summary>Hidden content to render: RowsAndColumns, Sheets or All. Defaults to None.</summary>
     [Parameter(ParameterSetName = "Default")]
-    public SwitchParameter IncludeImages { get; set; }
+    public ExcelHiddenContent HiddenContent { get; set; }
 
-    /// <summary>Includes charts in the rendered output; explicit false omits them.</summary>
+    /// <summary>What each sheet image covers: UsedRange (default) or PrintArea. Export-OfficeDocumentImage -Range selects a range.</summary>
     [Parameter(ParameterSetName = "Default")]
-    public SwitchParameter IncludeCharts { get; set; }
+    public ExcelImageExportScope? Scope { get; set; }
 
-    /// <summary>Includes worksheet drawing objects in the rendered output.</summary>
+    /// <summary>Manual splits each sheet into separate images at its manual page breaks. Defaults to None.</summary>
     [Parameter(ParameterSetName = "Default")]
-    public SwitchParameter IncludeDrawingObjects { get; set; }
-
-    /// <summary>Evaluates supported conditional formatting during rendering; explicit false disables it.</summary>
-    [Parameter(ParameterSetName = "Default")]
-    public SwitchParameter IncludeConditionalFormatting { get; set; }
-
-    /// <summary>Renders hyperlink hints in worksheet snapshots.</summary>
-    [Parameter(ParameterSetName = "Default")]
-    public SwitchParameter ShowHyperlinkHints { get; set; }
-
-    /// <summary>Renders comment text rather than only comment indicators.</summary>
-    [Parameter(ParameterSetName = "Default")]
-    public SwitchParameter ShowCommentBodies { get; set; }
+    public ExcelImageExportPageBreaks? PageBreaks { get; set; }
 
     /// <summary>Maximum worksheet cells materialized for one visual snapshot.</summary>
     [Parameter(ParameterSetName = "Default")]
+    [ValidateRange(1, int.MaxValue)]
     public int? MaximumRenderedCells { get; set; }
-
-    /// <summary>Maximum output width in pixels.</summary>
-    [Parameter(ParameterSetName = "Default")]
-    public int? MaximumOutputWidth { get; set; }
-
-    /// <summary>Maximum output height in pixels.</summary>
-    [Parameter(ParameterSetName = "Default")]
-    public int? MaximumOutputHeight { get; set; }
-
-    /// <summary>Maximum pixel count allocated for one raster image.</summary>
-    [Parameter(ParameterSetName = "Default")]
-    public long? MaximumRasterPixelCount { get; set; }
-
-    /// <summary>Native policy when the requested raster exceeds its pixel budget.</summary>
-    [Parameter(ParameterSetName = "Default")]
-    public OfficeRasterOverflowBehavior? RasterOverflowBehavior { get; set; }
-
-    /// <summary>Maximum number of images produced by one batch operation.</summary>
-    [Parameter(ParameterSetName = "Default")]
-    public int? MaximumOutputCount { get; set; }
-
-    /// <summary>Maximum aggregate raster pixels in one batch.</summary>
-    [Parameter(ParameterSetName = "Default")]
-    public long? MaximumTotalRasterPixelCount { get; set; }
-
-    /// <summary>Maximum aggregate encoded image bytes in one batch.</summary>
-    [Parameter(ParameterSetName = "Default")]
-    public long? MaximumTotalEncodedBytes { get; set; }
-
-    /// <summary>Render timeout in seconds; omission retains the native timeout.</summary>
-    [Parameter(ParameterSetName = "Default")]
-    public double? RenderTimeoutSeconds { get; set; }
-
-    /// <summary>Maximum concurrent render workers; omission retains the native limit.</summary>
-    [Parameter(ParameterSetName = "Default")]
-    public int? MaximumDegreeOfParallelism { get; set; }
-
-    /// <summary>Language tag used for native text shaping.</summary>
-    [Parameter(ParameterSetName = "Default")]
-    public string? TextShapingLanguage { get; set; }
-
-    /// <summary>Includes hidden worksheets when no explicit sheet selection is supplied.</summary>
-    [Parameter(ParameterSetName = "Default")]
-    public SwitchParameter IncludeHiddenSheets { get; set; }
-
-    /// <summary>Honor worksheet print areas.</summary>
-    [Parameter(ParameterSetName = "Default")]
-    public SwitchParameter UseWorksheetPrintAreas { get; set; }
-
-    /// <summary>Creates separate images at worksheet manual page breaks.</summary>
-    [Parameter(ParameterSetName = "Default")]
-    public SwitchParameter SplitWorksheetsByManualPageBreaks { get; set; }
 
     /// <summary>Chart handling: Strict (default) skips charts with formatting that cannot be drawn exactly; BestEffort draws the closest approximation and reports chart-approximation warnings.</summary>
     [Parameter(ParameterSetName = "Default")]
@@ -121,30 +59,14 @@ public sealed class NewOfficeExcelImageOptionsCommand : PSCmdlet {
     /// <inheritdoc />
     protected override void ProcessRecord() {
         var options = new ExcelImageExportOptions();
-        if (MyInvocation.BoundParameters.ContainsKey(nameof(ShowGridlines))) options.ShowGridlines = ShowGridlines;
-        if (MyInvocation.BoundParameters.ContainsKey(nameof(IncludeHidden))) options.IncludeHidden = IncludeHidden;
-        if (MyInvocation.BoundParameters.ContainsKey(nameof(IncludeImages))) options.IncludeImages = IncludeImages;
-        if (MyInvocation.BoundParameters.ContainsKey(nameof(IncludeCharts))) options.IncludeCharts = IncludeCharts;
-        if (MyInvocation.BoundParameters.ContainsKey(nameof(IncludeDrawingObjects))) options.IncludeDrawingObjects = IncludeDrawingObjects;
-        if (MyInvocation.BoundParameters.ContainsKey(nameof(IncludeConditionalFormatting))) options.IncludeConditionalFormatting = IncludeConditionalFormatting;
-        if (MyInvocation.BoundParameters.ContainsKey(nameof(ShowHyperlinkHints))) options.ShowHyperlinkHints = ShowHyperlinkHints;
-        if (MyInvocation.BoundParameters.ContainsKey(nameof(ShowCommentBodies))) options.ShowCommentBodies = ShowCommentBodies;
-        if (MaximumRenderedCells.HasValue) options.MaximumRenderedCells = MaximumRenderedCells.Value;
-        if (MaximumOutputWidth.HasValue) options.MaximumOutputWidth = MaximumOutputWidth.Value;
-        if (MaximumOutputHeight.HasValue) options.MaximumOutputHeight = MaximumOutputHeight.Value;
-        if (MaximumRasterPixelCount.HasValue) options.MaximumRasterPixels = MaximumRasterPixelCount.Value;
-        if (RasterOverflowBehavior.HasValue) options.RasterOverflowBehavior = RasterOverflowBehavior.Value;
-        if (MaximumOutputCount.HasValue) options.MaximumOutputCount = MaximumOutputCount.Value;
-        if (MaximumTotalRasterPixelCount.HasValue) options.MaximumTotalRasterPixels = MaximumTotalRasterPixelCount.Value;
-        if (MaximumTotalEncodedBytes.HasValue) options.MaximumTotalEncodedBytes = MaximumTotalEncodedBytes.Value;
-        if (RenderTimeoutSeconds.HasValue) options.RenderTimeout = TimeSpan.FromSeconds(RenderTimeoutSeconds.Value);
-        if (MaximumDegreeOfParallelism.HasValue) options.MaximumDegreeOfParallelism = MaximumDegreeOfParallelism.Value;
-        if (MyInvocation.BoundParameters.ContainsKey(nameof(TextShapingLanguage))) options.TextShapingLanguage = TextShapingLanguage;
-        if (MyInvocation.BoundParameters.ContainsKey(nameof(IncludeHiddenSheets))) options.IncludeHiddenSheets = IncludeHiddenSheets;
-        if (MyInvocation.BoundParameters.ContainsKey(nameof(UseWorksheetPrintAreas))) options.UsePrintArea = UseWorksheetPrintAreas;
-        if (MyInvocation.BoundParameters.ContainsKey(nameof(SplitWorksheetsByManualPageBreaks))) options.SplitByManualPageBreaks = SplitWorksheetsByManualPageBreaks;
+        ApplyCommon(options);
+        if (IsBound(nameof(ShowGridlines))) options.Gridlines = ShowGridlines.IsPresent ? ExcelImageExportOptions.DefaultGridlineColor : null;
+        if (IsBound(nameof(Content))) options.Content = Content;
+        if (IsBound(nameof(HiddenContent))) options.HiddenContent = HiddenContent;
+        if (Scope.HasValue) options.Scope = Scope.Value;
+        if (PageBreaks.HasValue) options.PageBreaks = PageBreaks.Value;
+        if (MaximumRenderedCells.HasValue) options.MaxRenderedCells = MaximumRenderedCells.Value;
         if (ChartFidelity.HasValue) options.ChartRendering.Fidelity = ChartFidelity.Value;
         WriteObject(options);
     }
-
 }
