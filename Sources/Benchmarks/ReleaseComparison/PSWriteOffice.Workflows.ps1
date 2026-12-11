@@ -3,8 +3,8 @@
 Times PSWriteOffice workflows that exist in both the checkout and a published release.
 
 .DESCRIPTION
-Run it once per module version, each in its own pwsh process, because the two versions load different OfficeIMO
-assemblies. Each lane runs its warm-up iterations, then its measured iterations, and reports the mean, median and
+Run each lane in its own pwsh process for each module version (-Lane), because the two versions load different
+OfficeIMO assemblies and because a lane's cost depends on what earlier lanes left on the heap and in caches. Each lane runs its warm-up iterations, then its measured iterations, and reports the mean, median and
 standard deviation of the time and the mean managed allocation per operation (GC.GetTotalAllocatedBytes, which
 includes the PowerShell pipeline the cmdlets run in). Every lane also prints an observation read back from its
 output through the file format itself, so the two versions can be checked for doing the same work first:
@@ -75,7 +75,7 @@ $lanes = [ordered]@{
     'WordReport' = @{
         Run = {
             param($path)
-            New-OfficeWord -Path $path -Content {
+            New-OfficeWord -Path $path -Force -Content {
                 foreach ($section in 0..49) {
                     Add-OfficeWordHeading -Text ('Section ' + $section) -Level Heading1
                     foreach ($paragraph in 0..3) { Add-OfficeWordParagraph -Text ('Paragraph ' + $paragraph + ' reports that Contoso revenue grew in the northern region.') }
@@ -92,7 +92,7 @@ $lanes = [ordered]@{
     'PowerPointDeck' = @{
         Run = {
             param($path)
-            New-OfficePowerPoint -Path $path -Content {
+            New-OfficePowerPoint -Path $path -Force -Content {
                 foreach ($index in 0..19) {
                     Add-OfficePowerPointSlide -Title ('Contoso review ' + $index) -Content {
                         Add-OfficePowerPointTextBox -Text ('Paragraph ' + $index + ' reports that Contoso revenue grew.')
@@ -112,7 +112,7 @@ $lanes = [ordered]@{
     'MarkdownReport' = @{
         Run = {
             param($path)
-            New-OfficeMarkdown -Path $path -Content {
+            New-OfficeMarkdown -Path $path -Force -Content {
                 foreach ($section in 0..49) {
                     Add-OfficeMarkdownHeading -Text ('Section ' + $section) -Level 2
                     Add-OfficeMarkdownParagraph -Text ('Contoso revenue grew in section ' + $section + '.')
