@@ -36,7 +36,7 @@ public sealed class ImportedMobiWorkflowTests {
         using var directory = new TemporaryOutputDirectory();
         string output = Path.Combine(directory.Path, "book.pdf");
         await File.WriteAllTextAsync(output, "Existing destination");
-        var html = new HtmlPdfExportOptions { FailOnLoss = true };
+        var html = new HtmlPdfExportOptions { LossPolicy = OfficeLossPolicy.Fail };
         html.ResourcePolicy.AllowEmbeddedPackageResources = false;
 
         OfficeConversionException error = await Assert.ThrowsAsync<OfficeConversionException>(() =>

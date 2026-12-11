@@ -135,8 +135,12 @@ internal static class PdfPrintJobComposer {
         WrapRasterSheets(plan.Sheets, sheet => {
             var drawing = new OfficeDrawing(sheet.PaperSize.Width.ToPoints(), sheet.PaperSize.Height.ToPoints());
             foreach (PdfPrintPlacement placement in sheet.Placements) {
-                PdfPageRenderResult page = document.Render.PrintPage(placement.PageNumber,
-                    new PdfPagePrintOptions { Dpi = dpi, PageScale = placement.Scale, MaximumPixels = maximumPixels, MaximumOutputBytes = maximumBytes }, token);
+                PdfImageExportOptions print = PdfImageExportOptions.ForPrint();
+                print.Scale = dpi / 96D * placement.Scale;
+                print.MaxRasterPixels = maximumPixels;
+                print.MaxOutputBytes = maximumBytes;
+                print.PageSelector = OfficePageSelector.Parse(placement.PageNumber.ToString(System.Globalization.CultureInfo.InvariantCulture));
+                PdfPageRenderResult page = document.Render.Pages(print, token)[0];
                 byte[] png = page.Bytes ?? throw new InvalidOperationException("The source page did not produce printable pixels.");
                 diagnostics.AddRange(page.Diagnostics);
                 drawing.AddClippedImage(png, "image/png",

@@ -49,15 +49,16 @@ public sealed partial class OfficeWorkflowRunner : IOfficeOutputWorkflowRunner {
             failureStage = WorkflowFailureStage.Operation;
 
             var options = new PdfImageExportOptions {
-                TargetDpi = validated.TargetDpi,
+                Scale = validated.Scale,
                 Format = validated.Format,
                 PageSelector = OfficePageSelector.Parse(PdfPageSelection.From(pageNumbers).ToString()),
                 RasterEncoding = validated.RasterEncoding,
-                ThumbnailMaxDimension = validated.MaximumDimension,
-                MaximumOutputCount = validated.MaximumPages,
-                MaximumTotalEncodedBytes = validated.Limits.MaximumOutputBytes
+                MaxOutputWidth = validated.MaximumDimension,
+                MaxOutputHeight = validated.MaximumDimension,
+                MaxOutputs = validated.MaximumPages,
+                MaxOutputBytes = validated.Limits.MaximumOutputBytes
             };
-            var exportProgress = new InlineProgress<OfficeImageExportProgress>(item => {
+            var exportProgress = new InlineProgress<OfficeProgress>(item => {
                 double fraction = pageNumbers.Length == 0 ? 0D : (double)item.CompletedCount / pageNumbers.Length;
                 Report(progress, validated.Id, "render", "Rendering selected PDF pages", 0.12D + fraction * 0.58D);
             });
@@ -201,8 +202,8 @@ public sealed partial class OfficeWorkflowRunner : IOfficeOutputWorkflowRunner {
             throw new ArgumentException("Output directory cannot be the source PDF path or one of its physical ancestors.", nameof(request));
         }
         if (!OfficeRuntimeCompatibility.IsDefined(request.Format)) throw new ArgumentOutOfRangeException(nameof(request.Format));
-        if (request.TargetDpi <= 0D || double.IsNaN(request.TargetDpi) || double.IsInfinity(request.TargetDpi)) {
-            throw new ArgumentOutOfRangeException(nameof(request.TargetDpi));
+        if (request.Scale <= 0D || double.IsNaN(request.Scale) || double.IsInfinity(request.Scale)) {
+            throw new ArgumentOutOfRangeException(nameof(request.Scale));
         }
         if (request.MaximumDimension is < 1) throw new ArgumentOutOfRangeException(nameof(request.MaximumDimension));
         if (request.MaximumPages < 1) throw new ArgumentOutOfRangeException(nameof(request.MaximumPages));
@@ -218,7 +219,7 @@ public sealed partial class OfficeWorkflowRunner : IOfficeOutputWorkflowRunner {
             pageSelector,
             request.Format,
             (request.RasterEncoding ?? throw new ArgumentException("Raster encoding settings cannot be null.", nameof(request))).Clone(),
-            request.TargetDpi,
+            request.Scale,
             request.MaximumDimension,
             request.MaximumPages,
             request.FileConflict,
@@ -262,7 +263,7 @@ public sealed partial class OfficeWorkflowRunner : IOfficeOutputWorkflowRunner {
         OfficePageSelector? PageSelector,
         OfficeImageExportFormat Format,
         OfficeRasterEncodingOptions RasterEncoding,
-        double TargetDpi,
+        double Scale,
         int? MaximumDimension,
         int MaximumPages,
         OfficeFileConflictPolicy FileConflict,

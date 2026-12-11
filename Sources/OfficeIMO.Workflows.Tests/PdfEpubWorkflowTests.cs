@@ -193,7 +193,7 @@ public sealed class PdfEpubWorkflowTests {
             AllowedPermissions = PdfStandardPermissions.Print
         }).Pdf;
         using PdfDocument view = PdfDocument.Load(protectedPdf, new PdfLoadOptions { Password = "reader" });
-        Assert.True(view.Render.DisplayPage(1).Succeeded);
+        Assert.True(view.Render.Pages(PdfImageExportOptions.ForDisplay())[0].Succeeded);
         using var files = new ConversionFiles(protectedPdf);
 
         OfficeWorkflowResult result = await files.RunAsync(new PdfEpubOptions { Layout = PdfEpubLayout.FixedLayout }, password: "reader");

@@ -92,8 +92,8 @@ public sealed class PdfPrintJob {
         document ??= PdfDocument.LoadOwned(_content);
         try {
             // The pixels stay in process, so they are not encoded to PNG and decoded again.
-            (raster, page) = document.Render.DisplayRaster(sheetNumber, new PdfPageDisplayOptions {
-                Scale = dpi / 72, MaximumPixels = maximumPixels, MaximumOutputBytes = 256L * 1024 * 1024
+            (raster, page) = document.Render.RenderRaster(sheetNumber, new PdfImageExportOptions {
+                Scale = dpi / 96D, MaxRasterPixels = maximumPixels, MaxOutputBytes = 256L * 1024 * 1024
             }, cancellationToken);
         } finally {
             lock (_idleDocuments) _idleDocuments.Push(document);
