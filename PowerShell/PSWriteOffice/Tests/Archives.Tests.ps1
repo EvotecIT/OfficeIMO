@@ -189,6 +189,16 @@ Describe 'Compressed data' {
         ConvertFrom-OfficeCompressedData @from | Should -Be $text
     }
 
+    It 'gives the same <Method> bytes for any -ThrottleLimit when -PartSize splits the data' -ForEach @(
+        @{ Method = 'Xz' }, @{ Method = 'Zstandard' }
+    ) {
+        $text = (1..40000 | ForEach-Object { "line $_ of the parts check" }) -join "`n"
+        $one = ConvertTo-OfficeCompressedData -InputObject $text -Method $Method -PartSize 64KB -ErrorAction Stop
+        $four = ConvertTo-OfficeCompressedData -InputObject $text -Method $Method -PartSize 64KB -ThrottleLimit 4 -ErrorAction Stop
+        [Convert]::ToBase64String($four) | Should -Be ([Convert]::ToBase64String($one))
+        ConvertFrom-OfficeCompressedData -InputObject $four -AsString -ErrorAction Stop | Should -Be $text
+    }
+
     It 'compresses and decompresses files' {
         $plain = Join-Path $TestDrive 'data.json'
         Set-Content -LiteralPath $plain -Value '{"a":1}' -NoNewline
