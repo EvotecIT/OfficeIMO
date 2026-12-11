@@ -5,6 +5,15 @@
 
 Run document jobs end to end in .NET: convert, print, assemble, protect, sign, redact and publish, with typed requests, limits, cancellation, conflict policies, atomic local output and validation of what was written. Writes through a storage provider can end `Unconfirmed` and can't guarantee atomic replacement or rollback. `OfficeIMO.Workflows` composes OfficeIMO's own engines and adds no document engine of its own, so Studio, the `officeimo` CLI, PSWriteOffice and your own services share the same job contract.
 
+## Inspect a report definition
+
+```csharp
+var report = OfficeIMO.Workflows.OfficeReportInspection.Inspect("RegionalSales.rdlc");
+Console.WriteLine(report.OutputCodes["Pdf"]);
+```
+
+This checks local RPT, RDL and RDLC inputs without running the report. Protected definitions return a finding. For binding and rendering use [OfficeIMO.Reporting](../OfficeIMO.Reporting/README.md).
+
 ## Install
 
 ```sh

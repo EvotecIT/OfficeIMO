@@ -427,6 +427,17 @@ internal static class OfficeImoToolCommands {
             ResultFormats = ["json", "text", "ndjson", "sarif"]
         },
         new() {
+            Id = "report",
+            Title = "Report definitions",
+            Summary = "Check per-output compilation of an RPT, RDL or RDLC definition without running it.",
+            Synopsis = "inspect <input>",
+            Run = static (args, _, output, error, token) => OfficeImoToolApp.WithWriterAsync(output, writer => Commands.ReportCommand.RunAsync(args, writer, error, token)),
+            Help = [Commands.ReportCommand.Usage],
+            Subcommands = new Dictionary<string, string> { ["inspect"] = "Read the report profile and output codes." },
+            InputFormats = static () => ["rpt", "rdl", "rdlc"],
+            ResultFormats = ["json"]
+        },
+        new() {
             Id = "hidden-data",
             Title = "Hidden data",
             Summary = "Find and remove metadata, comments, tracked changes, hidden content and active content before sharing a file.",

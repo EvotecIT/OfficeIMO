@@ -9,6 +9,16 @@ namespace OfficeIMO.Reporting.Tests;
 
 public sealed partial class CrystalReportProgramTests {
     [Fact]
+    public void ConstantFormulaValidatesTheRetainedDatabaseSlotWithoutReadingItsValue() {
+        byte[] Source(int ordinal) => DeclarativeDefinition(extraFormulas: Calculated("Fixed",
+            "ToText(1.005, 2)", CrystalSavedFieldType.String, false, true, [Reference("Items.Code", 0, ordinal)]));
+        var compiled = Compile(Source(0), promptLength: 16);
+        var scope = ReportScope.Root(new Dictionary<string, DataTable>(), CultureInfo.GetCultureInfo("en-US"), 1000);
+        Assert.Equal("1.01", compiled.ComputedFields[7].Expression!.Evaluate(scope, default));
+        Assert.Equal("CRYSTAL_DATA_UNSUPPORTED", Assert.Throws<ReportException>(() => Compile(Source(1), promptLength: 16)).Code);
+    }
+
+    [Fact]
     public void NumberTextRetainsSignificantDigitsInPrintedAmounts() {
         var formula = Calculated("Amount", "ToText({Items.Code}, 2)", CrystalSavedFieldType.String,
             false, true, [Reference("Items.Code", 0, 0)]);
@@ -21,11 +31,13 @@ public sealed partial class CrystalReportProgramTests {
         rows.Columns.Add("Items.Label", typeof(string));
         rows.Rows.Add(12345678901234.25d, "A");
         rows.Rows.Add(1234567890123456d, "B");
+        rows.Rows.Add(6000000000000002d, "C");
+        rows.Rows.Add(1.005d, "D");
         var options = new ReportRunOptions { Culture = CultureInfo.GetCultureInfo("en-US") };
         options.SetData("Records", rows);
         options.Parameters.Set("LanguageCode", 11d);
         var result = definition.Compile(ReportOutputs.Pdf).Prepare(options).Run();
-        Assert.Equal(new[] { "12,345,678,901,234.25", "1,234,567,890,123,456.00" },
+        Assert.Equal(new[] { "12,345,678,901,234.25", "1,234,567,890,123,456.00", "6,000,000,000,000,002.00", "1.01" },
             result.Pages.SelectMany(p => p.Items).OfType<PlacedReportText>().Select(t => t.Value));
     }
 

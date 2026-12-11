@@ -6,6 +6,13 @@ namespace OfficeIMO.Reporting;
 
 /// <summary>A report definition with no open data connections or active run state.</summary>
 public sealed class ReportDefinition {
+    internal static IReadOnlyList<ReportOutputs> AllOutputs { get; } =
+#if NET5_0_OR_GREATER
+        Enum.GetValues<ReportOutputs>();
+#else
+        (ReportOutputs[])Enum.GetValues(typeof(ReportOutputs));
+#endif
+
     internal const string CrystalPositionedProfile = "Crystal-Classic-PositionedBands";
     internal const ReportOutputs PaginatedOutputs =
         ReportOutputs.Pdf | ReportOutputs.LayoutXlsx | ReportOutputs.Png | ReportOutputs.FixedHtml;
@@ -48,7 +55,18 @@ public sealed class ReportDefinition {
         var names = new HashSet<string>(StringComparer.Ordinal);
         foreach (var field in dataset.Fields) {
             if (names.Add(field.Value)) {
-                table.Columns.Add(field.Value, dataset.FieldTypes?.TryGetValue(field.Key, out var type) == true ? type : typeof(object));
+                // Keep the input type set explicit for trimmed consumers. DataColumn needs member
+                // annotations that cannot travel through a dictionary of Type values.
+                var type = dataset.FieldTypes?.TryGetValue(field.Key, out var declared) == true ? declared : typeof(object);
+                table.Columns.Add(field.Value, type == typeof(short) ? typeof(short)
+                    : type == typeof(int) ? typeof(int)
+                    : type == typeof(double) ? typeof(double)
+                    : type == typeof(decimal) ? typeof(decimal)
+                    : type == typeof(DateTime) ? typeof(DateTime)
+                    : type == typeof(string) ? typeof(string)
+                    : type == typeof(bool) ? typeof(bool)
+                    : type == typeof(object) ? typeof(object)
+                    : throw new ReportException("REPORT_FIELD_TYPE", field.Key, "Unsupported input field type."));
             }
         }
         return table;
@@ -113,7 +131,7 @@ public sealed class ReportDefinition {
         IEnumerable<OfficeDiagnostic> Describe(ReportOutputs selected) =>
             DescribePresentationLoss(selected).Concat(children.SelectMany(child => child.DescribePresentationLoss(selected)));
 
-        var perOutput = Enum.GetValues(typeof(ReportOutputs)).Cast<ReportOutputs>()
+        var perOutput = AllOutputs
             .Where(output => output != 0 && (output & (output - 1)) == 0 && (outputs & output) != 0)
             .Select(output => (Output: output, Diagnostics: Describe(output).ToArray())).ToArray();
         return Describe(outputs).Select(diagnostic => new ReportAcceptedLoss(diagnostic, perOutput

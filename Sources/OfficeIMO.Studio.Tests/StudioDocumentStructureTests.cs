@@ -1,4 +1,7 @@
+using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Headless;
+using Avalonia.VisualTree;
 using OfficeIMO.Pdf;
 using OfficeIMO.Studio.Features.Editor;
 using OfficeIMO.Studio.Features.Shell;
@@ -9,6 +12,46 @@ using OfficeIMO.Studio.Infrastructure.Localization;
 namespace OfficeIMO.Studio.Tests;
 
 public sealed class StudioDocumentStructureTests {
+    [Fact]
+    public async Task ReportInspectionShowsDefinitionReadinessWithoutOpeningAPdf() {
+        string path = Path.Combine(AppContext.BaseDirectory, "Fixtures", "RegionalSales.rdlc");
+        using var session = TestAppBuilder.StartSession();
+        await session.Dispatch(async () => {
+            var services = ((App)Application.Current!).Services;
+            var window = new MainWindow(services) { Width = 1100, Height = 760 };
+            try {
+                window.Show();
+                var model = window.ViewModel;
+                model.FileDialogs = new RecordingFileDialogs { OpenFile = path };
+                var command = model.Commands["InspectReport"];
+                Assert.True(command.IsAvailable);
+                var operation = command.ExecuteAsync();
+                await TextEditingReviewTests.WaitUntilAsync(() => window.OwnedWindows.OfType<ReportInspectionDialog>().Any() || operation.IsCompleted);
+                var dialog = Assert.Single(window.OwnedWindows.OfType<ReportInspectionDialog>());
+                dialog.UpdateLayout();
+                var labels = dialog.GetVisualDescendants().OfType<SelectableTextBlock>().Select(block => block.Text).ToArray();
+                Assert.Contains("RDL-2016", labels);
+                Assert.Contains(services.Localizer.Get("Report.Compiled"), labels);
+                Assert.Contains(labels, label => label?.Contains(services.Localizer.Get("Report.TabularXlsx")) == true);
+                if (Environment.GetEnvironmentVariable("OFFICEIMO_STUDIO_VISUAL_OUTPUT") is { Length: > 0 } output) {
+                    Directory.CreateDirectory(output);
+                    using var frame = dialog.CaptureRenderedFrame();
+                    Assert.NotNull(frame);
+                    frame.Save(Path.Combine(output, "report-inspection.png"), Avalonia.Media.Imaging.PngBitmapEncoderOptions.Default);
+                }
+                var close = Assert.Single(dialog.GetVisualDescendants().OfType<Button>(), button => button.IsDefault);
+                close.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
+                await operation;
+                Assert.False(model.HasDocument);
+                Assert.Null(model.ErrorMessage);
+            } finally {
+                foreach (var dialog in window.OwnedWindows.ToArray()) dialog.Close();
+                window.Close();
+            }
+            return true;
+        }, CancellationToken.None);
+    }
+
     [Fact]
     public async Task OversizedAttachmentIsRejectedBeforeDocumentMutation() {
         string root = CreateRoot();

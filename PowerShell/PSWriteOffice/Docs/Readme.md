@@ -805,6 +805,9 @@ Returns project tasks as pipeline objects.
 ### [Get-OfficeProjectView](Get-OfficeProjectView.md)
 Captures a portable report from a current calculated schedule.
 
+### [Get-OfficeReportInfo](Get-OfficeReportInfo.md)
+Checks report definitions and returns compilation codes without running queries or reading saved rows.
+
 ### [Get-OfficeTomlNode](Get-OfficeTomlNode.md)
 Gets nodes of a live TOML document by path, as Path, Value, Node, Line and Column objects.
 

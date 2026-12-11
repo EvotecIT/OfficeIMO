@@ -169,6 +169,7 @@ public sealed class McpProtocolTests {
                 "officeimo_inspect",
                 "officeimo_inspect_email",
                 "officeimo_inspect_hidden_data",
+                "officeimo_inspect_report",
                 "officeimo_pdf",
                 "officeimo_pdf_assemble",
                 "officeimo_pdf_compare",
@@ -186,6 +187,16 @@ public sealed class McpProtocolTests {
             },
             tools.Select(tool => tool.Name).OrderBy(name => name, StringComparer.Ordinal).ToArray());
         Assert.Contains("untrusted data", client.ServerInstructions, StringComparison.Ordinal);
+
+        var inspection = await client.CallToolAsync("officeimo_inspect_report", new Dictionary<string, object?> {
+            ["path"] = Path.Combine(AppContext.BaseDirectory, "Fixtures", "RegionalSales.rdlc")
+        }, cancellationToken: timeout.Token);
+        Assert.False(inspection.IsError);
+        Assert.NotNull(inspection.StructuredContent);
+        var report = inspection.StructuredContent.Value;
+        Assert.Equal("REPORT_ESTATE_DEFINITION_COMPILED", report.GetProperty("outputCodes").GetProperty("Pdf").GetString());
+        Assert.Equal(2, report.GetProperty("features").GetProperty("Tablix").GetInt32());
+        Assert.DoesNotContain("RegionalSales", report.GetRawText(), StringComparison.Ordinal);
 
         CallToolResult result = await client.CallToolAsync(
             "officeimo_capabilities",

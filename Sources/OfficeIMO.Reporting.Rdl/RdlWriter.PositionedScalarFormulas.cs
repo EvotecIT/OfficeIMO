@@ -106,7 +106,7 @@ internal sealed partial class RdlWriter {
                 "(Function(number As Double, rounded As Double, culture As System.Globalization.CultureInfo) " +
                 $"If(number < 0R AndAlso rounded = 0R, (-1R).ToString({format}, culture).Replace((1R).ToString({format}, culture), (0R).ToString({format}, culture)), " +
                 $"rounded.ToString({format}, culture)))" +
-                $"(CDbl({value}), System.Math.Round(CDbl({value}), {places}, System.MidpointRounding.AwayFromZero), System.Globalization.CultureInfo.CurrentCulture)");
+                $"(CDbl({value}), If(System.Math.Truncate(CDbl({value})) = CDbl({value}), CDbl({value}), System.Math.Round(CDbl({value}), {places}, System.MidpointRounding.AwayFromZero)), System.Globalization.CultureInfo.CurrentCulture)");
         }
 
         string WriteIntegerText(ReportExpressionDefinition.IntegerNumberText number) {

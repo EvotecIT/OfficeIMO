@@ -88,6 +88,8 @@ internal sealed partial class CrystalLayoutReader {
         new CrystalLayoutReader(fields, compiled, resources, limits, cancellationToken, subreport, positionedSubreports, embeddedBand)
             .ReadLayout(data, defaultMarginTwips, usePortablePrinterFonts, compiled.VariableCount, defaultPaperTwips);
 
+    private bool _substitutesDeviceFonts;
+
     private ReportDefinition ReadLayout(byte[] data, int defaultMarginTwips, bool usePortablePrinterFonts, int variableCount,
         (int Width, int Height)? defaultPaperTwips) {
         var reader = new CrystalRecordReader(data);
@@ -117,7 +119,8 @@ internal sealed partial class CrystalLayoutReader {
                     Require(!printerDirectory && !hasPaperRectangle, "Printer settings order");
                     printerDirectory = true;
                     printer = CrystalPrinterSettings.Read(value, reader, Require, ReadString);
-                    Require(printer?.UsesDeviceFonts != true || usePortablePrinterFonts, "Printer device font substitution");
+                    _substitutesDeviceFonts = printer?.UsesDeviceFonts == true;
+                    Require(!_substitutesDeviceFonts || usePortablePrinterFonts, "Printer device font substitution");
                     break;
                 case 0x0066: // PageSetup
                     pageSetup = value;
@@ -355,6 +358,10 @@ internal sealed partial class CrystalLayoutReader {
             (false, true) => ("the authored Calibri detail text", "Details"),
             _ => (null, null)
         };
+        if (_substitutesDeviceFonts) {
+            fontUse = fontUse is null ? "printer device fonts" : fontUse + " and printer device fonts";
+            location = "Report";
+        }
         return fontUse is null ? null : new OfficeDiagnostic("CRYSTAL_PRINT_FONT_SUBSTITUTION", OfficeDiagnosticSeverity.Warning,
             "Standard page rendering uses a substitute for " + fontUse + ".", location,
             lossKind: OfficeConversionLossKind.Approximation);

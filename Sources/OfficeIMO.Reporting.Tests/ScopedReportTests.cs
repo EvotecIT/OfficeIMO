@@ -14,6 +14,13 @@ namespace OfficeIMO.Reporting.Tests;
 
 public sealed class ScopedReportTests {
     [Fact]
+    public void EmptyColumnMappingCannotCreateAnUnbindableTable() {
+        string xml = GetFixture().Replace("<DataField>Amount</DataField>", "<DataField/>");
+        using var source = new MemoryStream(Encoding.UTF8.GetBytes(xml));
+        Assert.Equal("RDL_DATA_FIELD", Assert.Throws<ReportException>(() => RdlReport.Load(source)).Code);
+    }
+
+    [Fact]
     public void ExactSummaryAddsEveryAcceptedIntegerType() {
         var sum = new OfficeIMO.Reporting.Model.ReportNumericSum();
         sum.Add(9007199254740993L, "Amount");

@@ -7449,4 +7449,34 @@ Opzione 2</value>
   <data name="Commands.Provenance.Description" xml:space="preserve">
     <value>Valuta i record di origine supportati e i risultati Unicode, rivedi la rimozione dei vettori selezionati ed esporta un report.</value>
   </data>
+  <data name="Commands.InspectReport.Title" xml:space="preserve">
+    <value>Esamina report</value>
+  </data>
+  <data name="Commands.InspectReport.Description" xml:space="preserve">
+    <value>Verifica una definizione locale RPT, RDL o RDLC senza eseguire il report.</value>
+  </data>
+  <data name="Report.Compiled" xml:space="preserve">
+    <value>Definizione compilata</value>
+  </data>
+  <data name="Report.Blocked" xml:space="preserve">
+    <value>Verifica necessaria</value>
+  </data>
+  <data name="Report.Protected" xml:space="preserve">
+    <value>Studio non può esaminare una definizione Crystal crittografata.</value>
+  </data>
+  <data name="Report.TabularXlsx" xml:space="preserve">
+    <value>XLSX tabellare</value>
+  </data>
+  <data name="Report.LayoutXlsx" xml:space="preserve">
+    <value>XLSX con layout di pagina</value>
+  </data>
+  <data name="Report.FixedHtml" xml:space="preserve">
+    <value>HTML fisso</value>
+  </data>
+  <data name="Report.FlowHtml" xml:space="preserve">
+    <value>HTML adattivo</value>
+  </data>
+  <data name="Report.Bindings" xml:space="preserve">
+    <value>Set di dati: {0}  ·  Parametri: {1}</value>
+  </data>
 </root>

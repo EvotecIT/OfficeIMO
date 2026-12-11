@@ -111,4 +111,8 @@
           Outputs="$(IntermediateOutputPath)OfficeCommandHints.json">
     <Exec Command="pwsh -NoProfile -NonInteractive -File &quot;$(MSBuildProjectDirectory)/../../Build/New-CommandHintResource.ps1&quot; -MapDirectory &quot;$(OfficeIMORoot)/Build/ApiMap/powershell&quot; -OutputPath &quot;$(IntermediateOutputPath)OfficeCommandHints.json&quot;" />
   </Target>
+  <ItemGroup>
+    <!-- Puts the PowerForge module loader in bin, so the source module imports after dotnet build. -->
+    <PackageReference Include="PowerForge.ModuleLoader" Version="3.0.203" PrivateAssets="all" />
+  </ItemGroup>
 </Project>

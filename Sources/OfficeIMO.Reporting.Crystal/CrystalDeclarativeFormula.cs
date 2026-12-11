@@ -332,7 +332,7 @@ internal sealed partial class CrystalDeclarativeFormula(string source, CrystalDe
             Expect(TokenKind.String, "#");
             Expect(TokenKind.Symbol, ")");
             return new Operand(CrystalSavedFieldType.String, input.RequiresDetailRows,
-                (scope, token) => input.Value(scope, token) is double value ? FormatDigits(value, "0", scope.Culture) : null, 1 + input.Depth, input.PrintUsage,
+                (scope, token) => input.Value(scope, token) is double value ? new System.Numerics.BigInteger(value).ToString("0", scope.Culture) : null, 1 + input.Depth, input.PrintUsage,
                 Definition: input.Definition is { } integer ? new ReportExpressionDefinition.IntegerNumberText(integer) : null);
 
             bool IsWord(string word) => _current.Kind == TokenKind.Word && _current.Text.Equals(word, StringComparison.OrdinalIgnoreCase);
@@ -348,17 +348,14 @@ internal sealed partial class CrystalDeclarativeFormula(string source, CrystalDe
 
         // Framework formats a Double with only 15 significant digits. Preserve whole numbers
         // exactly and use Core's portable decimal representation for the fractional case.
-        private static string FormatDigits(double value, string pattern, CultureInfo culture) {
-            if (value == Math.Truncate(value)) return new System.Numerics.BigInteger(value).ToString(pattern, culture);
-            var text = OfficeRoundTripNumberText.Format(value, CultureInfo.InvariantCulture);
-            return decimal.Parse(text, NumberStyles.Float, CultureInfo.InvariantCulture).ToString(pattern, culture);
-        }
-
         private static string FormatNumber(double value, CultureInfo culture, string name, int decimalPlaces) {
             Finite(value, name);
             string displayFormat = "N" + decimalPlaces.ToString(CultureInfo.InvariantCulture);
-            double rounded = Math.Round(value, decimalPlaces, MidpointRounding.AwayFromZero);
-            if (rounded != 0 || value >= 0) return FormatDigits(rounded, displayFormat, culture);
+            if (value == Math.Truncate(value)) return new System.Numerics.BigInteger(value).ToString(displayFormat, culture);
+            string text = OfficeRoundTripNumberText.Format(value, CultureInfo.InvariantCulture);
+            decimal amount = decimal.Parse(text, NumberStyles.Float, CultureInfo.InvariantCulture);
+            decimal rounded = Math.Round(amount, decimalPlaces, MidpointRounding.AwayFromZero);
+            if (rounded != 0 || value >= 0) return rounded.ToString(displayFormat, culture);
 
             // .NET Framework omits the sign when a nonzero negative rounds to zero.
             string zero = 0d.ToString(displayFormat, culture);

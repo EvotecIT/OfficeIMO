@@ -78,4 +78,7 @@
     <Using Include="OfficeIMO.Tests.Archives" />
     <Using Include="OfficeIMO.Archives" />
   </ItemGroup>
+  <ItemGroup>
+    <None Include="../OfficeIMO.Reporting.Tests/Fixtures/RegionalSales.rdlc" Link="Fixtures/RegionalSales.rdlc" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
 </Project>

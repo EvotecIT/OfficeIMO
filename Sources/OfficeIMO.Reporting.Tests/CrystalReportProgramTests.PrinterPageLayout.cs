@@ -143,6 +143,9 @@ public sealed partial class CrystalReportProgramTests {
         Assert.Contains("Printer device font substitution", error.Message);
         var definition = ReadPrinterPageLayout(1, 9, "", 11904, 16836, fontOption: 3, portableFonts: true);
         Assert.Null(definition.PrintDiagnostic);
+        Assert.Equal("CRYSTAL_PRINT_FONT_SUBSTITUTION", Assert.Throws<ReportException>(() => definition.Compile(ReportOutputs.Pdf)).Code);
+        var plan = definition.Compile(ReportOutputs.Pdf, OfficeConversionLossPolicy.Allow);
+        Assert.Equal("CRYSTAL_PRINT_FONT_SUBSTITUTION", Assert.Single(plan.Diagnostics).Code);
     }
 
     [Theory]

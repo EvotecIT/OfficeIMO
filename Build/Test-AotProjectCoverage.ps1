@@ -54,6 +54,22 @@ $nativeLibraries = @(
     }
 )
 $nativeWorkflowProfiles = @(
+    foreach ($name in @(
+        'OfficeIMO.Reporting'
+        'OfficeIMO.Reporting.Crystal'
+        'OfficeIMO.Reporting.Csv'
+        'OfficeIMO.Reporting.Excel'
+        'OfficeIMO.Reporting.Html'
+        'OfficeIMO.Reporting.Pdf'
+        'OfficeIMO.Reporting.Rdl'
+        'OfficeIMO.Reporting.Rtf'
+        'OfficeIMO.Reporting.Word'
+    )) {
+        [ordered]@{
+            name = $name
+            evidence = 'Build/Reporting/Consumer runs as a Windows x64 .NET 10 NativeAOT application using packaged libraries. It renders RegionalSales RDLC to PDF, HTML, Word, RTF, CSV and both workbook profiles. The optional Crystal run uses a caller-supplied saved order summary. This covers those paths only.'
+        }
+    }
     [ordered]@{
         name = 'OfficeIMO.Drawing.ImageIO'
         evidence = 'Build/Verification/HeicSmoke publishes and runs as a macOS arm64 .NET 10 NativeAOT host. It decodes three HEIC fixtures through Core composition and the explicit Apple codec, then compares rendered PDFs with independent full-file ImageIO references. This bounded profile does not qualify the full API surface, .NET 8 NativeAOT, iOS devices or other platforms.'
@@ -136,23 +152,6 @@ $nonNativeValidated = @(
             name = $name
             classification = 'managed-cross-platform'
             evidence = 'Notebook document, import and export contracts are qualified by managed .NET 8 and 10 tests and .NET Framework 4.7.2 cross-compilation. Full-assembly NativeAOT qualification remains open.'
-        }
-    }
-    foreach ($name in @(
-        'OfficeIMO.Reporting'
-        'OfficeIMO.Reporting.Crystal'
-        'OfficeIMO.Reporting.Csv'
-        'OfficeIMO.Reporting.Excel'
-        'OfficeIMO.Reporting.Html'
-        'OfficeIMO.Reporting.Pdf'
-        'OfficeIMO.Reporting.Rdl'
-        'OfficeIMO.Reporting.Rtf'
-        'OfficeIMO.Reporting.Word'
-    )) {
-        [ordered]@{
-            name = $name
-            classification = 'managed-cross-platform'
-            evidence = 'Report loading, execution and export are qualified by managed .NET 10 tests and .NET Framework 4.7.2 on Windows. The reporting packages are not published yet, and no NativeAOT host roots them, so NativeAOT qualification remains open.'
         }
     }
     [ordered]@{

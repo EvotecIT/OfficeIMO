@@ -50,6 +50,8 @@
     <ProjectReference Include="..\OfficeIMO.Email.Html\OfficeIMO.Email.Html.csproj" />
     <ProjectReference Include="..\OfficeIMO.Invoicing\OfficeIMO.Invoicing.csproj" />
     <ProjectReference Include="..\OfficeIMO.Invoicing.Pdf\OfficeIMO.Invoicing.Pdf.csproj" />
+    <ProjectReference Include="..\OfficeIMO.Reporting.Crystal\OfficeIMO.Reporting.Crystal.csproj" />
+    <ProjectReference Include="..\OfficeIMO.Reporting.Rdl\OfficeIMO.Reporting.Rdl.csproj" />
     <ProjectReference Include="..\OfficeIMO.Project\OfficeIMO.Project.csproj" />
     <ProjectReference Include="..\OfficeIMO.Csv\OfficeIMO.Csv.csproj" />
     <ProjectReference Include="..\OfficeIMO.Excel.Csv\OfficeIMO.Excel.Csv.csproj" />

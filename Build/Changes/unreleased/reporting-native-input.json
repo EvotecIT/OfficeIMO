@@ -1,0 +1,5 @@
+{
+  "kind": "added",
+  "packages": ["OfficeIMO.Reporting", "OfficeIMO.Reporting.Crystal", "OfficeIMO.Reporting.Rdl", "OfficeIMO.Reporting.Excel", "OfficeIMO.Reporting.Pdf", "OfficeIMO.Reporting.Html", "OfficeIMO.Reporting.Csv", "OfficeIMO.Reporting.Word", "OfficeIMO.Reporting.Rtf", "OfficeIMO.Workflows", "OfficeIMO.Tool", "PSWriteOffice", "OfficeIMO Studio"],
+  "description": "Load supported Crystal definitions with application data or explicitly selected saved rows and export through the shared reporting engine. Check RPT, RDL and RDLC definitions by output in Workflows, PowerShell, the CLI, MCP and Windows Studio."
+}

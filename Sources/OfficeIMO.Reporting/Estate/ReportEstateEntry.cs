@@ -46,7 +46,7 @@ public sealed record ReportEstateParameter {
 public sealed class ReportEstateEntry {
     private static readonly IReadOnlyDictionary<string, int> NoFeatures =
         new ReadOnlyDictionary<string, int>(new Dictionary<string, int>());
-    private static readonly ReportOutputs[] Outputs = (ReportOutputs[])Enum.GetValues(typeof(ReportOutputs));
+
 
     internal ReportEstateEntry(string relativePath, string format, string? sourceSha256, ReportEstateInspection inspection) {
         RelativePath = relativePath;
@@ -68,7 +68,7 @@ public sealed class ReportEstateEntry {
         Finding = inspection.Finding;
         SavedDataFinding = inspection.SavedDataFinding;
         Readiness = new ReadOnlyDictionary<ReportOutputs, ReportEstateFinding>(
-            Outputs.ToDictionary(output => output, output => InspectOutput(inspection, output)));
+            ReportDefinition.AllOutputs.ToDictionary(output => output, output => InspectOutput(inspection, output)));
     }
 
     /// <summary>Gets the path relative to the scanned folder.</summary>

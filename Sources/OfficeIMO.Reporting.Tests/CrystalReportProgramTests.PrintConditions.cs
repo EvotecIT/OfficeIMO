@@ -74,14 +74,17 @@ public sealed partial class CrystalReportProgramTests {
         ]);
     }
 
-    [Fact]
-    public void RdlFooterVisibilityRetainsDateConditionsInBooleanAliases() {
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void RdlFooterVisibilityRetainsDateConditionsInBooleanAliases(bool calendarDay) {
+        var type = calendarDay ? CrystalSavedFieldType.Date : CrystalSavedFieldType.DateTime;
         byte[] dateMatch = Record(0x0077, Record(0x0076,
             Record(0x0071, Name("SameTime"), [8, 0, 2, 0, 0, 0, 1, 0, 0, 0, 0, 2]),
             Word(2), Reference("Items.Start", 0, 2), Reference("Items.End", 0, 3),
             FormulaSource("{Items.Start} = {Items.End}"), [0], new byte[19]), new byte[4]);
-        byte[] source = [.. DeclarativeDefinition(extraFields: [.. Field("Start", CrystalSavedFieldType.DateTime),
-                .. Field("End", CrystalSavedFieldType.DateTime)], extraFormulas: [.. dateMatch,
+        byte[] source = [.. DeclarativeDefinition(extraFields: [.. Field("Start", type),
+                .. Field("End", type)], extraFormulas: [.. dateMatch,
                 .. TextFormula("ClosingCaption", "'Closing'", "Closing".Length),
                 .. PrintCondition("Object_Visibility", 22, "{@SameTime} = True", [Reference("@SameTime", 1, 7)], 1, 9)]),
             .. RecordScopedPageLayout(includePageHeader: false, pageHeight: 2800,
@@ -100,6 +103,8 @@ public sealed partial class CrystalReportProgramTests {
         var plan = definition.Compile(ReportOutputs.Pdf);
         Assert.Equal(new[] { "Detail" }, ReadTexts());
         rows.Rows[0]["Items.End"] = timestamp.AddMinutes(1);
+        Assert.Equal(calendarDay ? new[] { "Detail" } : new[] { "Detail", "Closing" }, ReadTexts());
+        rows.Rows[0]["Items.End"] = timestamp.AddDays(1);
         Assert.Equal(new[] { "Detail", "Closing" }, ReadTexts());
 
         using var output = new MemoryStream();
@@ -110,6 +115,7 @@ public sealed partial class CrystalReportProgramTests {
         var caption = Assert.Single(footer.Descendants(ns + "Textbox"));
         string hidden = caption.Element(ns + "Visibility")!.Element(ns + "Hidden")!.Value;
         Assert.Contains("CDate(", hidden);
+        Assert.Equal(calendarDay, hidden.Contains(".Date"));
         Assert.Contains("Last(Fields!Items_Start.Value,", hidden);
         Assert.Contains("Last(Fields!Items_End.Value,", hidden);
 

@@ -7449,4 +7449,34 @@ Opção 2</value>
   <data name="Commands.Provenance.Description" xml:space="preserve">
     <value>Avalie os registros de origem compatíveis e as descobertas Unicode, revise a remoção dos portadores selecionados e exporte um relatório.</value>
   </data>
+  <data name="Commands.InspectReport.Title" xml:space="preserve">
+    <value>Inspecionar relatório</value>
+  </data>
+  <data name="Commands.InspectReport.Description" xml:space="preserve">
+    <value>Verifique uma definição local RPT, RDL ou RDLC sem executar o relatório.</value>
+  </data>
+  <data name="Report.Compiled" xml:space="preserve">
+    <value>Definição compilada</value>
+  </data>
+  <data name="Report.Blocked" xml:space="preserve">
+    <value>Requer verificação</value>
+  </data>
+  <data name="Report.Protected" xml:space="preserve">
+    <value>O Studio não pode inspecionar uma definição criptografada do Crystal.</value>
+  </data>
+  <data name="Report.TabularXlsx" xml:space="preserve">
+    <value>XLSX tabular</value>
+  </data>
+  <data name="Report.LayoutXlsx" xml:space="preserve">
+    <value>XLSX com layout de página</value>
+  </data>
+  <data name="Report.FixedHtml" xml:space="preserve">
+    <value>HTML fixo</value>
+  </data>
+  <data name="Report.FlowHtml" xml:space="preserve">
+    <value>HTML responsivo</value>
+  </data>
+  <data name="Report.Bindings" xml:space="preserve">
+    <value>Conjuntos de dados: {0}  ·  Parâmetros: {1}</value>
+  </data>
 </root>

@@ -116,11 +116,10 @@ public static class ReportEstate {
     }
 
     private static ReportEstateEntry Inspect(Candidate candidate, string physicalRoot, int maxBytes, CancellationToken token) {
-        if (OfficeFileSystemLinks.IsLinkOrReparsePoint(candidate.FullPath)) {
-            return new ReportEstateEntry(candidate.RelativePath, candidate.Format.Name, null, new ReportEstateInspection(
-                Finding: new ReportEstateFinding("REPORT_ESTATE_LINK", ReportEstateStatus.Unknown)));
-        }
         return InspectCore(candidate.RelativePath, candidate.Format, () => {
+            if (OfficeFileSystemLinks.IsLinkOrReparsePoint(candidate.FullPath)) {
+                throw new ReportException("REPORT_ESTATE_LINK", candidate.RelativePath, "The input is a symbolic link or reparse point.");
+            }
             using var file = OpenReport();
             return OfficeStreamReader.ReadRemainingBytes(file, token, maxBytes);
         }, token);
@@ -147,7 +146,7 @@ public static class ReportEstate {
             using var source = new MemoryStream(data, writable: false);
             inspection = format.Inspect(source, token);
         } catch (ReportException exception) {
-            return Failure(exception.Code, ReportEstateStatus.Blocked);
+            return Failure(exception.Code, exception.Code == "REPORT_ESTATE_LINK" ? ReportEstateStatus.Unknown : ReportEstateStatus.Blocked);
         } catch (OfficeInspectionResourceLimitException) {
             return Failure("REPORT_ESTATE_INSPECTION_LIMIT", ReportEstateStatus.Blocked);
         } catch (InvalidDataException exception) when (OfficeStreamReader.IsSizeLimitException(exception)) {

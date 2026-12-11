@@ -4,6 +4,14 @@
 
 OfficeIMO.Tool is the installable command-line interface for OfficeIMO document conversion, extraction, inspection, markup, output, intake, and MCP workflows.
 
+## Report definitions
+
+```sh
+officeimo report inspect RegionalSales.rdlc
+```
+
+Use `officeimo_inspect_report` with a local `path` through MCP. Both interfaces return JSON with the source hash, accessible feature counts and an output code per profile. `REPORT_ESTATE_DEFINITION_COMPILED` indicates that the definition compiled. Bindings, saved records and rendering require separate checks. Encrypted Crystal definitions stay blocked. These commands accept no keys and execute no queries.
+
 ## Install
 
 The tool needs the .NET 10 SDK or later to install and the .NET 10 runtime to run. The .NET 10 SDK includes that runtime; with a later SDK, install the .NET 10 runtime as well. NuGet delivers a ReadyToRun-compiled build for Windows, Linux (glibc and musl) and macOS on x64 and Arm64, so the first command spends much less time in the JIT compiler; a platform with no compatible build gets a portable one. The .NET 8 and 9 SDKs can't install it; version 3.6.2 was the last one they install.
