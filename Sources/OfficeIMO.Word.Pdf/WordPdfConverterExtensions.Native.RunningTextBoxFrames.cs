@@ -89,6 +89,8 @@ public static partial class WordPdfConverterExtensions {
         }
 
         PdfCore.PdfParagraphStyle style = CreateNativeParagraphStyle(paragraph, defaults, fontMap);
+        // A list level without a visible marker still indents its text, as on the ordinary paragraph route.
+        if (marker is { Marker.Length: 0 }) ApplyNativeMarkerlessListIndent(paragraph, style);
         bool hasMarker = marker is { Marker.Length: > 0 };
         if (hasMarker) {
             ApplyNativeInlineListIndent(paragraph, style);

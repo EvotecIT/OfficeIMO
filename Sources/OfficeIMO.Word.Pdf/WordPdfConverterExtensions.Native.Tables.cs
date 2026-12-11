@@ -441,20 +441,28 @@ namespace OfficeIMO.Word.Pdf {
             }
 
             // Word border sizes are whole eighths of a point; the fallback grid keeps its configured width.
-            if (fallback is { } grid) RestoreNativeFallbackBorderWidth(cellBorders, grid.Color, grid.Width);
+            if (fallback is { } grid) RestoreNativeFallbackBorderWidth(table, cellBorders, grid.Color, grid.Width);
             style.BorderColor = null;
             style.BorderWidth = global::OfficeIMO.OfficeLength.Points(0D);
             style.CellBorders = cellBorders;
         }
 
-        private static void RestoreNativeFallbackBorderWidth(Dictionary<(int Row, int Column), PdfCore.PdfCellBorder> cellBorders,
-            global::OfficeIMO.OfficeColor color, double width) {
+        /// <summary>
+        /// Rows with their own border exception keep the widths they declare; the other rows take the fallback grid,
+        /// which goes back to its configured width.
+        /// </summary>
+        private static void RestoreNativeFallbackBorderWidth(WordTable table,
+            Dictionary<(int Row, int Column), PdfCore.PdfCellBorder> cellBorders, global::OfficeIMO.OfficeColor color, double width) {
+            IReadOnlyList<IReadOnlyList<WordTableCell>> rows = TableLayoutCache.GetLayout(table).Rows;
             double rounded = GetNativeFallbackBorderSize(width) / 8D;
             void Restore(PdfCore.PdfCellBorderSide? side) {
                 if (side != null && side.Color == color && Math.Abs(side.Width.ToPoints() - rounded) < 0.0001D)
                     side.Width = global::OfficeIMO.OfficeLength.Points(width);
             }
-            foreach (PdfCore.PdfCellBorder cell in cellBorders.Values) {
+            foreach (KeyValuePair<(int Row, int Column), PdfCore.PdfCellBorder> entry in cellBorders) {
+                if (entry.Key.Row < 0 || entry.Key.Row >= rows.Count || rows[entry.Key.Row].Count == 0 ||
+                    rows[entry.Key.Row][0].Node().Ancestor(WordXml.W, "tr").WChild("tblPrEx").WChild("tblBorders").HasChildren()) continue;
+                PdfCore.PdfCellBorder cell = entry.Value;
                 if (cell.Color == color && Math.Abs(cell.Width.ToPoints() - rounded) < 0.0001D)
                     cell.Width = global::OfficeIMO.OfficeLength.Points(width);
                 Restore(cell.TopBorder);
