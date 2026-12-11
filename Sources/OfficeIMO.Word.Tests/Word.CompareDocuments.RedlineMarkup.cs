@@ -983,6 +983,42 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
+        public void CompareStructureRedlineGivesAnOriginalWithoutStylesWordsDefaultDocumentSettings() {
+            string sourcePath = Path.Combine(_directoryWithFiles, "compare_redline_no_styles_source.docx");
+            using (WordDocument document = WordDocument.Create(sourcePath)) {
+                document.AddParagraph("Kept text");
+                document.Save();
+            }
+            using (WordprocessingDocument source = WordprocessingDocument.Open(sourcePath, true)) {
+                source.MainDocumentPart!.DeletePart(source.MainDocumentPart.StyleDefinitionsPart!);
+            }
+
+            string targetPath = Path.Combine(_directoryWithFiles, "compare_redline_no_styles_target.docx");
+            using (WordDocument document = WordDocument.Create(targetPath)) {
+                document.Settings.FontSize = OfficeIMO.OfficeLength.Points(9);
+                document.AddParagraph("Kept text and more");
+                document.Save();
+            }
+            RewriteRedlineTestPart(targetPath, "word/styles.xml", xml => System.Text.RegularExpressions.Regex.Replace(xml,
+                "<w:pPrDefault>.*?</w:pPrDefault>|<w:pPrDefault/>", "<w:pPrDefault><w:pPr><w:spacing w:after=\"0\" w:line=\"240\" w:lineRule=\"auto\"/></w:pPr></w:pPrDefault>"));
+
+            string outputPath = Path.Combine(_directoryWithFiles, "compare_redline_no_styles_output.docx");
+            WordDocumentComparer.Compare(sourcePath, targetPath, outputPath, new WordComparisonOptions { RevisionAuthor = "OfficeIMO Tests" });
+
+            // Word opens an original without styles with its own default document settings, and its compare keeps them.
+            using (var redline = WordprocessingDocument.Open(outputPath, false)) {
+                DocDefaults defaults = Assert.IsType<DocDefaults>(redline.MainDocumentPart!.StyleDefinitionsPart!.Styles!.GetFirstChild<DocDefaults>());
+                RunPropertiesBaseStyle run = defaults.RunPropertiesDefault!.RunPropertiesBaseStyle!;
+                Assert.Equal("24", run.FontSize!.Val!.Value);
+                Assert.Equal("24", run.FontSizeComplexScript!.Val!.Value);
+                SpacingBetweenLines spacing = defaults.ParagraphPropertiesDefault!.ParagraphPropertiesBaseStyle!.SpacingBetweenLines!;
+                Assert.Equal(("160", "278", LineSpacingRuleValues.Auto), (spacing.After!.Value, spacing.Line!.Value, spacing.LineRule!.Value));
+            }
+
+            AssertValidRedline(outputPath);
+        }
+
+        [Fact]
         public void CompareStructureRedlineKeepsOneCopyOfATableInARemovedContentControl() {
             string sourcePath = Path.Combine(_directoryWithFiles, "compare_redline_control_table_source.docx");
             using (WordDocument document = WordDocument.Create(sourcePath)) {
