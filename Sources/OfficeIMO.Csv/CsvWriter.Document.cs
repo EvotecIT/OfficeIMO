@@ -73,22 +73,23 @@ internal static partial class CsvWriter
     // growing chunk by chunk.
     private static void AppendRowsPresized(StringBuilder output, List<CsvRow> rows, char delimiter, string newLine, CultureInfo culture)
     {
-        const int SampleRows = 64;
+        // At rows 64, 128, 256 and so on, reserve room for the estimated rest, but never more than has been
+        // written so far, so uneven rows cannot reserve more than twice the output.
         int start = output.Length;
-        int index = 0;
-        for (; index < rows.Count && index < SampleRows; index++)
-            AppendRecordDefault(output, rows[index].Values, delimiter, newLine, culture);
-
-        if (index > 0 && index < rows.Count)
+        int checkpoint = 64;
+        for (int index = 0; index < rows.Count; index++)
         {
-            long sampled = output.Length - start;
-            long estimate = output.Length + sampled * (rows.Count - index) / index;
-            estimate += estimate / 32;
-            if (estimate < int.MaxValue / 2) output.EnsureCapacity((int)estimate);
-        }
-
-        for (; index < rows.Count; index++)
             AppendRecordDefault(output, rows[index].Values, delimiter, newLine, culture);
+            int written = index + 1;
+            if (written != checkpoint || written == rows.Count) continue;
+
+            checkpoint = checkpoint <= int.MaxValue / 2 ? checkpoint * 2 : int.MaxValue;
+            long length = output.Length - start;
+            long estimate = length * (rows.Count - written) / written;
+            long reserve = Math.Min(estimate + estimate / 32, length);
+            if (output.Capacity - output.Length < reserve && output.Length + reserve < int.MaxValue / 2)
+                output.EnsureCapacity((int)(output.Length + reserve));
+        }
     }
 
 }
