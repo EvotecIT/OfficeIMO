@@ -5,9 +5,13 @@ public sealed partial class ProjectDocument {
     public void NormalizeDisplayIds() {
         EnsureNotDisposed();
         using var update = BeginUpdate();
+        AssignDisplayIds(overwrite: true);
+    }
+
+    private void AssignDisplayIds(bool overwrite) {
         int displayId = 0;
-        foreach (var task in AllTasks) task.DisplayId = task.Uid == 0 ? 0 : ++displayId;
+        foreach (var task in AllTasks) task.AssignDisplayId(task.Uid == 0 ? 0 : ++displayId, overwrite);
         displayId = 0;
-        foreach (var resource in Resources) resource.DisplayId = resource.Uid == 0 ? 0 : ++displayId;
+        foreach (var resource in Resources) resource.AssignDisplayId(resource.Uid == 0 ? 0 : ++displayId, overwrite);
     }
 }

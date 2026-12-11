@@ -119,6 +119,32 @@ public sealed class ProjectNativeAuthoringTests {
     }
 
     [Fact]
+    public void RecalculationTracksGeneratedDisplayIdsWithoutOverwritingExplicitOnes() {
+        using var project = ProjectDocument.Create().StartsOn(new DateTime(2026, 10, 5, 8, 0, 0)).StandardWorkingWeek();
+        project.Name = "Rows";
+        var parent = project.Tasks.AddSummary("Phase");
+        parent.Children.Add("Design").Duration = ProjectDuration.WorkingDays(1);
+        var next = project.Tasks.Add("Release");
+        next.Duration = ProjectDuration.WorkingDays(1);
+        var options = new ProjectScheduleOptions { CalculateAssignments = true };
+        project.Recalculate(options);
+        Assert.Equal(3, next.DisplayId);
+        parent.Children.Add("Review").Duration = ProjectDuration.WorkingDays(1);
+        project.Recalculate(options);
+        Assert.Equal(4, next.DisplayId);
+        using var saved = new MemoryStream();
+        project.Save(saved, Native());
+        using var copy = ProjectDocument.Load(saved);
+        Assert.Equal(4, copy.Tasks.GetByUid(next.Uid).DisplayId);
+        next.DisplayId = 4;
+        parent.Children.Add("Sign-off").Duration = ProjectDuration.WorkingDays(1);
+        project.Recalculate(options);
+        Assert.Contains(project.AssessSave(Native()).Diagnostics, d => d.Code == "PROJECT_NATIVE_DISPLAY_ORDER");
+        project.NormalizeDisplayIds();
+        Assert.Equal(5, next.DisplayId);
+    }
+
+    [Fact]
     public void CalculatedDeliveryPersistsFlatWorkAndDerivedZeroSlackUnderStrictSave() {
         using var document = ProjectDocument.Create().StartsOn(new DateTime(2026, 10, 5, 8, 0, 0)).StandardWorkingWeek();
         document.Name = "Delivery";

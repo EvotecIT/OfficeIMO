@@ -77,20 +77,15 @@ public sealed partial class ProjectDocument {
     // Make the choices used by the calculation explicit on newly authored plans.
     // Imported nulls and explicitly selected values remain the caller's data.
     private void ApplyAuthoredDefaults() {
-        int row = 0;
+        AssignDisplayIds(overwrite: false);
         foreach (var task in AllTasks) {
-            int id = task.Uid == 0 ? 0 : ++row;
-            task.DisplayId ??= id;
             task.IsManual ??= false;
             task.IsActive ??= true;
             task.IsNull ??= false;
             task.IsMilestone ??= false;
             task.EffortDriven ??= false;
         }
-        row = 0;
         foreach (var resource in Resources) {
-            int id = resource.Uid == 0 ? 0 : ++row;
-            resource.DisplayId ??= id;
             resource.IsNull ??= false;
         }
         foreach (var link in Dependencies)

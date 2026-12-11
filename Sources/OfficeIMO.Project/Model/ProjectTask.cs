@@ -38,8 +38,21 @@ public sealed partial class ProjectTask : ProjectNamedEntity {
     public void MoveTo(ProjectTask? parent, int? index = null) => Document.MoveTask(this, parent, index);
 
     private int? _displayId;
+    private bool _generatedDisplayId;
     /// <summary>Display row identifier, separate from the stable UID.</summary>
-    public int? DisplayId { get => _displayId; set => Set(ref _displayId, value); }
+    public int? DisplayId {
+        get => _displayId;
+        set {
+            Set(ref _displayId, value);
+            _generatedDisplayId = false;
+        }
+    }
+
+    internal void AssignDisplayId(int id, bool overwrite) {
+        if (!overwrite && !_generatedDisplayId && DisplayId.HasValue) return;
+        Set(ref _displayId, (int?)id);
+        _generatedDisplayId = true;
+    }
 
     private string? _wbs;
     /// <summary>Stored wbs; null represents an absent source value.</summary>

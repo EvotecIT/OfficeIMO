@@ -28,8 +28,21 @@ public sealed partial class ProjectResource : ProjectNamedEntity {
     internal int? SourceCalendarUid;
 
     private int? _displayId;
+    private bool _generatedDisplayId;
     /// <summary>Display row identifier, separate from the stable UID.</summary>
-    public int? DisplayId { get => _displayId; set => Set(ref _displayId, value); }
+    public int? DisplayId {
+        get => _displayId;
+        set {
+            Set(ref _displayId, value);
+            _generatedDisplayId = false;
+        }
+    }
+
+    internal void AssignDisplayId(int id, bool overwrite) {
+        if (!overwrite && !_generatedDisplayId && DisplayId.HasValue) return;
+        Set(ref _displayId, (int?)id);
+        _generatedDisplayId = true;
+    }
 
     private ProjectResourceType? _type;
     /// <summary>Stored type; null represents an absent source value.</summary>
