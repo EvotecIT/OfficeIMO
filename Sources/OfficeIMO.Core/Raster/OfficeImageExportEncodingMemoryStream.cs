@@ -8,6 +8,7 @@ internal sealed class OfficeImageExportEncodingMemoryStream : MemoryStream {
     private readonly OfficeImageExportEncodingBudget _budget;
     private readonly CancellationToken _cancellationToken;
     private readonly long _retainedManagedBytes;
+    private long _reservedBytes;
 
     internal OfficeImageExportEncodingMemoryStream(
         OfficeImageExportEncodingBudget budget,
@@ -23,6 +24,7 @@ internal sealed class OfficeImageExportEncodingMemoryStream : MemoryStream {
         _cancellationToken.ThrowIfCancellationRequested();
         EnsureCapacityFor(checked(Position + count));
         _budget.Reserve(count);
+        _reservedBytes += count;
         base.Write(buffer, offset, count);
     }
 
@@ -31,6 +33,7 @@ internal sealed class OfficeImageExportEncodingMemoryStream : MemoryStream {
         _cancellationToken.ThrowIfCancellationRequested();
         EnsureCapacityFor(checked(Position + buffer.Length));
         _budget.Reserve(buffer.Length);
+        _reservedBytes += buffer.Length;
         base.Write(buffer);
     }
 #endif
@@ -39,7 +42,14 @@ internal sealed class OfficeImageExportEncodingMemoryStream : MemoryStream {
         _cancellationToken.ThrowIfCancellationRequested();
         EnsureCapacityFor(checked(Position + 1L));
         _budget.Reserve(1);
+        _reservedBytes++;
         base.WriteByte(value);
+    }
+
+    /// <summary>Gives the bytes this encoder reserved back to the budget when its output is discarded.</summary>
+    internal void ReleaseReservation() {
+        _budget.Release(_reservedBytes);
+        _reservedBytes = 0L;
     }
 
     internal byte[] ToBoundedArray() {
