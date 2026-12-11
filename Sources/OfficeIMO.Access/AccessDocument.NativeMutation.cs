@@ -12,9 +12,10 @@ namespace OfficeIMO.Access {
             internal AccessNativeDatabase ReadProjection = null!;
         }
 
-        internal AccessNativeTable? ResolveNativeReadTable(AccessNativeTable? original, CancellationToken cancellation = default) {
-            if (original == null || _mutation == null) return original;
-            return _mutation.ReadProjection.Definition(original.DefinitionPage, original.Model?.Name ?? original.Name, cancellation);
+        // A live table holds a page identity, never an old document-sized snapshot.
+        internal AccessNativeTable? ResolveNativeReadTable(AccessTable table, CancellationToken cancellation = default) {
+            if (table.NativeDefinitionPage is not int page) return null;
+            return (_mutation?.ReadProjection ?? NativeDatabase!).Definition(page, table.Name, cancellation);
         }
 
         private void CheckRecoveryBudget(long maximumBytes) {
@@ -43,6 +44,8 @@ namespace OfficeIMO.Access {
         internal void ChangeNativeIndex(AccessIndex index, bool remove) {
             EnsureMutationAllowed();
             var table = index.Table;
+            if (index.IsPrimaryKey && _pendingRows.ContainsKey(table))
+                throw new InvalidOperationException("Commit pending row edits before changing their primary key.");
             var items = table.Indexes.Items;
             int position = remove ? items.IndexOf(index) : items.Count;
             if (!remove && items.Any(i => StringComparer.OrdinalIgnoreCase.Equals(i.Name, index.Name)))
@@ -75,7 +78,7 @@ namespace OfficeIMO.Access {
             CheckRecoveryBudget(maximumBytes);
             using var allowance = source.PreserveMutationMetadataAllowance();
             AccessNativeWriter writer = AccessNativeWriter.StartTableEdit(source, maximumBytes, default);
-            edit(writer, ResolveNativeReadTable(table.NativeTable)!);
+            edit(writer, ResolveNativeReadTable(table)!);
             using var candidate = OpenCandidate(writer, maximumBytes, default);
             AccessTable result = candidate.Tables[table.Name];
             if (result.RowCount != table.RowCount || !validate(result))

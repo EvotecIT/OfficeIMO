@@ -31,6 +31,8 @@ namespace OfficeIMO.Access {
             if (table.IsSystem || table.IsLinked || _newTables.Contains(table) || _pendingRows.ContainsKey(table))
                 throw new NotSupportedException("Rename or remove only a local table without pending row or creation changes.");
             if (name == table.Name) return;
+            if (name != null && name.StartsWith("MSys", StringComparison.OrdinalIgnoreCase))
+                throw new NotSupportedException("Names beginning with MSys are reserved for native system tables.");
             if (name != null && Tables.Concat(SystemTables).Any(t => t != table && StringComparer.OrdinalIgnoreCase.Equals(t.Name, name)))
                 throw new ArgumentException("A table with this name already exists.", nameof(name));
             if (Queries.Count != 0 || Relationships.Any(r => r.Parent.Table == table || r.Child.Table == table))
@@ -60,7 +62,7 @@ namespace OfficeIMO.Access {
             }
 
             RequireKnownReferences();
-            int id = table.NativeTable!.DefinitionPage;
+            int id = table.NativeDefinitionPage!.Value;
             var entry = Catalog.Single(e => e.NativeType == 1 && e.NativeId == id);
             var record = entry.NativeRecord;
             int catalogPosition = Catalog.Items.IndexOf(entry);
@@ -72,7 +74,7 @@ namespace OfficeIMO.Access {
                         entry.Attached = false;
                         Catalog.Items.RemoveAt(catalogPosition);
                     } else {
-                        if (candidate.Tables[name].NativeTable?.DefinitionPage != id)
+                        if (candidate.Tables[name].NativeDefinitionPage != id)
                             throw new InvalidDataException("A renamed table lost its native identity.");
                         entry.NativeRecord = candidate.Catalog.Single(e => e.NativeId == id).NativeRecord;
                         entry.Name = name;
@@ -106,7 +108,7 @@ namespace OfficeIMO.Access {
             }).ToArray();
             foreach (var binding in bindings) {
                 var table = binding.table;
-                table.NativeTable = binding.physical.NativeTable;
+                table.NativeDefinitionPage = binding.physical.NativeDefinitionPage;
                 table.NativeProperties = binding.physical.NativeProperties;
                 for (int i = 0; i < table.Columns.Count; i++)
                     table.Columns[i].Properties = binding.physical.Columns[i].Properties;

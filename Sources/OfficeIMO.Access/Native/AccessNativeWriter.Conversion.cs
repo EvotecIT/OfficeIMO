@@ -23,7 +23,7 @@ namespace OfficeIMO.Access {
                 ["MSysQueries"] = (1, 4, 0x0f000001), ["MSysRelationships"] = (1, 5, 0x0f000001)
             };
             var ids = new HashSet<int>();
-            var modeledTables = document.Tables.Where(t => t.NativeTable != null).ToDictionary(t => t.Name, t => t.NativeTable!.DefinitionPage);
+            var modeledTables = document.Tables.Where(t => t.NativeDefinitionPage != null).ToDictionary(t => t.Name, t => t.NativeDefinitionPage!.Value);
             var modeledRelations = new HashSet<string>(document.Relationships.Select(r => r.Name), StringComparer.OrdinalIgnoreCase);
             foreach (var entry in document.Catalog) {
                 token.ThrowIfCancellationRequested();
@@ -56,7 +56,7 @@ namespace OfficeIMO.Access {
                 expected.Add((id, 0x103, 393216, false));
                 expected.Add((id, 0x102, 20, false));
             }
-            var permissions = source.Definition(document.SystemTables["MSysACEs"].NativeTable!.DefinitionPage, "MSysACEs", token);
+            var permissions = source.Definition(document.SystemTables["MSysACEs"].NativeDefinitionPage!.Value, "MSysACEs", token);
             using var rows = new AccessNativeRowCursor(permissions, token, rowLimit: (long)source.MaxCatalogObjects * 16);
             object Value(string name) => rows.GetValue(permissions.Columns.FindIndex(c => c.Name == name), token)
                 ?? throw new InvalidDataException("A permission record is incomplete.");

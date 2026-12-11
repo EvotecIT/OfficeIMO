@@ -8,7 +8,7 @@ namespace OfficeIMO.Access {
             cancellationToken.ThrowIfCancellationRequested();
             AccessNativeDatabase? source = _mutation?.ReadProjection ?? NativeDatabase;
             if (source == null || CatalogStatus != AccessCatalogStatus.Decoded || source.SelectedTables != null ||
-                table.IsSystem || table.IsLinked || table.NativeTable == null)
+                table.IsSystem || table.IsLinked || table.NativeDefinitionPage == null)
                 throw new NotSupportedException("Row edits require a fully loaded local Access table.");
             if (Profile is not (AccessFormatProfile.Jet4 or AccessFormatProfile.Ace12) &&
                 !AccessNativeWriter.SupportsUserScalarUpdateProfile(Inspection))
@@ -36,7 +36,7 @@ namespace OfficeIMO.Access {
             foreach (var batch in _pendingRows) {
                 cancellationToken.ThrowIfCancellationRequested();
                 AccessTable table = batch.Key;
-                AccessNativeTable native = ResolveNativeReadTable(table.NativeTable, cancellationToken)!;
+                AccessNativeTable native = ResolveNativeReadTable(table, cancellationToken)!;
                 var pending = batch.Value;
                 bool updateOnly = pending.Values.All(edit => edit.Kind == AccessRowEdit.Operation.Update);
                 bool scalarUpdate = AccessNativeWriter.SupportsUserScalarUpdateProfile(Inspection) && updateOnly &&

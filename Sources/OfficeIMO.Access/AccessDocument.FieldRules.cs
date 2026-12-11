@@ -11,7 +11,7 @@ namespace OfficeIMO.Access {
                 throw new NotSupportedException("This field has engine-managed semantics.");
             if (value == (rule == "Required" ? field.IsRequired : field.AllowZeroLength)) return;
             var properties = field.Properties;
-            if (table.NativeTable == null) {
+            if (table.NativeDefinitionPage == null) {
                 EnsureMutable(table);
                 var updated = properties.ToDictionary(pair => pair.Key, pair => pair.Value, StringComparer.OrdinalIgnoreCase);
                 updated[rule] = value;
@@ -21,7 +21,7 @@ namespace OfficeIMO.Access {
             }
 
             ValidateEditableTable(table, updateOnly: true);
-            var entry = Catalog.Single(e => e.NativeId == table.NativeTable.DefinitionPage && e.NativeType == 1);
+            var entry = Catalog.Single(e => e.NativeId == table.NativeDefinitionPage.Value && e.NativeType == 1);
             var original = entry.NativeRecord;
             var map = table.NativeProperties;
             EditTableDefinition(table, field.Id, "column." + rule,

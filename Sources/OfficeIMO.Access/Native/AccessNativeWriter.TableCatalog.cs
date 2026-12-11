@@ -1,14 +1,14 @@
 namespace OfficeIMO.Access {
     internal sealed partial class AccessNativeWriter {
-        internal void ReplaceTable(AccessNativeTable original, AccessTable model, bool rewriteRules) {
+        internal void ReplaceTable(AccessNativeTable original, AccessTable model, AccessColumn field, string? name) {
             var database = original.Database;
             Table table = CreateTable(model, preserveStoredEmptyText: true, definitionPage: original.DefinitionPage);
             WriteTable(table);
-            if (rewriteRules) {
+            if (field.Name != name && field.Table.NativeProperties != null &&
+                ChangeFieldMap(field.Table.NativeProperties.GetBytes(), field.Name, name) is byte[] map) {
                 var catalog = database.Definition(2, "MSysObjects", _cancellation);
                 uint record = MatchingRows(catalog, "Id", original.DefinitionPage, 1).Single();
                 var properties = catalog.Columns.Single(c => c.Name == "LvProp");
-                var map = ColumnProperties(table) ?? new byte[] { 77, 82, 50, 0, 6, 0, 0, 0, 128, 0 };
                 ReplaceBinaryValues(catalog, properties, new Dictionary<uint, byte[]> { [record] = map }, initialize: true);
             }
             WriteMutationGlobalMaps(database);

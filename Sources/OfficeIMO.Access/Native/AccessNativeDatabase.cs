@@ -42,7 +42,7 @@ namespace OfficeIMO.Access {
                 throw new InvalidOperationException("A native read projection must retain its database format.");
             _document = document;
             foreach (AccessNativeTable table in _definitions.Values) {
-                AccessTable? model = document.SystemTables.Concat(document.Tables).FirstOrDefault(x => x.NativeTable?.DefinitionPage == table.DefinitionPage);
+                AccessTable? model = document.SystemTables.Concat(document.Tables).FirstOrDefault(x => x.NativeDefinitionPage == table.DefinitionPage);
                 if (model != null) { table.Model = model; foreach (AccessNativeColumn column in table.Columns) column.Model = model.Columns.FirstOrDefault(x => x.Name == column.Name); }
             }
         }

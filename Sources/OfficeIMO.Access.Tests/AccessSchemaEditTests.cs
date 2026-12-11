@@ -2,6 +2,64 @@ using OfficeIMO.Access;
 
 namespace OfficeIMO.Access.Tests {
     public sealed class AccessSchemaEditTests {
+        [Fact]
+        public void RenamingAndDroppingAFieldRetainsExplicitFalseRulesOnAnotherField() {
+            using var document = LoadInventory(AccessFileFormat.Accdb);
+            var products = document.Tables["Products"];
+            var stock = products.Columns["Stock"];
+            stock.IsRequired = true;
+            stock.IsRequired = false;
+            products.Columns["Code"].Rename("LongerLabel");
+            using var first = new MemoryStream();
+            document.Save(first);
+            using var renamed = AccessDocument.Load(first);
+            var table = renamed.Tables["Products"];
+            Assert.True(table.Columns["LongerLabel"].IsRequired);
+            Assert.Equal(false, table.Columns["Stock"].Properties["Required"]);
+            table.Columns.Remove("LongerLabel");
+            using var last = new MemoryStream();
+            renamed.Save(last);
+            using var result = AccessDocument.Load(last);
+            Assert.Equal(false, result.Tables["Products"].Columns["Stock"].Properties["Required"]);
+        }
+
+        [Fact]
+        public void PendingEditsCannotBeRetargetedToAnotherPrimaryKey() {
+            using var model = AccessDocument.Create();
+            var source = model.Tables.Add("Data");
+            source.Columns.Add("Id", AccessDataType.Int32);
+            source.Columns.Add("Alternate", AccessDataType.Int32);
+            source.Indexes.AddPrimaryKey("PK", "Id");
+            source.AppendRow(new AccessRowValues { ["Id"] = 1, ["Alternate"] = 2 });
+            source.AppendRow(new AccessRowValues { ["Id"] = 2, ["Alternate"] = 1 });
+            using var output = new MemoryStream();
+            model.Save(output);
+            using var document = AccessDocument.Load(output);
+            var data = document.Tables["Data"];
+            using (var edit = document.BeginUpdate()) {
+                data.EditRows(new[] { AccessRowEdit.Delete(1) });
+                Assert.Throws<InvalidOperationException>(() => data.Indexes.Remove("PK"));
+                edit.Commit();
+            }
+            using var rows = data.OpenDataReader();
+            Assert.True(rows.Read());
+            Assert.Equal(2, rows["Id"]);
+            Assert.False(rows.Read());
+        }
+
+        [Theory]
+        [InlineData(AccessFileFormat.Mdb)]
+        [InlineData(AccessFileFormat.Accdb)]
+        public void SchemaChangesProtectTheSystemCatalog(AccessFileFormat format) {
+            using var document = LoadInventory(format);
+            var parent = document.Tables["Groups"];
+            var system = document.SystemTables["MSysQueries"];
+            Assert.Throws<NotSupportedException>(() =>
+                document.Relationships.Add("Unsafe", parent.Columns["Id"], system.Columns["ObjectId"]));
+            Assert.Throws<NotSupportedException>(() => parent.Rename("MSysReserved"));
+            Assert.Empty(document.ChangeJournal);
+        }
+
         private static AccessDocument LoadInventory(AccessFileFormat format) {
             using var model = AccessDocument.Create(new AccessCreateOptions { Format = format });
             var parent = model.Tables.Add("Groups");

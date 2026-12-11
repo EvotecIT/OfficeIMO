@@ -48,7 +48,7 @@ namespace OfficeIMO.Access {
     /// <summary>A typed table in a document model.</summary>
     public sealed class AccessTable : AccessNamedObject {
         internal readonly List<Dictionary<string, object?>> Rows = new List<Dictionary<string, object?>>();
-        internal AccessNativeTable? NativeTable;
+        internal int? NativeDefinitionPage;
         internal AccessTable(AccessDocument document, string name) : base(document, name) {
             Columns = new AccessColumnCollection(this); Indexes = new AccessIndexCollection(this);
         }
@@ -60,7 +60,7 @@ namespace OfficeIMO.Access {
         /// <summary>Typed index definitions.</summary>
         public AccessIndexCollection Indexes { get; }
         /// <summary>Number of modeled rows, without reading any native table.</summary>
-        public long RowCount { get { EnsureAttached(); if (IsLinked) throw new NotSupportedException("Linked-table row counts require a separately authorized provider; targets are never resolved by the document codec."); return Document.ResolveNativeReadTable(NativeTable)?.RowCount ?? Rows.Count; } }
+        public long RowCount { get { EnsureAttached(); if (IsLinked) throw new NotSupportedException("Linked-table row counts require a separately authorized provider; targets are never resolved by the document codec."); return Document.ResolveNativeReadTable(this)?.RowCount ?? Rows.Count; } }
         /// <summary>Whether this is a system or hidden table kept outside the user-table collection.</summary>
         public bool IsSystem { get; internal set; }
         /// <summary>Whether this definition refers to an external table whose target is never opened.</summary>
@@ -123,7 +123,7 @@ namespace OfficeIMO.Access {
             _table.EnsureAttached();
             if (Items.Count == 255) throw new InvalidOperationException("An Access table cannot declare more than 255 columns.");
             AccessColumn column = new AccessColumn(_table, name, type, maxLength);
-            if (_table.NativeTable != null) Document.AddNativeColumn(column);
+            if (_table.NativeDefinitionPage != null) Document.AddNativeColumn(column);
             else AddItem(column, _table);
             return column;
         }
@@ -175,10 +175,10 @@ namespace OfficeIMO.Access {
             set => Document.SetFieldRule(this, "Required", value);
         }
 
-        /// <summary>Whether text may be empty. New text fields allow empty values by default.</summary>
+        /// <summary>Whether text may be empty. Text fields in new table models allow empty values by default. Added native fields inherit the engine default of false.</summary>
         public bool AllowZeroLength {
             get => DataType is AccessDataType.ShortText or AccessDataType.LongText &&
-                (Properties.TryGetValue("AllowZeroLength", out var value) ? value is true : Table.NativeTable == null);
+                (Properties.TryGetValue("AllowZeroLength", out var value) ? value is true : Table.NativeDefinitionPage == null);
             set {
                 if (DataType is not (AccessDataType.ShortText or AccessDataType.LongText))
                     throw new InvalidOperationException("Only a text field can permit empty strings.");

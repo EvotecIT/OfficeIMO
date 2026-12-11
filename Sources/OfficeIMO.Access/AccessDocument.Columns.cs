@@ -18,7 +18,7 @@ namespace OfficeIMO.Access {
                 throw new NotSupportedException("This field conversion does not have a qualified lossless mapping.");
 
             string operation = name == null ? "column.remove" : type == null ? "column.rename" : "column.type";
-            if (table.NativeTable == null) {
+            if (table.NativeDefinitionPage == null) {
                 EnsureMutable(table);
                 ChangeModeledColumn(field, name, type, operation);
                 return;
@@ -27,9 +27,8 @@ namespace OfficeIMO.Access {
             RequireKnownReferences();
             if (table.Indexes.Any(i => i.IsForeignKey) || Relationships.Any(r => r.Parent.Table == table || r.Child.Table == table))
                 throw new NotSupportedException("A table rebuild cannot move a relationship index.");
-            bool rewriteRules = name != field.Name && field.Properties.Count != 0;
             var metadata = table.NativeProperties;
-            var record = Catalog.Single(e => e.NativeType == 1 && e.NativeId == table.NativeTable.DefinitionPage);
+            var record = Catalog.Single(e => e.NativeType == 1 && e.NativeId == table.NativeDefinitionPage.Value);
             var prior = record.NativeRecord;
             int position = table.Columns.Items.IndexOf(field);
             var old = (field.Name, field.DataType, field.MaxLength);
@@ -42,7 +41,7 @@ namespace OfficeIMO.Access {
                     if (diagnostics.Count != 0) throw new NotSupportedException("The table rebuild would omit field properties.");
                     var copy = model.Tables[table.Name];
                     model.ChangeColumn(copy.Columns[field.Name], name, type);
-                    writer.ReplaceTable(ResolveNativeReadTable(table.NativeTable)!, copy, rewriteRules);
+                    writer.ReplaceTable(ResolveNativeReadTable(table)!, copy, field, name);
                 },
                 candidate => {
                     var stored = candidate.Tables[table.Name];

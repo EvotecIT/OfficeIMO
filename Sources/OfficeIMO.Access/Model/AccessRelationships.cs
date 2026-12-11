@@ -22,7 +22,7 @@ namespace OfficeIMO.Access {
             AccessColumn[] fields = columns.Select(c => _table.Columns[c]).ToArray();
             if (fields.Distinct().Count() != fields.Length) throw new ArgumentException("An index cannot repeat a field.", nameof(columns));
             AccessIndex index = new AccessIndex(_table, name, fields, primary, unique);
-            if (_table.NativeTable == null) AddItem(index, _table);
+            if (_table.NativeDefinitionPage == null) AddItem(index, _table);
             else Document.ChangeNativeIndex(index, remove: false);
             return index;
         }
@@ -31,7 +31,7 @@ namespace OfficeIMO.Access {
         public void Remove(string name) {
             _table.EnsureAttached();
             AccessIndex index = this[name];
-            if (_table.NativeTable != null) {
+            if (_table.NativeDefinitionPage != null) {
                 Document.ChangeNativeIndex(index, remove: true);
                 return;
             }

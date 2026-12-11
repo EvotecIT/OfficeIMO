@@ -30,6 +30,41 @@ namespace OfficeIMO.Access {
             ReplaceBinaryValues(catalog, catalog.Columns[propertyOrdinal], replacements, initialize: true);
         }
 
+        // Rename only the selected map header or remove that map. Preserve other
+        // records, including explicit false values and their native flag bytes.
+        private static byte[]? ChangeFieldMap(byte[] bytes, string field, string? name) {
+            var data = new OfficeByteView(bytes);
+            if (I32(data, 0) != 0x32524d) throw new NotSupportedException("Unrecognized property directory.");
+            for (int position = 4; position < bytes.Length;) {
+                int size = I32(data, position);
+                if (size < 6 || size > bytes.Length - position) throw new InvalidDataException("Invalid property map length.");
+                if (size > 12 && AccessNativeBinary.U16(data, position + 4) == 1) {
+                    int header = I32(data, position + 6);
+                    int length = AccessNativeBinary.U16(data, position + 10);
+                    if (header != length + 6 || header > size - 6)
+                        throw new NotSupportedException("The field property map has an unqualified header.");
+                    if (StringComparer.OrdinalIgnoreCase.Equals(Unicode.GetString(bytes, position + 12, length), field)) {
+                        using var output = new MemoryStream();
+                        using var writer = new BinaryWriter(output, Unicode, leaveOpen: true);
+                        writer.Write(bytes, 0, position);
+                        if (name != null) {
+                            byte[] label = Unicode.GetBytes(name);
+                            writer.Write(checked(size - length + label.Length));
+                            writer.Write((ushort)1);
+                            writer.Write(6 + label.Length);
+                            writer.Write(checked((ushort)label.Length));
+                            writer.Write(label);
+                            writer.Write(bytes, position + 12 + length, size - 12 - length);
+                        }
+                        writer.Write(bytes, position + size, bytes.Length - position - size);
+                        return output.ToArray();
+                    }
+                }
+                position += size;
+            }
+            return null;
+        }
+
         // Keep unknown records and property indices in place. Only extend the name
         // directory and the selected field map when a rule is absent.
         private static byte[] PatchFieldRule(byte[]? original, string field, string rule, bool value) {

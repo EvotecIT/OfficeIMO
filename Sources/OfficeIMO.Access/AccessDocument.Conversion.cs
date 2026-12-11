@@ -54,7 +54,7 @@ namespace OfficeIMO.Access {
             if (source.IsLinked || source.Diagnostics.Count != 0 || source.Properties.Count != 0)
                 throw new NotSupportedException("Linked tables and unmapped table properties cannot be converted.");
             AccessTable table = target.Tables.Add(source.Name);
-            AccessNativeTable? native = ResolveNativeReadTable(source.NativeTable, token);
+            AccessNativeTable? native = ResolveNativeReadTable(source, token);
             if (native != null) AccessNativeWriter.RequireWritableFields(native);
             foreach (var field in source.Columns) {
                 if (field.IsCalculated || field.IsHyperlink || field.Diagnostics.Count != 0 ||

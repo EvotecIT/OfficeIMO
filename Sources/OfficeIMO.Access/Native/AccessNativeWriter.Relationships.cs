@@ -3,8 +3,8 @@ namespace OfficeIMO.Access {
         internal void ChangeRelationship(AccessNativeDatabase database, AccessRelationship relation, bool remove) {
             ValidateName(relation.Name);
             var document = database.Document;
-            var parent = database.Definition(relation.Parent.Table.NativeTable!.DefinitionPage, relation.Parent.Table.Name, _cancellation);
-            var child = database.Definition(relation.Child.Table.NativeTable!.DefinitionPage, relation.Child.Table.Name, _cancellation);
+            var parent = database.Definition(relation.Parent.Table.NativeDefinitionPage!.Value, relation.Parent.Table.Name, _cancellation);
+            var child = database.Definition(relation.Child.Table.NativeDefinitionPage!.Value, relation.Child.Table.Name, _cancellation);
             var links = database.Definition(5, "MSysRelationships", _cancellation);
             AccessNativeColumn parentKey = parent.Columns.Single(c => c.Name == relation.Parent.Name);
             AccessNativeColumn childKey = child.Columns.Single(c => c.Name == relation.Child.Name);

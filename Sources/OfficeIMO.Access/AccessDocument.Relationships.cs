@@ -3,7 +3,9 @@ namespace OfficeIMO.Access {
         internal void ChangeNativeRelationship(AccessRelationship relation, bool remove) {
             EnsureMutationAllowed();
             AccessTable parent = relation.Parent.Table, child = relation.Child.Table;
-            if (parent == child || parent.NativeTable == null || child.NativeTable == null ||
+            if (parent.IsSystem || child.IsSystem || parent.IsLinked || child.IsLinked ||
+                !Tables.Items.Contains(parent) || !Tables.Items.Contains(child) ||
+                parent == child || parent.NativeDefinitionPage == null || child.NativeDefinitionPage == null ||
                 relation.Fields.Count != 1 || relation.NativeFlags != 0 ||
                 relation.Parent.DataType is not (AccessDataType.Int32 or AccessDataType.AutoNumber) ||
                 relation.Child.DataType != AccessDataType.Int32)
