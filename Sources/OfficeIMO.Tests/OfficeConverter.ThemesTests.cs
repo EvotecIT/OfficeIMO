@@ -81,7 +81,7 @@ public sealed class OfficeConverterThemesTests {
         Assert.Null(settings.MarkdownHtml);
 
         byte[] authoredHtml = Encoding.UTF8.GetBytes("<h1 style=\"font-size:17pt\">Authored marker</h1><p>Common marker</p>");
-        settings.Html = new HtmlPdfExportOptions { ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic() };
+        settings.Html = new HtmlPdfExportOptions { PdfOptions = { ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic() } };
         byte[] htmlPdf = await Convert(authoredHtml, OfficeDocumentFormat.Html, OfficeDocumentFormat.Pdf, settings);
         Assert.Equal(17D, PdfSize(htmlPdf, "Authored marker"), 1);
         Assert.Equal(21D, PdfSize(htmlPdf, "Common marker"), 1);

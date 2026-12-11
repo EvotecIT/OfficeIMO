@@ -47,7 +47,7 @@ public sealed class MarkdownPdfFidelityTests {
     [Fact]
     public void RtfDefaultExportUsesSharedMultilingualFallbacks() {
         var options = new RtfPdfExportOptions();
-        Assert.True((options.Clone().TextFallbacks & PdfTextFallbackFeatures.MultilingualFonts) != 0);
+        Assert.True((options.Clone().PdfOptions.TextFallbacks & PdfTextFallbackFeatures.MultilingualFonts) != 0);
         const string text = "日本語のテキスト。 中文文本。";
         var fallback = new PdfCreateOptions().TextFallbacks().EmbeddedFontFallbacks;
         if (fallback == null || !fallback.PlanText(text).IsFullyCovered) return;

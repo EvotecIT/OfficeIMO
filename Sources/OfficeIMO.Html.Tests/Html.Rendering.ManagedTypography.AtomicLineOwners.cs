@@ -33,9 +33,8 @@ public sealed partial class HtmlRenderingTests {
             + "ruby{ruby-align:start}</style><p>Cafe\u0301 " + atomic + " tail</p>");
         var options = new HtmlPdfExportOptions {
             AllowSystemFontFallback = false,
-            ResourcePolicy = PdfCore.PdfResourcePolicy.CreatePortableDeterministic(),
-            FontFamily = new PdfCore.PdfEmbeddedFontFamily("AtomicTypography", data)
-        };
+            PdfOptions = { ResourcePolicy = PdfCore.PdfResourcePolicy.CreatePortableDeterministic() }
+        }.WithEmbeddedFontFamily(new PdfCore.PdfEmbeddedFontFamily("AtomicTypography", data));
         options.Fonts.Add("AtomicTypography", data);
         if (explicitProvider) options.TextShapingProvider = OfficeManagedTextShapingProvider.Instance;
         string[] expected = kind == "ruby" ? new[] { "Cafe\u0301", "INNER", "NOTE", "tail" }

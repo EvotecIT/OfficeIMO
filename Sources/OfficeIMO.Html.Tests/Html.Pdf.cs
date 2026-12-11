@@ -202,7 +202,7 @@ public sealed class HtmlPdfTests {
     [Fact]
     public void Pdf_ToHtmlResult_StopsAtTheConfiguredOutputCharacterLimit() {
         PdfHtmlExportOptions options = PdfHtmlExportOptions.CreatePositionedReviewProfile();
-        options.MaximumOutputCharacters = 128;
+        options.MaxOutputCharacters = 128;
 
         InvalidOperationException exception = Assert.Throws<InvalidOperationException>(() =>
             PdfCore.PdfDocumentReadResult.Load(CreateLogicalSamplePdf()).ToHtmlResult(options));
@@ -221,7 +221,7 @@ public sealed class HtmlPdfTests {
             .Paragraph(paragraph => paragraph.AddText(new string('&', 100_000)))
             .ToBytes();
         PdfHtmlExportOptions options = PdfHtmlExportOptions.CreateSemanticProfile();
-        options.MaximumOutputCharacters = 250_000;
+        options.MaxOutputCharacters = 250_000;
 
         InvalidOperationException exception = Assert.Throws<InvalidOperationException>(() =>
             PdfCore.PdfDocumentReadResult.Load(pdf).ToHtmlResult(options));
@@ -233,13 +233,13 @@ public sealed class HtmlPdfTests {
     [Fact]
     public void Pdf_ToHtmlResult_OmitsRegisteredImagesThatExceedTheEscapedSourceBudget() {
         PdfCore.PdfDocumentReadResult document = PdfCore.PdfDocumentReadResult.Load(CreateImageSamplePdf());
-        var options = new PdfHtmlExportOptions { IncludeDefaultStyles = false, NewLine = "\n" };
+        var options = new PdfHtmlExportOptions { DocumentOutput = { IncludeDefaultStyles = false, NewLine = "\n" } };
         const string prefix = "https://assets.example/image?";
         options.RegisterImageAsset = (_, _) => prefix + "width=1&height=1";
         string encoded = document.ToHtmlResult(options).Value;
         Assert.Contains("src=\"" + prefix + "width=1&amp;height=1\"", encoded, StringComparison.Ordinal);
 
-        options.MaximumOutputCharacters = encoded.Length + 700;
+        options.MaxOutputCharacters = encoded.Length + 700;
         options.RegisterImageAsset = (_, _) => prefix + new string('&', 512);
 
         PdfHtmlConversionResult result = document.ToHtmlResult(options);
@@ -255,7 +255,7 @@ public sealed class HtmlPdfTests {
     public void Pdf_ToHtmlResult_DoesNotTranslateInvalidProfileAsAnOutputLimitFailure() {
         PdfHtmlExportOptions options = PdfHtmlExportOptions.CreateSemanticProfile();
         options.Profile = (PdfHtmlProfile)int.MaxValue;
-        options.MaximumOutputCharacters = 128;
+        options.MaxOutputCharacters = 128;
 
         ArgumentOutOfRangeException exception = Assert.Throws<ArgumentOutOfRangeException>(() =>
             PdfCore.PdfDocumentReadResult.Load(CreateLogicalSamplePdf()).ToHtmlResult(options));
@@ -268,11 +268,11 @@ public sealed class HtmlPdfTests {
     public void Pdf_ToHtmlResult_EnforcesTheLimitAfterRequestedNewlineNormalization() {
         PdfCore.PdfDocumentReadResult document = PdfCore.PdfDocumentReadResult.Load(CreateLogicalSamplePdf());
         PdfHtmlExportOptions unbounded = PdfHtmlExportOptions.CreateSemanticProfile();
-        unbounded.NewLine = "\r\n";
+        unbounded.DocumentOutput.NewLine = "\r\n";
         string expected = document.ToHtmlResult(unbounded).Value;
         PdfHtmlExportOptions bounded = PdfHtmlExportOptions.CreateSemanticProfile();
-        bounded.NewLine = "\r\n";
-        bounded.MaximumOutputCharacters = expected.Length - 1;
+        bounded.DocumentOutput.NewLine = "\r\n";
+        bounded.MaxOutputCharacters = expected.Length - 1;
 
         InvalidOperationException exception = Assert.Throws<InvalidOperationException>(() =>
             document.ToHtmlResult(bounded));
@@ -285,11 +285,11 @@ public sealed class HtmlPdfTests {
     public void Pdf_ToHtmlResult_AllowsOutputExactlyAtThePostNormalizationLimit() {
         PdfCore.PdfDocumentReadResult document = PdfCore.PdfDocumentReadResult.Load(CreateLogicalSamplePdf());
         PdfHtmlExportOptions unbounded = PdfHtmlExportOptions.CreateSemanticProfile();
-        unbounded.NewLine = "\n";
+        unbounded.DocumentOutput.NewLine = "\n";
         string expected = document.ToHtmlResult(unbounded).Value;
         PdfHtmlExportOptions bounded = PdfHtmlExportOptions.CreateSemanticProfile();
-        bounded.NewLine = "\n";
-        bounded.MaximumOutputCharacters = expected.Length;
+        bounded.DocumentOutput.NewLine = "\n";
+        bounded.MaxOutputCharacters = expected.Length;
 
         string actual = document.ToHtmlResult(bounded).Value;
 
@@ -471,7 +471,7 @@ public sealed class HtmlPdfTests {
         }
 
         const string arabic = "العربية";
-        var options = new HtmlPdfExportOptions { FontFamily = family };
+        var options = new HtmlPdfExportOptions { }.WithEmbeddedFontFamily(family);
         byte[] pdf = (HtmlConversionDocument.Parse(
             "<p style='font-family:Arial'>Evidence · " + arabic + " · terminal</p>").ToPdf(options)).ToBytes();
         // Retained glyphs can be painted as contours with logical ActualText.
@@ -1006,7 +1006,7 @@ public sealed class HtmlPdfTests {
     public void HtmlToPdf_PartiallyClippedControlUsesStaticAppearance() {
         const string html = "<div style='width:80px;height:24px;overflow:hidden'><input name='clipped' value='Clipped value' style='width:120px;height:20px'></div>";
 
-        byte[] pdf = (HtmlConversionDocument.Parse(html).ToPdf()).ToBytes(new global::OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
+        byte[] pdf = (HtmlConversionDocument.Parse(html).ToPdf()).ToBytes(new global::OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
 
         Assert.Empty(PdfCore.PdfInspector.Inspect(pdf).FormFields);
         string searchableText = string.Concat(PdfCore.PdfDocument.Load(new System.IO.MemoryStream(pdf)).ExtractText().Where(character => !char.IsWhiteSpace(character)));
@@ -1051,7 +1051,7 @@ public sealed class HtmlPdfTests {
         const string html = "<div style='position:relative;width:100px;height:40px;overflow:hidden;border-radius:20px'><input name='rounded' value='Rounded value' style='position:absolute;left:0;top:0;width:40px;height:18px'></div>";
 
         HtmlRenderDocument rendered = HtmlRenderTestDriver.Render(html);
-        byte[] pdf = (HtmlConversionDocument.Parse(html).ToPdf()).ToBytes(new global::OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
+        byte[] pdf = (HtmlConversionDocument.Parse(html).ToPdf()).ToBytes(new global::OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
 
         Assert.Contains(EnumeratePdfSceneVisuals(rendered.Pages[0].Scene), visual => visual is HtmlRenderPathClipGroup);
         Assert.Empty(PdfCore.PdfInspector.Inspect(pdf).FormFields);
@@ -1376,14 +1376,14 @@ public sealed class HtmlPdfTests {
         PdfHtmlExportOptions positioned = PdfHtmlExportOptions.CreatePositionedReviewProfile(OfficeVisualThemeKind.Report);
 
         Assert.Equal(PdfHtmlProfile.Semantic, semantic.Profile);
-        Assert.Equal(OfficeVisualThemeKind.TechnicalDocument, semantic.Theme);
-        Assert.True(semantic.IncludeDefaultStyles);
+        Assert.Equal(OfficeVisualThemeKind.TechnicalDocument, semantic.DocumentOutput.Theme);
+        Assert.True(semantic.DocumentOutput.IncludeDefaultStyles);
         Assert.False(semantic.IncludeLinkAnnotations);
         Assert.False(semantic.IncludeFormWidgets);
 
         Assert.Equal(PdfHtmlProfile.PositionedReview, positioned.Profile);
-        Assert.Equal(OfficeVisualThemeKind.Report, positioned.Theme);
-        Assert.True(positioned.IncludeDefaultStyles);
+        Assert.Equal(OfficeVisualThemeKind.Report, positioned.DocumentOutput.Theme);
+        Assert.True(positioned.DocumentOutput.IncludeDefaultStyles);
         Assert.True(positioned.IncludeLinkAnnotations);
         Assert.True(positioned.IncludeFormWidgets);
     }
@@ -1738,7 +1738,7 @@ public sealed class HtmlPdfTests {
         byte[] pdf = CreateLogicalSamplePdf();
         var options = new PdfHtmlExportOptions {
             Profile = PdfHtmlProfile.PositionedReview,
-            EmitDocumentShell = false
+            DocumentOutput = { EmitDocumentShell = false }
         };
 
         string html = PdfCore.PdfDocumentReadResult.Load(pdf).ToHtml(options);
@@ -1754,8 +1754,7 @@ public sealed class HtmlPdfTests {
     public void Pdf_ToHtml_RejectsInvalidNamedThemeWhenSharedStylesAreEnabled() {
         byte[] pdf = CreateLogicalSamplePdf();
         var options = new PdfHtmlExportOptions {
-            Theme = (OfficeVisualThemeKind)999,
-            IncludeDefaultStyles = true
+            DocumentOutput = { Theme = (OfficeVisualThemeKind)999, IncludeDefaultStyles = true }
         };
 
         Assert.Throws<ArgumentOutOfRangeException>(() => PdfCore.PdfDocumentReadResult.Load(pdf).ToHtml(options));
@@ -1765,7 +1764,7 @@ public sealed class HtmlPdfTests {
     public void Pdf_ToHtml_PositionedReviewWithoutDefaultStyles_RetainsOnlyStructuralCss() {
         byte[] pdf = CreateLogicalSamplePdf();
         PdfHtmlExportOptions options = PdfHtmlExportOptions.CreatePositionedReviewProfile();
-        options.IncludeDefaultStyles = false;
+        options.DocumentOutput.IncludeDefaultStyles = false;
 
         PdfHtmlConversionResult result = PdfCore.PdfDocumentReadResult.Load(pdf).ToHtmlResult(options);
 
@@ -2518,7 +2517,7 @@ public sealed class HtmlPdfTests {
             "/Annots [4 0 R]", "/Annots [" + string.Concat(Enumerable.Repeat("4 0 R ", 1_000)) + "]");
         byte[] pdf = System.Text.Encoding.ASCII.GetBytes(repeated);
         var options = PdfHtmlExportOptions.CreatePositionedReviewProfile();
-        options.MaximumAnnotationMatchWork = 1_500;
+        options.MaxAnnotationMatchWork = 1_500;
 
         PdfHtmlConversionResult result = PdfCore.PdfDocumentReadResult.Load(pdf).ToHtmlResult(options);
 
@@ -2555,7 +2554,7 @@ public sealed class HtmlPdfTests {
             "/Annots [4 0 R]", "/Annots [" + string.Concat(Enumerable.Repeat("4 0 R ", 20)) + "]");
         byte[] pdf = System.Text.Encoding.ASCII.GetBytes(repeated);
         var options = PdfHtmlExportOptions.CreatePositionedReviewProfile();
-        options.MaximumAnnotationMatchWork = 10;
+        options.MaxAnnotationMatchWork = 10;
 
         Assert.Throws<InvalidOperationException>(() =>
             PdfCore.PdfDocumentReadResult.Load(pdf).ToHtmlResult(options));

@@ -27,7 +27,7 @@ public sealed partial class HtmlRenderingTests {
             shape => shape.Shape.FillColor == OfficeColor.FromRgb(0, 95, 184));
 
         using PdfCore.PdfDocument pdf = source.ToPdf(new HtmlPdfExportOptions {
-            ResourcePolicy = PdfCore.PdfResourcePolicy.CreatePortableDeterministic()
+            PdfOptions = { ResourcePolicy = PdfCore.PdfResourcePolicy.CreatePortableDeterministic() }
         });
         byte[] bytes = pdf.ToBytes();
         Assert.Empty(PdfCore.PdfInspector.Inspect(bytes).FormFields);
@@ -40,7 +40,7 @@ public sealed partial class HtmlRenderingTests {
         HtmlConversionDocument source = HtmlConversionDocument.Parse(
             "<textarea rows='3' style='font:16px/1.4 Georgia'>Alpha\nBeta\nGamma</textarea>");
         using PdfCore.PdfDocument pdf = source.ToPdf(new HtmlPdfExportOptions {
-            ResourcePolicy = PdfCore.PdfResourcePolicy.CreatePortableDeterministic()
+            PdfOptions = { ResourcePolicy = PdfCore.PdfResourcePolicy.CreatePortableDeterministic() }
         });
         using var independent = UglyToad.PdfPig.PdfDocument.Open(pdf.ToBytes());
 

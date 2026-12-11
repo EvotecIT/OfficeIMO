@@ -199,10 +199,8 @@ public class PdfAdapterSecurityComplianceTests {
         "docx" => ConvertDocx(pdfOptions),
         "xlsx" => ConvertXlsx(pdfOptions),
         "pptx" => ConvertPptx(pdfOptions),
-        "html" => (HtmlConversionDocument.Parse("<h1>" + Marker(route) + "</h1><p>Adapter proof</p>").ToPdf(new HtmlPdfExportOptions {
-            PdfOptions = pdfOptions,
-            TextFallbacks = PdfCore.PdfTextFallbackFeatures.None
-        })).ToBytes(),
+        "html" => (HtmlConversionDocument.Parse("<h1>" + Marker(route) + "</h1><p>Adapter proof</p>").ToPdf(
+            CreateHtmlOptions(pdfOptions))).ToBytes(),
         "markdown" => (OfficeIMO.Markdown.MarkdownDocument.Parse("# " + Marker(route) + "\n\nAdapter proof").ToPdf(new MarkdownPdfExportOptions {
             PdfOptions = pdfOptions,
             TextFallbacks = PdfCore.PdfTextFallbackFeatures.None
@@ -249,10 +247,11 @@ public class PdfAdapterSecurityComplianceTests {
         using (pdf) return pdf.ToBytes();
     }
 
-    private static HtmlPdfExportOptions CreateHtmlOptions(PdfCore.PdfCreateOptions pdfOptions) => new HtmlPdfExportOptions {
-        PdfOptions = pdfOptions,
-        TextFallbacks = PdfCore.PdfTextFallbackFeatures.None
-    };
+    private static HtmlPdfExportOptions CreateHtmlOptions(PdfCore.PdfCreateOptions pdfOptions) {
+        var options = new HtmlPdfExportOptions { PdfOptions = pdfOptions.Clone() };
+        options.PdfOptions.TextFallbacks = PdfCore.PdfTextFallbackFeatures.None;
+        return options;
+    }
 
     private static MarkdownPdfExportOptions CreateMarkdownOptions(PdfCore.PdfCreateOptions pdfOptions) =>
         new MarkdownPdfExportOptions {

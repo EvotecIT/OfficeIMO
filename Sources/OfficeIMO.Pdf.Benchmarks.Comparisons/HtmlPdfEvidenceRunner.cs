@@ -568,12 +568,12 @@ internal static class HtmlPdfEvidenceRunner {
         PdfResourcePolicy resourcePolicy = PdfResourcePolicy.CreateDefault();
         resourcePolicy.AllowRemoteResourceResolution = true;
         var options = new HtmlPdfExportOptions {
-            ResourcePolicy = resourcePolicy,
             ResourceResolver = async (_, cancellationToken) => {
                 started.TrySetResult(true);
                 await Task.Delay(Timeout.InfiniteTimeSpan, cancellationToken).ConfigureAwait(false);
                 return null;
-            }
+            },
+            PdfOptions = { ResourcePolicy = resourcePolicy }
         };
         const string probeImage = "<img src=\"https://officeimo.invalid/cancellation-probe.png\" alt=\"cancellation probe\">";
         int bodyEnd = html.LastIndexOf("</body>", StringComparison.OrdinalIgnoreCase);

@@ -308,9 +308,9 @@ Zażółć gęślą jaźń
     }
 
     private static byte[] CreateHtmlPdf(string fontPath) {
-        var options = new HtmlPdfExportOptions {
-            FontFamily = PdfCore.PdfEmbeddedFontFamily.FromFiles(FamilyName, fontPath)
-        };
+        var options = new HtmlPdfExportOptions();
+        options.PdfOptions.RegisterNamedFontFamily(PdfCore.PdfEmbeddedFontFamily.FromFiles(FamilyName, fontPath));
+        options.PdfOptions.FontFamily = FamilyName;
 
         byte[] pdf = HtmlConversionDocument.Parse("""
 <html>

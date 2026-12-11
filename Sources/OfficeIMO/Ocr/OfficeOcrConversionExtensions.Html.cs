@@ -24,7 +24,7 @@ public static partial class OfficeOcrConversionExtensions {
     /// <summary>Returns HTML and its completed fidelity findings together.</summary>
     public static async Task<OfficeConversionResult<string>> ToHtmlAsync(this PdfOcrMergeResult source,
         PdfHtmlExportOptions? options = null, CancellationToken cancellationToken = default) {
-        options = (options ?? new PdfHtmlExportOptions()).CloneForConversion();
+        options = (options ?? new PdfHtmlExportOptions()).Clone();
         return await Task.Run(() => {
             string value = source.ToHtml(options, out OfficeConversionReport report, cancellationToken);
             cancellationToken.ThrowIfCancellationRequested();
@@ -43,14 +43,14 @@ public static partial class OfficeOcrConversionExtensions {
         TimeSpan elapsed, string? path = null) {
         OfficeConversionReport report = PdfConversionEvidence.CreateReport("Pdf", new OfficeConversionReport[] { result.Report },
             path == null ? null : Path.GetFullPath(path), elapsed, result.Summary.RenderedPageCount, "Html");
-        if (options?.FailOnLoss == true) report.ThrowIfLoss();
+        if (options?.LossPolicy == OfficeLossPolicy.Fail) report.ThrowIfLoss();
         return report;
     }
 
     /// <summary>Writes UTF-8 HTML to a file and returns its completed conversion findings.</summary>
     public static OfficeConversionReport SaveAsHtml(this PdfOcrMergeResult source, string path,
         PdfHtmlExportOptions? options = null, CancellationToken cancellationToken = default) {
-        options = (options ?? new PdfHtmlExportOptions()).CloneForConversion();
+        options = (options ?? new PdfHtmlExportOptions()).Clone();
         var timer = Stopwatch.StartNew();
         PdfHtmlConversionResult result = ReadOcrHtml(source, options, cancellationToken);
         OfficeConversionReport report = CompleteHtml(result, options, timer.Elapsed, path);
@@ -62,7 +62,7 @@ public static partial class OfficeOcrConversionExtensions {
     /// <summary>Writes UTF-8 HTML to a file and returns its completed conversion findings.</summary>
     public static async Task<OfficeConversionReport> SaveAsHtmlAsync(this PdfOcrMergeResult source, string path,
         PdfHtmlExportOptions? options = null, CancellationToken cancellationToken = default) {
-        options = (options ?? new PdfHtmlExportOptions()).CloneForConversion();
+        options = (options ?? new PdfHtmlExportOptions()).Clone();
         var timer = Stopwatch.StartNew();
         PdfHtmlConversionResult result = await Task.Run(() => ReadOcrHtml(source, options, cancellationToken), cancellationToken).ConfigureAwait(false);
         OfficeConversionReport report = CompleteHtml(result, options, timer.Elapsed, path);
@@ -74,7 +74,7 @@ public static partial class OfficeOcrConversionExtensions {
     /// <summary>Writes UTF-8 HTML to a caller-owned stream and returns its completed conversion findings.</summary>
     public static OfficeConversionReport SaveAsHtml(this PdfOcrMergeResult source, Stream stream,
         PdfHtmlExportOptions? options = null, CancellationToken cancellationToken = default) {
-        options = (options ?? new PdfHtmlExportOptions()).CloneForConversion();
+        options = (options ?? new PdfHtmlExportOptions()).Clone();
         var timer = Stopwatch.StartNew();
         PdfHtmlConversionResult result = ReadOcrHtml(source, options, cancellationToken);
         OfficeConversionReport report = CompleteHtml(result, options, timer.Elapsed, null);
@@ -86,7 +86,7 @@ public static partial class OfficeOcrConversionExtensions {
     /// <summary>Writes UTF-8 HTML to a caller-owned stream and returns its completed conversion findings.</summary>
     public static async Task<OfficeConversionReport> SaveAsHtmlAsync(this PdfOcrMergeResult source, Stream stream,
         PdfHtmlExportOptions? options = null, CancellationToken cancellationToken = default) {
-        options = (options ?? new PdfHtmlExportOptions()).CloneForConversion();
+        options = (options ?? new PdfHtmlExportOptions()).Clone();
         var timer = Stopwatch.StartNew();
         PdfHtmlConversionResult result = await Task.Run(() => ReadOcrHtml(source, options, cancellationToken), cancellationToken).ConfigureAwait(false);
         OfficeConversionReport report = CompleteHtml(result, options, timer.Elapsed, null);

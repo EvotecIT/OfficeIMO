@@ -49,9 +49,9 @@ public static partial class OfficeWorkflow {
                 PdfLoadOptions load = (options.PdfLoad ?? new()).Clone(options.MaximumInputBytes,
                     options.PdfLoad?.Password ?? options.SourcePassword);
                 using PdfDocument document = await PdfDocument.LoadAsync(input, load, token).ConfigureAwait(false);
+                // The document is read with the load settings it was opened with.
                 PdfRtfExportOptions conversion = settings.PdfRtf ?? new();
-                conversion.ReadOptions ??= load;
-                conversion.FailOnLoss |= options.FailOnLoss;
+                if (options.FailOnLoss) conversion.LossPolicy = OfficeLossPolicy.Fail;
                 return await SaveModelAsync(await document.ToRtfAsync(conversion, token).ConfigureAwait(false),
                     model => model.SaveAsync(output, settings.RtfSave, cancellationToken: token), token).ConfigureAwait(false);
             }

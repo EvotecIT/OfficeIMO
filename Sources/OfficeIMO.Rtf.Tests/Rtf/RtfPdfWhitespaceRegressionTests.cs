@@ -14,11 +14,11 @@ public sealed class RtfPdfWhitespaceRegressionTests {
     [InlineData(true, 3)]
     public void DefaultImportRetainsSourceSpaceAdvancesAcrossFontChanges(bool unrelatedPdfOptions, int spaces) {
         RtfDocument document = CreateDocument(spaces);
-        PdfCore.PdfCreateOptions? caller = unrelatedPdfOptions
+        PdfCore.PdfCreateOptions caller = unrelatedPdfOptions
             ? new PdfCore.PdfCreateOptions { CompressContentStreams = false }
-            : null;
+            : new PdfCore.PdfCreateOptions();
+        caller.ResourcePolicy = PdfCore.PdfResourcePolicy.CreatePortableDeterministic();
         var options = new RtfPdfExportOptions {
-            ResourcePolicy = PdfCore.PdfResourcePolicy.CreatePortableDeterministic(),
             PdfOptions = caller
         };
 
@@ -47,10 +47,9 @@ public sealed class RtfPdfWhitespaceRegressionTests {
         PdfCore.PdfTextWhitespaceMode mode, double expectedAdvance) {
         // Repeated spaces distinguish Collapse from both preserving modes.
         RtfDocument document = CreateDocument(spaces: 3);
-        var caller = new PdfCore.PdfCreateOptions { TextWhitespaceMode = mode };
+        var caller = new PdfCore.PdfCreateOptions { TextWhitespaceMode = mode, ResourcePolicy = PdfCore.PdfResourcePolicy.CreatePortableDeterministic() };
 
         PdfCore.PdfDocumentConversionResult result = document.ConvertToPdfWithEvidence(new RtfPdfExportOptions {
-            ResourcePolicy = PdfCore.PdfResourcePolicy.CreatePortableDeterministic(),
             PdfOptions = caller
         });
         Assert.Equal(mode, result.Value.Options.TextWhitespaceMode);
@@ -84,8 +83,9 @@ public sealed class RtfPdfWhitespaceRegressionTests {
         Assert.Equal(PdfCore.PdfTextWhitespaceMode.Preserve, imported.Mode);
 
         static (PdfCore.PdfTextWhitespaceMode Mode, string[] Lines) ReadLines(RtfDocument source, PdfCore.PdfCreateOptions? options) {
+            options ??= new PdfCore.PdfCreateOptions();
+            options.ResourcePolicy = PdfCore.PdfResourcePolicy.CreatePortableDeterministic();
             PdfCore.PdfDocumentConversionResult result = source.ConvertToPdfWithEvidence(new RtfPdfExportOptions {
-                ResourcePolicy = PdfCore.PdfResourcePolicy.CreatePortableDeterministic(),
                 PdfOptions = options
             });
             using PdfPigDocument pdf = PdfPigDocument.Open(result.Value.ToBytes());
