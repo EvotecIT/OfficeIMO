@@ -66,6 +66,18 @@
     },
     {
       "task": "exec",
+      "id": "build-upgrade-notes",
+      "command": "pwsh",
+      "argsList": [
+        "-NoLogo",
+        "-NoProfile",
+        "-File",
+        "./scripts/Build-UpgradeNotes.ps1"
+      ],
+      "workingDirectory": "."
+    },
+    {
+      "task": "exec",
       "id": "build-capability-catalog",
       "dependsOn": [
         "build-documentation-catalog"
@@ -818,6 +830,7 @@
       "task": "build",
       "id": "build-site",
       "dependsOn": [
+        "build-upgrade-notes",
         "test-documentation-contracts",
         "update-cli-catalog",
         "build-api-net10-0-optional",

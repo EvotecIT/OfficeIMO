@@ -632,7 +632,8 @@ Each item below comes with the exact code location in the review notes.
 4. The limit renames go in as one mechanical commit, scripted from the
    inventory, in the PR that touches each package.
 5. Regenerate the cmdlet docs and the synced README examples. Each PR adds its
-   `MIGRATION.md` entries, with a rename table per package.
+   upgrade entries to the package's file in `Build/ApiMap/4.0`, with a rename
+   table per package.
 6. Add tests for every behaviour that is not a pure rename: the Excel heading
    switches, the Markdown shell defaults, Word HTML's shared shell, the
    collapsed loss levels, the new defaults above, and overload parity (the same

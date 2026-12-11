@@ -323,7 +323,7 @@ Families of near-duplicate commands become one command with parameter sets. The 
 The goal is fewer, stronger commands. The exact count comes out of the map; roughly half of today's commands is the expected order.
 
 The same map drives three things:
-- the 3.6 section of `MIGRATION.md`;
+- the [3.6 upgrade guide](Migration/3.6.md);
 - a test that every old command name has a recorded replacement;
 - a hint when a script calls a removed command. The module registers a command-not-found handler that prints the replacement, for example "`Get-OfficeExcelData` was replaced by `Import-OfficeExcel -Range`".
 

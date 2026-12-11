@@ -1,0 +1,72 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "OfficeIMO upgrade notes",
+  "description": "Release notes for one breaking version: release.json, or one file per package or area. New-MigrationGuide.ps1 -Version validates and renders them.",
+  "oneOf": [
+    {
+      "type": "object",
+      "required": ["version", "baseline", "title", "intro", "files"],
+      "properties": {
+        "$schema": { "type": "string" },
+        "version": { "type": "string", "pattern": "^\\d+\\.\\d+$" },
+        "baseline": { "type": "string", "description": "The release these changes are measured from." },
+        "title": { "type": "string" },
+        "intro": { "type": "string", "description": "Markdown shown at the top of the version index." },
+        "files": { "type": "array", "items": { "type": "string" }, "uniqueItems": true, "description": "Area file names without .json, in reading order." }
+      },
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "required": ["version", "id", "title", "packages", "entries"],
+      "properties": {
+        "$schema": { "type": "string" },
+        "version": { "type": "string", "pattern": "^\\d+\\.\\d+$" },
+        "id": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$" },
+        "title": { "type": "string" },
+        "packages": { "type": "array", "items": { "type": "string" }, "minItems": 1, "description": "Package IDs the file covers, or [\"*\"] for every package." },
+        "intro": { "type": "string" },
+        "groups": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["title"],
+            "properties": { "title": { "type": "string" }, "intro": { "type": "string" } },
+            "additionalProperties": false
+          }
+        },
+        "entries": { "type": "array", "items": { "$ref": "#/$defs/entry" } }
+      },
+      "additionalProperties": false
+    }
+  ],
+  "$defs": {
+    "entry": {
+      "type": "object",
+      "required": ["id", "title", "action", "replacement"],
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$" },
+        "title": { "type": "string" },
+        "action": {
+          "enum": ["remove", "rename", "merge", "move", "seal", "readonly", "property", "internalize", "change", "behavior", "package", "framework"]
+        },
+        "group": { "type": "string" },
+        "old": { "type": "array", "items": { "type": "string" }, "minItems": 1, "description": "3.x API names the entry affects." },
+        "new": { "type": "array", "items": { "type": "string" }, "minItems": 1, "description": "API names to use instead." },
+        "replacement": { "type": "string", "description": "Markdown: what to change and why." },
+        "reason": { "type": "string" },
+        "example": {
+          "type": "object",
+          "required": ["language", "before", "after"],
+          "properties": {
+            "language": { "enum": ["csharp", "powershell"] },
+            "before": { "type": "string" },
+            "after": { "type": "string" }
+          },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
+    }
+  }
+}

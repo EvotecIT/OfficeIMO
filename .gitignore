@@ -397,6 +397,7 @@ Website/data/apidocs/powershell/examples/*
 Website/.powerforge/git-sync-manifest.json
 Website/Build/
 Website/projects/
+Website/data/upgrade_notes.json
 Website/static/data/
 !Website/static/data/
 Website/static/data/*

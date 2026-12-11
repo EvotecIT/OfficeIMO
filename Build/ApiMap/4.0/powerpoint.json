@@ -1,0 +1,107 @@
+{
+  "$schema": "../upgrade.schema.json",
+  "version": "4.0",
+  "id": "powerpoint",
+  "title": "OfficeIMO.PowerPoint",
+  "packages": [
+    "OfficeIMO.PowerPoint"
+  ],
+  "entries": [
+    {
+      "id": "powerpoint-set-methods",
+      "title": "PowerPoint `Set...` methods",
+      "action": "rename",
+      "old": [
+        "SetTitle",
+        "SetAlignment",
+        "SetBold",
+        "PowerPointSlide.SetLayout",
+        "PowerPointSlideSize.SetPreset",
+        "SetLegend",
+        "SetRowHeight",
+        "SetColumnWidth"
+      ],
+      "replacement": "Drop the `Set` prefix on charts, paragraphs, text runs, shapes, slides, tables and the other PowerPoint models: `chart.Title(\"Sales\").CategoryAxisTitle(\"Quarter\").ValueAxisScale(minimum: 0)`, `paragraph.Alignment(PowerPointTextAlignment.Center).LineSpacing(OfficeLength.Points(18))`, `run.Bold().Hyperlink(url)`, `shape.Size(width, height)`, `slide.Layout(layout)` and `presentation.SlideSize.Preset(PowerPointSlideSizePreset.Screen16x9)` replace `SetTitle(...)`, `SetAlignment(...)`, `SetBold()`, `SetHyperlink(...)`, `SetSize(...)`, `SetLayout(...)` and `SetPreset(...)`, with the same arguments. Methods that returned `void`, such as `SetLayout` and the slide size methods, now return the receiver. `chart.Legend(position, overlay)`, `table.RowHeight(index, height)` and `table.ColumnWidth(index, width)` replace `SetLegend(...)`, `SetRowHeight(...)` and `SetColumnWidth(...)`. The new methods are extension methods in the `OfficeIMO.PowerPoint` namespace. `slide.SetAnimationDuration(...)`, which returns whether a timing node was found, keeps its name.",
+      "example": {
+        "language": "csharp",
+        "before": "run.SetBold().SetHyperlink(\"https://example.com\");",
+        "after": "run.Bold().Hyperlink(\"https://example.com\");"
+      }
+    },
+    {
+      "id": "sealed-powerpoint-types",
+      "title": "Sealed PowerPoint types",
+      "action": "seal",
+      "new": [
+        "PowerPointTextRunFluent.Bold"
+      ],
+      "replacement": "`PowerPointSlide`, `PowerPointTextBox`, `PowerPointTable`, `PowerPointTableCell`, `PowerPointChart`, `PowerPointAutoShape`, `PowerPointConnectionShape`, `PowerPointGroupShape`, `PowerPointSmartArt`, `PowerPointMedia`, `PowerPointNotes`, `PowerPointParagraph`, `PowerPointTextRun` and `PowerPointImageExportOptions` are sealed. Wrap them instead of deriving from them. Their generated fluent methods take and return the concrete type instead of a generic `TSelf`, so calls compile unchanged once rebuilt against the new package; remove any explicit type argument, such as `PowerPointTextRunFluent.Bold<PowerPointTextRun>(run)`."
+    },
+    {
+      "id": "powerpoint-validation-results",
+      "title": "PowerPoint validation results",
+      "action": "change",
+      "replacement": "`PowerPointDocument.ValidateDocument(...)` and `DocumentValidationErrors` return `IReadOnlyList<OfficeOpenXmlValidationError>`. Declare the variable as `IReadOnlyList<...>` or `var`, and call `.ToList()` where code sorted or changed the list."
+    },
+    {
+      "id": "powerpoint-compatibility-report",
+      "title": "PowerPoint compatibility report",
+      "action": "change",
+      "old": [
+        "PowerPointCompatibilityReport",
+        "PowerPointCompatibilityLaneResult",
+        "PowerPointCompatibilityOptions.PowerPointCompatibilityOptions",
+        "PowerPointCompatibilityStatus"
+      ],
+      "replacement": "`PowerPointCompatibilityReport`, `PowerPointCompatibilityLaneResult`, `PowerPointCompatibilityOptions` and `PowerPointCompatibilityStatus` are internal; no public method returned them. Record externally rendered evidence on `presentation.InspectVisuals()` with `RecordArtifact(...)` and `RecordPerceptualComparison(...)`."
+    },
+    {
+      "id": "powerpoint-shape-titles",
+      "title": "PowerPoint shape titles",
+      "action": "change",
+      "new": [
+        "AccessibilityTitle"
+      ],
+      "replacement": "The accessibility title has the fluent method `AccessibilityTitle(...)`, so `Title(...)` on a chart sets the chart title. Assigning `shape.Title` is unchanged."
+    },
+    {
+      "id": "composing-a-powerpoint-presentation-in-one-block",
+      "title": "Composing a PowerPoint presentation in one block",
+      "action": "merge",
+      "replacement": "`PowerPointDocument.Create(path, p => ...)` builds a presentation through scopes: `p.Slide(s => s.Title(\"Revenue\").TextBox(\"Highlights\", configure: t => t.Bullet(\"North leads\")).Table(regions).Notes(n => n.Text(\"Lead with West.\")))`. Each keyword is the `Add...` method without the prefix (`Slide`, `Title`, `TextBox`, `Table`, `Chart`, `Image`), and `Table(t => t.Header(...).Row(...))` builds a table row by row; inside a lambda, `scope.Model` is the PowerPoint object itself. A keyword replaces a model verb of the same name: on a paragraph scope, `Text(\"...\")` adds a run, so set `p.Model.Text` to replace the paragraph's text. Saving stays explicit: call `Save()`, or create the presentation with `PersistenceMode = DocumentPersistenceMode.SaveOnDispose` to save it on `Dispose()`. If `compose` throws, the presentation is released without being saved."
+    },
+    {
+      "id": "powerpointdocument-create-path-null",
+      "title": "`PowerPointDocument.Create(path, null)`",
+      "action": "change",
+      "old": [
+        "PowerPointDocument.Create"
+      ],
+      "replacement": "The call is ambiguous now that `Create(path, compose)` exists. Drop the `null`, or name the argument: `Create(path, options: null)`."
+    },
+    {
+      "id": "vertical-text-direction-names",
+      "title": "Vertical text direction names",
+      "action": "rename",
+      "old": [
+        "PowerPointTextDirection.EastAsianVetical",
+        "WordArtLeftToRight"
+      ],
+      "new": [
+        "PowerPointTextDirection.EastAsianVertical",
+        "PowerPointTextDirection.WordArtVerticalRightToLeft",
+        "ExcelDrawingTextOrientation.WordArtVerticalRightToLeft"
+      ],
+      "replacement": "Use `PowerPointTextDirection.EastAsianVertical` instead of `EastAsianVetical`, and `PowerPointTextDirection.WordArtVerticalRightToLeft` and `ExcelDrawingTextOrientation.WordArtVerticalRightToLeft` instead of `WordArtLeftToRight`. The values and the text layout they write are unchanged; `WordArtLeftToRight` always meant vertical WordArt read from right to left."
+    },
+    {
+      "id": "powerpoint-conversion-save-settings",
+      "title": "PowerPoint conversion save settings",
+      "action": "change",
+      "new": [
+        "OfficeConverter"
+      ],
+      "replacement": "File conversions through `OfficeConverter` and `PowerPointDocument` now apply every `PowerPointSaveOptions` setting, including `Password`, `SignatureMutationPolicy` and the legacy encryption settings. A conversion that set `Password` now writes a protected file."
+    }
+  ]
+}

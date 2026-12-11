@@ -1,0 +1,42 @@
+/* Upgrading page: changes per version from Build/ApiMap, filtered by version, package, kind and text. */
+.imo-upgrade { padding: 1rem 0 4rem; }
+.imo-upgrade-filters { position: sticky; top: var(--imo-header-height, 64px); z-index: 3; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(0, 1.4fr); gap: .75rem; margin: 1rem 0 .5rem; padding: .85rem 0; background: var(--imo-bg); border-bottom: 1px solid var(--imo-border); }
+.imo-upgrade-filters label { display: flex; flex-direction: column; gap: .3rem; font-size: .78rem; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--imo-text-secondary); }
+.imo-upgrade-filters select, .imo-upgrade-filters input { width: 100%; padding: .5rem .65rem; border: 1px solid var(--imo-border); border-radius: 8px; background: var(--imo-surface); color: var(--imo-text); font: inherit; font-size: .92rem; letter-spacing: 0; text-transform: none; }
+.imo-upgrade-filters select:focus-visible, .imo-upgrade-filters input:focus-visible { outline: 0; border-color: var(--imo-accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--imo-accent) 22%, transparent); }
+.imo-upgrade-count { margin: .25rem 0 1rem; color: var(--imo-text-secondary); font-size: .9rem; }
+.imo-upgrade-earlier { padding: .75rem 1rem; border: 1px solid var(--imo-border); border-left: 3px solid var(--imo-accent); border-radius: 8px; background: var(--imo-surface); }
+
+.imo-upgrade-version { margin-top: 2.5rem; }
+.imo-upgrade-version > h2 { font-size: clamp(1.5rem, 3vw, 2rem); margin-bottom: .35rem; }
+.imo-upgrade-version__meta { color: var(--imo-text-secondary); margin-bottom: 1rem; }
+.imo-upgrade-version__intro { max-width: 860px; line-height: 1.6; }
+
+.imo-upgrade-area { margin-top: 2rem; border-top: 2px solid var(--imo-text); }
+.imo-upgrade-area > h3 { margin: .9rem 0 .15rem; font-size: 1.2rem; }
+.imo-upgrade-area__packages { margin: 0 0 .5rem; color: var(--imo-text-secondary); font-size: .85rem; }
+
+.imo-upgrade-entry { padding: 1rem 0; border-bottom: 1px solid var(--imo-border); scroll-margin-top: calc(var(--imo-header-height, 64px) + 6rem); }
+.imo-upgrade-entry:target { background: color-mix(in srgb, var(--imo-accent) 7%, transparent); }
+.imo-upgrade-entry h4 { display: flex; flex-wrap: wrap; align-items: baseline; gap: .4rem .75rem; margin: 0 0 .4rem; font-size: 1rem; }
+.imo-upgrade-entry h4 > a { color: var(--imo-text); text-decoration: none; overflow-wrap: anywhere; }
+.imo-upgrade-entry h4 > a:hover, .imo-upgrade-entry h4 > a:focus-visible { color: var(--imo-accent); }
+.imo-upgrade-kind { padding: .1rem .5rem; border: 1px solid var(--imo-border); border-radius: 999px; font-size: .72rem; font-weight: 600; letter-spacing: .03em; color: var(--imo-text-secondary); white-space: nowrap; }
+.imo-upgrade-kind[data-action="remove"] { border-color: color-mix(in srgb, #dc2626 45%, transparent); color: #b91c1c; }
+.imo-upgrade-kind[data-action="behavior"] { border-color: color-mix(in srgb, #d97706 45%, transparent); color: #b45309; }
+.imo-upgrade-apis { margin: 0 0 .5rem; font-size: .88rem; overflow-wrap: anywhere; }
+.imo-upgrade-apis > span { margin-right: .3rem; color: var(--imo-text-secondary); }
+.imo-upgrade-entry__body { max-width: 900px; line-height: 1.6; overflow-wrap: anywhere; }
+.imo-upgrade-entry__body > :last-child { margin-bottom: 0; }
+.imo-upgrade-entry__body table { display: block; overflow-x: auto; }
+.imo-upgrade-example { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75rem; margin-top: .75rem; }
+.imo-upgrade-example p { margin: 0 0 .25rem; font-size: .78rem; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--imo-text-secondary); }
+.imo-upgrade-example pre { margin: 0; overflow-x: auto; }
+
+@media (max-width: 900px) {
+  .imo-upgrade-filters { position: static; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .imo-upgrade-example { grid-template-columns: 1fr; }
+}
+@media (max-width: 520px) {
+  .imo-upgrade-filters { grid-template-columns: 1fr; }
+}

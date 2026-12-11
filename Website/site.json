@@ -432,6 +432,15 @@
         ]
       },
       {
+        "Name": "upgrading",
+        "Css": [
+          "/css/upgrading.css"
+        ],
+        "Js": [
+          "/js/upgrading.js"
+        ]
+      },
+      {
         "Name": "showcase",
         "Css": ["/css/showcase.css"],
         "Js": ["/js/showcase.js"]
@@ -543,6 +552,15 @@
           "global",
           "product",
           "experience"
+        ]
+      },
+      {
+        "Match": "/upgrading/",
+        "Bundles": [
+          "global",
+          "product",
+          "experience",
+          "upgrading"
         ]
       },
       {
@@ -950,6 +968,10 @@
         {
           "Title": "Format support",
           "Url": "/compatibility/"
+        },
+        {
+          "Title": "Upgrading",
+          "Url": "/upgrading/"
         }
       ]
     },

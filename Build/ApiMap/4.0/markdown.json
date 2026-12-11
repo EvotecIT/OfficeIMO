@@ -1,0 +1,105 @@
+{
+  "$schema": "../upgrade.schema.json",
+  "version": "4.0",
+  "id": "markdown",
+  "title": "OfficeIMO.Markdown",
+  "packages": [
+    "OfficeIMO.Markdown",
+    "OfficeIMO.MarkdownRenderer"
+  ],
+  "entries": [
+    {
+      "id": "markdown-shorthand-methods",
+      "title": "Markdown shorthand methods",
+      "action": "change",
+      "old": [
+        "P",
+        "MarkdownDocument.Ul",
+        "MarkdownDocument.Ol",
+        "MarkdownDocument.Dl",
+        "MarkdownDocument.Hr",
+        "MarkdownQuoteBuilder.P"
+      ],
+      "new": [
+        "MarkdownDocument.BulletList"
+      ],
+      "replacement": "On `MarkdownDocument`, `P(...)` is `Paragraph(...)`, `Ul(...)` is `BulletList(...)`, `Ol(...)` is `NumberedList(...)`, `Dl(...)` is `DefinitionList(...)` and `Hr()` is `HorizontalRule()`, with the same parameters. `MarkdownQuoteBuilder.P(...)` is `Paragraph(...)`. `H1(...)` to `H6(...)` are unchanged. PowerShell scripts that call the document directly change the same way: `$doc.Paragraph('Totals above')`.",
+      "example": {
+        "language": "csharp",
+        "before": "document.H1(\"Release\").P(\"Notes\").Ul(new[] { \"One\", \"Two\" }).Hr();",
+        "after": "document.H1(\"Release\").Paragraph(\"Notes\").BulletList(new[] { \"One\", \"Two\" }).HorizontalRule();"
+      }
+    },
+    {
+      "id": "markdowncallouttitlemode-markdigcompatible",
+      "title": "`MarkdownCalloutTitleMode.MarkdigCompatible`",
+      "action": "change",
+      "old": [
+        "MarkdownCalloutTitleMode.MarkdigCompatible"
+      ],
+      "new": [
+        "MarkdownCalloutTitleMode.UntitledOnly"
+      ],
+      "replacement": "Use `MarkdownCalloutTitleMode.UntitledOnly`. The value and behaviour are unchanged: only callout headers with nothing after the `[!KIND]` marker become callouts."
+    },
+    {
+      "id": "markdownheadingidentifierstyle-markdigdefault",
+      "title": "`MarkdownHeadingIdentifierStyle.MarkdigDefault`",
+      "action": "change",
+      "old": [
+        "MarkdownHeadingIdentifierStyle.MarkdigDefault"
+      ],
+      "new": [
+        "MarkdownHeadingIdentifierStyle.AsciiWithSectionFallback"
+      ],
+      "replacement": "Use `MarkdownHeadingIdentifierStyle.AsciiWithSectionFallback`. The value and the identifiers it produces are unchanged."
+    },
+    {
+      "id": "markdownloadoptions-autolinkbaremailtomarkdigsemicolonhandling",
+      "title": "`MarkdownLoadOptions.AutolinkBareMailtoMarkdigSemicolonHandling`",
+      "action": "change",
+      "old": [
+        "MarkdownLoadOptions.AutolinkBareMailtoMarkdigSemicolonHandling"
+      ],
+      "new": [
+        "AutolinkBareMailtoLiteralBeforeSemicolon"
+      ],
+      "replacement": "Set `AutolinkBareMailtoLiteralBeforeSemicolon` instead. The behaviour is unchanged: a bare `mailto:` address followed by a semicolon stays text."
+    },
+    {
+      "id": "markdown-and-adf-model-collections",
+      "title": "Markdown and ADF model collections",
+      "action": "readonly",
+      "replacement": "`TableBlock.Headers`, `Rows`, `Alignments`, `ColumnWidths` and `ColumnWidthWeights`, the list blocks' `Items`, `ListItem.NestedBlocks` and `AdditionalParagraphs`, `TableCell.ChildBlocks`, `DefinitionListEntry.DefinitionBlocks` and `DefinitionListDefinition.ChildBlocks`, `TocBlock.Entries`, and `AdfDocument.Content`, `AdfNode.Content` and `AdfNode.Marks` are `IList<T>`. They stay editable; replace `AddRange` with `foreach` and `List<T>` variables with `IList<T>` or `var`. `DefinitionListBlock.Entries` is read-only; add entries with `AddEntry(...)`."
+    },
+    {
+      "id": "markdown-renderer-parsing",
+      "title": "Markdown renderer parsing",
+      "action": "change",
+      "old": [
+        "MarkdownRenderer.ParseDocumentResult"
+      ],
+      "replacement": "`MarkdownRenderer.ParseDocument(markdown, options)` returns `MarkdownRendererParseResult`, and `ParseDocumentResult` is gone. Read `.Document` for the `MarkdownDocument`. The `diagnostics` and `preProcessorDiagnostics` collection arguments are removed; read `result.TransformDiagnostics` and `result.PreProcessorDiagnostics` instead."
+    },
+    {
+      "id": "markdown-html-streams",
+      "title": "Markdown HTML streams",
+      "action": "change",
+      "replacement": "`MarkdownDocument.SaveAsHtml(stream)` and `SaveAsHtmlAsync(stream)` without options write the same complete HTML document as the file overloads, titled from the first heading. Pass `new MarkdownHtmlExportOptions()` for the earlier fragment; `ToHtml()` still returns a fragment."
+    },
+    {
+      "id": "markdown-toc-injection",
+      "title": "Markdown TOC injection",
+      "action": "remove",
+      "old": [
+        "MarkdownHtmlExportOptions.InjectTocAtTop",
+        "MarkdownHtmlExportOptions.InjectTocTitle",
+        "MarkdownHtmlExportOptions.InjectTocMinLevel",
+        "MarkdownHtmlExportOptions.InjectTocMaxLevel",
+        "MarkdownHtmlExportOptions.InjectTocOrdered",
+        "MarkdownHtmlExportOptions.InjectTocTitleLevel"
+      ],
+      "replacement": "`MarkdownHtmlExportOptions.InjectTocAtTop`, `InjectTocTitle`, `InjectTocMinLevel`, `InjectTocMaxLevel`, `InjectTocOrdered` and `InjectTocTitleLevel` are removed; no renderer read them. Call `document.TocAtTop(title, min, max, ordered, titleLevel)` before `SaveAsHtml` or `ToHtml`."
+    }
+  ]
+}
