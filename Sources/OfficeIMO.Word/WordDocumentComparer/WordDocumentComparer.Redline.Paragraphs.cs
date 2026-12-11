@@ -485,8 +485,9 @@ namespace OfficeIMO.Word {
                 changed.Add(targetEntry.Paragraph);
             }
 
-            // Last empty paragraphs paired without a finding of their own still keep the source's formatting on reject.
-            if (places == null) return;
+            // Last empty paragraphs paired without a finding of their own still keep the source's formatting on reject,
+            // under the same policy as formatting findings.
+            if (places == null || !options.TrackFormattingFindings || !RedlineStories.IncludesScope(options, WordComparisonScope.Paragraph)) return;
             foreach (RedlineParagraphEntry sourceEntry in sourceParagraphs) {
                 if (StoryEndPair(sourceEntry, targetParagraphs, places) is not RedlineParagraphEntry targetEntry ||
                     changed.Contains(targetEntry.Paragraph) ||
