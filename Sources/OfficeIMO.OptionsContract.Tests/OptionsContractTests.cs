@@ -97,16 +97,19 @@ public sealed class OptionsContractTests {
         }
 
         if (constructor != null) {
-            object? instance = TryCreate(constructor);
-            if (instance != null) {
-                foreach (PropertyInfo property in PublicProperties(type)) {
-                    if (property.GetIndexParameters().Length == 0 && property.CanRead && IsNestedOptions(property.PropertyType)
-                        && property.GetValue(instance) == null) {
-                        violations.Add(property.Name + " is null on a new instance");
-                    }
-                }
-                violations.AddRange(CloneViolations(type, instance));
+            object? instance;
+            try {
+                instance = constructor.Invoke(null);
+            } catch (TargetInvocationException exception) {
+                violations.Add("the parameterless constructor throws " + exception.InnerException?.GetType().Name);
+                return violations;
             }
+            foreach (PropertyInfo property in PublicProperties(type)) {
+                if (IsReadable(property) && IsNestedOptions(property.PropertyType) && property.GetValue(instance) == null) {
+                    violations.Add(property.Name + " is null on a new instance");
+                }
+            }
+            violations.AddRange(CloneViolations(type, instance));
         }
 
         return violations;
@@ -119,30 +122,17 @@ public sealed class OptionsContractTests {
             yield break;
         }
 
-        var expected = new Dictionary<PropertyInfo, object?>();
-        var collections = new Dictionary<PropertyInfo, int>();
-        foreach (PropertyInfo property in PublicProperties(type)) {
-            if (property.GetIndexParameters().Length != 0 || !property.CanRead) continue;
-            if (property.SetMethod is { IsPublic: true }) {
-                object? current = property.GetValue(instance);
-                foreach (object candidate in Candidates(property.PropertyType, current)) {
-                    if (TrySet(property, instance, candidate)) {
-                        expected[property] = property.GetValue(instance);
-                        break;
-                    }
-                }
-            } else if (property.GetValue(instance) is IList list && !list.IsReadOnly && TryAddItem(list)) {
-                collections[property] = list.Count;
-            }
-        }
-        // Read the values back once every property is set, so two members that set the same state agree.
-        foreach (PropertyInfo property in expected.Keys.ToArray()) expected[property] = property.GetValue(instance);
-
+        Populate(instance, depth: 0);
         object? copy;
+        string? failure = null;
         try {
             copy = clone.Invoke(instance, null);
-        } catch (TargetInvocationException) {
-            // Clone validates; a value the setters accepted but validation rejects is not a copy failure.
+        } catch (TargetInvocationException exception) {
+            copy = null;
+            failure = "Clone() throws " + exception.InnerException?.GetType().Name + "; it must copy without validating";
+        }
+        if (failure != null) {
+            yield return failure;
             yield break;
         }
         if (copy == null) {
@@ -153,19 +143,60 @@ public sealed class OptionsContractTests {
             yield return "Clone() returns " + copy.GetType().Name + " instead of " + type.Name;
             yield break;
         }
+        foreach (string difference in Differences(instance, copy, prefix: string.Empty, depth: 0)) yield return difference;
+    }
 
-        foreach (KeyValuePair<PropertyInfo, object?> pair in expected) {
-            if (!Equals(pair.Key.GetValue(copy), pair.Value)) yield return "Clone() drops " + pair.Key.Name;
+    // Gives every settable value a non-default value and every get-only collection an item, including inside nested options.
+    private static void Populate(object instance, int depth) {
+        foreach (PropertyInfo property in PublicProperties(instance.GetType())) {
+            if (!IsReadable(property)) continue;
+            if (property.SetMethod is { IsPublic: true } && !IsNestedOptions(property.PropertyType)) {
+                object? current = property.GetValue(instance);
+                foreach (object candidate in Candidates(property.PropertyType, current)) {
+                    if (TrySet(property, instance, candidate)) break;
+                }
+            } else if (property.SetMethod is not { IsPublic: true } && property.GetValue(instance) is { } collection && IsCollection(collection)) {
+                TryAddItem(collection);
+            }
+            if (depth < 3 && IsNestedOptions(property.PropertyType) && property.GetValue(instance) is { } nested) Populate(nested, depth + 1);
         }
-        foreach (KeyValuePair<PropertyInfo, int> pair in collections) {
-            if (pair.Key.GetValue(copy) is not IList copied || copied.Count != pair.Value) yield return "Clone() drops the items of " + pair.Key.Name;
-            else if (ReferenceEquals(copied, pair.Key.GetValue(instance))) yield return "Clone() shares the " + pair.Key.Name + " collection";
+    }
+
+    // Compares the copy with the original after population, so two members that set the same state agree.
+    private static IEnumerable<string> Differences(object original, object copy, string prefix, int depth) {
+        foreach (PropertyInfo property in PublicProperties(original.GetType())) {
+            if (!IsReadable(property)) continue;
+            string name = prefix + property.Name;
+            object? source = property.GetValue(original);
+            object? copied = property.GetValue(copy);
+            if (IsNestedOptions(property.PropertyType)) {
+                if (source == null) continue;
+                if (copied == null) yield return "Clone() drops the nested " + name;
+                else if (ReferenceEquals(source, copied)) yield return "Clone() shares the nested " + name;
+                else if (depth < 3) {
+                    foreach (string difference in Differences(source, copied, name + ".", depth + 1)) yield return difference;
+                }
+            } else if (property.SetMethod is { IsPublic: true }) {
+                if (IsScalar(property.PropertyType) && !Equals(source, copied)) yield return "Clone() drops " + name;
+            } else if (source != null && IsCollection(source)) {
+                if (copied == null || !SameItems(source, copied)) yield return "Clone() drops the items of " + name;
+                else if (ReferenceEquals(source, copied)) yield return "Clone() shares the " + name + " collection";
+            }
         }
-        foreach (PropertyInfo property in PublicProperties(type)) {
-            if (property.GetIndexParameters().Length != 0 || !property.CanRead || !IsNestedOptions(property.PropertyType)) continue;
-            object? original = property.GetValue(instance);
-            if (original != null && ReferenceEquals(original, property.GetValue(copy))) yield return "Clone() shares the nested " + property.Name;
+    }
+
+    private static bool SameItems(object source, object copied) {
+        object?[] left = ((IEnumerable)source).Cast<object?>().ToArray();
+        object?[] right = ((IEnumerable)copied).Cast<object?>().ToArray();
+        if (left.Length != right.Length) return false;
+        if (source is IList) return left.SequenceEqual(right);
+        var remaining = right.ToList();
+        foreach (object? item in left) {
+            int index = remaining.FindIndex(candidate => Equals(candidate, item));
+            if (index < 0) return false;
+            remaining.RemoveAt(index);
         }
+        return true;
     }
 
     private static IEnumerable<object> Candidates(Type propertyType, object? current) {
@@ -201,30 +232,49 @@ public sealed class OptionsContractTests {
         }
     }
 
-    private static bool TryAddItem(IList list) {
-        Type? element = list.GetType().GetInterfaces()
-            .FirstOrDefault(face => face.IsGenericType && face.GetGenericTypeDefinition() == typeof(IList<>))?
-            .GetGenericArguments()[0];
-        object? item = element == typeof(string) ? "officeimo-contract"
-            : element is { IsEnum: true } ? Enum.GetValues(element).GetValue(0)
-            : element == typeof(int) ? 7
-            : null;
-        if (item == null) return false;
+    // Read-only collections are snapshots the options type hands out; only a caller-mutable collection can be shared by mistake.
+    private static bool IsCollection(object value) {
+        if (value is string) return false;
+        Type? face = CollectionInterface(value.GetType());
+        return face != null && !(bool)face.GetProperty("IsReadOnly")!.GetValue(value)!;
+    }
+
+    private static Type? CollectionInterface(Type type) =>
+        type.GetInterfaces().FirstOrDefault(face => face.IsGenericType && face.GetGenericTypeDefinition() == typeof(ICollection<>));
+
+    // Adds one sample item to a list, set or dictionary through ICollection<T>.Add, so every collection kind is covered.
+    private static void TryAddItem(object collection) {
+        Type face = CollectionInterface(collection.GetType())!;
+        Type element = face.GetGenericArguments()[0];
+        object? item;
+        if (element.IsGenericType && element.GetGenericTypeDefinition() == typeof(KeyValuePair<,>)) {
+            Type[] parts = element.GetGenericArguments();
+            object? key = Sample(parts[0]);
+            object? value = Sample(parts[1]);
+            item = key == null || value == null ? null : Activator.CreateInstance(element, key, value);
+        } else {
+            item = Sample(element);
+        }
+        if (item == null) return;
         try {
-            list.Add(item);
-            return true;
-        } catch (Exception exception) when (exception is ArgumentException or NotSupportedException or InvalidOperationException) {
-            return false;
+            face.GetMethod("Add")!.Invoke(collection, [item]);
+        } catch (TargetInvocationException) {
+            // A read-only or validating collection keeps its contents; there is nothing to compare.
         }
     }
 
-    private static object? TryCreate(ConstructorInfo constructor) {
-        try {
-            return constructor.Invoke(null);
-        } catch (TargetInvocationException) {
-            return null;
-        }
+    private static object? Sample(Type type) =>
+        type == typeof(string) ? "officeimo-contract"
+        : type.IsEnum ? Enum.GetValues(type).GetValue(0)
+        : type == typeof(int) ? 7
+        : null;
+
+    private static bool IsScalar(Type type) {
+        Type underlying = Nullable.GetUnderlyingType(type) ?? type;
+        return underlying.IsPrimitive || underlying.IsEnum || underlying == typeof(string) || underlying == typeof(decimal) || underlying == typeof(TimeSpan);
     }
+
+    private static bool IsReadable(PropertyInfo property) => property.CanRead && property.GetIndexParameters().Length == 0;
 
     private static IEnumerable<PropertyInfo> PublicProperties(Type type) =>
         type.GetProperties(BindingFlags.Public | BindingFlags.Instance).Where(property => property.GetMethod is { IsPublic: true });

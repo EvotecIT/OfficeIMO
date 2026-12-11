@@ -257,7 +257,8 @@ internal sealed class PdfArguments {
 
 internal sealed class PdfUsageException : Exception { internal PdfUsageException(string message) : base(message) { } }
 
-[JsonSourceGenerationOptions(PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase, DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull, UseStringEnumConverter = true, UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow)]
+[JsonSourceGenerationOptions(PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase, DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull, UseStringEnumConverter = true, UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow,
+    Converters = [typeof(FileConflictNameConverter)])]
 [JsonSerializable(typeof(PdfRedactionRecipe))]
 [JsonSerializable(typeof(PdfRedactionDecisionManifest))]
 [JsonSerializable(typeof(PdfRedactionWorkflowResult))]
@@ -265,3 +266,9 @@ internal sealed class PdfUsageException : Exception { internal PdfUsageException
 [JsonSerializable(typeof(PdfRedactionBatchResult))]
 [JsonSerializable(typeof(IReadOnlyList<OcrEngineDescriptor>))]
 internal sealed partial class PdfRedactionCliJsonContext : JsonSerializerContext;
+
+/// <summary>Reads a file conflict policy by name only. A number written for an earlier enum layout would otherwise change meaning.</summary>
+internal sealed class FileConflictNameConverter : JsonStringEnumConverter<OfficeFileConflictPolicy> {
+    public FileConflictNameConverter() : base(allowIntegerValues: false) {
+    }
+}

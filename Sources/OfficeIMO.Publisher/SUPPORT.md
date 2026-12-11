@@ -2208,7 +2208,7 @@ qualify exact font metrics, vertical positions or general rendering parity.
 
 Public native saving prepares and bounds the complete candidate before destination
 publication. `PublisherSaveOptions` defaults to a 64 MiB ceiling, `Block` loss
-policy and `FailIfExists` file conflicts. `Block` also rejects unassessed fidelity;
+policy and `OfficeFileConflictPolicy.Fail` file conflicts. `Block` also rejects unassessed fidelity;
 `AllowLoss = true` permits the documented candidate profiles but never bypasses preparation
 refusal. `PublisherSaveReport` separates save diagnostics from its original
 `SourceReadReport`, reports prepared byte count and identifies exact source copies.

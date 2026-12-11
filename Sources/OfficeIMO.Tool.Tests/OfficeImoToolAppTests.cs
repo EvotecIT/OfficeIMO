@@ -241,6 +241,37 @@ public sealed class OfficeImoToolAppTests {
     }
 
     [Fact]
+    public async Task PdfRedactionBatchCliRejectsANumericFileConflict() {
+        // 0 meant Fail in the previous enum and means Replace now, so a number must not be read as a policy.
+        string path = Path.Combine(Path.GetTempPath(), "OfficeIMO.Tool.RedactionBatch.Tests-" + Guid.NewGuid().ToString("N") + ".json");
+        try {
+            await File.WriteAllTextAsync(path, JsonSerializer.Serialize(new {
+                schema = "officeimo.pdf.redaction.batch-request.v1",
+                mode = "PlanOnly",
+                inputRoot = "input",
+                evidenceRoot = "evidence",
+                manifestPath = "batch-result.json",
+                fileConflict = 0,
+                recipe = new {
+                    schema = "officeimo.pdf.redaction.recipe.v1",
+                    rules = new[] { new { name = "batch-cli", kind = "Literal", value = "Secret" } }
+                }
+            }));
+            await using var input = new MemoryStream();
+            await using var output = new MemoryStream();
+            using var error = new StringWriter();
+
+            int exitCode = await OfficeImoToolApp.RunAsync(["pdf", "redact", "batch", "--request", path], input, output, error);
+
+            Assert.Equal((int)OfficeImoToolExitCode.Usage, exitCode);
+            Assert.Contains("Invalid redaction JSON", error.ToString(), StringComparison.Ordinal);
+            Assert.Contains("fileConflict", error.ToString(), StringComparison.Ordinal);
+        } finally {
+            if (File.Exists(path)) File.Delete(path);
+        }
+    }
+
+    [Fact]
     public async Task VersionReportsThePackedAssemblyVersion() {
         await using var input = new MemoryStream();
         await using var output = new MemoryStream();

@@ -40,7 +40,7 @@ This matrix tracks dependency-free image export across OfficeIMO document packag
 | Shared image operations | Supported | `ToImage`/`ToImages` return rich encoded results; `SaveAsImage`/`SaveAsImages` persist output. Options carry DPI, fonts, policy, progress, conflicts and `RenderTimeout`; internal execution mechanics are shared. | Keep persistence and execution in Core; keep layout in its format owner |
 | Large-batch operation | Supported | Public consumer overloads and payload-free `SaveAsImages`, backed by internal streaming and persistence, deterministic order, bounded concurrency, one operation-wide deadline, maximum output count, total pixels, total bytes, progress, and caller-cancellation precedence | Prefer streaming for production document batches |
 | Raster safety | Supported before allocation | Image export combines `MaximumRasterPixels` with renderer, encoder-dimension, and encoder-pixel limits and either reduces scale with `IMAGE_RASTER_SCALE_REDUCED` or throws `OfficeImageExportLimitException`, according to `RasterOverflowBehavior` | Route every new raster surface through the shared raster export planner before creating a pixel buffer |
-| Save correctness | Supported | Canonical extension resolution, atomic commit, default `FailIfExists`, explicit replace/unique policy, and normalized `SavedPath` | Never bypass the shared commit/path contract |
+| Save correctness | Supported | Canonical extension resolution, atomic commit, default `Fail`, explicit `Replace` or `Rename` policy, and normalized `SavedPath` | Never bypass the shared commit/path contract |
 
 ## HEIC/HEIF still images with an opt-in codec
 

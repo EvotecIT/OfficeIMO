@@ -334,7 +334,7 @@
 
   The new enum's default value is `Replace`. Code that relied on an unset value meaning `Fail` should set `Fail` explicitly; the `PdfSearchableWorkflowRequest` and `ImageOcrWorkflowRequest` properties now initialise to `Fail`, so their behaviour is unchanged. Saves that write only to the path they were given (Access, Project, Publisher and PDF saves, and Word, Excel and PowerPoint conversions) reject `Rename` with `ArgumentException`, because they can't report a different file name; use `Replace` or `Fail`.
 
-  Saved conversion jobs (`officeimo.conversion.job.v2`) and PDF redaction batch requests (`officeimo.pdf.redaction.batch-request.v1`) name the key `fileConflict`. Both formats reject unknown keys, so a file that still says `conflictPolicy` fails to load; rename the key.
+  Saved conversion jobs (`officeimo.conversion.job.v2`) and PDF redaction batch requests (`officeimo.pdf.redaction.batch-request.v1`) name the key `fileConflict`. Both formats reject unknown keys, so a file that still says `conflictPolicy` fails to load. Rename the key and write the value by name (`"Fail"`, `"Replace"`): the numbers changed (`0` used to mean `Fail` and now means `Replace`), so both formats reject a number.
 
 ## ChartForgeX 5 in Office visual adapters
 
