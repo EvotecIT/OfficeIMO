@@ -432,12 +432,12 @@
         ]
       },
       {
-        "Name": "upgrading",
+        "Name": "releases",
         "Css": [
-          "/css/upgrading.css"
+          "/css/releases.css"
         ],
         "Js": [
-          "/js/upgrading.js"
+          "/js/releases.js"
         ]
       },
       {
@@ -555,12 +555,21 @@
         ]
       },
       {
+        "Match": "/changelog/",
+        "Bundles": [
+          "global",
+          "product",
+          "experience",
+          "releases"
+        ]
+      },
+      {
         "Match": "/upgrading/",
         "Bundles": [
           "global",
           "product",
           "experience",
-          "upgrading"
+          "releases"
         ]
       },
       {
@@ -968,6 +977,10 @@
         {
           "Title": "Format support",
           "Url": "/compatibility/"
+        },
+        {
+          "Title": "Changelog",
+          "Url": "/changelog/"
         },
         {
           "Title": "Upgrading",

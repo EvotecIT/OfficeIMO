@@ -1,0 +1,281 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>{{ if page.meta.seo_title }}{{ page.meta.seo_title }}{{ else }}{{ page.title }} | {{ site.name }}{{ end }}</title>
+  {{ description_meta_html }}
+  {{ canonical_html }}
+  <link rel="alternate" hreflang="en" href="{{ base_url }}{{ current_path }}" />
+  <link rel="alternate" hreflang="x-default" href="{{ base_url }}{{ current_path }}" />
+  {{ head_html }}
+  {{ include "theme-init" }}
+  {{ include "theme-tokens" }}
+  {{ assets.critical_css_html }}
+  {{ assets.preloads_html }}
+  {{ extra_css_html }}
+  {{ assets.css_html }}
+  {{ opengraph_html }}
+  {{ structured_data_html }}
+</head>
+<body class="imo-body imo-body--product">
+  <a class="imo-skip-link" href="#content">Skip to main content</a>
+  {{ include "header" }}
+
+  {{~ upgrade_view = page.meta.view == "upgrade" ~}}
+  {{~ r = data.releases ~}}
+  {{~ capture tabs_html ~}}
+          <nav class="imo-releases-tabs" aria-label="Releases">
+            <a href="/changelog/"{{ if !upgrade_view }} aria-current="page"{{ end }} title="{{ r.changes_label }} changes in {{ r.releases.size }} releases">What changed <small>{{ r.changes_label }}</small></a>
+            <a href="/upgrading/"{{ if upgrade_view }} aria-current="page"{{ end }} title="Breaking changes to apply">Upgrade <small data-upgrade-tab-count>{{ r.upgrade.entries_label }}</small></a>
+          </nav>
+  {{~ end ~}}
+  <main id="content" class="imo-main imo-main--product imo-releases-page">
+    <section class="imo-capability-hero imo-releases-hero">
+      <div class="imo-container">
+        {{ include "breadcrumbs" }}
+        <p class="imo-section__eyebrow">Releases</p>
+        <h1>{{ page.title }}</h1>
+        <p class="imo-capability-hero__lead">{{ page.description }}</p>
+      </div>
+    </section>
+
+    {{~ if content != "" ~}}
+    <div class="imo-container">
+      <div class="imo-releases-intro imo-prose">
+{{ content }}
+      </div>
+    </div>
+    {{~ end ~}}
+
+    {{~ if r && !upgrade_view ~}}
+    <section class="imo-releases" aria-label="Releases" data-changelog>
+      <div class="imo-container">
+        <div class="imo-releases-bar" data-releases-bar>
+          <div class="imo-releases-bar__row">
+{{ tabs_html }}
+            <p class="imo-releases-count" role="status" aria-live="polite" data-changelog-count></p>
+          </div>
+        <form class="imo-releases-filters" role="search" data-changelog-filters>
+          <label>
+            <span>Changes after</span>
+            <select data-changelog-since>
+              <option value="">All releases</option>
+              {{~ for release in r.releases ~}}
+              {{~ if !release.unreleased ~}}
+              <option value="{{ release.id }}">{{ release.version }}</option>
+              {{~ end ~}}
+              {{~ end ~}}
+            </select>
+          </label>
+          <label>
+            <span>Package</span>
+            <select data-changelog-package>
+              <option value="">All packages</option>
+              {{~ for package in r.packages ~}}
+              <option value="{{ package | html.escape }}">{{ package | html.escape }}</option>
+              {{~ end ~}}
+            </select>
+          </label>
+          <label>
+            <span>Kind</span>
+            <select data-changelog-kind>
+              <option value="">All kinds</option>
+              <option value="breaking">Breaking</option>
+              {{~ for kind in r.kinds ~}}
+              <option value="{{ kind.id }}">{{ kind.label }}</option>
+              {{~ end ~}}
+            </select>
+          </label>
+          <label class="imo-releases-filters__search">
+            <span>Search</span>
+            <input type="search" placeholder="Text or pull request number" autocomplete="off" data-changelog-search />
+          </label>
+        </form>
+        </div>
+
+        {{~ for release in r.releases ~}}
+        <article class="imo-release" id="{{ release.id }}" data-changelog-release{{ if release.breaking }} data-release-breaking{{ end }} aria-labelledby="{{ release.id }}-title">
+          <div class="imo-release__header">
+            <h2 id="{{ release.id }}-title"><a href="#{{ release.id }}" class="imo-release__anchor">{{ release.version }}</a></h2>
+            {{~ if release.unreleased ~}}
+            <span class="imo-release__state">Unreleased</span>
+            {{~ else ~}}
+            <time datetime="{{ release.date }}">{{ release.date_label }}</time>
+            {{~ end ~}}
+            {{~ if release.breaking ~}}<span class="imo-badge" data-kind="breaking">Breaking</span>{{~ end ~}}
+            <span class="imo-release__counts">
+              {{~ for count in release.counts ~}}<span class="imo-release__count" data-kind="{{ count.kind }}">{{ count.count }} {{ count.label | string.downcase }}</span>{{~ end ~}}
+            </span>
+            {{~ if release.url ~}}<a class="imo-release__github" href="{{ release.url }}">{{ release.version }} release and downloads</a>{{~ end ~}}
+          </div>
+
+          {{~ if release.summary_html != "" ~}}
+          <div class="imo-release__summary imo-prose">{{ release.summary_html }}</div>
+          {{~ end ~}}
+
+          {{~ if release.highlights.size > 0 ~}}
+          <section class="imo-release__highlights" data-changelog-highlights aria-label="Highlights of {{ release.version }}">
+            <h3>Highlights</h3>
+            <ul>
+              {{~ for change in release.highlights ~}}
+              <li><span class="imo-change__text">{{ change.html }}</span> <span class="imo-change__packages">{{ change.package_list | html.escape }}</span></li>
+              {{~ end ~}}
+            </ul>
+          </section>
+          {{~ end ~}}
+
+          {{~ if release.breaking ~}}
+          <section class="imo-release__breaking" aria-label="Breaking changes in {{ release.version }}">
+            <div class="imo-release__breaking-head">
+              <h3>Breaking changes</h3>
+              {{~ if release.breaking.count > 0 ~}}
+              <p>{{ release.breaking.count }} changes to code written for {{ release.breaking.from }}, each with the API to use instead.</p>
+              <a class="imo-btn imo-btn-primary imo-release__cta" href="{{ release.breaking.upgrade_url }}">Upgrade from {{ release.breaking.from }}</a>
+              {{~ else ~}}
+              <p>Code written for the previous major version needs changes.</p>
+              <a class="imo-btn imo-btn-primary imo-release__cta" href="{{ release.breaking.upgrade_url }}">Read the {{ release.version }} upgrade notes</a>
+              {{~ end ~}}
+            </div>
+            {{~ if release.breaking.areas.size > 0 ~}}
+            {{~ if release.breaking.areas.size > 24 ~}}<details class="imo-release__areas-more"><summary>Show {{ release.breaking.areas.size }} areas</summary>{{~ end ~}}
+            <ul class="imo-release__areas">
+              {{~ for area in release.breaking.areas ~}}
+              <li><a href="{{ area.url }}">{{ area.title }} <span>{{ area.count }}</span></a></li>
+              {{~ end ~}}
+            </ul>
+            {{~ if release.breaking.areas.size > 24 ~}}</details>{{~ end ~}}
+            {{~ end ~}}
+          </section>
+          {{~ end ~}}
+
+          {{~ if release.grouped ~}}
+          {{~ for group in release.groups ~}}
+          <details class="imo-release__group" data-changelog-group>
+            <summary><span class="imo-release__group-name">{{ group.package | html.escape }}</span> <span class="imo-release__group-count" data-changelog-group-count>{{ group.count }}</span><span class="imo-release__counts imo-release__group-kinds">{{~ for count in group.counts ~}}<span class="imo-release__count" data-kind="{{ count.kind }}">{{ count.count }} {{ count.label | string.downcase }}</span>{{~ end ~}}</span></summary>
+            <ul class="imo-changes">
+              {{~ for change in group.changes ~}}{{ include "release-change" }}{{~ end ~}}
+            </ul>
+          </details>
+          {{~ end ~}}
+          {{~ else ~}}
+          <ul class="imo-changes">
+            {{~ for change in release.changes ~}}{{ include "release-change" }}{{~ end ~}}
+          </ul>
+          {{~ end ~}}
+        </article>
+        {{~ end ~}}
+        <p class="imo-releases-empty" data-changelog-empty hidden>No changes match these filters.</p>
+      </div>
+    </section>
+    {{~ end ~}}
+
+    {{~ if r && upgrade_view ~}}
+    {{~ u = r.upgrade ~}}
+    <section class="imo-releases" aria-label="Upgrade notes" data-upgrade>
+      <div class="imo-container">
+        <div class="imo-releases-bar" data-releases-bar>
+          <div class="imo-releases-bar__row">
+{{ tabs_html }}
+            <p class="imo-releases-count" role="status" aria-live="polite" data-upgrade-count></p>
+          </div>
+        <form class="imo-releases-filters" role="search" data-upgrade-filters>
+          <label>
+            <span>Version you use now</span>
+            <select data-upgrade-from>
+              {{~ for version in u.versions reversed ~}}
+              {{~ if !for.first ~}}
+              <option value="{{ version.version }}"{{ if for.index == 1 }} selected{{ end }}>{{ version.version }}</option>
+              {{~ end ~}}
+              {{~ end ~}}
+              <option value="3.5">3.0 to 3.5</option>
+              <option value="2.0">1.x or 2.x</option>
+            </select>
+          </label>
+          <label>
+            <span>Package</span>
+            <select data-upgrade-package>
+              <option value="">All packages</option>
+              {{~ for package in r.packages ~}}
+              <option value="{{ package | html.escape }}">{{ package | html.escape }}</option>
+              {{~ end ~}}
+            </select>
+          </label>
+          <label>
+            <span>Kind of change</span>
+            <select data-upgrade-action>
+              <option value="">All kinds</option>
+              {{~ for action in u.actions ~}}
+              <option value="{{ action.id }}">{{ action.label }}</option>
+              {{~ end ~}}
+            </select>
+          </label>
+          <label class="imo-releases-filters__search">
+            <span>Search</span>
+            <input type="search" placeholder="API name or text" autocomplete="off" data-upgrade-search />
+          </label>
+        </form>
+        </div>
+        <p class="imo-upgrade-earlier" data-upgrade-earlier hidden>Before these, apply the notes after your version in <a href="{{ u.earlier.url }}">{{ u.earlier.title }}</a>.</p>
+
+        {{~ for version in u.versions ~}}
+        <section class="imo-release imo-upgrade-version" id="{{ version.anchor }}" data-upgrade-version="{{ version.version }}" aria-labelledby="{{ version.anchor }}-title">
+          <div class="imo-release__header">
+            <h2 id="{{ version.anchor }}-title"><a href="#{{ version.anchor }}" class="imo-release__anchor">{{ version.title }}</a></h2>
+            <span class="imo-badge" data-kind="breaking">From {{ version.baseline }}</span>
+            {{~ if version.release_url != "" ~}}<a class="imo-release__github" href="{{ version.release_url }}">{{ version.release_label }} release notes</a>{{~ end ~}}
+            <a class="imo-release__github" href="{{ version.doc_url }}">{{ version.version }} notes as one document</a>
+          </div>
+          <div class="imo-release__summary imo-prose">{{ version.intro_html }}</div>
+          {{~ for area in version.areas ~}}
+          <details class="imo-release__group imo-upgrade-area" id="{{ area.anchor }}" data-upgrade-area open>
+            <summary><span class="imo-release__group-name">{{ area.title }}</span> {{ if !(area.title | string.contains area.packages) }}<span class="imo-upgrade-area__packages">{{ area.packages }}</span> {{ end }}<span class="imo-release__group-count" data-upgrade-area-count>{{ area.count }}</span></summary>
+            {{~ if area.intro_html != "" ~}}
+            <div class="imo-upgrade-area__intro imo-prose">{{ area.intro_html }}</div>
+            {{~ end ~}}
+            {{~ for entry in area.entries ~}}
+            {{~ if entry.group_html ~}}
+            <div class="imo-upgrade-group imo-prose" data-upgrade-group="{{ entry.group }}"><p class="imo-upgrade-group__title">{{ entry.group_title | html.escape }}</p>{{ entry.group_html }}</div>
+            {{~ end ~}}
+            <article class="imo-upgrade-entry" id="{{ entry.id }}" data-group="{{ entry.group }}" data-action="{{ entry.action }}" data-packages="{{ entry.packages | html.escape }}">
+              <h3><a href="#{{ entry.id }}">{{ entry.title_html }}</a> <span class="imo-badge" data-action="{{ entry.action }}">{{ entry.action_label }}</span></h3>
+              {{~ if entry.new.size > 0 ~}}
+              <p class="imo-upgrade-apis"><span>Use</span> {{ for api in entry.new }}{{ if api.href }}<a href="{{ api.href }}"><code>{{ api.name | html.escape }}</code></a>{{ else }}<code>{{ api.name | html.escape }}</code>{{ end }}{{ if !for.last }}, {{ end }}{{ end }}</p>
+              {{~ end ~}}
+              <div class="imo-upgrade-entry__body imo-prose" data-upgrade-body>{{ entry.body_html }}</div>
+              <button type="button" class="imo-upgrade-entry__more" data-upgrade-more hidden aria-expanded="false">Show details</button>
+              {{~ if entry.renames && entry.renames.size > 0 ~}}
+              <div class="imo-upgrade-renames">
+                <table>
+                  <thead><tr><th scope="col">Before</th><th scope="col">After</th>{{ if entry.renames_notes }}<th scope="col">Notes</th>{{ end }}</tr></thead>
+                  <tbody>
+                    {{~ for rename in entry.renames ~}}
+                    <tr><td><code>{{ rename.old }}</code></td><td>{{ if rename.new_code }}<code>{{ rename.new }}</code>{{ else }}<em>{{ rename.new }}</em>{{ end }}</td>{{ if entry.renames_notes }}<td>{{ rename.note_html }}</td>{{ end }}</tr>
+                    {{~ end ~}}
+                  </tbody>
+                </table>
+              </div>
+              {{~ end ~}}
+              {{~ if entry.language ~}}
+              <div class="imo-upgrade-example">
+                <figure><figcaption>Before</figcaption><pre><code class="language-{{ entry.language }}">{{ entry.before_html }}</code></pre></figure>
+                <figure><figcaption>After</figcaption><pre><code class="language-{{ entry.language }}">{{ entry.after_html }}</code></pre></figure>
+              </div>
+              {{~ end ~}}
+            </article>
+            {{~ end ~}}
+          </details>
+          {{~ end ~}}
+        </section>
+        {{~ end ~}}
+        <p class="imo-releases-empty" data-upgrade-empty hidden>No upgrade notes match these filters.</p>
+      </div>
+    </section>
+    {{~ end ~}}
+  </main>
+
+  {{ include "footer" }}
+  {{ assets.js_html }}
+  {{ extra_scripts_html }}
+</body>
+</html>

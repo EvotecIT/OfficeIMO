@@ -1,0 +1,34 @@
+{
+  "$schema": "../changes.schema.json",
+  "kind": "changed",
+  "packages": [
+    "OfficeIMO.Project",
+    "OfficeIMO.Access",
+    "OfficeIMO.OpenDocument",
+    "OfficeIMO.iWork",
+    "OfficeIMO.Epub",
+    "OfficeIMO.OneNote",
+    "OfficeIMO.Publisher",
+    "OfficeIMO.Invoicing",
+    "OfficeIMO.GoogleWorkspace",
+    "OfficeIMO.Tool"
+  ],
+  "description": "Project, Access, OpenDocument, iWork, EPUB and OneNote follow the 4.0 conventions.",
+  "breaking": [
+    "other-formats/project-set-methods",
+    "other-formats/access-code-behind",
+    "other-formats/access-associated-saves",
+    "other-formats/opendocument-set-methods",
+    "other-formats/iwork-set-methods",
+    "other-formats/iwork-conversion",
+    "other-formats/epub-set-methods",
+    "other-formats/onenote-set-methods",
+    "other-formats/onenote-raster-options",
+    "other-formats/onenotevisualhtmlexportoptions-pagerendering",
+    "other-formats/publisher",
+    "other-formats/ksefclient-clock",
+    "other-formats/invoice-pdfs",
+    "other-formats/google-drive-models-are-read-only",
+    "other-formats/jupyter-markdown-conversion"
+  ]
+}

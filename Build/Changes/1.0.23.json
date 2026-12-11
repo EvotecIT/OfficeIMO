@@ -1,0 +1,24 @@
+{
+  "$schema": "./changes.schema.json",
+  "version": "1.0.23",
+  "date": "2026-02-11",
+  "tag": "OfficeIMO-v1.0.23",
+  "changes": [
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.Markdown"
+      ],
+      "description": "Improve Markdown parsing and add renderer for chat",
+      "pr": 1426
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.Markdown"
+      ],
+      "description": "MarkdownRenderer: offline bundling mode for Mermaid/Chart/Math",
+      "pr": 1427
+    }
+  ]
+}

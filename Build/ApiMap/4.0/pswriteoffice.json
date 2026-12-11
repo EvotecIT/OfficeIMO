@@ -21,7 +21,49 @@
         "PdfAccessibilityReport",
         "Remove-OfficeHiddenData"
       ],
-      "replacement": "Each removed command's behaviour is still available:\n\n- `Test-OfficeAccessibility` → `Test-OfficeDocument -Check Accessibility`. `-Strict` is `-AccessibilityProfile Strict`; `-Sarif`, `-Quiet` and `-IncludeWarnings` keep their names. The result is an `OfficeValidationReport`: findings are in `.Diagnostics`, and the format's accessibility report is in `.NativeReports`.\n- `Test-OfficePdfAccessibility` → `Test-OfficeDocument -Path .\\Report.pdf -Check Accessibility`. The `PdfAccessibilityReport` with its conditions is in `.NativeReports`.\n- `Get-OfficePdfCompliance` → `Test-OfficeDocument -Check Compliance -Options @{ Profile = 'PdfA2b'; Proof = $true; ExternalValidation = $results }`. The readiness or proof report is in `.NativeReports`. Build external validator results with `[OfficeIMO.Pdf.PdfExternalValidationResult]::PassedForArtifact(...)`, `FromExitCodeForArtifact(...)` or the other factories instead of the `-External*` parameters.\n- `Test-OfficePdfRewrite -ReferencePath a.pdf -DifferencePath b.pdf` → `Test-OfficeDocument -Path a.pdf -Check Structure -Options $rewriteOptions, @{ DifferencePath = 'b.pdf' }`, with `$rewriteOptions` from `New-OfficePdfRewriteOptions`. `-Password`, `-DifferencePassword` and the `-Ignore...PermissionRestrictions` switches become `OriginalReadOptions` and `RewrittenReadOptions` on the rewrite options, for example `[OfficeIMO.Pdf.PdfLoadOptions]@{ Password = 'open'; PermissionPolicy = 'IgnoreRestrictions' }`. `-FailOnLoss` is `.ThrowIfFailed()` on the result; the `PdfRewritePreservationReport` is in `.NativeReports`.\n- `Test-OfficePowerPoint` → `(Get-OfficeDocumentInfo -Path .\\Deck.pptx -Detailed).Details`, which is the `PowerPointInspectionReport`; `-Options` takes the same inspection options. Inside a `New-OfficePowerPoint` block, pass `-Document` explicitly.\n- `Get-OfficeHiddenData` → `(Get-OfficeDocumentInfo -Path .\\Report.docx -HiddenData).HiddenData`. `Remove-OfficeHiddenData` is unchanged.\n- `Get-OfficeWordText` → `Get-OfficeWordParagraph -Run`, or `$paragraph.GetRuns()` for one paragraph.\n- `Set-OfficePowerPointPlaceholder` → `Set-OfficePowerPointShapeText -Slide $slide -Type Title -Text '...'`, with `-Index`, `-Content`, `-IgnoreMissing` and `-PassThru` as before. `-Slide` is no longer taken from the pipeline."
+      "replacement": "These commands are removed because another command already does the same job. Use the replacement in the table; the notes cover parameters and where the results are now.",
+      "renames": [
+        {
+          "old": "Test-OfficeAccessibility",
+          "new": "Test-OfficeDocument -Check Accessibility",
+          "note": "`-Strict` is `-AccessibilityProfile Strict`; `-Sarif`, `-Quiet` and `-IncludeWarnings` keep their names. The result is an `OfficeValidationReport`: findings are in `.Diagnostics`, and the format's accessibility report is in `.NativeReports`."
+        },
+        {
+          "old": "Test-OfficePdfAccessibility",
+          "new": "Test-OfficeDocument -Path .\\Report.pdf -Check Accessibility",
+          "note": "The `PdfAccessibilityReport` with its conditions is in `.NativeReports`."
+        },
+        {
+          "old": "Get-OfficePdfCompliance",
+          "new": "Test-OfficeDocument -Check Compliance -Options @{ Profile = 'PdfA2b'; Proof = $true; ExternalValidation = $results }",
+          "note": "The readiness or proof report is in `.NativeReports`. Build external validator results with `[OfficeIMO.Pdf.PdfExternalValidationResult]::PassedForArtifact(...)`, `FromExitCodeForArtifact(...)` or the other factories instead of the `-External*` parameters."
+        },
+        {
+          "old": "Test-OfficePdfRewrite -ReferencePath a.pdf -DifferencePath b.pdf",
+          "new": "Test-OfficeDocument -Path a.pdf -Check Structure -Options $rewriteOptions, @{ DifferencePath = 'b.pdf' }",
+          "note": "`$rewriteOptions` comes from `New-OfficePdfRewriteOptions`. `-Password`, `-DifferencePassword` and the `-Ignore...PermissionRestrictions` switches become `OriginalReadOptions` and `RewrittenReadOptions` on the rewrite options, for example `[OfficeIMO.Pdf.PdfLoadOptions]@{ Password = 'open'; PermissionPolicy = 'IgnoreRestrictions' }`. `-FailOnLoss` is `.ThrowIfFailed()` on the result; the `PdfRewritePreservationReport` is in `.NativeReports`."
+        },
+        {
+          "old": "Test-OfficePowerPoint",
+          "new": "(Get-OfficeDocumentInfo -Path .\\Deck.pptx -Detailed).Details",
+          "note": "`Details` is the `PowerPointInspectionReport`; `-Options` takes the same inspection options. Inside a `New-OfficePowerPoint` block, pass `-Document` explicitly."
+        },
+        {
+          "old": "Get-OfficeHiddenData",
+          "new": "(Get-OfficeDocumentInfo -Path .\\Report.docx -HiddenData).HiddenData",
+          "note": "`Remove-OfficeHiddenData` is unchanged."
+        },
+        {
+          "old": "Get-OfficeWordText",
+          "new": "Get-OfficeWordParagraph -Run",
+          "note": "Or `$paragraph.GetRuns()` for one paragraph."
+        },
+        {
+          "old": "Set-OfficePowerPointPlaceholder",
+          "new": "Set-OfficePowerPointShapeText -Slide $slide -Type Title -Text '...'",
+          "note": "`-Index`, `-Content`, `-IgnoreMissing` and `-PassThru` work as before. `-Slide` is no longer taken from the pipeline."
+        }
+      ]
     },
     {
       "id": "pswriteoffice-parameters",
@@ -30,7 +72,23 @@
       "new": [
         "WordTextSearchOptions.WordTextSearchOptions"
       ],
-      "replacement": "- `Import-OfficeCsv -Text` → `ConvertFrom-OfficeCsv`, which takes the same parsing options and `-As` output shapes. `Import-OfficeCsv` reads files and `CsvDocument` objects.\n- `Get-OfficePrinter -PaperSource` → `(Get-OfficePrinterCapability -Name 'Printer').PaperSources`.\n- `Update-OfficeWordText -IncludeHyperlinkText` is removed: hyperlink display text is document text and is always replaced. `-IncludeHyperlinkUri`, `-IncludeHyperlinkAnchor` and `-IncludeHyperlinkTooltip` are unchanged; in C#, pass `WordTextSearchOptions` to `WordDocument.ReplaceAll` for the same choices."
+      "replacement": "These parameters are removed; use the command, property or default behaviour in the table instead.",
+      "renames": [
+        {
+          "old": "Import-OfficeCsv -Text",
+          "new": "ConvertFrom-OfficeCsv",
+          "note": "Takes the same parsing options and `-As` output shapes. `Import-OfficeCsv` reads files and `CsvDocument` objects."
+        },
+        {
+          "old": "Get-OfficePrinter -PaperSource",
+          "new": "(Get-OfficePrinterCapability -Name 'Printer').PaperSources"
+        },
+        {
+          "old": "Update-OfficeWordText -IncludeHyperlinkText",
+          "new": "Update-OfficeWordText",
+          "note": "Drop the switch: hyperlink display text is document text and is always replaced. `-IncludeHyperlinkUri`, `-IncludeHyperlinkAnchor` and `-IncludeHyperlinkTooltip` are unchanged; in C#, pass `WordTextSearchOptions` to `WordDocument.ReplaceAll` for the same choices."
+        }
+      ]
     },
     {
       "id": "pswriteoffice-aliases",
@@ -42,7 +100,173 @@
       "new": [
         "Send-OfficePrinter"
       ],
-      "replacement": "Aliases stay only on `Add-` DSL commands. Use the full command name for these:\n\n- Excel: `ExcelAutoFilter` (`Set-OfficeExcelAutoFilter`), `ExcelAutoFit` (`Invoke-OfficeExcelAutoFit`), `ExcelCell` (`Set-OfficeExcelCell`), `ExcelChartAxis`, `ExcelChartDataLabel`, `ExcelChartErrorBar`, `ExcelChartLegend`, `ExcelChartSeries` and `ExcelChartTrendline` (`Set-OfficeExcelChart...`), `ExcelColumn`, `ExcelColumnGroup`, `ExcelDateSystem`, `ExcelFooter`, `ExcelHeader`, `ExcelHyperlink`, `ExcelNamedRange`, `ExcelPageSetup`, `ExcelRefreshOnOpen`, `ExcelRow`, `ExcelRowGroup`, `ExcelSheetView` and `ExcelTheme` (`Set-OfficeExcel...` with the same noun), `ExcelSort` (`Invoke-OfficeExcelSort`) and `ExcelTemplate` (`Invoke-OfficeExcelTemplate`).\n- PDF: `PdfBackground`, `PdfCompliance`, `PdfFooter`, `PdfHeader`, `PdfMetadata`, `PdfPageBorder` and `PdfPageSetup` (`Set-OfficePdf...` with the same noun), `PdfTableCell` (`New-OfficePdfTableCell`) and `Send-OfficePdfPrinter` (`Send-OfficePrinter`).\n- Word: `WordBackground` (`Set-OfficeWordBackground`) and `WordPageSetup` (`Set-OfficeWordPageSetup`).\n- PowerPoint: `PowerPointNotes` (`Set-OfficePowerPointNotes`), `PowerPointShapeLayout` (`Set-OfficePowerPointShapeLayout`) and `PowerPointPlaceholder` (`Set-OfficePowerPointShapeText`).\n- Other formats: `OpenDocumentCell` (`Set-OfficeOpenDocumentCell`), `VisioLayout` (`Set-OfficeVisioShapeLayout`) and `VisioStencilCatalog` (`Import-OfficeVisioStencilCatalog`)."
+      "replacement": "Aliases stay only on `Add-` DSL commands. Replace each of these aliases with the full command name.",
+      "renames": [
+        {
+          "old": "ExcelAutoFilter",
+          "new": "Set-OfficeExcelAutoFilter"
+        },
+        {
+          "old": "ExcelAutoFit",
+          "new": "Invoke-OfficeExcelAutoFit"
+        },
+        {
+          "old": "ExcelCell",
+          "new": "Set-OfficeExcelCell"
+        },
+        {
+          "old": "ExcelChartAxis",
+          "new": "Set-OfficeExcelChartAxis"
+        },
+        {
+          "old": "ExcelChartDataLabel",
+          "new": "Set-OfficeExcelChartDataLabel"
+        },
+        {
+          "old": "ExcelChartErrorBar",
+          "new": "Set-OfficeExcelChartErrorBar"
+        },
+        {
+          "old": "ExcelChartLegend",
+          "new": "Set-OfficeExcelChartLegend"
+        },
+        {
+          "old": "ExcelChartSeries",
+          "new": "Set-OfficeExcelChartSeries"
+        },
+        {
+          "old": "ExcelChartTrendline",
+          "new": "Set-OfficeExcelChartTrendline"
+        },
+        {
+          "old": "ExcelColumn",
+          "new": "Set-OfficeExcelColumn"
+        },
+        {
+          "old": "ExcelColumnGroup",
+          "new": "Set-OfficeExcelColumnGroup"
+        },
+        {
+          "old": "ExcelDateSystem",
+          "new": "Set-OfficeExcelDateSystem"
+        },
+        {
+          "old": "ExcelFooter",
+          "new": "Set-OfficeExcelFooter"
+        },
+        {
+          "old": "ExcelHeader",
+          "new": "Set-OfficeExcelHeader"
+        },
+        {
+          "old": "ExcelHyperlink",
+          "new": "Set-OfficeExcelHyperlink"
+        },
+        {
+          "old": "ExcelNamedRange",
+          "new": "Set-OfficeExcelNamedRange"
+        },
+        {
+          "old": "ExcelPageSetup",
+          "new": "Set-OfficeExcelPageSetup"
+        },
+        {
+          "old": "ExcelRefreshOnOpen",
+          "new": "Set-OfficeExcelRefreshOnOpen"
+        },
+        {
+          "old": "ExcelRow",
+          "new": "Set-OfficeExcelRow"
+        },
+        {
+          "old": "ExcelRowGroup",
+          "new": "Set-OfficeExcelRowGroup"
+        },
+        {
+          "old": "ExcelSheetView",
+          "new": "Set-OfficeExcelSheetView"
+        },
+        {
+          "old": "ExcelTheme",
+          "new": "Set-OfficeExcelTheme"
+        },
+        {
+          "old": "ExcelSort",
+          "new": "Invoke-OfficeExcelSort"
+        },
+        {
+          "old": "ExcelTemplate",
+          "new": "Invoke-OfficeExcelTemplate"
+        },
+        {
+          "old": "PdfBackground",
+          "new": "Set-OfficePdfBackground"
+        },
+        {
+          "old": "PdfCompliance",
+          "new": "Set-OfficePdfCompliance"
+        },
+        {
+          "old": "PdfFooter",
+          "new": "Set-OfficePdfFooter"
+        },
+        {
+          "old": "PdfHeader",
+          "new": "Set-OfficePdfHeader"
+        },
+        {
+          "old": "PdfMetadata",
+          "new": "Set-OfficePdfMetadata"
+        },
+        {
+          "old": "PdfPageBorder",
+          "new": "Set-OfficePdfPageBorder"
+        },
+        {
+          "old": "PdfPageSetup",
+          "new": "Set-OfficePdfPageSetup"
+        },
+        {
+          "old": "PdfTableCell",
+          "new": "New-OfficePdfTableCell"
+        },
+        {
+          "old": "Send-OfficePdfPrinter",
+          "new": "Send-OfficePrinter"
+        },
+        {
+          "old": "WordBackground",
+          "new": "Set-OfficeWordBackground"
+        },
+        {
+          "old": "WordPageSetup",
+          "new": "Set-OfficeWordPageSetup"
+        },
+        {
+          "old": "PowerPointNotes",
+          "new": "Set-OfficePowerPointNotes"
+        },
+        {
+          "old": "PowerPointShapeLayout",
+          "new": "Set-OfficePowerPointShapeLayout"
+        },
+        {
+          "old": "PowerPointPlaceholder",
+          "new": "Set-OfficePowerPointShapeText"
+        },
+        {
+          "old": "OpenDocumentCell",
+          "new": "Set-OfficeOpenDocumentCell"
+        },
+        {
+          "old": "VisioLayout",
+          "new": "Set-OfficeVisioShapeLayout"
+        },
+        {
+          "old": "VisioStencilCatalog",
+          "new": "Import-OfficeVisioStencilCatalog"
+        }
+      ]
     },
     {
       "id": "powershell-collectparseerrors",

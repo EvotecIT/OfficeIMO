@@ -19,7 +19,37 @@
         "PdfCreateOptions.SetOutputIntent",
         "PdfAcroFormEditSession.SetCalculationOrder"
       ],
-      "replacement": "Drop the `Set` prefix on text runs, create options, portfolio options and AcroForm edit sessions: `paragraph.AddText(\"Total\").Bold().FontSize(12).Color(color)`, `new PdfCreateOptions().Encryption(encryption).PdfAIdentification(...).OutputIntent(...)` and `session.CalculationOrder(...)` replace `SetBold()`, `SetFontSize(...)`, `SetColor(...)`, `SetEncryption(...)`, `SetPdfAIdentification(...)`, `SetOutputIntent(...)` and `SetCalculationOrder(...)`, with the same arguments. The other `PdfCreateOptions` setters follow the same pattern, for example `TextShapingProvider(...)`, `ViewerPreferences(...)`, `PageLabels(...)` and `Language(...)`. The new methods are extension methods in the `OfficeIMO.Pdf` namespace."
+      "replacement": "Text runs, create options, portfolio options and AcroForm edit sessions drop the `Set` prefix and take the same arguments, for example `paragraph.AddText(\"Total\").Bold().FontSize(12).Color(color)`. The other `PdfCreateOptions` setters follow the same pattern, such as `TextShapingProvider(...)`, `ViewerPreferences(...)`, `PageLabels(...)` and `Language(...)`; the new methods are extension methods in the `OfficeIMO.Pdf` namespace.",
+      "renames": [
+        {
+          "old": "SetBold()",
+          "new": "Bold()"
+        },
+        {
+          "old": "SetFontSize(...)",
+          "new": "FontSize(...)"
+        },
+        {
+          "old": "SetColor(...)",
+          "new": "Color(...)"
+        },
+        {
+          "old": "PdfCreateOptions.SetEncryption(...)",
+          "new": "PdfCreateOptions.Encryption(...)"
+        },
+        {
+          "old": "PdfCreateOptions.SetPdfAIdentification(...)",
+          "new": "PdfCreateOptions.PdfAIdentification(...)"
+        },
+        {
+          "old": "PdfCreateOptions.SetOutputIntent(...)",
+          "new": "PdfCreateOptions.OutputIntent(...)"
+        },
+        {
+          "old": "PdfAcroFormEditSession.SetCalculationOrder(...)",
+          "new": "PdfAcroFormEditSession.CalculationOrder(...)"
+        }
+      ]
     },
     {
       "id": "pdf-text-runs",
@@ -40,7 +70,66 @@
       "new": [
         "PdfTextRun.Create"
       ],
-      "replacement": "`PdfTextRun.Normal(...)` is `PdfTextRun.Create(...)`, with the same parameters. The styled factories are gone: write `PdfTextRun.Create(text, color).Bold()` for `Bolded(text, color)`, and likewise `.Italic()`, `.Underline()`, `.Strikethrough()`, `.Bold().Italic()` and `.Bold().Underline()` for `Italicized`, `Underlined`, `Strikethrough`, `BoldItalic` and `BoldUnderlined`. `SetStrikethrough(...)`, `SetSubscript()` and `SetSuperscript()` are `Strikethrough(...)`, `Subscript()` and `Superscript()`. `WithHorizontalTextScaling(...)`, `WithCharacterSpacing(...)` and `WithFeatureSettings(...)` are `HorizontalTextScaling(...)`, `CharacterSpacing(...)` and `FeatureSettings(...)`, which change the run itself rather than returning a copy; create a second run when you need both versions. The `Strike` property is gone; read `StrikeStyle != OfficeTextDecorationStyle.None`.",
+      "replacement": "`PdfTextRun.Create(...)` takes the parameters of the old `Normal(...)`, the styled factories are gone in favour of chained style methods, and the `Set` and `With` prefixes are dropped. `HorizontalTextScaling(...)`, `CharacterSpacing(...)` and `FeatureSettings(...)` change the run itself rather than returning a copy, so create a second run when you need both versions.",
+      "renames": [
+        {
+          "old": "PdfTextRun.Normal(...)",
+          "new": "PdfTextRun.Create(...)"
+        },
+        {
+          "old": "PdfTextRun.Bolded(text, color)",
+          "new": "PdfTextRun.Create(text, color).Bold()"
+        },
+        {
+          "old": "PdfTextRun.Italicized(...)",
+          "new": "PdfTextRun.Create(...).Italic()"
+        },
+        {
+          "old": "PdfTextRun.Underlined(...)",
+          "new": "PdfTextRun.Create(...).Underline()"
+        },
+        {
+          "old": "PdfTextRun.Strikethrough(...)",
+          "new": "PdfTextRun.Create(...).Strikethrough()"
+        },
+        {
+          "old": "PdfTextRun.BoldItalic(...)",
+          "new": "PdfTextRun.Create(...).Bold().Italic()"
+        },
+        {
+          "old": "PdfTextRun.BoldUnderlined(...)",
+          "new": "PdfTextRun.Create(...).Bold().Underline()"
+        },
+        {
+          "old": "SetStrikethrough(...)",
+          "new": "Strikethrough(...)"
+        },
+        {
+          "old": "SetSubscript()",
+          "new": "Subscript()"
+        },
+        {
+          "old": "SetSuperscript()",
+          "new": "Superscript()"
+        },
+        {
+          "old": "WithHorizontalTextScaling(...)",
+          "new": "HorizontalTextScaling(...)"
+        },
+        {
+          "old": "WithCharacterSpacing(...)",
+          "new": "CharacterSpacing(...)"
+        },
+        {
+          "old": "WithFeatureSettings(...)",
+          "new": "FeatureSettings(...)"
+        },
+        {
+          "old": "PdfTextRun.Strike",
+          "new": "PdfTextRun.StrikeStyle != OfficeTextDecorationStyle.None",
+          "note": "The `Strike` property is removed."
+        }
+      ],
       "example": {
         "language": "csharp",
         "before": "PdfTextRun run = PdfTextRun.Bolded(\"Total\", color);",
@@ -74,7 +163,94 @@
         "FacturXDocument",
         "FacturXFile"
       ],
-      "replacement": "Methods that configure the receiver drop their prefix: `UsePdfA(...)`, `UsePdfUa(...)`, `UseFontFamily(...)`, `UseOfficeFontFamily(...)`, `UseTextFallbacks(...)`, `UseAutomaticHyphenation(...)`, `UseRenderingProfile(...)`, `UseFacturX(...)`, `UseFacturXDocument(...)` and `UseFacturXFile(...)` on `PdfCreateOptions` become `PdfA(...)`, `PdfUa(...)`, `FontFamily(...)`, `OfficeFontFamily(...)`, `TextFallbacks(...)`, `AutomaticHyphenation(...)`, `RenderingProfile(...)`, `FacturX(...)`, `FacturXDocument(...)` and `FacturXFile(...)`. The same applies to `PdfPageBuilder.UseFontFamily(...)` and `UseTextFallbacks(...)`; `UsePageRange(...)`, `UsePageRanges(...)` and `UseTargetPages(...)` on stamp and overlay options; `UseRenderingOptions(...)` on canvas stamps; the `UseAppearanceFont...` methods on `PdfFormFillerOptions`; `UseProfile(...)` and `UseRenderingProfile(...)` on the Word, Excel, PowerPoint and Markdown PDF export options; and `PdfRewritePreservationMatrixScenario.WithSourceFeatures(...)`. Methods that pick a provider or strategy keep their names, such as `UseManagedTextShaping()`, `UseTextHyphenationDictionary(...)` and `UseEmbeddedFontFallbacksFromSystem(...)`."
+      "replacement": "Methods that configure the receiver drop their `Use` or `With` prefix. Methods that pick a provider or strategy keep their names, such as `UseManagedTextShaping()`, `UseTextHyphenationDictionary(...)` and `UseEmbeddedFontFallbacksFromSystem(...)`.",
+      "renames": [
+        {
+          "old": "PdfCreateOptions.UsePdfA(...)",
+          "new": "PdfCreateOptions.PdfA(...)"
+        },
+        {
+          "old": "PdfCreateOptions.UsePdfUa(...)",
+          "new": "PdfCreateOptions.PdfUa(...)"
+        },
+        {
+          "old": "PdfCreateOptions.UseFontFamily(...)",
+          "new": "PdfCreateOptions.FontFamily(...)"
+        },
+        {
+          "old": "PdfCreateOptions.UseOfficeFontFamily(...)",
+          "new": "PdfCreateOptions.OfficeFontFamily(...)"
+        },
+        {
+          "old": "PdfCreateOptions.UseTextFallbacks(...)",
+          "new": "PdfCreateOptions.TextFallbacks(...)"
+        },
+        {
+          "old": "PdfCreateOptions.UseAutomaticHyphenation(...)",
+          "new": "PdfCreateOptions.AutomaticHyphenation(...)"
+        },
+        {
+          "old": "PdfCreateOptions.UseRenderingProfile(...)",
+          "new": "PdfCreateOptions.RenderingProfile(...)"
+        },
+        {
+          "old": "PdfCreateOptions.UseFacturX(...)",
+          "new": "PdfCreateOptions.FacturX(...)"
+        },
+        {
+          "old": "PdfCreateOptions.UseFacturXDocument(...)",
+          "new": "PdfCreateOptions.FacturXDocument(...)"
+        },
+        {
+          "old": "PdfCreateOptions.UseFacturXFile(...)",
+          "new": "PdfCreateOptions.FacturXFile(...)"
+        },
+        {
+          "old": "PdfPageBuilder.UseFontFamily(...)",
+          "new": "PdfPageBuilder.FontFamily(...)"
+        },
+        {
+          "old": "PdfPageBuilder.UseTextFallbacks(...)",
+          "new": "PdfPageBuilder.TextFallbacks(...)"
+        },
+        {
+          "old": "UsePageRange(...)",
+          "new": "PageRange(...)",
+          "note": "On stamp and overlay options."
+        },
+        {
+          "old": "UsePageRanges(...)",
+          "new": "PageRanges(...)",
+          "note": "On stamp and overlay options."
+        },
+        {
+          "old": "UseTargetPages(...)",
+          "new": "TargetPages(...)",
+          "note": "On stamp and overlay options."
+        },
+        {
+          "old": "PdfCanvasStampOptions.UseRenderingOptions(...)",
+          "new": "PdfCanvasStampOptions.RenderingOptions(...)"
+        },
+        {
+          "old": "PdfFormFillerOptions.UseAppearanceFont...(...)",
+          "new": "PdfFormFillerOptions.AppearanceFont...(...)"
+        },
+        {
+          "old": "UseProfile(...)",
+          "new": "Profile(...)",
+          "note": "On the Word, Excel, PowerPoint and Markdown PDF export options."
+        },
+        {
+          "old": "UseRenderingProfile(...)",
+          "new": "RenderingProfile(...)",
+          "note": "On the Word, Excel, PowerPoint and Markdown PDF export options."
+        },
+        {
+          "old": "PdfRewritePreservationMatrixScenario.WithSourceFeatures(...)",
+          "new": "PdfRewritePreservationMatrixScenario.SourceFeatures(...)"
+        }
+      ]
     },
     {
       "id": "pdf-content-builder-names",
@@ -89,7 +265,49 @@
         "PdfContentBuilder.DeferredTable",
         "PdfContentBuilder.PanelParagraph"
       ],
-      "replacement": "The content builder drops the `Add` prefix, like the scopes in Word, Excel and PowerPoint: on `PdfDocument.Content` and inside `Page(...)`, rows, columns, panels and footnotes, `c.Paragraph(...)`, `Table(...)`, `List(...)`, `NumberedList(...)`, `Image(...)`, `Heading(text, level)`, `KeyValueTable(...)`, `DeferredTable(...)` and `PanelParagraph(...)` replace `AddParagraph(...)`, `AddTable(...)`, `AddList(...)`, `AddNumberedList(...)`, `AddImage(...)`, `AddHeading(...)`, `AddKeyValueTable(...)`, `AddDeferredTable(...)` and `AddPanelParagraph(...)`, with the same arguments, and `HorizontalRule(...)` replaces `HR(...)`. `H1`, `H2` and `H3` stay. The `Add...` methods on `PdfDocument` keep their names and still return the created paragraph, table, list or image.",
+      "replacement": "The content builder on `PdfDocument.Content`, pages, rows, columns, panels and footnotes drops the `Add` prefix, as the Word, Excel and PowerPoint scopes do; the methods take the same arguments. `H1`, `H2` and `H3` stay, and the `Add...` methods on `PdfDocument` keep their names and still return the created paragraph, table, list or image.",
+      "renames": [
+        {
+          "old": "PdfContentBuilder.AddParagraph(...)",
+          "new": "PdfContentBuilder.Paragraph(...)"
+        },
+        {
+          "old": "PdfContentBuilder.AddTable(...)",
+          "new": "PdfContentBuilder.Table(...)"
+        },
+        {
+          "old": "PdfContentBuilder.AddList(...)",
+          "new": "PdfContentBuilder.List(...)"
+        },
+        {
+          "old": "PdfContentBuilder.AddNumberedList(...)",
+          "new": "PdfContentBuilder.NumberedList(...)"
+        },
+        {
+          "old": "PdfContentBuilder.AddImage(...)",
+          "new": "PdfContentBuilder.Image(...)"
+        },
+        {
+          "old": "PdfContentBuilder.AddHeading(...)",
+          "new": "PdfContentBuilder.Heading(text, level)"
+        },
+        {
+          "old": "PdfContentBuilder.AddKeyValueTable(...)",
+          "new": "PdfContentBuilder.KeyValueTable(...)"
+        },
+        {
+          "old": "PdfContentBuilder.AddDeferredTable(...)",
+          "new": "PdfContentBuilder.DeferredTable(...)"
+        },
+        {
+          "old": "PdfContentBuilder.AddPanelParagraph(...)",
+          "new": "PdfContentBuilder.PanelParagraph(...)"
+        },
+        {
+          "old": "PdfContentBuilder.HR(...)",
+          "new": "PdfContentBuilder.HorizontalRule(...)"
+        }
+      ],
       "example": {
         "language": "csharp",
         "before": "pdf.Content.AddHeading(\"Summary\", 1).AddParagraph(\"Totals\").HR();",
@@ -110,7 +328,21 @@
         "Load",
         "PdfInputMode.Seekable"
       ],
-      "replacement": "`PdfDocument.LoadSeekable(...)` is `PdfDocument.Load(...)` with `PdfInputMode.Seekable`, with the same behaviour and limits:\n\n- `LoadSeekable(stream, options, token)` → `Load(stream, new PdfLoadOptions { InputMode = PdfInputMode.Seekable, ... }, token)`\n- `LoadSeekable(stream, length, options, token)` → `Load(stream, new PdfLoadOptions { InputMode = PdfInputMode.Seekable, InputLength = length, ... }, token)`\n- `LoadSeekable(path, options, token)` → `Load(path, new PdfLoadOptions { InputMode = PdfInputMode.Seekable, ... }, token)`\n\nBuffered loading stays the default. `LoadAsync` accepts the same options.",
+      "replacement": "`PdfDocument.LoadSeekable(...)` is `PdfDocument.Load(...)` with `PdfInputMode.Seekable`, with the same behaviour and limits. Buffered loading stays the default, and `LoadAsync` accepts the same options.",
+      "renames": [
+        {
+          "old": "PdfDocument.LoadSeekable(stream, options, token)",
+          "new": "PdfDocument.Load(stream, new PdfLoadOptions { InputMode = PdfInputMode.Seekable, ... }, token)"
+        },
+        {
+          "old": "PdfDocument.LoadSeekable(stream, length, options, token)",
+          "new": "PdfDocument.Load(stream, new PdfLoadOptions { InputMode = PdfInputMode.Seekable, InputLength = length, ... }, token)"
+        },
+        {
+          "old": "PdfDocument.LoadSeekable(path, options, token)",
+          "new": "PdfDocument.Load(path, new PdfLoadOptions { InputMode = PdfInputMode.Seekable, ... }, token)"
+        }
+      ],
       "example": {
         "language": "csharp",
         "before": "using PdfDocument pdf = PdfDocument.LoadSeekable(stream);",
@@ -133,7 +365,31 @@
       "old": [
         "PdfDocument.Merge"
       ],
-      "replacement": "Merging starts from the first document:\n\n- `PdfDocument.Merge(documents, options, token)` → `documents.First().Append(documents.Skip(1), options, token).ToDocument()`\n- `PdfDocument.Merge(documents, options, out PdfMergeReport report, token)` → `PdfMergeResult result = documents.First().Append(documents.Skip(1), options, token)`, then read `result.Value` and `result.Report`\n- `pdf.AppendResult(documents, options, token)` → `pdf.Append(documents, options, token)`. Appending a sequence now returns the `PdfMergeResult`; call `.ToDocument()` when you only need the document. Appending one document, `byte[]`, path or `Stream` still returns a `PdfDocument`.\n- `pdf.MergeWith(other)` → `pdf.Append(other)`, for a `PdfDocument`, `byte[]`, path or `Stream`\n- `pdf.MergeWith(other, options[, token])` → `pdf.Append(other, options[, token])`\n\nEach call returns a new document and leaves its inputs unchanged.",
+      "replacement": "Merging starts from the first document and appends the rest; each call returns a new document and leaves its inputs unchanged. Appending a sequence now returns the `PdfMergeResult`, so call `.ToDocument()` when you only need the document; appending one `PdfDocument`, `byte[]`, path or `Stream` still returns a `PdfDocument`.",
+      "renames": [
+        {
+          "old": "PdfDocument.Merge(documents, options, token)",
+          "new": "documents.First().Append(documents.Skip(1), options, token).ToDocument()"
+        },
+        {
+          "old": "PdfDocument.Merge(documents, options, out PdfMergeReport report, token)",
+          "new": "PdfMergeResult result = documents.First().Append(documents.Skip(1), options, token)",
+          "note": "Read `result.Value` and `result.Report`."
+        },
+        {
+          "old": "pdf.AppendResult(documents, options, token)",
+          "new": "pdf.Append(documents, options, token)"
+        },
+        {
+          "old": "pdf.MergeWith(other)",
+          "new": "pdf.Append(other)",
+          "note": "For a `PdfDocument`, `byte[]`, path or `Stream`."
+        },
+        {
+          "old": "pdf.MergeWith(other, options[, token])",
+          "new": "pdf.Append(other, options[, token])"
+        }
+      ],
       "example": {
         "language": "csharp",
         "before": "PdfDocument merged = PdfDocument.Merge(new[] { first, second, third });",
@@ -171,7 +427,89 @@
         "PdfPageBuilder.SuppressFirstPageWatermark",
         "PdfPageBuilder.SuppressEvenPagesWatermark"
       ],
-      "replacement": "`PdfWatermarkOptions` is the one watermark type, for text or image (`ImageBytes`), for new pages and for existing ones:\n\n- `new PdfCreateOptions { TextWatermark = new PdfTextWatermark(\"DRAFT\") { ... } }` → `new PdfCreateOptions { Watermark = new PdfWatermarkOptions { Text = \"DRAFT\", ... } }`. Use `Watermark = new PdfWatermarkOptions { ImageBytes = png, Width = ..., Height = ... }` in place of `ImageWatermark`. `FirstPageTextWatermark`/`FirstPageImageWatermark` → `FirstPageWatermark`, `EvenPageTextWatermark`/`EvenPageImageWatermark` → `EvenPageWatermark`. Each slot holds one watermark, text or image.\n- `PdfTextWatermark` and `PdfImageWatermark`, with their fluent extensions, are removed. `RotationAngle` (counterclockwise) → `RotationDegrees` (clockwise), so negate the value: `RotationAngle = -35` → `RotationDegrees = 35`. `Bold` and `Italic` → pick the styled `Font`, such as `PdfStandardFont.HelveticaBold`.\n- New-page watermarks use the `PdfWatermarkOptions` defaults: Helvetica Bold at 42 pt, 35% opacity, mid gray, rising at 35 degrees (`RotationDegrees = -35`). The old defaults were 54 pt, 12% opacity, slate gray and falling at 35 degrees; set `FontSize`, `Opacity`, `Color` and `RotationDegrees = 35` to keep that look. Image watermarks used 16% opacity and no rotation; set `Opacity = 0.16` and `RotationDegrees = 0` to keep them. `TargetPages`, `X` and `Y` apply only when stamping existing pages and are rejected at creation time.\n- Page builder: `page.Watermark(\"DRAFT\", fontSize: ..., ...)` and `page.ImageWatermark(bytes, width, height, ...)` → `page.Watermark(new PdfWatermarkOptions { ... })`. `FirstPageImageWatermark` → `FirstPageWatermark`, `EvenPagesImageWatermark` → `EvenPagesWatermark`, `SuppressFirstPageTextWatermark`/`SuppressFirstPageImageWatermark` → `SuppressFirstPageWatermark`, `SuppressEvenPagesTextWatermark`/`SuppressEvenPagesImageWatermark` → `SuppressEvenPagesWatermark`. Pass `null` to clear a slot.\n- Existing PDFs: `pdf.Stamp.TextWatermark(text, textOptions)` → `pdf.Stamp.Watermark(new PdfWatermarkOptions { Text = text, BehindContent = true, ... })`, and `pdf.Stamp.ImageWatermark(image, imageOptions)` → `pdf.Stamp.Watermark(new PdfWatermarkOptions { ImageBytes = image, BehindContent = true, ... })`. `Stamp.Watermark` centers on the page unless `X` and `Y` are set; size the text box with `Width` and `Height`. Its `X` and `Y` place the top-left corner of that box, not the text baseline the old methods used, so a positioned watermark should move to `pdf.Stamp.Text(...)` or `pdf.Stamp.Image(...)` with `BehindContent = true` and the same coordinates. `Stamp.Watermark` watermarks keep their `Id`, so `Stamp.ReadWatermarks()` can find and replace them later.",
+      "replacement": "`PdfWatermarkOptions` is the one watermark type, for text or image (`ImageBytes`), on new and existing pages; `PdfTextWatermark`, `PdfImageWatermark` and their fluent extensions are removed, each slot holds one watermark, text or image, and passing `null` to a page builder slot clears it. New-page watermarks use the `PdfWatermarkOptions` defaults, Helvetica Bold at 42 pt, 35% opacity, mid gray, rising at 35 degrees (`RotationDegrees = -35`), where the old defaults were 54 pt, 12% opacity, slate gray and falling at 35 degrees, so set `FontSize`, `Opacity`, `Color` and `RotationDegrees = 35` to keep that look; `TargetPages`, `X` and `Y` apply only when stamping existing pages and are rejected at creation time. `Stamp.Watermark` centers on the page unless `X` and `Y` are set, and they place the top-left corner of the `Width` by `Height` text box rather than the text baseline the old methods used, so move a positioned watermark to `pdf.Stamp.Text(...)` or `pdf.Stamp.Image(...)` with `BehindContent = true` and the same coordinates; `Stamp.Watermark` watermarks keep their `Id`, so `Stamp.ReadWatermarks()` can find and replace them later.",
+      "renames": [
+        {
+          "old": "PdfCreateOptions.TextWatermark = new PdfTextWatermark(\"DRAFT\") { ... }",
+          "new": "PdfCreateOptions.Watermark = new PdfWatermarkOptions { Text = \"DRAFT\", ... }"
+        },
+        {
+          "old": "PdfCreateOptions.ImageWatermark",
+          "new": "PdfCreateOptions.Watermark = new PdfWatermarkOptions { ImageBytes = png, Width = ..., Height = ... }",
+          "note": "Image watermarks used 16% opacity and no rotation; set `Opacity = 0.16` and `RotationDegrees = 0` to keep them."
+        },
+        {
+          "old": "PdfCreateOptions.FirstPageTextWatermark",
+          "new": "PdfCreateOptions.FirstPageWatermark"
+        },
+        {
+          "old": "PdfCreateOptions.FirstPageImageWatermark",
+          "new": "PdfCreateOptions.FirstPageWatermark"
+        },
+        {
+          "old": "PdfCreateOptions.EvenPageTextWatermark",
+          "new": "PdfCreateOptions.EvenPageWatermark"
+        },
+        {
+          "old": "PdfCreateOptions.EvenPageImageWatermark",
+          "new": "PdfCreateOptions.EvenPageWatermark"
+        },
+        {
+          "old": "PdfTextWatermark.RotationAngle",
+          "new": "PdfWatermarkOptions.RotationDegrees",
+          "note": "Counterclockwise became clockwise, so negate the value: `RotationAngle = -35` is `RotationDegrees = 35`."
+        },
+        {
+          "old": "PdfTextWatermark.Bold",
+          "new": "PdfWatermarkOptions.Font",
+          "note": "Pick the styled font, such as `PdfStandardFont.HelveticaBold`."
+        },
+        {
+          "old": "PdfTextWatermark.Italic",
+          "new": "PdfWatermarkOptions.Font",
+          "note": "Pick the styled font."
+        },
+        {
+          "old": "page.Watermark(\"DRAFT\", fontSize: ..., ...)",
+          "new": "page.Watermark(new PdfWatermarkOptions { ... })"
+        },
+        {
+          "old": "page.ImageWatermark(bytes, width, height, ...)",
+          "new": "page.Watermark(new PdfWatermarkOptions { ... })"
+        },
+        {
+          "old": "PdfPageBuilder.FirstPageImageWatermark",
+          "new": "PdfPageBuilder.FirstPageWatermark"
+        },
+        {
+          "old": "PdfPageBuilder.EvenPagesImageWatermark",
+          "new": "PdfPageBuilder.EvenPagesWatermark"
+        },
+        {
+          "old": "PdfPageBuilder.SuppressFirstPageTextWatermark",
+          "new": "PdfPageBuilder.SuppressFirstPageWatermark"
+        },
+        {
+          "old": "PdfPageBuilder.SuppressFirstPageImageWatermark",
+          "new": "PdfPageBuilder.SuppressFirstPageWatermark"
+        },
+        {
+          "old": "PdfPageBuilder.SuppressEvenPagesTextWatermark",
+          "new": "PdfPageBuilder.SuppressEvenPagesWatermark"
+        },
+        {
+          "old": "PdfPageBuilder.SuppressEvenPagesImageWatermark",
+          "new": "PdfPageBuilder.SuppressEvenPagesWatermark"
+        },
+        {
+          "old": "pdf.Stamp.TextWatermark(text, textOptions)",
+          "new": "pdf.Stamp.Watermark(new PdfWatermarkOptions { Text = text, BehindContent = true, ... })"
+        },
+        {
+          "old": "pdf.Stamp.ImageWatermark(image, imageOptions)",
+          "new": "pdf.Stamp.Watermark(new PdfWatermarkOptions { ImageBytes = image, BehindContent = true, ... })"
+        }
+      ],
       "example": {
         "language": "csharp",
         "before": "var options = new PdfCreateOptions { TextWatermark = new PdfTextWatermark(\"DRAFT\") { RotationAngle = 35 } };",

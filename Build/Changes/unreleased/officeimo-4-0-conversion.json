@@ -1,0 +1,14 @@
+{
+  "$schema": "../changes.schema.json",
+  "kind": "changed",
+  "packages": [
+    "OfficeIMO",
+    "OfficeIMO.Workflows"
+  ],
+  "description": "PDF accessibility checks, password-protected conversions and the workflow builder changed in `OfficeIMO` and `OfficeIMO.Workflows`.",
+  "breaking": [
+    "conversion/pdf-accessibility-in-officedocument-validate",
+    "conversion/password-protected-conversions-that-keep-the-source",
+    "conversion/workflow-builder"
+  ]
+}

@@ -1,0 +1,9 @@
+{
+  "$schema": "../changes.schema.json",
+  "kind": "fixed",
+  "packages": [
+    "OfficeIMO.Core"
+  ],
+  "description": "Reading an SVG with deeply nested clipped groups, such as one the metafile converter writes at its clip limit, no longer overflows the stack.",
+  "pr": 4401
+}

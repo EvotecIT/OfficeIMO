@@ -1,0 +1,5 @@
+<li data-kind="{{ change.kind }}" data-breaking="{{ change.breaking }}" data-packages="{{ change.packages | html.escape }}">
+                <span class="imo-badge" data-kind="{{ change.kind }}">{{ change.kind_label }}</span>
+                <span class="imo-change__text">{{ change.html }}{{ if change.pr_url }} <a class="imo-change__pr" href="{{ change.pr_url }}">#{{ change.pr }}</a>{{ end }}{{ if change.breaking }} <a class="imo-change__upgrade" href="{{ change.upgrade_url }}">{{ change.upgrade_count }} upgrade {{ if change.upgrade_count == 1 }}note{{ else }}notes{{ end }}</a>{{ end }}</span>
+                <span class="imo-change__packages">{{ change.package_list | html.escape }}</span>
+              </li>

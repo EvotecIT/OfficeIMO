@@ -1,0 +1,12 @@
+{
+  "$schema": "../changes.schema.json",
+  "kind": "changed",
+  "packages": [
+    "OfficeIMO.ChartForgeX",
+    "OfficeIMO.ChartForgeX.Markdown"
+  ],
+  "description": "The ChartForgeX adapters use ChartForgeX 5.",
+  "breaking": [
+    "chartforgex/chartforgex-5"
+  ]
+}

@@ -1,0 +1,160 @@
+{
+  "$schema": "./changes.schema.json",
+  "version": "1.0.59",
+  "date": "2026-05-27",
+  "tag": "OfficeIMO-v20260527122826",
+  "changes": [
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Advance OfficeIMO.Pdf engine roadmap",
+      "pr": 1842
+    },
+    {
+      "kind": "fixed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Preserve simple GoTo outline actions",
+      "pr": 1844
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.Pdf"
+      ],
+      "description": "Use trailer root page order for PDF labels",
+      "pr": 1845
+    },
+    {
+      "kind": "added",
+      "packages": [
+        "OfficeIMO.Pdf"
+      ],
+      "description": "Support simple PDF destination name-tree kids",
+      "pr": 1846
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.Pdf"
+      ],
+      "description": "Resolve PDF outline named destinations",
+      "pr": 1847
+    },
+    {
+      "kind": "added",
+      "packages": [
+        "OfficeIMO.Pdf"
+      ],
+      "description": "Add PDF dashboard raster visual gate",
+      "pr": 1848
+    },
+    {
+      "kind": "added",
+      "packages": [
+        "OfficeIMO.Pdf"
+      ],
+      "description": "Add LZW PDF stream decoding",
+      "pr": 1849
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.Pdf"
+      ],
+      "description": "Use xref stream root for PDF catalog resolution",
+      "pr": 1850
+    },
+    {
+      "kind": "fixed",
+      "packages": [
+        "OfficeIMO.Pdf"
+      ],
+      "description": "Preserve explicit PDF objects over object streams",
+      "pr": 1851
+    },
+    {
+      "kind": "added",
+      "packages": [
+        "OfficeIMO.Pdf"
+      ],
+      "description": "Read TD text positioning in PDF extraction",
+      "pr": 1852
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.Pdf"
+      ],
+      "description": "Report unsupported PDF content stream filters in preflight",
+      "pr": 1853
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.Pdf"
+      ],
+      "description": "Resolve outline action destinations for PDF preflight",
+      "pr": 1854
+    },
+    {
+      "kind": "added",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Support ToUnicode bfrange array mappings",
+      "pr": 1855
+    },
+    {
+      "kind": "fixed",
+      "packages": [
+        "OfficeIMO.Pdf"
+      ],
+      "description": "Guard repeated PDF image range outputs",
+      "pr": 1856
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.Pdf"
+      ],
+      "description": "Improve PDF xref and rewrite preflight handling",
+      "pr": 1858
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.Visio"
+      ],
+      "description": "Improve OfficeIMO.Visio authoring stack",
+      "pr": 1841
+    },
+    {
+      "kind": "added",
+      "packages": [
+        "OfficeIMO.Visio"
+      ],
+      "description": "Add automatic callouts to remaining Visio builders",
+      "pr": 1859
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.Visio"
+      ],
+      "description": "Learn master dimensions for Visio stencil catalogs",
+      "pr": 1860
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.Excel"
+      ],
+      "description": "Improve Excel report workbook performance",
+      "pr": 1857
+    }
+  ]
+}

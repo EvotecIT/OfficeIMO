@@ -226,6 +226,15 @@ version. The module ZIP joins the package assets in the same
 `OfficeIMO-v<version>` GitHub release. The existing release workflows build the
 agent plugin and refresh the website from that source revision.
 
+Before building, Publish validates the change files in `Build/Changes`. After
+the publisher reports the published GitHub release, it folds the unreleased
+changes into `Build/Changes/<version>.json` for the version the publisher
+resolved, and replaces that release's notes with the changelog, written to
+`Artefacts/ReleaseNotes/OfficeIMO-v<version>.md`. Commit the changed
+`Build/Changes` files with the release; pushing them to `master` redeploys the
+website changelog. [`Build/Changes/README.md`](../Build/Changes/README.md)
+describes the files.
+
 `Build/Build-Project.ps1 -PublishNuget:$true` and its `PublishGitHub` option delegate
 to the coordinated release. They no longer publish a separate engine-only release.
 Unsigned builds and module-only builds cannot enter Publish mode.

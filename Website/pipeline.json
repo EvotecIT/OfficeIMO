@@ -66,13 +66,13 @@
     },
     {
       "task": "exec",
-      "id": "build-upgrade-notes",
+      "id": "build-releases",
       "command": "pwsh",
       "argsList": [
         "-NoLogo",
         "-NoProfile",
         "-File",
-        "./scripts/Build-UpgradeNotes.ps1"
+        "./scripts/Build-Releases.ps1"
       ],
       "workingDirectory": "."
     },
@@ -830,7 +830,7 @@
       "task": "build",
       "id": "build-site",
       "dependsOn": [
-        "build-upgrade-notes",
+        "build-releases",
         "test-documentation-contracts",
         "update-cli-catalog",
         "build-api-net10-0-optional",
@@ -3513,7 +3513,7 @@
     },
     {
       "task": "exec",
-      "id": "refresh-upgrade-notes",
+      "id": "refresh-releases",
       "dependsOn": [
         "merge-xref"
       ],
@@ -3522,7 +3522,7 @@
         "-NoLogo",
         "-NoProfile",
         "-File",
-        "./scripts/Build-UpgradeNotes.ps1"
+        "./scripts/Build-Releases.ps1"
       ],
       "workingDirectory": "."
     },
@@ -3533,7 +3533,7 @@
         "merge-xref",
         "sync-reference-navigation",
         "deploy-theme-css",
-        "refresh-upgrade-notes"
+        "refresh-releases"
       ],
       "config": "./site.json",
       "out": "./_site",

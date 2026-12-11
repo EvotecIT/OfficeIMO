@@ -1,0 +1,1671 @@
+{
+  "$schema": "./changes.schema.json",
+  "version": "3.6.2",
+  "date": "2026-11-18",
+  "tag": "OfficeIMO-v3.6.2",
+  "changes": [
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.Excel"
+      ],
+      "description": "Cover decompression prefetch in the authentic XLSB benchmark",
+      "pr": 3355
+    },
+    {
+      "kind": "performance",
+      "packages": [
+        "OfficeIMO.Pdf"
+      ],
+      "description": "Make PDF text extraction allocate less",
+      "pr": 3356
+    },
+    {
+      "kind": "performance",
+      "packages": [
+        "OfficeIMO.Html",
+        "OfficeIMO.Pdf"
+      ],
+      "description": "Reduce allocation in small HTML-to-PDF conversions",
+      "pr": 3357
+    },
+    {
+      "kind": "added",
+      "packages": [
+        "OfficeIMO.Pdf"
+      ],
+      "description": "Add a 60-file independent-producer PDF corpus and record where we fail",
+      "pr": 3360
+    },
+    {
+      "kind": "performance",
+      "packages": [
+        "OfficeIMO.Pdf"
+      ],
+      "description": "Speed up PDF split, merge and selection, and read document features lazily",
+      "pr": 3362
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.Html"
+      ],
+      "description": "Share rarely changed HTML box style values between copies",
+      "pr": 3365
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.Pdf"
+      ],
+      "description": "Lead the PDF docs with capabilities and compile-checked examples",
+      "pr": 3358
+    },
+    {
+      "kind": "performance",
+      "packages": [
+        "OfficeIMO.Pdf"
+      ],
+      "description": "Cut structured PDF read allocation on image-heavy and scanned documents",
+      "pr": 3366
+    },
+    {
+      "kind": "fixed",
+      "packages": [
+        "OfficeIMO.Pdf"
+      ],
+      "description": "Fix PDF reading and rendering defects found by the independent corpus",
+      "pr": 3363
+    },
+    {
+      "kind": "performance",
+      "packages": [
+        "OfficeIMO.Pdf"
+      ],
+      "description": "Cut fixed per-document allocation for small PDFs",
+      "pr": 3371
+    },
+    {
+      "kind": "added",
+      "packages": [
+        "OfficeIMO.Pdf"
+      ],
+      "description": "Add OfficeIMO.Pdf.Testing for PDF snapshot tests",
+      "pr": 3361
+    },
+    {
+      "kind": "added",
+      "packages": [
+        "OfficeIMO.Csv"
+      ],
+      "description": "Add a TSV profile and backslash escapes to OfficeIMO.CSV",
+      "pr": 3368
+    },
+    {
+      "kind": "added",
+      "packages": [
+        "OfficeIMO.Pdf"
+      ],
+      "description": "Decode each PDF page once during structured reads",
+      "pr": 3376
+    },
+    {
+      "kind": "performance",
+      "packages": [
+        "OfficeIMO.Csv",
+        "OfficeIMO.Excel"
+      ],
+      "description": "Speed up Excel and CSV reading and writing",
+      "pr": 3367
+    },
+    {
+      "kind": "added",
+      "packages": [
+        "OfficeIMO.Word"
+      ],
+      "description": "Add Word document styles, theme and text ranges",
+      "pr": 3372
+    },
+    {
+      "kind": "added",
+      "packages": [
+        "OfficeIMO.AsciiDoc",
+        "OfficeIMO.Latex",
+        "OfficeIMO.Markdown"
+      ],
+      "description": "Render math and Mermaid diagrams in Markdown, LaTeX and AsciiDoc output",
+      "pr": 3373
+    },
+    {
+      "kind": "added",
+      "packages": [
+        "OfficeIMO.PowerPoint"
+      ],
+      "description": "Add PowerPoint master and layout authoring, placeholder binding and glued connectors",
+      "pr": 3374
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.Pdf",
+        "OfficeIMO.Tool"
+      ],
+      "description": "Run catalog conversion routes from Workflows, the CLI and MCP, and render email PDF as the styled message",
+      "pr": 3375
+    },
+    {
+      "kind": "added",
+      "packages": [
+        "OfficeIMO.Pdf"
+      ],
+      "description": "Decode JPEG 2000 and complete JBIG2 decoding in PDF rendering",
+      "pr": 3378
+    },
+    {
+      "kind": "performance",
+      "packages": [
+        "OfficeIMO.Email"
+      ],
+      "description": "Accelerate shared base64 and MIME processing",
+      "pr": 3381
+    },
+    {
+      "kind": "performance",
+      "packages": [
+        "OfficeIMO.Pdf"
+      ],
+      "description": "Allocate less during PDF text extraction",
+      "pr": 3379
+    },
+    {
+      "kind": "performance",
+      "packages": [
+        "OfficeIMO.Pdf"
+      ],
+      "description": "Cut first-document PDF cost and parse stylesheets once",
+      "pr": 3382
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.Pdf"
+      ],
+      "description": "Tokenize PDF content and object streams from bytes",
+      "pr": 3384
+    },
+    {
+      "kind": "added",
+      "packages": [
+        "OfficeIMO.Pdf"
+      ],
+      "description": "Decode JPEG 2000 in strips with a quarter of the memory",
+      "pr": 3386
+    },
+    {
+      "kind": "fixed",
+      "packages": [
+        "OfficeIMO.Excel"
+      ],
+      "description": "Keep share permissions on saved files and accept older Excel parameter names",
+      "pr": 3370
+    },
+    {
+      "kind": "added",
+      "packages": [
+        "OfficeIMO.Reader",
+        "OfficeIMO.Toml"
+      ],
+      "description": "Add OfficeIMO.Toml, a lossless TOML 1.1 engine, and a Reader adapter",
+      "pr": 3369
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.Word"
+      ],
+      "description": "Inspect and remove hidden data in Office documents, and check Word accessibility",
+      "pr": 3377
+    },
+    {
+      "kind": "added",
+      "packages": [
+        "OfficeIMO.Pdf"
+      ],
+      "description": "Convert existing PDFs to PDF/A",
+      "pr": 3387
+    },
+    {
+      "kind": "fixed",
+      "packages": [
+        "OfficeIMO.Excel"
+      ],
+      "description": "Keep hidden and very hidden state when copying worksheets",
+      "pr": 3385
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Update native smoke runtimes to November security patches",
+      "pr": 3392
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Build object-stream objects on first use",
+      "pr": 3389
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.Pdf"
+      ],
+      "description": "Scan the PDF file as bytes instead of a Latin-1 copy",
+      "pr": 3396
+    },
+    {
+      "kind": "added",
+      "packages": [
+        "OfficeIMO.Excel"
+      ],
+      "description": "Read XLSB in a single pass, speed up .NET Framework Excel reads, and fix non-finite number writes",
+      "pr": 3380
+    },
+    {
+      "kind": "fixed",
+      "packages": [
+        "OfficeIMO.Toml"
+      ],
+      "description": "Stop Dependabot from treating the TOML uv.lock fixture as a project",
+      "pr": 3393
+    },
+    {
+      "kind": "fixed",
+      "packages": [
+        "OfficeIMO.iWork"
+      ],
+      "description": "Avoid native optimizer paging in the .NET 8 iWork smoke",
+      "pr": 3395
+    },
+    {
+      "kind": "performance",
+      "packages": [
+        "OfficeIMO.Email"
+      ],
+      "description": "Charge retained MIME base64 bytes before allocation",
+      "pr": 3383
+    },
+    {
+      "kind": "fixed",
+      "packages": [
+        "OfficeIMO.iWork"
+      ],
+      "description": "Restore iWork AOT scanning and defer static initialization",
+      "pr": 3401
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.Word"
+      ],
+      "description": "Merge Word documents without losing their look, and split them by section or heading",
+      "pr": 3400
+    },
+    {
+      "kind": "performance",
+      "packages": [
+        "OfficeIMO.Pdf"
+      ],
+      "description": "Cut allocation and time in a full structured PDF Read()",
+      "pr": 3397
+    },
+    {
+      "kind": "performance",
+      "packages": [
+        "OfficeIMO.Html"
+      ],
+      "description": "Cut HTML table layout and paint cost",
+      "pr": 3399
+    },
+    {
+      "kind": "performance",
+      "packages": [
+        "OfficeIMO.Pdf"
+      ],
+      "description": "Speed up JPEG 2000 sample storage and PNG checksums",
+      "pr": 3402
+    },
+    {
+      "kind": "added",
+      "packages": [
+        "OfficeIMO.Reader",
+        "OfficeIMO.Toml"
+      ],
+      "description": "Add JSON and TOML Reader limits and OfficeDocumentFormat.Toml",
+      "pr": 3405
+    },
+    {
+      "kind": "added",
+      "packages": [
+        "Website"
+      ],
+      "description": "Add website guides and product pages for the remaining engines",
+      "pr": 3406
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.Pdf"
+      ],
+      "description": "Document PDF printing",
+      "pr": 3388
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Measure table auto-fit text in the run's own font",
+      "pr": 3408
+    },
+    {
+      "kind": "fixed",
+      "packages": [
+        "OfficeIMO.iWork"
+      ],
+      "description": "Stop compiling the whole suite into the iWork NativeAOT smoke",
+      "pr": 3410
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.OneNote",
+        "OfficeIMO.Pdf",
+        "OfficeIMO.Visio"
+      ],
+      "description": "Draw Visio and OneNote PDF pages as vector content",
+      "pr": 3403
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Reuse a repeated soft-masked indexed PNG",
+      "pr": 3411
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO Studio"
+      ],
+      "description": "Prepare Studio Scoop manifests through PowerForge",
+      "pr": 3364
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.OpenDocument"
+      ],
+      "description": "Test OpenDocument conversions with LibreOffice and Office files and align support ratings",
+      "pr": 3404
+    },
+    {
+      "kind": "added",
+      "packages": [
+        "OfficeIMO.Pdf"
+      ],
+      "description": "Convert to PDF/A-4, embed symbolic fonts and honour font embedding permissions",
+      "pr": 3390
+    },
+    {
+      "kind": "added",
+      "packages": [
+        "OfficeIMO.Yaml"
+      ],
+      "description": "Add OfficeIMO.Yaml, a lossless YAML engine, and move YAML readers onto it",
+      "pr": 3409
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.Html"
+      ],
+      "description": "Develop HTML on master and park the scripted runtime branch",
+      "pr": 3394
+    },
+    {
+      "kind": "fixed",
+      "packages": [
+        "PSWriteOffice"
+      ],
+      "description": "Keep PSWriteOffice documentation syncs clean",
+      "pr": 3413
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.Reader",
+        "OfficeIMO.Visio"
+      ],
+      "description": "Follow the file for Visio connector label boxes and raise JSON Reader defaults",
+      "pr": 3415
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "PSWriteOffice"
+      ],
+      "description": "Check PSWriteOffice aliases against the map, not the machine",
+      "pr": 3418
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "One contract for hidden data and provenance across every format OfficeIMO cleans",
+      "pr": 3391
+    },
+    {
+      "kind": "performance",
+      "packages": [
+        "OfficeIMO.Html",
+        "OfficeIMO.Pdf"
+      ],
+      "description": "Cut repeated font and stylesheet work in HTML-to-PDF conversions",
+      "pr": 3412
+    },
+    {
+      "kind": "performance",
+      "packages": [
+        "OfficeIMO.Csv",
+        "OfficeIMO.Excel"
+      ],
+      "description": "Speed up Excel and CSV reading and writing",
+      "pr": 3398
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.Pdf",
+        "OfficeIMO.Tool"
+      ],
+      "description": "PDF/A conversion in Workflows, the CLI and MCP",
+      "pr": 3414
+    },
+    {
+      "kind": "fixed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Keep quoted attribute text out of SVG href normalization",
+      "pr": 3419
+    },
+    {
+      "kind": "fixed",
+      "packages": [
+        "OfficeIMO.Word"
+      ],
+      "description": "Preserve shared custom-data parts in Word snapshots",
+      "pr": 3420
+    },
+    {
+      "kind": "added",
+      "packages": [
+        "OfficeIMO.Csv",
+        "OfficeIMO.Excel",
+        "OfficeIMO.Toml",
+        "OfficeIMO.Yaml"
+      ],
+      "description": "Add structured-data conversions between JSON, YAML, TOML, XML, CSV/TSV and Excel",
+      "pr": 3417
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.Csv",
+        "OfficeIMO.Excel"
+      ],
+      "description": "Close more Excel and CSV performance gaps",
+      "pr": 3424
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.Csv",
+        "OfficeIMO.Excel"
+      ],
+      "description": "Lead every Excel and CSV comparison row but one",
+      "pr": 3426
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.Pdf",
+        "OfficeIMO.Tool",
+        "PSWriteOffice"
+      ],
+      "description": "PowerShell and CLI documentation, hidden-data cmdlets, CLI and PDF cleaning fixes",
+      "pr": 3425
+    },
+    {
+      "kind": "fixed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Keep indented front matter and callout headers as code, and nested callouts in their list item",
+      "pr": 3423
+    },
+    {
+      "kind": "fixed",
+      "packages": [
+        "OfficeIMO.iWork"
+      ],
+      "description": "Retain CHM failure reports and half-point Pages list sizes",
+      "pr": 3416
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.Pdf"
+      ],
+      "description": "Apply attachment merge policies to tagged PDFs",
+      "pr": 3428
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.Csv",
+        "OfficeIMO.Excel",
+        "OfficeIMO.Tool"
+      ],
+      "description": "Finish the CLI conventions: workflow JSON output, tabular sheet errors and CSV workbook routes",
+      "pr": 3427
+    },
+    {
+      "kind": "added",
+      "packages": [
+        "OfficeIMO.Word"
+      ],
+      "description": "Import anchored Word 2003 XML notes into editable DOCX",
+      "pr": 3429
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.Pdf"
+      ],
+      "description": "Print vector PDF to any printer, by URI, from any document",
+      "pr": 3421
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.Pdf"
+      ],
+      "description": "Apply PDF output intents after transparency composition",
+      "pr": 3430
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.Toml"
+      ],
+      "description": "Finish the TOML engine: serializer, streaming reader and TOML front matter",
+      "pr": 3431
+    },
+    {
+      "kind": "added",
+      "packages": [
+        "OfficeIMO.Toml"
+      ],
+      "description": "Read TOML into objects without building a TomlDocument",
+      "pr": 3433
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Retry busy IPP printers, remove empty output files and reuse printer capabilities",
+      "pr": 3432
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "PSWriteOffice"
+      ],
+      "description": "Save into folders past MAX_PATH from PowerShell 7 and other hosts without long-path support",
+      "pr": 3434
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.Toml"
+      ],
+      "description": "Merge TOML documents, add Test-OfficeToml and ConvertFrom-OfficeCsv",
+      "pr": 3436
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Printing follow-ups: vector grayscale, Linux IPP tests, Windows checks",
+      "pr": 3447
+    },
+    {
+      "kind": "performance",
+      "packages": [
+        "OfficeIMO.Pdf"
+      ],
+      "description": "Cut allocations in PDF reading",
+      "pr": 3443
+    },
+    {
+      "kind": "performance",
+      "packages": [
+        "OfficeIMO.Html",
+        "OfficeIMO.Pdf"
+      ],
+      "description": "Speed up HTML to PDF layout and paint checks",
+      "pr": 3444
+    },
+    {
+      "kind": "added",
+      "packages": [
+        "OfficeIMO.Pdf"
+      ],
+      "description": "Add OneDocument and PDFium comparison lanes and shape PDF text once",
+      "pr": 3445
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Verify DKIM and ARC signatures over received email bytes",
+      "pr": 3451
+    },
+    {
+      "kind": "performance",
+      "packages": [
+        "OfficeIMO.Html",
+        "OfficeIMO.Markdown",
+        "OfficeIMO.Word"
+      ],
+      "description": "Speed up Markdown parsing and Markdown/HTML/Word conversions",
+      "pr": 3442
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.Pdf"
+      ],
+      "description": "Close the PDF generation gap on .NET Framework",
+      "pr": 3449
+    },
+    {
+      "kind": "added",
+      "packages": [
+        "OfficeIMO.Pdf"
+      ],
+      "description": "Add page subtotals and carried-forward amounts to PDF tables",
+      "pr": 3452
+    },
+    {
+      "kind": "fixed",
+      "packages": [
+        "OfficeIMO.Word"
+      ],
+      "description": "Stop parsing untouched parts when creating, reading and saving Word documents",
+      "pr": 3453
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Rank document search with BM25 over Unicode word segmentation",
+      "pr": 3455
+    },
+    {
+      "kind": "added",
+      "packages": [
+        "OfficeIMO.Archives"
+      ],
+      "description": "Create deterministic ZIP, TAR and gzip archives and read TAR and gzip",
+      "pr": 3454
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.Pdf"
+      ],
+      "description": "Docs: add open PDF capability gaps to the roadmap",
+      "pr": 3462
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.Pdf"
+      ],
+      "description": "Open certificate-encrypted PDFs with a recipient certificate",
+      "pr": 3458
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.Html",
+        "OfficeIMO.Markdown"
+      ],
+      "description": "Close more of the Markdown to HTML gap to Markdig",
+      "pr": 3448
+    },
+    {
+      "kind": "fixed",
+      "packages": [
+        "OfficeIMO.Html",
+        "OfficeIMO.Tool"
+      ],
+      "description": "Fix HTML link failures, CLI overwrite protection and command help",
+      "pr": 3439
+    },
+    {
+      "kind": "performance",
+      "packages": [
+        "OfficeIMO.Csv",
+        "OfficeIMO.Excel"
+      ],
+      "description": "Faster Excel AutoFit, table and chart saves, and unbounded streamed CSV reads",
+      "pr": 3450
+    },
+    {
+      "kind": "performance",
+      "packages": [
+        "OfficeIMO.Pdf",
+        "OfficeIMO.PowerPoint",
+        "OfficeIMO.Word"
+      ],
+      "description": "Speed up PDF page rendering and DOCX/PPTX to PDF",
+      "pr": 3446
+    },
+    {
+      "kind": "fixed",
+      "packages": [
+        "OfficeIMO.Pdf"
+      ],
+      "description": "Bound unrestored graphics-state saves while reading PDF content",
+      "pr": 3464
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.Email"
+      ],
+      "description": "Verify and decrypt PGP/MIME and inline OpenPGP messages",
+      "pr": 3457
+    },
+    {
+      "kind": "added",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Read text through every predefined Adobe CJK CMap",
+      "pr": 3463
+    },
+    {
+      "kind": "added",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Write typed data-reader rows on .NET Framework without boxing",
+      "pr": 3456
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.Excel",
+        "PSWriteOffice"
+      ],
+      "description": "Beat ImportExcel on the report workbook in Windows PowerShell 5.1",
+      "pr": 3461
+    },
+    {
+      "kind": "fixed",
+      "packages": [
+        "PSWriteOffice"
+      ],
+      "description": "Keep PSWriteOffice working next to dbatools in Windows PowerShell",
+      "pr": 3471
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.Tool",
+        "PSWriteOffice"
+      ],
+      "description": "Redesign the PowerShell, CLI, docs and benchmark pages",
+      "pr": 3440
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.Pdf"
+      ],
+      "description": "Open more password-protected PDFs: SASLprep, AES-GCM and crypt filter fixes",
+      "pr": 3467
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.Pdf"
+      ],
+      "description": "Extract pages from PDFs with bookmarks and compressed cross-references",
+      "pr": 3466
+    },
+    {
+      "kind": "added",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Add page facts, task guides and compiled examples to the docs",
+      "pr": 3441
+    },
+    {
+      "kind": "fixed",
+      "packages": [
+        "OfficeIMO.Csv",
+        "OfficeIMO.Excel"
+      ],
+      "description": "Keep CSV and Excel values exact by default",
+      "pr": 3473
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.Pdf"
+      ],
+      "description": "Harden PDF reading, rendering and extraction against malformed files",
+      "pr": 3469
+    },
+    {
+      "kind": "added",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Create markup emit outputs atomically unless forced",
+      "pr": 3474
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Apply every OpenType lookup flag and cursive attachment in managed shaping",
+      "pr": 3475
+    },
+    {
+      "kind": "added",
+      "packages": [
+        "OfficeIMO.Toml",
+        "OfficeIMO.Yaml"
+      ],
+      "description": "Add YAML and TOML configuration providers for Microsoft.Extensions.Configuration",
+      "pr": 3476
+    },
+    {
+      "kind": "added",
+      "packages": [
+        "OfficeIMO.Toml",
+        "OfficeIMO.Yaml"
+      ],
+      "description": "Add YAML and TOML areas to the library comparison benchmarks",
+      "pr": 3479
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.Pdf"
+      ],
+      "description": "Encrypt PDFs for certificate recipients",
+      "pr": 3472
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.Pdf"
+      ],
+      "description": "Validate PDF signature revocation from the DSS, fetch B-LT data and report PAdES levels",
+      "pr": 3465
+    },
+    {
+      "kind": "fixed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Keep generated Contents inside their refreshable field",
+      "pr": 3477
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.Markdown"
+      ],
+      "description": "Narrow the Markdown parse gap to Markdig",
+      "pr": 3480
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.Excel"
+      ],
+      "description": "Check Excel workbooks for accessibility and write SARIF for every format",
+      "pr": 3460
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Build Read() image payloads on first use and remove render hot spots",
+      "pr": 3483
+    },
+    {
+      "kind": "fixed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Keep headings with the table rows required to start a page",
+      "pr": 3491
+    },
+    {
+      "kind": "added",
+      "packages": [
+        "OfficeIMO.Yaml"
+      ],
+      "description": "Read and edit Unity scene and prefab files with a YAML dialect option",
+      "pr": 3485
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.Tool",
+        "PSWriteOffice"
+      ],
+      "description": "Highlight PowerShell and CLI code and show every benchmark contender side by side",
+      "pr": 3478
+    },
+    {
+      "kind": "added",
+      "packages": [
+        "OfficeIMO.Pdf"
+      ],
+      "description": "Add a diff core and a PDF text redline",
+      "pr": 3459
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.Word"
+      ],
+      "description": "Save Word packages without recompressing unchanged parts",
+      "pr": 3481
+    },
+    {
+      "kind": "added",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Add KillerPDF and FreePDF comparison lanes and fix .NET Framework benchmark targets",
+      "pr": 3484
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.Toml",
+        "OfficeIMO.Yaml"
+      ],
+      "description": "Query YAML, JSON and TOML with one path grammar",
+      "pr": 3487
+    },
+    {
+      "kind": "added",
+      "packages": [
+        "OfficeIMO.Excel",
+        "OfficeIMO.Pdf",
+        "OfficeIMO.PowerPoint",
+        "OfficeIMO.Word"
+      ],
+      "description": "Add QR codes and barcodes to Word, Excel, PowerPoint and PDF through CodeGlyphX",
+      "pr": 3470
+    },
+    {
+      "kind": "added",
+      "packages": [
+        "OfficeIMO.Yaml"
+      ],
+      "description": "Add a YAML linter, formatter and officeimo yaml commands",
+      "pr": 3489
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Refuse private network addresses in remote fetches",
+      "pr": 3486
+    },
+    {
+      "kind": "added",
+      "packages": [
+        "OfficeIMO.Csv",
+        "OfficeIMO.Excel"
+      ],
+      "description": "Write default CSV and Excel ISO dates faster than the old culture text",
+      "pr": 3493
+    },
+    {
+      "kind": "removed",
+      "packages": [
+        "OfficeIMO.Html",
+        "OfficeIMO.Pdf"
+      ],
+      "description": "Remove repeated font work from HTML to PDF layout",
+      "pr": 3482
+    },
+    {
+      "kind": "performance",
+      "packages": [
+        "OfficeIMO.Pdf"
+      ],
+      "description": "Speed up PDF text extraction and .NET Framework page rewrites",
+      "pr": 3496
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.Excel"
+      ],
+      "description": "Chart pending table rows without loading them into the worksheet",
+      "pr": 3495
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.Toml",
+        "OfficeIMO.Yaml"
+      ],
+      "description": "Apply JSON Patch and JSON Merge Patch to YAML and TOML documents",
+      "pr": 3488
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.Archives"
+      ],
+      "description": "Use the owned ZIP writer and deflate encoder on .NET Framework",
+      "pr": 3497
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.Archives",
+        "OfficeIMO.Excel",
+        "OfficeIMO.Visio"
+      ],
+      "description": "Harden archive limits for Visio stencils and XLSB, and link checks",
+      "pr": 3494
+    },
+    {
+      "kind": "performance",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Speed up rendering plain report pages without changing output",
+      "pr": 3498
+    },
+    {
+      "kind": "performance",
+      "packages": [
+        "OfficeIMO.Word"
+      ],
+      "description": "Speed up large Word documents",
+      "pr": 3499
+    },
+    {
+      "kind": "performance",
+      "packages": [
+        "OfficeIMO.Html",
+        "OfficeIMO.Pdf"
+      ],
+      "description": "Tag HTML table row groups, shrink the structure tree and speed up HTML to PDF text handling",
+      "pr": 3500
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.Toml",
+        "OfficeIMO.Yaml"
+      ],
+      "description": "Validate YAML and TOML documents against JSON Schema",
+      "pr": 3490
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Fill separate glyph groups of a text run on their own when rendering PNG",
+      "pr": 3502
+    },
+    {
+      "kind": "added",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Add Update-OfficeYaml and Update-OfficeToml for JSON Patch and Merge Patch",
+      "pr": 3492
+    },
+    {
+      "kind": "added",
+      "packages": [
+        "OfficeIMO.Pdf"
+      ],
+      "description": "Read generated PDF contents as one list",
+      "pr": 3501
+    },
+    {
+      "kind": "performance",
+      "packages": [
+        "OfficeIMO.Reader",
+        "OfficeIMO.Word"
+      ],
+      "description": "Speed up Word reading through OfficeIMO.Reader and document inspection",
+      "pr": 3506
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Bump mermaid from 12.2.0 to 12.3.0 in /OfficeIMO.Markup.VSCode in the all-dependencies group across 1 directory",
+      "pr": 3504
+    },
+    {
+      "kind": "fixed",
+      "packages": [
+        "OfficeIMO.Pdf"
+      ],
+      "description": "Keep headings with the following block across PDF wrappers",
+      "pr": 3510
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Update ChartForgeX packages to 4.0.2",
+      "pr": 3507
+    },
+    {
+      "kind": "added",
+      "packages": [
+        "OfficeIMO.Markdown"
+      ],
+      "description": "Expose the documented Markdown inline parser entry point",
+      "pr": 3515
+    },
+    {
+      "kind": "added",
+      "packages": [
+        "OfficeIMO.Excel"
+      ],
+      "description": "Write chart XML once and allocate less when reading XLSB",
+      "pr": 3514
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Share the writer core with thin DataTables and CanopyX adapters and add minified bundles",
+      "pr": 3508
+    },
+    {
+      "kind": "performance",
+      "packages": [
+        "OfficeIMO.Pdf"
+      ],
+      "description": "Speed up PDF merge, page selection and split",
+      "pr": 3516
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.Markdown"
+      ],
+      "description": "Capture Markdown source information when it is first read",
+      "pr": 3511
+    },
+    {
+      "kind": "performance",
+      "packages": [
+        "OfficeIMO.Html",
+        "OfficeIMO.Pdf"
+      ],
+      "description": "Cut per-conversion allocations in HTML to PDF",
+      "pr": 3518
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Make OfficeIMO.Core plain MIT and check third-party notices in packages",
+      "pr": 3505
+    },
+    {
+      "kind": "fixed",
+      "packages": [
+        "OfficeIMO.Pdf",
+        "OfficeIMO.Word"
+      ],
+      "description": "Preserve RGB paragraph shading and automatic text colour in DOC and PDF",
+      "pr": 3509
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.Pdf"
+      ],
+      "description": "Check any PDF against PDF/UA-1 with the Matterhorn Protocol conditions",
+      "pr": 3503
+    },
+    {
+      "kind": "performance",
+      "packages": [
+        "OfficeIMO.Pdf"
+      ],
+      "description": "Cut the fixed cost of opening and reading small PDFs",
+      "pr": 3517
+    },
+    {
+      "kind": "performance",
+      "packages": [
+        "OfficeIMO.Html",
+        "OfficeIMO.Markdown"
+      ],
+      "description": "Cut allocations in the default Markdown parse and HTML render",
+      "pr": 3519
+    },
+    {
+      "kind": "performance",
+      "packages": [
+        "OfficeIMO.Html",
+        "OfficeIMO.Markdown"
+      ],
+      "description": "Cut allocations in HTML to Markdown conversion and the Markdown writer",
+      "pr": 3521
+    },
+    {
+      "kind": "performance",
+      "packages": [
+        "OfficeIMO.Pdf"
+      ],
+      "description": "Cut repeated per-page work when rendering PDF pages to PNG",
+      "pr": 3526
+    },
+    {
+      "kind": "fixed",
+      "packages": [
+        "OfficeIMO.Pdf"
+      ],
+      "description": "Keep repeated table headers with the first row fragment and paint shaded heading fills in PDF",
+      "pr": 3520
+    },
+    {
+      "kind": "added",
+      "packages": [
+        "OfficeIMO Studio"
+      ],
+      "description": "Add Studio workbenches to the feature matrix",
+      "pr": 3522
+    },
+    {
+      "kind": "fixed",
+      "packages": [
+        "OfficeIMO.Html",
+        "OfficeIMO.Pdf"
+      ],
+      "description": "Keep translucent gradients, small caps and SVG blend modes native in HTML to PDF",
+      "pr": 3528
+    },
+    {
+      "kind": "fixed",
+      "packages": [
+        "OfficeIMO.Pdf"
+      ],
+      "description": "Keep SVG pictures vector in PDF and write each drawing once",
+      "pr": 3532
+    },
+    {
+      "kind": "added",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Add a capability overview page",
+      "pr": 3523
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO Studio"
+      ],
+      "description": "Show a tools gallery on the Studio start screen",
+      "pr": 3525
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Use real bold and italic faces for embedded fallback fonts",
+      "pr": 3529
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.Pdf"
+      ],
+      "description": "Predict PNG rows rebuilt for PDF image streams",
+      "pr": 3527
+    },
+    {
+      "kind": "added",
+      "packages": [
+        "OfficeIMO.Project"
+      ],
+      "description": "Convert Project native doubles to decimal the same on every runtime",
+      "pr": 3538
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.Pdf",
+        "OfficeIMO.Word"
+      ],
+      "description": "Fit text to the cell width for Word table cells with Fit Text in PDF",
+      "pr": 3513
+    },
+    {
+      "kind": "added",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Decode composite font text through character collections and embedded fonts",
+      "pr": 3537
+    },
+    {
+      "kind": "fixed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Guard the dynamic-array write index during parallel cell writes",
+      "pr": 3540
+    },
+    {
+      "kind": "added",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Convert doubles to decimal the same way on .NET 11",
+      "pr": 3541
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Blur shadow and glow silhouettes instead of stacking translucent copies",
+      "pr": 3533
+    },
+    {
+      "kind": "added",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Add an opt-in corpus text-extraction comparison runner",
+      "pr": 3531
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Balance selected net472 tests across eleven Windows shards",
+      "pr": 3539
+    },
+    {
+      "kind": "added",
+      "packages": [
+        "OfficeIMO.Pdf"
+      ],
+      "description": "Add an opt-in PDF-to-editable fidelity scorecard",
+      "pr": 3530
+    },
+    {
+      "kind": "fixed",
+      "packages": [
+        "OfficeIMO.Pdf"
+      ],
+      "description": "Keep edits on rotated and transformed PDF pages in place and upright",
+      "pr": 3524
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.Pdf"
+      ],
+      "description": "Give the PDF proof bundle job room to finish",
+      "pr": 3545
+    },
+    {
+      "kind": "fixed",
+      "packages": [
+        "OfficeIMO.Html",
+        "OfficeIMO.OpenDocument",
+        "OfficeIMO.Pdf",
+        "OfficeIMO.Rtf",
+        "OfficeIMO.Word"
+      ],
+      "description": "Keep PDF list types, nesting and separate numbering in Word, ODT, RTF and HTML",
+      "pr": 3535
+    },
+    {
+      "kind": "performance",
+      "packages": [
+        "OfficeIMO.Excel",
+        "OfficeIMO.Pdf"
+      ],
+      "description": "Speed up XLSX to PDF conversion of workbooks with many clipped cells",
+      "pr": 3548
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.Pdf",
+        "OfficeIMO.PowerPoint"
+      ],
+      "description": "Reuse PDF font measurement across drawings and trim PowerPoint load work",
+      "pr": 3544
+    },
+    {
+      "kind": "added",
+      "packages": [
+        "OfficeIMO.Pdf"
+      ],
+      "description": "Read PDF attachments as nested documents and report text covered by markup annotations",
+      "pr": 3542
+    },
+    {
+      "kind": "performance",
+      "packages": [
+        "OfficeIMO.Pdf",
+        "OfficeIMO.Word"
+      ],
+      "description": "Cut fixed Word extraction costs and repeated PDF text shaping",
+      "pr": 3549
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.Reader"
+      ],
+      "description": "Return formatted cell text from Reader spreadsheet extraction",
+      "pr": 3546
+    },
+    {
+      "kind": "added",
+      "packages": [
+        "OfficeIMO.Reader"
+      ],
+      "description": "Read source code files in Reader",
+      "pr": 3543
+    },
+    {
+      "kind": "fixed",
+      "packages": [
+        "OfficeIMO.Pdf"
+      ],
+      "description": "Keep clipped PDF images and drop image placeholder text from converted documents",
+      "pr": 3534
+    },
+    {
+      "kind": "performance",
+      "packages": [
+        "OfficeIMO.Excel",
+        "OfficeIMO.Markdown"
+      ],
+      "description": "Cut Excel inspection cost and stop truncating Excel Markdown chunks",
+      "pr": 3547
+    },
+    {
+      "kind": "performance",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Reduce VSIX retention and isolate the test PKI responder",
+      "pr": 3550
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Skip managed CI for reviewed OfficeIMO prose",
+      "pr": 3552
+    },
+    {
+      "kind": "fixed",
+      "packages": [
+        "OfficeIMO.Markdown",
+        "OfficeIMO.Pdf"
+      ],
+      "description": "Keep two-column PDF prose out of tables and write links inline in Markdown",
+      "pr": 3557
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Record remaining extraction, rendering and performance gaps in the roadmap",
+      "pr": 3551
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.Excel"
+      ],
+      "description": "Make timing-sensitive tests deterministic and serialize Excel sheet cache rebuilds",
+      "pr": 3556
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Fit large image minification within the raster working budget",
+      "pr": 3559
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.Pdf"
+      ],
+      "description": "Open owner-only AES-256 PDFs with padded /O and /U entries",
+      "pr": 3558
+    },
+    {
+      "kind": "fixed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Keep UTC timestamps in the CsvHelper typed-read benchmark lanes",
+      "pr": 3560
+    },
+    {
+      "kind": "fixed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Keep OfficeIMO CI diagnostics on demand",
+      "pr": 3561
+    },
+    {
+      "kind": "performance",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Allocate less when recalculating formulas and enumerating cells",
+      "pr": 3565
+    },
+    {
+      "kind": "fixed",
+      "packages": [
+        "OfficeIMO.Excel"
+      ],
+      "description": "Keep workbook tables out of repeated Excel plain text",
+      "pr": 3566
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Open read-only Office packages without the SDK's temporary copy",
+      "pr": 3567
+    },
+    {
+      "kind": "performance",
+      "packages": [
+        "OfficeIMO.Pdf"
+      ],
+      "description": "Reduce repeated work in Office to PDF conversion",
+      "pr": 3564
+    },
+    {
+      "kind": "added",
+      "packages": [
+        "OfficeIMO.Pdf"
+      ],
+      "description": "Read PDFs with indirect crypt filters, wrapped object stream indexes and large objects",
+      "pr": 3562
+    }
+  ]
+}

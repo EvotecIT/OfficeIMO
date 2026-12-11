@@ -1,0 +1,25 @@
+{
+  "$schema": "../changes.schema.json",
+  "kind": "changed",
+  "packages": [
+    "*"
+  ],
+  "description": "Every image export takes one options type per format, derived from a shared `OfficeImageExportOptions` base with `Format`, `Scale`, `PageSelector`, `Max...` limits, `LossPolicy` and progress. `Scale = 1` is now 96 DPI in every format, so default images from PDF, Word, PowerPoint, HTML and other point-based formats are a third larger; set `Scale = 0.75` for the old size.",
+  "pr": 4403,
+  "breaking": [
+    "general/image-options-share-one-base",
+    "general/image-scale-is-96-dpi",
+    "core/core-image-option-renames",
+    "pdf/pdf-one-image-options-type",
+    "word/word-image-options",
+    "excel/excel-image-options",
+    "powerpoint/powerpoint-slide-image-options",
+    "visio/visio-image-options",
+    "html/html-render-options",
+    "email/email-image-options",
+    "other-formats/epub-image-options",
+    "other-formats/onenote-page-image-options",
+    "other-formats/project-publisher-djvu-image-options",
+    "pswriteoffice/image-option-cmdlets"
+  ]
+}

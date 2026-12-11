@@ -1,0 +1,18 @@
+{
+  "$schema": "../changes.schema.json",
+  "kind": "changed",
+  "packages": [
+    "PSWriteOffice"
+  ],
+  "description": "PSWriteOffice folds duplicate commands into the command that does the same job and renames parameters and aliases to match.",
+  "breaking": [
+    "pswriteoffice/pswriteoffice-commands-folded-into-the-command-that-does-the-same-job",
+    "pswriteoffice/pswriteoffice-parameters",
+    "pswriteoffice/pswriteoffice-aliases",
+    "pswriteoffice/powershell-collectparseerrors",
+    "pswriteoffice/word-members-in-powershell",
+    "pswriteoffice/excel-cells-in-powershell",
+    "pswriteoffice/powerpoint-and-visio-in-powershell",
+    "pswriteoffice/document-formats-in-powershell"
+  ]
+}

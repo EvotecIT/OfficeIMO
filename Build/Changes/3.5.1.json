@@ -1,0 +1,629 @@
+{
+  "$schema": "./changes.schema.json",
+  "version": "3.5.1",
+  "date": "2026-10-16",
+  "tag": "OfficeIMO-v20261016073836",
+  "summary": "OfficeIMO 3.5.1 aligns all 142 library and Tool packages with the document agent plugin and MCP Registry version. Install or update the packages through NuGet. The GitHub package downloads contain the same signed payloads verified from the public feed.\n\n`OfficeIMO.Zip` is replaced by `OfficeIMO.Archives`; see [the upgrade guide](https://github.com/EvotecIT/OfficeIMO/blob/master/MIGRATION.md) for the package and API changes. `OfficeIMO.Reader.Zip` remains the ZIP document ingestion adapter.\n\nThe document agent plugin and OfficeIMO Markup VS Code extension are attached by their release workflows. Studio application distribution is separate and is not included in this release.",
+  "changes": [
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Complete browser tools, API reference and provenance reporting",
+      "pr": 2997
+    },
+    {
+      "kind": "fixed",
+      "packages": [
+        "Website"
+      ],
+      "description": "Fix flashes of unstyled website pages",
+      "pr": 3032
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Richer showcase documents and snippets cut from the real source",
+      "pr": 3035
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "PSWriteOffice"
+      ],
+      "description": "Format map: self-running tour, smoother hover and a PowerShell surface",
+      "pr": 3033
+    },
+    {
+      "kind": "added",
+      "packages": [
+        "OfficeIMO.Csv",
+        "OfficeIMO.Excel"
+      ],
+      "description": "Add DBF ingestion and typed CSV/XLSX export",
+      "pr": 3001
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.Publisher",
+        "OfficeIMO.Reader"
+      ],
+      "description": "Reserve a stable Reader identifier and schema for Publisher",
+      "pr": 3009
+    },
+    {
+      "kind": "added",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Add format-map video recorder, social presets and export guide",
+      "pr": 3034
+    },
+    {
+      "kind": "added",
+      "packages": [
+        "OfficeIMO.Visio"
+      ],
+      "description": "Add bounded binary Visio import and conversion",
+      "pr": 3002
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Share bounded forward buffering for legacy and DjVu inputs",
+      "pr": 3038
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Use shared compound storage for Office encryption",
+      "pr": 3040
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Share bounded diagnostic collection for DocBook and OPML",
+      "pr": 3036
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.Markdown",
+        "OfficeIMO.Reader"
+      ],
+      "description": "Share Reader Markdown formatting while preserving adapter policies",
+      "pr": 3037
+    },
+    {
+      "kind": "fixed",
+      "packages": [
+        "OfficeIMO.Pdf",
+        "OfficeIMO.Publisher",
+        "OfficeIMO.Reader"
+      ],
+      "description": "Recover Publisher publications as pages, SVG, PDF, and Reader content",
+      "pr": 3008
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.Reader"
+      ],
+      "description": "Share Core model projections in DocBook and OPML Reader adapters",
+      "pr": 3039
+    },
+    {
+      "kind": "fixed",
+      "packages": [
+        "OfficeIMO.PowerPoint"
+      ],
+      "description": "Keep designer slide labels and metrics readable",
+      "pr": 3059
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Simplify ChartForgeX document placement and preserve layout",
+      "pr": 2979
+    },
+    {
+      "kind": "fixed",
+      "packages": [
+        "OfficeIMO.Excel",
+        "OfficeIMO.Pdf"
+      ],
+      "description": "Preserve worksheet print fit and per-cell PDF text sizing",
+      "pr": 3042
+    },
+    {
+      "kind": "added",
+      "packages": [
+        "OfficeIMO.Excel"
+      ],
+      "description": "Expose current AutoFit widths in Excel snapshots",
+      "pr": 3045
+    },
+    {
+      "kind": "fixed",
+      "packages": [
+        "OfficeIMO.Word"
+      ],
+      "description": "Correct paragraph font alignment in native DOC files",
+      "pr": 3048
+    },
+    {
+      "kind": "fixed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Preserve paragraph spacing and alignment inheritance",
+      "pr": 3053
+    },
+    {
+      "kind": "performance",
+      "packages": [
+        "OfficeIMO.Csv"
+      ],
+      "description": "Reduce CSV asynchronous read allocations",
+      "pr": 3029
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.Excel"
+      ],
+      "description": "Define the default style in unformatted XLSB workbooks",
+      "pr": 3030
+    },
+    {
+      "kind": "added",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Add twenty practical document workflows and improve report spacing",
+      "pr": 3050
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "PSWriteOffice"
+      ],
+      "description": "Make PowerShell showcase examples discoverable and runnable",
+      "pr": 3051
+    },
+    {
+      "kind": "fixed",
+      "packages": [
+        "OfficeIMO.Publisher"
+      ],
+      "description": "Preserve Publisher group transforms and frame geometry",
+      "pr": 3013
+    },
+    {
+      "kind": "fixed",
+      "packages": [
+        "OfficeIMO.Publisher"
+      ],
+      "description": "Recover native Publisher line styles and end markers",
+      "pr": 3016
+    },
+    {
+      "kind": "fixed",
+      "packages": [
+        "OfficeIMO.Excel"
+      ],
+      "description": "Preserve implicit default column widths in XLSB conversions",
+      "pr": 3071
+    },
+    {
+      "kind": "fixed",
+      "packages": [
+        "OfficeIMO.Publisher"
+      ],
+      "description": "Recover native Publisher linear gradient fills",
+      "pr": 3024
+    },
+    {
+      "kind": "fixed",
+      "packages": [
+        "OfficeIMO.Publisher"
+      ],
+      "description": "Recover native Publisher picture controls with bounded raster projection",
+      "pr": 3025
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "PSWriteOffice"
+      ],
+      "description": "Tie PowerShell API and documentation snapshots to the public release",
+      "pr": 3054
+    },
+    {
+      "kind": "fixed",
+      "packages": [
+        "OfficeIMO.Excel"
+      ],
+      "description": "Preserve Excel import values and cancellation",
+      "pr": 3049
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.Pdf",
+        "OfficeIMO.Word"
+      ],
+      "description": "Improve Word PDF table sizing, typography and page flow",
+      "pr": 3041
+    },
+    {
+      "kind": "performance",
+      "packages": [
+        "OfficeIMO.Excel"
+      ],
+      "description": "Reduce native XLSB inline snapshot allocations",
+      "pr": 3074
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Scan plain shared strings in bounded spans",
+      "pr": 3075
+    },
+    {
+      "kind": "fixed",
+      "packages": [
+        "OfficeIMO.Publisher"
+      ],
+      "description": "Recover Publisher custom paths and picture masks",
+      "pr": 3026
+    },
+    {
+      "kind": "added",
+      "packages": [
+        "OfficeIMO.Publisher"
+      ],
+      "description": "Expose native Publisher tables and semantic exports",
+      "pr": 3027
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.Excel",
+        "OfficeIMO.Pdf"
+      ],
+      "description": "Size worksheet PDF columns with workbook font metrics",
+      "pr": 3068
+    },
+    {
+      "kind": "added",
+      "packages": [
+        "PSWriteOffice"
+      ],
+      "description": "Add budget and project reporting walkthroughs for PowerShell",
+      "pr": 3056
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.Publisher"
+      ],
+      "description": "Evaluate native Publisher geometry guides for paths and picture masks",
+      "pr": 3028
+    },
+    {
+      "kind": "added",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Add reporting articles, native samples and article metadata",
+      "pr": 3055
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.OneNote"
+      ],
+      "description": "OneNote: map package references by position and tolerate omitted null references",
+      "pr": 3082
+    },
+    {
+      "kind": "fixed",
+      "packages": [
+        "OfficeIMO.Pdf"
+      ],
+      "description": "Preserve exact-height paragraph font alignment in PDF exports",
+      "pr": 3043
+    },
+    {
+      "kind": "fixed",
+      "packages": [
+        "OfficeIMO.Pdf"
+      ],
+      "description": "Preserve automatic and minimum paragraph font alignment in PDF exports",
+      "pr": 3046
+    },
+    {
+      "kind": "added",
+      "packages": [
+        "OfficeIMO.Excel"
+      ],
+      "description": "Add read-only Excel ODBC driver for Windows x64",
+      "pr": 3073
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.Excel"
+      ],
+      "description": "Align worksheet drawing and exported canvas column geometry",
+      "pr": 3072
+    },
+    {
+      "kind": "added",
+      "packages": [
+        "OfficeIMO.Archives"
+      ],
+      "description": "Add managed Cabinet and MSI payload extraction",
+      "pr": 3047
+    },
+    {
+      "kind": "fixed",
+      "packages": [
+        "OfficeIMO Studio",
+        "OfficeIMO.iWork"
+      ],
+      "description": "Fix Studio iWork package actions and analyzer routing",
+      "pr": 3078
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Resolve locally cached Office fonts for document layout",
+      "pr": 3070
+    },
+    {
+      "kind": "added",
+      "packages": [
+        "OfficeIMO Studio",
+        "OfficeIMO.Pdf"
+      ],
+      "description": "Support PDF page rotation, geometry, and tagged organization across Studio",
+      "pr": 3083
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.Pdf"
+      ],
+      "description": "Improve PDF conversion quality and reduce repeated read and save work",
+      "pr": 3084
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Resolve unformatted runs from their inherited font",
+      "pr": 3060
+    },
+    {
+      "kind": "fixed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Preserve running-story geometry, inheritance, and page selection",
+      "pr": 3057
+    },
+    {
+      "kind": "fixed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Preserve document typography and empty section lines",
+      "pr": 3065
+    },
+    {
+      "kind": "fixed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Preserve automatic cell content width preferences",
+      "pr": 3066
+    },
+    {
+      "kind": "fixed",
+      "packages": [
+        "OfficeIMO.Pdf"
+      ],
+      "description": "Honor document hidden defaults in PDF text and paragraph marks",
+      "pr": 3058
+    },
+    {
+      "kind": "fixed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Preserve separate cell borders with unequal top margins",
+      "pr": 3067
+    },
+    {
+      "kind": "added",
+      "packages": [
+        "OfficeIMO.iWork"
+      ],
+      "description": "Add native iWork authoring, preservation and complete conversion workflows",
+      "pr": 3076
+    },
+    {
+      "kind": "fixed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Preserve exact-height body lines beyond page margins",
+      "pr": 3062
+    },
+    {
+      "kind": "fixed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Preserve exact-height lines across column pages",
+      "pr": 3063
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Service cryptography dependencies and align consumer locks",
+      "pr": 3090
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Normalize MSI target names with bounded metadata processing",
+      "pr": 3087
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.Archives"
+      ],
+      "description": "Extract ZIP archives with the CAB and MSI safety contract",
+      "pr": 3088
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.Pdf",
+        "OfficeIMO.Reader"
+      ],
+      "description": "Fill Reader-extended and hybrid XFA PDF forms by appended revision",
+      "pr": 3086
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.Html"
+      ],
+      "description": "Improve static HTML text fitting and table geometry",
+      "pr": 3092
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "Website"
+      ],
+      "description": "Improve API documentation, mobile navigation and website build validation",
+      "pr": 2715
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.Excel"
+      ],
+      "description": "Batch Excel report edits and preserve formatting across save",
+      "pr": 3094
+    },
+    {
+      "kind": "added",
+      "packages": [
+        "OfficeIMO.Archives"
+      ],
+      "description": "Add bounded document, image and archive inspection",
+      "pr": 3085
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.Archives"
+      ],
+      "description": "Unify ZIP handling in Archives and retire OfficeIMO.Zip for 3.5.0",
+      "pr": 3095
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "Website"
+      ],
+      "description": "Use serviced tooling for website cache refresh",
+      "pr": 3099
+    },
+    {
+      "kind": "performance",
+      "packages": [
+        "OfficeIMO.Csv",
+        "OfficeIMO.Excel"
+      ],
+      "description": "Reduce allocations in Excel reads, XLSB writes and CSV aggregation",
+      "pr": 3093
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.OneNote"
+      ],
+      "description": "OneNote: read package object-data BLOBs as length-prefixed binary items",
+      "pr": 3098
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO Studio"
+      ],
+      "description": "Finalize Studio workspaces, document safety and translations",
+      "pr": 3064
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.Tool"
+      ],
+      "description": "Finalize document plugin distribution and noninteractive MCP startup",
+      "pr": 3096
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Install the product SDK for plugin release verification",
+      "pr": 3100
+    },
+    {
+      "kind": "fixed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Fix VS Code release lockfile version stamping",
+      "pr": 3102
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO Studio"
+      ],
+      "description": "Publish Studio releases through the application publisher",
+      "pr": 3101
+    }
+  ]
+}

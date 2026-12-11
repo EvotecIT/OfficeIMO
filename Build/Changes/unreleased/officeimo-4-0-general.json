@@ -1,0 +1,20 @@
+{
+  "$schema": "../changes.schema.json",
+  "kind": "changed",
+  "packages": [
+    "*"
+  ],
+  "description": "Every package follows the 4.0 API conventions: `Set...` methods lose the prefix, public classes are sealed unless designed for inheritance, collections are read-only and parameterless `Get...()` methods are properties.",
+  "breaking": [
+    "general/set-methods-drop-the-prefix",
+    "general/public-classes-are-sealed-unless-designed-for-inheritance",
+    "general/sealed-option-style-and-result-classes",
+    "general/option-collections-are-interfaces",
+    "general/more-model-and-option-collections-are-interfaces",
+    "general/get-methods-that-are-now-properties",
+    "general/options-are-named-options",
+    "general/one-file-conflict-policy",
+    "general/chart-and-shape-overloads",
+    "general/engine-helpers-are-internal"
+  ]
+}

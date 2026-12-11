@@ -1,0 +1,21 @@
+{
+  "$schema": "../changes.schema.json",
+  "kind": "changed",
+  "packages": [
+    "OfficeIMO.Html",
+    "OfficeIMO.Html.Pdf",
+    "OfficeIMO.Word.Html"
+  ],
+  "description": "HTML to PDF, HTML images and browser PDF capture take a render request, and HTML input encoding changed.",
+  "breaking": [
+    "html/html-to-pdf-with-a-render-request",
+    "html/html-images-with-a-render-request",
+    "html/browser-pdf-capture",
+    "html/html-input-encoding",
+    "html/html-parse-and-fromdocument",
+    "html/html-converter-option-collections",
+    "html/sealed-word-html-options",
+    "html/html-text-alignment-and-line-breaks-follow-the-stylesheet",
+    "html/html-vertical-alignment-wrapping-and-legacy-alignment-are-rendered"
+  ]
+}
