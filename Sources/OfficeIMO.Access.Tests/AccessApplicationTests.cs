@@ -3,6 +3,32 @@ using OfficeIMO.Access;
 namespace OfficeIMO.Access.Tests {
     [Collection("Shared Access application fixtures")]
     public sealed class AccessApplicationTests {
+        [Theory]
+        [InlineData("Application/objects-jet4.mdb", "copy.accdb")]
+        [InlineData("Application/objects-ace12.accdb", "copy.mdb")]
+        public void ConversionReportsIndependentApplicationBlockersEvenWithLossAllowed(string file, string destination) {
+            using var document = AccessDocument.Load(Fixture(file));
+            var report = document.AssessSave(destination, new AccessSaveOptions { AllowLoss = true });
+            Assert.Throws<AccessOperationNotSupportedException>(report.ThrowIfLoss);
+            Assert.NotEqual(AccessOperationStatus.Supported, report.Status);
+            Assert.Contains(report.Diagnostics, d => d.Code == "access.conversion.blocked.form" && d.ObjectId == document.Forms["FixtureForm"].Id);
+            Assert.Contains(report.Diagnostics, d => d.Code == "access.conversion.blocked.report" && d.ObjectId == document.Reports.Single().Id);
+            Assert.Contains(report.Diagnostics, d => d.Code == "access.conversion.blocked.macro" && d.ObjectId == document.Macros["FixtureMacro"].Id);
+            Assert.Contains(report.Diagnostics, d => d.Code == "access.conversion.blocked.vba");
+        }
+
+        [Theory]
+        [InlineData("Profiles/password-ace.accdb", "blocked.protection")]
+        [InlineData("Readers/values-ace.accdb", "loss.complex.attachment")]
+        [InlineData("Readers/values-ace.accdb", "loss.complex.multivalue")]
+        public void ConversionCannotAcceptUnassessedNativeLoss(string file, string feature) {
+            using var document = AccessDocument.Load(Fixture(file));
+            var report = document.AssessSave("copy.mdb", new AccessSaveOptions { AllowLoss = true });
+            Assert.NotEqual(AccessOperationStatus.Supported, report.Status);
+            Assert.Contains(report.Diagnostics, d => d.Code == "access.conversion." + feature &&
+                d.LossKind == OfficeConversionLossKind.Unassessed && d.ObjectId.HasValue);
+        }
+
         private static string Fixture(string name) => Path.Combine(AppContext.BaseDirectory, "Fixtures", name);
 
         [Theory]

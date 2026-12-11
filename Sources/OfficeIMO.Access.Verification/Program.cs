@@ -4,6 +4,11 @@ using System.Data;
 using System.Text;
 using System.Text.Json;
 
+if (args.Length == 2 && args[0] == "--offline-faults") {
+    OfflineSaveVerification.Run(args[1]);
+    return;
+}
+
 if (args.Length == 3 && args[0] == "--edit-schema") {
     using var input = AccessDocument.Load(args[1]);
     using (var scope = input.BeginUpdate()) {

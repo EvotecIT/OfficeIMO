@@ -65,3 +65,19 @@ File operations keep SQL, VBA, macros, and linked tables inert. The roadmap trac
 - Dependencies: `OfficeIMO.Core` only.
 - License: MIT.
 
+<!-- officeimo-operation-catalog:start -->
+## Generated capability summary
+
+This table is generated from the package-neutral OfficeIMO operation catalog. The detailed source contracts remain authoritative for feature-level behavior and limitations.
+
+| Operation | Supported | Partial | Preserved | Rejected | Unsupported | Not applicable |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Create | 0 | 2 | 0 | 0 | 0 | 0 |
+| Read | 2 | 0 | 0 | 0 | 0 | 0 |
+| Edit | 0 | 2 | 0 | 0 | 0 | 0 |
+| Preserve | 2 | 0 | 0 | 0 | 0 | 0 |
+| Inspect | 2 | 0 | 0 | 0 | 0 | 0 |
+| Convert | 0 | 4 | 0 | 0 | 0 | 0 |
+
+The complete rows for `OfficeIMO.Access` are published in the [generated operation contract](https://github.com/EvotecIT/OfficeIMO/blob/master/Docs/Compatibility/generated/package-operations.md).
+<!-- officeimo-operation-catalog:end -->

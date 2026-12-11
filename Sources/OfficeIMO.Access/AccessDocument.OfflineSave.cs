@@ -8,8 +8,7 @@ namespace OfficeIMO.Access {
         private FileStream? LockOfflineSource(CancellationToken cancellationToken, bool converting = false) {
             if (Inspection == null || _path == null || (!converting && _mutation == null)) return null;
             EnsureOfflineAccessSource(_path);
-            var source = new FileStream(_path, FileMode.Open, FileAccess.Read,
-                WindowsFileSharing ? FileShare.Read : FileShare.None, 81920, FileOptions.SequentialScan);
+            var source = OpenRegularInput(_path, cancellationToken, writing: true);
             try {
                 ValidateOfflineSource(_path, source, cancellationToken);
                 return source;
@@ -38,8 +37,7 @@ namespace OfficeIMO.Access {
 
             // Windows denies competing writers while allowing atomic replacement.
             // Unix needs an exclusive advisory lock. Reuse this handle for both identity checks.
-            using var original = new FileStream(path, FileMode.Open, FileAccess.Read,
-                WindowsFileSharing ? FileShare.Read | FileShare.Delete : FileShare.None);
+            using var original = OpenRegularInput(path, token, writing: true, replacing: true);
             var identity = OfficePathIdentity.GetMetadata(path, original.SafeFileHandle).Identity;
             bool Matches(string current) {
                 try {
@@ -59,13 +57,32 @@ namespace OfficeIMO.Access {
             }, Matches, token).GetAwaiter().GetResult();
         }
 
-        private static FileStream OpenDatabaseFile(string path, CancellationToken token) {
+        // The shared Unix regular-file opener returns an already-open descriptor. FileStream
+        // does not acquire advisory locks on that path. Lock that same descriptor until close.
+        [DllImport("libc", EntryPoint = "flock", SetLastError = true)]
+        private static extern int LockUnixFile(Microsoft.Win32.SafeHandles.SafeFileHandle handle, int operation);
+
+        internal static FileStream OpenRegularInput(string path, CancellationToken token, bool writing = false, bool replacing = false) {
             token.ThrowIfCancellationRequested();
-            if (!OfficePathIdentity.SupportsPhysicalIdentity) return File.OpenRead(path);
+            if (!OfficePathIdentity.SupportsPhysicalIdentity) {
+                if (writing) throw new PlatformNotSupportedException("Offline Access editing requires file identity and locking.");
+                return File.OpenRead(path);
+            }
             // Preserve the managed missing-file and missing-directory exceptions before a native open.
             _ = File.GetAttributes(path);
             string physical = OfficePathIdentity.ResolvePhysicalPath(path);
-            return OfficePathIdentity.OpenRegularFileForRead(physical, Path.GetDirectoryName(physical)!, 81920);
+            var stream = OfficePathIdentity.OpenRegularFileForRead(physical, Path.GetDirectoryName(physical)!, 81920,
+                replacing ? FileShare.Read | FileShare.Delete : FileShare.Read);
+            if (WindowsFileSharing) return stream;
+            try {
+                const int shared = 1, exclusive = 2, nonBlocking = 4;
+                if (LockUnixFile(stream.SafeFileHandle, (writing ? exclusive : shared) | nonBlocking) != 0)
+                    throw new IOException("Unable to lock the Access file for offline use.", Marshal.GetLastWin32Error());
+                return stream;
+            } catch {
+                stream.Dispose();
+                throw;
+            }
         }
 
         // Staging consumers also check the original and the final filename, including numbered copies.

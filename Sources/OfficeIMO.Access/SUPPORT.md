@@ -59,6 +59,13 @@ The Windows conversion check compares each generated file with its own DAO input
 | Date/Time Extended to profiles other than ACE 17 | `access.conversion.loss.extended-date` |
 | Calculated field to Jet or ACE 12 | `access.conversion.loss.calculated` |
 | Opaque property metadata to a different family/profile without a qualified mapping | `access.conversion.loss.opaque-properties` |
+| Linked tables and field lookup sources | `access.conversion.blocked.link`, `access.conversion.blocked.lookup` |
+| Saved queries, forms, reports, action macros and table data macros | `access.conversion.blocked.query`, `.form`, `.report`, `.macro`, `.data-macro` |
+| Application storage and VBA projects | `access.conversion.blocked.application-storage`, `.vba` |
+| Possible signature or other unqualified VBA storage | `access.conversion.blocked.vba-storage` |
+| Password or encryption marker encountered during catalog decoding | `access.conversion.blocked.protection` |
+
+Conversion reports independent application blockers by modeled object ID when available. They omit SQL text, connection details and module source. The VBA storage diagnostic does not establish that a signature exists or is valid.
 
 Unsupported property maps, calculated values and application carriers stay exact opaque metadata or explicitly undecoded. Opaque property mappings are diagnosed when the target family/profile changes. Same-profile whole-file preservation retains these definitions without interpreting or rebuilding them.
 
@@ -149,6 +156,8 @@ Load a complete catalog in read/write mode. Call `table.EditRows(edits)` with on
 The editor rejects local tables with data-macro storage, validation expressions, lookup sources or unqualified properties. Empty text requires an explicit AllowZeroLength property. Text beginning with U+FEFF is outside the qualified representation. Inserting values never evaluates a default expression. The editor keeps unused native pages allocated. It does not compact the database.
 
 Outside a scope, `EditRows` validates the batch immediately. Inside a scope, row edits become visible when the scope commits. Disposing an uncommitted scope rolls back its changes. Neither action writes a file. `Save()` writes the associated database and `Save(path)` writes a copy, with the existing file conflict policy. Edited path sources are checked for identity changes and write-sharing conflicts. Database lock files block saving, including replacement of a different database. Explicit replacement verifies the original file identity even after displacement. Windows denies concurrent writers. Unix path edits use an exclusive advisory lock, which also excludes cooperating readers. Programs that ignore advisory locks are outside that guarantee. A failed or cancelled staged write leaves the destination unchanged. Caller-owned streams have no filesystem rollback guarantee.
+
+The [offline verification run](../OfficeIMO.Access.Verification/README.md) interrupts staging, creates a destination lock while a copy is being written and replaces the source during save-back. These scenarios cover Jet 4 and ACE 12 on Windows and Linux. Unix advisory locks require cooperation from other writers.
 
 `Test-NativeSchema.ps1` starts with a fresh DAO table database, adds and removes tables, changes names and column layouts, and replaces a relationship. DAO checks the catalog and looks up a stored row. DAO verifies the result of a native key change and a cascading delete. Access appends a value above the old field width, propagates a second key change and delete, rejects an orphan and a duplicate, and saves the file for an independent read.
 

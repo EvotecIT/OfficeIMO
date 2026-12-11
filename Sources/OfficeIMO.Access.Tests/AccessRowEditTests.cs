@@ -334,6 +334,8 @@ namespace OfficeIMO.Access.Tests {
                 document.Save(files.Destination, cancellationToken: new CancellationToken(canceled: true)));
             Assert.False(File.Exists(files.Destination));
             using (var competing = File.Open(files.Source, FileMode.Open, FileAccess.ReadWrite, FileShare.None)) {
+                Assert.ThrowsAny<IOException>(() => AccessDocument.Inspect(files.Source));
+                Assert.ThrowsAny<IOException>(() => { using var other = AccessDocument.Load(files.Source); });
                 Assert.Throws<IOException>(() => document.Save(files.Destination));
                 Assert.False(File.Exists(files.Destination));
             }

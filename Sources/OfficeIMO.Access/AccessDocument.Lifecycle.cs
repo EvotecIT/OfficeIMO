@@ -28,7 +28,7 @@ namespace OfficeIMO.Access {
         /// <summary>Inspects a bounded native file without opening Access or executing active content.</summary>
         public static AccessInspection Inspect(string path, AccessLoadOptions? options = null, CancellationToken cancellationToken = default) {
             options ??= new AccessLoadOptions(); options.Validate(); cancellationToken.ThrowIfCancellationRequested();
-            using FileStream stream = OpenDatabaseFile(path, cancellationToken);
+            using FileStream stream = OpenRegularInput(path, cancellationToken);
             AccessInspection inspection = InspectBytes(OfficeStreamReader.ReadAllBytes(stream, cancellationToken, options.MaxInputBytes), options, cancellationToken);
             ValidateSourcePath(path, inspection); return inspection;
         }
@@ -61,7 +61,7 @@ namespace OfficeIMO.Access {
         /// <summary>Loads a bounded native catalog and selected schemas. User rows and large field values are decoded on demand.</summary>
         public static AccessDocument Load(string path, AccessLoadOptions? options = null, CancellationToken cancellationToken = default) {
             options ??= new AccessLoadOptions(); options.Validate();
-            using FileStream stream = OpenDatabaseFile(path, cancellationToken);
+            using FileStream stream = OpenRegularInput(path, cancellationToken);
             AccessDocument document = FromBytes(OfficeStreamReader.ReadAllBytes(stream, cancellationToken, options.MaxInputBytes), options, cancellationToken, path); document._path = Path.GetFullPath(path); return document;
         }
         /// <summary>Loads caller-owned input into a bounded immutable snapshot without retaining or closing the stream.</summary>
@@ -71,7 +71,7 @@ namespace OfficeIMO.Access {
         /// <summary>Asynchronously snapshots a bounded file and inspects its native header.</summary>
         public static async Task<AccessDocument> LoadAsync(string path, AccessLoadOptions? options = null, CancellationToken cancellationToken = default) {
             options ??= new AccessLoadOptions(); options.Validate(); cancellationToken.ThrowIfCancellationRequested();
-            using FileStream stream = OpenDatabaseFile(path, cancellationToken);
+            using FileStream stream = OpenRegularInput(path, cancellationToken);
             byte[] bytes = await OfficeStreamReader.ReadAllBytesAsync(stream, cancellationToken, options.MaxInputBytes).ConfigureAwait(false);
             AccessDocument document = FromBytes(bytes, options, cancellationToken, path); document._path = Path.GetFullPath(path); return document;
         }

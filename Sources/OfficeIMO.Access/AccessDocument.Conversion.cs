@@ -5,14 +5,12 @@ namespace OfficeIMO.Access {
         private AccessOperationReport AssessConversion(AccessFileFormat target, AccessFormatProfile profile, AccessSaveOptions options,
             List<AccessDiagnostic> diagnostics, CancellationToken token, out AccessNativeWriter? plan) {
             plan = null;
+            AddConversionBlockers(diagnostics, token);
             if (diagnostics.Count == 0) {
                 try {
                     if (Profile is not (AccessFormatProfile.Jet4 or AccessFormatProfile.Ace12) ||
                         profile is not (AccessFormatProfile.Jet4 or AccessFormatProfile.Ace12))
                         throw new NotSupportedException("Native table conversion requires Jet 4 and ACE 12.");
-                    if (Queries.Count != 0 || Forms.Count != 0 || Reports.Count != 0 || Macros.Count != 0 ||
-                        VbaProject.Modules.Count != 0 || ApplicationStreams.Count != 0 || DataMacros.Count != 0)
-                        throw new NotSupportedException("Saved queries and application objects require separate conversion codecs.");
                     if (Inspection != null) {
                         var source = _mutation?.ReadProjection ?? NativeDatabase!;
                         if (source.SelectedTables != null || !source.DecodeApplicationObjects || CodePage != 1252 || SortOrder != 1033)
@@ -49,6 +47,35 @@ namespace OfficeIMO.Access {
                 }
             }
             return new AccessOperationReport(Id, Revision, target, profile, diagnostics.AsReadOnly());
+        }
+
+        // Collect independent blockers even when an earlier feature already rules out the target.
+        // Object ids allow callers to resolve the finding without leaking SQL, connection strings or source.
+        private void AddConversionBlockers(List<AccessDiagnostic> diagnostics, CancellationToken token) {
+            void Block(string feature, string message, Guid id) =>
+                diagnostics.Add(new AccessDiagnostic("access.conversion.blocked." + feature, message, id, OfficeConversionLossKind.Unassessed));
+
+            if (NativeDatabase?.HasProtectionMarker == true)
+                Block("protection", "The source has a password or encryption marker. Conversion cannot preserve protection.", Id);
+            if (HasUnqualifiedVbaStorage())
+                Block("vba-storage", "Unqualified VBA storage may include a signature. Conversion cannot preserve or validate it.", Id);
+            if (VbaProject.Modules.Count != 0)
+                Block("vba", "The target writer cannot preserve the VBA project.", Id);
+            if (ApplicationStreams.Count != 0)
+                Block("application-storage", "The target writer cannot reproduce native application storage.", Id);
+            foreach (var query in Queries) Block("query", "The target writer cannot reproduce the saved query.", query.Id);
+            foreach (var form in Forms) Block("form", "The target writer cannot reproduce the form.", form.Id);
+            foreach (var report in Reports) Block("report", "The target writer cannot reproduce the report.", report.Id);
+            foreach (var macro in Macros) Block("macro", "The target writer cannot reproduce the macro.", macro.Id);
+            foreach (var macro in DataMacros) Block("data-macro", "The target writer cannot reproduce the table data macro.", macro.CatalogEntry.Id);
+            foreach (var table in Tables) {
+                token.ThrowIfCancellationRequested();
+                if (table.IsLinked) Block("link", "The target writer cannot reproduce an external table link.", table.Id);
+                foreach (var column in table.Columns) {
+                    if (column.Properties.ContainsKey("RowSource") || column.Properties.ContainsKey("RowSourceType"))
+                        Block("lookup", "The target writer cannot reproduce field lookup settings.", column.Id);
+                }
+            }
         }
 
         private void CopyConversionTable(AccessDocument target, AccessTable source, List<AccessDiagnostic> diagnostics,

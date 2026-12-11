@@ -1,6 +1,5 @@
 using System.Globalization;
 using System.Text;
-using OfficeIMO.Internal;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using OfficeIMO.Access;
@@ -22,9 +21,7 @@ internal sealed partial class AccessEditJsonContext : JsonSerializerContext;
 internal static class AccessRowBatch {
     private const int MaximumBytes = 1_048_576;
     internal static string ReadFile(string path, CancellationToken token) {
-        token.ThrowIfCancellationRequested();
-        string physical = OfficePathIdentity.ResolvePhysicalPath(path);
-        using var input = OfficePathIdentity.OpenRegularFileForRead(physical, Path.GetDirectoryName(physical)!, 81920);
+        using var input = AccessDocument.OpenRegularInput(path, token);
         if (input.Length > MaximumBytes) throw new InvalidDataException("Access edits exceed 1 MiB.");
         byte[] bytes = new byte[checked((int)input.Length)];
         token.ThrowIfCancellationRequested();
