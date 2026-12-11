@@ -4,21 +4,14 @@ internal sealed partial class OfficeXmlTree {
     /// <summary>
     /// Creates a detached deep copy of an element of another tree in this one: its attributes, namespace declarations,
     /// child elements and text. Comments and processing instructions are left out. The copy is written with the
-    /// prefixes in scope where it is inserted. A prefix that a markup-compatibility attribute inside it names (such as
-    /// <c>Requires</c> or <c>mc:Ignorable</c>) keeps the namespace it had in the source, declared on the copy.
+    /// prefixes in scope where it is inserted. A prefix that a markup-compatibility attribute names (such as
+    /// <c>Requires</c> or <c>mc:Ignorable</c>) keeps the namespace it had there in the source, declared on the copy of
+    /// the element with that attribute.
     /// </summary>
     internal int ImportElement(OfficeXmlTree source, int element) {
         ArgumentNullException.ThrowIfNull(source);
         if (ReferenceEquals(source, this)) return CloneElement(element);
-        int copy = ImportElementContent(source, element);
-        HashSet<string>? prefixes = null;
-        source.CollectCompatibilityPrefixes(element, ref prefixes);
-        if (prefixes == null) return copy;
-        foreach (string prefix in prefixes) {
-            if (prefix.Length == 0 || prefix == "xml" || FindAttribute(copy, OfficeXmlNamespaces.Xmlns, prefix) >= 0) continue;
-            if (source.LookupNamespace(element, prefix) is { Length: > 0 } uri) DeclareNamespace(copy, prefix, uri);
-        }
-        return copy;
+        return ImportElementContent(source, element);
     }
 
     private int ImportElementContent(OfficeXmlTree source, int element) {
@@ -31,6 +24,12 @@ internal sealed partial class OfficeXmlTree {
             OfficeXmlName attribute = source.Namespaces.GetName(source._attrs[index].Name);
             string value = source.AttributeValue(ref source._attrs[index]);
             SetAttribute(copy, sameTable ? attribute.NamespaceId : MapNamespace(source, attribute.NamespaceId), attribute.LocalName, value);
+        }
+        HashSet<string>? prefixes = null;
+        source.CollectCompatibilityPrefixes(element, ref prefixes, descendants: false);
+        foreach (string prefix in prefixes ?? Enumerable.Empty<string>()) {
+            if (prefix.Length == 0 || prefix == "xml" || FindAttribute(copy, OfficeXmlNamespaces.Xmlns, prefix) >= 0) continue;
+            if (source.LookupNamespace(element, prefix) is { Length: > 0 } uri) DeclareNamespace(copy, prefix, uri);
         }
         for (int child = source._nodes[element].FirstChild; child != NoNode; child = source._nodes[child].Next) {
             switch (source._nodes[child].Kind) {
@@ -80,7 +79,7 @@ internal sealed partial class OfficeXmlTree {
         }
     }
 
-    private void CollectCompatibilityPrefixes(int element, ref HashSet<string>? prefixes) {
+    private void CollectCompatibilityPrefixes(int element, ref HashSet<string>? prefixes, bool descendants = true) {
         int first = _nodes[element].AttrFirst, count = _nodes[element].AttrCount;
         for (int index = first; index < first + count; index++) {
             OfficeXmlName name = Namespaces.GetName(_attrs[index].Name);
@@ -94,6 +93,7 @@ internal sealed partial class OfficeXmlTree {
                 (prefixes ??= new HashSet<string>(StringComparer.Ordinal)).Add(colon < 0 ? token : token.Substring(0, colon));
             }
         }
+        if (!descendants) return;
         for (int child = _nodes[element].FirstChild; child != NoNode; child = _nodes[child].Next) {
             if (_nodes[child].Kind == OfficeXmlTreeNodeKind.Element) CollectCompatibilityPrefixes(child, ref prefixes);
         }
