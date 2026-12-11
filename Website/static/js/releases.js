@@ -70,6 +70,8 @@
           item.hidden = !match;
           if (match) inRelease++;
         });
+        // Highlights repeat changes listed below; while filtering, only the matches show.
+        each(release.querySelectorAll("[data-changelog-highlights]"), function (highlights) { highlights.hidden = filtering; });
         // Package groups open while filtering, so the matches are visible.
         each(release.querySelectorAll("[data-changelog-group]"), function (group) {
           var visible = group.querySelectorAll("li[data-kind]:not([hidden])").length;

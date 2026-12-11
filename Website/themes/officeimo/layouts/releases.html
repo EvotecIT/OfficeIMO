@@ -115,7 +115,7 @@
           {{~ end ~}}
 
           {{~ if release.highlights.size > 0 ~}}
-          <section class="imo-release__highlights" aria-label="Highlights of {{ release.version }}">
+          <section class="imo-release__highlights" data-changelog-highlights aria-label="Highlights of {{ release.version }}">
             <h3>Highlights</h3>
             <ul>
               {{~ for change in release.highlights ~}}

@@ -139,7 +139,10 @@ foreach ($file in Get-ChildItem -LiteralPath $ChangesDirectory -Filter '*.json' 
     foreach ($name in @($data.PSObject.Properties.Name | Where-Object { $_ -notin '$schema', 'version', 'date', 'tag', 'summary', 'changes' })) { $problems.Add("${where}: unknown field '$name'.") }
     $fileVersion = [string](Get-Optional $data 'version')
     if ($fileVersion -ne $file.BaseName) { $problems.Add("${where}: version must match the file name.") }
-    if ([string](Get-Optional $data 'date') -notmatch '^\d{4}-\d{2}-\d{2}$') { $problems.Add("${where}: date must be yyyy-MM-dd.") }
+    $parsedDate = [datetime]::MinValue
+    if (-not [datetime]::TryParseExact([string](Get-Optional $data 'date'), 'yyyy-MM-dd', [cultureinfo]::InvariantCulture, [System.Globalization.DateTimeStyles]::None, [ref] $parsedDate)) {
+        $problems.Add("${where}: date must be a real date as yyyy-MM-dd.")
+    }
     $summary = Get-Optional $data 'summary'
     if ($null -ne $summary -and ($summary -isnot [string] -or [string]::IsNullOrWhiteSpace($summary))) { $problems.Add("${where}: summary must be a non-empty string.") }
     $index = 0
