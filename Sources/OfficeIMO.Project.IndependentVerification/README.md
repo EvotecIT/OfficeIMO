@@ -7,8 +7,8 @@ This opt-in console tool reads OfficeIMO-generated files with MPXJ.Net and expor
 Run from the repository root and choose new output paths:
 
 ```powershell
-dotnet build OfficeIMO.Project.Verification -c Release
-dotnet build OfficeIMO.Project.IndependentVerification -c Release
+dotnet build Sources/OfficeIMO.Project.Verification -c Release
+dotnet build Sources/OfficeIMO.Project.IndependentVerification -c Release
 
 dotnet run --project Sources/OfficeIMO.Project.Verification -c Release --no-build -- `
     conversion-matrix ./artifacts/project/conversions

@@ -5,8 +5,8 @@ These opt-in tools produce synthetic fixtures and compare OfficeIMO output with 
 ## Build and run
 
 ```powershell
-dotnet test OfficeIMO.Project.Tests -c Release
-dotnet build OfficeIMO.Project.Verification -c Release
+dotnet test Sources/OfficeIMO.Project.Tests -c Release
+dotnet build Sources/OfficeIMO.Project.Verification -c Release
 
 # Windows PowerShell 5.1 and an installed, licensed Microsoft Project are required.
 powershell.exe -NoProfile -File Build/Project/New-ProjectFixtures.ps1 -OutputPath ./artifacts/project/fixtures
