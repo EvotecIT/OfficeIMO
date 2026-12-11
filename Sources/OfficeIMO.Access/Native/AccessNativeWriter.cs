@@ -16,6 +16,7 @@ namespace OfficeIMO.Access {
             internal readonly bool Variable;
             internal bool AutoNumber;
             internal bool AllowZeroLength = true;
+            internal bool Required;
             internal bool IsSystemSid;
             internal byte Precision, Scale;
             internal readonly List<int> LongPages = new List<int>();
@@ -45,9 +46,9 @@ namespace OfficeIMO.Access {
             internal readonly List<uint> MapPointers = new List<uint>();
         }
         private AccessNativeWriter(long maximumBytes, CancellationToken cancellation) { _maximumBytes = maximumBytes; _cancellation = cancellation; }
-        internal static AccessNativeWriter Build(AccessDocument document, long maximumBytes, CancellationToken cancellation) {
+        internal static AccessNativeWriter Build(AccessDocument document, long maximumBytes, CancellationToken cancellation, bool preserveStoredEmptyText = false) {
             AccessNativeWriter writer = new AccessNativeWriter(maximumBytes, cancellation);
-            writer.Initialize(document); return writer;
+            writer.Initialize(document, preserveStoredEmptyText); return writer;
         }
         internal long Length => (long)_pages.Count * PageSize;
         internal void Write(Stream destination, CancellationToken cancellation) {

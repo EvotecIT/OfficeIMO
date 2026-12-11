@@ -109,7 +109,7 @@ namespace OfficeIMO.Access {
                         && NativeDatabase?.SelectedTables == null
                         && (Profile is AccessFormatProfile.Jet4 or AccessFormatProfile.Ace12
                             || AccessNativeWriter.SupportsUserScalarUpdateProfile(Inspection));
-                    if (operation.Operation == "native.columns.add") enabled &= AccessMode == DocumentAccessMode.ReadWrite
+                    if (operation.Operation is "native.columns.add" or "native.columns.rules" or "native.indexes.edit") enabled &= AccessMode == DocumentAccessMode.ReadWrite
                         && CatalogStatus == AccessCatalogStatus.Decoded && NativeDatabase is { SelectedTables: null, DecodeApplicationObjects: true }
                         && Profile is AccessFormatProfile.Jet4 or AccessFormatProfile.Ace12;
                     if (operation.Operation == "native.preserve") enabled &= Inspection != null && !IsModified && !HasActiveUpdate && AccessMode == DocumentAccessMode.ReadWrite;
@@ -159,7 +159,8 @@ namespace OfficeIMO.Access {
             if (commit) {
                 cancellationToken.ThrowIfCancellationRequested();
                 if (_pendingRows.Count != 0) ApplyRowChanges(cancellationToken);
-                foreach (NativeMutation state in _undoSnapshots) state.ReadProjection.Dispose();
+                // Open binary streams keep their managed snapshot alive after a commit.
+                // Releasing the undo list lets unreferenced snapshots be collected.
             }
             _pendingRows.Clear();
             if (!commit) { for (int i = _undo.Count - 1; i >= 0; i--) _undo[i](); _changes.RemoveAll(x => x.Revision > revision); Revision = revision; }

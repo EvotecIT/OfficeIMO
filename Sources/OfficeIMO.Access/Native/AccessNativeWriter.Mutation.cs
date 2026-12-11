@@ -18,11 +18,19 @@ namespace OfficeIMO.Access {
             AccessNativeColumn column, IReadOnlyDictionary<uint, byte[]> replacements, long maximumBytes, CancellationToken cancellation) {
             if (!database.CanDecode(out _) || database.Document.Profile != AccessFormatProfile.Jet4 && database.Document.Profile != AccessFormatProfile.Ace12 && database.Document.Profile != AccessFormatProfile.Ace14)
                 throw new NotSupportedException("Native application-storage mutation is limited to unprotected Jet4 and ACE12/14.");
+            AccessNativeWriter writer = CopySnapshot(database, maximumBytes, cancellation);
+            writer.ReplaceBinaryValues(table, column, replacements, initialize: false);
+            return writer;
+        }
+
+        private void ReplaceBinaryValues(AccessNativeTable table, AccessNativeColumn column,
+            IReadOnlyDictionary<uint, byte[]> replacements, bool initialize) {
+            var database = table.Database;
+            var cancellation = _cancellation;
             if (column.Type != 9 && column.Type != 11 && column.Type != 17 || column.Type == 11 && !column.Variable || column.Calculated || table.Indexes.Any(x => x.Columns.Contains(column)))
                 throw new NotSupportedException("Native payload replacement requires a nonindexed binary column.");
             if (column.Type == 11 && column.OwnedLongPages == 0) throw new NotSupportedException("The native binary column has no qualified long-value usage map.");
-            AccessNativeWriter writer = CopySnapshot(database, maximumBytes, cancellation);
-            if (replacements.Count == 0) return writer;
+            if (replacements.Count == 0) return;
             Column payloadColumn = new Column(column.Name, 11, column.Size, variable: true);
             HashSet<uint> physicalRows = new HashSet<uint>();
             HashSet<int> tablePages = new HashSet<int>(database.OwnedPages(table.OwnedPages, cancellation));
@@ -43,16 +51,17 @@ namespace OfficeIMO.Access {
                 byte[] value = replacement.Value ?? throw new ArgumentException("Native replacement values cannot be null.", nameof(replacements));
                 if (value.Length > database.MaxMetadataBytes) throw new InvalidDataException("Native application payload exceeds MaxMetadataBytes.");
                 AccessNativeRow source = new AccessNativeRow(table, row, database.MaxMetadataBytes, metadata: true);
-                byte[] descriptor = column.Type == 11 ? writer.LongValue(payloadColumn, value, external: true) : value;
-                writer.ReplaceDataRow(table, checked((int)(physical >> 8)), (int)(physical & 255), source.ReplacePayload(column, descriptor));
+                byte[] descriptor = column.Type == 11 ? LongValue(payloadColumn, value, external: true) : value;
+                ReplaceDataRow(table, checked((int)(physical >> 8)), (int)(physical & 255), initialize
+                    ? source.EditScalarPayload(column, descriptor, present: true)
+                    : source.ReplacePayload(column, descriptor));
             }
             if (column.Type == 11) {
-                writer._mutationLongPages.Add(column, payloadColumn.LongPages);
-                writer.UpdateLongMap(database, table, column);
+                _mutationLongPages.Add(column, payloadColumn.LongPages);
+                UpdateLongMap(database, table, column);
             }
-            if (writer._mutationRowPages.ContainsKey(table)) writer.UpdateMutationTableMaps(database, table);
-            writer.WriteMutationGlobalMaps(database);
-            return writer;
+            if (_mutationRowPages.ContainsKey(table)) UpdateMutationTableMaps(database, table);
+            WriteMutationGlobalMaps(database);
         }
 
         private static AccessNativeWriter CopySnapshot(AccessNativeDatabase database, long maximumBytes, CancellationToken cancellation) {

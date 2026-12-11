@@ -86,6 +86,19 @@ function Test-OrderKeys($Engine, [string] $Path, [int] $InsertedId, [switch] $Re
             }
             $orders.Seek('=', 20)
             if (-not $orders.NoMatch) { throw 'The previous relationship index entry survived the edit.' }
+            $indexes = $db.TableDefs.Item('A06Orders').Indexes
+            if (-not $indexes.Item('ByRegion').Unique -or 'ToDrop' -in @($indexes | ForEach-Object { $_.Name })) {
+                throw 'DAO did not observe the index addition and removal.'
+            }
+            if (-not $orders.Fields.Item('Region').Required -or -not $orders.Fields.Item('Region').AllowZeroLength) {
+                throw 'DAO did not observe the new field rules.'
+            }
+            $orders.Index = 'ByRegion'
+            foreach ($id in @(1, 2)) {
+                $region = if ($Resaved -and $id -eq 1) { 'Access' } else { "Area $id" }
+                $orders.Seek('=', $region)
+                if ($orders.NoMatch -or $orders.Fields.Item('Id').Value -ne $id) { throw 'New index seek failed.' }
+            }
         } finally {
             $orders.Close()
             [Runtime.InteropServices.Marshal]::FinalReleaseComObject($orders) | Out-Null
@@ -111,7 +124,13 @@ function Add-AccessRow($Application, [string] $Path, [switch] $AutoNumber) {
             $database.Execute("UPDATE A06Orders SET Region = 'Access' WHERE Id = 1", 128)
             if ($database.RecordsAffected -ne 1) { throw 'Access could not change the newly added field.' }
             try {
-                $database.Execute("INSERT INTO A06Orders (Id, ContactId) VALUES (9, 20)", 128)
+                $database.Execute("UPDATE A06Orders SET Region = Null WHERE Id = 1", 128)
+                throw 'Access accepted null for a required field.'
+            } catch [Runtime.InteropServices.COMException] {
+                if (($_.Exception.HResult -band 0xffff) -ne 3314) { throw }
+            }
+            try {
+                $database.Execute("INSERT INTO A06Orders (Id, ContactId, Region) VALUES (9, 20, 'Orphan')", 128)
                 throw 'Access accepted an order referencing a deleted contact.'
             } catch [Runtime.InteropServices.COMException] {
                 if (($_.Exception.HResult -band 0xffff) -ne 3201) { throw }

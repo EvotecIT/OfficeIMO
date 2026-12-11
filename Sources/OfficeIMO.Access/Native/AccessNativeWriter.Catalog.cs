@@ -37,7 +37,7 @@ namespace OfficeIMO.Access {
             catalogRows[3][14] = Properties(document.Properties);
             foreach (Table table in users) {
                 object?[] row = CatalogRow(table.DefinitionPage,0x0f000001,table.Name,1);
-                row[14] = TextColumnProperties(table); catalogRows.Add(row);
+                row[14] = ColumnProperties(table); catalogRows.Add(row);
             }
             for(int i=0;i<relationships.Length;i++) catalogRows.Add(CatalogRow(int.MinValue+i,0x0f000003,(string)relationships[i][0]!,8));
             AddSystem(new Table(2,"MSysObjects",catalogColumns,catalogRows.ToArray()),new[] { new Index("ParentIdName",new[]{1,2},129),new Index("Id",new[]{0},129,1) });

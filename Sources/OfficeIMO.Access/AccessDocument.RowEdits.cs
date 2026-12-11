@@ -28,7 +28,7 @@ namespace OfficeIMO.Access {
             AccessNativeDatabase source = _mutation?.ReadProjection ?? NativeDatabase!;
             long maximumBytes = new AccessSaveOptions().MaxOutputBytes;
             using var allowance = source.PreserveMutationMetadataAllowance();
-            AccessNativeWriter writer = AccessNativeWriter.StartRowEdits(source, maximumBytes, cancellationToken);
+            AccessNativeWriter writer = AccessNativeWriter.StartTableEdit(source, maximumBytes, cancellationToken);
             foreach (var batch in _pendingRows) {
                 cancellationToken.ThrowIfCancellationRequested();
                 AccessTable table = batch.Key;
@@ -63,7 +63,6 @@ namespace OfficeIMO.Access {
             cancellationToken.ThrowIfCancellationRequested();
             NativeMutation? previous = _mutation;
             _mutation = BindCandidate(candidate, writer, previous?.ProjectBytes);
-            previous?.ReadProjection.Dispose();
             foreach (AccessTable table in _pendingRows.Keys) Changed(() => { }, table.Id, "rows.edit");
         }
 
@@ -208,6 +207,8 @@ namespace OfficeIMO.Access {
                 AccessColumn column = table.Columns.Items[ordinal];
                 if (edit.Kind == AccessRowEdit.Operation.Insert && column.DataType == AccessDataType.Boolean && !changes.ContainsKey(column.Name))
                     values[ordinal] = false;
+                if (edit.Kind == AccessRowEdit.Operation.Update && !changes.ContainsKey(column.Name) && values[ordinal] is "")
+                    continue; // An unchanged stored empty string can predate the current rule.
                 ValidateEditedValue(column, values[ordinal]);
             }
         }
@@ -215,10 +216,10 @@ namespace OfficeIMO.Access {
         private static void ValidateEditedValue(AccessColumn column, object? value) {
             column.ValidateValue(value);
             if (value == null && (column.DataType == AccessDataType.Boolean ||
-                (column.Properties.TryGetValue("Required", out object? required) && required is true)))
+                column.IsRequired))
                 throw new ArgumentException($"Access field '{column.Name}' requires a value.");
             if (value is string text && (text.IndexOf('\0') >= 0 || text.StartsWith("\uFEFF", StringComparison.Ordinal) ||
-                (text.Length == 0 && (!column.Properties.TryGetValue("AllowZeroLength", out object? allowEmpty) || allowEmpty is not true))))
+                (text.Length == 0 && !column.AllowZeroLength)))
                 throw new ArgumentException($"Access field '{column.Name}' does not accept that text value.");
         }
 

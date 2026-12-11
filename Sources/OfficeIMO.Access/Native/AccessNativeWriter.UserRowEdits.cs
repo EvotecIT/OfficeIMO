@@ -2,7 +2,7 @@ using static OfficeIMO.Access.AccessNativeBinary;
 
 namespace OfficeIMO.Access {
     internal sealed partial class AccessNativeWriter {
-        internal static AccessNativeWriter StartRowEdits(AccessNativeDatabase database, long maximumBytes, CancellationToken cancellation) {
+        internal static AccessNativeWriter StartTableEdit(AccessNativeDatabase database, long maximumBytes, CancellationToken cancellation) {
             if (!database.CanDecode(out _)) throw new NotSupportedException("Native edits require an unprotected database.");
             return CopySnapshot(database, maximumBytes, cancellation);
         }

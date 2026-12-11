@@ -35,7 +35,9 @@ namespace OfficeIMO.Access {
                             model.Tables[relation.Child.Table.Name].Columns[relation.Child.Name]);
                     }
                     if (diagnostics.Count == 0 || options.AllowLoss) {
-                        plan = AccessNativeWriter.Build(model, options.MaxOutputBytes, token);
+                        // An existing database can contain zero-length strings from before its rule changed.
+                        // Preserve the stored string and the rule that applies to future writes.
+                        plan = AccessNativeWriter.Build(model, options.MaxOutputBytes, token, preserveStoredEmptyText: Inspection != null);
                         diagnostics.Add(new AccessDiagnostic("access.conversion.tables", "The target database includes the qualified tables, indexes, values and relationships.", Id));
                         return new AccessOperationReport(Id, Revision, target, profile, diagnostics.AsReadOnly(), AccessOperationStatus.Supported);
                     }
@@ -59,7 +61,7 @@ namespace OfficeIMO.Access {
                     (field.IsAutoNumber && field.DataType != AccessDataType.AutoNumber))
                     throw new NotSupportedException("The selected target cannot reproduce a field's native semantics.");
                 foreach (var property in field.Properties) {
-                    if (property.Key == "AllowZeroLength" && property.Value is bool) continue;
+                    if (property.Key is "AllowZeroLength" or "Required" && property.Value is bool) continue;
                     if (property.Key is "Caption" or "Description" && property.Value is string)
                         diagnostics.Add(new AccessDiagnostic("access.conversion.loss." + property.Key.ToLowerInvariant(),
                             $"The target omits the field {property.Key} property.", field.Id, OfficeConversionLossKind.Omission));
@@ -72,10 +74,10 @@ namespace OfficeIMO.Access {
                     AccessDataType.Decimal => table.Columns.AddDecimal(field.Name, field.Precision ?? 28, field.Scale ?? 0),
                     _ => table.Columns.Add(field.Name, field.DataType, field.MaxLength)
                 };
-                if (native != null && field.DataType is AccessDataType.ShortText or AccessDataType.LongText)
-                    clone.Properties = new ReadOnlyDictionary<string, object?>(new Dictionary<string, object?> {
-                        ["AllowZeroLength"] = field.Properties.TryGetValue("AllowZeroLength", out var allow) && allow is true
-                    });
+                var rules = new Dictionary<string, object?>();
+                if (field.DataType is AccessDataType.ShortText or AccessDataType.LongText) rules["AllowZeroLength"] = field.AllowZeroLength;
+                if (field.IsRequired) rules["Required"] = true;
+                if (rules.Count != 0) clone.Properties = new ReadOnlyDictionary<string, object?>(rules);
             }
             foreach (var index in source.Indexes) {
                 if (index.IsForeignKey) continue; // Relationship creation owns both physical links.

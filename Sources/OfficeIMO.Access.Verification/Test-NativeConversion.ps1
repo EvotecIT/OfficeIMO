@@ -58,6 +58,7 @@ try {
             $db.Execute("INSERT INTO Companies (Title) VALUES ('Deleted')", 128)
             $db.Execute('DELETE FROM Companies WHERE Id = 2', 128)
             $db.Execute('INSERT INTO Orders (Id, CompanyId, Cost) VALUES (10, 1, 125.4525)', 128)
+            $db.TableDefs.Item('Companies').Fields.Item('Title').Required = $true
             if ($case.caption) {
                 $field = $db.TableDefs.Item('Companies').Fields.Item('Title')
                 $field.Properties.Append($field.CreateProperty('Caption', 10, 'Company title'))
@@ -108,6 +109,13 @@ try {
             $db = $app.CurrentDb()
             try {
                 if ($db.TableDefs.Item('Companies').Fields.Item('Title').AllowZeroLength) { throw 'Zero-length policy changed.' }
+                if (-not $db.TableDefs.Item('Companies').Fields.Item('Title').Required) { throw 'Required rule changed.' }
+                try {
+                    $db.Execute('UPDATE Companies SET Title = Null WHERE Id = 1', 128)
+                    throw 'Access accepted a null value after conversion.'
+                } catch [Runtime.InteropServices.COMException] {
+                    if (($_.Exception.HResult -band 0xffff) -ne 3314) { throw }
+                }
                 $accessId = Add-CompanyAndReadId $db
                 if ($accessId -ne $controlId) { throw 'The Access AutoNumber differs from the original database.' }
                 try {

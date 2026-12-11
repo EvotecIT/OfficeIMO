@@ -30,6 +30,10 @@ namespace OfficeIMO.Access.Verification {
                 int insertedId = document.Profile == AccessFormatProfile.Ace12 ? 400 : 40;
                 using (var scope = document.BeginUpdate()) {
                     document.Tables["A06Orders"].Columns.Add("Region", AccessDataType.ShortText, 40);
+                    var indexes = document.Tables["A06Orders"].Indexes;
+                    indexes.Add("ToDrop", "Region");
+                    indexes.AddUnique("ByRegion", "Region");
+                    indexes.Remove("ToDrop");
                     document.Tables["A06Orders"].EditRows(new[] {
                         AccessRowEdit.Update(1, Order(1, insertedId)),
                         AccessRowEdit.Insert(2, Order(2, 10))
@@ -41,6 +45,8 @@ namespace OfficeIMO.Access.Verification {
                     });
                     scope.Commit();
                 }
+                document.Tables["A06Orders"].Columns["Region"].AllowZeroLength = true;
+                document.Tables["A06Orders"].Columns["Region"].IsRequired = true;
                 document.Save(output);
 
                 if (Hash(input) != inputHash) {

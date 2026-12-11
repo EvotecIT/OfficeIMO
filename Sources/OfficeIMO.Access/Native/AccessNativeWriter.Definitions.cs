@@ -20,13 +20,11 @@ namespace OfficeIMO.Access {
                 WriteColumnDefinition(writer, block.Column, block.Number, block.Variable, block.Fixed, table.Name.StartsWith("MSys", StringComparison.Ordinal));
             foreach ((Column Column, int Number, int Variable, int Fixed) block in blocks) { byte[] name = AccessNativeBinary.Unicode.GetBytes(block.Column.Name); writer.Write((short)name.Length); writer.Write(name); }
             for (int i = 0; i < physicalIndexes.Length; i++) {
-                Index index = physicalIndexes[i]; writer.Write(1923);
-                for (int j = 0; j < 10; j++) { writer.Write((short)(j < index.Columns.Length ? index.Columns[j] : -1)); writer.Write((byte)(j < index.Columns.Length ? 1 : 0)); }
-                writer.Write(table.MapPointers[i + 2]); writer.Write(index.RootPage); writer.Write(0); writer.Write(index.Flags); writer.Write((byte)0); writer.Write(0);
+                WritePhysicalIndex(writer, physicalIndexes[i], table.MapPointers[i + 2]);
             }
             foreach ((Index index, int i) indexed in table.Indexes.Select((index, i) => (index, i)).OrderBy(x => x.index.Name, StringComparer.OrdinalIgnoreCase)) {
                 Index index = indexed.index; int physical = Array.FindIndex(physicalIndexes, candidate => candidate.RootPage == index.RootPage);
-                writer.Write(1625); writer.Write(indexed.i); writer.Write(physical); writer.Write(index.RelatedType); writer.Write(index.RelatedIndex); writer.Write(index.RelatedTable); writer.Write((byte)0); writer.Write((byte)0); writer.Write(index.Type); writer.Write(0);
+                WriteLogicalIndex(writer, index, indexed.i, physical);
             }
             foreach (Index index in table.Indexes.OrderBy(x => x.Name, StringComparer.OrdinalIgnoreCase)) { byte[] name = AccessNativeBinary.Unicode.GetBytes(index.Name); writer.Write((short)name.Length); writer.Write(name); }
             int longMapRow = 2 + physicalIndexes.Length;
@@ -39,6 +37,16 @@ namespace OfficeIMO.Access {
             byte[] body = content.ToArray(); U32(body, 0, (uint)(body.Length + 8));
             return body;
         }
+        private static void WritePhysicalIndex(BinaryWriter writer, Index index, uint map) {
+            writer.Write(1923);
+            for (int j = 0; j < 10; j++) { writer.Write((short)(j < index.Columns.Length ? index.Columns[j] : -1)); writer.Write((byte)(j < index.Columns.Length ? 1 : 0)); }
+            writer.Write(map); writer.Write(index.RootPage); writer.Write(0); writer.Write(index.Flags); writer.Write((byte)0); writer.Write(0);
+        }
+
+        private static void WriteLogicalIndex(BinaryWriter writer, Index index, int number, int physical) {
+            writer.Write(1625); writer.Write(number); writer.Write(physical); writer.Write(index.RelatedType); writer.Write(index.RelatedIndex); writer.Write(index.RelatedTable); writer.Write((byte)0); writer.Write((byte)0); writer.Write(index.Type); writer.Write(0);
+        }
+
         private static void WriteColumnDefinition(BinaryWriter writer, Column column, int number, int variable, int fixedOffset, bool system) {
             writer.Write(column.Type); writer.Write(1625); writer.Write((short)number);
             writer.Write((short)variable); writer.Write((short)number);

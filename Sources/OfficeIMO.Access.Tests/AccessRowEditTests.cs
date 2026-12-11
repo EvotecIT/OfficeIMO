@@ -33,6 +33,104 @@ namespace OfficeIMO.Access.Tests {
             Assert.Equal(("Śnieg", (int?)null), rows[12]);
         }
 
+        [Theory]
+        [InlineData(AccessFileFormat.Mdb, ".mdb")]
+        [InlineData(AccessFileFormat.Accdb, ".accdb")]
+        public void NativeIndexChangesValidateExistingAndFutureKeysAndRollBackTogether(AccessFileFormat format, string extension) {
+            using var files = new EditFixture(format, extension);
+            using var document = AccessDocument.Load(files.Source);
+            var table = document.Tables["Items"];
+            var original = table.Indexes["PrimaryKey"];
+            using (document.BeginUpdate()) {
+                table.Indexes.Add("ByName", "Name");
+                table.Indexes.Remove("PrimaryKey");
+            }
+            Assert.Same(original, Assert.Single(table.Indexes));
+            table.Indexes.Add("ByName", "Name");
+            table.Indexes.AddUnique("ByAmount", "Amount");
+            table.Indexes.Remove("ByName");
+            var duplicate = AccessRowEdit.Update(2, new AccessRowValues { ["Amount"] = 100 });
+            Assert.Throws<InvalidDataException>(() => table.EditRows(new[] { duplicate }));
+            document.Save(files.Destination);
+            using var copy = AccessDocument.Load(files.Destination);
+            var items = copy.Tables["Items"];
+            Assert.True(items.Indexes["ByAmount"].IsUnique);
+            Assert.Equal(2, items.Indexes.Count);
+            items.Indexes.Remove("ByAmount");
+            items.EditRows(new[] { duplicate });
+            Assert.Throws<InvalidDataException>(() => items.Indexes.AddUnique("Duplicate", "Amount"));
+            Assert.True(Assert.Single(items.Indexes).IsPrimaryKey);
+        }
+
+        [Theory]
+        [InlineData(AccessFileFormat.Mdb, ".mdb", AccessFileFormat.Accdb)]
+        [InlineData(AccessFileFormat.Accdb, ".accdb", AccessFileFormat.Mdb)]
+        public void FieldRulesValidateExistingRowsAndSurviveEditingAndConversion(
+            AccessFileFormat format, string extension, AccessFileFormat target) {
+            using var files = new EditFixture(format, extension);
+            using var document = AccessDocument.Load(files.Source);
+            var items = document.Tables["Items"];
+            var label = items.Columns["Name"];
+            using (document.BeginUpdate()) {
+                label.AllowZeroLength = false;
+                label.IsRequired = true;
+            }
+            Assert.True(label.AllowZeroLength);
+            Assert.False(label.IsRequired);
+            items.EditRows(new[] { AccessRowEdit.Update(2, new AccessRowValues { ["Name"] = null }) });
+            Assert.Throws<InvalidDataException>(() => label.IsRequired = true);
+            items.EditRows(new[] { AccessRowEdit.Update(2, new AccessRowValues { ["Name"] = "" }) });
+            Assert.Throws<InvalidDataException>(() => label.AllowZeroLength = false);
+            items.EditRows(new[] { AccessRowEdit.Update(2, new AccessRowValues { ["Name"] = "Valid" }) });
+            label.AllowZeroLength = false;
+            label.IsRequired = true;
+            items.Columns["Amount"].IsRequired = true;
+            using var output = new MemoryStream();
+            Assert.False(document.Save(output, new AccessSaveOptions { Format = target }).HasLoss);
+            using var copy = AccessDocument.Load(output);
+            var table = copy.Tables["Items"];
+            Assert.True(table.Columns["Amount"].IsRequired);
+            Assert.True(table.Columns["Name"].IsRequired);
+            Assert.False(table.Columns["Name"].AllowZeroLength);
+            foreach (var invalid in new[] { null, "" })
+                Assert.Throws<ArgumentException>(() => table.EditRows(new[] {
+                    AccessRowEdit.Update(1, new AccessRowValues { ["Name"] = invalid })
+                }));
+        }
+
+        [Fact]
+        public void OpenBinaryStreamKeepsItsSnapshotAcrossSchemaAndRowCommits() {
+            using var model = AccessDocument.Create();
+            var table = model.Tables.Add("Data");
+            table.Columns.Add("Id", AccessDataType.Int32);
+            table.Columns.Add("Payload", AccessDataType.Binary);
+            table.Indexes.AddPrimaryKey("PK", "Id");
+            table.AppendRow(new AccessRowValues { ["Id"] = 1 });
+            using var file = new MemoryStream();
+            model.Save(file);
+            using var document = AccessDocument.Load(file);
+            var data = document.Tables["Data"];
+            byte[] expected = Enumerable.Repeat((byte)42, 6000).ToArray();
+            data.EditRows(new[] { AccessRowEdit.Update(1, new AccessRowValues { ["Payload"] = expected }) });
+            Stream retained;
+            using (var rows = data.OpenDataReader()) {
+                Assert.True(rows.Read());
+                retained = rows.GetStream(1);
+            }
+            using (retained) {
+                using (var edit = document.BeginUpdate()) {
+                    data.Columns.Add("Extra", AccessDataType.Int32);
+                    data.EditRows(new[] { AccessRowEdit.Update(1, new AccessRowValues { ["Payload"] = new byte[] { 1 } }) });
+                    edit.Commit();
+                }
+                using var output = new MemoryStream();
+                retained.CopyTo(output);
+                Assert.Equal(expected, output.ToArray());
+                document.Dispose();
+                Assert.Throws<ObjectDisposedException>(() => retained.ReadByte());
+            }
+        }
+
         [Fact]
         public void IndexedScalarUpdatesPersistNullTransitionsAndKeepNativeIndexPages() {
             using var files = new EditFixture(AccessFileFormat.Accdb, ".accdb", indexed: true);

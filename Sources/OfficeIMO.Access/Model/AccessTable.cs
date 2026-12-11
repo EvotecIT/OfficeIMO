@@ -123,7 +123,7 @@ namespace OfficeIMO.Access {
         }
     }
 
-    /// <summary>A typed column with immutable definition in the foundation slice.</summary>
+    /// <summary>A typed column with its field rules and native metadata.</summary>
     public sealed class AccessColumn : AccessNamedObject {
         // The declared native text type remains available while reader metadata describes the opaque returned value.
         internal bool HasOpaqueTextValues { get; set; }
@@ -157,6 +157,23 @@ namespace OfficeIMO.Access {
         public int? Scale { get; internal set; }
         /// <summary>Persisted field properties, including required/default/validation and lookup metadata. Expressions remain inert.</summary>
         public IReadOnlyDictionary<string, object?> Properties { get; internal set; } = new System.Collections.ObjectModel.ReadOnlyDictionary<string, object?>(new Dictionary<string, object?>());
+        /// <summary>Whether the field requires a non-null value. Key and AutoNumber constraints apply separately.</summary>
+        public bool IsRequired {
+            get => Properties.TryGetValue("Required", out var value) && value is true;
+            set => Document.SetFieldRule(this, "Required", value);
+        }
+
+        /// <summary>Whether text may be empty. New text fields allow empty values by default.</summary>
+        public bool AllowZeroLength {
+            get => DataType is AccessDataType.ShortText or AccessDataType.LongText &&
+                (Properties.TryGetValue("AllowZeroLength", out var value) ? value is true : Table.NativeTable == null);
+            set {
+                if (DataType is not (AccessDataType.ShortText or AccessDataType.LongText))
+                    throw new InvalidOperationException("Only a text field can permit empty strings.");
+                Document.SetFieldRule(this, "AllowZeroLength", value);
+            }
+        }
+
         internal void ValidateValue(object? value) {
             if (value == null) return;
             bool valid = DataType switch {

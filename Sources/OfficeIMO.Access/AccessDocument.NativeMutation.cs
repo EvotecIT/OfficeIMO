@@ -26,42 +26,74 @@ namespace OfficeIMO.Access {
 
         internal void AddNativeColumn(AccessColumn field) {
             EnsureMutationAllowed();
-            AccessTable table = field.Table;
-            AccessNativeDatabase source = _mutation?.ReadProjection ?? NativeDatabase!;
-            if (Profile is not (AccessFormatProfile.Jet4 or AccessFormatProfile.Ace12) || table.IsLinked || table.IsSystem ||
-                source.SelectedTables != null || !source.DecodeApplicationObjects)
-                throw new NotSupportedException("Adding columns requires a fully loaded local Jet 4 or ACE 12 table.");
+            var table = field.Table;
             if (table.Columns.Any(c => StringComparer.OrdinalIgnoreCase.Equals(c.Name, field.Name)))
                 throw new ArgumentException("A column with this name already exists.", nameof(field));
             ValidateEditableTable(table, updateOnly: true);
             if (Dependencies.Any(reference => reference.TargetObjectId == table.Id && reference.Kind == "query-table"))
                 throw new NotSupportedException("A dependent saved query may change shape when this column is added.");
+            EditTableDefinition(table, field.Id, "column.add",
+                (writer, native) => writer.AddColumn(native, field),
+                result => result.Columns.Count == table.Columns.Count + 1 &&
+                    result.Columns[field.Name].DataType == field.DataType && result.Columns[field.Name].MaxLength == field.MaxLength,
+                _ => table.Columns.Items.Add(field),
+                () => { table.Columns.Items.Remove(field); field.Attached = false; });
+        }
+
+        internal void ChangeNativeIndex(AccessIndex index, bool remove) {
+            EnsureMutationAllowed();
+            var table = index.Table;
+            var items = table.Indexes.Items;
+            int position = remove ? items.IndexOf(index) : items.Count;
+            if (!remove && items.Any(i => StringComparer.OrdinalIgnoreCase.Equals(i.Name, index.Name)))
+                throw new ArgumentException("An index with this name already exists.", nameof(index));
+            if (remove && (index.IsForeignKey || Relationships.Any(r => r.Fields.Any(f =>
+                index.Columns.Contains(f.Parent) || index.Columns.Contains(f.Child)))))
+                throw new NotSupportedException("Remove the dependent relationship before dropping its index.");
+            void SetPresent(bool present) {
+                if (present) items.Insert(position, index);
+                else items.RemoveAt(position);
+                index.Attached = present;
+            }
+            EditTableDefinition(table, index.Id, remove ? "index.remove" : "index.add",
+                (writer, native) => writer.ChangeIndex(native, index, remove),
+                result => result.Indexes.Count == items.Count + (remove ? -1 : 1) &&
+                    (remove ? result.Indexes.All(i => i.Name != index.Name)
+                        : result.Indexes[index.Name].IsPrimaryKey == index.IsPrimaryKey &&
+                          result.Indexes[index.Name].IsUnique == index.IsUnique &&
+                          result.Indexes[index.Name].Columns.Select(c => c.Name).SequenceEqual(index.Columns.Select(c => c.Name))),
+                _ => SetPresent(!remove), () => SetPresent(remove));
+        }
+
+        private void EditTableDefinition(AccessTable table, Guid id, string operation,
+            Action<AccessNativeWriter, AccessNativeTable> edit, Func<AccessTable, bool> validate, Action<AccessTable> apply, Action undo) {
+            AccessNativeDatabase source = _mutation?.ReadProjection ?? NativeDatabase!;
+            if (Profile is not (AccessFormatProfile.Jet4 or AccessFormatProfile.Ace12) || table.IsLinked || table.IsSystem ||
+                source.SelectedTables != null || !source.DecodeApplicationObjects)
+                throw new NotSupportedException("Schema changes require a fully loaded local Jet 4 or ACE 12 table.");
             long maximumBytes = new AccessSaveOptions().MaxOutputBytes;
             CheckRecoveryBudget(maximumBytes);
             using var allowance = source.PreserveMutationMetadataAllowance();
-            AccessNativeWriter writer = AccessNativeWriter.StartRowEdits(source, maximumBytes, default);
-            writer.AddColumn(ResolveNativeReadTable(table.NativeTable)!, field);
+            AccessNativeWriter writer = AccessNativeWriter.StartTableEdit(source, maximumBytes, default);
+            edit(writer, ResolveNativeReadTable(table.NativeTable)!);
             using var candidate = OpenCandidate(writer, maximumBytes, default);
             AccessTable result = candidate.Tables[table.Name];
-            if (result.RowCount != table.RowCount || result.Columns.Count != table.Columns.Count + 1 ||
-                result.Columns[field.Name].DataType != field.DataType || result.Columns[field.Name].MaxLength != field.MaxLength)
-                throw new InvalidDataException("The enlarged table did not retain the requested schema and row count.");
+            if (result.RowCount != table.RowCount || !validate(result))
+                throw new InvalidDataException("The changed table did not retain the requested schema and row count.");
 
             NativeMutation? previous = _mutation;
-            table.Columns.Items.Add(field);
-            NativeMutation next = BindCandidate(candidate, writer, previous?.ProjectBytes);
+            apply(result);
+            NativeMutation next;
+            try { next = BindCandidate(candidate, writer, previous?.ProjectBytes); }
+            catch { undo(); throw; }
             _mutation = next;
-            if (previous != null) {
-                if (HasActiveUpdate) _undoSnapshots.Add(previous);
-                else previous.ReadProjection.Dispose();
-            }
+            if (HasActiveUpdate && previous != null) _undoSnapshots.Add(previous);
             Changed(() => {
                 _mutation = previous;
                 if (previous != null) _undoSnapshots.Remove(previous);
-                table.Columns.Items.Remove(field);
-                field.Attached = false;
+                undo();
                 next.ReadProjection.Dispose();
-            }, field.Id, "column.add");
+            }, id, operation);
         }
 
         private AccessDocument OpenCandidate(AccessNativeWriter plan, long maximumBytes, CancellationToken cancellationToken) {

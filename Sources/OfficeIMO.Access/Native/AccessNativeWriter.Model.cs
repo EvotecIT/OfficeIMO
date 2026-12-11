@@ -1,6 +1,6 @@
 namespace OfficeIMO.Access {
     internal sealed partial class AccessNativeWriter {
-        private void Initialize(AccessDocument document) {
+        private void Initialize(AccessDocument document, bool preserveStoredEmptyText) {
             if (document.Inspection != null || document.Queries.Count != 0) throw new NotSupportedException("Native creation accepts new table models; existing files and saved query authoring require separate codecs.");
             for (int i = 0; i < 6; i++) Allocate();
             _pages[0] = Header(document.Format == AccessFileFormat.Accdb, document.CreatedAt);
@@ -33,17 +33,15 @@ namespace OfficeIMO.Access {
                             if (specified && value == null) throw new NotSupportedException("Native Yes/No stores two states; an explicit null cannot be persisted without loss.");
                             value ??= false;
                         }
+                        if (columns[c].Required && value == null)
+                            throw new InvalidDataException($"Required field '{columns[c].Name}' is null.");
+                        if (!preserveStoredEmptyText && value is string text && text.Length == 0 && !columns[c].AllowZeroLength)
+                            throw new InvalidDataException($"Field '{columns[c].Name}' does not allow empty values.");
                         rows[r][c] = value;
                     }
                 }
                 Table table = new Table(Allocate(), model.Name, columns, rows) { AutoNumberLast = counter, MapPage = Allocate() };
-                foreach (AccessIndex index in model.Indexes) {
-                    if (index.Descending.Any(x => x)) throw new NotSupportedException("Descending index authoring is not qualified.");
-                    if (index.Columns.Any(c => c.DataType != AccessDataType.Byte && c.DataType != AccessDataType.Int16 && c.DataType != AccessDataType.Int32 && c.DataType != AccessDataType.AutoNumber && c.DataType != AccessDataType.ShortText))
-                        throw new NotSupportedException("Native index creation currently qualifies Byte, Int16, Int32/AutoNumber and bounded text keys.");
-                    Index native = new Index(index.Name, index.Columns.Select(c => model.Columns.Items.IndexOf(c)).ToArray(), (byte)(128 | (index.IsUnique ? 1 : 0) | (index.IsPrimaryKey ? 8 : 0)), (byte)(index.IsPrimaryKey ? 1 : 0)) { RootPage = Allocate() };
-                    table.Indexes.Add(native);
-                }
+                foreach (AccessIndex index in model.Indexes) table.Indexes.Add(CreateIndex(index));
                 users.Add(table);
             }
             List<object?[]> relations = new List<object?[]>();
@@ -75,6 +73,13 @@ namespace OfficeIMO.Access {
             }
             WriteGlobalMap();
         }
+        private Index CreateIndex(AccessIndex index) {
+            if (index.Descending.Any(x => x)) throw new NotSupportedException("Descending index authoring is not qualified.");
+            if (index.Columns.Any(c => c.DataType != AccessDataType.Byte && c.DataType != AccessDataType.Int16 && c.DataType != AccessDataType.Int32 && c.DataType != AccessDataType.AutoNumber && c.DataType != AccessDataType.ShortText))
+                throw new NotSupportedException("Native index creation currently qualifies Byte, Int16, Int32/AutoNumber and bounded text keys.");
+            return new Index(index.Name, index.Columns.Select(c => index.Table.Columns.Items.IndexOf(c)).ToArray(), (byte)(128 | (index.IsUnique ? 1 : 0) | (index.IsPrimaryKey ? 8 : 0)), (byte)(index.IsPrimaryKey ? 1 : 0)) { RootPage = Allocate() };
+        }
+
         private static Column CreateColumn(AccessColumn model) {
             Column column = model.DataType switch {
                 AccessDataType.Boolean => new Column(model.Name, 1, 1), AccessDataType.Byte => new Column(model.Name, 2, 1),
@@ -86,7 +91,8 @@ namespace OfficeIMO.Access {
                 AccessDataType.Guid => new Column(model.Name, 15, 16), AccessDataType.Decimal => new Column(model.Name, 16, 17),
                 _ => throw new NotSupportedException("This field type has no qualified native creation codec.")
             };
-            column.AllowZeroLength = model.Properties.TryGetValue("AllowZeroLength", out var allow) ? allow is true : true;
+            column.AllowZeroLength = model.AllowZeroLength;
+            column.Required = model.IsRequired;
             column.AutoNumber = model.DataType == AccessDataType.AutoNumber;
             column.Precision = (byte)(model.Precision ?? 28); column.Scale = (byte)(model.Scale ?? 0);
             return column;

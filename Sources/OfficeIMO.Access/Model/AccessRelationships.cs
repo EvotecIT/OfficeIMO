@@ -1,17 +1,17 @@
 namespace OfficeIMO.Access {
-    /// <summary>Typed table index definitions. This slice does not enforce database constraints or allocate index pages.</summary>
+    /// <summary>Typed table index definitions. Native additions validate the stored keys before becoming visible.</summary>
     public sealed class AccessIndexCollection : AccessObjectCollection<AccessIndex> {
         private readonly AccessTable _table;
         internal AccessIndexCollection(AccessTable table) : base(table.Document) { _table = table; }
         /// <summary>Adds a primary-key definition over named fields.</summary>
         public AccessIndex AddPrimaryKey(string name, params string[] columns) {
-            _table.EnsureAttached(); Document.EnsureMutable();
+            _table.EnsureAttached();
             if (Items.Any(i => i.IsPrimaryKey)) throw new InvalidOperationException("A table already has a primary key definition.");
             return AddCore(name, columns, true, true);
         }
         /// <summary>Adds an ascending index. Native creation checks unique keys before producing output.</summary>
         public AccessIndex Add(string name, bool unique, params string[] columns) {
-            _table.EnsureAttached(); Document.EnsureMutable(); return AddCore(name, columns, false, unique);
+            _table.EnsureAttached(); return AddCore(name, columns, false, unique);
         }
         /// <summary>Adds a non-unique ascending index over named fields.</summary>
         public AccessIndex Add(string name, params string[] columns) => Add(name, false, columns);
@@ -21,7 +21,27 @@ namespace OfficeIMO.Access {
             if (columns == null || columns.Length == 0 || columns.Length > 10) throw new ArgumentException("An index requires 1–10 fields.", nameof(columns));
             AccessColumn[] fields = columns.Select(c => _table.Columns[c]).ToArray();
             if (fields.Distinct().Count() != fields.Length) throw new ArgumentException("An index cannot repeat a field.", nameof(columns));
-            AccessIndex index = new AccessIndex(_table, name, fields, primary, unique); AddItem(index); return index;
+            AccessIndex index = new AccessIndex(_table, name, fields, primary, unique);
+            if (_table.NativeTable == null) AddItem(index);
+            else Document.ChangeNativeIndex(index, remove: false);
+            return index;
+        }
+
+        /// <summary>Drops a standalone index. Relationship indexes must be managed through their relationship.</summary>
+        public void Remove(string name) {
+            _table.EnsureAttached();
+            AccessIndex index = this[name];
+            if (_table.NativeTable != null) {
+                Document.ChangeNativeIndex(index, remove: true);
+                return;
+            }
+            Document.EnsureMutable();
+            if (Document.Relationships.Any(r => r.Fields.Any(f => index.Columns.Contains(f.Parent))))
+                throw new InvalidOperationException("Remove the dependent relationship before dropping its index.");
+            int position = Items.IndexOf(index);
+            Items.RemoveAt(position);
+            index.Attached = false;
+            Document.Changed(() => { Items.Insert(position, index); index.Attached = true; }, index.Id, "index.remove");
         }
     }
 

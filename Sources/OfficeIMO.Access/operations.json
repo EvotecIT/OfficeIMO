@@ -57,9 +57,19 @@
       "boundary": "Add nullable scalar or Short Text fields to qualified Jet4/ACE12 tables. Existing rows, indexes, relationships and unrelated application objects are retained."
     },
     {
+      "operation": "native.indexes.edit",
+      "supported": true,
+      "boundary": "Jet 4 and ACE 12 standalone ascending index creation and removal. Relationship coordinates and shared trees are protected."
+    },
+    {
+      "operation": "native.columns.rules",
+      "supported": true,
+      "boundary": "Jet 4 and ACE 12 Required and AllowZeroLength rules on ordinary fields. Stored rows must satisfy newly imposed rules."
+    },
+    {
       "operation": "native.edit",
       "supported": false,
-      "boundary": "General native schema editing remains unqualified. See native.rows.edit and native.columns.add."
+      "boundary": "General native schema editing remains unqualified. Check the individual row, column and index operations."
     },
     {
       "operation": "native.convert",

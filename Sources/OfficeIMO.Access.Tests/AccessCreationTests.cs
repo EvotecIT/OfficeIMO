@@ -28,6 +28,8 @@ namespace OfficeIMO.Access.Tests {
             Assert.Equal("Śląsk", rows["DisplayName"]);
             Assert.True(rows.Read());
             Assert.Equal(2, rows["Id"]);
+            Assert.Equal("", rows["DisplayName"]);
+            Assert.False(child.Columns["DisplayName"].AllowZeroLength);
         }
 
         [Fact]
