@@ -1,4 +1,8 @@
+using System.IO.Compression;
+using System.Text.RegularExpressions;
+using OfficeIMO.OpenXml.Internal;
 using OfficeIMO.Word;
+using OfficeIMO.Word.OpenXml;
 using OfficeIMO.Word.Pdf;
 using Xunit;
 using PdfPigDocument = UglyToad.PdfPig.PdfDocument;
@@ -122,4 +126,88 @@ public partial class Word {
         Assert.True(pixels[index] < 60 && pixels[index + 1] > 150 && pixels[index + 2] < 60,
             $"Expected the box fill below the last line, found {pixels[index]},{pixels[index + 1]},{pixels[index + 2]}.");
     }
+    // A rounded box floats like a plain one, with its text inside the corners: the shape's text rectangle
+    // is inset by 29.289% of the corner radius (16.667% of the shorter side). Both outlines carry the miter
+    // limit of 8 Word writes on most outlines, which leaves square corners unchanged.
+    [Fact]
+    public void SaveAsPdf_RoundedBodyTextBoxFloatsWithItsTextInsideTheCorners() {
+        static (double Left, double Top) MeasureBoxText(bool rounded) {
+            using WordDocument document = WordDocument.Create();
+            WordParagraph paragraph = document.AddParagraph("BODYTEXT");
+            WordTextBox box = paragraph.AddText(string.Empty).AddTextBox("BOXTEXT", WordImageTextWrapping.InFrontOfText);
+            box.HorizontalPositionRelativeFrom = WordHorizontalRelativePosition.Page;
+            box.VerticalPositionRelativeFrom = WordVerticalRelativePosition.Page;
+            box.HorizontalPositionOffset = OfficeLength.Points(300D);
+            box.VerticalPositionOffset = OfficeLength.Points(400D);
+            box.RelativeWidthPercentage = 0;
+            box.RelativeHeightPercentage = 0;
+            box.Width = OfficeLength.Points(200D);
+            box.Height = OfficeLength.Points(60D);
+            OfficeXmlNode properties = box.ShapePropertiesNode();
+            if (rounded) properties.Child(WordXml.A, "prstGeom").SetAttribute("prst", "roundRect");
+            OfficeXmlNode outline = properties.Append(properties.CreateElement(WordXml.A, "ln"));
+            outline.SetAttribute("w", "12700");
+            outline.Append(outline.CreateElement(WordXml.A, "solidFill"))
+                .Append(outline.CreateElement(WordXml.A, "srgbClr")).SetAttribute("val", "000000");
+            outline.Append(outline.CreateElement(WordXml.A, "miter")).SetAttribute("lim", "800000");
+            document.AddParagraph("AFTER");
+            using PdfPigDocument pdf = PdfPigDocument.Open(document.ToPdf().ToBytes());
+            var page = pdf.GetPage(1);
+            var text = Assert.Single(page.GetWords(), word => word.Text == "BOXTEXT").BoundingBox;
+            return (text.Left, page.Height - text.Top);
+        }
+
+        (double plainLeft, double plainTop) = MeasureBoxText(rounded: false);
+        (double roundedLeft, double roundedTop) = MeasureBoxText(rounded: true);
+        double inset = 60D * 0.16667D * 0.29289D;
+        Assert.InRange(plainTop, 400D, 420D);
+        Assert.Equal(plainLeft + inset, roundedLeft, 1);
+        Assert.Equal(plainTop + inset, roundedTop, 1);
+    }
+    // A text box that wraps the body keeps its own text out of its wrap area: near the page bottom the box's
+    // text sits where the same box without wrapping puts it.
+    [Fact]
+    public void SaveAsPdf_SquareWrappedTextBoxDoesNotWrapItsOwnText() {
+        static double MeasureFirstLineTop(string wrap) {
+            const string Indent = "<w:pPr><w:ind w:left=\"720\"/></w:pPr>";
+            const string Paragraphs = "<w:p>" + Indent + "<w:r><w:t>FIRST</w:t></w:r></w:p><w:p>" + Indent + "<w:r><w:t>SECOND</w:t></w:r></w:p>";
+            string anchor = "<w:r><w:drawing><wp:anchor xmlns:wp=\"http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing\" " +
+                "distT=\"0\" distB=\"0\" distL=\"114300\" distR=\"114300\" simplePos=\"0\" relativeHeight=\"2\" behindDoc=\"0\" locked=\"0\" layoutInCell=\"1\" allowOverlap=\"1\">" +
+                "<wp:simplePos x=\"0\" y=\"0\"/><wp:positionH relativeFrom=\"column\"><wp:align>left</wp:align></wp:positionH>" +
+                "<wp:positionV relativeFrom=\"paragraph\"><wp:posOffset>6858000</wp:posOffset></wp:positionV>" +
+                $"<wp:extent cx=\"4000000\" cy=\"1270000\"/><wp:effectExtent l=\"0\" t=\"0\" r=\"0\" b=\"0\"/><wp:{wrap}/><wp:docPr id=\"5\" name=\"Box\"/><wp:cNvGraphicFramePr/>" +
+                "<a:graphic xmlns:a=\"http://schemas.openxmlformats.org/drawingml/2006/main\"><a:graphicData uri=\"http://schemas.microsoft.com/office/word/2010/wordprocessingShape\">" +
+                "<wps:wsp xmlns:wps=\"http://schemas.microsoft.com/office/word/2010/wordprocessingShape\"><wps:cNvSpPr txBox=\"1\"/>" +
+                "<wps:spPr><a:xfrm><a:off x=\"0\" y=\"0\"/><a:ext cx=\"4000000\" cy=\"1270000\"/></a:xfrm><a:prstGeom prst=\"rect\"><a:avLst/></a:prstGeom>" +
+                "<a:ln w=\"12700\"><a:solidFill><a:srgbClr val=\"000000\"/></a:solidFill><a:miter lim=\"800000\"/></a:ln></wps:spPr>" +
+                $"<wps:txbx><w:txbxContent>{Paragraphs}</w:txbxContent></wps:txbx><wps:bodyPr wrap=\"square\" anchor=\"t\"><a:noAutofit/></wps:bodyPr>" +
+                "</wps:wsp></a:graphicData></a:graphic></wp:anchor></w:drawing></w:r>";
+            using var package = new MemoryStream();
+            using (WordDocument document = WordDocument.Create(package)) {
+                document.AddParagraph("BODYTEXT");
+                document.Save();
+            }
+            using (var archive = new ZipArchive(package, ZipArchiveMode.Update, leaveOpen: true)) {
+                ZipArchiveEntry entry = archive.GetEntry("word/document.xml")!;
+                string xml;
+                using (var reader = new StreamReader(entry.Open())) xml = reader.ReadToEnd();
+                entry.Delete();
+                using var writer = new StreamWriter(archive.CreateEntry("word/document.xml").Open());
+                writer.Write(Regex.Replace(xml, "BODYTEXT</w:t></w:r>", match => match.Value + anchor));
+            }
+            package.Position = 0;
+            using WordDocument loaded = WordDocument.Load(package);
+            using var pdf = new MemoryStream();
+            loaded.SaveAsPdf(pdf);
+            using PdfPigDocument output = PdfPigDocument.Open(pdf.ToArray());
+            var words = output.GetPage(1).GetWords().ToList();
+            var first = Assert.Single(words, word => word.Text == "FIRST").BoundingBox;
+            var second = Assert.Single(words, word => word.Text == "SECOND").BoundingBox;
+            Assert.InRange(first.Bottom - second.Bottom, 10D, 30D);
+            return first.Top;
+        }
+
+        Assert.Equal(MeasureFirstLineTop("wrapNone"), MeasureFirstLineTop("wrapSquare wrapText=\"bothSides\""), 1);
+    }
 }
+

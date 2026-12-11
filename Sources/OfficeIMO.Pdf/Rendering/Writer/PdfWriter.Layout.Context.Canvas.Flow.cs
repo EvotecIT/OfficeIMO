@@ -49,6 +49,10 @@ internal static partial class PdfWriter {
             story.y = virtualHeight;
             story.currentVisiblePageNumber = currentVisiblePageNumber;
             story.currentPageGroupId = currentPageGroupId;
+            // The frame is its own story: body pictures on this page must not wrap its text, and its own
+            // pictures must not wrap the body.
+            story.SetPictureStory("Frame:" + System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(item).ToString(CultureInfo.InvariantCulture),
+                PicturePage, virtualHeight);
             LayoutResult.Page page = currentPage!;
             int firstImage = page.Images.Count;
             int firstAnnotation = page.Annotations.Count, firstTextAnnotation = page.TextAnnotations.Count;

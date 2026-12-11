@@ -110,15 +110,15 @@ public partial class Word {
     }
 
     [Theory]
-    [InlineData("roundRect")]
     [InlineData("ellipse")]
+    [InlineData("hexagon")]
     public void SaveAsPdf_NonRectangularRunningTextBoxRetainsWarnedContent(string preset) {
         using WordDocument document = CreateAnchoredRunningTextBoxControl(includeTextBox: true);
         WordNodeXml.Edit<DW.Anchor>(document, document.Sections[1].PageSetup.FirstPageHeader.TextBoxes.Single().AnchorNode, anchor => {
             anchor.Elements<W14.RelativeHeight>().Single().PercentageHeight!.Text = "8000";
             Wps.ShapeProperties shape = anchor.Descendants<Wps.ShapeProperties>().Single();
-            shape.GetFirstChild<A.PresetGeometry>()!.Preset = preset == "roundRect"
-                ? A.ShapeTypeValues.RoundRectangle : A.ShapeTypeValues.Ellipse;
+            shape.GetFirstChild<A.PresetGeometry>()!.Preset = preset == "hexagon"
+                ? A.ShapeTypeValues.Hexagon : A.ShapeTypeValues.Ellipse;
             shape.AddChild(new A.SolidFill(new A.RgbColorModelHex { Val = "FFFF00" }), true);
             shape.AddChild(new A.Outline(new A.SolidFill(new A.RgbColorModelHex { Val = "FF0000" })) { Width = 25400 }, true);
         });
@@ -140,13 +140,13 @@ public partial class Word {
             foreach (W.Text text in header.Descendants<W.Text>()
                 .Where(text => !text.Ancestors<W.TextBoxContent>().Any()).ToArray()) text.Remove();
             if (nonRectangular)
-                header.Descendants<A.PresetGeometry>().Single().Preset = A.ShapeTypeValues.RoundRectangle;
+                header.Descendants<A.PresetGeometry>().Single().Preset = A.ShapeTypeValues.Ellipse;
         });
         Assert.Empty(document.Sections[1].PageSetup.FirstPageHeader.Xml().Descendants<W.Text>().Where(text => !text.Ancestors<W.TextBoxContent>().Any()));
         string[] before = AnchoredRunningStoryXml(document);
 
         var result = document.ConvertToPdfWithEvidence(EmptyRunningOptions());
-        // A rectangular box keeps its frame on an otherwise empty anchor paragraph; other shapes keep the bounded flow.
+        // A rectangular box keeps its frame on an otherwise empty anchor paragraph; an ellipse keeps the bounded flow.
         Assert.Equal(nonRectangular, result.Report.Warnings.Any(warning => warning.Code == "native-mixed-text-box-layout-approximated"));
         using var pdf = PdfPigDocument.Open(result.Value.ToBytes(options:new global::OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
         foreach (string token in new[] { "BOX", "S2" }) AnchoredRunningLetters(pdf.GetPage(2), token);
