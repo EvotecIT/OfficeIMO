@@ -1991,6 +1991,60 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
+        public void CompareStructureRedlineGivesRemovedParagraphsTheEditedDocumentsStyleOfTheSameName() {
+            // The original names its heading style "heading 1" under a localized id, with its own outline numbering.
+            string sourcePath = Path.Combine(_directoryWithFiles, "compare_redline_localized_style_source.docx");
+            using (WordDocument document = WordDocument.Create(sourcePath)) {
+                document.AddParagraph("Introduction");
+                document.AddParagraph("Scope");
+                document.AddParagraph("Body text");
+                document.Save();
+            }
+            using (var package = WordprocessingDocument.Open(sourcePath, true)) {
+                Styles styles = package.MainDocumentPart!.StyleDefinitionsPart!.Styles!;
+                styles.Append(new Style(new StyleName { Val = "heading 1" }, new StyleParagraphProperties(new Justification { Val = JustificationValues.Center })) {
+                    Type = StyleValues.Paragraph, StyleId = "Ttulo1"
+                });
+                styles.Append(new Style(new StyleName { Val = "Scope Heading" }, new BasedOn { Val = "Ttulo1" }) {
+                    Type = StyleValues.Paragraph, StyleId = "ScopeHeading", CustomStyle = true
+                });
+                styles.Save();
+                List<Paragraph> paragraphs = package.MainDocumentPart.Document!.Body!.Elements<Paragraph>().ToList();
+                paragraphs[0].ParagraphProperties = new ParagraphProperties(new ParagraphStyleId { Val = "Ttulo1" });
+                paragraphs[1].ParagraphProperties = new ParagraphProperties(new ParagraphStyleId { Val = "ScopeHeading" });
+            }
+
+            string targetPath = Path.Combine(_directoryWithFiles, "compare_redline_localized_style_target.docx");
+            using (WordDocument document = WordDocument.Create(targetPath)) {
+                document.AddParagraph("Body text");
+                document.Save();
+            }
+            string targetHeadingId;
+            using (var package = WordprocessingDocument.Open(targetPath, true)) {
+                Styles styles = package.MainDocumentPart!.StyleDefinitionsPart!.Styles!;
+                Style? heading = styles.Elements<Style>().FirstOrDefault(style => string.Equals(style.StyleName?.Val?.Value, "heading 1", StringComparison.OrdinalIgnoreCase));
+                if (heading == null) {
+                    heading = new Style(new StyleName { Val = "heading 1" }) { Type = StyleValues.Paragraph, StyleId = "Heading1" };
+                    styles.Append(heading);
+                    styles.Save();
+                }
+                targetHeadingId = heading.StyleId!.Value!;
+            }
+
+            string outputPath = Path.Combine(_directoryWithFiles, "compare_redline_localized_style_output.docx");
+            WordDocumentComparer.Compare(sourcePath, targetPath, outputPath, new WordComparisonOptions { RevisionAuthor = "OfficeIMO Tests" });
+
+            using (var package = WordprocessingDocument.Open(outputPath, false)) {
+                List<Paragraph> paragraphs = package.MainDocumentPart!.Document!.Body!.Elements<Paragraph>().ToList();
+                Assert.Equal(targetHeadingId, paragraphs.Single(paragraph => paragraph.InnerText == "Introduction").ParagraphProperties?.ParagraphStyleId?.Val?.Value);
+                Assert.Equal("ScopeHeading", paragraphs.Single(paragraph => paragraph.InnerText == "Scope").ParagraphProperties?.ParagraphStyleId?.Val?.Value);
+                List<Style> styles = package.MainDocumentPart.StyleDefinitionsPart!.Styles!.Elements<Style>().ToList();
+                Assert.DoesNotContain(styles, style => style.StyleId?.Value == "Ttulo1");
+                Assert.Equal(targetHeadingId, styles.Single(style => style.StyleId?.Value == "ScopeHeading").BasedOn?.Val?.Value);
+            }
+        }
+
+        [Fact]
         public void CompareStructureRedlinePutsRemovedParagraphsBeforeAContentControlThatEndsTheStory() {
             string sourcePath = Path.Combine(_directoryWithFiles, "compare_redline_trailing_control_source.docx");
             using (WordDocument document = WordDocument.Create(sourcePath)) {

@@ -153,13 +153,24 @@ namespace OfficeIMO.Word {
                 .GroupBy(style => style.Attribute(W, "styleId")!, StringComparer.Ordinal)
                 .ToDictionary(group => group.Key, group => group.First(), StringComparer.Ordinal);
 
+            // Word matches styles by name: a source style the redline lacks under its id but defines under the same name
+            // (a localized id such as "Ttulo1" for "heading 1") gives its text the redline's style of that name.
+            Dictionary<string, string> targetIdByName = targetStyles.Children(W, "style").ToList()
+                .Where(style => style.Attribute(W, "styleId") is { Length: > 0 } && StyleNameKey(style) is not null)
+                .GroupBy(style => StyleNameKey(style)!, StringComparer.Ordinal)
+                .ToDictionary(group => group.Key, group => group.First().Attribute(W, "styleId")!, StringComparer.Ordinal);
+            string? SameNamedTargetStyle(string id) =>
+                sourceById.TryGetValue(id, out OfficeXmlNode style) && StyleNameKey(style) is { } key && targetIdByName.TryGetValue(key, out string? targetId) ? targetId : null;
+
             var pending = new Queue<string>();
             IEnumerable<OfficeXmlNode> roots = new[] { targetMain.Root }
                 .Concat(StyledStoryRelationshipTypes.SelectMany(type => targetMain.Parts(type)).Select(part => part.Root));
             foreach (OfficeXmlNode root in roots) {
                 foreach (OfficeXmlNode reference in root.DescendantElements(excludeUnknownContent: false)
-                             .Where(element => element.NamespaceId == W && element.LocalName is "pStyle" or "rStyle" or "tblStyle")) {
-                    if (reference.Attribute(W, "val") is { Length: > 0 } id && !defined.Contains(id)) pending.Enqueue(id);
+                             .Where(element => element.NamespaceId == W && element.LocalName is "pStyle" or "rStyle" or "tblStyle").ToList()) {
+                    if (reference.Attribute(W, "val") is not { Length: > 0 } id || defined.Contains(id)) continue;
+                    if (SameNamedTargetStyle(id) is { } targetId) reference.SetAttribute(W, "val", targetId);
+                    else pending.Enqueue(id);
                 }
             }
             if (pending.Count == 0) return;
@@ -177,11 +188,16 @@ namespace OfficeIMO.Word {
                     if (copy.Child(W, related).Attribute(W, "val") is { Length: > 0 } relatedId && !defined.Contains(relatedId)) {
                         // A following style the source lacks too is only a hint for typing: drop it rather than name nothing.
                         if (related == "next" && !sourceById.ContainsKey(relatedId)) copy.Child(W, related).Remove();
+                        else if (SameNamedTargetStyle(relatedId) is { } targetId) copy.Child(W, related).SetAttribute(W, "val", targetId);
                         else pending.Enqueue(relatedId);
                     }
                 }
             }
         }
+
+        // A style's type and name, without case as Word reads the names of its built-in styles.
+        private static string? StyleNameKey(OfficeXmlNode style) =>
+            style.Child(W, "name").Attribute(W, "val") is { Length: > 0 } name ? (style.Attribute(W, "type") ?? "paragraph") + "\n" + name.ToLowerInvariant() : null;
 
         private static IEnumerable<string> StyleIds(OfficeXmlNode styles) =>
             styles.Children(W, "style").ToList().Select(style => style.Attribute(W, "styleId")).OfType<string>();
