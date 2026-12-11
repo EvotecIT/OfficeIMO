@@ -1,3 +1,4 @@
+using System.Globalization;
 using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.Word.OpenXml;
 
@@ -153,15 +154,96 @@ namespace OfficeIMO.Word {
                 .GroupBy(style => style.Attribute(W, "styleId")!, StringComparer.Ordinal)
                 .ToDictionary(group => group.Key, group => group.First(), StringComparer.Ordinal);
 
+            // Word matches styles by name: a source style the redline lacks under its id but defines under the same name
+            // (a localized id such as "Ttulo1" for "heading 1") gives its text the redline's style of that name.
+            Dictionary<string, string> targetIdByName = targetStyles.Children(W, "style").ToList()
+                .Where(style => style.Attribute(W, "styleId") is { Length: > 0 } && StyleNameKey(style) is not null)
+                .GroupBy(style => StyleNameKey(style)!, StringComparer.Ordinal)
+                .ToDictionary(group => group.Key, group => group.First().Attribute(W, "styleId")!, StringComparer.Ordinal);
+            string? SameNamedTargetStyle(string id) =>
+                sourceById.TryGetValue(id, out OfficeXmlNode style) && StyleNameKey(style) is { } key && targetIdByName.TryGetValue(key, out string? targetId) ? targetId : null;
+
+            // Redirecting a style can take away the list a removed paragraph had: the original's style, or one in its
+            // basedOn chain, numbered it while the edited document's style of the same name doesn't. Its effective list
+            // and level, resolved as Word does through the chain and the levels linked to its styles, are found before
+            // the redirect and pinned where the redirect happens, with the list carried; the edited document's styles
+            // are left alone.
+            var sourceLists = new WordListNumberingResolver.StyleCatalog(sourceMain, NumberingRoot(sourceMain));
+            var targetLists = new WordListNumberingResolver.StyleCatalog(targetMain, NumberingRoot(targetMain));
+            bool SourceNumbering(OfficeXmlNode paragraph, out WordListNumberingResolver.ResolvedNumbering numbering) =>
+                WordListNumberingResolver.TryResolve(paragraph, sourceLists, out numbering);
+            // Whether the edited document's styles give the paragraph the list and level it had. A paragraph or carried
+            // style that names its own list keeps it, so only its level, which may have come from the style, is compared;
+            // otherwise any numbering from the edited document's style stands.
+            bool TargetKeeps(OfficeXmlNode paragraph, bool ownList, WordListNumberingResolver.ResolvedNumbering numbering) =>
+                WordListNumberingResolver.TryResolve(paragraph, targetLists, out WordListNumberingResolver.ResolvedNumbering resolved) &&
+                (!ownList || resolved.Level == numbering.Level);
+            void PinNumbering(OfficeXmlNode properties, WordListNumberingResolver.ResolvedNumbering numbering) {
+                string numId = numbering.NumberId.ToString(CultureInfo.InvariantCulture);
+                if (!CarryNumbering(target, numId)) return;
+                properties.Child(W, "numPr").Remove();
+                OfficeXmlNode pinned = properties.CreateElement(W, "numPr");
+                pinned.Append(properties.CreateElement(W, "ilvl")).SetAttribute(W, "val", numbering.Level.ToString(CultureInfo.InvariantCulture));
+                pinned.Append(properties.CreateElement(W, "numId")).SetAttribute(W, "val", numId);
+                properties.InsertOrdered(pinned, ParagraphDefaultsOrder);
+            }
+            // A paragraph that names only a style, to resolve what that style gives.
+            OfficeXmlNode StyledParagraph(string styleId) {
+                OfficeXmlNode paragraph = targetStyles.CreateElement(W, "p");
+                paragraph.Append(targetStyles.CreateElement(W, "pPr")).Append(targetStyles.CreateElement(W, "pStyle")).SetAttribute(W, "val", styleId);
+                return paragraph;
+            }
+            // A removed paragraph whose own style is redirected.
+            void RedirectParagraphStyle(OfficeXmlNode reference, string targetId) {
+                OfficeXmlNode paragraph = reference.Parent.Parent;
+                WordListNumberingResolver.ResolvedNumbering numbering = default;
+                bool numbered = reference.Parent.Is(W, "pPr") && paragraph.Is(W, "p") && SourceNumbering(paragraph, out numbering);
+                bool ownList = reference.Parent.Child(W, "numPr").Child(W, "numId").Exists;
+                reference.SetAttribute(W, "val", targetId);
+                if (numbered && !TargetKeeps(paragraph, ownList, numbering)) PinNumbering(reference.Parent, numbering);
+            }
+            // A carried paragraph style whose base is redirected.
+            void RedirectBaseStyle(OfficeXmlNode copy, string sourceId, string targetId) {
+                // The level a style gives comes from its whole chain, a level linked to its base included, even when the
+                // style names its own list and level.
+                WordListNumberingResolver.ResolvedNumbering numbering = default;
+                bool ownList = copy.Child(W, "pPr").Child(W, "numPr").Child(W, "numId").Exists;
+                bool numbered = copy.Attribute(W, "type") is null or "paragraph" && SourceNumbering(StyledParagraph(sourceId), out numbering);
+                copy.Child(W, "basedOn").SetAttribute(W, "val", targetId);
+                // A style naming its own list takes its level from the original's chain; the edited base can't give it.
+                if (!numbered || !ownList && TargetKeeps(StyledParagraph(targetId), false, numbering)) return;
+                OfficeXmlNode properties = copy.Child(W, "pPr");
+                if (properties.IsNone) properties = copy.InsertOrdered(copy.CreateElement(W, "pPr"), WStyleView.Order);
+                PinNumbering(properties, numbering);
+            }
+
             var pending = new Queue<string>();
-            IEnumerable<OfficeXmlNode> roots = new[] { targetMain.Root }
-                .Concat(StyledStoryRelationshipTypes.SelectMany(type => targetMain.Parts(type)).Select(part => part.Root));
-            foreach (OfficeXmlNode root in roots) {
+            void CarryReferences(OfficeXmlNode root) {
                 foreach (OfficeXmlNode reference in root.DescendantElements(excludeUnknownContent: false)
-                             .Where(element => element.NamespaceId == W && element.LocalName is "pStyle" or "rStyle" or "tblStyle")) {
-                    if (reference.Attribute(W, "val") is { Length: > 0 } id && !defined.Contains(id)) pending.Enqueue(id);
+                             .Where(element => element.NamespaceId == W && element.LocalName is "pStyle" or "rStyle" or "tblStyle").ToList()) {
+                    if (reference.Attribute(W, "val") is not { Length: > 0 } id || defined.Contains(id)) continue;
+                    if (SameNamedTargetStyle(id) is { } targetId) {
+                        // A carried list's level linked to a redirected style drops the link: the removed paragraphs have
+                        // their level pinned, and linking the edited document's style would number its own paragraphs.
+                        if (reference.Parent.Is(W, "lvl")) reference.Remove();
+                        else if (reference.LocalName == "pStyle") RedirectParagraphStyle(reference, targetId);
+                        else reference.SetAttribute(W, "val", targetId);
+                    } else {
+                        pending.Enqueue(id);
+                    }
                 }
             }
+            IEnumerable<OfficeXmlNode> roots = new[] { targetMain.Root }
+                .Concat(StyledStoryRelationshipTypes.SelectMany(type => targetMain.Parts(type)).Select(part => part.Root));
+            foreach (OfficeXmlNode root in roots) CarryReferences(root);
+            // A list copied from the source names the styles its levels belong to: a carried style keeps its link, one
+            // redirected to the edited document's style loses it. The redline's own lists are left alone.
+            int carriedLists = 0;
+            void CarryListReferences() {
+                IReadOnlyList<OfficeXmlNode> lists = CarriedNumberingDefinitions(target);
+                for (; carriedLists < lists.Count; carriedLists++) CarryReferences(lists[carriedLists]);
+            }
+            CarryListReferences();
             if (pending.Count == 0) return;
 
             WordDocumentMerge.MergeOwnedNamespaces(sourceStyles, targetStyles);
@@ -177,11 +259,21 @@ namespace OfficeIMO.Word {
                     if (copy.Child(W, related).Attribute(W, "val") is { Length: > 0 } relatedId && !defined.Contains(relatedId)) {
                         // A following style the source lacks too is only a hint for typing: drop it rather than name nothing.
                         if (related == "next" && !sourceById.ContainsKey(relatedId)) copy.Child(W, related).Remove();
+                        else if (SameNamedTargetStyle(relatedId) is { } targetId) {
+                            if (related == "basedOn") RedirectBaseStyle(copy, id, targetId);
+                            else copy.Child(W, related).SetAttribute(W, "val", targetId);
+                        }
                         else pending.Enqueue(relatedId);
                     }
                 }
+                // Lists carried for this style, its own or one pinned when its base was redirected, name styles too.
+                CarryListReferences();
             }
         }
+
+        // A style's type and name, without case as Word reads the names of its built-in styles.
+        private static string? StyleNameKey(OfficeXmlNode style) =>
+            style.Child(W, "name").Attribute(W, "val") is { Length: > 0 } name ? (style.Attribute(W, "type") ?? "paragraph") + "\n" + name.ToLowerInvariant() : null;
 
         private static IEnumerable<string> StyleIds(OfficeXmlNode styles) =>
             styles.Children(W, "style").ToList().Select(style => style.Attribute(W, "styleId")).OfType<string>();

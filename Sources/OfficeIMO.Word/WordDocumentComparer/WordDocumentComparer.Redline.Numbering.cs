@@ -17,6 +17,10 @@ namespace OfficeIMO.Word {
             CarriedNumberingState.Add(tree, new CarriedNumbering(sourceNumbering, () => document.GetNumberingNode(create: true)));
         }
 
+        /// <summary>The list definitions copied into the redline from the source so far, in the order they were copied.</summary>
+        private static IReadOnlyList<OfficeXmlNode> CarriedNumberingDefinitions(WordPackageView target) =>
+            target.Main?.Root.Tree is { } tree && CarriedNumberingState.TryGetValue(tree, out CarriedNumbering? state) ? state.Definitions : Array.Empty<OfficeXmlNode>();
+
         private static void FinishCarryingNumbering(WordPackageView target) {
             if (target.Main?.Root.Tree is { } tree) CarriedNumberingState.Remove(tree);
         }
@@ -34,6 +38,8 @@ namespace OfficeIMO.Word {
             private readonly OfficeXmlNode _source;
             private readonly Func<OfficeXmlNode> _targetRoot;
             private readonly Dictionary<string, bool> _carried = new(StringComparer.Ordinal);
+
+            internal List<OfficeXmlNode> Definitions { get; } = new();
 
             internal CarriedNumbering(OfficeXmlNode source, Func<OfficeXmlNode> targetRoot) {
                 _source = source;
@@ -81,6 +87,7 @@ namespace OfficeIMO.Word {
                 }
                 OfficeXmlNode firstList = children.FirstOrDefault(child => child.Is(W, "num") || child.Is(W, "numIdMacAtCleanup"));
                 root.InsertBefore(abstractCopy, firstList);
+                Definitions.Add(abstractCopy);
 
                 OfficeXmlNode numCopy = ImportWordDiffElement(root, num);
                 numCopy.Child(W, "abstractNumId").SetAttribute(W, "val", newAbstractId);
