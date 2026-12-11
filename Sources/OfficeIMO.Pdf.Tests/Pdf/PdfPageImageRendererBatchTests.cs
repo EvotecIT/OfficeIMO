@@ -142,6 +142,27 @@ public class PdfPageImageRendererBatchTests {
     }
 
     [Fact]
+    public void RenderPages_RejectedPageDoesNotUseTheAggregateOutputBudget() {
+        byte[] pdf = PdfDocument.Create()
+            .Paragraph(paragraph => paragraph.AddText(string.Join(" ", Enumerable.Repeat("A busy first page with plenty of text.", 40))))
+            .PageBreak()
+            .Paragraph(paragraph => paragraph.AddText("Short"))
+            .ToBytes();
+        var measure = new PdfImageExportOptions { Format = OfficeImageExportFormat.Png };
+        long[] sizes = PdfDocument.Load(pdf).Render.Pages(measure).Select(static result => (long)result.Bytes!.Length).ToArray();
+        Assert.True(sizes[0] > sizes[1]);
+
+        // Page one fits the aggregate budget but not the per-page limit; once it is rejected, page two still fits.
+        IReadOnlyList<PdfPageRenderResult> results = PdfDocument.Load(pdf).Render.Pages(new PdfImageExportOptions {
+            Format = OfficeImageExportFormat.Png, MaxOutputBytes = sizes[0], MaxOutputBytesPerPage = sizes[1],
+            MaxDegreeOfParallelism = 1, ContinueOnError = true
+        });
+
+        Assert.False(results[0].Succeeded);
+        Assert.True(results[1].Succeeded);
+    }
+
+    [Fact]
     public void RenderPages_AppliesOneDeadlineToDocumentOpenAndEverySelectionOverload() {
         byte[] pdf = BuildTwoPagePdf();
         var timeout = TimeSpan.FromTicks(1);

@@ -259,7 +259,17 @@ internal static class PdfImageExportEngine {
         OfficeImageExportEncodingBudget encodingBudget,
         CancellationToken cancellationToken) {
         PdfPageRender render = RenderCore(document, pageNumber, options, initialDiagnostics, encodingBudget, cancellationToken);
-        return options.EnsureAccepted(render.ToResult(options.Format));
+        return Accept(render, options, encodingBudget);
+    }
+
+    // A rejected page gives its reserved bytes back, so with ContinueOnError it does not use up the aggregate MaxOutputBytes.
+    private static OfficeImageExportResult Accept(PdfPageRender render, PdfImageExportOptions options, OfficeImageExportEncodingBudget encodingBudget) {
+        try {
+            return options.EnsureAccepted(render.ToResult(options.Format));
+        } catch {
+            encodingBudget.Release(render.Bytes.Length);
+            throw;
+        }
     }
 
     private static (PdfPageRenderResult Result, OfficeImageExportResult? Image) RenderPageResult(
@@ -275,7 +285,7 @@ internal static class PdfImageExportEngine {
             PdfPageRender render = RenderCore(document, pageNumber, options, null, encodingBudget, cancellationToken,
                 reportCapabilityDiagnostics: found => capabilityDiagnostics = found);
             capabilityDiagnostics = render.CapabilityDiagnostics;
-            OfficeImageExportResult image = options.EnsureAccepted(render.ToResult(options.Format));
+            OfficeImageExportResult image = Accept(render, options, encodingBudget);
             timer.Stop();
             return (new PdfPageRenderResult(pageNumber, options.Format, render.Bytes, render.Width, render.Height, timer.Elapsed,
                 capabilityDiagnostics, options.MaxDiagnosticCharactersPerPage, ExportMessages(render)), image);
@@ -433,6 +443,7 @@ internal static class PdfImageExportEngine {
             }
         }
         if (bytes.LongLength > options.MaxOutputBytesPerPage) {
+            encodingBudget.Release(bytes.Length);
             throw PdfReadLimitException.Create(PdfReadLimitKind.RenderBytes, options.MaxOutputBytesPerPage, bytes.LongLength);
         }
         cancellationToken.ThrowIfCancellationRequested();

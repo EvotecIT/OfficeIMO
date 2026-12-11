@@ -258,6 +258,14 @@ public sealed class DrawingRasterLimitTests {
         Assert.Throws<OfficeImageExportLimitException>(() => drawing.ToRasterImage(new OfficeImageExportOptions {
             MaxRasterPixels = 100L, RasterOverflowBehavior = OfficeRasterOverflowBehavior.Throw
         }));
+
+        // A strict loss policy rejects the reduced pixels, as it rejects the reduced encoded image.
+        Assert.Throws<OfficeIMO.OfficeConversionException>(() => drawing.ToRasterImage(new OfficeImageExportOptions {
+            MaxRasterPixels = 100L, LossPolicy = OfficeLossPolicy.Fail
+        }));
+        Assert.Throws<OfficeIMO.OfficeConversionException>(() => drawing.ToImage(new OfficeImageExportOptions {
+            MaxRasterPixels = 100L, LossPolicy = OfficeLossPolicy.Fail
+        }));
     }
 
     [Fact]

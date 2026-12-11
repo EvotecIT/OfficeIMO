@@ -4,20 +4,30 @@ public sealed partial class OfficeDrawing {
     /// <summary>Renders the drawing to RGBA pixels, one pixel per drawing unit at the default scale of 1.</summary>
     /// <remarks>
     /// Reads the scale, output size limits, background, image codec, fonts and text shaping from <paramref name="options"/>.
-    /// Under <see cref="OfficeLossPolicy.Fail"/> an image that cannot be decoded throws instead of being omitted.
+    /// Applies the render timeout, the diagnostic policy and the loss policy like encoded output: under
+    /// <see cref="OfficeLossPolicy.Fail"/> a reduced scale or an image that cannot be decoded throws.
     /// Use <see cref="ToImage(OfficeImageExportOptions?, CancellationToken)"/> for encoded PNG, JPEG, TIFF, WebP or SVG output.
     /// </remarks>
     public OfficeRasterImage ToRasterImage(OfficeImageExportOptions? options = null, CancellationToken cancellationToken = default) {
         var effective = (options ?? new OfficeImageExportOptions()).CreateEffectiveImageExportOptions<OfficeImageExportOptions>();
-        cancellationToken.ThrowIfCancellationRequested();
-        var drawing = Clone().ApplyImageExportOptions(effective);
-        // The same planner as encoded output applies RasterOverflowBehavior, so an oversized drawing is reduced or refused alike.
-        var plan = OfficeRasterExportPlanner.Resolve(Width, Height, OfficeImageExportFormat.Png, effective, "Drawing");
-        return OfficeDrawingRasterRenderer.Render(drawing, new OfficeDrawingRasterRenderOptions {
-            Scale = plan.Limit.Scale, Background = effective.BackgroundColor, ImageCodec = effective.ImageCodec,
-            ThrowOnImageDecodeFailure = effective.LossPolicy == OfficeLossPolicy.Fail, MaximumRasterPixels = effective.MaxRasterPixels,
-            TextShapingProvider = effective.TextShapingProvider, TextShapingLanguage = effective.TextShapingLanguage,
-            CancellationToken = cancellationToken
+        return OfficeImageExportExecutionScope.Run(effective, cancellationToken, token => {
+            token.ThrowIfCancellationRequested();
+            var drawing = Clone().ApplyImageExportOptions(effective);
+            var diagnostics = new List<OfficeImageExportDiagnostic>();
+            const string source = "Drawing";
+            // The same planner as encoded output applies RasterOverflowBehavior, so an oversized drawing is reduced or refused alike.
+            var plan = OfficeRasterExportPlanner.Resolve(Width, Height, OfficeImageExportFormat.Png, effective, source);
+            if (plan.Diagnostic != null) diagnostics.Add(plan.Diagnostic);
+            var image = OfficeDrawingRasterRenderer.Render(drawing, new OfficeDrawingRasterRenderOptions {
+                Scale = plan.Limit.Scale, Background = effective.BackgroundColor,
+                ImageCodec = new OfficeRasterImageFallbackCodec(effective.ImageCodec, diagnostics, source),
+                MaximumRasterPixels = effective.MaxRasterPixels, TextShapingProvider = effective.TextShapingProvider,
+                TextShapingLanguage = effective.TextShapingLanguage, DiagnosticSink = diagnostics,
+                DiagnosticSource = source, CancellationToken = token
+            });
+            token.ThrowIfCancellationRequested();
+            effective.EnsureAccepted(source, diagnostics);
+            return image;
         });
     }
 

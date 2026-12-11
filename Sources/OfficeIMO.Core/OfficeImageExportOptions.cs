@@ -172,6 +172,12 @@ public class OfficeImageExportOptions : OfficeOutputOptions {
         return result;
     }
 
+    /// <summary>Applies the same acceptance checks to output that has no encoded result, such as raw pixels.</summary>
+    internal void EnsureAccepted(string source, IReadOnlyList<OfficeImageExportDiagnostic> diagnostics) {
+        Policy.EnsureAccepted(diagnostics);
+        if (LossPolicy == OfficeLossPolicy.Fail) OfficeImageExportEvidence.CreateReport(source, OfficeImageExportFormat.Png, diagnostics, 1).ThrowIfLoss();
+    }
+
     /// <summary>Copies the shared image-export settings to another options instance. Derived types call this from their clone.</summary>
     protected T CopyImageExportOptionsTo<T>(T target) where T : OfficeImageExportOptions {
         ArgumentNullException.ThrowIfNull(target);

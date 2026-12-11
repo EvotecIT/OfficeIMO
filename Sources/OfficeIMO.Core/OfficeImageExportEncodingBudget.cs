@@ -70,4 +70,10 @@ internal sealed class OfficeImageExportEncodingBudget {
             if (Interlocked.CompareExchange(ref _usedBytes, actual, current) == current) return;
         }
     }
+
+    /// <summary>Returns bytes reserved for output that was rejected afterwards, so later outputs can use them.</summary>
+    internal void Release(int byteCount) {
+        ArgumentOutOfRangeException.ThrowIfNegative(byteCount);
+        if (byteCount > 0) Interlocked.Add(ref _usedBytes, -byteCount);
+    }
 }
