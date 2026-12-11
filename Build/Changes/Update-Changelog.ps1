@@ -140,6 +140,8 @@ foreach ($file in Get-ChildItem -LiteralPath $ChangesDirectory -Filter '*.json' 
     $fileVersion = [string](Get-Optional $data 'version')
     if ($fileVersion -ne $file.BaseName) { $problems.Add("${where}: version must match the file name.") }
     if ([string](Get-Optional $data 'date') -notmatch '^\d{4}-\d{2}-\d{2}$') { $problems.Add("${where}: date must be yyyy-MM-dd.") }
+    $summary = Get-Optional $data 'summary'
+    if ($null -ne $summary -and ($summary -isnot [string] -or [string]::IsNullOrWhiteSpace($summary))) { $problems.Add("${where}: summary must be a non-empty string.") }
     $index = 0
     # Read the property directly: a function or if-expression would unroll the array.
     $changes = $null
@@ -190,13 +192,17 @@ $releasePath = Join-Path $ChangesDirectory "$Version.json"
 if ($Release) {
     $existing = $releases[$Version]
     $changes = [System.Collections.Generic.List[object]]::new()
-    if ($existing) { foreach ($change in @($existing.changes)) { $changes.Add($change) } }
+    # A fold that stopped before deleting every unreleased file is resumed by running it again:
+    # skip changes the release file already holds, so they aren't added twice.
+    $key = { param($change) ConvertTo-Json -Compress -Depth 10 -InputObject ([ordered]@{ kind = $change.kind; packages = @($change.packages); description = $change.description; pr = Get-Optional $change 'pr'; breaking = @(Get-Optional $change 'breaking') }) }
+    $seen = [System.Collections.Generic.HashSet[string]]::new()
+    if ($existing) { foreach ($change in @($existing.changes)) { $changes.Add($change); [void]$seen.Add((& $key $change)) } }
     foreach ($file in $unreleased) {
         $change = Get-Content -LiteralPath $file.FullName -Raw | ConvertFrom-Json -Depth 10
         $folded = [ordered]@{ kind = $change.kind; packages = @($change.packages); description = $change.description }
         if ($change.PSObject.Properties['pr']) { $folded.pr = $change.pr }
         if ($change.PSObject.Properties['breaking']) { $folded.breaking = @($change.breaking) }
-        $changes.Add($folded)
+        if ($seen.Add((& $key $change))) { $changes.Add($folded) }
     }
     $document = [ordered]@{ '$schema' = './changes.schema.json'; version = $Version; date = if ($existing) { $existing.date } else { $Date.ToString('yyyy-MM-dd') } }
     $document.tag = if ($existing -and (Get-Optional $existing 'tag')) { $existing.tag } elseif ($Tag) { $Tag } else { "OfficeIMO-v$Version" }
