@@ -99,7 +99,17 @@ foreach ($file in Get-ChildItem -LiteralPath $ChangesDirectory -Filter '*.json' 
     if ($fileVersion -ne $file.BaseName) { $problems.Add("${where}: version must match the file name.") }
     if ([string](Get-Optional $data 'date') -notmatch '^\d{4}-\d{2}-\d{2}$') { $problems.Add("${where}: date must be yyyy-MM-dd.") }
     $index = 0
-    foreach ($change in @(Get-Optional $data 'changes' | Where-Object { $null -ne $_ })) { Test-Change $change "$where change $index" $false; $index++ }
+    # Read the property directly: a function or if-expression would unroll the array.
+    $changes = $null
+    if ($data.PSObject.Properties['changes']) { $changes = $data.changes }
+    if ($changes -isnot [array]) { $problems.Add("${where}: changes must be an array.") }
+    else {
+        foreach ($change in $changes) {
+            if ($change -isnot [System.Management.Automation.PSCustomObject]) { $problems.Add("$where change ${index}: must be a change object.") }
+            else { Test-Change $change "$where change $index" $false }
+            $index++
+        }
+    }
     $releases[$file.BaseName] = $data
 }
 if ($problems.Count) { throw "The changelog has problems:`n" + ($problems -join "`n") }
