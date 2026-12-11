@@ -20,6 +20,10 @@ internal sealed class ProjectXmlSource {
     internal bool CanReplaceRecurrence(ProjectCalendarException exception) {
         if (Element(exception) is not XElement source) return true;
         if (exception.Pattern == null || LegacyCalendarMirrors.ContainsKey(exception)) return false;
+        if (!exception.PatternReplaced && exception.Owner is ProjectCalendar calendar &&
+            calendar.WeekDays.Any(day => day.Day == null && day.FromDate is DateTime date &&
+                date.Date >= exception.Pattern.Start && date.Date <= exception.Pattern.End && exception.Pattern.Matches(date)))
+            return false;
         // Project duplicates occurrences into legacy date rows. Remove only fully
         // recognized rows, never vendor extensions or a partially matched mirror set.
         bool Plain(XElement node) => node.DescendantsAndSelf().All(e =>

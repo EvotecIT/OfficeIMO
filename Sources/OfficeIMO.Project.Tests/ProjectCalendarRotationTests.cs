@@ -2,6 +2,25 @@ namespace OfficeIMO.Project.Tests;
 
 public sealed class ProjectCalendarRotationTests {
     [Theory]
+    [InlineData(0)]
+    [InlineData(1)]
+    public void IncompleteLegacyMirrorsBlockReplacementWithoutChangingTheRule(int missingIndex) {
+        var xml = System.Xml.Linq.XDocument.Load(ProjectNativeTests.Fixture("Rotation.xml", "Project2024Rotation"));
+        var ns = xml.Root!.Name.Namespace;
+        var calendar = xml.Descendants(ns + "Calendar").Single(c => (string?)c.Element(ns + "Name") == "Rotation 6");
+        calendar.Descendants(ns + "WeekDay").Where(d => (int?)d.Element(ns + "DayType") == 0).ElementAt(missingIndex).Remove();
+        using var document = ProjectDocument.Parse(xml.ToString());
+        var exception = Assert.Single(document.Calendars.Single(c => c.Name == "Rotation 6").Exceptions);
+        var replacement = exception.GetRecurrence()!;
+        replacement.Start = replacement.Start.AddDays(1);
+        replacement.DaysOfWeek[0] = DayOfWeek.Tuesday;
+        var revision = document.Revision;
+        Assert.Throws<NotSupportedException>(() => exception.SetRecurrence(replacement));
+        Assert.Equal(revision, document.Revision);
+        Assert.Equal(DayOfWeek.Monday, Assert.Single(exception.GetRecurrence()!.DaysOfWeek));
+    }
+
+    [Theory]
     [InlineData("mpp")]
     [InlineData("xml")]
     public void ShortMonthsUseTheLastDayOnlyForRulesThatRequestIt(string extension) {
@@ -186,6 +205,12 @@ public sealed class ProjectCalendarRotationTests {
         using var reopened = ProjectDocument.Load(saved);
         Assert.Equal(expected, reopened.Calendar!.AddWorkingMinutes(project.Settings.StartDate.Value, 12 * 480));
         Assert.Equal(3, Assert.Single(reopened.Calendar.Exceptions).GetRecurrence()!.Interval);
+        if (format == ProjectFileFormat.Xml) {
+            reopened.Tasks.Add("Follow-up");
+            using var edited = reopened.Clone();
+            Assert.Contains(edited.AllTasks, t => t.Name == "Follow-up");
+            Assert.Equal(3, Assert.Single(edited.Calendar!.Exceptions).GetRecurrence()!.Interval);
+        }
     }
 
     [Fact]

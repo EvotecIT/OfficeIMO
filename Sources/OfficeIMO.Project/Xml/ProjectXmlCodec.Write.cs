@@ -128,6 +128,23 @@ internal static partial class ProjectXmlCodec {
         foreach (var pair in source.Elements) {
             token.ThrowIfCancellationRequested();
             known.Add(pair.Value);
+            // Pattern fields are preserved verbatim on imported, unedited exceptions.
+            // Only recognize the selectors actually decoded for this specific rule.
+            if (pair.Key is ProjectCalendarException { Pattern: { } pattern }) {
+                void Recognize(string name) {
+                    if (pair.Value.Element(pair.Value.Name.Namespace + name) is XElement scalar) known.Add(scalar);
+                }
+                Recognize("Type");
+                Recognize("Occurrences");
+                Recognize("EnteredByOccurrences");
+                Recognize(pattern.Type is 2 or 3 ? "Month" : "Period");
+                if (pattern.Type == 6) Recognize("DaysOfWeek");
+                else if (pattern.Type is 2 or 4) Recognize("MonthDay");
+                else {
+                    Recognize("MonthItem");
+                    Recognize("MonthPosition");
+                }
+            }
             foreach (string field in source.MappedFields(pair.Key)) {
                 token.ThrowIfCancellationRequested();
                 foreach (var scalar in pair.Value.Elements(pair.Value.Name.Namespace + field)) known.Add(scalar);
