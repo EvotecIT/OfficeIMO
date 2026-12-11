@@ -188,8 +188,19 @@ public sealed class ProjectNativeAuthoringTests {
             Assert.Equal(new DateTime(2026, 10, 15, 17, 0, 0), final.Tasks.GetByUid(deploy.Uid).Finish);
             Assert.Equal(2, final.Dependencies.Count);
             Assert.Equal(1200m, Assert.Single(final.Assignments).Work?.Minutes);
-            // File metadata alone cannot prove that the loaded native file is fully modeled.
-            Assert.Contains(final.CalculateSchedule(new ProjectScheduleOptions { CalculateAssignments = true }).Report.Diagnostics,
+            var review = final.Tasks.GetByUid(phase.Uid).Children.Add("Review");
+            review.Duration = ProjectDuration.WorkingDays(1);
+            final.Dependencies.Add(final.Tasks.GetByUid(deploy.Uid), review);
+            final.Recalculate(new ProjectScheduleOptions { CalculateAssignments = true });
+            final.Save();
+            using var verified = ProjectDocument.Load(file);
+            Assert.Equal(new DateTime(2026, 10, 16, 17, 0, 0), verified.Tasks.GetByUid(review.Uid).Finish);
+
+            // The producer label survives an opaque change to the compound file.
+            var changed = File.ReadAllBytes(file);
+            changed[8] = 1;
+            using var foreign = ProjectDocument.Load(new MemoryStream(changed));
+            Assert.Contains(foreign.CalculateSchedule(new ProjectScheduleOptions { CalculateAssignments = true }).Report.Diagnostics,
                 d => d.Code == "PROJECT_NATIVE_ASSIGNMENT_PROFILE");
         } finally {
             File.Delete(file);

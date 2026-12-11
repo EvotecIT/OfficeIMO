@@ -84,9 +84,15 @@ internal sealed partial class ProjectNativeWriter {
             if (!_document.ResourceIndex.ContainsKey(0)) {
                 editor.Add(0); editor.Integer(0, 0x0c40001b, 0); editor.Integer(0, 0x0c400000, 0);
                 if (_profile != ProjectNativeProfile.Mpp8) editor.Set(0, 0x0c40012a, new byte[] { 1 });
+                if (_profile == ProjectNativeProfile.Mpp14) {
+                    Identity(editor, 0, 0x0c4002d8, NativeGuid(0, 2));
+                    Identity(editor, 0, 0x0c4002d9, Guid.Empty);
+                    SortPosition(editor, 0, 0x0c4002da, 1);
+                }
             }
         }
-        if (!_new && !_document.ResourceIndex.ContainsKey(0) && ChangedTree("/Resource[UID=0]")) {
+        if (!_document.ResourceIndex.ContainsKey(0) && (!_new && ChangedTree("/Resource[UID=0]") ||
+            _document.NativeSource?.ReproducedFromDisk == true)) {
             AddDiagnostic(ProjectDiagnostics.Create("PROJECT_NATIVE_RESERVED_RESOURCE_REQUIRED", OfficeDiagnosticSeverity.Error,
                 "The reserved native resource cannot be deleted. Keep resource UID 0 or convert to XML.", "/Resource[UID=0]"));
             HandleTree("/Resource[UID=0]");

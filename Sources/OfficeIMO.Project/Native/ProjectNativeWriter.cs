@@ -18,13 +18,14 @@ internal sealed partial class ProjectNativeWriter {
     private readonly HashSet<string> _changes = new HashSet<string>(StringComparer.Ordinal), _changedTrees = new HashSet<string>(StringComparer.Ordinal);
     private readonly Dictionary<string, List<string>> _keys = new Dictionary<string, List<string>>(StringComparer.Ordinal);
     private readonly List<OfficeDiagnostic> _diagnostics = new List<OfficeDiagnostic>();
-    private readonly bool _new;
+    private readonly bool _new, _checkingReproduction;
     private readonly ProjectNativeProfile _profile;
     private readonly bool _structureChanged, _scheduleChanged, _projectNameChanged, _projectGuidChanged, _taskGuidsChanged, _resourceGuidsChanged, _calendarGuidsChanged, _calendarBindingsChanged;
 
-    private ProjectNativeWriter(ProjectDocument document, ProjectSaveOptions options, CancellationToken token) {
+    private ProjectNativeWriter(ProjectDocument document, ProjectSaveOptions options, CancellationToken token, bool checkingReproduction = false) {
+        _checkingReproduction = checkingReproduction;
         _document = document; _options = options; _token = token; _profile = ProjectNativeProfile.ForFormat(options.Format);
-        _new = document.NativeSource == null || document.NativeInfo!.Profile != _profile || document.NativeSource.CanRebuildFromModel;
+        _new = checkingReproduction || document.NativeSource == null || document.NativeInfo!.Profile != _profile || document.NativeSource.CanRecalculate;
         _current = ProjectModelSnapshot.Capture(document, token);
         _original = _new ? new Dictionary<string, object?>() : document.NativeSource!.Snapshot;
         foreach (string key in _current.Keys.Concat(_original.Keys.Where(k => !_current.ContainsKey(k)))) {
@@ -65,6 +66,29 @@ internal sealed partial class ProjectNativeWriter {
             _file = file;
         }
         _properties = ProjectNativeProperties.Read(_file.Streams[_profile.Properties], token, _profile == ProjectNativeProfile.Mpp8);
+    }
+
+    // The marker is only a prefilter. Rebuild independently and compare every byte,
+    // including unused space, before permitting structural edits on reopened plans.
+    internal static bool ReproducesFlatPlan(ProjectDocument document, CancellationToken token) {
+        var source = document.NativeSource!;
+        if (!source.CreatedByOfficeIMO || source.Info.IsTemplate || source.Bytes.Length > 4 * 1024 * 1024 ||
+            !source.HasSyntheticSummary || document.Assignments.Count == 0 ||
+            document.Assignments.Any(a => a.TimephasedData.Count != 1 || a.TimephasedData[0].Type != 1 ||
+                a.ActualWork?.Minutes > 0) || document.ReadDiagnostics.Any(d => d.LossKind != OfficeConversionLossKind.None)) return false;
+        try {
+            var options = new ProjectSaveOptions { Format = ProjectFileFormat.Mpp14, MaxOutputBytes = source.Bytes.Length };
+            var writer = new ProjectNativeWriter(document, options, token, checkingReproduction: true);
+            writer.Build();
+            var report = new ProjectReport(document.Revision, writer._diagnostics);
+            if (report.HasLoss || report.HasErrors) return false;
+            var bytes = OfficeCompoundFileWriter.Rewrite(writer._file, writer._replacements,
+                maxOutputBytes: options.MaxOutputBytes, cancellationToken: token);
+            return source.Bytes.SequenceEqual(bytes);
+        } catch (Exception ex) when (ex is InvalidDataException or InvalidOperationException or ArgumentException or OverflowException or NotSupportedException) {
+            // Readable files outside the writer profile still support preservation.
+            return false;
+        }
     }
 
     internal static (ProjectReport Report, byte[]? Bytes) Plan(ProjectDocument document, ProjectSaveOptions options, bool serialize, CancellationToken token,
@@ -129,7 +153,8 @@ internal sealed partial class ProjectNativeWriter {
         if (!_new && !wroteQualifiedLagUpdate && StructureChanged) Loss("PROJECT_NATIVE_STRUCTURAL_OPAQUE", "Structural edits retain opaque presentation, calculation, and auxiliary records. References inside those records are not remapped.", "/");
         if (!_new && !wroteQualifiedLagUpdate && ScheduleChanged) Loss("PROJECT_NATIVE_STORED_TOTALS", "Mapped schedule edits retain producer work/cost curves and calculated totals. Recalculate and verify them in Project.", "/");
         if (!_new && _document.NativeInfo!.HasSignatureStorage) Loss("PROJECT_NATIVE_SIGNATURE_INVALIDATED", "Changing signed native content invalidates its existing signature; the signature is not renewed.", "/");
-        if (_new && _document.NativeSource is { CanRebuildFromModel: false })
+        if (_new && !_checkingReproduction && _document.NativeSource is { CanRebuildFromModel: false } source &&
+            (!source.ReproducedFromDisk || _options.Format != ProjectFileFormat.Mpp14))
             Omission("PROJECT_NATIVE_GENERATION_LOSS", "Conversion creates the selected native generation from modeled values. Unmodeled source records, presentation, macros, signatures, and embedded content are omitted.", "/");
         if (_new && _document.Source != null && _document.ReadDiagnostics.Any(d => d.LossKind != OfficeConversionLossKind.None || d.Code.Contains("PRESERVED")))
             Omission("PROJECT_XML_EXTENSION_LOSS", "XML extension content has no native representation and is omitted.", "/");

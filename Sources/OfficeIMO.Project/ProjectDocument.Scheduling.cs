@@ -38,7 +38,7 @@ public sealed partial class ProjectDocument {
         using (BeginUpdate()) {
             if (result.CalculatedAssignments) {
                 Settings.ExternallyEdited = false;
-                if (HasAuthoredModel) ApplyAuthoredDefaults();
+                if (HasAuthoredModel || NativeSource?.ReproducedFromDisk == true) ApplyAuthoredDefaults();
             }
             if (!Settings.ScheduleFromStart.HasValue) Settings.ScheduleFromStart = true;
             foreach (var item in result.Tasks) {
