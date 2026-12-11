@@ -29,6 +29,41 @@ public sealed class ReaderOdtCellOrderTests {
     }
 
     [Fact]
+    public void CellAllowanceCountsNormalizedText() {
+        var document = OdtDocument.Create();
+        document.AddTable(1, 1).Cell(0, 0).Text = "placeholder";
+        var paragraph = document.Package.GetXml("content.xml").Descendants(OdfNamespaces.Text + "p").Single();
+        var options = new ReaderOpenDocumentOptions { MaxExtractedCharacters = 3 };
+        paragraph.Value = "  a  b  ";
+        Assert.Equal("a b", document.ReadDocument(formatOptions: options).Tables.Single().Rows.Single().Single());
+        paragraph.Value = "a bc";
+        var error = Assert.Throws<ReaderResourceLimitException>(() => document.ReadDocument(formatOptions: options));
+        Assert.Equal("OpenDocument.MaxExtractedCharacters", error.LimitName);
+    }
+
+    [Fact]
+    public void BodyAndHeaderSharePaddedCellAllowance() {
+        var document = OdtDocument.Create();
+        document.AddTable(1, 1).Cell(0, 0).Text = "first";
+        var table = OdfNamespaces.Table;
+        var body = document.Package.GetXml("content.xml").Descendants(table + "table").Single();
+        body.Descendants(table + "table-cell").Single().SetAttributeValue(table + "number-columns-repeated", 250);
+        body.Add(new XElement(table + "table-row", new XAttribute(table + "number-rows-repeated", 199),
+            new XElement(table + "table-cell", new XElement(OdfNamespaces.Text + "p", "last"))));
+        document.PageLayout.Header.AddParagraph("Header");
+        var header = new XElement(body);
+        document.Package.GetXml("styles.xml").Descendants(OdfNamespaces.Style + "header").Single().Add(header);
+        var options = new ReaderOptions { MaxChars = 1000000 };
+        var result = document.ReadDocument(options: options);
+        Assert.Equal("last", result.Tables.Last().Rows.Last().First());
+        Assert.Equal(string.Empty, result.Tables.Last().Rows.Last().Last());
+
+        header.Descendants(table + "table-cell").First().SetAttributeValue(table + "number-columns-repeated", 251);
+        var error = Assert.Throws<ReaderResourceLimitException>(() => document.ReadDocument(options: options));
+        Assert.Equal("OpenDocument.MaxTableCells", error.LimitName);
+    }
+
+    [Fact]
     public void MixedCellKeepsOrderAndNestedRowBoundaries() {
         var reader = new OfficeDocumentReaderBuilder().AddOpenDocumentHandler().Build();
         var chunk = Assert.Single(reader.Enumerate(MixedCell(2), "mixed.odt"));

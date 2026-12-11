@@ -43,7 +43,7 @@ internal static partial class OpenDocumentReaderAdapter {
                     else output!.Append(_budget.ReadParagraph(paragraph, ref _remainingInCell));
                 } else if (block.Table is OdtTable table) {
                     if (depth >= MaximumDepth) throw new ReaderResourceLimitException("OpenDocument.MaxTableDepth", MaximumDepth);
-                    var rows = table.Rows;
+                    var rows = table.ReadRows(MaximumTableColumns);
                     RowsTruncated |= rows.Count > _maximumRows;
                     int count = Math.Min(rows.Count, _maximumRows);
                     if (count == 0) _budget.ReserveTableCells(1);
@@ -53,10 +53,10 @@ internal static partial class OpenDocumentReaderAdapter {
                         _token.ThrowIfCancellationRequested();
                         if (rowIndex++ != 0) Append("\n");
                         var cells = row.Cells;
-                        ColumnsTruncated |= cells.Count > MaximumTableColumns;
-                        _budget.ReserveTableCells(Math.Max(1, Math.Min(cells.Count, MaximumTableColumns)));
+                        ColumnsTruncated |= row.Truncated;
+                        _budget.ReserveTableCells(Math.Max(1, cells.Count));
                         int column = 0;
-                        foreach (var nested in cells.Take(MaximumTableColumns)) {
+                        foreach (var nested in cells) {
                             if (column++ != 0) Append("\t");
                             Visit(nested, depth + 1, output, visitor);
                         }

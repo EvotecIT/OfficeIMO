@@ -4,7 +4,8 @@ namespace OfficeIMO.Reader.OpenDocument;
 
 internal static partial class OpenDocumentReaderAdapter {
     private static void ProjectTextRich(OdtDocument document, string path, ReaderOptions options,
-        OpenDocumentRichResources resources, OpenDocumentRichBlocks blocks, OfficeDocumentReadResult result, CancellationToken token) {
+        OpenDocumentRichResources resources, OpenDocumentRichBlocks blocks, OfficeDocumentReadResult result, ProjectionBudget budget, CancellationToken token) {
+        // The metadata pass revisits materialized cells without charging them twice.
         var resourceBudget = new ProjectionBudget(Math.Max(1, blocks.RemainingCharacters));
         ProjectStory(document.ContentBlocks, "body", null, false);
         foreach (OdtHeaderFooter story in document.HeaderFooters) {
@@ -22,8 +23,9 @@ internal static partial class OpenDocumentReaderAdapter {
                 else if (block.Table != null) {
                     int maxRows = options.MaxTableRows > 0 ? options.MaxTableRows : 200;
                     if (retainText) {
+                        budget.LimitRemainingCharacters(blocks.RemainingCharacters);
                         ReaderChunk table = BuildTableChunk(block.Table, path, location.SourceBlockIndex!.Value, options,
-                            new ProjectionBudget(Math.Max(1, blocks.RemainingCharacters)), token);
+                            budget, token);
                         foreach (ReaderTable value in table.Tables!) value.Location = location;
                         result.Tables = result.Tables.Concat(table.Tables!).ToArray();
                         blocks.Add(table.Text, "table", location);
@@ -31,11 +33,11 @@ internal static partial class OpenDocumentReaderAdapter {
                             resources.AddDiagnostic("ODF_STORY_TABLE_BOUNDED", warning, location);
                     }
                     var projection = new OdtCellProjection(resourceBudget, maxRows, token);
-                    foreach (OdtTableRow row in block.Table.Rows.Take(maxRows)) {
+                    foreach (var row in block.Table.ReadRows(MaximumTableColumns).Take(maxRows)) {
                         token.ThrowIfCancellationRequested();
                         var cells = row.Cells;
-                        resourceBudget.ReserveTableCells(Math.Max(1, Math.Min(cells.Count, MaximumTableColumns)));
-                        foreach (OdtTableCell cell in cells.Take(MaximumTableColumns))
+                        resourceBudget.ReserveTableCells(Math.Max(1, cells.Count));
+                        foreach (OdtTableCell cell in cells)
                             projection.VisitParagraphs(cell, paragraph => ProjectParagraph(paragraph, location, false));
                     }
                 }

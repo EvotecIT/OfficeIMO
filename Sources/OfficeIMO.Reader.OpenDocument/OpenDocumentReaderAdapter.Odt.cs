@@ -43,21 +43,21 @@ internal static partial class OpenDocumentReaderAdapter {
 
     private static ReaderChunk BuildTableChunk(OdtTable table, string sourceName, int blockIndex, ReaderOptions options, ProjectionBudget budget,
         CancellationToken cancellationToken) {
-        IReadOnlyList<OdtTableRow> rows = table.Rows;
+        var rows = table.ReadRows(MaximumTableColumns);
         int maximumRows = options.MaxTableRows > 0 ? options.MaxTableRows : 200;
         int count = Math.Min(maximumRows, rows.Count);
         budget.CheckTableCells(count);
         var selectedRows = new List<IReadOnlyList<OdtTableCell>>(count);
-        int width = 1;
+        int columnCount = 0;
+        bool columnsTruncated = false;
         foreach (var row in rows.Take(count)) {
             cancellationToken.ThrowIfCancellationRequested();
-            var cells = row.Cells;
-            width = Math.Max(width, Math.Min(cells.Count, MaximumTableColumns));
-            budget.CheckTableCells(count * width);
-            selectedRows.Add(cells);
+            columnsTruncated |= row.Truncated;
+            columnCount = Math.Max(columnCount, row.Cells.Count);
+            budget.CheckTableCells(count * columnCount);
+            selectedRows.Add(row.Cells);
         }
-        int columnCount = Math.Min(MaximumTableColumns, selectedRows.Select(cells => cells.Count).DefaultIfEmpty().Max());
-        budget.ReserveTableCells(checked(count * Math.Max(1, columnCount)));
+        budget.ReserveTableCells(count * Math.Max(1, columnCount));
         var projection = new OdtCellProjection(budget, maximumRows, cancellationToken);
         string[] columns = Enumerable.Range(1, columnCount).Select(index => "Column " + index.ToString(CultureInfo.InvariantCulture)).ToArray();
         var values = new List<IReadOnlyList<string>>(count);
@@ -65,12 +65,12 @@ internal static partial class OpenDocumentReaderAdapter {
             cancellationToken.ThrowIfCancellationRequested();
             var row = new string[columnCount];
             int column = 0;
-            foreach (var cell in cells.Take(columnCount)) row[column++] = projection.Read(cell);
+            foreach (var cell in cells) row[column++] = projection.Read(cell);
             while (column < columnCount) row[column++] = string.Empty;
             values.Add(row);
         }
         bool rowsTruncated = rows.Count > maximumRows || projection.RowsTruncated;
-        bool columnsTruncated = selectedRows.Any(cells => cells.Count > MaximumTableColumns) || projection.ColumnsTruncated;
+        columnsTruncated |= projection.ColumnsTruncated;
         var readerTable = new ReaderTable {
             Title = table.Name,
             Kind = "odt-table",

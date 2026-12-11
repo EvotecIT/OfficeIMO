@@ -87,8 +87,9 @@ internal static partial class OpenDocumentReaderAdapter {
     }
 
     private static IEnumerable<ReaderChunk> ReadDocument(OdfDocument document, string sourceName, ReaderOptions options, ReaderOpenDocumentOptions formatOptions,
-        CancellationToken cancellationToken) {
-        foreach (ReaderChunk source in ReadUnboundedDocument(document, sourceName, options, formatOptions, new ProjectionBudget(formatOptions.MaxExtractedCharacters), cancellationToken)) {
+        CancellationToken cancellationToken, ProjectionBudget? budget = null) {
+        budget ??= new ProjectionBudget(formatOptions.MaxExtractedCharacters);
+        foreach (ReaderChunk source in ReadUnboundedDocument(document, sourceName, options, formatOptions, budget, cancellationToken)) {
             int limit = options.MaxChars > 0 ? options.MaxChars : 8000;
             if (Math.Max(source.Text?.Length ?? 0, source.Markdown?.Length ?? 0) <= limit) {
                 yield return source;
@@ -128,18 +129,12 @@ internal static partial class OpenDocumentReaderAdapter {
             if (maximum < 1) throw new ArgumentOutOfRangeException(nameof(ReaderOpenDocumentOptions.MaxExtractedCharacters));
             _remaining = _maximum = maximum;
         }
+
+        internal void LimitRemainingCharacters(long remaining) => _remaining = Math.Min(_remaining, remaining);
+
         internal string ReadParagraph(OdtParagraph paragraph, ref int remainingInCell) {
-            int available = (int)Math.Min(_remaining, remainingInCell);
-            int remaining = available;
-            try {
-                string text = OdfTextCodec.Read(paragraph.Element, ref remaining);
-                remainingInCell -= available - remaining;
-                return Read(text);
-            } catch (OfficeInspectionResourceLimitException ex) when (ex.LimitName == nameof(OdfTextCodec.MaximumDecodedCharacters)) {
-                if (_remaining < remainingInCell)
-                    throw new ReaderResourceLimitException("OpenDocument.MaxExtractedCharacters", _maximum, ex);
-                throw OdfTextCodec.Limit(nameof(OdfTextCodec.MaximumDecodedCharacters), OdfTextCodec.MaximumDecodedCharacters);
-            }
+            // The native ceiling counts source characters, including collapsible whitespace.
+            return Read(OdfTextCodec.Read(paragraph.Element, ref remainingInCell));
         }
 
         internal string Read(string text) {
