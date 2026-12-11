@@ -172,7 +172,12 @@ namespace OfficeIMO.Word {
             var targetLists = new WordListNumberingResolver.StyleCatalog(targetMain, NumberingRoot(targetMain));
             bool SourceNumbering(OfficeXmlNode paragraph, out WordListNumberingResolver.ResolvedNumbering numbering) =>
                 WordListNumberingResolver.TryResolve(paragraph, sourceLists, out numbering);
-            bool TargetNumbers(OfficeXmlNode paragraph) => WordListNumberingResolver.TryResolve(paragraph, targetLists, out _);
+            // Whether the edited document's styles give the paragraph the list and level it had. A paragraph or carried
+            // style that names its own list keeps it, so only its level, which may have come from the style, is compared;
+            // otherwise any numbering from the edited document's style stands.
+            bool TargetKeeps(OfficeXmlNode paragraph, bool ownList, WordListNumberingResolver.ResolvedNumbering numbering) =>
+                WordListNumberingResolver.TryResolve(paragraph, targetLists, out WordListNumberingResolver.ResolvedNumbering resolved) &&
+                (!ownList || resolved.Level == numbering.Level);
             void PinNumbering(OfficeXmlNode properties, WordListNumberingResolver.ResolvedNumbering numbering) {
                 string numId = numbering.NumberId.ToString(CultureInfo.InvariantCulture);
                 if (!CarryNumbering(target, numId)) return;
@@ -193,16 +198,20 @@ namespace OfficeIMO.Word {
                 OfficeXmlNode paragraph = reference.Parent.Parent;
                 WordListNumberingResolver.ResolvedNumbering numbering = default;
                 bool numbered = reference.Parent.Is(W, "pPr") && paragraph.Is(W, "p") && SourceNumbering(paragraph, out numbering);
+                bool ownList = reference.Parent.Child(W, "numPr").Child(W, "numId").Exists;
                 reference.SetAttribute(W, "val", targetId);
-                if (numbered && !TargetNumbers(paragraph)) PinNumbering(reference.Parent, numbering);
+                if (numbered && !TargetKeeps(paragraph, ownList, numbering)) PinNumbering(reference.Parent, numbering);
             }
             // A carried paragraph style whose base is redirected.
             void RedirectBaseStyle(OfficeXmlNode copy, string sourceId, string targetId) {
                 WordListNumberingResolver.ResolvedNumbering numbering = default;
-                bool numbered = copy.Attribute(W, "type") is null or "paragraph" && !copy.Child(W, "pPr").Child(W, "numPr").Child(W, "numId").Exists &&
+                OfficeXmlNode own = copy.Child(W, "pPr").Child(W, "numPr");
+                bool ownList = own.Child(W, "numId").Exists;
+                bool numbered = copy.Attribute(W, "type") is null or "paragraph" && !(ownList && own.Child(W, "ilvl").Exists) &&
                     SourceNumbering(StyledParagraph(sourceId), out numbering);
                 copy.Child(W, "basedOn").SetAttribute(W, "val", targetId);
-                if (!numbered || TargetNumbers(StyledParagraph(targetId))) return;
+                // A style naming its own list takes its level from the original's chain; the edited base can't give it.
+                if (!numbered || !ownList && TargetKeeps(StyledParagraph(targetId), false, numbering)) return;
                 OfficeXmlNode properties = copy.Child(W, "pPr");
                 if (properties.IsNone) properties = copy.InsertOrdered(copy.CreateElement(W, "pPr"), WStyleView.Order);
                 PinNumbering(properties, numbering);

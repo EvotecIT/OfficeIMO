@@ -2080,6 +2080,9 @@ namespace OfficeIMO.Tests {
         [InlineData("inherited")]
         // or is the base of the removed paragraph's own style, which the edited document lacks.
         [InlineData("carriedBase")]
+        // The removed paragraph, or its carried style, names list 7 itself and takes level 2 from the localized heading.
+        [InlineData("ownList")]
+        [InlineData("carriedBaseOwnList")]
         public void CompareStructureRedlineKeepsTheListNumberARemovedParagraphHadFromALocalizedStyle(string form) {
             // The edited document's "heading 1" isn't numbered.
             string sourcePath = Path.Combine(_directoryWithFiles, "compare_redline_localized_style_list_" + form + "_source.docx");
@@ -2111,10 +2114,13 @@ namespace OfficeIMO.Tests {
                     heading.Append(Numbered(form == "linkedLevel" ? 0 : 2));
                 }
                 styles.Append(heading);
-                styles.Append(new Style(new StyleName { Val = "Scope Heading" }, new BasedOn { Val = "Ttulo1" }) { Type = StyleValues.Paragraph, StyleId = "ScopeHeading" });
+                var scope = new Style(new StyleName { Val = "Scope Heading" }, new BasedOn { Val = "Ttulo1" }) { Type = StyleValues.Paragraph, StyleId = "ScopeHeading" };
+                if (form == "carriedBaseOwnList") scope.Append(new StyleParagraphProperties(new NumberingProperties(new NumberingId { Val = 7 })));
+                styles.Append(scope);
                 styles.Save();
-                package.MainDocumentPart.Document!.Body!.Elements<Paragraph>().First().ParagraphProperties =
-                    new ParagraphProperties(new ParagraphStyleId { Val = form == "carriedBase" ? "ScopeHeading" : "Ttulo1" });
+                var properties = new ParagraphProperties(new ParagraphStyleId { Val = form.StartsWith("carriedBase", StringComparison.Ordinal) ? "ScopeHeading" : "Ttulo1" });
+                if (form == "ownList") properties.Append(new NumberingProperties(new NumberingId { Val = 7 }));
+                package.MainDocumentPart.Document!.Body!.Elements<Paragraph>().First().ParagraphProperties = properties;
             }
 
             string targetPath = Path.Combine(_directoryWithFiles, "compare_redline_localized_style_list_" + form + "_target.docx");
@@ -2144,7 +2150,7 @@ namespace OfficeIMO.Tests {
             Paragraph introduction = redline.MainDocumentPart!.Document!.Body!.Elements<Paragraph>().Single(paragraph => paragraph.InnerText == "Introduction");
             List<Style> redlineStyles = redline.MainDocumentPart.StyleDefinitionsPart!.Styles!.Elements<Style>().ToList();
             NumberingProperties? numbering;
-            if (form == "carriedBase") {
+            if (form.StartsWith("carriedBase", StringComparison.Ordinal)) {
                 Assert.Equal("ScopeHeading", introduction.ParagraphProperties!.ParagraphStyleId!.Val!.Value);
                 Style scope = redlineStyles.Single(style => style.StyleId?.Value == "ScopeHeading");
                 Assert.Equal(targetHeadingId, scope.BasedOn!.Val!.Value);
