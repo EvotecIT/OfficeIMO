@@ -137,7 +137,7 @@ namespace OfficeIMO.Word {
                 deletedParagraphCopies.TryGetValue(sourceParagraph, out OfficeXmlNode copy) ? copy
                 : sourceByParagraph.TryGetValue(sourceParagraph, out RedlineParagraphEntry? entry) && MatchedTarget(entry) is { } matched ? matched.Paragraph
                 : default;
-            ApplyContentControlFindings(source, target, result, options, targetOwnControls);
+            ApplyContentControlFindings(source, target, result, options, targetOwnControls, TargetForSourceParagraph);
             ApplyImageFindings(source, target, result, options, targetOwnRemovals, deletedParagraphCopies);
 
             ApplyTableCellFindings(source, target, result, options);
@@ -243,14 +243,18 @@ namespace OfficeIMO.Word {
             }
         }
 
+        private static IEnumerable<WordComparisonFinding> OrderedTableFindings(WordComparisonResult result, WordComparisonScope scope) =>
+            result.Findings.Where(item => item.Scope == scope)
+                .OrderBy(item => item.ChangeKind == WordComparisonChangeKind.Deleted ? item.SourceIndex ?? int.MaxValue : -1);
+
         private static void ApplyTableCellFindings(WordPackageView sourceDocument, WordPackageView targetDocument, WordComparisonResult result, WordComparisonOptions options) {
             List<RedlineTableEntry> sourceTables = GetRedlineTableEntries(sourceDocument);
             List<RedlineTableEntry> targetTables = GetRedlineTableEntries(targetDocument);
             HashSet<string> nestedTableParentCellKeys = GetNestedTableParentCellKeys(sourceTables, targetTables, result, options);
             var rewrittenCells = new HashSet<string>(StringComparer.Ordinal);
-            foreach (WordComparisonFinding finding in result.Findings) {
+            // Resolve target indices before deleted cells shift them.
+            foreach (WordComparisonFinding finding in OrderedTableFindings(result, WordComparisonScope.TableCell)) {
                 if (!ShouldTrackFinding(finding, options) ||
-                    finding.Scope != WordComparisonScope.TableCell ||
                     !TryParseTableCellLocation(finding.Location, out int tableIndex, out int rowIndex, out int cellIndex) ||
                     tableIndex < 0 ||
                     tableIndex >= targetTables.Count ||
@@ -298,7 +302,7 @@ namespace OfficeIMO.Word {
                             }
 
                             List<OfficeXmlNode> targetRows = ChildrenW(targetTable.Table, "tr");
-                            int targetRowIndex = FindTargetRowIndexForDeletedCell(sourceRows[rowIndex], targetRows, rowIndex);
+                            int targetRowIndex = FindTargetRowIndexForDeletedCell(result, tableIndex, rowIndex);
                             if (targetRowIndex < 0 || targetRowIndex >= targetRows.Count) {
                                 break;
                             }
@@ -356,25 +360,22 @@ namespace OfficeIMO.Word {
             return textMatch ?? ordinalMatch;
         }
 
-        private static int FindTargetRowIndexForDeletedCell(OfficeXmlNode sourceRow, IReadOnlyList<OfficeXmlNode> targetRows, int sourceRowIndex) {
-            if (targetRows.Count == 0) {
-                return -1;
+        // A cell deletion names the source row. Skip removed rows in the source and new rows in
+        // the target to locate its partner, even when none of the other cells kept their text.
+        private static int FindTargetRowIndexForDeletedCell(WordComparisonResult result, int tableIndex, int sourceRowIndex) {
+            int target = sourceRowIndex;
+            var inserted = new SortedSet<int>();
+            foreach (WordComparisonFinding finding in result.Findings) {
+                if (finding.Scope != WordComparisonScope.TableRow ||
+                    !TryParseTableRowLocation(finding.Location, out int table, out int row) || table != tableIndex) continue;
+                if (finding.ChangeKind == WordComparisonChangeKind.Inserted) inserted.Add(row);
+                if (finding.ChangeKind == WordComparisonChangeKind.Deleted && row < sourceRowIndex) target--;
             }
-
-            string sourceText = GetOpenXmlRowText(sourceRow);
-            int bestIndex = -1;
-            double bestSimilarity = double.MinValue;
-            for (int index = 0; index < targetRows.Count; index++) {
-                double similarity = GetTextSimilarity(sourceText, GetOpenXmlRowText(targetRows[index]));
-                if (similarity > bestSimilarity) {
-                    bestSimilarity = similarity;
-                    bestIndex = index;
-                }
+            foreach (int row in inserted) {
+                if (row > target) break;
+                target++;
             }
-
-            return bestIndex >= 0
-                ? bestIndex
-                : Math.Max(0, Math.Min(sourceRowIndex, targetRows.Count - 1));
+            return target;
         }
 
         private static HashSet<string> GetNestedTableParentCellKeys(IReadOnlyList<RedlineTableEntry> sourceTables, IReadOnlyList<RedlineTableEntry> targetTables, WordComparisonResult result, WordComparisonOptions options) {
@@ -402,19 +403,17 @@ namespace OfficeIMO.Word {
         private static void ApplyTableRowFindings(WordPackageView sourceDocument, WordPackageView targetDocument, WordComparisonResult result, WordComparisonOptions options) {
             List<RedlineTableEntry> sourceTables = GetRedlineTableEntries(sourceDocument);
             List<RedlineTableEntry> targetTables = GetRedlineTableEntries(targetDocument);
-            var rewrittenRows = new HashSet<string>(StringComparer.Ordinal);
+            var rewrittenRows = new HashSet<(int Table, int Row, WordComparisonChangeKind Kind)>();
 
-            foreach (WordComparisonFinding finding in result.Findings) {
+            // Insertions use target indices. Mark them before placing any deleted rows, which shift those indices.
+            foreach (WordComparisonFinding finding in OrderedTableFindings(result, WordComparisonScope.TableRow)) {
                 if (!ShouldTrackFinding(finding, options) ||
-                    finding.Scope != WordComparisonScope.TableRow ||
                     !TryParseTableRowLocation(finding.Location, out int tableIndex, out int rowIndex) ||
-                    tableIndex < 0 ||
-                    !HasTrackedText(finding)) {
+                    tableIndex < 0) {
                     continue;
                 }
 
-                string rowKey = tableIndex.ToString(System.Globalization.CultureInfo.InvariantCulture) + "/" +
-                                rowIndex.ToString(System.Globalization.CultureInfo.InvariantCulture);
+                var rowKey = (tableIndex, rowIndex, finding.ChangeKind);
                 if (rewrittenRows.Contains(rowKey)) {
                     continue;
                 }
@@ -446,7 +445,13 @@ namespace OfficeIMO.Word {
                             List<OfficeXmlNode> sourceRows = ChildrenW(sourceTable.Table, "tr");
                             if (rowIndex >= 0 && rowIndex < sourceRows.Count) {
                                 List<OfficeXmlNode> targetRows = ChildrenW(targetTables[tableIndex].Table, "tr");
-                                int targetRowIndex = FindTargetGapByNeighborIdentity(sourceRows, targetRows, rowIndex, GetOpenXmlRowText, GetOpenXmlRowText);
+                                // Earlier deletions are already in source order. New rows don't occupy a source slot.
+                                int targetRowIndex = 0;
+                                int remaining = rowIndex;
+                                while (targetRowIndex < targetRows.Count && remaining > 0) {
+                                    if (!targetRows[targetRowIndex].Child(W, "trPr").Child(W, "ins").Exists) remaining--;
+                                    targetRowIndex++;
+                                }
                                 InsertDeletedRow(targetTables[tableIndex].Table, sourceRows[rowIndex], targetRowIndex, options);
                                 rewrittenRows.Add(rowKey);
                             }

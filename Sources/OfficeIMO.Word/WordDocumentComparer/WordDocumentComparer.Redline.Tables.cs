@@ -13,6 +13,15 @@ namespace OfficeIMO.Word {
                     deletedSourceTables.Add(sourceTables[deletedIndex].Table);
                 }
             }
+            var insertedTables = GetInsertedRedlineTables(targetTables, result);
+            // A whole outer table carries its nested tables in their original cells.
+            static bool CoveredByOuterTable(OfficeXmlNode table, HashSet<OfficeXmlNode> changed) {
+                for (OfficeXmlNode node = table.Parent; node.Exists; node = node.Parent) {
+                    if (node.Is(W, "tbl") && changed.Contains(node) && !IsNestedTable(node) && CanRebuildDeletedRows(node)) return true;
+                }
+                return false;
+            }
+
             var paragraphAnchors = new DeletedTableParagraphAnchors(targetForSourceParagraph, deletedSourceTables);
             var rewrittenSourceTables = new HashSet<string>(StringComparer.Ordinal);
             var rewrittenTargetTables = new HashSet<string>(StringComparer.Ordinal);
@@ -24,8 +33,7 @@ namespace OfficeIMO.Word {
                 if (!ShouldTrackFinding(finding, options) ||
                     finding.Scope != WordComparisonScope.Table ||
                     !TryParseTableLocation(finding.Location, out int tableIndex) ||
-                    tableIndex < 0 ||
-                    !HasTrackedText(finding)) {
+                    tableIndex < 0) {
                     continue;
                 }
 
@@ -38,6 +46,9 @@ namespace OfficeIMO.Word {
                             }
 
                             OfficeXmlNode insertedTable = targetTables[tableIndex].Table;
+                            // The outer table's text excludes its nested tables.
+                            if (!HasTrackedText(finding) && !HasDescendant(insertedTable, W, "tbl")) break;
+                            if (CoveredByOuterTable(insertedTable, insertedTables)) break;
                             if (!IsNestedTable(insertedTable) && CanRebuildDeletedRows(insertedTable)) {
                                 TrackInsertedRows(ChildrenW(insertedTable, "tr"), options);
                             } else {
@@ -50,9 +61,11 @@ namespace OfficeIMO.Word {
                         break;
                     case WordComparisonChangeKind.Deleted:
                         if (tableIndex < sourceTables.Count) {
+                            if (!HasTrackedText(finding) && !HasDescendant(sourceTables[tableIndex].Table, W, "tbl")) break;
                             string sourceKey = CreateRedlineTableRewriteKey(sourceTables[tableIndex]);
                             // A table of a removed block content control comes back with the control's own content.
-                            if (rewrittenSourceTables.Contains(sourceKey) || RedlineStories.Active?.IsInDeletedBlockControl(sourceTables[tableIndex].Table) == true) {
+                            if (CoveredByOuterTable(sourceTables[tableIndex].Table, deletedSourceTables) ||
+                                rewrittenSourceTables.Contains(sourceKey) || RedlineStories.Active?.IsInDeletedBlockControl(sourceTables[tableIndex].Table) == true) {
                                 break;
                             }
 
@@ -189,11 +202,12 @@ namespace OfficeIMO.Word {
         /// </summary>
         private static bool CanRebuildDeletedRows(OfficeXmlNode table) =>
             table.Children().ToList().All(child => child.NamespaceId == W && child.LocalName is "tblPr" or "tblGrid" or "tr" &&
-                (!child.Is(W, "tr") || CanRebuildDeletedRow(child)));
+                (!child.Is(W, "tr") || CanRebuildDeletedRow(child, allowTables: true)));
 
-        private static bool CanRebuildDeletedRow(OfficeXmlNode row) =>
+        private static bool CanRebuildDeletedRow(OfficeXmlNode row, bool allowTables = false) =>
             row.Children().ToList().All(child => child.NamespaceId == W && child.LocalName is "tblPrEx" or "trPr" or "tc" &&
-                (!child.Is(W, "tc") || child.Children().ToList().All(content => content.NamespaceId == W && content.LocalName is "tcPr" or "p")));
+                (!child.Is(W, "tc") || child.Children().ToList().All(content => (content.NamespaceId == W && content.LocalName is "tcPr" or "p") ||
+                    (allowTables && content.Is(W, "tbl") && CanRebuildDeletedRows(content)))));
 
         /// <summary>
         /// Fills placed copies of deleted source rows as Word's compare writes them: each row is marked deleted, and each
@@ -211,9 +225,15 @@ namespace OfficeIMO.Word {
                         if (!child.Is(W, "tcPr")) child.Remove();
                     }
                     if (cellIndex < sourceCells.Count) {
-                        foreach (OfficeXmlNode sourceParagraph in ChildrenW(sourceCells[cellIndex], "p")) {
-                            OfficeXmlNode paragraph = CreateDeletedParagraph(cell, sourceParagraph, GetParagraphText(sourceParagraph), options);
-                            CopyDeletedParagraphProperties(targetDocument, paragraph, sourceParagraph);
+                        foreach (OfficeXmlNode block in sourceCells[cellIndex].Children()) {
+                            if (block.Is(W, "tbl")) {
+                                OfficeXmlNode nested = InsertRedlineCopy(cell, block.Clone(preserveMarkup: true));
+                                RebuildDeletedRows(targetDocument, ChildrenW(nested, "tr"), ChildrenW(block, "tr"), options);
+                                continue;
+                            }
+                            if (!block.Is(W, "p")) continue;
+                            OfficeXmlNode paragraph = CreateDeletedParagraph(cell, block, GetParagraphText(block), options);
+                            CopyDeletedParagraphProperties(targetDocument, paragraph, block);
                             cell.Append(paragraph);
                         }
                     }
@@ -231,6 +251,9 @@ namespace OfficeIMO.Word {
             foreach (OfficeXmlNode row in rows) {
                 MarkRowRevision(row, "ins", options);
                 foreach (OfficeXmlNode cell in ChildrenW(row, "tc")) {
+                    foreach (OfficeXmlNode nested in ChildrenW(cell, "tbl")) {
+                        TrackInsertedRows(ChildrenW(nested, "tr"), options);
+                    }
                     foreach (OfficeXmlNode paragraph in ChildrenW(cell, "p")) {
                         TrackInsertedParagraph(paragraph, GetParagraphText(paragraph), options);
                     }

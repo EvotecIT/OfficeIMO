@@ -7,7 +7,8 @@ namespace OfficeIMO.Word {
         /// paragraphs were rewritten: deleted copies of source controls added since then aren't part of the target the
         /// comparison numbered, and a deleted control already copied with its paragraph isn't inserted again.
         /// </summary>
-        private static void ApplyContentControlFindings(WordPackageView sourceDocument, WordPackageView targetDocument, WordComparisonResult result, WordComparisonOptions options, HashSet<OfficeXmlNode> targetOwnControls) {
+        private static void ApplyContentControlFindings(WordPackageView sourceDocument, WordPackageView targetDocument, WordComparisonResult result, WordComparisonOptions options,
+            HashSet<OfficeXmlNode> targetOwnControls, Func<OfficeXmlNode, OfficeXmlNode> targetForSourceParagraph) {
             List<RedlineContentControlEntry> sourceControls = GetRedlineContentControlEntries(sourceDocument);
             List<RedlineContentControlEntry> targetControls = GetRedlineContentControlEntries(targetDocument, targetOwnControls);
             List<OfficeXmlNode> copiedControls = GetRedlineContentControlEntries(targetDocument)
@@ -17,10 +18,10 @@ namespace OfficeIMO.Word {
             HashSet<int> deletedSourceIndexes = GetDeletedContentControlRedlineSourceIndexes(result, options, sourceControls);
             HashSet<int> redlineTargetIndexes = GetContentControlRedlineTargetIndexes(result, options, targetControls);
             var rewrittenControls = new HashSet<int>();
-            HashSet<OfficeXmlNode> insertedTables = GetInsertedRedlineTables(targetDocument, result);
+            HashSet<OfficeXmlNode> insertedTables = GetInsertedRedlineTables(GetRedlineTableEntries(targetDocument), result);
 
             foreach (WordComparisonFinding finding in result.Findings) {
-                if (TryApplyDeletedContentControlFinding(finding, options, sourceControls, targetControls, deletedSourceIndexes, targetDocument, copiedControls)) {
+                if (TryApplyDeletedContentControlFinding(finding, options, sourceControls, targetControls, deletedSourceIndexes, targetDocument, copiedControls, targetForSourceParagraph)) {
                     continue;
                 }
 
@@ -62,6 +63,21 @@ namespace OfficeIMO.Word {
             }
         }
 
+        // The control pass owns the control's value, but not text outside it.
+        private static void TrackRemovedRunsBesideControl(OfficeXmlNode source, OfficeXmlNode target, WordComparisonOptions options) {
+            if (source.IsNone || ChildrenW(source, "sdt").Count != 1 || ChildrenW(target, "sdt").Count != 1 || target.Child(W, "r").Exists) return;
+            OfficeXmlNode control = target.Child(W, "sdt");
+            List<OfficeXmlNode> children = source.Children().ToList();
+            int split = children.IndexOf(source.Child(W, "sdt"));
+            void InsertRemoved(IEnumerable<OfficeXmlNode> nodes, OfficeXmlNode before) {
+                foreach (OfficeXmlNode copy in CreateDeletedCopies(nodes.Where(node => node.Is(W, "r")), source, target, options, options.RevisionDate ?? DateTime.Now)) {
+                    target.InsertBefore(copy, before);
+                }
+            }
+            InsertRemoved(children.Take(split), control);
+            InsertRemoved(children.Skip(split + 1), control.NextSibling);
+        }
+
         private static bool TryApplyDeletedContentControlFinding(
             WordComparisonFinding finding,
             WordComparisonOptions options,
@@ -69,7 +85,8 @@ namespace OfficeIMO.Word {
             IReadOnlyList<RedlineContentControlEntry> targetControls,
             ISet<int> deletedSourceIndexes,
             WordPackageView targetDocument,
-            List<OfficeXmlNode> copiedControls) {
+            List<OfficeXmlNode> copiedControls,
+            Func<OfficeXmlNode, OfficeXmlNode> targetForSourceParagraph) {
             if (!ShouldTrackFinding(finding, options) ||
                 finding.Scope != WordComparisonScope.ContentControl ||
                 finding.ChangeKind != WordComparisonChangeKind.Deleted ||
@@ -106,7 +123,7 @@ namespace OfficeIMO.Word {
                 return false;
             }
 
-            OfficeXmlNode placed = InsertDeletedContentControl(targetDocument, sourceControls, targetControls, sourceIndex, deletedControl, deletedKind);
+            OfficeXmlNode placed = InsertDeletedContentControl(targetDocument, sourceControls, targetControls, sourceIndex, deletedControl, deletedKind, targetForSourceParagraph);
             OfficeXmlNode sourceContent = sourceControls[sourceIndex].ContentControl.Child(W, "sdtContent");
             if (deletedKind == SdtKind.Block && placed.Is(W, "sdt") && sourceContent.Exists && RedlineStories.Active is { } stories) {
                 stories.DeferDeletedBlockControl(placed.Child(W, "sdtContent"), sourceContent, sourceControls[sourceIndex].LocationKind == WordFieldLocationKind.Body);
@@ -117,9 +134,12 @@ namespace OfficeIMO.Word {
         private static bool IsCopyOfContentControl(OfficeXmlNode copy, OfficeXmlNode source) {
             OfficeXmlNode copyProperties = copy.Child(W, "sdtPr");
             OfficeXmlNode sourceProperties = source.Child(W, "sdtPr");
+            // Compare the runs, since pretty-printed controls have whitespace between elements
+            // that changes when the runs are wrapped in a deletion.
             return ChildVal(copyProperties, "tag") == ChildVal(sourceProperties, "tag") &&
                    ChildVal(copyProperties, "alias") == ChildVal(sourceProperties, "alias") &&
-                   string.Equals(copy.Child(W, "sdtContent").InnerText, source.Child(W, "sdtContent").InnerText, StringComparison.Ordinal);
+                   string.Equals(string.Concat(DescendantsW(copy, "delText").Select(text => text.InnerText)),
+                       string.Concat(DescendantsW(source, "t").Select(text => text.InnerText)), StringComparison.Ordinal);
         }
 
         /// <summary>The document's content controls in order; with <paramref name="include"/>, only those it holds.</summary>
@@ -368,8 +388,7 @@ namespace OfficeIMO.Word {
         /// shapes and fields stay as they are rather than becoming plain text.
         /// </summary>
         /// <summary>The edited document's tables the comparison found no counterpart for in the original.</summary>
-        private static HashSet<OfficeXmlNode> GetInsertedRedlineTables(WordPackageView targetDocument, WordComparisonResult result) {
-            List<RedlineTableEntry> targetTables = GetRedlineTableEntries(targetDocument);
+        private static HashSet<OfficeXmlNode> GetInsertedRedlineTables(IReadOnlyList<RedlineTableEntry> targetTables, WordComparisonResult result) {
             var inserted = new HashSet<OfficeXmlNode>();
             foreach (WordComparisonFinding finding in result.Findings) {
                 if (finding.Scope == WordComparisonScope.Table && finding.ChangeKind == WordComparisonChangeKind.Inserted &&
@@ -568,8 +587,13 @@ namespace OfficeIMO.Word {
             IReadOnlyList<RedlineContentControlEntry> targetControls,
             int sourceIndex,
             OfficeXmlNode deletedControl,
-            SdtKind deletedKind) {
+            SdtKind deletedKind,
+            Func<OfficeXmlNode, OfficeXmlNode> targetForSourceParagraph) {
             RedlineContentControlEntry entry = sourceControls[sourceIndex];
+            if (deletedKind == SdtKind.Block && entry.ContentControl.NextSibling is { Exists: true } next && next.Is(W, "p")) {
+                OfficeXmlNode anchor = targetForSourceParagraph(next);
+                if (anchor.Exists && anchor.IsAttached && anchor.Parent.Is(W, "body")) return InsertRedlineCopy(anchor.Parent, deletedControl, anchor);
+            }
             if (TryInsertDeletedContentControlAtTargetGap(sourceControls, targetControls, sourceIndex, deletedControl, deletedKind, out OfficeXmlNode placed)) {
                 return placed;
             }
