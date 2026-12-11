@@ -3513,7 +3513,7 @@
     },
     {
       "task": "exec",
-      "id": "refresh-upgrade-notes",
+      "id": "refresh-releases",
       "dependsOn": [
         "merge-xref"
       ],
@@ -3522,7 +3522,7 @@
         "-NoLogo",
         "-NoProfile",
         "-File",
-        "./scripts/Build-UpgradeNotes.ps1"
+        "./scripts/Build-Releases.ps1"
       ],
       "workingDirectory": "."
     },
@@ -3533,7 +3533,7 @@
         "merge-xref",
         "sync-reference-navigation",
         "deploy-theme-css",
-        "refresh-upgrade-notes"
+        "refresh-releases"
       ],
       "config": "./site.json",
       "out": "./_site",
