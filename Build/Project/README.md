@@ -18,7 +18,7 @@ powershell.exe -NoProfile -File Build/Project/Test-ProjectInteroperability.ps1 `
     -InputPath ./artifacts/project/xml-proof/authored.xml -OutputPath ./artifacts/project/readback
 ```
 
-The default console operation verifies unchanged bytes, checks imported work/cost against the delivery fixture, edits its name/notes, and authors a separate project. The application oracle records tasks, resource types, assignments, calendar exceptions, producer build, and hashes. Optional `-ExpectedPath` accepts a JSON subset of expected records, selected by UID or name, and fails when selected values differ. `-NativeRoundTrip` saves another MPP through Microsoft Project, reopens it, and fails if the observed model changes. `-ApplicationAlerts` enables application dialogs for an attended run.
+The default console operation verifies unchanged bytes, checks imported work/cost against the delivery fixture, edits its name/notes, and authors a separate project. The application oracle records tasks, resource types, assignments, calendar exceptions, producer build, and hashes. Optional `-ExpectedPath` accepts a JSON subset of expected records, selected by UID or name, and fails when selected values differ. Lifecycle cases also check the task count, parent UIDs and all task/resource assignment pairs. The application hides its Project 98 baseline calendar from `BaseCalendars`. The `exportedCalendars` section checks its UID, name and exception count against the application XML export. `-NativeRoundTrip` saves another MPP through Microsoft Project, reopens it, and fails if the observed model changes. `-ApplicationAlerts` enables application dialogs for an attended run.
 
 Other console operations:
 

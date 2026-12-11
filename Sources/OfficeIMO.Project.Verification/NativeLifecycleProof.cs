@@ -17,10 +17,16 @@ internal static class NativeLifecycleProof {
             if (reopened.NativeInfo!.Generation != document.NativeInfo!.Generation) throw new InvalidDataException("An implicit save changed generation.");
             if (reopened.Calendar!.Exceptions.Count != document.Calendar!.Exceptions.Count)
                 throw new InvalidDataException("The calendar exception count changed after the native edit: " + name);
+            const string baselineCalendar = "Used for Microsoft Project 98 Baseline Calendar";
             var expected = new {
-                tasks = document.AllTasks.Where(t => t.Uid != 0).Select(t => new { uid = t.Uid, name = t.Name ?? "" }),
+                taskCount = document.AllTasks.Count(t => t.Uid > 0),
+                assignmentLinks = document.Assignments.Where(a => a.Task != null && a.Resource != null)
+                    .Select(a => $"{a.Task!.Uid}/{a.Resource!.Uid}").OrderBy(link => link, StringComparer.Ordinal),
+                exportedCalendars = document.Calendars.Where(c => c.IsBaseCalendar == true && c.Name == baselineCalendar)
+                    .Select(c => new { uid = c.Uid, name = c.Name, exceptionCount = c.Exceptions.Count }),
+                tasks = document.AllTasks.Where(t => t.Uid != 0).Select(t => new { uid = t.Uid, name = t.Name ?? "", parentUid = t.Parent?.Uid ?? 0 }),
                 resources = document.Resources.Where(r => r.Uid != 0).Select(r => new { uid = r.Uid, name = r.Name ?? "" }),
-                calendars = document.Calendars.Where(c => c.IsBaseCalendar == true).Select(c => new {
+                calendars = document.Calendars.Where(c => c.IsBaseCalendar == true && c.Name != baselineCalendar).Select(c => new {
                     name = c.Name ?? "", exceptions = c.Exceptions.Select(e => new {
                         name = e.Name ?? "", start = e.FromDate!.Value.ToString("yyyy-MM-dd"), finish = e.ToDate!.Value.ToString("yyyy-MM-dd") })
                 })

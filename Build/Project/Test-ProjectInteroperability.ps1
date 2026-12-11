@@ -39,6 +39,7 @@ try {
         [ordered]@{
             uid = $task.UniqueID; id = $task.ID; name = $task.Name
             outlineLevel = $task.OutlineLevel; summary = $task.Summary
+            parentUid = if ($task.OutlineLevel -gt 1) { $task.OutlineParent.UniqueID } else { 0 }
             durationMinutes = $task.Duration; workMinutes = $task.Work; cost = $task.Cost
             actualDurationMinutes = $task.ActualDuration; remainingDurationMinutes = $task.RemainingDuration
             critical = $task.Critical; totalSlackMinutes = $task.TotalSlack; freeSlackMinutes = $task.FreeSlack
@@ -98,7 +99,15 @@ try {
     if (!$app.FileSaveAs($reexport, 0, $missing, $missing, $missing, $missing, $missing, $missing, $missing, 'MSProject.xml')) {
         throw 'Microsoft Project did not export the XML readback.'
     }
+    # Project exports its compatibility baseline calendar but hides it in BaseCalendars.
+    $export = New-Object System.Xml.XmlDocument
+    $export.XmlResolver = $null
+    $export.Load($reexport)
+    $exportedCalendars = @($export.Project.Calendars.Calendar | Where-Object { $_.IsBaseCalendar -eq '1' } | ForEach-Object {
+        [ordered]@{ uid = [int]$_.UID; name = [string]$_.Name; exceptionCount = $_.SelectNodes('./*[local-name()="Exceptions"]/*[local-name()="Exception"]').Count }
+    })
     $result = [ordered]@{
+        exportedCalendars = $exportedCalendars
         producer = 'Microsoft Project'; version = $app.Version; applicationAlertsEnabled = [bool]$ApplicationAlerts
         edition = [int]$app.Edition; comBuild = [string]$app.Build
         build = (Get-Item (Join-Path $app.Path 'WINPROJ.EXE')).VersionInfo.FileVersion
@@ -112,7 +121,16 @@ try {
     if ($ExpectedPath) {
         # An expected file contains selected records and properties; omitted fields remain observable in readback.json.
         $expected = Get-Content -LiteralPath $ExpectedPath -Raw | ConvertFrom-Json
-        foreach ($section in @('tasks', 'resources', 'calendars', 'assignments')) {
+        if ($expected.PSObject.Properties['taskCount'] -and $expected.taskCount -ne $observed.tasks.Count) {
+            throw "Expected $($expected.taskCount) tasks, observed $($observed.tasks.Count)."
+        }
+        if ($expected.PSObject.Properties['assignmentLinks']) {
+            $links = @($observed.assignments | ForEach-Object { "$($_.taskUid)/$($_.resourceUid)" } | Sort-Object)
+            if (($links -join ',') -cne (($expected.assignmentLinks | Sort-Object) -join ',')) {
+                throw "Assignment relationships differ. Expected $($expected.assignmentLinks), observed $links."
+            }
+        }
+        foreach ($section in @('tasks', 'resources', 'calendars', 'exportedCalendars', 'assignments')) {
             foreach ($record in @($expected.$section | Where-Object { $null -ne $_ })) {
                 $key = if ($record.PSObject.Properties['uid']) { 'uid' } else { 'name' }
                 $actual = @($result[$section] | Where-Object { $_[$key] -eq $record.$key })
