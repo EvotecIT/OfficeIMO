@@ -43,7 +43,9 @@ public sealed class PowerPointPdfThumbnailSlideLinkTests {
         fifth.AddTextBox("EXTERNAL TARGET",global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(350),global::OfficeIMO.OfficeLength.Points(40))
             .Paragraphs[0].Runs[0].Hyperlink = new Uri("https://example.com/slide");
         var options = new PowerPointPdfExportOptions {
-            PageLayout = layout, HandoutSlidesPerPage = perPage, IncludeHiddenSlides = includeHidden
+            PageLayout = layout,
+            HandoutSlidesPerPage = perPage,
+            Content = (includeHidden ? (PowerPointPdfContent.Default) | PowerPointPdfContent.HiddenSlides : (PowerPointPdfContent.Default) & ~PowerPointPdfContent.HiddenSlides)
         };
 
         using var saved = new MemoryStream(); presentation.Save(saved); saved.Position = 0;

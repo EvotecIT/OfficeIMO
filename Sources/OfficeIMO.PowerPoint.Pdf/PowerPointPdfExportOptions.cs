@@ -13,50 +13,100 @@ public enum PowerPointPdfPageLayout {
     Handouts
 }
 
+/// <summary>Slide content a PowerPoint PDF export draws. Combine members to choose several.</summary>
+[Flags]
+public enum PowerPointPdfContent {
+    /// <summary>No optional content.</summary>
+    None = 0,
+    /// <summary>Supported slide pictures, embedded through the shared PDF image pipeline.</summary>
+    Pictures = 1 << 0,
+    /// <summary>Supported auto-shapes, drawn with the shared drawing primitives.</summary>
+    AutoShapes = 1 << 1,
+    /// <summary>Text boxes, drawn as styled canvas text boxes.</summary>
+    TextBoxes = 1 << 2,
+    /// <summary>Supported slide backgrounds, drawn before the slide shapes.</summary>
+    SlideBackgrounds = 1 << 3,
+    /// <summary>Supported tables, drawn with the shared PDF table primitives.</summary>
+    Tables = 1 << 4,
+    /// <summary>Supported charts, drawn with the shared vector chart primitives.</summary>
+    Charts = 1 << 5,
+    /// <summary>Supported SmartArt diagrams, drawn with the shared vector diagram primitives.</summary>
+    SmartArt = 1 << 6,
+    /// <summary>Existing speaker-note text on notes-page and handout layouts.</summary>
+    SpeakerNotes = 1 << 7,
+    /// <summary>Slides marked hidden in PowerPoint.</summary>
+    HiddenSlides = 1 << 8,
+    /// <summary>Shapes marked hidden in PowerPoint.</summary>
+    HiddenShapes = 1 << 9,
+    /// <summary>Every visible kind of content and speaker notes, without hidden slides or shapes. This is the default.</summary>
+    Default = Pictures | AutoShapes | TextBoxes | SlideBackgrounds | Tables | Charts | SmartArt | SpeakerNotes,
+    /// <summary>Everything, hidden slides and shapes included.</summary>
+    All = Default | HiddenSlides | HiddenShapes
+}
+
 /// <summary>
 /// Options controlling first-party OfficeIMO PowerPoint-to-PDF export.
 /// </summary>
+/// <remarks>
+/// PDF writer settings, including the body font, the host-resource policy, text fallbacks, document metadata and the page
+/// theme, live on <see cref="PdfOptions"/>. <see cref="OfficeOutputOptions.LossPolicy"/> is the only loss switch and
+/// <see cref="OfficeOutputOptions.MaxOutputBytes"/> the only output byte limit. PowerPoint to PDF formats no
+/// culture-dependent values and reports no progress, so <see cref="OfficeOutputOptions.Culture"/> and
+/// <see cref="OfficeOutputOptions.Progress"/> must stay null.
+/// </remarks>
 [PowerForge.Fluent.Fluent]
-public sealed class PowerPointPdfExportOptions {
-        /// <summary>Blocks output when conversion reports fidelity loss.</summary>
-        public bool FailOnLoss { get; set; }
+public sealed class PowerPointPdfExportOptions : OfficeOutputOptions {
+    /// <summary>Default for <see cref="MaxEmbeddedImageBytes"/>: 64 MiB.</summary>
+    public const int DefaultMaxEmbeddedImageBytes = 64 * 1024 * 1024;
 
-        private global::OfficeIMO.OfficeChartRenderOptions _chartRendering = new global::OfficeIMO.OfficeChartRenderOptions();
+    /// <summary>Default for <see cref="MaxTotalEmbeddedImageBytes"/>: 256 MiB.</summary>
+    public const long DefaultMaxTotalEmbeddedImageBytes = 256L * 1024 * 1024;
 
-        /// <summary>How native charts are drawn, including what happens to formatting the chart renderer cannot reproduce exactly.</summary>
-        public global::OfficeIMO.OfficeChartRenderOptions ChartRendering {
-            get => _chartRendering;
-            set => _chartRendering = value ?? throw new ArgumentNullException(nameof(value));
-        }
+    /// <summary>Default for <see cref="MaxGroupShapeDepth"/>: 32.</summary>
+    public const int DefaultMaxGroupShapeDepth = 32;
 
-    /// <summary>Maximum bytes read from a single embedded picture or background.</summary>
-    public int MaximumEmbeddedImageBytes { get; set; } = 64 * 1024 * 1024;
-    /// <summary>Maximum aggregate embedded image bytes read during one conversion.</summary>
-    public long MaximumTotalEmbeddedImageBytes { get; set; } = 256L * 1024 * 1024;
+    private global::OfficeIMO.OfficeChartRenderOptions _chartRendering = new global::OfficeIMO.OfficeChartRenderOptions();
+
+    /// <summary>How native charts are drawn, including what happens to formatting the chart renderer cannot reproduce exactly.</summary>
+    public global::OfficeIMO.OfficeChartRenderOptions ChartRendering {
+        get => _chartRendering;
+        set => _chartRendering = value ?? throw new ArgumentNullException(nameof(value));
+    }
+
+    /// <summary>Maximum bytes read from a single embedded picture or background. Must be positive.</summary>
+    public int MaxEmbeddedImageBytes { get; set; } = DefaultMaxEmbeddedImageBytes;
+    /// <summary>Maximum aggregate embedded image bytes read during one conversion. Must be positive.</summary>
+    public long MaxTotalEmbeddedImageBytes { get; set; } = DefaultMaxTotalEmbeddedImageBytes;
     internal long EmbeddedImageBytesRead { get; set; }
 
     internal HashSet<PowerPointSlide>? SelectedSlides { get; set; }
     internal bool IncludesSlide(PowerPointSlide slide) =>
-        (IncludeHiddenSlides || !slide.Hidden) && (SelectedSlides == null || SelectedSlides.Contains(slide));
+        (Includes(PowerPointPdfContent.HiddenSlides) || !slide.Hidden) && (SelectedSlides == null || SelectedSlides.Contains(slide));
 
     internal CancellationToken CancellationToken { get; set; }
     internal Func<string?, double, string?, DrawingCore.OfficeFontStyle, double>? NativeTextMeasure { get; set; }
     internal string? NativeTextDefaultFontFamily { get; set; }
     internal HashSet<string> SlideLinkDestinations { get; private set; } = new(StringComparer.Ordinal);
 
-    private int _handoutSlidesPerPage = 6;
-    private PdfCore.PdfCreateOptions? _pdfOptions;
+    private PdfCore.PdfCreateOptions _pdfOptions = new PdfCore.PdfCreateOptions();
     private bool _pdfOptionsCreatedByRenderingProfile;
     private long? _renderingProfileFontConfigurationState;
     private long? _renderingProfileFontAssignmentVersion;
     private long? _renderingProfileOwnedFontConfigurationState;
     private long? _renderingProfileOwnedFontAssignmentVersion;
-    private PdfCore.PdfResourcePolicy _resourcePolicy = PdfCore.PdfResourcePolicy.CreateDefault();
-    /// <summary>PDF creation options passed to the first-party PDF engine.</summary>
-    public PdfCore.PdfCreateOptions? PdfOptions {
+    /// <summary>
+    /// PDF writer settings. <see cref="PdfCore.PdfCreateOptions.FontFamily"/> is the body font used instead of the
+    /// presentation's own; <see cref="PdfCore.PdfCreateOptions.ResourcePolicy"/> decides whether installed fonts may be
+    /// embedded, so a policy that forbids them also turns <see cref="PdfCore.PdfCreateOptions.EmbedDefaultFonts"/> off for the
+    /// conversion; <see cref="PdfCore.PdfCreateOptions.Metadata"/> sets the document information. Page styling is neutral
+    /// unless <see cref="PdfCore.PdfCreateOptions.Theme"/> is set. A page size applies only to notes and handout pages,
+    /// margins are not supported, and <see cref="OfficeOutputOptions.MaxOutputBytes"/> replaces
+    /// <see cref="PdfCore.PdfCreateOptions.MaxGeneratedOutputBytes"/>. The options are copied before export.
+    /// </summary>
+    public PdfCore.PdfCreateOptions PdfOptions {
         get => _pdfOptions;
         set {
-            _pdfOptions = value;
+            _pdfOptions = value ?? throw new ArgumentNullException(nameof(value));
             _pdfOptionsCreatedByRenderingProfile = false;
             _renderingProfileFontConfigurationState = null;
             _renderingProfileFontAssignmentVersion = null;
@@ -66,7 +116,7 @@ public sealed class PowerPointPdfExportOptions {
     }
 
     internal bool HasExplicitPdfFontConfiguration =>
-        _pdfOptions != null
+        _pdfOptions.HasDocumentFontConfiguration
         && (!_renderingProfileFontConfigurationState.HasValue
             || _pdfOptions.FontConfigurationState
                 != _renderingProfileFontConfigurationState.Value
@@ -74,85 +124,30 @@ public sealed class PowerPointPdfExportOptions {
             || _pdfOptions.FontConfigurationAssignmentVersion
                 != _renderingProfileFontAssignmentVersion.Value);
 
-    /// <summary>Optional PowerPoint-style font family used as the first-party PDF default font.</summary>
-    public string? FontFamily { get; set; }
+    /// <summary>Slide content the export draws. Defaults to <see cref="PowerPointPdfContent.Default"/>.</summary>
+    public PowerPointPdfContent Content { get; set; } = PowerPointPdfContent.Default;
 
-    /// <summary>Host-resource policy. Defaults to balanced conversion: system fonts and bounded in-source resources are allowed, while local and remote reads are denied.</summary>
-    public PdfCore.PdfResourcePolicy ResourcePolicy {
-        get => _resourcePolicy;
-        set => _resourcePolicy = value ?? throw new ArgumentNullException(nameof(value));
-    }
-
-    /// <summary>
-    /// Built-in generated-text fallback groups applied by the PowerPoint PDF converter.
-    /// </summary>
-    public PdfCore.PdfTextFallbackFeatures TextFallbacks { get; set; } = PdfCore.PdfTextFallbackFeatures.Default;
-
-    /// <summary>When true, supported slide pictures are embedded through the shared PDF image pipeline. Defaults to true.</summary>
-    public bool IncludePictures { get; set; } = true;
-
-    /// <summary>When true, supported slide auto-shapes are rendered through shared drawing primitives. Defaults to true.</summary>
-    public bool IncludeAutoShapes { get; set; } = true;
-
-    /// <summary>When true, slide text boxes are rendered as styled canvas text boxes. Defaults to true.</summary>
-    public bool IncludeTextBoxes { get; set; } = true;
-
-    /// <summary>When true, supported slide backgrounds are rendered before slide shapes. Defaults to true.</summary>
-    public bool IncludeSlideBackgrounds { get; set; } = true;
-
-    /// <summary>When true, supported slide tables are rendered through shared PDF table primitives. Defaults to true.</summary>
-    public bool IncludeTables { get; set; } = true;
-
-    /// <summary>When true, supported slide charts are rendered through shared vector chart primitives. Defaults to true.</summary>
-    public bool IncludeCharts { get; set; } = true;
-
-    /// <summary>When true, supported SmartArt diagrams are rendered through shared vector diagram primitives. Defaults to true.</summary>
-    public bool IncludeSmartArt { get; set; } = true;
-
-    /// <summary>When true, slides marked hidden in PowerPoint are exported. Defaults to false.</summary>
-    public bool IncludeHiddenSlides { get; set; }
-
-    /// <summary>Includes shapes marked hidden when explicitly requested.</summary>
-    public bool IncludeHiddenShapes { get; set; }
+    internal bool Includes(PowerPointPdfContent content) => (Content & content) == content;
 
     /// <summary>Slide, notes-page, or handout PDF composition.</summary>
     public PowerPointPdfPageLayout PageLayout { get; set; } = PowerPointPdfPageLayout.Slides;
 
-    /// <summary>Number of thumbnails per handout page. Supported values are 1, 2, 3, 4, 6, and 9.</summary>
-    public int HandoutSlidesPerPage {
-        get => _handoutSlidesPerPage;
-        set {
-            if (value != 1 && value != 2 && value != 3 && value != 4 && value != 6 && value != 9) {
-                throw new ArgumentOutOfRangeException(nameof(value),
-                    "Handout slides per page must be 1, 2, 3, 4, 6, or 9.");
-            }
-            _handoutSlidesPerPage = value;
-        }
-    }
-
-    /// <summary>When true, notes-page and handout layouts include existing speaker-note text.</summary>
-    public bool IncludeSpeakerNotes { get; set; } = true;
-
-    /// <summary>Maximum nested group-shape depth rendered during PDF export. Defaults to 32.</summary>
-    public int MaxGroupShapeDepth { get; set; } = 32;
-
-    private DrawingCore.OfficeImageFit _pictureFit = DrawingCore.OfficeImageFit.Stretch;
+    /// <summary>Number of thumbnails per handout page. Supported values are 1, 2, 3, 4, 6, and 9. Defaults to 6.</summary>
+    public int HandoutSlidesPerPage { get; set; } = 6;
 
     /// <summary>
-    /// Image fit mode used for uncropped PowerPoint pictures. Defaults to Stretch to match authored PowerPoint picture frames.
+    /// Maximum nested group-shape depth rendered during PDF export. Defaults to <see cref="DefaultMaxGroupShapeDepth"/>;
+    /// null draws every level. Must not be negative; zero draws no group content.
     /// </summary>
-    public DrawingCore.OfficeImageFit PictureFit {
-        get => _pictureFit;
-        set {
-            if (value != DrawingCore.OfficeImageFit.Stretch &&
-                value != DrawingCore.OfficeImageFit.Contain &&
-                value != DrawingCore.OfficeImageFit.Cover) {
-                throw new ArgumentException("PowerPoint picture fit must be Stretch, Contain, or Cover.", nameof(value));
-            }
+    public int? MaxGroupShapeDepth { get; set; } = DefaultMaxGroupShapeDepth;
 
-            _pictureFit = value;
-        }
-    }
+    internal bool AllowsGroupDepth(int depth) => !MaxGroupShapeDepth.HasValue || depth < MaxGroupShapeDepth.Value;
+
+    /// <summary>
+    /// Image fit mode used for uncropped PowerPoint pictures: Stretch, Contain or Cover. Defaults to Stretch to match
+    /// authored PowerPoint picture frames.
+    /// </summary>
+    public DrawingCore.OfficeImageFit PictureFit { get; set; } = DrawingCore.OfficeImageFit.Stretch;
 
     /// <summary>When true, warns when stretched uncropped pictures visibly change their original aspect ratio. Defaults to false.</summary>
     public bool WarnOnPictureAspectRatioDistortion { get; set; }
@@ -177,19 +172,19 @@ public sealed class PowerPointPdfExportOptions {
             throw new ArgumentOutOfRangeException(nameof(mode));
         }
 
-        bool createdPdfOptions = _pdfOptions == null;
+        // The default PDF settings count as created by the first profile while nothing has configured their fonts.
+        bool createdPdfOptions = !_pdfOptionsCreatedByRenderingProfile
+            && !_pdfOptions.HasDocumentFontConfiguration;
         bool profileOwnsCurrentFontConfiguration =
-            _pdfOptions != null
-            && _renderingProfileOwnedFontConfigurationState.HasValue
+            _renderingProfileOwnedFontConfigurationState.HasValue
             && _pdfOptions.FontConfigurationState
                 == _renderingProfileOwnedFontConfigurationState.Value
             && _renderingProfileOwnedFontAssignmentVersion.HasValue
             && _pdfOptions.FontConfigurationAssignmentVersion
                 == _renderingProfileOwnedFontAssignmentVersion.Value;
-        PdfCore.PdfCreateOptions target = _pdfOptions ?? PdfCore.PdfCreateOptions.CreateNeutralOptions();
+        PdfCore.PdfCreateOptions target = _pdfOptions;
         target.UseRenderingProfile(profile, mode);
         if (createdPdfOptions) {
-            _pdfOptions = target;
             _pdfOptionsCreatedByRenderingProfile = true;
         }
         _renderingProfileFontConfigurationState =
@@ -222,51 +217,20 @@ public sealed class PowerPointPdfExportOptions {
     /// </summary>
     [PowerForge.Fluent.FluentMutator("Profile")]
     internal PowerPointPdfExportOptions UseProfile(PdfCore.PdfExportProfile profile) {
-        switch (profile) {
-            case PdfCore.PdfExportProfile.Faithful:
-                IncludePictures = true;
-                IncludeAutoShapes = true;
-                IncludeTextBoxes = true;
-                IncludeSlideBackgrounds = true;
-                IncludeTables = true;
-                IncludeCharts = true;
-                IncludeSmartArt = true;
-                IncludeHiddenSlides = false;
-                break;
-            case PdfCore.PdfExportProfile.Lightweight:
-                IncludePictures = false;
-                IncludeAutoShapes = true;
-                IncludeTextBoxes = true;
-                IncludeSlideBackgrounds = false;
-                IncludeTables = true;
-                IncludeCharts = false;
-                IncludeSmartArt = true;
-                IncludeHiddenSlides = false;
-                break;
-            case PdfCore.PdfExportProfile.PrintReady:
-                IncludePictures = true;
-                IncludeAutoShapes = true;
-                IncludeTextBoxes = true;
-                IncludeSlideBackgrounds = true;
-                IncludeTables = true;
-                IncludeCharts = true;
-                IncludeSmartArt = true;
-                IncludeHiddenSlides = false;
-                break;
-            case PdfCore.PdfExportProfile.TextOnly:
-                IncludePictures = false;
-                IncludeAutoShapes = false;
-                IncludeTextBoxes = true;
-                IncludeSlideBackgrounds = false;
-                IncludeTables = true;
-                IncludeCharts = false;
-                IncludeSmartArt = false;
-                IncludeHiddenSlides = false;
-                break;
-            default:
-                throw new ArgumentOutOfRangeException(nameof(profile), profile, "Unsupported PDF export profile.");
-        }
-
+        // Profiles choose drawn content; they keep the caller's speaker-notes and hidden-shape choices.
+        const PowerPointPdfContent drawn = PowerPointPdfContent.Pictures | PowerPointPdfContent.AutoShapes
+            | PowerPointPdfContent.TextBoxes | PowerPointPdfContent.SlideBackgrounds | PowerPointPdfContent.Tables
+            | PowerPointPdfContent.Charts | PowerPointPdfContent.SmartArt | PowerPointPdfContent.HiddenSlides;
+        PowerPointPdfContent selected = profile switch {
+            PdfCore.PdfExportProfile.Faithful or PdfCore.PdfExportProfile.PrintReady => PowerPointPdfContent.Pictures
+                | PowerPointPdfContent.AutoShapes | PowerPointPdfContent.TextBoxes | PowerPointPdfContent.SlideBackgrounds
+                | PowerPointPdfContent.Tables | PowerPointPdfContent.Charts | PowerPointPdfContent.SmartArt,
+            PdfCore.PdfExportProfile.Lightweight => PowerPointPdfContent.AutoShapes | PowerPointPdfContent.TextBoxes
+                | PowerPointPdfContent.Tables | PowerPointPdfContent.SmartArt,
+            PdfCore.PdfExportProfile.TextOnly => PowerPointPdfContent.TextBoxes | PowerPointPdfContent.Tables,
+            _ => throw new ArgumentOutOfRangeException(nameof(profile), profile, "Unsupported PDF export profile.")
+        };
+        Content = (Content & ~drawn) | selected;
         return this;
     }
 
@@ -279,25 +243,84 @@ public sealed class PowerPointPdfExportOptions {
     /// </summary>
     internal PdfCore.PdfConversionReport Report { get; private set; } = new PdfCore.PdfConversionReport();
 
-    /// <summary>Creates an independent copy of renderer settings, including PDF options.</summary>
-    public PowerPointPdfExportOptions Clone() {
-        var copy = CloneForConversion();
-        copy._pdfOptions = PdfOptions?.Clone();
-        return copy;
+    /// <summary>Creates an independent copy of these settings, including the PDF options. Never validates.</summary>
+    public PowerPointPdfExportOptions Clone() => (PowerPointPdfExportOptions)CloneCore();
+
+    /// <inheritdoc />
+    protected override OfficeOutputOptions CloneCore() {
+        var clone = new PowerPointPdfExportOptions {
+            ChartRendering = ChartRendering.Clone(),
+            MaxEmbeddedImageBytes = MaxEmbeddedImageBytes,
+            MaxTotalEmbeddedImageBytes = MaxTotalEmbeddedImageBytes,
+            SelectedSlides = SelectedSlides == null ? null : new HashSet<PowerPointSlide>(SelectedSlides),
+            NativeTextMeasure = NativeTextMeasure,
+            NativeTextDefaultFontFamily = NativeTextDefaultFontFamily,
+            Content = Content,
+            PageLayout = PageLayout,
+            HandoutSlidesPerPage = HandoutSlidesPerPage,
+            MaxGroupShapeDepth = MaxGroupShapeDepth,
+            PictureFit = PictureFit,
+            WarnOnPictureAspectRatioDistortion = WarnOnPictureAspectRatioDistortion,
+            ChartStyle = ChartStyle,
+            ChartLayout = ChartLayout
+        };
+        CopyOutputOptionsTo(clone);
+        // The setter would forget what the rendering profile owns of the PDF settings, so the fields move directly.
+        clone._pdfOptions = _pdfOptions.Clone();
+        clone._pdfOptionsCreatedByRenderingProfile = _pdfOptionsCreatedByRenderingProfile;
+        clone._renderingProfileFontConfigurationState = _renderingProfileFontConfigurationState;
+        clone._renderingProfileFontAssignmentVersion = _renderingProfileFontAssignmentVersion;
+        clone._renderingProfileOwnedFontConfigurationState = _renderingProfileOwnedFontConfigurationState;
+        clone._renderingProfileOwnedFontAssignmentVersion = _renderingProfileOwnedFontAssignmentVersion;
+        return clone;
     }
 
-    internal PowerPointPdfExportOptions CloneForConversion() {
-        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(MaximumEmbeddedImageBytes);
-        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(MaximumTotalEmbeddedImageBytes);
-        var clone = (PowerPointPdfExportOptions)MemberwiseClone();
-        clone._chartRendering = ChartRendering.Clone();
-        clone._pdfOptions = PdfOptions?.CreateDocumentSnapshot(useThemeDefaults: false);
-        clone.EmbeddedImageBytesRead = 0;
-        clone.SelectedSlides = SelectedSlides == null ? null : new HashSet<PowerPointSlide>(SelectedSlides);
-        clone.ResourcePolicy = ResourcePolicy.Clone();
-        clone.Warnings = new List<PowerPointPdfExportWarning>();
-        clone.Report = new PdfCore.PdfConversionReport();
-        clone.SlideLinkDestinations = new HashSet<string>(StringComparer.Ordinal);
-        return clone;
+    // Notes and handout layouts reserve fixed margins and gutters; below three inches nothing fits inside them.
+    private const double MinLayoutPagePoints = 216D;
+
+    /// <inheritdoc />
+    protected override void ValidateCore() {
+        RejectCulture("PowerPoint to PDF");
+        if (Progress != null) throw new ArgumentException("PowerPoint to PDF reports no progress, so Progress must stay null.", nameof(Progress));
+        if (MaxEmbeddedImageBytes < 1) throw new ArgumentOutOfRangeException(nameof(MaxEmbeddedImageBytes), "The image byte limit must be positive.");
+        if (MaxTotalEmbeddedImageBytes < 1L) throw new ArgumentOutOfRangeException(nameof(MaxTotalEmbeddedImageBytes), "The image byte limit must be positive.");
+        if (MaxGroupShapeDepth < 0) throw new ArgumentOutOfRangeException(nameof(MaxGroupShapeDepth), "The group depth limit cannot be negative.");
+        if ((Content & ~PowerPointPdfContent.All) != 0) throw new ArgumentOutOfRangeException(nameof(Content));
+        if (!Enum.IsDefined(typeof(PowerPointPdfPageLayout), PageLayout)) throw new ArgumentOutOfRangeException(nameof(PageLayout));
+        if (HandoutSlidesPerPage is not (1 or 2 or 3 or 4 or 6 or 9)) {
+            throw new ArgumentOutOfRangeException(nameof(HandoutSlidesPerPage), "Handout slides per page must be 1, 2, 3, 4, 6, or 9.");
+        }
+        if (PictureFit != DrawingCore.OfficeImageFit.Stretch && PictureFit != DrawingCore.OfficeImageFit.Contain
+            && PictureFit != DrawingCore.OfficeImageFit.Cover) {
+            throw new ArgumentException("PowerPoint picture fit must be Stretch, Contain, or Cover.", nameof(PictureFit));
+        }
+        // Slide pages are the slide itself and every layout places its own margins.
+        if (_pdfOptions.HasExplicitMargins) {
+            throw new ArgumentException("PowerPoint PDF pages place their own margins; PdfOptions margins are not supported.", nameof(PdfOptions));
+        }
+        if (_pdfOptions.HasExplicitPageSize) {
+            if (PageLayout == PowerPointPdfPageLayout.Slides) {
+                throw new ArgumentException("Slide pages take the presentation's slide size; set a PdfOptions page size only for notes or handout pages.", nameof(PdfOptions));
+            }
+            PdfCore.PdfPageSize requested = _pdfOptions.PageSetup.Size;
+            if (requested.Width.ToPoints() < MinLayoutPagePoints || requested.Height.ToPoints() < MinLayoutPagePoints) {
+                throw new ArgumentException("Notes and handout pages must be at least 3 by 3 inches.", nameof(PdfOptions));
+            }
+        }
+        if (_pdfOptions.MaxGeneratedOutputBytes.HasValue) {
+            throw new ArgumentException("Set MaxOutputBytes on PowerPointPdfExportOptions instead of PdfOptions.MaxGeneratedOutputBytes.", nameof(PdfOptions));
+        }
+    }
+
+    /// <summary>
+    /// The validated copy one conversion works on: the PDF settings become a conversion snapshot (neutral unless a theme
+    /// is set) limited to <see cref="OfficeOutputOptions.MaxOutputBytes"/>, and per-call state starts empty.
+    /// </summary>
+    internal static PowerPointPdfExportOptions CreateEffective(PowerPointPdfExportOptions? options) {
+        PowerPointPdfExportOptions effective = (options ?? new PowerPointPdfExportOptions()).Clone();
+        effective.Validate();
+        effective._pdfOptions = PdfCore.PdfCreateOptions.CreateConversionSnapshot(effective._pdfOptions);
+        effective._pdfOptions.MaxGeneratedOutputBytes = effective.MaxOutputBytes;
+        return effective;
     }
 }

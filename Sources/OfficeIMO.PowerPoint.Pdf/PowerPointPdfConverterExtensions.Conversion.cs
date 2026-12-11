@@ -14,8 +14,9 @@ public static partial class PowerPointPdfConverterExtensions {
     public static PdfDocument ToPdf(this PptCore.PowerPointDocument presentation, PowerPointPdfExportOptions? options,
         out OfficeConversionReport report, CancellationToken cancellationToken = default) {
         var timer = Stopwatch.StartNew();
-        PdfDocumentConversionResult converted = presentation.ConvertToPdfWithEvidence(options, cancellationToken);
-        return PdfConversionEvidence.CompleteModel(converted, "PowerPoint", options?.FailOnLoss == true,
+        PowerPointPdfExportOptions effective = PowerPointPdfExportOptions.CreateEffective(options);
+        PdfDocumentConversionResult converted = ConvertEffective(presentation, effective, cancellationToken);
+        return PdfConversionEvidence.CompleteModel(converted, "PowerPoint", effective.LossPolicy == OfficeLossPolicy.Fail,
             timer, cancellationToken, out report);
     }
 
@@ -36,12 +37,11 @@ public static partial class PowerPointPdfConverterExtensions {
     public static OfficeConversionReport SaveAsPdf(this PptCore.PowerPointDocument presentation, string path,
         PowerPointPdfExportOptions? options = null, CancellationToken cancellationToken = default) {
         PdfConversionEvidence.ValidateDestination(path);
-        options = (options ?? new PowerPointPdfExportOptions()).Clone();
+        PowerPointPdfExportOptions effective = PowerPointPdfExportOptions.CreateEffective(options);
         var timer = Stopwatch.StartNew();
-        PdfDocumentConversionResult converted = presentation.ConvertToPdfWithEvidence(options, cancellationToken);
+        PdfDocumentConversionResult converted = ConvertEffective(presentation, effective, cancellationToken);
         using PdfDocument model = converted.Value;
-        PdfSaveResult saved = options?.FailOnLoss == true
-            ? PdfConversionEvidence.SaveLossless(converted, "PowerPoint", path, timer, cancellationToken) : PdfConversionEvidence.RunOutput(converted, "PowerPoint", () => converted.Save(path, cancellationToken));
+        PdfSaveResult saved = PdfConversionEvidence.SaveToPath(converted, "PowerPoint", path, effective.LossPolicy, effective.FileConflict, timer, cancellationToken);
         return PdfConversionEvidence.CreateReport("PowerPoint", saved.ConversionReports, saved.OutputPath, timer.Elapsed, saved.Pipeline.Output?.PageCount ?? 0);
     }
 
@@ -49,11 +49,11 @@ public static partial class PowerPointPdfConverterExtensions {
     public static OfficeConversionReport SaveAsPdf(this PptCore.PowerPointDocument presentation, Stream stream,
         PowerPointPdfExportOptions? options = null, CancellationToken cancellationToken = default) {
         PdfConversionEvidence.ValidateDestination(stream);
+        PowerPointPdfExportOptions effective = PowerPointPdfExportOptions.CreateEffective(options);
         var timer = Stopwatch.StartNew();
-        PdfDocumentConversionResult converted = presentation.ConvertToPdfWithEvidence(options, cancellationToken);
+        PdfDocumentConversionResult converted = ConvertEffective(presentation, effective, cancellationToken);
         using PdfDocument model = converted.Value;
-        PdfSaveResult saved = options?.FailOnLoss == true
-            ? PdfConversionEvidence.SaveLossless(converted, "PowerPoint", stream, timer, cancellationToken) : PdfConversionEvidence.RunOutput(converted, "PowerPoint", () => converted.Save(stream, cancellationToken));
+        PdfSaveResult saved = PdfConversionEvidence.SaveToStream(converted, "PowerPoint", stream, effective.LossPolicy, timer, cancellationToken);
         return PdfConversionEvidence.CreateReport("PowerPoint", saved.ConversionReports, elapsed: timer.Elapsed, itemsWritten: saved.Pipeline.Output?.PageCount ?? 0);
     }
 
@@ -62,14 +62,13 @@ public static partial class PowerPointPdfConverterExtensions {
     public static async Task<OfficeConversionReport> SaveAsPdfAsync(this PptCore.PowerPointDocument presentation, string path,
         PowerPointPdfExportOptions? options = null, CancellationToken cancellationToken = default) {
         PdfConversionEvidence.ValidateDestination(path);
-        options = (options ?? new PowerPointPdfExportOptions()).Clone();
+        PowerPointPdfExportOptions effective = PowerPointPdfExportOptions.CreateEffective(options);
         var timer = Stopwatch.StartNew();
         PdfDocumentConversionResult converted = await Task.Run(
-            () => presentation.ConvertToPdfWithEvidence(options, cancellationToken), cancellationToken).ConfigureAwait(false);
+            () => ConvertEffective(presentation, effective, cancellationToken), cancellationToken).ConfigureAwait(false);
         using PdfDocument model = converted.Value;
-        PdfSaveResult saved = options?.FailOnLoss == true
-            ? await PdfConversionEvidence.SaveLosslessAsync(converted, "PowerPoint", path, timer, cancellationToken).ConfigureAwait(false)
-            : await PdfConversionEvidence.RunOutputAsync(converted, "PowerPoint", () => converted.SaveAsync(path, cancellationToken)).ConfigureAwait(false);
+        PdfSaveResult saved = await PdfConversionEvidence.SaveToPathAsync(converted, "PowerPoint", path, effective.LossPolicy,
+            effective.FileConflict, timer, cancellationToken).ConfigureAwait(false);
         return PdfConversionEvidence.CreateReport("PowerPoint", saved.ConversionReports, saved.OutputPath, timer.Elapsed, saved.Pipeline.Output?.PageCount ?? 0);
     }
 
@@ -78,14 +77,13 @@ public static partial class PowerPointPdfConverterExtensions {
     public static async Task<OfficeConversionReport> SaveAsPdfAsync(this PptCore.PowerPointDocument presentation, Stream stream,
         PowerPointPdfExportOptions? options = null, CancellationToken cancellationToken = default) {
         PdfConversionEvidence.ValidateDestination(stream);
-        options = (options ?? new PowerPointPdfExportOptions()).Clone();
+        PowerPointPdfExportOptions effective = PowerPointPdfExportOptions.CreateEffective(options);
         var timer = Stopwatch.StartNew();
         PdfDocumentConversionResult converted = await Task.Run(
-            () => presentation.ConvertToPdfWithEvidence(options, cancellationToken), cancellationToken).ConfigureAwait(false);
+            () => ConvertEffective(presentation, effective, cancellationToken), cancellationToken).ConfigureAwait(false);
         using PdfDocument model = converted.Value;
-        PdfSaveResult saved = options?.FailOnLoss == true
-            ? await PdfConversionEvidence.SaveLosslessAsync(converted, "PowerPoint", stream, timer, cancellationToken).ConfigureAwait(false)
-            : await PdfConversionEvidence.RunOutputAsync(converted, "PowerPoint", () => converted.SaveAsync(stream, cancellationToken)).ConfigureAwait(false);
+        PdfSaveResult saved = await PdfConversionEvidence.SaveToStreamAsync(converted, "PowerPoint", stream, effective.LossPolicy,
+            timer, cancellationToken).ConfigureAwait(false);
         return PdfConversionEvidence.CreateReport("PowerPoint", saved.ConversionReports, elapsed: timer.Elapsed, itemsWritten: saved.Pipeline.Output?.PageCount ?? 0);
     }
 }
