@@ -131,7 +131,7 @@ internal static class WordPageImageExport {
         if (!singlePage) return options.PageSelector;
         if (pageCount == 0) throw new InvalidOperationException("The document has no pages to export.");
         if (options.PageSelector == null) return OfficePageSelector.Parse("1");
-        IReadOnlyList<int> pages = options.PageSelector.Resolve(pageCount, options.MaxOutputs);
+        IReadOnlyList<int> pages = options.PageSelector.Resolve(pageCount);
         if (pages.Count != 1) {
             throw new ArgumentException("PageSelector selects " + pages.Count.ToString(CultureInfo.InvariantCulture) +
                 " pages, but a single image needs exactly one. Use ToImages or SaveAsImages for several pages.",
