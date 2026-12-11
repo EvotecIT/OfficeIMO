@@ -94,10 +94,9 @@ internal static class PowerPointRoadmapVisualCorpus {
         }
         ValidateScenarioSemantics(reopened);
 
-        IReadOnlyList<OfficeImageExportResult> images = reopened.ToImages(
-            OfficeImageExportFormat.Png);
+        IReadOnlyList<OfficeImageExportResult> images = reopened.ToImages();
         IReadOnlyList<OfficeImageExportResult> vectors = reopened.ToImages(
-            OfficeImageExportFormat.Svg);
+            new PowerPointImageExportOptions { Format = OfficeImageExportFormat.Svg });
         if (images.Count != reopened.Slides.Count
             || vectors.Count != reopened.Slides.Count) {
             throw new InvalidOperationException(
@@ -114,13 +113,11 @@ internal static class PowerPointRoadmapVisualCorpus {
                 .ToArray();
             if (failures.Length > 0) {
                 int withoutCharts = reopened.Slides[index].ToImage(
-                    OfficeImageExportFormat.Png,
-                    new PowerPointImageExportOptions { IncludeCharts = false })
+                    new PowerPointImageExportOptions { Content = PowerPointSlideImageContent.Visible & ~PowerPointSlideImageContent.Charts })
                     .Diagnostics.Count(diagnostic =>
                         diagnostic.Severity != OfficeImageExportDiagnosticSeverity.Info);
                 int withoutTables = reopened.Slides[index].ToImage(
-                    OfficeImageExportFormat.Png,
-                    new PowerPointImageExportOptions { IncludeTables = false })
+                    new PowerPointImageExportOptions { Content = PowerPointSlideImageContent.Visible & ~PowerPointSlideImageContent.Tables })
                     .Diagnostics.Count(diagnostic =>
                         diagnostic.Severity != OfficeImageExportDiagnosticSeverity.Info);
                 throw new InvalidOperationException(

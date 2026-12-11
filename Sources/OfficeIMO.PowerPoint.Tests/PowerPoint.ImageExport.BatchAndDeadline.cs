@@ -12,10 +12,10 @@ public partial class PowerPointImageExportTests {
         using var presentation = PowerPointDocument.Create(new MemoryStream());
         presentation.SlideSize.Size(OfficeIMO.OfficeLength.Points(80),OfficeIMO.OfficeLength.Points(60));
         for (int i = 0; i < 3; i++) presentation.AddSlide();
-        var options = new PowerPointImageExportOptions { SlideNumbers = new[] { 1, 3 } };
+        var options = new PowerPointImageExportOptions { Format = OfficeImageExportFormat.Svg, PageSelector = OfficePageSelector.Parse("1,3") };
         var results = new List<OfficeImageExportResult>();
-        if (streaming) presentation.ToImages(OfficeImageExportFormat.Svg, results.Add, options);
-        else results.AddRange(presentation.ToImages(OfficeImageExportFormat.Svg, options));
+        if (streaming) presentation.ToImages(results.Add, options);
+        else results.AddRange(presentation.ToImages(options));
         Assert.Equal(2, results.Count);
         for (int index = 0; index < results.Count; index++) {
             Assert.Equal(index, results[index].SequenceIndex);
@@ -27,31 +27,41 @@ public partial class PowerPointImageExportTests {
 
         options.PageSelector = OfficePageSelector.Parse("3,1,3");
         var ordered = new List<OfficeImageExportResult>();
-        if (streaming) presentation.ToImages(OfficeImageExportFormat.Svg, ordered.Add, options);
-        else ordered.AddRange(presentation.ToImages(OfficeImageExportFormat.Svg, options));
+        if (streaming) presentation.ToImages(ordered.Add, options);
+        else ordered.AddRange(presentation.ToImages(options));
         Assert.Equal(new[] { "Slide 3", "Slide 1", "Slide 3" }, ordered.Select(image => image.Name));
         options.PageSelector = null;
 
-        options.MaximumOutputCount = 1;
+        options.MaxOutputs = 1;
         results.Clear();
         var failure = Assert.Throws<OfficeImageExportBatchLimitException>(() => {
-            if (streaming) presentation.ToImages(OfficeImageExportFormat.Svg, results.Add, options);
-            else results.AddRange(presentation.ToImages(OfficeImageExportFormat.Svg, options));
+            if (streaming) presentation.ToImages(results.Add, options);
+            else results.AddRange(presentation.ToImages(options));
         });
-        Assert.Equal(nameof(options.MaximumOutputCount), failure.LimitName);
+        Assert.Equal(nameof(options.MaxOutputs), failure.LimitName);
         Assert.Empty(results);
 
-        options.MaximumOutputCount = 2;
-        options.SlideNumbers = new[] { 3, 1, 3 };
-        Assert.Equal(2, presentation.ToImages(OfficeImageExportFormat.Svg, options).Count);
+        options.MaxOutputs = 2;
         presentation.Slides[1].Hidden = true;
-        options.SlideNumbers = null;
-        Assert.Equal(2, presentation.ToImages(OfficeImageExportFormat.Svg, options).Count);
-        options.IncludeHiddenSlides = true;
+        Assert.Equal(2, presentation.ToImages(options).Count);
+        options.Content |= PowerPointSlideImageContent.HiddenSlides;
         results.Clear();
-        Assert.Throws<OfficeImageExportBatchLimitException>(() => presentation.ToImages(
-            OfficeImageExportFormat.Svg, results.Add, options));
+        Assert.Throws<OfficeImageExportBatchLimitException>(() => presentation.ToImages(results.Add, options));
         Assert.Empty(results);
+    }
+
+    [Fact]
+    public void ParallelBatchExportMatchesSequentialOutputInSelectorOrder() {
+        using var presentation = PowerPointDocument.Create(new MemoryStream());
+        presentation.SlideSize.Size(OfficeIMO.OfficeLength.Points(80),OfficeIMO.OfficeLength.Points(60));
+        for (int i = 0; i < 5; i++) presentation.AddSlide().AddTextBox("Slide " + (i + 1));
+        var options = new PowerPointImageExportOptions { PageSelector = OfficePageSelector.Parse("5,2,4,1,3") };
+        IReadOnlyList<OfficeImageExportResult> sequential = presentation.ToImages(options);
+        options.MaxDegreeOfParallelism = 3;
+        IReadOnlyList<OfficeImageExportResult> parallel = presentation.ToImages(options);
+
+        Assert.Equal(new[] { "Slide 5", "Slide 2", "Slide 4", "Slide 1", "Slide 3" }, parallel.Select(image => image.Name));
+        Assert.Equal(sequential.Select(image => image.Bytes), parallel.Select(image => image.Bytes));
     }
 
     [Fact]

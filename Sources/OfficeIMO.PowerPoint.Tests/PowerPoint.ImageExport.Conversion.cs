@@ -34,7 +34,7 @@ public sealed class PowerPointImageConversionTests {
         using var deck = PowerPointDocument.Create();
         var document = deck.AddSlide();
         document.AddTextBox("Saved page");
-        var options = new PowerPointImageExportOptions { Format = OfficeImageExportFormat.Png, Scale = .1D };
+        var options = new PowerPointImageExportOptions { Format = OfficeImageExportFormat.Png, Scale = .1D, FileConflict = OfficeFileConflictPolicy.Fail };
         using var stream = new MemoryStream();
         var report = await document.SaveAsImageAsync(stream, options);
         Assert.True(stream.CanWrite);
@@ -65,7 +65,8 @@ public sealed class PowerPointImageConversionTests {
         document.AddSlide().Hidden = true;
         string folder = Path.Combine(Path.GetTempPath(), "OfficeIMO-SlideBatch-" + Guid.NewGuid().ToString("N"));
         var options = new PowerPointImageExportOptions {
-            SlideNumbers = new[] { 2 }, IncludeHiddenSlides = true, Format = OfficeImageExportFormat.Webp
+            PageSelector = OfficePageSelector.Parse("2"), Content = PowerPointSlideImageContent.Visible | PowerPointSlideImageContent.HiddenSlides, Format = OfficeImageExportFormat.Webp,
+            FileConflict = OfficeFileConflictPolicy.Fail
         };
         try {
             var report = await document.SaveAsImagesAsync(folder, options);
@@ -109,7 +110,7 @@ public sealed class PowerPointImageConversionTests {
         slide.GroupShapes(new PowerPointShape[] { first, second }, "Omitted group");
         using var output = new MemoryStream();
         var options = new PowerPointImageExportOptions {
-            Format = OfficeImageExportFormat.Svg, MaxGroupShapeDepth = 0, FailOnLoss = true
+            Format = OfficeImageExportFormat.Svg, MaxGroupShapeDepth = 0, LossPolicy = OfficeLossPolicy.Fail
         };
         var exception = Assert.Throws<OfficeConversionException>(() => slide.SaveAsImage(output, options));
         var report = Assert.IsType<OfficeConversionReport>(exception.Report);

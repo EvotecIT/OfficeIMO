@@ -11,8 +11,8 @@ internal static partial class PowerPointSlideImageRenderer {
         (double width, double height) = GetSlideSizePoints(slide);
         OfficeDrawing drawing = new OfficeDrawing(width, height).ApplyImageExportOptions(options);
         var imageBudget = sharedImageBudget ?? new PowerPointEmbeddedImageReadBudget(
-            options.MaximumEmbeddedImageBytes,
-            options.MaximumTotalEmbeddedImageBytes);
+            options.MaxEmbeddedImageBytes,
+            options.MaxTotalEmbeddedImageBytes);
         AddBackgroundRectangle(drawing, options.BackgroundColor, fillGradient: null);
 
         PowerPointSlide? outerSlide = _renderingSlide;
@@ -34,11 +34,11 @@ internal static partial class PowerPointSlideImageRenderer {
 
     private static void AddSlide(PowerPointSlide slide, OfficeDrawing drawing, PowerPointImageExportOptions options,
         List<OfficeImageExportDiagnostic> diagnostics, PowerPointEmbeddedImageReadBudget imageBudget, CancellationToken token) {
-        if (options.IncludeSlideBackground) {
+        if (options.Includes(PowerPointSlideImageContent.Background)) {
             AddResolvedBackground(slide, drawing, diagnostics, imageBudget);
         }
 
-        if (options.IncludeSlideContent) {
+        if ((options.Content & PowerPointSlideImageContent.Shapes) != 0) {
             IReadOnlyList<PowerPointShape> inheritedShapes = slide.GetInheritedShapesForExport();
             OfficeXmlNode colorScheme = GetSlideColorScheme(slide);
             AddSlideContent(inheritedShapes, drawing, diagnostics,
@@ -54,7 +54,7 @@ internal static partial class PowerPointSlideImageRenderer {
         PowerPointEmbeddedImageReadBudget imageBudget, int groupDepth, CancellationToken token = default) {
         foreach (PowerPointShape shape in shapes) {
             token.ThrowIfCancellationRequested();
-            if (shape.Hidden && !options.IncludeHiddenShapes) {
+            if (shape.Hidden && !options.Includes(PowerPointSlideImageContent.HiddenShapes)) {
                 continue;
             }
             if (!ShouldIncludeShape(shape, options)) {

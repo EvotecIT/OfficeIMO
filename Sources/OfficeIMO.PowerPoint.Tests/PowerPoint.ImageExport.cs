@@ -14,23 +14,19 @@ namespace OfficeIMO.Tests {
             presentation.AddSlide().AddTextBox("First slide");
             presentation.AddSlide().AddTextBox("Second slide");
             var baselineOptions = new PowerPointImageExportOptions {
-                MaximumDegreeOfParallelism = 1
+                MaxDegreeOfParallelism = 1
             };
-            IReadOnlyList<OfficeImageExportResult> baseline = presentation.ToImages(
-                OfficeImageExportFormat.Png,
-                baselineOptions);
+            IReadOnlyList<OfficeImageExportResult> baseline = presentation.ToImages(baselineOptions);
             long completeBatchBytes = baseline.Sum(image => image.Bytes.LongLength);
             long maximumBytes = baseline[0].Bytes.LongLength + 1L;
 
             OfficeImageExportBatchLimitException exception = Assert.Throws<OfficeImageExportBatchLimitException>(() =>
-                presentation.ToImages(
-                    OfficeImageExportFormat.Png,
-                    new PowerPointImageExportOptions {
-                        MaximumDegreeOfParallelism = 1,
-                        MaximumTotalEncodedBytes = maximumBytes
+                presentation.ToImages(new PowerPointImageExportOptions {
+                        MaxDegreeOfParallelism = 1,
+                        MaxOutputBytes = maximumBytes
                     }));
 
-            Assert.Equal(nameof(OfficeImageExportOptions.MaximumTotalEncodedBytes), exception.LimitName);
+            Assert.Equal(nameof(OfficeImageExportOptions.MaxOutputBytes), exception.LimitName);
             Assert.Equal(maximumBytes, exception.Maximum);
             Assert.True(exception.Actual < completeBatchBytes);
         }
@@ -40,10 +36,10 @@ namespace OfficeIMO.Tests {
             using var stream = new MemoryStream();
             using PowerPointDocument presentation = PowerPointDocument.Create(stream);
             PowerPointSlide slide = presentation.AddSlide();
-            var options = new PowerPointImageExportOptions { RenderTimeout = TimeSpan.FromTicks(1) };
+            var options = new PowerPointImageExportOptions { Format = OfficeImageExportFormat.Svg, RenderTimeout = TimeSpan.FromTicks(1) };
 
             Assert.Throws<OfficeImageExportTimeoutException>(() =>
-                slide.ToImage(OfficeImageExportFormat.Svg, options));
+                slide.ToImage(options));
         }
 
         [Fact]
@@ -54,22 +50,22 @@ namespace OfficeIMO.Tests {
             PowerPointSlide slide = presentation.AddSlide();
             slide.BackgroundColor = OfficeColor.Parse("112233");
 
-            OfficeImageExportResult png = slide.ToImage(OfficeImageExportFormat.Png, new PowerPointImageExportOptions { Scale = 2D, IncludeSlideContent = false });
-            OfficeImageExportResult svg = slide.ToImage(OfficeImageExportFormat.Svg, new PowerPointImageExportOptions { IncludeSlideContent = false, Scale = 2D });
+            OfficeImageExportResult png = slide.ToImage(new PowerPointImageExportOptions { Scale = 2D, Content = PowerPointSlideImageContent.Background });
+            OfficeImageExportResult svg = slide.ToImage(new PowerPointImageExportOptions { Format = OfficeImageExportFormat.Svg, Content = PowerPointSlideImageContent.Background, Scale = 2D });
 
             Assert.Equal(OfficeImageExportFormat.Png, png.Format);
-            Assert.Equal(480, png.Width);
-            Assert.Equal(320, png.Height);
-            Assert.Equal(480, svg.Width);
-            Assert.Equal(320, svg.Height);
+            Assert.Equal(640, png.Width);
+            Assert.Equal(427, png.Height);
+            Assert.Equal(640, svg.Width);
+            Assert.Equal(427, svg.Height);
             Assert.True(OfficePngReader.TryDecode(png.Bytes, out OfficeRasterImage? image));
-            Assert.Equal(480, image!.Width);
-            Assert.Equal(320, image.Height);
+            Assert.Equal(640, image!.Width);
+            Assert.Equal(427, image.Height);
             Assert.Equal(OfficeColor.FromRgb(17, 34, 51), image.GetPixel(8, 8));
             AssertNoUnexpectedDiagnostics(png.Diagnostics);
 
             string svgText = Encoding.UTF8.GetString(svg.Bytes);
-            Assert.Contains("width=\"480px\"", svgText, StringComparison.Ordinal);
+            Assert.Contains("width=\"640px\"", svgText, StringComparison.Ordinal);
             Assert.Contains("#112233", svgText, StringComparison.OrdinalIgnoreCase);
             AssertNoUnexpectedDiagnostics(svg.Diagnostics);
         }
@@ -85,7 +81,7 @@ namespace OfficeIMO.Tests {
 
             using var output = new MemoryStream();
             OfficeConversionReport result = slide.SaveAsImage(output, new PowerPointImageExportOptions {
-                Format = OfficeImageExportFormat.Svg, IncludeSlideContent = false
+                Format = OfficeImageExportFormat.Svg, Content = PowerPointSlideImageContent.Background
             });
 
             Assert.Equal("Svg", result.Target);
@@ -105,9 +101,9 @@ namespace OfficeIMO.Tests {
             PowerPointSlide slide = presentation.AddSlide();
             slide.BackgroundColor = OfficeColor.Parse("112233");
 
-            byte[] png = slide.ToImage(new PowerPointImageExportOptions { IncludeSlideContent = false }).Bytes;
+            byte[] png = slide.ToImage(new PowerPointImageExportOptions { Content = PowerPointSlideImageContent.Background }).Bytes;
             string svg = Encoding.UTF8.GetString(slide.ToImage(new PowerPointImageExportOptions {
-                    Format = OfficeImageExportFormat.Svg, IncludeSlideContent = false
+                    Format = OfficeImageExportFormat.Svg, Content = PowerPointSlideImageContent.Background
                 }).Bytes);
 
             Assert.Equal(new byte[] { 0x89, 0x50, 0x4E, 0x47 }, png.Take(4).ToArray());
@@ -124,12 +120,12 @@ namespace OfficeIMO.Tests {
             slide.BackgroundColor = OfficeColor.Parse("112233");
 
             byte[] png = slide.ToImage(new PowerPointImageExportOptions {
-                Scale = 4D, MaximumOutputWidth = 300, MaximumOutputHeight = 300,
-                IncludePictures = false, IncludeCharts = false
+                Scale = 4D, MaxOutputWidth = 300, MaxOutputHeight = 300,
+                Content = PowerPointSlideImageContent.Visible & ~(PowerPointSlideImageContent.Pictures | PowerPointSlideImageContent.Charts)
             }).Bytes;
             byte[] svg = slide.ToImage(new PowerPointImageExportOptions {
                 Format = OfficeImageExportFormat.Svg, Scale = 4D,
-                MaximumOutputWidth = 300, MaximumOutputHeight = 300, IncludeHiddenShapes = false
+                MaxOutputWidth = 300, MaxOutputHeight = 300
             }).Bytes;
 
             Assert.True(OfficePngReader.TryDecode(png, out OfficeRasterImage? raster));
@@ -140,8 +136,8 @@ namespace OfficeIMO.Tests {
 
         [Theory]
         [InlineData(0)]
-        [InlineData(-1)]
-        public void PowerPointSlide_GroupDepthOptionsAcceptZeroAndUnlimitedDepth(int maximumDepth) {
+        [InlineData(null)]
+        public void PowerPointSlide_GroupDepthOptionsAcceptZeroAndUnlimitedDepth(int? maximumDepth) {
             using var stream = new MemoryStream();
             using PowerPointDocument presentation = PowerPointDocument.Create(stream);
             PowerPointSlide slide = presentation.AddSlide();
@@ -181,7 +177,7 @@ namespace OfficeIMO.Tests {
 
                 string allFolder = Path.Combine(folder, "all");
                 OfficeConversionReport allResults = presentation.SaveAsImages(allFolder,
-                    new PowerPointImageExportOptions { Format = OfficeImageExportFormat.Svg, IncludeHiddenSlides = true });
+                    new PowerPointImageExportOptions { Format = OfficeImageExportFormat.Svg, Content = PowerPointSlideImageContent.Visible | PowerPointSlideImageContent.HiddenSlides });
 
                 Assert.Equal(2, allResults.ItemsWritten);
                 string hiddenPath = Path.Combine(allFolder, "Slide 2.svg");
@@ -195,7 +191,7 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
-        public void PowerPointDocument_SaveAsImagesSelectsSlidesInDocumentOrder() {
+        public void PowerPointDocument_SaveAsImagesSelectsSlidesWithPageSelector() {
             using var stream = new MemoryStream();
             using PowerPointDocument presentation = PowerPointDocument.Create(stream);
             presentation.SlideSize.Size(OfficeIMO.OfficeLength.Points(180),OfficeIMO.OfficeLength.Points(100));
@@ -216,7 +212,7 @@ namespace OfficeIMO.Tests {
             string folder = Path.Combine(Path.GetTempPath(), "officeimo-ppt-filtered-images-" + Guid.NewGuid().ToString("N"));
             try {
                 OfficeConversionReport selectedResults = presentation.SaveAsImages(folder,
-                    new PowerPointImageExportOptions { Format = OfficeImageExportFormat.Svg, SlideNumbers = new[] { 3, 1, 3 } });
+                    new PowerPointImageExportOptions { Format = OfficeImageExportFormat.Svg, PageSelector = OfficePageSelector.Parse("1,3") });
 
                 Assert.Equal(2, selectedResults.ItemsWritten);
                 Assert.True(File.Exists(Path.Combine(folder, "Slide 1.svg")));
@@ -227,7 +223,7 @@ namespace OfficeIMO.Tests {
 
                 string rangeFolder = Path.Combine(folder, "range");
                 OfficeConversionReport rangeResults = presentation.SaveAsImages(rangeFolder,
-                    new PowerPointImageExportOptions { Format = OfficeImageExportFormat.Svg, SlideNumbers = new[] { 2, 3 }, IncludeHiddenSlides = true });
+                    new PowerPointImageExportOptions { Format = OfficeImageExportFormat.Svg, PageSelector = OfficePageSelector.Parse("2-3"), Content = PowerPointSlideImageContent.Visible | PowerPointSlideImageContent.HiddenSlides });
 
                 Assert.Equal(2, rangeResults.ItemsWritten);
                 Assert.Contains("#445566", File.ReadAllText(Path.Combine(rangeFolder, "Slide 2.svg")), StringComparison.OrdinalIgnoreCase);
@@ -246,7 +242,7 @@ namespace OfficeIMO.Tests {
             PowerPointSlide slide = presentation.AddSlide();
             slide.BackgroundGradient(OfficeColor.Parse("112233"), OfficeColor.Parse("445566"), 45D);
 
-            OfficeImageExportResult result = slide.ToImage(OfficeImageExportFormat.Svg, new PowerPointImageExportOptions { IncludeSlideContent = false });
+            OfficeImageExportResult result = slide.ToImage(new PowerPointImageExportOptions { Format = OfficeImageExportFormat.Svg, Content = PowerPointSlideImageContent.Background });
             string svgText = Encoding.UTF8.GetString(result.Bytes);
 
             Assert.Contains("<linearGradient", svgText, StringComparison.Ordinal);
@@ -288,7 +284,7 @@ namespace OfficeIMO.Tests {
             textBox.FontSize = global::OfficeIMO.OfficeLength.Points(12);
             textBox.Color = OfficeColor.Parse("111111");
 
-            OfficeImageExportResult result = slide.ToImage(OfficeImageExportFormat.Png);
+            OfficeImageExportResult result = slide.ToImage();
             PowerPointSlideVisualInfo snapshot = slide.CreateVisualSnapshot();
 
             AssertNoUnexpectedDiagnostics(result.Diagnostics);
@@ -307,16 +303,16 @@ namespace OfficeIMO.Tests {
             byte[] png = OfficePngWriter.Encode(new OfficeRasterImage(2, 2, OfficeColor.CornflowerBlue));
             slide.AddImage(new MemoryStream(png), OfficeImageFormat.Png, global::OfficeIMO.OfficeLength.Points(20), global::OfficeIMO.OfficeLength.Points(20), global::OfficeIMO.OfficeLength.Points(20), global::OfficeIMO.OfficeLength.Points(20));
 
-            OfficeImageExportResult pngResult = slide.ToImage(OfficeImageExportFormat.Png);
-            OfficeImageExportResult svgResult = slide.ToImage(OfficeImageExportFormat.Svg);
+            OfficeImageExportResult pngResult = slide.ToImage();
+            OfficeImageExportResult svgResult = slide.ToImage(new PowerPointImageExportOptions { Format = OfficeImageExportFormat.Svg });
 
             AssertNoUnexpectedDiagnostics(pngResult.Diagnostics);
             AssertNoUnexpectedDiagnostics(svgResult.Diagnostics);
             Assert.True(OfficePngReader.TryDecode(pngResult.Bytes, out OfficeRasterImage? image));
-            Assert.Equal(OfficeColor.CornflowerBlue, image!.GetPixel(25, 25));
+            Assert.Equal(OfficeColor.CornflowerBlue, image!.GetPixel(33, 33));
 
             string svgText = Encoding.UTF8.GetString(svgResult.Bytes);
-            Assert.Equal(OfficeColor.CornflowerBlue, ReadSvgOutput(svgResult).GetPixel(25, 25));
+            Assert.Equal(OfficeColor.CornflowerBlue, ReadSvgOutput(svgResult).GetPixel(33, 33));
         }
 
         [Fact]
@@ -329,9 +325,9 @@ namespace OfficeIMO.Tests {
                 global::OfficeIMO.OfficeLength.Points(20), global::OfficeIMO.OfficeLength.Points(20),
                 global::OfficeIMO.OfficeLength.Points(20), global::OfficeIMO.OfficeLength.Points(20));
 
-            OfficeImageExportResult result = slide.ToImage(OfficeImageExportFormat.Png, new PowerPointImageExportOptions {
-                MaximumEmbeddedImageBytes = png.Length - 1,
-                MaximumTotalEmbeddedImageBytes = png.Length * 2L
+            OfficeImageExportResult result = slide.ToImage(new PowerPointImageExportOptions {
+                MaxEmbeddedImageBytes = png.Length - 1,
+                MaxTotalEmbeddedImageBytes = png.Length * 2L
             });
 
             Assert.True(OfficePngReader.TryDecode(result.Bytes, out OfficeRasterImage? image));
@@ -353,14 +349,14 @@ namespace OfficeIMO.Tests {
                 global::OfficeIMO.OfficeLength.Points(50), global::OfficeIMO.OfficeLength.Points(20),
                 global::OfficeIMO.OfficeLength.Points(20), global::OfficeIMO.OfficeLength.Points(20));
 
-            OfficeImageExportResult result = slide.ToImage(OfficeImageExportFormat.Png, new PowerPointImageExportOptions {
-                MaximumEmbeddedImageBytes = png.Length,
-                MaximumTotalEmbeddedImageBytes = png.Length
+            OfficeImageExportResult result = slide.ToImage(new PowerPointImageExportOptions {
+                MaxEmbeddedImageBytes = png.Length,
+                MaxTotalEmbeddedImageBytes = png.Length
             });
 
             Assert.True(OfficePngReader.TryDecode(result.Bytes, out OfficeRasterImage? image));
-            Assert.Equal(OfficeColor.CornflowerBlue, image!.GetPixel(25, 25));
-            Assert.NotEqual(OfficeColor.CornflowerBlue, image.GetPixel(55, 25));
+            Assert.Equal(OfficeColor.CornflowerBlue, image!.GetPixel(33, 33));
+            Assert.NotEqual(OfficeColor.CornflowerBlue, image.GetPixel(73, 33));
             Assert.Contains(result.Diagnostics, diagnostic => diagnostic.LossKind == OfficeConversionLossKind.Omission);
         }
 
@@ -376,13 +372,13 @@ namespace OfficeIMO.Tests {
             PowerPointAutoShape anchor = slide.AddRectangle(OfficeIMO.OfficeLength.Points(50), OfficeIMO.OfficeLength.Points(20), OfficeIMO.OfficeLength.Points(12), OfficeIMO.OfficeLength.Points(12));
             slide.GroupShapes(new PowerPointShape[] { picture, anchor }, "Bounded picture group");
 
-            OfficeImageExportResult result = slide.ToImage(OfficeImageExportFormat.Png, new PowerPointImageExportOptions {
-                MaximumEmbeddedImageBytes = png.Length,
-                MaximumTotalEmbeddedImageBytes = png.Length
+            OfficeImageExportResult result = slide.ToImage(new PowerPointImageExportOptions {
+                MaxEmbeddedImageBytes = png.Length,
+                MaxTotalEmbeddedImageBytes = png.Length
             });
 
             Assert.True(OfficePngReader.TryDecode(result.Bytes, out OfficeRasterImage? image));
-            Assert.Equal(OfficeColor.CornflowerBlue, image!.GetPixel(25, 25));
+            Assert.Equal(OfficeColor.CornflowerBlue, image!.GetPixel(33, 33));
             Assert.DoesNotContain(result.Diagnostics, diagnostic => diagnostic.LossKind == OfficeConversionLossKind.Omission);
         }
 
@@ -394,9 +390,9 @@ namespace OfficeIMO.Tests {
             byte[] png = OfficePngWriter.Encode(new OfficeRasterImage(2, 2, OfficeColor.CornflowerBlue));
             slide.BackgroundImage(new MemoryStream(png), OfficeImageFormat.Png);
 
-            OfficeImageExportResult result = slide.ToImage(OfficeImageExportFormat.Png, new PowerPointImageExportOptions {
-                MaximumEmbeddedImageBytes = png.Length - 1,
-                MaximumTotalEmbeddedImageBytes = png.Length * 2L
+            OfficeImageExportResult result = slide.ToImage(new PowerPointImageExportOptions {
+                MaxEmbeddedImageBytes = png.Length - 1,
+                MaxTotalEmbeddedImageBytes = png.Length * 2L
             });
 
             Assert.True(OfficePngReader.TryDecode(result.Bytes, out OfficeRasterImage? image));
@@ -422,7 +418,7 @@ namespace OfficeIMO.Tests {
                 global::OfficeIMO.OfficeLength.Points(40),
                 global::OfficeIMO.OfficeLength.Points(30));
 
-            OfficeImageExportResult result = slide.ToImage(OfficeImageExportFormat.Png);
+            OfficeImageExportResult result = slide.ToImage();
 
             Assert.DoesNotContain(
                 result.Diagnostics,
@@ -445,7 +441,7 @@ namespace OfficeIMO.Tests {
                 PowerPointSlide slide = presentation.AddSlide();
                 slide.BackgroundImage(imagePath);
 
-                OfficeImageExportResult result = slide.ToImage(OfficeImageExportFormat.Png, new PowerPointImageExportOptions { IncludeSlideContent = false });
+                OfficeImageExportResult result = slide.ToImage(new PowerPointImageExportOptions { Content = PowerPointSlideImageContent.Background });
 
                 AssertNoUnexpectedDiagnostics(result.Diagnostics);
                 Assert.True(OfficePngReader.TryDecode(result.Bytes, out OfficeRasterImage? image));
@@ -486,8 +482,8 @@ namespace OfficeIMO.Tests {
             merged.Merge = (1, 2);
             table.GetCell(1, 1).Text = string.Empty;
 
-            OfficeImageExportResult png = slide.ToImage(OfficeImageExportFormat.Png);
-            OfficeImageExportResult svg = slide.ToImage(OfficeImageExportFormat.Svg);
+            OfficeImageExportResult png = slide.ToImage();
+            OfficeImageExportResult svg = slide.ToImage(new PowerPointImageExportOptions { Format = OfficeImageExportFormat.Svg });
             PowerPointSlideVisualInfo snapshot = slide.CreateVisualSnapshot();
 
             AssertNoUnexpectedDiagnostics(png.Diagnostics, "table-cell-text-fit-approximation");
@@ -517,8 +513,8 @@ namespace OfficeIMO.Tests {
             bullets.AddNumberedList(new[] { "First number", "Second number" }, startAt: 3);
             bullets.AddBullets(new[] { "Nested bullet" }, level: 1);
 
-            OfficeImageExportResult svg = slide.ToImage(OfficeImageExportFormat.Svg);
-            OfficeImageExportResult png = slide.ToImage(OfficeImageExportFormat.Png);
+            OfficeImageExportResult svg = slide.ToImage(new PowerPointImageExportOptions { Format = OfficeImageExportFormat.Svg });
+            OfficeImageExportResult png = slide.ToImage();
             PowerPointSlideVisualInfo snapshot = slide.CreateVisualSnapshot();
 
             AssertNoUnexpectedDiagnostics(svg.Diagnostics);
@@ -531,8 +527,8 @@ namespace OfficeIMO.Tests {
             Assert.Contains("4.", text, StringComparison.Ordinal);
             Assert.Contains("Nested bullet", text, StringComparison.Ordinal);
             Assert.True(OfficePngReader.TryDecode(png.Bytes, out OfficeRasterImage? image));
-            Assert.Equal(320, image!.Width);
-            Assert.Equal(260, image.Height);
+            Assert.Equal(427, image!.Width);
+            Assert.Equal(347, image.Height);
 
         }
 
@@ -555,8 +551,8 @@ namespace OfficeIMO.Tests {
                 PowerPointNumberingScheme.RomanUpperCharacterParenR,
                 startAt: 4);
 
-            OfficeImageExportResult svg = slide.ToImage(OfficeImageExportFormat.Svg);
-            OfficeImageExportResult png = slide.ToImage(OfficeImageExportFormat.Png);
+            OfficeImageExportResult svg = slide.ToImage(new PowerPointImageExportOptions { Format = OfficeImageExportFormat.Svg });
+            OfficeImageExportResult png = slide.ToImage();
             PowerPointSlideVisualInfo snapshot = slide.CreateVisualSnapshot();
 
             AssertNoUnexpectedDiagnostics(svg.Diagnostics);
@@ -569,8 +565,8 @@ namespace OfficeIMO.Tests {
             Assert.Contains("V)", text, StringComparison.Ordinal);
             Assert.Contains("Roman next", text, StringComparison.Ordinal);
             Assert.True(OfficePngReader.TryDecode(png.Bytes, out OfficeRasterImage? image));
-            Assert.Equal(340, image!.Width);
-            Assert.Equal(260, image.Height);
+            Assert.Equal(454, image!.Width);
+            Assert.Equal(347, image.Height);
 
         }
 
@@ -591,7 +587,7 @@ namespace OfficeIMO.Tests {
 
             PowerPointSlide slide = presentation.AddSlide(PowerPointSlideLayoutType.TitleOnly);
 
-            OfficeImageExportResult result = slide.ToImage(OfficeImageExportFormat.Png);
+            OfficeImageExportResult result = slide.ToImage();
             PowerPointSlideVisualInfo snapshot = slide.CreateVisualSnapshot();
 
             Assert.Empty(slide.Shapes);
@@ -599,8 +595,8 @@ namespace OfficeIMO.Tests {
             AssertNoUnexpectedDiagnostics(snapshot.Diagnostics);
             Assert.DoesNotContain("Inherited layout title", GetSnapshotPlainText(snapshot), StringComparison.Ordinal);
             Assert.True(OfficePngReader.TryDecode(result.Bytes, out OfficeRasterImage? image));
-            Assert.Equal(240, image!.Width);
-            Assert.Equal(160, image.Height);
+            Assert.Equal(320, image!.Width);
+            Assert.Equal(214, image.Height);
         }
 
         [Fact]
@@ -624,8 +620,8 @@ namespace OfficeIMO.Tests {
             slideTitle.FontSize = global::OfficeIMO.OfficeLength.Points(14);
             slideTitle.Color = OfficeColor.Parse("1F4E79");
 
-            OfficeImageExportResult png = slide.ToImage(OfficeImageExportFormat.Png);
-            OfficeImageExportResult svg = slide.ToImage(OfficeImageExportFormat.Svg);
+            OfficeImageExportResult png = slide.ToImage();
+            OfficeImageExportResult svg = slide.ToImage(new PowerPointImageExportOptions { Format = OfficeImageExportFormat.Svg });
             PowerPointSlideVisualInfo snapshot = slide.CreateVisualSnapshot();
 
             Assert.Single(slide.Shapes);
@@ -635,8 +631,8 @@ namespace OfficeIMO.Tests {
             Assert.Contains("Slide local title", GetSnapshotPlainText(snapshot), StringComparison.Ordinal);
             Assert.DoesNotContain("Inherited layout title", GetSnapshotPlainText(snapshot), StringComparison.Ordinal);
             Assert.True(OfficePngReader.TryDecode(png.Bytes, out OfficeRasterImage? image));
-            Assert.Equal(240, image!.Width);
-            Assert.Equal(160, image.Height);
+            Assert.Equal(320, image!.Width);
+            Assert.Equal(214, image.Height);
 
             string svgText = Encoding.UTF8.GetString(svg.Bytes);
             Assert.Contains("Slide local title", GetSnapshotPlainText(snapshot), StringComparison.Ordinal);
@@ -657,24 +653,28 @@ namespace OfficeIMO.Tests {
             PowerPointImageExportOptions presentationOptions = new PowerPointImageExportOptions {
                 Scale = 1.5D,
                 BackgroundColor = OfficeColor.White,
-                IncludeHiddenSlides = true,
-                SlideNumbers = new[] { 1, 3 }
+                Content = PowerPointSlideImageContent.All,
+                PageSelector = OfficePageSelector.Parse("1,3")
             };
 
             Assert.IsAssignableFrom<OfficeImageExportOptions>(presentationOptions);
             Assert.Equal(1.5D, presentationOptions.Scale);
             Assert.Equal(OfficeColor.White, presentationOptions.BackgroundColor);
-            Assert.True(presentationOptions.IncludeHiddenSlides);
-            Assert.Equal(new[] { 1, 3 }, presentationOptions.SlideNumbers);
+            PowerPointImageExportOptions copy = presentationOptions.Clone();
+            Assert.Equal(PowerPointSlideImageContent.All, copy.Content);
+            Assert.Equal(presentationOptions.PageSelector, copy.PageSelector);
 
             using var stream = new MemoryStream();
             using PowerPointDocument presentation = PowerPointDocument.Create(stream);
             Assert.Throws<ArgumentOutOfRangeException>(() =>
-                presentation.AddSlide().ToImage(OfficeImageExportFormat.Png, new PowerPointImageExportOptions { Scale = 0D }));
+                presentation.AddSlide().ToImage(new PowerPointImageExportOptions { Scale = 0D }));
             Assert.Throws<ArgumentOutOfRangeException>(() =>
-                presentation.ToImages(OfficeImageExportFormat.Png, new PowerPointImageExportOptions { SlideNumbers = new[] { 0 } }));
+                presentation.ToImages(new PowerPointImageExportOptions { MaxGroupShapeDepth = -1 }));
             Assert.Throws<ArgumentOutOfRangeException>(() =>
-                presentation.ToImages(OfficeImageExportFormat.Png, new PowerPointImageExportOptions { SlideNumbers = new[] { 2 } }));
+                presentation.ToImages(new PowerPointImageExportOptions { Content = (PowerPointSlideImageContent)1024 }));
+            presentation.AddSlide();
+            Assert.Throws<ArgumentOutOfRangeException>(() =>
+                presentation.ToImages(new PowerPointImageExportOptions { PageSelector = OfficePageSelector.Parse("3") }));
         }
 
         [Fact]
@@ -693,24 +693,17 @@ namespace OfficeIMO.Tests {
                     new OfficeSeries("FILTERED CHART", new[] { 42D })
                 }), new OfficeIMO.PowerPoint.PowerPointChartOptions { Left = global::OfficeIMO.OfficeLength.Points(150), Top = global::OfficeIMO.OfficeLength.Points(44), Width = global::OfficeIMO.OfficeLength.Points(120), Height = global::OfficeIMO.OfficeLength.Points(80) });
 
-            OfficeImageExportResult result = Assert.Single(presentation.ToImages(
-                OfficeImageExportFormat.Svg, new PowerPointImageExportOptions {
-                    IncludeSlideBackground = false,
-                    IncludePictures = false,
-                    IncludeAutoShapes = false,
-                    IncludeTextBoxes = false,
-                    IncludeTables = false,
-                    IncludeCharts = false
+            OfficeImageExportResult result = Assert.Single(presentation.ToImages(new PowerPointImageExportOptions {
+                    Format = OfficeImageExportFormat.Svg,
+                    Content = PowerPointSlideImageContent.SmartArt
                 }));
             string svg = Encoding.UTF8.GetString(result.Bytes);
 
             Assert.DoesNotContain("<image", svg, StringComparison.OrdinalIgnoreCase);
             Assert.DoesNotContain("ABCDEF", svg, StringComparison.OrdinalIgnoreCase);
             // A blank render proves filtering even when SVG contains glyph outlines rather than text.
-            OfficeImageExportResult png = Assert.Single(presentation.ToImages(
-                OfficeImageExportFormat.Png, new PowerPointImageExportOptions {
-                    IncludeSlideBackground = false, IncludePictures = false, IncludeAutoShapes = false,
-                    IncludeTextBoxes = false, IncludeTables = false, IncludeCharts = false,
+            OfficeImageExportResult png = Assert.Single(presentation.ToImages(new PowerPointImageExportOptions {
+                    Content = PowerPointSlideImageContent.SmartArt,
                     BackgroundColor = OfficeColor.White
                 }));
             Assert.True(OfficePngReader.TryDecode(png.Bytes, out OfficeRasterImage? image));

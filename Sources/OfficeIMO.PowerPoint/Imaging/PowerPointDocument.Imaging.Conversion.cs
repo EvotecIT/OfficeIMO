@@ -5,31 +5,29 @@ using OfficeIMO.Drawing;
 namespace OfficeIMO.PowerPoint;
 
 public sealed partial class PowerPointDocument {
-#pragma warning disable RS0026 // Options select this overload; the explicit-encoding overload requires an enum first.
-    /// <summary>Renders a batch using the encoding and selection in the options.</summary>
+    /// <summary>Renders the selected slides using the format and selection in the options.</summary>
     public IReadOnlyList<OfficeImageExportResult> ToImages(PowerPointImageExportOptions? options = null,
         CancellationToken cancellationToken = default) {
-        PowerPointImageExportOptions resolved = NormalizeDocumentImageExportOptions(options);
-        return CreateImageExportBatchOperation(resolved, resolved.Format).Export(cancellationToken);
+        ThrowIfDisposed();
+        return CreateImageExportBatchOperation(options).Export(cancellationToken);
     }
 
-    /// <summary>Renders a batch asynchronously using the same options and evidence contract.</summary>
+    /// <summary>Renders the selected slides asynchronously using the same options and evidence contract.</summary>
     public Task<IReadOnlyList<OfficeImageExportResult>> ToImagesAsync(PowerPointImageExportOptions? options = null,
         CancellationToken cancellationToken = default) {
-        PowerPointImageExportOptions resolved = NormalizeDocumentImageExportOptions(options);
-        return CreateImageExportBatchOperation(resolved, resolved.Format).ExportAsync(cancellationToken);
+        ThrowIfDisposed();
+        return CreateImageExportBatchOperation(options).ExportAsync(cancellationToken);
     }
-
-#pragma warning restore RS0026
 
     /// <summary>Saves the selected slides without retaining their encoded payloads, and returns an aggregate report.</summary>
     public OfficeConversionReport SaveAsImages(string folderPath, PowerPointImageExportOptions? options = null,
         CancellationToken cancellationToken = default) {
         cancellationToken.ThrowIfCancellationRequested();
+        ThrowIfDisposed();
         var timer = Stopwatch.StartNew();
-        PowerPointImageExportOptions resolved = NormalizeDocumentImageExportOptions(options);
-        OfficeImageExportBatchSaveResult saved = CreateImageExportBatchOperation(resolved, resolved.Format).SaveFiles(folderPath, cancellationToken);
-        return OfficeImageExportEvidence.CreateReport("PowerPoint", resolved.Format, saved.Report.NativeDiagnostics,
+        OfficeImageExportFormat format = options?.Format ?? OfficeImageExportFormat.Png;
+        OfficeImageExportBatchSaveResult saved = CreateImageExportBatchOperation(options).SaveFiles(folderPath, cancellationToken);
+        return OfficeImageExportEvidence.CreateReport("PowerPoint", format, saved.Report.NativeDiagnostics,
             saved.Report.ResultCount, timer.Elapsed, Path.GetFullPath(folderPath));
     }
 
@@ -37,11 +35,12 @@ public sealed partial class PowerPointDocument {
     public async Task<OfficeConversionReport> SaveAsImagesAsync(string folderPath,
         PowerPointImageExportOptions? options = null, CancellationToken cancellationToken = default) {
         cancellationToken.ThrowIfCancellationRequested();
+        ThrowIfDisposed();
         var timer = Stopwatch.StartNew();
-        PowerPointImageExportOptions resolved = NormalizeDocumentImageExportOptions(options);
-        OfficeImageExportBatchSaveResult saved = await CreateImageExportBatchOperation(resolved, resolved.Format)
+        OfficeImageExportFormat format = options?.Format ?? OfficeImageExportFormat.Png;
+        OfficeImageExportBatchSaveResult saved = await CreateImageExportBatchOperation(options)
             .SaveFilesAsync(folderPath, cancellationToken).ConfigureAwait(false);
-        return OfficeImageExportEvidence.CreateReport("PowerPoint", resolved.Format, saved.Report.NativeDiagnostics,
+        return OfficeImageExportEvidence.CreateReport("PowerPoint", format, saved.Report.NativeDiagnostics,
             saved.Report.ResultCount, timer.Elapsed, Path.GetFullPath(folderPath));
     }
 }

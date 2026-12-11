@@ -97,7 +97,8 @@ public sealed class ImageExportProviderVisualBaselineTests {
                 global::OfficeIMO.OfficeLength.Points(150),
                 global::OfficeIMO.OfficeLength.Points(50));
         }
-        var options = new PowerPointImageExportOptions();
+        // The baseline was recorded at one pixel per point.
+        var options = new PowerPointImageExportOptions { Scale = 0.75D };
         options.Fonts.Add(PortableFontFamily, PortableRegularFont.Value);
         options.Fonts.Add(PortableFontFamily, PortableBoldFont.Value, OfficeFontStyle.Bold);
         return slide.ToImage(options).Bytes;

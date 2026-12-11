@@ -47,18 +47,20 @@ public partial class PowerPointImageExportTests {
         Assert.Contains("Revenue", GetSnapshotPlainText(snapshot), StringComparison.Ordinal);
         Assert.Contains(snapshot.TextSpans, span => span.Text.Contains("Canonical", StringComparison.Ordinal)
             && span.Color == OfficeColor.FromRgb(20, 108, 148));
-        OfficeImageExportResult png = slide.ToImage(OfficeImageExportFormat.Png);
+        OfficeImageExportResult png = slide.ToImage();
         Assert.True(OfficePngReader.TryDecode(png.Bytes, out OfficeRasterImage? image));
-        Assert.Equal((320, 180), (image!.Width, image.Height));
-        Assert.Equal(OfficeColor.FromRgb(215, 38, 61), image.GetPixel(4, 170));
-        Assert.Equal(OfficeColor.FromRgb(255, 249, 232), image.GetPixel(60, 170));
+        Assert.Equal((427, 240), (image!.Width, image.Height));
+        Assert.Equal(OfficeColor.FromRgb(215, 38, 61), image.GetPixel(5, 227));
+        Assert.Equal(OfficeColor.FromRgb(255, 249, 232), image.GetPixel(80, 227));
     }
 
     private static void AssertNativeImageRoute(PowerPointDocument presentation, OfficeImageExportFormat format, double scale = 1D) {
-        OfficeImageExportResult actual = presentation.Slides[0].ToImage(format, new PowerPointImageExportOptions { Scale = scale });
+        OfficeImageExportResult actual = presentation.Slides[0].ToImage(new PowerPointImageExportOptions { Format = format, Scale = scale });
         PowerPointSlideVisualInfo snapshot = presentation.Slides[0].CreateVisualSnapshot();
         Assert.Equal(format, actual.Format);
-        Assert.Equal(((int)Math.Ceiling(snapshot.Width * scale), (int)Math.Ceiling(snapshot.Height * scale)), (actual.Width, actual.Height));
+        // Slides are measured in points, so Scale 1 renders 96 pixels per 72 points.
+        double pixelsPerPoint = scale * 96D / 72D;
+        Assert.Equal(((int)Math.Ceiling(snapshot.Width * pixelsPerPoint), (int)Math.Ceiling(snapshot.Height * pixelsPerPoint)), (actual.Width, actual.Height));
         if (format == OfficeImageExportFormat.Svg) {
             ReadSvgOutput(actual);
         } else {

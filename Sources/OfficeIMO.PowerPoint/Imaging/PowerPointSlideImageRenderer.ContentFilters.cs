@@ -5,20 +5,20 @@ namespace OfficeIMO.PowerPoint {
             switch (shape.ShapeContentType) {
                 case PowerPointShapeContentType.Picture:
                 case PowerPointShapeContentType.Media:
-                    return options.IncludePictures;
+                    return options.Includes(PowerPointSlideImageContent.Pictures);
                 case PowerPointShapeContentType.Table:
-                    return options.IncludeTables;
+                    return options.Includes(PowerPointSlideImageContent.Tables);
                 case PowerPointShapeContentType.Chart:
-                    return options.IncludeCharts;
+                    return options.Includes(PowerPointSlideImageContent.Charts);
                 case PowerPointShapeContentType.SmartArt:
-                    return options.IncludeSmartArt;
+                    return options.Includes(PowerPointSlideImageContent.SmartArt);
                 case PowerPointShapeContentType.TextBox:
-                    return options.IncludeTextBoxes;
+                    return options.Includes(PowerPointSlideImageContent.TextBoxes);
                 case PowerPointShapeContentType.AutoShape:
                 case PowerPointShapeContentType.Connector:
                 case PowerPointShapeContentType.OleObject:
                 case PowerPointShapeContentType.Unknown:
-                    return options.IncludeAutoShapes;
+                    return options.Includes(PowerPointSlideImageContent.AutoShapes);
                 default:
                     return true;
             }

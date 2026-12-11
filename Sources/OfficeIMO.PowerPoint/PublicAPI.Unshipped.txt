@@ -316,3 +316,100 @@ static OfficeIMO.PowerPoint.PowerPointTimelineOptionsFluent.Trigger(this OfficeI
 static OfficeIMO.PowerPoint.PowerPointTimelineOptionsFluent.Trigger(this OfficeIMO.PowerPoint.PowerPointTimelineOptions! powerPointTimelineOptions, System.Action<OfficeIMO.PowerPoint.PowerPointShape!>! configure) -> OfficeIMO.PowerPoint.PowerPointTimelineOptions!
 *REMOVED*static OfficeIMO.PowerPoint.PowerPointImageExportOptionsFluent.FileConflictPolicy(this OfficeIMO.PowerPoint.PowerPointImageExportOptions! powerPointImageExportOptions, OfficeIMO.Drawing.OfficeImageExportFileConflictPolicy value) -> OfficeIMO.PowerPoint.PowerPointImageExportOptions!
 static OfficeIMO.PowerPoint.PowerPointImageExportOptionsFluent.FileConflict(this OfficeIMO.PowerPoint.PowerPointImageExportOptions! powerPointImageExportOptions, OfficeIMO.OfficeFileConflictPolicy value) -> OfficeIMO.PowerPoint.PowerPointImageExportOptions!
+*REMOVED*OfficeIMO.PowerPoint.PowerPointDocument.ToImages(OfficeIMO.Drawing.OfficeImageExportFormat format, OfficeIMO.Drawing.OfficeImageExportConsumer! consumer, OfficeIMO.PowerPoint.PowerPointImageExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> void
+*REMOVED*OfficeIMO.PowerPoint.PowerPointDocument.ToImages(OfficeIMO.Drawing.OfficeImageExportFormat format, OfficeIMO.PowerPoint.PowerPointImageExportOptions? options = null) -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Drawing.OfficeImageExportResult!>!
+*REMOVED*OfficeIMO.PowerPoint.PowerPointImageExportOptions.IncludeAutoShapes.get -> bool
+*REMOVED*OfficeIMO.PowerPoint.PowerPointImageExportOptions.IncludeAutoShapes.set -> void
+*REMOVED*OfficeIMO.PowerPoint.PowerPointImageExportOptions.IncludeCharts.get -> bool
+*REMOVED*OfficeIMO.PowerPoint.PowerPointImageExportOptions.IncludeCharts.set -> void
+*REMOVED*OfficeIMO.PowerPoint.PowerPointImageExportOptions.IncludeHiddenShapes.get -> bool
+*REMOVED*OfficeIMO.PowerPoint.PowerPointImageExportOptions.IncludeHiddenShapes.set -> void
+*REMOVED*OfficeIMO.PowerPoint.PowerPointImageExportOptions.IncludeHiddenSlides.get -> bool
+*REMOVED*OfficeIMO.PowerPoint.PowerPointImageExportOptions.IncludeHiddenSlides.set -> void
+*REMOVED*OfficeIMO.PowerPoint.PowerPointImageExportOptions.IncludePictures.get -> bool
+*REMOVED*OfficeIMO.PowerPoint.PowerPointImageExportOptions.IncludePictures.set -> void
+*REMOVED*OfficeIMO.PowerPoint.PowerPointImageExportOptions.IncludeSlideBackground.get -> bool
+*REMOVED*OfficeIMO.PowerPoint.PowerPointImageExportOptions.IncludeSlideBackground.set -> void
+*REMOVED*OfficeIMO.PowerPoint.PowerPointImageExportOptions.IncludeSlideContent.get -> bool
+*REMOVED*OfficeIMO.PowerPoint.PowerPointImageExportOptions.IncludeSlideContent.set -> void
+*REMOVED*OfficeIMO.PowerPoint.PowerPointImageExportOptions.IncludeSmartArt.get -> bool
+*REMOVED*OfficeIMO.PowerPoint.PowerPointImageExportOptions.IncludeSmartArt.set -> void
+*REMOVED*OfficeIMO.PowerPoint.PowerPointImageExportOptions.IncludeTables.get -> bool
+*REMOVED*OfficeIMO.PowerPoint.PowerPointImageExportOptions.IncludeTables.set -> void
+*REMOVED*OfficeIMO.PowerPoint.PowerPointImageExportOptions.IncludeTextBoxes.get -> bool
+*REMOVED*OfficeIMO.PowerPoint.PowerPointImageExportOptions.IncludeTextBoxes.set -> void
+*REMOVED*OfficeIMO.PowerPoint.PowerPointImageExportOptions.MaxGroupShapeDepth.get -> int
+*REMOVED*OfficeIMO.PowerPoint.PowerPointImageExportOptions.MaximumEmbeddedImageBytes.get -> int
+*REMOVED*OfficeIMO.PowerPoint.PowerPointImageExportOptions.MaximumEmbeddedImageBytes.set -> void
+*REMOVED*OfficeIMO.PowerPoint.PowerPointImageExportOptions.MaximumTotalEmbeddedImageBytes.get -> long
+*REMOVED*OfficeIMO.PowerPoint.PowerPointImageExportOptions.MaximumTotalEmbeddedImageBytes.set -> void
+*REMOVED*OfficeIMO.PowerPoint.PowerPointImageExportOptions.SlideNumbers.get -> System.Collections.Generic.IReadOnlyList<int>?
+*REMOVED*OfficeIMO.PowerPoint.PowerPointImageExportOptions.SlideNumbers.set -> void
+*REMOVED*OfficeIMO.PowerPoint.PowerPointSlide.ToImage(OfficeIMO.Drawing.OfficeImageExportFormat format, OfficeIMO.PowerPoint.PowerPointImageExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Drawing.OfficeImageExportResult!
+*REMOVED*const OfficeIMO.PowerPoint.PowerPointImageExportOptions.DefaultMaximumEmbeddedImageBytes = 67108864 -> int
+*REMOVED*const OfficeIMO.PowerPoint.PowerPointImageExportOptions.DefaultMaximumTotalEmbeddedImageBytes = 268435456 -> long
+*REMOVED*override OfficeIMO.PowerPoint.PowerPointImageExportOptions.LogicalUnitsPerInch.get -> double
+*REMOVED*static OfficeIMO.PowerPoint.PowerPointImageExportOptionsFluent.FailOnLoss(this OfficeIMO.PowerPoint.PowerPointImageExportOptions! powerPointImageExportOptions, bool value = true) -> OfficeIMO.PowerPoint.PowerPointImageExportOptions!
+*REMOVED*static OfficeIMO.PowerPoint.PowerPointImageExportOptionsFluent.IncludeAutoShapes(this OfficeIMO.PowerPoint.PowerPointImageExportOptions! powerPointImageExportOptions, bool value = true) -> OfficeIMO.PowerPoint.PowerPointImageExportOptions!
+*REMOVED*static OfficeIMO.PowerPoint.PowerPointImageExportOptionsFluent.IncludeCharts(this OfficeIMO.PowerPoint.PowerPointImageExportOptions! powerPointImageExportOptions, bool value = true) -> OfficeIMO.PowerPoint.PowerPointImageExportOptions!
+*REMOVED*static OfficeIMO.PowerPoint.PowerPointImageExportOptionsFluent.IncludeHiddenShapes(this OfficeIMO.PowerPoint.PowerPointImageExportOptions! powerPointImageExportOptions, bool value = true) -> OfficeIMO.PowerPoint.PowerPointImageExportOptions!
+*REMOVED*static OfficeIMO.PowerPoint.PowerPointImageExportOptionsFluent.IncludeHiddenSlides(this OfficeIMO.PowerPoint.PowerPointImageExportOptions! powerPointImageExportOptions, bool value = true) -> OfficeIMO.PowerPoint.PowerPointImageExportOptions!
+*REMOVED*static OfficeIMO.PowerPoint.PowerPointImageExportOptionsFluent.IncludePictures(this OfficeIMO.PowerPoint.PowerPointImageExportOptions! powerPointImageExportOptions, bool value = true) -> OfficeIMO.PowerPoint.PowerPointImageExportOptions!
+*REMOVED*static OfficeIMO.PowerPoint.PowerPointImageExportOptionsFluent.IncludeSlideBackground(this OfficeIMO.PowerPoint.PowerPointImageExportOptions! powerPointImageExportOptions, bool value = true) -> OfficeIMO.PowerPoint.PowerPointImageExportOptions!
+*REMOVED*static OfficeIMO.PowerPoint.PowerPointImageExportOptionsFluent.IncludeSlideContent(this OfficeIMO.PowerPoint.PowerPointImageExportOptions! powerPointImageExportOptions, bool value = true) -> OfficeIMO.PowerPoint.PowerPointImageExportOptions!
+*REMOVED*static OfficeIMO.PowerPoint.PowerPointImageExportOptionsFluent.IncludeSmartArt(this OfficeIMO.PowerPoint.PowerPointImageExportOptions! powerPointImageExportOptions, bool value = true) -> OfficeIMO.PowerPoint.PowerPointImageExportOptions!
+*REMOVED*static OfficeIMO.PowerPoint.PowerPointImageExportOptionsFluent.IncludeTables(this OfficeIMO.PowerPoint.PowerPointImageExportOptions! powerPointImageExportOptions, bool value = true) -> OfficeIMO.PowerPoint.PowerPointImageExportOptions!
+*REMOVED*static OfficeIMO.PowerPoint.PowerPointImageExportOptionsFluent.IncludeTextBoxes(this OfficeIMO.PowerPoint.PowerPointImageExportOptions! powerPointImageExportOptions, bool value = true) -> OfficeIMO.PowerPoint.PowerPointImageExportOptions!
+*REMOVED*static OfficeIMO.PowerPoint.PowerPointImageExportOptionsFluent.MaxGroupShapeDepth(this OfficeIMO.PowerPoint.PowerPointImageExportOptions! powerPointImageExportOptions, int value) -> OfficeIMO.PowerPoint.PowerPointImageExportOptions!
+*REMOVED*static OfficeIMO.PowerPoint.PowerPointImageExportOptionsFluent.MaximumDegreeOfParallelism(this OfficeIMO.PowerPoint.PowerPointImageExportOptions! powerPointImageExportOptions, int value) -> OfficeIMO.PowerPoint.PowerPointImageExportOptions!
+*REMOVED*static OfficeIMO.PowerPoint.PowerPointImageExportOptionsFluent.MaximumEmbeddedImageBytes(this OfficeIMO.PowerPoint.PowerPointImageExportOptions! powerPointImageExportOptions, int value) -> OfficeIMO.PowerPoint.PowerPointImageExportOptions!
+*REMOVED*static OfficeIMO.PowerPoint.PowerPointImageExportOptionsFluent.MaximumOutputCount(this OfficeIMO.PowerPoint.PowerPointImageExportOptions! powerPointImageExportOptions, int value) -> OfficeIMO.PowerPoint.PowerPointImageExportOptions!
+*REMOVED*static OfficeIMO.PowerPoint.PowerPointImageExportOptionsFluent.MaximumOutputHeight(this OfficeIMO.PowerPoint.PowerPointImageExportOptions! powerPointImageExportOptions, int? value) -> OfficeIMO.PowerPoint.PowerPointImageExportOptions!
+*REMOVED*static OfficeIMO.PowerPoint.PowerPointImageExportOptionsFluent.MaximumOutputWidth(this OfficeIMO.PowerPoint.PowerPointImageExportOptions! powerPointImageExportOptions, int? value) -> OfficeIMO.PowerPoint.PowerPointImageExportOptions!
+*REMOVED*static OfficeIMO.PowerPoint.PowerPointImageExportOptionsFluent.MaximumRasterPixels(this OfficeIMO.PowerPoint.PowerPointImageExportOptions! powerPointImageExportOptions, long value) -> OfficeIMO.PowerPoint.PowerPointImageExportOptions!
+*REMOVED*static OfficeIMO.PowerPoint.PowerPointImageExportOptionsFluent.MaximumTotalEmbeddedImageBytes(this OfficeIMO.PowerPoint.PowerPointImageExportOptions! powerPointImageExportOptions, long value) -> OfficeIMO.PowerPoint.PowerPointImageExportOptions!
+*REMOVED*static OfficeIMO.PowerPoint.PowerPointImageExportOptionsFluent.MaximumTotalEncodedBytes(this OfficeIMO.PowerPoint.PowerPointImageExportOptions! powerPointImageExportOptions, long value) -> OfficeIMO.PowerPoint.PowerPointImageExportOptions!
+*REMOVED*static OfficeIMO.PowerPoint.PowerPointImageExportOptionsFluent.MaximumTotalRasterPixels(this OfficeIMO.PowerPoint.PowerPointImageExportOptions! powerPointImageExportOptions, long value) -> OfficeIMO.PowerPoint.PowerPointImageExportOptions!
+*REMOVED*static OfficeIMO.PowerPoint.PowerPointImageExportOptionsFluent.Progress(this OfficeIMO.PowerPoint.PowerPointImageExportOptions! powerPointImageExportOptions, System.IProgress<OfficeIMO.Drawing.OfficeImageExportProgress!>? value) -> OfficeIMO.PowerPoint.PowerPointImageExportOptions!
+*REMOVED*static OfficeIMO.PowerPoint.PowerPointImageExportOptionsFluent.SlideNumbers(this OfficeIMO.PowerPoint.PowerPointImageExportOptions! powerPointImageExportOptions, System.Collections.Generic.IReadOnlyList<int>? value) -> OfficeIMO.PowerPoint.PowerPointImageExportOptions!
+*REMOVED*static OfficeIMO.PowerPoint.PowerPointImageExportOptionsFluent.TargetDpi(this OfficeIMO.PowerPoint.PowerPointImageExportOptions! powerPointImageExportOptions, double? value) -> OfficeIMO.PowerPoint.PowerPointImageExportOptions!
+OfficeIMO.PowerPoint.PowerPointDocument.ToImages(OfficeIMO.Drawing.OfficeImageExportConsumer! consumer, OfficeIMO.PowerPoint.PowerPointImageExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> void
+OfficeIMO.PowerPoint.PowerPointImageExportOptions.Content.get -> OfficeIMO.PowerPoint.PowerPointSlideImageContent
+OfficeIMO.PowerPoint.PowerPointImageExportOptions.Content.set -> void
+OfficeIMO.PowerPoint.PowerPointImageExportOptions.MaxEmbeddedImageBytes.get -> int
+OfficeIMO.PowerPoint.PowerPointImageExportOptions.MaxEmbeddedImageBytes.set -> void
+OfficeIMO.PowerPoint.PowerPointImageExportOptions.MaxGroupShapeDepth.get -> int?
+OfficeIMO.PowerPoint.PowerPointImageExportOptions.MaxTotalEmbeddedImageBytes.get -> long
+OfficeIMO.PowerPoint.PowerPointImageExportOptions.MaxTotalEmbeddedImageBytes.set -> void
+OfficeIMO.PowerPoint.PowerPointSlideImageContent
+OfficeIMO.PowerPoint.PowerPointSlideImageContent.All = OfficeIMO.PowerPoint.PowerPointSlideImageContent.Visible | OfficeIMO.PowerPoint.PowerPointSlideImageContent.HiddenShapes | OfficeIMO.PowerPoint.PowerPointSlideImageContent.HiddenSlides -> OfficeIMO.PowerPoint.PowerPointSlideImageContent
+OfficeIMO.PowerPoint.PowerPointSlideImageContent.AutoShapes = 4 -> OfficeIMO.PowerPoint.PowerPointSlideImageContent
+OfficeIMO.PowerPoint.PowerPointSlideImageContent.Background = 1 -> OfficeIMO.PowerPoint.PowerPointSlideImageContent
+OfficeIMO.PowerPoint.PowerPointSlideImageContent.Charts = 64 -> OfficeIMO.PowerPoint.PowerPointSlideImageContent
+OfficeIMO.PowerPoint.PowerPointSlideImageContent.HiddenShapes = 128 -> OfficeIMO.PowerPoint.PowerPointSlideImageContent
+OfficeIMO.PowerPoint.PowerPointSlideImageContent.HiddenSlides = 256 -> OfficeIMO.PowerPoint.PowerPointSlideImageContent
+OfficeIMO.PowerPoint.PowerPointSlideImageContent.None = 0 -> OfficeIMO.PowerPoint.PowerPointSlideImageContent
+OfficeIMO.PowerPoint.PowerPointSlideImageContent.Pictures = 2 -> OfficeIMO.PowerPoint.PowerPointSlideImageContent
+OfficeIMO.PowerPoint.PowerPointSlideImageContent.Shapes = OfficeIMO.PowerPoint.PowerPointSlideImageContent.Pictures | OfficeIMO.PowerPoint.PowerPointSlideImageContent.AutoShapes | OfficeIMO.PowerPoint.PowerPointSlideImageContent.SmartArt | OfficeIMO.PowerPoint.PowerPointSlideImageContent.TextBoxes | OfficeIMO.PowerPoint.PowerPointSlideImageContent.Tables | OfficeIMO.PowerPoint.PowerPointSlideImageContent.Charts -> OfficeIMO.PowerPoint.PowerPointSlideImageContent
+OfficeIMO.PowerPoint.PowerPointSlideImageContent.SmartArt = 8 -> OfficeIMO.PowerPoint.PowerPointSlideImageContent
+OfficeIMO.PowerPoint.PowerPointSlideImageContent.Tables = 32 -> OfficeIMO.PowerPoint.PowerPointSlideImageContent
+OfficeIMO.PowerPoint.PowerPointSlideImageContent.TextBoxes = 16 -> OfficeIMO.PowerPoint.PowerPointSlideImageContent
+OfficeIMO.PowerPoint.PowerPointSlideImageContent.Visible = OfficeIMO.PowerPoint.PowerPointSlideImageContent.Background | OfficeIMO.PowerPoint.PowerPointSlideImageContent.Shapes -> OfficeIMO.PowerPoint.PowerPointSlideImageContent
+const OfficeIMO.PowerPoint.PowerPointImageExportOptions.DefaultMaxEmbeddedImageBytes = 67108864 -> int
+const OfficeIMO.PowerPoint.PowerPointImageExportOptions.DefaultMaxGroupShapeDepth = 32 -> int
+const OfficeIMO.PowerPoint.PowerPointImageExportOptions.DefaultMaxTotalEmbeddedImageBytes = 268435456 -> long
+static OfficeIMO.PowerPoint.PowerPointImageExportOptionsFluent.Content(this OfficeIMO.PowerPoint.PowerPointImageExportOptions! powerPointImageExportOptions, OfficeIMO.PowerPoint.PowerPointSlideImageContent value) -> OfficeIMO.PowerPoint.PowerPointImageExportOptions!
+static OfficeIMO.PowerPoint.PowerPointImageExportOptionsFluent.Culture(this OfficeIMO.PowerPoint.PowerPointImageExportOptions! powerPointImageExportOptions, System.Action<System.Globalization.CultureInfo!>! configure) -> OfficeIMO.PowerPoint.PowerPointImageExportOptions!
+static OfficeIMO.PowerPoint.PowerPointImageExportOptionsFluent.Culture(this OfficeIMO.PowerPoint.PowerPointImageExportOptions! powerPointImageExportOptions, System.Globalization.CultureInfo? value) -> OfficeIMO.PowerPoint.PowerPointImageExportOptions!
+static OfficeIMO.PowerPoint.PowerPointImageExportOptionsFluent.LossPolicy(this OfficeIMO.PowerPoint.PowerPointImageExportOptions! powerPointImageExportOptions, OfficeIMO.OfficeLossPolicy value) -> OfficeIMO.PowerPoint.PowerPointImageExportOptions!
+static OfficeIMO.PowerPoint.PowerPointImageExportOptionsFluent.MaxDegreeOfParallelism(this OfficeIMO.PowerPoint.PowerPointImageExportOptions! powerPointImageExportOptions, int value) -> OfficeIMO.PowerPoint.PowerPointImageExportOptions!
+static OfficeIMO.PowerPoint.PowerPointImageExportOptionsFluent.MaxEmbeddedImageBytes(this OfficeIMO.PowerPoint.PowerPointImageExportOptions! powerPointImageExportOptions, int value) -> OfficeIMO.PowerPoint.PowerPointImageExportOptions!
+static OfficeIMO.PowerPoint.PowerPointImageExportOptionsFluent.MaxGroupShapeDepth(this OfficeIMO.PowerPoint.PowerPointImageExportOptions! powerPointImageExportOptions, int? value) -> OfficeIMO.PowerPoint.PowerPointImageExportOptions!
+static OfficeIMO.PowerPoint.PowerPointImageExportOptionsFluent.MaxOutputBytes(this OfficeIMO.PowerPoint.PowerPointImageExportOptions! powerPointImageExportOptions, long value) -> OfficeIMO.PowerPoint.PowerPointImageExportOptions!
+static OfficeIMO.PowerPoint.PowerPointImageExportOptionsFluent.MaxOutputHeight(this OfficeIMO.PowerPoint.PowerPointImageExportOptions! powerPointImageExportOptions, int? value) -> OfficeIMO.PowerPoint.PowerPointImageExportOptions!
+static OfficeIMO.PowerPoint.PowerPointImageExportOptionsFluent.MaxOutputWidth(this OfficeIMO.PowerPoint.PowerPointImageExportOptions! powerPointImageExportOptions, int? value) -> OfficeIMO.PowerPoint.PowerPointImageExportOptions!
+static OfficeIMO.PowerPoint.PowerPointImageExportOptionsFluent.MaxOutputs(this OfficeIMO.PowerPoint.PowerPointImageExportOptions! powerPointImageExportOptions, int value) -> OfficeIMO.PowerPoint.PowerPointImageExportOptions!
+static OfficeIMO.PowerPoint.PowerPointImageExportOptionsFluent.MaxRasterPixels(this OfficeIMO.PowerPoint.PowerPointImageExportOptions! powerPointImageExportOptions, long value) -> OfficeIMO.PowerPoint.PowerPointImageExportOptions!
+static OfficeIMO.PowerPoint.PowerPointImageExportOptionsFluent.MaxTotalEmbeddedImageBytes(this OfficeIMO.PowerPoint.PowerPointImageExportOptions! powerPointImageExportOptions, long value) -> OfficeIMO.PowerPoint.PowerPointImageExportOptions!
+static OfficeIMO.PowerPoint.PowerPointImageExportOptionsFluent.MaxTotalRasterPixels(this OfficeIMO.PowerPoint.PowerPointImageExportOptions! powerPointImageExportOptions, long value) -> OfficeIMO.PowerPoint.PowerPointImageExportOptions!
+static OfficeIMO.PowerPoint.PowerPointImageExportOptionsFluent.Progress(this OfficeIMO.PowerPoint.PowerPointImageExportOptions! powerPointImageExportOptions, System.IProgress<OfficeIMO.OfficeProgress!>? value) -> OfficeIMO.PowerPoint.PowerPointImageExportOptions!
