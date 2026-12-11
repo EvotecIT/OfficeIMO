@@ -40,7 +40,7 @@ internal static partial class NativeAdapters {
                 };
                 using (PdfDocument pdf = document.ToPdf(pdfOptions, out OfficeConversionReport pdfReport, token))
                     return Capture(pdf, pdfReport,
-                        format => document.ToImages(format, imageOptions), token) with { PdfRoute = "native-semantic-projection" };
+                        format => document.ToImages(WithFormat(imageOptions, format)), token) with { PdfRoute = "native-semantic-projection" };
             }
             case "eml": {
                 byte[] reference = ReferencePdf(contract, source);
