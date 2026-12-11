@@ -6,7 +6,25 @@ Changes from OfficeIMO 3.6.2 for `OfficeIMO.Rtf`, `OfficeIMO.AsciiDoc`, `OfficeI
 
 ## RTF `Set...` methods
 
-Drop the `Set` prefix on runs, paragraphs, tables, sections, styles, page setup, document settings, note settings and the lossless editor: `paragraph.AddText("Total").Bold().FontSize(12).ForegroundColor(red)`, `paragraph.Alignment(RtfTextAlignment.Center).ParagraphSpacing(afterTwips: 120)`, `cell.Shading(colorIndex).Padding(leftTwips: 108)`, `document.PageSetup.Margins(1440, 1440, 1440, 1440).Landscape()` and `editor.Info(RtfDocumentInfoField.Title, "Report")` replace `SetBold()`, `SetFontSize(...)`, `SetForegroundColor(...)`, `SetAlignment(...)`, `SetParagraphSpacing(...)`, `SetShading(...)`, `SetPadding(...)`, `SetMargins(...)`, `SetLandscape()` and `SetInfo(...)`, with the same arguments. `SetList(...)`, `SetCharacterShading(...)`, `SetInsertedRevision(...)`, `SetDeletedRevision(...)` and the editor's `SetDefaultLanguages(...)` become `List(...)`, `CharacterShading(...)`, `InsertedRevision(...)`, `DeletedRevision(...)` and `DefaultLanguages(...)`. Lossless editor methods that write a table entry by id or index keep their names: `SetColor`, `SetFont`, `SetFileReference`, `SetStyleName`, `SetRevisionAuthor`, `SetXmlNamespace` and `SetDocumentVariable`. The new methods are extension methods in the `OfficeIMO.Rtf` namespace.
+Drop the `Set` prefix on runs, paragraphs, tables, sections, styles, page setup, document settings, note settings and the lossless editor, with the same arguments: `paragraph.AddText("Total").Bold().FontSize(12).ForegroundColor(red)`. The new methods are extension methods in the `OfficeIMO.Rtf` namespace. Lossless editor methods that write a table entry by id or index keep their names: `SetColor`, `SetFont`, `SetFileReference`, `SetStyleName`, `SetRevisionAuthor`, `SetXmlNamespace` and `SetDocumentVariable`.
+
+| Before | After | Notes |
+| --- | --- | --- |
+| `RtfRun.SetBold()` | `RtfRun.Bold()` |  |
+| `RtfRun.SetFontSize(...)` | `RtfRun.FontSize(...)` |  |
+| `RtfRun.SetForegroundColor(...)` | `RtfRun.ForegroundColor(...)` |  |
+| `RtfRun.SetCharacterShading(...)` | `RtfRun.CharacterShading(...)` |  |
+| `RtfRun.SetInsertedRevision(...)` | `RtfRun.InsertedRevision(...)` |  |
+| `RtfRun.SetDeletedRevision(...)` | `RtfRun.DeletedRevision(...)` |  |
+| `RtfParagraph.SetAlignment(...)` | `RtfParagraph.Alignment(...)` | `paragraph.Alignment(RtfTextAlignment.Center)` |
+| `RtfParagraph.SetParagraphSpacing(...)` | `RtfParagraph.ParagraphSpacing(...)` | `ParagraphSpacing(afterTwips: 120)` |
+| `RtfParagraph.SetList(...)` | `RtfParagraph.List(...)` |  |
+| `RtfTableCell.SetShading(...)` | `RtfTableCell.Shading(...)` | `cell.Shading(colorIndex)` |
+| `RtfTableCell.SetPadding(...)` | `RtfTableCell.Padding(...)` | `cell.Padding(leftTwips: 108)` |
+| `RtfPageSetup.SetMargins(...)` | `RtfPageSetup.Margins(...)` | `document.PageSetup.Margins(1440, 1440, 1440, 1440)` |
+| `RtfPageSetup.SetLandscape()` | `RtfPageSetup.Landscape()` |  |
+| `RtfLosslessEditor.SetInfo(...)` | `RtfLosslessEditor.Info(...)` | `editor.Info(RtfDocumentInfoField.Title, "Report")` |
+| `RtfLosslessEditor.SetDefaultLanguages(...)` | `RtfLosslessEditor.DefaultLanguages(...)` |  |
 
 ## RTF line numbering and page borders
 
@@ -14,11 +32,13 @@ Drop the `Set` prefix on runs, paragraphs, tables, sections, styles, page setup,
 
 ## RTF, AsciiDoc and LaTeX reading
 
-`Parse`, `Load` and `LoadAsync` return the read result, which carries the document and its diagnostics. The `...Result` methods are gone:
+`Parse`, `Load` and `LoadAsync` on `RtfDocument`, `AsciiDocDocument` and `LatexDocument` return the read result (`RtfReadResult`, `AsciiDocParseResult` or `LatexParseResult`), which carries the document and its diagnostics; add `.Document` where the document was used: `RtfDocument document = RtfDocument.Load(path).Document;`. `RtfDocument.Load` still takes a path, bytes or a stream. The AsciiDoc and LaTeX overloads with and without a `CancellationToken` are one method each, with `cancellationToken = default`, and `LatexDocument.Load(path, ...)` now takes a token too.
 
-- `RtfDocument.Parse(rtf)`, `Load(path, bytes or stream)` and `LoadAsync(...)` return `RtfReadResult`. Read `.Document` where an `RtfDocument` was used: `RtfDocument document = RtfDocument.Load(path).Document;`. `ParseResult` → `Parse`, `LoadResult` → `Load`, `LoadResultAsync` → `LoadAsync`.
-- `AsciiDocDocument.Parse(...)`, `Load(...)` and `LoadAsync(...)` return `AsciiDocParseResult`; `LatexDocument.Parse(...)`, `Load(...)` and `LoadAsync(...)` return `LatexParseResult`. Add `.Document` where the document was used, and rename `ParseResult`, `LoadResult` and `LoadResultAsync` in the same way.
-- The AsciiDoc and LaTeX overloads with and without a `CancellationToken` are one method each, with `cancellationToken = default`. `LatexDocument.Load(path, ...)` now takes a token too.
+| Before | After |
+| --- | --- |
+| `ParseResult(...)` | `Parse(...)` |
+| `LoadResult(...)` | `Load(...)` |
+| `LoadResultAsync(...)` | `LoadAsync(...)` |
 
 ```csharp
 // Before
@@ -36,7 +56,15 @@ File.WriteAllText("copy.rtf", document.ToRtf().Value);
 
 ## RTF Word workflows
 
-The `OfficeIMO.Word.Rtf` workflow extensions on `RtfDocument` and `RtfReadResult` drop the `Result` suffix and return the same `RtfWordWorkflowResult<T>`: `MailMergeResult` → `MailMerge`, `FindAndReplaceResult` → `FindAndReplace`, `UpdateFieldsResult` → `UpdateFields`, `MergeResult` → `Merge` and `CompareResult` → `Compare`. For example, `rtf.FindAndReplaceResult("Contoso Ltd.", "Contoso Europe")` becomes `rtf.FindAndReplace("Contoso Ltd.", "Contoso Europe")`.
+The `OfficeIMO.Word.Rtf` workflow extensions on `RtfDocument` and `RtfReadResult` drop the `Result` suffix and return the same `RtfWordWorkflowResult<T>`: `rtf.FindAndReplaceResult("Contoso Ltd.", "Contoso Europe")` becomes `rtf.FindAndReplace("Contoso Ltd.", "Contoso Europe")`.
+
+| Before | After |
+| --- | --- |
+| `MailMergeResult(...)` | `MailMerge(...)` |
+| `FindAndReplaceResult(...)` | `FindAndReplace(...)` |
+| `UpdateFieldsResult(...)` | `UpdateFields(...)` |
+| `MergeResult(...)` | `Merge(...)` |
+| `CompareResult(...)` | `Compare(...)` |
 
 ## `RtfMarkdownExportOptions.InlineReaderOptions`
 

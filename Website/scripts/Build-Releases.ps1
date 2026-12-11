@@ -131,6 +131,15 @@ foreach ($folder in $versionFolders) {
                         body_html    = ConvertTo-Html $entry.replacement
                         old          = @(New-ApiList (Get-Optional $entry 'old'))
                         new          = @(New-ApiList (Get-Optional $entry 'new') -Link)
+                        renames      = @(foreach ($rename in @(Get-Optional $entry 'renames' | Where-Object { $_ })) {
+                                [ordered]@{
+                                    old       = ConvertTo-Code $rename.old
+                                    new       = ConvertTo-Code $rename.new
+                                    new_code  = $rename.new -notin 'Removed', 'Internal'
+                                    note_html = (ConvertTo-Html (Get-Optional $rename 'note')) -replace '^<p>(.*)</p>$', '$1'
+                                }
+                            })
+                        renames_notes = @(Get-Optional $entry 'renames' | Where-Object { $_ -and (Get-Optional $_ 'note') }).Count -gt 0
                         language     = if ($example) { $example.language } else { $null }
                         before_html  = if ($example) { ConvertTo-Code $example.before } else { $null }
                         after_html   = if ($example) { ConvertTo-Code $example.after } else { $null }

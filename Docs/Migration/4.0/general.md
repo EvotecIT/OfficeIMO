@@ -47,42 +47,51 @@ List<WordParagraph> nonEmpty = paragraphs.Where(p => p.Text.Length > 0).ToList()
 
 ## `Get...()` methods that are now properties
 
-These cheap reads with no side effects are properties; drop the parentheses:
+These cheap reads with no side effects are properties; drop the parentheses. Methods that read the file, build a new snapshot or take arguments keep their names, for example `ExcelSheet.GetTables()`, `PdfReadPage.GetTextSpans()`, `PowerPointSlide.GetBackground()` and the `GetBytes()` family.
 
-| Package | 3.x | 4.0 |
+| Before | After | Notes |
 | --- | --- | --- |
-| `OfficeIMO.Core` | `OfficeInkStroke.GetTransformedTipDimensions()` | `OfficeInkStroke.TransformedTipDimensions` |
-| `OfficeIMO.Excel` | `ExcelDrawingObject.GetParentGroup()` | `ExcelDrawingObject.ParentGroup` |
-| `OfficeIMO.Html` | `HtmlLogicalDocument.GetCounts()` | `HtmlLogicalDocument.Counts` |
-| `OfficeIMO.Html.Pdf` | `HtmlPdfExportOptions.GetResourcePolicySummary()` | `HtmlPdfExportOptions.ResourcePolicySummary` |
-| `OfficeIMO.Pdf` | `PdfReadPage.GetRotationDegrees()` | `PdfReadPage.RotationDegrees` |
-| `OfficeIMO.Reader.Core` | `OfficeDocumentReader.GetCapabilities()` | `OfficeDocumentReader.Capabilities` |
-| `OfficeIMO.Reader.Core` | `OfficeDocumentReader.GetCapabilityManifest()` | `OfficeDocumentReader.CapabilityManifest` |
-| `OfficeIMO.Reader.Core` | `OfficeDocumentPage.GetResolvedLocation()` | `OfficeDocumentPage.ResolvedLocation` |
-| `OfficeIMO.Word` | `WordDocument.GetDocumentVariables()` | `WordDocument.DocumentVariables` (already a property; the method returned a copy of it). The property is live, so copy it with `new Dictionary<string, string>(document.DocumentVariables)` if you keep the result across later `SetDocumentVariable` calls |
-
-Methods that read the file, build a new snapshot or take arguments keep their names, for example `ExcelSheet.GetTables()`, `PdfReadPage.GetTextSpans()`, `PowerPointSlide.GetBackground()` and the `GetBytes()` family.
+| `OfficeInkStroke.GetTransformedTipDimensions()` | `OfficeInkStroke.TransformedTipDimensions` |  |
+| `ExcelDrawingObject.GetParentGroup()` | `ExcelDrawingObject.ParentGroup` |  |
+| `HtmlLogicalDocument.GetCounts()` | `HtmlLogicalDocument.Counts` |  |
+| `HtmlPdfExportOptions.GetResourcePolicySummary()` | `HtmlPdfExportOptions.ResourcePolicySummary` |  |
+| `PdfReadPage.GetRotationDegrees()` | `PdfReadPage.RotationDegrees` |  |
+| `OfficeDocumentReader.GetCapabilities()` | `OfficeDocumentReader.Capabilities` |  |
+| `OfficeDocumentReader.GetCapabilityManifest()` | `OfficeDocumentReader.CapabilityManifest` |  |
+| `OfficeDocumentPage.GetResolvedLocation()` | `OfficeDocumentPage.ResolvedLocation` |  |
+| `WordDocument.GetDocumentVariables()` | `WordDocument.DocumentVariables` | Already a property; the method returned a copy of it. The property is live, so copy it with `new Dictionary<string, string>(document.DocumentVariables)` if you keep the result across later `SetDocumentVariable` calls. |
 
 ## Options are named `...Options`
 
-`OfficeOpenXmlLoadSettings` is `OfficeOpenXmlPackageOptions`, and the `OpenSettings` property of the Word, Excel and PowerPoint load and create options is `PackageOptions`. `IOfficeConversionSettings` is `IOfficeConversionRouteOptions`, `OfficeWorkflowRouteSettings` is `OfficeWorkflowRouteOptions`, `IWorkWorkflowSettings` is `IWorkWorkflowOptions`, and `OfficeConversionOptions.RegisteredSettings` and `OfficeWorkflowRequest.RegisteredConversionSettings` are both `RouteOptions`. The members are unchanged. Document settings parts (`WordSettings`, `WordCompatibilitySettings`, `RtfDocumentSettings`, `ProjectSettings`) keep their names, because they describe the document rather than the call.
+Options types and properties are named `...Options`; their members are unchanged. Document settings parts (`WordSettings`, `WordCompatibilitySettings`, `RtfDocumentSettings`, `ProjectSettings`) keep their names, because they describe the document rather than the call.
+
+| Before | After | Notes |
+| --- | --- | --- |
+| `OfficeOpenXmlLoadSettings` | `OfficeOpenXmlPackageOptions` |  |
+| `OpenSettings` | `PackageOptions` | On the Word, Excel and PowerPoint load and create options. |
+| `IOfficeConversionSettings` | `IOfficeConversionRouteOptions` |  |
+| `OfficeWorkflowRouteSettings` | `OfficeWorkflowRouteOptions` |  |
+| `IWorkWorkflowSettings` | `IWorkWorkflowOptions` |  |
+| `OfficeConversionOptions.RegisteredSettings` | `OfficeConversionOptions.RouteOptions` |  |
+| `OfficeWorkflowRequest.RegisteredConversionSettings` | `OfficeWorkflowRequest.RouteOptions` |  |
 
 ## One file conflict policy
 
-`OfficePublicationPolicy`, `OfficeConversionFileConflictPolicy` and `OfficeIMO.Drawing.OfficeImageExportFileConflictPolicy` are replaced by `OfficeIMO.OfficeFileConflictPolicy` (`Replace`, `Fail`, `Rename`), and every property that holds it is named `FileConflict`. Each property keeps its previous default.
+`OfficePublicationPolicy`, `OfficeConversionFileConflictPolicy` and `OfficeIMO.Drawing.OfficeImageExportFileConflictPolicy` are replaced by `OfficeIMO.OfficeFileConflictPolicy` (`Replace`, `Fail`, `Rename`), every property that holds it is named `FileConflict`, and each property keeps its previous default. The new enum's default value is `Replace`, so code that relied on an unset value meaning `Fail` should set `Fail` explicitly; the `PdfSearchableWorkflowRequest` and `ImageOcrWorkflowRequest` properties now initialise to `Fail`, so their behaviour is unchanged. Saves that write only to the path they were given (Access, Project, Publisher and PDF saves, and Word, Excel and PowerPoint conversions) reject `Rename` with `ArgumentException`, because they can't report a different file name; use `Replace` or `Fail`.
 
-| Before | After |
-| --- | --- |
-| `OfficePublicationPolicy.Fail`, `.Replace`, `.Rename` | `OfficeFileConflictPolicy.Fail`, `.Replace`, `.Rename` |
-| `OfficeConversionFileConflictPolicy.FailIfExists`, `.Replace` | `OfficeFileConflictPolicy.Fail`, `.Replace` |
-| `OfficeImageExportFileConflictPolicy.FailIfExists`, `.Replace`, `.CreateUnique` | `OfficeFileConflictPolicy.Fail`, `.Replace`, `.Rename` |
-| `FileConflictPolicy` on `OfficeConversionOptions`, `OfficeImageExportOptions`, `AccessSaveOptions`, `ProjectSaveOptions`, `PublisherSaveOptions` and the Word, Excel and PowerPoint conversion options | `FileConflict` |
-| `ConflictPolicy` on `PdfSaveOptions`, `OfficeBatchOptions` and the workflow requests | `FileConflict` |
-| `OfficeImageExportResult.Save(path, conflictPolicy)` and `SaveAsync(path, conflictPolicy, ...)` | `Save(path, fileConflict)` and `SaveAsync(path, fileConflict, ...)` |
-
-The new enum's default value is `Replace`. Code that relied on an unset value meaning `Fail` should set `Fail` explicitly; the `PdfSearchableWorkflowRequest` and `ImageOcrWorkflowRequest` properties now initialise to `Fail`, so their behaviour is unchanged. Saves that write only to the path they were given (Access, Project, Publisher and PDF saves, and Word, Excel and PowerPoint conversions) reject `Rename` with `ArgumentException`, because they can't report a different file name; use `Replace` or `Fail`.
-
-Saved conversion jobs (`officeimo.conversion.job.v2`) and PDF redaction batch requests (`officeimo.pdf.redaction.batch-request.v1`) name the key `fileConflict`. Both formats reject unknown keys, so a file that still says `conflictPolicy` fails to load. Rename the key and write the value by name (`"Fail"`, `"Replace"`): the numbers changed (`0` used to mean `Fail` and now means `Replace`), so both formats reject a number.
+| Before | After | Notes |
+| --- | --- | --- |
+| `OfficePublicationPolicy` | `OfficeFileConflictPolicy` | Same members: `Fail`, `Replace`, `Rename`. |
+| `OfficeConversionFileConflictPolicy.FailIfExists` | `OfficeFileConflictPolicy.Fail` |  |
+| `OfficeConversionFileConflictPolicy.Replace` | `OfficeFileConflictPolicy.Replace` |  |
+| `OfficeImageExportFileConflictPolicy.FailIfExists` | `OfficeFileConflictPolicy.Fail` |  |
+| `OfficeImageExportFileConflictPolicy.Replace` | `OfficeFileConflictPolicy.Replace` |  |
+| `OfficeImageExportFileConflictPolicy.CreateUnique` | `OfficeFileConflictPolicy.Rename` |  |
+| `FileConflictPolicy` | `FileConflict` | On `OfficeConversionOptions`, `OfficeImageExportOptions`, `AccessSaveOptions`, `ProjectSaveOptions`, `PublisherSaveOptions` and the Word, Excel and PowerPoint conversion options. |
+| `ConflictPolicy` | `FileConflict` | On `PdfSaveOptions`, `OfficeBatchOptions` and the workflow requests. |
+| `OfficeImageExportResult.Save(path, conflictPolicy)` | `OfficeImageExportResult.Save(path, fileConflict)` |  |
+| `OfficeImageExportResult.SaveAsync(path, conflictPolicy, ...)` | `OfficeImageExportResult.SaveAsync(path, fileConflict, ...)` |  |
+| `conflictPolicy (JSON key)` | `fileConflict` | The key in saved conversion jobs (`officeimo.conversion.job.v2`) and PDF redaction batch requests (`officeimo.pdf.redaction.batch-request.v1`). Both formats reject unknown keys, so a file that still says `conflictPolicy` fails to load. Write the value by name (`"Fail"`, `"Replace"`): the numbers changed (`0` used to mean `Fail` and now means `Replace`), so both formats reject a number. |
 
 ```csharp
 // Before

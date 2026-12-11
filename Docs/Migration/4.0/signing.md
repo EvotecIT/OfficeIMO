@@ -6,22 +6,33 @@ Changes from OfficeIMO 3.6.2 for `OfficeIMO.Security`, `OfficeIMO.Word`, `Office
 
 ## Signing
 
-Every host has one `Sign...` method per signature kind, and Word uses the shared `OfficeIMO.Security` types like Excel and PowerPoint:
+Every host has one `Sign...` method per signature kind, and Word uses the shared `OfficeIMO.Security` types like Excel and PowerPoint. `SignPackage` and `SignVbaProject` throw only for caller errors (a missing argument or file, a non-positive limit, a certificate without a private key); I/O, format, XML, cryptographic and provider failures return a result with `Succeeded` set to `false` and the reason in `Details` (`Findings` for VBA and XML packages) and leave the file unchanged, so check `Succeeded` where you relied on the exception.
 
-- `TrySignPackage` and `TrySignVbaProject` are removed from Word, Excel, PowerPoint, Visio, EPUB and OpenDocument. Call `SignPackage` or `SignVbaProject`. They throw for caller errors: a missing argument or file, a non-positive limit, or a certificate without a private key (and `SignVbaProject` for a digest other than SHA-256). I/O, format, XML, cryptographic and provider failures return a result with `Succeeded` set to `false` and the reason in `Details` (`Findings` for VBA and XML packages), and the file is left unchanged, so check `Succeeded` where you relied on the exception.
-- `WordDocument.SignPackage(path, provider, certificate, WordPackageSigningOptions)` → `SignPackage(path, provider, certificate, OfficePackageSigningOptions)`. The options have the same properties; the result is `OfficePackageSigningResult`. `WordPackageSigningResult` and `WordPackageSigningException` are removed.
-- The thumbprint overloads of `WordDocument.SignPackage` and `WordPackageCertificateStoreOptions` are removed. Open the certificate from your store (`X509Store.Certificates.Find(X509FindType.FindByThumbprint, ...)`) and pass it.
-- `document.ValidateSignatures(provider, WordSignatureValidationOptions)` → `WordDocument.ValidateSignatures(path, provider, OfficePackageSignatureValidationOptions)`, or the new `Stream` overload for a document saved to memory. It returns `OfficePackageSignatureValidationReport`. The report-level statuses move to each signature: read `report.Signatures[i].CryptographicStatus`, `CertificateChainStatus`, `RevocationStatus` and `TimestampStatus`, each reference's `DigestVerificationStatus`, and `report.IsCryptographicallyValid` and `IsValidUnderPolicy`. Resource limits are on `options.Inspection`; `TimestampCertificateValidation`, `ValidateTimestamps`, `MaxTimestampTokens` and `MaxTimestampBytes` are on the options. `WordSignatureValidationOptions`, `WordSignatureValidationReport`, `WordSignaturePartValidationResult` and `WordSignatureValidationFinding` are removed.
-- Word signature validation now throws for a package over the resource limits, as Excel and PowerPoint do, instead of reporting a failed result: `InvalidDataException` over the byte or `[Content_Types].xml` limits, and an `IOException` over `Inspection.MaxPackageParts`. `InvalidDataException` does not derive from `IOException`, so catch both, or raise the limits on `OfficePackageSignatureValidationOptions.Inspection` for larger files.
-- The removed instance method validated the live document, including unsaved edits. `ValidateSignatures` reads saved bytes, so save first: a signed document saves only when `WordSaveOptions.SignatureMutationPolicy` is set to something other than the default `BlockSave`. Use `PreserveSignatureMarkup` to check whether an edit broke a signature: `RemoveInvalidatedSignatures` drops the very signature you wanted to check.
-- An embedded timestamp that can't be verified (`TimestampStatus` `Unsupported`) now fails `IsValidUnderPolicy`. A signature without a timestamp still passes.
-- `WordSignatureValidationState` is removed. `WordSignatureReferenceInfo.DigestVerificationStatus`, returned by `document.InspectSignatures()`, is an `OfficePackageSignatureValidationState`, with the same member names.
-- `WordDocument.SignMacroProject`, `TrySignMacroProject` and `ValidateMacroProjectSignature`, which ran signtool with the Office SIP on Windows, are removed with `WordMacroProjectSigningOptions`, `WordMacroProjectSignatureValidationOptions` and their results. Call `WordDocument.SignVbaProject(path, provider, certificate, OfficeVbaSigningOptions)` and `ValidateVbaSignatures(path, provider)`, which sign and validate the legacy, agile and V3 profiles in managed code on every platform. To allow invalidating existing package signatures, set `OfficeVbaSigningOptions.AllowPackageSignatureInvalidation`.
-- `SignVbaProject` throws `NotSupportedException` when `CmsSigning.DigestAlgorithm` is not SHA-256, before it touches the file. Apart from that and the caller errors above (a missing argument or file, a non-positive limit, a certificate without a private key), signing failures are in the result.
-- `ValidateVbaSignatures` checks CMS for every profile but checks content binding (that the signed digest matches the current project) only for the highest-precedence profile, normally V3. A passing result says nothing about whether an older agile or legacy signature still matches the project.
-- The V3 and timestamp policies carry over: `OfficeVbaSignatureInspectionOptions.RequireV3Signature` (default `true`, as before) fails a project whose highest signature isn't V3, and `RequireTimestamp` (default `false`) fails one whose selected signature has no verified timestamp. Set `RequireV3Signature = false` to accept agile-only or legacy-only projects.
-- `OfficeInspectOptions.WordMacroSignatures` and `SecurityProvider` and `OfficeDocumentInfo.WordMacroSignatures` are removed. Set `OfficeInspectOptions.VbaSignatures` and read `OfficeDocumentInfo.VbaSignatures`, which works for Word, Excel and PowerPoint. That inspection doesn't use a provider, so its cryptographic, chain, revocation and timestamp statuses are `NotChecked`; to validate them, call `WordDocument.ValidateVbaSignatures(path, provider)` (or the Excel and PowerPoint equivalents) as described above.
-- `WordSigningCapabilities`, `WordSigningCapability` and `WordSigningCapabilityKind` are removed.
+| Before | After | Notes |
+| --- | --- | --- |
+| `TrySignPackage` | `SignPackage` | Removed from Word, Excel, PowerPoint, Visio, EPUB and OpenDocument. |
+| `TrySignVbaProject` | `SignVbaProject` | Removed from the same hosts. `SignVbaProject` also throws `NotSupportedException` when `CmsSigning.DigestAlgorithm` is not SHA-256, before it touches the file. |
+| `WordPackageSigningOptions` | `OfficePackageSigningOptions` | Same properties, used by `WordDocument.SignPackage(path, provider, certificate, options)`. |
+| `WordPackageSigningResult` | `OfficePackageSigningResult` |  |
+| `WordPackageSigningException` | *Removed* | Failures are reported in the result. |
+| `WordPackageCertificateStoreOptions` | *Removed* | The thumbprint overloads of `WordDocument.SignPackage` are removed with it. Open the certificate from your store (`X509Store.Certificates.Find(X509FindType.FindByThumbprint, ...)`) and pass it. |
+| `document.ValidateSignatures(provider, WordSignatureValidationOptions)` | `WordDocument.ValidateSignatures(path, provider, OfficePackageSignatureValidationOptions)` | A `Stream` overload validates a document saved to memory. The removed instance method validated the live document, including unsaved edits; this one reads saved bytes, so save first. A signed document saves only when `WordSaveOptions.SignatureMutationPolicy` is not the default `BlockSave`: use `PreserveSignatureMarkup` to check whether an edit broke a signature, because `RemoveInvalidatedSignatures` drops the very signature you wanted to check. |
+| `WordSignatureValidationOptions` | `OfficePackageSignatureValidationOptions` | Resource limits are on `options.Inspection`; `TimestampCertificateValidation`, `ValidateTimestamps`, `MaxTimestampTokens` and `MaxTimestampBytes` are on the options. Word validation now throws over the limits, as Excel and PowerPoint do, instead of reporting a failed result: `InvalidDataException` over the byte or `[Content_Types].xml` limits and `IOException` over `Inspection.MaxPackageParts`. `InvalidDataException` does not derive from `IOException`, so catch both or raise the limits for larger files. |
+| `WordSignatureValidationReport` | `OfficePackageSignatureValidationReport` | Report-level statuses move to each signature: read `report.Signatures[i].CryptographicStatus`, `CertificateChainStatus`, `RevocationStatus` and `TimestampStatus`, each reference's `DigestVerificationStatus`, and `report.IsCryptographicallyValid` and `IsValidUnderPolicy`. An embedded timestamp that can't be verified (`TimestampStatus` `Unsupported`) now fails `IsValidUnderPolicy`; a signature without a timestamp still passes. |
+| `WordSignaturePartValidationResult` | *Removed* |  |
+| `WordSignatureValidationFinding` | *Removed* |  |
+| `WordSignatureValidationState` | `OfficePackageSignatureValidationState` | Same member names. `WordSignatureReferenceInfo.DigestVerificationStatus`, returned by `document.InspectSignatures()`, uses it. |
+| `WordDocument.SignMacroProject` | `WordDocument.SignVbaProject(path, provider, certificate, OfficeVbaSigningOptions)` | The removed methods ran signtool with the Office SIP on Windows. `SignVbaProject` signs the legacy, agile and V3 profiles in managed code on every platform. Set `OfficeVbaSigningOptions.AllowPackageSignatureInvalidation` to allow invalidating existing package signatures. |
+| `WordDocument.TrySignMacroProject` | `WordDocument.SignVbaProject(path, provider, certificate, OfficeVbaSigningOptions)` |  |
+| `WordDocument.ValidateMacroProjectSignature` | `WordDocument.ValidateVbaSignatures(path, provider)` | Validates every profile in managed code on every platform. It checks CMS for every profile but content binding (that the signed digest matches the current project) only for the highest-precedence profile, normally V3, so a passing result says nothing about whether an older agile or legacy signature still matches the project. |
+| `WordMacroProjectSigningOptions` | `OfficeVbaSigningOptions` | Removed with the signing and validation results. |
+| `WordMacroProjectSignatureValidationOptions` | `OfficeVbaSignatureInspectionOptions` | The V3 and timestamp policies carry over: `RequireV3Signature` (default `true`, as before) fails a project whose highest signature isn't V3, and `RequireTimestamp` (default `false`) fails one whose selected signature has no verified timestamp. Set `RequireV3Signature = false` to accept agile-only or legacy-only projects. |
+| `OfficeInspectOptions.WordMacroSignatures` | `OfficeInspectOptions.VbaSignatures` | Works for Word, Excel and PowerPoint. The inspection doesn't use a provider, so its cryptographic, chain, revocation and timestamp statuses are `NotChecked`; to validate them, call `WordDocument.ValidateVbaSignatures(path, provider)` or the Excel and PowerPoint equivalents. |
+| `OfficeInspectOptions.SecurityProvider` | *Removed* |  |
+| `OfficeDocumentInfo.WordMacroSignatures` | `OfficeDocumentInfo.VbaSignatures` |  |
+| `WordSigningCapabilities` | *Removed* |  |
+| `WordSigningCapability` | *Removed* |  |
+| `WordSigningCapabilityKind` | *Removed* |  |
 
 ```csharp
 // Before
@@ -36,4 +47,10 @@ if (!result.Succeeded) {
 
 ## Excel package signatures
 
-Call `ExcelDocument.ValidateSignatures` and `ExcelDocument.SignPackage` instead of `ValidatePackageSignatures`, `SignPackageSignature` and `TrySignPackageSignature`. The names now match Word, PowerPoint and Visio; see **Signing** for the single `SignPackage`.
+The Excel signature methods now have the same names as in Word, PowerPoint and Visio; see **Signing** for the single `SignPackage`.
+
+| Before | After |
+| --- | --- |
+| `ExcelDocument.ValidatePackageSignatures` | `ExcelDocument.ValidateSignatures` |
+| `ExcelDocument.SignPackageSignature` | `ExcelDocument.SignPackage` |
+| `ExcelDocument.TrySignPackageSignature` | `ExcelDocument.SignPackage` |

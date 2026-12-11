@@ -25,7 +25,56 @@
       "new": [
         "FontFamily"
       ],
-      "replacement": "Drop the `Set` prefix on shapes, connectors, pages, comments and document properties: `shape.Text(\"Start\").Fill(color).Stroke(color)`, `connector.Kind(ConnectorKind.RightAngle).ArrowEnd(EndArrow.Triangle).Label(\"Yes\")` and `page.ConnectorRouteStyle(style)` replace `SetText(...)`, `SetFill(...)`, `SetStroke(...)`, `SetKind(...)`, `SetArrowEnd(...)`, `SetLabel(...)` and `SetConnectorRouteStyle(...)`. `SetFont(name)` becomes `FontFamily(name)`. `SetMoveShapesAwayOnDrop()`, `SetResizePageToFitLayout()` and `SetEnableLayoutGrid()` become `MoveShapesAwayOnDrop()`, `ResizePageToFitLayout()` and `EnableLayoutGrid()`, which also take `null` to clear the page value.",
+      "replacement": "Configuration methods of shapes, connectors, pages, comments and document properties drop the `Set` prefix, except `SetFont`, which becomes `FontFamily`.",
+      "renames": [
+        {
+          "old": "shape.SetText(...)",
+          "new": "shape.Text(\"Start\")"
+        },
+        {
+          "old": "shape.SetFill(...)",
+          "new": "shape.Fill(color)"
+        },
+        {
+          "old": "shape.SetStroke(...)",
+          "new": "shape.Stroke(color)"
+        },
+        {
+          "old": "SetFont(name)",
+          "new": "FontFamily(name)"
+        },
+        {
+          "old": "connector.SetKind(...)",
+          "new": "connector.Kind(ConnectorKind.RightAngle)"
+        },
+        {
+          "old": "connector.SetArrowEnd(...)",
+          "new": "connector.ArrowEnd(EndArrow.Triangle)"
+        },
+        {
+          "old": "connector.SetLabel(...)",
+          "new": "connector.Label(\"Yes\")"
+        },
+        {
+          "old": "page.SetConnectorRouteStyle(...)",
+          "new": "page.ConnectorRouteStyle(style)"
+        },
+        {
+          "old": "SetMoveShapesAwayOnDrop()",
+          "new": "MoveShapesAwayOnDrop()",
+          "note": "Also takes `null` to clear the page value."
+        },
+        {
+          "old": "SetResizePageToFitLayout()",
+          "new": "ResizePageToFitLayout()",
+          "note": "Also takes `null` to clear the page value."
+        },
+        {
+          "old": "SetEnableLayoutGrid()",
+          "new": "EnableLayoutGrid()",
+          "note": "Also takes `null` to clear the page value."
+        }
+      ],
       "example": {
         "language": "csharp",
         "before": "shape.SetText(\"Start\").SetFill(color);\nconnector.SetKind(ConnectorKind.RightAngle).SetLabel(\"Yes\");\nshape.SetLayer(\"Data\");",
@@ -51,7 +100,31 @@
       "new": [
         "VisioLayerNameCollection"
       ],
-      "replacement": "Call `shape.AddToLayer(\"Data\")`, `connector.AddToLayer(\"Data\")` and `selection.AddToLayer(\"Data\")` instead of `SetLayer(...)` and `selection.Layer(...)`; they add membership and keep existing layers. `LayerNames` is a `VisioLayerNameCollection` with `Add`, `Remove`, `Contains` and `Clear`. The `ISet` operations such as `UnionWith` are gone, and so are the generated `LayerName(...)` and `LayerNames(...)` methods: call `AddToLayer` for each layer."
+      "replacement": "`AddToLayer` adds membership and keeps existing layers. `LayerNames` is a `VisioLayerNameCollection` with `Add`, `Remove`, `Contains` and `Clear`; the `ISet` operations such as `UnionWith` are gone.",
+      "renames": [
+        {
+          "old": "shape.SetLayer(...)",
+          "new": "shape.AddToLayer(\"Data\")"
+        },
+        {
+          "old": "connector.SetLayer(...)",
+          "new": "connector.AddToLayer(\"Data\")"
+        },
+        {
+          "old": "selection.Layer(...)",
+          "new": "selection.AddToLayer(\"Data\")"
+        },
+        {
+          "old": "LayerName(...)",
+          "new": "Removed",
+          "note": "Call `AddToLayer` for each layer."
+        },
+        {
+          "old": "LayerNames(...)",
+          "new": "Removed",
+          "note": "Call `AddToLayer` for each layer."
+        }
+      ]
     },
     {
       "id": "visio-container-membership",

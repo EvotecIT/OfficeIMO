@@ -19,7 +19,8 @@ Each version folder holds `release.json` and one file per package or area. Packa
 | `group` | The group the entry belongs to, when the file has groups. |
 | `old` | The 3.x API names the entry affects, when there are specific ones. |
 | `new` | The API names to use instead. The website links each one to its API page. |
-| `replacement` | Markdown: what to change, and why when it is not obvious. No headings. |
+| `replacement` | Markdown: what to change, and why when it is not obvious. No headings. With `renames`, one or two sentences on the rule; the table carries the names. |
+| `renames` | Optional list of `old` and `new` names, plain code without backticks, with an optional Markdown `note` per row. Use it when an entry maps several names; the guide and the website show it as a Before/After table. |
 | `reason` | Optional, when the reason does not fit the replacement text. |
 | `example` | Optional `language` (`csharp` or `powershell`), `before` and `after`. The `after` code must compile against the release. |
 

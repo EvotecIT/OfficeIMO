@@ -25,7 +25,69 @@
         "ExcelSheet.SetDefaultRowHeight",
         "ExcelSheet.SetOutlineSummary"
       ],
-      "replacement": "Drop the `Set` prefix on cells, ranges, charts, images, tables and the other Excel models: `cell.Value(\"Total\").Bold().FillColor(color)`, `range.NumberFormat(\"0.00\")`, `chart.Title(\"Sales\").ValueAxisTitle(\"EUR\")`, `image.Size(width, height)`, `document.ActiveWorksheet(\"Summary\")` replace `SetValue(...)`, `SetBold()`, `SetFillColor(...)`, `SetNumberFormat(...)`, `SetTitle(...)`, `SetSize(...)` and `SetActiveWorksheet(...)`, with the same arguments and return value. This covers `ExcelCell`, `ExcelRange`, `ExcelChart`, `ExcelModernChart`, `ExcelImage`, `ExcelTable`, `ExcelColumnStyleByHeaderBuilder`, `ExcelDocument`, `ExcelHeaderFooterSection`, `ExcelSheetPageSetup`, `ExcelTabularRowWriter` and the sheet-level settings `ExcelSheet.SetTabColor`, `SetHidden`, `SetVeryHidden`, `SetColumnWidths`, `SetDefaultColumnWidth`, `SetDefaultRowHeight` and `SetOutlineSummary`. Sheet methods that write to an address keep their name: `SetComment`, `SetCommentRichText`, `SetHyperlink`, `SetArrayFormula`, `SetDynamicArrayFormula`, `SetDataValidationMessages`, `SetTableTotals` and `SetValues`. The new methods are extension methods in the `OfficeIMO.Excel` namespace, so add `using OfficeIMO.Excel;` where a file only used fully qualified names.",
+      "replacement": "Configuration methods drop the `Set` prefix and keep the same arguments and return value, on `ExcelCell`, `ExcelRange`, `ExcelChart`, `ExcelModernChart`, `ExcelImage`, `ExcelTable`, `ExcelColumnStyleByHeaderBuilder`, `ExcelDocument`, `ExcelHeaderFooterSection`, `ExcelSheetPageSetup`, `ExcelTabularRowWriter` and the sheet-level settings of `ExcelSheet`. Sheet methods that write to an address keep their name: `SetComment`, `SetCommentRichText`, `SetHyperlink`, `SetArrayFormula`, `SetDynamicArrayFormula`, `SetDataValidationMessages`, `SetTableTotals` and `SetValues`. The new methods are extension methods in the `OfficeIMO.Excel` namespace, so add `using OfficeIMO.Excel;` where a file only used fully qualified names.",
+      "renames": [
+        {
+          "old": "cell.SetValue(...)",
+          "new": "cell.Value(...)"
+        },
+        {
+          "old": "cell.SetBold()",
+          "new": "cell.Bold()"
+        },
+        {
+          "old": "cell.SetFillColor(...)",
+          "new": "cell.FillColor(color)"
+        },
+        {
+          "old": "range.SetNumberFormat(...)",
+          "new": "range.NumberFormat(\"0.00\")"
+        },
+        {
+          "old": "chart.SetTitle(...)",
+          "new": "chart.Title(\"Sales\")"
+        },
+        {
+          "old": "chart.SetValueAxisTitle(...)",
+          "new": "chart.ValueAxisTitle(\"EUR\")"
+        },
+        {
+          "old": "image.SetSize(...)",
+          "new": "image.Size(width, height)"
+        },
+        {
+          "old": "ExcelDocument.SetActiveWorksheet(...)",
+          "new": "ExcelDocument.ActiveWorksheet(...)"
+        },
+        {
+          "old": "ExcelSheet.SetTabColor(...)",
+          "new": "ExcelSheet.TabColor(...)"
+        },
+        {
+          "old": "ExcelSheet.SetHidden(...)",
+          "new": "ExcelSheet.Hidden(...)"
+        },
+        {
+          "old": "ExcelSheet.SetVeryHidden(...)",
+          "new": "ExcelSheet.VeryHidden(...)"
+        },
+        {
+          "old": "ExcelSheet.SetColumnWidths(...)",
+          "new": "ExcelSheet.ColumnWidths(...)"
+        },
+        {
+          "old": "ExcelSheet.SetDefaultColumnWidth(...)",
+          "new": "ExcelSheet.DefaultColumnWidth(...)"
+        },
+        {
+          "old": "ExcelSheet.SetDefaultRowHeight(...)",
+          "new": "ExcelSheet.DefaultRowHeight(...)"
+        },
+        {
+          "old": "ExcelSheet.SetOutlineSummary(...)",
+          "new": "ExcelSheet.OutlineSummary(...)"
+        }
+      ],
       "example": {
         "language": "csharp",
         "before": "sheet.Cell(1, 1).SetValue(\"Total\").SetBold();\nsheet.SetColumnWidth(1, ExcelColumnWidth.Characters(24));",
@@ -55,7 +117,45 @@
         "RowLayout",
         "RowsLayout"
       ],
-      "replacement": "`sheet.ColumnWidth(1, width)`, `RowHeight(1, height)`, `ColumnHidden(1, true)`, `RowHidden(1, true)`, `ColumnOutline(...)`, `RowOutline(...)`, `RowLayout(row, options)`, `RowsLayout(rows, options)` and `TableStyle(...)` replace `SetColumnWidth`, `SetRowHeight`, `SetColumnHidden`, `SetRowHidden`, `SetColumnOutline`, `SetRowOutline`, `SetRowLayout`, `SetRowsLayout` and `SetTableStyle` on `ExcelSheet`, with the same arguments, and return the sheet. In PowerShell, call `[OfficeIMO.Excel.ExcelSheetFluent]::ColumnWidth($sheet, 1, $width)`."
+      "replacement": "The row, column and table style setters on `ExcelSheet` drop the `Set` prefix, take the same arguments and return the sheet. In PowerShell, call them as static methods, for example `[OfficeIMO.Excel.ExcelSheetFluent]::ColumnWidth($sheet, 1, $width)`.",
+      "renames": [
+        {
+          "old": "ExcelSheet.SetColumnWidth(...)",
+          "new": "ExcelSheet.ColumnWidth(1, width)"
+        },
+        {
+          "old": "ExcelSheet.SetRowHeight(...)",
+          "new": "ExcelSheet.RowHeight(1, height)"
+        },
+        {
+          "old": "ExcelSheet.SetColumnHidden(...)",
+          "new": "ExcelSheet.ColumnHidden(1, true)"
+        },
+        {
+          "old": "ExcelSheet.SetRowHidden(...)",
+          "new": "ExcelSheet.RowHidden(1, true)"
+        },
+        {
+          "old": "ExcelSheet.SetColumnOutline(...)",
+          "new": "ExcelSheet.ColumnOutline(...)"
+        },
+        {
+          "old": "ExcelSheet.SetRowOutline(...)",
+          "new": "ExcelSheet.RowOutline(...)"
+        },
+        {
+          "old": "ExcelSheet.SetRowLayout(...)",
+          "new": "ExcelSheet.RowLayout(row, options)"
+        },
+        {
+          "old": "ExcelSheet.SetRowsLayout(...)",
+          "new": "ExcelSheet.RowsLayout(rows, options)"
+        },
+        {
+          "old": "ExcelSheet.SetTableStyle(...)",
+          "new": "ExcelSheet.TableStyle(...)"
+        }
+      ]
     },
     {
       "id": "excel-chart-legend",
@@ -133,7 +233,32 @@
         "ExcelSaveOptions.Validate",
         "ExcelWorkbookDoctorOptions.CheckStructure"
       ],
-      "replacement": "`ExcelDocument.ValidateDocument(fileFormatVersion)` is the one validation method:\n\n- `ValidateOpenXml()` → `ValidateDocument()`. It checks against Microsoft 365 by default; pass `OfficeOpenXmlFileFormatVersion.Office2007` for the earlier target. It also returns a `schema-coverage-incomplete` finding for parts it can't fully check, such as extended charts. Filter on `error.Id` if you only want definite errors.\n- `DocumentIsValid` → `ValidateDocument().Count == 0`. `DocumentValidationErrors` → `ValidateDocument()`.\n- `ExcelSaveOptions.ValidateOpenXml` → `ExcelSaveOptions.Validate`, and `ExcelWorkbookDoctorOptions.ValidateOpenXml` → `ExcelWorkbookDoctorOptions.CheckStructure`. The fluent methods follow: `.Validate(true)` and `.CheckStructure(true)`. Doctor findings from this check use the category `Structure` instead of `OpenXml`.",
+      "replacement": "`ExcelDocument.ValidateDocument(fileFormatVersion)` is the one validation method, and the save and workbook doctor options that run it are renamed to match.",
+      "renames": [
+        {
+          "old": "ExcelDocument.ValidateOpenXml()",
+          "new": "ExcelDocument.ValidateDocument()",
+          "note": "Checks against Microsoft 365 by default; pass `OfficeOpenXmlFileFormatVersion.Office2007` for the earlier target. It also returns a `schema-coverage-incomplete` finding for parts it can't fully check, such as extended charts; filter on `error.Id` if you only want definite errors."
+        },
+        {
+          "old": "ExcelDocument.DocumentIsValid",
+          "new": "ExcelDocument.ValidateDocument().Count == 0"
+        },
+        {
+          "old": "ExcelDocument.DocumentValidationErrors",
+          "new": "ExcelDocument.ValidateDocument()"
+        },
+        {
+          "old": "ExcelSaveOptions.ValidateOpenXml",
+          "new": "ExcelSaveOptions.Validate",
+          "note": "The fluent method is `.Validate(true)`."
+        },
+        {
+          "old": "ExcelWorkbookDoctorOptions.ValidateOpenXml",
+          "new": "ExcelWorkbookDoctorOptions.CheckStructure",
+          "note": "The fluent method is `.CheckStructure(true)`. Doctor findings from this check use the category `Structure` instead of `OpenXml`."
+        }
+      ],
       "example": {
         "language": "csharp",
         "before": "bool valid = workbook.DocumentIsValid;\nvar errors = workbook.ValidateOpenXml();",

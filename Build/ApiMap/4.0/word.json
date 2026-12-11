@@ -17,7 +17,37 @@
         "SetFontSize",
         "SetStyle"
       ],
-      "replacement": "Drop the `Set` prefix: `paragraph.Bold()`, `.Italic()`, `.FontSize(OfficeLength.Points(12))`, `.Color(color)`, `.Style(WordParagraphStyles.Heading1)` replace `SetBold()`, `SetItalic()`, `SetFontSize(...)`, `SetColor(...)` and `SetStyle(...)`, with the same arguments and return value. This covers every `Set...` configuration method of `WordParagraph`, `WordStructuredDocumentTag`, `WordTable`, `WordChart`, `WordImage`, `WordBackground`, `WordComment` (`Resolved()`), `WordDocument` (`VbaProject(...)`), `WordEquation`, `WordFieldBuilder`, `WordList`, `WordListLevel`, `WordParagraphBorders`, `WordPictureControl`, `WordRepeatingSection`, `WordSection`, `WordSettings`, `WordStyle`, `WordTableOfContent`, `WordTableStyleDetails` and `WordTheme`. The new methods are extension methods in the `OfficeIMO.Word` namespace, so add `using OfficeIMO.Word;` where a file only had the types imported another way. Property assignment is unchanged, and every settable property of the Word model now has a matching method (`table.WidthPercentage(100)`, `paragraph.KeepWithNext()`)."
+      "replacement": "Configuration methods drop the `Set` prefix and keep the same arguments and return value. This covers every `Set...` configuration method of `WordParagraph`, `WordStructuredDocumentTag`, `WordTable`, `WordChart`, `WordImage`, `WordBackground`, `WordComment`, `WordDocument`, `WordEquation`, `WordFieldBuilder`, `WordList`, `WordListLevel`, `WordParagraphBorders`, `WordPictureControl`, `WordRepeatingSection`, `WordSection`, `WordSettings`, `WordStyle`, `WordTableOfContent`, `WordTableStyleDetails` and `WordTheme`. The new methods are extension methods in the `OfficeIMO.Word` namespace, so add `using OfficeIMO.Word;` where a file only had the types imported another way; property assignment is unchanged, and every settable property of the Word model now has a matching method (`table.WidthPercentage(100)`, `paragraph.KeepWithNext()`).",
+      "renames": [
+        {
+          "old": "paragraph.SetBold()",
+          "new": "paragraph.Bold()"
+        },
+        {
+          "old": "paragraph.SetItalic()",
+          "new": "paragraph.Italic()"
+        },
+        {
+          "old": "paragraph.SetFontSize(...)",
+          "new": "paragraph.FontSize(OfficeLength.Points(12))"
+        },
+        {
+          "old": "paragraph.SetColor(...)",
+          "new": "paragraph.Color(color)"
+        },
+        {
+          "old": "paragraph.SetStyle(...)",
+          "new": "paragraph.Style(WordParagraphStyles.Heading1)"
+        },
+        {
+          "old": "WordComment.SetResolved(...)",
+          "new": "WordComment.Resolved(...)"
+        },
+        {
+          "old": "WordDocument.SetVbaProject(...)",
+          "new": "WordDocument.VbaProject(...)"
+        }
+      ]
     },
     {
       "id": "composing-a-word-document-in-one-block",
@@ -87,7 +117,75 @@
         "RevisionDate",
         "WordComparisonOutputMode.TrackedChanges"
       ],
-      "replacement": "`WordDocumentComparer.Compare` is the one comparison method. It returns a `WordComparisonResult` and, given an output path, also writes the difference document:\n\n- `CompareStructure(source, target, options)` → `Compare(source, target, options: options)`.\n- `CreateRedlineDocument(source, target, output, redlineOptions)` → `Compare(source, target, output, options)`. The output is now the target with tracked changes by default, like Word's Compare; set `OutputMode = WordComparisonOutputMode.Report` for the earlier review document.\n- `WordComparisonRedlineOptions` is merged into `WordComparisonOptions`: `Mode` → `OutputMode`, `Author` → `RevisionAuthor`, `DateTime` → `RevisionDate`; `IncludeSummary`, `IncludeFindingsTable` and the `Track...Findings` switches keep their names; set the former `ComparisonOptions` properties on the same object. `WordComparisonRedlineMode.InPlaceTarget` and `ReportArtifact` are `WordComparisonOutputMode.TrackedChanges` and `Report`.\n- The earlier `Compare(sourcePath, targetPath)` that returned a `WordDocument` is removed. Pass an output path and load that file to get the tracked-changes document.\n- The `sourceLabel` and `targetLabel` arguments are removed; results are labelled with the documents' file paths.\n- Effective formatting now resolves theme fonts and colours, conditional table styles and numbering levels, so the `EffectiveFormattingThemeResolution`, `EffectiveFormattingConditionalTableStyles` and `EffectiveFormattingNumberingLevelStyles` codes are removed from `OfficeDiagnosticCodes` and no longer appear in `Limitations`. A formatting change inside a table cell is reported as a `Table cell formatting changed.` finding; turn off `CompareRunFormatting` and `CompareEffectiveFormatting` to compare cell text only.",
+      "replacement": "`WordDocumentComparer.Compare` is the one comparison method: it returns a `WordComparisonResult` and, given an output path, also writes the difference document. Effective formatting now resolves theme fonts and colours, conditional table styles and numbering levels, so those diagnostic codes no longer appear in `Limitations`; a formatting change inside a table cell is reported as a `Table cell formatting changed.` finding, and turning off `CompareRunFormatting` and `CompareEffectiveFormatting` compares cell text only.",
+      "renames": [
+        {
+          "old": "WordDocumentComparer.CompareStructure(source, target, options)",
+          "new": "WordDocumentComparer.Compare(source, target, options: options)"
+        },
+        {
+          "old": "WordDocumentComparer.CreateRedlineDocument(source, target, output, redlineOptions)",
+          "new": "WordDocumentComparer.Compare(source, target, output, options)",
+          "note": "The output is now the target with tracked changes by default, like Word's Compare; set `OutputMode = WordComparisonOutputMode.Report` for the earlier review document."
+        },
+        {
+          "old": "WordDocumentComparer.Compare(sourcePath, targetPath)",
+          "new": "Removed",
+          "note": "It returned a `WordDocument`. Pass an output path and load that file to get the tracked-changes document."
+        },
+        {
+          "old": "sourceLabel",
+          "new": "Removed",
+          "note": "Results are labelled with the documents' file paths."
+        },
+        {
+          "old": "targetLabel",
+          "new": "Removed",
+          "note": "Results are labelled with the documents' file paths."
+        },
+        {
+          "old": "WordComparisonRedlineOptions",
+          "new": "WordComparisonOptions",
+          "note": "`IncludeSummary`, `IncludeFindingsTable` and the `Track...Findings` switches keep their names."
+        },
+        {
+          "old": "WordComparisonRedlineOptions.ComparisonOptions",
+          "new": "WordComparisonOptions",
+          "note": "Set the former `ComparisonOptions` properties on the same object."
+        },
+        {
+          "old": "WordComparisonRedlineOptions.Mode",
+          "new": "WordComparisonOptions.OutputMode"
+        },
+        {
+          "old": "WordComparisonRedlineOptions.Author",
+          "new": "WordComparisonOptions.RevisionAuthor"
+        },
+        {
+          "old": "WordComparisonRedlineOptions.DateTime",
+          "new": "WordComparisonOptions.RevisionDate"
+        },
+        {
+          "old": "WordComparisonRedlineMode.InPlaceTarget",
+          "new": "WordComparisonOutputMode.TrackedChanges"
+        },
+        {
+          "old": "WordComparisonRedlineMode.ReportArtifact",
+          "new": "WordComparisonOutputMode.Report"
+        },
+        {
+          "old": "OfficeDiagnosticCodes.EffectiveFormattingThemeResolution",
+          "new": "Removed"
+        },
+        {
+          "old": "OfficeDiagnosticCodes.EffectiveFormattingConditionalTableStyles",
+          "new": "Removed"
+        },
+        {
+          "old": "OfficeDiagnosticCodes.EffectiveFormattingNumberingLevelStyles",
+          "new": "Removed"
+        }
+      ],
       "example": {
         "language": "csharp",
         "before": "WordDocumentComparer.CreateRedlineDocument(\"before.docx\", \"after.docx\", \"changes.docx\",\n    new WordComparisonRedlineOptions { Mode = WordComparisonRedlineMode.InPlaceTarget, Author = \"Legal\" });",
@@ -135,7 +233,38 @@
         "WordDocument.InspectReview",
         "TablesOfContentsOnly"
       ],
-      "replacement": "- `WordMailMerge.ExecuteWithReport(...)` → `WordMailMerge.Execute(...)`, which now returns the `WordMailMergeExecutionReport`.\n- `WordMailMerge.ExecuteBatchWithReport(...)` → `WordMailMerge.ExecuteBatch(...)`, which now returns `WordMailMergeBatchResult`. Use `.OutputPaths` where you used the list of paths. `ExecuteBatch` writes each document before it reads the next record, where `ExecuteBatchWithReport` read every record first, so an exception from the record source can now leave the earlier documents written with no result returned. Pass a list (`records.ToList()`) to read every record before writing.\n- `UpdateFieldsAndGetReport(...)` → `UpdateFields(...)`, which now returns the `WordFieldUpdateReport`. `UpdateFields()` with no options now refreshes every supported field, as `UpdateFieldsAndGetReport()` did, instead of only `PAGE` and `NUMPAGES`. Locked fields and `PAGE` fields outside the body (header and footer page numbers) keep their stored results, and tables of contents are left as they are: set `UpdateTablesOfContents` or `TablesOfContentsOnly` to regenerate them. To refresh only date fields, pass `new WordFieldUpdateOptions { DateTimeFieldsOnly = true }`.\n- `InspectReviewReport(actions)` → `InspectReview(actions)`. `InspectReview` now returns `WordReviewReport`, which replaces `WordReviewInfo` and has the same members plus comment threads, actions, `ToJson()` and `ToMarkdown()`. `WordReviewReport.From(...)` is removed.",
+      "replacement": "Each operation has one method, and it now returns its report. `UpdateFields()` with no options now refreshes every supported field, as `UpdateFieldsAndGetReport()` did, instead of only `PAGE` and `NUMPAGES`; locked fields and `PAGE` fields outside the body (header and footer page numbers) keep their stored results, and tables of contents are left as they are unless `UpdateTablesOfContents` or `TablesOfContentsOnly` is set. To refresh only date fields, pass `new WordFieldUpdateOptions { DateTimeFieldsOnly = true }`.",
+      "renames": [
+        {
+          "old": "WordMailMerge.ExecuteWithReport(...)",
+          "new": "WordMailMerge.Execute(...)",
+          "note": "Returns the `WordMailMergeExecutionReport`."
+        },
+        {
+          "old": "WordMailMerge.ExecuteBatchWithReport(...)",
+          "new": "WordMailMerge.ExecuteBatch(...)",
+          "note": "Returns `WordMailMergeBatchResult`; use `.OutputPaths` where you used the list of paths. Each document is written before the next record is read (`ExecuteBatchWithReport` read every record first), so an exception from the record source can leave the earlier documents written with no result returned. Pass a list (`records.ToList()`) to read every record before writing."
+        },
+        {
+          "old": "WordDocument.UpdateFieldsAndGetReport(...)",
+          "new": "WordDocument.UpdateFields(...)",
+          "note": "Returns the `WordFieldUpdateReport`."
+        },
+        {
+          "old": "WordDocument.InspectReviewReport(actions)",
+          "new": "WordDocument.InspectReview(actions)",
+          "note": "Returns `WordReviewReport`."
+        },
+        {
+          "old": "WordReviewInfo",
+          "new": "WordReviewReport",
+          "note": "Same members plus comment threads, actions, `ToJson()` and `ToMarkdown()`."
+        },
+        {
+          "old": "WordReviewReport.From(...)",
+          "new": "Removed"
+        }
+      ],
       "example": {
         "language": "csharp",
         "before": "WordMailMergeExecutionReport report = WordMailMerge.ExecuteWithReport(document, values);\nWordFieldUpdateReport fields = document.UpdateFieldsAndGetReport();",

@@ -6,15 +6,45 @@ Changes from OfficeIMO 3.6.2 for `OfficeIMO.Yaml`, `OfficeIMO.Toml`. [All 4.0 ch
 
 ## YAML and TOML positions, reports and patch errors
 
-`YamlPosition` and `TomlPosition` are `OfficeTextPosition`, `YamlPatchException` and `TomlPatchException` are `OfficePatchException`, and merges and patches return `OfficeEditReport` (`Added`, `Replaced`, `Removed`, `Diagnostics`) in place of `YamlMergeReport`, `YamlPatchReport`, `TomlMergeReport` and `TomlPatchReport`. The new types are in the `OfficeIMO` namespace.
+YAML and TOML share one position type, one patch exception and one edit report, all in the `OfficeIMO` namespace. Merges and patches return `OfficeEditReport` (`Added`, `Replaced`, `Removed`, `Diagnostics`).
+
+| Before | After |
+| --- | --- |
+| `YamlPosition` | `OfficeTextPosition` |
+| `TomlPosition` | `OfficeTextPosition` |
+| `YamlPatchException` | `OfficePatchException` |
+| `TomlPatchException` | `OfficePatchException` |
+| `YamlMergeReport` | `OfficeEditReport` |
+| `YamlPatchReport` | `OfficeEditReport` |
+| `TomlMergeReport` | `OfficeEditReport` |
+| `TomlPatchReport` | `OfficeEditReport` |
 
 ## YAML and TOML list merging
 
-`YamlMergeOptions.Sequences` and `TomlMergeOptions.Arrays` are `Lists`, an `OfficeListMerge`: `OfficeListMerge.Replace`, `Append` or `MergeByKey("name")` replace `YamlSequenceMerge` and `TomlArrayMerge`. In PowerShell, write `-Options @{ Lists = 'Append' }`.
+Both merge options take a `Lists` value of type `OfficeListMerge`: `OfficeListMerge.Replace`, `Append` or `MergeByKey("name")`. In PowerShell, write `-Options @{ Lists = 'Append' }`.
+
+| Before | After |
+| --- | --- |
+| `YamlMergeOptions.Sequences` | `YamlMergeOptions.Lists` |
+| `TomlMergeOptions.Arrays` | `TomlMergeOptions.Lists` |
+| `YamlSequenceMerge` | `OfficeListMerge` |
+| `TomlArrayMerge` | `OfficeListMerge` |
 
 ## YAML comments and node verbs
 
-On `YamlNode`, `Comment` is `TrailingComment` and `CommentBefore` is `LeadingComment`; on `YamlDocumentPart`, `Comment` is `MarkerComment` and `CommentAfter` is `TrailingComment`. The setters drop their prefix: `node.TrailingComment("pinned")`, `.LeadingComment(...)`, `.SpaceBefore(...)`, `.Anchor(...)` and `.Tag(...)` replace `SetComment`, `SetCommentBefore`, `SetSpaceBefore`, `SetAnchor` and `SetTag`. `YamlMapping.Set` keeps its name. In PowerShell, call the generated class: `[OfficeIMO.Yaml.YamlScalarFluent]::TrailingComment($scalar, 'pinned')`.
+Comment properties are named by their position, and the node setters drop their `Set` prefix: `node.TrailingComment("pinned")`. `YamlMapping.Set` keeps its name. In PowerShell, call the generated class: `[OfficeIMO.Yaml.YamlScalarFluent]::TrailingComment($scalar, 'pinned')`.
+
+| Before | After |
+| --- | --- |
+| `YamlNode.Comment` | `YamlNode.TrailingComment` |
+| `YamlNode.CommentBefore` | `YamlNode.LeadingComment` |
+| `YamlDocumentPart.Comment` | `YamlDocumentPart.MarkerComment` |
+| `YamlDocumentPart.CommentAfter` | `YamlDocumentPart.TrailingComment` |
+| `SetComment(...)` | `TrailingComment(...)` |
+| `SetCommentBefore(...)` | `LeadingComment(...)` |
+| `SetSpaceBefore(...)` | `SpaceBefore(...)` |
+| `SetAnchor(...)` | `Anchor(...)` |
+| `SetTag(...)` | `Tag(...)` |
 
 ```csharp
 // Before
@@ -26,7 +56,15 @@ scalar.TrailingComment("pinned");
 
 ## TOML comments, limits and serializer options
 
-`node.SetComment(text)` is `node.TrailingComment(text)`, and `LeadingComments` is `LeadingComment`, one string with a line per comment line. `MaxStringLength` is `MaxScalarLength` on `TomlReaderOptions` and `TomlLoadOptions`, as in YAML. `TomlSerializerOptions.LoadOptions` is `ReaderOptions`, a `TomlReaderOptions` that now also carries `MaxNodes`; use `TomlReaderOptions.UntrustedDefaults` for input from outside.
+`LeadingComment` is one string with a line per comment line, and `MaxScalarLength` matches the YAML name. `ReaderOptions` is a `TomlReaderOptions` that now also carries `MaxNodes`; use `TomlReaderOptions.UntrustedDefaults` for input from outside.
+
+| Before | After |
+| --- | --- |
+| `TomlNode.SetComment(text)` | `TomlNode.TrailingComment(text)` |
+| `TomlNode.LeadingComments` | `TomlNode.LeadingComment` |
+| `TomlReaderOptions.MaxStringLength` | `TomlReaderOptions.MaxScalarLength` |
+| `TomlLoadOptions.MaxStringLength` | `TomlLoadOptions.MaxScalarLength` |
+| `TomlSerializerOptions.LoadOptions` | `TomlSerializerOptions.ReaderOptions` |
 
 ## YAML and TOML configuration
 

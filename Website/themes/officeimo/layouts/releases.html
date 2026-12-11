@@ -24,6 +24,12 @@
 
   {{~ upgrade_view = page.meta.view == "upgrade" ~}}
   {{~ r = data.releases ~}}
+  {{~ capture tabs_html ~}}
+          <nav class="imo-releases-tabs" aria-label="Releases">
+            <a href="/changelog/"{{ if !upgrade_view }} aria-current="page"{{ end }} title="{{ r.changes_label }} changes in {{ r.releases.size }} releases">What changed <small>{{ r.changes_label }}</small></a>
+            <a href="/upgrading/"{{ if upgrade_view }} aria-current="page"{{ end }} title="{{ r.upgrade.entries_label }} breaking changes to apply">Upgrade <small>{{ r.upgrade.entries_label }}</small></a>
+          </nav>
+  {{~ end ~}}
   <main id="content" class="imo-main imo-main--product imo-releases-page">
     <section class="imo-capability-hero imo-releases-hero">
       <div class="imo-container">
@@ -31,10 +37,6 @@
         <p class="imo-section__eyebrow">Releases</p>
         <h1>{{ page.title }}</h1>
         <p class="imo-capability-hero__lead">{{ page.description }}</p>
-        <nav class="imo-releases-tabs" aria-label="Releases">
-          <a href="/changelog/"{{ if !upgrade_view }} aria-current="page"{{ end }}><span>What changed</span><small>{{ if r }}{{ r.changes_label }} changes in {{ r.releases.size }} releases{{ end }}</small></a>
-          <a href="/upgrading/"{{ if upgrade_view }} aria-current="page"{{ end }}><span>Upgrade</span><small>{{ if r }}{{ r.upgrade.entries_label }} breaking changes to apply{{ end }}</small></a>
-        </nav>
       </div>
     </section>
 
@@ -49,6 +51,11 @@
     {{~ if r && !upgrade_view ~}}
     <section class="imo-releases" aria-label="Releases" data-changelog>
       <div class="imo-container">
+        <div class="imo-releases-bar" data-releases-bar>
+          <div class="imo-releases-bar__row">
+{{ tabs_html }}
+            <p class="imo-releases-count" role="status" aria-live="polite" data-changelog-count></p>
+          </div>
         <form class="imo-releases-filters" role="search" data-changelog-filters>
           <label>
             <span>Changes after</span>
@@ -85,7 +92,7 @@
             <input type="search" placeholder="Text or pull request number" autocomplete="off" data-changelog-search />
           </label>
         </form>
-        <p class="imo-releases-count" role="status" aria-live="polite" data-changelog-count></p>
+        </div>
 
         {{~ for release in r.releases ~}}
         <article class="imo-release" id="{{ release.id }}" data-changelog-release aria-labelledby="{{ release.id }}-title">
@@ -167,6 +174,11 @@
     {{~ u = r.upgrade ~}}
     <section class="imo-releases" aria-label="Upgrade notes" data-upgrade>
       <div class="imo-container">
+        <div class="imo-releases-bar" data-releases-bar>
+          <div class="imo-releases-bar__row">
+{{ tabs_html }}
+            <p class="imo-releases-count" role="status" aria-live="polite" data-upgrade-count></p>
+          </div>
         <form class="imo-releases-filters" role="search" data-upgrade-filters>
           <label>
             <span>Version you use now</span>
@@ -203,7 +215,7 @@
             <input type="search" placeholder="API name or text" autocomplete="off" data-upgrade-search />
           </label>
         </form>
-        <p class="imo-releases-count" role="status" aria-live="polite" data-upgrade-count></p>
+        </div>
         <p class="imo-upgrade-earlier" data-upgrade-earlier hidden>Before these, apply the notes after your version in <a href="{{ u.earlier.url }}">{{ u.earlier.title }}</a>.</p>
 
         {{~ for version in u.versions ~}}
@@ -230,14 +242,26 @@
               {{~ if entry.new.size > 0 ~}}
               <p class="imo-upgrade-apis"><span>Use</span> {{ for api in entry.new }}{{ if api.href }}<a href="{{ api.href }}"><code>{{ api.name | html.escape }}</code></a>{{ else }}<code>{{ api.name | html.escape }}</code>{{ end }}{{ if !for.last }}, {{ end }}{{ end }}</p>
               {{~ end ~}}
-              <div class="imo-upgrade-entry__body imo-prose">{{ entry.body_html }}</div>
+              <div class="imo-upgrade-entry__body imo-prose" data-upgrade-body>{{ entry.body_html }}</div>
+              <button type="button" class="imo-upgrade-entry__more" data-upgrade-more hidden aria-expanded="false">Show details</button>
+              {{~ if entry.renames && entry.renames.size > 0 ~}}
+              <div class="imo-upgrade-renames">
+                <table>
+                  <thead><tr><th scope="col">Before</th><th scope="col">After</th>{{ if entry.renames_notes }}<th scope="col">Notes</th>{{ end }}</tr></thead>
+                  <tbody>
+                    {{~ for rename in entry.renames ~}}
+                    <tr><td><code>{{ rename.old }}</code></td><td>{{ if rename.new_code }}<code>{{ rename.new }}</code>{{ else }}<em>{{ rename.new }}</em>{{ end }}</td>{{ if entry.renames_notes }}<td>{{ rename.note_html }}</td>{{ end }}</tr>
+                    {{~ end ~}}
+                  </tbody>
+                </table>
+              </div>
+              {{~ end ~}}
               {{~ if entry.language ~}}
               <div class="imo-upgrade-example">
                 <figure><figcaption>Before</figcaption><pre><code class="language-{{ entry.language }}">{{ entry.before_html }}</code></pre></figure>
                 <figure><figcaption>After</figcaption><pre><code class="language-{{ entry.language }}">{{ entry.after_html }}</code></pre></figure>
               </div>
               {{~ end ~}}
-              {{~ if version.release_url != "" ~}}<p class="imo-upgrade-entry__release"><a href="{{ version.release_url }}">{{ version.release_label }}</a></p>{{~ end ~}}
             </article>
             {{~ end ~}}
           </details>

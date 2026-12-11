@@ -6,7 +6,16 @@ Changes from OfficeIMO 3.6.2 for `OfficeIMO.Markdown`, `OfficeIMO.MarkdownRender
 
 ## Markdown shorthand methods
 
-On `MarkdownDocument`, `P(...)` is `Paragraph(...)`, `Ul(...)` is `BulletList(...)`, `Ol(...)` is `NumberedList(...)`, `Dl(...)` is `DefinitionList(...)` and `Hr()` is `HorizontalRule()`, with the same parameters. `MarkdownQuoteBuilder.P(...)` is `Paragraph(...)`. `H1(...)` to `H6(...)` are unchanged. PowerShell scripts that call the document directly change the same way: `$doc.Paragraph('Totals above')`.
+The `MarkdownDocument` and `MarkdownQuoteBuilder` shorthand methods take their full names, with the same parameters; `H1(...)` to `H6(...)` are unchanged. PowerShell scripts that call the document directly change the same way: `$doc.Paragraph('Totals above')`.
+
+| Before | After |
+| --- | --- |
+| `MarkdownDocument.P(...)` | `MarkdownDocument.Paragraph(...)` |
+| `MarkdownDocument.Ul(...)` | `MarkdownDocument.BulletList(...)` |
+| `MarkdownDocument.Ol(...)` | `MarkdownDocument.NumberedList(...)` |
+| `MarkdownDocument.Dl(...)` | `MarkdownDocument.DefinitionList(...)` |
+| `MarkdownDocument.Hr()` | `MarkdownDocument.HorizontalRule()` |
+| `MarkdownQuoteBuilder.P(...)` | `MarkdownQuoteBuilder.Paragraph(...)` |
 
 ```csharp
 // Before
@@ -34,7 +43,13 @@ Set `AutolinkBareMailtoLiteralBeforeSemicolon` instead. The behaviour is unchang
 
 ## Markdown renderer parsing
 
-`MarkdownRenderer.ParseDocument(markdown, options)` returns `MarkdownRendererParseResult`, and `ParseDocumentResult` is gone. Read `.Document` for the `MarkdownDocument`. The `diagnostics` and `preProcessorDiagnostics` collection arguments are removed; read `result.TransformDiagnostics` and `result.PreProcessorDiagnostics` instead.
+`MarkdownRenderer.ParseDocument(markdown, options)` returns `MarkdownRendererParseResult`; read `.Document` for the `MarkdownDocument`. The diagnostics collection arguments are removed in favour of properties on the result.
+
+| Before | After |
+| --- | --- |
+| `MarkdownRenderer.ParseDocumentResult(...)` | `MarkdownRenderer.ParseDocument(...)` |
+| `ParseDocument(..., diagnostics)` | `result.TransformDiagnostics` |
+| `ParseDocument(..., preProcessorDiagnostics)` | `result.PreProcessorDiagnostics` |
 
 ## Markdown HTML streams
 
@@ -42,4 +57,13 @@ Set `AutolinkBareMailtoLiteralBeforeSemicolon` instead. The behaviour is unchang
 
 ## Markdown TOC injection
 
-`MarkdownHtmlExportOptions.InjectTocAtTop`, `InjectTocTitle`, `InjectTocMinLevel`, `InjectTocMaxLevel`, `InjectTocOrdered` and `InjectTocTitleLevel` are removed; no renderer read them. Call `document.TocAtTop(title, min, max, ordered, titleLevel)` before `SaveAsHtml` or `ToHtml`.
+The `InjectToc...` options on `MarkdownHtmlExportOptions` are removed; no renderer read them. Call `document.TocAtTop(title, min, max, ordered, titleLevel)` before `SaveAsHtml` or `ToHtml`.
+
+| Before | After |
+| --- | --- |
+| `MarkdownHtmlExportOptions.InjectTocAtTop` | `document.TocAtTop(...)` |
+| `MarkdownHtmlExportOptions.InjectTocTitle` | `TocAtTop(title: ...)` |
+| `MarkdownHtmlExportOptions.InjectTocMinLevel` | `TocAtTop(min: ...)` |
+| `MarkdownHtmlExportOptions.InjectTocMaxLevel` | `TocAtTop(max: ...)` |
+| `MarkdownHtmlExportOptions.InjectTocOrdered` | `TocAtTop(ordered: ...)` |
+| `MarkdownHtmlExportOptions.InjectTocTitleLevel` | `TocAtTop(titleLevel: ...)` |

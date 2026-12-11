@@ -17,7 +17,41 @@
         "OfficePatchException",
         "OfficeEditReport"
       ],
-      "replacement": "`YamlPosition` and `TomlPosition` are `OfficeTextPosition`, `YamlPatchException` and `TomlPatchException` are `OfficePatchException`, and merges and patches return `OfficeEditReport` (`Added`, `Replaced`, `Removed`, `Diagnostics`) in place of `YamlMergeReport`, `YamlPatchReport`, `TomlMergeReport` and `TomlPatchReport`. The new types are in the `OfficeIMO` namespace."
+      "replacement": "YAML and TOML share one position type, one patch exception and one edit report, all in the `OfficeIMO` namespace. Merges and patches return `OfficeEditReport` (`Added`, `Replaced`, `Removed`, `Diagnostics`).",
+      "renames": [
+        {
+          "old": "YamlPosition",
+          "new": "OfficeTextPosition"
+        },
+        {
+          "old": "TomlPosition",
+          "new": "OfficeTextPosition"
+        },
+        {
+          "old": "YamlPatchException",
+          "new": "OfficePatchException"
+        },
+        {
+          "old": "TomlPatchException",
+          "new": "OfficePatchException"
+        },
+        {
+          "old": "YamlMergeReport",
+          "new": "OfficeEditReport"
+        },
+        {
+          "old": "YamlPatchReport",
+          "new": "OfficeEditReport"
+        },
+        {
+          "old": "TomlMergeReport",
+          "new": "OfficeEditReport"
+        },
+        {
+          "old": "TomlPatchReport",
+          "new": "OfficeEditReport"
+        }
+      ]
     },
     {
       "id": "yaml-and-toml-list-merging",
@@ -28,7 +62,25 @@
         "OfficeListMerge.Replace",
         "OfficeListMerge.MergeByKey"
       ],
-      "replacement": "`YamlMergeOptions.Sequences` and `TomlMergeOptions.Arrays` are `Lists`, an `OfficeListMerge`: `OfficeListMerge.Replace`, `Append` or `MergeByKey(\"name\")` replace `YamlSequenceMerge` and `TomlArrayMerge`. In PowerShell, write `-Options @{ Lists = 'Append' }`."
+      "replacement": "Both merge options take a `Lists` value of type `OfficeListMerge`: `OfficeListMerge.Replace`, `Append` or `MergeByKey(\"name\")`. In PowerShell, write `-Options @{ Lists = 'Append' }`.",
+      "renames": [
+        {
+          "old": "YamlMergeOptions.Sequences",
+          "new": "YamlMergeOptions.Lists"
+        },
+        {
+          "old": "TomlMergeOptions.Arrays",
+          "new": "TomlMergeOptions.Lists"
+        },
+        {
+          "old": "YamlSequenceMerge",
+          "new": "OfficeListMerge"
+        },
+        {
+          "old": "TomlArrayMerge",
+          "new": "OfficeListMerge"
+        }
+      ]
     },
     {
       "id": "yaml-comments-and-node-verbs",
@@ -45,7 +97,45 @@
         "MarkerComment",
         "YamlMapping.Set"
       ],
-      "replacement": "On `YamlNode`, `Comment` is `TrailingComment` and `CommentBefore` is `LeadingComment`; on `YamlDocumentPart`, `Comment` is `MarkerComment` and `CommentAfter` is `TrailingComment`. The setters drop their prefix: `node.TrailingComment(\"pinned\")`, `.LeadingComment(...)`, `.SpaceBefore(...)`, `.Anchor(...)` and `.Tag(...)` replace `SetComment`, `SetCommentBefore`, `SetSpaceBefore`, `SetAnchor` and `SetTag`. `YamlMapping.Set` keeps its name. In PowerShell, call the generated class: `[OfficeIMO.Yaml.YamlScalarFluent]::TrailingComment($scalar, 'pinned')`.",
+      "replacement": "Comment properties are named by their position, and the node setters drop their `Set` prefix: `node.TrailingComment(\"pinned\")`. `YamlMapping.Set` keeps its name. In PowerShell, call the generated class: `[OfficeIMO.Yaml.YamlScalarFluent]::TrailingComment($scalar, 'pinned')`.",
+      "renames": [
+        {
+          "old": "YamlNode.Comment",
+          "new": "YamlNode.TrailingComment"
+        },
+        {
+          "old": "YamlNode.CommentBefore",
+          "new": "YamlNode.LeadingComment"
+        },
+        {
+          "old": "YamlDocumentPart.Comment",
+          "new": "YamlDocumentPart.MarkerComment"
+        },
+        {
+          "old": "YamlDocumentPart.CommentAfter",
+          "new": "YamlDocumentPart.TrailingComment"
+        },
+        {
+          "old": "SetComment(...)",
+          "new": "TrailingComment(...)"
+        },
+        {
+          "old": "SetCommentBefore(...)",
+          "new": "LeadingComment(...)"
+        },
+        {
+          "old": "SetSpaceBefore(...)",
+          "new": "SpaceBefore(...)"
+        },
+        {
+          "old": "SetAnchor(...)",
+          "new": "Anchor(...)"
+        },
+        {
+          "old": "SetTag(...)",
+          "new": "Tag(...)"
+        }
+      ],
       "example": {
         "language": "csharp",
         "before": "scalar.SetComment(\"pinned\");",
@@ -62,7 +152,29 @@
         "TomlLoadOptions.TomlLoadOptions",
         "TomlReaderOptions.UntrustedDefaults"
       ],
-      "replacement": "`node.SetComment(text)` is `node.TrailingComment(text)`, and `LeadingComments` is `LeadingComment`, one string with a line per comment line. `MaxStringLength` is `MaxScalarLength` on `TomlReaderOptions` and `TomlLoadOptions`, as in YAML. `TomlSerializerOptions.LoadOptions` is `ReaderOptions`, a `TomlReaderOptions` that now also carries `MaxNodes`; use `TomlReaderOptions.UntrustedDefaults` for input from outside."
+      "replacement": "`LeadingComment` is one string with a line per comment line, and `MaxScalarLength` matches the YAML name. `ReaderOptions` is a `TomlReaderOptions` that now also carries `MaxNodes`; use `TomlReaderOptions.UntrustedDefaults` for input from outside.",
+      "renames": [
+        {
+          "old": "TomlNode.SetComment(text)",
+          "new": "TomlNode.TrailingComment(text)"
+        },
+        {
+          "old": "TomlNode.LeadingComments",
+          "new": "TomlNode.LeadingComment"
+        },
+        {
+          "old": "TomlReaderOptions.MaxStringLength",
+          "new": "TomlReaderOptions.MaxScalarLength"
+        },
+        {
+          "old": "TomlLoadOptions.MaxStringLength",
+          "new": "TomlLoadOptions.MaxScalarLength"
+        },
+        {
+          "old": "TomlSerializerOptions.LoadOptions",
+          "new": "TomlSerializerOptions.ReaderOptions"
+        }
+      ]
     },
     {
       "id": "yaml-and-toml-configuration",

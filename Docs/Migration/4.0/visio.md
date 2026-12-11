@@ -6,7 +6,21 @@ Changes from OfficeIMO 3.6.2 for `OfficeIMO.Visio`. [All 4.0 changes](README.md)
 
 ## Visio `Set...` methods
 
-Drop the `Set` prefix on shapes, connectors, pages, comments and document properties: `shape.Text("Start").Fill(color).Stroke(color)`, `connector.Kind(ConnectorKind.RightAngle).ArrowEnd(EndArrow.Triangle).Label("Yes")` and `page.ConnectorRouteStyle(style)` replace `SetText(...)`, `SetFill(...)`, `SetStroke(...)`, `SetKind(...)`, `SetArrowEnd(...)`, `SetLabel(...)` and `SetConnectorRouteStyle(...)`. `SetFont(name)` becomes `FontFamily(name)`. `SetMoveShapesAwayOnDrop()`, `SetResizePageToFitLayout()` and `SetEnableLayoutGrid()` become `MoveShapesAwayOnDrop()`, `ResizePageToFitLayout()` and `EnableLayoutGrid()`, which also take `null` to clear the page value.
+Configuration methods of shapes, connectors, pages, comments and document properties drop the `Set` prefix, except `SetFont`, which becomes `FontFamily`.
+
+| Before | After | Notes |
+| --- | --- | --- |
+| `shape.SetText(...)` | `shape.Text("Start")` |  |
+| `shape.SetFill(...)` | `shape.Fill(color)` |  |
+| `shape.SetStroke(...)` | `shape.Stroke(color)` |  |
+| `SetFont(name)` | `FontFamily(name)` |  |
+| `connector.SetKind(...)` | `connector.Kind(ConnectorKind.RightAngle)` |  |
+| `connector.SetArrowEnd(...)` | `connector.ArrowEnd(EndArrow.Triangle)` |  |
+| `connector.SetLabel(...)` | `connector.Label("Yes")` |  |
+| `page.SetConnectorRouteStyle(...)` | `page.ConnectorRouteStyle(style)` |  |
+| `SetMoveShapesAwayOnDrop()` | `MoveShapesAwayOnDrop()` | Also takes `null` to clear the page value. |
+| `SetResizePageToFitLayout()` | `ResizePageToFitLayout()` | Also takes `null` to clear the page value. |
+| `SetEnableLayoutGrid()` | `EnableLayoutGrid()` | Also takes `null` to clear the page value. |
 
 ```csharp
 // Before
@@ -26,7 +40,15 @@ shape.AddToLayer("Data");
 
 ## Visio layers
 
-Call `shape.AddToLayer("Data")`, `connector.AddToLayer("Data")` and `selection.AddToLayer("Data")` instead of `SetLayer(...)` and `selection.Layer(...)`; they add membership and keep existing layers. `LayerNames` is a `VisioLayerNameCollection` with `Add`, `Remove`, `Contains` and `Clear`. The `ISet` operations such as `UnionWith` are gone, and so are the generated `LayerName(...)` and `LayerNames(...)` methods: call `AddToLayer` for each layer.
+`AddToLayer` adds membership and keeps existing layers. `LayerNames` is a `VisioLayerNameCollection` with `Add`, `Remove`, `Contains` and `Clear`; the `ISet` operations such as `UnionWith` are gone.
+
+| Before | After | Notes |
+| --- | --- | --- |
+| `shape.SetLayer(...)` | `shape.AddToLayer("Data")` |  |
+| `connector.SetLayer(...)` | `connector.AddToLayer("Data")` |  |
+| `selection.Layer(...)` | `selection.AddToLayer("Data")` |  |
+| `LayerName(...)` | *Removed* | Call `AddToLayer` for each layer. |
+| `LayerNames(...)` | *Removed* | Call `AddToLayer` for each layer. |
 
 ## Visio container membership
 

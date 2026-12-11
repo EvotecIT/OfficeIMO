@@ -29,6 +29,22 @@
     return location.hash ? document.getElementById(decodeURIComponent(location.hash.slice(1))) : null;
   }
 
+  // The sticky bar casts a shadow once content scrolls under it, and its height places the
+  // sticky package headings and anchor targets below it.
+  var bar = document.querySelector("[data-releases-bar]");
+  if (bar) {
+    var root = document.documentElement;
+    var measure = function () { root.style.setProperty("--rel-bar-height", bar.offsetHeight + "px"); };
+    var onScroll = function () {
+      var stuck = getComputedStyle(bar).position === "sticky" && bar.getBoundingClientRect().top <= parseFloat(getComputedStyle(bar).top) + 1;
+      if (stuck) bar.setAttribute("data-stuck", ""); else bar.removeAttribute("data-stuck");
+    };
+    measure();
+    onScroll();
+    if (window.ResizeObserver) new ResizeObserver(measure).observe(bar);
+    window.addEventListener("scroll", onScroll, { passive: true });
+  }
+
   // Changelog: releases newest first; "changes after X" shows the releases above X.
   var changelog = document.querySelector("[data-changelog]");
   if (changelog) {
@@ -78,7 +94,7 @@
     applyChangelog();
     var target = hashTarget();
     if (target && target.hidden) { since.value = ""; applyChangelog(); }
-    if (target) target.scrollIntoView();
+    if (target) target.scrollIntoView({ behavior: "instant" });
   }
 
   // Upgrade guide: the versions after the one the reader uses, oldest first.
@@ -100,6 +116,25 @@
         if (d) return d;
       }
       return 0;
+    };
+
+    // Long explanations fold to a few lines; the API line, the table and the example stay visible.
+    var collapseLong = function () {
+      each(upgrade.querySelectorAll("[data-upgrade-body]:not([data-measured])"), function (body) {
+        if (!body.offsetParent) return;
+        body.setAttribute("data-measured", "");
+        var lines = parseFloat(getComputedStyle(body).lineHeight) || 24;
+        if (body.scrollHeight <= lines * 6.5) return;
+        var more = body.nextElementSibling;
+        body.setAttribute("data-collapsed", "");
+        more.hidden = false;
+        more.addEventListener("click", function () {
+          var open = body.hasAttribute("data-collapsed");
+          if (open) body.removeAttribute("data-collapsed"); else body.setAttribute("data-collapsed", "");
+          more.setAttribute("aria-expanded", open ? "true" : "false");
+          more.textContent = open ? "Show less" : "Show details";
+        });
+      });
     };
 
     var applyUpgrade = function () {
@@ -132,7 +167,11 @@
         version.hidden = !inVersion;
         shown += inVersion;
       });
-      upCount.textContent = shown === 1 ? "1 change to apply" : shown.toLocaleString("en-US") + " changes to apply";
+      var target = "";
+      each(versions, function (version) { if (!version.hidden) target = version.getAttribute("data-upgrade-version"); });
+      var label = from.value === "2.0" ? "2.x" : from.value;
+      upCount.textContent = (shown === 1 ? "1 change" : shown.toLocaleString("en-US") + " changes") + (shown ? " from " + label + " to " + target : " to apply");
+      collapseLong();
       upEmpty.hidden = shown > 0;
       writeQuery([["from", from.value], ["package", upPkg.value], ["kind", action.value]]);
     };
@@ -152,11 +191,13 @@
     select(upPkg, upQuery.get("package"));
     select(action, upQuery.get("kind"));
     wire(upgrade.querySelector("[data-upgrade-filters]"), [from, upPkg, action], upSearch, applyUpgrade);
+    each(upgrade.querySelectorAll("[data-upgrade-area]"), function (area) { area.addEventListener("toggle", collapseLong); });
     applyUpgrade();
     if (upTarget) {
       var area = upTarget.closest("[data-upgrade-area]");
       if (area) area.open = true;
-      upTarget.scrollIntoView();
+      collapseLong();
+      upTarget.scrollIntoView({ behavior: "instant" });
     }
   }
 })();

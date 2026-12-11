@@ -6,32 +6,76 @@ Changes from OfficeIMO 3.6.2 for `PSWriteOffice`. [All 4.0 changes](README.md)
 
 ## PSWriteOffice commands folded into the command that does the same job
 
-Each removed command's behaviour is still available:
+These commands are removed because another command already does the same job. Use the replacement in the table; the notes cover parameters and where the results are now.
 
-- `Test-OfficeAccessibility` → `Test-OfficeDocument -Check Accessibility`. `-Strict` is `-AccessibilityProfile Strict`; `-Sarif`, `-Quiet` and `-IncludeWarnings` keep their names. The result is an `OfficeValidationReport`: findings are in `.Diagnostics`, and the format's accessibility report is in `.NativeReports`.
-- `Test-OfficePdfAccessibility` → `Test-OfficeDocument -Path .\Report.pdf -Check Accessibility`. The `PdfAccessibilityReport` with its conditions is in `.NativeReports`.
-- `Get-OfficePdfCompliance` → `Test-OfficeDocument -Check Compliance -Options @{ Profile = 'PdfA2b'; Proof = $true; ExternalValidation = $results }`. The readiness or proof report is in `.NativeReports`. Build external validator results with `[OfficeIMO.Pdf.PdfExternalValidationResult]::PassedForArtifact(...)`, `FromExitCodeForArtifact(...)` or the other factories instead of the `-External*` parameters.
-- `Test-OfficePdfRewrite -ReferencePath a.pdf -DifferencePath b.pdf` → `Test-OfficeDocument -Path a.pdf -Check Structure -Options $rewriteOptions, @{ DifferencePath = 'b.pdf' }`, with `$rewriteOptions` from `New-OfficePdfRewriteOptions`. `-Password`, `-DifferencePassword` and the `-Ignore...PermissionRestrictions` switches become `OriginalReadOptions` and `RewrittenReadOptions` on the rewrite options, for example `[OfficeIMO.Pdf.PdfLoadOptions]@{ Password = 'open'; PermissionPolicy = 'IgnoreRestrictions' }`. `-FailOnLoss` is `.ThrowIfFailed()` on the result; the `PdfRewritePreservationReport` is in `.NativeReports`.
-- `Test-OfficePowerPoint` → `(Get-OfficeDocumentInfo -Path .\Deck.pptx -Detailed).Details`, which is the `PowerPointInspectionReport`; `-Options` takes the same inspection options. Inside a `New-OfficePowerPoint` block, pass `-Document` explicitly.
-- `Get-OfficeHiddenData` → `(Get-OfficeDocumentInfo -Path .\Report.docx -HiddenData).HiddenData`. `Remove-OfficeHiddenData` is unchanged.
-- `Get-OfficeWordText` → `Get-OfficeWordParagraph -Run`, or `$paragraph.GetRuns()` for one paragraph.
-- `Set-OfficePowerPointPlaceholder` → `Set-OfficePowerPointShapeText -Slide $slide -Type Title -Text '...'`, with `-Index`, `-Content`, `-IgnoreMissing` and `-PassThru` as before. `-Slide` is no longer taken from the pipeline.
+| Before | After | Notes |
+| --- | --- | --- |
+| `Test-OfficeAccessibility` | `Test-OfficeDocument -Check Accessibility` | `-Strict` is `-AccessibilityProfile Strict`; `-Sarif`, `-Quiet` and `-IncludeWarnings` keep their names. The result is an `OfficeValidationReport`: findings are in `.Diagnostics`, and the format's accessibility report is in `.NativeReports`. |
+| `Test-OfficePdfAccessibility` | `Test-OfficeDocument -Path .\Report.pdf -Check Accessibility` | The `PdfAccessibilityReport` with its conditions is in `.NativeReports`. |
+| `Get-OfficePdfCompliance` | `Test-OfficeDocument -Check Compliance -Options @{ Profile = 'PdfA2b'; Proof = $true; ExternalValidation = $results }` | The readiness or proof report is in `.NativeReports`. Build external validator results with `[OfficeIMO.Pdf.PdfExternalValidationResult]::PassedForArtifact(...)`, `FromExitCodeForArtifact(...)` or the other factories instead of the `-External*` parameters. |
+| `Test-OfficePdfRewrite -ReferencePath a.pdf -DifferencePath b.pdf` | `Test-OfficeDocument -Path a.pdf -Check Structure -Options $rewriteOptions, @{ DifferencePath = 'b.pdf' }` | `$rewriteOptions` comes from `New-OfficePdfRewriteOptions`. `-Password`, `-DifferencePassword` and the `-Ignore...PermissionRestrictions` switches become `OriginalReadOptions` and `RewrittenReadOptions` on the rewrite options, for example `[OfficeIMO.Pdf.PdfLoadOptions]@{ Password = 'open'; PermissionPolicy = 'IgnoreRestrictions' }`. `-FailOnLoss` is `.ThrowIfFailed()` on the result; the `PdfRewritePreservationReport` is in `.NativeReports`. |
+| `Test-OfficePowerPoint` | `(Get-OfficeDocumentInfo -Path .\Deck.pptx -Detailed).Details` | `Details` is the `PowerPointInspectionReport`; `-Options` takes the same inspection options. Inside a `New-OfficePowerPoint` block, pass `-Document` explicitly. |
+| `Get-OfficeHiddenData` | `(Get-OfficeDocumentInfo -Path .\Report.docx -HiddenData).HiddenData` | `Remove-OfficeHiddenData` is unchanged. |
+| `Get-OfficeWordText` | `Get-OfficeWordParagraph -Run` | Or `$paragraph.GetRuns()` for one paragraph. |
+| `Set-OfficePowerPointPlaceholder` | `Set-OfficePowerPointShapeText -Slide $slide -Type Title -Text '...'` | `-Index`, `-Content`, `-IgnoreMissing` and `-PassThru` work as before. `-Slide` is no longer taken from the pipeline. |
 
 ## PSWriteOffice parameters
 
-- `Import-OfficeCsv -Text` → `ConvertFrom-OfficeCsv`, which takes the same parsing options and `-As` output shapes. `Import-OfficeCsv` reads files and `CsvDocument` objects.
-- `Get-OfficePrinter -PaperSource` → `(Get-OfficePrinterCapability -Name 'Printer').PaperSources`.
-- `Update-OfficeWordText -IncludeHyperlinkText` is removed: hyperlink display text is document text and is always replaced. `-IncludeHyperlinkUri`, `-IncludeHyperlinkAnchor` and `-IncludeHyperlinkTooltip` are unchanged; in C#, pass `WordTextSearchOptions` to `WordDocument.ReplaceAll` for the same choices.
+These parameters are removed; use the command, property or default behaviour in the table instead.
+
+| Before | After | Notes |
+| --- | --- | --- |
+| `Import-OfficeCsv -Text` | `ConvertFrom-OfficeCsv` | Takes the same parsing options and `-As` output shapes. `Import-OfficeCsv` reads files and `CsvDocument` objects. |
+| `Get-OfficePrinter -PaperSource` | `(Get-OfficePrinterCapability -Name 'Printer').PaperSources` |  |
+| `Update-OfficeWordText -IncludeHyperlinkText` | `Update-OfficeWordText` | Drop the switch: hyperlink display text is document text and is always replaced. `-IncludeHyperlinkUri`, `-IncludeHyperlinkAnchor` and `-IncludeHyperlinkTooltip` are unchanged; in C#, pass `WordTextSearchOptions` to `WordDocument.ReplaceAll` for the same choices. |
 
 ## PSWriteOffice aliases
 
-Aliases stay only on `Add-` DSL commands. Use the full command name for these:
+Aliases stay only on `Add-` DSL commands. Replace each of these aliases with the full command name.
 
-- Excel: `ExcelAutoFilter` (`Set-OfficeExcelAutoFilter`), `ExcelAutoFit` (`Invoke-OfficeExcelAutoFit`), `ExcelCell` (`Set-OfficeExcelCell`), `ExcelChartAxis`, `ExcelChartDataLabel`, `ExcelChartErrorBar`, `ExcelChartLegend`, `ExcelChartSeries` and `ExcelChartTrendline` (`Set-OfficeExcelChart...`), `ExcelColumn`, `ExcelColumnGroup`, `ExcelDateSystem`, `ExcelFooter`, `ExcelHeader`, `ExcelHyperlink`, `ExcelNamedRange`, `ExcelPageSetup`, `ExcelRefreshOnOpen`, `ExcelRow`, `ExcelRowGroup`, `ExcelSheetView` and `ExcelTheme` (`Set-OfficeExcel...` with the same noun), `ExcelSort` (`Invoke-OfficeExcelSort`) and `ExcelTemplate` (`Invoke-OfficeExcelTemplate`).
-- PDF: `PdfBackground`, `PdfCompliance`, `PdfFooter`, `PdfHeader`, `PdfMetadata`, `PdfPageBorder` and `PdfPageSetup` (`Set-OfficePdf...` with the same noun), `PdfTableCell` (`New-OfficePdfTableCell`) and `Send-OfficePdfPrinter` (`Send-OfficePrinter`).
-- Word: `WordBackground` (`Set-OfficeWordBackground`) and `WordPageSetup` (`Set-OfficeWordPageSetup`).
-- PowerPoint: `PowerPointNotes` (`Set-OfficePowerPointNotes`), `PowerPointShapeLayout` (`Set-OfficePowerPointShapeLayout`) and `PowerPointPlaceholder` (`Set-OfficePowerPointShapeText`).
-- Other formats: `OpenDocumentCell` (`Set-OfficeOpenDocumentCell`), `VisioLayout` (`Set-OfficeVisioShapeLayout`) and `VisioStencilCatalog` (`Import-OfficeVisioStencilCatalog`).
+| Before | After |
+| --- | --- |
+| `ExcelAutoFilter` | `Set-OfficeExcelAutoFilter` |
+| `ExcelAutoFit` | `Invoke-OfficeExcelAutoFit` |
+| `ExcelCell` | `Set-OfficeExcelCell` |
+| `ExcelChartAxis` | `Set-OfficeExcelChartAxis` |
+| `ExcelChartDataLabel` | `Set-OfficeExcelChartDataLabel` |
+| `ExcelChartErrorBar` | `Set-OfficeExcelChartErrorBar` |
+| `ExcelChartLegend` | `Set-OfficeExcelChartLegend` |
+| `ExcelChartSeries` | `Set-OfficeExcelChartSeries` |
+| `ExcelChartTrendline` | `Set-OfficeExcelChartTrendline` |
+| `ExcelColumn` | `Set-OfficeExcelColumn` |
+| `ExcelColumnGroup` | `Set-OfficeExcelColumnGroup` |
+| `ExcelDateSystem` | `Set-OfficeExcelDateSystem` |
+| `ExcelFooter` | `Set-OfficeExcelFooter` |
+| `ExcelHeader` | `Set-OfficeExcelHeader` |
+| `ExcelHyperlink` | `Set-OfficeExcelHyperlink` |
+| `ExcelNamedRange` | `Set-OfficeExcelNamedRange` |
+| `ExcelPageSetup` | `Set-OfficeExcelPageSetup` |
+| `ExcelRefreshOnOpen` | `Set-OfficeExcelRefreshOnOpen` |
+| `ExcelRow` | `Set-OfficeExcelRow` |
+| `ExcelRowGroup` | `Set-OfficeExcelRowGroup` |
+| `ExcelSheetView` | `Set-OfficeExcelSheetView` |
+| `ExcelTheme` | `Set-OfficeExcelTheme` |
+| `ExcelSort` | `Invoke-OfficeExcelSort` |
+| `ExcelTemplate` | `Invoke-OfficeExcelTemplate` |
+| `PdfBackground` | `Set-OfficePdfBackground` |
+| `PdfCompliance` | `Set-OfficePdfCompliance` |
+| `PdfFooter` | `Set-OfficePdfFooter` |
+| `PdfHeader` | `Set-OfficePdfHeader` |
+| `PdfMetadata` | `Set-OfficePdfMetadata` |
+| `PdfPageBorder` | `Set-OfficePdfPageBorder` |
+| `PdfPageSetup` | `Set-OfficePdfPageSetup` |
+| `PdfTableCell` | `New-OfficePdfTableCell` |
+| `Send-OfficePdfPrinter` | `Send-OfficePrinter` |
+| `WordBackground` | `Set-OfficeWordBackground` |
+| `WordPageSetup` | `Set-OfficeWordPageSetup` |
+| `PowerPointNotes` | `Set-OfficePowerPointNotes` |
+| `PowerPointShapeLayout` | `Set-OfficePowerPointShapeLayout` |
+| `PowerPointPlaceholder` | `Set-OfficePowerPointShapeText` |
+| `OpenDocumentCell` | `Set-OfficeOpenDocumentCell` |
+| `VisioLayout` | `Set-OfficeVisioShapeLayout` |
+| `VisioStencilCatalog` | `Import-OfficeVisioStencilCatalog` |
 
 ## PowerShell `-CollectParseErrors`
 

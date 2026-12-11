@@ -23,7 +23,38 @@
       "new": [
         "ReadState"
       ],
-      "replacement": "On `EmailStoreItemPatch`, `SetReadState`, `SetImportance`, `SetSensitivity`, `SetCategories`, `SetFollowUp` and `SetReminder` are `ReadState`, `Importance`, `Sensitivity`, `Categories`, `FollowUp` and `Reminder`: `new EmailStoreItemPatch().ReadState(true).Importance(EmailMessageImportance.High)`. `OutlookFollowUp.SetFlagged(...)` is `Flagged(...)` and returns the follow-up. `EmailDocument`, the Outlook items and metadata it holds, `EmailMessageQuery` and the settable Email options also get a method per property (`document.Subject(\"Report\").Body(b => b.Text(\"...\"))`). Keyed writes keep their names: `SetProperty`, `SetParameter`, `SetTemporalValue`, `SetVCardText`, `IcsRecurrenceRule.SetValue`, `VCardDocument.SetVersion`, the MAPI `Set` and `SetNull`, `OutlookUserPropertyCollection.Set`, `SetKeywords` and `SetDuration`, the store `Set` methods and `SetItemAssociated`."
+      "replacement": "Settable members get a method named after the property instead of a `Set` method: `new EmailStoreItemPatch().ReadState(true).Importance(EmailMessageImportance.High)`. `EmailDocument`, the Outlook items and metadata it holds, `EmailMessageQuery` and the settable Email options also get a method per property (`document.Subject(\"Report\").Body(b => b.Text(\"...\"))`). Keyed writes keep their names: `SetProperty`, `SetParameter`, `SetTemporalValue`, `SetVCardText`, `IcsRecurrenceRule.SetValue`, `VCardDocument.SetVersion`, the MAPI `Set` and `SetNull`, `OutlookUserPropertyCollection.Set`, `SetKeywords` and `SetDuration`, the store `Set` methods and `SetItemAssociated`.",
+      "renames": [
+        {
+          "old": "EmailStoreItemPatch.SetReadState",
+          "new": "EmailStoreItemPatch.ReadState"
+        },
+        {
+          "old": "EmailStoreItemPatch.SetImportance",
+          "new": "EmailStoreItemPatch.Importance"
+        },
+        {
+          "old": "EmailStoreItemPatch.SetSensitivity",
+          "new": "EmailStoreItemPatch.Sensitivity"
+        },
+        {
+          "old": "EmailStoreItemPatch.SetCategories",
+          "new": "EmailStoreItemPatch.Categories"
+        },
+        {
+          "old": "EmailStoreItemPatch.SetFollowUp",
+          "new": "EmailStoreItemPatch.FollowUp"
+        },
+        {
+          "old": "EmailStoreItemPatch.SetReminder",
+          "new": "EmailStoreItemPatch.Reminder"
+        },
+        {
+          "old": "OutlookFollowUp.SetFlagged(...)",
+          "new": "OutlookFollowUp.Flagged(...)",
+          "note": "Returns the follow-up."
+        }
+      ]
     },
     {
       "id": "email-store-search",
