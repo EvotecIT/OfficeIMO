@@ -6,3 +6,4 @@ OfficeIMO.Project.ProjectCalendarException.SetRecurrence(OfficeIMO.Project.Proje
 OfficeIMO.Project.ProjectRecurrenceRule.UseLastDayOfShortMonths.get -> bool
 OfficeIMO.Project.ProjectRecurrenceRule.UseLastDayOfShortMonths.set -> void
 static OfficeIMO.Project.ProjectRecurrenceRuleFluent.UseLastDayOfShortMonths(this OfficeIMO.Project.ProjectRecurrenceRule! projectRecurrenceRule, bool value = true) -> OfficeIMO.Project.ProjectRecurrenceRule!
+OfficeIMO.Project.ProjectTask.SetRichNotes(OfficeIMO.Rtf.RtfDocument! notes, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> void

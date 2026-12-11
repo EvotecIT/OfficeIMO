@@ -43,6 +43,30 @@ public sealed class ProjectDesktopTaskNotesTests {
     }
 
     [Fact]
+    public void FormattingOnlyReplacementIsDetachedAndReportsTextExportLoss() {
+        using var document = ProjectDocument.Load(ProjectNativeTests.Fixture("Mixed.mpp", "DesktopTaskNotes"));
+        var task = document.Tasks.GetByUid(1);
+        using var rich = task.ReadRichNotes()!;
+        var word = rich.Paragraphs[0].Inlines.Cast<OfficeIMO.Rtf.RtfRun>().Single(r => r.Bold);
+        word.Bold = false;
+        word.Italic = true;
+        task.SetRichNotes(rich);
+        word.Text = "Unrelated change";
+        Assert.Equal("Stock: Maple pending\nSign off", task.Notes);
+        Assert.Contains(document.AssessSave("project.xml").Diagnostics, d => d.Code == "PROJECT_NATIVE_RTF_NOTES_FORMATTING");
+        using var updated = document.Clone();
+        using var saved = updated.Tasks.GetByUid(1).ReadRichNotes()!;
+        var italic = Assert.Single(saved.Paragraphs[0].Inlines.Cast<OfficeIMO.Rtf.RtfRun>(), r => r.Italic);
+        Assert.Equal("Maple", italic.Text);
+        Assert.False(italic.Bold);
+        using var invalid = OfficeIMO.Rtf.RtfDocument.Create();
+        invalid.AddParagraph();
+        Assert.Throws<NotSupportedException>(() => task.SetRichNotes(invalid));
+        Assert.Throws<OperationCanceledException>(() => task.SetRichNotes(rich, new CancellationToken(true)));
+        Assert.Equal("Stock: Maple pending\nSign off", task.Notes);
+    }
+
+    [Fact]
     public void MixedNotesKeepRunFormattingAcrossTextAndParagraphEdits() {
         using var document = ProjectDocument.Load(ProjectNativeTests.Fixture("Mixed.mpp", "DesktopTaskNotes"));
         var task = document.Tasks.GetByUid(1);

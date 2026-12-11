@@ -63,6 +63,7 @@ For a new plan, assignment calculation fills missing task flags, display IDs and
 
 - **Author projects** with tasks, summaries, durations, dependencies, calendars, resources and assignments, with chainable edits and forward references.
 - **Read and edit** existing Project XML, MPP and MPX files, and keep what the model doesn't change.
+- **Edit task notes** with `task.Notes` for text or `task.ReadRichNotes()` and `task.SetRichNotes(notes)` for formatted MPP14 paragraphs. Dispose the detached RTF document after use.
 - **Create native files** without a seed file, for the qualified MPP generations.
 - **Calculate** task dates, float, work, cost and resource capacity, and inspect assignment totals.
 - **Preview a milestone lag edit** on a supported MPP14 schedule, see which dependency sets the new date, and save a new MPP with the split work and baseline intact.
@@ -73,7 +74,7 @@ The [Project guide](https://github.com/EvotecIT/OfficeIMO/blob/master/Docs/offic
 
 ## Limits
 
-MPP14 supports flat remaining work for unstarted assignments and split work for the [MPP14 milestone update profile](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Project/SUPPORT.md#mpp14-milestone-lag-updates). View and style fidelity and online services are outside the current profiles. Microsoft Project may recalculate work and cost when it opens an authored file. The [operation matrix](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Project/SUPPORT.md) lists tested features, dialects and native-format boundaries.
+MPP14 supports flat actual and remaining work for qualified assignments and split work for the [MPP14 milestone update profile](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Project/SUPPORT.md#mpp14-milestone-lag-updates). View and style fidelity and online services are outside the current profiles. Microsoft Project may recalculate work and cost when it opens an authored file. The [operation matrix](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Project/SUPPORT.md) lists tested features, dialects and native-format boundaries.
 
 ## Learn more
 

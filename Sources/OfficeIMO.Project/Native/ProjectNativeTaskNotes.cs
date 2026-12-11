@@ -45,20 +45,50 @@ internal sealed class ProjectNativeTaskNotes {
         try {
             using var document = native == null ? RtfDocument.Create() : native.ReadDocument(token);
             if (!EditParagraphs(document, text.Split('\n'), token)) return false;
-            byte[] encoded = document.ToBytes(new RtfSaveOptions { MaximumCharacters = MaxNoteBytes }, null, token);
-            if (encoded.Length >= MaxNoteBytes) return false;
-            Array.Resize(ref encoded, encoded.Length + 1);
-            var source = new ProjectNativeValue(encoded, 0, encoded.Length);
-            var result = Load(source, token);
-            using var verified = result.Document;
-            if (result.Diagnostics.Any(d => d.Severity == RtfDiagnosticSeverity.Error)) return false;
-            if (ProjectText(verified.Blocks) != text) return false;
-            saved = new ProjectNativeTaskNotes(source, text, HasRichFeatures(result));
-            bytes = encoded;
-            return true;
+            return Encode(document, text, token, out bytes, out saved);
         } catch (Exception ex) when (ex is InvalidDataException or RtfReadLimitException or NotSupportedException) {
             return false;
         }
+    }
+
+    internal static ProjectNativeTaskNotes FromRichText(RtfDocument document, CancellationToken token) {
+        token.ThrowIfCancellationRequested();
+        if (document.Blocks.Count is < 1 or > 4096 || document.Blocks.Count != document.Paragraphs.Count ||
+            document.HeaderFooters.Count > 0 || document.Notes.Count > 0 || document.FileReferences.Count > 0 ||
+            document.HtmlEncapsulation != null || document.Sections.Count > 0)
+            throw new NotSupportedException("Project notes require 1 to 4,096 formatted text paragraphs.");
+        long length = 0;
+        foreach (var paragraph in document.Paragraphs) {
+            token.ThrowIfCancellationRequested();
+            long before = length;
+            foreach (var inline in paragraph.Inlines) {
+                if (inline is not RtfRun run || !CompatibleText(run, run) || run.Text.Any(char.IsControl))
+                    throw new NotSupportedException("Project notes require visible text runs without fields, links or control characters.");
+                length += run.Text.Length;
+                if (length > MaxNoteBytes) throw new InvalidDataException("Project note exceeds the native text limit.");
+            }
+            if (before == length) throw new NotSupportedException("Project notes require nonempty paragraphs.");
+        }
+        if (!Encode(document, ProjectText(document.Blocks), token, out _, out var result))
+            throw new InvalidDataException("The formatted note cannot be represented in native Project text.");
+        return result!;
+    }
+
+    private static bool Encode(RtfDocument document, string text, CancellationToken token,
+        out byte[]? bytes, out ProjectNativeTaskNotes? saved) {
+        bytes = null;
+        saved = null;
+        byte[] encoded = document.ToBytes(new RtfSaveOptions { MaximumCharacters = MaxNoteBytes }, null, token);
+        if (encoded.Length >= MaxNoteBytes) return false;
+        Array.Resize(ref encoded, encoded.Length + 1);
+        var source = new ProjectNativeValue(encoded, 0, encoded.Length);
+        var result = Load(source, token);
+        using var verified = result.Document;
+        if (result.Diagnostics.Any(d => d.Severity == RtfDiagnosticSeverity.Error)) return false;
+        if (ProjectText(verified.Blocks) != text) return false;
+        saved = new ProjectNativeTaskNotes(source, text, HasRichFeatures(result));
+        bytes = encoded;
+        return true;
     }
 
     private static bool EditParagraphs(RtfDocument document, string[] lines, CancellationToken token) {

@@ -59,7 +59,9 @@ internal static partial class ProjectModelSnapshot {
         values[path + "/ActualCost"] = item.ActualCost;
         values[path + "/RemainingCost"] = item.RemainingCost;
         values[path + "/FixedCost"] = item.FixedCost;
-        values[path + "/Notes"] = item.Notes;
+        // A formatting-only edit must invalidate the native note even if the text is unchanged.
+        values[path + "/Notes"] = item.RichNotesRevision == 0 || item.Notes == null
+            ? (object?)item.Notes : (item.Notes, item.RichNotesRevision);
         values[path + "/Contact"] = item.Contact;
         values[path + "/Hyperlink"] = item.Hyperlink;
         values[path + "/HyperlinkAddress"] = item.HyperlinkAddress;

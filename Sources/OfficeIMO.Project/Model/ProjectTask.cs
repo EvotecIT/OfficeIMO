@@ -176,6 +176,20 @@ public sealed partial class ProjectTask : ProjectNamedEntity {
 
     internal ProjectNativeTaskNotes? NativeTaskNotes { get; set; }
     internal bool HasUnreadableNativeNotes { get; set; }
+    internal long RichNotesRevision { get; private set; }
+
+    /// <summary>Copies formatted text paragraphs into the task and updates Notes. Use Notes = null to clear.
+    /// The caller retains ownership of the RTF document. Plain-text exports report formatting loss.</summary>
+    public void SetRichNotes(OfficeIMO.Rtf.RtfDocument notes, CancellationToken cancellationToken = default) {
+        EnsureAttached();
+        ArgumentNullException.ThrowIfNull(notes);
+        if (HasUnreadableNativeNotes) throw new NotSupportedException("An unreadable native note cannot be replaced.");
+        var replacement = ProjectNativeTaskNotes.FromRichText(notes, cancellationToken);
+        _notes = replacement.Text;
+        NativeTaskNotes = replacement;
+        RichNotesRevision++;
+        Document.Touch(false);
+    }
 
     /// <summary>Reads the original rich task note into an independent RTF document.</summary>
     /// <returns>Null for a plain-text source or if the original native note is unavailable or has been replaced.</returns>
