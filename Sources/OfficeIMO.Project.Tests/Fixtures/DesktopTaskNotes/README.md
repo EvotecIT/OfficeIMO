@@ -7,3 +7,9 @@ reopened that file read-only, read the note through COM and exported
 records the producer and checksums. Run
 `Build/Project/New-ProjectTaskNoteOracle.ps1 -OutputDirectory <directory>`
 with desktop Project to reproduce the pair.
+
+For the multiline edit check, set task 1 to two paragraphs, “First line” and
+“Second line Łódź”, then save as MPP14. Reopen that file and replace the
+paragraphs with “Birch” and “木材”. Project 16.0.20625.20206 opened both
+outputs, saved and reopened them and exported the two expected paragraphs
+to XML in each case.

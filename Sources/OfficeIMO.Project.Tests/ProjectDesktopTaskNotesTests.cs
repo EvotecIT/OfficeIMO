@@ -2,6 +2,21 @@ namespace OfficeIMO.Project.Tests;
 
 public sealed class ProjectDesktopTaskNotesTests {
     [Fact]
+    public void MultipleParagraphsRemainDistinctAfterNativeEditing() {
+        using var document = ProjectDocument.Load(ProjectNativeTests.Fixture("Workshop.mpp", "DesktopTaskNotes"));
+        document.Tasks.GetByUid(1).Notes = "First line\nSecond line Łódź";
+        using var copy = document.Clone();
+        var task = copy.Tasks.GetByUid(1);
+        Assert.Equal("First line\nSecond line Łódź", task.Notes);
+        task.Notes = "Birch\n木材";
+        using var updated = copy.Clone();
+        using var rich = updated.Tasks.GetByUid(1).ReadRichNotes();
+        Assert.Equal(new[] { "Birch", "木材" }, rich!.Paragraphs.Select(p => p.ToPlainText()));
+        task.Notes = "Collapsed";
+        Assert.Contains(copy.AssessSave().Diagnostics, d => d.Code == "PROJECT_NATIVE_EDIT_UNSUPPORTED");
+    }
+
+    [Fact]
     public void StrictNativeNotesAddReplaceAndClearPreserveUniformFormatting() {
         using var document = ProjectDocument.Load(ProjectNativeTests.Fixture("Workshop.mpp", "DesktopTaskNotes"));
         document.Tasks.GetByUid(1).Notes = "New note";

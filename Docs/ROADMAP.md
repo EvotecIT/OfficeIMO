@@ -860,7 +860,7 @@ Acceptance: producer-specific read comparisons and unchanged-save tests pass for
 
 ### P05 — Modern MPP editing, new-file writing, and templates
 
-- [ ] Extend single-paragraph MPP14 task notes to rich and multiline editing, remaining baseline values, rate profiles, curves, lookup/formula metadata, and other modeled fields currently rejected or reported as omissions.
+- [ ] Support mixed rich text and paragraph insertion or removal in existing MPP14 task notes. Extend writing to remaining baseline values, rate profiles, curves, lookup/formula metadata, and other modeled fields currently rejected or reported as omissions.
 - [ ] Decode and update opaque presentation, auxiliary references, and calculation caches so more structural/schedule edits can satisfy strict loss policy. Preserve current conservative diagnostics until independent readback proves those contracts.
 - [ ] Broaden native new-file, template, and XML conversion evidence to additional producer builds and richer documents; qualify application-wide `Global.mpt` separately from document templates.
 

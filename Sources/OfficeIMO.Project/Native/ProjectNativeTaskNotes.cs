@@ -28,7 +28,13 @@ internal sealed class ProjectNativeTaskNotes {
         if (task.HasUnreadableNativeNotes) return false;
         string? text = task.Notes;
         if (text == null) return true;
-        if (text.Length == 0 || text.Length > MaxNoteBytes || text.Any(char.IsControl)) return false;
+        if (text.Length == 0 || text.Length > MaxNoteBytes) return false;
+        int paragraphs = 1;
+        foreach (char character in text) {
+            if (character == '\n') {
+                if (++paragraphs > 4096) return false;
+            } else if (char.IsControl(character)) return false;
+        }
         var native = task.NativeTaskNotes;
         if (native != null && native.Text == text) {
             bytes = native.CopySource();
@@ -36,16 +42,23 @@ internal sealed class ProjectNativeTaskNotes {
         }
         try {
             using var document = native == null ? RtfDocument.Create() : native.ReadDocument(token);
-            if (native == null) {
-                var added = document.AddParagraph().AddText(text);
-                added.FontId = 0;
-                added.FontSize = 10;
-            } else {
-                if (document.Blocks.Count != 1 || document.Blocks[0] is not RtfParagraph paragraph ||
+            if (native != null && (document.Blocks.Count != paragraphs ||
+                document.HeaderFooters.Count != 0 || document.Notes.Count != 0)) return false;
+            int index = 0;
+            foreach (string line in text.Split('\n')) {
+                token.ThrowIfCancellationRequested();
+                if (line.Length == 0) return false;
+                if (native == null) {
+                    var added = document.AddParagraph().AddText(line);
+                    added.FontId = 0;
+                    added.FontSize = 10;
+                    continue;
+                }
+                if (document.Blocks[index++] is not RtfParagraph paragraph ||
                     paragraph.Inlines.Count == 0 || paragraph.Inlines[0] is not RtfRun first ||
-                    native.Text.Length == 0 || paragraph.Inlines.Any(i => i is not RtfRun run || !CompatibleText(first, run)) ||
-                    document.HeaderFooters.Count != 0 || document.Notes.Count != 0) return false;
-                if (paragraph.ReplaceText(native.Text, text) != 1) return false;
+                    paragraph.Inlines.Any(i => i is not RtfRun run || !CompatibleText(first, run))) return false;
+                string original = paragraph.ToPlainText();
+                if (original.Length == 0 || (original != line && paragraph.ReplaceText(original, line) != 1)) return false;
             }
             byte[] encoded = document.ToBytes(new RtfSaveOptions { MaximumCharacters = MaxNoteBytes }, null, token);
             if (encoded.Length >= MaxNoteBytes) return false;
