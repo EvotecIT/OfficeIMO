@@ -207,7 +207,7 @@ public sealed class ArchiveRecoveryTests {
             Assert.Contains("checksum", report.SkippedRanges[0].Reason, StringComparison.OrdinalIgnoreCase);
             // The damaged member's header and body are one range, ending where the next member starts.
             Assert.Equal(report.Members[2].Offset - second, report.SkippedRanges[0].Length);
-            Assert.StartsWith("Zero blocks", report.SkippedRanges[^1].Reason, StringComparison.Ordinal);
+            Assert.StartsWith("Zero blocks", report.SkippedRanges[report.SkippedRanges.Count - 1].Reason, StringComparison.Ordinal);
         }
     }
 
@@ -225,7 +225,7 @@ public sealed class ArchiveRecoveryTests {
             Assert.NotNull(report.DecodingError);
             Assert.Equal(new[] { "docs", "docs/first.bin" }, report.Members.Select(member => member.Path));
             Assert.Equal(64 * 1024, files["docs/first.bin"].Length);
-            Assert.Contains(report.SkippedRanges, range => range.Reason.Contains("truncated", StringComparison.OrdinalIgnoreCase));
+            Assert.Contains(report.SkippedRanges, range => range.Reason.IndexOf("truncated", StringComparison.OrdinalIgnoreCase) >= 0);
         }
     }
 
