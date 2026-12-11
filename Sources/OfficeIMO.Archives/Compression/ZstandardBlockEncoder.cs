@@ -26,7 +26,9 @@ internal sealed partial class ZstandardBlockEncoder {
     /// <param name="window">The frame's window size, a power of two.</param>
     /// <param name="blockSize">The largest block the caller passes, which also bounds the tables when the whole input is one block.</param>
     /// <param name="level">The compression level.</param>
-    internal ZstandardBlockEncoder(int window, int blockSize, ArchiveCompressionLevel level) {
+    /// <param name="dictionary">Content, repeat offsets and tables the frame starts from, or null.</param>
+    internal ZstandardBlockEncoder(int window, int blockSize, ArchiveCompressionLevel level,
+        ZstandardDictionaryData? dictionary = null) {
         _window = window;
         int longBits, shortBits, chainBits;
         (_search, longBits, shortBits, chainBits, _skipShift, _depth, _nice) = level switch {
@@ -36,8 +38,9 @@ internal sealed partial class ZstandardBlockEncoder {
             ArchiveCompressionLevel.Smallest => (Search.Chain, 0, 20, 22, 0, 96, int.MaxValue),
             _ => (Search.Double, 18, 17, 0, 7, 0, 0)
         };
-        // A frame that is one small block needs no more table entries than it has positions.
-        int sizeBits = Log2((uint)Math.Max(blockSize, 1024) - 1) + 2;
+        // A frame that is one small block needs no more table entries than it has positions, dictionary included.
+        int prefix = dictionary == null ? 0 : Math.Min(dictionary.Content.Length, window);
+        int sizeBits = Log2((uint)Math.Max(blockSize + prefix, 1024) - 1) + 2;
         _longBits = Math.Min(longBits, sizeBits);
         _shortBits = Math.Min(shortBits, sizeBits);
         _long = _longBits > 0 ? new int[1 << _longBits] : Array.Empty<int>();
@@ -46,7 +49,7 @@ internal sealed partial class ZstandardBlockEncoder {
         _chainMask = _chain.Length - 1;
         _blockSize = blockSize;
         _capacity = 2 * window + blockSize + Slack;
-        _source = Allocate(blockSize + Slack);
+        _source = Allocate(prefix + blockSize + Slack);
         int sequenceCapacity = blockSize / MinimumMatch + 1;
         _sequences = new Sequence[sequenceCapacity];
         _literalCodes = new byte[sequenceCapacity];
@@ -54,6 +57,25 @@ internal sealed partial class ZstandardBlockEncoder {
         _matchCodes = new byte[sequenceCapacity];
         _literals = Allocate(blockSize + 16);
         _payload = Allocate(blockSize + 512);
+        if (dictionary != null) StartFromDictionary(dictionary, prefix);
+    }
+
+    /// <summary>Places the end of the dictionary content before the first block, as the decoder does, and indexes it so
+    /// matches can reach it, then takes the dictionary's repeat offsets and, when it has them, its tables as the ones a
+    /// block can repeat.</summary>
+    private void StartFromDictionary(ZstandardDictionaryData dictionary, int prefix) {
+        byte[] content = dictionary.Content;
+        Buffer.BlockCopy(content, content.Length - prefix, _source, 0, prefix);
+        _end = prefix;
+        IndexHistory(prefix);
+        _dictionary = dictionary;
+        _indexed = (Copy(_long), Copy(_short), Copy(_chain));
+        int[] repeats = dictionary.Repeats;
+        _repeats = new RepeatOffsets(repeats[0], repeats[1], repeats[2]);
+        if (dictionary.Huffman is { } huffman) _lastTree = LiteralTreeFrom(huffman);
+        if (dictionary.LiteralLengths is { } literals) _lastLiterals = new SequenceStates(literals);
+        if (dictionary.Offsets is { } offsets) _lastOffsets = new SequenceStates(offsets);
+        if (dictionary.MatchLengths is { } matches) _lastMatches = new SequenceStates(matches);
     }
 
     internal byte[] Payload => _payload;
@@ -86,6 +108,7 @@ internal sealed partial class ZstandardBlockEncoder {
         RepeatOffsets repeats = _repeats;
         int count = FindSequences(start, start + length, repeats.First, out int literals);
         CodeSequences(count, ref repeats);
+        Statistics?.Add(this, count, literals);
         int cursor = WriteLiterals(literals, out LiteralTree? tree);
         if (cursor >= length) return 0;
         if (count < 128) {

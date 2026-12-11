@@ -78,6 +78,29 @@ internal sealed partial class ZstandardBlockEncoder {
 #endif
     }
 
+    /// <summary>Adds the first <paramref name="length"/> bytes of history to the tables the level searches. Positions
+    /// whose hash would read past the history are left out.</summary>
+    private void IndexHistory(int length) {
+        byte[] source = _source;
+        int origin = _base;
+        switch (_search) {
+            case Search.Single:
+                for (int position = 0; position + sizeof(ulong) <= length; position++)
+                    Slot(_short, Hash6(Load64(source, position), _shortBits)) = position + origin;
+                break;
+            case Search.Double:
+                for (int position = 0; position + sizeof(ulong) <= length; position++) {
+                    ulong word = Load64(source, position);
+                    Slot(_long, Hash8(word, _longBits)) = position + origin;
+                    Slot(_short, Hash5(word, _shortBits)) = position + origin;
+                }
+                break;
+            default:
+                for (int position = 0; position + sizeof(uint) <= length; position++) Insert(position);
+                break;
+        }
+    }
+
     private void Advance(int shift) {
         _base += shift;
         if (_base < RebaseThreshold) return;

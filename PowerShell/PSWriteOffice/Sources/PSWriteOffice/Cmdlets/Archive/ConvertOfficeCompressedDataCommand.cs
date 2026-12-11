@@ -12,6 +12,9 @@ namespace PSWriteOffice.Cmdlets.Archive;
 /// <example><summary>Compress text to gzip bytes and a file to Zstandard.</summary>
 /// <code>$bytes = ConvertTo-OfficeCompressedData -InputObject 'hello' -Method GZip
 /// ConvertTo-OfficeCompressedData -LiteralPath ./data.json -DestinationPath ./data.json.zst -Method Zstandard</code></example>
+/// <example><summary>Compress a small record against a trained dictionary.</summary>
+/// <code>$dictionary = New-OfficeZstandardDictionary -Path ./samples/*.json
+/// $bytes = ConvertTo-OfficeCompressedData -InputObject $json -Method Zstandard -ZstandardDictionary $dictionary</code></example>
 /// <example><summary>Compress a large file to xz on eight threads, in 16 MB parts.</summary>
 /// <code>ConvertTo-OfficeCompressedData -LiteralPath ./dump.sql -DestinationPath ./dump.sql.xz -Method Xz -PartSize 16MB -ThrottleLimit 8</code></example>
 /// <example><summary>Compress a log to seekable Zstandard in 1 MB frames, so readers can decompress any range on its own.</summary>
@@ -63,6 +66,12 @@ public sealed class ConvertToOfficeCompressedDataCommand : OfficeCmdlet {
     [Parameter]
     public SwitchParameter SeekTable { get; set; }
 
+    /// <summary>For Zstandard: compresses against this dictionary, from New-OfficeZstandardDictionary or loaded with
+    /// [OfficeIMO.Archives.ZstandardDictionary]::Load, so small inputs like its samples compress far smaller. Reading the
+    /// result needs the same dictionary. It can't be combined with -PartSize.</summary>
+    [Parameter]
+    public ZstandardDictionary? ZstandardDictionary { get; set; }
+
     /// <summary>The text encoding name for a string. Defaults to UTF-8 without a byte order mark.</summary>
     [Parameter(ParameterSetName = "Data")]
     public string? Encoding { get; set; }
@@ -71,7 +80,8 @@ public sealed class ConvertToOfficeCompressedDataCommand : OfficeCmdlet {
     protected override void ProcessRecord() {
         try {
             var options = new ArchiveCompressionOptions {
-                CompressionLevel = CompressionLevel, MaxDegreeOfParallelism = ThrottleLimit, ZstandardSeekTable = SeekTable
+                CompressionLevel = CompressionLevel, MaxDegreeOfParallelism = ThrottleLimit, ZstandardSeekTable = SeekTable,
+                ZstandardDictionary = ZstandardDictionary
             };
             if (MyInvocation.BoundParameters.ContainsKey(nameof(PartSize))) options.PartSize = PartSize;
             if (ParameterSetName == "File") {

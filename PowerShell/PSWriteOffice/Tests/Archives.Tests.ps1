@@ -234,4 +234,25 @@ Describe 'Compressed data' {
         { ConvertFrom-OfficeCompressedData -LiteralPath $packed.FullName -DestinationPath $restored -ErrorAction Stop } | Should -Throw
         { ConvertFrom-OfficeCompressedData -InputObject ([byte[]](1, 2, 3, 4)) -ErrorAction Stop } | Should -Throw
     }
+
+    It 'trains a Zstandard dictionary from sample files and compresses with it' {
+        $samples = Join-Path $TestDrive 'samples'
+        New-Item -ItemType Directory -Path $samples | Out-Null
+        foreach ($index in 1..200) {
+            $record = '{"id":' + $index + ',"status":"active","region":"region-' + ($index % 5) + '","notes":"customer requested an invoice copy"}'
+            Set-Content -LiteralPath (Join-Path $samples "$index.json") -Value $record -NoNewline
+        }
+        $saved = Join-Path $TestDrive 'records.dict'
+        $dictionary = New-OfficeZstandardDictionary -Path (Join-Path $samples '*.json') -MaxSize 4KB -Id 4242 -DestinationPath $saved -ErrorAction Stop
+        $dictionary.Id | Should -Be 4242
+        [OfficeIMO.Archives.ZstandardDictionary]::Load([IO.File]::ReadAllBytes($saved)).Id | Should -Be 4242
+
+        $record = '{"id":9001,"status":"active","region":"region-3","notes":"customer requested an invoice copy"}'
+        $plain = ConvertTo-OfficeCompressedData -InputObject $record -Method Zstandard -ErrorAction Stop
+        $small = ConvertTo-OfficeCompressedData -InputObject $record -Method Zstandard -ZstandardDictionary $dictionary -ErrorAction Stop
+        $small.Length | Should -BeLessThan $plain.Length
+        ConvertFrom-OfficeCompressedData -InputObject $small -AsString -Options @{ ZstandardDictionary = $dictionary } -ErrorAction Stop |
+            Should -Be $record
+        { ConvertFrom-OfficeCompressedData -InputObject $small -ErrorAction Stop } | Should -Throw
+    }
 }
