@@ -1447,6 +1447,16 @@ jobs:
           # Keep the heavy Excel image visual gate on its dedicated script path; run test projects
           # explicitly so Ubuntu does not spend the job budget walking every solution project.
           test_filter='Category!=ExcelImageVisualGate&Category!=Performance'
+          # A test that runs past 10 minutes is hung. Stop it and name it, instead of letting the job
+          # time out with no record of which test was running.
+          dotnet() {
+            if [ "$1" = "test" ]; then
+              shift
+              command dotnet test "$@" --blame-hang --blame-hang-timeout 10m --blame-hang-dump-type none
+            else
+              command dotnet "$@"
+            fi
+          }
           run_shared_tests() {
             local name="$1"
             echo ""
