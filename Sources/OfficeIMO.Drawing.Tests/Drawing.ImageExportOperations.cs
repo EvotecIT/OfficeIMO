@@ -158,7 +158,7 @@ public partial class DrawingTests {
             var operation = CreateTestImageOperation(new TestImageExportOptions());
             operation.Save(path);
 
-            Assert.Throws<IOException>(() => operation.Save(path));
+            Assert.Throws<IOException>(() => CreateTestImageOperation(new TestImageExportOptions { FileConflict = OfficeFileConflictPolicy.Fail }).Save(path));
             OfficeImageExportResult unique = CreateTestImageOperation(new TestImageExportOptions { FileConflict = OfficeFileConflictPolicy.Rename }).Save(path);
             Assert.EndsWith("preview-2.png", unique.SavedPath, StringComparison.Ordinal);
 
