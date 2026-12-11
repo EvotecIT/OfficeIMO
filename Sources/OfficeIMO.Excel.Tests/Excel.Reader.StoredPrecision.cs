@@ -71,7 +71,7 @@ public partial class Excel {
         using var reopened = ExcelDocument.Load(saved);
         Assert.Equal(new[] { "2/4", "-2/4", "100000000000000000000", "-100000000000000000000" },
             reopened.Sheets[0].Range("A1:A4").CreateVisualSnapshot().Cells.Select(c => c.Text));
-        byte[] bytes = reopened.ToPdf(new ExcelPdfExportOptions { IncludeSheetHeadings = false, HeaderRowCount = 0 }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
+        byte[] bytes = reopened.ToPdf(new ExcelPdfExportOptions { IncludeSheetHeadings = false, HeaderRowCount = 0 }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
         using var pdf = PdfPigDocument.Open(bytes);
         string text = string.Concat(Enumerable.Range(1, pdf.NumberOfPages).Select(page => pdf.GetPage(page).Text));
         Assert.Contains("2/4", text);

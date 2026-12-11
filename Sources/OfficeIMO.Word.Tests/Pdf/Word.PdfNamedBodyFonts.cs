@@ -42,7 +42,7 @@ public partial class Word {
         if (bodyOverride == 1) options.PdfOptions.DefaultFont = PdfStandardFont.Courier;
         if (bodyOverride == 2) options.FontFamily = "Courier New";
 
-        using var pdf = PdfPigDocument.Open(document.ToPdf(options).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
+        using var pdf = PdfPigDocument.Open(document.ToPdf(options).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
         Assert.Equal("BODY", pdf.GetPage(1).Text);
         Assert.All(pdf.GetPage(1).Letters, letter => {
             Assert.Contains(bodyOverride == 0 ? registeredFamily.Replace(" ", string.Empty) + "-Regular" : "Courier", letter.FontName, StringComparison.Ordinal);
@@ -72,8 +72,8 @@ public partial class Word {
         options.PdfOptions!.PageSetup.Header.FontFamily = "Arial";
         options.PdfOptions.PageSetup.Header.Show = true;
         options.PdfOptions.PageSetup.Header.Format = "HEADER";
-        using var original = PdfPigDocument.Open(document.ToPdf(options).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
-        using var cloned = PdfPigDocument.Open(document.ToPdf(options.Clone()).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
+        using var original = PdfPigDocument.Open(document.ToPdf(options).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
+        using var cloned = PdfPigDocument.Open(document.ToPdf(options.Clone()).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
         string expected = explicitBody ? "Courier" : matchedBody ? "Arial-Regular" : "Times";
         var body = Assert.Single(cloned.GetPage(1).GetWords(), word => word.Text == "BODY").Letters;
         Assert.All(body, letter => {
@@ -97,16 +97,16 @@ public partial class Word {
         WordPdfExportOptions options = CreateNamedPresentationOptions(profile);
         options.PdfOptions!.RegisterFontFamily(PdfStandardFont.Helvetica,
             new PdfEmbeddedFontFamily("Body Slot", ManagedTextShapingTestAssets.CreateFontWithDistinctGlyphs(Enumerable.Range(32, 95).ToArray())));
-        using var configured = PdfPigDocument.Open(document.ToPdf(options).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
+        using var configured = PdfPigDocument.Open(document.ToPdf(options).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
         Assert.All(configured.GetPage(1).Letters, letter => Assert.Contains("BodySlot-Regular", letter.FontName, StringComparison.Ordinal));
         options.PdfOptions.ClearEmbeddedStandardFonts();
-        using var discovered = PdfPigDocument.Open(document.ToPdf(options).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
+        using var discovered = PdfPigDocument.Open(document.ToPdf(options).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
         Assert.All(discovered.GetPage(1).Letters, letter => {
             Assert.Contains("Times", letter.FontName, StringComparison.Ordinal);
             Assert.Equal(18D, letter.PointSize, 3);
         });
         options.PdfOptions.ClearNamedFontFamilies();
-        using var cleared = PdfPigDocument.Open(document.ToPdf(options).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
+        using var cleared = PdfPigDocument.Open(document.ToPdf(options).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
         Assert.Equal(discovered.GetPage(1).Letters.Select(letter => (letter.Value, letter.FontName, letter.PointSize, letter.StartBaseLine)),
             cleared.GetPage(1).Letters.Select(letter => (letter.Value, letter.FontName, letter.PointSize, letter.StartBaseLine)));
     }

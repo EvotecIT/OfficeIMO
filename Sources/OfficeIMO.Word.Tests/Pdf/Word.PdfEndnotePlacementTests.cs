@@ -156,7 +156,7 @@ public sealed class WordPdfEndnotePlacementTests {
 
     private static string ReadPdfText(WordDocument source, bool native) {
         using WordDocument restored = WordDocument.Load(new MemoryStream(source.ToBytes(native ? WordFileFormat.Doc : WordFileFormat.Docx)));
-        using var pdf = PdfPigDocument.Open(restored.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false, FontFamily = "Arial" }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
+        using var pdf = PdfPigDocument.Open(restored.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false, FontFamily = "Arial" }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
         return Regex.Replace(string.Concat(pdf.GetPages().Select(page => page.Text)), @"\s+", "");
     }
 

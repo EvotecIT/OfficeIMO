@@ -30,7 +30,7 @@ public partial class Excel {
         Assert.Throws<ArgumentOutOfRangeException>(() => options.MaxMaterializedWorksheetCells = 0);
 
         options.MaxMaterializedWorksheetCells = 8;
-        Assert.Equal(2, PdfCore.PdfInspector.Inspect(document.ToPdf(options).ToBytes(new PdfCore.PdfSaveOptions { AllowLoss = true })).Pages.Count);
+        Assert.Equal(2, PdfCore.PdfInspector.Inspect(document.ToPdf(options).ToBytes(new PdfCore.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report })).Pages.Count);
     }
 
     [Fact]
@@ -76,7 +76,7 @@ public partial class Excel {
             document.AddSheet("Empty two");
             document.Save();
 
-            bytes = document.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
+            bytes = document.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
         }
 
         PdfCore.PdfDocumentInfo info = PdfCore.PdfInspector.Inspect(bytes);
@@ -104,7 +104,7 @@ public partial class Excel {
             excluded.PageSetup.PrintArea = "A1:B2";
             document.Save();
 
-            bytes = document.ToPdf(new ExcelPdfExportOptions { UseWorksheetPrintAreas = true }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
+            bytes = document.ToPdf(new ExcelPdfExportOptions { UseWorksheetPrintAreas = true }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
         }
 
         PdfCore.PdfDocumentInfo info = PdfCore.PdfInspector.Inspect(bytes);
@@ -136,7 +136,7 @@ public partial class Excel {
 
         byte[] bytes;
         using (ExcelDocument document = ExcelDocument.Load(workbookPath)) {
-            bytes = document.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
+            bytes = document.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
         }
 
         PdfCore.PdfDocumentInfo info = PdfCore.PdfInspector.Inspect(bytes);
@@ -159,7 +159,7 @@ public partial class Excel {
             bytes = document.ToPdf(new ExcelPdfExportOptions {
                 FontFamily = "serif",
                 IncludeSheetHeadings = false
-            }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
+            }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
         }
 
         using PdfPigDocument pdf = PdfPigDocument.Open(new MemoryStream(bytes));
@@ -278,7 +278,7 @@ public partial class Excel {
                     "pattern" => OfficeSheetSelector.From("Summ*"),
                     _ => OfficeSheetSelector.From("summary")
                 } }
-            }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
+            }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
         }
 
         using PdfPigDocument pdf = PdfPigDocument.Open(new MemoryStream(bytes));
@@ -308,13 +308,13 @@ public partial class Excel {
             visibleBytes = document.ToPdf(new ExcelPdfExportOptions {
                 IncludeSheetHeadings = false,
                 HeaderRowCount = 0
-            }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
+            }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
 
             explicitHiddenBytes = document.ToPdf(new ExcelPdfExportOptions {
                 Sheets = new[] { new OfficeSheetSelector("Hidden") },
                 IncludeSheetHeadings = false,
                 HeaderRowCount = 0
-            }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
+            }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
         }
 
         using PdfPigDocument visiblePdf = PdfPigDocument.Open(new MemoryStream(visibleBytes));

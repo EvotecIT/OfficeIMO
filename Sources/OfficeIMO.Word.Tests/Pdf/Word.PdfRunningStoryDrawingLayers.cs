@@ -73,7 +73,7 @@ public sealed class PdfRunningStoryDrawingLayersTests {
         var evidence = document.ConvertToPdfWithEvidence(new WordPdfExportOptions { IncludePageNumbers = false });
         Assert.DoesNotContain(evidence.Warnings, warning => warning.Code.StartsWith("native-shape-group-", StringComparison.Ordinal) ||
             warning.Code == "native-header-footer-shape-group-unsupported");
-        byte[] bytes = evidence.Value.ToBytes(new PdfCore.PdfSaveOptions { AllowLoss = true });
+        byte[] bytes = evidence.Value.ToBytes(new PdfCore.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
         PdfRectangle anchorText, followingText, bodyText;
         using (var pig = PdfPigDocument.Open(bytes)) {
             var words = pig.GetPage(1).GetWords().ToList();
@@ -182,7 +182,7 @@ public sealed class PdfRunningStoryDrawingLayersTests {
 
         var evidence = document.ConvertToPdfWithEvidence(new WordPdfExportOptions { IncludePageNumbers = false });
         Assert.DoesNotContain(evidence.Warnings, item => item.Code == "native-header-footer-shape-group-unsupported");
-        byte[] bytes = evidence.Value.ToBytes(new PdfCore.PdfSaveOptions { AllowLoss = true });
+        byte[] bytes = evidence.Value.ToBytes(new PdfCore.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
         var pdf = PdfCore.PdfDocument.Load(new MemoryStream(bytes));
         byte[] rendered = pdf.Render.Pages(new PdfCore.PdfImageExportOptions { Scale = 72 / 96D, PageSelector = PdfCore.PdfPageSelection.From(1).ToPageSelector() })[0].Bytes!;
         Assert.True(OfficePngReader.TryDecode(rendered, out var bitmap));
@@ -203,7 +203,7 @@ public sealed class PdfRunningStoryDrawingLayersTests {
         AddPagePicture(anchor, OfficeColor.Red, WordImageTextWrapping.InFrontOfText, 60D, 30D, wrappedOnTop ? 1U : 2U);
         AddPagePicture(anchor, OfficeColor.Parse("00FF00"), WordImageTextWrapping.Square, 110D, 40D, wrappedOnTop ? 2U : 1U);
 
-        byte[] bytes = document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false }).ToBytes(new PdfCore.PdfSaveOptions { AllowLoss = true });
+        byte[] bytes = document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false }).ToBytes(new PdfCore.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
         var pdf = PdfCore.PdfDocument.Load(new MemoryStream(bytes));
         byte[] rendered = pdf.Render.Pages(new PdfCore.PdfImageExportOptions { Scale = 72 / 96D, PageSelector = PdfCore.PdfPageSelection.From(1).ToPageSelector() })[0].Bytes!;
         Assert.True(OfficePngReader.TryDecode(rendered, out var bitmap));

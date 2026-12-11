@@ -92,7 +92,7 @@ public sealed class PdfShortNumberingTabTests {
         list.AddItem("RUNNING"); document.AddParagraph("BODY");
         byte[] bytes = document.ToPdf(new WordPdfExportOptions {
             IncludePageNumbers = false, PageSize = new OfficeIMO.Pdf.PdfPageSize(OfficeIMO.OfficeLength.Points(200D),OfficeIMO.OfficeLength.Points(300D))
-        }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
+        }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
         string text = OfficeIMO.Pdf.PdfDocument.Load(new System.IO.MemoryStream(bytes),
             new OfficeIMO.Pdf.PdfLoadOptions { IncludeArtifactText = true }).ExtractText();
         Assert.Contains("RUNNING", text); Assert.Contains("BODY", text);
@@ -131,7 +131,7 @@ public sealed class PdfShortNumberingTabTests {
                 new NumberingLevelReference { Val = 0 }, new NumberingId { Val = list.NumberId })));
         }
         if (scope == "header") document.AddParagraph("BODY");
-        byte[] bytes = document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false, FontFamily = "Courier" }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
+        byte[] bytes = document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false, FontFamily = "Courier" }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
         using var pdf = PdfPigDocument.Open(bytes);
         var letters = pdf.GetPage(1).Letters.Where(letter => !string.IsNullOrWhiteSpace(letter.Value)).ToArray();
         string visible = string.Concat(letters.Select(letter => letter.Value));
@@ -147,7 +147,7 @@ public sealed class PdfShortNumberingTabTests {
 
     private static PdfPigDocument OpenPdf(WordDocument document) => PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions {
         IncludePageNumbers = false, FontFamily = "Courier"
-    }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
+    }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
 
     [Theory]
     [InlineData(false, "same-story")]
@@ -188,7 +188,7 @@ public sealed class PdfShortNumberingTabTests {
         byte[] bytes = document.ToPdf(new WordPdfExportOptions {
             IncludePageNumbers = false, PageSize = new OfficeIMO.Pdf.PdfPageSize(OfficeIMO.OfficeLength.Points(200D),OfficeIMO.OfficeLength.Points(300D)),
             Margins = OfficeIMO.Pdf.PdfPageMargins.Uniform(OfficeIMO.OfficeLength.Points(72D))
-        }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
+        }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
         string text = OfficeIMO.Pdf.PdfDocument.Load(new System.IO.MemoryStream(bytes),
             new OfficeIMO.Pdf.PdfLoadOptions { IncludeArtifactText = true }).ExtractText();
         Assert.Contains("RUNNING", text); Assert.Contains("BODY", text);

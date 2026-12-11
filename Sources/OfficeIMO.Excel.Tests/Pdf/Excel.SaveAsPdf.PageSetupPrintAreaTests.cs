@@ -32,7 +32,7 @@ public partial class Excel {
                 PageSize = new PdfCore.PdfPageSize(OfficeIMO.OfficeLength.Points(360),OfficeIMO.OfficeLength.Points(240)),
                 Margins = PdfCore.PdfPageMargins.Uniform(OfficeIMO.OfficeLength.Points(24)),
                 HeaderRowCount = 1
-            }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
+            }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
         }
 
         PdfCore.PdfDocumentInfo info = PdfCore.PdfInspector.Inspect(bytes);
@@ -57,7 +57,7 @@ public partial class Excel {
 
             bytes = document.ToPdf(new ExcelPdfExportOptions {
                 IncludeSheetHeadings = false
-            }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
+            }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
         }
 
         using PdfPigDocument pdf = PdfPigDocument.Open(new MemoryStream(bytes));
@@ -82,7 +82,7 @@ public partial class Excel {
 
             bytes = document.ToPdf(new ExcelPdfExportOptions {
                 IncludeSheetHeadings = false
-            }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
+            }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
         }
 
         using PdfPigDocument pdf = PdfPigDocument.Open(new MemoryStream(bytes));
@@ -178,7 +178,7 @@ public partial class Excel {
                 UseWorksheetPrintAreas = true,
                 PageSize = new PdfCore.PdfPageSize(OfficeIMO.OfficeLength.Points(420),OfficeIMO.OfficeLength.Points(320)),
                 Margins = PdfCore.PdfPageMargins.Uniform(OfficeIMO.OfficeLength.Points(24))
-            }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
+            }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
         }
 
         using PdfPigDocument pdf = PdfPigDocument.Open(new MemoryStream(bytes));
@@ -222,7 +222,7 @@ public partial class Excel {
 
             bytes = document.ToPdf(new ExcelPdfExportOptions {
                 IncludeSheetHeadings = false
-            }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
+            }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
         }
 
         PdfCore.PdfDocumentInfo info = PdfCore.PdfInspector.Inspect(bytes);
@@ -248,7 +248,7 @@ public partial class Excel {
 
             bytes = document.ToPdf(new ExcelPdfExportOptions {
                 IncludeSheetHeadings = false
-            }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
+            }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
         }
 
         PdfCore.PdfDocumentInfo info = PdfCore.PdfInspector.Inspect(bytes);
@@ -274,7 +274,7 @@ public partial class Excel {
                 PdfOptions = new PdfCore.PdfCreateOptions {
                     PageSetup = { Size = new PdfCore.PdfPageSize(OfficeIMO.OfficeLength.Points(300),OfficeIMO.OfficeLength.Points(220)) }
                 }
-            }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
+            }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
         }
 
         PdfCore.PdfDocumentInfo info = PdfCore.PdfInspector.Inspect(bytes);
@@ -302,7 +302,7 @@ public partial class Excel {
             }.RenderingProfile(OfficeRenderingProfile.Managed);
             options.PdfOptions!.PageSetup.Size = new PdfCore.PdfPageSize(OfficeIMO.OfficeLength.Points(612),OfficeIMO.OfficeLength.Points(792));
 
-            bytes = document.ToPdf(options).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
+            bytes = document.ToPdf(options).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
         }
 
         PdfCore.PdfPageInfo page = Assert.Single(PdfCore.PdfInspector.Inspect(bytes).Pages);
@@ -325,7 +325,7 @@ public partial class Excel {
             bytes = document.ToPdf(new ExcelPdfExportOptions {
                 IncludeSheetHeadings = false,
                 UseWorksheetPageSetup = false
-            }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
+            }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
         }
 
         PdfCore.PdfDocumentInfo info = PdfCore.PdfInspector.Inspect(bytes);
@@ -405,7 +405,7 @@ public partial class Excel {
                 HeaderRowCount = 0,
                 PageSize = new PdfCore.PdfPageSize(OfficeIMO.OfficeLength.Points(300),OfficeIMO.OfficeLength.Points(220)),
                 Margins = PdfCore.PdfPageMargins.Uniform(OfficeIMO.OfficeLength.Points(18))
-            }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
+            }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
         }
 
         using PdfPigDocument pdf = PdfPigDocument.Open(new MemoryStream(bytes));
@@ -444,10 +444,10 @@ public partial class Excel {
                 PageSize = new PdfCore.PdfPageSize(OfficeIMO.OfficeLength.Points(420),OfficeIMO.OfficeLength.Points(420)),
                 Margins = PdfCore.PdfPageMargins.Uniform(OfficeIMO.OfficeLength.Points(24))
             };
-            bytes = document.ToPdf(options).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
+            bytes = document.ToPdf(options).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
 
             options.UseWorksheetPageBreaks = false;
-            disabledBytes = document.ToPdf(options).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
+            disabledBytes = document.ToPdf(options).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
         }
 
         using PdfPigDocument pdf = PdfPigDocument.Open(new MemoryStream(bytes));
@@ -490,7 +490,7 @@ public partial class Excel {
                 HeaderRowCount = 0,
                 PageSize = new PdfCore.PdfPageSize(OfficeIMO.OfficeLength.Points(420),OfficeIMO.OfficeLength.Points(360)),
                 Margins = PdfCore.PdfPageMargins.Uniform(OfficeIMO.OfficeLength.Points(24))
-            }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
+            }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
         }
 
         using PdfPigDocument pdf = PdfPigDocument.Open(new MemoryStream(bytes));
@@ -529,10 +529,10 @@ public partial class Excel {
                 PageSize = new PdfCore.PdfPageSize(OfficeIMO.OfficeLength.Points(560),OfficeIMO.OfficeLength.Points(320)),
                 Margins = PdfCore.PdfPageMargins.Uniform(OfficeIMO.OfficeLength.Points(24))
             };
-            bytes = document.ToPdf(options).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
+            bytes = document.ToPdf(options).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
 
             options.UseWorksheetPageBreaks = false;
-            disabledBytes = document.ToPdf(options).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
+            disabledBytes = document.ToPdf(options).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
         }
 
         using PdfPigDocument pdf = PdfPigDocument.Open(new MemoryStream(bytes));
@@ -572,7 +572,7 @@ public partial class Excel {
                 HeaderRowCount = 0,
                 PageSize = new PdfCore.PdfPageSize(OfficeIMO.OfficeLength.Points(360),OfficeIMO.OfficeLength.Points(260)),
                 Margins = PdfCore.PdfPageMargins.Uniform(OfficeIMO.OfficeLength.Points(24))
-            }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
+            }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
         }
 
         using PdfPigDocument pdf = PdfPigDocument.Open(new MemoryStream(bytes));

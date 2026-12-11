@@ -237,13 +237,13 @@ public partial class Word {
             PdfOptions = new PdfCore.PdfCreateOptions {
                 PageSetup = { Header = { Offset = global::OfficeIMO.OfficeLength.Points(6) }, Footer = { Offset = global::OfficeIMO.OfficeLength.Points(8) } }
             }
-        }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
+        }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
         byte[] highOffsetBytes = document.ToPdf(new WordPdfExportOptions {
             IncludePageNumbers = false,
             PdfOptions = new PdfCore.PdfCreateOptions {
                 PageSetup = { Header = { Offset = global::OfficeIMO.OfficeLength.Points(30) }, Footer = { Offset = global::OfficeIMO.OfficeLength.Points(28) } }
             }
-        }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
+        }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
 
         using PdfPigDocument lowOffsetPdf = PdfPigDocument.Open(new MemoryStream(lowOffsetBytes));
         using PdfPigDocument highOffsetPdf = PdfPigDocument.Open(new MemoryStream(highOffsetBytes));

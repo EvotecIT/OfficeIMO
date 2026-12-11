@@ -469,7 +469,7 @@ namespace OfficeIMO.Tests {
             Assert.Equal(OfficeTextDecorationStyle.Double, drawn.UnderlineStyle);
             Assert.Equal((byte)128, drawn.BackgroundColor?.A);
             // Font-provider approximations remain in the report; inspect the serialized title's size as well.
-            var spans = OfficeIMO.Pdf.PdfReadDocument.Open(pdf.ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true })).Pages.SelectMany(page => page.GetTextSpans())
+            var spans = OfficeIMO.Pdf.PdfReadDocument.Open(pdf.ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report })).Pages.SelectMany(page => page.GetTextSpans())
                 .Where(span => !string.IsNullOrWhiteSpace(span.Text) && "Edited template title".Contains(span.Text)).ToArray();
             Assert.NotEmpty(spans);
             Assert.All(spans, span => Assert.Equal(36D, span.FontSize));

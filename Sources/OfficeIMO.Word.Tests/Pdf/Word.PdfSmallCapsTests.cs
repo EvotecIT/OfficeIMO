@@ -41,7 +41,7 @@ public sealed class WordPdfSmallCapsTests {
         options.PdfOptions = new PdfCreateOptions {
             DefaultTableStyle = new PdfTableStyle { FontSize = global::OfficeIMO.OfficeLength.Points(18D), HeaderRowCount = 0 }
         };
-        using var pdf = PdfPigDocument.Open(document.ToPdf(options).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
+        using var pdf = PdfPigDocument.Open(document.ToPdf(options).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
         Assert.Equal("AB", pdf.GetPage(1).Text);
         Assert.All(pdf.GetPage(1).Letters, letter => Assert.Equal(18D, letter.PointSize, 3));
     }
@@ -174,7 +174,7 @@ public sealed class WordPdfSmallCapsTests {
         const string uri = "https://example.com/small-caps";
         WordParagraph paragraph = document.AddParagraph();
         paragraph.AddHyperLink("AaBb", new Uri(uri), tooltip: "Small caps reference").Paragraph.CapsStyle = WordCapsStyle.SmallCaps;
-        byte[] bytes = document.ToPdf(Options()).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
+        byte[] bytes = document.ToPdf(Options()).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
         using var pdf = PdfPigDocument.Open(bytes);
         Assert.Equal("AABB", pdf.GetPage(1).Text);
         Assert.Equal(new[] { 12D, 9.5D, 12D, 9.5D }, pdf.GetPage(1).Letters.Select(letter => letter.PointSize));
@@ -203,5 +203,5 @@ public sealed class WordPdfSmallCapsTests {
     };
 
     private static PdfPigDocument OpenPdf(WordDocument document, PdfPageSize? pageSize = null) =>
-        PdfPigDocument.Open(document.ToPdf(Options(pageSize)).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
+        PdfPigDocument.Open(document.ToPdf(Options(pageSize)).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
 }

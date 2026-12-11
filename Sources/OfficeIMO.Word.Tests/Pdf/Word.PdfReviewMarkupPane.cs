@@ -18,7 +18,7 @@ public partial class Word {
 
         using PdfDocument pdf = document.ToPdf(new WordPdfExportOptions(), out OfficeConversionReport report);
         Assert.DoesNotContain(report.Diagnostics, item => item.Code == "comments-omitted");
-        using PdfPigDocument read = PdfPigDocument.Open(pdf.ToBytes(new PdfSaveOptions { AllowLoss = true }));
+        using PdfPigDocument read = PdfPigDocument.Open(pdf.ToBytes(new PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
         var page = read.GetPage(1);
         var words = page.GetWords().ToList();
 
@@ -40,7 +40,7 @@ public partial class Word {
         using WordDocument document = LoadCommentThreadDocument();
 
         using PdfPigDocument read = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions { Markup = view })
-            .ToBytes(new PdfSaveOptions { AllowLoss = true }));
+            .ToBytes(new PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
         var words = read.GetPage(1).GetWords().ToList();
 
         Assert.InRange(Assert.Single(words, word => word.Text == "Reviewed").BoundingBox.Left, 71D, 73D);
@@ -78,7 +78,7 @@ public partial class Word {
             .AddReply("Carol King", "CK", "The second.");
         document.AddParagraph("Another reviewed line.").AddComment("Anna Smith", "AS", "Rephrase.");
 
-        using PdfPigDocument read = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions()).ToBytes(new PdfSaveOptions { AllowLoss = true }));
+        using PdfPigDocument read = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions()).ToBytes(new PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
         var labels = read.GetPage(1).GetWords().Where(word => word.Text.StartsWith("[", StringComparison.Ordinal) && word.Text.EndsWith("]:", StringComparison.Ordinal))
             .OrderByDescending(word => word.BoundingBox.Top).Select(word => word.Text).ToList();
 
@@ -92,7 +92,7 @@ public partial class Word {
         string sentences = string.Concat(Enumerable.Repeat("This comment explains the change in some detail. ", 40));
         for (int index = 1; index <= 5; index++) paragraph.AddComment("Anna Smith", "AS", sentences + "End" + index);
 
-        using PdfPigDocument read = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions()).ToBytes(new PdfSaveOptions { AllowLoss = true }));
+        using PdfPigDocument read = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions()).ToBytes(new PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
         var page = read.GetPage(1);
         var words = page.GetWords().ToList();
 
@@ -143,7 +143,7 @@ public partial class Word {
         using WordDocument document = LoadReviewMarkupDocument(body, comments);
 
         using PdfDocument pdf = document.ToPdf(new WordPdfExportOptions { Markup = WordPdfMarkupView.AllMarkup }, out OfficeConversionReport report);
-        using PdfPigDocument read = PdfPigDocument.Open(pdf.ToBytes(new PdfSaveOptions { AllowLoss = true }));
+        using PdfPigDocument read = PdfPigDocument.Open(pdf.ToBytes(new PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
         var words = read.GetPage(1).GetWords().ToList();
 
         // Word draws no balloon for it, so the page keeps its full size and no pane opens.

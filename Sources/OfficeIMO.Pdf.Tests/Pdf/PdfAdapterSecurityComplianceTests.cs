@@ -213,31 +213,31 @@ public class PdfAdapterSecurityComplianceTests {
         "asciidoc" => AsciiDocDocument.Parse("= " + Marker(route) + "\n\nAdapter proof").Document.ToPdf(
             new AsciiDocPdfExportOptions {
                 MarkdownOptions = CreateMarkdownOptions(pdfOptions)
-            }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }),
+            }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }),
         "latex" => LatexDocument.Parse(
                 "\\documentclass{article}\\begin{document}\\section{" + Marker(route) + "}Adapter proof\\end{document}")
             .Document.ToPdf(new LatexPdfExportOptions {
                 MarkdownOptions = CreateMarkdownOptions(pdfOptions)
-            }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }),
+            }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }),
         "mhtml" => new MhtmlDocument(
                 "<h1>" + Marker(route) + "</h1><p>Adapter proof</p>",
                 contentLocation: "https://proof.officeimo.test/report.html")
-            .ToPdf(CreateHtmlOptions(pdfOptions)).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }),
+            .ToPdf(CreateHtmlOptions(pdfOptions)).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }),
         "onenote" => CreateOneNote(route).ToPdf(new OneNotePdfExportOptions {
             MarkdownOptions = CreateMarkdownOptions(pdfOptions)
-        }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }),
+        }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }),
         "odt" => CreateOdt(route).ToPdf(new OdtPdfExportOptions { PdfOptions = new WordPdfExportOptions {
             PdfOptions = pdfOptions,
             TextFallbacks = PdfCore.PdfTextFallbackFeatures.None
-        } }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }),
+        } }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }),
         "ods" => CreateOds(route).ToPdf(new OdsPdfExportOptions { PdfOptions = new ExcelPdfExportOptions {
             PdfOptions = pdfOptions,
             TextFallbacks = PdfCore.PdfTextFallbackFeatures.None
-        } }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }),
+        } }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }),
         "odp" => CreateOdp(route).ToPdf(new OdpPdfExportOptions { PdfOptions = new PowerPointPdfExportOptions {
             PdfOptions = pdfOptions,
             TextFallbacks = PdfCore.PdfTextFallbackFeatures.None
-        } }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }),
+        } }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }),
         "visio" => Serialize(CreateVisio(route).ToPdf(new VisioPdfExportOptions {
             Mode = VisioPdfProjectionMode.SemanticReport,
             ProjectionOptions = new PdfCore.PdfProjectionOptions { PdfOptions = pdfOptions }
@@ -280,14 +280,14 @@ public class PdfAdapterSecurityComplianceTests {
         ExcelSheet sheet = document.AddSheet("Proof");
         sheet.Cell(1, 1).Value(text);
         sheet.Cell(2, 1).Value("Adapter proof");
-        return (document.ToPdf()).ToBytes(options:new global::OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
+        return (document.ToPdf()).ToBytes(options:new global::OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
     }
 
     private static byte[] ConvertAutomaticPptx(string text) {
         using PowerPointDocument presentation = PowerPointDocument.Create();
         presentation.AddSlide().AddTextBox(
             text + "\nAdapter proof",left: global::OfficeIMO.OfficeLength.Points(36),top: global::OfficeIMO.OfficeLength.Points(36),width: global::OfficeIMO.OfficeLength.Points(420),height: global::OfficeIMO.OfficeLength.Points(100));
-        return (presentation.ToPdf()).ToBytes(options:new global::OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
+        return (presentation.ToPdf()).ToBytes(options:new global::OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
     }
 
     private static byte[] ConvertDocx(PdfCore.PdfCreateOptions pdfOptions) {
@@ -308,7 +308,7 @@ public class PdfAdapterSecurityComplianceTests {
         return (document.ToPdf(new ExcelPdfExportOptions {
             PdfOptions = pdfOptions,
             TextFallbacks = PdfCore.PdfTextFallbackFeatures.None
-        })).ToBytes(options:new global::OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
+        })).ToBytes(options:new global::OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
     }
 
     private static byte[] ConvertPptx(PdfCore.PdfCreateOptions pdfOptions) {
@@ -318,7 +318,7 @@ public class PdfAdapterSecurityComplianceTests {
         return (presentation.ToPdf(new PowerPointPdfExportOptions {
             PdfOptions = pdfOptions,
             TextFallbacks = PdfCore.PdfTextFallbackFeatures.None
-        })).ToBytes(options:new global::OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
+        })).ToBytes(options:new global::OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
     }
 
     private static RtfDocument CreateRtf(string route) {

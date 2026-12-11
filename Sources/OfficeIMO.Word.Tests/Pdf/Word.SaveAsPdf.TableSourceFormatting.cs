@@ -317,7 +317,7 @@ public sealed class WordPdfTableSourceFormattingTests {
         };
         if (configuredStyle != null) options.PdfOptions = new PdfCreateOptions { DefaultTableStyle = configuredStyle };
         using var model = document.ToPdf(options);
-        byte[] bytes = model.ToBytes(new PdfSaveOptions { AllowLoss = true });
+        byte[] bytes = model.ToBytes(new PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
         Assert.Equal("%PDF", Encoding.ASCII.GetString(bytes, 0, 4));
         return bytes;
     }

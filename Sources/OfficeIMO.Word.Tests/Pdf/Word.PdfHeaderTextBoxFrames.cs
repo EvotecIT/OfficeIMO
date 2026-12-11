@@ -31,7 +31,7 @@ public partial class Word {
         box.RelativeWidthPercentage = 0;
         box.RelativeHeightPercentage = 0;
 
-        using var pdf = PdfPigDocument.Open(document.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
+        using var pdf = PdfPigDocument.Open(document.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
         Page page = pdf.GetPage(1);
         PdfWord[] boxed = page.GetWords().Where(word => word.Text is "Boxed" or "lines").ToArray();
         Assert.Equal(2, boxed.Length);
@@ -62,7 +62,7 @@ public partial class Word {
         box.Paragraphs.Single().AddHyperLink("LINKTEXT", new Uri("https://example.com/"));
 
         using var pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false })
-            .ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
+            .ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
         Page page = pdf.GetPage(1);
         var link = Assert.Single(page.GetAnnotations(), annotation => annotation.Type == UglyToad.PdfPig.Annotations.AnnotationType.Link);
         Letter first = page.Letters.First(letter => letter.Value == "L");
@@ -88,7 +88,7 @@ public partial class Word {
         box.RelativeWidthPercentage = 0;
         box.RelativeHeightPercentage = 0;
 
-        using var pdf = PdfPigDocument.Open(document.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
+        using var pdf = PdfPigDocument.Open(document.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
         Page page = pdf.GetPage(1);
         PdfWord first = page.GetWords().First(word => word.Text == "Header");
         Assert.True(first.Letters[0].StartBaseLine.X >= 222D, $"Header text starts at {first.Letters[0].StartBaseLine.X}.");
@@ -113,7 +113,7 @@ public partial class Word {
 
         var result = document.ConvertToPdfWithEvidence(new WordPdfExportOptions { IncludePageNumbers = false });
         Assert.DoesNotContain(result.Report.Warnings, warning => warning.Code == "native-mixed-text-box-layout-approximated");
-        using var pdf = PdfPigDocument.Open(result.Value.ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
+        using var pdf = PdfPigDocument.Open(result.Value.ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
         Page page = pdf.GetPage(1);
         Assert.Contains(page.Paths, path => path.IsFilled && path.FillColor.ToRGBValues() == (1D, 1D, 0D) &&
             path.GetBoundingRectangle() is { } bounds && Math.Abs(bounds.Left - 60D) < 0.01D && Math.Abs(bounds.Top - (792D - 60D)) < 0.01D);
@@ -142,7 +142,7 @@ public partial class Word {
 
         var result = document.ConvertToPdfWithEvidence(new WordPdfExportOptions { IncludePageNumbers = false });
         Assert.DoesNotContain(result.Report.Warnings, warning => warning.Code == "native-mixed-text-box-layout-approximated");
-        using var pdf = PdfPigDocument.Open(result.Value.ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
+        using var pdf = PdfPigDocument.Open(result.Value.ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
         Assert.Contains(pdf.GetPage(1).Paths, path => path.IsFilled && path.FillColor.ToRGBValues() == (1D, 0D, 0D) &&
             path.GetBoundingRectangle() is { } bounds && bounds.Left >= 300D && bounds.Right <= 450.01D && bounds.Top <= 792D - 20D);
     }
@@ -210,7 +210,7 @@ public partial class Word {
         });
 
         var result = document.ConvertToPdfWithEvidence(new WordPdfExportOptions { IncludePageNumbers = false });
-        using var pdf = PdfPigDocument.Open(result.Value.ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
+        using var pdf = PdfPigDocument.Open(result.Value.ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
         string text = string.Concat(pdf.GetPages().SelectMany(page => page.Letters).Select(letter => letter.Value));
         Assert.Contains("First", text, StringComparison.Ordinal);
         Assert.Contains("Second", text, StringComparison.Ordinal);
@@ -227,7 +227,7 @@ public partial class Word {
         inner.IndentationAfter = global::OfficeIMO.OfficeLength.Points(25);
 
         using var pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false })
-            .ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
+            .ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
         Assert.Contains("Indented", string.Concat(pdf.GetPage(1).Letters.Select(letter => letter.Value)), StringComparison.Ordinal);
     }
 
@@ -247,7 +247,7 @@ public partial class Word {
         inner.IndentationAfter = global::OfficeIMO.OfficeLength.Points(15);
 
         using var pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false })
-            .ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
+            .ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
         Assert.Contains("Indented", string.Concat(pdf.GetPage(1).Letters.Select(letter => letter.Value)), StringComparison.Ordinal);
     }
 
@@ -265,7 +265,7 @@ public partial class Word {
         header.AddParagraph("FOLLOWINGLINE");
 
         using var pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false })
-            .ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
+            .ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
         string order = string.Concat(pdf.GetPage(1).Letters.Select(letter => letter.Value));
         int boxText = order.IndexOf("QQQ", StringComparison.Ordinal);
         int anchorText = order.IndexOf("ANCHORLINE", StringComparison.Ordinal);
@@ -299,7 +299,7 @@ public partial class Word {
 
         var result = document.ConvertToPdfWithEvidence(new WordPdfExportOptions { IncludePageNumbers = false });
         Assert.DoesNotContain(result.Report.Warnings, warning => warning.Code == "native-mixed-text-box-layout-approximated");
-        using var pdf = PdfPigDocument.Open(result.Value.ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
+        using var pdf = PdfPigDocument.Open(result.Value.ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
         var paths = pdf.GetPage(1).Paths.ToList();
         int Fill(double r, double b, double left, double top) => paths.FindIndex(path => path.IsFilled &&
             path.FillColor.ToRGBValues() == (r, 0D, b) && path.GetBoundingRectangle() is { } bounds &&
@@ -329,7 +329,7 @@ public partial class Word {
         });
 
         using var pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false })
-            .ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
+            .ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
         PdfWord first = pdf.GetPage(1).GetWords().First(word => word.Text == "Header");
         Assert.True(first.Letters[0].StartBaseLine.X >= 222D, $"Header text starts at {first.Letters[0].StartBaseLine.X}.");
     }
@@ -347,7 +347,7 @@ public partial class Word {
         box.Paragraphs.Last().AddHyperLink("OVERFLOWLINK", new Uri("https://example.com/overflow"));
 
         using var pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false })
-            .ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
+            .ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
         var links = pdf.GetPage(1).GetAnnotations().Where(annotation => annotation.Type == UglyToad.PdfPig.Annotations.AnnotationType.Link).ToArray();
         var link = Assert.Single(links);
         Assert.True(link.Rectangle.Bottom >= 792D - 24D - 22D - 0.01D, $"Link bottom {link.Rectangle.Bottom} is below the frame.");
@@ -368,7 +368,7 @@ public partial class Word {
         });
 
         using var pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false })
-            .ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
+            .ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
         Page page = pdf.GetPage(1);
         Assert.Contains("PAINTED", string.Concat(page.Letters.Select(letter => letter.Value)), StringComparison.Ordinal);
         if (gradient) {
@@ -399,7 +399,7 @@ public partial class Word {
 
         var result = document.ConvertToPdfWithEvidence(new WordPdfExportOptions { IncludePageNumbers = false });
         Assert.DoesNotContain(result.Report.Warnings, warning => warning.Code == "native-mixed-text-box-layout-approximated");
-        using var pdf = PdfPigDocument.Open(result.Value.ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
+        using var pdf = PdfPigDocument.Open(result.Value.ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
         Page page = pdf.GetPage(1);
         Assert.Contains(page.Paths, path => path.IsFilled && path.FillColor.ToRGBValues() == (0D, 1D, 0D));
         Assert.InRange(page.GetWords().Single(word => word.Text == "Box").Letters[0].StartBaseLine.X, 300D, 312D);
@@ -409,6 +409,6 @@ public partial class Word {
         var pdfOptions = new OfficeIMO.Pdf.PdfCreateOptions();
         pdfOptions.RegisterNamedFontFamily(new OfficeIMO.Pdf.PdfEmbeddedFontFamily(ManagedTextShapingTestAssets.FamilyName, font));
         var options = new WordPdfExportOptions { IncludePageNumbers = false, PdfOptions = pdfOptions };
-        return document.ToPdf(options).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
+        return document.ToPdf(options).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
     }
 }

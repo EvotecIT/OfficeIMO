@@ -38,7 +38,7 @@ public partial class Word {
             AddAutomaticControlSpan(table, preferences, spanStarts[row],
                 shortSpanFirst && row == 0 ? 12 : 24, automaticLeft);
         table.GridColumnWidth = preferences.Select(value => value * 20).ToList().Select(value => global::OfficeIMO.OfficeLength.Emus(checked((long)value * 635))).ToList();
-        using var pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
+        using var pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
         var page = Assert.Single(pdf.GetPages());
         var words = page.GetWords().ToList();
         var firstRow = words.Where(word => word.Text.StartsWith("Span", StringComparison.Ordinal))
@@ -66,7 +66,7 @@ public partial class Word {
         WordTable table = CreateAutomaticWidthControl(document, preferences.Select(value => value * 20).ToArray());
         for (int column = 0; column < 2; column++) table.Rows[0].Cells[column].Paragraphs[0].Text = "Span" + column;
         AddAutomaticControlSpan(table, preferences, 0, 12);
-        using var pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
+        using var pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
         var words = Assert.Single(pdf.GetPages()).GetWords().ToArray();
         var left = Assert.Single(words, word => word.Text == "Span0");
         var right = Assert.Single(words, word => word.Text == "Span1");
@@ -91,7 +91,7 @@ public partial class Word {
         WordTable table = CreateAutomaticWidthControl(document, preferences.Select(value => value * 20).ToArray());
         for (int column = 0; column < 3; column++) table.Rows[0].Cells[column].Paragraphs[0].Text = "Span" + column;
         AddAutomaticControlSpan(table, preferences, 0, 18, columnSpan: 3);
-        using var pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
+        using var pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
         var letters = Assert.Single(pdf.GetPages()).Letters;
         var starts = letters.Where(letter => letter.Value == "S").OrderBy(letter => letter.StartBaseLine.X).ToArray();
         Assert.Equal(3, starts.Length);
@@ -165,7 +165,7 @@ public partial class Word {
         using var pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions {
             IncludePageNumbers = false, ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic(),
             PdfOptions = new PdfCreateOptions { DefaultFont = PdfStandardFont.Courier }
-        }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
+        }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
         var page = Assert.Single(pdf.GetPages());
         Assert.Equal("ABCDEFGHIJZ", string.Concat(page.Letters.Select(letter => letter.Value)));
         var first = Assert.Single(page.Letters, letter => letter.Value == "A");

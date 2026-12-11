@@ -42,7 +42,7 @@ public sealed class WordPdfDeclaredFontAlternateTests {
             FirstAlternate.ToLowerInvariant() + "," + SecondAlternate + ",");
         AddFontOwner(document, "body");
         var fonts = CreateFonts().RegisterNamedFontFamily(Family(SecondAlternate, 900));
-        using var pdf = PdfPigDocument.Open(document.ToPdf(Options(fonts)).ToBytes(new PdfSaveOptions { AllowLoss = true }));
+        using var pdf = PdfPigDocument.Open(document.ToPdf(Options(fonts)).ToBytes(new PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
         var word = Assert.Single(pdf.GetPage(1).GetWords(), word => word.Text == "AAAA");
         Assert.Equal(7.2D, word.Letters[1].StartBaseLine.X - word.Letters[0].StartBaseLine.X, 3);
     }
@@ -58,7 +58,7 @@ public sealed class WordPdfDeclaredFontAlternateTests {
             fonts.RegisterNamedFontFamily(Family(SecondAlternate, 900));
             fonts.RegisterFontFamilySubstitution(MissingFamily, SecondAlternate);
         }
-        using var pdf = PdfPigDocument.Open(document.ToPdf(Options(fonts)).ToBytes(new PdfSaveOptions { AllowLoss = true }));
+        using var pdf = PdfPigDocument.Open(document.ToPdf(Options(fonts)).ToBytes(new PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
         var word = Assert.Single(pdf.GetPage(1).GetWords(), word => word.Text == "AAAA");
         Assert.Equal(expectedAdvance, word.Letters[1].StartBaseLine.X - word.Letters[0].StartBaseLine.X, 3);
     }
@@ -71,7 +71,7 @@ public sealed class WordPdfDeclaredFontAlternateTests {
             .RunPropertiesDefault!.RunPropertiesBaseStyle!.RunFonts = Fonts(MissingFamily));
         WordParagraph paragraph = document.AddParagraph("AAAA");
         paragraph.FontSize = OfficeLength.Points(12);
-        using var pdf = PdfPigDocument.Open(document.ToPdf(Options(CreateFonts())).ToBytes(new PdfSaveOptions { AllowLoss = true }));
+        using var pdf = PdfPigDocument.Open(document.ToPdf(Options(CreateFonts())).ToBytes(new PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
         var word = Assert.Single(pdf.GetPage(1).GetWords(), word => word.Text == "AAAA");
         Assert.Equal(7.2D, word.Letters[1].StartBaseLine.X - word.Letters[0].StartBaseLine.X, 3);
     }
@@ -89,7 +89,7 @@ public sealed class WordPdfDeclaredFontAlternateTests {
         if (!converterOverride) fonts.DefaultFont = PdfStandardFont.Courier;
         WordPdfExportOptions options = Options(fonts);
         if (converterOverride) options.FontFamily = "Courier";
-        using var pdf = PdfPigDocument.Open(document.ToPdf(options).ToBytes(new PdfSaveOptions { AllowLoss = true }));
+        using var pdf = PdfPigDocument.Open(document.ToPdf(options).ToBytes(new PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
         var word = Assert.Single(pdf.GetPage(1).GetWords(), word => word.Text == "AAAA");
         Assert.All(word.Letters, letter => Assert.Contains("Courier", letter.FontName, StringComparison.Ordinal));
         Assert.Equal(7.2D, word.Letters[1].StartBaseLine.X - word.Letters[0].StartBaseLine.X, 3);
@@ -189,7 +189,7 @@ public sealed class WordPdfDeclaredFontAlternateTests {
         using WordDocument document = CreateDocument(standardPrimary ? FirstAlternate : "Courier," + FirstAlternate, source);
         AddFontOwner(document, "body", source);
         var fonts = new PdfCreateOptions().RegisterNamedFontFamily(Family(FirstAlternate, 300));
-        using var pdf = PdfPigDocument.Open(document.ToPdf(Options(fonts)).ToBytes(new PdfSaveOptions { AllowLoss = true }));
+        using var pdf = PdfPigDocument.Open(document.ToPdf(Options(fonts)).ToBytes(new PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
         var word = Assert.Single(pdf.GetPage(1).GetWords(), word => word.Text == "AAAA");
         Assert.All(word.Letters, letter => Assert.Contains("Courier", letter.FontName, StringComparison.Ordinal));
         Assert.Equal(7.2D, word.Letters[1].StartBaseLine.X - word.Letters[0].StartBaseLine.X, 3);

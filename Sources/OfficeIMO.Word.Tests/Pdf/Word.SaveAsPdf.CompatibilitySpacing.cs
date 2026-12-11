@@ -62,7 +62,7 @@ public partial class Word {
         }
         using WordDocument loaded = WordDocument.Load(new MemoryStream(document.ToBytes(WordFileFormat.Docx)));
         using PdfPigDocument pdf = PdfPigDocument.Open(loaded.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false })
-            .ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
+            .ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
         var words = pdf.GetPage(1).GetWords().ToList();
         double Baseline(string token) => words.First(word => word.Text == token).Letters[0].StartBaseLine.Y;
         Assert.Equal(14D, Baseline("LINEB") - Baseline("LINEC"), 1);
@@ -99,7 +99,7 @@ public partial class Word {
         after.LineSpacingBefore = global::OfficeIMO.OfficeLength.Points(0D);
         using WordDocument loaded = WordDocument.Load(new MemoryStream(document.ToBytes(WordFileFormat.Docx)));
         using PdfPigDocument pdf = PdfPigDocument.Open(loaded.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false })
-            .ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
+            .ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
         var words = pdf.GetPage(1).GetWords().ToList();
         double Baseline(string token) => words.First(word => word.Text == token).Letters[0].StartBaseLine.Y;
         return (Baseline("CELLA"), Baseline("CELLB"), Baseline("AFTER"));
@@ -123,7 +123,7 @@ public partial class Word {
         }
         using WordDocument loaded = WordDocument.Load(new MemoryStream(document.ToBytes(WordFileFormat.Docx)));
         using PdfPigDocument pdf = PdfPigDocument.Open(loaded.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false })
-            .ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
+            .ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
         var words = pdf.GetPage(1).GetWords().ToList();
         return words.First(word => word.Text == "LINEA").Letters[0].StartBaseLine.Y - words.First(word => word.Text == "LINEB").Letters[0].StartBaseLine.Y;
     }

@@ -38,7 +38,7 @@ public sealed class PowerPointThemeFontReferenceTests {
                 family, OfficeIMO.TestAssets.PdfTestFontAssets.LoadBundledOpenTypeCffFont()))
         };
         using var converted = document.ToPdf(options, out var report);
-        byte[] bytes = converted.ToBytes(new PdfSaveOptions { AllowLoss = true });
+        byte[] bytes = converted.ToBytes(new PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
         Assert.DoesNotContain(report.Diagnostics, warning => warning.Message.IndexOf(reference, StringComparison.Ordinal) >= 0);
         using var pdf = PdfPigDocument.Open(new MemoryStream(bytes));
         var word = Assert.Single(pdf.GetPage(1).GetWords(), item => item.Text == "ResolvedFont");

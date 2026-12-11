@@ -415,12 +415,12 @@ public partial class Word {
             });
         });
 
-        string cached = OfficeIMO.Pdf.PdfTextExtractor.ExtractAllText(document.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
+        string cached = OfficeIMO.Pdf.PdfTextExtractor.ExtractAllText(document.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
         Assert.Contains("cached-date", cached);
 
         byte[] refreshed = document.ToPdf(new WordPdfExportOptions {
             DateTimeFieldUpdateOptions = new WordFieldUpdateOptions { CurrentDateTime = new DateTime(2026, 9, 29) }
-        }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
+        }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
         Assert.Contains("2026-09-29", OfficeIMO.Pdf.PdfTextExtractor.ExtractAllText(refreshed));
         Assert.DoesNotContain("cached-date", OfficeIMO.Pdf.PdfTextExtractor.ExtractAllText(refreshed));
         Assert.Contains("cached-sequence", OfficeIMO.Pdf.PdfTextExtractor.ExtractAllText(refreshed));
@@ -434,7 +434,7 @@ public partial class Word {
         using WordDocument document = WordDocument.Create();
         document.AddParagraph("Elite Performance").Underline = WordUnderlineStyle.Single;
 
-        string operators = PdfOperatorSearchText.From(document.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
+        string operators = PdfOperatorSearchText.From(document.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
         MatchCollection strokes = Regex.Matches(operators, @"(?<start>\d+(?:\.\d+)?) (?<y>\d+(?:\.\d+)?) m (?<end>\d+(?:\.\d+)?) \k<y> l S");
         Assert.Equal(3, strokes.Count);
         for (int i = 1; i < strokes.Count; i++) {
@@ -449,7 +449,7 @@ public partial class Word {
         using WordDocument document = WordDocument.Create();
         document.AddParagraph("Elite Performance").Underline = WordUnderlineStyle.Words;
 
-        string operators = PdfOperatorSearchText.From(document.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
+        string operators = PdfOperatorSearchText.From(document.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
         MatchCollection strokes = Regex.Matches(operators, @"(?<start>\d+(?:\.\d+)?) (?<y>\d+(?:\.\d+)?) m (?<end>\d+(?:\.\d+)?) \k<y> l S");
         Assert.Equal(2, strokes.Count);
         double firstEnd = double.Parse(strokes[0].Groups["end"].Value, CultureInfo.InvariantCulture);
@@ -476,7 +476,7 @@ public partial class Word {
         using (WordDocument source = WordDocument.Load(path, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
             byte[] pdf = source.ToPdf(new WordPdfExportOptions {
                 DateTimeFieldUpdateOptions = new WordFieldUpdateOptions { CurrentDateTime = new DateTime(2026, 9, 29) }
-            }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
+            }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
             Assert.Contains("2026-09-29", OfficeIMO.Pdf.PdfTextExtractor.ExtractAllText(pdf));
             Assert.DoesNotContain("cached-complex-date", OfficeIMO.Pdf.PdfTextExtractor.ExtractAllText(pdf));
         }

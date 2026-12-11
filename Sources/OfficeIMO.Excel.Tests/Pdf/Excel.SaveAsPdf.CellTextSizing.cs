@@ -31,7 +31,7 @@ public partial class Excel {
         }
         using PdfPigDocument pdf = PdfPigDocument.Open(document.ToPdf(new ExcelPdfExportOptions {
             HeaderRowCount = 0, IncludeSheetHeadings = false
-        }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
+        }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
         var words = pdf.GetPage(1).GetWords().ToArray();
         foreach (string text in new[] { "Neighbor1", "Neighbor2", "Amount", "Normal", "quick", "wrap." }) {
             var word = Assert.Single(words, word => word.Text == text);

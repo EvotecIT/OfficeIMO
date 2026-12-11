@@ -45,7 +45,7 @@ public partial class Word {
             paragraph.LineSpacingBefore = paragraph.LineSpacingAfter = global::OfficeIMO.OfficeLength.Zero;
         }
         table.Rows[1].Cells[0].MarginLeft = global::OfficeIMO.OfficeLength.Zero;
-        using PdfPigDocument pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
+        using PdfPigDocument pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
         var words = pdf.GetPage(1).GetWords().ToArray();
         double defaultX = Assert.Single(words, word => word.Text == "DefaultInset").Letters[0].StartBaseLine.X;
         double explicitX = Assert.Single(words, word => word.Text == "ExplicitZero").Letters[0].StartBaseLine.X;
@@ -89,7 +89,7 @@ public partial class Word {
             });
         }
         string xml = WordPartXml.Document(document).OuterXml;
-        using PdfPigDocument pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
+        using PdfPigDocument pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
         Assert.Equal(xml, WordPartXml.Document(document).OuterXml);
         var words = pdf.GetPage(1).GetWords().ToArray();
         if (string.IsNullOrWhiteSpace(text)) Assert.DoesNotContain(words, word => word.Text == "X");

@@ -1593,7 +1593,7 @@ namespace OfficeIMO.Tests {
 
             byte[] bytes = document.ToPdf(new WordPdfExportOptions {
                 IncludePageNumbers = false
-            }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
+            }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
 
             Assert.Equal("pl-PL", PdfReadDocument.Open(bytes).CatalogLanguage);
         }

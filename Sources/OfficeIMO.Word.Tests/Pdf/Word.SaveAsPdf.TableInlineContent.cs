@@ -22,7 +22,7 @@ public partial class Word {
         using var image = new MemoryStream(OfficeIMO.Tests.Pdf.PdfPngTestImages.CreateRgbPng(2, 1));
         paragraph.AddImage(image, "inline.png", OfficeIMO.OfficeLength.Pixels(16), OfficeIMO.OfficeLength.Pixels(32));
         paragraph.AddText("After");
-        using PdfPigDocument pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
+        using PdfPigDocument pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
         string text = string.Concat(pdf.GetPages().Select(page => page.Text));
         Assert.Contains("Before", text);
         Assert.Contains("After", text);
@@ -47,7 +47,7 @@ public partial class Word {
         string originalXml = WordPartXml.Document(document).OuterXml;
         using PdfPigDocument pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions {
             IncludePageNumbers = false, ResourcePolicy = OfficeIMO.Pdf.PdfResourcePolicy.CreatePortableDeterministic()
-        }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
+        }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
         Assert.Equal(originalXml, WordPartXml.Document(document).OuterXml);
         var page = pdf.GetPage(1);
         var before = Assert.Single(page.GetWords(), word => word.Text == "Before");
@@ -69,7 +69,7 @@ public partial class Word {
         if (nested) cell = cell.AddTable(1, 1).Rows[0].Cells[0];
         using var image = new MemoryStream(OfficeIMO.Tests.Pdf.PdfPngTestImages.CreateRgbPng(2, 1));
         cell.Paragraphs[0].AddImage(image, "inline.png", OfficeIMO.OfficeLength.Pixels(16), OfficeIMO.OfficeLength.Pixels(32));
-        using PdfPigDocument pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
+        using PdfPigDocument pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
         var picture = Assert.Single(pdf.GetPages().SelectMany(page => page.GetImages()));
         Assert.Equal(12D, picture.BoundingBox.Width, 3);
         Assert.Equal(24D, picture.BoundingBox.Height, 3);
@@ -103,7 +103,7 @@ public partial class Word {
         });
         using PdfPigDocument pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions {
             IncludePageNumbers = false, MaxImagesPerParagraph = 1
-        }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
+        }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
         var pictures = pdf.GetPages().SelectMany(page => page.GetImages()).ToArray();
         string text = string.Concat(pdf.GetPages().Select(page => page.Text));
         Assert.DoesNotContain("instruction", text);
@@ -140,7 +140,7 @@ public partial class Word {
         Assert.Throws<InvalidDataException>(() => document.ConvertToPdfWithEvidence(new WordPdfExportOptions { MaxImagesPerParagraph = 1 }));
         using PdfPigDocument pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions {
             IncludePageNumbers = false, MaxImagesPerParagraph = 2
-        }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
+        }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
         var page = pdf.GetPage(1);
         var pictures = page.GetImages().OrderBy(picture => picture.BoundingBox.Left).ToArray();
         Assert.Equal(2, pictures.Length);
@@ -192,7 +192,7 @@ public partial class Word {
         }
         paragraph.EditRun(run => (run.RunProperties ??= new W.RunProperties()).Vanish = new W.Vanish());
         document.AddParagraph("VisibleBody");
-        using PdfPigDocument pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
+        using PdfPigDocument pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
         Assert.Empty(pdf.GetPages().SelectMany(page => page.GetImages()));
         string text = string.Concat(pdf.GetPages().Select(page => page.Text));
         Assert.DoesNotContain("HiddenBefore", text);

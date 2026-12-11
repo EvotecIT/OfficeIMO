@@ -106,7 +106,7 @@ public partial class Excel {
                 .RegisterFontFamilySubstitution(defaultFamily, "GeometryColumnSubstitute",
                     PdfCore.PdfFontFamilySubstitutionImpact.LayoutSensitive);
         }
-        using PdfPigDocument pdf = PdfPigDocument.Open(new MemoryStream(loaded.ToPdf(options).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true })));
+        using PdfPigDocument pdf = PdfPigDocument.Open(new MemoryStream(loaded.ToPdf(options).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report })));
         var page = pdf.GetPage(1);
         return FindWordStartX(page, "BRef") - FindWordStartX(page, "ARef");
     }

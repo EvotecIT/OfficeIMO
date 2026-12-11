@@ -15,7 +15,7 @@ public partial class Word {
         table.Rows[0].Cells[0].Paragraphs[0].Text = "WidthMarker0 " +
             string.Join(" ", Enumerable.Repeat("wrapped cell text", 12));
 
-        using PdfPigDocument pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
+        using PdfPigDocument pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
         Assert.Equal(1, pdf.NumberOfPages);
         var words = pdf.GetPage(1).GetWords().ToList();
         Assert.Single(words, word => word.Text == "WidthMarker0");
@@ -34,7 +34,7 @@ public partial class Word {
                 string.Join(" ", Enumerable.Repeat("wrapped cell text", 12));
 
 
-        using PdfPigDocument pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
+        using PdfPigDocument pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
         var words = pdf.GetPage(1).GetWords().ToList();
         var left = Assert.Single(words, word => word.Text == "WidthMarker0");
         var right = Assert.Single(words, word => word.Text == "WidthMarker1");
@@ -57,7 +57,7 @@ public partial class Word {
         cell.Width = TableWidthFixture(widthType, cell.Width?.ToNativeValue() ?? 5000);
         cell.Paragraphs[0].Text = "WidthMarker0 " + new string('W', characterCount);
 
-        using PdfPigDocument pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
+        using PdfPigDocument pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
         Assert.Equal(1, pdf.NumberOfPages);
         var letters = pdf.GetPage(1).Letters;
         Assert.Equal(characterCount, letters.Count(letter => letter.Value == "W") - 1);
@@ -80,7 +80,7 @@ public partial class Word {
         else if (indent == "right") paragraph.IndentationAfter = global::OfficeIMO.OfficeLength.Points(36D);
         else paragraph.IndentationFirstLine = global::OfficeIMO.OfficeLength.Points(36D);
 
-        using PdfPigDocument pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
+        using PdfPigDocument pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
         var letters = pdf.GetPage(1).Letters;
         Assert.Equal(40, letters.Count(letter => letter.Value == "W"));
         Assert.Equal(2, letters.Select(letter => Math.Round(letter.StartBaseLine.Y, 2)).Distinct().Count());
@@ -101,7 +101,7 @@ public partial class Word {
         using PdfPigDocument pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions {
             IncludePageNumbers = false,
             ResourcePolicy = OfficeIMO.Pdf.PdfResourcePolicy.CreatePortableDeterministic()
-        }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
+        }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
         var letters = pdf.GetPage(1).Letters;
         Assert.Equal(text, string.Concat(letters.Select(letter => letter.Value)));
         Assert.True(letters.Select(letter => Math.Round(letter.StartBaseLine.Y, 2)).Distinct().Count() >= 4);
@@ -130,7 +130,7 @@ public partial class Word {
         cell.Paragraphs[0].FontFamily = "Arial"; cell.Paragraphs[0].FontSize = global::OfficeIMO.OfficeLength.Points(12);
         table.GridColumnWidth = new List<int> { 1600, 3200 }.Select(value => global::OfficeIMO.OfficeLength.Emus(checked((long)value * 635))).ToList();
 
-        using PdfPigDocument pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
+        using PdfPigDocument pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
         var words = pdf.GetPage(1).GetWords().ToList();
         double gap = Assert.Single(words, word => word.Text == "Span1").BoundingBox.Left -
             Assert.Single(words, word => word.Text == "Span0").BoundingBox.Left;
@@ -163,7 +163,7 @@ public partial class Word {
         using var pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions {
             IncludePageNumbers = false,
             PdfOptions = new OfficeIMO.Pdf.PdfCreateOptions { DefaultTableStyle = style }
-        }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
+        }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
         var words = Assert.Single(pdf.GetPages()).GetWords().ToList();
         double gap = Assert.Single(words, word => word.Text == "Span1").BoundingBox.Left
             - Assert.Single(words, word => word.Text == "Span0").BoundingBox.Left;
@@ -183,7 +183,7 @@ public partial class Word {
         using PdfPigDocument pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions {
             IncludePageNumbers = false, PdfOptions = options,
             ResourcePolicy = OfficeIMO.Pdf.PdfResourcePolicy.CreatePortableDeterministic()
-        }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
+        }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
         var page = pdf.GetPage(1);
         var letters = page.Letters.Where(letter => letter.Value == "東" || letter.Value == "京").ToList();
         Assert.Equal(48, letters.Count);
@@ -213,7 +213,7 @@ public partial class Word {
         using PdfPigDocument pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions {
             IncludePageNumbers = false, PdfOptions = CreateAutomaticGridFallbackFontOptions(),
             ResourcePolicy = OfficeIMO.Pdf.PdfResourcePolicy.CreatePortableDeterministic()
-        }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
+        }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
         var letters = pdf.GetPage(1).Letters.Where(letter => letter.Value == "東" || letter.Value == "京").ToList();
         Assert.Equal(6, letters.Count);
         double[] baselines = letters.Select(letter => letter.StartBaseLine.Y).Distinct().OrderByDescending(value => value).ToArray();

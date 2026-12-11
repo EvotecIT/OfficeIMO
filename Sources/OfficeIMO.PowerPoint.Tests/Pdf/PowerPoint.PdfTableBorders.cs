@@ -37,7 +37,7 @@ public sealed class PowerPointPdfTableBorderTests {
         Assert.Equal(0, style.CellBorders[(0, 0)].RightBorder!.Width.ToPoints());
         Assert.Equal(global::OfficeIMO.OfficeColor.FromRgb(255, 51, 51), style.CellBorders[(0, 0)].BottomBorder!.Color);
         Assert.Equal(3, style.CellBorders[(0, 0)].BottomBorder!.Width.ToPoints());
-        string operators = PdfOperatorSearchText.From(document.ToBytes(new global::OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
+        string operators = PdfOperatorSearchText.From(document.ToBytes(new global::OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
         Assert.Contains("0 0 0 RG", operators, StringComparison.Ordinal);
         Assert.Contains("1 0.2 0.2 RG", operators, StringComparison.Ordinal);
         Assert.DoesNotContain("0.824 0.855 0.886 RG", operators, StringComparison.Ordinal);

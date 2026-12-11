@@ -28,7 +28,7 @@ public partial class Word {
         string originalBody = WordPartXml.Document(document).OuterXml;
         string originalHeader = header.OuterXml;
 
-        byte[] bytes = document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
+        byte[] bytes = document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
         PdfImagePlacement image = Assert.Single(PdfImageExtractor.ExtractImagePlacements(bytes));
         Assert.Equal(24D, image.Width, 3);
         Assert.Equal(12D, image.Height, 3);
@@ -119,7 +119,7 @@ public partial class Word {
             ? Assert.Single(WordPartXml.Footers(document)).OuterXml
             : Assert.Single(WordPartXml.Headers(document)).OuterXml;
 
-        byte[] bytes = document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
+        byte[] bytes = document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
         using var pdf = PdfPigDocument.Open(bytes);
         var page = Assert.Single(pdf.GetPages());
         var words = page.GetWords().ToArray();

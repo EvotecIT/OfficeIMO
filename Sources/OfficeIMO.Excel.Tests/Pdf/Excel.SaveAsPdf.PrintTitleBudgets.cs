@@ -80,7 +80,7 @@ public partial class Excel {
         using PdfPigDocument pdf = PdfPigDocument.Open(document.ToPdf(new ExcelPdfExportOptions {
             HeaderRowCount = 0, MaxRowsPerSheet = 5,
             PageSize = new PdfCore.PdfPageSize(OfficeLength.Points(300), OfficeLength.Points(300)), Margins = PdfCore.PdfPageMargins.Uniform(OfficeLength.Points(20))
-        }).ToBytes(new PdfCore.PdfSaveOptions { AllowLoss = true }));
+        }).ToBytes(new PdfCore.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
         Assert.True(pdf.NumberOfPages > 0);
     }
 }

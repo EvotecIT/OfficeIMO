@@ -370,7 +370,7 @@ public sealed partial class WordPdfInlineContentControlTests {
         using (WordprocessingDocument package = WordprocessingDocument.Open(new MemoryStream(docx), false))
             Assert.Empty(new OpenXmlValidator(FileFormatVersions.Office2016).Validate(package));
         using WordDocument loaded = WordDocument.Load(new MemoryStream(docx));
-        return loaded.ToPdf(options ?? new WordPdfExportOptions { IncludePageNumbers = false }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
+        return loaded.ToPdf(options ?? new WordPdfExportOptions { IncludePageNumbers = false }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
     }
 
     // PdfPig reads page content. Flatten a separate copy through the public PDF

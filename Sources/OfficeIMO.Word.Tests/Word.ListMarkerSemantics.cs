@@ -40,7 +40,7 @@ public sealed partial class WordListMarkerSemanticsTests {
         Assert.False(info.Ordered);
         Assert.Equal("Wingdings", info.MarkerFontFamily);
         Assert.Equal("▪", WordDocumentTraversal.BuildListMarkers(document)[nestedItem].Marker);
-        string pdfText = PdfDocument.Load(new System.IO.MemoryStream(document.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }))).ExtractText();
+        string pdfText = PdfDocument.Load(new System.IO.MemoryStream(document.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }))).ExtractText();
         Assert.Contains("▪", pdfText, StringComparison.Ordinal);
         Assert.DoesNotContain("\uf0a7", pdfText, StringComparison.Ordinal);
         string html = document.ToHtml(new WordHtmlExportOptions { IncludeListStyles = true });
@@ -85,7 +85,7 @@ public sealed partial class WordListMarkerSemanticsTests {
         Assert.Equal("•", markers[cell].Marker);
         Assert.Equal("•", markers[textBox.Paragraphs[0]].Marker);
         Assert.Equal("•", markers[header].Marker);
-        string pdfText = PdfDocument.Load(new System.IO.MemoryStream(document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true })), new PdfLoadOptions { IncludeArtifactText = true }).ExtractText();
+        string pdfText = PdfDocument.Load(new System.IO.MemoryStream(document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report })), new PdfLoadOptions { IncludeArtifactText = true }).ExtractText();
         Assert.Contains("• Cell marker", pdfText, StringComparison.Ordinal);
         Assert.Contains("• Box marker", pdfText, StringComparison.Ordinal);
         Assert.Contains("• Header marker", pdfText, StringComparison.Ordinal);
@@ -102,7 +102,7 @@ public sealed partial class WordListMarkerSemanticsTests {
         document.AddParagraph("Body");
 
         // The header is a pagination artifact and the box paints in its own frame.
-        string pdfText = PdfReadDocument.Open(document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }),
+        string pdfText = PdfReadDocument.Open(document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }),
             new PdfLoadOptions { IncludeArtifactText = true }).ExtractText();
         Assert.Contains("◆ Header box marker", pdfText, StringComparison.Ordinal);
         Assert.Contains("Before", pdfText, StringComparison.Ordinal);
@@ -131,7 +131,7 @@ public sealed partial class WordListMarkerSemanticsTests {
         Assert.Equal("2.", markers[inside].Marker);
         Assert.Equal("3.", markers[inCell].Marker);
         Assert.Equal("4.", markers[after].Marker);
-        string pdfText = PdfDocument.Load(new System.IO.MemoryStream(document.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }))).ExtractText();
+        string pdfText = PdfDocument.Load(new System.IO.MemoryStream(document.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }))).ExtractText();
         Assert.Contains("1. Before box", pdfText, StringComparison.Ordinal);
         Assert.Contains("2. Inside box", pdfText, StringComparison.Ordinal);
         Assert.Contains("3. Inside table", pdfText, StringComparison.Ordinal);
@@ -191,7 +191,7 @@ public sealed partial class WordListMarkerSemanticsTests {
         WordTextBox box = document.AddTextBox("Styled box");
         AttachToList(box.Paragraphs[0], list.NumberId);
 
-        var spans = PdfDocument.Load(new System.IO.MemoryStream(document.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }))).Pages[0].GetTextSpans();
+        var spans = PdfDocument.Load(new System.IO.MemoryStream(document.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }))).Pages[0].GetTextSpans();
         PdfTextSpan marker = Assert.Single(spans, span => span.Text.Contains("*", StringComparison.Ordinal));
         Assert.InRange(marker.FontSize, 17.5D, 18.5D);
         Assert.True(marker.IsBold);
@@ -217,7 +217,7 @@ public sealed partial class WordListMarkerSemanticsTests {
         var markers = WordDocumentTraversal.BuildListMarkers(document);
         Assert.Equal("1.", markers[first].Marker);
         Assert.Equal("2.", markers[second].Marker);
-        string pdfText = PdfDocument.Load(new System.IO.MemoryStream(document.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }))).ExtractText();
+        string pdfText = PdfDocument.Load(new System.IO.MemoryStream(document.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }))).ExtractText();
         Assert.Equal(1, pdfText.Split(new[] { "1." }, StringSplitOptions.None).Length - 1);
         Assert.Equal(1, pdfText.Split(new[] { "2." }, StringSplitOptions.None).Length - 1);
         Assert.Equal(1, pdfText.Split(new[] { "continued" }, StringSplitOptions.None).Length - 1);
@@ -244,7 +244,7 @@ public sealed partial class WordListMarkerSemanticsTests {
         Assert.Equal("1.", markers[first].Marker);
         Assert.Equal("2.", markers[empty].Marker);
         Assert.Equal("3.", markers[third].Marker);
-        string pdfText = PdfDocument.Load(new System.IO.MemoryStream(document.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }))).ExtractText();
+        string pdfText = PdfDocument.Load(new System.IO.MemoryStream(document.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }))).ExtractText();
         Assert.Contains("1.", pdfText, StringComparison.Ordinal);
         Assert.Contains("2.", pdfText, StringComparison.Ordinal);
         Assert.Contains("3.", pdfText, StringComparison.Ordinal);
@@ -297,7 +297,7 @@ public sealed partial class WordListMarkerSemanticsTests {
         cell.Paragraphs[0].Text = "PlainCell";
         AttachToList(cell.AddParagraph("CellStyle"), list.NumberId);
 
-        var spans = PdfDocument.Load(new System.IO.MemoryStream(document.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }))).Pages[0].GetTextSpans();
+        var spans = PdfDocument.Load(new System.IO.MemoryStream(document.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }))).Pages[0].GetTextSpans();
         PdfTextSpan marker = Assert.Single(spans, span => span.Text.Contains("*", StringComparison.Ordinal));
         PdfTextSpan plain = Assert.Single(spans, span => span.Text == "PlainCell");
         Assert.True(marker.X > plain.X + 45D);
@@ -563,7 +563,7 @@ public sealed partial class WordListMarkerSemanticsTests {
         Assert.Equal("1.", WordDocumentTraversal.BuildListMarkers(document)[numbered].Marker);
         Assert.Equal("■", WordDocumentTraversal.BuildListMarkers(document)[bullet].Marker);
         Assert.Equal(string.Empty, WordDocumentTraversal.BuildListMarkers(document)[unmarked].Marker);
-        string pdfText = PdfDocument.Load(new System.IO.MemoryStream(document.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }))).ExtractText();
+        string pdfText = PdfDocument.Load(new System.IO.MemoryStream(document.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }))).ExtractText();
         Assert.Contains("No marker", pdfText, StringComparison.Ordinal);
         Assert.DoesNotContain("• No marker", pdfText, StringComparison.Ordinal);
         string markdown = document.ToMarkdown().ToMarkdown();
@@ -611,7 +611,7 @@ public sealed partial class WordListMarkerSemanticsTests {
         WordParagraph unmarkedCell = cell.AddParagraph("UnmarkedCell");
         AttachToList(unmarkedCell, list.NumberId);
 
-        var spans = PdfDocument.Load(new System.IO.MemoryStream(document.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }))).Pages[0].GetTextSpans();
+        var spans = PdfDocument.Load(new System.IO.MemoryStream(document.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }))).Pages[0].GetTextSpans();
         double plainBodyX = Assert.Single(spans, span => span.Text == "PlainBody").X;
         double unmarkedBodyX = Assert.Single(spans, span => span.Text == "UnmarkedBody").X;
         double plainCellX = Assert.Single(spans, span => span.Text == "PlainCell").X;
@@ -695,7 +695,7 @@ public sealed partial class WordListMarkerSemanticsTests {
         for (int index = 0; index < 15; index++) cell.AddParagraph("Following line " + index);
 
         var layout = new WordPdfExportOptions { IncludePageNumbers = false };
-        byte[] bytes = document.ToPdf(layout).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
+        byte[] bytes = document.ToPdf(layout).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
         using var pdf = UglyToad.PdfPig.PdfDocument.Open(bytes);
         var beforeWords = pdf.GetPages().SelectMany(page => page.GetWords()
             .Where(word => word.Text == "BeforeNested" || word.Text == "wrapped")

@@ -552,7 +552,7 @@ public partial class PdfDocumentReadResultTests {
         });
 
         // The standard font emits the euro sign, but does not qualify its paint bounds.
-        string markdown = PdfDocumentReadResult.Load(document.ToBytes(new PdfSaveOptions { AllowLoss = true }))
+        string markdown = PdfDocumentReadResult.Load(document.ToBytes(new PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }))
             .ExtractMarkdown(new PdfLogicalMarkdownOptions { IncludeInlineEmphasis = true });
 
         Assert.Contains("Punctuation a(b)c and a€bc remains readable.", markdown, StringComparison.Ordinal);

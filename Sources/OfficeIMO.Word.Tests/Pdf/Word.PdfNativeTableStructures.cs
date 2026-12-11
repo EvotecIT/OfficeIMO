@@ -48,7 +48,7 @@ public partial class Word {
         }
 
         using WordDocument loaded = WordDocument.Load(new MemoryStream(document.ToBytes()));
-        using PdfPigDocument pdf = PdfPigDocument.Open(loaded.ToPdf(NativeInputTableOptions()).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
+        using PdfPigDocument pdf = PdfPigDocument.Open(loaded.ToPdf(NativeInputTableOptions()).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
         var page = Assert.Single(pdf.GetPages());
         double logicalX = Assert.Single(page.GetWords(), word => word.Text == "LogicalCell").BoundingBox.Left;
         bool alignRight = (token == "end") != rightToLeft;
@@ -101,7 +101,7 @@ public partial class Word {
             storyKind == "footer" ? loaded.Sections[0].ResolveDefaultFooter()!.Tables.Single() : loaded.Tables.Single();
         Assert.Equal(2, Assert.Single(loadedTable.Rows).Cells.Count);
         Assert.Equal(new[] { "LeftCell", "ControlledCell" }, loadedTable.Rows[0].Cells.Select(cell => cell.Paragraphs[0].Text));
-        using PdfPigDocument pdf = PdfPigDocument.Open(loaded.ToPdf(NativeInputTableOptions()).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
+        using PdfPigDocument pdf = PdfPigDocument.Open(loaded.ToPdf(NativeInputTableOptions()).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
         var page = Assert.Single(pdf.GetPages());
         var leftWord = Assert.Single(page.GetWords(), word => word.Text == "LeftCell");
         var controlledWord = Assert.Single(page.GetWords(), word => word.Text == "ControlledCell");
@@ -133,7 +133,7 @@ public partial class Word {
         Assert.Equal(2, reloadedAnchor.RowSpan);
         Assert.Equal(2, table.Rows[0].Cells.Count);
         Assert.Equal(3, Assert.Single(table.Rows[0].Cells[1].DirectNestedTables).Rows[0].Cells.Count);
-        using PdfPigDocument pdf = PdfPigDocument.Open(document.ToPdf(NativeInputTableOptions()).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
+        using PdfPigDocument pdf = PdfPigDocument.Open(document.ToPdf(NativeInputTableOptions()).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
         string text = string.Concat(pdf.GetPages().Select(page => page.Text));
         Assert.Equal(1, text.Split(new[] { "MergedAnchor" }, StringSplitOptions.None).Length - 1);
         Assert.Equal(1, text.Split(new[] { "NestedMarker" }, StringSplitOptions.None).Length - 1);

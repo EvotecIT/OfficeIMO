@@ -32,7 +32,7 @@ public sealed partial class PowerPointInheritedLinkOwnerTests {
         Assert.Equal("#slide-2", inherited.Hyperlink?.OriginalString);
         inherited.Hyperlink(reopened.Slides[1]);
         Assert.Equal("#slide-2", inherited.Hyperlink?.OriginalString);
-        PdfCore.PdfDocumentInfo pdf = PdfCore.PdfInspector.Inspect(reopened.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
+        PdfCore.PdfDocumentInfo pdf = PdfCore.PdfInspector.Inspect(reopened.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
         Assert.Equal(2, pdf.LinkAnnotations.Count);
         Assert.All(pdf.LinkAnnotations, link => Assert.Equal("powerpoint-slide-2", link.DestinationName));
     }

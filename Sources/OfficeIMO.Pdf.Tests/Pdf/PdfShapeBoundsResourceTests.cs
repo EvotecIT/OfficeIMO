@@ -48,7 +48,7 @@ public sealed class PdfShapeBoundsResourceTests {
             if (footer) page.Footer(builder => builder.Shape(shape));
             else page.Header(builder => builder.Shape(shape));
             page.Content(builder => builder.Paragraph(paragraph => paragraph.AddText("MARKER")));
-        })).ToBytes(new PdfSaveOptions { AllowLoss = true });
+        })).ToBytes(new PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
 
         Assert.Contains("MARKER", PdfReadDocument.Open(bytes).ExtractText());
         var warning = Assert.Single(report.Warnings, warning => warning.Code == "header-footer-paint-bounds-unmeasured");

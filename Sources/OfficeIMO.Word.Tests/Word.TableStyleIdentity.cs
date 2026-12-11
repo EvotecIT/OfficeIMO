@@ -33,7 +33,7 @@ public sealed class WordTableStyleIdentityTests {
         using var model = document.ToPdf(new WordPdfExportOptions {
             IncludePageNumbers = false, ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic()
         });
-        using PdfPigDocument pdf = PdfPigDocument.Open(model.ToBytes(new PdfSaveOptions { AllowLoss = true }));
+        using PdfPigDocument pdf = PdfPigDocument.Open(model.ToBytes(new PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
         var page = pdf.GetPage(1);
         Assert.Contains("CELL", page.Text, StringComparison.Ordinal);
         var firstLetter = page.Letters.First(letter => letter.Value == "C");

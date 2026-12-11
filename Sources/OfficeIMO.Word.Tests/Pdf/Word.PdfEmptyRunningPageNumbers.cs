@@ -31,7 +31,7 @@ public partial class Word {
         WordPdfExportOptions options = EmptyRunningOptions();
         options.IncludePageNumbers = true;
         options.PageNumberFormat = "NUMBER {page}/{pages}";
-        using var pdf = PdfPigDocument.Open(document.ToPdf(options).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
+        using var pdf = PdfPigDocument.Open(document.ToPdf(options).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
         Assert.Equal(3, pdf.NumberOfPages);
         for (int index = 0; index < 3; index++) {
             string text = pdf.GetPage(index + 1).Text;
@@ -99,7 +99,7 @@ public partial class Word {
         options.IncludePageNumbers = true;
         options.PageNumberFormat = "NUMBER {page}/{pages}";
         for (int repeat = 0; repeat < 2; repeat++) {
-            using var pdf = PdfPigDocument.Open(document.ToPdf(options).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
+            using var pdf = PdfPigDocument.Open(document.ToPdf(options).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
             Assert.Equal(3, pdf.NumberOfPages);
             for (int index = 0; index < 3; index++) {
                 var page = pdf.GetPage(index + 1);
@@ -143,7 +143,7 @@ public partial class Word {
             options.PdfOptions.PageSetup.Footer.Alignment = OfficeAlignment.Left;
             options.PdfOptions.PageSetup.Footer.Color = global::OfficeIMO.OfficeColor.FromRgb(255, 0, 0);
         }
-        using var withImplicit = PdfPigDocument.Open(document.ToPdf(options).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
+        using var withImplicit = PdfPigDocument.Open(document.ToPdf(options).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
         W.HeaderFooterValues kind = emptyVariant == 0 ? W.HeaderFooterValues.First
             : emptyVariant == 1 ? W.HeaderFooterValues.Even : W.HeaderFooterValues.Default;
         WordPartXml.EditSectionProperties(document.Sections[0], properties => {
@@ -151,7 +151,7 @@ public partial class Word {
                 .Where(reference => reference.Type?.Value == kind).ToArray()) reference.Remove();
         });
         using WordDocument withoutDocument = WordDocument.Load(new MemoryStream(document.ToBytes()));
-        using var withoutImplicit = PdfPigDocument.Open(withoutDocument.ToPdf(options).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
+        using var withoutImplicit = PdfPigDocument.Open(withoutDocument.ToPdf(options).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
         Assert.Equal(3, withImplicit.NumberOfPages);
         Assert.Equal(3, withoutImplicit.NumberOfPages);
         for (int index = 0; index < 3; index++) {

@@ -21,7 +21,7 @@ public class PdfDocumentImageOptimizationTests {
                 Enabled = true, TargetDpi = 144, MetadataPolicy = policy,
                 MetadataSelection = OfficeImageMetadataKinds.None, AllowMetadataLoss = allowLoss
             }
-        }.ReportDiagnosticsTo(report)).Image(jpeg, 72, 36).ToBytes(options:new global::OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
+        }.ReportDiagnosticsTo(report)).Image(jpeg, 72, 36).ToBytes(options:new global::OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
         var image = Assert.Single(PdfImageExtractor.ExtractImages(pdf));
         Assert.Equal(40, image.Width);
         Assert.Equal(20, image.Height);

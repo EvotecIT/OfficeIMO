@@ -122,7 +122,7 @@ public partial class Word {
         Assert.Contains(result.Report.Warnings, warning => warning.Code == "native-hidden-paragraph-join-unsupported" &&
             warning.Source == (tableDepth > 0 ? "table cell" : "header/footer"));
         Assert.ThrowsAny<OfficeConversionException>(() => result.ThrowIfLoss());
-        using var pdf = PdfPigDocument.Open(result.Value.ToBytes(options:new global::OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
+        using var pdf = PdfPigDocument.Open(result.Value.ToBytes(options:new global::OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
         var letters = pdf.GetPage(1).Letters;
         Assert.NotEqual(letters.First(letter => letter.Value == "A").StartBaseLine.Y,
             letters.First(letter => letter.Value == "B").StartBaseLine.Y);

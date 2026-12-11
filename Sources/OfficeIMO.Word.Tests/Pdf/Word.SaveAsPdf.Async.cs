@@ -99,7 +99,7 @@ public partial class Word {
             document.Save();
 
             using var converted = (await document.ToPdfAsync()).Value;
-            byte[] bytes = converted.ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
+            byte[] bytes = converted.ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
             Assert.True(bytes.Length > 0);
         }
     }

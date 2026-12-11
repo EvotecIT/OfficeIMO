@@ -26,7 +26,7 @@ public sealed class PdfNamedFontShapingDiagnosticsTests {
 
         Assert.Empty(document.AnalyzeTextEncoding());
         Assert.Empty(report.Warnings);
-        byte[] bytes = document.ToBytes(options:new global::OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
+        byte[] bytes = document.ToBytes(options:new global::OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
 
         Assert.Contains(text, PdfReadDocument.Open(bytes).ExtractText(), StringComparison.Ordinal);
         if (declines) {

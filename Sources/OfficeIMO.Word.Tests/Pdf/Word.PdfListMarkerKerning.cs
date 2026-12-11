@@ -99,7 +99,7 @@ public sealed class WordPdfListMarkerKerningTests {
             ManagedTextShapingTestAssets.CreateFontWithPairPositioning('A', 'V')));
         using var pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions {
             IncludePageNumbers = false, PdfOptions = options, ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic()
-        }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
+        }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
         var allLetters = pdf.GetPage(1).Letters;
         var letters = allLetters.Where(letter => letter.Value is "A" or "V").ToArray();
         Assert.Equal("AV", string.Concat(letters.Select(letter => letter.Value)));

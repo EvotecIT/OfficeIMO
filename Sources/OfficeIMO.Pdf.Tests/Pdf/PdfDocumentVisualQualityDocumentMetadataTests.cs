@@ -46,7 +46,7 @@ public partial class PdfDocumentVisualQualityTests {
                 IncludeStandardFontToUnicodeMaps = true
             })
             .Paragraph(p => p.AddText("Cafe é and Euro €"))
-            .ToBytes(options:new global::OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
+            .ToBytes(options:new global::OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
         string raw = Encoding.ASCII.GetString(bytes);
         string text = PdfReadDocument.Open(bytes).ExtractText();
         PdfCreateOptions clone = new PdfCreateOptions {

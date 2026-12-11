@@ -110,7 +110,7 @@ public sealed class PowerPointNumberingResetRenderingTests {
         var options = new PowerPointPdfExportOptions { PdfOptions = new PdfCore.PdfCreateOptions {
             DefaultTableStyle = new PdfCore.PdfTableStyle { FontSize = global::OfficeIMO.OfficeLength.Points(20), HeaderFontSize = global::OfficeIMO.OfficeLength.Points(24), FooterFontSize = global::OfficeIMO.OfficeLength.Points(28) }
         }};
-        byte[] bytes = presentation.ToPdf(options).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
+        byte[] bytes = presentation.ToPdf(options).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
         var spans = PdfCore.PdfDocument.Load(new System.IO.MemoryStream(bytes)).Pages[0].GetTextSpans();
         var marker = Assert.Single(spans, span => span.Text.TrimEnd() == "7.");
         Assert.Equal((double)expectedSize, marker.FontSize);

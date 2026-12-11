@@ -117,7 +117,7 @@ public partial class Word {
         document.AddParagraph("After");
 
         using PdfPigDocument pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false })
-            .ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
+            .ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
         string text = pdf.GetPage(1).Text;
         Assert.Contains("Before", text);
         Assert.Contains("After", text);
@@ -135,7 +135,7 @@ public partial class Word {
         paragraph.AddText("After");
 
         using PdfPigDocument pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false })
-            .ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
+            .ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
         string text = string.Concat(pdf.GetPages().Select(page => page.Text));
         Assert.Contains("Before", text);
         Assert.Contains("After", text);
@@ -173,7 +173,7 @@ public partial class Word {
         using WordDocument document = WordDocument.Load(package);
 
         using PdfPigDocument pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false })
-            .ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
+            .ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
         Assert.Contains("Text", pdf.GetPage(1).Text);
     }
 
@@ -206,7 +206,7 @@ public partial class Word {
     private static PdfPigDocument ConvertImportedLayoutDocument(string bodyXml, string sectionProperties, string? footerXml = null) {
         using WordDocument document = LoadImportedLayoutDocument(bodyXml, sectionProperties, footerXml);
         return PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false })
-            .ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
+            .ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
     }
 
     private static WordDocument LoadImportedLayoutDocument(string bodyXml, string sectionProperties,

@@ -28,7 +28,7 @@ public sealed class WordPdfShapeDashFallbackTests {
         using var loaded = WordDocument.Load(new MemoryStream(document.ToBytes()));
         using var pdf = PdfPigDocument.Open(loaded.ToPdf(new WordPdfExportOptions {
             IncludePageNumbers = false, ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic()
-        }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
+        }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
         Assert.Equal("BeforeAfter", string.Concat(pdf.GetPage(1).Letters.Select(x => x.Value)));
     }
 }

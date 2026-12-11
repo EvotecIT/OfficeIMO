@@ -110,7 +110,7 @@ public partial class Word {
         options.RegisterNamedFontFamily(new PdfEmbeddedFontFamily("Body Face", font));
         return document.ToPdf(new WordPdfExportOptions {
             IncludePageNumbers = false, ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic(), PdfOptions = options
-        }).ToBytes(new PdfSaveOptions { AllowLoss = true });
+        }).ToBytes(new PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
     }
 
     private static DocumentFormat.OpenXml.Wordprocessing.RunFonts InlineLineBoxFont() =>
