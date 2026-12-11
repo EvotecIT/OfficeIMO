@@ -194,10 +194,12 @@ namespace OfficeIMO.Access {
             if (report.Status != AccessOperationStatus.Supported) throw new AccessOperationNotSupportedException(report);
             options ??= new AccessSaveOptions(); ValidateSourceIdentity(cancellationToken);
             OfficeFileCommit.ConflictPolicy conflict = replaceAssociatedFile ? OfficeFileCommit.ConflictPolicy.Replace : OfficeFileCommit.ForSave(options.FileConflict, nameof(options.FileConflict));
+            using var destination = LockOfflineDestination(path, conflict);
             if (conversion != null) {
                 using var input = LockOfflineSource(false, cancellationToken, converting: true);
                 OfficeFileCommit.WriteAtomically(path, output => {
                     conversion.Write(output, cancellationToken);
+                    EnsureOfflineAccessSource(path);
                     if (input != null) ValidateOfflineSource(_path!, input, cancellationToken);
                 }, cancellationToken, conflict);
                 return CompletedSave(report, path, timer.Elapsed);
@@ -211,6 +213,7 @@ namespace OfficeIMO.Access {
             using FileStream? source = LockOfflineSource(replacingSource, cancellationToken);
             void WriteChecked(Stream stream, CancellationToken token) {
                 WriteNative(stream, token);
+                EnsureOfflineAccessSource(path);
                 if (source != null) ValidateOfflineSource(_path!, source, token);
             }
             if (replacingSource) {
@@ -277,6 +280,7 @@ namespace OfficeIMO.Access {
                 using var hashing = new Sha256WriteStream(target);
                 WriteNative(hashing, cancellationToken);
                 written = hashing.Complete();
+                EnsureOfflineAccessSource(path);
             }
             bool associated = _path != null && SameSourcePath(path, _path);
             string? committed = associated ? _createdCommitSha256 : null;

@@ -132,6 +132,7 @@ namespace OfficeIMO.Access {
             EnsureMutationAllowed(modeledOnly: building == null || !_newTables.Contains(building));
         private void EnsureMutationAllowed(bool modeledOnly = false) {
             EnsureNotDisposed();
+            EnsureNotReadingEdits();
             if (AccessMode == DocumentAccessMode.ReadOnly) throw new InvalidOperationException("This Access document is read-only.");
             if (modeledOnly && CatalogStatus != AccessCatalogStatus.Modeled) throw new NotSupportedException("Native table and schema editing is not qualified. Use the explicit qualified application editing APIs.");
             if (_readers != 0) throw new InvalidOperationException("Close Access data readers before modifying the document.");
@@ -157,6 +158,7 @@ namespace OfficeIMO.Access {
             return _update = new AccessUpdateScope(this, Revision);
         }
         internal void FinishUpdate(AccessUpdateScope scope, long revision, bool commit, CancellationToken cancellationToken = default) {
+            EnsureNotReadingEdits();
             if (_update != scope) throw new InvalidOperationException("This Access update scope is no longer active.");
             if (commit) {
                 cancellationToken.ThrowIfCancellationRequested();

@@ -261,6 +261,51 @@ namespace OfficeIMO.Access.Tests {
         }
 
         [Fact]
+        public void ARowIteratorCannotCommitTheCallersUpdateOrLeavePendingChangesBehind() {
+            using var files = new EditFixture(AccessFileFormat.Accdb, ".accdb");
+            using var document = AccessDocument.Load(files.Source);
+            var table = document.Tables["Items"];
+            using (var update = document.BeginUpdate()) {
+                IEnumerable<AccessRowEdit> Reentrant() {
+                    yield return AccessRowEdit.Delete(1);
+                    update.Commit();
+                }
+                Assert.Throws<InvalidOperationException>(() => table.EditRows(Reentrant()));
+                table.EditRows(new[] { AccessRowEdit.Delete(2) });
+                update.Commit();
+            }
+            document.Save(files.Destination);
+            using var reopened = AccessDocument.Load(files.Destination);
+            using var reader = reopened.Tables["Items"].OpenDataReader();
+            var keys = new List<int>();
+            while (reader.Read()) keys.Add(reader.GetInt32(0));
+            Assert.Equal(new[] { 1, 3 }, keys.OrderBy(key => key));
+        }
+
+        [Theory]
+        [InlineData(AccessFileFormat.Mdb, ".mdb", ".ldb")]
+        [InlineData(AccessFileFormat.Accdb, ".accdb", ".laccdb")]
+        public void ReplaceDoesNotOverrideTheDestinationDatabaseLock(AccessFileFormat format, string extension, string lockExtension) {
+            using var files = new EditFixture(format, extension);
+            using var document = AccessDocument.Load(files.Source);
+            document.Tables["Items"].EditRows(new[] { AccessRowEdit.Delete(1) });
+            var old = File.ReadAllBytes(files.Source);
+            File.WriteAllBytes(files.Destination, old);
+            string sidecar = Path.ChangeExtension(files.Destination, lockExtension);
+            File.WriteAllText(sidecar, "open");
+            var save = new AccessSaveOptions { FileConflict = OfficeFileConflictPolicy.Replace };
+            Assert.Throws<IOException>(() => document.Save(files.Destination, save));
+            Assert.Equal(old, File.ReadAllBytes(files.Destination));
+            File.Delete(sidecar);
+            using (var active = File.Open(files.Destination, FileMode.Open, FileAccess.ReadWrite, FileShare.ReadWrite | FileShare.Delete))
+                Assert.Throws<IOException>(() => document.Save(files.Destination, save));
+            Assert.Equal(old, File.ReadAllBytes(files.Destination));
+            document.Save(files.Destination, save);
+            using var check = AccessDocument.Load(files.Destination);
+            Assert.Equal(2, check.Tables["Items"].RowCount);
+        }
+
+        [Fact]
         public void EditedCopyRejectsExistingDestinationLockCancellationAndStaleSource() {
             using var files = new EditFixture(AccessFileFormat.Accdb, ".accdb");
             using var document = AccessDocument.Load(files.Source);

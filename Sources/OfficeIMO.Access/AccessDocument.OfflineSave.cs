@@ -18,9 +18,16 @@ namespace OfficeIMO.Access {
             }
         }
 
+        private static FileStream? LockOfflineDestination(string path, OfficeFileCommit.ConflictPolicy conflict) {
+            EnsureOfflineAccessSource(path);
+            if (conflict != OfficeFileCommit.ConflictPolicy.Replace || !File.Exists(path)) return null;
+            // Windows must be able to move the staged file over the old one. Deny writes until then.
+            return new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read | FileShare.Delete);
+        }
+
         private static void EnsureOfflineAccessSource(string path) {
             string sidecar = Path.ChangeExtension(path, Path.GetExtension(path).Equals(".mdb", StringComparison.OrdinalIgnoreCase) ? ".ldb" : ".laccdb");
-            if (File.Exists(sidecar)) throw new IOException("The Access source has a database lock file. Close the database before saving changes.");
+            if (File.Exists(sidecar)) throw new IOException("The Access database has a lock file. Close the database before saving changes.");
         }
 
         private void ValidateOfflineSource(string path, FileStream source, CancellationToken cancellationToken) {

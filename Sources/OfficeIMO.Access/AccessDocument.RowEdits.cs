@@ -2,6 +2,12 @@ namespace OfficeIMO.Access {
     public sealed partial class AccessDocument {
         private readonly Dictionary<AccessTable, Dictionary<int, AccessRowEdit>> _pendingRows = new();
 
+        private bool _readingEdits;
+
+        private void EnsureNotReadingEdits() {
+            if (_readingEdits) throw new InvalidOperationException("Finish enumerating the Access row edits before changing the document or closing the update.");
+        }
+
         internal void EditRows(AccessTable table, IEnumerable<AccessRowEdit> edits, CancellationToken cancellationToken) {
             EnsureMutationAllowed();
             ArgumentNullException.ThrowIfNull(edits);
@@ -15,7 +21,13 @@ namespace OfficeIMO.Access {
                 throw new NotSupportedException("Offline row edits are not qualified for this Access profile.");
 
             using AccessUpdateScope? scope = HasActiveUpdate ? null : BeginUpdate();
-            Dictionary<int, AccessRowEdit> batch = ReadRowEdits(edits, source.MaxRows, cancellationToken);
+            Dictionary<int, AccessRowEdit> batch;
+            _readingEdits = true;
+            try {
+                batch = ReadRowEdits(edits, source.MaxRows, cancellationToken);
+            } finally {
+                _readingEdits = false;
+            }
             if (_pendingRows.TryGetValue(table, out var existing)) {
                 if (batch.Count + (long)existing.Count > source.MaxRows) throw new InvalidDataException("The Access row edit batch exceeds MaxRows.");
                 if (batch.Keys.Any(existing.ContainsKey)) throw new ArgumentException("Specify at most one Access row edit per primary key.", nameof(edits));
