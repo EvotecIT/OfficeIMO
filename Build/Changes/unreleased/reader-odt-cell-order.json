@@ -1,5 +1,6 @@
 {
   "kind": "fixed",
   "packages": ["OfficeIMO.Reader.OpenDocument"],
-  "description": "Reader keeps lists, sections and nested tables in ODT cell reading order and reports nested truncation on the containing table."
+  "description": "Reader keeps lists, sections and nested tables in ODT cell reading order and reports nested truncation on the containing table.",
+  "pr": 4428
 }
