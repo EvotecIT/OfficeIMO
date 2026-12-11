@@ -36,6 +36,7 @@ namespace OfficeIMO.Visio {
         /// </summary>
         /// <param name="id">Identifier of the shape.</param>
         public VisioShape(string id) {
+            Data = new VisioShapeDataDictionary(ShapeData);
             Id = id;
             LineWeight = DefaultLineWeight;
             Angle = 0;
@@ -368,7 +369,7 @@ namespace OfficeIMO.Visio {
         /// <summary>
         /// Arbitrary data associated with the shape.
         /// </summary>
-        public IDictionary<string, string> Data { get; } = new Dictionary<string, string>();
+        public IDictionary<string, string> Data { get; }
 
         /// <summary>
         /// Adds a hyperlink to this shape.
