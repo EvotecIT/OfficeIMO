@@ -47,11 +47,11 @@ namespace OfficeIMO.Word {
 
                             OfficeXmlNode insertedTable = targetTables[tableIndex].Table;
                             // The outer table's text excludes its nested tables.
-                            if (!HasTrackedText(finding) && !HasDescendant(insertedTable, W, "tbl")) break;
+                            if (!HasTrackedText(finding) && (!options.TrackTextFindings || !HasDescendant(insertedTable, W, "tbl"))) break;
                             if (CoveredByOuterTable(insertedTable, insertedTables, inserted: true)) break;
                             // Tracking rows in place keeps nested tables even beside unsupported cell content.
                             if (!IsNestedTable(insertedTable) && (CanRebuildDeletedRows(insertedTable) || HasDescendant(insertedTable, W, "tbl"))) {
-                                TrackInsertedRows(ChildrenW(insertedTable, "tr"), options);
+                                TrackInsertedRows(TableRows(insertedTable), options);
                             } else {
                                 RewriteTableWithTrackedText(insertedTable, trackInserted: true, options);
                             }
@@ -62,7 +62,7 @@ namespace OfficeIMO.Word {
                         break;
                     case WordComparisonChangeKind.Deleted:
                         if (tableIndex < sourceTables.Count) {
-                            if (!HasTrackedText(finding) && !HasDescendant(sourceTables[tableIndex].Table, W, "tbl")) break;
+                            if (!HasTrackedText(finding) && (!options.TrackTextFindings || !HasDescendant(sourceTables[tableIndex].Table, W, "tbl"))) break;
                             string sourceKey = CreateRedlineTableRewriteKey(sourceTables[tableIndex]);
                             // A table of a removed block content control comes back with the control's own content.
                             if (CoveredByOuterTable(sourceTables[tableIndex].Table, deletedSourceTables) ||
@@ -251,9 +251,9 @@ namespace OfficeIMO.Word {
         private static void TrackInsertedRows(IReadOnlyList<OfficeXmlNode> rows, WordComparisonOptions options) {
             foreach (OfficeXmlNode row in rows) {
                 MarkRowRevision(row, "ins", options);
-                foreach (OfficeXmlNode cell in ChildrenW(row, "tc")) {
+                foreach (OfficeXmlNode cell in RowCells(row)) {
                     foreach (OfficeXmlNode nested in ChildrenW(cell, "tbl")) {
-                        TrackInsertedRows(ChildrenW(nested, "tr"), options);
+                        TrackInsertedRows(TableRows(nested), options);
                     }
                     foreach (OfficeXmlNode paragraph in ChildrenW(cell, "p")) {
                         TrackInsertedParagraph(paragraph, GetParagraphText(paragraph), options);

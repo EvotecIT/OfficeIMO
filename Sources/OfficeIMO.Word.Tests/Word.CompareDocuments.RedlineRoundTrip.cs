@@ -106,6 +106,8 @@ namespace OfficeIMO.Tests {
         [InlineData("control")]
         [InlineData("equation")]
         [InlineData("rows")]
+        [InlineData("linkedSuffix")]
+        [InlineData("insertBox")]
         [InlineData("cells")]
         public void CompareRedlineRestoresTextInDocumentOrder(string scenario) {
             string prefix = Path.Combine(_directoryWithFiles, $"compare_text_order_{scenario}");
@@ -134,9 +136,15 @@ namespace OfficeIMO.Tests {
                     original.AddTextBox("Caption", WordImageTextWrapping.InFrontOfText);
                     edited.AddParagraph("Heading");
                     edited.AddParagraph("Body");
-                } else if (scenario == "control") {
+                } else if (scenario == "insertBox") {
+                    original.AddParagraph();
+                    edited.AddParagraph().AddTextBox("Caption", WordImageTextWrapping.Square);
+                } else if (scenario is "control" or "linkedSuffix") {
                     original.AddParagraph().Edit(p => p.Append(CreateRunContentControl("Date", "date", "May"), new Run(new Text(" deadline"))));
-                    edited.AddParagraph().Edit(p => p.Append(CreateRunContentControl("Date", "date", "June")));
+                    edited.AddParagraph().Edit(p => {
+                        p.Append(CreateRunContentControl("Date", "date", "June"));
+                        if (scenario == "linkedSuffix") p.Append(new Hyperlink(new Run(new Text(" deadline"))) { Anchor = "due" });
+                    });
                 } else {
                     original.AddParagraph("Result");
                     edited.AddParagraph("Result");
@@ -145,6 +153,14 @@ namespace OfficeIMO.Tests {
                 }
                 original.Save();
                 edited.Save();
+            }
+
+            if (scenario == "insertBox") {
+                // A direct DrawingML run, without an alternate-content wrapper.
+                using var package = DocumentFormat.OpenXml.Packaging.WordprocessingDocument.Open(target, true);
+                var alternate = package.MainDocumentPart!.Document.Body!.Descendants<DocumentFormat.OpenXml.AlternateContent>().Single();
+                alternate.InsertBeforeSelf(alternate.Descendants<DocumentFormat.OpenXml.Wordprocessing.Drawing>().Single().CloneNode(true));
+                alternate.Remove();
             }
 
             static string ReadText(string path) {
@@ -207,8 +223,11 @@ namespace OfficeIMO.Tests {
         [InlineData(true, false)]
         [InlineData(false, false)]
         [InlineData(true, false, true)]
-        public void CompareRedlineRoundTripsWholeTableWithNestedContent(bool insert, bool surroundingText, bool customXml = false) {
-            string prefix = Path.Combine(_directoryWithFiles, $"compare_nested_table_{insert}_{surroundingText}_{customXml}");
+        [InlineData(true, false, false, true, true)]
+        [InlineData(true, false, false, false)]
+        [InlineData(false, false, false, false)]
+        public void CompareRedlineRoundTripsWholeTableWithNestedContent(bool insert, bool surroundingText, bool customXml = false, bool trackText = true, bool wrappedRow = false) {
+            string prefix = Path.Combine(_directoryWithFiles, $"compare_nested_table_{insert}_{surroundingText}_{customXml}_{trackText}_{wrappedRow}");
             string plain = prefix + "_plain.docx";
             string nested = prefix + "_nested.docx";
             using (WordDocument document = WordDocument.Create(plain)) {
@@ -218,6 +237,14 @@ namespace OfficeIMO.Tests {
             CreateDocumentWithCellParagraphAndNestedTable(nested, nestedTableFirst: false);
             using (var package = DocumentFormat.OpenXml.Packaging.WordprocessingDocument.Open(nested, true)) {
                 TableCell outer = package.MainDocumentPart!.Document.Body!.Descendants<TableCell>().First();
+                if (wrappedRow) {
+                    // With only table findings enabled, keep the body text identical.
+                    package.MainDocumentPart.Document.Body.PrependChild(new Paragraph(new Run(new Text("Introduction"))));
+                    var row = (TableRow)outer.Parent!;
+                    var wrapper = row.InsertBeforeSelf(new CustomXmlRow { Element = "data" });
+                    row.Remove();
+                    wrapper.Append(row);
+                }
                 if (customXml) outer.PrependChild(new CustomXmlBlock(new Paragraph()) { Element = "extra" });
                 if (surroundingText) outer.Append(new Paragraph(new Run(new Text("After"))));
                 else {
@@ -227,12 +254,17 @@ namespace OfficeIMO.Tests {
             }
 
             string output = prefix + "_output.docx";
-            WordDocumentComparer.Compare(insert ? plain : nested, insert ? nested : plain, output);
+            WordDocumentComparer.Compare(insert ? plain : nested, insert ? nested : plain, output,
+                new WordComparisonOptions {
+                    TrackTextFindings = trackText,
+                    IncludedScopes = wrappedRow ? new System.Collections.Generic.HashSet<WordComparisonScope> { WordComparisonScope.Table } : null
+                });
             foreach (bool accept in new[] { true, false }) {
                 string resolved = ResolveRedline(output, prefix, accept);
                 using var package = DocumentFormat.OpenXml.Packaging.WordprocessingDocument.Open(resolved, false);
                 Body body = package.MainDocumentPart!.Document.Body!;
-                if (insert == accept) {
+                bool expectTarget = accept || !trackText;
+                if (insert == expectTarget) {
                     TableCell cell = body.Elements<Table>().Single().Descendants<TableCell>().First();
                     Assert.Equal("Nested value", cell.Elements<Table>().Single().InnerText);
                     Assert.Equal(surroundingText ? "Cell paragraphNested valueAfter" : "Nested value", cell.InnerText);

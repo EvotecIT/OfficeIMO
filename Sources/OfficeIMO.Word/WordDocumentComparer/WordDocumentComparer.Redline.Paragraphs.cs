@@ -296,7 +296,16 @@ namespace OfficeIMO.Word {
             }
             if (targetHolder != target && source.Parent.Is(W, "body") && GetParagraphText(source).Length == 0 &&
                 GetParagraphText(targetHolder).Length == 0 && HasImageContent(targetHolder)) {
-                if (trackedNodes.Add(targetHolder)) TrackInsertedParagraphContent(targetHolder, options);
+                // The word diff leaves anchored drawings for the picture pass, which has no
+                // picture to track for a text-only shape. Track the run owning this box.
+                OfficeXmlNode run = TopLevelChild(targetHolder, box);
+                if (run.Is(W, "r") && run.Child(W, "drawing").Exists) {
+                    if (trackedNodes.Add(run)) {
+                        WrapUntrackedRuns(targetHolder, "ins", options, options.RevisionDate ?? DateTime.Now, candidate => candidate == run);
+                    }
+                } else if (trackedNodes.Add(targetHolder)) {
+                    TrackInsertedParagraphContent(targetHolder, options);
+                }
                 return true;
             }
             return false;

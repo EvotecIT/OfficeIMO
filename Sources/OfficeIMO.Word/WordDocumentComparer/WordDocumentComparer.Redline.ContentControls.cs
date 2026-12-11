@@ -65,7 +65,7 @@ namespace OfficeIMO.Word {
 
         // The control pass owns the control's value, but not text outside it.
         private static void TrackRemovedRunsBesideControl(OfficeXmlNode source, OfficeXmlNode target, WordComparisonOptions options) {
-            if (source.IsNone || ChildrenW(source, "sdt").Count != 1 || ChildrenW(target, "sdt").Count != 1 || target.Child(W, "r").Exists) return;
+            if (source.IsNone || ChildrenW(source, "sdt").Count != 1 || ChildrenW(target, "sdt").Count != 1) return;
             OfficeXmlNode control = target.Child(W, "sdt");
             List<OfficeXmlNode> children = source.Children().ToList();
             int split = children.IndexOf(source.Child(W, "sdt"));
@@ -74,8 +74,12 @@ namespace OfficeIMO.Word {
                     target.InsertBefore(copy, before);
                 }
             }
-            InsertRemoved(children.Take(split), control);
-            InsertRemoved(children.Skip(split + 1), control.NextSibling);
+            // A hyperlink or another inline wrapper can carry the surviving prefix or suffix.
+            List<OfficeXmlNode> edited = target.Children().ToList();
+            int editedSplit = edited.IndexOf(control);
+            static bool HasRuns(OfficeXmlNode node) => node.Is(W, "r") || HasDescendant(node, W, "r");
+            if (!edited.Take(editedSplit).Any(HasRuns)) InsertRemoved(children.Take(split), control);
+            if (!edited.Skip(editedSplit + 1).Any(HasRuns)) InsertRemoved(children.Skip(split + 1), control.NextSibling);
         }
 
         private static bool TryApplyDeletedContentControlFinding(
