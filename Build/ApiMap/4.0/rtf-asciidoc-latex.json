@@ -105,6 +105,20 @@
         "RtfMarkdownExportOptions.InlineReaderOptions"
       ],
       "replacement": "Removed; RTF to Markdown never parsed Markdown text, so it had no effect."
+    },
+    {
+      "id": "rtf-pdf-options",
+      "title": "RTF to PDF options",
+      "action": "change",
+      "old": [
+        "RtfPdfExportOptions.IncludeHiddenText",
+        "RtfPdfExportOptions.ReadOptions"
+      ],
+      "new": [
+        "RtfPdfExportOptions.Content",
+        "RtfPdfContent"
+      ],
+      "replacement": "The include switches → `Content`, an `RtfPdfContent` flags value (`Default` leaves out hidden text); `IncludeImages` is kept as a flag. `ReadOptions` is removed."
     }
   ]
 }

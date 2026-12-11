@@ -100,6 +100,20 @@
         "HtmlRenderOptions.MaxColumns"
       ],
       "replacement": "- `HtmlRenderOptions`: `PageIndex` and `PageSelection` → `PageSelector`; `FidelityPolicy` → `LossPolicy` (`HtmlRenderFidelityPolicy` is removed); `ProjectSerializedShadowRoots` → `SerializedShadowRoots` (`Auto`, `Enabled`, `Disabled`); `MaxPageCount` → `MaxPages`; `MaxColumnCount` → `MaxColumns`. A null `MediaFeatures` or `UrlPolicy` throws. `ViewportHeight = null` still fits the content.\n- `HtmlPdfExportOptions.ClonePdf` → `Clone`; `FailOnLoss` → `LossPolicy`.\n- `HtmlConversionDocument.ToImage(format, options, pageIndex)` → `ToImage(options)` with `Format` and `PageSelector`."
+    },
+    {
+      "id": "html-pdf-options",
+      "title": "HTML to PDF options",
+      "action": "move",
+      "old": [
+        "HtmlPdfExportOptions.ResourcePolicy",
+        "HtmlPdfExportOptions.FontFamily"
+      ],
+      "new": [
+        "HtmlPdfExportOptions.PdfOptions",
+        "PdfCreateOptions.RegisterNamedFontFamily"
+      ],
+      "replacement": "- `HtmlPdfExportOptions` reads fonts, the resource policy, text fallbacks and shaping from `PdfOptions`; its own `ResourcePolicy` and embedded `FontFamily` are removed. Register an embedded family with `PdfOptions.RegisterNamedFontFamily` and select it with `PdfOptions.FontFamily`.\n- The default resource policy is `PdfResourcePolicy.CreateDefault()`, which lets installed fonts named in the page's CSS be embedded.\n- `PdfHtmlExportOptions` drops its document output forwarders; `MaxOutputCharacters`, `MaxAnnotationMatchWork` and `SharedPageReadingOrder` replace the old names."
     }
   ]
 }

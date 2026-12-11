@@ -89,3 +89,16 @@ Reader projection, or pass `--assets` to extract assets separately.
 - DjVu: `ToImage(imageOptions, renderOptions)` → `ToImage(DjVuImageExportOptions)`; `Background` → `BackgroundColor`; `MaxPixels` → `MaxRasterPixels`; `MaxBytes` → `MaxWorkingBytes`; `ApplyRotation = false` → `Rotation = None`.
 - Bibliography: `CslRenderOptions.RequireNoDataLoss` → `LossPolicy`.
 - The OfficeIMO.Tool `--dpi` and MCP `dpi` inputs keep their names and convert to `Scale = dpi / 96`.
+
+## OpenDocument PDF options
+
+- `OdtPdfExportOptions.PdfOptions` → `WordPdfOptions`, `OdsPdfExportOptions.PdfOptions` → `ExcelPdfOptions`, `OdpPdfExportOptions.PdfOptions` → `PowerPointPdfOptions`; in reverse, `PdfOdtExportOptions.PdfOptions` → `PdfWordOptions`, `PdfOdsExportOptions.PdfOptions` → `PdfExcelOptions`, `PdfOdpExportOptions.PdfOptions` → `PdfPowerPointOptions`.
+- `LossPolicy = Fail` also makes the OpenDocument stage strict, so source loss throws `OdfConversionLossException`.
+- ODG: the ODF `LossPolicy` property and `MaximumPages` are removed; `DateTimeFields` is never null.
+
+## DjVu, Publisher, XPS and invoice PDF options
+
+- DjVu: `MaxPages` and `MaxPdfBytes` are removed; the 512-page limit is gone and the output limit is the shared 1 GiB `MaxOutputBytes`.
+- XPS: `PreserveLogicalStructure` → `PdfOptions.TaggedStructureMode`; `MaximumSvgCharacters` and `MaximumPathCommands` → `MaxSvgCharacters` and `MaxPathCommands`.
+- Invoices: `InvoicePdfLayoutOptions.MaxGeneratedPages` and `MaxOutputBytes` are removed; set limits on `PdfCreateOptions`. Rendering no longer forces multilingual font fallbacks.
+- `PdfEpubOptions`: `OcrLanguage` and `OcrDpi` → `OcrOptions` (`PdfOcrMergeOptions`); `MaximumPages` → `MaxPages`.

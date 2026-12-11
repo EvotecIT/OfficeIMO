@@ -267,6 +267,30 @@
         "WordDocument.GetEstimatedPageCount"
       ],
       "replacement": "Word, and the ODT, RTF, MHTML and XPS exporters that share it:\n\n- `PageIndex`, `PageCount` and `PageSelection` → `PageSelector`.\n- `LayoutOptions = null` throws; `LayoutOptions.FailOnLoss` → `LossPolicy`; a non-strict `LayoutOptions.ChartRendering` → `ChartRendering`.\n- `GetEstimatedImagePageCount` → `GetEstimatedPageCount`; `CreateVisualSnapshots` has one overload.\n- Streaming variants: `ToImages(consumer, options, cancellationToken)` and `ToImagesAsync(asyncConsumer, options, cancellationToken)`.\n- ODT, ODS, ODP, RTF, MHTML and XPS drop their format-first overloads; `XpsPage.ToImage(format, ...)` → `ToImage(options, cancellationToken)`."
+    },
+    {
+      "id": "word-pdf-options",
+      "title": "Word to PDF options",
+      "action": "move",
+      "old": [
+        "WordPdfExportOptions.FontFamily",
+        "WordPdfExportOptions.ResourcePolicy",
+        "WordPdfExportOptions.TextFallbacks",
+        "WordPdfExportOptions.Title",
+        "WordPdfExportOptions.DateTimeFieldUpdateOptions"
+      ],
+      "new": [
+        "WordPdfExportOptions.PdfOptions",
+        "PdfCreateOptions.Metadata",
+        "WordPdfExportOptions.DateTimeFields",
+        "WordPdfExportOptions.CurrentDateTime"
+      ],
+      "replacement": "- `FontFamily`, `ResourcePolicy`, `TextFallbacks`, `Title`, `Author`, `Subject` and `Keywords` → `PdfOptions.FontFamily`, `PdfOptions.ResourcePolicy`, `PdfOptions.TextFallbacks` and `PdfOptions.Metadata`.\n- `PdfOptions` is never null.\n- `DateTimeFieldUpdateOptions` → `DateTimeFields` (`WordDateTimeFieldMode`) and `CurrentDateTime`.",
+      "example": {
+        "language": "csharp",
+        "before": "document.SaveAsPdf(path, new WordPdfExportOptions { FontFamily = \"Arial\", Title = \"Report\" });",
+        "after": "document.SaveAsPdf(path, new WordPdfExportOptions { PdfOptions = { FontFamily = \"Arial\", Metadata = { Title = \"Report\" } } });"
+      }
     }
   ]
 }

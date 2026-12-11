@@ -43,3 +43,10 @@ Set `AutolinkBareMailtoLiteralBeforeSemicolon` instead. The behaviour is unchang
 ## Markdown TOC injection
 
 `MarkdownHtmlExportOptions.InjectTocAtTop`, `InjectTocTitle`, `InjectTocMinLevel`, `InjectTocMaxLevel`, `InjectTocOrdered` and `InjectTocTitleLevel` are removed; no renderer read them. Call `document.TocAtTop(title, min, max, ordered, titleLevel)` before `SaveAsHtml` or `ToHtml`.
+
+## Markdown to PDF options
+
+- `ShowPageNumbers` → `PdfOptions.PageSetup.Footer`; `ApplyDefaultTheme` is removed (set `PdfOptions.Theme`).
+- `UseFrontMatterTheme` → `ThemeFromFrontMatter`, `UseFrontMatterMetadata` → `MetadataFromFrontMatter`, and the first-heading title switch → `TitleFromFirstHeading`.
+- Font, resource, fallback and metadata settings → `PdfOptions`.
+- AsciiDoc, LaTeX, Jupyter and OneNote PDF options use these through `MarkdownOptions`. A notebook still shows `MarkdownOptions.PdfOptions.Metadata.Title` and `Author` above the first cell; `JupyterPdfExportOptions.Title` and `Author` are removed.

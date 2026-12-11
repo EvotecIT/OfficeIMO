@@ -207,6 +207,42 @@
         "OfficeOutputOptions.LossPolicy"
       ],
       "replacement": "- Project: `ProjectReportWorkflow.ToSvg` and `ToPng` → `view.ToImages(new ProjectImageExportOptions { Format = ... })`; `UseQuality(Print)` gives 300 DPI. `RasterOverflowBehavior` defaults to `ReduceScale`.\n- Publisher: `ToSvg`, `PublisherSvgOptions` and `PublisherConversionReport` → `ToImages(new PublisherImageExportOptions { Format = Svg, SvgSizeUnit, SvgResourceIdPrefix })`. SVG roots are pixel-sized by default.\n- DjVu: `ToImage(imageOptions, renderOptions)` → `ToImage(DjVuImageExportOptions)`; `Background` → `BackgroundColor`; `MaxPixels` → `MaxRasterPixels`; `MaxBytes` → `MaxWorkingBytes`; `ApplyRotation = false` → `Rotation = None`.\n- Bibliography: `CslRenderOptions.RequireNoDataLoss` → `LossPolicy`.\n- The OfficeIMO.Tool `--dpi` and MCP `dpi` inputs keep their names and convert to `Scale = dpi / 96`."
+    },
+    {
+      "id": "opendocument-pdf-options",
+      "title": "OpenDocument PDF options",
+      "action": "rename",
+      "old": [
+        "OdtPdfExportOptions.PdfOptions",
+        "OdsPdfExportOptions.PdfOptions",
+        "OdpPdfExportOptions.PdfOptions",
+        "PdfOdtExportOptions.PdfOptions",
+        "OdgPdfExportOptions.MaximumPages"
+      ],
+      "new": [
+        "OdtPdfExportOptions.WordPdfOptions",
+        "OdsPdfExportOptions.ExcelPdfOptions",
+        "OdpPdfExportOptions.PowerPointPdfOptions",
+        "PdfOdtExportOptions.PdfWordOptions"
+      ],
+      "replacement": "- `OdtPdfExportOptions.PdfOptions` → `WordPdfOptions`, `OdsPdfExportOptions.PdfOptions` → `ExcelPdfOptions`, `OdpPdfExportOptions.PdfOptions` → `PowerPointPdfOptions`; in reverse, `PdfOdtExportOptions.PdfOptions` → `PdfWordOptions`, `PdfOdsExportOptions.PdfOptions` → `PdfExcelOptions`, `PdfOdpExportOptions.PdfOptions` → `PdfPowerPointOptions`.\n- `LossPolicy = Fail` also makes the OpenDocument stage strict, so source loss throws `OdfConversionLossException`.\n- ODG: the ODF `LossPolicy` property and `MaximumPages` are removed; `DateTimeFields` is never null."
+    },
+    {
+      "id": "djvu-publisher-xps-invoice-pdf-options",
+      "title": "DjVu, Publisher, XPS and invoice PDF options",
+      "action": "change",
+      "old": [
+        "DjVuPdfExportOptions.MaxPdfBytes",
+        "XpsPdfExportOptions.PreserveLogicalStructure",
+        "XpsPdfExportOptions.MaximumSvgCharacters",
+        "PdfEpubOptions.OcrLanguage"
+      ],
+      "new": [
+        "OfficeOutputOptions.MaxOutputBytes",
+        "XpsPdfExportOptions.MaxSvgCharacters",
+        "PdfEpubOptions.OcrOptions"
+      ],
+      "replacement": "- DjVu: `MaxPages` and `MaxPdfBytes` are removed; the 512-page limit is gone and the output limit is the shared 1 GiB `MaxOutputBytes`.\n- XPS: `PreserveLogicalStructure` → `PdfOptions.TaggedStructureMode`; `MaximumSvgCharacters` and `MaximumPathCommands` → `MaxSvgCharacters` and `MaxPathCommands`.\n- Invoices: `InvoicePdfLayoutOptions.MaxGeneratedPages` and `MaxOutputBytes` are removed; set limits on `PdfCreateOptions`. Rendering no longer forces multilingual font fallbacks.\n- `PdfEpubOptions`: `OcrLanguage` and `OcrDpi` → `OcrOptions` (`PdfOcrMergeOptions`); `MaximumPages` → `MaxPages`."
     }
   ]
 }
