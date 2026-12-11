@@ -169,6 +169,15 @@
       });
       var target = "";
       each(versions, function (version) { if (!version.hidden) target = version.getAttribute("data-upgrade-version"); });
+      // The tab counts every note after the version in use, whatever the other filters show.
+      var tabCount = document.querySelector("[data-upgrade-tab-count]");
+      if (tabCount) {
+        var total = 0;
+        each(versions, function (version) {
+          if (compare(version.getAttribute("data-upgrade-version"), current) > 0) total += version.querySelectorAll(".imo-upgrade-entry").length;
+        });
+        tabCount.textContent = total.toLocaleString("en-US");
+      }
       var label = from.value === "2.0" ? "2.x" : from.value;
       upCount.textContent = (shown === 1 ? "1 change" : shown.toLocaleString("en-US") + " changes") + (shown ? " from " + label + " to " + target : " to apply");
       collapseLong();

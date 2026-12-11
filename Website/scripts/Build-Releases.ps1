@@ -411,7 +411,8 @@ $result = [ordered]@{
         earlier  = [ordered]@{ title = '3.5 and earlier'; url = "$repositoryUrl/Docs/Migration/3.5-and-earlier.md" }
         actions  = @(foreach ($key in $actionLabels.Keys) { if ($key -in $usedActions) { [ordered]@{ id = $key; label = $actionLabels[$key] } } })
         entries  = $allEntries.Count
-        entries_label = $allEntries.Count.ToString('N0', [cultureinfo]::InvariantCulture)
+        # The tab counts the notes for the default view, from the previous release to the newest.
+        entries_label = @($versions[-1].areas | ForEach-Object { $_.entries }).Count.ToString('N0', [cultureinfo]::InvariantCulture)
     }
     packages = $packageNames
     kinds    = @(foreach ($key in $kinds.Keys) { [ordered]@{ id = $key; label = $kinds[$key] } })

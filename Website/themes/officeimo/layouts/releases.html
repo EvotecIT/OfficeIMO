@@ -27,7 +27,7 @@
   {{~ capture tabs_html ~}}
           <nav class="imo-releases-tabs" aria-label="Releases">
             <a href="/changelog/"{{ if !upgrade_view }} aria-current="page"{{ end }} title="{{ r.changes_label }} changes in {{ r.releases.size }} releases">What changed <small>{{ r.changes_label }}</small></a>
-            <a href="/upgrading/"{{ if upgrade_view }} aria-current="page"{{ end }} title="{{ r.upgrade.entries_label }} breaking changes to apply">Upgrade <small>{{ r.upgrade.entries_label }}</small></a>
+            <a href="/upgrading/"{{ if upgrade_view }} aria-current="page"{{ end }} title="Breaking changes to apply">Upgrade <small data-upgrade-tab-count>{{ r.upgrade.entries_label }}</small></a>
           </nav>
   {{~ end ~}}
   <main id="content" class="imo-main imo-main--product imo-releases-page">
@@ -229,7 +229,7 @@
           <div class="imo-release__summary imo-prose">{{ version.intro_html }}</div>
           {{~ for area in version.areas ~}}
           <details class="imo-release__group imo-upgrade-area" id="{{ area.anchor }}" data-upgrade-area open>
-            <summary><span class="imo-release__group-name">{{ area.title }}</span> <span class="imo-upgrade-area__packages">{{ area.packages }}</span> <span class="imo-release__group-count" data-upgrade-area-count>{{ area.count }}</span></summary>
+            <summary><span class="imo-release__group-name">{{ area.title }}</span> {{ if !(area.title | string.contains area.packages) }}<span class="imo-upgrade-area__packages">{{ area.packages }}</span> {{ end }}<span class="imo-release__group-count" data-upgrade-area-count>{{ area.count }}</span></summary>
             {{~ if area.intro_html != "" ~}}
             <div class="imo-upgrade-area__intro imo-prose">{{ area.intro_html }}</div>
             {{~ end ~}}
