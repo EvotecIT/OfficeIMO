@@ -100,7 +100,7 @@ public sealed partial class HtmlRenderingTests {
         Assert.Contains(rendered.NativeDiagnostics, diagnostic => diagnostic.Detail == "background-color=color(from blue srgb r g b)");
         Assert.Throws<HtmlConversionException>(() => HtmlRenderTestDriver.Render(
             html,
-            new HtmlRenderOptions { FidelityPolicy = HtmlRenderFidelityPolicy.FailOnLoss }));
+            new HtmlRenderOptions { LossPolicy = OfficeLossPolicy.Fail }));
         Assert.Contains(HtmlRenderDiagnosticCodes.ColorValueUnsupported, HtmlRenderDiagnosticCodes.All);
         Assert.True(HtmlDiagnosticCatalog.TryGet(HtmlRenderDiagnosticCodes.ColorValueUnsupported, out _));
     }
@@ -116,7 +116,7 @@ public sealed partial class HtmlRenderingTests {
             + "\"></div>";
 
         HtmlRenderDocument rendered = HtmlRenderTestDriver.Render(html, new HtmlRenderOptions {
-            FidelityPolicy = HtmlRenderFidelityPolicy.FailOnLoss,
+            LossPolicy = OfficeLossPolicy.Fail,
             BackgroundColor = OfficeColor.Transparent
         });
         HtmlRenderShape fill = Assert.Single(

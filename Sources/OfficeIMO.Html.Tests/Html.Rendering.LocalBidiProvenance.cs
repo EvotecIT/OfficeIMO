@@ -62,7 +62,7 @@ public sealed partial class HtmlRenderingTests {
         var options = new HtmlPdfExportOptions {
             AllowSystemFontFallback = false,
             ResourcePolicy = PdfCore.PdfResourcePolicy.CreatePortableDeterministic(),
-            FidelityPolicy = HtmlRenderFidelityPolicy.AllowDiagnosedLoss,
+            LossPolicy = OfficeLossPolicy.Report,
             FontFamily = new PdfCore.PdfEmbeddedFontFamily(ManagedTextShapingTestAssets.FamilyName, font)
         };
         options.Fonts.Add(ManagedTextShapingTestAssets.FamilyName, font);

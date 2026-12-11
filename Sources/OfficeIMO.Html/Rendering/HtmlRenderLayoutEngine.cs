@@ -190,7 +190,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
             fontSize,
             _styleResolver.RootFontSize,
             _options.Mode == HtmlRenderMode.Paged ? _activePageGeometry.Width : _options.ViewportWidth,
-            _options.Mode == HtmlRenderMode.Paged ? _activePageGeometry.Height : _options.ViewportHeight ?? 1056D,
+            _options.Mode == HtmlRenderMode.Paged ? _activePageGeometry.Height : _options.ViewportHeight,
             out result, characterAdvance);
 
     private void SetActivePageGeometry(HtmlCssPageGeometry geometry) {
@@ -286,7 +286,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         IElement root = _document.Body ?? _document.DocumentElement ?? throw new InvalidOperationException("The parsed HTML document has no renderable root element.");
         HtmlCssPageGeometry initialGeometry = _options.Mode == HtmlRenderMode.Paged
             ? _pageRules.ResolveGeometry(1, null, _options)
-            : new HtmlCssPageGeometry(_options.ViewportWidth, _options.ViewportHeight ?? 1056D, _options.Margins);
+            : new HtmlCssPageGeometry(_options.ViewportWidth, _options.ViewportHeight, _options.Margins);
         SetActivePageGeometry(initialGeometry);
         double surfaceWidth = initialGeometry.Width;
         double contentWidth = initialGeometry.ContentWidth;
@@ -595,7 +595,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
 
         double height = y + _options.Margins.Bottom;
         if (_options.ClipContinuousSurfaceToViewport) {
-            height = _options.ViewportHeight ?? throw new InvalidOperationException("A bounded viewport requires an explicit height.");
+            height = _options.ViewportHeight;
         } else {
             // A negative margin can move the final flow cursor above an earlier
             // painted tail. Size the full-page surface from that retained paint
@@ -605,11 +605,10 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 height = Math.Max(height, placement.Y
                     + MaximumScrollBottom(placement.Block.Visuals) + _options.Margins.Bottom);
             }
-            if (_options.ViewportHeight.HasValue)
-                height = Math.Max(height, _options.ViewportHeight.Value);
+            height = Math.Max(height, _options.ViewportHeight);
         }
         height = Math.Max(1D, height);
-        double viewportHeight = _options.ViewportHeight ?? height;
+        double viewportHeight = _options.ViewportHeight;
         double rootContainingWidth = Math.Max(1D, viewportWidth - _options.Margins.Left - _options.Margins.Right);
         double rootContainingHeight = Math.Max(1D, viewportHeight - _options.Margins.Top - _options.Margins.Bottom);
         if (!_options.ClipContinuousSurfaceToViewport) {
@@ -958,7 +957,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         List<HtmlRenderVisual> visuals,
         HtmlCssPageGeometry geometry,
         string? pageName) {
-        if (pages.Count >= _options.MaxPageCount) {
+        if (pages.Count >= _options.MaxPages) {
             throw new InvalidOperationException("HTML rendering exceeded the configured maximum page count.");
         }
 

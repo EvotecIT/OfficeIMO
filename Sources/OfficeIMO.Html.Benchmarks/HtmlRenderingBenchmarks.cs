@@ -151,7 +151,7 @@ public class HtmlLongDocumentBenchmarks {
             Mode = HtmlRenderMode.Paged,
             PageSize = OfficePageSizes.Letter,
             Margins = HtmlRenderMargins.All(48D),
-            MaxPageCount = PageCount
+            MaxPages = PageCount
         };
         _pdfOptions = new HtmlPdfExportOptions(_renderOptions) {
             PdfOptions = new OfficeIMO.Pdf.PdfCreateOptions {
@@ -297,7 +297,7 @@ internal static class HtmlBenchmarkCorpus {
         PageSize = new OfficePageSize(global::OfficeIMO.OfficeLength.Inches(5D), global::OfficeIMO.OfficeLength.Inches(4D)),
         Margins = HtmlRenderMargins.All(32D),
         BackgroundColor = OfficeColor.White,
-        FidelityPolicy = HtmlRenderFidelityPolicy.FailOnLoss
+        LossPolicy = OfficeLossPolicy.Fail
     };
 
     internal static string BuildReport(int rowCount, bool includeUnicodeText = false) {

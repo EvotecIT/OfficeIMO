@@ -154,9 +154,9 @@ public sealed partial class HtmlRenderingTests {
             + string.Concat(Enumerable.Range(0, 24).Select(i => "Note" + i.ToString("D2") + "<br>"))
             + "</span></p></section>";
         HtmlDomLimitException error = Assert.Throws<HtmlDomLimitException>(() => HtmlRenderTestDriver.Render(html,
-            new HtmlRenderOptions { Mode = HtmlRenderMode.Paged, HonorCssPageRules = true, MaxColumnCount = 2 }));
+            new HtmlRenderOptions { Mode = HtmlRenderMode.Paged, HonorCssPageRules = true, MaxColumns = 2 }));
         Assert.Equal(HtmlRenderDiagnosticCodes.MultiColumnLimitExceeded, error.Code);
-        Assert.Equal(nameof(HtmlRenderOptions.MaxColumnCount), error.LimitSource);
+        Assert.Equal(nameof(HtmlRenderOptions.MaxColumns), error.LimitSource);
     }
 
     [Theory]

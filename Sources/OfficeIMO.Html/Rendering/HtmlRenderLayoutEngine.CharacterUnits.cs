@@ -20,6 +20,6 @@ internal sealed partial class HtmlRenderLayoutEngine {
     private bool TryResolveLength(string? value, double reference, HtmlRenderBoxStyle style, out double result) =>
         HtmlRenderCssValues.TryLength(value, reference, style.Font.Size, _styleResolver.RootFontSize,
             _options.Mode == HtmlRenderMode.Paged ? _activePageGeometry.Width : _options.ViewportWidth,
-            _options.Mode == HtmlRenderMode.Paged ? _activePageGeometry.Height : _options.ViewportHeight ?? 1056D,
+            _options.Mode == HtmlRenderMode.Paged ? _activePageGeometry.Height : _options.ViewportHeight,
             style.ContainerUnitWidth ?? double.NaN, style.ContainerUnitHeight ?? double.NaN, out result, style.CharacterAdvance);
 }

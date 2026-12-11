@@ -51,14 +51,14 @@ public static partial class EpubImageExportExtensions {
             throw new NotSupportedException("Fixed-layout inspection requires an XHTML spine chapter declared pre-paginated.");
         if (chapter.Encryption?.RequiresDecryption == true || string.IsNullOrWhiteSpace(chapter.Html))
             throw new NotSupportedException("Fixed-layout inspection requires retained, decrypted chapter XHTML; text fallback cannot establish geometry.");
-        EpubImageExportOptions effective = options?.CloneEpub() ?? new EpubImageExportOptions();
+        EpubImageExportOptions effective = options?.Clone() ?? new EpubImageExportOptions();
         effective.Validate();
         (double width, double height) = ReadInspectionViewport(chapter.Html!, effective.MaxInputCharacters);
         if (width > effective.MaxSurfaceWidth || height > effective.MaxSurfaceHeight)
             throw new InvalidDataException("The declared viewport exceeds the configured render surface limit.");
         effective.Mode = HtmlRenderMode.Continuous;
         effective.ViewportWidth = width; effective.ViewportHeight = height; effective.Margins = HtmlRenderMargins.All(0D);
-        EpubChapterRenderPreparation preparation = PrepareChapter(chapter, effective, new EpubChapterResources(source, cancellationToken), cancellationToken);
+        EpubChapterRenderPreparation preparation = PrepareChapter(chapter, effective, new EpubChapterResources(source, cancellationToken), false, cancellationToken);
         HtmlRenderDocument rendering = HtmlRenderEngine.RenderForRegionInspection(preparation.Document, preparation.Options, regionIds, cancellationToken);
         HtmlRenderPage page = rendering.Pages.Single();
         OfficeDrawingQualityReport quality = page.InspectCanvasBounds(width, height, effective.MaxSurfaceWidth,

@@ -670,7 +670,7 @@ public sealed partial class HtmlRenderingTests {
             Mode = HtmlRenderMode.Continuous,
             ViewportWidth = 220D,
             Margins = HtmlRenderMargins.All(0D),
-            FidelityPolicy = HtmlRenderFidelityPolicy.FailOnLoss
+            LossPolicy = OfficeLossPolicy.Fail
         }));
     }
 

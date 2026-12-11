@@ -31,7 +31,7 @@ public sealed partial class HtmlRenderingTests {
         Assert.Equal(0, output.Length);
         await Assert.ThrowsAsync<OfficeImageExportPolicyException>(() => document.ToImageAsync(format, options));
         options.Policy.FailOnLoss = false;
-        options.FidelityPolicy = HtmlRenderFidelityPolicy.FailOnLoss;
+        options.LossPolicy = OfficeLossPolicy.Fail;
         Assert.Throws<HtmlConversionException>(() => document.ToImage(format, options));
     }
 
@@ -55,7 +55,7 @@ public sealed partial class HtmlRenderingTests {
         HtmlConversionDocument document = HtmlConversionDocument.Parse("<table></table><div style='width:20px;height:20px;background:red'></div>");
         var options = new HtmlRenderOptions { ViewportWidth = 64D, Margins = HtmlRenderMargins.All(0D) };
         options.Policy.FailOnLoss = true;
-        options.FidelityPolicy = HtmlRenderFidelityPolicy.FailOnLoss;
+        options.LossPolicy = OfficeLossPolicy.Fail;
         OfficeImageExportResult result = document.ToImage(OfficeImageExportFormat.Png, options);
         Assert.Contains(result.Diagnostics, diagnostic => diagnostic.Code == HtmlRenderDiagnosticCodes.EmptyTable);
         Assert.All(result.Diagnostics, diagnostic => Assert.Equal(OfficeConversionLossKind.None, diagnostic.LossKind));

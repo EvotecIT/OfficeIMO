@@ -82,7 +82,7 @@ public sealed class MhtmlDocumentTests {
 
         string ordinary = PdfCore.PdfReadDocument.Open(document.ToPdf().ToBytes()).ExtractText();
         string projected = PdfCore.PdfReadDocument.Open((document.ToPdf(new HtmlPdfExportOptions {
-            ProjectSerializedShadowRoots = true
+            SerializedShadowRoots = HtmlSerializedShadowRoots.Enabled
         })).ToBytes()).ExtractText();
 
         Assert.Contains("VisibleLight", ordinary, StringComparison.Ordinal);
@@ -96,7 +96,7 @@ public sealed class MhtmlDocumentTests {
         var archive = new MhtmlDocument("<sample-card><template shadowmode='open'><p>HiddenSnapshot</p></template>VisibleLight</sample-card>");
 
         var result = await archive.ToPdfAsync(new HtmlPdfExportOptions {
-            ProjectSerializedShadowRoots = false
+            SerializedShadowRoots = HtmlSerializedShadowRoots.Disabled
         });
         string text = PdfCore.PdfReadDocument.Open(result.Value.ToBytes()).ExtractText();
 

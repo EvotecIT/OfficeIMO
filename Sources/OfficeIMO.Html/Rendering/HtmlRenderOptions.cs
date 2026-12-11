@@ -5,22 +5,21 @@ namespace OfficeIMO.Html;
 /// <summary>
 /// Shared layout and safety options used by HTML image and PDF rendering.
 /// </summary>
+/// <remarks>
+/// Lengths are CSS pixels, so <see cref="OfficeImageExportOptions.Scale"/> 1 renders one CSS pixel as one output pixel
+/// (96 DPI). Surfaces are selected with <see cref="OfficeImageExportOptions.PageSelector"/>.
+/// </remarks>
 [PowerForge.Fluent.Fluent]
 public partial class HtmlRenderOptions : OfficeImageExportOptions {
-    /// <summary>Zero-based page used by single-image conversion and saving operations.</summary>
-    public int PageIndex { get; set; }
-
-    /// <summary>
-    /// Caller-ordered one-based page numbers within the retained surfaces for batch image export.
-    /// Null exports all retained surfaces. Single-image operations use their selected page instead.
-    /// This does not change HTML layout, PDF output, or the request's page set.
-    /// </summary>
-    public IReadOnlyList<int>? PageSelection { get; set; }
-
     private readonly List<string> _additionalStylesheets = new List<string>();
+    private HtmlRenderMediaFeatures _mediaFeatures = new HtmlRenderMediaFeatures();
+    private HtmlUrlPolicy _urlPolicy = HtmlUrlPolicy.CreateOfficeIMOProfile();
 
     /// <summary>CSS reference pixel density used for physical page conversion.</summary>
     public const double CssPixelsPerInch = 96D;
+
+    /// <summary>Default for <see cref="ViewportHeight"/>: 1056 CSS pixels, the height of a US Letter page at 96 DPI.</summary>
+    public const double DefaultViewportHeight = 1056D;
 
     /// <summary>Creates the default paged print configuration. Select <see cref="HtmlRenderMode.Continuous"/> for an unpaginated screenshot.</summary>
     public HtmlRenderOptions() {
@@ -39,23 +38,21 @@ public partial class HtmlRenderOptions : OfficeImageExportOptions {
     public HtmlRenderMode Mode { get; set; } = HtmlRenderMode.Paged;
 
     /// <summary>
-    /// Determines whether diagnosed approximations, omissions, or failures may be returned.
-    /// Strict rendering rejects every warning or error after collecting the complete diagnostic report.
+    /// Whether Chromium MHTML <c>template shadowmode</c> snapshots are projected into static render content.
+    /// <see cref="HtmlSerializedShadowRoots.Auto"/> projects them for MHTML sources and leaves ordinary HTML unchanged.
+    /// Projection is a diagnosed approximation of shadow DOM composition, not a live shadow tree.
     /// </summary>
-    public HtmlRenderFidelityPolicy FidelityPolicy { get; set; } = HtmlRenderFidelityPolicy.AllowDiagnosedLoss;
-
-    /// <summary>
-    /// Projects Chromium MHTML <c>template shadowmode</c> snapshots into static render content.
-    /// Null uses the source-format default (enabled for MHTML, disabled for ordinary HTML).
-    /// This is a diagnosed approximation of shadow DOM composition, not a live shadow tree.
-    /// </summary>
-    public bool? ProjectSerializedShadowRoots { get; set; }
+    public HtmlSerializedShadowRoots SerializedShadowRoots { get; set; }
 
     /// <summary>Viewport width for continuous rendering and print-fit media selection, in CSS pixels.</summary>
     public double ViewportWidth { get; set; } = 816D;
 
-    /// <summary>Optional minimum continuous-surface height, in CSS pixels.</summary>
-    public double? ViewportHeight { get; set; }
+    /// <summary>
+    /// Viewport height for continuous rendering, in CSS pixels. It resolves viewport units, height media queries and the initial
+    /// containing block. Like a full-page browser capture, a continuous surface is at least this tall and grows with longer content;
+    /// a viewport surface is exactly this tall. Defaults to <see cref="DefaultViewportHeight"/>.
+    /// </summary>
+    public double ViewportHeight { get; set; } = DefaultViewportHeight;
 
     /// <summary>Physical page size used by paged rendering.</summary>
     public OfficePageSize PageSize { get; set; }
@@ -134,7 +131,10 @@ public partial class HtmlRenderOptions : OfficeImageExportOptions {
     }
 
     /// <summary>Deterministic device and user-preference values exposed to CSS media queries.</summary>
-    public HtmlRenderMediaFeatures MediaFeatures { get; set; } = new HtmlRenderMediaFeatures();
+    public HtmlRenderMediaFeatures MediaFeatures {
+        get => _mediaFeatures;
+        set => _mediaFeatures = value ?? throw new ArgumentNullException(nameof(value));
+    }
 
     /// <summary>
     /// Caller-provided author stylesheets appended after document stylesheets.
@@ -146,7 +146,10 @@ public partial class HtmlRenderOptions : OfficeImageExportOptions {
     public Uri? BaseUri { get; set; }
 
     /// <summary>URL policy applied before links or resources enter the rendered result.</summary>
-    public HtmlUrlPolicy UrlPolicy { get; set; } = HtmlUrlPolicy.CreateOfficeIMOProfile();
+    public HtmlUrlPolicy UrlPolicy {
+        get => _urlPolicy;
+        set => _urlPolicy = value ?? throw new ArgumentNullException(nameof(value));
+    }
 
     /// <summary>
     /// Optional separate policy for images, stylesheets, fonts, and other render resources.
@@ -195,8 +198,8 @@ public partial class HtmlRenderOptions : OfficeImageExportOptions {
     /// <summary>Maximum height of any generated image surface in output pixels.</summary>
     public int MaxSurfaceHeight { get; set; } = 32768;
 
-    /// <summary>Maximum page count accepted from one paged render operation.</summary>
-    public int MaxPageCount { get; set; } = 1000;
+    /// <summary>Maximum pages laid out by one paged render operation.</summary>
+    public int MaxPages { get; set; } = 1000;
 
     /// <summary>Maximum visual nodes materialized while slicing or composing retained surfaces.</summary>
     public int MaxProjectedVisuals { get; set; } = 1_000_000;
@@ -261,7 +264,7 @@ public partial class HtmlRenderOptions : OfficeImageExportOptions {
     public int MaxGridTracks { get; set; } = 256;
 
     /// <summary>Maximum generated columns accepted in one multi-column formatting context.</summary>
-    public int MaxColumnCount { get; set; } = 64;
+    public int MaxColumns { get; set; } = 64;
 
     /// <summary>Maximum rows accepted in one rendered HTML table.</summary>
     public int MaxTableRows { get; set; } = 4_096;
@@ -291,15 +294,18 @@ public partial class HtmlRenderOptions : OfficeImageExportOptions {
     /// <summary>Gets the paged surface height in CSS pixels.</summary>
     public double PageHeight => PageSize.Height.ToInches() * CssPixelsPerInch;
 
-    /// <summary>Creates an independent options snapshot.</summary>
-    public virtual HtmlRenderOptions Clone() => CopyTo(new HtmlRenderOptions());
+    /// <summary>Creates an independent copy of these settings, including nested options. Values are validated when a render uses them.</summary>
+    public new HtmlRenderOptions Clone() => (HtmlRenderOptions)CloneCore();
 
-    /// <summary>Copies shared layout and resource settings into a target-specific options instance.</summary>
+    /// <inheritdoc />
+    protected override OfficeOutputOptions CloneCore() => CopyTo(new HtmlRenderOptions());
+
+    /// <summary>Copies shared layout and resource settings into a target-specific options instance. Derived clones call this.</summary>
     protected internal T CopyTo<T>(T target) where T : HtmlRenderOptions {
+        ArgumentNullException.ThrowIfNull(target);
         CopyImageExportOptionsTo(target);
         target.Mode = Mode;
-        target.FidelityPolicy = FidelityPolicy;
-        target.ProjectSerializedShadowRoots = ProjectSerializedShadowRoots;
+        target.SerializedShadowRoots = SerializedShadowRoots;
         target.ViewportWidth = ViewportWidth;
         target.ViewportHeight = ViewportHeight;
         target.PageSize = PageSize;
@@ -317,11 +323,11 @@ public partial class HtmlRenderOptions : OfficeImageExportOptions {
         target.UsesBrowserBodyMargin = UsesBrowserBodyMargin;
         target.ContainerInlineSizes = ContainerInlineSizes;
         target.TextHyphenationCallback = TextHyphenationCallback;
-        target.MediaFeatures = (MediaFeatures ?? new HtmlRenderMediaFeatures()).Clone();
+        target.MediaFeatures = MediaFeatures.Clone();
         target._additionalStylesheets.Clear();
         target._additionalStylesheets.AddRange(_additionalStylesheets);
         target.BaseUri = BaseUri;
-        target.UrlPolicy = (UrlPolicy ?? HtmlUrlPolicy.CreateOfficeIMOProfile()).Clone();
+        target.UrlPolicy = UrlPolicy.Clone();
         target.ResourceUrlPolicy = ResourceUrlPolicy?.Clone();
         target.ResourceResolver = ResourceResolver;
         target.SynchronousResourceResolver = SynchronousResourceResolver;
@@ -335,9 +341,7 @@ public partial class HtmlRenderOptions : OfficeImageExportOptions {
         target.MaxStylesheetImportDepth = MaxStylesheetImportDepth;
         target.MaxSurfaceWidth = MaxSurfaceWidth;
         target.MaxSurfaceHeight = MaxSurfaceHeight;
-        target.MaxPageCount = MaxPageCount;
-        target.PageIndex = PageIndex;
-        target.PageSelection = PageSelection?.ToArray();
+        target.MaxPages = MaxPages;
         target.MaxProjectedVisuals = MaxProjectedVisuals;
         target.MaxLayoutDepth = MaxLayoutDepth;
         target.MaxInputCharacters = MaxInputCharacters;
@@ -355,7 +359,7 @@ public partial class HtmlRenderOptions : OfficeImageExportOptions {
         target.MaxGradientStops = MaxGradientStops;
         target.ConicGradientQualitySegments = ConicGradientQualitySegments;
         target.MaxGridTracks = MaxGridTracks;
-        target.MaxColumnCount = MaxColumnCount;
+        target.MaxColumns = MaxColumns;
         target.MaxTableRows = MaxTableRows;
         target.MaxTableColumns = MaxTableColumns;
         target.MaxCollapsedTableBorderSegments = MaxCollapsedTableBorderSegments;
@@ -385,8 +389,7 @@ public partial class HtmlRenderOptions : OfficeImageExportOptions {
         return target;
     }
 
-    internal HtmlUrlPolicy GetResourceUrlPolicy() =>
-        ResourceUrlPolicy ?? UrlPolicy ?? HtmlUrlPolicy.CreateOfficeIMOProfile();
+    internal HtmlUrlPolicy GetResourceUrlPolicy() => ResourceUrlPolicy ?? UrlPolicy;
 
     internal int? ResponsiveImageCandidateLimit { get; set; }
 
@@ -413,10 +416,9 @@ public partial class HtmlRenderOptions : OfficeImageExportOptions {
         ?? (Mode == HtmlRenderMode.Paged ? PageWidth : ViewportWidth);
 
     internal double CssMediaHeight => CssMediaHeightOverride
-        ?? (Mode == HtmlRenderMode.Paged ? PageHeight : ViewportHeight ?? 1056D);
+        ?? (Mode == HtmlRenderMode.Paged ? PageHeight : ViewportHeight);
 
-    // A viewport is a bounded continuous layout surface. Legacy ViewportHeight remains a
-    // minimum height so existing full-page output does not become clipped.
+    // A viewport is a bounded continuous layout surface of exactly ViewportWidth x ViewportHeight.
     internal bool ClipContinuousSurfaceToViewport { get; set; }
 
     internal int PageNumberOffset { get; set; }
@@ -449,11 +451,12 @@ public partial class HtmlRenderOptions : OfficeImageExportOptions {
     // Native adapters share their operation admission budget with pre-projection image transformations.
     internal HtmlImportBudget? ImageNormalizationBudget { get; set; }
 
-    internal void Validate() {
-        ValidateImageExportOptions();
-        if (FidelityPolicy != HtmlRenderFidelityPolicy.AllowDiagnosedLoss
-            && FidelityPolicy != HtmlRenderFidelityPolicy.FailOnLoss) {
-            throw new ArgumentOutOfRangeException(nameof(FidelityPolicy));
+    /// <inheritdoc />
+    protected override void ValidateCore() {
+        base.ValidateCore();
+        if (!Enum.IsDefined(typeof(HtmlRenderMode), Mode)) throw new ArgumentOutOfRangeException(nameof(Mode));
+        if (!Enum.IsDefined(typeof(HtmlSerializedShadowRoots), SerializedShadowRoots)) {
+            throw new ArgumentOutOfRangeException(nameof(SerializedShadowRoots));
         }
         if (CssMediaContextOverride.HasValue
             && CssMediaContextOverride.Value != HtmlCssMediaContext.Screen
@@ -465,16 +468,14 @@ public partial class HtmlRenderOptions : OfficeImageExportOptions {
         if (CssMediaHeightOverride.HasValue) ValidatePositive(CssMediaHeightOverride.Value, nameof(CssMediaHeightOverride));
         if (PrintFitContentWidth.HasValue) ValidatePositive(PrintFitContentWidth.Value, nameof(PrintFitContentWidth));
         if (PrintFitScale.HasValue) ValidatePositive(PrintFitScale.Value, nameof(PrintFitScale));
-        if (ViewportHeight.HasValue) {
-            ValidatePositive(ViewportHeight.Value, nameof(ViewportHeight));
-        }
+        ValidatePositive(ViewportHeight, nameof(ViewportHeight));
 
         ValidatePositive(DefaultFontSize, nameof(DefaultFontSize));
         ValidatePositive(DefaultLineHeight, nameof(DefaultLineHeight));
         if (!Enum.IsDefined(typeof(HtmlRenderUserAgentStyleMode), UserAgentStyles)) {
             throw new ArgumentOutOfRangeException(nameof(UserAgentStyles));
         }
-        (MediaFeatures ?? throw new ArgumentNullException(nameof(MediaFeatures))).Validate();
+        MediaFeatures.Validate();
         ArgumentException.ThrowIfNullOrWhiteSpace(DefaultFontFamily);
 
         if (MaxSurfaceWidth <= 0) {
@@ -485,8 +486,8 @@ public partial class HtmlRenderOptions : OfficeImageExportOptions {
             throw new ArgumentOutOfRangeException(nameof(MaxSurfaceHeight), "Maximum surface height must be positive.");
         }
 
-        if (MaxPageCount <= 0) {
-            throw new ArgumentOutOfRangeException(nameof(MaxPageCount), "Maximum page count must be positive.");
+        if (MaxPages <= 0) {
+            throw new ArgumentOutOfRangeException(nameof(MaxPages), "Maximum page count must be positive.");
         }
 
         if (MaxProjectedVisuals <= 0) {
@@ -547,8 +548,8 @@ public partial class HtmlRenderOptions : OfficeImageExportOptions {
         if (MaxGridTracks <= 0) {
             throw new ArgumentOutOfRangeException(nameof(MaxGridTracks), "Maximum grid track count must be positive.");
         }
-        if (MaxColumnCount <= 0) {
-            throw new ArgumentOutOfRangeException(nameof(MaxColumnCount), "Maximum multi-column count must be positive.");
+        if (MaxColumns <= 0) {
+            throw new ArgumentOutOfRangeException(nameof(MaxColumns), "Maximum multi-column count must be positive.");
         }
         if (MaxTableRows <= 0) {
             throw new ArgumentOutOfRangeException(nameof(MaxTableRows), "Maximum table row count must be positive.");
@@ -595,7 +596,7 @@ public partial class HtmlRenderOptions : OfficeImageExportOptions {
         }
 
         double surfaceWidth = Mode == HtmlRenderMode.Paged ? PageWidth : ViewportWidth;
-        double surfaceHeight = Mode == HtmlRenderMode.Paged ? PageHeight : ViewportHeight ?? 1D;
+        double surfaceHeight = Mode == HtmlRenderMode.Paged ? PageHeight : ViewportHeight;
         if (Margins.Left + Margins.Right >= surfaceWidth || Margins.Top + Margins.Bottom >= surfaceHeight && Mode == HtmlRenderMode.Paged) {
             throw new ArgumentException("Render margins must leave a positive content area.", nameof(Margins));
         }

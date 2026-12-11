@@ -83,7 +83,7 @@ public sealed partial class HtmlRenderingTests {
             + "<div><p style='break-after:" + side + "'>ONE</p><p style='page:other'>TWO</p></div>");
         foreach (HtmlRenderIntentProfile profile in new[] { HtmlRenderIntentProfile.PrintPaged, HtmlRenderIntentProfile.ScreenMediaPaged }) {
             HtmlRenderOptions options = ColumnPageBandOptions();
-            options.MaxPageCount = 2;
+            options.MaxPages = 2;
             HtmlRenderDocument Render() => HtmlRenderEngine.Execute(HtmlConversionDocument.Parse(html),
                 HtmlRenderRequest.Create(profile, HtmlRenderEncoder.DisplayList, options)).Document;
             if (exceedsLimit) {

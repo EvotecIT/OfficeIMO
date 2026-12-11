@@ -23,7 +23,7 @@ OfficeConversionReport pages = message.SaveAsImages("message-pages", imageOption
 
 The renderer consumes `OfficeIMO.Email.Html` for the same body selection, untrusted sanitization, remote-resource policy, and CID/Content-Location resolution used by Reader. It can convert an RTF body when HTML is absent and safely encodes plain text as the final fallback. Rendering limits, page selection, and diagnostics come from the shared HTML renderer.
 
-`EmailImageExportOptions` also limits inline MIME resources before rendering. `MaxInlineResourceCount` defaults to 128, while `MaxResourceBytes` and `MaxTotalInlineResourceBytes` bound individual and aggregate resource reads.
+Inline MIME resources use the renderer's resource limits: `MaxResourceCount`, `MaxResourceBytes` and `MaxTotalResourceBytes` bound the number, individual size and total size of resource reads. Network references in the body are kept only when `ResourceResolver` is set, and only those `ResourceUrlPolicy` admits reach it.
 
 Keeping this capability separate prevents MIME-only applications from acquiring AngleSharp, CSS layout, and the RTF bridge.
 
@@ -46,7 +46,7 @@ OfficeConversionReport report = await message.SaveAsPdfAsync(pdf, new EmailPdfEx
 
 `EmailPdfExportOptions.Pdf` carries the page, font, resource and PDF settings of the HTML renderer. Body projection findings, such as an RTF-only body, are reported with the rendering findings; `Pdf.FailOnLoss` rejects them before output is written. `OfficeConverter` uses this renderer for the `email-pdf` route.
 
-`SaveAsImages(folder, options)` and its async form return `OfficeConversionReport`. The options carry the output format, selection, deadlines, resource limits and file conflict policy. Use the `ToImages` consumer overloads to process each image with its sequence metadata and diagnostics.
+`SaveAsImages(folder, options)` and its async form return `OfficeConversionReport`. The options carry the output format, page selection (`PageSelector`), deadlines, resource limits and file conflict policy. Use the `ToImages` consumer overloads to process each image with its sequence metadata and diagnostics.
 
 <!-- officeimo-operation-catalog:start -->
 ## Generated capability summary

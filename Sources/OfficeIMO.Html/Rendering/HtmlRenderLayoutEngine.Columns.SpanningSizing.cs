@@ -55,7 +55,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         int pageAdvance = 0;
         if (remaining <= 0.0001D) {
             double pages = 1D + Math.Floor(Math.Max(0D, -remaining) / ownerContext.PageHeight);
-            if (pages > _options.MaxPageCount - ownerContext.PageNumber)
+            if (pages > _options.MaxPages - ownerContext.PageNumber)
                 throw new InvalidOperationException("HTML rendering exceeded the configured maximum page count.");
             pageAdvance = (int)pages;
             remaining += pageAdvance * ownerContext.PageHeight;

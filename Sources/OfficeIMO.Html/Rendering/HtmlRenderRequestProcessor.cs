@@ -75,9 +75,9 @@ internal static class HtmlRenderRequestProcessor {
         double height = options.PageHeight;
         ValidateSurface(width, height, options);
         int pageCount = Math.Max(1, checked((int)Math.Ceiling(source.Height / height)));
-        if (pageCount > options.MaxPageCount) {
+        if (pageCount > options.MaxPages) {
             throw new InvalidOperationException(
-                $"Fixed-canvas slicing produced {pageCount} pages, exceeding MaxPageCount {options.MaxPageCount}.");
+                $"Fixed-canvas slicing produced {pageCount} pages, exceeding MaxPages {options.MaxPages}.");
         }
 
         IReadOnlyList<int> selectedIndices = pageSet.SelectIndices(pageCount);

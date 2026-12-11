@@ -22,7 +22,7 @@ public sealed partial class HtmlRenderingTests {
         var options = TableGeometryOptions();
         options.Fonts.Add("Arial", OfficeIMO.TestAssets.ManagedTextShapingTestAssets.CreateFontWithDistinctGlyphs('T', 'e', 'x', 't'));
         options.Fonts.Add("Arial", OfficeIMO.TestAssets.ManagedTextShapingTestAssets.CreateFontWithDistinctGlyphs(Enumerable.Range(32, 95).ToArray()));
-        options.FidelityPolicy = HtmlRenderFidelityPolicy.FailOnLoss;
+        options.LossPolicy = OfficeLossPolicy.Fail;
         HtmlRenderDocument rendered = HtmlRenderTestDriver.Render(html, options);
 
         Assert.DoesNotContain(rendered.Diagnostics, diagnostic => diagnostic.Code == HtmlRenderDiagnosticCodes.IntrinsicSizeUnsupported);
@@ -91,7 +91,7 @@ public sealed partial class HtmlRenderingTests {
             Assert.Single(rendered.Pages[0].Visuals.OfType<HtmlRenderText>(), text => text.Text == "Generated");
             Assert.Throws<HtmlConversionException>(() => rendered.ThrowIfLoss());
             var strict = TableGeometryOptions();
-            strict.FidelityPolicy = HtmlRenderFidelityPolicy.FailOnLoss;
+            strict.LossPolicy = OfficeLossPolicy.Fail;
             Assert.Throws<HtmlConversionException>(() => HtmlRenderTestDriver.Render(html, strict));
         }
     }
@@ -105,7 +105,7 @@ public sealed partial class HtmlRenderingTests {
             + parentDisplay + "'><span id='contents'></span></div>");
         var options = TableGeometryOptions();
         options.Fonts.Add("Arial", OfficeIMO.TestAssets.ManagedTextShapingTestAssets.CreateFontWithDistinctGlyphs(Enumerable.Range(32, 95).ToArray()));
-        options.FidelityPolicy = HtmlRenderFidelityPolicy.FailOnLoss;
+        options.LossPolicy = OfficeLossPolicy.Fail;
         HtmlRenderDocument rendered = HtmlRenderTestDriver.Render(html, options);
 
         Assert.DoesNotContain(rendered.Diagnostics, item => item.Code == HtmlRenderDiagnosticCodes.IntrinsicSizeUnsupported);
@@ -176,7 +176,7 @@ public sealed partial class HtmlRenderingTests {
             + "<tfoot style='" + width + "'><tr style='" + width + "'><td>Footer</td></tr></tfoot></table>");
         var options = TableGeometryOptions();
         options.Fonts.Add("Arial", OfficeIMO.TestAssets.ManagedTextShapingTestAssets.CreateFontWithDistinctGlyphs(Enumerable.Range(32, 95).ToArray()));
-        options.FidelityPolicy = HtmlRenderFidelityPolicy.FailOnLoss;
+        options.LossPolicy = OfficeLossPolicy.Fail;
         HtmlRenderDocument rendered = HtmlRenderTestDriver.Render(html, options);
 
         Assert.DoesNotContain(rendered.Diagnostics, item => item.Code == HtmlRenderDiagnosticCodes.IntrinsicSizeUnsupported);

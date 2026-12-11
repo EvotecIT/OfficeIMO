@@ -53,7 +53,7 @@ public sealed class HtmlPdfNativeEffectsTests {
         PdfCore.PdfExtractedImage image = Assert.Single(PdfCore.PdfImageExtractor.ExtractImages(pdf), item => !item.IsImageMask);
         Assert.InRange(image.Width, expectedWidth - 1, expectedWidth + 1);
 
-        options.MaximumRasterPixels = 1000L;
+        options.MaxRasterPixels = 1000L;
         Assert.Throws<OfficeImageExportLimitException>(() => HtmlConversionDocument.Parse(html).ConvertToPdfWithEvidence(options));
     }
 

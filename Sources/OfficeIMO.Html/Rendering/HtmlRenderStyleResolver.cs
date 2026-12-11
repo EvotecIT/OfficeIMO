@@ -32,7 +32,7 @@ internal sealed partial class HtmlRenderStyleResolver {
         _cancellationToken = cancellationToken;
         _operationBudget = operationBudget ?? new HtmlRenderOperationBudget();
         _viewportWidth = options.Mode == HtmlRenderMode.Paged ? options.PageWidth : options.ViewportWidth;
-        _viewportHeight = options.Mode == HtmlRenderMode.Paged ? options.PageHeight : options.ViewportHeight ?? 1056D;
+        _viewportHeight = options.Mode == HtmlRenderMode.Paged ? options.PageHeight : options.ViewportHeight;
         _rootFontSize = options.DefaultFontSize;
         foreach (KeyValuePair<IElement, HtmlComputedStyle> entry in computedStyles.Elements) {
             if (!string.Equals(entry.Key.LocalName, "html", StringComparison.OrdinalIgnoreCase)) continue;

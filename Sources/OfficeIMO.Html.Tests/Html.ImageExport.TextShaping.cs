@@ -15,7 +15,7 @@ public sealed partial class HtmlRenderingTests {
         var provider = new ManagedTextShapingTestAssets.RecordingProvider();
         var options = new HtmlRenderOptions {
             ViewportWidth = 180D,
-            FidelityPolicy = HtmlRenderFidelityPolicy.FailOnLoss,
+            LossPolicy = OfficeLossPolicy.Fail,
             TextShapingProvider = provider,
             TextShapingLanguage = "syr"
         };
@@ -44,7 +44,7 @@ public sealed partial class HtmlRenderingTests {
         var provider = new ManagedTextShapingTestAssets.RecordingProvider();
         var options = new HtmlRenderOptions {
             ViewportWidth = 220D,
-            FidelityPolicy = HtmlRenderFidelityPolicy.FailOnLoss,
+            LossPolicy = OfficeLossPolicy.Fail,
             TextShapingProvider = provider,
             TextShapingLanguage = "syr"
         };
@@ -69,7 +69,7 @@ public sealed partial class HtmlRenderingTests {
         var options = new HtmlRenderOptions {
             ViewportWidth = 20D,
             Margins = HtmlRenderMargins.All(0D),
-            FidelityPolicy = HtmlRenderFidelityPolicy.FailOnLoss,
+            LossPolicy = OfficeLossPolicy.Fail,
             TextShapingProvider = provider,
             TextShapingLanguage = "syr"
         };
@@ -111,7 +111,7 @@ public sealed partial class HtmlRenderingTests {
         if (!expectedLoss) {
             Assert.DoesNotContain(rendered.Diagnostics, item => item.Code == HtmlRenderDiagnosticCodes.ComplexTextShapingUnsupported);
             rendered.ThrowIfLoss();
-            options.FidelityPolicy = HtmlRenderFidelityPolicy.FailOnLoss;
+            options.LossPolicy = OfficeLossPolicy.Fail;
             HtmlRenderTestDriver.Render(document, options).ThrowIfLoss();
             return;
         }
@@ -122,7 +122,7 @@ public sealed partial class HtmlRenderingTests {
         Assert.Equal("provider-declined", diagnostic.Detail);
         Assert.Throws<HtmlConversionException>(() => rendered.ThrowIfLoss());
 
-        options.FidelityPolicy = HtmlRenderFidelityPolicy.FailOnLoss;
+        options.LossPolicy = OfficeLossPolicy.Fail;
         HtmlConversionException strict = Assert.Throws<HtmlConversionException>(() =>
             HtmlRenderTestDriver.Render(document, options));
         Assert.Contains(strict.Diagnostics, item =>
@@ -158,7 +158,7 @@ public sealed partial class HtmlRenderingTests {
             "<p style=\"font-family:'OfficeIMO Shaping Test'\">e\u0301</p>");
         var options = new HtmlRenderOptions {
             ViewportWidth = 180D,
-            FidelityPolicy = HtmlRenderFidelityPolicy.FailOnLoss,
+            LossPolicy = OfficeLossPolicy.Fail,
             TextShapingProvider = new ManagedTextShapingTestAssets.RecordingProvider()
         };
         options.Fonts.Add(ManagedTextShapingTestAssets.FamilyName, ManagedTextShapingTestAssets.CreateFont('e', 0x0301));
@@ -256,7 +256,7 @@ public sealed partial class HtmlRenderingTests {
             "<p style=\"font-family:'OfficeIMO Shaping Test'\">" + text + "</p>");
         var options = new HtmlRenderOptions {
             ViewportWidth = 180D,
-            FidelityPolicy = HtmlRenderFidelityPolicy.FailOnLoss,
+            LossPolicy = OfficeLossPolicy.Fail,
             TextShapingProvider = provider
         };
         options.Fonts.Add(ManagedTextShapingTestAssets.FamilyName,
@@ -278,7 +278,7 @@ public sealed partial class HtmlRenderingTests {
             "<p style=\"font-feature-settings:'rlig' 0;font-family:'OfficeIMO Shaping Test'\">\u0644\u0627</p>");
         var options = new HtmlRenderOptions {
             ViewportWidth = 180D,
-            FidelityPolicy = HtmlRenderFidelityPolicy.FailOnLoss,
+            LossPolicy = OfficeLossPolicy.Fail,
             TextShapingProvider = OfficeManagedTextShapingProvider.Instance
         };
         options.Fonts.Add(ManagedTextShapingTestAssets.FamilyName,

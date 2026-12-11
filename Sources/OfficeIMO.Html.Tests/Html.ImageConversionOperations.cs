@@ -65,11 +65,11 @@ public sealed partial class HtmlRenderingTests {
             "<div style='height:20px;background:red'>First</div>" +
             "<div style='break-before:page;height:20px;background:blue'>Second</div>");
         var options = new HtmlRenderOptions { Mode = HtmlRenderMode.Paged,
-            Format = OfficeImageExportFormat.Svg, PageIndex = 1 };
+            Format = OfficeImageExportFormat.Svg, PageSelector = OfficePageSelector.Parse("2") };
         byte[] expected = document.ToImage(OfficeImageExportFormat.Svg, options, pageIndex: 1).Bytes;
         Assert.Equal(expected, document.ToImage(options, out OfficeConversionReport report).Bytes);
         Assert.Equal(1, report.ItemsWritten);
-        Assert.Equal(1, options.PageIndex);
+        Assert.Equal("2", options.PageSelector!.Expression);
     }
 
     [Fact]

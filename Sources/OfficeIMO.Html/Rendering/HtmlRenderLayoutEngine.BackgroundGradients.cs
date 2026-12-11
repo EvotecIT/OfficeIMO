@@ -52,7 +52,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         drawing = null;
         shape = null;
         if (layer.ConicGradient != null) {
-            if (!layer.ConicGradient.TryResolve(areaWidth, areaHeight, style.Font.Size, _styleResolver.RootFontSize, ActiveSurfaceWidth, _options.Mode == HtmlRenderMode.Paged ? _activePageGeometry.Height : _options.ViewportHeight ?? 1056D, style.ContainerUnitWidth ?? double.NaN, style.ContainerUnitHeight ?? double.NaN, out OfficeConicGradient? conicGradient, out bool conicStopLimitExceeded, style.CharacterAdvance)
+            if (!layer.ConicGradient.TryResolve(areaWidth, areaHeight, style.Font.Size, _styleResolver.RootFontSize, ActiveSurfaceWidth, _options.Mode == HtmlRenderMode.Paged ? _activePageGeometry.Height : _options.ViewportHeight, style.ContainerUnitWidth ?? double.NaN, style.ContainerUnitHeight ?? double.NaN, out OfficeConicGradient? conicGradient, out bool conicStopLimitExceeded, style.CharacterAdvance)
                 || conicGradient == null) {
                 if (conicStopLimitExceeded) {
                     _diagnostics.Add(ComponentName, HtmlRenderDiagnosticCodes.GradientStopLimitExceeded,
@@ -75,7 +75,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         bool stopLimitExceeded = false;
         OfficeLinearGradient? linearGradient = null;
         if (layer.LinearGradient != null
-            && !layer.LinearGradient.TryResolve(areaWidth, areaHeight, style.Font.Size, _styleResolver.RootFontSize, ActiveSurfaceWidth, _options.Mode == HtmlRenderMode.Paged ? _activePageGeometry.Height : _options.ViewportHeight ?? 1056D, style.ContainerUnitWidth ?? double.NaN, style.ContainerUnitHeight ?? double.NaN, out linearGradient, out stopLimitExceeded, style.CharacterAdvance)) {
+            && !layer.LinearGradient.TryResolve(areaWidth, areaHeight, style.Font.Size, _styleResolver.RootFontSize, ActiveSurfaceWidth, _options.Mode == HtmlRenderMode.Paged ? _activePageGeometry.Height : _options.ViewportHeight, style.ContainerUnitWidth ?? double.NaN, style.ContainerUnitHeight ?? double.NaN, out linearGradient, out stopLimitExceeded, style.CharacterAdvance)) {
             if (stopLimitExceeded) {
                 _diagnostics.Add(ComponentName, HtmlRenderDiagnosticCodes.GradientStopLimitExceeded,
                     "A repeating CSS linear gradient exceeded the configured materialized color-stop limit and was omitted.",
@@ -93,7 +93,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         fill.FillGradient = linearGradient;
         OfficeRadialGradient? radialGradient = null;
         if (layer.RadialGradient != null
-            && !layer.RadialGradient.TryResolve(areaWidth, areaHeight, style.Font.Size, _styleResolver.RootFontSize, ActiveSurfaceWidth, _options.Mode == HtmlRenderMode.Paged ? _activePageGeometry.Height : _options.ViewportHeight ?? 1056D, style.ContainerUnitWidth ?? double.NaN, style.ContainerUnitHeight ?? double.NaN, out radialGradient, out stopLimitExceeded, style.CharacterAdvance)) {
+            && !layer.RadialGradient.TryResolve(areaWidth, areaHeight, style.Font.Size, _styleResolver.RootFontSize, ActiveSurfaceWidth, _options.Mode == HtmlRenderMode.Paged ? _activePageGeometry.Height : _options.ViewportHeight, style.ContainerUnitWidth ?? double.NaN, style.ContainerUnitHeight ?? double.NaN, out radialGradient, out stopLimitExceeded, style.CharacterAdvance)) {
             if (stopLimitExceeded) {
                 _diagnostics.Add(ComponentName, HtmlRenderDiagnosticCodes.GradientStopLimitExceeded,
                     "A repeating CSS radial gradient exceeded the configured materialized color-stop limit and was omitted.",

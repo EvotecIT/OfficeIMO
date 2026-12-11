@@ -105,7 +105,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
             do {
                 CheckCancellation();
                 ChargeLayoutOperation("spanner physical page advance");
-                if (page >= _options.MaxPageCount)
+                if (page >= _options.MaxPages)
                     throw new InvalidOperationException("HTML rendering exceeded the configured maximum page count.");
                 page++;
                 HtmlCssPageGeometry geometry = _pageRules.ResolveGeometry(page, owner.PageName, _options);

@@ -230,7 +230,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
             ? ResolveSpanningColumnPageBands(owner, contentWidth, style, requestedCount, targetHeight, offsetY, prefix, out columnContext)
             : null;
         bool hadPhysicalColumnBands = pageBands != null;
-        MultiColumnPlan plan = BuildMultiColumnPlan(children, targetHeight, _options.MaxColumnCount,
+        MultiColumnPlan plan = BuildMultiColumnPlan(children, targetHeight, _options.MaxColumns,
             throwOnLimit: true, pageBands: pageBands,
             balanceVisibleOverflow: !finalPartition || style.ColumnFill != "auto");
         if (pageBands != null)
@@ -238,7 +238,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         if (pageBands is { Supported: false }) {
             pageBands = null;
             columnContext = null;
-            plan = BuildMultiColumnPlan(children, targetHeight, _options.MaxColumnCount, throwOnLimit: true,
+            plan = BuildMultiColumnPlan(children, targetHeight, _options.MaxColumns, throwOnLimit: true,
                 balanceVisibleOverflow: !finalPartition || style.ColumnFill != "auto");
         }
         if (pageBands == null && (hadPhysicalColumnBands || ResolveDeclaredColumnContentHeight(style).HasValue

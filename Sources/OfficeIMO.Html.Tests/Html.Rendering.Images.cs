@@ -781,7 +781,7 @@ public sealed partial class HtmlRenderingTests {
             ViewportHeight = 40D,
             Margins = HtmlRenderMargins.All(0D),
             ImageCodec = new SvgFallbackCodec(),
-            MaximumTotalEncodedBytes = 16
+            MaxOutputBytes = 16
         };
 
         HtmlRenderDocument rendered = HtmlRenderTestDriver.Render(HtmlConversionDocument.Parse(html), options);
@@ -789,7 +789,7 @@ public sealed partial class HtmlRenderingTests {
 
         OfficeImageExportBatchLimitException exception = Assert.Throws<OfficeImageExportBatchLimitException>(() =>
             HtmlConversionDocument.Parse(html).ToImage(OfficeImageExportFormat.Png, options));
-        Assert.Equal(nameof(OfficeImageExportOptions.MaximumTotalEncodedBytes), exception.LimitName);
+        Assert.Equal(nameof(OfficeImageExportOptions.MaxOutputBytes), exception.LimitName);
         Assert.Equal(16, exception.Maximum);
     }
 

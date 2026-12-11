@@ -227,7 +227,7 @@ public sealed partial class HtmlRenderingTests {
         Assert.Equal(OfficeConversionLossKind.Approximation, diagnostic.LossKind);
         Assert.Throws<HtmlConversionException>(() => rendered.ThrowIfLoss());
         var strict = TableGeometryOptions();
-        strict.FidelityPolicy = HtmlRenderFidelityPolicy.FailOnLoss;
+        strict.LossPolicy = OfficeLossPolicy.Fail;
         Assert.Throws<HtmlConversionException>(() => HtmlRenderTestDriver.Render(html, strict));
     }
 

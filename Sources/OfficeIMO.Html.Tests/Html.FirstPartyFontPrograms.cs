@@ -218,7 +218,7 @@ public sealed class HtmlFirstPartyFontProgramTests {
 
         var strictProvider = new AcceptOnceThenDeclineTextShapingProvider();
         options.TextShapingProvider = strictProvider;
-        options.FidelityPolicy = HtmlRenderFidelityPolicy.FailOnLoss;
+        options.LossPolicy = OfficeLossPolicy.Fail;
         HtmlConversionException strict = Assert.Throws<HtmlConversionException>(() =>
             source.ConvertToPdfWithEvidence(options));
         Assert.True(strictProvider.Requests.Count >= 2);

@@ -176,21 +176,21 @@ internal static class HtmlStaticBudgetWorker {
     private static HtmlRenderOptions CreateScreenOptions() => new() {
         Mode = HtmlRenderMode.Continuous, ViewportWidth = 768D, ViewportHeight = 900D,
         Margins = HtmlRenderMargins.All(0D), Scale = 1D, BackgroundColor = OfficeColor.White,
-        UrlPolicy = HtmlUrlPolicy.CreateWebOnlyProfile(), FidelityPolicy = HtmlRenderFidelityPolicy.AllowDiagnosedLoss
+        UrlPolicy = HtmlUrlPolicy.CreateWebOnlyProfile(), LossPolicy = OfficeLossPolicy.Report
     };
 
     private static HtmlRenderOptions CreatePrintOptions() => new() {
         Mode = HtmlRenderMode.Paged, ViewportWidth = 768D, ViewportHeight = 900D,
         PageSize = new OfficePageSize(global::OfficeIMO.OfficeLength.Inches(8.27D), global::OfficeIMO.OfficeLength.Inches(11.69D)), Margins = HtmlRenderMargins.All(40D),
         Scale = 1D, BackgroundColor = OfficeColor.White, UrlPolicy = HtmlUrlPolicy.CreateWebOnlyProfile(),
-        FidelityPolicy = HtmlRenderFidelityPolicy.AllowDiagnosedLoss
+        LossPolicy = OfficeLossPolicy.Report
     };
 
     private static HtmlRenderOptions CreateSnapshotOptions() => new() {
         Mode = HtmlRenderMode.Continuous, ViewportWidth = 768D, ViewportHeight = 900D,
         PageSize = new OfficePageSize(global::OfficeIMO.OfficeLength.Inches(8D), global::OfficeIMO.OfficeLength.Inches(9.375D)), Margins = HtmlRenderMargins.All(0D), HonorCssPageRules = false,
         Scale = 1D, BackgroundColor = OfficeColor.White, UrlPolicy = HtmlUrlPolicy.CreateWebOnlyProfile(),
-        FidelityPolicy = HtmlRenderFidelityPolicy.AllowDiagnosedLoss
+        LossPolicy = OfficeLossPolicy.Report
     };
 
     private static string Hash(byte[] bytes) => Convert.ToHexString(SHA256.HashData(bytes)).ToLowerInvariant();

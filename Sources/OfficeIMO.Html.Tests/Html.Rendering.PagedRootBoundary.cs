@@ -18,7 +18,7 @@ public sealed partial class HtmlRenderingTests {
             foreach (HtmlRenderIntentProfile profile in new[] { HtmlRenderIntentProfile.PrintPaged, HtmlRenderIntentProfile.ScreenMediaPaged }) {
                 HtmlRenderOptions options = ColumnPageBandOptions();
                 options.UserAgentStyles = userAgent;
-                options.MaxPageCount = expectedPages;
+                options.MaxPages = expectedPages;
                 HtmlRenderDocument rendered = HtmlRenderEngine.Execute(HtmlConversionDocument.Parse(html),
                     HtmlRenderRequest.Create(profile, HtmlRenderEncoder.DisplayList, options)).Document;
 

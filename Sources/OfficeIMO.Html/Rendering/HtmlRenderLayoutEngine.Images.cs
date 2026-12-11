@@ -372,7 +372,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         nestedOptions.PrintFitContentWidth = null;
         nestedOptions.PrintFitScale = null;
         nestedOptions.BackgroundColor = OfficeColor.Transparent;
-        nestedOptions.FidelityPolicy = HtmlRenderFidelityPolicy.AllowDiagnosedLoss;
+        nestedOptions.LossPolicy = OfficeLossPolicy.Report;
         nestedOptions.MaxHtmlNodes = Math.Min(nestedOptions.MaxHtmlNodes, _options.MaxSvgForeignObjectHtmlNodes);
         nestedOptions.SvgForeignObjectDepth = _options.SvgForeignObjectDepth + 1;
         nestedOptions.ResourceResolver = null;
@@ -409,7 +409,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
             if (!_options.ImageCodec.TryDecode(bytes, "image/svg+xml", out OfficeRasterImage? raster) || raster == null) return false;
             _cancellationToken.ThrowIfCancellationRequested();
             long pixels = checked((long)raster.Width * raster.Height);
-            if (pixels > _options.MaximumRasterPixels
+            if (pixels > _options.MaxRasterPixels
                 || raster.Width > _options.MaxSurfaceWidth
                 || raster.Height > _options.MaxSurfaceHeight) return false;
             byte[] png = OfficeRasterImageEncoder.Encode(

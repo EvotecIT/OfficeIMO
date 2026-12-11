@@ -56,8 +56,8 @@ public sealed class ImageExportProviderVisualBaselineTests {
         }
         var options = new WordImageExportOptions {
             Format = OfficeImageExportFormat.Png,
-            MaximumOutputWidth = 360,
-            MaximumOutputHeight = 360
+            MaxOutputWidth = 360,
+            MaxOutputHeight = 360
         };
         options.Fonts.Add(PortableFontFamily, PortableRegularFont.Value);
         options.Fonts.Add(PortableFontFamily, PortableBoldFont.Value, OfficeFontStyle.Bold);
@@ -124,8 +124,8 @@ public sealed class ImageExportProviderVisualBaselineTests {
         HtmlConversionDocument document = HtmlConversionDocument.Parse(html);
         var options = new HtmlRenderOptions {
             Mode = HtmlRenderMode.Continuous,
-            MaximumOutputWidth = 360,
-            MaximumOutputHeight = 360
+            MaxOutputWidth = 360,
+            MaxOutputHeight = 360
         };
         AddPortableFonts(options.Fonts);
         return document.ToImage(OfficeImageExportFormat.Png, options).Bytes;
@@ -154,8 +154,8 @@ public sealed class ImageExportProviderVisualBaselineTests {
         imageOptions1.DefaultFont = new OfficeFontInfo(PortableFontFamily, 11D);
         imageOptions1.Fonts.Add(PortableFontFamily, PortableRegularFont.Value);
         imageOptions1.Fonts.Add(PortableFontFamily, PortableBoldFont.Value, OfficeFontStyle.Bold);
-        imageOptions1.MaximumOutputWidth = 360;
-        imageOptions1.MaximumOutputHeight = 360;
+        imageOptions1.MaxOutputWidth = 360;
+        imageOptions1.MaxOutputHeight = 360;
         imageOptions1.Format = OfficeImageExportFormat.Png;
         return page.ToImage(imageOptions1).Bytes;
     }
@@ -171,8 +171,8 @@ public sealed class ImageExportProviderVisualBaselineTests {
             new EmailAddress("reader@example.com", "Reader")));
         email.Body.Html = "<div style='font-family:Carlito,sans-serif'><h2 style='color:#1d4ed8'>Approved</h2><p>The image export review is ready for delivery.</p></div>";
         var options = new EmailImageExportOptions {
-            MaximumOutputWidth = 360,
-            MaximumOutputHeight = 360,
+            MaxOutputWidth = 360,
+            MaxOutputHeight = 360,
             DefaultFontFamily = PortableFontFamily
         };
         AddPortableFonts(options.Fonts);
@@ -185,11 +185,11 @@ public sealed class ImageExportProviderVisualBaselineTests {
             package,
             new EpubLoadOptions { IncludeRawHtml = true });
         var options = new EpubImageExportOptions {
-            MaximumOutputWidth = 360,
-            MaximumOutputHeight = 360
+            MaxOutputWidth = 360,
+            MaxOutputHeight = 360
         };
         AddPortableFonts(options.Fonts);
-        return Assert.Single(book.ToImages(OfficeImageExportFormat.Png, options)).Bytes;
+        return Assert.Single(book.ToImages(options)).Bytes;
     }
 
     private static byte[] CreateEpub() {

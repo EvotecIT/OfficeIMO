@@ -54,10 +54,9 @@ public sealed partial class HtmlRenderingTests {
 
         var imageOptions1 = new HtmlRenderOptions();
         imageOptions1.Mode = HtmlRenderMode.Paged;
-        imageOptions1.PageIndex = 0;
         imageOptions1.Format = OfficeImageExportFormat.Jpeg;
         imageOptions1.RasterEncoding.Jpeg.Quality = 71;
-        OfficeImageExportResult jpeg = document.ToImage(OfficeImageExportFormat.Jpeg, imageOptions1, pageIndex: imageOptions1.PageIndex);
+        OfficeImageExportResult jpeg = document.ToImage(OfficeImageExportFormat.Jpeg, imageOptions1, pageIndex: 0);
         var imageOptions2 = new HtmlRenderOptions();
         imageOptions2.Mode = HtmlRenderMode.Paged;
         imageOptions2.Format = OfficeImageExportFormat.Tiff;

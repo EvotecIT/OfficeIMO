@@ -14,12 +14,12 @@ public sealed class HtmlApiConsistencyTests {
     public void Html_PublicRasterExportHonorsEncodedByteLimitAndCancellation() {
         HtmlConversionDocument document = HtmlConversionDocument.Parse(
             "<main style='width:320px;height:180px;background:#369'>Bounded HTML raster export</main>");
-        var options = new HtmlRenderOptions { MaximumTotalEncodedBytes = 8L };
+        var options = new HtmlRenderOptions { MaxOutputBytes = 8L };
 
         OfficeImageExportBatchLimitException exception = Assert.Throws<OfficeImageExportBatchLimitException>(() =>
             document.ToImage(OfficeImageExportFormat.Png, options));
 
-        Assert.Equal(nameof(OfficeImageExportOptions.MaximumTotalEncodedBytes), exception.LimitName);
+        Assert.Equal(nameof(OfficeImageExportOptions.MaxOutputBytes), exception.LimitName);
         var imageOptions1 = new HtmlRenderOptions();
         imageOptions1.Format = OfficeImageExportFormat.Png;
         Assert.Throws<OperationCanceledException>(() =>

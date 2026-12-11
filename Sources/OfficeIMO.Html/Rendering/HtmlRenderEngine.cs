@@ -434,7 +434,7 @@ public static class HtmlRenderEngine {
     }
 
     private static HtmlRenderDocument CompleteRender(HtmlRenderDocument rendered, HtmlRenderOptions options) {
-        if (options.FidelityPolicy == HtmlRenderFidelityPolicy.FailOnLoss) rendered.ThrowIfLoss();
+        if (options.LossPolicy == OfficeLossPolicy.Fail) rendered.ThrowIfLoss();
         return rendered;
     }
 
