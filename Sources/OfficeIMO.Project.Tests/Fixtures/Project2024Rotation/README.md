@@ -64,3 +64,10 @@ tasks. Project closed the 31st of each month for five occurrences through
 were 23 and 22 January 2029 respectively at 17:00. After extending the native
 rules to six occurrences, Project exported 31 March 2027 and 29 February 2032
 as the end dates after another application save and reopen.
+Boundary.mpp and Boundary.xml use six two-week working exceptions in Project
+16.0.20625.20206. Set six occurrences at 10:00–12:00 starting on 4, 5, 9,
+7, 10 and 4 October 2026 respectively with weekday masks 3, 3, 33, 10, 65
+and 65. Schedule a 28-day automatic task per calendar from 5 October.
+Project combined adjacent dates in the XML weekday rows. After increasing
+every count to eight in MPP14, Project saved and reopened the rules ending
+on 16, 29, 29, 30, 29 and 21 November 2026 respectively.

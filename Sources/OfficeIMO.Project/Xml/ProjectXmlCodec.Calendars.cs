@@ -23,7 +23,10 @@ internal static partial class ProjectXmlCodec {
             ReadWorkingTimes(item.WorkingTimes, day, calendar.Document, options, ref entities, token);
         }
         var legacyByPattern = new Dictionary<string, Queue<ProjectWeekDay>>(StringComparer.Ordinal);
+        var legacyEnds = new Dictionary<DateTime, DateTime?>();
         foreach (var day in calendar.WeekDays.Where(day => day.Day == null)) {
+            if (day.FromDate is DateTime first)
+                legacyEnds[first] = legacyEnds.ContainsKey(first) ? null : day.ToDate;
             token.ThrowIfCancellationRequested();
             string key = CalendarPattern(day.FromDate, day.ToDate, day.IsWorking, day.WorkingTimes, token);
             if (!legacyByPattern.TryGetValue(key, out var queue)) { queue = new Queue<ProjectWeekDay>(); legacyByPattern.Add(key, queue); }
@@ -52,16 +55,27 @@ internal static partial class ProjectXmlCodec {
                 // so a distant end date cannot expand into thousands of generated records.
                 var source = calendar.Document.Source!;
                 var rows = new List<XElement>();
-                for (int i = 0; i < item.Pattern.Count; i++) {
-                    var date = item.Pattern.Occurrence(i);
+                int covered = 0;
+                while (covered < item.Pattern.Count) {
+                    var date = item.Pattern.Occurrence(covered);
                     token.ThrowIfCancellationRequested();
-                    string dayKey = CalendarPattern(date, date.AddMinutes(1439), item.IsWorking, item.WorkingTimes, token);
+                    // Project groups adjacent days into one range. Check the last occurrence
+                    // directly so one legacy row never requires expanding the whole series.
+                    if (!legacyEnds.TryGetValue(date, out var end) || !end.HasValue ||
+                        end.Value.TimeOfDay != TimeSpan.FromMinutes(1439)) break;
+                    int last = covered + (end.Value.Date - date).Days;
+                    if (last < covered || last >= item.Pattern.Count || item.Pattern.Occurrence(last) != end.Value.Date) break;
+                    string dayKey = CalendarPattern(date, end, item.IsWorking, item.WorkingTimes, token);
                     if (!legacyByPattern.TryGetValue(dayKey, out var matches) || matches.Count == 0) break;
                     var row = matches.Dequeue();
+                    covered = last + 1;
                     rows.Add(source.Element(row)!);
                     mirrored.Add(row);
                 }
-                if (rows.Count != 0) source.RecurrenceMirrors.Add(item, rows);
+                if (rows.Count != 0) {
+                    source.RecurrenceMirrors.Add(item, rows);
+                    if (covered != item.Pattern.Count) source.PartialMirrors.Add(item);
+                }
                 continue;
             }
             string key = CalendarPattern(item.FromDate, item.ToDate, item.IsWorking, item.WorkingTimes, token);

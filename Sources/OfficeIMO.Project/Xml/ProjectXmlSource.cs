@@ -14,6 +14,7 @@ internal sealed class ProjectXmlSource {
     internal string NamespaceName => Xml.Root!.Name.NamespaceName;
     internal bool HasOpaqueStructures { get; set; }
     internal bool Capturing { get; set; }
+    internal readonly HashSet<ProjectCalendarException> PartialMirrors = new();
     internal readonly Dictionary<ProjectCalendarException, List<XElement>> RecurrenceMirrors = new();
     internal readonly Dictionary<ProjectCalendarException, XElement> LegacyCalendarMirrors = new Dictionary<ProjectCalendarException, XElement>();
     internal readonly Dictionary<ProjectWorkingInterval, XElement> LegacyWorkingIntervals = new Dictionary<ProjectWorkingInterval, XElement>();
@@ -34,7 +35,7 @@ internal sealed class ProjectXmlSource {
                 "EnteredByOccurrences" or "Occurrences" or "Name" or "Type" or "Period" or "DaysOfWeek" or
                 "MonthDay" or "Month" or "MonthPosition" or "MonthItem");
         return Plain(source) && (!RecurrenceMirrors.TryGetValue(exception, out var rows) ||
-            (exception.PatternReplaced || rows.Count == exception.Pattern.Count) && rows.All(Plain));
+            (exception.PatternReplaced || !PartialMirrors.Contains(exception)) && rows.All(Plain));
     }
 
     internal IEnumerable<KeyValuePair<object, XElement>> Elements => _elements;

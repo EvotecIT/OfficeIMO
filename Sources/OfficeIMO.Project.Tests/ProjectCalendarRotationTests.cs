@@ -236,4 +236,33 @@ public sealed class ProjectCalendarRotationTests {
         Assert.Empty(calendar.GetWorkingIntervals(new DateTime(2026, 10, 19)));
         Assert.Equal(480m, calendar.WorkingMinutesBetween(new DateTime(2026, 10, 12), new DateTime(2026, 10, 13)));
     }
+
+    [Theory]
+    [InlineData("xml")]
+    [InlineData("mpp")]
+    public void WeeklyExceptionsRespectPartialSundayWeeksAndAdjacentMirrors(string extension) {
+        using var document = ProjectDocument.Load(ProjectNativeTests.Fixture("Boundary." + extension, "Project2024Rotation"));
+        var start = new DateTime(2026, 10, 5, 8, 0, 0);
+        for (int i = 0; i < 6; i++) {
+            var calendar = document.Calendars.Single(item => item.Name == "Boundary " + i);
+            var exception = Assert.Single(calendar.Exceptions);
+            var rule = Assert.IsType<ProjectRecurrenceRule>(exception.GetRecurrence());
+            Assert.DoesNotContain(calendar.WeekDays, day => day.Day == null);
+            Assert.Equal(exception.ToDate!.Value.Date, rule.Expand().Last());
+            foreach (var date in rule.Expand())
+                Assert.Equal(120m, calendar.WorkingMinutesBetween(date, date.AddDays(1)));
+            Assert.Equal(document.Tasks.Single(t => t.Name == calendar.Name).Finish, calendar.AddWorkingMinutes(start, 28 * 480));
+            if (i == 0) {
+                rule.Count = 8;
+                exception.SetRecurrence(rule);
+            }
+        }
+        using var saved = new MemoryStream();
+        document.Save(saved, new ProjectSaveOptions { AllowLoss = extension == "mpp" });
+        saved.Position = 0;
+        using var restored = ProjectDocument.Load(saved);
+        var changed = restored.Calendars.Single(c => c.Name == "Boundary 0");
+        Assert.Equal(8, Assert.Single(changed.Exceptions).GetRecurrence()!.Count);
+        Assert.Equal(120m, changed.WorkingMinutesBetween(new DateTime(2026, 11, 15), new DateTime(2026, 11, 16)));
+    }
 }

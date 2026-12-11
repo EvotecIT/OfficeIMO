@@ -843,7 +843,7 @@ P02 is the first useful XML product, P05 the first native modern-MPP product, an
 
 ### P03 — Calendar and scheduling foundation
 
-- [ ] Extend [calendar exceptions](../Sources/OfficeIMO.Project/SUPPORT.md) to mixed Sunday patterns and additional week boundaries. Qualify remaining native profiles and XML recurrence mirrors with extensions.
+- [ ] Qualify [calendar exceptions](../Sources/OfficeIMO.Project/SUPPORT.md) for remaining native profiles and XML recurrence mirrors with extensions.
 - [ ] Expand interaction evidence beyond the supported FS/SS/FF/SF, forward/backward, constraint/deadline, summary, manual-task, and float fixtures; qualify remaining combinations before removing their diagnostics.
 - [ ] Decode remaining native scheduling inputs so opaque splits, contours, leveling, and external-task records can be rejected or calculated explicitly rather than treated as a supported-model projection.
 

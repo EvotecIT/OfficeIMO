@@ -56,6 +56,7 @@ internal sealed class ProjectCalendarPattern {
     internal readonly int Type, Period, Mask, Month, Day, Position, Item, Count;
     private readonly DayOfWeek[] _days;
     private readonly DateTime _anchor;
+    private readonly int _firstIndex;
 
     private ProjectCalendarPattern(DateTime start, int count, int type, int period, int mask, int month, int day, int position, int item) {
         Start = start;
@@ -68,13 +69,14 @@ internal sealed class ProjectCalendarPattern {
         Position = position;
         Item = item;
         _days = Enumerable.Range(0, 7).Where(i => (mask & (1 << i)) != 0).Select(i => (DayOfWeek)i).ToArray();
+        if (type == 6) _firstIndex = Array.IndexOf(_days, start.DayOfWeek);
         _anchor = new DateTime(start.Year, type is 2 or 3 ? month + 1 : start.Month, 1);
         if (type != 6 && InMonth(_anchor) < start) _anchor = _anchor.AddMonths(Period);
         End = Occurrence(count - 1).AddMinutes(1439);
     }
 
     internal static ProjectCalendarPattern? Create(ProjectRecurrenceRule rule) {
-        if (rule.DaysOfWeek.Count > 7 || rule.FirstDayOfWeek != DayOfWeek.Monday ||
+        if (rule.DaysOfWeek.Count > 7 || rule.FirstDayOfWeek is not (DayOfWeek.Monday or DayOfWeek.Sunday) ||
             rule.Count is < 1 or > 100000 || rule.Interval is < 1 or > 52) return null;
         if (rule.Frequency == ProjectRecurrenceFrequency.Weekly) {
             if (rule.UseLastDayOfShortMonths || rule.Month != null || rule.DayOfMonth != null || rule.WeekDay != null || rule.WeekOrdinal != null) return null;
@@ -83,6 +85,8 @@ internal sealed class ProjectCalendarPattern {
                 if ((uint)day > 6 || (mask & (1 << (int)day)) != 0) return null;
                 mask |= 1 << (int)day;
             }
+            // Mixed Sunday selections change meaning across multi-week period boundaries.
+            if (rule.Interval > 1 && (mask & 1) != 0 && mask != 1 && rule.FirstDayOfWeek != DayOfWeek.Sunday) return null;
             return Decode(rule.Start, rule.Count, 6, rule.Interval, mask == 0 ? 1 << (int)rule.Start.DayOfWeek : mask);
         }
         bool yearly = rule.Frequency == ProjectRecurrenceFrequency.Yearly;
@@ -106,7 +110,7 @@ internal sealed class ProjectCalendarPattern {
             type is < 2 or > 6 || count is < 1 or > 100000 || period is < 1 or > 52) return null;
         if (type == 6) {
             int first = 1 << (int)start.DayOfWeek;
-            if (mask is < 1 or > 127 || (mask & first) == 0 || (mask & (first - 1)) != 0 || (mask != 1 && (mask & 1) != 0)) return null;
+            if (mask is < 1 or > 127 || (mask & first) == 0) return null;
         } else {
             if (month is < 0 or > 11 || (type is 2 or 3 && period != 12)) return null;
             if (type is 2 or 4) {
@@ -135,12 +139,14 @@ internal sealed class ProjectCalendarPattern {
             rule.WeekDay = (DayOfWeek)(Item - 3);
             rule.WeekOrdinal = Position == 4 ? -1 : Position + 1;
         }
+        if (Type == 6 && (Mask & 1) != 0) rule.FirstDayOfWeek = DayOfWeek.Sunday;
         foreach (var day in _days) rule.DaysOfWeek.Add(day);
         return rule;
     }
 
     internal DateTime Occurrence(int index) => Type == 6
-        ? Start.AddDays(index / _days.Length * 7 * Period + (_days[index % _days.Length] - _days[0]))
+        ? Start.AddDays((index + _firstIndex) / _days.Length * 7 * Period +
+            (_days[(index + _firstIndex) % _days.Length] - Start.DayOfWeek))
         : InMonth(_anchor.AddMonths(index * Period));
 
     private DateTime InMonth(DateTime first) {
@@ -151,7 +157,7 @@ internal sealed class ProjectCalendarPattern {
     }
 
     internal bool Matches(DateTime date) {
-        if (Type == 6) return (Mask & (1 << (int)date.DayOfWeek)) != 0 && (date.Date - Start).Days % (7 * Period) < 7;
+        if (Type == 6) return (Mask & (1 << (int)date.DayOfWeek)) != 0 && ((date.Date - Start).Days + (int)Start.DayOfWeek) / 7 % Period == 0;
         int months = (date.Year - _anchor.Year) * 12 + date.Month - _anchor.Month;
         return months >= 0 && months % Period == 0 && InMonth(new DateTime(date.Year, date.Month, 1)) == date.Date;
     }
