@@ -78,12 +78,14 @@ internal static class FuzzTargets {
 
     private static void ExtractPdfText(byte[] bytes) => _ = PdfDocument.Load(bytes).ExtractText();
 
-    private static readonly PdfPageRenderOptions FirstPageRender = new() { ThumbnailMaxDimension = 256, ContinueOnError = false };
+    private static readonly PdfImageExportOptions FirstPageRender = new() {
+        PageSelector = OfficeIMO.OfficePageSelector.Parse("1"), MaxOutputWidth = 256, MaxOutputHeight = 256, ContinueOnError = false
+    };
 
     private static void RenderPdf(byte[] bytes) {
         PdfDocument document = PdfDocument.Load(bytes);
         // Asking for a page the document does not have is a caller error, not a parser one.
-        if (document.Pages.Count > 0) _ = document.Render.Pages("1", FirstPageRender);
+        if (document.Pages.Count > 0) _ = document.Render.Pages(FirstPageRender);
     }
 
     private static void LoadEmail(byte[] bytes) {

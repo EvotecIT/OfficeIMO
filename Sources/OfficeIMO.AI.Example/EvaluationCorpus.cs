@@ -18,7 +18,7 @@ internal static class EvaluationCorpus {
         })), fontOptions).ToBytes();
         using var tableDocument = PdfDocument.Load(new MemoryStream(table));
         byte[] scan = tableDocument.ToImages(new PdfImageExportOptions {
-            Format = OfficeImageExportFormat.Png, TargetDpi = 120, MaximumOutputCount = 1, MaximumRasterPixels = 5_000_000
+            Format = OfficeImageExportFormat.Png, Scale = 1.25D, MaxOutputs = 1, MaxRasterPixels = 5_000_000
         }).Single().Bytes;
         byte[] scannedPdf = PdfDocument.Create(builder => builder.Content(content => content.Image(scan, global::OfficeIMO.OfficeLength.Points(400), global::OfficeIMO.OfficeLength.Points(566))), fontOptions).ToBytes();
         using PdfDocument rotated = PdfDocument.Load(new MemoryStream(scannedPdf));

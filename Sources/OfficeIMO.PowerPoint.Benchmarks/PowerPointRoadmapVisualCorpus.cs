@@ -222,13 +222,13 @@ internal static class PowerPointRoadmapVisualCorpus {
         }
 
         IReadOnlyList<PdfCore.PdfPageRenderResult> rendered =
-            PdfCore.PdfDocument.Load(new System.IO.MemoryStream(pdf)).Render.Pages(options:
-                new PdfCore.PdfPageRenderOptions {
-                    Dpi = 72D,
+            PdfCore.PdfDocument.Load(new System.IO.MemoryStream(pdf)).Render.Pages(
+                new PdfCore.PdfImageExportOptions {
+                    Scale = 0.75D,
                     Format = global::OfficeIMO.Drawing.OfficeImageExportFormat.Png,
-                    MaxPages = expectedPageCount,
+                    MaxOutputs = expectedPageCount,
                     ContinueOnError = false,
-                    MaxTotalOutputBytes = 256L * 1024L * 1024L
+                    MaxOutputBytes = 256L * 1024L * 1024L
                 });
         if (rendered.Count != expectedPageCount) {
             throw new InvalidOperationException(

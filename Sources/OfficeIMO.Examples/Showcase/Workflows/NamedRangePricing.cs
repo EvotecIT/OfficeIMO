@@ -40,7 +40,7 @@ internal static class NamedRangePricing {
         sheet.Range("A12:C12").Merge();
         sheet.Cell(12, 1).Value("Gross total, discount, and net total each have a named result.");
         document.Calculate();
-        sheet.Range("A1:C14").ToImage(OfficeImageExportFormat.Png)
+        sheet.Range("A1:C14").ToImage(new ExcelImageExportOptions { Format = OfficeImageExportFormat.Png })
             .Save(Path.Combine(folder, "preview.png"), OfficeFileConflictPolicy.Replace);
         document.Save();
     }

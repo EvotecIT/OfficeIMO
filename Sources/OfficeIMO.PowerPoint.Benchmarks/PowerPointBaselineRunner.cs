@@ -298,13 +298,13 @@ internal static class PowerPointBaselineRunner {
         }
 
         IReadOnlyList<PdfCore.PdfPageRenderResult> rendered =
-            PdfCore.PdfDocument.Load(new System.IO.MemoryStream(pdf)).Render.Pages(options:
-                new PdfCore.PdfPageRenderOptions {
-                    Dpi = 72D,
+            PdfCore.PdfDocument.Load(new System.IO.MemoryStream(pdf)).Render.Pages(
+                new PdfCore.PdfImageExportOptions {
+                    Scale = 0.75D,
                     Format = global::OfficeIMO.Drawing.OfficeImageExportFormat.Png,
-                    MaxPages = fixture.SlideCount,
+                    MaxOutputs = fixture.SlideCount,
                     ContinueOnError = false,
-                    MaxTotalOutputBytes = Math.Max(256L * 1024L * 1024L,
+                    MaxOutputBytes = Math.Max(256L * 1024L * 1024L,
                         fixture.SlideCount * 4L * 1024L * 1024L)
                 });
         if (rendered.Count != fixture.SlideCount) {

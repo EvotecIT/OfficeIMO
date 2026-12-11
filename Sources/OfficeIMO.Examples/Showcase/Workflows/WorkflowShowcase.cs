@@ -165,9 +165,9 @@ internal static class WorkflowShowcase {
                 var diagram = VisioDocument.Load(Path.Combine(folder, "example.vsdx"));
                 var issues = diagram.Validate();
                 if (issues.Count > 0) throw new InvalidOperationException(issues[0]);
-                diagram.ToImage(OfficeImageExportFormat.Png)
+                diagram.ToImage(new VisioImageExportOptions { Format = OfficeImageExportFormat.Png })
                     .Save(Path.Combine(folder, "preview.png"), OfficeFileConflictPolicy.Replace);
-                diagram.ToImage(OfficeImageExportFormat.Svg)
+                diagram.ToImage(new VisioImageExportOptions { Format = OfficeImageExportFormat.Svg })
                     .Save(Path.Combine(folder, "preview.svg"), OfficeFileConflictPolicy.Replace);
                 break;
         }
