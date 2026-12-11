@@ -1,3 +1,4 @@
+using OfficeIMO;
 using OfficeIMO.Drawing;
 using OfficeIMO.Html;
 using OfficeIMO.Html.Pdf;
@@ -48,7 +49,7 @@ var standardsOptions = new HtmlRenderOptions {
     LossPolicy = OfficeLossPolicy.Fail
 };
 HtmlRenderOptions secondPageOptions = standardsOptions.Clone();
-secondPageOptions.PageIndex = 1;
+secondPageOptions.PageSelector = OfficePageSelector.Parse("2");
 string secondPageSvg = standardsSource.ToSvg(secondPageOptions);
 using PdfDocument standardsPdf = standardsSource.ToPdf(new HtmlPdfExportOptions(standardsOptions));
 using var standardsBytes = new MemoryStream(standardsPdf.ToBytes(), writable: false);

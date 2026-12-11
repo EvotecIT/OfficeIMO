@@ -166,12 +166,13 @@ internal static class ReliabilityWorker {
 
     private static void RenderSample(PdfDocument document, int pageCount, WorkerRequest request, WorkerResponse response) {
         int[] pages = SamplePages(pageCount, request.RenderPages);
-        var options = new PdfPageRenderOptions { Dpi = 72, Format = OfficeImageExportFormat.Png, ContinueOnError = false };
+        var options = new PdfImageExportOptions { Scale = 72D / 96D, Format = OfficeImageExportFormat.Png };
         Exception? firstFailure = null;
         foreach (int page in pages) {
             response.RenderAttemptedPages++;
             try {
-                PdfPageRenderResult result = document.Render.Pages(page.ToString(System.Globalization.CultureInfo.InvariantCulture), options)[0];
+                options.PageSelector = global::OfficeIMO.OfficePageSelector.Parse(page.ToString(System.Globalization.CultureInfo.InvariantCulture));
+                PdfPageRenderResult result = document.Render.Pages(options)[0];
                 byte[]? png = result.Bytes;
                 if (!result.Succeeded || png is null || png.Length < PngSignature.Length || !png.AsSpan(0, PngSignature.Length).SequenceEqual(PngSignature)) {
                     throw new MismatchException($"page {page} produced no PNG ({string.Join("; ", result.Diagnostics.Take(2))})");

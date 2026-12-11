@@ -71,14 +71,18 @@ internal static partial class NativeAdapters {
         if (contract.Format != "html") return ExportOffice(contract, source, suite, profile, cancellationToken);
         var document = HtmlConversionDocument.Parse(File.ReadAllText(source));
         var options = new HtmlRenderOptions {
-            Mode = HtmlRenderMode.Paged, TargetDpi = suite.Dpi, BackgroundColor = OfficeColor.White,
+            Mode = HtmlRenderMode.Paged, Scale = suite.Dpi / 96D, BackgroundColor = OfficeColor.White,
             DefaultFontFamily = suite.FontFamily, Margins = HtmlRenderMargins.All(0),
             PageSize = new OfficePageSize(global::OfficeIMO.OfficeLength.Inches(contract.Pages[0].Width / (double)suite.Dpi), global::OfficeIMO.OfficeLength.Inches(contract.Pages[0].Height / (double)suite.Dpi))
         };
         options.UseRenderingProfile(profile);
         using var output = new MemoryStream();
         OfficeConversionReport report = document.SaveAsPdf(output, new HtmlPdfExportOptions(options), cancellationToken);
-        return new NativeExport(output.ToArray(), format => document.ToImages(format, options),
+        return new NativeExport(output.ToArray(), format => {
+            HtmlRenderOptions images = options.Clone();
+            images.Format = format;
+            return document.ToImages(images);
+        },
             report.Diagnostics.Select(item => item.Code).ToList());
     }
 }
