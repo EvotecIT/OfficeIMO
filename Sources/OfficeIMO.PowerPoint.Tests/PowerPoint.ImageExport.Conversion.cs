@@ -65,7 +65,7 @@ public sealed class PowerPointImageConversionTests {
         document.AddSlide().Hidden = true;
         string folder = Path.Combine(Path.GetTempPath(), "OfficeIMO-SlideBatch-" + Guid.NewGuid().ToString("N"));
         var options = new PowerPointImageExportOptions {
-            PageSelector = OfficePageSelector.Parse("2"), Content = PowerPointSlideImageContent.Visible | PowerPointSlideImageContent.HiddenSlides, Format = OfficeImageExportFormat.Webp,
+            PageSelector = OfficePageSelector.Parse("2"), Format = OfficeImageExportFormat.Webp,
             FileConflict = OfficeFileConflictPolicy.Fail
         };
         try {

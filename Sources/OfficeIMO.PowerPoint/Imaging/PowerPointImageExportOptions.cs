@@ -82,7 +82,11 @@ namespace OfficeIMO.PowerPoint {
         Charts = 64,
         /// <summary>Shapes marked hidden on the slide.</summary>
         HiddenShapes = 128,
-        /// <summary>Hidden slides, when a presentation exports several slides.</summary>
+        /// <summary>
+        /// Hidden slides, when a presentation exports all its slides. A slide that
+        /// <see cref="OfficeImageExportOptions.PageSelector"/> names renders even when hidden, so this flag only
+        /// applies without a selector.
+        /// </summary>
         HiddenSlides = 256,
         /// <summary>Every shape kind, without the background or hidden content.</summary>
         Shapes = Pictures | AutoShapes | SmartArt | TextBoxes | Tables | Charts,

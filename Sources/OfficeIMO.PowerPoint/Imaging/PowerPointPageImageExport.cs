@@ -22,7 +22,8 @@ internal static class PowerPointPageImageExport {
             int count = presentation.Slides.Count;
             IEnumerable<int> numbers = options.PageSelector?.Resolve(count, options.MaxOutputs)
                 ?? Enumerable.Range(1, count);
-            bool includeHidden = options.Includes(PowerPointSlideImageContent.HiddenSlides);
+            // A slide the selector names renders even when hidden; without a selector the flag decides.
+            bool includeHidden = options.PageSelector != null || options.Includes(PowerPointSlideImageContent.HiddenSlides);
             foreach (int number in numbers) {
                 token.ThrowIfCancellationRequested();
                 PowerPointSlide slide = presentation.Slides[number - 1];

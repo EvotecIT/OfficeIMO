@@ -223,7 +223,7 @@ namespace OfficeIMO.Tests {
 
                 string rangeFolder = Path.Combine(folder, "range");
                 OfficeConversionReport rangeResults = presentation.SaveAsImages(rangeFolder,
-                    new PowerPointImageExportOptions { Format = OfficeImageExportFormat.Svg, PageSelector = OfficePageSelector.Parse("2-3"), Content = PowerPointSlideImageContent.Visible | PowerPointSlideImageContent.HiddenSlides });
+                    new PowerPointImageExportOptions { Format = OfficeImageExportFormat.Svg, PageSelector = OfficePageSelector.Parse("2-3") });
 
                 Assert.Equal(2, rangeResults.ItemsWritten);
                 Assert.Contains("#445566", File.ReadAllText(Path.Combine(rangeFolder, "Slide 2.svg")), StringComparison.OrdinalIgnoreCase);
