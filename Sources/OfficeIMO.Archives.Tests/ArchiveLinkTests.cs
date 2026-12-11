@@ -58,6 +58,28 @@ public sealed class ArchiveLinkTests {
 
 #if NET6_0_OR_GREATER
     [Fact]
+    public void DiskSourcesRecordTheModesOfLooseFilesAndTheNamedFolder() {
+        if (OperatingSystem.IsWindows()) return;
+        using var fixture = new ArchiveFixtures();
+        string folder = Directory.CreateDirectory(Path.Combine(fixture.Root, "app")).FullName;
+        string script = Path.Combine(folder, "run.sh"), loose = Path.Combine(fixture.Root, "tool.sh");
+        File.WriteAllText(script, "#!/bin/sh\n");
+        File.WriteAllText(loose, "#!/bin/sh\n");
+        File.SetUnixFileMode(script, (UnixFileMode)0x1ED); // rwxr-xr-x
+        File.SetUnixFileMode(loose, (UnixFileMode)0x1E8); // rwxr-x---
+        File.SetUnixFileMode(folder, (UnixFileMode)0x1C0); // rwx------
+        string archive = Path.Combine(fixture.Root, "modes.tar");
+        TestArchives.Write(ArchiveFormat.Tar, archive, ArchiveWriteEntry.FromDirectory(folder, preserveUnixPermissions: true,
+            archiveDirectory: "app").Append(ArchiveWriteEntry.FromFile(loose, preserveUnixPermissions: true)));
+
+        using ArchiveReader reader = ArchiveReader.Open(archive);
+        int? Mode(string path) => reader.Entries.Single(entry => entry.AuthoredPath.TrimEnd('/') == path).UnixMode & 0xFFF;
+        Assert.Equal(0x1C0, Mode("app"));
+        Assert.Equal(0x1ED, Mode("app/run.sh"));
+        Assert.Equal(0x1E8, Mode("tool.sh"));
+    }
+
+    [Fact]
     public void SymbolicLinkTargetsUseTheSeparatorsTheyWereCheckedWith() {
         if (OperatingSystem.IsWindows()) return;
         using var fixture = new ArchiveFixtures();
@@ -192,14 +214,17 @@ public sealed class ArchiveLinkTests {
     }
 
     [Theory]
-    [InlineData("cab")]
-    [InlineData("ar")]
-    public void FormatsWithoutLinksRefuseThemWithoutWritingAPartialArchive(string format) {
+    [InlineData("cab", false)]
+    [InlineData("ar", false)]
+    [InlineData("cpio", true)]
+    public void FormatsWithoutALinkKindRefuseItInAddWithoutWritingAPartialArchive(string format, bool hard) {
         using var output = new MemoryStream();
-        Assert.Throws<NotSupportedException>(() => TestArchives.Write(Format(format), output, new[] {
-            ArchiveWriteEntry.File("kept.txt", new byte[] { 1 }),
-            ArchiveWriteEntry.SymbolicLink("link", "target")
-        }));
+        using (ArchiveWriter writer = ArchiveWriter.Create(output, Format(format), leaveOpen: true)) {
+            writer.Add(ArchiveWriteEntry.File("kept.txt", new byte[] { 1 }));
+            Assert.Throws<NotSupportedException>(() => writer.Add(hard
+                ? ArchiveWriteEntry.HardLink("link", "kept.txt")
+                : ArchiveWriteEntry.SymbolicLink("link", "target")));
+        }
         Assert.Equal(0, output.Length);
     }
 

@@ -85,10 +85,7 @@ public sealed class CompressOfficeArchiveCommand : OfficeCmdlet {
                     entries.AddRange(ArchiveWriteEntry.FromDirectory(source, PreserveFileTimes, PreserveUnixPermissions, name,
                         StoreSymbolicLinks, _stop.Token));
                 } else {
-                    string file = source;
-                    DateTimeOffset? time = PreserveFileTimes ? new DateTimeOffset(File.GetLastWriteTimeUtc(file), TimeSpan.Zero) : null;
-                    entries.Add(ArchiveWriteEntry.File(System.IO.Path.GetFileName(file),
-                        () => new FileStream(file, FileMode.Open, FileAccess.Read, FileShare.Read), time));
+                    entries.Add(ArchiveWriteEntry.FromFile(source, PreserveFileTimes, PreserveUnixPermissions));
                 }
             }
             // CAB and ar hold files only; their folders come from the file paths.

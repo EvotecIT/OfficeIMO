@@ -16,7 +16,8 @@ internal static class ArchiveWriteSource {
             prefix = archiveDirectory.Replace('\\', '/').Trim('/');
             if (prefix.Length == 0) throw new ArgumentException("The archive directory must name a folder.", nameof(archiveDirectory));
             entries.Add((prefix + "/", ArchiveWriteEntry.Directory(prefix,
-                preserveFileTimes ? new DateTimeOffset(Directory.GetLastWriteTimeUtc(root), TimeSpan.Zero) : null)));
+                preserveFileTimes ? new DateTimeOffset(Directory.GetLastWriteTimeUtc(root), TimeSpan.Zero) : null,
+                preserveUnixPermissions ? UnixMode(root) : null)));
             prefix += "/";
         }
         var pending = new Stack<string>();
@@ -44,14 +45,24 @@ internal static class ArchiveWriteSource {
                     entries.Add((relative + "/", ArchiveWriteEntry.Directory(relative, time, mode)));
                     pending.Push(child);
                 } else {
-                    string file = child;
-                    entries.Add((relative, ArchiveWriteEntry.File(relative,
-                        () => new FileStream(file, FileMode.Open, FileAccess.Read, FileShare.Read), time, mode)));
+                    entries.Add((relative, FileEntry(child, relative, time, mode)));
                 }
             }
         }
         return entries.OrderBy(item => item.Path, StringComparer.Ordinal).Select(item => item.Entry).ToList();
     }
+
+    internal static ArchiveWriteEntry FromFile(string sourceFile, bool preserveFileTimes, bool preserveUnixPermissions,
+        string? archivePath) {
+        ArgumentException.ThrowIfNullOrWhiteSpace(sourceFile);
+        string file = Path.GetFullPath(sourceFile);
+        if (!File.Exists(file)) throw new FileNotFoundException("The source file does not exist: " + sourceFile, sourceFile);
+        DateTimeOffset? time = preserveFileTimes ? new DateTimeOffset(File.GetLastWriteTimeUtc(file), TimeSpan.Zero) : null;
+        return FileEntry(file, archivePath ?? Path.GetFileName(file), time, preserveUnixPermissions ? UnixMode(file) : null);
+    }
+
+    private static ArchiveWriteEntry FileEntry(string file, string path, DateTimeOffset? time, int? mode) =>
+        ArchiveWriteEntry.File(path, () => new FileStream(file, FileMode.Open, FileAccess.Read, FileShare.Read), time, mode);
 
     private static int? UnixMode(string path) {
 #if NET6_0_OR_GREATER

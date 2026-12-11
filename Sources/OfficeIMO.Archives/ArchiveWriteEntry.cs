@@ -48,13 +48,26 @@ public sealed class ArchiveWriteEntry {
         return new ArchiveWriteEntry(path, ArchiveEntryKind.File, null, openContent, lastWriteTime, unixMode, compression);
     }
 
+    /// <summary>A file read from disk when the writer reaches it, stored under its own name unless
+    /// <paramref name="archivePath"/> names another.</summary>
+    /// <param name="sourceFile">The file to archive.</param>
+    /// <param name="preserveFileTimes">Records the file's last write time. Off by default so that checkout and copy times
+    /// do not change the archive bytes.</param>
+    /// <param name="preserveUnixPermissions">Records the file's Unix permission bits on supported .NET Unix hosts. Off by
+    /// default, which writes rw-r--r--.</param>
+    /// <param name="archivePath">The member path inside the archive. Null uses the file's name.</param>
+    public static ArchiveWriteEntry FromFile(string sourceFile, bool preserveFileTimes = false, bool preserveUnixPermissions = false,
+        string? archivePath = null) =>
+        ArchiveWriteSource.FromFile(sourceFile, preserveFileTimes, preserveUnixPermissions, archivePath);
+
     /// <summary>Lists a folder's files and subfolders, in ordinal path order, as entries to add to an archive. Files are
     /// opened when the writer reaches them. Reparse points other than symbolic links are refused.</summary>
     /// <param name="sourceDirectory">The folder to archive. Its contents go under <paramref name="archiveDirectory"/>.</param>
     /// <param name="preserveFileTimes">Records each file's last write time. Off by default so that checkout and copy times
     /// do not change the archive bytes.</param>
     /// <param name="preserveUnixPermissions">Records each file's and folder's Unix permission bits on supported .NET Unix
-    /// hosts. Off by default, which writes rw-r--r-- files and rwxr-xr-x folders.</param>
+    /// hosts, including <paramref name="sourceDirectory"/>'s own when <paramref name="archiveDirectory"/> records it. Off by
+    /// default, which writes rw-r--r-- files and rwxr-xr-x folders.</param>
     /// <param name="archiveDirectory">A folder inside the archive to hold the contents, recorded as its own directory entry.
     /// Null puts the contents at the archive's top level.</param>
     /// <param name="storeSymbolicLinks">Records symbolic links as link entries with their target text, without following
