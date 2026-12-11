@@ -199,15 +199,23 @@ public partial class Word {
     }
 
     [Theory]
-    [InlineData(1)]
-    [InlineData(0)]
-    public void MixedTextBoxPicturesRespectTheOriginalParagraphImageLimit(int limit) {
+    [InlineData(1, false)]
+    [InlineData(0, false)]
+    [InlineData(1, true)]
+    public void MixedTextBoxPicturesRespectTheOriginalParagraphImageLimit(int limit, bool placed) {
         using WordDocument document = CreateJoinedParagraphDocument();
         WordParagraph paragraph = document.AddParagraph("PREFIX");
-        paragraph.AddTextBox("BOX", WordImageTextWrapping.Square);
+        // A floating box with floating pictures beside it takes the placed route, which keeps the same limit.
+        paragraph.AddTextBox("BOX", placed ? WordImageTextWrapping.InFrontOfText : WordImageTextWrapping.Square);
         for (int index = 0; index < 2; index++) {
             using var image = new MemoryStream(OfficeIMO.Tests.Pdf.PdfPngTestImages.CreateRgbPng(2, 1));
-            paragraph.AddImage(image, "picture" + index + ".png", OfficeIMO.OfficeLength.Pixels(16D), OfficeIMO.OfficeLength.Pixels(32D));
+            WordImage picture = paragraph.AddImage(image, "picture" + index + ".png", OfficeIMO.OfficeLength.Pixels(16D), OfficeIMO.OfficeLength.Pixels(32D),
+                options: placed ? new WordImageOptions { Wrapping = WordImageTextWrapping.InFrontOfText } : null);
+            if (!placed) continue;
+            picture.HorizontalPositionRelativeFrom = WordHorizontalRelativePosition.Page;
+            picture.VerticalPositionRelativeFrom = WordVerticalRelativePosition.Page;
+            picture.HorizontalPositionOffset = OfficeIMO.OfficeLength.Points(100D + 50D * index);
+            picture.VerticalPositionOffset = OfficeIMO.OfficeLength.Points(500D);
         }
         var options = new WordPdfExportOptions { IncludePageNumbers = false, MaxImagesPerParagraph = limit };
         if (limit <= 0) Assert.Throws<ArgumentOutOfRangeException>(() => document.ToPdf(options).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));

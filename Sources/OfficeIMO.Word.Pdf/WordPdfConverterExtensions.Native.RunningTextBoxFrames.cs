@@ -234,6 +234,8 @@ public static partial class WordPdfConverterExtensions {
             source.WChild("pPr").WChild("framePr").Exists) return false;
         // Boxes that must not overlap would need Word's repositioning; keep the bounded flow.
         if (defaults?.RunningStoryHasDisallowedTextBoxPeers == true) return false;
+        int pictureLimit = options?.MaxImagesPerParagraph ?? 1_000;
+        int pictureCount = 0;
         foreach (WordParagraph run in runs) {
             if (IsNativeHiddenTextRun(run, paragraph)) continue;
             foreach (OfficeXmlNode child in run.EffectiveRunContentNodes()) {
@@ -256,6 +258,8 @@ public static partial class WordPdfConverterExtensions {
                 // A body picture that does not wrap text and has fixed geometry floats beside the boxes.
                 if (view.Image is { } picture && view.Shape == null && view.Chart == null && !view.GetGroupTextBoxes().Any() &&
                     IsNativePlainBodyParagraph(paragraph) && CanPlaceNativeBodyPicture(picture, section, options, pageSize)) {
+                    // Past the paragraph image limit the paragraph takes the bounded route, which rejects it.
+                    if (++pictureCount > pictureLimit) return false;
                     pictures?.Add(picture);
                     continue;
                 }
