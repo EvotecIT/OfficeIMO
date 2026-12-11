@@ -1,0 +1,24 @@
+{
+  "$schema": "./changes.schema.json",
+  "version": "06.44.10",
+  "date": "2026-05-23",
+  "tag": "OfficeIMO-v20260523064410",
+  "changes": [
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.Excel"
+      ],
+      "description": "Optimize Excel direct export internals",
+      "pr": 1827
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.Excel"
+      ],
+      "description": "Optimize OfficeIMO Excel data paths",
+      "pr": 1829
+    }
+  ]
+}

@@ -1,0 +1,122 @@
+{
+  "$schema": "./changes.schema.json",
+  "version": "15.12.12",
+  "date": "2026-09-12",
+  "tag": "OfficeIMO-v20260912151212",
+  "changes": [
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Bump @types/node from 26.4.0 to 26.4.1 in /OfficeIMO.Markup.VSCode in the all-dependencies group",
+      "pr": 2475
+    },
+    {
+      "kind": "added",
+      "packages": [
+        "OfficeIMO Studio"
+      ],
+      "description": "Add reviewed redaction and verified sharing output in Studio",
+      "pr": 2476
+    },
+    {
+      "kind": "added",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Add reviewed on-page text editing and interactive object handles",
+      "pr": 2477
+    },
+    {
+      "kind": "added",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Add conversion fidelity options and saved-output review",
+      "pr": 2480
+    },
+    {
+      "kind": "added",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Add reviewed scan preparation and quick text extraction",
+      "pr": 2481
+    },
+    {
+      "kind": "added",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Add integrated comparison navigation and reviewed printer delivery",
+      "pr": 2482
+    },
+    {
+      "kind": "added",
+      "packages": [
+        "OfficeIMO.Pdf"
+      ],
+      "description": "Render PDF page previews in the browser playground",
+      "pr": 2473
+    },
+    {
+      "kind": "added",
+      "packages": [
+        "OfficeIMO Studio"
+      ],
+      "description": "Add a document-aware assistant to Studio",
+      "pr": 2474
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Unify native text layout and validate multi-format report exports",
+      "pr": 2479
+    },
+    {
+      "kind": "fixed",
+      "packages": [
+        "OfficeIMO.Invoicing",
+        "OfficeIMO.Pdf"
+      ],
+      "description": "Keep Factur-X XML and PDF profile declarations consistent",
+      "pr": 2484
+    },
+    {
+      "kind": "added",
+      "packages": [
+        "OfficeIMO.Invoicing"
+      ],
+      "description": "Add typed CII and UBL invoices with pinned standards validation",
+      "pr": 2485
+    },
+    {
+      "kind": "added",
+      "packages": [
+        "OfficeIMO.Invoicing",
+        "OfficeIMO.Pdf"
+      ],
+      "description": "Add optional PDF adapter for typed electronic invoices",
+      "pr": 2486
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Bump @types/vscode and raise VS Code support floor",
+      "pr": 2483
+    },
+    {
+      "kind": "fixed",
+      "packages": [
+        "OfficeIMO.Pdf"
+      ],
+      "description": "Preserve explicitly spaced text in PDF page images",
+      "pr": 2489
+    }
+  ]
+}

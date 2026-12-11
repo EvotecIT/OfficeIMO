@@ -3,7 +3,6 @@ title: "Releases and Downloads"
 description: "Review OfficeIMO release history, download coordinated artifacts, and open the actionable migration guide for breaking package or API changes."
 layout: page
 aliases:
-  - /changelog/
   - /docs/workflows/release-previews/
 ---
 
@@ -17,4 +16,4 @@ Use the download matrix for the current stable artifacts, browse the complete re
 
 ## Release Timeline
 
-Browse all versions and release notes on [GitHub Releases](https://github.com/EvotecIT/OfficeIMO/releases).
+The [changelog](/changelog/) lists every change by release, package and kind. Release notes and assets for every version are on [GitHub Releases](https://github.com/EvotecIT/OfficeIMO/releases).

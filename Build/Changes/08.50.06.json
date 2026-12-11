@@ -1,0 +1,466 @@
+{
+  "$schema": "./changes.schema.json",
+  "version": "08.50.06",
+  "date": "2026-06-23",
+  "tag": "OfficeIMO-v20260623085006",
+  "changes": [
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Harden document parsing security defaults",
+      "pr": 1934
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.Excel"
+      ],
+      "description": "Harden Excel image downloads",
+      "pr": 1935
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.Excel"
+      ],
+      "description": "Harden Excel shared string loading",
+      "pr": 1936
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Harden VS Code extension publishing workflow",
+      "pr": 1937
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.Visio"
+      ],
+      "description": "Harden Visio SVG gallery previews",
+      "pr": 1938
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.Excel"
+      ],
+      "description": "Harden Excel clear range pending values",
+      "pr": 1939
+    },
+    {
+      "kind": "added",
+      "packages": [
+        "OfficeIMO.Excel"
+      ],
+      "description": "Add Excel HTTP load host allowlist",
+      "pr": 1940
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.Word"
+      ],
+      "description": "Harden Word form picture path values",
+      "pr": 1941
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Harden markup image path boundaries",
+      "pr": 1942
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.Visio"
+      ],
+      "description": "Harden Visio stencil manifest source paths",
+      "pr": 1943
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Harden font parser resource limits",
+      "pr": 1945
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.Word"
+      ],
+      "description": "Strip Word macros on package downgrade",
+      "pr": 1944
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.Excel"
+      ],
+      "description": "Harden Excel image URL redirects",
+      "pr": 1946
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.Excel",
+        "OfficeIMO.Pdf"
+      ],
+      "description": "Harden Excel PDF number format parsing",
+      "pr": 1947
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Harden chart legend filtering",
+      "pr": 1948
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Harden native heading destination generation",
+      "pr": 1949
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.Markdown",
+        "OfficeIMO.Pdf"
+      ],
+      "description": "Constrain Markdown PDF local image paths",
+      "pr": 1950
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.Visio"
+      ],
+      "description": "Harden Visio SVG preview rendering",
+      "pr": 1951
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Harden markup image path resolution",
+      "pr": 1952
+    },
+    {
+      "kind": "added",
+      "packages": [
+        "OfficeIMO.Csv"
+      ],
+      "description": "Add CSV formula injection escape policy",
+      "pr": 1953
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.PowerPoint"
+      ],
+      "description": "Gate PowerPoint COM preview automation",
+      "pr": 1954
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.Pdf"
+      ],
+      "description": "Harden VML font-size parsing for PDF conversion",
+      "pr": 1956
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Limit TrueType format 12 cmap expansion",
+      "pr": 1958
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.Pdf"
+      ],
+      "description": "Limit PDF form CID width expansion",
+      "pr": 1959
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.Pdf",
+        "OfficeIMO.Word"
+      ],
+      "description": "Harden Word PDF system font embedding",
+      "pr": 1955
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.Pdf"
+      ],
+      "description": "Harden PDF outline traversal limits",
+      "pr": 1957
+    },
+    {
+      "kind": "fixed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Bound system font discovery",
+      "pr": 1960
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.Excel"
+      ],
+      "description": "Harden Excel pivot cache record embedding",
+      "pr": 1961
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.Pdf"
+      ],
+      "description": "Harden PDF choice option lookup",
+      "pr": 1962
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.Excel"
+      ],
+      "description": "Harden Excel VML XML loading",
+      "pr": 1965
+    },
+    {
+      "kind": "performance",
+      "packages": [
+        "OfficeIMO.Visio"
+      ],
+      "description": "Harden Visio page object ID allocation",
+      "pr": 1963
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.Visio"
+      ],
+      "description": "Harden Visio XML loading",
+      "pr": 1964
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Harden VSIX marketplace publish gate",
+      "pr": 1966
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Harden OpenXML image asset extraction",
+      "pr": 1967
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Harden VSIX marketplace publish token handling",
+      "pr": 1968
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Harden VSIX publish output trust",
+      "pr": 1970
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.Pdf",
+        "OfficeIMO.Word"
+      ],
+      "description": "Harden Word PDF inline chart references",
+      "pr": 1969
+    },
+    {
+      "kind": "fixed",
+      "packages": [
+        "OfficeIMO.Html"
+      ],
+      "description": "Bound HTML image candidate expansion",
+      "pr": 1971
+    },
+    {
+      "kind": "fixed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Bound chart number format parsing",
+      "pr": 1972
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.Markdown"
+      ],
+      "description": "Harden Markdown native syntax indexing",
+      "pr": 1973
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.PowerPoint"
+      ],
+      "description": "Harden PowerPoint package XML loading",
+      "pr": 1974
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.Pdf",
+        "OfficeIMO.Word"
+      ],
+      "description": "Improve native Word PDF layout parity",
+      "pr": 1976
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.PowerPoint"
+      ],
+      "description": "Improve PowerPoint feature inspection",
+      "pr": 1975
+    },
+    {
+      "kind": "added",
+      "packages": [
+        "OfficeIMO.Markdown",
+        "OfficeIMO.Rtf"
+      ],
+      "description": "Add RTF market roadmap and Markdown bridge",
+      "pr": 1977
+    },
+    {
+      "kind": "added",
+      "packages": [
+        "OfficeIMO.Html"
+      ],
+      "description": "Add shared HTML diagnostics and gallery contracts",
+      "pr": 1980
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.Pdf",
+        "OfficeIMO.Word"
+      ],
+      "description": "Improve native Word PDF engine parity",
+      "pr": 1981
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.Word"
+      ],
+      "description": "Improve Word market readiness",
+      "pr": 1978
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.Excel"
+      ],
+      "description": "Improve Excel preflight and report evidence",
+      "pr": 1979
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.Excel",
+        "OfficeIMO.Pdf",
+        "OfficeIMO.PowerPoint"
+      ],
+      "description": "Improve Excel and PowerPoint PDF conversion fidelity",
+      "pr": 1982
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.Markdown",
+        "OfficeIMO.Pdf"
+      ],
+      "description": "Improve Markdown PDF visual rendering",
+      "pr": 1984
+    },
+    {
+      "kind": "added",
+      "packages": [
+        "OfficeIMO.Html"
+      ],
+      "description": "Add shared HTML engine platform contracts",
+      "pr": 1983
+    },
+    {
+      "kind": "added",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Add OfficeIMO browser conversion playground",
+      "pr": 1986
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Bump EPPlus from 8.6.0 to 8.6.1",
+      "pr": 1988
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Bump ExcelDataReader from 3.8.0 to 3.9.0",
+      "pr": 1989
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.Pdf"
+      ],
+      "description": "Expand native PDF engine capabilities",
+      "pr": 1985
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.Excel"
+      ],
+      "description": "Expand Excel workflow engine coverage",
+      "pr": 1987
+    }
+  ]
+}

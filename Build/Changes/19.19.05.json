@@ -1,0 +1,24 @@
+{
+  "$schema": "./changes.schema.json",
+  "version": "19.19.05",
+  "date": "2026-07-26",
+  "tag": "OfficeIMO-v20260726191905",
+  "changes": [
+    {
+      "kind": "fixed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Restore browser converter package expansion limits",
+      "pr": 2189
+    },
+    {
+      "kind": "added",
+      "packages": [
+        "OfficeIMO.Tool"
+      ],
+      "description": "Add compact CLI and MCP tools for OfficeIMO agents",
+      "pr": 2190
+    }
+  ]
+}

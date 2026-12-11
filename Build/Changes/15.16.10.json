@@ -1,0 +1,16 @@
+{
+  "$schema": "./changes.schema.json",
+  "version": "15.16.10",
+  "date": "2026-07-14",
+  "tag": "OfficeIMO-v20260714151610",
+  "changes": [
+    {
+      "kind": "fixed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Preserve list kinds and nesting across converters",
+      "pr": 2072
+    }
+  ]
+}

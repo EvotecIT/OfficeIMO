@@ -1,0 +1,184 @@
+{
+  "$schema": "./changes.schema.json",
+  "version": "20.19.06",
+  "date": "2026-08-17",
+  "tag": "OfficeIMO-v20260817201906",
+  "changes": [
+    {
+      "kind": "added",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Enable seven-day Cloudflare edge caching for OfficeIMO",
+      "pr": 2326
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "Website"
+      ],
+      "description": "Verify website LLMS installation metadata",
+      "pr": 2328
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.Pdf"
+      ],
+      "description": "Complete existing PDF form, text, and image editing workflows",
+      "pr": 2266
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.Html"
+      ],
+      "description": "Complete the managed HTML renderer and publish evidence gallery",
+      "pr": 2310
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Harden document import and data processing limits",
+      "pr": 2323
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.Pdf"
+      ],
+      "description": "Harden PDF fields and resource safety limits",
+      "pr": 2341
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.Excel"
+      ],
+      "description": "Raise fixed-schema Excel table default to 5 million cells",
+      "pr": 2327
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Expand managed Type 3 rendering across patterns, effects, and nesting",
+      "pr": 2273
+    },
+    {
+      "kind": "added",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Add bounded atomic saves for EmailDocument",
+      "pr": 2347
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.Html"
+      ],
+      "description": "Complete managed static HTML rendering contracts",
+      "pr": 2329
+    },
+    {
+      "kind": "added",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Enable incremental Cloudflare deployment purges",
+      "pr": 2348
+    },
+    {
+      "kind": "added",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Add bounded provenance inspection and optional verification",
+      "pr": 2317
+    },
+    {
+      "kind": "added",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Add provenance removal to OfficeIMO document formats",
+      "pr": 2318
+    },
+    {
+      "kind": "added",
+      "packages": [
+        "OfficeIMO.Pdf"
+      ],
+      "description": "Add PDF C2PA provenance inspection and removal",
+      "pr": 2319
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Pin corrected Cloudflare deployment workflow",
+      "pr": 2350
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.Pdf"
+      ],
+      "description": "Complete existing PDF color rendering workflows",
+      "pr": 2298
+    },
+    {
+      "kind": "fixed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Keep Cloudflare post-deploy verification read-only",
+      "pr": 2351
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Audit generated agent content before deployment",
+      "pr": 2349
+    },
+    {
+      "kind": "fixed",
+      "packages": [
+        "Website"
+      ],
+      "description": "Restore OfficeIMO website presentation and benchmark evidence",
+      "pr": 2352
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Codify Smart Tiered Cache for OfficeIMO",
+      "pr": 2353
+    },
+    {
+      "kind": "added",
+      "packages": [
+        "OfficeIMO.Pdf"
+      ],
+      "description": "Add the browser-local PDF workbench",
+      "pr": 2354
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.Pdf"
+      ],
+      "description": "Strengthen PDF conversion fidelity and browser reliability",
+      "pr": 2355
+    }
+  ]
+}

@@ -1,0 +1,41 @@
+{
+  "$schema": "./changes.schema.json",
+  "version": "06.51.39",
+  "date": "2026-06-09",
+  "tag": "OfficeIMO-v20260609065139",
+  "changes": [
+    {
+      "kind": "added",
+      "packages": [
+        "OfficeIMO.Html",
+        "OfficeIMO.Pdf"
+      ],
+      "description": "Add HTML PDF bridge and reader PDF adapter",
+      "pr": 1892
+    },
+    {
+      "kind": "added",
+      "packages": [
+        "OfficeIMO.Pdf"
+      ],
+      "description": "Add PDF premium roadmap proof gates",
+      "pr": 1893
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.Pdf"
+      ],
+      "description": "Expand OfficeIMO PDF capabilities",
+      "pr": 1894
+    },
+    {
+      "kind": "added",
+      "packages": [
+        "OfficeIMO.Markdown"
+      ],
+      "description": "Add Markdown template insertion support",
+      "pr": 1896
+    }
+  ]
+}

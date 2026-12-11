@@ -1,0 +1,16 @@
+{
+  "$schema": "./changes.schema.json",
+  "version": "07.42.19",
+  "date": "2026-08-07",
+  "tag": "OfficeIMO-v20260807074219",
+  "changes": [
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Bump mermaid from 11.15.0 to 11.16.1 in /OfficeIMO.Markup.VSCode",
+      "pr": 2247
+    }
+  ]
+}

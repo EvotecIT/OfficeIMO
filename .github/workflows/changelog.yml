@@ -1,0 +1,26 @@
+name: Changelog
+
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/changelog.yml'
+      - 'Build/Changes/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: changelog-${{ github.event_name == 'pull_request' && github.run_attempt == 1 && format('pr-{0}', github.event.pull_request.number) || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' && github.run_attempt == 1 }}
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Validate the changelog
+        shell: pwsh
+        run: ./Build/Changes/Update-Changelog.ps1

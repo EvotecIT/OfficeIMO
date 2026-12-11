@@ -1,0 +1,605 @@
+{
+  "$schema": "./changes.schema.json",
+  "version": "14.36.31",
+  "date": "2026-07-26",
+  "tag": "OfficeIMO-v20260726143631",
+  "changes": [
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.Pdf"
+      ],
+      "description": "Improve PDF conversion fidelity and visual proof",
+      "pr": 2116
+    },
+    {
+      "kind": "added",
+      "packages": [
+        "OfficeIMO.Reader"
+      ],
+      "description": "Add mixed-format Reader corpus search and streaming batches",
+      "pr": 2119
+    },
+    {
+      "kind": "added",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Add premium image rendering fidelity",
+      "pr": 2118
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Improve image rendering fidelity and loss reporting",
+      "pr": 2117
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.Pdf"
+      ],
+      "description": "Unify PDF and image conversion engines",
+      "pr": 2121
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Bump brace-expansion and @vscode/vsce in /OfficeIMO.Markup.VSCode",
+      "pr": 2120
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Update js-yaml to 4.3.0",
+      "pr": 2123
+    },
+    {
+      "kind": "added",
+      "packages": [
+        "OfficeIMO.Pdf"
+      ],
+      "description": "Add PDF engine roadmap foundations",
+      "pr": 2122
+    },
+    {
+      "kind": "added",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Add end-to-end legacy Office compatibility",
+      "pr": 2125
+    },
+    {
+      "kind": "added",
+      "packages": [
+        "OfficeIMO.Pdf"
+      ],
+      "description": "Add authenticated PDF automation and rich headers",
+      "pr": 2124
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Recognize current and past GitHub sponsors",
+      "pr": 2108
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Bump linkify-it from 5.0.1 to 5.0.2 in /OfficeIMO.Markup.VSCode",
+      "pr": 2128
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Bump dompurify from 3.4.11 to 3.4.12 in /OfficeIMO.Markup.VSCode",
+      "pr": 2129
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.Html"
+      ],
+      "description": "Build a unified semantic HTML conversion platform",
+      "pr": 2127
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "Website"
+      ],
+      "description": "Redesign the OfficeIMO website, converter, and benchmark hub",
+      "pr": 2126
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Bump fast-uri from 3.1.2 to 3.1.4 in /OfficeIMO.Markup.VSCode",
+      "pr": 2131
+    },
+    {
+      "kind": "added",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Add ADF and Confluence integration",
+      "pr": 2130
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Harden document processing against resource exhaustion",
+      "pr": 2132
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "Website"
+      ],
+      "description": "Polish website consistency, navigation, and API coverage",
+      "pr": 2134
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.PowerPoint"
+      ],
+      "description": "Harden legacy PowerPoint import and conversion boundaries",
+      "pr": 2133
+    },
+    {
+      "kind": "fixed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Bound resource use across legacy and conversion parsers",
+      "pr": 2135
+    },
+    {
+      "kind": "fixed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Bound resource use across document pipelines",
+      "pr": 2136
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Redesign OfficeIMO docs and validate the complete NativeAOT matrix",
+      "pr": 2138
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Harden document rendering and inspection limits",
+      "pr": 2137
+    },
+    {
+      "kind": "fixed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Bound document conversion and rendering resources",
+      "pr": 2139
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Harden bounded document processing paths",
+      "pr": 2140
+    },
+    {
+      "kind": "fixed",
+      "packages": [
+        "OfficeIMO.Csv",
+        "OfficeIMO.Excel"
+      ],
+      "description": "Bound adversarial Excel and CSV processing",
+      "pr": 2141
+    },
+    {
+      "kind": "fixed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Bound document rendering and parsing inputs",
+      "pr": 2142
+    },
+    {
+      "kind": "fixed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Bound document conversion and inspection workloads",
+      "pr": 2143
+    },
+    {
+      "kind": "fixed",
+      "packages": [
+        "OfficeIMO.Excel",
+        "OfficeIMO.Pdf"
+      ],
+      "description": "Bound PDF and Excel resource expansion",
+      "pr": 2144
+    },
+    {
+      "kind": "fixed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Bound raster, SVG, reader, and presentation processing",
+      "pr": 2145
+    },
+    {
+      "kind": "fixed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Bound remaining parser and export work",
+      "pr": 2146
+    },
+    {
+      "kind": "fixed",
+      "packages": [
+        "OfficeIMO.Word"
+      ],
+      "description": "Bound Word comparison work for untrusted documents",
+      "pr": 2148
+    },
+    {
+      "kind": "fixed",
+      "packages": [
+        "OfficeIMO.Pdf"
+      ],
+      "description": "Bound PDF catalog name-tree diagnostics",
+      "pr": 2149
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Expand OfficeIMO workflows, docs, and downloadable proof",
+      "pr": 2147
+    },
+    {
+      "kind": "fixed",
+      "packages": [
+        "Website"
+      ],
+      "description": "Preserve responsive image aspect ratios across the website",
+      "pr": 2152
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Harden document processing resource and permission boundaries",
+      "pr": 2150
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Harden cross-format document processing limits",
+      "pr": 2151
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Upgrade OfficeIMO social preview visuals",
+      "pr": 2154
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Harden legacy document and cloud import boundaries",
+      "pr": 2153
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Harden cloud imports and document conversion boundaries",
+      "pr": 2155
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.Pdf"
+      ],
+      "description": "Harden PDF mutation and document rendering boundaries",
+      "pr": 2156
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Harden document rendering and extraction limits",
+      "pr": 2158
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Harden conversion and rendering boundaries",
+      "pr": 2159
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.Excel"
+      ],
+      "description": "Harden Office export and worksheet copy boundaries",
+      "pr": 2160
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Harden document parsing and export boundaries",
+      "pr": 2161
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.Pdf"
+      ],
+      "description": "Harden PDF form, font, and Office export boundaries",
+      "pr": 2162
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Harden parser resource boundaries",
+      "pr": 2163
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Harden parser and package resource boundaries",
+      "pr": 2164
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.Pdf"
+      ],
+      "description": "Complete premium Office-to-PDF fidelity program",
+      "pr": 2157
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Harden document processing limits and remote image loading",
+      "pr": 2165
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Harden metadata handling and document conversion boundaries",
+      "pr": 2166
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Harden document parsing and rendering boundaries",
+      "pr": 2167
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Harden object traversal and document rendering",
+      "pr": 2168
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Harden document parsing and mutation boundaries",
+      "pr": 2170
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.Word"
+      ],
+      "description": "Harden Word layout and attachment edge cases",
+      "pr": 2171
+    },
+    {
+      "kind": "fixed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Preserve document compatibility across parser boundaries",
+      "pr": 2172
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Repin PowerForge housekeeping audit fix",
+      "pr": 2176
+    },
+    {
+      "kind": "fixed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Preserve rendering and binary compatibility",
+      "pr": 2173
+    },
+    {
+      "kind": "fixed",
+      "packages": [
+        "OfficeIMO.Excel"
+      ],
+      "description": "Keep headerless Excel table appends positional",
+      "pr": 2175
+    },
+    {
+      "kind": "fixed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Preserve document contracts and stabilize bounded processing",
+      "pr": 2174
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.Pdf.Ocr"
+      ],
+      "description": "Harden final security boundaries and OCR timeout scheduling",
+      "pr": 2177
+    },
+    {
+      "kind": "added",
+      "packages": [
+        "Website"
+      ],
+      "description": "Add real-world document workflows to the website showcase",
+      "pr": 2178
+    },
+    {
+      "kind": "fixed",
+      "packages": [
+        "OfficeIMO.Pdf"
+      ],
+      "description": "Fix HarfBuzz linking in the browser PDF converter",
+      "pr": 2169
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "Website"
+      ],
+      "description": "Present complete OfficeIMO capabilities on the website",
+      "pr": 2183
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.Pdf"
+      ],
+      "description": "Classify browser PDF font substitutions accurately",
+      "pr": 2182
+    },
+    {
+      "kind": "fixed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Keep the benchmark explorer readable at every viewport",
+      "pr": 2185
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.Html",
+        "OfficeIMO.Word"
+      ],
+      "description": "Improve HTML-to-Word fidelity and typed insertion",
+      "pr": 2180
+    },
+    {
+      "kind": "fixed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Restore and redesign the browser converter",
+      "pr": 2186
+    },
+    {
+      "kind": "added",
+      "packages": [
+        "OfficeIMO.Excel"
+      ],
+      "description": "Add safe structural row editing to OfficeIMO.Excel",
+      "pr": 2181
+    },
+    {
+      "kind": "added",
+      "packages": [
+        "OfficeIMO.PowerPoint"
+      ],
+      "description": "Add first-class PowerPoint bubble charts",
+      "pr": 2179
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.Html",
+        "OfficeIMO.Pdf"
+      ],
+      "description": "Close HTML-to-PDF gaps and unify document tooling",
+      "pr": 2184
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.Excel",
+        "OfficeIMO.Pdf"
+      ],
+      "description": "Improve browser Excel-to-PDF fidelity and large-workbook handling",
+      "pr": 2188
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.Excel"
+      ],
+      "description": "Harden document conversion and structural workbook edits",
+      "pr": 2187
+    }
+  ]
+}

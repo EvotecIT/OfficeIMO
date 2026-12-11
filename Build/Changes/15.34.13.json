@@ -1,0 +1,250 @@
+{
+  "$schema": "./changes.schema.json",
+  "version": "15.34.13",
+  "date": "2026-09-06",
+  "tag": "OfficeIMO-v20260906153413",
+  "changes": [
+    {
+      "kind": "added",
+      "packages": [
+        "OfficeIMO.Pdf"
+      ],
+      "description": "Add reusable PDF workflows and contextual editing",
+      "pr": 2412
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Bump the all-dependencies group in /OfficeIMO.Markup.VSCode with 3 updates",
+      "pr": 2419
+    },
+    {
+      "kind": "fixed",
+      "packages": [
+        "OfficeIMO.Pdf"
+      ],
+      "description": "Fix overlapping PDF table detection",
+      "pr": 2422
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Bump fast-uri from 3.1.5 to 3.1.7 in /OfficeIMO.Markup.VSCode",
+      "pr": 2420
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Bump System.Text.RegularExpressions from 4.3.0 to 4.3.1",
+      "pr": 2423
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Bump System.Drawing.Common from 4.7.0 to 4.7.2",
+      "pr": 2424
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.Pdf"
+      ],
+      "description": "Make PDF table reconstruction language-independent",
+      "pr": 2432
+    },
+    {
+      "kind": "added",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Enable WebMCP site search",
+      "pr": 2434
+    },
+    {
+      "kind": "added",
+      "packages": [
+        "OfficeIMO.Pdf"
+      ],
+      "description": "Add verifiable PDF redaction and hidden-content evidence",
+      "pr": 2433
+    },
+    {
+      "kind": "fixed",
+      "packages": [
+        "OfficeIMO.Pdf"
+      ],
+      "description": "Preserve unaffected PDF glyphs during redaction",
+      "pr": 2435
+    },
+    {
+      "kind": "added",
+      "packages": [
+        "OfficeIMO.Pdf",
+        "OfficeIMO.Pdf.Ocr"
+      ],
+      "description": "Support opt-in PDF OCR text operations",
+      "pr": 2440
+    },
+    {
+      "kind": "added",
+      "packages": [
+        "OfficeIMO.Pdf"
+      ],
+      "description": "Add typed PDF action sanitization",
+      "pr": 2437
+    },
+    {
+      "kind": "added",
+      "packages": [
+        "OfficeIMO.Pdf"
+      ],
+      "description": "Add combined PDF before-sharing sanitization",
+      "pr": 2439
+    },
+    {
+      "kind": "added",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Add scoped canvas blend-mode effects",
+      "pr": 2436
+    },
+    {
+      "kind": "added",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Add cross-format provenance workflows",
+      "pr": 2421
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Bump @types/node from 26.3.0 to 26.4.0 in /OfficeIMO.Markup.VSCode in the all-dependencies group",
+      "pr": 2438
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.Pdf"
+      ],
+      "description": "Make PDF parsing language-neutral and evidence-driven",
+      "pr": 2443
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.Pdf.Ocr"
+      ],
+      "description": "Make OCR reusable across document formats",
+      "pr": 2445
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.Pdf"
+      ],
+      "description": "Complete source-bound PDF redaction and batch workflows",
+      "pr": 2446
+    },
+    {
+      "kind": "added",
+      "packages": [
+        "Website"
+      ],
+      "description": "Add browser-local document conversion Website Tool",
+      "pr": 2444
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Validate live conversion and bounded WebMCP search visibility",
+      "pr": 2449
+    },
+    {
+      "kind": "added",
+      "packages": [
+        "OfficeIMO Studio"
+      ],
+      "description": "Add OfficeIMO Studio desktop workspace",
+      "pr": 2447
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Consume the final PowerForge WebMCP runtime",
+      "pr": 2452
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO Studio"
+      ],
+      "description": "Classify OfficeIMO Studio in AOT coverage",
+      "pr": 2454
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.Html",
+        "OfficeIMO.Pdf"
+      ],
+      "description": "Expand managed HTML and PDF rendering capabilities",
+      "pr": 2453
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "Website"
+      ],
+      "description": "Purge all OfficeIMO cache variants after website deploys",
+      "pr": 2455
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.Pdf"
+      ],
+      "description": "Redesign the PDF authoring model for 3.4",
+      "pr": 2448
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.Pdf"
+      ],
+      "description": "Unify document conversion and PDF workflows",
+      "pr": 2450
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Improve conversion fidelity, SVG clipping, typography, and layout performance",
+      "pr": 2456
+    },
+    {
+      "kind": "added",
+      "packages": [
+        "OfficeIMO.Invoicing"
+      ],
+      "description": "Add CII invoice editing to OfficeIMO.Pdf",
+      "pr": 2457
+    }
+  ]
+}

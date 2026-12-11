@@ -1,0 +1,428 @@
+{
+  "$schema": "./changes.schema.json",
+  "version": "19.58.32",
+  "date": "2026-08-06",
+  "tag": "OfficeIMO-v20260806195832",
+  "changes": [
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Expand whole-site SEO, discovery, and comparison coverage",
+      "pr": 2192
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.Pdf"
+      ],
+      "description": "Unify PDF bridge APIs and diagnostics for OfficeIMO 3.1",
+      "pr": 2199
+    },
+    {
+      "kind": "added",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Add shared rendering profiles across Office exporters",
+      "pr": 2193
+    },
+    {
+      "kind": "added",
+      "packages": [
+        "OfficeIMO.Excel"
+      ],
+      "description": "Add bounded Excel structural mutation planning",
+      "pr": 2194
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Finalize OfficeIMO 3.1 APIs, migration, and truthful benchmarks",
+      "pr": 2198
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.Excel"
+      ],
+      "description": "Optimize Excel streaming reads and make benchmark evidence platform-aware",
+      "pr": 2200
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Harden document processing and benchmark evidence boundaries",
+      "pr": 2202
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Unify documentation, migration, and roadmap around current product state",
+      "pr": 2201
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.Html",
+        "OfficeIMO.Pdf"
+      ],
+      "description": "Advance shared PDF, HTML, and image rendering",
+      "pr": 2205
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Harden email stores and Google cloud adapters",
+      "pr": 2206
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.Csv",
+        "OfficeIMO.Excel"
+      ],
+      "description": "Unify Excel and CSV data entry points",
+      "pr": 2208
+    },
+    {
+      "kind": "added",
+      "packages": [
+        "OfficeIMO.PowerPoint"
+      ],
+      "description": "Import PowerPoint slides from read-only presentations",
+      "pr": 2210
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.Pdf",
+        "OfficeIMO.Visio"
+      ],
+      "description": "Unify Visio load, reader, and PDF APIs",
+      "pr": 2209
+    },
+    {
+      "kind": "performance",
+      "packages": [
+        "OfficeIMO.Csv",
+        "OfficeIMO.Excel"
+      ],
+      "description": "Accelerate Excel and CSV data reader fast paths",
+      "pr": 2211
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.PowerPoint",
+        "OfficeIMO.Visio"
+      ],
+      "description": "Expand PowerPoint and Visio authoring, validation, and benchmarks",
+      "pr": 2207
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.Word"
+      ],
+      "description": "Complete Word 3.1 roadmap and VBA signing",
+      "pr": 2204
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.Excel"
+      ],
+      "description": "Complete the Excel roadmap",
+      "pr": 2203
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Make document security an optional provider",
+      "pr": 2213
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Fact-check the roadmap and remove prose-only tests",
+      "pr": 2215
+    },
+    {
+      "kind": "fixed",
+      "packages": [
+        "OfficeIMO.Email",
+        "OfficeIMO.Excel"
+      ],
+      "description": "Fix Codex Security document, Excel, and S/MIME findings",
+      "pr": 2214
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.Word"
+      ],
+      "description": "Complete Word advanced contracts and evidence",
+      "pr": 2217
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Bump fast-uri from 3.1.4 to 3.1.5 in /OfficeIMO.Markup.VSCode",
+      "pr": 2218
+    },
+    {
+      "kind": "added",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Add shared cross-platform document security support",
+      "pr": 2216
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Bump undici from 7.28.0 to 7.29.0 in /OfficeIMO.Markup.VSCode",
+      "pr": 2219
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.Html",
+        "OfficeIMO.Pdf"
+      ],
+      "description": "Complete bounded PDF, HTML, and image rendering evidence",
+      "pr": 2220
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.Markdown"
+      ],
+      "description": "Close Markdown, text, and conversion roadmap gaps",
+      "pr": 2222
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.PowerPoint",
+        "OfficeIMO.Visio"
+      ],
+      "description": "Close PowerPoint and Visio advanced editing roadmap",
+      "pr": 2221
+    },
+    {
+      "kind": "fixed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Preserve generic result types in conversion docs",
+      "pr": 2223
+    },
+    {
+      "kind": "fixed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Handle duplicate SmartArt identifiers without crashing",
+      "pr": 2224
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Finalize OfficeIMO 3.1 API and package boundaries",
+      "pr": 2225
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.Csv"
+      ],
+      "description": "Improve large CSV data-reader throughput",
+      "pr": 2226
+    },
+    {
+      "kind": "added",
+      "packages": [
+        "OfficeIMO.Excel"
+      ],
+      "description": "Add validated XLS and XLSB profiling loops",
+      "pr": 2227
+    },
+    {
+      "kind": "added",
+      "packages": [
+        "OfficeIMO.Excel"
+      ],
+      "description": "Add native XLSB hyperlink mutation",
+      "pr": 2229
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Make used-range benchmarks comparable",
+      "pr": 2231
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.Excel"
+      ],
+      "description": "Reuse one worksheet buffer for used-range readers",
+      "pr": 2232
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "Website"
+      ],
+      "description": "Align website claims with verified product support",
+      "pr": 2233
+    },
+    {
+      "kind": "fixed",
+      "packages": [
+        "OfficeIMO.Pdf",
+        "OfficeIMO.PowerPoint"
+      ],
+      "description": "Fix PDF and PowerPoint example regressions",
+      "pr": 2230
+    },
+    {
+      "kind": "fixed",
+      "packages": [
+        "OfficeIMO.Visio"
+      ],
+      "description": "Prevent stack exhaustion in Visio diagram relayout",
+      "pr": 2235
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Improve Windows tabular read and streaming write performance",
+      "pr": 2236
+    },
+    {
+      "kind": "added",
+      "packages": [
+        "OfficeIMO.Pdf",
+        "OfficeIMO.Tool",
+        "OfficeIMO.Word"
+      ],
+      "description": "Add Word template binding and unified Office-to-PDF CLI",
+      "pr": 2237
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.Csv",
+        "OfficeIMO.Excel"
+      ],
+      "description": "Unify typed CSV and Excel pipelines for 3.1",
+      "pr": 2238
+    },
+    {
+      "kind": "added",
+      "packages": [
+        "OfficeIMO.Excel"
+      ],
+      "description": "Add native XLSB AutoFilter criteria rewriting",
+      "pr": 2234
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Replace OpenXML value structs with OfficeIMO enums for 3.1",
+      "pr": 2228
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.Pdf"
+      ],
+      "description": "Harden Office-to-PDF conversion resource limits",
+      "pr": 2239
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Harden Office parsing resource limits",
+      "pr": 2241
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Rename OfficeIMO.Drawing to OfficeIMO.Core and simplify tabular APIs",
+      "pr": 2240
+    },
+    {
+      "kind": "fixed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Bound MathML and chart mutation planning",
+      "pr": 2242
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Consolidate OfficeIMO 3.1 public API contracts",
+      "pr": 2243
+    },
+    {
+      "kind": "added",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Add factory projection for constructor-bound row models",
+      "pr": 2244
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "Website"
+      ],
+      "description": "Use published website deployment retry workflow",
+      "pr": 2245
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.Csv"
+      ],
+      "description": "Harden tabular mapping and CSV safety contracts",
+      "pr": 2246
+    }
+  ]
+}

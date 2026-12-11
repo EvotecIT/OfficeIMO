@@ -1,0 +1,32 @@
+{
+  "$schema": "./changes.schema.json",
+  "version": "12.57.57",
+  "date": "2026-02-16",
+  "tag": "OfficeIMO-v20260216125757",
+  "changes": [
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Improve chat markdown normalization for escaped inline code and tight strong spacing",
+      "pr": 1433
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Centralize markdown fence handling for parser and renderer",
+      "pr": 1434
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Normalize loose strong delimiters in chat markdown",
+      "pr": 1435
+    }
+  ]
+}

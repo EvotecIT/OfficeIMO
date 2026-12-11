@@ -1,0 +1,24 @@
+{
+  "$schema": "./changes.schema.json",
+  "version": "08.36.55",
+  "date": "2026-03-16",
+  "tag": "OfficeIMO-v20260316083655",
+  "changes": [
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.GoogleWorkspace"
+      ],
+      "description": "Expand Google Docs export fidelity",
+      "pr": 1700
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Improve AST parity for markdown, html import, and rich table cells",
+      "pr": 1703
+    }
+  ]
+}

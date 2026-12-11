@@ -1,0 +1,16 @@
+{
+  "$schema": "./changes.schema.json",
+  "version": "09.46.25",
+  "date": "2026-02-19",
+  "tag": "OfficeIMO-v20260219094625",
+  "changes": [
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "fix(markdown): preserve list boundaries around strong spans",
+      "pr": 1446
+    }
+  ]
+}

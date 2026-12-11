@@ -1,0 +1,208 @@
+{
+  "$schema": "./changes.schema.json",
+  "version": "08.27.23",
+  "date": "2026-07-04",
+  "tag": "OfficeIMO-v20260704082723",
+  "changes": [
+    {
+      "kind": "added",
+      "packages": [
+        "OfficeIMO.Html"
+      ],
+      "description": "Add rich HTML roundtrip proof foundations",
+      "pr": 1999
+    },
+    {
+      "kind": "added",
+      "packages": [
+        "OfficeIMO.Excel"
+      ],
+      "description": "Add shared Excel image export pipeline",
+      "pr": 1996
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "Website"
+      ],
+      "description": "Repin PowerForge website workflows",
+      "pr": 2000
+    },
+    {
+      "kind": "added",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Add shared Office image export foundations",
+      "pr": 2001
+    },
+    {
+      "kind": "added",
+      "packages": [
+        "OfficeIMO.Excel"
+      ],
+      "description": "Add BIFF8 XLS read parity and native XLS writer",
+      "pr": 2002
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Validate PowerForge API SEO profile",
+      "pr": 2006
+    },
+    {
+      "kind": "added",
+      "packages": [
+        "OfficeIMO.Word"
+      ],
+      "description": "Add dependency-free legacy DOC support",
+      "pr": 2010
+    },
+    {
+      "kind": "added",
+      "packages": [
+        "OfficeIMO.Word"
+      ],
+      "description": "Add OfficeIMO Word premium gap workflows",
+      "pr": 2007
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.Markdown"
+      ],
+      "description": "Advance Markdown Markdig parity and source mapping",
+      "pr": 2008
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.Excel"
+      ],
+      "description": "Split OfficeIMO Excel tests into a dedicated project",
+      "pr": 2011
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.Word"
+      ],
+      "description": "Split Word tests into dedicated project",
+      "pr": 2012
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.PowerPoint"
+      ],
+      "description": "Split PowerPoint tests into dedicated project",
+      "pr": 2013
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.Visio"
+      ],
+      "description": "Split Visio tests into dedicated project",
+      "pr": 2014
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.Rtf"
+      ],
+      "description": "Split RTF tests into dedicated project",
+      "pr": 2015
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.Html"
+      ],
+      "description": "Split HTML tests into dedicated project",
+      "pr": 2016
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.Reader"
+      ],
+      "description": "Split Reader tests into dedicated project",
+      "pr": 2017
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.Pdf"
+      ],
+      "description": "Split PDF tests into dedicated project",
+      "pr": 2018
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.Markdown"
+      ],
+      "description": "Split Markdown tests into dedicated project",
+      "pr": 2019
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Split Drawing tests into dedicated project",
+      "pr": 2020
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Split Markup tests into dedicated project",
+      "pr": 2021
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.GoogleWorkspace"
+      ],
+      "description": "Split Google Workspace tests into dedicated project",
+      "pr": 2024
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Split shared tests and retire aggregate project",
+      "pr": 2023
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Silence CodeQL manual-build caching warning",
+      "pr": 2025
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Update docs for split test commands",
+      "pr": 2026
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Clean stale docs and move trimming polyfills",
+      "pr": 2027
+    }
+  ]
+}

@@ -1,0 +1,24 @@
+{
+  "$schema": "./changes.schema.json",
+  "version": "12.49.58",
+  "date": "2026-02-15",
+  "tag": "OfficeIMO-v20260215124958",
+  "changes": [
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "chore(build): timestamp-based GitHub tags for Single release mode",
+      "pr": 1428
+    },
+    {
+      "kind": "added",
+      "packages": [
+        "OfficeIMO.Markdown"
+      ],
+      "description": "Add markdown text preprocessing to MarkdownRenderer",
+      "pr": 1429
+    }
+  ]
+}

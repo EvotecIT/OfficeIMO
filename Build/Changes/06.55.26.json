@@ -1,0 +1,73 @@
+{
+  "$schema": "./changes.schema.json",
+  "version": "06.55.26",
+  "date": "2026-06-12",
+  "tag": "OfficeIMO-v20260612065526",
+  "changes": [
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Bump AngleSharp from 1.4.0 to 1.5.0",
+      "pr": 1897
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Bump EPPlus from 8.5.4 to 8.6.0",
+      "pr": 1898
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.Pdf"
+      ],
+      "description": "Expand PDF document table workflows",
+      "pr": 1895
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.Pdf"
+      ],
+      "description": "Improve PDF typography and conversion diagnostics",
+      "pr": 1900
+    },
+    {
+      "kind": "added",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Expose markdown native projection",
+      "pr": 1901
+    },
+    {
+      "kind": "added",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Add document intelligence read result",
+      "pr": 1902
+    },
+    {
+      "kind": "added",
+      "packages": [
+        "OfficeIMO.Pdf"
+      ],
+      "description": "Add PDF conversion proof scenarios and reader diagnostics",
+      "pr": 1903
+    },
+    {
+      "kind": "added",
+      "packages": [
+        "OfficeIMO.Html",
+        "OfficeIMO.Pdf"
+      ],
+      "description": "Add HTML PDF profile proof contracts",
+      "pr": 1904
+    }
+  ]
+}

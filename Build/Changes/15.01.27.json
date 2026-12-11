@@ -1,0 +1,988 @@
+{
+  "$schema": "./changes.schema.json",
+  "version": "15.01.27",
+  "date": "2026-09-27",
+  "tag": "OfficeIMO-v20260927150127",
+  "changes": [
+    {
+      "kind": "added",
+      "packages": [
+        "OfficeIMO.Html"
+      ],
+      "description": "Introduce owned HTML documents and replaceable providers",
+      "pr": 2491
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Connect browser workflows and add local provenance cleanup",
+      "pr": 2490
+    },
+    {
+      "kind": "fixed",
+      "packages": [
+        "Website"
+      ],
+      "description": "Restore website SDK and NativeAOT coverage",
+      "pr": 2493
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Repin shared maintenance workflow source",
+      "pr": 2494
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "Website"
+      ],
+      "description": "Pin website workflows to shared SDK context fix",
+      "pr": 2495
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Improve browser tool guidance and visual consistency",
+      "pr": 2496
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Align provenance support with OfficeIMO format ownership",
+      "pr": 2497
+    },
+    {
+      "kind": "added",
+      "packages": [
+        "OfficeIMO.Project"
+      ],
+      "description": "Add Project document lifecycles, scheduling, and visual reports",
+      "pr": 2488
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO Studio",
+        "OfficeIMO.Pdf"
+      ],
+      "description": "Polish Studio setup, document workflows, and PDF fidelity",
+      "pr": 2492
+    },
+    {
+      "kind": "fixed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Fix sponsors workflow SDK context",
+      "pr": 2499
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Bump actions/upload-artifact from 6 to 7 in the all-dependencies group",
+      "pr": 2502
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Bump @types/node from 26.4.1 to 26.5.0 in /OfficeIMO.Markup.VSCode in the all-dependencies group",
+      "pr": 2501
+    },
+    {
+      "kind": "added",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Add protected-content dispositions and security evidence budgets",
+      "pr": 2503
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.Invoicing"
+      ],
+      "description": "Expand electronic invoice authoring, validation, and rendering",
+      "pr": 2505
+    },
+    {
+      "kind": "added",
+      "packages": [
+        "OfficeIMO.Pdf"
+      ],
+      "description": "Allow additional signatures on signed PDFs and add appearance visibility options",
+      "pr": 2506
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Audit warning suppressions and restore diagnostic coverage",
+      "pr": 2508
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Complete release-wide operation and image evidence",
+      "pr": 2504
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Document public API contracts and fix contract mismatches",
+      "pr": 2509
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Document ADF conversion and validation contracts",
+      "pr": 2512
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Document Confluence public API contracts",
+      "pr": 2513
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.GoogleWorkspace"
+      ],
+      "description": "Document Google Workspace Sync public API contracts",
+      "pr": 2514
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Document Markup public API contracts",
+      "pr": 2515
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.GoogleWorkspace"
+      ],
+      "description": "Document Google Slides contracts and stabilize sync checkpoints",
+      "pr": 2516
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.GoogleWorkspace"
+      ],
+      "description": "Document Google Docs contracts and stabilize sync checkpoints",
+      "pr": 2518
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.GoogleWorkspace"
+      ],
+      "description": "Document Google Sheets contracts and stabilize sync checkpoints",
+      "pr": 2517
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Bump actions/setup-java from 5 to 6 in the all-dependencies group",
+      "pr": 2520
+    },
+    {
+      "kind": "added",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Add native SVG concealed-text inspection and cleanup",
+      "pr": 2507
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.Pdf"
+      ],
+      "description": "Improve PDF reverse-conversion fidelity and diagnostics",
+      "pr": 2500
+    },
+    {
+      "kind": "fixed",
+      "packages": [
+        "OfficeIMO.Word"
+      ],
+      "description": "Fix Word list marker semantics across document exports",
+      "pr": 2511
+    },
+    {
+      "kind": "performance",
+      "packages": [
+        "OfficeIMO.Pdf"
+      ],
+      "description": "Improve PDF generation throughput and allocations",
+      "pr": 2519
+    },
+    {
+      "kind": "added",
+      "packages": [
+        "OfficeIMO.Pdf.Ocr"
+      ],
+      "description": "Add OCR-backed raster content safety",
+      "pr": 2521
+    },
+    {
+      "kind": "added",
+      "packages": [
+        "OfficeIMO.Invoicing",
+        "OfficeIMO.Pdf"
+      ],
+      "description": "Add branded invoice workflow and fair PDF benchmarks",
+      "pr": 2524
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.Pdf"
+      ],
+      "description": "Improve PDF conversion consistency and scaling",
+      "pr": 2525
+    },
+    {
+      "kind": "added",
+      "packages": [
+        "OfficeIMO.Epub",
+        "OfficeIMO.Html"
+      ],
+      "description": "Add concealed HTML cleanup for MHTML and EPUB",
+      "pr": 2522
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Upgrade the VS Code Mermaid preview to 12.0.0 safely",
+      "pr": 2523
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO Studio"
+      ],
+      "description": "Prepare OfficeIMO Studio Windows releases and downloads",
+      "pr": 2527
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO Studio",
+        "Website"
+      ],
+      "description": "Pin Studio website builds to PowerForge 3.0.146 source",
+      "pr": 2530
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.Pdf"
+      ],
+      "description": "Improve PDF page rewrites and scaling coverage",
+      "pr": 2526
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "Website"
+      ],
+      "description": "Improve website menus and defer browser document runtime",
+      "pr": 2531
+    },
+    {
+      "kind": "fixed",
+      "packages": [
+        "OfficeIMO.Visio"
+      ],
+      "description": "Preserve topology geometry and navigation in native Visio reports",
+      "pr": 2529
+    },
+    {
+      "kind": "added",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Add native projection evidence and image regression gates",
+      "pr": 2528
+    },
+    {
+      "kind": "fixed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Keep noisy image benchmark diagnostics out of hosted CI gates",
+      "pr": 2535
+    },
+    {
+      "kind": "fixed",
+      "packages": [
+        "OfficeIMO.Pdf"
+      ],
+      "description": "Bound PDF conversion work and protect visible output",
+      "pr": 2542
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "Website"
+      ],
+      "description": "Pin website sources and enforce release tooling safeguards",
+      "pr": 2544
+    },
+    {
+      "kind": "fixed",
+      "packages": [
+        "OfficeIMO.Pdf"
+      ],
+      "description": "Bound PDF provenance graph scans and safe carrier removal",
+      "pr": 2537
+    },
+    {
+      "kind": "fixed",
+      "packages": [
+        "OfficeIMO Studio"
+      ],
+      "description": "Bound workflow, reader, and Studio security work",
+      "pr": 2545
+    },
+    {
+      "kind": "fixed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Bound document format parsing and conversion work",
+      "pr": 2543
+    },
+    {
+      "kind": "fixed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Bound provenance inspection and package signature mutation",
+      "pr": 2536
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.Html"
+      ],
+      "description": "Close HTML provenance and resource safety gaps",
+      "pr": 2538
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Bump pillow from 11.0.0 to 12.3.0 in /OfficeIMO.Ocr.Benchmarks.Comparisons",
+      "pr": 2546
+    },
+    {
+      "kind": "fixed",
+      "packages": [
+        "OfficeIMO.Html"
+      ],
+      "description": "Bound HTML parsing, CSS, and layout work for untrusted documents",
+      "pr": 2539
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Bump @types/node from 24.13.6 to 26.5.1 in OfficeIMO.Markup.VSCode",
+      "pr": 2532
+    },
+    {
+      "kind": "added",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Add bounded ICC sample conversion and clarify image format boundaries",
+      "pr": 2533
+    },
+    {
+      "kind": "added",
+      "packages": [
+        "OfficeIMO.Pdf"
+      ],
+      "description": "Render shaped vertical PDF glyphs with CJK reference evidence",
+      "pr": 2534
+    },
+    {
+      "kind": "fixed",
+      "packages": [
+        "OfficeIMO.Pdf"
+      ],
+      "description": "Bound PDF reading and inspection work",
+      "pr": 2541
+    },
+    {
+      "kind": "fixed",
+      "packages": [
+        "OfficeIMO.Pdf"
+      ],
+      "description": "Bound PDF source imports before buffering",
+      "pr": 2547
+    },
+    {
+      "kind": "performance",
+      "packages": [
+        "OfficeIMO.Word"
+      ],
+      "description": "Reduce Word report allocations when filling table cells",
+      "pr": 2550
+    },
+    {
+      "kind": "fixed",
+      "packages": [
+        "OfficeIMO.Pdf"
+      ],
+      "description": "Bound PDF image authoring inputs",
+      "pr": 2551
+    },
+    {
+      "kind": "performance",
+      "packages": [
+        "OfficeIMO.Visio"
+      ],
+      "description": "Reduce Visio load and inspection allocations",
+      "pr": 2554
+    },
+    {
+      "kind": "fixed",
+      "packages": [
+        "OfficeIMO.Invoicing",
+        "OfficeIMO.Pdf"
+      ],
+      "description": "Bound PDF invoice XML carrier inputs",
+      "pr": 2552
+    },
+    {
+      "kind": "fixed",
+      "packages": [
+        "OfficeIMO.Pdf"
+      ],
+      "description": "Bound PDF embedded font inputs before buffering",
+      "pr": 2555
+    },
+    {
+      "kind": "fixed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Bound SVG, font, and raster processing for untrusted content",
+      "pr": 2540
+    },
+    {
+      "kind": "added",
+      "packages": [
+        "OfficeIMO.Csv"
+      ],
+      "description": "Add cross-platform mixed JSON CSV benchmark",
+      "pr": 2558
+    },
+    {
+      "kind": "fixed",
+      "packages": [
+        "OfficeIMO.Pdf"
+      ],
+      "description": "Bound PDF proof and LTV inputs and extend quality corpus",
+      "pr": 2549
+    },
+    {
+      "kind": "performance",
+      "packages": [
+        "OfficeIMO.PowerPoint"
+      ],
+      "description": "Reduce PowerPoint large-deck open and save overhead",
+      "pr": 2566
+    },
+    {
+      "kind": "fixed",
+      "packages": [
+        "OfficeIMO.Excel"
+      ],
+      "description": "Preserve XLSX cell carriage returns across package writers",
+      "pr": 2548
+    },
+    {
+      "kind": "added",
+      "packages": [
+        "OfficeIMO.Word"
+      ],
+      "description": "Add measured budgets for Word document workflows",
+      "pr": 2571
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "build(deps): upgrade VS Code extension packaging to vsce 4",
+      "pr": 2553
+    },
+    {
+      "kind": "fixed",
+      "packages": [
+        "OfficeIMO.OpenDocument"
+      ],
+      "description": "Preserve nested OpenDocument inline formatting in conversion",
+      "pr": 2572
+    },
+    {
+      "kind": "fixed",
+      "packages": [
+        "OfficeIMO.Pdf"
+      ],
+      "description": "Bound PDF inspection and diagnostic inputs",
+      "pr": 2556
+    },
+    {
+      "kind": "performance",
+      "packages": [
+        "OfficeIMO.Visio"
+      ],
+      "description": "Reduce Visio create and save package buffering",
+      "pr": 2569
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.Excel",
+        "OfficeIMO.OpenDocument"
+      ],
+      "description": "Round-trip constant date and time validations between Excel and ODS",
+      "pr": 2573
+    },
+    {
+      "kind": "fixed",
+      "packages": [
+        "OfficeIMO.Pdf"
+      ],
+      "description": "Bound PDF text, image, and attachment extraction inputs",
+      "pr": 2559
+    },
+    {
+      "kind": "fixed",
+      "packages": [
+        "OfficeIMO.Pdf"
+      ],
+      "description": "Bound PDF page extraction and split inputs",
+      "pr": 2560
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.Excel",
+        "OfficeIMO.OpenDocument"
+      ],
+      "description": "Round-trip bounded Excel and ODS custom validations",
+      "pr": 2574
+    },
+    {
+      "kind": "fixed",
+      "packages": [
+        "OfficeIMO.Pdf"
+      ],
+      "description": "Bound PDF page editor path inputs",
+      "pr": 2561
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.Excel",
+        "OfficeIMO.OpenDocument"
+      ],
+      "description": "Round-trip boolean Excel and ODS validation rules",
+      "pr": 2575
+    },
+    {
+      "kind": "fixed",
+      "packages": [
+        "OfficeIMO.Pdf"
+      ],
+      "description": "Bound PDF form and stamp inputs",
+      "pr": 2562
+    },
+    {
+      "kind": "fixed",
+      "packages": [
+        "OfficeIMO.Pdf"
+      ],
+      "description": "Bound PDF annotation and metadata inputs",
+      "pr": 2563
+    },
+    {
+      "kind": "fixed",
+      "packages": [
+        "OfficeIMO.Pdf"
+      ],
+      "description": "Bound PDF security and redaction inputs",
+      "pr": 2564
+    },
+    {
+      "kind": "added",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Add native ODF conditional style maps and report conversion loss",
+      "pr": 2576
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Perf: Improve Table, Image and Text generation performance and memory usage",
+      "pr": 2577
+    },
+    {
+      "kind": "fixed",
+      "packages": [
+        "OfficeIMO.Pdf"
+      ],
+      "description": "Bound PDF merge and page import inputs",
+      "pr": 2565
+    },
+    {
+      "kind": "performance",
+      "packages": [
+        "OfficeIMO.Excel"
+      ],
+      "description": "Speed up XLSX export for unique long text",
+      "pr": 2579
+    },
+    {
+      "kind": "added",
+      "packages": [
+        "OfficeIMO.Excel",
+        "OfficeIMO.OpenDocument"
+      ],
+      "description": "Convert bounded ODS conditional fills to Excel rules",
+      "pr": 2578
+    },
+    {
+      "kind": "added",
+      "packages": [
+        "OfficeIMO.Excel",
+        "OfficeIMO.OpenDocument"
+      ],
+      "description": "Convert ODS numeric range conditional styles to Excel rules",
+      "pr": 2580
+    },
+    {
+      "kind": "added",
+      "packages": [
+        "OfficeIMO.Excel",
+        "OfficeIMO.OpenDocument"
+      ],
+      "description": "Convert ODS conditional font styles to Excel rules",
+      "pr": 2581
+    },
+    {
+      "kind": "fixed",
+      "packages": [
+        "OfficeIMO.Pdf"
+      ],
+      "description": "Bound PDF incremental update inputs",
+      "pr": 2567
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Update Node types for OfficeIMO Markup VS Code extension",
+      "pr": 2582
+    },
+    {
+      "kind": "added",
+      "packages": [
+        "OfficeIMO.Excel",
+        "OfficeIMO.OpenDocument"
+      ],
+      "description": "Convert ODS conditional font family and size to Excel",
+      "pr": 2583
+    },
+    {
+      "kind": "fixed",
+      "packages": [
+        "OfficeIMO.Pdf"
+      ],
+      "description": "Bound PDF page rendering inputs",
+      "pr": 2568
+    },
+    {
+      "kind": "fixed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Preserve conditional strikethrough across spreadsheet formats",
+      "pr": 2584
+    },
+    {
+      "kind": "added",
+      "packages": [
+        "OfficeIMO.Excel",
+        "OfficeIMO.OpenDocument"
+      ],
+      "description": "Support NOT in Excel and ODS custom validations",
+      "pr": 2585
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.Excel",
+        "OfficeIMO.OpenDocument"
+      ],
+      "description": "Round-trip cell-test validation formulas through Excel and ODS",
+      "pr": 2587
+    },
+    {
+      "kind": "added",
+      "packages": [
+        "OfficeIMO.Excel",
+        "OfficeIMO.OpenDocument"
+      ],
+      "description": "Convert ordered ODS conditional style maps to Excel",
+      "pr": 2586
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.Excel",
+        "OfficeIMO.OpenDocument"
+      ],
+      "description": "Map bounded Excel conditional fills to ODS",
+      "pr": 2588
+    },
+    {
+      "kind": "fixed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Fix workflow test failures and charge PNG provenance decodes where they run",
+      "pr": 2592
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.Excel",
+        "OfficeIMO.OpenDocument"
+      ],
+      "description": "Map disjoint Excel conditional ranges to ODS",
+      "pr": 2591
+    },
+    {
+      "kind": "performance",
+      "packages": [
+        "OfficeIMO.Csv"
+      ],
+      "description": "Reduce mixed-field CSV write allocation",
+      "pr": 2596
+    },
+    {
+      "kind": "added",
+      "packages": [
+        "OfficeIMO.Pdf"
+      ],
+      "description": "Add cancellation to bounded PDF page extraction",
+      "pr": 2570
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.Pdf"
+      ],
+      "description": "Match PDF text search phrases across wrapped lines",
+      "pr": 2589
+    },
+    {
+      "kind": "added",
+      "packages": [
+        "OfficeIMO.Excel",
+        "OfficeIMO.OpenDocument"
+      ],
+      "description": "Add bounded ODS chart inspection and Excel conversion",
+      "pr": 2597
+    },
+    {
+      "kind": "added",
+      "packages": [
+        "OfficeIMO.Excel",
+        "OfficeIMO.OpenDocument"
+      ],
+      "description": "Add native ODS chart authoring and Excel-to-ODS conversion",
+      "pr": 2598
+    },
+    {
+      "kind": "added",
+      "packages": [
+        "OfficeIMO.Pdf"
+      ],
+      "description": "Render PDF text as the exact glyphs each page painted, with faithful font substitution",
+      "pr": 2593
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "Website"
+      ],
+      "description": "Redesign officeimo.com around the Workbench look",
+      "pr": 2603
+    },
+    {
+      "kind": "added",
+      "packages": [
+        "OfficeIMO.OpenDocument",
+        "OfficeIMO.Word"
+      ],
+      "description": "Add bounded Word and ODT footnote and endnote conversion",
+      "pr": 2594
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO Studio"
+      ],
+      "description": "Show direct Studio downloads across desktop platforms",
+      "pr": 2608
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO Studio",
+        "OfficeIMO.Pdf"
+      ],
+      "description": "Redesign Studio workspace and add everyday PDF tasks",
+      "pr": 2590
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO Studio"
+      ],
+      "description": "Prepare Studio Windows and Linux direct downloads",
+      "pr": 2610
+    },
+    {
+      "kind": "added",
+      "packages": [
+        "OfficeIMO.OpenDocument",
+        "OfficeIMO.Word"
+      ],
+      "description": "Add native ODT fields and bounded Word field conversion",
+      "pr": 2600
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.Excel",
+        "OfficeIMO.OpenDocument"
+      ],
+      "description": "Round-trip basic Excel and ODS cell layout styles",
+      "pr": 2602
+    },
+    {
+      "kind": "fixed",
+      "packages": [
+        "OfficeIMO.OpenDocument",
+        "OfficeIMO.Word"
+      ],
+      "description": "Preserve first and even page headers in Word/ODT conversion",
+      "pr": 2612
+    },
+    {
+      "kind": "fixed",
+      "packages": [
+        "OfficeIMO.OpenDocument",
+        "OfficeIMO.PowerPoint"
+      ],
+      "description": "Preserve PowerPoint and ODP presentation structure",
+      "pr": 2595
+    },
+    {
+      "kind": "added",
+      "packages": [
+        "OfficeIMO.Excel",
+        "OfficeIMO.OpenDocument"
+      ],
+      "description": "Add bounded ODS pivot authoring and Excel conversion",
+      "pr": 2605
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.Pdf"
+      ],
+      "description": "Expand PDF annotations, page review, and imposition",
+      "pr": 2601
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.Pdf"
+      ],
+      "description": "Recognize static PDF form fields for reviewed AcroForm creation",
+      "pr": 2604
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.Pdf",
+        "OfficeIMO.Word"
+      ],
+      "description": "Improve Word PDF fidelity and shared converter rendering",
+      "pr": 2611
+    },
+    {
+      "kind": "fixed",
+      "packages": [
+        "OfficeIMO.Pdf",
+        "OfficeIMO.Word"
+      ],
+      "description": "Preserve positioned Word table anchors and PDF text wrapping",
+      "pr": 2613
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.Pdf"
+      ],
+      "description": "Apply embedded-font Latin ligatures consistently across PDF converters",
+      "pr": 2614
+    }
+  ]
+}

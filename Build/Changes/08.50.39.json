@@ -1,0 +1,16 @@
+{
+  "$schema": "./changes.schema.json",
+  "version": "08.50.39",
+  "date": "2026-05-26",
+  "tag": "OfficeIMO-v20260526085039",
+  "changes": [
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.Excel"
+      ],
+      "description": "Improve Excel real-world report performance",
+      "pr": 1835
+    }
+  ]
+}

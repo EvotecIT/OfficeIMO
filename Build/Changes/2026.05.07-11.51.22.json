@@ -1,0 +1,25 @@
+{
+  "$schema": "./changes.schema.json",
+  "version": "2026.05.07-11.51.22",
+  "date": "2026-05-07",
+  "tag": "OfficeIMO-v20260507115122",
+  "summary": "This PR introduces breaking change. \n\nWe have removed \n- SixLabors.ImageSharp\n- SixLabors.Fonts\n\nWe now have:\n- OfficeIMO.Drawing which does what we need for OfficeIMO use cases. This forces replacement `SixLabors.ImageSharp.Color` usage with `OfficeIMO.Drawing.OfficeColor` which should be straight forward migration path.",
+  "changes": [
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "*BREAKING CHANGE* Add shared OfficeIMO drawing layer",
+      "pr": 1783
+    },
+    {
+      "kind": "removed",
+      "packages": [
+        "OfficeIMO.Excel"
+      ],
+      "description": "Remove Excel autofit font dependency",
+      "pr": 1784
+    }
+  ]
+}

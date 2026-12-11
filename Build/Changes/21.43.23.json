@@ -1,0 +1,40 @@
+{
+  "$schema": "./changes.schema.json",
+  "version": "21.43.23",
+  "date": "2026-02-21",
+  "tag": "OfficeIMO-v20260221214323",
+  "changes": [
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.Word"
+      ],
+      "description": "fix(word-markdown): render definition-list inlines in DOCX",
+      "pr": 1447
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.Markdown"
+      ],
+      "description": "Markdown: add reusable tight signal-flow spacing normalization options",
+      "pr": 1448
+    },
+    {
+      "kind": "added",
+      "packages": [
+        "OfficeIMO.Word"
+      ],
+      "description": "Add markdown image-fit options for page-aware DOCX sizing",
+      "pr": 1449
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Harden markdown visual export layout and narrative definition handling",
+      "pr": 1451
+    }
+  ]
+}

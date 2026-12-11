@@ -1,0 +1,169 @@
+{
+  "$schema": "./changes.schema.json",
+  "version": "20.08.18",
+  "date": "2026-08-11",
+  "tag": "OfficeIMO-v20260811200818",
+  "changes": [
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.Pdf"
+      ],
+      "description": "Rebuild PDF authoring API and conversion quality",
+      "pr": 2257
+    },
+    {
+      "kind": "added",
+      "packages": [
+        "OfficeIMO.Excel"
+      ],
+      "description": "Add direct Excel chart image export APIs",
+      "pr": 2256
+    },
+    {
+      "kind": "fixed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Restore sponsor update workflow",
+      "pr": 2259
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Improve image export contracts across providers",
+      "pr": 2261
+    },
+    {
+      "kind": "fixed",
+      "packages": [
+        "OfficeIMO.Pdf",
+        "OfficeIMO.Pdf.Ocr"
+      ],
+      "description": "Fix PDF decoder, OCR, and annotation correctness",
+      "pr": 2263
+    },
+    {
+      "kind": "fixed",
+      "packages": [
+        "OfficeIMO.Html"
+      ],
+      "description": "Repair HTML semantic conversion contracts end to end",
+      "pr": 2262
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Improve document format parsing and interoperability",
+      "pr": 2258
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Bump AngleSharp from 1.5.2 to 1.7.1",
+      "pr": 2275
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Configure grouped low-noise Dependabot updates",
+      "pr": 2287
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Bump ClosedXML from 0.105.0 to 0.105.1",
+      "pr": 2278
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Bump HarfBuzzSharp family to 14.2.1.2",
+      "pr": 2280
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Bump the all-dependencies group with 6 updates",
+      "pr": 2289
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Bump AngleSharp.Css from 1.0.0-beta.216 to 1.0.1",
+      "pr": 2276
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Bump BouncyCastle.Cryptography from 2.6.2 to 2.7.0",
+      "pr": 2277
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Bump CodeGlyphX from 1.6.0 to 2.1.0",
+      "pr": 2279
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Bump the all-dependencies group in /OfficeIMO.Markup.VSCode with 3 updates",
+      "pr": 2288
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Harden image export integrity across Office formats",
+      "pr": 2264
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Close remaining security and resource-limit findings",
+      "pr": 2297
+    },
+    {
+      "kind": "fixed",
+      "packages": [
+        "OfficeIMO.Excel"
+      ],
+      "description": "Fix large Excel workbooks and table header styling",
+      "pr": 2307
+    },
+    {
+      "kind": "added",
+      "packages": [
+        "OfficeIMO.Word"
+      ],
+      "description": "Add validated Word library benchmarks",
+      "pr": 2306
+    }
+  ]
+}

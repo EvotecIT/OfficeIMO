@@ -1,0 +1,662 @@
+{
+  "$schema": "./changes.schema.json",
+  "version": "3.6.1",
+  "date": "2026-11-10",
+  "tag": "OfficeIMO-v3.6.1",
+  "changes": [
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Use ArgumentException throw helpers for null-or-whitespace checks",
+      "pr": 3269
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.Excel"
+      ],
+      "description": "Overlap XLSB inflation with complete worksheet validation",
+      "pr": 3271
+    },
+    {
+      "kind": "fixed",
+      "packages": [
+        "OfficeIMO.Pdf"
+      ],
+      "description": "Preserve PDF prose columns and report undecodable text",
+      "pr": 3272
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.Pdf",
+        "PSWriteOffice"
+      ],
+      "description": "Run PowerShell macOS lanes on macOS-sensitive PRs and fix the PDF stop test",
+      "pr": 3273
+    },
+    {
+      "kind": "performance",
+      "packages": [
+        "OfficeIMO.Csv",
+        "OfficeIMO.Excel"
+      ],
+      "description": "Reduce CSV field-search allocations and XLSX numeric fallback work",
+      "pr": 3274
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Test the browser converter during the API docs wait and shard the deploy build",
+      "pr": 3275
+    },
+    {
+      "kind": "fixed",
+      "packages": [
+        "OfficeIMO.Csv"
+      ],
+      "description": "Keep quoted CSV reads vectorized and validate skipped records",
+      "pr": 3276
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.PowerPoint"
+      ],
+      "description": "Protect mail merge outputs and replace PowerPoint text across runs",
+      "pr": 3277
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "Website"
+      ],
+      "description": "Use cached social card packages in website builds",
+      "pr": 3285
+    },
+    {
+      "kind": "fixed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Preserve document content and metadata during editing and export",
+      "pr": 3278
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Isolate cookies for document resource requests",
+      "pr": 3286
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.Word"
+      ],
+      "description": "Place embedded Word fragments at the text match",
+      "pr": 3287
+    },
+    {
+      "kind": "fixed",
+      "packages": [
+        "OfficeIMO.Excel"
+      ],
+      "description": "Preserve Excel values and metadata across edits and reads",
+      "pr": 3279
+    },
+    {
+      "kind": "performance",
+      "packages": [
+        "OfficeIMO.Csv",
+        "OfficeIMO.Excel"
+      ],
+      "description": "Reduce parsing and serialization costs in Excel and CSV",
+      "pr": 3288
+    },
+    {
+      "kind": "performance",
+      "packages": [
+        "OfficeIMO.Csv"
+      ],
+      "description": "Reduce CSV stream reader metadata overhead and extend typed benchmarks",
+      "pr": 3294
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.Csv"
+      ],
+      "description": "Improve typed CSV writing and NativeAOT object mapping",
+      "pr": 3295
+    },
+    {
+      "kind": "performance",
+      "packages": [
+        "OfficeIMO.Excel"
+      ],
+      "description": "Speed up XLSX reads with indexed XML validation",
+      "pr": 3297
+    },
+    {
+      "kind": "performance",
+      "packages": [
+        "OfficeIMO.Csv"
+      ],
+      "description": "Speed up invariant numeric CSV reads",
+      "pr": 3298
+    },
+    {
+      "kind": "performance",
+      "packages": [
+        "OfficeIMO.Csv"
+      ],
+      "description": "Reduce typed CSV row staging work",
+      "pr": 3299
+    },
+    {
+      "kind": "fixed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Fix document conversion contracts and validate signatures from streams",
+      "pr": 3289
+    },
+    {
+      "kind": "added",
+      "packages": [
+        "OfficeIMO.iWork"
+      ],
+      "description": "Read and convert rich iWork 09 XML documents",
+      "pr": 3280
+    },
+    {
+      "kind": "added",
+      "packages": [
+        "OfficeIMO.Email"
+      ],
+      "description": "Read and migrate Outlook Express DBX mailboxes",
+      "pr": 3281
+    },
+    {
+      "kind": "added",
+      "packages": [
+        "OfficeIMO.Word"
+      ],
+      "description": "Import rich Word 6/95 documents and preserve native field caches",
+      "pr": 3282
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.Excel"
+      ],
+      "description": "Match equivalent style entries in package worksheet copies",
+      "pr": 3292
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.Excel"
+      ],
+      "description": "Use the creation theme's body font as the Excel Normal font",
+      "pr": 3293
+    },
+    {
+      "kind": "added",
+      "packages": [
+        "OfficeIMO.Excel"
+      ],
+      "description": "Let MergeWorkbookFrom name each imported worksheet",
+      "pr": 3296
+    },
+    {
+      "kind": "fixed",
+      "packages": [
+        "OfficeIMO.Word"
+      ],
+      "description": "Preserve rich Word XML and Office interchange formats",
+      "pr": 3283
+    },
+    {
+      "kind": "added",
+      "packages": [
+        "OfficeIMO.Excel"
+      ],
+      "description": "Import Excel BIFF2 through BIFF4 workbooks",
+      "pr": 3284
+    },
+    {
+      "kind": "performance",
+      "packages": [
+        "OfficeIMO.Csv",
+        "OfficeIMO.Excel"
+      ],
+      "description": "Reduce CSV reader checks and native Excel row overhead",
+      "pr": 3300
+    },
+    {
+      "kind": "fixed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Preserve native table formatting and make presentation themes opt-in",
+      "pr": 3301
+    },
+    {
+      "kind": "fixed",
+      "packages": [
+        "OfficeIMO.Excel"
+      ],
+      "description": "Correct XLSX style definition ownership",
+      "pr": 3302
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.Csv"
+      ],
+      "description": "Batch CSV field metadata for scanned delimiters",
+      "pr": 3303
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.Excel"
+      ],
+      "description": "Reuse the XLS writer shared-string workspace",
+      "pr": 3304
+    },
+    {
+      "kind": "performance",
+      "packages": [
+        "OfficeIMO.Excel"
+      ],
+      "description": "Reduce XLS shared-string buffering",
+      "pr": 3305
+    },
+    {
+      "kind": "performance",
+      "packages": [
+        "OfficeIMO.Csv"
+      ],
+      "description": "Reduce typed CSV row staging and formatting copies",
+      "pr": 3306
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.Csv"
+      ],
+      "description": "Reuse bounded storage for interned CSV reads",
+      "pr": 3308
+    },
+    {
+      "kind": "performance",
+      "packages": [
+        "OfficeIMO.Pdf"
+      ],
+      "description": "Improve PDF reading fidelity and rendering allocations",
+      "pr": 3307
+    },
+    {
+      "kind": "performance",
+      "packages": [
+        "OfficeIMO.Csv"
+      ],
+      "description": "Reduce CSV string-cache storage and row write overhead",
+      "pr": 3310
+    },
+    {
+      "kind": "performance",
+      "packages": [
+        "OfficeIMO.Csv"
+      ],
+      "description": "Reduce default CSV read overhead",
+      "pr": 3311
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.Csv"
+      ],
+      "description": "Reuse CSV string-cache lookups per row",
+      "pr": 3312
+    },
+    {
+      "kind": "performance",
+      "packages": [
+        "OfficeIMO.Excel"
+      ],
+      "description": "Reduce XLSX reader setup and namespace scanning",
+      "pr": 3313
+    },
+    {
+      "kind": "performance",
+      "packages": [
+        "OfficeIMO.Csv",
+        "OfficeIMO.Excel"
+      ],
+      "description": "Reduce CSV string sharing and XLSX text export costs",
+      "pr": 3314
+    },
+    {
+      "kind": "performance",
+      "packages": [
+        "OfficeIMO.Csv"
+      ],
+      "description": "Speed up buffered CSV async reads and refresh comparisons",
+      "pr": 3315
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Deepen legacy migration coverage and improve runtime performance",
+      "pr": 3309
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Reuse row snapshots in ordered parallel mapping",
+      "pr": 3316
+    },
+    {
+      "kind": "performance",
+      "packages": [
+        "OfficeIMO.Pdf"
+      ],
+      "description": "Reduce allocations in PDF reading and paint diagnostics",
+      "pr": 3317
+    },
+    {
+      "kind": "performance",
+      "packages": [
+        "OfficeIMO.Csv"
+      ],
+      "description": "Reduce boxed snapshots in parallel CSV stream mapping",
+      "pr": 3319
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Reuse result storage across parallel reader batches",
+      "pr": 3320
+    },
+    {
+      "kind": "fixed",
+      "packages": [
+        "OfficeIMO.Word"
+      ],
+      "description": "Preserve authored Word styles and conversion formatting",
+      "pr": 3318
+    },
+    {
+      "kind": "performance",
+      "packages": [
+        "OfficeIMO.Excel"
+      ],
+      "description": "Reduce large XLSB streaming write cost and preserve callback errors",
+      "pr": 3321
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.Excel"
+      ],
+      "description": "Overlap compression for large streamed XLSX worksheets",
+      "pr": 3322
+    },
+    {
+      "kind": "performance",
+      "packages": [
+        "OfficeIMO.Pdf"
+      ],
+      "description": "Reduce allocations in PDF text extraction and line rendering",
+      "pr": 3323
+    },
+    {
+      "kind": "fixed",
+      "packages": [
+        "OfficeIMO.Excel"
+      ],
+      "description": "Keep XLSB date interpretation consistent when read options change",
+      "pr": 3324
+    },
+    {
+      "kind": "performance",
+      "packages": [
+        "OfficeIMO.Pdf"
+      ],
+      "description": "Reduce temporary allocations in PDF text extraction",
+      "pr": 3325
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.Archives"
+      ],
+      "description": "Cover optional ZIP prefetch in generated reader comparisons",
+      "pr": 3326
+    },
+    {
+      "kind": "performance",
+      "packages": [
+        "OfficeIMO.Excel"
+      ],
+      "description": "Reduce boxing during schema-inferred workbook mapping",
+      "pr": 3328
+    },
+    {
+      "kind": "performance",
+      "packages": [
+        "OfficeIMO.Pdf"
+      ],
+      "description": "Reduce unused glyph metadata allocations in PDF reading",
+      "pr": 3330
+    },
+    {
+      "kind": "added",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Add explicit OfficeTheme styling for documents and conversions",
+      "pr": 3327
+    },
+    {
+      "kind": "performance",
+      "packages": [
+        "OfficeIMO.Excel"
+      ],
+      "description": "Reduce XLSX numeric conversion and parallel capture overhead",
+      "pr": 3331
+    },
+    {
+      "kind": "performance",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Reduce boxing in parallel typed row snapshots",
+      "pr": 3332
+    },
+    {
+      "kind": "performance",
+      "packages": [
+        "OfficeIMO.Excel"
+      ],
+      "description": "Reduce XML name lookup work and validate loaded Excel read comparisons",
+      "pr": 3333
+    },
+    {
+      "kind": "performance",
+      "packages": [
+        "OfficeIMO.Excel"
+      ],
+      "description": "Speed up escaped ASCII text reads in XLSX",
+      "pr": 3334
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Configure explicit row mapping once during serial fallback",
+      "pr": 3335
+    },
+    {
+      "kind": "added",
+      "packages": [
+        "OfficeIMO.Excel"
+      ],
+      "description": "Decode XLSX rows in bounded parallel mapping batches",
+      "pr": 3340
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Unify image rendering APIs, selection and diagnostics",
+      "pr": 3329
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Move Nullable enable to root Directory.Build.props",
+      "pr": 3336
+    },
+    {
+      "kind": "removed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Remove redundant PackageId from project files",
+      "pr": 3338
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Bump the all-dependencies group across 1 directory with 2 updates",
+      "pr": 3341
+    },
+    {
+      "kind": "fixed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Stop shipping the Polyfill license in packages",
+      "pr": 3337
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Embed PDBs in packable release libraries",
+      "pr": 3339
+    },
+    {
+      "kind": "added",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Enable implicit usings repository-wide",
+      "pr": 3342
+    },
+    {
+      "kind": "fixed",
+      "packages": [
+        "OfficeIMO.Excel"
+      ],
+      "description": "Reject XLS records crossing indexed row boundaries",
+      "pr": 3346
+    },
+    {
+      "kind": "performance",
+      "packages": [
+        "OfficeIMO.Pdf"
+      ],
+      "description": "Reduce PDF report generation time and allocation, and accept multi-picture JPEGs",
+      "pr": 3343
+    },
+    {
+      "kind": "performance",
+      "packages": [
+        "OfficeIMO.Excel"
+      ],
+      "description": "Reduce buffered XLS cell dispatch overhead",
+      "pr": 3348
+    },
+    {
+      "kind": "performance",
+      "packages": [
+        "OfficeIMO.Excel"
+      ],
+      "description": "Speed up dimensionless prefixed XLSX reads",
+      "pr": 3349
+    },
+    {
+      "kind": "fixed",
+      "packages": [
+        "OfficeIMO.Word"
+      ],
+      "description": "Preserve Word 6 and Word 95 notes in editable DOCX",
+      "pr": 3345
+    },
+    {
+      "kind": "performance",
+      "packages": [
+        "OfficeIMO.Excel"
+      ],
+      "description": "Reduce indexing and validation costs for prefixed XLSX reads",
+      "pr": 3350
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.Excel"
+      ],
+      "description": "Overlap compression for buffered XLSX saves",
+      "pr": 3351
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.Excel"
+      ],
+      "description": "Reuse validated XLSX storage for parallel row mapping",
+      "pr": 3353
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.Csv"
+      ],
+      "description": "Defer escaped CSV text materialization until requested",
+      "pr": 3354
+    },
+    {
+      "kind": "added",
+      "packages": [
+        "OfficeIMO.Html",
+        "OfficeIMO.Word"
+      ],
+      "description": "Write Word run font sizes to HTML with one unit",
+      "pr": 3352
+    }
+  ]
+}

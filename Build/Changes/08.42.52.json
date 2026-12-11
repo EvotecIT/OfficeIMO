@@ -1,0 +1,16 @@
+{
+  "$schema": "./changes.schema.json",
+  "version": "08.42.52",
+  "date": "2026-07-27",
+  "tag": "OfficeIMO-v20260727084252",
+  "changes": [
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.Tool"
+      ],
+      "description": "Harden OfficeIMO plugin loading and MCP filesystem access",
+      "pr": 2191
+    }
+  ]
+}

@@ -1,0 +1,49 @@
+{
+  "$schema": "./changes.schema.json",
+  "version": "12.29.30",
+  "date": "2026-07-05",
+  "tag": "OfficeIMO-v20260705122930",
+  "changes": [
+    {
+      "kind": "added",
+      "packages": [
+        "OfficeIMO.Excel",
+        "OfficeIMO.Word"
+      ],
+      "description": "Add guarded DOC and XLS conversion helpers",
+      "pr": 2028
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.Csv"
+      ],
+      "description": "Improve CSV streaming performance and benchmarks",
+      "pr": 2031
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.Excel"
+      ],
+      "description": "Improve Excel image export fidelity",
+      "pr": 2032
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Codify dependency-free image export path",
+      "pr": 2030
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Improve legacy Office reader parity",
+      "pr": 2029
+    }
+  ]
+}
