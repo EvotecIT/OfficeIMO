@@ -85,12 +85,13 @@ public sealed partial class ArchiveReader {
                 ArchiveLimits.Add(ref selected, entry.Length, _limits.Expanded - _readBytes, nameof(ArchiveReaderOptions.MaxExpandedBytes));
                 expanded += TarReadExpansion(entry);
             }
-            ArchiveLimits.Check(selected, _limits.DecompressionWork.MaximumBytes - _tarWorkBytes,
+            long work = SeekableReadWork(selected);
+            ArchiveLimits.Check(work, _limits.DecompressionWork.MaximumBytes - _tarWorkBytes,
                 nameof(ArchiveReaderOptions.MaxDecompressionWorkBytes));
             token.ThrowIfCancellationRequested();
-            _limits.Operation.ReserveRead(selected, expanded, selected);
+            _limits.Operation.ReserveRead(selected, expanded, work);
             _readBytes += selected;
-            _tarWorkBytes += selected;
+            _tarWorkBytes += work;
             _reservedTarOrdinals = ordinals;
         }
     }
@@ -98,12 +99,16 @@ public sealed partial class ArchiveReader {
     private void ReserveTarRead(ArchiveEntry entry) {
         _limits.CheckEntry(entry.Length);
         ArchiveLimits.Check(entry.Length, _limits.Expanded - _readBytes, nameof(ArchiveReaderOptions.MaxExpandedBytes));
-        ArchiveLimits.Check(entry.Length, _limits.DecompressionWork.MaximumBytes - _tarWorkBytes,
+        long work = SeekableReadWork(entry.Length);
+        ArchiveLimits.Check(work, _limits.DecompressionWork.MaximumBytes - _tarWorkBytes,
             nameof(ArchiveReaderOptions.MaxDecompressionWorkBytes));
-        _limits.Operation.ReserveRead(entry.Length, TarReadExpansion(entry), entry.Length);
+        _limits.Operation.ReserveRead(entry.Length, TarReadExpansion(entry), work);
         _readBytes += entry.Length;
-        _tarWorkBytes += entry.Length;
+        _tarWorkBytes += work;
     }
+
+    // A file read through its seek table charges the frames as they are decoded, so nothing is reserved up front.
+    private long SeekableReadWork(long length) => _tar?.SeekTable != null ? 0 : length;
 
     private ArchiveReadBatch ReadIndependentBatch(IReadOnlyList<int> ordinals, long maximum, CancellationToken token) {
         ArgumentOutOfRangeException.ThrowIfNegative(maximum);

@@ -98,16 +98,28 @@ internal sealed class ZstandardSeekTable {
     }
 }
 
+/// <summary>Decode work charged by every stream opened on one seekable file, so they share one allowance.</summary>
+internal sealed class ZstandardSeekableWork {
+    private long _total;
+
+    internal long Total => Interlocked.Read(ref _total);
+
+    internal void Add(long work) => Interlocked.Add(ref _total, work);
+}
+
 /// <summary>A read-only, seekable view of the content of a Zstandard stream with a seek table. Only the frame that holds
 /// the requested position is decoded, and the most recent one is kept for the next read. Each frame must decode to
 /// exactly the size its table entry gives, with a valid content checksum when the frame has one and a matching table
-/// checksum when the table has them; otherwise the read fails with <see cref="ArchiveCorruptionException"/>.</summary>
+/// checksum when the table has them; otherwise the read fails with <see cref="ArchiveCorruptionException"/>. Frames listed as
+/// empty hold no position, so they are checked by the read that reaches the end of the content.</summary>
 internal sealed class ZstandardSeekableStream : Stream {
     private readonly Stream _source;
     private readonly bool _ownsSource;
     private readonly ZstandardSeekTable _table;
-    private readonly ArchiveBlockBudget _budget;
+    private readonly ArchiveLimits _limits;
+    private readonly ZstandardSeekableWork _work;
     private readonly long _maximumWindow;
+    private bool _emptyFramesChecked;
     private byte[] _frame = Array.Empty<byte>();
     private int _frameIndex = -1;
     private long _position;
@@ -117,17 +129,18 @@ internal sealed class ZstandardSeekableStream : Stream {
     /// <param name="table">The seek table read from <paramref name="source"/>.</param>
     /// <param name="limits">Window and decode-work limits; decoding charges work to their operation budget, as the
     /// expansion was already reserved when the content was selected.</param>
+    /// <param name="work">Work already charged by every stream on this file, which counts against the same
+    /// MaxDecompressionWorkBytes; this stream adds its own decoding to it, including failed attempts.</param>
     /// <param name="ownsSource">Disposes <paramref name="source"/> with this stream.</param>
-    internal ZstandardSeekableStream(Stream source, ZstandardSeekTable table, ArchiveLimits limits, bool ownsSource) {
+    internal ZstandardSeekableStream(Stream source, ZstandardSeekTable table, ArchiveLimits limits, ZstandardSeekableWork work,
+        bool ownsSource) {
         _source = source;
         _table = table;
         _ownsSource = ownsSource;
+        _limits = limits;
+        _work = work;
         _maximumWindow = limits.Window;
-        _budget = new ArchiveBlockBudget(limits, expansionReserved: true);
     }
-
-    /// <summary>Decode work charged so far.</summary>
-    internal long Work => _budget.Work;
 
     public override bool CanRead => !_disposed;
     public override bool CanSeek => !_disposed;
@@ -142,13 +155,19 @@ internal sealed class ZstandardSeekableStream : Stream {
         ThrowIfDisposed();
         ArgumentNullException.ThrowIfNull(buffer);
         if (offset < 0 || count < 0 || offset > buffer.Length - count) throw new ArgumentOutOfRangeException(nameof(count));
-        if (count == 0 || _position >= _table.Length) return 0;
+        if (count == 0) return 0;
+        if (_position >= _table.Length) {
+            CheckEmptyFrames();
+            return 0;
+        }
         int frame = _table.FrameAt(_position);
         Load(frame);
         int within = (int)(_position - _table.PlainStart(frame));
         int take = Math.Min(count, _table.PlainSize(frame) - within);
         Buffer.BlockCopy(_frame, within, buffer, offset, take);
         _position += take;
+        // Readers bounded to the content length never ask past it, so the end is checked on the read that reaches it.
+        if (_position == _table.Length) CheckEmptyFrames();
         return take;
     }
 
@@ -177,6 +196,16 @@ internal sealed class ZstandardSeekableStream : Stream {
         base.Dispose(disposing);
     }
 
+    /// <summary>Decodes every frame the table lists as empty, once, so that a frame hiding content behind a zero size
+    /// fails a read that reaches the end.</summary>
+    private void CheckEmptyFrames() {
+        if (_emptyFramesChecked) return;
+        for (int frame = 0; frame < _table.FrameCount; frame++) {
+            if (_table.PlainSize(frame) == 0) Load(frame);
+        }
+        _emptyFramesChecked = true;
+    }
+
     private void Load(int frame) {
         if (frame == _frameIndex) return;
         _frameIndex = -1;
@@ -185,14 +214,18 @@ internal sealed class ZstandardSeekableStream : Stream {
         long start = _table.CompressedStart(frame);
         var output = new FrameBuffer(_frame, size, start);
         var window = new SeekableReadWindowStream(_source, start, _table.CompressedSize(frame));
+        // The allowance left is whatever the streams on this file have not used yet.
+        var budget = new ArchiveBlockBudget(_limits, _work.Total, expansionReserved: true);
         var settings = new ZstandardDecoderSettings(_maximumWindow, nameof(ArchiveReaderOptions.MaxWindowBytes), _maximumWindow,
-            _budget, null, null, CancellationToken.None);
+            budget, null, null, CancellationToken.None);
         ZstandardDecodeResult result;
         try {
             result = ZstandardDecoder.Decode(window, output, settings);
         } catch (ArchiveCorruptionException error) when (error.Offset is long at) {
             // Report the offset in the whole stream rather than within the frame.
             throw new ArchiveCorruptionException(ZstandardDecoder.FormatName, start + at, error.Expected ?? "valid frame content");
+        } finally {
+            _work.Add(budget.Work);
         }
         if (result.Frames + result.SkippableFrames != 1)
             throw ZstandardDecoder.Corrupt(start, "exactly one frame where the seek table lists one");

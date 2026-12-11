@@ -89,6 +89,40 @@ public sealed class ZstandardSeekableTests {
     }
 
     [Fact]
+    public void StreamsOpenedOnOneFileShareTheReadersDecodeWorkLimit() {
+        byte[] input = Input();
+        byte[] output = Compress(input, threads: 1);
+        long opened, full;
+        using (var reader = ArchiveReader.Open(new MemoryStream(output))) {
+            opened = reader.DecompressionWorkBytes;
+            using (Stream content = reader.OpenRead(0)) ReadUpTo(content, input.Length + 1);
+            full = reader.DecompressionWorkBytes - opened;
+        }
+
+        // Room for one complete read and half of another: the second stream runs out partway through.
+        using var limited = ArchiveReader.Open(new MemoryStream(output),
+            new ArchiveReaderOptions { MaxDecompressionWorkBytes = opened + full + full / 2 });
+        using (Stream first = limited.OpenRead(0)) Assert.Equal(input, ReadUpTo(first, input.Length + 1));
+        using Stream second = limited.OpenRead(0);
+        Assert.Throws<OfficeInspectionResourceLimitException>(() => ReadUpTo(second, input.Length + 1));
+        Assert.InRange(limited.DecompressionWorkBytes, opened + full, opened + full + full / 2);
+    }
+
+    [Fact]
+    public void FrameListedAsEmptyIsCheckedWhenTheContentIsReadToItsEnd() {
+        byte[] output = File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "Fixtures", "IndependentZstandardSeekable",
+            "text-frames4096-level3.zst"));
+        // The last entry's decompressed size, 12 bytes before the 9-byte footer, now claims an empty frame.
+        int entry = output.Length - 9 - 12;
+        output[entry + 4] = output[entry + 5] = output[entry + 6] = output[entry + 7] = 0;
+
+        using var reader = ArchiveReader.Open(new MemoryStream(output));
+        Assert.Equal(ArchiveVerificationStatus.Invalid, Assert.Single(reader.Verify().Members).Status);
+        using Stream content = reader.OpenRead(0);
+        Assert.Throws<ArchiveCorruptionException>(() => ReadUpTo(content, (int)content.Length + 1));
+    }
+
+    [Fact]
     public void StreamWhoseTableDoesNotMatchItsFramesIsDecodedWhole() {
         byte[] input = Input();
         byte[] output = Compress(input, threads: 1);

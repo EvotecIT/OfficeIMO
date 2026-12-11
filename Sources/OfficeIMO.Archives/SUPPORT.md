@@ -350,8 +350,12 @@ version 0.1.0 is written by `ArchiveCompressionOptions.ZstandardSeekTable` and r
 - `ArchiveReader.OpenRead` on a single Zstandard file whose stream ends with a seek table returns a seekable stream that
   decodes only the frame holding the requested position and keeps the most recent one. Each frame must decode to the
   size its entry lists, pass its content checksum and, when the table has checksums, match the entry's checksum;
-  otherwise the read raises `ArchiveCorruptionException` with the frame's offset. Frames that are never read aren't
-  verified. Decode work is charged as frames are decoded, including when a frame is decoded again after a seek.
+  otherwise the read raises `ArchiveCorruptionException` with the frame's offset. Frames listed as empty are decoded
+  and checked by the read that reaches the end of the content, so a complete read, `CopyTo` and `Verify` check every
+  frame; frames a partial read never reaches aren't verified.
+- Decode work is charged as frames are decoded, including when a frame is decoded again after a seek, and every stream
+  opened on the file shares the reader's `MaxDecompressionWorkBytes` and counts in `DecompressionWorkBytes`. Nothing is
+  reserved up front for the whole file.
 - The table is used only when its skippable frame size matches the footer, the reserved descriptor bits are zero, every
   entry has a nonzero compressed size, the compressed sizes add up exactly to the table's offset, every frame
   decompresses to at most `MaxWindowBytes` and there are at most 1,048,576 frames. Any other stream, a TAR inside

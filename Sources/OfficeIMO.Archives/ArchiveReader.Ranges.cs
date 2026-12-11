@@ -25,7 +25,7 @@ public sealed partial class ArchiveReader {
             if (_reservedTarOrdinals?.Remove(ordinal) != true) ReserveTarRead(entry);
             _lease ??= new ArchiveSnapshotLease(_snapshot, _gate);
             var compressed = new ArchiveRangeStream(_lease, new[] { (0L, InputLength) }, InputLength);
-            return new ZstandardSeekableStream(compressed, table, _limits, ownsSource: true);
+            return new ZstandardSeekableStream(compressed, table, _limits, _tar.SeekableWork!, ownsSource: true);
         } else {
             return null;
         }
