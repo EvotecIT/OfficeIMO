@@ -52,19 +52,14 @@ internal static class PdfWorkloads {
         return cells * 1_000L + tables;
     }
 
-    /// <summary>
-    /// Merges copies of the report into one file. 3.6.2 merges a list in one call; 4.0 appends one document at a
-    /// time, which is the only multi-document merge its public API offers.
-    /// </summary>
+    /// <summary>Merges copies of the report into one file in a single call on both sides.</summary>
     internal static byte[] Merge(int copies) {
-#if OFFICEIMO_RELEASE
         var documents = new List<PdfDocument>(copies);
         for (int index = 0; index < copies; index++) documents.Add(PdfDocument.Load(Fixtures.PdfReport));
+#if OFFICEIMO_RELEASE
         return PdfDocument.Merge(documents).ToBytes();
 #else
-        PdfDocument merged = PdfDocument.Load(Fixtures.PdfReport);
-        for (int index = 1; index < copies; index++) merged = merged.Append(PdfDocument.Load(Fixtures.PdfReport));
-        return merged.ToBytes();
+        return documents[0].Append(documents.Skip(1)).RequireValue().ToBytes();
 #endif
     }
 }

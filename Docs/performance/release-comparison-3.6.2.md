@@ -73,8 +73,8 @@ less. A ⚠ marks a regression of 5% or more.
 | Pdf.ExtractTables | 21.47 | 9.33 | 0.43× | 28.0 | 16.3 | 0.58× |
 | Pdf.ExtractText | 9.78 | 2.64 | 0.27× | 8.02 | 5.59 | 0.70× |
 | Pdf.Generate | 45.75 | 22.57 | 0.49× | 61.2 | 25.2 | 0.41× |
-| Pdf.MergeFive | 3.12 | 6.90 | **2.21×** ⚠ | 3.70 | 7.26 | **1.96×** ⚠ |
-| Pdf.MergeTwo | 1.33 | 1.34 | 1.01× | 1.50 | 1.41 | 0.94× |
+| Pdf.MergeFive | 3.21 | 3.42 | **1.07×** ⚠ | 3.70 | 3.36 | 0.91× |
+| Pdf.MergeTwo | 1.33 | 1.25 | 0.94× | 1.50 | 1.36 | 0.91× |
 | PdfLarge.ExtractTextLarge | 98.25 | 24.96 | 0.25× | 79.3 | 55.4 | 0.70× |
 | PdfLarge.GenerateLarge | 454 | 244 | 0.54× | 630.9 | 255.4 | 0.40× |
 
@@ -139,14 +139,12 @@ the same level or lower (Excel open-edit-save 1,380 → 234 MiB, Word create at
 
 ## Regressions
 
-1. **PDF merge of five documents: 2.2× slower, 2.0× allocations.** 4.0 has no
-   public call that merges a list of documents in one pass; `PdfDocument.Merge`
-   is internal, so a caller chains `Append`. Each `Append` re-reads and rewrites
-   everything merged so far: the allocation per step grows with the result (1.1,
-   1.5, 1.9 then 2.3 MB for this 43-page report), so the cost is quadratic in the
-   number of documents. Merging two documents is at parity (1.01× time, 0.94×
-   allocations). Fix: a public multi-document overload of `Append` over the
-   existing single-pass merge.
+1. **PDF merge of five documents: level.** Both sides merge in one call:
+   `PdfDocument.Merge` on 3.6.2 and `Append(IEnumerable<PdfDocument>)` on 4.0.
+   The merge rows come from a later run with one-call merging; MergeFive measured
+   1.07× there, 0.89× in a separate merge run and 0.98× over five interleaved
+   process pairs, so it is level within run-to-run variation, with 0.91× the
+   allocations.
 2. **Reader Excel: 1.12× allocations** (214 vs 191 MB), while 2.1× faster.
    Earlier profiling of this lane found the worksheet inspection parsing the
    worksheet tree and grid for metadata the Reader doesn't need, and the Reader

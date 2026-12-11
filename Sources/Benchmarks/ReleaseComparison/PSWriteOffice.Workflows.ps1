@@ -17,8 +17,8 @@ The fixtures are the ones the release comparison runner writes with 'prepare'.
 param(
     [Parameter(Mandatory)] [string] $Module,
     [Parameter(Mandatory)] [string] $Fixtures,
-    [int] $Warmup = 3,
-    [int] $Iterations = 15,
+    [ValidateRange(0, [int]::MaxValue)] [int] $Warmup = 3,
+    [ValidateRange(1, [int]::MaxValue)] [int] $Iterations = 15,
     [string[]] $Lane,
     [switch] $Validate,
     [string] $OutputJson
@@ -134,10 +134,10 @@ $results = foreach ($name in $lanes.Keys) {
         "$name`t" + (& $definition.Observe $path)
         continue
     }
-    foreach ($index in 1..$Warmup) { & $definition.Run $path | Out-Null }
+    for ($index = 0; $index -lt $Warmup; $index++) { & $definition.Run $path | Out-Null }
     $times = [Collections.Generic.List[double]]::new()
     $allocations = [Collections.Generic.List[double]]::new()
-    foreach ($index in 1..$Iterations) {
+    for ($index = 0; $index -lt $Iterations; $index++) {
         [GC]::Collect(); [GC]::WaitForPendingFinalizers(); [GC]::Collect()
         $before = [GC]::GetTotalAllocatedBytes($true)
         $watch = [Diagnostics.Stopwatch]::StartNew()
@@ -146,14 +146,16 @@ $results = foreach ($name in $lanes.Keys) {
         $allocations.Add([GC]::GetTotalAllocatedBytes($true) - $before)
         $times.Add($watch.Elapsed.TotalMilliseconds)
     }
-    $sorted = $times | Sort-Object
+    $sorted = @($times | Sort-Object)
+    $middle = [int][math]::Floor($sorted.Count / 2)
+    $median = if ($sorted.Count % 2) { $sorted[$middle] } else { ($sorted[$middle - 1] + $sorted[$middle]) / 2 }
     $mean = ($times | Measure-Object -Average).Average
     $deviation = [math]::Sqrt((($times | ForEach-Object { ($_ - $mean) * ($_ - $mean) }) | Measure-Object -Sum).Sum / [math]::Max(1, $times.Count - 1))
     [pscustomobject]@{
         Version     = $version
         Lane        = $name
         MeanMs      = [math]::Round($mean, 2)
-        MedianMs    = [math]::Round($sorted[[int][math]::Floor($sorted.Count / 2)], 2)
+        MedianMs    = [math]::Round($median, 2)
         StdDevMs    = [math]::Round($deviation, 2)
         AllocatedMB = [math]::Round((($allocations | Measure-Object -Average).Average) / 1MB, 2)
         Iterations  = $Iterations

@@ -60,9 +60,8 @@ invocation per iteration and stop at 30 measured iterations. For peak memory, ru
 one lane in a fresh process, for example under `/usr/bin/time -l` on macOS:
 `dotnet OfficeIMO.ReleaseComparison.Benchmarks.dll loop ExcelBenchmarks.Write100k 3`.
 
-Merging five PDFs is one `PdfDocument.Merge` call in 3.6.2. 4.0 has no public
-multi-document merge, so its side appends one document at a time, as a caller
-would.
+Merging is one call on both sides: `PdfDocument.Merge` in 3.6.2 and
+`Append(IEnumerable<PdfDocument>)` in 4.0.
 
 ## PSWriteOffice workflows
 
@@ -72,10 +71,13 @@ a PowerPoint deck and a Markdown report. Run each lane in its own `pwsh` process
 (`-Lane`) for each module, against the same fixtures: a lane's cost depends on
 what earlier lanes in the same process left on the heap and in caches. The checkout's module loads its build
 output from `PowerShell/PSWriteOffice/Sources/PSWriteOffice/bin`, so build that
-project first. It targets .NET 10, so it needs PowerShell 7.6 or later.
+project first. It targets .NET 10, so it needs PowerShell 7.6 or later. Set
+`PSWRITEOFFICE_DEVELOPMENT_CONFIGURATION` to `Release` so the module loads the
+Release build even when a Debug build exists.
 
 ```powershell
 dotnet build PowerShell/PSWriteOffice/Sources/PSWriteOffice -c Release -f net10.0
+$env:PSWRITEOFFICE_DEVELOPMENT_CONFIGURATION = 'Release'
 pwsh -NoProfile -File PSWriteOffice.Workflows.ps1 -Module <PSWriteOffice.psd1> -Fixtures <out>/fixtures -Validate
 pwsh -NoProfile -File PSWriteOffice.Workflows.ps1 -Module <PSWriteOffice.psd1> -Fixtures <out>/fixtures -Lane WordReport -OutputJson <file>
 ```

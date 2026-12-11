@@ -222,24 +222,24 @@
    "area": "Pdf",
    "scenario": "Pdf.MergeFive",
    "release": {
-    "meanMs": 3.1234,
-    "allocatedMB": 3.702
+    "meanMs": 3.2129,
+    "allocatedMB": 3.7
    },
    "current": {
-    "meanMs": 6.8984,
-    "allocatedMB": 7.264
+    "meanMs": 3.4203,
+    "allocatedMB": 3.36
    }
   },
   {
    "area": "Pdf",
    "scenario": "Pdf.MergeTwo",
    "release": {
-    "meanMs": 1.3309,
+    "meanMs": 1.3312,
     "allocatedMB": 1.5
    },
    "current": {
-    "meanMs": 1.3443,
-    "allocatedMB": 1.415
+    "meanMs": 1.2496,
+    "allocatedMB": 1.36
    }
   },
   {
