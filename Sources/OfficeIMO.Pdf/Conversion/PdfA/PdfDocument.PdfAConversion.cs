@@ -10,7 +10,17 @@ public sealed partial class PdfDocument {
     /// </summary>
     public PdfAConversionResult ConvertToPdfA(PdfAConversionOptions? options = null, System.Threading.CancellationToken cancellationToken = default) {
         cancellationToken.ThrowIfCancellationRequested();
-        return PdfAConverter.Convert(GetBytesForOperation(cancellationToken), ReadOptions, options ?? new PdfAConversionOptions(), cancellationToken);
+        PdfAConversionOptions effective = options ?? new PdfAConversionOptions();
+        PdfAConversionResult result = PdfAConverter.Convert(GetBytesForOperation(cancellationToken), ReadOptions, effective, cancellationToken);
+        if (result.Succeeded) {
+            if (effective.LossPolicy == OfficeLossPolicy.Fail) result.Report.ThrowIfLoss();
+            long length = result.Length;
+            if (length > effective.MaxOutputBytes) {
+                throw new IOException("The PDF/A output is " + length.ToString(System.Globalization.CultureInfo.InvariantCulture)
+                    + " bytes, more than MaxOutputBytes (" + effective.MaxOutputBytes.ToString(System.Globalization.CultureInfo.InvariantCulture) + ") allows.");
+            }
+        }
+        return result;
     }
 
     /// <summary>

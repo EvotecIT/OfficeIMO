@@ -11,6 +11,8 @@ public sealed class PdfAConversionResult : IOfficeResult<PdfDocument> {
         Report = report;
     }
 
+    internal long Length => _pdf?.LongLength ?? 0L;
+
     /// <summary>Gets whether conversion produced a file. When <see langword="false"/>, <see cref="PdfAConversionReport.Violations"/> lists every reason.</summary>
     public bool Succeeded => _pdf is not null;
 

@@ -95,9 +95,6 @@ OfficeIMO.OpenDocument.Odt.Pdf.PdfOdtExportOptions
 OfficeIMO.Opml.OpmlConversionOptions
 OfficeIMO.Opml.OpmlSaveOptions
 OfficeIMO.Pdf.Excel.PdfExcelExportOptions
-OfficeIMO.Pdf.PdfAConversionOptions
-OfficeIMO.Pdf.PdfLogicalTableTextExportOptions
-OfficeIMO.Pdf.PdfSaveOptions
 OfficeIMO.Pdf.PowerPoint.PdfPowerPointExportOptions
 OfficeIMO.Pdf.Word.PdfWordExportOptions
 OfficeIMO.PowerPoint.GoogleSlides.GoogleSlidesSaveOptions

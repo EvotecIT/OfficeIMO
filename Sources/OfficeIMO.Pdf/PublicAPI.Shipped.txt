@@ -4667,31 +4667,6 @@ OfficeIMO.Pdf.PdfLogicalTableStructure.SchemaConfidence.get -> double
 OfficeIMO.Pdf.PdfLogicalTableStructure.SchemaEvidence.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Pdf.PdfInferenceEvidence!>!
 OfficeIMO.Pdf.PdfLogicalTableStructure.SchemaKind.get -> OfficeIMO.Pdf.PdfLogicalTableSchemaKind
 OfficeIMO.Pdf.PdfLogicalTableStructure.TotalBodyRowCount.get -> int
-OfficeIMO.Pdf.PdfLogicalTableTextExportOptions
-OfficeIMO.Pdf.PdfLogicalTableTextExportOptions.AlignNumericMarkdownColumns.get -> bool
-OfficeIMO.Pdf.PdfLogicalTableTextExportOptions.AlignNumericMarkdownColumns.set -> void
-OfficeIMO.Pdf.PdfLogicalTableTextExportOptions.EmitHtmlDocumentShell.get -> bool
-OfficeIMO.Pdf.PdfLogicalTableTextExportOptions.EmitHtmlDocumentShell.set -> void
-OfficeIMO.Pdf.PdfLogicalTableTextExportOptions.EmptyTableMessage.get -> string!
-OfficeIMO.Pdf.PdfLogicalTableTextExportOptions.EmptyTableMessage.set -> void
-OfficeIMO.Pdf.PdfLogicalTableTextExportOptions.HtmlDocumentTitle.get -> string!
-OfficeIMO.Pdf.PdfLogicalTableTextExportOptions.HtmlDocumentTitle.set -> void
-OfficeIMO.Pdf.PdfLogicalTableTextExportOptions.IncludeEmptyMessage.get -> bool
-OfficeIMO.Pdf.PdfLogicalTableTextExportOptions.IncludeEmptyMessage.set -> void
-OfficeIMO.Pdf.PdfLogicalTableTextExportOptions.IncludePageSeparators.get -> bool
-OfficeIMO.Pdf.PdfLogicalTableTextExportOptions.IncludePageSeparators.set -> void
-OfficeIMO.Pdf.PdfLogicalTableTextExportOptions.IncludeSourceCaptions.get -> bool
-OfficeIMO.Pdf.PdfLogicalTableTextExportOptions.IncludeSourceCaptions.set -> void
-OfficeIMO.Pdf.PdfLogicalTableTextExportOptions.LayoutOptions.get -> OfficeIMO.Pdf.PdfTextLayoutOptions?
-OfficeIMO.Pdf.PdfLogicalTableTextExportOptions.LayoutOptions.set -> void
-OfficeIMO.Pdf.PdfLogicalTableTextExportOptions.MaxRows.get -> int
-OfficeIMO.Pdf.PdfLogicalTableTextExportOptions.MaxRows.set -> void
-OfficeIMO.Pdf.PdfLogicalTableTextExportOptions.PageRanges.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Pdf.PdfPageRange>?
-OfficeIMO.Pdf.PdfLogicalTableTextExportOptions.PageRanges.set -> void
-OfficeIMO.Pdf.PdfLogicalTableTextExportOptions.PageSeparator.get -> string!
-OfficeIMO.Pdf.PdfLogicalTableTextExportOptions.PageSeparator.set -> void
-OfficeIMO.Pdf.PdfLogicalTableTextExportOptions.PdfLogicalTableTextExportOptions() -> void
-OfficeIMO.Pdf.PdfLogicalTableTextExportOptionsFluent
 OfficeIMO.Pdf.PdfLogicalTableValueAnalysisOptions
 OfficeIMO.Pdf.PdfLogicalTableValueAnalysisOptions.DateTimeCulture.get -> System.Globalization.CultureInfo?
 OfficeIMO.Pdf.PdfLogicalTableValueAnalysisOptions.DateTimeCulture.set -> void
@@ -6975,8 +6950,6 @@ OfficeIMO.Pdf.PdfRunningContentContext.SectionPageNumber.get -> int
 OfficeIMO.Pdf.PdfRunningContentContext.SectionPages.get -> int
 OfficeIMO.Pdf.PdfRunningContentContext.TotalPages.get -> int
 OfficeIMO.Pdf.PdfSaveOptions
-OfficeIMO.Pdf.PdfSaveOptions.AllowLoss.get -> bool
-OfficeIMO.Pdf.PdfSaveOptions.AllowLoss.set -> void
 OfficeIMO.Pdf.PdfSaveOptions.ConflictPolicy.get -> OfficeIMO.OfficeConversionFileConflictPolicy
 OfficeIMO.Pdf.PdfSaveOptions.ConflictPolicy.set -> void
 OfficeIMO.Pdf.PdfSaveOptions.Encryption.get -> OfficeIMO.Pdf.PdfStandardEncryptionOptions?
@@ -9621,18 +9594,6 @@ static OfficeIMO.Pdf.PdfLogicalTableAnalysis.GetBodyRows(OfficeIMO.Pdf.PdfLogica
 static OfficeIMO.Pdf.PdfLogicalTableAnalysis.GetColumnCount(OfficeIMO.Pdf.PdfLogicalTable! table) -> int
 static OfficeIMO.Pdf.PdfLogicalTableAnalysis.LooksLikeNumericValue(string? text) -> bool
 static OfficeIMO.Pdf.PdfLogicalTableAnalysis.TryParseNumericValue(string? text, System.Globalization.CultureInfo? culture, out decimal value) -> bool
-static OfficeIMO.Pdf.PdfLogicalTableTextExportOptionsFluent.AlignNumericMarkdownColumns(this OfficeIMO.Pdf.PdfLogicalTableTextExportOptions! pdfLogicalTableTextExportOptions, bool value = true) -> OfficeIMO.Pdf.PdfLogicalTableTextExportOptions!
-static OfficeIMO.Pdf.PdfLogicalTableTextExportOptionsFluent.EmitHtmlDocumentShell(this OfficeIMO.Pdf.PdfLogicalTableTextExportOptions! pdfLogicalTableTextExportOptions, bool value = true) -> OfficeIMO.Pdf.PdfLogicalTableTextExportOptions!
-static OfficeIMO.Pdf.PdfLogicalTableTextExportOptionsFluent.EmptyTableMessage(this OfficeIMO.Pdf.PdfLogicalTableTextExportOptions! pdfLogicalTableTextExportOptions, string! value) -> OfficeIMO.Pdf.PdfLogicalTableTextExportOptions!
-static OfficeIMO.Pdf.PdfLogicalTableTextExportOptionsFluent.HtmlDocumentTitle(this OfficeIMO.Pdf.PdfLogicalTableTextExportOptions! pdfLogicalTableTextExportOptions, string! value) -> OfficeIMO.Pdf.PdfLogicalTableTextExportOptions!
-static OfficeIMO.Pdf.PdfLogicalTableTextExportOptionsFluent.IncludeEmptyMessage(this OfficeIMO.Pdf.PdfLogicalTableTextExportOptions! pdfLogicalTableTextExportOptions, bool value = true) -> OfficeIMO.Pdf.PdfLogicalTableTextExportOptions!
-static OfficeIMO.Pdf.PdfLogicalTableTextExportOptionsFluent.IncludePageSeparators(this OfficeIMO.Pdf.PdfLogicalTableTextExportOptions! pdfLogicalTableTextExportOptions, bool value = true) -> OfficeIMO.Pdf.PdfLogicalTableTextExportOptions!
-static OfficeIMO.Pdf.PdfLogicalTableTextExportOptionsFluent.IncludeSourceCaptions(this OfficeIMO.Pdf.PdfLogicalTableTextExportOptions! pdfLogicalTableTextExportOptions, bool value = true) -> OfficeIMO.Pdf.PdfLogicalTableTextExportOptions!
-static OfficeIMO.Pdf.PdfLogicalTableTextExportOptionsFluent.LayoutOptions(this OfficeIMO.Pdf.PdfLogicalTableTextExportOptions! pdfLogicalTableTextExportOptions, OfficeIMO.Pdf.PdfTextLayoutOptions? value) -> OfficeIMO.Pdf.PdfLogicalTableTextExportOptions!
-static OfficeIMO.Pdf.PdfLogicalTableTextExportOptionsFluent.LayoutOptions(this OfficeIMO.Pdf.PdfLogicalTableTextExportOptions! pdfLogicalTableTextExportOptions, System.Action<OfficeIMO.Pdf.PdfTextLayoutOptions!>! configure) -> OfficeIMO.Pdf.PdfLogicalTableTextExportOptions!
-static OfficeIMO.Pdf.PdfLogicalTableTextExportOptionsFluent.MaxRows(this OfficeIMO.Pdf.PdfLogicalTableTextExportOptions! pdfLogicalTableTextExportOptions, int value) -> OfficeIMO.Pdf.PdfLogicalTableTextExportOptions!
-static OfficeIMO.Pdf.PdfLogicalTableTextExportOptionsFluent.PageRanges(this OfficeIMO.Pdf.PdfLogicalTableTextExportOptions! pdfLogicalTableTextExportOptions, System.Collections.Generic.IReadOnlyList<OfficeIMO.Pdf.PdfPageRange>? value) -> OfficeIMO.Pdf.PdfLogicalTableTextExportOptions!
-static OfficeIMO.Pdf.PdfLogicalTableTextExportOptionsFluent.PageSeparator(this OfficeIMO.Pdf.PdfLogicalTableTextExportOptions! pdfLogicalTableTextExportOptions, string! value) -> OfficeIMO.Pdf.PdfLogicalTableTextExportOptions!
 static OfficeIMO.Pdf.PdfLogicalTableValueAnalysisOptionsFluent.DateTimeCulture(this OfficeIMO.Pdf.PdfLogicalTableValueAnalysisOptions! pdfLogicalTableValueAnalysisOptions, System.Action<System.Globalization.CultureInfo!>! configure) -> OfficeIMO.Pdf.PdfLogicalTableValueAnalysisOptions!
 static OfficeIMO.Pdf.PdfLogicalTableValueAnalysisOptionsFluent.DateTimeCulture(this OfficeIMO.Pdf.PdfLogicalTableValueAnalysisOptions! pdfLogicalTableValueAnalysisOptions, System.Globalization.CultureInfo? value) -> OfficeIMO.Pdf.PdfLogicalTableValueAnalysisOptions!
 static OfficeIMO.Pdf.PdfLogicalTableValueAnalysisOptionsFluent.NumericCulture(this OfficeIMO.Pdf.PdfLogicalTableValueAnalysisOptions! pdfLogicalTableValueAnalysisOptions, System.Action<System.Globalization.CultureInfo!>! configure) -> OfficeIMO.Pdf.PdfLogicalTableValueAnalysisOptions!
@@ -10043,7 +10004,6 @@ static OfficeIMO.Pdf.PdfRowStyleFluent.KeepTogether(this OfficeIMO.Pdf.PdfRowSty
 static OfficeIMO.Pdf.PdfRowStyleFluent.KeepWithNext(this OfficeIMO.Pdf.PdfRowStyle! pdfRowStyle, bool value = true) -> OfficeIMO.Pdf.PdfRowStyle!
 static OfficeIMO.Pdf.PdfRowStyleFluent.SpacingAfter(this OfficeIMO.Pdf.PdfRowStyle! pdfRowStyle, OfficeIMO.OfficeLength value) -> OfficeIMO.Pdf.PdfRowStyle!
 static OfficeIMO.Pdf.PdfRowStyleFluent.SpacingBefore(this OfficeIMO.Pdf.PdfRowStyle! pdfRowStyle, OfficeIMO.OfficeLength value) -> OfficeIMO.Pdf.PdfRowStyle!
-static OfficeIMO.Pdf.PdfSaveOptionsFluent.AllowLoss(this OfficeIMO.Pdf.PdfSaveOptions! pdfSaveOptions, bool value = true) -> OfficeIMO.Pdf.PdfSaveOptions!
 static OfficeIMO.Pdf.PdfSaveOptionsFluent.ConflictPolicy(this OfficeIMO.Pdf.PdfSaveOptions! pdfSaveOptions, OfficeIMO.OfficeConversionFileConflictPolicy value) -> OfficeIMO.Pdf.PdfSaveOptions!
 static OfficeIMO.Pdf.PdfSaveOptionsFluent.Encryption(this OfficeIMO.Pdf.PdfSaveOptions! pdfSaveOptions, OfficeIMO.Pdf.PdfStandardEncryptionOptions? value) -> OfficeIMO.Pdf.PdfSaveOptions!
 static OfficeIMO.Pdf.PdfSaveOptionsFluent.Encryption(this OfficeIMO.Pdf.PdfSaveOptions! pdfSaveOptions, System.Action<OfficeIMO.Pdf.PdfStandardEncryptionOptions!>! configure) -> OfficeIMO.Pdf.PdfSaveOptions!

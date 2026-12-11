@@ -3,14 +3,21 @@ using OfficeIMO.Core.Internal;
 namespace OfficeIMO.Pdf;
 
 public sealed partial class PdfDocument {
-    private void WriteNativeWithLossCheck(Stream destination, PdfSaveOptions? options, CancellationToken token) {
+    // Writes to a seekable staging or temporary file, so the output limit is checked on its length before anything is committed.
+    private void WriteNativeWithLossCheck(Stream destination, PdfSaveOptions options, CancellationToken token) {
+        WriteNativeWithLossCheckCore(destination, options, token);
+        if (destination.CanSeek) options.EnsureWithinOutputLimit(destination.Length);
+    }
+
+    private void WriteNativeWithLossCheckCore(Stream destination, PdfSaveOptions options, CancellationToken token) {
         token.ThrowIfCancellationRequested();
         if (TryPublishCompletedOutput(options, out byte[] completed)) {
+            options.EnsureWithinOutputLimit(completed.Length);
             destination.Write(completed, 0, completed.Length);
             return;
         }
         ThrowIfTextEncodingPreflightFails(token);
-        if (options?.Encryption != null) {
+        if (options.Encryption != null) {
             byte[] bytes = ToBytes(options, token);
             token.ThrowIfCancellationRequested();
             destination.Write(bytes, 0, bytes.Length);
@@ -19,12 +26,19 @@ public sealed partial class PdfDocument {
         }
         using var scope = new PdfOutputDiagnosticScope();
         WritePdfCore(destination, token);
-        if (options?.AllowLoss != true) PdfConversionEvidence.CreateReport("Pdf", new[] { scope.Report }).ThrowIfLoss();
+        if (!options.AcceptsLoss) PdfConversionEvidence.CreateReport("Pdf", new[] { scope.Report }).ThrowIfLoss();
     }
 
-    private void SaveNativeStream(Stream destination, PdfSaveOptions? options, CancellationToken token) {
-        if (options?.Encryption == null && (_source != null || options?.AllowLoss == true)) {
-            _ = SaveWithEvidence(destination, token);
+    private void SaveNativeStream(Stream destination, PdfSaveOptions options, CancellationToken token) {
+        if (options.Encryption == null && (_source != null || options.AcceptsLoss)) {
+            long start = destination.CanSeek ? destination.Position : 0L;
+            if (destination.CanSeek) {
+                _ = SaveWithEvidence(destination, token);
+                options.EnsureWithinOutputLimit(destination.Position - start);
+            } else {
+                using var bounded = new PdfBoundedWriteStream(destination, options.MaxOutputBytes, "The PDF output is larger than MaxOutputBytes allows.");
+                _ = SaveWithEvidence(bounded, token);
+            }
             return;
         }
         token.ThrowIfCancellationRequested();
@@ -38,9 +52,16 @@ public sealed partial class PdfDocument {
         } finally { Directory.Delete(directory, recursive: true); }
     }
 
-    private async Task SaveNativeStreamAsync(Stream destination, PdfSaveOptions? options, CancellationToken token) {
-        if (options?.Encryption == null && (_source != null || options?.AllowLoss == true)) {
-            _ = await SaveWithEvidenceAsync(destination, token).ConfigureAwait(false);
+    private async Task SaveNativeStreamAsync(Stream destination, PdfSaveOptions options, CancellationToken token) {
+        if (options.Encryption == null && (_source != null || options.AcceptsLoss)) {
+            long start = destination.CanSeek ? destination.Position : 0L;
+            if (destination.CanSeek) {
+                _ = await SaveWithEvidenceAsync(destination, token).ConfigureAwait(false);
+                options.EnsureWithinOutputLimit(destination.Position - start);
+            } else {
+                using var bounded = new PdfBoundedWriteStream(destination, options.MaxOutputBytes, "The PDF output is larger than MaxOutputBytes allows.");
+                _ = await SaveWithEvidenceAsync(bounded, token).ConfigureAwait(false);
+            }
             return;
         }
         token.ThrowIfCancellationRequested();

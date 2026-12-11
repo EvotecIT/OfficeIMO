@@ -27,9 +27,18 @@ public sealed partial class PdfDocument {
     /// <summary>Serializes PDF bytes and checks any new native-output fidelity findings.</summary>
     public byte[] ToBytes(PdfSaveOptions? options = null, CancellationToken cancellationToken = default) {
         cancellationToken.ThrowIfCancellationRequested();
-        if (options?.Encryption != null) {
+        PdfSaveOptions effective = PdfSaveOptions.CreateEffective(options);
+        byte[] bytes = ToBytesCore(effective, cancellationToken);
+        effective.EnsureWithinOutputLimit(bytes.Length);
+        return bytes;
+    }
+
+    private byte[] ToBytesCore(PdfSaveOptions options, CancellationToken cancellationToken) {
+        if (options.Encryption != null) {
             if (_source == null) _options.ValidateOutputEncryption(options.Encryption);
-            byte[] input = ToBytes(new PdfSaveOptions { AllowLoss = options.AllowLoss }, cancellationToken);
+            PdfSaveOptions unencrypted = options.Clone();
+            unencrypted.Encryption = null;
+            byte[] input = ToBytesCore(unencrypted, cancellationToken);
             if (_source != null) {
                 PdfReadDocument current = PdfReadDocument.Open(input, ReadOptions, cancellationToken);
                 PdfComplianceValidator.ValidateOutputEncryptionIdentification(current);
@@ -44,19 +53,19 @@ public sealed partial class PdfDocument {
         if (TryPublishCompletedOutput(options, out byte[] completed)) return completed;
         // A caller that accepts loss never reads the report, so its diagnostics are not collected; the scope still
         // keeps them from flowing into an enclosing conversion.
-        if (options?.AllowLoss == true) {
+        if (options.AcceptsLoss) {
             using var quiet = new PdfOutputDiagnosticScope(collects: false);
             return SerializeBytes(cancellationToken);
         }
         using var scope = new PdfOutputDiagnosticScope();
         byte[] bytes = SerializeBytes(cancellationToken);
-        OfficeConversionReport report = PdfConversionEvidence.CreateReport("Pdf", new[] { scope.Report });
-        if (options?.AllowLoss != true) report.ThrowIfLoss();
+        PdfConversionEvidence.CreateReport("Pdf", new[] { scope.Report }).ThrowIfLoss();
         return bytes;
     }
 
     /// <summary>Atomically saves the native document to a file and associates that path.</summary>
     public void Save(string path, PdfSaveOptions? options = null, CancellationToken cancellationToken = default) {
+        options = PdfSaveOptions.CreateEffective(options);
         string fullPath = ValidateOutputPath(path);
         if (Volatile.Read(ref _completedOutput) == null) ThrowIfTextEncodingPreflightFails(cancellationToken);
         OfficeFileCommit.Write(fullPath, output => WriteNativeWithLossCheck(output, options, cancellationToken),
@@ -69,7 +78,7 @@ public sealed partial class PdfDocument {
         Guard.NotNull(stream, nameof(stream));
         if (!stream.CanWrite) throw new ArgumentException("Destination stream must be writable.", nameof(stream));
         ValidateSaveDestination(stream);
-        SaveNativeStream(stream, options, cancellationToken);
+        SaveNativeStream(stream, PdfSaveOptions.CreateEffective(options), cancellationToken);
     }
 
     /// <summary>Asynchronously saves the native document to its associated path.</summary>
@@ -78,6 +87,7 @@ public sealed partial class PdfDocument {
 
     /// <summary>Asynchronously saves the native document to a file and associates that path.</summary>
     public async Task SaveAsync(string path, PdfSaveOptions? options = null, CancellationToken cancellationToken = default) {
+        options = PdfSaveOptions.CreateEffective(options);
         string fullPath = ValidateOutputPath(path);
         ThrowIfTextEncodingPreflightFails(cancellationToken);
         await OfficeFileCommit.WriteAsync(fullPath, output => WriteNativeWithLossCheck(output, options, cancellationToken),
@@ -90,13 +100,13 @@ public sealed partial class PdfDocument {
         Guard.NotNull(stream, nameof(stream));
         if (!stream.CanWrite) throw new ArgumentException("Destination stream must be writable.", nameof(stream));
         ValidateSaveDestination(stream);
-        await SaveNativeStreamAsync(stream, options, cancellationToken).ConfigureAwait(false);
+        await SaveNativeStreamAsync(stream, PdfSaveOptions.CreateEffective(options), cancellationToken).ConfigureAwait(false);
     }
 
     internal void ValidateSaveDestination(Stream stream) => _source?.ValidateDestination(stream);
 
-    private static OfficeFileCommit.ConflictPolicy ResolveConflictPolicy(PdfSaveOptions? options) =>
-        OfficeFileCommit.ForSave(options?.FileConflict ?? OfficeFileConflictPolicy.Replace, nameof(options));
+    private static OfficeFileCommit.ConflictPolicy ResolveConflictPolicy(PdfSaveOptions options) =>
+        OfficeFileCommit.ForSave(options.FileConflict, nameof(options));
 
     /// <summary>Completes this document's lifetime. Caller-owned streams remain open.</summary>
     public void Dispose() {
