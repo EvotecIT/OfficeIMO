@@ -1,7 +1,7 @@
 {
-  "generatedAtUtc": "2026-12-11T02:13:14.4892680Z",
+  "generatedAtUtc": "2026-12-11T12:10:17.1089390Z",
   "sourceCount": 170,
-  "referenceCount": 134937,
+  "referenceCount": 134961,
   "duplicateCount": 0,
   "references": [
     {
@@ -122426,6 +122426,127 @@
       ]
     },
     {
+      "uid": "M:OfficeIMO.Archives.ArchiveRecoveredMember.Equals(System.Object)",
+      "name": "ArchiveRecoveredMember.Equals",
+      "href": "/api/archives/officeimo-archives-archiverecoveredmember/#method-equals-object",
+      "aliases": [
+        "global::OfficeIMO.Archives.ArchiveRecoveredMember.Equals",
+        "OfficeIMO.Archives.ArchiveRecoveredMember.Equals",
+        "OfficeIMO.Archives.ArchiveRecoveredMember.Equals(System.Object)"
+      ]
+    },
+    {
+      "uid": "M:OfficeIMO.Archives.ArchiveRecoveredMember.GetHashCode",
+      "name": "ArchiveRecoveredMember.GetHashCode",
+      "href": "/api/archives/officeimo-archives-archiverecoveredmember/#method-gethashcode",
+      "aliases": [
+        "global::OfficeIMO.Archives.ArchiveRecoveredMember.GetHashCode",
+        "OfficeIMO.Archives.ArchiveRecoveredMember.GetHashCode"
+      ]
+    },
+    {
+      "uid": "M:OfficeIMO.Archives.ArchiveRecoveredMember.GetType",
+      "name": "ArchiveRecoveredMember.GetType",
+      "href": "/api/archives/officeimo-archives-archiverecoveredmember/#method-gettype",
+      "aliases": [
+        "global::OfficeIMO.Archives.ArchiveRecoveredMember.GetType",
+        "OfficeIMO.Archives.ArchiveRecoveredMember.GetType"
+      ]
+    },
+    {
+      "uid": "M:OfficeIMO.Archives.ArchiveRecoveredMember.ToString",
+      "name": "ArchiveRecoveredMember.ToString",
+      "href": "/api/archives/officeimo-archives-archiverecoveredmember/#method-tostring",
+      "aliases": [
+        "global::OfficeIMO.Archives.ArchiveRecoveredMember.ToString",
+        "OfficeIMO.Archives.ArchiveRecoveredMember.ToString"
+      ]
+    },
+    {
+      "uid": "M:OfficeIMO.Archives.ArchiveRecovery.Equals(System.Object)",
+      "name": "ArchiveRecovery.Equals",
+      "href": "/api/archives/officeimo-archives-archiverecovery/#method-equals-object",
+      "aliases": [
+        "global::OfficeIMO.Archives.ArchiveRecovery.Equals",
+        "OfficeIMO.Archives.ArchiveRecovery.Equals",
+        "OfficeIMO.Archives.ArchiveRecovery.Equals(System.Object)"
+      ]
+    },
+    {
+      "uid": "M:OfficeIMO.Archives.ArchiveRecovery.GetHashCode",
+      "name": "ArchiveRecovery.GetHashCode",
+      "href": "/api/archives/officeimo-archives-archiverecovery/#method-gethashcode",
+      "aliases": [
+        "global::OfficeIMO.Archives.ArchiveRecovery.GetHashCode",
+        "OfficeIMO.Archives.ArchiveRecovery.GetHashCode"
+      ]
+    },
+    {
+      "uid": "M:OfficeIMO.Archives.ArchiveRecovery.GetType",
+      "name": "ArchiveRecovery.GetType",
+      "href": "/api/archives/officeimo-archives-archiverecovery/#method-gettype",
+      "aliases": [
+        "global::OfficeIMO.Archives.ArchiveRecovery.GetType",
+        "OfficeIMO.Archives.ArchiveRecovery.GetType"
+      ]
+    },
+    {
+      "uid": "M:OfficeIMO.Archives.ArchiveRecovery.Recover(System.IO.Stream,System.IO.Stream,System.Nullable{OfficeIMO.Archives.ArchiveFormat},OfficeIMO.Archives.ArchiveExtractionOptions,OfficeIMO.Archives.ArchiveWriterOptions,System.Threading.CancellationToken)",
+      "name": "ArchiveRecovery.Recover",
+      "href": "/api/archives/officeimo-archives-archiverecovery/#method-recover-io-stream-io-stream-nullable-officeimo-archives-archiveformat-officeimo-archives-archiveextractionoptions-officeimo-archives-archivewriteroptions-threading-cancellationtoken",
+      "aliases": [
+        "global::OfficeIMO.Archives.ArchiveRecovery.Recover",
+        "OfficeIMO.Archives.ArchiveRecovery.Recover",
+        "OfficeIMO.Archives.ArchiveRecovery.Recover(System.IO.Stream,System.IO.Stream,System.Nullable{OfficeIMO.Archives.ArchiveFormat},OfficeIMO.Archives.ArchiveExtractionOptions,OfficeIMO.Archives.ArchiveWriterOptions,System.Threading.CancellationToken)"
+      ]
+    },
+    {
+      "uid": "M:OfficeIMO.Archives.ArchiveRecovery.ToString",
+      "name": "ArchiveRecovery.ToString",
+      "href": "/api/archives/officeimo-archives-archiverecovery/#method-tostring",
+      "aliases": [
+        "global::OfficeIMO.Archives.ArchiveRecovery.ToString",
+        "OfficeIMO.Archives.ArchiveRecovery.ToString"
+      ]
+    },
+    {
+      "uid": "M:OfficeIMO.Archives.ArchiveRecoveryReport.Equals(System.Object)",
+      "name": "ArchiveRecoveryReport.Equals",
+      "href": "/api/archives/officeimo-archives-archiverecoveryreport/#method-equals-object",
+      "aliases": [
+        "global::OfficeIMO.Archives.ArchiveRecoveryReport.Equals",
+        "OfficeIMO.Archives.ArchiveRecoveryReport.Equals",
+        "OfficeIMO.Archives.ArchiveRecoveryReport.Equals(System.Object)"
+      ]
+    },
+    {
+      "uid": "M:OfficeIMO.Archives.ArchiveRecoveryReport.GetHashCode",
+      "name": "ArchiveRecoveryReport.GetHashCode",
+      "href": "/api/archives/officeimo-archives-archiverecoveryreport/#method-gethashcode",
+      "aliases": [
+        "global::OfficeIMO.Archives.ArchiveRecoveryReport.GetHashCode",
+        "OfficeIMO.Archives.ArchiveRecoveryReport.GetHashCode"
+      ]
+    },
+    {
+      "uid": "M:OfficeIMO.Archives.ArchiveRecoveryReport.GetType",
+      "name": "ArchiveRecoveryReport.GetType",
+      "href": "/api/archives/officeimo-archives-archiverecoveryreport/#method-gettype",
+      "aliases": [
+        "global::OfficeIMO.Archives.ArchiveRecoveryReport.GetType",
+        "OfficeIMO.Archives.ArchiveRecoveryReport.GetType"
+      ]
+    },
+    {
+      "uid": "M:OfficeIMO.Archives.ArchiveRecoveryReport.ToString",
+      "name": "ArchiveRecoveryReport.ToString",
+      "href": "/api/archives/officeimo-archives-archiverecoveryreport/#method-tostring",
+      "aliases": [
+        "global::OfficeIMO.Archives.ArchiveRecoveryReport.ToString",
+        "OfficeIMO.Archives.ArchiveRecoveryReport.ToString"
+      ]
+    },
+    {
       "uid": "M:OfficeIMO.Archives.ArchiveResourceUsage.Equals(System.Object)",
       "name": "ArchiveResourceUsage.Equals",
       "href": "/api/archives/officeimo-archives-archiveresourceusage/#method-equals-object",
@@ -122460,6 +122581,80 @@
       "aliases": [
         "global::OfficeIMO.Archives.ArchiveResourceUsage.ToString",
         "OfficeIMO.Archives.ArchiveResourceUsage.ToString"
+      ]
+    },
+    {
+      "uid": "M:OfficeIMO.Archives.ArchiveSkippedMember.Equals(System.Object)",
+      "name": "ArchiveSkippedMember.Equals",
+      "href": "/api/archives/officeimo-archives-archiveskippedmember/#method-equals-object",
+      "aliases": [
+        "global::OfficeIMO.Archives.ArchiveSkippedMember.Equals",
+        "OfficeIMO.Archives.ArchiveSkippedMember.Equals",
+        "OfficeIMO.Archives.ArchiveSkippedMember.Equals(System.Object)"
+      ]
+    },
+    {
+      "uid": "M:OfficeIMO.Archives.ArchiveSkippedMember.GetHashCode",
+      "name": "ArchiveSkippedMember.GetHashCode",
+      "href": "/api/archives/officeimo-archives-archiveskippedmember/#method-gethashcode",
+      "aliases": [
+        "global::OfficeIMO.Archives.ArchiveSkippedMember.GetHashCode",
+        "OfficeIMO.Archives.ArchiveSkippedMember.GetHashCode"
+      ]
+    },
+    {
+      "uid": "M:OfficeIMO.Archives.ArchiveSkippedMember.GetType",
+      "name": "ArchiveSkippedMember.GetType",
+      "href": "/api/archives/officeimo-archives-archiveskippedmember/#method-gettype",
+      "aliases": [
+        "global::OfficeIMO.Archives.ArchiveSkippedMember.GetType",
+        "OfficeIMO.Archives.ArchiveSkippedMember.GetType"
+      ]
+    },
+    {
+      "uid": "M:OfficeIMO.Archives.ArchiveSkippedMember.ToString",
+      "name": "ArchiveSkippedMember.ToString",
+      "href": "/api/archives/officeimo-archives-archiveskippedmember/#method-tostring",
+      "aliases": [
+        "global::OfficeIMO.Archives.ArchiveSkippedMember.ToString",
+        "OfficeIMO.Archives.ArchiveSkippedMember.ToString"
+      ]
+    },
+    {
+      "uid": "M:OfficeIMO.Archives.ArchiveSkippedRange.Equals(System.Object)",
+      "name": "ArchiveSkippedRange.Equals",
+      "href": "/api/archives/officeimo-archives-archiveskippedrange/#method-equals-object",
+      "aliases": [
+        "global::OfficeIMO.Archives.ArchiveSkippedRange.Equals",
+        "OfficeIMO.Archives.ArchiveSkippedRange.Equals",
+        "OfficeIMO.Archives.ArchiveSkippedRange.Equals(System.Object)"
+      ]
+    },
+    {
+      "uid": "M:OfficeIMO.Archives.ArchiveSkippedRange.GetHashCode",
+      "name": "ArchiveSkippedRange.GetHashCode",
+      "href": "/api/archives/officeimo-archives-archiveskippedrange/#method-gethashcode",
+      "aliases": [
+        "global::OfficeIMO.Archives.ArchiveSkippedRange.GetHashCode",
+        "OfficeIMO.Archives.ArchiveSkippedRange.GetHashCode"
+      ]
+    },
+    {
+      "uid": "M:OfficeIMO.Archives.ArchiveSkippedRange.GetType",
+      "name": "ArchiveSkippedRange.GetType",
+      "href": "/api/archives/officeimo-archives-archiveskippedrange/#method-gettype",
+      "aliases": [
+        "global::OfficeIMO.Archives.ArchiveSkippedRange.GetType",
+        "OfficeIMO.Archives.ArchiveSkippedRange.GetType"
+      ]
+    },
+    {
+      "uid": "M:OfficeIMO.Archives.ArchiveSkippedRange.ToString",
+      "name": "ArchiveSkippedRange.ToString",
+      "href": "/api/archives/officeimo-archives-archiveskippedrange/#method-tostring",
+      "aliases": [
+        "global::OfficeIMO.Archives.ArchiveSkippedRange.ToString",
+        "OfficeIMO.Archives.ArchiveSkippedRange.ToString"
       ]
     },
     {
@@ -124305,53 +124500,6 @@
       ]
     },
     {
-      "uid": "M:OfficeIMO.Archives.ZipArchiveRecovery.Equals(System.Object)",
-      "name": "ZipArchiveRecovery.Equals",
-      "href": "/api/archives/officeimo-archives-ziparchiverecovery/#method-equals-object",
-      "aliases": [
-        "global::OfficeIMO.Archives.ZipArchiveRecovery.Equals",
-        "OfficeIMO.Archives.ZipArchiveRecovery.Equals",
-        "OfficeIMO.Archives.ZipArchiveRecovery.Equals(System.Object)"
-      ]
-    },
-    {
-      "uid": "M:OfficeIMO.Archives.ZipArchiveRecovery.GetHashCode",
-      "name": "ZipArchiveRecovery.GetHashCode",
-      "href": "/api/archives/officeimo-archives-ziparchiverecovery/#method-gethashcode",
-      "aliases": [
-        "global::OfficeIMO.Archives.ZipArchiveRecovery.GetHashCode",
-        "OfficeIMO.Archives.ZipArchiveRecovery.GetHashCode"
-      ]
-    },
-    {
-      "uid": "M:OfficeIMO.Archives.ZipArchiveRecovery.GetType",
-      "name": "ZipArchiveRecovery.GetType",
-      "href": "/api/archives/officeimo-archives-ziparchiverecovery/#method-gettype",
-      "aliases": [
-        "global::OfficeIMO.Archives.ZipArchiveRecovery.GetType",
-        "OfficeIMO.Archives.ZipArchiveRecovery.GetType"
-      ]
-    },
-    {
-      "uid": "M:OfficeIMO.Archives.ZipArchiveRecovery.Recover(System.IO.Stream,System.IO.Stream,OfficeIMO.Archives.ArchiveExtractionOptions,OfficeIMO.Archives.ZipArchiveWriterOptions,System.Threading.CancellationToken)",
-      "name": "ZipArchiveRecovery.Recover",
-      "href": "/api/archives/officeimo-archives-ziparchiverecovery/#method-recover-io-stream-io-stream-officeimo-archives-archiveextractionoptions-officeimo-archives-ziparchivewriteroptions-threading-cancellationtoken",
-      "aliases": [
-        "global::OfficeIMO.Archives.ZipArchiveRecovery.Recover",
-        "OfficeIMO.Archives.ZipArchiveRecovery.Recover",
-        "OfficeIMO.Archives.ZipArchiveRecovery.Recover(System.IO.Stream,System.IO.Stream,OfficeIMO.Archives.ArchiveExtractionOptions,OfficeIMO.Archives.ZipArchiveWriterOptions,System.Threading.CancellationToken)"
-      ]
-    },
-    {
-      "uid": "M:OfficeIMO.Archives.ZipArchiveRecovery.ToString",
-      "name": "ZipArchiveRecovery.ToString",
-      "href": "/api/archives/officeimo-archives-ziparchiverecovery/#method-tostring",
-      "aliases": [
-        "global::OfficeIMO.Archives.ZipArchiveRecovery.ToString",
-        "OfficeIMO.Archives.ZipArchiveRecovery.ToString"
-      ]
-    },
-    {
       "uid": "M:OfficeIMO.Archives.ZipArchiveWriterOptions.#ctor",
       "name": "ZipArchiveWriterOptions.ZipArchiveWriterOptions",
       "href": "/api/archives/officeimo-archives-ziparchivewriteroptions/#constructor-ctor",
@@ -124395,117 +124543,6 @@
       "aliases": [
         "global::OfficeIMO.Archives.ZipArchiveWriterOptions.ToString",
         "OfficeIMO.Archives.ZipArchiveWriterOptions.ToString"
-      ]
-    },
-    {
-      "uid": "M:OfficeIMO.Archives.ZipRecoveredMember.Equals(System.Object)",
-      "name": "ZipRecoveredMember.Equals",
-      "href": "/api/archives/officeimo-archives-ziprecoveredmember/#method-equals-object",
-      "aliases": [
-        "global::OfficeIMO.Archives.ZipRecoveredMember.Equals",
-        "OfficeIMO.Archives.ZipRecoveredMember.Equals",
-        "OfficeIMO.Archives.ZipRecoveredMember.Equals(System.Object)"
-      ]
-    },
-    {
-      "uid": "M:OfficeIMO.Archives.ZipRecoveredMember.GetHashCode",
-      "name": "ZipRecoveredMember.GetHashCode",
-      "href": "/api/archives/officeimo-archives-ziprecoveredmember/#method-gethashcode",
-      "aliases": [
-        "global::OfficeIMO.Archives.ZipRecoveredMember.GetHashCode",
-        "OfficeIMO.Archives.ZipRecoveredMember.GetHashCode"
-      ]
-    },
-    {
-      "uid": "M:OfficeIMO.Archives.ZipRecoveredMember.GetType",
-      "name": "ZipRecoveredMember.GetType",
-      "href": "/api/archives/officeimo-archives-ziprecoveredmember/#method-gettype",
-      "aliases": [
-        "global::OfficeIMO.Archives.ZipRecoveredMember.GetType",
-        "OfficeIMO.Archives.ZipRecoveredMember.GetType"
-      ]
-    },
-    {
-      "uid": "M:OfficeIMO.Archives.ZipRecoveredMember.ToString",
-      "name": "ZipRecoveredMember.ToString",
-      "href": "/api/archives/officeimo-archives-ziprecoveredmember/#method-tostring",
-      "aliases": [
-        "global::OfficeIMO.Archives.ZipRecoveredMember.ToString",
-        "OfficeIMO.Archives.ZipRecoveredMember.ToString"
-      ]
-    },
-    {
-      "uid": "M:OfficeIMO.Archives.ZipRecoveryReport.Equals(System.Object)",
-      "name": "ZipRecoveryReport.Equals",
-      "href": "/api/archives/officeimo-archives-ziprecoveryreport/#method-equals-object",
-      "aliases": [
-        "global::OfficeIMO.Archives.ZipRecoveryReport.Equals",
-        "OfficeIMO.Archives.ZipRecoveryReport.Equals",
-        "OfficeIMO.Archives.ZipRecoveryReport.Equals(System.Object)"
-      ]
-    },
-    {
-      "uid": "M:OfficeIMO.Archives.ZipRecoveryReport.GetHashCode",
-      "name": "ZipRecoveryReport.GetHashCode",
-      "href": "/api/archives/officeimo-archives-ziprecoveryreport/#method-gethashcode",
-      "aliases": [
-        "global::OfficeIMO.Archives.ZipRecoveryReport.GetHashCode",
-        "OfficeIMO.Archives.ZipRecoveryReport.GetHashCode"
-      ]
-    },
-    {
-      "uid": "M:OfficeIMO.Archives.ZipRecoveryReport.GetType",
-      "name": "ZipRecoveryReport.GetType",
-      "href": "/api/archives/officeimo-archives-ziprecoveryreport/#method-gettype",
-      "aliases": [
-        "global::OfficeIMO.Archives.ZipRecoveryReport.GetType",
-        "OfficeIMO.Archives.ZipRecoveryReport.GetType"
-      ]
-    },
-    {
-      "uid": "M:OfficeIMO.Archives.ZipRecoveryReport.ToString",
-      "name": "ZipRecoveryReport.ToString",
-      "href": "/api/archives/officeimo-archives-ziprecoveryreport/#method-tostring",
-      "aliases": [
-        "global::OfficeIMO.Archives.ZipRecoveryReport.ToString",
-        "OfficeIMO.Archives.ZipRecoveryReport.ToString"
-      ]
-    },
-    {
-      "uid": "M:OfficeIMO.Archives.ZipSkippedRange.Equals(System.Object)",
-      "name": "ZipSkippedRange.Equals",
-      "href": "/api/archives/officeimo-archives-zipskippedrange/#method-equals-object",
-      "aliases": [
-        "global::OfficeIMO.Archives.ZipSkippedRange.Equals",
-        "OfficeIMO.Archives.ZipSkippedRange.Equals",
-        "OfficeIMO.Archives.ZipSkippedRange.Equals(System.Object)"
-      ]
-    },
-    {
-      "uid": "M:OfficeIMO.Archives.ZipSkippedRange.GetHashCode",
-      "name": "ZipSkippedRange.GetHashCode",
-      "href": "/api/archives/officeimo-archives-zipskippedrange/#method-gethashcode",
-      "aliases": [
-        "global::OfficeIMO.Archives.ZipSkippedRange.GetHashCode",
-        "OfficeIMO.Archives.ZipSkippedRange.GetHashCode"
-      ]
-    },
-    {
-      "uid": "M:OfficeIMO.Archives.ZipSkippedRange.GetType",
-      "name": "ZipSkippedRange.GetType",
-      "href": "/api/archives/officeimo-archives-zipskippedrange/#method-gettype",
-      "aliases": [
-        "global::OfficeIMO.Archives.ZipSkippedRange.GetType",
-        "OfficeIMO.Archives.ZipSkippedRange.GetType"
-      ]
-    },
-    {
-      "uid": "M:OfficeIMO.Archives.ZipSkippedRange.ToString",
-      "name": "ZipSkippedRange.ToString",
-      "href": "/api/archives/officeimo-archives-zipskippedrange/#method-tostring",
-      "aliases": [
-        "global::OfficeIMO.Archives.ZipSkippedRange.ToString",
-        "OfficeIMO.Archives.ZipSkippedRange.ToString"
       ]
     },
     {
@@ -831337,6 +831374,36 @@
       ]
     },
     {
+      "uid": "OfficeIMO.Archives.ArchiveRecoveredMember",
+      "name": "ArchiveRecoveredMember",
+      "href": "/api/archives/officeimo-archives-archiverecoveredmember/",
+      "aliases": [
+        "ArchiveRecoveredMember",
+        "global::OfficeIMO.Archives.ArchiveRecoveredMember",
+        "T:OfficeIMO.Archives.ArchiveRecoveredMember"
+      ]
+    },
+    {
+      "uid": "OfficeIMO.Archives.ArchiveRecovery",
+      "name": "ArchiveRecovery",
+      "href": "/api/archives/officeimo-archives-archiverecovery/",
+      "aliases": [
+        "ArchiveRecovery",
+        "global::OfficeIMO.Archives.ArchiveRecovery",
+        "T:OfficeIMO.Archives.ArchiveRecovery"
+      ]
+    },
+    {
+      "uid": "OfficeIMO.Archives.ArchiveRecoveryReport",
+      "name": "ArchiveRecoveryReport",
+      "href": "/api/archives/officeimo-archives-archiverecoveryreport/",
+      "aliases": [
+        "ArchiveRecoveryReport",
+        "global::OfficeIMO.Archives.ArchiveRecoveryReport",
+        "T:OfficeIMO.Archives.ArchiveRecoveryReport"
+      ]
+    },
+    {
       "uid": "OfficeIMO.Archives.ArchiveResourceUsage",
       "name": "ArchiveResourceUsage",
       "href": "/api/archives/officeimo-archives-archiveresourceusage/",
@@ -831344,6 +831411,26 @@
         "ArchiveResourceUsage",
         "global::OfficeIMO.Archives.ArchiveResourceUsage",
         "T:OfficeIMO.Archives.ArchiveResourceUsage"
+      ]
+    },
+    {
+      "uid": "OfficeIMO.Archives.ArchiveSkippedMember",
+      "name": "ArchiveSkippedMember",
+      "href": "/api/archives/officeimo-archives-archiveskippedmember/",
+      "aliases": [
+        "ArchiveSkippedMember",
+        "global::OfficeIMO.Archives.ArchiveSkippedMember",
+        "T:OfficeIMO.Archives.ArchiveSkippedMember"
+      ]
+    },
+    {
+      "uid": "OfficeIMO.Archives.ArchiveSkippedRange",
+      "name": "ArchiveSkippedRange",
+      "href": "/api/archives/officeimo-archives-archiveskippedrange/",
+      "aliases": [
+        "ArchiveSkippedRange",
+        "global::OfficeIMO.Archives.ArchiveSkippedRange",
+        "T:OfficeIMO.Archives.ArchiveSkippedRange"
       ]
     },
     {
@@ -831637,16 +831724,6 @@
       ]
     },
     {
-      "uid": "OfficeIMO.Archives.ZipArchiveRecovery",
-      "name": "ZipArchiveRecovery",
-      "href": "/api/archives/officeimo-archives-ziparchiverecovery/",
-      "aliases": [
-        "global::OfficeIMO.Archives.ZipArchiveRecovery",
-        "T:OfficeIMO.Archives.ZipArchiveRecovery",
-        "ZipArchiveRecovery"
-      ]
-    },
-    {
       "uid": "OfficeIMO.Archives.ZipArchiveWriterOptions",
       "name": "ZipArchiveWriterOptions",
       "href": "/api/archives/officeimo-archives-ziparchivewriteroptions/",
@@ -831654,36 +831731,6 @@
         "global::OfficeIMO.Archives.ZipArchiveWriterOptions",
         "T:OfficeIMO.Archives.ZipArchiveWriterOptions",
         "ZipArchiveWriterOptions"
-      ]
-    },
-    {
-      "uid": "OfficeIMO.Archives.ZipRecoveredMember",
-      "name": "ZipRecoveredMember",
-      "href": "/api/archives/officeimo-archives-ziprecoveredmember/",
-      "aliases": [
-        "global::OfficeIMO.Archives.ZipRecoveredMember",
-        "T:OfficeIMO.Archives.ZipRecoveredMember",
-        "ZipRecoveredMember"
-      ]
-    },
-    {
-      "uid": "OfficeIMO.Archives.ZipRecoveryReport",
-      "name": "ZipRecoveryReport",
-      "href": "/api/archives/officeimo-archives-ziprecoveryreport/",
-      "aliases": [
-        "global::OfficeIMO.Archives.ZipRecoveryReport",
-        "T:OfficeIMO.Archives.ZipRecoveryReport",
-        "ZipRecoveryReport"
-      ]
-    },
-    {
-      "uid": "OfficeIMO.Archives.ZipSkippedRange",
-      "name": "ZipSkippedRange",
-      "href": "/api/archives/officeimo-archives-zipskippedrange/",
-      "aliases": [
-        "global::OfficeIMO.Archives.ZipSkippedRange",
-        "T:OfficeIMO.Archives.ZipSkippedRange",
-        "ZipSkippedRange"
       ]
     },
     {
@@ -911333,6 +911380,114 @@
       ]
     },
     {
+      "uid": "P:OfficeIMO.Archives.ArchiveRecoveredMember.IntegrityChecks",
+      "name": "ArchiveRecoveredMember.IntegrityChecks",
+      "href": "/api/archives/officeimo-archives-archiverecoveredmember/#property-integritychecks",
+      "aliases": [
+        "global::OfficeIMO.Archives.ArchiveRecoveredMember.IntegrityChecks",
+        "OfficeIMO.Archives.ArchiveRecoveredMember.IntegrityChecks"
+      ]
+    },
+    {
+      "uid": "P:OfficeIMO.Archives.ArchiveRecoveredMember.Kind",
+      "name": "ArchiveRecoveredMember.Kind",
+      "href": "/api/archives/officeimo-archives-archiverecoveredmember/#property-kind",
+      "aliases": [
+        "global::OfficeIMO.Archives.ArchiveRecoveredMember.Kind",
+        "OfficeIMO.Archives.ArchiveRecoveredMember.Kind"
+      ]
+    },
+    {
+      "uid": "P:OfficeIMO.Archives.ArchiveRecoveredMember.Length",
+      "name": "ArchiveRecoveredMember.Length",
+      "href": "/api/archives/officeimo-archives-archiverecoveredmember/#property-length",
+      "aliases": [
+        "global::OfficeIMO.Archives.ArchiveRecoveredMember.Length",
+        "OfficeIMO.Archives.ArchiveRecoveredMember.Length"
+      ]
+    },
+    {
+      "uid": "P:OfficeIMO.Archives.ArchiveRecoveredMember.Offset",
+      "name": "ArchiveRecoveredMember.Offset",
+      "href": "/api/archives/officeimo-archives-archiverecoveredmember/#property-offset",
+      "aliases": [
+        "global::OfficeIMO.Archives.ArchiveRecoveredMember.Offset",
+        "OfficeIMO.Archives.ArchiveRecoveredMember.Offset"
+      ]
+    },
+    {
+      "uid": "P:OfficeIMO.Archives.ArchiveRecoveredMember.Path",
+      "name": "ArchiveRecoveredMember.Path",
+      "href": "/api/archives/officeimo-archives-archiverecoveredmember/#property-path",
+      "aliases": [
+        "global::OfficeIMO.Archives.ArchiveRecoveredMember.Path",
+        "OfficeIMO.Archives.ArchiveRecoveredMember.Path"
+      ]
+    },
+    {
+      "uid": "P:OfficeIMO.Archives.ArchiveRecoveryReport.DecodingError",
+      "name": "ArchiveRecoveryReport.DecodingError",
+      "href": "/api/archives/officeimo-archives-archiverecoveryreport/#property-decodingerror",
+      "aliases": [
+        "global::OfficeIMO.Archives.ArchiveRecoveryReport.DecodingError",
+        "OfficeIMO.Archives.ArchiveRecoveryReport.DecodingError"
+      ]
+    },
+    {
+      "uid": "P:OfficeIMO.Archives.ArchiveRecoveryReport.DecodingErrorOffset",
+      "name": "ArchiveRecoveryReport.DecodingErrorOffset",
+      "href": "/api/archives/officeimo-archives-archiverecoveryreport/#property-decodingerroroffset",
+      "aliases": [
+        "global::OfficeIMO.Archives.ArchiveRecoveryReport.DecodingErrorOffset",
+        "OfficeIMO.Archives.ArchiveRecoveryReport.DecodingErrorOffset"
+      ]
+    },
+    {
+      "uid": "P:OfficeIMO.Archives.ArchiveRecoveryReport.Members",
+      "name": "ArchiveRecoveryReport.Members",
+      "href": "/api/archives/officeimo-archives-archiverecoveryreport/#property-members",
+      "aliases": [
+        "global::OfficeIMO.Archives.ArchiveRecoveryReport.Members",
+        "OfficeIMO.Archives.ArchiveRecoveryReport.Members"
+      ]
+    },
+    {
+      "uid": "P:OfficeIMO.Archives.ArchiveRecoveryReport.OutputFormat",
+      "name": "ArchiveRecoveryReport.OutputFormat",
+      "href": "/api/archives/officeimo-archives-archiverecoveryreport/#property-outputformat",
+      "aliases": [
+        "global::OfficeIMO.Archives.ArchiveRecoveryReport.OutputFormat",
+        "OfficeIMO.Archives.ArchiveRecoveryReport.OutputFormat"
+      ]
+    },
+    {
+      "uid": "P:OfficeIMO.Archives.ArchiveRecoveryReport.SkippedMembers",
+      "name": "ArchiveRecoveryReport.SkippedMembers",
+      "href": "/api/archives/officeimo-archives-archiverecoveryreport/#property-skippedmembers",
+      "aliases": [
+        "global::OfficeIMO.Archives.ArchiveRecoveryReport.SkippedMembers",
+        "OfficeIMO.Archives.ArchiveRecoveryReport.SkippedMembers"
+      ]
+    },
+    {
+      "uid": "P:OfficeIMO.Archives.ArchiveRecoveryReport.SkippedRanges",
+      "name": "ArchiveRecoveryReport.SkippedRanges",
+      "href": "/api/archives/officeimo-archives-archiverecoveryreport/#property-skippedranges",
+      "aliases": [
+        "global::OfficeIMO.Archives.ArchiveRecoveryReport.SkippedRanges",
+        "OfficeIMO.Archives.ArchiveRecoveryReport.SkippedRanges"
+      ]
+    },
+    {
+      "uid": "P:OfficeIMO.Archives.ArchiveRecoveryReport.SourceFormat",
+      "name": "ArchiveRecoveryReport.SourceFormat",
+      "href": "/api/archives/officeimo-archives-archiverecoveryreport/#property-sourceformat",
+      "aliases": [
+        "global::OfficeIMO.Archives.ArchiveRecoveryReport.SourceFormat",
+        "OfficeIMO.Archives.ArchiveRecoveryReport.SourceFormat"
+      ]
+    },
+    {
       "uid": "P:OfficeIMO.Archives.ArchiveResourceUsage.DecompressionWorkBytes",
       "name": "ArchiveResourceUsage.DecompressionWorkBytes",
       "href": "/api/archives/officeimo-archives-archiveresourceusage/#property-decompressionworkbytes",
@@ -911384,6 +911539,69 @@
       "aliases": [
         "global::OfficeIMO.Archives.ArchiveResourceUsage.SelectedBytes",
         "OfficeIMO.Archives.ArchiveResourceUsage.SelectedBytes"
+      ]
+    },
+    {
+      "uid": "P:OfficeIMO.Archives.ArchiveSkippedMember.Code",
+      "name": "ArchiveSkippedMember.Code",
+      "href": "/api/archives/officeimo-archives-archiveskippedmember/#property-code",
+      "aliases": [
+        "global::OfficeIMO.Archives.ArchiveSkippedMember.Code",
+        "OfficeIMO.Archives.ArchiveSkippedMember.Code"
+      ]
+    },
+    {
+      "uid": "P:OfficeIMO.Archives.ArchiveSkippedMember.ErrorOffset",
+      "name": "ArchiveSkippedMember.ErrorOffset",
+      "href": "/api/archives/officeimo-archives-archiveskippedmember/#property-erroroffset",
+      "aliases": [
+        "global::OfficeIMO.Archives.ArchiveSkippedMember.ErrorOffset",
+        "OfficeIMO.Archives.ArchiveSkippedMember.ErrorOffset"
+      ]
+    },
+    {
+      "uid": "P:OfficeIMO.Archives.ArchiveSkippedMember.Path",
+      "name": "ArchiveSkippedMember.Path",
+      "href": "/api/archives/officeimo-archives-archiveskippedmember/#property-path",
+      "aliases": [
+        "global::OfficeIMO.Archives.ArchiveSkippedMember.Path",
+        "OfficeIMO.Archives.ArchiveSkippedMember.Path"
+      ]
+    },
+    {
+      "uid": "P:OfficeIMO.Archives.ArchiveSkippedMember.Reason",
+      "name": "ArchiveSkippedMember.Reason",
+      "href": "/api/archives/officeimo-archives-archiveskippedmember/#property-reason",
+      "aliases": [
+        "global::OfficeIMO.Archives.ArchiveSkippedMember.Reason",
+        "OfficeIMO.Archives.ArchiveSkippedMember.Reason"
+      ]
+    },
+    {
+      "uid": "P:OfficeIMO.Archives.ArchiveSkippedRange.Length",
+      "name": "ArchiveSkippedRange.Length",
+      "href": "/api/archives/officeimo-archives-archiveskippedrange/#property-length",
+      "aliases": [
+        "global::OfficeIMO.Archives.ArchiveSkippedRange.Length",
+        "OfficeIMO.Archives.ArchiveSkippedRange.Length"
+      ]
+    },
+    {
+      "uid": "P:OfficeIMO.Archives.ArchiveSkippedRange.Offset",
+      "name": "ArchiveSkippedRange.Offset",
+      "href": "/api/archives/officeimo-archives-archiveskippedrange/#property-offset",
+      "aliases": [
+        "global::OfficeIMO.Archives.ArchiveSkippedRange.Offset",
+        "OfficeIMO.Archives.ArchiveSkippedRange.Offset"
+      ]
+    },
+    {
+      "uid": "P:OfficeIMO.Archives.ArchiveSkippedRange.Reason",
+      "name": "ArchiveSkippedRange.Reason",
+      "href": "/api/archives/officeimo-archives-archiveskippedrange/#property-reason",
+      "aliases": [
+        "global::OfficeIMO.Archives.ArchiveSkippedRange.Reason",
+        "OfficeIMO.Archives.ArchiveSkippedRange.Reason"
       ]
     },
     {
@@ -912482,87 +912700,6 @@
       "aliases": [
         "global::OfficeIMO.Archives.ZipArchiveWriterOptions.VolumeSize",
         "OfficeIMO.Archives.ZipArchiveWriterOptions.VolumeSize"
-      ]
-    },
-    {
-      "uid": "P:OfficeIMO.Archives.ZipRecoveredMember.IsDirectory",
-      "name": "ZipRecoveredMember.IsDirectory",
-      "href": "/api/archives/officeimo-archives-ziprecoveredmember/#property-isdirectory",
-      "aliases": [
-        "global::OfficeIMO.Archives.ZipRecoveredMember.IsDirectory",
-        "OfficeIMO.Archives.ZipRecoveredMember.IsDirectory"
-      ]
-    },
-    {
-      "uid": "P:OfficeIMO.Archives.ZipRecoveredMember.Length",
-      "name": "ZipRecoveredMember.Length",
-      "href": "/api/archives/officeimo-archives-ziprecoveredmember/#property-length",
-      "aliases": [
-        "global::OfficeIMO.Archives.ZipRecoveredMember.Length",
-        "OfficeIMO.Archives.ZipRecoveredMember.Length"
-      ]
-    },
-    {
-      "uid": "P:OfficeIMO.Archives.ZipRecoveredMember.Offset",
-      "name": "ZipRecoveredMember.Offset",
-      "href": "/api/archives/officeimo-archives-ziprecoveredmember/#property-offset",
-      "aliases": [
-        "global::OfficeIMO.Archives.ZipRecoveredMember.Offset",
-        "OfficeIMO.Archives.ZipRecoveredMember.Offset"
-      ]
-    },
-    {
-      "uid": "P:OfficeIMO.Archives.ZipRecoveredMember.Path",
-      "name": "ZipRecoveredMember.Path",
-      "href": "/api/archives/officeimo-archives-ziprecoveredmember/#property-path",
-      "aliases": [
-        "global::OfficeIMO.Archives.ZipRecoveredMember.Path",
-        "OfficeIMO.Archives.ZipRecoveredMember.Path"
-      ]
-    },
-    {
-      "uid": "P:OfficeIMO.Archives.ZipRecoveryReport.Members",
-      "name": "ZipRecoveryReport.Members",
-      "href": "/api/archives/officeimo-archives-ziprecoveryreport/#property-members",
-      "aliases": [
-        "global::OfficeIMO.Archives.ZipRecoveryReport.Members",
-        "OfficeIMO.Archives.ZipRecoveryReport.Members"
-      ]
-    },
-    {
-      "uid": "P:OfficeIMO.Archives.ZipRecoveryReport.SkippedRanges",
-      "name": "ZipRecoveryReport.SkippedRanges",
-      "href": "/api/archives/officeimo-archives-ziprecoveryreport/#property-skippedranges",
-      "aliases": [
-        "global::OfficeIMO.Archives.ZipRecoveryReport.SkippedRanges",
-        "OfficeIMO.Archives.ZipRecoveryReport.SkippedRanges"
-      ]
-    },
-    {
-      "uid": "P:OfficeIMO.Archives.ZipSkippedRange.Length",
-      "name": "ZipSkippedRange.Length",
-      "href": "/api/archives/officeimo-archives-zipskippedrange/#property-length",
-      "aliases": [
-        "global::OfficeIMO.Archives.ZipSkippedRange.Length",
-        "OfficeIMO.Archives.ZipSkippedRange.Length"
-      ]
-    },
-    {
-      "uid": "P:OfficeIMO.Archives.ZipSkippedRange.Offset",
-      "name": "ZipSkippedRange.Offset",
-      "href": "/api/archives/officeimo-archives-zipskippedrange/#property-offset",
-      "aliases": [
-        "global::OfficeIMO.Archives.ZipSkippedRange.Offset",
-        "OfficeIMO.Archives.ZipSkippedRange.Offset"
-      ]
-    },
-    {
-      "uid": "P:OfficeIMO.Archives.ZipSkippedRange.Reason",
-      "name": "ZipSkippedRange.Reason",
-      "href": "/api/archives/officeimo-archives-zipskippedrange/#property-reason",
-      "aliases": [
-        "global::OfficeIMO.Archives.ZipSkippedRange.Reason",
-        "OfficeIMO.Archives.ZipSkippedRange.Reason"
       ]
     },
     {
@@ -1281653,6 +1281790,118 @@
       ]
     },
     {
+      "uid": "parameter:Repair-OfficeArchive.CompressionLevel",
+      "name": "Repair-OfficeArchive -CompressionLevel",
+      "href": "/api/powershell/repair-officearchive/#method-repair-officearchive-archivecompressionlevel-string-switchparameter-archiveformat-string-archiveextractionoptions-switchparameter-switchparameter",
+      "aliases": [
+        "param:Repair-OfficeArchive.CompressionLevel",
+        "parameter:Repair-OfficeArchive/CompressionLevel",
+        "PSWriteOffice::Repair-OfficeArchive.CompressionLevel",
+        "PSWriteOffice:Repair-OfficeArchive.CompressionLevel",
+        "PSWriteOffice\\Repair-OfficeArchive.CompressionLevel",
+        "Repair-OfficeArchive.CompressionLevel",
+        "Repair-OfficeArchive/CompressionLevel"
+      ]
+    },
+    {
+      "uid": "parameter:Repair-OfficeArchive.Confirm",
+      "name": "Repair-OfficeArchive -Confirm",
+      "href": "/api/powershell/repair-officearchive/#method-repair-officearchive-archivecompressionlevel-string-switchparameter-archiveformat-string-archiveextractionoptions-switchparameter-switchparameter",
+      "aliases": [
+        "param:Repair-OfficeArchive.Confirm",
+        "parameter:Repair-OfficeArchive/Confirm",
+        "PSWriteOffice::Repair-OfficeArchive.Confirm",
+        "PSWriteOffice:Repair-OfficeArchive.Confirm",
+        "PSWriteOffice\\Repair-OfficeArchive.Confirm",
+        "Repair-OfficeArchive.Confirm",
+        "Repair-OfficeArchive/Confirm"
+      ]
+    },
+    {
+      "uid": "parameter:Repair-OfficeArchive.DestinationPath",
+      "name": "Repair-OfficeArchive -DestinationPath",
+      "href": "/api/powershell/repair-officearchive/#method-repair-officearchive-archivecompressionlevel-string-switchparameter-archiveformat-string-archiveextractionoptions-switchparameter-switchparameter",
+      "aliases": [
+        "param:Repair-OfficeArchive.DestinationPath",
+        "parameter:Repair-OfficeArchive/DestinationPath",
+        "PSWriteOffice::Repair-OfficeArchive.DestinationPath",
+        "PSWriteOffice:Repair-OfficeArchive.DestinationPath",
+        "PSWriteOffice\\Repair-OfficeArchive.DestinationPath",
+        "Repair-OfficeArchive.DestinationPath",
+        "Repair-OfficeArchive/DestinationPath"
+      ]
+    },
+    {
+      "uid": "parameter:Repair-OfficeArchive.Force",
+      "name": "Repair-OfficeArchive -Force",
+      "href": "/api/powershell/repair-officearchive/#method-repair-officearchive-archivecompressionlevel-string-switchparameter-archiveformat-string-archiveextractionoptions-switchparameter-switchparameter",
+      "aliases": [
+        "param:Repair-OfficeArchive.Force",
+        "parameter:Repair-OfficeArchive/Force",
+        "PSWriteOffice::Repair-OfficeArchive.Force",
+        "PSWriteOffice:Repair-OfficeArchive.Force",
+        "PSWriteOffice\\Repair-OfficeArchive.Force",
+        "Repair-OfficeArchive.Force",
+        "Repair-OfficeArchive/Force"
+      ]
+    },
+    {
+      "uid": "parameter:Repair-OfficeArchive.Format",
+      "name": "Repair-OfficeArchive -Format",
+      "href": "/api/powershell/repair-officearchive/#method-repair-officearchive-archivecompressionlevel-string-switchparameter-archiveformat-string-archiveextractionoptions-switchparameter-switchparameter",
+      "aliases": [
+        "param:Repair-OfficeArchive.Format",
+        "parameter:Repair-OfficeArchive/Format",
+        "PSWriteOffice::Repair-OfficeArchive.Format",
+        "PSWriteOffice:Repair-OfficeArchive.Format",
+        "PSWriteOffice\\Repair-OfficeArchive.Format",
+        "Repair-OfficeArchive.Format",
+        "Repair-OfficeArchive/Format"
+      ]
+    },
+    {
+      "uid": "parameter:Repair-OfficeArchive.LiteralPath",
+      "name": "Repair-OfficeArchive -LiteralPath",
+      "href": "/api/powershell/repair-officearchive/#method-repair-officearchive-archivecompressionlevel-string-switchparameter-archiveformat-string-archiveextractionoptions-switchparameter-switchparameter",
+      "aliases": [
+        "param:Repair-OfficeArchive.LiteralPath",
+        "parameter:Repair-OfficeArchive/LiteralPath",
+        "PSWriteOffice::Repair-OfficeArchive.LiteralPath",
+        "PSWriteOffice:Repair-OfficeArchive.LiteralPath",
+        "PSWriteOffice\\Repair-OfficeArchive.LiteralPath",
+        "Repair-OfficeArchive.LiteralPath",
+        "Repair-OfficeArchive/LiteralPath"
+      ]
+    },
+    {
+      "uid": "parameter:Repair-OfficeArchive.Options",
+      "name": "Repair-OfficeArchive -Options",
+      "href": "/api/powershell/repair-officearchive/#method-repair-officearchive-archivecompressionlevel-string-switchparameter-archiveformat-string-archiveextractionoptions-switchparameter-switchparameter",
+      "aliases": [
+        "param:Repair-OfficeArchive.Options",
+        "parameter:Repair-OfficeArchive/Options",
+        "PSWriteOffice::Repair-OfficeArchive.Options",
+        "PSWriteOffice:Repair-OfficeArchive.Options",
+        "PSWriteOffice\\Repair-OfficeArchive.Options",
+        "Repair-OfficeArchive.Options",
+        "Repair-OfficeArchive/Options"
+      ]
+    },
+    {
+      "uid": "parameter:Repair-OfficeArchive.WhatIf",
+      "name": "Repair-OfficeArchive -WhatIf",
+      "href": "/api/powershell/repair-officearchive/#method-repair-officearchive-archivecompressionlevel-string-switchparameter-archiveformat-string-archiveextractionoptions-switchparameter-switchparameter",
+      "aliases": [
+        "param:Repair-OfficeArchive.WhatIf",
+        "parameter:Repair-OfficeArchive/WhatIf",
+        "PSWriteOffice::Repair-OfficeArchive.WhatIf",
+        "PSWriteOffice:Repair-OfficeArchive.WhatIf",
+        "PSWriteOffice\\Repair-OfficeArchive.WhatIf",
+        "Repair-OfficeArchive.WhatIf",
+        "Repair-OfficeArchive/WhatIf"
+      ]
+    },
+    {
       "uid": "parameter:Repair-OfficeDocument.Confirm",
       "name": "Repair-OfficeDocument -Confirm",
       "href": "/api/powershell/repair-officedocument/#method-repair-officedocument-object-object-string-switchparameter-switchparameter-switchparameter",
@@ -1297689,6 +1297938,18 @@
       ]
     },
     {
+      "uid": "Repair-OfficeArchive",
+      "name": "Repair-OfficeArchive",
+      "href": "/api/powershell/repair-officearchive/",
+      "aliases": [
+        "command:Repair-OfficeArchive",
+        "ps:Repair-OfficeArchive",
+        "PSWriteOffice::Repair-OfficeArchive",
+        "PSWriteOffice:Repair-OfficeArchive",
+        "PSWriteOffice\\Repair-OfficeArchive"
+      ]
+    },
+    {
       "uid": "Repair-OfficeDocument",
       "name": "Repair-OfficeDocument",
       "href": "/api/powershell/repair-officedocument/",
@@ -1298937,7 +1299198,7 @@
       ]
     }
   ],
-  "previousReferenceCount": 134936,
-  "referenceDeltaCount": 1,
-  "referenceDeltaPercent": 0.0007
+  "previousReferenceCount": 134961,
+  "referenceDeltaCount": 0,
+  "referenceDeltaPercent": 0
 }

@@ -146,14 +146,17 @@ internal static class StreamCodecs {
     }
 
     /// <summary>Decodes a wrapper once into bounded staging and returns its charged work and optional gzip header.</summary>
+    /// <remarks>The other codecs write each block as it decodes; <paramref name="keepDamagedPrefix"/> makes gzip do the
+    /// same for a damaged member, for recovery.</remarks>
     internal static (GZipReadResult? GZip, long Work, bool Checksummed) Decompress(StreamCodec codec, Stream source, Stream destination,
-        long maximumOutput, ArchiveLimits limits, ArchiveBlockBudget budget, CancellationToken token) {
+        long maximumOutput, ArchiveLimits limits, ArchiveBlockBudget budget, CancellationToken token, bool keepDamagedPrefix = false) {
         const string limitName = nameof(ArchiveExtractionOptions.MaxExpandedBytes);
         GZipReadResult? gzip = null;
         bool checksummed = true;
         switch (codec) {
             case StreamCodec.GZip:
-                gzip = GZipContent.Decompress(source, destination, maximumOutput, limits, limitName, token, budget: budget);
+                gzip = GZipContent.Decompress(source, destination, maximumOutput, limits, limitName, token, budget: budget,
+                    keepDamagedPrefix: keepDamagedPrefix);
                 break;
             case StreamCodec.Zstandard:
                 checksummed = ZstandardDecoder.Decode(source, destination, new ZstandardDecoderSettings(maximumOutput, limitName, limits.Window,
