@@ -6,9 +6,9 @@ public static partial class ArchiveRecovery {
     /// <summary>Keeps every member that the archive's own directory lists and that passes verification. Directories and
     /// links are written first, then file content one CAB or 7z folder or RAR solid group at a time, so each group is
     /// decoded once more after verification.</summary>
-    private static (string?, long?) RecoverListed(Stream data, ArchiveFormatKind kind, ArchiveExtractionOptions options, Sink sink,
-        CancellationToken token) {
-        using ArchiveReader reader = ArchiveReader.OpenAdmitted(data, options, kind, token);
+    private static (string?, long?) RecoverListed(Stream data, ArchiveFormatKind kind, ArchiveExtractionOptions options, ArchiveLimits limits,
+        Sink sink, CancellationToken token) {
+        using ArchiveReader reader = ArchiveReader.OpenAdmitted(data, options, limits, kind, token);
         var verified = new Dictionary<int, ArchiveIntegrityChecks>();
         foreach (ArchiveMemberVerification outcome in reader.Verify(null, token).Members) {
             if (outcome.Status == ArchiveVerificationStatus.Verified) verified.Add(outcome.Entry.Ordinal, outcome.IntegrityChecks);
@@ -21,7 +21,9 @@ public static partial class ArchiveRecovery {
             token.ThrowIfCancellationRequested();
             if (!verified.TryGetValue(entry.Ordinal, out ArchiveIntegrityChecks checks)) continue;
             if (entry.Kind == ArchiveEntryKind.File) {
-                var key = (entry.CabinetName, (long?)entry.FolderOrdinal ?? entry.Rar5SolidGroupOrdinal ?? -1L - entry.Ordinal);
+                // A RAR solid chain decodes from its start, so its members are read together.
+                var key = (entry.CabinetName, (long?)entry.FolderOrdinal
+                    ?? (reader.HasRarGroupedReads ? reader.RarReadGroup(entry.Ordinal) : -1L - entry.Ordinal));
                 if (!groups.TryGetValue(key, out var group)) {
                     groups.Add(key, group = new List<ArchiveEntry>());
                     order.Add(group);

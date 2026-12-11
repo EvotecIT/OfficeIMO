@@ -260,5 +260,107 @@ public sealed class ArchiveRecoveryTests {
         byte[] zip = Archive(descriptors: false);
         var options = new ArchiveExtractionOptions { AllowedFormats = new[] { ArchiveFormat.Tar } };
         Assert.Throws<NotSupportedException>(() => ArchiveRecovery.Recover(new MemoryStream(zip), new MemoryStream(), options: options));
+        // A compressed TAR is allowed by its TAR name, as extraction checks it, not by its compression wrapper.
+        byte[] tarGz = Write(ArchiveFormat.TarGZip, ("first.txt", Text("first"), 0x1a4));
+        Assert.Throws<NotSupportedException>(() => ArchiveRecovery.Recover(new MemoryStream(tarGz), new MemoryStream(),
+            options: new ArchiveExtractionOptions { AllowedFormats = new[] { ArchiveFormat.GZip } }));
+        ArchiveRecovery.Recover(new MemoryStream(tarGz), new MemoryStream(),
+            options: new ArchiveExtractionOptions { AllowedFormats = new[] { ArchiveFormat.TarGZip } });
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ACompressedTarWithADamagedFirstHeaderRecoversTheMembersAfterIt(bool named) {
+        byte[] tar = Write(ArchiveFormat.Tar, ("first.txt", Text("first"), 0x1a4), ("second.txt", Text("second"), 0x1a4));
+        tar[2] ^= 0x20; // the directory header that opens the archive no longer matches its checksum
+        var compressed = new MemoryStream();
+        ArchiveCodec.Compress(new MemoryStream(tar), compressed, ArchiveCompression.GZip);
+
+        var (report, files, inspection) = Recover(compressed.ToArray(), named ? ArchiveFormat.TarGZip : null);
+        using (inspection) {
+            Assert.Equal(ArchiveFormat.TarGZip, report.OutputFormat);
+            Assert.Equal(new[] { "first.txt", "second.txt" }, report.Members.Select(member => member.Path));
+            Assert.Equal(Text("second"), files["second.txt"]);
+        }
+    }
+
+    [Fact]
+    public void ATruncatedTarGzipKeepsASmallMemberDecodedBeforeTheDamage() {
+        var noise = new byte[24 * 1024];
+        new Random(11).NextBytes(noise);
+        byte[] archive = Write(ArchiveFormat.TarGZip, ("first.txt", Text("first"), 0x1a4), ("second.bin", noise, 0x1a4));
+        byte[] damaged = archive.AsSpan(0, archive.Length / 2).ToArray();
+
+        var (report, files, inspection) = Recover(damaged);
+        using (inspection) {
+            Assert.NotNull(report.DecodingError);
+            Assert.Equal(new[] { "docs", "first.txt" }, report.Members.Select(member => member.Path));
+            Assert.Equal(Text("first"), files["first.txt"]);
+        }
+    }
+
+    [Fact]
+    public void TarLinksThatTheRepairedArchiveCannotStoreAreSkippedAndTheScanContinues() {
+        using var output = new MemoryStream();
+        using (ArchiveWriter writer = ArchiveWriter.Create(output, ArchiveFormat.Tar, leaveOpen: true)) {
+            writer.Add(ArchiveWriteEntry.File("Readme", Text("readme"), Time));
+            writer.Add(ArchiveWriteEntry.SymbolicLink("empty-link", "x", Time));
+            writer.Add(ArchiveWriteEntry.HardLink("case-link", "Readme", Time));
+            writer.Add(ArchiveWriteEntry.File("last.txt", Text("last"), Time));
+            writer.Finish();
+        }
+        byte[] tar = output.ToArray();
+        SetLinkName(tar, Find(tar, "empty-link"u8.ToArray()), "");
+        // The TAR writer matches hard-link targets exactly, so a target that differs only by case is not the recovered file.
+        SetLinkName(tar, Find(tar, "case-link"u8.ToArray()), "README");
+
+        var (report, files, inspection) = Recover(tar);
+        using (inspection) {
+            Assert.Equal(new[] { "Readme", "last.txt" }, report.Members.Select(member => member.Path));
+            Assert.Equal(Text("last"), files["last.txt"]);
+        }
+    }
+
+    [Fact]
+    public void PlainTarMembersAreChargedToTheSharedOperationBudget() {
+        byte[] tar = Write(ArchiveFormat.Tar, ("first.txt", Text("first"), 0x1a4));
+        var budget = new ArchiveOperationBudget(new ArchiveOperationLimits { MaxSelectedBytes = 0 });
+
+        Assert.Throws<OfficeInspectionResourceLimitException>(() =>
+            ArchiveRecovery.Recover(new MemoryStream(tar), new MemoryStream(), options: new ArchiveExtractionOptions { OperationBudget = budget }));
+    }
+
+    [Fact]
+    public void ListedArchivesMeasureTheCompressionRatioAgainstTheirInput() {
+        var noise = new byte[16 * 1024];
+        new Random(3).NextBytes(noise);
+        byte[] archive = Write(ArchiveFormat.SevenZip, ("noise.bin", noise, 0x1a4));
+
+        var report = ArchiveRecovery.Recover(new MemoryStream(archive), new MemoryStream(),
+            options: new ArchiveExtractionOptions { MaxCompressionRatio = 10 });
+        Assert.Contains(report.Members, member => member.Path == "noise.bin");
+    }
+
+    [Fact]
+    public void ASolidLegacyRarChainIsDecodedOnceMoreAfterVerification() {
+        string path = Path.Combine(AppContext.BaseDirectory, "Fixtures", "IndependentRarLegacy", "solid-v29", "native-s-full.rar");
+        var verifying = new ArchiveOperationBudget();
+        using (var reader = ArchiveReader.Open(path, new ArchiveReaderOptions { OperationBudget = verifying })) reader.Verify();
+        var recovering = new ArchiveOperationBudget();
+
+        using (var source = File.OpenRead(path))
+            Assert.NotEmpty(ArchiveRecovery.Recover(source, new MemoryStream(),
+                options: new ArchiveExtractionOptions { OperationBudget = recovering }).Members);
+        Assert.Equal(2 * verifying.Usage.ExpandedBytes, recovering.Usage.ExpandedBytes);
+    }
+
+    private static void SetLinkName(byte[] tar, int header, string target) {
+        Array.Clear(tar, header + 157, 100);
+        System.Text.Encoding.ASCII.GetBytes(target).CopyTo(tar, header + 157);
+        for (int index = 148; index < 156; index++) tar[header + index] = (byte)' ';
+        int sum = 0;
+        for (int index = 0; index < 512; index++) sum += tar[header + index];
+        System.Text.Encoding.ASCII.GetBytes(Convert.ToString(sum, 8).PadLeft(6, '0') + "\0 ").CopyTo(tar, header + 148);
     }
 }

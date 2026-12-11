@@ -94,26 +94,42 @@ internal static class GZipContent {
         internal DateTimeOffset? ModificationTime;
     }
 
-    /// <summary>Reads one member header at the current position, leaving the stream at the first Deflate byte.</summary>
     /// <summary>Writes the output of a damaged Deflate stream up to the point where it stops decoding.</summary>
+    /// <remarks>The inflater loses the bytes of a read that ends in an error, so after a failing pass the stream is decoded
+    /// again and the bytes after the last complete read are written one at a time.</remarks>
     private static void DecodePrefix(Stream source, long start, long length, Stream destination, long remaining,
         ArchiveBlockBudget budget, byte[] buffer, CancellationToken token) {
         long produced = 0;
-        try {
-            using var inflater = OfficeDeflateStreamValidator.OpenInflateStream(
-                new SeekableReadWindowStream(source, start, length - start, cancellationToken: token), remaining, token);
-            int read;
-            while (produced < remaining && (read = inflater.Read(buffer, 0, (int)Math.Min(buffer.Length, remaining - produced))) > 0) {
-                token.ThrowIfCancellationRequested();
-                budget.Charge(read, read);
-                destination.Write(buffer, 0, read);
-                produced += read;
+        if (Inflate(buffer.Length)) Inflate(1);
+
+        // Returns whether decoding stopped at damage rather than at the end of the stream or the allowance.
+        bool Inflate(int chunk) {
+            long written = produced, skipped = 0;
+            try {
+                using var inflater = OfficeDeflateStreamValidator.OpenInflateStream(
+                    new SeekableReadWindowStream(source, start, length - start, cancellationToken: token), remaining, token);
+                while (skipped < written) {
+                    int read = inflater.Read(buffer, 0, (int)Math.Min(buffer.Length, written - skipped));
+                    if (read <= 0) return false;
+                    budget.Charge(0, read); // decoded again, so counted as work only
+                    skipped += read;
+                }
+                int count;
+                while (produced < remaining && (count = inflater.Read(buffer, 0, (int)Math.Min(chunk, remaining - produced))) > 0) {
+                    token.ThrowIfCancellationRequested();
+                    budget.Charge(count, count);
+                    destination.Write(buffer, 0, count);
+                    produced += count;
+                }
+                return false;
+            } catch (Exception error) when (error is InvalidDataException or ArchiveCorruptionException or EndOfStreamException) {
+                // The damage ends the prefix; the caller reports it.
+                return true;
             }
-        } catch (Exception error) when (error is InvalidDataException or ArchiveCorruptionException or EndOfStreamException) {
-            // The damage ends the prefix; the caller reports it.
         }
     }
 
+    /// <summary>Reads one member header at the current position, leaving the stream at the first Deflate byte.</summary>
     internal static Header ReadHeader(Stream source) {
         long origin = source.Position;
         var bytes = new List<byte>(16);

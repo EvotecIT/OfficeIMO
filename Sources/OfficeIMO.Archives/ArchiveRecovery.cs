@@ -126,11 +126,10 @@ public static partial class ArchiveRecovery {
         Stream data = input.Stream;
         ArchiveFormatKind kind = Identify(data, format, limits, cancellationToken);
         ArchiveFormat sourceFormat = ArchiveFormat.From(kind);
-        // AllowedFormats restricts recovery as it restricts extraction; a compressed TAR may be allowed by its TAR name.
+        // AllowedFormats restricts recovery as it restricts extraction: a compressed TAR is allowed by its TAR name.
         StreamCodec wrapper = StreamCodecs.Of(kind);
-        if (limits.AllowedFormats != null && !limits.AllowedFormats.Contains(kind)
-            && (wrapper is StreamCodec.None or StreamCodec.LzmaAlone or StreamCodec.Brotli
-                || !limits.AllowedFormats.Contains(StreamCodecs.TarFormat(wrapper))))
+        ArchiveFormatKind allowedAs = wrapper is StreamCodec.None or StreamCodec.LzmaAlone or StreamCodec.Brotli ? kind : StreamCodecs.TarFormat(wrapper);
+        if (limits.AllowedFormats != null && !limits.AllowedFormats.Contains(allowedAs))
             throw new NotSupportedException("The archive format is not allowed by this recovery operation: " + sourceFormat);
         if (sourceFormat.Container == ArchiveContainer.None) {
             if (!IsTarWrapper(sourceFormat))
@@ -144,11 +143,12 @@ public static partial class ArchiveRecovery {
             StreamCodec codec = Codec(sourceFormat.Compression);
             ArchiveFormat output = new(ArchiveContainer.Tar,
                 sourceFormat.Compression == ArchiveCompression.UnixCompress ? ArchiveCompression.Stored : sourceFormat.Compression);
+            bool named = format?.Container == ArchiveContainer.Tar;
             return Write(sourceFormat, output, destination, writerOptions, limits,
-                sink => RecoverTar(data, codec, limits, sink, cancellationToken), cancellationToken);
+                sink => RecoverTar(data, codec, named, limits, sink, cancellationToken), cancellationToken);
         }
         return Write(sourceFormat, ArchiveFormat.Zip, destination, writerOptions, limits,
-            sink => RecoverListed(data, kind, requested, sink, cancellationToken), cancellationToken);
+            sink => RecoverListed(data, kind, requested, limits, sink, cancellationToken), cancellationToken);
     }
 
     private static ArchiveRecoveryReport Write(ArchiveFormat sourceFormat, ArchiveFormat outputFormat, Stream destination,
@@ -206,7 +206,8 @@ public static partial class ArchiveRecovery {
         private readonly ArchivePaths _paths;
         private readonly ArchiveLimits _limits;
         private readonly ArchiveContainer _output;
-        private readonly HashSet<string> _files = new(StringComparer.OrdinalIgnoreCase);
+        // The TAR writer matches a hard link's target to an earlier file exactly.
+        private readonly HashSet<string> _files = new(StringComparer.Ordinal);
         private long _expanded;
 
         internal Sink(ArchiveWriter writer, ArchivePaths paths, ArchiveLimits limits, ArchiveContainer output) {
@@ -223,9 +224,10 @@ public static partial class ArchiveRecovery {
         /// <summary>Writes one member, or returns why it cannot be kept. Write failures other than a refused member are
         /// thrown, since the repaired archive is then incomplete.</summary>
         /// <remarks>Set <c>admitted</c> when the reader already admitted the entry to the operation budget, and
-        /// <c>charged</c> when its content was already counted toward the expansion limit.</remarks>
+        /// <c>charged</c> when its content was already counted toward the expansion limit. <c>read</c> is the selected,
+        /// expanded and work bytes that copying a file's content charges to the operation budget.</remarks>
         internal string? TryAdd(ArchiveWriteEntry entry, long? offset, long length, ArchiveIntegrityChecks checks,
-            bool admitted, bool charged, CancellationToken token) {
+            bool admitted, bool charged, CancellationToken token, (long Selected, long Expanded, long Work)? read = null) {
             switch (entry.Kind) {
                 case ArchiveEntryKind.Special:
                     return "Device, FIFO and socket members are not recovered.";
@@ -245,6 +247,7 @@ public static partial class ArchiveRecovery {
             if (Members.Count >= _limits.Entries)
                 throw ArchiveLimits.Exceeded(nameof(ArchiveExtractionOptions.MaxEntryCount), _limits.Entries);
             if (!admitted) _limits.Operation.AdmitEntries(1);
+            if (read is { } charge) _limits.Operation.ReserveRead(charge.Selected, charge.Expanded, charge.Work);
             _writer.Add(entry, token);
             if (entry.Kind == ArchiveEntryKind.File) {
                 if (!charged) _expanded += length;
@@ -260,6 +263,6 @@ public static partial class ArchiveRecovery {
 
         private string Name => _output == ArchiveContainer.Tar ? "TAR" : "ZIP";
 
-        private static string Key(string path) => path.Replace('\\', '/').Normalize(System.Text.NormalizationForm.FormC);
+        private static string Key(string path) => path.Replace('\\', '/');
     }
 }

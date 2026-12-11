@@ -5,10 +5,10 @@ namespace OfficeIMO.Archives;
 public static partial class ArchiveRecovery {
     private const int TarBlock = 512;
 
-    private static (string?, long?) RecoverTar(Stream data, StreamCodec codec, ArchiveLimits limits, Sink sink,
+    private static (string?, long?) RecoverTar(Stream data, StreamCodec codec, bool named, ArchiveLimits limits, Sink sink,
         CancellationToken token) {
         if (codec == StreamCodec.None) {
-            ScanTar(data, limits, sink, ArchiveIntegrityChecks.Structure, token);
+            ScanTar(data, compressed: false, limits, sink, ArchiveIntegrityChecks.Structure, token);
             return (null, null);
         }
         using var staged = new ArchiveSpillStream();
@@ -28,16 +28,18 @@ public static partial class ArchiveRecovery {
             error = decoding.Message;
         }
         staged.Position = 0;
-        if (error == null && !StartsAsTar(staged, token))
+        // Only a detected wrapper can hold a single file; a damaged first header still leaves later headers to find.
+        if (error == null && !named && !StartsAsTar(staged, token) && FindTarHeader(staged, 0, token) < 0)
             throw new NotSupportedException("The compressed content is not a TAR archive; decompress it instead.");
-        ScanTar(staged, limits, sink,
+        ScanTar(staged, compressed: true, limits, sink,
             ArchiveIntegrityChecks.Structure | (error == null && checksummed ? ArchiveIntegrityChecks.Checksum : 0), token);
         return (error, offset);
     }
 
     /// <summary>Reads members header by header and, after a damaged header or body, resumes at the next checksum-valid
     /// header block.</summary>
-    private static void ScanTar(Stream tar, ArchiveLimits limits, Sink sink, ArchiveIntegrityChecks checks, CancellationToken token) {
+    private static void ScanTar(Stream tar, bool compressed, ArchiveLimits limits, Sink sink, ArchiveIntegrityChecks checks,
+        CancellationToken token) {
         long length = tar.Length, position = 0, gapStart = 0;
         string? gapReason = null;
         while (position <= length - TarBlock) {
@@ -61,7 +63,7 @@ public static partial class ArchiveRecovery {
                         resume = position + reader.Position;
                         break;
                     }
-                    string? reason = Add(entry, window, start, checks, sink, token);
+                    string? reason = Add(entry, window, start, compressed, checks, sink, token);
                     if (reason != null) {
                         gapReason ??= reason;
                         continue;
@@ -77,23 +79,31 @@ public static partial class ArchiveRecovery {
         if (length > gapStart) sink.SkippedRanges.Add(new ArchiveSkippedRange(gapStart, length - gapStart, gapReason ?? DescribeTar(tar, gapStart, length, token)));
     }
 
-    private static string? Add(TarArchiveEntry entry, Stream window, long offset, ArchiveIntegrityChecks checks, Sink sink,
-        CancellationToken token) {
+    private static string? Add(TarArchiveEntry entry, Stream window, long offset, bool compressed, ArchiveIntegrityChecks checks,
+        Sink sink, CancellationToken token) {
         // "./" names the archive's root, which holds nothing of its own.
         if (TarArchiveContent.RelativeName(entry.Name) is not { } path) return null;
         DateTimeOffset? time = entry.LastWriteTime;
-        ArchiveWriteEntry? written = entry.Kind switch {
-            ArchiveEntryKind.File => ArchiveWriteEntry.File(path, () => entry.OpenPayload(window, token), time, entry.Mode),
-            ArchiveEntryKind.Directory => ArchiveWriteEntry.Directory(path, time, entry.Mode),
-            ArchiveEntryKind.SymbolicLink => ArchiveWriteEntry.SymbolicLink(path, entry.LinkTarget!, time),
-            ArchiveEntryKind.HardLink when TarArchiveContent.RelativeName(entry.LinkTarget!) is { } target =>
-                ArchiveWriteEntry.HardLink(path, target, time),
-            ArchiveEntryKind.HardLink => null,
-            _ => null
-        };
+        ArchiveWriteEntry? written;
+        try {
+            written = entry.Kind switch {
+                ArchiveEntryKind.File => ArchiveWriteEntry.File(path, () => entry.OpenPayload(window, token), time, entry.Mode),
+                ArchiveEntryKind.Directory => ArchiveWriteEntry.Directory(path, time, entry.Mode),
+                ArchiveEntryKind.SymbolicLink => ArchiveWriteEntry.SymbolicLink(path, entry.LinkTarget!, time),
+                ArchiveEntryKind.HardLink when TarArchiveContent.RelativeName(entry.LinkTarget!) is { } target =>
+                    ArchiveWriteEntry.HardLink(path, target, time),
+                _ => null
+            };
+        } catch (ArgumentException invalid) {
+            // A checksum-valid header can still carry metadata no archive can store, such as an empty link target.
+            return invalid.Message;
+        }
         if (written == null)
             return entry.Kind == ArchiveEntryKind.HardLink ? "The hard link names the archive's root." : "Device, FIFO and socket members are not recovered.";
-        return sink.TryAdd(written, offset, entry.Length, checks, admitted: true, charged: false, token);
+        // Copying a member is charged as a TAR read is: a compressed TAR's decoding was charged when it was staged.
+        long length = entry.Kind == ArchiveEntryKind.File ? entry.Length : 0;
+        return sink.TryAdd(written, offset, entry.Length, checks, admitted: true, charged: false, token,
+            (length, compressed ? 0 : length, length));
     }
 
     private static bool StartsAsTar(Stream tar, CancellationToken token) {
