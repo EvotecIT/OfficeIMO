@@ -329,6 +329,35 @@
         "before": "New-OfficePowerPointImageOptions -NoCharts -IncludeHiddenSlides",
         "after": "New-OfficePowerPointImageOptions -Content Visible, HiddenSlides"
       }
+    },
+    {
+      "id": "pdf-option-cmdlets",
+      "title": "PDF option cmdlets",
+      "action": "change",
+      "old": [
+        "New-OfficeExcelPdfOptions -UseWorksheetCellStyles",
+        "New-OfficePowerPointPdfOptions -NoPictures",
+        "New-OfficeRtfPdfOptions -IncludeHiddenText",
+        "New-OfficePdfExcelOptions -NoNumericConversion",
+        "New-OfficePdfWordOptions -NoImages",
+        "New-OfficePdfPowerPointOptions -MaxTotalOutputBytes"
+      ],
+      "new": [
+        "-WorksheetFeatures",
+        "-WorksheetRead",
+        "-Content",
+        "-TypedColumns",
+        "-ImageImport",
+        "-ImagePlacement",
+        "-ReadingOrder",
+        "-MaxOutputBytes"
+      ],
+      "replacement": "- `New-OfficeExcelPdfOptions`: the `-RespectWorkbookSheetVisibility`, `-UseWorksheet...` and `-RespectWorksheetHiddenRowsAndColumns` switches → `-WorksheetFeatures`; `-UseBoundedWorksheetRead` → `-WorksheetRead Bounded`.\n- `New-OfficePowerPointPdfOptions`: `-No...` switches and `-IncludeHiddenSlides` → `-Content`. `New-OfficeRtfPdfOptions`: `-IncludeHiddenText` and `-No...` switches → `-Content`.\n- `New-OfficePdfExcelOptions`: the `-No...Conversion` switches → `-TypedColumns`. `New-OfficePdfWordOptions`: `-NoImages`, `-PreserveImagePlacementSize` and `-IncludeImagePlaceholders` → `-ImageImport` and `-ImagePlacement`; `-UseSharedPageReadingOrder` → `-ReadingOrder TopToBottom`. `New-OfficePdfPowerPointOptions`: `-MaxTotalOutputBytes` → `-MaxOutputBytes`, and `-Dpi` accepts 72 to 288.\n- Row and column limits need 1 or more; leave them out for no limit instead of passing 0.\n- PDF to Excel and PDF to PowerPoint drop repeated header rows in continued tables by default; `-KeepRepeatedHeaderRows` and `-SuppressRepeatedBodyHeaderRows:$false` restore the previous output.\n- `-AllowLoss` on `New-OfficePdf`, `Save-OfficePdf` and `Open-OfficePdf` keeps its name and now sets `LossPolicy = Report`.",
+      "example": {
+        "language": "powershell",
+        "before": "New-OfficePowerPointPdfOptions -NoCharts -IncludeHiddenSlides",
+        "after": "New-OfficePowerPointPdfOptions -Content Pictures, AutoShapes, TextBoxes, SlideBackgrounds, Tables, SmartArt, SpeakerNotes, HiddenSlides"
+      }
     }
   ]
 }

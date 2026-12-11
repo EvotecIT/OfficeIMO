@@ -22,6 +22,7 @@
     "other-formats/opendocument-pdf-options",
     "other-formats/djvu-publisher-xps-invoice-pdf-options",
     "visio/visio-pdf-options",
-    "reader/reader-pdf-options"
+    "reader/reader-pdf-options",
+    "pswriteoffice/pdf-option-cmdlets"
   ]
 }

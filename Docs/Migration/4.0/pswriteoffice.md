@@ -121,3 +121,20 @@ New-OfficePowerPointImageOptions -NoCharts -IncludeHiddenSlides
 # After
 New-OfficePowerPointImageOptions -Content Visible, HiddenSlides
 ```
+
+## PDF option cmdlets
+
+- `New-OfficeExcelPdfOptions`: the `-RespectWorkbookSheetVisibility`, `-UseWorksheet...` and `-RespectWorksheetHiddenRowsAndColumns` switches → `-WorksheetFeatures`; `-UseBoundedWorksheetRead` → `-WorksheetRead Bounded`.
+- `New-OfficePowerPointPdfOptions`: `-No...` switches and `-IncludeHiddenSlides` → `-Content`. `New-OfficeRtfPdfOptions`: `-IncludeHiddenText` and `-No...` switches → `-Content`.
+- `New-OfficePdfExcelOptions`: the `-No...Conversion` switches → `-TypedColumns`. `New-OfficePdfWordOptions`: `-NoImages`, `-PreserveImagePlacementSize` and `-IncludeImagePlaceholders` → `-ImageImport` and `-ImagePlacement`; `-UseSharedPageReadingOrder` → `-ReadingOrder TopToBottom`. `New-OfficePdfPowerPointOptions`: `-MaxTotalOutputBytes` → `-MaxOutputBytes`, and `-Dpi` accepts 72 to 288.
+- Row and column limits need 1 or more; leave them out for no limit instead of passing 0.
+- PDF to Excel and PDF to PowerPoint drop repeated header rows in continued tables by default; `-KeepRepeatedHeaderRows` and `-SuppressRepeatedBodyHeaderRows:$false` restore the previous output.
+- `-AllowLoss` on `New-OfficePdf`, `Save-OfficePdf` and `Open-OfficePdf` keeps its name and now sets `LossPolicy = Report`.
+
+```powershell
+# Before
+New-OfficePowerPointPdfOptions -NoCharts -IncludeHiddenSlides
+
+# After
+New-OfficePowerPointPdfOptions -Content Pictures, AutoShapes, TextBoxes, SlideBackgrounds, Tables, SmartArt, SpeakerNotes, HiddenSlides
+```
