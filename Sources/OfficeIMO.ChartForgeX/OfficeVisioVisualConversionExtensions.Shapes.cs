@@ -9,14 +9,25 @@ public static partial class OfficeVisioVisualConversionExtensions {
         VisioPage page,
         VisualArtifactInterchangeEnvelope envelope,
         OfficeVisioVisualConversionReport report) {
+        var hiddenEdges = new HashSet<string>(envelope.Edges.Where(edge => edge.Topology?.Opacity == 0)
+            .Select(edge => edge.Id.Trim()), StringComparer.Ordinal);
+        foreach (var connector in page.Connectors) {
+            if (!hiddenEdges.Contains(connector.Id)) continue;
+            connector.LinePattern = 0;
+            connector.BeginArrow = connector.EndArrow = EndArrow.None;
+            connector.Label = string.Empty;
+        }
+
         var nativeShapes = page.Shapes.ToDictionary(shape => shape.Id, StringComparer.Ordinal);
         foreach (var node in envelope.Nodes) {
             var topology = node.Topology!;
             var contour = topology.Shape;
-            var shape = nativeShapes[node.Id];
+            bool anchor = topology.Opacity == 0 && !topology.ShowLabel && string.IsNullOrEmpty(node.Label) && string.IsNullOrEmpty(node.Subtitle);
+            if (!anchor && contour == null && topology.CornerRadius.GetValueOrDefault() <= 0D) continue;
+            var shape = nativeShapes[node.Id.Trim()];
             // Free connector tips can be glued to transparent topology nodes.
             // Keep the connection point without drawing a box or a generated ID.
-            if (topology.Opacity == 0 && !topology.ShowLabel && string.IsNullOrEmpty(node.Label) && string.IsNullOrEmpty(node.Subtitle)) {
+            if (anchor) {
                 shape.Text = string.Empty;
                 shape.FillPattern = 0;
                 shape.LinePattern = 0;

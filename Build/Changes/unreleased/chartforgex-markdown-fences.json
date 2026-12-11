@@ -1,5 +1,5 @@
 {
   "kind": "added",
   "packages": ["OfficeIMO.ChartForgeX.Markdown", "OfficeIMO.ChartForgeX"],
-  "description": "ChartForgeXMarkdownAdapter renders native chart, timeline, table, flow, sequence, topology and architecture fences as images in Markdown documents and HTML. Editable Visio connectors keep transparent, unlabelled anchors invisible."
+  "description": "ChartForgeXMarkdownAdapter renders native chart, timeline, table, flow, sequence, topology and architecture fences as images in Markdown documents and HTML. Visio keeps invisible layout links and transparent connection points editable without drawing them."
 }
