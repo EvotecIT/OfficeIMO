@@ -42,7 +42,7 @@ internal static class ExpenseRegister {
         sheet.Cell(10, 4).Bold(true);
         sheet.View.Freeze(topRows: 4);
         document.Calculate();
-        sheet.Range("A1:E12").ToImage(OfficeImageExportFormat.Png)
+        sheet.Range("A1:E12").ToImage(new ExcelImageExportOptions { Format = OfficeImageExportFormat.Png })
             .Save(Path.Combine(folder, "preview.png"), OfficeFileConflictPolicy.Replace);
         document.Save();
     }

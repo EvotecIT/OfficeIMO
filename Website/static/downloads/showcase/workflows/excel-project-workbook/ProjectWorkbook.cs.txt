@@ -42,7 +42,7 @@ internal static class ProjectWorkbook {
         summary.Range("A11:D11").Merge();
         summary.Cell(11, 1).Value("Edit the Delivery sheet; Summary references the same values.");
         document.Calculate();
-        summary.Range("A1:D13").ToImage(OfficeImageExportFormat.Png)
+        summary.Range("A1:D13").ToImage(new ExcelImageExportOptions { Format = OfficeImageExportFormat.Png })
             .Save(Path.Combine(folder, "preview.png"), OfficeFileConflictPolicy.Replace);
         document.Save();
     }
