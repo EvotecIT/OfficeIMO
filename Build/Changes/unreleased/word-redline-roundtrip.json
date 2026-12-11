@@ -1,5 +1,6 @@
 {
   "kind": "fixed",
   "packages": ["OfficeIMO.Word"],
-  "description": "Accepting or rejecting a Word comparison now preserves text in nested tables, replaced rows and cells, equations, text boxes and paragraphs with inline content controls. Deleted paragraphs keep their position around tables."
+  "description": "Accepting or rejecting a Word comparison now preserves text in nested tables, replaced rows and cells, equations, text boxes and paragraphs with inline content controls. Deleted paragraphs keep their position around tables.",
+  "pr": 4416
 }
