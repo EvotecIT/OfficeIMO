@@ -1,5 +1,6 @@
 {
   "kind": "fixed",
+  "pr": 4420,
   "packages": ["OfficeIMO.Visio"],
   "description": "Visio XML saves no longer restore stale null markers after row identity changes or repeated formula, unit and Shape Data indexer assignments."
 }
