@@ -11,12 +11,12 @@ Compresses a string, byte array or file into one gzip, Zstandard, xz, bzip2, LZ4
 ## SYNTAX
 ### Data (Default)
 ```powershell
-ConvertTo-OfficeCompressedData [-InputObject] <Object> [-Method <ArchiveCompression>] [-CompressionLevel <ArchiveCompressionLevel>] [-PartSize <int>] [-ThrottleLimit <int>] [-Encoding <string>] [<CommonParameters>]
+ConvertTo-OfficeCompressedData [-InputObject] <Object> [-Method <ArchiveCompression>] [-CompressionLevel <ArchiveCompressionLevel>] [-PartSize <int>] [-ThrottleLimit <int>] [-SeekTable] [-Encoding <string>] [<CommonParameters>]
 ```
 
 ### File
 ```powershell
-ConvertTo-OfficeCompressedData -LiteralPath <string> -DestinationPath <string> [-Force] [-Method <ArchiveCompression>] [-CompressionLevel <ArchiveCompressionLevel>] [-PartSize <int>] [-ThrottleLimit <int>] [<CommonParameters>]
+ConvertTo-OfficeCompressedData -LiteralPath <string> -DestinationPath <string> [-Force] [-Method <ArchiveCompression>] [-CompressionLevel <ArchiveCompressionLevel>] [-PartSize <int>] [-ThrottleLimit <int>] [-SeekTable] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -35,6 +35,12 @@ ConvertTo-OfficeCompressedData -LiteralPath ./data.json -DestinationPath ./data.
 ### EXAMPLE 2
 ```powershell
 ConvertTo-OfficeCompressedData -LiteralPath ./dump.sql -DestinationPath ./dump.sql.xz -Method Xz -PartSize 16MB -ThrottleLimit 8
+```
+
+
+### EXAMPLE 3
+```powershell
+ConvertTo-OfficeCompressedData -LiteralPath ./app.log -DestinationPath ./app.log.zst -Method Zstandard -PartSize 1MB -SeekTable
 ```
 
 
@@ -159,6 +165,24 @@ threads can encode them at once. The output depends only on the input, the level
 
 ```yaml
 Type: Int32
+Parameter Sets: Data, File
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -SeekTable
+For Zstandard with -PartSize: writes each part as its own frame and appends a seek table (the Zstandard seekable
+format), so a reader can decompress any range without decoding what comes before it. Every Zstandard decoder still
+reads the whole stream.
+
+```yaml
+Type: SwitchParameter
 Parameter Sets: Data, File
 Aliases: None
 Possible values:
