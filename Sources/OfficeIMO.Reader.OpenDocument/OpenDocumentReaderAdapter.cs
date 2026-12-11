@@ -138,7 +138,7 @@ internal static partial class OpenDocumentReaderAdapter {
         } else if (document is OdpPresentation presentation) {
             foreach (ReaderChunk chunk in ReadPresentation(presentation, sourceName, options, formatOptions, budget, cancellationToken)) yield return chunk;
         } else if (document is OdgDocument drawing) {
-            foreach (ReaderChunk chunk in ReadDrawing(drawing, sourceName, options, budget, cancellationToken)) yield return chunk;
+            foreach (ReaderChunk chunk in ReadDrawing(drawing, sourceName, options, formatOptions.MaxDrawingPages, budget, cancellationToken)) yield return chunk;
         }
     }
 
