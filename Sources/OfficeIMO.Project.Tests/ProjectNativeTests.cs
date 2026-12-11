@@ -57,14 +57,14 @@ public sealed class ProjectNativeTests {
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void UnsupportedNativeNotesEditsNeverProduceAnUnqualifiedRewrite(bool allowLoss) {
+    public void NativeNotesRejectEmbeddedNullBeforeWriting(bool allowLoss) {
         using var document = ProjectDocument.Load(Fixture("delivery.mpp"));
-        document.Tasks.GetByUid(3).Notes = "Changed";
+        document.Tasks.GetByUid(3).Notes = "Invalid\0note";
         using var target = new MemoryStream(new byte[16], true);
         Assert.Throws<InvalidDataException>(() => document.Save(target, new ProjectSaveOptions { AllowLoss = allowLoss }));
         Assert.Equal(new byte[16], target.ToArray());
         Assert.Throws<InvalidDataException>(() => document.Clone(new ProjectSaveOptions { AllowLoss = allowLoss }));
-        Assert.ThrowsAny<InvalidOperationException>(() => document.ToXml());
+        Assert.Throws<InvalidDataException>(() => document.ToXml());
     }
     [Fact]
     public void NativeInputAndOutputBudgetsAndCancellationAreEnforced() {

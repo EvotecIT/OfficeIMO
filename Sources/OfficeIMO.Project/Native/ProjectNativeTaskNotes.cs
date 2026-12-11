@@ -5,6 +5,7 @@ namespace OfficeIMO.Project;
 
 /// <summary>Keeps the native RTF together with its plain-text interchange projection.</summary>
 internal sealed class ProjectNativeTaskNotes {
+    internal const uint PresenceFieldId = 0x0b4000c7;
     internal const uint FieldId = 0x0b40000f;
     private const int MaxNoteBytes = 16 * 1024 * 1024;
     private const string UnreadableCode = "PROJECT_NATIVE_RTF_NOTES_UNREADABLE";
@@ -21,6 +22,63 @@ internal sealed class ProjectNativeTaskNotes {
     internal byte[] CopySource() => _source.Copy();
 
     internal RtfDocument ReadDocument(CancellationToken token) => Load(_source, token).Document;
+
+    internal static bool TryEncode(ProjectTask task, CancellationToken token, out byte[]? bytes) {
+        bytes = null;
+        if (task.HasUnreadableNativeNotes) return false;
+        string? text = task.Notes;
+        if (text == null) return true;
+        if (text.Length == 0 || text.Length > MaxNoteBytes || text.Any(char.IsControl)) return false;
+        var native = task.NativeTaskNotes;
+        if (native != null && native.Text == text) {
+            bytes = native.CopySource();
+            return true;
+        }
+        try {
+            using var document = native == null ? RtfDocument.Create() : native.ReadDocument(token);
+            if (native == null) {
+                var added = document.AddParagraph().AddText(text);
+                added.FontId = 0;
+                added.FontSize = 10;
+            } else {
+                if (document.Blocks.Count != 1 || document.Blocks[0] is not RtfParagraph paragraph ||
+                    paragraph.Inlines.Count == 0 || paragraph.Inlines[0] is not RtfRun first ||
+                    native.Text.Length == 0 || paragraph.Inlines.Any(i => i is not RtfRun run || !CompatibleText(first, run)) ||
+                    document.HeaderFooters.Count != 0 || document.Notes.Count != 0) return false;
+                if (paragraph.ReplaceText(native.Text, text) != 1) return false;
+            }
+            byte[] encoded = document.ToBytes(new RtfSaveOptions { MaximumCharacters = MaxNoteBytes }, null, token);
+            if (encoded.Length >= MaxNoteBytes) return false;
+            Array.Resize(ref encoded, encoded.Length + 1);
+            using var verified = Load(new ProjectNativeValue(encoded, 0, encoded.Length), token).Document;
+            if (ProjectText(verified.Blocks) != text) return false;
+            bytes = encoded;
+            return true;
+        } catch (Exception ex) when (ex is InvalidDataException or RtfReadLimitException or NotSupportedException) {
+            return false;
+        }
+    }
+
+    // The RTF reader can split Unicode escapes into separate runs. Replacing the whole
+    // paragraph inherits the first run, so reject mixed formatting and non-text content.
+    private static bool CompatibleText(RtfRun a, RtfRun b) =>
+        b.Hyperlink == null && b.Note == null && !b.Hidden && b.RevisionKind == RtfRevisionKind.None &&
+        b.CharacterRevisionSaveId == null && b.InsertionRevisionSaveId == null && b.DeletionRevisionSaveId == null &&
+        b.UseDefaultCharacterFormatting == a.UseDefaultCharacterFormatting && b.StyleId == a.StyleId &&
+        b.DirectBold == a.DirectBold && b.DirectItalic == a.DirectItalic && b.DirectHidden == a.DirectHidden &&
+        b.DirectUnderlineStyle == a.DirectUnderlineStyle && b.UnderlineColorIndex == a.UnderlineColorIndex &&
+        b.Strikethrough == a.Strikethrough && b.DoubleStrikethrough == a.DoubleStrikethrough &&
+        b.Outline == a.Outline && b.Shadow == a.Shadow && b.Emboss == a.Emboss && b.Imprint == a.Imprint &&
+        b.CapsStyle == a.CapsStyle && b.VerticalPosition == a.VerticalPosition &&
+        b.FontId == a.FontId && b.FontSize == a.FontSize && b.ForegroundColorIndex == a.ForegroundColorIndex &&
+        b.HighlightColorIndex == a.HighlightColorIndex && b.CharacterBackgroundColorIndex == a.CharacterBackgroundColorIndex &&
+        b.CharacterShadingForegroundColorIndex == a.CharacterShadingForegroundColorIndex &&
+        b.CharacterShadingPatternPercent == a.CharacterShadingPatternPercent && b.CharacterShadingPattern == a.CharacterShadingPattern &&
+        b.CharacterSpacingTwips == a.CharacterSpacingTwips && b.CharacterScalePercent == a.CharacterScalePercent &&
+        b.KerningHalfPoints == a.KerningHalfPoints && b.CharacterOffsetHalfPoints == a.CharacterOffsetHalfPoints &&
+        b.Direction == a.Direction && b.LanguageId == a.LanguageId &&
+        b.CharacterBorder.Style == a.CharacterBorder.Style && b.CharacterBorder.Width == a.CharacterBorder.Width &&
+        b.CharacterBorder.ColorIndex == a.CharacterBorder.ColorIndex;
 
     internal static void Read(ProjectDocument document, ProjectTask task, ProjectNativeValue source, CancellationToken token) {
         if (source.Length == 0) return;

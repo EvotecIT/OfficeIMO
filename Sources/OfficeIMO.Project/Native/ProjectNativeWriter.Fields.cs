@@ -1,13 +1,21 @@
 namespace OfficeIMO.Project;
 
 internal sealed partial class ProjectNativeWriter {
-    private void WriteSourceTaskNotes(IProjectNativeTableEditor editor, ProjectTask task, string path) {
-        if (!_new || task.NativeTaskNotes is not { } native || !StringComparer.Ordinal.Equals(task.Notes, native.Text)
-            || (_profile != ProjectNativeProfile.Mpp12 && _profile != ProjectNativeProfile.Mpp14)
-            || !editor.HasField(ProjectNativeTaskNotes.FieldId)) return;
-
-        editor.Set(task.Uid, ProjectNativeTaskNotes.FieldId, native.CopySource());
-        Handle(path + "/Notes");
+    private void WriteTaskNotes(IProjectNativeTableEditor editor, ProjectTask task, string path) {
+        string key = path + "/Notes";
+        if (!Changed(key) || !editor.HasField(ProjectNativeTaskNotes.FieldId) ||
+            !editor.HasField(ProjectNativeTaskNotes.PresenceFieldId)) return;
+        byte[]? bytes;
+        if (_new && (_profile == ProjectNativeProfile.Mpp12 || _profile == ProjectNativeProfile.Mpp14) &&
+            task.NativeTaskNotes is { } source && source.Text == task.Notes) {
+            bytes = source.CopySource();
+        } else if (_profile != ProjectNativeProfile.Mpp14 || !ProjectNativeTaskNotes.TryEncode(task, _token, out bytes)) {
+            return;
+        }
+        // Project preserves orphan RTF bytes but omits them from the task and XML export.
+        editor.Set(task.Uid, ProjectNativeTaskNotes.FieldId, bytes);
+        editor.Set(task.Uid, ProjectNativeTaskNotes.PresenceFieldId, bytes == null ? null : new byte[] { 1 });
+        Handle(key);
     }
 
     private void WriteTaskFields(IProjectNativeTableEditor editor, int uid, string path) {

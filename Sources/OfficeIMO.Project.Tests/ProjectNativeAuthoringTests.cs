@@ -58,7 +58,7 @@ public sealed class ProjectNativeAuthoringTests {
 
     [Fact]
     public void AllowedOmissionsRemainVisibleOnSubsequentSavesOfTheCurrentModel() {
-        using var document = Create(); document.Tasks.GetByUid(2).Notes = "Unqualified native notes";
+        using var document = Create(); document.Tasks.GetByUid(2).Notes = "Note with\0embedded null";
         var report = document.AssessSave(Native());
         Assert.Contains(report.Diagnostics, d => d.Code == "PROJECT_NATIVE_FIELD_LOSS" && d.Location?.EndsWith("/Notes", StringComparison.Ordinal) == true);
         using var output = new MemoryStream();
@@ -90,7 +90,7 @@ public sealed class ProjectNativeAuthoringTests {
         document.Title = "Invalid\0title";
         Assert.Contains(document.AssessSave(Native()).Diagnostics, d => d.Code == "PROJECT_NATIVE_METADATA_VALUE");
         document.Title = "Valid";
-        for (int i = 0; i < 1010; i++) document.Tasks.Add("Task " + i).Notes = "Unqualified native notes";
+        for (int i = 0; i < 1010; i++) document.Tasks.Add("Task " + i).Notes = "Note with\0embedded null";
         var report = document.AssessSave(Native());
         Assert.True(report.HasErrors); Assert.Contains(report.Diagnostics, d => d.Code == "PROJECT_NATIVE_DIAGNOSTICS_TRUNCATED");
         Assert.InRange(report.Diagnostics.Count, 1001, 1005);

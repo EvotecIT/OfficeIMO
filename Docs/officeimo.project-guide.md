@@ -65,6 +65,8 @@ UIDs remain stable across edits and task moves; display IDs follow document orde
 
 Use `MoveTo`, collection removal with an explicit `ProjectRemovalMode`, and `Clone` to maintain relationship integrity. `Clone(loadOptions: ...)` accepts explicit input limits for unusually large or deep projects. Objects from another document or removed objects cannot be attached through public setters. `BeginUpdate()` batches revision changes; finish the scope before saving. The document is mutable and is not intended for concurrent mutation.
 
+For MPP14, set `task.Notes` to a single line of text to add a note or replace a uniformly formatted paragraph. Set it to `null` to remove a readable note. Use `task.ReadRichNotes()` to inspect the source RTF. A plain-text replacement cannot retain mixed formatting, links or tables. Check `AssessSave` before writing.
+
 ## Streams and lifecycle
 
 

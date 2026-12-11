@@ -51,7 +51,7 @@ internal sealed partial class ProjectNativeWriter {
             if (_new && _profile == ProjectNativeProfile.Mpp14 && task.TotalSlackMinutes == 0 &&
                 ProjectNativeSchedulingProfile.HasZeroSlackDates(task))
                 Handle(path + "/TotalSlackMinutes");
-            WriteSourceTaskNotes(editor, task, path);
+            WriteTaskNotes(editor, task, path);
             if (task.IsNull != true) Handle(path + "/IsNull");
             Handle(path + "/Uid"); Handle(path + "/Parent"); Handle(path + "/Position"); Handle(path + "/IsSummary");
             int displayId = task.Uid == 0 ? 0 : ++row;

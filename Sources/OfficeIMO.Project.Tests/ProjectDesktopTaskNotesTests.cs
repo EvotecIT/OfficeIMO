@@ -1,6 +1,30 @@
 namespace OfficeIMO.Project.Tests;
 
 public sealed class ProjectDesktopTaskNotesTests {
+    [Fact]
+    public void StrictNativeNotesAddReplaceAndClearPreserveUniformFormatting() {
+        using var document = ProjectDocument.Load(ProjectNativeTests.Fixture("Workshop.mpp", "DesktopTaskNotes"));
+        document.Tasks.GetByUid(1).Notes = "New note";
+        document.Tasks.GetByUid(2).Notes = "Verify stock: Łódź, 木材 {42}";
+        using var output = new MemoryStream();
+        document.Save(output);
+        using var copy = ProjectDocument.Load(output);
+        Assert.Equal("New note", copy.Tasks.GetByUid(1).Notes);
+        var task = copy.Tasks.GetByUid(2);
+        Assert.Equal("Verify stock: Łódź, 木材 {42}", task.Notes);
+        using var note = task.ReadRichNotes();
+        var paragraph = Assert.Single(note!.Paragraphs);
+        Assert.Equal(task.Notes, paragraph.ToPlainText());
+        Assert.All(paragraph.Inlines, inline => Assert.Equal(10d, Assert.IsType<OfficeIMO.Rtf.RtfRun>(inline).FontSize));
+        task.Notes = "Second edit";
+        using var edited = copy.Clone();
+        Assert.Equal("Second edit", edited.Tasks.GetByUid(2).Notes);
+        task.Notes = null;
+        using var cleared = copy.Clone();
+        Assert.Null(cleared.Tasks.GetByUid(2).Notes);
+        Assert.Equal("New note", cleared.Tasks.GetByUid(1).Notes);
+    }
+
     [Theory]
     [InlineData(@"{\rtf1\ansi\trowd\cellx1200\cellx2400\intbl Birch\cell Maple\cell\row}", "Birch\tMaple")]
     [InlineData(@"{\rtf1\ansi\qc Centered}", "Centered")]

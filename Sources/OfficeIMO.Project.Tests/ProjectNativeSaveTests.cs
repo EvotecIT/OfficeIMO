@@ -75,7 +75,7 @@ public sealed class ProjectNativeSaveTests {
     public void AssessmentDoesNotAuthorizeLaterUnsupportedMutations() {
         using var document = ProjectDocument.Load(ProjectNativeTests.Fixture("delivery.mpp"));
         document.Tasks.GetByUid(3).Name = "Assessed"; var report = document.AssessSave(); Assert.False(report.HasErrors);
-        document.Tasks.GetByUid(3).Notes = "Not qualified as a native edit";
+        document.Tasks.GetByUid(3).Notes = "Invalid\0note";
         Assert.NotEqual(report.ModelRevision, document.Revision);
         using var target = new MemoryStream(new byte[] { 1, 2, 3 }, true);
         Assert.Throws<InvalidDataException>(() => document.Save(target, Allow())); Assert.Equal(new byte[] { 1, 2, 3 }, target.ToArray());
