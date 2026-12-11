@@ -4253,8 +4253,8 @@
       "synopsis": "Recovers the members of a damaged archive that pass their format's checks into a new archive.",
       "aliases": [],
       "sourcePath": "Sources/PSWriteOffice/Cmdlets/Archive/RepairOfficeArchiveCommand.cs",
-      "sourceLine": 23,
-      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Archive/RepairOfficeArchiveCommand.cs#L23"
+      "sourceLine": 25,
+      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Archive/RepairOfficeArchiveCommand.cs#L25"
     },
     {
       "name": "Repair-OfficeDocument",
