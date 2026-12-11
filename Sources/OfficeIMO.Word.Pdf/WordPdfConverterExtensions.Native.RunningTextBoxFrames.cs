@@ -247,9 +247,7 @@ public static partial class WordPdfConverterExtensions {
                     if (view.GetGroupTextBoxes().Any()) return false;
                     foreach (WordTextBox box in childBoxes) {
                         if (!TryGetNativePlacedTextBoxFrame(box, section, options, pageSize, out NativePlacedTextBoxFrame? frame) ||
-                            !CanPaintNativePlacedTextBox(box, frame!) ||
-                            // Body text that wraps around a box keeps the bounded flow.
-                            frame!.Exclusion != null && IsNativePlainBodyParagraph(paragraph))
+                            !CanPaintNativePlacedTextBox(box, frame!))
                             return false;
                         boxes.Add((box, frame!));
                     }

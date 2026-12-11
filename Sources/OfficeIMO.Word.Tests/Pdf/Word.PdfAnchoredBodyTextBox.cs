@@ -57,7 +57,8 @@ public partial class Word {
         var boxText = Assert.Single(words, word => word.Text == "BOXTEXT").BoundingBox;
         var body = Assert.Single(words, word => word.Text == "BODYTEXT").BoundingBox;
         var after = Assert.Single(words, word => word.Text == "AFTER").BoundingBox;
-        if (scenario is not ("alone" or "pictureBeside")) {
+        // A peer box that wraps text floats as well, so only the remaining scenarios keep the box in the flow.
+        if (scenario is not ("alone" or "pictureBeside" or "wrappingPeer")) {
             Assert.True(pageHeight - boxText.Top < 400D, "The box stays in the flow with its paragraph.");
             return;
         }
