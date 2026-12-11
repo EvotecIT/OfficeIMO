@@ -1879,6 +1879,56 @@ namespace OfficeIMO.Tests {
             }
         }
 
+        [Fact]
+        public void CompareStructureRedlinePairsTheParagraphsOfAChangedPlaceThatKeepsItsParagraphCount() {
+            string sourcePath = Path.Combine(_directoryWithFiles, "compare_redline_paired_place_source.docx");
+            using (WordDocument document = WordDocument.Create(sourcePath)) {
+                document.AddParagraph("Shared opening");
+                document.AddParagraph("This document demonstrates strikethrough formatting");
+                document.AddParagraph("This text has strikethrough");
+                document.AddParagraph("Shared closing");
+                document.Save();
+            }
+
+            string targetPath = Path.Combine(_directoryWithFiles, "compare_redline_paired_place_target.docx");
+            using (WordDocument document = WordDocument.Create(targetPath)) {
+                document.AddParagraph("Shared opening");
+                document.AddParagraph("This document demonstrates subscript formatting");
+                document.AddParagraph("Chemical notation uses subscript numbers");
+                document.AddParagraph("Shared closing");
+                document.Save();
+            }
+
+            string outputPath = Path.Combine(_directoryWithFiles, "compare_redline_paired_place_output.docx");
+            WordDocumentComparer.Compare(sourcePath, targetPath, outputPath, new WordComparisonOptions { RevisionAuthor = "OfficeIMO Tests" });
+
+            // The two changed paragraphs share many words taken together, so each stays one edited paragraph, its words
+            // marked, even the second, whose own words are all new.
+            using (WordDocument redline = WordDocument.Load(outputPath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
+                List<Paragraph> body = WordPartXml.Body(redline).Elements<Paragraph>().ToList();
+                Assert.Equal(4, body.Count);
+                Assert.All(body.Skip(1).Take(2), paragraph => {
+                    Assert.NotEmpty(paragraph.Descendants<InsertedRun>());
+                    Assert.NotEmpty(paragraph.Descendants<DeletedRun>());
+                    Assert.Null(paragraph.ParagraphProperties?.ParagraphMarkRunProperties?.GetFirstChild<Inserted>());
+                    Assert.Null(paragraph.ParagraphProperties?.ParagraphMarkRunProperties?.GetFirstChild<Deleted>());
+                });
+                var errors = redline.ValidateDocument();
+                Assert.True(errors.Count == 0, FormatValidationErrors(errors));
+            }
+
+            using (WordDocument accepted = WordDocument.Load(outputPath)) {
+                accepted.AcceptRevisions();
+                Assert.Equal(new[] { "Shared opening", "This document demonstrates subscript formatting", "Chemical notation uses subscript numbers", "Shared closing" },
+                    WordPartXml.Body(accepted).Elements<Paragraph>().Select(paragraph => paragraph.InnerText).ToArray());
+            }
+            using (WordDocument rejected = WordDocument.Load(outputPath)) {
+                rejected.RejectRevisions();
+                Assert.Equal(new[] { "Shared opening", "This document demonstrates strikethrough formatting", "This text has strikethrough", "Shared closing" },
+                    WordPartXml.Body(rejected).Elements<Paragraph>().Select(paragraph => paragraph.InnerText).ToArray());
+            }
+        }
+
         [Theory]
         [InlineData("tracked")]
         [InlineData("untracked")]

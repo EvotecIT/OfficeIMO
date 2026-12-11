@@ -16,7 +16,8 @@ namespace OfficeIMO.Word {
             sourceParagraphs = GetRedlineParagraphEntries(sourceDocument);
             targetParagraphs = GetRedlineParagraphEntries(targetDocument);
             var rewrittenParagraphs = new HashSet<int>();
-            unrelatedPairs = FindUnrelatedParagraphPairs(sourceParagraphs, targetParagraphs, result, options);
+            var gaps = new ParagraphGapSimilarity(result, sourceParagraphs, targetParagraphs);
+            unrelatedPairs = FindUnrelatedParagraphPairs(sourceParagraphs, targetParagraphs, result, options, gaps);
             HashSet<WordComparisonFinding> unrelated = unrelatedPairs;
             // Read before any paragraph is rewritten, so where a deleted paragraph goes doesn't depend on the order of the findings.
             DeletedParagraphPlaces? deletedParagraphPlaces = result.Findings.Any(finding =>
@@ -36,7 +37,7 @@ namespace OfficeIMO.Word {
                 RedlineParagraphEntry? lastEntry = part.LastOrDefault(entry => entry.Paragraph == last);
                 return lastEntry == null || deletedParagraphPlaces.IsMatched(lastEntry);
             }
-            PairReplacedParagraphs(sourceParagraphs, targetParagraphs, result, options, deletedParagraphPlaces,
+            PairReplacedParagraphs(sourceParagraphs, targetParagraphs, result, options, deletedParagraphPlaces, gaps,
                 out Dictionary<int, RedlineParagraphEntry> pairedInsertions, out HashSet<int> pairedDeletions);
             PairMovedParagraphs(sourceParagraphs, targetParagraphs, result, options, deletedParagraphPlaces, pairedInsertions, pairedDeletions,
                 out Dictionary<int, string> movedTo, out Dictionary<int, string> movedFrom);
@@ -229,7 +230,8 @@ namespace OfficeIMO.Word {
             IReadOnlyList<RedlineParagraphEntry> sourceParagraphs,
             IReadOnlyList<RedlineParagraphEntry> targetParagraphs,
             WordComparisonResult result,
-            WordComparisonOptions options) {
+            WordComparisonOptions options,
+            ParagraphGapSimilarity gaps) {
             var pairs = new HashSet<WordComparisonFinding>();
             foreach (WordComparisonFinding finding in result.Findings) {
                 if (!ShouldTrackFinding(finding, options) || finding.Scope != WordComparisonScope.Paragraph ||
@@ -250,12 +252,55 @@ namespace OfficeIMO.Word {
                     ((HasPicture(sourceParagraphs[sourceIndex].Paragraph) || HasPicture(targetParagraphs[targetIndex].Paragraph)) &&
                      (string.IsNullOrWhiteSpace(finding.SourceText) || string.IsNullOrWhiteSpace(finding.TargetText))) ||
                     (!HasFollowingParagraph(targetParagraphs[targetIndex].Paragraph) && !HasFollowingParagraph(sourceParagraphs[sourceIndex].Paragraph)) ||
+                    gaps.PairsParagraphs(sourceIndex) ||
                     GetWordOnlySimilarity(finding.SourceText, finding.TargetText) >= UnrelatedParagraphSimilarity) {
                     continue;
                 }
                 pairs.Add(finding);
             }
             return pairs;
+        }
+
+        /// <summary>
+        /// Which changed places pair their paragraphs: a place is the paragraphs between two unchanged ones. When a place
+        /// keeps its number of paragraphs and its old and new text, taken together, share enough words, Word's compare
+        /// pairs its paragraphs one by one and marks the words that changed, even in a pair whose own words all differ.
+        /// </summary>
+        private sealed class ParagraphGapSimilarity {
+            // From this share of common words (punctuation aside) a place's paragraphs are paired.
+            private const double PairedSimilarity = 0.2;
+
+            private readonly IReadOnlyList<(int SourceStart, int SourceEnd, int TargetStart, int TargetEnd)> _gaps;
+            private readonly IReadOnlyList<RedlineParagraphEntry> _source;
+            private readonly IReadOnlyList<RedlineParagraphEntry> _target;
+            private readonly Dictionary<int, int> _gapBySource = new();
+            private readonly Dictionary<int, bool> _paired = new();
+
+            internal ParagraphGapSimilarity(WordComparisonResult result, IReadOnlyList<RedlineParagraphEntry> source, IReadOnlyList<RedlineParagraphEntry> target) {
+                _gaps = result.ParagraphGaps;
+                _source = source;
+                _target = target;
+                for (int gap = 0; gap < _gaps.Count; gap++) {
+                    for (int index = _gaps[gap].SourceStart; index < _gaps[gap].SourceEnd; index++) _gapBySource[index] = gap;
+                }
+            }
+
+            /// <summary>Whether the place a source paragraph belongs to pairs its paragraphs.</summary>
+            internal bool PairsParagraphs(int sourceIndex) {
+                if (!_gapBySource.TryGetValue(sourceIndex, out int gap)) return false;
+                if (_paired.TryGetValue(gap, out bool paired)) return paired;
+                (int sourceStart, int sourceEnd, int targetStart, int targetEnd) = _gaps[gap];
+                paired = sourceEnd > sourceStart && sourceEnd - sourceStart == targetEnd - targetStart && sourceEnd <= _source.Count && targetEnd <= _target.Count &&
+                    GetWordOnlySimilarity(Text(_source, sourceStart, sourceEnd), Text(_target, targetStart, targetEnd)) >= PairedSimilarity;
+                _paired.Add(gap, paired);
+                return paired;
+            }
+
+            private static string Text(IReadOnlyList<RedlineParagraphEntry> paragraphs, int start, int end) {
+                var text = new System.Text.StringBuilder();
+                for (int index = start; index < end; index++) text.Append(GetParagraphText(paragraphs[index].Paragraph)).Append('\n');
+                return text.ToString();
+            }
         }
 
         // Below this share of common words (punctuation aside), an edited paragraph is shown as a new one and a removed one.
@@ -316,6 +361,7 @@ namespace OfficeIMO.Word {
             WordComparisonResult result,
             WordComparisonOptions options,
             DeletedParagraphPlaces? places,
+            ParagraphGapSimilarity gaps,
             out Dictionary<int, RedlineParagraphEntry> pairedInsertions,
             out HashSet<int> pairedDeletions) {
             pairedInsertions = new Dictionary<int, RedlineParagraphEntry>();
@@ -362,7 +408,8 @@ namespace OfficeIMO.Word {
                 List<(int SourceIndex, WordComparisonFinding Finding)> deletions = gap.Value.OrderBy(deletion => deletion.SourceIndex).ToList();
                 for (int offset = 0; offset < deletions.Count && first + offset < gap.Key.Gap; offset++) {
                     int insertedIndex = first + offset;
-                    if (GetWordSimilarity(deletions[offset].Finding.SourceText, insertions[insertedIndex].TargetText) < ReplacedParagraphSimilarity) continue;
+                    if (!gaps.PairsParagraphs(deletions[offset].SourceIndex) &&
+                        GetWordSimilarity(deletions[offset].Finding.SourceText, insertions[insertedIndex].TargetText) < ReplacedParagraphSimilarity) continue;
                     pairedInsertions.Add(insertedIndex, sourceParagraphs[deletions[offset].SourceIndex]);
                     pairedDeletions.Add(deletions[offset].SourceIndex);
                     // An earlier deletion left unpaired goes before this pair, keeping the source order on reject.
