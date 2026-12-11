@@ -5,11 +5,10 @@
     "OfficeIMO.Core",
     "OfficeIMO.Drawing"
   ],
-  "description": "`OfficeColor` parsing, drawing shapes and image export options changed, and the image codecs and format helpers are internal.",
+  "description": "`OfficeColor` parsing and drawing shapes changed, and the image codecs and format helpers are internal.",
   "breaking": [
     "core/officecolor-parsing",
     "core/image-codecs-and-format-helpers-are-internal",
-    "core/drawing-shapes",
-    "core/officeimageexportoptions-ensureaccepted"
+    "core/drawing-shapes"
   ]
 }

@@ -1,0 +1,10 @@
+{
+  "$schema": "../changes.schema.json",
+  "kind": "added",
+  "packages": [
+    "OfficeIMO.Archives",
+    "PSWriteOffice"
+  ],
+  "description": "xz and Zstandard compress on several threads with `PartSize` and `MaxDegreeOfParallelism` (`-PartSize` and `-ThrottleLimit` in PowerShell), producing the same bytes for any thread count.",
+  "pr": 4404
+}

@@ -1,0 +1,9 @@
+{
+  "$schema": "../changes.schema.json",
+  "kind": "fixed",
+  "packages": [
+    "OfficeIMO.Word.Pdf"
+  ],
+  "description": "Word to PDF follows Word more closely when table rows split under repeated headers, numbered items reach a page end, text boxes float beside text, and East Asian table cells use the character grid.",
+  "pr": 4397
+}
