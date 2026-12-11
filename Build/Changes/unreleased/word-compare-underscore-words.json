@@ -1,5 +1,8 @@
 {
   "kind": "changed",
-  "packages": ["OfficeIMO.Word"],
-  "description": "Word redlines treat an underscore as a word separator, as Word's compare does, so `file_137` changed to `file_138` marks only the number."
+  "packages": [
+    "OfficeIMO.Word"
+  ],
+  "description": "Word redlines treat an underscore as a word separator, as Word's compare does, so `file_137` changed to `file_138` marks only the number.",
+  "pr": 4410
 }
