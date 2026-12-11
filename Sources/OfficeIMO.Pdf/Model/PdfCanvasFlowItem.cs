@@ -24,6 +24,15 @@ internal sealed class PdfCanvasFlowItem : PdfCanvasItem {
     internal double ClipY { get; }
     internal double ClipWidth { get; }
     internal double ClipHeight { get; }
+
+    /// <summary>
+    /// An optional rectangle painted under the frame at the clip rectangle. It grows downward with the
+    /// content, as a box that resizes to fit its text does, and the clip grows with it.
+    /// </summary>
+    internal OfficeIMO.Drawing.OfficeShape? GrowingBackground { get; init; }
+
+    /// <summary>The space the growing background keeps below the content.</summary>
+    internal double GrowingBackgroundBottomInset { get; init; }
 }
 
 public sealed partial class PdfPageCanvas {
@@ -32,13 +41,17 @@ public sealed partial class PdfPageCanvas {
     /// the outer rectangle. The surrounding flow keeps its position.
     /// </summary>
     internal PdfPageCanvas PlacedFlow(IReadOnlyList<IPdfBlock> blocks, double x, double y, double width, double height,
-        double clipX, double clipY, double clipWidth, double clipHeight) {
+        double clipX, double clipY, double clipWidth, double clipHeight,
+        OfficeIMO.Drawing.OfficeShape? growingBackground = null, double growingBackgroundBottomInset = 0D) {
         Guard.NotNull(blocks, nameof(blocks));
         if (!IsFinite(x) || !IsFinite(y) || !IsFinite(clipX) || !IsFinite(clipY) ||
             !(width > 0D) || !(height > 0D) || !(clipWidth > 0D) || !(clipHeight > 0D) ||
             !IsFinite(width) || !IsFinite(height) || !IsFinite(clipWidth) || !IsFinite(clipHeight))
             throw new ArgumentOutOfRangeException(nameof(width), "A placed flow needs finite, positive rectangles.");
-        _items.Add(new PdfCanvasFlowItem(blocks, x, y, width, height, clipX, clipY, clipWidth, clipHeight));
+        _items.Add(new PdfCanvasFlowItem(blocks, x, y, width, height, clipX, clipY, clipWidth, clipHeight) {
+            GrowingBackground = growingBackground,
+            GrowingBackgroundBottomInset = IsFinite(growingBackgroundBottomInset) ? Math.Max(0D, growingBackgroundBottomInset) : 0D
+        });
         return this;
 
         static bool IsFinite(double value) => !double.IsNaN(value) && !double.IsInfinity(value);

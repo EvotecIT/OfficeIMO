@@ -246,6 +246,9 @@ public sealed class WordPdfRightToLeftAlignmentTests {
                 WordTextBox box = document.AddTextBox("BOX", WordImageTextWrapping.InFrontOfText);
                 box.Width = OfficeIMO.OfficeLength.Points(300);
                 box.Height = OfficeIMO.OfficeLength.Points(400);
+                // The box's own size applies only without a relative size.
+                box.RelativeWidthPercentage = 0;
+                box.RelativeHeightPercentage = 0;
                 WordNodeXml.Edit<W.TextBoxContent>(document, box.Paragraphs.Single().ParagraphNode.Parent,
                     content => InsertAfter(content.Elements<W.Paragraph>().Single(), paragraphs));
                 break;

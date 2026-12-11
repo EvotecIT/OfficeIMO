@@ -28,10 +28,12 @@ public sealed class PdfWrappedPictureShapeTests {
 
     // Word clears a square-wrapped picture's effect extent as well as its wrap distance.
     [Theory]
-    [InlineData(0L, 225D)]
-    [InlineData(152400L, 237D)]
-    public void SaveAsPdf_SquareWrapClearsTheEffectExtent(long effect, double expectedLeft) {
-        IReadOnlyList<double> rows = RowsBeside(AddPicture(wrap: null, effect));
+    [InlineData(0L, 225D, false)]
+    [InlineData(152400L, 237D, false)]
+    // Producers often repeat the anchor's distances on the wrapping element.
+    [InlineData(0L, 225D, true)]
+    public void SaveAsPdf_SquareWrapClearsTheEffectExtent(long effect, double expectedLeft, bool distancesOnWrap) {
+        IReadOnlyList<double> rows = RowsBeside(AddPicture(wrap: null, effect, distancesOnWrap: distancesOnWrap));
         Assert.True(rows.Count >= 8, "The paragraph wraps beside the picture.");
         Assert.All(rows, left => Assert.InRange(left, expectedLeft - .5D, expectedLeft + .5D));
     }
@@ -140,7 +142,7 @@ public sealed class PdfWrappedPictureShapeTests {
     }
 
     private static WordDocument AddPicture(string? wrap, long effect = 0L, long[]? polygon = null,
-        double width = Size, double height = Size, string word = "word") {
+        double width = Size, double height = Size, string word = "word", bool distancesOnWrap = false) {
         WordDocument document = WordDocument.Create();
         string text = string.Join(" ", Enumerable.Range(1, 120).Select(index => word + index));
         WordParagraph paragraph = document.AddParagraph(text);
@@ -156,6 +158,10 @@ public sealed class PdfWrappedPictureShapeTests {
             DW.EffectExtent extent = anchor.GetFirstChild<DW.EffectExtent>()!;
             extent.LeftEdge = extent.TopEdge = extent.RightEdge = extent.BottomEdge = effect;
             if (wrap != null) SetPolygonWrap(anchor, wrap, polygon!);
+            if (distancesOnWrap) {
+                DW.WrapSquare square = anchor.GetFirstChild<DW.WrapSquare>()!;
+                square.DistanceFromLeft = square.DistanceFromRight = square.DistanceFromTop = square.DistanceFromBottom = (uint)(Distance * 12700D);
+            }
         });
         return document;
     }

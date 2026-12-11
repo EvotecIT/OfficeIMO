@@ -139,7 +139,10 @@ internal static partial class PdfWriter {
                     else AddNamedDestination(bookmark, y);
                     continue;
                 }
-                if (block is SpacerBlock spacer) { ConsumeSpacer(spacer.Height); continue; }
+                if (block is SpacerBlock spacer) {
+                    ConsumeSpacer(spacer.ClipsAtFrameEnd ? Math.Min(spacer.Height, Math.Max(0D, y - FootnoteBodyBottom)) : spacer.Height);
+                    continue;
+                }
                 if (block is HeadingBlock heading) { RenderHeadingFlowBlock(heading, nextBlock, blockList, blockIndex); continue; }
                 if (block is RichParagraphBlock paragraph) { RenderRichParagraphFlowBlock(paragraph, nextBlock, blockList, blockIndex); continue; }
                 if (block is PdfListBlock list) { RenderListFlowBlock(list, nextBlock, blockList, blockIndex); continue; }
