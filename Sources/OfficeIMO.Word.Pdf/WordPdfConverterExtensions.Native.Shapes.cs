@@ -58,6 +58,7 @@ namespace OfficeIMO.Word.Pdf {
                 : GetNativeMargins(section, options);
             if (!TryResolveNativeAnchoredImagePlacement(shape._document, drawing, layout, section, pdf.PageSize, margins,
                     size.Width, size.Height, out NativeAnchoredImagePlacement placement)) return false;
+            ReportNativeLineRelativeApproximation(shape._document, drawing, layout, options, "body shape", "shape");
 
             var canvas = new PdfCore.PdfPageCanvas();
             // An anchor may sit above or left of its origin, so the offset is a transform rather than a position.

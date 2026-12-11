@@ -107,9 +107,7 @@ public static partial class WordPdfConverterExtensions {
 
         if (!TryResolveNativeAnchoredImagePlacement(image.Document, drawing, layout, section, pdf.PageSize, margins, width, height,
                 out NativeAnchoredImagePlacement placement)) return false;
-        if (options != null && layout.VerticalRelativeFrom == "line" && HasNativeLineContentBefore(image.Document, drawing))
-            AddNativeExportWarning(options, "native-anchored-image-line-approximated", source,
-                "The picture is positioned from its line, which may not be the paragraph's first line; it is placed from the paragraph top.");
+        ReportNativeLineRelativeApproximation(image.Document, drawing, layout, options, source, "picture");
 
         var imageCanvas = new PdfCore.PdfPageCanvas();
         PdfCore.PdfImageStyle imageStyle = CreateNativeImageStyle(image, options, source);
@@ -141,5 +139,13 @@ public static partial class WordPdfConverterExtensions {
             AddNativeExportWarning(options, "native-anchored-image-clipped", source,
                 "The anchored image extends beyond the page; the page boundary clips its visible appearance.");
         return true;
+    }
+
+    /// <summary>Reports a line-relative object placed from the paragraph top while content precedes its anchor.</summary>
+    private static void ReportNativeLineRelativeApproximation(WordDocument document, OfficeXmlNode drawing, WordDrawingLayoutInfo layout,
+        WordPdfExportOptions? options, string source, string kind) {
+        if (options != null && layout.VerticalRelativeFrom == "line" && HasNativeLineContentBefore(document, drawing))
+            AddNativeExportWarning(options, "native-anchored-" + (kind == "picture" ? "image" : kind) + "-line-approximated", source,
+                "The " + kind + " is positioned from its line, which may not be the paragraph's first line; it is placed from the paragraph top.");
     }
 }
