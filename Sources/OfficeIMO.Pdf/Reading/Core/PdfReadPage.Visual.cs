@@ -130,6 +130,8 @@ public sealed partial class PdfReadPage {
         });
     }
 
+    internal void DemandVisualContentExtraction() => _demandContentExtraction?.Invoke("visual content");
+
     internal OfficeDrawing ToDrawing(CancellationToken cancellationToken, Action<OfficeDrawing>? configureDrawing = null, double functionShadingScale = 1D, long maximumFunctionPixels = OfficeImageExportOptions.DefaultMaxRasterPixels,
         Action<IReadOnlyList<PdfRenderCapabilityDiagnostic>>? reportRenderDegradations = null, bool printing = false) {
         cancellationToken.ThrowIfCancellationRequested();

@@ -22,7 +22,7 @@ internal static class PdfImageExportEngine {
         await OfficeImageExportBatchProcessor.RunAsyncWithPreflight(effective,
             _ => Task.FromResult<int?>(pages.Length),
             async (accept, token) => {
-                DemandTarget(document, effective);
+                DemandExport(document, effective);
                 await ForEachOrderedAsync(pages, effective.MaxDegreeOfParallelism,
                     (pageNumber, renderToken) => ExportCore(document, pageNumber, effective, initialDiagnostics, encodingBudget, renderToken),
                     accept, token).ConfigureAwait(false);
@@ -96,7 +96,7 @@ internal static class PdfImageExportEngine {
             cancellationToken);
         try {
             int[] pages = ResolvePages(document, effective);
-            DemandTarget(document, effective);
+            DemandExport(document, effective);
             var encodingBudget = new OfficeImageExportEncodingBudget(effective.MaxOutputBytes);
             OfficeImageExportBatchProcessor.ForEachOrdered(
                 pages,
@@ -118,6 +118,7 @@ internal static class PdfImageExportEngine {
         PdfImageExportOptions effective = CreateExportSnapshot(options);
         if (effective.PageSelector != null) throw new ArgumentException("A single loaded page is already selected, so PageSelector must stay null.", nameof(options));
         if (effective.Target == PdfImageTarget.Print) throw new ArgumentException("Printing checks document permissions, so render a loaded page for printing through its document.", nameof(options));
+        page.DemandVisualContentExtraction();
         using OfficeImageExportExecutionScope execution = OfficeImageExportExecutionScope.Start(effective.RenderTimeout, cancellationToken);
         try {
             effective.Progress?.Report(new OfficeProgress(OfficeProgressStage.Rendering, 0));
@@ -207,7 +208,7 @@ internal static class PdfImageExportEngine {
                 OfficeImageExportEvidence.CreateReport(render.Source, effective.Format, render.Diagnostics, 1, timer.Elapsed).ThrowIfLoss();
             }
             return (render.Raster!, new PdfPageRenderResult(pageNumber, effective.Format, Array.Empty<byte>(), render.Width, render.Height,
-                timer.Elapsed, render.CapabilityDiagnostics, effective.MaxDiagnosticCharactersPerPage));
+                timer.Elapsed, render.CapabilityDiagnostics, effective.MaxDiagnosticCharactersPerPage, ExportMessages(render)));
         } catch (OperationCanceledException error) when (execution.IsTimeoutCancellation(error)) {
             throw execution.CreateTimeoutException(error);
         }
@@ -227,6 +228,13 @@ internal static class PdfImageExportEngine {
         if (pageNumber <= 0 || pageNumber > document.Pages.Count) {
             throw new ArgumentOutOfRangeException(nameof(pageNumber), pageNumber, "Page number must refer to an existing one-based PDF page.");
         }
+    }
+
+    // Image export hands the page content to the caller, so a display export needs the content-extraction permission that
+    // PdfReadPage.ToDrawing demands. Viewing through Render shows the page as a viewer would and checks only printing.
+    private static void DemandExport(PdfReadDocument document, PdfImageExportOptions options) {
+        if (options.Target == PdfImageTarget.Display) document.DemandContentExtraction("visual content");
+        DemandTarget(document, options);
     }
 
     // Printing checks the printing permission once per call. A document that permits only low-quality printing keeps its
