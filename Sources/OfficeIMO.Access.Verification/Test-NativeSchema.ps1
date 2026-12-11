@@ -39,7 +39,7 @@ try {
         try {
             if ($db.TableDefs | Where-Object { $_.Name -in @('Obsolete', 'Inventory') }) { throw 'A retired table name remains.' }
             $relation = $db.Relations.Item('CompanyProducts')
-            if ($relation.Table -ne 'Companies' -or $relation.ForeignTable -ne 'Products' -or ($relation.Attributes -band 2)) {
+            if ($relation.Table -ne 'Companies' -or $relation.ForeignTable -ne 'Products' -or ($relation.Attributes -band 4354) -ne 4352) {
                 throw 'Expected an enforced relationship.'
             }
             if ($db.Relations | Where-Object { $_.Name -eq 'Temporary' }) { throw 'A retired relationship remains.' }
@@ -53,9 +53,10 @@ try {
             }
             $rows = $db.OpenRecordset('Products', 1)
             try {
+                if ($rows.RecordCount -ne 1) { throw 'Native cascade deletion failed.' }
                 $rows.Index = 'ByCode'
                 $rows.Seek('=', 'Widget')
-                if ($rows.NoMatch -or $rows.Fields.Item('Id').Value -ne 20 -or $rows.Fields.Item('Stock').Value -ne 708) { throw 'DAO failed to locate the new row.' }
+                if ($rows.NoMatch -or $rows.Fields.Item('Id').Value -ne 20 -or $rows.Fields.Item('Stock').Value -ne 708 -or $rows.Fields.Item('CompanyId').Value -ne 4) { throw 'DAO failed to locate the new row.' }
             } finally {
                 $rows.Close()
                 [Runtime.InteropServices.Marshal]::FinalReleaseComObject($rows) | Out-Null
@@ -69,8 +70,16 @@ try {
         try {
             $db = $app.CurrentDb()
             try {
-                $db.Execute("INSERT INTO Products (CompanyId, Code, Stock) VALUES (1, 'Added', 71000)", 128)
+                $db.Execute("INSERT INTO Products (CompanyId, Code, Stock) VALUES (4, 'Added', 71000)", 128)
                 if ($db.RecordsAffected -ne 1) { throw 'Desktop append failed.' }
+                $db.Execute("UPDATE Companies SET Id=7 WHERE Id=4", 128)
+                $db.Execute("UPDATE Products SET Stock=Stock WHERE CompanyId=7", 128)
+                if ($db.RecordsAffected -ne 2) { throw 'Desktop cascade update failed.' }
+                $db.Execute("INSERT INTO Companies (Id, Title) VALUES (2, 'Temporary')", 128)
+                $db.Execute("INSERT INTO Products (CompanyId, Code) VALUES (2, 'Temporary')", 128)
+                $db.Execute("DELETE FROM Companies WHERE Id=2", 128)
+                $db.Execute("UPDATE Products SET Stock=Stock WHERE CompanyId=2", 128)
+                if ($db.RecordsAffected -ne 0) { throw 'Desktop cascade delete failed.' }
                 try {
                     $db.Execute("INSERT INTO Products (CompanyId, Code) VALUES (9, 'Orphan')", 128)
                     throw 'Access accepted an orphan.'
@@ -78,7 +87,7 @@ try {
                     if (($_.Exception.HResult -band 0xffff) -ne 3201) { throw }
                 }
                 try {
-                    $db.Execute("INSERT INTO Products (CompanyId, Code) VALUES (1, 'Widget')", 128)
+                    $db.Execute("INSERT INTO Products (CompanyId, Code) VALUES (7, 'Widget')", 128)
                     throw 'Access accepted a duplicate unique value.'
                 } catch [Runtime.InteropServices.COMException] {
                     if (($_.Exception.HResult -band 0xffff) -ne 3022) { throw }

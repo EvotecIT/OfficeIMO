@@ -11,6 +11,7 @@ namespace OfficeIMO.Access {
             var physical = new HashSet<uint>();
             Dictionary<uint, int>? integerKeys = verifyIntegerPrimaryKey ? new Dictionary<uint, int>() : null;
             AccessNativeIndex? primary = verifyIntegerPrimaryKey ? table.Indexes.Single(index => index.Type == 1) : null;
+            bool changedPrimary = false;
             int keyOrdinal = primary == null ? -1 : table.Columns.IndexOf(primary.Columns[0]);
             using (var rows = new AccessNativeRowCursor(table, _cancellation, rowLimit: rowLimit)) while (rows.Read(_cancellation)) {
                 uint pointer = rows.CurrentPointer;
@@ -22,7 +23,7 @@ namespace OfficeIMO.Access {
                 if (rows.GetValue(keyOrdinal, _cancellation) is not int key)
                     throw new InvalidDataException("The native Int32 primary key is missing from a live source row.");
                 if (updates.TryGetValue(pointer, out object?[]? edit) && !Equals(edit[keyOrdinal], key))
-                    throw new NotSupportedException("Native user row editing cannot change the primary key.");
+                    changedPrimary = true;
                 integerKeys.Add(pointer, key);
             }
             foreach (AccessNativeIndex native in table.Indexes.GroupBy(x => x.RootPage).Select(x => x.First())) {
@@ -42,9 +43,8 @@ namespace OfficeIMO.Access {
                 }
                 if ((native.Flags & 2) == 0 && indexed.Count != live.Count)
                     throw new InvalidDataException("A native edited index omits live table records.");
-                // User edits retain their original row pointer and primary key. Only
-                // insertions and deletions require changes to the existing index tree.
-                bool stableKeys = native.RootPage == primary?.RootPage;
+                // Verify the original keys above even when rebuilding an explicitly changed primary key.
+                bool stableKeys = !changedPrimary && native.RootPage == primary?.RootPage;
                 if (stableKeys && additions.Count == 0 && removals.Count == 0) continue;
                 var entries = original.Where(x => !removals.Contains(IndexRowId(x))
                     && (stableKeys || !updates.ContainsKey(IndexRowId(x)))).ToList();

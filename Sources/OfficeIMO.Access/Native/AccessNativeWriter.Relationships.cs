@@ -38,10 +38,11 @@ namespace OfficeIMO.Access {
             var childLink = new Index(relation.Name, new[] { childKey.Number }, 128, 2) {
                 RootPage = Allocate(), RelatedType = 2, RelatedTable = parent.DefinitionPage, RelatedIndex = parent.Indexes.Count
             };
+            parentLink.Cascade = childLink.Cascade = relation.Cascade;
             EditIndexDirectory(parent, parentLink, null, unique);
             EditIndexDirectory(child, childLink, null);
             var row = CatalogValues(links, new Dictionary<string, object?> {
-                ["szRelationship"] = relation.Name, ["grbit"] = 0, ["ccolumn"] = 1, ["icolumn"] = 0,
+                ["szRelationship"] = relation.Name, ["grbit"] = relation.NativeFlags, ["ccolumn"] = 1, ["icolumn"] = 0,
                 ["szObject"] = child.Name, ["szColumn"] = childKey.Name,
                 ["szReferencedObject"] = parent.Name, ["szReferencedColumn"] = parentKey.Name
             });

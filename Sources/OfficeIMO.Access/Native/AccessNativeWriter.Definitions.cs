@@ -44,7 +44,10 @@ namespace OfficeIMO.Access {
         }
 
         private static void WriteLogicalIndex(BinaryWriter writer, Index index, int number, int physical) {
-            writer.Write(1625); writer.Write(number); writer.Write(physical); writer.Write(index.RelatedType); writer.Write(index.RelatedIndex); writer.Write(index.RelatedTable); writer.Write((byte)0); writer.Write((byte)0); writer.Write(index.Type); writer.Write(0);
+            writer.Write(1625); writer.Write(number); writer.Write(physical); writer.Write(index.RelatedType); writer.Write(index.RelatedIndex); writer.Write(index.RelatedTable);
+            writer.Write((index.Cascade & AccessCascade.Update) != 0);
+            writer.Write((index.Cascade & AccessCascade.Delete) != 0);
+            writer.Write(index.Type); writer.Write(0);
         }
 
         private static void WriteColumnDefinition(BinaryWriter writer, Column column, int number, int variable, int fixedOffset, bool system) {

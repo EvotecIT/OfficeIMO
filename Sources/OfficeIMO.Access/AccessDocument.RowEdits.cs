@@ -45,7 +45,8 @@ namespace OfficeIMO.Access {
                 AccessNativeWriter.RequireTableCatalog(this, source, cancellationToken);
                 writer.AddTables(source, _newTables);
             }
-            foreach (var batch in _pendingRows) {
+            var edits = PlanCascades(source, cancellationToken);
+            foreach (var batch in edits) {
                 cancellationToken.ThrowIfCancellationRequested();
                 AccessTable table = batch.Key;
                 AccessNativeTable native = ResolveNativeReadTable(table, cancellationToken)!;
@@ -75,13 +76,13 @@ namespace OfficeIMO.Access {
             }
 
             using var candidate = OpenCandidate(writer, maximumBytes, cancellationToken);
-            ValidateRelationships(candidate, cancellationToken);
+            ValidateRelationships(candidate, edits.Keys, cancellationToken);
             cancellationToken.ThrowIfCancellationRequested();
             NativeMutation? previous = _mutation;
             if (_newTables.Count != 0) AccessNativeWriter.RequireTableCatalog(candidate, candidate.NativeDatabase!, cancellationToken);
             BindNewTables(candidate);
             _mutation = BindCandidate(candidate, writer, previous?.ProjectBytes);
-            foreach (AccessTable table in _pendingRows.Keys) Changed(() => { }, table.Id, "rows.edit");
+            foreach (AccessTable table in edits.Keys) Changed(() => { }, table.Id, "rows.edit");
         }
 
         private void ValidateEditableTable(AccessTable table, bool updateOnly) {
@@ -175,10 +176,19 @@ namespace OfficeIMO.Access {
             Dictionary<int, AccessRowEdit> pending, List<object?[]> additions, Dictionary<uint, object?[]> updates, HashSet<uint> removals,
             CancellationToken cancellationToken) {
             var keys = new HashSet<int>();
+            var targets = new HashSet<int>();
+            foreach (var edit in pending.Values) {
+                if (edit.NewKey is not int newKey) continue;
+                if (table.Columns[keyOrdinal].IsAutoNumber)
+                    throw new NotSupportedException("An AutoNumber primary key cannot be reassigned.");
+                if (!targets.Add(newKey) || pending.ContainsKey(newKey))
+                    throw new ArgumentException("Choose a distinct unused primary key for each change.");
+            }
             using var reader = new AccessNativeRowCursor(native, cancellationToken);
             while (reader.Read(cancellationToken)) {
                 if (!(reader.GetValue(keyOrdinal, cancellationToken) is int key) || !keys.Add(key))
                     throw new InvalidDataException("The native Access primary key is null, repeated, or invalid.");
+                if (targets.Contains(key)) throw new InvalidDataException("A requested replacement key already exists.");
                 if (!pending.TryGetValue(key, out AccessRowEdit? edit)) continue;
 
                 if (edit.Kind == AccessRowEdit.Operation.Insert)
@@ -193,6 +203,7 @@ namespace OfficeIMO.Access {
                 for (int ordinal = 0; ordinal < values.Length; ordinal++)
                     if (!edit.Values!.ContainsKey(native.Columns[ordinal].Name))
                         values[ordinal] = reader.Current.ValueForRewrite(ordinal, cancellationToken);
+                if (edit.NewKey is int replacement) values[keyOrdinal] = replacement;
                 ApplyRowEditValues(table, keyOrdinal, edit, values);
                 updates.Add(reader.CurrentPointer, values);
             }
@@ -225,7 +236,7 @@ namespace OfficeIMO.Access {
                 AccessColumn column = table.Columns.Items[ordinal];
                 if (edit.Kind == AccessRowEdit.Operation.Insert && column.DataType == AccessDataType.Boolean && !changes.ContainsKey(column.Name))
                     values[ordinal] = false;
-                if (edit.Kind == AccessRowEdit.Operation.Update && !changes.ContainsKey(column.Name) && values[ordinal] is "")
+                if (edit.Kind != AccessRowEdit.Operation.Insert && !changes.ContainsKey(column.Name) && values[ordinal] is "")
                     continue; // An unchanged stored empty string can predate the current rule.
                 ValidateEditedValue(column, values[ordinal]);
             }
@@ -243,8 +254,8 @@ namespace OfficeIMO.Access {
 
         // A scope can replace a parent and redirect children in either order. Check the final
         // native rows, including unchanged tables, before making the candidate visible.
-        private void ValidateRelationships(AccessDocument candidate, CancellationToken cancellationToken) {
-            var affected = new HashSet<string>(_pendingRows.Keys.Select(table => table.Name), StringComparer.OrdinalIgnoreCase);
+        private static void ValidateRelationships(AccessDocument candidate, IEnumerable<AccessTable> edited, CancellationToken cancellationToken) {
+            var affected = new HashSet<string>(edited.Select(table => table.Name), StringComparer.OrdinalIgnoreCase);
             foreach (var relation in candidate.Relationships) {
                 if (!relation.IsEnforced || (!affected.Contains(relation.Parent.Table.Name) && !affected.Contains(relation.Child.Table.Name))) continue;
                 ValidateRelationship(relation, cancellationToken);

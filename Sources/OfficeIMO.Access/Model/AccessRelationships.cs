@@ -1,4 +1,15 @@
 namespace OfficeIMO.Access {
+    /// <summary>Referential actions persisted on an enforced Access relationship.</summary>
+    [Flags]
+    public enum AccessCascade {
+        /// <summary>Reject changes that would leave unmatched child keys.</summary>
+        None = 0,
+        /// <summary>Propagate a changed parent key to related child fields.</summary>
+        Update = 1,
+        /// <summary>Delete matching child rows when a parent is deleted.</summary>
+        Delete = 2
+    }
+
     /// <summary>Typed table index definitions. Native additions validate the stored keys before becoming visible.</summary>
     public sealed class AccessIndexCollection : AccessObjectCollection<AccessIndex> {
         private readonly AccessTable _table;
@@ -68,15 +79,22 @@ namespace OfficeIMO.Access {
     /// <summary>Modeled relationships with column identities rather than name-only references.</summary>
     public sealed class AccessRelationshipCollection : AccessObjectCollection<AccessRelationship> {
         internal AccessRelationshipCollection(AccessDocument document) : base(document) { }
-        /// <summary>Adds a single-field relationship. Runtime referential integrity is not executed by the model.</summary>
-        public AccessRelationship Add(string name, AccessColumn parent, AccessColumn child) {
+        /// <summary>Adds an enforced single-field relationship with optional cascading actions.</summary>
+        public AccessRelationship Add(string name, AccessColumn parent, AccessColumn child, AccessCascade cascade = AccessCascade.None) {
+            if ((cascade & ~(AccessCascade.Update | AccessCascade.Delete)) != 0)
+                throw new ArgumentOutOfRangeException(nameof(cascade));
             if (parent == null || child == null) throw new ArgumentNullException(parent == null ? nameof(parent) : nameof(child));
             parent.EnsureAttached(); child.EnsureAttached();
             if (parent.Document != Document || child.Document != Document) throw new ArgumentException("Relationship fields must belong to this document.");
             AccessDataType parentType = parent.DataType == AccessDataType.AutoNumber ? AccessDataType.Int32 : parent.DataType;
             AccessDataType childType = child.DataType == AccessDataType.AutoNumber ? AccessDataType.Int32 : child.DataType;
             if (parentType != childType) throw new ArgumentException("Relationship field types must agree.");
-            var relationship = new AccessRelationship(Document, name, parent, child);
+            if (cascade != AccessCascade.None && (parent.Table == child.Table ||
+                parentType != AccessDataType.Int32 || child.DataType != AccessDataType.Int32 ||
+                (parent.IsAutoNumber && (cascade & AccessCascade.Update) != 0)))
+                throw new NotSupportedException("Cascades require distinct tables and Int32 keys. An AutoNumber parent supports delete only.");
+            int flags = ((cascade & AccessCascade.Update) != 0 ? 256 : 0) | ((cascade & AccessCascade.Delete) != 0 ? 4096 : 0);
+            var relationship = new AccessRelationship(Document, name, new[] { new AccessRelationshipField(parent, child) }, flags);
             if (Document.Inspection == null) AddItem(relationship);
             else Document.ChangeNativeRelationship(relationship, false);
             return relationship;
@@ -99,7 +117,6 @@ namespace OfficeIMO.Access {
 
     /// <summary>An inert relationship definition.</summary>
     public sealed class AccessRelationship : AccessNamedObject {
-        internal AccessRelationship(AccessDocument document, string name, AccessColumn parent, AccessColumn child) : this(document, name, new[] { new AccessRelationshipField(parent, child) }, 0) { }
         internal AccessRelationship(AccessDocument document, string name, AccessRelationshipField[] fields, int flags) : base(document, name) { Fields = Array.AsReadOnly(fields); NativeFlags = flags; }
         /// <summary>Referenced field.</summary>
         public AccessColumn Parent => Fields[0].Parent;
@@ -107,10 +124,14 @@ namespace OfficeIMO.Access {
         public AccessColumn Child => Fields[0].Child;
         /// <summary>Ordered field mappings, including composite relationships.</summary>
         public IReadOnlyList<AccessRelationshipField> Fields { get; }
-        /// <summary>Persisted relationship attributes. The model does not enforce constraints.</summary>
+        /// <summary>Persisted Access relationship attributes.</summary>
         public int NativeFlags { get; }
         /// <summary>Whether the native engine enforces this relationship.</summary>
         public bool IsEnforced => (NativeFlags & 2) == 0;
+        internal bool HasSupportedFlags => (NativeFlags & ~(256 | 4096)) == 0;
+        /// <summary>Referential actions stored on the parent and child links.</summary>
+        public AccessCascade Cascade => (CascadeUpdates ? AccessCascade.Update : AccessCascade.None) |
+            (CascadeDeletes ? AccessCascade.Delete : AccessCascade.None);
         /// <summary>Whether engine updates cascade to referencing rows.</summary>
         public bool CascadeUpdates => (NativeFlags & 256) != 0;
         /// <summary>Whether engine deletes cascade to referencing rows.</summary>

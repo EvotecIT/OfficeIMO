@@ -28,11 +28,11 @@ namespace OfficeIMO.Access {
                     long remainingBytes = options.MaxOutputBytes;
                     foreach (var table in Tables) CopyConversionTable(model, table, diagnostics, ref remainingBytes, token);
                     foreach (var relation in Relationships) {
-                        if (relation.Fields.Count != 1 || relation.NativeFlags != 0)
-                            throw new NotSupportedException("Only enforced, single-field, non-cascading relationships can be converted.");
+                        if (relation.Fields.Count != 1 || !relation.HasSupportedFlags)
+                            throw new NotSupportedException("Only enforced single-field relationships can be converted.");
                         model.Relationships.Add(relation.Name,
                             model.Tables[relation.Parent.Table.Name].Columns[relation.Parent.Name],
-                            model.Tables[relation.Child.Table.Name].Columns[relation.Child.Name]);
+                            model.Tables[relation.Child.Table.Name].Columns[relation.Child.Name], relation.Cascade);
                     }
                     if (diagnostics.Count == 0 || options.AllowLoss) {
                         // An existing database can contain zero-length strings from before its rule changed.

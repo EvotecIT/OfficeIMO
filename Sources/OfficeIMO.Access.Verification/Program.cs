@@ -35,7 +35,11 @@ if (args.Length == 3 && args[0] == "--edit-schema") {
     var product = input.Tables["Products"].Columns["CompanyId"];
     input.Relationships.Add("Temporary", company, product);
     input.Relationships.Remove("Temporary");
-    input.Relationships.Add("CompanyProducts", company, product);
+    input.Relationships.Add("CompanyProducts", company, product, AccessCascade.Update | AccessCascade.Delete);
+    var companies = input.Tables["Companies"];
+    companies.EditRows(new[] { AccessRowEdit.ChangeKey(1, 4), AccessRowEdit.Insert(2, new AccessRowValues { ["Title"] = "Discard" }) });
+    products.EditRows(new[] { AccessRowEdit.Insert(25, new AccessRowValues { ["CompanyId"] = 2, ["Code"] = "Discard" }) });
+    companies.EditRows(new[] { AccessRowEdit.Delete(2, cascade: true) });
     input.Save(args[2]);
     return;
 }
@@ -47,7 +51,7 @@ if (args.Length == 2 && args[0] == "--check-schema") {
     while (rows.Read()) {
         int id = (int)rows["Id"];
         products.Add(id, (string)rows["Code"]);
-        if ((int)rows["Stock"] != (id == 20 ? 708 : 71000))
+        if ((int)rows["CompanyId"] != 7 || (int)rows["Stock"] != (id == 20 ? 708 : 71000))
             throw new InvalidDataException("A widened field did not survive the desktop edit.");
     }
     if (products.Count != 2 || products[20] != "Widget" || products[21] != "Added")

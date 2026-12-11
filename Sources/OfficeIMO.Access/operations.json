@@ -49,7 +49,7 @@
     {
       "operation": "native.rows.edit",
       "supported": true,
-      "boundary": "Offline keyed edits through EditRows and Save. Jet4/ACE12 support related scalar, Memo and OLE tables with one ascending Int32 primary key, qualified ascending indexes and enforced single Int32 relationships. ACE12/14/16/17 subversion 0 additionally support updates to unindexed scalar fields."
+      "boundary": "Offline keyed edits through EditRows and Save. Jet4/ACE12 support related scalar, Memo and OLE tables with one ascending Int32 primary key, qualified ascending indexes and enforced single Int32 relationships. Ordinary Int32 primary keys can change to unused values. Declared direct cascades support key changes and explicit cascading deletes. ACE12/14/16/17 subversion 0 additionally support updates to unindexed scalar fields."
     },
     {
       "operation": "native.columns.add",

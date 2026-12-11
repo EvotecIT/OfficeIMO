@@ -8,7 +8,7 @@ namespace OfficeIMO.Access {
             List<object?[]> relations = new List<object?[]>();
             foreach (AccessRelationship relationship in document.Relationships) {
                 ValidateName(relationship.Name);
-                if (relationship.Fields.Count != 1 || relationship.NativeFlags != 0) throw new NotSupportedException("Native creation currently qualifies enforced single-field relationships without cascades.");
+                if (relationship.Fields.Count != 1 || !relationship.HasSupportedFlags) throw new NotSupportedException("Native creation currently qualifies enforced single-field relationships.");
                 TextKeyLength(relationship.Name);
                 Table parent = users[document.Tables.Items.IndexOf(relationship.Parent.Table)], child = users[document.Tables.Items.IndexOf(relationship.Child.Table)];
                 int pc = relationship.Parent.Table.Columns.Items.IndexOf(relationship.Parent), cc = relationship.Child.Table.Columns.Items.IndexOf(relationship.Child);
@@ -18,11 +18,12 @@ namespace OfficeIMO.Access {
                 Index parentLink = new Index(".r" + relations.Count, unique.Columns, unique.Flags, 2) { RootPage = unique.RootPage, RelatedType = 1, RelatedTable = child.DefinitionPage, RelatedIndex = child.Indexes.Count };
                 if (ReferenceEquals(parent, child)) parentLink.RelatedIndex++;
                 Index childLink = new Index(relationship.Name, new[] { cc }, 128, 2) { RootPage = Allocate(), RelatedType = 2, RelatedTable = parent.DefinitionPage, RelatedIndex = parent.Indexes.Count };
+                parentLink.Cascade = childLink.Cascade = relationship.Cascade;
                 parent.Indexes.Add(parentLink); child.Indexes.Add(childLink);
                 if (parent.Indexes.Count > 32 || child.Indexes.Count > 32) throw new NotSupportedException("Native Access tables support at most 32 indexes, including relationship indexes.");
                 HashSet<string> parentKeys = new HashSet<string>(parent.Rows.Select(row => Convert.ToBase64String(Key(parent, unique, row))));
                 foreach (object?[] row in child.Rows) if (row[cc] != null && !parentKeys.Contains(Convert.ToBase64String(Key(child, childLink, row)))) throw new InvalidDataException("A modeled row violates the enforced relationship.");
-                relations.Add(new object?[] { relationship.Name, 0, 1, 0, child.Name, relationship.Child.Name, parent.Name, relationship.Parent.Name });
+                relations.Add(new object?[] { relationship.Name, relationship.NativeFlags, 1, 0, child.Name, relationship.Child.Name, parent.Name, relationship.Parent.Name });
             }
             CreateSystemTables(document, users, relations.ToArray());
             _tables.AddRange(users);

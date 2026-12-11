@@ -6,10 +6,10 @@ namespace OfficeIMO.Access {
             if (parent.IsSystem || child.IsSystem || parent.IsLinked || child.IsLinked ||
                 !Tables.Items.Contains(parent) || !Tables.Items.Contains(child) ||
                 parent == child || parent.NativeDefinitionPage == null || child.NativeDefinitionPage == null ||
-                relation.Fields.Count != 1 || relation.NativeFlags != 0 ||
+                relation.Fields.Count != 1 || !relation.HasSupportedFlags ||
                 relation.Parent.DataType is not (AccessDataType.Int32 or AccessDataType.AutoNumber) ||
                 relation.Child.DataType != AccessDataType.Int32)
-                throw new NotSupportedException("Editing requires separate, persisted tables and a single enforced Int32 relationship without cascades.");
+                throw new NotSupportedException("Editing requires separate, persisted tables and a single enforced Int32 relationship.");
             if (!remove && Relationships.Any(r => StringComparer.OrdinalIgnoreCase.Equals(r.Name, relation.Name)))
                 throw new ArgumentException("A relationship with this name already exists.", nameof(relation));
             RequireKnownReferences();
@@ -34,7 +34,7 @@ namespace OfficeIMO.Access {
                     } else {
                         var stored = candidate.Relationships[relation.Name];
                         if (stored.Parent.Table.Name != parent.Name || stored.Child.Table.Name != child.Name ||
-                            stored.Parent.Name != relation.Parent.Name || stored.Child.Name != relation.Child.Name || !stored.IsEnforced)
+                            stored.Parent.Name != relation.Parent.Name || stored.Child.Name != relation.Child.Name || stored.NativeFlags != relation.NativeFlags)
                             throw new InvalidDataException("The stored relationship differs from the requested fields.");
                         ValidateRelationship(stored, default);
                     }
