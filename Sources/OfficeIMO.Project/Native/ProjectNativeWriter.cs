@@ -7,6 +7,7 @@ namespace OfficeIMO.Project;
 internal sealed partial class ProjectNativeWriter {
     internal const byte SyntheticProjectSummaryKind = byte.MaxValue;
     private readonly ProjectDocument _document;
+    private Dictionary<ProjectTask, ProjectNativeTaskNotes?>? _savedNotes;
     private readonly ProjectSaveOptions _options;
     private readonly CancellationToken _token;
     private readonly OfficeCompoundFile _file;
@@ -66,10 +67,12 @@ internal sealed partial class ProjectNativeWriter {
         _properties = ProjectNativeProperties.Read(_file.Streams[_profile.Properties], token, _profile == ProjectNativeProfile.Mpp8);
     }
 
-    internal static (ProjectReport Report, byte[]? Bytes) Plan(ProjectDocument document, ProjectSaveOptions options, bool serialize, CancellationToken token) {
+    internal static (ProjectReport Report, byte[]? Bytes) Plan(ProjectDocument document, ProjectSaveOptions options, bool serialize, CancellationToken token,
+        Dictionary<ProjectTask, ProjectNativeTaskNotes?>? savedNotes = null) {
         ProjectNativeWriter writer;
         try { writer = new ProjectNativeWriter(document, options, token); }
         catch (InvalidDataException exception) when (OfficeOutputLimit.Is(exception)) { return (OutputLimitReport(document), null); }
+        writer._savedNotes = savedNotes;
         try { writer.Build(); }
         catch (InvalidDataException exception) when (OfficeOutputLimit.Is(exception)) { writer.AddOutputLimitDiagnostic(); }
         catch (Exception ex) when (ex is ArgumentException || ex is OverflowException || ex is NotSupportedException) {

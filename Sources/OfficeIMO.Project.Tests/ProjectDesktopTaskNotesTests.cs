@@ -2,6 +2,47 @@ namespace OfficeIMO.Project.Tests;
 
 public sealed class ProjectDesktopTaskNotesTests {
     [Fact]
+    public void HiddenNativeRtfIsPreservedWithoutExposingItAsTaskText() {
+        var path = ProjectNativeTests.Fixture("Hidden.mpp", "DesktopTaskNotes");
+        using var document = ProjectDocument.Load(path);
+        var task = document.Tasks.GetByUid(1);
+        Assert.Null(task.Notes);
+        Assert.Null(task.ReadRichNotes());
+        Assert.Equal("Verify stock: Łódź, 木材 {42}", document.Tasks.GetByUid(2).Notes);
+        using var output = new MemoryStream();
+        document.Save(output);
+        Assert.Equal(File.ReadAllBytes(path), output.ToArray());
+        using var xml = ProjectDocument.Parse(document.ToXml(new ProjectSaveOptions { AllowLoss = true }));
+        Assert.Null(xml.Tasks.GetByUid(1).Notes);
+    }
+
+    [Fact]
+    public async Task OnlySuccessfulAssociatedSavesAdvanceTheRichNoteSource() {
+        var path = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N") + ".mpp");
+        try {
+            using var document = ProjectDocument.Load(ProjectNativeTests.Fixture("Workshop.mpp", "DesktopTaskNotes"));
+            var task = document.Tasks.GetByUid(2);
+            task.Notes = null;
+            using var export = new MemoryStream();
+            document.Save(export);
+            task.Notes = "One\nTwo";
+            Assert.Contains(document.AssessSave().Diagnostics, d => d.Code == "PROJECT_NATIVE_EDIT_UNSUPPORTED");
+            task.Notes = null;
+            await document.SaveAsync(path);
+            task.Notes = "One\nTwo";
+            document.Save();
+            using var rich = task.ReadRichNotes();
+            Assert.Equal(new[] { "One", "Two" }, rich!.Paragraphs.Select(p => p.ToPlainText()));
+            using var reopened = ProjectDocument.Load(path);
+            Assert.Equal(task.Notes, reopened.Tasks.GetByUid(2).Notes);
+            task.Notes = "Collapsed";
+            Assert.Contains(document.AssessSave().Diagnostics, d => d.Code == "PROJECT_NATIVE_EDIT_UNSUPPORTED");
+        } finally {
+            if (File.Exists(path)) File.Delete(path);
+        }
+    }
+
+    [Fact]
     public void MultipleParagraphsRemainDistinctAfterNativeEditing() {
         using var document = ProjectDocument.Load(ProjectNativeTests.Fixture("Workshop.mpp", "DesktopTaskNotes"));
         document.Tasks.GetByUid(1).Notes = "First line\nSecond line Łódź";

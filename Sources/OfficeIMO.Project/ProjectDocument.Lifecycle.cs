@@ -167,6 +167,7 @@ public sealed partial class ProjectDocument {
         long revision = Revision; var format = ResolveFormat(options);
         var assessment = AssessFormat(options, format, token, includeWriterPlan: false); assessment.ThrowIfErrors();
         if (!options.AllowLoss) assessment.ThrowIfLoss();
+        Dictionary<ProjectTask, ProjectNativeTaskNotes?>? savedNotes = null;
         byte[] bytes; ProjectNativeSource? native = null; ProjectMpxSource? mpx = null;
         if (format == ProjectFileFormat.Mpx4) {
             var plan = ProjectMpxWriter.Plan(this, WithFormat(options, format), true, token);
@@ -186,7 +187,8 @@ public sealed partial class ProjectDocument {
                 if (NativeSource!.Bytes.Length > options.MaxOutputBytes) throw new InvalidDataException("Native output exceeds the configured byte limit.");
                 bytes = NativeSource.Bytes; native = NativeSource;
             } else {
-                var plan = ProjectNativeWriter.Plan(this, WithFormat(options, format), true, token);
+                savedNotes = new Dictionary<ProjectTask, ProjectNativeTaskNotes?>();
+                var plan = ProjectNativeWriter.Plan(this, WithFormat(options, format), true, token, savedNotes);
                 plan.Report.ThrowIfErrors(); if (!options.AllowLoss) plan.Report.ThrowIfLoss();
                 bytes = plan.Bytes!;
                 if (!OfficeCompoundFileReader.TryRead(bytes, new OfficeCompoundReadOptions(int.MaxValue, int.MaxValue, bytes.Length, bytes.Length), token, out var file, out var error) || file == null)
@@ -209,7 +211,7 @@ public sealed partial class ProjectDocument {
         }
         token.ThrowIfCancellationRequested();
         if (Revision != revision) throw new InvalidOperationException("The project changed while serialization was in progress.");
-        return new ProjectSerialization(bytes, format, revision, native, mpx);
+        return new ProjectSerialization(bytes, format, revision, native, mpx, savedNotes);
     }
     private static IReadOnlyList<OfficeDiagnostic> RetainedLosses(params ProjectReport[] reports) =>
         reports.SelectMany(report => report.Diagnostics).Where(d => d.LossKind != OfficeConversionLossKind.None)
@@ -220,6 +222,8 @@ public sealed partial class ProjectDocument {
         LastSavedBytes = prepared.Format == ProjectFileFormat.Xml ? prepared.Bytes : null;
         _savedRevision = prepared.Revision; _associatedFormat = prepared.Format;
         if (prepared.Native != null) NativeSource = prepared.Native;
+        if (prepared.SavedNotes != null)
+            foreach (var note in prepared.SavedNotes) note.Key.NativeTaskNotes = note.Value;
         if (prepared.Mpx != null) MpxSource = prepared.Mpx;
     }
     private sealed class ProjectSerialization {
@@ -228,7 +232,10 @@ public sealed partial class ProjectDocument {
         internal readonly long Revision;
         internal readonly ProjectNativeSource? Native;
         internal readonly ProjectMpxSource? Mpx;
-        internal ProjectSerialization(byte[] bytes, ProjectFileFormat format, long revision, ProjectNativeSource? native, ProjectMpxSource? mpx) {
+        internal readonly Dictionary<ProjectTask, ProjectNativeTaskNotes?>? SavedNotes;
+        internal ProjectSerialization(byte[] bytes, ProjectFileFormat format, long revision, ProjectNativeSource? native, ProjectMpxSource? mpx,
+            Dictionary<ProjectTask, ProjectNativeTaskNotes?>? savedNotes) {
+            SavedNotes = savedNotes;
             Bytes = bytes; Format = format; Revision = revision; Native = native; Mpx = mpx;
         }
     }

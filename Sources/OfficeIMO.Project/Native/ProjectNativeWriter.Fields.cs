@@ -6,12 +6,15 @@ internal sealed partial class ProjectNativeWriter {
         if (!Changed(key) || !editor.HasField(ProjectNativeTaskNotes.FieldId) ||
             !editor.HasField(ProjectNativeTaskNotes.PresenceFieldId)) return;
         byte[]? bytes;
+        ProjectNativeTaskNotes? saved;
         if (_new && (_profile == ProjectNativeProfile.Mpp12 || _profile == ProjectNativeProfile.Mpp14) &&
             task.NativeTaskNotes is { } source && source.Text == task.Notes) {
+            saved = source;
             bytes = source.CopySource();
-        } else if (_profile != ProjectNativeProfile.Mpp14 || !ProjectNativeTaskNotes.TryEncode(task, _token, out bytes)) {
+        } else if (_profile != ProjectNativeProfile.Mpp14 || !ProjectNativeTaskNotes.TryEncode(task, _token, out bytes, out saved)) {
             return;
         }
+        if (_savedNotes != null && saved != task.NativeTaskNotes) _savedNotes[task] = saved;
         // Project preserves orphan RTF bytes but omits them from the task and XML export.
         editor.Set(task.Uid, ProjectNativeTaskNotes.FieldId, bytes);
         editor.Set(task.Uid, ProjectNativeTaskNotes.PresenceFieldId, bytes == null ? null : new byte[] { 1 });
