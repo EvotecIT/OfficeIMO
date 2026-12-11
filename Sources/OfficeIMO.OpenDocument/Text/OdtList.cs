@@ -1,7 +1,7 @@
 namespace OfficeIMO.OpenDocument;
 
 /// <summary>An XML-backed ordered or unordered ODT list.</summary>
-public sealed class OdtList {
+public sealed partial class OdtList {
     private readonly OdtDocument _document;
     private readonly XElement _element;
 

@@ -1,0 +1,103 @@
+using OfficeIMO.OpenDocument;
+using OfficeIMO.Word;
+using OfficeIMO.Word.OpenDocument;
+using Xunit;
+
+namespace OfficeIMO.OpenDocument.Converters.Tests;
+
+public sealed class WordOdtListLevelTests {
+    [Fact]
+    public void RomanLabelAndRestartReachWordNumbering() {
+        var document = OdtDocument.Create();
+        var list = document.AddList(true);
+        list.AddItem("First").StartValue = 4;
+        var level = document.Package.GetXml("content.xml").Descendants(OdfNamespaces.Text + "list-level-style-number").Single();
+        level.SetAttributeValue(OdfNamespaces.Style + "num-format", "I");
+        level.SetAttributeValue(OdfNamespaces.Style + "num-prefix", "(");
+        level.SetAttributeValue(OdfNamespaces.Style + "num-suffix", ")");
+        document.Package.MarkXmlDirty("content.xml");
+
+        using var word = document.ConvertToWordWithEvidence().Value;
+        var target = word.Lists.Single().Numbering.Levels.First();
+        Assert.Equal(WordNumberFormat.UpperRoman, target.NumberFormat);
+        Assert.Equal("(%1)", target.LevelText);
+        Assert.Equal(4, target.StartNumberingValue);
+    }
+
+#if NET10_0_OR_GREATER
+    [Fact]
+    public void RenderNumberedLabelsInBothFormats() {
+        string? executable = Environment.GetEnvironmentVariable("OFFICEIMO_TEST_SOFFICE");
+        if (string.IsNullOrWhiteSpace(executable)) return;
+        var folder = Directory.CreateTempSubdirectory();
+        try {
+            var document = NumberedDocument();
+            document.Save(Path.Combine(folder.FullName, "native.odt"));
+            using (var converted = document.ConvertToWordWithEvidence().Value)
+                converted.Save(Path.Combine(folder.FullName, "converted.docx"));
+            Run(executable, "-env:UserInstallation=" + new Uri(Path.Combine(folder.FullName, "profile")).AbsoluteUri,
+                "--headless", "--convert-to", "pdf", "native.odt", "converted.docx");
+            foreach (string name in new[] { "native", "converted" }) {
+                Run("pdftotext", "-layout", name + ".pdf", name + ".txt");
+                string text = File.ReadAllText(Path.Combine(folder.FullName, name + ".txt"));
+                Assert.Matches(@"\(IV\)\s+First\s+Between\s+\(V\)\s+Second\s+\(IX\)\s+Restart", text);
+            }
+        } finally { folder.Delete(true); }
+
+        void Run(string program, params string[] arguments) {
+            var start = new System.Diagnostics.ProcessStartInfo(program) { WorkingDirectory = folder.FullName, UseShellExecute = false };
+            foreach (string value in arguments) start.ArgumentList.Add(value);
+            using var process = System.Diagnostics.Process.Start(start)!;
+            if (!process.WaitForExit(60000)) {
+                process.Kill(true);
+                throw new TimeoutException();
+            }
+            Assert.Equal(0, process.ExitCode);
+        }
+    }
+#endif
+
+    private static OdtDocument NumberedDocument() {
+        var document = OdtDocument.Create();
+        var first = document.AddList(true);
+        first.SetNumbering(OdtNumberFormat.UpperRoman, "(", ")", OdtLabelSpacing.Space);
+        first.AddItem("First").StartValue = 4;
+        document.AddParagraph("Between");
+        var second = document.AddList(true);
+        second.ContinueFrom(first);
+        second.AddItem("Second");
+        second.AddItem("Restart").StartValue = 9;
+        return document;
+    }
+
+    [Fact]
+    public void LabelSpacingAndCountersSurviveContinuationAndRestart() {
+        var document = NumberedDocument();
+        var reopened = OdtDocument.Load(new MemoryStream(document.ToBytes()));
+        Assert.NotNull(reopened.Lists[1].ContinuedListId);
+        Assert.Equal(OdtLabelSpacing.Space, reopened.Lists[1].LabelSpacing);
+        using var word = reopened.ConvertToWordWithEvidence(new WordOpenDocumentConversionOptions {
+            LossPolicy = OdfConversionLossPolicy.ThrowOnAnyLoss
+        }).Value;
+        var back = word.ConvertToOpenDocumentWithEvidence().Value;
+        Assert.Equal(OdtNumberFormat.UpperRoman, back.Lists[0].NumberFormat);
+        Assert.Equal("(", back.Lists[0].Prefix);
+        Assert.Equal(")", back.Lists[0].Suffix);
+        Assert.Equal(OdtLabelSpacing.Space, back.Lists[0].LabelSpacing);
+        Assert.Equal(new long?[] { 4, 5, 9 }, back.Lists.SelectMany(list => list.Items).Select(item => item.StartValue));
+    }
+
+    [Fact]
+    public void UnsupportedNumberingIsReportedBeforeStrictConversionReturns() {
+        var document = OdtDocument.Create();
+        document.AddList(true).AddItem("Alpha");
+        var level = document.Package.GetXml("content.xml").Descendants(OdfNamespaces.Text + "list-level-style-number").Single();
+        level.SetAttributeValue(OdfNamespaces.Style + "num-format", "unsupported");
+        document.Package.MarkXmlDirty("content.xml");
+        var conversion = document.ConvertToWordWithEvidence();
+        using var word = conversion.Value;
+        Assert.Contains(conversion.Report.Mappings, m => m.Feature == "list-numbering" && m.Status == OdfConversionMappingStatus.Approximated);
+        Assert.Throws<OdfConversionLossException>(() => document.ConvertToWordWithEvidence(
+            new WordOpenDocumentConversionOptions { LossPolicy = OdfConversionLossPolicy.ThrowOnAnyLoss }));
+    }
+}

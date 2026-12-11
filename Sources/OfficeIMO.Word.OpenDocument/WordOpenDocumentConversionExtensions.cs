@@ -37,7 +37,7 @@ public static partial class WordOpenDocumentConversionExtensions {
         for (int sectionIndex = 0; sectionIndex < snapshot.Sections.Count; sectionIndex++) {
             WordSectionInfo section = snapshot.Sections[sectionIndex];
             notes.CurrentSectionIndex = sectionIndex;
-            var openLists = new OdtNestedLists(target);
+            var openLists = new OdtNestedLists(target, report);
             foreach (WordBlockInfo block in section.Elements.OrderBy(item => item.Order)) {
                 if (block is WordParagraphInfo paragraph) {
                     if (paragraph.IsListItem) {

@@ -31,7 +31,14 @@ internal static class OdfListStyleStore {
     }
 
     internal static bool IsOrdered(OdfDocument document, string? styleName, string partPath = "content.xml", int level = 1) {
-        if (string.IsNullOrWhiteSpace(styleName)) return false;
+        XElement? style = Resolve(document, styleName, partPath);
+        XElement? levelStyle = FindLevel(style, level);
+        return levelStyle != null ? levelStyle.Name == OdfNamespaces.Text + "list-level-style-number" :
+            style?.Elements().Any(element => element.Name == OdfNamespaces.Text + "list-level-style-number") == true;
+    }
+
+    internal static XElement? Resolve(OdfDocument document, string? styleName, string partPath) {
+        if (string.IsNullOrWhiteSpace(styleName)) return null;
         XElement? style = Find(document, partPath, OdfNamespaces.Office + "automatic-styles", styleName!);
         if (style == null && !string.Equals(partPath, "styles.xml", StringComparison.Ordinal) && document.Package.ContainsEntry("styles.xml")) {
             style = Find(document, "styles.xml", OdfNamespaces.Office + "automatic-styles", styleName!) ??
@@ -39,12 +46,13 @@ internal static class OdfListStyleStore {
         } else if (style == null && string.Equals(partPath, "styles.xml", StringComparison.Ordinal)) {
             style = Find(document, "styles.xml", OdfNamespaces.Office + "styles", styleName!);
         }
-        XElement? levelStyle = style?.Elements().FirstOrDefault(element =>
+        return style;
+    }
+
+    internal static XElement? FindLevel(XElement? style, int level) =>
+        style?.Elements().FirstOrDefault(element =>
             int.TryParse((string?)element.Attribute(OdfNamespaces.Text + "level"), NumberStyles.Integer,
                 CultureInfo.InvariantCulture, out int definedLevel) && definedLevel == level);
-        return levelStyle != null ? levelStyle.Name == OdfNamespaces.Text + "list-level-style-number" :
-            style?.Elements().Any(element => element.Name == OdfNamespaces.Text + "list-level-style-number") == true;
-    }
 
     private static XElement? Find(OdfDocument document, string partPath, XName containerName, string styleName) {
         XElement? container = document.GetXml(partPath).Root?.Element(containerName);
