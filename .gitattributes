@@ -258,6 +258,8 @@ Sources/OfficeIMO.Archives.Tests/Fixtures/IndependentXzLzip/manifest.json text e
 # Compressed TAR producer fixtures are compared byte for byte.
 Sources/OfficeIMO.Archives.Tests/Fixtures/IndependentTarWrappers/** -text -whitespace -diff
 Sources/OfficeIMO.Archives.Tests/Fixtures/IndependentTarWrappers/manifest.json text eol=lf diff
+Sources/OfficeIMO.Archives.Tests/Fixtures/IndependentTarBase256/** -text -whitespace -diff
+Sources/OfficeIMO.Archives.Tests/Fixtures/IndependentTarBase256/manifest.json text eol=lf diff
 # Encrypted ZIP producer fixtures and their inputs are compared byte for byte.
 Sources/OfficeIMO.Archives.Tests/Fixtures/IndependentZipEncryption/** -text -whitespace -diff
 Sources/OfficeIMO.Archives.Tests/Fixtures/IndependentZipEncryption/manifest.json text eol=lf diff

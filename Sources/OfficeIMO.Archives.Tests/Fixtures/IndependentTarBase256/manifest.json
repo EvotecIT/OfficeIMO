@@ -1,0 +1,35 @@
+{
+  "license": "CC0-1.0; generated fixture archives dedicated to the public domain. No producer binaries are included.",
+  "source": "large.bin: 8589946937 bytes, zeros apart from the final 24-byte line 'end of the large member', mode 0644, modified 2024-01-02T03:04:05Z.",
+  "layout": "Each archive is <parts>.prefix, then zeroBytes zero bytes, then <parts>.suffix; length and sha256 describe the whole archive.",
+  "script": "Build/Archives/new_tar_base256_fixtures.py",
+  "fixtures": [
+    {
+      "name": "gnu-tar",
+      "parts": "gnu-tar",
+      "producer": "tar (GNU tar) 1.35",
+      "command": "gtar --format=gnu --owner=0 --group=0 --numeric-owner --mtime=@1704164645 --mode=644 -cf - -C '<work>' large.bin",
+      "length": 8589957120,
+      "zeroBytes": 8589942841,
+      "sha256": "001fac0d5eaa7d8a9bab97938bbbe54e198b9f4f19e03d70e78a0825aaef8213"
+    },
+    {
+      "name": "bsdtar-gnutar",
+      "parts": "gnu-tar",
+      "producer": "bsdtar 3.5.3 - libarchive 3.7.4 zlib/1.2.12 liblzma/5.4.3 bz2lib/1.0.8",
+      "command": "bsdtar --format gnutar --no-xattrs --no-mac-metadata --uid 0 --gid 0 --uname '' --gname '' -cf - -C '<work>' large.bin",
+      "length": 8589957120,
+      "zeroBytes": 8589942841,
+      "sha256": "001fac0d5eaa7d8a9bab97938bbbe54e198b9f4f19e03d70e78a0825aaef8213"
+    },
+    {
+      "name": "python-gnu",
+      "parts": "gnu-tar",
+      "producer": "CPython 3.9.6 tarfile, GNU_FORMAT",
+      "command": "tarfile.open(mode='w|', format=tarfile.GNU_FORMAT).addfile(large.bin with uid, gid 0 and empty names)",
+      "length": 8589957120,
+      "zeroBytes": 8589942841,
+      "sha256": "001fac0d5eaa7d8a9bab97938bbbe54e198b9f4f19e03d70e78a0825aaef8213"
+    }
+  ]
+}
