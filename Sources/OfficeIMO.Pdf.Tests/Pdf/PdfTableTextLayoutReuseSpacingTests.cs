@@ -58,7 +58,7 @@ public sealed class PdfTableTextLayoutReuseSpacingTests {
             CellPaddingX = global::OfficeIMO.OfficeLength.Points(0D),
             // Room above the text, so the raised glyphs stay inside the cell.
             CellPaddingY = global::OfficeIMO.OfficeLength.Points(8D)
-        })), new PdfCreateOptions { DefaultFont = PdfStandardFont.Courier, DefaultFontSize = global::OfficeIMO.OfficeLength.Points(12D) }).ToBytes(new PdfSaveOptions { AllowLoss = true });
+        })), new PdfCreateOptions { DefaultFont = PdfStandardFont.Courier, DefaultFontSize = global::OfficeIMO.OfficeLength.Points(12D) }).ToBytes(new PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
 
         // Without a diagnostics report, repeated cell text takes the shared layout path.
         using var document = PdfPigDocument.Open(bytes);

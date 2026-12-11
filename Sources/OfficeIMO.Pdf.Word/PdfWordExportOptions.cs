@@ -1,13 +1,53 @@
+using OfficeIMO.Drawing;
 using PdfCore = OfficeIMO.Pdf;
 
 namespace OfficeIMO.Pdf.Word {
     /// <summary>Chooses editable reconstruction or rendered page appearances in Word.</summary>
     public enum WordPdfImportMode {
         /// <summary>Reconstructs supported text, tables, links, and images as editable Word content.</summary>
-        EditableContent,
+        EditableContent = 0,
         /// <summary>Embeds one rendered image per page; text and interactive objects are not editable.</summary>
-        VisualPages
+        VisualPages = 1
     }
+
+    /// <summary>How PDF images reach the editable Word document.</summary>
+    public enum PdfWordImageImport {
+        /// <summary>Embeds images as native Word pictures. An image that cannot be embedded is listed in the conversion report.</summary>
+        Embedded = 0,
+        /// <summary>Embeds images as native Word pictures and writes an editable placeholder paragraph for each image that cannot be embedded.</summary>
+        EmbeddedWithPlaceholders = 1,
+        /// <summary>Writes an editable placeholder paragraph for every image instead of its pixels.</summary>
+        Placeholders = 2,
+        /// <summary>Leaves images out. Each omitted image is listed in the conversion report.</summary>
+        None = 3
+    }
+
+    /// <summary>Where embedded PDF images sit in the editable Word document.</summary>
+    public enum PdfWordImagePlacement {
+        /// <summary>
+        /// Inline in reading order at the size the image has on the PDF page, so reflowed text never runs under it. Images painted
+        /// behind source text, such as backgrounds and panels, keep their page position behind the text.
+        /// </summary>
+        Inline = 0,
+        /// <summary>Inline in reading order at the image's own pixel size.</summary>
+        InlineIntrinsicSize = 1,
+        /// <summary>
+        /// Floating at the position and size the image has on the PDF page. Images on rotated pages or with unsupported transforms
+        /// stay inline.
+        /// </summary>
+        Positioned = 2,
+        /// <summary>Floating at the position the image has on the PDF page, at the image's own pixel size.</summary>
+        PositionedIntrinsicSize = 3
+    }
+
+    /// <summary>The order in which reconstructed page content is written.</summary>
+    public enum PdfWordReadingOrder {
+        /// <summary>The shared logical reading order, which accounts for crop boxes, page rotation and columns.</summary>
+        Logical = 0,
+        /// <summary>The earlier top-to-bottom page sort, kept for callers that depend on its order.</summary>
+        TopToBottom = 1
+    }
+
     /// <summary>
     /// Options for importing PDF content as editable Word objects or rendered page images.
     /// </summary>
@@ -15,37 +55,69 @@ namespace OfficeIMO.Pdf.Word {
     /// The default editable mode reconstructs content through the first-party logical PDF reader. It preserves
     /// supported metadata, page breaks, headings, paragraphs, list items, logical tables, and source
     /// placeholders. VisualPages instead embeds managed-rendered page appearances at their physical page sizes;
-    /// image quality depends on the rendering resolution and the PDF renderer's supported content.
+    /// image quality depends on <see cref="PageImages"/> and the PDF renderer's supported content.
+    /// <see cref="OfficeOutputOptions.MaxOutputBytes"/> limits both the rendered page images and the saved Word file.
+    /// The conversion reports no progress and formats no culture-dependent values, so
+    /// <see cref="OfficeOutputOptions.Progress"/> and <see cref="OfficeOutputOptions.Culture"/> must stay null.
     /// </remarks>
     [PowerForge.Fluent.Fluent]
-    public sealed class PdfWordExportOptions {
-    /// <summary>Blocks conversion when fidelity loss is reported.</summary>
-    public bool FailOnLoss { get; set; }
+    public sealed class PdfWordExportOptions : OfficeOutputOptions {
+        /// <summary>Default for <see cref="MaxPages"/>: 100 pages.</summary>
+        public const int DefaultMaxPages = 100;
+
+        /// <summary>Default for <see cref="MaxImageTextOverlapComparisons"/>: one million comparisons.</summary>
+        public const long DefaultMaxImageTextOverlapComparisons = 1_000_000L;
+
+        /// <summary>Default <see cref="OfficeImageExportOptions.Scale"/> of <see cref="PageImages"/>: 1.5, which renders at 144 DPI.</summary>
+        public const double DefaultPageImageScale = 1.5D;
+
+        // Vector figures render at 72 to 288 DPI in editable mode.
+        private const double MinFigureScale = 0.75D;
+        private const double MaxFigureScale = 3D;
+
+        private PdfCore.PdfImageExportOptions _pageImages = CreateDefaultPageImages();
 
         /// <summary>Import strategy. Editable reconstruction remains the default.</summary>
         public WordPdfImportMode Mode { get; set; } = WordPdfImportMode.EditableContent;
-        /// <summary>Resolution of rendered page images in VisualPages mode.</summary>
-        public double Dpi { get; set; } = 144D;
-        /// <summary>Maximum pages rendered in VisualPages mode.</summary>
-        public int MaxPages { get; set; } = 100;
-        /// <summary>Maximum pixels for each rendered page in VisualPages mode.</summary>
-        public long MaxPixelsPerPage { get; set; } = 64L * 1024L * 1024L;
-        /// <summary>Maximum encoded bytes for each rendered page in VisualPages mode.</summary>
-        public long MaxOutputBytesPerPage { get; set; } = 64L * 1024L * 1024L;
-        /// <summary>Maximum aggregate encoded page-image bytes in VisualPages mode.</summary>
-        public long MaxTotalOutputBytes { get; set; } = 256L * 1024L * 1024L;
-        /// <summary>Maximum image versus text-span comparisons during editable import.</summary>
-        public long MaxImageTextOverlapComparisons { get; set; } = 1_000_000;
+
+        /// <summary>
+        /// Raster settings for rendered pages. VisualPages renders every page with them; EditableContent uses only their
+        /// <see cref="OfficeImageExportOptions.Scale"/>, between 0.75 and 3 (72 to 288 DPI), for vector drawings such as charts.
+        /// Defaults to <see cref="DefaultPageImageScale"/> with the other values of <see cref="PdfCore.PdfImageExportOptions"/>.
+        /// </summary>
+        /// <remarks>
+        /// The shared settings of these options (<see cref="OfficeOutputOptions.LossPolicy"/>, <see cref="OfficeOutputOptions.MaxOutputBytes"/>
+        /// and the rest) come from this object for the whole call. Pages are selected with <see cref="PdfCore.PdfLoadOptions.PageSelection"/>
+        /// on <see cref="ReadOptions"/> and limited by <see cref="MaxPages"/>, so <see cref="OfficeImageExportOptions.PageSelector"/> must stay null
+        /// and <see cref="OfficeImageExportOptions.MaxOutputs"/> at its default. The format must be PNG or JPEG, and
+        /// <see cref="PdfCore.PdfImageExportOptions.ContinueOnError"/> must stay false because a page that cannot be rendered stops the import.
+        /// </remarks>
+        public PdfCore.PdfImageExportOptions PageImages {
+            get => _pageImages;
+            set => _pageImages = value ?? throw new ArgumentNullException(nameof(value));
+        }
+
+        /// <summary>
+        /// Maximum source pages one import reads, in either mode. A selection with more pages throws. Defaults to
+        /// <see cref="DefaultMaxPages"/>.
+        /// </summary>
+        public int MaxPages { get; set; } = DefaultMaxPages;
+
+        /// <summary>
+        /// Maximum image versus text-span comparisons during editable import. Defaults to <see cref="DefaultMaxImageTextOverlapComparisons"/>.
+        /// </summary>
+        public long MaxImageTextOverlapComparisons { get; set; } = DefaultMaxImageTextOverlapComparisons;
 
         /// <summary>Creates an appearance-preserving profile using rendered page images.</summary>
         public static PdfWordExportOptions CreateVisualPages() => new PdfWordExportOptions { Mode = WordPdfImportMode.VisualPages };
-        /// <summary>Cancellation observed at page and import-item boundaries.</summary>
+
+        /// <summary>Cancellation observed at page and import-item boundaries. Set on the call's copy.</summary>
         internal CancellationToken CancellationToken { get; set; }
 
         /// <summary>
-        /// Canonical semantic-read settings used when importing an opened <see cref="PdfCore.PdfDocument"/>.
-        /// Null uses <see cref="PdfCore.PdfLoadOptions"/>. This setting is ignored when the source is already a
-        /// <see cref="PdfCore.PdfDocumentReadResult"/>.
+        /// Semantic-read settings, including the page selection, used when importing an opened <see cref="PdfCore.PdfDocument"/>.
+        /// Null reads with the document's own load settings, including the password it was opened with. This setting is
+        /// ignored when the source is already a <see cref="PdfCore.PdfDocumentReadResult"/>.
         /// </summary>
         public PdfCore.PdfLoadOptions? ReadOptions { get; set; }
 
@@ -62,8 +134,8 @@ namespace OfficeIMO.Pdf.Word {
         public bool PreserveSourcePageSize { get; set; } = true;
 
         /// <summary>
-        /// Uniform page margin, in points, used by source-sized editable sections. The narrow default leaves enough
-        /// flow space for dense business documents while retaining a printable margin.
+        /// Uniform page margin, in points, used by source-sized editable sections. Must be finite and not negative. The narrow
+        /// default leaves enough flow space for dense business documents while retaining a printable margin.
         /// </summary>
         public double EditablePageMarginPoints { get; set; } = 36D;
 
@@ -83,11 +155,8 @@ namespace OfficeIMO.Pdf.Word {
         /// <summary>Whether grouped logical paragraphs should be imported as Word paragraphs.</summary>
         public bool ImportParagraphs { get; set; } = true;
 
-        /// <summary>
-        /// Whether semantic content should use the shared crop-, rotation-, and column-aware logical reading order.
-        /// Disable only when preserving the legacy top-to-bottom page sort is required.
-        /// </summary>
-        public bool UseSharedPageReadingOrder { get; set; } = true;
+        /// <summary>The order in which page content is written. Defaults to <see cref="PdfWordReadingOrder.Logical"/>.</summary>
+        public PdfWordReadingOrder ReadingOrder { get; set; }
 
         /// <summary>Whether logical list items should be imported as editable Word list items.</summary>
         public bool ImportLists { get; set; } = true;
@@ -111,31 +180,20 @@ namespace OfficeIMO.Pdf.Word {
             Uri.UriSchemeMailto
         };
 
-        /// <summary>Whether complete PDF image-file payloads should be embedded as native Word images.</summary>
-        public bool ImportImages { get; set; } = true;
-
-        /// <summary>Whether embedded images should use detected PDF placement size when available.</summary>
-        public bool PreserveImagePlacementSize { get; set; } = true;
-
         /// <summary>
-        /// Whether axis-aligned images on unrotated pages should retain their source page position as floating Word images.
-        /// When false (the default), images are placed inline in reading order so reflowed text never runs under them;
-        /// only images that sit behind source text, such as backgrounds and panels, keep their page position behind the text.
-        /// Unsupported rotations and transforms always use inline editable placement.
+        /// How PDF images, and vector drawings rendered as pictures, reach the document. Defaults to
+        /// <see cref="PdfWordImageImport.Embedded"/>; images never add placeholder text unless a placeholder mode is chosen.
         /// </summary>
-        public bool PreserveImagePlacementPosition { get; set; }
+        public PdfWordImageImport ImageImport { get; set; }
 
-        /// <summary>
-        /// Whether image resources should be represented by editable placeholder paragraphs when native image embedding is unavailable or disabled.
-        /// False by default: an image that cannot be carried over is reported in the conversion report and never adds text to the document body.
-        /// </summary>
-        public bool IncludeImagePlaceholders { get; set; }
+        /// <summary>Where embedded images sit. Defaults to <see cref="PdfWordImagePlacement.Inline"/>.</summary>
+        public PdfWordImagePlacement ImagePlacement { get; set; }
 
         /// <summary>Whether AcroForm widgets should be represented by editable placeholder paragraphs.</summary>
         public bool IncludeFormFieldPlaceholders { get; set; } = true;
 
-        /// <summary>Maximum body rows to import per detected table. Values less than or equal to zero import all rows.</summary>
-        public int MaxTableRows { get; set; }
+        /// <summary>Maximum body rows to import per detected table. Null imports all rows; a value must be positive.</summary>
+        public int? MaxTableRows { get; set; }
 
         /// <summary>Word table style applied to imported PDF tables.</summary>
         public WordTableStyle TableStyle { get; set; } = WordTableStyle.TableGrid;
@@ -154,6 +212,16 @@ namespace OfficeIMO.Pdf.Word {
 
         internal PdfCore.PdfConversionReport Report { get; } = new PdfCore.PdfConversionReport();
 
+        internal bool EmbedsImages => ImageImport is PdfWordImageImport.Embedded or PdfWordImageImport.EmbeddedWithPlaceholders;
+
+        internal bool WritesImagePlaceholders => ImageImport is PdfWordImageImport.EmbeddedWithPlaceholders or PdfWordImageImport.Placeholders;
+
+        internal bool ImportsImages => ImageImport != PdfWordImageImport.None;
+
+        internal bool KeepsImageSourceSize => ImagePlacement is PdfWordImagePlacement.Inline or PdfWordImagePlacement.Positioned;
+
+        internal bool PositionsImages => ImagePlacement is PdfWordImagePlacement.Positioned or PdfWordImagePlacement.PositionedIntrinsicSize;
+
         /// <summary>Creates an import profile that reconstructs only detected PDF tables.</summary>
         public static PdfWordExportOptions CreateTablesOnly() => new PdfWordExportOptions {
             IncludeMetadata = false,
@@ -161,64 +229,107 @@ namespace OfficeIMO.Pdf.Word {
             IncludeEmptyPages = false,
             ImportHeadings = false,
             ImportParagraphs = false,
-            UseSharedPageReadingOrder = true,
             ImportLists = false,
             ImportTables = true,
             ImportUriLinks = false,
             ImportInternalLinks = false,
-            ImportImages = false,
-            PreserveImagePlacementSize = false,
-            IncludeImagePlaceholders = false,
+            ImageImport = PdfWordImageImport.None,
             IncludeFormFieldPlaceholders = false,
             EmptyDocumentMessage = "No PDF tables detected."
         };
 
-        /// <summary>Creates a reusable copy of this option set.</summary>
-        public PdfWordExportOptions Clone() => new PdfWordExportOptions {
-            FailOnLoss = FailOnLoss,
-            Mode = Mode, Dpi = Dpi, MaxPages = MaxPages, MaxPixelsPerPage = MaxPixelsPerPage,
-            MaxOutputBytesPerPage = MaxOutputBytesPerPage, MaxTotalOutputBytes = MaxTotalOutputBytes,
-            MaxImageTextOverlapComparisons = MaxImageTextOverlapComparisons,
-            CancellationToken = CancellationToken,
-            ReadOptions = ReadOptions?.Clone(),
-            IncludeMetadata = IncludeMetadata,
-            PreservePageBreaks = PreservePageBreaks,
-            PreserveSourcePageSize = PreserveSourcePageSize,
-            EditablePageMarginPoints = EditablePageMarginPoints,
-            PreserveCompactSourceSpacing = PreserveCompactSourceSpacing,
-            IncludeEmptyPages = IncludeEmptyPages,
-            ImportHeadings = ImportHeadings,
-            ImportParagraphs = ImportParagraphs,
-            UseSharedPageReadingOrder = UseSharedPageReadingOrder,
-            ImportLists = ImportLists,
-            ImportTables = ImportTables,
-            ImportUriLinks = ImportUriLinks,
-            ImportInternalLinks = ImportInternalLinks,
-            BookmarkPrefix = BookmarkPrefix,
-            ImportImages = ImportImages,
-            PreserveImagePlacementSize = PreserveImagePlacementSize,
-            PreserveImagePlacementPosition = PreserveImagePlacementPosition,
-            IncludeImagePlaceholders = IncludeImagePlaceholders,
-            IncludeFormFieldPlaceholders = IncludeFormFieldPlaceholders,
-            MaxTableRows = MaxTableRows,
-            TableStyle = TableStyle,
-            RepeatHeaderRows = RepeatHeaderRows,
-            FitTablesToPageWidth = FitTablesToPageWidth,
-            AlignNumericColumns = AlignNumericColumns,
-            EmptyDocumentMessage = EmptyDocumentMessage
-        }.CopyAllowedHyperlinkUriSchemesFrom(AllowedHyperlinkUriSchemes);
+        /// <summary>Creates an independent copy of these settings, including <see cref="PageImages"/>. Never validates.</summary>
+        public PdfWordExportOptions Clone() => (PdfWordExportOptions)CloneCore();
 
-        internal PdfWordExportOptions CloneForConversion() => Clone();
-
-        private PdfWordExportOptions CopyAllowedHyperlinkUriSchemesFrom(IEnumerable<string> schemes) {
-            AllowedHyperlinkUriSchemes.Clear();
-            foreach (string scheme in schemes) {
-                if (!string.IsNullOrWhiteSpace(scheme)) {
-                    AllowedHyperlinkUriSchemes.Add(scheme);
-                }
-            }
-
-            return this;
+        /// <inheritdoc />
+        protected override OfficeOutputOptions CloneCore() {
+            var copy = new PdfWordExportOptions {
+                Mode = Mode,
+                PageImages = PageImages.Clone(),
+                MaxPages = MaxPages,
+                MaxImageTextOverlapComparisons = MaxImageTextOverlapComparisons,
+                ReadOptions = ReadOptions?.Clone(),
+                IncludeMetadata = IncludeMetadata,
+                PreservePageBreaks = PreservePageBreaks,
+                PreserveSourcePageSize = PreserveSourcePageSize,
+                EditablePageMarginPoints = EditablePageMarginPoints,
+                PreserveCompactSourceSpacing = PreserveCompactSourceSpacing,
+                IncludeEmptyPages = IncludeEmptyPages,
+                ImportHeadings = ImportHeadings,
+                ImportParagraphs = ImportParagraphs,
+                ReadingOrder = ReadingOrder,
+                ImportLists = ImportLists,
+                ImportTables = ImportTables,
+                ImportUriLinks = ImportUriLinks,
+                ImportInternalLinks = ImportInternalLinks,
+                BookmarkPrefix = BookmarkPrefix,
+                ImageImport = ImageImport,
+                ImagePlacement = ImagePlacement,
+                IncludeFormFieldPlaceholders = IncludeFormFieldPlaceholders,
+                MaxTableRows = MaxTableRows,
+                TableStyle = TableStyle,
+                RepeatHeaderRows = RepeatHeaderRows,
+                FitTablesToPageWidth = FitTablesToPageWidth,
+                AlignNumericColumns = AlignNumericColumns,
+                EmptyDocumentMessage = EmptyDocumentMessage
+            };
+            copy.AllowedHyperlinkUriSchemes.Clear();
+            foreach (string scheme in AllowedHyperlinkUriSchemes) copy.AllowedHyperlinkUriSchemes.Add(scheme);
+            CopyOutputOptionsTo(copy);
+            return copy;
         }
+
+        /// <inheritdoc />
+        protected override void ValidateCore() {
+            RejectCulture("Word");
+            if (Progress != null) throw new ArgumentException("PDF to Word conversion reports no progress, so Progress must stay null.", nameof(Progress));
+#pragma warning disable CA2263 // Generic Enum.IsDefined is unavailable on netstandard2.0.
+            if (!Enum.IsDefined(typeof(WordPdfImportMode), Mode)) throw new ArgumentOutOfRangeException(nameof(Mode));
+            if (!Enum.IsDefined(typeof(PdfWordImageImport), ImageImport)) throw new ArgumentOutOfRangeException(nameof(ImageImport));
+            if (!Enum.IsDefined(typeof(PdfWordImagePlacement), ImagePlacement)) throw new ArgumentOutOfRangeException(nameof(ImagePlacement));
+            if (!Enum.IsDefined(typeof(PdfWordReadingOrder), ReadingOrder)) throw new ArgumentOutOfRangeException(nameof(ReadingOrder));
+#pragma warning restore CA2263
+            if (MaxPages < 1) throw new ArgumentOutOfRangeException(nameof(MaxPages), MaxPages, "The page limit must be positive.");
+            if (MaxImageTextOverlapComparisons < 1L) {
+                throw new ArgumentOutOfRangeException(nameof(MaxImageTextOverlapComparisons), MaxImageTextOverlapComparisons, "The comparison limit must be positive.");
+            }
+            if (MaxTableRows is < 1) throw new ArgumentOutOfRangeException(nameof(MaxTableRows), MaxTableRows, "The table row limit must be positive; use null to import all rows.");
+            if (double.IsNaN(EditablePageMarginPoints) || double.IsInfinity(EditablePageMarginPoints) || EditablePageMarginPoints < 0D) {
+                throw new ArgumentOutOfRangeException(nameof(EditablePageMarginPoints), EditablePageMarginPoints, "The editable page margin must be finite and not negative.");
+            }
+            if (BookmarkPrefix == null) throw new ArgumentNullException(nameof(BookmarkPrefix));
+            if (EmptyDocumentMessage == null) throw new ArgumentNullException(nameof(EmptyDocumentMessage));
+            ValidatePageImages(PageImages, nameof(PageImages));
+            PageImages.RejectContinueOnError();
+            if (Mode == WordPdfImportMode.EditableContent && (PageImages.Scale < MinFigureScale || PageImages.Scale > MaxFigureScale)) {
+                throw new ArgumentOutOfRangeException(nameof(PageImages), PageImages.Scale,
+                    "Editable import renders vector drawings at PageImages.Scale, which must be between 0.75 and 3 (72 to 288 DPI).");
+            }
+        }
+
+        /// <summary>The copy an entry point works on: the shared settings apply to <see cref="PageImages"/> too, and the copy is validated.</summary>
+        internal static PdfWordExportOptions CreateEffective(PdfWordExportOptions? options) {
+            PdfWordExportOptions effective = (options ?? new PdfWordExportOptions()).Clone();
+            effective.CopyOutputOptionsTo(effective.PageImages);
+            effective.Validate();
+            return effective;
+        }
+
+        internal static void ValidatePageImages(PdfCore.PdfImageExportOptions pageImages, string name) {
+            pageImages.Validate();
+            if (pageImages.Format is not (OfficeImageExportFormat.Png or OfficeImageExportFormat.Jpeg)) {
+                throw new ArgumentException("Rendered pages are embedded as pictures, so the page image format must be PNG or JPEG.", name);
+            }
+            if (pageImages.PageSelector != null) {
+                throw new ArgumentException("Select pages with ReadOptions.PageSelection instead of the page image selector.", name);
+            }
+            if (pageImages.MaxOutputs != OfficeImageExportOptions.DefaultMaxOutputs) {
+                throw new ArgumentException("Limit the rendered pages with MaxPages instead of the page image output limit.", name);
+            }
+        }
+
+        private static PdfCore.PdfImageExportOptions CreateDefaultPageImages() => new PdfCore.PdfImageExportOptions {
+            Scale = DefaultPageImageScale
+        };
     }
 }

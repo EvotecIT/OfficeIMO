@@ -41,7 +41,7 @@ public sealed class PdfSpreadsheetColumnGeometryTests {
         }));
 
         Artifact artifact = RoundTrip(source, route, new PdfExcelExportOptions {
-            UseFirstRowAsHeader = true,
+            HeaderRow = PdfExcelHeaderRow.FirstRow,
             AutoFitColumns = false,
             PreserveColumnProportions = true
         });
@@ -68,7 +68,7 @@ public sealed class PdfSpreadsheetColumnGeometryTests {
         });
 
         Artifact artifact = RoundTrip(source, route, new PdfExcelExportOptions {
-            UseFirstRowAsHeader = true,
+            HeaderRow = PdfExcelHeaderRow.FirstRow,
             AutoFitColumns = false,
             PreserveColumnProportions = true
         });
@@ -84,9 +84,9 @@ public sealed class PdfSpreadsheetColumnGeometryTests {
     public void AutoFitSuppliesTotalBudgetBeforeDetectedProportionsDetermineWidths(string route) {
         Fixture fixture = ReadFixture("ruled-ledger-0");
         PdfDocumentReadResult source = Read(fixture);
-        Artifact fitted = RoundTrip(source, route, new PdfExcelExportOptions { UseFirstRowAsHeader = true });
+        Artifact fitted = RoundTrip(source, route, new PdfExcelExportOptions { HeaderRow = PdfExcelHeaderRow.FirstRow });
         Artifact mapped = RoundTrip(source, route, new PdfExcelExportOptions {
-            UseFirstRowAsHeader = true,
+            HeaderRow = PdfExcelHeaderRow.FirstRow,
             PreserveColumnProportions = true
         });
 
@@ -107,10 +107,10 @@ public sealed class PdfSpreadsheetColumnGeometryTests {
         Fixture fixture = ReadFixture("ruled-ledger-0");
         PdfDocumentReadResult source = Read(fixture);
         Artifact defaults = RoundTrip(source, route, new PdfExcelExportOptions {
-            UseFirstRowAsHeader = true, AutoFitColumns = autoFit
+            HeaderRow = PdfExcelHeaderRow.FirstRow, AutoFitColumns = autoFit
         });
         Artifact disabled = RoundTrip(source, route, new PdfExcelExportOptions {
-            UseFirstRowAsHeader = true, AutoFitColumns = autoFit, PreserveColumnProportions = false
+            HeaderRow = PdfExcelHeaderRow.FirstRow, AutoFitColumns = autoFit, PreserveColumnProportions = false
         });
 
         Assert.False(defaults.Entry.ColumnProportionsApplied);
@@ -135,10 +135,10 @@ public sealed class PdfSpreadsheetColumnGeometryTests {
         });
         Assert.Equal(0D, Assert.Single(source.Tables).Columns[1].To - source.Tables[0].Columns[1].From);
         Artifact baseline = RoundTrip(source, route, new PdfExcelExportOptions {
-            UseFirstRowAsHeader = true, AutoFitColumns = autoFit
+            HeaderRow = PdfExcelHeaderRow.FirstRow, AutoFitColumns = autoFit
         });
         Artifact fallback = RoundTrip(source, route, new PdfExcelExportOptions {
-            UseFirstRowAsHeader = true, AutoFitColumns = autoFit, PreserveColumnProportions = true
+            HeaderRow = PdfExcelHeaderRow.FirstRow, AutoFitColumns = autoFit, PreserveColumnProportions = true
         });
 
         Assert.False(fallback.Entry.ColumnProportionsApplied);

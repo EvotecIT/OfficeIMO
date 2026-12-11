@@ -21,7 +21,7 @@ public class PdfTextShapingProviderTests {
 
             byte[] bytes = PdfDocument.Create(options)
                 .Paragraph(paragraph => paragraph.AddText(evidence.Text).FontFamily(evidence.Family))
-                .ToBytes(options:new global::OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
+                .ToBytes(options:new global::OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
 
             string extracted = PdfReadDocument.Open(bytes).ExtractText();
             foreach (string logicalToken in evidence.Text.Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries)) {
@@ -59,7 +59,7 @@ public class PdfTextShapingProviderTests {
             .Language(evidence.Language)
             .TextShapingProvider(OfficeManagedTextShapingProvider.Instance);
 
-        byte[] bytes = PdfDocument.Create(options).Drawing(drawing).ToBytes(options:new global::OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
+        byte[] bytes = PdfDocument.Create(options).Drawing(drawing).ToBytes(options:new global::OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
         string extracted = PdfReadDocument.Open(bytes).ExtractText();
 
         Assert.Contains(evidence.Text, extracted, StringComparison.Ordinal);
@@ -89,7 +89,7 @@ public class PdfTextShapingProviderTests {
             .TextShapingProvider(provider)
             .ReportDiagnosticsTo(report, "Incomplete vertical advances");
 
-        byte[] pdf = PdfDocument.Create(options).Drawing(drawing).ToBytes(options:new global::OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
+        byte[] pdf = PdfDocument.Create(options).Drawing(drawing).ToBytes(options:new global::OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
 
         Assert.Contains(provider.Requests, request => request.Direction == OfficeTextDirection.TopToBottom);
         Assert.Contains(evidence.Text, PdfReadDocument.Open(pdf).ExtractText(), StringComparison.Ordinal);
@@ -120,7 +120,7 @@ public class PdfTextShapingProviderTests {
             .TextShapingProvider(provider)
             .ReportDiagnosticsTo(report, "Partial vertical run");
 
-        byte[] pdf = PdfDocument.Create(options).Drawing(drawing).ToBytes(options:new global::OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
+        byte[] pdf = PdfDocument.Create(options).Drawing(drawing).ToBytes(options:new global::OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
 
         Assert.Contains(evidence.Text, PdfReadDocument.Open(pdf).ExtractText(), StringComparison.Ordinal);
         Assert.Single(report.Diagnostics, diagnostic =>
@@ -228,7 +228,7 @@ public class PdfTextShapingProviderTests {
             .TextShapingProvider(provider)
             .ReportDiagnosticsTo(report, "Malformed CFF glyph");
 
-        byte[] pdf = PdfDocument.Create(options).Drawing(drawing).ToBytes(options:new global::OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
+        byte[] pdf = PdfDocument.Create(options).Drawing(drawing).ToBytes(options:new global::OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
 
         Assert.Contains(provider.Requests, request =>
             request.Direction == OfficeTextDirection.TopToBottom && request.IsOpenTypeCff);
@@ -261,7 +261,7 @@ public class PdfTextShapingProviderTests {
             .ReportDiagnosticsTo(report, "OfficeIMO.Pdf.Tests")
             .RegisterNamedFontFamily(new PdfEmbeddedFontFamily(evidence.Family, fontData));
 
-        byte[] bytes = PdfDocument.Create(options).Drawing(drawing).ToBytes(options:new global::OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
+        byte[] bytes = PdfDocument.Create(options).Drawing(drawing).ToBytes(options:new global::OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
 
         Assert.Single(report.Diagnostics, diagnostic =>
             diagnostic.Code == "vertical-text-stacked-fallback" &&
@@ -337,7 +337,7 @@ public class PdfTextShapingProviderTests {
                 .TextShapingProvider(OfficeManagedTextShapingProvider.Instance);
             byte[] pdf = PdfDocument.Create(pdfOptions)
                 .Canvas(canvas => canvas.Drawing(drawing, global::OfficeIMO.OfficeLength.Points(20D), global::OfficeIMO.OfficeLength.Points(20D), global::OfficeIMO.OfficeLength.Points(560D), global::OfficeIMO.OfficeLength.Points(100D)))
-                .ToBytes(options:new global::OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
+                .ToBytes(options:new global::OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
             PixelBounds pdfBounds = GetInkBounds(OfficeDrawingRasterRenderer.Render(PdfPageImageRenderer.RenderPage(pdf), rasterOptions));
 
             AssertGeometryClose(directBounds, svgBounds, evidence.Name + " raster/SVG", offsetX: 0, offsetY: 0);
@@ -403,7 +403,7 @@ public class PdfTextShapingProviderTests {
             .EmbedStandardFont(PdfStandardFont.Helvetica, fontData, "Diagnosed lam-alef");
         if (explicitManaged) options.UseManagedTextShaping();
 
-        byte[] pdf = PdfDocument.Create(options).Paragraph(paragraph => paragraph.AddText(text)).ToBytes(options:new global::OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
+        byte[] pdf = PdfDocument.Create(options).Paragraph(paragraph => paragraph.AddText(text)).ToBytes(options:new global::OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
 
         Assert.Contains(text, PdfReadDocument.Open(pdf).ExtractText(), StringComparison.Ordinal);
         Assert.Contains(report.Warnings, warning => warning.Code == "unsupported-complex-script-shaping"
@@ -440,7 +440,7 @@ public class PdfTextShapingProviderTests {
             .EmbedStandardFont(PdfStandardFont.Helvetica, fontData, "Managed Marks");
         if (explicitManaged) options.UseManagedTextShaping();
 
-        byte[] pdf = PdfDocument.Create(options).Paragraph(paragraph => paragraph.AddText(text)).ToBytes(options:new global::OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
+        byte[] pdf = PdfDocument.Create(options).Paragraph(paragraph => paragraph.AddText(text)).ToBytes(options:new global::OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
 
         Assert.Contains(text, PdfReadDocument.Open(pdf).ExtractText(), StringComparison.Ordinal);
         Assert.True(report.HasLoss);
@@ -535,7 +535,7 @@ public class PdfTextShapingProviderTests {
 
         byte[] bytes = PdfDocument.Create(options)
             .Paragraph(paragraph => paragraph.AddText(text))
-            .ToBytes(options:new global::OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
+            .ToBytes(options:new global::OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
 
         string extracted = PdfReadDocument.Open(bytes).ExtractText();
         Assert.True(provider.CallCount >= 1);
@@ -613,7 +613,7 @@ public class PdfTextShapingProviderTests {
 
         byte[] bytes = PdfDocument.Create(options)
             .Paragraph(paragraph => paragraph.AddText(text))
-            .ToBytes(options:new global::OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
+            .ToBytes(options:new global::OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
 
         string extracted = PdfReadDocument.Open(bytes).ExtractText();
 

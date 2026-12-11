@@ -1,3 +1,4 @@
+using OfficeIMO.Drawing;
 using PptCore = OfficeIMO.PowerPoint;
 
 namespace OfficeIMO.Pdf.PowerPoint;
@@ -5,62 +6,74 @@ namespace OfficeIMO.Pdf.PowerPoint;
 /// <summary>Defines how PDF content is reconstructed in PowerPoint.</summary>
 public enum PowerPointPdfImportMode {
     /// <summary>Creates one high-fidelity rendered image slide per PDF page.</summary>
-    VisualPages,
+    VisualPages = 0,
     /// <summary>Reconstructs detected tables as editable PowerPoint tables.</summary>
-    EditableTables,
+    EditableTables = 1,
     /// <summary>Keeps a rendered visual page and overlays detected tables as editable PowerPoint tables.</summary>
-    HybridVisualAndEditableTables,
+    HybridVisualAndEditableTables = 2,
     /// <summary>Reconstructs text, detected tables, safe vector primitives, and supported images as editable slide objects.</summary>
-    EditableContent,
+    EditableContent = 3,
     /// <summary>
     /// Selects the richest safe projection available from the supplied source model. An opened PDF resolves to
     /// <see cref="EditableContent"/>; an already reduced logical PDF model resolves to <see cref="EditableTables"/>.
     /// </summary>
-    Auto
+    Auto = 4
 }
 
 /// <summary>
 /// Options for importing PDF content into a PowerPoint presentation.
 /// </summary>
+/// <remarks>
+/// <see cref="OfficeOutputOptions.MaxOutputBytes"/> limits both the rendered page images and the saved presentation. The
+/// conversion reports no progress and formats no culture-dependent values, so <see cref="OfficeOutputOptions.Progress"/> and
+/// <see cref="OfficeOutputOptions.Culture"/> must stay null.
+/// </remarks>
 [PowerForge.Fluent.Fluent]
-public sealed class PdfPowerPointExportOptions {
-    internal PdfPowerPointExportOptions Snapshot() {
-        var copy = (PdfPowerPointExportOptions)MemberwiseClone();
-        copy.ReadOptions = ReadOptions?.Clone();
-        copy.RenderFonts = RenderFonts.Clone();
-        return copy;
-    }
+public sealed class PdfPowerPointExportOptions : OfficeOutputOptions {
+    /// <summary>Default for <see cref="MaxPages"/>: 100 pages.</summary>
+    public const int DefaultMaxPages = 100;
 
-    /// <summary>Blocks conversion when fidelity loss is reported.</summary>
-    public bool FailOnLoss { get; set; }
+    /// <summary>Default for <see cref="MaxEditableObjectsPerPage"/>: 5,000 objects.</summary>
+    public const int DefaultMaxEditableObjectsPerPage = 5_000;
 
-    /// <summary>Cancellation observed during page rendering and at page, slide, and table boundaries.</summary>
+    /// <summary>Default <see cref="OfficeImageExportOptions.Scale"/> of <see cref="PageImages"/>: 1.5, which renders at 144 DPI.</summary>
+    public const double DefaultPageImageScale = 1.5D;
+
+    private OfficeIMO.Pdf.PdfImageExportOptions _pageImages = CreateDefaultPageImages();
+    private OfficeIMO.Pdf.PdfLogicalTableContinuationOptions _tableContinuation = new OfficeIMO.Pdf.PdfLogicalTableContinuationOptions();
+
+    /// <summary>Cancellation observed during page rendering and at page, slide, and table boundaries. Set on the call's copy.</summary>
     internal CancellationToken CancellationToken { get; set; }
 
     /// <summary>Import strategy. Defaults to the richest safe projection available from the supplied source model.</summary>
     public PowerPointPdfImportMode Mode { get; set; } = PowerPointPdfImportMode.Auto;
 
     /// <summary>
-    /// Canonical semantic read settings. The page selection also controls visual and hybrid imports.
-    /// Null uses <see cref="OfficeIMO.Pdf.PdfLoadOptions"/>.
+    /// Semantic read settings. The page selection also controls visual and hybrid imports. Null reads with the opened
+    /// document's own load settings, including the password it was opened with.
     /// When importing an already reconstructed logical result, only its page selection is applied.
     /// </summary>
     public OfficeIMO.Pdf.PdfLoadOptions? ReadOptions { get; set; }
 
-    /// <summary>Raster resolution used by visual-page import.</summary>
-    public double Dpi { get; set; } = 144D;
+    /// <summary>
+    /// Raster settings for the rendered pages of visual and hybrid imports, including the fonts and text shaper used when the
+    /// PDF does not embed a supported font program. Defaults to <see cref="DefaultPageImageScale"/> with
+    /// <see cref="OfficeIMO.Pdf.PdfImageExportOptions.ContinueOnError"/> on, so a page that cannot be rendered becomes a
+    /// placeholder slide; turn it off to stop the import instead.
+    /// </summary>
+    /// <remarks>
+    /// The shared settings of these options (<see cref="OfficeOutputOptions.LossPolicy"/>, <see cref="OfficeOutputOptions.MaxOutputBytes"/>
+    /// and the rest) come from this object for the whole call. Pages are selected with <see cref="OfficeIMO.Pdf.PdfLoadOptions.PageSelection"/>
+    /// on <see cref="ReadOptions"/> and limited by <see cref="MaxPages"/>, so <see cref="OfficeImageExportOptions.PageSelector"/> must stay
+    /// null and <see cref="OfficeImageExportOptions.MaxOutputs"/> at its default. The format must be PNG or JPEG.
+    /// </remarks>
+    public OfficeIMO.Pdf.PdfImageExportOptions PageImages {
+        get => _pageImages;
+        set => _pageImages = value ?? throw new ArgumentNullException(nameof(value));
+    }
 
-    /// <summary>Maximum pages processed by one import.</summary>
-    public int MaxPages { get; set; } = 100;
-
-    /// <summary>Maximum output pixels for one rendered PDF page.</summary>
-    public long MaxPixelsPerPage { get; set; } = 64L * 1024L * 1024L;
-
-    /// <summary>Maximum encoded PNG bytes retained for one rendered PDF page.</summary>
-    public long MaxOutputBytesPerPage { get; set; } = 64L * 1024L * 1024L;
-
-    /// <summary>Maximum aggregate encoded PNG bytes retained by visual-page import.</summary>
-    public long MaxTotalOutputBytes { get; set; } = 256L * 1024L * 1024L;
+    /// <summary>Maximum source pages processed by one import, in every mode. Defaults to <see cref="DefaultMaxPages"/>.</summary>
+    public int MaxPages { get; set; } = DefaultMaxPages;
 
     /// <summary>Creates the visual-page profile that places one rendered PDF page image on each slide.</summary>
     public static PdfPowerPointExportOptions CreateVisualPages() => new PdfPowerPointExportOptions {
@@ -83,48 +96,29 @@ public sealed class PdfPowerPointExportOptions {
     };
 
     /// <summary>
-    /// Caller-supplied deterministic fonts used by visual and hybrid page rasterization when the
-    /// source PDF does not contain a supported embedded font program.
+    /// Maximum editable text boxes, vector shapes, images, and tables created for one source page. Defaults to
+    /// <see cref="DefaultMaxEditableObjectsPerPage"/>.
     /// </summary>
-    public OfficeIMO.Drawing.OfficeFontFaceCollection RenderFonts { get; set; } = new();
+    public int MaxEditableObjectsPerPage { get; set; } = DefaultMaxEditableObjectsPerPage;
 
-    /// <summary>Optional text shaper used by visual and hybrid page rasterization.</summary>
-    public OfficeIMO.Drawing.IOfficeTextShapingProvider? TextShapingProvider { get; set; }
-
-    /// <summary>Optional BCP 47 language hint passed to <see cref="TextShapingProvider"/>.</summary>
-    public string? TextShapingLanguage { get; set; }
-
-    /// <summary>Maximum editable text boxes, vector shapes, images, and tables created for one source page.</summary>
-    public int MaxEditableObjectsPerPage { get; set; } = 5_000;
+    /// <summary>Maximum body rows to import per detected table. Null imports all rows; a value must be positive.</summary>
+    public int? MaxRows { get; set; }
 
     /// <summary>
-    /// Maximum body rows to import per detected table. Values less than or equal to zero import all rows.
+    /// How tables split across adjacent pages are recognized and merged by the editable-table import. Defaults to the values of
+    /// <see cref="OfficeIMO.Pdf.PdfLogicalTableContinuationOptions"/>. Its <see cref="OfficeIMO.Pdf.PdfLogicalTableContinuationOptions.MaxRows"/>
+    /// must stay 0; limit rows with <see cref="MaxRows"/>.
     /// </summary>
-    public int MaxRows { get; set; }
+    public OfficeIMO.Pdf.PdfLogicalTableContinuationOptions TableContinuation {
+        get => _tableContinuation;
+        set => _tableContinuation = value ?? throw new ArgumentNullException(nameof(value));
+    }
 
-    /// <summary>When true, adjacent page-edge table segments with compatible geometry and schema are reconstructed as one logical table.</summary>
-    public bool MergePageContinuations { get; set; } = true;
+    /// <summary>Maximum body rows written to one PowerPoint slide. Null keeps all imported rows on one slide; a value must be positive.</summary>
+    public int? MaxRowsPerSlide { get; set; }
 
-    /// <summary>
-    /// When true, identical header-like body prefixes on every merged segment are treated as repeated header rows and suppressed.
-    /// </summary>
-    public bool SuppressRepeatedBodyHeaderRows { get; set; }
-
-    /// <summary>Maximum adjacent PDF table segments that may be combined into one logical table.</summary>
-    public int MaximumContinuationSegments { get; set; } = 64;
-
-    /// <summary>Maximum per-column geometry difference, in PDF points, allowed for a page continuation.</summary>
-    public double ContinuationGeometryTolerancePoints { get; set; } = 4D;
-
-    /// <summary>
-    /// Maximum body rows written to one PowerPoint slide. Values less than or equal to zero keep all imported rows on one slide.
-    /// </summary>
-    public int MaxRowsPerSlide { get; set; }
-
-    /// <summary>
-    /// Maximum columns written to one PowerPoint slide. Values less than or equal to zero keep all columns on one slide.
-    /// </summary>
-    public int MaxColumnsPerSlide { get; set; }
+    /// <summary>Maximum columns written to one PowerPoint slide. Null keeps all columns on one slide; a value must be positive.</summary>
+    public int? MaxColumnsPerSlide { get; set; }
 
     /// <summary>
     /// PowerPoint table style applied to imported tables.
@@ -180,4 +174,94 @@ public sealed class PdfPowerPointExportOptions {
     /// Slide body text written when no tables are detected.
     /// </summary>
     public string EmptyPresentationMessage { get; set; } = "No PDF tables detected.";
+
+    /// <summary>Creates an independent copy of these settings, including nested options. Never validates.</summary>
+    public PdfPowerPointExportOptions Clone() => (PdfPowerPointExportOptions)CloneCore();
+
+    /// <inheritdoc />
+    protected override OfficeOutputOptions CloneCore() {
+        var copy = new PdfPowerPointExportOptions {
+            Mode = Mode,
+            ReadOptions = ReadOptions?.Clone(),
+            PageImages = PageImages.Clone(),
+            MaxPages = MaxPages,
+            MaxEditableObjectsPerPage = MaxEditableObjectsPerPage,
+            MaxRows = MaxRows,
+            TableContinuation = CopyTableContinuation(TableContinuation, TableContinuation.MaxRows),
+            MaxRowsPerSlide = MaxRowsPerSlide,
+            MaxColumnsPerSlide = MaxColumnsPerSlide,
+            TableStyle = TableStyle,
+            IncludeSourceTitles = IncludeSourceTitles,
+            IncludeColumnHeaderRows = IncludeColumnHeaderRows,
+            BandedRows = BandedRows,
+            AlignNumericColumns = AlignNumericColumns,
+            TableLeft = TableLeft,
+            TableTop = TableTop,
+            TableWidth = TableWidth,
+            TableHeight = TableHeight,
+            EmptyPresentationTitle = EmptyPresentationTitle,
+            EmptyPresentationMessage = EmptyPresentationMessage
+        };
+        CopyOutputOptionsTo(copy);
+        return copy;
+    }
+
+    /// <inheritdoc />
+    protected override void ValidateCore() {
+        RejectCulture("PowerPoint");
+        if (Progress != null) throw new ArgumentException("PDF to PowerPoint conversion reports no progress, so Progress must stay null.", nameof(Progress));
+#pragma warning disable CA2263 // Generic Enum.IsDefined is unavailable on netstandard2.0.
+        if (!Enum.IsDefined(typeof(PowerPointPdfImportMode), Mode)) throw new ArgumentOutOfRangeException(nameof(Mode));
+#pragma warning restore CA2263
+        if (MaxPages < 1) throw new ArgumentOutOfRangeException(nameof(MaxPages), MaxPages, "The page limit must be positive.");
+        if (MaxEditableObjectsPerPage < 1) {
+            throw new ArgumentOutOfRangeException(nameof(MaxEditableObjectsPerPage), MaxEditableObjectsPerPage, "The editable object limit must be positive.");
+        }
+        if (MaxRows is < 1) throw new ArgumentOutOfRangeException(nameof(MaxRows), MaxRows, "The row limit must be positive; use null to import all rows.");
+        if (MaxRowsPerSlide is < 1) throw new ArgumentOutOfRangeException(nameof(MaxRowsPerSlide), MaxRowsPerSlide, "The per-slide row limit must be positive; use null for no limit.");
+        if (MaxColumnsPerSlide is < 1) throw new ArgumentOutOfRangeException(nameof(MaxColumnsPerSlide), MaxColumnsPerSlide, "The per-slide column limit must be positive; use null for no limit.");
+        if (EmptyPresentationTitle == null) throw new ArgumentNullException(nameof(EmptyPresentationTitle));
+        if (EmptyPresentationMessage == null) throw new ArgumentNullException(nameof(EmptyPresentationMessage));
+        if (TableContinuation.MaxRows != 0) {
+            throw new ArgumentException("Set MaxRows on PdfPowerPointExportOptions instead of TableContinuation.MaxRows.", nameof(TableContinuation));
+        }
+        OfficeIMO.Pdf.PdfLogicalTableContinuationOptions.Resolve(TableContinuation);
+        PageImages.Validate();
+        if (PageImages.Format is not (OfficeImageExportFormat.Png or OfficeImageExportFormat.Jpeg)) {
+            throw new ArgumentException("Rendered pages are placed as pictures, so the page image format must be PNG or JPEG.", nameof(PageImages));
+        }
+        if (PageImages.PageSelector != null) {
+            throw new ArgumentException("Select pages with ReadOptions.PageSelection instead of the page image selector.", nameof(PageImages));
+        }
+        if (PageImages.MaxOutputs != OfficeImageExportOptions.DefaultMaxOutputs) {
+            throw new ArgumentException("Limit the rendered pages with MaxPages instead of the page image output limit.", nameof(PageImages));
+        }
+    }
+
+    /// <summary>The copy an entry point works on: the shared settings apply to <see cref="PageImages"/> too, and the copy is validated.</summary>
+    internal static PdfPowerPointExportOptions CreateEffective(PdfPowerPointExportOptions? options) {
+        PdfPowerPointExportOptions effective = (options ?? new PdfPowerPointExportOptions()).Clone();
+        effective.CopyOutputOptionsTo(effective.PageImages);
+        effective.Validate();
+        return effective;
+    }
+
+    /// <summary>The continuation policy for one call, with this import's row limit.</summary>
+    internal OfficeIMO.Pdf.PdfLogicalTableContinuationOptions CreateTableContinuation() =>
+        CopyTableContinuation(TableContinuation, MaxRows ?? 0);
+
+    private static OfficeIMO.Pdf.PdfLogicalTableContinuationOptions CopyTableContinuation(
+        OfficeIMO.Pdf.PdfLogicalTableContinuationOptions source, int maxRows) => new OfficeIMO.Pdf.PdfLogicalTableContinuationOptions {
+        MaxRows = maxRows,
+        MergePageContinuations = source.MergePageContinuations,
+        SuppressRepeatedBodyHeaderRows = source.SuppressRepeatedBodyHeaderRows,
+        MaximumSegmentsPerTable = source.MaximumSegmentsPerTable,
+        GeometryTolerance = source.GeometryTolerance,
+        MinimumConfidence = source.MinimumConfidence
+    };
+
+    private static OfficeIMO.Pdf.PdfImageExportOptions CreateDefaultPageImages() => new OfficeIMO.Pdf.PdfImageExportOptions {
+        Scale = DefaultPageImageScale,
+        ContinueOnError = true
+    };
 }

@@ -468,7 +468,7 @@ public class PdfTableStreamExportContracts {
                 new[] { "$5%", "First" },
                 new[] { "€10%", "Second" }
             }, style: PdfTableStyles.Light())
-            .ToBytes(new PdfSaveOptions { AllowLoss = true });
+            .ToBytes(new PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
         PdfDocumentReadResult logical = PdfDocumentReadResult.Load(source);
 
         PdfExcelTableImportResult result = logical.ConvertToExcelWithEvidence(new PdfExcelExportOptions {

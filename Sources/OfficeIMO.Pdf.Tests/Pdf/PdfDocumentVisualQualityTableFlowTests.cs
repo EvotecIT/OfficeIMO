@@ -372,7 +372,7 @@ public partial class PdfDocumentVisualQualityTests {
                 new[] { "Name", "Value" },
                 new[] { "Long", "This table cell deliberately wraps so the writer has to emit more than one clipped text line." }
             }, style: style)
-            .ToBytes(options:new global::OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
+            .ToBytes(options:new global::OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
 
         string topLevelContent = string.Join("\n", GetPageContentStreams(topLevelBytes, 1));
         int topLevelClipCount = Regex.Matches(topLevelContent, " re W n\\nBT\\n[\\s\\S]{0,160}?/F").Count;
@@ -395,7 +395,7 @@ public partial class PdfDocumentVisualQualityTests {
                                     new[] { "Name", "Value" },
                                     new[] { "Long", "Column-local table cells also get clipped to the cell content rectangle." }
                                 }, style: style))))))
-            .ToBytes(options:new global::OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
+            .ToBytes(options:new global::OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
 
         string rowColumnContent = string.Join("\n", GetPageContentStreams(rowColumnBytes, 1));
         int rowColumnClipCount = Regex.Matches(rowColumnContent, " re W n\\nBT\\n[\\s\\S]{0,160}?/F").Count;

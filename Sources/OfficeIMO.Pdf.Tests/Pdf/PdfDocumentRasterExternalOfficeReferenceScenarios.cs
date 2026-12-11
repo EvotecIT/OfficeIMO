@@ -341,7 +341,7 @@ public partial class PdfDocumentRasterVisualBaselineTests {
                             titleColor: OfficeColor.FromRgb(26, 31, 43)),
                         ChartLayout = new OfficeChartLayout(maximumCategoryAxisLabels: 4)
                     };
-                    File.WriteAllBytes(outputPath, (presentation.ToPdf(options)).ToBytes(options:new global::OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
+                    File.WriteAllBytes(outputPath, (presentation.ToPdf(options)).ToBytes(options:new global::OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
                 }
                 break;
             default:

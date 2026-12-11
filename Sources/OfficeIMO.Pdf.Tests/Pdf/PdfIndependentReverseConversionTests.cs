@@ -61,7 +61,7 @@ public sealed class PdfIndependentReverseConversionTests {
         for (int row = 0; row < fixture.Table.Length; row++) Assert.Equal(fixture.Table[row], table.Rows[row]);
 
         // The independently authored labels establish the first row as headers.
-        var options = new PdfExcelExportOptions { UseFirstRowAsHeader = true };
+        var options = new PdfExcelExportOptions { HeaderRow = PdfExcelHeaderRow.FirstRow };
         if (route == "xlsx") AssertExcelCells(source, fixture.Table, options);
         else AssertOdsCells(source, fixture.Table, options);
     }

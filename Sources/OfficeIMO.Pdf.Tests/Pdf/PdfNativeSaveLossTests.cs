@@ -37,7 +37,7 @@ public sealed class PdfNativeSaveLossTests {
                 Assert.True(Assert.IsType<OfficeConversionReport>(error.Report).HasLoss);
                 Assert.Equal(original, File.ReadAllBytes(path)); Assert.Equal(original, destination.ToArray());
             }
-            var accepted = new PdfSaveOptions { AllowLoss = true, Encryption = options.Encryption };
+            var accepted = new PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report, Encryption = options.Encryption };
             if (fileOutput) {
                 if (asynchronous) await document.SaveAsync(path, accepted);
                 else document.Save(path, accepted);
