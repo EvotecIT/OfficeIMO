@@ -84,7 +84,15 @@ internal static class OdfEnhancedGeometry {
         for (int axis = (int)Math.Floor(angle / (Math.PI / 2)) + 1; angle < finish; axis++) {
             double next = Math.Min(finish, axis * (Math.PI / 2));
             if (next <= angle) continue;
-            foreach (var command in OfficeGeometry.CreateEllipticalArcCubicBezierCommands(PointAt(angle), rx, ry, angle, next - angle)) {
+            var commands = OfficeGeometry.CreateEllipticalArcCubicBezierCommands(PointAt(angle), rx, ry, angle, next - angle);
+            if (commands.Count == 0) {
+                // A sweep below the curve tolerance still moves the pen.
+                var endpoint = PointAt(next);
+                yield return new Token('L', 0);
+                yield return new Token('\0', Snap(endpoint.X, x - rx, x + rx));
+                yield return new Token('\0', Snap(endpoint.Y, y - ry, y + ry));
+            }
+            foreach (var command in commands) {
                 yield return new Token('C', 0);
                 foreach (var control in new[] { command.ControlPoint1, command.ControlPoint2, command.Point }) {
                     yield return new Token('\0', Snap(control.X, x - rx, x + rx));

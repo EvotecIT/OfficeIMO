@@ -5,6 +5,18 @@ using Xunit;
 namespace OfficeIMO.OpenDocument.Tests;
 
 public sealed class OpenDocumentOdgEnhancedGeometryTests {
+    [Fact]
+    public void TinyAngleEllipseKeepsItsEndpoint() {
+        var document = OdgDocument.Create();
+        var page = document.AddPage();
+        var shape = Custom(page, "M0 50 T100 50 100 50 0 0.00000001 N", new OdfViewBox(0, 0, 200, 100));
+        shape.Bounds = new OdfRect(P(10), P(20), P(200), P(100));
+        var drawing = page.ToDrawing(OdfConversionLossPolicy.ThrowOnSkippedOrUnsupported).Value;
+        var endpoint = Assert.Single(drawing.Elements.OfType<OfficeDrawingShape>()).Shape.PathCommands.Last().Point;
+        Assert.Equal(200, endpoint.X, 8);
+        Assert.Equal(50.00000001745329, endpoint.Y, 9);
+    }
+
     [Theory]
     [InlineData("U100 50 100 50 270 90 N", 100, 0)]
     [InlineData("M0 50 T100 50 100 50 270 90 N", 0, 50)]
