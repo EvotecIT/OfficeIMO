@@ -53,8 +53,8 @@ public class PdfSectionTableOfContentsTests {
     public void TableOfContents_RespectsHierarchyAndCustomPageFormatting() {
         byte[] bytes = PdfDocument.Create()
             .TableOfContents(new PdfTableOfContentsOptions {
-                MinimumLevel = 2,
-                MaximumLevel = 2,
+                MinLevel = 2,
+                MaxLevel = 2,
                 PageNumberFormatter = page => "p" + page
             })
             .Section("Excluded", _ => { }, new PdfSectionOptions { Level = 1, StartOnNewPage = true })

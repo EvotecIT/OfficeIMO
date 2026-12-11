@@ -464,7 +464,7 @@ internal static partial class PdfRedactionApplier {
         PdfReadLimits limits,
         bool hasEffectiveOutputIntentColorTransform,
         ref int nextObjectNumber) {
-        if (!TryGetSimpleWritableImage(imageStream, objects, options.MaximumDecodedImageBytes, out int width, out int height, out int components, out ImageSampleRewriteEncoder imageEncoder, out ImageSoftMaskRewriteTarget softMask)) {
+        if (!TryGetSimpleWritableImage(imageStream, objects, options.MaxDecodedImageBytes, out int width, out int height, out int components, out ImageSampleRewriteEncoder imageEncoder, out ImageSoftMaskRewriteTarget softMask)) {
             if (hasEffectiveOutputIntentColorTransform &&
                 ResourceResolver.HasIccBasedImageColorSpace(imageStream.Dictionary, resources, objects)) {
                 return false;
@@ -473,13 +473,13 @@ internal static partial class PdfRedactionApplier {
         }
 
         long expectedLengthLong = (long)width * height * components;
-        if (expectedLengthLong <= 0 || expectedLengthLong > options.MaximumDecodedImageBytes || expectedLengthLong > int.MaxValue) {
+        if (expectedLengthLong <= 0 || expectedLengthLong > options.MaxDecodedImageBytes || expectedLengthLong > int.MaxValue) {
             return false;
         }
 
         if (!StreamDecoder.TryDecode(
             imageStream,
-            options.MaximumDecodedImageBytes,
+            options.MaxDecodedImageBytes,
             out byte[] pixels,
             objects)) {
             return false;
@@ -518,7 +518,7 @@ internal static partial class PdfRedactionApplier {
         PdfDictionary dictionary = CleanStreamDictionary(imageStream.Dictionary);
         dictionary.Items["Filter"] = new PdfName("FlateDecode");
         if (softMask.HasMask &&
-            TryRewriteSoftMaskPixels(objects, softMask, target.Match.Area, transform, x0, y0, x1, y1, options.MaximumDecodedImageBytes, ref nextObjectNumber, out PdfReference rewrittenSoftMaskReference)) {
+            TryRewriteSoftMaskPixels(objects, softMask, target.Match.Area, transform, x0, y0, x1, y1, options.MaxDecodedImageBytes, ref nextObjectNumber, out PdfReference rewrittenSoftMaskReference)) {
             dictionary.Items["SMask"] = rewrittenSoftMaskReference;
         } else if (softMask.HasMask) {
             return false;
@@ -548,7 +548,7 @@ internal static partial class PdfRedactionApplier {
             imageStream,
             objects,
             resources: resources,
-            maxDecodedStreamBytes: options.MaximumDecodedImageBytes,
+            maxDecodedStreamBytes: options.MaxDecodedImageBytes,
             maxImageReferenceSteps: limits.MaxImageReferenceSteps);
         if (!TryDecodeRedactionRaster(extracted, imageStream, objects, options, out int width, out int height, out byte[] rgba) ||
             !TryGetRedactionPixelBounds(target.Match.Area, transform, width, height, out int x0, out int y0, out int x1, out int y1)) {
@@ -626,7 +626,7 @@ internal static partial class PdfRedactionApplier {
         height = extracted.Height;
         rgba = Array.Empty<byte>();
         long expectedLength = (long)width * height * 4;
-        if (width <= 0 || height <= 0 || expectedLength > options.MaximumDecodedImageBytes || expectedLength > int.MaxValue) {
+        if (width <= 0 || height <= 0 || expectedLength > options.MaxDecodedImageBytes || expectedLength > int.MaxValue) {
             return false;
         }
 
@@ -650,7 +650,7 @@ internal static partial class PdfRedactionApplier {
         if (width != extracted.Width ||
             height != extracted.Height ||
             (long)width * height * 4 != rgba.Length ||
-            rgba.Length > options.MaximumDecodedImageBytes) {
+            rgba.Length > options.MaxDecodedImageBytes) {
             rgba = Array.Empty<byte>();
             return false;
         }

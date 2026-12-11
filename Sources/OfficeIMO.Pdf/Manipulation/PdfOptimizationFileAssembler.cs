@@ -14,7 +14,7 @@ internal static class PdfOptimizationFileAssembler {
         using var output = new MemoryStream();
         using (var boundedOutput = new PdfBoundedWriteStream(
             output,
-            options.MaximumOutputBytes,
+            options.MaxOutputBytes,
             OutputLimitMessage)) {
             if (!options.UseObjectStreams && options.XrefFormat == PdfOptimizationXrefFormat.ClassicTable) {
                 using var objects = new PdfObjectStore();
@@ -48,7 +48,7 @@ internal static class PdfOptimizationFileAssembler {
         for (int i = 0; i < packs.Count; i++) packs[i].ObjectNumber = baseCount + i + 1;
         int xrefObjectNumber = baseCount + packs.Count + 1;
         int size = xrefObjectNumber + 1;
-        EnsureTemporaryBufferWithinTotalLimit(checked((long)size * 13L), options.MaximumOutputBytes);
+        EnsureTemporaryBufferWithinTotalLimit(checked((long)size * 13L), options.MaxOutputBytes);
         var types = new byte[size]; var field2 = new long[size]; var field3 = new int[size];
         field3[0] = 65535;
         foreach (ObjectStreamPack pack in packs) for (int i = 0; i < pack.ObjectIds.Count; i++) { int id = pack.ObjectIds[i]; types[id] = 2; field2[id] = pack.ObjectNumber; field3[id] = i; }
@@ -66,7 +66,7 @@ internal static class PdfOptimizationFileAssembler {
             WriteObjectStream(output, pack, bodies, options);
         }
         long xrefOffset = output.Position; types[xrefObjectNumber] = 1; field2[xrefObjectNumber] = xrefOffset;
-        EnsureTemporaryBufferWithinRemainingLimit(output, checked((long)types.Length * 13L), options.MaximumOutputBytes);
+        EnsureTemporaryBufferWithinRemainingLimit(output, checked((long)types.Length * 13L), options.MaxOutputBytes);
         int xrefLength = checked(types.Length * 13);
         string xrefDictionary = "<< /Type /XRef /Size " + size.ToString(CultureInfo.InvariantCulture) + " /W [1 8 4] /Root " + PdfSyntaxEscaper.IndirectReference(catalogId) + (infoId > 0 ? " /Info " + PdfSyntaxEscaper.IndirectReference(infoId) : string.Empty) + trailerIdEntry + " /Length " + xrefLength.ToString(CultureInfo.InvariantCulture) + " >>";
         WriteXrefStream(output, xrefObjectNumber, xrefDictionary, types, field2, field3, options.CancellationToken);
@@ -90,7 +90,7 @@ internal static class PdfOptimizationFileAssembler {
         IReadOnlyList<byte[]> bodies,
         PdfOptimizationOptions options) {
         byte[] header = BuildObjectStreamHeader(pack, bodies, options.CancellationToken);
-        long? maximumCompressedBytes = GetRemainingOutputBytes(output, options.MaximumOutputBytes);
+        long? maximumCompressedBytes = GetRemainingOutputBytes(output, options.MaxOutputBytes);
         using MemoryStream compressed = CompressObjectStreamContent(
             pack,
             bodies,

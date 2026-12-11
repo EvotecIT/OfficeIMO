@@ -20,7 +20,6 @@ OfficeIMO.Csv.CsvSaveOptions
 OfficeIMO.Data.Conversions.DataConversionOptions
 OfficeIMO.Data.Parquet.ParquetWriteOptions
 OfficeIMO.DjVu.DjVuRenderOptions
-OfficeIMO.DjVu.Pdf.DjVuPdfExportOptions
 OfficeIMO.DocBook.DocBookConversionOptions
 OfficeIMO.DocBook.DocBookSaveOptions
 OfficeIMO.Email.ContentLineWriterOptions
@@ -75,7 +74,6 @@ OfficeIMO.OneNote.Html.OneNoteVisualHtmlExportOptions
 OfficeIMO.OneNote.Markdown.OneNoteMarkdownExportOptions
 OfficeIMO.OneNote.OneNoteSaveOptions
 OfficeIMO.OpenDocument.OdfSaveOptions
-OfficeIMO.OpenDocument.Odg.Pdf.OdgPdfExportOptions
 OfficeIMO.OpenDocument.Odp.Pdf.OdpPdfExportOptions
 OfficeIMO.OpenDocument.Odp.Pdf.PdfOdpExportOptions
 OfficeIMO.OpenDocument.Ods.Pdf.OdsPdfExportOptions
@@ -94,13 +92,11 @@ OfficeIMO.PowerPoint.IWork.KeynotePowerPointExportOptions
 OfficeIMO.PowerPoint.OpenDocument.PowerPointOpenDocumentConversionOptions
 OfficeIMO.PowerPoint.PowerPointSaveOptions
 OfficeIMO.Project.ProjectSaveOptions
-OfficeIMO.Publisher.Pdf.PublisherPdfExportOptions
 OfficeIMO.Publisher.PublisherSaveOptions
 OfficeIMO.Rtf.Markdown.MarkdownRtfExportOptions
 OfficeIMO.Rtf.Markdown.RtfMarkdownExportOptions
 OfficeIMO.Rtf.RtfSaveOptions
 OfficeIMO.Toml.TomlWriterOptions
-OfficeIMO.Visio.Pdf.VisioPdfExportOptions
 OfficeIMO.Word.GoogleDocs.GoogleDocsSaveOptions
 OfficeIMO.Word.Html.HtmlWordExportOptions
 OfficeIMO.Word.Html.WordHtmlExportOptions
@@ -113,6 +109,5 @@ OfficeIMO.Word.Rtf.WordRtfExportOptions
 OfficeIMO.Word.WordSaveOptions
 OfficeIMO.Word.WordWriterOptions
 OfficeIMO.Workflows.BookOnixExportOptions
-OfficeIMO.Xps.XpsPdfExportOptions
 OfficeIMO.Yaml.YamlSaveOptions
 OfficeIMO.Yaml.YamlWriterOptions

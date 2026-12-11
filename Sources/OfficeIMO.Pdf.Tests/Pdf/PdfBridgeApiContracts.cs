@@ -36,7 +36,7 @@ public sealed class PdfBridgeApiContracts {
             document.ToPowerPoint(new PdfPowerPointExportOptions { ReadOptions = readOptions }));
         using var stream = new MemoryStream(pdf, writable: false);
         ReaderAdmissionLimitException error = Assert.Throws<ReaderAdmissionLimitException>(() =>
-            PdfReaderAdapter.ReadDocument(stream, pdfOptions: new ReaderPdfOptions { ReadOptions = readOptions }));
+            PdfReaderAdapter.ReadDocument(stream, pdfOptions: new ReaderPdfOptions { LoadOptions = readOptions }));
         Assert.Equal(PdfReadLimitKind.Pages, Assert.IsType<PdfReadLimitException>(error.InnerException).Kind);
         Assert.Equal(1, error.Maximum); Assert.Equal(2, error.Actual);
     }

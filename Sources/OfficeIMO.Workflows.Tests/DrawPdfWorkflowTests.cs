@@ -94,12 +94,12 @@ public sealed class DrawPdfWorkflowTests {
     [Fact]
     public void DrawSettingsSnapshotAndMixedBatchSelectionStayRouteSpecific() {
         var settings = new OfficeConversionOptions {
-            RouteOptions = new OfficeWorkflowRouteOptions { Draw = new OdgPdfExportOptions { ForPrint = false, MaximumPages = 3 } }
+            RouteOptions = new OfficeWorkflowRouteOptions { Draw = new OdgPdfExportOptions { ForPrint = false, PdfOptions = new PdfCreateOptions { MaxGeneratedPages = 3 } } }
         };
         OfficeConversionOptions copy = settings.ForRoute("odg-pdf");
         var native = Assert.IsType<OfficeWorkflowRouteOptions>(settings.RouteOptions).Draw!;
         var copied = Assert.IsType<OfficeWorkflowRouteOptions>(copy.RouteOptions).Draw!;
-        native.MaximumPages = 50; Assert.Equal(3, copied.MaximumPages);
+        native.PdfOptions.MaxGeneratedPages = 50; Assert.Equal(3, copied.PdfOptions.MaxGeneratedPages);
         Assert.Null(settings.ForRoute("txt-pdf").RouteOptions);
     }
 
@@ -124,7 +124,7 @@ public sealed class DrawPdfWorkflowTests {
                 ConversionRouteId = "odg-pdf",
                 FileConflict = OfficeFileConflictPolicy.Replace,
                 ConversionOptions = new OfficeConversionOptions {
-                    RouteOptions = new OfficeWorkflowRouteOptions { Draw = new() { LossPolicy = OdfConversionLossPolicy.ThrowOnSkippedOrUnsupported } }
+                    RouteOptions = new OfficeWorkflowRouteOptions { Draw = new() { LossPolicy = OfficeLossPolicy.Fail } }
                 }
             });
             Assert.False(result.Succeeded);
@@ -153,7 +153,7 @@ public sealed class DrawPdfWorkflowTests {
                 ConversionRouteId = "odg-pdf",
                 Limits = new OfficeOperationLimits { MaximumOutputBytes = pageLimit ? 1024 * 1024 : 64 },
                 ConversionOptions = new OfficeConversionOptions {
-                    RouteOptions = new OfficeWorkflowRouteOptions { Draw = new() { MaximumPages = pageLimit ? 1 : 2 } }
+                    RouteOptions = new OfficeWorkflowRouteOptions { Draw = new() { PdfOptions = new PdfCreateOptions { MaxGeneratedPages = pageLimit ? 1 : 2 } } }
                 }
             });
             Assert.False(result.Succeeded);

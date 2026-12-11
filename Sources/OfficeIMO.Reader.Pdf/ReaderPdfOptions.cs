@@ -6,12 +6,19 @@ namespace OfficeIMO.Reader.Pdf;
 /// Options for PDF ingestion through the OfficeIMO.Reader adapter.
 /// </summary>
 public sealed class ReaderPdfOptions {
-    /// <summary>Optional password used locally to open an encrypted PDF. It is not included in extracted content or metadata.</summary>
-    public string? Password { get; set; }
+    private PdfLoadOptions _loadOptions = new PdfLoadOptions();
 
-    /// <summary>Full canonical parser, security and stream budgets. Registration and each read snapshot these settings.
-    /// ReaderOptions.MaxInputBytes further restricts the input limit; Password overrides this password when non-null.</summary>
-    public PdfLoadOptions? LoadOptions { get; set; }
+    /// <summary>
+    /// Settings for opening and reading the PDF: password, parser, security and stream budgets, page selection and semantic
+    /// read switches. Registration and each read snapshot these settings. ReaderOptions.MaxInputBytes further restricts the
+    /// input limit, and a non-null ReaderOptions.OpenPassword replaces <see cref="PdfLoadOptions.Password"/>. The password is
+    /// used locally and is not included in extracted content or metadata. When the adapter receives an already reconstructed
+    /// PDF result, only the page selection is applied.
+    /// </summary>
+    public PdfLoadOptions LoadOptions {
+        get => _loadOptions;
+        set => _loadOptions = value ?? throw new ArgumentNullException(nameof(value));
+    }
 
     /// <summary>
     /// Creates the default PDF reader profile with page-level chunks and wrapper-friendly Markdown.
@@ -36,12 +43,6 @@ public sealed class ReaderPdfOptions {
         options.IncludeMixedPageOcrCandidates = true;
         return options;
     }
-
-    /// <summary>
-    /// Canonical semantic read settings. Null uses <see cref="PdfLoadOptions"/>.
-    /// When the adapter receives an already reconstructed PDF result, only its page selection is applied.
-    /// </summary>
-    public PdfLoadOptions? ReadOptions { get; set; }
 
     /// <summary>
     /// Markdown rendering options used for page chunk content.
@@ -78,7 +79,7 @@ public sealed class ReaderPdfOptions {
     /// Minimum combined visible image area as a fraction of page area for mixed-page OCR candidates.
     /// Defaults to 0.25. Zero considers any visible raster content; values must be finite and between zero and one.
     /// </summary>
-    public double MinimumMixedPageImageAreaRatio { get; set; } = 0.25D;
+    public double MinMixedPageImageAreaRatio { get; set; } = 0.25D;
 
     /// <summary>
     /// Reads embedded files and portfolio items through the active Reader's handlers as nested documents, sharing the
@@ -89,25 +90,28 @@ public sealed class ReaderPdfOptions {
     public bool IncludeAttachmentContent { get; set; } = true;
 
     /// <summary>
-    /// Creates a defensive copy for handler registration reuse.
+    /// Creates an independent copy for handler registration reuse. Never validates.
     /// </summary>
     public ReaderPdfOptions Clone() {
-        if (double.IsNaN(MinimumMixedPageImageAreaRatio) || double.IsInfinity(MinimumMixedPageImageAreaRatio)
-            || MinimumMixedPageImageAreaRatio < 0 || MinimumMixedPageImageAreaRatio > 1)
-            throw new ArgumentOutOfRangeException(nameof(MinimumMixedPageImageAreaRatio));
         return new ReaderPdfOptions {
-            Password = Password,
-            LoadOptions = LoadOptions?.Clone(),
-            ReadOptions = ReadOptions?.Clone(),
+            LoadOptions = LoadOptions.Clone(),
             MarkdownOptions = CloneMarkdownOptions(MarkdownOptions),
             IncludeParagraphContinuationMetadata = IncludeParagraphContinuationMetadata,
             ParagraphContinuationOptions = CloneParagraphContinuationOptions(ParagraphContinuationOptions),
             ChunkByPage = ChunkByPage,
             AllowPartialPageResults = AllowPartialPageResults,
             IncludeMixedPageOcrCandidates = IncludeMixedPageOcrCandidates,
-            MinimumMixedPageImageAreaRatio = MinimumMixedPageImageAreaRatio,
+            MinMixedPageImageAreaRatio = MinMixedPageImageAreaRatio,
             IncludeAttachmentContent = IncludeAttachmentContent
         };
+    }
+
+    /// <summary>The copy a registration or read works on, after checking every setting.</summary>
+    internal ReaderPdfOptions Snapshot() {
+        if (double.IsNaN(MinMixedPageImageAreaRatio) || double.IsInfinity(MinMixedPageImageAreaRatio)
+            || MinMixedPageImageAreaRatio < 0 || MinMixedPageImageAreaRatio > 1)
+            throw new ArgumentOutOfRangeException(nameof(MinMixedPageImageAreaRatio));
+        return Clone();
     }
 
     internal static PdfLogicalParagraphContinuationOptions? CloneParagraphContinuationOptions(PdfLogicalParagraphContinuationOptions? options) {
@@ -116,9 +120,9 @@ public sealed class ReaderPdfOptions {
         return new PdfLogicalParagraphContinuationOptions {
             MergePageContinuations = options.MergePageContinuations,
             RejoinSoftHyphens = options.RejoinSoftHyphens,
-            MaximumSegmentsPerParagraph = options.MaximumSegmentsPerParagraph,
+            MaxSegmentsPerParagraph = options.MaxSegmentsPerParagraph,
             GeometryTolerance = options.GeometryTolerance,
-            MinimumConfidence = options.MinimumConfidence
+            MinConfidence = options.MinConfidence
         };
     }
 

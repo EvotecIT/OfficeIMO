@@ -76,7 +76,7 @@ internal static class OfficeImoPdfGenerator {
             }
         }), options).Meta(title: scenario.Name);
 
-        return document.ToBytes(new PdfSaveOptions { AllowLoss = true });
+        return document.ToBytes(new PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
     }
 
     internal static byte[] GenerateHtml(string html, PdfEmbeddedFontFamily? fontFamily = null) {

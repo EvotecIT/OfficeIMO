@@ -236,7 +236,7 @@ public class PdfAdapterSecurityComplianceTests {
         } }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }),
         "visio" => Serialize(CreateVisio(route).ToPdf(new VisioPdfExportOptions {
             Mode = VisioPdfProjectionMode.SemanticReport,
-            ProjectionOptions = new PdfCore.PdfProjectionOptions { PdfOptions = pdfOptions }
+            PdfOptions = pdfOptions
         })),
         _ => throw new ArgumentOutOfRangeException(nameof(route))
     };

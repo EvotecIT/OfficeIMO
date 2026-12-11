@@ -69,4 +69,36 @@ internal static partial class PdfConversionEvidence {
             throw OutputFailure(conversion, source, error);
         }
     }
+
+    internal static PdfDocument CompleteModel(PdfDocumentConversionResult conversion, string source, OfficeOutputOptions options,
+        Stopwatch timer, CancellationToken token, out OfficeConversionReport report) =>
+        CompleteModel(conversion, source, options.LossPolicy == OfficeLossPolicy.Fail, timer, token, out report);
+
+    // The report-returning saves of converters whose public result is an OfficeConversionReport.
+    internal static OfficeConversionReport SaveReport(PdfDocumentConversionResult conversion, string source, string path,
+        OfficeOutputOptions options, Stopwatch timer, CancellationToken token) {
+        using PdfDocument model = conversion.Value;
+        return ToReport(source, SaveToPath(conversion, source, path, options, timer, token), timer);
+    }
+
+    internal static async Task<OfficeConversionReport> SaveReportAsync(PdfDocumentConversionResult conversion, string source, string path,
+        OfficeOutputOptions options, Stopwatch timer, CancellationToken token) {
+        using PdfDocument model = conversion.Value;
+        return ToReport(source, await SaveToPathAsync(conversion, source, path, options, timer, token).ConfigureAwait(false), timer);
+    }
+
+    internal static OfficeConversionReport SaveReport(PdfDocumentConversionResult conversion, string source, Stream stream,
+        OfficeOutputOptions options, Stopwatch timer, CancellationToken token) {
+        using PdfDocument model = conversion.Value;
+        return ToReport(source, SaveToStream(conversion, source, stream, options, timer, token), timer);
+    }
+
+    internal static async Task<OfficeConversionReport> SaveReportAsync(PdfDocumentConversionResult conversion, string source, Stream stream,
+        OfficeOutputOptions options, Stopwatch timer, CancellationToken token) {
+        using PdfDocument model = conversion.Value;
+        return ToReport(source, await SaveToStreamAsync(conversion, source, stream, options, timer, token).ConfigureAwait(false), timer);
+    }
+
+    private static OfficeConversionReport ToReport(string source, PdfSaveResult saved, Stopwatch timer) =>
+        CreateReport(source, saved.ConversionReports, saved.OutputPath, timer.Elapsed, saved.Pipeline.Output?.PageCount ?? 0);
 }

@@ -621,7 +621,7 @@ public partial class PdfDocumentReadResultTests {
 
     [Fact]
     public void ToMarkdown_ListsAContentsEntryLinkToAnotherFileOnce() {
-        PdfDocument document = PdfDocument.Create().TableOfContents(new PdfTableOfContentsOptions { MaximumLevel = 1 });
+        PdfDocument document = PdfDocument.Create().TableOfContents(new PdfTableOfContentsOptions { MaxLevel = 1 });
         foreach (string title in new[] { "Overview", "Methods", "Results" }) {
             document.Section(title, section => section.Paragraph(title + " body."), new PdfSectionOptions { StartOnNewPage = true });
         }

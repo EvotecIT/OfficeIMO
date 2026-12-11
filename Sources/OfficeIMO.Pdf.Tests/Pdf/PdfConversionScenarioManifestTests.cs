@@ -1318,7 +1318,7 @@ public sealed class PdfConversionScenarioManifestTests {
             new MemoryStream(pdf, writable: false),
             sourceName: "pdf-reader-hostile-table-corpus.pdf",
             pdfOptions: new ReaderPdfOptions {
-                ReadOptions = new PdfCore.PdfLoadOptions {
+                LoadOptions = new PdfCore.PdfLoadOptions {
                     LayoutOptions = new PdfCore.PdfTextLayoutOptions {
                         ForceSingleColumn = true
                     }

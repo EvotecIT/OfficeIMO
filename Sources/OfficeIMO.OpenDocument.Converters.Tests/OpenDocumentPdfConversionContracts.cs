@@ -17,7 +17,7 @@ public sealed class OpenDocumentPdfConversionContracts {
         source.AddTrackedParagraphInsertion("Tracked source", "Reviewer");
 
         using PdfDocument pdf = source.ToPdf(null, out OfficeConversionReport report);
-        byte[] bytes = pdf.ToBytes(new PdfSaveOptions { AllowLoss = true });
+        byte[] bytes = pdf.ToBytes(new PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
 
         Assert.Equal("%PDF", Encoding.ASCII.GetString(bytes, 0, 4));
         Assert.Contains("Direct ODT PDF", PdfDocument.Load(new System.IO.MemoryStream(bytes)).ExtractText(), StringComparison.Ordinal);
@@ -39,7 +39,7 @@ public sealed class OpenDocumentPdfConversionContracts {
         source.AddSheet("Revenue").Cell(0, 0).Text("Quarter total");
 
         using PdfDocument pdf = source.ToPdf(null, out OfficeConversionReport report);
-        byte[] bytes = pdf.ToBytes(new PdfSaveOptions { AllowLoss = true });
+        byte[] bytes = pdf.ToBytes(new PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
         string text = PdfDocument.Load(new System.IO.MemoryStream(bytes)).ExtractText();
 
         Assert.Equal("%PDF", Encoding.ASCII.GetString(bytes, 0, 4));
@@ -57,7 +57,7 @@ public sealed class OpenDocumentPdfConversionContracts {
         slide.AddFadeInAnimation(animated, TimeSpan.FromSeconds(1));
 
         using PdfDocument pdf = source.ToPdf(null, out OfficeConversionReport report);
-        byte[] bytes = pdf.ToBytes(new PdfSaveOptions { AllowLoss = true });
+        byte[] bytes = pdf.ToBytes(new PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
         string text = PdfDocument.Load(new System.IO.MemoryStream(bytes)).ExtractText();
 
         Assert.Equal("%PDF", Encoding.ASCII.GetString(bytes, 0, 4));

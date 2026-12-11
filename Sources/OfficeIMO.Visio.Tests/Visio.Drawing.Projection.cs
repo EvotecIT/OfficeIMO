@@ -74,14 +74,12 @@ public sealed class VisioDrawingProjectionTests {
     }
 
     [Fact]
-    public void StencilProjectionRequiresExplicitInstantiationAndModeSettingsCannotBeSilentlyIgnored() {
+    public void StencilProjectionRequiresExplicitInstantiationAndUndefinedModesAreRejected() {
         VisioDocument stencil = VisioDocument.Create(VisioPackageType.Stencil);
         stencil.RegisterMaster("Box", new VisioShape("master", OfficeLength.Inches(1), OfficeLength.Inches(1), OfficeLength.Inches(1), OfficeLength.Inches(1), "Reusable"));
         Assert.Throws<InvalidOperationException>(() => stencil.ToDrawings());
         Assert.Throws<InvalidOperationException>(() => stencil.ToPdf(DiagramOptions()).ToBytes());
         VisioDocument drawing = VisioDocument.Create(); drawing.AddPage("Page");
-        Assert.Throws<ArgumentException>(() => drawing.ToPdf(new VisioPdfExportOptions { Mode = VisioPdfProjectionMode.SemanticReport, DrawingOptions = new VisioDrawingOptions() }, out _));
-        Assert.Throws<ArgumentException>(() => drawing.ToPdf(new VisioPdfExportOptions { Mode = VisioPdfProjectionMode.DiagramPages, ProjectionOptions = new PdfProjectionOptions() }, out _));
         Assert.Throws<ArgumentOutOfRangeException>(() => drawing.ToPdf(new VisioPdfExportOptions { Mode = (VisioPdfProjectionMode)100 }, out _));
     }
 
@@ -94,12 +92,12 @@ public sealed class VisioDrawingProjectionTests {
             Assert.Contains(resultReport.Diagnostics, diagnostic => diagnostic.Code == "VISIO_DRAWING_METADATA" && diagnostic.LossKind == OfficeConversionLossKind.Omission && diagnostic.Location!.StartsWith("page:1:Page:shape:"));
         }
         byte[] sentinel = { 1, 2, 3 }; using var destination = new MemoryStream(); destination.Write(sentinel, 0, sentinel.Length);
-        options.FailOnLoss = true;
+        options.LossPolicy = OfficeLossPolicy.Fail;
         var failure = Assert.Throws<OfficeConversionException>(() => document.SaveAsPdf(destination, options));
         Assert.Contains(failure.Report.Diagnostics, diagnostic => diagnostic.Code == "VISIO_DRAWING_METADATA");
         Assert.Equal(sentinel, destination.ToArray());
-        Assert.Throws<OfficeConversionException>(() => document.ToPdf(new VisioPdfExportOptions {
-            Mode = VisioPdfProjectionMode.DiagramPages, DrawingOptions = new VisioDrawingOptions { FailOnLoss = true }
+        Assert.Throws<ArgumentException>(() => document.ToPdf(new VisioPdfExportOptions {
+            DrawingOptions = new VisioDrawingOptions { FailOnLoss = true }
         }, out _));
     }
 

@@ -163,8 +163,7 @@ internal sealed partial class OfficeWorkflowRenderingOptions {
             throw new ArgumentException("CHM settings require a compiled-help conversion route.");
         if (copy.DjVu?.OcrEngine != null)
             throw new ArgumentException("Use the native asynchronous DjVu converter or the explicit OCR workflow for OCR engines.");
-        if (copy.Visio != null && (copy.Visio.Mode != VisioPdfProjectionMode.DiagramPages ||
-            copy.Visio.VisioOptions != null || copy.Visio.ProjectionOptions != null))
+        if (copy.Visio != null && copy.Visio.Mode != VisioPdfProjectionMode.DiagramPages)
             throw new ArgumentException("Visio workflow conversion requires DiagramPages settings.");
         if (copy.Html?.ResourceResolver != null)
             throw new ArgumentException("Workflow HTML resources use the scoped source resolver. Use the native HTML adapter for runtime custom resolvers.");
