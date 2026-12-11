@@ -232,7 +232,7 @@ using (ArchiveWriter writer = ArchiveWriter.Create("report.cab", ArchiveFormat.C
 }
 ```
 
-The CAB writer creates one self-contained CAB with one folder. MSZIP is the default. Pass `new CabArchiveWriterOptions { Compression = ArchiveCompression.Lzx }` as the third argument to `ArchiveWriter.Create` for LZX. The encoder uses a 32 KiB window, searches within each frame and stores blocks uncompressed when that takes fewer bytes. Set `OFFICEIMO_CABEXTRACT_TOOL` to the path of `cabextract` to run the independent extraction test in `OfficeIMO.Archives.Tests`.
+The CAB writer creates one self-contained CAB with one folder. MSZIP is the default. Pass `new ArchiveWriterOptions { CabCompression = ArchiveCompression.Lzx }` as the third argument to `ArchiveWriter.Create` for LZX. The encoder uses a 32 KiB window, searches within each frame and stores blocks uncompressed when that takes fewer bytes. Set `OFFICEIMO_CABEXTRACT_TOOL` to the path of `cabextract` to run the independent extraction test in `OfficeIMO.Archives.Tests`.
 
 In PSWriteOffice, run `Compress-OfficeArchive -Path ./reports -DestinationPath ./reports.cab -CabCompression Lzx` and `Expand-OfficeArchive -LiteralPath ./reports.cab -Destination ./restored`.
 

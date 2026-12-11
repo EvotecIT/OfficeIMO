@@ -6,15 +6,7 @@ namespace OfficeIMO.Archives;
 
 /// <summary>Settings for a single cabinet. CAB stores DOS timestamps with two-second precision.
 /// Unix execute permissions cannot be carried by this writer.</summary>
-public sealed class CabArchiveWriterOptions : ArchiveWriterOptions {
-    private ArchiveCompression _compression = ArchiveCompression.MsZip;
-
-    /// <summary>Folder compression. Defaults to MSZIP.</summary>
-    public ArchiveCompression Compression {
-        get => _compression;
-        set => _compression = value is ArchiveCompression.MsZip or ArchiveCompression.Lzx
-            ? value : throw new ArgumentOutOfRangeException(nameof(value));
-    }
+internal sealed class CabArchiveWriterOptions : ArchiveWriterOptions {
 }
 
 /// <summary>Creates a deterministic, standalone Microsoft cabinet with one folder.</summary>
@@ -97,7 +89,7 @@ internal sealed class CabArchiveWriter : ArchiveWriter {
 
         using var fileTable = new MemoryStream();
         using var fileRecords = new BinaryWriter(fileTable, Encoding.UTF8, leaveOpen: true);
-        using var folder = new Folder(options.Compression, level);
+        using var folder = new Folder(options.CabCompression ?? ArchiveCompression.MsZip, level);
         foreach (Member member in members) {
             token.ThrowIfCancellationRequested();
             int offset = folder.ExpandedBytes;

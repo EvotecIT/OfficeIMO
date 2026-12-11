@@ -8803,6 +8803,10 @@
               "type": "ArchiveFormat"
             },
             {
+              "name": "CabCompression",
+              "type": "ArchiveCompression"
+            },
+            {
               "name": "CompressionLevel",
               "type": "ArchiveCompressionLevel"
             },

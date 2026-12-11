@@ -11,13 +11,16 @@ public sealed class CabArchiveWriterTests {
         Array.Clear(second, 33536, 32768);
         using var output = new MemoryStream();
         using (var writer = ArchiveWriter.Create(output, ArchiveFormat.Cab,
-            new CabArchiveWriterOptions { Compression = ArchiveCompression.Lzx }, leaveOpen: true)) {
+            new ArchiveWriterOptions { CabCompression = ArchiveCompression.Lzx }, leaveOpen: true)) {
             writer.Add(ArchiveWriteEntry.File("first", first));
             writer.Add(ArchiveWriteEntry.File("second", second));
             writer.Finish();
         }
 
         byte[] cabinet = output.ToArray();
+        using var sha256 = SHA256.Create();
+        Assert.Equal("b76a0841a0691bf7f69d48f7a54b20dbc17151a20cc69897be25f86f9dbe904d",
+            BitConverter.ToString(sha256.ComputeHash(cabinet)).Replace("-", "").ToLowerInvariant());
         Assert.Equal(0x0f03, Read16(cabinet, 42));
         Assert.True(cabinet.Length < first.Length + second.Length - 32768);
         output.Position = 0;

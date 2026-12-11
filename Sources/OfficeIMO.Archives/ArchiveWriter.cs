@@ -33,7 +33,7 @@ public abstract class ArchiveWriter : IDisposable, IAsyncDisposable {
     /// <param name="destination">A writable stream. The archive is written from its current position.</param>
     /// <param name="format">The archive format, for example <see cref="ArchiveFormat.Zip"/> or <see cref="ArchiveFormat.TarGZip"/>.</param>
     /// <param name="options">Shared settings, or the format's own options class (<see cref="ZipArchiveWriterOptions"/>,
-    /// <see cref="SevenZipArchiveWriterOptions"/>, <see cref="CabArchiveWriterOptions"/>, <see cref="CpioArchiveWriterOptions"/> or <see cref="Iso9660ArchiveWriterOptions"/>).</param>
+    /// <see cref="SevenZipArchiveWriterOptions"/>, <see cref="CpioArchiveWriterOptions"/> or <see cref="Iso9660ArchiveWriterOptions"/>).</param>
     /// <param name="leaveOpen">Leaves the destination open when the writer is disposed.</param>
     /// <exception cref="ArgumentException">The format is not an archive container, or the options belong to another format.</exception>
     public static ArchiveWriter Create(Stream destination, ArchiveFormat format, ArchiveWriterOptions? options = null, bool leaveOpen = false) {
@@ -47,6 +47,8 @@ public abstract class ArchiveWriter : IDisposable, IAsyncDisposable {
         ArgumentNullException.ThrowIfNull(destination);
         if (!destination.CanWrite) throw new ArgumentException("A writable destination stream is required.", nameof(destination));
         options ??= new ArchiveWriterOptions();
+        if (options.CabCompression.HasValue && format.Container != ArchiveContainer.Cab)
+            throw new ArgumentException("CabCompression applies only to CAB archives.", nameof(options));
         var output = new ArchiveOutputStream(destination, leaveOpen);
         ArchiveWriter writer = format.Container switch {
             ArchiveContainer.Zip when format.Compression == ArchiveCompression.Stored =>

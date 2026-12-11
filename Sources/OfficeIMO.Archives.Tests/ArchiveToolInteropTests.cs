@@ -16,7 +16,7 @@ public sealed class ArchiveToolInteropTests {
         new Random(123).NextBytes(binary);
         byte[] text = Encoding.UTF8.GetBytes(string.Concat(Enumerable.Repeat("document content ", 5000)));
         using (var writer = ArchiveWriter.Create(cabinet, ArchiveFormat.Cab,
-            new CabArchiveWriterOptions { Compression = ArchiveCompression.Lzx })) {
+            new ArchiveWriterOptions { CabCompression = ArchiveCompression.Lzx })) {
             writer.Add(ArchiveWriteEntry.File("binary", binary));
             writer.Add(ArchiveWriteEntry.File("docs/input.txt", text));
             writer.Add(ArchiveWriteEntry.File("empty", Array.Empty<byte>()));

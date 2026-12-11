@@ -109,9 +109,8 @@ public sealed class CompressOfficeArchiveCommand : OfficeCmdlet {
             }
             // CAB and ar hold files only; their folders come from the file paths.
             if (format.Value.Container is ArchiveContainer.Cab or ArchiveContainer.Ar) entries.RemoveAll(entry => entry.IsDirectory);
-            ArchiveWriterOptions options = MyInvocation.BoundParameters.ContainsKey(nameof(CabCompression))
-                ? new CabArchiveWriterOptions { Compression = CabCompression }
-                : new ArchiveWriterOptions();
+            var options = new ArchiveWriterOptions();
+            if (MyInvocation.BoundParameters.ContainsKey(nameof(CabCompression))) options.CabCompression = CabCompression;
             options.CompressionLevel = CompressionLevel;
             options.Progress = progress;
             options.MaxDegreeOfParallelism = ThrottleLimit;
