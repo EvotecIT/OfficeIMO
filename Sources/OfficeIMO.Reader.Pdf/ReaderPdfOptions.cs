@@ -13,12 +13,19 @@ public sealed class ReaderPdfOptions {
     /// read switches. Registration and each read snapshot these settings. ReaderOptions.MaxInputBytes further restricts the
     /// input limit, and a non-null ReaderOptions.OpenPassword replaces <see cref="PdfLoadOptions.Password"/>. The password is
     /// used locally and is not included in extracted content or metadata. When the adapter receives an already reconstructed
-    /// PDF result, only the page selection is applied.
+    /// PDF result, only the page selection is applied. File inspection and preflight use these settings only when they were
+    /// assigned; otherwise they keep their own limits, which are strict for untrusted input.
     /// </summary>
     public PdfLoadOptions LoadOptions {
         get => _loadOptions;
-        set => _loadOptions = value ?? throw new ArgumentNullException(nameof(value));
+        set {
+            _loadOptions = value ?? throw new ArgumentNullException(nameof(value));
+            LoadOptionsAssigned = true;
+        }
     }
+
+    // Hosts that inspect untrusted files use strict load limits unless the caller chose load options.
+    internal bool LoadOptionsAssigned { get; private set; }
 
     /// <summary>
     /// Creates the default PDF reader profile with page-level chunks and wrapper-friendly Markdown.
@@ -94,7 +101,8 @@ public sealed class ReaderPdfOptions {
     /// </summary>
     public ReaderPdfOptions Clone() {
         return new ReaderPdfOptions {
-            LoadOptions = LoadOptions.Clone(),
+            _loadOptions = _loadOptions.Clone(),
+            LoadOptionsAssigned = LoadOptionsAssigned,
             MarkdownOptions = CloneMarkdownOptions(MarkdownOptions),
             IncludeParagraphContinuationMetadata = IncludeParagraphContinuationMetadata,
             ParagraphContinuationOptions = CloneParagraphContinuationOptions(ParagraphContinuationOptions),

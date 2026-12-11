@@ -793,9 +793,8 @@ public static partial class MarkdownPdfConverterExtensions {
             return MarkdownPdfStyle.FromMarkdownTheme(sharedTheme);
         }
 
-        return options.PdfOptions.Theme is { } pdfTheme
-            ? MarkdownPdfStyle.FromMarkdownTheme(MarkdownVisualTheme.FromOfficeTheme(pdfTheme))
-            : MarkdownPdfStyle.Plain();
+        if (options.PdfOptions.Theme is { } pdfTheme) return MarkdownPdfStyle.FromMarkdownTheme(MarkdownVisualTheme.FromOfficeTheme(pdfTheme));
+        return options.ProfileThemeSnapshot is { } profileTheme ? MarkdownPdfStyle.FromMarkdownTheme(profileTheme) : MarkdownPdfStyle.Plain();
     }
 
     private static void FitChartToPageFrame(MarkdownPdfExportOptions options, MarkdownPdfStyle visualTheme, ref double width, ref double height) {

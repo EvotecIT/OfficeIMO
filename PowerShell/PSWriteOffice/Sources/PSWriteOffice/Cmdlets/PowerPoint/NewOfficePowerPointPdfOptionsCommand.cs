@@ -77,7 +77,7 @@ public sealed class NewOfficePowerPointPdfOptionsCommand : OfficeCmdlet {
     /// <inheritdoc />
     protected override void ProcessRecord() {
         var options = new PowerPointPdfExportOptions();
-        if (PdfOptions != null) options.PdfOptions = PdfOptions;
+        if (PdfOptions != null) options.PdfOptions = PdfOptions.Clone();
         if (!string.IsNullOrWhiteSpace(Font)) options.PdfOptions.FontFamily = Font;
         if (MyInvocation.BoundParameters.ContainsKey(nameof(Content))) options.Content = Content;
         if (PageLayout.HasValue) options.PageLayout = PageLayout.Value;

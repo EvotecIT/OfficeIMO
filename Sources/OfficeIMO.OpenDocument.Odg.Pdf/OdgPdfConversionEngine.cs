@@ -14,11 +14,12 @@ internal static class OdgPdfConversionEngine {
         pdfOptions.ReportDiagnosticsTo(pdfReport, "OfficeIMO.OpenDocument.Odg.Pdf");
         var profile = new OfficeRenderingProfile("odg-pdf",
             textShapingProvider: pdfOptions.TextShapingProvider, textShapingLanguage: pdfOptions.Language);
-        // Each drawing page becomes one PDF page, so the generated page limit is checked before any page is projected.
+        // Each drawing page becomes one PDF page, so the generated page limit (1,000 unless set) is checked before any page
+        // is projected.
         OdfConversionResult<IReadOnlyList<OfficeDrawing>> projected = source.ToDrawings(
             operation.LossPolicy == OfficeLossPolicy.Fail ? OdfConversionLossPolicy.ThrowOnSkippedOrUnsupported : OdfConversionLossPolicy.ReportOnly,
             operation.ForPrint,
-            pdfOptions.MaxGeneratedPages ?? int.MaxValue, token, operation.DateTimeFields, profile, PdfWriter.CreateDrawingTextMetrics(pdfOptions, token));
+            pdfOptions.MaxGeneratedPages ?? OdgPdfExportOptions.DefaultMaxGeneratedPages, token, operation.DateTimeFields, profile, PdfWriter.CreateDrawingTextMetrics(pdfOptions, token));
         PdfDocument pdf = PdfDocument.CreateForImportedLayout(pdfOptions);
         foreach (OfficeDrawing drawing in projected.Value) {
             token.ThrowIfCancellationRequested();

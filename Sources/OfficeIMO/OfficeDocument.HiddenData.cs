@@ -137,7 +137,7 @@ public static partial class OfficeDocument {
             return collector.Build();
         }
         if (format == HiddenDataFormat.Pdf) {
-            PdfLoadOptions? pdfRead = settings?.Formats.Pdf?.LoadOptions;
+            PdfLoadOptions? pdfRead = AssignedPdfLoadOptions(settings?.Formats.Pdf);
             string? password = settings?.Reader.OpenPassword;
             if (password != null) pdfRead = (pdfRead ?? new PdfLoadOptions()).Clone(null, password);
             using PdfDocument pdf = PdfDocument.Load(data, pdfRead);

@@ -47,17 +47,20 @@ public sealed class MarkdownPdfExportOptions : OfficeOutputOptions {
     /// Shared Markdown visual theme used to align PDF output with HTML and Word exporters. Null keeps the page neutral,
     /// unless front matter or <see cref="PdfCore.PdfCreateOptions.Theme"/> selects a theme. Use
     /// <see cref="MarkdownVisualTheme.Default"/> for the built-in Word-like look.
-    /// When set, this is translated into PDF-specific styling unless <see cref="Style"/> is also set.
+    /// When set, this is translated into PDF-specific styling unless <see cref="Style"/> is also set. A profile's default
+    /// theme is only a fallback after front matter and <see cref="PdfCore.PdfCreateOptions.Theme"/>, and is not returned here.
     /// </summary>
     public MarkdownVisualTheme? Theme {
-        get => _theme?.Clone();
+        get => ThemeSnapshot;
         set {
             _theme = value?.Clone();
             _themeFromProfile = false;
         }
     }
 
-    internal MarkdownVisualTheme? ThemeSnapshot => _theme?.Clone();
+    internal MarkdownVisualTheme? ThemeSnapshot => _themeFromProfile ? null : _theme?.Clone();
+
+    internal MarkdownVisualTheme? ProfileThemeSnapshot => _themeFromProfile ? _theme?.Clone() : null;
 
     /// <summary>
     /// PDF-specific layout and rendering style overrides. Preset selection belongs to <see cref="Theme"/> so
@@ -183,6 +186,7 @@ public sealed class MarkdownPdfExportOptions : OfficeOutputOptions {
         var clone = (MarkdownPdfExportOptions)MemberwiseClone();
         clone._pdfOptions = _pdfOptions.Clone();
         clone._theme = _theme?.Clone();
+        clone._themeFromProfile = _themeFromProfile;
         clone._style = _style?.Clone();
         clone.Anchors = null;
         clone.Math = null;

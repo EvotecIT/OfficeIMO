@@ -87,11 +87,11 @@ public static partial class MarkdownPdfConverterExtensions {
         MarkdownPdfExportOptions operation = effective.Clone();
         operation.CancellationToken = cancellationToken;
         // A file loaded from disk shows its own relative images: they resolve inside the file's folder,
-        // while a changed resource policy or an explicit base directory is kept as given.
+        // while a resource policy or base directory the caller set is kept as given.
         if (operation.BaseDirectory == null && document.FilePath != null && operation.IncludeImages) {
             operation.BaseDirectory = Path.GetDirectoryName(document.FilePath);
             PdfCore.PdfResourcePolicy policy = operation.PdfOptions.ResourcePolicy;
-            if (operation.RestrictLocalImagesToBaseDirectory && IsDefaultResourcePolicy(policy)) {
+            if (operation.RestrictLocalImagesToBaseDirectory && !operation.PdfOptions.ResourcePolicyAssigned) {
                 PdfCore.PdfResourcePolicy local = policy.Clone();
                 local.AllowLocalFileAccess = true;
                 operation.PdfOptions.ResourcePolicy = local;
@@ -101,15 +101,6 @@ public static partial class MarkdownPdfConverterExtensions {
         return new PdfCore.PdfDocumentConversionResult(pdf, operation.Report);
     }
 
-    private static bool IsDefaultResourcePolicy(PdfCore.PdfResourcePolicy policy) {
-        PdfCore.PdfResourcePolicy defaults = PdfCore.PdfResourcePolicy.CreateDefault();
-        return policy.AllowSystemFontEmbedding == defaults.AllowSystemFontEmbedding
-            && policy.AllowDocumentFontEmbedding == defaults.AllowDocumentFontEmbedding
-            && policy.AllowLocalFileAccess == defaults.AllowLocalFileAccess
-            && policy.AllowRemoteResourceResolution == defaults.AllowRemoteResourceResolution
-            && policy.AllowDataUris == defaults.AllowDataUris
-            && policy.AllowEmbeddedPackageResources == defaults.AllowEmbeddedPackageResources;
-    }
 
     private static void ApplyMarkdownDefaultFont(PdfCore.PdfDocument pdf, PdfCore.PdfCreateOptions pdfOptions) {
         if (PdfCore.PdfStandardFontMapper.TryMapFontFamily(pdfOptions.FontFamily, out PdfCore.PdfStandardFont font)) {
@@ -182,10 +173,10 @@ public static partial class MarkdownPdfConverterExtensions {
             }
         }
 
-        // A theme on the PDF options is the opt-in every PDF converter shares; without one the page stays neutral.
-        return options.PdfOptions.Theme is { } pdfTheme
-            ? MarkdownPdfStyle.FromMarkdownTheme(MarkdownVisualTheme.FromOfficeTheme(pdfTheme))
-            : MarkdownPdfStyle.Plain();
+        // A theme on the PDF options is the opt-in every PDF converter shares, then a profile's default theme; without
+        // either the page stays neutral.
+        if (options.PdfOptions.Theme is { } pdfTheme) return MarkdownPdfStyle.FromMarkdownTheme(MarkdownVisualTheme.FromOfficeTheme(pdfTheme));
+        return options.ProfileThemeSnapshot is { } profileTheme ? MarkdownPdfStyle.FromMarkdownTheme(profileTheme) : MarkdownPdfStyle.Plain();
     }
 
     private static bool TryResolveTheme(string themeName, out MarkdownPdfStyle? theme) {

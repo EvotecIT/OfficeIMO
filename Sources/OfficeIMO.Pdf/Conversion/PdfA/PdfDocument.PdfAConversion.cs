@@ -26,11 +26,16 @@ public sealed partial class PdfDocument {
     /// <summary>
     /// Converts this PDF to PDF/A and writes it to <paramref name="path"/>. Throws <see cref="PdfAConversionException"/>
     /// listing every violation, without creating the file, when the source cannot be converted without changing its content.
+    /// <see cref="OfficeOutputOptions.FileConflict"/> Replace or Fail decides what happens to an existing file; Rename is rejected.
     /// </summary>
     public PdfAConversionReport SaveAsPdfA(string path, PdfAConversionOptions? options = null, System.Threading.CancellationToken cancellationToken = default) {
         Guard.NotNullOrWhiteSpace(path, nameof(path));
+        // FileConflict Fail refuses an existing file before converting; Rename has no report field for the new name.
+        OfficeFileConflictPolicy conflict = options?.FileConflict ?? OfficeFileConflictPolicy.Replace;
+        _ = OfficeIMO.Core.Internal.OfficeFileCommit.ForSave(conflict, nameof(options));
+        PdfConversionEvidence.ValidateDestination(path, conflict);
         PdfAConversionResult result = ConvertToPdfA(options, cancellationToken);
-        result.Save(path, cancellationToken);
+        result.Save(path, conflict, cancellationToken);
         return result.Report;
     }
 

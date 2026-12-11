@@ -71,10 +71,6 @@ namespace OfficeIMO.Pdf.Word {
         /// <summary>Default <see cref="OfficeImageExportOptions.Scale"/> of <see cref="PageImages"/>: 1.5, which renders at 144 DPI.</summary>
         public const double DefaultPageImageScale = 1.5D;
 
-        // Vector figures render at 72 to 288 DPI in editable mode.
-        private const double MinFigureScale = 0.75D;
-        private const double MaxFigureScale = 3D;
-
         private PdfCore.PdfImageExportOptions _pageImages = CreateDefaultPageImages();
 
         /// <summary>Import strategy. Editable reconstruction remains the default.</summary>
@@ -82,7 +78,7 @@ namespace OfficeIMO.Pdf.Word {
 
         /// <summary>
         /// Raster settings for rendered pages. VisualPages renders every page with them; EditableContent uses only their
-        /// <see cref="OfficeImageExportOptions.Scale"/>, between 0.75 and 3 (72 to 288 DPI), for vector drawings such as charts.
+        /// <see cref="OfficeImageExportOptions.Scale"/> for vector drawings such as charts, kept between 0.75 and 3 (72 to 288 DPI).
         /// Defaults to <see cref="DefaultPageImageScale"/> with the other values of <see cref="PdfCore.PdfImageExportOptions"/>.
         /// </summary>
         /// <remarks>
@@ -301,10 +297,6 @@ namespace OfficeIMO.Pdf.Word {
             if (EmptyDocumentMessage == null) throw new ArgumentNullException(nameof(EmptyDocumentMessage));
             ValidatePageImages(PageImages, nameof(PageImages));
             PageImages.RejectContinueOnError();
-            if (Mode == WordPdfImportMode.EditableContent && (PageImages.Scale < MinFigureScale || PageImages.Scale > MaxFigureScale)) {
-                throw new ArgumentOutOfRangeException(nameof(PageImages), PageImages.Scale,
-                    "Editable import renders vector drawings at PageImages.Scale, which must be between 0.75 and 3 (72 to 288 DPI).");
-            }
         }
 
         /// <summary>The copy an entry point works on: the shared settings apply to <see cref="PageImages"/> too, and the copy is validated.</summary>

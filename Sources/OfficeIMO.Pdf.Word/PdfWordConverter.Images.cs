@@ -282,7 +282,7 @@ namespace OfficeIMO.Pdf.Word {
         /// </summary>
         private static bool AddVectorFigure(WordDocument document, PdfCore.PdfLogicalPage page, PdfCore.PdfLogicalVectorFigure figure, PdfWordExportOptions options) {
             string location = "Page " + page.PageNumber.ToString(CultureInfo.InvariantCulture) + "/VectorFigure";
-            byte[]? png = figure.RenderPng(options.PageImages.Scale * 96D / 72D);
+            byte[]? png = figure.RenderPng(Math.Max(1D, Math.Min(4D, options.PageImages.Scale * 96D / 72D)));
             if (png == null || png.Length == 0) {
                 AddWarning(options, "pdf-vector-figure-omitted", location,
                     "A vector drawing (such as a chart) could not be rendered and was not imported; its labels were kept as text.",

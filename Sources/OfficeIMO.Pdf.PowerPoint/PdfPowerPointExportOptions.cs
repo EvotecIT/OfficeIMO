@@ -40,7 +40,11 @@ public sealed class PdfPowerPointExportOptions : OfficeOutputOptions {
     public const double DefaultPageImageScale = 1.5D;
 
     private OfficeIMO.Pdf.PdfImageExportOptions _pageImages = CreateDefaultPageImages();
-    private OfficeIMO.Pdf.PdfLogicalTableContinuationOptions _tableContinuation = new OfficeIMO.Pdf.PdfLogicalTableContinuationOptions();
+    private OfficeIMO.Pdf.PdfLogicalTableContinuationOptions _tableContinuation = new OfficeIMO.Pdf.PdfLogicalTableContinuationOptions() {
+        // Imports keep repeated body rows and merge every compatible continuation unless asked otherwise.
+        SuppressRepeatedBodyHeaderRows = false,
+        MinConfidence = 0D
+    };
 
     /// <summary>Cancellation observed during page rendering and at page, slide, and table boundaries. Set on the call's copy.</summary>
     internal CancellationToken CancellationToken { get; set; }
@@ -106,7 +110,8 @@ public sealed class PdfPowerPointExportOptions : OfficeOutputOptions {
 
     /// <summary>
     /// How tables split across adjacent pages are recognized and merged by the editable-table import. Defaults to the values of
-    /// <see cref="OfficeIMO.Pdf.PdfLogicalTableContinuationOptions"/>. Its <see cref="OfficeIMO.Pdf.PdfLogicalTableContinuationOptions.MaxRows"/>
+    /// <see cref="OfficeIMO.Pdf.PdfLogicalTableContinuationOptions"/>, except that repeated body rows are kept and any compatible
+    /// continuation is merged (<see cref="OfficeIMO.Pdf.PdfLogicalTableContinuationOptions.MinConfidence"/> 0). Its <see cref="OfficeIMO.Pdf.PdfLogicalTableContinuationOptions.MaxRows"/>
     /// must stay 0; limit rows with <see cref="MaxRows"/>.
     /// </summary>
     public OfficeIMO.Pdf.PdfLogicalTableContinuationOptions TableContinuation {

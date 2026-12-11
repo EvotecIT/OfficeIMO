@@ -10,6 +10,9 @@ namespace OfficeIMO.OpenDocument.Odg.Pdf;
 /// progress, so <see cref="OfficeOutputOptions.Progress"/> must stay null.
 /// </remarks>
 public sealed class OdgPdfExportOptions : OfficeOutputOptions {
+    /// <summary>Drawing pages converted when <see cref="PdfCreateOptions.MaxGeneratedPages"/> is not set: 1,000.</summary>
+    public const int DefaultMaxGeneratedPages = 1000;
+
     private PdfCreateOptions _pdfOptions = new PdfCreateOptions();
     private OdfDateTimeFieldProjectionOptions _dateTimeFields = new OdfDateTimeFieldProjectionOptions();
 

@@ -4,6 +4,12 @@ namespace OfficeIMO.Invoicing.Pdf;
 
 /// <summary>Captures a typed invoice once for visible PDF content and its embedded CII attachment.</summary>
 public sealed partial class PdfInvoiceDocument {
+    /// <summary>Generated page limit used when <see cref="PdfCreateOptions.MaxGeneratedPages"/> is not set: 100.</summary>
+    public const int DefaultMaxGeneratedPages = 100;
+
+    /// <summary>Generated output limit used when <see cref="PdfCreateOptions.MaxGeneratedOutputBytes"/> is not set: 32 MiB.</summary>
+    public const long DefaultMaxGeneratedOutputBytes = 32L * 1024 * 1024;
+
     private readonly byte[] _xml;
     private readonly Invoice _invoice;
     private readonly PdfInvoiceAmounts _amounts;
@@ -65,7 +71,7 @@ public sealed partial class PdfInvoiceDocument {
     /// which rejects options that carry Factur-X/ZUGFeRD metadata, compliance settings or a <c>factur-x.xml</c> attachment.
     /// </param>
     /// <param name="cancellationToken">Token used to cancel composition.</param>
-    /// <returns>The composed document. Its output size is bounded by <see cref="PdfCreateOptions.MaxGeneratedOutputBytes"/> when that is set.</returns>
+    /// <returns>The composed document. Its output size is bounded by <see cref="PdfCreateOptions.MaxGeneratedOutputBytes"/>, or <see cref="DefaultMaxGeneratedOutputBytes"/> when that is not set.</returns>
     public PdfDocument ToPdf(PdfCreateOptions? options = null, bool embedInvoiceXml = true,
         System.Threading.CancellationToken cancellationToken = default) =>
         ComposePdf(options, embedInvoiceXml, cancellationToken);
@@ -137,6 +143,9 @@ public sealed partial class PdfInvoiceDocument {
                 nameof(options));
         }
         PdfCreateOptions configured = options?.Clone() ?? new PdfCreateOptions();
+        // An invoice is small: unless the caller sets limits, composition stops at 100 pages and 32 MiB.
+        configured.MaxGeneratedPages ??= DefaultMaxGeneratedPages;
+        configured.MaxGeneratedOutputBytes ??= DefaultMaxGeneratedOutputBytes;
         // The caller's fallback groups apply when host fonts may be embedded; the default set covers multilingual labels.
         if (configured.TextFallbacks != PdfTextFallbackFeatures.None && configured.ResourcePolicy.AllowSystemFontEmbedding)
             configured.UseTextFallbacks(configured.TextFallbacks);

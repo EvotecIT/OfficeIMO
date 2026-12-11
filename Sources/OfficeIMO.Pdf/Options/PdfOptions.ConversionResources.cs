@@ -4,6 +4,9 @@ public sealed partial class PdfCreateOptions {
     private PdfDocumentMetadata _metadata = new PdfDocumentMetadata();
     private PdfResourcePolicy _resourcePolicy = PdfResourcePolicy.CreateDefault();
 
+    // A converter may widen only a policy the caller never set, such as local image access for file-loaded Markdown.
+    internal bool ResourcePolicyAssigned { get; private set; }
+
     /// <summary>Title, author, subject and keywords for the new PDF. Null values keep the source's own.</summary>
     public PdfDocumentMetadata Metadata {
         get => _metadata;
@@ -24,7 +27,10 @@ public sealed partial class PdfCreateOptions {
     /// </summary>
     public PdfResourcePolicy ResourcePolicy {
         get => _resourcePolicy;
-        set => _resourcePolicy = value ?? throw new ArgumentNullException(nameof(value));
+        set {
+            _resourcePolicy = value ?? throw new ArgumentNullException(nameof(value));
+            ResourcePolicyAssigned = true;
+        }
     }
 
     /// <summary>

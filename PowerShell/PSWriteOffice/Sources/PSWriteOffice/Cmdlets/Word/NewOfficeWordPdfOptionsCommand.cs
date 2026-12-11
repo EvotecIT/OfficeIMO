@@ -111,7 +111,7 @@ public sealed class NewOfficeWordPdfOptionsCommand : PSCmdlet {
         foreach (OfficeLength? margin in new[] { MarginLeft, MarginTop, MarginRight, MarginBottom })
             if (margin.HasValue && margin.Value < OfficeLength.Zero) throw new PSArgumentOutOfRangeException("Margin", margin, "Margins must not be negative.");
         var options = new WordPdfExportOptions();
-        if (PdfOptions != null) options.PdfOptions = PdfOptions;
+        if (PdfOptions != null) options.PdfOptions = PdfOptions.Clone();
         if (!string.IsNullOrWhiteSpace(Font)) options.PdfOptions.FontFamily = Font;
         if (PageSize.HasValue) options.PageSize = PageSize.Value;
         if (Orientation.HasValue) options.Orientation = Orientation.Value;

@@ -39,7 +39,11 @@ namespace OfficeIMO.Pdf.Excel {
     /// </remarks>
     [PowerForge.Fluent.Fluent]
     public sealed class PdfExcelExportOptions : OfficeOutputOptions {
-        private PdfLogicalTableContinuationOptions _tableContinuation = new PdfLogicalTableContinuationOptions();
+        private PdfLogicalTableContinuationOptions _tableContinuation = new PdfLogicalTableContinuationOptions() {
+        // Imports keep repeated body rows and merge every compatible continuation unless asked otherwise.
+        SuppressRepeatedBodyHeaderRows = false,
+        MinConfidence = 0D
+    };
         private CultureInfo _numericCulture = CultureInfo.InvariantCulture;
 
         /// <summary>Cancellation observed at table, row, and column-analysis boundaries. Set on the call's copy.</summary>
@@ -119,7 +123,8 @@ namespace OfficeIMO.Pdf.Excel {
 
         /// <summary>
         /// How tables split across adjacent pages are recognized and merged. Defaults to the values of
-        /// <see cref="PdfLogicalTableContinuationOptions"/>. Its <see cref="PdfLogicalTableContinuationOptions.MaxRows"/> must stay 0;
+        /// <see cref="PdfLogicalTableContinuationOptions"/>, except that repeated body rows are kept and any compatible continuation
+        /// is merged (<see cref="PdfLogicalTableContinuationOptions.MinConfidence"/> 0). Its <see cref="PdfLogicalTableContinuationOptions.MaxRows"/> must stay 0;
         /// limit rows with <see cref="MaxRows"/>.
         /// </summary>
         public PdfLogicalTableContinuationOptions TableContinuation {

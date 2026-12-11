@@ -132,12 +132,22 @@ public static partial class OdsPdfConversionExtensions {
     /// <summary>Reconstructs and saves an Ods file from an opened PDF.</summary>
     public static OfficeConversionReport SaveAsOds(this PdfCore.PdfDocument source, string path,
         PdfOdsExportOptions? options = null, CancellationToken cancellationToken = default) {
-        PdfConversionEvidence.ValidateDestination(path, (options ?? new PdfOdsExportOptions()).FileConflict);
+        PdfOdsExportOptions settings = options ?? new PdfOdsExportOptions();
+        OfficeFileConflictPolicy conflict = settings.FileConflict;
+        PdfConversionEvidence.ValidateDestination(path, conflict);
+        string fullPath = Path.GetFullPath(path);
         var timer = Stopwatch.StartNew();
         using OdsDocument value = source.ToOds(options, out OfficeConversionReport report, cancellationToken);
         cancellationToken.ThrowIfCancellationRequested();
-        global::OfficeIMO.Core.Internal.OfficeConversionFailures.Run(report, () => value.Save(path));
-        return new OfficeConversionReport("Pdf", "Ods", Path.GetFullPath(path), 0, timer.Elapsed, report.Diagnostics);
+        string written = fullPath;
+        // The file is built in memory first so FileConflict decides what happens to an existing file.
+        global::OfficeIMO.Core.Internal.OfficeConversionFailures.Run(report, () => {
+            using var staged = new MemoryStream();
+            value.Save(staged);
+            EnsureWithinOutputLimit(staged, settings.MaxOutputBytes);
+            written = global::OfficeIMO.Drawing.OfficeImageExportPath.CommitAllBytes(fullPath, staged.ToArray(), conflict);
+        });
+        return new OfficeConversionReport("Pdf", "Ods", written, 0, timer.Elapsed, report.Diagnostics);
     }
 
     /// <summary>Reconstructs an Ods document from an opened PDF into a caller-owned stream.</summary>
@@ -146,7 +156,7 @@ public static partial class OdsPdfConversionExtensions {
         var timer = Stopwatch.StartNew();
         using OdsDocument value = source.ToOds(options, out OfficeConversionReport report, cancellationToken);
         cancellationToken.ThrowIfCancellationRequested();
-        global::OfficeIMO.Core.Internal.OfficeConversionFailures.Run(report, () => value.Save(stream));
+        global::OfficeIMO.Core.Internal.OfficeConversionFailures.Run(report, () => SaveWithinLimit(value, stream, (options ?? new PdfOdsExportOptions()).MaxOutputBytes));
         return new OfficeConversionReport("Pdf", "Ods", elapsed: timer.Elapsed, diagnostics: report.Diagnostics);
     }
 
@@ -154,13 +164,21 @@ public static partial class OdsPdfConversionExtensions {
     /// <remarks>Reconstruction is CPU-bound and runs on the thread pool; the file is written asynchronously.</remarks>
     public static async Task<OfficeConversionReport> SaveAsOdsAsync(this PdfCore.PdfDocument source, string path,
         PdfOdsExportOptions? options = null, CancellationToken cancellationToken = default) {
-        PdfConversionEvidence.ValidateDestination(path, (options ?? new PdfOdsExportOptions()).FileConflict);
+        PdfOdsExportOptions settings = options ?? new PdfOdsExportOptions();
+        OfficeFileConflictPolicy conflict = settings.FileConflict;
+        PdfConversionEvidence.ValidateDestination(path, conflict);
+        string fullPath = Path.GetFullPath(path);
         var timer = Stopwatch.StartNew();
         OfficeConversionResult<OdsDocument> converted = await source.ToOdsAsync(options, cancellationToken).ConfigureAwait(false);
         using OdsDocument value = converted.Value;
-        await global::OfficeIMO.Core.Internal.OfficeConversionFailures.RunAsync(converted.Report,
-            () => value.SaveAsync(path, cancellationToken: cancellationToken)).ConfigureAwait(false);
-        return new OfficeConversionReport("Pdf", "Ods", Path.GetFullPath(path), 0, timer.Elapsed, converted.Report.Diagnostics);
+        string written = fullPath;
+        await global::OfficeIMO.Core.Internal.OfficeConversionFailures.RunAsync(converted.Report, async () => {
+            using var staged = new MemoryStream();
+            await value.SaveAsync(staged, cancellationToken: cancellationToken).ConfigureAwait(false);
+            EnsureWithinOutputLimit(staged, settings.MaxOutputBytes);
+            written = await global::OfficeIMO.Drawing.OfficeImageExportPath.CommitAllBytesAsync(fullPath, staged.ToArray(), conflict, cancellationToken).ConfigureAwait(false);
+        }).ConfigureAwait(false);
+        return new OfficeConversionReport("Pdf", "Ods", written, 0, timer.Elapsed, converted.Report.Diagnostics);
     }
 
     /// <summary>Asynchronously reconstructs an Ods document from an opened PDF into a caller-owned stream.</summary>
@@ -171,7 +189,7 @@ public static partial class OdsPdfConversionExtensions {
         OfficeConversionResult<OdsDocument> converted = await source.ToOdsAsync(options, cancellationToken).ConfigureAwait(false);
         using OdsDocument value = converted.Value;
         await global::OfficeIMO.Core.Internal.OfficeConversionFailures.RunAsync(converted.Report,
-            () => value.SaveAsync(stream, cancellationToken: cancellationToken)).ConfigureAwait(false);
+            () => SaveWithinLimitAsync(value, stream, (options ?? new PdfOdsExportOptions()).MaxOutputBytes, cancellationToken)).ConfigureAwait(false);
         return new OfficeConversionReport("Pdf", "Ods", elapsed: timer.Elapsed, diagnostics: converted.Report.Diagnostics);
     }
 
@@ -214,12 +232,22 @@ public static partial class OdsPdfConversionExtensions {
     /// <summary>Reconstructs and saves an Ods file from a logical PDF model.</summary>
     public static OfficeConversionReport SaveAsOds(this PdfCore.PdfDocumentReadResult source, string path,
         PdfOdsExportOptions? options = null, CancellationToken cancellationToken = default) {
-        PdfConversionEvidence.ValidateDestination(path, (options ?? new PdfOdsExportOptions()).FileConflict);
+        PdfOdsExportOptions settings = options ?? new PdfOdsExportOptions();
+        OfficeFileConflictPolicy conflict = settings.FileConflict;
+        PdfConversionEvidence.ValidateDestination(path, conflict);
+        string fullPath = Path.GetFullPath(path);
         var timer = Stopwatch.StartNew();
         using OdsDocument value = source.ToOds(options, out OfficeConversionReport report, cancellationToken);
         cancellationToken.ThrowIfCancellationRequested();
-        global::OfficeIMO.Core.Internal.OfficeConversionFailures.Run(report, () => value.Save(path));
-        return new OfficeConversionReport("Pdf", "Ods", Path.GetFullPath(path), 0, timer.Elapsed, report.Diagnostics);
+        string written = fullPath;
+        // The file is built in memory first so FileConflict decides what happens to an existing file.
+        global::OfficeIMO.Core.Internal.OfficeConversionFailures.Run(report, () => {
+            using var staged = new MemoryStream();
+            value.Save(staged);
+            EnsureWithinOutputLimit(staged, settings.MaxOutputBytes);
+            written = global::OfficeIMO.Drawing.OfficeImageExportPath.CommitAllBytes(fullPath, staged.ToArray(), conflict);
+        });
+        return new OfficeConversionReport("Pdf", "Ods", written, 0, timer.Elapsed, report.Diagnostics);
     }
 
     /// <summary>Reconstructs an Ods document from a logical PDF model into a caller-owned stream.</summary>
@@ -228,7 +256,7 @@ public static partial class OdsPdfConversionExtensions {
         var timer = Stopwatch.StartNew();
         using OdsDocument value = source.ToOds(options, out OfficeConversionReport report, cancellationToken);
         cancellationToken.ThrowIfCancellationRequested();
-        global::OfficeIMO.Core.Internal.OfficeConversionFailures.Run(report, () => value.Save(stream));
+        global::OfficeIMO.Core.Internal.OfficeConversionFailures.Run(report, () => SaveWithinLimit(value, stream, (options ?? new PdfOdsExportOptions()).MaxOutputBytes));
         return new OfficeConversionReport("Pdf", "Ods", elapsed: timer.Elapsed, diagnostics: report.Diagnostics);
     }
 
@@ -236,13 +264,21 @@ public static partial class OdsPdfConversionExtensions {
     /// <remarks>Reconstruction is CPU-bound and runs on the thread pool; the file is written asynchronously.</remarks>
     public static async Task<OfficeConversionReport> SaveAsOdsAsync(this PdfCore.PdfDocumentReadResult source, string path,
         PdfOdsExportOptions? options = null, CancellationToken cancellationToken = default) {
-        PdfConversionEvidence.ValidateDestination(path, (options ?? new PdfOdsExportOptions()).FileConflict);
+        PdfOdsExportOptions settings = options ?? new PdfOdsExportOptions();
+        OfficeFileConflictPolicy conflict = settings.FileConflict;
+        PdfConversionEvidence.ValidateDestination(path, conflict);
+        string fullPath = Path.GetFullPath(path);
         var timer = Stopwatch.StartNew();
         OfficeConversionResult<OdsDocument> converted = await source.ToOdsAsync(options, cancellationToken).ConfigureAwait(false);
         using OdsDocument value = converted.Value;
-        await global::OfficeIMO.Core.Internal.OfficeConversionFailures.RunAsync(converted.Report,
-            () => value.SaveAsync(path, cancellationToken: cancellationToken)).ConfigureAwait(false);
-        return new OfficeConversionReport("Pdf", "Ods", Path.GetFullPath(path), 0, timer.Elapsed, converted.Report.Diagnostics);
+        string written = fullPath;
+        await global::OfficeIMO.Core.Internal.OfficeConversionFailures.RunAsync(converted.Report, async () => {
+            using var staged = new MemoryStream();
+            await value.SaveAsync(staged, cancellationToken: cancellationToken).ConfigureAwait(false);
+            EnsureWithinOutputLimit(staged, settings.MaxOutputBytes);
+            written = await global::OfficeIMO.Drawing.OfficeImageExportPath.CommitAllBytesAsync(fullPath, staged.ToArray(), conflict, cancellationToken).ConfigureAwait(false);
+        }).ConfigureAwait(false);
+        return new OfficeConversionReport("Pdf", "Ods", written, 0, timer.Elapsed, converted.Report.Diagnostics);
     }
 
     /// <summary>Asynchronously reconstructs an Ods document from a logical PDF model into a caller-owned stream.</summary>
@@ -253,7 +289,30 @@ public static partial class OdsPdfConversionExtensions {
         OfficeConversionResult<OdsDocument> converted = await source.ToOdsAsync(options, cancellationToken).ConfigureAwait(false);
         using OdsDocument value = converted.Value;
         await global::OfficeIMO.Core.Internal.OfficeConversionFailures.RunAsync(converted.Report,
-            () => value.SaveAsync(stream, cancellationToken: cancellationToken)).ConfigureAwait(false);
+            () => SaveWithinLimitAsync(value, stream, (options ?? new PdfOdsExportOptions()).MaxOutputBytes, cancellationToken)).ConfigureAwait(false);
         return new OfficeConversionReport("Pdf", "Ods", elapsed: timer.Elapsed, diagnostics: converted.Report.Diagnostics);
+    }
+
+    // The OpenDocument file is built in memory, so nothing reaches the destination when it is larger than MaxOutputBytes.
+    private static void EnsureWithinOutputLimit(MemoryStream staged, long maxOutputBytes) {
+        if (staged.Length > maxOutputBytes)
+            throw new IOException("The Ods output is " + staged.Length.ToString(System.Globalization.CultureInfo.InvariantCulture)
+                + " bytes, more than MaxOutputBytes (" + maxOutputBytes.ToString(System.Globalization.CultureInfo.InvariantCulture) + ") allows.");
+    }
+
+    private static void SaveWithinLimit(OdsDocument value, Stream stream, long maxOutputBytes) {
+        using var staged = new MemoryStream();
+        value.Save(staged);
+        EnsureWithinOutputLimit(staged, maxOutputBytes);
+        staged.Position = 0;
+        staged.CopyTo(stream);
+    }
+
+    private static async Task SaveWithinLimitAsync(OdsDocument value, Stream stream, long maxOutputBytes, CancellationToken cancellationToken) {
+        using var staged = new MemoryStream();
+        await value.SaveAsync(staged, cancellationToken: cancellationToken).ConfigureAwait(false);
+        EnsureWithinOutputLimit(staged, maxOutputBytes);
+        staged.Position = 0;
+        await staged.CopyToAsync(stream, 81920, cancellationToken).ConfigureAwait(false);
     }
 }

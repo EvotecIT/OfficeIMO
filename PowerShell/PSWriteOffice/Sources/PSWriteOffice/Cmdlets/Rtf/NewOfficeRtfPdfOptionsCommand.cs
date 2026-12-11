@@ -55,7 +55,7 @@ public sealed class NewOfficeRtfPdfOptionsCommand : PSCmdlet {
         if (DefaultImageWidth?.ToPoints() <= 0 || DefaultImageHeight?.ToPoints() <= 0)
             throw new PSArgumentOutOfRangeException(nameof(DefaultImageWidth), DefaultImageWidth, "Fallback image dimensions must be positive.");
         var options = new RtfPdfExportOptions();
-        if (PdfOptions != null) options.PdfOptions = PdfOptions;
+        if (PdfOptions != null) options.PdfOptions = PdfOptions.Clone();
         if (MyInvocation.BoundParameters.ContainsKey(nameof(Content))) options.Content = Content;
         if (DefaultImageWidth.HasValue) options.DefaultImageWidth = DefaultImageWidth.Value.ToPoints();
         if (DefaultImageHeight.HasValue) options.DefaultImageHeight = DefaultImageHeight.Value.ToPoints();

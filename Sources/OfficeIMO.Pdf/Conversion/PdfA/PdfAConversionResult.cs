@@ -37,10 +37,14 @@ public sealed class PdfAConversionResult : IOfficeResult<PdfDocument> {
     }
 
     /// <summary>Writes the converted file, or throws <see cref="PdfAConversionException"/> without creating <paramref name="path"/>.</summary>
-    public void Save(string path, System.Threading.CancellationToken cancellationToken = default) {
+    public void Save(string path, System.Threading.CancellationToken cancellationToken = default) =>
+        Save(path, OfficeFileConflictPolicy.Replace, cancellationToken);
+
+    internal void Save(string path, OfficeFileConflictPolicy conflict, System.Threading.CancellationToken cancellationToken) {
         Guard.NotNullOrWhiteSpace(path, nameof(path));
+        OfficeIMO.Core.Internal.OfficeFileCommit.ConflictPolicy commit = OfficeIMO.Core.Internal.OfficeFileCommit.ForSave(conflict, "options");
         byte[] pdf = _pdf ?? throw new PdfAConversionException(Report);
         OfficeIMO.Core.Internal.OfficeFileCommit.Write(path,
-            stream => OfficeIMO.Core.Internal.OfficeStreamWriter.CopyBytes(stream, pdf, cancellationToken), cancellationToken);
+            stream => OfficeIMO.Core.Internal.OfficeStreamWriter.CopyBytes(stream, pdf, cancellationToken), cancellationToken, commit);
     }
 }

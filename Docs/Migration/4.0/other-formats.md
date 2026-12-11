@@ -108,7 +108,7 @@ Pass the clock as a delegate: `new KsefClient(utcNow: () => testNow)` instead of
 
 ## Invoice PDFs
 
-`PdfInvoiceDocument.ToPdfBytes(...)` and `ToPresentationPdfBytes(...)` are replaced by `ToPdf(options, embedInvoiceXml, cancellationToken)`, which returns a `PdfDocument`, and `SaveAsPdf(path or stream, options, embedInvoiceXml, cancellationToken)`, which writes the file and returns an `OfficeConversionReport`. `ToPdfBytes(options)` → `ToPdf(options).ToBytes()` or `SaveAsPdf(stream, options)`. `ToPresentationPdfBytes(options)` → `ToPdf(options, embedInvoiceXml: false).ToBytes()`. `SaveAsPdf` enforces the layout's `MaxOutputBytes` limit.
+`PdfInvoiceDocument.ToPdfBytes(...)` and `ToPresentationPdfBytes(...)` are replaced by `ToPdf(options, embedInvoiceXml, cancellationToken)`, which returns a `PdfDocument`, and `SaveAsPdf(path or stream, options, embedInvoiceXml, cancellationToken)`, which writes the file and returns an `OfficeConversionReport`. `ToPdfBytes(options)` → `ToPdf(options).ToBytes()` or `SaveAsPdf(stream, options)`. `ToPresentationPdfBytes(options)` → `ToPdf(options, embedInvoiceXml: false).ToBytes()`. Composition stops at 100 pages and 32 MiB unless `PdfCreateOptions.MaxGeneratedPages` or `MaxGeneratedOutputBytes` is set.
 
 ## Google Drive models are read-only
 
@@ -143,11 +143,11 @@ Reader projection, or pass `--assets` to extract assets separately.
 
 - `OdtPdfExportOptions.PdfOptions` → `WordPdfOptions`, `OdsPdfExportOptions.PdfOptions` → `ExcelPdfOptions`, `OdpPdfExportOptions.PdfOptions` → `PowerPointPdfOptions`; in reverse, `PdfOdtExportOptions.PdfOptions` → `PdfWordOptions`, `PdfOdsExportOptions.PdfOptions` → `PdfExcelOptions`, `PdfOdpExportOptions.PdfOptions` → `PdfPowerPointOptions`.
 - `LossPolicy = Fail` also makes the OpenDocument stage strict, so source loss throws `OdfConversionLossException`.
-- ODG: the ODF `LossPolicy` property and `MaximumPages` are removed; `DateTimeFields` is never null.
+- ODG: the ODF `LossPolicy` property is removed, and `MaximumPages` → `PdfOptions.MaxGeneratedPages` (1,000 pages when not set); `DateTimeFields` is never null.
 
 ## DjVu, Publisher, XPS and invoice PDF options
 
 - DjVu: `MaxPages` and `MaxPdfBytes` are removed; the 512-page limit is gone and the output limit is the shared 1 GiB `MaxOutputBytes`.
-- XPS: `PreserveLogicalStructure` → `PdfOptions.TaggedStructureMode`; `MaximumSvgCharacters` and `MaximumPathCommands` → `MaxSvgCharacters` and `MaxPathCommands`.
-- Invoices: `InvoicePdfLayoutOptions.MaxGeneratedPages` and `MaxOutputBytes` are removed; set limits on `PdfCreateOptions`. Rendering no longer forces multilingual font fallbacks.
+- XPS: `PreserveLogicalStructure` → `PdfOptions.TaggedStructureMode`. The default `PdfOptions` maps the structure (`CatalogMarkers`); a `PdfCreateOptions` you assign starts at `None`, so set the mode on it to keep the structure; `MaximumSvgCharacters` and `MaximumPathCommands` → `MaxSvgCharacters` and `MaxPathCommands`.
+- Invoices: `InvoicePdfLayoutOptions.MaxGeneratedPages` and `MaxOutputBytes` are removed; set `PdfCreateOptions.MaxGeneratedPages` and `MaxGeneratedOutputBytes`, which default to 100 pages and 32 MiB for invoices. Rendering no longer forces multilingual font fallbacks.
 - `PdfEpubOptions`: `OcrLanguage` and `OcrDpi` → `OcrOptions` (`PdfOcrMergeOptions`); `MaximumPages` → `MaxPages`.

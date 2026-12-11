@@ -44,9 +44,7 @@ public static partial class ChmPdfConverterExtensions {
         var timer = Stopwatch.StartNew();
         PdfDocumentConversionResult converted = document.ConvertToPdfWithEvidence(effective, cancellationToken);
         using PdfDocument model = converted.Value;
-        PdfSaveResult saved = effective.LossPolicy == OfficeLossPolicy.Fail
-            ? PdfConversionEvidence.SaveLossless(converted, Source, path, timer, cancellationToken)
-            : PdfConversionEvidence.RunOutput(converted, Source, () => converted.Save(path, cancellationToken));
+        PdfSaveResult saved = PdfConversionEvidence.SaveToPath(converted, Source, path, effective, timer, cancellationToken);
         return PdfConversionEvidence.CreateReport(Source, saved.ConversionReports, saved.OutputPath, timer.Elapsed, saved.Pipeline.Output?.PageCount ?? 0);
     }
 
@@ -75,9 +73,7 @@ public static partial class ChmPdfConverterExtensions {
         var timer = Stopwatch.StartNew();
         PdfDocumentConversionResult converted = await document.ConvertToPdfWithEvidenceAsync(effective, cancellationToken).ConfigureAwait(false);
         using PdfDocument model = converted.Value;
-        PdfSaveResult saved = effective.LossPolicy == OfficeLossPolicy.Fail
-            ? await PdfConversionEvidence.SaveLosslessAsync(converted, Source, path, timer, cancellationToken).ConfigureAwait(false)
-            : await PdfConversionEvidence.RunOutputAsync(converted, Source, () => converted.SaveAsync(path, cancellationToken)).ConfigureAwait(false);
+        PdfSaveResult saved = await PdfConversionEvidence.SaveToPathAsync(converted, Source, path, effective, timer, cancellationToken).ConfigureAwait(false);
         return PdfConversionEvidence.CreateReport(Source, saved.ConversionReports, saved.OutputPath, timer.Elapsed, saved.Pipeline.Output?.PageCount ?? 0);
     }
 

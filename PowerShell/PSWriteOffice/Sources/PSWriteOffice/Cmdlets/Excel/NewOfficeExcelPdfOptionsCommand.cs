@@ -121,7 +121,7 @@ public sealed class NewOfficeExcelPdfOptionsCommand : PSCmdlet {
     /// <inheritdoc />
     protected override void ProcessRecord() {
         var options = new ExcelPdfExportOptions();
-        if (PdfOptions != null) options.PdfOptions = PdfOptions;
+        if (PdfOptions != null) options.PdfOptions = PdfOptions.Clone();
         if (!string.IsNullOrWhiteSpace(Font)) options.PdfOptions.FontFamily = Font;
         if (PageSize.HasValue) options.PageSize = PageSize.Value;
         if (HasMargins()) {

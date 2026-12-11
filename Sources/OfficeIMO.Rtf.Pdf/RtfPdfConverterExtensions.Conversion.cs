@@ -35,8 +35,7 @@ public static partial class RtfPdfConverterExtensions {
         var timer = Stopwatch.StartNew();
         PdfDocumentConversionResult converted = document.ConvertEffective(effective, cancellationToken);
         using PdfDocument model = converted.Value;
-        PdfSaveResult saved = effective.LossPolicy == OfficeLossPolicy.Fail
-            ? PdfConversionEvidence.SaveLossless(converted, "Rtf", path, timer, cancellationToken) : PdfConversionEvidence.RunOutput(converted, "Rtf", () => converted.Save(path, cancellationToken));
+        PdfSaveResult saved = PdfConversionEvidence.SaveToPath(converted, "Rtf", path, effective, timer, cancellationToken);
         return PdfConversionEvidence.CreateReport("Rtf", saved.ConversionReports, saved.OutputPath, timer.Elapsed, saved.Pipeline.Output?.PageCount ?? 0);
     }
 
@@ -61,9 +60,7 @@ public static partial class RtfPdfConverterExtensions {
         var timer = Stopwatch.StartNew();
         PdfDocumentConversionResult converted = document.ConvertEffective(effective, cancellationToken);
         using PdfDocument model = converted.Value;
-        PdfSaveResult saved = effective.LossPolicy == OfficeLossPolicy.Fail
-            ? await PdfConversionEvidence.SaveLosslessAsync(converted, "Rtf", path, timer, cancellationToken).ConfigureAwait(false)
-            : await PdfConversionEvidence.RunOutputAsync(converted, "Rtf", () => converted.SaveAsync(path, cancellationToken)).ConfigureAwait(false);
+        PdfSaveResult saved = await PdfConversionEvidence.SaveToPathAsync(converted, "Rtf", path, effective, timer, cancellationToken).ConfigureAwait(false);
         return PdfConversionEvidence.CreateReport("Rtf", saved.ConversionReports, saved.OutputPath, timer.Elapsed, saved.Pipeline.Output?.PageCount ?? 0);
     }
 

@@ -171,8 +171,14 @@ public static partial class OfficeConverter {
                     result = await SaveConvertedAsync(await document.ToPowerPointAsync(options, token).ConfigureAwait(false),
                         model => model.SaveAsync(output, settings.PowerPointSave, token)).ConfigureAwait(false);
                 } else {
-                    PdfHtmlExportOptions options = settings.PdfHtml ?? new();
-                    if (settings.PdfHtml == null && settings.PdfLoad != null) options.ReadOptions = settings.PdfLoad;
+                    PdfHtmlExportOptions options = settings.PdfHtml?.Clone() ?? new();
+                    // The load options carry the page selection unless the HTML options choose their own pages.
+                    if (settings.PdfLoad?.PageSelection != null && options.ReadOptions.PageSelection == null && options.PageRanges == null)
+                    {
+                        PdfLoadOptions read = options.ReadOptions.Clone();
+                        read.PageSelection = settings.PdfLoad.PageSelection;
+                        options.ReadOptions = read;
+                    }
                     if (settings.FailOnLoss) options.LossPolicy = OfficeLossPolicy.Fail;
                     options.MaxOutputCharacters = (int)Math.Min(options.MaxOutputCharacters ?? int.MaxValue, settings.MaximumOutputBytes);
                     result = await document.SaveAsHtmlAsync(output, options, token).ConfigureAwait(false);

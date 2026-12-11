@@ -49,8 +49,8 @@ internal sealed class OfficeBatchPortableSettings {
         EpubReaderProfile = EpubReaderProfile, EpubGrayscale = EpubGrayscale,
         FailOnLoss = FailOnLoss, Word = CaptureWord(Word), WordLoad = WordFailOnLoss ? new OfficeIMO.Word.WordLoadOptions { FailOnLoss = true } : null, CompressPdfOutput = CompressPdfOutput,
         PdfLoad = PageRanges == null ? null : new PdfLoadOptions { PageSelection = PdfPageSelection.Parse(PageRanges) },
-        PdfWord = WordMode == null ? null : new PdfWordExportOptions { Mode = WordMode.Value, PageImages = PageImages(RasterDpi) },
-        PdfPowerPoint = PowerPointMode == null ? null : new PdfPowerPointExportOptions { Mode = PowerPointMode.Value, PageImages = PageImages(RasterDpi) },
+        PdfWord = WordMode == null ? null : new PdfWordExportOptions { Mode = WordMode.Value, PageImages = PageImages(new PdfWordExportOptions().PageImages, RasterDpi) },
+        PdfPowerPoint = PowerPointMode == null ? null : new PdfPowerPointExportOptions { Mode = PowerPointMode.Value, PageImages = PageImages(new PdfPowerPointExportOptions().PageImages, RasterDpi) },
         Excel = WorksheetLayout == null ? null : new ExcelPdfExportOptions { WorksheetLayout = WorksheetLayout.Value },
         PdfHtml = HtmlProfile == null ? null : new PdfHtmlExportOptions { Profile = HtmlProfile.Value },
         PlainText = TextEncoding == null && TabSize == 8 ? null : new PdfTextImportOptions { EncodingName = TextEncoding, TabSize = TabSize },
@@ -99,12 +99,16 @@ internal sealed class OfficeBatchPortableSettings {
 
     private static OfficeIMO.Word.Pdf.WordPdfExportOptions? CaptureWord(OfficeIMO.Word.Pdf.WordPdfExportOptions? options) {
         if (options == null) return null;
-        // Document metadata and the resource policy are portable; other low-level PDF settings stay execution-only.
+        // Document metadata, the resource policy, the body font and text fallbacks are portable; other low-level PDF
+        // settings, culture and progress callbacks stay execution-only.
+        var defaults = new OfficeIMO.Word.Pdf.WordPdfExportOptions();
         PdfCreateOptions pdf = options.PdfOptions.Clone();
         pdf.Metadata = new PdfDocumentMetadata();
         pdf.ResourcePolicy = PdfResourcePolicy.CreateDefault();
-        if (!Same(pdf, new OfficeIMO.Word.Pdf.WordPdfExportOptions().PdfOptions, OfficeBatchPdfSettingsJsonContext.Default.PdfOptions) ||
-            options.DateTimeFields != new OfficeIMO.Word.Pdf.WordPdfExportOptions().DateTimeFields)
+        if (pdf.FontFamily != null) pdf.FontFamily = null;
+        pdf.TextFallbacks = defaults.PdfOptions.TextFallbacks;
+        if (!Same(pdf, defaults.PdfOptions, OfficeBatchPdfSettingsJsonContext.Default.PdfOptions) ||
+            options.DateTimeFields != defaults.DateTimeFields || options.Culture != null || options.Progress != null)
             throw new NotSupportedException("Saved Word PDF settings support renderer properties and resource policies. Low-level PDF configuration and live field updates remain execution-only.");
         return options.Clone();
     }
@@ -124,8 +128,8 @@ internal sealed class OfficeBatchPortableSettings {
             metadata.Title, metadata.Author, options.LossPolicy == OfficeLossPolicy.Fail);
     }
     // Saved batches keep the raster resolution as DPI; page images store it as a scale of 96 DPI.
-    private static PdfImageExportOptions PageImages(double? dpi) {
-        var images = new PdfWordExportOptions().PageImages.Clone();
+    private static PdfImageExportOptions PageImages(PdfImageExportOptions defaults, double? dpi) {
+        var images = defaults;
         if (dpi.HasValue) images.Scale = dpi.Value / 96D;
         return images;
     }
