@@ -1,0 +1,21 @@
+{
+  "$schema": "../changes.schema.json",
+  "kind": "changed",
+  "packages": [
+    "OfficeIMO.Csv",
+    "OfficeIMO.Excel"
+  ],
+  "description": "CSV reader options, cancellation, progress, parse errors and line endings changed, and `CsvDocument.With...` methods were renamed.",
+  "breaking": [
+    "csv/csv-reader-options",
+    "csv/csv-cancellation-progress-and-parse-errors",
+    "csv/csv-line-endings",
+    "csv/csvdocument-with-methods",
+    "csv/csv-data-reader-interfaces",
+    "csv/excel-and-csv-options",
+    "csv/excel-csv-imports",
+    "csv/data-conversion-entry-point",
+    "csv/excel-xml-tables",
+    "csv/csv-separators-the-output-encoding-cannot-write"
+  ]
+}

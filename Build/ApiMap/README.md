@@ -1,9 +1,36 @@
 # API map
 
-The API map records how the public PowerShell and C# API changes in the 3.6 redesign described in the [API design](../../Docs/officeimo.api-design.md). It is the source for the 3.6 section of `MIGRATION.md`, the replacement test, and the removed-command hints in PSWriteOffice. Edit the map, not the generated outputs.
+The API map records how the public PowerShell and C# API changes between breaking releases. It is the source for the upgrade guide in `Docs/Migration`, the [Upgrading page](https://officeimo.com/upgrading/) on officeimo.com, the replacement test, and the removed-command hints in PSWriteOffice. Edit the map, not the generated outputs.
 
-- `powershell/{area}.json`: target commands and the old-to-new mapping for each PSWriteOffice area.
-- `csharp/{package}.json`: type and member changes for each C# package.
+- `powershell/{area}.json` and `csharp/{package}.json`: the 3.6 redesign described in the [API design](../../Docs/officeimo.api-design.md), with the target commands and the old-to-new mapping for each PSWriteOffice area and C# package.
+- `{version}/`, from 4.0 on: the changes in that release, one file per package or area, described under [Release notes for 4.0 and later](#release-notes-for-40-and-later).
+
+## Release notes for 4.0 and later
+
+Each version folder holds `release.json` and one file per package or area. Package-level changes (target frameworks, package moves and merges, the Open XML SDK) have their own file, so two pull requests only conflict when they change the same package. [`upgrade.schema.json`](upgrade.schema.json) describes both file shapes.
+
+`release.json` names the version, the `baseline` release its changes are measured from, an `intro` in Markdown, and `files`: the area files in reading order. An area file has an `id` that matches its file name, a `title`, the `packages` it covers (`["*"]` for every package), an optional `intro`, optional `groups` (`title` and `intro`) that split the page, and `entries`:
+
+| Field | Meaning |
+| --- | --- |
+| `id` | Lowercase words joined by hyphens, unique in the file. Used for links on the website. |
+| `title` | Short Markdown heading for the change. |
+| `action` | `remove`, `rename`, `merge`, `move`, `seal`, `readonly`, `property`, `internalize`, `change`, `behavior` (compiles but behaves differently), `package` or `framework`. The website filters by it. |
+| `group` | The group the entry belongs to, when the file has groups. |
+| `old` | The 3.x API names the entry affects, when there are specific ones. |
+| `new` | The API names to use instead. The website links each one to its API page. |
+| `replacement` | Markdown: what to change, and why when it is not obvious. No headings. |
+| `reason` | Optional, when the reason does not fit the replacement text. |
+| `example` | Optional `language` (`csharp` or `powershell`), `before` and `after`. The `after` code must compile against the release. |
+
+Generate the Markdown after editing, and check it in CI:
+
+```powershell
+./Build/ApiMap/New-MigrationGuide.ps1 -Version 4.0          # writes Docs/Migration/4.0
+./Build/ApiMap/New-MigrationGuide.ps1 -Version 4.0 -Check   # fails when Docs/Migration/4.0 is out of date
+```
+
+The website reads the same files at build time through `Website/scripts/Build-Releases.ps1`. A breaking change also needs a change file that lists its entries under `breaking`; [`Build/Changes/README.md`](../Changes/README.md) describes the rule.
 
 ## PowerShell file
 

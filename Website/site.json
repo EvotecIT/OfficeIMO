@@ -432,12 +432,12 @@
         ]
       },
       {
-        "Name": "changelog",
+        "Name": "releases",
         "Css": [
-          "/css/changelog.css"
+          "/css/releases.css"
         ],
         "Js": [
-          "/js/changelog.js"
+          "/js/releases.js"
         ]
       },
       {
@@ -560,7 +560,16 @@
           "global",
           "product",
           "experience",
-          "changelog"
+          "releases"
+        ]
+      },
+      {
+        "Match": "/upgrading/",
+        "Bundles": [
+          "global",
+          "product",
+          "experience",
+          "releases"
         ]
       },
       {
@@ -972,6 +981,10 @@
         {
           "Title": "Changelog",
           "Url": "/changelog/"
+        },
+        {
+          "Title": "Upgrading",
+          "Url": "/upgrading/"
         }
       ]
     },

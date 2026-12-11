@@ -1160,7 +1160,7 @@ legacy content; set `AllowLoss = true` on `WordSaveOptions` only after reviewing
 and accepting that loss.
 See [DOC and DOCX compatibility](../Docs/officeimo.word.legacy-doc-compatibility.md)
 for the current capability matrix and safety contract. Use the
-[migration guide](../MIGRATION.md#legacy-doc-and-xls-api-changes) for canonical API replacements.
+[migration guide](Migration/3.5-and-earlier.md#legacy-doc-and-xls-api-changes) for canonical API replacements.
 
 ### Import additional legacy word-processing formats
 

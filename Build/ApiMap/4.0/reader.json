@@ -1,0 +1,71 @@
+{
+  "$schema": "../upgrade.schema.json",
+  "version": "4.0",
+  "id": "reader",
+  "title": "OfficeIMO.Reader",
+  "packages": [
+    "OfficeIMO.Reader"
+  ],
+  "entries": [
+    {
+      "id": "archive-handler",
+      "title": "Archive handler",
+      "action": "change",
+      "replacement": "See **Package references** for the move from `OfficeIMO.Reader.Zip` to `OfficeIMO.Reader.Archives`."
+    },
+    {
+      "id": "reader-archive-settings",
+      "title": "Reader archive settings",
+      "action": "change",
+      "new": [
+        "ReaderArchiveOptions.ReaderArchiveOptions",
+        "OfficeDocumentReaderBuilderArchiveExtensions.AddArchiveHandler"
+      ],
+      "replacement": "`ReaderArchiveOptions` holds the archive input settings (`ZipLegacyCodePage`, `OperationBudget`, `MaxInputBytes`, `MaxEntryCount`) that `ArchiveTraversalOptions` carried before; pass it as `readerArchiveOptions` to `AddArchiveHandler`. `ArchiveTraversalOptions` keeps only the selection limits."
+    },
+    {
+      "id": "reader-adapter-options",
+      "title": "Reader adapter options",
+      "action": "remove",
+      "new": [
+        "ReaderCsvOptions.ReaderCsvOptions",
+        "ReaderJsonOptions.ReaderJsonOptions"
+      ],
+      "replacement": "`OfficeIMO.Reader.Csv.CsvReadOptions` is `ReaderCsvOptions` and `OfficeIMO.Reader.Json.JsonReadOptions` is `ReaderJsonOptions`, so the adapters no longer share a name with the format libraries. Members are unchanged."
+    },
+    {
+      "id": "reader-transport-for-mobipocket-and-kindle",
+      "title": "Reader transport for Mobipocket and Kindle",
+      "action": "behavior",
+      "new": [
+        "ReaderInputKind.Mobi"
+      ],
+      "replacement": "Reader uses `ReaderInputKind.Mobi` (`33`) for MOBI, PalmDOC and KF8 imports,\nwhich require Reader JSON schema version 18. Use\n`OfficeDocumentReadResultSchema.GetJsonSchema()` to validate current output.\nOfficeIMO reads versions 5 through 18."
+    },
+    {
+      "id": "reader-transport-for-fictionbook",
+      "title": "Reader transport for FictionBook",
+      "action": "behavior",
+      "new": [
+        "ReaderInputKind.Fb2",
+        "ReaderInputKind.Comic"
+      ],
+      "replacement": "Reader uses `ReaderInputKind.Fb2` (`32`) for FB2 and FB2.ZIP imports, which require\nReader JSON schema version 17. OfficeIMO also reads earlier schemas, including\nversion 16 for `ReaderInputKind.Comic` (`34`) in CBZ imports."
+    },
+    {
+      "id": "reader-transport-for-comic-archives",
+      "title": "Reader transport for comic archives",
+      "action": "behavior",
+      "new": [
+        "ReaderInputKind.Comic"
+      ],
+      "replacement": "Reader uses `ReaderInputKind.Comic` (`34`) for CBZ imports. Version 16 introduced this\nkind and remains readable."
+    },
+    {
+      "id": "mailbox-citation-paths",
+      "title": "Mailbox citation paths",
+      "action": "behavior",
+      "replacement": "Mailbox citation paths use the escaped native item ID in place of a selection ordinal such as `item-000000`.\nReplace previously indexed mailbox entries by re-indexing the source store so citations resolve to the new paths.\nUse `ReaderEmailStoreItemResult.Reference.Id` to identify a message within its source store."
+    }
+  ]
+}

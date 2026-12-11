@@ -1,0 +1,15 @@
+{
+  "$schema": "../changes.schema.json",
+  "kind": "changed",
+  "packages": [
+    "OfficeIMO.Email"
+  ],
+  "description": "Email item patches, store search, the offline address book reader and PST writer checkpoints changed.",
+  "breaking": [
+    "email/email-item-patches-and-follow-up-flags",
+    "email/email-store-search",
+    "email/offlineaddressbookreaderoptions-constructor",
+    "email/pst-writer-checkpoints",
+    "email/email-semantic-fingerprint-schema-2"
+  ]
+}

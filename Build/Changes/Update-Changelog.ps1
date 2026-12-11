@@ -5,9 +5,13 @@ Validates the changelog, folds unreleased changes into a release and writes its 
 
 .DESCRIPTION
 Every user-visible change adds one file under Build/Changes/unreleased, and each release has a
-Build/Changes/<version>.json file; README.md and changes.schema.json describe both.
+Build/Changes/<version>.json file; README.md and changes.schema.json describe both. A breaking
+change lists the upgrade notes it needs in Build/ApiMap/<major.minor> under "breaking".
 
-Without -Release the script only validates every file and fails on the first problems it finds.
+Without -Release the script only validates every file and fails on the problems it finds. It also
+checks the upgrade notes both ways: every "breaking" reference names an entry of that version's API
+map, and every entry of a version's API map is referenced by a change of that version. Unreleased
+changes belong to the version in OfficeIMO.Word.csproj.
 With -Release it moves the unreleased changes into <version>.json (creating it, or adding to an
 existing one so a repeated run is safe) and deletes the unreleased files. With -NotesPath it writes
 the release notes for -Version as Markdown, ready for the GitHub release.
@@ -40,7 +44,13 @@ param(
     [Parameter(ParameterSetName = 'Notes', Mandatory)]
     [string] $NotesPath,
 
-    [string] $ChangesDirectory = $PSScriptRoot
+    [string] $ChangesDirectory = $PSScriptRoot,
+
+    # The API map with the upgrade notes; checks against it are skipped when it does not exist.
+    [string] $ApiMapDirectory = (Join-Path $ChangesDirectory '../ApiMap'),
+
+    # The version unreleased changes will ship in; the OfficeIMO.Word version by default.
+    [string] $UpcomingVersion
 )
 
 Set-StrictMode -Version 3.0
@@ -63,8 +73,16 @@ function Read-Json([System.IO.FileInfo] $File, [string] $Where) {
     if ($value -isnot [System.Management.Automation.PSCustomObject]) { $problems.Add("${Where}: must hold one JSON object."); return $null }
     return $value
 }
-function Test-Change([object] $Change, [string] $Where, [bool] $RequirePullRequest) {
-    $allowed = '$schema', 'kind', 'packages', 'description', 'pr'
+function Get-MajorMinor([string] $Text) {
+    if ($Text -match '^(\d+)\.(\d+)(\.|$)') { return "$($Matches[1]).$($Matches[2])" }
+    return $null
+}
+# Release notes link to the website's upgrade view, which starts after the given version.
+function Get-UpgradeUrl([string] $From, [string] $Anchor) {
+    "https://officeimo.com/upgrading/?from=$From$(if ($Anchor) { "#$Anchor" })"
+}
+function Test-Change([object] $Change, [string] $Where) {
+    $allowed = '$schema', 'kind', 'packages', 'description', 'pr', 'breaking'
     foreach ($name in @($Change.PSObject.Properties.Name | Where-Object { $_ -notin $allowed })) { $problems.Add("${Where}: unknown field '$name'.") }
     $kind = Get-Optional $Change 'kind'
     if (-not $Kinds.Contains([string]$kind)) { $problems.Add("${Where}: kind must be one of $($Kinds.Keys -join ', ').") }
@@ -76,7 +94,31 @@ function Test-Change([object] $Change, [string] $Where, [bool] $RequirePullReque
     elseif ($description -match '\n\s*\n') { $problems.Add("${Where}: description must be one paragraph.") }
     $pr = Get-Optional $Change 'pr'
     if ($null -ne $pr -and ($pr -isnot [long] -and $pr -isnot [int] -or $pr -lt 1)) { $problems.Add("${Where}: pr must be a pull request number.") }
-    if ($RequirePullRequest -and $null -eq $pr) { $problems.Add("${Where}: pr is required.") }
+    $breaking = $null
+    if ($Change.PSObject.Properties['breaking']) { $breaking = $Change.breaking }
+    if ($null -ne $breaking) {
+        if ($breaking -isnot [array] -or $breaking.Count -eq 0 -or @($breaking | Where-Object { $_ -isnot [string] -or $_ -notmatch '^[a-z0-9-]+/[a-z0-9-]+$' }).Count) {
+            $problems.Add("${Where}: breaking must list upgrade notes as 'area/entry-id'.")
+        } elseif (@($breaking | Group-Object | Where-Object Count -gt 1).Count) {
+            $problems.Add("${Where}: an upgrade note is listed twice.")
+        }
+    }
+}
+# Records which upgrade notes a change references, under the API map version it ships in.
+$references = @{}
+function Add-References([object] $Change, [string] $MapVersion, [string] $Where) {
+    if (-not $Change.PSObject.Properties['breaking'] -or $Change.breaking -isnot [array]) { return }
+    foreach ($reference in $Change.breaking) {
+        if (-not $MapVersion) { $problems.Add("${Where}: breaking needs a release version with a major and minor number."); return }
+        $references["$MapVersion|$reference"] = $Where
+    }
+}
+
+if (-not $UpcomingVersion) {
+    $project = Join-Path $ChangesDirectory '../../Sources/OfficeIMO.Word/OfficeIMO.Word.csproj'
+    if (Test-Path -LiteralPath $project) {
+        $UpcomingVersion = [regex]::Match((Get-Content -LiteralPath $project -Raw), '<VersionPrefix>\s*([^<\s]+)').Groups[1].Value
+    }
 }
 
 # Unreleased changes: one object per file.
@@ -85,7 +127,7 @@ foreach ($file in $unreleased) {
     if ($file.Extension -ne '.json') { $problems.Add("unreleased/$($file.Name): only .json files belong here."); continue }
     if ($file.BaseName -notmatch '^[a-z0-9]+(-[a-z0-9]+)*$') { $problems.Add("unreleased/$($file.Name): name it with lowercase words joined by hyphens.") }
     $change = Read-Json $file "unreleased/$($file.Name)"
-    if ($change) { Test-Change $change "unreleased/$($file.Name)" $true }
+    if ($change) { Test-Change $change "unreleased/$($file.Name)"; Add-References $change (Get-MajorMinor $UpcomingVersion) "unreleased/$($file.Name)" }
 }
 
 # Releases: one file per version.
@@ -106,13 +148,38 @@ foreach ($file in Get-ChildItem -LiteralPath $ChangesDirectory -Filter '*.json' 
     else {
         foreach ($change in $changes) {
             if ($change -isnot [System.Management.Automation.PSCustomObject]) { $problems.Add("$where change ${index}: must be a change object.") }
-            else { Test-Change $change "$where change $index" $false }
+            else { Test-Change $change "$where change $index"; Add-References $change (Get-MajorMinor $fileVersion) "$where change $index" }
             $index++
         }
     }
     $releases[$file.BaseName] = $data
 }
-if ($problems.Count) { throw "The changelog has problems:`n" + ($problems -join "`n") }
+# Upgrade notes: every version folder of the API map (release.json plus one file per area).
+$notes = @{}
+$mapVersions = @{}
+if (Test-Path -LiteralPath $ApiMapDirectory) {
+    foreach ($folder in Get-ChildItem -LiteralPath $ApiMapDirectory -Directory | Where-Object { $_.Name -match '^\d+\.\d+$' -and (Test-Path -LiteralPath (Join-Path $_.FullName 'release.json')) }) {
+        $map = Get-Content -LiteralPath (Join-Path $folder.FullName 'release.json') -Raw | ConvertFrom-Json -Depth 8
+        $mapVersions[$folder.Name] = $map
+        foreach ($area in @($map.files)) {
+            $areaData = Get-Content -LiteralPath (Join-Path $folder.FullName "$area.json") -Raw | ConvertFrom-Json -Depth 12
+            foreach ($entry in @($areaData.entries)) { $notes["$($folder.Name)|$area/$($entry.id)"] = $entry.title }
+        }
+    }
+    foreach ($key in $references.Keys) {
+        if (-not $notes.ContainsKey($key)) {
+            $mapVersion, $reference = $key -split '\|', 2
+            $problems.Add("$($references[$key]): breaking lists '$reference', which is not an entry of Build/ApiMap/$mapVersion.")
+        }
+    }
+    foreach ($key in $notes.Keys) {
+        if (-not $references.ContainsKey($key)) {
+            $mapVersion, $reference = $key -split '\|', 2
+            $problems.Add("Build/ApiMap/$mapVersion entry '$reference' has no change that lists it under breaking.")
+        }
+    }
+}
+if ($problems.Count) { throw "The changelog has problems:`n" + (($problems | Sort-Object -Unique) -join "`n") }
 
 if ($PSCmdlet.ParameterSetName -eq 'Validate') {
     [pscustomobject]@{ Releases = $releases.Count; Changes = @($releases.Values | ForEach-Object { @($_.changes) }).Count; Unreleased = $unreleased.Count }
@@ -126,7 +193,10 @@ if ($Release) {
     if ($existing) { foreach ($change in @($existing.changes)) { $changes.Add($change) } }
     foreach ($file in $unreleased) {
         $change = Get-Content -LiteralPath $file.FullName -Raw | ConvertFrom-Json -Depth 10
-        $changes.Add([ordered]@{ kind = $change.kind; packages = @($change.packages); description = $change.description; pr = $change.pr })
+        $folded = [ordered]@{ kind = $change.kind; packages = @($change.packages); description = $change.description }
+        if ($change.PSObject.Properties['pr']) { $folded.pr = $change.pr }
+        if ($change.PSObject.Properties['breaking']) { $folded.breaking = @($change.breaking) }
+        $changes.Add($folded)
     }
     $document = [ordered]@{ '$schema' = './changes.schema.json'; version = $Version; date = if ($existing) { $existing.date } else { $Date.ToString('yyyy-MM-dd') } }
     $document.tag = if ($existing -and (Get-Optional $existing 'tag')) { $existing.tag } elseif ($Tag) { $Tag } else { "OfficeIMO-v$Version" }
@@ -143,8 +213,28 @@ if ($NotesPath) {
     $lines = [System.Collections.Generic.List[string]]::new()
     $summary = Get-Optional $data 'summary'
     if ($summary) { $lines.Add($summary.Trim()); $lines.Add('') }
+    $isBreaking = { param($change) $change.PSObject.Properties['breaking'] -and @($change.breaking).Count }
+    $breakingChanges = @($data.changes | Where-Object { & $isBreaking $_ })
+    if ($breakingChanges.Count) {
+        $mapVersion = Get-MajorMinor $Version
+        $from = Get-MajorMinor ([string](Get-Optional $mapVersions[$mapVersion] 'baseline'))
+        $anchorPrefix = 'v' + ($mapVersion -replace '\.', '-')
+        # In the order of the upgrade guide's areas.
+        $areaOrder = @(Get-Optional $mapVersions[$mapVersion] 'files')
+        $breakingChanges = @($breakingChanges | Sort-Object { $areaOrder.IndexOf((@($_.breaking)[0] -split '/')[0]) })
+        $lines.Add('## Breaking changes')
+        $lines.Add('')
+        $lines.Add("Code written for $from needs changes. The [upgrade guide]($(Get-UpgradeUrl $from)) lists each one with the API to use instead.")
+        $lines.Add('')
+        foreach ($change in $breakingChanges) {
+            $pr = Get-Optional $change 'pr'
+            $area = (@($change.breaking)[0] -split '/')[0]
+            $lines.Add("- $($change.description.Trim())$(if ($pr) { " (#$pr)" }) [Upgrade notes]($(Get-UpgradeUrl $from "$anchorPrefix-$area"))")
+        }
+        $lines.Add('')
+    }
     foreach ($kind in $Kinds.Keys) {
-        $ofKind = @($data.changes | Where-Object kind -eq $kind)
+        $ofKind = @($data.changes | Where-Object { $_.kind -eq $kind -and -not (& $isBreaking $_) })
         if (-not $ofKind.Count) { continue }
         $lines.Add("## $($Kinds[$kind])")
         $lines.Add('')

@@ -1,0 +1,37 @@
+{
+  "$schema": "../changes.schema.json",
+  "kind": "changed",
+  "packages": [
+    "OfficeIMO.Excel"
+  ],
+  "description": "The Excel API follows the 4.0 conventions, including row, column, chart and workbook composition changes.",
+  "breaking": [
+    "excel/excel-set-methods",
+    "excel/excel-row-and-column-settings",
+    "excel/excel-chart-legend",
+    "excel/composing-an-excel-workbook-in-one-block",
+    "excel/exceldocument-create-path-null",
+    "excel/excel-chart-overloads",
+    "excel/sealed-excel-types",
+    "excel/excel-collections",
+    "excel/exceldocument-getsheetnames",
+    "excel/excel-cancellation-arguments",
+    "excel/excel-workbook-validation",
+    "excel/excelsheet-insertdatareader",
+    "excel/excel-chart-images",
+    "excel/exceldocument-analyzeaccessibility",
+    "excel/excel-range-reads-on-malformed-sheets",
+    "excel/csv-and-xml-on-worksheets",
+    "excel/excel-worksheet-copies-keep-layout-and-print-titles",
+    "excel/excel-save-and-workbook-doctor-validation",
+    "excel/excel-query-connection-metadata",
+    "excel/excel-times-at-the-end-of-the-day",
+    "excel/excel-cells-mapped-to-date-and-time-properties",
+    "excel/excel-text-with-unpaired-surrogates",
+    "excel/hiding-the-active-excel-worksheet",
+    "excel/excel-columns-created-without-a-width",
+    "excel/excel-dates-past-9999-12-31",
+    "excel/excel-pdf-reports-summarize-clipped-cells",
+    "excel/large-xlsx-worksheets-are-checked-while-rows-are-read"
+  ]
+}

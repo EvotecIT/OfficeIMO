@@ -15,7 +15,7 @@ install it and how to start. It is not the full contract and not a history.
 | Exact coverage, known limits, fidelity per feature | The package's support matrix or `SUPPORT.md` |
 | Behaviour detail (option-by-option rules, edge cases, diagnostics codes) | The format guide in `Docs/` or the officeimo.com docs page |
 | Measured performance | `Docs/performance/` and the officeimo.com benchmarks page |
-| Upgrade steps | `MIGRATION.md` |
+| Upgrade steps | `MIGRATION.md` (an index) and `Docs/Migration`, generated from `Build/ApiMap` from 4.0 on |
 | Release history | GitHub Releases |
 | Runtime differences between .NET Framework and modern .NET | One platform page in `Docs/`, linked from the root README |
 

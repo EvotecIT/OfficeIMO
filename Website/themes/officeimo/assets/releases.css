@@ -1,0 +1,159 @@
+/* Releases: the changelog (/changelog/) and the upgrade guide (/upgrading/) share this layout. */
+
+/* Kind colours, one per kind of change, tuned for each theme. */
+.imo-releases-page {
+  --rel-added: #047857;
+  --rel-changed: #45526a;
+  --rel-fixed: #1d4ed8;
+  --rel-performance: #b45309;
+  --rel-removed: #b91c1c;
+  --rel-breaking: #b91c1c;
+  --rel-measure: 74ch;
+}
+[data-theme="dark"] .imo-releases-page {
+  --rel-added: #4ade80;
+  --rel-changed: #b6c2d6;
+  --rel-fixed: #93b4ff;
+  --rel-performance: #fbbf24;
+  --rel-removed: #fca5a5;
+  --rel-breaking: #fca5a5;
+}
+.imo-releases-page [hidden] { display: none !important; }
+
+/* Hero tabs: two views of the same releases. */
+.imo-releases-tabs { display: inline-flex; gap: .35rem; margin-top: 1.5rem; padding: .3rem; border: 1px solid var(--imo-border); border-radius: var(--imo-radius-lg); background: var(--imo-surface); box-shadow: var(--imo-shadow-sm); }
+.imo-releases-tabs a { display: flex; flex-direction: column; gap: .1rem; min-width: 12rem; padding: .6rem 1rem; border-radius: var(--imo-radius); color: var(--imo-text-secondary); text-decoration: none; transition: background var(--imo-duration) var(--imo-ease), color var(--imo-duration) var(--imo-ease); }
+.imo-releases-tabs a span { font-weight: 700; color: var(--imo-text); }
+.imo-releases-tabs a small { font-size: .8rem; }
+.imo-releases-tabs a:hover { background: var(--imo-surface-hover); }
+.imo-releases-tabs a[aria-current="page"] { background: var(--imo-primary-light); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--imo-accent) 35%, transparent); }
+.imo-releases-tabs a[aria-current="page"] span { color: var(--imo-accent); }
+.imo-releases-tabs a:focus-visible { outline: 2px solid var(--imo-accent); outline-offset: 2px; }
+
+.imo-releases-intro { max-width: var(--rel-measure); margin: 1.5rem 0 0; color: var(--imo-text-secondary); }
+.imo-releases { padding: .5rem 0 5rem; }
+
+/* Filters stay in reach while scrolling a long history. */
+.imo-releases-filters { position: sticky; top: var(--imo-header-height, 64px); z-index: 3; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(0, 1.5fr); gap: .75rem; margin: 1.25rem 0 .25rem; padding: .85rem 0; background: var(--imo-bg); border-bottom: 1px solid var(--imo-border); }
+.imo-releases-filters label { display: flex; flex-direction: column; gap: .3rem; font-size: .72rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--imo-text-muted); }
+.imo-releases-filters select, .imo-releases-filters input { width: 100%; min-height: 40px; padding: .5rem .7rem; border: 1px solid var(--imo-border-strong); border-radius: 9px; background: var(--imo-surface); color: var(--imo-text); font: inherit; font-size: .92rem; font-weight: 400; letter-spacing: 0; text-transform: none; }
+.imo-releases-filters select:focus-visible, .imo-releases-filters input:focus-visible { outline: 0; border-color: var(--imo-accent); box-shadow: 0 0 0 3px var(--imo-accent-glow); }
+.imo-releases-count { margin: .5rem 0 0; color: var(--imo-text-muted); font-size: .88rem; }
+.imo-releases-empty { margin: 3rem 0; color: var(--imo-text-secondary); text-align: center; }
+.imo-upgrade-earlier { max-width: var(--rel-measure); margin: .75rem 0 0; padding: .7rem .9rem; border-radius: var(--imo-radius); background: var(--imo-primary-light); }
+
+/* Badges: kind of change, breaking, and kind of upgrade note. */
+.imo-badge { display: inline-flex; align-items: center; justify-self: start; padding: .12rem .55rem; border: 1px solid color-mix(in srgb, var(--rel-color, var(--rel-changed)) 40%, transparent); border-radius: 999px; background: color-mix(in srgb, var(--rel-color, var(--rel-changed)) 9%, transparent); color: var(--rel-color, var(--rel-changed)); font-size: .72rem; font-weight: 700; letter-spacing: .02em; line-height: 1.5; white-space: nowrap; vertical-align: middle; }
+[data-kind="added"] { --rel-color: var(--rel-added); }
+[data-kind="changed"] { --rel-color: var(--rel-changed); }
+[data-kind="fixed"] { --rel-color: var(--rel-fixed); }
+[data-kind="performance"] { --rel-color: var(--rel-performance); }
+[data-kind="removed"], [data-kind="breaking"] { --rel-color: var(--rel-removed); }
+.imo-badge[data-action] { --rel-color: var(--rel-changed); }
+.imo-badge[data-action="remove"], .imo-badge[data-action="internalize"] { --rel-color: var(--rel-removed); }
+.imo-badge[data-action="rename"], .imo-badge[data-action="move"], .imo-badge[data-action="merge"] { --rel-color: var(--rel-fixed); }
+.imo-badge[data-action="behavior"], .imo-badge[data-action="package"], .imo-badge[data-action="framework"] { --rel-color: var(--rel-performance); }
+
+/* A release: version header, highlights, breaking changes, then the changes. */
+.imo-release { margin-top: 2.75rem; scroll-margin-top: calc(var(--imo-header-height, 64px) + 7rem); }
+.imo-release__header { display: flex; flex-wrap: wrap; align-items: baseline; gap: .4rem .9rem; padding-bottom: .65rem; border-bottom: 2px solid var(--imo-text); }
+.imo-release__header h2 { margin: 0; font-family: var(--imo-font-display); font-size: clamp(1.45rem, 2.2vw, 1.85rem); letter-spacing: -.01em; }
+.imo-release__anchor { color: var(--imo-text); text-decoration: none; }
+.imo-release__anchor:hover, .imo-release__anchor:focus-visible { color: var(--imo-accent); }
+.imo-release__header time, .imo-release__state { color: var(--imo-text-secondary); font-size: .95rem; }
+.imo-release__state { font-weight: 700; color: var(--imo-accent); }
+.imo-release__counts { display: inline-flex; flex-wrap: wrap; gap: .25rem .75rem; font-size: .82rem; }
+.imo-release__count { color: var(--rel-color); font-weight: 600; }
+.imo-release__count::before { content: ""; display: inline-block; width: .5rem; height: .5rem; margin-right: .35rem; border-radius: 50%; background: currentColor; vertical-align: .05em; }
+.imo-release__github { margin-left: auto; font-size: .85rem; white-space: nowrap; }
+.imo-release__github + .imo-release__github { margin-left: 0; }
+.imo-release__summary { max-width: var(--rel-measure); margin: 1rem 0 0; }
+.imo-release__summary > :first-child { margin-top: 0; }
+
+.imo-release__breaking { margin: 1.1rem 0 0; padding: 1rem 1.15rem; border: 1px solid color-mix(in srgb, var(--rel-breaking) 35%, var(--imo-border)); border-left: 4px solid var(--rel-breaking); border-radius: var(--imo-radius-lg); background: color-mix(in srgb, var(--rel-breaking) 5%, var(--imo-surface)); }
+.imo-release__breaking-head { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem 1rem; }
+.imo-release__breaking-head h3 { margin: 0; font-size: 1.02rem; color: var(--rel-breaking); }
+.imo-release__breaking-head p { flex: 1 1 22rem; margin: 0; color: var(--imo-text-secondary); }
+.imo-release__cta { min-height: 36px; padding: .45rem .9rem; }
+.imo-release__areas { display: flex; flex-wrap: wrap; gap: .4rem; margin: .85rem 0 0; padding: 0; list-style: none; }
+.imo-release__areas li { display: inline-flex; }
+.imo-release__areas a { display: inline-flex; gap: .45rem; align-items: center; padding: .25rem .65rem; border: 1px solid var(--imo-border); border-radius: 999px; background: var(--imo-surface); color: var(--imo-text); font-size: .82rem; text-decoration: none; }
+.imo-release__areas a:hover { border-color: var(--imo-accent); color: var(--imo-accent); }
+.imo-release__areas span { color: var(--imo-text-muted); font-size: .78rem; }
+.imo-release__areas-more > summary { margin-top: .75rem; cursor: pointer; color: var(--imo-accent); font-size: .88rem; }
+
+.imo-release__highlights { margin: 1.1rem 0 0; padding: 1rem 1.15rem; border: 1px solid var(--imo-border); border-radius: var(--imo-radius-lg); background: var(--imo-surface); box-shadow: var(--imo-shadow-sm); }
+.imo-release__highlights h3 { margin: 0 0 .5rem; font-size: .72rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--imo-text-muted); }
+.imo-release__highlights ul { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .55rem 1.5rem; margin: 0; padding: 0; list-style: none; }
+.imo-release__highlights li { display: flex; flex-direction: column; gap: .1rem; padding-left: .85rem; border-left: 2px solid var(--rel-added); line-height: 1.45; }
+@media (max-width: 760px) { .imo-release__highlights ul { grid-template-columns: 1fr; } }
+
+/* Change lists. */
+.imo-changes { margin: .4rem 0 0; padding: 0; list-style: none; }
+.imo-changes li { display: grid; grid-template-columns: 7.25rem minmax(0, 1fr) minmax(0, 13rem); gap: .3rem 1rem; align-items: baseline; padding: .6rem 0; border-bottom: 1px solid var(--imo-border); }
+.imo-change__text { max-width: var(--rel-measure); line-height: 1.55; overflow-wrap: anywhere; }
+.imo-change__text code { font-size: .88em; }
+.imo-change__pr { color: var(--imo-text-muted); font-size: .85rem; text-decoration: none; white-space: nowrap; }
+.imo-change__pr:hover { color: var(--imo-accent); text-decoration: underline; }
+.imo-change__upgrade { margin-left: .35rem; color: var(--rel-breaking); font-size: .85rem; font-weight: 600; white-space: nowrap; }
+.imo-change__packages { color: var(--imo-text-muted); font-size: .8rem; overflow-wrap: anywhere; }
+
+/* Long releases and upgrade areas fold by package. */
+.imo-release__group { margin-top: .5rem; border-bottom: 1px solid var(--imo-border); }
+.imo-release__group > summary { display: flex; align-items: center; gap: .6rem; padding: .7rem .15rem; cursor: pointer; list-style: none; font-weight: 650; }
+.imo-release__group > summary::-webkit-details-marker { display: none; }
+.imo-release__group > summary::before { content: ""; width: .45rem; height: .45rem; border-right: 2px solid var(--imo-text-muted); border-bottom: 2px solid var(--imo-text-muted); transform: rotate(-45deg); transition: transform var(--imo-duration) var(--imo-ease); }
+.imo-release__group[open] > summary::before { transform: rotate(45deg); }
+.imo-release__group > summary:hover .imo-release__group-name { color: var(--imo-accent); }
+.imo-release__group > summary:focus-visible { outline: 2px solid var(--imo-accent); outline-offset: 2px; border-radius: 6px; }
+.imo-release__group-count { min-width: 1.6rem; padding: .05rem .45rem; border-radius: 999px; background: var(--imo-bg-alt); color: var(--imo-text-secondary); font-size: .75rem; text-align: center; }
+.imo-release__group-kinds { margin-left: auto; font-weight: 400; font-size: .78rem; }
+.imo-release__group .imo-changes { margin: 0 0 .5rem; }
+.imo-release__group .imo-changes li:last-child { border-bottom: 0; }
+
+/* Upgrade notes. */
+.imo-upgrade-area > summary { flex-wrap: wrap; font-size: 1.05rem; }
+.imo-upgrade-area__packages { color: var(--imo-text-muted); font-size: .8rem; font-weight: 400; }
+.imo-upgrade-area > summary .imo-release__group-count { margin-left: auto; }
+.imo-upgrade-area__intro { max-width: var(--rel-measure); margin: 0 0 1rem; }
+.imo-upgrade-group { max-width: var(--rel-measure); margin: .5rem 0 .75rem; padding: .7rem .95rem; border-left: 3px solid var(--imo-accent); border-radius: 0 var(--imo-radius) var(--imo-radius) 0; background: var(--imo-surface); }
+.imo-upgrade-group__title { margin: 0 0 .25rem; font-size: .72rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--imo-text-muted); }
+.imo-upgrade-entry { padding: 1.1rem 0 1.25rem; border-top: 1px solid var(--imo-border); scroll-margin-top: calc(var(--imo-header-height, 64px) + 7rem); }
+.imo-upgrade-entry:target { background: linear-gradient(90deg, var(--imo-primary-light), transparent 70%); }
+.imo-upgrade-entry h3 { margin: 0 0 .45rem; font-size: 1.02rem; line-height: 1.45; }
+.imo-upgrade-entry h3 a { color: var(--imo-text); text-decoration: none; }
+.imo-upgrade-entry h3 a:hover { color: var(--imo-accent); }
+.imo-upgrade-apis { margin: 0 0 .5rem; font-size: .9rem; overflow-wrap: anywhere; }
+.imo-upgrade-apis > span { margin-right: .35rem; font-size: .72rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--rel-added); }
+.imo-upgrade-entry__body { max-width: var(--rel-measure); }
+.imo-upgrade-entry__body > :first-child { margin-top: 0; }
+.imo-upgrade-entry__body > :last-child { margin-bottom: 0; }
+.imo-upgrade-example { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75rem; margin-top: .9rem; }
+.imo-upgrade-example figure { min-width: 0; margin: 0; }
+.imo-upgrade-example figcaption { margin: 0 0 .3rem; font-size: .72rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--rel-removed); }
+.imo-upgrade-example figure + figure figcaption { color: var(--rel-added); }
+.imo-upgrade-example pre { height: calc(100% - 1.4rem); margin: 0; padding: .8rem .9rem; overflow-x: auto; border: 1px solid var(--imo-code-border); border-radius: var(--imo-radius); background: var(--imo-code-bg); color: var(--imo-code-text); font-family: var(--imo-font-mono); font-size: .82rem; line-height: 1.55; }
+.imo-upgrade-example figure:first-child pre { border-left: 3px solid color-mix(in srgb, var(--rel-removed) 55%, transparent); }
+.imo-upgrade-example figure + figure pre { border-left: 3px solid color-mix(in srgb, var(--rel-added) 55%, transparent); }
+.imo-upgrade-entry__release { margin: .6rem 0 0; font-size: .8rem; }
+.imo-upgrade-entry__release a { color: var(--imo-text-muted); }
+
+@media (max-width: 960px) {
+  .imo-releases-filters { position: static; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .imo-changes li { grid-template-columns: 6.5rem minmax(0, 1fr); }
+  .imo-change__packages { grid-column: 2; }
+  .imo-upgrade-example { grid-template-columns: 1fr; }
+  .imo-upgrade-example pre { height: auto; }
+}
+@media (max-width: 560px) {
+  .imo-releases-tabs { display: grid; grid-template-columns: 1fr 1fr; width: 100%; }
+  .imo-releases-tabs a { min-width: 0; padding: .55rem .7rem; }
+  .imo-releases-filters { grid-template-columns: 1fr 1fr; }
+  .imo-releases-filters__search { grid-column: 1 / -1; }
+  .imo-changes li { grid-template-columns: 1fr; gap: .25rem; }
+  .imo-change__packages { grid-column: 1; }
+  .imo-release__github { margin-left: 0; }
+  /* The upgrade button covers the area list on a phone. */
+  .imo-release__areas, .imo-release__areas-more { display: none; }
+  .imo-release__group-kinds { display: none; }
+}

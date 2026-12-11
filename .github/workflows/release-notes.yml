@@ -1,0 +1,35 @@
+name: Release notes
+
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/release-notes.yml'
+      - 'Build/ApiMap/**'
+      - 'Build/Changes/**'
+      - 'Docs/Migration/**'
+      - 'Sources/OfficeIMO.Word/OfficeIMO.Word.csproj'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-notes-${{ github.event_name == 'pull_request' && github.run_attempt == 1 && format('pr-{0}', github.event.pull_request.number) || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' && github.run_attempt == 1 }}
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Check the change files and their upgrade notes
+        shell: pwsh
+        run: ./Build/Changes/Update-Changelog.ps1
+      - name: Check the generated upgrade pages
+        shell: pwsh
+        run: |
+          Get-ChildItem Build/ApiMap -Directory | Where-Object { $_.Name -match '^\d+\.\d+$' } | ForEach-Object {
+            ./Build/ApiMap/New-MigrationGuide.ps1 -Version $_.Name -Check
+          }

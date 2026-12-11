@@ -1,0 +1,23 @@
+{
+  "$schema": "../changes.schema.json",
+  "kind": "changed",
+  "packages": [
+    "OfficeIMO.Archives"
+  ],
+  "description": "Archive reading, writing, ZIP source checks and archive entries use one API in `OfficeIMO.Archives`.",
+  "breaking": [
+    "archives/archive-reading",
+    "archives/zip-source-checks",
+    "archives/read-batches",
+    "archives/archive-entries",
+    "archives/archive-entry-data",
+    "archives/archiveformat",
+    "archives/archive-compression-values",
+    "archives/archive-traversal-limits",
+    "archives/archive-writers",
+    "archives/archive-extraction-permissions-and-links",
+    "archives/gzip-streams",
+    "archives/archive-errors",
+    "archives/extraction-restores-directories-and-times"
+  ]
+}

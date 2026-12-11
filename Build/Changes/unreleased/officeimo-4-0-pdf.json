@@ -1,0 +1,31 @@
+{
+  "$schema": "../changes.schema.json",
+  "kind": "changed",
+  "packages": [
+    "OfficeIMO.Pdf"
+  ],
+  "description": "The PDF API follows the 4.0 conventions, with renamed content builder methods, text runs and options.",
+  "breaking": [
+    "pdf/pdf-set-methods",
+    "pdf/pdf-text-runs",
+    "pdf/pdf-use-and-with-options",
+    "pdf/pdf-content-builder-names",
+    "pdf/pdf-page-margins",
+    "pdf/pdf-seekable-loading",
+    "pdf/pdf-load-overloads",
+    "pdf/pdf-merging",
+    "pdf/pdf-redaction",
+    "pdf/pdf-watermarks",
+    "pdf/pdf-header-and-footer-page-numbers",
+    "pdf/pdf-canvas-check-boxes",
+    "pdf/pdf-page-reordering",
+    "pdf/pdf-column-aware-text",
+    "pdf/pdf-fast-reads-of-tagged-files",
+    "pdf/pdf-structured-reads-are-read-only",
+    "pdf/pdf-table-style-collections-are-read-only",
+    "pdf/pdf-page-images-at-a-target-dpi",
+    "pdf/nested-pdf-page-setup",
+    "pdf/pdf-arrays-and-memory-slices-are-read-in-place",
+    "pdf/pdf-text-extraction-keeps-the-readable-part-of-damaged-documents"
+  ]
+}

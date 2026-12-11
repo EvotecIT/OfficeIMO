@@ -613,7 +613,7 @@ legacy sources with unsupported or preserve-only content by default. Set
 only after reviewing that loss. See
 [XLS and XLSX compatibility](../Docs/officeimo.excel.legacy-xls-compatibility.md) for
 the current capability matrix and safety contract. Use the
-[migration guide](../MIGRATION.md#legacy-doc-and-xls-api-changes) for canonical API replacements.
+[migration guide](Migration/3.5-and-earlier.md#legacy-doc-and-xls-api-changes) for canonical API replacements.
 
 ### Recover Excel 2–4 worksheets
 

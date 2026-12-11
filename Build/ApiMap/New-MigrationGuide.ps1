@@ -1,15 +1,15 @@
 #Requires -Version 7.0
 <#
 .SYNOPSIS
-Generates the 3.6 section of MIGRATION.md from the API map.
+Generates the upgrade guides from the API map.
 
 .DESCRIPTION
-Reads powershell/*.json and csharp/*.json next to this script and writes the OfficeIMO and
-PSWriteOffice 3.6 upgrade section as Markdown: the global rules, before/after for common jobs,
-.NET package changes, and complete reference tables. The output is deterministic, so running it
-again on an unchanged map produces an identical file. When the output contains the
-officeimo-api-map begin/end comments, only that region is replaced and surrounding text is
-preserved. Existing unmarked files must be standalone generated sections; other content is
+With -Version 3.6 (the default), reads powershell/*.json and csharp/*.json next to this script and
+writes the OfficeIMO and PSWriteOffice 3.6 upgrade section as Markdown: the global rules,
+before/after for common jobs, .NET package changes, and complete reference tables. The output is
+deterministic, so running it again on an unchanged map produces an identical file. When the output
+contains the officeimo-api-map begin/end comments, only that region is replaced and surrounding
+text is preserved. Existing unmarked files must be standalone generated sections; other content is
 rejected before writing.
 
 The script fails when a map entry does not appear exactly once in the reference tables or when a
@@ -20,16 +20,30 @@ warnings; -FailOnDataWarning turns those into an error.
 Unknown fields in the map (for example command examples or applied notes) are ignored, except
 command "examples", which are shown under the common jobs when present.
 
+With a later -Version, reads the release notes in the <version> folder (release.json and one file
+per package or area, described in README.md) and writes one Markdown file per area plus an index
+to Docs/Migration/<version>, or to -OutputPath when it is given. The data is validated first. With
+-Check nothing is written; the script fails when a generated file is missing, stale or extra.
+
 .EXAMPLE
 ./Build/ApiMap/New-MigrationGuide.ps1 -OutputPath ./artefacts/MIGRATION-3.6.md
 
 .EXAMPLE
 ./Build/ApiMap/New-MigrationGuide.ps1 -OutputPath ./out.md -HeadingLevel 1 -FailOnDataWarning
+
+.EXAMPLE
+./Build/ApiMap/New-MigrationGuide.ps1 -Version 4.0
+
+.EXAMPLE
+./Build/ApiMap/New-MigrationGuide.ps1 -Version 4.0 -Check
 #>
 [CmdletBinding()]
 param(
-    [Parameter(Mandatory)]
+    # The 3.6 Markdown file, or the folder for a later version (Docs/Migration/<version> by default).
     [string] $OutputPath,
+
+    [ValidatePattern('^\d+\.\d+$')]
+    [string] $Version = '3.6',
 
     [string] $MapDirectory = $PSScriptRoot,
 
@@ -37,11 +51,186 @@ param(
     [ValidateRange(1, 3)]
     [int] $HeadingLevel = 2,
 
-    [switch] $FailOnDataWarning
+    [switch] $FailOnDataWarning,
+
+    # For a later version: compare the generated files with the ones on disk instead of writing them.
+    [switch] $Check
 )
 
 Set-StrictMode -Version 3.0
 $ErrorActionPreference = 'Stop'
+
+if ($Version -ne '3.6') {
+    # Release notes for 4.0 and later: <version>/release.json lists the area files in order.
+    $UpgradeActions = [ordered]@{
+        remove      = 'Removed'
+        rename      = 'Renamed'
+        merge       = 'Merged'
+        move        = 'Moved'
+        seal        = 'Sealed'
+        readonly    = 'Read-only'
+        property    = 'Now a property'
+        internalize = 'Internal'
+        change      = 'Changed'
+        behavior    = 'Behaviour'
+        package     = 'Package'
+        framework   = 'Target framework'
+    }
+    $versionDirectory = Join-Path $MapDirectory $Version
+    $releasePath = Join-Path $versionDirectory 'release.json'
+    if (-not (Test-Path -LiteralPath $releasePath)) { throw "No release notes at $releasePath." }
+    $repositoryRoot = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
+    if (-not $OutputPath) { $OutputPath = Join-Path $repositoryRoot "Docs/Migration/$Version" }
+    $outputDirectory = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($OutputPath)
+
+    $problems = [System.Collections.Generic.List[string]]::new()
+    function Test-Text([object] $Object, [string] $Name, [string] $Where) {
+        $property = $Object.PSObject.Properties[$Name]
+        if (-not $property -or $property.Value -isnot [string] -or [string]::IsNullOrWhiteSpace($property.Value)) {
+            $problems.Add("${Where}: '$Name' must be a non-empty string.")
+            return $false
+        }
+        return $true
+    }
+    function Get-Optional([object] $Object, [string] $Name) {
+        $property = $Object.PSObject.Properties[$Name]
+        if ($property) { return $property.Value }
+        return $null
+    }
+
+    $release = Get-Content -LiteralPath $releasePath -Raw | ConvertFrom-Json
+    foreach ($name in 'version', 'baseline', 'title', 'intro') { [void](Test-Text $release $name 'release.json') }
+    if ($release.version -ne $Version) { $problems.Add("release.json: version must be '$Version'.") }
+    $areaIds = @($release.files)
+    $onDisk = @(Get-ChildItem -LiteralPath $versionDirectory -Filter '*.json' | Where-Object Name -NotIn 'release.json' | ForEach-Object BaseName | Sort-Object)
+    foreach ($missing in @($areaIds | Where-Object { $_ -notin $onDisk })) { $problems.Add("release.json lists '$missing', which has no file.") }
+    foreach ($extra in @($onDisk | Where-Object { $_ -notin $areaIds })) { $problems.Add("$extra.json is not listed in release.json files.") }
+    if (@($areaIds | Group-Object | Where-Object Count -gt 1).Count) { $problems.Add('release.json lists an area twice.') }
+
+    $areas = foreach ($id in @($areaIds | Where-Object { $_ -in $onDisk })) {
+        $file = "$id.json"
+        $area = Get-Content -LiteralPath (Join-Path $versionDirectory $file) -Raw | ConvertFrom-Json
+        foreach ($name in 'id', 'title') { [void](Test-Text $area $name $file) }
+        if ($area.id -ne $id) { $problems.Add("${file}: id must be '$id'.") }
+        if ($area.version -ne $Version) { $problems.Add("${file}: version must be '$Version'.") }
+        if (@($area.packages).Count -eq 0) { $problems.Add("${file}: list at least one package, or '*' for every package.") }
+        $groups = @(Get-Optional $area 'groups' | Where-Object { $_ })
+        $groupTitles = @($groups | ForEach-Object { $_.title })
+        $ids = [System.Collections.Generic.HashSet[string]]::new()
+        foreach ($entry in @($area.entries)) {
+            $where = "$file entry '$(Get-Optional $entry 'id')'"
+            foreach ($name in 'id', 'title', 'action', 'replacement') { [void](Test-Text $entry $name $where) }
+            if ([string](Get-Optional $entry 'id') -notmatch '^[a-z0-9]+(-[a-z0-9]+)*$') { $problems.Add("${where}: id must be lowercase words joined by hyphens.") }
+            if (-not $ids.Add([string]$entry.id)) { $problems.Add("${where}: duplicate id.") }
+            if (-not $UpgradeActions.Contains([string]$entry.action)) { $problems.Add("${where}: unknown action '$($entry.action)'.") }
+            foreach ($list in 'old', 'new') {
+                $value = Get-Optional $entry $list
+                if ($null -ne $value -and (@($value).Count -eq 0 -or @($value | Where-Object { $_ -isnot [string] -or -not $_ }).Count)) {
+                    $problems.Add("${where}: '$list' must be a non-empty list of API names.")
+                }
+            }
+            $group = Get-Optional $entry 'group'
+            if ($groups.Count -and $group -notin $groupTitles) { $problems.Add("${where}: group must be one of the file's groups.") }
+            if (-not $groups.Count -and $group) { $problems.Add("${where}: the file has no groups.") }
+            $example = Get-Optional $entry 'example'
+            if ($example) {
+                foreach ($name in 'language', 'before', 'after') { [void](Test-Text $example $name "$where example") }
+                if ($example.language -notin 'csharp', 'powershell') { $problems.Add("${where}: example language must be csharp or powershell.") }
+            }
+            if ($entry.replacement -match '(?m)^#{1,3} ') { $problems.Add("${where}: replacement text must not contain headings.") }
+        }
+        $area
+    }
+    if ($problems.Count) { throw "Upgrade notes for $Version are invalid:`n" + ($problems -join "`n") }
+
+    $generatedNote = "<!-- Generated by Build/ApiMap/New-MigrationGuide.ps1 -Version $Version from Build/ApiMap/$Version. Edit the JSON, not this file. -->"
+    function Add-Entry([System.Collections.Generic.List[string]] $Lines, [object] $Entry, [string] $Heading) {
+        $Lines.Add("$Heading $($Entry.title)")
+        $Lines.Add('')
+        $Lines.Add($Entry.replacement.Trim())
+        $Lines.Add('')
+        $example = Get-Optional $Entry 'example'
+        if ($example) {
+            $comment = if ($example.language -eq 'powershell') { '#' } else { '//' }
+            $Lines.Add('```' + $example.language)
+            $Lines.Add("$comment Before")
+            $Lines.Add($example.before.TrimEnd())
+            $Lines.Add('')
+            $Lines.Add("$comment After")
+            $Lines.Add($example.after.TrimEnd())
+            $Lines.Add('```')
+            $Lines.Add('')
+        }
+    }
+
+    $outputs = [ordered]@{}
+    $index = [System.Collections.Generic.List[string]]::new()
+    $index.Add("# Upgrading to $($release.title)")
+    $index.Add('')
+    $index.Add($generatedNote)
+    $index.Add('')
+    $index.Add("These are the changes from OfficeIMO $($release.baseline). The [upgrade guide](../../../MIGRATION.md) lists the earlier versions to apply first.")
+    $index.Add('')
+    $index.Add($release.intro.Trim())
+    $index.Add('')
+    $index.Add('| Area | Packages | Changes |')
+    $index.Add('| --- | --- | --- |')
+    foreach ($area in $areas) {
+        $lines = [System.Collections.Generic.List[string]]::new()
+        $lines.Add("# $($release.title): $($area.title)")
+        $lines.Add('')
+        $lines.Add($generatedNote)
+        $lines.Add('')
+        $packages = if (@($area.packages) -contains '*') { 'every package' } else { (@($area.packages) | ForEach-Object { "``$_``" }) -join ', ' }
+        $lines.Add("Changes from OfficeIMO $($release.baseline) for $packages. [All $Version changes](README.md)")
+        $lines.Add('')
+        $intro = Get-Optional $area 'intro'
+        if ($intro) { $lines.Add($intro.Trim()); $lines.Add('') }
+        $groups = @(Get-Optional $area 'groups' | Where-Object { $_ })
+        if ($groups.Count) {
+            foreach ($group in $groups) {
+                $lines.Add("## $($group.title)")
+                $lines.Add('')
+                $groupIntro = Get-Optional $group 'intro'
+                if ($groupIntro) { $lines.Add($groupIntro.Trim()); $lines.Add('') }
+                foreach ($entry in @($area.entries | Where-Object { (Get-Optional $_ 'group') -eq $group.title })) { Add-Entry $lines $entry '###' }
+            }
+        } else {
+            foreach ($entry in @($area.entries)) { Add-Entry $lines $entry '##' }
+        }
+        while ($lines[$lines.Count - 1] -eq '') { $lines.RemoveAt($lines.Count - 1) }
+        $outputs["$($area.id).md"] = ($lines -join "`n") + "`n"
+        $index.Add("| [$($area.title)]($($area.id).md) | $packages | $(@($area.entries).Count) |")
+    }
+    $outputs['README.md'] = ($index -join "`n") + "`n"
+
+    $stale = [System.Collections.Generic.List[string]]::new()
+    $existing = if (Test-Path -LiteralPath $outputDirectory) { @(Get-ChildItem -LiteralPath $outputDirectory -Filter '*.md' | ForEach-Object Name) } else { @() }
+    foreach ($name in $outputs.Keys) {
+        $path = Join-Path $outputDirectory $name
+        $current = if (Test-Path -LiteralPath $path) { [System.IO.File]::ReadAllText($path).Replace("`r`n", "`n") } else { $null }
+        if ($current -ne $outputs[$name]) { $stale.Add($name) }
+    }
+    $extraFiles = @($existing | Where-Object { -not $outputs.Contains($_) })
+    if ($Check) {
+        if ($stale.Count -or $extraFiles.Count) {
+            throw "Docs/Migration/$Version is out of date ($((@($stale) + @($extraFiles)) -join ', ')). Run ./Build/ApiMap/New-MigrationGuide.ps1 -Version $Version."
+        }
+    } else {
+        if (-not (Test-Path -LiteralPath $outputDirectory)) { [void](New-Item -ItemType Directory -Path $outputDirectory) }
+        foreach ($name in $stale) { [System.IO.File]::WriteAllText((Join-Path $outputDirectory $name), $outputs[$name], [System.Text.UTF8Encoding]::new($false)) }
+        foreach ($name in $extraFiles) { Remove-Item -LiteralPath (Join-Path $outputDirectory $name) }
+    }
+    [pscustomobject]@{
+        Version = $Version
+        Path    = $outputDirectory
+        Areas   = @($areas).Count
+        Entries = @($areas | ForEach-Object { @($_.entries) }).Count
+        Updated = if ($Check) { 0 } else { $stale.Count + $extraFiles.Count }
+    }
+    return
+}
+if (-not $OutputPath) { throw 'The 3.6 guide needs -OutputPath.' }
 
 #region Design constants (decisions in Docs/officeimo.api-design.md)
 

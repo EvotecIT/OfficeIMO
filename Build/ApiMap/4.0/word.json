@@ -1,0 +1,255 @@
+{
+  "$schema": "../upgrade.schema.json",
+  "version": "4.0",
+  "id": "word",
+  "title": "OfficeIMO.Word",
+  "packages": [
+    "OfficeIMO.Word"
+  ],
+  "entries": [
+    {
+      "id": "word-set-methods",
+      "title": "Word `Set...` methods",
+      "action": "rename",
+      "old": [
+        "SetBold",
+        "SetItalic",
+        "SetFontSize",
+        "SetStyle"
+      ],
+      "replacement": "Drop the `Set` prefix: `paragraph.Bold()`, `.Italic()`, `.FontSize(OfficeLength.Points(12))`, `.Color(color)`, `.Style(WordParagraphStyles.Heading1)` replace `SetBold()`, `SetItalic()`, `SetFontSize(...)`, `SetColor(...)` and `SetStyle(...)`, with the same arguments and return value. This covers every `Set...` configuration method of `WordParagraph`, `WordStructuredDocumentTag`, `WordTable`, `WordChart`, `WordImage`, `WordBackground`, `WordComment` (`Resolved()`), `WordDocument` (`VbaProject(...)`), `WordEquation`, `WordFieldBuilder`, `WordList`, `WordListLevel`, `WordParagraphBorders`, `WordPictureControl`, `WordRepeatingSection`, `WordSection`, `WordSettings`, `WordStyle`, `WordTableOfContent`, `WordTableStyleDetails` and `WordTheme`. The new methods are extension methods in the `OfficeIMO.Word` namespace, so add `using OfficeIMO.Word;` where a file only had the types imported another way. Property assignment is unchanged, and every settable property of the Word model now has a matching method (`table.WidthPercentage(100)`, `paragraph.KeepWithNext()`)."
+    },
+    {
+      "id": "composing-a-word-document-in-one-block",
+      "title": "Composing a Word document in one block",
+      "action": "merge",
+      "replacement": "Code that used `WordFluentDocument` before 3.6 can move to `WordDocument.Create(path, d => ...)`: `d.Header(h => h.Paragraph(\"Status\")).Heading(\"Summary\").Paragraph(p => p.Text(\"Total: \").Text(\"12\", t => t.Bold())).Table(t => t.Header(\"Phase\", \"Owner\").Row(\"Pilot\", \"Operations\"))`. Each keyword is the `Add...` method without the prefix and returns the scope, so siblings chain; inside a lambda, `scope.Model` is the Word object itself. A keyword replaces a model verb of the same name: on a paragraph scope, `Text(\"...\")` adds a run, so set `p.Model.Text` to replace the paragraph's text. Saving stays explicit: call `Save()`, or create the document with `PersistenceMode = DocumentPersistenceMode.SaveOnDispose` to save it on `Dispose()`. If `compose` throws, the document is released without being saved."
+    },
+    {
+      "id": "worddocument-create-path-null",
+      "title": "`WordDocument.Create(path, null)`",
+      "action": "change",
+      "old": [
+        "WordDocument.Create"
+      ],
+      "replacement": "The call is ambiguous now that `Create(path, compose)` exists. Drop the `null`, or name the argument: `Create(path, options: null)`."
+    },
+    {
+      "id": "sealed-word-classes",
+      "title": "Sealed Word classes",
+      "action": "seal",
+      "replacement": "The Word document model classes (`WordDocument`, `WordParagraph`, `WordTable`, `WordSection`, `WordList` and the others) are sealed, and `WordElement` and `WordHeaderFooter` can no longer be derived from outside the library. Wrap an object instead of deriving from it, and replace a generic constraint such as `where T : WordDocument` with the type itself. Their generated fluent methods take and return the concrete type instead of a generic `TSelf`, so drop explicit type arguments such as `ask.Bookmark<WordAskField>(\"name\")`."
+    },
+    {
+      "id": "word-collections-are-read-only",
+      "title": "Word collections are read-only",
+      "action": "readonly",
+      "replacement": "Properties and methods that returned `List<T>`, `Dictionary<TKey, TValue>` or `HashSet<T>` now return `IReadOnlyList<T>`, `IReadOnlyDictionary<TKey, TValue>` or `IReadOnlyCollection<T>`: `Paragraphs`, `Tables`, `Sections`, `Rows`, `Cells`, `Lists`, `Bookmarks`, `Breaks`, `ExtractContentControlValues()` and the rest. Most of them were already snapshots, so adding or removing items never changed the document. Change `List<WordParagraph> x = ...` to `IReadOnlyList<WordParagraph>` or `var`, use `foreach` or LINQ instead of `ForEach`, `ConvertAll` and `FindIndex`, and call `.ToList()` where a mutable copy is needed. Edit the document through its methods (`AddParagraph`, `AddRow`, `Remove`). `WordTable.ColumnWidth` and `RowHeight` take and return `IReadOnlyList<...>`; assign a new list to change them."
+    },
+    {
+      "id": "live-word-maps",
+      "title": "Live Word maps",
+      "action": "readonly",
+      "replacement": "`WordDocument.CustomProperties`, `DocumentVariables` and `BibliographySources` are `IDictionary<...>`, so `document.DocumentVariables[\"Name\"] = \"value\"` keeps working. Declare variables as `IDictionary<...>` instead of `Dictionary<...>`."
+    },
+    {
+      "id": "wordfieldtype-hyperlinkif",
+      "title": "`WordFieldType.HyperlinkIf`",
+      "action": "change",
+      "old": [
+        "WordFieldType.HyperlinkIf"
+      ],
+      "new": [
+        "WordFieldType.Hyperlink",
+        "WordFieldType.If"
+      ],
+      "replacement": "Use `WordFieldType.Hyperlink` for `HYPERLINK` fields; `WordFieldType.If` is new for `IF` fields. `HyperlinkIf` wrote a field code Word doesn't recognize. In PowerShell, pass `-Type Hyperlink` to `Add-OfficeWordField`."
+    },
+    {
+      "id": "word-comparison",
+      "title": "Word comparison",
+      "action": "merge",
+      "old": [
+        "WordDocumentComparer.CompareStructure",
+        "WordDocumentComparer.CreateRedlineDocument",
+        "WordComparisonRedlineOptions.WordComparisonRedlineOptions",
+        "WordComparisonRedlineOptions.ComparisonOptions",
+        "WordComparisonRedlineMode.InPlaceTarget",
+        "WordComparisonRedlineMode.ReportArtifact",
+        "OfficeDiagnosticCodes.EffectiveFormattingThemeResolution",
+        "OfficeDiagnosticCodes.EffectiveFormattingConditionalTableStyles",
+        "OfficeDiagnosticCodes.EffectiveFormattingNumberingLevelStyles"
+      ],
+      "new": [
+        "Compare",
+        "OutputMode",
+        "RevisionAuthor",
+        "RevisionDate",
+        "WordComparisonOutputMode.TrackedChanges"
+      ],
+      "replacement": "`WordDocumentComparer.Compare` is the one comparison method. It returns a `WordComparisonResult` and, given an output path, also writes the difference document:\n\n- `CompareStructure(source, target, options)` → `Compare(source, target, options: options)`.\n- `CreateRedlineDocument(source, target, output, redlineOptions)` → `Compare(source, target, output, options)`. The output is now the target with tracked changes by default, like Word's Compare; set `OutputMode = WordComparisonOutputMode.Report` for the earlier review document.\n- `WordComparisonRedlineOptions` is merged into `WordComparisonOptions`: `Mode` → `OutputMode`, `Author` → `RevisionAuthor`, `DateTime` → `RevisionDate`; `IncludeSummary`, `IncludeFindingsTable` and the `Track...Findings` switches keep their names; set the former `ComparisonOptions` properties on the same object. `WordComparisonRedlineMode.InPlaceTarget` and `ReportArtifact` are `WordComparisonOutputMode.TrackedChanges` and `Report`.\n- The earlier `Compare(sourcePath, targetPath)` that returned a `WordDocument` is removed. Pass an output path and load that file to get the tracked-changes document.\n- The `sourceLabel` and `targetLabel` arguments are removed; results are labelled with the documents' file paths.\n- Effective formatting now resolves theme fonts and colours, conditional table styles and numbering levels, so the `EffectiveFormattingThemeResolution`, `EffectiveFormattingConditionalTableStyles` and `EffectiveFormattingNumberingLevelStyles` codes are removed from `OfficeDiagnosticCodes` and no longer appear in `Limitations`. A formatting change inside a table cell is reported as a `Table cell formatting changed.` finding; turn off `CompareRunFormatting` and `CompareEffectiveFormatting` to compare cell text only.",
+      "example": {
+        "language": "csharp",
+        "before": "WordDocumentComparer.CreateRedlineDocument(\"before.docx\", \"after.docx\", \"changes.docx\",\n    new WordComparisonRedlineOptions { Mode = WordComparisonRedlineMode.InPlaceTarget, Author = \"Legal\" });",
+        "after": "WordComparisonResult result = WordDocumentComparer.Compare(\"before.docx\", \"after.docx\", \"changes.docx\",\n    new WordComparisonOptions { RevisionAuthor = \"Legal\" });"
+      }
+    },
+    {
+      "id": "word-comparison-redlines-mark-words",
+      "title": "Word comparison redlines mark words",
+      "action": "behavior",
+      "replacement": "In the tracked-changes output of `WordDocumentComparer.Compare`, a changed paragraph marks only the changed words, with the formatting of their runs, and formatting-only changes become run property revisions. Paragraphs the word diff can't split (fields, hyperlinks, math) keep their runs, hyperlinks and fields on both sides. A paragraph moved elsewhere is written as a tracked move (`w:moveFrom`/`w:moveTo`); set `WordComparisonOptions.DetectMoves = false` (`-NoMoves`) for a deletion and an insertion. The tracked-changes document no longer gets a \"Tracked Review Changes\" section at the end: hyperlink changes are tracked in place, and comment, revision, bookmark, list, field and shape findings stay in `WordComparisonResult.Findings` with the `redline-report-only-findings` (or `redline-shape-in-place-text-fallback`) limitation. Code that read a whole paragraph's old or new text from one `w:del` or `w:ins`, or the appended section, should read `WordComparisonFinding.SourceText` and `TargetText` instead."
+    },
+    {
+      "id": "word-comparison-revision-author",
+      "title": "Word comparison revision author",
+      "action": "change",
+      "new": [
+        "WordComparisonOptions.RevisionAuthor",
+        "RevisionAuthor"
+      ],
+      "replacement": "`WordComparisonOptions.RevisionAuthor` is null by default, and the tracked changes carry the edited document's last author, or \"Comparison\" when it records none, as Word's Compare does. Set `RevisionAuthor` (`-RevisionAuthor`) to keep a fixed name such as the earlier \"OfficeIMO\"."
+    },
+    {
+      "id": "compare-officedocument-outputpath",
+      "title": "`Compare-OfficeDocument -OutputPath`",
+      "action": "behavior",
+      "replacement": "for Word writes the reference-to-difference changes as tracked changes in a copy of the difference document. For the earlier review report, pass `-Options (New-OfficeWordComparisonOptions -OutputMode Report)`."
+    },
+    {
+      "id": "word-one-method-for-mail-merge-field-updates-and-review-inspection",
+      "title": "Word: one method for mail merge, field updates and review inspection",
+      "action": "merge",
+      "old": [
+        "WordMailMerge.ExecuteWithReport",
+        "WordMailMerge.ExecuteBatchWithReport",
+        "WordDocument.UpdateFieldsAndGetReport",
+        "WordDocument.InspectReviewReport",
+        "WordReviewInfo",
+        "WordReviewReport.From"
+      ],
+      "new": [
+        "WordMailMerge.Execute",
+        "WordMailMerge.ExecuteBatch",
+        "UpdateFields",
+        "WordDocument.InspectReview",
+        "TablesOfContentsOnly"
+      ],
+      "replacement": "- `WordMailMerge.ExecuteWithReport(...)` → `WordMailMerge.Execute(...)`, which now returns the `WordMailMergeExecutionReport`.\n- `WordMailMerge.ExecuteBatchWithReport(...)` → `WordMailMerge.ExecuteBatch(...)`, which now returns `WordMailMergeBatchResult`. Use `.OutputPaths` where you used the list of paths. `ExecuteBatch` writes each document before it reads the next record, where `ExecuteBatchWithReport` read every record first, so an exception from the record source can now leave the earlier documents written with no result returned. Pass a list (`records.ToList()`) to read every record before writing.\n- `UpdateFieldsAndGetReport(...)` → `UpdateFields(...)`, which now returns the `WordFieldUpdateReport`. `UpdateFields()` with no options now refreshes every supported field, as `UpdateFieldsAndGetReport()` did, instead of only `PAGE` and `NUMPAGES`. Locked fields and `PAGE` fields outside the body (header and footer page numbers) keep their stored results, and tables of contents are left as they are: set `UpdateTablesOfContents` or `TablesOfContentsOnly` to regenerate them. To refresh only date fields, pass `new WordFieldUpdateOptions { DateTimeFieldsOnly = true }`.\n- `InspectReviewReport(actions)` → `InspectReview(actions)`. `InspectReview` now returns `WordReviewReport`, which replaces `WordReviewInfo` and has the same members plus comment threads, actions, `ToJson()` and `ToMarkdown()`. `WordReviewReport.From(...)` is removed.",
+      "example": {
+        "language": "csharp",
+        "before": "WordMailMergeExecutionReport report = WordMailMerge.ExecuteWithReport(document, values);\nWordFieldUpdateReport fields = document.UpdateFieldsAndGetReport();",
+        "after": "WordMailMergeExecutionReport report = WordMailMerge.Execute(document, values);\nWordFieldUpdateReport fields = document.UpdateFields();"
+      }
+    },
+    {
+      "id": "word-document-protection",
+      "title": "Word document protection",
+      "action": "remove",
+      "replacement": "Setting `Settings.ProtectionPassword` no longer turns the restriction into read only, and a restriction no longer needs a password: set `ProtectionType` for the restriction and `ProtectionPassword` for the password, in either order. An empty password removes the password and keeps the restriction. New passwords are stored as SHA-512; documents protected with older SHA-1 hashes still verify."
+    },
+    {
+      "id": "word-mail-merge-preflight",
+      "title": "Word mail merge preflight",
+      "action": "remove",
+      "old": [
+        "WordMailMergeTemplateIssueKind.UnsupportedMailMergeControlField"
+      ],
+      "replacement": "`WordMailMergeTemplateIssueKind.UnsupportedMailMergeControlField` is removed, because `IF`, `NEXT`, `NEXTIF` and `SKIPIF` are now evaluated. Code that compares the numeric values of `UnsupportedMergeFieldFormatting` and `MalformedMergeField` needs the new values 9 and 10."
+    },
+    {
+      "id": "word-edits-with-trackchanges-on",
+      "title": "Word edits with `TrackChanges` on",
+      "action": "behavior",
+      "old": [
+        "WordDocument.TrackChanges",
+        "TrackChanges"
+      ],
+      "new": [
+        "WordDocument.RevisionAuthor"
+      ],
+      "replacement": "Text, paragraph and formatting edits made through the API on a document with change tracking turned on are now written as tracked changes by `WordDocument.RevisionAuthor`. Turn `TrackChanges` off before editing to change the document directly."
+    },
+    {
+      "id": "word-revisions-in-every-part",
+      "title": "Word revisions in every part",
+      "action": "behavior",
+      "replacement": "`AcceptRevisions` and `RejectRevisions` also resolve tracked changes in comments, style definitions and numbering definitions, so `WordReviewLocationKind` has three new values: `Comment`, `Styles` and `Numbering`. Code that switches over the location kind of a `WordRevisionInfo` or sets `WordRevisionFilter.LocationKind` should handle them; to keep the earlier scope, resolve with one filter per earlier location (`Body`, `Header`, `Footer`, `Footnote` and `Endnote`), since a filter takes one location kind. Rejecting an inserted paragraph mark, or accepting a deleted one, now joins the paragraph with the next one, and rejected row insertions or accepted row deletions remove the row, as in Word; code that counted paragraphs or rows after resolving revisions sees the joined result."
+    },
+    {
+      "id": "drawing-layout-of-a-malformed-anchor",
+      "title": "Drawing layout of a malformed anchor",
+      "action": "behavior",
+      "replacement": "When a floating drawing that doesn't use simple positioning has a `wp:positionH` or `wp:positionV` without a `relativeFrom` attribute, `WordDrawingLayoutInfo.HorizontalRelativeFrom` or `VerticalRelativeFrom` is now `null` instead of the read throwing `KeyNotFoundException`. Treat `null` as \"not stated\", as for an anchor without the position element."
+    },
+    {
+      "id": "word-tables-on-save",
+      "title": "Word tables on save",
+      "action": "behavior",
+      "replacement": "Saving a loaded document no longer rewrites its tables for Word Online (grid widths, merged cells and nested table cell margins) unless the document changed and its tables were added, merged or edited through OfficeIMO. Getting a writable table counts as editing: once code reads a table through `document.Tables`, a section's or header's `Tables` or a cell's `NestedTables`, saving a changed document normalizes every eligible table in the body, headers and footers, not only the one that was touched. A table reached through an element view, such as a text box's `Elements`, enables it only when that table is edited. A document saved without changes keeps its tables as they were. Call `WordDocument.NormalizeTablesForOnline()` before saving to apply the normalization to every table."
+    },
+    {
+      "id": "word-to-pdf-markup",
+      "title": "Word to PDF markup",
+      "action": "behavior",
+      "old": [
+        "WordPdfExportOptions.TrackedChanges",
+        "WordPdfTrackedChangeView",
+        "WordPdfTrackedChangeView.Final"
+      ],
+      "new": [
+        "WordPdfExportOptions.Markup",
+        "WordPdfMarkupView",
+        "WordPdfMarkupView.Final"
+      ],
+      "replacement": "`WordPdfExportOptions.TrackedChanges` and `WordPdfTrackedChangeView` are replaced by `WordPdfExportOptions.Markup` and `WordPdfMarkupView`. Documents with comments now export like Word's own PDF export: the page is scaled down beside a markup pane with comment balloons, and change bars mark revised lines. Set `Markup = WordPdfMarkupView.Inline` for the earlier output (revisions shown in the text, comments left out) or `WordPdfMarkupView.Final` for the former `WordPdfTrackedChangeView.Final`. In PowerShell, use `New-OfficeWordPdfOptions -Markup Inline`.",
+      "example": {
+        "language": "csharp",
+        "before": "document.SaveAsPdf(\"Report.pdf\", new WordPdfExportOptions { TrackedChanges = WordPdfTrackedChangeView.Final });",
+        "after": "document.SaveAsPdf(\"Report.pdf\", new WordPdfExportOptions { Markup = WordPdfMarkupView.Final });"
+      }
+    },
+    {
+      "id": "word-pdf-date-fields",
+      "title": "Word PDF date fields",
+      "action": "behavior",
+      "replacement": "`WordPdfExportOptions.DateTimeFieldUpdateOptions` refreshes DATE and TIME fields in the rendered copy only; the `WordDocument` keeps its cached results. Call `document.UpdateFields(options)` before saving if the Word file should carry the refreshed dates."
+    },
+    {
+      "id": "read-only-word-and-powerpoint-documents-read-seekable-streams-in-place",
+      "title": "Read-only Word and PowerPoint documents read seekable streams in place",
+      "action": "behavior",
+      "replacement": "`WordDocument.Load(Stream)` and `PowerPointDocument.Load(Stream)` with `AccessMode = DocumentAccessMode.ReadOnly`\ncan read a seekable Open XML stream directly. Their `LoadAsync(Stream)` overloads read standard `MemoryStream`\nand `FileStream` sources directly and read custom streams into memory. The in-place document\nreads parts from your stream as it needs them, so keep the stream open and leave its contents unchanged until you\ndispose the document. Disposing the document does not dispose the stream, the stream position is restored after\nloading, and a read-only document still cannot be saved, to that stream or anywhere else.\n\nCode that disposes or reuses the stream while a read-only document is still in use must keep the stream alive\nlonger, or copy it first: load from `new MemoryStream(bytes, writable: false)` over an array you keep, or load with\n`AccessMode = DocumentAccessMode.ReadWrite`. This lifetime requirement also applies with `PackageSecurity` or\n`CaptureSourcePackageSecurity`. The loader inspects the same bounded stream it opens. Non-seekable streams,\nencrypted and binary (`.doc`, `.ppt`) sources, and Word XML are buffered. Editable loads, Excel workbooks and\nVisio diagrams finish reading the source before loading returns.\n\nSaving is a separate matter and is unchanged: an editable load from a writable, seekable stream keeps that stream as\nthe destination of `Save()` and of `SaveOnDispose`, so it must stay open until the last save, even though the\ndocument no longer reads from it."
+    },
+    {
+      "id": "word-to-pdf-lines-and-page-breaks-follow-word-more-closely",
+      "title": "Word to PDF lines and page breaks follow Word more closely",
+      "action": "behavior",
+      "replacement": "Word to PDF conversion matches Word's line layout in more places, so a converted document can wrap,\nbreak pages and number pages (including `WithPdfLayoutPagination()` results) differently from earlier\nversions:\n\n- Pair kerning (`w:kern`) now applies to fonts whose ligature lookups skip combining marks, such as\n  Aptos, the default font of current Word. Aptos text is narrower and wraps where Word wraps it, and\n  these fonts no longer report `unsupported-font-ligature-substitution`.\n- A list item's first line is as tall as the numbering level's font requires, such as Symbol for the\n  default bullet, even though the bullet is drawn in the text font.\n- A table row that breaks across pages keeps every line of each cell that fits on the page, instead\n  of cutting all cells where the most limited cell stops. A first row that a table style formats as a\n  header, but that is not set to repeat, breaks across pages like any other row. The continued part\n  of a split row starts at the top of each cell.\n- Superscript and subscript text no longer makes its line taller, and a line raised by an inline\n  picture keeps the paragraph's line spacing below it.\n- Kerning also applies between a word's last letter and the following space, and between a space and\n  the next word, as in Word. Times New Roman and Arial text in particular is narrower and wraps like Word.\n- Superscript and subscript text takes its size and offset from the font's own script metrics, rounded\n  to half a point, instead of fixed proportions of the text size.\n- An inline picture's effect extent, the margin Word records around it, counts towards its line height.\n- Anchored text boxes in headers and footers keep their own position, size, insets, outline and\n  wrapping instead of flowing as panels inside the header. Their paragraphs use the same line layout,\n  spacing, list markers, shading and borders as other paragraphs, and header text wraps around boxes\n  set to square or top-and-bottom wrapping. As in Word, the header and footer paint under the body\n  text. Nested boxes, boxes containing tables and unsupported fills keep the previous flowed layout.\n- Pictures and shape groups in front of text in headers and footers paint over all of that header's\n  or footer's text but under the body text, as in Word. In-front header pictures used to cover the body\n  text. Anchored shape groups in headers and footers, which were left out before, are now drawn when\n  every group in the paragraph keeps its own position. Groups that are still not drawn, those placed\n  relative to the margin and VML-only groups, are now reported with the\n  `native-header-footer-shape-group-unsupported` omission warning, so `ThrowIfLoss()` and strict loss\n  policies reject them.\n- A word space that ends a line after superscript or subscript text keeps the size of its own run.\n- In a right-to-left (`w:bidi`) paragraph, left and start alignment, and no alignment, place text on the\n  right, and right and end alignment place it on the left, as in Word. End alignment in a left-to-right\n  paragraph places text on the right. The last line of justified right-to-left text, and any line with no\n  space to stretch, ends at the right edge. A distributed line that holds a single glyph is centred in\n  either direction. This applies in the body, table cells, headers and text boxes, and paragraphs in text boxes are\n  now justified and distributed instead of left-aligned. A paragraph with no style takes its direction\n  from the document defaults. Text in a justified paragraph that also holds a text box is justified,\n  and objects placed on their own, such as an inline shape group, keep to the paragraph's starting side:\n  the right in a right-to-left paragraph.\n- Justified and distributed list items are justified like other paragraphs instead of being drawn\n  left-aligned, with Word's spacing, last-line and line-break rules, so numbered and bulleted items can\n  wrap at different words than before. In OfficeIMO.Pdf, bulleted and numbered lists accept\n  `OfficeAlignment.Justify`, which used to throw, and `PdfListStyle` has `JustificationMode`,\n  `JustifyLastLine` and `JustifyExplicitLineBreaks`, as `PdfParagraphStyle` does.\n- Text beside a floating table starts where Word starts it: past the table's outside border, or 0.75pt\n  past a borderless table, with at least 0.5pt of clearance. A bordered floating table moves by half\n  its outer border, so the border edge sits at the table's position.\n- A line break no longer makes the line it ends as tall as the break's own font. A line holding only a\n  break still takes the break's size.\n- Pictures with tight or through wrapping stay where the document places them, and each line of text\n  follows the picture's wrap polygon. They used to be moved into the text flow. Square and\n  top-and-bottom pictures with effects such as a glow or shadow are placed too, and text keeps clear of\n  the effect as well as the wrap distance. A wrapping picture saved with `behindDoc=\"1\"` paints in its\n  z-order with the other drawings instead of behind the text.\n- Drop caps are placed beside the paragraph that follows them, which wraps around the cap for the lines\n  it spans, instead of being drawn as a separate large paragraph. Margin drop caps hang in the margin.\n  As with other floating frames, a drop cap in the body selects the fallback placement for page footnotes.\n- Raised and lowered text (`w:position`) moves its glyphs up or down from the baseline. Earlier versions\n  drew it on the baseline.\n- Text beside a floating table that sits away from the margins now also fills the room on its other\n  side when a word fits there, as Word does, so those paragraphs wrap at different words than before.\n\nIf your process depends on where pages break, regenerate the PDFs and compare them with your stored\nbaselines, checking page counts and where tables and lists break. Refresh page-dependent content\nafterwards: run `UpdateFields` with `WithPdfLayoutPagination()` again so table-of-contents entries and\npage references use the new page numbers. Where a document was adjusted to compensate for the earlier\nlayout, such as manual page breaks or rows marked `cantSplit` to keep tables together, review whether\nthose adjustments are still needed."
+    },
+    {
+      "id": "word-pdf-paragraph-spacing-and-section-starts",
+      "title": "Word PDF paragraph spacing and section starts",
+      "action": "behavior",
+      "replacement": "Word-to-PDF conversion now follows Word for the space around paragraphs and for\nblank pages before sections. Documents can paginate differently from earlier\nversions:\n\n- A heading takes its size, line spacing and space before and after from the\n  document defaults, its style chain and direct formatting. Built-in fallbacks\n  (24 pt before Heading 1, 16 pt text) no longer apply when the style leaves a\n  value out, and headings keep with the next paragraph only when their style or\n  direct formatting says so.\n- Space before a heading is dropped at the top of a page or column, as it already\n  was for body text. It is kept for the first paragraph of the document and of a\n  next-page, odd-page or even-page section, including multi-column sections and\n  continuous sections that start a new page because their paper size changes,\n  reduced by the space after the last paragraph of the previous section. In documents in Word 2010 or earlier\n  compatibility mode, it is also kept after page-break-before.\n- The paragraph mark after a column break takes an empty line at the top of the\n  next column.\n- Automatic spacing (`w:beforeAutospacing`, `w:afterAutospacing`) is 14 pt, and\n  none before the first paragraph of the document or before the first and after\n  the last paragraph of a table cell.\n- A continuous section stays on the page it starts on when the paper size is unchanged,\n  even when it changes margins, page numbering or headers and footers, as in Word. Its\n  side margins apply at once; its top and bottom margins, headers, footers and numbering\n  restart take effect on the next page, so a restart at 5 numbers that page 6.\n  `native-continuous-section-pagination-approximated` is no longer reported.\n- Paragraph frames (`w:framePr`) in the body, headers and footers are placed at\n  their anchors, alignment and offsets, with following text wrapping around them,\n  instead of being drawn as ordinary paragraphs. A page-number frame in a footer\n  now sits at the right margin on the footer line, as in Word.\n- In Word 2010 and earlier compatibility modes with \"Suppress extra line spacing at\n  top of page (WordPerfect)\", automatic lines are the font size plus 2 pt (the font\n  size alone for fixed-pitch fonts).\n- Without facing pages (mirror margins or different odd and even headers), a\n  next-page section that restarts page numbering gets no blank page in front of\n  it, and odd-page and even-page sections with a restart change the page number\n  instead of adding a page. With facing pages, a blank page is still added when\n  the section's first page number would otherwise land on the wrong side."
+    },
+    {
+      "id": "word-built-in-styles-are-found-by-name",
+      "title": "Word built-in styles are found by name",
+      "action": "behavior",
+      "new": [
+        "HtmlWordExportOptions.DefaultParagraphStyleId",
+        "PreferDocumentStyles",
+        "IgnoreCssFormatting",
+        "MarkdownWordExportOptions.DefaultParagraphStyleId"
+      ],
+      "replacement": "Word saves built-in styles under their English built-in name (`heading 1`, `Quote`, `toc 1`) but a translated identifier, such as `Titre1` and `Citation` in French or `berschrift1` in German. OfficeIMO now finds built-in styles by that name. `WordParagraph.Style` reads `Titre1` as `Heading1`, and setting a built-in style, `StyleId(\"Quote\")`, `Styles.GetOrAdd`, lists, tables of contents, and HTML and Markdown imports reuse the template's definition instead of adding an English `Heading1` beside it. Word-to-HTML and Markdown export localized headings and quotes as headings and quotes, and PDF and OpenDocument export localized headings as headings. Code that compared `StyleId` with `\"Heading1\"` to find headings should read `Style` instead.\n\nHTML imported into Word now indents a block quote directly only when neither the document's quote style nor a CSS class style formats it, and a class style on `dt` or `dd` is no longer replaced by the definition-list styles. Remove workarounds that reapplied class styles or removed the quote indent after import. `HtmlWordExportOptions.DefaultParagraphStyleId`, `PreferDocumentStyles` and `IgnoreCssFormatting`, and `MarkdownWordExportOptions.DefaultParagraphStyleId` and `PreferDocumentStyles`, keep imported content on the target document's styles."
+    },
+    {
+      "id": "word-field-page-numbers-follow-the-pdf-layout",
+      "title": "Word field page numbers follow the PDF layout",
+      "action": "behavior",
+      "replacement": "Applications that export with their own fonts pass the same `WordPdfExportOptions`\nto `WithPdfLayoutPagination(pdfOptions)`, so the page numbers come from the layout\n`SaveAsPdf(path, pdfOptions)` produces. The default `WithPdfLayoutPagination()` now\nuses the same layout as `SaveAsPdf` without options. With layout pagination, body\n`PAGE` fields also take their laid-out page instead of a page-break estimate.\n\nPDF export draws a table of contents as stored when its entries carry `PAGEREF`\npage numbers and the document does not ask Word to rebuild fields on open, as\nWord itself shows it. Other tables of contents are still generated from the\nheadings. A table regenerated by `UpdateFields` without layout pagination shows\nits estimated page numbers in the PDF; select layout pagination to get the pages\nthe PDF has."
+    }
+  ]
+}

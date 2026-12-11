@@ -1,0 +1,19 @@
+{
+  "$schema": "../changes.schema.json",
+  "kind": "changed",
+  "packages": [
+    "OfficeIMO.Markdown",
+    "OfficeIMO.MarkdownRenderer"
+  ],
+  "description": "Markdown shorthand methods and several Markdig compatibility options changed.",
+  "breaking": [
+    "markdown/markdown-shorthand-methods",
+    "markdown/markdowncallouttitlemode-markdigcompatible",
+    "markdown/markdownheadingidentifierstyle-markdigdefault",
+    "markdown/markdownloadoptions-autolinkbaremailtomarkdigsemicolonhandling",
+    "markdown/markdown-and-adf-model-collections",
+    "markdown/markdown-renderer-parsing",
+    "markdown/markdown-html-streams",
+    "markdown/markdown-toc-injection"
+  ]
+}

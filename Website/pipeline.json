@@ -66,13 +66,13 @@
     },
     {
       "task": "exec",
-      "id": "build-changelog",
+      "id": "build-releases",
       "command": "pwsh",
       "argsList": [
         "-NoLogo",
         "-NoProfile",
         "-File",
-        "./scripts/Build-Changelog.ps1"
+        "./scripts/Build-Releases.ps1"
       ],
       "workingDirectory": "."
     },
@@ -830,7 +830,7 @@
       "task": "build",
       "id": "build-site",
       "dependsOn": [
-        "build-changelog",
+        "build-releases",
         "test-documentation-contracts",
         "update-cli-catalog",
         "build-api-net10-0-optional",
