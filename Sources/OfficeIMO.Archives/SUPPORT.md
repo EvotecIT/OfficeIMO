@@ -350,7 +350,7 @@ read, write and execute for owner, group and others). Files default to `0644` an
 
 A refused entry fails `Add` without writing any of its own bytes. A path writer then publishes nothing; a ZIP writer on a caller's stream has no rollback, so entries added before the refusal stay in that stream.
 
-Extraction refuses archives that contain links by default. `ArchiveExtractionLinks.Skip` leaves links out;
+Extraction refuses selected links by default; links that `IncludeFile` leaves out are not refused. `ArchiveExtractionLinks.Skip` leaves links out;
 `ArchiveExtractionLinks.Create` validates every link once the files are staged and creates them after publication.
 Symbolic link targets must be relative, may not name a drive, and must resolve inside the destination, walking each
 step from the link's folder without passing through another link. Targets are held to `MaxPathLength` and
