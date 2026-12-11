@@ -42,7 +42,7 @@ public sealed class NewOfficeHtmlPdfOptionsCommand : OfficeCmdlet {
         if (PdfOptions != null) options.PdfOptions = PdfOptions.Clone();
         if (Font != null) options.DefaultFontFamily = Font;
         if (Margin.HasValue) options.Margins = HtmlRenderMargins.All(Margin.Value.ToPixels());
-        if (BoundSwitch(nameof(IncludeLocalResources)) is bool local) options.ResourcePolicy.AllowLocalFileAccess = local;
+        if (BoundSwitch(nameof(IncludeLocalResources)) is bool local) options.PdfOptions.ResourcePolicy.AllowLocalFileAccess = local;
         if (BoundSwitch(nameof(NoInteractiveFormControls)) is bool disabled) options.InteractiveFormControls = !disabled;
         WriteObject(options);
     }

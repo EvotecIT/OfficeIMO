@@ -57,14 +57,14 @@ public sealed class NewOfficePdfHtmlOptionsCommand : OfficeCmdlet {
         options.IncludeMetadata = !NoMetadata.IsPresent;
         options.IncludePageContainers = !NoPageContainers.IsPresent;
         options.IncludeImagePlaceholders = !NoImagePlaceholders.IsPresent;
-        options.EmitDocumentShell = !Fragment.IsPresent;
+        options.DocumentOutput.EmitDocumentShell = !Fragment.IsPresent;
         if (MyInvocation.BoundParameters.ContainsKey(nameof(IncludeLinkAnnotations)))
             options.IncludeLinkAnnotations = IncludeLinkAnnotations.IsPresent;
         if (MyInvocation.BoundParameters.ContainsKey(nameof(IncludeFormWidgets)))
             options.IncludeFormWidgets = IncludeFormWidgets.IsPresent;
         if (ImageExportMode.HasValue) options.ImageExportMode = ImageExportMode.Value;
         if (MaxEmbeddedImageSize.HasValue) options.MaxEmbeddedImageBytes = MaxEmbeddedImageSize.Value;
-        if (DocumentTitleFallback != null) options.DocumentTitleFallback = DocumentTitleFallback;
+        if (DocumentTitleFallback != null) options.DocumentOutput.Title = DocumentTitleFallback;
         WriteObject(options);
     }
 }

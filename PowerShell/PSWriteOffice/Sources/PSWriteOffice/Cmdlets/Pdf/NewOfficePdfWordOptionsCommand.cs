@@ -7,7 +7,7 @@ namespace PSWriteOffice.Cmdlets.Pdf;
 
 /// <summary>Creates discoverable PDF-to-Word reconstruction settings.</summary>
 /// <example><summary>Reconstruct editable Word content while omitting images.</summary>
-/// <code>$options = New-OfficePdfWordOptions -NoImages
+/// <code>$options = New-OfficePdfWordOptions -ImageImport None
 /// Convert-OfficeDocument -Path ./Source.pdf -To Word -OutputPath ./Rebuilt.docx -Options $options</code></example>
 /// <example><summary>Import tables without the surrounding paragraphs.</summary>
 /// <code>$options = New-OfficePdfWordOptions -TablesOnly
@@ -27,8 +27,8 @@ public sealed class NewOfficePdfWordOptionsCommand : OfficeCmdlet {
     [Parameter] public SwitchParameter NoHeadings { get; set; }
     /// <summary>Exclude detected paragraphs.</summary>
     [Parameter] public SwitchParameter NoParagraphs { get; set; }
-    /// <summary>Use the crop-, rotation-, and column-aware reading order.</summary>
-    [Parameter] public SwitchParameter UseSharedPageReadingOrder { get; set; }
+    /// <summary>Order of reconstructed content: Logical (default) accounts for crop boxes, rotation and columns; TopToBottom keeps the earlier page sort.</summary>
+    [Parameter] public PdfWordReadingOrder? ReadingOrder { get; set; }
     /// <summary>Exclude detected lists.</summary>
     [Parameter] public SwitchParameter NoLists { get; set; }
     /// <summary>Exclude detected tables.</summary>
@@ -41,16 +41,14 @@ public sealed class NewOfficePdfWordOptionsCommand : OfficeCmdlet {
     [Parameter] public string? BookmarkPrefix { get; set; }
     /// <summary>Allowed absolute hyperlink URI schemes.</summary>
     [Parameter] public string[]? AllowedHyperlinkUriScheme { get; set; }
-    /// <summary>Exclude supported embedded images.</summary>
-    [Parameter] public SwitchParameter NoImages { get; set; }
-    /// <summary>Preserve detected image placement size.</summary>
-    [Parameter] public SwitchParameter PreserveImagePlacementSize { get; set; }
-    /// <summary>Use paragraphs when an image cannot be embedded.</summary>
-    [Parameter] public SwitchParameter IncludeImagePlaceholders { get; set; }
+    /// <summary>How images reach Word: Embedded (default), EmbeddedWithPlaceholders for images that cannot be embedded, Placeholders instead of pixels, or None.</summary>
+    [Parameter] public PdfWordImageImport? ImageImport { get; set; }
+    /// <summary>Where embedded images sit: Inline at the PDF placement size (default), InlineIntrinsicSize, Positioned or PositionedIntrinsicSize.</summary>
+    [Parameter] public PdfWordImagePlacement? ImagePlacement { get; set; }
     /// <summary>Represent AcroForm widgets with editable placeholders.</summary>
     [Parameter] public SwitchParameter IncludeFormFieldPlaceholders { get; set; }
-    /// <summary>Maximum body rows imported per table; zero means unlimited.</summary>
-    [Parameter] [ValidateRange(0, int.MaxValue)] public int? MaxTableRows { get; set; }
+    /// <summary>Maximum body rows imported per table; omit to import all rows.</summary>
+    [Parameter] [ValidateRange(1, int.MaxValue)] public int? MaxTableRows { get; set; }
     /// <summary>Word table style for imported tables.</summary>
     [Parameter] public WordTableStyle? TableStyle { get; set; }
     /// <summary>Repeat inferred table header rows.</summary>
@@ -70,14 +68,13 @@ public sealed class NewOfficePdfWordOptionsCommand : OfficeCmdlet {
         Apply(nameof(IncludeEmptyPages), value => options.IncludeEmptyPages = value);
         Apply(nameof(NoHeadings), value => options.ImportHeadings = !value);
         Apply(nameof(NoParagraphs), value => options.ImportParagraphs = !value);
-        Apply(nameof(UseSharedPageReadingOrder), value => options.UseSharedPageReadingOrder = value);
+        if (ReadingOrder.HasValue) options.ReadingOrder = ReadingOrder.Value;
         Apply(nameof(NoLists), value => options.ImportLists = !value);
         Apply(nameof(NoTables), value => options.ImportTables = !value);
         Apply(nameof(NoUriLinks), value => options.ImportUriLinks = !value);
         Apply(nameof(NoInternalLinks), value => options.ImportInternalLinks = !value);
-        Apply(nameof(NoImages), value => options.ImportImages = !value);
-        Apply(nameof(PreserveImagePlacementSize), value => options.PreserveImagePlacementSize = value);
-        Apply(nameof(IncludeImagePlaceholders), value => options.IncludeImagePlaceholders = value);
+        if (ImageImport.HasValue) options.ImageImport = ImageImport.Value;
+        if (ImagePlacement.HasValue) options.ImagePlacement = ImagePlacement.Value;
         Apply(nameof(IncludeFormFieldPlaceholders), value => options.IncludeFormFieldPlaceholders = value);
         Apply(nameof(RepeatHeaderRows), value => options.RepeatHeaderRows = value);
         Apply(nameof(FitTablesToPageWidth), value => options.FitTablesToPageWidth = value);
@@ -87,7 +84,7 @@ public sealed class NewOfficePdfWordOptionsCommand : OfficeCmdlet {
             options.AllowedHyperlinkUriSchemes.Clear();
             foreach (string scheme in AllowedHyperlinkUriScheme) if (!string.IsNullOrWhiteSpace(scheme)) options.AllowedHyperlinkUriSchemes.Add(scheme);
         }
-        if (MaxTableRows.HasValue) options.MaxTableRows = MaxTableRows.Value;
+        options.MaxTableRows = MaxTableRows ?? options.MaxTableRows;
         if (TableStyle.HasValue) options.TableStyle = TableStyle.Value;
         if (EmptyDocumentMessage != null) options.EmptyDocumentMessage = EmptyDocumentMessage;
         WriteObject(options);

@@ -16891,26 +16891,8 @@
               "pipeline": "none"
             },
             {
-              "name": "NoNumericConversion",
-              "type": "switch",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "NoBooleanConversion",
-              "type": "switch",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "NoDateTimeConversion",
-              "type": "switch",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "NoPercentageConversion",
-              "type": "switch",
+              "name": "TypedColumns",
+              "type": "OfficeIMO.Pdf.Excel.PdfExcelTypedColumns",
               "mandatory": false,
               "pipeline": "none"
             },
@@ -17016,8 +16998,8 @@
               "pipeline": "none"
             },
             {
-              "name": "UseSharedPageReadingOrder",
-              "type": "switch",
+              "name": "ReadingOrder",
+              "type": "OfficeIMO.Pdf.Word.PdfWordReadingOrder",
               "mandatory": false,
               "pipeline": "none"
             },
@@ -17058,20 +17040,14 @@
               "pipeline": "none"
             },
             {
-              "name": "NoImages",
-              "type": "switch",
+              "name": "ImageImport",
+              "type": "OfficeIMO.Pdf.Word.PdfWordImageImport",
               "mandatory": false,
               "pipeline": "none"
             },
             {
-              "name": "PreserveImagePlacementSize",
-              "type": "switch",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "IncludeImagePlaceholders",
-              "type": "switch",
+              "name": "ImagePlacement",
+              "type": "OfficeIMO.Pdf.Word.PdfWordImagePlacement",
               "mandatory": false,
               "pipeline": "none"
             },
@@ -17182,7 +17158,7 @@
               "pipeline": "none"
             },
             {
-              "name": "MaxTotalOutputBytes",
+              "name": "MaxOutputBytes",
               "type": "long",
               "mandatory": false,
               "pipeline": "none"
@@ -19185,10 +19161,10 @@
       "parameters": {
         "IncludeAutoFilter": "NoAutoFilter (inverted)",
         "AutoFitColumns": "NoAutoFit (inverted)",
-        "ConvertNumericColumns": "NoNumericConversion (inverted)",
-        "ConvertBooleanColumns": "NoBooleanConversion (inverted)",
-        "ConvertDateTimeColumns": "NoDateTimeConversion (inverted)",
-        "ConvertPercentageColumns": "NoPercentageConversion (inverted)",
+        "ConvertNumericColumns": "TypedColumns",
+        "ConvertBooleanColumns": "TypedColumns",
+        "ConvertDateTimeColumns": "TypedColumns",
+        "ConvertPercentageColumns": "TypedColumns",
         "NumericCulture": "Culture (defaults to current culture; pass [System.Globalization.CultureInfo]::InvariantCulture for invariant parsing)",
         "MergePageContinuations": "NoPageContinuationMerge (inverted)",
         "SuppressRepeatedBodyHeaderRows": "KeepRepeatedHeaderRows (inverted)",
@@ -19355,7 +19331,7 @@
         "ImportTables": "NoTables (inverted)",
         "ImportUriLinks": "NoUriLinks (inverted)",
         "ImportInternalLinks": "NoInternalLinks (inverted)",
-        "ImportImages": "NoImages (inverted)"
+        "ImportImages": "ImageImport"
       },
       "hint": "New-OfficePdfWordOptions",
       "reason": "Options factories are New-Office{Format}{Purpose}Options; on-by-default imports become -No{Feature}."
