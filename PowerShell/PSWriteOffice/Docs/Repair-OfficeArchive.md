@@ -1,0 +1,151 @@
+---
+external help file: PSWriteOffice-help.xml
+Module Name: PSWriteOffice
+online version: https://github.com/EvotecIT/OfficeIMO
+schema: 2.0.0
+---
+# Repair-OfficeArchive
+## SYNOPSIS
+Recovers the intact members of a damaged archive into a new archive.
+
+## SYNTAX
+### __AllParameterSets
+```powershell
+Repair-OfficeArchive [-LiteralPath] <string> [-DestinationPath] <string> [-Format <ArchiveFormat>] [-Force] [-CompressionLevel <ArchiveCompressionLevel>] [-Options <ArchiveExtractionOptions>] [-WhatIf] [-Confirm] [<CommonParameters>]
+```
+
+## DESCRIPTION
+ZIP and TAR archives are scanned for member headers, so they recover without a central directory and past a
+damaged member; a compressed TAR is decoded as far as its stream allows. 7z, RAR, CAB, MSI, ar, cpio and ISO archives
+are read through their own directory, keeping every member that verifies. ZIP is rewritten as ZIP, TAR as TAR and the
+other formats as ZIP. The new archive is published only when complete. The returned report lists the recovered
+members and every skipped range or member with its reason.
+
+## EXAMPLES
+
+### EXAMPLE 1
+```powershell
+Repair-OfficeArchive -LiteralPath ./download.zip -DestinationPath ./recovered.zip
+```
+
+
+### EXAMPLE 2
+```powershell
+$report = Repair-OfficeArchive -LiteralPath ./backup.tar.gz -DestinationPath ./backup-recovered.tar.gz
+$report.SkippedRanges | Format-Table Offset, Length, Reason
+```
+
+
+## PARAMETERS
+
+### -CompressionLevel
+Encoder effort for the recovered archive.
+
+```yaml
+Type: ArchiveCompressionLevel
+Parameter Sets: __AllParameterSets
+Aliases: None
+Possible values: Default, Fastest, Fast, Best, Smallest
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -DestinationPath
+The recovered archive to create, in the format the report's OutputFormat names. It must not exist unless
+-Force is given.
+
+```yaml
+Type: String
+Parameter Sets: __AllParameterSets
+Aliases: None
+Possible values:
+
+Required: True
+Position: 1
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -Force
+Replaces an existing destination file.
+
+```yaml
+Type: SwitchParameter
+Parameter Sets: __AllParameterSets
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -Format
+The damaged archive's format, when its start is too damaged to detect, for example Zip or TarGZip.
+
+```yaml
+Type: ArchiveFormat
+Parameter Sets: __AllParameterSets
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -LiteralPath
+Literal path to the damaged archive.
+
+```yaml
+Type: String
+Parameter Sets: __AllParameterSets
+Aliases: None
+Possible values:
+
+Required: True
+Position: 0
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -Options
+Finite input, entry and expansion limits, the ZIP legacy code page and an optional password.
+
+```yaml
+Type: ArchiveExtractionOptions
+Parameter Sets: __AllParameterSets
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### CommonParameters
+This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable, -InformationAction, -InformationVariable, -OutVariable, -OutBuffer, -PipelineVariable, -Verbose, -WarningAction, and -WarningVariable. For more information, see [about_CommonParameters](http://go.microsoft.com/fwlink/?LinkID=113216).
+
+## INPUTS
+
+- `None`
+
+## OUTPUTS
+
+- `OfficeIMO.Archives.ArchiveRecoveryReport`
+
+## RELATED LINKS
+
+- None

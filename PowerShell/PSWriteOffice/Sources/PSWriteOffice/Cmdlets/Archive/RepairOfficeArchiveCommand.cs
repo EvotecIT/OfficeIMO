@@ -1,0 +1,71 @@
+using System.Management.Automation;
+using System.Threading;
+using OfficeIMO.Archives;
+using PSWriteOffice.Foundation;
+
+namespace PSWriteOffice.Cmdlets.Archive;
+
+/// <summary>Recovers the intact members of a damaged archive into a new archive.</summary>
+/// <para>ZIP and TAR archives are scanned for member headers, so they recover without a central directory and past a
+/// damaged member; a compressed TAR is decoded as far as its stream allows. 7z, RAR, CAB, MSI, ar, cpio and ISO archives
+/// are read through their own directory, keeping every member that verifies. ZIP is rewritten as ZIP, TAR as TAR and the
+/// other formats as ZIP. The new archive is published only when complete. The returned report lists the recovered
+/// members and every skipped range or member with its reason.</para>
+/// <example><summary>Recover a ZIP whose central directory is missing.</summary>
+/// <code>Repair-OfficeArchive -LiteralPath ./download.zip -DestinationPath ./recovered.zip</code></example>
+/// <example><summary>Recover a truncated .tar.gz and list what was skipped.</summary>
+/// <code>$report = Repair-OfficeArchive -LiteralPath ./backup.tar.gz -DestinationPath ./backup-recovered.tar.gz
+/// $report.SkippedRanges | Format-Table Offset, Length, Reason</code></example>
+[Cmdlet(VerbsDiagnostic.Repair, "OfficeArchive", SupportsShouldProcess = true)]
+[OutputType(typeof(ArchiveRecoveryReport))]
+public sealed class RepairOfficeArchiveCommand : OfficeCmdlet {
+    private readonly CancellationTokenSource _stop = new();
+
+    /// <summary>Literal path to the damaged archive.</summary>
+    [Parameter(Mandatory = true, Position = 0), ValidateNotNullOrEmpty]
+    public string LiteralPath { get; set; } = string.Empty;
+
+    /// <summary>The recovered archive to create, in the format the report's OutputFormat names. It must not exist unless
+    /// -Force is given.</summary>
+    [Parameter(Mandatory = true, Position = 1), ValidateNotNullOrEmpty]
+    public string DestinationPath { get; set; } = string.Empty;
+
+    /// <summary>The damaged archive's format, when its start is too damaged to detect, for example Zip or TarGZip.</summary>
+    [Parameter]
+    public ArchiveFormat? Format { get; set; }
+
+    /// <summary>Replaces an existing destination file.</summary>
+    [Parameter]
+    public SwitchParameter Force { get; set; }
+
+    /// <summary>Encoder effort for the recovered archive.</summary>
+    [Parameter]
+    public ArchiveCompressionLevel CompressionLevel { get; set; } = ArchiveCompressionLevel.Default;
+
+    /// <summary>Finite input, entry and expansion limits, the ZIP legacy code page and an optional password.</summary>
+    [Parameter, OfficeOptionsTransformation(typeof(ArchiveExtractionOptions))]
+    public ArchiveExtractionOptions? Options { get; set; }
+
+    /// <inheritdoc />
+    protected override void ProcessRecord() {
+        try {
+            string source = OfficePath.ResolveInput(SessionState, LiteralPath, literal: true).Single();
+            string destination = ResolveOutputPath(DestinationPath);
+            if (!ShouldProcess(destination, "Write the members recovered from " + source)) return;
+            ArchiveRecoveryReport? report = null;
+            OfficeCompressedFile.Write(destination, Force, output => {
+                using var input = new FileStream(source, FileMode.Open, FileAccess.Read, FileShare.Read);
+                report = ArchiveRecovery.Recover(input, output, Format, Options,
+                    new ArchiveWriterOptions { CompressionLevel = CompressionLevel }, _stop.Token);
+            });
+            WriteObject(report);
+        } catch (OperationCanceledException) when (_stop.IsCancellationRequested) {
+        } catch (Exception error) when (error is IOException or InvalidDataException or NotSupportedException
+            or UnauthorizedAccessException or ArgumentException or OfficeInspectionResourceLimitException) {
+            ItemError(error, "archive-recovery-failed", LiteralPath);
+        }
+    }
+
+    /// <inheritdoc />
+    protected override void StopProcessing() => _stop.Cancel();
+}

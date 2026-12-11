@@ -9111,6 +9111,61 @@
       ]
     },
     {
+      "name": "Repair-OfficeArchive",
+      "alias": null,
+      "status": "new",
+      "synopsis": "Recovers the intact members of a damaged archive into a new archive.",
+      "outputType": "ArchiveRecoveryReport",
+      "shouldProcess": true,
+      "parameterSets": [
+        {
+          "name": "__AllParameterSets",
+          "parameters": [
+            {
+              "name": "LiteralPath",
+              "type": "string",
+              "mandatory": true,
+              "position": 0
+            },
+            {
+              "name": "DestinationPath",
+              "type": "string",
+              "mandatory": true,
+              "position": 1
+            },
+            {
+              "name": "Format",
+              "type": "ArchiveFormat"
+            },
+            {
+              "name": "Force",
+              "type": "switch"
+            },
+            {
+              "name": "CompressionLevel",
+              "type": "ArchiveCompressionLevel"
+            },
+            {
+              "name": "Options",
+              "type": "ArchiveExtractionOptions"
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "title": "Recover a damaged ZIP",
+          "description": "Rebuild a ZIP whose central directory is missing from the members that still match their checksums.",
+          "code": "Repair-OfficeArchive -LiteralPath ./download.zip -DestinationPath ./recovered.zip"
+        },
+        {
+          "title": "Recover a truncated .tar.gz",
+          "description": "Keep the members decoded before the damage and list what was skipped.",
+          "code": "$report = Repair-OfficeArchive -LiteralPath ./backup.tar.gz -DestinationPath ./backup-recovered.tar.gz\n$report.SkippedRanges | Format-Table Offset, Length, Reason"
+        }
+      ]
+    },
+    {
       "name": "ConvertTo-OfficeCompressedData",
       "alias": null,
       "status": "new",
