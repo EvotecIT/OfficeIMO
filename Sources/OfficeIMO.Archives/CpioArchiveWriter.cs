@@ -36,7 +36,11 @@ internal sealed class CpioArchiveWriter : ArchiveWriter {
     }
 
     /// <inheritdoc />
-    private protected override void AddCore(ArchiveWriteEntry entry, CancellationToken cancellationToken) => _buffer.Add(entry, cancellationToken);
+    private protected override void AddCore(ArchiveWriteEntry entry, CancellationToken cancellationToken) {
+        // Refused here rather than when the buffered entries are written, so the failing Add names the entry.
+        if (entry.Kind == ArchiveEntryKind.HardLink) entry.ThrowIfLink("cpio");
+        _buffer.Add(entry, cancellationToken);
+    }
 
     /// <inheritdoc />
     internal void AddFile(string path, byte[] content, DateTimeOffset? lastWriteTime = null) {
