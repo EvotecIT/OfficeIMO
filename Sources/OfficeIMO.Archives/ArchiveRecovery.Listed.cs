@@ -9,11 +9,20 @@ public static partial class ArchiveRecovery {
     private static (string?, long?) RecoverListed(Stream data, ArchiveFormatKind kind, ArchiveExtractionOptions options, ArchiveLimits limits,
         Sink sink, CancellationToken token) {
         using ArchiveReader reader = ArchiveReader.OpenAdmitted(data, options, limits, kind, token);
+        // With a deferred size check the directory can list members over MaxEntryBytes; they are reported rather than
+        // verified, so they do not stop the rest.
+        var candidates = new List<int>();
+        foreach (ArchiveEntry entry in reader.Entries) {
+            if (entry.Kind == ArchiveEntryKind.File && entry.Length > limits.Entry)
+                sink.SkippedMembers.Add(new ArchiveSkippedMember(entry.Ordinal, entry.Path, "The member exceeds the entry size limit.",
+                    null, null));
+            else candidates.Add(entry.Ordinal);
+        }
         var verified = new Dictionary<int, ArchiveIntegrityChecks>();
-        foreach (ArchiveMemberVerification outcome in reader.Verify(null, token).Members) {
+        foreach (ArchiveMemberVerification outcome in reader.Verify(candidates, token).Members) {
             if (outcome.Status == ArchiveVerificationStatus.Verified) verified.Add(outcome.Entry.Ordinal, outcome.IntegrityChecks);
-            else sink.SkippedMembers.Add(new ArchiveSkippedMember(outcome.Entry.Path, outcome.Message ?? outcome.Status.ToString(),
-                outcome.Code, outcome.ErrorOffset));
+            else sink.SkippedMembers.Add(new ArchiveSkippedMember(outcome.Entry.Ordinal, outcome.Entry.Path,
+                outcome.Message ?? outcome.Status.ToString(), outcome.Code, outcome.ErrorOffset));
         }
         var groups = new Dictionary<(string?, long), List<ArchiveEntry>>();
         var order = new List<List<ArchiveEntry>>();
@@ -39,7 +48,7 @@ public static partial class ArchiveRecovery {
             };
             string? reason = written == null ? "The member's kind or link target cannot be recovered."
                 : sink.TryAdd(written, null, 0, checks, admitted: true, charged: false, token);
-            if (reason != null) sink.SkippedMembers.Add(new ArchiveSkippedMember(entry.Path, reason, null, null));
+            if (reason != null) sink.SkippedMembers.Add(new ArchiveSkippedMember(entry.Ordinal, entry.Path, reason, null, null));
         }
         foreach (List<ArchiveEntry> group in order) {
             token.ThrowIfCancellationRequested();
@@ -51,7 +60,7 @@ public static partial class ArchiveRecovery {
                     ArchiveMemberStorage.TemporaryFile, token);
             } catch (Exception error) when (error is ArchiveCorruptionException or InvalidDataException) {
                 foreach (ArchiveEntry entry in group)
-                    sink.SkippedMembers.Add(new ArchiveSkippedMember(entry.Path, error.Message, "ARCHIVE_INTEGRITY",
+                    sink.SkippedMembers.Add(new ArchiveSkippedMember(entry.Ordinal, entry.Path, error.Message, "ARCHIVE_INTEGRITY",
                         (error as ArchiveCorruptionException)?.Offset));
                 continue;
             }
@@ -63,7 +72,7 @@ public static partial class ArchiveRecovery {
                     ArchiveWriteEntry written = ArchiveWriteEntry.File(entry.Path,
                         () => new SeekableReadWindowStream(content, 0, content.Length, cancellationToken: token), entry.LastWriteTime, Mode(entry));
                     string? reason = sink.TryAdd(written, null, entry.Length, verified[entry.Ordinal], admitted: true, charged: false, token);
-                    if (reason != null) sink.SkippedMembers.Add(new ArchiveSkippedMember(entry.Path, reason, null, null));
+                    if (reason != null) sink.SkippedMembers.Add(new ArchiveSkippedMember(entry.Ordinal, entry.Path, reason, null, null));
                 }
             }
         }

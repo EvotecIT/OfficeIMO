@@ -19,7 +19,7 @@ public static partial class ArchiveRecovery {
         try {
             // The same staging allowance as reading: the expansion limit plus header room per entry and for the end record.
             long cap = Saturating(Saturating(limits.Expanded, 8192L * limits.Entries), 1024L * 1024);
-            checksummed = StreamCodecs.Decompress(codec, data, staged, cap, limits, new ArchiveBlockBudget(limits), token,
+            checksummed = StreamCodecs.Decompress(codec, data, staged, cap, limits, sink.Work, token,
                 keepDamagedPrefix: true).Checksummed;
         } catch (ArchiveCorruptionException decoding) {
             error = decoding.Message;
@@ -28,9 +28,12 @@ public static partial class ArchiveRecovery {
             error = decoding.Message;
         }
         staged.Position = 0;
-        // Only a detected wrapper can hold a single file; a damaged first header still leaves later headers to find.
-        if (error == null && !named && !StartsAsTar(staged, token) && FindTarHeader(staged, 0, token) < 0)
-            throw new NotSupportedException("The compressed content is not a TAR archive; decompress it instead.");
+        // Only a detected wrapper can hold a single file; a damaged first header still leaves later headers to find. A
+        // stream that decodes to no TAR evidence before its damage is refused too, unless the caller named the format.
+        if (!named && !StartsAsTar(staged, token) && new TarHeaderFinder(staged).Find(0, token) < 0)
+            throw new NotSupportedException(error == null
+                ? "The compressed content is not a TAR archive; decompress it instead."
+                : "The compressed content holds no TAR header before its damage (" + error + "); name the TAR format to recover it.");
         ScanTar(staged, compressed: true, limits, sink,
             ArchiveIntegrityChecks.Structure | (error == null && checksummed ? ArchiveIntegrityChecks.Checksum : 0), token);
         return (error, offset);
@@ -41,6 +44,7 @@ public static partial class ArchiveRecovery {
     private static void ScanTar(Stream tar, bool compressed, ArchiveLimits limits, Sink sink, ArchiveIntegrityChecks checks,
         CancellationToken token) {
         long length = tar.Length, position = 0, gapStart = 0, metadata = 0;
+        var finder = new TarHeaderFinder(tar);
         int attempted = 0;
         string? gapReason = null;
         while (position <= length - TarBlock) {
@@ -77,7 +81,7 @@ public static partial class ArchiveRecovery {
                 attempted = reader.Count;
                 metadata = reader.MetadataBytes;
             }
-            position = FindTarHeader(tar, resume, token);
+            position = finder.Find(resume, token);
             if (position < 0) break;
         }
         if (length > gapStart) sink.SkippedRanges.Add(new ArchiveSkippedRange(gapStart, length - gapStart, gapReason ?? DescribeTar(tar, gapStart, length, token)));
@@ -119,24 +123,34 @@ public static partial class ArchiveRecovery {
         return TarArchiveContent.IsHeader(block, length) || TarArchiveContent.IsEmptyArchive(tar, block, length, token);
     }
 
-    /// <summary>Returns the first block at or after <paramref name="from"/>, rounded up to a block boundary, that is a
-    /// checksum-valid TAR header, or -1.</summary>
-    private static long FindTarHeader(Stream tar, long from, CancellationToken token) {
-        var buffer = new byte[128 * TarBlock];
-        var block = new byte[TarBlock];
-        long length = tar.Length;
-        for (long position = (from + TarBlock - 1) / TarBlock * TarBlock; position <= length - TarBlock;) {
-            token.ThrowIfCancellationRequested();
-            int read = Fill(tar, position, buffer, token);
-            for (int index = 0; index + TarBlock <= read; index += TarBlock) {
-                if (buffer[index] == 0 && buffer[index + 257] != (byte)'u') continue;
-                Buffer.BlockCopy(buffer, index, block, 0, TarBlock);
-                if (TarArchiveContent.IsHeader(block, TarBlock)) return position + index;
+    /// <summary>Finds checksum-valid TAR headers. It keeps the blocks it last read, so resynchronizing again within them
+    /// reads nothing twice.</summary>
+    private sealed class TarHeaderFinder {
+        private readonly Stream _tar;
+        private readonly byte[] _buffer = new byte[128 * TarBlock], _block = new byte[TarBlock];
+        private long _start = -1;
+        private int _count;
+
+        internal TarHeaderFinder(Stream tar) => _tar = tar;
+
+        /// <summary>Returns the first block at or after <paramref name="from"/>, rounded up to a block boundary, that is a
+        /// checksum-valid TAR header, or -1.</summary>
+        internal long Find(long from, CancellationToken token) {
+            long length = _tar.Length;
+            for (long position = (from + TarBlock - 1) / TarBlock * TarBlock; position <= length - TarBlock; position += TarBlock) {
+                if (_start < 0 || position < _start || position + TarBlock > _start + _count) {
+                    token.ThrowIfCancellationRequested();
+                    _start = position;
+                    _count = Fill(_tar, position, _buffer, token);
+                    if (_count < TarBlock) return -1;
+                }
+                int index = (int)(position - _start);
+                if (_buffer[index] == 0 && _buffer[index + 257] != (byte)'u') continue;
+                Buffer.BlockCopy(_buffer, index, _block, 0, TarBlock);
+                if (TarArchiveContent.IsHeader(_block, TarBlock)) return position;
             }
-            position += read / TarBlock * TarBlock;
-            if (read < TarBlock) break;
+            return -1;
         }
-        return -1;
     }
 
     private static string DescribeTar(Stream tar, long start, long end, CancellationToken token) {

@@ -10,7 +10,7 @@ public static partial class ArchiveRecovery {
     private const int LocalHeaderBytes = 30;
 
     private static (string?, long?) RecoverZip(Stream data, ArchiveLimits limits, Sink sink, CancellationToken cancellationToken) {
-        var budget = new ArchiveBlockBudget(limits);
+        ArchiveBlockBudget budget = sink.Work;
         long metadata = 0;
         long length = data.Length, position = 0, gapStart = 0;
         string? gapReason = null;

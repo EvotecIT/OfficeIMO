@@ -1,3 +1,4 @@
+using System.Text;
 using OfficeIMO.Archives.Compression;
 
 namespace OfficeIMO.Archives;
@@ -39,9 +40,12 @@ public sealed class ArchiveSkippedRange {
 
 /// <summary>A member that the archive's own directory lists but that could not be recovered.</summary>
 public sealed class ArchiveSkippedMember {
-    internal ArchiveSkippedMember(string path, string reason, string? code, long? errorOffset) {
-        Path = path; Reason = reason; Code = code; ErrorOffset = errorOffset;
+    internal ArchiveSkippedMember(int ordinal, string path, string reason, string? code, long? errorOffset) {
+        Ordinal = ordinal; Path = path; Reason = reason; Code = code; ErrorOffset = errorOffset;
     }
+
+    /// <summary>The member's position in the directory, which orders the report.</summary>
+    internal int Ordinal { get; }
 
     /// <summary>The member path, as the directory lists it.</summary>
     public string Path { get; }
@@ -66,7 +70,9 @@ public sealed class ArchiveRecoveryReport {
     public ArchiveFormat SourceFormat { get; }
     /// <summary>The format of the repaired archive.</summary>
     public ArchiveFormat OutputFormat { get; }
-    /// <summary>Recovered members in input order, as written to the repaired archive.</summary>
+    /// <summary>Recovered members in the order they were written to the repaired archive. ZIP and TAR members keep their
+    /// input order; for formats recovered from their own directory, directories and links come first, then files grouped
+    /// by the folder or solid group they are decoded from.</summary>
     public IReadOnlyList<ArchiveRecoveredMember> Members { get; }
     /// <summary>For ZIP and TAR, the ranges of the scanned archive bytes, in order, that did not contribute a member. Every
     /// scanned byte is either part of a recovered member or in one of these ranges. Empty for other formats.</summary>
@@ -81,8 +87,8 @@ public sealed class ArchiveRecoveryReport {
     public long? DecodingErrorOffset { get; }
 }
 
-/// <summary>Recovers the intact members of a damaged archive into a new archive. Recovery is opt-in: inspection and
-/// extraction never guess past damage.</summary>
+/// <summary>Recovers the members of a damaged archive that pass their format's checks into a new archive. Recovery is
+/// opt-in: inspection and extraction never guess past damage.</summary>
 /// <remarks>
 /// <para>ZIP input is scanned for local headers, so it recovers without its central directory. A member is kept only when
 /// its stored or Deflate payload decodes completely and matches its CRC-32; sizes can come from the local header, a
@@ -96,9 +102,11 @@ public sealed class ArchiveRecoveryReport {
 /// <see cref="ArchiveReader.Verify"/> is kept. When the directory itself cannot be read, there is nothing to recover
 /// from and the read error is thrown.</para>
 /// <para>ZIP input is rewritten as ZIP and TAR input as TAR with the same compression (a <c>.tar.Z</c> becomes a plain
-/// TAR); every other format is rewritten as ZIP. Encrypted members, unsafe and colliding paths, members beyond the limits
-/// and link or special members the repaired archive cannot store are skipped and reported. The repaired archive passes
-/// the normal inspection and extraction checks.</para>
+/// TAR); every other format is rewritten as ZIP. Encrypted ZIP members, unsafe and colliding paths, members beyond the
+/// limits and link or special members the repaired archive cannot store are skipped and reported. Encrypted 7z and RAR
+/// members are decrypted with <see cref="ArchiveReaderOptions.Password"/> and written without encryption, unless the
+/// repaired ZIP is given its own <see cref="ZipArchiveWriterOptions.Password"/>. The repaired archive passes the normal
+/// inspection and extraction checks.</para>
 /// </remarks>
 public static partial class ArchiveRecovery {
     /// <summary>Writes every verifiable member of <paramref name="source"/>, from its current position, to a new archive in
@@ -124,7 +132,9 @@ public static partial class ArchiveRecovery {
         var limits = new ArchiveLimits(requested);
         using CompressedInput input = CompressedInput.Open(source, limits, "archive", cancellationToken);
         Stream data = input.Stream;
-        ArchiveFormatKind kind = Identify(data, format, limits, cancellationToken);
+        // One work allowance for the whole recovery: detection, decoding a compressed TAR, scanning and copying.
+        var work = new ArchiveBlockBudget(limits);
+        ArchiveFormatKind kind = Identify(data, format, limits, work, cancellationToken);
         ArchiveFormat sourceFormat = ArchiveFormat.From(kind);
         // AllowedFormats restricts recovery as it restricts extraction: a compressed TAR is allowed by its TAR name.
         StreamCodec wrapper = StreamCodecs.Of(kind);
@@ -138,44 +148,46 @@ public static partial class ArchiveRecovery {
             sourceFormat = new ArchiveFormat(ArchiveContainer.Tar, sourceFormat.Compression);
         }
         if (sourceFormat.Container == ArchiveContainer.Zip) return Write(sourceFormat, ArchiveFormat.Zip, destination, writerOptions,
-            limits, sink => RecoverZip(data, limits, sink, cancellationToken), cancellationToken);
+            limits, work, sink => RecoverZip(data, limits, sink, cancellationToken), cancellationToken);
         if (sourceFormat.Container == ArchiveContainer.Tar) {
             StreamCodec codec = Codec(sourceFormat.Compression);
             ArchiveFormat output = new(ArchiveContainer.Tar,
                 sourceFormat.Compression == ArchiveCompression.UnixCompress ? ArchiveCompression.Stored : sourceFormat.Compression);
             bool named = format?.Container == ArchiveContainer.Tar;
-            return Write(sourceFormat, output, destination, writerOptions, limits,
+            return Write(sourceFormat, output, destination, writerOptions, limits, work,
                 sink => RecoverTar(data, codec, named, limits, sink, cancellationToken), cancellationToken);
         }
-        return Write(sourceFormat, ArchiveFormat.Zip, destination, writerOptions, limits,
+        return Write(sourceFormat, ArchiveFormat.Zip, destination, writerOptions, limits, work,
             sink => RecoverListed(data, kind, requested, limits, sink, cancellationToken), cancellationToken);
     }
 
     private static ArchiveRecoveryReport Write(ArchiveFormat sourceFormat, ArchiveFormat outputFormat, Stream destination,
-        ArchiveWriterOptions? writerOptions, ArchiveLimits limits, Func<Sink, (string? Error, long? Offset)> scan,
+        ArchiveWriterOptions? writerOptions, ArchiveLimits limits, ArchiveBlockBudget work, Func<Sink, (string? Error, long? Offset)> scan,
         CancellationToken token) {
         var settings = writerOptions ?? new ArchiveWriterOptions();
         (string? Error, long? Offset) decoding;
         Sink sink;
         using (ArchiveWriter writer = ArchiveWriter.Create(destination, outputFormat, settings, leaveOpen: true)) {
-            sink = new Sink(writer, settings.CreatePaths(), limits, outputFormat.Container);
+            sink = new Sink(writer, settings.CreatePaths(), limits, work, outputFormat.Container);
             decoding = scan(sink);
             token.ThrowIfCancellationRequested();
             writer.Finish();
         }
         return new ArchiveRecoveryReport(sourceFormat, outputFormat, sink.Members.AsReadOnly(), sink.SkippedRanges.AsReadOnly(),
-            sink.SkippedMembers.AsReadOnly(), decoding.Error, decoding.Offset);
+            sink.SkippedMembers.OrderBy(member => member.Ordinal).ToList().AsReadOnly(), decoding.Error, decoding.Offset);
     }
 
-    private static ArchiveFormatKind Identify(Stream data, ArchiveFormat? format, ArchiveLimits limits, CancellationToken token) {
+    private static ArchiveFormatKind Identify(Stream data, ArchiveFormat? format, ArchiveLimits limits, ArchiveBlockBudget work,
+        CancellationToken token) {
         if (format is { } named) {
             if (!named.TryGetKind(out ArchiveFormatKind kind)) throw new ArgumentOutOfRangeException(nameof(format));
             return kind;
         }
         try {
             data.Position = 0;
-            // A compressed stream reports its wrapper; whether it holds a TAR is decided once it is decoded.
-            return ArchiveExtractor.Detect(data, token, null, limits.SevenZipPrefix, limits.ZipPrefix);
+            // A compressed stream reports its wrapper; whether it holds a TAR is decided once it is decoded. The work
+            // allowance lets detection tell LZ4 from Zstandard after a leading skippable frame.
+            return ArchiveExtractor.Detect(data, token, work, limits.SevenZipPrefix, limits.ZipPrefix);
         } catch (NotSupportedException) {
             throw new NotSupportedException("The input matches no supported archive format; name the format to recover it.");
         } finally {
@@ -206,13 +218,17 @@ public static partial class ArchiveRecovery {
         private readonly ArchivePaths _paths;
         private readonly ArchiveLimits _limits;
         private readonly ArchiveContainer _output;
+        private readonly ArchiveBlockBudget _work;
         // The TAR writer matches a hard link's target to an earlier file exactly.
         private readonly HashSet<string> _files = new(StringComparer.Ordinal);
-        private long _expanded, _work;
+        private long _expanded;
 
-        internal Sink(ArchiveWriter writer, ArchivePaths paths, ArchiveLimits limits, ArchiveContainer output) {
-            _writer = writer; _paths = paths; _limits = limits; _output = output;
+        internal Sink(ArchiveWriter writer, ArchivePaths paths, ArchiveLimits limits, ArchiveBlockBudget work, ArchiveContainer output) {
+            _writer = writer; _paths = paths; _limits = limits; _work = work; _output = output;
         }
+
+        /// <summary>The recovery's work allowance, shared by detection, decoding, scanning and copying.</summary>
+        internal ArchiveBlockBudget Work => _work;
 
         internal List<ArchiveRecoveredMember> Members { get; } = new();
         internal List<ArchiveSkippedRange> SkippedRanges { get; } = new();
@@ -237,6 +253,10 @@ public static partial class ArchiveRecovery {
                     return "The hard link's target was not recovered.";
             }
             if (entry.Kind == ArchiveEntryKind.File && !charged && length > Remaining) return "The member exceeds the entry or expansion limit.";
+            // A ZIP name holds at most 65,535 bytes of UTF-8; a legacy name can grow past that when it is converted.
+            if (_output == ArchiveContainer.Zip
+                && Encoding.UTF8.GetByteCount(entry.Path.Replace('\\', '/').Trim('/')) + (entry.IsDirectory ? 1 : 0) > ushort.MaxValue)
+                return "The path is too long for a ZIP member name.";
             string path;
             try {
                 path = entry.IsDirectory ? _paths.AddDirectory(entry.Path.TrimEnd('/', '\\')) : _paths.Add(entry.Path);
@@ -247,12 +267,7 @@ public static partial class ArchiveRecovery {
             if (Members.Count >= _limits.Entries)
                 throw ArchiveLimits.Exceeded(nameof(ArchiveExtractionOptions.MaxEntryCount), _limits.Entries);
             if (!admitted) _limits.Operation.AdmitEntries(1);
-            if (read is { } charge) {
-                ArchiveLimits.Check(charge.Work, _limits.DecompressionWork.MaximumBytes - _work,
-                    nameof(ArchiveExtractionOptions.MaxDecompressionWorkBytes));
-                _limits.Operation.ReserveRead(charge.Selected, charge.Expanded, charge.Work);
-                _work += charge.Work;
-            }
+            if (read is { } charge) _work.Charge(charge.Expanded, charge.Work, charge.Selected);
             _writer.Add(entry, token);
             if (entry.Kind == ArchiveEntryKind.File) {
                 if (!charged) _expanded += length;

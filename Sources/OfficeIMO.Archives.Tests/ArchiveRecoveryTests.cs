@@ -422,6 +422,142 @@ public sealed class ArchiveRecoveryTests {
         }
     }
 
+    [Fact]
+    public void CompressedTarDecodingAndCopyingShareOneWorkLimit() {
+        var content = new byte[1024 * 1024];
+        new Random(5).NextBytes(content);
+        byte[] archive = Write(ArchiveFormat.TarGZip, ("noise.bin", content, 0x1a4));
+        var measured = new ArchiveOperationBudget();
+        long decoding;
+        using (var reader = ArchiveReader.Open(new MemoryStream(archive), new ArchiveReaderOptions { OperationBudget = measured })) {
+            decoding = measured.Usage.DecompressionWorkBytes;
+            reader.ReadFiles().ToList();
+        }
+        // Decoding the stream and copying the member each fit this limit, but not together.
+        long limit = (decoding + measured.Usage.DecompressionWorkBytes) / 2;
+        Assert.True(limit > decoding && limit > content.Length);
+        Assert.Throws<OfficeInspectionResourceLimitException>(() =>
+            ArchiveReader.Open(new MemoryStream(archive), new ArchiveReaderOptions { MaxDecompressionWorkBytes = limit }).ReadFiles().ToList());
+
+        Assert.Throws<OfficeInspectionResourceLimitException>(() => ArchiveRecovery.Recover(new MemoryStream(archive), new MemoryStream(),
+            options: new ArchiveExtractionOptions { MaxDecompressionWorkBytes = limit }));
+    }
+
+    [Fact]
+    public void ADamagedGzipMemberChargesItsMeasurementAndEachReplay() {
+        // A gzip header, then empty non-final stored blocks and no final block: the stream decodes to nothing and is truncated.
+        using var input = new MemoryStream();
+        input.Write(new byte[] { 0x1f, 0x8b, 8, 0, 0, 0, 0, 0, 0, 0xff }, 0, 10);
+        for (int block = 0; block < 20000; block++) input.Write(new byte[] { 0, 0, 0, 0xff, 0xff }, 0, 5);
+        byte[] damaged = input.ToArray();
+        var budget = new ArchiveOperationBudget();
+
+        ArchiveRecoveryReport report = ArchiveRecovery.Recover(new MemoryStream(damaged), new MemoryStream(), ArchiveFormat.TarGZip,
+            new ArchiveExtractionOptions { OperationBudget = budget });
+        Assert.NotNull(report.DecodingError);
+        // One measuring pass and two decoding passes each read the compressed stream.
+        Assert.True(budget.Usage.DecompressionWorkBytes >= 3L * (damaged.Length - 10), budget.Usage.DecompressionWorkBytes.ToString());
+    }
+
+    [Fact]
+    public void ATarInAnLz4FrameAfterASkippableFrameIsAllowedAsTarLz4() {
+        byte[] tar = Write(ArchiveFormat.TarLz4, ("first.txt", Text("first"), 0x1a4));
+        byte[] skippable = { 0x50, 0x2a, 0x4d, 0x18, 4, 0, 0, 0, 1, 2, 3, 4 };
+        byte[] archive = skippable.Concat(tar).ToArray();
+
+        ArchiveRecoveryReport report = ArchiveRecovery.Recover(new MemoryStream(archive), new MemoryStream(),
+            options: new ArchiveExtractionOptions { AllowedFormats = new[] { ArchiveFormat.TarLz4 } });
+        Assert.Equal(ArchiveFormat.TarLz4, report.SourceFormat);
+        Assert.Contains(report.Members, member => member.Path == "first.txt");
+    }
+
+    [Fact]
+    public void ADamagedGzipFileWithoutATarInsideIsNotRecoveredAsAnEmptyTar() {
+        using var output = new MemoryStream();
+        ArchiveCodec.Compress(new MemoryStream(Text("plain")), output, ArchiveCompression.GZip);
+        byte[] gzip = output.ToArray();
+        gzip[gzip.Length - 8] ^= 0xff; // the CRC-32 in the trailer no longer matches
+
+        Assert.Throws<NotSupportedException>(() => ArchiveRecovery.Recover(new MemoryStream(gzip), new MemoryStream()));
+    }
+
+    [Fact]
+    public void ResynchronizingAfterEachDamagedHeaderReadsTheTarAFewTimesAtMost() {
+        using var output = new MemoryStream();
+        using (ArchiveWriter writer = ArchiveWriter.Create(output, ArchiveFormat.Tar, leaveOpen: true)) {
+            for (int index = 0; index < 2000; index++) writer.Add(ArchiveWriteEntry.File("f" + index.ToString("D4"), Array.Empty<byte>(), Time));
+            writer.Finish();
+        }
+        byte[] tar = output.ToArray();
+        for (int index = 1; index < 2000; index += 2) tar[index * 512 + 148] ^= 0x01; // every other header fails its checksum
+        var source = new CountingStream(tar);
+
+        ArchiveRecoveryReport report = ArchiveRecovery.Recover(source, new MemoryStream());
+        Assert.Equal(1000, report.Members.Count);
+        Assert.True(source.BytesRead <= 8L * tar.Length, source.BytesRead.ToString());
+    }
+
+    [Fact]
+    public void AnOversizedListedMemberIsSkippedWhenTheSizeLimitIsDeferred() {
+        byte[] archive = Write(ArchiveFormat.SevenZip, ("large.txt", new byte[] { 1, 2 }, 0x1a4), ("small.txt", new byte[] { 3 }, 0x1a4));
+
+        ArchiveRecoveryReport report = ArchiveRecovery.Recover(new MemoryStream(archive), new MemoryStream(),
+            options: new ArchiveExtractionOptions { MaxEntryBytes = 1, DeferSevenZipEntrySizeLimitUntilRead = true });
+        Assert.Contains(report.Members, member => member.Path == "small.txt");
+        Assert.Equal(new[] { "large.txt" }, report.SkippedMembers.Select(member => member.Path));
+    }
+
+    [Fact]
+    public void SkippedListedMembersFollowDirectoryOrder() {
+        using var output = new MemoryStream();
+        using (ArchiveWriter writer = ArchiveWriter.Create(output, ArchiveFormat.Cpio,
+                   new CpioArchiveWriterOptions { Format = CpioArchiveFormat.Crc }, leaveOpen: true)) {
+            writer.Add(ArchiveWriteEntry.File("Docs/first.txt", Text("first"), Time));
+            writer.Add(ArchiveWriteEntry.File("Xocs/second.txt", Text("second"), Time));
+            writer.Add(ArchiveWriteEntry.File("last.txt", Text("last"), Time));
+            writer.Finish();
+        }
+        byte[] cpio = output.ToArray();
+        cpio[Find(cpio, "Xocs/second.txt"u8.ToArray())] = (byte)'d'; // collides with "Docs" when written to ZIP
+        cpio[Find(cpio, "last line"u8.ToArray())] ^= 0x20; // fails the per-file sum
+
+        ArchiveRecoveryReport report = ArchiveRecovery.Recover(new MemoryStream(cpio), new MemoryStream());
+        Assert.Equal(new[] { "docs/second.txt", "last.txt" }, report.SkippedMembers.Select(member => member.Path));
+    }
+
+    [Fact]
+    public void AZipNameTooLongForTheRepairedArchiveIsSkippedAndTheScanContinues() {
+        string name = string.Join("/", Enumerable.Repeat(new string('n', 100), 400));
+        using var output = new MemoryStream();
+        using (var writer = new ZipArchiveWriter(output, new ZipArchiveWriterOptions { MaxPathLength = 100000, MaxPathDepth = 1000 },
+                   leaveOpen: true)) {
+            writer.AddFile(name, Text("long"), Time);
+            writer.AddFile("last.txt", Text("last"), Time);
+            writer.Finish();
+        }
+        byte[] zip = output.ToArray();
+        int header = LocalHeader(zip, name);
+        zip[header + 7] &= 0xf7; // a legacy name, so each byte below becomes two UTF-8 bytes
+        for (int index = 0; index < name.Length; index++)
+            if (name[index] == 'n') zip[header + 30 + index] = 0x82; // "é" in code page 437
+
+        ArchiveRecoveryReport report = ArchiveRecovery.Recover(new MemoryStream(zip), new MemoryStream(),
+            options: new ArchiveExtractionOptions { MaxPathLength = 100000, MaxPathDepth = 1000, ZipLegacyCodePage = 437 },
+            writerOptions: new ArchiveWriterOptions { MaxPathLength = 100000, MaxPathDepth = 1000 });
+        Assert.Equal(new[] { "last.txt" }, report.Members.Select(member => member.Path));
+        Assert.Equal("The path is too long for a ZIP member name.", report.SkippedRanges[0].Reason);
+    }
+
+    private sealed class CountingStream : MemoryStream {
+        internal CountingStream(byte[] bytes) : base(bytes) { }
+        internal long BytesRead { get; private set; }
+        public override int Read(byte[] buffer, int offset, int count) {
+            int read = base.Read(buffer, offset, count);
+            BytesRead += read;
+            return read;
+        }
+    }
+
     private static void SetLinkName(byte[] tar, int header, string target) => SetField(tar, header, 157, target, 100);
 
     /// <summary>Writes an ASCII header field and recomputes the header checksum.</summary>

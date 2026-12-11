@@ -107,7 +107,8 @@ internal static class GZipContent {
             long written = produced, skipped = 0;
             try {
                 using var inflater = OfficeDeflateStreamValidator.OpenInflateStream(
-                    new SeekableReadWindowStream(source, start, length - start, cancellationToken: token), remaining, token);
+                    new ChargedReadStream(new SeekableReadWindowStream(source, start, length - start, cancellationToken: token), budget),
+                    remaining, token);
                 while (skipped < written) {
                     int read = inflater.Read(buffer, 0, (int)Math.Min(buffer.Length, written - skipped));
                     if (read <= 0) return false;
@@ -126,6 +127,31 @@ internal static class GZipContent {
                 // The damage ends the prefix; the caller reports it.
                 return true;
             }
+        }
+    }
+
+    /// <summary>Charges every compressed byte a replay reads as work, including reads that end before any output.</summary>
+    private sealed class ChargedReadStream : Stream {
+        private readonly Stream _inner;
+        private readonly ArchiveBlockBudget _budget;
+        internal ChargedReadStream(Stream inner, ArchiveBlockBudget budget) { _inner = inner; _budget = budget; }
+        public override bool CanRead => true;
+        public override bool CanSeek => _inner.CanSeek;
+        public override bool CanWrite => false;
+        public override long Length => _inner.Length;
+        public override long Position { get => _inner.Position; set => _inner.Position = value; }
+        public override int Read(byte[] buffer, int offset, int count) {
+            int read = _inner.Read(buffer, offset, count);
+            _budget.Charge(0, read);
+            return read;
+        }
+        public override void Flush() { }
+        public override long Seek(long offset, SeekOrigin origin) => _inner.Seek(offset, origin);
+        public override void SetLength(long value) => throw new NotSupportedException();
+        public override void Write(byte[] buffer, int offset, int count) => throw new NotSupportedException();
+        protected override void Dispose(bool disposing) {
+            if (disposing) _inner.Dispose();
+            base.Dispose(disposing);
         }
     }
 
@@ -194,7 +220,11 @@ internal static class GZipContent {
             if (!OfficeDeflateStreamValidator.TryMeasure(source, length - start, remaining, out long consumed, out long expected,
                     out bool exceeded, token)) {
                 if (exceeded) throw ArchiveLimits.Exceeded(limitName, maximumOutput);
-                if (keepDamagedPrefix) DecodePrefix(source, start, length, destination, remaining, budget, buffer, token);
+                if (keepDamagedPrefix) {
+                    // The failed measurement read the member once already; it is work even though nothing is kept from it.
+                    budget.Charge(0, consumed + expected);
+                    DecodePrefix(source, start, length, destination, remaining, budget, buffer, token);
+                }
                 throw ArchiveCorruptionException.At(Format, start, "The gzip member contains truncated or invalid Deflate data.");
             }
             budget.Charge(expected, consumed + expected);
