@@ -42,7 +42,7 @@ internal static partial class PdfWriter {
             }
             return LimitTableRowFragmentToParagraphBoundaries(rows.Lines[rowIndex],
                 GetTableCellLayouts(table, rowIndex, columns), startLine, best,
-                fullFrameHeight, canMoveToNextFrame, requireDefaultFirstFragment);
+                fullFrameHeight, canMoveToNextFrame, requireDefaultFirstFragment, rows.LineCounts[rowIndex]);
         }
     }
 }
