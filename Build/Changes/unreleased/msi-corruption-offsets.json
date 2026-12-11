@@ -1,0 +1,5 @@
+{
+  "kind": "added",
+  "packages": ["OfficeIMO.Archives"],
+  "description": "Damaged MSI files report the byte offset of the bad compound-file header field, FAT or mini FAT entry, sector pointer or directory entry in `ArchiveCorruptionException.Offset`."
+}

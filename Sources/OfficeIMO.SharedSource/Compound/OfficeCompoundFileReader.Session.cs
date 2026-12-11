@@ -17,6 +17,8 @@ namespace OfficeIMO.Core.Internal {
             private readonly Dictionary<string, DirectoryEntry> _streams = new Dictionary<string, DirectoryEntry>(StringComparer.Ordinal);
             private readonly uint[] _miniFat;
             private readonly List<uint> _rootChain;
+            private readonly List<uint> _directoryChain = new List<uint>();
+            private readonly int _rootIndex;
             private Dictionary<string, List<uint>>? _validatedRegularChains;
             private Dictionary<string, List<uint>>? _validatedMiniChains;
             private bool _disposed;
@@ -32,19 +34,19 @@ namespace OfficeIMO.Core.Internal {
                 try {
                     token.ThrowIfCancellationRequested();
                     long remaining = checked(source.Length - _basePosition);
-                    if (remaining < HeaderSize) throw new InvalidDataException("The compound input is shorter than its header or exceeds the configured byte limit.");
+                    if (remaining < HeaderSize) throw Corrupt(remaining, "The compound input is shorter than its header or exceeds the configured byte limit.");
                     if (remaining > options.MaxTotalStreamBytes)
                         throw AdmissionFailure("MaxTotalStreamBytes", remaining, options.MaxTotalStreamBytes, options.PreserveResourceLimits,
                             "The compound input is shorter than its header or exceeds the configured byte limit.");
                     byte[] header = ReadAt(source, _basePosition, HeaderSize, token);
-                    if (!HasSignature(header)) throw new InvalidDataException("The compound signature is invalid.");
+                    if (!HasSignature(header)) throw Corrupt(0, "The compound signature is invalid.");
                     ushort major = ReadUInt16(header, 26);
                     ushort shift = ReadUInt16(header, 30);
                     if ((shift != 9 && shift != 12) || ReadUInt16(header, 32) != 6)
-                        throw new InvalidDataException("Unsupported compound file sector sizes.");
+                        throw Corrupt(SectorShiftField, "Unsupported compound file sector sizes.");
                     _sectorSize = 1 << shift;
                     if (!((major == 3 && shift == 9) || (major == 4 && shift == 12)) || ReadUInt16(header, 28) != 0xfffe || remaining < _sectorSize)
-                        throw new InvalidDataException("Unsupported compound file version or byte order.");
+                        throw Corrupt(VersionField, "Unsupported compound file version or byte order.");
                     _physicalSectorCount = checked((int)((remaining - _sectorSize) / _sectorSize));
                     int fatCount = checked((int)ReadUInt32(header, 44));
                     uint miniFatStart = ReadUInt32(header, 60);
@@ -53,21 +55,22 @@ namespace OfficeIMO.Core.Internal {
                     int difatCount = checked((int)ReadUInt32(header, 72));
                     _miniCutoff = ReadUInt32(header, 56);
                     if (requireCanonicalHeader && _miniCutoff != 4096)
-                        throw new InvalidDataException("The compound mini-stream cutoff must be 4096 bytes.");
+                        throw Corrupt(MiniCutoffField, "The compound mini-stream cutoff must be 4096 bytes.");
                     ValidateAllocationTableCounts(fatCount, difatCount, miniFatCount, _physicalSectorCount, _sectorSize, options.MaxTotalStreamBytes, options.PreserveResourceLimits);
                     _fatSectorIds = ReadFatSectorIds(source, _basePosition, header, _sectorSize, _physicalSectorCount,
                         difatStart, difatCount, fatCount, token);
                     byte[] directory = ReadDirectoryStream(source, _basePosition, ReadUInt32(header, 48), _sectorSize,
-                        _physicalSectorCount, _fatSectorIds, options.MaxDirectoryEntries, token, options.PreserveResourceLimits);
+                        _physicalSectorCount, _fatSectorIds, options.MaxDirectoryEntries, token, options.PreserveResourceLimits, _directoryChain);
                     List<DirectoryEntry> entries = ReadDirectoryEntries(directory, major, options.MaxDirectoryEntries, token, options.PreserveResourceLimits);
                     DirectoryEntry? root = entries.FirstOrDefault(entry => entry.ObjectType == 5);
-                    if (root == null) throw new InvalidDataException("Compound root directory entry is missing.");
+                    if (root == null) throw Corrupt(DirectoryStartField, "Compound root directory entry is missing.");
+                    _rootIndex = root.Index;
                     RootEntry = CreateCompoundEntry(root, string.Empty);
                     HasCanonicalRootDirectory = root.Index == 0 && string.Equals(root.Name, "Root Entry", StringComparison.Ordinal)
                         && entries.Count(entry => entry.ObjectType == 5) == 1;
                     long physicalBytes = checked((long)_physicalSectorCount * _sectorSize);
                     if (root.Size < 0 || root.Size > physicalBytes)
-                        throw new InvalidDataException("Compound mini stream exceeds configured or physical bounds.");
+                        throw Corrupt(EntryOffset(root.Index) + EntrySizeField, "Compound mini stream exceeds configured or physical bounds.");
                     if (root.Size > options.MaxTotalStreamBytes)
                         throw AdmissionFailure("MaxTotalStreamBytes", root.Size, options.MaxTotalStreamBytes, options.PreserveResourceLimits,
                             "Compound mini stream exceeds configured or physical bounds.");
@@ -83,9 +86,9 @@ namespace OfficeIMO.Core.Internal {
                         if (_streams.Count >= options.MaxStreamCount)
                             throw AdmissionFailure("MaxStreamCount", (long)_streams.Count + 1, options.MaxStreamCount, options.PreserveResourceLimits,
                                 "Compound stream count exceeds the configured limit.");
-                        if (_streams.ContainsKey(path)) throw new InvalidDataException("Compound stream paths are ambiguous.");
-                        if (entry.Size < 0) throw new InvalidDataException("Compound stream exceeds its configured byte limit.");
-                        ValidateRegularStreamPhysicalBounds(path, entry.Size, _miniCutoff, physicalBytes);
+                        if (_streams.ContainsKey(path)) throw Corrupt(EntryOffset(entry.Index), "Compound stream paths are ambiguous.");
+                        if (entry.Size < 0) throw Corrupt(EntryOffset(entry.Index) + EntrySizeField, "Compound stream exceeds its configured byte limit.");
+                        ValidateRegularStreamPhysicalBounds(path, entry.Size, _miniCutoff, physicalBytes, EntryOffset(entry.Index) + EntrySizeField);
                         if (entry.Size > options.MaxStreamBytes)
                             throw AdmissionFailure("MaxStreamBytes", entry.Size, options.MaxStreamBytes, options.PreserveResourceLimits,
                                 "Compound stream exceeds its configured byte limit.");
@@ -98,10 +101,11 @@ namespace OfficeIMO.Core.Internal {
                     }
                     _miniFat = miniFatStart == EndOfChain || miniFatCount == 0 ? Array.Empty<uint>()
                         : BytesToUInt32Array(ReadRegularChain(source, _basePosition, miniFatStart,
-                            checked((long)miniFatCount * _sectorSize), _sectorSize, _physicalSectorCount, _fatSectorIds, _fatCache, token), token);
+                            checked((long)miniFatCount * _sectorSize), _sectorSize, _physicalSectorCount, _fatSectorIds, _fatCache, token,
+                            MiniFatStartField), token);
                     _rootChain = root.StartSector == EndOfChain || root.Size == 0 ? new List<uint>()
                         : GetRegularSectorChain(source, _basePosition, root.StartSector, root.Size, _sectorSize,
-                            _physicalSectorCount, _fatSectorIds, _fatCache, token);
+                            _physicalSectorCount, _fatSectorIds, _fatCache, token, EntryOffset(root.Index) + EntryStartField);
                 } catch (Exception exception) when (exception is OverflowException || exception is IndexOutOfRangeException ||
                     exception is ArgumentException || exception is EndOfStreamException) {
                     throw new InvalidDataException("The compound index contains invalid bounds or truncated allocation metadata.", exception);
@@ -109,6 +113,13 @@ namespace OfficeIMO.Core.Internal {
             }
 
             internal IReadOnlyList<OfficeCompoundFileEntry> Entries { get; }
+
+            /// <summary>Where the directory entry for <paramref name="entry"/> starts, counted from the start of the compound
+            /// file, or the header's directory start field when the entry was not read from the directory.</summary>
+            internal long DirectoryEntryOffset(OfficeCompoundFileEntry entry) =>
+                entry.DirectoryId < 0 ? DirectoryStartField : EntryOffset(entry.DirectoryId);
+
+            private long EntryOffset(int index) => ChainOffset(_directoryChain, (long)index * DirectoryEntrySize, _sectorSize);
 
             /// <summary>The physical root whose allocation and child tree this session uses.</summary>
             internal OfficeCompoundFileEntry RootEntry { get; }

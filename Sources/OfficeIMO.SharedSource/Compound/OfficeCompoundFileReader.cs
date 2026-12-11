@@ -194,8 +194,7 @@ namespace OfficeIMO.Core.Internal {
             if (fatSectorCount > physicalSectorCount
                 || difatSectorCount > physicalSectorCount
                 || miniFatSectorCount > physicalSectorCount) {
-                throw new InvalidDataException(
-                    "Compound allocation table counts exceed configured or physical bounds.");
+                throw Corrupt(FatSectorsField, "Compound allocation table counts exceed configured or physical bounds.");
             }
             if (miniFatBytes > maximumTableBytes)
                 throw AdmissionFailure("MaxAllocationTableBytes", miniFatBytes, maximumTableBytes, preserveResourceLimits,
@@ -223,10 +222,11 @@ namespace OfficeIMO.Core.Internal {
             string path,
             long size,
             uint miniCutoff,
-            long maximumPhysicalStreamBytes) {
+            long maximumPhysicalStreamBytes,
+            long sizeOffset = -1) {
             if (size >= miniCutoff && size > maximumPhysicalStreamBytes) {
-                throw new InvalidDataException(
-                    $"Compound stream '{path}' exceeds physical bounds.");
+                string message = $"Compound stream '{path}' exceeds physical bounds.";
+                throw sizeOffset < 0 ? new InvalidDataException(message) : Corrupt(sizeOffset, message);
             }
         }
 
@@ -584,6 +584,36 @@ namespace OfficeIMO.Core.Internal {
             return result;
         }
 
+        // Header and directory-entry fields that corruption reports point at.
+        private const int VersionField = 26, SectorShiftField = 30, DirectorySectorsField = 40, FatSectorsField = 44,
+            DirectoryStartField = 48, MiniCutoffField = 56, MiniFatStartField = 60, DifatStartField = 68, HeaderDifatField = 76;
+        private const int EntryStartField = 116, EntrySizeField = 120;
+
+        /// <summary>Malformed compound data at <paramref name="offset"/>, counted from the start of the compound file.</summary>
+        private static InvalidDataException Corrupt(long offset, string message) =>
+#if OFFICEIMO_READER_CORE
+            // Reader.Core has no archive consumer of the offset fields, so the offset is kept in the message only.
+            new InvalidDataException($"{message.TrimEnd('.')} (byte {offset}).");
+#else
+            OfficeCorruptData.At("Compound file", offset, message);
+#endif
+
+        /// <summary>Where <paramref name="sector"/> starts, counted from the start of the compound file.</summary>
+        private static long SectorStart(uint sector, int sectorSize) => ((long)sector + 1) * sectorSize;
+
+        /// <summary>Where the FAT entry that follows <paramref name="sector"/> is stored, or the header's FAT sector count
+        /// when the FAT doesn't reach that sector.</summary>
+        private static long FatEntryOffset(uint sector, int sectorSize, IReadOnlyList<uint> fatSectorIds) {
+            int perSector = sectorSize / 4;
+            long index = sector / perSector;
+            return index < fatSectorIds.Count ? SectorStart(fatSectorIds[(int)index], sectorSize) + sector % perSector * 4L : FatSectorsField;
+        }
+
+        /// <summary>Where byte <paramref name="position"/> of a stream stored in the regular sectors <paramref name="chain"/>
+        /// lies in the compound file.</summary>
+        private static long ChainOffset(IReadOnlyList<uint> chain, long position, int sectorSize) =>
+            SectorStart(chain[(int)(position / sectorSize)], sectorSize) + position % sectorSize;
+
         private static int SectorOffset(uint sector, int sectorSize) {
             // CFB version 4 pads the fixed 512-byte header structure to one full 4096-byte header sector.
             // In every CFB version, sector 0 therefore starts at one declared sector size from the file start.
@@ -619,7 +649,7 @@ namespace OfficeIMO.Core.Internal {
             bool isFallback = false, int directoryOrder = int.MaxValue) =>
             new OfficeCompoundFileEntry(entry.Name, path, entry.ObjectType, entry.Size,
                 isFallback, entry.ClassId, entry.StateBits, entry.CreationTime, entry.ModifiedTime,
-                directoryOrder);
+                directoryOrder, entry.Index);
 
         private sealed class DirectoryEntry {
             internal DirectoryEntry(int index, string name, byte objectType, uint leftSiblingId,
