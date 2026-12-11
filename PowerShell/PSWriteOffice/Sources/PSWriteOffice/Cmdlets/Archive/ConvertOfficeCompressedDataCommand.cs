@@ -66,10 +66,10 @@ public sealed class ConvertToOfficeCompressedDataCommand : OfficeCmdlet {
     [Parameter]
     public SwitchParameter SeekTable { get; set; }
 
-    /// <summary>For Zstandard: compresses against this dictionary, from New-OfficeZstandardDictionary or loaded with
-    /// [OfficeIMO.Archives.ZstandardDictionary]::Load, so small inputs like its samples compress far smaller. Reading the
-    /// result needs the same dictionary. It can't be combined with -PartSize.</summary>
-    [Parameter]
+    /// <summary>For Zstandard: compresses against this dictionary, from New-OfficeZstandardDictionary or a dictionary file
+    /// such as one zstd --train wrote, so small inputs like its samples compress far smaller. Reading the result needs the
+    /// same dictionary. It can't be combined with -PartSize.</summary>
+    [Parameter, ZstandardDictionaryTransformation]
     public ZstandardDictionary? ZstandardDictionary { get; set; }
 
     /// <summary>The text encoding name for a string. Defaults to UTF-8 without a byte order mark.</summary>
@@ -116,6 +116,8 @@ public sealed class ConvertToOfficeCompressedDataCommand : OfficeCmdlet {
 /// <example><summary>Decompress bytes to text and a file to a file.</summary>
 /// <code>ConvertFrom-OfficeCompressedData -InputObject $bytes -AsString
 /// ConvertFrom-OfficeCompressedData -LiteralPath ./data.json.zst -DestinationPath ./data.json</code></example>
+/// <example><summary>Decompress a record compressed against a saved dictionary.</summary>
+/// <code>ConvertFrom-OfficeCompressedData -LiteralPath ./record.json.zst -DestinationPath ./record.json -ZstandardDictionary ./records.dict</code></example>
 [Cmdlet(VerbsData.ConvertFrom, "OfficeCompressedData", DefaultParameterSetName = "Data")]
 [OutputType(typeof(byte[]), typeof(string), ParameterSetName = new[] { "Data" })]
 [OutputType(typeof(FileInfo), ParameterSetName = new[] { "File" })]
@@ -150,6 +152,11 @@ public sealed class ConvertFromOfficeCompressedDataCommand : OfficeCmdlet {
     [Parameter(ParameterSetName = "Data")]
     public string? Encoding { get; set; }
 
+    /// <summary>The Zstandard dictionary the data was compressed with, from New-OfficeZstandardDictionary or a dictionary
+    /// file. It takes precedence over the one in -Options.</summary>
+    [Parameter, ZstandardDictionaryTransformation]
+    public ZstandardDictionary? ZstandardDictionary { get; set; }
+
     /// <summary>Finite limits for the decoded size and decoder memory.</summary>
     [Parameter, OfficeOptionsTransformation(typeof(ArchiveDecompressionOptions))]
     public ArchiveDecompressionOptions? Options { get; set; }
@@ -159,7 +166,9 @@ public sealed class ConvertFromOfficeCompressedDataCommand : OfficeCmdlet {
         try {
             var options = Options ?? new ArchiveDecompressionOptions();
             ArchiveCompression? method = options.Method;
+            ZstandardDictionary? dictionary = options.ZstandardDictionary;
             if (Method != null) options.Method = Method;
+            if (ZstandardDictionary != null) options.ZstandardDictionary = ZstandardDictionary;
             try {
                 if (ParameterSetName == "File") {
                     string source = OfficePath.ResolveInput(SessionState, LiteralPath, literal: true).Single();
@@ -181,8 +190,9 @@ public sealed class ConvertFromOfficeCompressedDataCommand : OfficeCmdlet {
                 using var reader = new StreamReader(decoded, OfficeArchiveCmdletSupport.ResolveEncoding(Encoding), detectEncodingFromByteOrderMarks: true);
                 WriteObject(reader.ReadToEnd());
             } finally {
-                // The caller's options object is restored, so -Method never changes it.
+                // The caller's options object is restored, so -Method and -ZstandardDictionary never change it.
                 options.Method = method;
+                options.ZstandardDictionary = dictionary;
             }
         } catch (OperationCanceledException) when (_stop.IsCancellationRequested) {
         } catch (Exception error) when (error is IOException or InvalidDataException or NotSupportedException or UnauthorizedAccessException or ArgumentException) {

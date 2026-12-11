@@ -4,5 +4,5 @@
     "OfficeIMO.Archives",
     "PSWriteOffice"
   ],
-  "description": "`ZstandardDictionary.Train` builds Zstandard dictionaries from samples, and `ArchiveCompressionOptions.ZstandardDictionary` compresses against a trained or `zstd --train` dictionary. In PowerShell, `New-OfficeZstandardDictionary` trains one and `ConvertTo-OfficeCompressedData -ZstandardDictionary` uses it."
+  "description": "`ZstandardDictionary.Train` builds Zstandard dictionaries from samples, and `ArchiveCompressionOptions.ZstandardDictionary` compresses against a trained or `zstd --train` dictionary. In PowerShell, `New-OfficeZstandardDictionary` trains one, and `-ZstandardDictionary` on `ConvertTo-OfficeCompressedData` and `ConvertFrom-OfficeCompressedData` takes it or a dictionary file."
 }

@@ -245,14 +245,20 @@ Describe 'Compressed data' {
         $saved = Join-Path $TestDrive 'records.dict'
         $dictionary = New-OfficeZstandardDictionary -Path (Join-Path $samples '*.json') -MaxSize 4KB -Id 4242 -DestinationPath $saved -ErrorAction Stop
         $dictionary.Id | Should -Be 4242
-        [OfficeIMO.Archives.ZstandardDictionary]::Load([IO.File]::ReadAllBytes($saved)).Id | Should -Be 4242
+        # The saved file is an RFC 8878 dictionary: its magic number, then the ID.
+        $file = [IO.File]::ReadAllBytes($saved)
+        [BitConverter]::ToUInt32($file, 0) | Should -Be 3962610743  # 0xEC30A437
+        [BitConverter]::ToUInt32($file, 4) | Should -Be 4242
 
         $record = '{"id":9001,"status":"active","region":"region-3","notes":"customer requested an invoice copy"}'
         $plain = ConvertTo-OfficeCompressedData -InputObject $record -Method Zstandard -ErrorAction Stop
         $small = ConvertTo-OfficeCompressedData -InputObject $record -Method Zstandard -ZstandardDictionary $dictionary -ErrorAction Stop
         $small.Length | Should -BeLessThan $plain.Length
-        ConvertFrom-OfficeCompressedData -InputObject $small -AsString -Options @{ ZstandardDictionary = $dictionary } -ErrorAction Stop |
+        ConvertFrom-OfficeCompressedData -InputObject $small -AsString -ZstandardDictionary $dictionary -ErrorAction Stop |
             Should -Be $record
+        ConvertFrom-OfficeCompressedData -InputObject $small -AsString -ZstandardDictionary $saved -ErrorAction Stop | Should -Be $record
+        $fromFile = ConvertTo-OfficeCompressedData -InputObject $record -Method Zstandard -ZstandardDictionary $saved -ErrorAction Stop
+        [Convert]::ToBase64String($fromFile) | Should -Be ([Convert]::ToBase64String($small))
         { ConvertFrom-OfficeCompressedData -InputObject $small -ErrorAction Stop } | Should -Throw
     }
 }

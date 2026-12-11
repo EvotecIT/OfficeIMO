@@ -8,14 +8,13 @@ namespace PSWriteOffice.Cmdlets.Archive;
 /// <summary>Trains a Zstandard dictionary from sample files, for compressing many small, similar inputs.</summary>
 /// <para>Each file is one sample, such as a JSON record, log message or small document, as it will be compressed later. The
 /// dictionary keeps content that several samples share, with entropy tables for them, so later inputs like them compress
-/// far smaller. Pass it to ConvertTo-OfficeCompressedData -ZstandardDictionary, and to ConvertFrom-OfficeCompressedData
-/// through -Options to read the result. With -DestinationPath it is also saved, in the format zstd -D reads.</para>
+/// far smaller. Pass it to -ZstandardDictionary of ConvertTo-OfficeCompressedData, and of ConvertFrom-OfficeCompressedData to
+/// read the result. With -DestinationPath it is also saved, in the format zstd -D reads, and both cmdlets take that file's
+/// path in place of the dictionary.</para>
 /// <example><summary>Train on sample records, then compress and decompress a record with the dictionary.</summary>
 /// <code>$dictionary = New-OfficeZstandardDictionary -Path ./samples/*.json -DestinationPath ./records.dict
 /// $bytes = ConvertTo-OfficeCompressedData -LiteralPath ./record.json -DestinationPath ./record.json.zst -Method Zstandard -ZstandardDictionary $dictionary
-/// ConvertFrom-OfficeCompressedData -LiteralPath ./record.json.zst -DestinationPath ./record.json -Options @{ ZstandardDictionary = $dictionary }</code></example>
-/// <example><summary>Load a dictionary saved earlier or trained by zstd --train.</summary>
-/// <code>$dictionary = [OfficeIMO.Archives.ZstandardDictionary]::Load([IO.File]::ReadAllBytes('./records.dict'))</code></example>
+/// ConvertFrom-OfficeCompressedData -LiteralPath ./record.json.zst -DestinationPath ./record.json -ZstandardDictionary ./records.dict</code></example>
 [Cmdlet(VerbsCommon.New, "OfficeZstandardDictionary")]
 [OutputType(typeof(ZstandardDictionary))]
 public sealed class NewOfficeZstandardDictionaryCommand : OfficeCmdlet {
