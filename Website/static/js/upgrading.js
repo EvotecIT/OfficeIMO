@@ -41,6 +41,13 @@
           entry.hidden = !match;
           if (match) inArea++;
         });
+        // A group introduction stays while any entry of its group is shown.
+        Array.prototype.forEach.call(area.querySelectorAll("[data-upgrade-group]"), function (intro) {
+          var key = intro.getAttribute("data-upgrade-group");
+          intro.hidden = !Array.prototype.some.call(area.querySelectorAll(".imo-upgrade-entry"), function (entry) {
+            return !entry.hidden && entry.getAttribute("data-group") === key;
+          });
+        });
         area.hidden = !inArea;
         inVersion += inArea;
       });

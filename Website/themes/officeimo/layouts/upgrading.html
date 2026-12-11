@@ -90,8 +90,14 @@
           <section class="imo-upgrade-area" data-upgrade-area>
             <h3>{{ area.title }}</h3>
             <p class="imo-upgrade-area__packages">{{ area.packages }}</p>
+            {{~ if area.intro_html != "" ~}}
+            <div class="imo-upgrade-area__intro imo-prose">{{ area.intro_html }}</div>
+            {{~ end ~}}
             {{~ for entry in area.entries ~}}
-            <article class="imo-upgrade-entry" id="{{ entry.id }}" data-action="{{ entry.action }}" data-packages="{{ entry.packages | html.escape }}">
+            {{~ if entry.group_html ~}}
+            <div class="imo-upgrade-group imo-prose" data-upgrade-group="{{ entry.group }}"><p class="imo-upgrade-group__title">{{ entry.group_title | html.escape }}</p>{{ entry.group_html }}</div>
+            {{~ end ~}}
+            <article class="imo-upgrade-entry" id="{{ entry.id }}" data-group="{{ entry.group }}" data-action="{{ entry.action }}" data-packages="{{ entry.packages | html.escape }}">
               <h4><a href="#{{ entry.id }}">{{ entry.title_html }}</a> <span class="imo-upgrade-kind" data-action="{{ entry.action }}">{{ entry.action_label }}</span></h4>
               {{~ if entry.new.size > 0 ~}}
               <p class="imo-upgrade-apis"><span>Use</span> {{ for api in entry.new }}{{ if api.href }}<a href="{{ api.href }}"><code>{{ api.name | html.escape }}</code></a>{{ else }}<code>{{ api.name | html.escape }}</code>{{ end }}{{ if !for.last }}, {{ end }}{{ end }}</p>

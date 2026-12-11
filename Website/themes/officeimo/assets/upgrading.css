@@ -40,3 +40,8 @@
 @media (max-width: 520px) {
   .imo-upgrade-filters { grid-template-columns: 1fr; }
 }
+
+.imo-upgrade-area__intro { max-width: 900px; margin: 0 0 1rem; }
+.imo-upgrade-group { margin: .5rem 0 .75rem; padding: .6rem .85rem; border-left: 3px solid var(--imo-accent); background: var(--imo-surface); border-radius: 0 8px 8px 0; }
+.imo-upgrade-group__title { margin: 0 0 .25rem; font-size: .78rem; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--imo-text-secondary); }
+.imo-upgrade-group[hidden] { display: none; }

@@ -98,13 +98,29 @@ foreach ($folder in $versionFolders) {
     $areas = foreach ($id in @($release.files)) {
         $area = Get-Content -LiteralPath (Join-Path $folder.FullName "$id.json") -Raw | ConvertFrom-Json -Depth 12
         $packages = @($area.packages)
+        # A group introduction holds instructions for every entry in the group. The first entry of the
+        # group carries it; the page shows it while any entry of the group is shown.
+        $groupIntros = @{}
+        $introShown = [System.Collections.Generic.HashSet[string]]::new()
+        foreach ($group in @(Get-Optional $area 'groups' | Where-Object { $_ })) {
+            $intro = Get-Optional $group 'intro'
+            if ($intro) { $groupIntros[[string]$group.title] = ConvertTo-Html $intro }
+        }
         [ordered]@{
-            id       = $area.id
-            title    = $area.title
-            packages = if ($packages -contains '*') { 'every package' } else { $packages -join ', ' }
-            entries  = @(foreach ($entry in @($area.entries)) {
+            id         = $area.id
+            title      = $area.title
+            packages   = if ($packages -contains '*') { 'every package' } else { $packages -join ', ' }
+            intro_html = ConvertTo-Html (Get-Optional $area 'intro')
+            entries    = @(foreach ($entry in @($area.entries)) {
                     $example = Get-Optional $entry 'example'
+                    $groupName = [string](Get-Optional $entry 'group')
+                    $hasIntro = $groupIntros.ContainsKey($groupName)
+                    $firstInGroup = $hasIntro -and -not $introShown.Contains($groupName)
+                    if ($firstInGroup) { [void]$introShown.Add($groupName) }
                     [ordered]@{
+                        group        = if ($hasIntro) { "$($area.id)-" + ($groupName.ToLowerInvariant() -replace '[^a-z0-9]+', '-').Trim('-') } else { '' }
+                        group_title  = if ($firstInGroup) { $groupName } else { $null }
+                        group_html   = if ($firstInGroup) { $groupIntros[$groupName] } else { $null }
                         id           = "v$($release.version -replace '\.', '-')-$($area.id)-$($entry.id)"
                         title_html   = (ConvertTo-Html $entry.title) -replace '^<p>(.*)</p>$', '$1'
                         action       = $entry.action
