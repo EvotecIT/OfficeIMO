@@ -224,8 +224,9 @@ namespace OfficeIMO.Word.Pdf {
             OfficeXmlNode choice = drawing.Ancestor(Mc, "Choice");
             OfficeXmlNode fallback = choice.IsNone ? default : choice.Parent.Child(Mc, "Fallback");
             if (fallback.IsNone) return null;
-            foreach (OfficeXmlNode candidate in fallback.DescendantElements(W, "drawing")) {
-                if (candidate.FirstDescendantElement(WordXml.Pic, "pic").IsNone) continue;
+            // Nested compatibility markup inside the fallback resolves to its selected branch, as Word reads it.
+            foreach (OfficeXmlNode candidate in OfficeIMO.Word.OpenXml.WordStoryContent.Descendants(fallback)) {
+                if (!candidate.Is(W, "drawing") || candidate.FirstDescendantElement(WordXml.Pic, "pic").IsNone) continue;
                 return document.ImageView(candidate);
             }
             return null;

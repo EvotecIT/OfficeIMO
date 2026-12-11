@@ -405,11 +405,44 @@ public sealed class PdfShapeGroupTests {
         SaveEvidence(pdf, "group-label");
     }
 
-    [Fact]
-    public void UnsupportedInlineGroupDrawsItsFallbackPicture() {
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void UnsupportedInlineGroupDrawsItsFallbackPicture(bool nestedChoice) {
         using WordDocument word = WordDocument.Create();
+        W.Drawing red = DetachPictureDrawing(word, OfficeColor.Red);
+        W.Drawing blue = DetachPictureDrawing(word, OfficeColor.Blue);
+        var paragraph = word.AddParagraph();
+        paragraph.AddShapeGroup(new[] {
+            new WordShapeGroupItem(WordShapeType.Rectangle, OfficeLength.Points(0), OfficeLength.Points(0), OfficeLength.Points(72), OfficeLength.Points(72)),
+            new WordShapeGroupItem(WordShapeType.Ellipse, OfficeLength.Points(72), OfficeLength.Points(0), OfficeLength.Points(72), OfficeLength.Points(72))
+        });
+        // A group Word cannot hand to every consumer keeps a picture of itself in the markup-compatibility fallback.
+        // Compatibility markup nested in that fallback resolves to its own fallback when its choice is not understood.
+        paragraph.EditRun(run => {
+            var properties = run.Descendants<Wps.ShapeProperties>().First();
+            properties.RemoveAllChildren<A.PresetGeometry>();
+            properties.Append(new A.CustomGeometry());
+            var alternate = WrapInAlternateContent(run, run.Descendants<W.Drawing>().First(), "wpg", "http://schemas.microsoft.com/office/word/2010/wordprocessingGroup");
+            var fallback = alternate.GetFirstChild<AlternateContentFallback>()!;
+            if (!nestedChoice) {
+                fallback.Append(red);
+                return;
+            }
+            var choice = new AlternateContentChoice { Requires = "zzfuture" };
+            choice.AddNamespaceDeclaration("zzfuture", "http://example.com/future-drawing");
+            choice.Append(blue);
+            fallback.Append(new AlternateContent(choice, new AlternateContentFallback(red)));
+        });
+        var result = word.ConvertToPdfWithEvidence();
+        var pdf = PdfCore.PdfDocument.Load(new System.IO.MemoryStream(result.Value.ToBytes()));
+        Assert.DoesNotContain(result.Warnings, item => item.Code == "native-shape-group-unsupported");
+        AssertPixel(Render(pdf, 1), 140, 105, 255, 0, 0);
+    }
+
+    private static W.Drawing DetachPictureDrawing(WordDocument word, OfficeColor color) {
         WordParagraph pictureParagraph = word.AddParagraph();
-        using (var png = new System.IO.MemoryStream(OfficeRasterImageEncoder.Encode(new OfficeRasterImage(4, 4, OfficeColor.Red), OfficeImageExportFormat.Png)))
+        using (var png = new System.IO.MemoryStream(OfficeRasterImageEncoder.Encode(new OfficeRasterImage(4, 4, color), OfficeImageExportFormat.Png)))
             pictureParagraph.AddImage(png, "fallback.png", OfficeLength.Points(144), OfficeLength.Points(72));
         W.Drawing? picture = null;
         pictureParagraph.EditRun(run => {
@@ -417,23 +450,7 @@ public sealed class PdfShapeGroupTests {
             picture.Remove();
         });
         pictureParagraph.Remove();
-        var paragraph = word.AddParagraph();
-        paragraph.AddShapeGroup(new[] {
-            new WordShapeGroupItem(WordShapeType.Rectangle, OfficeLength.Points(0), OfficeLength.Points(0), OfficeLength.Points(72), OfficeLength.Points(72)),
-            new WordShapeGroupItem(WordShapeType.Ellipse, OfficeLength.Points(72), OfficeLength.Points(0), OfficeLength.Points(72), OfficeLength.Points(72))
-        });
-        // A group Word cannot hand to every consumer keeps a picture of itself in the markup-compatibility fallback.
-        paragraph.EditRun(run => {
-            var properties = run.Descendants<Wps.ShapeProperties>().First();
-            properties.RemoveAllChildren<A.PresetGeometry>();
-            properties.Append(new A.CustomGeometry());
-            var alternate = WrapInAlternateContent(run, run.Descendants<W.Drawing>().First(), "wpg", "http://schemas.microsoft.com/office/word/2010/wordprocessingGroup");
-            alternate.GetFirstChild<AlternateContentFallback>()!.Append(picture!);
-        });
-        var result = word.ConvertToPdfWithEvidence();
-        var pdf = PdfCore.PdfDocument.Load(new System.IO.MemoryStream(result.Value.ToBytes()));
-        Assert.DoesNotContain(result.Warnings, item => item.Code == "native-shape-group-unsupported");
-        AssertPixel(Render(pdf, 1), 140, 105, 255, 0, 0);
+        return picture!;
     }
 
     private static AlternateContent WrapInAlternateContent(W.Run run, W.Drawing drawing, string prefix, string ns) {
