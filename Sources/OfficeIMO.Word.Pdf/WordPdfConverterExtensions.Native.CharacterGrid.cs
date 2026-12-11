@@ -66,6 +66,8 @@ namespace OfficeIMO.Word.Pdf {
                         result[_start - 1] = _anchor;
                         result.Insert(_start, merged.WithText(merged.Text.Substring(_anchor.Text.Length)));
                     } else if (anchorOff) {
+                        // The merged run replaces the anchor in the list, so only the merged run stays recorded.
+                        Runs!.Remove(_anchor);
                         Mark(merged);
                     }
                 }
