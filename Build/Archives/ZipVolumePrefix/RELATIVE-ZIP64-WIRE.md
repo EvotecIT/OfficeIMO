@@ -48,4 +48,4 @@ payload with exit 1. The expected member SHA-256 values are
 `second.txt`. The positive, masking and control archive hashes are recorded
 in the corpus manifest.
 
-See the [generated large-offset cases](ZIP64-SPLIT-SUPPLEMENT.md#generated-layouts) for offsets above 4 GiB.
+The [generated large-offset cases](ZIP64-SPLIT-SUPPLEMENT.md#generated-layouts) verify a 4,294,967,297-byte Stored member by CRC-32 and a later Deflate member by SHA-256. Deflate members of 4 GiB or more remain unqualified in this profile.

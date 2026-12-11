@@ -20,7 +20,7 @@ The direct tools checked offset-only, start-disk-only and combined substitutions
 
 Unchanged native Deflate payload crosses several disks. Each authored descriptor begins on disk 3 and ends on disk 4, cut eight bytes after descriptor start. The new layouts are unsigned classic (12 bytes), signed ZIP64 (24) and unsigned ZIP64 (20). The existing signed classic positive is the separate 16-byte reference. Width is driven by the member layout. The ZIP64 forms carry both local size sentinels and a ZIP64 local pair of zero placeholders, plus both central size sentinels backed by the exact uncompressed and compressed values. Classic has neither. The end record remains classic in each descriptor example, regardless of descriptor width.
 
-The descriptor starts exactly at the bounded compressed payload's end. Validate CRC, compressed and expanded sizes, and the permitted next-record boundary. Treat the optional signature as an encoding choice. Require exactly one matching interpretation under the owning member reader. A seam between descriptor bytes creates no additional record. The local header stays entirely within one physical disk. The generated cases below extend the size combinations and cover CRC values equal to the signature. Padded descriptor gaps and descriptor sizes above 4 GiB remain outside this evidence.
+The descriptor starts exactly at the bounded compressed payload's end. Validate CRC, compressed and expanded sizes, and the permitted next-record boundary. Treat the optional signature as an encoding choice. Require exactly one matching interpretation under the owning member reader. A seam between descriptor bytes creates no additional record. The local header stays entirely within one physical disk. The generated cases below extend the size combinations and cover CRC values equal to the signature. A byte of padding between the split wide descriptor and the directory fails the exact boundary check, even with a matching CRC and sizes.
 
 ## Version 1 extensible sector framing
 
@@ -74,13 +74,19 @@ sizes in just one of the local and central headers.
 
 Set `OFFICEIMO_RUN_LARGE_ARCHIVE_TESTS=1` and select
 `ReadsPrefixedZip64MemberBeyondFourGiB` to generate both large inputs.
-A 193-byte passive prefix precedes a Stored member of 2^32 zero bytes
+A 193-byte passive prefix precedes a Stored member of 4,294,967,297 zero bytes
 and the original 7-Zip Deflate stream for `late.bin`. The latter local
 header, directory and ZIP64 end record all start beyond 4 GiB.
 The reader snapshots each input, so allow temporary space for the source
-and its copy. The test reads the later member and checks its SHA-256.
+and its copy. The test verifies both CRCs and checks the later member by SHA-256.
 
-On macOS, Info-ZIP UnZip 6.00 and 7-Zip 26.06 both extracted the original
-6,642 bytes with prefix-inclusive offsets. With uniformly relative offsets,
-UnZip warned about prepended bytes and returned the same content with exit
-code 1. 7-Zip declined that layout.
+With the same switch, `ReadsZip64DescriptorSplitInsideASizeAboveFourGiB`
+puts the low and high halves of the compressed size on different disks.
+The unsigned descriptor records 4,294,967,297 for both sizes and CRC-32
+`41d912ff`. 7-Zip 26.06 verified the complete two-disk archive.
+
+On macOS, Info-ZIP UnZip 6.00 and 7-Zip 26.06 verified both members
+and extracted the original 6,642 bytes with prefix-inclusive offsets.
+With uniformly relative offsets, UnZip warned about prepended bytes,
+verified both members and returned the same content with exit code 1.
+7-Zip declined that layout.

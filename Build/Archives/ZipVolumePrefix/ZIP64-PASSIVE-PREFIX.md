@@ -62,4 +62,4 @@ absent output path under a Windows-visible scratch directory.
 
     python3 -B Build/Archives/ZipVolumePrefix/replay_zip64_prefix.py /scratch/new-output /path/to/7zz /path/to/unzip /mnt/c/Windows/System32/tar.exe
 
-See the [generated large-offset cases](ZIP64-SPLIT-SUPPLEMENT.md#generated-layouts) for offsets above 4 GiB.
+The [generated large-offset cases](ZIP64-SPLIT-SUPPLEMENT.md#generated-layouts) verify a 4,294,967,297-byte Stored member by CRC-32 and a later Deflate member by SHA-256. Deflate members of 4 GiB or more remain unqualified in this profile.

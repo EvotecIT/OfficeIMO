@@ -56,6 +56,14 @@ public sealed partial class ZipVolumePrefixTests {
         Assert.Throws<ArchiveCorruptionException>(() => VerifySplitMember(parts));
 
         parts[4][central - 1] ^= 1;
+        // A descriptor must end exactly at the next record, even when its values match.
+        byte[] valid = parts[4];
+        byte[] padded = valid.Take(central).Concat(new byte[] { 0 }).Concat(valid.Skip(central)).ToArray();
+        BinaryPrimitives.WriteInt32LittleEndian(padded.AsSpan(padded.Length - 6), central + 1);
+        parts[4] = padded;
+        Assert.Throws<ArchiveCorruptionException>(() => VerifySplitMember(parts));
+        parts[4] = valid;
+
         // A contradictory ZIP64 size pair must not hide behind zero classic fields.
         Array.Clear(parts[0], 4 + 18, 8);
         parts[0][4 + 30 + "large.bin".Length + 4] = 1;
@@ -79,30 +87,73 @@ public sealed partial class ZipVolumePrefixTests {
         ReadLargeMember(relative: true);
     }
 
+    // A sparse run of 2^32 + 1 zero bytes. Both size words have nonzero bits.
+    private const long StoredLength = (1L << 32) + 1;
+    private const uint StoredCrc = 0x41d912ff;
+
+    private static void WriteStoredHeader(BinaryWriter writer, bool central, bool descriptor, uint offset = 0) {
+        writer.Write(central ? 0x02014b50 : 0x04034b50);
+        if (central) writer.Write((ushort)45);
+        writer.Write((ushort)45);
+        writer.Write((ushort)(descriptor ? 8 : 0));
+        writer.Write(new byte[6]);
+        bool placeholder = descriptor && !central;
+        writer.Write(placeholder ? 0U : StoredCrc);
+        writer.Write(ulong.MaxValue);
+        writer.Write((ushort)1);
+        writer.Write((ushort)20);
+        if (central) {
+            writer.Write(new byte[10]);
+            writer.Write(offset);
+        }
+        writer.Write((byte)'a');
+        writer.Write(0x00100001);
+        writer.Write(placeholder ? 0L : StoredLength);
+        writer.Write(placeholder ? 0L : StoredLength);
+    }
+
+    [ArchiveLargeMemberTests.LargeArchiveFact]
+    public void ReadsZip64DescriptorSplitInsideASizeAboveFourGiB() {
+        using var first = new FileStream(Path.GetTempFileName(), FileMode.Create, FileAccess.ReadWrite,
+            FileShare.None, 4096, FileOptions.DeleteOnClose);
+        using var start = new BinaryWriter(first);
+        start.Write(0x08074b50);
+        WriteStoredHeader(start, central: false, descriptor: true);
+        first.Position += StoredLength;
+        start.Write(StoredCrc);
+        start.Write(unchecked((uint)StoredLength));
+
+        using var last = new MemoryStream();
+        using var end = new BinaryWriter(last);
+        end.Write((uint)(StoredLength >> 32));
+        end.Write(StoredLength);
+        int directory = (int)last.Position;
+        WriteStoredHeader(end, central: true, descriptor: true, offset: 4);
+        int directorySize = (int)last.Position - directory;
+        end.Write(0x06054b50);
+        for (int field = 0; field < 4; field++) end.Write((ushort)1);
+        end.Write(directorySize);
+        end.Write(directory);
+        end.Write((ushort)0);
+
+        long input = first.Length + last.Length;
+        using var archive = ArchiveReader.Open(new Stream[] { first, last }, new ArchiveReaderOptions {
+            MaxInputBytes = input, MaxTemporaryBytes = input, MaxEntryBytes = StoredLength,
+            MaxExpandedBytes = StoredLength, MaxDecompressionWorkBytes = input * 3
+        });
+        Assert.Equal(StoredLength, Assert.Single(archive.Entries).Length);
+        AssertVerified(Assert.Single(archive.Verify().Members));
+    }
+
     private static void ReadLargeMember(bool relative) {
-        const long size = 1L << 32;
         using var file = new FileStream(Path.GetTempFileName(), FileMode.Create, FileAccess.ReadWrite,
             FileShare.None, 4096, FileOptions.DeleteOnClose);
         using var writer = new BinaryWriter(file);
         writer.Write(new byte[PrefixBytes]);
         long origin = relative ? PrefixBytes : 0;
         long first = file.Position - origin;
-        // Stored member containing exactly 2^32 zero bytes, CRC-32 0xd202ef8d.
-        writer.Write(0x04034b50);
-        void WriteStoredFields() {
-            writer.Write((ushort)45);
-            writer.Write(new byte[8]);
-            writer.Write(0xd202ef8dU);
-            writer.Write(ulong.MaxValue);
-            writer.Write((ushort)1);
-            writer.Write((ushort)20);
-        }
-        WriteStoredFields();
-        writer.Write((byte)'a');
-        writer.Write(0x00100001);
-        writer.Write(size);
-        writer.Write(size);
-        file.Position += size;
+        WriteStoredHeader(writer, central: false, descriptor: false);
+        file.Position += StoredLength;
 
         // Preserve the last 7-Zip member, including its Deflate stream and timestamp extra.
         byte[] bytes = ByteParts().SelectMany(File.ReadAllBytes).ToArray();
@@ -114,15 +165,7 @@ public sealed partial class ZipVolumePrefixTests {
         BinaryPrimitives.WriteUInt16LittleEndian(bytes.AsSpan(local + 4), 45);
         writer.Write(bytes, local, directory - local);
         long start = file.Position - origin;
-        writer.Write(0x02014b50);
-        writer.Write((ushort)45);
-        WriteStoredFields();
-        writer.Write(new byte[10]);
-        writer.Write((uint)first);
-        writer.Write((byte)'a');
-        writer.Write(0x00100001);
-        writer.Write(size);
-        writer.Write(size);
+        WriteStoredHeader(writer, central: true, descriptor: false, offset: (uint)first);
         BinaryPrimitives.WriteUInt16LittleEndian(bytes.AsSpan(central + 6), 45);
         BinaryPrimitives.WriteUInt16LittleEndian(bytes.AsSpan(central + 30), 48);
         BinaryPrimitives.WriteUInt32LittleEndian(bytes.AsSpan(central + 42), uint.MaxValue);
@@ -151,8 +194,12 @@ public sealed partial class ZipVolumePrefixTests {
 
         using var archive = ArchiveReader.Open(file, new ArchiveReaderOptions {
             MaxZipPrefixBytes = PrefixBytes, MaxInputBytes = file.Length, MaxTemporaryBytes = file.Length,
-            MaxEntryBytes = size, MaxExpandedBytes = file.Length + 8192
+            MaxEntryBytes = StoredLength, MaxExpandedBytes = StoredLength + 6642,
+            MaxDecompressionWorkBytes = (StoredLength + 6642) * 3
         });
+        ArchiveEntry large = Assert.Single(archive.Entries, x => x.RawName == "a");
+        Assert.Equal(StoredLength, large.Length);
+        AssertVerified(Assert.Single(archive.Verify(new[] { large.Ordinal }).Members));
         using var decoded = archive.OpenRead(Assert.Single(archive.Entries, x => x.RawName == "late.bin").Ordinal);
         AssertPayload(decoded, 6642, LateSha256);
     }
