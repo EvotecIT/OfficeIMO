@@ -242,6 +242,7 @@
   <Project Path="Sources/OfficeIMO.Markup.Word/OfficeIMO.Markup.Word.csproj" />
   <Project Path="Sources/OfficeIMO.Markup/OfficeIMO.Markup.csproj" />
   <Project Path="Sources/OfficeIMO.Mhtml.Pdf/OfficeIMO.Mhtml.Pdf.csproj" />
+  <Project Path="Sources/OfficeIMO.Mhtml.Tests/OfficeIMO.Mhtml.Tests.csproj" />
   <Project Path="Sources/OfficeIMO.Mhtml/OfficeIMO.Mhtml.csproj" />
   <Project Path="Sources/OfficeIMO.Ocr.Process/OfficeIMO.Ocr.Process.csproj" />
   <Project Path="Sources/OfficeIMO.Ocr.Tesseract/OfficeIMO.Ocr.Tesseract.csproj" />

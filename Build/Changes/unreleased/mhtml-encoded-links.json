@@ -1,0 +1,1 @@
+{"kind":"fixed","packages":["OfficeIMO.Mhtml"],"description":"MHTML conversion keeps percent-encoded cid image links when they match an embedded Content-ID."}
