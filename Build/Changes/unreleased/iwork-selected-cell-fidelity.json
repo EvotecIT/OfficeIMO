@@ -1,5 +1,6 @@
 {
   "kind": "fixed",
+  "pr": 4424,
   "packages": ["OfficeIMO.IWork", "OfficeIMO.Workflows.IWork"],
   "description": "iWork conversions flag unselected row data and recover cells with unique offsets when other cells share an offset. Reports identify cells with unresolved formatting, unsupported features or reduced numeric precision."
 }
