@@ -418,9 +418,12 @@ namespace OfficeIMO.Word.Pdf {
             bool rowBorderExceptions = table.Rows.Any(row => row.Node().WChild("tblPrEx").WChild("tblBorders").HasChildren());
             // Rows without exceptions keep the configured fallback grid of a table that declares no borders. Borders
             // declared as none or nil stay off.
+            (global::OfficeIMO.OfficeColor Color, double Width)? fallback = null;
             if (rowBorderExceptions && border == null && !tableBorders.HasChildren() && style.BorderColor is { } fallbackColor &&
-                style.BorderWidth.ToPoints() > 0D)
-                tableBorders = CreateNativeFallbackTableBorders(fallbackColor, style.BorderWidth.ToPoints());
+                style.BorderWidth.ToPoints() > 0D) {
+                fallback = (fallbackColor, style.BorderWidth.ToPoints());
+                tableBorders = CreateNativeFallbackTableBorders(fallbackColor, fallback.Value.Width);
+            }
             if (border != null && !rowBorderExceptions) {
                 style.BorderColor = border.Value.Color;
                 style.BorderWidth = global::OfficeIMO.OfficeLength.Points(border.Value.Width);
@@ -437,10 +440,31 @@ namespace OfficeIMO.Word.Pdf {
                 return;
             }
 
+            // Word border sizes are whole eighths of a point; the fallback grid keeps its configured width.
+            if (fallback is { } grid) RestoreNativeFallbackBorderWidth(cellBorders, grid.Color, grid.Width);
             style.BorderColor = null;
             style.BorderWidth = global::OfficeIMO.OfficeLength.Points(0D);
             style.CellBorders = cellBorders;
         }
+
+        private static void RestoreNativeFallbackBorderWidth(Dictionary<(int Row, int Column), PdfCore.PdfCellBorder> cellBorders,
+            global::OfficeIMO.OfficeColor color, double width) {
+            double rounded = GetNativeFallbackBorderSize(width) / 8D;
+            void Restore(PdfCore.PdfCellBorderSide? side) {
+                if (side != null && side.Color == color && Math.Abs(side.Width.ToPoints() - rounded) < 0.0001D)
+                    side.Width = global::OfficeIMO.OfficeLength.Points(width);
+            }
+            foreach (PdfCore.PdfCellBorder cell in cellBorders.Values) {
+                if (cell.Color == color && Math.Abs(cell.Width.ToPoints() - rounded) < 0.0001D)
+                    cell.Width = global::OfficeIMO.OfficeLength.Points(width);
+                Restore(cell.TopBorder);
+                Restore(cell.RightBorder);
+                Restore(cell.BottomBorder);
+                Restore(cell.LeftBorder);
+            }
+        }
+
+        private static int GetNativeFallbackBorderSize(double width) => Math.Max(1, (int)Math.Round(width * 8D));
 
         /// <summary>
         /// The direct table border sides over the inherited ones, as a detached <c>w:tblBorders</c> of copies that only
@@ -469,7 +493,7 @@ namespace OfficeIMO.Word.Pdf {
         /// <summary>The configured fallback grid as table borders, so row exceptions replace it only for their row.</summary>
         private static OfficeXmlNode CreateNativeFallbackTableBorders(global::OfficeIMO.OfficeColor color, double width) {
             OfficeXmlNode borders = OfficeXmlNode.None.CreateElement(WordXml.W, "tblBorders");
-            string size = Math.Max(1, (int)Math.Round(width * 8D)).ToString(System.Globalization.CultureInfo.InvariantCulture);
+            string size = GetNativeFallbackBorderSize(width).ToString(System.Globalization.CultureInfo.InvariantCulture);
             string hex = color.ToRgbHex();
             foreach (string side in new[] { "top", "left", "bottom", "right", "insideH", "insideV" }) {
                 OfficeXmlNode border = OfficeXmlNode.None.CreateElement(WordXml.W, side);

@@ -25,12 +25,12 @@ internal static partial class PdfWriter {
             double virtualHeight = Math.Ceiling(Math.Max(item.Height, measured)) + 1D;
             double clipHeight = item.ClipHeight;
             if (item.GrowingBackground is { } background) {
-                // The background reaches below the content by its inset, never past the page.
-                // Content that cannot be measured keeps the page's room, as an unclipped frame would.
+                // The background reaches below the content by its inset. The frame may sit in moved coordinates,
+                // so the page edge is left to clip it. Content that cannot be measured keeps a page of room.
                 double grown = contentHeight is { } height
                     ? item.Y - item.ClipY + height + item.GrowingBackgroundBottomInset
-                    : pageHeight - item.ClipY;
-                clipHeight = Math.Max(item.ClipHeight, Math.Min(grown, pageHeight - item.ClipY));
+                    : pageHeight;
+                clipHeight = Math.Max(item.ClipHeight, grown);
                 OfficeShape painted = background.Clone();
                 painted.Width = item.ClipWidth;
                 painted.Height = clipHeight;

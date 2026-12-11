@@ -8,22 +8,29 @@ namespace OfficeIMO.Tests;
 public partial class Word {
     // A body text box with no wrapping floats at its anchor position and leaves the body text where it is.
     // A box that stays in the flow moves the paragraphs anchoring the others, so then every body box stays there.
-    // A box placed from its column in a section with several columns stays in the flow, which knows the column.
+    // The flow also keeps a box placed from its column in a section with several columns, a box placed from a
+    // line that text before it can move, and boxes that must not overlap a peer.
     [Theory]
-    [InlineData(false, false)]
-    [InlineData(true, false)]
-    [InlineData(false, true)]
-    public void SaveAsPdf_BodyTextBoxWithoutWrappingFloatsAtItsAnchor(bool wrappingPeer, bool columnInColumns) {
+    [InlineData("alone")]
+    [InlineData("wrappingPeer")]
+    [InlineData("columnInColumns")]
+    [InlineData("lineAfterText")]
+    [InlineData("disallowedOverlapPeer")]
+    public void SaveAsPdf_BodyTextBoxWithoutWrappingFloatsAtItsAnchor(string scenario) {
         using WordDocument document = WordDocument.Create();
-        if (columnInColumns) document.Sections[0].ColumnCount = 2;
+        if (scenario == "columnInColumns") document.Sections[0].ColumnCount = 2;
         WordParagraph paragraph = document.AddParagraph("BODYTEXT");
         WordTextBox box = paragraph.AddText(string.Empty).AddTextBox("BOXTEXT", WordImageTextWrapping.InFrontOfText);
-        box.HorizontalPositionRelativeFrom = columnInColumns ? WordHorizontalRelativePosition.Column : WordHorizontalRelativePosition.Page;
-        box.VerticalPositionRelativeFrom = WordVerticalRelativePosition.Page;
+        box.HorizontalPositionRelativeFrom = scenario == "columnInColumns" ? WordHorizontalRelativePosition.Column : WordHorizontalRelativePosition.Page;
+        box.VerticalPositionRelativeFrom = scenario == "lineAfterText" ? WordVerticalRelativePosition.Line : WordVerticalRelativePosition.Page;
         box.HorizontalPositionOffset = OfficeLength.Points(300D);
         box.VerticalPositionOffset = OfficeLength.Points(400D);
         document.AddParagraph("AFTER");
-        if (wrappingPeer) document.AddParagraph("PEER").AddText(string.Empty).AddTextBox("PEERBOX", WordImageTextWrapping.Square);
+        if (scenario == "wrappingPeer") document.AddParagraph("PEER").AddText(string.Empty).AddTextBox("PEERBOX", WordImageTextWrapping.Square);
+        if (scenario == "disallowedOverlapPeer") {
+            document.AddParagraph("PEER").AddText(string.Empty).AddTextBox("PEERBOX", WordImageTextWrapping.InFrontOfText);
+            box.AnchorNode().SetAttribute("allowOverlap", "0");
+        }
 
         using PdfPigDocument pdf = PdfPigDocument.Open(document.ToPdf().ToBytes());
         var page = pdf.GetPage(1);
@@ -32,7 +39,7 @@ public partial class Word {
         var boxText = Assert.Single(words, word => word.Text == "BOXTEXT").BoundingBox;
         var body = Assert.Single(words, word => word.Text == "BODYTEXT").BoundingBox;
         var after = Assert.Single(words, word => word.Text == "AFTER").BoundingBox;
-        if (wrappingPeer || columnInColumns) {
+        if (scenario != "alone") {
             Assert.True(pageHeight - boxText.Top < 400D, "The box stays in the flow with its paragraph.");
             return;
         }
@@ -65,15 +72,18 @@ public partial class Word {
     }
 
     // A box that resizes to fit its text keeps every line, even past its stored height.
-    [Fact]
-    public void SaveAsPdf_BodyTextBoxThatFitsItsTextKeepsTheOverflowingLines() {
+    [Theory]
+    [InlineData(20D)]
+    // A stored height no taller than the box's insets still grows to its text.
+    [InlineData(5D)]
+    public void SaveAsPdf_BodyTextBoxThatFitsItsTextKeepsTheOverflowingLines(double storedHeight) {
         using WordDocument document = WordDocument.Create();
         WordParagraph paragraph = document.AddParagraph("BODYTEXT");
         WordTextBox box = paragraph.AddText(string.Empty).AddTextBox("LINE1", WordImageTextWrapping.InFrontOfText);
         box.RelativeWidthPercentage = 0;
         box.RelativeHeightPercentage = 0;
         box.Width = OfficeLength.Points(100D);
-        box.Height = OfficeLength.Points(20D);
+        box.Height = OfficeLength.Points(storedHeight);
         for (int line = 2; line <= 6; line++) box.Paragraphs[0].AddParagraph("LINE" + line);
         box.AutoFit = WordTextBoxAutoFitType.ResizeShapeToFitText;
         box.FillColor = OfficeIMO.OfficeColor.FromRgb(0, 200, 0);

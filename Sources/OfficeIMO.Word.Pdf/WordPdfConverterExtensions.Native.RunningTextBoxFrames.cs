@@ -41,6 +41,8 @@ public static partial class WordPdfConverterExtensions {
             // text past the stored height stays inside the box. Header and footer boxes keep their stored frame.
             bool growsWithText = defaults.RunningContentContext == null &&
                 box.TextBodyPropertiesNode() is { Exists: true } textBody && textBody.Child(WordXml.A, "spAutoFit").Exists;
+            // A stored height no taller than the insets still grows to its text.
+            if (growsWithText) contentHeight = Math.Max(contentHeight, 1D);
             IReadOnlyList<WordParagraph> inner = GetNativeTextBoxParagraphs(box);
             IReadOnlyList<PdfCore.IPdfBlock> blocks = inner.Count > 0 && contentWidth > 0D && contentHeight > 0D
                 ? pdf.CaptureBlocks(builder => RenderNativeTextBoxFrameContent(builder,
@@ -153,12 +155,22 @@ public static partial class WordPdfConverterExtensions {
             if (cached.Computed && ReferenceEquals(cached.Options, options)) return cached.Result;
         }
         bool result = true;
+        int boxCount = 0;
+        bool disallowedOverlap = false;
         foreach (OfficeXmlNode source in document.BodyNode().ModelDescendants("p")) {
             options?.CancellationToken.ThrowIfCancellationRequested();
             if (!source.HasDescendant(WordXml.W, "txbxContent") || source.Ancestor(WordXml.W, "txbxContent").Exists) continue;
             WordParagraph paragraph = document.ParagraphView(source);
             List<WordParagraph> runs = GetNativeRuns(paragraph, includeInlineContentControls: true);
-            if (GetNativeVisibleTextBoxes(paragraph, runs).Count == 0) continue;
+            IReadOnlyList<WordTextBox> visible = GetNativeVisibleTextBoxes(paragraph, runs);
+            if (visible.Count == 0) continue;
+            // Boxes that must not overlap need Word's repositioning, as in headers and footers.
+            boxCount += visible.Count;
+            disallowedOverlap |= visible.Any(box => WordXml.ParseBoolean(box.AnchorNode().Attr("allowOverlap")) != true);
+            if (boxCount > 1 && disallowedOverlap) {
+                result = false;
+                break;
+            }
             if (!IsNativePlainBodyParagraph(paragraph) || paragraph.GetBodySection() is not WordSection section ||
                 !TryCollectNativePlacedRunningTextBoxes(GetNativePageSize(section, options), paragraph, runs, section, options,
                     out _, out _)) {
@@ -264,10 +276,13 @@ public static partial class WordPdfConverterExtensions {
             body.Attr("vert") is { } vertical && vertical != "horz" ||
             body.Int32Attr("numCol") is > 1)) return false;
 
+        // A line-relative body box is placed from the paragraph top, which is its line only when nothing
+        // before the anchor can put it on a later line.
+        bool bodyBox = !drawing.Ancestors().Any(parent => parent.IsW("hdr") || parent.IsW("ftr"));
+        if (bodyBox && layout.VerticalRelativeFrom == "line" && HasNativeLineContentBefore(box.Document, drawing)) return false;
         // In a body with several columns a column-relative position needs the column pagination chooses.
         // Headers and footers span the margins, so there the column is the margin.
-        if (layout.HorizontalRelativeFrom == "column" &&
-            !drawing.Ancestors().Any(parent => parent.IsW("hdr") || parent.IsW("ftr")) &&
+        if (layout.HorizontalRelativeFrom == "column" && bodyBox &&
             section.Node().WChild("cols") is { IsNone: false } columns &&
             (WordXml.ParseInt16(columns.WAttr("num")) > 1 || columns.Elements().Count() > 1)) return false;
         string? horizontalReference = layout.HorizontalRelativeFrom == "column" ? "margin" : layout.HorizontalRelativeFrom;
