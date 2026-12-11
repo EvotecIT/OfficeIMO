@@ -5,41 +5,41 @@ using OfficeIMO.Drawing;
 namespace OfficeIMO.Excel;
 
 public partial class ExcelSheet {
-#pragma warning disable RS0026 // Options select this overload; the explicit-encoding overload requires an enum first.
-    /// <summary>Renders a batch using the encoding and selection in the options.</summary>
+    /// <summary>
+    /// Renders the worksheet as one image per print-area area or page-break page, using the encoding in
+    /// <see cref="OfficeImageExportOptions.Format"/>. <see cref="OfficeImageExportOptions.PageSelector"/> picks pages by position.
+    /// </summary>
     public IReadOnlyList<OfficeImageExportResult> ToImages(ExcelImageExportOptions? options = null,
         CancellationToken cancellationToken = default) {
         ExcelImageExportOptions resolved = NormalizeWorksheetOptions(options);
-        return CreateImageExportBatchOperation(resolved, resolved.Format).Export(cancellationToken);
+        return CreateImageExportBatchOperation(resolved).Export(cancellationToken);
     }
 
-    /// <summary>Renders a batch asynchronously using the same options and evidence contract.</summary>
+    /// <summary>Renders the worksheet's images asynchronously using the same options and evidence contract.</summary>
     public Task<IReadOnlyList<OfficeImageExportResult>> ToImagesAsync(ExcelImageExportOptions? options = null,
         CancellationToken cancellationToken = default) {
         ExcelImageExportOptions resolved = NormalizeWorksheetOptions(options);
-        return CreateImageExportBatchOperation(resolved, resolved.Format).ExportAsync(cancellationToken);
+        return CreateImageExportBatchOperation(resolved).ExportAsync(cancellationToken);
     }
 
-#pragma warning restore RS0026
-
-    /// <summary>Saves the selected worksheet images without retaining their encoded payloads, and returns an aggregate report.</summary>
+    /// <summary>Saves the worksheet's images without retaining their encoded payloads, and returns an aggregate report.</summary>
     public OfficeConversionReport SaveAsImages(string folderPath, ExcelImageExportOptions? options = null,
         CancellationToken cancellationToken = default) {
         cancellationToken.ThrowIfCancellationRequested();
         var timer = Stopwatch.StartNew();
         ExcelImageExportOptions resolved = NormalizeWorksheetOptions(options);
-        OfficeImageExportBatchSaveResult saved = CreateImageExportBatchOperation(resolved, resolved.Format).SaveFiles(folderPath, cancellationToken);
+        OfficeImageExportBatchSaveResult saved = CreateImageExportBatchOperation(resolved).SaveFiles(folderPath, cancellationToken);
         return OfficeImageExportEvidence.CreateReport("Excel", resolved.Format, saved.Report.NativeDiagnostics,
             saved.Report.ResultCount, timer.Elapsed, Path.GetFullPath(folderPath));
     }
 
-    /// <summary>Asynchronously saves the selected worksheet images without retaining payloads, and returns an aggregate report.</summary>
+    /// <summary>Asynchronously saves the worksheet's images without retaining payloads, and returns an aggregate report.</summary>
     public async Task<OfficeConversionReport> SaveAsImagesAsync(string folderPath,
         ExcelImageExportOptions? options = null, CancellationToken cancellationToken = default) {
         cancellationToken.ThrowIfCancellationRequested();
         var timer = Stopwatch.StartNew();
         ExcelImageExportOptions resolved = NormalizeWorksheetOptions(options);
-        OfficeImageExportBatchSaveResult saved = await CreateImageExportBatchOperation(resolved, resolved.Format)
+        OfficeImageExportBatchSaveResult saved = await CreateImageExportBatchOperation(resolved)
             .SaveFilesAsync(folderPath, cancellationToken).ConfigureAwait(false);
         return OfficeImageExportEvidence.CreateReport("Excel", resolved.Format, saved.Report.NativeDiagnostics,
             saved.Report.ResultCount, timer.Elapsed, Path.GetFullPath(folderPath));

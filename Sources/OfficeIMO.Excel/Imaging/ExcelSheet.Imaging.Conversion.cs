@@ -4,7 +4,10 @@ using OfficeIMO.Drawing;
 namespace OfficeIMO.Excel;
 
 public partial class ExcelSheet {
-    /// <summary>Renders the worksheet using the encoding in <see cref="OfficeImageExportOptions.Format"/>.</summary>
+    /// <summary>
+    /// Renders the worksheet area that <see cref="ExcelImageExportOptions.Scope"/> selects as one image, using the encoding in
+    /// <see cref="OfficeImageExportOptions.Format"/>. A page selector is rejected; use <see cref="ToImages"/> for page-break pages.
+    /// </summary>
     public OfficeImageExportResult ToImage(ExcelImageExportOptions? options = null,
         CancellationToken cancellationToken = default) => ToImage(options, out _, cancellationToken);
 
@@ -13,8 +16,8 @@ public partial class ExcelSheet {
         out OfficeConversionReport report, CancellationToken cancellationToken = default) {
         cancellationToken.ThrowIfCancellationRequested();
         var timer = Stopwatch.StartNew();
-        ExcelImageExportOptions resolved = NormalizeWorksheetOptions(options);
-        OfficeImageExportResult result = CreateImageExportOperation(resolved, resolved.Format).Export(cancellationToken);
+        ExcelImageExportOptions resolved = NormalizeWorksheetImageOptions(options);
+        OfficeImageExportResult result = CreateImageExportOperation(resolved).Export(cancellationToken);
         report = OfficeImageExportEvidence.CreateReport("Excel", result, timer.Elapsed);
         return result;
     }
@@ -22,10 +25,8 @@ public partial class ExcelSheet {
     /// <summary>Renders the worksheet with cancellation and returns the encoded image and its diagnostics.</summary>
     public async Task<OfficeImageExportResult> ToImageAsync(ExcelImageExportOptions? options = null, CancellationToken cancellationToken = default) {
         cancellationToken.ThrowIfCancellationRequested();
-        ExcelImageExportOptions resolved = NormalizeWorksheetOptions(options);
-        OfficeImageExportResult result = await CreateImageExportOperation(resolved, resolved.Format)
-            .ExportAsync(cancellationToken).ConfigureAwait(false);
-        return result;
+        ExcelImageExportOptions resolved = NormalizeWorksheetImageOptions(options);
+        return await CreateImageExportOperation(resolved).ExportAsync(cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>Writes the worksheet to a file and returns its fidelity report.</summary>
@@ -33,8 +34,8 @@ public partial class ExcelSheet {
         CancellationToken cancellationToken = default) {
         cancellationToken.ThrowIfCancellationRequested();
         var timer = Stopwatch.StartNew();
-        ExcelImageExportOptions resolved = NormalizeWorksheetOptions(options);
-        OfficeImageExportResult result = CreateImageExportOperation(resolved, resolved.Format).Save(path, cancellationToken);
+        ExcelImageExportOptions resolved = NormalizeWorksheetImageOptions(options);
+        OfficeImageExportResult result = CreateImageExportOperation(resolved).Save(path, cancellationToken);
         return OfficeImageExportEvidence.CreateReport("Excel", result, timer.Elapsed);
     }
 
@@ -43,8 +44,8 @@ public partial class ExcelSheet {
         CancellationToken cancellationToken = default) {
         cancellationToken.ThrowIfCancellationRequested();
         var timer = Stopwatch.StartNew();
-        ExcelImageExportOptions resolved = NormalizeWorksheetOptions(options);
-        OfficeImageExportResult result = CreateImageExportOperation(resolved, resolved.Format).Save(stream, cancellationToken);
+        ExcelImageExportOptions resolved = NormalizeWorksheetImageOptions(options);
+        OfficeImageExportResult result = CreateImageExportOperation(resolved).Save(stream, cancellationToken);
         return OfficeImageExportEvidence.CreateReport("Excel", result, timer.Elapsed);
     }
 
@@ -53,8 +54,8 @@ public partial class ExcelSheet {
         ExcelImageExportOptions? options = null, CancellationToken cancellationToken = default) {
         cancellationToken.ThrowIfCancellationRequested();
         var timer = Stopwatch.StartNew();
-        ExcelImageExportOptions resolved = NormalizeWorksheetOptions(options);
-        OfficeImageExportResult result = await CreateImageExportOperation(resolved, resolved.Format)
+        ExcelImageExportOptions resolved = NormalizeWorksheetImageOptions(options);
+        OfficeImageExportResult result = await CreateImageExportOperation(resolved)
             .SaveAsync(path, cancellationToken).ConfigureAwait(false);
         return OfficeImageExportEvidence.CreateReport("Excel", result, timer.Elapsed);
     }
@@ -64,10 +65,9 @@ public partial class ExcelSheet {
         ExcelImageExportOptions? options = null, CancellationToken cancellationToken = default) {
         cancellationToken.ThrowIfCancellationRequested();
         var timer = Stopwatch.StartNew();
-        ExcelImageExportOptions resolved = NormalizeWorksheetOptions(options);
-        OfficeImageExportResult result = await CreateImageExportOperation(resolved, resolved.Format)
+        ExcelImageExportOptions resolved = NormalizeWorksheetImageOptions(options);
+        OfficeImageExportResult result = await CreateImageExportOperation(resolved)
             .SaveAsync(stream, cancellationToken).ConfigureAwait(false);
         return OfficeImageExportEvidence.CreateReport("Excel", result, timer.Elapsed);
     }
-
 }

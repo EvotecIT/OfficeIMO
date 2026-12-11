@@ -40,7 +40,7 @@ public static partial class ExcelOpenDocumentImageExportExtensions {
             OdfConversionResult<ExcelDocument> conversion =
                 source.ConvertToExcelWithEvidence(conversionOptions);
             using (conversion.Value) {
-                conversion.Value.ToImages(
+                conversion.Value.StreamImages(
                     format,
                     result => consumer(effective.EnsureAccepted(
                         OdfImageExportDiagnostics.Attach(result, conversion.Report))),

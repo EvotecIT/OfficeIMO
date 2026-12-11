@@ -185,7 +185,7 @@ namespace OfficeIMO.Excel {
 
         private static double ResolveVisibleColumnWidth(ExcelWorksheetGeometryIndex geometry, int column, IReadOnlyList<ExcelColumnInfo> columnDefinitions, ExcelImageExportOptions options) {
             ExcelColumnInfo? definition = columnDefinitions.FirstOrDefault(item => column >= item.StartIndex && column <= item.EndIndex);
-            if (definition?.Hidden == true && !options.IncludeHidden) {
+            if (definition?.Hidden == true && !options.IncludesHidden(ExcelHiddenContent.RowsAndColumns)) {
                 return 0D;
             }
 
@@ -194,7 +194,7 @@ namespace OfficeIMO.Excel {
 
         private static double ResolveVisibleRowHeight(int row, IReadOnlyDictionary<int, ExcelRowInfo> rowDefinitions, bool defaultRowsHidden, ExcelImageExportOptions options) {
             rowDefinitions.TryGetValue(row, out ExcelRowInfo? definition);
-            if (IsHiddenRow(row, rowDefinitions, defaultRowsHidden) && !options.IncludeHidden) {
+            if (IsHiddenRow(row, rowDefinitions, defaultRowsHidden) && !options.IncludesHidden(ExcelHiddenContent.RowsAndColumns)) {
                 return 0D;
             }
 

@@ -266,7 +266,7 @@ namespace OfficeIMO.Excel {
         }
 
         internal bool TryReadBytes(out byte[] bytes) =>
-            TryReadBytes(ExcelImageExportOptions.DefaultMaximumTotalSourceImageBytes, out bytes);
+            TryReadBytes(ExcelImageExportOptions.DefaultMaxTotalSourceImageBytes, out bytes);
 
         internal bool TryReadBytes(long remainingAggregateBytes, out byte[] bytes) {
             ExcelPartRef imagePart = ImagePart;

@@ -4,74 +4,65 @@ namespace OfficeIMO.Excel {
     /// <summary>
     /// Options for dependency-free Excel range, worksheet, and workbook image export.
     /// </summary>
+    /// <remarks>
+    /// <see cref="OfficeImageExportOptions.PageSelector"/> picks worksheets on a workbook export, by position or by name
+    /// (<c>"Summary,Data"</c>, <c>"2-3"</c>, <c>"all,!Archive"</c>), and the images of one worksheet (print-area areas and
+    /// page-break pages) on a worksheet batch export. Range exports and single-image worksheet exports reject it.
+    /// </remarks>
     [PowerForge.Fluent.Fluent]
     public sealed class ExcelImageExportOptions : OfficeImageExportOptions {
-        /// <summary>Default maximum number of worksheet cells materialized for one visual snapshot.</summary>
-        public const int DefaultMaximumRenderedCells = 100_000;
+        /// <summary>Default for <see cref="MaxRenderedCells"/>.</summary>
+        public const int DefaultMaxRenderedCells = 100_000;
 
-        /// <summary>Default maximum aggregate source-image bytes read for one visual snapshot.</summary>
-        public const long DefaultMaximumTotalSourceImageBytes = 256L * 1024L * 1024L;
+        /// <summary>Default for <see cref="MaxTotalSourceImageBytes"/>.</summary>
+        public const long DefaultMaxTotalSourceImageBytes = 256L * 1024L * 1024L;
 
-        /// <summary>Default maximum number of images produced from manual page-break splitting.</summary>
-        public const int DefaultMaximumPageBreakImages = 1_000;
+        /// <summary>Default for <see cref="MaxPageBreakImages"/>.</summary>
+        public const int DefaultMaxPageBreakImages = 1_000;
 
-        /// <summary>
-        /// Gridline color used when <see cref="ShowGridlines"/> is enabled.
-        /// </summary>
-        public OfficeColor GridlineColor { get; set; } = OfficeColor.FromRgb(217, 217, 217);
+        /// <summary>Default for <see cref="Gridlines"/>: light gray (#D9D9D9).</summary>
+        public static OfficeColor DefaultGridlineColor => OfficeColor.FromRgb(217, 217, 217);
 
         /// <summary>
-        /// Whether default worksheet gridlines are rendered.
+        /// Colour of the default worksheet gridlines. Null draws no gridlines. Defaults to <see cref="DefaultGridlineColor"/>.
         /// </summary>
-        public bool ShowGridlines { get; set; } = true;
+        public OfficeColor? Gridlines { get; set; } = DefaultGridlineColor;
 
         /// <summary>
-        /// Whether hidden rows and columns should be included.
+        /// Which parts of the worksheet are drawn. Defaults to <see cref="ExcelImageExportContent.Default"/>: images, charts, drawing
+        /// objects, conditional formatting and hyperlink hints, without comment bodies or the workbook path in headers and footers.
         /// </summary>
-        public bool IncludeHidden { get; set; }
+        public ExcelImageExportContent Content { get; set; } = ExcelImageExportContent.Default;
 
         /// <summary>
-        /// Whether worksheet images should be included.
+        /// Which hidden content is drawn. Defaults to <see cref="ExcelHiddenContent.None"/>. Worksheets picked by
+        /// <see cref="OfficeImageExportOptions.PageSelector"/> render whether or not they are hidden.
         /// </summary>
-        public bool IncludeImages { get; set; } = true;
+        public ExcelHiddenContent HiddenContent { get; set; }
 
         /// <summary>
-        /// Whether worksheet charts should be included when supported.
+        /// Which part of each worksheet renders. Defaults to <see cref="ExcelImageExportScope.UsedRange"/>.
+        /// <see cref="ExcelImageExportScope.Range"/> renders <see cref="Range"/>.
         /// </summary>
-        public bool IncludeCharts { get; set; } = true;
+        public ExcelImageExportScope Scope { get; set; }
+
+        /// <summary>A1 range rendered when <see cref="Scope"/> is <see cref="ExcelImageExportScope.Range"/>; must stay null otherwise.</summary>
+        public string? Range { get; set; }
 
         /// <summary>
-        /// Whether supported worksheet drawing objects, such as simple shapes and text boxes, should be included.
+        /// Where a worksheet batch export splits the rendered area into separate images. Defaults to <see cref="ExcelImageExportPageBreaks.None"/>.
+        /// Single-image worksheet exports render the unsplit area and report it; range exports reject a split.
         /// </summary>
-        public bool IncludeDrawingObjects { get; set; } = true;
-
-        /// <summary>
-        /// Whether supported conditional formatting visuals should be included.
-        /// </summary>
-        public bool IncludeConditionalFormatting { get; set; } = true;
+        public ExcelImageExportPageBreaks PageBreaks { get; set; }
 
         /// <summary>
         /// Date used to evaluate relative conditional-formatting time-period rules such as Today, Yesterday, Last7Days, and ThisMonth.
-        /// When omitted, image export uses the current local date captured during option normalization.
+        /// When omitted, image export uses the current local date captured once per export.
         /// </summary>
         public DateTime? ConditionalFormattingDate { get; set; }
 
-        /// <summary>
-        /// Whether cells with hyperlink metadata should get a default blue underline hint when their style does not already make the link visible.
-        /// </summary>
-        public bool ShowHyperlinkHints { get; set; } = true;
-
-        /// <summary>
-        /// Whether visible cell comment and threaded-comment bodies should be rendered as dependency-free callouts.
-        /// </summary>
-        public bool ShowCommentBodies { get; set; }
-
-        /// <summary>
-        /// Whether workbook directory paths referenced by header/footer <c>&amp;Z</c> and <c>&amp;[Path]</c>
-        /// fields may be included in rendered images. The default is <see langword="false"/> to avoid
-        /// exposing local or server filesystem paths in exported artifacts.
-        /// </summary>
-        public bool IncludeWorkbookPathInHeaderFooter { get; set; }
+        /// <summary>Timestamp for dynamic header/footer fields; captured once per export when omitted.</summary>
+        public DateTime? HeaderFooterDateTime { get; set; }
 
         /// <summary>
         /// Fallback physical column width used by image layout when no explicit width is stored.
@@ -87,80 +78,136 @@ namespace OfficeIMO.Excel {
         /// Maximum number of worksheet cells materialized for one visual snapshot.
         /// This limit is applied before rows, columns, and cells are expanded from drawing-driven ranges.
         /// </summary>
-        public int MaximumRenderedCells { get; set; } = DefaultMaximumRenderedCells;
+        public int MaxRenderedCells { get; set; } = DefaultMaxRenderedCells;
 
         /// <summary>
         /// Maximum aggregate bytes read from embedded worksheet images for one visual snapshot.
-        /// This is independent from <see cref="OfficeImageExportOptions.MaximumTotalEncodedBytes"/>,
-        /// which limits encoded output bytes.
+        /// This is independent from <see cref="OfficeOutputOptions.MaxOutputBytes"/>, which limits encoded output bytes.
         /// </summary>
-        public long MaximumTotalSourceImageBytes { get; set; } = DefaultMaximumTotalSourceImageBytes;
+        public long MaxTotalSourceImageBytes { get; set; } = DefaultMaxTotalSourceImageBytes;
 
         /// <summary>
-        /// Maximum aggregate number of image results that multi-area print ranges and manual row or column page breaks may produce for one worksheet export.
+        /// Maximum number of images that multi-area print ranges and page breaks may produce for one worksheet export.
         /// </summary>
-        public int MaximumPageBreakImages { get; set; } = DefaultMaximumPageBreakImages;
+        public int MaxPageBreakImages { get; set; } = DefaultMaxPageBreakImages;
 
-        /// <summary>Explicit A1 range, or null to render each selected worksheet's used range.</summary>
-        public string? Range { get; set; }
+        internal bool Includes(ExcelImageExportContent content) => (Content & content) == content;
 
-        /// <summary>Timestamp for dynamic header/footer fields; captured once per operation when omitted.</summary>
-        public DateTime? HeaderFooterDateTime { get; set; }
+        internal bool IncludesHidden(ExcelHiddenContent content) => (HiddenContent & content) == content;
 
-        /// <summary>Uses configured print-area segments when no explicit range is supplied.</summary>
-        public bool UsePrintArea { get; set; }
+        /// <summary>Creates an independent copy of these settings. Values are validated when an export uses them.</summary>
+        public new ExcelImageExportOptions Clone() => (ExcelImageExportOptions)CloneCore();
 
-        /// <summary>Splits worksheet batches at manual row and column page breaks. Single-image rendering reports unsplit content.</summary>
-        public bool SplitByManualPageBreaks { get; set; }
-
-        /// <summary>Worksheet names to export. Explicitly selected sheets are included regardless of visibility.</summary>
-        public IReadOnlyList<string>? SheetNames { get; set; }
-
-        /// <summary>Includes hidden and very hidden worksheets when no explicit sheet selection is supplied.</summary>
-        public bool IncludeHiddenSheets { get; set; }
-
-        /// <summary>Creates an independent options snapshot.</summary>
-        public ExcelImageExportOptions Clone() => CopyExcelOptionsTo(new ExcelImageExportOptions());
-
-        private ExcelImageExportOptions CopyExcelOptionsTo(ExcelImageExportOptions target) {
-            CopyImageExportOptionsTo(target);
-            target.GridlineColor = GridlineColor;
-            target.ShowGridlines = ShowGridlines;
-            target.IncludeHidden = IncludeHidden;
-            target.IncludeImages = IncludeImages;
-            target.IncludeCharts = IncludeCharts;
-            target.IncludeDrawingObjects = IncludeDrawingObjects;
-            target.IncludeConditionalFormatting = IncludeConditionalFormatting;
+        /// <inheritdoc />
+        protected override OfficeOutputOptions CloneCore() {
+            ExcelImageExportOptions target = CopyImageExportOptionsTo(new ExcelImageExportOptions());
+            target.Gridlines = Gridlines;
+            target.Content = Content;
+            target.HiddenContent = HiddenContent;
+            target.Scope = Scope;
+            target.Range = Range;
+            target.PageBreaks = PageBreaks;
             target.ConditionalFormattingDate = ConditionalFormattingDate;
-            target.ShowHyperlinkHints = ShowHyperlinkHints;
-            target.ShowCommentBodies = ShowCommentBodies;
-            target.IncludeWorkbookPathInHeaderFooter = IncludeWorkbookPathInHeaderFooter;
+            target.HeaderFooterDateTime = HeaderFooterDateTime;
             target.DefaultColumnWidth = DefaultColumnWidth;
             target.DefaultRowHeight = DefaultRowHeight;
-            target.MaximumRenderedCells = MaximumRenderedCells;
-            target.MaximumTotalSourceImageBytes = MaximumTotalSourceImageBytes;
-            target.MaximumPageBreakImages = MaximumPageBreakImages;
-            target.Range = Range;
-            target.HeaderFooterDateTime = HeaderFooterDateTime;
-            target.UsePrintArea = UsePrintArea;
-            target.SplitByManualPageBreaks = SplitByManualPageBreaks;
-            target.SheetNames = SheetNames?.ToArray();
-            target.IncludeHiddenSheets = IncludeHiddenSheets;
+            target.MaxRenderedCells = MaxRenderedCells;
+            target.MaxTotalSourceImageBytes = MaxTotalSourceImageBytes;
+            target.MaxPageBreakImages = MaxPageBreakImages;
             return target;
         }
 
-        internal void Validate() {
-            ValidateImageExportOptions();
-            if (MaximumRenderedCells <= 0) {
-                throw new ArgumentOutOfRangeException(nameof(MaximumRenderedCells), "Maximum rendered cells must be positive.");
+        /// <inheritdoc />
+        protected override void ValidateCore() {
+            base.ValidateCore();
+            const ExcelImageExportContent allContent = ExcelImageExportContent.Images | ExcelImageExportContent.Charts | ExcelImageExportContent.DrawingObjects |
+                ExcelImageExportContent.ConditionalFormatting | ExcelImageExportContent.HyperlinkHints | ExcelImageExportContent.CommentBodies |
+                ExcelImageExportContent.HeaderFooterWorkbookPath;
+            if ((Content & ~allContent) != 0) throw new ArgumentOutOfRangeException(nameof(Content));
+            if ((HiddenContent & ~ExcelHiddenContent.All) != 0) throw new ArgumentOutOfRangeException(nameof(HiddenContent));
+            if (!Enum.IsDefined(typeof(ExcelImageExportScope), Scope)) throw new ArgumentOutOfRangeException(nameof(Scope));
+            if (!Enum.IsDefined(typeof(ExcelImageExportPageBreaks), PageBreaks)) throw new ArgumentOutOfRangeException(nameof(PageBreaks));
+            if (Scope == ExcelImageExportScope.Range) {
+                if (string.IsNullOrWhiteSpace(Range) || !ExcelSheet.TryNormalizeWorksheetImageRange(Range!, out _)) {
+                    throw new ArgumentException("Range must be a supported A1 cell or range reference when Scope is Range.", nameof(Range));
+                }
+            } else if (Range != null) {
+                throw new ArgumentException("Range is read only when Scope is Range.", nameof(Range));
             }
-            if (MaximumTotalSourceImageBytes <= 0L) {
-                throw new ArgumentOutOfRangeException(nameof(MaximumTotalSourceImageBytes), "Maximum total source-image bytes must be positive.");
-            }
-            if (MaximumPageBreakImages <= 0) {
-                throw new ArgumentOutOfRangeException(nameof(MaximumPageBreakImages), "Maximum page-break images must be positive.");
-            }
+            if (DefaultColumnWidth.ToEmus() <= 0) throw new ArgumentOutOfRangeException(nameof(DefaultColumnWidth), "The default column width must be positive.");
+            if (DefaultRowHeight.ToEmus() <= 0) throw new ArgumentOutOfRangeException(nameof(DefaultRowHeight), "The default row height must be positive.");
+            if (MaxRenderedCells < 1) throw new ArgumentOutOfRangeException(nameof(MaxRenderedCells), "The rendered-cell limit must be positive.");
+            if (MaxTotalSourceImageBytes < 1L) throw new ArgumentOutOfRangeException(nameof(MaxTotalSourceImageBytes), "The source-image byte limit must be positive.");
+            if (MaxPageBreakImages < 1) throw new ArgumentOutOfRangeException(nameof(MaxPageBreakImages), "The page-break image limit must be positive.");
+        }
+
+        /// <summary>Rejects a page selector on a call that renders one image.</summary>
+        internal void RejectPageSelector(string call) {
+            if (PageSelector != null) throw new ArgumentException(call + " renders one image, so PageSelector must stay null.", nameof(PageSelector));
+        }
+
+        /// <summary>Rejects the settings that pick or split worksheet content, for a range export that renders its own cells.</summary>
+        internal void RejectWorksheetScope() {
+            RejectPageSelector("A range export");
+            if (Scope != ExcelImageExportScope.UsedRange) throw new ArgumentException("A range export renders its own cells, so Scope must stay UsedRange.", nameof(Scope));
+            if (PageBreaks != ExcelImageExportPageBreaks.None) throw new ArgumentException("A range export renders one image, so PageBreaks must stay None.", nameof(PageBreaks));
         }
     }
 
+    /// <summary>Parts of a worksheet drawn by Excel image export.</summary>
+    [Flags]
+    public enum ExcelImageExportContent {
+        /// <summary>Cells only.</summary>
+        None = 0,
+        /// <summary>Embedded pictures.</summary>
+        Images = 1,
+        /// <summary>Charts the shared chart renderer supports.</summary>
+        Charts = 2,
+        /// <summary>Supported drawing objects, such as simple shapes and text boxes.</summary>
+        DrawingObjects = 4,
+        /// <summary>Supported conditional-formatting visuals: fills, data bars, colour scales and icons.</summary>
+        ConditionalFormatting = 8,
+        /// <summary>A blue underline on hyperlink cells whose style does not already show the link.</summary>
+        HyperlinkHints = 16,
+        /// <summary>Visible cell comment and threaded-comment bodies, drawn as callouts.</summary>
+        CommentBodies = 32,
+        /// <summary>
+        /// The workbook folder in header and footer <c>&amp;Z</c> and <c>&amp;[Path]</c> fields. Off by default so exported
+        /// images don't expose local or server paths.
+        /// </summary>
+        HeaderFooterWorkbookPath = 64,
+        /// <summary>Images, charts, drawing objects, conditional formatting and hyperlink hints.</summary>
+        Default = Images | Charts | DrawingObjects | ConditionalFormatting | HyperlinkHints
+    }
+
+    /// <summary>Hidden worksheet content drawn by Excel image export.</summary>
+    [Flags]
+    public enum ExcelHiddenContent {
+        /// <summary>Hidden rows, columns and worksheets are skipped.</summary>
+        None = 0,
+        /// <summary>Hidden rows and columns, and the objects anchored in them.</summary>
+        RowsAndColumns = 1,
+        /// <summary>Hidden and very hidden worksheets on a workbook export without a page selector.</summary>
+        Sheets = 2,
+        /// <summary>All hidden content.</summary>
+        All = RowsAndColumns | Sheets
+    }
+
+    /// <summary>Which part of a worksheet Excel image export renders.</summary>
+    public enum ExcelImageExportScope {
+        /// <summary>The used range, extended to the drawings, charts and pictures that are drawn.</summary>
+        UsedRange = 0,
+        /// <summary>The configured print area, one image per area on a batch export. Falls back to the used range, with a diagnostic, when there is none.</summary>
+        PrintArea = 1,
+        /// <summary>The A1 range in <see cref="ExcelImageExportOptions.Range"/>.</summary>
+        Range = 2
+    }
+
+    /// <summary>Where a worksheet batch export splits the rendered area into separate images.</summary>
+    public enum ExcelImageExportPageBreaks {
+        /// <summary>No split.</summary>
+        None = 0,
+        /// <summary>At manual row and column page breaks, with print titles and headers and footers on each page.</summary>
+        Manual = 1
+    }
 }

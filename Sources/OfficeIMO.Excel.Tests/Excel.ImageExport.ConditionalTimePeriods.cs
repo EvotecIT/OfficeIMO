@@ -26,13 +26,13 @@ namespace OfficeIMO.Tests {
             sheet.Range("B1:B3").ConditionalFormat().TimePeriod(ExcelConditionalTimePeriod.Last7Days, fillColor: global::OfficeIMO.OfficeColor.Parse("DBEAFE"));
 
             var options = new ExcelImageExportOptions {
-                ShowGridlines = false,
+                Gridlines = null,
                 ConditionalFormattingDate = new DateTime(2026, 6, 24)
             };
             ExcelRange range = sheet.Range("A1:B3");
             ExcelRangeVisualInfo snapshot = range.CreateVisualSnapshot(options);
-            OfficeImageExportResult png = range.ToImage(OfficeImageExportFormat.Png, options);
-            string svg = System.Text.Encoding.UTF8.GetString(range.ToImage(OfficeIMO.Drawing.OfficeImageExportFormat.Svg, options).Bytes);
+            OfficeImageExportResult png = range.ToImage(options.WithFormat(OfficeImageExportFormat.Png));
+            string svg = System.Text.Encoding.UTF8.GetString(range.ToImage(options.WithFormat(OfficeIMO.Drawing.OfficeImageExportFormat.Svg)).Bytes);
 
             Assert.Equal("FFC6EFCE", snapshot.Cells.Single(cell => cell.Row == 1 && cell.Column == 1).Style.FillColorArgb);
             Assert.Null(snapshot.Cells.Single(cell => cell.Row == 2 && cell.Column == 1).Style.FillColorArgb);

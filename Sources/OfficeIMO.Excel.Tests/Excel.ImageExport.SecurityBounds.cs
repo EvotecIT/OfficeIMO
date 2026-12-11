@@ -20,7 +20,7 @@ namespace OfficeIMO.Tests {
             });
 
             ExcelRangeVisualInfo snapshot = sheet.Range("A1:A20000").CreateVisualSnapshot(
-                new ExcelImageExportOptions { ShowGridlines = false });
+                new ExcelImageExportOptions { Gridlines = null });
 
             ExcelVisualImage image = Assert.Single(snapshot.Images);
             Assert.Equal("TallRange!DeepAnchor", image.Source);
@@ -122,7 +122,7 @@ namespace OfficeIMO.Tests {
             });
 
             ExcelRangeVisualInfo snapshot = sheet.Range("A1:A1").CreateVisualSnapshot(
-                new ExcelImageExportOptions { ShowGridlines = false });
+                new ExcelImageExportOptions { Gridlines = null });
 
             ExcelVisualImage image = Assert.Single(snapshot.Images);
             Assert.InRange(image.X, 13D, 15D);

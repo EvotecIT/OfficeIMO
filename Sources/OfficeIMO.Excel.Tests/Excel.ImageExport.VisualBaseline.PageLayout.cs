@@ -12,8 +12,8 @@ namespace OfficeIMO.Tests {
             using ExcelBaselineFixture fixture = CreatePageLayoutBaselineWorkbook();
             ExcelImageExportOptions options = CreatePageLayoutBaselineOptions();
 
-            IReadOnlyList<OfficeImageExportResult> pngResults = fixture.Sheet.ToImages(OfficeImageExportFormat.Png, options);
-            IReadOnlyList<OfficeImageExportResult> svgResults = fixture.Sheet.ToImages(OfficeImageExportFormat.Svg, options);
+            IReadOnlyList<OfficeImageExportResult> pngResults = fixture.Sheet.ToImages(options.WithFormat(OfficeImageExportFormat.Png));
+            IReadOnlyList<OfficeImageExportResult> svgResults = fixture.Sheet.ToImages(options.WithFormat(OfficeImageExportFormat.Svg));
 
             Assert.Equal(2, pngResults.Count);
             Assert.Equal(2, svgResults.Count);
@@ -61,8 +61,8 @@ namespace OfficeIMO.Tests {
             if (UpdateBaselines) {
                 using ExcelBaselineFixture fixture = CreatePageLayoutBaselineWorkbook();
                 ExcelImageExportOptions options = CreatePageLayoutBaselineOptions();
-                AssertRasterBaseline(PageLayoutBaselineName + ".png", fixture.Sheet.ToImages(OfficeImageExportFormat.Png, options)[1].Bytes);
-                AssertTextBaseline(PageLayoutBaselineName + ".svg", System.Text.Encoding.UTF8.GetString(fixture.Sheet.ToImages(OfficeImageExportFormat.Svg, options)[1].Bytes));
+                AssertRasterBaseline(PageLayoutBaselineName + ".png", fixture.Sheet.ToImages(options.WithFormat(OfficeImageExportFormat.Png))[1].Bytes);
+                AssertTextBaseline(PageLayoutBaselineName + ".svg", System.Text.Encoding.UTF8.GetString(fixture.Sheet.ToImages(options.WithFormat(OfficeImageExportFormat.Svg))[1].Bytes));
             }
 
             Assert.True(File.Exists(pngPath), "Missing approved page-layout PNG baseline: " + pngPath);
@@ -151,9 +151,9 @@ namespace OfficeIMO.Tests {
         private static ExcelImageExportOptions CreatePageLayoutBaselineOptions() =>
             new ExcelImageExportOptions {
                 Fonts = OfficeIMO.TestAssets.PortableVisualFontAssets.CreateSpreadsheetFonts(),
-                Range = "A1:D8",
-                SplitByManualPageBreaks = true,
-                ShowGridlines = false,
+                Scope = ExcelImageExportScope.Range, Range = "A1:D8",
+                PageBreaks = ExcelImageExportPageBreaks.Manual,
+                Gridlines = null,
                 Scale = 1D,
                 BackgroundColor = OfficeColor.White
             };

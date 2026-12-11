@@ -20,8 +20,7 @@ internal static class DeliveryEvidence {
             SaveImages(output, "word-layout", document.ToImages(OfficeImageExportFormat.Svg));
         }
         using (var document = ExcelDocument.Load(Path.Combine(output, "service-review.xlsx")))
-            SaveImages(output, "excel-layout", document.ToImages(OfficeImageExportFormat.Png,
-                new ExcelImageExportOptions { ShowGridlines = false }));
+            SaveImages(output, "excel-layout", document.ToImages(new ExcelImageExportOptions { Format = OfficeImageExportFormat.Png, Gridlines = null }));
         using (var document = PowerPointDocument.Load(Path.Combine(output, "service-review.pptx")))
             SaveImages(output, "powerpoint-layout", document.ToImages(OfficeImageExportFormat.Png));
         using var pdf = PdfDocument.Load(Path.Combine(output, "service-review.pdf"));

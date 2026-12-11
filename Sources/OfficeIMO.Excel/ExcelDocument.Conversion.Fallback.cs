@@ -69,8 +69,8 @@ public partial class ExcelDocument {
                 var rendered = new List<ExcelVisualFallbackSheet>();
                 foreach (ExcelSheet sheet in document.Sheets) {
                     OfficeImageExportResult image = sheet.ToImage(
-                        OfficeImageExportFormat.Png,
                         new ExcelImageExportOptions {
+                            Format = OfficeImageExportFormat.Png,
                             BackgroundColor = OfficeColor.White,
                             ConditionalFormattingDate = new DateTime(2000, 1, 1),
                             HeaderFooterDateTime = new DateTime(2000, 1, 1),

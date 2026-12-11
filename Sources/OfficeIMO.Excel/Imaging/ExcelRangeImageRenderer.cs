@@ -50,7 +50,7 @@ namespace OfficeIMO.Excel {
                 finalOutput &&
                 resolvedEncodingBudget == null &&
                 !maximumSvgUtf8Bytes.HasValue) {
-                resolvedEncodingBudget = new OfficeImageExportEncodingBudget(options.MaximumTotalEncodedBytes);
+                resolvedEncodingBudget = new OfficeImageExportEncodingBudget(options.MaxOutputBytes);
             }
             OfficeImageExportResult result = OfficeImageExportExecutionScope.Run(
                 options,
@@ -75,7 +75,6 @@ namespace OfficeIMO.Excel {
             if (format == OfficeImageExportFormat.Svg) {
                 ExcelImageExportOptions svgOptions = options.Clone();
                 svgOptions.Scale = options.GetEffectiveScale(snapshot.Width, snapshot.Height);
-                svgOptions.TargetDpi = null;
                 rasterState = new ExcelRasterRenderState(svgOptions.Scale, svgOptions.RasterEncoding);
                 byte[] svgBytes;
                 if (encodingBudget != null) {
@@ -109,7 +108,6 @@ namespace OfficeIMO.Excel {
             if (plan.Diagnostic != null) diagnostics.Add(plan.Diagnostic);
             ExcelImageExportOptions renderOptions = options.Clone();
             renderOptions.Scale = rasterState.Scale;
-            renderOptions.TargetDpi = null;
             OfficeRasterImage image = RenderRaster(snapshot, renderOptions, diagnostics, cancellationToken);
             byte[] bytes = finalOutput && encodingBudget != null
                 ? OfficeRasterImageEncoder.Encode(
@@ -130,13 +128,13 @@ namespace OfficeIMO.Excel {
         }
 
         internal static long ResolveEncodingByteCeiling(ExcelImageExportOptions options) =>
-            options.MaximumTotalEncodedBytes;
+            options.MaxOutputBytes;
 
         private static byte[] EncodeSvgWithinLimit(string svg, long maximumBytes) {
             long byteCount = Encoding.UTF8.GetByteCount(svg);
             if (byteCount > maximumBytes) {
                 throw new OfficeImageExportBatchLimitException(
-                    nameof(OfficeImageExportOptions.MaximumTotalEncodedBytes),
+                    nameof(OfficeOutputOptions.MaxOutputBytes),
                     byteCount,
                     maximumBytes);
             }
@@ -180,8 +178,8 @@ namespace OfficeIMO.Excel {
                     DrawDataBar(canvas, dataBar, scale);
                 }
 
-                if (options.ShowGridlines) {
-                    canvas.DrawRectangle(x, y, w, h, options.GridlineColor, Math.Max(1D, scale));
+                if (options.Gridlines is { } gridlineColor) {
+                    canvas.DrawRectangle(x, y, w, h, gridlineColor, Math.Max(1D, scale));
                 }
 
                 DrawBorders(canvas, cell, scale);
@@ -214,7 +212,7 @@ namespace OfficeIMO.Excel {
                 return RenderSvgCore(snapshot, options, diagnostics, cancellationToken, maximumUtf8Bytes);
             } catch (ArgumentOutOfRangeException) when (maximumUtf8Bytes.HasValue) {
                 throw new OfficeImageExportBatchLimitException(
-                    nameof(OfficeImageExportOptions.MaximumTotalEncodedBytes),
+                    nameof(OfficeOutputOptions.MaxOutputBytes),
                     maximumUtf8Bytes.Value == long.MaxValue ? long.MaxValue : maximumUtf8Bytes.Value + 1L,
                     maximumUtf8Bytes.Value);
             }
@@ -270,11 +268,11 @@ namespace OfficeIMO.Excel {
                         AppendSvgDataBar(fragment, dataBar, scale);
                     }
 
-                    if (options.ShowGridlines) {
+                    if (options.Gridlines is { } gridlineColor) {
                         var gridlineAttributes = new StringBuilder();
                         gridlineAttributes
                             .AppendAttribute("fill", "none")
-                            .AppendPaintAttribute("stroke", options.GridlineColor)
+                            .AppendPaintAttribute("stroke", gridlineColor)
                             .AppendNumberAttribute("stroke-width", Math.Max(1D, scale));
                         fragment.AppendRectElement(x, y, w, h, gridlineAttributes.ToString());
                     }

@@ -153,14 +153,10 @@ namespace OfficeIMO.Excel.Pdf {
 
             if (positions.Count == 0) return;
             var options = new ExcelImageExportOptions {
-                IncludeHidden = true,
-                IncludeImages = false,
-                IncludeCharts = false,
-                IncludeDrawingObjects = false,
-                IncludeConditionalFormatting = false,
-                ShowHyperlinkHints = false
+                HiddenContent = ExcelHiddenContent.RowsAndColumns,
+                Content = ExcelImageExportContent.None
             };
-            if ((long)(lastRow - firstRow + 1) * (lastColumn - firstColumn + 1) > options.MaximumRenderedCells) return;
+            if ((long)(lastRow - firstRow + 1) * (lastColumn - firstColumn + 1) > options.MaxRenderedCells) return;
             string range = ExcelA1.CellReference(firstRow, firstColumn) + ":" + ExcelA1.CellReference(lastRow, lastColumn);
             ExcelConditionalVisualState state;
             try {

@@ -1351,8 +1351,6 @@ OfficeIMO.Excel.ExcelDocument.SourcePath.get -> string?
 OfficeIMO.Excel.ExcelDocument.TableNameComparer.get -> System.Collections.Generic.IEqualityComparer<string!>!
 OfficeIMO.Excel.ExcelDocument.TableNameComparer.set -> void
 OfficeIMO.Excel.ExcelDocument.ToBytes(OfficeIMO.Excel.ExcelSaveOptions? options = null) -> byte[]!
-OfficeIMO.Excel.ExcelDocument.ToImages(OfficeIMO.Drawing.OfficeImageExportFormat format, OfficeIMO.Drawing.OfficeImageExportConsumer! consumer, OfficeIMO.Excel.ExcelImageExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> void
-OfficeIMO.Excel.ExcelDocument.ToImages(OfficeIMO.Drawing.OfficeImageExportFormat format, OfficeIMO.Excel.ExcelImageExportOptions? options = null) -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Drawing.OfficeImageExportResult!>!
 OfficeIMO.Excel.ExcelDocument.ToImages(OfficeIMO.Excel.ExcelImageExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Drawing.OfficeImageExportResult!>!
 OfficeIMO.Excel.ExcelDocument.ToImagesAsync(OfficeIMO.Excel.ExcelImageExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<OfficeIMO.Drawing.OfficeImageExportResult!>!>!
 OfficeIMO.Excel.ExcelDocument.TryGetCompatibilitySourcePayload(out OfficeIMO.OfficeCompatibilitySourcePayload? payload, out string? error) -> bool
@@ -1777,44 +1775,10 @@ OfficeIMO.Excel.ExcelImageExportOptions.DefaultColumnWidth.set -> void
 OfficeIMO.Excel.ExcelImageExportOptions.DefaultRowHeight.get -> OfficeIMO.OfficeLength
 OfficeIMO.Excel.ExcelImageExportOptions.DefaultRowHeight.set -> void
 OfficeIMO.Excel.ExcelImageExportOptions.ExcelImageExportOptions() -> void
-OfficeIMO.Excel.ExcelImageExportOptions.GridlineColor.get -> OfficeIMO.OfficeColor
-OfficeIMO.Excel.ExcelImageExportOptions.GridlineColor.set -> void
 OfficeIMO.Excel.ExcelImageExportOptions.HeaderFooterDateTime.get -> System.DateTime?
 OfficeIMO.Excel.ExcelImageExportOptions.HeaderFooterDateTime.set -> void
-OfficeIMO.Excel.ExcelImageExportOptions.IncludeCharts.get -> bool
-OfficeIMO.Excel.ExcelImageExportOptions.IncludeCharts.set -> void
-OfficeIMO.Excel.ExcelImageExportOptions.IncludeConditionalFormatting.get -> bool
-OfficeIMO.Excel.ExcelImageExportOptions.IncludeConditionalFormatting.set -> void
-OfficeIMO.Excel.ExcelImageExportOptions.IncludeDrawingObjects.get -> bool
-OfficeIMO.Excel.ExcelImageExportOptions.IncludeDrawingObjects.set -> void
-OfficeIMO.Excel.ExcelImageExportOptions.IncludeHidden.get -> bool
-OfficeIMO.Excel.ExcelImageExportOptions.IncludeHidden.set -> void
-OfficeIMO.Excel.ExcelImageExportOptions.IncludeHiddenSheets.get -> bool
-OfficeIMO.Excel.ExcelImageExportOptions.IncludeHiddenSheets.set -> void
-OfficeIMO.Excel.ExcelImageExportOptions.IncludeImages.get -> bool
-OfficeIMO.Excel.ExcelImageExportOptions.IncludeImages.set -> void
-OfficeIMO.Excel.ExcelImageExportOptions.IncludeWorkbookPathInHeaderFooter.get -> bool
-OfficeIMO.Excel.ExcelImageExportOptions.IncludeWorkbookPathInHeaderFooter.set -> void
-OfficeIMO.Excel.ExcelImageExportOptions.MaximumPageBreakImages.get -> int
-OfficeIMO.Excel.ExcelImageExportOptions.MaximumPageBreakImages.set -> void
-OfficeIMO.Excel.ExcelImageExportOptions.MaximumRenderedCells.get -> int
-OfficeIMO.Excel.ExcelImageExportOptions.MaximumRenderedCells.set -> void
-OfficeIMO.Excel.ExcelImageExportOptions.MaximumTotalSourceImageBytes.get -> long
-OfficeIMO.Excel.ExcelImageExportOptions.MaximumTotalSourceImageBytes.set -> void
 OfficeIMO.Excel.ExcelImageExportOptions.Range.get -> string?
 OfficeIMO.Excel.ExcelImageExportOptions.Range.set -> void
-OfficeIMO.Excel.ExcelImageExportOptions.SheetNames.get -> System.Collections.Generic.IReadOnlyList<string!>?
-OfficeIMO.Excel.ExcelImageExportOptions.SheetNames.set -> void
-OfficeIMO.Excel.ExcelImageExportOptions.ShowCommentBodies.get -> bool
-OfficeIMO.Excel.ExcelImageExportOptions.ShowCommentBodies.set -> void
-OfficeIMO.Excel.ExcelImageExportOptions.ShowGridlines.get -> bool
-OfficeIMO.Excel.ExcelImageExportOptions.ShowGridlines.set -> void
-OfficeIMO.Excel.ExcelImageExportOptions.ShowHyperlinkHints.get -> bool
-OfficeIMO.Excel.ExcelImageExportOptions.ShowHyperlinkHints.set -> void
-OfficeIMO.Excel.ExcelImageExportOptions.SplitByManualPageBreaks.get -> bool
-OfficeIMO.Excel.ExcelImageExportOptions.SplitByManualPageBreaks.set -> void
-OfficeIMO.Excel.ExcelImageExportOptions.UsePrintArea.get -> bool
-OfficeIMO.Excel.ExcelImageExportOptions.UsePrintArea.set -> void
 OfficeIMO.Excel.ExcelImageExportOptionsFluent
 OfficeIMO.Excel.ExcelImageFluent
 OfficeIMO.Excel.ExcelImageOptions
@@ -2681,7 +2645,6 @@ OfficeIMO.Excel.ExcelRange.SaveAsImageAsync(System.IO.Stream! stream, OfficeIMO.
 OfficeIMO.Excel.ExcelRange.SaveAsImageAsync(string! path, OfficeIMO.Excel.ExcelImageExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionReport!>!
 OfficeIMO.Excel.ExcelRange.Sheet.get -> OfficeIMO.Excel.ExcelSheet!
 OfficeIMO.Excel.ExcelRange.SortByColumn(int columnOffset, bool ascending = true, bool hasHeader = true) -> OfficeIMO.Excel.ExcelRange!
-OfficeIMO.Excel.ExcelRange.ToImage(OfficeIMO.Drawing.OfficeImageExportFormat format, OfficeIMO.Excel.ExcelImageExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Drawing.OfficeImageExportResult!
 OfficeIMO.Excel.ExcelRange.ToImage(OfficeIMO.Excel.ExcelImageExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Drawing.OfficeImageExportResult!
 OfficeIMO.Excel.ExcelRange.ToImage(OfficeIMO.Excel.ExcelImageExportOptions? options, out OfficeIMO.OfficeConversionReport! report, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Drawing.OfficeImageExportResult!
 OfficeIMO.Excel.ExcelRange.ToImageAsync(OfficeIMO.Excel.ExcelImageExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.Drawing.OfficeImageExportResult!>!
@@ -3361,12 +3324,9 @@ OfficeIMO.Excel.ExcelSheet.Table(string! nameOrRange) -> OfficeIMO.Excel.ExcelTa
 OfficeIMO.Excel.ExcelSheet.TableToDataTable(string! tableName, bool? headersInFirstRow = null, OfficeIMO.Excel.ExcelReaderOptions? options = null, OfficeIMO.Excel.ExcelExecutionMode? mode = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Data.DataTable!
 OfficeIMO.Excel.ExcelSheet.ToDataTable(bool headersInFirstRow = true, OfficeIMO.Excel.ExcelReaderOptions? options = null, OfficeIMO.Excel.ExcelExecutionMode? mode = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Data.DataTable!
 OfficeIMO.Excel.ExcelSheet.ToDataTable(string! a1Range, bool headersInFirstRow = true, OfficeIMO.Excel.ExcelReaderOptions? options = null, OfficeIMO.Excel.ExcelExecutionMode? mode = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Data.DataTable!
-OfficeIMO.Excel.ExcelSheet.ToImage(OfficeIMO.Drawing.OfficeImageExportFormat format, OfficeIMO.Excel.ExcelImageExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Drawing.OfficeImageExportResult!
 OfficeIMO.Excel.ExcelSheet.ToImage(OfficeIMO.Excel.ExcelImageExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Drawing.OfficeImageExportResult!
 OfficeIMO.Excel.ExcelSheet.ToImage(OfficeIMO.Excel.ExcelImageExportOptions? options, out OfficeIMO.OfficeConversionReport! report, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Drawing.OfficeImageExportResult!
 OfficeIMO.Excel.ExcelSheet.ToImageAsync(OfficeIMO.Excel.ExcelImageExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.Drawing.OfficeImageExportResult!>!
-OfficeIMO.Excel.ExcelSheet.ToImages(OfficeIMO.Drawing.OfficeImageExportFormat format, OfficeIMO.Drawing.OfficeImageExportConsumer! consumer, OfficeIMO.Excel.ExcelImageExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> void
-OfficeIMO.Excel.ExcelSheet.ToImages(OfficeIMO.Drawing.OfficeImageExportFormat format, OfficeIMO.Excel.ExcelImageExportOptions? options = null) -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Drawing.OfficeImageExportResult!>!
 OfficeIMO.Excel.ExcelSheet.ToImages(OfficeIMO.Excel.ExcelImageExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Drawing.OfficeImageExportResult!>!
 OfficeIMO.Excel.ExcelSheet.ToImagesAsync(OfficeIMO.Excel.ExcelImageExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<OfficeIMO.Drawing.OfficeImageExportResult!>!>!
 OfficeIMO.Excel.ExcelSheet.TryGetCachedFormulaValue(int row, int column, out string? value) -> bool
@@ -5074,9 +5034,6 @@ const OfficeIMO.Excel.ExcelA1.MaxRows = 1048576 -> int
 const OfficeIMO.Excel.ExcelCell.MaximumTextLength = 32767 -> int
 const OfficeIMO.Excel.ExcelDateSystemConverter.Date1904OffsetDays = 1462 -> double
 const OfficeIMO.Excel.ExcelDocument.MaximumDefinedNameLength = 255 -> int
-const OfficeIMO.Excel.ExcelImageExportOptions.DefaultMaximumPageBreakImages = 1000 -> int
-const OfficeIMO.Excel.ExcelImageExportOptions.DefaultMaximumRenderedCells = 100000 -> int
-const OfficeIMO.Excel.ExcelImageExportOptions.DefaultMaximumTotalSourceImageBytes = 268435456 -> long
 const OfficeIMO.Excel.ExcelLoadOptions.DefaultMaxInputBytes = 536870912 -> long
 const OfficeIMO.Excel.ExcelReportBuilder.DefaultDataTableMaxCells = 5000000 -> long
 const OfficeIMO.Excel.ExcelSaveOptions.DefaultMaxInMemoryPackageBytes = 268435456 -> long
@@ -5543,51 +5500,24 @@ static OfficeIMO.Excel.ExcelImageExportOptionsFluent.ChartRendering(this OfficeI
 static OfficeIMO.Excel.ExcelImageExportOptionsFluent.ConditionalFormattingDate(this OfficeIMO.Excel.ExcelImageExportOptions! excelImageExportOptions, System.DateTime? value) -> OfficeIMO.Excel.ExcelImageExportOptions!
 static OfficeIMO.Excel.ExcelImageExportOptionsFluent.DefaultColumnWidth(this OfficeIMO.Excel.ExcelImageExportOptions! excelImageExportOptions, OfficeIMO.OfficeLength value) -> OfficeIMO.Excel.ExcelImageExportOptions!
 static OfficeIMO.Excel.ExcelImageExportOptionsFluent.DefaultRowHeight(this OfficeIMO.Excel.ExcelImageExportOptions! excelImageExportOptions, OfficeIMO.OfficeLength value) -> OfficeIMO.Excel.ExcelImageExportOptions!
-static OfficeIMO.Excel.ExcelImageExportOptionsFluent.FailOnLoss(this OfficeIMO.Excel.ExcelImageExportOptions! excelImageExportOptions, bool value = true) -> OfficeIMO.Excel.ExcelImageExportOptions!
 static OfficeIMO.Excel.ExcelImageExportOptionsFluent.FileConflictPolicy(this OfficeIMO.Excel.ExcelImageExportOptions! excelImageExportOptions, OfficeIMO.Drawing.OfficeImageExportFileConflictPolicy value) -> OfficeIMO.Excel.ExcelImageExportOptions!
 static OfficeIMO.Excel.ExcelImageExportOptionsFluent.Fonts(this OfficeIMO.Excel.ExcelImageExportOptions! excelImageExportOptions, OfficeIMO.Drawing.OfficeFontFaceCollection! value) -> OfficeIMO.Excel.ExcelImageExportOptions!
 static OfficeIMO.Excel.ExcelImageExportOptionsFluent.Fonts(this OfficeIMO.Excel.ExcelImageExportOptions! excelImageExportOptions, System.Action<OfficeIMO.Drawing.OfficeFontFaceCollection!>! configure) -> OfficeIMO.Excel.ExcelImageExportOptions!
 static OfficeIMO.Excel.ExcelImageExportOptionsFluent.Format(this OfficeIMO.Excel.ExcelImageExportOptions! excelImageExportOptions, OfficeIMO.Drawing.OfficeImageExportFormat value) -> OfficeIMO.Excel.ExcelImageExportOptions!
-static OfficeIMO.Excel.ExcelImageExportOptionsFluent.GridlineColor(this OfficeIMO.Excel.ExcelImageExportOptions! excelImageExportOptions, OfficeIMO.OfficeColor value) -> OfficeIMO.Excel.ExcelImageExportOptions!
 static OfficeIMO.Excel.ExcelImageExportOptionsFluent.HeaderFooterDateTime(this OfficeIMO.Excel.ExcelImageExportOptions! excelImageExportOptions, System.DateTime? value) -> OfficeIMO.Excel.ExcelImageExportOptions!
 static OfficeIMO.Excel.ExcelImageExportOptionsFluent.ImageCodec(this OfficeIMO.Excel.ExcelImageExportOptions! excelImageExportOptions, OfficeIMO.Drawing.IOfficeRasterImageCodec? value) -> OfficeIMO.Excel.ExcelImageExportOptions!
-static OfficeIMO.Excel.ExcelImageExportOptionsFluent.IncludeCharts(this OfficeIMO.Excel.ExcelImageExportOptions! excelImageExportOptions, bool value = true) -> OfficeIMO.Excel.ExcelImageExportOptions!
-static OfficeIMO.Excel.ExcelImageExportOptionsFluent.IncludeConditionalFormatting(this OfficeIMO.Excel.ExcelImageExportOptions! excelImageExportOptions, bool value = true) -> OfficeIMO.Excel.ExcelImageExportOptions!
-static OfficeIMO.Excel.ExcelImageExportOptionsFluent.IncludeDrawingObjects(this OfficeIMO.Excel.ExcelImageExportOptions! excelImageExportOptions, bool value = true) -> OfficeIMO.Excel.ExcelImageExportOptions!
-static OfficeIMO.Excel.ExcelImageExportOptionsFluent.IncludeHidden(this OfficeIMO.Excel.ExcelImageExportOptions! excelImageExportOptions, bool value = true) -> OfficeIMO.Excel.ExcelImageExportOptions!
-static OfficeIMO.Excel.ExcelImageExportOptionsFluent.IncludeHiddenSheets(this OfficeIMO.Excel.ExcelImageExportOptions! excelImageExportOptions, bool value = true) -> OfficeIMO.Excel.ExcelImageExportOptions!
-static OfficeIMO.Excel.ExcelImageExportOptionsFluent.IncludeImages(this OfficeIMO.Excel.ExcelImageExportOptions! excelImageExportOptions, bool value = true) -> OfficeIMO.Excel.ExcelImageExportOptions!
-static OfficeIMO.Excel.ExcelImageExportOptionsFluent.IncludeWorkbookPathInHeaderFooter(this OfficeIMO.Excel.ExcelImageExportOptions! excelImageExportOptions, bool value = true) -> OfficeIMO.Excel.ExcelImageExportOptions!
-static OfficeIMO.Excel.ExcelImageExportOptionsFluent.MaximumDegreeOfParallelism(this OfficeIMO.Excel.ExcelImageExportOptions! excelImageExportOptions, int value) -> OfficeIMO.Excel.ExcelImageExportOptions!
-static OfficeIMO.Excel.ExcelImageExportOptionsFluent.MaximumOutputCount(this OfficeIMO.Excel.ExcelImageExportOptions! excelImageExportOptions, int value) -> OfficeIMO.Excel.ExcelImageExportOptions!
-static OfficeIMO.Excel.ExcelImageExportOptionsFluent.MaximumOutputHeight(this OfficeIMO.Excel.ExcelImageExportOptions! excelImageExportOptions, int? value) -> OfficeIMO.Excel.ExcelImageExportOptions!
-static OfficeIMO.Excel.ExcelImageExportOptionsFluent.MaximumOutputWidth(this OfficeIMO.Excel.ExcelImageExportOptions! excelImageExportOptions, int? value) -> OfficeIMO.Excel.ExcelImageExportOptions!
-static OfficeIMO.Excel.ExcelImageExportOptionsFluent.MaximumPageBreakImages(this OfficeIMO.Excel.ExcelImageExportOptions! excelImageExportOptions, int value) -> OfficeIMO.Excel.ExcelImageExportOptions!
-static OfficeIMO.Excel.ExcelImageExportOptionsFluent.MaximumRasterPixels(this OfficeIMO.Excel.ExcelImageExportOptions! excelImageExportOptions, long value) -> OfficeIMO.Excel.ExcelImageExportOptions!
-static OfficeIMO.Excel.ExcelImageExportOptionsFluent.MaximumRenderedCells(this OfficeIMO.Excel.ExcelImageExportOptions! excelImageExportOptions, int value) -> OfficeIMO.Excel.ExcelImageExportOptions!
-static OfficeIMO.Excel.ExcelImageExportOptionsFluent.MaximumTotalEncodedBytes(this OfficeIMO.Excel.ExcelImageExportOptions! excelImageExportOptions, long value) -> OfficeIMO.Excel.ExcelImageExportOptions!
-static OfficeIMO.Excel.ExcelImageExportOptionsFluent.MaximumTotalRasterPixels(this OfficeIMO.Excel.ExcelImageExportOptions! excelImageExportOptions, long value) -> OfficeIMO.Excel.ExcelImageExportOptions!
-static OfficeIMO.Excel.ExcelImageExportOptionsFluent.MaximumTotalSourceImageBytes(this OfficeIMO.Excel.ExcelImageExportOptions! excelImageExportOptions, long value) -> OfficeIMO.Excel.ExcelImageExportOptions!
 static OfficeIMO.Excel.ExcelImageExportOptionsFluent.PageSelector(this OfficeIMO.Excel.ExcelImageExportOptions! excelImageExportOptions, OfficeIMO.OfficePageSelector? value) -> OfficeIMO.Excel.ExcelImageExportOptions!
 static OfficeIMO.Excel.ExcelImageExportOptionsFluent.Policy(this OfficeIMO.Excel.ExcelImageExportOptions! excelImageExportOptions, OfficeIMO.Drawing.OfficeImageExportPolicy! value) -> OfficeIMO.Excel.ExcelImageExportOptions!
 static OfficeIMO.Excel.ExcelImageExportOptionsFluent.Policy(this OfficeIMO.Excel.ExcelImageExportOptions! excelImageExportOptions, System.Action<OfficeIMO.Drawing.OfficeImageExportPolicy!>! configure) -> OfficeIMO.Excel.ExcelImageExportOptions!
-static OfficeIMO.Excel.ExcelImageExportOptionsFluent.Progress(this OfficeIMO.Excel.ExcelImageExportOptions! excelImageExportOptions, System.IProgress<OfficeIMO.Drawing.OfficeImageExportProgress!>? value) -> OfficeIMO.Excel.ExcelImageExportOptions!
 static OfficeIMO.Excel.ExcelImageExportOptionsFluent.Range(this OfficeIMO.Excel.ExcelImageExportOptions! excelImageExportOptions, string? value) -> OfficeIMO.Excel.ExcelImageExportOptions!
 static OfficeIMO.Excel.ExcelImageExportOptionsFluent.RasterEncoding(this OfficeIMO.Excel.ExcelImageExportOptions! excelImageExportOptions, OfficeIMO.Drawing.OfficeRasterEncodingOptions! value) -> OfficeIMO.Excel.ExcelImageExportOptions!
 static OfficeIMO.Excel.ExcelImageExportOptionsFluent.RasterEncoding(this OfficeIMO.Excel.ExcelImageExportOptions! excelImageExportOptions, System.Action<OfficeIMO.Drawing.OfficeRasterEncodingOptions!>! configure) -> OfficeIMO.Excel.ExcelImageExportOptions!
 static OfficeIMO.Excel.ExcelImageExportOptionsFluent.RasterOverflowBehavior(this OfficeIMO.Excel.ExcelImageExportOptions! excelImageExportOptions, OfficeIMO.Drawing.OfficeRasterOverflowBehavior value) -> OfficeIMO.Excel.ExcelImageExportOptions!
 static OfficeIMO.Excel.ExcelImageExportOptionsFluent.RenderTimeout(this OfficeIMO.Excel.ExcelImageExportOptions! excelImageExportOptions, System.TimeSpan value) -> OfficeIMO.Excel.ExcelImageExportOptions!
 static OfficeIMO.Excel.ExcelImageExportOptionsFluent.Scale(this OfficeIMO.Excel.ExcelImageExportOptions! excelImageExportOptions, double value) -> OfficeIMO.Excel.ExcelImageExportOptions!
-static OfficeIMO.Excel.ExcelImageExportOptionsFluent.SheetNames(this OfficeIMO.Excel.ExcelImageExportOptions! excelImageExportOptions, System.Collections.Generic.IReadOnlyList<string!>? value) -> OfficeIMO.Excel.ExcelImageExportOptions!
-static OfficeIMO.Excel.ExcelImageExportOptionsFluent.ShowCommentBodies(this OfficeIMO.Excel.ExcelImageExportOptions! excelImageExportOptions, bool value = true) -> OfficeIMO.Excel.ExcelImageExportOptions!
-static OfficeIMO.Excel.ExcelImageExportOptionsFluent.ShowGridlines(this OfficeIMO.Excel.ExcelImageExportOptions! excelImageExportOptions, bool value = true) -> OfficeIMO.Excel.ExcelImageExportOptions!
-static OfficeIMO.Excel.ExcelImageExportOptionsFluent.ShowHyperlinkHints(this OfficeIMO.Excel.ExcelImageExportOptions! excelImageExportOptions, bool value = true) -> OfficeIMO.Excel.ExcelImageExportOptions!
-static OfficeIMO.Excel.ExcelImageExportOptionsFluent.SplitByManualPageBreaks(this OfficeIMO.Excel.ExcelImageExportOptions! excelImageExportOptions, bool value = true) -> OfficeIMO.Excel.ExcelImageExportOptions!
 static OfficeIMO.Excel.ExcelImageExportOptionsFluent.SvgTextAsPaths(this OfficeIMO.Excel.ExcelImageExportOptions! excelImageExportOptions, bool value = true) -> OfficeIMO.Excel.ExcelImageExportOptions!
-static OfficeIMO.Excel.ExcelImageExportOptionsFluent.TargetDpi(this OfficeIMO.Excel.ExcelImageExportOptions! excelImageExportOptions, double? value) -> OfficeIMO.Excel.ExcelImageExportOptions!
 static OfficeIMO.Excel.ExcelImageExportOptionsFluent.TextShapingLanguage(this OfficeIMO.Excel.ExcelImageExportOptions! excelImageExportOptions, string? value) -> OfficeIMO.Excel.ExcelImageExportOptions!
 static OfficeIMO.Excel.ExcelImageExportOptionsFluent.TextShapingProvider(this OfficeIMO.Excel.ExcelImageExportOptions! excelImageExportOptions, OfficeIMO.Drawing.IOfficeTextShapingProvider? value) -> OfficeIMO.Excel.ExcelImageExportOptions!
-static OfficeIMO.Excel.ExcelImageExportOptionsFluent.UsePrintArea(this OfficeIMO.Excel.ExcelImageExportOptions! excelImageExportOptions, bool value = true) -> OfficeIMO.Excel.ExcelImageExportOptions!
 static OfficeIMO.Excel.ExcelImageFluent.AltText(this OfficeIMO.Excel.ExcelImage! excelImage, string! description, string? title = null) -> OfficeIMO.Excel.ExcelImage!
 static OfficeIMO.Excel.ExcelImageFluent.CropRatio(this OfficeIMO.Excel.ExcelImage! excelImage, double left, double top, double right, double bottom) -> OfficeIMO.Excel.ExcelImage!
 static OfficeIMO.Excel.ExcelImageFluent.Description(this OfficeIMO.Excel.ExcelImage! excelImage, string! value) -> OfficeIMO.Excel.ExcelImage!
