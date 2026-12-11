@@ -1,6 +1,6 @@
 ---
 title: "Upgrading OfficeIMO and PSWriteOffice"
-description: "Pick the version you use now to see every later change in order, by package and kind, with the API to use instead."
+description: "Upgrade OfficeIMO and PSWriteOffice: pick the version you use now to see every later breaking change in order, with the API to use instead."
 layout: upgrading
 slug: upgrading
 meta.social_card_badge: "Upgrade guide"
