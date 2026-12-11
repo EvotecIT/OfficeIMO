@@ -7,6 +7,7 @@ public sealed partial class OpenDocumentOdgLineLabelTests {
     [Theory]
     [InlineData("horizontal", false)]
     [InlineData("horizontal", true)]
+    [InlineData("margin", false)]
     [InlineData("vertical", false)]
     [InlineData("vertical", true)]
     [InlineData("diagonal", false)]
@@ -25,6 +26,7 @@ public sealed partial class OpenDocumentOdgLineLabelTests {
         if (route == "bent") shape.ConnectorRoute(new[] { OfficePathCommand.MoveTo(start), OfficePathCommand.LineTo(100, 240),
             OfficePathCommand.LineTo(180, 240), OfficePathCommand.LineTo(end) });
         shape.Name = "Caption"; AddLabel(document, shape);
+        if (route == "margin") shape.Paragraphs[0].MarginLeft = OdfLength.Points(90);
         shape.Paragraphs[0].Text = "Alpha Beta Gamma Delta Epsilon Zeta Eta Theta Iota Kappa Lambda Mu";
         Graphic(document, shape).SetProperty(OdfNamespaces.Style + "graphic-properties", OdfNamespaces.Fo + "wrap-option", "wrap");
         if (route == "vertical") {
@@ -36,7 +38,7 @@ public sealed partial class OpenDocumentOdgLineLabelTests {
             var result = read.Pages[0].ToDrawing();
             var frame = Assert.Single(Frames(result.Value));
             Assert.Equal("Alpha Beta Gamma Delta Epsilon Zeta Eta Theta Iota Kappa Lambda Mu\nSecond line", frame.Text.PlainText);
-            bool degenerate = !line && route == "vertical";
+            bool degenerate = route == "margin" || (!line && route == "vertical");
             Assert.Equal(!degenerate, frame.Text.WrapText);
             Assert.Contains(result.Report.Mappings, m => m.Feature == "shape:Caption:text:label-wrapping" &&
                 m.Status == (degenerate ? OdfConversionMappingStatus.Unsupported : OdfConversionMappingStatus.Approximated));
