@@ -1,0 +1,12 @@
+{
+  "$schema": "../changes.schema.json",
+  "kind": "performance",
+  "packages": [
+    "OfficeIMO.Word",
+    "OfficeIMO.Excel",
+    "OfficeIMO.Reader.Core",
+    "OfficeIMO.Reader.Excel",
+    "OfficeIMO.Csv"
+  ],
+  "description": "`AddTable` from objects or typed records no longer rebuilds the row list for every cell. Reading spreadsheets allocates about a quarter less because chunk hashes stream their input and the inspection keeps only annotated and table cells, and CSV text is written into one presized buffer."
+}

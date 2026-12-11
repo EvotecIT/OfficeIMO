@@ -1,16 +1,16 @@
 {
  "release": "3.6.2",
- "current": "master f4f52a13fe (4.0.0)",
+ "current": "perf/close-3.6.2-gaps efcf9a092b (4.0.0, on master f4f52a13fe)",
  "benchmarks": [
   {
    "area": "Conversion",
    "scenario": "Conversion.HtmlToMarkdown",
    "release": {
-    "meanMs": 6.3612,
+    "meanMs": 6.3367,
     "allocatedMB": 8.963
    },
    "current": {
-    "meanMs": 5.2337,
+    "meanMs": 5.162,
     "allocatedMB": 6.691
    }
   },
@@ -18,23 +18,23 @@
    "area": "Conversion",
    "scenario": "Conversion.HtmlToWord",
    "release": {
-    "meanMs": 340.7343,
-    "allocatedMB": 640.283
+    "meanMs": 380.5994,
+    "allocatedMB": 640.315
    },
    "current": {
-    "meanMs": 61.1294,
-    "allocatedMB": 88.041
+    "meanMs": 60.5649,
+    "allocatedMB": 88.042
    }
   },
   {
    "area": "Conversion",
    "scenario": "Conversion.MarkdownToHtml",
    "release": {
-    "meanMs": 2.6112,
+    "meanMs": 2.6115,
     "allocatedMB": 4.73
    },
    "current": {
-    "meanMs": 1.9415,
+    "meanMs": 1.9318,
     "allocatedMB": 3.9
    }
   },
@@ -42,23 +42,23 @@
    "area": "Conversion",
    "scenario": "Conversion.MarkdownToWord",
    "release": {
-    "meanMs": 65.5666,
+    "meanMs": 75.6492,
     "allocatedMB": 53.881
    },
    "current": {
-    "meanMs": 21.8811,
-    "allocatedMB": 26.364
+    "meanMs": 21.9322,
+    "allocatedMB": 26.365
    }
   },
   {
    "area": "Conversion",
    "scenario": "Conversion.WordToHtml",
    "release": {
-    "meanMs": 22.7332,
-    "allocatedMB": 34.073
+    "meanMs": 25.7088,
+    "allocatedMB": 34.076
    },
    "current": {
-    "meanMs": 9.1323,
+    "meanMs": 9.1621,
     "allocatedMB": 14.066
    }
   },
@@ -66,95 +66,95 @@
    "area": "Conversion",
    "scenario": "Conversion.WordToMarkdown",
    "release": {
-    "meanMs": 12.3454,
-    "allocatedMB": 19.211
+    "meanMs": 14.1971,
+    "allocatedMB": 19.209
    },
    "current": {
-    "meanMs": 6.6956,
-    "allocatedMB": 15.2
+    "meanMs": 6.6923,
+    "allocatedMB": 15.199
    }
   },
   {
    "area": "Conversion",
    "scenario": "Conversion.WordToPdf",
    "release": {
-    "meanMs": 81.6736,
-    "allocatedMB": 150.157
+    "meanMs": 82.1636,
+    "allocatedMB": 150.126
    },
    "current": {
-    "meanMs": 61.3087,
-    "allocatedMB": 93.036
+    "meanMs": 60.0081,
+    "allocatedMB": 93.016
    }
   },
   {
    "area": "Conversion",
    "scenario": "ConversionLarge.ExcelToPdf",
    "release": {
-    "meanMs": 1158.8403,
-    "allocatedMB": 1270.973
+    "meanMs": 1164.1871,
+    "allocatedMB": 1271.121
    },
    "current": {
-    "meanMs": 823.9199,
-    "allocatedMB": 913.928
+    "meanMs": 817.6077,
+    "allocatedMB": 912.834
    }
   },
   {
    "area": "Conversion",
    "scenario": "ConversionLarge.WordLargeToPdf",
    "release": {
-    "meanMs": 6028.9037,
-    "allocatedMB": 5591.934
+    "meanMs": 5937.3876,
+    "allocatedMB": 5592.422
    },
    "current": {
-    "meanMs": 2984.8418,
-    "allocatedMB": 3601.196
+    "meanMs": 2980.0497,
+    "allocatedMB": 3599.849
    }
   },
   {
    "area": "Csv",
    "scenario": "Csv.Parse100k",
    "release": {
-    "meanMs": 48.062,
-    "allocatedMB": 59.78
+    "meanMs": 48.3521,
+    "allocatedMB": 59.781
    },
    "current": {
-    "meanMs": 48.0519,
-    "allocatedMB": 59.78
+    "meanMs": 48.0589,
+    "allocatedMB": 59.781
    }
   },
   {
    "area": "Csv",
    "scenario": "Csv.Write100k",
    "release": {
-    "meanMs": 41.0947,
+    "meanMs": 41.3196,
     "allocatedMB": 60.204
    },
    "current": {
-    "meanMs": 43.0238,
-    "allocatedMB": 60.595
+    "meanMs": 34.8222,
+    "allocatedMB": 60.549
    }
   },
   {
    "area": "Excel",
    "scenario": "Excel.OpenAndReadAll100k",
    "release": {
-    "meanMs": 67.6968,
-    "allocatedMB": 37.001
+    "meanMs": 67.9657,
+    "allocatedMB": 37.137
    },
    "current": {
-    "meanMs": 41.567,
-    "allocatedMB": 31.985
+    "meanMs": 42.9405,
+    "allocatedMB": 32.121
    }
   },
   {
    "area": "Excel",
    "scenario": "Excel.OpenEditSave100k",
    "release": {
-    "meanMs": 2013.7256,
-    "allocatedMB": 909.56
+    "meanMs": 2005.0197,
+    "allocatedMB": 909.561
    },
    "current": {
-    "meanMs": 128.3551,
+    "meanMs": 128.6175,
     "allocatedMB": 26.051
    }
   },
@@ -162,11 +162,11 @@
    "area": "Excel",
    "scenario": "Excel.Write100k",
    "release": {
-    "meanMs": 71.704,
-    "allocatedMB": 53.517
+    "meanMs": 60.5395,
+    "allocatedMB": 53.512
    },
    "current": {
-    "meanMs": 45.7646,
+    "meanMs": 45.1317,
     "allocatedMB": 41.537
    }
   },
@@ -174,35 +174,35 @@
    "area": "Pdf",
    "scenario": "Pdf.ExtractMarkdown",
    "release": {
-    "meanMs": 111.4205,
-    "allocatedMB": 91.781
+    "meanMs": 111.9337,
+    "allocatedMB": 91.869
    },
    "current": {
-    "meanMs": 56.1955,
-    "allocatedMB": 46.315
+    "meanMs": 56.2104,
+    "allocatedMB": 46.333
    }
   },
   {
    "area": "Pdf",
    "scenario": "Pdf.ExtractTables",
    "release": {
-    "meanMs": 21.4738,
-    "allocatedMB": 28.049
+    "meanMs": 21.3238,
+    "allocatedMB": 28.048
    },
    "current": {
-    "meanMs": 9.3252,
-    "allocatedMB": 16.298
+    "meanMs": 9.2831,
+    "allocatedMB": 16.317
    }
   },
   {
    "area": "Pdf",
    "scenario": "Pdf.ExtractText",
    "release": {
-    "meanMs": 9.7816,
+    "meanMs": 9.8191,
     "allocatedMB": 8.025
    },
    "current": {
-    "meanMs": 2.6426,
+    "meanMs": 2.6432,
     "allocatedMB": 5.589
    }
   },
@@ -210,11 +210,11 @@
    "area": "Pdf",
    "scenario": "Pdf.Generate",
    "release": {
-    "meanMs": 45.7511,
-    "allocatedMB": 61.207
+    "meanMs": 49.2454,
+    "allocatedMB": 61.202
    },
    "current": {
-    "meanMs": 22.5743,
+    "meanMs": 22.6162,
     "allocatedMB": 25.19
    }
   },
@@ -222,59 +222,59 @@
    "area": "Pdf",
    "scenario": "Pdf.MergeFive",
    "release": {
-    "meanMs": 3.2129,
-    "allocatedMB": 3.7
+    "meanMs": 3.2116,
+    "allocatedMB": 3.703
    },
    "current": {
-    "meanMs": 3.4203,
-    "allocatedMB": 3.36
+    "meanMs": 3.4248,
+    "allocatedMB": 3.359
    }
   },
   {
    "area": "Pdf",
    "scenario": "Pdf.MergeTwo",
    "release": {
-    "meanMs": 1.3312,
+    "meanMs": 1.325,
     "allocatedMB": 1.5
    },
    "current": {
-    "meanMs": 1.2496,
-    "allocatedMB": 1.36
+    "meanMs": 1.2454,
+    "allocatedMB": 1.363
    }
   },
   {
    "area": "Pdf",
    "scenario": "PdfLarge.ExtractTextLarge",
    "release": {
-    "meanMs": 98.2484,
+    "meanMs": 98.2494,
     "allocatedMB": 79.287
    },
    "current": {
-    "meanMs": 24.9599,
-    "allocatedMB": 55.373
+    "meanMs": 24.6872,
+    "allocatedMB": 55.37
    }
   },
   {
    "area": "Pdf",
    "scenario": "PdfLarge.GenerateLarge",
    "release": {
-    "meanMs": 453.5198,
-    "allocatedMB": 630.926
+    "meanMs": 452.1437,
+    "allocatedMB": 630.59
    },
    "current": {
-    "meanMs": 244.2513,
-    "allocatedMB": 255.354
+    "meanMs": 245.5119,
+    "allocatedMB": 254.805
    }
   },
   {
    "area": "PowerPoint",
    "scenario": "PowerPoint.CreateDeck",
    "release": {
-    "meanMs": 13.5973,
+    "meanMs": 13.7292,
     "allocatedMB": 15.066
    },
    "current": {
-    "meanMs": 3.0104,
+    "meanMs": 2.982,
     "allocatedMB": 5.459
    }
   },
@@ -282,11 +282,11 @@
    "area": "PowerPoint",
    "scenario": "PowerPoint.OpenAndReadAll",
    "release": {
-    "meanMs": 10.2753,
+    "meanMs": 10.3567,
     "allocatedMB": 11.169
    },
    "current": {
-    "meanMs": 2.2354,
+    "meanMs": 2.239,
     "allocatedMB": 3.585
    }
   },
@@ -294,11 +294,11 @@
    "area": "PowerPoint",
    "scenario": "PowerPoint.OpenEditSave",
    "release": {
-    "meanMs": 12.4981,
+    "meanMs": 12.5821,
     "allocatedMB": 11.213
    },
    "current": {
-    "meanMs": 2.0297,
+    "meanMs": 2.033,
     "allocatedMB": 3.123
    }
   },
@@ -306,11 +306,11 @@
    "area": "PowerPoint",
    "scenario": "PowerPoint.ReplaceText",
    "release": {
-    "meanMs": 13.7796,
+    "meanMs": 13.8547,
     "allocatedMB": 13.767
    },
    "current": {
-    "meanMs": 2.2373,
+    "meanMs": 2.2404,
     "allocatedMB": 3.327
    }
   },
@@ -318,11 +318,11 @@
    "area": "PowerPoint",
    "scenario": "PowerPointLarge.CreateLargeDeck",
    "release": {
-    "meanMs": 174.62,
-    "allocatedMB": 152.251
+    "meanMs": 176.4735,
+    "allocatedMB": 152.037
    },
    "current": {
-    "meanMs": 69.9851,
+    "meanMs": 71.0961,
     "allocatedMB": 115.097
    }
   },
@@ -330,83 +330,95 @@
    "area": "PowerPoint",
    "scenario": "PowerPointLarge.OpenAndReadAllLarge",
    "release": {
-    "meanMs": 124.5694,
+    "meanMs": 124.1559,
     "allocatedMB": 104.123
    },
    "current": {
-    "meanMs": 24.3728,
-    "allocatedMB": 35.436
+    "meanMs": 25.5045,
+    "allocatedMB": 35.437
    }
   },
   {
    "area": "Reader",
    "scenario": "Reader.ReadExcel",
    "release": {
-    "meanMs": 278.8553,
-    "allocatedMB": 191.142
+    "meanMs": 280.8442,
+    "allocatedMB": 191.141
    },
    "current": {
-    "meanMs": 131.9912,
-    "allocatedMB": 214.179
+    "meanMs": 96.8807,
+    "allocatedMB": 155.739
    }
   },
   {
    "area": "Reader",
    "scenario": "Reader.ReadPdf",
    "release": {
-    "meanMs": 127.0474,
-    "allocatedMB": 116.7
+    "meanMs": 127.6057,
+    "allocatedMB": 116.693
    },
    "current": {
-    "meanMs": 68.4227,
-    "allocatedMB": 70.936
+    "meanMs": 68.4879,
+    "allocatedMB": 66.558
    }
   },
   {
    "area": "Reader",
    "scenario": "Reader.ReadPowerPoint",
    "release": {
-    "meanMs": 16.5219,
-    "allocatedMB": 20.362
+    "meanMs": 16.0283,
+    "allocatedMB": 20.329
    },
    "current": {
-    "meanMs": 5.439,
-    "allocatedMB": 8.83
+    "meanMs": 5.4611,
+    "allocatedMB": 8.413
    }
   },
   {
    "area": "Reader",
    "scenario": "Reader.ReadWord",
    "release": {
-    "meanMs": 13.8403,
-    "allocatedMB": 23.41
+    "meanMs": 14.0128,
+    "allocatedMB": 23.349
    },
    "current": {
-    "meanMs": 5.5459,
-    "allocatedMB": 11.92
+    "meanMs": 5.2307,
+    "allocatedMB": 10.559
    }
   },
   {
    "area": "Word",
    "scenario": "Word.CreateImages",
    "release": {
-    "meanMs": 9.7285,
-    "allocatedMB": 8.164
+    "meanMs": 9.8196,
+    "allocatedMB": 8.165
    },
    "current": {
-    "meanMs": 7.2698,
-    "allocatedMB": 7.996
+    "meanMs": 7.1054,
+    "allocatedMB": 7.997
+   }
+  },
+  {
+   "area": "Word",
+   "scenario": "Word.CreateObjectTables",
+   "release": {
+    "meanMs": 100.9166,
+    "allocatedMB": 75.992
+   },
+   "current": {
+    "meanMs": 18.1016,
+    "allocatedMB": 16.08
    }
   },
   {
    "area": "Word",
    "scenario": "Word.CreateReport",
    "release": {
-    "meanMs": 4.4321,
+    "meanMs": 4.3832,
     "allocatedMB": 4.949
    },
    "current": {
-    "meanMs": 2.0046,
+    "meanMs": 1.9221,
     "allocatedMB": 2.182
    }
   },
@@ -414,11 +426,11 @@
    "area": "Word",
    "scenario": "Word.CreateTables",
    "release": {
-    "meanMs": 60.6874,
-    "allocatedMB": 47.784
+    "meanMs": 71.9198,
+    "allocatedMB": 56.573
    },
    "current": {
-    "meanMs": 29.5112,
+    "meanMs": 27.6155,
     "allocatedMB": 25.453
    }
   },
@@ -426,11 +438,11 @@
    "area": "Word",
    "scenario": "Word.FillTemplate",
    "release": {
-    "meanMs": 1.3768,
+    "meanMs": 1.3925,
     "allocatedMB": 2.294
    },
    "current": {
-    "meanMs": 0.5638,
+    "meanMs": 0.5425,
     "allocatedMB": 0.693
    }
   },
@@ -438,23 +450,23 @@
    "area": "Word",
    "scenario": "Word.FindAndReplace",
    "release": {
-    "meanMs": 4.3656,
-    "allocatedMB": 3.299
+    "meanMs": 4.3277,
+    "allocatedMB": 3.297
    },
    "current": {
-    "meanMs": 1.1449,
-    "allocatedMB": 1.188
+    "meanMs": 1.1165,
+    "allocatedMB": 1.186
    }
   },
   {
    "area": "Word",
    "scenario": "Word.MailMerge",
    "release": {
-    "meanMs": 0.6696,
+    "meanMs": 0.6721,
     "allocatedMB": 1.044
    },
    "current": {
-    "meanMs": 0.335,
+    "meanMs": 0.3366,
     "allocatedMB": 0.72
    }
   },
@@ -462,35 +474,35 @@
    "area": "Word",
    "scenario": "Word.OpenAndReadAll",
    "release": {
-    "meanMs": 3.25,
-    "allocatedMB": 3.424
+    "meanMs": 3.2552,
+    "allocatedMB": 3.423
    },
    "current": {
-    "meanMs": 1.285,
-    "allocatedMB": 1.538
+    "meanMs": 1.2767,
+    "allocatedMB": 1.537
    }
   },
   {
    "area": "Word",
    "scenario": "Word.OpenEditSave",
    "release": {
-    "meanMs": 3.8388,
-    "allocatedMB": 2.702
+    "meanMs": 3.8341,
+    "allocatedMB": 2.7
    },
    "current": {
-    "meanMs": 1.0592,
-    "allocatedMB": 0.757
+    "meanMs": 1.0221,
+    "allocatedMB": 0.755
    }
   },
   {
    "area": "Word",
    "scenario": "WordLarge.CreateLarge",
    "release": {
-    "meanMs": 385.9555,
-    "allocatedMB": 1035.087
+    "meanMs": 386.7994,
+    "allocatedMB": 1035.088
    },
    "current": {
-    "meanMs": 30.6898,
+    "meanMs": 31.4809,
     "allocatedMB": 24.432
    }
   },
@@ -498,11 +510,11 @@
    "area": "Word",
    "scenario": "WordLarge.OpenAndReadAllLarge",
    "release": {
-    "meanMs": 120.8664,
-    "allocatedMB": 71.929
+    "meanMs": 123.6144,
+    "allocatedMB": 71.93
    },
    "current": {
-    "meanMs": 39.8393,
+    "meanMs": 39.5735,
     "allocatedMB": 50.48
    }
   }
@@ -529,16 +541,18 @@
   {
    "scenario": "Excel.Write100k",
    "release": [
-    187.7,
-    211.5,
-    187.8,
-    186.7
+    185,
+    204,
+    185,
+    204,
+    185
    ],
    "current": [
-    208.5,
-    208.4,
-    208.6,
-    208.6
+    206,
+    206,
+    206,
+    206,
+    206
    ]
   },
   {
@@ -580,16 +594,18 @@
   {
    "scenario": "PdfLarge.GenerateLarge",
    "release": [
-    172.7,
-    169.8,
-    164.5,
-    166.8
+    169,
+    170,
+    161,
+    169,
+    163
    ],
    "current": [
-    182.1,
-    180.2,
-    179.5,
-    181.2
+    178,
+    177,
+    182,
+    177,
+    178
    ]
   },
   {
