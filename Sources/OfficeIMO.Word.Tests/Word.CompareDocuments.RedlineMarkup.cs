@@ -9,6 +9,31 @@ using Xunit;
 namespace OfficeIMO.Tests {
     public partial class Word {
         [Fact]
+        public void CompareStructureRedlineMarksOnlyThePartOfAWordAfterAnUnderscoreThatChanged() {
+            string sourcePath = Path.Combine(_directoryWithFiles, "compare_redline_underscore_source.docx");
+            using (WordDocument document = WordDocument.Create(sourcePath)) {
+                document.AddParagraph("file_137.docx");
+                document.Save();
+            }
+
+            string targetPath = Path.Combine(_directoryWithFiles, "compare_redline_underscore_target.docx");
+            using (WordDocument document = WordDocument.Create(targetPath)) {
+                document.AddParagraph("file_138.docx");
+                document.Save();
+            }
+
+            string outputPath = Path.Combine(_directoryWithFiles, "compare_redline_underscore_output.docx");
+            WordDocumentComparer.Compare(sourcePath, targetPath, outputPath, new WordComparisonOptions { RevisionAuthor = "OfficeIMO Tests" });
+            AssertValidRedline(outputPath);
+
+            // Word's compare treats an underscore as a separator, so only the number changes.
+            using var redline = WordprocessingDocument.Open(outputPath, false);
+            Paragraph paragraph = redline.MainDocumentPart!.Document!.Body!.Elements<Paragraph>().First();
+            Assert.Equal("137", string.Concat(paragraph.Descendants<DeletedText>().Select(text => text.Text)));
+            Assert.Equal("138", string.Concat(paragraph.Descendants<InsertedRun>().Select(run => run.InnerText)));
+        }
+
+        [Fact]
         public void CompareStructureRedlineShowsReplacementInsertedTextBeforeDeletedText() {
             string sourcePath = Path.Combine(_directoryWithFiles, "compare_redline_replacement_order_source.docx");
             using (WordDocument document = WordDocument.Create(sourcePath)) {

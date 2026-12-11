@@ -75,8 +75,18 @@ Edit the source, then regenerate. Never hand-edit the output.
 ## Documentation
 
 - READMEs (root and per package) are user-facing: what it does, how to install
-  it (latest NuGet version), its public API. `MIGRATION.md` holds actionable
-  upgrade changes only; release history lives in GitHub Releases.
+  it (latest NuGet version), its public API. `MIGRATION.md` is a short index
+  into `Docs/Migration/`; no other changelog or release-history files.
+- Release notes are data (`Build/Changes/README.md`). Every PR with a
+  user-visible change adds `Build/Changes/unreleased/<short-name>.json`. A
+  breaking change also adds an entry to `Build/ApiMap/<major.minor>/<area>.json`
+  and lists it under `breaking`, then regenerates the upgrade guide with
+  `./Build/ApiMap/New-MigrationGuide.ps1 -Version <major.minor>`. Check with
+  `./Build/Changes/Update-Changelog.ps1` and
+  `./Build/Changes/Test-PullRequestChanges.ps1 -Base origin/master`. Changing
+  `PublicAPI.*.txt` without a change file fails CI; internal-only API changes
+  take the `no-changelog` label. Never hand-edit `Docs/Migration/`, the
+  changelog pages or GitHub release notes; the release folds `unreleased/`.
 - `Docs/ROADMAP.md` is the single product backlog, open work only. Don't create
   other backlogs or gap plans; remove delivered items once their contract is in
   the owning package or support matrix.
