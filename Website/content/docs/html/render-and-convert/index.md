@@ -96,7 +96,7 @@ var options = new HtmlRenderOptions {
     Mode = HtmlRenderMode.Paged,
     PageSize = OfficePageSizes.A4,
     Format = OfficeImageExportFormat.Webp,
-    MaxPageCount = 20
+    MaxPages = 20
 };
 
 OfficeConversionReport report = source.SaveAsImages("report-pages", options);
@@ -118,7 +118,7 @@ officeimo html render report.html --profile print-paged --pages all --output rep
 
 ## Stop when the render would lose content
 
-By default unsupported CSS is approximated and reported. With `FailOnLoss`, a diagnosed simplification throws instead of producing an image.
+By default unsupported CSS is approximated and reported. With `LossPolicy = OfficeLossPolicy.Fail`, a diagnosed simplification throws instead of producing an image.
 
 ### C#
 
@@ -132,7 +132,7 @@ HtmlConversionDocument source = HtmlConversionDocument.Parse("<h1>Status</h1>");
 
 var options = new HtmlRenderOptions {
     ViewportWidth = 720,
-    FidelityPolicy = HtmlRenderFidelityPolicy.FailOnLoss,
+    LossPolicy = OfficeLossPolicy.Fail,
     Format = OfficeImageExportFormat.Png
 };
 

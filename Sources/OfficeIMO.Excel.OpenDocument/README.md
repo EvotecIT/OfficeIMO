@@ -56,7 +56,7 @@ using OfficeIMO.Excel;
 using OfficeIMO.Excel.OpenDocument;
 
 using var source = OdsDocument.Load("input.ods");
-var options = new ExcelImageExportOptions { Format = OfficeImageExportFormat.Png, TargetDpi = 144 };
+var options = new ExcelImageExportOptions { Format = OfficeImageExportFormat.Png, Scale = 1.5 };
 IReadOnlyList<OfficeImageExportResult> images = source.ToImages(options);
 OfficeConversionReport saved = await source.SaveAsImagesAsync("pages", options);
 ```

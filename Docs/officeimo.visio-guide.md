@@ -36,7 +36,9 @@ foreach (var finding in imported.Report.Findings) {
 
 // After accepting the reported import losses:
 imported.Value.Save("floorplan.vsdx");
-string svg = imported.Value.Pages[0].ToSvg();
+byte[] svg = imported.Value.Pages[0].ToImage(new VisioImageExportOptions {
+    Format = OfficeImageExportFormat.Svg
+}).Bytes;
 ```
 
 The path overload infers the family from its extension. For caller-owned streams,
@@ -268,7 +270,7 @@ SVG and raster export apply `PageScale / DrawingScale` after converting both sca
 
 Native PageSheet distance caches use [Visio's internal inch units](https://learn.microsoft.com/en-us/office/vba/api/visio.cell.resultiu), while `U` supplies a display hint. Page dimensions, margins, grid and routing distances follow this contract in XML and Open XML. Untouched valid length cells retain their native caches, formulas and metadata; changing a modeled value or its display unit replaces the affected cell. See the [upgrade guidance](../MIGRATION.md#visio-native-page-lengths) for older OfficeIMO files with metric values in these caches.
 
-`VisioSvgSaveOptions.PixelsPerInch` and `VisioImageExportOptions.TargetDpi` describe physical page inches. The shared `ToImage` API uses physical dimensions for target sizes, result metadata and raster pixel budgets. For example, a 1728-by-1152-inch drawing with `PageScale = 0.25 in` and `DrawingScale = 12 in` occupies a 36-by-24-inch page; at 48 pixels per inch its SVG and PNG are 1728 by 1152 pixels.
+`VisioImageExportOptions.Scale` describes physical page inches, with `Scale = 1` at 96 pixels per inch. The shared `ToImage` API uses physical dimensions for target sizes, result metadata and raster pixel budgets. For example, a 1728-by-1152-inch drawing with `PageScale = 0.25 in` and `DrawingScale = 12 in` occupies a 36-by-24-inch page; at 48 pixels per inch its SVG and PNG are 1728 by 1152 pixels.
 
 The scale and physical-metric rules follow Microsoft's [drawing-scale contract](https://learn.microsoft.com/en-us/openspecs/sharepoint_protocols/ms-vsdx/1a60ffcb-969c-48f1-aa02-ff2228718043), [text-margin contract](https://learn.microsoft.com/en-us/office/client-developer/visio/leftmargin-cell-text-block-format-section) and [paragraph-indent contract](https://learn.microsoft.com/en-us/office/client-developer/visio/indleft-cell-paragraph-section). Controlled reduced, enlarged, mixed-unit and 1:1 drawings cover SVG/raster projection; the PRONOM template supplies independent scaled input. Exact typography and native Microsoft Visio rendering remain unqualified.
 
@@ -308,20 +310,22 @@ The AngularJS and NxBRE producer fixtures qualify page layer rows, values and me
 
 ### Layer selection in previews
 
-SVG and raster previews use `VisioLayerRenderMode.Visible` by default. Set `LayerMode` on `VisioSvgSaveOptions` or `VisioImageExportOptions`:
+SVG and raster previews use `VisioLayerRenderMode.Visible` by default. Set `LayerMode` on `VisioImageExportOptions`:
 
 ```csharp
 using OfficeIMO;
 using OfficeIMO.Drawing;
 using OfficeIMO.Visio;
-string screenPreview = page.ToSvg();
+OfficeImageExportResult screenPreview = page.ToImage(new VisioImageExportOptions {
+    Format = OfficeImageExportFormat.Svg
+});
 OfficeImageExportResult printPreview = page.ToImage(new VisioImageExportOptions {
     LayerMode = VisioLayerRenderMode.Printable
 });
 var imageOptions1 = new VisioImageExportOptions();
 imageOptions1.LayerMode = VisioLayerRenderMode.All;
 imageOptions1.Format = OfficeImageExportFormat.Svg;
-OfficeImageExportResult allLayers = page.ToImage(OfficeImageExportFormat.Svg, imageOptions1);
+OfficeImageExportResult allLayers = page.ToImage(imageOptions1);
 ```
 
 | Mode | Layer flag used |
@@ -332,7 +336,7 @@ OfficeImageExportResult allLayers = page.ToImage(OfficeImageExportFormat.Svg, im
 
 A shape or connector appears when any of its layers enables the selected mode. Unassigned shapes and undeclared layer names remain visible. Names match display or universal names without case sensitivity. Group children use their own memberships; a hidden parent does not hide a visible child. Connectors use their own layers, independently of endpoint visibility. Hidden geometry, text, images and stencil artwork are omitted from the preview and from label collision avoidance. Font and image diagnostics describe only included content.
 
-Preview selection leaves the document unchanged. Reader and neutral-model extraction retain hidden text, links, shape data and topology; semantic PDF output retains that content too. Optional PDF raster previews use the selected `PngOptions.LayerMode`. Controlled XML/Open XML inputs and independent libvisio display callbacks qualify the layer-selection profile. Native Microsoft Visio screen/print appearance, dynamic visibility formulas and layer color overrides remain unqualified.
+Preview selection leaves the document unchanged. Reader and neutral-model extraction retain hidden text, links, shape data and topology; semantic PDF output retains that content too. Optional PDF raster previews use the selected `PreviewImageOptions.LayerMode`. Controlled XML/Open XML inputs and independent libvisio display callbacks qualify the layer-selection profile. Native Microsoft Visio screen/print appearance, dynamic visibility formulas and layer color overrides remain unqualified.
 
 ### Cached text-style inheritance
 
@@ -621,34 +625,32 @@ page.AddConnector(build, ship, ConnectorKind.RightAngle, VisioSide.Right, VisioS
 
 document.SaveAsImage("pipeline.svg", new VisioImageExportOptions {
     Format = OfficeImageExportFormat.Svg,
-    TargetDpi = 96,
+    Scale = 1,
     BackgroundColor = OfficeColor.Transparent
 });
 
 document.SaveAsImage("pipeline.png", new VisioImageExportOptions {
     Format = OfficeImageExportFormat.Png,
-    TargetDpi = 144,
+    Scale = 1.5,
     Supersampling = 3
 });
 
 var imageOptions2 = new VisioImageExportOptions();
-imageOptions2.TargetDpi = 144;
-imageOptions2.MaximumOutputWidth = 1600;
-imageOptions2.MaximumOutputHeight = 1200;
+imageOptions2.Scale = 1.5;
+imageOptions2.MaxOutputWidth = 1600;
+imageOptions2.MaxOutputHeight = 1200;
 imageOptions2.ResolveConnectorLabelOverlaps = true;
 imageOptions2.Format = OfficeImageExportFormat.Webp;
 OfficeConversionReport webp = document.SaveAsImage("pipeline.webp", imageOptions2);
 
 var imageOptions3 = new VisioImageExportOptions();
-imageOptions3.PageIndex = 0;
-imageOptions3.PageCount = null;
-imageOptions3.RenderStencilArtwork = true;
-imageOptions3.RenderConnectorLabels = true;
+imageOptions3.PageSelector = OfficePageSelector.Parse("Pipeline");
+imageOptions3.Content = VisioImageContent.StencilArtwork | VisioImageContent.ConnectorLabels | VisioImageContent.ShapeText;
 imageOptions3.Format = OfficeImageExportFormat.Jpeg;
 OfficeConversionReport pages = document.SaveAsImages("pipeline-pages", imageOptions3);
 ```
 
-`SaveAsImages(folder, options)` and its async form return `OfficeConversionReport`. The options carry the output format, selection, deadlines, resource limits and file conflict policy. Use the `ToImages` consumer overloads to process each image with its sequence metadata and diagnostics.
+`SaveAsImages(folder, options)` and its async form return `OfficeConversionReport`. The options carry the output format, page selection (`PageSelector`, by one-based position or page name), deadlines, resource limits and file conflict policy. Use the `ToImages` consumer overloads to process each image with its sequence metadata and diagnostics.
 
 ## Before sharing
 

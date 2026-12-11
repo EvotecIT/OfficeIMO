@@ -36,7 +36,7 @@ using OfficeIMO.Word;
 using var document = WordDocument.Load("report.docx");
 int number = 0;
 foreach (WordChart chart in document.AllCharts) {
-    OfficeImageExportResult png = chart.ToImage(new OfficeChartImageExportOptions { TargetDpi = 192 });
+    OfficeImageExportResult png = chart.ToImage(new OfficeChartImageExportOptions { Scale = 2 });
     File.WriteAllBytes($"chart-{++number}.png", png.Bytes);
 }
 
@@ -1430,24 +1430,29 @@ using OfficeIMO;
 using OfficeIMO.Drawing;
 
 byte[] webp = document.ToImage(new WordImageExportOptions {
-    Format = OfficeImageExportFormat.Webp, PageIndex = 0, Scale = 1.5
-});
+    Format = OfficeImageExportFormat.Webp, Scale = 1.5
+}).Bytes;
 
 var options = new WordImageExportOptions {
     Format = OfficeImageExportFormat.Jpeg,
-    PageIndex = 0,
-    MaximumOutputWidth = 1600,
-    MaximumOutputHeight = 1200
+    PageSelector = OfficePageSelector.Parse("1"),
+    MaxOutputWidth = 1600,
+    MaxOutputHeight = 1200
 };
 options.RasterEncoding.Jpeg.Quality = 90;
 OfficeConversionReport report = document.SaveAsImage("page-1.jpg", options);
+
+document.ToImages(page => File.WriteAllBytes($"page-{page.SequenceIndex + 1}.png", page.Bytes),
+    new WordImageExportOptions { PageSelector = OfficePageSelector.Parse("1-3") });
 ```
+
+`ToImage` and `SaveAsImage` render the page chosen by `PageSelector`, or the first page when no selector is set; a selector that names several pages throws. `ToImages(consumer, options)` and `ToImagesAsync(asyncConsumer, options)` stream each page in order without keeping earlier payloads.
 
 Image export shares Word-to-PDF pagination, line breaks, fonts, headings and table borders. Paragraphs and cells flow across pages without preview ellipsis. `WordImageExportOptions.LayoutOptions` accepts the same `WordPdfExportOptions` as PDF conversion. For PDF and images from one conversion, use the [page-image route](../Sources/OfficeIMO.Word.Pdf/README.md#page-images-with-pdf-pagination).
 
 `OfficeIMO.Word` owns the Word page adapter and references the first-party managed `OfficeIMO.Pdf` layout and page renderer. No Office installation or external conversion executable is required. `CreateVisualSnapshots()` exposes the resulting Drawing scenes and `TextSpans` with page text geometry.
 
-The document package owns Word pagination and diagnostics; `OfficeIMO.Drawing` owns sizing, pixels, and encoding. The same fit limit applies to SVG and raster output. `SaveAsJpeg`, `SaveAsTiff`, and `SaveAsWebp` are thin convenience wrappers over the same builder.
+The document package owns Word pagination and diagnostics; `OfficeIMO.Drawing` owns sizing, pixels, and encoding. The same fit limit applies to SVG and raster output.
 
 ## Content provenance
 

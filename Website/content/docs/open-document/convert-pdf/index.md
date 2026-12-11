@@ -83,7 +83,7 @@ using OfficeIMO.Word;
 using OfficeIMO.Word.OpenDocument;
 
 using OdtDocument source = OdtDocument.Load("proposal.odt");
-var options = new WordImageExportOptions { Format = OfficeImageExportFormat.Png, TargetDpi = 144 };
+var options = new WordImageExportOptions { Format = OfficeImageExportFormat.Png, Scale = 1.5 };
 
 IReadOnlyList<OfficeImageExportResult> pages = source.ToImages(options);
 Console.WriteLine($"{pages.Count} pages rendered");

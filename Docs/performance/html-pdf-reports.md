@@ -233,7 +233,7 @@ purchase-table rows were measured in two baseline/candidate rounds.
 | 1,000-page legal document, PDF export | operation limit | 565.48 ms | — | 491.92 MB |
 
 The 250-row cases overlap within their errors. A 7,000-row purchase table
-(about 1,170 pages, with `MaxTableRows` and `MaxPageCount` raised) took
+(about 1,170 pages, with `MaxTableRows` and `MaxPages` raised) took
 3,265 ms before and 2,863 ms after for the full conversion, averaged over two
 warm rounds; from 2,500 to 7,000 rows the candidate grows in proportion to the
 rows.

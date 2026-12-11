@@ -2684,23 +2684,23 @@ using OfficeIMO.Drawing;
 
 byte[] tiff = sheet.Range("A1:F20").ToImage(new ExcelImageExportOptions {
     Format = OfficeImageExportFormat.Tiff,
-    ShowGridlines = false,
+    Gridlines = null,
     RasterEncoding = new OfficeRasterEncodingOptions {
         Tiff = new OfficeTiffEncodeOptions { Compression = OfficeTiffCompression.PackBits }
     }
-});
+}).Bytes;
 
 document.SaveAsImages("preview-images", new ExcelImageExportOptions {
-    SheetNames = new[] { "Summary", "Data" },
-    MaximumOutputWidth = 1600,
-    MaximumOutputHeight = 1200,
+    PageSelector = OfficeIMO.OfficePageSelector.Parse("Summary,Data"),
+    MaxOutputWidth = 1600,
+    MaxOutputHeight = 1200,
     Format = OfficeImageExportFormat.Webp
 });
 
 sheet.SaveAsImages("print-area-pages", new ExcelImageExportOptions {
-    UsePrintArea = true,
-    SplitByManualPageBreaks = true,
-    ShowGridlines = false,
+    Scope = ExcelImageExportScope.PrintArea,
+    PageBreaks = ExcelImageExportPageBreaks.Manual,
+    Gridlines = null,
     Format = OfficeImageExportFormat.Png
 });
 ```
@@ -2713,17 +2713,17 @@ Charts use the same managed image contract and preserve their anchored dimension
 ExcelChart chart = sheet.AddChartFromTable("RevenueTable", row: 1, column: 5,
     title: "Revenue trend");
 
-chart.SaveAsImage("revenue-chart.png", new ExcelImageExportOptions {
+chart.SaveAsImage("revenue-chart.png", new OfficeChartImageExportOptions {
     BackgroundColor = OfficeIMO.OfficeColor.White
 });
-chart.SaveAsImage("revenue-chart.svg", new ExcelImageExportOptions {
+chart.SaveAsImage("revenue-chart.svg", new OfficeChartImageExportOptions {
     Format = OfficeImageExportFormat.Svg
 });
 ```
 
 `ChartRendering.Fidelity = OfficeChartFidelity.BestEffort` on `ExcelImageExportOptions` or `ExcelPdfExportOptions` also draws chart formatting that strict export rejects, such as differing pie label layouts or slice explosions it cannot reproduce, and reports each approximation as a `chart-approximation` warning.
 
-`ToImage(options)` returns encoded bytes. `ToImage(options, out report)` also supplies fidelity diagnostics; `ToImageAsync(options)` returns bytes and report together. Single-image and batch saves return `OfficeConversionReport`, preserve caller-owned streams and support cancellation. `FailOnLoss` rejects diagnosed loss before writing, and `FileConflict` controls existing files. One `ExcelImageExportOptions` type holds range, sheet, print-area, content, font and encoding settings. Fallback image-layout dimensions use `DefaultColumnWidth` and `DefaultRowHeight` as `OfficeLength` values.
+`ToImage(options)` returns the encoded image as an `OfficeImageExportResult`. `ToImage(options, out report)` also supplies fidelity diagnostics; `ToImageAsync(options)` returns bytes and report together. Single-image and batch saves return `OfficeConversionReport`, preserve caller-owned streams and support cancellation. `LossPolicy = OfficeLossPolicy.Fail` rejects diagnosed loss before writing, and `FileConflict` controls existing files. One `ExcelImageExportOptions` type holds range, sheet, print-area, content, font and encoding settings. Fallback image-layout dimensions use `DefaultColumnWidth` and `DefaultRowHeight` as `OfficeLength` values.
 
 ## Content provenance
 

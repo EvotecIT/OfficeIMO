@@ -44,7 +44,7 @@ OfficeConversionReport report = await message.SaveAsPdfAsync(pdf, new EmailPdfEx
 });
 ```
 
-`EmailPdfExportOptions.Pdf` carries the page, font, resource and PDF settings of the HTML renderer. Body projection findings, such as an RTF-only body, are reported with the rendering findings; `Pdf.FailOnLoss` rejects them before output is written. `OfficeConverter` uses this renderer for the `email-pdf` route.
+`EmailPdfExportOptions.Pdf` carries the page, font, resource and PDF settings of the HTML renderer. Body projection findings, such as an RTF-only body, are reported with the rendering findings; `Pdf.LossPolicy = OfficeLossPolicy.Fail` rejects them before output is written. `OfficeConverter` uses this renderer for the `email-pdf` route.
 
 `SaveAsImages(folder, options)` and its async form return `OfficeConversionReport`. The options carry the output format, page selection (`PageSelector`), deadlines, resource limits and file conflict policy. Use the `ToImages` consumer overloads to process each image with its sequence metadata and diagnostics.
 

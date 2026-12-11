@@ -8,6 +8,7 @@ dotnet add package OfficeIMO.Mhtml
 
 ```csharp
 using OfficeIMO.Html;
+using OfficeIMO.Html.Pdf;
 using OfficeIMO.Mhtml;
 
 MhtmlDocument archive = MhtmlDocument.Load("snapshot.mhtml");
@@ -15,7 +16,7 @@ Console.WriteLine(archive.HtmlDocument.NormalizedHtml);
 
 var renderOptions = new HtmlRenderOptions();
 archive.ConfigureRenderOptions(renderOptions);
-byte[] png = archive.HtmlDocument.ToPng(renderOptions);
+byte[] png = archive.HtmlDocument.ToImage(renderOptions).Bytes;
 
 archive.Save("copy.mht");
 ```
