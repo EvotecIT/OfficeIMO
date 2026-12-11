@@ -578,7 +578,7 @@ namespace OfficeIMO.Word.Pdf {
 
         private static List<PdfCore.PdfTextRun> CreateNativeCellParagraphRuns(WordParagraph paragraph, NativeNoteNumbering? footnoteNumbersById, NativeTableStyleDefaults tableStyleDefaults, NativeDocumentDefaults nativeDefaults, NativeFontMap? nativeFontMap = null, IReadOnlyDictionary<OfficeXmlNode, PdfCore.PdfTextRun>? inlineImages = null, bool hideEmptyCellMark = false) {
             var result = new List<PdfCore.PdfTextRun>();
-            HashSet<PdfCore.PdfTextRun>? offGrid = null;
+            var offGrid = new NativeOffGridRuns();
             var emittedNoteTokens = new HashSet<int>();
             List<WordParagraph> runs = nativeDefaults.RunningContentContext == null
                 ? GetNativeRuns(paragraph, includeInlineContentControls: true)
@@ -601,19 +601,8 @@ namespace OfficeIMO.Word.Pdf {
             var inlineControls = new NativeInlineContentControlProjection(tableCell: true);
 
             if ((hasRenderableRuns || hasInlineImages || runs.Any(run => HasNativeNoteContent(run, footnoteNumbersById, nativeDefaults))) && !hasEquationContent) {
-                // Runs that turn off snapToGrid keep their own advance when the grid is applied.
-                WordParagraph? previousRun = null;
-                int previousStart = 0;
-                void MarkOffGrid() {
-                    if (previousRun == null || result.Count == previousStart ||
-                        ResolveNativeRunOnOffValue(previousRun, GetNativeRunProperties(previousRun), "snapToGrid") != false) return;
-                    offGrid ??= new HashSet<PdfCore.PdfTextRun>();
-                    for (int index = previousStart; index < result.Count; index++) offGrid.Add(result[index]);
-                }
                 foreach (WordParagraph sourceRun in runs) {
-                    MarkOffGrid();
-                    previousRun = sourceRun;
-                    previousStart = result.Count;
+                    offGrid.Next(result, sourceRun);
                     WordParagraph run = sourceRun;
                     if (IsNativeHiddenTextRun(run, paragraph)) {
                         continue;
@@ -656,14 +645,14 @@ namespace OfficeIMO.Word.Pdf {
                     if (objectsAfterText != null) result.AddRange(objectsAfterText);
                 }
 
-                MarkOffGrid();
+                offGrid.Next(result, null);
                 string? supplementalText = GetNativeSupplementalTextAfterRuns(content, runs);
                 if (!string.IsNullOrEmpty(supplementalText)) {
                     AddNativeCellText(result, supplementalText!, paragraph, tableStyleDefaults, nativeDefaults, nativeFontMap, tabStops, ref tabIndex);
                 }
             } else if (hasEquationContent) {
                 AddNativeCellEquationContent(result, paragraph, tableStyleDefaults, nativeDefaults, nativeFontMap, tabStops, ref tabIndex,
-                    footnoteNumbersById, emittedNoteTokens);
+                    footnoteNumbersById, emittedNoteTokens, offGrid);
             } else if (paragraph.IsHyperLink && paragraph.Hyperlink != null && !IsNativeHiddenTextRun(paragraph) && !string.IsNullOrEmpty(paragraph.Hyperlink.Text)) {
                 AddNativeCellHyperLinkRun(result, paragraph.Hyperlink.Text, paragraph, paragraph.Hyperlink, tableStyleDefaults, nativeDefaults, nativeFontMap, tabStops, ref tabIndex);
             } else if (shouldRenderDirectContent) {
@@ -701,7 +690,7 @@ namespace OfficeIMO.Word.Pdf {
                 NeedsNativeParagraphMarkStrut(result, WordDocumentTraversal.GetListInfo(paragraph)?.MarkerVisible == true)) {
                 result.Add(CreateNativeParagraphMarkStrut(paragraph, tableStyleDefaults, nativeDefaults, nativeFontMap));
             }
-            return ApplyNativeCharacterGrid(paragraph, result, nativeDefaults, tableStyleDefaults, offGrid);
+            return ApplyNativeCharacterGrid(paragraph, result, nativeDefaults, tableStyleDefaults, offGrid.Runs);
         }
 
         private static void AddNativeCellRun(List<PdfCore.PdfTextRun> target, WordParagraph run, NativeTableStyleDefaults tableStyleDefaults, NativeDocumentDefaults nativeDefaults, NativeFontMap? nativeFontMap, IReadOnlyList<WordTabStop> tabStops, ref int tabIndex) {
@@ -735,9 +724,11 @@ namespace OfficeIMO.Word.Pdf {
 
         private static void AddNativeCellEquationContent(List<PdfCore.PdfTextRun> target, WordParagraph paragraph,
             NativeTableStyleDefaults tableStyleDefaults, NativeDocumentDefaults nativeDefaults, NativeFontMap? nativeFontMap,
-            IReadOnlyList<WordTabStop> tabStops, ref int tabIndex, NativeNoteNumbering? notes, ISet<int> emittedNoteTokens) {
+            IReadOnlyList<WordTabStop> tabStops, ref int tabIndex, NativeNoteNumbering? notes, ISet<int> emittedNoteTokens,
+            NativeOffGridRuns offGrid) {
             foreach (WordEquationContentSegment segment in GetNativeVisibleEquationContentSegments(paragraph)) {
                 WordParagraph sourceRun = CreateNativeEquationSegmentRun(segment, paragraph);
+                offGrid.Next(target, sourceRun);
                 if (segment.ArtifactNode().Exists && TryCreateNativeNoteMarker(segment.ArtifactNode(),
                     sourceRun, paragraph, notes, nativeDefaults, nativeFontMap, tableStyleDefaults.RunStyle,
                     tableStyleDefaults.UseConfiguredTypography, out PdfCore.PdfTextRun? marker, out int? token)) {
@@ -749,6 +740,7 @@ namespace OfficeIMO.Word.Pdf {
                 if (string.IsNullOrEmpty(visibleText)) continue;
                 AddNativeCellRun(target, visibleText, sourceRun, tableStyleDefaults, nativeDefaults, nativeFontMap, tabStops, ref tabIndex);
             }
+            offGrid.Next(target, null);
         }
 
         private static void AddNativeCellText(List<PdfCore.PdfTextRun> target, string text, WordParagraph paragraph, NativeTableStyleDefaults tableStyleDefaults, NativeDocumentDefaults nativeDefaults, NativeFontMap? nativeFontMap, IReadOnlyList<WordTabStop> tabStops, ref int tabIndex) {

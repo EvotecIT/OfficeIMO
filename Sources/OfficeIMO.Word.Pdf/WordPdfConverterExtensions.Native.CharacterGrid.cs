@@ -37,6 +37,45 @@ namespace OfficeIMO.Word.Pdf {
 
         private readonly record struct NativeCharacterGrid(double BaseSize, double Pitch);
 
+        /// <summary>
+        /// Records the projected runs whose source run turns off snapToGrid. Text of one source run can merge into the
+        /// previous projected run; the merge keeps a shared grid state, and text with a different state is split off again.
+        /// </summary>
+        private sealed class NativeOffGridRuns {
+            private WordParagraph? _source;
+            private PdfCore.PdfTextRun? _anchor;
+            private int _start;
+
+            internal HashSet<PdfCore.PdfTextRun>? Runs { get; private set; }
+
+            /// <summary>Closes the runs projected from the current source run and starts the next one, if any.</summary>
+            internal void Next(List<PdfCore.PdfTextRun> result, WordParagraph? source) {
+                if (_source != null) Close(result, _source);
+                _source = source;
+                _start = result.Count;
+                _anchor = _start > 0 ? result[_start - 1] : null;
+            }
+
+            private void Close(List<PdfCore.PdfTextRun> result, WordParagraph source) {
+                bool off = ResolveNativeRunOnOffValue(source, GetNativeRunProperties(source), "snapToGrid") == false;
+                if (_anchor != null && _start <= result.Count && !ReferenceEquals(result[_start - 1], _anchor)) {
+                    PdfCore.PdfTextRun merged = result[_start - 1];
+                    bool anchorOff = Runs?.Contains(_anchor) == true;
+                    if (anchorOff != off && merged.Text.Length > _anchor.Text.Length &&
+                        merged.Text.StartsWith(_anchor.Text, StringComparison.Ordinal)) {
+                        result[_start - 1] = _anchor;
+                        result.Insert(_start, merged.WithText(merged.Text.Substring(_anchor.Text.Length)));
+                    } else if (anchorOff) {
+                        Mark(merged);
+                    }
+                }
+                if (!off) return;
+                for (int index = _start; index < result.Count; index++) Mark(result[index]);
+            }
+
+            private void Mark(PdfCore.PdfTextRun run) => (Runs ??= new HashSet<PdfCore.PdfTextRun>()).Add(run);
+        }
+
         private static NativeCharacterGrid? GetNativeCharacterGridPitch(WordParagraph paragraph, NativeDocumentDefaults nativeDefaults,
             NativeTableStyleDefaults? table) {
             // snapToGrid comes from the paragraph, its style chain, the table style or the document defaults.
