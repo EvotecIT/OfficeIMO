@@ -543,13 +543,15 @@ namespace OfficeIMO.Word.Pdf {
                     if (++imageCount > imageLimit)
                         throw new InvalidDataException("Word paragraph image count exceeds the PDF export limit.");
                     OfficeXmlNode drawing = image.DrawingNode();
-                    if (supportsInlineImages && paragraphElement.Exists && drawing.Child(WordXml.Wp, "inline").Exists &&
+                    // An inline VML picture flows with the cell text, as an inline DrawingML picture does.
+                    if (supportsInlineImages && paragraphElement.Exists &&
+                        (drawing.Child(WordXml.Wp, "inline").Exists || IsNativeInlineVmlPicture(image.VmlShapeNode())) &&
                         !GetNativeAncestorSdtRuns(drawing).Any(control => IsNativePictureControl(control)) &&
                         drawing.Ancestor(WordXml.W, "txbxContent") == paragraphElement.Ancestor(WordXml.W, "txbxContent")) {
                         // Word lets an inline picture wider than its cell overrun the cell.
                         if (TryCreateNativeCellInlineImage(image, out PdfCore.PdfTextRun? inline, options,
                                 linkUri: GetNativeImageLink(image), allowFrameOverflow: true))
-                            inlineImages[drawing] = inline!;
+                            inlineImages[image.OccurrenceNode()] = inline!;
                         return;
                     }
                     images ??= new List<PdfCore.PdfTableCellImage>();
