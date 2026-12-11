@@ -79,6 +79,10 @@ namespace OfficeIMO.Word.Pdf {
 
         private static void RenderNativeBreak(INativePdfFlow pdf, WordBreak wordBreak) {
             if (wordBreak.BreakType == WordBreakType.Page) {
+                // A paragraph that ends a section before one starting on a new page lets the section break
+                // start that page, so its page break adds none of its own.
+                OfficeXmlNode paragraph = wordBreak.Paragraph.Node();
+                if (paragraph.WChild("pPr").WChild("sectPr").Exists && NextNativeSectionStartsOnNewPage(paragraph)) return;
                 pdf.PageBreak(preserveEmptyPage: true);
             } else if (wordBreak.BreakType == WordBreakType.Column) {
                 pdf.ColumnBreak();

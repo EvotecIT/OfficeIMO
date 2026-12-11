@@ -52,8 +52,11 @@ public static partial class WordPdfConverterExtensions {
             bool splitsMark = breakType == "page" && !UsesModernNativeWordLayout(paragraph._document) &&
                 paragraph._document.CompatibilitySettings.SplitPageBreakAndParagraphMark;
             // A page break that ends its paragraph right before an empty paragraph holding a next-page section
-            // break adds no page of its own: Word lets the section break start the next page.
-            if (after == null && breakType == "page" && !splitsMark && IsNativeEmptyNextPageSectionParagraph(source.NextSibling))
+            // break, or in a paragraph that holds one itself, adds no page of its own: Word lets the section
+            // break start the next page.
+            if (after == null && breakType == "page" && !splitsMark &&
+                (IsNativeEmptyNextPageSectionParagraph(source.NextSibling) ||
+                 source.WChild("pPr").WChild("sectPr").Exists && NextNativeSectionStartsOnNewPage(source)))
                 return true;
             if (breakType == "column") pdf.ColumnBreak();
             else pdf.PageBreak(preserveEmptyPage: true);
@@ -110,8 +113,12 @@ public static partial class WordPdfConverterExtensions {
                 element.IsW("footnoteReference") || element.IsW("endnoteReference") || element.IsW("noBreakHyphen") || element.IsW("ptab") ||
                 element.Is(WordXml.M, "oMath") || element.Is(WordXml.M, "oMathPara")) return false;
         }
-        // A section's own type says how it starts, so the following section's properties decide.
-        for (OfficeXmlNode next = node.NextSibling; !next.IsNone; next = next.NextSibling) {
+        return NextNativeSectionStartsOnNewPage(node);
+    }
+
+    /// <summary>A section's own type says how it starts, so the following section's properties decide.</summary>
+    private static bool NextNativeSectionStartsOnNewPage(OfficeXmlNode sectionParagraph) {
+        for (OfficeXmlNode next = sectionParagraph.NextSibling; !next.IsNone; next = next.NextSibling) {
             OfficeXmlNode sectionProperties = next.IsW("sectPr") ? next : next.IsW("p") ? next.WChild("pPr").WChild("sectPr") : default;
             if (sectionProperties.Exists) return sectionProperties.WChild("type").WAttr("val") is null or "nextPage";
         }
