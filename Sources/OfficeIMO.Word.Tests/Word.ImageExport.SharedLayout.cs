@@ -103,6 +103,19 @@ public sealed class WordSharedPageLayoutTests {
     }
 
     [Fact]
+    public async Task WordConsumersReceiveTheBatchPagesInOrder() {
+        using WordDocument document = CreateDocument();
+        var options = new WordImageExportOptions { Format = OfficeImageExportFormat.Svg, Scale = .3D, MaxDegreeOfParallelism = 2 };
+        var batch = document.ToImages(options);
+        var streamed = new List<OfficeImageExportResult>();
+        document.ToImages(streamed.Add, options);
+        var streamedAsync = new List<OfficeImageExportResult>();
+        await document.ToImagesAsync((image, _) => { streamedAsync.Add(image); return Task.CompletedTask; }, options);
+        Assert.Equal(batch.Select(image => image.Bytes), streamed.Select(image => image.Bytes), ByteArrayComparer.Instance);
+        Assert.Equal(batch.Select(image => image.Bytes), streamedAsync.Select(image => image.Bytes), ByteArrayComparer.Instance);
+    }
+
+    [Fact]
     public void LayoutOptionsCannotCarryTheImageOptionsLossOrChartSettings() {
         using WordDocument document = CreateDocument();
         Assert.Throws<ArgumentException>(() => document.ToImage(new WordImageExportOptions { LayoutOptions = new WordPdfExportOptions { FailOnLoss = true } }));

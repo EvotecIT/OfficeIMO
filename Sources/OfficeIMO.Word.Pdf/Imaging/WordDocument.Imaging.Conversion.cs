@@ -19,6 +19,22 @@ public static partial class WordImageExportExtensions {
         return CreateImageExportBatchOperation(document, resolved).ExportAsync(cancellationToken);
     }
 
+    /// <summary>Streams the selected page images to <paramref name="consumer"/> in page order without retaining earlier payloads.</summary>
+    public static void ToImages(this WordDocument document, OfficeImageExportConsumer consumer, WordImageExportOptions? options = null,
+        CancellationToken cancellationToken = default) {
+        ArgumentNullException.ThrowIfNull(consumer);
+        WordImageExportOptions resolved = NormalizeImageExportOptions(options);
+        CreateImageExportBatchOperation(document, resolved).ExportEach(consumer, cancellationToken);
+    }
+
+    /// <summary>Asynchronously delivers the selected page images to <paramref name="consumer"/> in page order.</summary>
+    public static Task ToImagesAsync(this WordDocument document, OfficeImageExportAsyncConsumer consumer,
+        WordImageExportOptions? options = null, CancellationToken cancellationToken = default) {
+        ArgumentNullException.ThrowIfNull(consumer);
+        WordImageExportOptions resolved = NormalizeImageExportOptions(options);
+        return CreateImageExportBatchOperation(document, resolved).ExportEachAsync(consumer, cancellationToken);
+    }
+
     /// <summary>Renders the selected page using the encoding in <see cref="OfficeImageExportOptions.Format"/>.</summary>
     public static OfficeImageExportResult ToImage(this WordDocument document, WordImageExportOptions? options = null,
         CancellationToken cancellationToken = default) => document.ToImage(options, out _, cancellationToken);
