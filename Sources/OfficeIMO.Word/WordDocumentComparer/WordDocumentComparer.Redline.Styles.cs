@@ -251,7 +251,6 @@ namespace OfficeIMO.Word {
                 OfficeXmlNode copy = ImportWordDiffElement(targetStyles, style);
                 OfficeXmlNode numbering = copy.Child(W, "pPr").Child(W, "numPr");
                 if (numbering.Child(W, "numId").Attribute(W, "val") is { } numId && !CarryNumbering(target, numId)) numbering.Remove();
-                CarryListReferences();
                 targetStyles.Append(copy);
                 foreach (string related in new[] { "basedOn", "link", "next" }) {
                     if (copy.Child(W, related).Attribute(W, "val") is { Length: > 0 } relatedId && !defined.Contains(relatedId)) {
@@ -264,6 +263,8 @@ namespace OfficeIMO.Word {
                         else pending.Enqueue(relatedId);
                     }
                 }
+                // Lists carried for this style, its own or one pinned when its base was redirected, name styles too.
+                CarryListReferences();
             }
         }
 

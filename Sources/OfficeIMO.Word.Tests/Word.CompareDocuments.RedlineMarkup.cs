@@ -2083,6 +2083,8 @@ namespace OfficeIMO.Tests {
         // The removed paragraph, or its carried style, names list 7 itself and takes level 2 from the localized heading.
         [InlineData("ownList")]
         [InlineData("carriedBaseOwnList")]
+        // The carried style's base names level 0 while the list links level 2 to the base.
+        [InlineData("carriedBaseLinkedLevel")]
         public void CompareStructureRedlineKeepsTheListNumberARemovedParagraphHadFromALocalizedStyle(string form) {
             // The edited document's "heading 1" isn't numbered.
             string sourcePath = Path.Combine(_directoryWithFiles, "compare_redline_localized_style_list_" + form + "_source.docx");
@@ -2099,7 +2101,7 @@ namespace OfficeIMO.Tests {
                         LevelIndex = level
                     }).ToArray()) { AbstractNumberId = 70 },
                     new NumberingInstance(new AbstractNumId { Val = 70 }) { NumberID = 7 });
-                if (form == "linkedLevel") {
+                if (form.EndsWith("inkedLevel", StringComparison.Ordinal)) {
                     Level linked = numberingPart.Numbering.Elements<AbstractNum>().Single().Elements<Level>().Single(level => level.LevelIndex! == 2);
                     linked.InsertAfter(new ParagraphStyleIdInLevel { Val = "Ttulo1" }, linked.GetFirstChild<NumberingFormat>());
                 }
@@ -2111,7 +2113,7 @@ namespace OfficeIMO.Tests {
                     heading.Append(new BasedOn { Val = "OutlineBase" });
                     styles.Append(new Style(new StyleName { Val = "Outline Base" }, Numbered(2)) { Type = StyleValues.Paragraph, StyleId = "OutlineBase" });
                 } else {
-                    heading.Append(Numbered(form == "linkedLevel" ? 0 : 2));
+                    heading.Append(Numbered(form.EndsWith("inkedLevel", StringComparison.Ordinal) ? 0 : 2));
                 }
                 styles.Append(heading);
                 var scope = new Style(new StyleName { Val = "Scope Heading" }, new BasedOn { Val = "Ttulo1" }) { Type = StyleValues.Paragraph, StyleId = "ScopeHeading" };
@@ -2164,6 +2166,10 @@ namespace OfficeIMO.Tests {
             int numId = numbering.NumberingId!.Val!.Value;
             Assert.Contains(redline.MainDocumentPart.NumberingDefinitionsPart!.Numbering!.Elements<NumberingInstance>(), instance => instance.NumberID!.Value == numId);
             Assert.Null(redlineStyles.Single(style => style.StyleId?.Value == targetHeadingId).StyleParagraphProperties?.NumberingProperties);
+            // Every level the carried lists link to a style names one the redline defines.
+            var definedStyles = new HashSet<string>(redlineStyles.Select(style => style.StyleId!.Value!));
+            Assert.All(redline.MainDocumentPart.NumberingDefinitionsPart.Numbering.Descendants<ParagraphStyleIdInLevel>(),
+                link => Assert.Contains(link.Val!.Value!, definedStyles));
         }
 
         [Fact]
