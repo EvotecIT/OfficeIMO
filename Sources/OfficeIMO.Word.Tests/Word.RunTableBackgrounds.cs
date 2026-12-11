@@ -14,9 +14,10 @@ public sealed class WordRunTableBackgroundTests {
     public void WrappedTableRowsAndCellsRetainInheritedRunPaint(bool highlight) {
         using WordDocument document = CreateTableBackground("first-row", highlight);
         var options = new WordPdfExportOptions {
-            IncludePageNumbers = false, ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic()
+            IncludePageNumbers = false,
+            PdfOptions = { ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic() }
         };
-        using (PdfPigDocument plain = PdfPigDocument.Open(document.ToPdf(options).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true })))
+        using (PdfPigDocument plain = PdfPigDocument.Open(document.ToPdf(options).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report })))
             Assert.Equal((0D, 0D, 1D), PaintAt(plain.GetPage(1), "BACKGROUND"));
 
         document.Tables.Single().Edit(table => {
@@ -26,7 +27,7 @@ public sealed class WordRunTableBackgroundTests {
             table.ReplaceChild(new SdtRow(new SdtContentRow((TableRow)row.CloneNode(true))), row);
         });
         using WordDocument loaded = WordDocument.Load(new MemoryStream(document.ToBytes()));
-        using PdfPigDocument wrapped = PdfPigDocument.Open(loaded.ToPdf(options).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
+        using PdfPigDocument wrapped = PdfPigDocument.Open(loaded.ToPdf(options).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }));
         Assert.Equal((0D, 0D, 1D), PaintAt(wrapped.GetPage(1), "BACKGROUND"));
         Assert.Single(loaded.Tables.Single().Rows);
         Assert.Single(loaded.Tables.Single().Rows[0].Cells);
@@ -60,8 +61,9 @@ public sealed class WordRunTableBackgroundTests {
         Assert.Equal(stylesBefore, WordPartXml.Styles(loaded).OuterXml);
 
         using PdfPigDocument pdf = PdfPigDocument.Open(loaded.ToPdf(new WordPdfExportOptions {
-            IncludePageNumbers = false, ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic()
-        }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
+            IncludePageNumbers = false,
+            PdfOptions = { ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic() }
+        }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }));
         var page = pdf.GetPage(1);
         Assert.Contains("BACKGROUND", page.Text, StringComparison.Ordinal);
         var firstLetter = page.Letters.First(letter => letter.Value == "B");
@@ -148,8 +150,9 @@ public sealed class WordRunTableBackgroundTests {
         table.Rows[vertical ? 0 : 1].Cells[vertical ? 1 : 0].Paragraphs[0].Text = "SECOND";
         using WordDocument loaded = WordDocument.Load(new MemoryStream(document.ToBytes()));
         using var pdf = PdfPigDocument.Open(loaded.ToPdf(new WordPdfExportOptions {
-            IncludePageNumbers = false, ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic()
-        }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
+            IncludePageNumbers = false,
+            PdfOptions = { ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic() }
+        }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }));
         Assert.Equal((1D, 1D, 0D), PaintAt(pdf.GetPage(1), "FIRST"));
         Assert.Equal((0D, 0D, 1D), PaintAt(pdf.GetPage(1), "SECOND"));
     }
@@ -276,8 +279,8 @@ public sealed class WordRunTableBackgroundTests {
         using WordDocument document = CreateTableBackground("first-row", highlight: true);
         WordTable table = document.Tables[0];
         table.AddRow(1).Cells[0].Paragraphs[0].Text = "SECOND";
-        var options = new WordPdfExportOptions { IncludePageNumbers = false, ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic() };
-        using (var before = PdfPigDocument.Open(document.ToPdf(options).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }))) {
+        var options = new WordPdfExportOptions { IncludePageNumbers = false, PdfOptions = { ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic() } };
+        using (var before = PdfPigDocument.Open(document.ToPdf(options).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }))) {
             Assert.Equal((0D, 0D, 1D), PaintAt(before.GetPage(1), "BACKGROUND"));
             Assert.Equal((1D, 1D, 0D), PaintAt(before.GetPage(1), "SECOND"));
         }
@@ -285,7 +288,7 @@ public sealed class WordRunTableBackgroundTests {
             TableRow first = raw.Elements<TableRow>().First();
             first.Remove(); raw.Append(first);
         });
-        using var after = PdfPigDocument.Open(document.ToPdf(options).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
+        using var after = PdfPigDocument.Open(document.ToPdf(options).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }));
         Assert.Equal((1D, 1D, 0D), PaintAt(after.GetPage(1), "BACKGROUND"));
         Assert.Equal((0D, 0D, 1D), PaintAt(after.GetPage(1), "SECOND"));
     }

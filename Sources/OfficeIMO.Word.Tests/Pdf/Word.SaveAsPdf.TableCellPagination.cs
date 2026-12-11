@@ -107,10 +107,10 @@ public partial class Word {
         using (WordDocument document = WordDocument.Create(source)) {
             CreatePaginationTable(document, 6).Style = WordTableStyle.TableNormal;
             WordPdfExportOptions options = CellPaginationOptions();
-            options.PdfOptions = new PdfCore.PdfCreateOptions { DefaultTableStyle = new PdfCore.PdfTableStyle {
+            options.PdfOptions = (new PdfCore.PdfCreateOptions { DefaultTableStyle = new PdfCore.PdfTableStyle {
                 MinimumBodyRowsOnFirstPage = minimumRows, MinimumBodyRowsOnLastPage = minimumRows,
                 HeaderRowCount = 0, CellPaddingX = global::OfficeIMO.OfficeLength.Points(0), CellPaddingY = global::OfficeIMO.OfficeLength.Points(0), SpacingBefore = global::OfficeIMO.OfficeLength.Points(0), SpacingAfter = global::OfficeIMO.OfficeLength.Points(0)
-            } };
+            } }).KeepingResourcesOf(options.PdfOptions);
             document.SaveAsPdf(target, options);
         }
         using var pdf = PdfPigDocument.Open(target);
@@ -245,7 +245,7 @@ public partial class Word {
         return table;
     }
 
-    private static WordPdfExportOptions CellPaginationOptions() => new() {
+    private static WordPdfExportOptions CellPaginationOptions() => new WordPdfExportOptions {
         IncludePageNumbers = false, PageSize = new PdfCore.PdfPageSize(OfficeIMO.OfficeLength.Points(500),OfficeIMO.OfficeLength.Points(400)), Margins = PdfCore.PdfPageMargins.Uniform(OfficeIMO.OfficeLength.Points(40))
     };
 }

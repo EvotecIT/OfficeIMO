@@ -2064,8 +2064,8 @@ public partial class Word {
 
             document.Save();
             document.SaveAsPdf(pdfPath, new WordPdfExportOptions {
-                ResourcePolicy = PdfResourcePolicy.CreateTrustedHost(),
-                IncludePageNumbers = false
+                IncludePageNumbers = false,
+                PdfOptions = { ResourcePolicy = PdfResourcePolicy.CreateTrustedHost() }
             });
         }
 
@@ -2104,8 +2104,8 @@ public partial class Word {
 
             document.Save();
             document.SaveAsPdf(pdfPath, new WordPdfExportOptions {
-                ResourcePolicy = PdfResourcePolicy.CreateTrustedHost(),
-                IncludePageNumbers = false
+                IncludePageNumbers = false,
+                PdfOptions = { ResourcePolicy = PdfResourcePolicy.CreateTrustedHost() }
             });
         }
 

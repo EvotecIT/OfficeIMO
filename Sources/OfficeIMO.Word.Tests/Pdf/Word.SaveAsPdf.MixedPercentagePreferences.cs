@@ -43,7 +43,7 @@ public partial class Word {
                 Enumerable.Range(32, 95).ToArray())));
         using var pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions {
             IncludePageNumbers = false, PdfOptions = fonts
-        }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
+        }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }));
         var page = Assert.Single(pdf.GetPages());
         var letters = page.Letters.ToArray();
         string rowText = string.Concat(Enumerable.Repeat("SA", 8)) + string.Concat(Enumerable.Repeat("SB", 4));
@@ -74,7 +74,7 @@ public partial class Word {
         using var pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions {
             IncludePageNumbers = false, PageSize = new OfficeIMO.Pdf.PdfPageSize(OfficeIMO.OfficeLength.Points(164D),OfficeIMO.OfficeLength.Points(792D)),
             Margins = OfficeIMO.Pdf.PdfPageMargins.Uniform(OfficeIMO.OfficeLength.Points(72D))
-        }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
+        }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }));
         var letters = Assert.Single(pdf.GetPages()).Letters;
         Assert.Equal("AB", string.Concat(letters.Select(letter => letter.Value)));
         Assert.Equal(expectedFirstWidth, letters[1].StartBaseLine.X - letters[0].StartBaseLine.X, 2);
@@ -100,7 +100,7 @@ public partial class Word {
             cell.MarginLeft = cell.MarginRight = global::OfficeIMO.OfficeLength.Points(2.7D);
             cell.Width = TableWidthFixture(column == 0 ? WordTableWidthKind.Percent : column == 1 ? WordTableWidthKind.Length : WordTableWidthKind.Auto, column == 0 ? percentage : column == 1 ? 1440 : 0);
         }
-        using var pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
+        using var pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }));
         var letters = Assert.Single(pdf.GetPages()).Letters;
         Assert.Equal("ABC", string.Concat(letters.Select(letter => letter.Value)));
         Assert.InRange(letters[1].StartBaseLine.X - letters[0].StartBaseLine.X, expectedFirstAdvance - .05D, expectedFirstAdvance + .05D);
@@ -127,7 +127,7 @@ public partial class Word {
                 Enumerable.Range(32, 95).ToArray())));
         using var pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions {
             IncludePageNumbers = false, PdfOptions = fonts
-        }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
+        }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }));
         var letters = Assert.Single(pdf.GetPages()).Letters;
         Assert.Equal("SASB", string.Concat(letters.Select(letter => letter.Value)));
         Assert.InRange(letters[2].StartBaseLine.X - letters[0].StartBaseLine.X, 20.8D, 20.805D);
@@ -152,7 +152,7 @@ public partial class Word {
             cell.Width = TableWidthFixture(row == 0 ? WordTableWidthKind.Percent : cachedType, row == 0 ? percentage : 0);
             cell.Paragraphs[0].Text = "Alpha Bravo Charlie";
         }
-        using var pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
+        using var pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }));
         var page = Assert.Single(pdf.GetPages());
         Assert.Equal("AlphaBravoCharlieAlphaBravoCharlie", string.Concat(page.Letters
             .Where(letter => !string.IsNullOrWhiteSpace(letter.Value)).Select(letter => letter.Value)));

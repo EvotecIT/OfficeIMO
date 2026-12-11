@@ -31,9 +31,10 @@ public sealed class WordTableStyleIdentityTests {
         string before = WordPartXml.Styles(document).OuterXml;
 
         using var model = document.ToPdf(new WordPdfExportOptions {
-            IncludePageNumbers = false, ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic()
+            IncludePageNumbers = false,
+            PdfOptions = { ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic() }
         });
-        using PdfPigDocument pdf = PdfPigDocument.Open(model.ToBytes(new PdfSaveOptions { AllowLoss = true }));
+        using PdfPigDocument pdf = PdfPigDocument.Open(model.ToBytes(new PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }));
         var page = pdf.GetPage(1);
         Assert.Contains("CELL", page.Text, StringComparison.Ordinal);
         var firstLetter = page.Letters.First(letter => letter.Value == "C");

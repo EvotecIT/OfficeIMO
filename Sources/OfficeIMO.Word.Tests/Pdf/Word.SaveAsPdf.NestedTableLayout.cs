@@ -85,7 +85,7 @@ public partial class Word {
             IncludePageNumbers = false,
             PageSize = new PdfPageSize(OfficeIMO.OfficeLength.Points(400D),OfficeIMO.OfficeLength.Points(240D)),
             Margins = PdfPageMargins.Uniform(OfficeIMO.OfficeLength.Points(30D)),
-            ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic()
+            PdfOptions = { ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic() }
         });
         using var pdf = PdfPigDocument.Open(result.ToBytes());
         Assert.True(pdf.NumberOfPages > 1, "The long nested row must exercise a real page continuation.");
@@ -228,7 +228,7 @@ public partial class Word {
             IncludePageNumbers = false,
             PageSize = new PdfPageSize(OfficeIMO.OfficeLength.Points(400D),OfficeIMO.OfficeLength.Points(500D)),
             Margins = PdfPageMargins.Uniform(OfficeIMO.OfficeLength.Points(30D)),
-            ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic()
+            PdfOptions = { ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic() }
         });
         PdfConversionWarning warning = Assert.Single(result.Warnings,
             item => item.Code == "native-nested-table-layout-approximated");
@@ -267,8 +267,10 @@ public partial class Word {
         string original = WordPartXml.Document(document).OuterXml;
 
         PdfDocumentConversionResult result = document.ConvertToPdfWithEvidence(new WordPdfExportOptions {
-            IncludePageNumbers = false, PageSize = new PdfPageSize(OfficeIMO.OfficeLength.Points(400D),OfficeIMO.OfficeLength.Points(200D)), Margins = PdfPageMargins.Uniform(OfficeIMO.OfficeLength.Points(30D)),
-            ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic()
+            IncludePageNumbers = false,
+            PageSize = new PdfPageSize(OfficeIMO.OfficeLength.Points(400D),OfficeIMO.OfficeLength.Points(200D)),
+            Margins = PdfPageMargins.Uniform(OfficeIMO.OfficeLength.Points(30D)),
+            PdfOptions = { ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic() }
         });
         using var pdf = PdfPigDocument.Open(result.ToBytes());
         Assert.True(pdf.NumberOfPages > 1);
@@ -302,7 +304,7 @@ public partial class Word {
             IncludePageNumbers = false,
             PageSize = new PdfPageSize(OfficeIMO.OfficeLength.Points(400D),OfficeIMO.OfficeLength.Points(500D)),
             Margins = PdfPageMargins.Uniform(OfficeIMO.OfficeLength.Points(30D)),
-            ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic()
+            PdfOptions = { ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic() }
         });
         using var pdf = PdfPigDocument.Open(result.ToBytes());
         var words = Assert.Single(pdf.GetPages()).GetWords().ToArray();

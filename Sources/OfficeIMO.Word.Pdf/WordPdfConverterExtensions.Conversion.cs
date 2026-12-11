@@ -13,9 +13,10 @@ public static partial class WordPdfConverterExtensions {
     public static PdfDocument ToPdf(this WordDocument document, WordPdfExportOptions? options,
         out OfficeConversionReport report, CancellationToken cancellationToken = default) {
         var timer = Stopwatch.StartNew();
-        PdfDocumentConversionResult converted = document.ConvertToPdfWithEvidence(options, cancellationToken);
+        WordPdfExportOptions effective = WordPdfExportOptions.CreateEffective(options);
+        PdfDocumentConversionResult converted = ConvertEffective(document, effective, cancellationToken);
         using IDisposable layoutScope = UseDeferredLayoutScope(converted.Value.ConversionInput as WordDocument ?? document, cancellationToken);
-        return PdfConversionEvidence.CompleteModel(converted, "Word", options?.FailOnLoss == true,
+        return PdfConversionEvidence.CompleteModel(converted, "Word", effective.LossPolicy == OfficeLossPolicy.Fail,
             timer, cancellationToken, out report);
     }
 
@@ -36,13 +37,12 @@ public static partial class WordPdfConverterExtensions {
     public static OfficeConversionReport SaveAsPdf(this WordDocument document, string path,
         WordPdfExportOptions? options = null, CancellationToken cancellationToken = default) {
         PdfConversionEvidence.ValidateDestination(path);
-        options = (options ?? new WordPdfExportOptions()).Clone();
+        WordPdfExportOptions effective = WordPdfExportOptions.CreateEffective(options);
         var timer = Stopwatch.StartNew();
-        PdfDocumentConversionResult converted = document.ConvertToPdfWithEvidence(options, cancellationToken);
+        PdfDocumentConversionResult converted = ConvertEffective(document, effective, cancellationToken);
         using PdfDocument model = converted.Value;
         using IDisposable layoutScope = UseDeferredLayoutScope(converted.Value.ConversionInput as WordDocument ?? document, cancellationToken);
-        PdfSaveResult saved = options?.FailOnLoss == true
-            ? PdfConversionEvidence.SaveLossless(converted, "Word", path, timer, cancellationToken) : PdfConversionEvidence.RunOutput(converted, "Word", () => converted.Save(path, cancellationToken));
+        PdfSaveResult saved = PdfConversionEvidence.SaveToPath(converted, "Word", path, effective.LossPolicy, effective.FileConflict, timer, cancellationToken);
         return PdfConversionEvidence.CreateReport("Word", saved.ConversionReports, saved.OutputPath, timer.Elapsed, saved.Pipeline.Output?.PageCount ?? 0);
     }
 
@@ -50,12 +50,12 @@ public static partial class WordPdfConverterExtensions {
     public static OfficeConversionReport SaveAsPdf(this WordDocument document, Stream stream,
         WordPdfExportOptions? options = null, CancellationToken cancellationToken = default) {
         PdfConversionEvidence.ValidateDestination(stream);
+        WordPdfExportOptions effective = WordPdfExportOptions.CreateEffective(options);
         var timer = Stopwatch.StartNew();
-        PdfDocumentConversionResult converted = document.ConvertToPdfWithEvidence(options, cancellationToken);
+        PdfDocumentConversionResult converted = ConvertEffective(document, effective, cancellationToken);
         using PdfDocument model = converted.Value;
         using IDisposable layoutScope = UseDeferredLayoutScope(converted.Value.ConversionInput as WordDocument ?? document, cancellationToken);
-        PdfSaveResult saved = options?.FailOnLoss == true
-            ? PdfConversionEvidence.SaveLossless(converted, "Word", stream, timer, cancellationToken) : PdfConversionEvidence.RunOutput(converted, "Word", () => converted.Save(stream, cancellationToken));
+        PdfSaveResult saved = PdfConversionEvidence.SaveToStream(converted, "Word", stream, effective.LossPolicy, timer, cancellationToken);
         return PdfConversionEvidence.CreateReport("Word", saved.ConversionReports, elapsed: timer.Elapsed, itemsWritten: saved.Pipeline.Output?.PageCount ?? 0);
     }
 
@@ -64,15 +64,14 @@ public static partial class WordPdfConverterExtensions {
     public static async Task<OfficeConversionReport> SaveAsPdfAsync(this WordDocument document, string path,
         WordPdfExportOptions? options = null, CancellationToken cancellationToken = default) {
         PdfConversionEvidence.ValidateDestination(path);
-        options = (options ?? new WordPdfExportOptions()).Clone();
+        WordPdfExportOptions effective = WordPdfExportOptions.CreateEffective(options);
         var timer = Stopwatch.StartNew();
         PdfDocumentConversionResult converted = await Task.Run(
-            () => document.ConvertToPdfWithEvidence(options, cancellationToken), cancellationToken).ConfigureAwait(false);
+            () => ConvertEffective(document, effective, cancellationToken), cancellationToken).ConfigureAwait(false);
         using PdfDocument model = converted.Value;
         using IDisposable layoutScope = UseDeferredLayoutScope(converted.Value.ConversionInput as WordDocument ?? document, cancellationToken);
-        PdfSaveResult saved = options?.FailOnLoss == true
-            ? await PdfConversionEvidence.SaveLosslessAsync(converted, "Word", path, timer, cancellationToken).ConfigureAwait(false)
-            : await PdfConversionEvidence.RunOutputAsync(converted, "Word", () => converted.SaveAsync(path, cancellationToken)).ConfigureAwait(false);
+        PdfSaveResult saved = await PdfConversionEvidence.SaveToPathAsync(converted, "Word", path, effective.LossPolicy,
+            effective.FileConflict, timer, cancellationToken).ConfigureAwait(false);
         return PdfConversionEvidence.CreateReport("Word", saved.ConversionReports, saved.OutputPath, timer.Elapsed, saved.Pipeline.Output?.PageCount ?? 0);
     }
 
@@ -81,15 +80,14 @@ public static partial class WordPdfConverterExtensions {
     public static async Task<OfficeConversionReport> SaveAsPdfAsync(this WordDocument document, Stream stream,
         WordPdfExportOptions? options = null, CancellationToken cancellationToken = default) {
         PdfConversionEvidence.ValidateDestination(stream);
-        options = (options ?? new WordPdfExportOptions()).Clone();
+        WordPdfExportOptions effective = WordPdfExportOptions.CreateEffective(options);
         var timer = Stopwatch.StartNew();
         PdfDocumentConversionResult converted = await Task.Run(
-            () => document.ConvertToPdfWithEvidence(options, cancellationToken), cancellationToken).ConfigureAwait(false);
+            () => ConvertEffective(document, effective, cancellationToken), cancellationToken).ConfigureAwait(false);
         using PdfDocument model = converted.Value;
         using IDisposable layoutScope = UseDeferredLayoutScope(converted.Value.ConversionInput as WordDocument ?? document, cancellationToken);
-        PdfSaveResult saved = options?.FailOnLoss == true
-            ? await PdfConversionEvidence.SaveLosslessAsync(converted, "Word", stream, timer, cancellationToken).ConfigureAwait(false)
-            : await PdfConversionEvidence.RunOutputAsync(converted, "Word", () => converted.SaveAsync(stream, cancellationToken)).ConfigureAwait(false);
+        PdfSaveResult saved = await PdfConversionEvidence.SaveToStreamAsync(converted, "Word", stream, effective.LossPolicy,
+            timer, cancellationToken).ConfigureAwait(false);
         return PdfConversionEvidence.CreateReport("Word", saved.ConversionReports, elapsed: timer.Elapsed, itemsWritten: saved.Pipeline.Output?.PageCount ?? 0);
     }
 

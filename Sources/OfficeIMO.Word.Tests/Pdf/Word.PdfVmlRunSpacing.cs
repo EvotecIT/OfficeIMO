@@ -21,8 +21,9 @@ public partial class Word {
         };
         WordPartXml.EditBody(document, body => body.Append(CreateNativeCoverPageBlockWithChildren(new Paragraph(new Run(new Picture(shape))))));
         using var pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions {
-            IncludePageNumbers = false, ResourcePolicy = OfficeIMO.Pdf.PdfResourcePolicy.CreatePortableDeterministic()
-        }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
+            IncludePageNumbers = false,
+            PdfOptions = { ResourcePolicy = OfficeIMO.Pdf.PdfResourcePolicy.CreatePortableDeterministic() }
+        }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }));
         Assert.Equal("AB", pdf.GetPage(1).Text);
         Assert.Equal(new[] { 9.5D, 12D }, pdf.GetPage(1).Letters.Select(letter => letter.PointSize));
     }
@@ -56,8 +57,8 @@ public partial class Word {
         // The expected 9.996-point advance belongs to the portable Helvetica fixture.
         using var pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions {
             IncludePageNumbers = false,
-            ResourcePolicy = OfficeIMO.Pdf.PdfResourcePolicy.CreatePortableDeterministic()
-        }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
+            PdfOptions = { ResourcePolicy = OfficeIMO.Pdf.PdfResourcePolicy.CreatePortableDeterministic() }
+        }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }));
         var letters = pdf.GetPage(1).Letters.Where(letter => letter.Value == "M" || letter.Value == "X").ToArray();
         Assert.Equal("MMMMX", string.Concat(letters.Select(letter => letter.Value)));
         double advance = letters[1].StartBaseLine.X - letters[0].StartBaseLine.X;
