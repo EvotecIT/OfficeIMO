@@ -93,7 +93,9 @@ public sealed class PdfPrintJob {
         try {
             // The pixels stay in process, so they are not encoded to PNG and decoded again.
             (raster, page) = document.Render.RenderRaster(sheetNumber, new PdfImageExportOptions {
-                Scale = dpi / 96D, MaxRasterPixels = maximumPixels, MaxOutputBytes = 256L * 1024 * 1024
+                Scale = dpi / 96D, MaxRasterPixels = maximumPixels, MaxOutputBytes = 256L * 1024 * 1024,
+                // A printed sheet keeps the requested density; it is never shrunk to fit the pixel budget.
+                RasterOverflowBehavior = OfficeRasterOverflowBehavior.Throw
             }, cancellationToken);
         } finally {
             lock (_idleDocuments) _idleDocuments.Push(document);

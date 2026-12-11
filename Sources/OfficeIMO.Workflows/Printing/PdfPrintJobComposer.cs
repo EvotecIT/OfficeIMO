@@ -138,6 +138,7 @@ internal static class PdfPrintJobComposer {
                 PdfImageExportOptions print = PdfImageExportOptions.ForPrint();
                 print.Scale = dpi / 96D * placement.Scale;
                 print.MaxRasterPixels = maximumPixels;
+                print.RasterOverflowBehavior = OfficeRasterOverflowBehavior.Throw;
                 print.MaxOutputBytes = maximumBytes;
                 print.PageSelector = OfficePageSelector.Parse(placement.PageNumber.ToString(System.Globalization.CultureInfo.InvariantCulture));
                 PdfPageRenderResult page = document.Render.Pages(print, token)[0];
