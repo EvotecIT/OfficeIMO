@@ -231,7 +231,8 @@ the publisher reports the published GitHub release, it folds the unreleased
 changes into `Build/Changes/<version>.json` for the version the publisher
 resolved, and replaces that release's notes with the changelog, written to
 `Artefacts/ReleaseNotes/OfficeIMO-v<version>.md`. Commit the changed
-`Build/Changes` files with the release. [`Build/Changes/README.md`](../Build/Changes/README.md)
+`Build/Changes` files with the release; pushing them to `master` redeploys the
+website changelog. [`Build/Changes/README.md`](../Build/Changes/README.md)
 describes the files.
 
 `Build/Build-Project.ps1 -PublishNuget:$true` and its `PublishGitHub` option delegate

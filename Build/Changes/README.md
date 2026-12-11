@@ -26,7 +26,7 @@ Breaking changes also need an entry in the upgrade notes under `Build/ApiMap`.
 
 ## Releasing
 
-`./Build/Build-Release.ps1 -RunMode Publish` validates these files before it builds. Once the release is published, it folds the unreleased files into `<version>.json` for the version the publisher resolved and replaces the GitHub release notes with the result. Commit the changed `Build/Changes` files with the release. To do it by hand:
+`./Build/Build-Release.ps1 -RunMode Publish -SignModule:$true` validates these files before it builds. Once the release is published, it folds the unreleased files into `<version>.json` for the version the publisher resolved and replaces the GitHub release notes with the result. Commit the changed `Build/Changes` files with the release; pushing them to `master` redeploys the website. To do it by hand:
 
 ```powershell
 ./Build/Changes/Update-Changelog.ps1 -Release -Version 4.0.0 -NotesPath ./Artefacts/ReleaseNotes/OfficeIMO-v4.0.0.md

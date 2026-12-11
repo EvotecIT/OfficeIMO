@@ -25,6 +25,10 @@ function Get-Optional([object] $Object, [string] $Name) {
     if ($property) { return $property.Value }
     return $null
 }
+# Pads every number so that 4.0.10 sorts after 4.0.9 and the older date-stamped names still sort.
+function Get-VersionKey([string] $Version) {
+    [regex]::Replace($Version, '\d+', { param($match) $match.Value.PadLeft(10, '0') })
+}
 function ConvertTo-Html([string] $Markdown) {
     if ([string]::IsNullOrWhiteSpace($Markdown)) { return '' }
     (ConvertFrom-Markdown -InputObject $Markdown).Html.Trim()
@@ -53,7 +57,7 @@ $releases = @(Get-ChildItem -LiteralPath $ChangesDirectory -Filter '*.json' -Fil
             summary_html = ConvertTo-Html (Get-Optional $data 'summary')
             changes      = @(@($data.changes) | ForEach-Object { ConvertTo-Change $_ })
         }
-    } | Sort-Object { $_.date }, { $_.version } -Descending)
+    } | Sort-Object { $_.date }, { Get-VersionKey $_.version } -Descending)
 
 $unreleasedDirectory = Join-Path $ChangesDirectory 'unreleased'
 $unreleased = @(if (Test-Path -LiteralPath $unreleasedDirectory) {

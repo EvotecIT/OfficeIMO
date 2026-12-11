@@ -55,9 +55,13 @@ function Get-Optional([object] $Object, [string] $Name) {
     if ($property) { return $property.Value }
     return $null
 }
-function Read-Json([System.IO.FileInfo] $File) {
-    try { return Get-Content -LiteralPath $File.FullName -Raw | ConvertFrom-Json -Depth 10 }
-    catch { $problems.Add("$($File.Name): not valid JSON ($($_.Exception.Message))."); return $null }
+# Returns the file's JSON object, or records a problem and returns nothing for invalid JSON,
+# null, arrays and other values.
+function Read-Json([System.IO.FileInfo] $File, [string] $Where) {
+    try { $value = Get-Content -LiteralPath $File.FullName -Raw | ConvertFrom-Json -Depth 10 -NoEnumerate }
+    catch { $problems.Add("${Where}: not valid JSON ($($_.Exception.Message))."); return $null }
+    if ($value -isnot [System.Management.Automation.PSCustomObject]) { $problems.Add("${Where}: must hold one JSON object."); return $null }
+    return $value
 }
 function Test-Change([object] $Change, [string] $Where, [bool] $RequirePullRequest) {
     $allowed = '$schema', 'kind', 'packages', 'description', 'pr'
@@ -80,14 +84,14 @@ $unreleased = @(if (Test-Path -LiteralPath $unreleasedDirectory) { Get-ChildItem
 foreach ($file in $unreleased) {
     if ($file.Extension -ne '.json') { $problems.Add("unreleased/$($file.Name): only .json files belong here."); continue }
     if ($file.BaseName -notmatch '^[a-z0-9]+(-[a-z0-9]+)*$') { $problems.Add("unreleased/$($file.Name): name it with lowercase words joined by hyphens.") }
-    $change = Read-Json $file
+    $change = Read-Json $file "unreleased/$($file.Name)"
     if ($change) { Test-Change $change "unreleased/$($file.Name)" $true }
 }
 
 # Releases: one file per version.
 $releases = @{}
 foreach ($file in Get-ChildItem -LiteralPath $ChangesDirectory -Filter '*.json' -File | Where-Object Name -ne 'changes.schema.json') {
-    $data = Read-Json $file
+    $data = Read-Json $file $file.Name
     if (-not $data) { continue }
     $where = $file.Name
     foreach ($name in @($data.PSObject.Properties.Name | Where-Object { $_ -notin '$schema', 'version', 'date', 'tag', 'summary', 'changes' })) { $problems.Add("${where}: unknown field '$name'.") }

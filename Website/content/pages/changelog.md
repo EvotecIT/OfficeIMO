@@ -1,6 +1,6 @@
 ---
 title: "OfficeIMO Changelog"
-description: "Every change to the OfficeIMO packages, PSWriteOffice and Studio by release, filtered by package and by kind of change."
+description: "Every change to the OfficeIMO packages, PSWriteOffice and Studio, release by release, filtered by package and by the kind of change it made."
 layout: changelog
 slug: changelog
 meta.social_card_badge: "Changelog"

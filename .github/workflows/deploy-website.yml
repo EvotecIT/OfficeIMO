@@ -17,6 +17,7 @@ on:
       - "global.json"
       - "Docs/Compatibility/generated/**"
       - "Build/CompatibilityCatalog/**"
+      - "Build/Changes/**"
       # Workflow-only repairs are validated on PRs; deploy them explicitly.
   pull_request:
     branches: [master]
