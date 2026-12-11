@@ -1194,7 +1194,7 @@ public partial class PdfUnderstandingPipelineTests {
             new MemoryStream(pdf, writable: false),
             "limited.pdf",
             pdfOptions: new ReaderPdfOptions {
-                ReadOptions = new PdfLoadOptions {
+                LoadOptions = new PdfLoadOptions {
                     Pipeline = new PdfUnderstandingPipelineOptions { MaxPages = 1 }
                 }
             }));
@@ -1206,7 +1206,7 @@ public partial class PdfUnderstandingPipelineTests {
             new MemoryStream(pdf, writable: false),
             "expanded.pdf",
             pdfOptions: new ReaderPdfOptions {
-                ReadOptions = new PdfLoadOptions {
+                LoadOptions = new PdfLoadOptions {
                     Pipeline = new PdfUnderstandingPipelineOptions { MaxPages = 2 }
                 }
             });

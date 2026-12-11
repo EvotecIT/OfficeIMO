@@ -40,7 +40,7 @@ public partial class Word {
         string sourceXml = WordPartXml.Document(imported).OuterXml;
         using PdfPigDocument pdf = PdfPigDocument.Open(imported.ToPdf(new WordPdfExportOptions {
             IncludePageNumbers = false, ResourcePolicy = OfficeIMO.Pdf.PdfResourcePolicy.CreatePortableDeterministic()
-        }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
+        }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
         Assert.Equal(sourceXml, WordPartXml.Document(imported).OuterXml);
         var words = pdf.GetPage(1).GetWords();
         var left = Assert.Single(words, word => word.Text == "Spacing0");

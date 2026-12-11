@@ -24,7 +24,7 @@ public partial class Word {
         using WordDocument reopened = WordDocument.Load(path);
         using PdfPigDocument pdf = PdfPigDocument.Open(reopened.ToPdf(new WordPdfExportOptions {
             IncludePageNumbers = false, FontFamily = "Helvetica"
-        }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
+        }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
         Assert.Equal(2, pdf.NumberOfPages);
         Assert.Contains("OverrideCoverMarker", pdf.GetPage(1).Text);
         Assert.DoesNotContain("AfterCoverMarker", pdf.GetPage(1).Text);
@@ -59,7 +59,7 @@ public partial class Word {
         using WordDocument reopened = WordDocument.Load(path);
         byte[] bytes = reopened.ToPdf(new WordPdfExportOptions {
             IncludePageNumbers = false, FontFamily = "Helvetica"
-        }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
+        }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
         using PdfPigDocument pdf = PdfPigDocument.Open(bytes);
         Assert.Equal(1, pdf.NumberOfPages);
         Assert.Contains("BeforeOverride", pdf.GetPage(1).Text);

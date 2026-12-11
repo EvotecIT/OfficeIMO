@@ -74,7 +74,7 @@ public sealed class OfficeConverterConversionTests {
         Assert.True(report.ItemsWritten > 0);
         // Conversion reports a completed rendering while retaining the target authoring model.
         result.Compose(builder => builder.Content(content => content.Paragraph("Post-conversion authoring")));
-        byte[] bytes = result.ToBytes(new PdfSaveOptions { AllowLoss = true });
+        byte[] bytes = result.ToBytes(new PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
         Assert.NotEmpty(bytes);
         using var reopened = PdfDocument.Load(new MemoryStream(bytes), new PdfLoadOptions { Password = encrypt ? password : null });
         Assert.Contains("Completed PDF conversion", reopened.ExtractText());

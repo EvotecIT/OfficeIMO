@@ -83,8 +83,8 @@ public static partial class OfficeDocument {
     }
 
     private static PdfLoadOptions SummaryPdfOptions(OfficeInspectOptions settings, long? maximum = null) =>
-        (settings.Formats.Pdf?.ReadOptions ?? settings.Formats.Pdf?.LoadOptions ?? PdfLoadOptions.UntrustedDefaults)
-        .Clone(maximum, settings.Reader.OpenPassword ?? settings.Formats.Pdf?.Password);
+        (settings.Formats.Pdf?.LoadOptions ?? PdfLoadOptions.UntrustedDefaults)
+        .Clone(maximum, settings.Reader.OpenPassword);
 
     private static void ApplyPdfSummary(OfficeDocumentInfo result, PdfDocumentPreflight preflight, OfficeInspectOptions settings) {
         result.Format = ReaderInputKind.Pdf;

@@ -30,7 +30,7 @@ public sealed class WordPdfImportedHeadingColorTests {
         Assert.Empty(document.ValidateDocument());
         string sourceXml = SourceXml(document);
 
-        using var pdf = PdfPigDocument.Open(document.ToPdf(Options()).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
+        using var pdf = PdfPigDocument.Open(document.ToPdf(Options()).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
         var page = Assert.Single(pdf.GetPages());
         AssertRgbWord(page.GetWords(), "IMPORTED", 0, 0, 0);
         Assert.Equal(sourceXml, SourceXml(document));
@@ -50,7 +50,7 @@ public sealed class WordPdfImportedHeadingColorTests {
         Assert.Empty(document.ValidateDocument());
         string sourceXml = SourceXml(document);
 
-        using var pdf = PdfPigDocument.Open(document.ToPdf(Options()).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
+        using var pdf = PdfPigDocument.Open(document.ToPdf(Options()).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
         var page = Assert.Single(pdf.GetPages());
         AssertRgbWord(page.GetWords(), "DEFAULT", 51, 102, 153);
         AssertRgbWord(page.GetWords(), "INHERITED", 153, 51, 102);
@@ -75,7 +75,7 @@ public sealed class WordPdfImportedHeadingColorTests {
         Assert.Empty(document.ValidateDocument());
         string sourceXml = SourceXml(document);
 
-        using var pdf = PdfPigDocument.Open(document.ToPdf(Options()).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
+        using var pdf = PdfPigDocument.Open(document.ToPdf(Options()).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
         var page = Assert.Single(pdf.GetPages());
         AssertRgbWord(page.GetWords(), "EXPLICIT", 204, 51, 0);
         AssertRgbWord(page.GetWords(), "AUTO", 0, 0, 0);
@@ -95,7 +95,7 @@ public sealed class WordPdfImportedHeadingColorTests {
         Assert.Empty(document.ValidateDocument());
         string sourceXml = SourceXml(document);
 
-        using var pdf = PdfPigDocument.Open(document.ToPdf(Options()).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
+        using var pdf = PdfPigDocument.Open(document.ToPdf(Options()).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
         var page = Assert.Single(pdf.GetPages());
         AssertRgbWord(page.GetWords(), "AUTHORED", themeText.R, themeText.G, themeText.B);
         Assert.Equal(sourceXml, SourceXml(document));

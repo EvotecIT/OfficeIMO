@@ -25,7 +25,7 @@ public partial class Word {
             IncludePageNumbers = false,
             PageSize = new OfficeIMO.Pdf.PdfPageSize(OfficeIMO.OfficeLength.Points(300),OfficeIMO.OfficeLength.Points(140)),
             Margins = OfficeIMO.Pdf.PdfPageMargins.Uniform(OfficeIMO.OfficeLength.Points(20))
-        }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
+        }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
         Assert.Equal(2, pdf.NumberOfPages);
         Assert.Contains("BeforeThree", pdf.GetPage(1).Text);
         Assert.DoesNotContain("BorderHeading", pdf.GetPage(1).Text);
@@ -80,7 +80,7 @@ public partial class Word {
             paragraph.LineSpacing = global::OfficeIMO.Word.WordLineSpacing.Multiple((240) / 240D);
         }
 
-        using PdfPigDocument pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
+        using PdfPigDocument pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
         var words = pdf.GetPage(1).GetWords().ToArray();
         var first = Assert.Single(words, word => word.Text == "RowMarker0");
         var second = Assert.Single(words, word => word.Text == "RowMarker1");

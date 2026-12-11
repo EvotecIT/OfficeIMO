@@ -284,7 +284,7 @@ internal static partial class PdfRedactionApplier {
             throw new ArgumentException("At least one redaction area is required.", nameof(areas));
         }
 
-        if (effectiveOptions.MaximumDecodedImageBytes <= 0) throw new ArgumentOutOfRangeException(nameof(applyOptions), "Maximum decoded image bytes must be positive.");
+        if (effectiveOptions.MaxDecodedImageBytes <= 0) throw new ArgumentOutOfRangeException(nameof(applyOptions), "Maximum decoded image bytes must be positive.");
         if (!IsFiniteNonNegative(effectiveOptions.AppearanceMergeDistance)) throw new ArgumentOutOfRangeException(nameof(applyOptions), "Appearance merge distance must be finite and non-negative.");
         if (!IsFinitePositive(effectiveOptions.AppearanceWidthQuantum)) throw new ArgumentOutOfRangeException(nameof(applyOptions), "Appearance width quantum must be finite and positive.");
         PdfRedactionPlan plan = PdfRedactionPlanner.Plan(pdf, areaArray, layoutOptions, readOptions, effectiveOptions.CancellationToken);

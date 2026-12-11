@@ -59,7 +59,7 @@ public static partial class OfficeConverter {
         PdfLoadOptions? readOptions, CancellationToken token) {
         var compression = PdfOptimizationOptions.Create(PdfOptimizationProfile.MaximumCompression);
         compression.KeepOriginalWhenNotSmaller = true;
-        compression.MaximumOutputBytes = maximumOutputBytes;
+        compression.MaxOutputBytes = maximumOutputBytes;
         using var document = PdfDocument.LoadOwned(bytes, readOptions, token);
         PdfOptimizationActionResult optimized = document.Optimization.Apply(compression, cancellationToken: token);
         if (!optimized.PreservationReport.IsPreserved)

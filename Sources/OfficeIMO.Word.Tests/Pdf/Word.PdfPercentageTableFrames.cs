@@ -43,7 +43,7 @@ public partial class Word {
 
         using var pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions {
             IncludePageNumbers = false
-        }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
+        }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
         Page page = Assert.Single(pdf.GetPages());
         AssertPercentageTableFrameGeometry(page, frameWidth, firstCellWidth, frameLeft);
         Assert.Equal(sourceXml, PercentageTableFrameSourceXml(document));

@@ -33,7 +33,7 @@ public partial class Word {
             using var pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions {
                 IncludePageNumbers = false, PdfOptions = options,
                 ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic()
-            }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
+            }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
             var letters = Assert.Single(pdf.GetPages()).Letters.Where(letter => letter.Value is "A" or "V").ToArray();
             Assert.Equal(text, string.Concat(letters.Select(letter => letter.Value)));
             actual.Add(letters.Count(letter => Math.Abs(letter.StartBaseLine.Y - letters[0].StartBaseLine.Y) < .1D));
@@ -54,7 +54,7 @@ public partial class Word {
         using var pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions {
             IncludePageNumbers = false, PdfOptions = options,
             ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic()
-        }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
+        }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
         var lines = Assert.Single(pdf.GetPages()).Letters.Where(letter => letter.Value != " ")
             .GroupBy(letter => Math.Round(letter.StartBaseLine.Y, 2))
             .Select(group => string.Concat(group.Select(letter => letter.Value))).ToArray();
@@ -87,7 +87,7 @@ public partial class Word {
         using var pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions {
             IncludePageNumbers = false, PdfOptions = options,
             ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic()
-        }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
+        }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
         var letters = Assert.Single(pdf.GetPages()).Letters.Where(letter => letter.Value != " ").ToArray();
         Assert.Equal(new string('A', length) + "B", string.Concat(letters.Select(letter => letter.Value)));
         double firstBaseline = letters[0].StartBaseLine.Y;

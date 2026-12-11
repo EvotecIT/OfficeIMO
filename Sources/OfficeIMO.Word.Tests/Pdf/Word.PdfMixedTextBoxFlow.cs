@@ -44,7 +44,7 @@ public partial class Word {
         // Header and footer boxes without nesting keep their own frames; the rest keep the bounded source-order flow.
         bool placed = story != null && !nested;
         Assert.Equal(!placed, result.Report.Warnings.Any(warning => warning.Code == "native-mixed-text-box-layout-approximated"));
-        using var pdf = PdfDocument.Open(result.Value.ToBytes(options:new global::OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
+        using var pdf = PdfDocument.Open(result.Value.ToBytes(options:new global::OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
         string visible = string.Concat(pdf.GetPage(1).Letters.Select(letter => letter.Value));
         string[] tokens = nested
             ? new[] { "PREFIX", "FIRSTBOX", "INNERBOX", "AFTERINNER", "SUFFIX", "SECONDBOX", "ENDTEXT" }
@@ -81,7 +81,7 @@ public partial class Word {
             document.AddParagraph("BODY");
         }
         Assert.Empty(document.ValidateDocument());
-        using var pdf = PdfDocument.Open(document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
+        using var pdf = PdfDocument.Open(document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
         Assert.Single(pdf.GetPages().SelectMany(page => page.GetImages()));
         Assert.Contains("PREFIX", pdf.GetPage(1).Text); Assert.Contains("SUFFIX", pdf.GetPage(1).Text);
     }

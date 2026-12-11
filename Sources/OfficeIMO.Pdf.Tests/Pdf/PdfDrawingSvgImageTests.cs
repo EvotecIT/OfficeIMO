@@ -49,7 +49,7 @@ public sealed class PdfDrawingSvgImageTests {
             OfficeShape cover = OfficeShape.Rectangle(40, 20);
             cover.FillColor = OfficeColor.Blue;
             canvas.Shape(cover, global::OfficeIMO.OfficeLength.Points(0), global::OfficeIMO.OfficeLength.Points(0));
-        }).ToBytes(options:new global::OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
+        }).ToBytes(options:new global::OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
 
         OfficeRasterImage actual = OfficeDrawingRasterRenderer.Render(PdfReadDocument.Open(pdf).Pages[0].ToDrawing(), background: OfficeColor.White);
         Assert.Equal(OfficeColor.Red, actual.GetPixel(10, 10));
@@ -116,7 +116,7 @@ public sealed class PdfDrawingSvgImageTests {
         var report = new PdfConversionReport();
         var drawing = new OfficeDrawing(40D, 20D).AddImage(svg, "image/svg+xml",
             new OfficeImageProjection(new OfficeImagePlacement(0D, 0D, 40D, 20D)));
-        byte[] pdf = PdfDocument.Create(Options().ReportDiagnosticsTo(report)).Drawing(drawing).ToBytes(options:new global::OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
+        byte[] pdf = PdfDocument.Create(Options().ReportDiagnosticsTo(report)).Drawing(drawing).ToBytes(options:new global::OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
         Assert.Contains(report.Warnings, warning => warning.Code == "svg-image-raster-fallback");
         Assert.Single(PdfDocument.Load(pdf).Reader.Images());
         OfficeRasterImage raster = OfficeDrawingRasterRenderer.Render(PdfReadDocument.Open(pdf).Pages[0].ToDrawing(), background: OfficeColor.White);

@@ -110,9 +110,9 @@ public sealed partial class PdfStaticFormRecognizerTests {
         var ocr = new[] { new PdfStaticFormTextEvidence(1, "Customer ID", 20D, 30D, 85D, 49D, 0.49D) };
 
         PdfStaticFormRecognitionReport accepted = PdfDocument.Load(source).Forms.RecognizeStaticLayout(
-            new PdfStaticFormRecognitionOptions { MinimumConfidence = 0.3D }, ocr);
+            new PdfStaticFormRecognitionOptions { MinConfidence = 0.3D }, ocr);
         PdfStaticFormRecognitionReport rejected = PdfDocument.Load(source).Forms.RecognizeStaticLayout(
-            new PdfStaticFormRecognitionOptions { MinimumConfidence = 0.4D }, ocr);
+            new PdfStaticFormRecognitionOptions { MinConfidence = 0.4D }, ocr);
 
         Assert.Single(accepted.Proposals);
         Assert.Empty(rejected.Proposals);
@@ -316,7 +316,7 @@ public sealed partial class PdfStaticFormRecognizerTests {
     [Fact]
     public void LowConfidenceCandidatesRemainVisibleInDiagnostics() {
         PdfStaticFormRecognitionReport report = PdfDocument.Load(CreateStaticForm()).Forms.RecognizeStaticLayout(
-            new PdfStaticFormRecognitionOptions { MinimumConfidence = 0.8D });
+            new PdfStaticFormRecognitionOptions { MinConfidence = 0.8D });
 
         Assert.DoesNotContain(report.Proposals, static proposal => proposal.Kind == PdfFormFieldCreationKind.CheckBox);
         Assert.Contains(report.Diagnostics, static diagnostic => diagnostic.Code == "low-confidence");
@@ -815,7 +815,7 @@ public sealed partial class PdfStaticFormRecognizerTests {
     [Fact]
     public void DiagnosticLimitReportsTruncation() {
         PdfStaticFormRecognitionReport report = PdfDocument.Load(CreateStaticForm()).Forms.RecognizeStaticLayout(
-            new PdfStaticFormRecognitionOptions { MinimumConfidence = 1D, MaxDiagnostics = 1 });
+            new PdfStaticFormRecognitionOptions { MinConfidence = 1D, MaxDiagnostics = 1 });
 
         Assert.Empty(report.Proposals);
         Assert.Equal("diagnostics-truncated", Assert.Single(report.Diagnostics).Code);

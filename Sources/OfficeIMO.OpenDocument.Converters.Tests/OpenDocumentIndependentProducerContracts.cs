@@ -183,7 +183,7 @@ public sealed class OpenDocumentIndependentProducerContracts {
         .ToArray();
 
     private static PdfDocument ExportPdf(PdfDocument pdf) {
-        using (pdf) return PdfDocument.Load(new MemoryStream(pdf.ToBytes(new PdfSaveOptions { AllowLoss = true })));
+        using (pdf) return PdfDocument.Load(new MemoryStream(pdf.ToBytes(new PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report })));
     }
 
     private static string NormalizedText(PdfDocument pdf) => NormalizedText(pdf.ExtractText());

@@ -76,7 +76,7 @@ public partial class Word {
             properties.AddChild(new A.Outline(new A.SolidFill(color)) { Width = 50800 }, true);
         });
 
-        byte[] bytes = document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
+        byte[] bytes = document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
         var page = PdfCore.PdfReadDocument.Open(bytes).Pages[0];
         var paint = Assert.Single(page.GetIdentityVisualPrimitives(), primitive => primitive.StrokeWidth == 4D);
         if (colorKind == "gradient") {

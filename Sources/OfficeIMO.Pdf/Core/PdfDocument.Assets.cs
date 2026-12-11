@@ -25,7 +25,7 @@ public sealed partial class PdfDocument {
     /// <returns>The relative paths of the saved font files, using forward slashes.</returns>
     public IReadOnlyList<string> ExtractEmbeddedFonts(string outputDirectory, CancellationToken cancellationToken = default) =>
         PdfAssetOutput.WriteDirectory(outputDirectory, create => {
-            var output = new PdfAssetOutput(create, new PdfAssetExtractionOptions().MaximumOutputBytes, cancellationToken);
+            var output = new PdfAssetOutput(create, new PdfAssetExtractionOptions().MaxOutputBytes, cancellationToken);
             PdfAssetExtractor.ExtractStandaloneFonts(GetReadSnapshot(cancellationToken: cancellationToken).Document, output, cancellationToken);
             return output.Paths;
         }, cancellationToken: cancellationToken);

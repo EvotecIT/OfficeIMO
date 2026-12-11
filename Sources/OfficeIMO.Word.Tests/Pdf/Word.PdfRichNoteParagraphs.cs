@@ -93,7 +93,7 @@ public partial class Word {
         });
         Assert.Empty(source.ValidateDocument());
         string original = RichNoteXml(source, endnote);
-        using var pdf = PdfPigDocument.Open(source.ToPdf(FootnoteDiagnosticOptions()).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
+        using var pdf = PdfPigDocument.Open(source.ToPdf(FootnoteDiagnosticOptions()).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
         var letters = pdf.GetPages().SelectMany(page => page.Letters).ToArray();
         Letter[] left = FindRichNoteToken(letters, "JOINLEFT");
         Letter[] right = FindRichNoteToken(letters, "JOINRIGHT");
@@ -174,7 +174,7 @@ public partial class Word {
         });
         Assert.Empty(source.ValidateDocument());
         string original = body.Xml().OuterXml;
-        using var pdf = PdfPigDocument.Open(source.ToPdf(FootnoteDiagnosticOptions()).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
+        using var pdf = PdfPigDocument.Open(source.ToPdf(FootnoteDiagnosticOptions()).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
         Letter[] letters = pdf.GetPage(1).Letters.ToArray();
         Letter[] before = FindRichNoteToken(letters, "BEFORE");
         string text = string.Concat(letters.Select(letter => letter.Value));

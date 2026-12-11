@@ -50,7 +50,7 @@ namespace OfficeIMO.Tests {
             if (source == "PresetOverride") Assert.Empty(paint.StrokeDashArray);
             else Assert.Equal(new[] { 2D, 6D, 4D, 8D }, paint.StrokeDashArray);
 
-            string pdf = PdfOperatorSearchText.From(saved.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
+            string pdf = PdfOperatorSearchText.From(saved.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
             if (source == "PresetOverride") Assert.DoesNotContain("[2 6 4 8] 0 d", pdf, StringComparison.Ordinal);
             else Assert.Contains("[2 6 4 8] 0 d", pdf, StringComparison.Ordinal);
         }

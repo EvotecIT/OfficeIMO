@@ -43,7 +43,7 @@ public sealed class PdfImageOcrTests {
         }, new OcrEngineCapabilities { SupportsWordSpans = true, SupportedMediaTypes = new[] { "image/png" } });
         var image = new PdfImageDocumentSource(png, id + ".png");
         PdfSearchableOcrReview review = await image.PrepareSearchableOcrAsync(engine,
-            new PdfOcrMergeOptions { Dpi = 72, MinimumConfidence = 0, ReconstructLayout = true });
+            new PdfOcrMergeOptions { Dpi = 72, MinConfidence = 0, ReconstructLayout = true });
         Assert.Equal(Normalize(string.Join(" ", expectedOrder)), Normalize(review.Ocr.Text));
         Assert.True(review.Ocr.HasAcceptedOcrContent);
         using (JsonDocument exported = JsonDocument.Parse(review.Ocr.Document.ExportStructured(PdfStructuredExportFormat.Json))) {

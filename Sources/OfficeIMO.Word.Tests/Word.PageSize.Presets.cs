@@ -23,7 +23,7 @@ public partial class Word {
         Assert.Equal(OfficePageOrientation.Landscape, loaded.Sections[0].PageSetup.Size.Orientation);
         PdfCore.PdfPageInfo page = Assert.Single(PdfCore.PdfInspector.Inspect(loaded.ToPdf(new WordPdfExportOptions {
             IncludePageNumbers = false
-        }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true })).Pages);
+        }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report })).Pages);
         Assert.Equal(width / 20D, page.Width);
         Assert.Equal(height / 20D, page.Height);
     }
@@ -77,7 +77,7 @@ public partial class Word {
         Assert.Equal("Preset marker", loaded.Paragraphs[0].Text);
         PdfCore.PdfPageInfo page = Assert.Single(PdfCore.PdfInspector.Inspect(loaded.ToPdf(new WordPdfExportOptions {
             IncludePageNumbers = false
-        }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true })).Pages);
+        }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report })).Pages);
         Assert.Equal((landscape ? height : width) / 20D, page.Width, 3);
         Assert.Equal((landscape ? width : height) / 20D, page.Height, 3);
     }
@@ -101,7 +101,7 @@ public partial class Word {
             IncludePageNumbers = false,
             FallbackPageSize = new PdfCore.PdfPageSize(global::OfficeIMO.OfficeLength.Points(width), global::OfficeIMO.OfficeLength.Points(height)),
             Margins = new PdfCore.PdfPageMargins(OfficeLength.Points(10), OfficeLength.Points(10), OfficeLength.Points(10), OfficeLength.Points(10))
-        }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true })).Pages);
+        }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report })).Pages);
         Assert.Equal(width, page.Width, 3);
         Assert.Equal(height, page.Height, 3);
     }
@@ -187,7 +187,7 @@ public partial class Word {
         document.AddParagraph("Wide page");
         PdfCore.PdfPageInfo page = Assert.Single(PdfCore.PdfInspector.Inspect(document.ToPdf(new WordPdfExportOptions {
             IncludePageNumbers = false
-        }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true })).Pages);
+        }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report })).Pages);
         Assert.Equal(700D, page.Width);
         Assert.Equal(400D, page.Height);
     }

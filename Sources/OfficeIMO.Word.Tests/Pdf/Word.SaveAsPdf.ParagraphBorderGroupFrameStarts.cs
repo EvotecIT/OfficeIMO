@@ -28,7 +28,7 @@ public partial class Word {
         using var pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions {
             IncludePageNumbers = false, FontFamily = "Helvetica",
             PageSize = new OfficeIMO.Pdf.PdfPageSize(OfficeIMO.OfficeLength.Points(468),OfficeIMO.OfficeLength.Points(312)), Margins = OfficeIMO.Pdf.PdfPageMargins.Uniform(OfficeIMO.OfficeLength.Points(36))
-        }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
+        }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
         double before = Assert.Single(pdf.GetPage(1).GetWords(), word => word.Text == "Before").Letters[0].StartBaseLine.Y;
         var page = pdf.GetPage(2);
         double second = Assert.Single(page.GetWords(), word => word.Text == "Second01").Letters[0].StartBaseLine.Y;
@@ -54,7 +54,7 @@ public partial class Word {
         using var pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions {
             IncludePageNumbers = false, FontFamily = "Helvetica",
             PageSize = new OfficeIMO.Pdf.PdfPageSize(OfficeIMO.OfficeLength.Points(468),OfficeIMO.OfficeLength.Points(300)), Margins = OfficeIMO.Pdf.PdfPageMargins.Uniform(OfficeIMO.OfficeLength.Points(36))
-        }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
+        }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
         var page = pdf.GetPage(2);
         Assert.StartsWith("First", page.GetWords().First().Text);
         double before = Assert.Single(pdf.GetPage(1).GetWords(), word => word.Text == "Before").Letters[0].StartBaseLine.Y;
@@ -82,7 +82,7 @@ public partial class Word {
         using var pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions {
             IncludePageNumbers = false, FontFamily = "Helvetica",
             PageSize = new OfficeIMO.Pdf.PdfPageSize(OfficeIMO.OfficeLength.Points(468),OfficeIMO.OfficeLength.Points(312)), Margins = OfficeIMO.Pdf.PdfPageMargins.Uniform(OfficeIMO.OfficeLength.Points(36))
-        }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
+        }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
         Assert.Equal(3, pdf.NumberOfPages);
         double before = Assert.Single(pdf.GetPage(1).GetWords(), word => word.Text == "Before").Letters[0].StartBaseLine.Y;
         var secondPage = pdf.GetPage(2);

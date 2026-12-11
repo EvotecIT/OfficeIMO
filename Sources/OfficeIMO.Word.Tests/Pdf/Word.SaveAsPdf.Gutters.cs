@@ -44,7 +44,7 @@ public partial class Word {
         }
         document.AddParagraph("BodyMarker");
 
-        using PdfPigDocument pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
+        using PdfPigDocument pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
         var page = pdf.GetPage(1);
         Assert.Contains("BodyMarker", page.Text);
         Assert.True(FindWordStartY(page, "BodyMarker") > checked((int?)(document.Sections[0].PageSetup.Margins.Bottom?.ToTwips())) / 20D);
@@ -66,7 +66,7 @@ public partial class Word {
         }
         using var source = new MemoryStream(document.ToBytes(format));
         using WordDocument loaded = WordDocument.Load(source);
-        using PdfPigDocument pdf = PdfPigDocument.Open(loaded.ToPdf(options ?? new WordPdfExportOptions { IncludePageNumbers = false }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
+        using PdfPigDocument pdf = PdfPigDocument.Open(loaded.ToPdf(options ?? new WordPdfExportOptions { IncludePageNumbers = false }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
         Assert.Equal(1, pdf.NumberOfPages);
         var page = pdf.GetPage(1);
         return (FindWordStartX(page, "LeftMarker"), FindWordStartX(page, "RightMarker"), FindWordStartY(page, "LeftMarker"));

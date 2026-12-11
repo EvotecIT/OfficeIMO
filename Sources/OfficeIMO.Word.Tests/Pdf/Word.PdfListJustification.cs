@@ -57,7 +57,7 @@ public sealed class WordPdfListJustificationTests {
             PageSize = new PdfPageSize(OfficeIMO.OfficeLength.Points(400), OfficeIMO.OfficeLength.Points(700)),
             Margins = PdfPageMargins.Uniform(OfficeIMO.OfficeLength.Points(30)),
             FontFamily = "Helvetica"
-        }).ToBytes(new PdfSaveOptions { AllowLoss = true }));
+        }).ToBytes(new PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
         return Assert.Single(pdf.GetPages()).Letters.Where(letter => letter.Value != " ")
             .GroupBy(letter => Math.Round(letter.StartBaseLine.Y, 1)).OrderByDescending(line => line.Key)
             .Select(line => line.OrderBy(letter => letter.StartBaseLine.X).ToList()).ToList();

@@ -19,7 +19,7 @@ public partial class Word {
         CreateBorderFrameControl(source, 2, columns, spacing);
         using WordDocument imported = WordDocument.Load(new MemoryStream(source.ToBytes()));
         string xml = WordPartXml.Document(imported).OuterXml;
-        using PdfPigDocument pdf = PdfPigDocument.Open(imported.ToPdf(BorderFramePdfOptions()).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
+        using PdfPigDocument pdf = PdfPigDocument.Open(imported.ToPdf(BorderFramePdfOptions()).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
         Assert.Equal(xml, WordPartXml.Document(imported).OuterXml);
         var page = pdf.GetPage(1);
         var boxes = page.Paths.Where(path => path.IsStroked).Select(path => path.GetBoundingRectangle())
@@ -47,7 +47,7 @@ public partial class Word {
             if (minimum) row.MinimumHeight = global::OfficeIMO.OfficeLength.Points((height) / 20D);
             else row.Height = global::OfficeIMO.OfficeLength.Points((height) / 20D);
         }
-        using PdfPigDocument pdf = PdfPigDocument.Open(document.ToPdf(BorderFramePdfOptions()).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
+        using PdfPigDocument pdf = PdfPigDocument.Open(document.ToPdf(BorderFramePdfOptions()).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
         var words = pdf.GetPage(1).GetWords().ToArray();
         Assert.Equal(6, words.Length); // The first exact-height cell retains its partial line.
         double[] baseline = Enumerable.Range(0, 3).Select(row =>
@@ -71,7 +71,7 @@ public partial class Word {
                 cell.Borders.TopSize = cell.Borders.BottomSize = cell.Borders.LeftSize = cell.Borders.RightSize = global::OfficeIMO.OfficeLength.Points(0.5);
                 cell.Borders.TopColor = cell.Borders.BottomColor = cell.Borders.LeftColor = cell.Borders.RightColor = OfficeColor.Parse("000000");
             }
-        string raw = PdfOperatorSearchText.From(document.ToPdf(BorderFramePdfOptions()).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
+        string raw = PdfOperatorSearchText.From(document.ToPdf(BorderFramePdfOptions()).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
         Assert.Contains("1 0 0 RG", raw);
         Assert.Contains("0 0 1 RG", raw);
         Assert.Contains("0 1 0 RG", raw);
@@ -86,7 +86,7 @@ public partial class Word {
         using WordDocument document = WordDocument.Create();
         WordTable table = CreateBorderFrameControl(document, 2, 2, 120);
         table.Alignment = alignment;
-        using PdfPigDocument pdf = PdfPigDocument.Open(document.ToPdf(BorderFramePdfOptions()).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
+        using PdfPigDocument pdf = PdfPigDocument.Open(document.ToPdf(BorderFramePdfOptions()).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
         var first = pdf.GetPage(1).GetWords().Single(word => word.Text == "Frame0");
         Assert.Equal(firstTextX, first.Letters[0].StartBaseLine.X, 2);
     }
@@ -95,7 +95,7 @@ public partial class Word {
     public void SaveAsPdf_SpacedTableDoubleCellBordersReserveTheirWholePaintWidth() {
         using WordDocument document = WordDocument.Create();
         WordTable table = CreateBorderFrameControl(document, 2, 2, 120);
-        using PdfPigDocument before = PdfPigDocument.Open(document.ToPdf(BorderFramePdfOptions()).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
+        using PdfPigDocument before = PdfPigDocument.Open(document.ToPdf(BorderFramePdfOptions()).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
         double textX = before.GetPage(1).GetWords().Single(word => word.Text == "Frame0").Letters[0].StartBaseLine.X;
         foreach (WordTableRow row in table.Rows)
             foreach (WordTableCell cell in row.Cells) {
@@ -103,7 +103,7 @@ public partial class Word {
                 cell.Borders.TopSize = cell.Borders.BottomSize = cell.Borders.LeftSize = cell.Borders.RightSize = global::OfficeIMO.OfficeLength.Points(1.5);
                 cell.Borders.TopColor = cell.Borders.BottomColor = cell.Borders.LeftColor = cell.Borders.RightColor = OfficeColor.Parse("000000");
             }
-        using PdfPigDocument after = PdfPigDocument.Open(document.ToPdf(BorderFramePdfOptions()).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
+        using PdfPigDocument after = PdfPigDocument.Open(document.ToPdf(BorderFramePdfOptions()).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
         double borderedX = after.GetPage(1).GetWords().Single(word => word.Text == "Frame0").Letters[0].StartBaseLine.X;
         Assert.Equal(6D, borderedX - textX, 3);
         Assert.Equal(4, after.GetPage(1).GetWords().Count());
@@ -124,7 +124,7 @@ public partial class Word {
                 table.Rows[row].Cells[column].Paragraphs[0].Text = $"M{row * 2 + column}";
         }
         table.Rows[0].RepeatHeaderRowAtTheTopOfEachPage = repeatHeader;
-        using PdfPigDocument pdf = PdfPigDocument.Open(document.ToPdf(BorderFramePdfOptions()).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
+        using PdfPigDocument pdf = PdfPigDocument.Open(document.ToPdf(BorderFramePdfOptions()).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
         Assert.Equal(1, pdf.NumberOfPages);
         var words = pdf.GetPage(1).GetWords().ToArray();
         Assert.Equal(80, words.Select(word => word.Text).Distinct().Count());
@@ -151,7 +151,7 @@ public partial class Word {
         WordTable table = CreateBorderFrameControl(document, 40, 2, 120);
         if (exact) foreach (WordTableRow row in table.Rows) row.Height = global::OfficeIMO.OfficeLength.Points(24D);
         table.Rows[0].RepeatHeaderRowAtTheTopOfEachPage = repeatHeader;
-        using PdfPigDocument pdf = PdfPigDocument.Open(document.ToPdf(BorderFramePdfOptions()).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
+        using PdfPigDocument pdf = PdfPigDocument.Open(document.ToPdf(BorderFramePdfOptions()).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
         double initial = pdf.GetPage(1).GetWords().Single(word => word.Text == "Frame0" && word.BoundingBox.Left < 306D).Letters[0].StartBaseLine.Y;
         var continuation = columns
             ? pdf.GetPage(1).GetWords().Where(word => word.BoundingBox.Left > 306D)
@@ -176,7 +176,7 @@ public partial class Word {
             if (inheritOne) row.Cells[0].MarginBottom= null;
         }
         if (merge) for (int row = 0; row < 3; row++) table.MergeCells(row, 0, 1, 2, copyParagraphs: false);
-        using PdfPigDocument pdf = PdfPigDocument.Open(document.ToPdf(BorderFramePdfOptions()).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
+        using PdfPigDocument pdf = PdfPigDocument.Open(document.ToPdf(BorderFramePdfOptions()).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
         double[] baseline = Enumerable.Range(0, 3).Select(row => pdf.GetPage(1).GetWords()
             .Single(word => word.Text == $"Frame{row * 2}").Letters[0].StartBaseLine.Y).ToArray();
         Assert.Equal(48D + effective, baseline[0] - baseline[1], 3);
@@ -191,7 +191,7 @@ public partial class Word {
         WordTable table = CreateBorderFrameControl(document, 40, 2, 120);
         table.Rows[0].RepeatHeaderRowAtTheTopOfEachPage = true;
         if (exact) foreach (WordTableRow row in table.Rows) row.Height = global::OfficeIMO.OfficeLength.Points(24D);
-        using PdfPigDocument pdf = PdfPigDocument.Open(document.ToPdf(BorderFramePdfOptions()).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
+        using PdfPigDocument pdf = PdfPigDocument.Open(document.ToPdf(BorderFramePdfOptions()).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
         Assert.Equal(2, pdf.NumberOfPages);
         double? header = null;
         var markers = new HashSet<string>();
@@ -232,7 +232,7 @@ public partial class Word {
             foreach (WordTableCell cell in row.Cells) cell.ShadingFillColor = OfficeColor.Parse("FFFFFF");
         using WordDocument imported = WordDocument.Load(new MemoryStream(source.ToBytes()));
         string xml = WordPartXml.Document(imported).OuterXml;
-        byte[] bytes = imported.ToPdf(BorderFramePdfOptions()).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
+        byte[] bytes = imported.ToPdf(BorderFramePdfOptions()).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
         Assert.Equal(xml, WordPartXml.Document(imported).OuterXml);
         string raw = PdfOperatorSearchText.From(bytes);
         if (clear) Assert.DoesNotContain("0.502 0.753 1 rg", raw);

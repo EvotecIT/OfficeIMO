@@ -31,7 +31,7 @@ public partial class PowerPointSaveAsPdfTests {
             OfficeIMO.OfficeLength.Points(560), OfficeIMO.OfficeLength.Points(280));
         var options = new PowerPointPdfExportOptions();
 
-        byte[] pdf = presentation.ToPdf(options).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
+        byte[] pdf = presentation.ToPdf(options).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
         string text = PdfCore.PdfReadDocument.Open(pdf).Pages[0].ExtractText();
 
         Assert.Contains("Discover", text, StringComparison.Ordinal);
@@ -62,7 +62,7 @@ public partial class PowerPointSaveAsPdfTests {
         flipped.VerticalFlip = true;
         var options = new PowerPointPdfExportOptions();
 
-        byte[] pdf = presentation.ToPdf(options).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
+        byte[] pdf = presentation.ToPdf(options).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
         IReadOnlyList<PdfCore.PdfPageRenderResult> rendered =
             PdfCore.PdfDocument.Load(pdf).Render.Pages(options:
                 new PdfCore.PdfImageExportOptions { Scale = 72D / 96D, Format = global::OfficeIMO.Drawing.OfficeImageExportFormat.Png, MaxOutputs = 2 });
@@ -118,13 +118,13 @@ public partial class PowerPointSaveAsPdfTests {
             IncludeAutoShapes = false,
             IncludeSmartArt = true,
             IncludeSpeakerNotes = false
-        }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
+        }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
         byte[] excluded = presentation.ToPdf(new PowerPointPdfExportOptions {
             PageLayout = layout,
             IncludeAutoShapes = true,
             IncludeSmartArt = false,
             IncludeSpeakerNotes = false
-        }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
+        }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
 
         Assert.Contains("SMARTART-FILTER",
             PdfCore.PdfReadDocument.Open(included).Pages[0].ExtractText(),
@@ -149,7 +149,7 @@ public partial class PowerPointSaveAsPdfTests {
             OfficeIMO.OfficeLength.Points(60), OfficeIMO.OfficeLength.Points(30), OfficeIMO.OfficeLength.Points(200), OfficeIMO.OfficeLength.Points(120), "PDF polygon");
         var options = new PowerPointPdfExportOptions();
 
-        byte[] pdf = presentation.ToPdf(options).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
+        byte[] pdf = presentation.ToPdf(options).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
         IReadOnlyList<PdfCore.PdfPageRenderResult> rendered =
             PdfCore.PdfDocument.Load(pdf).Render.Pages(options:
                 new PdfCore.PdfImageExportOptions { Scale = 72D / 96D, Format = global::OfficeIMO.Drawing.OfficeImageExportFormat.Png, MaxOutputs = 1 });
@@ -207,7 +207,7 @@ public partial class PowerPointSaveAsPdfTests {
 
         slide.AddImage(new MemoryStream(CreateMinimalRgbPng()), OfficeIMO.Drawing.OfficeImageFormat.Png, global::OfficeIMO.OfficeLength.Emus(PowerPointUnits.FromPoints(210)), global::OfficeIMO.OfficeLength.Emus(PowerPointUnits.FromPoints(42)), global::OfficeIMO.OfficeLength.Emus(PowerPointUnits.FromPoints(50)), global::OfficeIMO.OfficeLength.Emus(PowerPointUnits.FromPoints(30)));
 
-        byte[] bytes = presentation.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
+        byte[] bytes = presentation.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
         PdfCore.PdfDocumentInfo info = PdfCore.PdfInspector.Inspect(bytes);
 
         Assert.Equal(1, info.PageCount);
@@ -369,7 +369,7 @@ public partial class PowerPointSaveAsPdfTests {
         bottom.FillColor = OfficeColor.Parse("FFFFFF");
         bottom.FillTransparency = 100;
 
-        byte[] bytes = presentation.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
+        byte[] bytes = presentation.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
 
         using var pdf = PdfPigDocument.Open(new MemoryStream(bytes));
         var page = pdf.GetPage(1);
@@ -461,7 +461,7 @@ public partial class PowerPointSaveAsPdfTests {
         slide.AddShape(OfficePresetShapeType.RightArrow, OfficeIMO.OfficeLength.Points(36), OfficeIMO.OfficeLength.Points(94), OfficeIMO.OfficeLength.Points(112), OfficeIMO.OfficeLength.Points(34)).Fill(OfficeColor.Parse("16A34A")).Stroke(OfficeColor.Parse("16A34A"), global::OfficeIMO.OfficeLength.Points(1D));
         var options = new PowerPointPdfExportOptions();
 
-        byte[] bytes = presentation.ToPdf(options).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
+        byte[] bytes = presentation.ToPdf(options).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
 
         Assert.Empty(options.Warnings);
         string raw = PdfOperatorSearchText.From(bytes);
@@ -480,7 +480,7 @@ public partial class PowerPointSaveAsPdfTests {
         shape.OutlineColor = OfficeColor.Parse("1E5A96");
         var options = new PowerPointPdfExportOptions();
 
-        byte[] bytes = presentation.ToPdf(options).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
+        byte[] bytes = presentation.ToPdf(options).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
 
         Assert.Empty(options.Warnings);
         string raw = PdfOperatorSearchText.From(bytes);
@@ -516,7 +516,7 @@ public partial class PowerPointSaveAsPdfTests {
         presentation.AddSlide().BackgroundColor = OfficeColor.Parse("112233");
         var options = new PowerPointPdfExportOptions();
 
-        byte[] bytes = presentation.ToPdf(options).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
+        byte[] bytes = presentation.ToPdf(options).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
 
         Assert.Empty(options.Warnings);
         string raw = PdfOperatorSearchText.From(bytes);
@@ -532,7 +532,7 @@ public partial class PowerPointSaveAsPdfTests {
         presentation.AddSlide().BackgroundGradient(OfficeColor.Parse("112233"), OfficeColor.Parse("445566"), 45D);
         var options = new PowerPointPdfExportOptions();
 
-        byte[] bytes = presentation.ToPdf(options).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
+        byte[] bytes = presentation.ToPdf(options).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
 
         Assert.Empty(options.Warnings);
         string raw = PdfOperatorSearchText.From(bytes);
@@ -559,7 +559,7 @@ public partial class PowerPointSaveAsPdfTests {
                     new LinearGradientFill { Angle = 5400000 }))));
         var options = new PowerPointPdfExportOptions();
 
-        byte[] bytes = presentation.ToPdf(options).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
+        byte[] bytes = presentation.ToPdf(options).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
 
         Assert.Empty(options.Warnings);
         string raw = PdfOperatorSearchText.From(bytes);
@@ -578,7 +578,7 @@ public partial class PowerPointSaveAsPdfTests {
             presentation.AddSlide().BackgroundImage(imagePath);
             var options = new PowerPointPdfExportOptions();
 
-            byte[] bytes = presentation.ToPdf(options).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
+            byte[] bytes = presentation.ToPdf(options).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
 
             Assert.Empty(options.Warnings);
             string raw = PdfOperatorSearchText.From(bytes);
@@ -607,7 +607,7 @@ public partial class PowerPointSaveAsPdfTests {
             fill.Child(a, "blip").InsertAfterSelf(PowerPointPackageFixture.ReadNode(new A.SourceRectangle { Left = 50000 }));
             slide.PartRef.MarkEdited();
 
-            byte[] bytes = presentation.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
+            byte[] bytes = presentation.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
 
             string raw = PdfOperatorSearchText.From(bytes);
             Assert.Contains("480 0 0 160 -240 0 cm", raw, StringComparison.Ordinal);
@@ -629,7 +629,7 @@ public partial class PowerPointSaveAsPdfTests {
         PowerPointPackageFixture.SetBackground(layoutPart, new Background(
             new BackgroundProperties(new SolidFill(new RgbColorModelHex { Val = "112233" }))));
 
-        byte[] bytes = presentation.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
+        byte[] bytes = presentation.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
 
         string raw = PdfOperatorSearchText.From(bytes);
         Assert.Contains("0.067 0.133 0.2 rg", raw, StringComparison.Ordinal);
@@ -647,7 +647,7 @@ public partial class PowerPointSaveAsPdfTests {
                 new SchemeColor { Val = SchemeColorValues.Background1 }) { Index = 1001U }));
         var options = new PowerPointPdfExportOptions();
 
-        byte[] bytes = presentation.ToPdf(options).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
+        byte[] bytes = presentation.ToPdf(options).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
 
         Assert.Empty(options.Warnings);
         string raw = PdfOperatorSearchText.From(bytes);
@@ -666,7 +666,7 @@ public partial class PowerPointSaveAsPdfTests {
                 new SolidFill(new SchemeColor { Val = SchemeColorValues.Background2 }))));
         var options = new PowerPointPdfExportOptions();
 
-        byte[] bytes = presentation.ToPdf(options).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
+        byte[] bytes = presentation.ToPdf(options).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
 
         Assert.Empty(options.Warnings);
         string raw = PdfOperatorSearchText.From(bytes);
@@ -687,7 +687,7 @@ public partial class PowerPointSaveAsPdfTests {
                         new LuminanceModulation { Val = 50000 }) { Val = SchemeColorValues.Background2 }))));
         var options = new PowerPointPdfExportOptions();
 
-        byte[] bytes = presentation.ToPdf(options).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
+        byte[] bytes = presentation.ToPdf(options).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
 
         Assert.Empty(options.Warnings);
         string raw = PdfOperatorSearchText.From(bytes);
@@ -707,7 +707,7 @@ public partial class PowerPointSaveAsPdfTests {
                         new LuminanceModulation { Val = 50000 }) { Val = "654321" }))));
         var options = new PowerPointPdfExportOptions();
 
-        byte[] bytes = presentation.ToPdf(options).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
+        byte[] bytes = presentation.ToPdf(options).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
 
         Assert.Empty(options.Warnings);
         string raw = PdfOperatorSearchText.From(bytes);
@@ -727,7 +727,7 @@ public partial class PowerPointSaveAsPdfTests {
         PowerPointAutoShape hiddenShape = hidden.AddRectangle(OfficeIMO.OfficeLength.Points(120), OfficeIMO.OfficeLength.Points(24), OfficeIMO.OfficeLength.Points(50), OfficeIMO.OfficeLength.Points(20));
         hiddenShape.FillColor = OfficeColor.Parse("FF0000");
 
-        byte[] bytes = presentation.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
+        byte[] bytes = presentation.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
 
         using var pdf = PdfPigDocument.Open(new MemoryStream(bytes));
         Assert.Equal(1, pdf.NumberOfPages);
@@ -755,7 +755,7 @@ public partial class PowerPointSaveAsPdfTests {
                 new PresetGeometry(new AdjustValueList()) { Preset = ShapeTypeValues.Rectangle },
                 new SolidFill(new RgbColorModelHex { Val = "00AA00" }))));
 
-        byte[] bytes = presentation.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
+        byte[] bytes = presentation.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
 
         string raw = PdfOperatorSearchText.From(bytes);
         Assert.Contains("16 130 50 10 re", raw, StringComparison.Ordinal);
@@ -787,7 +787,7 @@ public partial class PowerPointSaveAsPdfTests {
         title.PlaceholderType = PowerPointPlaceholderType.Title;
         title.PlaceholderIndex = 0U;
 
-        byte[] bytes = presentation.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
+        byte[] bytes = presentation.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
 
         using var pdf = PdfPigDocument.Open(new MemoryStream(bytes));
         string text = string.Join("", pdf.GetPage(1).Letters.Select(letter => letter.Value));
@@ -808,7 +808,7 @@ public partial class PowerPointSaveAsPdfTests {
         slide.GroupShapes(new PowerPointShape[] { first, second });
         var options = new PowerPointPdfExportOptions();
 
-        byte[] bytes = presentation.ToPdf(options).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
+        byte[] bytes = presentation.ToPdf(options).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
 
         Assert.Empty(options.Warnings);
         string raw = PdfOperatorSearchText.From(bytes);
@@ -833,7 +833,7 @@ public partial class PowerPointSaveAsPdfTests {
         frame.FillTransparency = 100;
         slide.GroupShapes(new PowerPointShape[] { chart, frame });
 
-        byte[] bytes = presentation.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
+        byte[] bytes = presentation.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
 
         using var pdf = PdfPigDocument.Open(new MemoryStream(bytes));
         string text = string.Join("", pdf.GetPage(1).Letters.Select(letter => letter.Value));
@@ -857,7 +857,7 @@ public partial class PowerPointSaveAsPdfTests {
         frame.FillTransparency = 100;
         slide.GroupShapes(new PowerPointShape[] { smartArt, frame });
 
-        byte[] bytes = presentation.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
+        byte[] bytes = presentation.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
 
         using var pdf = PdfPigDocument.Open(new MemoryStream(bytes));
         string text = string.Join("", pdf.GetPage(1).Letters.Select(letter => letter.Value));
@@ -887,7 +887,7 @@ public partial class PowerPointSaveAsPdfTests {
         childExtents.SetAttribute("cy", PowerPointUnits.FromPoints(20).ToString(System.Globalization.CultureInfo.InvariantCulture));
         slide.PartRef.MarkEdited();
 
-        byte[] bytes = presentation.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
+        byte[] bytes = presentation.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
 
         string raw = PdfOperatorSearchText.From(bytes);
         Assert.Contains("20 100 60 40 re", raw, StringComparison.Ordinal);
@@ -920,7 +920,7 @@ public partial class PowerPointSaveAsPdfTests {
                         new RunProperties(new HyperlinkOnClick { Id = rel }),
                         new DocumentFormat.OpenXml.Drawing.Text("Layout Link"))))));
 
-        byte[] bytes = presentation.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
+        byte[] bytes = presentation.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
         PdfCore.PdfDocumentInfo info = PdfCore.PdfInspector.Inspect(bytes);
 
         Assert.Equal(new[] { "https://officeimo.net/layout" }, info.LinkUris);
@@ -946,7 +946,7 @@ public partial class PowerPointSaveAsPdfTests {
                 new SolidFill(new RgbColorModelHex { Val = "1F4E79" }))));
         var options = new PowerPointPdfExportOptions();
 
-        byte[] bytes = presentation.ToPdf(options).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
+        byte[] bytes = presentation.ToPdf(options).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
 
         Assert.Empty(options.Warnings);
         string raw = PdfOperatorSearchText.From(bytes);
@@ -968,7 +968,7 @@ public partial class PowerPointSaveAsPdfTests {
         slide.PartRef.MarkEdited();
         var options = new PowerPointPdfExportOptions();
 
-        byte[] bytes = presentation.ToPdf(options).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
+        byte[] bytes = presentation.ToPdf(options).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
 
         Assert.Empty(options.Warnings);
         using var pdf = PdfPigDocument.Open(new MemoryStream(bytes));
@@ -999,7 +999,7 @@ public partial class PowerPointSaveAsPdfTests {
                 new PresetGeometry(new AdjustValueList()) { Preset = ShapeTypeValues.Rectangle },
                 new SolidFill(new RgbColorModelHex { Val = "00AA00" }))));
 
-        byte[] bytes = presentation.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
+        byte[] bytes = presentation.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
 
         string raw = PdfOperatorSearchText.From(bytes);
         Assert.DoesNotContain("16 130 50 10 re", raw, StringComparison.Ordinal);
@@ -1019,7 +1019,7 @@ public partial class PowerPointSaveAsPdfTests {
         slide.PartRef.MarkEdited();
 
         var options = new PowerPointPdfExportOptions();
-        byte[] bytes = presentation.ToPdf(options).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
+        byte[] bytes = presentation.ToPdf(options).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
 
         Assert.Empty(options.Warnings);
         using var pdf = PdfPigDocument.Open(new MemoryStream(bytes));
@@ -1044,7 +1044,7 @@ public partial class PowerPointSaveAsPdfTests {
             WarnOnPictureAspectRatioDistortion = false
         };
 
-        byte[] bytes = presentation.ToPdf(options).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
+        byte[] bytes = presentation.ToPdf(options).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
 
         string raw = PdfOperatorSearchText.From(bytes);
         Assert.Contains("-60 0 0 30 100 80 cm", raw, StringComparison.Ordinal);
@@ -1066,7 +1066,7 @@ public partial class PowerPointSaveAsPdfTests {
             PictureFit = OfficeImageFit.Contain
         };
 
-        byte[] bytes = presentation.ToPdf(options).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
+        byte[] bytes = presentation.ToPdf(options).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
 
         Assert.Empty(options.Warnings);
         string raw = PdfOperatorSearchText.From(bytes);
@@ -1087,7 +1087,7 @@ public partial class PowerPointSaveAsPdfTests {
             global::OfficeIMO.OfficeLength.Emus(PowerPointUnits.FromPoints(80))).WithFrame(PowerPointUnits.FromPoints(40), PowerPointUnits.FromPoints(40), PowerPointUnits.FromPoints(80), PowerPointUnits.FromPoints(80));
         var options = new PowerPointPdfExportOptions();
 
-        byte[] bytes = presentation.ToPdf(options).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
+        byte[] bytes = presentation.ToPdf(options).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
 
         Assert.Empty(options.Warnings);
         string raw = PdfOperatorSearchText.From(bytes);
@@ -1138,7 +1138,7 @@ public partial class PowerPointSaveAsPdfTests {
             global::OfficeIMO.OfficeLength.Emus(PowerPointUnits.FromPoints(30))).WithFrame(PowerPointUnits.FromPoints(30), PowerPointUnits.FromPoints(40), PowerPointUnits.FromPoints(50), PowerPointUnits.FromPoints(30));
         picture.Hyperlink(new Uri("https://officeimo.net/picture"));
 
-        byte[] bytes = presentation.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
+        byte[] bytes = presentation.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
         PdfCore.PdfDocumentInfo info = PdfCore.PdfInspector.Inspect(bytes);
 
         PdfCore.PdfLinkAnnotation link = Assert.Single(info.LinkAnnotations);
@@ -1164,7 +1164,7 @@ public partial class PowerPointSaveAsPdfTests {
         picture.AltText = "Logo alt";
         var options = new PowerPointPdfExportOptions();
 
-        byte[] bytes = presentation.ToPdf(options).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
+        byte[] bytes = presentation.ToPdf(options).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
 
         Assert.Empty(options.Warnings);
         string raw = PdfOperatorSearchText.From(bytes);
@@ -1187,7 +1187,7 @@ public partial class PowerPointSaveAsPdfTests {
             global::OfficeIMO.OfficeLength.Emus(PowerPointUnits.FromPoints(30))).WithFrame(PowerPointUnits.FromPoints(40), PowerPointUnits.FromPoints(50), PowerPointUnits.FromPoints(60), PowerPointUnits.FromPoints(30));
         picture.Crop(leftPercent: 50D, topPercent: 0D, rightPercent: 0D, bottomPercent: 0D);
 
-        byte[] bytes = presentation.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
+        byte[] bytes = presentation.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
 
         string raw = PdfOperatorSearchText.From(bytes);
         Assert.Contains("120 0 0 30 -20 80 cm", raw, StringComparison.Ordinal);
@@ -1208,7 +1208,7 @@ public partial class PowerPointSaveAsPdfTests {
         textBox.Paragraphs[1].Alignment = PowerPointTextAlignment.Left;
         textBox.Paragraphs[1].Bullet('*');
 
-        byte[] bytes = presentation.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
+        byte[] bytes = presentation.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
 
         using var pdf = PdfPigDocument.Open(new MemoryStream(bytes));
         var page = pdf.GetPage(1);
@@ -1235,7 +1235,7 @@ public partial class PowerPointSaveAsPdfTests {
                 new DocumentFormat.OpenXml.Drawing.Run(new DocumentFormat.OpenXml.Drawing.Text("Second")));
         });
 
-        byte[] bytes = presentation.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
+        byte[] bytes = presentation.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
 
         using var pdf = PdfPigDocument.Open(new MemoryStream(bytes));
         var page = pdf.GetPage(1);
@@ -1255,7 +1255,7 @@ public partial class PowerPointSaveAsPdfTests {
         textBox.FillTransparency = 50;
         textBox.OutlineColor = null;
 
-        byte[] bytes = presentation.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
+        byte[] bytes = presentation.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
 
         string raw = PdfOperatorSearchText.From(bytes);
         Assert.Contains("/ca 0.5", raw, StringComparison.Ordinal);
@@ -1275,13 +1275,13 @@ public partial class PowerPointSaveAsPdfTests {
 
         byte[] bytes = presentation.ToPdf(new PowerPointPdfExportOptions {
             ResourcePolicy = PdfCore.PdfResourcePolicy.CreatePortableDeterministic()
-        }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
+        }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
 
         using var actual = PdfPigDocument.Open(bytes);
         textBox.TextMargins(left: global::OfficeIMO.OfficeLength.Points(0D), top: global::OfficeIMO.OfficeLength.Points(0D), right: global::OfficeIMO.OfficeLength.Points(0D), bottom: global::OfficeIMO.OfficeLength.Points(0D));
         using var control = PdfPigDocument.Open(presentation.ToPdf(new PowerPointPdfExportOptions {
             ResourcePolicy = PdfCore.PdfResourcePolicy.CreatePortableDeterministic()
-        }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
+        }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
         Assert.Equal(20D, actual.GetPage(1).Letters[0].StartBaseLine.X - control.GetPage(1).Letters[0].StartBaseLine.X, 3);
         Assert.Equal(6D, control.GetPage(1).Letters[0].StartBaseLine.Y - actual.GetPage(1).Letters[0].StartBaseLine.Y, 3);
     }
@@ -1305,7 +1305,7 @@ public partial class PowerPointSaveAsPdfTests {
         Assert.False(string.IsNullOrWhiteSpace(expectedThemeFont));
         Assert.Equal(expectedThemeFont, textRun.FontFamily);
 
-        byte[] bytes = pdfDocument.ToBytes(new global::OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
+        byte[] bytes = pdfDocument.ToBytes(new global::OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
         using var pdf = PdfPigDocument.Open(new MemoryStream(bytes));
         Assert.InRange(AverageLetterFontSize(pdf.GetPage(1), "Theme"), 17.5D, 18.5D);
     }
@@ -1407,7 +1407,7 @@ public partial class PowerPointSaveAsPdfTests {
             Assert.All(cell.Runs, run => Assert.Equal(expectedThemeFont, run.FontFamily));
         }
 
-        byte[] bytes = pdfDocument.ToBytes(new global::OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
+        byte[] bytes = pdfDocument.ToBytes(new global::OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
         using var pdf = PdfPigDocument.Open(new MemoryStream(bytes));
         double headerSize = AverageLetterFontSize(pdf.GetPage(1), "Header");
         double bodySize = AverageLetterFontSize(pdf.GetPage(1), "Body");
@@ -1524,7 +1524,7 @@ public partial class PowerPointSaveAsPdfTests {
         byte[] bytes = presentation.ToPdf(new PowerPointPdfExportOptions {
             IncludeTextBoxes = false,
             IncludeTables = true
-        }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
+        }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
 
         string raw = PdfOperatorSearchText.From(bytes);
         AssertRawPdfContainsAnyBaseFont(raw, "Times", "LiberationSerif");
@@ -1554,7 +1554,7 @@ public partial class PowerPointSaveAsPdfTests {
         byte[] bytes = presentation.ToPdf(new PowerPointPdfExportOptions {
             IncludeTextBoxes = true,
             IncludeTables = true
-        }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
+        }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
 
         string raw = PdfOperatorSearchText.From(bytes);
         AssertRawPdfContainsAnyBaseFont(raw, "Times", "LiberationSerif");
@@ -1585,7 +1585,7 @@ public partial class PowerPointSaveAsPdfTests {
                 .RegisterNamedFontFamily(new PdfCore.PdfEmbeddedFontFamily(
                     "Georgia",
                     OfficeIMO.TestAssets.PdfTestFontAssets.LoadBundledOpenTypeCffFont()))
-        }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
+        }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
 
         string raw = PdfOperatorSearchText.From(bytes);
         AssertRawPdfContainsAnyBaseFont(raw, "Times", "LiberationSerif");
@@ -1614,7 +1614,7 @@ public partial class PowerPointSaveAsPdfTests {
 
         byte[] bytes = presentation.ToPdf(new PowerPointPdfExportOptions {
             FontFamily = "serif"
-        }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
+        }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
 
         string raw = PdfOperatorSearchText.From(bytes);
         AssertRawPdfContainsAnyBaseFont(raw, "Times", "LiberationSerif");
@@ -1633,7 +1633,7 @@ public partial class PowerPointSaveAsPdfTests {
             PdfOptions = new PdfCore.PdfCreateOptions {
                 DefaultFont = PdfCore.PdfStandardFont.TimesRoman
             }
-        }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
+        }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
 
         string raw = PdfOperatorSearchText.From(bytes);
         AssertRawPdfContainsAnyBaseFont(raw, "Helvetica");
@@ -1658,7 +1658,7 @@ public partial class PowerPointSaveAsPdfTests {
             new A.Paragraph(new A.Run(new A.Text("First")), new A.Break(), new A.Run(new A.Text("Second"))),
             new A.Paragraph(new A.Run(new A.Text("Third"))));
 
-        byte[] bytes = presentation.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
+        byte[] bytes = presentation.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
 
         using var pdf = PdfPigDocument.Open(new MemoryStream(bytes));
         var page = pdf.GetPage(1);
@@ -1687,7 +1687,7 @@ public partial class PowerPointSaveAsPdfTests {
                 new A.RunProperties { FontSize = 1800, Bold = true },
                 new A.Text("Large"))));
 
-        byte[] bytes = presentation.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
+        byte[] bytes = presentation.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
         string raw = PdfOperatorSearchText.From(bytes);
 
         using var pdf = PdfPigDocument.Open(new MemoryStream(bytes));
@@ -1729,7 +1729,7 @@ public partial class PowerPointSaveAsPdfTests {
         table.Rotation = 90D;
         table.GetCell(0, 0).Text = "Rotated";
 
-        byte[] bytes = presentation.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
+        byte[] bytes = presentation.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
 
         string raw = PdfOperatorSearchText.From(bytes);
         int transform = raw.IndexOf("0 1 -1 0 216 6 cm", StringComparison.Ordinal);
@@ -1756,7 +1756,7 @@ public partial class PowerPointSaveAsPdfTests {
             ChartLayout = new OfficeChartLayout(preventLabelOverlap: false)
         };
 
-        byte[] bytes = presentation.ToPdf(options).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
+        byte[] bytes = presentation.ToPdf(options).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
 
         Assert.Empty(options.Warnings);
         string raw = PdfOperatorSearchText.From(bytes);
@@ -1797,7 +1797,7 @@ public partial class PowerPointSaveAsPdfTests {
         layoutPart.MarkEdited();
         chart.Remove();
 
-        byte[] bytes = presentation.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
+        byte[] bytes = presentation.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
 
         using var pdf = PdfPigDocument.Open(new MemoryStream(bytes));
         string text = string.Join("", pdf.GetPage(1).Letters.Select(letter => letter.Value));
@@ -1822,7 +1822,7 @@ public partial class PowerPointSaveAsPdfTests {
         Assert.True(chart.TryGetSnapshot(out PowerPointChartSnapshot snapshot));
         Assert.Equal(PowerPointChartSnapshotKind.StackedBar, snapshot.ChartKind);
 
-        byte[] bytes = presentation.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
+        byte[] bytes = presentation.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
 
         using var pdf = PdfPigDocument.Open(new MemoryStream(bytes));
         string text = string.Join("", pdf.GetPage(1).Letters.Select(letter => letter.Value));
@@ -1847,7 +1847,7 @@ public partial class PowerPointSaveAsPdfTests {
         Assert.True(chart.TryGetSnapshot(out PowerPointChartSnapshot snapshot));
         Assert.Equal(PowerPointChartSnapshotKind.StackedLine100, snapshot.ChartKind);
 
-        byte[] bytes = presentation.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
+        byte[] bytes = presentation.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
 
         using var pdf = PdfPigDocument.Open(new MemoryStream(bytes));
         string text = string.Join("", pdf.GetPage(1).Letters.Select(letter => letter.Value));
@@ -1872,7 +1872,7 @@ public partial class PowerPointSaveAsPdfTests {
         Assert.True(chart.TryGetSnapshot(out PowerPointChartSnapshot snapshot));
         Assert.Equal(PowerPointChartSnapshotKind.StackedArea, snapshot.ChartKind);
 
-        byte[] bytes = presentation.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
+        byte[] bytes = presentation.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
 
         using var pdf = PdfPigDocument.Open(new MemoryStream(bytes));
         string text = string.Join("", pdf.GetPage(1).Letters.Select(letter => letter.Value));
@@ -1897,7 +1897,7 @@ public partial class PowerPointSaveAsPdfTests {
         Assert.True(chart.TryGetSnapshot(out PowerPointChartSnapshot snapshot));
         Assert.Equal(PowerPointChartSnapshotKind.Radar, snapshot.ChartKind);
 
-        byte[] bytes = presentation.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
+        byte[] bytes = presentation.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
 
         using var pdf = PdfPigDocument.Open(new MemoryStream(bytes));
         string text = string.Join("", pdf.GetPage(1).Letters.Select(letter => letter.Value));
@@ -1940,7 +1940,7 @@ public partial class PowerPointSaveAsPdfTests {
         slide.AddShape(OfficePresetShapeType.Line, OfficeIMO.OfficeLength.Points(140), OfficeIMO.OfficeLength.Points(30), OfficeIMO.OfficeLength.Points(0), OfficeIMO.OfficeLength.Points(80)).Stroke(OfficeColor.Parse("C00000"), global::OfficeIMO.OfficeLength.Points(1.5D));
         var options = new PowerPointPdfExportOptions();
 
-        byte[] bytes = presentation.ToPdf(options).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
+        byte[] bytes = presentation.ToPdf(options).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
 
         Assert.Empty(options.Warnings);
         string raw = PdfOperatorSearchText.From(bytes);
@@ -1960,7 +1960,7 @@ public partial class PowerPointSaveAsPdfTests {
         slide.AddShape(OfficePresetShapeType.StraightConnector1, OfficeIMO.OfficeLength.Points(140), OfficeIMO.OfficeLength.Points(30), OfficeIMO.OfficeLength.Points(0), OfficeIMO.OfficeLength.Points(80)).Stroke(OfficeColor.Parse("C00000"), global::OfficeIMO.OfficeLength.Points(1.5D));
         var options = new PowerPointPdfExportOptions();
 
-        byte[] bytes = presentation.ToPdf(options).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
+        byte[] bytes = presentation.ToPdf(options).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
 
         Assert.Empty(options.Warnings);
         string raw = PdfOperatorSearchText.From(bytes);
@@ -1979,7 +1979,7 @@ public partial class PowerPointSaveAsPdfTests {
         line.HorizontalFlip = true;
         line.Stroke(OfficeColor.Parse("1E5A96"), global::OfficeIMO.OfficeLength.Points(1.5D));
 
-        byte[] bytes = presentation.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
+        byte[] bytes = presentation.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
 
         using PdfPigDocument pdf = PdfPigDocument.Open(bytes);
         var segment = Assert.Single(pdf.GetPage(1).Paths.Where(path => path.IsStroked)
@@ -2006,7 +2006,7 @@ public partial class PowerPointSaveAsPdfTests {
         PowerPointChartSeries forecast = Assert.Single(snapshot.Data.Series, series => series.Name == "Forecast");
         Assert.Equal(new[] { 1.5D, 2.5D }, forecast.XValues);
 
-        byte[] bytes = presentation.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
+        byte[] bytes = presentation.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
 
         using var pdf = PdfPigDocument.Open(new MemoryStream(bytes));
         string text = string.Join("", pdf.GetPage(1).Letters.Select(letter => letter.Value));
@@ -2098,7 +2098,7 @@ public partial class PowerPointSaveAsPdfTests {
             ChartLayout = new OfficeChartLayout(maximumCategoryAxisLabels: 2)
         };
 
-        byte[] bytes = presentation.ToPdf(options).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
+        byte[] bytes = presentation.ToPdf(options).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
 
         Assert.Empty(options.Warnings);
         string raw = PdfOperatorSearchText.From(bytes);

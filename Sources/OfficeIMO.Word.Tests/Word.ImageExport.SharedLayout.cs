@@ -40,7 +40,7 @@ public sealed class WordSharedPageLayoutTests {
             Assert.Equal(expected[index].Height, actual[index].Height);
             Assert.Equal(expected[index].Bytes, actual[index].Bytes);
         }
-        using var pdf = new MemoryStream(document.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
+        using var pdf = new MemoryStream(document.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
         var read = PdfReadDocument.Open(pdf);
         var snapshots = document.CreateVisualSnapshots();
         Assert.Equal(read.Pages.Count, document.GetEstimatedPageCount());

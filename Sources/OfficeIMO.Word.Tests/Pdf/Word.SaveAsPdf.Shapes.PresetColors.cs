@@ -53,7 +53,7 @@ public partial class Word {
             outline.Append(new A.SolidFill(new A.RgbColorModelHex(new A.Alpha { Val = 65000 }) { Val = "336699" }));
         });
 
-        byte[] bytes = document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
+        byte[] bytes = document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
         using (var pdf = PdfPigDocument.Open(bytes)) {
             string text = string.Concat(pdf.GetPages().Select(page => page.Text));
             Assert.Contains("Before preset shape", text);

@@ -53,7 +53,7 @@ public sealed class WordPdfOmittedFontSizeTests {
         table.Rows[0].Cells[0].Paragraphs[0].Text = "Cell";
         byte[] bytes = document.ToPdf(new WordPdfExportOptions {
             IncludePageNumbers = false, ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic()
-        }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
+        }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
         using PdfPigDocument pdf = PdfPigDocument.Open(bytes);
         var letter = pdf.GetPage(1).Letters.First();
         Assert.Equal(11D, letter.PointSize, precision: 3);
@@ -85,7 +85,7 @@ public sealed class WordPdfOmittedFontSizeTests {
         byte[] bytes = document.ToPdf(new WordPdfExportOptions {
             IncludePageNumbers = false,
             ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic()
-        }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
+        }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
         using PdfPigDocument pdf = PdfPigDocument.Open(bytes);
         var letters = pdf.GetPages().SelectMany(page => page.Letters).ToArray();
         Assert.Equal("BodyCell", string.Concat(letters.Select(letter => letter.Value)));
@@ -113,7 +113,7 @@ public sealed class WordPdfOmittedFontSizeTests {
                 if (directSize != null) run.RunProperties.Append(new FontSizeComplexScript { Val = directSize });
             });
         }
-        byte[] bytes = document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false, ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic() }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
+        byte[] bytes = document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false, ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic() }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
         using PdfPigDocument pdf = PdfPigDocument.Open(bytes);
         Assert.All(pdf.GetPage(1).Letters, letter => Assert.Equal(expectedSize, letter.PointSize, precision: 3));
     }
@@ -178,7 +178,7 @@ public sealed class WordPdfOmittedFontSizeTests {
         if (disable) cell.EditRun(run => run.RunProperties!.Append(new ComplexScript { Val = false }));
         using PdfPigDocument pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions {
             IncludePageNumbers = false, ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic()
-        }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
+        }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
         Assert.All(pdf.GetPage(1).Letters, letter => Assert.Equal(disable ? 10D : 14D, letter.PointSize, precision: 3));
     }
 

@@ -184,7 +184,7 @@ public partial class Word {
             new OfficeRasterImage(64, 32, OfficeColor.Green), OfficeImageExportFormat.Png));
         p.AddImage(image, "boundary.png", OfficeIMO.OfficeLength.Pixels(wide ? 1000D * 96D / 72D : 64D), OfficeIMO.OfficeLength.Pixels(wide ? 100D * 96D / 72D : 32D));
         document.AddParagraph("B");
-        return document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false, ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic() }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
+        return document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false, ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic() }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
     }
 
     private static double ObjectMarkGap(string kind, bool followingBlank, bool inherited = false, bool spaced = false,
@@ -264,7 +264,7 @@ public partial class Word {
         document.AddParagraph("B").LineSpacingBefore = global::OfficeIMO.OfficeLength.Points(neighborSpacing);
         using var pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions {
             IncludePageNumbers = false, ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic()
-        }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
+        }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
         var letters = pdf.GetPage(1).Letters;
         inspect?.Invoke(pdf.GetPage(1));
         if (mixedAnchor) Assert.Equal(2, pdf.GetPage(1).GetImages().Count());

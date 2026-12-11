@@ -129,7 +129,7 @@ public sealed class PowerPointTextFittingRegressionTests {
         Assert.DoesNotContain(diagnostics, diagnostic => diagnostic.Code == "powerpoint-text-overflow");
         Assert.Equal(source, box.XmlElement.OuterXml());
 
-        byte[] bytes = presentation.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
+        byte[] bytes = presentation.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
         using var pdf = UglyToad.PdfPig.PdfDocument.Open(bytes);
         Assert.Contains("FIRSTSECONDLAST", pdf.GetPage(1).Text, StringComparison.Ordinal);
         Assert.All(pdf.GetPage(1).Letters, letter => Assert.InRange(letter.FontSize, 23.9D, 24.1D));
@@ -196,7 +196,7 @@ public sealed class PowerPointTextFittingRegressionTests {
         if (mode == PowerPointTextAutoFit.Normal) Assert.InRange(text.Runs[0].FontSize, 1D, 23.99D);
         else Assert.Equal(24D, text.Runs[0].FontSize);
 
-        byte[] bytes = presentation.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
+        byte[] bytes = presentation.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
         var page = OfficeIMO.Pdf.PdfDocument.Load(new System.IO.MemoryStream(bytes)).Pages[0];
         var spans = page.GetTextSpans();
         Assert.Equal(value, string.Concat(spans.Select(span => span.Text)));

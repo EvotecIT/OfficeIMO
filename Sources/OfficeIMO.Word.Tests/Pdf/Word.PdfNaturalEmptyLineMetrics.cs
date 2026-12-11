@@ -79,6 +79,6 @@ public partial class Word {
             PdfOptions = options,
             Margins = PdfPageMargins.Uniform(OfficeIMO.OfficeLength.Points(30D)),
             PageSize = new PdfPageSize(OfficeIMO.OfficeLength.Points(300D),OfficeIMO.OfficeLength.Points(300D))
-        }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
+        }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
     }
 }

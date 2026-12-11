@@ -30,7 +30,7 @@ public partial class Word {
     }
 
     private static double TableLayoutContractPdfWidth(WordDocument document) {
-        using PdfPigDocument pdf = PdfPigDocument.Open(document.ToPdf(BorderFramePdfOptions()).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
+        using PdfPigDocument pdf = PdfPigDocument.Open(document.ToPdf(BorderFramePdfOptions()).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
         var page = Assert.Single(pdf.GetPages());
         var boxes = page.Paths.Where(path => path.IsStroked).Select(path => path.GetBoundingRectangle())
             .Where(box => box.HasValue).Select(box => box!.Value).ToArray();

@@ -49,7 +49,7 @@ public partial class Word {
             IncludePageNumbers = false,
             ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic(),
             PdfOptions = new PdfCreateOptions { DefaultFont = PdfStandardFont.Courier }
-        }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
+        }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
         var letters = pdf.GetPage(1).Letters;
         var alpha = Assert.Single(letters, x => x.Value == "A");
         var bravo = Assert.Single(letters, x => x.Value == "B");

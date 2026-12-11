@@ -12,7 +12,7 @@ public sealed partial class OfficeWorkflowRunner {
             MaxSourceBytes = Math.Min(256L * 1024 * 1024, request.Limits.MaximumInputBytes)
         }, token);
         var options = settings.DjVu?.Clone() ?? new DjVuPdfExportOptions();
-        options.MaxPdfBytes = Math.Min(options.MaxPdfBytes, request.Limits.MaximumOutputBytes);
+        options.MaxOutputBytes = Math.Min(options.MaxOutputBytes, request.Limits.MaximumOutputBytes);
         var facts = new Dictionary<string, string> {
             ["sourceFormat"] = "DjVu", ["sourcePages"] = document.Pages.Count.ToString(CultureInfo.InvariantCulture),
             ["sourceSha256"] = document.SourceSha256, ["pagePolicy"] = "source-dimensions", ["textPolicy"] = "stored-text"

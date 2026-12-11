@@ -46,8 +46,8 @@ public partial class Word {
         string source = WordPartXml.Document(document).OuterXml;
         using var baseline = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions {
             ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic()
-        }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
-        using var actual = PdfPigDocument.Open(document.ToPdf(options).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
+        }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
+        using var actual = PdfPigDocument.Open(document.ToPdf(options).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
         var expected = baseline.GetPage(1).Letters;
         var letters = actual.GetPage(1).Letters;
         Assert.All(letters, letter => Assert.Contains("Times", letter.FontName, StringComparison.Ordinal));
@@ -69,7 +69,7 @@ public partial class Word {
         else options.PdfOptions = new PdfCreateOptions();
         options.PdfOptions!.DefaultFont = PdfStandardFont.Courier;
         options.PdfOptions.PageSetup.Header.FontSize = global::OfficeIMO.OfficeLength.Points(24);
-        using var pdf = PdfPigDocument.Open(document.ToPdf(options).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
+        using var pdf = PdfPigDocument.Open(document.ToPdf(options).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
         Assert.All(pdf.GetPage(1).Letters, letter => Assert.Contains("Courier", letter.FontName, StringComparison.Ordinal));
     }
 
@@ -95,7 +95,7 @@ public partial class Word {
             options.PdfOptions.PageSetup.Header.Show = true;
             options.PdfOptions.PageSetup.Header.Format = "HEADER";
         }
-        using var pdf = PdfPigDocument.Open(document.ToPdf(options).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
+        using var pdf = PdfPigDocument.Open(document.ToPdf(options).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
         var letters = pdf.GetPage(1).Letters;
         Assert.Equal(footer ? "BODYNUMBER1/1" : "HEADERBODY", string.Concat(letters.Where(letter => !string.IsNullOrWhiteSpace(letter.Value)).Select(letter => letter.Value)));
         Assert.All(letters.Where(letter => letter.PointSize == 18), letter => Assert.Contains("Times", letter.FontName, StringComparison.Ordinal));
@@ -119,7 +119,7 @@ public partial class Word {
         double size = repeatProfile ? 13 : options.PdfOptions!.DefaultFontSize.ToPoints();
         options.PdfOptions!.DefaultFontSize = global::OfficeIMO.OfficeLength.Points(size);
         if (repeatProfile) options.RenderingProfile(fontless, OfficeRenderingProfileApplyMode.Replace);
-        using var pdf = PdfPigDocument.Open(document.ToPdf(options).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
+        using var pdf = PdfPigDocument.Open(document.ToPdf(options).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
         Assert.All(pdf.GetPage(1).Letters, letter => {
             Assert.Equal(size, letter.PointSize, 3);
             Assert.Contains("Times", letter.FontName, StringComparison.Ordinal);

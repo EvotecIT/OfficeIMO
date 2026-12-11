@@ -32,7 +32,7 @@ public sealed class OfficeVisualPdfConversionTests {
         } else {
             using PowerPointDocument presentation = PowerPointDocument.Create();
             presentation.AddSlide().AddVisualArtifact(artifact, 36D, 36D);
-            pdf = presentation.ToPdf(null, out report).ToBytes(new PdfSaveOptions { AllowLoss = true });
+            pdf = presentation.ToPdf(null, out report).ToBytes(new PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
         }
 
         using PdfDocument read = PdfDocument.Load(new MemoryStream(pdf));

@@ -92,7 +92,7 @@ public sealed class PdfWrappedPictureShapeTests {
         // A 63pt column: the notch's tip leaves 43pt beside it, the polygon's full width none.
         document.Paragraphs[0].IndentationAfter = OfficeLength.Points(405D);
         using (document) {
-            byte[] bytes = document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false }).ToBytes(new PdfCore.PdfSaveOptions { AllowLoss = true });
+            byte[] bytes = document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false }).ToBytes(new PdfCore.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
             using var pdf = PdfPigDocument.Open(bytes);
             // Words on rows beside the 100pt picture at the top of the page.
             var beside = pdf.GetPage(1).GetWords().Where(word => word.BoundingBox.Bottom > 792D - Margin - 100D).ToList();
@@ -132,7 +132,7 @@ public sealed class PdfWrappedPictureShapeTests {
             if (kind == "tight") SetPolygonWrap(wrapped, "tight", Rectangle);
         });
 
-        byte[] bytes = document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false }).ToBytes(new PdfCore.PdfSaveOptions { AllowLoss = true });
+        byte[] bytes = document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false }).ToBytes(new PdfCore.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
         var pdf = PdfCore.PdfDocument.Load(new MemoryStream(bytes));
         byte[] rendered = pdf.Render.Pages(new PdfCore.PdfImageExportOptions { Scale = 72 / 96D, PageSelector = PdfCore.PdfPageSelection.From(1).ToPageSelector() })[0].Bytes!;
         Assert.True(OfficePngReader.TryDecode(rendered, out var bitmap));
@@ -197,7 +197,7 @@ public sealed class PdfWrappedPictureShapeTests {
         using (document) {
             var evidence = document.ConvertToPdfWithEvidence(new WordPdfExportOptions { IncludePageNumbers = false });
             Assert.DoesNotContain(evidence.Warnings, warning => warning.Code.Contains("anchored-image", StringComparison.Ordinal));
-            byte[] bytes = evidence.Value.ToBytes(new PdfCore.PdfSaveOptions { AllowLoss = true });
+            byte[] bytes = evidence.Value.ToBytes(new PdfCore.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
             using var pdf = PdfPigDocument.Open(bytes);
             return pdf.GetPage(1).GetWords()
                 .GroupBy(word => Math.Round(word.BoundingBox.Bottom))

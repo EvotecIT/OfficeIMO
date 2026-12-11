@@ -8,7 +8,7 @@ namespace OfficeIMO.Tests;
 
 public partial class Excel {
     private static PdfPigDocument OpenWorksheetPdf(ExcelDocument document, ExcelPdfExportOptions? options = null) =>
-        PdfPigDocument.Open(document.ToPdf(options ?? new ExcelPdfExportOptions()).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
+        PdfPigDocument.Open(document.ToPdf(options ?? new ExcelPdfExportOptions()).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
 
     /// <summary>Registers a bundled font as the workbook default so column units and "####" decisions are deterministic.</summary>
     private static ExcelPdfExportOptions CreateDeterministicFontOptions() => new ExcelPdfExportOptions {

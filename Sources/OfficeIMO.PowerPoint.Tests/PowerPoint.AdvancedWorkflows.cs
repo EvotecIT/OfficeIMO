@@ -677,12 +677,12 @@ namespace OfficeIMO.Tests {
             byte[] notesPdf = presentation.ToPdf(new PowerPointPdfExportOptions {
                 PageLayout = PowerPointPdfPageLayout.NotesPages,
                 IncludeSpeakerNotes = true
-            }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
+            }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
             byte[] handoutPdf = presentation.ToPdf(new PowerPointPdfExportOptions {
                 PageLayout = PowerPointPdfPageLayout.Handouts,
                 HandoutSlidesPerPage = 3,
                 IncludeSpeakerNotes = true
-            }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
+            }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
 
             using var notes = PdfPigDocument.Open(new MemoryStream(notesPdf));
             using var handout = PdfPigDocument.Open(new MemoryStream(handoutPdf));
@@ -716,9 +716,9 @@ namespace OfficeIMO.Tests {
             pictureOptions.Profile(PdfCore.PdfExportProfile.TextOnly);
 
             byte[] controlThumbnail = PdfCore.PdfPageImageRenderer.RenderPageAsPng(
-                control.ToPdf(controlOptions).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
+                control.ToPdf(controlOptions).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
             byte[] pictureThumbnail = PdfCore.PdfPageImageRenderer.RenderPageAsPng(
-                withPicture.ToPdf(pictureOptions).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
+                withPicture.ToPdf(pictureOptions).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
             VisualRasterComparison comparison = VisualBaselineTestSupport.CompareRasterImages(
                 controlThumbnail, pictureThumbnail, channelTolerance: 0, allowedDifferentPixels: 0);
 

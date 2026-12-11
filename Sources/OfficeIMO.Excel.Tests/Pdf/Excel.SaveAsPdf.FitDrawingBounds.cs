@@ -28,7 +28,7 @@ public partial class Excel {
         workbook.Save();
         using var pdf = PdfPigDocument.Open(workbook.ToPdf(new ExcelPdfExportOptions {
             PageSize = new PdfCore.PdfPageSize(OfficeIMO.OfficeLength.Points(400),OfficeIMO.OfficeLength.Points(300)), Margins = PdfCore.PdfPageMargins.Uniform(OfficeIMO.OfficeLength.Points(20))
-        }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
+        }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
         Assert.Equal(1, pdf.NumberOfPages);
         Assert.Contains("Row10", pdf.GetPage(1).Text);
         Assert.InRange(FindWordStartY(pdf.GetPage(1), "Row1") - FindWordStartY(pdf.GetPage(1), "Row10"), 161.9, 162.1);

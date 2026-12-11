@@ -50,7 +50,7 @@ public partial class Word {
                     else options.PdfOptions.PageSetup.Header.Color = global::OfficeIMO.OfficeColor.FromRgb(255, 0, 0);
                 }
             }
-            using var pdf = PdfPigDocument.Open(document.ToPdf(options).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
+            using var pdf = PdfPigDocument.Open(document.ToPdf(options).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
             var letters = pdf.GetPage(1).Letters.Where(letter => letter.Value == "A").ToArray();
             return (letters[0].StartBaseLine.Y, letters.Length);
         }
@@ -80,7 +80,7 @@ public partial class Word {
         options.PdfOptions = new PdfCreateOptions();
         if (footer) options.PdfOptions.PageSetup.Footer.Offset = global::OfficeIMO.OfficeLength.Points(24D);
         else options.PdfOptions.PageSetup.Header.Offset = global::OfficeIMO.OfficeLength.Points(24D);
-        using var withImplicit = PdfPigDocument.Open(document.ToPdf(options).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
+        using var withImplicit = PdfPigDocument.Open(document.ToPdf(options).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
         Assert.Equal(3, withImplicit.NumberOfPages);
         for (int index = 0; index < 3; index++) {
             if (index == emptyVariant) Assert.DoesNotContain("STORY", withImplicit.GetPage(index + 1).Text);
@@ -96,7 +96,7 @@ public partial class Word {
                     : element is W.HeaderReference h && h.Type?.Value == kind).ToArray()) reference.Remove();
         });
         using WordDocument withoutDocument = WordDocument.Load(new MemoryStream(document.ToBytes()));
-        using var withoutImplicit = PdfPigDocument.Open(withoutDocument.ToPdf(options).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
+        using var withoutImplicit = PdfPigDocument.Open(withoutDocument.ToPdf(options).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
         Assert.Equal(3, withoutImplicit.NumberOfPages);
         for (int index = 0; index < 3; index++) {
             if (index == emptyVariant) {
@@ -150,7 +150,7 @@ public partial class Word {
             WordPdfExportOptions options = EmptyRunningOptions();
             options.PdfOptions = new PdfCreateOptions().RegisterNamedFontFamily(new PdfEmbeddedFontFamily(
                 family, CreateFontWithLineMetrics(1200, -300, ' ')));
-            using var pdf = PdfPigDocument.Open(document.ToPdf(options).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
+            using var pdf = PdfPigDocument.Open(document.ToPdf(options).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
             var letters = pdf.GetPage(1).Letters.Where(letter => letter.Value == "A").ToArray();
             return (letters[0].StartBaseLine.Y, letters.Length);
         }
@@ -187,7 +187,7 @@ public partial class Word {
         body.Edit(p => p.ParagraphProperties!.ParagraphMarkRunProperties =
             new W.ParagraphMarkRunProperties(new W.Vanish { Val = false }));
 
-        using var pdf = PdfPigDocument.Open(document.ToPdf(EmptyRunningOptions()).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
+        using var pdf = PdfPigDocument.Open(document.ToPdf(EmptyRunningOptions()).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
         double baseline = Assert.Single(pdf.GetPage(1).Letters, letter => letter.Value == "A").StartBaseLine.Y;
         Assert.Equal(expectedShift, EmptyRunningHeaderBaseline("absent", 720) - baseline, 3);
     }
@@ -212,7 +212,7 @@ public partial class Word {
         body.LineSpacing = global::OfficeIMO.Word.WordLineSpacing.Exact(global::OfficeIMO.OfficeLength.Emus(checked((long)(240) * 635)));
         body.LineSpacingBefore = body.LineSpacingAfter = global::OfficeIMO.OfficeLength.Zero;
 
-        using var pdf = PdfPigDocument.Open(document.ToPdf(EmptyRunningOptions()).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
+        using var pdf = PdfPigDocument.Open(document.ToPdf(EmptyRunningOptions()).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
         double baseline = Assert.Single(pdf.GetPage(1).Letters, letter => letter.Value == "A").StartBaseLine.Y;
         Assert.Equal(56D, EmptyRunningHeaderBaseline("absent", 720) - baseline, 3);
     }
@@ -229,7 +229,7 @@ public partial class Word {
         body.LineSpacingBefore = body.LineSpacingAfter = global::OfficeIMO.OfficeLength.Zero;
         body.KeepLinesTogether = false; body.AvoidWidowAndOrphan = false;
         for (int index = 1; index < 40; index++) body.AddBreak().AddText("A");
-        using var pdf = PdfPigDocument.Open(document.ToPdf(EmptyRunningOptions()).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
+        using var pdf = PdfPigDocument.Open(document.ToPdf(EmptyRunningOptions()).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
         Assert.Equal(expectedFirstPageLines, pdf.GetPage(1).Letters.Count(letter => letter.Value == "A"));
         Assert.Equal(40, pdf.GetPages().Sum(page => page.Letters.Count(letter => letter.Value == "A")));
     }
@@ -263,7 +263,7 @@ public partial class Word {
         Assert.Null(document.PageSetup.GetHeader(WordHeaderFooterType.Default));
         Assert.NotNull(document.PageSetup.GetHeader(WordHeaderFooterType.First));
         Assert.NotNull(document.PageSetup.GetHeader(WordHeaderFooterType.Even));
-        using var pdf = PdfPigDocument.Open(document.ToPdf(EmptyRunningOptions()).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
+        using var pdf = PdfPigDocument.Open(document.ToPdf(EmptyRunningOptions()).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
         Assert.Equal(3, pdf.NumberOfPages);
         double[] baselines = pdf.GetPages().Select(page =>
             Assert.Single(page.Letters, letter => letter.Value == "A").StartBaseLine.Y).ToArray();
@@ -278,7 +278,7 @@ public partial class Word {
         body.LineSpacing = global::OfficeIMO.Word.WordLineSpacing.Exact(global::OfficeIMO.OfficeLength.Emus(checked((long)(240) * 635)));
         body.LineSpacingBefore = body.LineSpacingAfter = global::OfficeIMO.OfficeLength.Zero;
         string before = WordPartXml.Headers(document).FirstOrDefault()?.OuterXml ?? "";
-        using var pdf = PdfPigDocument.Open(document.ToPdf(EmptyRunningOptions()).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
+        using var pdf = PdfPigDocument.Open(document.ToPdf(EmptyRunningOptions()).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
         Assert.Equal(before, WordPartXml.Headers(document).FirstOrDefault()?.OuterXml ?? "");
         Assert.Equal(1, pdf.NumberOfPages);
         return Assert.Single(pdf.GetPage(1).Letters, letter => letter.Value == "A").StartBaseLine.Y;

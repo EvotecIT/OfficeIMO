@@ -141,7 +141,7 @@ public partial class Word {
         source.Paragraphs[1].KeepLinesTogether = true;
         using WordDocument document = WordDocument.Load(new MemoryStream(source.ToBytes()));
         Assert.Empty(document.ValidateDocument());
-        using var pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
+        using var pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
         Page[] pages = pdf.GetPages().ToArray();
         var picture = Assert.Single(pages.SelectMany(page => page.GetImages()));
         Assert.Equal(160D, picture.BoundingBox.Width, 3);
@@ -159,7 +159,7 @@ public partial class Word {
         }
         using WordDocument document = WordDocument.Load(path);
         string xml = WordPartXml.Document(document).OuterXml + WordPartXml.Settings(document)!.OuterXml;
-        byte[] result = document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
+        byte[] result = document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
         Assert.Equal(xml, WordPartXml.Document(document).OuterXml + WordPartXml.Settings(document)!.OuterXml);
         Assert.Equal(source, File.ReadAllBytes(path));
         return result;

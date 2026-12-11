@@ -61,7 +61,7 @@ public partial class Excel {
         Assert.Equal(14D, image.Height.ToPoints());
         Assert.Equal(shapeId == "LH" ? ExcelHeaderFooterPosition.Left : ExcelHeaderFooterPosition.Right, image.Position);
 
-        byte[] pdf = document.ToPdf(new ExcelPdfExportOptions { IncludeSheetHeadings = false }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
+        byte[] pdf = document.ToPdf(new ExcelPdfExportOptions { IncludeSheetHeadings = false }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
         Assert.Equal(1, Assert.Single(PdfCore.PdfImageExtractor.ExtractImages(pdf)).PageNumber);
     }
 }

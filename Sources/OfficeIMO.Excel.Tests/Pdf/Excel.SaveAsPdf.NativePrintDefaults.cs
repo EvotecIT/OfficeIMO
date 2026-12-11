@@ -52,7 +52,7 @@ public partial class Excel {
         ExcelSheetPageSetup pageSetup = loaded.Sheets[0].PageSetup;
         Assert.Equal(fitWidth, pageSetup.FitToWidth);
         Assert.Equal(fitHeight, pageSetup.FitToHeight);
-        PdfCore.PdfDocumentInfo pdf = PdfCore.PdfInspector.Inspect(loaded.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
+        PdfCore.PdfDocumentInfo pdf = PdfCore.PdfInspector.Inspect(loaded.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
         Assert.Equal(expectedPages, pdf.Pages.Count);
     }
 }

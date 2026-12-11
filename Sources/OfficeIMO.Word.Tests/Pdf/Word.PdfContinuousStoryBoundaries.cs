@@ -31,10 +31,10 @@ public partial class Word {
         options.PdfOptions = new OfficeIMO.Pdf.PdfCreateOptions();
         if (footer) options.PdfOptions.PageSetup.Footer.Offset = global::OfficeIMO.OfficeLength.Points(24D);
         else options.PdfOptions.PageSetup.Header.Offset = global::OfficeIMO.OfficeLength.Points(24D);
-        using var ordinary = PdfPigDocument.Open(document.ToPdf(options).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
+        using var ordinary = PdfPigDocument.Open(document.ToPdf(options).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
         for (int index = 0; index < stories.Length; index++)
             if (index != emptyVariant) stories[index].Paragraphs.Last().AddText(" ").AddField(WordFieldType.SectionPages);
-        using var required = PdfPigDocument.Open(document.ToPdf(options).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
+        using var required = PdfPigDocument.Open(document.ToPdf(options).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
         Assert.Equal(ordinary.GetPage(emptyVariant + 1).Letters.Where(letter => letter.Value == "A").Select(letter => letter.StartBaseLine),
             required.GetPage(emptyVariant + 1).Letters.Where(letter => letter.Value == "A").Select(letter => letter.StartBaseLine));
     }
@@ -62,7 +62,7 @@ public partial class Word {
                 foreach (var reference in properties.ChildElements.Where(element =>
                     footerDistance ? element is W.FooterReference : element is W.HeaderReference).ToArray()) reference.Remove();
             });
-        using var pdf = PdfPigDocument.Open(source.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
+        using var pdf = PdfPigDocument.Open(source.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
         Assert.Equal(1, pdf.NumberOfPages);
         Assert.Contains("S1", pdf.GetPage(1).Text);
         Assert.Contains("S2", pdf.GetPage(1).Text);
@@ -76,7 +76,7 @@ public partial class Word {
         source.Sections[0].PageSetup.Margins.HeaderDistance = source.Sections[0].PageSetup.Margins.FooterDistance = global::OfficeIMO.OfficeLength.Points(18D);
         source.Sections[1].PageSetup.Margins.HeaderDistance = source.Sections[1].PageSetup.Margins.FooterDistance = global::OfficeIMO.OfficeLength.Points(54D);
         source.Paragraphs.Single(p => p.Text == "S2A").PageBreakBefore = true;
-        using var pdf = PdfPigDocument.Open(source.ToPdf(EmptyRunningOptions()).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
+        using var pdf = PdfPigDocument.Open(source.ToPdf(EmptyRunningOptions()).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
         Assert.Equal(2, pdf.NumberOfPages);
         double first = pdf.GetPage(1).GetWords().Single(word => word.Text == "MARK").Letters[0].StartBaseLine.Y;
         double second = pdf.GetPage(2).GetWords().Single(word => word.Text == "MARK").Letters[0].StartBaseLine.Y;
@@ -94,7 +94,7 @@ public partial class Word {
         later.PageBreakBefore = !sharedBoundaryPage;
         later.AddBreak(WordBreakType.Page);
         SetInheritedRunningControlStyle(source.AddParagraph("S2B"));
-        using var pdf = PdfPigDocument.Open(source.ToPdf(EmptyRunningOptions()).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
+        using var pdf = PdfPigDocument.Open(source.ToPdf(EmptyRunningOptions()).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
         Assert.Equal(sharedBoundaryPage ? 2 : 3, pdf.NumberOfPages);
         for (int page = 1; page <= pdf.NumberOfPages; page++)
             Assert.Equal(page == 1 || (!sharedBoundaryPage && page == 2), pdf.GetPage(page).Text.Contains("MARK"));
@@ -137,7 +137,7 @@ public partial class Word {
         SetInheritedRunningControlStyle(source.AddParagraph("S3"));
         using WordDocument document = WordDocument.Load(new MemoryStream(source.ToBytes()));
         string[] before = AnchoredRunningStoryXml(document);
-        using var pdf = PdfPigDocument.Open(document.ToPdf(EmptyRunningOptions()).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
+        using var pdf = PdfPigDocument.Open(document.ToPdf(EmptyRunningOptions()).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
         Assert.Equal(3, pdf.NumberOfPages);
         var page = pdf.GetPage(2);
         var prefix = AnchoredRunningLetters(page, "PREFIX");

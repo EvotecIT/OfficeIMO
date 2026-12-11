@@ -4,13 +4,12 @@ using PdfCore = OfficeIMO.Pdf;
 namespace OfficeIMO.Visio.Pdf;
 
 internal static partial class VisioPdfConversionEngine {
+    // Entry points pass the validated snapshot from VisioPdfExportOptions.CreateEffective.
     internal static PdfCore.PdfDocumentConversionResult Convert(
         VisioDocument document,
-        VisioPdfExportOptions? options,
+        VisioPdfExportOptions operation,
         CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(document);
-        VisioPdfExportOptions operation = options ?? new VisioPdfExportOptions();
-        operation.Validate();
         cancellationToken.ThrowIfCancellationRequested();
 
         if (operation.Mode == VisioPdfProjectionMode.DiagramPages) return ConvertDiagramPages(document, operation, cancellationToken);
@@ -19,6 +18,10 @@ internal static partial class VisioPdfConversionEngine {
             operation.SourceName,
             operation.VisioOptions,
             cancellationToken);
-        return PdfCore.OfficeDocumentModelPdfExtensions.ToPdfDocumentResult(normalized, operation.ProjectionOptions, cancellationToken);
+        // The projection works on this call's PDF writer settings and fails on loss when LossPolicy is Fail.
+        PdfCore.PdfProjectionOptions projection = operation.ProjectionOptions.Snapshot();
+        projection.PdfOptions = operation.CreatePdfSnapshot();
+        projection.FailOnLoss = operation.LossPolicy == OfficeLossPolicy.Fail;
+        return PdfCore.OfficeDocumentModelPdfExtensions.ToPdfDocumentResult(normalized, projection, cancellationToken);
     }
 }

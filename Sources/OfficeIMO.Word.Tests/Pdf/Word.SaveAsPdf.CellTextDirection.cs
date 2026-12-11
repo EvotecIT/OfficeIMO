@@ -32,7 +32,7 @@ public partial class Word {
         paragraph.Edit(p => p.ParagraphProperties!.ParagraphMarkRunProperties = new W.ParagraphMarkRunProperties(
             new W.FontSize { Val = (markSize * 2).ToString(System.Globalization.CultureInfo.InvariantCulture) }));
         string xml = WordPartXml.Document(document).OuterXml;
-        using PdfPigDocument pdf = PdfPigDocument.Open(document.ToPdf(BorderFramePdfOptions()).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
+        using PdfPigDocument pdf = PdfPigDocument.Open(document.ToPdf(BorderFramePdfOptions()).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
         Assert.Equal(xml, WordPartXml.Document(document).OuterXml);
         var page = Assert.Single(pdf.GetPages());
         var frame = Assert.Single(page.Paths.Where(path => path.IsStroked)
@@ -56,7 +56,7 @@ public partial class Word {
         using WordDocument imported = WordDocument.Load(new MemoryStream(document.ToBytes()));
         Assert.Equal(direction, imported.Tables[0].Rows[0].Cells[0].TextDirection);
         string xml = WordPartXml.Document(imported).OuterXml;
-        using PdfPigDocument pdf = PdfPigDocument.Open(imported.ToPdf(BorderFramePdfOptions()).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
+        using PdfPigDocument pdf = PdfPigDocument.Open(imported.ToPdf(BorderFramePdfOptions()).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
         Assert.Equal(xml, WordPartXml.Document(imported).OuterXml);
         var page = Assert.Single(pdf.GetPages());
         Assert.Equal("ABCD", string.Concat(page.Letters.Select(letter => letter.Value)));
@@ -102,7 +102,7 @@ public partial class Word {
         using var image = new MemoryStream(Convert.FromBase64String(CellDirectionImagePng));
         paragraph.AddImage(image, "direction.png", OfficeIMO.OfficeLength.Pixels(40D * 4D / 3D), OfficeIMO.OfficeLength.Pixels(20D * 4D / 3D), options: new OfficeIMO.Word.WordImageOptions { AltText = "Red left half and blue right half" });
         paragraph.AddText("After");
-        byte[] bytes = document.ToPdf(BorderFramePdfOptions()).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
+        byte[] bytes = document.ToPdf(BorderFramePdfOptions()).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
         using PdfPigDocument pdf = PdfPigDocument.Open(bytes);
         var page = Assert.Single(pdf.GetPages());
         Assert.Single(page.GetImages());
@@ -140,7 +140,7 @@ public partial class Word {
         WordParagraph after = document.AddParagraph("After");
         after.FontSize = global::OfficeIMO.OfficeLength.Points(12);
         after.LineSpacingBefore = after.LineSpacingAfter = global::OfficeIMO.OfficeLength.Zero;
-        using PdfPigDocument pdf = PdfPigDocument.Open(document.ToPdf(BorderFramePdfOptions()).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
+        using PdfPigDocument pdf = PdfPigDocument.Open(document.ToPdf(BorderFramePdfOptions()).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
         return Assert.Single(Assert.Single(pdf.GetPages()).GetWords(), word => word.Text == "After")
             .Letters[0].StartBaseLine.Y;
     }
@@ -158,7 +158,7 @@ public partial class Word {
         paragraph.AddImage(imageStream, "direction.png", OfficeIMO.OfficeLength.Pixels(40D * 4D / 3D), OfficeIMO.OfficeLength.Pixels(20D * 4D / 3D), options: new OfficeIMO.Word.WordImageOptions { AltText = "Red left half and blue right half" });
         using WordDocument imported = WordDocument.Load(new MemoryStream(document.ToBytes()));
         string xml = WordPartXml.Document(imported).OuterXml;
-        using PdfPigDocument pdf = PdfPigDocument.Open(imported.ToPdf(BorderFramePdfOptions()).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
+        using PdfPigDocument pdf = PdfPigDocument.Open(imported.ToPdf(BorderFramePdfOptions()).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
         Assert.Equal(xml, WordPartXml.Document(imported).OuterXml);
         var image = Assert.Single(Assert.Single(pdf.GetPages()).GetImages());
         return (image.BoundingBox.Width, image.BoundingBox.Height, image.BoundingBox.Top);
@@ -176,7 +176,7 @@ public partial class Word {
         WordParagraph paragraph = cell.Paragraphs[0];
         paragraph.Text = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
         paragraph.LineSpacing = global::OfficeIMO.Word.WordLineSpacing.Exact(global::OfficeIMO.OfficeLength.Emus(checked((long)(300) * 635)));
-        using PdfPigDocument pdf = PdfPigDocument.Open(document.ToPdf(BorderFramePdfOptions()).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
+        using PdfPigDocument pdf = PdfPigDocument.Open(document.ToPdf(BorderFramePdfOptions()).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
         // The 109.2-point content frame retains the partially visible eighth 15-point column.
         var page = Assert.Single(pdf.GetPages());
         Assert.Equal(8, page.Letters.Select(letter => Math.Round(letter.StartBaseLine.X, 3)).Distinct().Count());

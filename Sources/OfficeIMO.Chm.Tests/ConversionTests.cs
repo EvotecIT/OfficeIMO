@@ -65,7 +65,7 @@ public sealed class ConversionTests {
     public void PdfKeepsTopicPageBoundariesAndSearchableContent() {
         ChmDocument book = ChmDocument.Load(ChmFixture.Book());
         using PdfDocument converted = book.ToPdf(null, out OfficeConversionReport report);
-        PdfDocument read = PdfDocument.Load(new System.IO.MemoryStream(converted.ToBytes(new PdfSaveOptions { AllowLoss = true })));
+        PdfDocument read = PdfDocument.Load(new System.IO.MemoryStream(converted.ToBytes(new PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report })));
         Assert.Equal(2, read.Pages.Count); string text = read.ExtractText();
         Assert.Contains("Café", text); Assert.Contains("Second topic", text); Assert.Contains("42", text);
         Assert.NotEmpty(read.Pages[0].GetImages());

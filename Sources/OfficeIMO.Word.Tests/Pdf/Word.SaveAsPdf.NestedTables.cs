@@ -204,7 +204,7 @@ public partial class Word {
         nested.Rows[2].Cells[0].VerticalMerge = WordCellMerge.Continue;
         nested.Rows[2].Cells[1].Paragraphs[0].Text = "Lower peer";
 
-        byte[] bytes = document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
+        byte[] bytes = document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
 
         using PdfPigDocument pdf = PdfPigDocument.Open(bytes);
         string text = string.Join(" ", pdf.GetPages().SelectMany(static page => page.GetWords()).Select(static word => word.Text));

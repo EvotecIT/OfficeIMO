@@ -768,7 +768,7 @@ public partial class Word {
             paragraph.Edit(paragraphXml => paragraphXml.ParagraphProperties = new ParagraphProperties(new SpacingBetweenLines {
                 Before = "0", After = "0", Line = "280", LineRule = LineSpacingRuleValues.Exact }));
         }
-        using PdfPigDocument pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
+        using PdfPigDocument pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
         Assert.True(pdf.NumberOfPages > 1);
         Assert.Equal(70, pdf.GetPages().Sum(page => page.GetWords().Count(word => word.Text == "BodyMarker")));
         foreach (var page in pdf.GetPages()) {

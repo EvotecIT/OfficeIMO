@@ -43,7 +43,7 @@ public sealed class XpsUnboundedRadialSpreadTests {
     }
     internal static void AssertPdfMatchesNative(XpsDocument document, params (int X, int Y)[] points) {
         Assert.True(OfficeRasterImageDecoder.TryDecode(document.Pages[0].ToImage().Bytes, out var native));
-        using var pdfBytes = new System.IO.MemoryStream(document.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
+        using var pdfBytes = new System.IO.MemoryStream(document.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
         using var pdf = PdfDocument.Load(pdfBytes);
         byte[] rendered = Assert.Single(pdf.ToImages(new PdfImageExportOptions {
             Format = OfficeImageExportFormat.Png, PageSelector = OfficePageSelector.Parse("1")

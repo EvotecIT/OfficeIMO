@@ -43,7 +43,7 @@ public class PdfTextQualityTests {
         byte[] Glyphs(bool fontUnits) {
             byte[] pdf = PdfDocument.Create(new PdfCreateOptions { UseFontUnitTextLayout = fontUnits, TextShapingMode = PdfTextShapingMode.UnicodeScalar }
                     .FontFamily(new PdfEmbeddedFontFamily("RTL", font)))
-                .Paragraph(paragraph => paragraph.AddText(text)).ToBytes(options:new global::OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
+                .Paragraph(paragraph => paragraph.AddText(text)).ToBytes(options:new global::OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
             return PdfReadDocument.Open(pdf).Pages[0].GetTextSpans().SelectMany(span => span.GlyphBytes ?? Array.Empty<byte[]>()).SelectMany(bytes => bytes).ToArray();
         }
         byte[] expected = Glyphs(true);

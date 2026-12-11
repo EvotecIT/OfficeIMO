@@ -148,7 +148,7 @@ public partial class Word {
 
         using WordDocument reopened = WordDocument.Load(new MemoryStream(source.ToBytes(format)));
         string text = OfficeIMO.Pdf.PdfTextExtractor.ExtractAllText(reopened.ToPdf(
-            new WordPdfExportOptions { IncludePageNumbers = false, FontFamily = "Helvetica" }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
+            new WordPdfExportOptions { IncludePageNumbers = false, FontFamily = "Helvetica" }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
         Assert.Contains("VISIBLECONTROL", text);
         Assert.Contains("VISIBLEOVERRIDE", text);
         Assert.DoesNotContain("INHERITEDSECRET", text);

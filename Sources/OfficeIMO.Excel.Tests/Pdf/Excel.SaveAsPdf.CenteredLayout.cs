@@ -25,11 +25,11 @@ public partial class Excel {
         sheet.PageSetup.PaperSize = ExcelPaperSize.Letter; sheet.PageSetup.Scale = 50;
         sheet.Range("A1:B2").FillColor(global::OfficeIMO.OfficeColor.Parse("FFCC33"));
         sheet.PageSetup.HorizontalCentered = false; sheet.PageSetup.VerticalCentered = false;
-        byte[] originalPdf = workbook.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
+        byte[] originalPdf = workbook.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
         using var original = PdfPigDocument.Open(originalPdf);
         var pngOriginal = sheet.ToImages(new ExcelImageExportOptions { Format = OfficeImageExportFormat.Png, Gridlines = null, PageBreaks = ExcelImageExportPageBreaks.Manual })[0];
         sheet.PageSetup.HorizontalCentered = horizontal; sheet.PageSetup.VerticalCentered = vertical;
-        byte[] centeredPdf = workbook.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
+        byte[] centeredPdf = workbook.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
         using var centered = PdfPigDocument.Open(centeredPdf);
         var pngCentered = sheet.ToImages(new ExcelImageExportOptions { Format = OfficeImageExportFormat.Png, Gridlines = null, PageBreaks = ExcelImageExportPageBreaks.Manual })[0];
         var before = original.GetPage(1);

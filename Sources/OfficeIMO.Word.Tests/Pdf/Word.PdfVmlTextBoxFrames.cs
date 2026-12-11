@@ -64,7 +64,7 @@ public partial class Word {
         document.AddParagraph("Body");
 
         using var pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false })
-            .ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
+            .ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
         var word = pdf.GetPage(1).GetWords().Single(candidate => candidate.Text == "FRAMEDIR");
         if (rightToLeft) Assert.True(word.BoundingBox.Right > 400D, $"FRAMEDIR ends at {word.BoundingBox.Right:F1}.");
         else Assert.True(word.BoundingBox.Left < 100D, $"FRAMEDIR starts at {word.BoundingBox.Left:F1}.");
@@ -99,7 +99,7 @@ public partial class Word {
         WordPartXml.EditBody(document, body => body.Append(CreateNativeCoverPageBlockWithChildren(new Paragraph(new Run(new Picture(shape))))));
         document.AddParagraph("Body");
         Assert.Empty(document.ValidateDocument());
-        using var pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
+        using var pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
         var page = pdf.GetPage(1);
         Assert.Contains("Visible textbox", page.Text);
         var frames = page.Paths.Where(path => (path.IsStroked || path.IsFilled) &&
@@ -179,7 +179,7 @@ public partial class Word {
         WordPartXml.EditBody(document, body => body.Append(CreateNativeCoverPageBlockWithChildren(new Paragraph(new Run(picture)))));
         document.AddParagraph("Body");
         Assert.Empty(document.ValidateDocument());
-        using var pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
+        using var pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
         var page = pdf.GetPage(1);
         Assert.Contains("Inherited frame", page.Text);
         var frames = page.Paths.Where(path => (path.IsStroked || path.IsFilled) &&

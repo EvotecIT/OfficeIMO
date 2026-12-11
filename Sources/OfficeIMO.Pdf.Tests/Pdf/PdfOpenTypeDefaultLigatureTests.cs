@@ -74,7 +74,7 @@ public class PdfOpenTypeDefaultLigatureTests {
         var report = new PdfConversionReport();
         PdfDocument.Create(new PdfCreateOptions().ReportDiagnosticsTo(report).UseManagedTextShaping()
             .EmbedStandardFont(PdfStandardFont.Helvetica, data, "Test"))
-            .Paragraph(p => p.AddText("\u0915\u094D\u0937")).ToBytes(options:new global::OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
+            .Paragraph(p => p.AddText("\u0915\u094D\u0937")).ToBytes(options:new global::OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
         Assert.Contains(report.Warnings, warning => warning.Code == "unsupported-complex-script-shaping");
     }
 
@@ -172,7 +172,7 @@ public class PdfOpenTypeDefaultLigatureTests {
         byte[] unsupported = ManagedTextShapingTestAssets.CreateFontWithRequiredLigature("ccmp", first, 'A', 4);
         var report = new PdfConversionReport();
         PdfDocument.Create(new PdfCreateOptions().ReportDiagnosticsTo(report).EmbedStandardFont(PdfStandardFont.Helvetica, unsupported, "Test"))
-            .Paragraph(p => p.AddText(text)).ToBytes(options:new global::OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
+            .Paragraph(p => p.AddText(text)).ToBytes(options:new global::OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
         Assert.Contains(report.Warnings, warning => warning.Code == "unsupported-font-ligature-substitution");
     }
 
@@ -244,7 +244,7 @@ public class PdfOpenTypeDefaultLigatureTests {
         byte[] data = ManagedTextShapingTestAssets.CreateFontWithCommonSubstitution(true);
         var report = new PdfConversionReport();
         PdfDocument.Create(new PdfCreateOptions().ReportDiagnosticsTo(report).EmbedStandardFont(PdfStandardFont.Helvetica, data, "Test"))
-            .Paragraph(p => p.AddText(text)).ToBytes(options:new global::OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
+            .Paragraph(p => p.AddText(text)).ToBytes(options:new global::OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
         Assert.Equal(warningExpected, report.Warnings.Any(w => w.Code == "unsupported-font-ligature-substitution"));
     }
     [Theory]
@@ -265,7 +265,7 @@ public class PdfOpenTypeDefaultLigatureTests {
         var report = new PdfConversionReport();
         byte[] pdf = PdfDocument.Create(new PdfCreateOptions().ReportDiagnosticsTo(report)
                 .EmbedStandardFont(PdfStandardFont.Helvetica, data, "Test"))
-            .Paragraph(paragraph => paragraph.AddText(text)).ToBytes(options:new global::OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
+            .Paragraph(paragraph => paragraph.AddText(text)).ToBytes(options:new global::OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
         Assert.Equal(text, PdfReadDocument.Open(pdf).ExtractText().Trim());
         Assert.Contains(report.Warnings, warning => warning.Code == "unsupported-mark-positioning-or-joiner-shaping");
         Assert.True(report.HasLoss);
@@ -381,7 +381,7 @@ public class PdfOpenTypeDefaultLigatureTests {
             : ManagedTextShapingTestAssets.CreateFontWithLigature(first, second, scriptTag: "latn", lookupFlags: 4);
         var report = new PdfConversionReport();
         PdfDocument.Create(new PdfCreateOptions().ReportDiagnosticsTo(report).EmbedStandardFont(PdfStandardFont.Helvetica, data, "Test"))
-            .Paragraph(p => p.AddText(new string(new[] { first, second }))).ToBytes(options:new global::OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
+            .Paragraph(p => p.AddText(new string(new[] { first, second }))).ToBytes(options:new global::OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
         Assert.Contains(report.Warnings, warning => warning.Code == "unsupported-font-ligature-substitution");
     }
 
@@ -449,7 +449,7 @@ public class PdfOpenTypeDefaultLigatureTests {
         byte[] data = ManagedTextShapingTestAssets.CreateFontWithOversizedLookupList();
         var report = new PdfConversionReport();
         byte[] pdf = PdfDocument.Create(new PdfCreateOptions().ReportDiagnosticsTo(report)
-            .EmbedStandardFont(PdfStandardFont.Helvetica, data, "Test")).Paragraph(p => p.AddText("fi")).ToBytes(options:new global::OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
+            .EmbedStandardFont(PdfStandardFont.Helvetica, data, "Test")).Paragraph(p => p.AddText("fi")).ToBytes(options:new global::OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
         Assert.Contains("fi", PdfReadDocument.Open(pdf).ExtractText());
         Assert.Contains(report.Warnings, warning => warning.Code == "unsupported-font-ligature-substitution");
     }
@@ -533,7 +533,7 @@ public class PdfOpenTypeDefaultLigatureTests {
         Assert.Equal(2, run.Glyphs.Count);
         var report = new PdfConversionReport();
         var options = new PdfCreateOptions().ReportDiagnosticsTo(report).EmbedStandardFont(PdfStandardFont.Helvetica, data, "Test");
-        byte[] pdf = PdfDocument.Create(options).Paragraph(paragraph => paragraph.AddText("fi")).ToBytes(options:new global::OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
+        byte[] pdf = PdfDocument.Create(options).Paragraph(paragraph => paragraph.AddText("fi")).ToBytes(options:new global::OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
         Assert.Contains("fi", PdfReadDocument.Open(pdf).ExtractText());
         Assert.Contains(report.Warnings, warning => warning.Code == "unsupported-font-ligature-substitution");
     }
@@ -586,7 +586,7 @@ public class PdfOpenTypeDefaultLigatureTests {
         var options = new PdfCreateOptions().ReportDiagnosticsTo(report)
             .EmbedStandardFont(PdfStandardFont.Helvetica, supported, "SharedName")
             .EmbedStandardFont(PdfStandardFont.HelveticaBold, unsupported, "SharedName");
-        byte[] pdf = PdfDocument.Create(options).Paragraph(paragraph => { paragraph.AddText("fi"); paragraph.AddText("fi").Bold(); }).ToBytes(options:new global::OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
+        byte[] pdf = PdfDocument.Create(options).Paragraph(paragraph => { paragraph.AddText("fi"); paragraph.AddText("fi").Bold(); }).ToBytes(options:new global::OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
         Assert.Contains("unsupported-font-ligature-substitution", report.Warnings.Select(warning => warning.Code));
     }
 

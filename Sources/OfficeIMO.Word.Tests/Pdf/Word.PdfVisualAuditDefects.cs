@@ -10,7 +10,7 @@ namespace OfficeIMO.Tests;
 
 public partial class Word {
     private static PdfPigDocument OpenAuditPdf(WordDocument document, WordPdfExportOptions? options = null) =>
-        PdfPigDocument.Open(document.ToPdf(options).ToBytes(new PdfSaveOptions { AllowLoss = true }));
+        PdfPigDocument.Open(document.ToPdf(options).ToBytes(new PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
 
     [Fact]
     public void SaveAsPdf_FooterPageNumberInsideBlockContentControlIsRendered() {
@@ -161,9 +161,9 @@ public partial class Word {
         }
 
         // ToPdf wrote and verified these bytes while the source was open; publishing them reads nothing from it.
-        Assert.StartsWith("%PDF", System.Text.Encoding.ASCII.GetString(pdf.ToBytes(new PdfSaveOptions { AllowLoss = true }), 0, 4));
+        Assert.StartsWith("%PDF", System.Text.Encoding.ASCII.GetString(pdf.ToBytes(new PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }), 0, 4));
         // Writing the model again needs the source's running stories.
-        Exception error = Assert.ThrowsAny<Exception>(() => pdf.ToBytes(new PdfSaveOptions { AllowLoss = true }));
+        Exception error = Assert.ThrowsAny<Exception>(() => pdf.ToBytes(new PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
         Assert.True(error is ObjectDisposedException || error.InnerException is ObjectDisposedException, error.ToString());
     }
 

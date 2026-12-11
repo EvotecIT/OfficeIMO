@@ -156,7 +156,7 @@ public sealed class PdfDrawingTextOpacityTests {
             Margins = { Left = global::OfficeIMO.OfficeLength.Points(0D), Top = global::OfficeIMO.OfficeLength.Points(0D), Right = global::OfficeIMO.OfficeLength.Points(0D), Bottom = global::OfficeIMO.OfficeLength.Points(0D) }
         },
         CompressContentStreams = false
-    }).Compose(composer => composer.Page(page => page.Content(content => content.Drawing(drawing)))).ToBytes(options:new global::OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
+    }).Compose(composer => composer.Page(page => page.Content(content => content.Drawing(drawing)))).ToBytes(options:new global::OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
 
     private static IEnumerable<OfficeDrawingElement> EnumerateElements(OfficeDrawing drawing) {
         foreach (OfficeDrawingElement element in drawing.Elements) {

@@ -81,7 +81,7 @@ public partial class Word {
                 ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic()
             });
             Assert.DoesNotContain(result.Warnings, warning => warning.Code == "native-header-footer-shape-group-unsupported");
-            using var pdf = PdfPigDocument.Open(result.Value.ToBytes(new PdfSaveOptions { AllowLoss = true }));
+            using var pdf = PdfPigDocument.Open(result.Value.ToBytes(new PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
             return Assert.Single(Assert.Single(pdf.GetPages()).GetWords(), word => word.Text == "Alpha").Letters[0].StartBaseLine.Y;
         }
     }

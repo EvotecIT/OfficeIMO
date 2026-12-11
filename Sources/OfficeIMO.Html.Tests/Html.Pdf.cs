@@ -1006,7 +1006,7 @@ public sealed class HtmlPdfTests {
     public void HtmlToPdf_PartiallyClippedControlUsesStaticAppearance() {
         const string html = "<div style='width:80px;height:24px;overflow:hidden'><input name='clipped' value='Clipped value' style='width:120px;height:20px'></div>";
 
-        byte[] pdf = (HtmlConversionDocument.Parse(html).ToPdf()).ToBytes(new global::OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
+        byte[] pdf = (HtmlConversionDocument.Parse(html).ToPdf()).ToBytes(new global::OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
 
         Assert.Empty(PdfCore.PdfInspector.Inspect(pdf).FormFields);
         string searchableText = string.Concat(PdfCore.PdfDocument.Load(new System.IO.MemoryStream(pdf)).ExtractText().Where(character => !char.IsWhiteSpace(character)));
@@ -1051,7 +1051,7 @@ public sealed class HtmlPdfTests {
         const string html = "<div style='position:relative;width:100px;height:40px;overflow:hidden;border-radius:20px'><input name='rounded' value='Rounded value' style='position:absolute;left:0;top:0;width:40px;height:18px'></div>";
 
         HtmlRenderDocument rendered = HtmlRenderTestDriver.Render(html);
-        byte[] pdf = (HtmlConversionDocument.Parse(html).ToPdf()).ToBytes(new global::OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
+        byte[] pdf = (HtmlConversionDocument.Parse(html).ToPdf()).ToBytes(new global::OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
 
         Assert.Contains(EnumeratePdfSceneVisuals(rendered.Pages[0].Scene), visual => visual is HtmlRenderPathClipGroup);
         Assert.Empty(PdfCore.PdfInspector.Inspect(pdf).FormFields);

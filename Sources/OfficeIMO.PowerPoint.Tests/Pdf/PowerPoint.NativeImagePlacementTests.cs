@@ -14,7 +14,7 @@ public partial class PowerPointSaveAsPdfTests {
         PowerPointTextBox text = slide.AddTextBox("Layout footer",global::OfficeIMO.OfficeLength.Points(24),global::OfficeIMO.OfficeLength.Points(200),global::OfficeIMO.OfficeLength.Points(200),global::OfficeIMO.OfficeLength.Points(24));
         PowerPointPackageFixture.MoveShapeToPart(text, PowerPointPackageFixture.LayoutPart(slide));
 
-        byte[] pdf = presentation.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
+        byte[] pdf = presentation.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
 
         Assert.Contains("Layout footer", PdfReadDocument.Open(pdf).ExtractText(), StringComparison.Ordinal);
     }
@@ -55,7 +55,7 @@ public partial class PowerPointSaveAsPdfTests {
                 global::OfficeIMO.OfficeLength.Emus(PowerPointUnits.FromPoints(80)), global::OfficeIMO.OfficeLength.Emus(PowerPointUnits.FromPoints(40)));
         }
 
-        byte[] pdf = presentation.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
+        byte[] pdf = presentation.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
 
         Assert.Empty(PdfDocument.Load(pdf).Reader.Images());
         Assert.Single(System.Text.RegularExpressions.Regex.Matches(System.Text.Encoding.GetEncoding("ISO-8859-1").GetString(pdf),
@@ -77,7 +77,7 @@ public partial class PowerPointSaveAsPdfTests {
         OfficeSvgPartDamage.Truncate(stream);
 
         using var reopened = PowerPointDocument.Load(stream);
-        byte[] pdf = reopened.ToPdf(null, out OfficeIMO.OfficeConversionReport report).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
+        byte[] pdf = reopened.ToPdf(null, out OfficeIMO.OfficeConversionReport report).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
 
         Assert.Single(PdfDocument.Load(pdf).Reader.Images());
         Assert.Single(report.Diagnostics, diagnostic => diagnostic.Code == OfficeIMO.OfficeDiagnosticCodes.SvgImageRasterFallback);
@@ -87,7 +87,7 @@ public partial class PowerPointSaveAsPdfTests {
     public void SaveAsPdf_PowerPointDocument_RotatesPictureCropWithImageFrame() {
         string folder = Path.Combine(AppContext.BaseDirectory, "Documents", "PowerPointNativeImagePlacement");
         using var presentation = PowerPointDocument.Load(Path.Combine(folder, "picture-crop-rotation.pptx"));
-        byte[] actual = presentation.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
+        byte[] actual = presentation.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
         byte[] reference = File.ReadAllBytes(Path.Combine(folder, "microsoft-powerpoint-16.113.4-picture-crop-rotation.pdf"));
         OfficeRasterImage rendered = OfficeDrawingRasterRenderer.Render(PdfReadDocument.Open(actual).Pages[0].ToDrawing(), 1D, OfficeColor.White);
         OfficeRasterImage native = OfficeDrawingRasterRenderer.Render(PdfReadDocument.Open(reference).Pages[0].ToDrawing(), 1D, OfficeColor.White);

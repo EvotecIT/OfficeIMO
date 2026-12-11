@@ -100,7 +100,7 @@ public partial class Word {
             document.AddParagraph("Hello World");
             document.Save();
 
-            byte[] bytes = document.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
+            byte[] bytes = document.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
             Assert.NotNull(bytes);
             Assert.True(bytes.Length > 100);
             string header = Encoding.ASCII.GetString(bytes, 0, 4);

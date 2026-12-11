@@ -489,7 +489,7 @@ public partial class Word {
 
     private static PdfPigDocument OpenReviewMarkupPdf(WordDocument document, WordPdfMarkupView view) =>
         PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions { Markup = view })
-            .ToBytes(new PdfSaveOptions { AllowLoss = true }));
+            .ToBytes(new PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
 
     private static bool IsReviewMarkupColor(UglyToad.PdfPig.Content.Word word) {
         var (r, g, b) = word.Letters[0].Color.ToRGBValues();

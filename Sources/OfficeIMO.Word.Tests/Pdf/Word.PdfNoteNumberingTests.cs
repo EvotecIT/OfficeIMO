@@ -116,7 +116,7 @@ public sealed class WordPdfNoteNumberingTests {
             source.ToBytes(native ? WordFileFormat.Doc : WordFileFormat.Docx)));
         using var pdf = PdfPigDocument.Open(restored.ToPdf(new WordPdfExportOptions {
             IncludePageNumbers = false, FontFamily = "Arial"
-        }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
+        }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
         return Regex.Replace(string.Concat(pdf.GetPages().Select(page => page.Text)), @"\s+", "");
     }
 

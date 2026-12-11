@@ -19,12 +19,12 @@ internal static partial class PdfOptimizer {
         PdfOptimizationOptions effectiveOptions = (options ?? new PdfOptimizationOptions()).Clone();
         System.Threading.CancellationToken cancellationToken = effectiveOptions.CancellationToken;
         cancellationToken.ThrowIfCancellationRequested();
-        if (effectiveOptions.MinimumStreamCompressionBytes < 0) {
+        if (effectiveOptions.MinStreamCompressionBytes < 0) {
             throw new ArgumentOutOfRangeException(nameof(options), "Minimum stream compression size cannot be negative.");
         }
-        if (effectiveOptions.MaximumDecodedImageBytes <= 0) throw new ArgumentOutOfRangeException(nameof(options), "Maximum decoded image bytes must be positive.");
-        if (effectiveOptions.MaximumTotalDecodedImageBytes <= 0) throw new ArgumentOutOfRangeException(nameof(options), "Maximum total decoded image bytes must be positive.");
-        if (effectiveOptions.MaximumOutputBytes <= 0L) throw new ArgumentOutOfRangeException(nameof(options), "Maximum output bytes must be positive.");
+        if (effectiveOptions.MaxDecodedImageBytes <= 0) throw new ArgumentOutOfRangeException(nameof(options), "Maximum decoded image bytes must be positive.");
+        if (effectiveOptions.MaxTotalDecodedImageBytes <= 0) throw new ArgumentOutOfRangeException(nameof(options), "Maximum total decoded image bytes must be positive.");
+        if (effectiveOptions.MaxOutputBytes <= 0L) throw new ArgumentOutOfRangeException(nameof(options), "Maximum output bytes must be positive.");
         if (effectiveOptions.XrefFormat != PdfOptimizationXrefFormat.ClassicTable && effectiveOptions.XrefFormat != PdfOptimizationXrefFormat.XrefStream) throw new ArgumentOutOfRangeException(nameof(options), "Unsupported optimization xref format.");
         if (effectiveOptions.UseObjectStreams) effectiveOptions.XrefFormat = PdfOptimizationXrefFormat.XrefStream;
         if (effectiveOptions.Linearize && (effectiveOptions.UseObjectStreams || effectiveOptions.XrefFormat != PdfOptimizationXrefFormat.ClassicTable)) {
@@ -90,9 +90,9 @@ internal static partial class PdfOptimizer {
                     pdf.LongLength,
                     "CandidateOutputLimit",
                     "The optimized candidate exceeded the configured output limit, so the original within-limit PDF was retained."));
-                long candidateLengthLowerBound = effectiveOptions.MaximumOutputBytes!.Value == long.MaxValue
+                long candidateLengthLowerBound = effectiveOptions.MaxOutputBytes!.Value == long.MaxValue
                     ? long.MaxValue
-                    : effectiveOptions.MaximumOutputBytes.Value + 1L;
+                    : effectiveOptions.MaxOutputBytes.Value + 1L;
                 PdfRewritePreservationOptions originalPreservationOptions = CreatePreservationOptions(readOptions, effectiveOptions);
                 PdfRewritePreservationReport originalPreservation = PdfRewritePreservation.AssertPreserved(
                     pdf,
@@ -180,8 +180,8 @@ internal static partial class PdfOptimizer {
         PdfOptimizationOptions options) =>
         !options.Linearize &&
         options.KeepOriginalWhenNotSmaller &&
-        options.MaximumOutputBytes.HasValue &&
-        pdf.LongLength <= options.MaximumOutputBytes.Value;
+        options.MaxOutputBytes.HasValue &&
+        pdf.LongLength <= options.MaxOutputBytes.Value;
 
     private static PdfRewritePreservationOptions CreatePreservationOptions(
         PdfLoadOptions? readOptions,
@@ -270,7 +270,7 @@ internal static partial class PdfOptimizer {
                 continue;
             }
 
-            if (stream.Data.Length < options.MinimumStreamCompressionBytes) {
+            if (stream.Data.Length < options.MinStreamCompressionBytes) {
                 skippedActions.Add(new PdfOptimizationSkippedAction(
                     "CompressStream",
                     objectNumber,
@@ -467,7 +467,7 @@ internal static partial class PdfOptimizer {
         foreach (int sourceId in sourceIds) {
             options.CancellationToken.ThrowIfCancellationRequested();
             byte[] body = PdfPageExtractor.SerializeObject(objects[sourceId].Value, context);
-            serializedBodyBytes = AddWithinOptimizationOutputLimit(serializedBodyBytes, body.LongLength, options.MaximumOutputBytes);
+            serializedBodyBytes = AddWithinOptimizationOutputLimit(serializedBodyBytes, body.LongLength, options.MaxOutputBytes);
             bodies.Add(body);
             objectStreamEligibility.Add(sourceId != catalogObjectNumber && objects[sourceId].Value is not PdfStream);
         }

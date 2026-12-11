@@ -1318,7 +1318,7 @@ public sealed class PdfConversionScenarioManifestTests {
             new MemoryStream(pdf, writable: false),
             sourceName: "pdf-reader-hostile-table-corpus.pdf",
             pdfOptions: new ReaderPdfOptions {
-                ReadOptions = new PdfCore.PdfLoadOptions {
+                LoadOptions = new PdfCore.PdfLoadOptions {
                     LayoutOptions = new PdfCore.PdfTextLayoutOptions {
                         ForceSingleColumn = true
                     }
@@ -2464,7 +2464,7 @@ public sealed class PdfConversionScenarioManifestTests {
                 HeaderRowCount = 3,
                 PageSize = new PdfCore.PdfPageSize(OfficeIMO.OfficeLength.Points(560),OfficeIMO.OfficeLength.Points(360)),
                 Margins = PdfCore.PdfPageMargins.Uniform(OfficeIMO.OfficeLength.Points(24))
-            })).ToBytes(options:new global::OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
+            })).ToBytes(options:new global::OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
         } finally {
             Directory.Delete(tempDirectory, recursive: true);
         }
