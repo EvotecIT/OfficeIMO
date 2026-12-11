@@ -116,8 +116,10 @@ internal static class TarArchiveContent {
         private int _count;
         private bool _done;
 
-        internal TarHeaderReader(Stream source, ArchiveLimits limits, bool checkEntrySize = true) {
-            _source = source; _limits = limits; _checkEntrySize = checkEntrySize;
+        // count and metadata carry an earlier reader's headers and extended-header bytes of the same archive toward
+        // MaxEntryCount and MaxMetadataBytes; ordinals continue from count.
+        internal TarHeaderReader(Stream source, ArchiveLimits limits, bool checkEntrySize = true, int count = 0, long metadata = 0) {
+            _source = source; _limits = limits; _checkEntrySize = checkEntrySize; _count = count; _metadata = metadata;
             _forward = source as ArchiveForwardStream;
             if (_forward == null) {
                 _length = source.Length;
@@ -127,6 +129,13 @@ internal static class TarArchiveContent {
                 _position = _forward.Position;
             }
         }
+
+        /// <summary>The offset of the next header block to read. After the end-of-archive marker, the marker's offset.</summary>
+        internal long Position => _position;
+        /// <summary>Headers read so far, including those passed in at construction.</summary>
+        internal int Count => _count;
+        /// <summary>Extended-header bytes read so far, including those passed in at construction.</summary>
+        internal long MetadataBytes => _metadata;
 
         /// <summary>Returns the next member, or null after the end-of-archive marker or the end of the input.</summary>
         internal TarArchiveEntry? Next(CancellationToken token) {

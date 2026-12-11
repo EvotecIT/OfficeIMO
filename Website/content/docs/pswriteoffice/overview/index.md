@@ -34,7 +34,7 @@ The module manifest is the source of truth for exported cmdlets and aliases. The
 - **YAML — 13 commands:** edit files without losing comments or layout, merge overlays, validate, and convert to and from objects. See [Configuration files and data conversion](/docs/pswriteoffice/config-data-formats/).
 - **TOML — 13 commands:** edit files without losing comments or layout, and read and write settings and lock files as PowerShell objects. See [Configuration files and data conversion](/docs/pswriteoffice/config-data-formats/).
 - **CSV — 4 commands:** import and export delimited data with explicit quoting, encoding, and formula-injection rules.
-- **Archives — 10 commands:** create, list, read, verify, edit and extract ZIP, TAR, 7z and other archives, and compress or decompress single gzip, Zstandard, xz and other streams. See [Inspect and extract archives](/docs/pswriteoffice/automation-patterns/#inspect-and-extract-archives).
+- **Archives — 11 commands:** create, list, read, verify, edit and extract ZIP, TAR, 7z and other archives, and compress or decompress single gzip, Zstandard, xz and other streams. See [Inspect and extract archives](/docs/pswriteoffice/automation-patterns/#inspect-and-extract-archives).
 - **Project — 20 commands:** create and schedule tasks, resources and assignments; exchange mapped tables; save native MPP or Project XML and export reports. See [Project, Access, and EPUB](/docs/pswriteoffice/project-access-epub/).
 - **Access — 9 commands:** inspect native MDB/ACCDB schemas and rows, and create inert table databases from PowerShell objects.
 - **EPUB — 8 commands:** build publications from chapters, resources and metadata, then inspect and save the package.
@@ -45,6 +45,6 @@ The module manifest is the source of truth for exported cmdlets and aliases. The
 
 ## How the documentation fits together
 
-Conceptual guides answer which workflow to choose and how objects move through a script. The generated [command reference](/api/powershell/) owns parameter sets, accepted values, pipeline behavior, and source links. The [example gallery](https://github.com/EvotecIT/OfficeIMO/tree/75d2c38261703e2b94c92103d65d6b4a5f058dbb/PowerShell/PSWriteOffice/Examples) provides copyable end-to-end scripts.
+Conceptual guides answer which workflow to choose and how objects move through a script. The generated [command reference](/api/powershell/) owns parameter sets, accepted values, pipeline behavior, and source links. The [example gallery](https://github.com/EvotecIT/OfficeIMO/tree/800b9770624922473377bd850b23a3e68f732b8b/PowerShell/PSWriteOffice/Examples) provides copyable end-to-end scripts.
 
 When a guide and command page appear to disagree, use the current command reference and report the guide mismatch. The catalog validation prevents command totals from drifting, while examples and help remain the executable source for exact syntax.

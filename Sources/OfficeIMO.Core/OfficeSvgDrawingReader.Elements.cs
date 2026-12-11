@@ -64,6 +64,9 @@ public static partial class OfficeSvgDrawingReader {
         }
     }
 
+    // Nested groups and clips recurse through this method, so it only dispatches. Painting lives in separate
+    // methods: unoptimized (tier-0) code gives every struct temporary its own stack slot, and a single method
+    // holding all of it needed about 16 KB per call, overflowing the stack within the supported nesting depth.
     private static void AddElementPaint(
         XElement element,
         OfficeDrawing drawing,
@@ -95,19 +98,9 @@ public static partial class OfficeSvgDrawingReader {
         string? clipValue = ReadPresentationProperty(element, "clip-path");
         if (name != "svg" && !suppressElementClip && !string.IsNullOrWhiteSpace(clipValue) &&
             !clipValue!.Trim().Equals("none", StringComparison.OrdinalIgnoreCase)) {
-            var content = new OfficeDrawing(drawing.Width, drawing.Height);
-            content.Fonts.AddRange(drawing.Fonts);
-            AddElement(element, content, inherited, paintServers, references, inheritedTransform, viewX, viewY,
+            AddClippedElement(element, name, clipValue!, drawing, inherited, paintServers, references, inheritedTransform, viewX, viewY,
                 maximumElements, maximumViewportDimension, maximumViewportPixels, depth,
-                ref visited, ref pathCommands, ref pathCommandLimitExceeded, ref unsupported, suppressElementClip: true);
-            OfficeTransform clipTransform = ResolveTransform(element, inheritedTransform, viewX, viewY, ref unsupported);
-            if (name == "use" && TryOptionalUseLength(element, "x", out double clipX) && TryOptionalUseLength(element, "y", out double clipY))
-                clipTransform = OfficeTransform.Translate(clipX, clipY).Then(clipTransform);
-            if (!TryApplySvgClip(content, clipValue!, references, paintServers, clipTransform, viewX, viewY,
-                    maximumElements, ref visited, ref pathCommands, ref pathCommandLimitExceeded, ref unsupported, out OfficeDrawing? clipped)) {
-                unsupported++;
-            }
-            drawing.AddDrawingForClippedRendering(clipped ?? content, 0D, 0D, null);
+                ref visited, ref pathCommands, ref pathCommandLimitExceeded, ref unsupported);
             return;
         }
 
@@ -144,70 +137,190 @@ public static partial class OfficeSvgDrawingReader {
             return;
         }
         if (name is "g" or "a" or "switch") {
-            double groupOpacity = style.Opacity;
-            style.Opacity = 1D;
-            var elementBudget = references.CaptureSurfaceBudget();
-            bool hasEffects = TryResolveSvgEffects(
-                element,
-                drawing.Width,
-                drawing.Height,
-                drawing.Fonts,
-                style,
-                paintServers,
-                references,
-                transform,
-                viewX,
-                viewY,
-                maximumElements,
-                maximumViewportDimension,
-                maximumViewportPixels,
-                depth,
-                ref visited,
-                ref pathCommands,
-                ref pathCommandLimitExceeded,
-                ref unsupported,
-                out OfficeBlendMode blendMode,
-                out OfficeDrawingSoftMask? softMask,
-                out SvgFilterEffect? filterEffect);
-            hasEffects |= groupOpacity < 1D;
-            bool capturesLink = name == "a";
-            if (hasEffects && !references.TryChargeEffectSurfaces(drawing.Width, drawing.Height, softMask != null)) {
-                references.RestoreSurfaceBudget(elementBudget);
-                unsupported++;
-                return;
-            }
-            OfficeDrawing target = hasEffects || capturesLink ? new OfficeDrawing(drawing.Width, drawing.Height) : drawing;
-            if (!ReferenceEquals(target, drawing)) target.Fonts.AddRange(drawing.Fonts);
-            if (name == "switch") {
-                AddFirstSupportedSwitchChild(element, target, style, paintServers, references, transform, viewX, viewY,
-                    maximumElements, maximumViewportDimension, maximumViewportPixels, depth + 1,
-                    ref visited, ref pathCommands, ref pathCommandLimitExceeded, ref unsupported);
-            } else {
-                AddChildren(element, target, style, paintServers, references, transform, viewX, viewY,
-                    maximumElements, maximumViewportDimension, maximumViewportPixels, depth + 1,
-                    ref visited, ref pathCommands, ref pathCommandLimitExceeded, ref unsupported);
-            }
-            OfficeDrawing linkContent = target;
-            if (hasEffects) {
-                bool applied = TryApplySvgFilter(target, filterEffect, references, transform, maximumElements, ref visited, ref unsupported, out target);
-                AddSvgFilteredDrawing(drawing, target, applied ? filterEffect : null, blendMode, softMask, groupOpacity);
-            } else if (capturesLink) {
-                drawing.AddDrawingForClippedRendering(target, 0D, 0D, null);
-            }
-            if (capturesLink) {
-                TryAddSvgLink(element, linkContent, drawing, ref unsupported);
-            }
+            AddGroupElement(element, name, drawing, ref style, paintServers, references, transform, viewX, viewY,
+                maximumElements, maximumViewportDimension, maximumViewportPixels, depth,
+                ref visited, ref pathCommands, ref pathCommandLimitExceeded, ref unsupported);
             return;
         }
         if (name is "use" or "text") {
-            double groupOpacity = style.Opacity;
-            style.Opacity = 1D;
-            var elementBudget = references.CaptureSurfaceBudget();
-            bool hasEffects = TryResolveSvgEffects(
+            AddReferenceOrTextElement(element, name, drawing, ref style, paintServers, references, transform, viewX, viewY,
+                maximumElements, maximumViewportDimension, maximumViewportPixels, depth,
+                ref visited, ref pathCommands, ref pathCommandLimitExceeded, ref unsupported);
+            return;
+        }
+
+        AddShapeElement(element, name, drawing, ref style, paintServers, references, transform, viewX, viewY,
+            maximumElements, maximumViewportDimension, maximumViewportPixels, depth,
+            ref visited, ref pathCommands, ref pathCommandLimitExceeded, ref unsupported);
+    }
+
+    private static void AddClippedElement(
+        XElement element,
+        string name,
+        string clipValue,
+        OfficeDrawing drawing,
+        in SvgPaintContext inherited,
+        SvgPaintServerRegistry paintServers,
+        SvgElementReferenceRegistry references,
+        OfficeTransform inheritedTransform,
+        double viewX,
+        double viewY,
+        int maximumElements,
+        double maximumViewportDimension,
+        double maximumViewportPixels,
+        int depth,
+        ref int visited,
+        ref int pathCommands,
+        ref bool pathCommandLimitExceeded,
+        ref int unsupported) {
+        var content = new OfficeDrawing(drawing.Width, drawing.Height);
+        content.Fonts.AddRange(drawing.Fonts);
+        AddElement(element, content, inherited, paintServers, references, inheritedTransform, viewX, viewY,
+            maximumElements, maximumViewportDimension, maximumViewportPixels, depth,
+            ref visited, ref pathCommands, ref pathCommandLimitExceeded, ref unsupported, suppressElementClip: true);
+        OfficeTransform clipTransform = ResolveTransform(element, inheritedTransform, viewX, viewY, ref unsupported);
+        if (name == "use" && TryOptionalUseLength(element, "x", out double clipX) && TryOptionalUseLength(element, "y", out double clipY))
+            clipTransform = OfficeTransform.Translate(clipX, clipY).Then(clipTransform);
+        if (!TryApplySvgClip(content, clipValue!, references, paintServers, clipTransform, viewX, viewY,
+                maximumElements, ref visited, ref pathCommands, ref pathCommandLimitExceeded, ref unsupported, out OfficeDrawing? clipped)) {
+            unsupported++;
+        }
+        drawing.AddDrawingForClippedRendering(clipped ?? content, 0D, 0D, null);
+    }
+
+    private static void AddGroupElement(
+        XElement element,
+        string name,
+        OfficeDrawing drawing,
+        ref SvgPaintContext style,
+        SvgPaintServerRegistry paintServers,
+        SvgElementReferenceRegistry references,
+        OfficeTransform transform,
+        double viewX,
+        double viewY,
+        int maximumElements,
+        double maximumViewportDimension,
+        double maximumViewportPixels,
+        int depth,
+        ref int visited,
+        ref int pathCommands,
+        ref bool pathCommandLimitExceeded,
+        ref int unsupported) {
+        double groupOpacity = style.Opacity;
+        style.Opacity = 1D;
+        var elementBudget = references.CaptureSurfaceBudget();
+        bool hasEffects = TryResolveSvgEffects(
+            element,
+            drawing.Width,
+            drawing.Height,
+            drawing.Fonts,
+            style,
+            paintServers,
+            references,
+            transform,
+            viewX,
+            viewY,
+            maximumElements,
+            maximumViewportDimension,
+            maximumViewportPixels,
+            depth,
+            ref visited,
+            ref pathCommands,
+            ref pathCommandLimitExceeded,
+            ref unsupported,
+            out OfficeBlendMode blendMode,
+            out OfficeDrawingSoftMask? softMask,
+            out SvgFilterEffect? filterEffect);
+        hasEffects |= groupOpacity < 1D;
+        bool capturesLink = name == "a";
+        if (hasEffects && !references.TryChargeEffectSurfaces(drawing.Width, drawing.Height, softMask != null)) {
+            references.RestoreSurfaceBudget(elementBudget);
+            unsupported++;
+            return;
+        }
+        OfficeDrawing target = hasEffects || capturesLink ? new OfficeDrawing(drawing.Width, drawing.Height) : drawing;
+        if (!ReferenceEquals(target, drawing)) target.Fonts.AddRange(drawing.Fonts);
+        if (name == "switch") {
+            AddFirstSupportedSwitchChild(element, target, style, paintServers, references, transform, viewX, viewY,
+                maximumElements, maximumViewportDimension, maximumViewportPixels, depth + 1,
+                ref visited, ref pathCommands, ref pathCommandLimitExceeded, ref unsupported);
+        } else {
+            AddChildren(element, target, style, paintServers, references, transform, viewX, viewY,
+                maximumElements, maximumViewportDimension, maximumViewportPixels, depth + 1,
+                ref visited, ref pathCommands, ref pathCommandLimitExceeded, ref unsupported);
+        }
+        OfficeDrawing linkContent = target;
+        if (hasEffects) {
+            bool applied = TryApplySvgFilter(target, filterEffect, references, transform, maximumElements, ref visited, ref unsupported, out target);
+            AddSvgFilteredDrawing(drawing, target, applied ? filterEffect : null, blendMode, softMask, groupOpacity);
+        } else if (capturesLink) {
+            drawing.AddDrawingForClippedRendering(target, 0D, 0D, null);
+        }
+        if (capturesLink) {
+            TryAddSvgLink(element, linkContent, drawing, ref unsupported);
+        }
+        return;
+    }
+
+    private static void AddReferenceOrTextElement(
+        XElement element,
+        string name,
+        OfficeDrawing drawing,
+        ref SvgPaintContext style,
+        SvgPaintServerRegistry paintServers,
+        SvgElementReferenceRegistry references,
+        OfficeTransform transform,
+        double viewX,
+        double viewY,
+        int maximumElements,
+        double maximumViewportDimension,
+        double maximumViewportPixels,
+        int depth,
+        ref int visited,
+        ref int pathCommands,
+        ref bool pathCommandLimitExceeded,
+        ref int unsupported) {
+        double groupOpacity = style.Opacity;
+        style.Opacity = 1D;
+        var elementBudget = references.CaptureSurfaceBudget();
+        bool hasEffects = TryResolveSvgEffects(
+            element,
+            drawing.Width,
+            drawing.Height,
+            drawing.Fonts,
+            style,
+            paintServers,
+            references,
+            transform,
+            viewX,
+            viewY,
+            maximumElements,
+            maximumViewportDimension,
+            maximumViewportPixels,
+            depth,
+            ref visited,
+            ref pathCommands,
+            ref pathCommandLimitExceeded,
+            ref unsupported,
+            out OfficeBlendMode blendMode,
+            out OfficeDrawingSoftMask? softMask,
+            out SvgFilterEffect? filterEffect);
+        hasEffects |= groupOpacity < 1D;
+        if (hasEffects && !references.TryChargeEffectSurfaces(drawing.Width, drawing.Height, softMask != null)) {
+            references.RestoreSurfaceBudget(elementBudget);
+            unsupported++;
+            return;
+        }
+        OfficeDrawing target = hasEffects ? new OfficeDrawing(drawing.Width, drawing.Height) : drawing;
+        if (hasEffects) target.Fonts.AddRange(drawing.Fonts);
+        if (name == "use") {
+            AddReferencedElement(element, target, style, paintServers, references, transform, viewX, viewY,
+                maximumElements, maximumViewportDimension, maximumViewportPixels, depth + 1,
+                ref visited, ref pathCommands, ref pathCommandLimitExceeded, ref unsupported);
+        } else {
+            AddText(
                 element,
-                drawing.Width,
-                drawing.Height,
-                drawing.Fonts,
+                target,
                 style,
                 paintServers,
                 references,
@@ -221,48 +334,33 @@ public static partial class OfficeSvgDrawingReader {
                 ref visited,
                 ref pathCommands,
                 ref pathCommandLimitExceeded,
-                ref unsupported,
-                out OfficeBlendMode blendMode,
-                out OfficeDrawingSoftMask? softMask,
-                out SvgFilterEffect? filterEffect);
-            hasEffects |= groupOpacity < 1D;
-            if (hasEffects && !references.TryChargeEffectSurfaces(drawing.Width, drawing.Height, softMask != null)) {
-                references.RestoreSurfaceBudget(elementBudget);
-                unsupported++;
-                return;
-            }
-            OfficeDrawing target = hasEffects ? new OfficeDrawing(drawing.Width, drawing.Height) : drawing;
-            if (hasEffects) target.Fonts.AddRange(drawing.Fonts);
-            if (name == "use") {
-                AddReferencedElement(element, target, style, paintServers, references, transform, viewX, viewY,
-                    maximumElements, maximumViewportDimension, maximumViewportPixels, depth + 1,
-                    ref visited, ref pathCommands, ref pathCommandLimitExceeded, ref unsupported);
-            } else {
-                AddText(
-                    element,
-                    target,
-                    style,
-                    paintServers,
-                    references,
-                    transform,
-                    viewX,
-                    viewY,
-                    maximumElements,
-                    maximumViewportDimension,
-                    maximumViewportPixels,
-                    depth,
-                    ref visited,
-                    ref pathCommands,
-                    ref pathCommandLimitExceeded,
-                    ref unsupported);
-            }
-            if (hasEffects) {
-                bool applied = TryApplySvgFilter(target, filterEffect, references, transform, maximumElements, ref visited, ref unsupported, out target);
-                AddSvgFilteredDrawing(drawing, target, applied ? filterEffect : null, blendMode, softMask, groupOpacity);
-            }
-            return;
+                ref unsupported);
         }
+        if (hasEffects) {
+            bool applied = TryApplySvgFilter(target, filterEffect, references, transform, maximumElements, ref visited, ref unsupported, out target);
+            AddSvgFilteredDrawing(drawing, target, applied ? filterEffect : null, blendMode, softMask, groupOpacity);
+        }
+        return;
+    }
 
+    private static void AddShapeElement(
+        XElement element,
+        string name,
+        OfficeDrawing drawing,
+        ref SvgPaintContext style,
+        SvgPaintServerRegistry paintServers,
+        SvgElementReferenceRegistry references,
+        OfficeTransform transform,
+        double viewX,
+        double viewY,
+        int maximumElements,
+        double maximumViewportDimension,
+        double maximumViewportPixels,
+        int depth,
+        ref int visited,
+        ref int pathCommands,
+        ref bool pathCommandLimitExceeded,
+        ref int unsupported) {
         double shapeOpacity = style.Opacity;
         style.Opacity = 1D;
         OfficeDrawingShape? shape = name switch {

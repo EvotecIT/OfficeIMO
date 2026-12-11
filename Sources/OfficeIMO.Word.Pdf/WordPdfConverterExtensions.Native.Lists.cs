@@ -287,6 +287,7 @@ namespace OfficeIMO.Word.Pdf {
             style.KeepTogetherOverflow = UsesModernNativeWordLayout(paragraph._document)
                 ? PdfCore.PdfKeepTogetherOverflowBehavior.SplitAcrossPages : PdfCore.PdfKeepTogetherOverflowBehavior.SplitAcrossFrames;
             style.KeepWithNext = paragraph.Node().WChild("pPr").WChild("keepNext").OnOff() ?? styleDefaults.KeepWithNext ?? false;
+            style.WidowControl = ReadNativeDirectParagraphOnOff(paragraph, "widowControl") ?? styleDefaults.WidowControl ?? nativeDefaults.ParagraphWidowControl;
             ApplyNativeListJustification(style, paragraph);
             return style;
         }
@@ -491,6 +492,7 @@ namespace OfficeIMO.Word.Pdf {
                    left.MarkerItalic == right.MarkerItalic &&
                    left.Color.Equals(right.Color) &&
                    left.KeepTogether == right.KeepTogether &&
+                   left.WidowControl == right.WidowControl &&
                    left.KeepTogetherOverflow == right.KeepTogetherOverflow &&
                    left.KeepWithNext == right.KeepWithNext &&
                    left.JustificationMode == right.JustificationMode &&

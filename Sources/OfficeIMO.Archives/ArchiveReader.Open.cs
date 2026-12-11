@@ -113,11 +113,11 @@ public sealed partial class ArchiveReader {
     }
 
     private static ArchiveReader Open(Stream source, ArchiveReaderOptions? options, CancellationToken cancellationToken,
-        string? sourceName, ArchiveFormatKind? formatHint, bool inputAdmitted = false) {
+        string? sourceName, ArchiveFormatKind? formatHint, bool inputAdmitted = false, ArchiveLimits? admitted = null) {
         ArgumentNullException.ThrowIfNull(source);
         if (!source.CanRead) throw new ArgumentException("Inspection requires a readable stream.", nameof(source));
         var requested = options ?? new ArchiveReaderOptions();
-        var limits = CreateLimits(requested);
+        var limits = admitted ?? CreateLimits(requested);
         int directoryRecords = requested.MaxDirectoryRecords;
         cancellationToken.ThrowIfCancellationRequested();
         formatHint ??= StreamCodecs.FormatFromSourceName(sourceName);
@@ -128,7 +128,7 @@ public sealed partial class ArchiveReader {
             long length = source.Length;
             ArchiveLimits.Check(length, limits.Input, nameof(requested.MaxInputBytes));
             // Input staged under the shared budget was charged as it was read.
-            limits.Operation.AdmitInput(inputAdmitted ? 0 : length);
+            limits.Operation.AdmitInput(inputAdmitted || admitted != null ? 0 : length);
             source.Position = 0;
             ArchiveFormatKind format = formatHint
                 ?? ArchiveExtractor.Detect(source, cancellationToken, null, limits.SevenZipPrefix, limits.ZipPrefix);
@@ -160,6 +160,11 @@ public sealed partial class ArchiveReader {
             catch { inspection?.Dispose(); throw; }
         }
     }
+
+    /// <summary>Opens a seekable input, as a known format, under limits whose operation budget already admitted it, so
+    /// reads are measured against that input.</summary>
+    internal static ArchiveReader OpenAdmitted(Stream source, ArchiveReaderOptions options, ArchiveLimits limits, ArchiveFormatKind format,
+        CancellationToken token) => Open(source, options, token, null, format, admitted: limits);
 
     /// <summary>Indexes an existing immutable ZIP snapshot without copying it. By default inspection takes ownership;
     /// the caller disposes it on admission failure. With leaveOpen, the caller must retain the snapshot unchanged
@@ -193,16 +198,14 @@ public sealed partial class ArchiveReader {
             MaxExpandedBytes = requested.MaxExpandedBytes, MaxDecompressionWorkBytes = requested.MaxDecompressionWorkBytes,
             MaxMetadataBytes = requested.MaxMetadataBytes, MaxTableRows = requested.MaxTableRows,
             MaxStringPoolEntries = requested.MaxStringPoolEntries, MaxPathDepth = requested.MaxPathDepth,
-            MaxPathLength = requested.MaxPathLength
+            MaxPathLength = requested.MaxPathLength, MaxTemporaryBytes = requested.MaxTemporaryBytes,
+            DeferZipExpansionLimitsUntilRead = requested.DeferZipExpansionLimitsUntilRead,
+            DeferSevenZipEntrySizeLimitUntilRead = requested.DeferSevenZipEntrySizeLimitUntilRead,
+            DeferTarEntrySizeLimitUntilRead = requested.DeferTarEntrySizeLimitUntilRead,
+            DeferRar5EntrySizeLimitUntilRead = requested.DeferRar5EntrySizeLimitUntilRead,
+            DeferRarLegacyEntrySizeLimitUntilRead = requested.DeferRarLegacyEntrySizeLimitUntilRead
         });
         if (requested.MaxDirectoryRecords < 1) throw new ArgumentOutOfRangeException(nameof(requested.MaxDirectoryRecords));
-        ArgumentOutOfRangeException.ThrowIfNegative(requested.MaxTemporaryBytes, nameof(requested.MaxTemporaryBytes));
-        limits.TemporaryBytes = requested.MaxTemporaryBytes;
-        limits.DeferZipExpansionLimitsUntilRead = requested.DeferZipExpansionLimitsUntilRead;
-        limits.DeferSevenZipEntrySizeLimitUntilRead = requested.DeferSevenZipEntrySizeLimitUntilRead;
-        limits.DeferTarEntrySizeLimitUntilRead = requested.DeferTarEntrySizeLimitUntilRead;
-        limits.DeferRar5EntrySizeLimitUntilRead = requested.DeferRar5EntrySizeLimitUntilRead;
-        limits.DeferRarLegacyEntrySizeLimitUntilRead = requested.DeferRarLegacyEntrySizeLimitUntilRead;
         return limits;
     }
 

@@ -94,6 +94,67 @@ internal static class GZipContent {
         internal DateTimeOffset? ModificationTime;
     }
 
+    /// <summary>Writes the output of a damaged Deflate stream up to the point where it stops decoding.</summary>
+    /// <remarks>The inflater loses the bytes of a read that ends in an error, so after a failing pass the stream is decoded
+    /// again and the bytes after the last complete read are written one at a time.</remarks>
+    private static void DecodePrefix(Stream source, long start, long length, Stream destination, long remaining,
+        ArchiveBlockBudget budget, byte[] buffer, CancellationToken token) {
+        long produced = 0;
+        if (Inflate(buffer.Length)) Inflate(1);
+
+        // Returns whether decoding stopped at damage rather than at the end of the stream or the allowance.
+        bool Inflate(int chunk) {
+            long written = produced, skipped = 0;
+            try {
+                using var inflater = OfficeDeflateStreamValidator.OpenInflateStream(
+                    new ChargedReadStream(new SeekableReadWindowStream(source, start, length - start, cancellationToken: token), budget),
+                    remaining, token);
+                while (skipped < written) {
+                    int read = inflater.Read(buffer, 0, (int)Math.Min(buffer.Length, written - skipped));
+                    if (read <= 0) return false;
+                    budget.Charge(0, read); // decoded again, so counted as work only
+                    skipped += read;
+                }
+                int count;
+                while (produced < remaining && (count = inflater.Read(buffer, 0, (int)Math.Min(chunk, remaining - produced))) > 0) {
+                    token.ThrowIfCancellationRequested();
+                    budget.Charge(count, count);
+                    destination.Write(buffer, 0, count);
+                    produced += count;
+                }
+                return false;
+            } catch (Exception error) when (error is InvalidDataException or ArchiveCorruptionException or EndOfStreamException) {
+                // The damage ends the prefix; the caller reports it.
+                return true;
+            }
+        }
+    }
+
+    /// <summary>Charges every compressed byte a replay reads as work, including reads that end before any output.</summary>
+    private sealed class ChargedReadStream : Stream {
+        private readonly Stream _inner;
+        private readonly ArchiveBlockBudget _budget;
+        internal ChargedReadStream(Stream inner, ArchiveBlockBudget budget) { _inner = inner; _budget = budget; }
+        public override bool CanRead => true;
+        public override bool CanSeek => _inner.CanSeek;
+        public override bool CanWrite => false;
+        public override long Length => _inner.Length;
+        public override long Position { get => _inner.Position; set => _inner.Position = value; }
+        public override int Read(byte[] buffer, int offset, int count) {
+            int read = _inner.Read(buffer, offset, count);
+            _budget.Charge(0, read);
+            return read;
+        }
+        public override void Flush() { }
+        public override long Seek(long offset, SeekOrigin origin) => _inner.Seek(offset, origin);
+        public override void SetLength(long value) => throw new NotSupportedException();
+        public override void Write(byte[] buffer, int offset, int count) => throw new NotSupportedException();
+        protected override void Dispose(bool disposing) {
+            if (disposing) _inner.Dispose();
+            base.Dispose(disposing);
+        }
+    }
+
     /// <summary>Reads one member header at the current position, leaving the stream at the first Deflate byte.</summary>
     internal static Header ReadHeader(Stream source) {
         long origin = source.Position;
@@ -138,8 +199,11 @@ internal static class GZipContent {
     }
 
     /// <summary>Decompresses all members from the current position of a seekable stream.</summary>
+    /// <remarks>Normal reads write nothing of a member that fails validation. With <c>keepDamagedPrefix</c>, for
+    /// recovery, what a damaged member still decodes is written before the error is thrown.</remarks>
     internal static GZipReadResult Decompress(Stream source, Stream destination, long maximumOutput, ArchiveLimits limits,
-        string limitName, CancellationToken token, bool selected = false, ArchiveBlockBudget? budget = null) {
+        string limitName, CancellationToken token, bool selected = false, ArchiveBlockBudget? budget = null,
+        bool keepDamagedPrefix = false) {
         budget ??= new ArchiveBlockBudget(limits);
         long length = source.Length;
         long total = 0;
@@ -156,6 +220,11 @@ internal static class GZipContent {
             if (!OfficeDeflateStreamValidator.TryMeasure(source, length - start, remaining, out long consumed, out long expected,
                     out bool exceeded, token)) {
                 if (exceeded) throw ArchiveLimits.Exceeded(limitName, maximumOutput);
+                if (keepDamagedPrefix) {
+                    // The failed measurement read the member once already; it is work even though nothing is kept from it.
+                    budget.Charge(0, consumed + expected);
+                    DecodePrefix(source, start, length, destination, remaining, budget, buffer, token);
+                }
                 throw ArchiveCorruptionException.At(Format, start, "The gzip member contains truncated or invalid Deflate data.");
             }
             budget.Charge(expected, consumed + expected);

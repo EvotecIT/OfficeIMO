@@ -682,11 +682,13 @@ internal static partial class PdfWriter {
                 MeasurePreparedTableRowSegmentHeight(tb, style, preparedRows, cols, colPixel, colGapPx,
                     rowIndex, startLine, lineCount, suppressCellObjects);
 
+            // A frame holding only repeated header rows has nothing to move to the next frame: moving there would
+            // repeat the headers again, so the fragment's paragraph rules relax as on an empty frame.
             int GetTableRowSegmentLineCountThatFits(int rowIndex, int startLine, double available,
                 bool requireDefaultFirstFragment = false, bool? canMoveToNextFrame = null) {
                 int take = GetPreparedTableRowSegmentLineCountThatFits(tb, style, preparedRows, cols, colPixel, colGapPx,
                     rowIndex, startLine, available, MaximumContinuationHeight(),
-                    (canMoveToNextFrame ?? y < GetCurrentFramePageStartY() - 0.001D) ||
+                    (canMoveToNextFrame ?? tableFrameHasBodyContent) ||
                         MaximumContinuationHeight() > maxContentHeight + 0.001D, requireDefaultFirstFragment);
                 double finalClosing = rowIndex == tb.Rows.Count - 1 && startLine + take == rowLineCounts[rowIndex]
                     ? GetClosingTextPadding(style.SpacingAfter.ToPoints()) : 0D;
@@ -695,7 +697,7 @@ internal static partial class PdfWriter {
                     MeasureTableRowSegmentHeight(rowIndex, startLine, take, suppressCellObjects: false) + finalClosing > available + .001D)
                     take = GetPreparedTableRowSegmentLineCountThatFits(tb, style, preparedRows, cols, colPixel, colGapPx,
                         rowIndex, startLine, available, MaximumContinuationHeight(),
-                        (canMoveToNextFrame ?? y < GetCurrentFramePageStartY() - .001D) ||
+                        (canMoveToNextFrame ?? tableFrameHasBodyContent) ||
                             MaximumContinuationHeight() > maxContentHeight + .001D, requireDefaultFirstFragment,
                         maximumLineCount: rowLineCounts[rowIndex] - startLine - 1);
                 while (take > 0) {
@@ -705,7 +707,7 @@ internal static partial class PdfWriter {
                     if (TryReserveTableFragment(rowIndex, startLine, take, height, commit: false, closing)) break;
                     take = GetPreparedTableRowSegmentLineCountThatFits(tb, style, preparedRows, cols, colPixel, colGapPx,
                         rowIndex, startLine, available, MaximumContinuationHeight(),
-                        (canMoveToNextFrame ?? y < GetCurrentFramePageStartY() - .001D) ||
+                        (canMoveToNextFrame ?? tableFrameHasBodyContent) ||
                             MaximumContinuationHeight() > maxContentHeight + .001D, requireDefaultFirstFragment,
                         maximumLineCount: take - 1);
                 }

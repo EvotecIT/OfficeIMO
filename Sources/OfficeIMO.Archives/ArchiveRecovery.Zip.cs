@@ -4,139 +4,52 @@ using OfficeIMO.Drawing;
 
 namespace OfficeIMO.Archives;
 
-/// <summary>A member that <see cref="ZipArchiveRecovery"/> recovered and wrote to the repaired archive.</summary>
-public sealed class ZipRecoveredMember {
-    internal ZipRecoveredMember(string path, bool isDirectory, long offset, long length) {
-        Path = path; IsDirectory = isDirectory; Offset = offset; Length = length;
-    }
-
-    /// <summary>The member path, as stored in its local header.</summary>
-    public string Path { get; }
-    /// <summary>Whether the member is a directory.</summary>
-    public bool IsDirectory { get; }
-    /// <summary>Offset of the member's local header in the damaged input.</summary>
-    public long Offset { get; }
-    /// <summary>Decoded length in bytes, verified against the member's CRC-32.</summary>
-    public long Length { get; }
-}
-
-/// <summary>A range of the damaged input that held no recoverable member.</summary>
-public sealed class ZipSkippedRange {
-    internal ZipSkippedRange(long offset, long length, string reason) {
-        Offset = offset; Length = length; Reason = reason;
-    }
-
-    /// <summary>Offset of the first skipped byte.</summary>
-    public long Offset { get; }
-    /// <summary>Number of skipped bytes.</summary>
-    public long Length { get; }
-    /// <summary>Why the range was skipped, for example a checksum mismatch or the original central directory.</summary>
-    public string Reason { get; }
-}
-
-/// <summary>What <see cref="ZipArchiveRecovery.Recover"/> recovered and what it skipped.</summary>
-public sealed class ZipRecoveryReport {
-    internal ZipRecoveryReport(IReadOnlyList<ZipRecoveredMember> members, IReadOnlyList<ZipSkippedRange> skipped) {
-        Members = members; SkippedRanges = skipped;
-    }
-
-    /// <summary>Recovered members in input order, as written to the repaired archive.</summary>
-    public IReadOnlyList<ZipRecoveredMember> Members { get; }
-    /// <summary>Input ranges, in order, that did not contribute a member. Every input byte is either part of a recovered
-    /// member or in one of these ranges.</summary>
-    public IReadOnlyList<ZipSkippedRange> SkippedRanges { get; }
-}
-
-/// <summary>Recovers members from a damaged ZIP whose central directory is missing or unusable, or whose members are
-/// partly corrupt. Recovery is opt-in: inspection and extraction never guess past damage.</summary>
-/// <remarks>The input is scanned for local file headers. A member is recovered only when its payload decodes completely
-/// and matches its CRC-32: stored and Deflate members, with sizes in the local header, in a ZIP64 extra field, or in a
-/// data descriptor after a Deflate payload. Encrypted members, other methods, stored members whose sizes are only in a
-/// data descriptor, unsafe or duplicate paths and members beyond the limits are skipped and reported. Unflagged non-ASCII
-/// names need <see cref="ArchiveReaderOptions.ZipLegacyCodePage"/>, as for extraction. Recovered members
-/// are written to a new deterministic archive by <see cref="ZipArchiveWriter"/>, so the repaired archive passes the
-/// normal inspection and extraction checks; their last-write times come from the local headers.</remarks>
-public static class ZipArchiveRecovery {
+public static partial class ArchiveRecovery {
     private const uint LocalHeaderSignature = 0x04034b50;
     private const uint DescriptorSignature = 0x08074b50;
     private const int LocalHeaderBytes = 30;
 
-    /// <summary>Writes every verifiable member of <paramref name="source"/>, from its current position, to a new ZIP in
-    /// <paramref name="destination"/> and reports what was recovered and skipped.</summary>
-    /// <param name="source">The damaged ZIP. A nonseekable stream is first read through its end within the input limit.</param>
-    /// <param name="destination">Receives the repaired archive.</param>
-    /// <param name="options">Input, entry, expansion, entry-count and work limits; the defaults apply when null.</param>
-    /// <param name="writerOptions">Settings for the repaired archive, such as the compression level.</param>
-    /// <param name="cancellationToken">Cancels the scan and the write.</param>
-    /// <returns>The recovered members and skipped ranges.</returns>
-    /// <exception cref="OfficeInspectionResourceLimitException">A configured limit is exceeded.</exception>
-    public static ZipRecoveryReport Recover(Stream source, Stream destination, ArchiveExtractionOptions? options = null,
-        ZipArchiveWriterOptions? writerOptions = null, CancellationToken cancellationToken = default) {
-        CompressedInput.CheckStreams(source, destination);
-        cancellationToken.ThrowIfCancellationRequested();
-        var limits = new ArchiveLimits(options ?? new ArchiveExtractionOptions());
-        using CompressedInput input = CompressedInput.Open(source, limits, "ZIP", cancellationToken);
-        Stream data = input.Stream;
-        var settings = writerOptions ?? new ZipArchiveWriterOptions();
-        var members = new List<ZipRecoveredMember>();
-        var skipped = new List<ZipSkippedRange>();
-        var names = new HashSet<string>(StringComparer.Ordinal);
-        var budget = new ArchiveBlockBudget(limits);
-        long expanded = 0, metadata = 0;
-        using (var writer = new ZipArchiveWriter(destination, settings, leaveOpen: true)) {
-            long length = data.Length, position = 0, gapStart = 0;
-            string? gapReason = null;
-            var header = new byte[LocalHeaderBytes];
-            var scanner = new SignatureScanner(data, length);
-            while (true) {
-                cancellationToken.ThrowIfCancellationRequested();
-                long candidate = scanner.Find(position, cancellationToken);
-                if (candidate < 0) break;
-                Member? member = null;
-                string? reason;
-                try {
-                    reason = TryRead(data, candidate, length, header, limits, budget, ref expanded, ref metadata, out member,
-                        cancellationToken);
-                } catch (Exception error) when (error is InvalidDataException or NotSupportedException) {
-                    // ArchiveCorruptionException derives from IOException, not InvalidDataException.
-                    reason = error.Message;
-                } catch (ArchiveCorruptionException error) {
-                    reason = error.Message;
-                }
-                if (member != null && names.Contains(member.Path)) { reason = "The member repeats an earlier path."; member = null; }
-                if (member != null) {
-                    if (members.Count >= limits.Entries)
-                        throw ArchiveLimits.Exceeded(nameof(ArchiveExtractionOptions.MaxEntryCount), limits.Entries);
-                    limits.Operation.AdmitEntries(1);
-                    try {
-                        // The writer checks the path before it writes or registers anything, so a refused path does not
-                        // affect later members.
-                        if (member.IsDirectory) writer.AddDirectory(member.Path, member.Time);
-                        else {
-                            // The stream overload observes cancellation while a large member is recompressed.
-                            using var content = new MemoryStream(member.Content!, writable: false);
-                            writer.AddFile(member.Path, content, member.Time, cancellationToken);
-                        }
-                        names.Add(member.Path);
-                    } catch (Exception error) when (error is ArgumentException or InvalidDataException) {
-                        reason = error.Message;
-                        member = null;
-                    }
-                }
-                if (member == null) {
-                    gapReason ??= reason;
-                    position = candidate + 4;
-                    continue;
-                }
-                if (candidate > gapStart) skipped.Add(new ZipSkippedRange(gapStart, candidate - gapStart, gapReason ?? Describe(data, gapStart)));
-                members.Add(new ZipRecoveredMember(member.Path, member.IsDirectory, candidate, member.Content?.LongLength ?? 0));
-                position = gapStart = member.End;
-                gapReason = null;
+    private static (string?, long?) RecoverZip(Stream data, ArchiveLimits limits, Sink sink, CancellationToken cancellationToken) {
+        ArchiveBlockBudget budget = sink.Work;
+        long metadata = 0;
+        long length = data.Length, position = 0, gapStart = 0;
+        string? gapReason = null;
+        var header = new byte[LocalHeaderBytes];
+        var scanner = new SignatureScanner(data, length);
+        while (true) {
+            cancellationToken.ThrowIfCancellationRequested();
+            long candidate = scanner.Find(position, cancellationToken);
+            if (candidate < 0) break;
+            Member? member = null;
+            string? reason;
+            try {
+                reason = TryRead(data, candidate, length, header, limits, budget, sink, ref metadata, out member, cancellationToken);
+            } catch (Exception error) when (error is InvalidDataException or NotSupportedException) {
+                // ArchiveCorruptionException derives from IOException, not InvalidDataException.
+                reason = error.Message;
+            } catch (ArchiveCorruptionException error) {
+                reason = error.Message;
             }
-            if (length > gapStart) skipped.Add(new ZipSkippedRange(gapStart, length - gapStart, gapReason ?? Describe(data, gapStart)));
-            writer.Finish();
+            if (member != null) {
+                long size = member.Content?.LongLength ?? 0;
+                ArchiveWriteEntry entry = member.IsDirectory ? ArchiveWriteEntry.Directory(member.Path, member.Time)
+                    : ArchiveWriteEntry.File(member.Path, member.Content!, member.Time);
+                // The decoded bytes were counted toward the expansion limit as they were measured.
+                reason = sink.TryAdd(entry, candidate, size, ArchiveIntegrityChecks.Structure | ArchiveIntegrityChecks.Checksum,
+                    admitted: false, charged: true, cancellationToken);
+                if (reason != null) member = null;
+            }
+            if (member == null) {
+                gapReason ??= reason;
+                position = candidate + 4;
+                continue;
+            }
+            if (candidate > gapStart) sink.SkippedRanges.Add(new ArchiveSkippedRange(gapStart, candidate - gapStart, gapReason ?? DescribeZip(data, gapStart)));
+            position = gapStart = member.End;
+            gapReason = null;
         }
-        return new ZipRecoveryReport(members.AsReadOnly(), skipped.AsReadOnly());
+        if (length > gapStart) sink.SkippedRanges.Add(new ArchiveSkippedRange(gapStart, length - gapStart, gapReason ?? DescribeZip(data, gapStart)));
+        return (null, null);
     }
 
     private sealed class Member {
@@ -150,7 +63,7 @@ public static class ZipArchiveRecovery {
     /// <summary>Reads the member whose local header starts at <paramref name="offset"/>. Returns null with the member, or
     /// the reason it cannot be recovered.</summary>
     private static string? TryRead(Stream data, long offset, long length, byte[] header, ArchiveLimits limits,
-        ArchiveBlockBudget budget, ref long expanded, ref long metadata, out Member? member, CancellationToken token) {
+        ArchiveBlockBudget budget, Sink sink, ref long metadata, out Member? member, CancellationToken token) {
         member = null;
         if (length - offset < LocalHeaderBytes) return "A local header is truncated.";
         ArchiveLimits.Add(ref metadata, LocalHeaderBytes, limits.Metadata, nameof(ArchiveExtractionOptions.MaxMetadataBytes));
@@ -178,7 +91,7 @@ public static class ZipArchiveRecovery {
         }
         if (descriptor && method == 0) return "A stored member with sizes only in its data descriptor cannot be delimited.";
 
-        long remaining = Math.Min(limits.Entry, limits.Expanded - expanded);
+        long remaining = sink.Remaining;
         long consumed, produced;
         if (method == 8) {
             data.Position = payload;
@@ -188,7 +101,7 @@ public static class ZipArchiveRecovery {
             budget.Charge(0, consumed + produced);
             // Every decoded byte counts toward MaxExpandedBytes, accepted or not, so rejected candidates cannot decode
             // the same allowance again. Later candidates see a smaller allowance and are skipped once it is used up.
-            expanded += produced;
+            sink.Charge(produced);
             if (!measured) return exceeded ? "The member exceeds the entry or expansion limit." : "The Deflate data is invalid or truncated.";
             if (!descriptor && (consumed != packed || produced != plain)) return "The Deflate data does not match the declared sizes.";
         } else {
@@ -196,7 +109,7 @@ public static class ZipArchiveRecovery {
             if (packed > length - payload) return "The stored data is truncated.";
             if (plain > remaining) return "The member exceeds the entry or expansion limit.";
             consumed = produced = packed;
-            expanded += produced;
+            sink.Charge(produced);
         }
         if (produced > int.MaxValue - 64) return "The member is too large to recover in memory.";
         budget.Charge(produced, method == 8 ? 0 : consumed);
@@ -275,7 +188,7 @@ public static class ZipArchiveRecovery {
         return new DateTimeOffset(year, month, day, hour, minute, second, TimeSpan.Zero);
     }
 
-    private static string Describe(Stream data, long offset) {
+    private static string DescribeZip(Stream data, long offset) {
         if (data.Length - offset >= 4) {
             var signature = new byte[4];
             Read(data, offset, signature);
