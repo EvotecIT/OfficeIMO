@@ -70,7 +70,9 @@ public sealed partial class OdgPage {
 
         var anchor = LineLabelAnchor(placement.Bounds, padding);
         double anchorWidth = anchor.Right - anchor.Left, anchorHeight = anchor.Bottom - anchor.Top;
-        bool wrapped = wrap == "wrap" && anchorWidth >= .001;
+        // Normalized placement endpoints can reverse when padding consumes the route.
+        double usableWidth = Math.Max(0, placement.Bounds.Right - placement.Bounds.Left - padding.Horizontal);
+        bool wrapped = wrap == "wrap" && usableWidth >= .001;
         if (wrap == "wrap") {
             report.Add(feature + ":label-wrapping",
                 wrapped ? OdfConversionMappingStatus.Approximated : OdfConversionMappingStatus.Unsupported,
@@ -83,13 +85,13 @@ public sealed partial class OdgPage {
         var intrinsic = wrapped ? paragraphs : paragraphs.Select(IntrinsicLineLabelParagraph).ToArray();
         OfficeDrawingTextMetrics metrics = ResolveTextMetrics(target, layoutMetrics, cancellationToken);
         var measured = OfficeDrawingTextLayout.CreateParagraphsWithMetrics(intrinsic,
-            wrapped ? anchorWidth : double.MaxValue, double.MaxValue,
+            wrapped ? usableWidth : double.MaxValue, double.MaxValue,
             metrics, wrap: wrapped, cancellationToken: cancellationToken);
         if (measured.Clipped)
             throw new NotSupportedException("Line-label text exceeds the shared paragraph layout limits.");
         // Justified text areas span the route; the other alignments position an intrinsic
         // paragraph block. Paragraph alignment still applies independently inside that block.
-        double innerWidth = wrapped ? anchorWidth : Math.Max(horizontal is null or "justify" ? Math.Max(anchorWidth, measured.Width) : measured.Width, .001);
+        double innerWidth = wrapped ? usableWidth : Math.Max(horizontal is null or "justify" ? Math.Max(anchorWidth, measured.Width) : measured.Width, .001);
         double innerHeight = Math.Max(Math.Max(anchorHeight, measured.Height), .001);
         // Keep the declared padding on the shared frame. Native route insets determine its
         // placement before the frame grows to contain the caption's logical line boxes.

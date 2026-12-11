@@ -27,6 +27,10 @@ public sealed partial class OpenDocumentOdgLineLabelTests {
         shape.Name = "Caption"; AddLabel(document, shape);
         shape.Paragraphs[0].Text = "Alpha Beta Gamma Delta Epsilon Zeta Eta Theta Iota Kappa Lambda Mu";
         Graphic(document, shape).SetProperty(OdfNamespaces.Style + "graphic-properties", OdfNamespaces.Fo + "wrap-option", "wrap");
+        if (route == "vertical") {
+            foreach (var side in new[] { "left", "right" })
+                Graphic(document, shape).SetProperty(OdfNamespaces.Style + "graphic-properties", OdfNamespaces.Fo + "padding-" + side, "5pt");
+        }
         string before = document.GetXml("content.xml").ToString();
         foreach (var read in RoundTrips(document)) {
             var result = read.Pages[0].ToDrawing();
