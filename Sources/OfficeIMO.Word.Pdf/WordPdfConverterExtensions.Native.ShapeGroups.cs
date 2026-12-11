@@ -6,6 +6,7 @@ using PdfCore = OfficeIMO.Pdf;
 namespace OfficeIMO.Word.Pdf {
     public static partial class WordPdfConverterExtensions {
         private const string NativeWordGroupNamespace = "http://schemas.microsoft.com/office/word/2010/wordprocessingGroup";
+        private const string NativeWordShapeNamespace = "http://schemas.microsoft.com/office/word/2010/wordprocessingShape";
 
         private static bool HasNativeParagraphShapeGroups(IReadOnlyList<WordParagraph> runs) =>
             runs.Any(run => run.EffectiveRunContentNodes().SelectMany(child => child.DescendantElements().Prepend(child))
