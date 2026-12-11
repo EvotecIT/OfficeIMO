@@ -1796,8 +1796,8 @@
       "synopsis": "Creates an archive from files and folders.",
       "aliases": [],
       "sourcePath": "Sources/PSWriteOffice/Cmdlets/Archive/CompressOfficeArchiveCommand.cs",
-      "sourceLine": 19,
-      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Archive/CompressOfficeArchiveCommand.cs#L19"
+      "sourceLine": 23,
+      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Archive/CompressOfficeArchiveCommand.cs#L23"
     },
     {
       "name": "Convert-OfficeDocument",
@@ -4246,6 +4246,15 @@
       "sourcePath": "Sources/PSWriteOffice/Cmdlets/PowerPoint/RenameOfficePowerPointSectionCommand.cs",
       "sourceLine": 14,
       "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/PowerPoint/RenameOfficePowerPointSectionCommand.cs#L14"
+    },
+    {
+      "name": "Repair-OfficeArchive",
+      "kind": "Cmdlet",
+      "synopsis": "Recovers the intact members of a damaged archive into a new archive.",
+      "aliases": [],
+      "sourcePath": "Sources/PSWriteOffice/Cmdlets/Archive/RepairOfficeArchiveCommand.cs",
+      "sourceLine": 21,
+      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Archive/RepairOfficeArchiveCommand.cs#L21"
     },
     {
       "name": "Repair-OfficeDocument",
