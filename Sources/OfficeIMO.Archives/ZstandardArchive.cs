@@ -71,8 +71,9 @@ internal static class ZstandardArchive {
         CreateWriter(destination, ArchiveCompressionLevel.Default, leaveOpen);
 
     /// <summary>Creates a checksummed Zstandard writer using the selected compression effort and window.</summary>
-    public static Stream CreateWriter(Stream destination, ArchiveCompressionLevel level, bool leaveOpen) =>
-        new ZstandardWriteStream(destination, leaveOpen, level);
+    public static Stream CreateWriter(Stream destination, ArchiveCompressionLevel level, bool leaveOpen,
+        ArchivePartEncoding parts = default) =>
+        new ZstandardWriteStream(destination, leaveOpen, level, parts);
 
     /// <summary>Compresses the source from its current position through EOF as one checksummed Zstandard frame.</summary>
     /// <remarks>Both streams remain open. A failure can leave an incomplete frame in the destination.</remarks>
@@ -80,10 +81,11 @@ internal static class ZstandardArchive {
         Compress(source, destination, ArchiveCompressionLevel.Default, cancellationToken);
 
     /// <summary>Compresses the source through EOF at the selected level and leaves both streams open.</summary>
-    public static void Compress(Stream source, Stream destination, ArchiveCompressionLevel level, CancellationToken cancellationToken) {
+    public static void Compress(Stream source, Stream destination, ArchiveCompressionLevel level, CancellationToken cancellationToken,
+        ArchivePartEncoding parts = default) {
         CompressedInput.CheckStreams(source, destination);
         cancellationToken.ThrowIfCancellationRequested();
-        using var writer = new ZstandardWriteStream(destination, leaveOpen: true, level);
+        using var writer = new ZstandardWriteStream(destination, leaveOpen: true, level, parts, cancellationToken);
         try {
             writer.WriteFrom(source, cancellationToken);
             cancellationToken.ThrowIfCancellationRequested();

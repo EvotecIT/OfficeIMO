@@ -340,6 +340,19 @@ writes a `.tar.br` with that encoder.
 `.br` or `.tar.br` source name. Set `SourceName` on the options when opening a stream. Brotli has no
 magic signature, so signature-only detection cannot identify it.
 
+### Compress on several threads
+
+xz and Zstandard can split the input into parts of a fixed size and encode the parts at once on several threads. Set `PartSize` (64 KiB to 1 GiB) and `MaxDegreeOfParallelism` on `ArchiveCompressionOptions`, or on `ArchiveWriterOptions` for .tar.xz, .tar.zst and ZIP members compressed with xz or Zstandard. Part boundaries depend only on `PartSize`, so the output is the same for every thread count and every pattern of writes, and a build on a one-core machine gives the same bytes as one on a 32-core machine.
+
+```csharp
+var options = new ArchiveCompressionOptions { PartSize = 16 * 1024 * 1024, MaxDegreeOfParallelism = Environment.ProcessorCount };
+using (var source = File.OpenRead("dump.sql"))
+using (var target = File.Create("dump.sql.xz"))
+    ArchiveCodec.Compress(source, target, ArchiveCompression.Xz, options);
+```
+
+Each xz part is one Block whose header records its compressed and uncompressed sizes and whose dictionary is no larger than the part, so `xz -T` can also decode the parts in parallel. A Zstandard part is a run of blocks in the same frame that refers to nothing in an earlier part, and its window is no larger than the part. Matches don't cross part boundaries, so small parts cost some ratio; parts of a few MiB or more stay close to one-part output. Each thread holds one part, its output and its encoder, so memory grows with `MaxDegreeOfParallelism`. Without `PartSize` the input is encoded as one part on the calling thread, as before.
+
 ## Decompress Zstandard
 
 ```csharp
@@ -377,7 +390,7 @@ The xz reader reads concatenated xz streams with stream padding. A block can use
 
 Both readers stream the decoded payload through a sliding dictionary and fixed working buffers. The XZ reader also keeps per-block records and buffers the index for verification. `MaxWindowBytes` defaults to 64 MiB, which fits `xz -9` and `lzip -9`. The output is limited by the smaller of `MaxEntryBytes` and `MaxExpandedBytes`. `MaxDecompressionWorkBytes` covers decoded bytes, each block or member, and each xz inverse filter pass. Malformed input raises `ArchiveCorruptionException` with the byte offset. Output is written as it is decoded, so a failure can leave partial output in the destination.
 
-`ArchiveCodec.Compress` and `CreateCompressionStream` write a deterministic xz stream with a CRC-32 Block Check. Nonempty input uses one Block and keeps the dictionary across its LZMA2 chunks. The levels use dictionaries of 64 KiB, 1 MiB, 8 MiB, 32 MiB and 64 MiB from Fastest through Smallest. The higher levels use a binary-tree match finder and bounded minimum-cost parsing. The 7z writer uses the same encoder for LZMA and LZMA2 folders. Empty input produces a valid zero-Block stream. Both APIs support nonseekable destinations. Dispose the stream from `CreateCompressionStream` to append its Index and Footer.
+`ArchiveCodec.Compress` and `CreateCompressionStream` write a deterministic xz stream with a CRC-32 Block Check. Without `PartSize`, nonempty input uses one Block and keeps the dictionary across its LZMA2 chunks. The levels use dictionaries of 64 KiB, 1 MiB, 8 MiB, 32 MiB and 64 MiB from Fastest through Smallest. The higher levels use a binary-tree match finder and bounded minimum-cost parsing. The 7z writer uses the same encoder for LZMA and LZMA2 folders. Empty input produces a valid zero-Block stream. Both APIs support nonseekable destinations. Dispose the stream from `CreateCompressionStream` to append its Index and Footer.
 
 For lzip, they write one member with the same LZMA encoder (literal context 3, position bits 2), an end-of-stream marker and the CRC-32, data size and member size trailer. The dictionary size follows the level, as for xz. The output is the same for the same input and level on every target framework and OS, and `lzip -t` accepts it. Dispose the stream from `CreateCompressionStream` to write the end marker and trailer.
 

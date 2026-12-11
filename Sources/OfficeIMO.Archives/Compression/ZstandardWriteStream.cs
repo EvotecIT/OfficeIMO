@@ -3,7 +3,8 @@ namespace OfficeIMO.Archives.Compression;
 /// <summary>Writes one checksummed streaming frame, with block boundaries independent of the caller's write sizes.</summary>
 /// <remarks>
 /// Until the first block is complete the bytes wait in a small buffer, so a frame that is one short block sizes its
-/// encoder to it. After that, writes go straight into the encoder's history.
+/// encoder to it. After that, writes go straight into the encoder's history. When the input is encoded in independent
+/// parts, each part is a run of blocks that refers to nothing before it, and an empty raw block ends the frame.
 /// </remarks>
 internal sealed class ZstandardWriteStream : Stream {
     private readonly Stream _destination;
@@ -13,6 +14,7 @@ internal sealed class ZstandardWriteStream : Stream {
     private readonly int _window;
     private readonly int _blockSize;
     private readonly byte[] _header = new byte[4];
+    private readonly ArchivePartPipeline<PartEncoder>? _parts;
     // The first block, before the encoder exists.
     private byte[]? _first;
     private ZstandardBlockEncoder? _encoder;
@@ -20,7 +22,8 @@ internal sealed class ZstandardWriteStream : Stream {
     private bool _faulted;
     private bool _disposed;
 
-    internal ZstandardWriteStream(Stream destination, bool leaveOpen, ArchiveCompressionLevel level) {
+    internal ZstandardWriteStream(Stream destination, bool leaveOpen, ArchiveCompressionLevel level,
+        ArchivePartEncoding parts = default, CancellationToken token = default) {
         ArgumentNullException.ThrowIfNull(destination);
         if (!destination.CanWrite) throw new ArgumentException("A writable destination stream is required.", nameof(destination));
         _destination = destination;
@@ -33,8 +36,14 @@ internal sealed class ZstandardWriteStream : Stream {
             ArchiveCompressionLevel.Smallest => 23,
             _ => 21
         };
+        // No match in a part reaches back past its start, so the window needs to be no larger than a part.
+        while (parts.Enabled && windowLog > 16 && 1 << (windowLog - 1) >= parts.PartSize) windowLog--;
         _window = 1 << windowLog;
         _blockSize = Math.Min(_window, ZstandardBlockEncoder.MaximumBlockCapacity);
+        if (parts.Enabled) {
+            _parts = new ArchivePartPipeline<PartEncoder>(parts.PartSize, parts.MaxDegreeOfParallelism,
+                () => new PartEncoder(new ZstandardBlockEncoder(_window, _blockSize, _level)), EncodePart, EmitPart, token);
+        }
         // RFC 8878 frame header without a declared source length, with a content checksum.
         var header = new byte[] { 0x28, 0xB5, 0x2F, 0xFD, 0x04, (byte)((windowLog - 10) << 3) };
         _destination.Write(header, 0, header.Length);
@@ -66,6 +75,10 @@ internal sealed class ZstandardWriteStream : Stream {
         ArgumentOutOfRangeException.ThrowIfNegative(count);
         if (count > buffer.Length - offset) throw new ArgumentException("The offset and count exceed the source buffer.");
         try {
+            if (_parts != null) {
+                _parts.Write(buffer, offset, count);
+                return;
+            }
             while (count > 0) {
                 ArraySegment<byte> target = Target();
                 int take = Math.Min(count, _blockSize - _count);
@@ -85,6 +98,10 @@ internal sealed class ZstandardWriteStream : Stream {
     internal void WriteFrom(Stream source, CancellationToken cancellationToken) {
         EnsureWritable();
         try {
+            if (_parts != null) {
+                _parts.WriteFrom(source);
+                return;
+            }
             while (true) {
                 cancellationToken.ThrowIfCancellationRequested();
                 ArraySegment<byte> target = Target();
@@ -101,21 +118,61 @@ internal sealed class ZstandardWriteStream : Stream {
         }
     }
 
-    internal void Abort() => _faulted = true;
+    internal void Abort() {
+        _faulted = true;
+        _parts?.Dispose();
+    }
 
     protected override void Dispose(bool disposing) {
         if (!disposing || _disposed) return;
         _disposed = true;
         try {
             if (!_faulted) {
-                EmitBlock(final: true);
-                StoreHeader(unchecked((uint)_checksum.Complete()));
+                if (_parts != null) {
+                    _parts.Finish();
+                    WriteBlockHeader(0, 0, final: true);
+                } else {
+                    EmitBlock(final: true);
+                }
+                StoreHeader(_header, unchecked((uint)_checksum.Complete()));
                 _destination.Write(_header, 0, 4);
             }
         } finally {
+            _parts?.Dispose();
             if (!_leaveOpen) _destination.Dispose();
             base.Dispose(disposing);
         }
+    }
+
+    /// <summary>Encodes one part as blocks that never refer to an earlier part; none of them ends the frame.</summary>
+    private long EncodePart(PartEncoder part, byte[] input, int count, MemoryStream output, CancellationToken token) {
+        ZstandardBlockEncoder encoder = part.Encoder;
+        encoder.StartIndependentPart();
+        for (int offset = 0; offset < count;) {
+            token.ThrowIfCancellationRequested();
+            int length = Math.Min(_blockSize, count - offset);
+            ArraySegment<byte> target = encoder.Input;
+            Buffer.BlockCopy(input, offset, target.Array!, target.Offset, length);
+            bool uniform = length > 1 && IsUniform(target.Array!, target.Offset, length);
+            int encoded = length >= 4 ? encoder.Encode(length, uniform) : 0;
+            if (uniform) {
+                WriteBlockHeader(output, 1, length, final: false);
+                output.WriteByte(input[offset]);
+            } else if (encoded > 0) {
+                WriteBlockHeader(output, 2, encoded, final: false);
+                output.Write(encoder.Payload, 0, encoded);
+            } else {
+                WriteBlockHeader(output, 0, length, final: false);
+                output.Write(input, offset, length);
+            }
+            offset += length;
+        }
+        return 0;
+    }
+
+    private void EmitPart(MemoryStream output, byte[] input, int count, long result) {
+        _checksum.Append(input, 0, count);
+        _destination.Write(output.GetBuffer(), 0, (int)output.Length);
     }
 
     private ArraySegment<byte> Target() {
@@ -169,19 +226,35 @@ internal sealed class ZstandardWriteStream : Stream {
     }
 
     private void WriteBlockHeader(int type, int count, bool final) {
-        StoreHeader((uint)((count << 3) | (type << 1) | (final ? 1 : 0)));
+        StoreHeader(_header, (uint)((count << 3) | (type << 1) | (final ? 1 : 0)));
         _destination.Write(_header, 0, 3);
     }
 
-    private void StoreHeader(uint word) {
-        _header[0] = (byte)word;
-        _header[1] = (byte)(word >> 8);
-        _header[2] = (byte)(word >> 16);
-        _header[3] = (byte)(word >> 24);
+    private static void WriteBlockHeader(MemoryStream output, int type, int count, bool final) {
+        uint word = (uint)((count << 3) | (type << 1) | (final ? 1 : 0));
+        output.WriteByte((byte)word);
+        output.WriteByte((byte)(word >> 8));
+        output.WriteByte((byte)(word >> 16));
+    }
+
+    private static void StoreHeader(byte[] header, uint word) {
+        header[0] = (byte)word;
+        header[1] = (byte)(word >> 8);
+        header[2] = (byte)(word >> 16);
+        header[3] = (byte)(word >> 24);
     }
 
     private void EnsureWritable() {
         if (_disposed) throw new ObjectDisposedException(nameof(ZstandardWriteStream));
         if (_faulted) throw new InvalidOperationException("A previous write failed; the Zstandard frame is incomplete.");
+    }
+
+    /// <summary>One thread's block encoder, restarted for each part.</summary>
+    private sealed class PartEncoder : IDisposable {
+        internal PartEncoder(ZstandardBlockEncoder encoder) => Encoder = encoder;
+
+        internal ZstandardBlockEncoder Encoder { get; }
+
+        public void Dispose() { }
     }
 }

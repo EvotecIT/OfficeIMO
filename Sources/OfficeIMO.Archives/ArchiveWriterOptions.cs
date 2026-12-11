@@ -8,6 +8,8 @@ public class ArchiveWriterOptions {
     public const long MinimumVolumeSize = 64 * 1024;
     private ArchiveCompressionLevel _compressionLevel;
     private long? _volumeSize;
+    private int? _partSize;
+    private int _maxDegreeOfParallelism = 1;
 
     /// <summary>Encoder effort for compressed output. Defaults to <see cref="ArchiveCompressionLevel.Default"/>.</summary>
     /// <remarks>Used by ZIP Deflate, Zstandard and bzip2, TAR with gzip, Zstandard, LZ4 or bzip2 compression, and CAB MSZIP.</remarks>
@@ -40,6 +42,26 @@ public class ArchiveWriterOptions {
         }
     }
 
+    /// <summary>TAR wrapped in xz or Zstandard, and ZIP members compressed with either: encodes the data in independent parts of this many bytes, from 64 KiB to 1 GiB, so that
+    /// <see cref="MaxDegreeOfParallelism"/> threads can encode them at once. Null, the default, encodes the input as one
+    /// part on the calling thread.</summary>
+    /// <remarks>The output depends only on the input, the level and this size, never on the thread count, so it stays
+    /// reproducible across machines. Each xz part is one Block that records its sizes, which also lets readers decode
+    /// the parts independently. Zstandard parts are runs of blocks in one frame that never refer to an earlier part.
+    /// Matches can't cross a part boundary, so smaller parts compress slightly worse. Memory grows with the thread count:
+    /// each thread holds one part, its encoded output and its encoder.</remarks>
+    public int? PartSize {
+        get => _partSize;
+        set => _partSize = ArchivePartEncoding.ValidatePartSize(value);
+    }
+
+    /// <summary>How many parts are encoded at once when <see cref="PartSize"/> splits xz or Zstandard output. Defaults to
+    /// 1. It never changes the output bytes.</summary>
+    public int MaxDegreeOfParallelism {
+        get => _maxDegreeOfParallelism;
+        set => _maxDegreeOfParallelism = ArchivePartEncoding.ValidateParallelism(value);
+    }
+
     /// <summary>Receives progress after each added entry.</summary>
     public IProgress<ArchiveProgress>? Progress { get; set; }
 
@@ -52,8 +74,12 @@ public class ArchiveWriterOptions {
         target.MaxPathLength = MaxPathLength;
         target.Progress = Progress;
         target.VolumeSize = VolumeSize;
+        target.PartSize = PartSize;
+        target.MaxDegreeOfParallelism = MaxDegreeOfParallelism;
         return target;
     }
+
+    internal ArchivePartEncoding Parts => new(_partSize, _maxDegreeOfParallelism);
 
     internal DateTimeOffset? Resolve(DateTimeOffset? entryTime) {
         if (!Timestamp.HasValue) return entryTime;
