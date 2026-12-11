@@ -50,7 +50,7 @@ public static class OdgDocumentImageConversionExtensions {
         return OfficeImageExportAdapter.CreateOperation(document.Pages, snapshot, (page, number, effective, token) => {
             var profile = new OfficeRenderingProfile("ODG image", effective.Fonts, effective.TextShapingProvider, effective.TextShapingLanguage, effective.ImageCodec, effective.Policy);
             var drawing = page.ToDrawing(profile, cancellationToken: token);
-            return effective.EnsureAccepted(OfficeImageExportEvidence.AttachSourceReport(drawing.Value.ToImage(effective.Format, effective, token).WithIdentity("Page " + number, "ODG"), drawing.Report));
+            return effective.EnsureAccepted(OfficeImageExportEvidence.AttachSourceReport(drawing.Value.ToImage(effective, token).WithIdentity("Page " + number, "ODG"), drawing.Report));
         });
     }
 }

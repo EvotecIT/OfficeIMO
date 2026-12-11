@@ -56,10 +56,10 @@ public static partial class ReportPdfExtensions {
 
         var options = new PdfImageExportOptions {
             Format = OfficeImageExportFormat.Png,
-            TargetDpi = dpi,
+            Scale = dpi / 96d,
             Policy = new OfficeImageExportPolicy { FailOnLoss = true },
             RasterOverflowBehavior = OfficeRasterOverflowBehavior.Throw,
-            MaximumOutputCount = OfficeImageExportOptions.DefaultMaximumOutputCount
+            MaxOutputs = OfficeImageExportOptions.DefaultMaxOutputs
         };
         bool useStandardFonts = UsesStandardFonts(report);
         if (useStandardFonts && pages.Any(page => page.Items.Any(item => item is PlacedReportText { Value.Length: > 0 }))) {

@@ -118,11 +118,11 @@ public sealed partial class XpsPage {
             throw new NotSupportedException("The shared drawing importer cannot represent this XPS page without loss. Use ToSvg for the native vector projection.");
         return drawing;
     }
-    /// <summary>Renders using the existing managed drawing codecs.</summary>
-    public OfficeImageExportResult ToImage(OfficeImageExportFormat format, OfficeImageExportOptions? options = null, CancellationToken cancellationToken = default) {
+    /// <summary>Renders using the existing managed drawing codecs, in the encoding <see cref="OfficeImageExportOptions.Format"/> names.</summary>
+    public OfficeImageExportResult ToImage(OfficeImageExportOptions? options = null, CancellationToken cancellationToken = default) {
         OfficeImageExportOptions snapshot = (options ?? new OfficeImageExportOptions()).SnapshotForUnits(96D);
         return OfficeImageExportExecutionScope.Run(snapshot, cancellationToken, token =>
-            ToDrawing(token).ToImage(format, snapshot, token).WithIdentity(PartName, "XPS"));
+            ToDrawing(token).ToImage(snapshot, token).WithIdentity(PartName, "XPS"));
     }
 }
 
