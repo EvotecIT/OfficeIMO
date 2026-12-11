@@ -131,6 +131,7 @@ public sealed class DrawingExportQualityTests {
 
     private sealed class PointOptions : OfficeImageExportOptions {
         protected override double LogicalUnitsPerInch => 72;
+        protected override OfficeOutputOptions CloneCore() => CopyImageExportOptionsTo(new PointOptions());
     }
 
     [Theory]

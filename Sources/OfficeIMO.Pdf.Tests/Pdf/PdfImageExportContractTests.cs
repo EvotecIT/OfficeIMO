@@ -135,7 +135,7 @@ public sealed class PdfImageExportContractTests {
     }
 
     [Fact]
-    public void PdfRasterFitPreservesDensityRelativeToThePreFitScale() {
+    public void PdfRasterFitKeepsThePhysicalPageSize() {
         PdfReadPage page = LoadTwoPageDocument().Pages[0];
         OfficeImageExportResult baseline = page.ToImage();
 
@@ -144,8 +144,9 @@ public sealed class PdfImageExportContractTests {
 
         Assert.Equal(baseline.Width, fitted.Width);
         Assert.Equal(baseline.Height, fitted.Height);
-        Assert.InRange(fitted.DpiX, baseline.DpiX / 2D - 0.05D, baseline.DpiX / 2D + 0.05D);
-        Assert.InRange(fitted.DpiY, baseline.DpiY / 2D - 0.05D, baseline.DpiY / 2D + 0.05D);
+        // Scale 2 asks for 192 DPI; fitting it into the 96 DPI pixel size halves the density back to 96 DPI.
+        Assert.InRange(fitted.DpiX, baseline.DpiX - 0.05D, baseline.DpiX + 0.05D);
+        Assert.InRange(fitted.DpiY, baseline.DpiY - 0.05D, baseline.DpiY + 0.05D);
     }
 
     [Fact]
@@ -393,9 +394,9 @@ public sealed class PdfImageExportContractTests {
             Assert.Contains(result.Diagnostics, diagnostic =>
                 diagnostic.Code == OfficeImageExportDiagnosticCodes.RasterScaleReduced);
         }
-        // The PNG density reports the reduction, so the physical width matches the unreduced 150/96 scale output.
+        // The PNG density reports the reduction, so the image keeps the page's physical width.
         OfficeImageInfo info = OfficeImageReader.Identify(result.Bytes);
-        double expectedInches = 1400D / 72D * (150D / 96D);
+        double expectedInches = 1400D / 72D;
         Assert.InRange(result.Width / info.DpiX, expectedInches - 0.05D, expectedInches + 0.05D);
     }
 
