@@ -91,25 +91,31 @@ namespace OfficeIMO.Odbc.Tests {
 
         [Fact]
         public async Task ABlockedStatementDoesNotBlockAnIndependentConnection() {
+            // Both calls run on their own threads so a busy thread pool cannot delay them. The deadlines
+            // only have to catch a real lock dependency, which would block the second call indefinitely.
+            TimeSpan deadline = TimeSpan.FromSeconds(30);
             using HandleFamily first = new();
             using HandleFamily second = new();
             using ManualResetEventSlim entered = new();
             using ManualResetEventSlim release = new();
-            Task<short> blocked = Task.Run(() => DriverHandles.With<StatementHandle>(first.Statement, _ => {
+            Task<short> blocked = RunOnOwnThread(() => DriverHandles.With<StatementHandle>(first.Statement, _ => {
                 entered.Set();
-                if (!release.Wait(TimeSpan.FromSeconds(10))) throw new TimeoutException();
+                if (!release.Wait(deadline + deadline)) throw new TimeoutException();
                 return 0;
             }));
             Task<short>? independent = null;
             try {
-                Assert.True(entered.Wait(TimeSpan.FromSeconds(5)));
-                independent = Task.Run(() => DriverHandles.With<StatementHandle>(second.Statement, _ => 0));
-                Assert.Equal(0, await independent.WaitAsync(TimeSpan.FromSeconds(5)));
+                Assert.True(entered.Wait(deadline));
+                independent = RunOnOwnThread(() => DriverHandles.With<StatementHandle>(second.Statement, _ => 0));
+                Assert.Equal(0, await independent.WaitAsync(deadline));
             } finally {
                 release.Set();
-                Assert.Equal(0, await blocked.WaitAsync(TimeSpan.FromSeconds(5)));
-                if (independent is not null) await independent.WaitAsync(TimeSpan.FromSeconds(5));
+                Assert.Equal(0, await blocked.WaitAsync(deadline));
+                if (independent is not null) await independent.WaitAsync(deadline);
             }
+
+            static Task<short> RunOnOwnThread(Func<short> call) =>
+                Task.Factory.StartNew(call, CancellationToken.None, TaskCreationOptions.LongRunning, TaskScheduler.Default);
         }
 
         private sealed class HandleFamily : IDisposable {
