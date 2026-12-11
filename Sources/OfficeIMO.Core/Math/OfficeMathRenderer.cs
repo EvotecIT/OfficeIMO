@@ -93,7 +93,7 @@ public static partial class OfficeMathRenderer {
                     OfficeTextAlignment.Center, command.Height, Math.Max(0.01D, command.Advance),
                     OfficeTextDecorationStyle.None, OfficeTextDecorationStyle.None, OfficeTextBaseline.Normal,
                     0, 1D, command.Baseline - command.FontSize);
-                ((OfficeDrawingText)drawing.Elements[drawing.Elements.Count - 1]).FontMetricScale = options.Dpi / 72D;
+                ((OfficeDrawingText)drawing.Elements[drawing.Elements.Count - 1]).FontMetricScale = options.Scale;
                 if (command.LogicalText != null)
                     ((OfficeDrawingText)drawing.Elements[drawing.Elements.Count - 1])
                         .SetPaintedText(command.LogicalText, command.Text!);
@@ -108,7 +108,7 @@ public static partial class OfficeMathRenderer {
                 drawing.AddPositionedText(command.Text!, x + command.X, y + command.Y,
                     command.Width, command.Height, options.Font.WithSize(command.FontSize), OfficeColor.Transparent,
                     OfficeTextAlignment.Left, command.Height, command.Width);
-                ((OfficeDrawingText)drawing.Elements[drawing.Elements.Count - 1]).FontMetricScale = options.Dpi / 72D;
+                ((OfficeDrawingText)drawing.Elements[drawing.Elements.Count - 1]).FontMetricScale = options.Scale;
             } else if (command.Kind == LayoutCommandKind.Line) {
                 OfficeShape line = OfficeShape.Line(x + command.X, y + command.Y, x + command.X2, y + command.Y2);
                 line.StrokeColor = options.Color;
@@ -145,7 +145,7 @@ public static partial class OfficeMathRenderer {
             _cramped = cramped;
             _cancellationToken = cancellationToken;
             _measurer = OfficeTextMeasurer.Create(options.Font);
-            _measureScopedText = measureScopedText ?? OfficeRasterCanvas.CreateScopedPositionedTextMeasurement(options.Fonts, cancellationToken, options.Dpi / 72D);
+            _measureScopedText = measureScopedText ?? OfficeRasterCanvas.CreateScopedPositionedTextMeasurement(options.Fonts, cancellationToken, options.Scale);
             if (options.UseFontMathMetrics && options.Fonts.TryResolveFaceForText("x", options.Font.FamilyName,
                     options.Font.Face, AuthoredFontSize(1D), out OfficeFontFace? face))
                 _mathConstants = (face!.Program as IOfficeMathFontProgram)?.MathConstants;
@@ -163,9 +163,9 @@ public static partial class OfficeMathRenderer {
             return engine.Layout(expression, scale);
         }
 
-        private double AuthoredFontSize(double scale) => FontSize(scale) / (_options.Dpi / 72D);
+        private double AuthoredFontSize(double scale) => FontSize(scale) / (_options.Scale);
 
-        private double FontSize(double scale) => Math.Max(0.1D, _options.Font.Size * _options.Dpi / 72D * scale);
+        private double FontSize(double scale) => Math.Max(0.1D, _options.Font.Size * _options.Scale * scale);
 
         private LayoutBox CrampedLayout(OfficeMathExpression expression, double scale) {
             if (_cramped) return Layout(expression, scale);

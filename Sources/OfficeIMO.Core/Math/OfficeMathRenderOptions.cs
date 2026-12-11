@@ -31,9 +31,9 @@ public sealed class OfficeMathRenderOptions {
     /// <summary>Horizontal and vertical gap between matrix cells.</summary>
     public double MatrixGap { get; set; } = 8D;
 
-    /// <summary>Point-to-drawing-unit density used by both measurement and paint.
-    /// The default 72 keeps one drawing unit per font point.</summary>
-    public double Dpi { get; set; } = 72D;
+    /// <summary>Drawing units per font point, used by both measurement and paint. The default 1 keeps one drawing unit per point;
+    /// 2 draws the expression at twice the size.</summary>
+    public double Scale { get; set; } = 1D;
 
     /// <summary>Uses display fractions with full-size children. Compact fractions and
     /// fractions inside scripts use available font script percentages or the fallback <see cref="ScriptScale"/>.</summary>
@@ -47,7 +47,7 @@ public sealed class OfficeMathRenderOptions {
     internal Func<OfficeMathExpression, string?>? TokenPaintText { get; set; }
 
     // Document adapters whose scene unit is already one CSS pixel provide 1 here.
-    // Standalone point-sized math converts CSS pixels with Dpi / 96.
+    // Standalone point-sized math converts CSS pixels with Scale * 72 / 96.
     internal double? MathMlPixelScale { get; set; }
 
     /// <summary>Creates a detached copy.</summary>
@@ -63,7 +63,7 @@ public sealed class OfficeMathRenderOptions {
         RuleGap = RuleGap,
         RuleThickness = RuleThickness,
         MatrixGap = MatrixGap,
-        Dpi = Dpi,
+        Scale = Scale,
         DisplayStyle = DisplayStyle,
         Fonts = Fonts?.Clone() ?? new OfficeFontFaceCollection()
     };
@@ -75,7 +75,7 @@ public sealed class OfficeMathRenderOptions {
         NonNegative(RuleGap, nameof(RuleGap));
         Positive(RuleThickness, nameof(RuleThickness));
         NonNegative(MatrixGap, nameof(MatrixGap));
-        Positive(Dpi, nameof(Dpi));
+        Positive(Scale, nameof(Scale));
         if (MathMlPixelScale.HasValue) Positive(MathMlPixelScale.Value, nameof(MathMlPixelScale));
     }
 

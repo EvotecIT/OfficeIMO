@@ -60,7 +60,7 @@ public sealed class DrawingMathOperatorSpacingTests {
     [InlineData(72D, 33D)]
     [InlineData(96D, 44D)]
     public void StandaloneCssPixelsConvertToTheDeclaredDrawingDensity(double dpi, double width) {
-        var options = Options(); options.Dpi = dpi;
+        var options = Options(); options.Scale = dpi / 72D;
         Assert.Equal(width, OfficeMathRenderer.Measure(Parse("<mi>x</mi><mo lspace='4px' rspace='0'>=</mo><mi>y</mi>"), options).Width, 6);
     }
 
@@ -80,7 +80,7 @@ public sealed class DrawingMathOperatorSpacingTests {
     [InlineData("<mtable><mtr><mtd><mrow><mi>x</mi><mo lspace='1e308px'>+</mo><mi>y</mi></mrow></mtd><mtd><mrow><mi>x</mi><mo lspace='1e308px'>+</mo><mi>y</mi></mrow></mtd></mtr></mtable>")]
     public void FiniteAuthoredSidesCannotOverflowTheMeasuredContainer(string markup) {
         var expression = Parse(markup);
-        var options = Options(); options.Dpi = 96D;
+        var options = Options(); options.Scale = 96D / 72D;
         double measuredWidth = double.NaN;
         Exception? error = Record.Exception(() => { measuredWidth = OfficeMathRenderer.Measure(expression, options).Width; });
         Assert.True(error is ArgumentOutOfRangeException,

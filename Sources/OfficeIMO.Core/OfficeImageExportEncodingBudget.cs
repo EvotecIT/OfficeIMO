@@ -28,7 +28,7 @@ internal sealed class OfficeImageExportEncodingBudget {
             long remaining = MaximumBytes - used;
             if (remaining < 1L) {
                 throw new OfficeImageExportBatchLimitException(
-                    nameof(OfficeImageExportOptions.MaximumTotalEncodedBytes),
+                    nameof(OfficeImageExportOptions.MaxOutputBytes),
                     used == long.MaxValue ? long.MaxValue : used + 1L,
                     MaximumBytes);
             }
@@ -40,7 +40,7 @@ internal sealed class OfficeImageExportEncodingBudget {
                     ? long.MaxValue
                     : used + exception.Actual;
                 throw new OfficeImageExportBatchLimitException(
-                    nameof(OfficeImageExportOptions.MaximumTotalEncodedBytes),
+                    nameof(OfficeImageExportOptions.MaxOutputBytes),
                     actual,
                     MaximumBytes);
             }
@@ -63,7 +63,7 @@ internal sealed class OfficeImageExportEncodingBudget {
                 : current + byteCount;
             if (actual > MaximumBytes) {
                 throw new OfficeImageExportBatchLimitException(
-                    nameof(OfficeImageExportOptions.MaximumTotalEncodedBytes),
+                    nameof(OfficeImageExportOptions.MaxOutputBytes),
                     actual,
                     MaximumBytes);
             }

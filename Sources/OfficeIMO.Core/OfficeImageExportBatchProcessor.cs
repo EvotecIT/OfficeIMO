@@ -18,7 +18,7 @@ internal static class OfficeImageExportBatchProcessor {
         ArgumentNullException.ThrowIfNull(options);
         ArgumentNullException.ThrowIfNull(producer);
         ArgumentNullException.ThrowIfNull(consumer);
-        options.ValidateImageExportOptions();
+        options.Validate();
         ValidateExpectedOutputCount(options, expectedOutputCount);
         cancellationToken.ThrowIfCancellationRequested();
 
@@ -47,7 +47,7 @@ internal static class OfficeImageExportBatchProcessor {
         ArgumentNullException.ThrowIfNull(resolveExpectedOutputCount);
         ArgumentNullException.ThrowIfNull(producer);
         ArgumentNullException.ThrowIfNull(consumer);
-        options.ValidateImageExportOptions();
+        options.Validate();
         cancellationToken.ThrowIfCancellationRequested();
 
         using OfficeImageExportExecutionScope execution = OfficeImageExportExecutionScope.Start(
@@ -78,7 +78,7 @@ internal static class OfficeImageExportBatchProcessor {
         ArgumentNullException.ThrowIfNull(options);
         ArgumentNullException.ThrowIfNull(producer);
         ArgumentNullException.ThrowIfNull(consumer);
-        options.ValidateImageExportOptions();
+        options.Validate();
         ValidateExpectedOutputCount(options, expectedOutputCount);
         cancellationToken.ThrowIfCancellationRequested();
 
@@ -112,7 +112,7 @@ internal static class OfficeImageExportBatchProcessor {
         ArgumentNullException.ThrowIfNull(resolveExpectedOutputCount);
         ArgumentNullException.ThrowIfNull(producer);
         ArgumentNullException.ThrowIfNull(consumer);
-        options.ValidateImageExportOptions();
+        options.Validate();
         cancellationToken.ThrowIfCancellationRequested();
 
         using OfficeImageExportExecutionScope execution = OfficeImageExportExecutionScope.Start(
@@ -144,7 +144,7 @@ internal static class OfficeImageExportBatchProcessor {
         CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(options);
         ArgumentNullException.ThrowIfNull(consumer);
-        options.ValidateImageExportOptions();
+        options.Validate();
         return CreateGuardedConsumerCore(options, consumer, cancellationToken, expectedOutputCount: null);
     }
 
@@ -159,7 +159,7 @@ internal static class OfficeImageExportBatchProcessor {
         CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(options);
         ArgumentNullException.ThrowIfNull(consumer);
-        options.ValidateImageExportOptions();
+        options.Validate();
         return CreateGuardedAsyncConsumerCore(options, consumer, cancellationToken, expectedOutputCount: null);
     }
 
@@ -231,11 +231,11 @@ internal static class OfficeImageExportBatchProcessor {
         int? expectedOutputCount) {
         if (!expectedOutputCount.HasValue) return;
         ArgumentOutOfRangeException.ThrowIfNegative(expectedOutputCount.Value, nameof(expectedOutputCount));
-        if (expectedOutputCount.Value > options.MaximumOutputCount) {
+        if (expectedOutputCount.Value > options.MaxOutputs) {
             throw new OfficeImageExportBatchLimitException(
-                nameof(OfficeImageExportOptions.MaximumOutputCount),
+                nameof(OfficeImageExportOptions.MaxOutputs),
                 expectedOutputCount.Value,
-                options.MaximumOutputCount);
+                options.MaxOutputs);
         }
     }
 

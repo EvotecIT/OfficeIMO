@@ -70,7 +70,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
             RuleThickness = Math.Max(0.75D, style.Font.Size / 16D),
             MatrixGap = Math.Max(4D, style.Font.Size * 0.5D),
             // CSS sizes are already drawing units, so no point-to-pixel conversion is applied here.
-            Dpi = 72D,
+            Scale = 1D,
             MathMlPixelScale = 1D,
             DisplayStyle = !shrinkToFit,
             Fonts = _fonts,

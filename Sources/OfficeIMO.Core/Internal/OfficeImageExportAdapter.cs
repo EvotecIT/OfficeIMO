@@ -13,9 +13,9 @@ internal static class OfficeImageExportAdapter {
         where TOptions : OfficeImageExportOptions {
         void RenderEach(TOptions effective, OfficeImageExportConsumer consumer, CancellationToken token) {
             token.ThrowIfCancellationRequested();
-            IReadOnlyList<int> selected = effective.PageSelector?.Resolve(surfaces.Count, effective.MaximumOutputCount)
+            IReadOnlyList<int> selected = effective.PageSelector?.Resolve(surfaces.Count, effective.MaxOutputs)
                 ?? Enumerable.Range(1, surfaces.Count).ToArray();
-            if (selected.Count > effective.MaximumOutputCount) throw new InvalidOperationException("Surface selection exceeds the configured output limit.");
+            if (selected.Count > effective.MaxOutputs) throw new InvalidOperationException("Surface selection exceeds the configured output limit.");
             for (int index = 0; index < selected.Count; index++) {
                 token.ThrowIfCancellationRequested();
                 int number = selected[index];

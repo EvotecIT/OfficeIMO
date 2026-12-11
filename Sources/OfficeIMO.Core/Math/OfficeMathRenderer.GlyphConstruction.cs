@@ -68,7 +68,7 @@ public static partial class OfficeMathRenderer {
             if (!_options.Fonts.TryResolveFaceForText(text, _options.Font.FamilyName,
                     _options.Font.Face, AuthoredFontSize(scale), out var face)) return false;
             font = face!.Program is OfficeTrueTypeFont trueType
-                ? trueType.ForOutputScale(_options.Dpi / 72D) : face.Program;
+                ? trueType.ForOutputScale(_options.Scale) : face.Program;
             data = (font as IOfficeMathGlyphProgram)?.MathGlyphData;
             return data != null && font.TryGetGlyphMetrics(char.ConvertToUtf32(text, 0), out glyph, out _);
         }

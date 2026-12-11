@@ -34,14 +34,14 @@ internal sealed class OfficeImageExportOperation<TOptions> where TOptions : Offi
     /// <summary>Exports using the currently configured format and observes cancellation during supported render stages.</summary>
     internal OfficeImageExportResult Export(CancellationToken cancellationToken) {
         OfficeImageExportResult result = Render(cancellationToken);
-        _options.Progress?.Report(new OfficeImageExportProgress(OfficeImageExportProgressStage.Completed, 1, 1, result.Name));
+        _options.Progress?.Report(new OfficeProgress(OfficeProgressStage.Completed, 1, 1, result.Name));
         return result;
     }
 
     /// <summary>Exports asynchronously when the adapter owns a genuine asynchronous render path.</summary>
     internal async Task<OfficeImageExportResult> ExportAsync(CancellationToken cancellationToken = default) {
         OfficeImageExportResult result = await RenderAsync(cancellationToken).ConfigureAwait(false);
-        _options.Progress?.Report(new OfficeImageExportProgress(OfficeImageExportProgressStage.Completed, 1, 1, result.Name));
+        _options.Progress?.Report(new OfficeProgress(OfficeProgressStage.Completed, 1, 1, result.Name));
         return result;
     }
 
@@ -55,10 +55,10 @@ internal sealed class OfficeImageExportOperation<TOptions> where TOptions : Offi
         cancellationToken.ThrowIfCancellationRequested();
         string resolvedPath = OfficeImageExportPath.NormalizeFile(path, _format);
         OfficeImageExportResult result = Render(cancellationToken);
-        _options.Progress?.Report(new OfficeImageExportProgress(OfficeImageExportProgressStage.Saving, 0, 1, result.Name, resolvedPath));
+        _options.Progress?.Report(new OfficeProgress(OfficeProgressStage.Saving, 0, 1, result.Name, resolvedPath));
         cancellationToken.ThrowIfCancellationRequested();
         OfficeImageExportResult saved = result.Save(path, _conflictPolicy);
-        _options.Progress?.Report(new OfficeImageExportProgress(OfficeImageExportProgressStage.Completed, 1, 1, result.Name, saved.SavedPath));
+        _options.Progress?.Report(new OfficeProgress(OfficeProgressStage.Completed, 1, 1, result.Name, saved.SavedPath));
         return saved;
     }
 
@@ -66,10 +66,10 @@ internal sealed class OfficeImageExportOperation<TOptions> where TOptions : Offi
     internal OfficeImageExportResult Save(Stream stream, CancellationToken cancellationToken = default) {
         cancellationToken.ThrowIfCancellationRequested();
         OfficeImageExportResult result = Render(cancellationToken);
-        _options.Progress?.Report(new OfficeImageExportProgress(OfficeImageExportProgressStage.Saving, 0, 1, result.Name));
+        _options.Progress?.Report(new OfficeProgress(OfficeProgressStage.Saving, 0, 1, result.Name));
         cancellationToken.ThrowIfCancellationRequested();
         OfficeImageExportResult saved = result.Save(stream);
-        _options.Progress?.Report(new OfficeImageExportProgress(OfficeImageExportProgressStage.Completed, 1, 1, result.Name));
+        _options.Progress?.Report(new OfficeProgress(OfficeProgressStage.Completed, 1, 1, result.Name));
         return saved;
     }
 
@@ -82,12 +82,12 @@ internal sealed class OfficeImageExportOperation<TOptions> where TOptions : Offi
         cancellationToken.ThrowIfCancellationRequested();
         string resolvedPath = OfficeImageExportPath.NormalizeFile(path, _format);
         OfficeImageExportResult result = await RenderAsync(cancellationToken).ConfigureAwait(false);
-        _options.Progress?.Report(new OfficeImageExportProgress(OfficeImageExportProgressStage.Saving, 0, 1, result.Name, resolvedPath));
+        _options.Progress?.Report(new OfficeProgress(OfficeProgressStage.Saving, 0, 1, result.Name, resolvedPath));
         OfficeImageExportResult saved = await result.SaveAsync(
             path,
             _conflictPolicy,
             cancellationToken).ConfigureAwait(false);
-        _options.Progress?.Report(new OfficeImageExportProgress(OfficeImageExportProgressStage.Completed, 1, 1, result.Name, saved.SavedPath));
+        _options.Progress?.Report(new OfficeProgress(OfficeProgressStage.Completed, 1, 1, result.Name, saved.SavedPath));
         return saved;
     }
 
@@ -97,9 +97,9 @@ internal sealed class OfficeImageExportOperation<TOptions> where TOptions : Offi
         CancellationToken cancellationToken = default) {
         cancellationToken.ThrowIfCancellationRequested();
         OfficeImageExportResult result = await RenderAsync(cancellationToken).ConfigureAwait(false);
-        _options.Progress?.Report(new OfficeImageExportProgress(OfficeImageExportProgressStage.Saving, 0, 1, result.Name));
+        _options.Progress?.Report(new OfficeProgress(OfficeProgressStage.Saving, 0, 1, result.Name));
         OfficeImageExportResult saved = await result.SaveAsync(stream, cancellationToken).ConfigureAwait(false);
-        _options.Progress?.Report(new OfficeImageExportProgress(OfficeImageExportProgressStage.Completed, 1, 1, result.Name));
+        _options.Progress?.Report(new OfficeProgress(OfficeProgressStage.Completed, 1, 1, result.Name));
         return saved;
     }
 
@@ -110,7 +110,7 @@ internal sealed class OfficeImageExportOperation<TOptions> where TOptions : Offi
             effective.RenderTimeout,
             cancellationToken);
         try {
-            effective.Progress?.Report(new OfficeImageExportProgress(OfficeImageExportProgressStage.Rendering, 0, 1));
+            effective.Progress?.Report(new OfficeProgress(OfficeProgressStage.Rendering, 0, 1));
             OfficeImageExportResult result = _exportWithCancellation != null
                 ? _exportWithCancellation(_format, effective, execution.Token)
                 : _export(_format, effective);
@@ -130,7 +130,7 @@ internal sealed class OfficeImageExportOperation<TOptions> where TOptions : Offi
             effective.RenderTimeout,
             cancellationToken);
         try {
-            effective.Progress?.Report(new OfficeImageExportProgress(OfficeImageExportProgressStage.Rendering, 0, 1));
+            effective.Progress?.Report(new OfficeProgress(OfficeProgressStage.Rendering, 0, 1));
             OfficeImageExportResult result = await _exportAsync(_format, effective, execution.Token).ConfigureAwait(false);
             execution.ThrowIfCancellationRequested();
             effective.EnsureAccepted(result);

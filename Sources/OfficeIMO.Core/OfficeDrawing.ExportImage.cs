@@ -2,13 +2,27 @@ namespace OfficeIMO.Drawing;
 
 public sealed partial class OfficeDrawing {
     /// <summary>Renders the drawing to RGBA pixels, one pixel per drawing unit at the default scale of 1.</summary>
-    /// <remarks>Use <see cref="ToImage(OfficeImageExportFormat, OfficeImageExportOptions?, CancellationToken)"/> for encoded PNG, JPEG, TIFF, WebP or SVG output.</remarks>
-    public OfficeRasterImage ToRasterImage(OfficeDrawingRasterRenderOptions? options = null) =>
-        OfficeDrawingRasterRenderer.Render(this, options ?? new OfficeDrawingRasterRenderOptions());
-
-    /// <summary>Exports a detached drawing through the shared density, encoding, font, diagnostic and safety contracts. Options define the drawing's logical units per inch.</summary>
-    public OfficeImageExportResult ToImage(OfficeImageExportFormat format, OfficeImageExportOptions? options = null, CancellationToken cancellationToken = default) {
+    /// <remarks>
+    /// Reads the scale, output size limits, background, image codec, fonts and text shaping from <paramref name="options"/>.
+    /// Under <see cref="OfficeLossPolicy.Fail"/> an image that cannot be decoded throws instead of being omitted.
+    /// Use <see cref="ToImage(OfficeImageExportOptions?, CancellationToken)"/> for encoded PNG, JPEG, TIFF, WebP or SVG output.
+    /// </remarks>
+    public OfficeRasterImage ToRasterImage(OfficeImageExportOptions? options = null, CancellationToken cancellationToken = default) {
         var effective = (options ?? new OfficeImageExportOptions()).CreateEffectiveImageExportOptions<OfficeImageExportOptions>();
+        cancellationToken.ThrowIfCancellationRequested();
+        var drawing = Clone().ApplyImageExportOptions(effective);
+        return OfficeDrawingRasterRenderer.Render(drawing, new OfficeDrawingRasterRenderOptions {
+            Scale = effective.GetEffectiveScale(Width, Height), Background = effective.BackgroundColor, ImageCodec = effective.ImageCodec,
+            ThrowOnImageDecodeFailure = effective.LossPolicy == OfficeLossPolicy.Fail, MaximumRasterPixels = effective.MaxRasterPixels,
+            TextShapingProvider = effective.TextShapingProvider, TextShapingLanguage = effective.TextShapingLanguage,
+            CancellationToken = cancellationToken
+        });
+    }
+
+    /// <summary>Exports a detached drawing in <see cref="OfficeImageExportOptions.Format"/> through the shared density, encoding, font, diagnostic and safety contracts.</summary>
+    public OfficeImageExportResult ToImage(OfficeImageExportOptions? options = null, CancellationToken cancellationToken = default) {
+        var effective = (options ?? new OfficeImageExportOptions()).CreateEffectiveImageExportOptions<OfficeImageExportOptions>();
+        OfficeImageExportFormat format = effective.Format;
         return OfficeImageExportExecutionScope.Run(effective, cancellationToken, token => {
             token.ThrowIfCancellationRequested();
             var drawing = Clone().ApplyImageExportOptions(effective);
@@ -26,21 +40,21 @@ public sealed partial class OfficeDrawing {
                 }
                 double scale = effective.GetEffectiveScale(Width, Height);
                 byte[] svg = OfficeDrawingSvgExporter.ToSvgBytes(drawing, scale, OfficeSvgSizeUnit.Pixel, codec,
-                    resourceIdPrefix: null, maximumUtf8Bytes: effective.MaximumTotalEncodedBytes, cancellationToken: token,
-                    maximumRasterPixels: effective.MaximumRasterPixels, diagnosticSink: diagnostics, diagnosticSource: source);
+                    resourceIdPrefix: null, maximumUtf8Bytes: effective.MaxOutputBytes, cancellationToken: token,
+                    maximumRasterPixels: effective.MaxRasterPixels, diagnosticSink: diagnostics, diagnosticSource: source);
                 return effective.EnsureAccepted(new OfficeImageExportResult(format, (int)Math.Max(1D, OfficeRasterScaleLimiter.CeilingPixels(Width * scale)),
                     (int)Math.Max(1D, OfficeRasterScaleLimiter.CeilingPixels(Height * scale)), svg, source: source, diagnostics: diagnostics));
             }
-            if (!format.IsRaster()) throw new ArgumentOutOfRangeException(nameof(format));
+            if (!format.IsRaster()) throw new ArgumentOutOfRangeException(nameof(options), "The selected image format is not supported.");
             var plan = OfficeRasterExportPlanner.Resolve(Width, Height, format, effective, source);
             if (plan.Diagnostic != null) diagnostics.Add(plan.Diagnostic);
             var image = OfficeDrawingRasterRenderer.Render(drawing, new OfficeDrawingRasterRenderOptions {
                 Scale = plan.Limit.Scale, Background = effective.BackgroundColor, ImageCodec = codec,
-                MaximumRasterPixels = effective.MaximumRasterPixels, TextShapingProvider = effective.TextShapingProvider,
+                MaximumRasterPixels = effective.MaxRasterPixels, TextShapingProvider = effective.TextShapingProvider,
                 TextShapingLanguage = effective.TextShapingLanguage, DiagnosticSink = diagnostics,
                 DiagnosticSource = source, CancellationToken = token
             });
-            byte[] bytes = OfficeRasterImageEncoder.Encode(image, format, plan.CreateEncodingOptions(), effective.MaximumTotalEncodedBytes, token);
+            byte[] bytes = OfficeRasterImageEncoder.Encode(image, format, plan.CreateEncodingOptions(), effective.MaxOutputBytes, token);
             token.ThrowIfCancellationRequested();
             return effective.EnsureAccepted(new OfficeImageExportResult(format, image.Width, image.Height, bytes, source: source, diagnostics: diagnostics));
         });

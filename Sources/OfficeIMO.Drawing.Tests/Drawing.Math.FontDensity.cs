@@ -14,9 +14,9 @@ public sealed class DrawingMathFontDensityTests {
         var options = new OfficeMathRenderOptions { Font = new OfficeFontInfo("Tracked", 15D), Padding = 0D, UseFontMathMetrics = mathMetrics };
         options.Fonts.Add("Tracked", ManagedTextShapingTestAssets.CreateTrackingFont(table));
         OfficeMathExpression expression = OfficeMath.Text("AB");
-        options.Dpi = 72D;
+        options.Scale = 72D / 72D;
         double normal = OfficeMathRenderer.Measure(expression, options).Width;
-        options.Dpi = 144D;
+        options.Scale = 144D / 72D;
         Assert.Equal(normal * 2D, OfficeMathRenderer.Measure(expression, options).Width, 6);
     }
 
@@ -26,7 +26,7 @@ public sealed class DrawingMathFontDensityTests {
     public void OutputDensityRetainsAuthoredOpticalSize(bool mathMetrics) {
         byte[] data = File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "TestAssets", "RobotoFlex.ttf"));
         OfficeMathRenderOptions Options(bool explicitSize) {
-            var result = new OfficeMathRenderOptions { Font = new OfficeFontInfo("Probe", 24D), Dpi = 144D, Padding = 0D, UseFontMathMetrics = mathMetrics };
+            var result = new OfficeMathRenderOptions { Font = new OfficeFontInfo("Probe", 24D), Scale = 2D, Padding = 0D, UseFontMathMetrics = mathMetrics };
             result.Fonts.FontVariationResolver = _ => explicitSize ? new Dictionary<string, float> { ["wght"] = 700F, ["opsz"] = 24F } : new Dictionary<string, float> { ["wght"] = 700F };
             result.Fonts.Add("Probe", data);
             return result;
@@ -41,7 +41,7 @@ public sealed class DrawingMathFontDensityTests {
     public void RasterDensityRetainsAuthoredOpticalSizeInMixedCopiedDrawing(bool copy) {
         byte[] data = File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "TestAssets", "RobotoFlex.ttf"));
         byte[] Paint(bool explicitSize) {
-            var options = new OfficeMathRenderOptions { Font = new OfficeFontInfo("Probe", 24D), Dpi = 144D, Padding = 0D };
+            var options = new OfficeMathRenderOptions { Font = new OfficeFontInfo("Probe", 24D), Scale = 2D, Padding = 0D };
             options.Fonts.FontVariationResolver = _ => explicitSize ? new Dictionary<string, float> { ["wght"] = 700F, ["opsz"] = 24F } : new Dictionary<string, float> { ["wght"] = 700F };
             options.Fonts.Add("Probe", data);
             var drawing = new OfficeDrawing(1000D, 160D);
@@ -64,7 +64,7 @@ public sealed class DrawingMathFontDensityTests {
         byte[] table = ManagedTextShapingTestAssets.CreateTrackingTable(new[] { 10D, 20D }, new[] { -1D, 1D },
             new[] { new short[] { -120, -40 }, new short[] { -80, 40 } });
         byte[] Paint(double density, double rasterScale) {
-            var options = new OfficeMathRenderOptions { Font = new OfficeFontInfo("Tracked", 15D), Padding = 0D, Dpi = density };
+            var options = new OfficeMathRenderOptions { Font = new OfficeFontInfo("Tracked", 15D), Padding = 0D, Scale = density / 72D };
             options.Fonts.Add("Tracked", ManagedTextShapingTestAssets.CreateTrackingFont(table));
             var drawing = OfficeMathRenderer.Render(OfficeMath.Text("AB"), options);
             if (copy) {
@@ -80,7 +80,7 @@ public sealed class DrawingMathFontDensityTests {
     [Fact]
     public void SvgDensityRetainsSelectedVariableFontCoordinates() {
         byte[] data = File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "TestAssets", "RobotoFlex.ttf"));
-        var options = new OfficeMathRenderOptions { Font = new OfficeFontInfo("Probe", 24D), Dpi = 144D, Padding = 0D };
+        var options = new OfficeMathRenderOptions { Font = new OfficeFontInfo("Probe", 24D), Scale = 2D, Padding = 0D };
         options.Fonts.FontVariationResolver = _ => new Dictionary<string, float> { ["wght"] = 700F };
         options.Fonts.Add("Probe", data);
         string svg = OfficeDrawingSvgExporter.ToSvg(OfficeMathRenderer.Render(OfficeMath.Text("Variable OfficeIMO"), options));
@@ -93,7 +93,7 @@ public sealed class DrawingMathFontDensityTests {
     [InlineData(true)]
     public void SvgDensityRetainsCoordinatesPerFallbackFace(bool variableFallback) {
         byte[] variable = File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "TestAssets", "RobotoFlex.ttf"));
-        var options = new OfficeMathRenderOptions { Font = new OfficeFontInfo("Probe, Fallback", 24D), Dpi = 144D, Padding = 0D };
+        var options = new OfficeMathRenderOptions { Font = new OfficeFontInfo("Probe, Fallback", 24D), Scale = 2D, Padding = 0D };
         options.Fonts.FontVariationResolver = request => request.FamilyName == "Probe"
             ? new Dictionary<string, float> { ["wght"] = 700F }
             : variableFallback ? new Dictionary<string, float> { ["wght"] = 300F, ["opsz"] = 36F } : null;

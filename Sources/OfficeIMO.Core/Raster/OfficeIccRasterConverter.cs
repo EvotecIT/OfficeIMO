@@ -20,42 +20,37 @@ public enum OfficeIccRasterConversionStatus {
 
 /// <summary>Limits and rendering intent for explicit packed-sample ICC conversion.</summary>
 public sealed class OfficeIccRasterConversionOptions {
-    private int _maximumProfileBytes = 4 * 1024 * 1024;
-    private long _maximumPixels = 4_000_000L;
-    private long _maximumManagedBytes = OfficeRasterGuards.MaximumDecodedBytes;
+    /// <summary>Largest accepted value of <see cref="MaxProfileBytes"/>: 4 MiB.</summary>
+    public const int MaxProfileBytesCeiling = 4 * 1024 * 1024;
 
-    /// <summary>Maximum accepted profile length; the hard ceiling is 4 MiB.</summary>
-    public int MaximumProfileBytes {
-        get => _maximumProfileBytes;
-        set {
-            if (value < 1 || value > 4 * 1024 * 1024) throw new ArgumentOutOfRangeException(nameof(MaximumProfileBytes));
-            _maximumProfileBytes = value;
-        }
-    }
+    /// <summary>Maximum accepted profile length; at most <see cref="MaxProfileBytesCeiling"/>.</summary>
+    public int MaxProfileBytes { get; set; } = MaxProfileBytesCeiling;
 
-    /// <summary>Maximum number of source pixels; the hard ceiling is 50 million.</summary>
-    public long MaximumPixels {
-        get => _maximumPixels;
-        set {
-            if (value < 1L || value > OfficeRasterGuards.MaximumPixels) throw new ArgumentOutOfRangeException(nameof(MaximumPixels));
-            _maximumPixels = value;
-        }
-    }
+    /// <summary>Maximum number of source pixels; at most 50 million.</summary>
+    public long MaxPixels { get; set; } = 4_000_000L;
 
-    /// <summary>Maximum accounted source, profile, parser, and destination bytes; the hard ceiling is 256 MiB.</summary>
-    public long MaximumManagedBytes {
-        get => _maximumManagedBytes;
-        set {
-            if (value < 1L || value > OfficeRasterGuards.MaximumDecodedBytes) throw new ArgumentOutOfRangeException(nameof(MaximumManagedBytes));
-            _maximumManagedBytes = value;
-        }
-    }
+    /// <summary>Maximum accounted source, profile, parser, and destination bytes; at most 256 MiB.</summary>
+    public long MaxManagedBytes { get; set; } = OfficeRasterGuards.MaximumDecodedBytes;
 
     /// <summary>ICC rendering intent applied to every device sample.</summary>
     public OfficeIccRenderingIntent RenderingIntent { get; set; } = OfficeIccRenderingIntent.RelativeColorimetric;
 
-    /// <summary>Cancellation checked before parsing and allocation and during the pixel loop.</summary>
-    public CancellationToken CancellationToken { get; set; }
+    /// <summary>Creates an independent copy of these settings. Values are validated when a conversion uses them.</summary>
+    public OfficeIccRasterConversionOptions Clone() => new OfficeIccRasterConversionOptions {
+        MaxProfileBytes = MaxProfileBytes,
+        MaxPixels = MaxPixels,
+        MaxManagedBytes = MaxManagedBytes,
+        RenderingIntent = RenderingIntent
+    };
+
+    internal void Validate() {
+        if (MaxProfileBytes < 1 || MaxProfileBytes > MaxProfileBytesCeiling) throw new ArgumentOutOfRangeException(nameof(MaxProfileBytes));
+        if (MaxPixels < 1L || MaxPixels > OfficeRasterGuards.MaximumPixels) throw new ArgumentOutOfRangeException(nameof(MaxPixels));
+        if (MaxManagedBytes < 1L || MaxManagedBytes > OfficeRasterGuards.MaximumDecodedBytes) throw new ArgumentOutOfRangeException(nameof(MaxManagedBytes));
+        if (RenderingIntent < OfficeIccRenderingIntent.Perceptual || RenderingIntent > OfficeIccRenderingIntent.AbsoluteColorimetric) {
+            throw new ArgumentOutOfRangeException(nameof(RenderingIntent), "Rendering intent is unsupported.");
+        }
+    }
 }
 
 /// <summary>Converts bounded, tightly packed 8-bit RGB, CMYK, or three-to-eight-channel device samples to opaque sRGB.</summary>
@@ -72,26 +67,24 @@ public static partial class OfficeIccRasterConverter {
         int height,
         byte[] profileBytes,
         OfficeIccRasterConversionOptions? options,
-        out OfficeRasterImage? image) {
+        out OfficeRasterImage? image,
+        CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(deviceSamples);
         ArgumentNullException.ThrowIfNull(profileBytes);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(width);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(height);
-        OfficeIccRasterConversionOptions effective = options ?? new OfficeIccRasterConversionOptions();
-        if (effective.RenderingIntent < OfficeIccRenderingIntent.Perceptual ||
-            effective.RenderingIntent > OfficeIccRenderingIntent.AbsoluteColorimetric) {
-            throw new ArgumentOutOfRangeException(nameof(options), "Rendering intent is unsupported.");
-        }
+        OfficeIccRasterConversionOptions effective = options?.Clone() ?? new OfficeIccRasterConversionOptions();
+        effective.Validate();
         image = null;
-        effective.CancellationToken.ThrowIfCancellationRequested();
+        cancellationToken.ThrowIfCancellationRequested();
         if (profileBytes.Length == 0) {
             return OfficeIccRasterConversionStatus.UnsupportedProfile;
         }
-        if (profileBytes.Length > effective.MaximumProfileBytes) {
+        if (profileBytes.Length > effective.MaxProfileBytes) {
             return OfficeIccRasterConversionStatus.ProfileLimitExceeded;
         }
         long pixels = (long)width * height;
-        if (pixels > effective.MaximumPixels || pixels > OfficeRasterGuards.MaximumPixels) {
+        if (pixels > effective.MaxPixels || pixels > OfficeRasterGuards.MaximumPixels) {
             return OfficeIccRasterConversionStatus.PixelLimitExceeded;
         }
         // Profile parsing can expand LUT entries into doubles. Reserve a conservative upper bound
@@ -99,7 +92,7 @@ public static partial class OfficeIccRasterConverter {
         long outputBytes = checked(pixels * 4L);
         long parserAllowance = checked((long)profileBytes.Length * 32L + 4096L);
         if (ExceedsBudget(deviceSamples.LongLength, profileBytes.LongLength, outputBytes,
-                parserAllowance, effective.MaximumManagedBytes)) {
+                parserAllowance, effective.MaxManagedBytes)) {
             return OfficeIccRasterConversionStatus.AllocationLimitExceeded;
         }
         if (!OfficeIccColorProfile.TryCreate(profileBytes, out OfficeIccColorProfile? profile) || profile == null) {
@@ -113,14 +106,14 @@ public static partial class OfficeIccRasterConverter {
             return OfficeIccRasterConversionStatus.InvalidSamples;
         }
         if (ExceedsBudget(deviceSamples.LongLength, profileBytes.LongLength, outputBytes,
-                Math.Max(parserAllowance, profile.RetainedByteCount), effective.MaximumManagedBytes)) {
+                Math.Max(parserAllowance, profile.RetainedByteCount), effective.MaxManagedBytes)) {
             return OfficeIccRasterConversionStatus.AllocationLimitExceeded;
         }
-        effective.CancellationToken.ThrowIfCancellationRequested();
+        cancellationToken.ThrowIfCancellationRequested();
         var converted = new byte[checked((int)outputBytes)];
         var components = new double[channels];
         for (long pixel = 0L; pixel < pixels; pixel++) {
-            if ((pixel & 4095L) == 0L) effective.CancellationToken.ThrowIfCancellationRequested();
+            if ((pixel & 4095L) == 0L) cancellationToken.ThrowIfCancellationRequested();
             int source = checked((int)(pixel * channels));
             for (int channel = 0; channel < channels; channel++) {
                 components[channel] = deviceSamples[source + channel] / 255D;

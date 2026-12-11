@@ -56,7 +56,7 @@ internal static class OfficeBmpWriter {
         if (size <= remaining) return;
         long used = budget.MaximumBytes - remaining;
         long actual = used > long.MaxValue - size ? long.MaxValue : used + size;
-        throw new OfficeImageExportBatchLimitException(nameof(OfficeImageExportOptions.MaximumTotalEncodedBytes), actual, budget.MaximumBytes);
+        throw new OfficeImageExportBatchLimitException(nameof(OfficeImageExportOptions.MaxOutputBytes), actual, budget.MaximumBytes);
     }
 
     private static void EnsureWorkingSet(OfficeRasterImage image, long additionalRetainedBytes, long outputPeak, int bufferLength) {
