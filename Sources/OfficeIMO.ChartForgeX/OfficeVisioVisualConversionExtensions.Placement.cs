@@ -8,12 +8,16 @@ namespace OfficeIMO.ChartForgeX;
 public static partial class OfficeVisioVisualConversionExtensions {
     private static bool ShouldPreserveLayout(VisualArtifactInterchangeEnvelope envelope, OfficeVisioVisualOptions options) {
         if (options.LayoutMode == OfficeVisioVisualLayoutMode.Reflow) return false;
-        var projectedGroupIds = new HashSet<string>(envelope.Nodes
+        var projectedGroupIds = new HashSet<string>(!options.IncludeGroups || options.UseNativeShapeGroups ? Enumerable.Empty<string>() : envelope.Nodes
             .Where(node => !string.IsNullOrEmpty(node.GroupId)).Select(node => node.GroupId!), StringComparer.Ordinal);
+        foreach (var edge in envelope.Edges) {
+            projectedGroupIds.Add(edge.SourceId);
+            projectedGroupIds.Add(edge.TargetId);
+        }
         bool complete = envelope.Family == VisualArtifactInterchangeFamily.Topology &&
             envelope.Width > 0 && envelope.Height > 0 &&
             envelope.Nodes.All(node => HasBounds(node.X, node.Y, node.Width, node.Height)) &&
-            (!options.IncludeGroups || options.UseNativeShapeGroups || envelope.Groups.Where(group => projectedGroupIds.Contains(group.Id)).All(group => HasBounds(group.X, group.Y, group.Width, group.Height)));
+            envelope.Groups.Where(group => projectedGroupIds.Contains(group.Id)).All(group => HasBounds(group.X, group.Y, group.Width, group.Height));
         if (!complete && options.LayoutMode == OfficeVisioVisualLayoutMode.Preserve) {
             throw new NotSupportedException("Preserving geometry requires a topology envelope with complete node, group, and viewport bounds. Use Reflow explicitly for other inputs.");
         }
@@ -26,10 +30,16 @@ public static partial class OfficeVisioVisualConversionExtensions {
     private static void ApplyPreparedGeometry(
         VisualArtifactInterchangeEnvelope envelope, OfficeVisioVisualOptions options,
         List<VisioGraphNodeRecord> nodes, List<VisioGraphEdgeRecord> edges,
-        List<VisioGraphClusterRecord> groups, OfficeVisioVisualConversionReport report) {
+        List<VisioGraphClusterRecord> groups, OfficeVisioVisualConversionReport report, Dictionary<string, string> endpoints) {
         double ppi = options.PixelsPerInch, pageHeight = envelope.Height!.Value;
         var sourceNodes = envelope.Nodes.ToDictionary(node => node.Id, StringComparer.Ordinal);
         var sourceGroups = envelope.Groups.ToDictionary(group => group.Id, StringComparer.Ordinal);
+        foreach (var pair in endpoints) {
+            var group = sourceGroups[pair.Key];
+            var bounds = new VisualArtifactInterchangeNode { Id = group.Id, X = group.X, Y = group.Y, Width = group.Width, Height = group.Height };
+            sourceNodes[group.Id] = bounds;
+            sourceNodes[pair.Value] = bounds;
+        }
         var sourceEdges = envelope.Edges.ToDictionary(edge => edge.Id, StringComparer.Ordinal);
         foreach (var node in nodes) {
             var source = sourceNodes[node.Id];

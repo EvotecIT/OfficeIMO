@@ -201,3 +201,5 @@ The PowerPoint exporter embeds the generated image bytes in process, preserves t
 The supported grammar and static approximations belong to [ChartForgeX's Mermaid support matrix](https://github.com/EvotecIT/ChartForgeX/blob/main/docs/mermaid-support-matrix.md). Source diagnostics refer to the Markdown input being parsed; nested OfficeIMO markup fragments have their own source locations. Unsupported source settings are reported by the renderer.
 
 Core OfficeIMO converters can be used without the optional diagram adapter.
+
+For editable Visio output, connectors attached to a topology group stay glued to the group after saving. When a group has no members or group projection is disabled, an invisible shape retains the connection point. Native Visio shapes can differ from the original artwork. Check the conversion report for details.

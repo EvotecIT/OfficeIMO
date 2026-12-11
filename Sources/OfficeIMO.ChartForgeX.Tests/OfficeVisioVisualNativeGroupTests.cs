@@ -5,6 +5,47 @@ using Xunit;
 namespace OfficeIMO.ChartForgeX.Tests;
 
 public sealed partial class OfficeVisioVisualIntegrationTests {
+    [Theory]
+    [InlineData(true, false, false)]
+    [InlineData(true, true, true)]
+    [InlineData(false, false, false)]
+    public void ConnectorsStayGluedToGroupShellsOnReload(bool includeGroups, bool nativeGroups, bool resolved) {
+        var envelope = PlacementEnvelope();
+        foreach (var node in envelope.Nodes) {
+            node.GroupId = node.Id + "-container";
+            envelope.Groups.Add(new VisualArtifactInterchangeGroup {
+                Id = node.GroupId, Kind = "TopologyGroup", Role = VisualArtifactInterchangeGroupRole.TopologyGroup,
+                X = node.X - 20, Y = node.Y - 20, Width = node.Width + 40, Height = node.Height + 40,
+                Topology = new VisualArtifactInterchangeTopologyGroup()
+            });
+        }
+        var edge = envelope.Edges[0];
+        edge.SourceId = "api-container";
+        edge.SourcePortId = null;
+        edge.TargetId = "database-container";
+        if (resolved) {
+            edge.ResolvedRoute.Add(new VisualArtifactInterchangePoint { X = 320, Y = 125 });
+            edge.ResolvedRoute.Add(new VisualArtifactInterchangePoint { X = 400, Y = 125 });
+            edge.ResolvedRoute.Add(new VisualArtifactInterchangePoint { X = 400, Y = 450 });
+            edge.ResolvedRoute.Add(new VisualArtifactInterchangePoint { X = 580, Y = 450 });
+        }
+        var result = envelope.ToOfficeVisio(new OfficeVisioVisualOptions {
+            LayoutMode = OfficeVisioVisualLayoutMode.Preserve, IncludeGroups = includeGroups,
+            UseNativeShapeGroups = nativeGroups, PixelsPerInch = 100
+        });
+        var page = Assert.Single(VisioDocument.Load(new MemoryStream(result.Document.ToBytes())).Pages);
+        var connector = Assert.Single(page.Connectors);
+        Assert.Same(page.GetShape("api-container"), connector.From);
+        Assert.Same(page.GetShape("database-container"), connector.To);
+        Assert.DoesNotContain(page.Shapes, item => item.Id.StartsWith("group-endpoint-", StringComparison.Ordinal));
+        Assert.Equal(2, connector.Waypoints.Count);
+        if (resolved) {
+            Assert.Equal(2.4, connector.FromConnectionPoint!.X, 6);
+            Assert.Equal(.95, connector.FromConnectionPoint.Y, 6);
+        }
+        if (!includeGroups) Assert.Equal(0, connector.From!.LinePattern);
+    }
+
     [Fact]
     public void PreparedNativeGroupsRetainNestedMembershipWorldPositionsAndConnectorThroughSave() {
         var envelope = PlacementEnvelope();
