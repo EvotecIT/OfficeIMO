@@ -34,9 +34,12 @@ namespace OfficeIMO.Excel {
         /// <summary>
         /// Builds the workbook snapshot. Without cell presentation, cells omit their style and rich-text run snapshots,
         /// which text extraction does not use. With <paramref name="selectedSheet"/>, only worksheets of that name
-        /// (ignoring case) are inspected; workbook-level facts still cover the whole workbook.
+        /// (ignoring case) are inspected; workbook-level facts still cover the whole workbook. With
+        /// <paramref name="annotatedCellsOnly"/>, worksheets list only cells that carry a formula, hyperlink or comment, or
+        /// that sit inside a table, which is what text projections consume; plain value cells are left to the reader.
         /// </summary>
-        internal ExcelWorkbookInfo Inspect(ExcelReaderOptions? options, CancellationToken cancellationToken, bool includeCellPresentation, string? selectedSheet = null) {
+        internal ExcelWorkbookInfo Inspect(ExcelReaderOptions? options, CancellationToken cancellationToken, bool includeCellPresentation, string? selectedSheet = null,
+            bool annotatedCellsOnly = false) {
             const int spreadsheet = OfficeXmlNamespaces.SpreadsheetML;
             string? selectedSheetName = string.IsNullOrWhiteSpace(selectedSheet) ? null : selectedSheet!.Trim();
             cancellationToken.ThrowIfCancellationRequested();
@@ -145,6 +148,14 @@ namespace OfficeIMO.Excel {
                         worksheetSnapshot.AddColumn(column);
                     }
 
+                    var tableSnapshots = new List<ExcelTableInspectionInfo>();
+                    foreach (ExcelPartRef tableDefinitionPart in worksheetPart.PartsOfKind(ExcelPartKind.Table)) {
+                        var tableSnapshot = BuildTableSnapshot(tableDefinitionPart.Root);
+                        if (tableSnapshot != null) {
+                            tableSnapshots.Add(tableSnapshot);
+                        }
+                    }
+
                     ExcelWorksheetGrid sheetData = sourceSheet.GetOrCreateSheetData();
                     if (sheetData != null) {
                         foreach (var row in sheetData.Rows) {
@@ -180,6 +191,12 @@ namespace OfficeIMO.Excel {
                                 }
 
                                 ExcelGridFormula? cellFormula = cell.CellFormula;
+                                if (annotatedCellsOnly && cellFormula == null && !hyperlinkMap.ContainsKey(cellReference) &&
+                                    !commentMap.ContainsKey(cellReference) && !threadedCommentMap.ContainsKey(cellReference) &&
+                                    !IsInsideTable(tableSnapshots, rowIndex, columnIndex)) {
+                                    continue;
+                                }
+
                                 string? cellValue = cell.ValueText;
                                 OfficeXmlNode inlineString = cell.InlineString;
                                 string? storedFormula = cellFormula?.Text;
@@ -248,11 +265,8 @@ namespace OfficeIMO.Excel {
                         worksheetSnapshot.AddValidation(validation);
                     }
 
-                    foreach (ExcelPartRef tableDefinitionPart in worksheetPart.PartsOfKind(ExcelPartKind.Table)) {
-                        var tableSnapshot = BuildTableSnapshot(tableDefinitionPart.Root);
-                        if (tableSnapshot != null) {
-                            worksheetSnapshot.AddTable(tableSnapshot);
-                        }
+                    foreach (ExcelTableInspectionInfo tableSnapshot in tableSnapshots) {
+                        worksheetSnapshot.AddTable(tableSnapshot);
                     }
 
                     snapshot.AddSheet(worksheetSnapshot);
@@ -587,6 +601,17 @@ namespace OfficeIMO.Excel {
             }
 
             return snapshots;
+        }
+
+        private static bool IsInsideTable(List<ExcelTableInspectionInfo> tables, int row, int column) {
+            for (int index = 0; index < tables.Count; index++) {
+                ExcelTableInspectionInfo table = tables[index];
+                if (row >= table.StartRow && row <= table.EndRow && column >= table.StartColumn && column <= table.EndColumn) {
+                    return true;
+                }
+            }
+
+            return false;
         }
 
         private static ExcelTableInspectionInfo? BuildTableSnapshot(OfficeXmlNode table) {
