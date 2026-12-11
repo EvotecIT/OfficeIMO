@@ -120,7 +120,10 @@ internal static partial class PdfWriter {
                 int frameTake = take;
                 bool noteSliceFits = ConstrainFootnoteSlice(lines, lineHeights, lineIndex, 1, 0, 0D, closingPadding, ref take, ref heightSum);
                 // A slice cut short to admit a new footnote continues in the same frame, so it is not a page split.
-                bool noteSlice = take < frameTake;
+                // A slice cut before a footnote that does not fit ends the frame, so widow control still applies.
+                bool noteSlice = false;
+                for (int k = lineIndex; take < frameTake && !noteSlice && k < lineIndex + take; k++)
+                    noteSlice = HasUnscheduledFootnote(lines[k]);
                 if (!noteSliceFits && !HasCurrentPageBodyContent())
                     throw new ArgumentException("The list reference and first footnote fragment exceed the available page body height.");
                 if (!noteSliceFits) { NewListFrame(); continue; }

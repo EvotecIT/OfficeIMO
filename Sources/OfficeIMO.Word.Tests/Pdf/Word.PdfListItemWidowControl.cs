@@ -67,4 +67,28 @@ public partial class Word {
         using PdfPigDocument pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false }).ToBytes());
         Assert.Equal(1, pdf.NumberOfPages);
     }
+
+    // A page end before a footnote reference that does not fit still splits the item, so widow control keeps
+    // two lines on each page or moves the item.
+    [Fact]
+    public void SaveAsPdf_NumberedItemCutBeforeARejectedFootnoteKeepsTwoLines() {
+        string note = string.Join(" ", System.Linq.Enumerable.Range(0, 120).Select(i => "N" + i));
+        for (int gap = 540; gap < 640; gap += 4) {
+            using WordDocument document = WordDocument.Create();
+            document.AddParagraph("TOP").LineSpacingAfter = OfficeIMO.OfficeLength.Points(gap);
+            WordList list = document.AddList(WordListStyle.Numbered);
+            list.AddItem("FIRST");
+            WordParagraph item = list.AddItem(string.Join(" ", System.Linq.Enumerable.Range(0, 30).Select(i => "W" + i)));
+            item.AddFootNote(note);
+            item.AddText(" " + string.Join(" ", System.Linq.Enumerable.Range(30, 40).Select(i => "W" + i)));
+            list.AddItem("LAST");
+
+            using PdfPigDocument pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false }).ToBytes());
+            foreach (var page in pdf.GetPages()) {
+                int lines = page.GetWords().Where(word => word.Text.StartsWith("W", System.StringComparison.Ordinal))
+                    .Select(word => System.Math.Round(word.BoundingBox.Bottom)).Distinct().Count();
+                Assert.True(lines != 1, $"With a {gap}pt gap page {page.Number} holds a single line of the item.");
+            }
+        }
+    }
 }
