@@ -86,7 +86,7 @@ namespace OfficeIMO.Tests {
                     maximumUtf8Bytes: 1_024L,
                     cancellationToken: CancellationToken.None));
 
-            Assert.Equal(nameof(OfficeImageExportOptions.MaximumTotalEncodedBytes), exception.LimitName);
+            Assert.Equal(nameof(OfficeImageExportOptions.MaxOutputBytes), exception.LimitName);
             Assert.Equal(1_024L, exception.Maximum);
             Assert.True(exception.Actual > exception.Maximum);
         }

@@ -1,4 +1,5 @@
 using System.Management.Automation;
+using OfficeIMO;
 using OfficeIMO.Drawing;
 using PSWriteOffice.Foundation;
 
@@ -26,19 +27,22 @@ public abstract class OfficeImageOptionsCommandBase<TOptions> : OfficeCmdlet whe
     [Parameter] [ValidateRange(1, int.MaxValue)] public int? MaximumDegreeOfParallelism { get; set; }
     /// <summary>BCP 47 language hint for text shaping.</summary>
     [Parameter] public string? TextShapingLanguage { get; set; }
+    /// <summary>Report (default) returns content that cannot be drawn exactly as diagnostics; Fail rejects the export instead.</summary>
+    [Parameter] public OfficeLossPolicy? LossPolicy { get; set; }
 
     /// <summary>Applies shared settings to a format-specific option object.</summary>
     protected void ApplyCommon(TOptions options) {
-        if (MaximumOutputWidth.HasValue) options.MaximumOutputWidth = MaximumOutputWidth.Value;
-        if (MaximumOutputHeight.HasValue) options.MaximumOutputHeight = MaximumOutputHeight.Value;
-        if (MaximumRasterPixelCount.HasValue) options.MaximumRasterPixels = MaximumRasterPixelCount.Value;
+        if (MaximumOutputWidth.HasValue) options.MaxOutputWidth = MaximumOutputWidth.Value;
+        if (MaximumOutputHeight.HasValue) options.MaxOutputHeight = MaximumOutputHeight.Value;
+        if (MaximumRasterPixelCount.HasValue) options.MaxRasterPixels = MaximumRasterPixelCount.Value;
         if (RasterOverflowBehavior.HasValue) options.RasterOverflowBehavior = RasterOverflowBehavior.Value;
-        if (MaximumOutputCount.HasValue) options.MaximumOutputCount = MaximumOutputCount.Value;
-        if (MaximumTotalRasterPixelCount.HasValue) options.MaximumTotalRasterPixels = MaximumTotalRasterPixelCount.Value;
-        if (MaximumTotalEncodedBytes.HasValue) options.MaximumTotalEncodedBytes = MaximumTotalEncodedBytes.Value;
+        if (MaximumOutputCount.HasValue) options.MaxOutputs = MaximumOutputCount.Value;
+        if (MaximumTotalRasterPixelCount.HasValue) options.MaxTotalRasterPixels = MaximumTotalRasterPixelCount.Value;
+        if (MaximumTotalEncodedBytes.HasValue) options.MaxOutputBytes = MaximumTotalEncodedBytes.Value;
         if (RenderTimeoutSeconds.HasValue) options.RenderTimeout = TimeSpan.FromSeconds(RenderTimeoutSeconds.Value);
-        if (MaximumDegreeOfParallelism.HasValue) options.MaximumDegreeOfParallelism = MaximumDegreeOfParallelism.Value;
+        if (MaximumDegreeOfParallelism.HasValue) options.MaxDegreeOfParallelism = MaximumDegreeOfParallelism.Value;
         if (TextShapingLanguage != null) options.TextShapingLanguage = TextShapingLanguage;
+        if (LossPolicy.HasValue) options.LossPolicy = LossPolicy.Value;
     }
 
     /// <summary>Returns whether PowerShell bound a parameter, including an explicitly false switch.</summary>

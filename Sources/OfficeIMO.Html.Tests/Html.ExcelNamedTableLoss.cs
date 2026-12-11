@@ -85,8 +85,8 @@ public sealed class HtmlExcelNamedTableLossTests {
         var result = workbook.ConvertToHtmlWithEvidence(new ExcelHtmlExportOptions {
             ExportProfile = ExcelHtmlExportProfile.VisualReview,
             VisualOptions = new ExcelImageExportOptions {
-                SheetNames = selectedSheet == null ? null : new[] { selectedSheet },
-                IncludeHiddenSheets = includeHidden
+                PageSelector = selectedSheet == null ? null : OfficePageSelector.Parse(selectedSheet),
+                HiddenContent = includeHidden ? ExcelHiddenContent.Sheets : ExcelHiddenContent.None
             }
         });
         var omitted = result.Report.NativeDiagnostics.Where(d => d.Source?.StartsWith("excel:table:", StringComparison.Ordinal) == true).ToArray();

@@ -6,34 +6,33 @@ namespace OfficeIMO.OneNote;
 internal delegate bool OneNoteImageSubstitution(byte[] bytes, string? contentType, out byte[] substitute, out string substituteContentType);
 
 /// <summary>Controls dependency-free OneNote page layout, rendering, and image export.</summary>
+/// <remarks>
+/// Pages are laid out in points. <see cref="OfficeImageExportOptions.Scale"/> 1 renders 96 pixels per inch.
+/// Section and notebook exports select pages through <see cref="OfficeImageExportOptions.PageSelector"/>, which accepts
+/// positions in the flattened page order and page titles.
+/// </remarks>
 [PowerForge.Fluent.Fluent]
-public class OneNotePageRenderingOptions : OfficeImageExportOptions {
+public sealed class OneNotePageRenderingOptions : OfficeImageExportOptions {
     /// <summary>Default maximum logical width or height contributed by one embedded image.</summary>
-    public const double DefaultMaximumImageDimensionPoints = 14_400D;
+    public const double DefaultMaxImageDimensionPoints = 14_400D;
+
+    /// <summary>Default maximum bytes materialized from one embedded image payload.</summary>
+    public const long DefaultMaxImageBytes = 64L * 1024L * 1024L;
+
+    private OfficeInkRenderOptions _ink = new OfficeInkRenderOptions();
+    private OfficeMathRenderOptions _math = new OfficeMathRenderOptions();
 
     /// <inheritdoc />
-    public override double LogicalUnitsPerInch => 72D;
+    protected override double LogicalUnitsPerInch => 72D;
 
-    /// <summary>Whether the page title is rendered.</summary>
-    public bool IncludeTitle { get; set; } = true;
-
-    /// <summary>Whether embedded pictures, including printout backgrounds, are rendered.</summary>
-    public bool IncludeImages { get; set; } = true;
-
-    /// <summary>Whether native ink strokes are rendered.</summary>
-    public bool IncludeInk { get; set; } = true;
-
-    /// <summary>Whether structured mathematical expressions are typeset.</summary>
-    public bool IncludeMath { get; set; } = true;
-
-    /// <summary>Whether attachment and recording placeholders are rendered.</summary>
-    public bool IncludeAttachmentPlaceholders { get; set; } = true;
+    /// <summary>Parts of the page drawn into the output. Defaults to <see cref="OneNotePageContent.All"/>.</summary>
+    public OneNotePageContent Content { get; set; } = OneNotePageContent.All;
 
     /// <summary>Maximum bytes materialized from any single lazy image payload.</summary>
-    public long MaxImageBytes { get; set; } = 64L * 1024L * 1024L;
+    public long MaxImageBytes { get; set; } = DefaultMaxImageBytes;
 
     /// <summary>Maximum logical width or height inferred from an embedded image header, in points.</summary>
-    public double MaximumImageDimensionPoints { get; set; } = DefaultMaximumImageDimensionPoints;
+    public double MaxImageDimensionPoints { get; set; } = DefaultMaxImageDimensionPoints;
 
     /// <summary>Minimum width used for automatically sized pages, in points.</summary>
     public double AutomaticPageWidthPoints { get; set; } = 612D;
@@ -47,11 +46,22 @@ public class OneNotePageRenderingOptions : OfficeImageExportOptions {
     /// <summary>Default body font used when a OneNote run does not name one.</summary>
     public OfficeFontInfo DefaultFont { get; set; } = new OfficeFontInfo("Calibri", 11D);
 
-    /// <summary>Reusable ink-rendering settings.</summary>
-    public OfficeInkRenderOptions Ink { get; set; } = new OfficeInkRenderOptions();
+    /// <summary>Ink-rendering settings.</summary>
+    public OfficeInkRenderOptions Ink {
+        get => _ink;
+        set => _ink = value ?? throw new ArgumentNullException(nameof(value));
+    }
 
-    /// <summary>Reusable mathematical-rendering settings.</summary>
-    public OfficeMathRenderOptions Math { get; set; } = new OfficeMathRenderOptions();
+    /// <summary>Mathematical-rendering settings.</summary>
+    /// <remarks>
+    /// Expressions are drawn in page points and use <see cref="OfficeImageExportOptions.Fonts"/> after any faces added to
+    /// <see cref="OfficeMathRenderOptions.Fonts"/>. Output density comes from <see cref="OfficeImageExportOptions.Scale"/>, so
+    /// <see cref="OfficeMathRenderOptions.Scale"/> must stay 1.
+    /// </remarks>
+    public OfficeMathRenderOptions Math {
+        get => _math;
+        set => _math = value ?? throw new ArgumentNullException(nameof(value));
+    }
 
     /// <summary>
     /// Lets an output adapter replace embedded picture bytes its writer cannot carry natively,
@@ -65,46 +75,82 @@ public class OneNotePageRenderingOptions : OfficeImageExportOptions {
     /// </summary>
     internal Func<string, OfficeFontInfo, string>? TextSubstitution { get; set; }
 
-    /// <summary>Creates a detached copy.</summary>
-    public OneNotePageRenderingOptions Clone() => CopyTo(new OneNotePageRenderingOptions());
+    internal bool Includes(OneNotePageContent content) => (Content & content) == content;
 
-    internal T CopyTo<T>(T clone) where T : OneNotePageRenderingOptions {
-        CopyImageExportOptionsTo(clone);
-        clone.IncludeTitle = IncludeTitle;
-        clone.IncludeImages = IncludeImages;
-        clone.IncludeInk = IncludeInk;
-        clone.IncludeMath = IncludeMath;
-        clone.IncludeAttachmentPlaceholders = IncludeAttachmentPlaceholders;
+    /// <summary>Creates an independent copy of these settings. Values are validated when an export uses them.</summary>
+    public new OneNotePageRenderingOptions Clone() => (OneNotePageRenderingOptions)CloneCore();
+
+    /// <inheritdoc />
+    protected override OfficeOutputOptions CloneCore() {
+        OneNotePageRenderingOptions clone = CopyImageExportOptionsTo(new OneNotePageRenderingOptions());
+        clone.Content = Content;
         clone.MaxImageBytes = MaxImageBytes;
-        clone.MaximumImageDimensionPoints = MaximumImageDimensionPoints;
+        clone.MaxImageDimensionPoints = MaxImageDimensionPoints;
         clone.AutomaticPageWidthPoints = AutomaticPageWidthPoints;
         clone.AutomaticPageHeightPoints = AutomaticPageHeightPoints;
         clone.AutomaticPagePaddingPoints = AutomaticPagePaddingPoints;
         clone.DefaultFont = DefaultFont;
-        clone.Ink = Ink?.Clone() ?? new OfficeInkRenderOptions();
-        clone.Math = Math?.Clone() ?? new OfficeMathRenderOptions();
+        clone.Ink = Ink.Clone();
+        clone.Math = Math.Clone();
         clone.ImageSubstitution = ImageSubstitution;
         clone.TextSubstitution = TextSubstitution;
         return clone;
     }
 
-    internal void Validate() {
-        ValidateImageExportOptions();
+    /// <inheritdoc />
+    protected override void ValidateCore() {
+        base.ValidateCore();
+        RejectSvgTextAsPaths("OneNote");
+        if ((Content & ~OneNotePageContent.All) != 0) throw new ArgumentOutOfRangeException(nameof(Content));
         ArgumentOutOfRangeException.ThrowIfLessThan(MaxImageBytes, 1);
-        ValidatePositive(MaximumImageDimensionPoints, nameof(MaximumImageDimensionPoints));
+        ValidatePositive(MaxImageDimensionPoints, nameof(MaxImageDimensionPoints));
         ValidatePositive(AutomaticPageWidthPoints, nameof(AutomaticPageWidthPoints));
         ValidatePositive(AutomaticPageHeightPoints, nameof(AutomaticPageHeightPoints));
         if (double.IsNaN(AutomaticPagePaddingPoints) || double.IsInfinity(AutomaticPagePaddingPoints) || AutomaticPagePaddingPoints < 0D) {
             throw new ArgumentOutOfRangeException(nameof(AutomaticPagePaddingPoints));
         }
-        if (DefaultFont.Size <= 0D || double.IsNaN(DefaultFont.Size) || double.IsInfinity(DefaultFont.Size)) {
-            throw new ArgumentOutOfRangeException(nameof(DefaultFont));
+        ValidatePositive(DefaultFont.Size, nameof(DefaultFont));
+        Ink.Validate();
+        Math.Validate();
+        if (Math.Scale != 1D) {
+            throw new ArgumentOutOfRangeException(nameof(Math),
+                "OneNote draws math in page points, so Math.Scale must stay 1. Set Scale on these options to change output density.");
         }
-        if (Ink == null) throw new InvalidOperationException("Ink rendering options cannot be null.");
-        if (Math == null) throw new InvalidOperationException("Math rendering options cannot be null.");
+    }
+
+    /// <summary>Math settings for one expression: the caller's math settings with the page fonts after the math fonts.</summary>
+    internal OfficeMathRenderOptions CreateMathOptions() {
+        OfficeMathRenderOptions math = Math.Clone();
+        math.Fonts.AddRangePreservingExisting(Fonts);
+        return math;
     }
 
     private static void ValidatePositive(double value, string name) {
         if (double.IsNaN(value) || double.IsInfinity(value) || value <= 0D) throw new ArgumentOutOfRangeException(name);
     }
+}
+
+/// <summary>Parts of a OneNote page drawn into rendered output.</summary>
+[Flags]
+public enum OneNotePageContent {
+    /// <summary>Only outlines, text and tables.</summary>
+    None = 0,
+
+    /// <summary>The page title.</summary>
+    Title = 1,
+
+    /// <summary>Embedded pictures, including printout backgrounds.</summary>
+    Images = 2,
+
+    /// <summary>Native ink strokes.</summary>
+    Ink = 4,
+
+    /// <summary>Typeset mathematical expressions. Without it, expressions are drawn as linear text.</summary>
+    Math = 8,
+
+    /// <summary>Placeholders for attachments and recordings.</summary>
+    AttachmentPlaceholders = 16,
+
+    /// <summary>Everything above. The default.</summary>
+    All = Title | Images | Ink | Math | AttachmentPlaceholders
 }

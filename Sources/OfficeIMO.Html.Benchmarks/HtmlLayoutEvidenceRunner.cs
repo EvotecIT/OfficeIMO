@@ -273,6 +273,6 @@ internal sealed class HtmlLayoutScenario {
 
     private static HtmlRenderOptions LongOptions(int pages) => new() {
         Mode = HtmlRenderMode.Paged, PageSize = OfficePageSizes.Letter,
-        Margins = HtmlRenderMargins.All(48D), MaxPageCount = pages
+        Margins = HtmlRenderMargins.All(48D), MaxPages = pages
     };
 }

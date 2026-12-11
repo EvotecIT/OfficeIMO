@@ -143,7 +143,7 @@ Passwords are read only from the environment variables named by --source-passwor
             OutputDirectory = Path.GetFullPath(parsed.OutputPath!),
             Pages = parsed.Pages,
             Format = parsed.ImageFormat,
-            TargetDpi = parsed.TargetDpi,
+            Scale = parsed.TargetDpi / 96D,
             MaximumDimension = parsed.MaximumDimension,
             FileConflict = parsed.Force ? OfficeFileConflictPolicy.Replace : OfficeFileConflictPolicy.Fail
         }, cancellationToken: cancellationToken).ConfigureAwait(false);

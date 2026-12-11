@@ -8,6 +8,7 @@ dotnet add package OfficeIMO.Mhtml
 
 ```csharp
 using OfficeIMO.Html;
+using OfficeIMO.Html.Pdf;
 using OfficeIMO.Mhtml;
 
 MhtmlDocument archive = MhtmlDocument.Load("snapshot.mhtml");
@@ -15,7 +16,7 @@ Console.WriteLine(archive.HtmlDocument.NormalizedHtml);
 
 var renderOptions = new HtmlRenderOptions();
 archive.ConfigureRenderOptions(renderOptions);
-byte[] png = archive.HtmlDocument.ToPng(renderOptions);
+byte[] png = archive.HtmlDocument.ToImage(renderOptions).Bytes;
 
 archive.Save("copy.mht");
 ```
@@ -47,7 +48,7 @@ Inspect both preparation reports and the target adapter report. The visibility p
 
 `ConfigureRenderOptions` resolves `cid:` and `Content-Location` references first. Its default policy is offline and never invokes a caller resolver for missing network resources. Remote retrieval is explicit, same-origin by default, redirect-bounded, and still subject to the shared HTML count, byte, timeout, and URL policies:
 
-Chromium MHTML snapshots can include rendered web-component content in `template shadowmode` elements. Configured rendering projects that saved content and its named/default slots into a static render tree without changing the archive source. Ordinary templates remain inert. Set `ProjectSerializedShadowRoots = false` on the render options to keep these saved snapshots inert too. The result reports `HtmlRenderSerializedShadowRootApproximated`; shadow-scoped stylesheets are omitted with `HtmlRenderSerializedShadowStyleOmitted` so their rules cannot affect unrelated content. Use browser-backed output when exact shadow styling, layout, or live behavior is required.
+Chromium MHTML snapshots can include rendered web-component content in `template shadowmode` elements. Configured rendering projects that saved content and its named/default slots into a static render tree without changing the archive source. Ordinary templates remain inert. Set `SerializedShadowRoots = HtmlSerializedShadowRoots.Disabled` on the render options to keep these saved snapshots inert too. The result reports `HtmlRenderSerializedShadowRootApproximated`; shadow-scoped stylesheets are omitted with `HtmlRenderSerializedShadowStyleOmitted` so their rules cannot affect unrelated content. Use browser-backed output when exact shadow styling, layout, or live behavior is required.
 
 ```csharp
 var renderOptions = new HtmlRenderOptions();

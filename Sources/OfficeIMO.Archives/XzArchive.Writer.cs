@@ -11,8 +11,9 @@ internal static partial class XzArchive {
         CreateWriter(destination, ArchiveCompressionLevel.Default, leaveOpen);
 
     /// <summary>Creates an xz stream writer using the selected LZMA2 dictionary and compression effort.</summary>
-    public static Stream CreateWriter(Stream destination, ArchiveCompressionLevel level, bool leaveOpen) =>
-        new XzWriteStream(destination, leaveOpen, level);
+    public static Stream CreateWriter(Stream destination, ArchiveCompressionLevel level, bool leaveOpen,
+        ArchivePartEncoding parts = default) =>
+        new XzWriteStream(destination, leaveOpen, level, parts: parts);
 
     /// <summary>Compresses the source from its current position through EOF as one deterministic xz stream.
     /// Both streams stay open. Cancellation or an I/O failure can leave incomplete output.</summary>
@@ -20,10 +21,11 @@ internal static partial class XzArchive {
         Compress(source, destination, ArchiveCompressionLevel.Default, cancellationToken);
 
     /// <summary>Compresses the source through EOF at the selected level and leaves both streams open.</summary>
-    public static void Compress(Stream source, Stream destination, ArchiveCompressionLevel level, CancellationToken cancellationToken) {
+    public static void Compress(Stream source, Stream destination, ArchiveCompressionLevel level, CancellationToken cancellationToken,
+        ArchivePartEncoding parts = default) {
         CompressedInput.CheckStreams(source, destination);
         cancellationToken.ThrowIfCancellationRequested();
-        using var writer = new XzWriteStream(destination, leaveOpen: true, level, cancellationToken);
+        using var writer = new XzWriteStream(destination, leaveOpen: true, level, cancellationToken, parts);
         try {
             var buffer = new byte[81920];
             while (true) {

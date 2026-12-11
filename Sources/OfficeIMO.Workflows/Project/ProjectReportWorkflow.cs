@@ -6,36 +6,12 @@ namespace OfficeIMO.Workflows;
 
 /// <summary>Optional report adapters that compose Project snapshots with the existing document and rendering owners.</summary>
 public static partial class ProjectReportWorkflow {
-    /// <summary>Exports one SVG per report page using the Core vector renderer.</summary>
-    public static IReadOnlyList<string> ToSvg(ProjectView view, OfficeRenderingProfile? typography = null, CancellationToken cancellationToken = default) {
+    // Inline SVG pages for the HTML report; each page prefixes its resource IDs so several pages can share one document.
+    private static IReadOnlyList<string> RenderInlineSvgPages(ProjectView view, OfficeRenderingProfile? typography, CancellationToken cancellationToken) {
         ArgumentNullException.ThrowIfNull(view);
         return RenderPages(view, typography, cancellationToken).Select((page, index) => {
             cancellationToken.ThrowIfCancellationRequested();
             return OfficeDrawingSvgExporter.ToSvg(page.Drawing, 1, OfficeSvgSizeUnit.Pixel, typography?.ImageCodec, "project-page-" + index + "-", cancellationToken);
-        }).ToArray();
-    }
-
-    /// <summary>Exports one PNG per page at 300 DPI by default. Explicit raster options retain their selected scale. Use ToImages for density presets, encoded DPI and batch budgets.</summary>
-    public static IReadOnlyList<byte[]> ToPng(ProjectView view, OfficeDrawingRasterRenderOptions? options = null, OfficeRenderingProfile? typography = null, CancellationToken cancellationToken = default) {
-        ArgumentNullException.ThrowIfNull(view);
-        if (options == null) {
-            var export = new ProjectImageExportOptions();
-            if (typography != null) export.UseRenderingProfile(typography);
-            return ToImages(view, OfficeImageExportFormat.Png, export, cancellationToken).Select(result => result.Bytes).ToArray();
-        }
-        using var linked = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, options.CancellationToken);
-        var diagnostics = new List<OfficeImageExportDiagnostic>();
-        var effective = new OfficeDrawingRasterRenderOptions { Scale = options.Scale, Background = options.Background, ImageCodec = options.ImageCodec ?? typography?.ImageCodec,
-            ThrowOnImageDecodeFailure = options.ThrowOnImageDecodeFailure, TextShapingProvider = options.TextShapingProvider ?? typography?.TextShapingProvider,
-            TextShapingLanguage = options.TextShapingLanguage ?? typography?.TextShapingLanguage, DiagnosticSink = diagnostics, DiagnosticSource = options.DiagnosticSource,
-            MaximumRasterPixels = options.MaximumRasterPixels, CancellationToken = linked.Token };
-        return RenderPages(view, typography, linked.Token).Select(page => {
-            cancellationToken.ThrowIfCancellationRequested();
-            diagnostics.Clear();
-            byte[] bytes = OfficeDrawingRasterRenderer.ToPng(page.Drawing, effective);
-            if (options.DiagnosticSink != null) foreach (var diagnostic in diagnostics) options.DiagnosticSink.Add(diagnostic);
-            typography?.Policy.EnsureAccepted(diagnostics);
-            return bytes;
         }).ToArray();
     }
 

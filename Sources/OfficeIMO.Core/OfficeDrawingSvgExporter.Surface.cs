@@ -51,7 +51,7 @@ public static partial class OfficeDrawingSvgExporter {
         IOfficeRasterImageCodec? imageCodec,
         string? resourceIdPrefix,
         CancellationToken cancellationToken,
-        int? maximumCharacters, long maximumRasterPixels = OfficeImageExportOptions.DefaultMaximumRasterPixels,
+        int? maximumCharacters, long maximumRasterPixels = OfficeImageExportOptions.DefaultMaxRasterPixels,
         ICollection<OfficeImageExportDiagnostic>? diagnosticSink = null, string? diagnosticSource = null) {
         ArgumentNullException.ThrowIfNull(drawing);
         cancellationToken.ThrowIfCancellationRequested();
@@ -153,7 +153,7 @@ public static partial class OfficeDrawingSvgExporter {
         string? resourceIdPrefix,
         long maximumUtf8Bytes,
         CancellationToken cancellationToken,
-        long maximumRasterPixels = OfficeImageExportOptions.DefaultMaximumRasterPixels,
+        long maximumRasterPixels = OfficeImageExportOptions.DefaultMaxRasterPixels,
         ICollection<OfficeImageExportDiagnostic>? diagnosticSink = null, string? diagnosticSource = null) {
         ArgumentOutOfRangeException.ThrowIfLessThan(maximumUtf8Bytes, 1L);
         ArgumentNullException.ThrowIfNull(drawing);
@@ -178,7 +178,7 @@ public static partial class OfficeDrawingSvgExporter {
                 maximumCharacters, maximumRasterPixels, diagnosticSink, diagnosticSource);
         } catch (ArgumentOutOfRangeException) {
             throw new OfficeImageExportBatchLimitException(
-                nameof(OfficeImageExportOptions.MaximumTotalEncodedBytes),
+                nameof(OfficeImageExportOptions.MaxOutputBytes),
                 maximumUtf8Bytes == long.MaxValue ? long.MaxValue : maximumUtf8Bytes + 1L,
                 maximumUtf8Bytes);
         }
@@ -186,7 +186,7 @@ public static partial class OfficeDrawingSvgExporter {
         long byteCount = GetUtf8ByteCount(svg, maximumUtf8Bytes, cancellationToken);
         if (byteCount > maximumUtf8Bytes) {
             throw new OfficeImageExportBatchLimitException(
-                nameof(OfficeImageExportOptions.MaximumTotalEncodedBytes),
+                nameof(OfficeImageExportOptions.MaxOutputBytes),
                 byteCount,
                 maximumUtf8Bytes);
         }

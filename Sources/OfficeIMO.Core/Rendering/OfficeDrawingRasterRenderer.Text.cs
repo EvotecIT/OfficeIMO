@@ -47,7 +47,7 @@ internal static partial class OfficeDrawingRasterRenderer {
         if (!double.IsInfinity(pixelWidth) && !double.IsInfinity(pixelHeight) &&
             !canvas.IntersectsVisibleSurface(transform, pixelWidth, pixelHeight)) return;
         _ = OfficeRasterExportPlanner.Resolve(pixelWidth, pixelHeight, OfficeImageExportFormat.Png,
-            new OfficeImageExportOptions { MaximumRasterPixels = Math.Min(maximumRasterPixels, MaximumSingleTransformedTextIntermediatePixels), RasterOverflowBehavior = OfficeRasterOverflowBehavior.Throw });
+            new OfficeImageExportOptions { MaxRasterPixels = Math.Min(maximumRasterPixels, MaximumSingleTransformedTextIntermediatePixels), RasterOverflowBehavior = OfficeRasterOverflowBehavior.Throw });
         canvas.ChargeTransformedTextIntermediatePixels(
             checked((long)pixelWidth * (long)pixelHeight), maximumRasterPixels);
         OfficeRasterImage layer = new OfficeRasterImage((int)pixelWidth, (int)pixelHeight);
@@ -127,7 +127,7 @@ internal static partial class OfficeDrawingRasterRenderer {
         }
         _ = OfficeRasterExportPlanner.Resolve(pixelWidth, pixelHeight, OfficeImageExportFormat.Png,
             new OfficeImageExportOptions {
-                MaximumRasterPixels = Math.Min(maximumRasterPixels, MaximumSingleTransformedTextIntermediatePixels),
+                MaxRasterPixels = Math.Min(maximumRasterPixels, MaximumSingleTransformedTextIntermediatePixels),
                 RasterOverflowBehavior = OfficeRasterOverflowBehavior.Throw
             });
         long layerPixels = checked((long)pixelWidth * (long)pixelHeight);

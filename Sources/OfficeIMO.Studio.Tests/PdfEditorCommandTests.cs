@@ -27,8 +27,8 @@ public sealed class PdfEditorCommandTests {
         byte[] edited = PdfEditorCommandExecutor.Apply(source, command);
         PdfDocument reopened = PdfDocument.Load(new System.IO.MemoryStream(edited));
         PdfAnnotation annotation = Assert.Single(reopened.Inspect().GetAnnotationsBySubtype(subtype));
-        PdfPageRenderResult render = Assert.Single(reopened.Render.Pages("1", new PdfPageRenderOptions {
-            Format = global::OfficeIMO.Drawing.OfficeImageExportFormat.Svg,
+        PdfPageRenderResult render = Assert.Single(reopened.Render.Pages(new PdfImageExportOptions {
+            Format = global::OfficeIMO.Drawing.OfficeImageExportFormat.Svg, PageSelector = global::OfficeIMO.OfficePageSelector.Parse("1"),
             ContinueOnError = false
         }));
 
@@ -93,7 +93,7 @@ public sealed class PdfEditorCommandTests {
         PdfDocument reopened = PdfDocument.Load(new System.IO.MemoryStream(withImage));
         Assert.Contains("Added overlay", reopened.Read().Text, StringComparison.Ordinal);
         Assert.NotEmpty(reopened.Read().Images);
-        Assert.True(Assert.Single(reopened.Render.Pages("1", new PdfPageRenderOptions { Format = global::OfficeIMO.Drawing.OfficeImageExportFormat.Svg })).Succeeded);
+        Assert.True(Assert.Single(reopened.Render.Pages(new PdfImageExportOptions { Format = global::OfficeIMO.Drawing.OfficeImageExportFormat.Svg, PageSelector = global::OfficeIMO.OfficePageSelector.Parse("1") })).Succeeded);
     }
 
     [Fact]

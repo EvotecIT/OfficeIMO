@@ -31,7 +31,7 @@ public sealed class WordChartDoughnutTests {
                 var options = new WordPdfExportOptions { IncludePageNumbers = false };
                 byte[] pdf = document.ToPdf(options).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
                 var page = Assert.Single(OfficeIMO.Pdf.PdfDocument.Load(pdf).Render.Pages(options:
-                    new OfficeIMO.Pdf.PdfPageRenderOptions { Dpi = 72, MaxPages = 1, ContinueOnError = false }));
+                    new OfficeIMO.Pdf.PdfImageExportOptions { Scale = 72 / 96D, MaxOutputs = 1 }));
                 Assert.True(OfficePngReader.TryDecode(page.Bytes!, out OfficeRasterImage? raster));
                 int greenPixels = 0;
                 for (int y = 0; y < raster!.Height; y++)

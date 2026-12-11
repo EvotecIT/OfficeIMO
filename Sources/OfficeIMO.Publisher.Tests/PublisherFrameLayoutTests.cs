@@ -37,7 +37,7 @@ public sealed class PublisherFrameLayoutTests {
         Assert.Equal(story.Text, Assigned(document, story.Id)); Assert.False(continuation.HasOverflow);
         Assert.Same(story, Assert.Single(document.TextStories)); Assert.Same(source, document.SourceReadReport);
         Assert.Equal(1, original.ColumnCount); Assert.Equal(OfficeTextPadding.Empty, original.Padding);
-        Assert.Equal(oldSvg, OfficeDrawingSvgExporter.ToSvg(oldPage.CreateDrawing()));
+        Assert.Equal(oldSvg, oldPage.CreateDrawing().ToSvg());
         document.SetTextFrameLayout(original.Id, 1, OfficeLength.Points(0), OfficeTextPadding.Empty, OfficeTextVerticalAlignment.Center);
         PublisherTextFrame tail = Assert.Single(document.Pages[1].TextFrames);
         Assert.Equal(2, tail.ColumnCount); Assert.Equal(padding, tail.Padding); Assert.Equal(OfficeTextVerticalAlignment.Top, tail.VerticalAlignment);

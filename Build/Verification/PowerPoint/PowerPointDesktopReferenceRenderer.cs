@@ -255,9 +255,9 @@ namespace OfficeIMO.Verification.PowerPoint {
                     && !smartArt.TryGetOfficeDiagramSnapshot(out _))) {
                 return true;
             }
-            OfficeImageExportResult rendered = slide.ToImage(
-                OfficeImageExportFormat.Png,
-                options);
+            PowerPointImageExportOptions pngOptions = options.Clone();
+            pngOptions.Format = OfficeImageExportFormat.Png;
+            OfficeImageExportResult rendered = slide.ToImage(pngOptions);
             if (HasVisibleOmittedContent(presentation, slide, rendered.Diagnostics)) {
                 return true;
             }

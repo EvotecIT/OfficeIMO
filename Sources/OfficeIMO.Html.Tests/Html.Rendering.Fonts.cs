@@ -29,7 +29,7 @@ public sealed partial class HtmlRenderingTests {
 
         HtmlConversionException strictFailure = Assert.Throws<HtmlConversionException>(() =>
             (HtmlConversionDocument.Parse(html).ToPdf(new HtmlPdfExportOptions {
-                FidelityPolicy = HtmlRenderFidelityPolicy.FailOnLoss,
+                LossPolicy = OfficeLossPolicy.Fail,
                 ResourcePolicy = PdfCore.PdfResourcePolicy.CreatePortableDeterministic()
             })).ToBytes());
         Assert.Contains(strictFailure.Diagnostics,
@@ -211,8 +211,7 @@ public sealed partial class HtmlRenderingTests {
         byte[] pdf = (document.ToPdf(options)).ToBytes();
         PdfCore.PdfReadDocument read = PdfCore.PdfReadDocument.Open(pdf);
         Assert.Contains(emoji + "\u05D0" + emoji, read.ExtractText(), StringComparison.Ordinal);
-        Assert.Equal(pngBytes, Assert.Single(PdfCore.PdfImageExportExtensions.ToImages(read, OfficeImageExportFormat.Png,
-            new PdfCore.PdfImageExportOptions { Scale = 96D / 72D })).Bytes);
+        Assert.Equal(pngBytes, Assert.Single(PdfCore.PdfImageExportExtensions.ToImages(read, new PdfCore.PdfImageExportOptions { Format = OfficeImageExportFormat.Png })).Bytes);
         // Covered bidi paint may use contours instead of PDF text-font resources.
         // The route/ink checks above protect the selected paint; retain its exact
         // program identity without requiring an unused embedded font dictionary.

@@ -26,7 +26,7 @@ public partial class PdfType3UncoloredPatternTests {
         PdfReadLimitException exception = Assert.Throws<PdfReadLimitException>(() =>
             PdfPageImageRenderer.RenderPages(
                 pdf,
-                options: new PdfPageRenderOptions { ContinueOnError = false },
+                options: new PdfImageExportOptions { ContinueOnError = false },
                 readOptions: readOptions));
 
         Assert.Equal(PdfReadLimitKind.PageContentBytes, exception.Kind);

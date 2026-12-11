@@ -11,23 +11,23 @@ Update every OfficeIMO package reference to 4.0 together, rebuild, and work thro
 | Area | Packages | Changes |
 | --- | --- | --- |
 | [Packages, target frameworks and the Open XML SDK](packages.md) | every package | 13 |
-| [Changes across packages](general.md) | every package | 10 |
+| [Changes across packages](general.md) | every package | 12 |
 | [OfficeIMO.Core and drawing](core.md) | `OfficeIMO.Core`, `OfficeIMO.Drawing` | 4 |
 | [OfficeIMO conversion, validation and workflows](conversion.md) | `OfficeIMO`, `OfficeIMO.Workflows` | 3 |
-| [OfficeIMO.Word](word.md) | `OfficeIMO.Word` | 25 |
+| [OfficeIMO.Word](word.md) | `OfficeIMO.Word` | 26 |
 | [Signing](signing.md) | `OfficeIMO.Security`, `OfficeIMO.Word`, `OfficeIMO.Excel`, `OfficeIMO.PowerPoint` | 2 |
-| [OfficeIMO.Excel](excel.md) | `OfficeIMO.Excel` | 27 |
-| [OfficeIMO.PowerPoint](powerpoint.md) | `OfficeIMO.PowerPoint` | 9 |
-| [OfficeIMO.Visio](visio.md) | `OfficeIMO.Visio` | 8 |
-| [OfficeIMO.Pdf](pdf.md) | `OfficeIMO.Pdf` | 21 |
-| [HTML](html.md) | `OfficeIMO.Html`, `OfficeIMO.Html.Pdf`, `OfficeIMO.Word.Html` | 9 |
+| [OfficeIMO.Excel](excel.md) | `OfficeIMO.Excel` | 28 |
+| [OfficeIMO.PowerPoint](powerpoint.md) | `OfficeIMO.PowerPoint` | 10 |
+| [OfficeIMO.Visio](visio.md) | `OfficeIMO.Visio` | 9 |
+| [OfficeIMO.Pdf](pdf.md) | `OfficeIMO.Pdf` | 22 |
+| [HTML](html.md) | `OfficeIMO.Html`, `OfficeIMO.Html.Pdf`, `OfficeIMO.Word.Html` | 10 |
 | [OfficeIMO.Markdown](markdown.md) | `OfficeIMO.Markdown`, `OfficeIMO.MarkdownRenderer` | 8 |
 | [RTF, AsciiDoc and LaTeX](rtf-asciidoc-latex.md) | `OfficeIMO.Rtf`, `OfficeIMO.AsciiDoc`, `OfficeIMO.Latex` | 6 |
 | [OfficeIMO.Archives](archives.md) | `OfficeIMO.Archives` | 13 |
 | [OfficeIMO.Reader](reader.md) | `OfficeIMO.Reader` | 7 |
 | [CSV and data conversion](csv.md) | `OfficeIMO.Csv`, `OfficeIMO.Excel` | 10 |
 | [YAML and TOML](yaml-toml.md) | `OfficeIMO.Yaml`, `OfficeIMO.Toml` | 6 |
-| [OfficeIMO.Email](email.md) | `OfficeIMO.Email` | 5 |
-| [Other formats](other-formats.md) | `OfficeIMO.Project`, `OfficeIMO.Access`, `OfficeIMO.OpenDocument`, `OfficeIMO.iWork`, `OfficeIMO.Epub`, `OfficeIMO.OneNote`, `OfficeIMO.Publisher`, `OfficeIMO.Invoicing`, `OfficeIMO.GoogleWorkspace`, `OfficeIMO.Tool` | 15 |
+| [OfficeIMO.Email](email.md) | `OfficeIMO.Email` | 6 |
+| [Other formats](other-formats.md) | `OfficeIMO.Project`, `OfficeIMO.Access`, `OfficeIMO.OpenDocument`, `OfficeIMO.iWork`, `OfficeIMO.Epub`, `OfficeIMO.OneNote`, `OfficeIMO.Publisher`, `OfficeIMO.Invoicing`, `OfficeIMO.GoogleWorkspace`, `OfficeIMO.Tool`, `OfficeIMO.DjVu`, `OfficeIMO.Bibliography` | 18 |
 | [ChartForgeX in Office visual adapters](chartforgex.md) | `OfficeIMO.ChartForgeX`, `OfficeIMO.ChartForgeX.Markdown` | 1 |
-| [PSWriteOffice](pswriteoffice.md) | `PSWriteOffice` | 8 |
+| [PSWriteOffice](pswriteoffice.md) | `PSWriteOffice` | 9 |

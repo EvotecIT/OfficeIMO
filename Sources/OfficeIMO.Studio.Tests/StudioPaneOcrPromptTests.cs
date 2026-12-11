@@ -151,7 +151,7 @@ public sealed class StudioPaneOcrPromptTests {
     private static void CreateMixedScan(string path) {
         byte[] image = PdfDocument.Create(compose => compose.Page(page => page.Size(global::OfficeIMO.OfficeLength.Points(300), global::OfficeIMO.OfficeLength.Points(400))
             .Content(content => content.Paragraph("SCANNED DOCUMENT"))))
-            .Render.Pages(PdfPageSelection.From(1), new PdfPageRenderOptions { Format = global::OfficeIMO.Drawing.OfficeImageExportFormat.Png, Dpi = 72 }).Single().Bytes!;
+            .Render.Pages(new PdfImageExportOptions { Format = global::OfficeIMO.Drawing.OfficeImageExportFormat.Png, Scale = 0.75D, PageSelector = global::OfficeIMO.OfficePageSelector.Parse("1") }).Single().Bytes!;
         PdfDocument.Create(compose => {
             compose.Page(page => page.Size(global::OfficeIMO.OfficeLength.Points(300), global::OfficeIMO.OfficeLength.Points(400)).Content(content => content.Paragraph("This page has selectable text.")));
             compose.Page(page => page.Size(global::OfficeIMO.OfficeLength.Points(300), global::OfficeIMO.OfficeLength.Points(400)).Content(content => content.Image(image, global::OfficeIMO.OfficeLength.Points(150), global::OfficeIMO.OfficeLength.Points(200))));

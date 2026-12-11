@@ -16,17 +16,17 @@ internal sealed class OfficeImageExportBatchTracker {
     internal void Add(OfficeImageExportResult result) {
         ArgumentNullException.ThrowIfNull(result);
         int nextCount = checked(Count + 1);
-        EnsureWithin(nameof(OfficeImageExportOptions.MaximumOutputCount), nextCount, _options.MaximumOutputCount);
+        EnsureWithin(nameof(OfficeImageExportOptions.MaxOutputs), nextCount, _options.MaxOutputs);
 
         long nextPixels = TotalRasterPixels;
         if (result.Format.IsRaster()) {
             long pixels = checked((long)result.Width * result.Height);
             nextPixels = checked(TotalRasterPixels + pixels);
-            EnsureWithin(nameof(OfficeImageExportOptions.MaximumTotalRasterPixels), nextPixels, _options.MaximumTotalRasterPixels);
+            EnsureWithin(nameof(OfficeImageExportOptions.MaxTotalRasterPixels), nextPixels, _options.MaxTotalRasterPixels);
         }
 
         long nextBytes = checked(TotalEncodedBytes + result.EncodedLength);
-        EnsureWithin(nameof(OfficeImageExportOptions.MaximumTotalEncodedBytes), nextBytes, _options.MaximumTotalEncodedBytes);
+        EnsureWithin(nameof(OfficeImageExportOptions.MaxOutputBytes), nextBytes, _options.MaxOutputBytes);
 
         Count = nextCount;
         TotalRasterPixels = nextPixels;

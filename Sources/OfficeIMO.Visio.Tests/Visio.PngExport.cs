@@ -27,7 +27,7 @@ namespace OfficeIMO.Tests {
             connector.LabelPlacement = VisioConnectorLabelPlacement.Along(0.5, 0, 0.2);
 
             byte[] png = document.ToImage(new VisioImageExportOptions {
-                TargetDpi = 100,
+                Scale = 100D / 96D,
                 BackgroundColor = OfficeColor.White
             }).Bytes;
 
@@ -35,7 +35,7 @@ namespace OfficeIMO.Tests {
             using MemoryStream blankStream = new();
             VisioDocument blank = VisioDocument.Create(blankStream);
             blank.AddPage("Blank").Size(OfficeLength.Inches(6), OfficeLength.Inches(4));
-            byte[] blankPng = blank.ToImage(new VisioImageExportOptions { TargetDpi = 100, BackgroundColor = OfficeColor.White }).Bytes;
+            byte[] blankPng = blank.ToImage(new VisioImageExportOptions { Scale = 100D / 96D, BackgroundColor = OfficeColor.White }).Bytes;
             AssertPngHeader(blankPng, 600, 400);
             Assert.NotEqual(blankPng, png);
         }
@@ -49,12 +49,12 @@ namespace OfficeIMO.Tests {
 
             string path = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".png");
             try {
-                page.SaveAsImage(path, new VisioImageExportOptions { TargetDpi = 96 });
+                page.SaveAsImage(path, new VisioImageExportOptions { Scale = 1D });
                 byte[] fileBytes = File.ReadAllBytes(path);
                 AssertPngHeader(fileBytes, 192, 96);
 
                 using MemoryStream stream = new();
-                document.SaveAsImage(stream, new VisioImageExportOptions { TargetDpi = 96 });
+                document.SaveAsImage(stream, new VisioImageExportOptions { Scale = 1D });
                 AssertPngHeader(stream.ToArray(), 192, 96);
             } finally {
                 if (File.Exists(path)) {
@@ -71,12 +71,10 @@ namespace OfficeIMO.Tests {
             page.AddRectangle(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(50, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(50, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(80, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(80, page.DefaultUnit)), "Bounded");
             using var output = new MemoryStream();
 
-            OfficeImageExportResult result = page.ToImage(
-                OfficeImageExportFormat.Png,
-                new VisioImageExportOptions {
-                    TargetDpi = 96D,
+            OfficeImageExportResult result = page.ToImage(new VisioImageExportOptions { Format = OfficeImageExportFormat.Png,
+                    Scale = 1D,
                     Supersampling = 1,
-                    MaximumRasterPixels = 10_000L
+                    MaxRasterPixels = 10_000L
                 }).Save(output);
 
             Assert.True((long)result.Width * result.Height <= 10_000L);
@@ -106,7 +104,7 @@ namespace OfficeIMO.Tests {
             };
 
             byte[] png = page.ToImage(new VisioImageExportOptions {
-                TargetDpi = 100,
+                Scale = 100D / 96D,
                 BackgroundColor = OfficeColor.White,
                 Supersampling = 1
             }).Bytes;
@@ -144,7 +142,7 @@ namespace OfficeIMO.Tests {
             };
 
             byte[] png = page.ToImage(new VisioImageExportOptions {
-                TargetDpi = 100,
+                Scale = 100D / 96D,
                 BackgroundColor = OfficeColor.White,
                 Supersampling = 1
             }).Bytes;
@@ -172,7 +170,7 @@ namespace OfficeIMO.Tests {
             };
 
             byte[] png = page.ToImage(new VisioImageExportOptions {
-                TargetDpi = 100,
+                Scale = 100D / 96D,
                 BackgroundColor = OfficeColor.White,
                 Supersampling = 1
             }).Bytes;
@@ -209,7 +207,7 @@ namespace OfficeIMO.Tests {
             };
 
             byte[] png = page.ToImage(new VisioImageExportOptions {
-                TargetDpi = 100,
+                Scale = 100D / 96D,
                 BackgroundColor = OfficeColor.White,
                 Supersampling = 1
             }).Bytes;
@@ -245,7 +243,7 @@ namespace OfficeIMO.Tests {
             };
 
             byte[] png = page.ToImage(new VisioImageExportOptions {
-                TargetDpi = 100,
+                Scale = 100D / 96D,
                 BackgroundColor = OfficeColor.White,
                 Supersampling = 1
             }).Bytes;
@@ -345,7 +343,7 @@ namespace OfficeIMO.Tests {
             shape.LineWeight = 0.04D;
 
             byte[] png = page.ToImage(new VisioImageExportOptions {
-                TargetDpi = 100,
+                Scale = 100D / 96D,
                 BackgroundColor = OfficeColor.White,
                 Supersampling = 1
             }).Bytes;
@@ -373,7 +371,7 @@ namespace OfficeIMO.Tests {
             shape.LineWeight = 0D;
 
             byte[] png = page.ToImage(new VisioImageExportOptions {
-                TargetDpi = 100,
+                Scale = 100D / 96D,
                 BackgroundColor = OfficeColor.White,
                 Supersampling = 1
             }).Bytes;
@@ -405,7 +403,7 @@ namespace OfficeIMO.Tests {
             shape.SetUserCell("OfficeIMO.StencilId", "architecture.database", "STR");
 
             byte[] png = page.ToImage(new VisioImageExportOptions {
-                TargetDpi = 100,
+                Scale = 100D / 96D,
                 BackgroundColor = OfficeColor.White,
                 Supersampling = 1
             }).Bytes;
@@ -433,7 +431,7 @@ namespace OfficeIMO.Tests {
             shape.LinePattern = 0;
 
             byte[] png = page.ToImage(new VisioImageExportOptions {
-                TargetDpi = 100,
+                Scale = 100D / 96D,
                 BackgroundColor = OfficeColor.White,
                 Supersampling = 1
             }).Bytes;
@@ -454,7 +452,7 @@ namespace OfficeIMO.Tests {
             shape.LinePattern = 0;
 
             byte[] png = page.ToImage(new VisioImageExportOptions {
-                TargetDpi = 100,
+                Scale = 100D / 96D,
                 BackgroundColor = OfficeColor.White,
                 Supersampling = 1
             }).Bytes;
@@ -475,7 +473,7 @@ namespace OfficeIMO.Tests {
             shape.LinePattern = 0;
 
             byte[] png = page.ToImage(new VisioImageExportOptions {
-                TargetDpi = 100,
+                Scale = 100D / 96D,
                 BackgroundColor = OfficeColor.White,
                 Supersampling = 1
             }).Bytes;
@@ -497,7 +495,7 @@ namespace OfficeIMO.Tests {
             shape.LinePattern = 0;
 
             byte[] png = page.ToImage(new VisioImageExportOptions {
-                TargetDpi = 100,
+                Scale = 100D / 96D,
                 BackgroundColor = OfficeColor.White,
                 Supersampling = 1
             }).Bytes;
@@ -519,7 +517,7 @@ namespace OfficeIMO.Tests {
             shape.LinePattern = 0;
 
             byte[] png = page.ToImage(new VisioImageExportOptions {
-                TargetDpi = 100,
+                Scale = 100D / 96D,
                 BackgroundColor = OfficeColor.White,
                 Supersampling = 1
             }).Bytes;
@@ -574,7 +572,7 @@ namespace OfficeIMO.Tests {
             shape.LinePattern = 0;
 
             byte[] png = page.ToImage(new VisioImageExportOptions {
-                TargetDpi = 100,
+                Scale = 100D / 96D,
                 BackgroundColor = OfficeColor.White,
                 Supersampling = 1
             }).Bytes;
@@ -594,7 +592,7 @@ namespace OfficeIMO.Tests {
             shape.LinePattern = 0;
 
             byte[] png = page.ToImage(new VisioImageExportOptions {
-                TargetDpi = 80,
+                Scale = 80D / 96D,
                 BackgroundColor = OfficeColor.Transparent,
                 Supersampling = 4
             }).Bytes;
@@ -632,7 +630,7 @@ namespace OfficeIMO.Tests {
             connector.LinePattern = 0;
 
             byte[] png = page.ToImage(new VisioImageExportOptions {
-                TargetDpi = 100,
+                Scale = 100D / 96D,
                 BackgroundColor = OfficeColor.White,
                 Supersampling = 1
             }).Bytes;
@@ -668,7 +666,7 @@ namespace OfficeIMO.Tests {
             connector.LineWeight = 0.03;
 
             byte[] png = page.ToImage(new VisioImageExportOptions {
-                TargetDpi = 100,
+                Scale = 100D / 96D,
                 BackgroundColor = OfficeColor.White,
                 Supersampling = 1
             }).Bytes;
@@ -687,9 +685,10 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
-        public void PngRendererCanUseConfiguredTrueTypeFontPath() {
+        public void PngRendererDrawsTextWithCallerSuppliedFonts() {
             OfficeTrueTypeFont? font = OfficeTrueTypeFont.TryLoadDefault(out string? fontPath);
-            if (font == null || string.IsNullOrWhiteSpace(fontPath)) {
+            var fonts = new OfficeFontFaceCollection();
+            if (font == null || string.IsNullOrWhiteSpace(fontPath) || !fonts.TryAdd("OfficeIMO Supplied Font", File.ReadAllBytes(fontPath))) {
                 return;
             }
 
@@ -703,13 +702,14 @@ namespace OfficeIMO.Tests {
                 Size = 22,
                 TextWidth = 2.0,
                 TextHeight = 0.5,
-                Color = OfficeColor.Black
+                Color = OfficeColor.Black,
+                FontFamily = "OfficeIMO Supplied Font"
             };
 
             byte[] png = page.ToImage(new VisioImageExportOptions {
-                TargetDpi = 100,
+                Scale = 100D / 96D,
                 BackgroundColor = OfficeColor.White,
-                FontFilePath = fontPath,
+                Fonts = fonts,
                 Supersampling = 1
             }).Bytes;
 
@@ -721,7 +721,7 @@ namespace OfficeIMO.Tests {
                 }
             }
 
-            Assert.True(darkPixels > 200, "Expected configured managed TrueType/OpenType font outlines in the native PNG render.");
+            Assert.True(darkPixels > 200, "Expected the supplied font outlines in the native PNG render.");
         }
 
         [Fact]
@@ -746,7 +746,7 @@ namespace OfficeIMO.Tests {
             };
 
             byte[] png = page.ToImage(new VisioImageExportOptions {
-                TargetDpi = 100,
+                Scale = 100D / 96D,
                 BackgroundColor = OfficeColor.White,
                 Supersampling = 1
             }).Bytes;
@@ -785,7 +785,7 @@ namespace OfficeIMO.Tests {
             Assert.True(placement.X > 2D, "Expected endpoint collision avoidance to move the label away from the source shape.");
 
             byte[] png = page.ToImage(new VisioImageExportOptions {
-                TargetDpi = 100,
+                Scale = 100D / 96D,
                 BackgroundColor = OfficeColor.White,
                 Supersampling = 1
             }).Bytes;
@@ -815,7 +815,7 @@ namespace OfficeIMO.Tests {
             };
 
             byte[] png = page.ToImage(new VisioImageExportOptions {
-                TargetDpi = 100,
+                Scale = 100D / 96D,
                 BackgroundColor = OfficeColor.White,
                 Supersampling = 1
             }).Bytes;
@@ -852,7 +852,7 @@ namespace OfficeIMO.Tests {
             Assert.True(Math.Abs(placement.X - 3D) > 0.6D, "Expected connector-line collision avoidance to move the label away from the crossing connector.");
 
             byte[] png = page.ToImage(new VisioImageExportOptions {
-                TargetDpi = 100,
+                Scale = 100D / 96D,
                 BackgroundColor = OfficeColor.White,
                 Supersampling = 1
             }).Bytes;
@@ -890,7 +890,7 @@ namespace OfficeIMO.Tests {
             Assert.True(Math.Abs(upperPlacement.Y - lowerPlacement.Y) > 0.32D, "Expected dense labels to keep a readable vertical gap.");
 
             byte[] png = page.ToImage(new VisioImageExportOptions {
-                TargetDpi = 100,
+                Scale = 100D / 96D,
                 BackgroundColor = OfficeColor.White,
                 Supersampling = 1
             }).Bytes;
@@ -908,7 +908,7 @@ namespace OfficeIMO.Tests {
             shape.LinePattern = 0;
 
             byte[] png = page.ToImage(new VisioImageExportOptions {
-                TargetDpi = 100,
+                Scale = 100D / 96D,
                 BackgroundColor = OfficeColor.White,
                 Supersampling = 1
             }).Bytes;
@@ -983,7 +983,7 @@ namespace OfficeIMO.Tests {
             fragment.SetUserCell("OfficeIMO.StencilTags", "Rectangle;seq;Sequence Diagram", "STR");
 
             byte[] png = page.ToImage(new VisioImageExportOptions {
-                TargetDpi = 48,
+                Scale = 0.5D,
                 BackgroundColor = OfficeColor.White,
                 Supersampling = 1
             }).Bytes;
@@ -1007,7 +1007,7 @@ namespace OfficeIMO.Tests {
             AddPackagePreviewShape(page, TrueColorBluePng);
 
             byte[] png = page.ToImage(new VisioImageExportOptions {
-                TargetDpi = 100,
+                Scale = 100D / 96D,
                 BackgroundColor = OfficeColor.White,
                 Supersampling = 1
             }).Bytes;
@@ -1031,7 +1031,7 @@ namespace OfficeIMO.Tests {
             AddPackagePreviewShape(page, TrueColorBlueBmp, "image/bmp", ".bmp", "../media/image1.bmp");
 
             byte[] png = page.ToImage(new VisioImageExportOptions {
-                TargetDpi = 100,
+                Scale = 100D / 96D,
                 BackgroundColor = OfficeColor.White,
                 Supersampling = 1
             }).Bytes;
@@ -1056,7 +1056,7 @@ namespace OfficeIMO.Tests {
             AddPackagePreviewShape(page, Convert.ToBase64String(System.Text.Encoding.UTF8.GetBytes(svg)), "image/svg+xml", ".svg", "../media/image1.svg");
 
             byte[] png = page.ToImage(new VisioImageExportOptions {
-                TargetDpi = 100,
+                Scale = 100D / 96D,
                 BackgroundColor = OfficeColor.White,
                 Supersampling = 1
             }).Bytes;
@@ -1082,7 +1082,7 @@ namespace OfficeIMO.Tests {
             AddPackagePreviewShape(page, Convert.ToBase64String(System.Text.Encoding.UTF8.GetBytes(svg)), "image/svg+xml", ".svg", "../media/css.svg");
 
             byte[] png = page.ToImage(new VisioImageExportOptions {
-                TargetDpi = 100,
+                Scale = 100D / 96D,
                 BackgroundColor = OfficeColor.White,
                 Supersampling = 1
             }).Bytes;
@@ -1108,7 +1108,7 @@ namespace OfficeIMO.Tests {
             AddPackagePreviewShape(page, Convert.ToBase64String(System.Text.Encoding.UTF8.GetBytes(svg)), "image/svg+xml", ".svg", "../media/current-color.svg");
 
             byte[] png = page.ToImage(new VisioImageExportOptions {
-                TargetDpi = 100,
+                Scale = 100D / 96D,
                 BackgroundColor = OfficeColor.White,
                 Supersampling = 1
             }).Bytes;
@@ -1140,7 +1140,7 @@ namespace OfficeIMO.Tests {
             AddPackagePreviewShape(page, Convert.ToBase64String(System.Text.Encoding.UTF8.GetBytes(svg)), "image/svg+xml", ".svg", "../media/text-label.svg");
 
             byte[] png = page.ToImage(new VisioImageExportOptions {
-                TargetDpi = 100,
+                Scale = 100D / 96D,
                 BackgroundColor = OfficeColor.White,
                 Supersampling = 1
             }).Bytes;
@@ -1166,7 +1166,7 @@ namespace OfficeIMO.Tests {
                 AddPackagePreviewShape(page, Convert.ToBase64String(System.Text.Encoding.UTF8.GetBytes(svg)), "image/svg+xml", ".svg", "../media/text-space-label.svg");
 
                 byte[] png = page.ToImage(new VisioImageExportOptions {
-                    TargetDpi = 100,
+                    Scale = 100D / 96D,
                     BackgroundColor = OfficeColor.White,
                     Supersampling = 1
                 }).Bytes;
@@ -1213,7 +1213,7 @@ namespace OfficeIMO.Tests {
             AddPackagePreviewShape(page, Convert.ToBase64String(System.Text.Encoding.UTF8.GetBytes(svg)), "image/svg+xml", ".svg", "../media/hidden.svg");
 
             byte[] png = page.ToImage(new VisioImageExportOptions {
-                TargetDpi = 100,
+                Scale = 100D / 96D,
                 BackgroundColor = OfficeColor.White,
                 Supersampling = 1
             }).Bytes;
@@ -1245,7 +1245,7 @@ namespace OfficeIMO.Tests {
             AddPackagePreviewShape(page, Convert.ToBase64String(System.Text.Encoding.UTF8.GetBytes(svg)), "image/svg+xml", ".svg", "../media/use-symbol.svg");
 
             byte[] png = page.ToImage(new VisioImageExportOptions {
-                TargetDpi = 100,
+                Scale = 100D / 96D,
                 BackgroundColor = OfficeColor.White,
                 Supersampling = 1
             }).Bytes;
@@ -1271,7 +1271,7 @@ namespace OfficeIMO.Tests {
             AddPackagePreviewShape(page, Convert.ToBase64String(System.Text.Encoding.UTF8.GetBytes(svg)), "image/svg+xml", ".svg", "../media/embedded-raster.svg");
 
             byte[] png = page.ToImage(new VisioImageExportOptions {
-                TargetDpi = 100,
+                Scale = 100D / 96D,
                 BackgroundColor = OfficeColor.White,
                 Supersampling = 1
             }).Bytes;
@@ -1305,7 +1305,7 @@ namespace OfficeIMO.Tests {
             });
 
             byte[] png = page.ToImage(new VisioImageExportOptions {
-                TargetDpi = 100,
+                Scale = 100D / 96D,
                 BackgroundColor = OfficeColor.White,
                 Supersampling = 1
             }).Bytes;
@@ -1331,7 +1331,7 @@ namespace OfficeIMO.Tests {
             AddPackagePreviewShape(page, Convert.ToBase64String(System.Text.Encoding.UTF8.GetBytes(svg)), "image/svg+xml", ".svg", "../media/gradient.svg");
 
             byte[] png = page.ToImage(new VisioImageExportOptions {
-                TargetDpi = 100,
+                Scale = 100D / 96D,
                 BackgroundColor = OfficeColor.White,
                 Supersampling = 1
             }).Bytes;
@@ -1362,7 +1362,7 @@ namespace OfficeIMO.Tests {
             AddPackagePreviewShape(page, Convert.ToBase64String(System.Text.Encoding.UTF8.GetBytes(svg)), "image/svg+xml", ".svg", "../media/clip.svg");
 
             byte[] png = page.ToImage(new VisioImageExportOptions {
-                TargetDpi = 100,
+                Scale = 100D / 96D,
                 BackgroundColor = OfficeColor.White,
                 Supersampling = 1
             }).Bytes;
@@ -1381,7 +1381,7 @@ namespace OfficeIMO.Tests {
             AddPackagePreviewShape(page, Convert.ToBase64String(System.Text.Encoding.UTF8.GetBytes(svg)), "image/svg+xml", ".svg", "../media/dashed-stroke.svg");
 
             byte[] png = page.ToImage(new VisioImageExportOptions {
-                TargetDpi = 100,
+                Scale = 100D / 96D,
                 BackgroundColor = OfficeColor.White,
                 Supersampling = 1
             }).Bytes;
@@ -1407,7 +1407,7 @@ namespace OfficeIMO.Tests {
             AddPackagePreviewShape(page, Convert.ToBase64String(System.Text.Encoding.UTF8.GetBytes(svg)), "image/svg+xml", ".svg", "../media/dashed-gradient-stroke.svg");
 
             byte[] png = page.ToImage(new VisioImageExportOptions {
-                TargetDpi = 100,
+                Scale = 100D / 96D,
                 BackgroundColor = OfficeColor.White,
                 Supersampling = 1
             }).Bytes;
@@ -1433,7 +1433,7 @@ namespace OfficeIMO.Tests {
             AddPackagePreviewShape(page, Convert.ToBase64String(System.Text.Encoding.UTF8.GetBytes(svg)), "image/svg+xml", ".svg", "../media/round-stroke-cap.svg");
 
             byte[] png = page.ToImage(new VisioImageExportOptions {
-                TargetDpi = 100,
+                Scale = 100D / 96D,
                 BackgroundColor = OfficeColor.White,
                 Supersampling = 1
             }).Bytes;
@@ -1456,7 +1456,7 @@ namespace OfficeIMO.Tests {
             AddPackagePreviewShape(page, Convert.ToBase64String(System.Text.Encoding.UTF8.GetBytes(svg)), "image/svg+xml", ".svg", "../media/round-stroke-join.svg");
 
             byte[] png = page.ToImage(new VisioImageExportOptions {
-                TargetDpi = 100,
+                Scale = 100D / 96D,
                 BackgroundColor = OfficeColor.White,
                 Supersampling = 1
             }).Bytes;
@@ -1487,7 +1487,7 @@ namespace OfficeIMO.Tests {
             AddPackagePreviewShape(page, Convert.ToBase64String(System.Text.Encoding.UTF8.GetBytes(svg)), "image/svg+xml", ".svg", "../media/non-scaling-stroke.svg");
 
             byte[] png = page.ToImage(new VisioImageExportOptions {
-                TargetDpi = 100,
+                Scale = 100D / 96D,
                 BackgroundColor = OfficeColor.White,
                 Supersampling = 1
             }).Bytes;
@@ -1516,7 +1516,7 @@ namespace OfficeIMO.Tests {
             AddPackagePreviewShape(page, Convert.ToBase64String(System.Text.Encoding.UTF8.GetBytes(svg)), "image/svg+xml", ".svg", "../media/arc.svg");
 
             byte[] png = page.ToImage(new VisioImageExportOptions {
-                TargetDpi = 100,
+                Scale = 100D / 96D,
                 BackgroundColor = OfficeColor.White,
                 Supersampling = 1
             }).Bytes;
@@ -1535,7 +1535,7 @@ namespace OfficeIMO.Tests {
             AddPackagePreviewShape(page, Convert.ToBase64String(System.Text.Encoding.UTF8.GetBytes(svg)), "image/svg+xml", ".svg", "../media/rounded-rect.svg");
 
             byte[] png = page.ToImage(new VisioImageExportOptions {
-                TargetDpi = 100,
+                Scale = 100D / 96D,
                 BackgroundColor = OfficeColor.White,
                 Supersampling = 1
             }).Bytes;
@@ -1554,7 +1554,7 @@ namespace OfficeIMO.Tests {
             AddPackagePreviewShape(page, Convert.ToBase64String(System.Text.Encoding.UTF8.GetBytes(svg)), "image/svg+xml", ".svg", "../media/transform.svg");
 
             byte[] png = page.ToImage(new VisioImageExportOptions {
-                TargetDpi = 100,
+                Scale = 100D / 96D,
                 BackgroundColor = OfficeColor.White,
                 Supersampling = 1
             }).Bytes;
@@ -1572,7 +1572,7 @@ namespace OfficeIMO.Tests {
             AddPackagePreviewShape(page, TrueColorBluePng, "application/octet-stream", ".bin", "../media/blob1.bin");
 
             byte[] png = page.ToImage(new VisioImageExportOptions {
-                TargetDpi = 100,
+                Scale = 100D / 96D,
                 BackgroundColor = OfficeColor.White,
                 Supersampling = 1
             }).Bytes;
@@ -1596,7 +1596,7 @@ namespace OfficeIMO.Tests {
             AddPackagePreviewShape(page, TrueColorBluePng, "image/png; charset=binary", ".bin", "../media/blob1.bin");
 
             byte[] png = page.ToImage(new VisioImageExportOptions {
-                TargetDpi = 100,
+                Scale = 100D / 96D,
                 BackgroundColor = OfficeColor.White,
                 Supersampling = 1
             }).Bytes;
@@ -1622,7 +1622,7 @@ namespace OfficeIMO.Tests {
             shape.SetUserCell("OfficeIMO.StencilPreviewImageTarget", "../media/stale.png", "STR");
 
             byte[] png = page.ToImage(new VisioImageExportOptions {
-                TargetDpi = 100,
+                Scale = 100D / 96D,
                 BackgroundColor = OfficeColor.White,
                 Supersampling = 1
             }).Bytes;
@@ -1647,7 +1647,7 @@ namespace OfficeIMO.Tests {
             AddPackagePreviewShape(page, WideTrueColorBluePng);
 
             byte[] png = page.ToImage(new VisioImageExportOptions {
-                TargetDpi = 100,
+                Scale = 100D / 96D,
                 BackgroundColor = OfficeColor.White,
                 Supersampling = 1
             }).Bytes;
@@ -1696,7 +1696,7 @@ namespace OfficeIMO.Tests {
                 "../media/image1.svg");
 
             byte[] png = page.ToImage(new VisioImageExportOptions {
-                TargetDpi = 100,
+                Scale = 100D / 96D,
                 BackgroundColor = OfficeColor.White,
                 Supersampling = 1
             }).Bytes;
@@ -1714,7 +1714,7 @@ namespace OfficeIMO.Tests {
             AddRelativeTriangleGeometryShape(page);
 
             byte[] png = page.ToImage(new VisioImageExportOptions {
-                TargetDpi = 100,
+                Scale = 100D / 96D,
                 BackgroundColor = OfficeColor.White,
                 Supersampling = 1
             }).Bytes;
@@ -1732,7 +1732,7 @@ namespace OfficeIMO.Tests {
             AddSubpathBreakGeometryShape(page);
 
             byte[] png = page.ToImage(new VisioImageExportOptions {
-                TargetDpi = 100,
+                Scale = 100D / 96D,
                 BackgroundColor = OfficeColor.White,
                 Supersampling = 1
             }).Bytes;
@@ -1751,7 +1751,7 @@ namespace OfficeIMO.Tests {
             AddDonutGeometryShape(page);
 
             byte[] png = page.ToImage(new VisioImageExportOptions {
-                TargetDpi = 100,
+                Scale = 100D / 96D,
                 BackgroundColor = OfficeColor.White,
                 Supersampling = 1
             }).Bytes;
@@ -1769,7 +1769,7 @@ namespace OfficeIMO.Tests {
             AddOpenNoFillGeometryShape(page);
 
             byte[] png = page.ToImage(new VisioImageExportOptions {
-                TargetDpi = 100,
+                Scale = 100D / 96D,
                 BackgroundColor = OfficeColor.White,
                 Supersampling = 1
             }).Bytes;
@@ -1788,7 +1788,7 @@ namespace OfficeIMO.Tests {
             AddDeletedGeometryRowShape(page);
 
             byte[] png = page.ToImage(new VisioImageExportOptions {
-                TargetDpi = 100,
+                Scale = 100D / 96D,
                 BackgroundColor = OfficeColor.White,
                 Supersampling = 1
             }).Bytes;
@@ -1806,7 +1806,7 @@ namespace OfficeIMO.Tests {
             AddMasterBackedTriangleGeometryShape(page);
 
             byte[] png = page.ToImage(new VisioImageExportOptions {
-                TargetDpi = 100,
+                Scale = 100D / 96D,
                 BackgroundColor = OfficeColor.White,
                 Supersampling = 1
             }).Bytes;
@@ -1824,7 +1824,7 @@ namespace OfficeIMO.Tests {
             AddFormulaGeometryShape(page);
 
             byte[] png = page.ToImage(new VisioImageExportOptions {
-                TargetDpi = 100,
+                Scale = 100D / 96D,
                 BackgroundColor = OfficeColor.White,
                 Supersampling = 1
             }).Bytes;
@@ -1842,7 +1842,7 @@ namespace OfficeIMO.Tests {
             AddLocPinFormulaGeometryShape(page);
 
             byte[] png = page.ToImage(new VisioImageExportOptions {
-                TargetDpi = 100,
+                Scale = 100D / 96D,
                 BackgroundColor = OfficeColor.White,
                 Supersampling = 1
             }).Bytes;
@@ -1860,7 +1860,7 @@ namespace OfficeIMO.Tests {
             AddShapeTransformFormulaGeometryShape(page);
 
             byte[] png = page.ToImage(new VisioImageExportOptions {
-                TargetDpi = 100,
+                Scale = 100D / 96D,
                 BackgroundColor = OfficeColor.White,
                 Supersampling = 1
             }).Bytes;
@@ -1878,7 +1878,7 @@ namespace OfficeIMO.Tests {
             AddMinMaxFormulaGeometryShape(page);
 
             byte[] png = page.ToImage(new VisioImageExportOptions {
-                TargetDpi = 100,
+                Scale = 100D / 96D,
                 BackgroundColor = OfficeColor.White,
                 Supersampling = 1
             }).Bytes;
@@ -1896,7 +1896,7 @@ namespace OfficeIMO.Tests {
             AddScalarMathFormulaGeometryShape(page);
 
             byte[] png = page.ToImage(new VisioImageExportOptions {
-                TargetDpi = 100,
+                Scale = 100D / 96D,
                 BackgroundColor = OfficeColor.White,
                 Supersampling = 1
             }).Bytes;
@@ -1914,7 +1914,7 @@ namespace OfficeIMO.Tests {
             AddTrigonometricFormulaGeometryShape(page);
 
             byte[] png = page.ToImage(new VisioImageExportOptions {
-                TargetDpi = 100,
+                Scale = 100D / 96D,
                 BackgroundColor = OfficeColor.White,
                 Supersampling = 1
             }).Bytes;
@@ -1932,7 +1932,7 @@ namespace OfficeIMO.Tests {
             AddAdvancedMathFormulaGeometryShape(page);
 
             byte[] png = page.ToImage(new VisioImageExportOptions {
-                TargetDpi = 100,
+                Scale = 100D / 96D,
                 BackgroundColor = OfficeColor.White,
                 Supersampling = 1
             }).Bytes;
@@ -1950,7 +1950,7 @@ namespace OfficeIMO.Tests {
             AddPowerOperatorFormulaGeometryShape(page);
 
             byte[] png = page.ToImage(new VisioImageExportOptions {
-                TargetDpi = 100,
+                Scale = 100D / 96D,
                 BackgroundColor = OfficeColor.White,
                 Supersampling = 1
             }).Bytes;
@@ -1968,7 +1968,7 @@ namespace OfficeIMO.Tests {
             AddUnitFormulaGeometryShape(page);
 
             byte[] png = page.ToImage(new VisioImageExportOptions {
-                TargetDpi = 100,
+                Scale = 100D / 96D,
                 BackgroundColor = OfficeColor.White,
                 Supersampling = 1
             }).Bytes;
@@ -1986,7 +1986,7 @@ namespace OfficeIMO.Tests {
             AddGuardedFormulaGeometryShape(page);
 
             byte[] png = page.ToImage(new VisioImageExportOptions {
-                TargetDpi = 100,
+                Scale = 100D / 96D,
                 BackgroundColor = OfficeColor.White,
                 Supersampling = 1
             }).Bytes;
@@ -2004,7 +2004,7 @@ namespace OfficeIMO.Tests {
             AddIfFormulaGeometryShape(page);
 
             byte[] png = page.ToImage(new VisioImageExportOptions {
-                TargetDpi = 100,
+                Scale = 100D / 96D,
                 BackgroundColor = OfficeColor.White,
                 Supersampling = 1
             }).Bytes;
@@ -2022,7 +2022,7 @@ namespace OfficeIMO.Tests {
             AddLazyIfFormulaGeometryShape(page);
 
             byte[] png = page.ToImage(new VisioImageExportOptions {
-                TargetDpi = 100,
+                Scale = 100D / 96D,
                 BackgroundColor = OfficeColor.White,
                 Supersampling = 1
             }).Bytes;
@@ -2040,7 +2040,7 @@ namespace OfficeIMO.Tests {
             AddLogicalIfFormulaGeometryShape(page);
 
             byte[] png = page.ToImage(new VisioImageExportOptions {
-                TargetDpi = 100,
+                Scale = 100D / 96D,
                 BackgroundColor = OfficeColor.White,
                 Supersampling = 1
             }).Bytes;
@@ -2058,7 +2058,7 @@ namespace OfficeIMO.Tests {
             AddGeometryFlagShape(page);
 
             byte[] png = page.ToImage(new VisioImageExportOptions {
-                TargetDpi = 100,
+                Scale = 100D / 96D,
                 BackgroundColor = OfficeColor.White,
                 Supersampling = 1
             }).Bytes;
@@ -2077,7 +2077,7 @@ namespace OfficeIMO.Tests {
             AddEllipseGeometryShape(page);
 
             byte[] png = page.ToImage(new VisioImageExportOptions {
-                TargetDpi = 100,
+                Scale = 100D / 96D,
                 BackgroundColor = OfficeColor.White,
                 Supersampling = 1
             }).Bytes;
@@ -2095,7 +2095,7 @@ namespace OfficeIMO.Tests {
             AddInfiniteLineGeometryShape(page);
 
             byte[] png = page.ToImage(new VisioImageExportOptions {
-                TargetDpi = 100,
+                Scale = 100D / 96D,
                 BackgroundColor = OfficeColor.White,
                 Supersampling = 1
             }).Bytes;
@@ -2113,7 +2113,7 @@ namespace OfficeIMO.Tests {
             AddPolylineGeometryShape(page);
 
             byte[] png = page.ToImage(new VisioImageExportOptions {
-                TargetDpi = 100,
+                Scale = 100D / 96D,
                 BackgroundColor = OfficeColor.White,
                 Supersampling = 1
             }).Bytes;
@@ -2131,7 +2131,7 @@ namespace OfficeIMO.Tests {
             AddPolylineMinMaxFormulaGeometryShape(page);
 
             byte[] png = page.ToImage(new VisioImageExportOptions {
-                TargetDpi = 100,
+                Scale = 100D / 96D,
                 BackgroundColor = OfficeColor.White,
                 Supersampling = 1
             }).Bytes;
@@ -2149,7 +2149,7 @@ namespace OfficeIMO.Tests {
             AddPolylinePercentageFormulaGeometryShape(page);
 
             byte[] png = page.ToImage(new VisioImageExportOptions {
-                TargetDpi = 100,
+                Scale = 100D / 96D,
                 BackgroundColor = OfficeColor.White,
                 Supersampling = 1
             }).Bytes;
@@ -2167,7 +2167,7 @@ namespace OfficeIMO.Tests {
             AddArcGeometryShape(page);
 
             byte[] png = page.ToImage(new VisioImageExportOptions {
-                TargetDpi = 100,
+                Scale = 100D / 96D,
                 BackgroundColor = OfficeColor.White,
                 Supersampling = 1
             }).Bytes;
@@ -2185,7 +2185,7 @@ namespace OfficeIMO.Tests {
             AddEllipticalArcGeometryShape(page);
 
             byte[] png = page.ToImage(new VisioImageExportOptions {
-                TargetDpi = 100,
+                Scale = 100D / 96D,
                 BackgroundColor = OfficeColor.White,
                 Supersampling = 1
             }).Bytes;
@@ -2203,7 +2203,7 @@ namespace OfficeIMO.Tests {
             AddRelativeEllipticalArcGeometryShape(page);
 
             byte[] png = page.ToImage(new VisioImageExportOptions {
-                TargetDpi = 100,
+                Scale = 100D / 96D,
                 BackgroundColor = OfficeColor.White,
                 Supersampling = 1
             }).Bytes;
@@ -2221,7 +2221,7 @@ namespace OfficeIMO.Tests {
             AddRelativeCubicBezierGeometryShape(page);
 
             byte[] png = page.ToImage(new VisioImageExportOptions {
-                TargetDpi = 100,
+                Scale = 100D / 96D,
                 BackgroundColor = OfficeColor.White,
                 Supersampling = 1
             }).Bytes;
@@ -2239,7 +2239,7 @@ namespace OfficeIMO.Tests {
             AddAbsoluteCubicBezierGeometryShape(page);
 
             byte[] png = page.ToImage(new VisioImageExportOptions {
-                TargetDpi = 100,
+                Scale = 100D / 96D,
                 BackgroundColor = OfficeColor.White,
                 Supersampling = 1
             }).Bytes;
@@ -2257,7 +2257,7 @@ namespace OfficeIMO.Tests {
             AddRelativeQuadraticBezierGeometryShape(page);
 
             byte[] png = page.ToImage(new VisioImageExportOptions {
-                TargetDpi = 100,
+                Scale = 100D / 96D,
                 BackgroundColor = OfficeColor.White,
                 Supersampling = 1
             }).Bytes;
@@ -2275,7 +2275,7 @@ namespace OfficeIMO.Tests {
             AddAbsoluteQuadraticBezierGeometryShape(page);
 
             byte[] png = page.ToImage(new VisioImageExportOptions {
-                TargetDpi = 100,
+                Scale = 100D / 96D,
                 BackgroundColor = OfficeColor.White,
                 Supersampling = 1
             }).Bytes;
@@ -2293,7 +2293,7 @@ namespace OfficeIMO.Tests {
             AddSplineGeometryShape(page);
 
             byte[] png = page.ToImage(new VisioImageExportOptions {
-                TargetDpi = 100,
+                Scale = 100D / 96D,
                 BackgroundColor = OfficeColor.White,
                 Supersampling = 1
             }).Bytes;
@@ -2311,7 +2311,7 @@ namespace OfficeIMO.Tests {
             AddDeletedSplineKnotGeometryShape(page);
 
             byte[] png = page.ToImage(new VisioImageExportOptions {
-                TargetDpi = 100,
+                Scale = 100D / 96D,
                 BackgroundColor = OfficeColor.White,
                 Supersampling = 1
             }).Bytes;
@@ -2329,7 +2329,7 @@ namespace OfficeIMO.Tests {
             AddNurbsGeometryShape(page);
 
             byte[] png = page.ToImage(new VisioImageExportOptions {
-                TargetDpi = 100,
+                Scale = 100D / 96D,
                 BackgroundColor = OfficeColor.White,
                 Supersampling = 1
             }).Bytes;
@@ -2347,7 +2347,7 @@ namespace OfficeIMO.Tests {
             AddNonUniformNurbsGeometryShape(page);
 
             byte[] png = page.ToImage(new VisioImageExportOptions {
-                TargetDpi = 100,
+                Scale = 100D / 96D,
                 BackgroundColor = OfficeColor.White,
                 Supersampling = 1
             }).Bytes;
@@ -2372,7 +2372,7 @@ namespace OfficeIMO.Tests {
             AddPackagePreviewShape(page, IndexedBluePng);
 
             byte[] png = page.ToImage(new VisioImageExportOptions {
-                TargetDpi = 100,
+                Scale = 100D / 96D,
                 BackgroundColor = OfficeColor.White,
                 Supersampling = 1
             }).Bytes;
@@ -2396,7 +2396,7 @@ namespace OfficeIMO.Tests {
             AddPackagePreviewShape(page, IndexedTransparentBluePng);
 
             byte[] png = page.ToImage(new VisioImageExportOptions {
-                TargetDpi = 100,
+                Scale = 100D / 96D,
                 BackgroundColor = OfficeColor.White,
                 Supersampling = 1
             }).Bytes;
@@ -2414,7 +2414,7 @@ namespace OfficeIMO.Tests {
             AddPackagePreviewShape(page, TrueColorTransparentBluePng);
 
             byte[] png = page.ToImage(new VisioImageExportOptions {
-                TargetDpi = 100,
+                Scale = 100D / 96D,
                 BackgroundColor = OfficeColor.White,
                 Supersampling = 1
             }).Bytes;
@@ -2432,7 +2432,7 @@ namespace OfficeIMO.Tests {
             AddPackagePreviewShape(page, GrayscaleAlphaBlackPng);
 
             byte[] png = page.ToImage(new VisioImageExportOptions {
-                TargetDpi = 100,
+                Scale = 100D / 96D,
                 BackgroundColor = OfficeColor.White,
                 Supersampling = 1
             }).Bytes;
@@ -2456,7 +2456,7 @@ namespace OfficeIMO.Tests {
             AddPackagePreviewShape(page, PackedGrayscaleBlackPng);
 
             byte[] png = page.ToImage(new VisioImageExportOptions {
-                TargetDpi = 100,
+                Scale = 100D / 96D,
                 BackgroundColor = OfficeColor.White,
                 Supersampling = 1
             }).Bytes;
@@ -2480,7 +2480,7 @@ namespace OfficeIMO.Tests {
             AddPackagePreviewShape(page, SixteenBitTrueColorBluePng);
 
             byte[] png = page.ToImage(new VisioImageExportOptions {
-                TargetDpi = 100,
+                Scale = 100D / 96D,
                 BackgroundColor = OfficeColor.White,
                 Supersampling = 1
             }).Bytes;
@@ -2541,7 +2541,7 @@ namespace OfficeIMO.Tests {
             };
 
             return page.ToImage(new VisioImageExportOptions {
-                TargetDpi = 100,
+                Scale = 100D / 96D,
                 BackgroundColor = OfficeColor.White,
                 Supersampling = 1
             }).Bytes;
@@ -2563,7 +2563,7 @@ namespace OfficeIMO.Tests {
             };
 
             return page.ToImage(new VisioImageExportOptions {
-                TargetDpi = 100,
+                Scale = 100D / 96D,
                 BackgroundColor = OfficeColor.White,
                 Supersampling = 1
             }).Bytes;
@@ -2587,7 +2587,7 @@ namespace OfficeIMO.Tests {
             };
 
             return page.ToImage(new VisioImageExportOptions {
-                TargetDpi = 100,
+                Scale = 100D / 96D,
                 BackgroundColor = OfficeColor.White,
                 Supersampling = 1
             }).Bytes;
@@ -2603,7 +2603,7 @@ namespace OfficeIMO.Tests {
             shape.Angle = angle;
 
             return page.ToImage(new VisioImageExportOptions {
-                TargetDpi = 100,
+                Scale = 100D / 96D,
                 BackgroundColor = OfficeColor.White,
                 Supersampling = 1
             }).Bytes;
@@ -2617,7 +2617,7 @@ namespace OfficeIMO.Tests {
             shape.Angle = angle;
 
             return page.ToImage(new VisioImageExportOptions {
-                TargetDpi = 100,
+                Scale = 100D / 96D,
                 BackgroundColor = OfficeColor.White,
                 Supersampling = 1
             }).Bytes;
@@ -2637,7 +2637,7 @@ namespace OfficeIMO.Tests {
             shape.SetUserCell("OfficeIMO.StencilId", stencilId, "STR");
 
             return page.ToImage(new VisioImageExportOptions {
-                TargetDpi = 100,
+                Scale = 100D / 96D,
                 BackgroundColor = OfficeColor.White,
                 Supersampling = 1
             }).Bytes;

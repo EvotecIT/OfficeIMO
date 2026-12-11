@@ -30,8 +30,8 @@ public sealed partial class HtmlRenderingTests {
         HtmlRenderResult raw = HtmlRenderEngine.Execute(source, HtmlRenderRequest.Create(
             HtmlRenderIntentProfile.PrintPaged, HtmlRenderEncoder.Png, options));
         raw.Document.ThrowIfLoss();
-        Assert.Equal(raw.ToImages()[0].Bytes, reopened.Pages[0].ToImage(OfficeImageExportFormat.Png,
-            new PdfCore.PdfImageExportOptions { Scale = 96D / 72D, BackgroundColor = OfficeColor.White }).Bytes);
+        Assert.Equal(raw.ToImages()[0].Bytes, reopened.Pages[0].ToImage(
+            new PdfCore.PdfImageExportOptions { Format = OfficeImageExportFormat.Png, BackgroundColor = OfficeColor.White }).Bytes);
     }
     [Fact]
     public void HtmlDefaultFont_ResolvedBidiBudgetExhaustionKeepsDiagnosedStaticText() {

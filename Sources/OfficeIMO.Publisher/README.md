@@ -257,7 +257,10 @@ var body = newsletter.AddTextFrame(firstPage.Id, OfficeLength.Points(36), Office
 var secondPage = newsletter.AddPage(header.Id);
 newsletter.AddLinkedTextFrame(body.Id, secondPage.Id, OfficeLength.Points(36), OfficeLength.Points(84),
     OfficeLength.Points(720), OfficeLength.Points(420));
-File.WriteAllText("newsletter-page.svg", newsletter.ToSvg());
+File.WriteAllBytes("newsletter-page.svg", newsletter.ToImages(new PublisherImageExportOptions {
+    Format = OfficeImageExportFormat.Svg,
+    PageSelector = OfficePageSelector.Parse("1")
+})[0].Bytes);
 ```
 
 `Create` takes physical widths and heights as `OfficeLength`, or a
@@ -354,6 +357,7 @@ exactly once; master objects remain on their master page.
 ```csharp
 using System.Linq;
 using OfficeIMO;
+using OfficeIMO.Drawing;
 using OfficeIMO.Publisher;
 
 using var publication = PublisherDocument.Load("flyer.pub");
@@ -361,7 +365,10 @@ var page = publication.Pages[0];
 publication.SetPageObjectOrder(page.Id, page.ObjectIds.Reverse().ToArray());
 
 var report = publication.Save("flyer-reordered.pub", new PublisherSaveOptions { AllowLoss = true });
-File.WriteAllText("flyer-reordered.svg", publication.ToSvg());
+File.WriteAllBytes("flyer-reordered.svg", publication.ToImages(new PublisherImageExportOptions {
+    Format = OfficeImageExportFormat.Svg,
+    PageSelector = OfficePageSelector.Parse("1")
+})[0].Bytes);
 ```
 
 The edit retains identifiers, stories, links, assets and old page snapshots.
@@ -381,6 +388,7 @@ remain outside this profile. The save report includes
 For a publication with an ordinary, resolved, untransformed top-level text frame:
 
 ```csharp
+using OfficeIMO;
 using OfficeIMO.Drawing;
 using OfficeIMO.Publisher;
 
@@ -394,7 +402,10 @@ publication.ReplaceStoryParagraphs(frame.StoryId, new[] {
     })
 });
 publication.SetTextFrameBounds(frame.Id, OfficeLength.Points(72), OfficeLength.Points(72), OfficeLength.Points(360), OfficeLength.Points(108));
-File.WriteAllText("edited.svg", publication.ToSvg());
+File.WriteAllBytes("edited.svg", publication.ToImages(new PublisherImageExportOptions {
+    Format = OfficeImageExportFormat.Svg,
+    PageSelector = OfficePageSelector.Parse("1")
+})[0].Bytes);
 ```
 
 `OfficeRichTextRun.WithLanguageId(1033)` tags a run as English (United States);
@@ -429,7 +440,10 @@ var fonts = new OfficeFontFaceCollection()
     .Add("Arial", File.ReadAllBytes("assets/Arial.ttf"));
 var withFonts = PublisherDocument.Load("newsletter.pub",
     new PublisherLoadOptions { Fonts = fonts });
-File.WriteAllText("newsletter.svg", withFonts.ToSvg());
+File.WriteAllBytes("newsletter.svg", withFonts.ToImages(new PublisherImageExportOptions {
+    Format = OfficeImageExportFormat.Svg,
+    PageSelector = OfficePageSelector.Parse("1")
+})[0].Bytes);
 ```
 
 Publisher paragraphs separate font content height from line advance and baseline;
@@ -506,7 +520,10 @@ continued.SetTextFrameBounds(start.Id, 54, 108, 228, 120);
 var continuation = continued.AddLinkedTextFrame(
     start.Id, continued.Pages[1].Id, 54, 72, 468, 600);
 Console.WriteLine($"Frame {continuation.Id}, range {continuation.TextStart}+{continuation.TextLength}");
-File.WriteAllText("continued-page.svg", continued.ToSvg(1));
+File.WriteAllBytes("continued-page.svg", continued.ToImages(new PublisherImageExportOptions {
+    Format = OfficeImageExportFormat.Svg,
+    PageSelector = OfficePageSelector.Parse("2")
+})[0].Bytes);
 ```
 
 The operation recalculates chain links, assigned text ranges and overflow.
@@ -529,7 +546,10 @@ publication.ReplacePictureImage(picture.Id, File.ReadAllBytes("replacement.png")
 publication.SetPictureBounds(picture.Id, OfficeLength.Points(72), OfficeLength.Points(216), OfficeLength.Points(144), OfficeLength.Points(96));
 publication.SetPictureCrop(picture.Id,
     OfficeImageSourceCrop.FromStrictFractions(0.25, 0.125, 0.0625, 0.1875));
-File.WriteAllText("picture-edited.svg", publication.ToSvg());
+File.WriteAllBytes("picture-edited.svg", publication.ToImages(new PublisherImageExportOptions {
+    Format = OfficeImageExportFormat.Svg,
+    PageSelector = OfficePageSelector.Parse("1")
+})[0].Bytes);
 ```
 
 `SetPictureCrop` uses normalized source-edge fractions in left/top/right/bottom
@@ -569,7 +589,10 @@ publication.SetShapePaint(shape.Id, OfficeColor.FromRgb(32, 120, 180),
 var ellipse = OfficeShape.Ellipse(72, 48);
 ellipse.FillColor = OfficeColor.FromRgb(240, 180, 40);
 var added = publication.AddShape(publication.Pages[0].Id, ellipse, OfficeLength.Points(300), OfficeLength.Points(300));
-File.WriteAllText("shapes-edited.svg", publication.ToSvg());
+File.WriteAllBytes("shapes-edited.svg", publication.ToImages(new PublisherImageExportOptions {
+    Format = OfficeImageExportFormat.Svg,
+    PageSelector = OfficePageSelector.Parse("1")
+})[0].Bytes);
 ```
 
 Bounds and solid-paint edits support visible, resolved, untransformed top-level
@@ -682,7 +705,10 @@ publication.ReplaceTableCellParagraphs(addedTable.Id, 0, 0, new[] {
 publication.SetTableCellFillColor(addedTable.Id, 0, 0, OfficeColor.FromRgb(192, 224, 192));
 publication.SetTableBorderStyle(addedTable.Id, 0, 0, 0, addedTable.ColumnCount,
     new OfficeBorderSide(OfficeColor.Black, 1));
-File.WriteAllText("table-edited.svg", publication.ToSvg());
+File.WriteAllBytes("table-edited.svg", publication.ToImages(new PublisherImageExportOptions {
+    Format = OfficeImageExportFormat.Svg,
+    PageSelector = OfficePageSelector.Parse("1")
+})[0].Bytes);
 ```
 
 Cell coordinates are zero-based anchors. A merged cell is edited through its
@@ -880,17 +906,21 @@ recovery; changing the separate page drawing does not update the table model.
 ## Export a page as SVG
 
 ```csharp
-string svg = publication.ToSvg(0, null, out OfficeConversionReport report);
-File.WriteAllText("page-1.svg", svg);
+OfficeImageExportResult page = publication.ToImages(new PublisherImageExportOptions {
+    Format = OfficeImageExportFormat.Svg,
+    PageSelector = OfficePageSelector.Parse("1"),
+    SvgSizeUnit = OfficeSvgSizeUnit.Point
+})[0];
+File.WriteAllBytes("page-1.svg", page.Bytes);
 
-foreach (var diagnostic in report.Diagnostics)
-    Console.WriteLine($"{diagnostic.LossKind}: {diagnostic.Message}");
+foreach (var diagnostic in page.Diagnostics)
+    Console.WriteLine($"{diagnostic.Code}: {diagnostic.Message}");
 ```
 
-The report combines source recovery with image-rendering diagnostics.
-`ToSvg()` returns markup directly. `PublisherSvgOptions` controls output scale,
-dimension units, an optional image codec, and resource-ID prefixes for inline
-composition. Default dimensions are physical points.
+The diagnostics combine source recovery with image-rendering findings.
+`PublisherImageExportOptions` controls output scale, `SvgSizeUnit`, an optional
+image codec, and `SvgResourceIdPrefix` for inline composition. SVG roots are
+sized in pixels by default; `OfficeSvgSizeUnit.Point` writes physical points.
 
 Reference [OfficeIMO.Publisher.Pdf](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Publisher.Pdf/README.md) for
 multi-page PDF conversion.

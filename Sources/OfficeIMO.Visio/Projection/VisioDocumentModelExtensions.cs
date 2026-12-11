@@ -229,12 +229,12 @@ public static class VisioDocumentModelExtensions {
         for (int pageIndex = 0; pageIndex < pages.Count; pageIndex++) {
             cancellationToken.ThrowIfCancellationRequested();
             if (options.IncludeSvgPreviewAssets) {
-                OfficeImageExportResult result = VisioSvgExportExtensions.CreateResult(pages[pageIndex], options.SvgOptions, cancellationToken);
+                OfficeImageExportResult result = RenderPreview(pages[pageIndex], options, OfficeImageExportFormat.Svg, cancellationToken);
                 AddPreviewDiagnostics(result, sourceName, pageIndex, "preview-svg", diagnostics);
                 yield return BuildPreviewAsset(sourceName, pageIndex, "preview-svg", "image/svg+xml", ".svg", result.Bytes);
             }
             if (options.IncludePngPreviewAssets) {
-                OfficeImageExportResult result = VisioPngExportExtensions.CreateResult(pages[pageIndex], options.PngOptions, cancellationToken);
+                OfficeImageExportResult result = RenderPreview(pages[pageIndex], options, OfficeImageExportFormat.Png, cancellationToken);
                 AddPreviewDiagnostics(result, sourceName, pageIndex, "preview-png", diagnostics);
                 yield return BuildPreviewAsset(
                     sourceName,
@@ -245,6 +245,13 @@ public static class VisioDocumentModelExtensions {
                     result.Bytes);
             }
         }
+    }
+
+    private static OfficeImageExportResult RenderPreview(VisioPage page, VisioDocumentProjectionOptions options,
+        OfficeImageExportFormat format, CancellationToken cancellationToken) {
+        VisioImageExportOptions preview = options.PreviewImageOptions.Clone();
+        preview.Format = format;
+        return page.ToImage(preview, cancellationToken);
     }
 
     private static void AddPreviewDiagnostics(

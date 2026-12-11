@@ -15,7 +15,7 @@ public sealed partial class VisioRichTextBulletTests {
         byte[] before = document.ToLegacyXmlResult().Value;
         var page = document.Pages[0];
         var shape = page.Shapes.Single(s => s.Id == "32");
-        var label = XDocument.Parse(page.ToSvg()).Descendants(Svg + "g")
+        var label = XDocument.Parse(page.ToSvgText()).Descendants(Svg + "g")
             .Single(t => (string?)t.Attribute("data-visio-shape-id") == "32");
         var text = label.Descendants(Svg + "text").Where(t => !string.IsNullOrWhiteSpace(t.Value)).ToArray();
         Assert.Equal(new[] { "•", "Raw", "•", "Mangle", "•", "Nat" }, text.Select(t => t.Value));

@@ -4,7 +4,7 @@ This guide covers the `OfficeIMO.Html` API beyond the [package README](../Source
 
 ## What the package owns
 
-For selected image batches, set `HtmlRenderOptions.PageSelection = new[] { 3, 1, 3 }`. The selection uses one-based positions within the retained surfaces, preserves caller order and repeats, and applies image-count limits to the selected outputs. Image results keep the original page names. HTML layout, PDF output, archives and single-image exports keep their existing page-selection behavior.
+For selected image batches, set `HtmlRenderOptions.PageSelector = OfficePageSelector.Parse("3,1,3")`. The selection uses one-based positions within the retained surfaces, preserves caller order and repeats, and applies image-count limits to the selected outputs. Image results keep the original page names. HTML layout, PDF output, archives and single-image exports keep their existing page-selection behavior.
 
 It owns the reusable parts that should behave consistently across HTML-to-Markdown, HTML-to-Office, image, and PDF workflows:
 
@@ -434,7 +434,7 @@ fixed page canvases, so it may split elements. `PrintPaged` applies print CSS an
 normal fragmentation. Separate pages, one selected page, a range, and stitched
 output are available now. `SourcePlacements` records every source page or slice
 and its output offset in a stitched surface. Projection is cancellable and bounded
-by `MaxProjectedVisuals`, `MaxPageCount`, `MaxSurfaceWidth`, and
+by `MaxProjectedVisuals`, `MaxPages`, `MaxSurfaceWidth`, and
 `MaxSurfaceHeight`.
 
 `HtmlRenderResult.OutputSurfaces` exposes immutable executable surface views for
@@ -459,15 +459,16 @@ unsupported boundary. Inspect `HtmlRenderProfileContracts.All`
 or `officeimo html capabilities --format json` for current qualification and encoder
 availability.
 
-Set `FidelityPolicy` when diagnosed fallback is not acceptable. The renderer collects the complete report, then rejects any warning, error, approximation, omission, or failure instead of returning a silently simplified scene.
+Set `LossPolicy = OfficeLossPolicy.Fail` when diagnosed fallback is not acceptable. The renderer collects the complete report, then rejects any warning, error, approximation, omission, or failure instead of returning a silently simplified scene.
 
 ```csharp
 var strict = new HtmlRenderOptions {
     ViewportWidth = 720,
-    FidelityPolicy = HtmlRenderFidelityPolicy.FailOnLoss
+    Format = OfficeImageExportFormat.Png,
+    LossPolicy = OfficeLossPolicy.Fail
 };
 
-OfficeImageExportResult image = source.ToImage(OfficeImageExportFormat.Png, strict);
+OfficeImageExportResult image = source.ToImage(strict);
 ```
 
 The static contract includes normal-flow, flex, grid with column and row subgrid, deterministic stacking, positioned `clip` rectangles, basic-shape `clip-path`, paged fragmentation, named pages, running strings and elements, SVG, tagged-PDF semantics, and CSS-controlled PDF bookmarks. Browser-only execution such as JavaScript, animation timelines, live scroll state, and interactive layout is not attempted. Unsupported values that reach the declared feature handlers produce stable diagnostics; selectors outside the bounded selector subset simply do not match. Inspect `HtmlRenderCapabilityCatalog.All`, `HtmlRenderProfileContracts.All`, or the generated support matrix for the exact declared subset.
@@ -477,7 +478,7 @@ change share one transition. A plain `page` break retains an accompanying `left`
 `right` requirement; when both sides specify a page side, the following child's
 side takes precedence. The destination keeps its page name, including across a
 column-flex gap. An empty page needed to reach the requested side counts toward
-`MaxPageCount`.
+`MaxPages`.
 
 In supported paged flows, an explicit page break or effective named-page change
 ends adjoining sibling-margin collapse. The incoming block retains its top margin,
@@ -710,8 +711,8 @@ replacement text owns its painted content once, so independent PDF text extracti
 does not repeat the visible glyphs alongside their replacement. Page image exports
 retain the same scene geometry and page count; font rasterization can differ between
 viewers.
-`OfficeImageExportOptions.MaximumRasterPixels` limits HTML raster export,
-including intermediate effect surfaces. `HtmlPdfExportOptions.MaximumRasterPixels`
+`OfficeImageExportOptions.MaxRasterPixels` limits HTML raster export,
+including intermediate effect surfaces. `HtmlPdfExportOptions.MaxRasterPixels`
 also applies to managed raster fallback during PDF conversion. Encoded-byte
 limits remain separate.
 
@@ -857,7 +858,7 @@ The untrusted profile is the default. It rejects local-file navigation, does not
 
 Renderer diagnostics carry `OfficeConversionLossKind` independently of severity.
 Unsupported transforms and failed image resources remain loss-bearing even when
-reported at informational severity. Both `FidelityPolicy.ThrowIfLoss` and image
+reported at informational severity. Both `LossPolicy = OfficeLossPolicy.Fail` and image
 export `Policy.ThrowIfLoss` reject these cases. Harmless informational diagnostics
 remain accepted.
 

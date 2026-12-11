@@ -26,7 +26,7 @@ public sealed class VisioImageExportTextShapingTests {
             ManagedTextShapingTestAssets.FamilyName,
             ManagedTextShapingTestAssets.CreateFont('A'));
 
-        OfficeImageExportResult result = page.ToImage(OfficeImageExportFormat.Png, options);
+        OfficeImageExportResult result = page.ToImage(options.WithFormat(OfficeImageExportFormat.Png));
 
         Assert.Equal(OfficeImageExportFormat.Png, result.Format);
         Assert.Contains(provider.Requests, request =>
@@ -45,7 +45,7 @@ public sealed class VisioImageExportTextShapingTests {
         };
         var provider = new ManagedTextShapingTestAssets.RecordingProvider();
         var options = new VisioImageExportOptions {
-            TargetDpi = 48D,
+            Scale = 0.5D,
             Supersampling = 1,
             TextShapingProvider = provider,
             TextShapingLanguage = "ar-SA"

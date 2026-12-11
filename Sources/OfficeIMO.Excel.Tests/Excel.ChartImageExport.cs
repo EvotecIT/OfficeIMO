@@ -24,10 +24,10 @@ public sealed class ExcelChartImageExportTests {
         byte[] fontBytes = File.ReadAllBytes(fontPath);
 
         string Svg(bool paths) {
-            var options = new ExcelImageExportOptions { ShowGridlines = false, SvgTextAsPaths = paths };
+            var options = new ExcelImageExportOptions { Gridlines = null, SvgTextAsPaths = paths };
             options.Fonts.Add("OfficeIMO Path Font", fontBytes);
             options.Fonts.Add("OfficeIMO Path Font", fontBytes, OfficeFontStyle.Bold);
-            return Encoding.UTF8.GetString(sheet.Range("A1:F12").ToImage(OfficeImageExportFormat.Svg, options).Bytes);
+            return Encoding.UTF8.GetString(sheet.Range("A1:F12").ToImage(options.WithFormat(OfficeImageExportFormat.Svg)).Bytes);
         }
 
         Assert.Contains(">Quarterly<", Svg(paths: false), StringComparison.Ordinal);
@@ -59,7 +59,7 @@ public sealed class ExcelChartImageExportTests {
         Assert.Equal((480, 300), (png.Width, png.Height));
 
         OfficeImageExportResult svg = chart.ToImage(new OfficeChartImageExportOptions {
-            Format = OfficeImageExportFormat.Svg, Width = OfficeLength.Inches(4), Height = OfficeLength.Inches(2.5)
+            Format = OfficeImageExportFormat.Svg, Width = 384, Height = 240
         });
         Assert.Equal(OfficeImageExportFormat.Svg, svg.Format);
         Assert.Equal((384, 240), (svg.Width, svg.Height));

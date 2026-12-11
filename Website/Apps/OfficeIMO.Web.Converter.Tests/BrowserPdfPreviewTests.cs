@@ -25,7 +25,7 @@ public sealed class BrowserPdfPreviewTests {
         Assert.Equal(2, geometry.PageCount);
         Assert.True(geometry.CanExtractContent);
         Assert.Null(geometry.LogicalContent);
-        Assert.Throws<PdfReadLimitException>(() => document.Render.DisplayPage(1));
+        Assert.Throws<PdfReadLimitException>(() => document.Render.Pages(new PdfImageExportOptions { PageSelector = OfficePageSelector.Parse("1") }));
         Assert.ThrowsAny<OperationCanceledException>(() => new BrowserPdfPreview(source, new CancellationToken(true)));
         var preview = new BrowserPdfPreview(source);
         Assert.True(preview.Render(2).Succeeded);

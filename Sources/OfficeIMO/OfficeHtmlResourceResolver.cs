@@ -41,7 +41,7 @@ internal static class OfficeHtmlResourceResolver {
         HtmlUrlPolicy resourcePolicy = CreateResourcePolicy();
 
         long rendererResourceBudget = Math.Max(1L, maximumResourceBytes);
-        var options = renderingOptions?.ClonePdf() ?? new HtmlPdfExportOptions();
+        var options = renderingOptions?.Clone() ?? new HtmlPdfExportOptions();
         options.ResourceUrlPolicy = resourcePolicy;
         options.MaxResourceBytes = Math.Min(options.MaxResourceBytes, rendererResourceBudget);
         options.MaxTotalResourceBytes = Math.Min(options.MaxTotalResourceBytes, rendererResourceBudget);

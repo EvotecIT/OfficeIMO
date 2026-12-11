@@ -67,11 +67,10 @@ public sealed partial class PdfRendererFidelityTests {
         Assert.Equal(2, content.Split(new[] { "0.153 0.392 0.8 rg" }, StringSplitOptions.None).Length - 1);
         // Exact glyph-edge assertions require a known face, not the host's
         // substitute for the widget's unembedded Helvetica resource.
-        var exportOptions = new PdfImageExportOptions { TargetDpi = 72D };
+        var exportOptions = new PdfImageExportOptions { Scale = 72D / 96D };
         exportOptions.Fonts.Add("Helvetica", System.IO.File.ReadAllBytes(System.IO.Path.Combine(
             RepositoryTestPaths.Find(), "Sources", "OfficeIMO.TestAssets", "Fonts", "OfficeIMOBaselineSans-Regular.ttf")));
-        var image = PdfRendererQualitySupport.Decode(document.Pages[0].ToImage(
-            OfficeIMO.Drawing.OfficeImageExportFormat.Png, exportOptions).Bytes);
+        var image = PdfRendererQualitySupport.Decode(document.Pages[0].ToImage(exportOptions).Bytes);
         // Ascenders leave a clear pixel below the widget's inner clip rather than
         // intersecting its top edge. Check both unselected and selected first rows.
         for (int x = 15; x < 80; x++) {

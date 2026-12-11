@@ -148,13 +148,13 @@ public sealed class VisioDrawingScaleRenderingTests {
         VisioDocument document = VisioDocument.Create();
         VisioPage page = document.AddPage("Plan").Size(OfficeLength.Inches(96), OfficeLength.Inches(48));
         SetScale(page, 0.125);
-        var options = new VisioImageExportOptions { Scale = 0.5, Supersampling = 1, MaximumRasterPixels = 200_000 };
+        var options = new VisioImageExportOptions { Scale = 0.5, Supersampling = 1, MaxRasterPixels = 200_000 };
         foreach (OfficeImageExportFormat format in new[] { OfficeImageExportFormat.Svg, OfficeImageExportFormat.Png }) {
-            OfficeImageExportResult result = page.ToImage(format, options);
+            OfficeImageExportResult result = page.ToImage(options.WithFormat(format));
             Assert.Equal(576, result.Width);
             Assert.Equal(288, result.Height);
             Assert.DoesNotContain(result.Diagnostics, diagnostic => diagnostic.Code == OfficeImageExportDiagnosticCodes.RasterScaleReduced);
-            OfficeImageExportResult bounded = page.ToImage(format, new VisioImageExportOptions { MaximumOutputWidth = 240, Supersampling = 1 });
+            OfficeImageExportResult bounded = page.ToImage(new VisioImageExportOptions { Format = format, MaxOutputWidth = 240, Supersampling = 1 });
             Assert.Equal(240, bounded.Width);
             Assert.Equal(120, bounded.Height);
         }
@@ -222,11 +222,11 @@ public sealed class VisioDrawingScaleRenderingTests {
         yield return VisioDocument.LoadLegacyXml(new MemoryStream(document.ToLegacyXmlResult().Value)).Value;
     }
 
-    private static XDocument RenderSvg(VisioPage page, bool overlap = true) => XDocument.Parse(page.ToSvg(new VisioSvgSaveOptions {
-        PixelsPerInch = Density, ResolveConnectorLabelOverlaps = overlap
+    private static XDocument RenderSvg(VisioPage page, bool overlap = true) => XDocument.Parse(page.ToSvgText(new VisioImageExportOptions {
+        Scale = Density / 96D, ResolveConnectorLabelOverlaps = overlap
     }));
     private static VisioImageExportOptions PngOptions(bool overlap = true) => new() {
-        TargetDpi = Density, Supersampling = 1, ResolveConnectorLabelOverlaps = overlap
+        Scale = Density / 96D, Supersampling = 1, ResolveConnectorLabelOverlaps = overlap
     };
     private static OfficeRasterImage RenderPng(VisioPage page) => VisualBaselineTestSupport.DecodePng(page.ToImage(PngOptions()).Bytes, "Drawing-scale PNG did not decode.");
     private static double Read(XElement element, string name) => Parse(element.Attribute(name)!.Value);

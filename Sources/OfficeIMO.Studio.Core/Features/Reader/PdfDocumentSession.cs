@@ -205,35 +205,27 @@ internal sealed class PdfDocumentSession {
                 $"At this scale the page needs {pixels:N0} pixels; pages render at up to {StudioPdfSecurityPolicy.MaximumRasterPixels:N0}.");
         }
 
-        var options = new PdfPageRenderOptions {
+        // Studio scales are pixels per point; the image export scale is relative to 96 DPI.
+        var options = new PdfImageExportOptions {
             Format = global::OfficeIMO.Drawing.OfficeImageExportFormat.Png,
-            Scale = scale,
-            MaxPages = 1,
+            Scale = scale * 72D / 96D,
+            PageSelector = global::OfficeIMO.OfficePageSelector.Parse(pageNumber.ToString(CultureInfo.InvariantCulture)),
+            MaxOutputs = 1,
             // One page: its failure, such as a read or pixel limit, reaches the host as the typed exception.
             ContinueOnError = false,
-            MaxPixelsPerPage = StudioPdfSecurityPolicy.MaximumRenderWorkingPixels,
+            MaxRasterPixels = StudioPdfSecurityPolicy.MaximumRenderWorkingPixels,
+            RasterOverflowBehavior = global::OfficeIMO.Drawing.OfficeRasterOverflowBehavior.Throw,
             RenderTimeout = StudioPdfSecurityPolicy.RenderTimeout,
-            MaxTotalOutputBytes = StudioPdfSecurityPolicy.MaximumRasterOutputBytes,
+            MaxOutputBytes = StudioPdfSecurityPolicy.MaximumRasterOutputBytes,
             MaxOutputBytesPerPage = StudioPdfSecurityPolicy.MaximumRasterOutputBytes
         };
 
-        PdfPageRenderResult result;
-        if (!ViewInfo.CanExtractContent) {
-            result = await Task.Run(() => _document.Render.DisplayPage(pageNumber,
-                new PdfPageDisplayOptions {
-                    Scale = scale,
-                    MaximumPixels = StudioPdfSecurityPolicy.MaximumRenderWorkingPixels,
-                    MaximumOutputBytes = options.MaxOutputBytesPerPage,
-                    Timeout = StudioPdfSecurityPolicy.RenderTimeout
-                }, cancellationToken),
-                cancellationToken).ConfigureAwait(false);
-        } else {
-            IReadOnlyList<PdfPageRenderResult> results = await Task.Run(
-                () => _document.Render.Pages(pageNumber.ToString(CultureInfo.InvariantCulture), options, cancellationToken),
-                cancellationToken).ConfigureAwait(false);
-            result = results.Count == 1 ? results[0]
-                : throw new InvalidOperationException("The PDF renderer did not return the requested page.");
-        }
+        // Raster output exposes only pixels, so pages of documents that restrict content copying render too.
+        IReadOnlyList<PdfPageRenderResult> results = await Task.Run(
+            () => _document.Render.Pages(options, cancellationToken),
+            cancellationToken).ConfigureAwait(false);
+        PdfPageRenderResult result = results.Count == 1 ? results[0]
+            : throw new InvalidOperationException("The PDF renderer did not return the requested page.");
 
         byte[]? bytes = result.Bytes;
         if (!result.Succeeded || bytes is null) {

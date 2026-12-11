@@ -38,20 +38,20 @@ namespace OfficeIMO.Excel {
                 throw new ArgumentException("Range must be a valid A1 range.", nameof(range));
             }
 
-            if (options.MaximumRenderedCells <= 0) {
+            if (options.MaxRenderedCells <= 0) {
                 throw new ArgumentOutOfRangeException(
                     nameof(options),
-                    options.MaximumRenderedCells,
-                    "MaximumRenderedCells must be greater than zero.");
+                    options.MaxRenderedCells,
+                    "MaxRenderedCells must be greater than zero.");
             }
-            sourceImageBudget ??= new ExcelSourceImageBudget(options.MaximumTotalSourceImageBytes);
+            sourceImageBudget ??= new ExcelSourceImageBudget(options.MaxTotalSourceImageBytes);
 
             long rowCount = (long)lastRow - firstRow + 1L;
             long columnCount = (long)lastColumn - firstColumn + 1L;
-            if (rowCount <= 0L || columnCount <= 0L || rowCount > options.MaximumRenderedCells / columnCount) {
+            if (rowCount <= 0L || columnCount <= 0L || rowCount > options.MaxRenderedCells / columnCount) {
                 throw new InvalidOperationException(
                     "The requested Excel visual range exceeds the configured limit of " +
-                    options.MaximumRenderedCells.ToString(CultureInfo.InvariantCulture) +
+                    options.MaxRenderedCells.ToString(CultureInfo.InvariantCulture) +
                     " rendered cells.");
             }
 
@@ -72,7 +72,7 @@ namespace OfficeIMO.Excel {
             for (int column = firstColumn; column <= lastColumn; column++) {
                 cancellationToken.ThrowIfCancellationRequested();
                 ExcelColumnInfo? definition = columnDefinitions.FirstOrDefault(item => column >= item.StartIndex && column <= item.EndIndex);
-                if (definition?.Hidden == true && !options.IncludeHidden) {
+                if (definition?.Hidden == true && !options.IncludesHidden(ExcelHiddenContent.RowsAndColumns)) {
                     continue;
                 }
 
@@ -86,7 +86,7 @@ namespace OfficeIMO.Excel {
             for (int row = firstRow; row <= lastRow; row++) {
                 cancellationToken.ThrowIfCancellationRequested();
                 rowDefinitions.TryGetValue(row, out ExcelRowInfo? definition);
-                if (IsHiddenRow(row, rowDefinitions, defaultRowsHidden) && !options.IncludeHidden) {
+                if (IsHiddenRow(row, rowDefinitions, defaultRowsHidden) && !options.IncludesHidden(ExcelHiddenContent.RowsAndColumns)) {
                     continue;
                 }
 
@@ -95,7 +95,7 @@ namespace OfficeIMO.Excel {
                 y += height;
             }
 
-            if (!options.IncludeHidden) {
+            if (!options.IncludesHidden(ExcelHiddenContent.RowsAndColumns)) {
                 ReportHiddenRowColumnOmissions(
                     sheet,
                     range,
@@ -122,8 +122,8 @@ namespace OfficeIMO.Excel {
             var mergeOrigins = new Dictionary<string, (double Width, double Height)>(StringComparer.Ordinal);
             var fullMergeGeometry = new HashSet<string>(StringComparer.Ordinal);
             var boundedMergeGeometry = new HashSet<string>(StringComparer.Ordinal);
-            long remainingVisibleMergeCellWork = options.MaximumRenderedCells;
-            long remainingFullMergeCellWork = options.MaximumRenderedCells;
+            long remainingVisibleMergeCellWork = options.MaxRenderedCells;
+            long remainingFullMergeCellWork = options.MaxRenderedCells;
             foreach (ExcelMergedRangeInfo merge in merges) {
                 cancellationToken.ThrowIfCancellationRequested();
                 int visibleStartRow = Math.Max(firstRow, merge.StartRow);
@@ -237,7 +237,7 @@ namespace OfficeIMO.Excel {
             cancellationToken.ThrowIfCancellationRequested();
             AddIntersectingMergeOriginCells(geometry, sheet, options, firstRow, firstColumn, lastRow, lastColumn, merges, boundedMergeGeometry, fullMergeGeometry, rowDefinitions, defaultRowsHidden, columnDefinitions, columnsByIndex, rowsByIndex, hyperlinkMap, cells, readStyle);
 
-            ExcelConditionalVisualState conditionalVisuals = options.IncludeConditionalFormatting
+            ExcelConditionalVisualState conditionalVisuals = options.Includes(ExcelImageExportContent.ConditionalFormatting)
                 ? ExcelConditionalVisualEvaluator.Evaluate(sheet, cells, range, options.ConditionalFormattingDate ?? DateTime.Today, diagnostics)
                 : ExcelConditionalVisualState.Empty;
             cancellationToken.ThrowIfCancellationRequested();
@@ -461,7 +461,7 @@ namespace OfficeIMO.Excel {
             IReadOnlyDictionary<int, ExcelVisualRow> rowsByIndex,
             List<OfficeImageExportDiagnostic> diagnostics) {
             var drawingObjects = new List<ExcelVisualDrawingObject>();
-            if (!options.IncludeDrawingObjects) {
+            if (!options.Includes(ExcelImageExportContent.DrawingObjects)) {
                 return drawingObjects;
             }
 
@@ -471,7 +471,7 @@ namespace OfficeIMO.Excel {
                     continue;
                 }
 
-                if (!options.IncludeHidden && IsHiddenAnchorInRange(drawing.Row, drawing.Column, firstRow, firstColumn, lastRow, lastColumn, rowDefinitions, defaultRowsHidden, columnDefinitions)) {
+                if (!options.IncludesHidden(ExcelHiddenContent.RowsAndColumns) && IsHiddenAnchorInRange(drawing.Row, drawing.Column, firstRow, firstColumn, lastRow, lastColumn, rowDefinitions, defaultRowsHidden, columnDefinitions)) {
                     diagnostics.Add(ExcelImageExportDiagnosticClassifier.Create(
                         OfficeImageExportDiagnosticSeverity.Warning,
                         ExcelImageExportDiagnosticCodes.DrawingShapeAnchorHidden,
@@ -589,13 +589,13 @@ namespace OfficeIMO.Excel {
             IReadOnlyDictionary<int, ExcelVisualRow> rowsByIndex,
             List<OfficeImageExportDiagnostic> diagnostics) {
             var images = new List<ExcelVisualImage>();
-            if (!options.IncludeImages) {
+            if (!options.Includes(ExcelImageExportContent.Images)) {
                 return images;
             }
 
             foreach (ExcelImage image in sheet.Images) {
                 bool absoluteAnchor = image.TryGetAbsoluteAnchorBounds(out OfficeLength absoluteX, out OfficeLength absoluteY, out OfficeLength absoluteWidth, out OfficeLength absoluteHeight);
-                if (!absoluteAnchor && !options.IncludeHidden && IsHiddenAnchorInRange(image.RowIndex, image.ColumnIndex, firstRow, firstColumn, lastRow, lastColumn, rowDefinitions, defaultRowsHidden, columnDefinitions)) {
+                if (!absoluteAnchor && !options.IncludesHidden(ExcelHiddenContent.RowsAndColumns) && IsHiddenAnchorInRange(image.RowIndex, image.ColumnIndex, firstRow, firstColumn, lastRow, lastColumn, rowDefinitions, defaultRowsHidden, columnDefinitions)) {
                     diagnostics.Add(ExcelImageExportDiagnosticClassifier.Create(
                         OfficeImageExportDiagnosticSeverity.Warning,
                         ExcelImageExportDiagnosticCodes.ImageAnchorHidden,
@@ -762,7 +762,7 @@ namespace OfficeIMO.Excel {
             IReadOnlyDictionary<int, ExcelVisualRow> rowsByIndex,
             List<OfficeImageExportDiagnostic> diagnostics) {
             var charts = new List<ExcelVisualChart>();
-            if (!options.IncludeCharts) {
+            if (!options.Includes(ExcelImageExportContent.Charts)) {
                 return charts;
             }
 
@@ -782,7 +782,7 @@ namespace OfficeIMO.Excel {
                 }
 
                 bool absoluteAnchor = chart.TryGetAbsoluteAnchorBounds(out int absoluteX, out int absoluteY, out int absoluteWidth, out int absoluteHeight);
-                if (!absoluteAnchor && !options.IncludeHidden && IsHiddenAnchorInRange(chartSnapshot.RowIndex, chartSnapshot.ColumnIndex, firstRow, firstColumn, lastRow, lastColumn, rowDefinitions, defaultRowsHidden, columnDefinitions)) {
+                if (!absoluteAnchor && !options.IncludesHidden(ExcelHiddenContent.RowsAndColumns) && IsHiddenAnchorInRange(chartSnapshot.RowIndex, chartSnapshot.ColumnIndex, firstRow, firstColumn, lastRow, lastColumn, rowDefinitions, defaultRowsHidden, columnDefinitions)) {
                     diagnostics.Add(ExcelImageExportDiagnosticClassifier.Create(
                         OfficeImageExportDiagnosticSeverity.Warning,
                         ExcelImageExportDiagnosticCodes.ChartAnchorHidden,
@@ -905,7 +905,7 @@ namespace OfficeIMO.Excel {
                 string source = sheet.Name + "!" + sourceCell;
                 if (TryCreateCommentIndicator(sheet.Name, sourceCell, threaded: false, columnsByIndex, rowsByIndex, out ExcelVisualCommentIndicator indicator)) {
                     indicators[sourceCell] = indicator;
-                    if (options.ShowCommentBodies && TryCreateCommentBody(
+                    if (options.Includes(ExcelImageExportContent.CommentBodies) && TryCreateCommentBody(
                         indicator,
                         snapshotWidth,
                         snapshotHeight,
@@ -920,10 +920,10 @@ namespace OfficeIMO.Excel {
 
                 diagnostics.Add(ExcelImageExportDiagnosticClassifier.Create(
                     OfficeImageExportDiagnosticSeverity.Warning,
-                    options.ShowCommentBodies
+                    options.Includes(ExcelImageExportContent.CommentBodies)
                         ? ExcelImageExportDiagnosticCodes.CellCommentBodyApproximation
                         : ExcelImageExportDiagnosticCodes.CellCommentUnsupported,
-                    options.ShowCommentBodies
+                    options.Includes(ExcelImageExportContent.CommentBodies)
                         ? "Excel cell comment/note body is rendered as a dependency-free callout approximation, not an Excel-exact popover."
                         : "Excel cell comment/note body is not rendered by the dependency-free image exporter yet; only the cell indicator is rendered.",
                     source));
@@ -944,7 +944,7 @@ namespace OfficeIMO.Excel {
                     : replies.Count.ToString(CultureInfo.InvariantCulture) + " Excel threaded comment bodies are not rendered by the dependency-free image exporter yet; only the cell indicator is rendered.";
                 if (TryCreateCommentIndicator(sheet.Name, sourceCell, threaded: true, columnsByIndex, rowsByIndex, out ExcelVisualCommentIndicator indicator)) {
                     indicators[sourceCell] = indicator;
-                    if (options.ShowCommentBodies && TryCreateCommentBody(
+                    if (options.Includes(ExcelImageExportContent.CommentBodies) && TryCreateCommentBody(
                         indicator,
                         snapshotWidth,
                         snapshotHeight,
@@ -959,10 +959,10 @@ namespace OfficeIMO.Excel {
 
                 diagnostics.Add(ExcelImageExportDiagnosticClassifier.Create(
                     OfficeImageExportDiagnosticSeverity.Warning,
-                    options.ShowCommentBodies
+                    options.Includes(ExcelImageExportContent.CommentBodies)
                         ? ExcelImageExportDiagnosticCodes.ThreadedCommentBodyApproximation
                         : ExcelImageExportDiagnosticCodes.ThreadedCommentUnsupported,
-                    options.ShowCommentBodies
+                    options.Includes(ExcelImageExportContent.CommentBodies)
                         ? "Excel threaded comment body is rendered as a dependency-free callout approximation, not an Excel-exact popover."
                         : unsupportedMessage,
                     source));

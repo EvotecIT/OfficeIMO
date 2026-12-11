@@ -19,7 +19,7 @@ namespace OfficeIMO.Tests {
             VisioShape shape = Assert.Single(loaded.Pages[0].Shapes);
 
             Assert.Equal(256, shape.TextStyle!.FontFamily!.Length);
-            string svg = loaded.Pages[0].ToSvg();
+            string svg = loaded.Pages[0].ToSvgText();
             Assert.True(svg.Length < 100_000, $"Expected bounded SVG output but got {svg.Length} characters.");
         }
 
@@ -192,7 +192,7 @@ namespace OfficeIMO.Tests {
             Assert.Equal(VisioTextCapitalization.AllCaps, loaded.TextStyle.Capitalization);
             Assert.Equal(OfficeTextBaseline.Superscript, loaded.TextStyle.Baseline);
 
-            string svg = document.Pages[0].ToSvg();
+            string svg = document.Pages[0].ToSvgText();
             Assert.Contains("text-decoration=\"underline line-through\"", svg, StringComparison.Ordinal);
             Assert.Contains("text-decoration-style=\"double\"", svg, StringComparison.Ordinal);
             Assert.Contains("font-variant=\"small-caps\"", svg, StringComparison.Ordinal);
@@ -208,8 +208,8 @@ namespace OfficeIMO.Tests {
                     Capitalization = VisioTextCapitalization.InitialCaps
                 });
 
-            string svg = document.Pages[0].ToSvg();
-            OfficeImageExportResult png = document.Pages[0].ToImage(OfficeImageExportFormat.Png);
+            string svg = document.Pages[0].ToSvgText();
+            OfficeImageExportResult png = document.Pages[0].ToImage(new VisioImageExportOptions { Format = OfficeImageExportFormat.Png });
 
             Assert.Contains(">IPhone PRO<", svg, StringComparison.Ordinal);
             Assert.DoesNotContain("Iphone Pro", svg, StringComparison.Ordinal);
@@ -229,7 +229,7 @@ namespace OfficeIMO.Tests {
                     TextHeight = 0.6
                 });
 
-            XDocument svg = XDocument.Parse(document.Pages[0].ToSvg());
+            XDocument svg = XDocument.Parse(document.Pages[0].ToSvgText());
             XElement text = Assert.Single(svg.Descendants(), element => element.Name.LocalName == "text" && element.Value == "WWWW");
             double renderedSize = double.Parse(text.Attribute("font-size")!.Value, System.Globalization.CultureInfo.InvariantCulture);
 
@@ -257,7 +257,7 @@ namespace OfficeIMO.Tests {
                     Baseline = OfficeTextBaseline.Superscript
                 });
 
-            OfficeImageExportResult result = Assert.Single(document.ToImages(format));
+            OfficeImageExportResult result = Assert.Single(document.ToImages(new VisioImageExportOptions { Format = format }));
 
             Assert.Equal(format, result.Format);
             Assert.True(result.Bytes.Length > 32);

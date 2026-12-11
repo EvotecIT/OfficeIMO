@@ -601,7 +601,8 @@ public partial class PdfPageImageRendererTests {
             Limits = new PdfReadLimits { MaxType3GlyphInvocationsPerPage = 2 }
         };
 
-        PdfPageRenderResult result = Assert.Single(PdfPageImageRenderer.RenderPages(pdf, readOptions: options));
+        PdfPageRenderResult result = Assert.Single(PdfPageImageRenderer.RenderPages(pdf,
+            new PdfImageExportOptions { ContinueOnError = true }, options));
 
         Assert.DoesNotContain(result.CapabilityDiagnostics, diagnostic => diagnostic.Code == PdfRenderCapabilities.Type3FontSubstitutionId);
     }

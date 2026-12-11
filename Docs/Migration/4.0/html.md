@@ -77,3 +77,9 @@ Other output changes:
 - `<div align="center">` and `align="right"` also align child blocks with a set width, such as tables, as `text-align: -webkit-center` and `-webkit-right` do. Child blocks with their own horizontal margins keep them.
 
 Word output passes `text-align` from `body`, and from a `div` around a list, to the paragraphs and list items inside. RTF and PowerPoint table cells, and RTF paragraphs, resolve `text-align: start` and `end` against right-to-left direction instead of always using left and right.
+
+## HTML render and image options
+
+- `HtmlRenderOptions`: `PageIndex` and `PageSelection` → `PageSelector`; `FidelityPolicy` → `LossPolicy` (`HtmlRenderFidelityPolicy` is removed); `ProjectSerializedShadowRoots` → `SerializedShadowRoots` (`Auto`, `Enabled`, `Disabled`); `MaxPageCount` → `MaxPages`; `MaxColumnCount` → `MaxColumns`. A null `MediaFeatures` or `UrlPolicy` throws. `ViewportHeight = null` still fits the content.
+- `HtmlPdfExportOptions.ClonePdf` → `Clone`; `FailOnLoss` → `LossPolicy`.
+- `HtmlConversionDocument.ToImage(format, options, pageIndex)` → `ToImage(options)` with `Format` and `PageSelector`.

@@ -1,3 +1,4 @@
+using OfficeIMO.Drawing;
 using OfficeIMO.Pdf;
 using Xunit;
 
@@ -37,25 +38,25 @@ public sealed class PdfDocumentViewingTests {
         Assert.False(restricted.InspectGeometryForViewing().CanExtractContent);
         Assert.Equal("Private metadata", authorized.LogicalContent.Metadata.Title);
         Assert.Equal(authorized.Pages[0].Width, view.Pages[0].Width);
-        PdfPageRenderResult raster = restricted.Render.DisplayPage(1);
+        PdfPageRenderResult raster = restricted.Render.Page(1);
         Assert.True(raster.Succeeded); Assert.Equal(global::OfficeIMO.Drawing.OfficeImageExportFormat.Png, raster.Format);
-        Assert.Equal(owner.Render.DisplayPage(1).Bytes, raster.Bytes);
+        Assert.Equal(owner.Render.Page(1).Bytes, raster.Bytes);
         string? capture = Environment.GetEnvironmentVariable("OFFICEIMO_PDF_VIEWING_CAPTURE_DIR");
         if (!string.IsNullOrEmpty(capture)) {
             Directory.CreateDirectory(capture); File.WriteAllBytes(Path.Combine(capture, "view-" + permissions + ".png"), raster.Bytes!);
         }
-        Assert.Equal(owner.Render.Pages("1", new PdfPageRenderOptions { ContinueOnError = false })[0].Bytes, raster.Bytes);
+        Assert.Equal(owner.Render.Pages(new PdfImageExportOptions { PageSelector = OfficePageSelector.Parse("1"), ContinueOnError = false })[0].Bytes, raster.Bytes);
         Assert.Throws<PdfPermissionDeniedException>(() => restricted.Inspect());
         Assert.Throws<PdfPermissionDeniedException>(() => restricted.Read());
         Assert.Throws<PdfPermissionDeniedException>(() => restricted.Render.Drawing(1));
         // Raster rendering is viewing; SVG output carries text and source images, so it stays an extraction.
-        Assert.Equal(raster.Bytes, restricted.Render.Pages("1", new PdfPageRenderOptions { ContinueOnError = false })[0].Bytes);
-        Assert.Throws<PdfPermissionDeniedException>(() => restricted.Render.Pages("1", new PdfPageRenderOptions {
+        Assert.Equal(raster.Bytes, restricted.Render.Pages(new PdfImageExportOptions { PageSelector = OfficePageSelector.Parse("1"), ContinueOnError = false })[0].Bytes);
+        Assert.Throws<PdfPermissionDeniedException>(() => restricted.Render.Pages(new PdfImageExportOptions { PageSelector = OfficePageSelector.Parse("1"),
             ContinueOnError = false, Format = global::OfficeIMO.Drawing.OfficeImageExportFormat.Svg }));
         // A provider-loaded font program is caller code that would receive the page text.
         var callerFonts = new global::OfficeIMO.Drawing.OfficeFontFaceCollection { FontProgramProvider = new CallerFontProgramProvider() };
         callerFonts.Add("Helvetica", File.ReadAllBytes(Path.Combine(RepositoryTestPaths.Find(), "Sources", "OfficeIMO.Drawing.Tests", "TestAssets", "OpenSans-Bold.ttf")));
-        Assert.Throws<PdfPermissionDeniedException>(() => restricted.Render.Pages("1", new PdfPageRenderOptions {
+        Assert.Throws<PdfPermissionDeniedException>(() => restricted.Render.Pages(new PdfImageExportOptions { PageSelector = OfficePageSelector.Parse("1"),
             ContinueOnError = false, Fonts = callerFonts }));
         Assert.False(restricted.PlanMutation(PdfMutationOperation.ExtractPages).CanExecute);
         Assert.False(restricted.PlanMutation(PdfMutationOperation.ChangeEncryption).CanExecute);
@@ -82,9 +83,9 @@ public sealed class PdfDocumentViewingTests {
         for (int index = 0; index < 30; index++) document.Paragraph(paragraph => paragraph.AddText(new string('W', 600)));
         Assert.ThrowsAny<OperationCanceledException>(() => {
             switch (route) {
-                case "display": document.Render.DisplayPage(1, cancellationToken: cancellation.Token); break;
-                case "ranges": document.Render.Pages("1", cancellationToken: cancellation.Token); break;
-                case "selection": document.Render.Pages(PdfPageSelection.Parse("1"), cancellationToken: cancellation.Token); break;
+                case "display": document.Render.Page(1, cancellationToken: cancellation.Token); break;
+                case "ranges": document.Render.Pages(new PdfImageExportOptions { PageSelector = OfficePageSelector.Parse("1") }, cancellationToken: cancellation.Token); break;
+                case "selection": document.Render.Pages(new PdfImageExportOptions { PageSelector = OfficePageSelector.Parse("1") }, cancellationToken: cancellation.Token); break;
                 case "images": document.ToImages(cancellationToken: cancellation.Token); break;
             }
         });
@@ -109,16 +110,16 @@ public sealed class PdfDocumentViewingTests {
     public void ViewingStillRequiresAuthenticationAndHonorsCancellationAndBudgets() {
         byte[] bytes = CreatePdf(PdfStandardPermissions.None);
         Assert.Throws<PdfPasswordRequiredException>(() => PdfDocument.Load(bytes).InspectForViewing());
-        Assert.Throws<PdfInvalidPasswordException>(() => PdfDocument.Load(bytes, new PdfLoadOptions { Password = "wrong" }).Render.DisplayPage(1));
+        Assert.Throws<PdfInvalidPasswordException>(() => PdfDocument.Load(bytes, new PdfLoadOptions { Password = "wrong" }).Render.Page(1));
         var document = PdfDocument.Load(bytes, new PdfLoadOptions { Password = "reader" });
         using var cancellation = new CancellationTokenSource(); cancellation.Cancel();
         Assert.ThrowsAny<OperationCanceledException>(() => document.InspectForViewing(cancellationToken: cancellation.Token));
-        Assert.ThrowsAny<OperationCanceledException>(() => document.Render.DisplayPage(1, cancellationToken: cancellation.Token));
-        Assert.Throws<PdfReadLimitException>(() => document.Render.DisplayPage(1, new PdfPageDisplayOptions { MaximumPixels = 4 }));
-        Assert.Throws<PdfReadLimitException>(() => document.Render.DisplayPage(1, new PdfPageDisplayOptions { MaximumOutputBytes = 8 }));
-        Assert.Throws<ArgumentOutOfRangeException>(() => document.Render.DisplayPage(0));
-        Assert.Throws<ArgumentOutOfRangeException>(() => document.Render.DisplayPage(2));
-        var thumbnail = document.Render.DisplayPage(1, new PdfPageDisplayOptions { MaximumDimension = 80 });
+        Assert.ThrowsAny<OperationCanceledException>(() => document.Render.Page(1, cancellationToken: cancellation.Token));
+        Assert.Throws<OfficeImageExportLimitException>(() => document.Render.Page(1, new PdfImageExportOptions { MaxRasterPixels = 4, RasterOverflowBehavior = OfficeRasterOverflowBehavior.Throw }));
+        Assert.Throws<PdfReadLimitException>(() => document.Render.Page(1, new PdfImageExportOptions { MaxOutputBytesPerPage = 8 }));
+        Assert.Throws<ArgumentOutOfRangeException>(() => document.Render.Page(0));
+        Assert.Throws<ArgumentOutOfRangeException>(() => document.Render.Page(2));
+        var thumbnail = document.Render.Page(1, new PdfImageExportOptions { MaxOutputWidth = 80, MaxOutputHeight = 80 });
         Assert.InRange(Math.Max(thumbnail.Width, thumbnail.Height), 1, 80);
     }
 

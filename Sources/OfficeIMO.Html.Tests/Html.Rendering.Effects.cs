@@ -214,8 +214,8 @@ public sealed partial class HtmlRenderingTests {
 
         HtmlRenderDocument rendered = HtmlRenderTestDriver.Render(HtmlConversionDocument.Parse(html), options);
         OfficeRasterImage raster = OfficeDrawingRasterRenderer.Render(rendered.Pages[0].CreateDrawing());
-        OfficeImageExportResult png = HtmlConversionDocument.Parse(html).ToImage(OfficeImageExportFormat.Png, options);
-        string svg = Encoding.UTF8.GetString(HtmlConversionDocument.Parse(html).ToImage(OfficeImageExportFormat.Svg, options).Bytes);
+        OfficeImageExportResult png = HtmlConversionDocument.Parse(html).ToImage(options.WithFormat(OfficeImageExportFormat.Png));
+        string svg = Encoding.UTF8.GetString(HtmlConversionDocument.Parse(html).ToImage(options.WithFormat(OfficeImageExportFormat.Svg)).Bytes);
         var pdfOptions = new HtmlPdfExportOptions {
             Mode = HtmlRenderMode.Paged,
             PageSize = new OfficePageSize(global::OfficeIMO.OfficeLength.Inches(140D / HtmlRenderOptions.CssPixelsPerInch), global::OfficeIMO.OfficeLength.Inches(40D / HtmlRenderOptions.CssPixelsPerInch)),
@@ -355,7 +355,7 @@ public sealed partial class HtmlRenderingTests {
             ViewportHeight = 50D,
             Margins = HtmlRenderMargins.All(0D),
             BackgroundColor = OfficeColor.Transparent,
-            FidelityPolicy = HtmlRenderFidelityPolicy.AllowDiagnosedLoss
+            LossPolicy = OfficeLossPolicy.Report
         };
 
         HtmlRenderDocument rendered = HtmlRenderTestDriver.Render(html, options);
@@ -386,7 +386,7 @@ public sealed partial class HtmlRenderingTests {
             ViewportWidth = 100D,
             ViewportHeight = 30D,
             Margins = HtmlRenderMargins.All(0D),
-            FidelityPolicy = HtmlRenderFidelityPolicy.AllowDiagnosedLoss
+            LossPolicy = OfficeLossPolicy.Report
         };
 
         HtmlRenderDocument rendered = HtmlRenderTestDriver.Render(html, options);
@@ -412,7 +412,7 @@ public sealed partial class HtmlRenderingTests {
             ViewportHeight = 90D,
             Margins = HtmlRenderMargins.All(0D),
             BackgroundColor = OfficeColor.Transparent,
-            FidelityPolicy = HtmlRenderFidelityPolicy.FailOnLoss
+            LossPolicy = OfficeLossPolicy.Fail
         };
 
         HtmlRenderDocument rendered = HtmlRenderTestDriver.Render(html, options);
@@ -447,7 +447,7 @@ public sealed partial class HtmlRenderingTests {
             ViewportWidth = 30D,
             ViewportHeight = 70D,
             Margins = HtmlRenderMargins.All(0D),
-            FidelityPolicy = HtmlRenderFidelityPolicy.FailOnLoss
+            LossPolicy = OfficeLossPolicy.Fail
         };
 
         HtmlRenderDocument rendered = HtmlRenderTestDriver.Render(html, options);
@@ -479,7 +479,7 @@ public sealed partial class HtmlRenderingTests {
             ViewportWidth = 30D,
             ViewportHeight = 30D,
             Margins = HtmlRenderMargins.All(0D),
-            FidelityPolicy = HtmlRenderFidelityPolicy.FailOnLoss
+            LossPolicy = OfficeLossPolicy.Fail
         };
 
         HtmlRenderDocument rendered = HtmlRenderTestDriver.Render(html, options);
@@ -522,7 +522,7 @@ public sealed partial class HtmlRenderingTests {
             Mode = HtmlRenderMode.Continuous,
             ViewportWidth = 100D,
             Margins = HtmlRenderMargins.All(0D),
-            FidelityPolicy = HtmlRenderFidelityPolicy.FailOnLoss
+            LossPolicy = OfficeLossPolicy.Fail
         };
 
         HtmlRenderDocument rendered = HtmlRenderTestDriver.Render(html, options);
@@ -558,7 +558,7 @@ public sealed partial class HtmlRenderingTests {
             ViewportHeight = 110D,
             Margins = HtmlRenderMargins.All(0D),
             BackgroundColor = OfficeColor.Transparent,
-            FidelityPolicy = HtmlRenderFidelityPolicy.AllowDiagnosedLoss
+            LossPolicy = OfficeLossPolicy.Report
         };
 
         HtmlRenderDocument rendered = HtmlRenderTestDriver.Render(html, options);
@@ -597,7 +597,7 @@ public sealed partial class HtmlRenderingTests {
             + "<a style='font-size:8px;line-height:10px' href='https://example.com/outside'>Outside</a></div>";
         var options = new HtmlPdfExportOptions {
             Margins = HtmlRenderMargins.All(0D),
-            FidelityPolicy = HtmlRenderFidelityPolicy.FailOnLoss
+            LossPolicy = OfficeLossPolicy.Fail
         };
 
         byte[] pdf = (HtmlConversionDocument.Parse(html).ToPdf(options)).ToBytes();
@@ -616,7 +616,7 @@ public sealed partial class HtmlRenderingTests {
             ViewportWidth = 30D,
             ViewportHeight = 50D,
             Margins = HtmlRenderMargins.All(0D),
-            FidelityPolicy = HtmlRenderFidelityPolicy.FailOnLoss
+            LossPolicy = OfficeLossPolicy.Fail
         };
 
         HtmlRenderDocument rendered = HtmlRenderTestDriver.Render(html, options);
@@ -654,7 +654,7 @@ public sealed partial class HtmlRenderingTests {
             Mode = HtmlRenderMode.Continuous,
             ViewportWidth = 50D,
             Margins = HtmlRenderMargins.All(0D),
-            FidelityPolicy = HtmlRenderFidelityPolicy.FailOnLoss
+            LossPolicy = OfficeLossPolicy.Fail
         });
 
         IReadOnlyList<HtmlRenderPathClipGroup> clips = EnumerateRenderVisuals(rendered.Pages[0].Scene).OfType<HtmlRenderPathClipGroup>().ToList();
@@ -682,7 +682,7 @@ public sealed partial class HtmlRenderingTests {
             Mode = HtmlRenderMode.Paged,
             PageSize = new OfficePageSize(global::OfficeIMO.OfficeLength.Inches(120D / 96D), global::OfficeIMO.OfficeLength.Inches(50D / 96D)),
             HonorCssPageRules = false, Margins = HtmlRenderMargins.All(0D),
-            FidelityPolicy = HtmlRenderFidelityPolicy.FailOnLoss
+            LossPolicy = OfficeLossPolicy.Fail
         };
         HtmlConversionException error = Assert.Throws<HtmlConversionException>(() => (HtmlConversionDocument.Parse(
             "<div style='width:100px;height:30px;margin:0;clip-path:ellipse(50% 45% at center);font-size:10px'>ClipPathPdfMarker</div>")
@@ -699,7 +699,7 @@ public sealed partial class HtmlRenderingTests {
             HonorCssPageRules = false,
             Margins = HtmlRenderMargins.All(0D),
             FontFamily = SvgPaintedText.CreatePinnedFamily(),
-            FidelityPolicy = HtmlRenderFidelityPolicy.FailOnLoss
+            LossPolicy = OfficeLossPolicy.Fail
         };
 
         byte[] pdf = (HtmlConversionDocument.Parse(supported).ToPdf(options)).ToBytes();
@@ -712,7 +712,7 @@ public sealed partial class HtmlRenderingTests {
         Assert.True(fallback.HasLoss);
         Assert.Throws<HtmlConversionException>(() => HtmlRenderTestDriver.Render(
             "<div style='clip-path:path(\"M 0 0 L 1 1\")'>Fallback</div>",
-            new HtmlRenderOptions { FidelityPolicy = HtmlRenderFidelityPolicy.FailOnLoss }));
+            new HtmlRenderOptions { LossPolicy = OfficeLossPolicy.Fail }));
         Assert.Contains(HtmlRenderDiagnosticCodes.ClipPathValueUnsupported, HtmlRenderDiagnosticCodes.All);
         Assert.True(HtmlDiagnosticCatalog.TryGet(HtmlRenderDiagnosticCodes.ClipPathValueUnsupported, out _));
         Assert.True(HtmlComputedStyleEngine.IsApplicableSupports("(clip-path:polygon(0 0,100% 0,0 100%))"));

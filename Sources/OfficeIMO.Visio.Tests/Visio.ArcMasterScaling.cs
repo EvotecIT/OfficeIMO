@@ -212,7 +212,7 @@ public sealed class VisioArcMasterScalingTests {
     }
 
     private static List<(double X, double Y)> Points(VisioPage page) {
-        XDocument xml = XDocument.Parse(page.ToSvg(new VisioSvgSaveOptions { PixelsPerInch = Density, RenderStencilArtwork = false }));
+        XDocument xml = XDocument.Parse(page.ToSvgText(new VisioImageExportOptions { Scale = Density / 96D, Content = VisioImageContent.All & ~VisioImageContent.StencilArtwork }));
         XElement path = Assert.Single(xml.Descendants(Svg + "path"), p => (string?)p.Attribute("data-officeimo-preserved-geometry") == "true");
         string[] parts = path.Attribute("d")!.Value.Split(new[] { ' ', ',' }, StringSplitOptions.RemoveEmptyEntries);
         var result = new List<(double X, double Y)>();

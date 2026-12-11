@@ -227,3 +227,19 @@ If your code applies rows as it reads them and cannot undo a part-way read, set
 `new ExcelReaderOptions { ValidateWorksheetBeforeFirstRow = true }` to keep the previous behaviour.
 Setting `Execution.Mode = ExcelExecutionMode.Sequential` also validates first, without background
 threads.
+
+## Excel image options
+
+- `ShowGridlines` and `GridlineColor` → `Gridlines`.
+- `Include...`, `ShowCommentBodies` and `IncludeWorkbookPathInHeaderFooter` → `Content`, an `ExcelImageExportContent` flags value.
+- `IncludeHidden` and `IncludeHiddenSheets` → `HiddenContent`; `UsePrintArea` with `Range` → `Scope` with `Range`; `SplitByManualPageBreaks` → `PageBreaks`.
+- `SheetNames`, sheet index and count → `PageSelector`, by name or by position; positions count hidden sheets, and a selected hidden sheet renders.
+- New `ExcelChart.ToImageAsync` and `SaveAsImageAsync`.
+
+```csharp
+// Before
+var images = workbook.ToImages(OfficeImageExportFormat.Png, new ExcelImageExportOptions { SheetNames = new[] { "Summary" }, IncludeCharts = false });
+
+// After
+var images = workbook.ToImages(new ExcelImageExportOptions { Format = OfficeImageExportFormat.Png, PageSelector = OfficePageSelector.Parse("Summary"), Content = ExcelImageExportContent.Default & ~ExcelImageExportContent.Charts });
+```

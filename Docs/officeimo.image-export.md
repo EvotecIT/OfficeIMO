@@ -8,7 +8,7 @@ OfficeIMO image export is a first-party, dependency-free pipeline shared by Draw
 
 - PNG, JPEG, TIFF, SVG, and WebP encoding;
 - validated `OfficeImageExportResult` metadata;
-- target DPI and raster density metadata;
+- output scale (`Scale = 1` is 96 DPI) and raster density metadata;
 - caller-supplied TrueType fonts and shared substitution diagnostics;
 - source-image decoding and caller-codec fallback;
 - per-image and aggregate safety limits;
@@ -28,8 +28,8 @@ External renderers are allowed only as optional test references. They are not pa
 ```csharp
 OfficeConversionReport preview = presentation.Slides[0].SaveAsImage("preview.png",
     new PowerPointImageExportOptions {
-        TargetDpi = 144,
-        FailOnLoss = true,
+        Scale = 1.5,
+        LossPolicy = OfficeLossPolicy.Fail,
         FileConflict = OfficeFileConflictPolicy.Rename,
         Format = OfficeImageExportFormat.Png
     });
@@ -43,19 +43,19 @@ For a production batch, save without retaining earlier encoded image payloads:
 using var cancellation = new CancellationTokenSource();
 OfficeConversionReport saved = await document.SaveAsImagesAsync("pages",
     new ExcelImageExportOptions {
-        TargetDpi = 300,
-        MaximumOutputCount = 500,
-        MaximumTotalRasterPixels = 250_000_000,
-        MaximumTotalEncodedBytes = 512L * 1024 * 1024,
-        MaximumDegreeOfParallelism = 4,
-        Progress = new Progress<OfficeImageExportProgress>(progress =>
+        Scale = 300D / 96D,
+        MaxOutputs = 500,
+        MaxTotalRasterPixels = 250_000_000,
+        MaxOutputBytes = 512L * 1024 * 1024,
+        MaxDegreeOfParallelism = 4,
+        Progress = new Progress<OfficeProgress>(progress =>
             Console.WriteLine($"{progress.Stage}: {progress.CompletedCount}")),
         FileConflict = OfficeFileConflictPolicy.Fail,
-        FailOnLoss = true
+        LossPolicy = OfficeLossPolicy.Fail
     }, cancellation.Token);
 ```
 
-Add TrueType faces to `options.Fonts` when typography must not depend on installed fonts. A missing requested face reports `font-family-substitution`; `FailOnLoss` rejects the diagnosed approximation. Word uses `WordImageExportOptions` from the `OfficeIMO.Word.Pdf` package, Excel uses `ExcelImageExportOptions`, and PowerPoint uses `PowerPointImageExportOptions`. All paged adapters accept `OfficeImageExportOptions.PageSelector` for ordered one-based surface selection, including repetitions. It overrides source-specific index, range or name filters for a batch. Hidden-content policies still apply. A surface is a worksheet for Excel, a chapter for EPUB, and a page or slide for paged documents; an EPUB chapter may produce multiple laid-out pages.
+Add TrueType faces to `options.Fonts` when typography must not depend on installed fonts. A missing requested face reports `font-family-substitution`; `LossPolicy = OfficeLossPolicy.Fail` rejects the diagnosed approximation. Word uses `WordImageExportOptions` from the `OfficeIMO.Word.Pdf` package, Excel uses `ExcelImageExportOptions`, and PowerPoint uses `PowerPointImageExportOptions`. All paged adapters accept `OfficeImageExportOptions.PageSelector` for ordered one-based surface selection, including repetitions; worksheets, Visio pages and OneNote pages can also be selected by name or title. Hidden-content policies still apply. A surface is a worksheet for Excel, a chapter for EPUB, and a page or slide for paged documents; an EPUB chapter may produce multiple laid-out pages.
 
 ## Results and selection
 
@@ -69,12 +69,12 @@ OfficeConversionReport findings = image.CreateReport();
 var options = new PowerPointImageExportOptions {
     Format = OfficeImageExportFormat.Png,
     PageSelector = OfficePageSelector.Parse("last,1,last"),
-    TargetDpi = 144
+    Scale = 1.5
 };
 IReadOnlyList<OfficeImageExportResult> ordered = presentation.ToImages(options);
 ```
 
-`OfficePageSelector` lives in Core and uses the existing range/exclusion grammar: `1-3`, `last`, `odd`, `even`, `!2`, and descending `5..2`. A supplied selector is resolved before rendering selected surfaces; `MaximumOutputCount` still bounds output. Singular operations use their explicit page or object selection.
+`OfficePageSelector` lives in Core and uses the existing range/exclusion grammar: `1-3`, `last`, `odd`, `even`, `!2`, and descending `5..2`. A supplied selector is resolved before rendering selected surfaces; `MaxOutputs` still bounds output. Singular operations use their explicit page or object selection.
 
 ## Source Bridges
 
@@ -82,12 +82,12 @@ The direct bridges retain the source conversion evidence:
 
 ```csharp
 IReadOnlyList<OfficeImageExportResult> slides =
-    odp.ToImages(OfficeImageExportFormat.Png);
+    odp.ToImages(new PowerPointImageExportOptions { Format = OfficeImageExportFormat.Png });
 
 OfficeConversionReport chapters = await epub.SaveAsImagesAsync("chapters",
     new EpubImageExportOptions {
         Mode = HtmlRenderMode.Paged,
-        TargetDpi = 144,
+        Scale = 1.5,
         Format = OfficeImageExportFormat.Png
     });
 

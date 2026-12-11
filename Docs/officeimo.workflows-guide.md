@@ -2007,9 +2007,9 @@ using var workbook = ProjectReportWorkflow.CreateExcel(view);
 workbook.Save("delivery.xlsx");
 ```
 
-`ToSvg` and `ToPng` return one result per page. Supply an `OfficeRenderingProfile` with the required fonts for explicit Unicode coverage. `CreateWord` and `CreatePowerPoint` include chart images followed by editable data tables. `CreateExcel` separates report values, usage, status/groups, baseline dates, and dependencies into editable worksheets. These exports do not reconstruct Microsoft Project's saved views or native styles.
+`view.ToImages(options)` returns one result per page in the format set by `ProjectImageExportOptions.Format`. Supply an `OfficeRenderingProfile` with the required fonts for explicit Unicode coverage. `CreateWord` and `CreatePowerPoint` include chart images followed by editable data tables. `CreateExcel` separates report values, usage, status/groups, baseline dates, and dependencies into editable worksheets. These exports do not reconstruct Microsoft Project's saved views or native styles.
 
-Project PNG exports default to 300 DPI, rendered from the drawing at the requested resolution. Choose a shared quality preset for screen images:
+Project image exports default to 96 DPI (`Scale = 1`), rendered from the drawing at the requested density. Choose a shared quality preset for denser images:
 
 ```csharp
 using OfficeIMO;
@@ -2019,11 +2019,11 @@ using OfficeIMO.Drawing;
 
 var imageOptions = new ProjectImageExportOptions { Format = OfficeImageExportFormat.Png }
     .UseQuality(OfficeImageExportQuality.Screen);
-var images = view.ToImages(OfficeImageExportFormat.Png, imageOptions);
+var images = view.ToImages(imageOptions);
 OfficeConversionReport saved = view.SaveAsImages("project-pages", imageOptions);
 ```
 
-The presets are `Preview` (96 DPI), `Screen` (192 DPI), and `Print` (300 DPI). `ToImages` returns encoded bytes, pixel dimensions, density, and diagnostics; its consumer overload streams results under shared batch limits. Supply `ProjectImageExportOptions` to select fonts, explicit density, pixel limits, or a rendering deadline. Oversized Project images fail by default; choose `RasterOverflowBehavior.ReduceScale` only when reduced detail is acceptable. Use SVG for zoomable vector text and geometry. Enlarging an existing PNG beyond its pixel dimensions still magnifies its pixels.
+The presets are `Preview` (96 DPI), `Screen` (192 DPI), and `Print` (300 DPI). `ToImages` returns encoded bytes, pixel dimensions, density, and diagnostics; its consumer overload streams results under shared batch limits. Supply `ProjectImageExportOptions` to select fonts, explicit density, pixel limits, or a rendering deadline. Oversized Project images are reduced in scale with a diagnostic by default; choose `RasterOverflowBehavior.Throw` to reject them instead. Use SVG for zoomable vector text and geometry. Enlarging an existing PNG beyond its pixel dimensions still magnifies its pixels.
 
 For consistent typography, register both regular and bold TrueType faces in the rendering profile used for measurement and output. A regular face alone requires synthesized bold text; font substitution can change line wrapping. `ProjectOfficeReportOptions` selects chart images, data tables, and chart image quality for Word and PowerPoint. Set `IncludeCharts = false` for editable-table reports. A Table view always retains its primary editable content, including when only charts are selected.
 

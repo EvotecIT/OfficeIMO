@@ -23,27 +23,27 @@ public sealed partial class HtmlRenderingTests {
                 global::OfficeIMO.OfficeLength.Inches(40D / HtmlRenderOptions.CssPixelsPerInch)),
             HonorCssPageRules = false,
             Margins = HtmlRenderMargins.All(0D),
-            MaximumDegreeOfParallelism = 2
+            MaxDegreeOfParallelism = 2
         };
 
-        IReadOnlyList<OfficeImageExportResult> baseline = document.ToImages(format, options);
+        IReadOnlyList<OfficeImageExportResult> baseline = document.ToImages(options.WithFormat(format));
         Assert.Equal(3, baseline.Count);
         long limit = baseline.Max(result => result.EncodedLength) + 1L;
         Assert.True(baseline.Sum(result => result.EncodedLength) > limit);
-        options.MaximumTotalEncodedBytes = limit;
+        options.MaxOutputBytes = limit;
 
         HtmlRenderRequest request = HtmlRenderRequest.Create(
             HtmlRenderIntentProfile.PrintPaged, encoder, HtmlPdfExportOptions.ForImageExport(options)).WithPageSet(HtmlRenderPageSet.All());
         OfficeImageExportBatchLimitException legacy = Assert.Throws<OfficeImageExportBatchLimitException>(() =>
-            document.ToImages(format, options));
+            document.ToImages(options.WithFormat(format)));
         OfficeImageExportBatchLimitException explicitRequest = Assert.Throws<OfficeImageExportBatchLimitException>(() =>
             document.ToImages(request));
         OfficeImageExportBatchLimitException retainedResult = Assert.Throws<OfficeImageExportBatchLimitException>(() =>
             HtmlRenderEngine.Execute(document, request).ToImages());
         OfficeImageExportBatchLimitException asynchronous = await Assert.ThrowsAsync<OfficeImageExportBatchLimitException>(() =>
-            document.ToImagesAsync(format, options));
+            document.ToImagesAsync(options.WithFormat(format)));
 
-        Assert.Equal(nameof(OfficeImageExportOptions.MaximumTotalEncodedBytes), legacy.LimitName);
+        Assert.Equal(nameof(OfficeImageExportOptions.MaxOutputBytes), legacy.LimitName);
         Assert.Equal(legacy.LimitName, explicitRequest.LimitName);
         Assert.Equal(legacy.LimitName, retainedResult.LimitName);
         Assert.Equal(legacy.LimitName, asynchronous.LimitName);
@@ -59,23 +59,23 @@ public sealed partial class HtmlRenderingTests {
             ViewportWidth = 100D,
             ViewportHeight = 100D,
             Margins = HtmlRenderMargins.All(0D),
-            MaximumRasterPixels = 50_000L
+            MaxRasterPixels = 50_000L
         };
-        OfficeImageExportResult baseline = document.ToImage(OfficeImageExportFormat.Png, options);
+        OfficeImageExportResult baseline = document.ToImage(options.WithFormat(OfficeImageExportFormat.Png));
         Assert.Equal(100, baseline.Width);
         Assert.Equal(100, baseline.Height);
 
-        options.MaximumRasterPixels = 15_000L;
+        options.MaxRasterPixels = 15_000L;
         HtmlRenderRequest request = HtmlRenderRequest.Create(
             HtmlRenderIntentProfile.ScreenFullPage, HtmlRenderEncoder.Png, HtmlPdfExportOptions.ForImageExport(options));
         OfficeImageExportLimitException legacy = Assert.Throws<OfficeImageExportLimitException>(() =>
-            document.ToImage(OfficeImageExportFormat.Png, options));
+            document.ToImage(options.WithFormat(OfficeImageExportFormat.Png)));
         OfficeImageExportLimitException explicitRequest = Assert.Throws<OfficeImageExportLimitException>(() =>
             document.ToImages(request));
         OfficeImageExportLimitException retainedResult = Assert.Throws<OfficeImageExportLimitException>(() =>
             HtmlRenderEngine.Execute(document, request).ToImages());
         OfficeImageExportLimitException asynchronous = await Assert.ThrowsAsync<OfficeImageExportLimitException>(() =>
-            document.ToImageAsync(OfficeImageExportFormat.Png, options));
+            document.ToImageAsync(options.WithFormat(OfficeImageExportFormat.Png)));
 
         foreach (OfficeImageExportLimitException failure in new[] { legacy, explicitRequest, retainedResult, asynchronous }) {
             // The final page has only 10,000 pixels. All public routes must also
@@ -97,7 +97,7 @@ public sealed partial class HtmlRenderingTests {
             ViewportWidth = 10D,
             ViewportHeight = 10D,
             Margins = HtmlRenderMargins.All(0D),
-            MaximumRasterPixels = 1600L,
+            MaxRasterPixels = 1600L,
             Policy = new OfficeImageExportPolicy { RequireNoOmissions = true }
         };
 
@@ -106,18 +106,18 @@ public sealed partial class HtmlRenderingTests {
             ViewportWidth = 10D,
             ViewportHeight = 10D,
             Margins = HtmlRenderMargins.All(0D),
-            MaximumRasterPixels = 1600L
+            MaxRasterPixels = 1600L
         };
         Assert.DoesNotContain(document.ConvertToPdfWithEvidence(pdfOptions).Report.Warnings,
             warning => warning.Code == HtmlPdfDiagnosticCodes.ImagePayloadOmitted);
-        pdfOptions.MaximumRasterPixels = 1599L;
+        pdfOptions.MaxRasterPixels = 1599L;
         Assert.Contains(document.ConvertToPdfWithEvidence(pdfOptions).Report.Warnings,
             warning => warning.Code == HtmlPdfDiagnosticCodes.ImagePayloadOmitted);
-        options.MaximumRasterPixels = 1599L;
+        options.MaxRasterPixels = 1599L;
         OfficeImageExportPolicyException synchronous = Assert.Throws<OfficeImageExportPolicyException>(() =>
-            document.ToImage(OfficeImageExportFormat.Png, options));
+            document.ToImage(options.WithFormat(OfficeImageExportFormat.Png)));
         OfficeImageExportPolicyException asynchronous = await Assert.ThrowsAsync<OfficeImageExportPolicyException>(() =>
-            document.ToImageAsync(OfficeImageExportFormat.Png, options));
+            document.ToImageAsync(options.WithFormat(OfficeImageExportFormat.Png)));
         foreach (OfficeImageExportPolicyException failure in new[] { synchronous, asynchronous }) {
             Assert.Contains(failure.Diagnostics, diagnostic =>
                 diagnostic.Code == HtmlPdfDiagnosticCodes.ImagePayloadOmitted &&

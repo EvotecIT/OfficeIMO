@@ -24,7 +24,7 @@ namespace OfficeIMO.Excel {
                 drawingImage,
                 1D,
                 new OfficeRasterImageFallbackCodec(options.ImageCodec, diagnostics, image.Source),
-                options.MaximumRasterPixels,
+                options.MaxRasterPixels,
                 cancellationToken,
                 diagnosticSource: image.Source);
         }

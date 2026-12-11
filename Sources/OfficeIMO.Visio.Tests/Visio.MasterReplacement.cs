@@ -42,7 +42,7 @@ public sealed partial class VisioMasterReplacementTests {
         VisioShape target = page.AddRectangle(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(10, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(4, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)));
         VisioConnector connector = page.AddConnector(child, target, ConnectorKind.Straight);
         connector.FromConnectionPoint = point;
-        string originalSvg = page.ToSvg(RenderOptions());
+        string originalSvg = page.ToSvgText(RenderOptions());
         string masterBefore = MasterDefinition(definitions.GetMaster("Original"));
 
         // Selecting a root and its descendants applies one tree plan.
@@ -59,7 +59,7 @@ public sealed partial class VisioMasterReplacementTests {
         Assert.Equal(4 * factor, root.Width.ToInches()); Assert.Equal(2 * factor, root.Height.ToInches());
         Assert.Equal(1.5 * factor, child.Width.ToInches()); Assert.Equal(.8 * factor, point.X);
         Assert.Equal(.5 * factor, style.TextWidth); Assert.Equal(12, style.Size);
-        Assert.NotEqual(originalSvg, page.ToSvg(RenderOptions()));
+        Assert.NotEqual(originalSvg, page.ToSvgText(RenderOptions()));
 
         foreach (VisioDocument candidate in new[] { document, Reopen(document, format) }) {
             VisioShape saved = candidate.Pages[0].FindShapeById(child.Id)!;
@@ -73,7 +73,7 @@ public sealed partial class VisioMasterReplacementTests {
             VisioConnector glue = Assert.Single(candidate.Pages[0].Connectors);
             Assert.Same(saved, glue.From); Assert.Equal(.8 * factor, glue.FromConnectionPoint!.X, 8);
             Assert.Equal(connector.StartPoint.X, glue.StartPoint.X, 8); Assert.Equal(connector.StartPoint.Y, glue.StartPoint.Y, 8);
-            XElement rendered = XDocument.Parse(candidate.Pages[0].ToSvg(RenderOptions())).Descendants(Svg + "g")
+            XElement rendered = XDocument.Parse(candidate.Pages[0].ToSvgText(RenderOptions())).Descendants(Svg + "g")
                 .Single(g => (string?)g.Attribute("data-visio-shape-id") == child.Id);
             Assert.DoesNotContain(rendered.Elements(Svg + "rect"), rect => (string?)rect.Attribute("data-officeimo-preserved-geometry") == "true");
             Assert.NotEmpty(rendered.Elements(Svg + "path"));
@@ -155,7 +155,7 @@ public sealed partial class VisioMasterReplacementTests {
         var owner = VisioDocument.Create(VisioPackageType.Stencil); owner.RegisterMaster(master);
         return XDocument.Load(new MemoryStream(owner.ToLegacyXmlResult().Value)).Descendants(Legacy + "Master").Single().ToString();
     }
-    private static VisioSvgSaveOptions RenderOptions() => new() { RenderText = false, RenderStencilArtwork = false };
+    private static VisioImageExportOptions RenderOptions() => new() { Content = VisioImageContent.All & ~(VisioImageContent.ShapeText | VisioImageContent.StencilArtwork) };
     private static VisioDocument Reopen(VisioDocument document, string format) => format == "vdx"
         ? VisioDocument.LoadLegacyXml(new MemoryStream(document.ToLegacyXmlResult().Value)).Value : VisioDocument.Load(new MemoryStream(document.ToBytes()));
 }

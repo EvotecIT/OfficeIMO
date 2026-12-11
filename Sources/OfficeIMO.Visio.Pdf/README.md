@@ -109,8 +109,8 @@ OfficeConversionReport report = diagram.SaveAsPdf("architecture.pdf", new VisioP
     SourceName = "architecture.vdx",
     VisioOptions = new VisioDocumentProjectionOptions {
         IncludePngPreviewAssets = true,
-        PngOptions = new VisioPngSaveOptions {
-            PixelsPerInch = 96,
+        PreviewImageOptions = new VisioImageExportOptions {
+            Scale = 1,
             LayerMode = VisioLayerRenderMode.Printable
         }
     }

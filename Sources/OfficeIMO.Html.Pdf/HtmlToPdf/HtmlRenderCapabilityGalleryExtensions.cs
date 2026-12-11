@@ -33,7 +33,7 @@ public static class HtmlRenderCapabilityGalleryExtensions {
         if (formats.Length == 0 || formats.Any(format => !format.IsRaster() && format != OfficeImageExportFormat.Svg))
             throw new ArgumentException("At least one supported preview format is required.", nameof(options));
 
-        HtmlPdfExportOptions pdfOptions = options.RenderOptions.ClonePdf();
+        HtmlPdfExportOptions pdfOptions = options.RenderOptions.Clone();
         HtmlRenderOptions renderOptions = HtmlPdfRenderedConverter.ResolveRenderOptions(pdfOptions);
         return HtmlRenderEngine.ExecuteWithDeadline(renderOptions, cancellationToken, token =>
             SaveGalleryCore(document, directoryPath, options, pdfOptions, renderOptions, formats, token));
@@ -84,10 +84,13 @@ public static class HtmlRenderCapabilityGalleryExtensions {
         int previewIndex = 0;
         OfficeImageExportBatchProcessor.ForEachOrdered(
             previews,
-            renderOptions.MaximumDegreeOfParallelism,
-            (preview, _, token) => PdfCore.PdfImageExportEngine.Export(
-                previewPages.Pages[preview.PageIndex], preview.Format, renderOptions.ToPdfImageOptions(),
-                preview.PageIndex + 1, PdfCore.PdfImageExportEngine.MapConversionDiagnostics(conversion), token),
+            renderOptions.MaxDegreeOfParallelism,
+            (preview, _, token) => {
+                PdfCore.PdfImageExportOptions previewOptions = renderOptions.ToPdfImageOptions(preview.Format, new[] { preview.PageIndex + 1 });
+                previewOptions.MaxDegreeOfParallelism = 1;
+                return PdfCore.PdfImageExportEngine.Export(previewPages, previewOptions,
+                    PdfCore.PdfImageExportEngine.MapConversionDiagnostics(conversion), token)[0];
+            },
             image => {
                 cancellationToken.ThrowIfCancellationRequested();
                 int pageIndex = previews[previewIndex++].PageIndex;

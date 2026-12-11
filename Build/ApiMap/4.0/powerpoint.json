@@ -170,6 +170,22 @@
         "OfficeConverter"
       ],
       "replacement": "File conversions through `OfficeConverter` and `PowerPointDocument` now apply every `PowerPointSaveOptions` setting, including `Password`, `SignatureMutationPolicy` and the legacy encryption settings. A conversion that set `Password` now writes a protected file."
+    },
+    {
+      "id": "powerpoint-slide-image-options",
+      "title": "PowerPoint slide image options",
+      "action": "change",
+      "old": [
+        "PowerPointSlideImageExportOptions.SlideNumbers",
+        "PowerPointSlideImageExportOptions.IncludeSlideBackground",
+        "PowerPointSlideImageExportOptions.IncludeHiddenSlides"
+      ],
+      "new": [
+        "OfficeImageExportOptions.PageSelector",
+        "PowerPointSlideImageExportOptions.Content",
+        "PowerPointSlideImageContent"
+      ],
+      "replacement": "- `SlideNumbers` → `PageSelector`; a hidden slide named by the selector renders.\n- `IncludeSlideBackground = false` → `Content = PowerPointSlideImageContent.Shapes`; `IncludeSlideContent = false` → `Content = Background`; `Include{Pictures,AutoShapes,SmartArt,TextBoxes,Tables,Charts} = false` → `Content = Visible & ~flag`; `IncludeHiddenShapes` and `IncludeHiddenSlides` → the `HiddenShapes` and `HiddenSlides` flags.\n- `MaxGroupShapeDepth = -1` → `null` (the default is 32)."
     }
   ]
 }

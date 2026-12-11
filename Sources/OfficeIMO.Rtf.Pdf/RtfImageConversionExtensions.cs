@@ -12,15 +12,6 @@ public static class RtfImageConversionExtensions {
         CancellationToken cancellationToken = default) =>
         CreateOperation(document, imageOptions, conversionOptions).Export(cancellationToken);
 
-    /// <summary>Renders selected pages with an explicit encoding.</summary>
-    public static IReadOnlyList<OfficeImageExportResult> ToImages(this RtfDocument document, OfficeImageExportFormat format,
-        PdfImageExportOptions? imageOptions = null, RtfPdfExportOptions? conversionOptions = null,
-        CancellationToken cancellationToken = default) {
-        PdfImageExportOptions options = imageOptions?.Clone() ?? new PdfImageExportOptions();
-        options.Format = format;
-        return document.ToImages(options, conversionOptions, cancellationToken);
-    }
-
     /// <summary>Streams selected pages without retaining earlier encoded payloads.</summary>
     public static void ToImages(this RtfDocument document, OfficeImageExportConsumer consumer,
         PdfImageExportOptions? imageOptions = null, RtfPdfExportOptions? conversionOptions = null,
@@ -60,7 +51,11 @@ public static class RtfImageConversionExtensions {
         ArgumentNullException.ThrowIfNull(document);
         PdfImageExportOptions image = imageOptions?.Clone() ?? new PdfImageExportOptions();
         RtfPdfExportOptions conversion = conversionOptions?.Clone() ?? new RtfPdfExportOptions();
-        image.FailOnLoss |= conversion.FailOnLoss;
+        // The image options' LossPolicy is the one loss switch for the whole call.
+        if (conversion.FailOnLoss) {
+            throw new ArgumentException("Image export reads loss handling from the image options' LossPolicy; leave FailOnLoss false on the conversion options.",
+                nameof(conversionOptions));
+        }
         (conversion.PdfOptions ??= new PdfCreateOptions()).RenderingProfile(new OfficeRenderingProfile("rtf-image", image.Fonts,
             image.TextShapingProvider, image.TextShapingLanguage, image.ImageCodec, image.Policy), OfficeRenderingProfileApplyMode.Overlay);
         return new OfficeImageExportBatchOperation<PdfImageExportOptions>(image, image.Format, image.FileConflict,

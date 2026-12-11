@@ -26,7 +26,7 @@ public static partial class HtmlPdfConverterExtensions {
 
     private static HtmlPdfExportOptions ResolvePdfOptions(HtmlRenderRequest request) {
         HtmlRenderOptions settings = request.Options;
-        return settings is HtmlPdfExportOptions pdf ? pdf.ClonePdf() : new HtmlPdfExportOptions(settings);
+        return settings is HtmlPdfExportOptions pdf ? pdf.Clone() : new HtmlPdfExportOptions(settings);
     }
 
     // Serialize inside the render deadline, as ToPdf(options) does, so the returned bytes are already complete.

@@ -11,8 +11,9 @@ public partial class PdfPageImageRendererTests {
     public void RenderFailureRespectsThePageDiagnosticCharacterLimit() {
         byte[] pdf = BuildSingleStreamPdf("0 0 10 10 re f");
         PdfPageRenderResult result = Assert.Single(PdfPageImageRenderer.RenderPages(pdf,
-            options: new PdfPageRenderOptions {
-                MaxPixelsPerPage = 1,
+            options: new PdfImageExportOptions {
+                MaxRasterPixels = 1,
+                RasterOverflowBehavior = OfficeRasterOverflowBehavior.Throw,
                 MaxDiagnosticCharactersPerPage = 1,
                 ContinueOnError = true
             }));
@@ -25,14 +26,15 @@ public partial class PdfPageImageRendererTests {
     public void RenderFailurePreservesTheErrorBeforeCapabilityWarnings() {
         byte[] pdf = BuildSingleStreamPdf("unknownOne\n0 0 10 10 re f");
         PdfPageRenderResult result = Assert.Single(PdfPageImageRenderer.RenderPages(pdf,
-            options: new PdfPageRenderOptions {
-                MaxPixelsPerPage = 1,
-                MaxDiagnosticCharactersPerPage = 200,
+            options: new PdfImageExportOptions {
+                MaxRasterPixels = 1,
+                RasterOverflowBehavior = OfficeRasterOverflowBehavior.Throw,
+                MaxDiagnosticCharactersPerPage = 1000,
                 ContinueOnError = true
             }));
 
         Assert.False(result.Succeeded);
-        Assert.StartsWith("PdfReadLimitException: PDF render pixel count", result.Diagnostics[0]);
+        Assert.StartsWith("OfficeImageExportLimitException:", result.Diagnostics[0]);
         Assert.Contains(result.Diagnostics, diagnostic => diagnostic.StartsWith("render.operator.unsupported:"));
     }
 
@@ -51,8 +53,8 @@ public partial class PdfPageImageRendererTests {
     public void PublicCapabilityScansAndImageExportAcceptRaisedDiagnosticLimits() {
         byte[] pdf = BuildSingleStreamPdf("unknownOne\nunknownTwo");
         PdfDocument document = PdfDocument.Load(pdf);
-        var strict = new PdfPageRenderOptions { MaxDiagnosticsPerPage = 1 };
-        var generous = new PdfPageRenderOptions { MaxDiagnosticsPerPage = 3 };
+        var strict = new PdfImageExportOptions { MaxDiagnosticsPerPage = 1 };
+        var generous = new PdfImageExportOptions { MaxDiagnosticsPerPage = 3 };
 
         Assert.Equal(PdfReadLimitKind.RenderDiagnostics, Assert.Throws<PdfReadLimitException>(() =>
             document.Reader.RenderCapabilityDiagnostics(1, renderOptions: strict)).Kind);
@@ -63,10 +65,8 @@ public partial class PdfPageImageRendererTests {
         Assert.Equal(2, Assert.Single(document.AssessRenderCompatibility(options: null, renderOptions: generous).Pages).Diagnostics.Count);
 
         Assert.Equal(PdfReadLimitKind.RenderDiagnostics, Assert.Throws<PdfReadLimitException>(() =>
-            document.ToImages(OfficeImageExportFormat.Svg,
-                new PdfImageExportOptions { MaxDiagnosticsPerPage = 1 })).Kind);
-        Assert.Single(document.ToImages(OfficeImageExportFormat.Svg,
-            new PdfImageExportOptions { MaxDiagnosticsPerPage = 3 }));
+            document.ToImages(new PdfImageExportOptions { Format = OfficeImageExportFormat.Svg, MaxDiagnosticsPerPage = 1 })).Kind);
+        Assert.Single(document.ToImages(new PdfImageExportOptions { Format = OfficeImageExportFormat.Svg, MaxDiagnosticsPerPage = 3 }));
     }
 
     [Fact]
@@ -356,7 +356,7 @@ public partial class PdfPageImageRendererTests {
             imageFilterEntry: "/Filter /DCTDecode");
         var codec = new TestRasterImageCodec();
 
-        PdfPageRenderResult result = Assert.Single(PdfPageImageRenderer.RenderPages(pdf, options: new PdfPageRenderOptions {
+        PdfPageRenderResult result = Assert.Single(PdfPageImageRenderer.RenderPages(pdf, options: new PdfImageExportOptions {
             ImageCodec = codec,
             ContinueOnError = false
         }));
@@ -374,7 +374,7 @@ public partial class PdfPageImageRendererTests {
             imageWidth: 1,
             imageFilterEntry: "/Filter /JPXDecode");
 
-        PdfPageRenderResult result = Assert.Single(PdfPageImageRenderer.RenderPages(pdf));
+        PdfPageRenderResult result = Assert.Single(PdfPageImageRenderer.RenderPages(pdf, new PdfImageExportOptions { ContinueOnError = true }));
 
         Assert.False(result.Succeeded);
     }
@@ -1116,7 +1116,7 @@ public partial class PdfPageImageRendererTests {
         byte[] pdf = BuildSingleStreamPdf("BT /FType3 18 Tf 20 100 Td (A) Tj ET", "<< /Font << /FType3 5 0 R >> >>", type3Font, glyphA, image);
         var codec = new ScanJpxCodec(payload);
         PdfPageRenderResult decoded = Assert.Single(PdfPageImageRenderer.RenderPages(pdf,
-            options: new PdfPageRenderOptions { ImageCodec = codec, ContinueOnError = false }));
+            options: new PdfImageExportOptions { ImageCodec = codec, ContinueOnError = false }));
         Assert.True(decoded.Succeeded);
         Assert.Equal(0, codec.Calls);
         Assert.DoesNotContain(decoded.CapabilityDiagnostics, diagnostic => diagnostic.Code == PdfRenderCapabilities.Type3FontSubstitutionId);
@@ -3238,7 +3238,7 @@ public partial class PdfPageImageRendererTests {
         OfficeDrawing drawing = PdfPageImageRenderer.RenderPage(pdf);
         PdfPageRenderResult result = Assert.Single(PdfPageImageRenderer.RenderPages(
             pdf,
-            options: new PdfPageRenderOptions { Format = global::OfficeIMO.Drawing.OfficeImageExportFormat.Svg }));
+            options: new PdfImageExportOptions { Format = global::OfficeIMO.Drawing.OfficeImageExportFormat.Svg }));
 
         var image = Assert.Single(drawing.Images);
         Assert.Equal("image/png", image.ContentType);
@@ -3261,7 +3261,7 @@ public partial class PdfPageImageRendererTests {
         OfficeDrawing drawing = PdfPageImageRenderer.RenderPage(pdf);
         PdfPageRenderResult result = Assert.Single(PdfPageImageRenderer.RenderPages(
             pdf,
-            options: new PdfPageRenderOptions { Format = global::OfficeIMO.Drawing.OfficeImageExportFormat.Svg, ContinueOnError = true }));
+            options: new PdfImageExportOptions { Format = global::OfficeIMO.Drawing.OfficeImageExportFormat.Svg, ContinueOnError = true }));
 
         Assert.Equal("image/png", Assert.Single(drawing.Images).ContentType);
         Assert.DoesNotContain(
@@ -3284,7 +3284,7 @@ public partial class PdfPageImageRendererTests {
 
         PdfPageRenderResult result = Assert.Single(PdfPageImageRenderer.RenderPages(
             pdf,
-            options: new PdfPageRenderOptions { Format = global::OfficeIMO.Drawing.OfficeImageExportFormat.Svg, ContinueOnError = true }));
+            options: new PdfImageExportOptions { Format = global::OfficeIMO.Drawing.OfficeImageExportFormat.Svg, ContinueOnError = true }));
 
         Assert.DoesNotContain(
             result.CapabilityDiagnostics,
@@ -3305,7 +3305,7 @@ public partial class PdfPageImageRendererTests {
 
         PdfPageRenderResult result = Assert.Single(PdfPageImageRenderer.RenderPages(
             pdf,
-            options: new PdfPageRenderOptions { Format = global::OfficeIMO.Drawing.OfficeImageExportFormat.Svg, ContinueOnError = true }));
+            options: new PdfImageExportOptions { Format = global::OfficeIMO.Drawing.OfficeImageExportFormat.Svg, ContinueOnError = true }));
 
         Assert.Contains(
             result.CapabilityDiagnostics,
@@ -3323,7 +3323,7 @@ public partial class PdfPageImageRendererTests {
         OfficeDrawing drawing = PdfPageImageRenderer.RenderPage(pdf);
         PdfPageRenderResult result = Assert.Single(PdfPageImageRenderer.RenderPages(
             pdf,
-            options: new PdfPageRenderOptions { Format = global::OfficeIMO.Drawing.OfficeImageExportFormat.Svg, ContinueOnError = true }));
+            options: new PdfImageExportOptions { Format = global::OfficeIMO.Drawing.OfficeImageExportFormat.Svg, ContinueOnError = true }));
 
         Assert.Equal("image/png", Assert.Single(drawing.Images).ContentType);
         Assert.DoesNotContain(
@@ -3347,7 +3347,7 @@ public partial class PdfPageImageRendererTests {
         OfficeDrawing drawing = PdfPageImageRenderer.RenderPage(pdf);
         PdfPageRenderResult result = Assert.Single(PdfPageImageRenderer.RenderPages(
             pdf,
-            options: new PdfPageRenderOptions { Format = global::OfficeIMO.Drawing.OfficeImageExportFormat.Svg }));
+            options: new PdfImageExportOptions { Format = global::OfficeIMO.Drawing.OfficeImageExportFormat.Svg }));
 
         Assert.Contains(drawing.Shapes, item => item.Shape.FillColor == OfficeColor.FromRgb(128, 0, 0));
         Assert.DoesNotContain(result.CapabilityDiagnostics, item => item.Code == PdfRenderCapabilities.ColorSpaceId);
@@ -3361,12 +3361,11 @@ public partial class PdfPageImageRendererTests {
             "5 0 obj\n<< /FunctionType 2 /C0 [0 0 0] /C1 [1 0 0] /N 1 >>\nendobj");
 
         PdfReadPage page = PdfReadDocument.Open(pdf).Pages[0];
-        OfficeImageExportResult result = page.ToImage(OfficeImageExportFormat.Png);
+        OfficeImageExportResult result = page.ToImage();
 
         Assert.Contains(result.Diagnostics, diagnostic => diagnostic.Code == PdfRenderCapabilities.ColorSpaceId);
-        Assert.Throws<OfficeImageExportPolicyException>(() => page.ToImage(
-            OfficeImageExportFormat.Png,
-            new PdfImageExportOptions { Policy = new OfficeImageExportPolicy { FailOnLoss = true } }));
+        Assert.Throws<OfficeConversionException>(() => page.ToImage(
+            new PdfImageExportOptions { LossPolicy = OfficeLossPolicy.Fail }));
     }
 
     [Fact]
@@ -3388,7 +3387,7 @@ public partial class PdfPageImageRendererTests {
         OfficeDrawing drawing = PdfPageImageRenderer.RenderPage(pdf);
         PdfPageRenderResult result = Assert.Single(PdfPageImageRenderer.RenderPages(
             pdf,
-            options: new PdfPageRenderOptions { Format = global::OfficeIMO.Drawing.OfficeImageExportFormat.Svg }));
+            options: new PdfImageExportOptions { Format = global::OfficeIMO.Drawing.OfficeImageExportFormat.Svg }));
 
         Assert.Contains(drawing.Shapes, item => item.Shape.FillColor == OfficeColor.FromRgb(0, 255, 0));
         Assert.Contains(drawing.Shapes, item => item.Shape.FillColor == OfficeColor.FromRgb(237, 28, 36));
@@ -3545,7 +3544,7 @@ public partial class PdfPageImageRendererTests {
         OfficeDrawing drawing = PdfPageImageRenderer.RenderPage(pdf);
         PdfPageRenderResult result = Assert.Single(PdfPageImageRenderer.RenderPages(
             pdf,
-            options: new PdfPageRenderOptions { Format = global::OfficeIMO.Drawing.OfficeImageExportFormat.Svg }));
+            options: new PdfImageExportOptions { Format = global::OfficeIMO.Drawing.OfficeImageExportFormat.Svg }));
 
         OfficeColor calibrated = OfficeColorSpaceConverter.FromCalibratedRgb(
             0.1D, 0.2D, 0.3D,
@@ -3659,12 +3658,11 @@ public partial class PdfPageImageRendererTests {
             "6 0 obj\n<< /N 3 /Length 0 >>\nstream\n\nendstream\nendobj");
 
         PdfReadPage page = PdfReadDocument.Open(pdf).Pages[0];
-        OfficeImageExportResult result = page.ToImage(OfficeImageExportFormat.Png);
+        OfficeImageExportResult result = page.ToImage();
 
         Assert.Contains(result.Diagnostics, diagnostic => diagnostic.Code == PdfRenderCapabilities.IccColorSpaceId);
-        Assert.Throws<OfficeImageExportPolicyException>(() => page.ToImage(
-            OfficeImageExportFormat.Png,
-            new PdfImageExportOptions { Policy = new OfficeImageExportPolicy { FailOnLoss = true } }));
+        Assert.Throws<OfficeConversionException>(() => page.ToImage(
+            new PdfImageExportOptions { LossPolicy = OfficeLossPolicy.Fail }));
     }
 
     [Fact]
@@ -3675,12 +3673,11 @@ public partial class PdfPageImageRendererTests {
             "5 0 obj\n<< /ShadingType 2 /ColorSpace /DeviceRGB /Coords [20 80 140 80] /Function << /FunctionType 2 /C0 [1 0 0] /C1 [0 0 1] /N 1 >> >>\nendobj");
 
         PdfReadPage page = PdfReadDocument.Open(pdf).Pages[0];
-        OfficeImageExportResult result = page.ToImage(OfficeImageExportFormat.Png);
+        OfficeImageExportResult result = page.ToImage();
 
         Assert.Contains(result.Diagnostics, diagnostic => diagnostic.Code == PdfRenderCapabilities.UnsupportedShadingId);
-        Assert.Throws<OfficeImageExportPolicyException>(() => page.ToImage(
-            OfficeImageExportFormat.Png,
-            new PdfImageExportOptions { Policy = new OfficeImageExportPolicy { FailOnLoss = true } }));
+        Assert.Throws<OfficeConversionException>(() => page.ToImage(
+            new PdfImageExportOptions { LossPolicy = OfficeLossPolicy.Fail }));
     }
 
     [Fact]

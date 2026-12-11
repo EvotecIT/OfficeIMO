@@ -87,7 +87,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
             while (true) {
                 CheckCancellation();
                 ChargeLayoutOperation("page-float deferral");
-                if (pageNumber > _options.MaxPageCount) throw new InvalidOperationException("Page float deferral exceeded the configured page count.");
+                if (pageNumber > _options.MaxPages) throw new InvalidOperationException("Page float deferral exceeded the configured page count.");
                 string? pageName = rendered.Pages[Math.Min(pageNumber, rendered.Pages.Count) - 1].PageName;
                 HtmlCssPageGeometry geometry = _pageRules.ResolveGeometry(pageNumber, pageName, _options);
                 double occupied = reserved.TryGetValue(pageNumber, out double height) ? height : 0D;

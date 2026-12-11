@@ -149,7 +149,7 @@ public sealed partial class HtmlRenderingTests {
     public void HtmlMathMlSource_ExplicitDateSurvivesAdapterOptionSnapshots() {
         var date = new DateTimeOffset(2026, 9, 30, 12, 0, 0, TimeSpan.Zero);
         var options = new HtmlPdfExportOptions { MathMlSourceModificationDate = date };
-        Assert.Equal(date, options.ClonePdf().MathMlSourceModificationDate);
+        Assert.Equal(date, options.Clone().MathMlSourceModificationDate);
         byte[] pdf = (HtmlConversionDocument.Parse(SourceMath).ToPdf(options)).ToBytes();
         Assert.Equal(date, Assert.Single(PdfCore.PdfInspector.Inspect(pdf).Attachments).ModificationDate);
     }

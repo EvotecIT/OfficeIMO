@@ -48,13 +48,17 @@ The read report separates approximations, omissions and unassessed content. A su
 
 ```csharp
 using OfficeIMO;
+using OfficeIMO.Drawing;
 using OfficeIMO.Publisher;
 using OfficeIMO.Publisher.Pdf;
 
 using var publication = PublisherDocument.Load("brochure.pub");
 
-string svg = publication.ToSvg(0, null, out OfficeConversionReport svgReport);
-File.WriteAllText("page-1.svg", svg);
+OfficeImageExportResult svg = publication.ToImages(new PublisherImageExportOptions {
+    Format = OfficeImageExportFormat.Svg,
+    PageSelector = OfficePageSelector.Parse("1")
+})[0];
+File.WriteAllBytes("page-1.svg", svg.Bytes);
 
 OfficeConversionReport pdfReport = publication.SaveAsPdf("brochure.pdf");
 foreach (var diagnostic in pdfReport.Diagnostics)
@@ -105,7 +109,10 @@ newsletter.AddTextFrame(firstPage.Id, OfficeLength.Points(36), OfficeLength.Poin
         new OfficeRichTextRun("Stories, masters and pictures render to SVG and PDF.", 12, OfficeColor.Black, fontFamily: "Arial")
     })
 });
-File.WriteAllText("newsletter-page.svg", newsletter.ToSvg());
+File.WriteAllBytes("newsletter-page.svg", newsletter.ToImages(new PublisherImageExportOptions {
+    Format = OfficeImageExportFormat.Svg,
+    PageSelector = OfficePageSelector.Parse("1")
+})[0].Bytes);
 ```
 
 In-memory publications support pages, single and left/right master pages, linked text frames, styled text, embedded PNG or JPEG pictures, tables and primitive shapes. They render to SVG, PDF and Reader output. Saving a new publication as a native `.pub` file is not supported; native saving requires a loaded source.

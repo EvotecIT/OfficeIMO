@@ -125,7 +125,7 @@ public partial class DrawingTests {
                     maximumUtf8Bytes: 1024L,
                     cancellationToken: CancellationToken.None));
 
-        Assert.Equal(nameof(OfficeImageExportOptions.MaximumTotalEncodedBytes), exception.LimitName);
+        Assert.Equal(nameof(OfficeImageExportOptions.MaxOutputBytes), exception.LimitName);
         Assert.Equal(1024L, exception.Maximum);
     }
 

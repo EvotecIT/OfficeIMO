@@ -391,6 +391,33 @@
       "title": "Large XLSX worksheets are checked while rows are read",
       "action": "behavior",
       "replacement": "On .NET 8 and later, `ExcelDocument.OpenReader` checks an XLSX worksheet of 1 MB or more that\ndeclares its dimension while it returns rows, instead of before the first row. Every returned row is\nvalid, but an invalid cell or malformed XML later in the worksheet now raises its exception from the\n`Read` that reaches it, after the rows before it were returned. A cell outside the declared dimension\nraises `InvalidDataException` at its row.\n\nIf your code applies rows as it reads them and cannot undo a part-way read, set\n`new ExcelReaderOptions { ValidateWorksheetBeforeFirstRow = true }` to keep the previous behaviour.\nSetting `Execution.Mode = ExcelExecutionMode.Sequential` also validates first, without background\nthreads."
+    },
+    {
+      "id": "excel-image-options",
+      "title": "Excel image options",
+      "action": "change",
+      "old": [
+        "ExcelImageExportOptions.ShowGridlines",
+        "ExcelImageExportOptions.GridlineColor",
+        "ExcelImageExportOptions.IncludeHiddenSheets",
+        "ExcelImageExportOptions.UsePrintArea",
+        "ExcelImageExportOptions.SplitByManualPageBreaks",
+        "ExcelImageExportOptions.SheetNames"
+      ],
+      "new": [
+        "ExcelImageExportOptions.Gridlines",
+        "ExcelImageExportOptions.Content",
+        "ExcelImageExportOptions.HiddenContent",
+        "ExcelImageExportOptions.Scope",
+        "ExcelImageExportOptions.PageBreaks",
+        "OfficeImageExportOptions.PageSelector"
+      ],
+      "replacement": "- `ShowGridlines` and `GridlineColor` → `Gridlines`.\n- `Include...`, `ShowCommentBodies` and `IncludeWorkbookPathInHeaderFooter` → `Content`, an `ExcelImageExportContent` flags value.\n- `IncludeHidden` and `IncludeHiddenSheets` → `HiddenContent`; `UsePrintArea` with `Range` → `Scope` with `Range`; `SplitByManualPageBreaks` → `PageBreaks`.\n- `SheetNames`, sheet index and count → `PageSelector`, by name or by position; positions count hidden sheets, and a selected hidden sheet renders.\n- New `ExcelChart.ToImageAsync` and `SaveAsImageAsync`.",
+      "example": {
+        "language": "csharp",
+        "before": "var images = workbook.ToImages(OfficeImageExportFormat.Png, new ExcelImageExportOptions { SheetNames = new[] { \"Summary\" }, IncludeCharts = false });",
+        "after": "var images = workbook.ToImages(new ExcelImageExportOptions { Format = OfficeImageExportFormat.Png, PageSelector = OfficePageSelector.Parse(\"Summary\"), Content = ExcelImageExportContent.Default & ~ExcelImageExportContent.Charts });"
+      }
     }
   ]
 }

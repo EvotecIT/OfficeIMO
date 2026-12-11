@@ -626,7 +626,7 @@ public partial class Html {
         Assert.Equal(new bool?[] { true, false, true }, listParagraphs.Select(paragraph => paragraph.List?.Restart));
 
         string[] rendered = page
-            .ToDrawing(new OfficeIMO.OneNote.OneNotePageRenderingOptions { IncludeTitle = false })
+            .ToDrawing(new OfficeIMO.OneNote.OneNotePageRenderingOptions { Content = OfficeIMO.OneNote.OneNotePageContent.All & ~OfficeIMO.OneNote.OneNotePageContent.Title })
             .Elements
             .OfType<OfficeIMO.Drawing.OfficeDrawingRichText>()
             .Select(item => string.Concat(item.Runs.Select(run => run.Text)))

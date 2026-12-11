@@ -13,8 +13,8 @@ namespace OfficeIMO.Tests {
             ExcelRange range = fixture.Sheet.Range("A1:E5");
             ExcelImageExportOptions options = CreateBaselineOptions();
 
-            OfficeImageExportResult png = range.ToImage(OfficeImageExportFormat.Png, options);
-            OfficeImageExportResult svg = range.ToImage(OfficeImageExportFormat.Svg, options);
+            OfficeImageExportResult png = range.ToImage(options.WithFormat(OfficeImageExportFormat.Png));
+            OfficeImageExportResult svg = range.ToImage(options.WithFormat(OfficeImageExportFormat.Svg));
             string svgText = System.Text.Encoding.UTF8.GetString(svg.Bytes);
 
             Assert.DoesNotContain(png.Diagnostics, item => item.Severity == OfficeImageExportDiagnosticSeverity.Error);
@@ -39,8 +39,8 @@ namespace OfficeIMO.Tests {
                 using ExcelBaselineFixture fixture = CreateTextSpillBaselineWorkbook();
                 ExcelRange range = fixture.Sheet.Range("A1:E5");
                 ExcelImageExportOptions options = CreateBaselineOptions();
-                AssertRasterBaseline(TextSpillBaselineName + ".png", range.ToImage(OfficeImageExportFormat.Png, options).Bytes);
-                AssertTextBaseline(TextSpillBaselineName + ".svg", System.Text.Encoding.UTF8.GetString(range.ToImage(OfficeImageExportFormat.Svg, options).Bytes));
+                AssertRasterBaseline(TextSpillBaselineName + ".png", range.ToImage(options.WithFormat(OfficeImageExportFormat.Png)).Bytes);
+                AssertTextBaseline(TextSpillBaselineName + ".svg", System.Text.Encoding.UTF8.GetString(range.ToImage(options.WithFormat(OfficeImageExportFormat.Svg)).Bytes));
             }
 
             Assert.True(File.Exists(pngPath), "Missing approved text-spill PNG baseline: " + pngPath);

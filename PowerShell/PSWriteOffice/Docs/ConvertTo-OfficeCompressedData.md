@@ -11,12 +11,12 @@ Compresses a string, byte array or file into one gzip, Zstandard, xz, bzip2, LZ4
 ## SYNTAX
 ### Data (Default)
 ```powershell
-ConvertTo-OfficeCompressedData [-InputObject] <Object> [-Method <ArchiveCompression>] [-CompressionLevel <ArchiveCompressionLevel>] [-Encoding <string>] [<CommonParameters>]
+ConvertTo-OfficeCompressedData [-InputObject] <Object> [-Method <ArchiveCompression>] [-CompressionLevel <ArchiveCompressionLevel>] [-PartSize <int>] [-ThrottleLimit <int>] [-Encoding <string>] [<CommonParameters>]
 ```
 
 ### File
 ```powershell
-ConvertTo-OfficeCompressedData -LiteralPath <string> -DestinationPath <string> [-Force] [-Method <ArchiveCompression>] [-CompressionLevel <ArchiveCompressionLevel>] [<CommonParameters>]
+ConvertTo-OfficeCompressedData -LiteralPath <string> -DestinationPath <string> [-Force] [-Method <ArchiveCompression>] [-CompressionLevel <ArchiveCompressionLevel>] [-PartSize <int>] [-ThrottleLimit <int>] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -29,6 +29,12 @@ Strings are encoded as UTF-8 unless -Encoding names another encoding. With -Lite
 ```powershell
 $bytes = ConvertTo-OfficeCompressedData -InputObject 'hello' -Method GZip
 ConvertTo-OfficeCompressedData -LiteralPath ./data.json -DestinationPath ./data.json.zst -Method Zstandard
+```
+
+
+### EXAMPLE 2
+```powershell
+ConvertTo-OfficeCompressedData -LiteralPath ./dump.sql -DestinationPath ./dump.sql.xz -Method Xz -PartSize 16MB -ThrottleLimit 8
 ```
 
 
@@ -138,6 +144,40 @@ Type: ArchiveCompression
 Parameter Sets: Data, File
 Aliases: None
 Possible values: Stored, Deflate, Deflate64, BZip2, Lzma, Lzma2, Xz, Zstandard, Lz4, GZip, Lzip, UnixCompress, MsZip, Lzx, Quantum, Bcj2, Rar5, RarLegacy, Unknown, Brotli
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -PartSize
+For Xz and Zstandard: encodes the data in independent parts of this many bytes, from 64 KB to 1 GB, so -ThrottleLimit
+threads can encode them at once. The output depends only on the input, the level and this size, never on
+-ThrottleLimit. Without it the data is encoded as one part on one thread.
+
+```yaml
+Type: Int32
+Parameter Sets: Data, File
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -ThrottleLimit
+How many parts -PartSize gives are encoded at once. Defaults to 1. It never changes the output.
+
+```yaml
+Type: Int32
+Parameter Sets: Data, File
+Aliases: None
+Possible values:
 
 Required: False
 Position: named

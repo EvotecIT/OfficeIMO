@@ -1913,11 +1913,12 @@ PdfDocument protectedDocument = PdfDocument.Load("protected.pdf", new PdfLoadOpt
     Password = "document-open-password"
 });
 PdfDocumentViewInfo view = protectedDocument.InspectForViewing();
-PdfPageRenderResult page = protectedDocument.Render.DisplayPage(1, new PdfPageDisplayOptions {
-    Scale = 1.5,
-    MaximumPixels = 4_000_000,
-    MaximumOutputBytes = 16 * 1024 * 1024
-});
+PdfImageExportOptions display = PdfImageExportOptions.ForDisplay();
+display.PageSelector = OfficePageSelector.Parse("1");
+display.Scale = 1.5;
+display.MaxRasterPixels = 4_000_000;
+display.MaxOutputBytesPerPage = 16 * 1024 * 1024;
+PdfPageRenderResult page = protectedDocument.Render.Pages(display)[0];
 // Pass page.Bytes (PNG) to the host's image control.
 ```
 
@@ -2115,12 +2116,12 @@ Permanent redaction invalidates existing signatures. `document.Security.CreateUn
 <!-- powerforge:code source="Build/DocumentationExamples/Pdf/Program.cs" region="Render" -->
 ```csharp
 PdfPageRenderResult preview = PdfDocument.Load("Service-review.pdf")
-    .Render.Pages("1", new PdfPageRenderOptions { Dpi = 144 })[0];
+    .Render.Pages(new PdfImageExportOptions { PageSelector = OfficePageSelector.Parse("1"), Scale = 1.5 })[0];
 File.WriteAllBytes("Service-review-page-1.png", preview.Bytes!);
 ```
 <!-- /powerforge:code -->
 
-`Render.Pages` renders a page range through the managed renderer and returns PNG bytes with per-page diagnostics. Use `SaveAsImages` when you want files in PNG, JPEG, TIFF, WebP or SVG, and `Proof` to compare two PDFs.
+`Render.Pages` renders the pages chosen by `PageSelector`, or every page, through the managed renderer and returns encoded bytes (PNG unless `Format` says otherwise) with per-page diagnostics. `PdfImageExportOptions.ForDisplay()` and `ForPrint()` return the viewing and printing settings; printing checks the printing permission and paints only annotations marked for printing. Use `SaveAsImages` when you want files in PNG, JPEG, TIFF, WebP or SVG, and `Proof` to compare two PDFs.
 
 ### Export PDF pages as images
 
@@ -2131,14 +2132,14 @@ using OfficeIMO.Pdf;
 using PdfDocument pdf = PdfDocument.Load("input.pdf");
 
 OfficeIMO.OfficeConversionReport previews = pdf.SaveAsImages("preview", new PdfImageExportOptions {
-    TargetDpi = 144, ThumbnailMaxDimension = 800,
+    Scale = 1.5, MaxOutputWidth = 800, MaxOutputHeight = 800,
     PageSelector = OfficePageSelector.Parse("1"), Format = OfficeImageExportFormat.Png
 });
 
 pdf.SaveAsImages("page-images", new PdfImageExportOptions {
     PageSelector = OfficePageSelector.Parse("1-3,last"),
-    MaximumOutputWidth = 1600, MaximumOutputHeight = 1200,
-    MaximumRasterPixels = 20_000_000, Format = OfficeImageExportFormat.Webp
+    MaxOutputWidth = 1600, MaxOutputHeight = 1200,
+    MaxRasterPixels = 20_000_000, Format = OfficeImageExportFormat.Webp
 });
 
 using PdfDocument authored = PdfDocument.Create(composer => composer.Content(content => content
@@ -2164,7 +2165,7 @@ using OfficeIMO.Markdown.Pdf;
 
 using var markdown = MarkdownDocument.Parse("# Page images");
 using var converted = markdown.ToPdf(null, out OfficeIMO.OfficeConversionReport report);
-IReadOnlyList<byte[]> pages = converted.ToImages(null, out OfficeIMO.OfficeConversionReport imageReport);
+IReadOnlyList<OfficeImageExportResult> pages = converted.ToImages(null, out OfficeIMO.OfficeConversionReport imageReport);
 ```
 
 Inspect `report.Diagnostics` for source conversion findings; each page result contains rendering findings. Use `PdfReadPage.ToDrawing()` only when an intermediate `OfficeDrawing` is needed. The returned `OfficeDrawingText.Text` keeps decoded, editable text, including multi-letter ligatures. Raster and SVG rendering use the PDF's painted glyphs where the embedded font requires them, preserving the painted order of shaped Arabic text.

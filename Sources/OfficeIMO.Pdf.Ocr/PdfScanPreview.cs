@@ -47,15 +47,14 @@ internal static partial class PdfOcr {
         if (pageNumber < 1 || pageNumber > document.Pages.Count) throw new ArgumentOutOfRangeException(nameof(pageNumber));
         if (!options.GetSelectedPages(document.Pages.Count).Contains(pageNumber))
             throw new ArgumentException("The preview page does not belong to the selected OCR pages.", nameof(pageNumber));
-        var rendered = RenderOcrPage(document, pageNumber, new PdfPageRenderOptions {
-            Dpi = options.Dpi,
+        var rendered = RenderOcrPage(document, pageNumber, new PdfImageExportOptions {
+            Scale = options.Dpi / 96D,
             Format = global::OfficeIMO.Drawing.OfficeImageExportFormat.Png,
             ImageCodec = options.ImageCodec,
-            MaxPixelsPerPage = options.MaxPixelsPerPage,
+            MaxRasterPixels = options.MaxPixelsPerPage, RasterOverflowBehavior = global::OfficeIMO.Drawing.OfficeRasterOverflowBehavior.Throw,
             MaxOutputBytesPerPage = options.MaxRenderedBytesPerPage,
             MaxDiagnosticsPerPage = options.MaxDiagnosticsPerPage,
-            MaxDiagnosticCharactersPerPage = options.MaxDiagnosticCharactersPerPage,
-            ContinueOnError = false
+            MaxDiagnosticCharactersPerPage = options.MaxDiagnosticCharactersPerPage
         }, token);
         if (rendered.Diagnostics.Count > options.MaxDiagnosticsPerPage)
             throw PdfReadLimitException.Create(PdfReadLimitKind.OcrArtifacts, options.MaxDiagnosticsPerPage, rendered.Diagnostics.Count);

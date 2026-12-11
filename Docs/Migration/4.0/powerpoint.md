@@ -69,3 +69,9 @@ The values and the text layout they write are unchanged. `WordArtLeftToRight` al
 ## PowerPoint conversion save settings
 
 File conversions through `OfficeConverter` and `PowerPointDocument` now apply every `PowerPointSaveOptions` setting, including `Password`, `SignatureMutationPolicy` and the legacy encryption settings. A conversion that set `Password` now writes a protected file.
+
+## PowerPoint slide image options
+
+- `SlideNumbers` → `PageSelector`; a hidden slide named by the selector renders.
+- `IncludeSlideBackground = false` → `Content = PowerPointSlideImageContent.Shapes`; `IncludeSlideContent = false` → `Content = Background`; `Include{Pictures,AutoShapes,SmartArt,TextBoxes,Tables,Charts} = false` → `Content = Visible & ~flag`; `IncludeHiddenShapes` and `IncludeHiddenSlides` → the `HiddenShapes` and `HiddenSlides` flags.
+- `MaxGroupShapeDepth = -1` → `null` (the default is 32).

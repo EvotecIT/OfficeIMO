@@ -24,8 +24,8 @@ namespace OfficeIMO.Tests
             sheet.AddSparklines("F2:G2", "H2:H2", displayMarkers: true, seriesColor: OfficeIMO.OfficeColor.Parse("#DC2626"));
             ExcelRange range = sheet.Range("A1:E2");
             ExcelRangeVisualInfo snapshot = range.CreateVisualSnapshot();
-            OfficeImageExportResult png = range.ToImage(OfficeImageExportFormat.Png, new ExcelImageExportOptions { ShowGridlines = false });
-            string svg = System.Text.Encoding.UTF8.GetString(range.ToImage(OfficeIMO.Drawing.OfficeImageExportFormat.Svg, new ExcelImageExportOptions { ShowGridlines = false }).Bytes);
+            OfficeImageExportResult png = range.ToImage(new ExcelImageExportOptions { Format = OfficeImageExportFormat.Png, Gridlines = null });
+            string svg = System.Text.Encoding.UTF8.GetString(range.ToImage(new ExcelImageExportOptions { Format = OfficeIMO.Drawing.OfficeImageExportFormat.Svg, Gridlines = null }).Bytes);
             ExcelVisualSparkline visual = Assert.Single(snapshot.Sparklines);
             Assert.Equal("Sparklines!E2", visual.Source);
             Assert.Equal(new[] { 10D, 18D, 14D }, visual.Values);
@@ -59,7 +59,7 @@ namespace OfficeIMO.Tests
             sheet.AddSparklines("A2:C2", "D2", ExcelSparklineType.Stacked, displayNegative: true, displayAxis: true, seriesColor: OfficeIMO.OfficeColor.Parse("#0EA5E9"), negativeColor: OfficeIMO.OfficeColor.Parse("#DC2626"), axisColor: OfficeIMO.OfficeColor.Parse("#6B7280"));
             ExcelRange range = sheet.Range("A1:D2");
             ExcelRangeVisualInfo snapshot = range.CreateVisualSnapshot();
-            string svg = System.Text.Encoding.UTF8.GetString(range.ToImage(OfficeIMO.Drawing.OfficeImageExportFormat.Svg, new ExcelImageExportOptions { ShowGridlines = false }).Bytes);
+            string svg = System.Text.Encoding.UTF8.GetString(range.ToImage(new ExcelImageExportOptions { Format = OfficeIMO.Drawing.OfficeImageExportFormat.Svg, Gridlines = null }).Bytes);
             Assert.Equal(2, snapshot.Sparklines.Count);
             Assert.Contains(snapshot.Sparklines, sparkline => sparkline.Kind == "column");
             Assert.Contains(snapshot.Sparklines, sparkline => sparkline.Kind == "stacked");
@@ -83,7 +83,7 @@ namespace OfficeIMO.Tests
             sheet.Cell(2, 2).Value(50);
             sheet.Cell(2, 3).Value(100);
             sheet.AddSparklines("A1:C2", "D1:D2", ExcelSparklineType.Column, seriesColor: OfficeIMO.OfficeColor.Parse("#2563EB"));
-            ExcelRangeVisualInfo snapshot = sheet.Range("A1:D2").CreateVisualSnapshot(new ExcelImageExportOptions { ShowGridlines = false });
+            ExcelRangeVisualInfo snapshot = sheet.Range("A1:D2").CreateVisualSnapshot(new ExcelImageExportOptions { Gridlines = null });
             Assert.Equal(2, snapshot.Sparklines.Count);
             Assert.All(snapshot.Sparklines, sparkline =>
             {
@@ -147,7 +147,7 @@ namespace OfficeIMO.Tests
 
             ExcelRange range = summary.Range("A1:A1");
             ExcelRangeVisualInfo snapshot = range.CreateVisualSnapshot();
-            OfficeImageExportResult png = range.ToImage(OfficeImageExportFormat.Png);
+            OfficeImageExportResult png = range.ToImage(new ExcelImageExportOptions { Format = OfficeImageExportFormat.Png });
 
             Assert.Empty(snapshot.Sparklines);
             OfficeImageExportDiagnostic diagnostic = Assert.Single(snapshot.Diagnostics, item => item.Code == ExcelImageExportDiagnosticCodes.SparklineExternalRangeUnsupported);

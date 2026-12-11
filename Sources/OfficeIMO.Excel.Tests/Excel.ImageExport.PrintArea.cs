@@ -8,24 +8,6 @@ using X = DocumentFormat.OpenXml.Spreadsheet;
 namespace OfficeIMO.Tests {
     public class ExcelImageExportPrintAreaTests {
         [Fact]
-        public void ExcelWorkbookRejectsPredictableOutputCountBeforeConsumerSideEffects() {
-            using ExcelDocument document = ExcelDocument.Create(new MemoryStream());
-            document.AddSheet("One").Cell(1, 1).Value("one");
-            document.AddSheet("Two").Cell(1, 1).Value("two");
-            int consumed = 0;
-
-            OfficeImageExportBatchLimitException exception = Assert.Throws<OfficeImageExportBatchLimitException>(() =>
-                document.ToImages(
-                    OfficeImageExportFormat.Png,
-                    _ => consumed++,
-                    new ExcelImageExportOptions { MaximumOutputCount = 1 }));
-
-            Assert.Equal(0, consumed);
-            Assert.Equal(2, exception.Actual);
-            Assert.Equal(1, exception.Maximum);
-        }
-
-        [Fact]
         public void ExcelWorksheet_ImageExportUsesPrintAreaWhenRequested() {
             string filePath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".xlsx");
             using ExcelDocument document = ExcelDocument.Create(filePath);
@@ -38,12 +20,13 @@ namespace OfficeIMO.Tests {
             sheet.PageSetup.PrintArea = "B2:C3";
 
             ExcelRangeVisualInfo snapshot = sheet.CreateVisualSnapshot(new ExcelImageExportOptions {
-                UsePrintArea = true,
-                ShowGridlines = false
+                Scope = ExcelImageExportScope.PrintArea,
+                Gridlines = null
             });
-            OfficeImageExportResult png = sheet.ToImage(OfficeImageExportFormat.Png, new ExcelImageExportOptions {
-                UsePrintArea = true,
-                ShowGridlines = false
+            OfficeImageExportResult png = sheet.ToImage(new ExcelImageExportOptions {
+                Format = OfficeImageExportFormat.Png,
+                Scope = ExcelImageExportScope.PrintArea,
+                Gridlines = null
             });
 
             Assert.Equal("B2:C3", snapshot.Range);
@@ -58,7 +41,7 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
-        public void ExcelWorksheet_ImageExportExplicitRangeOverridesPrintArea() {
+        public void ExcelWorksheet_ImageExportRendersExplicitRangeInsteadOfPrintArea() {
             string filePath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".xlsx");
             using ExcelDocument document = ExcelDocument.Create(filePath);
             ExcelSheet sheet = document.AddSheet("Report");
@@ -67,8 +50,7 @@ namespace OfficeIMO.Tests {
             sheet.PageSetup.PrintArea = "A1:A1";
 
             ExcelRangeVisualInfo snapshot = sheet.CreateVisualSnapshot(new ExcelImageExportOptions {
-                Range = "C3:C3",
-                UsePrintArea = true
+                Scope = ExcelImageExportScope.Range, Range = "C3:C3"
             });
 
             Assert.Equal("C3:C3", snapshot.Range);
@@ -85,8 +67,9 @@ namespace OfficeIMO.Tests {
             sheet.Cell(1, 1).Value("Name");
             sheet.Cell(2, 2).Value("Value");
 
-            OfficeImageExportResult result = sheet.ToImage(OfficeImageExportFormat.Png, new ExcelImageExportOptions {
-                UsePrintArea = true
+            OfficeImageExportResult result = sheet.ToImage(new ExcelImageExportOptions {
+                Format = OfficeImageExportFormat.Png,
+                Scope = ExcelImageExportScope.PrintArea
             });
 
             OfficeImageExportDiagnostic diagnostic = Assert.Single(result.Diagnostics, item => item.Code == ExcelImageExportDiagnosticCodes.PrintAreaMissing);
@@ -110,7 +93,7 @@ namespace OfficeIMO.Tests {
             using ExcelDocument loaded = ExcelDocument.Load(filePath);
             ExcelSheet loadedSheet = loaded.Sheets[0];
             ExcelRangeVisualInfo snapshot = loadedSheet.CreateVisualSnapshot(new ExcelImageExportOptions {
-                UsePrintArea = true
+                Scope = ExcelImageExportScope.PrintArea
             });
 
             OfficeImageExportDiagnostic diagnostic = Assert.Single(snapshot.Diagnostics, item => item.Code == ExcelImageExportDiagnosticCodes.PrintAreaMultipleAreasUnsupported);
@@ -135,9 +118,10 @@ namespace OfficeIMO.Tests {
 
             using ExcelDocument loaded = ExcelDocument.Load(filePath);
             ExcelSheet loadedSheet = loaded.Sheets[0];
-            IReadOnlyList<OfficeImageExportResult> results = loadedSheet.ToImages(OfficeImageExportFormat.Png, new ExcelImageExportOptions {
-                UsePrintArea = true,
-                ShowGridlines = false
+            IReadOnlyList<OfficeImageExportResult> results = loadedSheet.ToImages(new ExcelImageExportOptions {
+                Format = OfficeImageExportFormat.Png,
+                Scope = ExcelImageExportScope.PrintArea,
+                Gridlines = null
             });
             Assert.Equal(2, results.Count);
             Assert.Equal(new int?[] { 0, 1 }, results.Select(result => result.SequenceIndex));
@@ -168,10 +152,11 @@ namespace OfficeIMO.Tests {
             using ExcelDocument loaded = ExcelDocument.Load(filePath);
             ExcelSheet loadedSheet = loaded.Sheets[0];
             InvalidOperationException exception = Assert.Throws<InvalidOperationException>(() =>
-                loadedSheet.ToImages(OfficeImageExportFormat.Svg, new ExcelImageExportOptions {
-                    UsePrintArea = true,
-                    SplitByManualPageBreaks = true,
-                    MaximumPageBreakImages = 1
+                loadedSheet.ToImages(new ExcelImageExportOptions {
+                    Format = OfficeImageExportFormat.Svg,
+                    Scope = ExcelImageExportScope.PrintArea,
+                    PageBreaks = ExcelImageExportPageBreaks.Manual,
+                    MaxPageBreakImages = 1
                 }));
 
             Assert.Contains("aggregate result limit", exception.Message, StringComparison.Ordinal);
@@ -191,10 +176,11 @@ namespace OfficeIMO.Tests {
 
             using ExcelDocument loaded = ExcelDocument.Load(filePath);
             InvalidOperationException exception = Assert.Throws<InvalidOperationException>(() =>
-                loaded.Sheets[0].ToImages(OfficeImageExportFormat.Svg, new ExcelImageExportOptions {
-                    UsePrintArea = true,
-                    SplitByManualPageBreaks = true,
-                    MaximumPageBreakImages = 2
+                loaded.Sheets[0].ToImages(new ExcelImageExportOptions {
+                    Format = OfficeImageExportFormat.Svg,
+                    Scope = ExcelImageExportScope.PrintArea,
+                    PageBreaks = ExcelImageExportPageBreaks.Manual,
+                    MaxPageBreakImages = 2
                 }));
 
             Assert.Contains("aggregate result limit of 2", exception.Message, StringComparison.Ordinal);
@@ -211,13 +197,15 @@ namespace OfficeIMO.Tests {
             details.Cell(1, 1).Value("No print area");
             summary.PageSetup.PrintArea = "A1:A1";
             Assert.Equal("$A$1", summary.PageSetup.PrintArea);
-            OfficeImageExportResult directSummary = summary.ToImage(OfficeImageExportFormat.Png, new ExcelImageExportOptions {
-                UsePrintArea = true
+            OfficeImageExportResult directSummary = summary.ToImage(new ExcelImageExportOptions {
+                Format = OfficeImageExportFormat.Png,
+                Scope = ExcelImageExportScope.PrintArea
             });
             Assert.Equal("Summary!A1:A1", directSummary.Source);
 
-            IReadOnlyList<OfficeImageExportResult> results = document.ToImages(OfficeImageExportFormat.Png, new ExcelImageExportOptions {
-                UsePrintArea = true
+            IReadOnlyList<OfficeImageExportResult> results = document.ToImages(new ExcelImageExportOptions {
+                Format = OfficeImageExportFormat.Png,
+                Scope = ExcelImageExportScope.PrintArea
             });
 
             Assert.Equal(2, results.Count);
@@ -243,8 +231,8 @@ namespace OfficeIMO.Tests {
             string folderPath = Path.Combine(Path.GetTempPath(), "OfficeIMO.Excel.Images." + Guid.NewGuid().ToString("N"));
             using ExcelDocument loaded = ExcelDocument.Load(filePath);
             OfficeIMO.OfficeConversionReport results = loaded.SaveAsImages(folderPath, new ExcelImageExportOptions {
-                UsePrintArea = true,
-                ShowGridlines = false
+                Scope = ExcelImageExportScope.PrintArea,
+                Gridlines = null
             });
 
             Assert.Equal(2, results.ItemsWritten);
@@ -264,8 +252,8 @@ namespace OfficeIMO.Tests {
 
             string folderPath = Path.Combine(Path.GetTempPath(), "OfficeIMO.Excel.Images." + Guid.NewGuid().ToString("N"));
             OfficeIMO.OfficeConversionReport results = document.SaveAsImages(folderPath, new ExcelImageExportOptions {
-                SplitByManualPageBreaks = true,
-                ShowGridlines = false
+                PageBreaks = ExcelImageExportPageBreaks.Manual,
+                Gridlines = null
             });
 
             string[] fileNames = Directory.GetFiles(folderPath, "*.png")
@@ -288,10 +276,11 @@ namespace OfficeIMO.Tests {
             sheet.AddManualRowPageBreak(2, save: false);
             sheet.AddManualColumnPageBreak(2, save: false);
 
-            IReadOnlyList<OfficeImageExportResult> results = sheet.ToImages(OfficeImageExportFormat.Png, new ExcelImageExportOptions {
-                Range = "A1:D4",
-                SplitByManualPageBreaks = true,
-                ShowGridlines = false
+            IReadOnlyList<OfficeImageExportResult> results = sheet.ToImages(new ExcelImageExportOptions {
+                Format = OfficeImageExportFormat.Png,
+                Scope = ExcelImageExportScope.Range, Range = "A1:D4",
+                PageBreaks = ExcelImageExportPageBreaks.Manual,
+                Gridlines = null
             });
 
             Assert.Equal(new[] {
@@ -316,10 +305,11 @@ namespace OfficeIMO.Tests {
             FillPageBreakGrid(sheet);
             sheet.AddManualRowPageBreak(2, save: false);
 
-            OfficeImageExportResult result = sheet.ToImage(OfficeImageExportFormat.Png, new ExcelImageExportOptions {
-                Range = "A1:D4",
-                SplitByManualPageBreaks = true,
-                ShowGridlines = false
+            OfficeImageExportResult result = sheet.ToImage(new ExcelImageExportOptions {
+                Format = OfficeImageExportFormat.Png,
+                Scope = ExcelImageExportScope.Range, Range = "A1:D4",
+                PageBreaks = ExcelImageExportPageBreaks.Manual,
+                Gridlines = null
             });
 
             Assert.Equal("Report!A1:D4", result.Source);
@@ -338,10 +328,11 @@ namespace OfficeIMO.Tests {
             sheet.AddManualColumnPageBreak(2, save: false);
             sheet.PageSetup.PageOrder = ExcelPageOrder.OverThenDown;
 
-            IReadOnlyList<OfficeImageExportResult> results = document.ToImages(OfficeImageExportFormat.Png, new ExcelImageExportOptions {
-                SheetNames = new[] { "Report" },
-                SplitByManualPageBreaks = true,
-                ShowGridlines = false
+            IReadOnlyList<OfficeImageExportResult> results = document.ToImages(new ExcelImageExportOptions {
+                Format = OfficeImageExportFormat.Png,
+                PageSelector = OfficePageSelector.Parse("Report"),
+                PageBreaks = ExcelImageExportPageBreaks.Manual,
+                Gridlines = null
             });
 
             Assert.Equal(new[] {
@@ -366,10 +357,11 @@ namespace OfficeIMO.Tests {
             sheet.PageSetup.Footer.Right.Text = "Printed &BConfidential";
             sheet.AddManualRowPageBreak(2, save: false);
 
-            IReadOnlyList<OfficeImageExportResult> results = sheet.ToImages(OfficeImageExportFormat.Png, new ExcelImageExportOptions {
-                Range = "A1:D4",
-                SplitByManualPageBreaks = true,
-                ShowGridlines = false
+            IReadOnlyList<OfficeImageExportResult> results = sheet.ToImages(new ExcelImageExportOptions {
+                Format = OfficeImageExportFormat.Png,
+                Scope = ExcelImageExportScope.Range, Range = "A1:D4",
+                PageBreaks = ExcelImageExportPageBreaks.Manual,
+                Gridlines = null
             });
 
             Assert.Equal(2, results.Count);
@@ -400,10 +392,11 @@ namespace OfficeIMO.Tests {
             sheet.PageSetup.Scale = 50;
             sheet.AddManualRowPageBreak(2, save: false);
 
-            OfficeImageExportResult result = sheet.ToImages(OfficeImageExportFormat.Png, new ExcelImageExportOptions {
-                Range = "A1:D4",
-                SplitByManualPageBreaks = true,
-                ShowGridlines = false
+            OfficeImageExportResult result = sheet.ToImages(new ExcelImageExportOptions {
+                Format = OfficeImageExportFormat.Png,
+                Scope = ExcelImageExportScope.Range, Range = "A1:D4",
+                PageBreaks = ExcelImageExportPageBreaks.Manual,
+                Gridlines = null
             })[1];
 
             OfficeImageInfo info = OfficeImageReader.Identify(result.Bytes);
@@ -430,10 +423,11 @@ namespace OfficeIMO.Tests {
             sheet.PageSetup.Scale = 75;
             sheet.AddManualRowPageBreak(2, save: false);
 
-            OfficeImageExportResult result = sheet.ToImages(OfficeImageExportFormat.Svg, new ExcelImageExportOptions {
-                Range = "A1:D4",
-                SplitByManualPageBreaks = true,
-                ShowGridlines = false
+            OfficeImageExportResult result = sheet.ToImages(new ExcelImageExportOptions {
+                Format = OfficeImageExportFormat.Svg,
+                Scope = ExcelImageExportScope.Range, Range = "A1:D4",
+                PageBreaks = ExcelImageExportPageBreaks.Manual,
+                Gridlines = null
             })[1];
 
             string svg = Encoding.UTF8.GetString(result.Bytes);
@@ -462,10 +456,11 @@ namespace OfficeIMO.Tests {
             sheet.PageSetup.FitToWidth = 1; sheet.PageSetup.FitToHeight = 0; sheet.PageSetup.PaperSize = ExcelPaperSize.Letter;
             sheet.AddManualRowPageBreak(2, save: false);
 
-            OfficeImageExportResult result = sheet.ToImages(OfficeImageExportFormat.Svg, new ExcelImageExportOptions {
-                Range = "A1:D4",
-                SplitByManualPageBreaks = true,
-                ShowGridlines = false
+            OfficeImageExportResult result = sheet.ToImages(new ExcelImageExportOptions {
+                Format = OfficeImageExportFormat.Svg,
+                Scope = ExcelImageExportScope.Range, Range = "A1:D4",
+                PageBreaks = ExcelImageExportPageBreaks.Manual,
+                Gridlines = null
             })[1];
 
             string svg = Encoding.UTF8.GetString(result.Bytes);
@@ -492,10 +487,11 @@ namespace OfficeIMO.Tests {
             sheet.PageSetup.FitToWidth = 1; sheet.PageSetup.FitToHeight = 0; sheet.PageSetup.PaperSize = ExcelPaperSize.Letter;
             sheet.AddManualRowPageBreak(2, save: false);
 
-            OfficeImageExportResult result = sheet.ToImages(OfficeImageExportFormat.Png, new ExcelImageExportOptions {
-                Range = "A1:D4",
-                SplitByManualPageBreaks = true,
-                ShowGridlines = false
+            OfficeImageExportResult result = sheet.ToImages(new ExcelImageExportOptions {
+                Format = OfficeImageExportFormat.Png,
+                Scope = ExcelImageExportScope.Range, Range = "A1:D4",
+                PageBreaks = ExcelImageExportPageBreaks.Manual,
+                Gridlines = null
             })[1];
 
             Assert.Equal(816, result.Width);
@@ -520,10 +516,11 @@ namespace OfficeIMO.Tests {
             sheet.PageSetup.FitToWidth = 0; sheet.PageSetup.FitToHeight = 1; sheet.PageSetup.PaperSize = ExcelPaperSize.Letter;
             sheet.AddManualRowPageBreak(2, save: false);
 
-            OfficeImageExportResult result = sheet.ToImages(OfficeImageExportFormat.Svg, new ExcelImageExportOptions {
-                Range = "A1:D4",
-                SplitByManualPageBreaks = true,
-                ShowGridlines = false
+            OfficeImageExportResult result = sheet.ToImages(new ExcelImageExportOptions {
+                Format = OfficeImageExportFormat.Svg,
+                Scope = ExcelImageExportScope.Range, Range = "A1:D4",
+                PageBreaks = ExcelImageExportPageBreaks.Manual,
+                Gridlines = null
             })[1];
 
             string svg = Encoding.UTF8.GetString(result.Bytes);
@@ -546,10 +543,11 @@ namespace OfficeIMO.Tests {
             sheet.PageSetup.Scale = 100; sheet.PageSetup.PaperSize = ExcelPaperSize.A4;
             sheet.AddManualRowPageBreak(2, save: false);
 
-            OfficeImageExportResult result = sheet.ToImages(OfficeImageExportFormat.Png, new ExcelImageExportOptions {
-                Range = "A1:D4",
-                SplitByManualPageBreaks = true,
-                ShowGridlines = false
+            OfficeImageExportResult result = sheet.ToImages(new ExcelImageExportOptions {
+                Format = OfficeImageExportFormat.Png,
+                Scope = ExcelImageExportScope.Range, Range = "A1:D4",
+                PageBreaks = ExcelImageExportPageBreaks.Manual,
+                Gridlines = null
             })[1];
 
             OfficeImageInfo info = OfficeImageReader.Identify(result.Bytes);
@@ -575,10 +573,11 @@ namespace OfficeIMO.Tests {
             sheet.PageSetup.Scale = 100; sheet.PageSetup.PaperSize = ExcelPaperSize.Legal;
             sheet.AddManualRowPageBreak(2, save: false);
 
-            OfficeImageExportResult result = sheet.ToImages(OfficeImageExportFormat.Svg, new ExcelImageExportOptions {
-                Range = "A1:D4",
-                SplitByManualPageBreaks = true,
-                ShowGridlines = false
+            OfficeImageExportResult result = sheet.ToImages(new ExcelImageExportOptions {
+                Format = OfficeImageExportFormat.Svg,
+                Scope = ExcelImageExportScope.Range, Range = "A1:D4",
+                PageBreaks = ExcelImageExportPageBreaks.Manual,
+                Gridlines = null
             })[1];
 
             string svg = Encoding.UTF8.GetString(result.Bytes);
@@ -609,10 +608,11 @@ namespace OfficeIMO.Tests {
             OfficeImageExportResult result;
             using (ExcelDocument document = ExcelDocument.Load(filePath, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
                 ExcelSheet sheet = document.GetSheet("Report");
-                result = sheet.ToImages(OfficeImageExportFormat.Png, new ExcelImageExportOptions {
-                    Range = "A1:D4",
-                    SplitByManualPageBreaks = true,
-                    ShowGridlines = false
+                result = sheet.ToImages(new ExcelImageExportOptions {
+                    Format = OfficeImageExportFormat.Png,
+                    Scope = ExcelImageExportScope.Range, Range = "A1:D4",
+                    PageBreaks = ExcelImageExportPageBreaks.Manual,
+                    Gridlines = null
                 })[1];
             }
 
@@ -634,10 +634,11 @@ namespace OfficeIMO.Tests {
             sheet.PageSetup.PrintTitles(firstRow: 1, lastRow: 1, firstColumn: null, lastColumn: null);
             sheet.AddManualRowPageBreak(2, save: false);
 
-            IReadOnlyList<OfficeImageExportResult> results = sheet.ToImages(OfficeImageExportFormat.Svg, new ExcelImageExportOptions {
-                Range = "A1:D4",
-                SplitByManualPageBreaks = true,
-                ShowGridlines = false
+            IReadOnlyList<OfficeImageExportResult> results = sheet.ToImages(new ExcelImageExportOptions {
+                Format = OfficeImageExportFormat.Svg,
+                Scope = ExcelImageExportScope.Range, Range = "A1:D4",
+                PageBreaks = ExcelImageExportPageBreaks.Manual,
+                Gridlines = null
             });
 
             Assert.Equal(2, results.Count);
@@ -658,13 +659,13 @@ namespace OfficeIMO.Tests {
             sheet.PageSetup.Scale = 100; sheet.PageSetup.PaperSize = ExcelPaperSize.Letter;
 
             IReadOnlyList<OfficeImageExportResult> results = sheet.ToImages(
-                OfficeImageExportFormat.Svg,
                 new ExcelImageExportOptions {
-                    Range = "A1:D4",
-                    SplitByManualPageBreaks = true,
-                    ShowGridlines = false,
-                    MaximumOutputWidth = 180,
-                    MaximumOutputHeight = 180
+                    Format = OfficeImageExportFormat.Svg,
+                    Scope = ExcelImageExportScope.Range, Range = "A1:D4",
+                    PageBreaks = ExcelImageExportPageBreaks.Manual,
+                    Gridlines = null,
+                    MaxOutputWidth = 180,
+                    MaxOutputHeight = 180
                 });
 
             Assert.Equal(2, results.Count);

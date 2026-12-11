@@ -5,14 +5,13 @@ namespace OfficeIMO.Tests.Pdf;
 
 public class PdfPermissionPolicyTests {
     [Fact]
-    public void EnlargingLowQualityPrintDoesNotIncreaseSourceResolution() {
+    public void LowQualityPrintRejectsScalesAboveTheSourceResolutionLimit() {
         byte[] bytes = CreateEncryptedPdf("print-user", "print-owner", PdfStandardPermissions.Print, "Low quality print");
         var document = PdfDocument.Load(bytes, new PdfLoadOptions { Password = "print-user" });
-        PdfPageRenderResult original = document.Render.PrintPage(1, new PdfPagePrintOptions { Dpi = 150 });
-        PdfPageRenderResult enlarged = document.Render.PrintPage(1, new PdfPagePrintOptions { Dpi = 150, PageScale = 2 });
-        Assert.Equal(original.Width, enlarged.Width);
-        Assert.Equal(original.Height, enlarged.Height);
-        Assert.Equal(original.Bytes, enlarged.Bytes);
+        Assert.NotEmpty(document.Render.Page(1, PdfImageExportOptions.ForPrint()).Bytes!);
+        PdfImageExportOptions enlarged = PdfImageExportOptions.ForPrint();
+        enlarged.Scale *= 2D;
+        Assert.Throws<PdfPermissionDeniedException>(() => document.Render.Page(1, enlarged));
     }
 
     [Theory]
@@ -24,22 +23,38 @@ public class PdfPermissionPolicyTests {
     public void PrintRasterHonorsPrintAndHighQualityPermissions(PdfStandardPermissions permissions, int dpi, bool allowed) {
         byte[] bytes = CreateEncryptedPdf("print-user", "print-owner", permissions, "Print without copy permission");
         PdfDocument document = PdfDocument.Load(bytes, new PdfLoadOptions { Password = "print-user" });
-        var options = new PdfPagePrintOptions { Dpi = dpi };
+        var options = new PdfImageExportOptions { Target = PdfImageTarget.Print, Scale = dpi / 96D };
         if (allowed) {
-            PdfPageRenderResult rendered = document.Render.PrintPage(1, options);
+            PdfPageRenderResult rendered = document.Render.Page(1, options);
             Assert.NotEmpty(rendered.Bytes!);
             Assert.Throws<PdfPermissionDeniedException>(() => document.Reader.Text());
         } else {
-            Assert.Throws<PdfPermissionDeniedException>(() => document.Render.PrintPage(1, options));
+            Assert.Throws<PdfPermissionDeniedException>(() => document.Render.Page(1, options));
         }
         Assert.Equal(bytes, document.ToBytes());
+    }
+
+    [Theory]
+    [InlineData(PdfStandardPermissions.Print | PdfStandardPermissions.CopyContents, false)]
+    [InlineData(PdfStandardPermissions.Print | PdfStandardPermissions.CopyContents | PdfStandardPermissions.HighQualityPrint, true)]
+    public void PrintSvgNeedsHighQualityPrinting(PdfStandardPermissions permissions, bool allowed) {
+        byte[] bytes = CreateEncryptedPdf("print-user", "print-owner", permissions, "Vector print");
+        PdfDocument document = PdfDocument.Load(bytes, new PdfLoadOptions { Password = "print-user" });
+        // Vector output prints at any resolution, so low-quality printing cannot allow it.
+        var options = new PdfImageExportOptions { Target = PdfImageTarget.Print, Format = OfficeIMO.Drawing.OfficeImageExportFormat.Svg };
+        if (allowed) {
+            Assert.NotEmpty(document.Render.Page(1, options).Bytes!);
+        } else {
+            PdfPermissionDeniedException denied = Assert.Throws<PdfPermissionDeniedException>(() => document.Render.Page(1, options));
+            Assert.Equal(PdfStandardPermissions.HighQualityPrint, denied.Permission);
+        }
     }
 
     [Fact]
     public void OwnerCanPrintRestrictedDocumentAtHighQuality() {
         byte[] bytes = CreateEncryptedPdf("print-user", "print-owner", PdfStandardPermissions.None, "Owner print");
         var document = PdfDocument.Load(bytes, new PdfLoadOptions { Password = "print-owner" });
-        Assert.NotEmpty(document.Render.PrintPage(1, new PdfPagePrintOptions { Dpi = 300 }).Bytes!);
+        Assert.NotEmpty(document.Render.Page(1, new PdfImageExportOptions { Target = PdfImageTarget.Print, Scale = 300 / 96D }).Bytes!);
     }
 
     [Fact]

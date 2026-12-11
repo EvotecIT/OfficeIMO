@@ -18,7 +18,7 @@ meta.seo_title: Export PowerPoint slides to images in .NET
 verified: 2026-11-14
 ---
 
-Slide images are useful for thumbnails in a document portal, previews in a review tool, or a visual baseline to compare after a template change. `SaveAsImages` renders each slide with OfficeIMO's own renderer, so PowerPoint is not needed. Large rasters are bounded before pixels are allocated: `MaximumOutputWidth`, `MaximumOutputHeight`, and the raster pixel limits on the options stop a huge slide from exhausting memory.
+Slide images are useful for thumbnails in a document portal, previews in a review tool, or a visual baseline to compare after a template change. `SaveAsImages` renders each slide with OfficeIMO's own renderer, so PowerPoint is not needed. Large rasters are bounded before pixels are allocated: `MaxOutputWidth`, `MaxOutputHeight`, and the raster pixel limits on the options stop a huge slide from exhausting memory.
 
 ## Export every slide
 
@@ -45,7 +45,7 @@ Export-OfficeDocumentImage -Path .\quarterly-review.pptx -Format Png -Scale 2 -O
 
 ## Export selected slides as SVG
 
-`SlideNumbers` starts at 1. Hidden slides are skipped unless `IncludeHiddenSlides` is set.
+`PageSelector` numbers slides from 1. Hidden slides are skipped unless `Content` includes `PowerPointSlideImageContent.HiddenSlides`.
 
 ### C#
 
@@ -57,7 +57,7 @@ using OfficeIMO.PowerPoint;
 using PowerPointDocument presentation = PowerPointDocument.Load("quarterly-review.pptx");
 presentation.SaveAsImages("slides", new PowerPointImageExportOptions {
     Format = OfficeImageExportFormat.Svg,
-    SlideNumbers = new[] { 1, 2, 3 }
+    PageSelector = OfficePageSelector.Parse("1-3")
 });
 ```
 
@@ -81,8 +81,8 @@ using OfficeIMO.PowerPoint;
 using PowerPointDocument presentation = PowerPointDocument.Load("quarterly-review.pptx");
 presentation.SaveAsImages("thumbs", new PowerPointImageExportOptions {
     Format = OfficeImageExportFormat.Jpeg,
-    MaximumOutputWidth = 320,
-    MaximumOutputHeight = 180
+    MaxOutputWidth = 320,
+    MaxOutputHeight = 180
 });
 ```
 

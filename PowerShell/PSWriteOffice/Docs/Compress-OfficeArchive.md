@@ -11,7 +11,7 @@ Creates an archive from files and folders.
 ## SYNTAX
 ### __AllParameterSets
 ```powershell
-Compress-OfficeArchive [-Path] <string[]> [-DestinationPath] <string> [-Format <ArchiveFormat>] [-CompressionLevel <ArchiveCompressionLevel>] [-PreserveFileTimes] [-PreserveUnixPermissions] [-StoreSymbolicLinks] [-VolumeSize <long>] [-WhatIf] [-Confirm] [<CommonParameters>]
+Compress-OfficeArchive [-Path] <string[]> [-DestinationPath] <string> [-Format <ArchiveFormat>] [-CompressionLevel <ArchiveCompressionLevel>] [-PartSize <int>] [-ThrottleLimit <int>] [-PreserveFileTimes] [-PreserveUnixPermissions] [-StoreSymbolicLinks] [-VolumeSize <long>] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -43,6 +43,12 @@ Compress-OfficeArchive -Path ./publish -DestinationPath ./publish.tar.gz -Preser
 ### EXAMPLE 4
 ```powershell
 Get-ChildItem ./logs -Filter *.log | Compress-OfficeArchive -DestinationPath ./logs.7z -CompressionLevel Smallest
+```
+
+
+### EXAMPLE 5
+```powershell
+Compress-OfficeArchive -Path ./data -DestinationPath ./data.tar.zst -PartSize 16MB -ThrottleLimit 8
 ```
 
 
@@ -85,6 +91,24 @@ The archive format, such as Zip, TarGZip or SevenZip. Defaults to the one the de
 
 ```yaml
 Type: ArchiveFormat
+Parameter Sets: __AllParameterSets
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -PartSize
+For .tar.xz and .tar.zst: encodes the data in independent parts of this many bytes, from 64 KB to 1 GB, so -ThrottleLimit
+threads can encode them at once. The output depends only on the input, the level and this size, never on
+-ThrottleLimit. Without it the data is encoded as one part on one thread.
+
+```yaml
+Type: Int32
 Parameter Sets: __AllParameterSets
 Aliases: None
 Possible values:
@@ -151,6 +175,22 @@ folders that contain symbolic links. Needs PowerShell 7; Windows PowerShell 5.1 
 
 ```yaml
 Type: SwitchParameter
+Parameter Sets: __AllParameterSets
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -ThrottleLimit
+How many parts -PartSize gives are encoded at once. Defaults to 1. It never changes the output.
+
+```yaml
+Type: Int32
 Parameter Sets: __AllParameterSets
 Aliases: None
 Possible values:

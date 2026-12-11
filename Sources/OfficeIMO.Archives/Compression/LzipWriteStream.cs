@@ -5,7 +5,7 @@ namespace OfficeIMO.Archives.Compression;
 
 /// <summary>Writes one lzip version 1 member: header, an LZMA stream ending with the end-of-stream marker, and the
 /// CRC-32, data size and member size trailer. Nothing is seeked or spooled.</summary>
-internal sealed class LzipWriteStream : Stream {
+internal sealed class LzipWriteStream : Stream, IAbortableWriteStream {
     private const int HeaderBytes = 6;
     private const int TrailerBytes = 20;
     private readonly CountingStream _destination;
@@ -92,7 +92,7 @@ internal sealed class LzipWriteStream : Stream {
         }
     }
 
-    internal void Abort() {
+    public void Abort() {
         _faulted = true;
         ReleaseEncoder();
     }

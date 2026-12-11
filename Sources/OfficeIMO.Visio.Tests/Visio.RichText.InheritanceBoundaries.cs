@@ -22,7 +22,7 @@ public sealed class VisioTextInheritanceBoundaryTests {
             OfficeRichTextRun run = Assert.Single(paragraph.Runs);
             Assert.Equal("Replacement", run.Text);
             Assert.Equal(18, run.FontSize);
-            XElement svg = XElement.Parse(candidate.Pages[0].ToSvg());
+            XElement svg = XElement.Parse(candidate.Pages[0].ToSvgText());
             XElement[] painted = svg.Descendants().Where(e => e.Name.LocalName == "text" && !string.IsNullOrWhiteSpace(e.Value)).ToArray();
             Assert.Equal(new[] { "•", "Replacement" }, painted.Select(e => e.Value));
             Assert.All(painted, e => Assert.Equal("24", (string?)e.Attribute("font-size")));
@@ -47,9 +47,9 @@ public sealed class VisioTextInheritanceBoundaryTests {
         VisioDocument document = Load("<StyleSheet ID='6' TextStyle='7'><StyleProp><EnableTextProps>0</EnableTextProps></StyleProp>"
             + "<Char IX='0'><Size>0.5</Size></Char></StyleSheet><StyleSheet ID='7'><Char IX='0'><Size>0.25</Size></Char></StyleSheet>");
         foreach (VisioDocument candidate in Candidates(document)) {
-            OfficeImageExportResult result = candidate.Pages[0].ToImage(OfficeImageExportFormat.Svg);
+            OfficeImageExportResult result = candidate.Pages[0].ToImage(new VisioImageExportOptions { Format = OfficeImageExportFormat.Svg });
             Assert.Contains(result.Diagnostics, d => d.Code == VisioNativeTextStyleResolver.DiagnosticCode && d.Message.Contains("excludes"));
-            XElement svg = XElement.Parse(candidate.Pages[0].ToSvg());
+            XElement svg = XElement.Parse(candidate.Pages[0].ToSvgText());
             Assert.DoesNotContain(svg.Descendants(), e => (string?)e.Attribute("font-size") == "48");
         }
     }
@@ -70,11 +70,11 @@ public sealed class VisioTextInheritanceBoundaryTests {
             Assert.Equal(12, Assert.Single(projection.Runs).FontSize, 8);
             Assert.Single(diagnostics, d => d.Code == VisioNativeTextStyleResolver.DiagnosticCode);
             foreach (OfficeImageExportFormat format in new[] { OfficeImageExportFormat.Svg, OfficeImageExportFormat.Png }) {
-                OfficeImageExportResult result = candidate.Pages[0].ToImage(format, new VisioImageExportOptions { Supersampling = 1 });
+                OfficeImageExportResult result = candidate.Pages[0].ToImage(new VisioImageExportOptions { Format = format, Supersampling = 1 });
                 Assert.Contains(result.Diagnostics, d => d.Code == VisioNativeTextStyleResolver.DiagnosticCode && d.LossKind == OfficeConversionLossKind.Approximation);
-                OfficeImageExportPolicyException error = Assert.Throws<OfficeImageExportPolicyException>(() => candidate.Pages[0].ToImage(format,
-                    new VisioImageExportOptions { Supersampling = 1, Policy = new OfficeImageExportPolicy { FailOnLoss = true } }));
-                Assert.Contains(error.Diagnostics, d => d.Code == VisioNativeTextStyleResolver.DiagnosticCode);
+                OfficeConversionException error = Assert.Throws<OfficeConversionException>(() => candidate.Pages[0].ToImage(
+                    new VisioImageExportOptions { Format = format, Supersampling = 1, LossPolicy = OfficeLossPolicy.Fail }));
+                Assert.Contains(error.Report.Diagnostics, d => d.Code == VisioNativeTextStyleResolver.DiagnosticCode);
             }
         }
         Assert.Equal(source, Encoding.UTF8.GetString(document.ToLegacyXmlResult().Value));
@@ -142,11 +142,11 @@ public sealed class VisioTextInheritanceBoundaryTests {
             else Assert.Equal(character ? OfficeTextAlignment.Right : OfficeTextAlignment.Center, Assert.Single(projection.Paragraphs).Alignment);
             Assert.Equal(character ? connector ? 9D : 10D : 18D, Assert.Single(projection.Runs).FontSize, 8);
             if (character) Assert.DoesNotContain("Deleted cached font", Assert.Single(projection.Runs).FontFamily);
-            XElement painted = Assert.Single(XElement.Parse(page.ToSvg()).Descendants(), e => e.Name.LocalName == "text");
+            XElement painted = Assert.Single(XElement.Parse(page.ToSvgText()).Descendants(), e => e.Name.LocalName == "text");
             double points = double.Parse((string)painted.Attribute("font-size")!, System.Globalization.CultureInfo.InvariantCulture) * 72 / 96;
             Assert.InRange(points, (character ? connector ? 9D : 10D : 18D) - .001, (character ? connector ? 9D : 10D : 18D) + .001);
             _ = page.ToImage(new VisioImageExportOptions { Supersampling = 1 }).Bytes;
-            if (character) Assert.DoesNotContain(page.ToImage(OfficeImageExportFormat.Svg).Diagnostics,
+            if (character) Assert.DoesNotContain(page.ToImage(new VisioImageExportOptions { Format = OfficeImageExportFormat.Svg }).Diagnostics,
                 diagnostic => diagnostic.Message.Contains("Deleted cached font"));
             Assert.Equal(before, candidate.ToLegacyXmlResult().Value);
             using var archive = new ZipArchive(new MemoryStream(candidate.ToBytes()), ZipArchiveMode.Read);
@@ -204,7 +204,7 @@ public sealed class VisioTextInheritanceBoundaryTests {
         shape.NativeStyleReferences = VisioNativeStyleReferences.Read(new XElement(Native + "Shape"));
         document.PreservedDocumentSettingsAttributes.Add(new XAttribute("DefaultTextStyle", "6"));
         foreach (VisioDocument candidate in Candidates(document)) {
-            XElement svg = XElement.Parse(candidate.Pages[0].ToSvg());
+            XElement svg = XElement.Parse(candidate.Pages[0].ToSvgText());
             Assert.Equal("13.333", (string?)Assert.Single(svg.Descendants(), e => e.Name.LocalName == "text").Attribute("font-size"));
         }
         using var cancelled = new CancellationTokenSource();

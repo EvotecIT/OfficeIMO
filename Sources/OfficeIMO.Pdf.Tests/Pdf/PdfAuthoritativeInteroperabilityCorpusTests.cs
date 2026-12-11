@@ -62,10 +62,10 @@ public sealed class PdfAuthoritativeInteroperabilityCorpusTests {
             PdfReadDocument document = PdfReadDocument.Open(bytes);
             PdfDocumentInfo info = PdfInspector.Inspect(bytes);
             string text = document.ExtractText();
-            IReadOnlyList<PdfPageRenderResult> renders = PdfPageImageRenderer.RenderPages(bytes, options: new PdfPageRenderOptions {
+            IReadOnlyList<PdfPageRenderResult> renders = PdfPageImageRenderer.RenderPages(bytes, options: new PdfImageExportOptions {
                 Format = global::OfficeIMO.Drawing.OfficeImageExportFormat.Svg,
                 ContinueOnError = true,
-                MaxPages = 4
+                MaxOutputs = 4
             });
             PdfMutationPlan plan = PdfMutationPlanner.Plan(bytes, PdfMutationOperation.UpdateMetadata);
 
@@ -109,10 +109,10 @@ public sealed class PdfAuthoritativeInteroperabilityCorpusTests {
                         .OrderBy(code => code, StringComparer.Ordinal),
                     StringComparer.Ordinal),
                 id + " produced unexpected render diagnostics: " + string.Join(", ", renders.SelectMany(render => render.CapabilityDiagnostics).Select(diagnostic => diagnostic.Code).Distinct(StringComparer.Ordinal)));
-            IReadOnlyList<PdfPageRenderResult> repeatedRenders = PdfPageImageRenderer.RenderPages(bytes, options: new PdfPageRenderOptions {
+            IReadOnlyList<PdfPageRenderResult> repeatedRenders = PdfPageImageRenderer.RenderPages(bytes, options: new PdfImageExportOptions {
                 Format = global::OfficeIMO.Drawing.OfficeImageExportFormat.Svg,
                 ContinueOnError = true,
-                MaxPages = 4
+                MaxOutputs = 4
             });
             Assert.Equal(renders.Count, repeatedRenders.Count);
             for (int pageIndex = 0; pageIndex < renders.Count; pageIndex++) {

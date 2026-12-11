@@ -67,7 +67,7 @@ internal sealed class OfficeImageExportBatchOperation<TOptions> where TOptions :
         try {
             var tracker = new OfficeImageExportBatchTracker(effective);
             int completed = 0;
-            effective.Progress?.Report(new OfficeImageExportProgress(OfficeImageExportProgressStage.Rendering, 0));
+            effective.Progress?.Report(new OfficeProgress(OfficeProgressStage.Rendering, 0));
 
             void Accept(OfficeImageExportResult result) {
                 execution.Token.ThrowIfCancellationRequested();
@@ -77,8 +77,8 @@ internal sealed class OfficeImageExportBatchOperation<TOptions> where TOptions :
                 OfficeImageExportResult sequenced = result.WithSequence(completed, sequenceCount);
                 consumer(sequenced);
                 completed++;
-                effective.Progress?.Report(new OfficeImageExportProgress(
-                    OfficeImageExportProgressStage.Completed,
+                effective.Progress?.Report(new OfficeProgress(
+                    OfficeProgressStage.Completed,
                     completed,
                     name: sequenced.Name));
             }
@@ -109,7 +109,7 @@ internal sealed class OfficeImageExportBatchOperation<TOptions> where TOptions :
         CancellationToken operationCancellationToken = execution.Token;
         var tracker = new OfficeImageExportBatchTracker(effective);
         int completed = 0;
-        effective.Progress?.Report(new OfficeImageExportProgress(OfficeImageExportProgressStage.Rendering, 0));
+        effective.Progress?.Report(new OfficeProgress(OfficeProgressStage.Rendering, 0));
 
         async Task AcceptAsync(OfficeImageExportResult result, CancellationToken token) {
             token.ThrowIfCancellationRequested();
@@ -119,8 +119,8 @@ internal sealed class OfficeImageExportBatchOperation<TOptions> where TOptions :
             OfficeImageExportResult sequenced = result.WithSequence(completed, sequenceCount);
             await consumer(sequenced, token).ConfigureAwait(false);
             completed++;
-            effective.Progress?.Report(new OfficeImageExportProgress(
-                OfficeImageExportProgressStage.Completed,
+            effective.Progress?.Report(new OfficeProgress(
+                OfficeProgressStage.Completed,
                 completed,
                 name: sequenced.Name));
         }
@@ -184,7 +184,7 @@ internal sealed class OfficeImageExportBatchOperation<TOptions> where TOptions :
         int index = 0;
         ExportEach(result => {
             string path = ResolveBatchPath(fullFolder, result, index++, usedFileNames);
-            _options.Progress?.Report(new OfficeImageExportProgress(OfficeImageExportProgressStage.Saving, index - 1, name: result.Name, destinationPath: path));
+            _options.Progress?.Report(new OfficeProgress(OfficeProgressStage.Saving, index - 1, name: result.Name, destinationPath: path));
             string savedPath = result.WriteToFile(path, _conflictPolicy);
             saved.Add(result.WithSavedPath(savedPath));
         });
@@ -203,7 +203,7 @@ internal sealed class OfficeImageExportBatchOperation<TOptions> where TOptions :
         int index = 0;
         ExportEach(result => {
             string path = ResolveBatchPath(fullFolder, result, index++, usedFileNames);
-            _options.Progress?.Report(new OfficeImageExportProgress(OfficeImageExportProgressStage.Saving, index - 1, name: result.Name, destinationPath: path));
+            _options.Progress?.Report(new OfficeProgress(OfficeProgressStage.Saving, index - 1, name: result.Name, destinationPath: path));
             string savedPath = result.WriteToFile(path, _conflictPolicy);
             files.Add(new OfficeImageExportSavedFile(result, savedPath));
         }, cancellationToken);
@@ -221,7 +221,7 @@ internal sealed class OfficeImageExportBatchOperation<TOptions> where TOptions :
         int index = 0;
         await ExportEachAsync(async (result, token) => {
             string path = ResolveBatchPath(fullFolder, result, index++, usedFileNames);
-            _options.Progress?.Report(new OfficeImageExportProgress(OfficeImageExportProgressStage.Saving, index - 1, name: result.Name, destinationPath: path));
+            _options.Progress?.Report(new OfficeProgress(OfficeProgressStage.Saving, index - 1, name: result.Name, destinationPath: path));
             string savedPath = await result.WriteToFileAsync(path, _conflictPolicy, token).ConfigureAwait(false);
             saved.Add(result.WithSavedPath(savedPath));
         }, cancellationToken).ConfigureAwait(false);
@@ -240,7 +240,7 @@ internal sealed class OfficeImageExportBatchOperation<TOptions> where TOptions :
         int index = 0;
         await ExportEachAsync(async (result, token) => {
             string path = ResolveBatchPath(fullFolder, result, index++, usedFileNames);
-            _options.Progress?.Report(new OfficeImageExportProgress(OfficeImageExportProgressStage.Saving, index - 1, name: result.Name, destinationPath: path));
+            _options.Progress?.Report(new OfficeProgress(OfficeProgressStage.Saving, index - 1, name: result.Name, destinationPath: path));
             string savedPath = await result.WriteToFileAsync(path, _conflictPolicy, token).ConfigureAwait(false);
             files.Add(new OfficeImageExportSavedFile(result, savedPath));
         }, cancellationToken).ConfigureAwait(false);

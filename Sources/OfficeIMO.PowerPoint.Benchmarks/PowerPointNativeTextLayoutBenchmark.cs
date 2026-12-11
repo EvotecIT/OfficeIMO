@@ -144,7 +144,7 @@ internal static class PowerPointNativeTextLayoutBenchmark {
         Directory.CreateDirectory(directory);
         using var input = new MemoryStream(deck, writable: false);
         using PowerPointDocument document = PowerPointDocument.Load(input);
-        IReadOnlyList<OfficeImageExportResult> images = document.ToImages(OfficeImageExportFormat.Png);
+        IReadOnlyList<OfficeImageExportResult> images = document.ToImages();
         for (int index = 0; index < images.Count; index++) {
             File.WriteAllBytes(Path.Combine(directory, $"slide{index + 1:D2}.png"), images[index].Bytes);
         }

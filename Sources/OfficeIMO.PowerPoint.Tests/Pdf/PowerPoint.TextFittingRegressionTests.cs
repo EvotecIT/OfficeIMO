@@ -275,12 +275,12 @@ public sealed class PowerPointTextFittingRegressionTests {
         var fonts = new OfficeFontFaceCollection().Add("OverflowRaster",
             OfficeIMO.TestAssets.PdfTestFontAssets.LoadBundledOpenTypeCffFont());
         var options = new PowerPointImageExportOptions {
-            Scale = 1D, MaximumRasterPixels = 16000, IncludeSlideBackground = false,
+            Scale = 0.75D, MaxRasterPixels = 16000, Content = PowerPointSlideImageContent.Shapes, // one pixel per point
             BackgroundColor = OfficeColor.White
         };
         options.UseRenderingProfile(new OfficeRenderingProfile("off-left-text-overflow", fonts));
 
-        var result = slide.ToImage(OfficeImageExportFormat.Png, options);
+        var result = slide.ToImage(options);
         Assert.True(OfficePngReader.TryDecode(result.Bytes, out OfficeRasterImage? image));
         Assert.Equal(160, image!.Width);
         Assert.Equal(100, image.Height);

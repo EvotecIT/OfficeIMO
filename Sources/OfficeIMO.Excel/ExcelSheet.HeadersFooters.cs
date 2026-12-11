@@ -93,7 +93,7 @@ namespace OfficeIMO.Excel {
         /// including flags and whether a picture placeholder (&amp;G) is present.
         /// </summary>
         internal ExcelHeaderFooterInfo GetHeaderFooter() =>
-            GetHeaderFooter(ExcelImageExportOptions.DefaultMaximumTotalSourceImageBytes);
+            GetHeaderFooter(ExcelImageExportOptions.DefaultMaxTotalSourceImageBytes);
 
         internal ExcelHeaderFooterInfo GetHeaderFooter(long maximumTotalSourceImageBytes) {
             ArgumentOutOfRangeException.ThrowIfLessThanOrEqual(maximumTotalSourceImageBytes, 0L);

@@ -67405,6 +67405,20 @@ and an existing destination is never replaced.</maml:para>
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>PartSize</maml:name>
+          <maml:description>
+            <maml:para>For .tar.xz and .tar.zst: encodes the data in independent parts of this many bytes, from 64 KB to 1 GB, so -ThrottleLimit
+threads can encode them at once. The output depends only on the input, the level and this size, never on
+-ThrottleLimit. Without it the data is encoded as one part on one thread.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">Int32</command:parameterValue>
+          <dev:type>
+            <maml:name>Int32</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
         <command:parameter required="true" variableLength="true" globbing="false" pipelineInput="True (ByValue, ByPropertyName)" position="0" aliases="FullName,PSPath,LiteralPath">
           <maml:name>Path</maml:name>
           <maml:description>
@@ -67451,6 +67465,18 @@ folders that contain symbolic links. Needs PowerShell 7; Windows PowerShell 5.1 
           <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
           <dev:type>
             <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>ThrottleLimit</maml:name>
+          <maml:description>
+            <maml:para>How many parts -PartSize gives are encoded at once. Defaults to 1. It never changes the output.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">Int32</command:parameterValue>
+          <dev:type>
+            <maml:name>Int32</maml:name>
             <maml:uri />
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
@@ -67537,6 +67563,20 @@ name.002, ...). Every volume is returned.</maml:para>
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
       </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>PartSize</maml:name>
+        <maml:description>
+          <maml:para>For .tar.xz and .tar.zst: encodes the data in independent parts of this many bytes, from 64 KB to 1 GB, so -ThrottleLimit
+threads can encode them at once. The output depends only on the input, the level and this size, never on
+-ThrottleLimit. Without it the data is encoded as one part on one thread.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">Int32</command:parameterValue>
+        <dev:type>
+          <maml:name>Int32</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
       <command:parameter required="true" variableLength="true" globbing="false" pipelineInput="True (ByValue, ByPropertyName)" position="0" aliases="FullName,PSPath,LiteralPath">
         <maml:name>Path</maml:name>
         <maml:description>
@@ -67583,6 +67623,18 @@ folders that contain symbolic links. Needs PowerShell 7; Windows PowerShell 5.1 
         <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
         <dev:type>
           <maml:name>SwitchParameter</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>ThrottleLimit</maml:name>
+        <maml:description>
+          <maml:para>How many parts -PartSize gives are encoded at once. Defaults to 1. It never changes the output.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">Int32</command:parameterValue>
+        <dev:type>
+          <maml:name>Int32</maml:name>
           <maml:uri />
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
@@ -67646,6 +67698,13 @@ name.002, ...). Every volume is returned.</maml:para>
       <command:example>
         <maml:title>Archive the files Get-ChildItem returns, at the smallest size.</maml:title>
         <dev:code>Get-ChildItem ./logs -Filter *.log | Compress-OfficeArchive -DestinationPath ./logs.7z -CompressionLevel Smallest</dev:code>
+        <dev:remarks>
+          <maml:para></maml:para>
+        </dev:remarks>
+      </command:example>
+      <command:example>
+        <maml:title>Archive a folder as .tar.zst on eight threads, in 16 MB parts.</maml:title>
+        <dev:code>Compress-OfficeArchive -Path ./data -DestinationPath ./data.tar.zst -PartSize 16MB -ThrottleLimit 8</dev:code>
         <dev:remarks>
           <maml:para></maml:para>
         </dev:remarks>
@@ -73919,6 +73978,32 @@ nesting accepted (the engine default is 256).</maml:para>
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>PartSize</maml:name>
+          <maml:description>
+            <maml:para>For Xz and Zstandard: encodes the data in independent parts of this many bytes, from 64 KB to 1 GB, so -ThrottleLimit
+threads can encode them at once. The output depends only on the input, the level and this size, never on
+-ThrottleLimit. Without it the data is encoded as one part on one thread.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">Int32</command:parameterValue>
+          <dev:type>
+            <maml:name>Int32</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>ThrottleLimit</maml:name>
+          <maml:description>
+            <maml:para>How many parts -PartSize gives are encoded at once. Defaults to 1. It never changes the output.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">Int32</command:parameterValue>
+          <dev:type>
+            <maml:name>Int32</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
       </command:syntaxItem>
       <command:syntaxItem parameterSetName="File">
         <maml:name>ConvertTo-OfficeCompressedData</maml:name>
@@ -74007,6 +74092,32 @@ nesting accepted (the engine default is 256).</maml:para>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>ArchiveCompression</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>PartSize</maml:name>
+          <maml:description>
+            <maml:para>For Xz and Zstandard: encodes the data in independent parts of this many bytes, from 64 KB to 1 GB, so -ThrottleLimit
+threads can encode them at once. The output depends only on the input, the level and this size, never on
+-ThrottleLimit. Without it the data is encoded as one part on one thread.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">Int32</command:parameterValue>
+          <dev:type>
+            <maml:name>Int32</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>ThrottleLimit</maml:name>
+          <maml:description>
+            <maml:para>How many parts -PartSize gives are encoded at once. Defaults to 1. It never changes the output.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">Int32</command:parameterValue>
+          <dev:type>
+            <maml:name>Int32</maml:name>
             <maml:uri />
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
@@ -74127,6 +74238,32 @@ nesting accepted (the engine default is 256).</maml:para>
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
       </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>PartSize</maml:name>
+        <maml:description>
+          <maml:para>For Xz and Zstandard: encodes the data in independent parts of this many bytes, from 64 KB to 1 GB, so -ThrottleLimit
+threads can encode them at once. The output depends only on the input, the level and this size, never on
+-ThrottleLimit. Without it the data is encoded as one part on one thread.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">Int32</command:parameterValue>
+        <dev:type>
+          <maml:name>Int32</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>ThrottleLimit</maml:name>
+        <maml:description>
+          <maml:para>How many parts -PartSize gives are encoded at once. Defaults to 1. It never changes the output.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">Int32</command:parameterValue>
+        <dev:type>
+          <maml:name>Int32</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
     </command:parameters>
     <command:inputTypes>
       <command:inputType>
@@ -74157,6 +74294,13 @@ nesting accepted (the engine default is 256).</maml:para>
         <maml:title>Compress text to gzip bytes and a file to Zstandard.</maml:title>
         <dev:code>$bytes = ConvertTo-OfficeCompressedData -InputObject 'hello' -Method GZip
             ConvertTo-OfficeCompressedData -LiteralPath ./data.json -DestinationPath ./data.json.zst -Method Zstandard</dev:code>
+        <dev:remarks>
+          <maml:para></maml:para>
+        </dev:remarks>
+      </command:example>
+      <command:example>
+        <maml:title>Compress a large file to xz on eight threads, in 16 MB parts.</maml:title>
+        <dev:code>ConvertTo-OfficeCompressedData -LiteralPath ./dump.sql -DestinationPath ./dump.sql.xz -Method Xz -PartSize 16MB -ThrottleLimit 8</dev:code>
         <dev:remarks>
           <maml:para></maml:para>
         </dev:remarks>
@@ -74857,7 +75001,7 @@ nesting accepted (the engine default is 256).</maml:para>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Dpi</maml:name>
           <maml:description>
-            <maml:para>Target image resolution in dots per inch; omitted values retain native options.</maml:para>
+            <maml:para>Image resolution in dots per inch, the same as Scale times 96; omitted values retain native options.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">Double</command:parameterValue>
           <dev:type>
@@ -74940,7 +75084,7 @@ nesting accepted (the engine default is 256).</maml:para>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Scale</maml:name>
           <maml:description>
-            <maml:para>Image scale; omitted values retain native options.</maml:para>
+            <maml:para>Image scale, where 1 is 96 DPI in every format; omitted values retain native options.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">Double</command:parameterValue>
           <dev:type>
@@ -74979,7 +75123,7 @@ nesting accepted (the engine default is 256).</maml:para>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Dpi</maml:name>
           <maml:description>
-            <maml:para>Target image resolution in dots per inch; omitted values retain native options.</maml:para>
+            <maml:para>Image resolution in dots per inch, the same as Scale times 96; omitted values retain native options.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">Double</command:parameterValue>
           <dev:type>
@@ -75050,7 +75194,7 @@ nesting accepted (the engine default is 256).</maml:para>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Scale</maml:name>
           <maml:description>
-            <maml:para>Image scale; omitted values retain native options.</maml:para>
+            <maml:para>Image scale, where 1 is 96 DPI in every format; omitted values retain native options.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">Double</command:parameterValue>
           <dev:type>
@@ -75101,7 +75245,7 @@ nesting accepted (the engine default is 256).</maml:para>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Dpi</maml:name>
           <maml:description>
-            <maml:para>Target image resolution in dots per inch; omitted values retain native options.</maml:para>
+            <maml:para>Image resolution in dots per inch, the same as Scale times 96; omitted values retain native options.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">Double</command:parameterValue>
           <dev:type>
@@ -75184,7 +75328,7 @@ nesting accepted (the engine default is 256).</maml:para>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Scale</maml:name>
           <maml:description>
-            <maml:para>Image scale; omitted values retain native options.</maml:para>
+            <maml:para>Image scale, where 1 is 96 DPI in every format; omitted values retain native options.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">Double</command:parameterValue>
           <dev:type>
@@ -75247,7 +75391,7 @@ nesting accepted (the engine default is 256).</maml:para>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Dpi</maml:name>
           <maml:description>
-            <maml:para>Target image resolution in dots per inch; omitted values retain native options.</maml:para>
+            <maml:para>Image resolution in dots per inch, the same as Scale times 96; omitted values retain native options.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">Double</command:parameterValue>
           <dev:type>
@@ -75318,7 +75462,7 @@ nesting accepted (the engine default is 256).</maml:para>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Scale</maml:name>
           <maml:description>
-            <maml:para>Image scale; omitted values retain native options.</maml:para>
+            <maml:para>Image scale, where 1 is 96 DPI in every format; omitted values retain native options.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">Double</command:parameterValue>
           <dev:type>
@@ -75369,7 +75513,7 @@ nesting accepted (the engine default is 256).</maml:para>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Dpi</maml:name>
           <maml:description>
-            <maml:para>Target image resolution in dots per inch; omitted values retain native options.</maml:para>
+            <maml:para>Image resolution in dots per inch, the same as Scale times 96; omitted values retain native options.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">Double</command:parameterValue>
           <dev:type>
@@ -75452,7 +75596,7 @@ nesting accepted (the engine default is 256).</maml:para>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Scale</maml:name>
           <maml:description>
-            <maml:para>Image scale; omitted values retain native options.</maml:para>
+            <maml:para>Image scale, where 1 is 96 DPI in every format; omitted values retain native options.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">Double</command:parameterValue>
           <dev:type>
@@ -75491,7 +75635,7 @@ nesting accepted (the engine default is 256).</maml:para>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Dpi</maml:name>
           <maml:description>
-            <maml:para>Target image resolution in dots per inch; omitted values retain native options.</maml:para>
+            <maml:para>Image resolution in dots per inch, the same as Scale times 96; omitted values retain native options.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">Double</command:parameterValue>
           <dev:type>
@@ -75562,7 +75706,7 @@ nesting accepted (the engine default is 256).</maml:para>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Scale</maml:name>
           <maml:description>
-            <maml:para>Image scale; omitted values retain native options.</maml:para>
+            <maml:para>Image scale, where 1 is 96 DPI in every format; omitted values retain native options.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">Double</command:parameterValue>
           <dev:type>
@@ -75613,7 +75757,7 @@ nesting accepted (the engine default is 256).</maml:para>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Dpi</maml:name>
           <maml:description>
-            <maml:para>Target image resolution in dots per inch; omitted values retain native options.</maml:para>
+            <maml:para>Image resolution in dots per inch, the same as Scale times 96; omitted values retain native options.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">Double</command:parameterValue>
           <dev:type>
@@ -75696,7 +75840,7 @@ nesting accepted (the engine default is 256).</maml:para>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Scale</maml:name>
           <maml:description>
-            <maml:para>Image scale; omitted values retain native options.</maml:para>
+            <maml:para>Image scale, where 1 is 96 DPI in every format; omitted values retain native options.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">Double</command:parameterValue>
           <dev:type>
@@ -75759,7 +75903,7 @@ nesting accepted (the engine default is 256).</maml:para>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Dpi</maml:name>
           <maml:description>
-            <maml:para>Target image resolution in dots per inch; omitted values retain native options.</maml:para>
+            <maml:para>Image resolution in dots per inch, the same as Scale times 96; omitted values retain native options.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">Double</command:parameterValue>
           <dev:type>
@@ -75830,7 +75974,7 @@ nesting accepted (the engine default is 256).</maml:para>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Scale</maml:name>
           <maml:description>
-            <maml:para>Image scale; omitted values retain native options.</maml:para>
+            <maml:para>Image scale, where 1 is 96 DPI in every format; omitted values retain native options.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">Double</command:parameterValue>
           <dev:type>
@@ -75893,7 +76037,7 @@ nesting accepted (the engine default is 256).</maml:para>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Dpi</maml:name>
           <maml:description>
-            <maml:para>Target image resolution in dots per inch; omitted values retain native options.</maml:para>
+            <maml:para>Image resolution in dots per inch, the same as Scale times 96; omitted values retain native options.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">Double</command:parameterValue>
           <dev:type>
@@ -75964,7 +76108,7 @@ nesting accepted (the engine default is 256).</maml:para>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Scale</maml:name>
           <maml:description>
-            <maml:para>Image scale; omitted values retain native options.</maml:para>
+            <maml:para>Image scale, where 1 is 96 DPI in every format; omitted values retain native options.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">Double</command:parameterValue>
           <dev:type>
@@ -76003,7 +76147,7 @@ nesting accepted (the engine default is 256).</maml:para>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Dpi</maml:name>
           <maml:description>
-            <maml:para>Target image resolution in dots per inch; omitted values retain native options.</maml:para>
+            <maml:para>Image resolution in dots per inch, the same as Scale times 96; omitted values retain native options.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">Double</command:parameterValue>
           <dev:type>
@@ -76062,7 +76206,7 @@ nesting accepted (the engine default is 256).</maml:para>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Scale</maml:name>
           <maml:description>
-            <maml:para>Image scale; omitted values retain native options.</maml:para>
+            <maml:para>Image scale, where 1 is 96 DPI in every format; omitted values retain native options.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">Double</command:parameterValue>
           <dev:type>
@@ -76113,7 +76257,7 @@ nesting accepted (the engine default is 256).</maml:para>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Dpi</maml:name>
           <maml:description>
-            <maml:para>Target image resolution in dots per inch; omitted values retain native options.</maml:para>
+            <maml:para>Image resolution in dots per inch, the same as Scale times 96; omitted values retain native options.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">Double</command:parameterValue>
           <dev:type>
@@ -76184,7 +76328,7 @@ nesting accepted (the engine default is 256).</maml:para>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Scale</maml:name>
           <maml:description>
-            <maml:para>Image scale; omitted values retain native options.</maml:para>
+            <maml:para>Image scale, where 1 is 96 DPI in every format; omitted values retain native options.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">Double</command:parameterValue>
           <dev:type>
@@ -76247,7 +76391,7 @@ nesting accepted (the engine default is 256).</maml:para>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Dpi</maml:name>
           <maml:description>
-            <maml:para>Target image resolution in dots per inch; omitted values retain native options.</maml:para>
+            <maml:para>Image resolution in dots per inch, the same as Scale times 96; omitted values retain native options.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">Double</command:parameterValue>
           <dev:type>
@@ -76306,7 +76450,7 @@ nesting accepted (the engine default is 256).</maml:para>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Scale</maml:name>
           <maml:description>
-            <maml:para>Image scale; omitted values retain native options.</maml:para>
+            <maml:para>Image scale, where 1 is 96 DPI in every format; omitted values retain native options.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">Double</command:parameterValue>
           <dev:type>
@@ -76345,7 +76489,7 @@ nesting accepted (the engine default is 256).</maml:para>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Dpi</maml:name>
           <maml:description>
-            <maml:para>Target image resolution in dots per inch; omitted values retain native options.</maml:para>
+            <maml:para>Image resolution in dots per inch, the same as Scale times 96; omitted values retain native options.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">Double</command:parameterValue>
           <dev:type>
@@ -76428,7 +76572,7 @@ nesting accepted (the engine default is 256).</maml:para>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Scale</maml:name>
           <maml:description>
-            <maml:para>Image scale; omitted values retain native options.</maml:para>
+            <maml:para>Image scale, where 1 is 96 DPI in every format; omitted values retain native options.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">Double</command:parameterValue>
           <dev:type>
@@ -76491,7 +76635,7 @@ nesting accepted (the engine default is 256).</maml:para>
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>Dpi</maml:name>
         <maml:description>
-          <maml:para>Target image resolution in dots per inch; omitted values retain native options.</maml:para>
+          <maml:para>Image resolution in dots per inch, the same as Scale times 96; omitted values retain native options.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">Double</command:parameterValue>
         <dev:type>
@@ -76610,7 +76754,7 @@ nesting accepted (the engine default is 256).</maml:para>
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>Scale</maml:name>
         <maml:description>
-          <maml:para>Image scale; omitted values retain native options.</maml:para>
+          <maml:para>Image scale, where 1 is 96 DPI in every format; omitted values retain native options.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">Double</command:parameterValue>
         <dev:type>
@@ -82648,7 +82792,7 @@ Skip, Overwrite and OverwriteIfNewer merge into it, deciding per file. The resul
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Dpi</maml:name>
           <maml:description>
-            <maml:para>Target image resolution in dots per inch; omitted values retain native options.</maml:para>
+            <maml:para>Image resolution in dots per inch, the same as Scale times 96; omitted values retain native options.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">Double</command:parameterValue>
           <dev:type>
@@ -82755,7 +82899,7 @@ Skip, Overwrite and OverwriteIfNewer merge into it, deciding per file. The resul
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Scale</maml:name>
           <maml:description>
-            <maml:para>Image scale; omitted values retain native options.</maml:para>
+            <maml:para>Image scale, where 1 is 96 DPI in every format; omitted values retain native options.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">Double</command:parameterValue>
           <dev:type>
@@ -82816,7 +82960,7 @@ Skip, Overwrite and OverwriteIfNewer merge into it, deciding per file. The resul
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Dpi</maml:name>
           <maml:description>
-            <maml:para>Target image resolution in dots per inch; omitted values retain native options.</maml:para>
+            <maml:para>Image resolution in dots per inch, the same as Scale times 96; omitted values retain native options.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">Double</command:parameterValue>
           <dev:type>
@@ -82911,7 +83055,7 @@ Skip, Overwrite and OverwriteIfNewer merge into it, deciding per file. The resul
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Scale</maml:name>
           <maml:description>
-            <maml:para>Image scale; omitted values retain native options.</maml:para>
+            <maml:para>Image scale, where 1 is 96 DPI in every format; omitted values retain native options.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">Double</command:parameterValue>
           <dev:type>
@@ -82984,7 +83128,7 @@ Skip, Overwrite and OverwriteIfNewer merge into it, deciding per file. The resul
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Dpi</maml:name>
           <maml:description>
-            <maml:para>Target image resolution in dots per inch; omitted values retain native options.</maml:para>
+            <maml:para>Image resolution in dots per inch, the same as Scale times 96; omitted values retain native options.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">Double</command:parameterValue>
           <dev:type>
@@ -83091,7 +83235,7 @@ Skip, Overwrite and OverwriteIfNewer merge into it, deciding per file. The resul
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Scale</maml:name>
           <maml:description>
-            <maml:para>Image scale; omitted values retain native options.</maml:para>
+            <maml:para>Image scale, where 1 is 96 DPI in every format; omitted values retain native options.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">Double</command:parameterValue>
           <dev:type>
@@ -83176,7 +83320,7 @@ Skip, Overwrite and OverwriteIfNewer merge into it, deciding per file. The resul
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Dpi</maml:name>
           <maml:description>
-            <maml:para>Target image resolution in dots per inch; omitted values retain native options.</maml:para>
+            <maml:para>Image resolution in dots per inch, the same as Scale times 96; omitted values retain native options.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">Double</command:parameterValue>
           <dev:type>
@@ -83271,7 +83415,7 @@ Skip, Overwrite and OverwriteIfNewer merge into it, deciding per file. The resul
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Scale</maml:name>
           <maml:description>
-            <maml:para>Image scale; omitted values retain native options.</maml:para>
+            <maml:para>Image scale, where 1 is 96 DPI in every format; omitted values retain native options.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">Double</command:parameterValue>
           <dev:type>
@@ -83344,7 +83488,7 @@ Skip, Overwrite and OverwriteIfNewer merge into it, deciding per file. The resul
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Dpi</maml:name>
           <maml:description>
-            <maml:para>Target image resolution in dots per inch; omitted values retain native options.</maml:para>
+            <maml:para>Image resolution in dots per inch, the same as Scale times 96; omitted values retain native options.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">Double</command:parameterValue>
           <dev:type>
@@ -83451,7 +83595,7 @@ Skip, Overwrite and OverwriteIfNewer merge into it, deciding per file. The resul
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Scale</maml:name>
           <maml:description>
-            <maml:para>Image scale; omitted values retain native options.</maml:para>
+            <maml:para>Image scale, where 1 is 96 DPI in every format; omitted values retain native options.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">Double</command:parameterValue>
           <dev:type>
@@ -83500,7 +83644,7 @@ Skip, Overwrite and OverwriteIfNewer merge into it, deciding per file. The resul
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Dpi</maml:name>
           <maml:description>
-            <maml:para>Target image resolution in dots per inch; omitted values retain native options.</maml:para>
+            <maml:para>Image resolution in dots per inch, the same as Scale times 96; omitted values retain native options.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">Double</command:parameterValue>
           <dev:type>
@@ -83595,7 +83739,7 @@ Skip, Overwrite and OverwriteIfNewer merge into it, deciding per file. The resul
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Scale</maml:name>
           <maml:description>
-            <maml:para>Image scale; omitted values retain native options.</maml:para>
+            <maml:para>Image scale, where 1 is 96 DPI in every format; omitted values retain native options.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">Double</command:parameterValue>
           <dev:type>
@@ -83656,7 +83800,7 @@ Skip, Overwrite and OverwriteIfNewer merge into it, deciding per file. The resul
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Dpi</maml:name>
           <maml:description>
-            <maml:para>Target image resolution in dots per inch; omitted values retain native options.</maml:para>
+            <maml:para>Image resolution in dots per inch, the same as Scale times 96; omitted values retain native options.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">Double</command:parameterValue>
           <dev:type>
@@ -83763,7 +83907,7 @@ Skip, Overwrite and OverwriteIfNewer merge into it, deciding per file. The resul
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Scale</maml:name>
           <maml:description>
-            <maml:para>Image scale; omitted values retain native options.</maml:para>
+            <maml:para>Image scale, where 1 is 96 DPI in every format; omitted values retain native options.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">Double</command:parameterValue>
           <dev:type>
@@ -83836,7 +83980,7 @@ Skip, Overwrite and OverwriteIfNewer merge into it, deciding per file. The resul
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Dpi</maml:name>
           <maml:description>
-            <maml:para>Target image resolution in dots per inch; omitted values retain native options.</maml:para>
+            <maml:para>Image resolution in dots per inch, the same as Scale times 96; omitted values retain native options.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">Double</command:parameterValue>
           <dev:type>
@@ -83931,7 +84075,7 @@ Skip, Overwrite and OverwriteIfNewer merge into it, deciding per file. The resul
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Scale</maml:name>
           <maml:description>
-            <maml:para>Image scale; omitted values retain native options.</maml:para>
+            <maml:para>Image scale, where 1 is 96 DPI in every format; omitted values retain native options.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">Double</command:parameterValue>
           <dev:type>
@@ -83992,7 +84136,7 @@ Skip, Overwrite and OverwriteIfNewer merge into it, deciding per file. The resul
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Dpi</maml:name>
           <maml:description>
-            <maml:para>Target image resolution in dots per inch; omitted values retain native options.</maml:para>
+            <maml:para>Image resolution in dots per inch, the same as Scale times 96; omitted values retain native options.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">Double</command:parameterValue>
           <dev:type>
@@ -84099,7 +84243,7 @@ Skip, Overwrite and OverwriteIfNewer merge into it, deciding per file. The resul
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Scale</maml:name>
           <maml:description>
-            <maml:para>Image scale; omitted values retain native options.</maml:para>
+            <maml:para>Image scale, where 1 is 96 DPI in every format; omitted values retain native options.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">Double</command:parameterValue>
           <dev:type>
@@ -84160,7 +84304,7 @@ Skip, Overwrite and OverwriteIfNewer merge into it, deciding per file. The resul
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Dpi</maml:name>
           <maml:description>
-            <maml:para>Target image resolution in dots per inch; omitted values retain native options.</maml:para>
+            <maml:para>Image resolution in dots per inch, the same as Scale times 96; omitted values retain native options.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">Double</command:parameterValue>
           <dev:type>
@@ -84255,7 +84399,7 @@ Skip, Overwrite and OverwriteIfNewer merge into it, deciding per file. The resul
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Scale</maml:name>
           <maml:description>
-            <maml:para>Image scale; omitted values retain native options.</maml:para>
+            <maml:para>Image scale, where 1 is 96 DPI in every format; omitted values retain native options.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">Double</command:parameterValue>
           <dev:type>
@@ -84328,7 +84472,7 @@ Skip, Overwrite and OverwriteIfNewer merge into it, deciding per file. The resul
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Dpi</maml:name>
           <maml:description>
-            <maml:para>Target image resolution in dots per inch; omitted values retain native options.</maml:para>
+            <maml:para>Image resolution in dots per inch, the same as Scale times 96; omitted values retain native options.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">Double</command:parameterValue>
           <dev:type>
@@ -84435,7 +84579,7 @@ Skip, Overwrite and OverwriteIfNewer merge into it, deciding per file. The resul
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Scale</maml:name>
           <maml:description>
-            <maml:para>Image scale; omitted values retain native options.</maml:para>
+            <maml:para>Image scale, where 1 is 96 DPI in every format; omitted values retain native options.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">Double</command:parameterValue>
           <dev:type>
@@ -84520,7 +84664,7 @@ Skip, Overwrite and OverwriteIfNewer merge into it, deciding per file. The resul
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Dpi</maml:name>
           <maml:description>
-            <maml:para>Target image resolution in dots per inch; omitted values retain native options.</maml:para>
+            <maml:para>Image resolution in dots per inch, the same as Scale times 96; omitted values retain native options.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">Double</command:parameterValue>
           <dev:type>
@@ -84615,7 +84759,7 @@ Skip, Overwrite and OverwriteIfNewer merge into it, deciding per file. The resul
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Scale</maml:name>
           <maml:description>
-            <maml:para>Image scale; omitted values retain native options.</maml:para>
+            <maml:para>Image scale, where 1 is 96 DPI in every format; omitted values retain native options.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">Double</command:parameterValue>
           <dev:type>
@@ -84688,7 +84832,7 @@ Skip, Overwrite and OverwriteIfNewer merge into it, deciding per file. The resul
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Dpi</maml:name>
           <maml:description>
-            <maml:para>Target image resolution in dots per inch; omitted values retain native options.</maml:para>
+            <maml:para>Image resolution in dots per inch, the same as Scale times 96; omitted values retain native options.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">Double</command:parameterValue>
           <dev:type>
@@ -84795,7 +84939,7 @@ Skip, Overwrite and OverwriteIfNewer merge into it, deciding per file. The resul
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Scale</maml:name>
           <maml:description>
-            <maml:para>Image scale; omitted values retain native options.</maml:para>
+            <maml:para>Image scale, where 1 is 96 DPI in every format; omitted values retain native options.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">Double</command:parameterValue>
           <dev:type>
@@ -84844,7 +84988,7 @@ Skip, Overwrite and OverwriteIfNewer merge into it, deciding per file. The resul
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Dpi</maml:name>
           <maml:description>
-            <maml:para>Target image resolution in dots per inch; omitted values retain native options.</maml:para>
+            <maml:para>Image resolution in dots per inch, the same as Scale times 96; omitted values retain native options.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">Double</command:parameterValue>
           <dev:type>
@@ -84939,7 +85083,7 @@ Skip, Overwrite and OverwriteIfNewer merge into it, deciding per file. The resul
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Scale</maml:name>
           <maml:description>
-            <maml:para>Image scale; omitted values retain native options.</maml:para>
+            <maml:para>Image scale, where 1 is 96 DPI in every format; omitted values retain native options.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">Double</command:parameterValue>
           <dev:type>
@@ -85000,7 +85144,7 @@ Skip, Overwrite and OverwriteIfNewer merge into it, deciding per file. The resul
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Dpi</maml:name>
           <maml:description>
-            <maml:para>Target image resolution in dots per inch; omitted values retain native options.</maml:para>
+            <maml:para>Image resolution in dots per inch, the same as Scale times 96; omitted values retain native options.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">Double</command:parameterValue>
           <dev:type>
@@ -85107,7 +85251,7 @@ Skip, Overwrite and OverwriteIfNewer merge into it, deciding per file. The resul
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Scale</maml:name>
           <maml:description>
-            <maml:para>Image scale; omitted values retain native options.</maml:para>
+            <maml:para>Image scale, where 1 is 96 DPI in every format; omitted values retain native options.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">Double</command:parameterValue>
           <dev:type>
@@ -85180,7 +85324,7 @@ Skip, Overwrite and OverwriteIfNewer merge into it, deciding per file. The resul
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Dpi</maml:name>
           <maml:description>
-            <maml:para>Target image resolution in dots per inch; omitted values retain native options.</maml:para>
+            <maml:para>Image resolution in dots per inch, the same as Scale times 96; omitted values retain native options.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">Double</command:parameterValue>
           <dev:type>
@@ -85275,7 +85419,7 @@ Skip, Overwrite and OverwriteIfNewer merge into it, deciding per file. The resul
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Scale</maml:name>
           <maml:description>
-            <maml:para>Image scale; omitted values retain native options.</maml:para>
+            <maml:para>Image scale, where 1 is 96 DPI in every format; omitted values retain native options.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">Double</command:parameterValue>
           <dev:type>
@@ -85348,7 +85492,7 @@ Skip, Overwrite and OverwriteIfNewer merge into it, deciding per file. The resul
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Dpi</maml:name>
           <maml:description>
-            <maml:para>Target image resolution in dots per inch; omitted values retain native options.</maml:para>
+            <maml:para>Image resolution in dots per inch, the same as Scale times 96; omitted values retain native options.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">Double</command:parameterValue>
           <dev:type>
@@ -85443,7 +85587,7 @@ Skip, Overwrite and OverwriteIfNewer merge into it, deciding per file. The resul
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Scale</maml:name>
           <maml:description>
-            <maml:para>Image scale; omitted values retain native options.</maml:para>
+            <maml:para>Image scale, where 1 is 96 DPI in every format; omitted values retain native options.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">Double</command:parameterValue>
           <dev:type>
@@ -85504,7 +85648,7 @@ Skip, Overwrite and OverwriteIfNewer merge into it, deciding per file. The resul
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Dpi</maml:name>
           <maml:description>
-            <maml:para>Target image resolution in dots per inch; omitted values retain native options.</maml:para>
+            <maml:para>Image resolution in dots per inch, the same as Scale times 96; omitted values retain native options.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">Double</command:parameterValue>
           <dev:type>
@@ -85587,7 +85731,7 @@ Skip, Overwrite and OverwriteIfNewer merge into it, deciding per file. The resul
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Scale</maml:name>
           <maml:description>
-            <maml:para>Image scale; omitted values retain native options.</maml:para>
+            <maml:para>Image scale, where 1 is 96 DPI in every format; omitted values retain native options.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">Double</command:parameterValue>
           <dev:type>
@@ -85660,7 +85804,7 @@ Skip, Overwrite and OverwriteIfNewer merge into it, deciding per file. The resul
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Dpi</maml:name>
           <maml:description>
-            <maml:para>Target image resolution in dots per inch; omitted values retain native options.</maml:para>
+            <maml:para>Image resolution in dots per inch, the same as Scale times 96; omitted values retain native options.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">Double</command:parameterValue>
           <dev:type>
@@ -85755,7 +85899,7 @@ Skip, Overwrite and OverwriteIfNewer merge into it, deciding per file. The resul
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Scale</maml:name>
           <maml:description>
-            <maml:para>Image scale; omitted values retain native options.</maml:para>
+            <maml:para>Image scale, where 1 is 96 DPI in every format; omitted values retain native options.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">Double</command:parameterValue>
           <dev:type>
@@ -85840,7 +85984,7 @@ Skip, Overwrite and OverwriteIfNewer merge into it, deciding per file. The resul
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Dpi</maml:name>
           <maml:description>
-            <maml:para>Target image resolution in dots per inch; omitted values retain native options.</maml:para>
+            <maml:para>Image resolution in dots per inch, the same as Scale times 96; omitted values retain native options.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">Double</command:parameterValue>
           <dev:type>
@@ -85923,7 +86067,7 @@ Skip, Overwrite and OverwriteIfNewer merge into it, deciding per file. The resul
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Scale</maml:name>
           <maml:description>
-            <maml:para>Image scale; omitted values retain native options.</maml:para>
+            <maml:para>Image scale, where 1 is 96 DPI in every format; omitted values retain native options.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">Double</command:parameterValue>
           <dev:type>
@@ -85996,7 +86140,7 @@ Skip, Overwrite and OverwriteIfNewer merge into it, deciding per file. The resul
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Dpi</maml:name>
           <maml:description>
-            <maml:para>Target image resolution in dots per inch; omitted values retain native options.</maml:para>
+            <maml:para>Image resolution in dots per inch, the same as Scale times 96; omitted values retain native options.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">Double</command:parameterValue>
           <dev:type>
@@ -86091,7 +86235,7 @@ Skip, Overwrite and OverwriteIfNewer merge into it, deciding per file. The resul
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Scale</maml:name>
           <maml:description>
-            <maml:para>Image scale; omitted values retain native options.</maml:para>
+            <maml:para>Image scale, where 1 is 96 DPI in every format; omitted values retain native options.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">Double</command:parameterValue>
           <dev:type>
@@ -86152,7 +86296,7 @@ Skip, Overwrite and OverwriteIfNewer merge into it, deciding per file. The resul
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Dpi</maml:name>
           <maml:description>
-            <maml:para>Target image resolution in dots per inch; omitted values retain native options.</maml:para>
+            <maml:para>Image resolution in dots per inch, the same as Scale times 96; omitted values retain native options.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">Double</command:parameterValue>
           <dev:type>
@@ -86235,7 +86379,7 @@ Skip, Overwrite and OverwriteIfNewer merge into it, deciding per file. The resul
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Scale</maml:name>
           <maml:description>
-            <maml:para>Image scale; omitted values retain native options.</maml:para>
+            <maml:para>Image scale, where 1 is 96 DPI in every format; omitted values retain native options.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">Double</command:parameterValue>
           <dev:type>
@@ -86308,7 +86452,7 @@ Skip, Overwrite and OverwriteIfNewer merge into it, deciding per file. The resul
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Dpi</maml:name>
           <maml:description>
-            <maml:para>Target image resolution in dots per inch; omitted values retain native options.</maml:para>
+            <maml:para>Image resolution in dots per inch, the same as Scale times 96; omitted values retain native options.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">Double</command:parameterValue>
           <dev:type>
@@ -86403,7 +86547,7 @@ Skip, Overwrite and OverwriteIfNewer merge into it, deciding per file. The resul
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Scale</maml:name>
           <maml:description>
-            <maml:para>Image scale; omitted values retain native options.</maml:para>
+            <maml:para>Image scale, where 1 is 96 DPI in every format; omitted values retain native options.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">Double</command:parameterValue>
           <dev:type>
@@ -86488,7 +86632,7 @@ Skip, Overwrite and OverwriteIfNewer merge into it, deciding per file. The resul
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Dpi</maml:name>
           <maml:description>
-            <maml:para>Target image resolution in dots per inch; omitted values retain native options.</maml:para>
+            <maml:para>Image resolution in dots per inch, the same as Scale times 96; omitted values retain native options.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">Double</command:parameterValue>
           <dev:type>
@@ -86571,7 +86715,7 @@ Skip, Overwrite and OverwriteIfNewer merge into it, deciding per file. The resul
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Scale</maml:name>
           <maml:description>
-            <maml:para>Image scale; omitted values retain native options.</maml:para>
+            <maml:para>Image scale, where 1 is 96 DPI in every format; omitted values retain native options.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">Double</command:parameterValue>
           <dev:type>
@@ -86632,7 +86776,7 @@ Skip, Overwrite and OverwriteIfNewer merge into it, deciding per file. The resul
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Dpi</maml:name>
           <maml:description>
-            <maml:para>Target image resolution in dots per inch; omitted values retain native options.</maml:para>
+            <maml:para>Image resolution in dots per inch, the same as Scale times 96; omitted values retain native options.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">Double</command:parameterValue>
           <dev:type>
@@ -86739,7 +86883,7 @@ Skip, Overwrite and OverwriteIfNewer merge into it, deciding per file. The resul
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Scale</maml:name>
           <maml:description>
-            <maml:para>Image scale; omitted values retain native options.</maml:para>
+            <maml:para>Image scale, where 1 is 96 DPI in every format; omitted values retain native options.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">Double</command:parameterValue>
           <dev:type>
@@ -86800,7 +86944,7 @@ Skip, Overwrite and OverwriteIfNewer merge into it, deciding per file. The resul
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Dpi</maml:name>
           <maml:description>
-            <maml:para>Target image resolution in dots per inch; omitted values retain native options.</maml:para>
+            <maml:para>Image resolution in dots per inch, the same as Scale times 96; omitted values retain native options.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">Double</command:parameterValue>
           <dev:type>
@@ -86907,7 +87051,7 @@ Skip, Overwrite and OverwriteIfNewer merge into it, deciding per file. The resul
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Scale</maml:name>
           <maml:description>
-            <maml:para>Image scale; omitted values retain native options.</maml:para>
+            <maml:para>Image scale, where 1 is 96 DPI in every format; omitted values retain native options.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">Double</command:parameterValue>
           <dev:type>
@@ -86992,7 +87136,7 @@ Skip, Overwrite and OverwriteIfNewer merge into it, deciding per file. The resul
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>Dpi</maml:name>
         <maml:description>
-          <maml:para>Target image resolution in dots per inch; omitted values retain native options.</maml:para>
+          <maml:para>Image resolution in dots per inch, the same as Scale times 96; omitted values retain native options.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">Double</command:parameterValue>
         <dev:type>
@@ -87147,7 +87291,7 @@ Skip, Overwrite and OverwriteIfNewer merge into it, deciding per file. The resul
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>Scale</maml:name>
         <maml:description>
-          <maml:para>Image scale; omitted values retain native options.</maml:para>
+          <maml:para>Image scale, where 1 is 96 DPI in every format; omitted values retain native options.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">Double</command:parameterValue>
         <dev:type>
@@ -135654,73 +135798,58 @@ and require an explicit save. The result reports the actual copied rows and colu
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-          <maml:name>IncludeCharts</maml:name>
+          <maml:name>Content</maml:name>
           <maml:description>
-            <maml:para>Includes charts in the rendered output; explicit false omits them.</maml:para>
+            <maml:para>Worksheet parts to draw: Images, Charts, DrawingObjects, ConditionalFormatting, HyperlinkHints, CommentBodies and HeaderFooterWorkbookPath. Defaults to Default (all but comment bodies and the workbook path).</maml:para>
           </maml:description>
-          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">ExcelImageExportContent</command:parameterValue>
+          <command:parameterValueGroup>
+            <command:parameterValue required="false" variableLength="false">None</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Images</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Charts</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">DrawingObjects</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">ConditionalFormatting</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">HyperlinkHints</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Default</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">CommentBodies</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">HeaderFooterWorkbookPath</command:parameterValue>
+          </command:parameterValueGroup>
           <dev:type>
-            <maml:name>SwitchParameter</maml:name>
+            <maml:name>ExcelImageExportContent</maml:name>
             <maml:uri />
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-          <maml:name>IncludeConditionalFormatting</maml:name>
+          <maml:name>HiddenContent</maml:name>
           <maml:description>
-            <maml:para>Evaluates supported conditional formatting during rendering; explicit false disables it.</maml:para>
+            <maml:para>Hidden content to render: RowsAndColumns, Sheets or All. Defaults to None.</maml:para>
           </maml:description>
-          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">ExcelHiddenContent</command:parameterValue>
+          <command:parameterValueGroup>
+            <command:parameterValue required="false" variableLength="false">None</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">RowsAndColumns</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Sheets</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">All</command:parameterValue>
+          </command:parameterValueGroup>
           <dev:type>
-            <maml:name>SwitchParameter</maml:name>
+            <maml:name>ExcelHiddenContent</maml:name>
             <maml:uri />
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-          <maml:name>IncludeDrawingObjects</maml:name>
+          <maml:name>LossPolicy</maml:name>
           <maml:description>
-            <maml:para>Includes worksheet drawing objects in the rendered output.</maml:para>
+            <maml:para>Report (default) returns content that cannot be drawn exactly as diagnostics; Fail rejects the export instead.</maml:para>
           </maml:description>
-          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">OfficeLossPolicy</command:parameterValue>
+          <command:parameterValueGroup>
+            <command:parameterValue required="false" variableLength="false">Report</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Fail</command:parameterValue>
+          </command:parameterValueGroup>
           <dev:type>
-            <maml:name>SwitchParameter</maml:name>
-            <maml:uri />
-          </dev:type>
-          <dev:defaultValue>None</dev:defaultValue>
-        </command:parameter>
-        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-          <maml:name>IncludeHidden</maml:name>
-          <maml:description>
-            <maml:para>Renders hidden rows and columns; explicit false omits them.</maml:para>
-          </maml:description>
-          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
-          <dev:type>
-            <maml:name>SwitchParameter</maml:name>
-            <maml:uri />
-          </dev:type>
-          <dev:defaultValue>None</dev:defaultValue>
-        </command:parameter>
-        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-          <maml:name>IncludeHiddenSheets</maml:name>
-          <maml:description>
-            <maml:para>Includes hidden worksheets when no explicit sheet selection is supplied.</maml:para>
-          </maml:description>
-          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
-          <dev:type>
-            <maml:name>SwitchParameter</maml:name>
-            <maml:uri />
-          </dev:type>
-          <dev:defaultValue>None</dev:defaultValue>
-        </command:parameter>
-        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-          <maml:name>IncludeImages</maml:name>
-          <maml:description>
-            <maml:para>Includes embedded worksheet images in the rendered output.</maml:para>
-          </maml:description>
-          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
-          <dev:type>
-            <maml:name>SwitchParameter</maml:name>
+            <maml:name>OfficeLossPolicy</maml:name>
             <maml:uri />
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
@@ -135728,7 +135857,7 @@ and require an explicit save. The result reports the actual copied rows and colu
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>MaximumDegreeOfParallelism</maml:name>
           <maml:description>
-            <maml:para>Maximum concurrent render workers; omission retains the native limit.</maml:para>
+            <maml:para>Maximum independent renders processed concurrently.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">Int32</command:parameterValue>
           <dev:type>
@@ -135740,7 +135869,7 @@ and require an explicit save. The result reports the actual copied rows and colu
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>MaximumOutputCount</maml:name>
           <maml:description>
-            <maml:para>Maximum number of images produced by one batch operation.</maml:para>
+            <maml:para>Maximum images accepted from one batch export.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">Int32</command:parameterValue>
           <dev:type>
@@ -135776,7 +135905,7 @@ and require an explicit save. The result reports the actual copied rows and colu
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>MaximumRasterPixelCount</maml:name>
           <maml:description>
-            <maml:para>Maximum pixel count allocated for one raster image.</maml:para>
+            <maml:para>Maximum pixels allocated for one raster image.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">Int64</command:parameterValue>
           <dev:type>
@@ -135800,7 +135929,7 @@ and require an explicit save. The result reports the actual copied rows and colu
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>MaximumTotalEncodedBytes</maml:name>
           <maml:description>
-            <maml:para>Maximum aggregate encoded image bytes in one batch.</maml:para>
+            <maml:para>Maximum aggregate encoded bytes accepted from one batch.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">Int64</command:parameterValue>
           <dev:type>
@@ -135812,7 +135941,7 @@ and require an explicit save. The result reports the actual copied rows and colu
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>MaximumTotalRasterPixelCount</maml:name>
           <maml:description>
-            <maml:para>Maximum aggregate raster pixels in one batch.</maml:para>
+            <maml:para>Maximum aggregate raster pixels accepted from one batch.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">Int64</command:parameterValue>
           <dev:type>
@@ -135822,9 +135951,25 @@ and require an explicit save. The result reports the actual copied rows and colu
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>PageBreaks</maml:name>
+          <maml:description>
+            <maml:para>Manual splits each sheet into separate images at its manual page breaks. Defaults to None.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">ExcelImageExportPageBreaks</command:parameterValue>
+          <command:parameterValueGroup>
+            <command:parameterValue required="false" variableLength="false">None</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Manual</command:parameterValue>
+          </command:parameterValueGroup>
+          <dev:type>
+            <maml:name>ExcelImageExportPageBreaks</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>RasterOverflowBehavior</maml:name>
           <maml:description>
-            <maml:para>Native policy when the requested raster exceeds its pixel budget.</maml:para>
+            <maml:para>Reduce or reject oversized raster output.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">OfficeRasterOverflowBehavior</command:parameterValue>
           <command:parameterValueGroup>
@@ -135840,7 +135985,7 @@ and require an explicit save. The result reports the actual copied rows and colu
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>RenderTimeoutSeconds</maml:name>
           <maml:description>
-            <maml:para>Render timeout in seconds; omission retains the native timeout.</maml:para>
+            <maml:para>Maximum seconds allowed for one render.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">Double</command:parameterValue>
           <dev:type>
@@ -135850,13 +135995,18 @@ and require an explicit save. The result reports the actual copied rows and colu
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-          <maml:name>ShowCommentBodies</maml:name>
+          <maml:name>Scope</maml:name>
           <maml:description>
-            <maml:para>Renders comment text rather than only comment indicators.</maml:para>
+            <maml:para>What each sheet image covers: UsedRange (default) or PrintArea. Export-OfficeDocumentImage -Range selects a range.</maml:para>
           </maml:description>
-          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">ExcelImageExportScope</command:parameterValue>
+          <command:parameterValueGroup>
+            <command:parameterValue required="false" variableLength="false">UsedRange</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">PrintArea</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Range</command:parameterValue>
+          </command:parameterValueGroup>
           <dev:type>
-            <maml:name>SwitchParameter</maml:name>
+            <maml:name>ExcelImageExportScope</maml:name>
             <maml:uri />
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
@@ -135874,49 +136024,13 @@ and require an explicit save. The result reports the actual copied rows and colu
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-          <maml:name>ShowHyperlinkHints</maml:name>
-          <maml:description>
-            <maml:para>Renders hyperlink hints in worksheet snapshots.</maml:para>
-          </maml:description>
-          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
-          <dev:type>
-            <maml:name>SwitchParameter</maml:name>
-            <maml:uri />
-          </dev:type>
-          <dev:defaultValue>None</dev:defaultValue>
-        </command:parameter>
-        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-          <maml:name>SplitWorksheetsByManualPageBreaks</maml:name>
-          <maml:description>
-            <maml:para>Creates separate images at worksheet manual page breaks.</maml:para>
-          </maml:description>
-          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
-          <dev:type>
-            <maml:name>SwitchParameter</maml:name>
-            <maml:uri />
-          </dev:type>
-          <dev:defaultValue>None</dev:defaultValue>
-        </command:parameter>
-        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>TextShapingLanguage</maml:name>
           <maml:description>
-            <maml:para>Language tag used for native text shaping.</maml:para>
+            <maml:para>BCP 47 language hint for text shaping.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
           <dev:type>
             <maml:name>String</maml:name>
-            <maml:uri />
-          </dev:type>
-          <dev:defaultValue>None</dev:defaultValue>
-        </command:parameter>
-        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-          <maml:name>UseWorksheetPrintAreas</maml:name>
-          <maml:description>
-            <maml:para>Honor worksheet print areas.</maml:para>
-          </maml:description>
-          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
-          <dev:type>
-            <maml:name>SwitchParameter</maml:name>
             <maml:uri />
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
@@ -135941,73 +136055,58 @@ and require an explicit save. The result reports the actual copied rows and colu
         <dev:defaultValue>None</dev:defaultValue>
       </command:parameter>
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-        <maml:name>IncludeCharts</maml:name>
+        <maml:name>Content</maml:name>
         <maml:description>
-          <maml:para>Includes charts in the rendered output; explicit false omits them.</maml:para>
+          <maml:para>Worksheet parts to draw: Images, Charts, DrawingObjects, ConditionalFormatting, HyperlinkHints, CommentBodies and HeaderFooterWorkbookPath. Defaults to Default (all but comment bodies and the workbook path).</maml:para>
         </maml:description>
-        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+        <command:parameterValue required="false" variableLength="false">ExcelImageExportContent</command:parameterValue>
+        <command:parameterValueGroup>
+          <command:parameterValue required="false" variableLength="false">None</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Images</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Charts</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">DrawingObjects</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">ConditionalFormatting</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">HyperlinkHints</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Default</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">CommentBodies</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">HeaderFooterWorkbookPath</command:parameterValue>
+        </command:parameterValueGroup>
         <dev:type>
-          <maml:name>SwitchParameter</maml:name>
+          <maml:name>ExcelImageExportContent</maml:name>
           <maml:uri />
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
       </command:parameter>
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-        <maml:name>IncludeConditionalFormatting</maml:name>
+        <maml:name>HiddenContent</maml:name>
         <maml:description>
-          <maml:para>Evaluates supported conditional formatting during rendering; explicit false disables it.</maml:para>
+          <maml:para>Hidden content to render: RowsAndColumns, Sheets or All. Defaults to None.</maml:para>
         </maml:description>
-        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+        <command:parameterValue required="false" variableLength="false">ExcelHiddenContent</command:parameterValue>
+        <command:parameterValueGroup>
+          <command:parameterValue required="false" variableLength="false">None</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">RowsAndColumns</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Sheets</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">All</command:parameterValue>
+        </command:parameterValueGroup>
         <dev:type>
-          <maml:name>SwitchParameter</maml:name>
+          <maml:name>ExcelHiddenContent</maml:name>
           <maml:uri />
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
       </command:parameter>
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-        <maml:name>IncludeDrawingObjects</maml:name>
+        <maml:name>LossPolicy</maml:name>
         <maml:description>
-          <maml:para>Includes worksheet drawing objects in the rendered output.</maml:para>
+          <maml:para>Report (default) returns content that cannot be drawn exactly as diagnostics; Fail rejects the export instead.</maml:para>
         </maml:description>
-        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+        <command:parameterValue required="false" variableLength="false">OfficeLossPolicy</command:parameterValue>
+        <command:parameterValueGroup>
+          <command:parameterValue required="false" variableLength="false">Report</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Fail</command:parameterValue>
+        </command:parameterValueGroup>
         <dev:type>
-          <maml:name>SwitchParameter</maml:name>
-          <maml:uri />
-        </dev:type>
-        <dev:defaultValue>None</dev:defaultValue>
-      </command:parameter>
-      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-        <maml:name>IncludeHidden</maml:name>
-        <maml:description>
-          <maml:para>Renders hidden rows and columns; explicit false omits them.</maml:para>
-        </maml:description>
-        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
-        <dev:type>
-          <maml:name>SwitchParameter</maml:name>
-          <maml:uri />
-        </dev:type>
-        <dev:defaultValue>None</dev:defaultValue>
-      </command:parameter>
-      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-        <maml:name>IncludeHiddenSheets</maml:name>
-        <maml:description>
-          <maml:para>Includes hidden worksheets when no explicit sheet selection is supplied.</maml:para>
-        </maml:description>
-        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
-        <dev:type>
-          <maml:name>SwitchParameter</maml:name>
-          <maml:uri />
-        </dev:type>
-        <dev:defaultValue>None</dev:defaultValue>
-      </command:parameter>
-      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-        <maml:name>IncludeImages</maml:name>
-        <maml:description>
-          <maml:para>Includes embedded worksheet images in the rendered output.</maml:para>
-        </maml:description>
-        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
-        <dev:type>
-          <maml:name>SwitchParameter</maml:name>
+          <maml:name>OfficeLossPolicy</maml:name>
           <maml:uri />
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
@@ -136015,7 +136114,7 @@ and require an explicit save. The result reports the actual copied rows and colu
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>MaximumDegreeOfParallelism</maml:name>
         <maml:description>
-          <maml:para>Maximum concurrent render workers; omission retains the native limit.</maml:para>
+          <maml:para>Maximum independent renders processed concurrently.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">Int32</command:parameterValue>
         <dev:type>
@@ -136027,7 +136126,7 @@ and require an explicit save. The result reports the actual copied rows and colu
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>MaximumOutputCount</maml:name>
         <maml:description>
-          <maml:para>Maximum number of images produced by one batch operation.</maml:para>
+          <maml:para>Maximum images accepted from one batch export.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">Int32</command:parameterValue>
         <dev:type>
@@ -136063,7 +136162,7 @@ and require an explicit save. The result reports the actual copied rows and colu
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>MaximumRasterPixelCount</maml:name>
         <maml:description>
-          <maml:para>Maximum pixel count allocated for one raster image.</maml:para>
+          <maml:para>Maximum pixels allocated for one raster image.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">Int64</command:parameterValue>
         <dev:type>
@@ -136087,7 +136186,7 @@ and require an explicit save. The result reports the actual copied rows and colu
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>MaximumTotalEncodedBytes</maml:name>
         <maml:description>
-          <maml:para>Maximum aggregate encoded image bytes in one batch.</maml:para>
+          <maml:para>Maximum aggregate encoded bytes accepted from one batch.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">Int64</command:parameterValue>
         <dev:type>
@@ -136099,7 +136198,7 @@ and require an explicit save. The result reports the actual copied rows and colu
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>MaximumTotalRasterPixelCount</maml:name>
         <maml:description>
-          <maml:para>Maximum aggregate raster pixels in one batch.</maml:para>
+          <maml:para>Maximum aggregate raster pixels accepted from one batch.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">Int64</command:parameterValue>
         <dev:type>
@@ -136109,9 +136208,25 @@ and require an explicit save. The result reports the actual copied rows and colu
         <dev:defaultValue>None</dev:defaultValue>
       </command:parameter>
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>PageBreaks</maml:name>
+        <maml:description>
+          <maml:para>Manual splits each sheet into separate images at its manual page breaks. Defaults to None.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">ExcelImageExportPageBreaks</command:parameterValue>
+        <command:parameterValueGroup>
+          <command:parameterValue required="false" variableLength="false">None</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Manual</command:parameterValue>
+        </command:parameterValueGroup>
+        <dev:type>
+          <maml:name>ExcelImageExportPageBreaks</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>RasterOverflowBehavior</maml:name>
         <maml:description>
-          <maml:para>Native policy when the requested raster exceeds its pixel budget.</maml:para>
+          <maml:para>Reduce or reject oversized raster output.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">OfficeRasterOverflowBehavior</command:parameterValue>
         <command:parameterValueGroup>
@@ -136127,7 +136242,7 @@ and require an explicit save. The result reports the actual copied rows and colu
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>RenderTimeoutSeconds</maml:name>
         <maml:description>
-          <maml:para>Render timeout in seconds; omission retains the native timeout.</maml:para>
+          <maml:para>Maximum seconds allowed for one render.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">Double</command:parameterValue>
         <dev:type>
@@ -136137,13 +136252,18 @@ and require an explicit save. The result reports the actual copied rows and colu
         <dev:defaultValue>None</dev:defaultValue>
       </command:parameter>
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-        <maml:name>ShowCommentBodies</maml:name>
+        <maml:name>Scope</maml:name>
         <maml:description>
-          <maml:para>Renders comment text rather than only comment indicators.</maml:para>
+          <maml:para>What each sheet image covers: UsedRange (default) or PrintArea. Export-OfficeDocumentImage -Range selects a range.</maml:para>
         </maml:description>
-        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+        <command:parameterValue required="false" variableLength="false">ExcelImageExportScope</command:parameterValue>
+        <command:parameterValueGroup>
+          <command:parameterValue required="false" variableLength="false">UsedRange</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">PrintArea</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Range</command:parameterValue>
+        </command:parameterValueGroup>
         <dev:type>
-          <maml:name>SwitchParameter</maml:name>
+          <maml:name>ExcelImageExportScope</maml:name>
           <maml:uri />
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
@@ -136161,49 +136281,13 @@ and require an explicit save. The result reports the actual copied rows and colu
         <dev:defaultValue>None</dev:defaultValue>
       </command:parameter>
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-        <maml:name>ShowHyperlinkHints</maml:name>
-        <maml:description>
-          <maml:para>Renders hyperlink hints in worksheet snapshots.</maml:para>
-        </maml:description>
-        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
-        <dev:type>
-          <maml:name>SwitchParameter</maml:name>
-          <maml:uri />
-        </dev:type>
-        <dev:defaultValue>None</dev:defaultValue>
-      </command:parameter>
-      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-        <maml:name>SplitWorksheetsByManualPageBreaks</maml:name>
-        <maml:description>
-          <maml:para>Creates separate images at worksheet manual page breaks.</maml:para>
-        </maml:description>
-        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
-        <dev:type>
-          <maml:name>SwitchParameter</maml:name>
-          <maml:uri />
-        </dev:type>
-        <dev:defaultValue>None</dev:defaultValue>
-      </command:parameter>
-      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>TextShapingLanguage</maml:name>
         <maml:description>
-          <maml:para>Language tag used for native text shaping.</maml:para>
+          <maml:para>BCP 47 language hint for text shaping.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
         <dev:type>
           <maml:name>String</maml:name>
-          <maml:uri />
-        </dev:type>
-        <dev:defaultValue>None</dev:defaultValue>
-      </command:parameter>
-      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-        <maml:name>UseWorksheetPrintAreas</maml:name>
-        <maml:description>
-          <maml:para>Honor worksheet print areas.</maml:para>
-        </maml:description>
-        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
-        <dev:type>
-          <maml:name>SwitchParameter</maml:name>
           <maml:uri />
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
@@ -136216,7 +136300,13 @@ and require an explicit save. The result reports the actual copied rows and colu
         </dev:type>
       </command:inputType>
     </command:inputTypes>
-    <command:returnValues />
+    <command:returnValues>
+      <command:returnValue>
+        <dev:type>
+          <maml:name>OfficeIMO.Excel.ExcelImageExportOptions</maml:name>
+        </dev:type>
+      </command:returnValue>
+    </command:returnValues>
     <maml:alertSet>
       <maml:alert>
         <maml:para></maml:para>
@@ -136233,10 +136323,18 @@ and require an explicit save. The result reports the actual copied rows and colu
       </command:example>
       <command:example>
         <maml:title>Render dashboard sheets for a status page</maml:title>
-        <dev:code>$image = New-OfficeExcelImageOptions -IncludeCharts -IncludeImages -IncludeConditionalFormatting
+        <dev:code>$image = New-OfficeExcelImageOptions -Content Charts, Images, ConditionalFormatting
             Export-OfficeDocumentImage -Path .\Reports\Operations.xlsx -Sheet Dashboard -OutputDirectory .\Site\Images -Scale 2 -Options $image</dev:code>
         <dev:remarks>
           <maml:para>Renders the dashboard at double scale with charts and images, so the PNG stays sharp when embedded in a web page.</maml:para>
+        </dev:remarks>
+      </command:example>
+      <command:example>
+        <maml:title>Render print areas, split at manual page breaks, including hidden sheets</maml:title>
+        <dev:code>$image = New-OfficeExcelImageOptions -Scope PrintArea -PageBreaks Manual -HiddenContent Sheets
+            Export-OfficeDocumentImage -Path .\Reports\Operations.xlsx -OutputDirectory .\Print -Options $image</dev:code>
+        <dev:remarks>
+          <maml:para></maml:para>
         </dev:remarks>
       </command:example>
     </command:examples>
@@ -139602,17 +139700,17 @@ attachments and bookmarks change what readers see or what the file discloses, so
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-          <maml:name>FidelityPolicy</maml:name>
+          <maml:name>LossPolicy</maml:name>
           <maml:description>
-            <maml:para>Fidelity policy for unsupported content.</maml:para>
+            <maml:para>Report (default) returns content that cannot be drawn exactly as diagnostics; Fail rejects the export instead.</maml:para>
           </maml:description>
-          <command:parameterValue required="false" variableLength="false">HtmlRenderFidelityPolicy</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">OfficeLossPolicy</command:parameterValue>
           <command:parameterValueGroup>
-            <command:parameterValue required="false" variableLength="false">AllowDiagnosedLoss</command:parameterValue>
-            <command:parameterValue required="false" variableLength="false">FailOnLoss</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Report</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Fail</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
-            <maml:name>HtmlRenderFidelityPolicy</maml:name>
+            <maml:name>OfficeLossPolicy</maml:name>
             <maml:uri />
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
@@ -139917,17 +140015,17 @@ attachments and bookmarks change what readers see or what the file discloses, so
         <dev:defaultValue>None</dev:defaultValue>
       </command:parameter>
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-        <maml:name>FidelityPolicy</maml:name>
+        <maml:name>LossPolicy</maml:name>
         <maml:description>
-          <maml:para>Fidelity policy for unsupported content.</maml:para>
+          <maml:para>Report (default) returns content that cannot be drawn exactly as diagnostics; Fail rejects the export instead.</maml:para>
         </maml:description>
-        <command:parameterValue required="false" variableLength="false">HtmlRenderFidelityPolicy</command:parameterValue>
+        <command:parameterValue required="false" variableLength="false">OfficeLossPolicy</command:parameterValue>
         <command:parameterValueGroup>
-          <command:parameterValue required="false" variableLength="false">AllowDiagnosedLoss</command:parameterValue>
-          <command:parameterValue required="false" variableLength="false">FailOnLoss</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Report</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Fail</command:parameterValue>
         </command:parameterValueGroup>
         <dev:type>
-          <maml:name>HtmlRenderFidelityPolicy</maml:name>
+          <maml:name>OfficeLossPolicy</maml:name>
           <maml:uri />
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
@@ -148404,7 +148502,7 @@ $notebook | Close-OfficeNotebook</dev:code>
       <command:verb>New</command:verb>
       <command:noun>OfficePdfImageOptions</command:noun>
       <maml:description>
-        <maml:para>Creates discoverable thumbnail and rendering settings for Export-OfficeDocumentImage.</maml:para>
+        <maml:para>Creates discoverable page rendering settings for Export-OfficeDocumentImage.</maml:para>
       </maml:description>
     </command:details>
     <maml:description>
@@ -148413,6 +148511,22 @@ $notebook | Close-OfficeNotebook</dev:code>
     <command:syntax>
       <command:syntaxItem parameterSetName="Default">
         <maml:name>New-OfficePdfImageOptions</maml:name>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>LossPolicy</maml:name>
+          <maml:description>
+            <maml:para>Report (default) returns content that cannot be drawn exactly as diagnostics; Fail rejects the export instead.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">OfficeLossPolicy</command:parameterValue>
+          <command:parameterValueGroup>
+            <command:parameterValue required="false" variableLength="false">Report</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Fail</command:parameterValue>
+          </command:parameterValueGroup>
+          <dev:type>
+            <maml:name>OfficeLossPolicy</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>MaximumDegreeOfParallelism</maml:name>
           <maml:description>
@@ -148526,6 +148640,22 @@ $notebook | Close-OfficeNotebook</dev:code>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>Target</maml:name>
+          <maml:description>
+            <maml:para>Display (default) renders pages for on-screen viewing; Print uses the print settings and checks the printing permission.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">PdfImageTarget</command:parameterValue>
+          <command:parameterValueGroup>
+            <command:parameterValue required="false" variableLength="false">Display</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Print</command:parameterValue>
+          </command:parameterValueGroup>
+          <dev:type>
+            <maml:name>PdfImageTarget</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>TextShapingLanguage</maml:name>
           <maml:description>
             <maml:para>BCP 47 language hint for text shaping.</maml:para>
@@ -148537,21 +148667,25 @@ $notebook | Close-OfficeNotebook</dev:code>
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
-        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-          <maml:name>ThumbnailMaxDimension</maml:name>
-          <maml:description>
-            <maml:para>Maximum thumbnail width or height.</maml:para>
-          </maml:description>
-          <command:parameterValue required="false" variableLength="false">Int32</command:parameterValue>
-          <dev:type>
-            <maml:name>Int32</maml:name>
-            <maml:uri />
-          </dev:type>
-          <dev:defaultValue>None</dev:defaultValue>
-        </command:parameter>
       </command:syntaxItem>
     </command:syntax>
     <command:parameters>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>LossPolicy</maml:name>
+        <maml:description>
+          <maml:para>Report (default) returns content that cannot be drawn exactly as diagnostics; Fail rejects the export instead.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">OfficeLossPolicy</command:parameterValue>
+        <command:parameterValueGroup>
+          <command:parameterValue required="false" variableLength="false">Report</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Fail</command:parameterValue>
+        </command:parameterValueGroup>
+        <dev:type>
+          <maml:name>OfficeLossPolicy</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>MaximumDegreeOfParallelism</maml:name>
         <maml:description>
@@ -148665,6 +148799,22 @@ $notebook | Close-OfficeNotebook</dev:code>
         <dev:defaultValue>None</dev:defaultValue>
       </command:parameter>
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>Target</maml:name>
+        <maml:description>
+          <maml:para>Display (default) renders pages for on-screen viewing; Print uses the print settings and checks the printing permission.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">PdfImageTarget</command:parameterValue>
+        <command:parameterValueGroup>
+          <command:parameterValue required="false" variableLength="false">Display</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Print</command:parameterValue>
+        </command:parameterValueGroup>
+        <dev:type>
+          <maml:name>PdfImageTarget</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>TextShapingLanguage</maml:name>
         <maml:description>
           <maml:para>BCP 47 language hint for text shaping.</maml:para>
@@ -148672,18 +148822,6 @@ $notebook | Close-OfficeNotebook</dev:code>
         <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
         <dev:type>
           <maml:name>String</maml:name>
-          <maml:uri />
-        </dev:type>
-        <dev:defaultValue>None</dev:defaultValue>
-      </command:parameter>
-      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-        <maml:name>ThumbnailMaxDimension</maml:name>
-        <maml:description>
-          <maml:para>Maximum thumbnail width or height.</maml:para>
-        </maml:description>
-        <command:parameterValue required="false" variableLength="false">Int32</command:parameterValue>
-        <dev:type>
-          <maml:name>Int32</maml:name>
           <maml:uri />
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
@@ -148714,10 +148852,21 @@ $notebook | Close-OfficeNotebook</dev:code>
         <maml:introduction>
           <maml:para>PS&gt; </maml:para>
         </maml:introduction>
-        <dev:code>$options = New-OfficePdfImageOptions -ThumbnailMaxDimension 320 -MaximumOutputWidth 640
+        <dev:code>$options = New-OfficePdfImageOptions -MaximumOutputWidth 320 -MaximumOutputHeight 320
             Export-OfficeDocumentImage -Path .\Report.pdf -OutputDirectory .\Thumbnails -Options $options</dev:code>
         <dev:remarks>
           <maml:para></maml:para>
+        </dev:remarks>
+      </command:example>
+      <command:example>
+        <maml:title>Render pages as they print.</maml:title>
+        <maml:introduction>
+          <maml:para>PS&gt; </maml:para>
+        </maml:introduction>
+        <dev:code>$options = New-OfficePdfImageOptions -Target Print
+            Export-OfficeDocumentImage -Path .\Report.pdf -OutputDirectory .\Print -Options $options</dev:code>
+        <dev:remarks>
+          <maml:para>Uses the print settings: 150 DPI, only annotations marked for printing, and the document's printing permission.</maml:para>
         </dev:remarks>
       </command:example>
     </command:examples>
@@ -155064,7 +155213,7 @@ $notebook | Close-OfficeNotebook</dev:code>
       <command:verb>New</command:verb>
       <command:noun>OfficePowerPointImageOptions</command:noun>
       <maml:description>
-        <maml:para>Creates discoverable slide selection and rendering settings for Export-OfficeDocumentImage.</maml:para>
+        <maml:para>Creates discoverable slide rendering settings for Export-OfficeDocumentImage.</maml:para>
       </maml:description>
     </command:details>
     <maml:description>
@@ -155090,25 +155239,44 @@ $notebook | Close-OfficeNotebook</dev:code>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-          <maml:name>IncludeHiddenShapes</maml:name>
+          <maml:name>Content</maml:name>
           <maml:description>
-            <maml:para>Render hidden shapes.</maml:para>
+            <maml:para>Slide parts to draw. Defaults to Visible (background and every shape kind); add HiddenShapes or HiddenSlides, or use All.</maml:para>
           </maml:description>
-          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">PowerPointSlideImageContent</command:parameterValue>
+          <command:parameterValueGroup>
+            <command:parameterValue required="false" variableLength="false">None</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Background</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Pictures</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">AutoShapes</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">SmartArt</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">TextBoxes</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Tables</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Charts</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Shapes</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Visible</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">HiddenShapes</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">HiddenSlides</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">All</command:parameterValue>
+          </command:parameterValueGroup>
           <dev:type>
-            <maml:name>SwitchParameter</maml:name>
+            <maml:name>PowerPointSlideImageContent</maml:name>
             <maml:uri />
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-          <maml:name>IncludeHiddenSlides</maml:name>
+          <maml:name>LossPolicy</maml:name>
           <maml:description>
-            <maml:para>Include hidden slides.</maml:para>
+            <maml:para>Report (default) returns content that cannot be drawn exactly as diagnostics; Fail rejects the export instead.</maml:para>
           </maml:description>
-          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">OfficeLossPolicy</command:parameterValue>
+          <command:parameterValueGroup>
+            <command:parameterValue required="false" variableLength="false">Report</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Fail</command:parameterValue>
+          </command:parameterValueGroup>
           <dev:type>
-            <maml:name>SwitchParameter</maml:name>
+            <maml:name>OfficeLossPolicy</maml:name>
             <maml:uri />
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
@@ -155198,90 +155366,6 @@ $notebook | Close-OfficeNotebook</dev:code>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-          <maml:name>NoAutoShapes</maml:name>
-          <maml:description>
-            <maml:para>Omit auto shapes.</maml:para>
-          </maml:description>
-          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
-          <dev:type>
-            <maml:name>SwitchParameter</maml:name>
-            <maml:uri />
-          </dev:type>
-          <dev:defaultValue>None</dev:defaultValue>
-        </command:parameter>
-        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-          <maml:name>NoCharts</maml:name>
-          <maml:description>
-            <maml:para>Omit charts.</maml:para>
-          </maml:description>
-          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
-          <dev:type>
-            <maml:name>SwitchParameter</maml:name>
-            <maml:uri />
-          </dev:type>
-          <dev:defaultValue>None</dev:defaultValue>
-        </command:parameter>
-        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-          <maml:name>NoPictures</maml:name>
-          <maml:description>
-            <maml:para>Omit pictures.</maml:para>
-          </maml:description>
-          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
-          <dev:type>
-            <maml:name>SwitchParameter</maml:name>
-            <maml:uri />
-          </dev:type>
-          <dev:defaultValue>None</dev:defaultValue>
-        </command:parameter>
-        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-          <maml:name>NoSlideBackground</maml:name>
-          <maml:description>
-            <maml:para>Omit slide backgrounds.</maml:para>
-          </maml:description>
-          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
-          <dev:type>
-            <maml:name>SwitchParameter</maml:name>
-            <maml:uri />
-          </dev:type>
-          <dev:defaultValue>None</dev:defaultValue>
-        </command:parameter>
-        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-          <maml:name>NoSlideContent</maml:name>
-          <maml:description>
-            <maml:para>Omit slide content.</maml:para>
-          </maml:description>
-          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
-          <dev:type>
-            <maml:name>SwitchParameter</maml:name>
-            <maml:uri />
-          </dev:type>
-          <dev:defaultValue>None</dev:defaultValue>
-        </command:parameter>
-        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-          <maml:name>NoTables</maml:name>
-          <maml:description>
-            <maml:para>Omit tables.</maml:para>
-          </maml:description>
-          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
-          <dev:type>
-            <maml:name>SwitchParameter</maml:name>
-            <maml:uri />
-          </dev:type>
-          <dev:defaultValue>None</dev:defaultValue>
-        </command:parameter>
-        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-          <maml:name>NoTextBoxes</maml:name>
-          <maml:description>
-            <maml:para>Omit text boxes.</maml:para>
-          </maml:description>
-          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
-          <dev:type>
-            <maml:name>SwitchParameter</maml:name>
-            <maml:uri />
-          </dev:type>
-          <dev:defaultValue>None</dev:defaultValue>
-        </command:parameter>
-        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>RasterOverflowBehavior</maml:name>
           <maml:description>
             <maml:para>Reduce or reject oversized raster output.</maml:para>
@@ -155341,25 +155425,44 @@ $notebook | Close-OfficeNotebook</dev:code>
         <dev:defaultValue>None</dev:defaultValue>
       </command:parameter>
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-        <maml:name>IncludeHiddenShapes</maml:name>
+        <maml:name>Content</maml:name>
         <maml:description>
-          <maml:para>Render hidden shapes.</maml:para>
+          <maml:para>Slide parts to draw. Defaults to Visible (background and every shape kind); add HiddenShapes or HiddenSlides, or use All.</maml:para>
         </maml:description>
-        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+        <command:parameterValue required="false" variableLength="false">PowerPointSlideImageContent</command:parameterValue>
+        <command:parameterValueGroup>
+          <command:parameterValue required="false" variableLength="false">None</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Background</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Pictures</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">AutoShapes</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">SmartArt</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">TextBoxes</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Tables</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Charts</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Shapes</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Visible</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">HiddenShapes</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">HiddenSlides</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">All</command:parameterValue>
+        </command:parameterValueGroup>
         <dev:type>
-          <maml:name>SwitchParameter</maml:name>
+          <maml:name>PowerPointSlideImageContent</maml:name>
           <maml:uri />
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
       </command:parameter>
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-        <maml:name>IncludeHiddenSlides</maml:name>
+        <maml:name>LossPolicy</maml:name>
         <maml:description>
-          <maml:para>Include hidden slides.</maml:para>
+          <maml:para>Report (default) returns content that cannot be drawn exactly as diagnostics; Fail rejects the export instead.</maml:para>
         </maml:description>
-        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+        <command:parameterValue required="false" variableLength="false">OfficeLossPolicy</command:parameterValue>
+        <command:parameterValueGroup>
+          <command:parameterValue required="false" variableLength="false">Report</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Fail</command:parameterValue>
+        </command:parameterValueGroup>
         <dev:type>
-          <maml:name>SwitchParameter</maml:name>
+          <maml:name>OfficeLossPolicy</maml:name>
           <maml:uri />
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
@@ -155449,90 +155552,6 @@ $notebook | Close-OfficeNotebook</dev:code>
         <dev:defaultValue>None</dev:defaultValue>
       </command:parameter>
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-        <maml:name>NoAutoShapes</maml:name>
-        <maml:description>
-          <maml:para>Omit auto shapes.</maml:para>
-        </maml:description>
-        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
-        <dev:type>
-          <maml:name>SwitchParameter</maml:name>
-          <maml:uri />
-        </dev:type>
-        <dev:defaultValue>None</dev:defaultValue>
-      </command:parameter>
-      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-        <maml:name>NoCharts</maml:name>
-        <maml:description>
-          <maml:para>Omit charts.</maml:para>
-        </maml:description>
-        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
-        <dev:type>
-          <maml:name>SwitchParameter</maml:name>
-          <maml:uri />
-        </dev:type>
-        <dev:defaultValue>None</dev:defaultValue>
-      </command:parameter>
-      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-        <maml:name>NoPictures</maml:name>
-        <maml:description>
-          <maml:para>Omit pictures.</maml:para>
-        </maml:description>
-        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
-        <dev:type>
-          <maml:name>SwitchParameter</maml:name>
-          <maml:uri />
-        </dev:type>
-        <dev:defaultValue>None</dev:defaultValue>
-      </command:parameter>
-      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-        <maml:name>NoSlideBackground</maml:name>
-        <maml:description>
-          <maml:para>Omit slide backgrounds.</maml:para>
-        </maml:description>
-        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
-        <dev:type>
-          <maml:name>SwitchParameter</maml:name>
-          <maml:uri />
-        </dev:type>
-        <dev:defaultValue>None</dev:defaultValue>
-      </command:parameter>
-      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-        <maml:name>NoSlideContent</maml:name>
-        <maml:description>
-          <maml:para>Omit slide content.</maml:para>
-        </maml:description>
-        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
-        <dev:type>
-          <maml:name>SwitchParameter</maml:name>
-          <maml:uri />
-        </dev:type>
-        <dev:defaultValue>None</dev:defaultValue>
-      </command:parameter>
-      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-        <maml:name>NoTables</maml:name>
-        <maml:description>
-          <maml:para>Omit tables.</maml:para>
-        </maml:description>
-        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
-        <dev:type>
-          <maml:name>SwitchParameter</maml:name>
-          <maml:uri />
-        </dev:type>
-        <dev:defaultValue>None</dev:defaultValue>
-      </command:parameter>
-      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-        <maml:name>NoTextBoxes</maml:name>
-        <maml:description>
-          <maml:para>Omit text boxes.</maml:para>
-        </maml:description>
-        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
-        <dev:type>
-          <maml:name>SwitchParameter</maml:name>
-          <maml:uri />
-        </dev:type>
-        <dev:defaultValue>None</dev:defaultValue>
-      </command:parameter>
-      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>RasterOverflowBehavior</maml:name>
         <maml:description>
           <maml:para>Reduce or reject oversized raster output.</maml:para>
@@ -155595,8 +155614,16 @@ $notebook | Close-OfficeNotebook</dev:code>
     <command:examples>
       <command:example>
         <maml:title>Render selected slides without pictures.</maml:title>
-        <dev:code>$options = New-OfficePowerPointImageOptions -NoPictures
+        <dev:code>$options = New-OfficePowerPointImageOptions -Content Background, AutoShapes, SmartArt, TextBoxes, Tables, Charts
             Export-OfficeDocumentImage -Path ./Deck.pptx -Page 1,3 -OutputDirectory ./Slides -Options $options</dev:code>
+        <dev:remarks>
+          <maml:para></maml:para>
+        </dev:remarks>
+      </command:example>
+      <command:example>
+        <maml:title>Include hidden slides and shapes.</maml:title>
+        <dev:code>$options = New-OfficePowerPointImageOptions -Content All
+            Export-OfficeDocumentImage -Path ./Deck.pptx -OutputDirectory ./Slides -Options $options</dev:code>
         <dev:remarks>
           <maml:para></maml:para>
         </dev:remarks>
@@ -159947,9 +159974,28 @@ Setting a key below a missing table adds the table's [header] section.</maml:par
       <command:syntaxItem parameterSetName="Options">
         <maml:name>New-OfficeVisioImageOptions</maml:name>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>Content</maml:name>
+          <maml:description>
+            <maml:para>Diagram parts to draw: ShapeText, ConnectorLabels and StencilArtwork. Defaults to All.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">VisioImageContent</command:parameterValue>
+          <command:parameterValueGroup>
+            <command:parameterValue required="false" variableLength="false">None</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">ShapeText</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">ConnectorLabels</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">StencilArtwork</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">All</command:parameterValue>
+          </command:parameterValueGroup>
+          <dev:type>
+            <maml:name>VisioImageContent</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Font</maml:name>
           <maml:description>
-            <maml:para>Font face name used for text rendering.</maml:para>
+            <maml:para>Family name for the FontPath face; shapes that name this family use it directly. Defaults to the file name.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
           <dev:type>
@@ -159959,21 +160005,9 @@ Setting a key below a missing table adds the table's [header] section.</maml:par
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-          <maml:name>FontCollectionIndex</maml:name>
-          <maml:description>
-            <maml:para>Face index within a font collection.</maml:para>
-          </maml:description>
-          <command:parameterValue required="false" variableLength="false">Int32</command:parameterValue>
-          <dev:type>
-            <maml:name>Int32</maml:name>
-            <maml:uri />
-          </dev:type>
-          <dev:defaultValue>None</dev:defaultValue>
-        </command:parameter>
-        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>FontPath</maml:name>
           <maml:description>
-            <maml:para>Literal font file used for text rendering.</maml:para>
+            <maml:para>Literal TrueType or OpenType font file used for text the diagram's own fonts do not cover.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
           <dev:type>
@@ -159990,6 +160024,22 @@ Setting a key below a missing table adds the table's [header] section.</maml:par
           <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
           <dev:type>
             <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>LossPolicy</maml:name>
+          <maml:description>
+            <maml:para>Report (default) returns content that cannot be drawn exactly as diagnostics; Fail rejects the export instead.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">OfficeLossPolicy</command:parameterValue>
+          <command:parameterValueGroup>
+            <command:parameterValue required="false" variableLength="false">Report</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Fail</command:parameterValue>
+          </command:parameterValueGroup>
+          <dev:type>
+            <maml:name>OfficeLossPolicy</maml:name>
             <maml:uri />
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
@@ -160091,42 +160141,6 @@ Setting a key below a missing table adds the table's [header] section.</maml:par
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-          <maml:name>NoConnectorLabels</maml:name>
-          <maml:description>
-            <maml:para>Render connector labels.</maml:para>
-          </maml:description>
-          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
-          <dev:type>
-            <maml:name>SwitchParameter</maml:name>
-            <maml:uri />
-          </dev:type>
-          <dev:defaultValue>None</dev:defaultValue>
-        </command:parameter>
-        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-          <maml:name>NoStencilArtwork</maml:name>
-          <maml:description>
-            <maml:para>Render supported stencil artwork.</maml:para>
-          </maml:description>
-          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
-          <dev:type>
-            <maml:name>SwitchParameter</maml:name>
-            <maml:uri />
-          </dev:type>
-          <dev:defaultValue>None</dev:defaultValue>
-        </command:parameter>
-        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-          <maml:name>NoText</maml:name>
-          <maml:description>
-            <maml:para>Render page text.</maml:para>
-          </maml:description>
-          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
-          <dev:type>
-            <maml:name>SwitchParameter</maml:name>
-            <maml:uri />
-          </dev:type>
-          <dev:defaultValue>None</dev:defaultValue>
-        </command:parameter>
-        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>RasterOverflowBehavior</maml:name>
           <maml:description>
             <maml:para>Reduce or reject oversized raster output.</maml:para>
@@ -160182,9 +160196,28 @@ Setting a key below a missing table adds the table's [header] section.</maml:par
     </command:syntax>
     <command:parameters>
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>Content</maml:name>
+        <maml:description>
+          <maml:para>Diagram parts to draw: ShapeText, ConnectorLabels and StencilArtwork. Defaults to All.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">VisioImageContent</command:parameterValue>
+        <command:parameterValueGroup>
+          <command:parameterValue required="false" variableLength="false">None</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">ShapeText</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">ConnectorLabels</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">StencilArtwork</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">All</command:parameterValue>
+        </command:parameterValueGroup>
+        <dev:type>
+          <maml:name>VisioImageContent</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>Font</maml:name>
         <maml:description>
-          <maml:para>Font face name used for text rendering.</maml:para>
+          <maml:para>Family name for the FontPath face; shapes that name this family use it directly. Defaults to the file name.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
         <dev:type>
@@ -160194,21 +160227,9 @@ Setting a key below a missing table adds the table's [header] section.</maml:par
         <dev:defaultValue>None</dev:defaultValue>
       </command:parameter>
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-        <maml:name>FontCollectionIndex</maml:name>
-        <maml:description>
-          <maml:para>Face index within a font collection.</maml:para>
-        </maml:description>
-        <command:parameterValue required="false" variableLength="false">Int32</command:parameterValue>
-        <dev:type>
-          <maml:name>Int32</maml:name>
-          <maml:uri />
-        </dev:type>
-        <dev:defaultValue>None</dev:defaultValue>
-      </command:parameter>
-      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>FontPath</maml:name>
         <maml:description>
-          <maml:para>Literal font file used for text rendering.</maml:para>
+          <maml:para>Literal TrueType or OpenType font file used for text the diagram's own fonts do not cover.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
         <dev:type>
@@ -160225,6 +160246,22 @@ Setting a key below a missing table adds the table's [header] section.</maml:par
         <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
         <dev:type>
           <maml:name>SwitchParameter</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>LossPolicy</maml:name>
+        <maml:description>
+          <maml:para>Report (default) returns content that cannot be drawn exactly as diagnostics; Fail rejects the export instead.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">OfficeLossPolicy</command:parameterValue>
+        <command:parameterValueGroup>
+          <command:parameterValue required="false" variableLength="false">Report</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Fail</command:parameterValue>
+        </command:parameterValueGroup>
+        <dev:type>
+          <maml:name>OfficeLossPolicy</maml:name>
           <maml:uri />
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
@@ -160326,42 +160363,6 @@ Setting a key below a missing table adds the table's [header] section.</maml:par
         <dev:defaultValue>None</dev:defaultValue>
       </command:parameter>
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-        <maml:name>NoConnectorLabels</maml:name>
-        <maml:description>
-          <maml:para>Render connector labels.</maml:para>
-        </maml:description>
-        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
-        <dev:type>
-          <maml:name>SwitchParameter</maml:name>
-          <maml:uri />
-        </dev:type>
-        <dev:defaultValue>None</dev:defaultValue>
-      </command:parameter>
-      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-        <maml:name>NoStencilArtwork</maml:name>
-        <maml:description>
-          <maml:para>Render supported stencil artwork.</maml:para>
-        </maml:description>
-        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
-        <dev:type>
-          <maml:name>SwitchParameter</maml:name>
-          <maml:uri />
-        </dev:type>
-        <dev:defaultValue>None</dev:defaultValue>
-      </command:parameter>
-      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-        <maml:name>NoText</maml:name>
-        <maml:description>
-          <maml:para>Render page text.</maml:para>
-        </maml:description>
-        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
-        <dev:type>
-          <maml:name>SwitchParameter</maml:name>
-          <maml:uri />
-        </dev:type>
-        <dev:defaultValue>None</dev:defaultValue>
-      </command:parameter>
-      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>RasterOverflowBehavior</maml:name>
         <maml:description>
           <maml:para>Reduce or reject oversized raster output.</maml:para>
@@ -160435,8 +160436,8 @@ Setting a key below a missing table adds the table's [header] section.</maml:par
     </maml:alertSet>
     <command:examples>
       <command:example>
-        <maml:title>Render a Visio page with a selected font.</maml:title>
-        <dev:code>$options = New-OfficeVisioImageOptions -Font Arial -NoConnectorLabels
+        <maml:title>Render a Visio page with a supplied font and no connector labels.</maml:title>
+        <dev:code>$options = New-OfficeVisioImageOptions -FontPath ./Fonts/Inter.ttf -Font Inter -Content ShapeText, StencilArtwork
             Export-OfficeDocumentImage -Path ./Diagram.vsdx -Page 1 -Format Svg -OutputDirectory ./Preview -Options $options</dev:code>
         <dev:remarks>
           <maml:para></maml:para>
@@ -162292,6 +162293,22 @@ Setting a key below a missing table adds the table's [header] section.</maml:par
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>LossPolicy</maml:name>
+          <maml:description>
+            <maml:para>Report (default) returns content that cannot be drawn exactly as diagnostics; Fail rejects the export instead.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">OfficeLossPolicy</command:parameterValue>
+          <command:parameterValueGroup>
+            <command:parameterValue required="false" variableLength="false">Report</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Fail</command:parameterValue>
+          </command:parameterValueGroup>
+          <dev:type>
+            <maml:name>OfficeLossPolicy</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>MaximumDegreeOfParallelism</maml:name>
           <maml:description>
             <maml:para>Maximum independent renders processed concurrently.</maml:para>
@@ -162430,6 +162447,22 @@ Setting a key below a missing table adds the table's [header] section.</maml:par
         </command:parameterValueGroup>
         <dev:type>
           <maml:name>OfficeChartFidelity</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>LossPolicy</maml:name>
+        <maml:description>
+          <maml:para>Report (default) returns content that cannot be drawn exactly as diagnostics; Fail rejects the export instead.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">OfficeLossPolicy</command:parameterValue>
+        <command:parameterValueGroup>
+          <command:parameterValue required="false" variableLength="false">Report</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Fail</command:parameterValue>
+        </command:parameterValueGroup>
+        <dev:type>
+          <maml:name>OfficeLossPolicy</maml:name>
           <maml:uri />
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>

@@ -6,27 +6,27 @@ namespace OfficeIMO.DjVu;
 
 /// <summary>Renders DjVu surfaces through the existing native projection and shared image policies.</summary>
 public static class DjVuDocumentImageConversionExtensions {
-    /// <summary>Renders selected source pages in caller order, retaining source and encoding diagnostics.</summary>
+    /// <summary>Renders the pages chosen by <see cref="OfficeImageExportOptions.PageSelector"/> in <see cref="OfficeImageExportOptions.Format"/>, in selector order, retaining source and encoding diagnostics.</summary>
     public static IReadOnlyList<OfficeImageExportResult> ToImages(this DjVuDocument document,
-        OfficeImageExportOptions? options = null, DjVuRenderOptions? renderOptions = null, CancellationToken cancellationToken = default) =>
-        CreateOperation(document, options, renderOptions).Export(cancellationToken);
+        DjVuImageExportOptions? options = null, CancellationToken cancellationToken = default) =>
+        CreateOperation(document, options).Export(cancellationToken);
 
     /// <summary>Streams selected images without retaining earlier encoded payloads.</summary>
     public static void ToImages(this DjVuDocument document, OfficeImageExportConsumer consumer,
-        OfficeImageExportOptions? options = null, DjVuRenderOptions? renderOptions = null, CancellationToken cancellationToken = default) =>
-        CreateOperation(document, options, renderOptions).ExportEach(consumer, cancellationToken);
+        DjVuImageExportOptions? options = null, CancellationToken cancellationToken = default) =>
+        CreateOperation(document, options).ExportEach(consumer, cancellationToken);
 
     /// <summary>Renders selected source pages asynchronously with shared cancellation and deadlines.</summary>
     public static Task<IReadOnlyList<OfficeImageExportResult>> ToImagesAsync(this DjVuDocument document,
-        OfficeImageExportOptions? options = null, DjVuRenderOptions? renderOptions = null, CancellationToken cancellationToken = default) =>
-        CreateOperation(document, options, renderOptions).ExportAsync(cancellationToken);
+        DjVuImageExportOptions? options = null, CancellationToken cancellationToken = default) =>
+        CreateOperation(document, options).ExportAsync(cancellationToken);
 
     /// <summary>Saves selected pages with atomic files, bounded output and fidelity acceptance.</summary>
     public static OfficeConversionReport SaveAsImages(this DjVuDocument document, string folderPath,
-        OfficeImageExportOptions? options = null, DjVuRenderOptions? renderOptions = null, CancellationToken cancellationToken = default) {
+        DjVuImageExportOptions? options = null, CancellationToken cancellationToken = default) {
         var timer = Stopwatch.StartNew();
         OfficeImageExportFormat format = options?.Format ?? OfficeImageExportFormat.Png;
-        var operation = CreateOperation(document, options, renderOptions);
+        var operation = CreateOperation(document, options);
         var saved = operation.SaveFiles(folderPath, cancellationToken);
         return OfficeImageExportEvidence.CreateReport("DjVu", format,
             saved.Report.NativeDiagnostics, saved.Report.ResultCount, timer.Elapsed, Path.GetFullPath(folderPath));
@@ -34,22 +34,20 @@ public static class DjVuDocumentImageConversionExtensions {
 
     /// <summary>Saves selected pages asynchronously without retaining completed image payloads.</summary>
     public static async Task<OfficeConversionReport> SaveAsImagesAsync(this DjVuDocument document, string folderPath,
-        OfficeImageExportOptions? options = null, DjVuRenderOptions? renderOptions = null, CancellationToken cancellationToken = default) {
+        DjVuImageExportOptions? options = null, CancellationToken cancellationToken = default) {
         var timer = Stopwatch.StartNew();
         OfficeImageExportFormat format = options?.Format ?? OfficeImageExportFormat.Png;
-        var operation = CreateOperation(document, options, renderOptions);
+        var operation = CreateOperation(document, options);
         var saved = await operation.SaveFilesAsync(folderPath, cancellationToken).ConfigureAwait(false);
         return OfficeImageExportEvidence.CreateReport("DjVu", format,
             saved.Report.NativeDiagnostics, saved.Report.ResultCount, timer.Elapsed, Path.GetFullPath(folderPath));
     }
 
-    private static OfficeImageExportBatchOperation<OfficeImageExportOptions> CreateOperation(DjVuDocument document,
-        OfficeImageExportOptions? options, DjVuRenderOptions? renderOptions) {
+    private static OfficeImageExportBatchOperation<DjVuImageExportOptions> CreateOperation(DjVuDocument document,
+        DjVuImageExportOptions? options) {
         ArgumentNullException.ThrowIfNull(document);
-        OfficeImageExportOptions snapshot = (options ?? new OfficeImageExportOptions()).CreateEffectiveImageExportOptions<OfficeImageExportOptions>();
-        DjVuRenderOptions native = renderOptions?.Clone() ?? new DjVuRenderOptions();
-        return OfficeImageExportAdapter.CreateOperation(document.Pages, snapshot, (page, number, effective, token) => {
-            return page.ToImage(effective, native, token).WithIdentity("Page " + number, "DjVu");
-        });
+        // Pages only read the loaded document while they render, so the adapter may render them concurrently.
+        return OfficeImageExportAdapter.CreateOperation(document.Pages, options ?? new DjVuImageExportOptions(), (page, number, effective, token) =>
+            page.ToImageCore(effective, token).WithIdentity("Page " + number, "DjVu"));
     }
 }

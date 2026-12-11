@@ -17,7 +17,7 @@ internal static partial class NativeAdapters {
         switch (contract.Format) {
             case "one": {
                 var document = OneNoteSection.Load(source);
-                var imageOptions = Images<OneNotePageBatchRenderingOptions>(suite, profile);
+                var imageOptions = Images<OneNotePageRenderingOptions>(suite, profile);
                 imageOptions.DefaultFont = new OfficeFontInfo(suite.FontFamily, 11D);
                 var pdfOptions = new OneNoteVisualPdfExportOptions {
                     PdfOptions = new PdfCreateOptions().RenderingProfile(profile),
@@ -25,7 +25,11 @@ internal static partial class NativeAdapters {
                 };
                 using (PdfDocument pdf = document.ToVisualPdf(pdfOptions, out OfficeConversionReport pdfReport, token))
                     return Capture(pdf, pdfReport,
-                        format => document.ToImages(format, imageOptions), token) with { PdfRoute = "native-vector" };
+                        format => {
+                            OneNotePageRenderingOptions formatOptions = imageOptions.Clone();
+                            formatOptions.Format = format;
+                            return document.ToImages(formatOptions);
+                        }, token) with { PdfRoute = "native-vector" };
             }
             case "vsdx": {
                 var document = VisioDocument.Load(source);
@@ -36,7 +40,7 @@ internal static partial class NativeAdapters {
                 };
                 using (PdfDocument pdf = document.ToPdf(pdfOptions, out OfficeConversionReport pdfReport, token))
                     return Capture(pdf, pdfReport,
-                        format => document.ToImages(format, imageOptions), token) with { PdfRoute = "native-semantic-projection" };
+                        format => document.ToImages(WithFormat(imageOptions, format)), token) with { PdfRoute = "native-semantic-projection" };
             }
             case "eml": {
                 byte[] reference = ReferencePdf(contract, source);
@@ -44,7 +48,7 @@ internal static partial class NativeAdapters {
                 var options = Images<EmailImageExportOptions>(suite, profile);
                 ConfigureHtml(options, contract, suite);
                 options.IncludeMessageHeaders = false;
-                return Capture(reference, format => document.ToImages(format, options), new(), token)
+                return Capture(reference, format => { options.Format = format; return document.ToImages(options); }, new(), token)
                     with { PdfRoute = "external-reference" };
             }
             case "epub": {
@@ -52,8 +56,8 @@ internal static partial class NativeAdapters {
                 var document = EpubDocument.Load(source, new EpubLoadOptions { IncludeRawHtml = true });
                 var options = Images<EpubImageExportOptions>(suite, profile);
                 ConfigureHtml(options, contract, suite);
-                options.IncludeChapterTitle = false;
-                return Capture(reference, format => document.ToImages(format, options), new(), token)
+                options.IncludeChapterHeadings = false;
+                return Capture(reference, format => { options.Format = format; return document.ToImages(options); }, new(), token)
                     with { PdfRoute = "external-reference" };
             }
             default: throw new NotSupportedException("No native adapter registered for " + contract.Format);

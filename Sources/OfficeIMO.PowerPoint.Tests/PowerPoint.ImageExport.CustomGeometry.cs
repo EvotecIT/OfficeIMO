@@ -41,8 +41,8 @@ namespace OfficeIMO.Tests {
             PowerPointAutoShape authored = Assert.IsType<PowerPointAutoShape>(
                 Assert.Single(reopened.Slides[0].Shapes));
             Assert.Null(authored.ShapeType);
-            OfficeImageExportResult svg = reopened.Slides[0].ToImage(OfficeImageExportFormat.Svg);
-            OfficeImageExportResult png = reopened.Slides[0].ToImage(OfficeImageExportFormat.Png);
+            OfficeImageExportResult svg = reopened.Slides[0].ToImage(new PowerPointImageExportOptions { Format = OfficeImageExportFormat.Svg });
+            OfficeImageExportResult png = reopened.Slides[0].ToImage();
             AssertNoUnexpectedDiagnostics(svg.Diagnostics);
             AssertNoUnexpectedDiagnostics(png.Diagnostics);
             string svgText = Encoding.UTF8.GetString(svg.Bytes);
@@ -344,8 +344,7 @@ namespace OfficeIMO.Tests {
             Assert.Equal(A.SchemeColorValues.Accent2, scheme.Val!.Value);
             Assert.Equal(60000, scheme.GetFirstChild<A.Alpha>()!.Val!.Value);
             Assert.Equal(40, shape.OutlineTransparency);
-            OfficeImageExportResult svg = slide.ToImage(
-                OfficeImageExportFormat.Svg);
+            OfficeImageExportResult svg = slide.ToImage(new PowerPointImageExportOptions { Format = OfficeImageExportFormat.Svg });
             // The PDF-backed SVG may flatten strokes into paths. Preserve authoring style above,
             // then verify the effective theme stroke color and transparency in the exported pixels.
             OfficeRasterImage image = ReadSvgOutput(svg);

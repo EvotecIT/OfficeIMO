@@ -46,7 +46,7 @@ Describe 'Visio cmdlets' {
         $svg | Should -Match '<svg'
         $svg | Should -Match 'SVG smoke'
 
-        Export-OfficeDocumentImage -Path $path -Page 1 -Format Png -OutputPath $pngPath -Options @{ RenderText = $false } |
+        Export-OfficeDocumentImage -Path $path -Page 1 -Format Png -OutputPath $pngPath -Options (New-OfficeVisioImageOptions -Content ConnectorLabels, StencilArtwork) |
             ForEach-Object { $_.GetType().FullName | Should -Be 'OfficeIMO.Drawing.OfficeImageExportResult' }
         $bytes = [System.IO.File]::ReadAllBytes($pngPath)
         $bytes.Length | Should -BeGreaterThan 8
@@ -346,7 +346,7 @@ Describe 'Visio cmdlets' {
 
         Push-Location $TestDrive
         try {
-            Export-OfficeDocumentImage -Path $path -Page 1 -Format Png -OutputPath $pngPath -Options @{ FontFilePath = '.\Fonts\test-font.ttf' } | Out-Null
+            Export-OfficeDocumentImage -Path $path -Page 1 -Format Png -OutputPath $pngPath -Options (New-OfficeVisioImageOptions -FontPath '.\Fonts\test-font.ttf') | Out-Null
         } finally {
             Pop-Location
         }

@@ -2550,18 +2550,8 @@
           "default": true,
           "parameters": [
             {
-              "name": "NoText",
-              "type": "switch",
-              "mandatory": false
-            },
-            {
-              "name": "NoStencilArtwork",
-              "type": "switch",
-              "mandatory": false
-            },
-            {
-              "name": "NoConnectorLabels",
-              "type": "switch",
+              "name": "Content",
+              "type": "VisioImageContent",
               "mandatory": false
             },
             {
@@ -2587,11 +2577,6 @@
             {
               "name": "Font",
               "type": "string",
-              "mandatory": false
-            },
-            {
-              "name": "FontCollectionIndex",
-              "type": "int",
               "mandatory": false
             },
             {
@@ -2643,6 +2628,11 @@
               "name": "TextShapingLanguage",
               "type": "string",
               "mandatory": false
+            },
+            {
+              "name": "LossPolicy",
+              "type": "OfficeLossPolicy",
+              "mandatory": false
             }
           ]
         }
@@ -2652,7 +2642,7 @@
         {
           "title": "Render only the first page",
           "description": "Creates image options for page 1 without connector labels.",
-          "code": "Export-OfficeDocumentImage -Path .\\Map.vsdx -Page 1 -OutputDirectory .\\Images -Format Png -Options (New-OfficeVisioImageOptions -NoConnectorLabels)"
+          "code": "Export-OfficeDocumentImage -Path .\\Map.vsdx -Page 1 -OutputDirectory .\\Images -Format Png -Options (New-OfficeVisioImageOptions -Content ShapeText, StencilArtwork)"
         },
         {
           "title": "Render diagrams for documentation",
@@ -6652,9 +6642,9 @@
       "action": "keep",
       "new": "New-OfficeVisioImageOptions",
       "parameters": {
-        "RenderText": "NoText",
-        "RenderStencilArtwork": "NoStencilArtwork",
-        "RenderConnectorLabels": "NoConnectorLabels",
+        "RenderText": "Content",
+        "RenderStencilArtwork": "Content",
+        "RenderConnectorLabels": "Content",
         "ResolveConnectorLabelOverlaps": "NoConnectorLabelOverlapResolution",
         "PageIndex": "Export-OfficeDocumentImage -Page",
         "MaximumRasterPixels": "MaximumRasterPixelCount",
@@ -6664,8 +6654,8 @@
         "BackgroundColor": "Export-OfficeDocumentImage -BackgroundColor",
         "TargetDpi": "Export-OfficeDocumentImage -Dpi"
       },
-      "hint": "Export-OfficeDocumentImage -Path .\\Map.vsdx -Page 1 -OutputDirectory .\\Images -Options (New-OfficeVisioImageOptions -NoConnectorLabels)",
-      "reason": "Features that are on by default are turned off with -No{Feature} switches; font selection from ConvertTo-OfficeVisioPng moves here. Page selection (1-based -Page), scale, background color and DPI are parameters of the image commands, so the factory no longer repeats them."
+      "hint": "Export-OfficeDocumentImage -Path .\\Map.vsdx -Page 1 -OutputDirectory .\\Images -Options (New-OfficeVisioImageOptions -Content ShapeText, StencilArtwork)",
+      "reason": "What the image draws is chosen with -Content; font selection from ConvertTo-OfficeVisioPng moves here. Page selection (1-based -Page), scale, background color and DPI are parameters of the image commands, so the factory no longer repeats them."
     },
     {
       "old": "ConvertTo-OfficeVisioVisual",
@@ -6697,9 +6687,9 @@
         "PixelsPerInch": "Dpi",
         "BackgroundColor": "BackgroundColor",
         "Transparent": "BackgroundColor",
-        "NoText": "New-OfficeVisioImageOptions -NoText",
-        "NoStencilArtwork": "New-OfficeVisioImageOptions -NoStencilArtwork",
-        "NoConnectorLabels": "New-OfficeVisioImageOptions -NoConnectorLabels",
+        "NoText": "New-OfficeVisioImageOptions -Content",
+        "NoStencilArtwork": "New-OfficeVisioImageOptions -Content",
+        "NoConnectorLabels": "New-OfficeVisioImageOptions -Content",
         "NoConnectorLabelOverlapResolution": "New-OfficeVisioImageOptions -NoConnectorLabelOverlapResolution",
         "Open": null,
         "Supersampling": "New-OfficeVisioImageOptions -Supersampling",
@@ -6722,9 +6712,9 @@
         "PixelsPerInch": "Dpi",
         "BackgroundColor": "BackgroundColor",
         "Transparent": "BackgroundColor",
-        "NoText": "New-OfficeVisioImageOptions -NoText",
-        "NoStencilArtwork": "New-OfficeVisioImageOptions -NoStencilArtwork",
-        "NoConnectorLabels": "New-OfficeVisioImageOptions -NoConnectorLabels",
+        "NoText": "New-OfficeVisioImageOptions -Content",
+        "NoStencilArtwork": "New-OfficeVisioImageOptions -Content",
+        "NoConnectorLabels": "New-OfficeVisioImageOptions -Content",
         "NoConnectorLabelOverlapResolution": "New-OfficeVisioImageOptions -NoConnectorLabelOverlapResolution",
         "Open": null,
         "IncludeXmlDeclaration": "New-OfficeVisioImageOptions -IncludeSvgXmlDeclaration"

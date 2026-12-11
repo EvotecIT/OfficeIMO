@@ -206,7 +206,7 @@ public sealed class PdfPrintJobTests {
         else if (budget == 0) Assert.Throws<InvalidOperationException>(compose);
         else {
             PdfPrintJob job = PdfPrintJob.Create(document, new PdfPrintPlanRequest { InputPath = "snapshot.pdf" }, limits);
-            Assert.Throws<PdfReadLimitException>(() => job.RenderSheet(1, 72));
+            Assert.Throws<OfficeImageExportLimitException>(() => job.RenderSheet(1, 72));
         }
     }
 

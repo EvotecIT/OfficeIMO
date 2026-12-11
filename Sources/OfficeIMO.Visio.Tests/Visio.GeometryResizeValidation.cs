@@ -145,7 +145,7 @@ public sealed class VisioGeometryResizeValidationTests {
     private static XElement Cell(string name, string value, string? formula = null) =>
         new(Modern + "Cell", new XAttribute("N", name), new XAttribute("V", value), formula == null ? null : new XAttribute("F", formula));
     private static double[] PaintedCoordinates(VisioPage page) {
-        string data = XDocument.Parse(page.ToSvg(new VisioSvgSaveOptions { PixelsPerInch = 40, RenderText = false, RenderStencilArtwork = false }))
+        string data = XDocument.Parse(page.ToSvgText(new VisioImageExportOptions { Scale = 40D / 96D, Content = VisioImageContent.All & ~(VisioImageContent.ShapeText | VisioImageContent.StencilArtwork) }))
             .Descendants().Single(e => e.Name.LocalName == "path" && (string?)e.Attribute("data-officeimo-preserved-geometry") == "true").Attribute("d")!.Value;
         return Regex.Matches(data, @"[-+]?(?:\d*\.)?\d+(?:[Ee][-+]?\d+)?").Cast<Match>()
             .Select(m => double.Parse(m.Value, CultureInfo.InvariantCulture)).ToArray();

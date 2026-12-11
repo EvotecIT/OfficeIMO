@@ -732,15 +732,24 @@ namespace OfficeIMO.Word {
                     .ToArray());
         }
 
+        // Whether the paragraph holds a picture or shape, which the image comparison owns. A paragraph whose only drawings
+        // are charts or diagrams stays a paragraph, so a removed one keeps them.
         private static bool HasImageContent(OfficeXmlNode paragraph) {
+            bool picture = false;
             foreach (OfficeXmlNode element in TypedDescendants(paragraph)) {
-                if (element.Is(W, "drawing") || element.Is(Vml, "imagedata")) {
-                    return true;
+                if (element.Is(W, "drawing")) {
+                    if (!IsChartOrDiagram(element)) picture = true;
+                } else if (element.Is(Vml, "imagedata")) {
+                    picture = true;
                 }
             }
 
-            return false;
+            return picture;
         }
+
+        private static bool IsChartOrDiagram(OfficeXmlNode drawing) =>
+            FirstDescendant(drawing, Dml, "graphicData").Attribute("uri") is { } uri &&
+            (uri.EndsWith("/chart", StringComparison.Ordinal) || uri.EndsWith("/diagram", StringComparison.Ordinal));
 
         private static string ParagraphLocation(int paragraphIndex) {
             return "paragraph[" + paragraphIndex.ToString(System.Globalization.CultureInfo.InvariantCulture) + "]";

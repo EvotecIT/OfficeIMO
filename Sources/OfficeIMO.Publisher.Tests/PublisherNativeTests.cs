@@ -124,14 +124,15 @@ public sealed class PublisherNativeTests {
     [Fact]
     public void Svg_export_preserves_physical_page_size_and_source_loss_evidence() {
         PublisherDocument document = PublisherDocument.Load(Fixture("Sample.pub"));
-        string exported = document.ToSvg(1, null, out OfficeConversionReport report);
+        OfficeImageExportResult image = document.ToSvgImage(1, new PublisherImageExportOptions { SvgSizeUnit = OfficeSvgSizeUnit.Point });
+        string exported = System.Text.Encoding.UTF8.GetString(image.Bytes);
         XElement svg = XElement.Parse(exported);
         Assert.EndsWith("pt", svg.Attribute("width")!.Value);
         Assert.Contains("Table on page 2", exported);
         Assert.Contains("Bottom Right", exported);
-        Assert.Same(document.ReadReport, ((PublisherConversionReport)report).ReadReport);
+        OfficeConversionReport report = image.CreateReport();
+        Assert.All(document.ReadReport.Diagnostics, source => Assert.Contains(report.Diagnostics, item => item.Code == source.Code));
         Assert.Throws<OfficeConversionException>(() => report.ThrowIfLoss());
-        Assert.Throws<ArgumentOutOfRangeException>(() => document.ToSvg(-1));
     }
 
     [Theory]

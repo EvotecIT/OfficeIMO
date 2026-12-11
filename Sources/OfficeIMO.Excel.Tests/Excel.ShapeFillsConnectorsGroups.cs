@@ -255,7 +255,7 @@ public sealed class ExcelShapeFillConnectorGroupTests {
         OfficeImageExportDiagnostic unsupported = Assert.Single(snapshot.Diagnostics, diagnostic => diagnostic.Code == ExcelImageExportDiagnosticCodes.DrawingShapeUnsupported);
         Assert.Contains("pattern fills", unsupported.Message, StringComparison.Ordinal);
 
-        OfficeImageExportResult png = range.ToImage(OfficeImageExportFormat.Png, new ExcelImageExportOptions { ShowGridlines = false });
+        OfficeImageExportResult png = range.ToImage(new ExcelImageExportOptions { Format = OfficeImageExportFormat.Png, Gridlines = null });
         Assert.DoesNotContain(png.Diagnostics, diagnostic => diagnostic.Severity == OfficeImageExportDiagnosticSeverity.Error);
     }
 }

@@ -43,7 +43,7 @@ internal static partial class PowerPointSlideImageRenderer {
                     OfficeSvgSizeUnit.Pixel,
                     fallbackCodec,
                     resourceIdPrefix: null,
-                    maximumUtf8Bytes: options.MaximumTotalEncodedBytes,
+                    maximumUtf8Bytes: options.MaxOutputBytes,
                     cancellationToken)
                 : encodingBudget.EncodeWithinRemainingBudget(
                     remaining => OfficeDrawingSvgExporter.ToSvgBytes(
@@ -86,7 +86,7 @@ internal static partial class PowerPointSlideImageRenderer {
                     image,
                     format,
                     plan.CreateEncodingOptions(),
-                    options.MaximumTotalEncodedBytes,
+                    options.MaxOutputBytes,
                     cancellationToken)
                 : OfficeRasterImageEncoder.Encode(
                     image,

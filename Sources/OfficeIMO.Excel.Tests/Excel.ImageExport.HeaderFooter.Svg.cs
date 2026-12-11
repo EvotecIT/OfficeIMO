@@ -35,9 +35,10 @@ public sealed class ExcelHeaderFooterSvgImageExportTests {
         byte[] svg = Encoding.UTF8.GetBytes("<svg xmlns='http://www.w3.org/2000/svg' width='96' height='16'><rect width='96' height='16' fill='red'/></svg>");
         sheet.PageSetup.Header.Left.Image(svg, "image/svg+xml", width: OfficeLength.Points(72), height: OfficeLength.Points(12));
 
-        OfficeImageExportResult result = sheet.ToImages(OfficeImageExportFormat.Png,
+        OfficeImageExportResult result = sheet.ToImages(
             new ExcelImageExportOptions {
-                Range = "A1:D4", ShowGridlines = false, SplitByManualPageBreaks = true,
+                Format = OfficeImageExportFormat.Png,
+                Scope = ExcelImageExportScope.Range, Range = "A1:D4", Gridlines = null, PageBreaks = ExcelImageExportPageBreaks.Manual,
                 TextShapingProvider = new RecordingShaper(), TextShapingLanguage = "ar-SA"
             })[0];
 
@@ -67,13 +68,13 @@ public sealed class ExcelHeaderFooterSvgImageExportTests {
             section.Image(svg, "image/svg+xml", width: OfficeLength.Points(36), height: OfficeLength.Points(36));
         sheet.PageSetup.Footer.Left.Image(svg, "image/svg+xml", width: OfficeLength.Points(36), height: OfficeLength.Points(36));
         var options = new ExcelImageExportOptions {
-            Range = "A1:A1", ShowGridlines = false, SplitByManualPageBreaks = true, MaximumRasterPixels = 10_000,
+            Scope = ExcelImageExportScope.Range, Range = "A1:A1", Gridlines = null, PageBreaks = ExcelImageExportPageBreaks.Manual, MaxRasterPixels = 10_000,
             TextShapingProvider = new RecordingShaper(), TextShapingLanguage = "ar-SA"
         };
-        sheet.ToImages(OfficeImageExportFormat.Png, options);
+        sheet.ToImages(options.WithFormat(OfficeImageExportFormat.Png));
         sheet.PageSetup.Footer.Center.Image(svg, "image/svg+xml", width: OfficeLength.Points(36), height: OfficeLength.Points(36));
 
-        Assert.Throws<OfficeImageExportLimitException>(() => sheet.ToImages(OfficeImageExportFormat.Png, options));
+        Assert.Throws<OfficeImageExportLimitException>(() => sheet.ToImages(options.WithFormat(OfficeImageExportFormat.Png)));
     }
 
     [Fact]
@@ -84,14 +85,10 @@ public sealed class ExcelHeaderFooterSvgImageExportTests {
         using var cancellation = new CancellationTokenSource();
         var codec = new CancellingCodec(cancellation);
         var options = new ExcelImageExportOptions {
-            Range = "A1:A1", SplitByManualPageBreaks = true, ImageCodec = codec
+            Scope = ExcelImageExportScope.Range, Range = "A1:A1", PageBreaks = ExcelImageExportPageBreaks.Manual, ImageCodec = codec
         };
-        int deliveries = 0;
-
-        Assert.Throws<OperationCanceledException>(() => sheet.ToImages(OfficeImageExportFormat.Png,
-            _ => deliveries++, options, cancellation.Token));
+        Assert.Throws<OperationCanceledException>(() => sheet.ToImages(options.WithFormat(OfficeImageExportFormat.Png), cancellation.Token));
         Assert.Equal(1, codec.Calls);
-        Assert.Equal(0, deliveries);
     }
 
     [Fact]
@@ -100,17 +97,17 @@ public sealed class ExcelHeaderFooterSvgImageExportTests {
         ExcelSheet sheet = document.AddSheet("Report");
         sheet.PageSetup.Header.Left.Image(OfficePngWriter.Encode(new OfficeRasterImage(128, 128, OfficeColor.Red)), "image/png", OfficeLength.Points(12), OfficeLength.Points(12));
         var options = new ExcelImageExportOptions {
-            Range = "A1:A1", SplitByManualPageBreaks = true, MaximumRasterPixels = 5_000
+            Scope = ExcelImageExportScope.Range, Range = "A1:A1", PageBreaks = ExcelImageExportPageBreaks.Manual, MaxRasterPixels = 5_000
         };
 
-        OfficeImageExportResult result = sheet.ToImages(OfficeImageExportFormat.Png, options)[0];
+        OfficeImageExportResult result = sheet.ToImages(options.WithFormat(OfficeImageExportFormat.Png))[0];
 
         OfficeImageExportDiagnostic diagnostic = Assert.Single(result.Diagnostics,
             d => d.Code == OfficeImageExportDiagnosticCodes.SourceImageDecodeOmitted);
         Assert.Equal("Report!headerFooter:header-left-image", diagnostic.Source);
         Assert.Equal(OfficeConversionLossKind.Omission, diagnostic.LossKind);
         options.Policy = new OfficeImageExportPolicy { RequireNoOmissions = true };
-        Assert.Throws<OfficeImageExportPolicyException>(() => sheet.ToImages(OfficeImageExportFormat.Png, options));
+        Assert.Throws<OfficeImageExportPolicyException>(() => sheet.ToImages(options.WithFormat(OfficeImageExportFormat.Png)));
     }
 
     [Theory]
@@ -134,16 +131,18 @@ public sealed class ExcelHeaderFooterSvgImageExportTests {
             Height = OfficeIMO.OfficeLength.Pixels(40)
         });
         var anchored = new RecordingShaper();
-        sheet.Range("A1:D4").ToImage(OfficeImageExportFormat.Png, new ExcelImageExportOptions {
-            ShowGridlines = false, TextShapingProvider = anchored, TextShapingLanguage = "ar-SA"
+        sheet.Range("A1:D4").ToImage(new ExcelImageExportOptions {
+            Format = OfficeImageExportFormat.Png,
+            Gridlines = null, TextShapingProvider = anchored, TextShapingLanguage = "ar-SA"
         });
         Assert.Contains("A|ar-SA", anchored.Requests);
         if (footer) sheet.PageSetup.Footer.Left.Image(svg, "image/svg+xml", OfficeLength.Points(60), OfficeLength.Points(30));
         else sheet.PageSetup.Header.Left.Image(svg, "image/svg+xml", OfficeLength.Points(60), OfficeLength.Points(30));
         var composed = new RecordingShaper();
 
-        sheet.ToImages(OfficeImageExportFormat.Png, new ExcelImageExportOptions {
-            Range = "A1:D4", SplitByManualPageBreaks = true, ShowGridlines = false,
+        sheet.ToImages(new ExcelImageExportOptions {
+            Format = OfficeImageExportFormat.Png,
+            Scope = ExcelImageExportScope.Range, Range = "A1:D4", PageBreaks = ExcelImageExportPageBreaks.Manual, Gridlines = null,
             TextShapingProvider = composed, TextShapingLanguage = "ar-SA"
         });
 
@@ -160,8 +159,8 @@ public sealed class ExcelHeaderFooterSvgImageExportTests {
             document.Save();
         }
         using ExcelDocument reloaded = ExcelDocument.Load(new MemoryStream(stream.ToArray()));
-        return reloaded.Sheets[0].ToImages(OfficeImageExportFormat.Png,
-            new ExcelImageExportOptions { Range = "A1:D4", ShowGridlines = false, SplitByManualPageBreaks = true })[0];
+        return reloaded.Sheets[0].ToImages(
+            new ExcelImageExportOptions { Format = OfficeImageExportFormat.Png, Scope = ExcelImageExportScope.Range, Range = "A1:D4", Gridlines = null, PageBreaks = ExcelImageExportPageBreaks.Manual })[0];
     }
 
     private sealed class CancellingCodec(CancellationTokenSource cancellation) : IOfficeRasterImageCodec {

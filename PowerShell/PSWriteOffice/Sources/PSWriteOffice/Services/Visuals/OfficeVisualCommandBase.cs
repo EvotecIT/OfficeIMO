@@ -188,15 +188,15 @@ public abstract class OfficeVisualCommandBase : AsyncPSCmdlet
         };
         if (MaximumSvgElements.HasValue)
         {
-            options.MaximumSvgElements = MaximumSvgElements.Value;
+            options.MaxSvgElements = MaximumSvgElements.Value;
         }
         if (MaximumSvgViewportDimension.HasValue)
         {
-            options.MaximumSvgViewportDimension = MaximumSvgViewportDimension.Value;
+            options.MaxSvgViewportDimension = MaximumSvgViewportDimension.Value;
         }
         if (MaximumSvgViewportPixelCount.HasValue)
         {
-            options.MaximumSvgViewportPixels = MaximumSvgViewportPixelCount.Value;
+            options.MaxSvgViewportPixels = MaximumSvgViewportPixelCount.Value;
         }
         return options;
     }

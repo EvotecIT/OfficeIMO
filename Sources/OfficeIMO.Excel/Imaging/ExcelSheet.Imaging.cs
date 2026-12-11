@@ -7,22 +7,19 @@ using OfficeIMO.Excel.Utilities;
 namespace OfficeIMO.Excel {
     public partial class ExcelSheet {
         /// <summary>
-        /// Creates a format-neutral visual snapshot for a worksheet range or the used range.
+        /// Creates a format-neutral visual snapshot for the worksheet area that <see cref="ExcelImageExportOptions.Scope"/> selects.
         /// </summary>
         public ExcelRangeVisualInfo CreateVisualSnapshot(ExcelImageExportOptions? options = null) {
-            ExcelImageExportOptions resolved = NormalizeWorksheetOptions(options);
+            ExcelImageExportOptions resolved = NormalizeWorksheetImageOptions(options);
             WorksheetImageRangeResolution range = ResolveWorksheetImageRanges(resolved, allowMultipleResults: false)[0];
             return ExcelRangeVisualSnapshotBuilder.Build(this, range.Range, resolved, range.Diagnostics);
         }
 
-        /// <summary>
-        /// Exports a worksheet range or used range as a supported raster format or SVG.
-        /// </summary>
-        public OfficeImageExportResult ToImage(
+        /// <summary>Renders one image of the worksheet from options the caller's entry point already resolved.</summary>
+        private OfficeImageExportResult RenderImage(
             OfficeImageExportFormat format,
-            ExcelImageExportOptions? options = null,
-            CancellationToken cancellationToken = default) {
-            ExcelImageExportOptions resolved = NormalizeWorksheetOptions(options);
+            ExcelImageExportOptions resolved,
+            CancellationToken cancellationToken) {
             return OfficeImageExportExecutionScope.Run(
                 resolved,
                 cancellationToken,
@@ -41,89 +38,128 @@ namespace OfficeIMO.Excel {
                 });
         }
 
-        /// <summary>
-        /// Exports one or more worksheet image results. Multi-area print areas and manual page-break splits are returned as separate images when requested.
-        /// </summary>
-        public IReadOnlyList<OfficeImageExportResult> ToImages(OfficeImageExportFormat format, ExcelImageExportOptions? options = null) {
-            var results = new List<OfficeImageExportResult>();
-            ToImages(format, results.Add, options);
-            return results.AsReadOnly();
-        }
-
-        /// <summary>Streams worksheet image parts to a consumer without retaining earlier payloads.</summary>
-        public void ToImages(
-            OfficeImageExportFormat format,
-            OfficeImageExportConsumer consumer,
-            ExcelImageExportOptions? options = null,
-            CancellationToken cancellationToken = default) {
-            ArgumentNullException.ThrowIfNull(consumer);
-            ExcelImageExportOptions resolved = NormalizeWorksheetOptions(options);
-            ExportImagesCore(format, consumer, resolved, cancellationToken, null);
-        }
-
-        internal void ExportImagesCore(
+        /// <summary>Streams the worksheet's images to a consumer without retaining earlier payloads.</summary>
+        private void ExportImages(
             OfficeImageExportFormat format,
             OfficeImageExportConsumer consumer,
             ExcelImageExportOptions resolved,
-            CancellationToken cancellationToken,
-            OfficeImageExportEncodingBudget? encodingBudget) {
-            IReadOnlyList<WorksheetImageRangeResolution>? ranges = null;
-            ExcelHeaderFooterInfo? headerFooterSnapshot = null;
-            long headerFooterSourceImageBytes = 0L;
-            encodingBudget ??= new OfficeImageExportEncodingBudget(resolved.MaximumTotalEncodedBytes);
+            CancellationToken cancellationToken) {
+            IReadOnlyList<ExcelWorksheetImagePage>? pages = null;
             OfficeImageExportBatchProcessor.RunWithPreflight(
                 resolved,
                 operationCancellationToken => {
-                    ranges = ResolveWorksheetImageRanges(
-                        resolved,
-                        allowMultipleResults: true,
-                        operationCancellationToken);
-                    operationCancellationToken.ThrowIfCancellationRequested();
-                    headerFooterSnapshot = resolved.SplitByManualPageBreaks
-                        ? GetHeaderFooter(resolved.MaximumTotalSourceImageBytes)
-                        : null;
-                    operationCancellationToken.ThrowIfCancellationRequested();
-                    headerFooterSourceImageBytes = headerFooterSnapshot?.SourceImageByteCount ?? 0L;
-                    return ranges.Count;
+                    pages = PlanImagePages(resolved, applyPageSelector: true, operationCancellationToken);
+                    return pages.Count;
                 },
-                (accept, operationCancellationToken) => {
-                    IReadOnlyList<WorksheetImageRangeResolution> resolvedRanges = ranges!;
-                    for (int index = 0; index < resolvedRanges.Count; index++) {
-                        operationCancellationToken.ThrowIfCancellationRequested();
-                        var sourceImageBudget = new ExcelSourceImageBudget(resolved.MaximumTotalSourceImageBytes);
-                        sourceImageBudget.Consume(headerFooterSourceImageBytes);
-                        accept(RenderWorksheetImageResult(
-                            format,
-                            resolvedRanges[index],
-                            resolved,
-                            headerFooterSnapshot,
-                            sourceImageBudget,
-                            index + 1,
-                            resolvedRanges.Count,
-                            operationCancellationToken,
-                            encodingBudget));
-                    }
-                },
+                (accept, operationCancellationToken) => RenderImagePages(
+                    format, pages!, resolved, accept, operationCancellationToken),
                 consumer,
                 cancellationToken);
         }
 
-        internal int GetImageExportResultCount(
+        /// <summary>
+        /// Renders planned pages, from one or several worksheets, with up to <see cref="OfficeImageExportOptions.MaxDegreeOfParallelism"/>
+        /// pages at a time, and passes the results on in page order.
+        /// </summary>
+        internal static void RenderImagePages(
+            OfficeImageExportFormat format,
+            IReadOnlyList<ExcelWorksheetImagePage> pages,
             ExcelImageExportOptions options,
-            CancellationToken cancellationToken = default) {
-            ArgumentNullException.ThrowIfNull(options);
-            options.Validate();
+            OfficeImageExportConsumer accept,
+            CancellationToken cancellationToken) {
+            var encodingBudget = new OfficeImageExportEncodingBudget(options.MaxOutputBytes);
+            OfficeImageExportBatchProcessor.ForEachOrdered(
+                pages,
+                options.MaxDegreeOfParallelism,
+                (page, _, token) => page.Sheet.RenderImagePage(format, page, token, encodingBudget),
+                accept,
+                cancellationToken);
+        }
+
+        /// <summary>
+        /// Resolves the images one worksheet export produces: print-area areas and page-break pages, narrowed by the page selector
+        /// when <paramref name="applyPageSelector"/> is set. Reads the header and footer once for every page.
+        /// </summary>
+        internal IReadOnlyList<ExcelWorksheetImagePage> PlanImagePages(
+            ExcelImageExportOptions options,
+            bool applyPageSelector,
+            CancellationToken cancellationToken) {
             cancellationToken.ThrowIfCancellationRequested();
-            return ResolveWorksheetImageRanges(options, allowMultipleResults: true, cancellationToken).Count;
+            IReadOnlyList<WorksheetImageRangeResolution> ranges = ResolveWorksheetImageRanges(
+                options,
+                allowMultipleResults: true,
+                cancellationToken);
+            cancellationToken.ThrowIfCancellationRequested();
+            IReadOnlyList<int> selected = applyPageSelector && options.PageSelector != null
+                ? options.PageSelector.Resolve(ranges.Count, options.MaxOutputs)
+                : Enumerable.Range(1, ranges.Count).ToArray();
+            ExcelHeaderFooterInfo? headerFooter = options.PageBreaks == ExcelImageExportPageBreaks.Manual
+                ? GetHeaderFooter(options.MaxTotalSourceImageBytes)
+                : null;
+            cancellationToken.ThrowIfCancellationRequested();
+            var pages = new List<ExcelWorksheetImagePage>(selected.Count);
+            foreach (int pageNumber in selected) {
+                pages.Add(new ExcelWorksheetImagePage(this, ranges[pageNumber - 1], options, headerFooter, pageNumber, ranges.Count));
+            }
+            return pages.AsReadOnly();
+        }
+
+        private OfficeImageExportResult RenderImagePage(
+            OfficeImageExportFormat format,
+            ExcelWorksheetImagePage page,
+            CancellationToken cancellationToken,
+            OfficeImageExportEncodingBudget encodingBudget) {
+            cancellationToken.ThrowIfCancellationRequested();
+            var sourceImageBudget = new ExcelSourceImageBudget(page.Options.MaxTotalSourceImageBytes);
+            sourceImageBudget.Consume(page.HeaderFooter?.SourceImageByteCount ?? 0L);
+            return RenderWorksheetImageResult(
+                format,
+                page.Range,
+                page.Options,
+                page.HeaderFooter,
+                sourceImageBudget,
+                page.PageNumber,
+                page.PageCount,
+                cancellationToken,
+                encodingBudget);
         }
 
         private static ExcelImageExportOptions NormalizeWorksheetOptions(ExcelImageExportOptions? options) {
-            ExcelImageExportOptions resolved = options?.Clone() ?? new ExcelImageExportOptions();
+            ExcelImageExportOptions resolved = (options ?? new ExcelImageExportOptions()).CreateEffectiveImageExportOptions<ExcelImageExportOptions>();
             resolved.ConditionalFormattingDate ??= DateTime.Today;
             resolved.HeaderFooterDateTime ??= DateTime.Now;
-            resolved.Validate();
-
             return resolved;
+        }
+
+        private static ExcelImageExportOptions NormalizeWorksheetImageOptions(ExcelImageExportOptions? options) {
+            ExcelImageExportOptions resolved = NormalizeWorksheetOptions(options);
+            resolved.RejectPageSelector("A single-image worksheet export");
+            return resolved;
+        }
+
+        /// <summary>One image of a worksheet export: the worksheet, its resolved area and the page it is in the worksheet.</summary>
+        internal sealed class ExcelWorksheetImagePage {
+            internal ExcelWorksheetImagePage(
+                ExcelSheet sheet,
+                WorksheetImageRangeResolution range,
+                ExcelImageExportOptions options,
+                ExcelHeaderFooterInfo? headerFooter,
+                int pageNumber,
+                int pageCount) {
+                Sheet = sheet;
+                Range = range;
+                Options = options;
+                HeaderFooter = headerFooter;
+                PageNumber = pageNumber;
+                PageCount = pageCount;
+            }
+
+            internal ExcelSheet Sheet { get; }
+            internal WorksheetImageRangeResolution Range { get; }
+            internal ExcelImageExportOptions Options { get; }
+            internal ExcelHeaderFooterInfo? HeaderFooter { get; }
+            internal int PageNumber { get; }
+            internal int PageCount { get; }
         }
 
         private IReadOnlyList<WorksheetImageRangeResolution> ResolveWorksheetImageRanges(
@@ -131,7 +167,7 @@ namespace OfficeIMO.Excel {
             bool allowMultipleResults,
             CancellationToken cancellationToken = default) {
             cancellationToken.ThrowIfCancellationRequested();
-            if (!string.IsNullOrWhiteSpace(options.Range)) {
+            if (options.Scope == ExcelImageExportScope.Range) {
                 if (TryNormalizeWorksheetImageRange(options.Range!, out string? normalizedRange)) {
                     return ApplyManualPageBreakSplits(
                         SingleImageRange(normalizedRange!, Array.Empty<OfficeImageExportDiagnostic>()),
@@ -144,7 +180,7 @@ namespace OfficeIMO.Excel {
             }
 
             var diagnostics = new List<OfficeImageExportDiagnostic>();
-            if (options.UsePrintArea) {
+            if ((options.Scope == ExcelImageExportScope.PrintArea)) {
                 string? printArea = GetPrintAreaText();
                 cancellationToken.ThrowIfCancellationRequested();
                 string source = Name + "!_xlnm.Print_Area";
@@ -156,7 +192,7 @@ namespace OfficeIMO.Excel {
                         source));
                 } else {
                     int maximumPrintAreaResults = allowMultipleResults
-                        ? options.MaximumPageBreakImages
+                        ? options.MaxPageBreakImages
                         : 2;
                     List<string> printAreaParts = SplitDefinedNameParts(
                         printArea!,
@@ -165,7 +201,7 @@ namespace OfficeIMO.Excel {
                     if (allowMultipleResults && printAreaLimitExceeded) {
                         throw new InvalidOperationException(
                             "Multi-area worksheet print area exceeds the configured aggregate result limit of " +
-                            options.MaximumPageBreakImages.ToString(System.Globalization.CultureInfo.InvariantCulture) +
+                            options.MaxPageBreakImages.ToString(System.Globalization.CultureInfo.InvariantCulture) +
                             " image results.");
                     }
 
@@ -222,7 +258,7 @@ namespace OfficeIMO.Excel {
             bool allowMultipleResults,
             CancellationToken cancellationToken = default) {
             cancellationToken.ThrowIfCancellationRequested();
-            if (!options.SplitByManualPageBreaks) {
+            if (!(options.PageBreaks == ExcelImageExportPageBreaks.Manual)) {
                 return ranges;
             }
 
@@ -230,7 +266,7 @@ namespace OfficeIMO.Excel {
                 includePrintTitlesUnsupported: !allowMultipleResults,
                 includeHeaderFooterUnsupported: !allowMultipleResults || !CanRenderHeaderFooterTextChrome(
                     options.HeaderFooterDateTime ?? DateTime.Now,
-                    options.IncludeWorkbookPathInHeaderFooter));
+                    options.Includes(ExcelImageExportContent.HeaderFooterWorkbookPath)));
             if (!allowMultipleResults) {
                 return ranges
                     .Select(range => range
@@ -245,7 +281,7 @@ namespace OfficeIMO.Excel {
             }
 
             var splitRanges = new List<WorksheetImageRangeResolution>();
-            int remainingPageResults = options.MaximumPageBreakImages;
+            int remainingPageResults = options.MaxPageBreakImages;
             foreach (WorksheetImageRangeResolution range in ranges) {
                 cancellationToken.ThrowIfCancellationRequested();
                 IReadOnlyList<string> pages = SplitRangeByManualPageBreaks(range.Range, remainingPageResults, cancellationToken);
@@ -476,12 +512,12 @@ namespace OfficeIMO.Excel {
             Dictionary<int, ExcelRowInfo> rows = GetRowDefinitions().ToDictionary(row => row.Index);
             cancellationToken.ThrowIfCancellationRequested();
             bool defaultRowsHidden = DefaultRowsHidden;
-            if (options.IncludeImages) {
+            if (options.Includes(ExcelImageExportContent.Images)) {
                 foreach (ExcelImage image in Images) {
                     cancellationToken.ThrowIfCancellationRequested();
                     if (image.TryGetAbsoluteAnchorBounds(out OfficeLength absoluteX, out OfficeLength absoluteY, out OfficeLength absoluteWidth, out OfficeLength absoluteHeight)) {
                         ExpandAbsoluteVisualAnchor(geometry, ExcelImageExportLimits.AbsoluteOffsetPixels(absoluteX), ExcelImageExportLimits.AbsoluteOffsetPixels(absoluteY), ExcelImageExportLimits.ExtentPixels(absoluteWidth), ExcelImageExportLimits.ExtentPixels(absoluteHeight), columns, rows, options, ref firstRow, ref firstColumn, ref lastRow, ref lastColumn);
-                    } else if (options.IncludeHidden || !IsHiddenAnchor(image.RowIndex, image.ColumnIndex, rows, defaultRowsHidden, columns)) {
+                    } else if (options.IncludesHidden(ExcelHiddenContent.RowsAndColumns) || !IsHiddenAnchor(image.RowIndex, image.ColumnIndex, rows, defaultRowsHidden, columns)) {
                         ExpandVisualAnchor(geometry,
                             image.RowIndex,
                             image.ColumnIndex,
@@ -500,13 +536,13 @@ namespace OfficeIMO.Excel {
                 }
             }
 
-            if (options.IncludeCharts) {
+            if (options.Includes(ExcelImageExportContent.Charts)) {
                 foreach (ExcelChart chart in Charts) {
                     cancellationToken.ThrowIfCancellationRequested();
                     if (chart.TryGetSnapshot(out ExcelChartInfo snapshot)) {
                         if (chart.TryGetAbsoluteAnchorBounds(out int absoluteX, out int absoluteY, out int absoluteWidth, out int absoluteHeight)) {
                             ExpandAbsoluteVisualAnchor(geometry, absoluteX, absoluteY, absoluteWidth, absoluteHeight, columns, rows, options, ref firstRow, ref firstColumn, ref lastRow, ref lastColumn);
-                        } else if (options.IncludeHidden || !IsHiddenAnchor(snapshot.RowIndex, snapshot.ColumnIndex, rows, defaultRowsHidden, columns)) {
+                        } else if (options.IncludesHidden(ExcelHiddenContent.RowsAndColumns) || !IsHiddenAnchor(snapshot.RowIndex, snapshot.ColumnIndex, rows, defaultRowsHidden, columns)) {
                             ExpandVisualAnchor(geometry,
                                 snapshot.RowIndex,
                                 snapshot.ColumnIndex,
@@ -525,10 +561,10 @@ namespace OfficeIMO.Excel {
                 }
             }
 
-            if (options.IncludeDrawingObjects) {
+            if (options.Includes(ExcelImageExportContent.DrawingObjects)) {
                 foreach (ExcelWorksheetDrawingObjectInfo drawing in ExcelWorksheetDrawingObjectResolver.FindDrawingObjects(this)) {
                     cancellationToken.ThrowIfCancellationRequested();
-                    if (drawing.IsRenderable && (options.IncludeHidden || !IsHiddenAnchor(drawing.Row, drawing.Column, rows, defaultRowsHidden, columns))) {
+                    if (drawing.IsRenderable && (options.IncludesHidden(ExcelHiddenContent.RowsAndColumns) || !IsHiddenAnchor(drawing.Row, drawing.Column, rows, defaultRowsHidden, columns))) {
                         ExpandVisualAnchor(geometry,
                             drawing.Row,
                             drawing.Column,
@@ -550,7 +586,7 @@ namespace OfficeIMO.Excel {
             return ExcelA1.CellReference(firstRow, firstColumn) + ":" + ExcelA1.CellReference(lastRow, lastColumn);
         }
 
-        private static bool TryNormalizeWorksheetImageRange(string range, out string? normalizedRange) {
+        internal static bool TryNormalizeWorksheetImageRange(string range, out string? normalizedRange) {
             string withoutSheet = StripSheetPrefix(range).Replace("$", string.Empty).Trim();
             if (ExcelA1.TryParseRange(withoutSheet, out int firstRow, out int firstColumn, out int lastRow, out int lastColumn)) {
                 normalizedRange = ExcelA1.CellReference(firstRow, firstColumn) + ":" + ExcelA1.CellReference(lastRow, lastColumn);
@@ -624,7 +660,7 @@ namespace OfficeIMO.Excel {
             for (int column = 1; column <= maximumColumn; column++) {
                 ExcelColumnInfo? definition = columns.FirstOrDefault(item => column >= item.StartIndex && column <= item.EndIndex);
                 double width = ResolveColumnWidth(geometry, definition, options);
-                if (definition?.Hidden == true && !options.IncludeHidden) {
+                if (definition?.Hidden == true && !options.IncludesHidden(ExcelHiddenContent.RowsAndColumns)) {
                     width = 0D;
                 }
 
@@ -645,7 +681,7 @@ namespace OfficeIMO.Excel {
             for (int row = 1; row <= maximumRow; row++) {
                 rows.TryGetValue(row, out ExcelRowInfo? definition);
                 double height = ResolveRowHeight(definition, options);
-                if (definition?.Hidden == true && !options.IncludeHidden) {
+                if (definition?.Hidden == true && !options.IncludesHidden(ExcelHiddenContent.RowsAndColumns)) {
                     height = 0D;
                 }
 
@@ -703,7 +739,7 @@ namespace OfficeIMO.Excel {
 
         private static double ResolveVisibleColumnWidth(ExcelWorksheetGeometryIndex geometry, int column, IReadOnlyList<ExcelColumnInfo> columns, ExcelImageExportOptions options) {
             ExcelColumnInfo? definition = columns.FirstOrDefault(item => column >= item.StartIndex && column <= item.EndIndex);
-            if (definition?.Hidden == true && !options.IncludeHidden) {
+            if (definition?.Hidden == true && !options.IncludesHidden(ExcelHiddenContent.RowsAndColumns)) {
                 return 0D;
             }
 
@@ -711,7 +747,7 @@ namespace OfficeIMO.Excel {
         }
 
         private static double ResolveVisibleRowHeight(int rowIndex, ExcelRowInfo? definition, IReadOnlyDictionary<int, ExcelRowInfo> rows, bool defaultRowsHidden, ExcelImageExportOptions options) {
-            if (IsHiddenRow(rowIndex, rows, defaultRowsHidden) && !options.IncludeHidden) {
+            if (IsHiddenRow(rowIndex, rows, defaultRowsHidden) && !options.IncludesHidden(ExcelHiddenContent.RowsAndColumns)) {
                 return 0D;
             }
 
@@ -730,7 +766,7 @@ namespace OfficeIMO.Excel {
             return Math.Max(1D, OfficeRounding.Round(definition.StoredHeight.Value * 96D / 72D, 2));
         }
 
-        private sealed class WorksheetImageRangeResolution {
+        internal sealed class WorksheetImageRangeResolution {
             internal WorksheetImageRangeResolution(string range, IReadOnlyList<OfficeImageExportDiagnostic> diagnostics) {
                 Range = range;
                 Diagnostics = diagnostics;

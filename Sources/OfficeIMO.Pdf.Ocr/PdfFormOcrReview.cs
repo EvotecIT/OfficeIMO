@@ -36,10 +36,11 @@ public sealed class PdfFormOcrReview {
     /// <summary>Renders a captured source page for reviewing the value and its original geometry.</summary>
     public PdfPageRenderResult RenderPage(int pageNumber, CancellationToken cancellationToken = default) {
         if (!Ocr.Pages.Any(page => page.PageNumber == pageNumber)) throw new ArgumentOutOfRangeException(nameof(pageNumber));
-        return PdfPageImageRenderer.RenderPages(_sourceBytes, PdfPageSelection.From(pageNumber), new() {
-            Dpi = _options.Dpi, Format = global::OfficeIMO.Drawing.OfficeImageExportFormat.Png, MaxPages = 1,
-            MaxPixelsPerPage = _options.MaxPixelsPerPage, MaxOutputBytesPerPage = _options.MaxRenderedBytesPerPage,
-            ImageCodec = _options.ImageCodec, ContinueOnError = false
+        return PdfPageImageRenderer.RenderPages(_sourceBytes, new PdfImageExportOptions {
+            Scale = _options.Dpi / 96D, Format = global::OfficeIMO.Drawing.OfficeImageExportFormat.Png,
+            PageSelector = PdfPageSelection.From(pageNumber).ToPageSelector(),
+            MaxRasterPixels = _options.MaxPixelsPerPage, RasterOverflowBehavior = global::OfficeIMO.Drawing.OfficeRasterOverflowBehavior.Throw,
+            MaxOutputBytesPerPage = _options.MaxRenderedBytesPerPage, ImageCodec = _options.ImageCodec
         }, _source.ReadOptions, cancellationToken).Single();
     }
 

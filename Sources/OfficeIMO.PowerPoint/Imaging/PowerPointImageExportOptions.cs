@@ -4,93 +4,95 @@ namespace OfficeIMO.PowerPoint {
     /// <summary>
     /// Options controlling dependency-free PowerPoint slide image export.
     /// </summary>
+    /// <remarks>Slide sizes are measured in points; <see cref="OfficeImageExportOptions.Scale"/> 1 renders at 96 DPI.</remarks>
     [PowerForge.Fluent.Fluent]
     public sealed class PowerPointImageExportOptions : OfficeImageExportOptions {
         /// <summary>Default maximum bytes read from one embedded image during export.</summary>
-        public const int DefaultMaximumEmbeddedImageBytes = 64 * 1024 * 1024;
+        public const int DefaultMaxEmbeddedImageBytes = 64 * 1024 * 1024;
 
         /// <summary>Default aggregate embedded-image bytes retained by one slide export.</summary>
-        public const long DefaultMaximumTotalEmbeddedImageBytes = 256L * 1024 * 1024;
+        public const long DefaultMaxTotalEmbeddedImageBytes = 256L * 1024 * 1024;
+
+        /// <summary>Default maximum nested group-shape depth.</summary>
+        public const int DefaultMaxGroupShapeDepth = 32;
 
         /// <inheritdoc />
-        public override double LogicalUnitsPerInch => 72D;
+        protected override double LogicalUnitsPerInch => 72D;
 
         /// <summary>
-        /// Gets or sets a value indicating whether resolved slide backgrounds should be included.
+        /// Slide parts drawn into the image. Defaults to <see cref="PowerPointSlideImageContent.Visible"/>: the background and
+        /// every visible shape kind, without hidden shapes or hidden slides.
         /// </summary>
-        public bool IncludeSlideBackground { get; set; } = true;
+        public PowerPointSlideImageContent Content { get; set; } = PowerPointSlideImageContent.Visible;
 
-        /// <summary>
-        /// Gets or sets a value indicating whether slide content should be rendered when supported.
-        /// </summary>
-        public bool IncludeSlideContent { get; set; } = true;
-
-        /// <summary>Gets or sets whether pictures and media should be rendered.</summary>
-        public bool IncludePictures { get; set; } = true;
-
-        /// <summary>Gets or sets whether auto-shapes and connectors should be rendered.</summary>
-        public bool IncludeAutoShapes { get; set; } = true;
-
-        /// <summary>Gets or sets whether supported SmartArt diagrams should be rendered.</summary>
-        public bool IncludeSmartArt { get; set; } = true;
-
-        /// <summary>Gets or sets whether text boxes should be rendered.</summary>
-        public bool IncludeTextBoxes { get; set; } = true;
-
-        /// <summary>Gets or sets whether tables should be rendered.</summary>
-        public bool IncludeTables { get; set; } = true;
-
-        /// <summary>Gets or sets whether charts should be rendered.</summary>
-        public bool IncludeCharts { get; set; } = true;
-
-        /// <summary>
-        /// Gets or sets a value indicating whether hidden slide shapes should be included.
-        /// </summary>
-        public bool IncludeHiddenShapes { get; set; }
-
-        /// <summary>Maximum nested group-shape depth rendered into a shared visual snapshot. Zero skips group content; negative values disable the depth limit.</summary>
-        public int MaxGroupShapeDepth { get; set; } = 32;
+        /// <summary>Maximum nested group-shape depth rendered into a shared visual snapshot. Zero skips group content; null removes the limit.</summary>
+        public int? MaxGroupShapeDepth { get; set; } = DefaultMaxGroupShapeDepth;
 
         /// <summary>Maximum bytes read from one embedded image during export.</summary>
-        public int MaximumEmbeddedImageBytes { get; set; } = DefaultMaximumEmbeddedImageBytes;
+        public int MaxEmbeddedImageBytes { get; set; } = DefaultMaxEmbeddedImageBytes;
 
         /// <summary>Maximum aggregate embedded-image bytes retained by one slide export.</summary>
-        public long MaximumTotalEmbeddedImageBytes { get; set; } = DefaultMaximumTotalEmbeddedImageBytes;
+        public long MaxTotalEmbeddedImageBytes { get; set; } = DefaultMaxTotalEmbeddedImageBytes;
 
-        /// <summary>Includes hidden slides during document batch export.</summary>
-        public bool IncludeHiddenSlides { get; set; }
+        /// <summary>Creates an independent copy of these settings. Values are validated when an export uses them.</summary>
+        public new PowerPointImageExportOptions Clone() => (PowerPointImageExportOptions)CloneCore();
 
-        /// <summary>Selected 1-based slide numbers; null or empty exports every eligible slide in document order.</summary>
-        public IReadOnlyList<int>? SlideNumbers { get; set; }
-
-        /// <summary>Creates an independent options snapshot.</summary>
-        public PowerPointImageExportOptions Clone() =>
-            CopyPowerPointOptionsTo(new PowerPointImageExportOptions());
-
-        internal PowerPointImageExportOptions CopyPowerPointOptionsTo(PowerPointImageExportOptions target) {
-            CopyImageExportOptionsTo(target);
-            target.IncludeSlideBackground = IncludeSlideBackground;
-            target.IncludeSlideContent = IncludeSlideContent;
-            target.IncludePictures = IncludePictures;
-            target.IncludeAutoShapes = IncludeAutoShapes;
-            target.IncludeSmartArt = IncludeSmartArt;
-            target.IncludeTextBoxes = IncludeTextBoxes;
-            target.IncludeTables = IncludeTables;
-            target.IncludeCharts = IncludeCharts;
-            target.IncludeHiddenShapes = IncludeHiddenShapes;
+        /// <inheritdoc />
+        protected override OfficeOutputOptions CloneCore() {
+            PowerPointImageExportOptions target = CopyImageExportOptionsTo(new PowerPointImageExportOptions());
+            target.Content = Content;
             target.MaxGroupShapeDepth = MaxGroupShapeDepth;
-            target.MaximumEmbeddedImageBytes = MaximumEmbeddedImageBytes;
-            target.MaximumTotalEmbeddedImageBytes = MaximumTotalEmbeddedImageBytes;
-            target.IncludeHiddenSlides = IncludeHiddenSlides;
-            target.SlideNumbers = SlideNumbers?.ToArray();
+            target.MaxEmbeddedImageBytes = MaxEmbeddedImageBytes;
+            target.MaxTotalEmbeddedImageBytes = MaxTotalEmbeddedImageBytes;
             return target;
         }
 
-        internal void Validate() {
-            ValidateImageExportOptions();
-            ArgumentOutOfRangeException.ThrowIfNegativeOrZero(MaximumEmbeddedImageBytes);
-            ArgumentOutOfRangeException.ThrowIfNegativeOrZero(MaximumTotalEmbeddedImageBytes);
+        /// <inheritdoc />
+        protected override void ValidateCore() {
+            base.ValidateCore();
+            if ((Content & ~PowerPointSlideImageContent.All) != 0) {
+                throw new ArgumentOutOfRangeException(nameof(Content), Content, "Content contains undefined slide parts.");
+            }
+            if (MaxGroupShapeDepth.HasValue) ArgumentOutOfRangeException.ThrowIfNegative(MaxGroupShapeDepth.Value, nameof(MaxGroupShapeDepth));
+            ArgumentOutOfRangeException.ThrowIfNegativeOrZero(MaxEmbeddedImageBytes, nameof(MaxEmbeddedImageBytes));
+            ArgumentOutOfRangeException.ThrowIfNegativeOrZero(MaxTotalEmbeddedImageBytes, nameof(MaxTotalEmbeddedImageBytes));
         }
+
+        internal bool Includes(PowerPointSlideImageContent part) => (Content & part) == part;
     }
 
+    /// <summary>Slide parts drawn by PowerPoint slide image export.</summary>
+    [Flags]
+    public enum PowerPointSlideImageContent {
+        /// <summary>Nothing beyond the export background color.</summary>
+        None = 0,
+        /// <summary>The resolved slide, layout or master background.</summary>
+        Background = 1,
+        /// <summary>Pictures and media placeholders.</summary>
+        Pictures = 2,
+        /// <summary>Auto-shapes, connectors, OLE objects and unrecognised shapes.</summary>
+        AutoShapes = 4,
+        /// <summary>Supported SmartArt diagrams.</summary>
+        SmartArt = 8,
+        /// <summary>Text boxes.</summary>
+        TextBoxes = 16,
+        /// <summary>Tables.</summary>
+        Tables = 32,
+        /// <summary>Charts.</summary>
+        Charts = 64,
+        /// <summary>Shapes marked hidden on the slide.</summary>
+        HiddenShapes = 128,
+        /// <summary>
+        /// Hidden slides, when a presentation exports all its slides. A slide that
+        /// <see cref="OfficeImageExportOptions.PageSelector"/> names renders even when hidden, so this flag only
+        /// applies without a selector.
+        /// </summary>
+        HiddenSlides = 256,
+        /// <summary>Every shape kind, without the background or hidden content.</summary>
+        Shapes = Pictures | AutoShapes | SmartArt | TextBoxes | Tables | Charts,
+        /// <summary>The background and every visible shape kind (the default).</summary>
+        Visible = Background | Shapes,
+        /// <summary>Everything, including hidden shapes and hidden slides.</summary>
+        All = Visible | HiddenShapes | HiddenSlides
+    }
 }

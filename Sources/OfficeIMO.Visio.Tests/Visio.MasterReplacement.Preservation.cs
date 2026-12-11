@@ -80,7 +80,7 @@ public sealed partial class VisioMasterReplacementTests {
         live.FillColor = OfficeColor.LightBlue;
         page.ReplaceMaster(live, replacement);
         foreach (VisioDocument candidate in new[] { document, Reopen(document, format) }) {
-            XElement svg = XDocument.Parse(candidate.Pages[0].ToSvg(RenderOptions())).Root!;
+            XElement svg = XDocument.Parse(candidate.Pages[0].ToSvgText(RenderOptions())).Root!;
             Assert.Single(svg.Descendants(Svg + "image"));
             VisioShape saved = candidate.Pages[0].FindShapeById(live.Id)!;
             Assert.Equal("Foreign", saved.Type); Assert.Equal("Kept text", saved.Text);
@@ -89,7 +89,7 @@ public sealed partial class VisioMasterReplacementTests {
         document = Reopen(document, format); page = document.Pages[0]; live = page.FindShapeById(live.Id)!;
         page.ReplaceMaster(live, "Rectangle");
         foreach (VisioDocument candidate in new[] { document, Reopen(document, format) }) {
-            Assert.Empty(XDocument.Parse(candidate.Pages[0].ToSvg(RenderOptions())).Descendants(Svg + "image"));
+            Assert.Empty(XDocument.Parse(candidate.Pages[0].ToSvgText(RenderOptions())).Descendants(Svg + "image"));
             VisioShape saved = candidate.Pages[0].FindShapeById(live.Id)!;
             Assert.Equal("Rectangle", saved.MasterNameU); Assert.Equal("Kept text", saved.Text);
             Assert.Equal(OfficeColor.LightBlue, saved.FillColor);

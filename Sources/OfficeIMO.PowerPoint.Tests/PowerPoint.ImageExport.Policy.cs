@@ -15,13 +15,14 @@ namespace OfficeIMO.Tests {
             var row = table.TableNode.Child(OfficeXmlNamespaces.DrawingML, "tr");
             for (int index = 1; index <= 4096; index++) table.TableNode.Append(row.Clone());
 
-            OfficeImageExportResult result = slide.ToImage(OfficeImageExportFormat.Svg);
+            OfficeImageExportResult result = slide.ToImage(new PowerPointImageExportOptions { Format = OfficeImageExportFormat.Svg });
             Assert.Contains(result.Diagnostics, diagnostic =>
                 diagnostic.Code == PowerPointImageExportDiagnosticCodes.UnsupportedShape &&
                 diagnostic.LossKind == OfficeConversionLossKind.Omission &&
                 diagnostic.Message.Contains("4097 rows"));
             OfficeImageExportPolicyException exception = Assert.Throws<OfficeImageExportPolicyException>(() =>
-                slide.ToImage(OfficeImageExportFormat.Svg, new PowerPointImageExportOptions {
+                slide.ToImage(new PowerPointImageExportOptions {
+                    Format = OfficeImageExportFormat.Svg,
                     Policy = new OfficeImageExportPolicy { RequireNoOmissions = true }
                 }));
             Assert.Contains(exception.Diagnostics, diagnostic =>
@@ -39,7 +40,8 @@ namespace OfficeIMO.Tests {
             slide.GroupShapes(new PowerPointShape[] { first, second }, "Omitted group");
 
             OfficeImageExportPolicyException exception = Assert.Throws<OfficeImageExportPolicyException>(() =>
-                slide.ToImage(OfficeImageExportFormat.Svg, new PowerPointImageExportOptions {
+                slide.ToImage(new PowerPointImageExportOptions {
+                    Format = OfficeImageExportFormat.Svg,
                     MaxGroupShapeDepth = 0,
                     Policy = new OfficeImageExportPolicy { RequireNoOmissions = true }
                 }));
@@ -56,10 +58,9 @@ namespace OfficeIMO.Tests {
             PowerPointTextBox textBox = slide.AddTextBox("Keep this text",global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(120),global::OfficeIMO.OfficeLength.Points(50));
             textBox.Paragraphs[0].Runs[0].Capitalization = PowerPointCapitalization.SmallCaps;
 
-            OfficeImageExportResult result = slide.ToImage(
-                OfficeImageExportFormat.Svg,
-                new PowerPointImageExportOptions {
-                    IncludeSlideBackground = false,
+            OfficeImageExportResult result = slide.ToImage(new PowerPointImageExportOptions {
+                    Format = OfficeImageExportFormat.Svg,
+                    Content = PowerPointSlideImageContent.Shapes,
                     Policy = new OfficeImageExportPolicy { RequireNoOmissions = true }
                 });
 
@@ -82,9 +83,8 @@ namespace OfficeIMO.Tests {
                 OfficeImageFormat.Png);
 
             OfficeImageExportPolicyException exception = Assert.Throws<OfficeImageExportPolicyException>(() =>
-                slide.ToImage(
-                    OfficeImageExportFormat.Svg,
-                    new PowerPointImageExportOptions {
+                slide.ToImage(new PowerPointImageExportOptions {
+                        Format = OfficeImageExportFormat.Svg,
                         Policy = new OfficeImageExportPolicy { RequireNoOmissions = true }
                     }));
 
@@ -107,9 +107,8 @@ namespace OfficeIMO.Tests {
                         new A.PathGradientFill { Path = A.PathShadeValues.Shape }))));
 
             OfficeImageExportPolicyException exception = Assert.Throws<OfficeImageExportPolicyException>(() =>
-                slide.ToImage(
-                    OfficeImageExportFormat.Svg,
-                    new PowerPointImageExportOptions {
+                slide.ToImage(new PowerPointImageExportOptions {
+                        Format = OfficeImageExportFormat.Svg,
                         Policy = new OfficeImageExportPolicy { RequireNoOmissions = true }
                     }));
 

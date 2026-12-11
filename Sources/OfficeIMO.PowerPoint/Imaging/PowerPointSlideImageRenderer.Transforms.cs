@@ -10,7 +10,7 @@ internal static partial class PowerPointSlideImageRenderer {
         List<OfficeImageExportDiagnostic> diagnostics, PowerPointShapeBoundsMapping mapping,
         OfficeXmlNode colorScheme, PowerPointImageExportOptions options,
         PowerPointEmbeddedImageReadBudget imageBudget, int groupDepth, CancellationToken token = default) {
-        if (options.MaxGroupShapeDepth >= 0 && groupDepth >= options.MaxGroupShapeDepth) {
+        if (options.MaxGroupShapeDepth is int maxDepth && groupDepth >= maxDepth) {
             diagnostics.Add(new OfficeImageExportDiagnostic(OfficeImageExportDiagnosticSeverity.Warning,
                 OfficeDiagnosticCodes.GroupDepthLimit, "Skipped nested PowerPoint group content because MaxGroupShapeDepth was reached.",
                 DescribeShape(groupShape), OfficeConversionLossKind.Omission));

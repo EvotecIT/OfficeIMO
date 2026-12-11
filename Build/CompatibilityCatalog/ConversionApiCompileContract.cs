@@ -174,7 +174,7 @@ internal static class ConversionApiCompileContract {
         binaryTemplate.Value.Save(stream);
         OfficeConversionResult<VisioDocument, OfficeLegacyImportReport> binaryPageSource = VisioDocument.LoadLegacyBinary(source);
         OfficeLegacyImportReport pageSourceImportReport = binaryPageSource.Report;
-        string binarySvg = binaryPageSource.Value.Pages[0].ToSvg();
+        string binarySvg = System.Text.Encoding.UTF8.GetString(binaryPageSource.Value.Pages[0].ToImage(new OfficeIMO.Visio.VisioImageExportOptions { Format = OfficeImageExportFormat.Svg }).Bytes);
         PdfDocument binaryPdf = OfficeIMO.Visio.Pdf.VisioPdfConverterExtensions.ToPdf(binaryPageSource.Value,
             new OfficeIMO.Visio.Pdf.VisioPdfExportOptions { Mode = OfficeIMO.Visio.Pdf.VisioPdfProjectionMode.DiagramPages }, out OfficeConversionReport binaryPdfReport);
         _ = OfficeIMO.Visio.Pdf.VisioPdfConverterExtensions.ToPdf(visio);
@@ -230,23 +230,23 @@ internal static class ConversionApiCompileContract {
         // Every cataloged image source compiles against the same five-format owner
         // contract. Runtime tests enumerate PNG, SVG, JPEG, TIFF, and WebP.
         const OfficeImageExportFormat imageFormat = OfficeImageExportFormat.Png;
-        _ = word.ToImages(imageFormat);
-        _ = excel.ToImages(imageFormat);
-        _ = powerPoint.ToImages(imageFormat);
-        _ = OfficeIMO.Html.Pdf.HtmlImageExportExtensions.ToImages(html, imageFormat);
-        _ = OfficeIMO.OneNote.OneNoteImageExportExtensions.ToImages(oneNote, imageFormat);
-        _ = OfficeIMO.Visio.VisioImageExportExtensions.ToImages(visio, imageFormat);
-        _ = OfficeIMO.Email.EmailImageExportExtensions.ToImages(email, imageFormat);
-        _ = OfficeIMO.Epub.Image.EpubImageExportExtensions.ToImages(epub, imageFormat);
-        _ = OfficeIMO.Word.OpenDocument.WordOpenDocumentImageExportExtensions.ToImages(odt, imageFormat);
-        _ = OfficeIMO.Excel.OpenDocument.ExcelOpenDocumentImageExportExtensions.ToImages(ods, imageFormat);
-        _ = OfficeIMO.PowerPoint.OpenDocument.PowerPointOpenDocumentImageExportExtensions.ToImages(odp, imageFormat);
+        _ = word.ToImages(new WordImageExportOptions { Format = imageFormat });
+        _ = excel.ToImages(new ExcelImageExportOptions { Format = imageFormat });
+        _ = powerPoint.ToImages(new PowerPointImageExportOptions { Format = imageFormat });
+        _ = OfficeIMO.Html.Pdf.HtmlImageExportExtensions.ToImages(html, new OfficeIMO.Html.HtmlRenderOptions { Format = imageFormat });
+        _ = OfficeIMO.OneNote.OneNoteImageExportExtensions.ToImages(oneNote, new OfficeIMO.OneNote.OneNotePageRenderingOptions { Format = imageFormat });
+        _ = OfficeIMO.Visio.VisioImageExportExtensions.ToImages(visio, new OfficeIMO.Visio.VisioImageExportOptions { Format = imageFormat });
+        _ = OfficeIMO.Email.EmailImageExportExtensions.ToImages(email, new OfficeIMO.Email.EmailImageExportOptions { Format = imageFormat });
+        _ = OfficeIMO.Epub.Image.EpubImageExportExtensions.ToImages(epub, new OfficeIMO.Epub.Image.EpubImageExportOptions { Format = imageFormat });
+        _ = OfficeIMO.Word.OpenDocument.WordOpenDocumentImageExportExtensions.ToImages(odt, new WordImageExportOptions { Format = imageFormat });
+        _ = OfficeIMO.Excel.OpenDocument.ExcelOpenDocumentImageExportExtensions.ToImages(ods, new ExcelImageExportOptions { Format = imageFormat });
+        _ = OfficeIMO.PowerPoint.OpenDocument.PowerPointOpenDocumentImageExportExtensions.ToImages(odp, new PowerPointImageExportOptions { Format = imageFormat });
         _ = pdf.ToImages(new PdfImageExportOptions { Format = imageFormat }, out _);
         _ = rtf.ToImages(new PdfImageExportOptions { Format = imageFormat });
         _ = mhtml.ToImages(new PdfImageExportOptions { Format = imageFormat });
         _ = odg.ToImages(new OfficeImageExportOptions { Format = imageFormat });
-        _ = publisher.ToImages(new OfficeImageExportOptions { Format = imageFormat });
-        _ = DjVuDocument.Load(stream).ToImages(new OfficeImageExportOptions { Format = imageFormat });
+        _ = publisher.ToImages(new OfficeIMO.Publisher.PublisherImageExportOptions { Format = imageFormat });
+        _ = DjVuDocument.Load(stream).ToImages(new OfficeIMO.DjVu.DjVuImageExportOptions { Format = imageFormat });
         _ = OfficeIMO.Xps.XpsDocumentImageConversionExtensions.ToImages(OfficeIMO.Xps.XpsDocument.Load(stream), new OfficeImageExportOptions { Format = imageFormat });
     }
 }

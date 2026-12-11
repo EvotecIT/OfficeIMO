@@ -1120,6 +1120,7 @@ when reconstructing PDF content as editable slides.
 Slides and presentation batches can be exported as PNG, JPEG, TIFF, lossless WebP, or SVG:
 
 ```csharp
+using OfficeIMO;
 using OfficeIMO.Drawing;
 
 byte[] jpeg = slide.ToImage(new PowerPointImageExportOptions {
@@ -1127,22 +1128,21 @@ byte[] jpeg = slide.ToImage(new PowerPointImageExportOptions {
     RasterEncoding = new OfficeRasterEncodingOptions {
         Jpeg = new OfficeJpegEncodeOptions { Quality = 92 }
     }
-});
+}).Bytes;
 
-OfficeIMO.OfficeConversionReport report = presentation.SaveAsImages("slide-previews",
+OfficeConversionReport report = presentation.SaveAsImages("slide-previews",
     new PowerPointImageExportOptions {
-        SlideNumbers = new[] { 1, 2, 3 },
-        IncludeCharts = true,
-        IncludeTables = true,
-        MaximumOutputWidth = 1600,
-        MaximumOutputHeight = 900,
+        PageSelector = OfficePageSelector.Parse("1-3"),
+        Content = PowerPointSlideImageContent.Visible | PowerPointSlideImageContent.HiddenSlides,
+        MaxOutputWidth = 1600,
+        MaxOutputHeight = 900,
         Format = OfficeImageExportFormat.Webp
     });
 ```
 
-`OfficeIMO.Drawing` owns sizing and the common raster encoders. `PowerPointImageExportOptions` controls backgrounds, pictures, auto shapes, SmartArt, text boxes, tables, charts and hidden shapes. Batch options also select slides and include hidden slides. `CreateVisualSnapshot().TextSpans` exposes text geometry.
+`OfficeIMO.Drawing` owns sizing and the common raster encoders. `PowerPointImageExportOptions.Content` (`PowerPointSlideImageContent` flags) selects backgrounds, pictures, auto shapes, SmartArt, text boxes, tables, charts, hidden shapes and hidden slides. `PageSelector` selects slides by one-based number. `CreateVisualSnapshot().TextSpans` exposes text geometry.
 
-`ToImage(options)` returns encoded bytes. Use `ToImage(options, out report)` for fidelity diagnostics or `ToImageAsync(options)` for bytes and report together. `SaveAsImage(pathOrStream, options)` and `SaveAsImages(folder, options)` return `OfficeConversionReport`; `FailOnLoss` rejects diagnosed loss before writing. The async save forms support cancellation, and caller-owned streams stay open. `FileConflict` controls existing output files.
+`ToImage(options)` returns the encoded image as an `OfficeImageExportResult`. Use `ToImage(options, out report)` for fidelity diagnostics or `ToImageAsync(options)` for bytes and report together. `SaveAsImage(pathOrStream, options)` and `SaveAsImages(folder, options)` return `OfficeConversionReport`; `LossPolicy = OfficeLossPolicy.Fail` rejects diagnosed loss before writing. The async save forms support cancellation, and caller-owned streams stay open. `FileConflict` controls existing output files.
 
 ## Content provenance
 

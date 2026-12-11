@@ -58,15 +58,15 @@ public sealed class DrawingIccRasterColorCorpusTests {
         Assert.Null(invalidTag);
         Assert.Equal(OfficeIccRasterConversionStatus.ProfileLimitExceeded,
             OfficeIccRasterConverter.TryConvertToSrgb(sample, 1, 1, profile,
-                new OfficeIccRasterConversionOptions { MaximumProfileBytes = 1024 }, out OfficeRasterImage? oversized));
+                new OfficeIccRasterConversionOptions { MaxProfileBytes = 1024 }, out OfficeRasterImage? oversized));
         Assert.Null(oversized);
         Assert.Equal(OfficeIccRasterConversionStatus.PixelLimitExceeded,
             OfficeIccRasterConverter.TryConvertToSrgb(sample, 2, 1, profile,
-                new OfficeIccRasterConversionOptions { MaximumPixels = 1 }, out OfficeRasterImage? tooManyPixels));
+                new OfficeIccRasterConversionOptions { MaxPixels = 1 }, out OfficeRasterImage? tooManyPixels));
         Assert.Null(tooManyPixels);
         Assert.Equal(OfficeIccRasterConversionStatus.AllocationLimitExceeded,
             OfficeIccRasterConverter.TryConvertToSrgb(sample, 1, 1, profile,
-                new OfficeIccRasterConversionOptions { MaximumManagedBytes = 1024 }, out OfficeRasterImage? tooLarge));
+                new OfficeIccRasterConversionOptions { MaxManagedBytes = 1024 }, out OfficeRasterImage? tooLarge));
         Assert.Null(tooLarge);
         Assert.Equal(OfficeIccRasterConversionStatus.InvalidSamples,
             OfficeIccRasterConverter.TryConvertToSrgb(sample.Take(3).ToArray(), 1, 1,
@@ -81,18 +81,18 @@ public sealed class DrawingIccRasterColorCorpusTests {
         byte[] sample = { 64, 128, 192 };
         long budget = sample.LongLength + profile.LongLength + 4L + profile.LongLength * 32L + 4096L;
         var exact = new OfficeIccRasterConversionOptions {
-            MaximumProfileBytes = profile.Length,
-            MaximumPixels = 1,
-            MaximumManagedBytes = budget
+            MaxProfileBytes = profile.Length,
+            MaxPixels = 1,
+            MaxManagedBytes = budget
         };
         Assert.Equal(OfficeIccRasterConversionStatus.Converted,
             OfficeIccRasterConverter.TryConvertToSrgb(sample, 1, 1, profile, exact, out OfficeRasterImage? image));
         Assert.NotNull(image);
-        exact.MaximumProfileBytes--;
+        exact.MaxProfileBytes--;
         Assert.Equal(OfficeIccRasterConversionStatus.ProfileLimitExceeded,
             OfficeIccRasterConverter.TryConvertToSrgb(sample, 1, 1, profile, exact, out _));
-        exact.MaximumProfileBytes++;
-        exact.MaximumManagedBytes--;
+        exact.MaxProfileBytes++;
+        exact.MaxManagedBytes--;
         Assert.Equal(OfficeIccRasterConversionStatus.AllocationLimitExceeded,
             OfficeIccRasterConverter.TryConvertToSrgb(sample, 1, 1, profile, exact, out _));
     }

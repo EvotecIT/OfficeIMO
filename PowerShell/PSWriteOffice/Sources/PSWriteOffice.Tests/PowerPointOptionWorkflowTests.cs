@@ -17,8 +17,7 @@ public sealed partial class PowerPointOptionWorkflowTests {
     [InlineData("Pdf", "-NoPictures -NoSpeakerNotes -Font 'Aptos Display'", false)]
     [InlineData("Pdf", "-NoPictures:$false -NoSpeakerNotes:$false", true)]
     [InlineData("Image", "", true)]
-    [InlineData("Image", "-NoPictures -NoSlideContent", false)]
-    [InlineData("Image", "-NoPictures:$false -NoSlideContent:$false", true)]
+    [InlineData("Image", "-Content Background", false)]
     [InlineData("OpenDocument", "", true)]
     [InlineData("OpenDocument", "-NoImages -NoSpeakerNotes -NoBasicFormatting -LossPolicy ThrowOnSkippedOrUnsupported", false)]
     [InlineData("OpenDocument", "-NoImages:$false -NoSpeakerNotes:$false -NoBasicFormatting:$false", true)]
@@ -56,8 +55,9 @@ public sealed partial class PowerPointOptionWorkflowTests {
             Assert.Equal(included, options.IncludeExtractionProof);
         } else {
             var options = Assert.IsType<PowerPointImageExportOptions>(value);
-            Assert.Equal(included, options.IncludePictures);
-            Assert.Equal(included, options.IncludeSlideContent);
+            Assert.Equal(included, options.Content.HasFlag(PowerPointSlideImageContent.Pictures));
+            Assert.Equal(included, options.Content.HasFlag(PowerPointSlideImageContent.Shapes));
+            Assert.True(options.Content.HasFlag(PowerPointSlideImageContent.Background));
         }
     }
 
@@ -71,8 +71,8 @@ public sealed partial class PowerPointOptionWorkflowTests {
         var result = shell.Invoke();
         Assert.False(shell.HadErrors, Errors(shell));
         var options = Assert.IsType<PowerPointImageExportOptions>(Assert.Single(result).BaseObject);
-        Assert.Equal(1024L, options.MaximumRasterPixels);
-        Assert.Equal(4096L, options.MaximumTotalRasterPixels);
+        Assert.Equal(1024L, options.MaxRasterPixels);
+        Assert.Equal(4096L, options.MaxTotalRasterPixels);
     }
 
     private static Runspace Open() {

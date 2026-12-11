@@ -85,7 +85,7 @@ internal sealed partial class OfficeWorkflowRenderingOptions {
         copy.Word = Word?.Clone();
         copy.Excel = Excel?.Clone();
         copy.PowerPoint = PowerPoint?.Clone();
-        copy.Html = Html?.ClonePdf();
+        copy.Html = Html?.Clone();
         copy.Markdown = Markdown?.Clone();
         copy.JupyterPdf = JupyterPdf?.Clone();
         copy.JupyterHtml = JupyterHtml?.Clone();

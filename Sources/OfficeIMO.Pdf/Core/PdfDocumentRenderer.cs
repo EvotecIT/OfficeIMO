@@ -13,22 +13,12 @@ public sealed class PdfDocumentRenderer {
     }
 
     /// <summary>
-    /// Renders one authenticated page to bounded PNG pixels for on-screen viewing, including when content copying is restricted.
-    /// The result contains no editable drawing objects, embedded source images, fonts, or text model. Extraction and printing remain separate permission-checked operations.
+    /// Renders one page to pixels for a host that uses them in process, as <see cref="Pages"/> would render it with a raster
+    /// format, without encoding them.
     /// </summary>
-    public PdfPageRenderResult DisplayPage(int pageNumber, PdfPageDisplayOptions? options = null, CancellationToken cancellationToken = default) =>
-        PdfPageImageRenderer.RenderDisplayPage(token => _document.GetReadDocument(_document.ReadOptions, token), pageNumber, options, cancellationToken);
-
-    /// <summary>Renders a page as <see cref="DisplayPage"/> does, returning the pixels without encoding them to PNG.</summary>
-    internal (OfficeRasterImage Raster, PdfPageRenderResult Result) DisplayRaster(int pageNumber, PdfPageDisplayOptions? options,
+    internal (OfficeRasterImage Raster, PdfPageRenderResult Result) RenderRaster(int pageNumber, PdfImageExportOptions? options,
         CancellationToken cancellationToken) =>
-        PdfPageImageRenderer.RenderDisplayRaster(token => _document.GetReadDocument(_document.ReadOptions, token), pageNumber, options, cancellationToken);
-
-    /// <summary>Renders the managed page appearance to PNG after checking printing permissions.</summary>
-    /// <remarks>Only annotations with the Print flag are painted. Does not expose editable source content. User-password documents without high-quality print
-    /// permission are limited to 150 DPI. Review renderer diagnostics before sending the pixels to a printer.</remarks>
-    public PdfPageRenderResult PrintPage(int pageNumber, PdfPagePrintOptions? options = null, CancellationToken cancellationToken = default) =>
-        PdfPageImageRenderer.RenderPrintPage(_document.GetBytesForOperation, pageNumber, options, _document.ReadOptions, cancellationToken);
+        PdfImageExportEngine.RenderRaster(token => _document.GetReadDocument(_document.ReadOptions, token), pageNumber, options, cancellationToken);
 
     /// <summary>Projects a one-based PDF page into the shared editable drawing scene.</summary>
     public OfficeDrawing Drawing(int pageNumber) => _document.Reader.Drawing(pageNumber);
@@ -47,12 +37,10 @@ public sealed class PdfDocumentRenderer {
         _document.Reader.LayoutDebugOverlayPng(pageNumber, scale, options, layoutOptions, loadOptions);
 
     /// <summary>Returns managed-renderer capability diagnostics for a one-based page.</summary>
-    public IReadOnlyList<PdfRenderCapabilityDiagnostic> CapabilityDiagnostics(int pageNumber) =>
-        CapabilityDiagnostics(pageNumber, null);
-
-    /// <summary>Returns managed-renderer capability diagnostics with configurable limits for a one-based page.</summary>
+    /// <param name="pageNumber">One-based page number.</param>
+    /// <param name="options">Supplies <see cref="PdfImageExportOptions.MaxDiagnosticsPerPage"/> and <see cref="PdfImageExportOptions.MaxDiagnosticCharactersPerPage"/>.</param>
     public IReadOnlyList<PdfRenderCapabilityDiagnostic> CapabilityDiagnostics(
-        int pageNumber, PdfPageRenderOptions? options) =>
+        int pageNumber, PdfImageExportOptions? options = null) =>
         _document.Reader.RenderCapabilityDiagnostics(pageNumber, renderOptions: options);
 
     /// <summary>Builds text-selection and interactive hit regions for a one-based page.</summary>
@@ -62,17 +50,18 @@ public sealed class PdfDocumentRenderer {
         PdfLoadOptions? loadOptions = null) =>
         _document.Reader.Interactions(pageNumber, options, loadOptions);
 
-    /// <summary>Renders all pages or a caller-ordered selection through the managed batch renderer.</summary>
+    /// <summary>
+    /// Renders the pages selected by <see cref="OfficeImageExportOptions.PageSelector"/>, or every page, to one report per page.
+    /// </summary>
+    /// <remarks>
+    /// Raster output without a caller codec, shaping provider or font programs exposes only pixels, so documents that
+    /// restrict content copying still render. <see cref="PdfImageExportOptions.ForDisplay"/> and
+    /// <see cref="PdfImageExportOptions.ForPrint"/> return the viewing and printing settings; printing checks the printing
+    /// permission and paints only annotations marked for printing. With <see cref="PdfImageExportOptions.ContinueOnError"/>
+    /// a page that cannot be rendered returns a failed report instead of throwing.
+    /// </remarks>
     public IReadOnlyList<PdfPageRenderResult> Pages(
-        PdfPageSelection? selection = null,
-        PdfPageRenderOptions? options = null,
+        PdfImageExportOptions? options = null,
         CancellationToken cancellationToken = default) =>
-        _document.Reader.RenderPages(selection, options, cancellationToken: cancellationToken);
-
-    /// <summary>Renders parsed page ranges such as <c>1-3,5</c> through the managed batch renderer.</summary>
-    public IReadOnlyList<PdfPageRenderResult> Pages(
-        string pageRanges,
-        PdfPageRenderOptions? options = null,
-        CancellationToken cancellationToken = default) =>
-        _document.Reader.RenderPages(pageRanges, options, cancellationToken: cancellationToken);
+        PdfImageExportEngine.RenderPages(token => _document.GetReadDocument(_document.ReadOptions, token), options, cancellationToken);
 }

@@ -26,8 +26,12 @@ internal static partial class PdfPageEditor {
 
         byte[] translated = CropAndTranslatePages(pdf, left, bottom, right, top, readOptions, cancellationToken, selected);
         PdfLoadOptions translatedReadOptions = PdfLoadOptions.ForGeneratedOutput(readOptions, pdf, translated);
-        var renderOptions = new PdfPageRenderOptions { Format = global::OfficeIMO.Drawing.OfficeImageExportFormat.Png, Dpi = effective.Dpi, Background = effective.Background, MaxPages = selected.Length, MaxPixelsPerPage = effective.MaxPixelsPerPage, ContinueOnError = false };
-        IReadOnlyList<PdfPageRenderResult> renders = PdfPageImageRenderer.RenderPages(translated, PdfPageSelection.From(selected), renderOptions, translatedReadOptions, cancellationToken);
+        var renderOptions = new PdfImageExportOptions {
+            Format = global::OfficeIMO.Drawing.OfficeImageExportFormat.Png, Scale = effective.Dpi / 96D, BackgroundColor = effective.Background,
+            PageSelector = PdfPageSelection.From(selected).ToPageSelector(), MaxOutputs = selected.Length, MaxRasterPixels = effective.MaxPixelsPerPage,
+            RasterOverflowBehavior = OfficeRasterOverflowBehavior.Throw
+        };
+        IReadOnlyList<PdfPageRenderResult> renders = PdfPageImageRenderer.RenderPages(translated, renderOptions, translatedReadOptions, cancellationToken);
         ValidateDestructiveCropRenders(renders, effective);
         PdfReadDocument translatedDocument = PdfReadDocument.Open(translated, translatedReadOptions, cancellationToken);
         var renderByPage = renders.ToDictionary(static render => render.PageNumber);

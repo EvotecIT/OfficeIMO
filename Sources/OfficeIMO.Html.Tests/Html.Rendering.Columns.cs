@@ -163,8 +163,8 @@ public sealed partial class HtmlRenderingTests {
 
         HtmlRenderDocument rendered = HtmlRenderTestDriver.Render(HtmlConversionDocument.Parse(html), options);
         OfficeRasterImage raster = OfficeDrawingRasterRenderer.Render(rendered.Pages[0].CreateDrawing());
-        OfficeImageExportResult png = HtmlConversionDocument.Parse(html).ToImage(OfficeImageExportFormat.Png, options);
-        string svg = Encoding.UTF8.GetString(HtmlConversionDocument.Parse(html).ToImage(OfficeImageExportFormat.Svg, options).Bytes);
+        OfficeImageExportResult png = HtmlConversionDocument.Parse(html).ToImage(options.WithFormat(OfficeImageExportFormat.Png));
+        string svg = Encoding.UTF8.GetString(HtmlConversionDocument.Parse(html).ToImage(options.WithFormat(OfficeImageExportFormat.Svg)).Bytes);
         HtmlPdfExportOptions pdfOptions = new HtmlPdfExportOptions();
         pdfOptions = new HtmlPdfExportOptions {
             Mode = HtmlRenderMode.Paged,
@@ -247,11 +247,11 @@ public sealed partial class HtmlRenderingTests {
         Assert.False(HtmlComputedStyleEngine.IsApplicableSupports("(columns:wide 2)"));
         Assert.False(HtmlComputedStyleEngine.IsApplicableSupports("(column-rule:wavy)"));
 
-        var options = new HtmlRenderOptions { Mode = HtmlRenderMode.Continuous, ViewportWidth = 120D, Margins = HtmlRenderMargins.All(0D), MaxColumnCount = 2 };
+        var options = new HtmlRenderOptions { Mode = HtmlRenderMode.Continuous, ViewportWidth = 120D, Margins = HtmlRenderMargins.All(0D), MaxColumns = 2 };
         HtmlDomLimitException exception = Assert.Throws<HtmlDomLimitException>(() =>
             HtmlRenderTestDriver.Render("<div style='column-count:3'>Text</div>", options));
         Assert.Equal(HtmlRenderDiagnosticCodes.MultiColumnLimitExceeded, exception.Code);
-        Assert.Equal(nameof(HtmlRenderOptions.MaxColumnCount), exception.LimitSource);
+        Assert.Equal(nameof(HtmlRenderOptions.MaxColumns), exception.LimitSource);
         Assert.Equal(3L, exception.Actual);
         Assert.Equal(2L, exception.Limit);
     }
@@ -269,7 +269,7 @@ public sealed partial class HtmlRenderingTests {
             Mode = HtmlRenderMode.Continuous,
             ViewportWidth = 160D,
             Margins = HtmlRenderMargins.All(0D),
-            MaxColumnCount = 2
+            MaxColumns = 2
         };
 
         HtmlRenderDocument rendered = HtmlRenderTestDriver.Render(html, options);

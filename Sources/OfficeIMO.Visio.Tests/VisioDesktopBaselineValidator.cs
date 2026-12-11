@@ -345,13 +345,7 @@ namespace OfficeIMO.Tests {
                         }
                         IReadOnlyList<PdfCore.PdfPageRenderResult> rendered =
                             parsed.Render.Pages(options:
-                                new PdfCore.PdfPageRenderOptions {
-                                    Dpi = 72D,
-                                    Format = global::OfficeIMO.Drawing.OfficeImageExportFormat.Png,
-                                    MaxPages = parsed.Pages.Count,
-                                    ContinueOnError = false,
-                                    MaxTotalOutputBytes = 256L * 1024L * 1024L
-                                });
+                                new PdfCore.PdfImageExportOptions { Scale = 72D / 96D, Format = global::OfficeIMO.Drawing.OfficeImageExportFormat.Png, MaxOutputs = parsed.Pages.Count, MaxOutputBytes = 256L * 1024L * 1024L });
                         if (rendered.Count != parsed.Pages.Count) {
                             issue = "PDF pages could not all be rendered: " + path;
                             return false;

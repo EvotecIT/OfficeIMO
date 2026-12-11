@@ -95,7 +95,7 @@ public sealed class DrawingMathGlyphPlacementTests {
 
     [Fact]
     public void DisabledMetricsKeepCallerSpacingAndAccentScale() {
-        var options = DrawingMathGlyphConstructionTests.Options(); options.UseFontMathMetrics = false; options.ScriptScale = .5D;
+        var options = DrawingMathGlyphConstructionTests.Options(); options.PreferFontMathMetrics = false; options.ScriptScale = .5D;
         var scripts = OfficeMathRenderer.Render(OfficeMath.Superscript(OfficeMath.Identifier("x"), OfficeMath.Number("2")), options);
         var texts = scripts.Elements.OfType<OfficeDrawingText>().ToDictionary(t=>t.Text);
         Assert.Equal(texts["x"].X + texts["x"].Width, texts["2"].X, 6);

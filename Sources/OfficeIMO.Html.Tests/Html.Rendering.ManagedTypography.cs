@@ -49,10 +49,10 @@ public sealed partial class HtmlRenderingTests {
         pdf.ThrowIfLoss();
         PdfCore.PdfReadDocument saved = PdfCore.PdfReadDocument.Open(bytes);
         Assert.Equal(text, Assert.Single(saved.Pages).ExtractText().Trim());
-        OfficeImageExportResult png = document.ToImage(OfficeImageExportFormat.Png, options);
-        OfficeImageExportResult svg = document.ToImage(OfficeImageExportFormat.Svg, options);
+        OfficeImageExportResult png = document.ToImage(options.WithFormat(OfficeImageExportFormat.Png));
+        OfficeImageExportResult svg = document.ToImage(options.WithFormat(OfficeImageExportFormat.Svg));
         OfficeImageExportResult replay = Assert.Single(PdfCore.PdfImageExportExtensions.ToImages(
-            saved, OfficeImageExportFormat.Png, new PdfCore.PdfImageExportOptions { Scale = 96D / 72D }));
+            saved, new PdfCore.PdfImageExportOptions { Format = OfficeImageExportFormat.Png }));
         png.CreateReport().ThrowIfLoss();
         svg.CreateReport().ThrowIfLoss();
         replay.CreateReport().ThrowIfLoss();

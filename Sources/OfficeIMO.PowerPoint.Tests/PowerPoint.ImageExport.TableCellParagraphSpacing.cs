@@ -31,14 +31,14 @@ namespace OfficeIMO.Tests {
             second.SpaceBefore(global::OfficeIMO.OfficeLength.Points(4));
 
             PowerPointSlideVisualInfo snapshot = slide.CreateVisualSnapshot();
-            OfficeImageExportResult png = slide.ToImage(OfficeImageExportFormat.Png);
-            OfficeImageExportResult svg = slide.ToImage(OfficeImageExportFormat.Svg);
+            OfficeImageExportResult png = slide.ToImage();
+            OfficeImageExportResult svg = slide.ToImage(new PowerPointImageExportOptions { Format = OfficeImageExportFormat.Svg });
 
             AssertNoUnexpectedDiagnostics(snapshot.Diagnostics);
             AssertNoUnexpectedDiagnostics(png.Diagnostics);
             AssertNoUnexpectedDiagnostics(svg.Diagnostics);
             Assert.True(OfficePngReader.TryDecode(png.Bytes, out OfficeRasterImage? image));
-            Assert.Equal(220, image!.Width);
+            Assert.Equal(294, image!.Width);
 
             PowerPointTextSpanInfo firstText = SingleText(snapshot, "Cell spaced first");
             PowerPointTextSpanInfo secondText = SingleText(snapshot, "Cell spaced second");
@@ -70,14 +70,14 @@ namespace OfficeIMO.Tests {
             cell.AddParagraph("Cell next line");
 
             PowerPointSlideVisualInfo snapshot = slide.CreateVisualSnapshot();
-            OfficeImageExportResult png = slide.ToImage(OfficeImageExportFormat.Png);
-            OfficeImageExportResult svg = slide.ToImage(OfficeImageExportFormat.Svg);
+            OfficeImageExportResult png = slide.ToImage();
+            OfficeImageExportResult svg = slide.ToImage(new PowerPointImageExportOptions { Format = OfficeImageExportFormat.Svg });
 
             AssertNoUnexpectedDiagnostics(snapshot.Diagnostics);
             AssertNoUnexpectedDiagnostics(png.Diagnostics);
             AssertNoUnexpectedDiagnostics(svg.Diagnostics);
             Assert.True(OfficePngReader.TryDecode(png.Bytes, out OfficeRasterImage? image));
-            Assert.Equal(140, image!.Height);
+            Assert.Equal(187, image!.Height);
 
             PowerPointTextSpanInfo firstText = SingleText(snapshot, "Cell line spacing");
             PowerPointTextSpanInfo secondText = SingleText(snapshot, "Cell next line");
@@ -105,7 +105,7 @@ namespace OfficeIMO.Tests {
             cell.SetParagraphs(new[] { "Cell first", "Cell second" });
 
             PowerPointSlideVisualInfo snapshot = slide.CreateVisualSnapshot();
-            OfficeImageExportResult svg = slide.ToImage(OfficeImageExportFormat.Svg);
+            OfficeImageExportResult svg = slide.ToImage(new PowerPointImageExportOptions { Format = OfficeImageExportFormat.Svg });
 
             AssertNoUnexpectedDiagnostics(snapshot.Diagnostics);
             AssertNoUnexpectedDiagnostics(svg.Diagnostics);
@@ -146,8 +146,8 @@ namespace OfficeIMO.Tests {
             slide.PartRef.MarkEdited();
 
             PowerPointSlideVisualInfo snapshot = slide.CreateVisualSnapshot();
-            OfficeImageExportResult png = slide.ToImage(OfficeImageExportFormat.Png);
-            OfficeImageExportResult svg = slide.ToImage(OfficeImageExportFormat.Svg);
+            OfficeImageExportResult png = slide.ToImage();
+            OfficeImageExportResult svg = slide.ToImage(new PowerPointImageExportOptions { Format = OfficeImageExportFormat.Svg });
 
             AssertNoUnexpectedDiagnostics(snapshot.Diagnostics);
             AssertNoUnexpectedDiagnostics(png.Diagnostics);
@@ -157,7 +157,7 @@ namespace OfficeIMO.Tests {
             Assert.Equal(20D, text.FontSize, 3);
             Assert.InRange(text.X, 25.9D, 26.1D);
             Assert.True(OfficePngReader.TryDecode(png.Bytes, out OfficeRasterImage? image));
-            Assert.Equal(240, image!.Width);
+            Assert.Equal(320, image!.Width);
         }
 
         [Fact]
@@ -179,14 +179,14 @@ namespace OfficeIMO.Tests {
             cell.AddBullets(new[] { "Cell nested" }, level: 1);
 
             PowerPointSlideVisualInfo snapshot = slide.CreateVisualSnapshot();
-            OfficeImageExportResult png = slide.ToImage(OfficeImageExportFormat.Png);
-            OfficeImageExportResult svg = slide.ToImage(OfficeImageExportFormat.Svg);
+            OfficeImageExportResult png = slide.ToImage();
+            OfficeImageExportResult svg = slide.ToImage(new PowerPointImageExportOptions { Format = OfficeImageExportFormat.Svg });
 
             AssertNoUnexpectedDiagnostics(snapshot.Diagnostics, "table-list-layout-approximation");
             AssertNoUnexpectedDiagnostics(png.Diagnostics, "table-list-layout-approximation");
             AssertNoUnexpectedDiagnostics(svg.Diagnostics, "table-list-layout-approximation");
             Assert.True(OfficePngReader.TryDecode(png.Bytes, out OfficeRasterImage? image));
-            Assert.Equal(260, image!.Width);
+            Assert.Equal(347, image!.Width);
 
             string text = GetSnapshotPlainText(snapshot);
             foreach (string expected in new[] { "Cell bullet", "Cell second", "5.", "6.", "Cell number", "Cell next", "Cell nested" })
@@ -213,8 +213,8 @@ namespace OfficeIMO.Tests {
             cell.SetBullets(new[] { "Only bullet" });
 
             PowerPointSlideVisualInfo snapshot = slide.CreateVisualSnapshot();
-            OfficeImageExportResult png = slide.ToImage(OfficeImageExportFormat.Png);
-            OfficeImageExportResult svg = slide.ToImage(OfficeImageExportFormat.Svg);
+            OfficeImageExportResult png = slide.ToImage();
+            OfficeImageExportResult svg = slide.ToImage(new PowerPointImageExportOptions { Format = OfficeImageExportFormat.Svg });
 
             AssertNoUnexpectedDiagnostics(snapshot.Diagnostics, "table-list-layout-approximation");
             AssertNoUnexpectedDiagnostics(png.Diagnostics, "table-list-layout-approximation");
@@ -222,7 +222,7 @@ namespace OfficeIMO.Tests {
             Assert.Contains("\u2022", GetSnapshotPlainText(snapshot), StringComparison.Ordinal);
             Assert.Contains("Only bullet", GetSnapshotPlainText(snapshot), StringComparison.Ordinal);
             Assert.True(OfficePngReader.TryDecode(png.Bytes, out OfficeRasterImage? image));
-            Assert.Equal(220, image!.Width);
+            Assert.Equal(294, image!.Width);
 
 
         }

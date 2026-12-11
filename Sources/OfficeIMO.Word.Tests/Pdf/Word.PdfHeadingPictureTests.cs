@@ -185,9 +185,9 @@ public partial class Word {
 
     private static void AssertHeadingPicturePaintMatches(byte[] actualBytes, byte[] expectedBytes) {
         PdfCore.PdfPageRenderResult actual = Assert.Single(PdfCore.PdfDocument.Load(actualBytes).Render.Pages(
-            options: new PdfCore.PdfPageRenderOptions { Dpi = 144 }));
+            options: new PdfCore.PdfImageExportOptions { Scale = 144 / 96D }));
         PdfCore.PdfPageRenderResult expected = Assert.Single(PdfCore.PdfDocument.Load(expectedBytes).Render.Pages(
-            options: new PdfCore.PdfPageRenderOptions { Dpi = 144 }));
+            options: new PdfCore.PdfImageExportOptions { Scale = 144 / 96D }));
         Assert.True(actual.Succeeded, string.Join("\n", actual.Diagnostics));
         Assert.True(expected.Succeeded, string.Join("\n", expected.Diagnostics));
         Assert.True(OfficeRasterImageDecoder.TryDecode(actual.Bytes!, out OfficeRasterImage? actualImage));

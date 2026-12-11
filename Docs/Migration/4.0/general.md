@@ -119,3 +119,36 @@ These types were plumbing for the engines and are no longer public. Use the docu
 - `OfficeIMO.Excel`: `ExcelCalculationCleanupPolicy`, which no public member took.
 - `OfficeIMO.Excel.Html`: `HtmlToExcelResult`, which no public member returned; `ToExcel(options, out OfficeConversionReport report)` reports the conversion. The capability gallery helpers `ExcelHtmlCapabilityGalleryExtensions` and `ExcelHtmlCapabilityGalleryOptions` go with it, as in Word.
 - Also the AsciiDoc attribute substitutors, `OutlookEntryIdCodec`, `OneNoteFileProbe` and `OneNotePageRenderer`.
+
+## `Scale = 1` is 96 DPI for every image export
+
+Image `Scale = 1` now means 96 DPI in every format. Formats measured in points (PDF, Word, PowerPoint, OneNote, Publisher, HTML pages and others) used to render at 72 DPI by default, so default images are a third larger: a 400 pt page is 534 pixels wide instead of 400. Set `Scale = 0.75` for the old size. Project images default to 96 DPI instead of 300, and DjVu pages to 96 DPI instead of their native resolution. Raster density metadata follows the scale, so `Scale = 2` records 192 DPI.
+
+```csharp
+// Before
+var images = pdf.ToImages(new PdfImageExportOptions());
+
+// After
+var images = pdf.ToImages(new PdfImageExportOptions { Scale = 0.75 });
+```
+
+## Image options share one base
+
+Every image export takes one options type per format, and all of them derive from `OfficeImageExportOptions`, which derives from `OfficeOutputOptions`. The shared members work the same way for every format:
+
+- `Format` replaces the format argument: `ToImage(format, options)` and `ToImages(format, ...)` overloads are removed.
+- `PageSelector` (an `OfficePageSelector`) replaces `PageIndex`, `PageCount`, `PageSelection`, `SheetNames`, `SlideNumbers` and `ChapterIndex`/`ChapterCount`. It takes page numbers, ranges and part names such as worksheet, Visio page, slide or OneNote page titles: `"1-3,5"`, `"Summary,Data"`, `"all,!Archive"`. Quote a name that starts like a page term: `"\"Last Quarter\""`.
+- `TargetDpi` and `Dpi` become `Scale = dpi / 96`.
+- `FailOnLoss = true` becomes `LossPolicy = OfficeLossPolicy.Fail`, which throws `OfficeConversionException` instead of `OfficeImageExportPolicyException`.
+- Limits are named `Max...`: `MaxOutputWidth`, `MaxOutputHeight`, `MaxRasterPixels`, `MaxTotalRasterPixels`, `MaxOutputs` (was `MaximumOutputCount`), `MaxOutputBytes` (was `MaximumTotalEncodedBytes`), `MaxDegreeOfParallelism`, and the matching `DefaultMax...` constants.
+- Progress is `IProgress<OfficeProgress>`; `OfficeImageExportProgress` and its stage enum are removed.
+- An export validates a copy of the options when it starts, so setters only store values and changing the options during an export has no effect.
+- Image exports replace an existing file by default (`FileConflict = Replace`). Options a format cannot honour, such as `Culture` on image exports, are rejected instead of ignored.
+
+```csharp
+// Before
+var images = document.ToImages(OfficeImageExportFormat.Png, new WordImageExportOptions { PageIndex = 1, PageCount = 2, TargetDpi = 144 });
+
+// After
+var images = document.ToImages(new WordImageExportOptions { Format = OfficeImageExportFormat.Png, PageSelector = OfficePageSelector.Parse("2-3"), Scale = 1.5 });
+```

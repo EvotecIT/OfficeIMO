@@ -101,7 +101,7 @@ public sealed class HtmlSecurityLayoutBatchTests {
         var options = new HtmlRenderOptions {
             Mode = HtmlRenderMode.Paged,
             HonorCssPageRules = true,
-            MaxPageCount = 3
+            MaxPages = 3
         };
 
         Assert.Throws<InvalidOperationException>(() => HtmlRenderTestDriver.Render(html, options));

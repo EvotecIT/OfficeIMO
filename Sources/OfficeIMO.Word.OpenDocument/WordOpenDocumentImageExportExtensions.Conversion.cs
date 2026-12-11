@@ -9,6 +9,21 @@ using OfficeIMO.OpenDocument;
 namespace OfficeIMO.Word.OpenDocument;
 
 public static partial class WordOpenDocumentImageExportExtensions {
+    /// <summary>
+    /// Renders the first page, or the one page <see cref="OfficeImageExportOptions.PageSelector"/> selects, using the
+    /// encoding in the image options.
+    /// </summary>
+    public static OfficeImageExportResult ToImage(this OdtDocument document,
+        WordImageExportOptions? imageOptions = null, WordOpenDocumentConversionOptions? conversionOptions = null,
+        CancellationToken cancellationToken = default) {
+        ArgumentNullException.ThrowIfNull(document);
+        WordImageExportOptions snapshot = imageOptions?.Clone() ?? new WordImageExportOptions();
+        WordOpenDocumentConversionOptions? conversion = conversionOptions?.Clone();
+        return new OfficeImageExportOperation<WordImageExportOptions>(snapshot, snapshot.Format, snapshot.FileConflict,
+            (format, effective) => Export(document, format, effective, conversion, CancellationToken.None),
+            (format, effective, token) => Export(document, format, effective, conversion, token)).Export(cancellationToken);
+    }
+
     /// <summary>Renders selected source surfaces using the encoding in the image options.</summary>
     public static IReadOnlyList<OfficeImageExportResult> ToImages(this OdtDocument document,
         WordImageExportOptions? imageOptions = null, WordOpenDocumentConversionOptions? conversionOptions = null,
@@ -53,7 +68,11 @@ public static partial class WordOpenDocumentImageExportExtensions {
         ArgumentNullException.ThrowIfNull(document);
         WordOpenDocumentConversionOptions? conversion = conversionOptions?.Clone();
         return new OfficeImageExportBatchOperation<WordImageExportOptions>(options, options.Format, options.FileConflict,
-            (format, effective) => document.ToImages(format, effective, conversion),
-            exportEach: (format, effective, consumer, token) => document.ToImages(format, consumer, effective, conversion, token));
+            (format, effective) => {
+                var results = new List<OfficeImageExportResult>();
+                ExportEach(document, format, effective, conversion, results.Add, CancellationToken.None);
+                return results.AsReadOnly();
+            },
+            exportEach: (format, effective, consumer, token) => ExportEach(document, format, effective, conversion, consumer, token));
     }
 }

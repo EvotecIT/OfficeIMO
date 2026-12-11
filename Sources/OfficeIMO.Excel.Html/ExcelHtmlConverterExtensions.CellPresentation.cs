@@ -27,13 +27,10 @@ public static partial class ExcelHtmlConverterExtensions {
             IList<HtmlDiagnostic> diagnostics) {
             if (rowCount <= 0 || columnCount <= 0) return null;
             var options = new ExcelImageExportOptions {
-                IncludeHidden = true,
-                IncludeImages = false,
-                IncludeCharts = false,
-                IncludeDrawingObjects = false,
-                ShowHyperlinkHints = false
+                HiddenContent = ExcelHiddenContent.RowsAndColumns,
+                Content = ExcelImageExportContent.ConditionalFormatting
             };
-            if ((long)rowCount * columnCount > options.MaximumRenderedCells) return null;
+            if ((long)rowCount * columnCount > options.MaxRenderedCells) return null;
             string range = ExcelA1.CellReference(firstRow, firstColumn) + ":" + ExcelA1.CellReference(firstRow + rowCount - 1, firstColumn + columnCount - 1);
             ExcelRangeVisualInfo snapshot;
             try {

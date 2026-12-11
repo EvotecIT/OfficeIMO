@@ -69,3 +69,10 @@ shape.AddToLayer("Data");
 ## Visio builder node kinds
 
 `VisioFlowchartNodeKind`, `VisioOrgChartNodeKind`, `VisioBlockConnectorKind` and `VisioSwimlaneConnectorKind` are internal. The builder methods that pick them (`Start`, `Decision`, `Manager`, `ControlFlow`, `Handoff` and the others) are unchanged.
+
+## Visio image options
+
+- `VisioPngSaveOptions` and `VisioSvgSaveOptions` → `VisioImageExportOptions`: `PixelsPerInch` → `Scale = ppi / 96`, `IncludeXmlDeclaration` → `IncludeSvgXmlDeclaration`, and a null background is transparent.
+- `ToSvg` and `ToSvgAsync` → `ToImage` with `Format = Svg`; `PageIndex` and `PageCount` → `PageSelector`, by number or page name.
+- `RenderText`, `RenderConnectorLabels` and `RenderStencilArtwork` → `Content`; `FontFilePath`, `FontFaceName` and `FontCollectionIndex` → `Fonts`.
+- Reader and projection `SvgOptions` with `PngOptions` → `PreviewImageOptions`.

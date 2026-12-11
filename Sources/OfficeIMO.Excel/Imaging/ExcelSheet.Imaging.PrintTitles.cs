@@ -13,7 +13,7 @@ namespace OfficeIMO.Excel {
             CancellationToken cancellationToken = default,
             OfficeImageExportEncodingBudget? encodingBudget = null) {
             if (format == OfficeImageExportFormat.Svg &&
-                options.SplitByManualPageBreaks &&
+                (options.PageBreaks == ExcelImageExportPageBreaks.Manual) &&
                 encodingBudget != null) {
                 OfficeImageExportResult? boundedResult = null;
                 encodingBudget.EncodeWithinRemainingBudget(
@@ -65,12 +65,12 @@ namespace OfficeIMO.Excel {
                 : OfficeImageExportFormat.Png;
             bool directFinalRaster = format.IsRaster() &&
                                      format == workingFormat &&
-                                     !options.SplitByManualPageBreaks;
+                                     !(options.PageBreaks == ExcelImageExportPageBreaks.Manual);
             bool directFinalSvg = format == OfficeImageExportFormat.Svg &&
-                                  !options.SplitByManualPageBreaks;
+                                  !(options.PageBreaks == ExcelImageExportPageBreaks.Manual);
             OfficeImageExportResult result;
             ExcelRasterRenderState rasterState;
-            if (options.SplitByManualPageBreaks &&
+            if ((options.PageBreaks == ExcelImageExportPageBreaks.Manual) &&
                 TryCreatePrintTitleLayout(range.Range, out PrintTitleLayout layout)) {
                 result = RenderPrintTitleLayout(
                     workingFormat,
@@ -96,7 +96,7 @@ namespace OfficeIMO.Excel {
                     maximumSvgUtf8Bytes);
             }
 
-            if (options.SplitByManualPageBreaks) {
+            if ((options.PageBreaks == ExcelImageExportPageBreaks.Manual)) {
                 result = ApplyPageSetupCanvas(
                     workingFormat,
                     format,
@@ -145,7 +145,7 @@ namespace OfficeIMO.Excel {
                         image,
                         format,
                         rasterState.EncodingOptions,
-                        options.MaximumTotalEncodedBytes,
+                        options.MaxOutputBytes,
                         cancellationToken)
                     : OfficeRasterImageEncoder.Encode(
                         image,
@@ -165,7 +165,6 @@ namespace OfficeIMO.Excel {
             long? maximumSvgUtf8Bytes) {
             ExcelImageExportOptions fitOptions = options.Clone();
             fitOptions.Scale = 1D;
-            fitOptions.TargetDpi = null;
             double scale = fitOptions.GetEffectiveScale(result.Width, result.Height);
             if (scale >= 1D) {
                 return result;
@@ -366,7 +365,6 @@ namespace OfficeIMO.Excel {
             CancellationToken cancellationToken,
             long? maximumSvgUtf8Bytes) {
             ExcelImageExportOptions renderOptions = options.Clone();
-            renderOptions.TargetDpi = null;
             renderOptions.Scale = renderScale;
             var components = new List<PrintTitleComponent>(visuals.Count);
             foreach (PrintTitleVisualComponent visual in visuals) {

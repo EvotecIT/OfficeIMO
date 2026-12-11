@@ -64,7 +64,7 @@ namespace OfficeIMO.Excel {
             to - from <= MaximumAnchorSpanCells;
 
         internal static bool TryReadSourceImageBytes(Stream source, out byte[] bytes) =>
-            TryReadSourceImageBytes(source, ExcelImageExportOptions.DefaultMaximumTotalSourceImageBytes, out bytes);
+            TryReadSourceImageBytes(source, ExcelImageExportOptions.DefaultMaxTotalSourceImageBytes, out bytes);
 
         internal static bool TryReadSourceImageBytes(Stream source, long remainingAggregateBytes, out byte[] bytes) {
             if (remainingAggregateBytes <= 0L) {

@@ -18,8 +18,19 @@ public sealed class CslStyleLoadOptions {
     public Func<string, string?>? IndependentStyleResolver { get; set; }
 }
 
-/// <summary>Local rendering configuration, copied when a processor is created.</summary>
-public sealed class CslRenderOptions {
+/// <summary>Local rendering configuration, copied and validated when a processor is created.</summary>
+/// <remarks>
+/// <see cref="OfficeOutputOptions.LossPolicy"/> set to <see cref="OfficeLossPolicy.Fail"/> rejects citation data whose semantics the
+/// CSL data projection cannot preserve. The processor returns strings, so <see cref="OfficeOutputOptions.FileConflict"/>,
+/// <see cref="OfficeOutputOptions.Progress"/> and <see cref="OfficeOutputOptions.MaxOutputBytes"/> do not apply yet; output size is
+/// bounded by <see cref="MaxOutputCharacters"/>. Dates and terms follow <see cref="Locale"/>, so <see cref="OfficeOutputOptions.Culture"/>
+/// must stay null.
+/// </remarks>
+public sealed class CslRenderOptions : OfficeOutputOptions {
+    /// <summary>Creates rendering options with the default settings.</summary>
+    public CslRenderOptions() {
+    }
+
     /// <summary>Output representation. The default is plain text.</summary>
     public CslOutputFormat OutputFormat { get; set; }
     /// <summary>Links rendered bibliography URL, DOI, PMID, and PMCID values in HTML output. Defaults to true.</summary>
@@ -41,8 +52,39 @@ public sealed class CslRenderOptions {
     /// <summary>Maximum rendering work units per operation, including element evaluations and sort comparisons.</summary>
     /// <remarks>This bounds repeated macro expansion and sorting work. Disambiguation evaluations share the same budget.</remarks>
     public int MaxRenderingOperations { get; set; } = 10000000;
-    /// <summary>Rejects citation-data conversion when the source bibliography contains semantics the CSL data projection cannot preserve.</summary>
-    public bool RequireNoDataLoss { get; set; }
+
+    /// <summary>Creates an independent copy of these settings, including the locale and abbreviation tables. Never validates.</summary>
+    public CslRenderOptions Clone() => (CslRenderOptions)CloneCore();
+
+    /// <inheritdoc />
+    protected override OfficeOutputOptions CloneCore() {
+        var copy = new CslRenderOptions {
+            OutputFormat = OutputFormat, LinkBibliographyIdentifiers = LinkBibliographyIdentifiers, Locale = Locale,
+            MaxOutputCharacters = MaxOutputCharacters, MaxIntermediateCharacters = MaxIntermediateCharacters,
+            MaxCitationItems = MaxCitationItems, MaxRenderingOperations = MaxRenderingOperations
+        };
+        CopyOutputOptionsTo(copy);
+        foreach (var locale in Locales) copy.Locales[locale.Key] = locale.Value;
+        foreach (var variable in Abbreviations) {
+            copy.Abbreviations[variable.Key] = variable.Value == null
+                ? null!
+                : new Dictionary<string, string>(variable.Value, StringComparer.Ordinal);
+        }
+        return copy;
+    }
+
+    /// <inheritdoc />
+    protected override void ValidateCore() {
+        if (Culture != null) throw new ArgumentException("CSL output follows Locale, so Culture must stay null.", nameof(Culture));
+        if (!Enum.IsDefined(typeof(CslOutputFormat), OutputFormat)) throw new ArgumentOutOfRangeException(nameof(OutputFormat));
+        if (MaxOutputCharacters < 1) throw new ArgumentOutOfRangeException(nameof(MaxOutputCharacters));
+        if (MaxIntermediateCharacters < 1) throw new ArgumentOutOfRangeException(nameof(MaxIntermediateCharacters));
+        if (MaxCitationItems < 1) throw new ArgumentOutOfRangeException(nameof(MaxCitationItems));
+        if (MaxRenderingOperations < 1) throw new ArgumentOutOfRangeException(nameof(MaxRenderingOperations));
+        foreach (var variable in Abbreviations) {
+            if (variable.Value == null) throw new ArgumentException("Abbreviation table '" + variable.Key + "' is null.", nameof(Abbreviations));
+        }
+    }
 }
 
 /// <summary>A reference to a bibliography item within a citation.</summary>

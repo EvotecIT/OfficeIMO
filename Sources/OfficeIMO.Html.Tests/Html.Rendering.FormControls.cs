@@ -279,7 +279,7 @@ public sealed partial class HtmlRenderingTests {
             && warning.Source == "input#child");
         Assert.ThrowsAny<OfficeConversionException>(() => pdfResult.ThrowIfLoss());
         Assert.Throws<HtmlConversionException>(() => HtmlRenderTestDriver.Render(html, new HtmlRenderOptions {
-            FidelityPolicy = HtmlRenderFidelityPolicy.FailOnLoss
+            LossPolicy = OfficeLossPolicy.Fail
         }));
     }
 

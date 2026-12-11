@@ -7,15 +7,31 @@ public static partial class EmailImageExportExtensions {
     /// <summary>Renders a batch using the encoding and selection in the options.</summary>
     public static IReadOnlyList<OfficeImageExportResult> ToImages(this EmailDocument document, EmailImageExportOptions? options = null,
         CancellationToken cancellationToken = default) {
-        EmailImageExportOptions resolved = options?.CloneEmail() ?? new EmailImageExportOptions();
+        EmailImageExportOptions resolved = options?.Clone() ?? new EmailImageExportOptions();
         return CreateEmailDocumentImageBatchOperation(document, resolved).Export(cancellationToken);
     }
 
     /// <summary>Renders a batch asynchronously using the same options and evidence contract.</summary>
     public static Task<IReadOnlyList<OfficeImageExportResult>> ToImagesAsync(this EmailDocument document, EmailImageExportOptions? options = null,
         CancellationToken cancellationToken = default) {
-        EmailImageExportOptions resolved = options?.CloneEmail() ?? new EmailImageExportOptions();
+        EmailImageExportOptions resolved = options?.Clone() ?? new EmailImageExportOptions();
         return CreateEmailDocumentImageBatchOperation(document, resolved).ExportAsync(cancellationToken);
+    }
+
+    /// <summary>Streams selected images to a consumer so each payload can be released before the next one is encoded.</summary>
+    public static void ToImages(this EmailDocument document, OfficeImageExportConsumer consumer, EmailImageExportOptions? options = null,
+        CancellationToken cancellationToken = default) {
+        ArgumentNullException.ThrowIfNull(consumer);
+        EmailImageExportOptions resolved = options?.Clone() ?? new EmailImageExportOptions();
+        CreateEmailDocumentImageBatchOperation(document, resolved).ExportEach(consumer, cancellationToken);
+    }
+
+    /// <summary>Asynchronously streams selected images to a consumer and resolves external resources through the configured resolver.</summary>
+    public static Task ToImagesAsync(this EmailDocument document, OfficeImageExportAsyncConsumer consumer, EmailImageExportOptions? options = null,
+        CancellationToken cancellationToken = default) {
+        ArgumentNullException.ThrowIfNull(consumer);
+        EmailImageExportOptions resolved = options?.Clone() ?? new EmailImageExportOptions();
+        return CreateEmailDocumentImageBatchOperation(document, resolved).ExportEachAsync(consumer, cancellationToken);
     }
 
     /// <summary>Saves selected images without retaining payloads and returns aggregate conversion evidence.</summary>
@@ -23,7 +39,7 @@ public static partial class EmailImageExportExtensions {
         EmailImageExportOptions? options = null, CancellationToken cancellationToken = default) {
         cancellationToken.ThrowIfCancellationRequested();
         var timer = Stopwatch.StartNew();
-        EmailImageExportOptions resolved = options?.CloneEmail() ?? new EmailImageExportOptions();
+        EmailImageExportOptions resolved = options?.Clone() ?? new EmailImageExportOptions();
         OfficeImageExportBatchSaveResult saved = CreateEmailDocumentImageBatchOperation(document, resolved).SaveFiles(folderPath, cancellationToken);
         return OfficeImageExportEvidence.CreateReport("Email", resolved.Format, saved.Report.NativeDiagnostics,
             saved.Report.ResultCount, timer.Elapsed, Path.GetFullPath(folderPath));
@@ -34,7 +50,7 @@ public static partial class EmailImageExportExtensions {
         EmailImageExportOptions? options = null, CancellationToken cancellationToken = default) {
         cancellationToken.ThrowIfCancellationRequested();
         var timer = Stopwatch.StartNew();
-        EmailImageExportOptions resolved = options?.CloneEmail() ?? new EmailImageExportOptions();
+        EmailImageExportOptions resolved = options?.Clone() ?? new EmailImageExportOptions();
         OfficeImageExportBatchSaveResult saved = await CreateEmailDocumentImageBatchOperation(document, resolved)
             .SaveFilesAsync(folderPath, cancellationToken).ConfigureAwait(false);
         return OfficeImageExportEvidence.CreateReport("Email", resolved.Format, saved.Report.NativeDiagnostics,
@@ -45,8 +61,12 @@ public static partial class EmailImageExportExtensions {
         EmailDocument document, EmailImageExportOptions options) {
         ArgumentNullException.ThrowIfNull(document);
         return new OfficeImageExportBatchOperation<EmailImageExportOptions>(options, options.Format, options.FileConflict,
-            (encoding, effective) => document.ToImages(encoding, effective),
-            exportEach: (encoding, effective, consumer, token) => document.ToImages(encoding, consumer, effective, token),
-            exportEachAsync: (encoding, effective, consumer, token) => document.ToImagesAsync(encoding, consumer, effective, token));
+            (_, effective) => {
+                var results = new List<OfficeImageExportResult>();
+                RenderImages(document, results.Add, effective, CancellationToken.None);
+                return results.AsReadOnly();
+            },
+            exportEach: (_, effective, consumer, token) => RenderImages(document, consumer, effective, token),
+            exportEachAsync: (_, effective, consumer, token) => RenderImagesAsync(document, consumer, effective, token));
     }
 }

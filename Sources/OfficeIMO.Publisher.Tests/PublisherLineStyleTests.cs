@@ -55,7 +55,7 @@ public sealed class PublisherLineStyleTests {
         Assert.Equal(expectedJoin, shape.StrokeLineJoin);
         Assert.Equal(4.25, shape.StrokeMiterLimit);
         Assert.Contains("stroke-miterlimit=\"4.25\"", publication.ToSvg(0));
-        Assert.Equal(publication.ToSvg(0), OfficeDrawingSvgExporter.ToSvg(publication.Pages[0].CreateDrawing().Clone()));
+        Assert.Equal(publication.ToSvg(0), publication.Pages[0].CreateDrawing().Clone().ToSvg());
     }
 
     [Fact]
@@ -94,7 +94,7 @@ public sealed class PublisherLineStyleTests {
         Assert.Equal(30, shape.StrokeStartMarker.Width); Assert.Equal(40, shape.StrokeStartMarker.Length);
         Assert.Equal(60, shape.StrokeEndMarker.Width); Assert.Equal(80, shape.StrokeEndMarker.Length);
         string svg = publication.ToSvg(0);
-        Assert.Equal(svg, OfficeDrawingSvgExporter.ToSvg(publication.Pages[0].CreateDrawing().Clone()));
+        Assert.Equal(svg, publication.Pages[0].CreateDrawing().Clone().ToSvg());
         Assert.Contains(publication.ReadReport.Diagnostics, item => item.Code == "PUB_LINE_MARKER_APPROXIMATED"
             && item.LossKind == OfficeConversionLossKind.Approximation && item.Location == "Contents/object/293");
         var result = publication.ToPdf(null, out OfficeConversionReport resultReport);

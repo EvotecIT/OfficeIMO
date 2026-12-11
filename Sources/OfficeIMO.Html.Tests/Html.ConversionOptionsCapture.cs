@@ -14,7 +14,7 @@ public sealed class HtmlConversionOptionsCaptureTests {
         var release = new TaskCompletionSource<HtmlResolvedResource?>(TaskCreationOptions.RunContinuationsAsynchronously);
         using var cancellation = new CancellationTokenSource(TimeSpan.FromSeconds(15));
         var options = new HtmlPdfExportOptions {
-            FailOnLoss = true,
+            LossPolicy = OfficeLossPolicy.Fail,
             ResourcePolicy = new OfficeIMO.Pdf.PdfResourcePolicy { AllowRemoteResourceResolution = true },
             ResourceResolver = (_, _) => {
                 entered.TrySetResult(true);
@@ -28,9 +28,9 @@ public sealed class HtmlConversionOptionsCaptureTests {
         Task operation = save ? source.SaveAsPdfAsync(destination, options, cancellation.Token) : ConvertAndDispose();
         try {
             await entered.Task.WaitAsync(cancellation.Token);
-            options.FailOnLoss = false;
+            options.LossPolicy = OfficeLossPolicy.Report;
             release.SetResult(null);
-            await Assert.ThrowsAsync<OfficeConversionException>(() => operation);
+            await Assert.ThrowsAnyAsync<OfficeConversionException>(() => operation);
             Assert.Equal(new byte[] { 1, 2, 3 }, destination.ToArray());
             Assert.True(destination.CanWrite);
         } finally { release.TrySetResult(null); }

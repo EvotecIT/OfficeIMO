@@ -13,8 +13,7 @@ public partial class PowerPointSlide {
         out OfficeConversionReport report, CancellationToken cancellationToken = default) {
         cancellationToken.ThrowIfCancellationRequested();
         var timer = Stopwatch.StartNew();
-        PowerPointImageExportOptions resolved = NormalizeImageExportOptions(options);
-        OfficeImageExportResult result = CreateImageExportOperation(resolved, resolved.Format).Export(cancellationToken);
+        OfficeImageExportResult result = CreateImageExportOperation(options).Export(cancellationToken);
         report = OfficeImageExportEvidence.CreateReport("PowerPoint", result, timer.Elapsed);
         return result;
     }
@@ -22,8 +21,7 @@ public partial class PowerPointSlide {
     /// <summary>Renders the slide with cancellation and returns the encoded image and its diagnostics.</summary>
     public async Task<OfficeImageExportResult> ToImageAsync(PowerPointImageExportOptions? options = null, CancellationToken cancellationToken = default) {
         cancellationToken.ThrowIfCancellationRequested();
-        PowerPointImageExportOptions resolved = NormalizeImageExportOptions(options);
-        OfficeImageExportResult result = await CreateImageExportOperation(resolved, resolved.Format)
+        OfficeImageExportResult result = await CreateImageExportOperation(options)
             .ExportAsync(cancellationToken).ConfigureAwait(false);
         return result;
     }
@@ -33,8 +31,7 @@ public partial class PowerPointSlide {
         CancellationToken cancellationToken = default) {
         cancellationToken.ThrowIfCancellationRequested();
         var timer = Stopwatch.StartNew();
-        PowerPointImageExportOptions resolved = NormalizeImageExportOptions(options);
-        OfficeImageExportResult result = CreateImageExportOperation(resolved, resolved.Format).Save(path, cancellationToken);
+        OfficeImageExportResult result = CreateImageExportOperation(options).Save(path, cancellationToken);
         return OfficeImageExportEvidence.CreateReport("PowerPoint", result, timer.Elapsed);
     }
 
@@ -43,8 +40,7 @@ public partial class PowerPointSlide {
         CancellationToken cancellationToken = default) {
         cancellationToken.ThrowIfCancellationRequested();
         var timer = Stopwatch.StartNew();
-        PowerPointImageExportOptions resolved = NormalizeImageExportOptions(options);
-        OfficeImageExportResult result = CreateImageExportOperation(resolved, resolved.Format).Save(stream, cancellationToken);
+        OfficeImageExportResult result = CreateImageExportOperation(options).Save(stream, cancellationToken);
         return OfficeImageExportEvidence.CreateReport("PowerPoint", result, timer.Elapsed);
     }
 
@@ -53,8 +49,7 @@ public partial class PowerPointSlide {
         PowerPointImageExportOptions? options = null, CancellationToken cancellationToken = default) {
         cancellationToken.ThrowIfCancellationRequested();
         var timer = Stopwatch.StartNew();
-        PowerPointImageExportOptions resolved = NormalizeImageExportOptions(options);
-        OfficeImageExportResult result = await CreateImageExportOperation(resolved, resolved.Format)
+        OfficeImageExportResult result = await CreateImageExportOperation(options)
             .SaveAsync(path, cancellationToken).ConfigureAwait(false);
         return OfficeImageExportEvidence.CreateReport("PowerPoint", result, timer.Elapsed);
     }
@@ -64,8 +59,7 @@ public partial class PowerPointSlide {
         PowerPointImageExportOptions? options = null, CancellationToken cancellationToken = default) {
         cancellationToken.ThrowIfCancellationRequested();
         var timer = Stopwatch.StartNew();
-        PowerPointImageExportOptions resolved = NormalizeImageExportOptions(options);
-        OfficeImageExportResult result = await CreateImageExportOperation(resolved, resolved.Format)
+        OfficeImageExportResult result = await CreateImageExportOperation(options)
             .SaveAsync(stream, cancellationToken).ConfigureAwait(false);
         return OfficeImageExportEvidence.CreateReport("PowerPoint", result, timer.Elapsed);
     }

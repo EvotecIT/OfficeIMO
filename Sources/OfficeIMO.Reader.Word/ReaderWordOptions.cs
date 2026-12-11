@@ -17,7 +17,7 @@ public sealed class ReaderWordOptions {
     /// <summary>
     /// Optional font, resource, and rendering options used by shared Word pagination.
     /// LayoutOptions configures the same page layout used by PDF export.
-    /// PageIndex and PageCount are ignored because Reader always builds the complete page index.
+    /// PageSelector is ignored because Reader always builds the complete page index.
     /// </summary>
     public WordImageExportOptions? PageLocationOptions { get; set; }
 

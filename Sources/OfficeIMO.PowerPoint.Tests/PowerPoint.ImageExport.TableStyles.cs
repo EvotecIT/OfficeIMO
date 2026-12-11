@@ -27,9 +27,9 @@ namespace OfficeIMO.Tests {
             slide = reopened.Slides[0];
             Assert.True(Assert.Single(slide.Tables).GetCell(0, 0).NoFill);
             Assert.Empty(reopened.ValidateWithSchema());
-            Assert.True(OfficePngReader.TryDecode(slide.ToImage(OfficeImageExportFormat.Png).Bytes, out var image));
-            Assert.Equal(OfficeColor.Yellow, image!.GetPixel(32, 32));
-            Assert.Equal(OfficeColor.FromRgb(254, 215, 170), image.GetPixel(92, 32));
+            Assert.True(OfficePngReader.TryDecode(slide.ToImage().Bytes, out var image));
+            Assert.Equal(OfficeColor.Yellow, image!.GetPixel(43, 43));
+            Assert.Equal(OfficeColor.FromRgb(254, 215, 170), image.GetPixel(123, 43));
         }
 
         [Fact]
@@ -50,18 +50,18 @@ namespace OfficeIMO.Tests {
             table.LastColumn = true;
             table.BandedRows = false;
             table.BandedColumns = false;
-            OfficeImageExportResult png = slide.ToImage(OfficeImageExportFormat.Png);
-            OfficeImageExportResult svg = slide.ToImage(OfficeImageExportFormat.Svg);
+            OfficeImageExportResult png = slide.ToImage();
+            OfficeImageExportResult svg = slide.ToImage(new PowerPointImageExportOptions { Format = OfficeImageExportFormat.Svg });
 
             AssertNoUnexpectedDiagnostics(png.Diagnostics);
             AssertNoUnexpectedDiagnostics(svg.Diagnostics);
 
             Assert.True(OfficePngReader.TryDecode(png.Bytes, out OfficeRasterImage? image));
-            Assert.Equal(OfficeColor.FromRgb(252, 231, 243), image!.GetPixel(30, 30));
-            Assert.Equal(OfficeColor.FromRgb(219, 234, 254), image.GetPixel(70, 30));
-            Assert.Equal(OfficeColor.FromRgb(220, 252, 231), image.GetPixel(30, 65));
-            Assert.Equal(OfficeColor.FromRgb(226, 232, 240), image.GetPixel(70, 65));
-            Assert.Equal(OfficeColor.FromRgb(254, 243, 199), image.GetPixel(110, 65));
+            Assert.Equal(OfficeColor.FromRgb(252, 231, 243), image!.GetPixel(40, 40));
+            Assert.Equal(OfficeColor.FromRgb(219, 234, 254), image.GetPixel(93, 40));
+            Assert.Equal(OfficeColor.FromRgb(220, 252, 231), image.GetPixel(40, 87));
+            Assert.Equal(OfficeColor.FromRgb(226, 232, 240), image.GetPixel(93, 87));
+            Assert.Equal(OfficeColor.FromRgb(254, 243, 199), image.GetPixel(147, 87));
 
             string svgText = System.Text.Encoding.UTF8.GetString(svg.Bytes);
             Assert.Contains("#FCE7F3", svgText, StringComparison.OrdinalIgnoreCase);
@@ -90,17 +90,17 @@ namespace OfficeIMO.Tests {
             table.BandedRows = false;
             table.BandedColumns = true;
 
-            OfficeImageExportResult png = slide.ToImage(OfficeImageExportFormat.Png);
-            OfficeImageExportResult svg = slide.ToImage(OfficeImageExportFormat.Svg);
+            OfficeImageExportResult png = slide.ToImage();
+            OfficeImageExportResult svg = slide.ToImage(new PowerPointImageExportOptions { Format = OfficeImageExportFormat.Svg });
 
             AssertNoUnexpectedDiagnostics(png.Diagnostics);
             AssertNoUnexpectedDiagnostics(svg.Diagnostics);
 
             Assert.True(OfficePngReader.TryDecode(png.Bytes, out OfficeRasterImage? image));
-            Assert.Equal(OfficeColor.FromRgb(199, 210, 254), image!.GetPixel(32, 32));
-            Assert.Equal(OfficeColor.FromRgb(254, 215, 170), image.GetPixel(62, 32));
-            Assert.Equal(OfficeColor.FromRgb(199, 210, 254), image.GetPixel(92, 56));
-            Assert.Equal(OfficeColor.FromRgb(254, 215, 170), image.GetPixel(122, 56));
+            Assert.Equal(OfficeColor.FromRgb(199, 210, 254), image!.GetPixel(43, 43));
+            Assert.Equal(OfficeColor.FromRgb(254, 215, 170), image.GetPixel(83, 43));
+            Assert.Equal(OfficeColor.FromRgb(199, 210, 254), image.GetPixel(123, 75));
+            Assert.Equal(OfficeColor.FromRgb(254, 215, 170), image.GetPixel(163, 75));
 
             string svgText = System.Text.Encoding.UTF8.GetString(svg.Bytes);
             Assert.Contains("#C7D2FE", svgText, StringComparison.OrdinalIgnoreCase);
@@ -122,18 +122,18 @@ namespace OfficeIMO.Tests {
             table.RowHeights(global::OfficeIMO.OfficeLength.Points(36));
             table.GetCell(0, 0).Merge = (1, 2);
 
-            OfficeImageExportResult png = slide.ToImage(OfficeImageExportFormat.Png);
-            OfficeImageExportResult svg = slide.ToImage(OfficeImageExportFormat.Svg);
+            OfficeImageExportResult png = slide.ToImage();
+            OfficeImageExportResult svg = slide.ToImage(new PowerPointImageExportOptions { Format = OfficeImageExportFormat.Svg });
 
             AssertNoUnexpectedDiagnostics(png.Diagnostics);
             AssertNoUnexpectedDiagnostics(svg.Diagnostics);
 
             OfficeRasterImage svgImage = ReadSvgOutput(svg);
             // The clipped table spans x=20..100. Sample inside its right border, not at the exclusive edge.
-            Assert.Equal(OfficeColor.FromRgb(22, 163, 74), svgImage.GetPixel(99, 38));
+            Assert.Equal(OfficeColor.FromRgb(22, 163, 74), svgImage.GetPixel(132, 51));
             Assert.Equal(0, CountPixelsNear(svgImage, OfficeColor.FromRgb(250, 204, 21)));
             Assert.True(OfficePngReader.TryDecode(png.Bytes, out OfficeRasterImage? image));
-            Assert.Equal(OfficeColor.FromRgb(22, 163, 74), image!.GetPixel(99, 38));
+            Assert.Equal(OfficeColor.FromRgb(22, 163, 74), image!.GetPixel(132, 51));
         }
 
         private static void AddImageExportTableStyle(PowerPointSlide slide, string styleId) =>

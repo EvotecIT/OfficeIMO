@@ -456,16 +456,15 @@ namespace OfficeIMO.Tests {
                 authored.GetNodeTexts());
             Dgm.LayoutDefinition layout = ReadLayout(reopened.Slides[0]);
             AssertSmartArtNativeLayoutContract(type, layout);
-            OfficeImageExportResult png = reopened.Slides[0].ToImage(
-                OfficeImageExportFormat.Png);
+            OfficeImageExportResult png = reopened.Slides[0].ToImage();
             Assert.DoesNotContain(png.Diagnostics,
                 diagnostic => diagnostic.Severity == OfficeImageExportDiagnosticSeverity.Error
                     || (diagnostic.Severity == OfficeImageExportDiagnosticSeverity.Warning
                         && diagnostic.Code != OfficeImageExportDiagnosticCodes.FontSubstituted));
             Assert.True(OfficePngReader.TryDecode(png.Bytes,
                 out OfficeRasterImage? raster));
-            Assert.Equal(360, raster!.Width);
-            Assert.Equal(220, raster.Height);
+            Assert.Equal(480, raster!.Width);
+            Assert.Equal(294, raster.Height);
             Assert.Empty(reopened.ValidateWithSchema());
         }
 
@@ -542,8 +541,7 @@ namespace OfficeIMO.Tests {
                 OfficeIMO.OfficeLength.Points(20), OfficeIMO.OfficeLength.Points(20),
                 OfficeIMO.OfficeLength.Points(320), OfficeIMO.OfficeLength.Points(180));
 
-            OfficeImageExportResult png = slide.ToImage(
-                OfficeImageExportFormat.Png);
+            OfficeImageExportResult png = slide.ToImage();
 
             Assert.True(OfficePngReader.TryDecode(png.Bytes,
                 out OfficeRasterImage? raster));
@@ -1023,8 +1021,7 @@ namespace OfficeIMO.Tests {
                 .CategoryAxisLabelTextStyle(fontFamily: "Georgia")
                 .ValueAxisLabelTextStyle(fontFamily: "Arial");
 
-            OfficeImageExportResult rendered = slide.ToImage(
-                OfficeImageExportFormat.Png);
+            OfficeImageExportResult rendered = slide.ToImage();
             Assert.Contains(rendered.Diagnostics, diagnostic =>
                 diagnostic.Code == "unsupported-chart"
                 && diagnostic.LossKind == OfficeConversionLossKind.Omission

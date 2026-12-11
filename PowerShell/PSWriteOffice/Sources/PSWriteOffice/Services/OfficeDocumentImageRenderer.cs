@@ -18,14 +18,16 @@ internal static class OfficeDocumentImageRenderer {
         OfficeDocumentImageOptions options, OfficePageRange? pages, OfficeSheetSelector[]? sheets,
         string? range, string? chart, CancellationToken token) {
         var results = new List<OfficeImageExportResult>();
+        OfficePageSelector? selector = pages == null ? null : OfficePageSelector.Parse(pages.ToString());
         switch (document) {
             case WordDocument word when chart != null:
                 RenderCharts(word.Charts.Where(item => IsChart(item.Name, chart)).ToArray(), chart, "the Word document",
                     (item, cancellation) => item.ToImage(ChartOptions(options.Word, format), cancellation), results, token, options.Word);
                 break;
             case WordDocument word:
-                if (pages != null) options.Word.PageSelection = pages.Selection;
-                word.ToImages(format, results.Add, options.Word, token);
+                options.Word.Format = format;
+                if (selector != null) options.Word.PageSelector = selector;
+                word.ToImages(results.Add, options.Word, token);
                 break;
             case PowerPointDocument slides when chart != null:
                 RenderCharts(slides.Slides.SelectMany(slide => slide.Charts).Where(item => IsChart(item.Name, chart)).ToArray(), chart,
@@ -33,42 +35,51 @@ internal static class OfficeDocumentImageRenderer {
                     options.PowerPoint);
                 break;
             case PowerPointDocument slides:
-                if (pages != null) options.PowerPoint.SlideNumbers = pages.Selection.Resolve(slides.Slides.Count);
-                slides.ToImages(format, results.Add, options.PowerPoint, token);
+                options.PowerPoint.Format = format;
+                if (selector != null) options.PowerPoint.PageSelector = selector;
+                results.AddRange(slides.ToImages(options.PowerPoint, token));
                 break;
             case PdfDocument pdf:
                 options.Pdf.Format = format;
-                if (pages != null) options.Pdf.PageSelector = OfficePageSelector.Parse(pages.ToString());
+                if (selector != null) options.Pdf.PageSelector = selector;
                 results.AddRange(pdf.ToImages(options.Pdf, token));
                 break;
             case HtmlConversionDocument html:
-                if (pages != null) options.Html.PageSelection = pages.Selection.Ranges
-                    .SelectMany(range => Enumerable.Range(range.FirstPage, range.LastPage - range.FirstPage + 1)).ToArray();
-                html.ToImages(format, results.Add, options.Html, token);
+                options.Html.Format = format;
+                if (selector != null) options.Html.PageSelector = selector;
+                results.AddRange(html.ToImages(options.Html, token));
                 break;
             case ExcelDocument excel:
-                if (sheets != null) options.Excel.SheetNames = sheets.Select(sheet => sheet.Resolve(excel.Sheets, value => value.Name).Name).ToArray();
-                if (range != null) options.Excel.Range = range;
-                if (chart == null) excel.ToImages(format, results.Add, options.Excel, token);
+                options.Excel.Format = format;
+                // Positions count hidden worksheets, so a resolved sheet always selects itself, whatever its name holds.
+                ExcelSheet[]? selected = sheets?.Select(sheet => sheet.Resolve(excel.Sheets, value => value.Name)).ToArray();
+                if (selected != null) {
+                    List<ExcelSheet> all = excel.Sheets.ToList();
+                    options.Excel.PageSelector = OfficePageSelector.Parse(string.Join(",",
+                        selected.Select(sheet => (all.IndexOf(sheet) + 1).ToString(System.Globalization.CultureInfo.InvariantCulture))));
+                }
+                if (range != null) {
+                    options.Excel.Range = range;
+                    options.Excel.Scope = ExcelImageExportScope.Range;
+                }
+                if (chart == null) results.AddRange(excel.ToImages(options.Excel, token));
                 else {
-                    var selected = options.Excel.SheetNames == null ? excel.Sheets.Where(sheet => !sheet.Hidden || options.Excel.IncludeHiddenSheets)
-                        : options.Excel.SheetNames.Select(name => excel[name]);
-                    var charts = selected.Select(sheet => sheet.GetChart(chart)
+                    // A selector from -Sheet or the options picks the worksheets in its own order, hidden ones included.
+                    IReadOnlyList<ExcelSheet> allSheets = excel.Sheets;
+                    IEnumerable<ExcelSheet> chartSheets = selected
+                        ?? options.Excel.PageSelector?.Resolve(allSheets.Select(sheet => sheet.Name).ToArray(), options.Excel.MaxOutputs)
+                            .Select(number => allSheets[number - 1])
+                        ?? allSheets.Where(sheet => !sheet.Hidden || (options.Excel.HiddenContent & ExcelHiddenContent.Sheets) != 0);
+                    var charts = chartSheets.Select(sheet => sheet.GetChart(chart)
                         ?? throw new PSArgumentException("Chart '" + chart + "' does not exist on sheet '" + sheet.Name + "'.")).ToArray();
                     OfficeImageExportBatchProcessor.ForEachOrdered(charts, 1,
                         (item, _, cancellation) => item.ToImage(ChartOptions(options.Excel, format), cancellation), results.Add, token, options.Excel);
                 }
                 break;
             case VisioDocument visio:
-                if (pages == null) visio.ToImages(format, results.Add, options.Visio, token);
-                else {
-                    IReadOnlyList<int> numbers = pages.Selection.Resolve(visio.Pages.Count);
-                    var budget = new OfficeImageExportEncodingBudget(options.Visio.MaximumTotalEncodedBytes);
-                    OfficeImageExportBatchProcessor.ForEachOrdered(numbers, options.Visio.MaximumDegreeOfParallelism,
-                        (number, _, cancellation) => VisioImageExportEngine.Render(visio.Pages[number - 1], format, options.Visio,
-                            visio.Pages[number - 1].Name, "Visio page " + number, cancellation, budget),
-                        results.Add, token, options.Visio);
-                }
+                options.Visio.Format = format;
+                if (selector != null) options.Visio.PageSelector = selector;
+                visio.ToImages(results.Add, options.Visio, token);
                 break;
             default: throw new PSArgumentException("The document has no native image exporter.");
         }
@@ -77,8 +88,10 @@ internal static class OfficeDocumentImageRenderer {
 
     /// <summary>Carries the shared settings captured for the document format into the chart image options.</summary>
     private static OfficeChartImageExportOptions ChartOptions(OfficeImageExportOptions source, OfficeImageExportFormat format) {
-        OfficeChartImageExportOptions options = source.CopyImageExportOptionsTo(new OfficeChartImageExportOptions());
+        OfficeChartImageExportOptions options = source.CopySharedImageExportOptionsTo(new OfficeChartImageExportOptions());
         options.Format = format;
+        // The page or sheet selection picked the charts; one chart is one image.
+        options.PageSelector = null;
         return options;
     }
 

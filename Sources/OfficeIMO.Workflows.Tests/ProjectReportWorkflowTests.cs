@@ -153,10 +153,10 @@ public sealed class ProjectReportWorkflowTests {
     public void RasterAndCancellationUseTheSharedRendererContract() {
         using var project = Create(1);
         var view = project.CreateView(project.CalculateSchedule());
-        byte[] png = ProjectReportWorkflow.ToPng(view).Single();
+        byte[] png = ProjectReportWorkflow.ToImages(view).Single().Bytes;
         Assert.Equal(new byte[] { 137, 80, 78, 71 }, png.Take(4));
         using var cancel = new CancellationTokenSource(); cancel.Cancel();
-        Assert.Throws<OperationCanceledException>(() => ProjectReportWorkflow.ToPng(view, cancellationToken: cancel.Token));
+        Assert.ThrowsAny<OperationCanceledException>(() => ProjectReportWorkflow.ToImages(view, cancellationToken: cancel.Token));
     }
 
     private static ProjectDocument Create(int count) {

@@ -18,6 +18,8 @@ namespace PSWriteOffice.Cmdlets.Archive;
 /// <code>Compress-OfficeArchive -Path ./publish -DestinationPath ./publish.tar.gz -PreserveUnixPermissions -StoreSymbolicLinks</code></example>
 /// <example><summary>Archive the files Get-ChildItem returns, at the smallest size.</summary>
 /// <code>Get-ChildItem ./logs -Filter *.log | Compress-OfficeArchive -DestinationPath ./logs.7z -CompressionLevel Smallest</code></example>
+/// <example><summary>Archive a folder as .tar.zst on eight threads, in 16 MB parts.</summary>
+/// <code>Compress-OfficeArchive -Path ./data -DestinationPath ./data.tar.zst -PartSize 16MB -ThrottleLimit 8</code></example>
 [Cmdlet(VerbsData.Compress, "OfficeArchive", SupportsShouldProcess = true)]
 [OutputType(typeof(FileInfo))]
 public sealed class CompressOfficeArchiveCommand : OfficeCmdlet {
@@ -40,6 +42,16 @@ public sealed class CompressOfficeArchiveCommand : OfficeCmdlet {
     /// <summary>Encoder effort.</summary>
     [Parameter]
     public ArchiveCompressionLevel CompressionLevel { get; set; } = ArchiveCompressionLevel.Default;
+
+    /// <summary>For .tar.xz and .tar.zst: encodes the data in independent parts of this many bytes, from 64 KB to 1 GB, so -ThrottleLimit
+    /// threads can encode them at once. The output depends only on the input, the level and this size, never on
+    /// -ThrottleLimit. Without it the data is encoded as one part on one thread.</summary>
+    [Parameter, ValidateRange(64 * 1024, 1 << 30)]
+    public int PartSize { get; set; }
+
+    /// <summary>How many parts -PartSize gives are encoded at once. Defaults to 1. It never changes the output.</summary>
+    [Parameter, ValidateRange(1, int.MaxValue)]
+    public int ThrottleLimit { get; set; } = 1;
 
     /// <summary>Records each file's last write time. Off by default so the same files always give the same archive bytes.</summary>
     [Parameter]
@@ -90,7 +102,8 @@ public sealed class CompressOfficeArchiveCommand : OfficeCmdlet {
             }
             // CAB and ar hold files only; their folders come from the file paths.
             if (format.Value.Container is ArchiveContainer.Cab or ArchiveContainer.Ar) entries.RemoveAll(entry => entry.IsDirectory);
-            var options = new ArchiveWriterOptions { CompressionLevel = CompressionLevel, Progress = progress };
+            var options = new ArchiveWriterOptions { CompressionLevel = CompressionLevel, Progress = progress, MaxDegreeOfParallelism = ThrottleLimit };
+            if (MyInvocation.BoundParameters.ContainsKey(nameof(PartSize))) options.PartSize = PartSize;
             if (MyInvocation.BoundParameters.ContainsKey(nameof(VolumeSize))) options.VolumeSize = VolumeSize;
             using ArchiveWriter writer = ArchiveWriter.Create(destination, format.Value, options);
             foreach (ArchiveWriteEntry entry in entries) writer.Add(entry, _stop.Token);

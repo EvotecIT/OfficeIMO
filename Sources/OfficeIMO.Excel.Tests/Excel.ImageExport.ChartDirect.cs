@@ -62,7 +62,7 @@ namespace OfficeIMO.Tests {
             ExcelChart chart = sheet.AddChart(OfficeIMO.OfficeChartType.ColumnClustered, "A1:B2", new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 4, Width = OfficeLength.Pixels(360), Height = OfficeLength.Pixels(220), Title = "Bounded chart" });
 
             byte[] result = chart.ToImage(new OfficeIMO.Drawing.OfficeChartImageExportOptions {
-                Format = format, Scale = 2D, MaximumOutputWidth = 180, MaximumOutputHeight = 100
+                Format = format, Scale = 2D, MaxOutputWidth = 180, MaxOutputHeight = 100
             }).Bytes;
 
             OfficeImageInfo info = OfficeImageReader.Identify(result);

@@ -27,7 +27,7 @@ internal sealed class OfficeSvgUtf8CompositionBudget {
             : _encodedBytes + fragmentBytes;
         if (actual > _maximumBytes) {
             throw new OfficeImageExportBatchLimitException(
-                nameof(OfficeImageExportOptions.MaximumTotalEncodedBytes),
+                nameof(OfficeImageExportOptions.MaxOutputBytes),
                 actual,
                 _maximumBytes);
         }

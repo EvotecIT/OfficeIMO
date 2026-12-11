@@ -62,7 +62,7 @@ public partial class Word {
 
         using WordDocument document = LoadReviewMarkupDocument(body);
         var pdf = global::OfficeIMO.Pdf.PdfDocument.Load(new MemoryStream(document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false }).ToBytes()));
-        byte[] png = pdf.Render.Pages(global::OfficeIMO.Pdf.PdfPageSelection.From(1), new global::OfficeIMO.Pdf.PdfPageRenderOptions { Dpi = 72 })[0].Bytes!;
+        byte[] png = pdf.Render.Pages(new global::OfficeIMO.Pdf.PdfImageExportOptions { Scale = 72 / 96D, PageSelector = global::OfficeIMO.Pdf.PdfPageSelection.From(1).ToPageSelector() })[0].Bytes!;
         Assert.True(global::OfficeIMO.Drawing.OfficePngReader.TryDecode(png, out var page));
         byte[] pixels = page!.GetPixels();
         // Right of the short words only the rules are dark; count the separate dark bands down that column.
@@ -94,7 +94,7 @@ public partial class Word {
 
         using WordDocument document = LoadReviewMarkupDocument(Body(string.Empty));
         var pdf = global::OfficeIMO.Pdf.PdfDocument.Load(new MemoryStream(document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false }).ToBytes()));
-        byte[] png = pdf.Render.Pages(global::OfficeIMO.Pdf.PdfPageSelection.From(1), new global::OfficeIMO.Pdf.PdfPageRenderOptions { Dpi = 72 })[0].Bytes!;
+        byte[] png = pdf.Render.Pages(new global::OfficeIMO.Pdf.PdfImageExportOptions { Scale = 72 / 96D, PageSelector = global::OfficeIMO.Pdf.PdfPageSelection.From(1).ToPageSelector() })[0].Bytes!;
         Assert.True(global::OfficeIMO.Drawing.OfficePngReader.TryDecode(png, out var page));
         byte[] pixels = page!.GetPixels();
         // Right of the words only the group's top and bottom edges cross this column.
@@ -126,7 +126,7 @@ public partial class Word {
 
         using WordDocument document = LoadReviewMarkupDocument(body);
         var pdf = global::OfficeIMO.Pdf.PdfDocument.Load(new MemoryStream(document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false }).ToBytes()));
-        byte[] png = pdf.Render.Pages(global::OfficeIMO.Pdf.PdfPageSelection.From(1), new global::OfficeIMO.Pdf.PdfPageRenderOptions { Dpi = 72 })[0].Bytes!;
+        byte[] png = pdf.Render.Pages(new global::OfficeIMO.Pdf.PdfImageExportOptions { Scale = 72 / 96D, PageSelector = global::OfficeIMO.Pdf.PdfPageSelection.From(1).ToPageSelector() })[0].Bytes!;
         Assert.True(global::OfficeIMO.Drawing.OfficePngReader.TryDecode(png, out var page));
         byte[] pixels = page!.GetPixels();
         // Right of the words, the only dark run down this column is the empty paragraph's filled line.
@@ -156,7 +156,7 @@ public partial class Word {
 
         using WordDocument document = LoadReviewMarkupDocument(body);
         var pdf = global::OfficeIMO.Pdf.PdfDocument.Load(new MemoryStream(document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false }).ToBytes()));
-        byte[] png = pdf.Render.Pages(global::OfficeIMO.Pdf.PdfPageSelection.From(1), new global::OfficeIMO.Pdf.PdfPageRenderOptions { Dpi = 72 })[0].Bytes!;
+        byte[] png = pdf.Render.Pages(new global::OfficeIMO.Pdf.PdfImageExportOptions { Scale = 72 / 96D, PageSelector = global::OfficeIMO.Pdf.PdfPageSelection.From(1).ToPageSelector() })[0].Bytes!;
         Assert.True(global::OfficeIMO.Drawing.OfficePngReader.TryDecode(png, out var page));
         byte[] pixels = page!.GetPixels();
         int x = page.Width - 150, bands = 0;

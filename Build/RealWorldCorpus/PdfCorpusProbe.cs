@@ -43,12 +43,12 @@ internal static class PdfCorpusProbe {
                 throw new InvalidDataException("Document inspection did not expose a renderable PDF page.");
             }
             IReadOnlyList<PdfPageRenderResult> renders = document.Render.Pages(
-                "1",
-                new PdfPageRenderOptions {
+                new PdfImageExportOptions {
                     Format = global::OfficeIMO.Drawing.OfficeImageExportFormat.Svg,
-                    MaxPages = 1,
+                    PageSelector = global::OfficeIMO.OfficePageSelector.Parse("1"),
+                    MaxOutputs = 1,
                     MaxOutputBytesPerPage = 8L * 1024L * 1024L,
-                    MaxTotalOutputBytes = 8L * 1024L * 1024L,
+                    MaxOutputBytes = 8L * 1024L * 1024L,
                     ContinueOnError = true
                 });
             evidence.RenderAttemptedPages = renders.Count;

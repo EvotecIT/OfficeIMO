@@ -264,7 +264,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
             try {
                 var options = new OfficeImageExportOptions {
                     Scale = 2D,
-                    MaximumRasterPixels = MaximumStaticVisualRasterPixels,
+                    MaxRasterPixels = MaximumStaticVisualRasterPixels,
                     RasterOverflowBehavior = OfficeRasterOverflowBehavior.ReduceScale
                 };
                 OfficeRasterExportPlan plan = OfficeRasterExportPlanner.Resolve(

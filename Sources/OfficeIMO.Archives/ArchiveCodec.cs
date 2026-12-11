@@ -16,7 +16,7 @@ public static class ArchiveCodec {
     /// <param name="source">The bytes to compress.</param>
     /// <param name="destination">Receives the compressed stream.</param>
     /// <param name="method">GZip, BZip2, Xz, Lzip, Lz4, Zstandard or Brotli.</param>
-    /// <param name="options">Level, gzip header fields and progress.</param>
+    /// <param name="options">Level, gzip header fields, xz and Zstandard parts and progress.</param>
     /// <param name="cancellationToken">Cancels compression; the destination can then hold incomplete output.</param>
     /// <exception cref="NotSupportedException">The method cannot be written as a single stream.</exception>
     public static void Compress(Stream source, Stream destination, ArchiveCompression method, ArchiveCompressionOptions? options = null,
@@ -28,10 +28,10 @@ public static class ArchiveCodec {
         switch (method) {
             case ArchiveCompression.GZip: GZipArchive.Compress(input, destination, GZip(options), cancellationToken); break;
             case ArchiveCompression.BZip2: BZip2Archive.Compress(input, destination, level, cancellationToken); break;
-            case ArchiveCompression.Xz: XzArchive.Compress(input, destination, level, cancellationToken); break;
+            case ArchiveCompression.Xz: XzArchive.Compress(input, destination, level, cancellationToken, options.Parts); break;
             case ArchiveCompression.Lzip: LzipArchive.Compress(input, destination, level, cancellationToken); break;
             case ArchiveCompression.Lz4: Lz4Archive.Compress(input, destination, level, cancellationToken); break;
-            case ArchiveCompression.Zstandard: ZstandardArchive.Compress(input, destination, level, cancellationToken); break;
+            case ArchiveCompression.Zstandard: ZstandardArchive.Compress(input, destination, level, cancellationToken, options.Parts); break;
             case ArchiveCompression.Brotli: BrotliArchive.Compress(input, destination, level, cancellationToken); break;
             default: throw Unwritable(method);
         }
@@ -48,7 +48,8 @@ public static class ArchiveCodec {
         output.BeginBuffering();
         var progress = options.Progress == null ? null : new ArchiveProgressStream(Stream.Null, options.Progress, leaveOpen: true);
         var buffer = new byte[BufferSize];
-        using (Stream writer = CreateCompressionStream(output, method, options, leaveOpen: true)) {
+        Stream writer = CreateCompressionStream(output, method, options, leaveOpen: true);
+        try {
             int read;
             while ((read = await source.ReadAsync(buffer, 0, buffer.Length, cancellationToken).ConfigureAwait(false)) > 0) {
                 cancellationToken.ThrowIfCancellationRequested();
@@ -56,7 +57,13 @@ public static class ArchiveCodec {
                 progress?.Count(read);
                 await output.DrainAsync(cancellationToken).ConfigureAwait(false);
             }
+        } catch {
+            // Disposing normally would encode everything still buffered, up to whole parts, before the failure surfaces.
+            (writer as IAbortableWriteStream)?.Abort();
+            writer.Dispose();
+            throw;
         }
+        writer.Dispose();
         await output.DrainAsync(cancellationToken).ConfigureAwait(false);
         await destination.FlushAsync(cancellationToken).ConfigureAwait(false);
         progress?.ReportFinal();
@@ -77,10 +84,10 @@ public static class ArchiveCodec {
         return method switch {
             ArchiveCompression.GZip => GZipArchive.CreateWriter(destination, GZip(options), leaveOpen),
             ArchiveCompression.BZip2 => BZip2Archive.CreateWriter(destination, level, leaveOpen),
-            ArchiveCompression.Xz => XzArchive.CreateWriter(destination, level, leaveOpen),
+            ArchiveCompression.Xz => XzArchive.CreateWriter(destination, level, leaveOpen, options.Parts),
             ArchiveCompression.Lzip => LzipArchive.CreateWriter(destination, level, leaveOpen),
             ArchiveCompression.Lz4 => Lz4Archive.CreateWriter(destination, level, leaveOpen),
-            ArchiveCompression.Zstandard => ZstandardArchive.CreateWriter(destination, level, leaveOpen),
+            ArchiveCompression.Zstandard => ZstandardArchive.CreateWriter(destination, level, leaveOpen, options.Parts),
             ArchiveCompression.Brotli => BrotliArchive.CreateWriter(destination, level, leaveOpen),
             _ => throw Unwritable(method)
         };

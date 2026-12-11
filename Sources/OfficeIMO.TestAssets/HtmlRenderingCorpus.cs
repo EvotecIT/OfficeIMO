@@ -348,6 +348,6 @@ internal sealed class HtmlRenderingCorpusCase {
         Scale = 0.5D,
         BackgroundColor = OfficeColor.White,
         UrlPolicy = HtmlUrlPolicy.CreateWebOnlyProfile(),
-        FidelityPolicy = FailOnLoss ? HtmlRenderFidelityPolicy.FailOnLoss : HtmlRenderFidelityPolicy.AllowDiagnosedLoss
+        LossPolicy = FailOnLoss ? OfficeLossPolicy.Fail : OfficeLossPolicy.Report
     };
 }

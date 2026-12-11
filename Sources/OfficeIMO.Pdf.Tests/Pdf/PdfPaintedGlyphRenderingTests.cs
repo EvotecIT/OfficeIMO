@@ -429,10 +429,10 @@ public sealed class PdfPaintedGlyphRenderingTests {
         string pdfPath = Path.GetFullPath(Path.Combine(root, relativePdfPath));
         string referencePath = Path.Combine(root, "Pdf", "Fixtures", "ShapedText", "poppler-" + reference + ".png");
 
-        byte[] rendered = PdfDocument.Load(pdfPath).Render.Pages("1", new PdfPageRenderOptions {
+        byte[] rendered = PdfDocument.Load(pdfPath).Render.Pages(new PdfImageExportOptions { PageSelector = OfficePageSelector.Parse("1"),
             Format = global::OfficeIMO.Drawing.OfficeImageExportFormat.Png,
-            Scale = 2D,
-            MaxPages = 1
+            Scale = 1.5D,
+            MaxOutputs = 1
         })[0].Bytes!;
         OfficeRasterImage actual = VisualBaselineTestSupport.DecodePng(rendered, "OfficeIMO page raster is not a supported PNG file.");
         OfficeRasterImage expected = VisualBaselineTestSupport.DecodePng(File.ReadAllBytes(referencePath), "Poppler reference is not a supported PNG file.");

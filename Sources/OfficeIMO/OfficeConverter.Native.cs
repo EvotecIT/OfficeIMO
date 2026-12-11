@@ -79,15 +79,18 @@ public static partial class OfficeConverter {
         LoadOptions = WordInputOptions(settings), SaveOptions = settings.WordSave,
         CompatibilityMode = settings.CompatibilityMode, EmbedSourceWhenLossy = settings.EmbedSourceWhenLossy,
         LossPolicy = settings.FailOnLoss ? OfficeConversionLossPolicy.Block : OfficeConversionLossPolicy.Allow,
-        VisualFallbackRenderer = document => document.ToImages(OfficeImageExportFormat.Png, WordVisualFallbackOptions(settings))
+        VisualFallbackRenderer = document => document.ToImages(WordVisualFallbackOptions(settings))
     };
 
     // Fallback pages are drawn with the fonts and resource policy the caller set for Word PDF output.
-    private static WordImageExportOptions? WordVisualFallbackOptions(OfficeConversionOptions settings) {
-        if (settings.Word == null) return null;
+    // The image options own chart rendering, so it moves off the layout.
+    private static WordImageExportOptions WordVisualFallbackOptions(OfficeConversionOptions settings) {
+        if (settings.Word == null) return new WordImageExportOptions { Format = OfficeImageExportFormat.Png };
         WordPdfExportOptions layout = settings.Word.Clone();
         layout.FailOnLoss = false;
-        return new WordImageExportOptions { LayoutOptions = layout };
+        OfficeChartRenderOptions charts = layout.ChartRendering;
+        layout.ChartRendering = new OfficeChartRenderOptions();
+        return new WordImageExportOptions { Format = OfficeImageExportFormat.Png, LayoutOptions = layout, ChartRendering = charts };
     }
 
     private static ExcelDocumentConversionOptions ExcelNativeOptions(OfficeConversionOptions settings) => new() {

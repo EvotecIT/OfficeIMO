@@ -85,7 +85,7 @@ public static partial class OfficeOperationCapabilityCatalog {
             unsupported: new[] { OfficeOperationKind.Create },
             limitation: "Publisher 2002-and-later publications support managed recovery, documented source edits, and exact unchanged-source copies. Template-free native .pub output and earlier-generation lifecycle support remain unavailable; source-free Create builds a model for rendering only (see Publisher.Model).");
         AddNativeLifecycle(rows, "publisher-model", "OfficeIMO.Publisher", "Publisher.Model",
-            "PublisherDocument.Create / AddPage / AddTextFrame / AddImage / AddTable / ToSvg / ToImages",
+            "PublisherDocument.Create / AddPage / AddTextFrame / AddImage / AddTable / ToImages",
             "OfficeIMO.Publisher.Tests PublisherAuthoringTests, PublisherPageSizeCreationTests, PublisherPictureCreationTests, PublisherTableMergingTests and PublisherImageConversionTests source-free authoring and rendering contracts",
             Array.Empty<string>(), Array.Empty<OfficeOperationKind>(),
             limitedSupported: new[] { OfficeOperationKind.Create },

@@ -48,7 +48,7 @@ public static class XpsDocumentImageConversionExtensions {
         ArgumentNullException.ThrowIfNull(document);
         OfficeImageExportOptions snapshot = (options ?? new OfficeImageExportOptions()).CreateEffectiveImageExportOptions<OfficeImageExportOptions>();
         return OfficeImageExportAdapter.CreateOperation(document.Pages, snapshot, (page, number, effective, token) => {
-            return page.ToImage(effective.Format, effective, token).WithIdentity("Page " + number, "XPS");
+            return page.ToImage(effective, token).WithIdentity("Page " + number, "XPS");
         });
     }
 }

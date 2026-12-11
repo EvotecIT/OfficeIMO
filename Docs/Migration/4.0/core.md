@@ -68,6 +68,11 @@ The individual codecs, renderers and format helpers are internal; use the format
 
 `OfficeShape.SetStrokeDashArray(pattern, offset)` is `shape.StrokeDashArray(pattern, offset)`, and each settable shape property has a method: `OfficeShape.Rectangle(40, 20).StrokeColor(color).StrokeDashArray(new[] { 3D, 2D })`. `SetPixel`, `SetExifValue` and `SetModuleSource` keep their names.
 
-## `OfficeImageExportOptions.EnsureAccepted`
+## Core image, chart, math, ink and ICC options
 
-It validates a copy and leaves `Scale`, `RasterEncoding.Resolution` and `TextShapingLanguage` as set. The export still uses the resolved values; read the output's pixel size and DPI from the result's `Width`, `Height`, `DpiX` and `DpiY` instead of from the options object.
+- `ValidateImageExportOptions()` → `Validate()`; `EnsureAccepted` is internal, and the export applies it.
+- `OfficeChartImageExportOptions.Width` and `Height` are output pixels, not inches.
+- `OfficeMathRenderOptions.Dpi` → `Scale`; `UseFontMathMetrics` → `PreferFontMathMetrics`.
+- `OfficeInkRenderOptions.UsePressure` → `PressureSensitive`; `MinimumPressureFactor` → `MinPressureFactor`.
+- `OfficeIccRasterConversionOptions.Maximum...` → `Max...`; its `CancellationToken` property is now a `TryConvertToSrgb` argument.
+- `OfficeDrawing.ToRasterImage(options)` applies the raster overflow behaviour, render timeout and loss policy like `ToImage`.

@@ -142,7 +142,7 @@ Accept wildcard characters: False
 ```
 
 ### -Dpi
-Target image resolution in dots per inch; omitted values retain native options.
+Image resolution in dots per inch, the same as Scale times 96; omitted values retain native options.
 
 ```yaml
 Type: Double
@@ -286,7 +286,7 @@ Accept wildcard characters: False
 ```
 
 ### -Scale
-Image scale; omitted values retain native options.
+Image scale, where 1 is 96 DPI in every format; omitted values retain native options.
 
 ```yaml
 Type: Double

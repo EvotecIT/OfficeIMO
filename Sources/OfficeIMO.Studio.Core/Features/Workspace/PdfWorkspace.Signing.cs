@@ -13,9 +13,8 @@ internal sealed partial class PdfWorkspace {
             if (options.VisibleAppearance is not { } appearance) return null;
             var candidate = PdfDocument.Load(prepared, _readOptions);
             var page = candidate.InspectForViewing(cancellationToken: token).Pages[appearance.PageNumber - 1];
-            var rendered = candidate.Render.DisplayPage(appearance.PageNumber, new PdfPageDisplayOptions {
-                Scale = Math.Min(1D, 700D / Math.Max(page.Width, page.Height)), MaximumOutputBytes = 8 * 1024 * 1024
-            }, token);
+            var rendered = RenderPreviewPage(candidate, appearance.PageNumber,
+                Math.Min(1D, 700D / Math.Max(page.Width, page.Height)), token);
             if (!rendered.Succeeded || rendered.Bytes is null) throw new InvalidOperationException(string.Join(Environment.NewLine, rendered.Diagnostics));
             return rendered.Bytes;
         }, token);

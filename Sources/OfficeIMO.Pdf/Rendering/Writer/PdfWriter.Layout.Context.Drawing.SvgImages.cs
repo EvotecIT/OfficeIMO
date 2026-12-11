@@ -60,7 +60,7 @@ internal static partial class PdfWriter {
         private byte[] RasterizeSvgImageForPdf(OfficeDrawing vector, double targetWidth, double targetHeight) {
             double desiredScale = Math.Max(1D, Math.Max(targetWidth / vector.Width, targetHeight / vector.Height));
             OfficeRasterExportPlan plan = OfficeRasterExportPlanner.Resolve(vector.Width, vector.Height, OfficeImageExportFormat.Png,
-                new OfficeImageExportOptions { Scale = desiredScale, MaximumRasterPixels = 16_000_000L,
+                new OfficeImageExportOptions { Scale = desiredScale, MaxRasterPixels = 16_000_000L,
                     RasterOverflowBehavior = OfficeRasterOverflowBehavior.ReduceScale });
             return OfficeDrawingRasterRenderer.ToPng(vector, new OfficeDrawingRasterRenderOptions {
                 Scale = plan.Limit.Scale, Background = OfficeColor.Transparent,

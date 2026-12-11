@@ -128,19 +128,19 @@ using OfficeIMO.OneNote;
 using OneNoteSection section = OneNoteSection.Load("Planning.one");
 
 section.Pages[0].SaveAsImage("page-1.png", new OneNotePageRenderingOptions {
-    TargetDpi = 144,
+    Scale = 1.5,
     Format = OfficeImageExportFormat.Png
 });
 
 OneNoteNotebook notebook = OneNoteNotebookReader.Read(Path.Combine("Notebook", "Open Notebook.onetoc2"));
-notebook.SaveAsImages("Notebook pages", new OneNotePageBatchRenderingOptions {
-    TargetDpi = 144,
-    MaximumOutputWidth = 1600,
+notebook.SaveAsImages("Notebook pages", new OneNotePageRenderingOptions {
+    Scale = 1.5,
+    MaxOutputWidth = 1600,
     Format = OfficeImageExportFormat.Tiff
 });
 ```
 
-`MaximumRasterPixels` and `RasterOverflowBehavior` decide whether an oversized page is scaled down (with a diagnostic) or rejected with `OfficeImageExportLimitException`.
+`MaxRasterPixels` and `RasterOverflowBehavior` decide whether an oversized page is scaled down (with a diagnostic) or rejected with `OfficeImageExportLimitException`.
 
 ## Extract chunks for search
 

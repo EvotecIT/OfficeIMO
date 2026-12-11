@@ -14,16 +14,16 @@ public sealed class HtmlApiConsistencyTests {
     public void Html_PublicRasterExportHonorsEncodedByteLimitAndCancellation() {
         HtmlConversionDocument document = HtmlConversionDocument.Parse(
             "<main style='width:320px;height:180px;background:#369'>Bounded HTML raster export</main>");
-        var options = new HtmlRenderOptions { MaximumTotalEncodedBytes = 8L };
+        var options = new HtmlRenderOptions { MaxOutputBytes = 8L };
 
         OfficeImageExportBatchLimitException exception = Assert.Throws<OfficeImageExportBatchLimitException>(() =>
-            document.ToImage(OfficeImageExportFormat.Png, options));
+            document.ToImage(options.WithFormat(OfficeImageExportFormat.Png)));
 
-        Assert.Equal(nameof(OfficeImageExportOptions.MaximumTotalEncodedBytes), exception.LimitName);
+        Assert.Equal(nameof(OfficeImageExportOptions.MaxOutputBytes), exception.LimitName);
         var imageOptions1 = new HtmlRenderOptions();
         imageOptions1.Format = OfficeImageExportFormat.Png;
         Assert.Throws<OperationCanceledException>(() =>
-            document.ToImage(OfficeImageExportFormat.Png, imageOptions1, cancellationToken: new CancellationToken(canceled: true)));
+            document.ToImage(imageOptions1.WithFormat(OfficeImageExportFormat.Png), cancellationToken: new CancellationToken(canceled: true)));
     }
 
     [Fact]
@@ -35,8 +35,8 @@ public sealed class HtmlApiConsistencyTests {
         Assert.NotEmpty((document.ToPdf(options)).ToBytes());
         Assert.NotEmpty(document.ToImage(options).Bytes);
         Assert.StartsWith("<svg", document.ToSvg(options), StringComparison.Ordinal);
-        OfficeImageExportResult pngResult = document.ToImage(OfficeImageExportFormat.Png, options);
-        OfficeImageExportResult svgResult = document.ToImage(OfficeImageExportFormat.Svg, options);
+        OfficeImageExportResult pngResult = document.ToImage(options.WithFormat(OfficeImageExportFormat.Png));
+        OfficeImageExportResult svgResult = document.ToImage(options.WithFormat(OfficeImageExportFormat.Svg));
         Assert.Equal(OfficeImageExportFormat.Png, pngResult.Format);
         Assert.Equal(OfficeImageExportFormat.Svg, svgResult.Format);
         Assert.NotEmpty(pngResult.Bytes);
@@ -58,8 +58,8 @@ public sealed class HtmlApiConsistencyTests {
         Assert.NotEmpty((await pdfDocument.ToPdfAsync(options)).Value.ToBytes());
         Assert.NotEmpty((await pngDocument.ToImageAsync(options)).Bytes);
         Assert.StartsWith("<svg", (await svgDocument.ToSvgAsync(options)).Value, StringComparison.Ordinal);
-        Assert.Equal(OfficeImageExportFormat.Png, (await pngResultDocument.ToImageAsync(OfficeImageExportFormat.Png, options)).Format);
-        Assert.Equal(OfficeImageExportFormat.Svg, (await svgResultDocument.ToImageAsync(OfficeImageExportFormat.Svg, options)).Format);
+        Assert.Equal(OfficeImageExportFormat.Png, (await pngResultDocument.ToImageAsync(options.WithFormat(OfficeImageExportFormat.Png))).Format);
+        Assert.Equal(OfficeImageExportFormat.Svg, (await svgResultDocument.ToImageAsync(options.WithFormat(OfficeImageExportFormat.Svg))).Format);
     }
 
     [Fact]
@@ -71,14 +71,14 @@ public sealed class HtmlApiConsistencyTests {
             Margins = HtmlRenderMargins.All(0D)
         };
 
-        HtmlPdfExportOptions clone = options.ClonePdf();
+        HtmlPdfExportOptions clone = options.Clone();
         HtmlPdfExportOptions copied = new HtmlPdfExportOptions(options);
 
         Assert.Equal(HtmlRenderMode.Continuous, clone.Mode);
         Assert.Equal(HtmlRenderMode.Continuous, copied.Mode);
         Assert.Single(HtmlRenderTestDriver.Render(HtmlConversionDocument.Parse(html), options).Pages);
-        Assert.Single(HtmlConversionDocument.Parse(html).ToImages(OfficeIMO.Drawing.OfficeImageExportFormat.Png, options));
-        Assert.Single(HtmlConversionDocument.Parse(html).ToImages(OfficeIMO.Drawing.OfficeImageExportFormat.Svg, options));
+        Assert.Single(HtmlConversionDocument.Parse(html).ToImages(options.WithFormat(OfficeIMO.Drawing.OfficeImageExportFormat.Png)));
+        Assert.Single(HtmlConversionDocument.Parse(html).ToImages(options.WithFormat(OfficeIMO.Drawing.OfficeImageExportFormat.Svg)));
         Assert.True(OfficeIMO.Pdf.PdfInspector.Inspect((OfficeIMO.Html.HtmlConversionDocument.Parse(html).ToPdf(options)).ToBytes()).PageCount > 1);
     }
 

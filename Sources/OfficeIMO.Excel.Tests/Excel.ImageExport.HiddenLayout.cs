@@ -36,9 +36,9 @@ namespace OfficeIMO.Tests {
 
             ExcelRange range = sheet.Range("A1:C3");
             ExcelRangeVisualInfo snapshot = range.CreateVisualSnapshot();
-            OfficeImageExportResult png = range.ToImage(OfficeImageExportFormat.Png, new ExcelImageExportOptions { ShowGridlines = false });
-            ExcelRangeVisualInfo includeHidden = range.CreateVisualSnapshot(new ExcelImageExportOptions { IncludeHidden = true });
-            OfficeImageExportResult includeHiddenPng = range.ToImage(OfficeImageExportFormat.Png, new ExcelImageExportOptions { IncludeHidden = true, ShowGridlines = false });
+            OfficeImageExportResult png = range.ToImage(new ExcelImageExportOptions { Format = OfficeImageExportFormat.Png, Gridlines = null });
+            ExcelRangeVisualInfo includeHidden = range.CreateVisualSnapshot(new ExcelImageExportOptions { HiddenContent = ExcelHiddenContent.RowsAndColumns });
+            OfficeImageExportResult includeHiddenPng = range.ToImage(new ExcelImageExportOptions { Format = OfficeImageExportFormat.Png, Gridlines = null , HiddenContent = ExcelHiddenContent.RowsAndColumns });
 
             Assert.Equal(new[] { 1, 3 }, snapshot.Columns.Select(column => column.Index).ToArray());
             Assert.Equal(new[] { 1, 3 }, snapshot.Rows.Select(row => row.Index).ToArray());
@@ -81,8 +81,8 @@ namespace OfficeIMO.Tests {
             sheet.RowHeight(2, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(18D)));
 
             ExcelRange range = sheet.Range("A1:A3");
-            ExcelRangeVisualInfo snapshot = range.CreateVisualSnapshot(new ExcelImageExportOptions { ShowGridlines = false });
-            ExcelRangeVisualInfo includeHidden = range.CreateVisualSnapshot(new ExcelImageExportOptions { IncludeHidden = true, ShowGridlines = false });
+            ExcelRangeVisualInfo snapshot = range.CreateVisualSnapshot(new ExcelImageExportOptions { Gridlines = null });
+            ExcelRangeVisualInfo includeHidden = range.CreateVisualSnapshot(new ExcelImageExportOptions { Gridlines = null , HiddenContent = ExcelHiddenContent.RowsAndColumns });
 
             ExcelVisualRow row = Assert.Single(snapshot.Rows);
             Assert.Equal(2, row.Index);
@@ -106,8 +106,8 @@ namespace OfficeIMO.Tests {
                 Name = "HiddenLogo"
             });
 
-            OfficeImageExportResult defaultResult = sheet.ToImage(OfficeImageExportFormat.Png, new ExcelImageExportOptions { ShowGridlines = false });
-            OfficeImageExportResult includeHiddenResult = sheet.ToImage(OfficeImageExportFormat.Png, new ExcelImageExportOptions { IncludeHidden = true, ShowGridlines = false });
+            OfficeImageExportResult defaultResult = sheet.ToImage(new ExcelImageExportOptions { Format = OfficeImageExportFormat.Png, Gridlines = null });
+            OfficeImageExportResult includeHiddenResult = sheet.ToImage(new ExcelImageExportOptions { Format = OfficeImageExportFormat.Png, Gridlines = null , HiddenContent = ExcelHiddenContent.RowsAndColumns });
 
             Assert.Equal("HiddenAnchor!A1:A1", defaultResult.Source);
             Assert.Equal("HiddenAnchor!A1:J1", includeHiddenResult.Source);
@@ -129,8 +129,8 @@ namespace OfficeIMO.Tests {
                 Name = "DefaultHiddenLogo"
             });
 
-            OfficeImageExportResult defaultResult = sheet.ToImage(OfficeImageExportFormat.Png, new ExcelImageExportOptions { ShowGridlines = false });
-            OfficeImageExportResult includeHiddenResult = sheet.ToImage(OfficeImageExportFormat.Png, new ExcelImageExportOptions { IncludeHidden = true, ShowGridlines = false });
+            OfficeImageExportResult defaultResult = sheet.ToImage(new ExcelImageExportOptions { Format = OfficeImageExportFormat.Png, Gridlines = null });
+            OfficeImageExportResult includeHiddenResult = sheet.ToImage(new ExcelImageExportOptions { Format = OfficeImageExportFormat.Png, Gridlines = null , HiddenContent = ExcelHiddenContent.RowsAndColumns });
 
             Assert.Equal("DefaultHiddenAnchor!A1:A1", defaultResult.Source);
             Assert.Equal("DefaultHiddenAnchor!A1:A10", includeHiddenResult.Source);
@@ -150,12 +150,12 @@ namespace OfficeIMO.Tests {
             hidden.Hidden(true);
             veryHidden.VeryHidden(true);
 
-            IReadOnlyList<OfficeImageExportResult> defaultResults = document.ToImages(OfficeImageExportFormat.Svg);
-            IReadOnlyList<OfficeImageExportResult> explicitResults = document.ToImages(OfficeImageExportFormat.Svg, new ExcelImageExportOptions {
-                SheetNames = new[] { "Hidden" }
+            IReadOnlyList<OfficeImageExportResult> defaultResults = document.ToImages(new ExcelImageExportOptions { Format = OfficeImageExportFormat.Svg });
+            IReadOnlyList<OfficeImageExportResult> explicitResults = document.ToImages(new ExcelImageExportOptions {
+                Format = OfficeImageExportFormat.Svg,
+                PageSelector = OfficePageSelector.Parse("Hidden")
             });
-            IReadOnlyList<OfficeImageExportResult> includeHiddenResults = document.ToImages(OfficeImageExportFormat.Svg, new ExcelImageExportOptions {
-                IncludeHiddenSheets = true
+            IReadOnlyList<OfficeImageExportResult> includeHiddenResults = document.ToImages(new ExcelImageExportOptions { Format = OfficeImageExportFormat.Svg, HiddenContent = ExcelHiddenContent.Sheets
             });
 
             Assert.Equal(new[] { "Visible" }, defaultResults.Select(result => result.Name).ToArray());
@@ -178,7 +178,7 @@ namespace OfficeIMO.Tests {
                 Name = "VisibleLogo"
             });
 
-            OfficeImageExportResult result = sheet.ToImage(OfficeImageExportFormat.Png, new ExcelImageExportOptions { ShowGridlines = false });
+            OfficeImageExportResult result = sheet.ToImage(new ExcelImageExportOptions { Format = OfficeImageExportFormat.Png, Gridlines = null });
 
             Assert.Equal("VisibleExtent!A1:C1", result.Source);
             Assert.True(result.Width > 100, $"Expected the visible canvas to extend beyond column A when hidden column B has no visible width. width={result.Width}");
@@ -200,7 +200,7 @@ namespace OfficeIMO.Tests {
                 Name = "OffsetLogo"
             });
 
-            OfficeImageExportResult result = sheet.ToImage(OfficeImageExportFormat.Png, new ExcelImageExportOptions { ShowGridlines = false });
+            OfficeImageExportResult result = sheet.ToImage(new ExcelImageExportOptions { Format = OfficeImageExportFormat.Png, Gridlines = null });
 
             Assert.Equal("OffsetImage!A1:C1", result.Source);
         }
@@ -215,10 +215,10 @@ namespace OfficeIMO.Tests {
             sheet.Cell(1, 1).Value("Only cell");
             sheet.AddImage("B2:C3", CreateSolidPng(2, 2, OfficeColor.SteelBlue), new ExcelImageOptions { ContentType = "image/png" });
             var options = new ExcelImageExportOptions {
-                ShowGridlines = false, DefaultColumnWidth = OfficeLength.Pixels(columnWidth), DefaultRowHeight = OfficeLength.Pixels(rowHeight)
+                Gridlines = null, DefaultColumnWidth = OfficeLength.Pixels(columnWidth), DefaultRowHeight = OfficeLength.Pixels(rowHeight)
             };
 
-            OfficeImageExportResult png = sheet.ToImage(OfficeImageExportFormat.Png, options);
+            OfficeImageExportResult png = sheet.ToImage(options.WithFormat(OfficeImageExportFormat.Png));
             ExcelRangeVisualInfo snapshot = sheet.CreateVisualSnapshot(options);
 
             Assert.Equal("GridImage!A1:C3", png.Source);
@@ -239,8 +239,8 @@ namespace OfficeIMO.Tests {
                 Name = "JpegOutside"
             });
 
-            OfficeImageExportResult png = sheet.ToImage(OfficeImageExportFormat.Png, new ExcelImageExportOptions { ShowGridlines = false });
-            ExcelRangeVisualInfo snapshot = sheet.CreateVisualSnapshot(new ExcelImageExportOptions { ShowGridlines = false });
+            OfficeImageExportResult png = sheet.ToImage(new ExcelImageExportOptions { Format = OfficeImageExportFormat.Png, Gridlines = null });
+            ExcelRangeVisualInfo snapshot = sheet.CreateVisualSnapshot(new ExcelImageExportOptions { Gridlines = null });
 
             Assert.Equal("unsupported-image!A1:H13", png.Source);
             Assert.Equal("A1:H13", snapshot.Range);
@@ -260,7 +260,7 @@ namespace OfficeIMO.Tests {
             sheet.Range("A1:B1").Merge();
             sheet.Range("A1:B1").ConditionalFormat().CellIs(ExcelConditionalFormattingOperator.GreaterThan, "10", fillColor: global::OfficeIMO.OfficeColor.Parse("C6EFCE"));
 
-            ExcelRangeVisualInfo snapshot = sheet.Range("B1:C1").CreateVisualSnapshot(new ExcelImageExportOptions { ShowGridlines = false });
+            ExcelRangeVisualInfo snapshot = sheet.Range("B1:C1").CreateVisualSnapshot(new ExcelImageExportOptions { Gridlines = null });
 
             ExcelVisualCell origin = Assert.Single(snapshot.Cells, cell => cell.Row == 1 && cell.Column == 1);
             Assert.Equal("FFC6EFCE", origin.Style.FillColorArgb);

@@ -6,12 +6,12 @@ schema: 2.0.0
 ---
 # New-OfficePdfImageOptions
 ## SYNOPSIS
-Creates discoverable thumbnail and rendering settings for Export-OfficeDocumentImage.
+Creates discoverable page rendering settings for Export-OfficeDocumentImage.
 
 ## SYNTAX
 ### Default (Default)
 ```powershell
-New-OfficePdfImageOptions [-ThumbnailMaxDimension <Int32>] [-MaximumOutputWidth <Int32>] [-MaximumOutputHeight <Int32>] [-MaximumRasterPixelCount <Int64>] [-RasterOverflowBehavior <OfficeRasterOverflowBehavior>] [-MaximumOutputCount <Int32>] [-MaximumTotalRasterPixelCount <Int64>] [-MaximumTotalEncodedBytes <Int64>] [-RenderTimeoutSeconds <Double>] [-MaximumDegreeOfParallelism <Int32>] [-TextShapingLanguage <string>] [<CommonParameters>]
+New-OfficePdfImageOptions [-Target <PdfImageTarget>] [-MaximumOutputWidth <Int32>] [-MaximumOutputHeight <Int32>] [-MaximumRasterPixelCount <Int64>] [-RasterOverflowBehavior <OfficeRasterOverflowBehavior>] [-MaximumOutputCount <Int32>] [-MaximumTotalRasterPixelCount <Int64>] [-MaximumTotalEncodedBytes <Int64>] [-RenderTimeoutSeconds <Double>] [-MaximumDegreeOfParallelism <Int32>] [-TextShapingLanguage <string>] [-LossPolicy <OfficeLossPolicy>] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -21,12 +21,36 @@ Pass the result to Export-OfficeDocumentImage or ConvertTo-OfficeDocumentImage -
 
 ### EXAMPLE 1
 ```powershell
-PS> $options = New-OfficePdfImageOptions -ThumbnailMaxDimension 320 -MaximumOutputWidth 640
+PS> $options = New-OfficePdfImageOptions -MaximumOutputWidth 320 -MaximumOutputHeight 320
 Export-OfficeDocumentImage -Path .\Report.pdf -OutputDirectory .\Thumbnails -Options $options
 ```
 
 
+### EXAMPLE 2
+```powershell
+PS> $options = New-OfficePdfImageOptions -Target Print
+Export-OfficeDocumentImage -Path .\Report.pdf -OutputDirectory .\Print -Options $options
+```
+
+Uses the print settings: 150 DPI, only annotations marked for printing, and the document's printing permission.
+
 ## PARAMETERS
+
+### -LossPolicy
+Report (default) returns content that cannot be drawn exactly as diagnostics; Fail rejects the export instead.
+
+```yaml
+Type: OfficeLossPolicy
+Parameter Sets: Default
+Aliases: None
+Possible values: Report, Fail
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
 
 ### -MaximumDegreeOfParallelism
 Maximum independent renders processed concurrently.
@@ -172,14 +196,14 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
-### -TextShapingLanguage
-BCP 47 language hint for text shaping.
+### -Target
+Display (default) renders pages for on-screen viewing; Print uses the print settings and checks the printing permission.
 
 ```yaml
-Type: String
+Type: PdfImageTarget
 Parameter Sets: Default
 Aliases: None
-Possible values:
+Possible values: Display, Print
 
 Required: False
 Position: named
@@ -188,11 +212,11 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
-### -ThumbnailMaxDimension
-Maximum thumbnail width or height.
+### -TextShapingLanguage
+BCP 47 language hint for text shaping.
 
 ```yaml
-Type: Int32
+Type: String
 Parameter Sets: Default
 Aliases: None
 Possible values:

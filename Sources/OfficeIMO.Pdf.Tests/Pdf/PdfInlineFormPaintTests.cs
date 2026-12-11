@@ -61,7 +61,7 @@ public sealed class PdfInlineFormPaintTests {
         }
 
         PdfPageRenderResult rendered = Assert.Single(PdfDocument.Load(bytes).Render.Pages(
-            options: new PdfPageRenderOptions { Dpi = 72 }));
+            options: new PdfImageExportOptions { Scale = 72 / 96D }));
         Assert.True(rendered.Succeeded, string.Join("\n", rendered.Diagnostics));
         Assert.DoesNotContain(rendered.Diagnostics, diagnostic =>
             diagnostic.IndexOf("font", StringComparison.OrdinalIgnoreCase) >= 0 &&
@@ -293,7 +293,7 @@ public sealed class PdfInlineFormPaintTests {
 
     private static (int Width, int Height, bool[] Ink) InkRaster(byte[] bytes) {
         PdfPageRenderResult rendered = Assert.Single(PdfDocument.Load(bytes).Render.Pages(
-            options: new PdfPageRenderOptions { Dpi = 144 }));
+            options: new PdfImageExportOptions { Scale = 144 / 96D }));
         Assert.True(rendered.Succeeded, string.Join("\n", rendered.Diagnostics));
         Assert.True(OfficeRasterImageDecoder.TryDecode(rendered.Bytes!, out OfficeRasterImage? image));
         OfficeRasterImage bitmap = image!;

@@ -116,8 +116,7 @@ internal static class WordReaderAdapter {
         if (options.IncludePageLocations && !lean) {
             cancellationToken.ThrowIfCancellationRequested();
             WordImageExportOptions layoutOptions = options.PageLocationOptions?.Clone() ?? new WordImageExportOptions();
-            layoutOptions.PageIndex = 0;
-            layoutOptions.PageCount = null;
+            layoutOptions.PageSelector = null;
             if (readerOptions.LayoutTimeout != Timeout.InfiniteTimeSpan &&
                 (layoutOptions.RenderTimeout == Timeout.InfiniteTimeSpan || readerOptions.LayoutTimeout < layoutOptions.RenderTimeout)) {
                 layoutOptions.RenderTimeout = readerOptions.LayoutTimeout;

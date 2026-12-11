@@ -18,11 +18,11 @@ public sealed partial class OfficeOutputWorkflowTests {
         string input = CreatePdf(scope.Path, "source.pdf", "Encoder effort");
         var encoding = new OfficeRasterEncodingOptions();
         encoding.Png.Effort = encoding.Webp.Effort = effort;
-        var expected = PdfReadDocument.Open(File.ReadAllBytes(input)).Pages[0].ToImage(format,
-            new PdfImageExportOptions { TargetDpi = 72, RasterEncoding = encoding.Clone() });
+        var expected = PdfReadDocument.Open(File.ReadAllBytes(input)).Pages[0].ToImage(
+            new PdfImageExportOptions { Format = format, Scale = 0.75D, RasterEncoding = encoding.Clone() });
         var request = new PdfPageImageExportRequest {
             InputPath = input, OutputDirectory = Path.Combine(scope.Path, "pages"), Format = format,
-            TargetDpi = 72, RasterEncoding = encoding
+            Scale = 0.75D, RasterEncoding = encoding
         };
         // Progress runs after validation. Later caller mutation cannot change a
         // captured operation's compression policy or make the request invalid.
@@ -116,7 +116,7 @@ public sealed partial class OfficeOutputWorkflowTests {
 
         Assert.Equal(OfficeWorkflowStatus.Failed, result.Status);
         Assert.Equal(OfficeWorkflowFailureKind.OperationFailed, result.FailureKind);
-        Assert.Contains(nameof(OfficeImageExportOptions.MaximumTotalEncodedBytes), result.Summary, StringComparison.Ordinal);
+        Assert.Contains(nameof(OfficeImageExportOptions.MaxOutputBytes), result.Summary, StringComparison.Ordinal);
         Assert.Equal(
             "execute",
             Assert.Single(result.Diagnostics, static item => item.Code == "PageImageExportFailed").Stage);
@@ -1722,7 +1722,7 @@ public sealed partial class OfficeOutputWorkflowTests {
 
     private static byte[] CreatePng(string text) => PdfDocument.Create(compose =>
             compose.Page(page => page.Content(content => content.Item(item => item.Paragraph(paragraph => paragraph.AddText(text))))))
-        .ToImages(OfficeImageExportFormat.Png)
+        .ToImages(new PdfImageExportOptions())
         .Single()
         .Bytes;
 

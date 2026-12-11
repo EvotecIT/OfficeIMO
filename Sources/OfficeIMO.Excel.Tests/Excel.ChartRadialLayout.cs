@@ -34,7 +34,7 @@ public sealed class ExcelChartRadialLayoutTests {
                 .RadialLayout(new OfficeChartRadialLayout(doughnutHolePercent: hole));
             byte[] pdf = document.ToPdf(new ExcelPdfExportOptions { IncludeSheetHeadings = false }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
             var pages = OfficeIMO.Pdf.PdfDocument.Load(new System.IO.MemoryStream(pdf)).Render.Pages(options:
-                new OfficeIMO.Pdf.PdfPageRenderOptions { Dpi = 72, MaxPages = 8, ContinueOnError = false });
+                new OfficeIMO.Pdf.PdfImageExportOptions { Scale = 72 / 96D, MaxOutputs = 8 });
             int count = 0;
             foreach (var page in pages) {
                 Assert.True(OfficePngReader.TryDecode(page.Bytes!, out OfficeRasterImage? raster));

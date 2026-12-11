@@ -34,7 +34,7 @@ public sealed class HtmlPdfFontCoverageTests {
     public void HtmlPdf_UncoveredUnicodeStillFailsWhenLossIsNotAllowed() {
         var request = HtmlRenderRequest.Create(HtmlRenderIntentProfile.PrintPaged, HtmlRenderEncoder.Pdf, new HtmlPdfExportOptions {
             ResourcePolicy = PdfCore.PdfResourcePolicy.CreatePortableDeterministic(),
-            FidelityPolicy = HtmlRenderFidelityPolicy.FailOnLoss
+            LossPolicy = OfficeLossPolicy.Fail
         });
 
         HtmlConversionException failure = Assert.Throws<HtmlConversionException>(() =>

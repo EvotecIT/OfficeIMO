@@ -15,15 +15,6 @@ public static class MhtmlImageConversionExtensions {
         CancellationToken cancellationToken = default) =>
         CreateOperation(document, imageOptions, conversionOptions).Export(cancellationToken);
 
-    /// <summary>Renders selected pages with an explicit encoding.</summary>
-    public static IReadOnlyList<OfficeImageExportResult> ToImages(this MhtmlDocument document, OfficeImageExportFormat format,
-        PdfImageExportOptions? imageOptions = null, HtmlPdfExportOptions? conversionOptions = null,
-        CancellationToken cancellationToken = default) {
-        PdfImageExportOptions options = imageOptions?.Clone() ?? new PdfImageExportOptions();
-        options.Format = format;
-        return document.ToImages(options, conversionOptions, cancellationToken);
-    }
-
     /// <summary>Streams selected pages without retaining earlier encoded payloads.</summary>
     public static void ToImages(this MhtmlDocument document, OfficeImageExportConsumer consumer,
         PdfImageExportOptions? imageOptions = null, HtmlPdfExportOptions? conversionOptions = null,
@@ -62,8 +53,12 @@ public static class MhtmlImageConversionExtensions {
         PdfImageExportOptions? imageOptions, HtmlPdfExportOptions? conversionOptions) {
         ArgumentNullException.ThrowIfNull(document);
         PdfImageExportOptions image = imageOptions?.Clone() ?? new PdfImageExportOptions();
-        HtmlPdfExportOptions conversion = conversionOptions?.ClonePdf() ?? new HtmlPdfExportOptions();
-        image.FailOnLoss |= conversion.FailOnLoss;
+        HtmlPdfExportOptions conversion = conversionOptions?.Clone() ?? new HtmlPdfExportOptions();
+        // The image options' LossPolicy is the one loss switch for the whole call.
+        if (conversion.LossPolicy == OfficeLossPolicy.Fail) {
+            throw new ArgumentException("Image export reads loss handling from the image options' LossPolicy; leave LossPolicy at Report on the conversion options.",
+                nameof(conversionOptions));
+        }
         conversion.UseRenderingProfile(new OfficeRenderingProfile("mhtml-image", image.Fonts,
             image.TextShapingProvider, image.TextShapingLanguage, image.ImageCodec, image.Policy), OfficeRenderingProfileApplyMode.Overlay);
         return new OfficeImageExportBatchOperation<PdfImageExportOptions>(image, image.Format, image.FileConflict,

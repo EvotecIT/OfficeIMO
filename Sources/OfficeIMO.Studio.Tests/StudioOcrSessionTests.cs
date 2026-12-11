@@ -192,8 +192,8 @@ public sealed class StudioOcrSessionTests {
             byte[] visualSource = PdfDocument.Create(document => document.Page(page => page.Size(global::OfficeIMO.OfficeLength.Points(360), global::OfficeIMO.OfficeLength.Points(480)).Canvas(canvas =>
                 canvas.Text([new PdfTextRun("Invoice 4827")], global::OfficeIMO.OfficeLength.Points(30), global::OfficeIMO.OfficeLength.Points(60), global::OfficeIMO.OfficeLength.Points(280), global::OfficeIMO.OfficeLength.Points(30), fontSize: global::OfficeIMO.OfficeLength.Points(24))
                     .Text([new PdfTextRun("Reviewed searchable statement")], global::OfficeIMO.OfficeLength.Points(30), global::OfficeIMO.OfficeLength.Points(120), global::OfficeIMO.OfficeLength.Points(300), global::OfficeIMO.OfficeLength.Points(25), fontSize: global::OfficeIMO.OfficeLength.Points(16))))).ToBytes();
-            byte[] png = PdfDocument.Load(new System.IO.MemoryStream(visualSource)).Render.Pages(PdfPageSelection.From(1),
-                new PdfPageRenderOptions { Format = global::OfficeIMO.Drawing.OfficeImageExportFormat.Png, Dpi = 72 }).Single().Bytes!;
+            byte[] png = PdfDocument.Load(new System.IO.MemoryStream(visualSource)).Render.Pages(
+                new PdfImageExportOptions { Format = global::OfficeIMO.Drawing.OfficeImageExportFormat.Png, Scale = 0.75D, PageSelector = global::OfficeIMO.OfficePageSelector.Parse("1") }).Single().Bytes!;
             File.WriteAllBytes(image, png);
             byte[] originalPdf = PdfDocument.Create(document => document.Page(page => page.Size(global::OfficeIMO.OfficeLength.Points(360), global::OfficeIMO.OfficeLength.Points(480)))).ToBytes();
             File.WriteAllBytes(pdf, originalPdf);

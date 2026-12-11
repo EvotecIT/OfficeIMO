@@ -15,15 +15,14 @@ internal static partial class PdfOcr {
         PdfOcrMergeOptions options,
         CancellationToken cancellationToken) {
         int concurrency = engine.Capabilities.SupportsConcurrentRequests ? options.MaxConcurrentPages : 1;
-        var renderOptions = new PdfPageRenderOptions {
+        var renderOptions = new PdfImageExportOptions {
             Format = global::OfficeIMO.Drawing.OfficeImageExportFormat.Png,
-            Dpi = options.Dpi,
+            Scale = options.Dpi / 96D,
             ImageCodec = options.ImageCodec,
-            MaxPixelsPerPage = options.MaxPixelsPerPage,
+            MaxRasterPixels = options.MaxPixelsPerPage, RasterOverflowBehavior = global::OfficeIMO.Drawing.OfficeRasterOverflowBehavior.Throw,
             MaxOutputBytesPerPage = options.MaxRenderedBytesPerPage,
             MaxDiagnosticsPerPage = options.MaxDiagnosticsPerPage,
-            MaxDiagnosticCharactersPerPage = options.MaxDiagnosticCharactersPerPage,
-            ContinueOnError = false
+            MaxDiagnosticCharactersPerPage = options.MaxDiagnosticCharactersPerPage
         };
         renderOptions.Validate();
         var results = new PdfOcrPageMergeResult[selectedPages.Length];
@@ -120,9 +119,9 @@ internal static partial class PdfOcr {
     }
 
     private static PdfPageRenderResult RenderOcrPage(PdfReadDocument document, int pageNumber,
-        PdfPageRenderOptions options, CancellationToken cancellationToken) {
+        PdfImageExportOptions options, CancellationToken cancellationToken) {
         try {
-            return PdfPageImageRenderer.RenderPage(document, pageNumber, options, cancellationToken);
+            return PdfImageExportEngine.RenderPage(document, pageNumber, options, cancellationToken);
         } catch (PdfReadLimitException exception) when (exception.Kind == PdfReadLimitKind.RenderDiagnostics) {
             throw PdfReadLimitException.Create(PdfReadLimitKind.OcrArtifacts, exception.Limit, exception.Actual);
         }

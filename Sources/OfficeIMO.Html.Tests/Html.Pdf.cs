@@ -818,7 +818,7 @@ public sealed class HtmlPdfTests {
 
         Assert.Empty(PdfCore.PdfInspector.Inspect(pdf).FormFields);
         Assert.Contains("Static Ada", PdfCore.PdfDocument.Load(new System.IO.MemoryStream(pdf)).ExtractText(), StringComparison.Ordinal);
-        Assert.False(options.ClonePdf().InteractiveFormControls);
+        Assert.False(options.Clone().InteractiveFormControls);
     }
 
     [Fact]

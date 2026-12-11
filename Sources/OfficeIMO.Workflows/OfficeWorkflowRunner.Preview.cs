@@ -39,9 +39,10 @@ public sealed partial class OfficeWorkflowRunner {
         PdfDocument document = PdfDocument.Load(pdfBytes);
         int pageCount = document.Inspect(null, cancellationToken).PageCount;
         if (pageCount == 0) throw new InvalidOperationException("The document contains no pages to preview.");
-        var pages = document.Render.Pages(PdfPageSelection.Parse("1-" + Math.Min(3, pageCount)), new PdfPageRenderOptions {
-            Dpi = 96, MaxPages = 3, MaxPixelsPerPage = 8_000_000,
-            MaxOutputBytesPerPage = 16L * 1024 * 1024, MaxTotalOutputBytes = 32L * 1024 * 1024,
+        var pages = document.Render.Pages(new PdfImageExportOptions {
+            PageSelector = OfficePageSelector.Parse("1-" + Math.Min(3, pageCount).ToString(System.Globalization.CultureInfo.InvariantCulture)),
+            MaxOutputs = 3, MaxRasterPixels = 8_000_000,
+            MaxOutputBytesPerPage = 16L * 1024 * 1024, MaxOutputBytes = 32L * 1024 * 1024,
             ContinueOnError = false
         }, cancellationToken);
         foreach (PdfPageRenderResult page in pages)

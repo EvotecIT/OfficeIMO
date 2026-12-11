@@ -12,6 +12,7 @@ internal static partial class OneNotePageRenderer {
         ArgumentNullException.ThrowIfNull(page);
         OneNotePageRenderingOptions effective = options?.Clone() ?? new OneNotePageRenderingOptions();
         effective.Validate();
+        effective.Math = effective.CreateMathOptions();
         var diagnostics = new List<OfficeImageExportDiagnostic>();
         var imageCache = new Dictionary<OneNoteImage, ImageRenderData>();
         (double width, double height) = ResolveCanvasSize(page, effective, imageCache);
@@ -34,7 +35,7 @@ internal static partial class OneNotePageRenderer {
         double bodyWidth = Math.Max(1D, width - marginLeft - marginRight);
         double flowY = marginTop;
         double pendingFlowSpace = 0D;
-        if (effective.IncludeTitle && !string.IsNullOrWhiteSpace(page.Title)) {
+        if (effective.Includes(OneNotePageContent.Title) && !string.IsNullOrWhiteSpace(page.Title)) {
             double titleHeight = Math.Min(42D, Math.Max(22D, height - flowY));
             var titleFont = new OfficeFontInfo(effective.DefaultFont.FamilyName, 17D, OfficeFontStyle.Bold);
             string titleText = OneNoteTextNormalizer.Normalize(page.Title);
@@ -126,7 +127,7 @@ internal static partial class OneNotePageRenderer {
         double bottom = 0D;
         double flow = marginTop;
         double pendingSpace = 0D;
-        if (options.IncludeTitle && !string.IsNullOrWhiteSpace(page.Title)) flow += 54D;
+        if (options.Includes(OneNotePageContent.Title) && !string.IsNullOrWhiteSpace(page.Title)) flow += 54D;
         foreach (OneNoteOutline outline in page.Outlines) {
             double x = outline.Layout?.X.HasValue == true ? outline.Layout.X.Value * PointsPerHalfInch : marginLeft;
             double y = outline.Layout?.Y.HasValue == true ? outline.Layout.Y.Value * PointsPerHalfInch : flow + pendingSpace;
@@ -170,7 +171,7 @@ internal static partial class OneNotePageRenderer {
         OneNotePageRenderingOptions options) {
         if (element is OneNoteImage image) {
             double? requested = image.Layout?.Width ?? image.WidthHalfInches;
-            return ResolveBoundedImageDimension(requested, fallback, options.MaximumImageDimensionPoints);
+            return ResolveBoundedImageDimension(requested, fallback, options.MaxImageDimensionPoints);
         }
         if (element.Layout?.Width.HasValue == true) return Math.Max(1D, element.Layout.Width.Value * PointsPerHalfInch);
         if (element is OneNoteInk ink) {

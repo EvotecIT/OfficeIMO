@@ -64,10 +64,11 @@ public static partial class ExcelHtmlConverterExtensions {
         body.Append('>');
         body.Append("<h1>").Append(OfficeHtmlText.Escape(GetWorkbookTitle(workbook, options, "Excel Visual Review"))).Append("</h1>");
         ExcelImageExportOptions visualOptions = ResolveWorkbookVisualOptions(options.VisualOptions);
+        visualOptions.Format = OfficeImageExportFormat.Svg;
         Dictionary<string, ExcelSheet> sheetsByName = workbook.Sheets.ToDictionary(sheet => sheet.Name, StringComparer.OrdinalIgnoreCase);
         var reportedTableSheets = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         int svgIndex = 0;
-        foreach (OfficeImageExportResult result in workbook.ToImages(OfficeImageExportFormat.Svg, visualOptions)) {
+        foreach (OfficeImageExportResult result in workbook.ToImages(visualOptions)) {
             AppendSvgResult(body, result, CreateSvgNamespacePrefix(result, ++svgIndex), diagnostics);
             string? resultName = result.Name;
             if (!string.IsNullOrWhiteSpace(resultName) && sheetsByName.TryGetValue(resultName!, out ExcelSheet? sheet)) {
@@ -87,7 +88,10 @@ public static partial class ExcelHtmlConverterExtensions {
         OfficeHtmlSemanticEnvelope.AppendRootAttributes(body, "excel", options.Profile.ToString());
         body.Append('>');
         body.Append("<h1>").Append(OfficeHtmlText.Escape(GetTitle(options, sheet.Name))).Append("</h1>");
-        AppendSvgResult(body, sheet.ToImage(OfficeImageExportFormat.Svg, ResolveWorkbookVisualOptions(options.VisualOptions).Clone()), "officeimo-sheet-svg-1-", diagnostics);
+        ExcelImageExportOptions visualOptions = ResolveWorkbookVisualOptions(options.VisualOptions);
+        visualOptions.Format = OfficeImageExportFormat.Svg;
+        visualOptions.PageSelector = null;
+        AppendSvgResult(body, sheet.ToImage(visualOptions), "officeimo-sheet-svg-1-", diagnostics);
         AppendVisualCommentInventory(body, sheet.GetComments());
         if (options.IncludePivotInventory) AppendPivotInventory(body, sheet.GetPivotTables(), diagnostics);
         body.Append("</main>");
@@ -857,14 +861,15 @@ public static partial class ExcelHtmlConverterExtensions {
         });
     }
 
+    /// <summary>A copy of the caller's visual options, or the default with comment bodies drawn. The caller's instance is never changed.</summary>
     private static ExcelImageExportOptions ResolveWorkbookVisualOptions(ExcelImageExportOptions? workbookOptions) {
         if (workbookOptions == null) {
             return new ExcelImageExportOptions {
-                ShowCommentBodies = true
+                Content = ExcelImageExportContent.Default | ExcelImageExportContent.CommentBodies
             };
         }
 
-        return workbookOptions;
+        return workbookOptions.Clone();
     }
 
     private static string Wrap(string body, ExcelHtmlExportOptions options, string title) {

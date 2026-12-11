@@ -25,19 +25,23 @@ namespace OfficeIMO.Word.GoogleDocs {
         public GoogleDocsCommentMode Comments { get; set; } = GoogleDocsCommentMode.UnanchoredDriveComments;
         /// <summary>
         /// Bounded renderer settings used when unsupported Word content is rasterized into fallback pages.
-        /// The page range is always the complete document; output-count, pixel, byte, codec, and policy
+        /// The page range is always the complete document and the format is PNG; output-count, pixel, byte, codec, and policy
         /// settings are honored.
         /// </summary>
-        public WordImageExportOptions RasterFallbackImageOptions { get; set; } =
-            CreateRasterFallbackImageOptions();
+        public WordImageExportOptions RasterFallbackImageOptions {
+            get => _rasterFallbackImageOptions;
+            set => _rasterFallbackImageOptions = value ?? throw new ArgumentNullException(nameof(value));
+        }
+
+        private WordImageExportOptions _rasterFallbackImageOptions = CreateRasterFallbackImageOptions();
 
         private static WordImageExportOptions CreateRasterFallbackImageOptions() =>
             new WordImageExportOptions {
-                MaximumOutputCount = 100,
-                MaximumRasterPixels = 25_000_000,
-                MaximumTotalRasterPixels = 250_000_000,
-                MaximumTotalEncodedBytes = 128L * 1024 * 1024,
-                MaximumDegreeOfParallelism = 1,
+                MaxOutputs = 100,
+                MaxRasterPixels = 25_000_000,
+                MaxTotalRasterPixels = 250_000_000,
+                MaxOutputBytes = 128L * 1024 * 1024,
+                MaxDegreeOfParallelism = 1,
             };
     }
 

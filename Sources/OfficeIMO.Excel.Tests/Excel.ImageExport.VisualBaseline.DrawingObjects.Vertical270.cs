@@ -17,8 +17,8 @@ namespace OfficeIMO.Tests {
             ExcelRange range = fixture.Sheet.Range("A1:F8");
             ExcelImageExportOptions options = CreateBaselineOptions();
 
-            OfficeImageExportResult png = range.ToImage(OfficeImageExportFormat.Png, options);
-            OfficeImageExportResult svg = range.ToImage(OfficeImageExportFormat.Svg, options);
+            OfficeImageExportResult png = range.ToImage(options.WithFormat(OfficeImageExportFormat.Png));
+            OfficeImageExportResult svg = range.ToImage(options.WithFormat(OfficeImageExportFormat.Svg));
             string svgText = System.Text.Encoding.UTF8.GetString(svg.Bytes);
 
             Assert.DoesNotContain(png.Diagnostics, item => item.Code == ExcelImageExportDiagnosticCodes.DrawingShapeUnsupported);
@@ -47,8 +47,8 @@ namespace OfficeIMO.Tests {
                 using ExcelBaselineFixture fixture = CreateVertical270ShapeTextBaselineWorkbook();
                 ExcelRange range = fixture.Sheet.Range("A1:F8");
                 ExcelImageExportOptions options = CreateBaselineOptions();
-                AssertRasterBaseline(Vertical270ShapeTextBaselineName + ".png", range.ToImage(OfficeImageExportFormat.Png, options).Bytes);
-                AssertTextBaseline(Vertical270ShapeTextBaselineName + ".svg", System.Text.Encoding.UTF8.GetString(range.ToImage(OfficeImageExportFormat.Svg, options).Bytes));
+                AssertRasterBaseline(Vertical270ShapeTextBaselineName + ".png", range.ToImage(options.WithFormat(OfficeImageExportFormat.Png)).Bytes);
+                AssertTextBaseline(Vertical270ShapeTextBaselineName + ".svg", System.Text.Encoding.UTF8.GetString(range.ToImage(options.WithFormat(OfficeImageExportFormat.Svg)).Bytes));
             }
 
             Assert.True(File.Exists(pngPath), "Missing approved vertical270 shape-text PNG baseline: " + pngPath);

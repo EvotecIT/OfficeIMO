@@ -282,10 +282,11 @@ namespace OfficeIMO.Tests {
             sheet.AddManualRowPageBreak(2, save: false);
             sheet.AddManualColumnPageBreak(2, save: false);
             InvalidOperationException exception = Assert.Throws<InvalidOperationException>(() =>
-                sheet.ToImages(OfficeImageExportFormat.Svg, new ExcelImageExportOptions {
-                    Range = "A1:D4",
-                    SplitByManualPageBreaks = true,
-                    MaximumPageBreakImages = 3
+                sheet.ToImages(new ExcelImageExportOptions {
+                    Format = OfficeImageExportFormat.Svg,
+                    Scope = ExcelImageExportScope.Range, Range = "A1:D4",
+                    PageBreaks = ExcelImageExportPageBreaks.Manual,
+                    MaxPageBreakImages = 3
                 }));
             Assert.Contains("configured aggregate result limit", exception.Message, StringComparison.Ordinal);
         }
@@ -307,10 +308,11 @@ namespace OfficeIMO.Tests {
                 package.WorkbookPart!.WorksheetParts.Single().Worksheet.Append(rowBreaks));
             ExcelSheet sheet = document["Pages"];
             InvalidOperationException exception = Assert.Throws<InvalidOperationException>(() =>
-                sheet.ToImages(OfficeImageExportFormat.Svg, new ExcelImageExportOptions {
-                    Range = "A1:A1",
-                    SplitByManualPageBreaks = true,
-                    MaximumPageBreakImages = 1
+                sheet.ToImages(new ExcelImageExportOptions {
+                    Format = OfficeImageExportFormat.Svg,
+                    Scope = ExcelImageExportScope.Range, Range = "A1:A1",
+                    PageBreaks = ExcelImageExportPageBreaks.Manual,
+                    MaxPageBreakImages = 1
                 }));
             Assert.Contains("inspection budget", exception.Message, StringComparison.Ordinal);
         }

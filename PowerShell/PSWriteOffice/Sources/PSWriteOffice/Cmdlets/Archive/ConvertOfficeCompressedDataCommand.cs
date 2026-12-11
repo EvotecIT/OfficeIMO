@@ -12,6 +12,8 @@ namespace PSWriteOffice.Cmdlets.Archive;
 /// <example><summary>Compress text to gzip bytes and a file to Zstandard.</summary>
 /// <code>$bytes = ConvertTo-OfficeCompressedData -InputObject 'hello' -Method GZip
 /// ConvertTo-OfficeCompressedData -LiteralPath ./data.json -DestinationPath ./data.json.zst -Method Zstandard</code></example>
+/// <example><summary>Compress a large file to xz on eight threads, in 16 MB parts.</summary>
+/// <code>ConvertTo-OfficeCompressedData -LiteralPath ./dump.sql -DestinationPath ./dump.sql.xz -Method Xz -PartSize 16MB -ThrottleLimit 8</code></example>
 [Cmdlet(VerbsData.ConvertTo, "OfficeCompressedData", DefaultParameterSetName = "Data")]
 [OutputType(typeof(byte[]), ParameterSetName = new[] { "Data" })]
 [OutputType(typeof(FileInfo), ParameterSetName = new[] { "File" })]
@@ -42,6 +44,16 @@ public sealed class ConvertToOfficeCompressedDataCommand : OfficeCmdlet {
     [Parameter]
     public ArchiveCompressionLevel CompressionLevel { get; set; } = ArchiveCompressionLevel.Default;
 
+    /// <summary>For Xz and Zstandard: encodes the data in independent parts of this many bytes, from 64 KB to 1 GB, so -ThrottleLimit
+    /// threads can encode them at once. The output depends only on the input, the level and this size, never on
+    /// -ThrottleLimit. Without it the data is encoded as one part on one thread.</summary>
+    [Parameter, ValidateRange(64 * 1024, 1 << 30)]
+    public int PartSize { get; set; }
+
+    /// <summary>How many parts -PartSize gives are encoded at once. Defaults to 1. It never changes the output.</summary>
+    [Parameter, ValidateRange(1, int.MaxValue)]
+    public int ThrottleLimit { get; set; } = 1;
+
     /// <summary>The text encoding name for a string. Defaults to UTF-8 without a byte order mark.</summary>
     [Parameter(ParameterSetName = "Data")]
     public string? Encoding { get; set; }
@@ -49,7 +61,8 @@ public sealed class ConvertToOfficeCompressedDataCommand : OfficeCmdlet {
     /// <inheritdoc />
     protected override void ProcessRecord() {
         try {
-            var options = new ArchiveCompressionOptions { CompressionLevel = CompressionLevel };
+            var options = new ArchiveCompressionOptions { CompressionLevel = CompressionLevel, MaxDegreeOfParallelism = ThrottleLimit };
+            if (MyInvocation.BoundParameters.ContainsKey(nameof(PartSize))) options.PartSize = PartSize;
             if (ParameterSetName == "File") {
                 string source = OfficePath.ResolveInput(SessionState, LiteralPath, literal: true).Single();
                 options.FileName = Path.GetFileName(source);

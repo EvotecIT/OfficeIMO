@@ -47,7 +47,7 @@
     <Using Include="OfficeIMO.OpenXml.Internal" />
     <Using Include="OfficeIMO.Word.OpenXml" />
   </ItemGroup>
-  <ItemGroup><InternalsVisibleTo Include="OfficeIMO.OpenDocument.Odt.Pdf" /></ItemGroup>
+  <ItemGroup><InternalsVisibleTo Include="OfficeIMO.OpenDocument.Odt.Pdf" /><InternalsVisibleTo Include="OfficeIMO.Word.OpenDocument" /></ItemGroup>
   <ItemGroup><InternalsVisibleTo Include="OfficeIMO.Workflows" /><InternalsVisibleTo Include="PSWriteOffice" /></ItemGroup>
   <ItemGroup><InternalsVisibleTo Include="OfficeIMO.Workflows.IWork" /></ItemGroup>
   <ItemGroup><InternalsVisibleTo Include="OfficeIMO.Rtf.Tests" /></ItemGroup>

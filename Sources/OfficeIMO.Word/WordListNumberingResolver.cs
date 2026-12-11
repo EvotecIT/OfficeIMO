@@ -54,13 +54,17 @@ internal static class WordListNumberingResolver {
     }
 
     internal sealed class StyleCatalog {
-        internal StyleCatalog(WordDocument document, OfficeXmlNode numbering, bool memoizeResolutions = false) {
+        internal StyleCatalog(WordDocument document, OfficeXmlNode numbering, bool memoizeResolutions = false)
+            : this(WordPackageView.For(document).Main, numbering, memoizeResolutions) {
+        }
+
+        /// <summary>The paragraph styles and lists of a package's main part and the numbering root it uses.</summary>
+        internal StyleCatalog(WordPartView? main, OfficeXmlNode numbering, bool memoizeResolutions = false) {
             if (memoizeResolutions) {
                 NumberingByStyle = new Dictionary<string, StyleNumbering>(StringComparer.Ordinal);
                 LinkedStyleByStyle = new Dictionary<string, ResolvedNumbering?>(StringComparer.Ordinal);
                 LinkedLevelByStyle = new Dictionary<(int NumberId, string StyleId), int?>();
             }
-            WordPartView? main = WordPackageView.For(document).Main;
             AddParagraphStyles(main?.FirstPart(WordPackageView.StylesRelationshipType));
             AddParagraphStyles(main?.FirstPart(WordPackageView.StylesWithEffectsRelationshipType));
 
@@ -226,7 +230,15 @@ internal static class WordListNumberingResolver {
     /// whose <c>w:pStyle</c> names its style. A <c>numId</c> of 0 removes numbering.
     /// </summary>
     internal static bool TryResolve(OfficeXmlNode paragraph, WordDocument document, out ResolvedNumbering numbering, StyleCatalog? styleCatalog = null,
-        CancellationToken cancellationToken = default) {
+        CancellationToken cancellationToken = default) =>
+        TryResolve(paragraph, document, styleCatalog, out numbering, cancellationToken);
+
+    /// <summary>The list a paragraph belongs to under the styles and lists of <paramref name="styleCatalog"/>.</summary>
+    internal static bool TryResolve(OfficeXmlNode paragraph, StyleCatalog styleCatalog, out ResolvedNumbering numbering) =>
+        TryResolve(paragraph, null, styleCatalog, out numbering, default);
+
+    private static bool TryResolve(OfficeXmlNode paragraph, WordDocument? document, StyleCatalog? styleCatalog, out ResolvedNumbering numbering,
+        CancellationToken cancellationToken) {
         cancellationToken.ThrowIfCancellationRequested();
         numbering = default;
 
@@ -247,7 +259,7 @@ internal static class WordListNumberingResolver {
         }
 
         if (!numberId.HasValue || !level.HasValue) {
-            styleCatalog ??= GetCachedStyleCatalog(document);
+            styleCatalog ??= GetCachedStyleCatalog(document!);
             string? styleId = properties.Child(W, "pStyle").WVal();
             StyleNumbering inherited = ResolveStyleNumbering(styleCatalog, styleId, cancellationToken);
             numberId ??= inherited.NumberId;

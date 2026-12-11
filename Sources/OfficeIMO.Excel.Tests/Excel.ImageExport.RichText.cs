@@ -17,8 +17,8 @@ namespace OfficeIMO.Tests {
             ExcelRichTextRun run = Assert.Single(sheet.Cell(1, 1).GetRichText());
             ExcelRange range = sheet.Range("A1:A1");
             ExcelVisualTextRun visualRun = Assert.Single(range.CreateVisualSnapshot().Cells.Single().RichTextRuns);
-            string svg = Encoding.UTF8.GetString(range.ToImage(OfficeImageExportFormat.Svg,
-                new ExcelImageExportOptions { ShowGridlines = false }).Bytes);
+            string svg = Encoding.UTF8.GetString(range.ToImage(
+                new ExcelImageExportOptions { Format = OfficeImageExportFormat.Svg, Gridlines = null }).Bytes);
 
             Assert.True(sheet.Cell(1, 1).GetStyle().Bold);
             Assert.True(run.Bold);
@@ -44,8 +44,8 @@ namespace OfficeIMO.Tests {
                 .Superscript();
 
             ExcelRange range = sheet.Range("A1:A1");
-            OfficeImageExportResult svgResult = range.ToImage(OfficeImageExportFormat.Svg, new ExcelImageExportOptions { ShowGridlines = false });
-            OfficeImageExportResult pngResult = range.ToImage(OfficeImageExportFormat.Png, new ExcelImageExportOptions { ShowGridlines = false });
+            OfficeImageExportResult svgResult = range.ToImage(new ExcelImageExportOptions { Format = OfficeImageExportFormat.Svg, Gridlines = null });
+            OfficeImageExportResult pngResult = range.ToImage(new ExcelImageExportOptions { Format = OfficeImageExportFormat.Png, Gridlines = null });
             string svg = Encoding.UTF8.GetString(svgResult.Bytes);
 
             Assert.Contains("Styled plain cell", svg, StringComparison.Ordinal);
@@ -71,7 +71,7 @@ namespace OfficeIMO.Tests {
 
             ExcelRange range = sheet.Range("A1:A1");
             ExcelRangeVisualInfo snapshot = range.CreateVisualSnapshot();
-            OfficeImageExportResult svgResult = range.ToImage(OfficeImageExportFormat.Svg, new ExcelImageExportOptions { ShowGridlines = false });
+            OfficeImageExportResult svgResult = range.ToImage(new ExcelImageExportOptions { Format = OfficeImageExportFormat.Svg, Gridlines = null });
             string svg = Encoding.UTF8.GetString(svgResult.Bytes);
 
             Assert.Equal(3, snapshot.Cells[0].RichTextRuns.Count);
@@ -116,10 +116,10 @@ namespace OfficeIMO.Tests {
                 using ExcelDocument loaded = ExcelDocument.Load(filePath);
                 ExcelRange range = loaded.Sheets[0].Range("A1:A1");
                 ExcelRangeVisualInfo snapshot = range.CreateVisualSnapshot();
-                OfficeImageExportResult svgResult = range.ToImage(OfficeImageExportFormat.Svg,
-                    new ExcelImageExportOptions { ShowGridlines = false });
-                OfficeImageExportResult pngResult = range.ToImage(OfficeImageExportFormat.Png,
-                    new ExcelImageExportOptions { ShowGridlines = false });
+                OfficeImageExportResult svgResult = range.ToImage(
+                    new ExcelImageExportOptions { Format = OfficeImageExportFormat.Svg, Gridlines = null });
+                OfficeImageExportResult pngResult = range.ToImage(
+                    new ExcelImageExportOptions { Format = OfficeImageExportFormat.Png, Gridlines = null });
                 string svg = Encoding.UTF8.GetString(svgResult.Bytes);
 
                 ExcelVisualTextRun directOff = snapshot.Cells.Single().RichTextRuns[0];
@@ -162,7 +162,7 @@ namespace OfficeIMO.Tests {
                     Color = global::OfficeIMO.OfficeColor.Parse("0F766E")
                 });
 
-            OfficeImageExportResult png = sheet.Range("A1:A1").ToImage(OfficeImageExportFormat.Png, new ExcelImageExportOptions { ShowGridlines = false });
+            OfficeImageExportResult png = sheet.Range("A1:A1").ToImage(new ExcelImageExportOptions { Format = OfficeImageExportFormat.Png, Gridlines = null });
 
             OfficeImageExportDiagnostic diagnostic = Assert.Single(png.Diagnostics, item => item.Code == OfficeImageExportDiagnosticCodes.FontSubstituted);
             Assert.Equal(OfficeImageExportDiagnosticSeverity.Warning, diagnostic.Severity);
@@ -184,8 +184,8 @@ namespace OfficeIMO.Tests {
                     new ExcelRichTextRun("\ntext") { Italic = true, Color = global::OfficeIMO.OfficeColor.Parse("0563C1") });
 
             ExcelRange range = sheet.Range("A1:A1");
-            OfficeImageExportResult pngResult = range.ToImage(OfficeImageExportFormat.Png, new ExcelImageExportOptions { ShowGridlines = false });
-            OfficeImageExportResult svgResult = range.ToImage(OfficeImageExportFormat.Svg, new ExcelImageExportOptions { ShowGridlines = false });
+            OfficeImageExportResult pngResult = range.ToImage(new ExcelImageExportOptions { Format = OfficeImageExportFormat.Png, Gridlines = null });
+            OfficeImageExportResult svgResult = range.ToImage(new ExcelImageExportOptions { Format = OfficeImageExportFormat.Svg, Gridlines = null });
             string svg = Encoding.UTF8.GetString(svgResult.Bytes);
 
             Assert.DoesNotContain(pngResult.Diagnostics, diagnostic => diagnostic.Code == ExcelImageExportDiagnosticCodes.CellRichTextLayoutApproximation);
@@ -212,8 +212,8 @@ namespace OfficeIMO.Tests {
                     new ExcelRichTextRun(" text") { Italic = true, Color = global::OfficeIMO.OfficeColor.Parse("0563C1"), FontSize = global::OfficeIMO.OfficeLength.Points(18D) });
 
             ExcelRange range = sheet.Range("A1:A1");
-            OfficeImageExportResult pngResult = range.ToImage(OfficeImageExportFormat.Png, new ExcelImageExportOptions { ShowGridlines = false });
-            OfficeImageExportResult svgResult = range.ToImage(OfficeImageExportFormat.Svg, new ExcelImageExportOptions { ShowGridlines = false });
+            OfficeImageExportResult pngResult = range.ToImage(new ExcelImageExportOptions { Format = OfficeImageExportFormat.Png, Gridlines = null });
+            OfficeImageExportResult svgResult = range.ToImage(new ExcelImageExportOptions { Format = OfficeImageExportFormat.Svg, Gridlines = null });
             string svg = Encoding.UTF8.GetString(svgResult.Bytes);
 
             Assert.DoesNotContain(pngResult.Diagnostics, diagnostic => diagnostic.Code == ExcelImageExportDiagnosticCodes.CellRichTextLayoutApproximation);
@@ -238,9 +238,9 @@ namespace OfficeIMO.Tests {
                 new ExcelRichTextRun(" rich text SECRET-RICH-SUFFIX-MUST-NOT-LEAK") { Italic = true, Color = global::OfficeIMO.OfficeColor.Parse("2563EB"), FontSize = global::OfficeIMO.OfficeLength.Points(12D) });
 
             ExcelRange range = sheet.Range("A1:A1");
-            ExcelImageExportOptions options = new() { ShowGridlines = false };
-            OfficeImageExportResult pngResult = range.ToImage(OfficeImageExportFormat.Png, options);
-            OfficeImageExportResult svgResult = range.ToImage(OfficeImageExportFormat.Svg, options);
+            ExcelImageExportOptions options = new() { Gridlines = null };
+            OfficeImageExportResult pngResult = range.ToImage(options.WithFormat(OfficeImageExportFormat.Png));
+            OfficeImageExportResult svgResult = range.ToImage(options.WithFormat(OfficeImageExportFormat.Svg));
             string svg = Encoding.UTF8.GetString(svgResult.Bytes);
 
             Assert.Contains(pngResult.Diagnostics, diagnostic => diagnostic.Code == ExcelImageExportDiagnosticCodes.CellTextClipped && diagnostic.Source == "RichClip!A1");
@@ -267,10 +267,10 @@ namespace OfficeIMO.Tests {
             sheet.Cell(1, 3).Value("Stop");
 
             ExcelRange range = sheet.Range("A1:C1");
-            ExcelImageExportOptions options = new() { ShowGridlines = false };
+            ExcelImageExportOptions options = new() { Gridlines = null };
             ExcelRangeVisualInfo snapshot = range.CreateVisualSnapshot(options);
-            OfficeImageExportResult svgResult = range.ToImage(OfficeImageExportFormat.Svg, options);
-            OfficeImageExportResult pngResult = range.ToImage(OfficeImageExportFormat.Png, options);
+            OfficeImageExportResult svgResult = range.ToImage(options.WithFormat(OfficeImageExportFormat.Svg));
+            OfficeImageExportResult pngResult = range.ToImage(options.WithFormat(OfficeImageExportFormat.Png));
             string svg = Encoding.UTF8.GetString(svgResult.Bytes);
 
             ExcelVisualCell first = snapshot.Cells.Single(cell => cell.Column == 1);
@@ -300,8 +300,8 @@ namespace OfficeIMO.Tests {
                 .RichText(new ExcelRichTextRun("Tilt") { Bold = true, Color = global::OfficeIMO.OfficeColor.Parse("0F766E"), FontSize = global::OfficeIMO.OfficeLength.Points(14D) }, new ExcelRichTextRun(" rich") { Italic = true, Color = global::OfficeIMO.OfficeColor.Parse("7C3AED"), FontSize = global::OfficeIMO.OfficeLength.Points(13D) },new ExcelRichTextRun(" text") { Underline = true, Color = global::OfficeIMO.OfficeColor.Parse("2563EB"), FontSize = global::OfficeIMO.OfficeLength.Points(13D) });
 
             ExcelRange range = sheet.Range("A1:A1");
-            OfficeImageExportResult pngResult = range.ToImage(OfficeImageExportFormat.Png, new ExcelImageExportOptions { ShowGridlines = false });
-            OfficeImageExportResult svgResult = range.ToImage(OfficeImageExportFormat.Svg, new ExcelImageExportOptions { ShowGridlines = false });
+            OfficeImageExportResult pngResult = range.ToImage(new ExcelImageExportOptions { Format = OfficeImageExportFormat.Png, Gridlines = null });
+            OfficeImageExportResult svgResult = range.ToImage(new ExcelImageExportOptions { Format = OfficeImageExportFormat.Svg, Gridlines = null });
             string svg = Encoding.UTF8.GetString(svgResult.Bytes);
 
             Assert.DoesNotContain(pngResult.Diagnostics, diagnostic => diagnostic.Code == ExcelImageExportDiagnosticCodes.CellRichTextLayoutApproximation);
@@ -332,8 +332,8 @@ namespace OfficeIMO.Tests {
                 .RichText(new ExcelRichTextRun("S") { Bold = true, Color = global::OfficeIMO.OfficeColor.Parse("0F766E"), FontSize = global::OfficeIMO.OfficeLength.Points(12D) }, new ExcelRichTextRun("V") { Italic = true, Color = global::OfficeIMO.OfficeColor.Parse("7C3AED"), FontSize = global::OfficeIMO.OfficeLength.Points(12D) },new ExcelRichTextRun("G") { Underline = true, Color = global::OfficeIMO.OfficeColor.Parse("2563EB"), FontSize = global::OfficeIMO.OfficeLength.Points(12D) });
 
             ExcelRange range = sheet.Range("A1:A1");
-            OfficeImageExportResult pngResult = range.ToImage(OfficeImageExportFormat.Png, new ExcelImageExportOptions { ShowGridlines = false });
-            OfficeImageExportResult svgResult = range.ToImage(OfficeImageExportFormat.Svg, new ExcelImageExportOptions { ShowGridlines = false });
+            OfficeImageExportResult pngResult = range.ToImage(new ExcelImageExportOptions { Format = OfficeImageExportFormat.Png, Gridlines = null });
+            OfficeImageExportResult svgResult = range.ToImage(new ExcelImageExportOptions { Format = OfficeImageExportFormat.Svg, Gridlines = null });
             string svg = Encoding.UTF8.GetString(svgResult.Bytes);
 
             Assert.True(OfficePngReader.TryDecode(pngResult.Bytes, out OfficeRasterImage? rendered));

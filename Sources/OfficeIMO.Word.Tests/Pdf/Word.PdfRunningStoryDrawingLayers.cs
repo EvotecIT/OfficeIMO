@@ -83,7 +83,7 @@ public sealed class PdfRunningStoryDrawingLayersTests {
             bodyText = (header ? body.OrderByDescending(word => word.BoundingBox.Top) : body.OrderBy(word => word.BoundingBox.Bottom)).First().BoundingBox;
         }
         var pdf = PdfCore.PdfDocument.Load(new MemoryStream(bytes));
-        byte[] rendered = pdf.Render.Pages(PdfCore.PdfPageSelection.From(1), new PdfCore.PdfPageRenderOptions { Dpi = 72 })[0].Bytes!;
+        byte[] rendered = pdf.Render.Pages(new PdfCore.PdfImageExportOptions { Scale = 72 / 96D, PageSelector = PdfCore.PdfPageSelection.From(1).ToPageSelector() })[0].Bytes!;
         Assert.True(OfficePngReader.TryDecode(rendered, out var bitmap));
 
         Assert.Equal(!inFront, TextShowsThrough(bitmap!, anchorText));
@@ -184,7 +184,7 @@ public sealed class PdfRunningStoryDrawingLayersTests {
         Assert.DoesNotContain(evidence.Warnings, item => item.Code == "native-header-footer-shape-group-unsupported");
         byte[] bytes = evidence.Value.ToBytes(new PdfCore.PdfSaveOptions { AllowLoss = true });
         var pdf = PdfCore.PdfDocument.Load(new MemoryStream(bytes));
-        byte[] rendered = pdf.Render.Pages(PdfCore.PdfPageSelection.From(1), new PdfCore.PdfPageRenderOptions { Dpi = 72 })[0].Bytes!;
+        byte[] rendered = pdf.Render.Pages(new PdfCore.PdfImageExportOptions { Scale = 72 / 96D, PageSelector = PdfCore.PdfPageSelection.From(1).ToPageSelector() })[0].Bytes!;
         Assert.True(OfficePngReader.TryDecode(rendered, out var bitmap));
         byte[] pixels = bitmap!.GetPixels();
         int offset = (90 * bitmap.Width + 240) * 4;
@@ -205,7 +205,7 @@ public sealed class PdfRunningStoryDrawingLayersTests {
 
         byte[] bytes = document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false }).ToBytes(new PdfCore.PdfSaveOptions { AllowLoss = true });
         var pdf = PdfCore.PdfDocument.Load(new MemoryStream(bytes));
-        byte[] rendered = pdf.Render.Pages(PdfCore.PdfPageSelection.From(1), new PdfCore.PdfPageRenderOptions { Dpi = 72 })[0].Bytes!;
+        byte[] rendered = pdf.Render.Pages(new PdfCore.PdfImageExportOptions { Scale = 72 / 96D, PageSelector = PdfCore.PdfPageSelection.From(1).ToPageSelector() })[0].Bytes!;
         Assert.True(OfficePngReader.TryDecode(rendered, out var bitmap));
         byte[] pixels = bitmap!.GetPixels();
         int offset = (65 * bitmap.Width + 135) * 4;

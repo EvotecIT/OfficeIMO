@@ -56,7 +56,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         int maximumPasses = Math.Min(64, Math.Max(8, entries.Length + floatEntries.Length + 4));
         for (int pass = 0; pass < maximumPasses; pass++) {
             CheckCancellation();
-            body = BuildMultiColumnPlan(children, height, _options.MaxColumnCount, throwOnLimit: true, notes, floats, pageBands);
+            body = BuildMultiColumnPlan(children, height, _options.MaxColumns, throwOnLimit: true, notes, floats, pageBands);
             ColumnEdgeFloatPlan nextFloats = PlanColumnEdgeFloats(body, floatEntries, height, floats, notes, pageBands);
             ColumnNotePlan nextNotes = PlanColumnNotes(body, entries, width, height, notes, nextFloats, pageBands);
             if (nextNotes.EquivalentTo(notes) && nextFloats.EquivalentTo(floats)) {

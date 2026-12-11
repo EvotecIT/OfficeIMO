@@ -132,10 +132,10 @@ public static partial class PowerPointHtmlConverterExtensions {
             .Append(FormatNumber(height))
             .Append("pt;\">");
 
-        var snapshotOptions = new PptCore.PowerPointImageExportOptions {
-            IncludeHiddenShapes = options.IncludeHiddenShapes,
-            IncludeTables = options.IncludeTables
-        };
+        PptCore.PowerPointSlideImageContent content = PptCore.PowerPointSlideImageContent.Visible;
+        if (options.IncludeHiddenShapes) content |= PptCore.PowerPointSlideImageContent.HiddenShapes;
+        if (!options.IncludeTables) content &= ~PptCore.PowerPointSlideImageContent.Tables;
+        var snapshotOptions = new PptCore.PowerPointImageExportOptions { Content = content };
         if (options.Fonts != null) snapshotOptions.Fonts = options.Fonts;
         PptCore.PowerPointSlideVisualInfo snapshot = slide.CreateVisualSnapshot(snapshotOptions);
         IReadOnlyList<OfficeImageExportDiagnostic> slideDiagnostics = snapshot.Diagnostics;

@@ -391,7 +391,7 @@ public sealed partial class WordListMarkerSemanticsTests {
         AttachToList(cell, list.NumberId);
 
         var layout = new WordPdfExportOptions { IncludePageNumbers = false };
-        var options = new WordImageExportOptions { LayoutOptions = layout };
+        var options = new WordImageExportOptions { Format = OfficeImageExportFormat.Svg, LayoutOptions = layout };
         PdfReadPage pdfPage = Assert.Single(PdfReadDocument.Open(document.ToPdf(layout).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true })).Pages);
         WordDocumentVisualInfo snapshot = document.CreateVisualSnapshot(options);
         string text = string.Concat(snapshot.TextSpans.Select(span => span.Text));
@@ -401,8 +401,8 @@ public sealed partial class WordListMarkerSemanticsTests {
         Assert.Contains("*", text, StringComparison.Ordinal);
         Assert.Equal(pdfPage.GetTextSpans().Select(span => (span.Text, span.X, span.Y, span.Advance, span.FontSize)),
             snapshot.TextSpans.Select(span => (span.Text, span.X, span.Y, span.Advance, span.FontSize)));
-        Assert.Equal(pdfPage.ToImage(OfficeImageExportFormat.Svg).Bytes,
-            document.ToImage(OfficeImageExportFormat.Svg, options).Bytes);
+        Assert.Equal(pdfPage.ToImage(new PdfImageExportOptions { Format = OfficeImageExportFormat.Svg }).Bytes,
+            document.ToImage(options).Bytes);
     }
 
     [Fact]
@@ -469,7 +469,7 @@ public sealed partial class WordListMarkerSemanticsTests {
         Assert.Contains(snapshot.Diagnostics, diagnostic =>
             diagnostic.Code == "native-picture-bullet-text-fallback" &&
             diagnostic.LossKind == OfficeConversionLossKind.Approximation);
-        Assert.Contains(document.ToImage(OfficeImageExportFormat.Svg).Diagnostics, diagnostic =>
+        Assert.Contains(document.ToImage(new WordImageExportOptions { Format = OfficeImageExportFormat.Svg }).Diagnostics, diagnostic =>
             diagnostic.Code == "native-picture-bullet-text-fallback");
     }
 

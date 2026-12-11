@@ -58,6 +58,21 @@ internal sealed partial class ZstandardBlockEncoder {
 
     internal byte[] Payload => _payload;
 
+    /// <summary>Starts a run of blocks that depends on nothing before it in the frame: no history, no tables to repeat,
+    /// and no repeat offsets until this run's own matches set them, because the decoder's come from blocks this encoder
+    /// didn't see.</summary>
+    internal void StartIndependentPart() {
+        Array.Clear(_long, 0, _long.Length);
+        Array.Clear(_short, 0, _short.Length);
+        Array.Clear(_chain, 0, _chain.Length);
+        _end = 0;
+        _base = 1;
+        // No match distance reaches int.MaxValue, so these never match and are never coded as repeats.
+        _repeats = new RepeatOffsets(int.MaxValue, int.MaxValue, int.MaxValue);
+        _lastTree = null;
+        _lastLiterals = _lastOffsets = _lastMatches = null;
+    }
+
     /// <summary>
     /// Indexes the <paramref name="length"/> bytes the caller placed in <see cref="Input"/> and returns their compressed
     /// size, or zero when raw or RLE uses fewer bytes. The bytes stay where they are, so the caller can store them raw.

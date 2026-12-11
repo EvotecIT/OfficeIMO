@@ -19,7 +19,7 @@ internal static partial class OneNotePageRenderer {
 
         private double MeasureElementHeightCore(OneNoteElement element, double width) {
             if (element is OneNoteImage image) {
-                if (!_options.IncludeImages) return 0D;
+                if (!_options.Includes(OneNotePageContent.Images)) return 0D;
                 if (TryIdentifyImage(image, out OfficeImageInfo? info)) {
                     double renderWidth = ResolveImageWidth(image, info, width);
                     return Math.Max(1D, ResolveImageHeight(image, info, renderWidth));

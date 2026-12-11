@@ -1,3 +1,5 @@
+using OfficeIMO.Drawing;
+
 namespace OfficeIMO.Visio;
 
 /// <summary>Controls projection of a Visio document into the neutral OfficeIMO document model.</summary>
@@ -12,11 +14,16 @@ public sealed class VisioDocumentProjectionOptions {
     /// <summary>When true, includes a PNG preview asset for every projected page.</summary>
     public bool IncludePngPreviewAssets { get; set; }
 
-    /// <summary>SVG rendering options used when SVG previews are enabled.</summary>
-    public VisioSvgSaveOptions? SvgOptions { get; set; }
+    private VisioImageExportOptions _previewImageOptions = new VisioImageExportOptions();
 
-    /// <summary>PNG rendering options used when PNG previews are enabled.</summary>
-    public VisioPngSaveOptions? PngOptions { get; set; }
+    /// <summary>
+    /// Rendering settings for the preview assets. Each asset sets its own <see cref="OfficeImageExportOptions.Format"/>
+    /// and renders one page, so <see cref="OfficeImageExportOptions.PageSelector"/> must stay null.
+    /// </summary>
+    public VisioImageExportOptions PreviewImageOptions {
+        get => _previewImageOptions;
+        set => _previewImageOptions = value ?? throw new ArgumentNullException(nameof(value));
+    }
 
     internal VisioDocumentProjectionOptions Snapshot() {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(MaxTableRows);
@@ -24,8 +31,7 @@ public sealed class VisioDocumentProjectionOptions {
             MaxTableRows = MaxTableRows,
             IncludeSvgPreviewAssets = IncludeSvgPreviewAssets,
             IncludePngPreviewAssets = IncludePngPreviewAssets,
-            SvgOptions = SvgOptions,
-            PngOptions = PngOptions
+            PreviewImageOptions = PreviewImageOptions.Clone()
         };
     }
 }

@@ -294,6 +294,47 @@
         "OfficeInspectOptions.DocumentReader"
       ],
       "replacement": "These types were plumbing for the engines and are no longer public. Use the document, reader and converter APIs that call them instead.\n\n- `OfficeIMO.Core`: the `OfficeIMO.Spreadsheet` formula, number-format and cell-reference parsers (`SpreadsheetFormulaSyntaxTree`, `SpreadsheetCellReference`, `SpreadsheetRangeReference` and related types).\n- `OfficeIMO.Html`: the normalizer, media filter, source-set parser, resource planner, editable-layout projector, DOM limit tracker, `HtmlAccessibilitySemantics`, `HtmlDomElementFacts`, `HtmlCapabilityEvidenceIds`, `HtmlCapabilitySpecificationIds`, `HtmlRenderArchiveManifestJsonWriter`, and the capability gallery, market-scenario and support-matrix writers.\n- `OfficeIMO.Reader.Core`: `ReaderHierarchicalChunker`, `ReaderTableProfiler` and `ReaderHeuristicTokenCounter`. Use `DocumentReader` with `ReaderHierarchicalChunkingOptions`.\n- Google Workspace: `GoogleWorkspaceDiagnosticsDispatcher`.\n- `OfficeIMO.Markdown` and `OfficeIMO.MarkdownRenderer`: the IntelligenceX legacy-migration transforms and adapter, and `IntelligenceXVisualFenceSchemas`.\n- `OfficeIMO.Rtf`: `RtfSyntaxParser`, `RtfSyntaxWriter`, `RtfTokenizer` and the token types. Use `RtfSyntaxTree.Parse(...)` and `tree.ToRtf()` to parse and write; the syntax tree has no token list, so token-level access has no public replacement.\n- `OfficeIMO.Pdf`: `PdfPrintProductionColorEvidence` and `PdfPrintProductionStructureEvidence`, which no public member returned.\n- `OfficeIMO.Excel`: `ExcelCalculationCleanupPolicy`, which no public member took.\n- `OfficeIMO.Excel.Html`: `HtmlToExcelResult`, which no public member returned; `ToExcel(options, out OfficeConversionReport report)` reports the conversion. The capability gallery helpers `ExcelHtmlCapabilityGalleryExtensions` and `ExcelHtmlCapabilityGalleryOptions` go with it, as in Word.\n- Also the AsciiDoc attribute substitutors, `OutlookEntryIdCodec`, `OneNoteFileProbe` and `OneNotePageRenderer`."
+    },
+    {
+      "id": "image-scale-is-96-dpi",
+      "title": "`Scale = 1` is 96 DPI for every image export",
+      "action": "behavior",
+      "replacement": "Image `Scale = 1` now means 96 DPI in every format. Formats measured in points (PDF, Word, PowerPoint, OneNote, Publisher, HTML pages and others) used to render at 72 DPI by default, so default images are a third larger: a 400 pt page is 534 pixels wide instead of 400. Set `Scale = 0.75` for the old size. Project images default to 96 DPI instead of 300, and DjVu pages to 96 DPI instead of their native resolution. Raster density metadata follows the scale, so `Scale = 2` records 192 DPI.",
+      "example": {
+        "language": "csharp",
+        "before": "var images = pdf.ToImages(new PdfImageExportOptions());",
+        "after": "var images = pdf.ToImages(new PdfImageExportOptions { Scale = 0.75 });"
+      }
+    },
+    {
+      "id": "image-options-share-one-base",
+      "title": "Image options share one base",
+      "action": "change",
+      "old": [
+        "ToImage(format, options)",
+        "ToImages(format, options)",
+        "TargetDpi",
+        "FailOnLoss",
+        "MaximumOutputCount",
+        "MaximumTotalEncodedBytes",
+        "OfficeImageExportProgress",
+        "OfficeImageExportProgressStage"
+      ],
+      "new": [
+        "OfficeImageExportOptions.Format",
+        "OfficeImageExportOptions.PageSelector",
+        "OfficeImageExportOptions.Scale",
+        "OfficeOutputOptions.LossPolicy",
+        "OfficeImageExportOptions.MaxOutputs",
+        "OfficeOutputOptions.MaxOutputBytes",
+        "OfficeProgress"
+      ],
+      "replacement": "Every image export takes one options type per format, and all of them derive from `OfficeImageExportOptions`, which derives from `OfficeOutputOptions`. The shared members work the same way for every format:\n\n- `Format` replaces the format argument: `ToImage(format, options)` and `ToImages(format, ...)` overloads are removed.\n- `PageSelector` (an `OfficePageSelector`) replaces `PageIndex`, `PageCount`, `PageSelection`, `SheetNames`, `SlideNumbers` and `ChapterIndex`/`ChapterCount`. It takes page numbers, ranges and part names such as worksheet, Visio page, slide or OneNote page titles: `\"1-3,5\"`, `\"Summary,Data\"`, `\"all,!Archive\"`. Quote a name that starts like a page term: `\"\\\"Last Quarter\\\"\"`.\n- `TargetDpi` and `Dpi` become `Scale = dpi / 96`.\n- `FailOnLoss = true` becomes `LossPolicy = OfficeLossPolicy.Fail`, which throws `OfficeConversionException` instead of `OfficeImageExportPolicyException`.\n- Limits are named `Max...`: `MaxOutputWidth`, `MaxOutputHeight`, `MaxRasterPixels`, `MaxTotalRasterPixels`, `MaxOutputs` (was `MaximumOutputCount`), `MaxOutputBytes` (was `MaximumTotalEncodedBytes`), `MaxDegreeOfParallelism`, and the matching `DefaultMax...` constants.\n- Progress is `IProgress<OfficeProgress>`; `OfficeImageExportProgress` and its stage enum are removed.\n- An export validates a copy of the options when it starts, so setters only store values and changing the options during an export has no effect.\n- Image exports replace an existing file by default (`FileConflict = Replace`). Options a format cannot honour, such as `Culture` on image exports, are rejected instead of ignored.",
+      "example": {
+        "language": "csharp",
+        "before": "var images = document.ToImages(OfficeImageExportFormat.Png, new WordImageExportOptions { PageIndex = 1, PageCount = 2, TargetDpi = 144 });",
+        "after": "var images = document.ToImages(new WordImageExportOptions { Format = OfficeImageExportFormat.Png, PageSelector = OfficePageSelector.Parse(\"2-3\"), Scale = 1.5 });"
+      }
     }
   ]
 }

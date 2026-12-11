@@ -41,7 +41,7 @@ public class VisioDiagramPageBackgroundTests {
             Assert.NotEqual(expectedPageColor, caption.TextStyle.Color);
             Assert.Equal(OfficeColor.White, theme.Primary.TextStyle!.Color);
             XNamespace ns = "http://www.w3.org/2000/svg";
-            var svg = XDocument.Parse(page.ToSvg());
+            var svg = XDocument.Parse(page.ToSvgText());
             var text = svg.Descendants(ns + "text").Single(element => element.Value == "Service host");
             Assert.Equal(expectedCaptionColor!.Value.ToString(), (string?)text.Attribute("fill"), ignoreCase: true);
         } finally { if (File.Exists(path)) File.Delete(path); }

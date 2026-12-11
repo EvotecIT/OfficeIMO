@@ -53,7 +53,7 @@ public partial class PdfPageImageRendererTests {
         byte[] invalid = BuildSingleStreamPdfWithBinaryImageXObject(new byte[] { 0 },
             colorSpace: "/DeviceGray", bitsPerComponent: 1, imageWidth: 8,
             imageFilterEntry: "/Filter /CCITTFaxDecode /DecodeParms << /K -1 /Columns 8 /Rows 1 /EndOfBlock false >>");
-        PdfPageRenderResult failed = Assert.Single(PdfPageImageRenderer.RenderPages(invalid));
+        PdfPageRenderResult failed = Assert.Single(PdfPageImageRenderer.RenderPages(invalid, new PdfImageExportOptions { ContinueOnError = true }));
         Assert.False(failed.Succeeded);
         await Assert.ThrowsAsync<NotSupportedException>(() => PdfDocument.Load(invalid).ReadWithOcrAsync(engine));
         Assert.Equal(1, calls);

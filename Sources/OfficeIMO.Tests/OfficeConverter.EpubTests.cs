@@ -69,7 +69,7 @@ public sealed class OfficeConverterEpubTests {
         using var source = new MemoryStream(book.Write().Bytes);
         using var output = new MemoryStream();
         OfficeConversionReport report = OfficeConverter.Convert(source, OfficeDocumentFormat.Epub, output, OfficeDocumentFormat.Pdf,
-            new OfficeConversionOptions { Html = new HtmlPdfExportOptions { FidelityPolicy = HtmlRenderFidelityPolicy.FailOnLoss } });
+            new OfficeConversionOptions { Html = new HtmlPdfExportOptions { LossPolicy = OfficeLossPolicy.Fail } });
         using var pdf = PdfDocument.Load(output.ToArray(), new PdfLoadOptions { IncludeArtifactText = true });
 
         Assert.Equal(2, report.ItemsWritten);

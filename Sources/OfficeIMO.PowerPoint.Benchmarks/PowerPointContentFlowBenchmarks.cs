@@ -60,8 +60,8 @@ public class PowerPointContentFlowBenchmarks {
         using PowerPointDocument presentation = PowerPointDocument.Load(new MemoryStream(_mixed, writable: false));
         long bytes = 0;
         foreach (PowerPointSlide slide in presentation.Slides) {
-            bytes += slide.ToImage(OfficeImageExportFormat.Png).EncodedLength;
-            bytes += slide.ToImage(OfficeImageExportFormat.Svg).EncodedLength;
+            bytes += slide.ToImage().EncodedLength;
+            bytes += slide.ToImage(new PowerPointImageExportOptions { Format = OfficeImageExportFormat.Svg }).EncodedLength;
         }
         return bytes;
     }

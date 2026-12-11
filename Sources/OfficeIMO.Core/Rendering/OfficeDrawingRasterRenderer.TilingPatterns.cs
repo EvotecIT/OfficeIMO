@@ -47,7 +47,7 @@ internal static partial class OfficeDrawingRasterRenderer {
             OfficeImageExportFormat.Png,
             new OfficeImageExportOptions {
                 Scale = 1D,
-                MaximumRasterPixels = maximumRasterPixels,
+                MaxRasterPixels = maximumRasterPixels,
                 RasterOverflowBehavior = OfficeRasterOverflowBehavior.Throw
             });
         if (TryRenderSourceImageTiles(canvas, pattern, transforms, scale, imageCodec, maximumRasterPixels, cancellationToken)) return;

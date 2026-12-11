@@ -9,14 +9,30 @@ public static partial class WordImageExportExtensions {
     public static IReadOnlyList<OfficeImageExportResult> ToImages(this WordDocument document, WordImageExportOptions? options = null,
         CancellationToken cancellationToken = default) {
         WordImageExportOptions resolved = NormalizeImageExportOptions(options);
-        return CreateImageExportBatchOperation(document, resolved, resolved.Format).Export(cancellationToken);
+        return CreateImageExportBatchOperation(document, resolved).Export(cancellationToken);
     }
 
     /// <summary>Renders a batch asynchronously using the same options and evidence contract.</summary>
     public static Task<IReadOnlyList<OfficeImageExportResult>> ToImagesAsync(this WordDocument document, WordImageExportOptions? options = null,
         CancellationToken cancellationToken = default) {
         WordImageExportOptions resolved = NormalizeImageExportOptions(options);
-        return CreateImageExportBatchOperation(document, resolved, resolved.Format).ExportAsync(cancellationToken);
+        return CreateImageExportBatchOperation(document, resolved).ExportAsync(cancellationToken);
+    }
+
+    /// <summary>Streams the selected page images to <paramref name="consumer"/> in page order without retaining earlier payloads.</summary>
+    public static void ToImages(this WordDocument document, OfficeImageExportConsumer consumer, WordImageExportOptions? options = null,
+        CancellationToken cancellationToken = default) {
+        ArgumentNullException.ThrowIfNull(consumer);
+        WordImageExportOptions resolved = NormalizeImageExportOptions(options);
+        CreateImageExportBatchOperation(document, resolved).ExportEach(consumer, cancellationToken);
+    }
+
+    /// <summary>Asynchronously delivers the selected page images to <paramref name="consumer"/> in page order.</summary>
+    public static Task ToImagesAsync(this WordDocument document, OfficeImageExportAsyncConsumer consumer,
+        WordImageExportOptions? options = null, CancellationToken cancellationToken = default) {
+        ArgumentNullException.ThrowIfNull(consumer);
+        WordImageExportOptions resolved = NormalizeImageExportOptions(options);
+        return CreateImageExportBatchOperation(document, resolved).ExportEachAsync(consumer, cancellationToken);
     }
 
     /// <summary>Renders the selected page using the encoding in <see cref="OfficeImageExportOptions.Format"/>.</summary>
@@ -29,7 +45,7 @@ public static partial class WordImageExportExtensions {
         cancellationToken.ThrowIfCancellationRequested();
         var timer = Stopwatch.StartNew();
         WordImageExportOptions resolved = NormalizeImageExportOptions(options);
-        OfficeImageExportResult result = CreateImageExportOperation(document, resolved, resolved.Format).Export(cancellationToken);
+        OfficeImageExportResult result = CreateImageExportOperation(document, resolved).Export(cancellationToken);
         report = OfficeImageExportEvidence.CreateReport("Word", result, timer.Elapsed);
         return result;
     }
@@ -39,7 +55,7 @@ public static partial class WordImageExportExtensions {
         WordImageExportOptions? options = null, CancellationToken cancellationToken = default) {
         cancellationToken.ThrowIfCancellationRequested();
         WordImageExportOptions resolved = NormalizeImageExportOptions(options);
-        OfficeImageExportResult result = await CreateImageExportOperation(document, resolved, resolved.Format)
+        OfficeImageExportResult result = await CreateImageExportOperation(document, resolved)
             .ExportAsync(cancellationToken).ConfigureAwait(false);
         return result;
     }
@@ -50,7 +66,7 @@ public static partial class WordImageExportExtensions {
         cancellationToken.ThrowIfCancellationRequested();
         var timer = Stopwatch.StartNew();
         WordImageExportOptions resolved = NormalizeImageExportOptions(options);
-        OfficeImageExportResult result = CreateImageExportOperation(document, resolved, resolved.Format).Save(path, cancellationToken);
+        OfficeImageExportResult result = CreateImageExportOperation(document, resolved).Save(path, cancellationToken);
         return OfficeImageExportEvidence.CreateReport("Word", result, timer.Elapsed);
     }
 
@@ -60,7 +76,7 @@ public static partial class WordImageExportExtensions {
         cancellationToken.ThrowIfCancellationRequested();
         var timer = Stopwatch.StartNew();
         WordImageExportOptions resolved = NormalizeImageExportOptions(options);
-        OfficeImageExportResult result = CreateImageExportOperation(document, resolved, resolved.Format).Save(stream, cancellationToken);
+        OfficeImageExportResult result = CreateImageExportOperation(document, resolved).Save(stream, cancellationToken);
         return OfficeImageExportEvidence.CreateReport("Word", result, timer.Elapsed);
     }
 
@@ -70,7 +86,7 @@ public static partial class WordImageExportExtensions {
         cancellationToken.ThrowIfCancellationRequested();
         var timer = Stopwatch.StartNew();
         WordImageExportOptions resolved = NormalizeImageExportOptions(options);
-        OfficeImageExportResult result = await CreateImageExportOperation(document, resolved, resolved.Format)
+        OfficeImageExportResult result = await CreateImageExportOperation(document, resolved)
             .SaveAsync(path, cancellationToken).ConfigureAwait(false);
         return OfficeImageExportEvidence.CreateReport("Word", result, timer.Elapsed);
     }
@@ -81,7 +97,7 @@ public static partial class WordImageExportExtensions {
         cancellationToken.ThrowIfCancellationRequested();
         var timer = Stopwatch.StartNew();
         WordImageExportOptions resolved = NormalizeImageExportOptions(options);
-        OfficeImageExportResult result = await CreateImageExportOperation(document, resolved, resolved.Format)
+        OfficeImageExportResult result = await CreateImageExportOperation(document, resolved)
             .SaveAsync(stream, cancellationToken).ConfigureAwait(false);
         return OfficeImageExportEvidence.CreateReport("Word", result, timer.Elapsed);
     }
@@ -92,7 +108,7 @@ public static partial class WordImageExportExtensions {
         cancellationToken.ThrowIfCancellationRequested();
         var timer = Stopwatch.StartNew();
         WordImageExportOptions resolved = NormalizeImageExportOptions(options);
-        OfficeImageExportBatchSaveResult saved = CreateImageExportBatchOperation(document, resolved, resolved.Format).SaveFiles(folderPath, cancellationToken);
+        OfficeImageExportBatchSaveResult saved = CreateImageExportBatchOperation(document, resolved).SaveFiles(folderPath, cancellationToken);
         return OfficeImageExportEvidence.CreateReport("Word", resolved.Format, saved.Report.NativeDiagnostics,
             saved.Report.ResultCount, timer.Elapsed, Path.GetFullPath(folderPath));
     }
@@ -103,7 +119,7 @@ public static partial class WordImageExportExtensions {
         cancellationToken.ThrowIfCancellationRequested();
         var timer = Stopwatch.StartNew();
         WordImageExportOptions resolved = NormalizeImageExportOptions(options);
-        OfficeImageExportBatchSaveResult saved = await CreateImageExportBatchOperation(document, resolved, resolved.Format)
+        OfficeImageExportBatchSaveResult saved = await CreateImageExportBatchOperation(document, resolved)
             .SaveFilesAsync(folderPath, cancellationToken).ConfigureAwait(false);
         return OfficeImageExportEvidence.CreateReport("Word", resolved.Format, saved.Report.NativeDiagnostics,
             saved.Report.ResultCount, timer.Elapsed, Path.GetFullPath(folderPath));

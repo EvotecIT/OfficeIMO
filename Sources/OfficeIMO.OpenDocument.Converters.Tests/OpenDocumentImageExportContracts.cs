@@ -60,9 +60,9 @@ public sealed class OpenDocumentImageExportContracts {
         slideRun.UnderlineStyle = OdfTextDecorationStyle.Wave;
         slideRun.TextPosition = OdfTextPosition.Superscript;
 
-        OfficeImageExportResult odt = Assert.Single(text.ToImages(format));
-        OfficeImageExportResult ods = Assert.Single(spreadsheet.ToImages(format));
-        OfficeImageExportResult odp = Assert.Single(presentation.ToImages(format));
+        OfficeImageExportResult odt = Assert.Single(text.ToImages(new WordImageExportOptions { Format = format }));
+        OfficeImageExportResult ods = Assert.Single(spreadsheet.ToImages(new ExcelImageExportOptions { Format = format }));
+        OfficeImageExportResult odp = Assert.Single(presentation.ToImages(new PowerPointImageExportOptions { Format = format }));
 
         Assert.All(new[] { odt, ods, odp }, result => {
             Assert.Equal(format, result.Format);
@@ -76,8 +76,7 @@ public sealed class OpenDocumentImageExportContracts {
         source.AddParagraph("Rendered through Word");
         source.AddTrackedParagraphInsertion("Unsupported change", "Reviewer");
 
-        OfficeImageExportResult result = source.ToImage(
-            OfficeImageExportFormat.Png);
+        OfficeImageExportResult result = source.ToImage();
 
         Assert.Equal(OfficeImageExportFormat.Png, result.Format);
         Assert.True(result.Width > 0);
@@ -96,7 +95,7 @@ public sealed class OpenDocumentImageExportContracts {
         };
 
         Assert.Throws<OfficeImageExportPolicyException>(() =>
-            source.ToImage(OfficeImageExportFormat.Png, options));
+            source.ToImage(options));
     }
 
     [Fact]
@@ -104,13 +103,10 @@ public sealed class OpenDocumentImageExportContracts {
         OdsDocument source = OdsDocument.Create();
         source.AddSheet("One").Cell(0, 0).Text("First");
         source.AddSheet("Two").Cell(0, 0).Number(2);
-        var names = new List<string?>();
+        IReadOnlyList<OfficeImageExportResult> results =
+            source.ToImages(new ExcelImageExportOptions { Format = OfficeImageExportFormat.Svg });
 
-        source.ToImages(
-            OfficeImageExportFormat.Svg,
-            result => names.Add(result.Name));
-
-        Assert.Equal(new[] { "One", "Two" }, names);
+        Assert.Equal(new[] { "One", "Two" }, results.Select(result => result.Name));
     }
 
     [Fact]
@@ -124,7 +120,7 @@ public sealed class OpenDocumentImageExportContracts {
             "Second slide");
 
         IReadOnlyList<OfficeImageExportResult> results =
-            source.ToImages(OfficeImageExportFormat.Png);
+            source.ToImages();
 
         Assert.Equal(2, results.Count);
         Assert.Equal("Slide 1", results[0].Name);

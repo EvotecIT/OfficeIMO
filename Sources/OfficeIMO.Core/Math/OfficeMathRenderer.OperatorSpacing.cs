@@ -19,7 +19,7 @@ public static partial class OfficeMathRenderer {
             }
             if (!known) leftEm = rightEm = 5D / 18D;
             double em = FontSize(scale);
-            double pixels = _options.MathMlPixelScale ?? _options.Dpi / 96D;
+            double pixels = _options.MathMlPixelScale ?? _options.Scale * 72D / 96D;
             double left = OfficeMathOperatorSpacing.ResolveLength(expression.OperatorLeftSpace, leftEm * em, em, pixels);
             double right = OfficeMathOperatorSpacing.ResolveLength(expression.OperatorRightSpace, rightEm * em, em, pixels);
             if (left == 0D && right == 0D) return box;

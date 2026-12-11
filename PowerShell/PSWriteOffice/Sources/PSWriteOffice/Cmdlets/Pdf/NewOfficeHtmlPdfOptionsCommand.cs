@@ -38,7 +38,7 @@ public sealed class NewOfficeHtmlPdfOptionsCommand : OfficeCmdlet {
 
     /// <inheritdoc />
     protected override void ProcessRecord() {
-        var options = BaseOptions?.ClonePdf() ?? new HtmlPdfExportOptions();
+        var options = BaseOptions?.Clone() ?? new HtmlPdfExportOptions();
         if (PdfOptions != null) options.PdfOptions = PdfOptions.Clone();
         if (Font != null) options.DefaultFontFamily = Font;
         if (Margin.HasValue) options.Margins = HtmlRenderMargins.All(Margin.Value.ToPixels());

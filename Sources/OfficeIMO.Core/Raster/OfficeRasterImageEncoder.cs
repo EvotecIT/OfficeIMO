@@ -149,9 +149,15 @@ public static partial class OfficeRasterImageEncoder {
             cancellationToken,
             checked(GetRetainedManagedBytes(image, format, effective) + additionalRetainedManagedBytes));
         if (format == OfficeImageExportFormat.Webp) effective.Webp.RetainedManagedBytes = checked(effective.Webp.RetainedManagedBytes + additionalRetainedManagedBytes);
-        EncodeToCore(image, format, output, effective, cancellationToken);
-        cancellationToken.ThrowIfCancellationRequested();
-        return output.ToBoundedArray();
+        try {
+            EncodeToCore(image, format, output, effective, cancellationToken);
+            cancellationToken.ThrowIfCancellationRequested();
+            return output.ToBoundedArray();
+        } catch {
+            // A failed encode keeps nothing, so a later output in the same batch can use the bytes it had written.
+            output.ReleaseReservation();
+            throw;
+        }
     }
 
     private static long GetRetainedManagedBytes(

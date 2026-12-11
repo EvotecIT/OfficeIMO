@@ -66,7 +66,7 @@ public class VisioShapeResizeTests {
             Assert.Equal(child.Id, savedPage.Connectors[0].From!.Id);
             Assert.Null(savedPage.Connectors[0].To);
             Assert.True(XNode.DeepEquals(sourceMaster, MasterPart(saved)));
-            Assert.Contains("Edited relation", savedPage.ToSvg());
+            Assert.Contains("Edited relation", savedPage.ToSvgText());
         }
     }
 
@@ -153,7 +153,7 @@ public class VisioShapeResizeTests {
         Assert.Throws<InvalidOperationException>(() => page.ResizeShape(new VisioShape("detached"), OfficeLength.Inches(1), OfficeLength.Inches(1)));
     }
 
-    private static string PathData(VisioPage page) => XDocument.Parse(page.ToSvg(new VisioSvgSaveOptions { RenderText = false, RenderStencilArtwork = false })).Descendants()
+    private static string PathData(VisioPage page) => XDocument.Parse(page.ToSvgText(new VisioImageExportOptions { Content = VisioImageContent.All & ~(VisioImageContent.ShapeText | VisioImageContent.StencilArtwork) })).Descendants()
         .Single(p => p.Name.LocalName == "path" && (string?)p.Attribute("data-officeimo-preserved-geometry") == "true").Attribute("d")!.Value;
     private static VisioDocument Reopen(VisioDocument document, string route) => route == "direct" ? document : route == "xml"
         ? VisioDocument.LoadLegacyXml(new MemoryStream(document.ToLegacyXmlResult().Value), document.PackageType).Value : VisioDocument.Load(new MemoryStream(document.ToBytes()));

@@ -163,7 +163,7 @@ public sealed class PdfWatermarkWorkflowTests {
         var spans = PdfReadDocument.Open(revised.ToBytes()).Pages[1].GetTextSpans();
         Assert.Single(spans, span => span.Text == "PRIOR");
         Assert.Single(spans, span => span.Text == "UPDATED");
-        Assert.True(revised.Render.DisplayPage(2).Succeeded);
+        Assert.True(revised.Render.Page(2).Succeeded);
         var map = PdfPageInteractionMap.Create(revised.ToBytes(), 2);
         Assert.Equal("UPDATED", string.Concat(map.TextRegions.Where(region => region.WatermarkId == settings.Id).Select(region => region.Text)));
         Assert.Contains("PRIOR", string.Concat(map.TextRegions.Where(region => region.WatermarkId is null).Select(region => region.Text)));
@@ -538,7 +538,7 @@ public sealed class PdfWatermarkWorkflowTests {
     }
 
     private static byte[] Render(byte[] source, int page) {
-        var result = PdfDocument.Load(source).Render.DisplayPage(page, new PdfPageDisplayOptions { Scale = 1D });
+        var result = PdfDocument.Load(source).Render.Page(page, new PdfImageExportOptions { Scale = 0.75D });
         Assert.True(result.Succeeded, string.Join(Environment.NewLine, result.Diagnostics));
         return Assert.IsType<byte[]>(result.Bytes);
     }

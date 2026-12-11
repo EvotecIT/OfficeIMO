@@ -6,18 +6,14 @@ using PSWriteOffice.Cmdlets.Imaging;
 namespace PSWriteOffice.Cmdlets.Visio;
 
 /// <summary>Creates discoverable page and rendering settings for Export-OfficeDocumentImage when it renders Visio diagrams.</summary>
-/// <example><summary>Render a Visio page with a selected font.</summary>
-/// <code>$options = New-OfficeVisioImageOptions -Font Arial -NoConnectorLabels
+/// <example><summary>Render a Visio page with a supplied font and no connector labels.</summary>
+/// <code>$options = New-OfficeVisioImageOptions -FontPath ./Fonts/Inter.ttf -Font Inter -Content ShapeText, StencilArtwork
 /// Export-OfficeDocumentImage -Path ./Diagram.vsdx -Page 1 -Format Svg -OutputDirectory ./Preview -Options $options</code></example>
 [Cmdlet(VerbsCommon.New, "OfficeVisioImageOptions", DefaultParameterSetName = "Options")]
 [OutputType(typeof(VisioImageExportOptions))]
 public sealed class NewOfficeVisioImageOptionsCommand : OfficeImageOptionsCommandBase<VisioImageExportOptions> {
-    /// <summary>Render page text.</summary>
-    [Parameter(ParameterSetName = "Options")] public SwitchParameter NoText { get; set; }
-    /// <summary>Render supported stencil artwork.</summary>
-    [Parameter] public SwitchParameter NoStencilArtwork { get; set; }
-    /// <summary>Render connector labels.</summary>
-    [Parameter] public SwitchParameter NoConnectorLabels { get; set; }
+    /// <summary>Diagram parts to draw: ShapeText, ConnectorLabels and StencilArtwork. Defaults to All.</summary>
+    [Parameter(ParameterSetName = "Options")] public VisioImageContent Content { get; set; }
     /// <summary>Resolve connector-label overlaps.</summary>
     [Parameter] public SwitchParameter NoConnectorLabelOverlapResolution { get; set; }
     /// <summary>Raster supersampling factor.</summary>
@@ -25,26 +21,27 @@ public sealed class NewOfficeVisioImageOptionsCommand : OfficeImageOptionsComman
     /// <summary>Include an XML declaration in SVG output.</summary>
     [Parameter] public SwitchParameter IncludeSvgXmlDeclaration { get; set; }
 
-    /// <summary>Literal font file used for text rendering.</summary>
+    /// <summary>Literal TrueType or OpenType font file used for text the diagram's own fonts do not cover.</summary>
     [Parameter] public string? FontPath { get; set; }
-    /// <summary>Font face name used for text rendering.</summary>
+    /// <summary>Family name for the FontPath face; shapes that name this family use it directly. Defaults to the file name.</summary>
     [Parameter] public string? Font { get; set; }
-    /// <summary>Face index within a font collection.</summary>
-    [Parameter, ValidateRange(0, int.MaxValue)] public int? FontCollectionIndex { get; set; }
 
     /// <inheritdoc />
     protected override void ProcessRecord() {
         var options = new VisioImageExportOptions();
         ApplyCommon(options);
-        Apply(nameof(NoText), value => options.RenderText = !value);
-        Apply(nameof(NoStencilArtwork), value => options.RenderStencilArtwork = !value);
-        Apply(nameof(NoConnectorLabels), value => options.RenderConnectorLabels = !value);
+        if (IsBound(nameof(Content))) options.Content = Content;
         Apply(nameof(NoConnectorLabelOverlapResolution), value => options.ResolveConnectorLabelOverlaps = !value);
         if (Supersampling.HasValue) options.Supersampling = Supersampling.Value;
         Apply(nameof(IncludeSvgXmlDeclaration), value => options.IncludeSvgXmlDeclaration = value);
-        if (FontPath != null) options.FontFilePath = OfficePath.ResolveInput(SessionState, FontPath, literal: true)[0];
-        if (Font != null) options.FontFaceName = Font;
-        if (FontCollectionIndex.HasValue) options.FontCollectionIndex = FontCollectionIndex;
+        if (Font != null && FontPath == null) throw new PSArgumentException("Font names the face loaded from FontPath; supply FontPath.");
+        if (FontPath != null) {
+            string path = OfficePath.ResolveInput(SessionState, FontPath, literal: true)[0];
+            string family = string.IsNullOrWhiteSpace(Font) ? System.IO.Path.GetFileNameWithoutExtension(path) : Font!.Trim();
+            if (!options.Fonts.TryAdd(family, System.IO.File.ReadAllBytes(path)))
+                throw new PSArgumentException("FontPath must be a TrueType or OpenType font file.");
+            options.Fonts.AddFallbackFamily(family);
+        }
         WriteObject(options);
     }
     private void Apply(string name, System.Action<bool> setter) { if (IsBound(name)) setter(((SwitchParameter)MyInvocation.BoundParameters[name]).IsPresent); }

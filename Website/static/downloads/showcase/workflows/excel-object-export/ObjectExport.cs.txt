@@ -128,7 +128,7 @@ internal static class ObjectExport
             sheet.Cell(row, 5).NumberFormat("#,##0.00");
         }
 
-        sheet.Range("A1:F11").ToImage(OfficeImageExportFormat.Png).Save(Path.Combine(folder, "preview.png"), OfficeFileConflictPolicy.Replace);
+        sheet.Range("A1:F11").ToImage(new ExcelImageExportOptions { Format = OfficeImageExportFormat.Png }).Save(Path.Combine(folder, "preview.png"), OfficeFileConflictPolicy.Replace);
         document.Save();
     }
 }

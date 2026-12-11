@@ -100,7 +100,7 @@ public sealed class ExcelChartPointStylesTests {
         Assert.Contains("clipPath", svg, System.StringComparison.Ordinal);
         byte[] pdf = reopened.ToPdf(new ExcelPdfExportOptions { IncludeSheetHeadings = false }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
         var pages = OfficeIMO.Pdf.PdfDocument.Load(new System.IO.MemoryStream(pdf)).Render.Pages(options:
-            new OfficeIMO.Pdf.PdfPageRenderOptions { Dpi = 72, MaxPages = 8, ContinueOnError = false });
+            new OfficeIMO.Pdf.PdfImageExportOptions { Scale = 72 / 96D, MaxOutputs = 8 });
         int pixels = 0;
         foreach (var page in pages) {
             Assert.True(OfficePngReader.TryDecode(page.Bytes!, out OfficeRasterImage? raster));

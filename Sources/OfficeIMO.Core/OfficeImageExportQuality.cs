@@ -12,13 +12,13 @@ public enum OfficeImageExportQuality {
 
 /// <summary>Consistent density presets for all document image-export options.</summary>
 public static class OfficeImageExportQualityExtensions {
-    /// <summary>Sets target density without changing fonts, format, layout, or safety limits. Clear TargetDpi to use Scale directly, or use the fluent WithScale method.</summary>
+    /// <summary>Sets <see cref="OfficeImageExportOptions.Scale"/> for the preset density without changing fonts, format, layout, or safety limits.</summary>
     public static T UseQuality<T>(this T options, OfficeImageExportQuality quality) where T : OfficeImageExportOptions {
         ArgumentNullException.ThrowIfNull(options);
-        options.TargetDpi = quality switch {
-            OfficeImageExportQuality.Preview => 96D,
-            OfficeImageExportQuality.Screen => 192D,
-            OfficeImageExportQuality.Print => 300D,
+        options.Scale = quality switch {
+            OfficeImageExportQuality.Preview => 1D,
+            OfficeImageExportQuality.Screen => 2D,
+            OfficeImageExportQuality.Print => 300D / 96D,
             _ => throw new ArgumentOutOfRangeException(nameof(quality))
         };
         return options;

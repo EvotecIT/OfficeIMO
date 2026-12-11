@@ -42,7 +42,7 @@ using OfficeIMO.PowerPoint;
 using OfficeIMO.PowerPoint.OpenDocument;
 
 using var source = OdpPresentation.Load("input.odp");
-var options = new PowerPointImageExportOptions { Format = OfficeImageExportFormat.Png, TargetDpi = 144 };
+var options = new PowerPointImageExportOptions { Format = OfficeImageExportFormat.Png, Scale = 1.5 };
 IReadOnlyList<OfficeImageExportResult> images = source.ToImages(options);
 OfficeConversionReport saved = await source.SaveAsImagesAsync("pages", options);
 ```
