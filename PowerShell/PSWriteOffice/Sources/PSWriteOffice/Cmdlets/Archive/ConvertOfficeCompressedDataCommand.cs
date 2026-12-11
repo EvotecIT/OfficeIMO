@@ -14,6 +14,8 @@ namespace PSWriteOffice.Cmdlets.Archive;
 /// ConvertTo-OfficeCompressedData -LiteralPath ./data.json -DestinationPath ./data.json.zst -Method Zstandard</code></example>
 /// <example><summary>Compress a large file to xz on eight threads, in 16 MB parts.</summary>
 /// <code>ConvertTo-OfficeCompressedData -LiteralPath ./dump.sql -DestinationPath ./dump.sql.xz -Method Xz -PartSize 16MB -ThrottleLimit 8</code></example>
+/// <example><summary>Compress a log to seekable Zstandard in 1 MB frames, so readers can decompress any range on its own.</summary>
+/// <code>ConvertTo-OfficeCompressedData -LiteralPath ./app.log -DestinationPath ./app.log.zst -Method Zstandard -PartSize 1MB -SeekTable</code></example>
 [Cmdlet(VerbsData.ConvertTo, "OfficeCompressedData", DefaultParameterSetName = "Data")]
 [OutputType(typeof(byte[]), ParameterSetName = new[] { "Data" })]
 [OutputType(typeof(FileInfo), ParameterSetName = new[] { "File" })]
@@ -54,6 +56,12 @@ public sealed class ConvertToOfficeCompressedDataCommand : OfficeCmdlet {
     [Parameter, ValidateRange(1, int.MaxValue)]
     public int ThrottleLimit { get; set; } = 1;
 
+    /// <summary>For Zstandard with -PartSize: writes each part as its own frame and appends a seek table (the Zstandard seekable
+    /// format), so a reader can decompress any range without decoding what comes before it. Every Zstandard decoder still
+    /// reads the whole stream.</summary>
+    [Parameter]
+    public SwitchParameter SeekTable { get; set; }
+
     /// <summary>The text encoding name for a string. Defaults to UTF-8 without a byte order mark.</summary>
     [Parameter(ParameterSetName = "Data")]
     public string? Encoding { get; set; }
@@ -61,7 +69,9 @@ public sealed class ConvertToOfficeCompressedDataCommand : OfficeCmdlet {
     /// <inheritdoc />
     protected override void ProcessRecord() {
         try {
-            var options = new ArchiveCompressionOptions { CompressionLevel = CompressionLevel, MaxDegreeOfParallelism = ThrottleLimit };
+            var options = new ArchiveCompressionOptions {
+                CompressionLevel = CompressionLevel, MaxDegreeOfParallelism = ThrottleLimit, ZstandardSeekTable = SeekTable
+            };
             if (MyInvocation.BoundParameters.ContainsKey(nameof(PartSize))) options.PartSize = PartSize;
             if (ParameterSetName == "File") {
                 string source = OfficePath.ResolveInput(SessionState, LiteralPath, literal: true).Single();
