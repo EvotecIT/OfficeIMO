@@ -613,6 +613,10 @@ namespace OfficeIMO.Word.Pdf {
                         AddNativeCellRun(result, "\n", run, tableStyleDefaults, nativeDefaults, nativeFontMap, tabStops, ref tabIndex);
                         continue;
                     }
+                    // Word does not break pages inside a table cell, and a page or column break that comes
+                    // before any content in the cell paragraph does not take a line either.
+                    if (result.Count == 0 && run.IsBreak && run.Break?.BreakType is WordBreakType.Page or WordBreakType.Column &&
+                        string.IsNullOrWhiteSpace(run.GetTextWithNonTextBreakReplacement(' '))) continue;
 
                     if (!TryAddNativeNoteCellRun(result, run, footnoteNumbersById, tableStyleDefaults,
                         nativeDefaults, nativeFontMap, tabStops, ref tabIndex, emittedNoteTokens))
