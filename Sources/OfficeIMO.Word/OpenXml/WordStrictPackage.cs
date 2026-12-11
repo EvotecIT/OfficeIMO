@@ -28,6 +28,7 @@ internal static class WordStrictPackage {
     private const string WordprocessingDrawing2010 = "http://schemas.microsoft.com/office/word/2010/wordprocessingDrawing";
     private const string WordExtensions = "http://schemas.microsoft.com/office/word/2006/wordml";
     private const string Word2010 = "http://schemas.microsoft.com/office/word/2010/wordml";
+    private const string MarkupCompatibility = "http://schemas.openxmlformats.org/markup-compatibility/2006";
 
     /// <summary>Returns the Transitional package for a Strict one, or <see langword="null"/> when nothing needed translating.</summary>
     internal static byte[]? Translate(byte[] bytes) {
@@ -228,6 +229,9 @@ internal static class WordStrictPackage {
         if (localName == "txbxContent" && (drawing || uri == WordExtensions) && context == WordprocessingShape) {
             return (OfficeXmlNamespaces.KnownUri(OfficeXmlNamespaces.WordprocessingML), null);
         }
+        // Markup-compatibility wrappers keep the type of the element around them: a shape's properties in a Choice or
+        // Fallback are still the shape's.
+        if (uri == MarkupCompatibility && localName is "AlternateContent" or "Choice" or "Fallback") return (null, context);
         if (!drawing) return (null, null);
         switch (localName) {
             case "wsp":

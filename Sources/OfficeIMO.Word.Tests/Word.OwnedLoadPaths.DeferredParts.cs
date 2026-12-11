@@ -155,13 +155,16 @@ public sealed partial class WordOwnedLoadPaths {
             "<a:graphic><a:graphicData uri=\"urn:example:graphic\"/></a:graphic></wp:graphicFrame>";
         // A shape whose ignorable prefix wps is a vendor namespace an ancestor declares.
         const string Shape = "<wp:wsp mc:Ignorable=\"wps\"><wp:cNvSpPr/><wp:spPr/><wp:bodyPr/></wp:wsp>";
+        // A shape whose properties sit in a markup-compatibility choice.
+        const string WrappedShape = "<wp:wsp><wp:cNvSpPr/><mc:AlternateContent><mc:Choice Requires=\"a\"><wp:spPr/></mc:Choice>" +
+            "<mc:Fallback><wp:spPr/></mc:Fallback></mc:AlternateContent><wp:bodyPr/></wp:wsp>";
         string Drawing(string uri, string content) =>
             "<w:p><w:r><w:drawing xmlns:wp=\"http://purl.oclc.org/ooxml/drawingml/wordprocessingDrawing\" xmlns:a=\"http://purl.oclc.org/ooxml/drawingml/main\" xmlns:wps=\"urn:example:vendor\">" +
             "<wp:inline><wp:extent cx=\"10\" cy=\"10\"/><wp:docPr id=\"1\" name=\"Drawing\"/><a:graphic><a:graphicData uri=\"" + uri + "\">" + content +
             "</a:graphicData></a:graphic></wp:inline></w:drawing></w:r></w:p>";
         string body = Drawing("http://schemas.microsoft.com/office/word/2010/wordprocessingGroup",
                 "<wp:wgp><wp:cNvGrpSpPr/><wp:grpSpPr/>" + Frame + "<wp:grpSp><wp:cNvGrpSpPr/><wp:grpSpPr/></wp:grpSp></wp:wgp>") +
-            Drawing("http://schemas.microsoft.com/office/word/2010/wordprocessingCanvas", "<wp:wpc><wp:bg/><wp:whole/>" + Frame + Shape + "</wp:wpc>");
+            Drawing("http://schemas.microsoft.com/office/word/2010/wordprocessingCanvas", "<wp:wpc><wp:bg/><wp:whole/>" + Frame + Shape + WrappedShape + "</wp:wpc>");
         byte[] strict = PackageEntries.RewriteAll(Create("Strict"), (name, xml) => name switch {
             "word/document.xml" => xml.Replace("<w:body>", "<w:body>" + body).Replace(TransitionalWordprocessing, StrictWordprocessing),
             _ => null
@@ -187,6 +190,11 @@ public sealed partial class WordOwnedLoadPaths {
         XmlNode shape = xml.SelectSingleNode("//wpc:wpc/wps:wsp", namespaces)!;
         Assert.NotNull(shape.SelectSingleNode("wps:spPr", namespaces));
         Assert.Equal("urn:example:vendor", shape.GetNamespaceOfPrefix("wps"));
+        // Shape properties keep the shape's namespace inside a choice or fallback.
+        XmlNode wrapped = xml.SelectNodes("//wpc:wpc/wps:wsp", namespaces)![1]!;
+        List<XmlElement> properties = wrapped.SelectNodes(".//*[local-name()='spPr']")!.Cast<XmlElement>().ToList();
+        Assert.NotEmpty(properties);
+        Assert.All(properties, element => Assert.Equal("http://schemas.microsoft.com/office/word/2010/wordprocessingShape", element.NamespaceURI));
     }
 
     private static byte[] CreateWithFootNote() {
