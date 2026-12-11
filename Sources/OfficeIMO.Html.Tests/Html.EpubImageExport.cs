@@ -354,10 +354,10 @@ public sealed class HtmlEpubImageExportTests {
         using var package = new MemoryStream(CreateEpub());
         EpubDocument book = EpubDocument.Load(package);
         var options = new EpubImageExportOptions {
-            Policy = new OfficeImageExportPolicy { FailOnLoss = true }
+            LossPolicy = OfficeLossPolicy.Fail
         };
 
-        Assert.Throws<OfficeImageExportPolicyException>(() =>
+        Assert.ThrowsAny<OfficeConversionException>(() =>
             book.ToImages(options));
     }
 

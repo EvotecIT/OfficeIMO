@@ -174,7 +174,7 @@ public sealed class HtmlFirstPartyFontProgramTests {
             FontHtml("Roboto Flex", "font/ttf", fontData, "AA", link: false));
         var unshapedOptions = new HtmlPdfExportOptions();
         unshapedOptions.Fonts.FontVariationResolver = _ => new Dictionary<string, float> { ["wght"] = 725F };
-        var shapedOptions = unshapedOptions.ClonePdf();
+        var shapedOptions = unshapedOptions.Clone();
         var shapingProvider = new CollapsingTextShapingProvider();
         shapedOptions.TextShapingProvider = shapingProvider;
         shapedOptions.TextShapingLanguage = "pl-PL";
@@ -340,11 +340,11 @@ public sealed class HtmlFirstPartyFontProgramTests {
         AssertVariableOutlineLinkFragments(source, options, read, text);
         Assert.True(HtmlPdfAccessibilityValidator.Validate(source, pdf).IsValid);
 
-        var characterLimited = options.ClonePdf();
+        var characterLimited = options.Clone();
         characterLimited.MaxOutlinedTextCharactersPerRun = 4;
         InvalidOperationException characterException = Assert.Throws<InvalidOperationException>(() => source.ConvertToPdfWithEvidence(characterLimited));
         Assert.Contains("character budget", characterException.Message, StringComparison.Ordinal);
-        var commandLimited = options.ClonePdf();
+        var commandLimited = options.Clone();
         var shapingProvider = new CollapsingTextShapingProvider();
         commandLimited.TextShapingProvider = shapingProvider;
         commandLimited.MaxOutlinedTextPathCommands = 1;
@@ -370,7 +370,7 @@ public sealed class HtmlFirstPartyFontProgramTests {
             .Sum(shape => shape.Shape.PathCommands.Count);
         Assert.True(firstCommands > 0);
 
-        var exact = options.ClonePdf();
+        var exact = options.Clone();
         exact.MaxOutlinedTextPathCommands = firstCommands;
         string twoRuns = firstHtml.Replace("</html>", "<p>B</p></html>");
         PdfCore.PdfDocumentConversionResult result = HtmlConversionDocument.Parse(twoRuns).ConvertToPdfWithEvidence(exact);
@@ -401,7 +401,7 @@ public sealed class HtmlFirstPartyFontProgramTests {
             warning.Code == HtmlPdfDiagnosticCodes.UnavailablePrivateUseGlyphOmitted
             && warning.LossKind == OfficeConversionLossKind.Omission);
 
-        var characterLimited = options.ClonePdf();
+        var characterLimited = options.Clone();
         characterLimited.MaxOutlinedTextCharactersPerRun = 2;
         InvalidOperationException exception = Assert.Throws<InvalidOperationException>(() =>
             HtmlConversionDocument.Parse(html).ConvertToPdfWithEvidence(characterLimited));

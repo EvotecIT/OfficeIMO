@@ -330,15 +330,15 @@ public sealed class HtmlEmailImageExportTests {
         var email = new EmailDocument();
         email.Body.Rtf = "{\\rtf1\\ansi Rendered RTF body}";
         var options = new EmailImageExportOptions {
-            Policy = new OfficeImageExportPolicy { FailOnLoss = true }
+            LossPolicy = OfficeLossPolicy.Fail
         };
 
-        OfficeImageExportPolicyException exception =
-            Assert.Throws<OfficeImageExportPolicyException>(() =>
+        OfficeConversionException exception =
+            Assert.ThrowsAny<OfficeConversionException>(() =>
                 email.ToImage(options));
 
         Assert.Contains(
-            exception.Diagnostics,
+            exception.Report.Diagnostics,
             diagnostic => diagnostic.Code == "EMAIL_IMAGE_RTF_BODY_PROJECTED");
     }
 

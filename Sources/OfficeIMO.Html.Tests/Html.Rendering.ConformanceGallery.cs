@@ -22,7 +22,7 @@ public sealed partial class HtmlRenderingTests {
         };
         options.PreviewFormats.Clear();
         options.PreviewFormats.Add(OfficeImageExportFormat.Png);
-        IReadOnlyList<OfficeImageExportResult> baseline = document.ToImages(OfficeImageExportFormat.Png, options.RenderOptions);
+        IReadOnlyList<OfficeImageExportResult> baseline = document.ToImages(options.RenderOptions.WithFormat(OfficeImageExportFormat.Png));
         Assert.Equal(2, baseline.Count);
         if (budget == "count") options.RenderOptions.MaxOutputs = 1;
         else if (budget == "pixels") options.RenderOptions.MaxTotalRasterPixels = 80 * 60;

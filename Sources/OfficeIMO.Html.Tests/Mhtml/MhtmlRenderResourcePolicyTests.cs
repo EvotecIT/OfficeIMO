@@ -15,7 +15,7 @@ public sealed class MhtmlRenderResourcePolicyTests {
             new[] { new MhtmlResource(Encoding.UTF8.GetBytes("body{margin:0}div{width:40px;height:24px;background:#336699}"), "text/css", contentId: "style") },
             "https://example.test/page.html");
         HtmlPdfExportOptions conversion = CreateOptions();
-        var image = new PdfCore.PdfImageExportOptions { Format = OfficeImageExportFormat.Svg, TargetDpi = 96 };
+        var image = new PdfCore.PdfImageExportOptions { Format = OfficeImageExportFormat.Svg };
         OfficeImageExportResult result = Assert.Single(await document.ToImagesAsync(image, conversion));
         Assert.Equal((160, 120), (result.Width, result.Height));
         Assert.Contains("#336699", Encoding.UTF8.GetString(result.Bytes), StringComparison.OrdinalIgnoreCase);
@@ -45,8 +45,7 @@ public sealed class MhtmlRenderResourcePolicyTests {
         var options = CreateOptions();
         HtmlRenderRequest pdfRequest = HtmlRenderRequest.Create(profile, HtmlRenderEncoder.Pdf, options);
         PdfCore.PdfDocumentConversionResult pdf = (await document.ToPdfAsync(pdfRequest)).Output;
-        var expected = PdfCore.PdfImageExportExtensions.ToImages(pdf, OfficeImageExportFormat.Png,
-            new PdfCore.PdfImageExportOptions { Scale = 96D / 72D });
+        var expected = PdfCore.PdfImageExportExtensions.ToImages(pdf, new PdfCore.PdfImageExportOptions { Format = OfficeImageExportFormat.Png });
         Assert.Contains("Archived CSS", PdfCore.PdfReadDocument.Open(pdf.ToBytes()).ExtractText(), StringComparison.Ordinal);
 
         document.ConfigureRenderOptions(options);

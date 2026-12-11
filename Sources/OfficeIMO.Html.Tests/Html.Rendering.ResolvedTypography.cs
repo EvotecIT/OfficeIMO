@@ -64,9 +64,9 @@ public sealed partial class HtmlRenderingTests {
             PdfCore.PdfDocumentConversionResult pdf = document.ConvertToPdfWithEvidence(options);
             pdf.ThrowIfLoss();
             Assert.Equal("abc", PdfCore.PdfReadDocument.Open(pdf.ToBytes()).ExtractText().Trim());
-            OfficeImageExportResult png = document.ToImage(OfficeImageExportFormat.Png, options);
+            OfficeImageExportResult png = document.ToImage(options.WithFormat(OfficeImageExportFormat.Png));
             OfficeImageExportResult replay = Assert.Single(PdfCore.PdfImageExportExtensions.ToImages(
-                pdf, OfficeImageExportFormat.Png, new PdfCore.PdfImageExportOptions { Scale = 96D / 72D }));
+                pdf, new PdfCore.PdfImageExportOptions { Format = OfficeImageExportFormat.Png }));
             Assert.Equal(replay.Bytes, png.Bytes);
         }
     }

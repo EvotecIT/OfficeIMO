@@ -65,7 +65,7 @@ public sealed class HtmlImageFontCoverageTests {
             pdf.ThrowIfLoss();
             Assert.Equal(expectedText, PdfCore.PdfReadDocument.Open(pdf.ToBytes()).ExtractText().Trim());
             OfficeImageExportResult replay = Assert.Single(PdfCore.PdfImageExportExtensions.ToImages(
-                pdf, OfficeImageExportFormat.Png, new PdfCore.PdfImageExportOptions { Scale = 96D / 72D }));
+                pdf, new PdfCore.PdfImageExportOptions { Format = OfficeImageExportFormat.Png }));
             Assert.Equal(replay.Bytes, synchronous);
         }
         Assert.True(provider.AcceptedLayout);
@@ -95,9 +95,9 @@ public sealed class HtmlImageFontCoverageTests {
         options.Fonts.Add(ManagedTextShapingTestAssets.FamilyName, fontData);
 
         PdfCore.PdfDocumentConversionResult pdf = document.ConvertToPdfWithEvidence(options);
-        OfficeImageExportResult png = document.ToImage(OfficeImageExportFormat.Png, options);
+        OfficeImageExportResult png = document.ToImage(options.WithFormat(OfficeImageExportFormat.Png));
         OfficeImageExportResult pdfPng = Assert.Single(PdfCore.PdfImageExportExtensions.ToImages(
-            pdf, OfficeImageExportFormat.Png, new PdfCore.PdfImageExportOptions { Scale = 96D / 72D }));
+            pdf, new PdfCore.PdfImageExportOptions { Format = OfficeImageExportFormat.Png }));
 
         Assert.Equal("en-GB", pdf.Value.Options.Language);
         Assert.Equal(styled ? text + " " + text : text,
@@ -127,9 +127,9 @@ public sealed class HtmlImageFontCoverageTests {
             .AddFallbackFamily("Spacing Fallback");
 
         PdfCore.PdfDocumentConversionResult pdf = document.ConvertToPdfWithEvidence(options);
-        OfficeImageExportResult png = document.ToImage(OfficeImageExportFormat.Png, options);
+        OfficeImageExportResult png = document.ToImage(options.WithFormat(OfficeImageExportFormat.Png));
         OfficeImageExportResult replay = Assert.Single(PdfCore.PdfImageExportExtensions.ToImages(
-            pdf, OfficeImageExportFormat.Png, new PdfCore.PdfImageExportOptions { Scale = 96D / 72D }));
+            pdf, new PdfCore.PdfImageExportOptions { Format = OfficeImageExportFormat.Png }));
 
         PdfCore.PdfReadDocument reopened = PdfCore.PdfReadDocument.Open(pdf.ToBytes());
         Assert.Equal("A B", reopened.ExtractText()); // Plain extraction normalizes whitespace.

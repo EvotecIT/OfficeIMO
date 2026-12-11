@@ -24,9 +24,9 @@ public partial class DrawingTests {
     [InlineData(false)]
     [InlineData(true)]
     public async Task SingleImageSaveReportsOneOrderedTerminalProgression(bool asynchronous) {
-        var stages = new List<OfficeImageExportProgressStage>();
+        var stages = new List<OfficeProgressStage>();
         var operation = CreateTestImageOperation(new TestImageExportOptions {
-            Progress = new InlineProgress<OfficeImageExportProgress>(progress => stages.Add(progress.Stage))
+            Progress = new InlineProgress<OfficeProgress>(progress => stages.Add(progress.Stage))
         });
         using var stream = new MemoryStream();
 
@@ -38,9 +38,9 @@ public partial class DrawingTests {
 
         Assert.Equal(
             new[] {
-                OfficeImageExportProgressStage.Rendering,
-                OfficeImageExportProgressStage.Saving,
-                OfficeImageExportProgressStage.Completed
+                OfficeProgressStage.Rendering,
+                OfficeProgressStage.Saving,
+                OfficeProgressStage.Completed
             },
             stages);
     }
@@ -272,8 +272,8 @@ public partial class DrawingTests {
         int producedWhenSavingStarted = int.MaxValue;
         var names = Enumerable.Range(1, 8).Select(index => "item-" + index).ToArray();
         var options = new TestImageExportOptions {
-            Progress = new InlineProgress<OfficeImageExportProgress>(progress => {
-                if (progress.Stage == OfficeImageExportProgressStage.Saving) {
+            Progress = new InlineProgress<OfficeProgress>(progress => {
+                if (progress.Stage == OfficeProgressStage.Saving) {
                     Interlocked.CompareExchange(
                         ref producedWhenSavingStarted,
                         Volatile.Read(ref produced),
@@ -301,7 +301,7 @@ public partial class DrawingTests {
     [Fact]
     public void BatchBudgetsStopStreamingBeforeUnboundedOutput() {
         var options = new TestImageExportOptions {
-            MaximumOutputCount = 1
+            MaxOutputs = 1
         };
         var operation = CreateTestImageBatchOperation(options, "one", "two");
         int consumed = 0;
@@ -310,7 +310,7 @@ public partial class DrawingTests {
             () => operation.ExportEach(_ => consumed++));
 
         Assert.Equal(1, consumed);
-        Assert.Equal(nameof(OfficeImageExportOptions.MaximumOutputCount), exception.LimitName);
+        Assert.Equal(nameof(OfficeImageExportOptions.MaxOutputs), exception.LimitName);
     }
 
     [Fact]
@@ -461,7 +461,7 @@ public partial class DrawingTests {
     [Fact]
     public void GuardedConsumerEnforcesBudgetsForDirectStreamingEntryPoints() {
         var options = new TestImageExportOptions {
-            MaximumOutputCount = 1
+            MaxOutputs = 1
         };
         int consumed = 0;
         OfficeImageExportConsumer accept =
@@ -476,13 +476,13 @@ public partial class DrawingTests {
                 () => accept(new OfficeImageExportResult(OfficeImageExportFormat.Png, 1, 1, png)));
 
         Assert.Equal(1, consumed);
-        Assert.Equal(nameof(OfficeImageExportOptions.MaximumOutputCount), exception.LimitName);
+        Assert.Equal(nameof(OfficeImageExportOptions.MaxOutputs), exception.LimitName);
     }
 
     [Fact]
     public void OrderedBatchProcessorRejectsKnownCountBeforeRendering() {
         var options = new TestImageExportOptions {
-            MaximumOutputCount = 1
+            MaxOutputs = 1
         };
         int rendered = 0;
         int consumed = 0;
@@ -505,7 +505,7 @@ public partial class DrawingTests {
 
         Assert.Equal(0, rendered);
         Assert.Equal(0, consumed);
-        Assert.Equal(nameof(OfficeImageExportOptions.MaximumOutputCount), exception.LimitName);
+        Assert.Equal(nameof(OfficeImageExportOptions.MaxOutputs), exception.LimitName);
         Assert.Equal(2, exception.Actual);
         Assert.Equal(1, exception.Maximum);
     }
@@ -514,8 +514,8 @@ public partial class DrawingTests {
     public void SharedFitWithinContractPreservesAspectRatioAcrossRasterPlanning() {
         var options = new TestImageExportOptions {
             Scale = 2D,
-            MaximumOutputWidth = 300,
-            MaximumOutputHeight = 300
+            MaxOutputWidth = 300,
+            MaxOutputHeight = 300
         };
 
         OfficeRasterExportPlan plan = OfficeRasterExportPlanner.Resolve(
@@ -534,8 +534,8 @@ public partial class DrawingTests {
     public void SharedFitWithinContractDoesNotEnlargeSmallerOutput() {
         var options = new TestImageExportOptions {
             Scale = 1D,
-            MaximumOutputWidth = 500,
-            MaximumOutputHeight = 500
+            MaxOutputWidth = 500,
+            MaxOutputHeight = 500
         };
 
         Assert.Equal(1D, options.GetEffectiveScale(100D, 80D));
@@ -545,8 +545,8 @@ public partial class DrawingTests {
     public void SharedFitWithinContractIsCeilingSafeForNonIntegralDimensions() {
         var options = new TestImageExportOptions {
             Scale = 100D,
-            MaximumOutputWidth = 300,
-            MaximumOutputHeight = 240
+            MaxOutputWidth = 300,
+            MaxOutputHeight = 240
         };
         const double width = 16.309D;
         const double height = 9.173D;
@@ -571,7 +571,7 @@ public partial class DrawingTests {
 
     [Fact]
     public void DirectStreamingBatchProcessorRejectsKnownCountBeforeProducingOutput() {
-        var options = new TestImageExportOptions { MaximumOutputCount = 1 };
+        var options = new TestImageExportOptions { MaxOutputs = 1 };
         int produced = 0;
         int consumed = 0;
 
@@ -717,89 +717,6 @@ public partial class DrawingTests {
         Assert.InRange(result.DpiY, 119.98D, 120.02D);
         Assert.InRange(result.PhysicalWidthInches, 0.999D, 1.001D);
         Assert.InRange(result.PhysicalHeightInches, 0.999D, 1.001D);
-    }
-
-    [Fact]
-    public void ExplicitPrintProfileReplacesVagueScalePreset() {
-        var options = new TestImageExportOptions { TargetDpi = 300D };
-
-        OfficeImageExportResult result = CreateTestImageOperation(options).Export();
-
-        Assert.Equal(300D, options.TargetDpi);
-        Assert.Equal(1D, options.Scale);
-        Assert.True(result.Width > 300);
-    }
-
-    [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public async Task SingleOperationKeepsTargetDpiTransientAcrossReusableProfiles(bool asynchronous) {
-        var options = new TestImageExportOptions {
-            RasterEncoding = new OfficeRasterEncodingOptions {
-                Resolution = new OfficeImageResolution(144D, 120D)
-            }
-        };
-        var operation = CreateTestImageOperation(options);
-
-        options.TargetDpi = 300D;
-        OfficeImageExportResult print = asynchronous
-            ? await operation.ExportAsync()
-            : operation.Export();
-        Assert.Equal(1D, options.Scale);
-        Assert.Equal(300D, options.TargetDpi);
-        Assert.Equal(144D, options.RasterEncoding.Resolution!.Horizontal);
-        Assert.Equal(120D, options.RasterEncoding.Resolution!.Vertical);
-
-        options.Scale = 1D;
-        options.TargetDpi = null;
-        OfficeImageExportResult scaled = asynchronous
-            ? await operation.ExportAsync()
-            : operation.Export();
-
-        Assert.InRange(print.DpiX, 299.98D, 300.02D);
-        Assert.InRange(print.DpiY, 299.98D, 300.02D);
-        Assert.InRange(scaled.DpiX, 143.98D, 144.02D);
-        Assert.InRange(scaled.DpiY, 119.98D, 120.02D);
-        Assert.Equal(100, scaled.Width);
-        Assert.Equal(1D, options.Scale);
-        Assert.Null(options.TargetDpi);
-        Assert.Equal(144D, options.RasterEncoding.Resolution!.Horizontal);
-        Assert.Equal(120D, options.RasterEncoding.Resolution!.Vertical);
-    }
-
-    [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public async Task BatchOperationKeepsTargetDpiTransientAcrossReusableProfiles(bool asynchronous) {
-        var options = new TestImageExportOptions {
-            RasterEncoding = new OfficeRasterEncodingOptions {
-                Resolution = new OfficeImageResolution(144D, 120D)
-            }
-        };
-        var operation = CreateTestImageBatchOperation(options);
-
-        options.TargetDpi = 300D;
-        OfficeImageExportResult print = Assert.Single(
-            asynchronous ? await operation.ExportAsync() : operation.Export());
-        Assert.Equal(1D, options.Scale);
-        Assert.Equal(300D, options.TargetDpi);
-        Assert.Equal(144D, options.RasterEncoding.Resolution!.Horizontal);
-        Assert.Equal(120D, options.RasterEncoding.Resolution!.Vertical);
-
-        options.Scale = 1D;
-        options.TargetDpi = null;
-        OfficeImageExportResult preview = Assert.Single(
-            asynchronous ? await operation.ExportAsync() : operation.Export());
-
-        Assert.InRange(print.DpiX, 299.98D, 300.02D);
-        Assert.InRange(print.DpiY, 299.98D, 300.02D);
-        Assert.InRange(preview.DpiX, 143.98D, 144.02D);
-        Assert.InRange(preview.DpiY, 119.98D, 120.02D);
-        Assert.Equal(100, preview.Width);
-        Assert.Equal(1D, options.Scale);
-        Assert.Null(options.TargetDpi);
-        Assert.Equal(144D, options.RasterEncoding.Resolution!.Horizontal);
-        Assert.Equal(120D, options.RasterEncoding.Resolution!.Vertical);
     }
 
     private sealed class InlineProgress<T> : IProgress<T> {

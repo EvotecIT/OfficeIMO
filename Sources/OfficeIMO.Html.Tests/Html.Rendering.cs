@@ -56,7 +56,7 @@ public sealed partial class HtmlRenderingTests {
         imageOptions1.Format = OfficeImageExportFormat.Png;
         OfficeImageExportResult result = HtmlConversionDocument
             .Parse("<h1>Bounded</h1><p>High requested scale, small final surface.</p>")
-            .ToImage(OfficeImageExportFormat.Png, imageOptions1, pageIndex: 0);
+            .ToImage(imageOptions1);
 
         Assert.True(result.Width <= 360);
         Assert.True(result.Height <= 360);
@@ -72,8 +72,7 @@ public sealed partial class HtmlRenderingTests {
         };
 
         IReadOnlyList<OfficeImageExportResult> results = await document.ToImagesAsync(
-            OfficeImageExportFormat.Svg,
-            options);
+            options.WithFormat(OfficeImageExportFormat.Svg));
 
         Assert.True(results.Count >= 2);
         Assert.Equal(
@@ -516,7 +515,7 @@ public sealed partial class HtmlRenderingTests {
         cancellation.Cancel();
 
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
-            HtmlConversionDocument.Parse("<p>Image cancellation marker</p>").ToImagesAsync(OfficeImageExportFormat.Png, cancellationToken: cancellation.Token));
+            HtmlConversionDocument.Parse("<p>Image cancellation marker</p>").ToImagesAsync(new HtmlRenderOptions { Format = OfficeImageExportFormat.Png }, cancellationToken: cancellation.Token));
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
             OfficeIMO.Html.HtmlConversionDocument.Parse("<p>PDF cancellation marker</p>").ToPdfAsync(new HtmlPdfExportOptions(), cancellation.Token));
     }
@@ -815,7 +814,7 @@ public sealed partial class HtmlRenderingTests {
             "<p><span style='font-family:Aptos;font-size:18px;color:#336699;font-weight:700;font-style:italic;text-decoration-line:underline line-through;text-decoration-style:wavy;vertical-align:super'>Styled MHTML</span></p>");
 
         PdfCore.PdfDocument pdf = archive.ToPdf(null, out OfficeConversionReport pdfReport);
-        OfficeImageExportResult image = Assert.Single(PdfCore.PdfImageExportExtensions.ToImages(pdf, format));
+        OfficeImageExportResult image = Assert.Single(PdfCore.PdfImageExportExtensions.ToImages(pdf, new PdfCore.PdfImageExportOptions { Format = format }));
 
         Assert.Contains("Styled MHTML", PdfCore.PdfReadDocument.Open(pdf.ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true })).ExtractText(), StringComparison.Ordinal);
         Assert.Equal(format, image.Format);
@@ -1043,7 +1042,7 @@ public sealed partial class HtmlRenderingTests {
         };
 
         HtmlRenderDocument rendered = HtmlRenderTestDriver.Render(HtmlConversionDocument.Parse(html), options);
-        IReadOnlyList<OfficeImageExportResult> images = HtmlConversionDocument.Parse(html).ToImages(OfficeImageExportFormat.Svg, options);
+        IReadOnlyList<OfficeImageExportResult> images = HtmlConversionDocument.Parse(html).ToImages(options.WithFormat(OfficeImageExportFormat.Svg));
 
         Assert.Equal(2, rendered.Pages.Count);
         Assert.Equal(2, images.Count);
@@ -1185,7 +1184,7 @@ public sealed partial class HtmlRenderingTests {
         Assert.All(rendered.Pages, page =>
             Assert.Contains(page.Visuals.OfType<HtmlRenderText>(), text => text.Text == "HeaderMarker"));
         Assert.DoesNotContain(rendered.Diagnostics, diagnostic => diagnostic.Code == HtmlRenderDiagnosticCodes.TableHeaderRepeatSuppressed);
-        IReadOnlyList<OfficeImageExportResult> images = HtmlConversionDocument.Parse(html).ToImages(OfficeImageExportFormat.Png, renderOptions);
+        IReadOnlyList<OfficeImageExportResult> images = HtmlConversionDocument.Parse(html).ToImages(renderOptions.WithFormat(OfficeImageExportFormat.Png));
         Assert.Equal(rendered.Pages.Count, images.Count);
         Assert.All(images, image => Assert.Equal(new byte[] { 137, 80, 78, 71, 13, 10, 26, 10 }, image.Bytes.Take(8)));
 
@@ -1224,7 +1223,7 @@ public sealed partial class HtmlRenderingTests {
         Assert.DoesNotContain(rendered.Diagnostics, diagnostic => diagnostic.Code == HtmlRenderDiagnosticCodes.TableHeaderRepeatSuppressed);
         Assert.DoesNotContain(rendered.Diagnostics, diagnostic => diagnostic.Code == HtmlRenderDiagnosticCodes.TableFooterRepeatSuppressed);
         Assert.DoesNotContain(rendered.Diagnostics, diagnostic => diagnostic.Code == HtmlRenderDiagnosticCodes.VisualFragmentUnsupported);
-        IReadOnlyList<OfficeImageExportResult> images = HtmlConversionDocument.Parse(html).ToImages(OfficeImageExportFormat.Png, renderOptions);
+        IReadOnlyList<OfficeImageExportResult> images = HtmlConversionDocument.Parse(html).ToImages(renderOptions.WithFormat(OfficeImageExportFormat.Png));
         Assert.Equal(rendered.Pages.Count, images.Count);
 
         HtmlPdfExportOptions pdfOptions = new HtmlPdfExportOptions();
@@ -1313,7 +1312,7 @@ public sealed partial class HtmlRenderingTests {
         Assert.Contains(rendered.Pages[2].Visuals.OfType<HtmlRenderText>(), text => text.Text == "R3");
         Assert.DoesNotContain(rendered.Diagnostics, diagnostic => diagnostic.Code == HtmlRenderDiagnosticCodes.PageSelectorPending);
 
-        IReadOnlyList<OfficeImageExportResult> svgPages = HtmlConversionDocument.Parse(html).ToImages(OfficeImageExportFormat.Svg, options);
+        IReadOnlyList<OfficeImageExportResult> svgPages = HtmlConversionDocument.Parse(html).ToImages(options.WithFormat(OfficeImageExportFormat.Svg));
         Assert.Contains("FirstPage", SvgPaintedText.Read(Encoding.UTF8.GetString(svgPages[0].Bytes)), StringComparison.Ordinal);
         Assert.Contains("L2", SvgPaintedText.Read(Encoding.UTF8.GetString(svgPages[1].Bytes)), StringComparison.Ordinal);
         Assert.Contains("R3", Encoding.UTF8.GetString(svgPages[2].Bytes), StringComparison.Ordinal);
@@ -1744,7 +1743,7 @@ public sealed partial class HtmlRenderingTests {
         foreach (string marker in markers) Assert.Contains(marker, visualText);
         Assert.DoesNotContain(rendered.Diagnostics, diagnostic => diagnostic.Code == HtmlRenderDiagnosticCodes.PageMarginPositionUnsupported);
 
-        string svg = Encoding.UTF8.GetString(Assert.Single(HtmlConversionDocument.Parse(html).ToImages(OfficeImageExportFormat.Svg, options)).Bytes);
+        string svg = Encoding.UTF8.GetString(Assert.Single(HtmlConversionDocument.Parse(html).ToImages(options.WithFormat(OfficeImageExportFormat.Svg))).Bytes);
         foreach (string marker in markers) Assert.Contains(marker, SvgPaintedText.Read(svg), StringComparison.Ordinal);
 
         HtmlPdfExportOptions pdfOptions = new HtmlPdfExportOptions();
@@ -2122,8 +2121,8 @@ public sealed partial class HtmlRenderingTests {
             Margins = HtmlRenderMargins.All(10D)
         };
 
-        OfficeImageExportResult png = HtmlConversionDocument.Parse(html).ToImage(OfficeImageExportFormat.Png, options);
-        OfficeImageExportResult svg = HtmlConversionDocument.Parse(html).ToImage(OfficeImageExportFormat.Svg, options);
+        OfficeImageExportResult png = HtmlConversionDocument.Parse(html).ToImage(options.WithFormat(OfficeImageExportFormat.Png));
+        OfficeImageExportResult svg = HtmlConversionDocument.Parse(html).ToImage(options.WithFormat(OfficeImageExportFormat.Svg));
 
         Assert.True(png.Bytes.Length > 8);
         Assert.Equal(new byte[] { 137, 80, 78, 71, 13, 10, 26, 10 }, png.Bytes.Take(8));
@@ -2197,8 +2196,8 @@ public sealed partial class HtmlRenderingTests {
             MaxRasterPixels = 20_000_000L
         };
 
-        OfficeImageExportResult first = HtmlConversionDocument.Parse(html).ToImage(OfficeImageExportFormat.Png, options);
-        OfficeImageExportResult second = HtmlConversionDocument.Parse(html).ToImage(OfficeImageExportFormat.Png, options);
+        OfficeImageExportResult first = HtmlConversionDocument.Parse(html).ToImage(options.WithFormat(OfficeImageExportFormat.Png));
+        OfficeImageExportResult second = HtmlConversionDocument.Parse(html).ToImage(options.WithFormat(OfficeImageExportFormat.Png));
 
         Assert.Equal(first.Bytes, second.Bytes);
         Assert.Equal(first.Width, second.Width);

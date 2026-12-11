@@ -269,7 +269,7 @@ public sealed partial class HtmlRenderingTests {
         }
         Assert.Equal(new[] { "After" }, CollapsedGeometryPageVisuals(rendered.Pages[3]).OfType<HtmlRenderText>().Select(item => item.Text));
         IReadOnlyList<OfficeImageExportResult> png = HtmlConversionDocument.Parse(CollapsedGeometrySource(html))
-            .ToImages(OfficeImageExportFormat.Png, options);
+            .ToImages(options.WithFormat(OfficeImageExportFormat.Png));
         Assert.True(OfficePngReader.TryDecode(png[2].Bytes, out OfficeRasterImage? raster));
         Assert.Equal(OfficeColor.Red, raster!.GetPixel(285, 48));
         Assert.Equal(OfficeColor.Black, raster.GetPixel(285, 44));
@@ -354,7 +354,7 @@ public sealed partial class HtmlRenderingTests {
         HtmlRenderOptions options = CollapsedGeometryOptions();
         options.Mode = HtmlRenderMode.Paged;
         IReadOnlyList<OfficeImageExportResult> pages = HtmlConversionDocument.Parse(CollapsedGeometrySource(body))
-            .ToImages(OfficeImageExportFormat.Png, options);
+            .ToImages(options.WithFormat(OfficeImageExportFormat.Png));
         Assert.True(pages.Count >= 3);
         Assert.True(OfficePngReader.TryDecode(pages[2].Bytes, out OfficeRasterImage? raster));
         Assert.NotEqual(OfficeColor.White, raster!.GetPixel(270, upper));
@@ -402,7 +402,7 @@ public sealed partial class HtmlRenderingTests {
             Assert.Single(text, item => item.Text == label);
         }
         IReadOnlyList<OfficeImageExportResult> pages = HtmlConversionDocument.Parse(CollapsedGeometrySource(body))
-            .ToImages(OfficeImageExportFormat.Png, options);
+            .ToImages(options.WithFormat(OfficeImageExportFormat.Png));
         Assert.True(OfficePngReader.TryDecode(pages[1].Bytes, out OfficeRasterImage? raster));
         Assert.Equal(OfficeColor.Red, raster!.GetPixel(200, 43));
         Assert.Equal(OfficeColor.Black, raster.GetPixel(200, 44));
@@ -431,7 +431,7 @@ public sealed partial class HtmlRenderingTests {
             Assert.Single(text, item => item.Text == "Body" + index.ToString("D2"));
         }
         IReadOnlyList<OfficeImageExportResult> pages = HtmlConversionDocument.Parse(source)
-            .ToImages(OfficeImageExportFormat.Png, options);
+            .ToImages(options.WithFormat(OfficeImageExportFormat.Png));
         Assert.True(OfficePngReader.TryDecode(pages[0].Bytes, out OfficeRasterImage? firstPage));
         Assert.Equal(OfficeColor.Blue, firstPage!.GetPixel(200, 172));
         Assert.Equal(OfficeColor.White, firstPage.GetPixel(200, 182));

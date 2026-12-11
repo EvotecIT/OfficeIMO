@@ -16,23 +16,20 @@ public sealed partial class HtmlRenderingTests {
         HtmlConversionDocument document = HtmlConversionDocument.Parse(
             "<div style='width:40px;height:20px;background:red;transform:perspective(200px) rotateY(30deg)'></div>");
         var options = new HtmlRenderOptions { ViewportWidth = 64D, Margins = HtmlRenderMargins.All(0D) };
-        OfficeImageExportResult permissive = document.ToImage(format, options);
+        OfficeImageExportResult permissive = document.ToImage(options.WithFormat(format));
         Assert.Contains(permissive.Diagnostics, diagnostic => diagnostic.Code == HtmlRenderDiagnosticCodes.TransformValueUnsupported
             && diagnostic.LossKind == OfficeConversionLossKind.Omission);
         var pdf = document.ConvertToPdfWithEvidence(new HtmlPdfExportOptions(options));
         Assert.Contains(pdf.Report.Warnings, diagnostic => diagnostic.Code == HtmlRenderDiagnosticCodes.TransformValueUnsupported
             && diagnostic.LossKind == OfficeConversionLossKind.Omission);
         Assert.True(pdf.HasLoss);
-        options.Policy.FailOnLoss = true;
+        options.LossPolicy = OfficeLossPolicy.Fail;
         using var output = new MemoryStream();
         var imageOptions1 = options.Clone();
         imageOptions1.Format = format;
-        Assert.Throws<OfficeImageExportPolicyException>(() => document.SaveAsImage(output, imageOptions1));
+        Assert.ThrowsAny<OfficeConversionException>(() => document.SaveAsImage(output, imageOptions1));
         Assert.Equal(0, output.Length);
-        await Assert.ThrowsAsync<OfficeImageExportPolicyException>(() => document.ToImageAsync(format, options));
-        options.Policy.FailOnLoss = false;
-        options.LossPolicy = OfficeLossPolicy.Fail;
-        Assert.Throws<HtmlConversionException>(() => document.ToImage(format, options));
+        await Assert.ThrowsAnyAsync<OfficeConversionException>(() => document.ToImageAsync(options.WithFormat(format)));
     }
 
     [Theory]
@@ -46,17 +43,16 @@ public sealed partial class HtmlRenderingTests {
         Assert.True(rendered.HasLoss);
         Assert.All(rendered.NativeDiagnostics.Where(d => d.Severity != HtmlDiagnosticSeverity.Info), diagnostic =>
             Assert.NotEqual(OfficeConversionLossKind.None, diagnostic.LossKind));
-        options.Policy.FailOnLoss = true;
-        Assert.Throws<OfficeImageExportPolicyException>(() => document.ToImage(OfficeImageExportFormat.Svg, options));
+        options.LossPolicy = OfficeLossPolicy.Fail;
+        Assert.ThrowsAny<OfficeConversionException>(() => document.ToImage(options.WithFormat(OfficeImageExportFormat.Svg)));
     }
 
     [Fact]
     public void HtmlImageExport_InformationalDiagnosticsDoNotInventLoss() {
         HtmlConversionDocument document = HtmlConversionDocument.Parse("<table></table><div style='width:20px;height:20px;background:red'></div>");
         var options = new HtmlRenderOptions { ViewportWidth = 64D, Margins = HtmlRenderMargins.All(0D) };
-        options.Policy.FailOnLoss = true;
         options.LossPolicy = OfficeLossPolicy.Fail;
-        OfficeImageExportResult result = document.ToImage(OfficeImageExportFormat.Png, options);
+        OfficeImageExportResult result = document.ToImage(options.WithFormat(OfficeImageExportFormat.Png));
         Assert.Contains(result.Diagnostics, diagnostic => diagnostic.Code == HtmlRenderDiagnosticCodes.EmptyTable);
         Assert.All(result.Diagnostics, diagnostic => Assert.Equal(OfficeConversionLossKind.None, diagnostic.LossKind));
     }
@@ -69,7 +65,7 @@ public sealed partial class HtmlRenderingTests {
         var options = new HtmlRenderOptions();
         options.Policy.RequireNoOmissions = true;
         OfficeImageExportPolicyException error = Assert.Throws<OfficeImageExportPolicyException>(() =>
-            document.ToImage(OfficeImageExportFormat.Svg, options));
+            document.ToImage(options.WithFormat(OfficeImageExportFormat.Svg)));
         Assert.Contains(error.Diagnostics, diagnostic => diagnostic.Code == code
             && diagnostic.LossKind == OfficeConversionLossKind.Omission);
     }

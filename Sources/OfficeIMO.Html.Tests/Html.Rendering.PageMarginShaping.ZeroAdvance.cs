@@ -72,9 +72,9 @@ public sealed partial class HtmlRenderingTests {
             new PdfCore.PdfLoadOptions { IncludeArtifactText = true });
         Assert.Equal("\u0301", saved.ExtractText().Trim());
 
-        OfficeImageExportResult image = document.ToImage(OfficeImageExportFormat.Png, options);
+        OfficeImageExportResult image = document.ToImage(options.WithFormat(OfficeImageExportFormat.Png));
         OfficeImageExportResult replay = Assert.Single(PdfCore.PdfImageExportExtensions.ToImages(pdf,
-            OfficeImageExportFormat.Png, new PdfCore.PdfImageExportOptions { Scale = 96D / 72D }));
+            new PdfCore.PdfImageExportOptions { Format = OfficeImageExportFormat.Png }));
         Assert.Equal(replay.Bytes, image.Bytes);
         Assert.DoesNotContain(image.Diagnostics, item => item.LossKind != OfficeConversionLossKind.None);
         Assert.DoesNotContain(replay.Diagnostics, item => item.LossKind != OfficeConversionLossKind.None);

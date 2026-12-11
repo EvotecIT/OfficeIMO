@@ -80,9 +80,10 @@ public sealed partial class HtmlRenderingTests {
             HonorCssPageRules = false
         })).ToBytes();
         var savedPage = OfficeIMO.Pdf.PdfReadDocument.Open(savedPdf).Pages[0];
-        OfficeImageExportResult savedSvg = savedPage.ToImage(OfficeImageExportFormat.Svg,
+        OfficeImageExportResult savedSvg = savedPage.ToImage(
             new OfficeIMO.Pdf.PdfImageExportOptions {
-                Scale = options.Scale * HtmlRenderOptions.CssPixelsPerInch / 72D,
+                Format = OfficeImageExportFormat.Svg,
+                Scale = options.Scale,
                 BackgroundColor = options.BackgroundColor
             });
         Assert.Equal(savedSvg.Bytes, Encoding.UTF8.GetBytes(svg));

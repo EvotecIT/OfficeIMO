@@ -37,14 +37,13 @@ public sealed class HtmlPdfNativeEffectsTests {
         Assert.InRange(sample.G - sample.B, -4, 4);
     }
 
-    [Theory]
-    [InlineData(null, 1875)]
-    [InlineData(150D, 938)]
-    public void GradientsBeyondNativeShadingRasterizeAtTheExportDensity(double? targetDpi, int expectedWidth) {
+    [Fact]
+    public void GradientsBeyondNativeShadingRasterizeAtPrintDensity() {
+        const int expectedWidth = 1875;
         // 300 hard-edged periods materialize more stops than one PDF shading function holds.
         const string html = "<style>@page{size:600px 8px;margin:0}body{margin:0}</style>"
             + "<div style='width:600px;height:4px;background:repeating-linear-gradient(90deg,rgba(255,0,0,.5) 0 1px,transparent 1px 2px)'></div>";
-        var options = new HtmlPdfExportOptions { MaxGradientStops = 4096, TargetDpi = targetDpi };
+        var options = new HtmlPdfExportOptions { MaxGradientStops = 4096 };
 
         PdfCore.PdfDocumentConversionResult result = HtmlConversionDocument.Parse(html).ConvertToPdfWithEvidence(options);
         byte[] pdf = result.ToBytes();

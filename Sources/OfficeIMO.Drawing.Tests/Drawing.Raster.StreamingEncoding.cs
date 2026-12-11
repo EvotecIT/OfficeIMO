@@ -156,7 +156,7 @@ public sealed class DrawingRasterStreamingEncodingTests {
                     maximumEncodedBytes: 8L,
                     cancellationToken: CancellationToken.None));
 
-        Assert.Equal(nameof(OfficeImageExportOptions.MaximumTotalEncodedBytes), exception.LimitName);
+        Assert.Equal(nameof(OfficeImageExportOptions.MaxOutputBytes), exception.LimitName);
         Assert.True(exception.Actual > exception.Maximum);
         Assert.Equal(8L, exception.Maximum);
     }
@@ -180,7 +180,7 @@ public sealed class DrawingRasterStreamingEncodingTests {
                     maximumEncodedBytes: 8L,
                     cancellationToken: CancellationToken.None));
 
-        Assert.Equal(nameof(OfficeImageExportOptions.MaximumTotalEncodedBytes), exception.LimitName);
+        Assert.Equal(nameof(OfficeImageExportOptions.MaxOutputBytes), exception.LimitName);
         Assert.Equal(8L, exception.Maximum);
     }
 

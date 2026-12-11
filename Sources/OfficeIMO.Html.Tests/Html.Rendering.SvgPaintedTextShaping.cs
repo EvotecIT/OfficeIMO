@@ -21,7 +21,7 @@ public sealed partial class HtmlRenderingTests {
         };
         options.Fonts.Add("Painted", ManagedTextShapingTestAssets.CreateFontWithDistinctGlyphOutlines('A', 0x0301));
 
-        OfficeImageExportResult png = document.ToImage(OfficeImageExportFormat.Png, options);
+        OfficeImageExportResult png = document.ToImage(options.WithFormat(OfficeImageExportFormat.Png));
 
         Assert.Equal(expectedLoss, png.Diagnostics.Any(diagnostic =>
             diagnostic.Code == HtmlRenderDiagnosticCodes.SvgContentUnsupported
@@ -33,10 +33,10 @@ public sealed partial class HtmlRenderingTests {
                 return pixel.A > 0 && (pixel.R != pixel.G || pixel.G != pixel.B);
             }));
         if (expectedLoss) {
-            options.Policy.FailOnLoss = true;
-            OfficeImageExportPolicyException failure = Assert.Throws<OfficeImageExportPolicyException>(() =>
-                document.ToImage(OfficeImageExportFormat.Png, options));
-            Assert.Contains(failure.Diagnostics, diagnostic =>
+            options.LossPolicy = OfficeLossPolicy.Fail;
+            OfficeConversionException failure = Assert.ThrowsAny<OfficeConversionException>(() =>
+                document.ToImage(options.WithFormat(OfficeImageExportFormat.Png)));
+            Assert.Contains(failure.Report.Diagnostics, diagnostic =>
                 diagnostic.Code == HtmlRenderDiagnosticCodes.SvgContentUnsupported
                 && diagnostic.LossKind != OfficeConversionLossKind.None);
         }

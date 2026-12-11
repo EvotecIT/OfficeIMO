@@ -19,8 +19,8 @@ public sealed partial class HtmlRenderingTests {
             Margins = HtmlRenderMargins.All(8D)
         };
 
-        OfficeImageExportResult result = document.ToImage(format, options);
-        OfficeImageExportResult asyncResult = await document.ToImageAsync(format, options);
+        OfficeImageExportResult result = document.ToImage(options.WithFormat(format));
+        OfficeImageExportResult asyncResult = await document.ToImageAsync(options.WithFormat(format));
 
         Assert.Equal(format, result.Format);
         Assert.Equal(format, asyncResult.Format);
@@ -56,11 +56,11 @@ public sealed partial class HtmlRenderingTests {
         imageOptions1.Mode = HtmlRenderMode.Paged;
         imageOptions1.Format = OfficeImageExportFormat.Jpeg;
         imageOptions1.RasterEncoding.Jpeg.Quality = 71;
-        OfficeImageExportResult jpeg = document.ToImage(OfficeImageExportFormat.Jpeg, imageOptions1, pageIndex: 0);
+        OfficeImageExportResult jpeg = document.ToImage(imageOptions1);
         var imageOptions2 = new HtmlRenderOptions();
         imageOptions2.Mode = HtmlRenderMode.Paged;
         imageOptions2.Format = OfficeImageExportFormat.Tiff;
-        IReadOnlyList<OfficeImageExportResult> tiffPages = document.ToImages(OfficeImageExportFormat.Tiff, imageOptions2);
+        IReadOnlyList<OfficeImageExportResult> tiffPages = document.ToImages(imageOptions2.WithFormat(OfficeImageExportFormat.Tiff));
 
         Assert.Equal("image/jpeg", OfficeImageReader.Identify(jpeg.Bytes).MimeType);
         Assert.NotEmpty(tiffPages);
@@ -74,9 +74,9 @@ public sealed partial class HtmlRenderingTests {
         using var tiff = new MemoryStream();
         using var webp = new MemoryStream();
 
-        OfficeImageExportResult jpegResult = document.ToImage(OfficeImageExportFormat.Jpeg).Save(jpeg);
-        OfficeImageExportResult tiffResult = await (await document.ToImageAsync(OfficeImageExportFormat.Tiff)).SaveAsync(tiff);
-        OfficeImageExportResult webpResult = document.ToImage(OfficeImageExportFormat.Webp).Save(webp);
+        OfficeImageExportResult jpegResult = document.ToImage(new HtmlRenderOptions { Format = OfficeImageExportFormat.Jpeg }).Save(jpeg);
+        OfficeImageExportResult tiffResult = await (await document.ToImageAsync(new HtmlRenderOptions { Format = OfficeImageExportFormat.Tiff })).SaveAsync(tiff);
+        OfficeImageExportResult webpResult = document.ToImage(new HtmlRenderOptions { Format = OfficeImageExportFormat.Webp }).Save(webp);
 
         Assert.True(jpeg.CanWrite);
         Assert.True(tiff.CanWrite);
@@ -124,7 +124,7 @@ public sealed partial class HtmlRenderingTests {
         var options = new HtmlRenderOptions { Scale = double.MaxValue };
 
         Assert.Throws<InvalidOperationException>(() =>
-            document.ToImage(OfficeImageExportFormat.Svg, options));
+            document.ToImage(options.WithFormat(OfficeImageExportFormat.Svg)));
     }
 
     [Fact]
@@ -138,7 +138,7 @@ public sealed partial class HtmlRenderingTests {
         };
 
         OfficeImageExportPolicyException exception = Assert.Throws<OfficeImageExportPolicyException>(
-            () => document.ToImage(OfficeImageExportFormat.Png, options));
+            () => document.ToImage(options.WithFormat(OfficeImageExportFormat.Png)));
 
         Assert.Contains(
             exception.Diagnostics,

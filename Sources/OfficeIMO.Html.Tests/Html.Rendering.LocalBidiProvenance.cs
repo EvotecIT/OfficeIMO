@@ -29,9 +29,9 @@ public sealed partial class HtmlRenderingTests {
         byte[] bytes = pdf.ToBytes();
         pdf.ThrowIfLoss();
         Assert.Equal(logicalText, PdfCore.PdfReadDocument.Open(bytes).ExtractText().Trim());
-        OfficeImageExportResult png = document.ToImage(OfficeImageExportFormat.Png, options);
+        OfficeImageExportResult png = document.ToImage(options.WithFormat(OfficeImageExportFormat.Png));
         OfficeImageExportResult replay = Assert.Single(PdfCore.PdfImageExportExtensions.ToImages(
-            pdf, OfficeImageExportFormat.Png, new PdfCore.PdfImageExportOptions { Scale = 96D / 72D }));
+            pdf, new PdfCore.PdfImageExportOptions { Format = OfficeImageExportFormat.Png }));
         Assert.Equal(replay.Bytes, png.Bytes);
         Assert.DoesNotContain(png.Diagnostics, item => item.LossKind != OfficeConversionLossKind.None);
     }

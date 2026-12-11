@@ -129,7 +129,7 @@ public sealed class ImageExportProviderVisualBaselineTests {
             MaxOutputHeight = 360
         };
         AddPortableFonts(options.Fonts);
-        return document.ToImage(OfficeImageExportFormat.Png, options).Bytes;
+        return document.ToImage(options.WithFormat(OfficeImageExportFormat.Png)).Bytes;
     }
 
     private static byte[] RenderOneNote() {
@@ -177,7 +177,8 @@ public sealed class ImageExportProviderVisualBaselineTests {
             DefaultFontFamily = PortableFontFamily
         };
         AddPortableFonts(options.Fonts);
-        return email.ToImage(OfficeImageExportFormat.Png, options).Bytes;
+        options.Format = OfficeImageExportFormat.Png;
+        return email.ToImage(options).Bytes;
     }
 
     private static byte[] RenderEpub() {

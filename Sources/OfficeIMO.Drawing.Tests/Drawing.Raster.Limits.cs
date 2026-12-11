@@ -152,7 +152,7 @@ public sealed class DrawingRasterLimitTests {
     public void RasterExportPlannerCombinesCallerAndEncoderLimitsBeforeAllocation() {
         var options = new OfficeImageExportOptions {
             Scale = 10D,
-            MaximumRasterPixels = 1_000L
+            MaxRasterPixels = 1_000L
         };
 
         OfficeRasterExportPlan plan = OfficeRasterExportPlanner.Resolve(
@@ -174,11 +174,11 @@ public sealed class DrawingRasterLimitTests {
     [InlineData(OfficeImageExportFormat.Jpeg)]
     [InlineData(OfficeImageExportFormat.Tiff)]
     [InlineData(OfficeImageExportFormat.Webp)]
-    public void RasterExportPlannerPreservesPhysicalSizeWhenReducingTargetDpi(
+    public void RasterExportPlannerPreservesPhysicalSizeWhenReducingScale(
         OfficeImageExportFormat format) {
         var options = new OfficeImageExportOptions {
-            TargetDpi = 192D,
-            MaximumRasterPixels = 2_500L
+            Scale = 2D,
+            MaxRasterPixels = 2_500L
         };
 
         OfficeRasterExportPlan plan = OfficeRasterExportPlanner.Resolve(
@@ -195,15 +195,15 @@ public sealed class DrawingRasterLimitTests {
             format,
             plan.CreateEncodingOptions());
         OfficeImageInfo info = OfficeImageReader.Identify(encoded);
-        double expectedDpi = plan.Limit.Scale * options.LogicalUnitsPerInch;
+        double expectedDpi = plan.Limit.Scale * options.UnitsPerInch;
 
         Assert.True(plan.Limit.WasLimited);
         Assert.InRange(info.DpiX, expectedDpi - 0.05D, expectedDpi + 0.05D);
         Assert.InRange(info.DpiY, expectedDpi - 0.05D, expectedDpi + 0.05D);
         Assert.InRange(
             image.Width / info.DpiX,
-            100D / options.LogicalUnitsPerInch - 0.002D,
-            100D / options.LogicalUnitsPerInch + 0.002D);
+            100D / options.UnitsPerInch - 0.002D,
+            100D / options.UnitsPerInch + 0.002D);
     }
 
     [Theory]
@@ -215,7 +215,7 @@ public sealed class DrawingRasterLimitTests {
         OfficeImageExportFormat format,
         double logicalSize) {
         var options = new OfficeImageExportOptions {
-            MaximumRasterPixels = 1L
+            MaxRasterPixels = 1L
         };
 
         OfficeImageExportLimitException exception = Assert.Throws<OfficeImageExportLimitException>(() =>
@@ -232,8 +232,8 @@ public sealed class DrawingRasterLimitTests {
     [Fact]
     public void RasterExportPlannerRejectsFitScaleWhoseDensityCannotBeEncoded() {
         var options = new OfficeImageExportOptions {
-            MaximumOutputWidth = 1,
-            MaximumOutputHeight = 1
+            MaxOutputWidth = 1,
+            MaxOutputHeight = 1
         };
 
         OfficeImageExportLimitException exception = Assert.Throws<OfficeImageExportLimitException>(() =>
@@ -252,7 +252,7 @@ public sealed class DrawingRasterLimitTests {
     public void RasterExportPlannerCanRejectOversizedRequestsWithTypedEvidence() {
         var options = new OfficeImageExportOptions {
             Scale = 10D,
-            MaximumRasterPixels = 1_000L,
+            MaxRasterPixels = 1_000L,
             RasterOverflowBehavior = OfficeRasterOverflowBehavior.Throw
         };
 

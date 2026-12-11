@@ -125,7 +125,7 @@ public sealed class SourceAndArtifactTests {
         if (images) {
             Assert.Equal(new[] { 1, 2 }, document.Images.Select(image => image.Page));
             using var expectedDocument = PdfDocument.Load(new MemoryStream(source));
-            var expected = expectedDocument.ToImages(new PdfImageExportOptions { Format = OfficeImageExportFormat.Png, TargetDpi = 120 });
+            var expected = expectedDocument.ToImages(new PdfImageExportOptions { Format = OfficeImageExportFormat.Png, Scale = 1.25D });
             Assert.Equal(expected[1].Bytes, document.Images[1].CopyBytes());
         } else Assert.Empty(document.Images);
     }
@@ -167,7 +167,7 @@ public sealed class SourceAndArtifactTests {
         byte[] bytes = PdfDocument.Create(builder => builder.Content(content => content.Paragraph("FIRST").PageBreak().Paragraph("SECOND"))).ToBytes();
         var document = await DocumentInputs.ReadAsync(bytes, "pages.pdf", true, new[] { 2, 1 }, new OfficeAiLimits(), CancellationToken.None);
         using var sourceDocument = PdfDocument.Load(new MemoryStream(bytes));
-        var direct = sourceDocument.ToImages(new PdfImageExportOptions { Format = OfficeImageExportFormat.Png, TargetDpi = 120 });
+        var direct = sourceDocument.ToImages(new PdfImageExportOptions { Format = OfficeImageExportFormat.Png, Scale = 1.25D });
         Assert.Equal(new[] { 2, 1 }, document.Images.Select(image => image.Page));
         Assert.Equal(direct[1].Bytes, document.Images[0].CopyBytes());
         Assert.Equal(direct[0].Bytes, document.Images[1].CopyBytes());
