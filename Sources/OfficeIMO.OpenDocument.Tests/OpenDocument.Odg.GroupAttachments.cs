@@ -44,6 +44,43 @@ public sealed class OpenDocumentOdgGroupAttachmentTests {
         Assert.Equal(before, group.ToXml().ToString());
     }
 
+    [Fact]
+    public void EmptyingNestedGroupDetachesAncestorAtLastPosition() {
+        var page = OdgDocument.Create().AddPage();
+        var group = page.Shapes.AddGroup();
+        var nested = group.Children.AddGroup();
+        nested.Children.AddRectangle(Rect(20, 20, 20, 20));
+        var connector = page.Shapes.AddConnector(new OfficePoint(0, 0), new OfficePoint(100, 30));
+        connector.AttachStartToShape(group);
+        nested.Children.RemoveAt(0);
+        Assert.Null(connector.StartShapeId);
+        Assert.Equal(40, connector.X1.ToPoints(), 5);
+        Assert.Equal(30, connector.Y1.ToPoints(), 5);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void RoutesFromGroupChildAroundItsSibling(bool constrained) {
+        var page = OdgDocument.Create().AddPage();
+        var group = page.Shapes.AddGroup();
+        var target = group.Children.AddRectangle(Rect(20, 20, 20, 20));
+        group.Children.AddRectangle(Rect(65, 20, 10, 20));
+        var connector = page.Shapes.AddConnector(new OfficePoint(0, 0), new OfficePoint(100, 30));
+        connector.AttachStartToShape(target);
+        connector.RouteOrthogonalAroundShapes(page.Shapes, constrained);
+        Assert.Contains(connector.ConnectorRouteCommands, command => command.Point.Y < 14 || command.Point.Y > 46);
+    }
+
+    [Fact]
+    public void UnencodableUpperLaneDoesNotHideLowerLane() {
+        var page = OdgDocument.Create().AddPage();
+        page.Shapes.AddRectangle(Rect(40, -80000000, 20, 80000020));
+        var connector = page.Shapes.AddConnector(new OfficePoint(0, 0), new OfficePoint(100, 0));
+        connector.RouteOrthogonalAroundShapes(page.Shapes, padding: 0, maxLanes: 1);
+        Assert.Contains(connector.ConnectorRouteCommands, command => command.Point.Y > 20);
+    }
+
     private static OdfRect Rect(double x, double y, double width, double height) =>
         new OdfRect(OdfLength.Points(x), OdfLength.Points(y), OdfLength.Points(width), OdfLength.Points(height));
 }

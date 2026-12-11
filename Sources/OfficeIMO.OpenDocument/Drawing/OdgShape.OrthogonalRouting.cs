@@ -59,12 +59,29 @@ public sealed partial class OdgShape {
         var endAttachment = respectEscapeDirections ? ReadRoutingAttachment(false) : default;
         var bounds = new List<OdgRoutingObstacle>();
         var seen = new HashSet<XElement>();
-        foreach (OdgShape shape in shapes.Concat(new[] { startAttachment.Shape, endAttachment.Shape }.OfType<OdgShape>())) {
+        // Open only the groups on a terminal's ancestry. Siblings remain obstacles.
+        var terminalGroups = new HashSet<XElement>();
+        foreach (string id in new[] { StartShapeId, EndShapeId }.OfType<string>()) {
+            var target = PageElement?.Descendants().FirstOrDefault(element =>
+                (string?)element.Attribute(XNamespace.Xml + "id") == id || (string?)element.Attribute(OdfNamespaces.Draw + "id") == id);
+            if (target != null) terminalGroups.UnionWith(target.Ancestors(OdfNamespaces.Draw + "g"));
+        }
+        var pending = new Queue<OdgShape>(shapes.Concat(new[] { startAttachment.Shape, endAttachment.Shape }.OfType<OdgShape>()));
+        int expanded = 0;
+        while (pending.Count != 0) {
+            OdgShape shape = pending.Dequeue();
             if (shape == null) throw new ArgumentException("Obstacle shapes cannot contain null entries.", nameof(obstacles));
             if (!ReferenceEquals(Document, shape.Document) || PageElement == null || !ReferenceEquals(PageElement, shape.PageElement))
                 throw new ArgumentException("Obstacles must belong to the connector's drawing page.", nameof(obstacles));
             if (!seen.Add(shape.Element) || shape.ElementName is "line" or "connector" ||
                 (!respectEscapeDirections && shape.XmlId != null && (shape.XmlId == StartShapeId || shape.XmlId == EndShapeId))) continue;
+            if (terminalGroups.Contains(shape.Element)) {
+                foreach (var child in shape.Children) {
+                    if (++expanded > 4096) throw new NotSupportedException("Routing exceeds 4096 grouped obstacles.");
+                    pending.Enqueue(child);
+                }
+                continue;
+            }
             if (shape.ElementName is not ("g" or "rect" or "ellipse" or "circle" or "frame" or "custom-shape" or "path" or "polygon" or "polyline"))
                 throw new NotSupportedException("Obstacle routing requires bounded shapes or groups of bounded shapes.");
             OdfRect box = shape.AttachmentBounds;
@@ -103,7 +120,13 @@ public sealed partial class OdgShape {
             if (respectEscapeDirections && (!Near(resolved[0], start) || !Near(resolved[resolved.Length - 1], end) ||
                 !OfficeGeometry.MatchesConnectorDirections(resolved, startAttachment.Directions, endAttachment.Directions, ConnectorEndpointTolerance))) continue;
             if (!RoutingObstacleBlocks(resolved, bounds, startAttachment.Shape?.Element, endAttachment.Shape?.Element)) {
-                SetOrthogonalPoints(local); return;
+                try {
+                    SetOrthogonalPoints(local);
+                    return;
+                } catch (ArgumentOutOfRangeException error) when (error.ParamName == "path") {
+                    // Encoding checks native coordinates and canvas size before writing any attributes.
+                    continue;
+                }
             }
         }
         throw new NotSupportedException("No clear route satisfying the requested constraints was found within the lane search. Increase the lane count, adjust padding or endpoints, or assign an explicit route.");
