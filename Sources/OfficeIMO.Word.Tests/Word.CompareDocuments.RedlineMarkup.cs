@@ -1917,10 +1917,12 @@ namespace OfficeIMO.Tests {
             using (WordDocument accepted = WordDocument.Load(outputPath)) {
                 accepted.AcceptRevisions();
                 Assert.Equal(new[] { "Hiring plans paused", "", "Office relocation scheduled", "", "" }, accepted.Paragraphs.Select(paragraph => paragraph.Text).ToArray());
+                Assert.Null(accepted.Paragraphs[accepted.Paragraphs.Count - 1].IndentationFirstLine);
             }
             using (WordDocument rejected = WordDocument.Load(outputPath)) {
                 rejected.RejectRevisions();
                 Assert.Equal(new[] { "Quarterly revenue grew", "" }, rejected.Paragraphs.Select(paragraph => paragraph.Text).ToArray());
+                Assert.Equal(12, rejected.Paragraphs[1].IndentationFirstLine?.ToPoints());
             }
         }
 

@@ -154,7 +154,7 @@ namespace OfficeIMO.Word {
 
             OrderDeletedCopies(sourceParagraphs, deletedCopies);
             ApplyParagraphFormattingFindings(sourceParagraphs, targetParagraphs, result, options,
-                new HashSet<(int, int)>(unrelated.Select(finding => (finding.SourceIndex!.Value, finding.TargetIndex!.Value))));
+                new HashSet<(int, int)>(unrelated.Select(finding => (finding.SourceIndex!.Value, finding.TargetIndex!.Value))), deletedParagraphPlaces);
             return rewrittenParagraphs;
         }
 
@@ -459,7 +459,9 @@ namespace OfficeIMO.Word {
             IReadOnlyList<RedlineParagraphEntry> targetParagraphs,
             WordComparisonResult result,
             WordComparisonOptions options,
-            HashSet<(int SourceIndex, int TargetIndex)> unrelatedPairs) {
+            HashSet<(int SourceIndex, int TargetIndex)> unrelatedPairs,
+            DeletedParagraphPlaces? places) {
+            var changed = new HashSet<OfficeXmlNode>();
             foreach (WordComparisonFinding finding in result.Findings) {
                 if (!ShouldTrackFinding(finding, options) ||
                     finding.Scope != WordComparisonScope.Paragraph ||
@@ -476,8 +478,38 @@ namespace OfficeIMO.Word {
                     continue;
                 }
 
-                ApplyParagraphFormattingFinding(sourceParagraphs[sourceIndex].Paragraph, targetParagraphs[targetIndex].Paragraph, options);
+                // The change goes on the paragraph the redline pairs the source paragraph with, which can differ from the
+                // finding's when the stories' last empty paragraphs were paired.
+                RedlineParagraphEntry targetEntry = StoryEndPair(sourceParagraphs[sourceIndex], targetParagraphs, places) ?? targetParagraphs[targetIndex];
+                ApplyParagraphFormattingFinding(sourceParagraphs[sourceIndex].Paragraph, targetEntry.Paragraph, options);
+                changed.Add(targetEntry.Paragraph);
             }
+
+            // Last empty paragraphs paired without a finding of their own still keep the source's formatting on reject.
+            if (places == null) return;
+            foreach (RedlineParagraphEntry sourceEntry in sourceParagraphs) {
+                if (StoryEndPair(sourceEntry, targetParagraphs, places) is not RedlineParagraphEntry targetEntry ||
+                    changed.Contains(targetEntry.Paragraph) ||
+                    SameParagraphProperties(sourceEntry.Paragraph, targetEntry.Paragraph)) {
+                    continue;
+                }
+                ApplyParagraphFormattingFinding(sourceEntry.Paragraph, targetEntry.Paragraph, options);
+            }
+        }
+
+        /// <summary>The target's last paragraph when the source paragraph is its story's last one and the two were paired.</summary>
+        private static RedlineParagraphEntry? StoryEndPair(RedlineParagraphEntry sourceEntry, IReadOnlyList<RedlineParagraphEntry> targetParagraphs,
+            DeletedParagraphPlaces? places) {
+            if (places == null || !places.PairsStoryEnds(sourceEntry)) return null;
+            int matched = places.Matched(sourceEntry);
+            return targetParagraphs.FirstOrDefault(entry => string.Equals(entry.PartKey, sourceEntry.PartKey, StringComparison.Ordinal) && entry.LocalIndex == matched);
+        }
+
+        private static bool SameParagraphProperties(OfficeXmlNode sourceParagraph, OfficeXmlNode targetParagraph) {
+            OfficeXmlNode source = sourceParagraph.Child(W, "pPr"), target = targetParagraph.Child(W, "pPr");
+            byte[] sourceMarkup = source.FirstChild.Exists ? source.OuterXmlPreservingMarkup() : Array.Empty<byte>();
+            byte[] targetMarkup = target.FirstChild.Exists ? target.OuterXmlPreservingMarkup() : Array.Empty<byte>();
+            return sourceMarkup.SequenceEqual(targetMarkup);
         }
 
         private static bool IsParagraphTextRedlineFinding(WordComparisonFinding finding) {
@@ -988,6 +1020,11 @@ namespace OfficeIMO.Word {
             internal int Matched(RedlineParagraphEntry sourceEntry) =>
                 _parts.TryGetValue(sourceEntry.PartKey, out PartPlaces? part) ? part.Matched(sourceEntry.LocalIndex) : -1;
 
+            /// <summary>Whether the source paragraph is its story's last empty paragraph, paired with the target's last one.</summary>
+            internal bool PairsStoryEnds(RedlineParagraphEntry sourceEntry) =>
+                _parts.TryGetValue(sourceEntry.PartKey, out PartPlaces? part) && part.Matched(sourceEntry.LocalIndex) >= 0 &&
+                part.PairedStoryEnd == sourceEntry.LocalIndex;
+
             private sealed class PartPlaces {
                 private readonly int[] _matchedTarget;
                 private readonly int _targetCount;
@@ -1010,6 +1047,9 @@ namespace OfficeIMO.Word {
                 }
 
                 private bool _ordered;
+
+                /// <summary>The source's last paragraph when the story ends were paired after the diff, otherwise -1.</summary>
+                internal int PairedStoryEnd { get; private set; } = -1;
 
                 /// <summary>
                 /// Keeps the longest run of matches whose target order follows the source order, so the pairs from the
@@ -1069,6 +1109,7 @@ namespace OfficeIMO.Word {
                     if (lastSource >= 0 && lastTarget >= 0 && _matchedTarget[lastSource] < 0 && _sourceTexts[lastSource].Length == 0 && _targetTexts[lastTarget].Length == 0 &&
                         sourceOfTarget[lastTarget] < 0) {
                         _matchedTarget[lastSource] = lastTarget;
+                        PairedStoryEnd = lastSource;
                     }
                 }
 
