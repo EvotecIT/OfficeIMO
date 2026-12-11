@@ -26,6 +26,7 @@ internal enum CrystalReportFeature {
 /// <remarks>Feature counts include hidden objects and system formula slots. Charts and cross-tabs are counted as individual objects.</remarks>
 internal sealed record CrystalReportInspection(string SourceSha256, string DefinitionSha256,
     IReadOnlyDictionary<CrystalReportFeature, int> Features) {
+    internal string? Fingerprint { get; init; }
     internal ReportDefinition? Definition { get; init; }
     internal int? DeclaredSavedRows { get; init; }
     internal bool? RecordSelectionUsesParameters { get; init; }

@@ -104,6 +104,7 @@ internal sealed partial class CrystalLayoutReader {
         int paperHeight = 0;
         int paperRectangleCount = 0;
         bool hasPaperRectangle = false;
+        bool printerDirectory = false;
         CrystalPrinterSettings? printer = null;
         while (reader.Remaining != 0) {
             _token.ThrowIfCancellationRequested();
@@ -113,9 +114,10 @@ internal sealed partial class CrystalLayoutReader {
             }
             switch (tag) {
                 case 0x0005:
-                    Require(printer is null && !hasPaperRectangle, "Printer settings order");
+                    Require(!printerDirectory && !hasPaperRectangle, "Printer settings order");
+                    printerDirectory = true;
                     printer = CrystalPrinterSettings.Read(value, reader, Require, ReadString);
-                    Require(!printer.Value.UsesDeviceFonts || usePortablePrinterFonts, "Printer device font substitution");
+                    Require(printer?.UsesDeviceFonts != true || usePortablePrinterFonts, "Printer device font substitution");
                     break;
                 case 0x0066: // PageSetup
                     pageSetup = value;

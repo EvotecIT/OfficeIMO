@@ -175,6 +175,14 @@ internal static class CrystalParameterReader {
         int valuesLength = record.ReadInt32();
         int choicesStart = record.ReadInt32();
         int choicesLength = record.ReadInt32();
+        // The six-word XI directory ends after the choices span. Only accept the
+        // scalar profile when header and values cover the entire prompt stream.
+        if (isVersionEleven && record.Remaining == 0) {
+            Require(start == 0 && headerLength > 0 && valuesStart == headerLength && valuesLength > 0
+                && choicesStart == 0 && choicesLength == 0 && (long)valuesStart + valuesLength == promptStreamLength,
+                "Compact XI prompt manager directory");
+            return;
+        }
         int textStart = record.ReadInt32();
         int textLength = record.ReadInt32();
         Require(start == 0 && headerLength > 0 && valuesStart == headerLength && valuesLength > 0

@@ -1,1 +1,4 @@
 #nullable enable
+OfficeIMO.Reporting.ReportDefinition.CreateDataTable(string! datasetName) -> System.Data.DataTable!
+static OfficeIMO.Reporting.ReportEstate.Inspect(System.IO.Stream! source, OfficeIMO.Reporting.ReportEstateFormat! format, int maxFileBytes = 67108864, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Reporting.ReportEstateEntry!
+static OfficeIMO.Reporting.ReportEstate.Inspect(string! path, OfficeIMO.Reporting.ReportEstateFormat! format, int maxFileBytes = 67108864, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Reporting.ReportEstateEntry!

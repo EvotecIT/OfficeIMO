@@ -25,6 +25,7 @@ public static partial class CrystalReportImport {
                     defaultPrintMarginTwips, options, cancellationToken, usePortablePrinterFonts, defaultPaperTwips: defaultPaperTwips);
                 return result with {
                     Definition = report.Definition,
+                    Fingerprint = Fingerprint(compound, result.DefinitionSha256, cancellationToken),
                     RecordSelectionUsesParameters = report.RecordSelectionUsesParameters,
                     CommandUsesParameters = report.CommandUsesParameters
                 };

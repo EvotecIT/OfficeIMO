@@ -1,1 +1,11 @@
 #nullable enable
+OfficeIMO.Reporting.Crystal.CrystalReportOptions.DefaultMarginTwips.get -> int
+OfficeIMO.Reporting.Crystal.CrystalReportOptions.DefaultMarginTwips.set -> void
+OfficeIMO.Reporting.Crystal.CrystalReportOptions.DefaultPaperTwips.get -> (int Width, int Height)?
+OfficeIMO.Reporting.Crystal.CrystalReportOptions.DefaultPaperTwips.set -> void
+OfficeIMO.Reporting.Crystal.CrystalReportOptions.Limits.get -> OfficeIMO.OfficeLegacyImportLimits?
+OfficeIMO.Reporting.Crystal.CrystalReportOptions.Limits.set -> void
+OfficeIMO.Reporting.Crystal.CrystalReportOptions.UsePortablePrinterFonts.get -> bool
+OfficeIMO.Reporting.Crystal.CrystalReportOptions.UsePortablePrinterFonts.set -> void
+static OfficeIMO.Reporting.Crystal.CrystalReportImport.Load(System.IO.Stream! source, OfficeIMO.Reporting.Crystal.CrystalReportOptions? options = null, bool useSavedData = false, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Reporting.ReportDefinition!
+static OfficeIMO.Reporting.Crystal.CrystalReportImport.Load(string! path, OfficeIMO.Reporting.Crystal.CrystalReportOptions? options = null, bool useSavedData = false, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Reporting.ReportDefinition!

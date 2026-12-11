@@ -8,7 +8,7 @@ using OfficeIMO.Reporting.Model;
 
 namespace OfficeIMO.Reporting.Crystal;
 
-/// <summary>Provides inert inspection of native Crystal report candidates.</summary>
+/// <summary>Loads and inspects native Crystal reports without connecting to a data source.</summary>
 public static partial class CrystalReportImport {
     /// <summary>Inspects the compound container of a Crystal report candidate.</summary>
     /// <remarks>This operation reads directory metadata and the plaintext definition header.</remarks>
@@ -89,7 +89,7 @@ public static partial class CrystalReportImport {
             }, settings, cancellationToken);
         });
 
-    internal static (ReportDefinition Definition, DataTable? SavedData) LoadReport(Stream source, byte[] formatKey,
+    internal static (ReportDefinition Definition, DataTable? SavedData) LoadReport(Stream source, byte[]? formatKey,
         bool useSavedData, int defaultPrintMarginTwips, OfficeLegacyImportLimits? limits = null,
         CancellationToken cancellationToken = default, bool usePortablePrinterFonts = false,
         (int Width, int Height)? defaultPaperTwips = null) =>

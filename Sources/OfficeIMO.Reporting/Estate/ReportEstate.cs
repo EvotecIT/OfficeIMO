@@ -93,21 +93,59 @@ public static class ReportEstate {
         }
     }
 
+    /// <summary>Inspects one file using a registered format. Readiness covers compilation only.</summary>
+    public static ReportEstateEntry Inspect(string path, ReportEstateFormat format, int maxFileBytes = 64 * 1024 * 1024,
+        CancellationToken cancellationToken = default) {
+        ArgumentException.ThrowIfNullOrWhiteSpace(path);
+        cancellationToken.ThrowIfCancellationRequested();
+        using var source = File.OpenRead(path);
+        return InspectStream(source, Path.GetFileName(path), format, maxFileBytes, cancellationToken);
+    }
+
+    /// <summary>Inspects the remaining bytes without closing the stream. The returned relative path is empty.</summary>
+    public static ReportEstateEntry Inspect(Stream source, ReportEstateFormat format, int maxFileBytes = 64 * 1024 * 1024,
+        CancellationToken cancellationToken = default) =>
+        InspectStream(source, string.Empty, format, maxFileBytes, cancellationToken);
+
+    private static ReportEstateEntry InspectStream(Stream source, string name, ReportEstateFormat format,
+        int maxFileBytes, CancellationToken token) {
+        ArgumentNullException.ThrowIfNull(source);
+        ArgumentNullException.ThrowIfNull(format);
+        ArgumentOutOfRangeException.ThrowIfLessThan(maxFileBytes, 1);
+        return InspectCore(name, format, () => OfficeStreamReader.ReadRemainingBytes(source, token, maxFileBytes), token);
+    }
+
     private static ReportEstateEntry Inspect(Candidate candidate, string physicalRoot, int maxBytes, CancellationToken token) {
+        if (OfficeFileSystemLinks.IsLinkOrReparsePoint(candidate.FullPath)) {
+            return new ReportEstateEntry(candidate.RelativePath, candidate.Format.Name, null, new ReportEstateInspection(
+                Finding: new ReportEstateFinding("REPORT_ESTATE_LINK", ReportEstateStatus.Unknown)));
+        }
+        return InspectCore(candidate.RelativePath, candidate.Format, () => {
+            using var file = OpenReport();
+            return OfficeStreamReader.ReadRemainingBytes(file, token, maxBytes);
+        }, token);
+
+        FileStream OpenReport() {
+            try {
+                return OfficePathIdentity.OpenRegularFileForRead(candidate.FullPath, physicalRoot, bufferSize: 81920);
+            } catch (InvalidDataException) {
+                throw new ReportException("REPORT_ESTATE_FILE_TYPE", candidate.RelativePath,
+                    "The estate input is not a regular file inside the selected directory.");
+            }
+        }
+    }
+
+    private static ReportEstateEntry InspectCore(string relativePath, ReportEstateFormat format,
+        Func<byte[]> read, CancellationToken token) {
+        token.ThrowIfCancellationRequested();
         string? sha256 = null;
         ReportEstateInspection inspection;
         try {
-            if (OfficeFileSystemLinks.IsLinkOrReparsePoint(candidate.FullPath)) {
-                return Failure("REPORT_ESTATE_LINK", ReportEstateStatus.Unknown);
-            }
-            byte[] data;
-            using (var file = OpenReport()) {
-                data = OfficeStreamReader.ReadRemainingBytes(file, token, maxBytes);
-            }
+            byte[] data = read();
             sha256 = Hash(data);
             token.ThrowIfCancellationRequested();
             using var source = new MemoryStream(data, writable: false);
-            inspection = candidate.Format.Inspect(source, token);
+            inspection = format.Inspect(source, token);
         } catch (ReportException exception) {
             return Failure(exception.Code, ReportEstateStatus.Blocked);
         } catch (OfficeInspectionResourceLimitException) {
@@ -122,19 +160,10 @@ public static class ReportEstate {
             return Failure("REPORT_ESTATE_FILE_READ", ReportEstateStatus.Unknown);
         }
         token.ThrowIfCancellationRequested();
-        return new ReportEstateEntry(candidate.RelativePath, candidate.Format.Name, sha256, inspection);
+        return new ReportEstateEntry(relativePath, format.Name, sha256, inspection);
 
-        ReportEstateEntry Failure(string code, ReportEstateStatus status) => new(candidate.RelativePath, candidate.Format.Name,
+        ReportEstateEntry Failure(string code, ReportEstateStatus status) => new(relativePath, format.Name,
             sha256, new ReportEstateInspection(Finding: new ReportEstateFinding(code, status)));
-
-        FileStream OpenReport() {
-            try {
-                return OfficePathIdentity.OpenRegularFileForRead(candidate.FullPath, physicalRoot, bufferSize: 81920);
-            } catch (InvalidDataException) {
-                throw new ReportException("REPORT_ESTATE_FILE_TYPE", candidate.RelativePath,
-                    "The estate input is not a regular file inside the selected directory.");
-            }
-        }
     }
 
     internal static string Hash(byte[] data) =>

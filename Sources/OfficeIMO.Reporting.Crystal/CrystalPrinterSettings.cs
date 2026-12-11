@@ -28,9 +28,14 @@ internal readonly record struct CrystalPrinterSettings(int Orientation, int Pape
 
     internal int RightMarginOverlapTwips => FormName == DefaultFormName ? 8 : 0;
 
-    internal static CrystalPrinterSettings Read(CrystalRecordReader opening, CrystalRecordReader records,
+    internal static CrystalPrinterSettings? Read(CrystalRecordReader opening, CrystalRecordReader records,
         Action<bool, string> require, Func<CrystalRecordReader, string> readName) {
-        require(opening.ReadUInt16() == 1 && opening.Remaining == 0, "Printer settings count");
+        int count = opening.ReadUInt16();
+        require(count <= 1 && opening.Remaining == 0, "Printer settings count");
+        if (count == 0) {
+            require(records.ReadRecord(0x0006, Schema).Remaining == 0, "Empty printer settings boundary");
+            return null;
+        }
         var settings = records.ReadRecord(0x0007, Schema);
         int fields = settings.ReadSignedInt32();
         require(fields != 0 && (fields & ~(ShortFields | FormNameField)) == 0, "Printer settings fields");

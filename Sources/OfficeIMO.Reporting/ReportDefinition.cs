@@ -1,3 +1,4 @@
+using System.Data;
 using System.Globalization;
 using OfficeIMO.Reporting.Model;
 
@@ -36,6 +37,28 @@ public sealed class ReportDefinition {
 
     /// <summary>Gets the parameters declared by the recognized report profile.</summary>
     public IReadOnlyList<ReportParameter> Parameters { get; }
+
+    /// <summary>Creates an empty input table with the column names and types required by a binding.</summary>
+    /// <remarks>Columns with no declared type use Object. The table belongs to the caller.</remarks>
+    public DataTable CreateDataTable(string datasetName) {
+        ArgumentException.ThrowIfNullOrWhiteSpace(datasetName);
+        var dataset = _datasets.SingleOrDefault(item => item.Name == datasetName)
+            ?? throw new ReportException("REPORT_DATASET_MISSING", datasetName, "The definition does not declare this dataset.");
+        var table = new DataTable(datasetName) { Locale = CultureInfo.InvariantCulture };
+        var names = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var field in dataset.Fields) {
+            if (names.Add(field.Value)) {
+                table.Columns.Add(field.Value, dataset.FieldTypes?.TryGetValue(field.Key, out var type) == true ? type : typeof(object));
+            }
+        }
+        return table;
+    }
+
+    // Only the root binding uses saved rows here. Positioned child snapshots belong to their invocation plan.
+    internal ReportDefinition WithSavedRows(DataTable rows) =>
+        new(Profile, [_datasets.Single() with { SavedRows = rows }], _sections, _defaultCulture, _printDiagnostic, Parameters) {
+            SourceMetadata = SourceMetadata, PageFontDiagnostic = PageFontDiagnostic, PositionedSubreports = PositionedSubreports
+        };
 
     internal IReadOnlyList<ReportDataset> Datasets => _datasets;
     internal IReadOnlyList<ReportSection> Sections => _sections;

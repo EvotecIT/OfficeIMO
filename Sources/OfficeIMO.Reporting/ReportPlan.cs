@@ -57,11 +57,16 @@ public sealed class ReportPlan {
         long cellCount = 0;
         foreach (var dataset in _datasets) {
             cancellationToken.ThrowIfCancellationRequested();
-            if (!options.Data.TryGetValue(dataset.Name, out DataTable? table) || table is null) {
+            if (dataset.SavedRows is not null && options.Data.ContainsKey(dataset.Name)) {
+                throw new ReportException("REPORT_SAVED_DATA_CONFLICT", dataset.Name,
+                    "Load the definition for application data before supplying replacement rows.");
+            }
+            if (dataset.SavedRows is null && !options.Data.ContainsKey(dataset.Name)) {
                 throw new ReportException("REPORT_BINDING_MISSING", dataset.Name,
                     $"Supply a table for dataset '{dataset.Name}'.");
             }
 
+            var table = dataset.SavedRows ?? options.Data[dataset.Name];
             cellCount += (long)table.Rows.Count * dataset.Fields.Count;
             if (cellCount > options.MaxDataCells) {
                 throw new ReportException("REPORT_CELL_LIMIT", dataset.Name,
@@ -77,7 +82,7 @@ public sealed class ReportPlan {
         var snapshots = new Dictionary<string, DataTable>(StringComparer.Ordinal);
         try {
             foreach (var dataset in _datasets) {
-                snapshots.Add(dataset.Name, dataset.Snapshot(options.Data[dataset.Name], cancellationToken));
+                snapshots.Add(dataset.Name, dataset.Snapshot(dataset.SavedRows ?? options.Data[dataset.Name], cancellationToken));
             }
             return new PreparedReport(Outputs, _sections, _datasets, snapshots, parameters,
                 CultureInfo.ReadOnly((CultureInfo)culture.Clone()), printDate, dataRefreshedAt, options,
