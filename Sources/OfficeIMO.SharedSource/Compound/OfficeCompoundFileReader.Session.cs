@@ -47,8 +47,9 @@ namespace OfficeIMO.Core.Internal {
                     if (ReadUInt16(header, 32) != 6)
                         throw Corrupt(MiniSectorShiftField, "Unsupported compound file sector sizes.");
                     _sectorSize = 1 << shift;
-                    if (!((major == 3 && shift == 9) || (major == 4 && shift == 12)) || remaining < _sectorSize)
+                    if (!((major == 3 && shift == 9) || (major == 4 && shift == 12)))
                         throw Corrupt(VersionField, "Unsupported compound file version or byte order.");
+                    if (remaining < _sectorSize) throw Corrupt(remaining, "The compound input is shorter than its header sector.");
                     if (ReadUInt16(header, 28) != 0xfffe)
                         throw Corrupt(ByteOrderField, "Unsupported compound file version or byte order.");
                     _physicalSectorCount = checked((int)((remaining - _sectorSize) / _sectorSize));
@@ -70,8 +71,12 @@ namespace OfficeIMO.Core.Internal {
                     if (root == null) throw Corrupt(DirectoryStartField, "Compound root directory entry is missing.");
                     _rootIndex = root.Index;
                     RootEntry = CreateCompoundEntry(root, string.Empty);
+                    DirectoryEntry? extraRoot = entries.FirstOrDefault(entry => entry.ObjectType == 5 && entry.Index != root.Index);
                     HasCanonicalRootDirectory = root.Index == 0 && string.Equals(root.Name, "Root Entry", StringComparison.Ordinal)
-                        && entries.Count(entry => entry.ObjectType == 5) == 1;
+                        && extraRoot == null;
+                    // A second root is what breaks a well-placed one; otherwise the root itself is misplaced or misnamed.
+                    NonCanonicalRootOffset = HasCanonicalRootDirectory ? -1 : EntryOffset(extraRoot != null && root.Index == 0
+                        && string.Equals(root.Name, "Root Entry", StringComparison.Ordinal) ? extraRoot.Index : root.Index);
                     long physicalBytes = checked((long)_physicalSectorCount * _sectorSize);
                     if (root.Size < 0 || root.Size > physicalBytes)
                         throw Corrupt(EntryOffset(root.Index) + EntrySizeField, "Compound mini stream exceeds configured or physical bounds.");
@@ -131,6 +136,9 @@ namespace OfficeIMO.Core.Internal {
 
             /// <summary>True when one active root exists at directory ID zero and is named Root Entry.</summary>
             internal bool HasCanonicalRootDirectory { get; }
+
+            /// <summary>Byte offset of the directory entry that makes the root non-canonical, or -1 when it is canonical.</summary>
+            internal long NonCanonicalRootOffset { get; }
 
             /// <summary>True for unreachable entries, cycles, shared nodes, invalid links or invalid entry roles.
             /// Compatibility lookups remain available; strict formats must reject this structure.</summary>

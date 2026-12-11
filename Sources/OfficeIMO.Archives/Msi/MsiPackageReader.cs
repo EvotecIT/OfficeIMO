@@ -26,7 +26,7 @@ internal sealed partial class MsiPackageReader : IDisposable {
         _streams = new Dictionary<string, string>(StringComparer.Ordinal);
         try {
             const string InvalidTree = "MSI compound directory has an invalid root, tree links or unreachable active entries.";
-            if (!_compound.HasCanonicalRootDirectory) throw Corrupt(_compound.RootEntry, InvalidTree);
+            if (!_compound.HasCanonicalRootDirectory) throw ArchiveCorruptionException.At("MSI", _compound.NonCanonicalRootOffset, InvalidTree);
             if (_compound.HasInvalidDirectoryTree)
                 throw ArchiveCorruptionException.At("MSI", _compound.InvalidDirectoryTreeOffset, InvalidTree);
             if (_compound.RootEntry.ClassId != InstallerClass) throw new NotSupportedException("The compound container is not an ordinary Windows Installer database. Patches and transforms are unsupported.");

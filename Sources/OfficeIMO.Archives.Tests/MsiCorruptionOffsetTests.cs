@@ -75,6 +75,22 @@ public sealed class MsiCorruptionOffsetTests {
     }
 
     [Fact]
+    public void VersionFourHeaderCutShortReportsWhereTheFileEnds() {
+        byte[] msi = ArchiveFixtures.MsiMetadataOnly().Take(512).ToArray();
+        msi[26] = 4; // a valid version 4 header, whose 4096-byte header sector the file doesn't hold
+        msi[30] = 12;
+        Assert.Equal(512, Open(msi).Offset);
+    }
+
+    [Fact]
+    public void SecondRootReportsItsDirectoryEntry() {
+        byte[] msi = ArchiveFixtures.MsiMetadataOnly();
+        int entry = DirectoryEntries(msi).First(at => msi[at + 66] == 2);
+        msi[entry + 66] = 5;
+        Assert.Equal(entry, Open(msi).Offset);
+    }
+
+    [Fact]
     public void StreamNameWithAPathSeparatorReportsItsDirectoryEntry() {
         byte[] msi = ArchiveFixtures.MsiMetadataOnly();
         int entry = DirectoryEntries(msi).First(at => msi[at + 66] == 2);
