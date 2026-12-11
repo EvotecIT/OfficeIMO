@@ -10,7 +10,9 @@ namespace OfficeIMO;
 /// <remarks>
 /// Selectors are resolved against a document page count. Supported terms include absolute pages and
 /// ranges (<c>1</c>, <c>1-3</c>, <c>5..2</c>), end-relative pages (<c>last</c>, <c>last-2</c>),
-/// <c>all</c>, <c>odd</c>, <c>even</c>, and exclusions prefixed with <c>!</c>.
+/// <c>all</c>, <c>odd</c>, <c>even</c>, and exclusions prefixed with <c>!</c>. Formats with named parts, such as
+/// worksheets, also accept names (<c>Summary,Data</c>, <c>!Archive</c>); quote a name that looks like a page term or
+/// contains a separator (<c>"2024", "Q1; Q2"</c>). Names match without regard to case.
 /// </remarks>
 public sealed class OfficePageSelector : IEquatable<OfficePageSelector> {
     private static readonly char[] TermSeparators = { ',', ';' };
@@ -33,9 +35,9 @@ public sealed class OfficePageSelector : IEquatable<OfficePageSelector> {
             throw new ArgumentException("Page selector expression cannot be empty.", nameof(expression));
         }
 
-        string[] rawTerms = normalized.Split(TermSeparators, StringSplitOptions.None);
-        var terms = new SelectorTerm[rawTerms.Length];
-        for (int i = 0; i < rawTerms.Length; i++) {
+        List<string> rawTerms = SplitTerms(normalized, nameof(expression));
+        var terms = new SelectorTerm[rawTerms.Count];
+        for (int i = 0; i < rawTerms.Count; i++) {
             string token = rawTerms[i].Trim();
             if (token.Length == 0) {
                 throw new ArgumentException("Page selector expression contains an empty term.", nameof(expression));
@@ -49,7 +51,9 @@ public sealed class OfficePageSelector : IEquatable<OfficePageSelector> {
                 }
             }
 
-            terms[i] = ParseTerm(token, exclude, nameof(expression));
+            terms[i] = token.Length >= 2 && token[0] == '"' && token[token.Length - 1] == '"'
+                ? SelectorTerm.Named(token.Substring(1, token.Length - 2), exclude, nameof(expression))
+                : ParseTermOrName(token, exclude, nameof(expression));
         }
 
         return new OfficePageSelector(normalized, terms);
@@ -78,18 +82,57 @@ public sealed class OfficePageSelector : IEquatable<OfficePageSelector> {
     public IReadOnlyList<int> Resolve(int pageCount) => Resolve(pageCount, int.MaxValue);
 
     /// <summary>Resolves the ordered selection, rejecting it before retaining more than the supplied page budget.</summary>
+    /// <exception cref="ArgumentException">The selector names parts, and pages of this document have no names.</exception>
     public IReadOnlyList<int> Resolve(int pageCount, int maximumPages) {
         if (pageCount < 1) {
             throw new ArgumentOutOfRangeException(nameof(pageCount), "Document page count must be 1 or greater.");
         }
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maximumPages);
+        foreach (SelectorTerm term in _terms) {
+            if (term.Kind == SelectorTermKind.Name) {
+                throw new ArgumentException("The selector names a part ('" + term.Name + "'), but this document's parts are numbered, not named.");
+            }
+        }
+        return ResolveTerms(_terms, pageCount, maximumPages);
+    }
+
+    /// <summary>
+    /// Resolves the ordered selection against named parts, such as worksheets, returning one-based positions in
+    /// <paramref name="partNames"/>. Names and position terms can be mixed.
+    /// </summary>
+    /// <exception cref="ArgumentException">A named part does not exist.</exception>
+    public IReadOnlyList<int> Resolve(IReadOnlyList<string> partNames, int maximumParts) {
+        ArgumentNullException.ThrowIfNull(partNames);
+        if (partNames.Count < 1) throw new ArgumentOutOfRangeException(nameof(partNames), "The document has no parts to select.");
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maximumParts);
+        var terms = new SelectorTerm[_terms.Length];
+        for (int i = 0; i < _terms.Length; i++) {
+            SelectorTerm term = _terms[i];
+            if (term.Kind != SelectorTermKind.Name) {
+                terms[i] = term;
+                continue;
+            }
+            int position = -1;
+            for (int index = 0; index < partNames.Count; index++) {
+                if (string.Equals(partNames[index], term.Name, StringComparison.OrdinalIgnoreCase)) {
+                    position = index + 1;
+                    break;
+                }
+            }
+            if (position < 0) throw new ArgumentException("No part named '" + term.Name + "' exists.", nameof(partNames));
+            terms[i] = SelectorTerm.Page(PageEndpoint.Absolute(position), term.Exclude);
+        }
+        return ResolveTerms(terms, partNames.Count, maximumParts);
+    }
+
+    private static IReadOnlyList<int> ResolveTerms(SelectorTerm[] selectorTerms, int pageCount, int maximumPages) {
 
         var excludedRanges = new List<ExcludedRange>();
         bool excludeOdd = false;
         bool excludeEven = false;
         bool hasIncludes = false;
-        for (int i = 0; i < _terms.Length; i++) {
-            SelectorTerm term = _terms[i];
+        for (int i = 0; i < selectorTerms.Length; i++) {
+            SelectorTerm term = selectorTerms[i];
             if (!term.Exclude) {
                 hasIncludes = true;
                 continue;
@@ -111,8 +154,8 @@ public sealed class OfficePageSelector : IEquatable<OfficePageSelector> {
         if (!hasIncludes) {
             AppendResolvedPages(new ResolvedTerm(1, pageCount, 1), excluded, pages, maximumPages);
         } else {
-            for (int i = 0; i < _terms.Length; i++) {
-                SelectorTerm term = _terms[i];
+            for (int i = 0; i < selectorTerms.Length; i++) {
+                SelectorTerm term = selectorTerms[i];
                 if (term.Exclude) {
                     continue;
                 }
@@ -189,6 +232,51 @@ public sealed class OfficePageSelector : IEquatable<OfficePageSelector> {
     /// <inheritdoc />
     public override string ToString() {
         return _expression;
+    }
+
+    // Splits on separators outside double quotes, so a quoted name can contain a comma or semicolon.
+    private static List<string> SplitTerms(string expression, string paramName) {
+        var terms = new List<string>();
+        int start = 0;
+        bool quoted = false;
+        for (int i = 0; i < expression.Length; i++) {
+            char c = expression[i];
+            if (c == '"') quoted = !quoted;
+            else if (!quoted && Array.IndexOf(TermSeparators, c) >= 0) {
+                terms.Add(expression.Substring(start, i - start));
+                start = i + 1;
+            }
+        }
+        if (quoted) throw new ArgumentException("Page selector expression has an unterminated quote.", paramName);
+        terms.Add(expression.Substring(start));
+        return terms;
+    }
+
+    // A term that is not page syntax and contains a letter is a part name; malformed numbers stay errors.
+    private static SelectorTerm ParseTermOrName(string token, bool exclude, string paramName) {
+        try {
+            return ParseTerm(token, exclude, paramName);
+        } catch (FormatException) when (HasLetter(token) && !StartsWithPageAlias(token)) {
+            return SelectorTerm.Named(token, exclude, paramName);
+        }
+    }
+
+    // "last+" or "end-x" is a mistyped page term, not a name; "Ending" or "Zurich" is a name.
+    private static bool StartsWithPageAlias(string token) {
+        foreach (string alias in new[] { "last", "end", "z" }) {
+            if (token.Length >= alias.Length && token.StartsWith(alias, StringComparison.OrdinalIgnoreCase)
+                && (token.Length == alias.Length || !char.IsLetter(token[alias.Length]))) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static bool HasLetter(string token) {
+        foreach (char c in token) {
+            if (char.IsLetter(c)) return true;
+        }
+        return false;
     }
 
     private static SelectorTerm ParseTerm(string token, bool exclude, string paramName) {
@@ -323,7 +411,8 @@ public sealed class OfficePageSelector : IEquatable<OfficePageSelector> {
         Range,
         All,
         Odd,
-        Even
+        Even,
+        Name
     }
 
     private readonly struct ResolvedTerm {
@@ -380,11 +469,20 @@ public sealed class OfficePageSelector : IEquatable<OfficePageSelector> {
     }
 
     private readonly struct SelectorTerm {
-        private SelectorTerm(SelectorTermKind kind, PageEndpoint first, PageEndpoint last, bool exclude) {
+        private SelectorTerm(SelectorTermKind kind, PageEndpoint first, PageEndpoint last, bool exclude, string? name = null) {
             Kind = kind;
             First = first;
             Last = last;
             Exclude = exclude;
+            Name = name;
+        }
+
+        public string? Name { get; }
+
+        public static SelectorTerm Named(string name, bool exclude, string paramName) {
+            string trimmed = name.Trim();
+            if (trimmed.Length == 0) throw new ArgumentException("Page selector names cannot be empty.", paramName);
+            return new SelectorTerm(SelectorTermKind.Name, default, default, exclude, trimmed);
         }
 
         public SelectorTermKind Kind { get; }

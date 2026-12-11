@@ -303,3 +303,4 @@ OfficeIMO.Drawing.OfficeIccRasterConversionOptions.MaxProfileBytes.get -> int
 OfficeIMO.Drawing.OfficeIccRasterConversionOptions.MaxProfileBytes.set -> void
 const OfficeIMO.Drawing.OfficeIccRasterConversionOptions.MaxProfileBytesCeiling = 4194304 -> int
 static OfficeIMO.Drawing.OfficeIccRasterConverter.TryConvertToSrgb(byte[]! deviceSamples, int width, int height, byte[]! profileBytes, OfficeIMO.Drawing.OfficeIccRasterConversionOptions? options, out OfficeIMO.Drawing.OfficeRasterImage? image, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Drawing.OfficeIccRasterConversionStatus
+OfficeIMO.OfficePageSelector.Resolve(System.Collections.Generic.IReadOnlyList<string!>! partNames, int maximumParts) -> System.Collections.Generic.IReadOnlyList<int>!
