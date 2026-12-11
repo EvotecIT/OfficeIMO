@@ -28,7 +28,25 @@ internal static class OfficeImageExportPath {
         byte[] bytes,
         OfficeFileConflictPolicy conflictPolicy) {
         ValidateConflictPolicy(conflictPolicy);
-        string resolved = NormalizeFile(path, format);
+        return CommitAllBytes(NormalizeFile(path, format), bytes, conflictPolicy);
+    }
+
+    internal static Task<string> WriteAllBytesAsync(
+        string path,
+        OfficeImageExportFormat format,
+        byte[] bytes,
+        OfficeFileConflictPolicy conflictPolicy,
+        CancellationToken cancellationToken) {
+        ValidateConflictPolicy(conflictPolicy);
+        return CommitAllBytesAsync(NormalizeFile(path, format), bytes, conflictPolicy, cancellationToken);
+    }
+
+    /// <summary>
+    /// Writes <paramref name="bytes"/> to the full path <paramref name="resolved"/> under <paramref name="conflictPolicy"/>
+    /// and returns the path written: the given one, or the first free numbered name for <see cref="OfficeFileConflictPolicy.Rename"/>.
+    /// </summary>
+    internal static string CommitAllBytes(string resolved, byte[] bytes, OfficeFileConflictPolicy conflictPolicy) {
+        ValidateConflictPolicy(conflictPolicy);
         if (conflictPolicy != OfficeFileConflictPolicy.Rename) {
             OfficeFileCommit.WriteAllBytes(resolved, bytes, ToCommitPolicy(conflictPolicy));
             return resolved;
@@ -44,20 +62,19 @@ internal static class OfficeImageExportPath {
                 }
             }
 
-            throw new IOException("Could not allocate a unique image export destination.");
+            throw new IOException("Could not allocate a unique export destination.");
         } finally {
             OfficeFileCommit.DeleteIfExists(stagingPath);
         }
     }
 
-    internal static async Task<string> WriteAllBytesAsync(
-        string path,
-        OfficeImageExportFormat format,
+    /// <summary>Asynchronous form of <see cref="CommitAllBytes"/>.</summary>
+    internal static async Task<string> CommitAllBytesAsync(
+        string resolved,
         byte[] bytes,
         OfficeFileConflictPolicy conflictPolicy,
         CancellationToken cancellationToken) {
         ValidateConflictPolicy(conflictPolicy);
-        string resolved = NormalizeFile(path, format);
         if (conflictPolicy != OfficeFileConflictPolicy.Rename) {
             await OfficeFileCommit.WriteAllBytesAsync(
                 resolved,
@@ -81,7 +98,7 @@ internal static class OfficeImageExportPath {
                 }
             }
 
-            throw new IOException("Could not allocate a unique image export destination.");
+            throw new IOException("Could not allocate a unique export destination.");
         } finally {
             OfficeFileCommit.DeleteIfExists(stagingPath);
         }

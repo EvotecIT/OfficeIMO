@@ -85,10 +85,9 @@ public sealed class PdfConversionTypographyTests {
 
         string unsupportedScalar = char.ConvertFromUtf32(0x10FFFF);
         var options = new MarkdownPdfExportOptions {
-            ApplyDefaultTheme = false,
-            ResourcePolicy = PdfCore.PdfResourcePolicy.CreatePortableDeterministic(),
             PdfOptions = CreatePdfOptions(fontPath)
         };
+        options.PdfOptions.ResourcePolicy = PdfCore.PdfResourcePolicy.CreatePortableDeterministic();
 
         using var source = OfficeIMO.Markdown.MarkdownDocument.Parse("# Missing Glyph\n\nUnsupported " + unsupportedScalar);
         OfficeConversionException failure = Assert.Throws<OfficeConversionException>(() => source.ToPdf(options));
@@ -287,10 +286,9 @@ public sealed class PdfConversionTypographyTests {
 
     private static byte[] CreateMarkdownPdf(string fontPath) {
         var options = new MarkdownPdfExportOptions {
-            ApplyDefaultTheme = false,
-            ResourcePolicy = PdfCore.PdfResourcePolicy.CreatePortableDeterministic(),
             PdfOptions = CreatePdfOptions(fontPath)
         };
+        options.PdfOptions.ResourcePolicy = PdfCore.PdfResourcePolicy.CreatePortableDeterministic();
         PdfCore.PdfDocumentConversionResult result = OfficeIMO.Markdown.MarkdownDocument.Parse("""
 # Converter typography report
 
@@ -414,7 +412,6 @@ Zażółć gęślą jaźń
 
     private static PdfCore.PdfConversionReport CreateMarkdownOpenTypeReport(string fontPath, bool scalar) {
         var options = new MarkdownPdfExportOptions {
-            ApplyDefaultTheme = false,
             PdfOptions = CreateOpenTypePdfOptions(fontPath, scalar)
         };
         PdfCore.PdfDocumentConversionResult result = OfficeIMO.Markdown.MarkdownDocument.Parse("office cafe\u0301").ConvertToPdfWithEvidence(options);
@@ -497,8 +494,7 @@ Zażółć gęślą jaźń
 
     private static PdfCore.PdfConversionReport CreateMarkdownComplexScriptReport(string text = "مرحبا", bool allowMissingGlyphFailure = false) {
         var options = new MarkdownPdfExportOptions {
-            PdfOptions = new PdfCore.PdfCreateOptions { TextShapingMode = PdfCore.PdfTextShapingMode.UnicodeScalar },
-            ApplyDefaultTheme = false
+            PdfOptions = new PdfCore.PdfCreateOptions { TextShapingMode = PdfCore.PdfTextShapingMode.UnicodeScalar }
         };
         PdfCore.PdfDocumentConversionResult? result = null;
         AssertRenderAttempt(() => (result = OfficeIMO.Markdown.MarkdownDocument.Parse(text).ConvertToPdfWithEvidence(options)).ToBytes(), allowMissingGlyphFailure);

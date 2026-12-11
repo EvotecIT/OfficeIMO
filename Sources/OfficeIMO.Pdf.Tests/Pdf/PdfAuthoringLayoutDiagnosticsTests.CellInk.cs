@@ -35,7 +35,7 @@ public sealed partial class PdfAuthoringLayoutDiagnosticsTests {
         // Plain repeated text shares one layout across the rows; every occurrence still reports its own loss.
         var cell = new PdfTableCell("f").WithNoWrap();
         PdfDocument.Create(options).Table(new[] { new[] { cell }, new[] { cell }, new[] { cell } }, style: style)
-            .ToBytes(options: new PdfSaveOptions { AllowLoss = true });
+            .ToBytes(options: new PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
 
         Assert.Equal(clipped ? 3 : 0, report.Warnings.Count(warning => warning.Code == "table-cell-paint-clipped"));
         Assert.Equal(clipped, report.HasLoss);

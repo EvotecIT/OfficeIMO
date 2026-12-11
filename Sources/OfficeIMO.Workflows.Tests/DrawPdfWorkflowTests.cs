@@ -23,7 +23,7 @@ public sealed class DrawPdfWorkflowTests {
                 .RegisterNamedFontFamily(new PdfEmbeddedFontFamily(family, font))
             };
             PdfDocument baseline = drawing.ToPdf(options, out OfficeConversionReport baselineReport);
-            baseline.ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
+            baseline.ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
             Assert.True(baselineReport.HasLoss);
             byte[] original = { 1, 2, 3 };
             File.WriteAllBytes(output, original);

@@ -29,7 +29,7 @@ public static partial class ProjectReportWorkflow {
                     .Canvas(canvas => canvas.Drawing(drawing, global::OfficeIMO.OfficeLength.Points(0), global::OfficeIMO.OfficeLength.Points(0), global::OfficeIMO.OfficeLength.Points(drawing.Width), global::OfficeIMO.OfficeLength.Points(drawing.Height))));
             }
         });
-        return document.ToBytes(new PdfSaveOptions { AllowLoss = true }, cancellationToken);
+        return document.ToBytes(new PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }, cancellationToken);
     }
 
     private static IReadOnlyList<ProjectViewPage> RenderPages(ProjectView view, OfficeRenderingProfile? typography, CancellationToken token) {

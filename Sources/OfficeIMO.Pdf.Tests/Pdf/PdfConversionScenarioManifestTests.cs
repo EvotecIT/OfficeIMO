@@ -10,6 +10,7 @@ using OfficeIMO.AsciiDoc.Markdown;
 using OfficeIMO.AsciiDoc.Pdf;
 using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.Excel;
+using OfficeIMO.Markdown;
 using OfficeIMO.Excel.Reports;
 using OfficeIMO.Excel.Pdf;
 using OfficeIMO.Html;
@@ -293,9 +294,8 @@ public sealed class PdfConversionScenarioManifestTests {
     [Fact]
     public void MarkdownInvoiceStatement_ProducesManifestedReviewProof() {
         byte[] pdf = (OfficeIMO.Markdown.MarkdownDocument.Parse(CreateInvoiceStatementMarkdown()).ToPdf(new MarkdownPdfExportOptions {
-            ApplyDefaultTheme = true,
-            Title = "OfficeIMO invoice statement proof",
-            Subject = "Invoice and statement conversion proof"
+            Theme = MarkdownVisualTheme.Default(),
+            PdfOptions = { Metadata = { Title = "OfficeIMO invoice statement proof", Subject = "Invoice and statement conversion proof" } }
         })).ToBytes();
 
         PdfCore.PdfDocumentReadResult logical = PdfCore.PdfDocumentReadResult.Load(pdf, new PdfCore.PdfTextLayoutOptions {
@@ -2464,7 +2464,7 @@ public sealed class PdfConversionScenarioManifestTests {
                 HeaderRowCount = 3,
                 PageSize = new PdfCore.PdfPageSize(OfficeIMO.OfficeLength.Points(560),OfficeIMO.OfficeLength.Points(360)),
                 Margins = PdfCore.PdfPageMargins.Uniform(OfficeIMO.OfficeLength.Points(24))
-            })).ToBytes(options:new global::OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
+            })).ToBytes(options:new global::OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
         } finally {
             Directory.Delete(tempDirectory, recursive: true);
         }

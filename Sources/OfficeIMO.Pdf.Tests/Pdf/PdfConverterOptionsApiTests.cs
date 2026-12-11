@@ -1,3 +1,4 @@
+using OfficeIMO.Markdown;
 using OfficeIMO.Markdown.Pdf;
 using OfficeIMO.Pdf;
 using Xunit;
@@ -32,18 +33,18 @@ public sealed class PdfConverterOptionsApiTests {
         var asciiDoc = new OfficeIMO.AsciiDoc.Pdf.AsciiDocPdfExportOptions();
         var latex = new OfficeIMO.Latex.Pdf.LatexPdfExportOptions();
 
-        Assert.Equal(PdfTextFallbackFeatures.Default, markdown.TextFallbacks);
+        Assert.Equal(PdfTextFallbackFeatures.Default, markdown.PdfOptions.TextFallbacks);
         Assert.Equal(PdfTextFallbackFeatures.Default, word.TextFallbacks);
         Assert.Equal(PdfTextFallbackFeatures.Default, excel.TextFallbacks);
         Assert.Equal(PdfTextFallbackFeatures.Default, powerPoint.TextFallbacks);
-        AssertResourceDefaults(markdown.ResourcePolicy);
+        AssertResourceDefaults(markdown.PdfOptions.ResourcePolicy);
         AssertResourceDefaults(word.ResourcePolicy);
         AssertResourceDefaults(excel.ResourcePolicy);
         AssertResourceDefaults(powerPoint.ResourcePolicy);
         AssertResourceDefaults(html.ResourcePolicy, allowDocumentFonts: false);
         AssertResourceDefaults(rtf.ResourcePolicy);
-        AssertResourceDefaults(asciiDoc.MarkdownOptions.ResourcePolicy);
-        AssertResourceDefaults(latex.MarkdownOptions.ResourcePolicy);
+        AssertResourceDefaults(asciiDoc.MarkdownOptions.PdfOptions.ResourcePolicy);
+        AssertResourceDefaults(latex.MarkdownOptions.PdfOptions.ResourcePolicy);
         AssertPortable(PdfResourcePolicy.CreatePortableDeterministic());
     }
 
@@ -51,18 +52,18 @@ public sealed class PdfConverterOptionsApiTests {
     public void MarkdownProfileMapsToSingleOptionsObject() {
         var options = new MarkdownPdfExportOptions {
             IncludeImages = true,
-            ResourcePolicy = PdfResourcePolicy.CreateTrustedHost(),
-            ApplyDefaultTheme = true
+            PdfOptions = { ResourcePolicy = PdfResourcePolicy.CreateTrustedHost() }
         };
+        options.Profile(PdfExportProfile.Faithful);
 
         MarkdownPdfExportOptions returned = options.Profile(PdfExportProfile.TextOnly);
 
         Assert.Same(options, returned);
         Assert.False(options.IncludeImages);
-        Assert.True(options.ResourcePolicy.AllowDataUris);
-        Assert.True(options.ResourcePolicy.AllowLocalFileAccess);
-        Assert.True(options.ResourcePolicy.AllowDocumentFontEmbedding);
-        Assert.False(options.ApplyDefaultTheme);
+        Assert.True(options.PdfOptions.ResourcePolicy.AllowDataUris);
+        Assert.True(options.PdfOptions.ResourcePolicy.AllowLocalFileAccess);
+        Assert.True(options.PdfOptions.ResourcePolicy.AllowDocumentFontEmbedding);
+        Assert.Null(options.Theme);
         Assert.Equal(MarkdownPdfFrontMatterRenderMode.Hidden, options.FrontMatterRenderMode);
     }
 
@@ -73,7 +74,7 @@ public sealed class PdfConverterOptionsApiTests {
         var fresh = new MarkdownPdfExportOptions().Profile(PdfExportProfile.Lightweight);
 
         Assert.Equal(fresh.IncludeImages, reused.IncludeImages);
-        Assert.Equal(fresh.ApplyDefaultTheme, reused.ApplyDefaultTheme);
+        Assert.Equal(fresh.Theme?.Name, reused.Theme?.Name);
         Assert.Equal(fresh.CreateOutlineFromHeadings, reused.CreateOutlineFromHeadings);
         Assert.Equal(fresh.FrontMatterRenderMode, reused.FrontMatterRenderMode);
     }

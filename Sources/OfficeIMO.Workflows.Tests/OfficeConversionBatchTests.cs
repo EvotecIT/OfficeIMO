@@ -27,7 +27,7 @@ public sealed class OfficeConversionBatchTests {
                 Excel = new OfficeIMO.Excel.Pdf.ExcelPdfExportOptions { PdfOptions = new PdfCreateOptions { DefaultFontSize = global::OfficeIMO.OfficeLength.Points(12) } },
                 PowerPoint = new OfficeIMO.PowerPoint.Pdf.PowerPointPdfExportOptions { PdfOptions = new PdfCreateOptions { DefaultFontSize = global::OfficeIMO.OfficeLength.Points(12) } },
                 Html = new OfficeIMO.Html.Pdf.HtmlPdfExportOptions(),
-                Markdown = new OfficeIMO.Markdown.Pdf.MarkdownPdfExportOptions { Title = "Batch Markdown" },
+                Markdown = new OfficeIMO.Markdown.Pdf.MarkdownPdfExportOptions { PdfOptions = { Metadata = { Title = "Batch Markdown" } } },
                 RouteOptions = new OfficeWorkflowRouteOptions { Rtf = new OfficeIMO.Rtf.Pdf.RtfPdfExportOptions() }
             }.Clone()
         });
@@ -264,7 +264,7 @@ public sealed class OfficeConversionBatchTests {
             ConversionOptions = new() {
                 Markdown = new() {
                     BaseDirectory = scope.Input,
-                    ResourcePolicy = new PdfResourcePolicy { AllowLocalFileAccess = true }
+                    PdfOptions = { ResourcePolicy = new PdfResourcePolicy { AllowLocalFileAccess = true } }
                 }
             }
         };
@@ -296,7 +296,7 @@ public sealed class OfficeConversionBatchTests {
                 Markdown = new() {
                     BaseDirectory = scope.Input,
                     RestrictLocalImagesToBaseDirectory = false,
-                    ResourcePolicy = new PdfResourcePolicy { AllowLocalFileAccess = true }
+                    PdfOptions = { ResourcePolicy = new PdfResourcePolicy { AllowLocalFileAccess = true } }
                 }
             }
         };
@@ -324,7 +324,7 @@ public sealed class OfficeConversionBatchTests {
             ConversionOptions = new() {
                 Markdown = new() {
                     BaseDirectory = scope.Input,
-                    ResourcePolicy = new PdfResourcePolicy { AllowLocalFileAccess = true }
+                    PdfOptions = { ResourcePolicy = new PdfResourcePolicy { AllowLocalFileAccess = true } }
                 }
             }
         };

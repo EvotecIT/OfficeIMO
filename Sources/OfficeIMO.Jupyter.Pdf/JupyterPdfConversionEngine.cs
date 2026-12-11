@@ -7,28 +7,25 @@ namespace OfficeIMO.Jupyter.Pdf;
 
 internal static class JupyterPdfConversionEngine {
     internal static PdfDocumentConversionResult Convert(
-        JupyterDocument notebook, JupyterPdfExportOptions? options, CancellationToken cancellationToken) {
+        JupyterDocument notebook, JupyterPdfExportOptions effective, CancellationToken cancellationToken) {
         ArgumentNullException.ThrowIfNull(notebook);
         cancellationToken.ThrowIfCancellationRequested();
-        JupyterPdfExportOptions operation = (options ?? new JupyterPdfExportOptions()).Clone();
-        MarkdownPdfExportOptions pdfOptions = operation.MarkdownOptions;
-        PdfResourcePolicy resourcePolicy = pdfOptions.ResourcePolicy.Clone();
+        MarkdownPdfExportOptions pdfOptions = effective.MarkdownOptions.Clone();
+        PdfResourcePolicy resourcePolicy = pdfOptions.PdfOptions.ResourcePolicy.Clone();
         resourcePolicy.AllowLocalFileAccess = false;
         resourcePolicy.AllowRemoteResourceResolution = false;
-        pdfOptions.ResourcePolicy = resourcePolicy;
+        pdfOptions.PdfOptions.ResourcePolicy = resourcePolicy;
         pdfOptions.BaseDirectory = null;
         pdfOptions.RemoteImageResolver = null;
-        pdfOptions.Title = operation.Title ?? pdfOptions.Title;
-        pdfOptions.Author = operation.Author ?? pdfOptions.Author;
-        pdfOptions.UseFrontMatterMetadata = false;
-        pdfOptions.UseFrontMatterTheme = false;
+        pdfOptions.MetadataFromFrontMatter = false;
+        pdfOptions.ThemeFromFrontMatter = false;
         pdfOptions.PaginateFigures = true;
-        if (pdfOptions.TextFallbacks != PdfTextFallbackFeatures.None) {
-            pdfOptions.TextFallbacks |= PdfTextFallbackFeatures.MultilingualFonts;
+        if (pdfOptions.PdfOptions.TextFallbacks != PdfTextFallbackFeatures.None) {
+            pdfOptions.PdfOptions.TextFallbacks |= PdfTextFallbackFeatures.MultilingualFonts;
         }
 
-        using MarkdownDocument projection = notebook.ToMarkdown(operation.CreateProjectionOptions(), out OfficeConversionReport projectionReport, cancellationToken);
-        PdfDocumentConversionResult result = projection.ConvertToPdfWithEvidence(pdfOptions, cancellationToken);
+        using MarkdownDocument projection = notebook.ToMarkdown(effective.CreateProjectionOptions(), out OfficeConversionReport projectionReport, cancellationToken);
+        PdfDocumentConversionResult result = MarkdownPdfConverterExtensions.ConvertSnapshot(projection, pdfOptions, cancellationToken);
         return result.WithSourceConversionReport(projectionReport);
     }
 }

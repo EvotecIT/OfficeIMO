@@ -84,13 +84,13 @@ public static partial class OfficeWorkflow {
             }
             if (settings.OneNoteVisualPdf != null) {
                 if (settings.OneNotePdf != null || settings.OneNoteMarkdown != null) throw new ArgumentException("Choose semantic or visual OneNote PDF options.");
-                settings.OneNoteVisualPdf.FailOnLoss |= options.FailOnLoss;
+                if (options.FailOnLoss) settings.OneNoteVisualPdf.LossPolicy = OfficeLossPolicy.Fail;
                 return await (source is OneNoteSection visualPdfSection
                     ? visualPdfSection.SaveAsVisualPdfAsync(output, settings.OneNoteVisualPdf, token)
                     : ((OneNoteNotebook)source).SaveAsVisualPdfAsync(output, settings.OneNoteVisualPdf, token)).ConfigureAwait(false);
             }
             OneNotePdfExportOptions pdf = settings.OneNotePdf ?? new();
-            pdf.FailOnLoss |= options.FailOnLoss;
+            if (options.FailOnLoss) pdf.LossPolicy = OfficeLossPolicy.Fail;
             if (settings.OneNoteMarkdown != null) {
                 if (settings.OneNotePdf != null) throw new ArgumentException("Choose the OneNote PDF projection in Pdf options or separate projection options.");
                 pdf.ProjectionOptions = settings.OneNoteMarkdown;

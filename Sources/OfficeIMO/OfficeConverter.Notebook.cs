@@ -57,8 +57,8 @@ public static partial class OfficeConverter {
     private static Task<OfficeConversionReport> SaveNotebookPdfAsync(JupyterDocument notebook, Stream output,
         OfficeConversionOptions settings, CancellationToken token, string? sourceTitle = null) {
         JupyterPdfExportOptions options = settings.JupyterPdf ?? new();
-        if (options.Title == null && options.MarkdownOptions.Title == null) options.Title = sourceTitle;
-        options.FailOnLoss |= settings.FailOnLoss;
+        options.MarkdownOptions.PdfOptions.Metadata.Title ??= sourceTitle;
+        if (settings.FailOnLoss) options.LossPolicy = OfficeLossPolicy.Fail;
         return notebook.SaveAsPdfAsync(output, options, token);
     }
 }

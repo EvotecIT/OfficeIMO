@@ -9,6 +9,7 @@ using OfficeIMO.Pdf.PowerPoint;
 using OfficeIMO.Jupyter.Html;
 using OfficeIMO.Jupyter.Markdown;
 using OfficeIMO.Jupyter.Pdf;
+using OfficeIMO.Markdown.Pdf;
 using OfficeIMO.Jupyter.Word;
 
 namespace OfficeIMO;
@@ -105,13 +106,17 @@ internal sealed class OfficeBatchPortableSettings {
 
     private static PortableJupyterPdfSettings? CaptureNotebookPdf(JupyterPdfExportOptions? options) {
         if (options == null) return null;
-        var layout = options.MarkdownOptions;
-        if (layout.PdfOptions != null || layout.RemoteImageResolver != null ||
+        // The title and author are saved; every other layout setting must keep its default.
+        MarkdownPdfExportOptions layout = options.MarkdownOptions.Clone();
+        PdfDocumentMetadata metadata = layout.PdfOptions.Metadata;
+        layout.PdfOptions.Metadata = new PdfDocumentMetadata { Subject = metadata.Subject, Keywords = metadata.Keywords };
+        if (layout.RemoteImageResolver != null || options.Culture != null || options.Progress != null ||
+            options.FileConflict != OfficeFileConflictPolicy.Replace || options.MaxOutputBytes != OfficeOutputOptions.DefaultMaxOutputBytes ||
             !Same(layout, new JupyterPdfExportOptions().MarkdownOptions, OfficeBatchConfigurationJsonContext.Default.MarkdownPdfExportOptions)) {
             throw new NotSupportedException("Saved notebook PDF jobs retain content and title settings. Advanced PDF layout settings remain execution-only.");
         }
         return new PortableJupyterPdfSettings(options.IncludeCode, options.IncludeOutputs, options.IncludeExecutionCounts,
-            options.Title, options.Author, options.FailOnLoss);
+            metadata.Title, metadata.Author, options.LossPolicy == OfficeLossPolicy.Fail);
     }
     private static bool Same<T>(T? value, T? baseline, System.Text.Json.Serialization.Metadata.JsonTypeInfo<T> type) where T : class, new() =>
         JsonSerializer.Serialize(value ?? new T(), type) == JsonSerializer.Serialize(baseline ?? new T(), type);
@@ -119,8 +124,13 @@ internal sealed class OfficeBatchPortableSettings {
 
 internal sealed record PortableJupyterPdfSettings(bool IncludeCode, bool IncludeOutputs, bool IncludeExecutionCounts,
     string? Title, string? Author, bool FailOnLoss) {
-    internal JupyterPdfExportOptions CreateOptions() => new() {
-        IncludeCode = IncludeCode, IncludeOutputs = IncludeOutputs, IncludeExecutionCounts = IncludeExecutionCounts,
-        Title = Title, Author = Author, FailOnLoss = FailOnLoss
-    };
+    internal JupyterPdfExportOptions CreateOptions() {
+        var options = new JupyterPdfExportOptions {
+            IncludeCode = IncludeCode, IncludeOutputs = IncludeOutputs, IncludeExecutionCounts = IncludeExecutionCounts,
+            LossPolicy = FailOnLoss ? OfficeLossPolicy.Fail : OfficeLossPolicy.Report
+        };
+        options.MarkdownOptions.PdfOptions.Metadata.Title = Title;
+        options.MarkdownOptions.PdfOptions.Metadata.Author = Author;
+        return options;
+    }
 }

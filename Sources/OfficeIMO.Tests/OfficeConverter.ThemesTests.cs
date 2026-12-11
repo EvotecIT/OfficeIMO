@@ -73,7 +73,7 @@ public sealed class OfficeConverterThemesTests {
         var normal = package.MainDocumentPart!.StyleDefinitionsPart!.Styles!
             .Elements<DocumentFormat.OpenXml.Wordprocessing.Style>().Single(style => style.StyleId?.Value == "Normal");
         Assert.Equal("42", normal.StyleRunProperties!.FontSize!.Val!.Value);
-        settings.Markdown = new MarkdownPdfExportOptions { ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic(), TextFallbacks = PdfTextFallbackFeatures.None };
+        settings.Markdown = new MarkdownPdfExportOptions { PdfOptions = { ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic(), TextFallbacks = PdfTextFallbackFeatures.None } };
         Assert.Equal(21D, PdfSize(await Convert(markdown, OfficeDocumentFormat.Markdown, OfficeDocumentFormat.Pdf, settings), "Markup marker"), 2);
         settings.Markdown.Theme = MarkdownVisualTheme.FromOfficeTheme(theme.WithTypeScale(theme.TypeScale.With(body: OfficeLength.Points(12))));
         Assert.Equal(12D, PdfSize(await Convert(markdown, OfficeDocumentFormat.Markdown, OfficeDocumentFormat.Pdf, settings), "Markup marker"), 2);

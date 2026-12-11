@@ -31,7 +31,7 @@ internal static class ConversionBatchScenario {
                 Excel = new() { IncludeSheetHeadings = true },
                 PowerPoint = new() { IncludeHiddenSlides = true },
                 Html = new() { InteractiveFormControls = false },
-                Markdown = new() { Title = "Native Markdown" },
+                Markdown = new() { PdfOptions = { Metadata = { Title = "Native Markdown" } } },
                 RouteOptions = new OfficeWorkflowRouteOptions { Rtf = new() { IncludeHiddenText = true, PdfOptions = new PdfCreateOptions { DefaultFontSize = OfficeLength.Points(14), Theme = OfficeTheme.Modern,
                     DefaultTextColor = OfficeColor.FromNormalizedRgb(0.123456, 0.3, 0.6) } } }
             }

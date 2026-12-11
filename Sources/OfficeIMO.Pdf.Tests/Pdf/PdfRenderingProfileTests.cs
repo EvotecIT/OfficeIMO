@@ -2088,7 +2088,7 @@ public sealed class PdfRenderingProfileTests {
 
         byte[] worksheetSized = (OfficeIMO.Excel.Pdf.ExcelPdfConverterExtensions.ToPdf(
             workbook,
-            options)).ToBytes(options:new global::OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
+            options)).ToBytes(options:new global::OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
         using (var pdf = UglyToad.PdfPig.PdfDocument.Open(worksheetSized)) {
             UglyToad.PdfPig.Content.Page page = pdf.GetPage(1);
             Assert.InRange((double)page.Width, 841D, 843D);
@@ -2098,7 +2098,7 @@ public sealed class PdfRenderingProfileTests {
         options.PdfOptions!.PageSetup.Size = new PdfPageSize(OfficeIMO.OfficeLength.Points(300),OfficeIMO.OfficeLength.Points(400));
         byte[] explicitlySized = (OfficeIMO.Excel.Pdf.ExcelPdfConverterExtensions.ToPdf(
             workbook,
-            options)).ToBytes(options:new global::OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
+            options)).ToBytes(options:new global::OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
         using var explicitPdf = UglyToad.PdfPig.PdfDocument.Open(explicitlySized);
         UglyToad.PdfPig.Content.Page explicitPage = explicitPdf.GetPage(1);
         Assert.InRange((double)explicitPage.Width, 299.9D, 300.1D);
@@ -2191,7 +2191,7 @@ public sealed class PdfRenderingProfileTests {
         options.PdfOptions!.PageSetup.Size = new PdfPageSize(OfficeIMO.OfficeLength.Points(612),OfficeIMO.OfficeLength.Points(792));
         byte[] explicitlySized = (OfficeIMO.Excel.Pdf.ExcelPdfConverterExtensions.ToPdf(
             workbook,
-            options)).ToBytes(options:new global::OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
+            options)).ToBytes(options:new global::OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
 
         using var pdf = UglyToad.PdfPig.PdfDocument.Open(explicitlySized);
         UglyToad.PdfPig.Content.Page page = pdf.GetPage(1);
@@ -2217,7 +2217,7 @@ public sealed class PdfRenderingProfileTests {
             excel.AddSheet("Profile").Cell(1, 1).Value("Excel profile proof");
             excelPdf = (OfficeIMO.Excel.Pdf.ExcelPdfConverterExtensions.ToPdf(
                 excel,
-                new OfficeIMO.Excel.Pdf.ExcelPdfExportOptions().RenderingProfile(profile))).ToBytes(options:new global::OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
+                new OfficeIMO.Excel.Pdf.ExcelPdfExportOptions().RenderingProfile(profile))).ToBytes(options:new global::OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
         }
 
         byte[] powerPointPdf;
@@ -2228,7 +2228,7 @@ public sealed class PdfRenderingProfileTests {
             powerPointPdf = (OfficeIMO.PowerPoint.Pdf.PowerPointPdfConverterExtensions.ToPdf(
                 powerPoint,
                 new OfficeIMO.PowerPoint.Pdf.PowerPointPdfExportOptions()
-                    .RenderingProfile(profile))).ToBytes(options:new global::OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
+                    .RenderingProfile(profile))).ToBytes(options:new global::OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
         }
 
         Assert.Contains("Word profile proof", PdfReadDocument.Open(wordPdf).ExtractText());

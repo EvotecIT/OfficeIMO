@@ -125,7 +125,7 @@ internal sealed record PdfFormatConversionScenario(
     private static byte[] ConvertMarkdown(byte[] source, PdfCore.PdfTextFallbackFeatures? textFallbacksOverride) {
         using OfficeIMO.Markdown.MarkdownDocument document = OfficeIMO.Markdown.MarkdownDocument.Parse(Encoding.UTF8.GetString(source));
         using PdfCore.PdfDocument pdf = textFallbacksOverride.HasValue
-            ? document.ToPdf(new MarkdownPdfExportOptions { TextFallbacks = textFallbacksOverride.Value })
+            ? document.ToPdf(new MarkdownPdfExportOptions { PdfOptions = { TextFallbacks = textFallbacksOverride.Value } })
             : document.ToPdf();
         return pdf.ToBytes();
     }
