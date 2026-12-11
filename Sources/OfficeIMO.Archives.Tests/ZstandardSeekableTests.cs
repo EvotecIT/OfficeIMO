@@ -148,6 +148,69 @@ public sealed class ZstandardSeekableTests {
     }
 
     [Fact]
+    public void FrameDecodedToClassifyASeekableTarCountsAsDecodeWork() {
+        using var tar = new MemoryStream();
+        TestArchives.Write(ArchiveFormat.Tar, tar, [ArchiveWriteEntry.File("data.bin", Input())]);
+        byte[] output = Compress(tar.ToArray(), threads: 1);
+        byte[] withoutTable = output.AsSpan(0, TableStart(output)).ToArray();
+        long plain, seekable;
+        using (var reader = ArchiveReader.Open(new MemoryStream(withoutTable))) plain = reader.DecompressionWorkBytes;
+        using (var reader = ArchiveReader.Open(new MemoryStream(output))) seekable = reader.DecompressionWorkBytes;
+
+        // The first frame is decoded to tell a TAR from a single file, then the whole stream is decoded again.
+        Assert.True(seekable >= plain + FrameSize, $"{seekable} < {plain} + {FrameSize}");
+        Assert.Throws<OfficeInspectionResourceLimitException>(() => ArchiveReader.Open(new MemoryStream(output),
+            new ArchiveReaderOptions { MaxDecompressionWorkBytes = plain + FrameSize / 2 }));
+    }
+
+    [Fact]
+    public void DecodeWorkStaysCountedAfterTheReaderIsDisposed() {
+        byte[] input = Input();
+        var reader = ArchiveReader.Open(new MemoryStream(Compress(input, threads: 1)));
+        using (Stream content = reader.OpenRead(0)) ReadUpTo(content, input.Length + 1);
+        long work = reader.DecompressionWorkBytes;
+        reader.Dispose();
+        Assert.Equal(work, reader.DecompressionWorkBytes);
+    }
+
+    [Fact]
+    public void SingleSeekableFileIsHeldToMaxExpandedBytes() {
+        byte[] output = Compress(Input(), threads: 1);
+        Assert.Throws<OfficeInspectionResourceLimitException>(() => ArchiveReader.Open(new MemoryStream(output),
+            new ArchiveReaderOptions { MaxEntryBytes = 1L << 30, MaxExpandedBytes = FrameSize }));
+    }
+
+    [Fact]
+    public void TableListingAFrameTooLargeForMemoryIsDecodedWhole() {
+        byte[] input = Input();
+        byte[] output = Compress(input, threads: 1);
+        // The first entry's decompressed size now claims 2 GiB, which no frame buffer can hold.
+        int entry = TableStart(output) + 8;
+        BitConverter.GetBytes(0x80000000u).CopyTo(output, entry + 4);
+
+        using var reader = ArchiveReader.Open(new MemoryStream(output),
+            new ArchiveReaderOptions { MaxWindowBytes = 4L * 1024 * 1024 * 1024 });
+        using Stream content = reader.OpenRead(0);
+        Assert.IsNotType<ZstandardSeekableStream>(content);
+        Assert.Equal(input, ReadUpTo(content, input.Length + 1));
+    }
+
+    [Fact]
+    public void FrameLargerThanItsEntryReportsTheFrameOffset() {
+        byte[] output = Compress(Input(), threads: 1);
+        var frames = Table(output);
+        // The second entry lists one byte fewer than the frame holds.
+        int entry = TableStart(output) + 8 + 12;
+        BitConverter.GetBytes(frames[1].Plain - 1).CopyTo(output, entry + 4);
+
+        using var reader = ArchiveReader.Open(new MemoryStream(output));
+        using Stream content = reader.OpenRead(0);
+        content.Position = FrameSize + 10;
+        var error = Assert.Throws<ArchiveCorruptionException>(() => ReadUpTo(content, 10));
+        Assert.Equal(frames[1].Start, error.Offset);
+    }
+
+    [Fact]
     public void SeekTableNeedsZstandardAndAPartSize() {
         using var output = new MemoryStream();
         Assert.Throws<ArgumentException>(() => ArchiveCodec.CreateCompressionStream(output, ArchiveCompression.Zstandard,

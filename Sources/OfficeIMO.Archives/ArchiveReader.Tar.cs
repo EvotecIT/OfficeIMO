@@ -1,3 +1,4 @@
+using OfficeIMO.Archives.Compression;
 using OfficeIMO.Core.Internal;
 
 namespace OfficeIMO.Archives;
@@ -50,7 +51,10 @@ public sealed partial class ArchiveReader {
 
     private Stream OpenTarPayload(ArchiveEntry entry, CancellationToken token) =>
         _tarMembers?[entry.Ordinal].OpenPayload(_tar!.Stream, token)
-        ?? new SeekableReadWindowStream(_tar!.Stream, 0, entry.Length, cancellationToken: token);
+        // A seekable file gets its own view, so this operation's token reaches the frame being decoded.
+        ?? (_tar!.SeekTable is { } table
+            ? new ZstandardSeekableStream(_snapshot!, table, _limits, _tar.SeekableWork!, ownsSource: false, token)
+            : new SeekableReadWindowStream(_tar.Stream, 0, entry.Length, cancellationToken: token));
 
     private Stream OpenTarMember(int ordinal, CancellationToken token) {
         ArchiveEntry entry = Entries[ordinal];

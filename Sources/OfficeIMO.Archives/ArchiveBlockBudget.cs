@@ -20,6 +20,15 @@ internal sealed class ArchiveBlockBudget {
         _expansionReserved = expansionReserved;
     }
 
+    /// <summary>Counts work that was already charged to the operation budget, such as a probe decoded under its own
+    /// budget, against this budget's MaxDecompressionWorkBytes.</summary>
+    internal void AddCharged(long work) {
+        long next = Work;
+        ArchiveLimits.Add(ref next, work, _limits.DecompressionWork.MaximumBytes - _previousWork,
+            nameof(ArchiveExtractionOptions.MaxDecompressionWorkBytes));
+        Work = next;
+    }
+
     internal void Charge(long expanded, long work, long? selected = null) {
         long next = Work;
         ArchiveLimits.Add(ref next, work, _limits.DecompressionWork.MaximumBytes - _previousWork,

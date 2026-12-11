@@ -43,9 +43,10 @@ public sealed class ArchiveCompressionOptions {
     }
 
     /// <summary>Zstandard only: writes each part as its own frame and appends a seek table, as the Zstandard seekable
-    /// format describes, so a reader can decompress any range without decoding what comes before it. Requires
+    /// format describes, so a reader can decompress a range by decoding only the frames that hold it. Requires
     /// <see cref="PartSize"/>. Off by default.</summary>
-    /// <remarks>The seek table sits in a skippable frame, so any Zstandard decoder still reads the whole stream. Each
+    /// <remarks>The seek table sits in a skippable frame, so decoders that don't use it still decode the whole stream,
+    /// while readers that do skip the frames before a range and decode each frame it touches in full. Each
     /// entry records the frame's compressed and decompressed sizes and the low 32 bits of the XXH64 of its content.
     /// A frame header and checksum per part add about 13 bytes each, and the table 12 bytes per part plus 17.
     /// <see cref="ArchiveReader.OpenRead"/> uses the table to return a seekable stream for a single compressed file.</remarks>

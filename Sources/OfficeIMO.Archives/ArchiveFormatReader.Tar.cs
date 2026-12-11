@@ -165,7 +165,7 @@ internal sealed class TarSource : IDisposable {
                 return new TarSource(source, null, emptyTar);
             }
         }
-        if (seekable && codec == StreamCodec.Zstandard && OpenSeekable(source, limits, token) is { } single) return single;
+        if (seekable && codec == StreamCodec.Zstandard && OpenSeekable(source, limits, budget, token) is { } single) return single;
         source.Position = 0;
         var staged = new ArchiveSpillStream();
         try {
@@ -195,21 +195,24 @@ internal sealed class TarSource : IDisposable {
     }
 
     /// <summary>Returns a single file read through its seek table, or null when the stream has no usable table or its
-    /// first 512 decoded bytes could start a TAR, which is staged and classified as usual.</summary>
-    private static TarSource? OpenSeekable(Stream source, ArchiveLimits limits, CancellationToken token) {
+    /// first 512 decoded bytes could start a TAR, which is staged and classified as usual. The frames decoded to decide
+    /// stay counted in <paramref name="budget"/> when the stream is staged.</summary>
+    private static TarSource? OpenSeekable(Stream source, ArchiveLimits limits, ArchiveBlockBudget budget, CancellationToken token) {
         ZstandardSeekTable? table = ZstandardSeekTable.TryRead(source, limits.Window, token);
         if (table == null) return null;
-        var work = new ZstandardSeekableWork();
-        var content = new ZstandardSeekableStream(source, table, limits, work, ownsSource: false);
+        var work = new ZstandardSeekableWork(budget.Work);
         var head = new byte[512];
         int length = 0, read;
-        while (length < head.Length && (read = content.Read(head, length, head.Length - length)) > 0) length += read;
-        token.ThrowIfCancellationRequested();
+        using (var probe = new ZstandardSeekableStream(source, table, limits, work, ownsSource: false, token)) {
+            while (length < head.Length && (read = probe.Read(head, length, head.Length - length)) > 0) length += read;
+        }
         if (length == head.Length && (TarArchiveContent.IsHeader(head, length) || TarArchiveContent.IsZeroBlock(head))) {
-            content.Dispose();
+            budget.AddCharged(work.Total - budget.Work);
             return null;
         }
-        content.Position = 0;
+        // A single file is held to the same limits as one classified while it is staged.
+        ArchiveLimits.Check(table.Length, limits.Expanded, nameof(ArchiveReaderOptions.MaxExpandedBytes));
+        var content = new ZstandardSeekableStream(source, table, limits, work, ownsSource: false);
         return new TarSource(content, null, isTar: false, StreamCodec.Zstandard, checksummed: table.Checksummed,
             seekTable: table, seekableWork: work);
     }

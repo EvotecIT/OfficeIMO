@@ -57,8 +57,8 @@ public sealed class ConvertToOfficeCompressedDataCommand : OfficeCmdlet {
     public int ThrottleLimit { get; set; } = 1;
 
     /// <summary>For Zstandard with -PartSize: writes each part as its own frame and appends a seek table (the Zstandard seekable
-    /// format), so a reader can decompress any range without decoding what comes before it. Every Zstandard decoder still
-    /// reads the whole stream.</summary>
+    /// format), so a reader can decompress a range by decoding only the frames that hold it. Decoders that don't use the
+    /// table still decode the whole stream.</summary>
     [Parameter]
     public SwitchParameter SeekTable { get; set; }
 

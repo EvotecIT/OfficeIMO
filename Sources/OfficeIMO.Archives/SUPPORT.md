@@ -348,17 +348,22 @@ The [Zstandard seekable format](https://github.com/facebook/zstd/blob/dev/contri
 version 0.1.0 is written by `ArchiveCompressionOptions.ZstandardSeekTable` and read by `ArchiveReader`.
 
 - `ArchiveReader.OpenRead` on a single Zstandard file whose stream ends with a seek table returns a seekable stream that
-  decodes only the frame holding the requested position and keeps the most recent one. Each frame must decode to the
-  size its entry lists, pass its content checksum and, when the table has checksums, match the entry's checksum;
-  otherwise the read raises `ArchiveCorruptionException` with the frame's offset. Frames listed as empty are decoded
+  skips the frames before the requested position, decodes the whole frame holding it and keeps the most recent one.
+  Each frame must decode to the size its entry lists, pass its content checksum and, when the table has checksums,
+  match the entry's checksum; otherwise the read raises `ArchiveCorruptionException` with the frame's offset. A frame
+  whose window exceeds `MaxWindowBytes` raises a limit error. The file's length counts against `MaxEntryBytes` and
+  `MaxExpandedBytes` when it is opened. Synchronous reads from `CopyTo` and `Verify`, and asynchronous reads, stop a
+  frame decode when cancelled. Frames listed as empty are decoded
   and checked by the read that reaches the end of the content, so a complete read, `CopyTo` and `Verify` check every
   frame; frames a partial read never reaches aren't verified.
 - Decode work is charged as frames are decoded, including when a frame is decoded again after a seek, and every stream
-  opened on the file shares the reader's `MaxDecompressionWorkBytes` and counts in `DecompressionWorkBytes`. Nothing is
-  reserved up front for the whole file.
+  opened on the file shares the reader's `MaxDecompressionWorkBytes` and counts in `DecompressionWorkBytes`, which
+  keeps counting after the reader is disposed. Nothing is reserved up front for the whole file. The first frame,
+  decoded to tell a TAR from a single file, counts as well when the stream is then decoded whole.
 - The table is used only when its skippable frame size matches the footer, the reserved descriptor bits are zero, every
   entry has a nonzero compressed size, the compressed sizes add up exactly to the table's offset, every frame
-  decompresses to at most `MaxWindowBytes` and there are at most 1,048,576 frames. Any other stream, a TAR inside
+  decompresses to at most `MaxWindowBytes` and fits in one array (just under 2 GiB) and there are at most 1,048,576
+  frames. Any other stream, a TAR inside
   it and an empty-TAR-looking first block are decoded whole, as for any Zstandard input.
 - `ArchiveCodec.Decompress` and extraction decode the whole stream and pass over the table as a skippable frame.
 - Reference: the fixtures from the reference `seekable_compression` example (zstd 1.5.7) at 4 KiB, 64 KiB and

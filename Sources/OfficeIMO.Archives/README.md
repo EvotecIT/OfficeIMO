@@ -359,7 +359,7 @@ Each xz part is one Block whose header records its compressed and uncompressed s
 
 ### Seekable Zstandard
 
-Set `ZstandardSeekTable` together with `PartSize` to write each part as its own frame and end the stream with a seek table, as the [Zstandard seekable format](https://github.com/facebook/zstd/blob/dev/contrib/seekable_format/zstd_seekable_compression_format.md) describes. The table sits in a skippable frame, so any Zstandard decoder still reads the whole stream, and tools that understand the table can decompress a range without decoding what comes before it.
+Set `ZstandardSeekTable` together with `PartSize` to write each part as its own frame and end the stream with a seek table, as the [Zstandard seekable format](https://github.com/facebook/zstd/blob/dev/contrib/seekable_format/zstd_seekable_compression_format.md) describes. The table sits in a skippable frame, so decoders that don't use it still decode the whole stream, while readers that do skip the frames before a range and decode only the frames it touches.
 
 ```csharp
 var options = new ArchiveCompressionOptions { PartSize = 1024 * 1024, ZstandardSeekTable = true };
@@ -372,7 +372,7 @@ using Stream content = reader.OpenRead(0);
 content.Position = 700L * 1024 * 1024;    // decodes only the frame that holds this position
 ```
 
-`ArchiveReader.OpenRead` returns a seekable stream for a single Zstandard file with a seek table, from OfficeIMO or another producer. It decodes a frame only when a read reaches it and checks each frame against its table entry and checksums as it goes, so damage in a frame that is never read isn't reported. A compressed TAR with a seek table, a table that doesn't match its frames and frames larger than `MaxWindowBytes` are read the usual way, decoding the whole stream first.
+`ArchiveReader.OpenRead` returns a seekable stream for a single Zstandard file with a seek table, from OfficeIMO or another producer. It decodes a whole frame when a read first reaches it and checks the frame against its table entry and checksums, so damage in a frame that is never read isn't reported. A frame that doesn't match its entry or checksum fails the read with `ArchiveCorruptionException`, and a frame whose window exceeds `MaxWindowBytes` fails it with a limit error. A compressed TAR with a seek table and a table that can't be used (inconsistent sizes, or an entry larger than `MaxWindowBytes`) are read the usual way, decoding the whole stream first.
 
 ## Decompress Zstandard
 

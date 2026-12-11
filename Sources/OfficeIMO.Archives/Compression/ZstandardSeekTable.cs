@@ -13,6 +13,8 @@ internal sealed class ZstandardSeekTable {
     private const byte ReservedBits = 0x7C;
     // Bounds the table's memory at about 20 bytes per frame; a larger table is decoded as an ordinary stream.
     internal const int MaximumFrames = 1 << 20;
+    // The largest byte array the runtime allocates; a decoded frame is held in one.
+    private const int MaximumFrameBytes = 0x7FFFFFC7;
 
     // _compressed[i] and _plain[i] are where frame i starts; the last element of each is the total.
     private readonly long[] _compressed;
@@ -47,7 +49,7 @@ internal sealed class ZstandardSeekTable {
 
     /// <summary>Reads the seek table at the end of <paramref name="source"/>. Returns null unless the stream ends with a
     /// table this reader understands whose frames, laid end to end, reach exactly the table, and whose frames each
-    /// decompress to at most <paramref name="maximumFrame"/> bytes. The source position is not restored.</summary>
+    /// decompress to at most <paramref name="maximumFrame"/> bytes and fit in one array. The source position is not restored.</summary>
     internal static ZstandardSeekTable? TryRead(Stream source, long maximumFrame, CancellationToken token) {
         long length = source.Length;
         if (length < 8 + FooterSize) return null;
@@ -81,7 +83,7 @@ internal sealed class ZstandardSeekTable {
                 uint compressedSize = ArchiveLittleEndian.Read32(entries, at);
                 uint plainSize = ArchiveLittleEndian.Read32(entries, at + 4);
                 // Every listed frame holds at least a frame header, and the decoded frame is held in memory.
-                if (compressedSize == 0 || plainSize > maximumFrame) return null;
+                if (compressedSize == 0 || plainSize > Math.Min(maximumFrame, MaximumFrameBytes)) return null;
                 compressed[frame + 1] = compressed[frame] + compressedSize;
                 plain[frame + 1] = plain[frame] + plainSize;
                 if (checksums != null) checksums[frame] = ArchiveLittleEndian.Read32(entries, at + 8);
@@ -102,6 +104,9 @@ internal sealed class ZstandardSeekTable {
 internal sealed class ZstandardSeekableWork {
     private long _total;
 
+    /// <param name="initial">Work already charged for this input before the table was read.</param>
+    internal ZstandardSeekableWork(long initial = 0) => _total = initial;
+
     internal long Total => Interlocked.Read(ref _total);
 
     internal void Add(long work) => Interlocked.Add(ref _total, work);
@@ -119,6 +124,7 @@ internal sealed class ZstandardSeekableStream : Stream {
     private readonly ArchiveLimits _limits;
     private readonly ZstandardSeekableWork _work;
     private readonly long _maximumWindow;
+    private readonly CancellationToken _token;
     private bool _emptyFramesChecked;
     private byte[] _frame = Array.Empty<byte>();
     private int _frameIndex = -1;
@@ -132,14 +138,17 @@ internal sealed class ZstandardSeekableStream : Stream {
     /// <param name="work">Work already charged by every stream on this file, which counts against the same
     /// MaxDecompressionWorkBytes; this stream adds its own decoding to it, including failed attempts.</param>
     /// <param name="ownsSource">Disposes <paramref name="source"/> with this stream.</param>
+    /// <param name="token">Cancels synchronous reads, for a stream that serves one operation; asynchronous reads use
+    /// their own token as well.</param>
     internal ZstandardSeekableStream(Stream source, ZstandardSeekTable table, ArchiveLimits limits, ZstandardSeekableWork work,
-        bool ownsSource) {
+        bool ownsSource, CancellationToken token = default) {
         _source = source;
         _table = table;
         _ownsSource = ownsSource;
         _limits = limits;
         _work = work;
         _maximumWindow = limits.Window;
+        _token = token;
     }
 
     public override bool CanRead => !_disposed;
@@ -151,23 +160,39 @@ internal sealed class ZstandardSeekableStream : Stream {
         set => Seek(value, SeekOrigin.Begin);
     }
 
-    public override int Read(byte[] buffer, int offset, int count) {
+    public override int Read(byte[] buffer, int offset, int count) => Read(buffer, offset, count, _token);
+
+    public override Task<int> ReadAsync(byte[] buffer, int offset, int count, CancellationToken cancellationToken) {
+        if (cancellationToken.IsCancellationRequested) return Task.FromCanceled<int>(cancellationToken);
+        try {
+            if (!_token.CanBeCanceled) return Task.FromResult(Read(buffer, offset, count, cancellationToken));
+            using var both = CancellationTokenSource.CreateLinkedTokenSource(_token, cancellationToken);
+            return Task.FromResult(Read(buffer, offset, count, both.Token));
+        } catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested) {
+            return Task.FromCanceled<int>(cancellationToken);
+        } catch (Exception error) {
+            return Task.FromException<int>(error);
+        }
+    }
+
+    private int Read(byte[] buffer, int offset, int count, CancellationToken token) {
         ThrowIfDisposed();
         ArgumentNullException.ThrowIfNull(buffer);
         if (offset < 0 || count < 0 || offset > buffer.Length - count) throw new ArgumentOutOfRangeException(nameof(count));
         if (count == 0) return 0;
+        token.ThrowIfCancellationRequested();
         if (_position >= _table.Length) {
-            CheckEmptyFrames();
+            CheckEmptyFrames(token);
             return 0;
         }
         int frame = _table.FrameAt(_position);
-        Load(frame);
+        Load(frame, token);
         int within = (int)(_position - _table.PlainStart(frame));
         int take = Math.Min(count, _table.PlainSize(frame) - within);
         Buffer.BlockCopy(_frame, within, buffer, offset, take);
         _position += take;
         // Readers bounded to the content length never ask past it, so the end is checked on the read that reaches it.
-        if (_position == _table.Length) CheckEmptyFrames();
+        if (_position == _table.Length) CheckEmptyFrames(token);
         return take;
     }
 
@@ -198,26 +223,26 @@ internal sealed class ZstandardSeekableStream : Stream {
 
     /// <summary>Decodes every frame the table lists as empty, once, so that a frame hiding content behind a zero size
     /// fails a read that reaches the end.</summary>
-    private void CheckEmptyFrames() {
+    private void CheckEmptyFrames(CancellationToken token) {
         if (_emptyFramesChecked) return;
         for (int frame = 0; frame < _table.FrameCount; frame++) {
-            if (_table.PlainSize(frame) == 0) Load(frame);
+            if (_table.PlainSize(frame) == 0) Load(frame, token);
         }
         _emptyFramesChecked = true;
     }
 
-    private void Load(int frame) {
+    private void Load(int frame, CancellationToken token) {
         if (frame == _frameIndex) return;
         _frameIndex = -1;
         int size = _table.PlainSize(frame);
         if (_frame.Length < size) _frame = new byte[size];
         long start = _table.CompressedStart(frame);
-        var output = new FrameBuffer(_frame, size, start);
-        var window = new SeekableReadWindowStream(_source, start, _table.CompressedSize(frame));
+        var output = new FrameBuffer(_frame, size);
+        var window = new SeekableReadWindowStream(_source, start, _table.CompressedSize(frame), cancellationToken: token);
         // The allowance left is whatever the streams on this file have not used yet.
         var budget = new ArchiveBlockBudget(_limits, _work.Total, expansionReserved: true);
         var settings = new ZstandardDecoderSettings(_maximumWindow, nameof(ArchiveReaderOptions.MaxWindowBytes), _maximumWindow,
-            budget, null, null, CancellationToken.None);
+            budget, null, null, token);
         ZstandardDecodeResult result;
         try {
             result = ZstandardDecoder.Decode(window, output, settings);
@@ -240,23 +265,22 @@ internal sealed class ZstandardSeekableStream : Stream {
         if (_disposed) throw new ObjectDisposedException(nameof(ZstandardSeekableStream));
     }
 
-    /// <summary>Receives one decoded frame into a fixed buffer and rejects anything beyond the size the table lists.</summary>
+    /// <summary>Receives one decoded frame into a fixed buffer and rejects anything beyond the size the table lists.
+    /// Its errors carry offsets within the frame, which the caller moves to the whole stream.</summary>
     private sealed class FrameBuffer : Stream {
         private readonly byte[] _buffer;
         private readonly int _capacity;
-        private readonly long _frameOffset;
 
-        internal FrameBuffer(byte[] buffer, int capacity, long frameOffset) {
+        internal FrameBuffer(byte[] buffer, int capacity) {
             _buffer = buffer;
             _capacity = capacity;
-            _frameOffset = frameOffset;
         }
 
         internal int Count { get; private set; }
 
         public override void Write(byte[] buffer, int offset, int count) {
             if (count > _capacity - Count)
-                throw ZstandardDecoder.Corrupt(_frameOffset, $"a frame of {_capacity} decompressed bytes, as the seek table lists");
+                throw ZstandardDecoder.Corrupt(0, $"a frame of {_capacity} decompressed bytes, as the seek table lists");
             Buffer.BlockCopy(buffer, offset, _buffer, Count, count);
             Count += count;
         }
