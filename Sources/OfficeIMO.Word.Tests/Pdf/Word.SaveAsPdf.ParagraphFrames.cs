@@ -180,6 +180,40 @@ public partial class Word {
         Assert.Equal(FrameMargin + 144D, FindFrameWord(pdf, "BESIDE").BoundingBox.Left, 0);
     }
 
+    [Theory]
+    [InlineData(null, false)]
+    [InlineData(null, true)]
+    [InlineData("margin", true)]
+    public void SaveAsPdf_BottomAlignedBodyFrameEndsAtTheBottomMargin(string? verticalAnchor, bool tallFooter) {
+        // Word places a frame without a vertical anchor against the margins, and a footer that
+        // reaches above the bottom margin does not lift it.
+        using WordDocument document = CreateFrameDocument();
+        if (tallFooter) {
+            for (int line = 0; line < 6; line++) document.PageSetup.Footer.AddParagraph("Footer line " + line.ToString(System.Globalization.CultureInfo.InvariantCulture));
+        }
+        AddFrameParagraph(document.AddParagraph("UPPER"), "around", verticalAnchor, "page", x: 8640, width: 2160, yAlign: "bottom");
+        AddFrameParagraph(document.AddParagraph("LOWER"), "around", verticalAnchor, "page", x: 8640, width: 2160, yAlign: "bottom");
+        document.AddParagraph("Body text");
+        using PdfPigDocument pdf = RenderFramePdf(document);
+        var lower = FindFrameWord(pdf, "LOWER");
+        Assert.Equal(1, pdf.NumberOfPages);
+        // The last line ends on the margin; its baseline sits one descent above it.
+        Assert.InRange(lower.BoundingBox.Bottom, FrameMargin + 2D, FrameMargin + 6D);
+        Assert.True(FindFrameWord(pdf, "UPPER").BoundingBox.Bottom > lower.BoundingBox.Top, "The two paragraphs share one frame.");
+    }
+
+    [Fact]
+    public void SaveAsPdf_FrameSettingsThatStateTheirDefaultsShareOneFrame() {
+        // No spacing and the margin and page anchors are the defaults, so Word keeps these paragraphs in one frame.
+        using WordDocument document = CreateFrameDocument();
+        AddFrameParagraph(document.AddParagraph("UPPER"), "around", null, "page", x: 8640, width: 2160, yAlign: "bottom");
+        AddFrameParagraph(document.AddParagraph("LOWER"), "around", "margin", "page", x: 8640, width: 2160, horizontalSpace: 0, yAlign: "bottom");
+        document.AddParagraph("Body text");
+        using PdfPigDocument pdf = RenderFramePdf(document);
+        Assert.True(FindFrameWord(pdf, "UPPER").BoundingBox.Bottom > FindFrameWord(pdf, "LOWER").BoundingBox.Top,
+            "The paragraphs stack in one frame instead of overlapping at the bottom margin.");
+    }
+
     private static (double Frame, double Anchor) MeasureFooterFrame(int y, bool frameLast) {
         using WordDocument document = CreateFrameDocument();
         WordFooter footer = document.PageSetup.Footer;
@@ -206,17 +240,19 @@ public partial class Word {
         return document;
     }
 
-    private static void AddFrameParagraph(WordParagraph paragraph, string wrap, string verticalAnchor, string horizontalAnchor,
-        string? xAlign = null, int? x = null, int? y = null, int? width = null, int? horizontalSpace = null) {
+    private static void AddFrameParagraph(WordParagraph paragraph, string wrap, string? verticalAnchor, string horizontalAnchor,
+        string? xAlign = null, int? x = null, int? y = null, int? width = null, int? horizontalSpace = null, string? yAlign = null) {
         var frame = new W.FrameProperties {
             Wrap = wrap switch {
                 "notBeside" => W.TextWrappingValues.NotBeside,
                 "none" => W.TextWrappingValues.None,
                 _ => W.TextWrappingValues.Around
             },
-            VerticalPosition = verticalAnchor == "page" ? W.VerticalAnchorValues.Page : verticalAnchor == "margin" ? W.VerticalAnchorValues.Margin : W.VerticalAnchorValues.Text,
             HorizontalPosition = horizontalAnchor == "page" ? W.HorizontalAnchorValues.Page : W.HorizontalAnchorValues.Margin
         };
+        if (verticalAnchor != null)
+            frame.VerticalPosition = verticalAnchor == "page" ? W.VerticalAnchorValues.Page : verticalAnchor == "margin" ? W.VerticalAnchorValues.Margin : W.VerticalAnchorValues.Text;
+        if (yAlign == "bottom") frame.YAlign = W.VerticalAlignmentValues.Bottom;
         if (xAlign == "right") frame.XAlign = W.HorizontalAlignmentValues.Right;
         if (x.HasValue) frame.X = x.Value.ToString(System.Globalization.CultureInfo.InvariantCulture);
         if (y.HasValue) frame.Y = y.Value.ToString(System.Globalization.CultureInfo.InvariantCulture);

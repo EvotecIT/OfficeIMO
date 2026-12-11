@@ -110,7 +110,8 @@ internal static partial class PdfWriter {
             // it may run past the page edge, where the page clips it.
             bool unboundedRunningFloat = isRunningContent && style.Position != null;
             double TableBaseBottom() => unboundedRunningFloat ? -currentOpts.PageHeight.ToPoints()
-                : style.Position?.VerticalAnchor == PdfTableAnchor.Page ? 0 : FootnoteBodyBottom;
+                : style.Position?.VerticalAnchor == PdfTableAnchor.Page ? 0
+                : style.Position?.VerticalAnchor == PdfTableAnchor.Margin ? FootnoteBodyBottom - GetRunningFooterRoom() : FootnoteBodyBottom;
             double TableBottom() => TableBaseBottom() + summaryReserve;
             double ResolveTableMaxContentHeight() => unboundedRunningFloat ? 2D * currentOpts.PageHeight.ToPoints()
                 : style.Position?.VerticalAnchor == PdfTableAnchor.Page ? currentOpts.PageHeight.ToPoints() : GetFullPageContentHeight();
