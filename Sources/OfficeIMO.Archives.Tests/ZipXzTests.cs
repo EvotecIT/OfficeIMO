@@ -1,3 +1,4 @@
+using OfficeIMO.Drawing;
 using OfficeIMO.Core.Internal;
 
 namespace OfficeIMO.Archives.Tests;
@@ -108,7 +109,12 @@ public sealed class ZipXzTests {
 
     [Fact]
     public void UnsupportedXzProfileLeavesTheStoredSiblingVerifiable() {
-        using var source = new MemoryStream(Fixture("control-powerpc-profile.zip"), writable: false);
+        byte[] archive = Fixture("control-powerpc-profile.zip");
+        // Replace the now-supported PowerPC ID with an unknown filter and repair the XZ block header CRC.
+        const int block = 30 + 10 + 12; // Local header, member.bin, XZ stream header.
+        archive[block + 2] = 0x7f;
+        BitConverter.GetBytes(OfficeCrc32.Compute(archive, block, 8)).CopyTo(archive, block + 8);
+        using var source = new MemoryStream(archive, writable: false);
         using var inspection = ArchiveReader.Open(source);
         Assert.Collection(inspection.Verify().Members,
             unsupported => {

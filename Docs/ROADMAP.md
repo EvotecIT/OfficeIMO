@@ -633,14 +633,13 @@ Qualify complete script-free HtmlForgeX reports through the shared HTML scene an
 The [archive codecs and containers design](officeimo.archives-codecs-design.md) sets the codec set, package placement, specifications and proof for the items below. Each lands with reference-tool fixtures from a committed script, typed malformed-input errors with offsets, default-on limits and, for encoders, determinism pins.
 
 - [ ] Report MSI compound-file corruption with byte offsets, as the ZIP, 7z, CAB, TAR and gzip readers do.
-- [ ] Read additional 7z branch filters. Reuse verified simple filters in xz with its own start offsets and reset rules.
 - [ ] Add 7z PPMd data coders.
 - [ ] Extend legacy RAR reading to more codec versions, methods and dictionary sizes, and additional compressed-volume layouts including padded footers and nonfinal volumes between complete members. Qualify RAR4 encryption, further encrypted RAR5 service layouts, RAR5 algorithm version 1 and explicitly bounded larger dictionaries.
 - [ ] Read ZIP PPMd and legacy Shrink, Reduce and Implode. Qualify ZIP64 prefixes with actual offsets above 4 GiB, additional split ZIP64 tail layouts and remaining descriptor variants that cross a ZIP disk seam.
 - [ ] Add LZX CAB creation and decode Quantum folders once the specification decision allows it. Expose managed CAB creation and extraction in PSWriteOffice where PowerShell workflows need `makecab` or `expand.exe` today.
 - [ ] Train Zstandard dictionaries, read and write the Zstandard seekable format, and compress with multiple threads while keeping output independent of the thread count.
 
-PPMd, additional branch filters and CAB Quantum need independently verified clean-room wire briefs as described in the design. Further legacy RAR compression and name-decoding profiles, RAR4 encryption, broader RAR5 encryption, RAR5 algorithm version 1, RAR5 dictionaries above 64 MiB and installer execution remain deferred. The RAR scope is read-only. Reassess further format expansion for an identified workflow, with compatibility and dependency approval. Lazy unverified member streams and file-backed CAB/MSI input need a separate lifetime and verification contract.
+PPMd and CAB Quantum need independently verified clean-room wire briefs as described in the design. Further legacy RAR compression and name-decoding profiles, RAR4 encryption, broader RAR5 encryption, RAR5 algorithm version 1, RAR5 dictionaries above 64 MiB and installer execution remain deferred. The RAR scope is read-only. Reassess further format expansion for an identified workflow, with compatibility and dependency approval. Lazy unverified member streams and file-backed CAB/MSI input need a separate lifetime and verification contract.
 
 ## Email artifacts and archives
 

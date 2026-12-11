@@ -1,0 +1,5 @@
+{
+  "kind": "added",
+  "packages": ["OfficeIMO.Archives"],
+  "description": "7z and xz readers now restore PowerPC, IA-64, ARM Thumb, SPARC and RISC-V branch filters. The 7z writer can apply any of the eight simple branch filters before compression."
+}
