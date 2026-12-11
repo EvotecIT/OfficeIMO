@@ -107,7 +107,8 @@ namespace OfficeIMO.Word {
             static OfficeXmlNode DefaultParagraphStyle(OfficeXmlNode styles) => styles.Children(W, "style").ToList()
                 .FirstOrDefault(style => style.Attribute(W, "type") == "paragraph" && style.Attribute(W, "default") is "1" or "true" or "on");
             // The style's settings as names, attributes and text, without the revision-save ids Word stamps on it and the
-            // flags that only place it in Word's style gallery and lists: those don't change how the style formats text.
+            // flags that only place it in Word's style gallery and lists: those don't change how the style formats text. Its
+            // name is read without case, as Word reads the names of its built-in styles.
             static string Markup(OfficeXmlNode style) {
                 var text = new System.Text.StringBuilder();
                 if (style.Exists) Append(style);
@@ -118,7 +119,8 @@ namespace OfficeIMO.Word {
                     foreach (OfficeXmlAttribute attribute in element.Attributes()
                                  .Where(attribute => attribute.NamespaceUri != "http://www.w3.org/2000/xmlns/" && !attribute.LocalName.StartsWith("rsid", StringComparison.Ordinal))
                                  .OrderBy(attribute => attribute.NamespaceUri + ":" + attribute.LocalName, StringComparer.Ordinal)) {
-                        text.Append(' ').Append(attribute.NamespaceUri).Append(':').Append(attribute.LocalName).Append('=').Append(attribute.Value);
+                        text.Append(' ').Append(attribute.NamespaceUri).Append(':').Append(attribute.LocalName).Append('=')
+                            .Append(element.NamespaceId == W && element.LocalName == "name" ? attribute.Value.ToLowerInvariant() : attribute.Value);
                     }
                     text.Append('>');
                     List<OfficeXmlNode> children = element.Children().ToList();

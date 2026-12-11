@@ -949,9 +949,10 @@ namespace OfficeIMO.Tests {
         }
 
         [Theory]
-        [InlineData(false)]
-        [InlineData(true)]
-        public void CompareStructureRedlineLeavesOutDefaultsTheOriginalDocumentLacks(bool listedDifferently) {
+        [InlineData("same")]
+        [InlineData("listed")]
+        [InlineData("renamed")]
+        public void CompareStructureRedlineLeavesOutDefaultsTheOriginalDocumentLacks(string difference) {
             string sourcePath = Path.Combine(_directoryWithFiles, "compare_redline_no_defaults_source.docx");
             using (WordDocument document = WordDocument.Create(sourcePath)) {
                 document.AddParagraph("Kept text");
@@ -965,10 +966,14 @@ namespace OfficeIMO.Tests {
                 document.AddParagraph("Kept text and more");
                 document.Save();
             }
-            // Gallery and listing flags don't format text, so a default style that differs only in them still matches.
-            if (listedDifferently) {
+            // Gallery and listing flags don't format text, and Word reads a built-in style's name without case, so a default
+            // style that differs only in them still matches.
+            if (difference == "listed") {
                 RewriteRedlineTestPart(targetPath, "word/styles.xml", xml => System.Text.RegularExpressions.Regex.Replace(xml,
                     "(<w:style [^>]*w:styleId=\"Normal\"[^>]*>\\s*<w:name [^>]*/>)", "$1<w:uiPriority w:val=\"1\"/><w:semiHidden/>"));
+            } else if (difference == "renamed") {
+                RewriteRedlineTestPart(targetPath, "word/styles.xml", xml => System.Text.RegularExpressions.Regex.Replace(xml,
+                    "(<w:style [^>]*w:styleId=\"Normal\"[^>]*>\\s*<w:name w:val=\")Normal\"", "$1normal\""));
             }
 
             string outputPath = Path.Combine(_directoryWithFiles, "compare_redline_no_defaults_output.docx");
