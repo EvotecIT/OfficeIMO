@@ -19,3 +19,9 @@ RTF for “New note” on task 1 with the native presence flag unset and a visib
 Unicode note on task 2. Project 16.0.20625.20206 omitted the first note from
 its XML export. The reader must keep the bytes on an unchanged save and keep
 the hidden content out of text exports.
+
+Mixed.mpp comes from Workshop.mpp with a two-paragraph synthetic RTF note
+on task 1. Microsoft Project 16.0.20625.20206 saved the file with “Maple”
+in bold between plain “Stock: ” and “ pending”. After replacing the word
+with “Birch”, inserting “Check Łódź” before “Sign off” and removing “Sign off”,
+the application saves preserved bold on “Birch” and plain text around it.

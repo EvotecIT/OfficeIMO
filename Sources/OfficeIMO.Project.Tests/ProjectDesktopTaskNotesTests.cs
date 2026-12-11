@@ -43,6 +43,30 @@ public sealed class ProjectDesktopTaskNotesTests {
     }
 
     [Fact]
+    public void MixedNotesKeepRunFormattingAcrossTextAndParagraphEdits() {
+        using var document = ProjectDocument.Load(ProjectNativeTests.Fixture("Mixed.mpp", "DesktopTaskNotes"));
+        var task = document.Tasks.GetByUid(1);
+        Assert.Equal("Stock: Maple pending\nSign off", task.Notes);
+        task.Notes = "New status\nSign off";
+        Assert.Contains(document.AssessSave().Diagnostics, d => d.Code == "PROJECT_NATIVE_EDIT_UNSUPPORTED");
+        task.Notes = "Stock: Birch pending\nSign off";
+        using var edited = document.Clone();
+        var updated = edited.Tasks.GetByUid(1);
+        updated.Notes = "Stock: Birch pending\nCheck Łódź\nSign off";
+        using var inserted = edited.Clone();
+        var longer = inserted.Tasks.GetByUid(1);
+        Assert.Equal(updated.Notes, longer.Notes);
+        longer.Notes = "Stock: Birch pending\nCheck Łódź";
+        using var shorter = inserted.Clone();
+        using var rich = shorter.Tasks.GetByUid(1).ReadRichNotes();
+        Assert.Equal(new[] { "Stock: Birch pending", "Check Łódź" }, rich!.Paragraphs.Select(p => p.ToPlainText()));
+        var runs = rich.Paragraphs[0].Inlines.Cast<OfficeIMO.Rtf.RtfRun>().ToArray();
+        Assert.Equal("Birch", Assert.Single(runs, r => r.Bold).Text);
+        Assert.False(runs.First().Bold);
+        Assert.False(runs.Last().Bold);
+    }
+
+    [Fact]
     public void MultipleParagraphsRemainDistinctAfterNativeEditing() {
         using var document = ProjectDocument.Load(ProjectNativeTests.Fixture("Workshop.mpp", "DesktopTaskNotes"));
         document.Tasks.GetByUid(1).Notes = "First line\nSecond line Łódź";

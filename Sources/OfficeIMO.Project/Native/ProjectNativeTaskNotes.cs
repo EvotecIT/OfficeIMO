@@ -44,24 +44,7 @@ internal sealed class ProjectNativeTaskNotes {
         }
         try {
             using var document = native == null ? RtfDocument.Create() : native.ReadDocument(token);
-            if (native != null && (document.Blocks.Count != paragraphs ||
-                document.HeaderFooters.Count != 0 || document.Notes.Count != 0)) return false;
-            int index = 0;
-            foreach (string line in text.Split('\n')) {
-                token.ThrowIfCancellationRequested();
-                if (line.Length == 0) return false;
-                if (native == null) {
-                    var added = document.AddParagraph().AddText(line);
-                    added.FontId = 0;
-                    added.FontSize = 10;
-                    continue;
-                }
-                if (document.Blocks[index++] is not RtfParagraph paragraph ||
-                    paragraph.Inlines.Count == 0 || paragraph.Inlines[0] is not RtfRun first ||
-                    paragraph.Inlines.Any(i => i is not RtfRun run || !CompatibleText(first, run))) return false;
-                string original = paragraph.ToPlainText();
-                if (original.Length == 0 || (original != line && paragraph.ReplaceText(original, line) != 1)) return false;
-            }
+            if (!EditParagraphs(document, text.Split('\n'), token)) return false;
             byte[] encoded = document.ToBytes(new RtfSaveOptions { MaximumCharacters = MaxNoteBytes }, null, token);
             if (encoded.Length >= MaxNoteBytes) return false;
             Array.Resize(ref encoded, encoded.Length + 1);
@@ -78,8 +61,67 @@ internal sealed class ProjectNativeTaskNotes {
         }
     }
 
-    // The RTF reader can split Unicode escapes into separate runs. Replacing the whole
-    // paragraph inherits the first run, so reject mixed formatting and non-text content.
+    private static bool EditParagraphs(RtfDocument document, string[] lines, CancellationToken token) {
+        if (document.HeaderFooters.Count != 0 || document.Notes.Count != 0 || document.Blocks.Count > 4096 ||
+            lines.Any(line => line.Length == 0)) return false;
+        var original = new string[document.Blocks.Count];
+        for (int i = 0; i < original.Length; i++) {
+            token.ThrowIfCancellationRequested();
+            if (document.Blocks[i] is not RtfParagraph paragraph || paragraph.Inlines.Count == 0 ||
+                paragraph.Inlines.Any(item => item is not RtfRun run || !CompatibleText(run, run))) return false;
+            original[i] = paragraph.ToPlainText();
+            if (original[i].Length == 0) return false;
+        }
+        if (original.Length == lines.Length) {
+            for (int i = 0; i < lines.Length; i++) {
+                token.ThrowIfCancellationRequested();
+                if (original[i] != lines[i] && !ReplaceLine(document.Paragraphs[i], original[i], lines[i])) return false;
+            }
+            return true;
+        }
+
+        // Only insert or remove a contiguous group when every retained line matches.
+        int first = 0, common = Math.Min(original.Length, lines.Length);
+        while (first < common && original[first] == lines[first]) first++;
+        for (int offset = 1; offset <= common - first; offset++)
+            if (original[original.Length - offset] != lines[lines.Length - offset]) return false;
+        // Duplicate neighboring text can otherwise remove the wrong formatting.
+        if (first > 0 && original[original.Length - common + first - 1] == lines[lines.Length - common + first - 1]) return false;
+        for (int i = 0; i < original.Length - common; i++) {
+            token.ThrowIfCancellationRequested();
+            document.RemoveBlockAt(first);
+        }
+        for (int i = first; i < first + lines.Length - common; i++) {
+            token.ThrowIfCancellationRequested();
+            var added = document.InsertParagraph(i).AddText(lines[i]);
+            added.FontId = 0;
+            added.FontSize = 10;
+        }
+        return true;
+    }
+
+    private static bool ReplaceLine(RtfParagraph paragraph, string original, string line) {
+        var runs = paragraph.Inlines.Cast<RtfRun>().ToArray();
+        // Unicode escapes can split otherwise identical runs.
+        if (runs.All(run => CompatibleText(runs[0], run))) return paragraph.ReplaceText(original, line) == 1;
+        int start = 0, suffix = 0, length = Math.Min(original.Length, line.Length);
+        while (start < length && line[start] == original[start]) start++;
+        while (suffix < length - start && original[original.Length - suffix - 1] == line[line.Length - suffix - 1]) suffix++;
+        int end = original.Length - suffix;
+        int position = 0;
+        foreach (var run in runs) {
+            int next = position + run.Text.Length;
+            if (start >= position && end <= next) {
+                // Insertion exactly between formats has no unique owner.
+                if (start == end && (start == position || end == next)) return false;
+                run.Text = line.Substring(position, next - position + line.Length - original.Length);
+                return true;
+            }
+            position = next;
+        }
+        return false;
+    }
+
     private static bool CompatibleText(RtfRun a, RtfRun b) =>
         b.Hyperlink == null && b.Note == null && !b.Hidden && b.RevisionKind == RtfRevisionKind.None &&
         b.CharacterRevisionSaveId == null && b.InsertionRevisionSaveId == null && b.DeletionRevisionSaveId == null &&
