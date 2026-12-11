@@ -1,5 +1,6 @@
 {
   "kind": "changed",
+  "pr": 4426,
   "packages": ["OfficeIMO.Visio"],
   "description": "Visio XML compatibility checks now cover nested master identities and placement formulas in NxBRE 2 stencils and Visio 2003 floor plan stencils and templates."
 }
