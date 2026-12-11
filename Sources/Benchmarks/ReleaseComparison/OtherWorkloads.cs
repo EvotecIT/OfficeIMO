@@ -13,11 +13,13 @@ using OfficeIMO.Reader.Word;
 
 namespace OfficeIMO.ReleaseComparison;
 
-/// <summary>PDF generation and text extraction.</summary>
+/// <summary>PDF generation, text, Markdown and table extraction, and merging.</summary>
 internal static class PdfWorkloads {
-    internal static byte[] Generate() {
+    internal static byte[] Generate() => Generate(Content.PdfSections);
+
+    internal static byte[] Generate(int sections) {
         PdfDocument document = PdfDocument.Create();
-        for (int section = 0; section < Content.PdfSections; section++) {
+        for (int section = 0; section < sections; section++) {
             document.AddHeading("Section " + section.ToString(CultureInfo.InvariantCulture));
             for (int index = 0; index < 8; index++) document.AddParagraph(Content.Sentence(section * 8 + index));
             var rows = new List<string[]>(Content.ReportTableRows);
@@ -31,7 +33,40 @@ internal static class PdfWorkloads {
         return document.ToBytes();
     }
 
-    internal static string ExtractText() => PdfDocument.Load(Fixtures.PdfReport).ExtractText();
+    internal static string ExtractText() => ExtractText(Fixtures.PdfReport);
+
+    internal static string ExtractText(string path) => PdfDocument.Load(path).ExtractText();
+
+    internal static string ExtractMarkdown() => PdfDocument.Load(Fixtures.PdfReport).ExtractMarkdown();
+
+    /// <summary>Tables found on every page, as rows times columns summed over the document.</summary>
+    internal static long ExtractTables() {
+        long cells = 0;
+        int tables = 0;
+        foreach (PdfStructuredTablePage page in PdfDocument.Load(Fixtures.PdfReport).ExtractTablesByPage()) {
+            foreach (PdfStructuredTable table in page.Tables) {
+                tables++;
+                foreach (string[] row in table.Rows) cells += row.Length;
+            }
+        }
+        return cells * 1_000L + tables;
+    }
+
+    /// <summary>
+    /// Merges copies of the report into one file. 3.6.2 merges a list in one call; 4.0 appends one document at a
+    /// time, which is the only multi-document merge its public API offers.
+    /// </summary>
+    internal static byte[] Merge(int copies) {
+#if OFFICEIMO_RELEASE
+        var documents = new List<PdfDocument>(copies);
+        for (int index = 0; index < copies; index++) documents.Add(PdfDocument.Load(Fixtures.PdfReport));
+        return PdfDocument.Merge(documents).ToBytes();
+#else
+        PdfDocument merged = PdfDocument.Load(Fixtures.PdfReport);
+        for (int index = 1; index < copies; index++) merged = merged.Append(PdfDocument.Load(Fixtures.PdfReport));
+        return merged.ToBytes();
+#endif
+    }
 }
 
 /// <summary>OfficeIMO.Reader text extraction from each format, through one reader with every handler.</summary>
