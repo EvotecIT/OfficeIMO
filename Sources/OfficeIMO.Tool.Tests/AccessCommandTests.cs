@@ -202,6 +202,11 @@ public sealed class AccessCommandTests {
         await Assert.ThrowsAsync<AgentUsageException>(() => agent.EditAccessAsync(source, copy,
             json.Replace("New", "Altered"), preview.PreviewToken, default));
         Assert.False(File.Exists(copy));
+        var lockFile = Path.ChangeExtension(copy, ".laccdb");
+        File.WriteAllText(lockFile, "locked");
+        await Assert.ThrowsAsync<AgentUsageException>(() => agent.EditAccessAsync(source, copy, json, preview.PreviewToken, default));
+        Assert.False(File.Exists(copy));
+        File.Delete(lockFile);
         var committed = await agent.EditAccessAsync(source, copy, json, preview.PreviewToken, default);
         Assert.True(committed.Result.Written);
         Assert.Equal(1, committed.Result.Deletes);
@@ -242,6 +247,63 @@ public sealed class AccessCommandTests {
         var attachments = await agent.ExportAccessAsync(values, folder, "Structured", "Files", 100, default);
         Assert.True(attachments.AttachmentsWritten > 0);
         Assert.Equal(attachments.AttachmentsWritten, Directory.GetFiles(folder).Length);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task LocalStreamConversionsRespectSourceAndDestinationLocks(bool lockSource) {
+        using var files = new WorkFiles();
+        string source = files.PathFor("inventory.accdb"), target = files.PathFor("result.mdb");
+        CreateInventory(source, (1, "Original"));
+        var sidecar = files.PathFor(lockSource ? "inventory.laccdb" : "result.ldb");
+        File.WriteAllText(sidecar, "open");
+        var runner = new OfficeWorkflowRunner();
+        Task<OfficeWorkflowResult> ConvertAsync() => runner.RunAsync(new() {
+            Operation = OfficeWorkflowOperation.Convert, ConversionRouteId = "accdb-mdb",
+            InputPath = source, OutputPath = target, FileConflict = OfficeFileConflictPolicy.Fail,
+            InputStream = new("inventory.accdb", _ => Task.FromResult<Stream>(File.OpenRead(source)))
+        });
+        Assert.Equal(OfficeWorkflowStatus.Failed, (await ConvertAsync()).Status);
+        Assert.False(File.Exists(target));
+        File.Delete(sidecar);
+        var completed = await ConvertAsync();
+        Assert.True(completed.Status == OfficeWorkflowStatus.Completed, completed.Summary);
+        using var database = AccessDocument.Load(target);
+        Assert.Equal(1, database.Tables["Items"].RowCount);
+    }
+
+    [Theory]
+    [InlineData("Amount", "1e-29")]
+    [InlineData("Amount", "1.00000000000000000000000000000000001")]
+    [InlineData("When", "\"2025-01-01T12:00:00.00000001\"")]
+    public async Task TimestampOrDecimalRoundingCannotPassEditPreviewOrWrite(string field, string token) {
+        using var files = new WorkFiles();
+        string source = files.PathFor("prices.accdb"), copy = files.PathFor("copy.accdb");
+        using (var document = AccessDocument.Create()) {
+            var prices = document.Tables.Add("Prices");
+            prices.Columns.Add("Id", AccessDataType.Int32);
+            prices.Columns.Add("Amount", AccessDataType.Currency);
+            prices.Columns.Add("When", AccessDataType.DateTime);
+            prices.Indexes.AddPrimaryKey("PK_Prices", "Id");
+            prices.AppendRow(new AccessRowValues { ["Id"] = 1, ["Amount"] = 12m });
+            document.Save(source);
+        }
+        var agent = new OfficeImoAgentService(new AgentPathPolicy([files.DirectoryPath]));
+        string json = $$$"""[{"table":"Prices","operation":"update","key":1,"values":{"{{{field}}}":{{{token}}}}}]""";
+        string changes = files.PathFor("edits.json");
+        await File.WriteAllTextAsync(changes, json);
+        Assert.NotEqual(0, (await RunAsync("edit", source, "--changes", changes, "--output", copy)).ExitCode);
+        Assert.False(File.Exists(copy));
+        await Assert.ThrowsAsync<AgentUsageException>(() => agent.EditAccessAsync(source, copy, json, null, default));
+        string valid = """[{"table":"Prices","operation":"update","key":1,"values":{"Amount":125e-2,"When":"2025-01-01T12:00:00"}}]""";
+        var preview = await agent.EditAccessAsync(source, copy, valid, null, default);
+        Assert.True((await agent.EditAccessAsync(source, copy, valid, preview.PreviewToken, default)).Result.Written);
+        using var output = AccessDocument.Load(copy);
+        using var rows = output.Tables["Prices"].OpenDataReader();
+        Assert.True(rows.Read());
+        Assert.Equal(1.25m, rows.GetDecimal(1));
+        Assert.Equal(new DateTime(2025, 1, 1, 12, 0, 0), rows.GetDateTime(2));
     }
 
     private static string Fixture(string name) => Path.Combine(AppContext.BaseDirectory, "Fixtures", "Access", name);

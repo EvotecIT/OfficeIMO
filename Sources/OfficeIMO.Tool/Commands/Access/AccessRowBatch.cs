@@ -1,4 +1,6 @@
+using System.Globalization;
 using System.Text;
+using OfficeIMO.Internal;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using OfficeIMO.Access;
@@ -20,7 +22,9 @@ internal sealed partial class AccessEditJsonContext : JsonSerializerContext;
 internal static class AccessRowBatch {
     private const int MaximumBytes = 1_048_576;
     internal static string ReadFile(string path, CancellationToken token) {
-        using var input = File.OpenRead(path);
+        token.ThrowIfCancellationRequested();
+        string physical = OfficePathIdentity.ResolvePhysicalPath(path);
+        using var input = OfficePathIdentity.OpenRegularFileForRead(physical, Path.GetDirectoryName(physical)!, 81920);
         if (input.Length > MaximumBytes) throw new InvalidDataException("Access edits exceed 1 MiB.");
         byte[] bytes = new byte[checked((int)input.Length)];
         token.ThrowIfCancellationRequested();
@@ -72,6 +76,44 @@ internal static class AccessRowBatch {
         return new AccessEditResult(1, document.Inspection!.Sha256, document.Profile.ToString(), inserts, updates, deletes, false);
     }
 
+    // GetDecimal can round a JSON number to fit 96 bits. Compare normalized base-10 values
+    // without expanding an untrusted exponent or converting through a binary float.
+    private static decimal ReadDecimal(JsonElement value) {
+        decimal parsed = value.GetDecimal();
+        if (Normalize(value.GetRawText()) != Normalize(parsed.ToString(CultureInfo.InvariantCulture)))
+            throw new InvalidDataException("This number cannot be represented exactly as a decimal.");
+        return parsed;
+
+        static (bool Negative, string Digits, long Exponent) Normalize(string number) {
+            int e = number.AsSpan().IndexOfAny('e', 'E');
+            long exponent = 0;
+            if (e >= 0) {
+                exponent = int.Parse(number.AsSpan(e + 1), NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture);
+                number = number[..e];
+            }
+            int point = number.IndexOf('.');
+            if (point >= 0) {
+                exponent -= number.Length - point - 1;
+                number = number.Remove(point, 1);
+            }
+            string digits = number.TrimStart('-').TrimStart('0');
+            if (digits.Length == 0) return (false, "0", 0);
+            string significant = digits.TrimEnd('0');
+            return (number[0] == '-', significant, exponent + digits.Length - significant.Length);
+        }
+    }
+
+    private static DateTime ReadLocalDateTime(JsonElement value) {
+        var parsed = value.GetDateTime();
+        if (parsed.Kind != DateTimeKind.Unspecified)
+            throw new InvalidDataException("Omit time zone offsets from local Access dates.");
+        string text = value.GetString()!;
+        int point = text.IndexOf('.');
+        if (point >= 0 && text.Length > point + 8 && text.AsSpan(point + 8).ContainsAnyExcept('0'))
+            throw new InvalidDataException("The timestamp contains precision finer than one tick.");
+        return parsed;
+    }
+
     private static AccessRowValues ReadValues(AccessTable table, JsonElement fields) {
         if (fields.ValueKind != JsonValueKind.Object) throw new InvalidDataException("Expected a JSON object of field values.");
         var row = new AccessRowValues();
@@ -87,9 +129,9 @@ internal static class AccessRowBatch {
                 AccessDataType.Int64 => value.GetInt64(),
                 AccessDataType.Single => value.GetSingle(),
                 AccessDataType.Double => value.GetDouble(),
-                AccessDataType.Currency or AccessDataType.Decimal => value.GetDecimal(),
+                AccessDataType.Currency or AccessDataType.Decimal => ReadDecimal(value),
                 AccessDataType.Guid => value.GetGuid(),
-                AccessDataType.DateTime when value.GetDateTime().Kind == DateTimeKind.Unspecified => value.GetDateTime(),
+                AccessDataType.DateTime => ReadLocalDateTime(value),
                 _ => throw new NotSupportedException("Choose a supported scalar field and omit offsets from local dates.")
             });
         }

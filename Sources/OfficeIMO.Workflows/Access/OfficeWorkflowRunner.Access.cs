@@ -1,4 +1,5 @@
 using OfficeIMO.Access;
+using OfficeIMO.Internal;
 
 namespace OfficeIMO.Workflows;
 
@@ -6,15 +7,45 @@ public sealed partial class OfficeWorkflowRunner {
     private static bool IsAccessConversion(ValidatedRequest request) =>
         request.Registration == null && request.Route?.Id is "mdb-accdb" or "accdb-mdb";
 
-    // CaptureAsync assigns temporary paths. Keep a read lease on the original database until publication.
-    private static FileStream? OpenOfflineDatabaseSource(ValidatedRequest request) {
-        if (!IsAccessConversion(request)) return null;
+    private static ValidatedRequest PrepareAccessInput(ValidatedRequest request) {
         if (request.OutputStream == null && request.FileConflict == OfficeFileConflictPolicy.Replace)
             throw new NotSupportedException("Access conversion requires a new output file.");
-        if (request.InputStream != null) return null;
-        string sidecar = Path.ChangeExtension(request.InputPath, request.Route!.Id == "mdb-accdb" ? ".ldb" : ".laccdb");
-        if (File.Exists(sidecar)) throw new IOException("Close the Access database before converting it.");
-        return File.OpenRead(request.InputPath);
+        if (request.InputStream != null) return request;
+        string path = request.InputPath;
+        return request with {
+            InputStream = new OfficeWorkflowStreamInput(Path.GetFileName(path), token => {
+                token.ThrowIfCancellationRequested();
+                return Task.FromResult<Stream>(OfficeWorkflowInputReader.OpenLocalRead(path));
+            })
+        };
+    }
+
+    // Open the selected provider before inspecting a local sidecar. Retain its scope through publication.
+    private sealed class OfflineAccessGuard(string source, Stream lease) : IDisposable {
+        internal static async Task<OfflineAccessGuard?> OpenAsync(ValidatedRequest request, CancellationToken token) {
+            if (OfficeStorageIdentity.GetLocalPath(request.InputPath) is not { } path) return null;
+            Stream lease = await request.InputStream!.OpenRead(token).ConfigureAwait(false);
+            try {
+                AccessDocument.EnsureOfflineAccessSource(path);
+                return new OfflineAccessGuard(path, lease);
+            } catch {
+                lease.Dispose();
+                throw;
+            }
+        }
+
+        public void Dispose() => lease.Dispose();
+        internal void CheckSource() => AccessDocument.EnsureOfflineAccessSource(source);
+    }
+
+    private sealed class AccessPublicationGuard(IOfficePublicationGuard? host, OfflineAccessGuard? source) : IOfficePublicationGuard {
+        public async Task<bool> CanPublishAsync(string path, bool isDirectory, CancellationToken token) {
+            if (host != null && !await host.CanPublishAsync(path, isDirectory, token).ConfigureAwait(false)) return false;
+            source?.CheckSource();
+            if (OfficeStorageIdentity.GetLocalPath(path) is { } destination)
+                AccessDocument.EnsureOfflineAccessSource(destination);
+            return true;
+        }
     }
 
     private static (byte[] Bytes, OfficeWorkflowConversionEvidence Evidence) ConvertAccess(ValidatedRequest request,

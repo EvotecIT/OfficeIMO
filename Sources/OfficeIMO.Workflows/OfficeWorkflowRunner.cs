@@ -55,18 +55,15 @@ public sealed partial class OfficeWorkflowRunner : IOfficeWorkflowRunner {
             Report(progress, validated.Id, "validate", "Validating input and workflow limits", 0.05D);
             cancellationToken.ThrowIfCancellationRequested();
             IOfficeStagingGuard? stagingGuard = validated.PublicationGuard as IOfficeStagingGuard;
-            using var offlineDatabase = OpenOfflineDatabaseSource(validated);
-            if (offlineDatabase != null) {
-                var original = validated;
-                validated = original with {
-                    InputStream = new OfficeWorkflowStreamInput(Path.GetFileName(original.InputPath), token => {
-                        token.ThrowIfCancellationRequested();
-                        return Task.FromResult<Stream>(OpenOfflineDatabaseSource(original)!);
-                    })
-                };
-            }
+            bool accessConversion = IsAccessConversion(validated);
+            if (accessConversion) validated = PrepareAccessInput(validated);
+            using var offlineDatabase = accessConversion
+                ? await OfflineAccessGuard.OpenAsync(validated, cancellationToken).ConfigureAwait(false) : null;
             validated = await inputs.CaptureAsync(validated, cancellationToken).ConfigureAwait(false);
-            if (validated.Registration is not null || IsAccessConversion(validated)) inputs.ReportSourceCapture(diagnostics);
+            if (accessConversion) validated = validated with {
+                PublicationGuard = new AccessPublicationGuard(validated.PublicationGuard, offlineDatabase)
+            };
+            if (validated.Registration is not null || accessConversion) inputs.ReportSourceCapture(diagnostics);
             inputBytes = new FileInfo(validated.InputPath).Length;
             EnforceInputLimit(validated.InputPath, inputBytes, validated.Limits);
             if (validated.ComparisonPath is not null) {

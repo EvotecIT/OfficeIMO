@@ -59,7 +59,17 @@ namespace OfficeIMO.Access {
             }, Matches, token).GetAwaiter().GetResult();
         }
 
-        private static void EnsureOfflineAccessSource(string path) {
+        private static FileStream OpenDatabaseFile(string path, CancellationToken token) {
+            token.ThrowIfCancellationRequested();
+            if (!OfficePathIdentity.SupportsPhysicalIdentity) return File.OpenRead(path);
+            // Preserve the managed missing-file and missing-directory exceptions before a native open.
+            _ = File.GetAttributes(path);
+            string physical = OfficePathIdentity.ResolvePhysicalPath(path);
+            return OfficePathIdentity.OpenRegularFileForRead(physical, Path.GetDirectoryName(physical)!, 81920);
+        }
+
+        // Staging consumers also check the original and the final filename, including numbered copies.
+        internal static void EnsureOfflineAccessSource(string path) {
             string sidecar = Path.ChangeExtension(path, Path.GetExtension(path).Equals(".mdb", StringComparison.OrdinalIgnoreCase) ? ".ldb" : ".laccdb");
             if (File.Exists(sidecar)) throw new IOException("The Access database has a lock file. Close the database before saving changes.");
         }
