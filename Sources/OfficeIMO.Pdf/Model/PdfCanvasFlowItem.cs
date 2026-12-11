@@ -33,6 +33,13 @@ internal sealed class PdfCanvasFlowItem : PdfCanvasItem {
 
     /// <summary>The space the growing background keeps below the content.</summary>
     internal double GrowingBackgroundBottomInset { get; init; }
+
+    /// <summary>
+    /// The share of the content rectangle's free height placed above the content: 0 keeps it at the top,
+    /// 0.5 centres it and 1 places it at the bottom. Content taller than the rectangle overflows evenly
+    /// the same way.
+    /// </summary>
+    internal double ContentAlignment { get; init; }
 }
 
 public sealed partial class PdfPageCanvas {
@@ -42,7 +49,8 @@ public sealed partial class PdfPageCanvas {
     /// </summary>
     internal PdfPageCanvas PlacedFlow(IReadOnlyList<IPdfBlock> blocks, double x, double y, double width, double height,
         double clipX, double clipY, double clipWidth, double clipHeight,
-        OfficeIMO.Drawing.OfficeShape? growingBackground = null, double growingBackgroundBottomInset = 0D) {
+        OfficeIMO.Drawing.OfficeShape? growingBackground = null, double growingBackgroundBottomInset = 0D,
+        double contentAlignment = 0D) {
         Guard.NotNull(blocks, nameof(blocks));
         if (!IsFinite(x) || !IsFinite(y) || !IsFinite(clipX) || !IsFinite(clipY) ||
             !(width > 0D) || !(height > 0D) || !(clipWidth > 0D) || !(clipHeight > 0D) ||
@@ -50,7 +58,8 @@ public sealed partial class PdfPageCanvas {
             throw new ArgumentOutOfRangeException(nameof(width), "A placed flow needs finite, positive rectangles.");
         _items.Add(new PdfCanvasFlowItem(blocks, x, y, width, height, clipX, clipY, clipWidth, clipHeight) {
             GrowingBackground = growingBackground,
-            GrowingBackgroundBottomInset = IsFinite(growingBackgroundBottomInset) ? Math.Max(0D, growingBackgroundBottomInset) : 0D
+            GrowingBackgroundBottomInset = IsFinite(growingBackgroundBottomInset) ? Math.Max(0D, growingBackgroundBottomInset) : 0D,
+            ContentAlignment = IsFinite(contentAlignment) ? Math.Min(1D, Math.Max(0D, contentAlignment)) : 0D
         });
         return this;
 

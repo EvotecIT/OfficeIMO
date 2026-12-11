@@ -163,7 +163,8 @@ internal static partial class PdfWriter {
             }
 
             return LimitTableRowFragmentToParagraphBoundaries(table.RowLines[rowIndex], GetTableCellLayouts(tbColumn, rowIndex, table.Columns),
-                startLine, best, maxContentHeight, state.Consumed > repeatHeaderHeight + 0.001D, requireDefaultFirstFragment);
+                startLine, best, maxContentHeight, state.Consumed > repeatHeaderHeight + 0.001D, requireDefaultFirstFragment,
+                table.RowLineCounts[rowIndex]);
         }
 
         bool CanSplitColumnTableRowIntoRemainingSpace(int rowIndex) =>

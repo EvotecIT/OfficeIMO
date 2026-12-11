@@ -37,7 +37,11 @@ namespace OfficeIMO.Word.Pdf {
         private static bool IsNativeComplexScriptRun(WordParagraph run, OfficeXmlNode properties) =>
             ResolveNativeRunOnOff(run, properties, "cs") || ResolveNativeRunOnOff(run, properties, "rtl");
 
-        private static bool ResolveNativeRunOnOff(WordParagraph run, OfficeXmlNode properties, string name) {
+        private static bool ResolveNativeRunOnOff(WordParagraph run, OfficeXmlNode properties, string name) =>
+            ResolveNativeRunOnOffValue(run, properties, name) == true;
+
+        /// <summary>Resolves a run toggle through direct formatting, character styles, paragraph styles and defaults; null when none sets it.</summary>
+        private static bool? ResolveNativeRunOnOffValue(WordParagraph run, OfficeXmlNode properties, string name) {
             if (ReadNativeOnOff(properties.WChild(name)) is bool direct) return direct;
             bool? value = ReadNativeOnOff(WordStyleCatalog.For(run._document).DocumentDefaultsNode()
                 .WChild("rPrDefault").WChild("rPr").WChild(name));
@@ -45,7 +49,7 @@ namespace OfficeIMO.Word.Pdf {
                 value = ReadNativeOnOff(style.WChild("rPr").WChild(name)) ?? value;
             foreach (OfficeXmlNode style in GetNativeCharacterStyleChain(run._document, properties.WChild("rStyle").WVal()))
                 value = ReadNativeOnOff(style.WChild("rPr").WChild(name)) ?? value;
-            return value == true;
+            return value;
         }
 
         /// <summary>Resolves a theme font reference to the theme's face for one script: ea for East Asian, cs for complex script.</summary>
