@@ -161,6 +161,10 @@ public sealed partial class ArchiveReader {
         }
     }
 
+    /// <summary>Opens a seekable input whose bytes the caller already admitted to the input limit, as a known format.</summary>
+    internal static ArchiveReader OpenAdmitted(Stream source, ArchiveReaderOptions options, ArchiveFormatKind format,
+        CancellationToken token) => Open(source, options, token, null, format, inputAdmitted: true);
+
     /// <summary>Indexes an existing immutable ZIP snapshot without copying it. By default inspection takes ownership;
     /// the caller disposes it on admission failure. With leaveOpen, the caller must retain the snapshot unchanged
     /// throughout inspection; a non-owning view preserves its position and lifetime, including on failure.</summary>

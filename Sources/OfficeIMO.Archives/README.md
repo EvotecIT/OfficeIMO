@@ -438,18 +438,26 @@ Configured quota exhaustion throws `OfficeIMO.OfficeInspectionResourceLimitExcep
 
 Set `MaxCompressionRatio` on reader or extraction options to stop an operation whose decoded output grows beyond that multiple of the compressed input it has read. It is off by default and applies to the whole operation; `ArchiveTraversalOptions.MaxCompressionRatio` skips individual members by their declared sizes instead.
 
-## Recover members from a damaged ZIP
+## Recover members from a damaged archive
 
 ```csharp
-using (var damaged = File.OpenRead("damaged.zip"))
-using (var repaired = File.Create("repaired.zip")) {
-    ZipRecoveryReport report = ZipArchiveRecovery.Recover(damaged, repaired);
-    foreach (ZipSkippedRange range in report.SkippedRanges)
+using (var damaged = File.OpenRead("damaged.tar.gz"))
+using (var repaired = File.Create("repaired.tar.gz")) {
+    ArchiveRecoveryReport report = ArchiveRecovery.Recover(damaged, repaired);
+    foreach (ArchiveSkippedRange range in report.SkippedRanges)
         Console.WriteLine($"Skipped {range.Length} bytes at {range.Offset}: {range.Reason}");
+    foreach (ArchiveSkippedMember member in report.SkippedMembers)
+        Console.WriteLine($"Skipped {member.Path}: {member.Reason}");
 }
 ```
 
-Reading and extraction never guess past damage. `ZipArchiveRecovery.Recover` is the opt-in path for a ZIP whose central directory is missing or unusable, or whose members are partly corrupt. It scans for local headers and keeps a member only when its stored or Deflate payload decodes completely and matches its CRC-32; sizes can come from the local header, a ZIP64 extra field or, for Deflate, a data descriptor. Recovered members are written to a new deterministic ZIP with their local-header times, so the result passes the normal checks. The report lists every recovered member with its input offset and every other input range with the reason it was skipped, such as a CRC mismatch, an encrypted member or the original central directory. Extraction limits apply to the scan.
+Reading and extraction never guess past damage. `ArchiveRecovery.Recover` is the opt-in path that writes the members that still pass their format's checks to a new archive, which then passes the normal checks:
+
+- **ZIP** is scanned for local headers, so it recovers without its central directory. A member is kept only when its stored or Deflate payload decodes completely and matches its CRC-32; sizes can come from the local header, a ZIP64 extra field or, for Deflate, a data descriptor.
+- **TAR**, plain or compressed with gzip, Zstandard, xz, lzip, LZ4, bzip2 or Unix compress, is scanned for checksum-valid headers on 512-byte boundaries, so members after a damaged header or body are still found. A compressed TAR is decoded as far as its stream allows; `DecodingError` says where it stopped. TAR stores no content checksum, so its members carry only `ArchiveIntegrityChecks.Structure` unless the whole compressed stream decoded and matched its own checksum. A member whose extended header was lost is recovered under the shorter name in its own header.
+- **7z, RAR, CAB, MSI, ar, cpio and ISO** are read through their own directory, and every member that passes `ArchiveReader.Verify` is kept; `SkippedMembers` lists the rest with their verification codes. If the directory itself cannot be read, there is nothing to recover from and the read error is thrown.
+
+ZIP is rewritten as ZIP and TAR as TAR with the same compression and Unix modes; the other formats become ZIP. The report's `OutputFormat` names the result and `SourceFormat` the detected input; pass `format` when the start of the archive is too damaged to detect. For ZIP and TAR, every scanned byte is either part of a recovered member or in one of `SkippedRanges`, with the reason, such as a checksum mismatch, a truncated body or the original central directory. Encrypted ZIP members, unsafe and colliding paths, members beyond the extraction limits, and links or special members the new archive cannot store are skipped. In PowerShell, `Repair-OfficeArchive` does the same from file to file.
 
 ## Compute checksums
 

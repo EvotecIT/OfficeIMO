@@ -128,6 +128,9 @@ internal static class TarArchiveContent {
             }
         }
 
+        /// <summary>The offset of the next header block to read. After the end-of-archive marker, the marker's offset.</summary>
+        internal long Position => _position;
+
         /// <summary>Returns the next member, or null after the end-of-archive marker or the end of the input.</summary>
         internal TarArchiveEntry? Next(CancellationToken token) {
             if (_done) return null;

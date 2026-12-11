@@ -56,7 +56,7 @@ public sealed class ReaderArchivesAllPresetTests {
                     TestArchives.Write(ArchiveFormat.Zip, damaged, Entries);
                     byte[] bytes = damaged.ToArray();
                     int directory = BitConverter.ToInt32(bytes, bytes.Length - 22 + 16);
-                    ZipArchiveRecovery.Recover(new MemoryStream(bytes, 0, directory), output);
+                    ArchiveRecovery.Recover(new MemoryStream(bytes, 0, directory), output);
                 }
                 break;
             default:

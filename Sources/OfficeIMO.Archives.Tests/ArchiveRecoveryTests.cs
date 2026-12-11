@@ -3,8 +3,9 @@ using System.Text;
 
 namespace OfficeIMO.Archives.Tests;
 
-/// <summary>Recovery keeps every member that decodes and matches its CRC-32, and accounts for every other input byte.</summary>
-public sealed class ZipArchiveRecoveryTests {
+/// <summary>Recovery keeps every member that passes its format's checks, and accounts for every other scanned byte or
+/// listed member.</summary>
+public sealed class ArchiveRecoveryTests {
     private static readonly DateTimeOffset Time = new(2021, 6, 15, 10, 30, 0, TimeSpan.Zero);
 
     private static byte[] Text(string seed) => Encoding.UTF8.GetBytes(string.Concat(Enumerable.Repeat(seed + " line of text\n", 200)));
@@ -29,9 +30,10 @@ public sealed class ZipArchiveRecoveryTests {
         throw new InvalidOperationException(name);
     }
 
-    private static (ZipRecoveryReport Report, Dictionary<string, byte[]> Files, ArchiveReader Inspection) Recover(byte[] damaged) {
+    private static (ArchiveRecoveryReport Report, Dictionary<string, byte[]> Files, ArchiveReader Inspection) Recover(byte[] damaged,
+        ArchiveFormat? format = null) {
         var repaired = new MemoryStream();
-        ZipRecoveryReport report = ZipArchiveRecovery.Recover(new MemoryStream(damaged), repaired);
+        ArchiveRecoveryReport report = ArchiveRecovery.Recover(new MemoryStream(damaged), repaired, format);
         repaired.Position = 0;
         ArchiveReader inspection = ArchiveReader.Open(repaired);
         var files = inspection.ReadFiles().ToDictionary(file => file.Entry.Path, file => file.Data.ToArray());
@@ -50,7 +52,7 @@ public sealed class ZipArchiveRecoveryTests {
         var (report, files, inspection) = Recover(damaged);
         using (inspection) {
             Assert.Equal(new[] { "docs", "docs/first.txt", "docs/second.txt", "third.txt" }, report.Members.Select(member => member.Path));
-            Assert.True(report.Members[0].IsDirectory);
+            Assert.Equal(ArchiveEntryKind.Directory, report.Members[0].Kind);
             Assert.Equal(third, report.Members[3].Offset);
             Assert.Empty(report.SkippedRanges);
             Assert.Equal(Text("second"), files["docs/second.txt"]);
@@ -70,7 +72,7 @@ public sealed class ZipArchiveRecoveryTests {
         using (inspection) {
             Assert.Equal(new[] { "docs", "docs/first.txt" }, report.Members.Select(member => member.Path));
             Assert.Equal(Text("first"), files["docs/first.txt"]);
-            ZipSkippedRange skipped = Assert.Single(report.SkippedRanges);
+            ArchiveSkippedRange skipped = Assert.Single(report.SkippedRanges);
             Assert.Equal(second, skipped.Offset);
             Assert.Equal(damaged.Length - second, skipped.Length);
         }
@@ -84,7 +86,7 @@ public sealed class ZipArchiveRecoveryTests {
         var (report, _, inspection) = Recover(zip);
         using (inspection) {
             Assert.Equal(4, report.Members.Count);
-            ZipSkippedRange skipped = Assert.Single(report.SkippedRanges);
+            ArchiveSkippedRange skipped = Assert.Single(report.SkippedRanges);
             Assert.Equal(directory, skipped.Offset);
             Assert.Equal(zip.Length - directory, skipped.Length);
             Assert.Equal("The original central directory.", skipped.Reason);
@@ -98,8 +100,8 @@ public sealed class ZipArchiveRecoveryTests {
         long limit = Text("second").Length + Text("third").Length;
 
         var repaired = new MemoryStream();
-        ZipRecoveryReport report = ZipArchiveRecovery.Recover(new MemoryStream(zip), repaired,
-            new ArchiveExtractionOptions { MaxExpandedBytes = limit });
+        ArchiveRecoveryReport report = ArchiveRecovery.Recover(new MemoryStream(zip), repaired,
+            options: new ArchiveExtractionOptions { MaxExpandedBytes = limit });
 
         // The rejected first member used part of the allowance, so the third no longer fits.
         Assert.Equal(new[] { "docs", "docs/second.txt" }, report.Members.Select(member => member.Path));
@@ -109,7 +111,7 @@ public sealed class ZipArchiveRecoveryTests {
     public void RecoveryStopsAtTheEntryCountLimit() {
         byte[] zip = Archive(descriptors: false);
         Assert.Throws<OfficeInspectionResourceLimitException>(() =>
-            ZipArchiveRecovery.Recover(new MemoryStream(zip), new MemoryStream(), new ArchiveExtractionOptions { MaxEntryCount = 2 }));
+            ArchiveRecovery.Recover(new MemoryStream(zip), new MemoryStream(), options: new ArchiveExtractionOptions { MaxEntryCount = 2 }));
     }
 
     [Fact]
@@ -132,10 +134,10 @@ public sealed class ZipArchiveRecoveryTests {
         byte[] damaged = Enumerable.Repeat("PK\u0003\u0004"u8.ToArray(), 64 * 1024).SelectMany(bytes => bytes).ToArray();
 
         var repaired = new MemoryStream();
-        ZipRecoveryReport report = ZipArchiveRecovery.Recover(new MemoryStream(damaged), repaired);
+        ArchiveRecoveryReport report = ArchiveRecovery.Recover(new MemoryStream(damaged), repaired, ArchiveFormat.Zip);
 
         Assert.Empty(report.Members);
-        ZipSkippedRange skipped = Assert.Single(report.SkippedRanges);
+        ArchiveSkippedRange skipped = Assert.Single(report.SkippedRanges);
         Assert.Equal(0, skipped.Offset);
         Assert.Equal(damaged.Length, skipped.Length);
     }
@@ -166,7 +168,97 @@ public sealed class ZipArchiveRecoveryTests {
         var budget = new ArchiveOperationBudget(new ArchiveOperationLimits { MaxEntryCount = 2 });
 
         Assert.Throws<OfficeInspectionResourceLimitException>(() =>
-            ZipArchiveRecovery.Recover(new MemoryStream(zip), new MemoryStream(), new ArchiveExtractionOptions { OperationBudget = budget }));
+            ArchiveRecovery.Recover(new MemoryStream(zip), new MemoryStream(), options: new ArchiveExtractionOptions { OperationBudget = budget }));
         Assert.Equal(2, budget.Usage.EntryCount);
+    }
+
+    private static byte[] Write(ArchiveFormat format, params (string Path, byte[] Content, int Mode)[] files) {
+        using var output = new MemoryStream();
+        using (ArchiveWriter writer = ArchiveWriter.Create(output, format, leaveOpen: true)) {
+            writer.Add(ArchiveWriteEntry.Directory("docs", Time, 0x1ed));
+            foreach (var file in files) writer.Add(ArchiveWriteEntry.File(file.Path, file.Content, Time, file.Mode));
+            writer.Finish();
+        }
+        return output.ToArray();
+    }
+
+    private static int Find(byte[] archive, byte[] needle) {
+        for (int index = 0; index + needle.Length <= archive.Length; index++)
+            if (archive.AsSpan(index, needle.Length).SequenceEqual(needle)) return index;
+        throw new InvalidOperationException("The bytes are not in the archive.");
+    }
+
+    [Fact]
+    public void TarMembersAfterADamagedHeaderAreRecoveredWithTheirModes() {
+        byte[] tar = Write(ArchiveFormat.Tar, ("docs/first.txt", Text("first"), 0x1a4), ("docs/second.txt", Text("second"), 0x1a4),
+            ("run.sh", Text("third"), 0x1ed));
+        int second = Find(tar, "docs/second.txt"u8.ToArray());
+        tar[second + 2] ^= 0x20; // the header checksum no longer matches, so a plain read stops here
+        Assert.ThrowsAny<IOException>(() => ArchiveReader.Open(new MemoryStream(tar)).Verify());
+
+        var (report, files, inspection) = Recover(tar);
+        using (inspection) {
+            Assert.Equal(ArchiveFormat.Tar, report.OutputFormat);
+            Assert.Equal(new[] { "docs", "docs/first.txt", "run.sh" }, report.Members.Select(member => member.Path));
+            Assert.All(report.Members, member => Assert.Equal(ArchiveIntegrityChecks.Structure, member.IntegrityChecks));
+            Assert.Equal(Text("third"), files["run.sh"]);
+            Assert.Equal(0x1ed, inspection.Entries.Single(entry => entry.Path == "run.sh").UnixMode);
+            Assert.Equal(second, report.SkippedRanges[0].Offset);
+            Assert.Contains("checksum", report.SkippedRanges[0].Reason, StringComparison.OrdinalIgnoreCase);
+            // The damaged member's header and body are one range, ending where the next member starts.
+            Assert.Equal(report.Members[2].Offset - second, report.SkippedRanges[0].Length);
+            Assert.StartsWith("Zero blocks", report.SkippedRanges[^1].Reason, StringComparison.Ordinal);
+        }
+    }
+
+    [Fact]
+    public void ATruncatedTarGzipKeepsTheMembersDecodedBeforeTheDamage() {
+        var rng = new Random(7);
+        byte[] Noise(int length) { var bytes = new byte[length]; rng.NextBytes(bytes); return bytes; }
+        byte[] archive = Write(ArchiveFormat.TarGZip, ("docs/first.bin", Noise(64 * 1024), 0x1a4),
+            ("docs/second.bin", Noise(64 * 1024), 0x1a4), ("third.bin", Noise(64 * 1024), 0x1a4));
+        byte[] damaged = archive.AsSpan(0, archive.Length * 3 / 5).ToArray();
+
+        var (report, files, inspection) = Recover(damaged);
+        using (inspection) {
+            Assert.Equal(ArchiveFormat.TarGZip, report.OutputFormat);
+            Assert.NotNull(report.DecodingError);
+            Assert.Equal(new[] { "docs", "docs/first.bin" }, report.Members.Select(member => member.Path));
+            Assert.Equal(64 * 1024, files["docs/first.bin"].Length);
+            Assert.Contains(report.SkippedRanges, range => range.Reason.Contains("truncated", StringComparison.OrdinalIgnoreCase));
+        }
+    }
+
+    [Fact]
+    public void SevenZipMembersThatFailVerificationAreListedAndTheRestRecovered() {
+        byte[] archive = Write(ArchiveFormat.SevenZip, ("docs/first.txt", Text("first"), 0x1a4),
+            ("docs/second.txt", Text("second"), 0x1a4), ("third.txt", Text("third"), 0x1a4));
+        archive[Find(archive, Text("second")) + 100] ^= 0x01;
+
+        var (report, files, inspection) = Recover(archive);
+        using (inspection) {
+            Assert.Equal(ArchiveFormat.Zip, report.OutputFormat);
+            Assert.Equal(new[] { "docs", "docs/first.txt", "third.txt" }, report.Members.Select(member => member.Path));
+            Assert.All(report.Members.Where(member => member.Kind == ArchiveEntryKind.File),
+                member => Assert.True(member.IntegrityChecks.HasFlag(ArchiveIntegrityChecks.Checksum)));
+            ArchiveSkippedMember skipped = Assert.Single(report.SkippedMembers);
+            Assert.Equal("docs/second.txt", skipped.Path);
+            Assert.Equal(Text("third"), files["third.txt"]);
+            Assert.Empty(report.SkippedRanges);
+        }
+    }
+
+    [Fact]
+    public void ASingleCompressedFileIsNotAnArchiveToRecover() {
+        var compressed = new MemoryStream();
+        ArchiveCodec.Compress(new MemoryStream(Text("plain")), compressed, ArchiveCompression.GZip);
+        Assert.Throws<NotSupportedException>(() => ArchiveRecovery.Recover(new MemoryStream(compressed.ToArray()), new MemoryStream()));
+    }
+
+    [Fact]
+    public void RecoveryHonorsTheAllowedFormats() {
+        byte[] zip = Archive(descriptors: false);
+        var options = new ArchiveExtractionOptions { AllowedFormats = new[] { ArchiveFormat.Tar } };
+        Assert.Throws<NotSupportedException>(() => ArchiveRecovery.Recover(new MemoryStream(zip), new MemoryStream(), options: options));
     }
 }

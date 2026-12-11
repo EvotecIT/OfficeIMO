@@ -95,6 +95,25 @@ internal static class GZipContent {
     }
 
     /// <summary>Reads one member header at the current position, leaving the stream at the first Deflate byte.</summary>
+    /// <summary>Writes the output of a damaged Deflate stream up to the point where it stops decoding.</summary>
+    private static void DecodePrefix(Stream source, long start, long length, Stream destination, long remaining,
+        ArchiveBlockBudget budget, byte[] buffer, CancellationToken token) {
+        long produced = 0;
+        try {
+            using var inflater = OfficeDeflateStreamValidator.OpenInflateStream(
+                new SeekableReadWindowStream(source, start, length - start, cancellationToken: token), remaining, token);
+            int read;
+            while (produced < remaining && (read = inflater.Read(buffer, 0, (int)Math.Min(buffer.Length, remaining - produced))) > 0) {
+                token.ThrowIfCancellationRequested();
+                budget.Charge(read, read);
+                destination.Write(buffer, 0, read);
+                produced += read;
+            }
+        } catch (Exception error) when (error is InvalidDataException or ArchiveCorruptionException or EndOfStreamException) {
+            // The damage ends the prefix; the caller reports it.
+        }
+    }
+
     internal static Header ReadHeader(Stream source) {
         long origin = source.Position;
         var bytes = new List<byte>(16);
@@ -138,8 +157,11 @@ internal static class GZipContent {
     }
 
     /// <summary>Decompresses all members from the current position of a seekable stream.</summary>
+    /// <remarks>Normal reads write nothing of a member that fails validation. With <c>keepDamagedPrefix</c>, for
+    /// recovery, what a damaged member still decodes is written before the error is thrown.</remarks>
     internal static GZipReadResult Decompress(Stream source, Stream destination, long maximumOutput, ArchiveLimits limits,
-        string limitName, CancellationToken token, bool selected = false, ArchiveBlockBudget? budget = null) {
+        string limitName, CancellationToken token, bool selected = false, ArchiveBlockBudget? budget = null,
+        bool keepDamagedPrefix = false) {
         budget ??= new ArchiveBlockBudget(limits);
         long length = source.Length;
         long total = 0;
@@ -156,6 +178,7 @@ internal static class GZipContent {
             if (!OfficeDeflateStreamValidator.TryMeasure(source, length - start, remaining, out long consumed, out long expected,
                     out bool exceeded, token)) {
                 if (exceeded) throw ArchiveLimits.Exceeded(limitName, maximumOutput);
+                if (keepDamagedPrefix) DecodePrefix(source, start, length, destination, remaining, budget, buffer, token);
                 throw ArchiveCorruptionException.At(Format, start, "The gzip member contains truncated or invalid Deflate data.");
             }
             budget.Charge(expected, consumed + expected);
