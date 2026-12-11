@@ -95,7 +95,7 @@
         </div>
 
         {{~ for release in r.releases ~}}
-        <article class="imo-release" id="{{ release.id }}" data-changelog-release aria-labelledby="{{ release.id }}-title">
+        <article class="imo-release" id="{{ release.id }}" data-changelog-release{{ if release.breaking }} data-release-breaking{{ end }} aria-labelledby="{{ release.id }}-title">
           <header class="imo-release__header">
             <h2 id="{{ release.id }}-title"><a href="#{{ release.id }}" class="imo-release__anchor">{{ release.version }}</a></h2>
             {{~ if release.unreleased ~}}

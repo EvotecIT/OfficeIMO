@@ -57,19 +57,25 @@
     var releases = changelog.querySelectorAll("[data-changelog-release]");
 
     var applyChangelog = function () {
-      var terms = words(search), filtering = !!(pkg.value || kind.value || terms.length), past = false, shown = 0;
+      var terms = words(search), filtering = !!(pkg.value || kind.value || terms.length), past = false, shown = 0, releasesShown = 0;
       each(releases, function (release) {
         if (since.value && release.id === since.value) past = true;
-        var inRelease = 0;
+        var inRelease = 0, otherwise = 0;
         each(release.querySelectorAll("li[data-kind]"), function (item) {
           var packages = item.getAttribute("data-packages").split("|");
-          var match = !past &&
+          var rest = !past &&
             (!pkg.value || packages.indexOf("*") >= 0 || packages.indexOf(pkg.value) >= 0) &&
-            (!kind.value || (kind.value === "breaking" ? item.getAttribute("data-breaking") === "true" : item.getAttribute("data-kind") === kind.value)) &&
             matchesText(item, terms);
+          var match = rest &&
+            (!kind.value || (kind.value === "breaking" ? item.getAttribute("data-breaking") === "true" : item.getAttribute("data-kind") === kind.value));
           item.hidden = !match;
           if (match) inRelease++;
+          if (rest) otherwise++;
         });
+        // Older breaking releases mark the release, not its changes: under Breaking they stay
+        // with their upgrade link while the package and text filters still match the release.
+        var breakingRelease = kind.value === "breaking" && release.hasAttribute("data-release-breaking") &&
+          !past && (!(pkg.value || terms.length) || otherwise > 0);
         // Highlights repeat changes listed below; while filtering, only the matches show.
         each(release.querySelectorAll("[data-changelog-highlights]"), function (highlights) { highlights.hidden = filtering; });
         // Package groups open while filtering, so the matches are visible.
@@ -80,11 +86,12 @@
           if (filtering) { group.open = visible > 0; group.setAttribute("data-opened", ""); }
           else if (group.hasAttribute("data-opened")) { group.open = false; group.removeAttribute("data-opened"); }
         });
-        release.hidden = past || (filtering && !inRelease);
-        if (!release.hidden) shown += inRelease;
+        release.hidden = past || (filtering && !inRelease && !breakingRelease);
+        if (!release.hidden) { shown += inRelease; releasesShown++; }
       });
-      count.textContent = shown === 1 ? "1 change" : shown.toLocaleString("en-US") + " changes";
-      empty.hidden = shown > 0;
+      count.textContent = (shown === 1 ? "1 change" : shown.toLocaleString("en-US") + " changes") +
+        (kind.value === "breaking" ? " in " + (releasesShown === 1 ? "1 release" : releasesShown + " releases") : "");
+      empty.hidden = releasesShown > 0;
       writeQuery([["since", since.value], ["package", pkg.value], ["kind", kind.value]]);
     };
 
