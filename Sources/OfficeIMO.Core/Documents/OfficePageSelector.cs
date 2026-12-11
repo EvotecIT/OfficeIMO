@@ -52,7 +52,7 @@ public sealed class OfficePageSelector : IEquatable<OfficePageSelector> {
             }
 
             terms[i] = token.Length >= 2 && token[0] == '"' && token[token.Length - 1] == '"'
-                ? SelectorTerm.Named(token.Substring(1, token.Length - 2), exclude, nameof(expression))
+                ? SelectorTerm.Named(token.Substring(1, token.Length - 2), exclude, nameof(expression), quoted: true)
                 : ParseTermOrName(token, exclude, nameof(expression));
         }
 
@@ -481,10 +481,11 @@ public sealed class OfficePageSelector : IEquatable<OfficePageSelector> {
 
         public string? Name { get; }
 
-        public static SelectorTerm Named(string name, bool exclude, string paramName) {
-            string trimmed = name.Trim();
-            if (trimmed.Length == 0) throw new ArgumentException("Page selector names cannot be empty.", paramName);
-            return new SelectorTerm(SelectorTermKind.Name, default, default, exclude, trimmed);
+        // A quoted name is taken exactly as written, so a part whose name has leading or trailing spaces can still be selected.
+        public static SelectorTerm Named(string name, bool exclude, string paramName, bool quoted = false) {
+            string value = quoted ? name : name.Trim();
+            if (value.Length == 0) throw new ArgumentException("Page selector names cannot be empty.", paramName);
+            return new SelectorTerm(SelectorTermKind.Name, default, default, exclude, value);
         }
 
         public SelectorTermKind Kind { get; }

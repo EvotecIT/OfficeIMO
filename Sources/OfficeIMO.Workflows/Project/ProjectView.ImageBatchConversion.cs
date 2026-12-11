@@ -31,8 +31,10 @@ public static partial class ProjectReportWorkflow {
         cancellationToken.ThrowIfCancellationRequested();
         var timer = Stopwatch.StartNew();
         var operation = CreateProjectViewImageBatchOperation(view, options);
+        // The report names the format the export used, even if the caller changes its options afterwards.
+        OfficeImageExportFormat format = options?.Format ?? OfficeImageExportFormat.Png;
         OfficeImageExportBatchSaveResult saved = operation.SaveFiles(folderPath, cancellationToken);
-        return OfficeImageExportEvidence.CreateReport("Project", options?.Format ?? OfficeImageExportFormat.Png, saved.Report.NativeDiagnostics,
+        return OfficeImageExportEvidence.CreateReport("Project", format, saved.Report.NativeDiagnostics,
             saved.Report.ResultCount, timer.Elapsed, Path.GetFullPath(folderPath));
     }
 
@@ -42,8 +44,10 @@ public static partial class ProjectReportWorkflow {
         cancellationToken.ThrowIfCancellationRequested();
         var timer = Stopwatch.StartNew();
         var operation = CreateProjectViewImageBatchOperation(view, options);
+        // The report names the format the export used, even if the caller changes its options afterwards.
+        OfficeImageExportFormat format = options?.Format ?? OfficeImageExportFormat.Png;
         OfficeImageExportBatchSaveResult saved = await operation.SaveFilesAsync(folderPath, cancellationToken).ConfigureAwait(false);
-        return OfficeImageExportEvidence.CreateReport("Project", options?.Format ?? OfficeImageExportFormat.Png, saved.Report.NativeDiagnostics,
+        return OfficeImageExportEvidence.CreateReport("Project", format, saved.Report.NativeDiagnostics,
             saved.Report.ResultCount, timer.Elapsed, Path.GetFullPath(folderPath));
     }
 
