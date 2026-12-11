@@ -146,7 +146,7 @@ public sealed class PdfLogicalReadingOrderTests {
             "1 0 0 1 230 150 Tm (Right bottom) Tj ET");
         PdfDocumentReadResult logical = PdfDocumentReadResult.Load(pdf);
 
-        using (OfficeIMO.Word.WordDocument word = (logical.ConvertToWordWithEvidence(new PdfWordExportOptions { UseSharedPageReadingOrder = true })).Value) {
+        using (OfficeIMO.Word.WordDocument word = (logical.ConvertToWordWithEvidence(new PdfWordExportOptions())).Value) {
             using WordprocessingDocument package = WordprocessingDocument.Open(new MemoryStream(word.ToBytes()), false);
             string wordText = string.Join(" ", package.MainDocumentPart!.Document!.Body!.Descendants<Text>().Select(static text => text.Text));
             AssertInOrder(wordText, "Left top", "Left bottom", "Right top", "Right bottom");
@@ -184,7 +184,7 @@ public sealed class PdfLogicalReadingOrderTests {
             item => item.Kind == PdfLogicalReadingOrderKind.TextBlock &&
                 firstPage.TextBlocks[item.SourceIndex].Kind == PdfLogicalElementKind.Header);
 
-        using (OfficeIMO.Word.WordDocument word = (logical.ConvertToWordWithEvidence(new PdfWordExportOptions { UseSharedPageReadingOrder = true })).Value) {
+        using (OfficeIMO.Word.WordDocument word = (logical.ConvertToWordWithEvidence(new PdfWordExportOptions())).Value) {
             using WordprocessingDocument package = WordprocessingDocument.Open(new MemoryStream(word.ToBytes()), false);
             string wordText = string.Join(" ", package.MainDocumentPart!.Document!.Body!.Descendants<Text>().Select(static text => text.Text));
             AssertArtifactSequence(wordText, header, "First page body marker.", footer);

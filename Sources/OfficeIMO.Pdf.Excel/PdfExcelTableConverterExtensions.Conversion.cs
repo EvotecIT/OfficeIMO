@@ -1,46 +1,39 @@
 using System.Diagnostics;
+using OfficeIMO.Core.Internal;
 using OfficeIMO.Excel;
 
 namespace OfficeIMO.Pdf.Excel;
 
 public static partial class PdfExcelTableConverterExtensions {
-    /// <summary>Reconstructs a Excel document from the source PDF.</summary>
+    /// <summary>Reconstructs an Excel document from the source PDF.</summary>
     public static ExcelDocument ToExcel(this PdfDocument document, PdfExcelExportOptions? options = null,
         CancellationToken cancellationToken = default) => document.ToExcel(options, out _, cancellationToken);
 
-    /// <summary>Reconstructs a Excel document and returns its fidelity report.</summary>
+    /// <summary>Reconstructs an Excel document and returns its fidelity report.</summary>
     public static ExcelDocument ToExcel(this PdfDocument document, PdfExcelExportOptions? options,
-        out OfficeConversionReport report, CancellationToken cancellationToken = default) {
-        var timer = Stopwatch.StartNew();
-        PdfExcelTableImportResult result = document.ConvertToExcelWithEvidence(options, cancellationToken);
-        report = PdfConversionEvidence.CreateReport("Pdf", new[] { result.Report },
-            elapsed: timer.Elapsed, itemsWritten: result.Value.Sheets.Count, target: "Excel");
-        try {
-            if (options?.FailOnLoss == true) report.ThrowIfLoss();
-            return result.Value;
-        } catch { result.Value.Dispose(); throw; }
-    }
+        out OfficeConversionReport report, CancellationToken cancellationToken = default) =>
+        Convert(document, PdfExcelExportOptions.CreateEffective(options), out report, cancellationToken);
 
     /// <summary>Asynchronously reconstructs Excel content and returns the model with its report.</summary>
     public static async Task<OfficeConversionResult<ExcelDocument>> ToExcelAsync(this PdfDocument document,
         PdfExcelExportOptions? options = null, CancellationToken cancellationToken = default) {
-        options = (options ?? new PdfExcelExportOptions()).Snapshot();
+        PdfExcelExportOptions effective = PdfExcelExportOptions.CreateEffective(options);
         return await Task.Run(() => {
-            ExcelDocument value = document.ToExcel(options, out OfficeConversionReport report, cancellationToken);
+            ExcelDocument value = Convert(document, effective, out OfficeConversionReport report, cancellationToken);
             try { cancellationToken.ThrowIfCancellationRequested(); }
             catch { value.Dispose(); throw; }
             return new OfficeConversionResult<ExcelDocument>(value, report);
         }, cancellationToken).ConfigureAwait(false);
     }
 
-    /// <summary>Reconstructs and saves a Excel file, reporting any fidelity loss.</summary>
+    /// <summary>Reconstructs and saves an Excel file, reporting any fidelity loss.</summary>
     public static OfficeConversionReport SaveAsExcel(this PdfDocument document, string path,
         PdfExcelExportOptions? options = null, CancellationToken cancellationToken = default) {
-        options = (options ?? new PdfExcelExportOptions()).Snapshot();
+        PdfExcelExportOptions effective = PdfExcelExportOptions.CreateEffective(options);
         var timer = Stopwatch.StartNew();
-        using var value = document.ToExcel(options, out OfficeConversionReport report, cancellationToken);
+        using ExcelDocument value = Convert(document, effective, out OfficeConversionReport report, cancellationToken);
         cancellationToken.ThrowIfCancellationRequested();
-        global::OfficeIMO.Core.Internal.OfficeConversionFailures.Run(report, () => value.Save(path));
+        OfficeConversionFailures.Run(report, () => OfficeBoundedDocumentSave.ToPath(path, stream => value.Save(stream), effective, cancellationToken));
         return new OfficeConversionReport("Pdf", "Excel", Path.GetFullPath(path),
             report.ItemsWritten, timer.Elapsed, report.Diagnostics);
     }
@@ -48,21 +41,23 @@ public static partial class PdfExcelTableConverterExtensions {
     /// <summary>Reconstructs Excel content into a caller-owned stream.</summary>
     public static OfficeConversionReport SaveAsExcel(this PdfDocument document, Stream stream,
         PdfExcelExportOptions? options = null, CancellationToken cancellationToken = default) {
+        PdfExcelExportOptions effective = PdfExcelExportOptions.CreateEffective(options);
         var timer = Stopwatch.StartNew();
-        using var value = document.ToExcel(options, out OfficeConversionReport report, cancellationToken);
+        using ExcelDocument value = Convert(document, effective, out OfficeConversionReport report, cancellationToken);
         cancellationToken.ThrowIfCancellationRequested();
-        global::OfficeIMO.Core.Internal.OfficeConversionFailures.Run(report, () => value.Save(stream));
+        OfficeConversionFailures.Run(report, () => OfficeBoundedDocumentSave.ToStream(stream, buffer => value.Save(buffer), effective, cancellationToken));
         return new OfficeConversionReport("Pdf", "Excel", itemsWritten: report.ItemsWritten,
             elapsed: timer.Elapsed, diagnostics: report.Diagnostics);
     }
 
-    /// <summary>Asynchronously reconstructs and writes a Excel file.</summary>
+    /// <summary>Asynchronously reconstructs and writes an Excel file.</summary>
     public static async Task<OfficeConversionReport> SaveAsExcelAsync(this PdfDocument document, string path,
         PdfExcelExportOptions? options = null, CancellationToken cancellationToken = default) {
-        options = (options ?? new PdfExcelExportOptions()).Snapshot();
+        PdfExcelExportOptions effective = PdfExcelExportOptions.CreateEffective(options);
         var timer = Stopwatch.StartNew();
-        using var value = document.ToExcel(options, out OfficeConversionReport report, cancellationToken);
-        await global::OfficeIMO.Core.Internal.OfficeConversionFailures.RunAsync(report, () => value.SaveAsync(path, cancellationToken: cancellationToken)).ConfigureAwait(false);
+        using ExcelDocument value = Convert(document, effective, out OfficeConversionReport report, cancellationToken);
+        await OfficeConversionFailures.RunAsync(report,
+            () => OfficeBoundedDocumentSave.ToPathAsync(path, stream => value.Save(stream), effective, cancellationToken)).ConfigureAwait(false);
         return new OfficeConversionReport("Pdf", "Excel", Path.GetFullPath(path),
             report.ItemsWritten, timer.Elapsed, report.Diagnostics);
     }
@@ -70,11 +65,24 @@ public static partial class PdfExcelTableConverterExtensions {
     /// <summary>Asynchronously reconstructs Excel content into a caller-owned stream.</summary>
     public static async Task<OfficeConversionReport> SaveAsExcelAsync(this PdfDocument document, Stream stream,
         PdfExcelExportOptions? options = null, CancellationToken cancellationToken = default) {
-        options = (options ?? new PdfExcelExportOptions()).Snapshot();
+        PdfExcelExportOptions effective = PdfExcelExportOptions.CreateEffective(options);
         var timer = Stopwatch.StartNew();
-        using var value = document.ToExcel(options, out OfficeConversionReport report, cancellationToken);
-        await global::OfficeIMO.Core.Internal.OfficeConversionFailures.RunAsync(report, () => value.SaveAsync(stream, cancellationToken)).ConfigureAwait(false);
+        using ExcelDocument value = Convert(document, effective, out OfficeConversionReport report, cancellationToken);
+        await OfficeConversionFailures.RunAsync(report,
+            () => OfficeBoundedDocumentSave.ToStreamAsync(stream, buffer => value.Save(buffer), effective, cancellationToken)).ConfigureAwait(false);
         return new OfficeConversionReport("Pdf", "Excel", itemsWritten: report.ItemsWritten,
             elapsed: timer.Elapsed, diagnostics: report.Diagnostics);
+    }
+
+    private static ExcelDocument Convert(PdfDocument document, PdfExcelExportOptions effective,
+        out OfficeConversionReport report, CancellationToken cancellationToken) {
+        var timer = Stopwatch.StartNew();
+        PdfExcelTableImportResult result = document.ConvertToExcelWithEvidence(effective, cancellationToken);
+        report = PdfConversionEvidence.CreateReport("Pdf", new[] { result.Report },
+            elapsed: timer.Elapsed, itemsWritten: result.Value.Sheets.Count, target: "Excel");
+        try {
+            if (effective.LossPolicy == OfficeLossPolicy.Fail) report.ThrowIfLoss();
+            return result.Value;
+        } catch { result.Value.Dispose(); throw; }
     }
 }

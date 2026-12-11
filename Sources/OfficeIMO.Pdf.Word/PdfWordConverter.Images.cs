@@ -53,7 +53,7 @@ namespace OfficeIMO.Pdf.Word {
                 PdfCore.PdfImagePlacementImportPolicy.Analyze(page, image, placement);
             if (assessment.IsSuppressed) {
                 if (assessment.Disposition == PdfCore.PdfImagePlacementImportDisposition.SuppressUnplaced &&
-                    options.IncludeImagePlaceholders) {
+                    options.WritesImagePlaceholders) {
                     return true;
                 }
 
@@ -61,7 +61,7 @@ namespace OfficeIMO.Pdf.Word {
                 return false;
             }
 
-            if (!assessment.CanImport && !options.IncludeImagePlaceholders) {
+            if (!assessment.CanImport && !options.WritesImagePlaceholders) {
                 ReportUnsafeImagePlacement(image, assessment, options);
                 return false;
             }
@@ -82,7 +82,7 @@ namespace OfficeIMO.Pdf.Word {
             if (assessment.IsSuppressed) {
                 ReportSuppressedImagePlacement(image, assessment, options);
                 if (assessment.Disposition == PdfCore.PdfImagePlacementImportDisposition.SuppressUnplaced &&
-                    options.IncludeImagePlaceholders) {
+                    options.WritesImagePlaceholders) {
                     AddImagePlaceholder(document, image, "no-visible-placement", options);
                     return true;
                 }
@@ -90,19 +90,19 @@ namespace OfficeIMO.Pdf.Word {
             }
             if (!assessment.CanImport) {
                 ReportUnsafeImagePlacement(image, assessment, options);
-                if (options.IncludeImagePlaceholders) {
+                if (options.WritesImagePlaceholders) {
                     AddImagePlaceholder(document, image, "unsafe-placement-effects", options);
                     return true;
                 }
                 return false;
             }
 
-            if (options.ImportImages && TryAddEmbeddedImage(document, page, image, placement, assessment, sourcePageSizeApplied, options, imageContext)) {
+            if (options.EmbedsImages && TryAddEmbeddedImage(document, page, image, placement, assessment, sourcePageSizeApplied, options, imageContext)) {
                 return true;
             }
 
-            if (options.IncludeImagePlaceholders) {
-                if (!options.ImportImages) {
+            if (options.WritesImagePlaceholders) {
+                if (!options.EmbedsImages) {
                     AddWarning(
                         options,
                         "pdf-image-placeholder",
@@ -118,7 +118,7 @@ namespace OfficeIMO.Pdf.Word {
                 AddImagePlaceholder(
                     document,
                     image,
-                    options.ImportImages ? "unsupported-image-payload" : "image-import-disabled",
+                    options.EmbedsImages ? "unsupported-image-payload" : "image-import-disabled",
                     options);
                 return true;
             }
@@ -162,7 +162,7 @@ namespace OfficeIMO.Pdf.Word {
             (double visibleX, double visibleY, double visibleWidth, double visibleHeight) = placement == null
                 ? (0D, 0D, 0D, 0D)
                 : assessment.GetVisibleBounds(placement);
-            if (options.PreserveImagePlacementSize && placement != null && visibleWidth > 0 && visibleHeight > 0) {
+            if (options.KeepsImageSourceSize && placement != null && visibleWidth > 0 && visibleHeight > 0) {
                 if (page.RotationDegrees != 0) {
                     double userUnit = page.UserUnit.GetValueOrDefault(1D);
                     width = PdfPointsToWordPixels(visibleWidth * userUnit);
@@ -198,7 +198,7 @@ namespace OfficeIMO.Pdf.Word {
                 }
                 // Reflowed text cannot avoid a page-anchored image, so only images painted behind source
                 // text keep their page position unless the caller asked for positioned placement.
-                bool floatImage = canFloat && (options.PreserveImagePlacementPosition || hasOverlappingTextAfter);
+                bool floatImage = canFloat && (options.PositionsImages || hasOverlappingTextAfter);
                 if (floatImage) {
                     imageParagraph.LineSpacing = WordLineSpacing.Exact(global::OfficeIMO.OfficeLength.Points(0.05));
                     PdfCore.PdfSelectionQuad visual = page.MapUserSpaceRectangleToVisual(
@@ -282,7 +282,7 @@ namespace OfficeIMO.Pdf.Word {
         /// </summary>
         private static bool AddVectorFigure(WordDocument document, PdfCore.PdfLogicalPage page, PdfCore.PdfLogicalVectorFigure figure, PdfWordExportOptions options) {
             string location = "Page " + page.PageNumber.ToString(CultureInfo.InvariantCulture) + "/VectorFigure";
-            byte[]? png = figure.RenderPng(Math.Max(1D, Math.Min(4D, options.Dpi / 72D)));
+            byte[]? png = figure.RenderPng(options.PageImages.Scale * 96D / 72D);
             if (png == null || png.Length == 0) {
                 AddWarning(options, "pdf-vector-figure-omitted", location,
                     "A vector drawing (such as a chart) could not be rendered and was not imported; its labels were kept as text.",

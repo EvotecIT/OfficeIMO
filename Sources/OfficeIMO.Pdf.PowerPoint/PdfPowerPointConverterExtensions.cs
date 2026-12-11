@@ -19,10 +19,8 @@ public static partial class PdfPowerPointConverterExtensions {
         PdfPowerPointExportOptions? options,
         CancellationToken cancellationToken) {
         ArgumentNullException.ThrowIfNull(document);
-        PdfPowerPointExportOptions operation = options ?? new PdfPowerPointExportOptions();
-        cancellationToken = cancellationToken.CanBeCanceled
-            ? cancellationToken
-            : operation.CancellationToken;
+        PdfPowerPointExportOptions operation = PdfPowerPointExportOptions.CreateEffective(options);
+        operation.CancellationToken = cancellationToken;
         cancellationToken.ThrowIfCancellationRequested();
         PowerPointPdfImportMode mode = operation.Mode == PowerPointPdfImportMode.Auto
             ? PowerPointPdfImportMode.EditableContent
@@ -48,10 +46,6 @@ public static partial class PdfPowerPointConverterExtensions {
         PdfPowerPointExportOptions options,
         CancellationToken cancellationToken) {
         cancellationToken.ThrowIfCancellationRequested();
-        if (options.MaxPages <= 0) {
-            throw new ArgumentOutOfRangeException(nameof(options.MaxPages), "The page limit must be positive.");
-        }
-
         int selectedPageCount = options.ReadOptions?.PageSelection?.PageCount ??
             document.Inspect(options: null, cancellationToken).PageCount;
         cancellationToken.ThrowIfCancellationRequested();
@@ -94,7 +88,8 @@ public static partial class PdfPowerPointConverterExtensions {
         this PdfCore.PdfDocumentReadResult document,
         PdfPowerPointExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default) {
         cancellationToken.ThrowIfCancellationRequested();
-        PdfPowerPointExportOptions operation = options ?? PdfPowerPointExportOptions.CreateEditableTables();
+        PdfPowerPointExportOptions operation = PdfPowerPointExportOptions.CreateEffective(options);
+        operation.CancellationToken = cancellationToken;
         return ConvertLogicalResult(
             document,
             operation,
@@ -115,9 +110,6 @@ public static partial class PdfPowerPointConverterExtensions {
                 nameof(PdfPowerPointExportOptions.ReadOptions),
                 cancellationToken)
             : document;
-        if (operation.MaxPages <= 0) {
-            throw new ArgumentOutOfRangeException(nameof(operation.MaxPages), "The page limit must be positive.");
-        }
         PdfCore.PdfLogicalContentProjection.RequireComplete(selected, cancellationToken);
         if (operation.Mode == PowerPointPdfImportMode.EditableContent) {
             ValidateLogicalPageCount(selected, operation);
@@ -152,11 +144,7 @@ public static partial class PdfPowerPointConverterExtensions {
         cancellationToken.ThrowIfCancellationRequested();
         IReadOnlyList<PdfCore.PdfLogicalTableContinuationGroup> tables = PdfCore.PdfLogicalTableContinuations.Group(
             document,
-            options.MaxRows,
-            options.MergePageContinuations,
-            options.SuppressRepeatedBodyHeaderRows,
-            options.MaximumContinuationSegments,
-            options.ContinuationGeometryTolerancePoints,
+            options.CreateTableContinuation(),
             cancellationToken);
         if (tables.Count == 0) {
             AddEmptyPresentationSlide(presentation, options);
@@ -264,7 +252,7 @@ public static partial class PdfPowerPointConverterExtensions {
         var tableEntries = new List<PdfPowerPointTableImportEntry>();
         long embeddedVisualBytes = 0;
         Dictionary<int, IReadOnlyList<PdfCore.PdfLogicalTableExtraction>> tablesByPage =
-            PdfCore.PdfLogicalTableAnalysis.ExtractTables(logical, options.MaxRows, cancellationToken)
+            PdfCore.PdfLogicalTableAnalysis.ExtractTables(logical, options.MaxRows ?? 0, cancellationToken)
                 .GroupBy(static extraction => extraction.PageIndex)
                 .ToDictionary(
                     static group => group.Key,
@@ -295,7 +283,7 @@ public static partial class PdfPowerPointConverterExtensions {
 
                     int slideIndex = presentation.Slides.Count;
                     PptCore.PowerPointSlide slide = presentation.AddSlide();
-                    AddHybridVisualPage(presentation, slide, render, options.MaxTotalOutputBytes, ref embeddedVisualBytes);
+                    AddHybridVisualPage(presentation, slide, render, options.MaxOutputBytes, ref embeddedVisualBytes);
                     visualEntries.Add(new PdfPowerPointVisualPageEntry(render, slideIndex));
                     bool separateRepeatedHeader = headerRowIncluded && segment.RowStartIndex > 0;
                     if (separateRepeatedHeader) {
@@ -345,7 +333,7 @@ public static partial class PdfPowerPointConverterExtensions {
             if (!addedTableSlide) {
                 int slideIndex = presentation.Slides.Count;
                 PptCore.PowerPointSlide slide = presentation.AddSlide();
-                AddHybridVisualPage(presentation, slide, render, options.MaxTotalOutputBytes, ref embeddedVisualBytes);
+                AddHybridVisualPage(presentation, slide, render, options.MaxOutputBytes, ref embeddedVisualBytes);
                 visualEntries.Add(new PdfPowerPointVisualPageEntry(render, slideIndex));
             }
         }
@@ -416,20 +404,9 @@ public static partial class PdfPowerPointConverterExtensions {
         PdfCore.PdfDocument document,
         PdfPowerPointExportOptions options,
         CancellationToken cancellationToken) {
-        var renderOptions = new PdfCore.PdfImageExportOptions {
-            Format = global::OfficeIMO.Drawing.OfficeImageExportFormat.Png,
-            Scale = options.Dpi / 96D,
-            PageSelector = options.ReadOptions?.PageSelection?.ToPageSelector(),
-            MaxOutputs = options.MaxPages,
-            MaxRasterPixels = options.MaxPixelsPerPage,
-            RasterOverflowBehavior = global::OfficeIMO.Drawing.OfficeRasterOverflowBehavior.Throw,
-            MaxOutputBytesPerPage = options.MaxOutputBytesPerPage,
-            MaxOutputBytes = options.MaxTotalOutputBytes,
-            ContinueOnError = true,
-            Fonts = options.RenderFonts.Clone(),
-            TextShapingProvider = options.TextShapingProvider,
-            TextShapingLanguage = options.TextShapingLanguage
-        };
+        PdfCore.PdfImageExportOptions renderOptions = options.PageImages.Clone();
+        renderOptions.PageSelector = options.ReadOptions?.PageSelection?.ToPageSelector();
+        renderOptions.MaxOutputs = options.MaxPages;
         return document.Render.Pages(renderOptions, cancellationToken);
     }
 
@@ -460,7 +437,7 @@ public static partial class PdfPowerPointConverterExtensions {
                 presentation.SlideSize.Width.ToPoints(),
                 presentation.SlideSize.Height.ToPoints());
             using var image = new MemoryStream(bytes, writable: false);
-            PptCore.PowerPointImage picture = slide.AddImage(image, OfficeImageFormat.Png,
+            PptCore.PowerPointImage picture = slide.AddImage(image, page.Format == OfficeImageExportFormat.Jpeg ? OfficeImageFormat.Jpeg : OfficeImageFormat.Png,
                 OfficeLength.Points(placement.Left), OfficeLength.Points(placement.Top),
                 OfficeLength.Points(placement.Width), OfficeLength.Points(placement.Height));
             picture.Bounds = new PptCore.PowerPointLayoutBox(OfficeLength.Points(placement.Left),
@@ -595,11 +572,11 @@ public static partial class PdfPowerPointConverterExtensions {
         PdfPowerPointExportOptions options,
         CancellationToken cancellationToken) {
         int sourceColumnCount = Math.Max(data.Columns.Count, 1);
-        int columnLimit = options.MaxColumnsPerSlide > 0
-            ? Math.Min(options.MaxColumnsPerSlide, sourceColumnCount)
+        int columnLimit = options.MaxColumnsPerSlide is int maxColumns
+            ? Math.Min(maxColumns, sourceColumnCount)
             : sourceColumnCount;
-        int rowLimit = options.MaxRowsPerSlide > 0
-            ? Math.Min(options.MaxRowsPerSlide, Math.Max(data.Rows.Count, 1))
+        int rowLimit = options.MaxRowsPerSlide is int maxRowsPerSlide
+            ? Math.Min(maxRowsPerSlide, Math.Max(data.Rows.Count, 1))
             : Math.Max(data.Rows.Count, 1);
 
         var columnSegments = new List<TableRange>();
