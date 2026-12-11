@@ -18,7 +18,7 @@ public sealed class PublisherPictureEffectTests {
             Assert.Equal(originals[entry.index], entry.image.GetBytes()));
         Assert.Equal(OfficeColor.FromRgb(expected, expected, expected), ProjectedRaster(document, 362).GetPixel(0, 0));
         Assert.Contains(document.ReadReport.Diagnostics, item => item.Code == "PUB_PICTURE_EFFECT_APPROXIMATED" && item.Location == "Contents/object/362");
-        document.ToSvg(PicturePageIndex(document, 362), null, out OfficeConversionReport svgReport);
+        OfficeConversionReport svgReport = document.ToSvgImage(PicturePageIndex(document, 362)).CreateReport();
         Assert.Contains(svgReport.Diagnostics,
             item => item.Code == "PUB_PICTURE_EFFECT_APPROXIMATED");
         var pdf = document.ToPdf(null, out OfficeConversionReport pdfReport);

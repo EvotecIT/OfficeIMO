@@ -6,6 +6,8 @@ using System.Threading;
 namespace OfficeIMO.Drawing;
 
 /// <summary>Connects existing fixed-surface renderers to shared ordered selection, execution and persistence.</summary>
+/// <remarks>Render callbacks may run concurrently when <see cref="OfficeImageExportOptions.MaxDegreeOfParallelism"/> is above one,
+/// so they must only read the source document.</remarks>
 internal static class OfficeImageExportAdapter {
     internal static OfficeImageExportBatchOperation<TOptions> CreateOperation<TSurface, TOptions>(
         IReadOnlyList<TSurface> surfaces, TOptions options,
@@ -16,11 +18,10 @@ internal static class OfficeImageExportAdapter {
             IReadOnlyList<int> selected = effective.PageSelector?.Resolve(surfaces.Count, effective.MaxOutputs)
                 ?? Enumerable.Range(1, surfaces.Count).ToArray();
             if (selected.Count > effective.MaxOutputs) throw new InvalidOperationException("Surface selection exceeds the configured output limit.");
-            for (int index = 0; index < selected.Count; index++) {
-                token.ThrowIfCancellationRequested();
-                int number = selected[index];
-                consumer(render(surfaces[number - 1], number, effective, token).WithSequence(index, selected.Count));
-            }
+            // Surfaces render concurrently up to MaxDegreeOfParallelism; results still reach the consumer in selector order.
+            OfficeImageExportBatchProcessor.ForEachOrdered(selected, effective.MaxDegreeOfParallelism,
+                (number, index, renderToken) => render(surfaces[number - 1], number, effective, renderToken).WithSequence(index, selected.Count),
+                consumer, token);
         }
         return new OfficeImageExportBatchOperation<TOptions>(options, options.Format, options.FileConflict,
             (_, effective) => {

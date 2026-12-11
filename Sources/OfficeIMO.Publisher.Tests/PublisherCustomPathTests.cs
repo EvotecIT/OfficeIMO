@@ -119,7 +119,7 @@ public sealed class PublisherCustomPathTests {
         Assert.NotNull(shape.FillGradient);
         Assert.Equal(0.5D, shape.FillGradient!.StartX);
         Assert.Equal(1D, shape.FillGradient.StartY);
-        string svg = publication.ToSvg(0, null, out OfficeConversionReport svgReport);
+        OfficeImageExportResult svgImage = publication.ToSvgImage(0); string svg = System.Text.Encoding.UTF8.GetString(svgImage.Bytes); OfficeConversionReport svgReport = svgImage.CreateReport();
         Assert.Contains(svgReport.Diagnostics, item => item.Code == "PUB_CUSTOM_PATH_RENDERING_UNQUALIFIED"
             && item.Location == "Contents/object/293");
         Assert.Contains("linearGradient", svg);
