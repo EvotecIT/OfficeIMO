@@ -14,10 +14,11 @@ namespace OfficeIMO.Tests {
             sheet.PageSetup.PrintTitles(firstRow: null, lastRow: null, firstColumn: 1, lastColumn: 1);
             sheet.AddManualColumnPageBreak(2, save: false);
 
-            IReadOnlyList<OfficeImageExportResult> results = sheet.ToImages(OfficeImageExportFormat.Svg, new ExcelImageExportOptions {
-                Range = "A1:D4",
-                SplitByManualPageBreaks = true,
-                ShowGridlines = false
+            IReadOnlyList<OfficeImageExportResult> results = sheet.ToImages(new ExcelImageExportOptions {
+                Format = OfficeImageExportFormat.Svg,
+                Scope = ExcelImageExportScope.Range, Range = "A1:D4",
+                PageBreaks = ExcelImageExportPageBreaks.Manual,
+                Gridlines = null
             });
 
             Assert.Equal(2, results.Count);
@@ -39,15 +40,16 @@ namespace OfficeIMO.Tests {
             sheet.AddManualColumnPageBreak(2, save: false);
 
             var options = new ExcelImageExportOptions {
-                Range = "A1:D4",
-                SplitByManualPageBreaks = true,
-                ShowGridlines = false
+                Scope = ExcelImageExportScope.Range, Range = "A1:D4",
+                PageBreaks = ExcelImageExportPageBreaks.Manual,
+                Gridlines = null
             };
-            IReadOnlyList<OfficeImageExportResult> svgResults = sheet.ToImages(OfficeImageExportFormat.Svg, options);
-            IReadOnlyList<OfficeImageExportResult> pngResults = sheet.ToImages(OfficeImageExportFormat.Png, options);
-            OfficeImageExportResult bodyOnly = sheet.ToImage(OfficeImageExportFormat.Png, new ExcelImageExportOptions {
-                Range = "C3:D4",
-                ShowGridlines = false
+            IReadOnlyList<OfficeImageExportResult> svgResults = sheet.ToImages(options.WithFormat(OfficeImageExportFormat.Svg));
+            IReadOnlyList<OfficeImageExportResult> pngResults = sheet.ToImages(options.WithFormat(OfficeImageExportFormat.Png));
+            OfficeImageExportResult bodyOnly = sheet.ToImage(new ExcelImageExportOptions {
+                Format = OfficeImageExportFormat.Png,
+                Scope = ExcelImageExportScope.Range, Range = "C3:D4",
+                Gridlines = null
             });
 
             Assert.Equal("Report!C3:D4", svgResults[3].Source);

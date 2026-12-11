@@ -20,8 +20,8 @@ public sealed class ExcelSvgImageExportTests {
         }
         using ExcelDocument reloaded = ExcelDocument.Load(new MemoryStream(stream.ToArray()));
 
-        OfficeImageExportResult result = reloaded.Sheets[0].Range("A1:A1").ToImage(OfficeImageExportFormat.Png,
-            new ExcelImageExportOptions { ShowGridlines = false });
+        OfficeImageExportResult result = reloaded.Sheets[0].Range("A1:A1").ToImage(
+            new ExcelImageExportOptions { Format = OfficeImageExportFormat.Png, Gridlines = null });
 
         Assert.DoesNotContain(result.Diagnostics, d => d.Code == OfficeImageExportDiagnosticCodes.SourceImageDecodeFallback);
         Assert.True(OfficePngReader.TryDecode(result.Bytes, out OfficeRasterImage? image));
@@ -34,8 +34,8 @@ public sealed class ExcelSvgImageExportTests {
         using ExcelDocument document = ExcelDocument.Create(new MemoryStream());
         AddImage(document, UnsupportedSvg);
 
-        OfficeImageExportResult result = document.Sheets[0].Range("A1:A1").ToImage(OfficeImageExportFormat.Png,
-            new ExcelImageExportOptions { ShowGridlines = false });
+        OfficeImageExportResult result = document.Sheets[0].Range("A1:A1").ToImage(
+            new ExcelImageExportOptions { Format = OfficeImageExportFormat.Png, Gridlines = null });
 
         OfficeImageExportDiagnostic diagnostic = Assert.Single(result.Diagnostics,
             d => d.Code == OfficeImageExportDiagnosticCodes.SourceImageDecodeFallback);
@@ -50,8 +50,8 @@ public sealed class ExcelSvgImageExportTests {
         AddImage(document, UnsupportedSvg);
         var codec = new SolidCodec();
 
-        OfficeImageExportResult result = document.Sheets[0].Range("A1:A1").ToImage(OfficeImageExportFormat.Png,
-            new ExcelImageExportOptions { ShowGridlines = false, ImageCodec = codec });
+        OfficeImageExportResult result = document.Sheets[0].Range("A1:A1").ToImage(
+            new ExcelImageExportOptions { Format = OfficeImageExportFormat.Png, Gridlines = null, ImageCodec = codec });
 
         Assert.Equal(1, codec.Calls);
         Assert.True(OfficePngReader.TryDecode(result.Bytes, out OfficeRasterImage? image));
@@ -63,8 +63,8 @@ public sealed class ExcelSvgImageExportTests {
     public void SvgRasterizationSharesIntermediatePixelBudgetAcrossImages() {
         using ExcelDocument document = ExcelDocument.Create(new MemoryStream());
         AddImage(document, SupportedSvg);
-        var options = new ExcelImageExportOptions { ShowGridlines = false, MaximumRasterPixels = 1_500 };
-        document.Sheets[0].Range("A1:A1").ToImage(OfficeImageExportFormat.Png, options);
+        var options = new ExcelImageExportOptions { Gridlines = null, MaxRasterPixels = 1_500 };
+        document.Sheets[0].Range("A1:A1").ToImage(options.WithFormat(OfficeImageExportFormat.Png));
         document.Sheets[0].AddImage(1, 1, Encoding.UTF8.GetBytes(SupportedSvg), new OfficeIMO.Excel.ExcelImageOptions {
             ContentType = "image/svg+xml",
             Width = OfficeIMO.OfficeLength.Pixels(32),
@@ -79,7 +79,7 @@ public sealed class ExcelSvgImageExportTests {
         });
 
         Assert.Throws<OfficeImageExportLimitException>(() => document.Sheets[0].Range("A1:A1")
-            .ToImage(OfficeImageExportFormat.Png, options));
+            .ToImage(options.WithFormat(OfficeImageExportFormat.Png)));
     }
 
     [Theory]
@@ -102,8 +102,8 @@ public sealed class ExcelSvgImageExportTests {
         });
         var codec = new SolidCodec(16, 16);
 
-        OfficeImageExportResult result = sheet.Range("A1:A1").ToImage(OfficeImageExportFormat.Png,
-            new ExcelImageExportOptions { ShowGridlines = false, ImageCodec = codec });
+        OfficeImageExportResult result = sheet.Range("A1:A1").ToImage(
+            new ExcelImageExportOptions { Format = OfficeImageExportFormat.Png, Gridlines = null, ImageCodec = codec });
 
         Assert.Equal(validContainer ? 1 : 0, codec.Calls);
         Assert.True(OfficePngReader.TryDecode(result.Bytes, out OfficeRasterImage? image));
@@ -130,10 +130,10 @@ public sealed class ExcelSvgImageExportTests {
         });
         var codec = new SolidCodec(64, 64);
         var options = new ExcelImageExportOptions {
-            ShowGridlines = false, MaximumRasterPixels = 1_500, ImageCodec = codec
+            Gridlines = null, MaxRasterPixels = 1_500, ImageCodec = codec
         };
 
-        OfficeImageExportResult result = sheet.Range("A1:A1").ToImage(OfficeImageExportFormat.Png, options);
+        OfficeImageExportResult result = sheet.Range("A1:A1").ToImage(options.WithFormat(OfficeImageExportFormat.Png));
 
         Assert.Equal(callerDecodedSvg ? 1 : 0, codec.Calls);
         OfficeImageExportDiagnostic diagnostic = Assert.Single(result.Diagnostics,
@@ -146,7 +146,7 @@ public sealed class ExcelSvgImageExportTests {
 
         options.Policy = new OfficeImageExportPolicy { RequireNoOmissions = true };
         OfficeImageExportPolicyException exception = Assert.Throws<OfficeImageExportPolicyException>(() =>
-            sheet.Range("A1:A1").ToImage(OfficeImageExportFormat.Png, options));
+            sheet.Range("A1:A1").ToImage(options.WithFormat(OfficeImageExportFormat.Png)));
         Assert.Contains(exception.Diagnostics, d => d.Code == OfficeImageExportDiagnosticCodes.SourceImageDecodeOmitted &&
             d.Source == "Limited!Oversized" && d.LossKind == OfficeConversionLossKind.Omission);
         Assert.Equal(callerDecodedSvg ? 2 : 0, codec.Calls);

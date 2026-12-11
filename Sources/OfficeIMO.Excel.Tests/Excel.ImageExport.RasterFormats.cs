@@ -16,7 +16,7 @@ namespace OfficeIMO.Tests {
             ExcelSheet sheet = document.AddSheet("Data");
             sheet.Cell(1, 1).Value("Shared raster export");
 
-            OfficeImageExportResult result = sheet.Range("A1:B2").ToImage(format);
+            OfficeImageExportResult result = sheet.Range("A1:B2").ToImage(new ExcelImageExportOptions { Format = format });
 
             OfficeImageInfo info = OfficeImageReader.Identify(result.Bytes);
             Assert.Equal(format, result.Format);
@@ -37,8 +37,9 @@ namespace OfficeIMO.Tests {
             ExcelSheet sheet = document.AddSheet("Data");
             sheet.Cell(1, 1).Value("Composed raster export");
 
-            OfficeImageExportResult result = Assert.Single(sheet.ToImages(format, new ExcelImageExportOptions {
-                SplitByManualPageBreaks = true
+            OfficeImageExportResult result = Assert.Single(sheet.ToImages(new ExcelImageExportOptions {
+                Format = format,
+                PageBreaks = ExcelImageExportPageBreaks.Manual
             }));
 
             Assert.Equal(expected, OfficeImageReader.Identify(result.Bytes).Format);
@@ -54,9 +55,9 @@ namespace OfficeIMO.Tests {
             sheet.PageSetup.Scale = 100; sheet.PageSetup.PaperSize = ExcelPaperSize.Letter;
 
             OfficeImageExportResult result = Assert.Single(sheet.ToImages(
-                OfficeImageExportFormat.Jpeg,
                 new ExcelImageExportOptions {
-                    SplitByManualPageBreaks = true,
+                    Format = OfficeImageExportFormat.Jpeg,
+                    PageBreaks = ExcelImageExportPageBreaks.Manual,
                     RasterEncoding = new OfficeRasterEncodingOptions {
                         Png = new OfficePngEncodeOptions {
                             DpiX = 96D,
@@ -82,11 +83,11 @@ namespace OfficeIMO.Tests {
             sheet.PageSetup.Scale = 100; sheet.PageSetup.PaperSize = ExcelPaperSize.Letter;
 
             OfficeImageExportResult result = Assert.Single(sheet.ToImages(
-                OfficeImageExportFormat.Png,
                 new ExcelImageExportOptions {
-                    SplitByManualPageBreaks = true,
-                    TargetDpi = 192D,
-                    MaximumRasterPixels = 100_000L
+                    Format = OfficeImageExportFormat.Png,
+                    PageBreaks = ExcelImageExportPageBreaks.Manual,
+                    Scale = 2D,
+                    MaxRasterPixels = 100_000L
                 }));
 
             Assert.True((long)result.Width * result.Height <= 100_000L);
@@ -94,8 +95,7 @@ namespace OfficeIMO.Tests {
                 result.Diagnostics,
                 diagnostic => diagnostic.Code == OfficeImageExportDiagnosticCodes.RasterScaleReduced &&
                     diagnostic.Source == "Data!pageSetup");
-            Assert.InRange(result.PhysicalWidthInches, 8.4D, 8.6D);
-            Assert.InRange(result.PhysicalHeightInches, 10.9D, 11.1D);
+            Assert.InRange((double)result.Width / result.Height, 8.4D / 11D, 8.6D / 11D);
         }
 
         [Fact]

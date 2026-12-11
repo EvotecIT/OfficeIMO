@@ -19,8 +19,8 @@ namespace OfficeIMO.Tests {
 
             ExcelRange range = sheet.Range("A1:A1");
             ExcelRangeVisualInfo snapshot = range.CreateVisualSnapshot();
-            OfficeImageExportResult png = range.ToImage(OfficeImageExportFormat.Png, new ExcelImageExportOptions { Scale = 2, ShowGridlines = false });
-            string svg = System.Text.Encoding.UTF8.GetString(range.ToImage(OfficeIMO.Drawing.OfficeImageExportFormat.Svg, new ExcelImageExportOptions { Scale = 2, ShowGridlines = false }).Bytes);
+            OfficeImageExportResult png = range.ToImage(new ExcelImageExportOptions { Format = OfficeImageExportFormat.Png, Scale = 2, Gridlines = null });
+            string svg = System.Text.Encoding.UTF8.GetString(range.ToImage(new ExcelImageExportOptions { Format = OfficeIMO.Drawing.OfficeImageExportFormat.Svg, Scale = 2, Gridlines = null }).Bytes);
 
             ExcelVisualCell cell = Assert.Single(snapshot.Cells);
             Assert.Equal("darkGrid", cell.Style.FillPatternType);
@@ -47,8 +47,8 @@ namespace OfficeIMO.Tests {
             sheet = filled.Sheets.Single();
 
             ExcelRange range = sheet.Range("A1:A1");
-            OfficeImageExportResult png = range.ToImage(OfficeImageExportFormat.Png, new ExcelImageExportOptions { Scale = 2, ShowGridlines = false });
-            string svg = System.Text.Encoding.UTF8.GetString(range.ToImage(OfficeIMO.Drawing.OfficeImageExportFormat.Svg, new ExcelImageExportOptions { Scale = 2, ShowGridlines = false }).Bytes);
+            OfficeImageExportResult png = range.ToImage(new ExcelImageExportOptions { Format = OfficeImageExportFormat.Png, Scale = 2, Gridlines = null });
+            string svg = System.Text.Encoding.UTF8.GetString(range.ToImage(new ExcelImageExportOptions { Format = OfficeIMO.Drawing.OfficeImageExportFormat.Svg, Scale = 2, Gridlines = null }).Bytes);
 
             Assert.Contains("fill=\"#00A000\"", svg, StringComparison.Ordinal);
             Assert.DoesNotContain("stroke=\"#00A000\"", svg, StringComparison.Ordinal);
@@ -71,8 +71,8 @@ namespace OfficeIMO.Tests {
 
             ExcelRange range = sheet.Range("A1:A1");
             ExcelRangeVisualInfo snapshot = range.CreateVisualSnapshot();
-            OfficeImageExportResult png = range.ToImage(OfficeImageExportFormat.Png, new ExcelImageExportOptions { Scale = 2, ShowGridlines = false });
-            string svg = System.Text.Encoding.UTF8.GetString(range.ToImage(OfficeIMO.Drawing.OfficeImageExportFormat.Svg, new ExcelImageExportOptions { Scale = 2, ShowGridlines = false }).Bytes);
+            OfficeImageExportResult png = range.ToImage(new ExcelImageExportOptions { Format = OfficeImageExportFormat.Png, Scale = 2, Gridlines = null });
+            string svg = System.Text.Encoding.UTF8.GetString(range.ToImage(new ExcelImageExportOptions { Format = OfficeIMO.Drawing.OfficeImageExportFormat.Svg, Scale = 2, Gridlines = null }).Bytes);
 
             ExcelVisualCell cell = Assert.Single(snapshot.Cells);
             Assert.Equal("gradient", cell.Style.FillPatternType);
@@ -103,8 +103,8 @@ namespace OfficeIMO.Tests {
 
             ExcelRange range = sheet.Range("A1:A1");
             ExcelRangeVisualInfo snapshot = range.CreateVisualSnapshot();
-            OfficeImageExportResult png = range.ToImage(OfficeImageExportFormat.Png, new ExcelImageExportOptions { Scale = 2, ShowGridlines = false });
-            string svg = System.Text.Encoding.UTF8.GetString(range.ToImage(OfficeIMO.Drawing.OfficeImageExportFormat.Svg, new ExcelImageExportOptions { Scale = 2, ShowGridlines = false }).Bytes);
+            OfficeImageExportResult png = range.ToImage(new ExcelImageExportOptions { Format = OfficeImageExportFormat.Png, Scale = 2, Gridlines = null });
+            string svg = System.Text.Encoding.UTF8.GetString(range.ToImage(new ExcelImageExportOptions { Format = OfficeIMO.Drawing.OfficeImageExportFormat.Svg, Scale = 2, Gridlines = null }).Bytes);
 
             ExcelVisualCell cell = Assert.Single(snapshot.Cells);
             Assert.False(cell.Style.FillGradientUnsupported);
@@ -135,7 +135,7 @@ namespace OfficeIMO.Tests {
 
             ExcelRange range = sheet.Range("A1:A1");
             ExcelRangeVisualInfo snapshot = range.CreateVisualSnapshot();
-            string svg = System.Text.Encoding.UTF8.GetString(range.ToImage(OfficeIMO.Drawing.OfficeImageExportFormat.Svg, new ExcelImageExportOptions { Scale = 2, ShowGridlines = false }).Bytes);
+            string svg = System.Text.Encoding.UTF8.GetString(range.ToImage(new ExcelImageExportOptions { Format = OfficeIMO.Drawing.OfficeImageExportFormat.Svg, Scale = 2, Gridlines = null }).Bytes);
 
             ExcelVisualCell cell = Assert.Single(snapshot.Cells);
             Assert.False(cell.Style.FillGradientUnsupported);
@@ -156,7 +156,7 @@ namespace OfficeIMO.Tests {
             using ExcelDocument filled = ApplyGradientFill(sheet, 1, 1);
             sheet = filled.Sheets.Single();
 
-            OfficeImageExportResult png = sheet.Range("A1:A1").ToImage(OfficeImageExportFormat.Png, new ExcelImageExportOptions { Scale = 2, ShowGridlines = false });
+            OfficeImageExportResult png = sheet.Range("A1:A1").ToImage(new ExcelImageExportOptions { Format = OfficeImageExportFormat.Png, Scale = 2, Gridlines = null });
 
             Assert.Contains(png.Diagnostics, diagnostic => diagnostic.Code == ExcelImageExportDiagnosticCodes.FillGradientUnsupported && diagnostic.Source == "Gradients!A1");
         }

@@ -21,10 +21,10 @@ public sealed class ImageExportConformanceContracts {
             ExcelSheet sheet = workbook.AddSheet("Budget");
             sheet.Cell(1, 1).Value("Excel");
             results.Add(sheet.Range("A1:D8").ToImage(
-                OfficeImageExportFormat.Webp,
                 new ExcelImageExportOptions {
+                    Format = OfficeImageExportFormat.Webp,
                     Scale = 50D,
-                    MaximumRasterPixels = maximumPixels
+                    MaxRasterPixels = maximumPixels
                 }));
         }
 

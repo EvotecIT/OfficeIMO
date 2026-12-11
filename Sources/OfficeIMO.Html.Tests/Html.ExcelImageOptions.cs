@@ -14,7 +14,7 @@ public sealed class ExcelImageOptionsTests {
         sheet.Cell(1, 2).Value("Two");
         var options = new ExcelHtmlExportOptions {
             ExportProfile = ExcelHtmlExportProfile.VisualReview,
-            VisualOptions = new ExcelImageExportOptions { MaximumRenderedCells = 1 }
+            VisualOptions = new ExcelImageExportOptions { MaxRenderedCells = 1 }
         };
         Assert.Throws<InvalidOperationException>(() => sheet.ToHtml(options));
 

@@ -954,7 +954,7 @@ namespace OfficeIMO.Excel {
             cell.Style.Underline || ShouldUseHyperlinkHint(cell, options);
 
         private static bool ShouldUseHyperlinkHint(ExcelVisualCell cell, ExcelImageExportOptions options) =>
-            options.ShowHyperlinkHints && cell.Hyperlink != null && !cell.Style.Underline;
+            options.Includes(ExcelImageExportContent.HyperlinkHints) && cell.Hyperlink != null && !cell.Style.Underline;
 
         private static double ResolveExcelTextRotationDegrees(int? textRotation, ExcelRangeVisualInfo snapshot, ExcelVisualCell cell, List<OfficeImageExportDiagnostic>? diagnostics) {
             if (!textRotation.HasValue || textRotation.Value == 0) {

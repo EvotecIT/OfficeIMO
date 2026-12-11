@@ -22,7 +22,7 @@ namespace OfficeIMO.Tests {
             var options = new ExcelImageExportOptions { RenderTimeout = TimeSpan.FromTicks(1) };
 
             Assert.Throws<OfficeImageExportTimeoutException>(() =>
-                sheet.Range("A1:A1").ToImage(OfficeImageExportFormat.Svg, options));
+                sheet.Range("A1:A1").ToImage(options.WithFormat(OfficeImageExportFormat.Svg)));
         }
 
         [Fact]
@@ -34,7 +34,7 @@ namespace OfficeIMO.Tests {
             var options = new ExcelImageExportOptions { RenderTimeout = TimeSpan.FromTicks(1) };
 
             Assert.Throws<OfficeImageExportTimeoutException>(() =>
-                sheet.ToImage(OfficeImageExportFormat.Svg, options));
+                sheet.ToImage(options.WithFormat(OfficeImageExportFormat.Svg)));
         }
 
         [Fact]
@@ -51,8 +51,8 @@ namespace OfficeIMO.Tests {
 
             ExcelRange range = sheet.Range("A1:B2");
             ExcelRangeVisualInfo snapshot = range.CreateVisualSnapshot();
-            OfficeImageExportResult png = range.ToImage(OfficeImageExportFormat.Png, new ExcelImageExportOptions { Scale = 2 });
-            string svg = System.Text.Encoding.UTF8.GetString(range.ToImage(OfficeIMO.Drawing.OfficeImageExportFormat.Svg).Bytes);
+            OfficeImageExportResult png = range.ToImage(new ExcelImageExportOptions { Format = OfficeImageExportFormat.Png, Scale = 2 });
+            string svg = System.Text.Encoding.UTF8.GetString(range.ToImage(new ExcelImageExportOptions { Format = OfficeIMO.Drawing.OfficeImageExportFormat.Svg }).Bytes);
 
             Assert.Equal(4, snapshot.Cells.Count);
             Assert.Equal(OfficeImageExportFormat.Png, png.Format);
@@ -75,7 +75,7 @@ namespace OfficeIMO.Tests {
             sheet.Range("A1:B1").FillColor(global::OfficeIMO.OfficeColor.Parse("D9EAF7")).Bold();
 
             byte[] png = sheet.Range("A1:B1").ToImage(
-                new ExcelImageExportOptions { ShowGridlines = false, Scale = 2D }, out var report).Bytes;
+                new ExcelImageExportOptions { Gridlines = null, Scale = 2D }, out var report).Bytes;
 
             OfficeImageInfo info = OfficeImageReader.Identify(png);
             Assert.Equal(OfficeImageFormat.Png, info.Format);
@@ -92,9 +92,9 @@ namespace OfficeIMO.Tests {
             sheet.Cell(1, 1).Value("Friendly Excel image export");
 
             byte[] png = sheet.Range("A1:A1")
-                .ToImage(new ExcelImageExportOptions { ShowGridlines = false }).Bytes;
+                .ToImage(new ExcelImageExportOptions { Gridlines = null }).Bytes;
             string svg = System.Text.Encoding.UTF8.GetString(sheet.Range("A1:A1")
-                .ToImage(new ExcelImageExportOptions { Format = OfficeImageExportFormat.Svg, ShowGridlines = false }).Bytes);
+                .ToImage(new ExcelImageExportOptions { Format = OfficeImageExportFormat.Svg, Gridlines = null }).Bytes);
 
             Assert.Equal(new byte[] { 0x89, 0x50, 0x4E, 0x47 }, png.Take(4).ToArray());
             Assert.Contains("<svg", svg, StringComparison.Ordinal);
@@ -123,7 +123,7 @@ namespace OfficeIMO.Tests {
 
                 string allFolder = Path.Combine(folder, "all");
                 OfficeIMO.OfficeConversionReport allSaved = document.SaveAsImages(allFolder,
-                    new ExcelImageExportOptions { Format = OfficeImageExportFormat.Svg, IncludeHiddenSheets = true });
+                    new ExcelImageExportOptions { Format = OfficeImageExportFormat.Svg, HiddenContent = ExcelHiddenContent.Sheets });
 
                 Assert.Equal(2, allSaved.ItemsWritten);
                 Assert.True(File.Exists(Path.Combine(allFolder, "Visible.svg")));
@@ -144,7 +144,7 @@ namespace OfficeIMO.Tests {
             sheet.Cell(1, 1).FontFamily("OfficeIMO Missing Cell Font");
             sheet.ColumnWidth(1, ExcelColumnWidth.Characters(18));
 
-            OfficeImageExportResult png = sheet.Range("A1:A1").ToImage(OfficeImageExportFormat.Png, new ExcelImageExportOptions { ShowGridlines = false });
+            OfficeImageExportResult png = sheet.Range("A1:A1").ToImage(new ExcelImageExportOptions { Format = OfficeImageExportFormat.Png, Gridlines = null });
 
             OfficeImageExportDiagnostic diagnostic = Assert.Single(png.Diagnostics, item => item.Code == OfficeImageExportDiagnosticCodes.FontSubstituted);
             Assert.Equal(OfficeImageExportDiagnosticSeverity.Warning, diagnostic.Severity);
@@ -163,10 +163,10 @@ namespace OfficeIMO.Tests {
             sheet.Cell(1, 1).Value("Scoped font");
             sheet.Cell(1, 1).FontFamily("OfficeIMO Scoped Cell Font");
             sheet.ColumnWidth(1, ExcelColumnWidth.Characters(18));
-            var options = new ExcelImageExportOptions { ShowGridlines = false };
+            var options = new ExcelImageExportOptions { Gridlines = null };
             options.Fonts.Add("OfficeIMO Scoped Cell Font", File.ReadAllBytes(fontPath));
 
-            OfficeImageExportResult png = sheet.Range("A1:A1").ToImage(OfficeImageExportFormat.Png, options);
+            OfficeImageExportResult png = sheet.Range("A1:A1").ToImage(options.WithFormat(OfficeImageExportFormat.Png));
 
             Assert.DoesNotContain(
                 png.Diagnostics,
@@ -174,47 +174,31 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
-        public void WorkbookDirectStreamingRejectsPredictableCountBeforeConsumerSideEffects() {
+        public void WorkbookImageExportRejectsPredictableCountBeforeRendering() {
             string filePath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".xlsx");
             using ExcelDocument document = ExcelDocument.Create(filePath);
             document.AddSheet("One").Cell(1, 1).Value("One");
             document.AddSheet("Two").Cell(1, 1).Value("Two");
             var options = new ExcelImageExportOptions {
-                MaximumOutputCount = 1
+                MaxOutputs = 1
             };
-            int consumed = 0;
-
             OfficeImageExportBatchLimitException exception =
-                Assert.Throws<OfficeImageExportBatchLimitException>(
-                    () => document.ToImages(
-                        OfficeImageExportFormat.Png,
-                        _ => consumed++,
-                        options));
+                Assert.Throws<OfficeImageExportBatchLimitException>(() => document.ToImages(options));
 
-            Assert.Equal(0, consumed);
-            Assert.Equal(nameof(OfficeImageExportOptions.MaximumOutputCount), exception.LimitName);
+            Assert.Equal(nameof(OfficeImageExportOptions.MaxOutputs), exception.LimitName);
         }
 
         [Fact]
-        public void WorkbookDirectStreamingHonorsPreCanceledTokenBeforeSheetPreflight() {
+        public void WorkbookImageExportHonorsPreCanceledTokenBeforeSheetPreflight() {
             string filePath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".xlsx");
             using ExcelDocument document = ExcelDocument.Create(filePath);
             document.AddSheet("One").Cell(1, 1).Value("One");
             var options = new ExcelImageExportOptions {
-                SheetNames = new[] { "Missing" }
+                PageSelector = OfficePageSelector.Parse("Missing")
             };
             using var cancellation = new CancellationTokenSource();
             cancellation.Cancel();
-            int consumed = 0;
-
-            Assert.Throws<OperationCanceledException>(() =>
-                document.ToImages(
-                    OfficeImageExportFormat.Png,
-                    _ => consumed++,
-                    options,
-                    cancellation.Token));
-
-            Assert.Equal(0, consumed);
+            Assert.Throws<OperationCanceledException>(() => document.ToImages(options, cancellation.Token));
         }
 
         [Fact]
@@ -229,10 +213,10 @@ namespace OfficeIMO.Tests {
             sheet.Cell(1, 5).Value(-4).NumberFormat("#,##0;(#,##0)");
 
             ExcelRange range = sheet.Range("A1:E1");
-            ExcelImageExportOptions options = new() { ShowGridlines = false };
+            ExcelImageExportOptions options = new() { Gridlines = null };
             ExcelRangeVisualInfo snapshot = range.CreateVisualSnapshot(options);
-            OfficeImageExportResult png = range.ToImage(OfficeImageExportFormat.Png, options);
-            string svg = System.Text.Encoding.UTF8.GetString(range.ToImage(OfficeIMO.Drawing.OfficeImageExportFormat.Svg, options).Bytes);
+            OfficeImageExportResult png = range.ToImage(options.WithFormat(OfficeImageExportFormat.Png));
+            string svg = System.Text.Encoding.UTF8.GetString(range.ToImage(options.WithFormat(OfficeIMO.Drawing.OfficeImageExportFormat.Svg)).Bytes);
 
             Assert.Equal("5 days", snapshot.Cells.Single(cell => cell.Column == 1).Text);
             Assert.Equal("2h", snapshot.Cells.Single(cell => cell.Column == 2).Text);
@@ -268,10 +252,10 @@ namespace OfficeIMO.Tests {
             sheet = edited.Sheets[0];
 
             ExcelRange range = sheet.Range("A1:D1");
-            ExcelImageExportOptions options = new() { ShowGridlines = false };
+            ExcelImageExportOptions options = new() { Gridlines = null };
             ExcelRangeVisualInfo snapshot = range.CreateVisualSnapshot(options);
-            OfficeImageExportResult png = range.ToImage(OfficeImageExportFormat.Png, options);
-            string svg = System.Text.Encoding.UTF8.GetString(range.ToImage(OfficeIMO.Drawing.OfficeImageExportFormat.Svg, options).Bytes);
+            OfficeImageExportResult png = range.ToImage(options.WithFormat(OfficeImageExportFormat.Png));
+            string svg = System.Text.Encoding.UTF8.GetString(range.ToImage(options.WithFormat(OfficeIMO.Drawing.OfficeImageExportFormat.Svg)).Bytes);
 
             Assert.Equal("12.34%", snapshot.Cells.Single(cell => cell.Column == 1).Text);
             Assert.Equal("(1,234)", snapshot.Cells.Single(cell => cell.Column == 2).Text);
@@ -352,9 +336,9 @@ namespace OfficeIMO.Tests {
             sheet.Cell(1, 3).Value(new DateTime(2026, 6, 24).ToOADate()).NumberFormat("m/d/yyyy");
 
             ExcelRange range = sheet.Range("A1:C1");
-            ExcelImageExportOptions options = new() { ShowGridlines = false };
+            ExcelImageExportOptions options = new() { Gridlines = null };
             ExcelRangeVisualInfo snapshot = range.CreateVisualSnapshot(options);
-            string svg = System.Text.Encoding.UTF8.GetString(range.ToImage(OfficeIMO.Drawing.OfficeImageExportFormat.Svg, options).Bytes);
+            string svg = System.Text.Encoding.UTF8.GetString(range.ToImage(options.WithFormat(OfficeIMO.Drawing.OfficeImageExportFormat.Svg)).Bytes);
 
             Assert.Equal(ExcelVisualCellValueKind.Text, snapshot.Cells.Single(cell => cell.Column == 1).ValueKind);
             Assert.Equal(ExcelVisualCellValueKind.Number, snapshot.Cells.Single(cell => cell.Column == 2).ValueKind);
@@ -375,9 +359,9 @@ namespace OfficeIMO.Tests {
             sheet.Range(1, 1, 1, 1).WrapText();
 
             ExcelRange range = sheet.Range("A1:A1");
-            OfficeImageExportResult svgResult = range.ToImage(OfficeImageExportFormat.Svg, new ExcelImageExportOptions { ShowGridlines = false });
+            OfficeImageExportResult svgResult = range.ToImage(new ExcelImageExportOptions { Format = OfficeImageExportFormat.Svg, Gridlines = null });
             string svg = System.Text.Encoding.UTF8.GetString(svgResult.Bytes);
-            OfficeImageExportResult pngResult = range.ToImage(OfficeImageExportFormat.Png, new ExcelImageExportOptions { ShowGridlines = false });
+            OfficeImageExportResult pngResult = range.ToImage(new ExcelImageExportOptions { Format = OfficeImageExportFormat.Png, Gridlines = null });
 
             Assert.DoesNotContain(svgResult.Diagnostics, diagnostic => diagnostic.Code == ExcelImageExportDiagnosticCodes.CellTextClipped);
             Assert.DoesNotContain(pngResult.Diagnostics, diagnostic => diagnostic.Code == ExcelImageExportDiagnosticCodes.CellTextClipped);
@@ -387,7 +371,7 @@ namespace OfficeIMO.Tests {
             Assert.Contains("Gamma", svg, StringComparison.Ordinal);
             Assert.True(OfficePngReader.TryDecode(pngResult.Bytes, out OfficeRasterImage? rendered));
             Assert.NotNull(rendered);
-            Assert.True(ContainsDarkPixel(rendered!, range.CreateVisualSnapshot(new ExcelImageExportOptions { ShowGridlines = false }).Cells[0]));
+            Assert.True(ContainsDarkPixel(rendered!, range.CreateVisualSnapshot(new ExcelImageExportOptions { Gridlines = null }).Cells[0]));
         }
 
         [Fact]
@@ -400,9 +384,9 @@ namespace OfficeIMO.Tests {
             sheet.Cell(1, 1).Value("Visible prefix SECRET-SUFFIX-MUST-NOT-LEAK");
 
             ExcelRange range = sheet.Range("A1:A1");
-            ExcelImageExportOptions options = new() { ShowGridlines = false };
-            OfficeImageExportResult png = range.ToImage(OfficeImageExportFormat.Png, options);
-            OfficeImageExportResult svgResult = range.ToImage(OfficeImageExportFormat.Svg, options);
+            ExcelImageExportOptions options = new() { Gridlines = null };
+            OfficeImageExportResult png = range.ToImage(options.WithFormat(OfficeImageExportFormat.Png));
+            OfficeImageExportResult svgResult = range.ToImage(options.WithFormat(OfficeImageExportFormat.Svg));
             string svg = System.Text.Encoding.UTF8.GetString(svgResult.Bytes);
 
             Assert.Contains(png.Diagnostics, diagnostic => diagnostic.Code == ExcelImageExportDiagnosticCodes.CellTextClipped && diagnostic.Source == "Clip!A1");
@@ -425,10 +409,10 @@ namespace OfficeIMO.Tests {
             sheet.Cell(1, 3).Value("Stop");
 
             ExcelRange range = sheet.Range("A1:C1");
-            ExcelImageExportOptions options = new() { ShowGridlines = false };
+            ExcelImageExportOptions options = new() { Gridlines = null };
             ExcelRangeVisualInfo snapshot = range.CreateVisualSnapshot(options);
-            OfficeImageExportResult svgResult = range.ToImage(OfficeImageExportFormat.Svg, options);
-            OfficeImageExportResult pngResult = range.ToImage(OfficeImageExportFormat.Png, options);
+            OfficeImageExportResult svgResult = range.ToImage(options.WithFormat(OfficeImageExportFormat.Svg));
+            OfficeImageExportResult pngResult = range.ToImage(options.WithFormat(OfficeImageExportFormat.Png));
             string svg = System.Text.Encoding.UTF8.GetString(svgResult.Bytes);
 
             ExcelVisualCell first = snapshot.Cells.Single(cell => cell.Column == 1);
@@ -456,10 +440,10 @@ namespace OfficeIMO.Tests {
             sheet.Cell(1, 2).HorizontalAlignment(ExcelHorizontalAlignment.Right);
 
             ExcelRange range = sheet.Range("A1:C1");
-            ExcelImageExportOptions options = new() { ShowGridlines = false };
+            ExcelImageExportOptions options = new() { Gridlines = null };
             ExcelRangeVisualInfo snapshot = range.CreateVisualSnapshot(options);
-            OfficeImageExportResult svgResult = range.ToImage(OfficeImageExportFormat.Svg, options);
-            OfficeImageExportResult pngResult = range.ToImage(OfficeImageExportFormat.Png, options);
+            OfficeImageExportResult svgResult = range.ToImage(options.WithFormat(OfficeImageExportFormat.Svg));
+            OfficeImageExportResult pngResult = range.ToImage(options.WithFormat(OfficeImageExportFormat.Png));
             string svg = System.Text.Encoding.UTF8.GetString(svgResult.Bytes);
 
             ExcelVisualCell blankNeighbor = snapshot.Cells.Single(cell => cell.Column == 1);
@@ -490,10 +474,10 @@ namespace OfficeIMO.Tests {
             });
 
             ExcelRange range = sheet.Range("A1:C1");
-            ExcelImageExportOptions options = new() { ShowGridlines = false };
+            ExcelImageExportOptions options = new() { Gridlines = null };
             ExcelRangeVisualInfo snapshot = range.CreateVisualSnapshot(options);
-            OfficeImageExportResult svgResult = range.ToImage(OfficeImageExportFormat.Svg, options);
-            OfficeImageExportResult pngResult = range.ToImage(OfficeImageExportFormat.Png, options);
+            OfficeImageExportResult svgResult = range.ToImage(options.WithFormat(OfficeImageExportFormat.Svg));
+            OfficeImageExportResult pngResult = range.ToImage(options.WithFormat(OfficeImageExportFormat.Png));
             string svg = System.Text.Encoding.UTF8.GetString(svgResult.Bytes);
 
             ExcelVisualCell first = snapshot.Cells.Single(cell => cell.Column == 1);
@@ -524,10 +508,10 @@ namespace OfficeIMO.Tests {
             sheet.AddChart(OfficeChartType.ColumnClustered, "A3:B5", new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 2, Width = OfficeLength.Pixels(140), Height = OfficeLength.Pixels(70), Title = "Overlay" });
 
             ExcelRange range = sheet.Range("A1:C2");
-            ExcelImageExportOptions options = new() { ShowGridlines = false };
+            ExcelImageExportOptions options = new() { Gridlines = null };
             ExcelRangeVisualInfo snapshot = range.CreateVisualSnapshot(options);
-            OfficeImageExportResult svgResult = range.ToImage(OfficeImageExportFormat.Svg, options);
-            OfficeImageExportResult pngResult = range.ToImage(OfficeImageExportFormat.Png, options);
+            OfficeImageExportResult svgResult = range.ToImage(options.WithFormat(OfficeImageExportFormat.Svg));
+            OfficeImageExportResult pngResult = range.ToImage(options.WithFormat(OfficeImageExportFormat.Png));
             string svg = System.Text.Encoding.UTF8.GetString(svgResult.Bytes);
 
             ExcelVisualCell first = snapshot.Cells.Single(cell => cell.Column == 1 && cell.Row == 1);
@@ -555,10 +539,10 @@ namespace OfficeIMO.Tests {
             });
 
             ExcelRange range = sheet.Range("A1:B1");
-            ExcelImageExportOptions options = new() { ShowGridlines = false };
+            ExcelImageExportOptions options = new() { Gridlines = null };
             ExcelRangeVisualInfo snapshot = range.CreateVisualSnapshot(options);
-            OfficeImageExportResult svgResult = range.ToImage(OfficeImageExportFormat.Svg, options);
-            OfficeImageExportResult pngResult = range.ToImage(OfficeImageExportFormat.Png, options);
+            OfficeImageExportResult svgResult = range.ToImage(options.WithFormat(OfficeImageExportFormat.Svg));
+            OfficeImageExportResult pngResult = range.ToImage(options.WithFormat(OfficeImageExportFormat.Png));
             string svg = System.Text.Encoding.UTF8.GetString(svgResult.Bytes);
 
             ExcelVisualCell first = snapshot.Cells.Single(cell => cell.Column == 1);
@@ -584,9 +568,9 @@ namespace OfficeIMO.Tests {
             });
 
             ExcelRange range = sheet.Range("A1:A1");
-            ExcelImageExportOptions options = new() { ShowGridlines = false };
-            OfficeImageExportResult svgResult = range.ToImage(OfficeImageExportFormat.Svg, options);
-            OfficeImageExportResult pngResult = range.ToImage(OfficeImageExportFormat.Png, options);
+            ExcelImageExportOptions options = new() { Gridlines = null };
+            OfficeImageExportResult svgResult = range.ToImage(options.WithFormat(OfficeImageExportFormat.Svg));
+            OfficeImageExportResult pngResult = range.ToImage(options.WithFormat(OfficeImageExportFormat.Png));
             string svg = System.Text.Encoding.UTF8.GetString(svgResult.Bytes);
 
             Assert.DoesNotContain("Covered anchor text", svg, StringComparison.Ordinal);
@@ -612,9 +596,9 @@ namespace OfficeIMO.Tests {
             });
 
             ExcelRange range = sheet.Range("A1:A1");
-            ExcelImageExportOptions options = new() { ShowGridlines = false };
+            ExcelImageExportOptions options = new() { Gridlines = null };
             ExcelRangeVisualInfo snapshot = range.CreateVisualSnapshot(options);
-            OfficeImageExportResult svgResult = range.ToImage(OfficeImageExportFormat.Svg, options);
+            OfficeImageExportResult svgResult = range.ToImage(options.WithFormat(OfficeImageExportFormat.Svg));
             string svg = System.Text.Encoding.UTF8.GetString(svgResult.Bytes);
 
             Assert.False(Assert.Single(snapshot.Images).IsFullyOpaque);
@@ -633,9 +617,9 @@ namespace OfficeIMO.Tests {
             sheet.Cell(1, 1).Value(123456789);
 
             ExcelRange range = sheet.Range("A1:B1");
-            ExcelImageExportOptions options = new() { ShowGridlines = false };
+            ExcelImageExportOptions options = new() { Gridlines = null };
             ExcelRangeVisualInfo snapshot = range.CreateVisualSnapshot(options);
-            OfficeImageExportResult svgResult = range.ToImage(OfficeImageExportFormat.Svg, options);
+            OfficeImageExportResult svgResult = range.ToImage(options.WithFormat(OfficeImageExportFormat.Svg));
             string svg = System.Text.Encoding.UTF8.GetString(svgResult.Bytes);
 
             ExcelVisualCell first = snapshot.Cells.Single(cell => cell.Column == 1);
@@ -659,11 +643,11 @@ namespace OfficeIMO.Tests {
             sheet = edited.Sheets[0];
 
             ExcelRange range = sheet.Range("A1:A1");
-            ExcelRangeVisualInfo visualSnapshot = range.CreateVisualSnapshot(new ExcelImageExportOptions { ShowGridlines = false });
+            ExcelRangeVisualInfo visualSnapshot = range.CreateVisualSnapshot(new ExcelImageExportOptions { Gridlines = null });
             ExcelWorkbookInfo inspectionSnapshot = edited.Inspect();
             ExcelCellStyleInfo directStyle = sheet.Cell(1, 1).GetStyle();
-            OfficeImageExportResult png = range.ToImage(OfficeImageExportFormat.Png, new ExcelImageExportOptions { ShowGridlines = false });
-            string svg = System.Text.Encoding.UTF8.GetString(range.ToImage(OfficeIMO.Drawing.OfficeImageExportFormat.Svg, new ExcelImageExportOptions { ShowGridlines = false }).Bytes);
+            OfficeImageExportResult png = range.ToImage(new ExcelImageExportOptions { Format = OfficeImageExportFormat.Png, Gridlines = null });
+            string svg = System.Text.Encoding.UTF8.GetString(range.ToImage(new ExcelImageExportOptions { Format = OfficeIMO.Drawing.OfficeImageExportFormat.Svg, Gridlines = null }).Bytes);
 
             ExcelVisualCell cell = visualSnapshot.Cells[0];
             Assert.Equal(3U, cell.Style.TextIndent);
@@ -692,8 +676,8 @@ namespace OfficeIMO.Tests {
             ExcelRangeVisualInfo visualSnapshot = range.CreateVisualSnapshot();
             ExcelWorkbookInfo inspectionSnapshot = edited.Inspect();
             ExcelCellStyleInfo directStyle = sheet.Cell(1, 1).GetStyle();
-            string svg = System.Text.Encoding.UTF8.GetString(range.ToImage(OfficeIMO.Drawing.OfficeImageExportFormat.Svg, new ExcelImageExportOptions { ShowGridlines = false }).Bytes);
-            OfficeImageExportResult png = range.ToImage(OfficeImageExportFormat.Png, new ExcelImageExportOptions { ShowGridlines = false });
+            string svg = System.Text.Encoding.UTF8.GetString(range.ToImage(new ExcelImageExportOptions { Format = OfficeIMO.Drawing.OfficeImageExportFormat.Svg, Gridlines = null }).Bytes);
+            OfficeImageExportResult png = range.ToImage(new ExcelImageExportOptions { Format = OfficeImageExportFormat.Png, Gridlines = null });
 
             ExcelCellStyleInfo visualStyle = visualSnapshot.Cells[0].Style;
             ExcelCellInfo inspectedCell = inspectionSnapshot.Worksheets[0].Cells[0];
@@ -750,8 +734,8 @@ namespace OfficeIMO.Tests {
 
             ExcelRange range = sheet.Range("A1:C3");
             ExcelRangeVisualInfo snapshot = range.CreateVisualSnapshot();
-            OfficeImageExportResult png = range.ToImage(OfficeImageExportFormat.Png, new ExcelImageExportOptions { ShowGridlines = false });
-            string svg = System.Text.Encoding.UTF8.GetString(range.ToImage(OfficeIMO.Drawing.OfficeImageExportFormat.Svg, new ExcelImageExportOptions { ShowGridlines = false }).Bytes);
+            OfficeImageExportResult png = range.ToImage(new ExcelImageExportOptions { Format = OfficeImageExportFormat.Png, Gridlines = null });
+            string svg = System.Text.Encoding.UTF8.GetString(range.ToImage(new ExcelImageExportOptions { Format = OfficeIMO.Drawing.OfficeImageExportFormat.Svg, Gridlines = null }).Bytes);
 
             Assert.Equal("FFFF0000", snapshot.Cells.Single(cell => cell.Row == 1 && cell.Column == 1).Style.FillColorArgb);
             Assert.Equal("FF808000", snapshot.Cells.Single(cell => cell.Row == 2 && cell.Column == 1).Style.FillColorArgb);
@@ -1160,7 +1144,7 @@ namespace OfficeIMO.Tests {
 
             Assert.True(Assert.Single(snapshot.Cells).Style.Strikethrough);
             string svg = System.Text.Encoding.UTF8.GetString(
-                sheet.Range("A1").ToImage(OfficeImageExportFormat.Svg).Bytes);
+                sheet.Range("A1").ToImage(new ExcelImageExportOptions { Format = OfficeImageExportFormat.Svg }).Bytes);
             Assert.Contains("text-decoration=\"line-through\"", svg, StringComparison.Ordinal);
         }
 
@@ -1287,8 +1271,8 @@ namespace OfficeIMO.Tests {
 
             ExcelRange range = sheet.Range("A1:A3");
             ExcelRangeVisualInfo snapshot = range.CreateVisualSnapshot();
-            string svg = System.Text.Encoding.UTF8.GetString(range.ToImage(OfficeIMO.Drawing.OfficeImageExportFormat.Svg, new ExcelImageExportOptions { ShowGridlines = false }).Bytes);
-            OfficeImageExportResult png = range.ToImage(OfficeImageExportFormat.Png, new ExcelImageExportOptions { ShowGridlines = false });
+            string svg = System.Text.Encoding.UTF8.GetString(range.ToImage(new ExcelImageExportOptions { Format = OfficeIMO.Drawing.OfficeImageExportFormat.Svg, Gridlines = null }).Bytes);
+            OfficeImageExportResult png = range.ToImage(new ExcelImageExportOptions { Format = OfficeImageExportFormat.Png, Gridlines = null });
 
             Assert.Equal(3, snapshot.ConditionalIcons.Count);
             Assert.All(snapshot.ConditionalIcons, icon => Assert.False(icon.ShowValue));
@@ -1431,7 +1415,7 @@ namespace OfficeIMO.Tests {
                 ExcelSheet sheet = document.Sheets.Single();
                 ExcelRange range = sheet.Range("A1:A1");
                 ExcelRangeVisualInfo snapshot = range.CreateVisualSnapshot();
-                string svg = System.Text.Encoding.UTF8.GetString(range.ToImage(OfficeIMO.Drawing.OfficeImageExportFormat.Svg, new ExcelImageExportOptions { ShowGridlines = false }).Bytes);
+                string svg = System.Text.Encoding.UTF8.GetString(range.ToImage(new ExcelImageExportOptions { Format = OfficeIMO.Drawing.OfficeImageExportFormat.Svg, Gridlines = null }).Bytes);
 
                 ExcelVisualConditionalDataBar bar = Assert.Single(snapshot.ConditionalDataBars);
                 Assert.False(bar.ShowValue);
@@ -1452,8 +1436,8 @@ namespace OfficeIMO.Tests {
             sheet.Range("A1:A1").ConditionalFormat().DataBar(OfficeColor.Red);
 
             ExcelRange range = sheet.Range("A1:A1");
-            ExcelRangeVisualInfo snapshot = range.CreateVisualSnapshot(new ExcelImageExportOptions { ShowGridlines = false });
-            string svg = System.Text.Encoding.UTF8.GetString(range.ToImage(OfficeIMO.Drawing.OfficeImageExportFormat.Svg, new ExcelImageExportOptions { ShowGridlines = false }).Bytes);
+            ExcelRangeVisualInfo snapshot = range.CreateVisualSnapshot(new ExcelImageExportOptions { Gridlines = null });
+            string svg = System.Text.Encoding.UTF8.GetString(range.ToImage(new ExcelImageExportOptions { Format = OfficeIMO.Drawing.OfficeImageExportFormat.Svg, Gridlines = null }).Bytes);
 
             Assert.Equal(new[] { "FF0000FF", "FFFF0000" }, snapshot.ConditionalDataBars.Select(bar => bar.ColorArgb).ToArray());
             Assert.Contains("#0000FF", svg, StringComparison.Ordinal);
@@ -1533,7 +1517,7 @@ namespace OfficeIMO.Tests {
             sheet.Range("A1:A3").ConditionalFormat().DataBar(OfficeColor.Blue);
             sheet.Range("A1:A3").ConditionalFormat().IconSet(ExcelIconSet.ThreeTrafficLights1, showValue: true, reverseIconOrder: false);
 
-            ExcelRangeVisualInfo snapshot = sheet.Range("A1:A3").CreateVisualSnapshot(new ExcelImageExportOptions { ShowGridlines = false });
+            ExcelRangeVisualInfo snapshot = sheet.Range("A1:A3").CreateVisualSnapshot(new ExcelImageExportOptions { Gridlines = null });
 
             Assert.Equal(2, snapshot.ConditionalDataBars.Count);
             Assert.DoesNotContain(snapshot.ConditionalDataBars, bar => bar.Row == 2);
@@ -1556,8 +1540,8 @@ namespace OfficeIMO.Tests {
 
             ExcelRange range = sheet.Range("A1:A5");
             ExcelRangeVisualInfo snapshot = range.CreateVisualSnapshot();
-            string svg = System.Text.Encoding.UTF8.GetString(range.ToImage(OfficeIMO.Drawing.OfficeImageExportFormat.Svg, new ExcelImageExportOptions { ShowGridlines = false }).Bytes);
-            OfficeImageExportResult png = range.ToImage(OfficeImageExportFormat.Png, new ExcelImageExportOptions { ShowGridlines = false });
+            string svg = System.Text.Encoding.UTF8.GetString(range.ToImage(new ExcelImageExportOptions { Format = OfficeIMO.Drawing.OfficeImageExportFormat.Svg, Gridlines = null }).Bytes);
+            OfficeImageExportResult png = range.ToImage(new ExcelImageExportOptions { Format = OfficeImageExportFormat.Png, Gridlines = null });
 
             Assert.Equal(5, snapshot.ConditionalIcons.Count);
             Assert.Contains(snapshot.ConditionalIcons, icon => icon.Row == 1 && icon.Kind == OfficeConditionalIconKind.RedDownArrow);
@@ -1590,8 +1574,8 @@ namespace OfficeIMO.Tests {
 
             ExcelRange range = sheet.Range("A1:A3");
             ExcelRangeVisualInfo snapshot = range.CreateVisualSnapshot();
-            string svg = System.Text.Encoding.UTF8.GetString(range.ToImage(OfficeIMO.Drawing.OfficeImageExportFormat.Svg, new ExcelImageExportOptions { ShowGridlines = false }).Bytes);
-            OfficeImageExportResult png = range.ToImage(OfficeImageExportFormat.Png, new ExcelImageExportOptions { ShowGridlines = false });
+            string svg = System.Text.Encoding.UTF8.GetString(range.ToImage(new ExcelImageExportOptions { Format = OfficeIMO.Drawing.OfficeImageExportFormat.Svg, Gridlines = null }).Bytes);
+            OfficeImageExportResult png = range.ToImage(new ExcelImageExportOptions { Format = OfficeImageExportFormat.Png, Gridlines = null });
 
             Assert.Equal(3, snapshot.ConditionalIcons.Count);
             Assert.Contains(snapshot.ConditionalIcons, icon => icon.Row == 1 && icon.Kind == OfficeConditionalIconKind.RedFlag);
@@ -1629,8 +1613,8 @@ namespace OfficeIMO.Tests {
 
             ExcelRange range = sheet.Range("A1:B3");
             ExcelRangeVisualInfo snapshot = range.CreateVisualSnapshot();
-            OfficeImageExportResult png = range.ToImage(OfficeImageExportFormat.Png, new ExcelImageExportOptions { ShowGridlines = false });
-            string svg = System.Text.Encoding.UTF8.GetString(range.ToImage(OfficeIMO.Drawing.OfficeImageExportFormat.Svg, new ExcelImageExportOptions { ShowGridlines = false }).Bytes);
+            OfficeImageExportResult png = range.ToImage(new ExcelImageExportOptions { Format = OfficeImageExportFormat.Png, Gridlines = null });
+            string svg = System.Text.Encoding.UTF8.GetString(range.ToImage(new ExcelImageExportOptions { Format = OfficeIMO.Drawing.OfficeImageExportFormat.Svg, Gridlines = null }).Bytes);
 
             IReadOnlyList<ExcelConditionalFormattingInfo> rules = sheet.GetConditionalFormattingRules("A1:B3");
             ExcelConditionalFormattingInfo cellIsRule = Assert.Single(rules, rule => rule.Type == "CellIs");
@@ -1689,8 +1673,8 @@ namespace OfficeIMO.Tests {
 
             ExcelRange range = sheet.Range("A1:A3");
             ExcelRangeVisualInfo snapshot = range.CreateVisualSnapshot();
-            OfficeImageExportResult png = range.ToImage(OfficeImageExportFormat.Png, new ExcelImageExportOptions { ShowGridlines = false });
-            string svg = System.Text.Encoding.UTF8.GetString(range.ToImage(OfficeIMO.Drawing.OfficeImageExportFormat.Svg, new ExcelImageExportOptions { ShowGridlines = false }).Bytes);
+            OfficeImageExportResult png = range.ToImage(new ExcelImageExportOptions { Format = OfficeImageExportFormat.Png, Gridlines = null });
+            string svg = System.Text.Encoding.UTF8.GetString(range.ToImage(new ExcelImageExportOptions { Format = OfficeIMO.Drawing.OfficeImageExportFormat.Svg, Gridlines = null }).Bytes);
 
             ExcelConditionalFormattingInfo rule = Assert.Single(sheet.GetConditionalFormattingRules("A1:A3"));
             Assert.Equal("FFFF0000", rule.DifferentialFontColorArgb);
@@ -1737,11 +1721,11 @@ namespace OfficeIMO.Tests {
                     new X.BottomBorder(new X.Color { Rgb = "FFFF0000" }) { Style = X.BorderStyleValues.Thick }))));
             sheet.SetLastConditionalFormattingRuleDifferentialFormatId(differentialFormatId);
 
-            var options = new ExcelImageExportOptions { ShowGridlines = false };
+            var options = new ExcelImageExportOptions { Gridlines = null };
             ExcelRange range = sheet.Range("A1:A2");
             ExcelRangeVisualInfo snapshot = range.CreateVisualSnapshot(options);
-            OfficeImageExportResult png = range.ToImage(OfficeImageExportFormat.Png, options);
-            string svg = System.Text.Encoding.UTF8.GetString(range.ToImage(OfficeIMO.Drawing.OfficeImageExportFormat.Svg, options).Bytes);
+            OfficeImageExportResult png = range.ToImage(options.WithFormat(OfficeImageExportFormat.Png));
+            string svg = System.Text.Encoding.UTF8.GetString(range.ToImage(options.WithFormat(OfficeIMO.Drawing.OfficeImageExportFormat.Svg)).Bytes);
 
             ExcelConditionalFormattingInfo rule = Assert.Single(sheet.GetConditionalFormattingRules("A1:A2"));
             Assert.NotNull(rule.DifferentialBorder);
@@ -1836,7 +1820,7 @@ namespace OfficeIMO.Tests {
 
             ExcelRange range = sheet.Range("A1:B2");
             ExcelRangeVisualInfo snapshot = range.CreateVisualSnapshot();
-            OfficeImageExportResult png = range.ToImage(OfficeImageExportFormat.Png, new ExcelImageExportOptions { ShowGridlines = false });
+            OfficeImageExportResult png = range.ToImage(new ExcelImageExportOptions { Format = OfficeImageExportFormat.Png, Gridlines = null });
 
             Assert.Null(snapshot.Cells.Single(cell => cell.Row == 1 && cell.Column == 1).Style.FillColorArgb);
             Assert.Null(snapshot.Cells.Single(cell => cell.Row == 1 && cell.Column == 2).Style.FillColorArgb);
@@ -1877,10 +1861,10 @@ namespace OfficeIMO.Tests {
             sheet.Range("D1:D4").ConditionalFormat().Text(ExcelConditionalFormatType.EndsWith, "ops",global::OfficeIMO.OfficeColor.Parse("FEE2E2"));
 
             ExcelRange range = sheet.Range("A1:D4");
-            ExcelImageExportOptions options = new ExcelImageExportOptions { ShowGridlines = false };
+            ExcelImageExportOptions options = new ExcelImageExportOptions { Gridlines = null };
             ExcelRangeVisualInfo snapshot = range.CreateVisualSnapshot(options);
-            OfficeImageExportResult png = range.ToImage(OfficeImageExportFormat.Png, options);
-            string svg = System.Text.Encoding.UTF8.GetString(range.ToImage(OfficeIMO.Drawing.OfficeImageExportFormat.Svg, options).Bytes);
+            OfficeImageExportResult png = range.ToImage(options.WithFormat(OfficeImageExportFormat.Png));
+            string svg = System.Text.Encoding.UTF8.GetString(range.ToImage(options.WithFormat(OfficeIMO.Drawing.OfficeImageExportFormat.Svg)).Bytes);
 
             Assert.Equal("FFFCE4D6", snapshot.Cells.Single(cell => cell.Row == 1 && cell.Column == 1).Style.FillColorArgb);
             Assert.Null(snapshot.Cells.Single(cell => cell.Row == 2 && cell.Column == 1).Style.FillColorArgb);
@@ -1957,10 +1941,10 @@ namespace OfficeIMO.Tests {
             sheet = edited.Sheets[0];
 
             ExcelRange range = sheet.Range("A1:C5");
-            ExcelImageExportOptions options = new ExcelImageExportOptions { ShowGridlines = false };
+            ExcelImageExportOptions options = new ExcelImageExportOptions { Gridlines = null };
             ExcelRangeVisualInfo snapshot = range.CreateVisualSnapshot(options);
-            OfficeImageExportResult png = range.ToImage(OfficeImageExportFormat.Png, options);
-            string svg = System.Text.Encoding.UTF8.GetString(range.ToImage(OfficeIMO.Drawing.OfficeImageExportFormat.Svg, options).Bytes);
+            OfficeImageExportResult png = range.ToImage(options.WithFormat(OfficeImageExportFormat.Png));
+            string svg = System.Text.Encoding.UTF8.GetString(range.ToImage(options.WithFormat(OfficeIMO.Drawing.OfficeImageExportFormat.Svg)).Bytes);
 
             Assert.Null(snapshot.Cells.Single(cell => cell.Row == 3 && cell.Column == 1).Style.FillColorArgb);
             Assert.Equal("FFC6EFCE", snapshot.Cells.Single(cell => cell.Row == 4 && cell.Column == 1).Style.FillColorArgb);
@@ -2003,7 +1987,7 @@ namespace OfficeIMO.Tests {
             sheet.Range("A3:A3").ConditionalFormat().Formula("=A3>0", stopIfTrue: true, fillColor: global::OfficeIMO.OfficeColor.Parse("FCE4D6"));
             sheet.Range("A1:A3").ConditionalFormat().AboveAverage(fillColor: global::OfficeIMO.OfficeColor.Parse("C6EFCE"));
 
-            ExcelRangeVisualInfo snapshot = sheet.Range("A1:A3").CreateVisualSnapshot(new ExcelImageExportOptions { ShowGridlines = false });
+            ExcelRangeVisualInfo snapshot = sheet.Range("A1:A3").CreateVisualSnapshot(new ExcelImageExportOptions { Gridlines = null });
 
             Assert.Null(snapshot.Cells.Single(cell => cell.Row == 1).Style.FillColorArgb);
             Assert.Null(snapshot.Cells.Single(cell => cell.Row == 2).Style.FillColorArgb);
@@ -2027,10 +2011,10 @@ namespace OfficeIMO.Tests {
             sheet.Range("B1:B6").ConditionalFormat().UniqueValues(global::OfficeIMO.OfficeColor.Parse("DBEAFE"));
 
             ExcelRange range = sheet.Range("A1:B6");
-            ExcelImageExportOptions options = new ExcelImageExportOptions { ShowGridlines = false };
+            ExcelImageExportOptions options = new ExcelImageExportOptions { Gridlines = null };
             ExcelRangeVisualInfo snapshot = range.CreateVisualSnapshot(options);
-            OfficeImageExportResult png = range.ToImage(OfficeImageExportFormat.Png, options);
-            string svg = System.Text.Encoding.UTF8.GetString(range.ToImage(OfficeIMO.Drawing.OfficeImageExportFormat.Svg, options).Bytes);
+            OfficeImageExportResult png = range.ToImage(options.WithFormat(OfficeImageExportFormat.Png));
+            string svg = System.Text.Encoding.UTF8.GetString(range.ToImage(options.WithFormat(OfficeIMO.Drawing.OfficeImageExportFormat.Svg)).Bytes);
 
             Assert.Equal("FFFCE4D6", snapshot.Cells.Single(cell => cell.Row == 1 && cell.Column == 1).Style.FillColorArgb);
             Assert.Equal("FFFCE4D6", snapshot.Cells.Single(cell => cell.Row == 2 && cell.Column == 1).Style.FillColorArgb);
@@ -2082,8 +2066,8 @@ namespace OfficeIMO.Tests {
             sheet.Cell(3, 1).Value("Beta");
             sheet.Range("A1:A3").ConditionalFormat().DuplicateValues(global::OfficeIMO.OfficeColor.Parse("FCE4D6"));
 
-            ExcelRangeVisualInfo duplicateSnapshot = sheet.Range("A1:A1").CreateVisualSnapshot(new ExcelImageExportOptions { ShowGridlines = false });
-            ExcelRangeVisualInfo uniqueSnapshot = sheet.Range("A3:A3").CreateVisualSnapshot(new ExcelImageExportOptions { ShowGridlines = false });
+            ExcelRangeVisualInfo duplicateSnapshot = sheet.Range("A1:A1").CreateVisualSnapshot(new ExcelImageExportOptions { Gridlines = null });
+            ExcelRangeVisualInfo uniqueSnapshot = sheet.Range("A3:A3").CreateVisualSnapshot(new ExcelImageExportOptions { Gridlines = null });
 
             Assert.Equal("FFFCE4D6", Assert.Single(duplicateSnapshot.Cells).Style.FillColorArgb);
             Assert.Null(Assert.Single(uniqueSnapshot.Cells).Style.FillColorArgb);
@@ -2099,7 +2083,7 @@ namespace OfficeIMO.Tests {
             sheet.Cell(3, 1).Value(2).NumberFormat("0.00");
             sheet.Range("A1:A3").ConditionalFormat().DuplicateValues(global::OfficeIMO.OfficeColor.Parse("FCE4D6"));
 
-            ExcelRangeVisualInfo snapshot = sheet.Range("A1:A3").CreateVisualSnapshot(new ExcelImageExportOptions { ShowGridlines = false });
+            ExcelRangeVisualInfo snapshot = sheet.Range("A1:A3").CreateVisualSnapshot(new ExcelImageExportOptions { Gridlines = null });
 
             Assert.Equal("1.00", snapshot.Cells.Single(cell => cell.Row == 1).Text);
             Assert.Equal("1", snapshot.Cells.Single(cell => cell.Row == 2).Text);
@@ -2134,10 +2118,10 @@ namespace OfficeIMO.Tests {
             sheet.Range("D1:D5").ConditionalFormat().TopBottom(40, bottom: true, percent: true, fillColor: global::OfficeIMO.OfficeColor.Parse("DBEAFE"));
 
             ExcelRange range = sheet.Range("A1:D5");
-            ExcelImageExportOptions options = new ExcelImageExportOptions { ShowGridlines = false };
+            ExcelImageExportOptions options = new ExcelImageExportOptions { Gridlines = null };
             ExcelRangeVisualInfo snapshot = range.CreateVisualSnapshot(options);
-            OfficeImageExportResult png = range.ToImage(OfficeImageExportFormat.Png, options);
-            string svg = System.Text.Encoding.UTF8.GetString(range.ToImage(OfficeIMO.Drawing.OfficeImageExportFormat.Svg, options).Bytes);
+            OfficeImageExportResult png = range.ToImage(options.WithFormat(OfficeImageExportFormat.Png));
+            string svg = System.Text.Encoding.UTF8.GetString(range.ToImage(options.WithFormat(OfficeIMO.Drawing.OfficeImageExportFormat.Svg)).Bytes);
 
             Assert.Equal("FFC6EFCE", snapshot.Cells.Single(cell => cell.Row == 2 && cell.Column == 1).Style.FillColorArgb);
             Assert.Null(snapshot.Cells.Single(cell => cell.Row == 3 && cell.Column == 1).Style.FillColorArgb);
@@ -2194,8 +2178,8 @@ namespace OfficeIMO.Tests {
 
             sheet.Range("A1:A10").ConditionalFormat().TopBottom(1, fillColor: global::OfficeIMO.OfficeColor.Parse("C6EFCE"));
 
-            ExcelRangeVisualInfo middleSnapshot = sheet.Range("A5:A5").CreateVisualSnapshot(new ExcelImageExportOptions { ShowGridlines = false });
-            ExcelRangeVisualInfo topSnapshot = sheet.Range("A10:A10").CreateVisualSnapshot(new ExcelImageExportOptions { ShowGridlines = false });
+            ExcelRangeVisualInfo middleSnapshot = sheet.Range("A5:A5").CreateVisualSnapshot(new ExcelImageExportOptions { Gridlines = null });
+            ExcelRangeVisualInfo topSnapshot = sheet.Range("A10:A10").CreateVisualSnapshot(new ExcelImageExportOptions { Gridlines = null });
 
             Assert.Null(Assert.Single(middleSnapshot.Cells).Style.FillColorArgb);
             Assert.Equal("FFC6EFCE", Assert.Single(topSnapshot.Cells).Style.FillColorArgb);
@@ -2212,7 +2196,7 @@ namespace OfficeIMO.Tests {
             sheet.Cell(2, 2).Value(98);
 
             byte[] png = sheet.ToImage().Bytes;
-            string svg = System.Text.Encoding.UTF8.GetString(sheet.ToImage(OfficeIMO.Drawing.OfficeImageExportFormat.Svg).Bytes);
+            string svg = System.Text.Encoding.UTF8.GetString(sheet.ToImage(new ExcelImageExportOptions { Format = OfficeIMO.Drawing.OfficeImageExportFormat.Svg }).Bytes);
 
             OfficeImageInfo info = OfficeImageReader.Identify(png);
             Assert.Equal(OfficeImageFormat.Png, info.Format);
@@ -2238,9 +2222,9 @@ namespace OfficeIMO.Tests {
 
             ExcelRange range = sheet.Range("A1:C4");
             ExcelRangeVisualInfo snapshot = range.CreateVisualSnapshot();
-            OfficeImageExportResult png = range.ToImage(OfficeImageExportFormat.Png);
-            OfficeImageExportResult sheetPng = sheet.ToImage(OfficeImageExportFormat.Png);
-            string svg = System.Text.Encoding.UTF8.GetString(range.ToImage(OfficeIMO.Drawing.OfficeImageExportFormat.Svg).Bytes);
+            OfficeImageExportResult png = range.ToImage(new ExcelImageExportOptions { Format = OfficeImageExportFormat.Png });
+            OfficeImageExportResult sheetPng = sheet.ToImage(new ExcelImageExportOptions { Format = OfficeImageExportFormat.Png });
+            string svg = System.Text.Encoding.UTF8.GetString(range.ToImage(new ExcelImageExportOptions { Format = OfficeIMO.Drawing.OfficeImageExportFormat.Svg }).Bytes);
 
             Assert.Single(snapshot.Images);
             Assert.DoesNotContain(png.Diagnostics, diagnostic => diagnostic.Severity == OfficeImageExportDiagnosticSeverity.Error);
@@ -2275,8 +2259,8 @@ namespace OfficeIMO.Tests {
                 Name = "Second"
             });
             var options = new ExcelImageExportOptions {
-                MaximumTotalEncodedBytes = 1,
-                MaximumTotalSourceImageBytes = image.LongLength
+                MaxOutputBytes = 1,
+                MaxTotalSourceImageBytes = image.LongLength
             };
 
             ExcelRangeVisualInfo snapshot = sheet.Range("A1:B3").CreateVisualSnapshot(options);
@@ -2289,7 +2273,7 @@ namespace OfficeIMO.Tests {
 
         [Fact]
         public void ExcelImageExportLimitsRejectOversizedSeekableSourceBeforeReading() {
-            using var source = new LengthOnlyImageStream(ExcelImageExportOptions.DefaultMaximumTotalSourceImageBytes + 1L);
+            using var source = new LengthOnlyImageStream(ExcelImageExportOptions.DefaultMaxTotalSourceImageBytes + 1L);
 
             bool success = ExcelImageExportLimits.TryReadSourceImageBytes(source, out byte[] bytes);
 
@@ -2341,9 +2325,9 @@ namespace OfficeIMO.Tests {
             });
 
             ExcelRange range = sheet.Range("B1:B1");
-            ExcelRangeVisualInfo snapshot = range.CreateVisualSnapshot(new ExcelImageExportOptions { ShowGridlines = false });
-            OfficeImageExportResult png = range.ToImage(OfficeImageExportFormat.Png, new ExcelImageExportOptions { ShowGridlines = false });
-            string svg = System.Text.Encoding.UTF8.GetString(range.ToImage(OfficeIMO.Drawing.OfficeImageExportFormat.Svg, new ExcelImageExportOptions { ShowGridlines = false }).Bytes);
+            ExcelRangeVisualInfo snapshot = range.CreateVisualSnapshot(new ExcelImageExportOptions { Gridlines = null });
+            OfficeImageExportResult png = range.ToImage(new ExcelImageExportOptions { Format = OfficeImageExportFormat.Png, Gridlines = null });
+            string svg = System.Text.Encoding.UTF8.GetString(range.ToImage(new ExcelImageExportOptions { Format = OfficeIMO.Drawing.OfficeImageExportFormat.Svg, Gridlines = null }).Bytes);
 
             ExcelVisualImage image = Assert.Single(snapshot.Images);
             Assert.Equal(96D, image.SourceWidth);
@@ -2364,9 +2348,10 @@ namespace OfficeIMO.Tests {
             ExcelSheet sheet = document.AddSheet("Normalize");
             sheet.Cell(1, 1).Value("Normalized");
 
-            OfficeImageExportResult png = sheet.ToImage(OfficeImageExportFormat.Png, new ExcelImageExportOptions {
-                Range = "'Normalize'!$A$1",
-                ShowGridlines = false
+            OfficeImageExportResult png = sheet.ToImage(new ExcelImageExportOptions {
+                Format = OfficeImageExportFormat.Png,
+                Scope = ExcelImageExportScope.Range, Range = "'Normalize'!$A$1",
+                Gridlines = null
             });
 
             Assert.Equal("Normalize!A1:A1", png.Source);
@@ -2385,7 +2370,7 @@ namespace OfficeIMO.Tests {
             sheet.Cell(1, 1).Value("Merged title");
             sheet.Range("A1:C1").Merge();
 
-            ExcelRangeVisualInfo snapshot = sheet.Range("B1:C1").CreateVisualSnapshot(new ExcelImageExportOptions { ShowGridlines = false });
+            ExcelRangeVisualInfo snapshot = sheet.Range("B1:C1").CreateVisualSnapshot(new ExcelImageExportOptions { Gridlines = null });
 
             ExcelVisualCell mergedOrigin = Assert.Single(snapshot.Cells, cell => cell.Row == 1 && cell.Column == 1 && !cell.CoveredByMerge);
             Assert.Equal("Merged title", mergedOrigin.Text);
@@ -2420,7 +2405,7 @@ namespace OfficeIMO.Tests {
             sheet.Range("C1:C2").Merge();
 
             ExcelRangeVisualInfo snapshot = sheet.Range("B1:C2").CreateVisualSnapshot(
-                new ExcelImageExportOptions { MaximumRenderedCells = 100 });
+                new ExcelImageExportOptions { MaxRenderedCells = 100 });
 
             Assert.Contains(snapshot.Cells, cell => cell.Row == 1 && cell.Column == 1 && !cell.CoveredByMerge);
             ExcelVisualCell covered = snapshot.Cells.Single(cell => cell.Row == 2 && cell.Column == 3);
@@ -2450,10 +2435,10 @@ namespace OfficeIMO.Tests {
             using ExcelDocument loaded = ExcelDocument.Load(filePath);
             ExcelSheet loadedSheet = loaded.Sheets.Single();
             ExcelRange range = loadedSheet.Range("A1:D4");
-            ExcelImageExportOptions options = new ExcelImageExportOptions { ShowGridlines = false };
+            ExcelImageExportOptions options = new ExcelImageExportOptions { Gridlines = null };
             ExcelRangeVisualInfo snapshot = range.CreateVisualSnapshot(options);
-            OfficeImageExportResult png = range.ToImage(OfficeImageExportFormat.Png, options);
-            string svg = System.Text.Encoding.UTF8.GetString(range.ToImage(OfficeIMO.Drawing.OfficeImageExportFormat.Svg, options).Bytes);
+            OfficeImageExportResult png = range.ToImage(options.WithFormat(OfficeImageExportFormat.Png));
+            string svg = System.Text.Encoding.UTF8.GetString(range.ToImage(options.WithFormat(OfficeIMO.Drawing.OfficeImageExportFormat.Svg)).Bytes);
 
             ExcelVisualImage image = Assert.Single(snapshot.Images);
             Assert.Equal("TwoCell!TwoCellBanner", image.Source);
@@ -2505,7 +2490,7 @@ namespace OfficeIMO.Tests {
 
             using ExcelDocument loaded = ExcelDocument.Load(filePath);
             ExcelSheet loadedSheet = loaded.Sheets.Single();
-            ExcelRangeVisualInfo snapshot = loadedSheet.Range("B1:C2").CreateVisualSnapshot(new ExcelImageExportOptions { ShowGridlines = false });
+            ExcelRangeVisualInfo snapshot = loadedSheet.Range("B1:C2").CreateVisualSnapshot(new ExcelImageExportOptions { Gridlines = null });
 
             ExcelVisualImage image = Assert.Single(snapshot.Images);
             Assert.Equal("AbsoluteImage!AbsoluteBanner", image.Source);
@@ -2532,10 +2517,10 @@ namespace OfficeIMO.Tests {
             using ExcelDocument loaded = ExcelDocument.Load(filePath);
             ExcelSheet loadedSheet = loaded.Sheets.Single();
             ExcelRange range = loadedSheet.Range("A1:B2");
-            ExcelImageExportOptions options = new ExcelImageExportOptions { ShowGridlines = false };
+            ExcelImageExportOptions options = new ExcelImageExportOptions { Gridlines = null };
             ExcelRangeVisualInfo snapshot = range.CreateVisualSnapshot(options);
-            OfficeImageExportResult png = range.ToImage(OfficeImageExportFormat.Png, options);
-            string svg = System.Text.Encoding.UTF8.GetString(range.ToImage(OfficeIMO.Drawing.OfficeImageExportFormat.Svg, options).Bytes);
+            OfficeImageExportResult png = range.ToImage(options.WithFormat(OfficeImageExportFormat.Png));
+            string svg = System.Text.Encoding.UTF8.GetString(range.ToImage(options.WithFormat(OfficeIMO.Drawing.OfficeImageExportFormat.Svg)).Bytes);
 
             ExcelVisualImage image = Assert.Single(snapshot.Images);
             Assert.Equal(0.25D, image.CropLeftRatio, precision: 3);
@@ -2575,12 +2560,12 @@ namespace OfficeIMO.Tests {
             ExcelSheet loadedSheet = loaded.Sheets.Single();
             ExcelRange range = loadedSheet.Range("A1:D5");
             ExcelImageExportOptions options = new ExcelImageExportOptions {
-                ShowGridlines = false,
+                Gridlines = null,
                 BackgroundColor = OfficeColor.White
             };
             ExcelRangeVisualInfo snapshot = range.CreateVisualSnapshot(options);
-            OfficeImageExportResult png = range.ToImage(OfficeImageExportFormat.Png, options);
-            string svg = System.Text.Encoding.UTF8.GetString(range.ToImage(OfficeIMO.Drawing.OfficeImageExportFormat.Svg, options).Bytes);
+            OfficeImageExportResult png = range.ToImage(options.WithFormat(OfficeImageExportFormat.Png));
+            string svg = System.Text.Encoding.UTF8.GetString(range.ToImage(options.WithFormat(OfficeIMO.Drawing.OfficeImageExportFormat.Svg)).Bytes);
 
             ExcelVisualImage image = Assert.Single(snapshot.Images);
             Assert.Equal("RotateImage!RotatedBanner", image.Source);
@@ -2623,12 +2608,12 @@ namespace OfficeIMO.Tests {
             ExcelSheet loadedSheet = loaded.Sheets.Single();
             ExcelRange range = loadedSheet.Range("A1:E6");
             ExcelImageExportOptions options = new ExcelImageExportOptions {
-                ShowGridlines = false,
+                Gridlines = null,
                 BackgroundColor = OfficeColor.White
             };
             ExcelRangeVisualInfo snapshot = range.CreateVisualSnapshot(options);
-            OfficeImageExportResult png = range.ToImage(OfficeImageExportFormat.Png, options);
-            string svg = System.Text.Encoding.UTF8.GetString(range.ToImage(OfficeIMO.Drawing.OfficeImageExportFormat.Svg, options).Bytes);
+            OfficeImageExportResult png = range.ToImage(options.WithFormat(OfficeImageExportFormat.Png));
+            string svg = System.Text.Encoding.UTF8.GetString(range.ToImage(options.WithFormat(OfficeIMO.Drawing.OfficeImageExportFormat.Svg)).Bytes);
 
             ExcelVisualImage image = Assert.Single(snapshot.Images);
             Assert.Equal("TransformImage!TransformedBanner", image.Source);
@@ -2669,8 +2654,8 @@ namespace OfficeIMO.Tests {
 
             ExcelRange range = sheet.Range("A1:C3");
             ExcelRangeVisualInfo snapshot = range.CreateVisualSnapshot();
-            OfficeImageExportResult png = range.ToImage(OfficeImageExportFormat.Png);
-            OfficeImageExportResult svg = range.ToImage(OfficeImageExportFormat.Svg);
+            OfficeImageExportResult png = range.ToImage(new ExcelImageExportOptions { Format = OfficeImageExportFormat.Png });
+            OfficeImageExportResult svg = range.ToImage(new ExcelImageExportOptions { Format = OfficeImageExportFormat.Svg });
             string svgText = System.Text.Encoding.UTF8.GetString(svg.Bytes);
 
             ExcelVisualImage image = Assert.Single(snapshot.Images);
@@ -2698,8 +2683,8 @@ namespace OfficeIMO.Tests {
 
             ExcelRange range = sheet.Range("A1:C3");
             ExcelRangeVisualInfo snapshot = range.CreateVisualSnapshot();
-            OfficeImageExportResult png = range.ToImage(OfficeImageExportFormat.Png);
-            OfficeImageExportResult svg = range.ToImage(OfficeImageExportFormat.Svg);
+            OfficeImageExportResult png = range.ToImage(new ExcelImageExportOptions { Format = OfficeImageExportFormat.Png });
+            OfficeImageExportResult svg = range.ToImage(new ExcelImageExportOptions { Format = OfficeImageExportFormat.Svg });
 
             ExcelVisualImage image = Assert.Single(snapshot.Images);
             Assert.Equal(OfficeImageFormat.Bmp, image.DetectedFormat);
@@ -2731,8 +2716,8 @@ namespace OfficeIMO.Tests {
 
             ExcelRange range = sheet.Range("A1:C3");
             ExcelRangeVisualInfo snapshot = range.CreateVisualSnapshot();
-            OfficeImageExportResult png = range.ToImage(OfficeImageExportFormat.Png);
-            OfficeImageExportResult svg = range.ToImage(OfficeImageExportFormat.Svg);
+            OfficeImageExportResult png = range.ToImage(new ExcelImageExportOptions { Format = OfficeImageExportFormat.Png });
+            OfficeImageExportResult svg = range.ToImage(new ExcelImageExportOptions { Format = OfficeImageExportFormat.Svg });
 
             ExcelVisualImage image = Assert.Single(snapshot.Images);
             Assert.Equal(OfficeImageFormat.Bmp, image.DetectedFormat);
@@ -2763,8 +2748,8 @@ namespace OfficeIMO.Tests {
 
             ExcelRange range = sheet.Range("A1:C3");
             ExcelRangeVisualInfo snapshot = range.CreateVisualSnapshot();
-            OfficeImageExportResult png = range.ToImage(OfficeImageExportFormat.Png);
-            OfficeImageExportResult svg = range.ToImage(OfficeImageExportFormat.Svg);
+            OfficeImageExportResult png = range.ToImage(new ExcelImageExportOptions { Format = OfficeImageExportFormat.Png });
+            OfficeImageExportResult svg = range.ToImage(new ExcelImageExportOptions { Format = OfficeImageExportFormat.Svg });
 
             ExcelVisualImage image = Assert.Single(snapshot.Images);
             Assert.Equal(OfficeImageFormat.Bmp, image.DetectedFormat);
@@ -2795,8 +2780,8 @@ namespace OfficeIMO.Tests {
 
             ExcelRange range = sheet.Range("A1:C3");
             ExcelRangeVisualInfo snapshot = range.CreateVisualSnapshot();
-            OfficeImageExportResult png = range.ToImage(OfficeImageExportFormat.Png);
-            OfficeImageExportResult svg = range.ToImage(OfficeImageExportFormat.Svg);
+            OfficeImageExportResult png = range.ToImage(new ExcelImageExportOptions { Format = OfficeImageExportFormat.Png });
+            OfficeImageExportResult svg = range.ToImage(new ExcelImageExportOptions { Format = OfficeImageExportFormat.Svg });
 
             ExcelVisualImage image = Assert.Single(snapshot.Images);
             Assert.Equal(OfficeImageFormat.Gif, image.DetectedFormat);
@@ -2826,7 +2811,7 @@ namespace OfficeIMO.Tests {
                 Name = "BitmapOutsideUsedCell"
             });
 
-            OfficeImageExportResult png = sheet.ToImage(OfficeImageExportFormat.Png, new ExcelImageExportOptions { ShowGridlines = false });
+            OfficeImageExportResult png = sheet.ToImage(new ExcelImageExportOptions { Format = OfficeImageExportFormat.Png, Gridlines = null });
 
             Assert.Equal("WorksheetBitmap!A1:E10", png.Source);
             Assert.DoesNotContain(png.Diagnostics, diagnostic => diagnostic.Code == OfficeImageExportDiagnosticCodes.SourceImageDecodeFallback);
@@ -2848,7 +2833,7 @@ namespace OfficeIMO.Tests {
                 Name = "TruncatedPngOutsideUsedCell"
             });
 
-            OfficeImageExportResult png = sheet.ToImage(OfficeImageExportFormat.Png, new ExcelImageExportOptions { ShowGridlines = false });
+            OfficeImageExportResult png = sheet.ToImage(new ExcelImageExportOptions { Format = OfficeImageExportFormat.Png, Gridlines = null });
 
             Assert.Equal("WorksheetPng!A1:E10", png.Source);
             OfficeImageExportDiagnostic diagnostic = Assert.Single(png.Diagnostics, item => item.Code == OfficeImageExportDiagnosticCodes.SourceImageDecodeFallback);
@@ -2870,8 +2855,8 @@ namespace OfficeIMO.Tests {
 
             ExcelRange range = sheet.Range("A1:C3");
             ExcelRangeVisualInfo snapshot = range.CreateVisualSnapshot();
-            OfficeImageExportResult png = range.ToImage(OfficeImageExportFormat.Png);
-            OfficeImageExportResult svg = range.ToImage(OfficeImageExportFormat.Svg);
+            OfficeImageExportResult png = range.ToImage(new ExcelImageExportOptions { Format = OfficeImageExportFormat.Png });
+            OfficeImageExportResult svg = range.ToImage(new ExcelImageExportOptions { Format = OfficeImageExportFormat.Svg });
 
             ExcelVisualImage image = Assert.Single(snapshot.Images);
             Assert.Equal(OfficeImageFormat.Unknown, image.DetectedFormat);
@@ -2906,11 +2891,11 @@ namespace OfficeIMO.Tests {
             });
             var codec = new SolidImageCodec(OfficeColor.FromRgb(18, 86, 140));
             var options = new ExcelImageExportOptions {
-                ShowGridlines = false,
+                Gridlines = null,
                 ImageCodec = codec
             };
 
-            OfficeImageExportResult result = sheet.ToImage(format, options);
+            OfficeImageExportResult result = sheet.ToImage(options.WithFormat(format));
 
             Assert.Equal("CallerCodec!A1:E10", result.Source);
             Assert.Equal(1, codec.DecodeCalls);
@@ -2943,9 +2928,9 @@ namespace OfficeIMO.Tests {
 
             ExcelRange range = sheet.Range("A1:G8");
             ExcelRangeVisualInfo snapshot = range.CreateVisualSnapshot();
-            OfficeImageExportResult png = range.ToImage(OfficeImageExportFormat.Png);
-            OfficeImageExportResult sheetPng = sheet.ToImage(OfficeImageExportFormat.Png);
-            string svg = System.Text.Encoding.UTF8.GetString(range.ToImage(OfficeIMO.Drawing.OfficeImageExportFormat.Svg).Bytes);
+            OfficeImageExportResult png = range.ToImage(new ExcelImageExportOptions { Format = OfficeImageExportFormat.Png });
+            OfficeImageExportResult sheetPng = sheet.ToImage(new ExcelImageExportOptions { Format = OfficeImageExportFormat.Png });
+            string svg = System.Text.Encoding.UTF8.GetString(range.ToImage(new ExcelImageExportOptions { Format = OfficeIMO.Drawing.OfficeImageExportFormat.Svg }).Bytes);
 
             Assert.Single(snapshot.Charts);
             Assert.DoesNotContain(png.Diagnostics, diagnostic => diagnostic.Code.StartsWith("excel-chart-", StringComparison.Ordinal));
@@ -2994,11 +2979,11 @@ namespace OfficeIMO.Tests {
             chart.DataLabelTextStyle(italic: true, fontFamily: "Aptos Data");
 
             ExcelRange range = sheet.Range("A1:H9");
-            var options = new ExcelImageExportOptions { ShowGridlines = false, Scale = 2D };
+            var options = new ExcelImageExportOptions { Gridlines = null, Scale = 2D };
             ExcelRangeVisualInfo snapshot = range.CreateVisualSnapshot(options);
             ExcelVisualChart visualChart = Assert.Single(snapshot.Charts);
-            OfficeImageExportResult png = range.ToImage(OfficeImageExportFormat.Png, options);
-            string svg = System.Text.Encoding.UTF8.GetString(range.ToImage(OfficeIMO.Drawing.OfficeImageExportFormat.Svg, options).Bytes);
+            OfficeImageExportResult png = range.ToImage(options.WithFormat(OfficeImageExportFormat.Png));
+            string svg = System.Text.Encoding.UTF8.GetString(range.ToImage(options.WithFormat(OfficeIMO.Drawing.OfficeImageExportFormat.Svg)).Bytes);
 
             Assert.NotNull(visualChart.Snapshot.Style);
             Assert.Equal(OfficeColor.FromRgb(242, 242, 242), visualChart.Snapshot.Style!.BackgroundColor);
@@ -3071,11 +3056,11 @@ namespace OfficeIMO.Tests {
             SetFirstChartPlotAreaDash(document, A.PresetLineDashValues.Dot);
 
             ExcelRange range = sheet.Range("A1:H9");
-            var options = new ExcelImageExportOptions { ShowGridlines = false, Scale = 2D };
+            var options = new ExcelImageExportOptions { Gridlines = null, Scale = 2D };
             ExcelRangeVisualInfo snapshot = range.CreateVisualSnapshot(options);
             ExcelVisualChart visualChart = Assert.Single(snapshot.Charts);
-            OfficeImageExportResult png = range.ToImage(OfficeImageExportFormat.Png, options);
-            string svg = System.Text.Encoding.UTF8.GetString(range.ToImage(OfficeIMO.Drawing.OfficeImageExportFormat.Svg, options).Bytes);
+            OfficeImageExportResult png = range.ToImage(options.WithFormat(OfficeImageExportFormat.Png));
+            string svg = System.Text.Encoding.UTF8.GetString(range.ToImage(options.WithFormat(OfficeIMO.Drawing.OfficeImageExportFormat.Svg)).Bytes);
 
             Assert.NotNull(visualChart.Snapshot.Style);
             Assert.Equal(3D, visualChart.Snapshot.Style!.ChartBorderWidth);
@@ -3121,11 +3106,11 @@ namespace OfficeIMO.Tests {
             chart.TitleTextStyle(color: OfficeColor.Parse("BE123C"));
 
             ExcelRange range = sheet.Range("A1:H9");
-            var options = new ExcelImageExportOptions { ShowGridlines = false, Scale = 3D };
+            var options = new ExcelImageExportOptions { Gridlines = null, Scale = 3D };
             ExcelRangeVisualInfo snapshot = range.CreateVisualSnapshot(options);
             ExcelVisualChart visualChart = Assert.Single(snapshot.Charts);
-            OfficeImageExportResult png = range.ToImage(OfficeImageExportFormat.Png, options);
-            string svg = System.Text.Encoding.UTF8.GetString(range.ToImage(OfficeIMO.Drawing.OfficeImageExportFormat.Svg, options).Bytes);
+            OfficeImageExportResult png = range.ToImage(options.WithFormat(OfficeImageExportFormat.Png));
+            string svg = System.Text.Encoding.UTF8.GetString(range.ToImage(options.WithFormat(OfficeIMO.Drawing.OfficeImageExportFormat.Svg)).Bytes);
 
             Assert.NotNull(visualChart.Snapshot.Style);
             Assert.Equal(OfficeColor.FromRgb(190, 18, 60), visualChart.Snapshot.Style!.TitleColor);
@@ -3163,11 +3148,11 @@ namespace OfficeIMO.Tests {
             chart.TitleTextStyle(fontSize: OfficeLength.Points(16D), bold: false, italic: true, color: OfficeColor.Parse("BE123C"), fontFamily: "Aptos Display");
 
             ExcelRange range = sheet.Range("A1:H9");
-            var options = new ExcelImageExportOptions { ShowGridlines = false, Scale = 2D };
+            var options = new ExcelImageExportOptions { Gridlines = null, Scale = 2D };
             ExcelRangeVisualInfo snapshot = range.CreateVisualSnapshot(options);
             ExcelVisualChart visualChart = Assert.Single(snapshot.Charts);
-            OfficeImageExportResult png = range.ToImage(OfficeImageExportFormat.Png, options);
-            string svg = System.Text.Encoding.UTF8.GetString(range.ToImage(OfficeIMO.Drawing.OfficeImageExportFormat.Svg, options).Bytes);
+            OfficeImageExportResult png = range.ToImage(options.WithFormat(OfficeImageExportFormat.Png));
+            string svg = System.Text.Encoding.UTF8.GetString(range.ToImage(options.WithFormat(OfficeIMO.Drawing.OfficeImageExportFormat.Svg)).Bytes);
 
             Assert.NotNull(visualChart.Snapshot.Style);
             Assert.Equal(OfficeColor.FromRgb(190, 18, 60), visualChart.Snapshot.Style!.TitleColor);
@@ -3198,7 +3183,7 @@ namespace OfficeIMO.Tests {
             chart.TitleTextStyle(color: OfficeColor.Parse("BE123C"));
             AddFirstChartTitleTextEffect(document);
 
-            OfficeImageExportResult png = sheet.Range("A1:H9").ToImage(OfficeImageExportFormat.Png, new ExcelImageExportOptions { ShowGridlines = false, Scale = 2D });
+            OfficeImageExportResult png = sheet.Range("A1:H9").ToImage(new ExcelImageExportOptions { Format = OfficeImageExportFormat.Png, Gridlines = null, Scale = 2D });
 
             OfficeImageExportDiagnostic diagnostic = Assert.Single(png.Diagnostics, item => item.Code == ExcelImageExportDiagnosticCodes.ChartTextStyleApproximation);
             Assert.Equal(OfficeImageExportDiagnosticSeverity.Warning, diagnostic.Severity);
@@ -3228,11 +3213,11 @@ namespace OfficeIMO.Tests {
             chart.SetSeriesFillColor(1, OfficeColor.Parse("F97316"));
 
             ExcelRange range = sheet.Range("A1:I9");
-            var options = new ExcelImageExportOptions { ShowGridlines = false, Scale = 2D };
+            var options = new ExcelImageExportOptions { Gridlines = null, Scale = 2D };
             ExcelRangeVisualInfo snapshot = range.CreateVisualSnapshot(options);
             ExcelVisualChart visualChart = Assert.Single(snapshot.Charts);
-            OfficeImageExportResult png = range.ToImage(OfficeImageExportFormat.Png, options);
-            string svg = System.Text.Encoding.UTF8.GetString(range.ToImage(OfficeIMO.Drawing.OfficeImageExportFormat.Svg, options).Bytes);
+            OfficeImageExportResult png = range.ToImage(options.WithFormat(OfficeImageExportFormat.Png));
+            string svg = System.Text.Encoding.UTF8.GetString(range.ToImage(options.WithFormat(OfficeIMO.Drawing.OfficeImageExportFormat.Svg)).Bytes);
 
             Assert.Equal("22C55E", visualChart.Snapshot.Data.Series[0].SeriesColorArgb);
             Assert.Equal("F97316", visualChart.Snapshot.Data.Series[1].SeriesColorArgb);
@@ -3282,11 +3267,11 @@ namespace OfficeIMO.Tests {
             chart.SetSeriesPointFillColor(0, 1, OfficeColor.Parse("A855F7"));
 
             ExcelRange range = sheet.Range("A1:H9");
-            var options = new ExcelImageExportOptions { ShowGridlines = false, Scale = 2D };
+            var options = new ExcelImageExportOptions { Gridlines = null, Scale = 2D };
             ExcelRangeVisualInfo snapshot = range.CreateVisualSnapshot(options);
             ExcelVisualChart visualChart = Assert.Single(snapshot.Charts);
-            OfficeImageExportResult png = range.ToImage(OfficeImageExportFormat.Png, options);
-            string svg = System.Text.Encoding.UTF8.GetString(range.ToImage(OfficeIMO.Drawing.OfficeImageExportFormat.Svg, options).Bytes);
+            OfficeImageExportResult png = range.ToImage(options.WithFormat(OfficeImageExportFormat.Png));
+            string svg = System.Text.Encoding.UTF8.GetString(range.ToImage(options.WithFormat(OfficeIMO.Drawing.OfficeImageExportFormat.Svg)).Bytes);
 
             Assert.NotNull(visualChart.Snapshot.Data.Series[0].PointColorArgb);
             Assert.Equal("A855F7", visualChart.Snapshot.Data.Series[0].PointColorArgb![1]);
@@ -3325,11 +3310,11 @@ namespace OfficeIMO.Tests {
             chart.SetSeriesMarker(0, OfficeChartMarkerShape.Circle, fillColor: OfficeColor.Parse("F97316"));
 
             ExcelRange range = sheet.Range("A1:H9");
-            var options = new ExcelImageExportOptions { ShowGridlines = false, Scale = 3D };
+            var options = new ExcelImageExportOptions { Gridlines = null, Scale = 3D };
             ExcelRangeVisualInfo snapshot = range.CreateVisualSnapshot(options);
             ExcelVisualChart visualChart = Assert.Single(snapshot.Charts);
-            OfficeImageExportResult png = range.ToImage(OfficeImageExportFormat.Png, options);
-            string svg = System.Text.Encoding.UTF8.GetString(range.ToImage(OfficeIMO.Drawing.OfficeImageExportFormat.Svg, options).Bytes);
+            OfficeImageExportResult png = range.ToImage(options.WithFormat(OfficeImageExportFormat.Png));
+            string svg = System.Text.Encoding.UTF8.GetString(range.ToImage(options.WithFormat(OfficeIMO.Drawing.OfficeImageExportFormat.Svg)).Bytes);
 
             Assert.True(visualChart.Snapshot.Data.Series[0].ShowMarkers);
             Assert.NotNull(visualChart.Snapshot.Data.Series[0].PointColorArgb);
@@ -3368,7 +3353,7 @@ namespace OfficeIMO.Tests {
             chart.SetSeriesLineColor(0, OfficeColor.Parse("2563EB"));
             EditFirstChartPart(document, chartPart => chartPart.ChartSpace.Descendants<C.LineChartSeries>().First().RemoveAllChildren<C.Marker>());
 
-            ExcelRangeVisualInfo snapshot = sheet.Range("A1:H9").CreateVisualSnapshot(new ExcelImageExportOptions { ShowGridlines = false });
+            ExcelRangeVisualInfo snapshot = sheet.Range("A1:H9").CreateVisualSnapshot(new ExcelImageExportOptions { Gridlines = null });
             ExcelVisualChart visualChart = Assert.Single(snapshot.Charts);
 
             // Office draws automatic markers on line series that store none
@@ -3395,7 +3380,7 @@ namespace OfficeIMO.Tests {
             chart.SetSeriesLineColor(0, OfficeColor.Parse("2563EB"));
             SetFirstChartSeriesNoLine(document);
 
-            ExcelRangeVisualInfo snapshot = sheet.Range("A1:H9").CreateVisualSnapshot(new ExcelImageExportOptions { ShowGridlines = false });
+            ExcelRangeVisualInfo snapshot = sheet.Range("A1:H9").CreateVisualSnapshot(new ExcelImageExportOptions { Gridlines = null });
             ExcelVisualChart visualChart = Assert.Single(snapshot.Charts);
 
             Assert.False(visualChart.Snapshot.Data.Series[0].ConnectLine);
@@ -3418,7 +3403,7 @@ namespace OfficeIMO.Tests {
             chart.SetSeriesLineColor(0, OfficeColor.Parse("2563EB"));
             SetFirstChartSeriesIndex(document, 1U);
 
-            ExcelRangeVisualInfo snapshot = sheet.Range("A1:H9").CreateVisualSnapshot(new ExcelImageExportOptions { ShowGridlines = false });
+            ExcelRangeVisualInfo snapshot = sheet.Range("A1:H9").CreateVisualSnapshot(new ExcelImageExportOptions { Gridlines = null });
             ExcelVisualChart visualChart = Assert.Single(snapshot.Charts);
 
             Assert.Equal("2563EB", visualChart.Snapshot.Data.Series[0].SeriesColorArgb);
@@ -3442,7 +3427,7 @@ namespace OfficeIMO.Tests {
             });
             sheet = edited.Sheets[0];
 
-            OfficeImageExportResult png = sheet.Range("A1:B3").ToImage(OfficeImageExportFormat.Png, new ExcelImageExportOptions { ShowGridlines = false });
+            OfficeImageExportResult png = sheet.Range("A1:B3").ToImage(new ExcelImageExportOptions { Format = OfficeImageExportFormat.Png, Gridlines = null });
 
             Assert.Equal(
                 2,
@@ -3468,7 +3453,7 @@ namespace OfficeIMO.Tests {
 
             using (ExcelDocument document = ExcelDocument.Load(filePath)) {
                 ExcelSheet sheet = document.Sheets.Single();
-                ExcelRangeVisualInfo snapshot = sheet.Range("A1:J12").CreateVisualSnapshot(new ExcelImageExportOptions { ShowGridlines = false });
+                ExcelRangeVisualInfo snapshot = sheet.Range("A1:J12").CreateVisualSnapshot(new ExcelImageExportOptions { Gridlines = null });
                 ExcelVisualChart visualChart = Assert.Single(snapshot.Charts);
 
                 Assert.Equal(40D, visualChart.X);
@@ -3496,8 +3481,7 @@ namespace OfficeIMO.Tests {
             using ExcelDocument loaded = ExcelDocument.Load(filePath);
             InvalidOperationException error = Assert.Throws<InvalidOperationException>(() =>
                 loaded.Sheets.Single().ToImage(
-                    OfficeImageExportFormat.Png,
-                    new ExcelImageExportOptions { ShowGridlines = false }));
+                    new ExcelImageExportOptions { Format = OfficeImageExportFormat.Png, Gridlines = null }));
 
             Assert.Contains("100000 rendered cells", error.Message, StringComparison.Ordinal);
         }
@@ -3517,7 +3501,7 @@ namespace OfficeIMO.Tests {
             sheet.Cell(4, 2).Value(8);
             sheet.AddChart(OfficeChartType.Radar, "A1:B4", new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 4, Width = OfficeLength.Pixels(250), Height = OfficeLength.Pixels(165), Title = "Radar" });
 
-            ExcelRangeVisualInfo snapshot = sheet.Range("A1:H9").CreateVisualSnapshot(new ExcelImageExportOptions { ShowGridlines = false });
+            ExcelRangeVisualInfo snapshot = sheet.Range("A1:H9").CreateVisualSnapshot(new ExcelImageExportOptions { Gridlines = null });
             ExcelVisualChart visualChart = Assert.Single(snapshot.Charts);
 
             Assert.NotNull(visualChart.Snapshot.Layout);
@@ -3540,10 +3524,10 @@ namespace OfficeIMO.Tests {
             chart.PlotAreaStyle(fillColor: OfficeColor.Parse("FFFFFF"));
             SetFirstChartAreaNoFill(document);
 
-            var options = new ExcelImageExportOptions { ShowGridlines = false, Scale = 2D };
+            var options = new ExcelImageExportOptions { Gridlines = null, Scale = 2D };
             ExcelRangeVisualInfo snapshot = sheet.Range("A1:H10").CreateVisualSnapshot(options);
             ExcelVisualChart visualChart = Assert.Single(snapshot.Charts);
-            OfficeImageExportResult png = sheet.Range("A1:H10").ToImage(OfficeImageExportFormat.Png, options);
+            OfficeImageExportResult png = sheet.Range("A1:H10").ToImage(options.WithFormat(OfficeImageExportFormat.Png));
 
             Assert.True(OfficePngReader.TryDecode(png.Bytes, out OfficeRasterImage? rendered));
             Assert.NotNull(rendered);
@@ -3573,11 +3557,11 @@ namespace OfficeIMO.Tests {
             chart.SetSeriesMarker(0, OfficeChartMarkerShape.Circle, size: OfficeLength.Points(12), fillColor: OfficeColor.Parse("F97316"));
 
             ExcelRange range = sheet.Range("A1:H9");
-            var options = new ExcelImageExportOptions { ShowGridlines = false, Scale = 2D };
+            var options = new ExcelImageExportOptions { Gridlines = null, Scale = 2D };
             ExcelRangeVisualInfo snapshot = range.CreateVisualSnapshot(options);
             ExcelVisualChart visualChart = Assert.Single(snapshot.Charts);
-            OfficeImageExportResult png = range.ToImage(OfficeImageExportFormat.Png, options);
-            string svg = System.Text.Encoding.UTF8.GetString(range.ToImage(OfficeIMO.Drawing.OfficeImageExportFormat.Svg, options).Bytes);
+            OfficeImageExportResult png = range.ToImage(options.WithFormat(OfficeImageExportFormat.Png));
+            string svg = System.Text.Encoding.UTF8.GetString(range.ToImage(options.WithFormat(OfficeIMO.Drawing.OfficeImageExportFormat.Svg)).Bytes);
 
             Assert.Equal(12, visualChart.Snapshot.Data.Series[0].MarkerSize?.ToPoints());
             Assert.DoesNotContain(png.Diagnostics, diagnostic => diagnostic.Code == ExcelImageExportDiagnosticCodes.ChartSeriesStyleApproximation);
@@ -3615,11 +3599,11 @@ namespace OfficeIMO.Tests {
             chart.SetSeriesMarker(0, OfficeChartMarkerShape.Diamond, size: OfficeLength.Points(12), fillColor: OfficeColor.Parse("F97316"));
 
             ExcelRange range = sheet.Range("A1:H9");
-            var options = new ExcelImageExportOptions { ShowGridlines = false, Scale = 2D };
+            var options = new ExcelImageExportOptions { Gridlines = null, Scale = 2D };
             ExcelRangeVisualInfo snapshot = range.CreateVisualSnapshot(options);
             ExcelVisualChart visualChart = Assert.Single(snapshot.Charts);
-            OfficeImageExportResult png = range.ToImage(OfficeImageExportFormat.Png, options);
-            string svg = System.Text.Encoding.UTF8.GetString(range.ToImage(OfficeIMO.Drawing.OfficeImageExportFormat.Svg, options).Bytes);
+            OfficeImageExportResult png = range.ToImage(options.WithFormat(OfficeImageExportFormat.Png));
+            string svg = System.Text.Encoding.UTF8.GetString(range.ToImage(options.WithFormat(OfficeIMO.Drawing.OfficeImageExportFormat.Svg)).Bytes);
 
             Assert.Equal(OfficeChartMarkerShape.Diamond, visualChart.Snapshot.Data.Series[0].MarkerShape);
             Assert.DoesNotContain(png.Diagnostics, diagnostic => diagnostic.Code == ExcelImageExportDiagnosticCodes.ChartSeriesStyleApproximation);
@@ -3658,11 +3642,11 @@ namespace OfficeIMO.Tests {
             chart.SetSeriesMarker(0, OfficeChartMarkerShape.X, size: OfficeLength.Points(14), lineColor: OfficeColor.Parse("7C3AED"), lineWidth: OfficeLength.Points(2D));
 
             ExcelRange range = sheet.Range("A1:H9");
-            var options = new ExcelImageExportOptions { ShowGridlines = false, Scale = 2D };
+            var options = new ExcelImageExportOptions { Gridlines = null, Scale = 2D };
             ExcelRangeVisualInfo snapshot = range.CreateVisualSnapshot(options);
             ExcelVisualChart visualChart = Assert.Single(snapshot.Charts);
-            OfficeImageExportResult png = range.ToImage(OfficeImageExportFormat.Png, options);
-            string svg = System.Text.Encoding.UTF8.GetString(range.ToImage(OfficeIMO.Drawing.OfficeImageExportFormat.Svg, options).Bytes);
+            OfficeImageExportResult png = range.ToImage(options.WithFormat(OfficeImageExportFormat.Png));
+            string svg = System.Text.Encoding.UTF8.GetString(range.ToImage(options.WithFormat(OfficeIMO.Drawing.OfficeImageExportFormat.Svg)).Bytes);
 
             Assert.Equal(OfficeChartMarkerShape.X, visualChart.Snapshot.Data.Series[0].MarkerShape);
             Assert.Equal("7C3AED", visualChart.Snapshot.Data.Series[0].MarkerOutlineColorArgb);
@@ -3715,11 +3699,11 @@ namespace OfficeIMO.Tests {
             chart.SetSeriesMarker(2, OfficeChartMarkerShape.Star, size: OfficeLength.Points(14), fillColor: OfficeColor.Parse("F59E0B"));
 
             ExcelRange range = sheet.Range("A1:K10");
-            var options = new ExcelImageExportOptions { ShowGridlines = false, Scale = 2D };
+            var options = new ExcelImageExportOptions { Gridlines = null, Scale = 2D };
             ExcelRangeVisualInfo snapshot = range.CreateVisualSnapshot(options);
             ExcelVisualChart visualChart = Assert.Single(snapshot.Charts);
-            OfficeImageExportResult png = range.ToImage(OfficeImageExportFormat.Png, options);
-            string svg = System.Text.Encoding.UTF8.GetString(range.ToImage(OfficeIMO.Drawing.OfficeImageExportFormat.Svg, options).Bytes);
+            OfficeImageExportResult png = range.ToImage(options.WithFormat(OfficeImageExportFormat.Png));
+            string svg = System.Text.Encoding.UTF8.GetString(range.ToImage(options.WithFormat(OfficeIMO.Drawing.OfficeImageExportFormat.Svg)).Bytes);
 
             Assert.Equal(OfficeChartMarkerShape.Dash, visualChart.Snapshot.Data.Series[0].MarkerShape);
             Assert.Equal(OfficeChartMarkerShape.Dot, visualChart.Snapshot.Data.Series[1].MarkerShape);
@@ -3787,11 +3771,11 @@ namespace OfficeIMO.Tests {
             chart.SetSeriesMarker(0, OfficeChartMarkerShape.Circle, size: OfficeLength.Points(16), fillColor: OfficeColor.Parse("F97316"), lineColor: OfficeColor.Parse("7C2D12"), lineWidth: OfficeLength.Points(3D));
 
             ExcelRange range = sheet.Range("A1:H9");
-            var options = new ExcelImageExportOptions { ShowGridlines = false, Scale = 2D };
+            var options = new ExcelImageExportOptions { Gridlines = null, Scale = 2D };
             ExcelRangeVisualInfo snapshot = range.CreateVisualSnapshot(options);
             ExcelVisualChart visualChart = Assert.Single(snapshot.Charts);
-            OfficeImageExportResult png = range.ToImage(OfficeImageExportFormat.Png, options);
-            string svg = System.Text.Encoding.UTF8.GetString(range.ToImage(OfficeIMO.Drawing.OfficeImageExportFormat.Svg, options).Bytes);
+            OfficeImageExportResult png = range.ToImage(options.WithFormat(OfficeImageExportFormat.Png));
+            string svg = System.Text.Encoding.UTF8.GetString(range.ToImage(options.WithFormat(OfficeIMO.Drawing.OfficeImageExportFormat.Svg)).Bytes);
 
             Assert.Equal("7C2D12", visualChart.Snapshot.Data.Series[0].MarkerOutlineColorArgb);
             Assert.Equal(3D, visualChart.Snapshot.Data.Series[0].MarkerOutlineWidth?.ToPoints());
@@ -3830,11 +3814,11 @@ namespace OfficeIMO.Tests {
             chart.SetSeriesLineColor(0, OfficeColor.Parse("2563EB"), width: OfficeLength.Points(4D));
 
             ExcelRange range = sheet.Range("A1:H9");
-            var options = new ExcelImageExportOptions { ShowGridlines = false, Scale = 2D };
+            var options = new ExcelImageExportOptions { Gridlines = null, Scale = 2D };
             ExcelRangeVisualInfo snapshot = range.CreateVisualSnapshot(options);
             ExcelVisualChart visualChart = Assert.Single(snapshot.Charts);
-            OfficeImageExportResult png = range.ToImage(OfficeImageExportFormat.Png, options);
-            string svg = System.Text.Encoding.UTF8.GetString(range.ToImage(OfficeIMO.Drawing.OfficeImageExportFormat.Svg, options).Bytes);
+            OfficeImageExportResult png = range.ToImage(options.WithFormat(OfficeImageExportFormat.Png));
+            string svg = System.Text.Encoding.UTF8.GetString(range.ToImage(options.WithFormat(OfficeIMO.Drawing.OfficeImageExportFormat.Svg)).Bytes);
 
             Assert.Equal("2563EB", visualChart.Snapshot.Data.Series[0].SeriesColorArgb);
             Assert.Equal(4D, visualChart.Snapshot.Data.Series[0].SeriesLineWidth?.ToPoints());
@@ -3874,11 +3858,11 @@ namespace OfficeIMO.Tests {
             SetFirstChartSeriesDash(document, A.PresetLineDashValues.Dash);
 
             ExcelRange range = sheet.Range("A1:H9");
-            var options = new ExcelImageExportOptions { ShowGridlines = false, Scale = 2D };
+            var options = new ExcelImageExportOptions { Gridlines = null, Scale = 2D };
             ExcelRangeVisualInfo snapshot = range.CreateVisualSnapshot(options);
             ExcelVisualChart visualChart = Assert.Single(snapshot.Charts);
-            OfficeImageExportResult png = range.ToImage(OfficeImageExportFormat.Png, options);
-            string svg = System.Text.Encoding.UTF8.GetString(range.ToImage(OfficeIMO.Drawing.OfficeImageExportFormat.Svg, options).Bytes);
+            OfficeImageExportResult png = range.ToImage(options.WithFormat(OfficeImageExportFormat.Png));
+            string svg = System.Text.Encoding.UTF8.GetString(range.ToImage(options.WithFormat(OfficeIMO.Drawing.OfficeImageExportFormat.Svg)).Bytes);
 
             Assert.Equal("2563EB", visualChart.Snapshot.Data.Series[0].SeriesColorArgb);
             Assert.Equal(4D, visualChart.Snapshot.Data.Series[0].SeriesLineWidth?.ToPoints());
@@ -3920,11 +3904,11 @@ namespace OfficeIMO.Tests {
             chart.ValueAxisGridlines(showMajor: true, showMinor: false, lineColor: OfficeColor.Parse("A855F7"));
 
             ExcelRange range = sheet.Range("A1:H9");
-            var options = new ExcelImageExportOptions { ShowGridlines = false, Scale = 2D };
+            var options = new ExcelImageExportOptions { Gridlines = null, Scale = 2D };
             ExcelRangeVisualInfo snapshot = range.CreateVisualSnapshot(options);
             ExcelVisualChart visualChart = Assert.Single(snapshot.Charts);
-            OfficeImageExportResult png = range.ToImage(OfficeImageExportFormat.Png, options);
-            string svg = System.Text.Encoding.UTF8.GetString(range.ToImage(OfficeIMO.Drawing.OfficeImageExportFormat.Svg, options).Bytes);
+            OfficeImageExportResult png = range.ToImage(options.WithFormat(OfficeImageExportFormat.Png));
+            string svg = System.Text.Encoding.UTF8.GetString(range.ToImage(options.WithFormat(OfficeIMO.Drawing.OfficeImageExportFormat.Svg)).Bytes);
 
             Assert.NotNull(visualChart.Snapshot.Style);
             Assert.True(visualChart.Snapshot.Style!.ShowGridLines);
@@ -3995,11 +3979,11 @@ namespace OfficeIMO.Tests {
             chart.ValueAxisGridlines(showMajor: false, showMinor: true, lineColor: OfficeColor.Parse("14B8A6"), lineWidth: OfficeLength.Points(1.5D));
 
             ExcelRange range = sheet.Range("A1:H9");
-            var options = new ExcelImageExportOptions { ShowGridlines = false, Scale = 2D };
+            var options = new ExcelImageExportOptions { Gridlines = null, Scale = 2D };
             ExcelRangeVisualInfo snapshot = range.CreateVisualSnapshot(options);
             ExcelVisualChart visualChart = Assert.Single(snapshot.Charts);
-            OfficeImageExportResult png = range.ToImage(OfficeImageExportFormat.Png, options);
-            string svg = System.Text.Encoding.UTF8.GetString(range.ToImage(OfficeIMO.Drawing.OfficeImageExportFormat.Svg, options).Bytes);
+            OfficeImageExportResult png = range.ToImage(options.WithFormat(OfficeImageExportFormat.Png));
+            string svg = System.Text.Encoding.UTF8.GetString(range.ToImage(options.WithFormat(OfficeIMO.Drawing.OfficeImageExportFormat.Svg)).Bytes);
 
             Assert.NotNull(visualChart.Snapshot.Style);
             Assert.Equal(false, visualChart.Snapshot.Style!.ShowValueGridLines);
@@ -4041,11 +4025,11 @@ namespace OfficeIMO.Tests {
             chart.ValueAxisGridlines(showMajor: true, showMinor: false, lineColor: OfficeColor.Parse("A855F7"), lineWidth: OfficeLength.Points(2D));
 
             ExcelRange range = sheet.Range("A1:H9");
-            var options = new ExcelImageExportOptions { ShowGridlines = false, Scale = 2D };
+            var options = new ExcelImageExportOptions { Gridlines = null, Scale = 2D };
             ExcelRangeVisualInfo snapshot = range.CreateVisualSnapshot(options);
             ExcelVisualChart visualChart = Assert.Single(snapshot.Charts);
-            OfficeImageExportResult png = range.ToImage(OfficeImageExportFormat.Png, options);
-            string svg = System.Text.Encoding.UTF8.GetString(range.ToImage(OfficeIMO.Drawing.OfficeImageExportFormat.Svg, options).Bytes);
+            OfficeImageExportResult png = range.ToImage(options.WithFormat(OfficeImageExportFormat.Png));
+            string svg = System.Text.Encoding.UTF8.GetString(range.ToImage(options.WithFormat(OfficeIMO.Drawing.OfficeImageExportFormat.Svg)).Bytes);
 
             Assert.NotNull(visualChart.Snapshot.Style);
             Assert.Equal(true, visualChart.Snapshot.Style!.ShowValueGridLines);
@@ -4087,11 +4071,11 @@ namespace OfficeIMO.Tests {
             SetFirstChartValueGridlineDash(document, A.PresetLineDashValues.Dash);
 
             ExcelRange range = sheet.Range("A1:H9");
-            var options = new ExcelImageExportOptions { ShowGridlines = false, Scale = 2D };
+            var options = new ExcelImageExportOptions { Gridlines = null, Scale = 2D };
             ExcelRangeVisualInfo snapshot = range.CreateVisualSnapshot(options);
             ExcelVisualChart visualChart = Assert.Single(snapshot.Charts);
-            OfficeImageExportResult png = range.ToImage(OfficeImageExportFormat.Png, options);
-            string svg = System.Text.Encoding.UTF8.GetString(range.ToImage(OfficeIMO.Drawing.OfficeImageExportFormat.Svg, options).Bytes);
+            OfficeImageExportResult png = range.ToImage(options.WithFormat(OfficeImageExportFormat.Png));
+            string svg = System.Text.Encoding.UTF8.GetString(range.ToImage(options.WithFormat(OfficeIMO.Drawing.OfficeImageExportFormat.Svg)).Bytes);
 
             Assert.NotNull(visualChart.Snapshot.Style);
             Assert.Equal(true, visualChart.Snapshot.Style!.ShowValueGridLines);
@@ -4133,10 +4117,10 @@ namespace OfficeIMO.Tests {
             chart.ValueAxisGridlines(showMajor: false);
 
             ExcelRange range = sheet.Range("A1:H9");
-            var options = new ExcelImageExportOptions { ShowGridlines = false, Scale = 2D };
+            var options = new ExcelImageExportOptions { Gridlines = null, Scale = 2D };
             ExcelVisualChart visualChart = Assert.Single(range.CreateVisualSnapshot(options).Charts);
-            string svg = System.Text.Encoding.UTF8.GetString(range.ToImage(OfficeIMO.Drawing.OfficeImageExportFormat.Svg, options).Bytes);
-            OfficeImageExportResult png = range.ToImage(OfficeImageExportFormat.Png, options);
+            string svg = System.Text.Encoding.UTF8.GetString(range.ToImage(options.WithFormat(OfficeIMO.Drawing.OfficeImageExportFormat.Svg)).Bytes);
+            OfficeImageExportResult png = range.ToImage(options.WithFormat(OfficeImageExportFormat.Png));
 
             Assert.NotNull(visualChart.Snapshot.Style);
             Assert.False(visualChart.Snapshot.Style!.ShowGridLines);
@@ -4162,11 +4146,11 @@ namespace OfficeIMO.Tests {
             chart.ValueAxisLine(lineColor: OfficeColor.Parse("2563EB"));
 
             ExcelRange range = sheet.Range("A1:H9");
-            var options = new ExcelImageExportOptions { ShowGridlines = false, Scale = 3D };
+            var options = new ExcelImageExportOptions { Gridlines = null, Scale = 3D };
             ExcelRangeVisualInfo snapshot = range.CreateVisualSnapshot(options);
             ExcelVisualChart visualChart = Assert.Single(snapshot.Charts);
-            OfficeImageExportResult png = range.ToImage(OfficeImageExportFormat.Png, options);
-            string svg = System.Text.Encoding.UTF8.GetString(range.ToImage(OfficeIMO.Drawing.OfficeImageExportFormat.Svg, options).Bytes);
+            OfficeImageExportResult png = range.ToImage(options.WithFormat(OfficeImageExportFormat.Png));
+            string svg = System.Text.Encoding.UTF8.GetString(range.ToImage(options.WithFormat(OfficeIMO.Drawing.OfficeImageExportFormat.Svg)).Bytes);
 
             Assert.NotNull(visualChart.Snapshot.Style);
             Assert.Equal(OfficeColor.FromRgb(220, 38, 38), visualChart.Snapshot.Style!.CategoryAxisColor);
@@ -4231,9 +4215,9 @@ namespace OfficeIMO.Tests {
             chart.ValueAxisLine(noLine: true);
 
             ExcelRange range = sheet.Range("A1:H9");
-            var options = new ExcelImageExportOptions { ShowGridlines = false, Scale = 2D };
+            var options = new ExcelImageExportOptions { Gridlines = null, Scale = 2D };
             ExcelVisualChart visualChart = Assert.Single(range.CreateVisualSnapshot(options).Charts);
-            OfficeImageExportResult png = range.ToImage(OfficeImageExportFormat.Png, options);
+            OfficeImageExportResult png = range.ToImage(options.WithFormat(OfficeImageExportFormat.Png));
 
             Assert.NotNull(visualChart.Snapshot.Layout);
             Assert.False(visualChart.Snapshot.Layout!.ShowCategoryAxisLine);
@@ -4258,11 +4242,11 @@ namespace OfficeIMO.Tests {
             chart.ValueAxisLine(lineColor: OfficeColor.Parse("DC2626"), lineWidth: OfficeLength.Points(2D));
 
             ExcelRange range = sheet.Range("A1:H9");
-            var options = new ExcelImageExportOptions { ShowGridlines = false, Scale = 2D };
+            var options = new ExcelImageExportOptions { Gridlines = null, Scale = 2D };
             ExcelRangeVisualInfo snapshot = range.CreateVisualSnapshot(options);
             ExcelVisualChart visualChart = Assert.Single(snapshot.Charts);
-            OfficeImageExportResult png = range.ToImage(OfficeImageExportFormat.Png, options);
-            string svg = System.Text.Encoding.UTF8.GetString(range.ToImage(OfficeIMO.Drawing.OfficeImageExportFormat.Svg, options).Bytes);
+            OfficeImageExportResult png = range.ToImage(options.WithFormat(OfficeImageExportFormat.Png));
+            string svg = System.Text.Encoding.UTF8.GetString(range.ToImage(options.WithFormat(OfficeIMO.Drawing.OfficeImageExportFormat.Svg)).Bytes);
 
             Assert.NotNull(visualChart.Snapshot.Style);
             Assert.Equal(OfficeColor.FromRgb(220, 38, 38), visualChart.Snapshot.Style!.ValueAxisColor);
@@ -4303,11 +4287,11 @@ namespace OfficeIMO.Tests {
             SetFirstChartValueAxisDash(document, A.PresetLineDashValues.Dot);
 
             ExcelRange range = sheet.Range("A1:H9");
-            var options = new ExcelImageExportOptions { ShowGridlines = false, Scale = 2D };
+            var options = new ExcelImageExportOptions { Gridlines = null, Scale = 2D };
             ExcelRangeVisualInfo snapshot = range.CreateVisualSnapshot(options);
             ExcelVisualChart visualChart = Assert.Single(snapshot.Charts);
-            OfficeImageExportResult png = range.ToImage(OfficeImageExportFormat.Png, options);
-            string svg = System.Text.Encoding.UTF8.GetString(range.ToImage(OfficeIMO.Drawing.OfficeImageExportFormat.Svg, options).Bytes);
+            OfficeImageExportResult png = range.ToImage(options.WithFormat(OfficeImageExportFormat.Png));
+            string svg = System.Text.Encoding.UTF8.GetString(range.ToImage(options.WithFormat(OfficeIMO.Drawing.OfficeImageExportFormat.Svg)).Bytes);
 
             Assert.NotNull(visualChart.Snapshot.Style);
             Assert.Equal(OfficeColor.FromRgb(220, 38, 38), visualChart.Snapshot.Style!.ValueAxisColor);
@@ -4347,7 +4331,7 @@ namespace OfficeIMO.Tests {
             ExcelChart chart = sheet.AddChart(OfficeChartType.Line, "A1:B4", new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 4, Width = OfficeLength.Pixels(360), Height = OfficeLength.Pixels(220), Title = "Trendline" });
             chart.SetSeriesTrendline(0, OfficeChartTrendlineType.Linear, displayEquation: true, displayRSquared: true, lineColor: OfficeColor.Parse("FF0000"), lineWidth: OfficeLength.Points(1));
 
-            OfficeImageExportResult svg = sheet.Range("A1:J14").ToImage(OfficeImageExportFormat.Svg, new ExcelImageExportOptions { ShowGridlines = false });
+            OfficeImageExportResult svg = sheet.Range("A1:J14").ToImage(new ExcelImageExportOptions { Format = OfficeImageExportFormat.Svg, Gridlines = null });
             string markup = System.Text.Encoding.UTF8.GetString(svg.Bytes);
 
             // Least squares over (1,120), (2,180), (3,160): y = 20x + 113.3, R² = 0.4286.
@@ -4375,7 +4359,7 @@ namespace OfficeIMO.Tests {
             ExcelSheet second = document.AddSheet("Second");
             second.Cell(1, 1).Value("Two");
 
-            IReadOnlyList<OfficeImageExportResult> results = document.ToImages(OfficeImageExportFormat.Png);
+            IReadOnlyList<OfficeImageExportResult> results = document.ToImages(new ExcelImageExportOptions { Format = OfficeImageExportFormat.Png });
             OfficeIMO.OfficeConversionReport saved = document.SaveAsImages(folder);
 
             Assert.Equal(2, results.Count);
@@ -4398,7 +4382,7 @@ namespace OfficeIMO.Tests {
 
             OfficeIMO.OfficeConversionReport result = document.SaveAsImages(folder,
                 new ExcelImageExportOptions {
-                    Fonts = OfficeIMO.TestAssets.PortableVisualFontAssets.CreateSpreadsheetFonts(), SheetNames = new[] { "Second" }, ShowGridlines = false, Format = OfficeImageExportFormat.Svg
+                    Fonts = OfficeIMO.TestAssets.PortableVisualFontAssets.CreateSpreadsheetFonts(), PageSelector = OfficePageSelector.Parse("Second"), Gridlines = null, Format = OfficeImageExportFormat.Svg
                 });
 
             Assert.Equal(1, result.ItemsWritten);
@@ -4421,9 +4405,9 @@ namespace OfficeIMO.Tests {
             ExcelSheet second = document.AddSheet("Second");
             second.Cell(1, 1).Value("Two");
 
-            var options = new ExcelImageExportOptions { SheetNames = new[] { "Second", "Missing" } };
-            ArgumentException exportException = Assert.Throws<ArgumentException>(() => document.ToImages(OfficeImageExportFormat.Png, options));
-            ArgumentException saveException = Assert.Throws<ArgumentException>(() => document.SaveAsImages(folder, new ExcelImageExportOptions { SheetNames = new[] { "Missing" } }));
+            var options = new ExcelImageExportOptions { PageSelector = OfficePageSelector.Parse("Second,Missing") };
+            ArgumentException exportException = Assert.Throws<ArgumentException>(() => document.ToImages(options.WithFormat(OfficeImageExportFormat.Png)));
+            ArgumentException saveException = Assert.Throws<ArgumentException>(() => document.SaveAsImages(folder, new ExcelImageExportOptions { PageSelector = OfficePageSelector.Parse("Missing") }));
 
             Assert.Contains("Missing", exportException.Message, StringComparison.Ordinal);
             Assert.Contains("Missing", saveException.Message, StringComparison.Ordinal);
@@ -4448,7 +4432,7 @@ namespace OfficeIMO.Tests {
 
             ExcelRange range = sheet.Range("A1:C1");
             ExcelRangeVisualInfo snapshot = range.CreateVisualSnapshot();
-            OfficeImageExportResult png = range.ToImage(OfficeImageExportFormat.Png, new ExcelImageExportOptions { ShowGridlines = false });
+            OfficeImageExportResult png = range.ToImage(new ExcelImageExportOptions { Format = OfficeImageExportFormat.Png, Gridlines = null });
 
             Assert.True(OfficePngReader.TryDecode(png.Bytes, out OfficeRasterImage? rendered));
             Assert.NotNull(rendered);
@@ -4476,7 +4460,7 @@ namespace OfficeIMO.Tests {
 
             ExcelRange range = sheet.Range("A1:C1");
             ExcelRangeVisualInfo snapshot = range.CreateVisualSnapshot();
-            OfficeImageExportResult png = range.ToImage(OfficeImageExportFormat.Png, new ExcelImageExportOptions { ShowGridlines = false });
+            OfficeImageExportResult png = range.ToImage(new ExcelImageExportOptions { Format = OfficeImageExportFormat.Png, Gridlines = null });
 
             Assert.True(OfficePngReader.TryDecode(png.Bytes, out OfficeRasterImage? rendered));
             Assert.NotNull(rendered);
@@ -4499,8 +4483,8 @@ namespace OfficeIMO.Tests {
 
             ExcelRange range = sheet.Range("A1:A1");
             ExcelRangeVisualInfo snapshot = range.CreateVisualSnapshot();
-            OfficeImageExportResult png = range.ToImage(OfficeImageExportFormat.Png, new ExcelImageExportOptions { ShowGridlines = false });
-            string svg = System.Text.Encoding.UTF8.GetString(range.ToImage(OfficeIMO.Drawing.OfficeImageExportFormat.Svg, new ExcelImageExportOptions { ShowGridlines = false }).Bytes);
+            OfficeImageExportResult png = range.ToImage(new ExcelImageExportOptions { Format = OfficeImageExportFormat.Png, Gridlines = null });
+            string svg = System.Text.Encoding.UTF8.GetString(range.ToImage(new ExcelImageExportOptions { Format = OfficeIMO.Drawing.OfficeImageExportFormat.Svg, Gridlines = null }).Bytes);
 
             Assert.True(OfficePngReader.TryDecode(png.Bytes, out OfficeRasterImage? rendered));
             Assert.NotNull(rendered);
@@ -4519,7 +4503,7 @@ namespace OfficeIMO.Tests {
             sheet.Cell(1, 1).Value("This text is intentionally much too long for the rendered cell");
             sheet.ColumnWidth(1, ExcelColumnWidth.Characters(6));
 
-            OfficeImageExportResult png = sheet.Range("A1:A1").ToImage(OfficeImageExportFormat.Png, new ExcelImageExportOptions { ShowGridlines = false });
+            OfficeImageExportResult png = sheet.Range("A1:A1").ToImage(new ExcelImageExportOptions { Format = OfficeImageExportFormat.Png, Gridlines = null });
 
             OfficeImageExportDiagnostic diagnostic = Assert.Single(png.Diagnostics, item => item.Code == ExcelImageExportDiagnosticCodes.CellTextClipped);
             Assert.Equal(OfficeImageExportDiagnosticSeverity.Warning, diagnostic.Severity);
@@ -4541,8 +4525,8 @@ namespace OfficeIMO.Tests {
 
             ExcelRange range = sheet.Range("A1:A2");
             ExcelRangeVisualInfo snapshot = range.CreateVisualSnapshot();
-            OfficeImageExportResult png = range.ToImage(OfficeImageExportFormat.Png, new ExcelImageExportOptions { ShowGridlines = false });
-            string svg = System.Text.Encoding.UTF8.GetString(range.ToImage(OfficeIMO.Drawing.OfficeImageExportFormat.Svg, new ExcelImageExportOptions { ShowGridlines = false }).Bytes);
+            OfficeImageExportResult png = range.ToImage(new ExcelImageExportOptions { Format = OfficeImageExportFormat.Png, Gridlines = null });
+            string svg = System.Text.Encoding.UTF8.GetString(range.ToImage(new ExcelImageExportOptions { Format = OfficeIMO.Drawing.OfficeImageExportFormat.Svg, Gridlines = null }).Bytes);
 
             Assert.Equal(8D, snapshot.Cells[0].Style.FontSize?.ToPoints());
             Assert.Equal(18D, snapshot.Cells[1].Style.FontSize?.ToPoints());
@@ -4568,8 +4552,8 @@ namespace OfficeIMO.Tests {
 
             ExcelRange range = sheet.Range("A1:A1");
             ExcelRangeVisualInfo snapshot = range.CreateVisualSnapshot();
-            OfficeImageExportResult png = range.ToImage(OfficeImageExportFormat.Png, new ExcelImageExportOptions { ShowGridlines = false });
-            string svg = System.Text.Encoding.UTF8.GetString(range.ToImage(OfficeIMO.Drawing.OfficeImageExportFormat.Svg, new ExcelImageExportOptions { ShowGridlines = false }).Bytes);
+            OfficeImageExportResult png = range.ToImage(new ExcelImageExportOptions { Format = OfficeImageExportFormat.Png, Gridlines = null });
+            string svg = System.Text.Encoding.UTF8.GetString(range.ToImage(new ExcelImageExportOptions { Format = OfficeIMO.Drawing.OfficeImageExportFormat.Svg, Gridlines = null }).Bytes);
 
             Assert.True(snapshot.Cells[0].Style.ShrinkToFit);
             Assert.Equal(14D, snapshot.Cells[0].Style.FontSize?.ToPoints());
@@ -4600,8 +4584,8 @@ namespace OfficeIMO.Tests {
 
             ExcelRange range = sheet.Range("A1:A1");
             ExcelRangeVisualInfo snapshot = range.CreateVisualSnapshot();
-            OfficeImageExportResult png = range.ToImage(OfficeImageExportFormat.Png, new ExcelImageExportOptions { ShowGridlines = false });
-            string svg = System.Text.Encoding.UTF8.GetString(range.ToImage(OfficeIMO.Drawing.OfficeImageExportFormat.Svg, new ExcelImageExportOptions { ShowGridlines = false }).Bytes);
+            OfficeImageExportResult png = range.ToImage(new ExcelImageExportOptions { Format = OfficeImageExportFormat.Png, Gridlines = null });
+            string svg = System.Text.Encoding.UTF8.GetString(range.ToImage(new ExcelImageExportOptions { Format = OfficeIMO.Drawing.OfficeImageExportFormat.Svg, Gridlines = null }).Bytes);
 
             Assert.Equal(90, snapshot.Cells[0].Style.TextRotation);
             Assert.Contains("rotate(-90", svg, StringComparison.Ordinal);
@@ -4634,7 +4618,7 @@ namespace OfficeIMO.Tests {
 
             ExcelRange range = sheet.Range("A1:B1");
             ExcelRangeVisualInfo snapshot = range.CreateVisualSnapshot();
-            OfficeImageExportResult png = range.ToImage(OfficeImageExportFormat.Png, new ExcelImageExportOptions { ShowGridlines = false });
+            OfficeImageExportResult png = range.ToImage(new ExcelImageExportOptions { Format = OfficeImageExportFormat.Png, Gridlines = null });
 
             Assert.True(OfficePngReader.TryDecode(png.Bytes, out OfficeRasterImage? rendered));
             Assert.NotNull(rendered);
@@ -4657,8 +4641,8 @@ namespace OfficeIMO.Tests {
 
             ExcelRange range = sheet.Range("A1:A1");
             ExcelRangeVisualInfo snapshot = range.CreateVisualSnapshot();
-            OfficeImageExportResult png = range.ToImage(OfficeImageExportFormat.Png, new ExcelImageExportOptions { ShowGridlines = false });
-            string svg = System.Text.Encoding.UTF8.GetString(range.ToImage(OfficeIMO.Drawing.OfficeImageExportFormat.Svg, new ExcelImageExportOptions { ShowGridlines = false }).Bytes);
+            OfficeImageExportResult png = range.ToImage(new ExcelImageExportOptions { Format = OfficeImageExportFormat.Png, Gridlines = null });
+            string svg = System.Text.Encoding.UTF8.GetString(range.ToImage(new ExcelImageExportOptions { Format = OfficeIMO.Drawing.OfficeImageExportFormat.Svg, Gridlines = null }).Bytes);
 
             Assert.Equal(255, snapshot.Cells[0].Style.TextRotation);
             Assert.DoesNotContain(png.Diagnostics, item => item.Code == ExcelImageExportDiagnosticCodes.CellStackedTextRotationUnsupported);

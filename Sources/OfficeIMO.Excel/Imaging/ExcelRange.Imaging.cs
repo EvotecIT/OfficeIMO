@@ -9,14 +9,11 @@ namespace OfficeIMO.Excel {
         public ExcelRangeVisualInfo CreateVisualSnapshot(ExcelImageExportOptions? options = null) =>
             ExcelRangeVisualSnapshotBuilder.Build(Sheet, SingleArea("Image export"), NormalizeOptions(options));
 
-        /// <summary>
-        /// Exports this range as a supported raster format or SVG.
-        /// </summary>
-        public OfficeImageExportResult ToImage(
+        /// <summary>Renders this range from options the caller's entry point already resolved.</summary>
+        private OfficeImageExportResult RenderImage(
             OfficeImageExportFormat format,
-            ExcelImageExportOptions? options = null,
-            CancellationToken cancellationToken = default) {
-            ExcelImageExportOptions resolved = NormalizeOptions(options);
+            ExcelImageExportOptions resolved,
+            CancellationToken cancellationToken) {
             return OfficeImageExportExecutionScope.Run(
                 resolved,
                 cancellationToken,
@@ -30,11 +27,14 @@ namespace OfficeIMO.Excel {
                 });
         }
 
+        /// <summary>
+        /// Copies and validates the options for a range export, which renders its own cells: a page selector, a scope other than
+        /// the used range and page breaks are rejected.
+        /// </summary>
         private static ExcelImageExportOptions NormalizeOptions(ExcelImageExportOptions? options) {
-            ExcelImageExportOptions resolved = options?.Clone() ?? new ExcelImageExportOptions();
+            ExcelImageExportOptions resolved = (options ?? new ExcelImageExportOptions()).CreateEffectiveImageExportOptions<ExcelImageExportOptions>();
+            resolved.RejectWorksheetScope();
             resolved.ConditionalFormattingDate ??= System.DateTime.Today;
-            resolved.Validate();
-
             return resolved;
         }
 

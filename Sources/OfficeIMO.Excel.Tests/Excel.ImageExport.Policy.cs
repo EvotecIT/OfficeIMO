@@ -52,9 +52,9 @@ namespace OfficeIMO.Tests {
 
             OfficeImageExportPolicyException exception = Assert.Throws<OfficeImageExportPolicyException>(() =>
                 sheet.Range("A1:A1").ToImage(
-                    OfficeImageExportFormat.Svg,
                     new ExcelImageExportOptions {
-                        ShowGridlines = false,
+                        Format = OfficeImageExportFormat.Svg,
+                        Gridlines = null,
                         Policy = new OfficeImageExportPolicy { RequireNoOmissions = true }
                     }));
 
@@ -75,9 +75,9 @@ namespace OfficeIMO.Tests {
 
             OfficeImageExportPolicyException exception = Assert.Throws<OfficeImageExportPolicyException>(() =>
                 sheet.Range("A1:B2").ToImage(
-                    OfficeImageExportFormat.Svg,
                     new ExcelImageExportOptions {
-                        ShowGridlines = false,
+                        Format = OfficeImageExportFormat.Svg,
+                        Gridlines = null,
                         Policy = new OfficeImageExportPolicy { RequireNoOmissions = true }
                     }));
 
@@ -97,13 +97,14 @@ namespace OfficeIMO.Tests {
             sheet.SetComment("A1", "Needs design review", "Reviewer");
 
             OfficeImageExportResult result = sheet.Range("A1:F8").ToImage(
-                OfficeImageExportFormat.Svg,
                 new ExcelImageExportOptions {
-                    ShowGridlines = false,
-                    ShowCommentBodies = true,
+                    Format = OfficeImageExportFormat.Svg,
+                    Gridlines = null,
                     DefaultColumnWidth = OfficeIMO.OfficeLength.Pixels(92D),
                     DefaultRowHeight = OfficeIMO.OfficeLength.Pixels(28D),
                     Policy = new OfficeImageExportPolicy { RequireNoOmissions = true }
+                ,
+                    Content = ExcelImageExportContent.Default | ExcelImageExportContent.CommentBodies
                 });
 
             Assert.Contains(

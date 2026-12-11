@@ -30,7 +30,7 @@ namespace OfficeIMO.Excel {
                     pageNumber,
                     pageCount,
                     headerFooterDateTime,
-                    options.IncludeWorkbookPathInHeaderFooter,
+                    options.Includes(ExcelImageExportContent.HeaderFooterWorkbookPath),
                     out HeaderFooterTextChrome chrome)) {
                 return content;
             }

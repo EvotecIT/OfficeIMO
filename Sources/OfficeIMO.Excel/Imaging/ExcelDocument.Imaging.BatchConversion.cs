@@ -5,22 +5,22 @@ using OfficeIMO.Drawing;
 namespace OfficeIMO.Excel;
 
 public partial class ExcelDocument {
-#pragma warning disable RS0026 // Options select this overload; the explicit-encoding overload requires an enum first.
-    /// <summary>Renders a batch using the encoding and selection in the options.</summary>
+    /// <summary>
+    /// Renders the workbook's worksheets using the encoding in <see cref="OfficeImageExportOptions.Format"/>, one image per
+    /// worksheet area or page. <see cref="OfficeImageExportOptions.PageSelector"/> picks worksheets by position or name.
+    /// </summary>
     public IReadOnlyList<OfficeImageExportResult> ToImages(ExcelImageExportOptions? options = null,
         CancellationToken cancellationToken = default) {
         ExcelImageExportOptions resolved = NormalizeWorkbookOptions(options);
-        return CreateImageExportBatchOperation(resolved, resolved.Format).Export(cancellationToken);
+        return CreateImageExportBatchOperation(resolved).Export(cancellationToken);
     }
 
     /// <summary>Renders a batch asynchronously using the same options and evidence contract.</summary>
     public Task<IReadOnlyList<OfficeImageExportResult>> ToImagesAsync(ExcelImageExportOptions? options = null,
         CancellationToken cancellationToken = default) {
         ExcelImageExportOptions resolved = NormalizeWorkbookOptions(options);
-        return CreateImageExportBatchOperation(resolved, resolved.Format).ExportAsync(cancellationToken);
+        return CreateImageExportBatchOperation(resolved).ExportAsync(cancellationToken);
     }
-
-#pragma warning restore RS0026
 
     /// <summary>Saves the selected worksheet images without retaining their encoded payloads, and returns an aggregate report.</summary>
     public OfficeConversionReport SaveAsImages(string folderPath, ExcelImageExportOptions? options = null,
@@ -28,7 +28,7 @@ public partial class ExcelDocument {
         cancellationToken.ThrowIfCancellationRequested();
         var timer = Stopwatch.StartNew();
         ExcelImageExportOptions resolved = NormalizeWorkbookOptions(options);
-        OfficeImageExportBatchSaveResult saved = CreateImageExportBatchOperation(resolved, resolved.Format).SaveFiles(folderPath, cancellationToken);
+        OfficeImageExportBatchSaveResult saved = CreateImageExportBatchOperation(resolved).SaveFiles(folderPath, cancellationToken);
         return OfficeImageExportEvidence.CreateReport("Excel", resolved.Format, saved.Report.NativeDiagnostics,
             saved.Report.ResultCount, timer.Elapsed, Path.GetFullPath(folderPath));
     }
@@ -39,7 +39,7 @@ public partial class ExcelDocument {
         cancellationToken.ThrowIfCancellationRequested();
         var timer = Stopwatch.StartNew();
         ExcelImageExportOptions resolved = NormalizeWorkbookOptions(options);
-        OfficeImageExportBatchSaveResult saved = await CreateImageExportBatchOperation(resolved, resolved.Format)
+        OfficeImageExportBatchSaveResult saved = await CreateImageExportBatchOperation(resolved)
             .SaveFilesAsync(folderPath, cancellationToken).ConfigureAwait(false);
         return OfficeImageExportEvidence.CreateReport("Excel", resolved.Format, saved.Report.NativeDiagnostics,
             saved.Report.ResultCount, timer.Elapsed, Path.GetFullPath(folderPath));
