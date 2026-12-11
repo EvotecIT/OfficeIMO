@@ -2071,10 +2071,18 @@ namespace OfficeIMO.Tests {
             }
         }
 
-        [Fact]
-        public void CompareStructureRedlineKeepsTheListNumberARemovedParagraphHadFromALocalizedStyle() {
-            // The original's localized "heading 1" numbers its paragraphs; the edited document's "heading 1" doesn't.
-            string sourcePath = Path.Combine(_directoryWithFiles, "compare_redline_localized_style_list_source.docx");
+        [Theory]
+        // The localized "heading 1" numbers its paragraphs at level 2 itself,
+        [InlineData("direct")]
+        // names level 0 while the list links level 2 to it,
+        [InlineData("linkedLevel")]
+        // inherits the number from a style it is based on,
+        [InlineData("inherited")]
+        // or is the base of the removed paragraph's own style, which the edited document lacks.
+        [InlineData("carriedBase")]
+        public void CompareStructureRedlineKeepsTheListNumberARemovedParagraphHadFromALocalizedStyle(string form) {
+            // The edited document's "heading 1" isn't numbered.
+            string sourcePath = Path.Combine(_directoryWithFiles, "compare_redline_localized_style_list_" + form + "_source.docx");
             using (WordDocument document = WordDocument.Create(sourcePath)) {
                 document.AddParagraph("Introduction");
                 document.AddParagraph("Body text");
@@ -2088,40 +2096,68 @@ namespace OfficeIMO.Tests {
                         LevelIndex = level
                     }).ToArray()) { AbstractNumberId = 70 },
                     new NumberingInstance(new AbstractNumId { Val = 70 }) { NumberID = 7 });
+                if (form == "linkedLevel") {
+                    Level linked = numberingPart.Numbering.Elements<AbstractNum>().Single().Elements<Level>().Single(level => level.LevelIndex! == 2);
+                    linked.InsertAfter(new ParagraphStyleIdInLevel { Val = "Ttulo1" }, linked.GetFirstChild<NumberingFormat>());
+                }
                 numberingPart.Numbering.Save();
+                StyleParagraphProperties Numbered(int level) => new(new NumberingProperties(new NumberingLevelReference { Val = level }, new NumberingId { Val = 7 }));
                 Styles styles = package.MainDocumentPart.StyleDefinitionsPart!.Styles!;
-                styles.Append(new Style(new StyleName { Val = "heading 1" },
-                    new StyleParagraphProperties(new NumberingProperties(new NumberingLevelReference { Val = 2 }, new NumberingId { Val = 7 }))) {
-                    Type = StyleValues.Paragraph, StyleId = "Ttulo1"
-                });
+                var heading = new Style(new StyleName { Val = "heading 1" }) { Type = StyleValues.Paragraph, StyleId = "Ttulo1" };
+                if (form == "inherited") {
+                    heading.Append(new BasedOn { Val = "OutlineBase" });
+                    styles.Append(new Style(new StyleName { Val = "Outline Base" }, Numbered(2)) { Type = StyleValues.Paragraph, StyleId = "OutlineBase" });
+                } else {
+                    heading.Append(Numbered(form == "linkedLevel" ? 0 : 2));
+                }
+                styles.Append(heading);
+                styles.Append(new Style(new StyleName { Val = "Scope Heading" }, new BasedOn { Val = "Ttulo1" }) { Type = StyleValues.Paragraph, StyleId = "ScopeHeading" });
                 styles.Save();
-                package.MainDocumentPart.Document!.Body!.Elements<Paragraph>().First().ParagraphProperties = new ParagraphProperties(new ParagraphStyleId { Val = "Ttulo1" });
+                package.MainDocumentPart.Document!.Body!.Elements<Paragraph>().First().ParagraphProperties =
+                    new ParagraphProperties(new ParagraphStyleId { Val = form == "carriedBase" ? "ScopeHeading" : "Ttulo1" });
             }
 
-            string targetPath = Path.Combine(_directoryWithFiles, "compare_redline_localized_style_list_target.docx");
+            string targetPath = Path.Combine(_directoryWithFiles, "compare_redline_localized_style_list_" + form + "_target.docx");
             using (WordDocument document = WordDocument.Create(targetPath)) {
                 document.AddParagraph("Body text");
                 document.Save();
             }
+            string targetHeadingId;
             using (var package = WordprocessingDocument.Open(targetPath, true)) {
                 Styles styles = package.MainDocumentPart!.StyleDefinitionsPart!.Styles!;
-                if (!styles.Elements<Style>().Any(style => string.Equals(style.StyleName?.Val?.Value, "heading 1", StringComparison.OrdinalIgnoreCase))) {
-                    styles.Append(new Style(new StyleName { Val = "heading 1" }) { Type = StyleValues.Paragraph, StyleId = "Heading1" });
+                Style? heading = styles.Elements<Style>().FirstOrDefault(style => string.Equals(style.StyleName?.Val?.Value, "heading 1", StringComparison.OrdinalIgnoreCase));
+                if (heading == null) {
+                    styles.Append(heading = new Style(new StyleName { Val = "heading 1" }) { Type = StyleValues.Paragraph, StyleId = "Heading1" });
                     styles.Save();
                 }
+                Assert.Null(heading.StyleParagraphProperties?.NumberingProperties);
+                targetHeadingId = heading.StyleId!.Value!;
             }
 
-            string outputPath = Path.Combine(_directoryWithFiles, "compare_redline_localized_style_list_output.docx");
+            string outputPath = Path.Combine(_directoryWithFiles, "compare_redline_localized_style_list_" + form + "_output.docx");
             WordDocumentComparer.Compare(sourcePath, targetPath, outputPath, new WordComparisonOptions { RevisionAuthor = "OfficeIMO Tests" });
             AssertValidRedline(outputPath);
 
-            // The paragraph takes the edited document's style and names the carried list itself, at the style's level.
+            // The removed paragraph keeps list 7 at level 2: on itself when its own style is redirected, on its carried
+            // style when that style's base is. The edited document's heading style stays unnumbered.
             using var redline = WordprocessingDocument.Open(outputPath, false);
             Paragraph introduction = redline.MainDocumentPart!.Document!.Body!.Elements<Paragraph>().Single(paragraph => paragraph.InnerText == "Introduction");
-            NumberingProperties numbering = introduction.ParagraphProperties!.NumberingProperties!;
-            Assert.Equal(2, numbering.NumberingLevelReference!.Val!.Value);
+            List<Style> redlineStyles = redline.MainDocumentPart.StyleDefinitionsPart!.Styles!.Elements<Style>().ToList();
+            NumberingProperties? numbering;
+            if (form == "carriedBase") {
+                Assert.Equal("ScopeHeading", introduction.ParagraphProperties!.ParagraphStyleId!.Val!.Value);
+                Style scope = redlineStyles.Single(style => style.StyleId?.Value == "ScopeHeading");
+                Assert.Equal(targetHeadingId, scope.BasedOn!.Val!.Value);
+                numbering = scope.StyleParagraphProperties?.NumberingProperties;
+            } else {
+                Assert.Equal(targetHeadingId, introduction.ParagraphProperties!.ParagraphStyleId!.Val!.Value);
+                numbering = introduction.ParagraphProperties.NumberingProperties;
+            }
+            Assert.NotNull(numbering);
+            Assert.Equal(2, numbering!.NumberingLevelReference!.Val!.Value);
             int numId = numbering.NumberingId!.Val!.Value;
             Assert.Contains(redline.MainDocumentPart.NumberingDefinitionsPart!.Numbering!.Elements<NumberingInstance>(), instance => instance.NumberID!.Value == numId);
+            Assert.Null(redlineStyles.Single(style => style.StyleId?.Value == targetHeadingId).StyleParagraphProperties?.NumberingProperties);
         }
 
         [Fact]

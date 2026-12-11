@@ -1,3 +1,4 @@
+using System.Globalization;
 using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.Word.OpenXml;
 
@@ -162,20 +163,49 @@ namespace OfficeIMO.Word {
             string? SameNamedTargetStyle(string id) =>
                 sourceById.TryGetValue(id, out OfficeXmlNode style) && StyleNameKey(style) is { } key && targetIdByName.TryGetValue(key, out string? targetId) ? targetId : null;
 
-            Dictionary<string, OfficeXmlNode> targetById = targetStyles.Children(W, "style").ToList()
-                .Where(style => style.Attribute(W, "styleId") is { Length: > 0 })
-                .GroupBy(style => style.Attribute(W, "styleId")!, StringComparer.Ordinal)
-                .ToDictionary(group => group.Key, group => group.First(), StringComparer.Ordinal);
-            // A paragraph numbered by its source style keeps that number when the edited document's style of the same name
-            // isn't numbered: the list is carried and named on the paragraph, so rejecting the removal restores it.
-            void KeepStyleNumbering(OfficeXmlNode properties, string sourceId, string targetId) {
-                if (!properties.Is(W, "pPr") || properties.Child(W, "numPr").Exists) return;
-                (string? numId, string? level) = StyleNumbering(sourceById, sourceId);
-                if (numId is null or "0" || StyleNumbering(targetById, targetId).NumId != null || !CarryNumbering(target, numId)) return;
-                OfficeXmlNode numbering = properties.CreateElement(W, "numPr");
-                if (level != null) numbering.Append(properties.CreateElement(W, "ilvl")).SetAttribute(W, "val", level);
-                numbering.Append(properties.CreateElement(W, "numId")).SetAttribute(W, "val", numId);
-                properties.InsertOrdered(numbering, ParagraphDefaultsOrder);
+            // Redirecting a style can take away the list a removed paragraph had: the original's style, or one in its
+            // basedOn chain, numbered it while the edited document's style of the same name doesn't. Its effective list
+            // and level, resolved as Word does through the chain and the levels linked to its styles, are found before
+            // the redirect and pinned where the redirect happens, with the list carried; the edited document's styles
+            // are left alone.
+            var sourceLists = new WordListNumberingResolver.StyleCatalog(sourceMain, NumberingRoot(sourceMain));
+            var targetLists = new WordListNumberingResolver.StyleCatalog(targetMain, NumberingRoot(targetMain));
+            bool SourceNumbering(OfficeXmlNode paragraph, out WordListNumberingResolver.ResolvedNumbering numbering) =>
+                WordListNumberingResolver.TryResolve(paragraph, sourceLists, out numbering);
+            bool TargetNumbers(OfficeXmlNode paragraph) => WordListNumberingResolver.TryResolve(paragraph, targetLists, out _);
+            void PinNumbering(OfficeXmlNode properties, WordListNumberingResolver.ResolvedNumbering numbering) {
+                string numId = numbering.NumberId.ToString(CultureInfo.InvariantCulture);
+                if (!CarryNumbering(target, numId)) return;
+                properties.Child(W, "numPr").Remove();
+                OfficeXmlNode pinned = properties.CreateElement(W, "numPr");
+                pinned.Append(properties.CreateElement(W, "ilvl")).SetAttribute(W, "val", numbering.Level.ToString(CultureInfo.InvariantCulture));
+                pinned.Append(properties.CreateElement(W, "numId")).SetAttribute(W, "val", numId);
+                properties.InsertOrdered(pinned, ParagraphDefaultsOrder);
+            }
+            // A paragraph that names only a style, to resolve what that style gives.
+            OfficeXmlNode StyledParagraph(string styleId) {
+                OfficeXmlNode paragraph = targetStyles.CreateElement(W, "p");
+                paragraph.Append(targetStyles.CreateElement(W, "pPr")).Append(targetStyles.CreateElement(W, "pStyle")).SetAttribute(W, "val", styleId);
+                return paragraph;
+            }
+            // A removed paragraph whose own style is redirected.
+            void RedirectParagraphStyle(OfficeXmlNode reference, string targetId) {
+                OfficeXmlNode paragraph = reference.Parent.Parent;
+                WordListNumberingResolver.ResolvedNumbering numbering = default;
+                bool numbered = reference.Parent.Is(W, "pPr") && paragraph.Is(W, "p") && SourceNumbering(paragraph, out numbering);
+                reference.SetAttribute(W, "val", targetId);
+                if (numbered && !TargetNumbers(paragraph)) PinNumbering(reference.Parent, numbering);
+            }
+            // A carried paragraph style whose base is redirected.
+            void RedirectBaseStyle(OfficeXmlNode copy, string sourceId, string targetId) {
+                WordListNumberingResolver.ResolvedNumbering numbering = default;
+                bool numbered = copy.Attribute(W, "type") is null or "paragraph" && !copy.Child(W, "pPr").Child(W, "numPr").Child(W, "numId").Exists &&
+                    SourceNumbering(StyledParagraph(sourceId), out numbering);
+                copy.Child(W, "basedOn").SetAttribute(W, "val", targetId);
+                if (!numbered || TargetNumbers(StyledParagraph(targetId))) return;
+                OfficeXmlNode properties = copy.Child(W, "pPr");
+                if (properties.IsNone) properties = copy.InsertOrdered(copy.CreateElement(W, "pPr"), WStyleView.Order);
+                PinNumbering(properties, numbering);
             }
 
             var pending = new Queue<string>();
@@ -184,8 +214,8 @@ namespace OfficeIMO.Word {
                              .Where(element => element.NamespaceId == W && element.LocalName is "pStyle" or "rStyle" or "tblStyle").ToList()) {
                     if (reference.Attribute(W, "val") is not { Length: > 0 } id || defined.Contains(id)) continue;
                     if (SameNamedTargetStyle(id) is { } targetId) {
-                        if (reference.LocalName == "pStyle") KeepStyleNumbering(reference.Parent, id, targetId);
-                        reference.SetAttribute(W, "val", targetId);
+                        if (reference.LocalName == "pStyle") RedirectParagraphStyle(reference, targetId);
+                        else reference.SetAttribute(W, "val", targetId);
                     } else {
                         pending.Enqueue(id);
                     }
@@ -218,24 +248,14 @@ namespace OfficeIMO.Word {
                     if (copy.Child(W, related).Attribute(W, "val") is { Length: > 0 } relatedId && !defined.Contains(relatedId)) {
                         // A following style the source lacks too is only a hint for typing: drop it rather than name nothing.
                         if (related == "next" && !sourceById.ContainsKey(relatedId)) copy.Child(W, related).Remove();
-                        else if (SameNamedTargetStyle(relatedId) is { } targetId) copy.Child(W, related).SetAttribute(W, "val", targetId);
+                        else if (SameNamedTargetStyle(relatedId) is { } targetId) {
+                            if (related == "basedOn") RedirectBaseStyle(copy, id, targetId);
+                            else copy.Child(W, related).SetAttribute(W, "val", targetId);
+                        }
                         else pending.Enqueue(relatedId);
                     }
                 }
             }
-        }
-
-        // The list and level a paragraph style gives, each from the nearest style in its basedOn chain that names it.
-        private static (string? NumId, string? Level) StyleNumbering(Dictionary<string, OfficeXmlNode> styles, string id) {
-            string? numId = null, level = null;
-            var seen = new HashSet<string>(StringComparer.Ordinal);
-            for (string? current = id; current != null && seen.Add(current) && styles.TryGetValue(current, out OfficeXmlNode style);
-                 current = style.Child(W, "basedOn").Attribute(W, "val")) {
-                OfficeXmlNode numbering = style.Child(W, "pPr").Child(W, "numPr");
-                numId ??= numbering.Child(W, "numId").Attribute(W, "val");
-                level ??= numbering.Child(W, "ilvl").Attribute(W, "val");
-            }
-            return (numId, level);
         }
 
         // A style's type and name, without case as Word reads the names of its built-in styles.
