@@ -8,7 +8,7 @@ param(
     [string[]] $Scenario = @(),
     [ValidateSet('', 'net10.0')]
     [string] $TargetFramework = '',
-    [ValidateSet('all', 'libraries', 'iwork', 'surfaces')]
+    [ValidateSet('all', 'libraries', 'iwork', 'surfaces', 'tool', 'studio')]
     [string] $ScenarioGroup = 'all'
 )
 
@@ -46,15 +46,15 @@ $scenarios = @(
     [ordered]@{ id = 'iwork-pdf'; group = 'iwork'; title = 'Composed iWork PDF workflows, portable fonts and atomic rejection'; project = 'Sources/OfficeIMO.Workflows.IWork.AotSmoke/OfficeIMO.Workflows.IWork.AotSmoke.csproj'; targetFramework = 'net10.0' },
     [ordered]@{ id = 'reader-all'; group = 'surfaces'; title = 'Reader all-formats registration and representative extraction'; project = 'Sources/OfficeIMO.Reader.All.AotSmoke/OfficeIMO.Reader.All.AotSmoke.csproj'; targetFramework = 'net10.0' },
     [ordered]@{ id = 'html-pdf-image'; group = 'surfaces'; title = 'HTML to SVG, PNG, and searchable PDF'; project = 'Sources/OfficeIMO.Html.AotSmoke/OfficeIMO.Html.AotSmoke.csproj' },
-    [ordered]@{ id = 'officeimo-tool'; group = 'surfaces'; title = 'Unified production CLI startup and command discovery'; project = 'Sources/OfficeIMO.Tool/OfficeIMO.Tool.csproj'; targetFramework = 'net10.0'; aotValidation = $true; runArguments = @('--help') },
-    [ordered]@{ id = 'studio-engine-library'; group = 'surfaces'; title = 'Studio engine shared library: open, render, rotate, undo, redo and save through its C interface'; project = 'Sources/OfficeIMO.Studio.Native/OfficeIMO.Studio.Native.csproj'; targetFramework = 'net10.0'; nativeLibrary = 'OfficeIMOStudioEngine'; journey = 'Sources/OfficeIMO.Studio.Native/Test-NativeEngine.ps1'; fixtures = @(
+    [ordered]@{ id = 'officeimo-tool'; group = 'tool'; title = 'Unified production CLI startup and command discovery'; project = 'Sources/OfficeIMO.Tool/OfficeIMO.Tool.csproj'; targetFramework = 'net10.0'; aotValidation = $true; runArguments = @('--help') },
+    [ordered]@{ id = 'studio-engine-library'; group = 'studio'; title = 'Studio engine shared library: open, render, rotate, undo, redo and save through its C interface'; project = 'Sources/OfficeIMO.Studio.Native/OfficeIMO.Studio.Native.csproj'; targetFramework = 'net10.0'; nativeLibrary = 'OfficeIMOStudioEngine'; journey = 'Sources/OfficeIMO.Studio.Native/Test-NativeEngine.ps1'; fixtures = @(
         'Sources/OfficeIMO.Pdf.Tests/Pdf/Fixtures/Interoperability/openpreserve-high-resolution-image.pdf',
         'Sources/OfficeIMO.TestAssets/MultilingualLayout/latin-0-native.pdf',
         'Sources/OfficeIMO.Pdf.Tests/Pdf/Fixtures/Interoperability/openpreserve-pdfa1b-text.pdf'
     ); blockedBlankPageFixtures = @('Sources/OfficeIMO.Pdf.Tests/Pdf/Fixtures/Interoperability/openpreserve-pdfa1b-text.pdf') }
 )
 
-if (@($scenarios | Where-Object { $_.group -notin @('libraries', 'iwork', 'surfaces') }).Count -gt 0) {
+if (@($scenarios | Where-Object { $_.group -notin @('libraries', 'iwork', 'surfaces', 'tool', 'studio') }).Count -gt 0) {
     throw 'Every NativeAOT scenario must belong to a supported CI group.'
 }
 if ($Scenario.Count -gt 0) {

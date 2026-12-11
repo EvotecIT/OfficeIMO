@@ -2114,6 +2114,12 @@ jobs:
           - group: surfaces
             label: surfaces
             framework: ''
+          - group: tool
+            label: tool
+            framework: ''
+          - group: studio
+            label: studio
+            framework: ''
     env:
       DOTNET_PROCESSOR_COUNT: 2
       MSBUILDDISABLENODEREUSE: 1
@@ -2228,8 +2234,7 @@ jobs:
     name: 'NativeAOT Windows / ${{ matrix.label }}'
     if: needs.changes.outputs.full == 'true'
     runs-on: windows-latest
-    # Windows surfaces reached Studio native compilation at 84 minutes.
-    timeout-minutes: ${{ matrix.group == 'surfaces' && 120 || 90 }}
+    timeout-minutes: 90
     strategy:
       fail-fast: false
       matrix:
@@ -2242,6 +2247,12 @@ jobs:
             framework: net10.0
           - group: surfaces
             label: surfaces
+            framework: ''
+          - group: tool
+            label: tool
+            framework: ''
+          - group: studio
+            label: studio
             framework: ''
     steps:
       - name: Checkout code
