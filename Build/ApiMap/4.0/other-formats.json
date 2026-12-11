@@ -85,6 +85,15 @@
       "replacement": "`form.CodeBehind(source, options, token)` replaces `form.SetCodeBehind(...)` and returns the form. The source is staged and written by `Save`; it is never compiled or executed. `SetEventBinding(...)` and `SetVbaProject(...)` keep their names."
     },
     {
+      "id": "access-row-edits",
+      "title": "Access table edits",
+      "action": "remove",
+      "old": [
+        "AccessDocument.SaveEditedTableCopy(...)"
+      ],
+      "replacement": "Use `document.Tables[tableName].EditRows(edits)` followed by `document.Save(destinationPath)`. Changes remain in the loaded document. Load a separate instance if you need to keep an unchanged view. Group related tables with `BeginUpdate()` and `Commit()`. Use `Save()` to write the associated file. Recompile callers of `Save`, `SaveAsync` and `AccessUpdateScope.Commit`. Saves return an `OfficeConversionReport` (a task of that report for `SaveAsync`) and `Commit` accepts a cancellation token. For a void delegate use a lambda such as `() => document.Save()`."
+    },
+    {
       "id": "access-associated-saves",
       "title": "Access associated saves",
       "action": "remove",

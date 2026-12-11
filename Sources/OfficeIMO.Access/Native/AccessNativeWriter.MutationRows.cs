@@ -47,7 +47,7 @@ namespace OfficeIMO.Access {
             // Shrinking records first lets an expanding neighbour on the same page use the released space.
             foreach (var replacement in replacements.OrderBy(row => row.Growth)) {
                 _cancellation.ThrowIfCancellationRequested();
-                ReplaceDataRow(table, replacement.Page, replacement.Slot, replacement.Bytes, allowOverflow: false);
+                ReplaceDataRow(table, replacement.Page, replacement.Slot, replacement.Bytes);
             }
             if (removals.Any(x => !live.Contains(x))) throw new InvalidDataException("A removed native row is not live in its table.");
             foreach (uint id in removals) {
@@ -73,7 +73,7 @@ namespace OfficeIMO.Access {
                 verifyIntegerPrimaryKey: editedRows != null);
             if (!_mutationRowPages.TryGetValue(table, out List<int>? addedPages)) _mutationRowPages.Add(table, addedPages = new List<int>());
             addedPages.AddRange(pages);
-            if (editedRows != null) addedPages.AddRange(editedRows.Keys.Select(pointer => checked((int)(pointer >> 8))));
+            addedPages.AddRange(replacements.Select(row => row.Page));
             UpdateMutationTableMaps(database, table);
             ReplaceDefinitionPointer(database, table.DefinitionPage, 16, checked((uint)(table.RowCount + additions.Count - removals.Count)));
             for (int i = 0; i < columns.Length; i++) {

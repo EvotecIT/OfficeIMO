@@ -86,6 +86,7 @@ namespace OfficeIMO.Access {
                 AccessDataType.Guid => new Column(model.Name, 15, 16), AccessDataType.Decimal => new Column(model.Name, 16, 17),
                 _ => throw new NotSupportedException("This field type has no qualified native creation codec.")
             };
+            column.AllowZeroLength = model.Properties.TryGetValue("AllowZeroLength", out var allow) ? allow is true : true;
             column.AutoNumber = model.DataType == AccessDataType.AutoNumber;
             column.Precision = (byte)(model.Precision ?? 28); column.Scale = (byte)(model.Scale ?? 0);
             return column;

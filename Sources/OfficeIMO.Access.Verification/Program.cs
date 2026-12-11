@@ -4,6 +4,45 @@ using System.Data;
 using System.Text;
 using System.Text.Json;
 
+if (args.Length == 3 && args[0] == "--reject-binary-conversion") {
+    using var input = AccessDocument.Load(args[1]);
+    if (input.Tables["Blobs"].Columns["Payload"].DataType != AccessDataType.Binary)
+        throw new InvalidDataException("Expected a DAO binary field.");
+    try {
+        input.Save(args[2], new AccessSaveOptions { AllowLoss = true });
+        throw new InvalidDataException("A short binary field was widened during conversion.");
+    } catch (AccessOperationNotSupportedException failure) when (!File.Exists(args[2]) &&
+        failure.Report.Diagnostics.Any(item => item.Message.Contains("Payload"))) { }
+    return;
+}
+
+if (args.Length == 3 && args[0] == "--convert-tables") {
+    using var input = AccessDocument.Load(args[1]);
+    var conversionAssessment = input.AssessSave(args[2]);
+    if (conversionAssessment.HasLoss) {
+        try {
+            input.Save(args[2]);
+            throw new InvalidDataException("A conversion with known loss was published in strict mode.");
+        } catch (AccessOperationNotSupportedException) when (!File.Exists(args[2])) { }
+    }
+    var result = input.Save(args[2], new AccessSaveOptions { AllowLoss = conversionAssessment.HasLoss });
+    if (result.HasLoss != conversionAssessment.HasLoss) throw new InvalidDataException("The conversion report differs from the conversionAssessment.");
+    Console.WriteLine(JsonSerializer.Serialize(result));
+    return;
+}
+
+if (args.Length == 3 && args[0] == "--check-converted-tables") {
+    using var input = AccessDocument.Load(args[1]);
+    using var rows = input.Tables["Companies"].OpenDataReader();
+    var found = new Dictionary<int, string>();
+    while (rows.Read()) found.Add(rows.GetInt32(0), rows.GetString(1));
+    if (found.Count != 2 || found[1] != "Alpha" || found[int.Parse(args[2], System.Globalization.CultureInfo.InvariantCulture)] != "Access" ||
+        input.Relationships["OrderedBy"].Parent.Table.Name != "Companies" ||
+        input.Relationships["OrderedBy"].Child.Table.Name != "Orders" || !input.Relationships["OrderedBy"].IsEnforced)
+        throw new InvalidDataException("Access-resaved companies or their relationship changed.");
+    return;
+}
+
 if (args.Length == 3 && args[0] == "--edit-vba-hosts") {
     OfficeIMO.Access.Verification.VbaHostEditingProbe.Generate(args[1], args[2]);
     Console.WriteLine("Public native code-behind/event edits and unrelated stream preservation verified. Native Access qualification is separate.");

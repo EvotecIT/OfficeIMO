@@ -193,18 +193,51 @@ using AccessDocument database = AccessDocument.Create(new AccessCreateOptions {
 });
 ```
 
-## Edit rows in an offline copy
+## Edit rows in an offline database
 
 ```csharp
 using AccessDocument source = AccessDocument.Load("contacts.accdb");
-source.SaveEditedTableCopy("contacts-edited.accdb", "Contacts", new[] {
+source.Tables["Contacts"].EditRows(new[] {
     AccessRowEdit.Insert(12, new AccessRowValues { ["Name"] = "New contact" }),
     AccessRowEdit.Update(2, new AccessRowValues { ["Name"] = "Updated contact" }),
     AccessRowEdit.Delete(3)
 });
+source.Save("contacts-edited.accdb");
 ```
 
-Mixed insert, update, and delete batches like this one require a closed Jet 4 MDB or ACE 12 ACCDB with a single ascending Int32 primary index and qualified Int32 and Short Text fields. Update-only batches can also edit qualified unindexed scalar fields in ACE 12, 14, 16, and 17 ACCDBs with secondary indexes at header subversion 0. Provide the primary key separately from field values. An omitted insert field becomes null where allowed, and an omitted update field keeps its current value. The source and in-memory document are unchanged. The new path must have the same extension and be absent. See the [editing contract](../Sources/OfficeIMO.Access/SUPPORT.md#offline-row-editing) for table and index limits.
+To add a field and change related tables together, group the changes in an update scope. In this example order 1 moves to a new contact. The keys are validated together at commit.
+
+```csharp
+using AccessDocument sales = AccessDocument.Load("sales.accdb");
+using (var update = sales.BeginUpdate()) {
+    var orders = sales.Tables["Orders"];
+    orders.Columns.Add("Region", AccessDataType.ShortText, 40);
+    orders.EditRows(new[] {
+        AccessRowEdit.Update(1, new AccessRowValues { ["ContactId"] = 40, ["Region"] = "West" })
+    });
+    sales.Tables["Contacts"].EditRows(new[] {
+        AccessRowEdit.Insert(40, new AccessRowValues { ["Name"] = "New contact" })
+    });
+    update.Commit();
+}
+sales.Save();
+```
+
+Use a complete read/write load. Each batch identifies rows by an ascending Int32 primary key. Supply a key once per table in a scope. Commit validates the final relationships and updates the document in memory. Disposal before commit discards the changes. `Save()` writes the associated file. `Save(path)` writes a separate copy and retains the original association. See the [editing contract](../Sources/OfficeIMO.Access/SUPPORT.md#offline-row-editing) for table and index limits.
+
+## Convert a table database
+
+The extension chooses the target family. For a stream, specify `AccessSaveOptions.Format`. The converted database gets its own catalog. The loaded database keeps its original profile and file association.
+
+```csharp
+using var database = AccessDocument.Load("sales.mdb");
+var assessment = database.AssessSave("sales.accdb");
+assessment.ThrowIfLoss();
+var result = database.Save("sales.accdb");
+Console.WriteLine($"{result.Source} to {result.Target} in {result.Elapsed}");
+```
+
+A strict save refuses omissions. If the assessment identifies only field captions or descriptions that you accept losing, set `AllowLoss = true` in the options passed to `Save`. Check the returned report's `HasLoss` and `Diagnostics`. Unmapped data, permissions, queries and application objects still block output. The [conversion profile](../Sources/OfficeIMO.Access/SUPPORT.md#mdb-and-accdb-feature-assessment) lists the supported databases.
 
 ## Audit, compare and export
 
@@ -230,7 +263,7 @@ source.Save("archive.mdb");
 
 Same-profile preservation copies the immutable loaded snapshot byte for byte, including opaque application, compiled, signed and protected content. It does not validate signatures or decode protected content. `ValidateSourceIdentity` runs before saving a loaded path. Path output uses an atomic staged commit and defaults to `OfficeFileConflictPolicy.Fail`; pass `FileConflict = OfficeFileConflictPolicy.Replace` to replace a destination. Caller streams remain open; seekable output is rewound and truncated. Unsupported output and pre-cancellation leave the destination untouched; arbitrary stream I/O failures cannot provide file-style rollback.
 
-`AssessSave` returns an immutable report tied to the document identity and revision and checks native output limits before destination I/O. It names known profile losses for complex fields, rich text, calculated fields, Large Number and Date/Time Extended. General schema editing, profile conversion, authored queries/designers/macros and protection and signature operations remain unsupported. Allowing conversion loss does not enable an unavailable codec. Persistence is explicit; `SaveOnDispose` is unavailable.
+`AssessSave` returns an immutable report tied to the document identity and revision and checks native output limits before destination I/O. It names known profile losses for complex fields, rich text, calculated fields, Large Number and Date/Time Extended. General schema editing, conversion beyond the table profile, authored queries/designers/macros and protection and signature operations remain unsupported. Allowing conversion loss does not enable an unavailable codec. Persistence is explicit; `SaveOnDispose` is unavailable.
 
 See [support and independent evidence](../Sources/OfficeIMO.Access/SUPPORT.md), the [generated operation matrix](../Sources/OfficeIMO.Access/CAPABILITIES.md), and [remaining VBA host integration](../Docs/ROADMAP.md#vba-host-integration).
 

@@ -8,7 +8,7 @@ namespace OfficeIMO.Access {
             return PropertyMaps(names, new[] { (Name: "", Type: (ushort)0, Values: properties.Select(p => (Index: Array.IndexOf(names, p.Key), Type: (byte)10, Payload: AccessNativeBinary.Unicode.GetBytes((string)p.Value!))).ToArray()) });
         }
         private static byte[]? TextColumnProperties(Table table) {
-            Column[] text = table.Columns.Where(c => c.Type == 10 || c.Type == 12).ToArray();
+            Column[] text = table.Columns.Where(c => (c.Type == 10 || c.Type == 12) && c.AllowZeroLength).ToArray();
             if (text.Length == 0) return null;
             return PropertyMaps(new[] { "AllowZeroLength" }, text.Select(c => (Name: c.Name, Type: (ushort)1, Values: new[] { (Index: 0, Type: (byte)1, Payload: new byte[] { 1 }) })).ToArray());
         }

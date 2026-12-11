@@ -169,6 +169,14 @@ namespace OfficeIMO.Access {
             if (payload.Length > _table.Database.MaxValueBytes) throw new InvalidDataException("Native Access binary value exceeds MaxValueBytes.");
             return new OfficeIMO.Core.Internal.OfficeDocumentReadStream(new MemoryStream(payload.ToArray(), writable: false), _table.Database.Document.EnsureNotDisposed, cancellation);
         }
+        internal object? ValueForRewrite(int ordinal, CancellationToken cancellation) {
+            object? value = Value(ordinal, cancellation);
+            if (value is DateTime date && _table.Columns[ordinal].Type == 8 &&
+                date.ToOADate() != F64(Payload(_table.Columns[ordinal]), 0))
+                throw new NotSupportedException("Rewriting this OLE Automation date would change the stored value.");
+            return value;
+        }
+
         internal object? Value(int ordinal, CancellationToken cancellation) {
             ValidateOrdinal(ordinal); cancellation.ThrowIfCancellationRequested(); if (_decoded[ordinal]) return _values[ordinal];
             AccessNativeColumn column = _table.Columns[ordinal]; bool present = Present(column);

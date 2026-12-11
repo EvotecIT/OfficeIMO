@@ -56,6 +56,47 @@ function Get-NativeRows($Engine, [string] $Path, [object[]] $Expected, [int[]] $
     }
 }
 
+function Test-OrderKeys($Engine, [string] $Path, [int] $InsertedId, [switch] $Resaved) {
+    $db = $Engine.OpenDatabase($Path, $false, $true)
+    try {
+        $relation = $db.Relations.Item('OrderContact')
+        if ($relation.Table -ne 'A06Contacts' -or $relation.ForeignTable -ne 'A06Orders' -or ($relation.Attributes -band 2)) {
+            throw 'The enforced contact/order relationship changed.'
+        }
+        $orders = $db.OpenRecordset('A06Orders', 1)
+        try {
+            $orders.Index = 'OrderContact'
+            foreach ($key in @($InsertedId, 10)) {
+                $orders.Seek('=', $key)
+                $id = if ($key -eq 10) { 2 } else { 1 }
+                if ($orders.NoMatch -or $orders.Fields.Item('Id').Value -ne $id -or $orders.Fields.Item('ContactId').Value -ne $key) {
+                    throw "DAO failed to locate order $id by contact $key."
+                }
+                $region = if ($Resaved -and $id -eq 1) { 'Access' } else { "Area $id" }
+                if ($orders.Fields.Item('Region').Size -ne 40 -or $orders.Fields.Item('Region').Value -cne $region) {
+                    throw "DAO failed to read the new column for order $id."
+                }
+                $notes = [string]$orders.Fields.Item('Notes').Value
+                $bytes = [byte[]]$orders.Fields.Item('Payload').Value
+                if ($notes -cne ('order' * 1100 + $id) -or $bytes.Length -ne 5100 -or
+                    [Convert]::ToBase64String($bytes) -cne [Convert]::ToBase64String([byte[]](@($id) * 5100)) -or
+                    [decimal]$orders.Fields.Item('Balance').Value -ne ($id * 15.125)) {
+                    throw "Long or Currency values differ in order $id."
+                }
+            }
+            $orders.Seek('=', 20)
+            if (-not $orders.NoMatch) { throw 'The previous relationship index entry survived the edit.' }
+        } finally {
+            $orders.Close()
+            [Runtime.InteropServices.Marshal]::FinalReleaseComObject($orders) | Out-Null
+            [Runtime.InteropServices.Marshal]::FinalReleaseComObject($relation) | Out-Null
+        }
+    } finally {
+        $db.Close()
+        [Runtime.InteropServices.Marshal]::FinalReleaseComObject($db) | Out-Null
+    }
+}
+
 function Add-AccessRow($Application, [string] $Path, [switch] $AutoNumber) {
     $Application.OpenCurrentDatabase($Path, $false)
     try {
@@ -67,6 +108,14 @@ function Add-AccessRow($Application, [string] $Path, [switch] $AutoNumber) {
                 "INSERT INTO [A06Contacts] ([Id], [DisplayName], [RankValue]) VALUES (50, 'InsertedByAccess', 50)"
             }
             $database.Execute($sql, 128)
+            $database.Execute("UPDATE A06Orders SET Region = 'Access' WHERE Id = 1", 128)
+            if ($database.RecordsAffected -ne 1) { throw 'Access could not change the newly added field.' }
+            try {
+                $database.Execute("INSERT INTO A06Orders (Id, ContactId) VALUES (9, 20)", 128)
+                throw 'Access accepted an order referencing a deleted contact.'
+            } catch [Runtime.InteropServices.COMException] {
+                if (($_.Exception.HResult -band 0xffff) -ne 3201) { throw }
+            }
         } finally {
             $database.Close()
             [Runtime.InteropServices.Marshal]::FinalReleaseComObject($database) | Out-Null
@@ -184,6 +233,8 @@ try {
             foreach ($row in $originalRows) {
                 $database.Execute("INSERT INTO [A06Contacts] ([Id], [DisplayName], [RankValue]) VALUES ($($row.Id), '$($row.Name)', $($row.Rank))", 128)
             }
+            $database.Execute("CREATE TABLE [A06Orders] ([Id] LONG CONSTRAINT [PK_A06Orders] PRIMARY KEY, [Balance] CURRENCY, [Notes] MEMO, [Payload] LONGBINARY, [ContactId] LONG CONSTRAINT [OrderContact] REFERENCES [A06Contacts] ([Id]))", 128)
+            $database.Execute("INSERT INTO [A06Orders] ([Id], [ContactId]) VALUES (1, 20)", 128)
         } finally {
             $database.Close()
             [Runtime.InteropServices.Marshal]::FinalReleaseComObject($database) | Out-Null
@@ -240,6 +291,7 @@ try {
         }
 
         $sourceRows = @(Get-NativeRows -Engine $engine -Path $source -Expected $originalRows -AbsentKeys @($profile.InsertedId, $profile.AccessId))
+        Test-OrderKeys $engine $output $profile.InsertedId
         $officeimoRows = @(Get-NativeRows -Engine $engine -Path $output -Expected $editedRows -AbsentKeys @(20, $profile.AccessId))
 
         # Access receives separate working copies so observation and re-save cannot alter writer evidence.
@@ -253,6 +305,7 @@ try {
         $officeimoExports = Get-ApplicationExports -Application $application -Path $officeimoCopy -OutputPrefix $officeimoCopy
         Add-AccessRow -Application $application -Path $accessCopy -AutoNumber:$profile.AutoNumber
         $resavedExports = Get-ApplicationExports -Application $application -Path $accessCopy -OutputPrefix $accessCopy
+        Test-OrderKeys $engine $accessCopy $profile.InsertedId -Resaved
         $resavedRows = @(Get-NativeRows -Engine $engine -Path $accessCopy -Expected $accessRows -AbsentKeys @(20))
         foreach ($name in $sourceExports.Keys) {
             if ($sourceExports[$name] -cne $officeimoExports[$name] -or $sourceExports[$name] -cne $resavedExports[$name]) {
@@ -267,6 +320,7 @@ try {
             inputSha256 = $record.inputSha256
             writerOutputSha256 = $record.outputSha256
             accessResavedSha256 = Get-Sha256 $accessCopy
+            orderContactKeys = @($profile.InsertedId, 10)
             inputRows = $sourceRows
             writerRows = $officeimoRows
             accessResavedRows = $resavedRows

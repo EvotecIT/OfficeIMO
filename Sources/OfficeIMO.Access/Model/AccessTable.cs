@@ -81,6 +81,13 @@ namespace OfficeIMO.Access {
             Rows.Add(row); Document.Changed(() => Rows.RemoveAt(Rows.Count - 1), Id, "row.append");
         }
         internal static object? CopyValue(object? value) => value is byte[] bytes ? (byte[])bytes.Clone() : value;
+        /// <summary>Applies keyed changes to a loaded local table. Save the document explicitly to persist them.</summary>
+        /// <remarks>Use BeginUpdate to group related tables. Within a scope, each key can occur once per table.
+        /// The complete set is checked at commit, so parents and children may be edited in either order.</remarks>
+        public void EditRows(IEnumerable<AccessRowEdit> edits, CancellationToken cancellationToken = default) {
+            EnsureAttached();
+            Document.EditRows(this, edits, cancellationToken);
+        }
         /// <summary>Opens a forward-only reader over modeled rows. Its lease blocks edits until disposal.</summary>
         public AccessDataReader OpenDataReader(CancellationToken cancellationToken = default) {
             EnsureAttached(); cancellationToken.ThrowIfCancellationRequested();
@@ -105,12 +112,14 @@ namespace OfficeIMO.Access {
             ArgumentOutOfRangeException.ThrowIfGreaterThan(scale, precision);
             AccessColumn column = Add(name, AccessDataType.Decimal); column.Precision = precision; column.Scale = scale; return column;
         }
-        /// <summary>Adds a typed column before rows have been appended. ShortText defaults to 255 characters.</summary>
+        /// <summary>Adds a column. Existing records receive null, or false for Yes/No. ShortText defaults to 255 characters.</summary>
         public AccessColumn Add(string name, AccessDataType type, int? maxLength = null) {
-            _table.EnsureAttached(); Document.EnsureMutable();
-            if (_table.Rows.Count != 0) throw new InvalidOperationException("Define columns before appending rows.");
+            _table.EnsureAttached();
             if (Items.Count == 255) throw new InvalidOperationException("An Access table cannot declare more than 255 columns.");
-            AccessColumn column = new AccessColumn(_table, name, type, maxLength); AddItem(column); return column;
+            AccessColumn column = new AccessColumn(_table, name, type, maxLength);
+            if (_table.NativeTable != null) Document.AddNativeColumn(column);
+            else AddItem(column);
+            return column;
         }
     }
 

@@ -971,12 +971,12 @@ The delivered A00–A05 baseline is maintained in the [public API examples](../S
 
 ### A06 — Native edits, structural safety and conversion
 
-The [offline row-edit copy contract](../Sources/OfficeIMO.Access/SUPPORT.md#offline-row-editing) covers the Jet 4 and ACE 12 single-index subset and update-only batches on qualified ACE 12, 14, 16, and 17 tables with retained secondary indexes.
+The [offline editing contract](../Sources/OfficeIMO.Access/SUPPORT.md#offline-row-editing) covers keyed changes across related Jet 4 and ACE 12 tables, column additions, rollback, save-back and copies. ACE 12, 14, 16 and 17 also support selected scalar changes with retained indexes.
 
-- [ ] Extend row edits beyond the qualified copy subset and implement schema/object rename/add/remove, property/index/relationship edits and edit-scope rollback. Validate affected query/control/module references, AutoNumber/index state, declared schema rules and unknown dependency blockers.
+- [ ] Extend editing to additional key and field layouts, complex values, supported cascades, table and column rename/removal, new tables, property/index/relationship edits and type changes. Validate affected query/control/module references, AutoNumber/index state, declared schema rules and unknown dependency blockers.
 - [ ] Preserve untouched objects and rebuild changed storage without dangling references. Native row edits never trigger data macros implicitly; block paths whose required validation/calculation/macro semantics cannot be preserved under the explicit edit policy.
 - [ ] Add strict default assess/save/copy, exclusive offline source checks, atomic staged path commits and fault/cancellation proof. Reject stale or concurrently changed sources and active database writers without overriding database locks.
-- [ ] Convert MDB/ACCDB profiles through the common model with operation-level reports for attachments, multivalued/lookup values, unsupported types, protection, signatures and application objects. An allowed omission/flattening remains explicit in the result.
+- [ ] Extend [Jet 4 and ACE 12 table conversion](../Sources/OfficeIMO.Access/SUPPORT.md#mdb-and-accdb-feature-assessment) through the common model with operation-level reports for attachments, multivalued/lookup values, unsupported types, protection, signatures and application objects. An allowed omission/flattening remains explicit in the result.
 
 Acceptance: Access opens changed/generated files without repair, independently observes the edit, and preserves unrelated application objects after re-save. Exercise row and structural edits separately, rollback, destination failure, cancellation and stale-source conflicts. Strict conversion blocks known loss; explicit-loss conversion reports every accepted loss.
 

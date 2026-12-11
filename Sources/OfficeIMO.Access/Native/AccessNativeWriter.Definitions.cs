@@ -16,18 +16,8 @@ namespace OfficeIMO.Access {
                 blocks.Add((column, i, variable, fixedOffset));
                 if (column.Variable) variable++; else if (column.Type != 1) fixedOffset += column.Size;
             }
-            foreach ((Column Column, int Number, int Variable, int Fixed) block in blocks) {
-                Column column = block.Column;
-                writer.Write(column.Type); writer.Write(1625); writer.Write((short)block.Number);
-                writer.Write((short)block.Variable); writer.Write((short)block.Number);
-                writer.Write(column.Type == 16 ? column.Precision | (column.Scale << 8) : column.Type == 10 || column.Type == 12 ? 1033 : 0);
-                byte flags = (byte)(column.Variable ? 2 : 3);
-                if (column.IsSystemSid) flags |= 0x30;
-                if (table.Name.StartsWith("MSys", StringComparison.Ordinal)) flags |= 0x10;
-                if (column.AutoNumber) flags |= 4;
-                writer.Write(flags); writer.Write((byte)0); writer.Write(0);
-                writer.Write((short)(column.Variable || column.Type == 1 ? 0 : block.Fixed)); writer.Write((short)column.Size);
-            }
+            foreach (var block in blocks)
+                WriteColumnDefinition(writer, block.Column, block.Number, block.Variable, block.Fixed, table.Name.StartsWith("MSys", StringComparison.Ordinal));
             foreach ((Column Column, int Number, int Variable, int Fixed) block in blocks) { byte[] name = AccessNativeBinary.Unicode.GetBytes(block.Column.Name); writer.Write((short)name.Length); writer.Write(name); }
             for (int i = 0; i < physicalIndexes.Length; i++) {
                 Index index = physicalIndexes[i]; writer.Write(1923);
@@ -49,12 +39,25 @@ namespace OfficeIMO.Access {
             byte[] body = content.ToArray(); U32(body, 0, (uint)(body.Length + 8));
             return body;
         }
-        private void WriteDefinition(Table table) {
-            byte[] body = DefinitionBody(table);
-            int offset = 0, pageNumber = table.DefinitionPage;
+        private static void WriteColumnDefinition(BinaryWriter writer, Column column, int number, int variable, int fixedOffset, bool system) {
+            writer.Write(column.Type); writer.Write(1625); writer.Write((short)number);
+            writer.Write((short)variable); writer.Write((short)number);
+            writer.Write(column.Type == 16 ? column.Precision | (column.Scale << 8) : column.Type == 10 || column.Type == 12 ? 1033 : 0);
+            byte flags = (byte)(column.Variable ? 2 : 3);
+            if (column.IsSystemSid) flags |= 0x30;
+            if (system) flags |= 0x10;
+            if (column.AutoNumber) flags |= 4;
+            writer.Write(flags); writer.Write((byte)0); writer.Write(0);
+            writer.Write((short)(column.Variable || column.Type == 1 ? 0 : fixedOffset)); writer.Write((short)column.Size);
+        }
+
+        private void WriteDefinition(Table table) => WriteDefinition(table.DefinitionPage, DefinitionBody(table));
+
+        private void WriteDefinition(int pageNumber, byte[] body) {
+            int offset = 0;
             while (offset < body.Length) {
                 _cancellation.ThrowIfCancellationRequested();
-                byte[] page = _pages[pageNumber]; page[0] = 2; page[1] = 1;
+                byte[] page = _pages[pageNumber]; Array.Clear(page, 0, page.Length); page[0] = 2; page[1] = 1;
                 int count = Math.Min(PageSize - 8, body.Length - offset);
                 Buffer.BlockCopy(body, offset, page, 8, count); offset += count;
                 U16(page, 2, (ushort)Math.Max(0, PageSize - 16 - count));

@@ -41,6 +41,8 @@ namespace OfficeIMO.Access {
                 if (value == null) continue;
                 byte[] bytes;
                 if (value is string text) {
+                    if (text.StartsWith("\uFEFF", StringComparison.Ordinal))
+                        throw new NotSupportedException("A leading U+FEFF would be interpreted as a native text compression marker.");
                     int count = Encoding.Unicode.GetByteCount(text);
                     if (count > _maximumBytes) throw new InvalidDataException("A text value exceeds MaxOutputBytes.");
                     bytes = new UnicodeEncoding(false, false, true).GetBytes(text);

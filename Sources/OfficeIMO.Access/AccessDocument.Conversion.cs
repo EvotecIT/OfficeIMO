@@ -1,0 +1,108 @@
+using System.Collections.ObjectModel;
+
+namespace OfficeIMO.Access {
+    public sealed partial class AccessDocument {
+        private AccessOperationReport AssessConversion(AccessFileFormat target, AccessFormatProfile profile, AccessSaveOptions options,
+            List<AccessDiagnostic> diagnostics, CancellationToken token, out AccessNativeWriter? plan) {
+            plan = null;
+            if (diagnostics.Count == 0) {
+                try {
+                    if (Profile is not (AccessFormatProfile.Jet4 or AccessFormatProfile.Ace12) ||
+                        profile is not (AccessFormatProfile.Jet4 or AccessFormatProfile.Ace12))
+                        throw new NotSupportedException("Native table conversion requires Jet 4 and ACE 12.");
+                    if (Queries.Count != 0 || Forms.Count != 0 || Reports.Count != 0 || Macros.Count != 0 ||
+                        VbaProject.Modules.Count != 0 || ApplicationStreams.Count != 0 || DataMacros.Count != 0)
+                        throw new NotSupportedException("Saved queries and application objects require separate conversion codecs.");
+                    if (Inspection != null) {
+                        var source = _mutation?.ReadProjection ?? NativeDatabase!;
+                        if (source.SelectedTables != null || !source.DecodeApplicationObjects || CodePage != 1252 || SortOrder != 1033)
+                            throw new NotSupportedException("Conversion requires a complete catalog with the qualified sort order and code page.");
+                        AccessNativeWriter.RequireConversionCatalog(this, source, token);
+                    }
+                    if (Diagnostics.Count != 0 || Properties.Any(p => p.Key != "AppTitle" || p.Value is not string))
+                        throw new NotSupportedException("Unmapped database properties block conversion.");
+                    using var model = Create(new AccessCreateOptions {
+                        Format = target, CreatedAt = CreatedAt,
+                        DatabaseTitle = Properties.TryGetValue("AppTitle", out var title) ? (string?)title : null
+                    });
+                    long remainingBytes = options.MaxOutputBytes;
+                    foreach (var table in Tables) CopyConversionTable(model, table, diagnostics, ref remainingBytes, token);
+                    foreach (var relation in Relationships) {
+                        if (relation.Fields.Count != 1 || relation.NativeFlags != 0)
+                            throw new NotSupportedException("Only enforced, single-field, non-cascading relationships can be converted.");
+                        model.Relationships.Add(relation.Name,
+                            model.Tables[relation.Parent.Table.Name].Columns[relation.Parent.Name],
+                            model.Tables[relation.Child.Table.Name].Columns[relation.Child.Name]);
+                    }
+                    if (diagnostics.Count == 0 || options.AllowLoss) {
+                        plan = AccessNativeWriter.Build(model, options.MaxOutputBytes, token);
+                        diagnostics.Add(new AccessDiagnostic("access.conversion.tables", "The target database includes the qualified tables, indexes, values and relationships.", Id));
+                        return new AccessOperationReport(Id, Revision, target, profile, diagnostics.AsReadOnly(), AccessOperationStatus.Supported);
+                    }
+                } catch (Exception exception) when (exception is NotSupportedException or InvalidDataException or ArgumentException or OverflowException) {
+                    diagnostics.Add(new AccessDiagnostic("access.conversion.unsupported", exception.Message, Id));
+                }
+            }
+            return new AccessOperationReport(Id, Revision, target, profile, diagnostics.AsReadOnly());
+        }
+
+        private void CopyConversionTable(AccessDocument target, AccessTable source, List<AccessDiagnostic> diagnostics,
+            ref long remainingBytes, CancellationToken token) {
+            token.ThrowIfCancellationRequested();
+            if (source.IsLinked || source.Diagnostics.Count != 0 || source.Properties.Count != 0)
+                throw new NotSupportedException("Linked tables and unmapped table properties cannot be converted.");
+            AccessTable table = target.Tables.Add(source.Name);
+            AccessNativeTable? native = ResolveNativeReadTable(source.NativeTable, token);
+            if (native != null) AccessNativeWriter.RequireWritableFields(native);
+            foreach (var field in source.Columns) {
+                if (field.IsCalculated || field.IsHyperlink || field.Diagnostics.Count != 0 ||
+                    (field.IsAutoNumber && field.DataType != AccessDataType.AutoNumber))
+                    throw new NotSupportedException("The selected target cannot reproduce a field's native semantics.");
+                foreach (var property in field.Properties) {
+                    if (property.Key == "AllowZeroLength" && property.Value is bool) continue;
+                    if (property.Key is "Caption" or "Description" && property.Value is string)
+                        diagnostics.Add(new AccessDiagnostic("access.conversion.loss." + property.Key.ToLowerInvariant(),
+                            $"The target omits the field {property.Key} property.", field.Id, OfficeConversionLossKind.Omission));
+                    else throw new NotSupportedException("An unmapped field property prevents conversion.");
+                }
+
+                AccessColumn clone = field.DataType switch {
+                    AccessDataType.AutoNumber => table.Columns.AddAutoNumber(field.Name,
+                        native == null ? field.AutoNumberSeed!.Value : AccessNativeWriter.NextAutoNumber(native)),
+                    AccessDataType.Decimal => table.Columns.AddDecimal(field.Name, field.Precision ?? 28, field.Scale ?? 0),
+                    _ => table.Columns.Add(field.Name, field.DataType, field.MaxLength)
+                };
+                if (native != null && field.DataType is AccessDataType.ShortText or AccessDataType.LongText)
+                    clone.Properties = new ReadOnlyDictionary<string, object?>(new Dictionary<string, object?> {
+                        ["AllowZeroLength"] = field.Properties.TryGetValue("AllowZeroLength", out var allow) && allow is true
+                    });
+            }
+            foreach (var index in source.Indexes) {
+                if (index.IsForeignKey) continue; // Relationship creation owns both physical links.
+                if (index.Descending.Any(descending => descending))
+                    throw new NotSupportedException("Descending index creation is not qualified.");
+                if (native != null) {
+                    var physical = native.Indexes.Single(i => i.Name == index.Name);
+                    if ((physical.Flags & 2) != 0 || (!index.IsPrimaryKey && (physical.Flags & 8) != 0) ||
+                        physical.Columns.Any(c => c.Type == 10 && (c.SortOrder != 1033 || c.SortVersion != 0)))
+                        throw new NotSupportedException("The index null policy or text collation cannot be reproduced.");
+                }
+                string[] fields = index.Columns.Select(field => field.Name).ToArray();
+                if (index.IsPrimaryKey) table.Indexes.AddPrimaryKey(index.Name, fields);
+                else table.Indexes.Add(index.Name, index.IsUnique, fields);
+            }
+            using var rows = source.OpenDataReader(token);
+            while (rows.Read()) {
+                var values = new AccessRowValues();
+                for (int i = 0; i < rows.FieldCount; i++) {
+                    if (!rows.IsSpecified(i)) continue;
+                    object? value = rows.ValueForRewrite(i);
+                    remainingBytes = checked(remainingBytes - (value switch { string text => 2L * text.Length, byte[] binary => binary.Length, _ => 1L }));
+                    if (remainingBytes < 0) throw new InvalidDataException("Decoded table values exceed MaxOutputBytes.");
+                    values[rows.GetName(i)] = value;
+                }
+                table.AppendRow(values);
+            }
+        }
+    }
+}

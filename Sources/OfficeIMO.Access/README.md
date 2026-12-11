@@ -3,7 +3,7 @@
 [![nuget version](https://img.shields.io/nuget/v/OfficeIMO.Access)](https://www.nuget.org/packages/OfficeIMO.Access)
 [![nuget downloads](https://img.shields.io/nuget/dt/OfficeIMO.Access?label=nuget%20downloads)](https://www.nuget.org/packages/OfficeIMO.Access)
 
-Read Access databases, edit qualified tables to a new file, and create new databases in .NET without Microsoft Access, DAO, OLE DB or a database provider. `OfficeIMO.Access` reads Jet 3 and Jet 4 `.mdb` and ACE `.accdb` files, creates fresh Jet 4 and ACE 12 table databases, and inspects and edits VBA projects, through one typed `AccessDocument`. Reading never runs SQL, VBA, macros or linked-table connections.
+Read Access databases, edit tables, convert qualified table databases between MDB and ACCDB, and create new databases in .NET without Microsoft Access, DAO, OLE DB or a database provider. `OfficeIMO.Access` reads Jet 3 and Jet 4 `.mdb` and ACE `.accdb` files, creates fresh Jet 4 and ACE 12 table databases, and inspects and edits VBA projects, through one typed `AccessDocument`. Reading never runs SQL, VBA, macros or linked-table connections.
 
 ## Install
 
@@ -42,7 +42,7 @@ database.Save("Contacts.accdb");
 - **Read tables** with schemas, properties, indexes, relationships and forward-only rows, including binary and structured fields.
 - **Inspect** saved queries, linked tables, forms, reports, macros and modules without running them.
 - **Audit and compare** catalogs, observed dependencies, application objects and selected keyed rows. Export attachment bytes with a source manifest.
-- **Edit rows** offline in qualified Jet 4 or ACE tables and save the complete batch to a new file.
+- **Edit related tables** offline, add fields and save the changes to the original database or a copy.
 - **Edit VBA** projects in qualified Jet 4 and ACE databases.
 - **Create** new `.mdb` and `.accdb` table databases, reproducibly, without a seed file.
 - **Preserve** an unchanged database when you save it again.

@@ -1,7 +1,7 @@
 using System.Text;
 namespace OfficeIMO.Access {
     internal sealed partial class AccessNativeWriter {
-        private static object?[][] PermissionRows(IEnumerable<Table> userTables, int relationships) {
+        private static object?[][] PermissionRows(IEnumerable<int> tableIds, IEnumerable<int> relationshipIds) {
             object?[] Permission(int id, int sid, int rights, bool inherited = false) => new object?[] { id, new byte[] { (byte)sid, (byte)(sid >> 8) }, rights, inherited };
             List<object?[]> rows = new List<object?[]> {
                 // Plain built-in IDs observed by decoding two independently produced synthetic databases.
@@ -12,8 +12,8 @@ namespace OfficeIMO.Access {
                 Permission(4,0x0102,20),Permission(5,0x0102,20),Permission(2,0x0102,20),
                 Permission(0x0f000001,0x0102,1048319,true),Permission(0x0f000003,0x0102,1048575,true),
             };
-            foreach (Table table in userTables) { rows.Add(Permission(table.DefinitionPage,0x0103,983294)); rows.Add(Permission(table.DefinitionPage,0x0102,1048319)); }
-            for (int i=0;i<relationships;i++) { rows.Add(Permission(int.MinValue+i,0x0103,983294)); rows.Add(Permission(int.MinValue+i,0x0102,1048575)); }
+            foreach (int id in tableIds) { rows.Add(Permission(id,0x0103,983294)); rows.Add(Permission(id,0x0102,1048319)); }
+            foreach (int id in relationshipIds) { rows.Add(Permission(id,0x0103,983294)); rows.Add(Permission(id,0x0102,1048575)); }
             return rows.ToArray();
         }
         private void CreateSystemTables(AccessDocument document, List<Table> users, object?[][] relationships) {
@@ -41,7 +41,7 @@ namespace OfficeIMO.Access {
             }
             for(int i=0;i<relationships.Length;i++) catalogRows.Add(CatalogRow(int.MinValue+i,0x0f000003,(string)relationships[i][0]!,8));
             AddSystem(new Table(2,"MSysObjects",catalogColumns,catalogRows.ToArray()),new[] { new Index("ParentIdName",new[]{1,2},129),new Index("Id",new[]{0},129,1) });
-            AddSystem(new Table(3, "MSysACEs", new[] { new Column("ObjectId",4,4), new Column("SID",9,510,true) { IsSystemSid = true }, new Column("ACM",4,4), new Column("FInheritable",1,1) }, PermissionRows(users, relationships.Length)), new[] {new Index("ObjectId",new[]{0},136)});
+            AddSystem(new Table(3, "MSysACEs", new[] { new Column("ObjectId",4,4), new Column("SID",9,510,true) { IsSystemSid = true }, new Column("ACM",4,4), new Column("FInheritable",1,1) }, PermissionRows(users.Select(user => user.DefinitionPage), Enumerable.Range(int.MinValue, relationships.Length))), new[] {new Index("ObjectId",new[]{0},136)});
             AddSystem(new Table(4, "MSysQueries", new[] { new Column("ObjectId",4,4), new Column("Attribute",2,1), new Column("Order",9,510,true), new Column("Name1",10,510,true), new Column("Name2",10,510,true), new Column("Expression",12,0,true), new Column("Flag",3,2), new Column("LvExtra",4,4) }, Array.Empty<object?[]>()), new[] {new Index("ObjectIdAttribute",new[]{0,1,2},129,1)});
             AddSystem(new Table(5, "MSysRelationships", new[] { new Column("szRelationship",10,510,true), new Column("grbit",4,4), new Column("ccolumn",4,4), new Column("icolumn",4,4), new Column("szObject",10,510,true), new Column("szColumn",10,510,true), new Column("szReferencedObject",10,510,true), new Column("szReferencedColumn",10,510,true) }, relationships), new[] {new Index("szRelationship",new[]{0},130),new Index("szObject",new[]{4},130),new Index("szReferencedObject",new[]{6},130)});
             byte[] mask=SidMask(_pages[0]);

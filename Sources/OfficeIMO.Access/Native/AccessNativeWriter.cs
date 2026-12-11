@@ -15,6 +15,7 @@ namespace OfficeIMO.Access {
             internal readonly int Size;
             internal readonly bool Variable;
             internal bool AutoNumber;
+            internal bool AllowZeroLength = true;
             internal bool IsSystemSid;
             internal byte Precision, Scale;
             internal readonly List<int> LongPages = new List<int>();

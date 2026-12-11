@@ -11,15 +11,16 @@ namespace OfficeIMO.Access.Tests {
             using var document = AccessDocument.Load(files.Source);
             long revision = document.Revision;
 
-            var report = document.SaveEditedTableCopy(files.Destination, "Items", new[] {
+            document.Tables["Items"].EditRows(new[] {
                 AccessRowEdit.Insert(12, new AccessRowValues { ["Name"] = "Śnieg", ["Amount"] = null }),
                 AccessRowEdit.Update(2, new AccessRowValues { ["Name"] = "Updated" }),
                 AccessRowEdit.Delete(3)
             });
+            document.Save(files.Destination);
 
-            Assert.Equal(AccessOperationStatus.Supported, report.Status);
+            Assert.Equal(AccessOperationStatus.Supported, document.AssessSave().Status);
             Assert.Equal(original, File.ReadAllBytes(files.Source));
-            Assert.Equal(revision, document.Revision);
+            Assert.True(document.Revision > revision);
             Assert.Equal(3, document.Tables["Items"].RowCount);
             using var edited = AccessDocument.Load(files.Destination);
             Assert.Equal(document.Profile, edited.Profile);
@@ -39,13 +40,14 @@ namespace OfficeIMO.Access.Tests {
             using var document = AccessDocument.Load(files.Source);
             DateTime date = new DateTime(2026, 12, 1, 13, 15, 17, 125);
             Guid token = new Guid("e6201394-6ec2-4c12-b21b-9635c34447ac");
-            document.SaveEditedTableCopy(files.Destination, "Items", new[] {
+            document.Tables["Items"].EditRows(new[] {
                 AccessRowEdit.Update(1, new AccessRowValues {
                     ["Name"] = null, ["Amount"] = null, ["Flag"] = true, ["Tiny"] = (byte)230, ["Small"] = (short)-32000,
                     ["Price"] = -45.1234m, ["Real"] = 1.5f, ["Wide"] = -6.25d, ["Date"] = date, ["Token"] = token
                 }),
                 AccessRowEdit.Update(2, new AccessRowValues { ["Name"] = "Śnieg", ["Amount"] = 250, ["Flag"] = false })
             });
+            document.Save(files.Destination);
 
             Assert.Equal(original, File.ReadAllBytes(files.Source));
             byte[] result = File.ReadAllBytes(files.Destination);
@@ -82,18 +84,26 @@ namespace OfficeIMO.Access.Tests {
         }
 
         [Fact]
-        public void SecondaryIndexFieldAndMixedBatchLeaveNoEditedCopy() {
+        public void CompositeUniqueKeysAreCheckedAgainstTheWholeBatch() {
             using var files = new EditFixture(AccessFileFormat.Accdb, ".accdb", indexed: true);
             using var document = AccessDocument.Load(files.Source);
-            Assert.Throws<ArgumentException>(() => document.SaveEditedTableCopy(files.Destination, "Items", new[] {
-                AccessRowEdit.Update(1, new AccessRowValues { ["Band"] = 2 })
-            }));
-            Assert.False(File.Exists(files.Destination));
-
-            Assert.Throws<NotSupportedException>(() => document.SaveEditedTableCopy(files.Destination, "Items", new[] {
-                AccessRowEdit.Update(1, new AccessRowValues { ["Amount"] = 99 }), AccessRowEdit.Delete(2)
-            }));
-            Assert.False(File.Exists(files.Destination));
+            AccessTable table = document.Tables["Items"];
+            var replace = AccessRowEdit.Update(1, new AccessRowValues { ["Code"] = "KEY2" });
+            Assert.Throws<InvalidDataException>(() => table.EditRows(new[] { replace }));
+            Assert.False(document.IsModified);
+            table.EditRows(new[] {
+                replace, AccessRowEdit.Delete(2),
+                AccessRowEdit.Insert(3, new AccessRowValues { ["Code"] = "Key2", ["Band"] = 2, ["Price"] = 3.1245m })
+            });
+            document.Save();
+            using var edited = AccessDocument.Load(files.Source);
+            using var rows = edited.Tables["Items"].OpenDataReader();
+            Assert.True(rows.Read());
+            Assert.Equal("KEY2", rows["Code"]);
+            Assert.Equal(100, rows["Amount"]);
+            Assert.True(rows.Read());
+            Assert.Equal(3.1245m, rows["Price"]);
+            Assert.False(rows.Read());
         }
 
         [Fact]
@@ -102,21 +112,22 @@ namespace OfficeIMO.Access.Tests {
             using var document = AccessDocument.Load(files.Source);
             var update = AccessRowEdit.Update(1, new AccessRowValues { ["Name"] = "Update" });
 
-            Assert.Throws<ArgumentException>(() => document.SaveEditedTableCopy(files.Destination, "Items", new[] { update, AccessRowEdit.Delete(99) }));
+            Assert.Throws<ArgumentException>(() => document.Tables["Items"].EditRows(new[] { update, AccessRowEdit.Delete(99) }));
             Assert.False(File.Exists(files.Destination));
-            Assert.Throws<ArgumentException>(() => document.SaveEditedTableCopy(files.Destination, "Items", new[] { AccessRowEdit.Insert(2, new AccessRowValues()) }));
+            Assert.Throws<ArgumentException>(() => document.Tables["Items"].EditRows(new[] { AccessRowEdit.Insert(2, new AccessRowValues()) }));
             Assert.False(File.Exists(files.Destination));
-            Assert.Throws<ArgumentException>(() => document.SaveEditedTableCopy(files.Destination, "Items", new[] {
+            Assert.Throws<ArgumentException>(() => document.Tables["Items"].EditRows(new[] {
                 AccessRowEdit.Update(1, new AccessRowValues { ["Id"] = 99 })
             }));
             Assert.False(File.Exists(files.Destination));
 
-            Assert.Throws<ArgumentException>(() => document.SaveEditedTableCopy(files.Destination, "Items", new[] {
+            Assert.Throws<ArgumentException>(() => document.Tables["Items"].EditRows(new[] {
                 AccessRowEdit.Insert(12, new AccessRowValues { ["Name"] = "\uFEFFchanges meaning on disk" })
             }));
             Assert.False(File.Exists(files.Destination));
 
-            document.SaveEditedTableCopy(files.Destination, "Items", new[] { update });
+            document.Tables["Items"].EditRows(new[] { update });
+            document.Save(files.Destination);
             Assert.True(File.Exists(files.Destination));
         }
 
@@ -124,27 +135,27 @@ namespace OfficeIMO.Access.Tests {
         public void EditedCopyRejectsExistingDestinationLockCancellationAndStaleSource() {
             using var files = new EditFixture(AccessFileFormat.Accdb, ".accdb");
             using var document = AccessDocument.Load(files.Source);
-            var edits = new[] { AccessRowEdit.Delete(3) };
+            document.Tables["Items"].EditRows(new[] { AccessRowEdit.Delete(3) });
             byte[] original = File.ReadAllBytes(files.Source);
-            Assert.Throws<IOException>(() => document.SaveEditedTableCopy(files.Source, "Items", edits));
+            Assert.Throws<IOException>(() => document.Save(files.Source));
             Assert.Equal(original, File.ReadAllBytes(files.Source));
 
             File.WriteAllText(files.Destination, "Existing output");
-            Assert.Throws<IOException>(() => document.SaveEditedTableCopy(files.Destination, "Items", edits));
+            Assert.Throws<IOException>(() => document.Save(files.Destination));
             Assert.Equal("Existing output", File.ReadAllText(files.Destination));
             File.Delete(files.Destination);
 
             string sidecar = Path.ChangeExtension(files.Source, ".laccdb");
             File.WriteAllBytes(sidecar, Array.Empty<byte>());
-            Assert.Throws<IOException>(() => document.SaveEditedTableCopy(files.Destination, "Items", edits));
+            Assert.Throws<IOException>(() => document.Save(files.Destination));
             Assert.False(File.Exists(files.Destination));
             File.Delete(sidecar);
 
             Assert.ThrowsAny<OperationCanceledException>(() =>
-                document.SaveEditedTableCopy(files.Destination, "Items", edits, new CancellationToken(canceled: true)));
+                document.Save(files.Destination, cancellationToken: new CancellationToken(canceled: true)));
             Assert.False(File.Exists(files.Destination));
             using (var competing = File.Open(files.Source, FileMode.Open, FileAccess.ReadWrite, FileShare.None)) {
-                Assert.Throws<IOException>(() => document.SaveEditedTableCopy(files.Destination, "Items", edits));
+                Assert.Throws<IOException>(() => document.Save(files.Destination));
                 Assert.False(File.Exists(files.Destination));
             }
 
@@ -152,19 +163,56 @@ namespace OfficeIMO.Access.Tests {
             // proves byte identity as well as length.
             original[original.Length - 1] ^= 1;
             File.WriteAllBytes(files.Source, original);
-            Assert.Throws<IOException>(() => document.SaveEditedTableCopy(files.Destination, "Items", edits));
+            Assert.Throws<IOException>(() => document.Save(files.Destination));
             Assert.False(File.Exists(files.Destination));
         }
 
-        [Fact]
-        public void EditedCopyRejectsAReferencedTableBeforePublishing() {
-            using var files = new EditFixture(AccessFileFormat.Accdb, ".accdb", related: true);
+        [Theory]
+        [InlineData(AccessFileFormat.Mdb, ".mdb")]
+        [InlineData(AccessFileFormat.Accdb, ".accdb")]
+        public void RelatedEditsValidateTheFinalStateBeforeSaveBack(AccessFileFormat format, string extension) {
+            using var files = new EditFixture(format, extension, related: true);
             using var document = AccessDocument.Load(files.Source);
-            var error = Assert.Throws<NotSupportedException>(() =>
-                document.SaveEditedTableCopy(files.Destination, "Items", new[] { AccessRowEdit.Delete(1) }));
+            AccessTable parent = document.Tables["Items"];
+            AccessTable child = document.Tables["Child"];
+            var remove = AccessRowEdit.Delete(1);
+            Assert.Throws<InvalidDataException>(() => parent.EditRows(new[] { remove }));
+            Assert.False(document.IsModified);
+            using (var scope = document.BeginUpdate()) {
+                parent.Columns.Add("Cancelled", AccessDataType.Int32);
+                parent.EditRows(new[] { remove });
+                Assert.Throws<InvalidDataException>(() => scope.Commit());
+            }
+            Assert.Equal(3, parent.Columns.Count);
+            Assert.Equal(3, parent.RowCount);
+            Assert.False(document.IsModified);
 
-            Assert.Contains("relationships", error.Message);
-            Assert.False(File.Exists(files.Destination));
+            using (var scope = document.BeginUpdate()) {
+                child.Columns.Add("Region", AccessDataType.ShortText, 40);
+                parent.Columns.Add("Units", AccessDataType.Int32);
+                child.EditRows(new[] { AccessRowEdit.Update(1, new AccessRowValues { ["ItemId"] = 4, ["Region"] = "Śląsk" }) });
+                parent.EditRows(new[] { remove, AccessRowEdit.Insert(4, new AccessRowValues { ["Name"] = "New" }) });
+                scope.Commit();
+            }
+            using (var rows = child.OpenDataReader()) {
+                Assert.True(rows.Read());
+                Assert.Equal(4, rows.GetInt32(rows.GetOrdinal("ItemId")));
+            }
+            document.Save();
+            using var reopened = AccessDocument.Load(files.Source);
+            Assert.Single(reopened.Relationships);
+            using var reader = reopened.Tables["Items"].OpenDataReader();
+            var ids = new List<int>();
+            while (reader.Read()) {
+                ids.Add(reader.GetInt32(0));
+                Assert.Equal(DBNull.Value, reader["Units"]);
+                if (reader.GetInt32(0) == 2) Assert.Equal("Second", reader["Name"]);
+            }
+            Assert.Equal(new[] { 2, 3, 4 }, ids.OrderBy(i => i));
+            using var children = reopened.Tables["Child"].OpenDataReader();
+            Assert.True(children.Read());
+            Assert.Equal(4, children.GetInt32(children.GetOrdinal("ItemId")));
+            Assert.Equal("Śląsk", children["Region"]);
         }
 
         [Fact]
@@ -182,10 +230,11 @@ namespace OfficeIMO.Access.Tests {
             }
 
             using var document = AccessDocument.Load(source);
-            document.SaveEditedTableCopy(files.Destination, "Items", new[] {
+            document.Tables["Items"].EditRows(new[] {
                 AccessRowEdit.Update(2, new AccessRowValues { ["Name"] = new string('\u0142', 189) }),
                 AccessRowEdit.Update(1, new AccessRowValues { ["Name"] = new string('\u0142', 249) })
             });
+            document.Save(files.Destination);
 
             using var edited = AccessDocument.Load(files.Destination);
             using var reader = edited.Tables["Items"].OpenDataReader();
@@ -203,12 +252,19 @@ namespace OfficeIMO.Access.Tests {
             ForwardRow(files.Source, "Second");
 
             using var document = AccessDocument.Load(files.Source);
-            document.SaveEditedTableCopy(files.Destination, "Items", new[] {
+            document.Tables["Items"].EditRows(new[] {
                 AccessRowEdit.Insert(12, new AccessRowValues { ["Name"] = "Added", ["Amount"] = 5 }),
                 AccessRowEdit.Update(1, new AccessRowValues { ["Name"] = "Changed" })
             });
-            Assert.Throws<NotSupportedException>(() => document.SaveEditedTableCopy(
-                Path.Combine(Path.GetDirectoryName(files.Destination)!, "deleted.accdb"), "Items", new[] { AccessRowEdit.Delete(2) }));
+            document.Save(files.Destination);
+            document.Tables["Items"].EditRows(new[] { AccessRowEdit.Update(2, new AccessRowValues { ["Name"] = "Forwarded" }) });
+            using (var updated = document.Tables["Items"].OpenDataReader()) {
+                Assert.True(updated.Read());
+                Assert.True(updated.Read());
+                Assert.Equal("Forwarded", updated["Name"]);
+            }
+            document.Tables["Items"].EditRows(new[] { AccessRowEdit.Delete(2) });
+            Assert.Equal(3, document.Tables["Items"].RowCount);
 
             using var edited = AccessDocument.Load(files.Destination);
             using var reader = edited.Tables["Items"].OpenDataReader();
@@ -295,6 +351,8 @@ namespace OfficeIMO.Access.Tests {
                 }
                 if (related) {
                     AccessTable child = document.Tables.Add("Child");
+                    child.Columns.AddAutoNumber("Id");
+                    child.Indexes.AddPrimaryKey("PrimaryKey", "Id");
                     document.Relationships.Add("ItemsToChild", table.Columns["Id"], child.Columns.Add("ItemId", AccessDataType.Int32));
                     child.AppendRow(new AccessRowValues { ["ItemId"] = 1 });
                 }

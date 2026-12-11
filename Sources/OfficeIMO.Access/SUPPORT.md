@@ -1,6 +1,6 @@
 # Access support
 
-The public contract covers a typed model, bounded native reading and application inspection, qualified Jet 4/ACE 12/14 VBA editing, unchanged snapshot preservation, and seed-free Jet 4/ACE 12 table creation. [CAPABILITIES.md](CAPABILITIES.md) and [operations.json](operations.json) are generated from `AccessCapabilities.cs`. The executable consumer in `OfficeIMO.Access.Verification` owns the public examples. Offline row editing qualifies one indexed table at a time for new-file output. General schema editing, row save-back, and profile conversion remain open.
+The public contract covers a typed model, bounded native reading and application inspection, qualified Jet 4/ACE 12/14 VBA editing, unchanged snapshot preservation, and seed-free Jet 4/ACE 12 table creation. [CAPABILITIES.md](CAPABILITIES.md) and [operations.json](operations.json) are generated from `AccessCapabilities.cs`. The executable consumer in `OfficeIMO.Access.Verification` owns the public examples. Offline editing supports related tables, added columns and explicit save-back or copy within the profiles below. Table conversion between Jet 4 and ACE 12 requires the complete database described below.
 
 ## Qualified foundation
 
@@ -45,7 +45,11 @@ Readers expose deterministic schema before the first row and support `DataTable.
 
 ## MDB and ACCDB feature assessment
 
-`AssessSave` records the following named target losses. Cross-family/profile conversion remains unsupported; these assessments never authorize automatic flattening.
+`AssessSave` and `Save` support Jet 4 MDB to ACE 12 ACCDB and the reverse for complete table databases. The target gets a fresh catalog. Inputs require built-in permissions, code page 1252, sort order 1033, supported scalar and long-value fields, qualified ascending indexes and enforced single-field relationships without cascades. A partial catalog, saved queries, application storage, links, custom permission records, unsupported physical field layouts and values that cannot be re-encoded exactly block output. The source keeps its profile and file association.
+
+The default policy rejects loss. `AllowLoss` accepts only omitted field captions or descriptions. Each omission has an object ID and a diagnostic (`access.conversion.loss.caption` or `access.conversion.loss.description`) in the returned report. The following diagnostics identify features that still block output even when loss is allowed.
+
+The Windows conversion check compares each generated file with its own DAO input. With the highest AutoNumber deleted, DAO allocated 3 on both files. Desktop Access allocated 2 on both files after first open. The writer preserves the stored counter. An application can subsequently reset it.
 
 | Feature/target | Diagnostic code |
 | --- | --- |
@@ -72,7 +76,7 @@ The Access adapter reads Jet `MSysAccessObjects` compound storage and ACE `MSysA
 | VBA | Shared Core MS-OVBA directory/source inspection, declared modules, source offsets/flags and stored library references; CP1250 source fixture includes Polish text | Missing compiled-source text, unsupported code pages, built-in implicit references and signatures; referenced libraries are never loaded |
 | Dependencies | Observed relationship fields, qualified query table records and designer sources, with unresolved references labeled | Partial inventory; no arbitrary SQL/VBA parsing, expression resolution or automatic rewrites |
 
-`ChangeJournal` records object identities, revisions and operations; rollback removes its entries. Qualified native VBA application records `vba.apply`; offline row editing publishes a separate copy and leaves the loaded document and its journal unchanged.
+`ChangeJournal` records object identities, revisions and operations; rollback removes its entries. Qualified native VBA application records `vba.apply`; column additions record `column.add` and committed keyed changes record `rows.edit` per affected table.
 
 VBA inspection shares one expansion allowance across the directory and module sources, bounded by `MaxMetadataBytes`. Bytes expanded before malformed source fails still consume that allowance. The native storage reader bounds encoded input before supplying project streams. Duplicate module names or stream identities make the project inventory opaque, so the inspector does not decode the same stream repeatedly. After expansion-budget exhaustion, declared module metadata remains available and unread source remains opaque with a limit diagnostic. Cancellation reaches module and compressed-chunk traversal.
 
@@ -90,7 +94,7 @@ VBA inspection shares one expansion allowance across the directory and module so
 | Preservation | Unrelated native pages, application streams, catalog payloads and existing permission bytes remain retained; obsolete allocated pages require separate compaction |
 | Bounds | Shared project/expansion limits; encoded native input and metadata limits; default 64 MiB recovery budget; cancellation in parsing, allocation, index traversal and writing |
 | Commit | Explicit Save; same-source replacement uses Core's guarded atomic commit, including displaced-source validation and rollback on mismatch |
-| Unqualified | General schema edits and row save-back, new form/report objects, Jet compact version-19 event authoring, nonempty designer deltas, other control/event layouts, embedded action creation, new application creation without an existing carrier, signed/protected edits, signature validation and other native generations |
+| Unqualified | General schema edits, new form/report objects, Jet compact version-19 event authoring, nonempty designer deltas, other control/event layouts, embedded action creation, new application creation without an existing carrier, signed/protected edits, signature validation and other native generations |
 
 Independent Access proof covers four application/designer files, ordinary class/standard module source and growth, first projects in existing native applications, and new/existing form/report code-behind. The ACE event oracle observes inserted, replaced and cleared bindings, including replacement of a Click macro and a first form class in a native application without source modules. Access reopens output, reads exact edited source and event state, verifies ordinary versus host module inventories, and compiles in VBE with macros disabled. No code is executed. Native signed-project fixtures have not been qualified; unknown VBA/signature carriers are preserve-only.
 
@@ -122,20 +126,26 @@ New table models produce unprotected Jet 4 or ACE 12 files without reading seeds
 | Properties | DatabaseTitle persists as AppTitle; authored text columns allow zero-length strings. AccessVersion is initialized by Access when it creates its application carrier, rather than guessed by the native table writer |
 | Resources | `MaxOutputBytes` bounds planned pages (default 64 MiB). Unsupported models fail assessment; cancellation reaches plan construction and writing. The plan is invalidated by model mutations |
 
-Fresh application/VBA creation, saved query authoring, designer/macro authoring, descending and other scalar index key codecs, modern complex/rich-text/calculated/Int64/extended-date fields, encryption and signatures remain unsupported. Existing native VBA applications use the persistence contract above; offline row edits use the separate copy workflow below.
+Fresh application/VBA creation, saved query authoring, designer/macro authoring, descending and other scalar index key codecs, modern complex/rich-text/calculated/Int64/extended-date fields, encryption and signatures remain unsupported. Existing native VBA applications use the persistence contract above; offline edits use the same explicit save lifecycle.
 
 The portable `--create` example produces empty, multi-table and boundary databases. Independent DAO checks both file families with 255 ordinary fields, 255 long-value fields, 6000 wide rows beyond the inline allocation map, inline/single/chained long-value boundaries, scalar precision and primary/text/composite index seeks. Microsoft Access opens separate owned copies without repair, rejects duplicate keys and orphan references, updates/appends/deletes rows and re-saves. DAO and OfficeIMO independently reopen those saved files and verify the retained schema, relationships, values and edits. Fragmented/deleted/overflow input reading remains covered by the independent reader corpus; fresh creation packs new rows rather than manufacturing fragmentation.
 
 ## Offline row editing
 
-`SaveEditedTableCopy` requires a read/write path load with a complete catalog and no pending changes. Each batch addresses one unprotected local user table by ascending Int32 primary keys. Supply each key once and pass updated fields separately from the key.
+Load a complete catalog in read/write mode. Call `table.EditRows(edits)` with one edit per ascending Int32 primary key. Pass field values separately from the key. An omitted update field keeps its value. An omitted insert field becomes null where allowed, or false for Yes/No. Supply explicit positive keys for sequential AutoNumber inserts. Saving advances the stored counter without reusing deleted keys.
 
-| Batch | Qualified scope |
+| Operation | Qualified scope |
 | --- | --- |
-| Insert, update, and delete | Jet 4 MDB and ACE 12 ACCDB with one primary index and only Int32 and nonindexed Short Text fields. For a qualified sequential Int32 AutoNumber primary key, supply the insert key explicitly. Jet 4 requires a non-replicated database with standard workgroup permissions. |
-| Update only with retained indexes | ACE 12, 14, 16, and 17 ACCDB at header subversion 0. Updates qualify unindexed Boolean, Byte, Int16, Int32, Currency, Single, Double, ordinary Date/Time, GUID and Short Text fields. Fields belonging to any index are ineligible, including members of secondary unique, composite, and descending indexes. Index pages, row identities, and omitted field values are retained. |
+| Insert, update and delete | Unprotected Jet 4 MDB and ACE 12 ACCDB with dense, supported row layouts. Includes ordinary scalar fields, Short Text, Memo and OLE, with ascending integer or qualified General legacy text indexes. Changed secondary keys are rebuilt. |
+| Update without changing index keys | ACE 12, 14, 16 and 17 at header subversion 0 also support unindexed Boolean, Byte, Int16, Int32, Currency, Single, Double, ordinary Date/Time, GUID and Short Text changes on direct rows with retained indexes, including descending indexes. These patches must fit the original page. |
+| Related edits | `BeginUpdate()` groups tables. `Commit()` checks enforced single-field Int32 relationships against the final rows, so a new child may precede its parent. Supply related changes explicitly. Unmatched children block commit. |
+| Add a column | `table.Columns.Add` appends an ordinary scalar or Short Text field to qualified Jet 4 and ACE 12 tables with fully decoded catalogs. Existing rows receive null or false for Yes/No. AutoNumber, Decimal, Memo and OLE column additions, sparse layouts and observed dependent query tables are outside this operation. |
 
-Tables with involved relationships, data-macro storage, lookup sources, validation expressions, or unqualified layouts and properties are refused. Updated and deleted rows require direct row storage; forwarded rows elsewhere in the table are kept as they are. Updates must fit within the original data page. Empty text requires an explicit AllowZeroLength property. Text beginning with U+FEFF is outside the qualified representation. A source lock, Access lock sidecar, stale fingerprint, cancelled batch, or occupied destination stops publication. The operation retains unrelated application objects and data. It writes the same profile to an absent path through an atomic staged commit with a 64 MiB output budget. Access workgroup authentication is outside the qualified MDB scope.
+The editor rejects local tables with data-macro storage, validation expressions, lookup sources or unqualified properties. Empty text requires an explicit AllowZeroLength property. Text beginning with U+FEFF is outside the qualified representation. Inserting values never evaluates a default expression. The editor keeps unused native pages allocated. It does not compact the database.
+
+Outside a scope, `EditRows` validates the batch immediately. Inside a scope, row edits become visible when the scope commits. Disposing an uncommitted scope rolls back its changes. Neither action writes a file. `Save()` writes the associated database and `Save(path)` writes a copy, with the existing file conflict policy. Source identity, database lock sidecars and write-sharing conflicts are checked for edited path sources. A failed or cancelled staged write leaves the destination unchanged. Caller-owned streams have no filesystem rollback guarantee.
+
+`Test-NativeRowEdits.ps1` adds related tables to synthetic Jet 4 and ACE 12 applications. DAO seeks updated foreign keys and checks Currency, Memo and binary values. Access changes the added field, rejects an orphan, appends a row and re-exports unrelated application objects. DAO checks the Access-saved copies again.
 
 `Test-NativeIndexedRowEdits.ps1` verifies Microsoft Access-created files at physical header versions 2, 3, 5, and 6. DAO checks scalar values, secondary index seeks and uniqueness. Microsoft Access opens each result, appends a row, and re-exports unrelated forms, reports, macros, and module source. `Test-AccessAuditWorkflow.ps1` also runs inspection, comparison, and export against those source and output files.
 
