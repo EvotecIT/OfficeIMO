@@ -17,6 +17,10 @@ internal sealed class ProjectCustomFieldIdentity {
         DurationFormat = task && kind == "Duration" ? 0x0b400000u | (number <= 3 ? 0xb7u + (uint)number - 1 : 0x151u + (uint)number - 4) : 0;
     }
     internal static readonly IReadOnlyList<ProjectCustomFieldIdentity> TaskFields = Build(true), ResourceFields = Build(false);
+    internal static bool IsTaskText(string? id) =>
+        uint.TryParse(id, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out uint number) &&
+        TaskFields.Any(field => field.Id == number && field.Kind == "Text");
+
     private static IReadOnlyList<ProjectCustomFieldIdentity> Build(bool task) {
         uint[] taskText = { 0x33, 0x36, 0x39, 0x3c, 0x3f, 0x42, 0x43, 0x44, 0x45, 0x46 };
         uint[] resourceText = { 8, 9, 0x1e, 0x1f, 0x20, 0x61, 0x62, 0x63, 0x64, 0x65 };

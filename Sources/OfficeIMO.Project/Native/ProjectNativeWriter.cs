@@ -36,7 +36,7 @@ internal sealed partial class ProjectNativeWriter {
         }
         _structureChanged = _changes.Any(k => k.EndsWith("/Uid", StringComparison.Ordinal) || k.EndsWith("/Guid", StringComparison.Ordinal) || k.EndsWith("/Parent", StringComparison.Ordinal) || k.EndsWith("/Position", StringComparison.Ordinal)
             || k.StartsWith("/Dependency", StringComparison.Ordinal) || k.EndsWith("/Task", StringComparison.Ordinal) || k.EndsWith("/Resource", StringComparison.Ordinal));
-        _scheduleChanged = _changes.Any(k => !k.StartsWith("/Project/", StringComparison.Ordinal)
+        _scheduleChanged = _changes.Any(k => !k.StartsWith("/Project/", StringComparison.Ordinal) && !IsPlainTaskTextEdit(k)
             && !k.EndsWith("/Name", StringComparison.Ordinal) && !k.EndsWith("/DisplayId", StringComparison.Ordinal) && !k.EndsWith("/Guid", StringComparison.Ordinal)
             && !k.EndsWith("/Initials", StringComparison.Ordinal) && !k.EndsWith("/Group", StringComparison.Ordinal) && !k.EndsWith("/EmailAddress", StringComparison.Ordinal)
             && !k.EndsWith("/Notes", StringComparison.Ordinal) && !k.EndsWith("/Wbs", StringComparison.Ordinal) && !k.EndsWith("/Contact", StringComparison.Ordinal));

@@ -4,6 +4,19 @@
 
 Changes from OfficeIMO 3.6.2 for `OfficeIMO.Project`. [All 4.0 changes](README.md)
 
+## Task and resource custom fields
+
+Use `project.SetCustomFieldValue(entity, definition, value)` with a task or resource and its field definition. The value uses the field’s stored text representation. This clears a previous lookup selection. Use `SetCustomFieldLookupValue` for restricted fields. Formula fields are calculated.
+
+```csharp
+// Before
+task.SetText("188743731", "Engineering");
+
+// After
+var definition = project.CustomFields.Single(f => f.FieldId == "188743731");
+project.SetCustomFieldValue(task, definition, "Engineering");
+```
+
 ## Defaults on newly calculated schedules
 
 When applying an assignment calculation to a new plan, OfficeIMO fills missing display IDs in outline and resource order, sets absent task and resource flags to their scheduling defaults and assigns zero working-day lag where neither a duration nor a percentage was specified. Set explicit values before recalculation if your plan requires different values. Loaded documents retain their original missing values.

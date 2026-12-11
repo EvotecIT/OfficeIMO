@@ -2,3 +2,5 @@
 OfficeIMO.Project.ProjectCalendarException.RepeatEveryWeeks.get -> int?
 OfficeIMO.Project.ProjectCalendarException.RepeatOn.get -> System.Collections.Generic.IReadOnlyList<System.DayOfWeek>!
 OfficeIMO.Project.ProjectCalendarException.SetWeeklyPattern(int everyWeeks, params System.DayOfWeek[]! days) -> OfficeIMO.Project.ProjectCalendarException!
+*REMOVED*OfficeIMO.Project.ProjectTask.SetText(string! fieldId, string! value) -> OfficeIMO.Project.ProjectTask!
+OfficeIMO.Project.ProjectDocument.SetCustomFieldValue(OfficeIMO.Project.ProjectEntity! entity, OfficeIMO.Project.ProjectCustomFieldDefinition! definition, string! value) -> void

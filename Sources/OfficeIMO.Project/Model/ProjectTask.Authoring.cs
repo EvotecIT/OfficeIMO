@@ -19,9 +19,4 @@ public sealed partial class ProjectTask {
     }
     /// <summary>Queues a resource assignment; ProjectDocument.ResolveReferences validates and applies the batch.</summary>
     public ProjectTask Assign(string alias, ProjectUnits? units = null) { EnsureAttached(); Document.QueueAssignment(this, alias, units); return this; }
-    /// <summary>Sets a custom field's text by its Microsoft Project field ID.</summary>
-    public ProjectTask SetText(string fieldId, string value) {
-        var field = CustomFields.FirstOrDefault(f => f.FieldId == fieldId) ?? CustomFields.Add();
-        field.FieldId = fieldId; field.Value = value; return this;
-    }
 }

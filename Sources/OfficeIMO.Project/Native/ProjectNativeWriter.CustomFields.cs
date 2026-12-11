@@ -4,6 +4,19 @@ using System.Xml;
 namespace OfficeIMO.Project;
 
 internal sealed partial class ProjectNativeWriter {
+    private bool IsPlainTaskTextEdit(string key) {
+        if (_new || _profile != ProjectNativeProfile.Mpp14 ||
+            !key.StartsWith("/Task[", StringComparison.Ordinal) || !key.EndsWith("/Value", StringComparison.Ordinal) ||
+            key.IndexOf("/Custom[", StringComparison.Ordinal) < 0 ||
+            !_original.TryGetValue(key, out var before) || before is not string ||
+            !_current.TryGetValue(key, out var after) || after is not string) return false;
+        string path = key.Substring(0, key.Length - "/Value".Length);
+        return !Changed(path + "/FieldId") && _original.TryGetValue(path + "/FieldId", out var id) &&
+            ProjectCustomFieldIdentity.IsTaskText(id as string) &&
+            (!_original.TryGetValue(path + "/ValueId", out var lookup) || lookup == null) &&
+            (!_original.TryGetValue(path + "/ValueGuid", out var guid) || guid == null);
+    }
+
     private void WriteCustomFields(IProjectNativeTableEditor editor, int uid, string parent, ProjectCollection<ProjectCustomFieldValue> values, bool task) {
         string prefix = parent + "/Custom";
         if (!ChangedTree(prefix)) return;
