@@ -1,6 +1,7 @@
 using OfficeIMO.Access;
 
 namespace OfficeIMO.Access.Tests {
+    [Collection("Shared Access application fixtures")]
     public sealed class AccessApplicationTests {
         private static string Fixture(string name) => Path.Combine(AppContext.BaseDirectory, "Fixtures", name);
 

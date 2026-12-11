@@ -1,6 +1,7 @@
 using OfficeIMO.Access;
 
 namespace OfficeIMO.Access.Tests {
+    [Collection("Shared Access application fixtures")]
     public sealed class AccessVbaBoundaryTests {
         private static string Fixture(string name) => Path.Combine(AppContext.BaseDirectory, "Fixtures", name);
         private static byte[] Save(AccessDocument document) { using MemoryStream output = new MemoryStream(); document.Save(output); return output.ToArray(); }

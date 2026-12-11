@@ -30,6 +30,9 @@ namespace OfficeIMO.Access {
                     foreach (var relation in Relationships) {
                         if (relation.Fields.Count != 1 || !relation.HasSupportedFlags)
                             throw new NotSupportedException("Only enforced single-field relationships can be converted.");
+                        if (Inspection != null)
+                            RequireRelationshipLinks(relation, ResolveNativeReadTable(relation.Parent.Table, token)!,
+                                ResolveNativeReadTable(relation.Child.Table, token)!);
                         model.Relationships.Add(relation.Name,
                             model.Tables[relation.Parent.Table.Name].Columns[relation.Parent.Name],
                             model.Tables[relation.Child.Table.Name].Columns[relation.Child.Name], relation.Cascade);

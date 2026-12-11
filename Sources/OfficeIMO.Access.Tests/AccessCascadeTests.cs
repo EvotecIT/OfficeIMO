@@ -30,6 +30,30 @@ namespace OfficeIMO.Access.Tests {
             Assert.False(left.Read());
         }
 
+        [Theory]
+        [InlineData(AccessFileFormat.Mdb, AccessFileFormat.Accdb, true)]
+        [InlineData(AccessFileFormat.Accdb, AccessFileFormat.Mdb, false)]
+        public void ConversionCannotTurnInconsistentCascadeMetadataIntoEnforcedActions(AccessFileFormat source,
+            AccessFileFormat target, bool delete) {
+            using var database = CreateData(source);
+            using var original = new MemoryStream();
+            database.Save(original);
+            byte[] data = original.ToArray();
+            // The synthetic child link is the sole related-type 2 logical index with both actions set.
+            int link = Enumerable.Range(4096, data.Length - 4096 - 28).Single(i =>
+                data[i] == 0x59 && data[i + 1] == 6 && data[i + 12] == 2 &&
+                data[i + 21] == 1 && data[i + 22] == 1 && data[i + 23] == 2);
+            data[link + (delete ? 22 : 21)] = 0;
+            using var damaged = AccessDocument.Load(new MemoryStream(data));
+            foreach (bool allowLoss in new[] { false, true }) {
+                var options = new AccessSaveOptions { Format = target, AllowLoss = allowLoss };
+                Assert.NotEqual(AccessOperationStatus.Supported, damaged.AssessSave(options).Status);
+                using var output = new MemoryStream(new byte[] { 1, 2, 3 });
+                Assert.Throws<AccessOperationNotSupportedException>(() => damaged.Save(output, options));
+                Assert.Equal(new byte[] { 1, 2, 3 }, output.ToArray());
+            }
+        }
+
         [Fact]
         public void ConflictingCascadeRollsBackBothTablesAndCanBeRetried() {
             using var database = CreateData(AccessFileFormat.Accdb);

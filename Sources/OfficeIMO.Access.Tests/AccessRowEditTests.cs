@@ -297,6 +297,11 @@ namespace OfficeIMO.Access.Tests {
             Assert.Throws<IOException>(() => document.Save(files.Destination, save));
             Assert.Equal(old, File.ReadAllBytes(files.Destination));
             File.Delete(sidecar);
+            using (var writer = File.Open(files.Source, FileMode.Open, FileAccess.ReadWrite, FileShare.ReadWrite | FileShare.Delete)) {
+                Assert.Throws<IOException>(() => document.Save());
+                Assert.Throws<IOException>(() => document.Save(files.Destination, save));
+            }
+            Assert.Equal(old, File.ReadAllBytes(files.Source));
             using (var active = File.Open(files.Destination, FileMode.Open, FileAccess.ReadWrite, FileShare.ReadWrite | FileShare.Delete))
                 Assert.Throws<IOException>(() => document.Save(files.Destination, save));
             Assert.Equal(old, File.ReadAllBytes(files.Destination));

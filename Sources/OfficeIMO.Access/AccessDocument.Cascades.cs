@@ -21,16 +21,7 @@ namespace OfficeIMO.Access {
                 int foreignKey = child.Columns.Items.IndexOf(relation.Child);
                 if (parent.Columns[parentKey] != relation.Parent || childKey == foreignKey)
                     throw new NotSupportedException("Cascades require a primary parent key and a separate child reference.");
-                var link = nativeChild.Indexes.SingleOrDefault(index => index.Type == 2 && index.Name == relation.Name &&
-                    index.RelatedTable == nativeParent.DefinitionPage && index.Columns.Length == 1 &&
-                    index.Columns[0] == nativeChild.Columns[foreignKey]);
-                var back = nativeParent.Indexes.SingleOrDefault(index => index.Type == 2 &&
-                    index.Number == link?.RelatedIndex && index.RelatedTable == nativeChild.DefinitionPage &&
-                    index.RelatedIndex == link.Number && index.Columns.Length == 1 && index.Columns[0] == nativeParent.Columns[parentKey]);
-                if (link == null || back == null || link.CascadeUpdates != relation.CascadeUpdates ||
-                    link.CascadeDeletes != relation.CascadeDeletes || back.CascadeUpdates != link.CascadeUpdates ||
-                    back.CascadeDeletes != link.CascadeDeletes)
-                    throw new InvalidDataException("The Access relationship and its native cascade links disagree.");
+                RequireRelationshipLinks(relation, nativeParent, nativeChild);
 
                 using var rows = new AccessNativeRowCursor(nativeChild, token);
                 while (rows.Read(token)) {
@@ -52,6 +43,22 @@ namespace OfficeIMO.Access {
                 }
             }
             return plan;
+        }
+
+        private static void RequireRelationshipLinks(AccessRelationship relation, AccessNativeTable parent, AccessNativeTable child) {
+            var foreign = child.Indexes.SingleOrDefault(index => index.Type == 2 &&
+                string.Equals(index.Name, relation.Name, StringComparison.OrdinalIgnoreCase));
+            if (foreign == null || foreign.RelatedTable != parent.DefinitionPage ||
+                foreign.Columns.Length != 1 || foreign.Columns[0].Name != relation.Child.Name)
+                throw new InvalidDataException("A relationship is missing its matching child index.");
+            var matches = parent.Indexes.Where(index => index.Type == 2 && index.Number == foreign.RelatedIndex).Take(2).ToArray();
+            if (matches.Length != 1 || matches[0].RelatedTable != child.DefinitionPage ||
+                matches[0].RelatedIndex != foreign.Number || matches[0].Columns.Length != 1 ||
+                matches[0].Columns[0].Name != relation.Parent.Name)
+                throw new InvalidDataException("A relationship is missing its reciprocal parent index.");
+            if (foreign.CascadeUpdates != relation.CascadeUpdates || foreign.CascadeDeletes != relation.CascadeDeletes ||
+                matches[0].CascadeUpdates != relation.CascadeUpdates || matches[0].CascadeDeletes != relation.CascadeDeletes)
+                throw new InvalidDataException("The Access relationship and its native cascade links disagree.");
         }
     }
 }

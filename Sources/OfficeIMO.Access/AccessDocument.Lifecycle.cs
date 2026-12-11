@@ -194,12 +194,10 @@ namespace OfficeIMO.Access {
             if (report.Status != AccessOperationStatus.Supported) throw new AccessOperationNotSupportedException(report);
             options ??= new AccessSaveOptions(); ValidateSourceIdentity(cancellationToken);
             OfficeFileCommit.ConflictPolicy conflict = replaceAssociatedFile ? OfficeFileCommit.ConflictPolicy.Replace : OfficeFileCommit.ForSave(options.FileConflict, nameof(options.FileConflict));
-            using var destination = LockOfflineDestination(path, conflict);
             if (conversion != null) {
-                using var input = LockOfflineSource(false, cancellationToken, converting: true);
-                OfficeFileCommit.WriteAtomically(path, output => {
+                using var input = LockOfflineSource(cancellationToken, converting: true);
+                WriteOffline(path, output => {
                     conversion.Write(output, cancellationToken);
-                    EnsureOfflineAccessSource(path);
                     if (input != null) ValidateOfflineSource(_path!, input, cancellationToken);
                 }, cancellationToken, conflict);
                 return CompletedSave(report, path, timer.Elapsed);
@@ -210,24 +208,11 @@ namespace OfficeIMO.Access {
             }
             bool replacingSource = _path != null && SameSourcePath(path, _path) && conflict == OfficeFileCommit.ConflictPolicy.Replace;
             if (replacingSource && _mutation == null) return CompletedSave(report, path, timer.Elapsed);
-            using FileStream? source = LockOfflineSource(replacingSource, cancellationToken);
-            void WriteChecked(Stream stream, CancellationToken token) {
-                WriteNative(stream, token);
-                EnsureOfflineAccessSource(path);
-                if (source != null) ValidateOfflineSource(_path!, source, token);
-            }
-            if (replacingSource) {
-                string expected = _savedSourceIdentity ?? Inspection.Sha256;
-                OfficeFileCommit.WriteIfUnchangedAsync(path, (stream, token) => {
-                    WriteChecked(stream, token); return Task.CompletedTask;
-                }, displaced => {
-                    try {
-                        using FileStream input = new FileStream(displaced, FileMode.Open, FileAccess.Read, FileShare.Read | FileShare.Delete);
-                        return Inspect(input, new AccessLoadOptions { MaxInputBytes = _inputLimit, MaxPages = _pageLimit }, cancellationToken).Sha256 == expected;
-                    } catch (IOException) { return false; }
-                    catch (NotSupportedException) { return false; }
-                }, cancellationToken).GetAwaiter().GetResult();
-            } else OfficeFileCommit.WriteAtomically(path, stream => WriteChecked(stream, cancellationToken), cancellationToken, conflict);
+            using FileStream? source = replacingSource ? null : LockOfflineSource(cancellationToken);
+            WriteOffline(path, stream => {
+                WriteNative(stream, cancellationToken);
+                if (source != null) ValidateOfflineSource(_path!, source, cancellationToken);
+            }, cancellationToken, conflict, replacingSource ? _savedSourceIdentity ?? Inspection.Sha256 : null);
             if (Inspection != null && _path != null && SameSourcePath(path, _path)) {
                 _savedSourceIdentity = _mutation?.Sha256 ?? Inspection.Sha256;
                 _inputLimit = Math.Max(_inputLimit, _mutation?.Plan.Length ?? Inspection.Length);
@@ -249,7 +234,7 @@ namespace OfficeIMO.Access {
             var report = Assess(null, options, cancellationToken, out var conversion);
             if (report.Status != AccessOperationStatus.Supported) throw new AccessOperationNotSupportedException(report);
             ValidateSourceIdentity(cancellationToken); cancellationToken.ThrowIfCancellationRequested();
-            using FileStream? source = LockOfflineSource(false, cancellationToken, converting: conversion != null);
+            using FileStream? source = LockOfflineSource(cancellationToken, converting: conversion != null);
             if (conversion != null) OfficeStreamWriter.Write(stream, destination => conversion.Write(destination, cancellationToken));
             else if (Inspection != null && _mutation == null) OfficeStreamWriter.WriteAllBytes(stream, NativeDatabase!.Snapshot());
             else OfficeStreamWriter.Write(stream, destination => {
@@ -280,25 +265,19 @@ namespace OfficeIMO.Access {
                 using var hashing = new Sha256WriteStream(target);
                 WriteNative(hashing, cancellationToken);
                 written = hashing.Complete();
-                EnsureOfflineAccessSource(path);
             }
             bool associated = _path != null && SameSourcePath(path, _path);
             string? committed = associated ? _createdCommitSha256 : null;
-            if (replaceAssociatedFile && committed != null) {
-                OfficeFileCommit.WriteIfUnchangedAsync(path, (stream, token) => {
-                    Write(stream); return Task.CompletedTask;
-                }, displaced => ComputeFileSha256(displaced) == committed, cancellationToken).GetAwaiter().GetResult();
-            } else {
-                OfficeFileCommit.ConflictPolicy conflict = OfficeFileCommit.ForSave(options.FileConflict, nameof(options.FileConflict));
-                OfficeFileCommit.WriteAtomically(path, Write, cancellationToken, conflict);
-            }
+            var conflict = replaceAssociatedFile && committed != null
+                ? OfficeFileCommit.ConflictPolicy.Replace : OfficeFileCommit.ForSave(options.FileConflict, nameof(options.FileConflict));
+            WriteOffline(path, Write, cancellationToken, conflict, replaceAssociatedFile ? committed : null);
             if (associated) _createdCommitSha256 = written;
         }
         private sealed class Sha256WriteStream : Stream {
             private readonly Stream _inner;
             private readonly System.Security.Cryptography.IncrementalHash _hash = System.Security.Cryptography.IncrementalHash.CreateHash(System.Security.Cryptography.HashAlgorithmName.SHA256);
             internal Sha256WriteStream(Stream inner) => _inner = inner;
-            internal string Complete() => Convert.ToBase64String(_hash.GetHashAndReset());
+            internal string Complete() => BitConverter.ToString(_hash.GetHashAndReset()).Replace("-", string.Empty);
             public override bool CanRead => false;
             public override bool CanSeek => false;
             public override bool CanWrite => true;
@@ -316,13 +295,6 @@ namespace OfficeIMO.Access {
                 if (disposing) _hash.Dispose();
                 base.Dispose(disposing);
             }
-        }
-        private static string ComputeFileSha256(string path) {
-            try {
-                using FileStream input = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read | FileShare.Delete);
-                using var sha = System.Security.Cryptography.SHA256.Create();
-                return Convert.ToBase64String(sha.ComputeHash(input));
-            } catch (IOException) { return string.Empty; }
         }
         private static bool SameSourcePath(string left, string right) => string.Equals(Path.GetFullPath(left), Path.GetFullPath(right),
             System.Runtime.InteropServices.RuntimeInformation.IsOSPlatform(System.Runtime.InteropServices.OSPlatform.Windows) ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal);

@@ -3,6 +3,7 @@ using System.Security.Cryptography;
 using System.Text;
 
 namespace OfficeIMO.Access.Tests {
+    [Collection("Shared Access application fixtures")]
     public sealed class AccessFoundationTests {
         private static string Fixture(string name) => Path.Combine(AppContext.BaseDirectory, "Fixtures", name);
         private static AccessTable AddTable(AccessDocument document) {
