@@ -15,7 +15,8 @@ public sealed class VisioBackgroundCompositionTests {
             byte[] before = document.ToLegacyXmlResult().Value;
             VisioPage foreground = document.Pages[2];
             OfficeRasterImage native = Decode(foreground.ToImage(new VisioImageExportOptions {
-                TargetDpi = 72, Supersampling = 1, RenderText = false, RenderStencilArtwork = false
+                Scale = 0.75D, Supersampling = 1,
+                Content = VisioImageContent.All & ~(VisioImageContent.ShapeText | VisioImageContent.StencilArtwork)
             }).Bytes);
             OfficeDrawing scene = foreground.ToDrawing().Value;
             OfficeRasterImage drawing = Decode(OfficeDrawingRasterRenderer.ToPng(scene, background: OfficeColor.White));
@@ -27,7 +28,7 @@ public sealed class VisioBackgroundCompositionTests {
                 // A background's off-page artwork can still fall inside the foreground surface.
                 Assert.Equal(OfficeColor.Red, image.GetPixel(252, 180));
             }
-            string svg = foreground.ToSvg(new VisioSvgSaveOptions { RenderText = false });
+            string svg = foreground.ToSvgText(new VisioImageExportOptions { Content = VisioImageContent.All & ~VisioImageContent.ShapeText });
             Assert.Contains("data-officeimo-visio-background=\"Base\"", svg);
             Assert.Contains("data-officeimo-visio-background=\"Overlay\"", svg);
             Assert.True(svg.IndexOf("Base", StringComparison.Ordinal) < svg.IndexOf("Overlay", StringComparison.Ordinal));
@@ -54,7 +55,7 @@ public sealed class VisioBackgroundCompositionTests {
         VisioPage foreground = document.AddPage("Foreground", OfficeLength.Inches(4), OfficeLength.Inches(3)).BackgroundPage(background);
         foreground.AddLayer("Screen").Visible = false;
         foreground.AddLayer("Print").Print = false;
-        string svg = foreground.ToSvg(new VisioSvgSaveOptions { LayerMode = mode });
+        string svg = foreground.ToSvgText(new VisioImageExportOptions { LayerMode = mode });
         Assert.Contains(included, svg); Assert.DoesNotContain(excluded, svg);
         var result = document.ToPdf(new VisioPdfExportOptions {
             Mode = VisioPdfProjectionMode.DiagramPages, DrawingOptions = new VisioDrawingOptions { LayerMode = mode }
@@ -91,7 +92,7 @@ public sealed class VisioBackgroundCompositionTests {
             VisioPage page = document.Pages[index];
             if (page.BackgroundPage == null) continue;
             VisioPage background = page.BackgroundPage!;
-            XDocument svg = XDocument.Parse(page.ToSvg(new VisioSvgSaveOptions { RenderText = false }));
+            XDocument svg = XDocument.Parse(page.ToSvgText(new VisioImageExportOptions { Content = VisioImageContent.All & ~VisioImageContent.ShapeText }));
             XElement group = Assert.Single(svg.Descendants(), element => (string?)element.Attribute("data-officeimo-visio-background") == background.Name);
             Assert.Contains(group.Descendants(), element => element.Attribute("data-visio-shape-id") != null);
             foreach (VisioShape shape in background.Shapes.Where(shape => !string.IsNullOrWhiteSpace(shape.Text))) {
@@ -116,10 +117,10 @@ public sealed class VisioBackgroundCompositionTests {
         Assert.Contains(result.Report.Diagnostics, diagnostic => diagnostic.Code == code && diagnostic.LossKind == OfficeConversionLossKind.Omission);
         Assert.Throws<OfficeConversionException>(() => document.Pages[2].ToDrawing(new VisioDrawingOptions { FailOnLoss = true }));
         foreach (OfficeImageExportFormat format in new[] { OfficeImageExportFormat.Svg, OfficeImageExportFormat.Png }) {
-            var exported = document.Pages[2].ToImage(format, new VisioImageExportOptions { RenderText = false, TargetDpi = 24, Supersampling = 1 });
+            var exported = document.Pages[2].ToImage(new VisioImageExportOptions { Format = format, Scale = 0.25D, Supersampling = 1, Content = VisioImageContent.All & ~VisioImageContent.ShapeText });
             Assert.Contains(exported.Diagnostics, diagnostic => diagnostic.Code == code && diagnostic.LossKind == OfficeConversionLossKind.Omission);
-            Assert.Throws<OfficeImageExportPolicyException>(() => document.Pages[2].ToImage(format, new VisioImageExportOptions {
-                RenderText = false, TargetDpi = 24, Supersampling = 1, Policy = new OfficeImageExportPolicy { FailOnLoss = true }
+            Assert.Throws<OfficeImageExportPolicyException>(() => document.Pages[2].ToImage(new VisioImageExportOptions { Format = format, Scale = 0.25D, Supersampling = 1, Policy = new OfficeImageExportPolicy { FailOnLoss = true },
+                Content = VisioImageContent.All & ~VisioImageContent.ShapeText
             }));
         }
         Assert.Equal(before, document.ToLegacyXmlResult().Value);

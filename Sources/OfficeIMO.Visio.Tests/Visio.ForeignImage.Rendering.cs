@@ -15,7 +15,7 @@ public partial class VisioForeignImageRenderingTests {
         var document = VisioDocument.LoadLegacyXml(input).Value;
         foreach (var candidate in new[] { document, VisioDocument.Load(new MemoryStream(document.ToBytes())) }) {
             var page = candidate.Pages[0];
-            string svg = page.ToSvg(new VisioSvgSaveOptions { RenderText = false, RenderStencilArtwork = false });
+            string svg = page.ToSvgText(new VisioImageExportOptions { Content = VisioImageContent.All & ~(VisioImageContent.ShapeText | VisioImageContent.StencilArtwork) });
             Assert.Contains("data-officeimo-foreign-image", svg);
             var imageElement = XDocument.Parse(svg).Descendants().Single(element => element.Name.LocalName == "image");
             string data = imageElement.Attributes().Single(attribute => attribute.Name.LocalName == "href").Value;
@@ -71,8 +71,8 @@ public partial class VisioForeignImageRenderingTests {
             XElement sourcePayload = XDocument.Load(new MemoryStream(original)).Descendants(Ns + "ForeignData").Single();
             XElement savedPayload = XDocument.Load(new MemoryStream(reopened.ToLegacyXmlResult().Value)).Descendants(Ns + "ForeignData").Single();
             Assert.Equal(sourcePayload.Value, savedPayload.Value);
-            Assert.Equal(page.ToImage(new VisioImageExportOptions { TargetDpi = 20, Supersampling = 1, RenderText = false, RenderStencilArtwork = false }).Bytes,
-                reopened.Pages[0].ToImage(new VisioImageExportOptions { TargetDpi = 20, Supersampling = 1, RenderText = false, RenderStencilArtwork = false }).Bytes);
+            Assert.Equal(page.ToImage(new VisioImageExportOptions { Scale = 20D / 96D, Supersampling = 1, Content = VisioImageContent.All & ~(VisioImageContent.ShapeText | VisioImageContent.StencilArtwork) }).Bytes,
+                reopened.Pages[0].ToImage(new VisioImageExportOptions { Scale = 20D / 96D, Supersampling = 1, Content = VisioImageContent.All & ~(VisioImageContent.ShapeText | VisioImageContent.StencilArtwork) }).Bytes);
         }
     }
 
@@ -101,7 +101,7 @@ public partial class VisioForeignImageRenderingTests {
         xml.Descendants(Ns + "ForeignData").Single().SetAttributeValue("ForeignType", "Object");
         var document = Load(xml);
         var codec = new RecordingCodec();
-        var result = document.ToImage(OfficeImageExportFormat.Svg, new VisioImageExportOptions { RenderText = false, ImageCodec = codec });
+        var result = document.ToImage(new VisioImageExportOptions { Format = OfficeImageExportFormat.Svg, ImageCodec = codec, Content = VisioImageContent.All & ~VisioImageContent.ShapeText });
         Assert.Equal(0, codec.Calls);
         Assert.Contains(result.Diagnostics, diagnostic => diagnostic.Code == OfficeImageExportDiagnosticCodes.SourceImageDecodeFallback && diagnostic.LossKind == OfficeConversionLossKind.Omission);
         Assert.Contains("data-officeimo-foreign-image", Encoding.UTF8.GetString(result.Bytes));
@@ -113,10 +113,10 @@ public partial class VisioForeignImageRenderingTests {
     public void UnsupportedPlacementFormulaUsesCacheWithDiagnosticAndInvalidValuesAreSkipped() {
         using var input = Fixture(); var xml = XDocument.Load(input);
         var width = xml.Descendants(Ns + "ImgWidth").Single(); width.SetAttributeValue("F", "Sheet.99!Width");
-        var result = Load(xml).ToImage(OfficeImageExportFormat.Svg, new VisioImageExportOptions { RenderText = false });
+        var result = Load(xml).ToImage(new VisioImageExportOptions { Format = OfficeImageExportFormat.Svg, Content = VisioImageContent.All & ~VisioImageContent.ShapeText });
         Assert.Contains(result.Diagnostics, diagnostic => diagnostic.Code == "VISIO_FOREIGN_CACHED_FORMULA");
         width.Value = "NaN";
-        result = Load(xml).ToImage(OfficeImageExportFormat.Svg, new VisioImageExportOptions { RenderText = false });
+        result = Load(xml).ToImage(new VisioImageExportOptions { Format = OfficeImageExportFormat.Svg, Content = VisioImageContent.All & ~VisioImageContent.ShapeText });
         Assert.Contains(result.Diagnostics, diagnostic => diagnostic.Code == "VISIO_FOREIGN_PLACEMENT" && diagnostic.LossKind == OfficeConversionLossKind.Omission);
         Assert.DoesNotContain("data-officeimo-foreign-image", Encoding.UTF8.GetString(result.Bytes));
     }
@@ -136,7 +136,7 @@ public partial class VisioForeignImageRenderingTests {
         document.Pages[0].AddShape("2", document.Masters.Single(), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, document.Pages[0].DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, document.Pages[0].DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, document.Pages[0].DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, document.Pages[0].DefaultUnit)));
         document.Pages[0].AddShape("3", "Picture", OfficeLength.Inches(2), OfficeLength.Inches(2), OfficeLength.Inches(2), OfficeLength.Inches(2));
         foreach (var candidate in new[] { document, VisioDocument.Load(new MemoryStream(document.ToBytes())) }) {
-            Assert.Equal(3, XDocument.Parse(candidate.Pages[0].ToSvg()).Descendants().Count(e => e.Attribute("data-officeimo-foreign-image") != null));
+            Assert.Equal(3, XDocument.Parse(candidate.Pages[0].ToSvgText()).Descendants().Count(e => e.Attribute("data-officeimo-foreign-image") != null));
             // Isolate the imported instance for the resize/crop assertions.
             candidate.Pages[0].Shapes.RemoveAt(2); candidate.Pages[0].Shapes.RemoveAt(1);
             var shape = candidate.Pages[0].Shapes[0]; shape.Width = OfficeLength.Inches(1);
@@ -156,7 +156,7 @@ public partial class VisioForeignImageRenderingTests {
         Assert.True(OfficeRasterImageDecoder.TryDecode(VisioForeignImage.PrepareBitmap(original), out var source));
         var document = VisioDocument.LoadLegacyXml(path).Value;
         foreach (var candidate in new[] { document, VisioDocument.Load(new MemoryStream(document.ToBytes())) }) {
-            var result = candidate.ToImage(OfficeImageExportFormat.Svg, new VisioImageExportOptions { RenderText = false });
+            var result = candidate.ToImage(new VisioImageExportOptions { Format = OfficeImageExportFormat.Svg, Content = VisioImageContent.All & ~VisioImageContent.ShapeText });
             Assert.Contains(result.Diagnostics, diagnostic => diagnostic.Code == "VISIO_BITMAP_SIZE_NORMALIZED");
             Assert.DoesNotContain(result.Diagnostics, diagnostic => diagnostic.Code == OfficeImageExportDiagnosticCodes.SourceImageDecodeFallback);
             var element = XDocument.Parse(Encoding.UTF8.GetString(result.Bytes)).Descendants().Single(e => e.Attribute("data-officeimo-foreign-image") != null);
@@ -169,7 +169,7 @@ public partial class VisioForeignImageRenderingTests {
             shape.Width *= 1.5; shape.PinX -= OfficeLength.Inches(1);
             byte[] saved = candidate.ToLegacyXmlResult().Value;
             Assert.Equal(original, Convert.FromBase64String(XDocument.Load(new MemoryStream(saved)).Descendants(Ns + "ForeignData").Single().Value));
-            Assert.Contains("data-officeimo-foreign-image", VisioDocument.LoadLegacyXml(new MemoryStream(saved)).Value.Pages[0].ToSvg());
+            Assert.Contains("data-officeimo-foreign-image", VisioDocument.LoadLegacyXml(new MemoryStream(saved)).Value.Pages[0].ToSvgText());
         }
     }
 
@@ -181,7 +181,7 @@ public partial class VisioForeignImageRenderingTests {
     }
 
     private static OfficeRasterImage Render(VisioPage page) {
-        byte[] png = page.ToImage(new VisioImageExportOptions { TargetDpi = 20, Supersampling = 1, RenderText = false, RenderStencilArtwork = false }).Bytes;
+        byte[] png = page.ToImage(new VisioImageExportOptions { Scale = 20D / 96D, Supersampling = 1, Content = VisioImageContent.All & ~(VisioImageContent.ShapeText | VisioImageContent.StencilArtwork) }).Bytes;
         Assert.True(OfficeRasterImageDecoder.TryDecode(png, out var raster)); return raster!;
     }
     private static VisioDocument Load(XDocument xml) => VisioDocument.LoadLegacyXml(new MemoryStream(Encoding.UTF8.GetBytes(xml.ToString()))).Value;

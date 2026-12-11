@@ -22,11 +22,11 @@ public partial class VisioForeignImageRenderingTests {
             VisioDocument.LoadLegacyXml(new MemoryStream(source.ToLegacyXmlResult().Value)).Value,
             VisioDocument.Load(new MemoryStream(source.ToBytes())) }) {
             byte[] before = document.ToLegacyXmlResult().Value;
-            var options = new VisioImageExportOptions { TargetDpi = 72, Supersampling = 1, RenderText = false, RenderStencilArtwork = false };
+            var options = new VisioImageExportOptions { Scale = 0.75D, Supersampling = 1, Content = VisioImageContent.All & ~(VisioImageContent.ShapeText | VisioImageContent.StencilArtwork) };
             OfficeRasterImage reference = DecodeBackground(document.Pages[0].ToImage(options).Bytes);
             OfficeRasterImage native = DecodeBackground(document.Pages[1].ToImage(options).Bytes);
             OfficeRasterImage drawing = DecodeBackground(OfficeDrawingRasterRenderer.ToPng(document.Pages[1].ToDrawing().Value, background: OfficeColor.White));
-            byte[] svgBytes = Encoding.UTF8.GetBytes(document.Pages[1].ToSvg(new VisioSvgSaveOptions { PixelsPerInch = 72, RenderText = false }));
+            byte[] svgBytes = Encoding.UTF8.GetBytes(document.Pages[1].ToSvgText(new VisioImageExportOptions { Scale = 0.75D, Content = VisioImageContent.All & ~VisioImageContent.ShapeText }));
             Assert.True(VisioSvgPreviewRasterizer.TryRasterize(svgBytes, null, null, null, null, null, null, null, default, out OfficeRasterImage? svg));
             foreach ((int x, int y) in new[] { (54, 54), (90, 54), (54, 90), (90, 90) }) {
                 Assert.Equal(reference.GetPixel(x, y), native.GetPixel(x, y + 72));

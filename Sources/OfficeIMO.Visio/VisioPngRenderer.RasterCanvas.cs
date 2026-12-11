@@ -16,7 +16,6 @@ namespace OfficeIMO.Visio {
                 int height,
                 int supersampling,
                 Color? background,
-                OfficeTrueTypeFont? outlineFont,
                 OfficeFontFaceCollection? fonts,
                 IOfficeTextShapingProvider? textShapingProvider,
                 string? textShapingLanguage,
@@ -27,7 +26,7 @@ namespace OfficeIMO.Visio {
                 _target = new OfficeRasterRenderTarget(width, height, supersampling, background);
                 _canvas = new OfficeRasterCanvas(
                     _target,
-                    outlineFont,
+                    (OfficeTrueTypeFont?)null,
                     fonts,
                     textShapingProvider,
                     textShapingLanguage,

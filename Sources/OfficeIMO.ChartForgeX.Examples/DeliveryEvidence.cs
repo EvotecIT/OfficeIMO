@@ -27,8 +27,8 @@ internal static class DeliveryEvidence {
         using var pdf = PdfDocument.Load(Path.Combine(output, "service-review.pdf"));
         SavePdfImages(output, pdf);
         var visio = VisioDocument.Load(Path.Combine(output, "service-delivery.vsdx"));
-        SaveImages(output, "visio-layout", visio.ToImages(OfficeImageExportFormat.Png));
-        SaveImages(output, "visio-layout", visio.ToImages(OfficeImageExportFormat.Svg));
+        SaveImages(output, "visio-layout", visio.ToImages(new VisioImageExportOptions { Format = OfficeImageExportFormat.Png }));
+        SaveImages(output, "visio-layout", visio.ToImages(new VisioImageExportOptions { Format = OfficeImageExportFormat.Svg }));
     }
 
     private static void SavePdfImages(string output, PdfDocument document) {

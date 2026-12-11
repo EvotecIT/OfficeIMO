@@ -22,7 +22,7 @@ public class VisioLegacyXmlTests {
         VisioDocument reopened = VisioDocument.LoadLegacyXml(new MemoryStream(exported.Value)).Value;
         Assert.Equal("OfficeIMO edit", reopened.Pages[0].Shapes[0].Text);
         Assert.Equal(19, reopened.Pages[0].Shapes.Count + reopened.Pages[0].Connectors.Count);
-        Assert.DoesNotContain("data-officeimo-stencil-artwork", reopened.Pages[0].ToSvg());
+        Assert.DoesNotContain("data-officeimo-stencil-artwork", reopened.Pages[0].ToSvgText());
         Assert.Null(reopened.FilePath);
         Assert.Equal(untouched, reopened.Pages[0].Shapes.Skip(1).Select(shape => shape.Text));
         XNamespace ns = "http://schemas.microsoft.com/visio/2003/core";

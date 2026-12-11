@@ -20,7 +20,7 @@ public sealed class VisioJustifyRenderingTests {
         byte[] spaceFont = ManagedTextShapingTestAssets.CreateFontWithEmptyGlyphs(2, ' ');
         const string spaceFamily = "OfficeIMO Justification Spaces";
         // Keep separator metrics in the fixture so host fallback cannot change wrapped-line slack.
-        var svgOptions = new VisioSvgSaveOptions { ResolveConnectorLabelOverlaps = false };
+        var svgOptions = new VisioImageExportOptions { ResolveConnectorLabelOverlaps = false };
         svgOptions.Fonts.Add(ManagedTextShapingTestAssets.FamilyName, font)
             .Add(spaceFamily, spaceFont).AddFallbackFamily(spaceFamily);
         XElement[][] leftLines = SvgLines(left, svgOptions);
@@ -49,8 +49,8 @@ public sealed class VisioJustifyRenderingTests {
         Assert.Equal(leftInk[1], justifiedInk[1]);
     }
 
-    private static XElement[][] SvgLines(VisioPage page, VisioSvgSaveOptions options) =>
-        XDocument.Parse(page.ToSvg(options)).Descendants(Svg + "g")
+    private static XElement[][] SvgLines(VisioPage page, VisioImageExportOptions options) =>
+        XDocument.Parse(page.ToSvgText(options)).Descendants(Svg + "g")
             .Single(node => (string?)node.Attribute("data-visio-shape-id") == "1"
                 || (string?)node.Attribute("data-visio-connector-id") == "1")
             .Descendants(Svg + "text")

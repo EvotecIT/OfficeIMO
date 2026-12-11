@@ -52,7 +52,7 @@ public class VisioMasterInstancesTests {
         var master = document.GetMaster("Equivalent");
         var symbol = page.AddShape("symbol", master, OfficeLength.Inches(3), OfficeLength.Inches(3), OfficeLength.Inches(2), OfficeLength.Inches(2));
         Assert.Equal(master.Shape.Text, symbol.Text);
-        Assert.Contains("=", page.ToSvg());
+        Assert.Contains("=", page.ToSvgText());
         foreach (string? empty in new string?[] { "", null }) {
             symbol.Text = empty;
             foreach (var saved in new[] { VisioDocument.Load(new MemoryStream(document.ToBytes())), VisioDocument.LoadLegacyXml(new MemoryStream(document.ToLegacyXmlResult().Value)).Value }) {
@@ -165,7 +165,7 @@ public class VisioMasterInstancesTests {
         var connector = page.AddConnector(first, second);
         Assert.NotEqual(first.Children[0].Text, second.Children[0].Text);
         Assert.NotEqual(first.Children[0].Text, master.Shape.Children[0].Text);
-        Assert.Contains("Edited relation", page.ToSvg());
+        Assert.Contains("Edited relation", page.ToSvgText());
         foreach (var loaded in new[] {
             VisioDocument.Load(new MemoryStream(document.ToBytes())),
             VisioDocument.LoadLegacyXml(new MemoryStream(document.ToLegacyXmlResult().Value)).Value
@@ -185,7 +185,7 @@ public class VisioMasterInstancesTests {
             Assert.NotNull(instance.Children[0].MasterShape);
             Assert.Equal("first", savedPage.Connectors.Single().From?.Id);
             Assert.Equal("second", savedPage.Connectors.Single().To?.Id);
-            Assert.Contains("Edited relation", savedPage.ToSvg());
+            Assert.Contains("Edited relation", savedPage.ToSvgText());
         }
     }
 

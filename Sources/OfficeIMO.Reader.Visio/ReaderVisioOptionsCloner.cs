@@ -11,8 +11,7 @@ internal static class ReaderVisioOptionsCloner {
         return new ReaderVisioOptions {
             IncludeSvgPreviewAssets = options.IncludeSvgPreviewAssets,
             IncludePngPreviewAssets = options.IncludePngPreviewAssets,
-            SvgOptions = options.SvgOptions,
-            PngOptions = options.PngOptions
+            PreviewImageOptions = options.PreviewImageOptions.Clone()
         };
     }
 }

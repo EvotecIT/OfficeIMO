@@ -75,7 +75,7 @@ public sealed partial class OfficeVisioVisualIntegrationTests {
             Assert.Equal(ConnectorKind.Straight, connector.Kind);
             Assert.Empty(connector.Waypoints);
             XNamespace ns = "http://www.w3.org/2000/svg";
-            var svg = XDocument.Parse(page.ToSvg());
+            var svg = XDocument.Parse(System.Text.Encoding.UTF8.GetString(page.ToImage(new VisioImageExportOptions { Format = OfficeIMO.Drawing.OfficeImageExportFormat.Svg }).Bytes));
             var group = svg.Descendants(ns + "g").Single(item => (string?)item.Attribute("data-visio-connector-id") == connector.Id);
             string pathData = (string)group.Elements(ns + "path").Single(item => item.Attribute("data-officeimo-connector-arrow") == null).Attribute("d")!;
             Assert.Equal(1, pathData.Count(value => value == 'M'));

@@ -13,7 +13,7 @@ public class VisioImageExport {
         VisioPage page = document.AddPage("RetainedBounded").Size(OfficeLength.Inches(2), OfficeLength.Inches(1));
         page.AddRectangle(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(0.5, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1.2, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(0.5, page.DefaultUnit)), "Bounded retained PNG export");
         var options = new VisioImageExportOptions {
-            MaximumTotalEncodedBytes = 8L,
+            MaxOutputBytes = 8L,
             Supersampling = 1
         };
 
@@ -25,9 +25,9 @@ public class VisioImageExport {
         OfficeImageExportBatchLimitException saveAsPng = Assert.Throws<OfficeImageExportBatchLimitException>(() =>
             document.SaveAsImage(output, options));
 
-        Assert.Equal(nameof(OfficeImageExportOptions.MaximumTotalEncodedBytes), pageToPng.LimitName);
-        Assert.Equal(nameof(OfficeImageExportOptions.MaximumTotalEncodedBytes), documentToPng.LimitName);
-        Assert.Equal(nameof(OfficeImageExportOptions.MaximumTotalEncodedBytes), saveAsPng.LimitName);
+        Assert.Equal(nameof(OfficeImageExportOptions.MaxOutputBytes), pageToPng.LimitName);
+        Assert.Equal(nameof(OfficeImageExportOptions.MaxOutputBytes), documentToPng.LimitName);
+        Assert.Equal(nameof(OfficeImageExportOptions.MaxOutputBytes), saveAsPng.LimitName);
         Assert.Equal(0L, output.Length);
     }
 
@@ -38,18 +38,18 @@ public class VisioImageExport {
         VisioPage page = document.AddPage("Bounded").Size(OfficeLength.Inches(2), OfficeLength.Inches(1));
         page.AddRectangle(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(0.5, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1.2, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(0.5, page.DefaultUnit)), "Bounded Visio raster export");
         var options = new VisioImageExportOptions {
-            MaximumTotalEncodedBytes = 8L,
+            MaxOutputBytes = 8L,
             Supersampling = 1
         };
 
         OfficeImageExportBatchLimitException exception = Assert.Throws<OfficeImageExportBatchLimitException>(() =>
-            page.ToImage(OfficeImageExportFormat.Png, options));
+            page.ToImage(options.WithFormat(OfficeImageExportFormat.Png)));
 
-        Assert.Equal(nameof(OfficeImageExportOptions.MaximumTotalEncodedBytes), exception.LimitName);
+        Assert.Equal(nameof(OfficeImageExportOptions.MaxOutputBytes), exception.LimitName);
         var imageOptions1 = new VisioImageExportOptions();
         imageOptions1.Format = OfficeImageExportFormat.Png;
         Assert.Throws<OperationCanceledException>(() =>
-            page.ToImage(OfficeImageExportFormat.Png, imageOptions1, cancellationToken: new System.Threading.CancellationToken(canceled: true)));
+            page.ToImage(imageOptions1.WithFormat(OfficeImageExportFormat.Png), cancellationToken: new System.Threading.CancellationToken(canceled: true)));
     }
 
     [Fact]
@@ -58,15 +58,15 @@ public class VisioImageExport {
         VisioDocument document = VisioDocument.Create(package);
         VisioPage page = document.AddPage("BoundedSvg").Size(OfficeLength.Inches(2), OfficeLength.Inches(1));
         page.AddRectangle(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(0.5, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1.2, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(0.5, page.DefaultUnit)), "Bounded Visio SVG export");
-        var options = new VisioImageExportOptions { MaximumTotalEncodedBytes = 8L };
+        var options = new VisioImageExportOptions { MaxOutputBytes = 8L };
 
         OfficeImageExportBatchLimitException pageException = Assert.Throws<OfficeImageExportBatchLimitException>(() =>
-            page.ToImage(OfficeImageExportFormat.Svg, options));
+            page.ToImage(options.WithFormat(OfficeImageExportFormat.Svg)));
         OfficeImageExportBatchLimitException documentException = Assert.Throws<OfficeImageExportBatchLimitException>(() =>
-            document.ToImage(OfficeImageExportFormat.Svg, options));
+            document.ToImage(options.WithFormat(OfficeImageExportFormat.Svg)));
 
-        Assert.Equal(nameof(OfficeImageExportOptions.MaximumTotalEncodedBytes), pageException.LimitName);
-        Assert.Equal(nameof(OfficeImageExportOptions.MaximumTotalEncodedBytes), documentException.LimitName);
+        Assert.Equal(nameof(OfficeImageExportOptions.MaxOutputBytes), pageException.LimitName);
+        Assert.Equal(nameof(OfficeImageExportOptions.MaxOutputBytes), documentException.LimitName);
     }
 
     [Theory]
@@ -631,11 +631,11 @@ public class VisioImageExport {
         VisioPage page = document.AddPage("Bounds").Size(OfficeLength.Inches(2), OfficeLength.Inches(1));
         page.AddRectangle(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(0.5, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(0.5, page.DefaultUnit)), "Bounds");
 
-        string highResolutionSvg = page.ToSvg(new VisioSvgSaveOptions { PixelsPerInch = 65536D });
+        string highResolutionSvg = page.ToSvgText(new VisioImageExportOptions { Scale = 65536D / 96D });
         Assert.Contains("<svg", highResolutionSvg, StringComparison.Ordinal);
 
         Assert.Throws<ArgumentOutOfRangeException>(() =>
-            page.ToSvg(new VisioSvgSaveOptions { PixelsPerInch = double.MaxValue }));
+            page.ToSvgText(new VisioImageExportOptions { Scale = double.MaxValue / 96D }));
     }
 
     [Fact]
@@ -664,7 +664,7 @@ public class VisioImageExport {
         var options = new VisioImageExportOptions { RenderTimeout = TimeSpan.FromTicks(1) };
 
         Assert.Throws<OfficeImageExportTimeoutException>(() =>
-            page.ToImage(OfficeImageExportFormat.Svg, options));
+            page.ToImage(options.WithFormat(OfficeImageExportFormat.Svg)));
     }
 
     [Theory]
@@ -680,7 +680,7 @@ public class VisioImageExport {
         page.AddRectangle(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(0.5, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1.2, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(0.5, page.DefaultUnit)), "Format marker");
         var options = new VisioImageExportOptions { Scale = 0.5D, Supersampling = 1 };
 
-        OfficeImageExportResult result = page.ToImage(format, options);
+        OfficeImageExportResult result = page.ToImage(options.WithFormat(format));
 
         Assert.Equal(format, result.Format);
         Assert.Equal(96, result.Width);
@@ -701,20 +701,18 @@ public class VisioImageExport {
 
         var imageOptions2 = new VisioImageExportOptions();
         imageOptions2.Scale = 2D;
-        imageOptions2.TargetDpi = null;
-        imageOptions2.MaximumOutputWidth = 240;
-        imageOptions2.MaximumOutputHeight = 240;
-        imageOptions2.RenderConnectorLabels = false;
+        imageOptions2.MaxOutputWidth = 240;
+        imageOptions2.MaxOutputHeight = 240;
+        imageOptions2.Content &= ~VisioImageContent.ConnectorLabels;
         imageOptions2.Format = OfficeImageExportFormat.Png;
-        OfficeImageExportResult png = page.ToImage(OfficeImageExportFormat.Png, imageOptions2);
+        OfficeImageExportResult png = page.ToImage(imageOptions2);
         var imageOptions3 = new VisioImageExportOptions();
         imageOptions3.Scale = 2D;
-        imageOptions3.TargetDpi = null;
-        imageOptions3.MaximumOutputWidth = 240;
-        imageOptions3.MaximumOutputHeight = 240;
+        imageOptions3.MaxOutputWidth = 240;
+        imageOptions3.MaxOutputHeight = 240;
         imageOptions3.ResolveConnectorLabelOverlaps = false;
         imageOptions3.Format = OfficeImageExportFormat.Svg;
-        OfficeImageExportResult svg = page.ToImage(OfficeImageExportFormat.Svg, imageOptions3);
+        OfficeImageExportResult svg = page.ToImage(imageOptions3);
 
         Assert.Equal((240, 120), (png.Width, png.Height));
         Assert.Equal((png.Width, png.Height), (svg.Width, svg.Height));
@@ -729,9 +727,8 @@ public class VisioImageExport {
         string folder = Path.Combine(Path.GetTempPath(), "OfficeIMO-" + Guid.NewGuid().ToString("N"));
         try {
             var imageOptions4 = new VisioImageExportOptions();
-            imageOptions4.PageIndex = 1;
-            imageOptions4.PageCount = 1;
-            imageOptions4.TargetDpi = 48D;
+            imageOptions4.PageSelector = OfficePageSelector.Parse("Second");
+            imageOptions4.Scale = 0.5D;
             imageOptions4.Format = OfficeImageExportFormat.Webp;
             OfficeConversionReport report = document.SaveAsImages(folder, imageOptions4);
 
@@ -742,6 +739,26 @@ public class VisioImageExport {
         } finally {
             if (Directory.Exists(folder)) Directory.Delete(folder, recursive: true);
         }
+    }
+
+    [Fact]
+    public void DocumentImage_SelectsOnePageByNameAndRejectsSettingsItCannotHonour() {
+        using MemoryStream package = new();
+        VisioDocument document = VisioDocument.Create(package);
+        document.AddPage("First").Size(OfficeLength.Inches(2), OfficeLength.Inches(1));
+        document.AddPage("Second").Size(OfficeLength.Inches(3), OfficeLength.Inches(1));
+        var options = new VisioImageExportOptions { Format = OfficeImageExportFormat.Svg, PageSelector = OfficePageSelector.Parse("second") };
+
+        OfficeImageExportResult result = document.ToImage(options);
+
+        Assert.Equal(("Second", 288), (result.Name, result.Width));
+        Assert.Throws<ArgumentException>(() => document.ToImage(new VisioImageExportOptions {
+            Format = OfficeImageExportFormat.Svg, PageSelector = OfficePageSelector.Parse("First,Second")
+        }));
+        Assert.Throws<ArgumentException>(() => document.Pages[0].ToImage(options));
+        Assert.Throws<ArgumentException>(() => document.ToImage(new VisioImageExportOptions {
+            Format = OfficeImageExportFormat.Svg, SvgTextAsPaths = true
+        }));
     }
 
     [Fact]
@@ -756,9 +773,9 @@ public class VisioImageExport {
         Assert.Equal("image/tiff", OfficeImageReader.Identify(document.ToImage(new VisioImageExportOptions { Format = OfficeImageExportFormat.Tiff, Scale = options.Scale, Supersampling = options.Supersampling }).Bytes).MimeType);
         Assert.Equal("image/webp", OfficeImageReader.Identify(page.ToImage(new VisioImageExportOptions { Format = OfficeImageExportFormat.Webp, Scale = options.Scale, Supersampling = options.Supersampling }).Bytes).MimeType);
         var imageOptions5 = new VisioImageExportOptions();
-        imageOptions5.TargetDpi = 48D;
+        imageOptions5.Scale = 0.5D;
         imageOptions5.Format = OfficeImageExportFormat.Svg;
-        Assert.Equal(OfficeImageExportFormat.Svg, document.ToImage(OfficeImageExportFormat.Svg, imageOptions5).Format);
+        Assert.Equal(OfficeImageExportFormat.Svg, document.ToImage(imageOptions5).Format);
     }
 
     [Fact]
@@ -770,12 +787,12 @@ public class VisioImageExport {
         var options = new VisioImageExportOptions {
             Scale = 1D,
             Supersampling = 1,
-            MaximumRasterPixels = 10_000L
+            MaxRasterPixels = 10_000L
         };
 
-        OfficeImageExportResult result = page.ToImage(OfficeImageExportFormat.Png, options);
+        OfficeImageExportResult result = page.ToImage(options.WithFormat(OfficeImageExportFormat.Png));
 
-        Assert.True((long)result.Width * result.Height <= options.MaximumRasterPixels);
+        Assert.True((long)result.Width * result.Height <= options.MaxRasterPixels);
         Assert.Contains(result.Diagnostics, diagnostic => diagnostic.Code == OfficeImageExportDiagnosticCodes.RasterScaleReduced);
     }
 
@@ -788,7 +805,7 @@ public class VisioImageExport {
         options.RasterEncoding.Jpeg.Quality = 67;
         options.RasterEncoding.Jpeg.Progressive = true;
 
-        OfficeImageExportResult result = document.ToImage(OfficeImageExportFormat.Jpeg, options);
+        OfficeImageExportResult result = document.ToImage(options.WithFormat(OfficeImageExportFormat.Jpeg));
 
         Assert.Equal("image/jpeg", OfficeImageReader.Identify(result.Bytes).MimeType);
         Assert.Contains((byte)0xC2, result.Bytes);
@@ -802,7 +819,7 @@ public class VisioImageExport {
         var options = new VisioImageExportOptions { Scale = double.MaxValue };
 
         Assert.Throws<ArgumentOutOfRangeException>(() =>
-            page.ToImage(OfficeImageExportFormat.Svg, options));
+            page.ToImage(options.WithFormat(OfficeImageExportFormat.Svg)));
     }
 
     [Fact]
@@ -823,8 +840,8 @@ public class VisioImageExport {
         };
         options.Fonts.Add("Scoped Visio", File.ReadAllBytes(fontPath));
 
-        OfficeImageExportResult png = page.ToImage(OfficeImageExportFormat.Png, options);
-        OfficeImageExportResult svg = page.ToImage(OfficeImageExportFormat.Svg, options);
+        OfficeImageExportResult png = page.ToImage(options.WithFormat(OfficeImageExportFormat.Png));
+        OfficeImageExportResult svg = page.ToImage(options.WithFormat(OfficeImageExportFormat.Svg));
         string svgText = Encoding.UTF8.GetString(svg.Bytes);
 
         Assert.DoesNotContain(png.Diagnostics, diagnostic => diagnostic.Code == OfficeImageExportDiagnosticCodes.FontSubstituted);
@@ -847,7 +864,7 @@ public class VisioImageExport {
         };
 
         OfficeImageExportPolicyException exception = Assert.Throws<OfficeImageExportPolicyException>(
-            () => page.ToImage(OfficeImageExportFormat.Png, options));
+            () => page.ToImage(options.WithFormat(OfficeImageExportFormat.Png)));
 
         Assert.Contains(exception.Diagnostics, diagnostic => diagnostic.Code == OfficeImageExportDiagnosticCodes.FontSubstituted);
     }
@@ -867,7 +884,7 @@ public class VisioImageExport {
             ImageCodec = codec
         };
 
-        OfficeImageExportResult result = page.ToImage(format, options);
+        OfficeImageExportResult result = page.ToImage(options.WithFormat(format));
 
         Assert.Equal(1, codec.DecodeCalls);
         Assert.Contains(

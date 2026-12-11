@@ -29,7 +29,7 @@ public sealed class VisioRichTextStyleInheritanceTests {
             Assert.Equal("Arial", run.FontFamily);
             Assert.Equal(8D, run.FontSize, 8);
         });
-        _ = page.ToSvg();
+        _ = page.ToSvgText();
         Assert.Equal("Raw\nMangle\nNat\n", shape.Text);
         Assert.Equal(before, document.ToLegacyXmlResult().Value);
     }
@@ -189,7 +189,7 @@ public sealed class VisioRichTextStyleInheritanceTests {
             ? VisioRichTextProjection.Create(page, Assert.Single(page.Connectors), 72, CancellationToken.None)
             : VisioRichTextProjection.Create(page, Assert.Single(page.Shapes), 72, CancellationToken.None));
     }
-    private static XElement LabelSvg(VisioDocument document, bool connector) => XDocument.Parse(document.Pages[0].ToSvg())
+    private static XElement LabelSvg(VisioDocument document, bool connector) => XDocument.Parse(document.Pages[0].ToSvgText())
         .Descendants(Svg + "g").Single(group => group.Attribute(connector ? "data-visio-connector-id" : "data-visio-shape-id") != null);
     private static void AssertRun(OfficeRichTextRun run, double size, OfficeColor color) {
         Assert.Equal("Arial", run.FontFamily);

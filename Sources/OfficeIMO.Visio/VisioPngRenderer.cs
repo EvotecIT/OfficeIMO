@@ -7,7 +7,7 @@ using Color = OfficeIMO.OfficeColor;
 namespace OfficeIMO.Visio {
     internal static partial class VisioPngRenderer {
 
-        internal static OfficeRasterImage RenderRaster(VisioPage page, VisioPngSaveOptions options, VisioRenderLayerVisibility layerVisibility) {
+        internal static OfficeRasterImage RenderRaster(VisioPage page, VisioRasterRenderSettings options, VisioRenderLayerVisibility layerVisibility) {
             options.CancellationToken.ThrowIfCancellationRequested();
             if (options.PixelsPerInch <= 0D || double.IsNaN(options.PixelsPerInch) || double.IsInfinity(options.PixelsPerInch)) {
                 throw new ArgumentOutOfRangeException(nameof(options), "PixelsPerInch must be a finite positive number.");
@@ -25,7 +25,6 @@ namespace OfficeIMO.Visio {
                 height,
                 options.Supersampling,
                 options.BackgroundColor,
-                ResolveTextFont(options),
                 options.Fonts,
                 options.TextShapingProvider,
                 options.TextShapingLanguage,
@@ -52,18 +51,7 @@ namespace OfficeIMO.Visio {
             return OfficeRasterImage.FromRgba32(width, height, canvas.Resolve());
         }
 
-        private static OfficeTrueTypeFont? ResolveTextFont(VisioPngSaveOptions options) {
-            if (!string.IsNullOrWhiteSpace(options.FontFilePath)) {
-                OfficeTrueTypeFont? configured = OfficeTrueTypeFont.TryLoad(options.FontFilePath, options.FontCollectionIndex, options.FontFaceName);
-                if (configured != null) {
-                    return configured;
-                }
-            }
-
-            return null;
-        }
-
-        private static void DrawShape(RasterCanvas canvas, VisioPage page, VisioShape shape, VisioPngSaveOptions options, VisioNativeTextStyleResolver textStyles, VisioRenderLayerVisibility layerVisibility) {
+        private static void DrawShape(RasterCanvas canvas, VisioPage page, VisioShape shape, VisioRasterRenderSettings options, VisioNativeTextStyleResolver textStyles, VisioRenderLayerVisibility layerVisibility) {
             options.CancellationToken.ThrowIfCancellationRequested();
             if (layerVisibility.IsVisible(shape)) DrawShapeContent(canvas, page, shape, options, textStyles);
             foreach (VisioShape child in shape.Children) {
@@ -71,7 +59,7 @@ namespace OfficeIMO.Visio {
             }
         }
 
-        private static void DrawShapeContent(RasterCanvas canvas, VisioPage page, VisioShape shape, VisioPngSaveOptions options, VisioNativeTextStyleResolver textStyles) {
+        private static void DrawShapeContent(RasterCanvas canvas, VisioPage page, VisioShape shape, VisioRasterRenderSettings options, VisioNativeTextStyleResolver textStyles) {
             VisioNativeShapeTransform transform;
             try {
                 transform = VisioNativeShapeTransform.Create(shape, options.ImageDiagnostics, options.ImageDiagnosticSource);
@@ -283,7 +271,7 @@ namespace OfficeIMO.Visio {
                 })
                 : null;
 
-        private static void DrawConnector(RasterCanvas canvas, VisioPage page, VisioConnector connector, VisioPngSaveOptions options, VisioRenderLabelLayout? labelLayout, VisioNativeTextStyleResolver textStyles) {
+        private static void DrawConnector(RasterCanvas canvas, VisioPage page, VisioConnector connector, VisioRasterRenderSettings options, VisioRenderLabelLayout? labelLayout, VisioNativeTextStyleResolver textStyles) {
             List<(double X, double Y)> pagePoints = GetConnectorPoints(connector);
             List<(double X, double Y)> points = new();
             for (int i = 0; i < pagePoints.Count; i++) {

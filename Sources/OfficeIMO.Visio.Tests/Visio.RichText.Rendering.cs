@@ -98,10 +98,10 @@ public sealed class VisioRichTextRenderingTests {
         var provider = new ManagedTextShapingTestAssets.RecordingProvider();
         var options = new VisioImageExportOptions { TextShapingProvider = provider, Supersampling = 1 };
         options.Fonts.Add(ManagedTextShapingTestAssets.FamilyName, ManagedTextShapingTestAssets.CreateFont('A', 'B'));
-        page.ToImage(OfficeImageExportFormat.Png, options);
+        page.ToImage(options.WithFormat(OfficeImageExportFormat.Png));
         Assert.Contains(provider.Requests, request => request.Text.Contains("AA"));
         Assert.Contains(provider.Requests, request => request.Text.Contains("BB"));
-        var export = page.ToImage(OfficeImageExportFormat.Svg);
+        var export = page.ToImage(new VisioImageExportOptions { Format = OfficeImageExportFormat.Svg });
         Assert.Contains(export.Diagnostics, diagnostic => diagnostic.Message.Contains(ManagedTextShapingTestAssets.FamilyName));
     }
 
@@ -112,9 +112,9 @@ public sealed class VisioRichTextRenderingTests {
         VisioDocument document = Producer(file);
         byte[] before = document.ToLegacyXmlResult().Value;
         foreach (VisioPage page in document.Pages) {
-            page.ToSvg();
+            page.ToSvgText();
             page.ToImage(new VisioImageExportOptions { Supersampling = 1 });
-            page.ToImage(OfficeImageExportFormat.Svg);
+            page.ToImage(new VisioImageExportOptions { Format = OfficeImageExportFormat.Svg });
         }
         Assert.Equal(before, document.ToLegacyXmlResult().Value);
     }
@@ -161,11 +161,11 @@ public sealed class VisioRichTextRenderingTests {
         _ => document
     };
 
-    private static XElement ShapeSvg(VisioPage page, string id) => XDocument.Parse(page.ToSvg()).Descendants(Svg + "g")
+    private static XElement ShapeSvg(VisioPage page, string id) => XDocument.Parse(page.ToSvgText()).Descendants(Svg + "g")
         .Single(node => (string?)node.Attribute("data-visio-shape-id") == id || (string?)node.Attribute("data-visio-connector-id") == id);
 
     private static XElement RenderedLabel(VisioPage page, bool connector) => connector
-        ? XDocument.Parse(page.ToSvg()).Descendants(Svg + "g").Single(node => node.Attribute("data-visio-connector-id") != null)
+        ? XDocument.Parse(page.ToSvgText()).Descendants(Svg + "g").Single(node => node.Attribute("data-visio-connector-id") != null)
         : ShapeSvg(page, "1");
 
     private static string ColoredText(XElement svg, string color) => string.Concat(svg.Descendants(Svg + "text")
