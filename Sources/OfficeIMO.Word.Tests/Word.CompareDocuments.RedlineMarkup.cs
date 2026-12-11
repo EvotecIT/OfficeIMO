@@ -2025,6 +2025,40 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
+        public void CompareStructureRedlineKeepsRemovedParagraphsInsideAContentControlAfterWrappedContent() {
+            string sourcePath = Path.Combine(_directoryWithFiles, "compare_redline_control_wrapped_source.docx");
+            using (WordDocument document = WordDocument.Create(sourcePath)) {
+                foreach (string text in new[] { "Alpha", "Removed", "Omega", "End" }) document.AddParagraph(text);
+                document.Save();
+            }
+
+            // The control opens with custom XML holding Alpha, so Omega isn't its first content.
+            string targetPath = Path.Combine(_directoryWithFiles, "compare_redline_control_wrapped_target.docx");
+            using (WordDocument document = WordDocument.Create(targetPath)) {
+                foreach (string text in new[] { "Alpha", "Omega", "End" }) document.AddParagraph(text);
+                document.Save();
+            }
+            using (var package = WordprocessingDocument.Open(targetPath, true)) {
+                Body body = package.MainDocumentPart!.Document!.Body!;
+                List<Paragraph> paragraphs = body.Elements<Paragraph>().ToList();
+                var control = new SdtBlock(new SdtProperties(new SdtId { Val = 7 }), new SdtContentBlock());
+                body.InsertBefore(control, paragraphs[0]);
+                paragraphs[0].Remove();
+                paragraphs[1].Remove();
+                control.SdtContentBlock!.Append(new CustomXmlBlock(paragraphs[0]) { Element = "item" }, paragraphs[1]);
+            }
+
+            string outputPath = Path.Combine(_directoryWithFiles, "compare_redline_control_wrapped_output.docx");
+            WordDocumentComparer.Compare(sourcePath, targetPath, outputPath,
+                new WordComparisonOptions { RevisionAuthor = "OfficeIMO Tests", CompareContentControls = false });
+
+            using (var package = WordprocessingDocument.Open(outputPath, false)) {
+                Assert.Equal(new[] { "Alpha", "Removed", "Omega", "End" },
+                    package.MainDocumentPart!.Document!.Body!.Descendants<Paragraph>().Select(paragraph => paragraph.InnerText).ToArray());
+            }
+        }
+
+        [Fact]
         public void CompareStructureRedlineKeepsNumbersOfDeletedListItemsTheTargetHasNoListFor() {
             string sourcePath = Path.Combine(_directoryWithFiles, "compare_redline_deleted_list_source.docx");
             using (WordDocument document = WordDocument.Create(sourcePath)) {

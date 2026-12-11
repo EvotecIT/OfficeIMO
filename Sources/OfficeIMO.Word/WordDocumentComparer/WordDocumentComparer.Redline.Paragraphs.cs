@@ -912,11 +912,20 @@ namespace OfficeIMO.Word {
         /// </summary>
         private static OfficeXmlNode OutsideContentControlsOf(OfficeXmlNode anchor, OfficeXmlNode sourceParagraph) {
             if (HasAncestorW(sourceParagraph, "sdtContent")) return anchor;
-            while (anchor.Parent.Is(W, "sdtContent") && anchor.Parent.Parent.Is(W, "sdt") &&
-                   anchor.Parent.Children().ToList().FirstOrDefault(child => child.Is(W, "p") || child.Is(W, "tbl") || child.Is(W, "sdt")).Equals(anchor)) {
+            while (anchor.Parent.Is(W, "sdtContent") && anchor.Parent.Parent.Is(W, "sdt") && !HasContentBefore(anchor)) {
                 anchor = anchor.Parent.Parent;
             }
             return anchor;
+        }
+
+        /// <summary>Whether a sibling before <paramref name="node"/> holds a paragraph or a table, directly or in a wrapper.</summary>
+        private static bool HasContentBefore(OfficeXmlNode node) {
+            for (OfficeXmlNode sibling = node.PreviousSibling; sibling.Exists; sibling = sibling.PreviousSibling) {
+                if (sibling.Is(W, "p") || sibling.Is(W, "tbl")) return true;
+                foreach (OfficeXmlNode _ in sibling.DescendantElements(W, "p")) return true;
+                foreach (OfficeXmlNode _ in sibling.DescendantElements(W, "tbl")) return true;
+            }
+            return false;
         }
 
         /// <summary>
