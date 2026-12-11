@@ -185,8 +185,9 @@ public sealed class PdfInlineFormTests {
         Assert.NotNull(widget.PageNumber);
         using var pdf = PdfPigDocument.Open(flattened);
         double pageHeight = pdf.GetPage(widget.PageNumber!.Value).Height;
-        PdfPageRenderResult rendered = Assert.Single(PdfDocument.Load(flattened).Render.Pages(
-            PdfPageSelection.From(widget.PageNumber.Value), new PdfPageRenderOptions { Dpi = 72 }));
+        PdfPageRenderResult rendered = Assert.Single(PdfDocument.Load(flattened).Render.Pages(new PdfImageExportOptions {
+            PageSelector = OfficePageSelector.Parse(widget.PageNumber.Value.ToString(System.Globalization.CultureInfo.InvariantCulture)),
+            Scale = 72 / 96D }));
         Assert.True(OfficeRasterImageDecoder.TryDecode(rendered.Bytes!, out OfficeRasterImage? image));
         int ink = 0;
         for (int y = Math.Max(0, (int)Math.Floor(pageHeight - widget.Y2));

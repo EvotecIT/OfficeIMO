@@ -181,6 +181,8 @@ internal sealed partial class PdfReadDocument {
             cancellationToken: cancellationToken);
     }
 
+    internal PdfPermissionPolicy PermissionPolicy => _options.PermissionPolicy;
+
     internal void DemandTextExtraction() => PdfPermissionAuthorization.DemandTextExtraction(Security, _options.PermissionPolicy);
 
     internal void DemandContentExtraction(string contentName) => PdfPermissionAuthorization.DemandContentExtraction(Security, _options.PermissionPolicy, contentName);

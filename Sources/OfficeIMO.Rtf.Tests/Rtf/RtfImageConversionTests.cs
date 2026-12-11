@@ -18,7 +18,7 @@ public sealed class RtfImageConversionTests {
         Assert.All(results, image => {
             Assert.Equal(OfficeImageExportFormat.Png, image.Format);
             Assert.Equal(new byte[] { 137, 80, 78, 71, 13, 10, 26, 10 }, image.Bytes.Take(8));
-            Assert.InRange(image.Width, 70, 73);
+            Assert.InRange(image.Width, 94, 97);
         });
         string folder = Path.Combine(Path.GetTempPath(), "officeimo-rtf-images-" + Guid.NewGuid().ToString("N"));
         try {
@@ -41,7 +41,7 @@ public sealed class RtfImageConversionTests {
         Assert.Contains(result.CreateReport().Diagnostics, finding => finding.Code == "unsupported-image" && finding.LossKind != OfficeConversionLossKind.None);
         string folder = Path.Combine(Path.GetTempPath(), "officeimo-rtf-loss-" + Guid.NewGuid().ToString("N"));
         try {
-            await Assert.ThrowsAnyAsync<OfficeConversionException>(() => document.SaveAsImagesAsync(folder, new PdfImageExportOptions { FailOnLoss = true, Scale = .1 }));
+            await Assert.ThrowsAnyAsync<OfficeConversionException>(() => document.SaveAsImagesAsync(folder, new PdfImageExportOptions { LossPolicy = OfficeLossPolicy.Fail, Scale = .1 }));
             Assert.Empty(Directory.Exists(folder) ? Directory.GetFiles(folder) : Array.Empty<string>());
         } finally { if (Directory.Exists(folder)) Directory.Delete(folder, true); }
     }

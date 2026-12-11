@@ -25,7 +25,7 @@ verified: 2026-11-14
 
 ## Export a page to SVG or PNG
 
-`Format` picks the encoder. `PageIndex` is zero-based; the first page is the default.
+`Format` picks the encoder. `PageSelector` picks the page by one-based position or page name; the first page is the default.
 
 ### C#
 
@@ -41,7 +41,7 @@ document.SaveAsImage("pipeline.svg", new VisioImageExportOptions {
 
 document.SaveAsImage("pipeline.png", new VisioImageExportOptions {
     Format = OfficeImageExportFormat.Png,
-    TargetDpi = 144,
+    Scale = 1.5,
     Supersampling = 3
 });
 ```

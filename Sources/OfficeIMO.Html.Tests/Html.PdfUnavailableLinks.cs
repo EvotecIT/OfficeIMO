@@ -55,7 +55,7 @@ public sealed class HtmlPdfUnavailableLinkTests {
         OfficeRasterImage raster = OfficeDrawingRasterRenderer.Render(PdfPageImageRenderer.RenderPage(bytes));
         Assert.Equal(OfficeColor.Red, raster.GetPixel(5, 5));
 
-        var strict = new HtmlPdfExportOptions { FidelityPolicy = HtmlRenderFidelityPolicy.FailOnLoss };
+        var strict = new HtmlPdfExportOptions { LossPolicy = OfficeLossPolicy.Fail };
         HtmlConversionException failure = Assert.Throws<HtmlConversionException>(() =>
             HtmlPdfRenderedConverter.CreatePdf(selected, strict, CancellationToken.None));
         Assert.Contains(failure.Diagnostics, diagnostic => diagnostic.Code == HtmlRenderDiagnosticCodes.HyperlinkTargetUnavailable);

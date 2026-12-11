@@ -11,7 +11,7 @@ Creates discoverable page and rendering settings for Export-OfficeDocumentImage 
 ## SYNTAX
 ### Default (Default)
 ```powershell
-New-OfficeWordImageOptions [-MaximumOutputWidth <Int32>] [-ChartFidelity <OfficeChartFidelity>] [-MaximumOutputHeight <Int32>] [-MaximumRasterPixelCount <Int64>] [-RasterOverflowBehavior <OfficeRasterOverflowBehavior>] [-MaximumOutputCount <Int32>] [-MaximumTotalRasterPixelCount <Int64>] [-MaximumTotalEncodedBytes <Int64>] [-RenderTimeoutSeconds <Double>] [-MaximumDegreeOfParallelism <Int32>] [-TextShapingLanguage <string>] [<CommonParameters>]
+New-OfficeWordImageOptions [-MaximumOutputWidth <Int32>] [-ChartFidelity <OfficeChartFidelity>] [-MaximumOutputHeight <Int32>] [-MaximumRasterPixelCount <Int64>] [-RasterOverflowBehavior <OfficeRasterOverflowBehavior>] [-MaximumOutputCount <Int32>] [-MaximumTotalRasterPixelCount <Int64>] [-MaximumTotalEncodedBytes <Int64>] [-RenderTimeoutSeconds <Double>] [-MaximumDegreeOfParallelism <Int32>] [-TextShapingLanguage <string>] [-LossPolicy <OfficeLossPolicy>] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -36,6 +36,22 @@ Type: OfficeChartFidelity
 Parameter Sets: Default
 Aliases: None
 Possible values: Strict, BestEffort
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -LossPolicy
+Report (default) returns content that cannot be drawn exactly as diagnostics; Fail rejects the export instead.
+
+```yaml
+Type: OfficeLossPolicy
+Parameter Sets: Default
+Aliases: None
+Possible values: Report, Fail
 
 Required: False
 Position: named

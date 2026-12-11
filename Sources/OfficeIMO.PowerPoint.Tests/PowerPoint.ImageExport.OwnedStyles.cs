@@ -13,7 +13,7 @@ namespace OfficeIMO.Tests {
             using var deck = PowerPointDocument.Load(new MemoryStream(File.ReadAllBytes(fixture)));
 
             PowerPointSlideVisualInfo snapshot = deck.Slides[0].CreateVisualSnapshot(new PowerPointImageExportOptions {
-                IncludeCharts = false
+                Content = PowerPointSlideImageContent.Visible & ~PowerPointSlideImageContent.Charts
             });
 
             Assert.Contains("Classic style 2 clustered column", GetSnapshotPlainText(snapshot), StringComparison.Ordinal);
@@ -72,14 +72,14 @@ namespace OfficeIMO.Tests {
             using var deck = PowerPointDocument.Load(new MemoryStream(package.ToArray()));
             PowerPointSlide saved = deck.Slides[0];
             PowerPointSlideVisualInfo visual = saved.CreateVisualSnapshot();
-            OfficeImageExportResult png = saved.ToImage(OfficeImageExportFormat.Png);
+            OfficeImageExportResult png = saved.ToImage();
             Assert.Contains("Layout text", GetSnapshotPlainText(visual), StringComparison.Ordinal);
             Assert.DoesNotContain("Ghost text", GetSnapshotPlainText(visual), StringComparison.Ordinal);
             Assert.Contains(visual.TextSpans, span => span.Text.Contains("Slide text", StringComparison.Ordinal)
                 && Math.Abs(span.FontSize - 23D) < 0.01D);
             Assert.True(OfficePngReader.TryDecode(png.Bytes, out OfficeRasterImage? image));
             Assert.Equal(OfficeColor.Parse("112233"), image!.GetPixel(2, 2));
-            Assert.Equal(OfficeColor.CornflowerBlue, image.GetPixel(288, 150));
+            Assert.Equal(OfficeColor.CornflowerBlue, image.GetPixel(384, 200));
         }
     }
 }

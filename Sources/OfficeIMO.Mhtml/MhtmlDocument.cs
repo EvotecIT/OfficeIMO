@@ -191,7 +191,7 @@ public sealed partial class MhtmlDocument {
         ArgumentNullException.ThrowIfNull(options);
         remoteResourcePolicy ??= MhtmlRemoteResourcePolicy.CreateEmbeddedOnlyProfile();
         remoteResourcePolicy.ApplyLimits(options);
-        options.ProjectSerializedShadowRoots ??= true;
+        if (options.SerializedShadowRoots == HtmlSerializedShadowRoots.Auto) options.SerializedShadowRoots = HtmlSerializedShadowRoots.Enabled;
         options.BaseUri ??= BaseUri;
         options.UrlPolicy ??= HtmlUrlPolicy.CreateOfficeIMOProfile();
         HtmlUrlPolicy fallbackResourceUrlPolicy = (options.ResourceUrlPolicy ?? options.UrlPolicy).Clone();

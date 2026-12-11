@@ -94,10 +94,9 @@ internal static class PowerPointRoadmapVisualCorpus {
         }
         ValidateScenarioSemantics(reopened);
 
-        IReadOnlyList<OfficeImageExportResult> images = reopened.ToImages(
-            OfficeImageExportFormat.Png);
+        IReadOnlyList<OfficeImageExportResult> images = reopened.ToImages();
         IReadOnlyList<OfficeImageExportResult> vectors = reopened.ToImages(
-            OfficeImageExportFormat.Svg);
+            new PowerPointImageExportOptions { Format = OfficeImageExportFormat.Svg });
         if (images.Count != reopened.Slides.Count
             || vectors.Count != reopened.Slides.Count) {
             throw new InvalidOperationException(
@@ -114,13 +113,11 @@ internal static class PowerPointRoadmapVisualCorpus {
                 .ToArray();
             if (failures.Length > 0) {
                 int withoutCharts = reopened.Slides[index].ToImage(
-                    OfficeImageExportFormat.Png,
-                    new PowerPointImageExportOptions { IncludeCharts = false })
+                    new PowerPointImageExportOptions { Content = PowerPointSlideImageContent.Visible & ~PowerPointSlideImageContent.Charts })
                     .Diagnostics.Count(diagnostic =>
                         diagnostic.Severity != OfficeImageExportDiagnosticSeverity.Info);
                 int withoutTables = reopened.Slides[index].ToImage(
-                    OfficeImageExportFormat.Png,
-                    new PowerPointImageExportOptions { IncludeTables = false })
+                    new PowerPointImageExportOptions { Content = PowerPointSlideImageContent.Visible & ~PowerPointSlideImageContent.Tables })
                     .Diagnostics.Count(diagnostic =>
                         diagnostic.Severity != OfficeImageExportDiagnosticSeverity.Info);
                 throw new InvalidOperationException(
@@ -225,13 +222,13 @@ internal static class PowerPointRoadmapVisualCorpus {
         }
 
         IReadOnlyList<PdfCore.PdfPageRenderResult> rendered =
-            PdfCore.PdfDocument.Load(new System.IO.MemoryStream(pdf)).Render.Pages(options:
-                new PdfCore.PdfPageRenderOptions {
-                    Dpi = 72D,
+            PdfCore.PdfDocument.Load(new System.IO.MemoryStream(pdf)).Render.Pages(
+                new PdfCore.PdfImageExportOptions {
+                    Scale = 0.75D,
                     Format = global::OfficeIMO.Drawing.OfficeImageExportFormat.Png,
-                    MaxPages = expectedPageCount,
+                    MaxOutputs = expectedPageCount,
                     ContinueOnError = false,
-                    MaxTotalOutputBytes = 256L * 1024L * 1024L
+                    MaxOutputBytes = 256L * 1024L * 1024L
                 });
         if (rendered.Count != expectedPageCount) {
             throw new InvalidOperationException(

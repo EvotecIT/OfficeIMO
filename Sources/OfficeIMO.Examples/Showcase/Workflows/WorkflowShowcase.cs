@@ -136,10 +136,10 @@ internal static class WorkflowShowcase {
                     var errors = presentation.ValidateDocument();
                     if (errors.Count > 0) throw new InvalidOperationException(errors[0].Description);
                     presentation.SaveAsPdf(preview);
-                    presentation.Slides[0].ToImage(OfficeImageExportFormat.Png)
+                    presentation.Slides[0].ToImage()
                         .Save(Path.Combine(folder, "preview.png"), OfficeFileConflictPolicy.Replace);
                     for (int index = 1; index < presentation.Slides.Count; index++) {
-                        presentation.Slides[index].ToImage(OfficeImageExportFormat.Png)
+                        presentation.Slides[index].ToImage()
                             .Save(Path.Combine(folder, $"slide-{index + 1}.png"), OfficeFileConflictPolicy.Replace);
                     }
                 }
@@ -165,9 +165,9 @@ internal static class WorkflowShowcase {
                 var diagram = VisioDocument.Load(Path.Combine(folder, "example.vsdx"));
                 var issues = diagram.Validate();
                 if (issues.Count > 0) throw new InvalidOperationException(issues[0]);
-                diagram.ToImage(OfficeImageExportFormat.Png)
+                diagram.ToImage(new VisioImageExportOptions { Format = OfficeImageExportFormat.Png })
                     .Save(Path.Combine(folder, "preview.png"), OfficeFileConflictPolicy.Replace);
-                diagram.ToImage(OfficeImageExportFormat.Svg)
+                diagram.ToImage(new VisioImageExportOptions { Format = OfficeImageExportFormat.Svg })
                     .Save(Path.Combine(folder, "preview.svg"), OfficeFileConflictPolicy.Replace);
                 break;
         }

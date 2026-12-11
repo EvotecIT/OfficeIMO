@@ -171,7 +171,7 @@ public class VisioFreeConnectorTests {
         ? VisioDocument.Load(new MemoryStream(document.ToBytes()))
         : VisioDocument.LoadLegacyXml(new MemoryStream(document.ToLegacyXmlResult().Value)).Value;
     private static XElement[] LegacyConnects(VisioDocument document) => XDocument.Load(new MemoryStream(document.ToLegacyXmlResult().Value)).Descendants(Legacy + "Connect").ToArray();
-    private static string CurvePath(VisioPage page, string id) => (string)XDocument.Parse(page.ToSvg()).Descendants()
+    private static string CurvePath(VisioPage page, string id) => (string)XDocument.Parse(page.ToSvgText()).Descendants()
         .Single(e => (string?)e.Attribute("data-visio-connector-id") == id).Elements().First(e => e.Name.LocalName == "path").Attribute("d")!;
     private static void AssertPoint(double x, double y, OfficePoint point) { Assert.Equal(x, point.X, 7); Assert.Equal(y, point.Y, 7); }
 }

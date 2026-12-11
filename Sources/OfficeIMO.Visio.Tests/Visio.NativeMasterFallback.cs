@@ -31,7 +31,7 @@ namespace OfficeIMO.Tests {
             Assert.Same(shape.Master!.Shape, shape.MasterShape);
             Assert.Empty(shape.PreservedGeometrySections);
             Assert.Empty(shape.Master.Shape.PreservedGeometrySections);
-            XDocument svg = XDocument.Parse(page.ToSvg());
+            XDocument svg = XDocument.Parse(page.ToSvgText());
             XNamespace ns = svg.Root!.Name.Namespace;
             XElement group = Assert.Single(svg.Descendants(ns + "g"), element =>
                 (string?)element.Attribute("data-visio-shape-id") == "1");

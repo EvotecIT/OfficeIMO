@@ -25,7 +25,21 @@ public sealed class ProjectImageQualityTests {
         var view = project.CreateView(project.CalculateSchedule(), options: new ProjectViewOptions { Kind = ProjectViewKind.Table });
         using var cancellation = new CancellationTokenSource(); cancellation.Cancel();
         Assert.ThrowsAny<OperationCanceledException>(() => ProjectReportWorkflow.ToImages(view, cancellationToken: cancellation.Token));
-        Assert.Throws<OfficeImageExportLimitException>(() => ProjectReportWorkflow.ToImages(view, options: new ProjectImageExportOptions { MaximumRasterPixels = 1 }));
+        Assert.Throws<OfficeImageExportLimitException>(() => ProjectReportWorkflow.ToImages(view, options: new ProjectImageExportOptions { MaxRasterPixels = 1, RasterOverflowBehavior = OfficeRasterOverflowBehavior.Throw }));
+    }
+
+    [Fact]
+    public void ReportImagesDefaultTo96DpiAndKeepPageOrderWhenRenderedInParallel() {
+        using var project = ProjectDocument.Create(); project.Calendar = project.Calendars.AddStandardWorkingWeek();
+        project.Settings.StartDate = new DateTime(2026, 10, 5, 8, 0, 0);
+        for (int i = 0; i < 40; i++) project.Tasks.Add("Task " + i).Duration = ProjectDuration.WorkingHours(4);
+        var view = project.CreateView(project.CalculateSchedule(), options: new ProjectViewOptions { Kind = ProjectViewKind.Table, PageHeight = 300 });
+        var sequential = ProjectReportWorkflow.ToImages(view);
+        var parallel = ProjectReportWorkflow.ToImages(view, options: new ProjectImageExportOptions { MaxDegreeOfParallelism = 4 });
+        Assert.True(sequential.Count > 2);
+        Assert.Equal((int)Math.Ceiling(view.PageWidth * 96 / 72), sequential[0].Width);
+        Assert.Equal(sequential.Select(image => image.Name), parallel.Select(image => image.Name));
+        Assert.Equal(sequential.Select(image => image.Bytes), parallel.Select(image => image.Bytes));
     }
 
     [Fact]

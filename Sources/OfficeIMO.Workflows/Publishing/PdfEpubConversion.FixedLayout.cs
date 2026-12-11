@@ -63,7 +63,7 @@ internal static partial class PdfEpubConversion {
     private sealed class FixedPageRenderer {
         private readonly PdfDocument _document;
         private readonly List<OfficeDiagnostic> _diagnostics;
-        private readonly PdfPageRenderOptions _renderOptions;
+        private readonly PdfImageExportOptions _renderOptions;
         private readonly long _imageLimit;
         private readonly long _entryLimit;
         private long _remaining;
@@ -75,8 +75,8 @@ internal static partial class PdfEpubConversion {
             var limits = new EpubPublicationLoadOptions();
             _entryLimit = limits.MaxEntryBytes;
             _remaining = _imageLimit = Math.Min(limits.MaxExpandedBytes, maxOutputBytes);
-            _renderOptions = new PdfPageRenderOptions {
-                Dpi = options.RenderDpi,
+            _renderOptions = new PdfImageExportOptions {
+                Scale = options.RenderDpi / 96D,
                 Format = OfficeImageExportFormat.Png,
                 ContinueOnError = false
             };
@@ -91,8 +91,9 @@ internal static partial class PdfEpubConversion {
             if (_remaining <= 0)
                 throw PdfReadLimitException.Create(PdfReadLimitKind.RenderBytes, _imageLimit, _imageLimit + 1);
             _renderOptions.MaxOutputBytesPerPage = Math.Min(_remaining, _entryLimit);
-            _renderOptions.MaxTotalOutputBytes = _remaining;
-            PdfPageRenderResult rendered = _document.Render.Pages(PdfPageSelection.From(sourcePage), _renderOptions, token)[0];
+            _renderOptions.MaxOutputBytes = _remaining;
+            _renderOptions.PageSelector = OfficePageSelector.Parse(sourcePage.ToString(CultureInfo.InvariantCulture));
+            PdfPageRenderResult rendered = _document.Render.Pages(_renderOptions, token)[0];
             byte[] png = rendered.Bytes ?? throw new InvalidDataException($"PDF page {sourcePage} could not be rendered.");
             _remaining -= png.LongLength;
 

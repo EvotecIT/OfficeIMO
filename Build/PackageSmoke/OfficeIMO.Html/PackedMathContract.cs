@@ -62,7 +62,7 @@ internal static class PackedMathContract {
         Require(wideAccent.Elements.OfType<OfficeDrawingText>().Count(text => text.Text == "^") == 1,
             "Horizontal accent assembly duplicated its logical text.");
 
-        options.UseFontMathMetrics = false; options.ScriptScale = .5D;
+        options.PreferFontMathMetrics = false; options.ScriptScale = .5D;
         var callerScripts = OfficeMathRenderer.Render(
             OfficeMath.Superscript(OfficeMath.Identifier("x"), OfficeMath.Number("2")), options)
             .Elements.OfType<OfficeDrawingText>().ToDictionary(text => text.Text);

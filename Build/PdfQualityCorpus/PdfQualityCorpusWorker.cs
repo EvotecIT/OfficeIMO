@@ -71,11 +71,11 @@ internal static class PdfQualityCorpusWorker {
             int renderPages = Math.Min(metrics.PageCount, options.MaxRenderPages);
             if (renderPages == 0) return;
             IReadOnlyList<PdfPageRenderResult> renders = Require(document).Render.Pages(
-                PdfPageSelection.From(new PdfPageRange(1, renderPages)),
-                new PdfPageRenderOptions {
+                new PdfImageExportOptions {
                     Format = global::OfficeIMO.Drawing.OfficeImageExportFormat.Svg,
+                    PageSelector = global::OfficeIMO.OfficePageSelector.Parse("1-" + renderPages.ToString(System.Globalization.CultureInfo.InvariantCulture)),
                     ContinueOnError = true,
-                    MaxPages = renderPages
+                    MaxOutputs = renderPages
                 });
             metrics.RenderAttemptedPages = renders.Count;
             metrics.RenderSucceededPages = renders.Count(render => render.Succeeded);

@@ -56,13 +56,13 @@ public sealed class VisioNativeReflectionRenderingTests {
         Assert.Contains(scene.Report.Diagnostics, item => item.Code == "VISIO_SHAPE_CACHED_REFLECTION" && item.LossKind == OfficeConversionLossKind.Approximation);
         Assert.Throws<OfficeConversionException>(() => scene.Report.ThrowIfLoss());
         foreach (OfficeImageExportFormat format in new[] { OfficeImageExportFormat.Svg, OfficeImageExportFormat.Png }) {
-            var result = document.ToImage(format, new VisioImageExportOptions { RenderText = false, RenderStencilArtwork = false });
+            var result = document.ToImage(new VisioImageExportOptions { Format = format, Content = VisioImageContent.All & ~(VisioImageContent.ShapeText | VisioImageContent.StencilArtwork) });
             Assert.Contains(result.Diagnostics, item => item.Code == "VISIO_SHAPE_CACHED_REFLECTION");
         }
         flip.Value = "NaN"; document = Load(xml);
         Assert.Contains(document.ToDrawings().Report.Diagnostics, item => item.Code == "VISIO_SHAPE_TRANSFORM_INVALID" && item.LossKind == OfficeConversionLossKind.Omission);
         foreach (OfficeImageExportFormat format in new[] { OfficeImageExportFormat.Svg, OfficeImageExportFormat.Png }) {
-            var result = document.ToImage(format, new VisioImageExportOptions { RenderText = false, RenderStencilArtwork = false });
+            var result = document.ToImage(new VisioImageExportOptions { Format = format, Content = VisioImageContent.All & ~(VisioImageContent.ShapeText | VisioImageContent.StencilArtwork) });
             Assert.Contains(result.Diagnostics, item => item.Code == "VISIO_SHAPE_TRANSFORM_INVALID" && item.LossKind == OfficeConversionLossKind.Omission);
         }
     }
@@ -71,7 +71,8 @@ public sealed class VisioNativeReflectionRenderingTests {
     public void ReflectedNativeAndDrawingRasterPaintTheSameVisibleAsymmetricTriangle() {
         VisioDocument document = Load(Create(true, false)); VisioPage page = document.Pages[0];
         var native = VisualBaselineTestSupport.DecodePng(page.ToImage(new VisioImageExportOptions {
-            TargetDpi = 72, Supersampling = 1, RenderText = false, RenderStencilArtwork = false
+            Scale = 0.75D, Supersampling = 1,
+            Content = VisioImageContent.All & ~(VisioImageContent.ShapeText | VisioImageContent.StencilArtwork)
         }).Bytes, "Native reflected PNG");
         var drawing = VisualBaselineTestSupport.DecodePng(OfficeDrawingRasterRenderer.ToPng(page.ToDrawing().Value,
             background: OfficeColor.White), "Drawing reflected PNG");
@@ -85,7 +86,7 @@ public sealed class VisioNativeReflectionRenderingTests {
         byte[] before = document.ToLegacyXmlResult().Value;
         double[] expected = Numbers(coordinates);
         string[] outputs = {
-            document.Pages[0].ToSvg(new VisioSvgSaveOptions { PixelsPerInch = 72, RenderText = false, RenderStencilArtwork = false }),
+            document.Pages[0].ToSvgText(new VisioImageExportOptions { Scale = 0.75D, Content = VisioImageContent.All & ~(VisioImageContent.ShapeText | VisioImageContent.StencilArtwork) }),
             OfficeDrawingSvgExporter.ToSvg(document.Pages[0].ToDrawing().Value, 1, OfficeSvgSizeUnit.Point)
         };
         foreach (string output in outputs) {

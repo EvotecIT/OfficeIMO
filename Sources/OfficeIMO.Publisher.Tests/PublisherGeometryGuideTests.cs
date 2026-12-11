@@ -148,7 +148,7 @@ public sealed class PublisherGeometryGuideTests {
         Assert.Equal(new OfficePoint(shape.Width / 4, shape.Height / 4), shape.PathCommands[0].Point);
         Assert.Equal(new OfficePoint(shape.Width * 3 / 4, shape.Height / 4), shape.PathCommands[1].Point);
         Assert.DoesNotContain(publication.ReadReport.Diagnostics, item => item.Code.StartsWith("PUB_CUSTOM_PATH_GUIDE"));
-        string svg = publication.ToSvg(0, null, out OfficeConversionReport svgReport);
+        OfficeConversionReport svgReport = publication.ToSvgImage(0).CreateReport();
         Assert.Contains(svgReport.Diagnostics, item => item.Code == "PUB_CUSTOM_PATH_RENDERING_UNQUALIFIED"
             && item.Message.Contains("producer rounding") && item.Location == "Contents/object/293");
         Assert.Throws<OfficeConversionException>(() => svgReport.ThrowIfLoss());

@@ -1,3 +1,4 @@
+using OfficeIMO;
 using OfficeIMO.Drawing;
 using OfficeIMO.Html;
 using OfficeIMO.Html.Pdf;
@@ -45,10 +46,10 @@ var standardsOptions = new HtmlRenderOptions {
     Mode = HtmlRenderMode.Paged,
     PageSize = new OfficePageSize(global::OfficeIMO.OfficeLength.Inches(5D), global::OfficeIMO.OfficeLength.Inches(4D)),
     Margins = HtmlRenderMargins.All(32D),
-    FidelityPolicy = HtmlRenderFidelityPolicy.FailOnLoss
+    LossPolicy = OfficeLossPolicy.Fail
 };
 HtmlRenderOptions secondPageOptions = standardsOptions.Clone();
-secondPageOptions.PageIndex = 1;
+secondPageOptions.PageSelector = OfficePageSelector.Parse("2");
 string secondPageSvg = standardsSource.ToSvg(secondPageOptions);
 using PdfDocument standardsPdf = standardsSource.ToPdf(new HtmlPdfExportOptions(standardsOptions));
 using var standardsBytes = new MemoryStream(standardsPdf.ToBytes(), writable: false);
@@ -85,7 +86,7 @@ var advancedOptions = new HtmlRenderOptions {
     Mode = HtmlRenderMode.Paged,
     PageSize = new OfficePageSize(global::OfficeIMO.OfficeLength.Inches(4D), global::OfficeIMO.OfficeLength.Inches(4D)),
     Margins = HtmlRenderMargins.All(24D),
-    FidelityPolicy = HtmlRenderFidelityPolicy.AllowDiagnosedLoss
+    LossPolicy = OfficeLossPolicy.Report
 };
 HtmlRenderDocument advancedRender = HtmlRenderEngine.Render(advancedSource, advancedOptions);
 if (advancedRender.Diagnostics.Any(diagnostic =>

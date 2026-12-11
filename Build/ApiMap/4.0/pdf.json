@@ -268,6 +268,31 @@
       "title": "PDF text extraction keeps the readable part of damaged documents",
       "action": "behavior",
       "replacement": "`PdfDocument.ExtractText()` no longer throws when part of a document cannot be read. With the\ndefault lenient `PdfLoadOptions.ParsingMode`, a text run whose font codes have no Unicode mapping is\nleft out instead of throwing `PdfUnsupportedTextMappingException`, and a page content stream that\ncannot be decoded is left out instead of throwing `InvalidDataException`; the rest of the document is\nreturned. An `Identity-H` or `Identity-V` code that no source maps is also left out instead of being\nreturned as one character holding its code value. Content streams behind CCITTFax or JBIG2, read limits, passwords and permission\nrestrictions still throw. Set `ParsingMode = PdfParsingMode.Strict` to make these text cases fail\nas before, and use `ReadForInspection` with `RecoverDecodableTextForInspection` to learn what was left out.\n\nAn encryption dictionary written directly in the trailer is now recognised: such a file decrypts,\nor throws `PdfPasswordRequiredException` when it needs a password and none was supplied, instead of\nfailing on encrypted content streams. This applies in both parsing modes, and the document's security\ninformation reports the dictionary's encryption and permissions."
+    },
+    {
+      "id": "pdf-one-image-options-type",
+      "title": "One PDF image options type",
+      "action": "merge",
+      "old": [
+        "PdfPageRenderOptions",
+        "PdfPageDisplayOptions",
+        "PdfPagePrintOptions",
+        "PdfDocumentRender.DisplayPage",
+        "PdfDocumentRender.PrintPage",
+        "PdfReader.RenderPages"
+      ],
+      "new": [
+        "PdfImageExportOptions",
+        "PdfImageExportOptions.ForDisplay",
+        "PdfImageExportOptions.ForPrint",
+        "PdfImageTarget"
+      ],
+      "replacement": "`PdfPageRenderOptions`, `PdfPageDisplayOptions` and `PdfPagePrintOptions` are replaced by `PdfImageExportOptions`, with the `PdfImageExportOptions.ForDisplay()` and `ForPrint()` presets (`Target = PdfImageTarget.Print`).\n\n- `Render.DisplayPage(n, options)` → `Render.Pages(PdfImageExportOptions.ForDisplay())` with `PageSelector`; `Render.PrintPage` → `Render.Pages(PdfImageExportOptions.ForPrint())`; `Render.Pages(selection, options)` → `Render.Pages(options)`.\n- `Reader.RenderPages` and `Reader.ToImages(format, ...)` are removed; use `Render.Pages` or `ToImages(options)`.\n- `Background` → `BackgroundColor`; `MaxPages` → `MaxOutputs` (default 10,000, was 100); `MaxPixelsPerPage` → `MaxRasterPixels`; `ThumbnailMaxDimension` → `MaxOutputWidth` and `MaxOutputHeight`; `Timeout` → `RenderTimeout`; `PageScale` → `Scale`.\n- `ContinueOnError` defaults to false. Limit errors are `OfficeImageExportLimitException` and `OfficeImageExportBatchLimitException` instead of `PdfReadLimitException`.\n- Low-quality print permission above 150 DPI is refused instead of clamped.\n- `ToImages` and `SaveAsImages` need the content-extraction permission; viewing through `Render` needs only the printing permission.\n- `Render.Pages` reports an embedded image it cannot decode as a diagnostic on a successful page; set `LossPolicy = Fail` to reject the page.",
+      "example": {
+        "language": "csharp",
+        "before": "var page = pdf.Render.DisplayPage(2, new PdfPageDisplayOptions { PageScale = 2 });",
+        "after": "PdfImageExportOptions options = PdfImageExportOptions.ForDisplay();\noptions.PageSelector = OfficePageSelector.Parse(\"2\");\noptions.Scale = 2;\nPdfPageRenderResult page = pdf.Render.Pages(options)[0];"
+      }
     }
   ]
 }

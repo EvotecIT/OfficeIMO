@@ -191,7 +191,7 @@ namespace OfficeIMO.Visio {
             writer.WriteEndElement();
         }
 
-        private static bool WritePackagePreviewArtwork(XmlWriter writer, VisioPage page, VisioShape shape, VisioSvgSaveOptions options, VisioRenderProjection projection) {
+        private static bool WritePackagePreviewArtwork(XmlWriter writer, VisioPage page, VisioShape shape, VisioSvgRenderSettings options, VisioRenderProjection projection) {
             double scale = projection.GeometryDensity;
             if (!VisioPackagePreviewArtwork.TryGetBrowserImage(
                     shape,

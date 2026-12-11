@@ -416,22 +416,21 @@ public static partial class PdfPowerPointConverterExtensions {
         PdfCore.PdfDocument document,
         PdfPowerPointExportOptions options,
         CancellationToken cancellationToken) {
-        var renderOptions = new PdfCore.PdfPageRenderOptions {
+        var renderOptions = new PdfCore.PdfImageExportOptions {
             Format = global::OfficeIMO.Drawing.OfficeImageExportFormat.Png,
-            Dpi = options.Dpi,
-            MaxPages = options.MaxPages,
-            MaxPixelsPerPage = options.MaxPixelsPerPage,
+            Scale = options.Dpi / 96D,
+            PageSelector = options.ReadOptions?.PageSelection?.ToPageSelector(),
+            MaxOutputs = options.MaxPages,
+            MaxRasterPixels = options.MaxPixelsPerPage,
+            RasterOverflowBehavior = global::OfficeIMO.Drawing.OfficeRasterOverflowBehavior.Throw,
             MaxOutputBytesPerPage = options.MaxOutputBytesPerPage,
-            MaxTotalOutputBytes = options.MaxTotalOutputBytes,
+            MaxOutputBytes = options.MaxTotalOutputBytes,
             ContinueOnError = true,
             Fonts = options.RenderFonts.Clone(),
             TextShapingProvider = options.TextShapingProvider,
             TextShapingLanguage = options.TextShapingLanguage
         };
-        return document.Render.Pages(
-            options.ReadOptions?.PageSelection,
-            renderOptions,
-            cancellationToken);
+        return document.Render.Pages(renderOptions, cancellationToken);
     }
 
     private static void ConfigureSlideSize(

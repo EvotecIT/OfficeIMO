@@ -11,7 +11,7 @@ Creates discoverable layout, resource-limit, and rendering settings for HTML ima
 ## SYNTAX
 ### Default (Default)
 ```powershell
-New-OfficeHtmlRenderOptions [-Mode <HtmlRenderMode>] [-FidelityPolicy <HtmlRenderFidelityPolicy>] [-ViewportWidth <OfficeLength>] [-ViewportHeight <OfficeLength>] [-PageSize <OfficePageSize>] [-NoCssPageRules] [-DefaultFont <string>] [-DefaultSize <OfficeLength>] [-DefaultLineHeight <Double>] [-BaseUri <string>] [-MaxPageCount <Int32>] [-MaxInputCharacters <Int32>] [-MaxHtmlNodes <Int32>] [-MaxTotalResourceBytes <Int64>] [-ResourceTimeoutSeconds <Double>] [-MaximumOutputWidth <Int32>] [-MaximumOutputHeight <Int32>] [-MaximumRasterPixelCount <Int64>] [-RasterOverflowBehavior <OfficeRasterOverflowBehavior>] [-MaximumOutputCount <Int32>] [-MaximumTotalRasterPixelCount <Int64>] [-MaximumTotalEncodedBytes <Int64>] [-RenderTimeoutSeconds <Double>] [-MaximumDegreeOfParallelism <Int32>] [-TextShapingLanguage <string>] [<CommonParameters>]
+New-OfficeHtmlRenderOptions [-Mode <HtmlRenderMode>] [-ViewportWidth <OfficeLength>] [-ViewportHeight <OfficeLength>] [-PageSize <OfficePageSize>] [-NoCssPageRules] [-DefaultFont <string>] [-DefaultSize <OfficeLength>] [-DefaultLineHeight <Double>] [-BaseUri <string>] [-MaxPageCount <Int32>] [-MaxInputCharacters <Int32>] [-MaxHtmlNodes <Int32>] [-MaxTotalResourceBytes <Int64>] [-ResourceTimeoutSeconds <Double>] [-MaximumOutputWidth <Int32>] [-MaximumOutputHeight <Int32>] [-MaximumRasterPixelCount <Int64>] [-RasterOverflowBehavior <OfficeRasterOverflowBehavior>] [-MaximumOutputCount <Int32>] [-MaximumTotalRasterPixelCount <Int64>] [-MaximumTotalEncodedBytes <Int64>] [-RenderTimeoutSeconds <Double>] [-MaximumDegreeOfParallelism <Int32>] [-TextShapingLanguage <string>] [-LossPolicy <OfficeLossPolicy>] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -92,14 +92,14 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
-### -FidelityPolicy
-Fidelity policy for unsupported content.
+### -LossPolicy
+Report (default) returns content that cannot be drawn exactly as diagnostics; Fail rejects the export instead.
 
 ```yaml
-Type: HtmlRenderFidelityPolicy
+Type: OfficeLossPolicy
 Parameter Sets: Default
 Aliases: None
-Possible values: AllowDiagnosedLoss, FailOnLoss
+Possible values: Report, Fail
 
 Required: False
 Position: named

@@ -22,6 +22,14 @@ public sealed class OptionsContractTests {
         "OfficeIMO.Drawing.OfficeImageExportOptions"
     };
 
+    // Decision 19: settings for one rendering step inside an export, not output options of their own.
+    private static readonly HashSet<string> SettingGroups = new(StringComparer.Ordinal) {
+        "OfficeIMO.OfficeChartRenderOptions",
+        "OfficeIMO.Drawing.OfficeIccRasterConversionOptions",
+        "OfficeIMO.Drawing.OfficeInkRenderOptions",
+        "OfficeIMO.Drawing.OfficeMathRenderOptions"
+    };
+
     [Fact]
     public void ShippedLibrariesAreReferenced() {
         string root = RepositoryRoot();
@@ -71,6 +79,10 @@ public sealed class OptionsContractTests {
         bool derivable = DerivableBases.Contains(type.FullName!);
 
         if (!type.IsSealed && !derivable) violations.Add("must be sealed");
+        // Rule 13: every output options type shares the base, except the setting groups.
+        if (!SettingGroups.Contains(type.FullName!) && !typeof(OfficeOutputOptions).IsAssignableFrom(type)) {
+            violations.Add("must derive from OfficeOutputOptions");
+        }
         ConstructorInfo? constructor = type.IsAbstract ? null : type.GetConstructor(Type.EmptyTypes);
         if (!type.IsAbstract && constructor == null) violations.Add("needs a public parameterless constructor");
         foreach (FieldInfo field in type.GetFields(BindingFlags.Public | BindingFlags.Instance | BindingFlags.Static | BindingFlags.DeclaredOnly)) {

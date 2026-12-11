@@ -49,7 +49,7 @@ internal static class OfficeRasterExportPlanner {
         OfficeImageExportFormat format,
         OfficeImageExportOptions options,
         string? source = null) =>
-        Resolve(width, height, format, options, options?.MaximumRasterPixels ?? 0L, source);
+        Resolve(width, height, format, options, options?.MaxRasterPixels ?? 0L, source);
 
     /// <summary>
     /// Resolves a raster plan with an additional renderer-specific pixel ceiling.
@@ -63,11 +63,11 @@ internal static class OfficeRasterExportPlanner {
         string? source = null) {
         ArgumentNullException.ThrowIfNull(options);
         if (!format.IsRaster()) throw new ArgumentException("A raster output format is required.", nameof(format));
-        options.ValidateImageExportOptions();
+        options.Validate();
         ArgumentOutOfRangeException.ThrowIfLessThan(rendererMaximumPixels, 1L);
 
         long maximumPixels = Math.Min(
-            Math.Min(options.MaximumRasterPixels, rendererMaximumPixels),
+            Math.Min(options.MaxRasterPixels, rendererMaximumPixels),
             OfficeRasterImageEncoder.GetMaximumPixelCount(format));
         int maximumDimension = OfficeRasterImageEncoder.GetMaximumDimension(format);
         double requestedScale = options.GetEffectiveScale(width, height);
@@ -77,9 +77,13 @@ internal static class OfficeRasterExportPlanner {
             requestedScale,
             maximumPixels,
             maximumDimension);
-        OfficeRasterEncodingOptions encodingOptions = options.RasterEncoding.Resolve(
-            format,
-            limit.Scale / options.Scale);
+        // The encoder density follows the rendered scale: Scale 1 writes the configured density (96 DPI by default)
+        // and Scale 2 doubles it. An explicit Resolution is the density at the requested scale, so only a
+        // reduction below that scale changes it.
+        double densityRatio = options.RasterEncoding.Resolution != null
+            ? limit.Scale / options.UnitScale
+            : limit.Scale * options.UnitsPerInch / 96D;
+        OfficeRasterEncodingOptions encodingOptions = options.RasterEncoding.Resolve(format, densityRatio);
 
         double minimumDpi = OfficeRasterImageEncoder.GetMinimumDpi(format);
         if (encodingOptions.ResolvedDpiX < minimumDpi || encodingOptions.ResolvedDpiY < minimumDpi) {

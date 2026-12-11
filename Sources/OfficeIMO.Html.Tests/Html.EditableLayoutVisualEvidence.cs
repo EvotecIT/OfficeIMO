@@ -49,7 +49,7 @@ public sealed class HtmlEditableLayoutVisualEvidenceTests {
             new MemoryStream(xlsx),
             new ExcelLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly });
         byte[] excelPng = Assert.Single(excel.Sheets).ToImage(
-            new ExcelImageExportOptions { Range = "A1:E16" }).Bytes;
+            new ExcelImageExportOptions { Scope = ExcelImageExportScope.Range, Range = "A1:E16" }).Bytes;
 
         HtmlToPowerPointResult powerPointResult = source.ConvertToPowerPointWithEvidence(
             new HtmlPowerPointExportOptions { Mode = HtmlImportMode.Generic });

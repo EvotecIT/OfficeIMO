@@ -41,7 +41,7 @@ public class ExcelSourceLinkedChartFormatTests {
             stylesheet.CellFormats!.Elements<DocumentFormat.OpenXml.Spreadsheet.CellFormat>().Last().NumberFormatId = id);
         var snapshot = edited["Unknown"].Range("A1:J12").CreateVisualSnapshot();
         Assert.Equal("0%", Assert.Single(snapshot.Charts).Snapshot.Layout!.VerticalAxisNumberFormat);
-        var result = edited["Unknown"].Range("A1:J12").ToImage(OfficeImageExportFormat.Svg);
+        var result = edited["Unknown"].Range("A1:J12").ToImage(new ExcelImageExportOptions { Format = OfficeImageExportFormat.Svg });
         Assert.Contains(result.Diagnostics, item => item.Code == ExcelImageExportDiagnosticCodes.ChartAxisNumberFormatApproximation);
     }
 
@@ -62,7 +62,7 @@ public class ExcelSourceLinkedChartFormatTests {
                 formats.Append(new DocumentFormat.OpenXml.Spreadsheet.NumberingFormat { NumberFormatId = id, FormatCode = "0%" });
             } else stylesheet.CellFormats!.Elements<DocumentFormat.OpenXml.Spreadsheet.CellFormat>().Last().NumberFormatId = id;
         });
-        var result = edited["Overflow"].Range("A1:J12").ToImage(OfficeImageExportFormat.Svg);
+        var result = edited["Overflow"].Range("A1:J12").ToImage(new ExcelImageExportOptions { Format = OfficeImageExportFormat.Svg });
         Assert.Contains(result.Diagnostics, item => item.Code == ExcelImageExportDiagnosticCodes.ChartAxisNumberFormatApproximation);
     }
     [Theory]
@@ -125,7 +125,7 @@ public class ExcelSourceLinkedChartFormatTests {
                     new DocumentFormat.OpenXml.Drawing.Charts.NumericPoint(new DocumentFormat.OpenXml.Drawing.Charts.NumericValue("0.94")) { Index = 0 },
                     new DocumentFormat.OpenXml.Drawing.Charts.NumericPoint(new DocumentFormat.OpenXml.Drawing.Charts.NumericValue("0.82")) { Index = 1 })));
         });
-        var result = edited["Categories"].Range("A1:J12").ToImage(OfficeImageExportFormat.Svg);
+        var result = edited["Categories"].Range("A1:J12").ToImage(new ExcelImageExportOptions { Format = OfficeImageExportFormat.Svg });
         Assert.Contains(result.Diagnostics, item => item.Code == ExcelImageExportDiagnosticCodes.ChartAxisNumberFormatApproximation);
     }
     [Fact]
@@ -140,7 +140,7 @@ public class ExcelSourceLinkedChartFormatTests {
             for (int index = formats.ChildElements.Count; index <= 100_000; index++)
                 formats.Append(new DocumentFormat.OpenXml.Spreadsheet.CellFormat { NumberFormatId = 9 });
         });
-        var result = edited["Styles"].Range("A1:J12").ToImage(OfficeImageExportFormat.Svg);
+        var result = edited["Styles"].Range("A1:J12").ToImage(new ExcelImageExportOptions { Format = OfficeImageExportFormat.Svg });
         Assert.Contains(result.Diagnostics, item => item.Code == ExcelImageExportDiagnosticCodes.ChartAxisNumberFormatApproximation);
     }
     [Fact]
@@ -151,7 +151,7 @@ public class ExcelSourceLinkedChartFormatTests {
         sheet.Cell(2, 1).Value("North"); sheet.Cell(2, 2).Value(.94); sheet.Cell(2, 2).NumberFormat("0%");
         sheet.Cell(3, 1).Value("South"); sheet.Cell(3, 2).Value(.82);
         sheet.AddChart(OfficeIMO.OfficeChartType.ColumnClustered, "A1:B3", new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 4 });
-        var result = sheet.Range("A1:J12").ToImage(OfficeImageExportFormat.Svg);
+        var result = sheet.Range("A1:J12").ToImage(new ExcelImageExportOptions { Format = OfficeImageExportFormat.Svg });
         Assert.Contains(result.Diagnostics, item => item.Code == ExcelImageExportDiagnosticCodes.ChartAxisNumberFormatApproximation);
     }
     [Theory]

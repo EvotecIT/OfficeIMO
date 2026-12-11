@@ -6,12 +6,12 @@ schema: 2.0.0
 ---
 # New-OfficePowerPointImageOptions
 ## SYNOPSIS
-Creates discoverable slide selection and rendering settings for Export-OfficeDocumentImage.
+Creates discoverable slide rendering settings for Export-OfficeDocumentImage.
 
 ## SYNTAX
 ### Default (Default)
 ```powershell
-New-OfficePowerPointImageOptions [-IncludeHiddenSlides] [-NoSlideBackground] [-NoSlideContent] [-NoPictures] [-NoAutoShapes] [-NoTextBoxes] [-NoTables] [-NoCharts] [-IncludeHiddenShapes] [-ChartFidelity <OfficeChartFidelity>] [-MaximumOutputWidth <Int32>] [-MaximumOutputHeight <Int32>] [-MaximumRasterPixelCount <Int64>] [-RasterOverflowBehavior <OfficeRasterOverflowBehavior>] [-MaximumOutputCount <Int32>] [-MaximumTotalRasterPixelCount <Int64>] [-MaximumTotalEncodedBytes <Int64>] [-RenderTimeoutSeconds <Double>] [-MaximumDegreeOfParallelism <Int32>] [-TextShapingLanguage <string>] [<CommonParameters>]
+New-OfficePowerPointImageOptions [-Content <PowerPointSlideImageContent>] [-ChartFidelity <OfficeChartFidelity>] [-MaximumOutputWidth <Int32>] [-MaximumOutputHeight <Int32>] [-MaximumRasterPixelCount <Int64>] [-RasterOverflowBehavior <OfficeRasterOverflowBehavior>] [-MaximumOutputCount <Int32>] [-MaximumTotalRasterPixelCount <Int64>] [-MaximumTotalEncodedBytes <Int64>] [-RenderTimeoutSeconds <Double>] [-MaximumDegreeOfParallelism <Int32>] [-TextShapingLanguage <string>] [-LossPolicy <OfficeLossPolicy>] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -21,8 +21,15 @@ Pass the result to Export-OfficeDocumentImage or ConvertTo-OfficeDocumentImage -
 
 ### EXAMPLE 1
 ```powershell
-$options = New-OfficePowerPointImageOptions -NoPictures
+$options = New-OfficePowerPointImageOptions -Content Background, AutoShapes, SmartArt, TextBoxes, Tables, Charts
 Export-OfficeDocumentImage -Path ./Deck.pptx -Page 1,3 -OutputDirectory ./Slides -Options $options
+```
+
+
+### EXAMPLE 2
+```powershell
+$options = New-OfficePowerPointImageOptions -Content All
+Export-OfficeDocumentImage -Path ./Deck.pptx -OutputDirectory ./Slides -Options $options
 ```
 
 
@@ -44,14 +51,14 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
-### -IncludeHiddenShapes
-Render hidden shapes.
+### -Content
+Slide parts to draw. Defaults to Visible (background and every shape kind); add HiddenShapes or HiddenSlides, or use All.
 
 ```yaml
-Type: SwitchParameter
+Type: PowerPointSlideImageContent
 Parameter Sets: Default
 Aliases: None
-Possible values:
+Possible values: None, Background, Pictures, AutoShapes, SmartArt, TextBoxes, Tables, Charts, Shapes, Visible, HiddenShapes, HiddenSlides, All
 
 Required: False
 Position: named
@@ -60,14 +67,14 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
-### -IncludeHiddenSlides
-Include hidden slides.
+### -LossPolicy
+Report (default) returns content that cannot be drawn exactly as diagnostics; Fail rejects the export instead.
 
 ```yaml
-Type: SwitchParameter
+Type: OfficeLossPolicy
 Parameter Sets: Default
 Aliases: None
-Possible values:
+Possible values: Report, Fail
 
 Required: False
 Position: named
@@ -177,118 +184,6 @@ Maximum aggregate raster pixels accepted from one batch.
 
 ```yaml
 Type: Int64
-Parameter Sets: Default
-Aliases: None
-Possible values:
-
-Required: False
-Position: named
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
-### -NoAutoShapes
-Omit auto shapes.
-
-```yaml
-Type: SwitchParameter
-Parameter Sets: Default
-Aliases: None
-Possible values:
-
-Required: False
-Position: named
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
-### -NoCharts
-Omit charts.
-
-```yaml
-Type: SwitchParameter
-Parameter Sets: Default
-Aliases: None
-Possible values:
-
-Required: False
-Position: named
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
-### -NoPictures
-Omit pictures.
-
-```yaml
-Type: SwitchParameter
-Parameter Sets: Default
-Aliases: None
-Possible values:
-
-Required: False
-Position: named
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
-### -NoSlideBackground
-Omit slide backgrounds.
-
-```yaml
-Type: SwitchParameter
-Parameter Sets: Default
-Aliases: None
-Possible values:
-
-Required: False
-Position: named
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
-### -NoSlideContent
-Omit slide content.
-
-```yaml
-Type: SwitchParameter
-Parameter Sets: Default
-Aliases: None
-Possible values:
-
-Required: False
-Position: named
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
-### -NoTables
-Omit tables.
-
-```yaml
-Type: SwitchParameter
-Parameter Sets: Default
-Aliases: None
-Possible values:
-
-Required: False
-Position: named
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
-### -NoTextBoxes
-Omit text boxes.
-
-```yaml
-Type: SwitchParameter
 Parameter Sets: Default
 Aliases: None
 Possible values:

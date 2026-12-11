@@ -27,7 +27,7 @@ public sealed partial class OneNoteRenderingTests {
         table.Rows.Add(row);
         page.DirectContent.Add(table);
 
-        OfficeDrawing drawing = page.ToDrawing(new OneNotePageRenderingOptions { IncludeTitle = false });
+        OfficeDrawing drawing = page.ToDrawing(new OneNotePageRenderingOptions { Content = OneNotePageContent.All & ~OneNotePageContent.Title });
         OfficeDrawingShape frame = Assert.Single(
             drawing.Elements.OfType<OfficeDrawingShape>(),
             shape => shape.Shape.StrokeWidth == 0.75D);
@@ -59,7 +59,7 @@ public sealed partial class OneNoteRenderingTests {
         page.DirectContent.Add(culled);
         page.DirectContent.Add(following);
 
-        OfficeDrawing drawing = page.ToDrawing(new OneNotePageRenderingOptions { IncludeTitle = false });
+        OfficeDrawing drawing = page.ToDrawing(new OneNotePageRenderingOptions { Content = OneNotePageContent.All & ~OneNotePageContent.Title });
         OfficeDrawingRichText followingText = Assert.Single(
             drawing.Elements.OfType<OfficeDrawingRichText>(),
             item => item.Runs.Any(run => run.Text.Contains("Following", StringComparison.Ordinal)));

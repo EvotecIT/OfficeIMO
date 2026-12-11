@@ -5,32 +5,19 @@ using PSWriteOffice.Cmdlets.Imaging;
 
 namespace PSWriteOffice.Cmdlets.PowerPoint;
 
-/// <summary>Creates discoverable slide selection and rendering settings for Export-OfficeDocumentImage.</summary>
+/// <summary>Creates discoverable slide rendering settings for Export-OfficeDocumentImage.</summary>
 /// <para>Pass the result to Export-OfficeDocumentImage or ConvertTo-OfficeDocumentImage -Options when rendering slides.</para>
 /// <example><summary>Render selected slides without pictures.</summary>
-/// <code>$options = New-OfficePowerPointImageOptions -NoPictures
+/// <code>$options = New-OfficePowerPointImageOptions -Content Background, AutoShapes, SmartArt, TextBoxes, Tables, Charts
 /// Export-OfficeDocumentImage -Path ./Deck.pptx -Page 1,3 -OutputDirectory ./Slides -Options $options</code></example>
+/// <example><summary>Include hidden slides and shapes.</summary>
+/// <code>$options = New-OfficePowerPointImageOptions -Content All
+/// Export-OfficeDocumentImage -Path ./Deck.pptx -OutputDirectory ./Slides -Options $options</code></example>
 [Cmdlet(VerbsCommon.New, "OfficePowerPointImageOptions", DefaultParameterSetName = "Default")]
 [OutputType(typeof(PowerPointImageExportOptions))]
 public sealed class NewOfficePowerPointImageOptionsCommand : OfficeImageOptionsCommandBase<PowerPointImageExportOptions> {
-    /// <summary>Include hidden slides.</summary>
-    [Parameter(ParameterSetName = "Default")] public SwitchParameter IncludeHiddenSlides { get; set; }
-    /// <summary>Omit slide backgrounds.</summary>
-    [Parameter] public SwitchParameter NoSlideBackground { get; set; }
-    /// <summary>Omit slide content.</summary>
-    [Parameter] public SwitchParameter NoSlideContent { get; set; }
-    /// <summary>Omit pictures.</summary>
-    [Parameter] public SwitchParameter NoPictures { get; set; }
-    /// <summary>Omit auto shapes.</summary>
-    [Parameter] public SwitchParameter NoAutoShapes { get; set; }
-    /// <summary>Omit text boxes.</summary>
-    [Parameter] public SwitchParameter NoTextBoxes { get; set; }
-    /// <summary>Omit tables.</summary>
-    [Parameter] public SwitchParameter NoTables { get; set; }
-    /// <summary>Omit charts.</summary>
-    [Parameter] public SwitchParameter NoCharts { get; set; }
-    /// <summary>Render hidden shapes.</summary>
-    [Parameter] public SwitchParameter IncludeHiddenShapes { get; set; }
+    /// <summary>Slide parts to draw. Defaults to Visible (background and every shape kind); add HiddenShapes or HiddenSlides, or use All.</summary>
+    [Parameter(ParameterSetName = "Default")] public PowerPointSlideImageContent Content { get; set; }
     /// <summary>Chart handling: Strict (default) skips charts with formatting that cannot be drawn exactly; BestEffort draws the closest approximation and reports chart-approximation warnings.</summary>
     [Parameter] public OfficeChartFidelity? ChartFidelity { get; set; }
 
@@ -38,15 +25,7 @@ public sealed class NewOfficePowerPointImageOptionsCommand : OfficeImageOptionsC
     protected override void ProcessRecord() {
         var options = new PowerPointImageExportOptions();
         ApplyCommon(options);
-        if (BoundSwitch(nameof(IncludeHiddenSlides)) is bool hiddenSlides) options.IncludeHiddenSlides = hiddenSlides;
-        options.IncludeSlideBackground = FeatureEnabled("SlideBackground");
-        options.IncludeSlideContent = FeatureEnabled("SlideContent");
-        options.IncludePictures = FeatureEnabled("Pictures");
-        options.IncludeAutoShapes = FeatureEnabled("AutoShapes");
-        options.IncludeTextBoxes = FeatureEnabled("TextBoxes");
-        options.IncludeTables = FeatureEnabled("Tables");
-        options.IncludeCharts = FeatureEnabled("Charts");
-        if (BoundSwitch(nameof(IncludeHiddenShapes)) is bool hiddenShapes) options.IncludeHiddenShapes = hiddenShapes;
+        if (IsBound(nameof(Content))) options.Content = Content;
         if (ChartFidelity.HasValue) options.ChartRendering.Fidelity = ChartFidelity.Value;
         WriteObject(options);
     }

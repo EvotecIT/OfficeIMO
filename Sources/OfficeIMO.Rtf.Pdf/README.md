@@ -126,13 +126,13 @@ RtfDocument source = RtfDocument.Load("input.rtf").Document;
 var options = new PdfImageExportOptions {
     Format = OfficeImageExportFormat.Png,
     PageSelector = OfficePageSelector.Parse("last,1"),
-    TargetDpi = 144
+    Scale = 1.5
 };
 IReadOnlyList<OfficeImageExportResult> pages = await source.ToImagesAsync(options);
 OfficeConversionReport saved = await source.SaveAsImagesAsync("pages", options);
 ```
 
-Use `FailOnLoss` to reject conversion or rendering loss before publishing an affected image. Shared fonts and shaping options are applied before PDF layout. [Image options and diagnostics](https://github.com/EvotecIT/OfficeIMO/blob/master/Docs/officeimo.image-export.md) describe the common contract.
+Set `LossPolicy = OfficeLossPolicy.Fail` on the image options to reject conversion or rendering loss before publishing an affected image. Shared fonts and shaping options are applied before PDF layout. [Image options and diagnostics](https://github.com/EvotecIT/OfficeIMO/blob/master/Docs/officeimo.image-export.md) describe the common contract.
 
 <!-- officeimo-operation-catalog:start -->
 ## Generated capability summary

@@ -601,6 +601,24 @@ Each item below comes with the exact code location in the review notes.
 16. **`MaxDegreeOfParallelism` is implemented, not removed.** All batch image
     exporters go through the shared ordered batch processor. Today only OneNote,
     Visio and sync PDF honour it.
+17. **Shared image switches stay on the base, and a format that can't honour one
+    rejects it.** `SvgTextAsPaths` stays on `OfficeImageExportOptions`; a format
+    whose SVG writer keeps text as text throws from `Validate()` when it is set,
+    rather than ignoring it. Image exports reject `Culture` the same way until a
+    format formats numbers or dates into its output.
+18. **One output byte limit.** The image `MaximumTotalEncodedBytes` becomes the
+    base `MaxOutputBytes`, with the same 1 GiB default, so every export caps
+    its written bytes through one member.
+19. **Setting groups are not output options.** `OfficeChartRenderOptions`,
+    `OfficeInkRenderOptions`, `OfficeMathRenderOptions` and
+    `OfficeIccRasterConversionOptions` configure one rendering step inside an
+    export, so they don't derive from `OfficeOutputOptions`. They follow every
+    other rule (sealed, settable, `Clone()`, validated at the call, `Max…` and
+    non-negative names), and the contract test lists them as setting groups.
+20. **Pages, slides, sheets and chapters are chosen by `PageSelector` only.**
+    Formats whose parts have names resolve the selector against those names
+    as well as positions (`"Summary,Data"`, `"all,!Archive"`), so Excel's
+    `SheetNames` and the Visio page names need no separate property.
 
 ## Implementation order
 
@@ -616,9 +634,10 @@ Each item below comes with the exact code location in the review notes.
      (`PendingOptionsTypes.txt`); each family PR removes its entries, and the
      list must be empty before 4.0 ships.
    - The other shared pieces arrive with their first consumer, so none ships
-     unused: `OfficeOutputOptions`, `OfficeProgress` and `OfficeImageExportMode`
-     with the image family (`OfficeImageExportOptions` is the first type to
-     derive from the base); the HTML group's move to Core and the
+     unused: `OfficeOutputOptions` and `OfficeProgress` with the image family
+     (`OfficeImageExportOptions` is the first type to derive from the base);
+     `OfficeImageExportMode` with the HTML and Markdown families, which are its
+     only consumers; the HTML group's move to Core and the
      `OfficeVisualThemeKind` rename with the HTML family, which also removes the
      flat aliases over the group; `OfficeImageSourcePolicy` with the Markdown
      family; `OfficeLimits` constants with the limit renames in each package.

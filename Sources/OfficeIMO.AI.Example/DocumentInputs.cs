@@ -35,9 +35,9 @@ internal static class DocumentInputs {
             IReadOnlyList<OfficeImageExportResult> rendered = document.ToImages(
                 new PdfImageExportOptions {
                     Format = OfficeImageExportFormat.Png, PageSelector = selection,
-                    TargetDpi = 120, MaximumOutputCount = limits.MaxPages, MaximumRasterPixels = limits.MaxImagePixels,
-                    MaximumTotalRasterPixels = limits.MaxImagePixels * Math.Min(limits.MaxRequests, limits.MaxPages),
-                    MaximumTotalEncodedBytes = limits.MaxInputBytes, RenderTimeout = limits.Timeout
+                    Scale = 1.25D, MaxOutputs = limits.MaxPages, MaxRasterPixels = limits.MaxImagePixels,
+                    MaxTotalRasterPixels = limits.MaxImagePixels * Math.Min(limits.MaxRequests, limits.MaxPages),
+                    MaxOutputBytes = limits.MaxInputBytes, RenderTimeout = limits.Timeout
                 }, out OfficeIMO.OfficeConversionReport renderReport, cancellationToken);
             for (int index = 0; index < rendered.Count; index++) {
                 byte[] page = rendered[index].Bytes;

@@ -25,21 +25,21 @@ internal static partial class NativeAdapters {
                 var imageOptions = Images<WordImageExportOptions>(suite, profile);
                 var pdfOptions = new WordPdfExportOptions().RenderingProfile(profile);
                 return Capture(output => document.SaveAsPdf(output, pdfOptions, token),
-                    format => Collect(consumer => document.ToImages(format, consumer, imageOptions, token)), token);
+                    format => document.ToImages(WithFormat(imageOptions, format), token), token);
             }
             case "xlsx": {
                 using var document = ExcelDocument.Load(source);
                 var imageOptions = Images<ExcelImageExportOptions>(suite, profile);
                 var pdfOptions = new ExcelPdfExportOptions().RenderingProfile(profile);
                 return Capture(output => document.SaveAsPdf(output, pdfOptions, token),
-                    format => Collect(consumer => document.ToImages(format, consumer, imageOptions, token)), token);
+                    format => document.ToImages(WithFormat(imageOptions, format), token), token);
             }
             case "pptx": {
                 using var document = PowerPointDocument.Load(source);
                 var imageOptions = Images<PowerPointImageExportOptions>(suite, profile);
                 var pdfOptions = new PowerPointPdfExportOptions().RenderingProfile(profile);
                 return Capture(output => document.SaveAsPdf(output, pdfOptions, token),
-                    format => Collect(consumer => document.ToImages(format, consumer, imageOptions, token)), token);
+                    format => document.ToImages(WithFormat(imageOptions, format), token), token);
             }
             case "odt": {
                 var document = OdtDocument.Load(source);
@@ -47,7 +47,7 @@ internal static partial class NativeAdapters {
                 var pdfOptions = new WordPdfExportOptions().RenderingProfile(profile);
                 using (PdfDocument pdf = document.ToPdf(new OdtPdfExportOptions { PdfOptions = pdfOptions }, out OfficeConversionReport report, token))
                     return Capture(pdf, report,
-                        format => document.ToImages(format, imageOptions, cancellationToken: token), token);
+                        format => document.ToImages(WithFormat(imageOptions, format), cancellationToken: token), token);
             }
             case "ods": {
                 var document = OdsDocument.Load(source);
@@ -55,7 +55,7 @@ internal static partial class NativeAdapters {
                 var pdfOptions = new ExcelPdfExportOptions().RenderingProfile(profile);
                 using (PdfDocument pdf = document.ToPdf(new OdsPdfExportOptions { PdfOptions = pdfOptions }, out OfficeConversionReport report, token))
                     return Capture(pdf, report,
-                        format => document.ToImages(format, imageOptions, cancellationToken: token), token);
+                        format => document.ToImages(WithFormat(imageOptions, format), cancellationToken: token), token);
             }
             case "odp": {
                 var document = OdpPresentation.Load(source);
@@ -63,7 +63,7 @@ internal static partial class NativeAdapters {
                 var pdfOptions = new PowerPointPdfExportOptions().RenderingProfile(profile);
                 using (PdfDocument pdf = document.ToPdf(new OdpPdfExportOptions { PdfOptions = pdfOptions }, out OfficeConversionReport report, token))
                     return Capture(pdf, report,
-                    format => document.ToImages(format, imageOptions, cancellationToken: token), token);
+                    format => document.ToImages(WithFormat(imageOptions, format), cancellationToken: token), token);
             }
             case "pdf": {
                 byte[] bytes = File.ReadAllBytes(source);
@@ -89,14 +89,14 @@ internal static partial class NativeAdapters {
         }
     }
 
-    private static IReadOnlyList<OfficeImageExportResult> Collect(Action<OfficeImageExportConsumer> export) {
-        var images = new List<OfficeImageExportResult>();
-        export(images.Add);
-        return images;
+    private static T WithFormat<T>(T options, OfficeImageExportFormat format) where T : OfficeImageExportOptions {
+        var copy = (T)options.Clone();
+        copy.Format = format;
+        return copy;
     }
 
     private static T Images<T>(ConsistencySuite suite, OfficeRenderingProfile profile) where T : OfficeImageExportOptions, new() {
-        var options = new T { TargetDpi = suite.Dpi, BackgroundColor = OfficeColor.White };
+        var options = new T { Scale = suite.Dpi / 96D, BackgroundColor = OfficeColor.White };
         options.UseRenderingProfile(profile);
         return options;
     }

@@ -94,6 +94,23 @@
         "VisioSwimlaneConnectorKind"
       ],
       "replacement": "`VisioFlowchartNodeKind`, `VisioOrgChartNodeKind`, `VisioBlockConnectorKind` and `VisioSwimlaneConnectorKind` are internal. The builder methods that pick them (`Start`, `Decision`, `Manager`, `ControlFlow`, `Handoff` and the others) are unchanged."
+    },
+    {
+      "id": "visio-image-options",
+      "title": "Visio image options",
+      "action": "merge",
+      "old": [
+        "VisioPngSaveOptions",
+        "VisioSvgSaveOptions",
+        "VisioDocument.ToSvg",
+        "VisioDocument.ToSvgAsync"
+      ],
+      "new": [
+        "VisioImageExportOptions",
+        "VisioImageContent",
+        "VisioDocument.ToImage"
+      ],
+      "replacement": "- `VisioPngSaveOptions` and `VisioSvgSaveOptions` → `VisioImageExportOptions`: `PixelsPerInch` → `Scale = ppi / 96`, `IncludeXmlDeclaration` → `IncludeSvgXmlDeclaration`, and a null background is transparent.\n- `ToSvg` and `ToSvgAsync` → `ToImage` with `Format = Svg`; `PageIndex` and `PageCount` → `PageSelector`, by number or page name.\n- `RenderText`, `RenderConnectorLabels` and `RenderStencilArtwork` → `Content`; `FontFilePath`, `FontFaceName` and `FontCollectionIndex` → `Fonts`.\n- Reader and projection `SvgOptions` with `PngOptions` → `PreviewImageOptions`."
     }
   ]
 }

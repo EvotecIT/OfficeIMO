@@ -6,7 +6,7 @@ using Color = OfficeIMO.OfficeColor;
 
 namespace OfficeIMO.Visio {
     internal static partial class VisioSvgRenderer {
-        private static void WriteConnector(XmlWriter writer, VisioPage page, VisioConnector connector, VisioSvgSaveOptions options, VisioRenderProjection projection, VisioRenderLabelLayout? labelLayout, VisioNativeTextStyleResolver textStyles) {
+        private static void WriteConnector(XmlWriter writer, VisioPage page, VisioConnector connector, VisioSvgRenderSettings options, VisioRenderProjection projection, VisioRenderLabelLayout? labelLayout, VisioNativeTextStyleResolver textStyles) {
             List<(double X, double Y)> points = GetConnectorPoints(connector);
             writer.WriteStartElement("g", SvgNamespace);
             writer.WriteAttributeString("data-visio-connector-id", connector.Id);

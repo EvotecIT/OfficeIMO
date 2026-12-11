@@ -46,6 +46,20 @@ public class OfficePageSelectorTests {
     }
 
     [Fact]
+    public void Resolve_SelectsNamedPartsInCallerOrder() {
+        string[] sheets = { "Summary", "Data", "2024", "Q1; Q2" };
+
+        Assert.Equal(new[] { 2, 1 }, OfficePageSelector.Parse("data,Summary").Resolve(sheets, 10));
+        Assert.Equal(new[] { 3, 4 }, OfficePageSelector.Parse("\"2024\", \"Q1; Q2\"").Resolve(sheets, 10));
+        Assert.Equal(new[] { 1, 3, 4 }, OfficePageSelector.Parse("all,!Data").Resolve(sheets, 10));
+        Assert.Throws<ArgumentException>(() => OfficePageSelector.Parse("Archive").Resolve(sheets, 10));
+        Assert.Throws<ArgumentException>(() => OfficePageSelector.Parse("Summary").Resolve(4));
+        // Quotes keep a name exactly as written, spaces included.
+        Assert.Equal(new[] { 2 }, OfficePageSelector.Parse("\" Data \"").Resolve(new[] { "Data", " Data " }, 10));
+        Assert.Equal(new[] { 2 }, OfficePageSelector.Parse("\"Data\"\"2024\"").Resolve(new[] { "Data", "Data\"2024" }, 10));
+    }
+
+    [Fact]
     public void Resolve_RejectsOutOfRangeAndEmptySelections() {
         Assert.Throws<ArgumentOutOfRangeException>(() => OfficePageSelector.Parse("last-6").Resolve(6));
         Assert.Throws<InvalidOperationException>(() => OfficePageSelector.Parse("all,!all").Resolve(6));

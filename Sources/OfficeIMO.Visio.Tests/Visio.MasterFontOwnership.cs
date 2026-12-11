@@ -171,7 +171,7 @@ public sealed class VisioMasterFontOwnershipTests {
         VisioShape shape = Assert.Single(page.Shapes);
         VisioRichTextProjection projection = Assert.IsType<VisioRichTextProjection>(VisioRichTextProjection.Create(page, shape, 72, CancellationToken.None));
         Assert.All(projection.Runs, run => Assert.Equal(family, run.FontFamily));
-        Assert.Contains(family, page.ToSvg(), StringComparison.Ordinal);
+        Assert.Contains(family, page.ToSvgText(), StringComparison.Ordinal);
     }
     private static VisioDocument Destination(string family, VisioPackageType type = VisioPackageType.Drawing) => Load(
         "<FaceNames><FaceName ID='5' Name='" + family + "' CharSets='0'/></FaceNames>", type);

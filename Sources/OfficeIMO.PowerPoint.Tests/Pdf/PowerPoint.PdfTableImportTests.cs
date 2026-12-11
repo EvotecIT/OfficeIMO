@@ -184,10 +184,8 @@ public class PowerPointPdfTableImportTests {
             MaxPages = 1
         };
 
-        Exception exception = Assert.ThrowsAny<Exception>(() =>
+        Assert.ThrowsAny<InvalidOperationException>(() =>
             PdfCore.PdfDocument.Load(pdf).ConvertToPowerPointWithEvidence(options));
-
-        Assert.Contains("limit", exception.Message, StringComparison.OrdinalIgnoreCase);
     }
 
     [Theory]
@@ -696,7 +694,7 @@ public class PowerPointPdfTableImportTests {
             .ToBytes();
         PdfCore.PdfDocument source = PdfCore.PdfDocument.Load(pdf);
         PdfCore.PdfPageRenderResult rendered = Assert.Single(source.Render.Pages(
-            options: new PdfCore.PdfPageRenderOptions { Dpi = 144 }));
+            new PdfCore.PdfImageExportOptions { Scale = 144 / 96D }));
         long oneBackgroundBytes = Assert.IsType<byte[]>(rendered.Bytes).LongLength;
         var options = PdfPowerPointExportOptions.CreateHybrid();
         options.MaxRowsPerSlide = 1;
@@ -811,7 +809,7 @@ public class PowerPointPdfTableImportTests {
             1,
             TimeSpan.Zero,
             Array.Empty<PdfCore.PdfRenderCapabilityDiagnostic>(),
-            new PdfCore.PdfPageRenderOptions().MaxDiagnosticCharactersPerPage);
+            new PdfCore.PdfImageExportOptions().MaxDiagnosticCharactersPerPage);
         var failedRender = new PdfCore.PdfPageRenderResult(
             2,
             global::OfficeIMO.Drawing.OfficeImageExportFormat.Png,
@@ -820,7 +818,7 @@ public class PowerPointPdfTableImportTests {
             0,
             TimeSpan.Zero,
             Array.Empty<PdfCore.PdfRenderCapabilityDiagnostic>(),
-            new PdfCore.PdfPageRenderOptions().MaxDiagnosticCharactersPerPage,
+            new PdfCore.PdfImageExportOptions().MaxDiagnosticCharactersPerPage,
             new[] { "render failed" });
         var sourceScope = new PdfCore.PdfTableExtractionScopeReport(
             sourcePageCount: 2,
@@ -908,7 +906,7 @@ public class PowerPointPdfTableImportTests {
         var successfulRender = new PdfCore.PdfPageRenderResult(
             1, global::OfficeIMO.Drawing.OfficeImageExportFormat.Png, new byte[] { 1 }, 1, 1, TimeSpan.Zero,
             Array.Empty<PdfCore.PdfRenderCapabilityDiagnostic>(),
-            new PdfCore.PdfPageRenderOptions().MaxDiagnosticCharactersPerPage);
+            new PdfCore.PdfImageExportOptions().MaxDiagnosticCharactersPerPage);
         var scope = new PdfCore.PdfTableExtractionScopeReport(
             sourcePageCount: 1, pagesWithTables: 1, detectedTableCount: 1,
             nonTableTextBlockCount: 0, vectorPrimitiveCount: 0, imageCount: 0,
@@ -958,11 +956,11 @@ public class PowerPointPdfTableImportTests {
         var successfulRender = new PdfCore.PdfPageRenderResult(
             1, global::OfficeIMO.Drawing.OfficeImageExportFormat.Png, new byte[] { 1 }, 1, 1, TimeSpan.Zero,
             Array.Empty<PdfCore.PdfRenderCapabilityDiagnostic>(),
-            new PdfCore.PdfPageRenderOptions().MaxDiagnosticCharactersPerPage);
+            new PdfCore.PdfImageExportOptions().MaxDiagnosticCharactersPerPage);
         var failedRender = new PdfCore.PdfPageRenderResult(
             2, global::OfficeIMO.Drawing.OfficeImageExportFormat.Png, null, 0, 0, TimeSpan.Zero,
             Array.Empty<PdfCore.PdfRenderCapabilityDiagnostic>(),
-            new PdfCore.PdfPageRenderOptions().MaxDiagnosticCharactersPerPage,
+            new PdfCore.PdfImageExportOptions().MaxDiagnosticCharactersPerPage,
             new[] { "render failed" });
         var sourceScope = new PdfCore.PdfTableExtractionScopeReport(
             sourcePageCount: 2, pagesWithTables: 0, detectedTableCount: 0,

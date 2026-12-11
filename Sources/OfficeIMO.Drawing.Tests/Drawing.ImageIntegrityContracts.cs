@@ -30,7 +30,7 @@ public partial class DrawingTests {
     [Fact]
     public void EnsureAcceptedLeavesTheCallerOptionsUnchanged() {
         byte[] png = OfficePngWriter.Encode(new OfficeRasterImage(1, 1, OfficeColor.White));
-        var options = new OfficeChartImageExportOptions { Scale = 1.5D, TargetDpi = 192D, TextShapingLanguage = " pl-PL " };
+        var options = new OfficeChartImageExportOptions { Scale = 1.5D, TextShapingLanguage = " pl-PL " };
 
         options.EnsureAccepted(new OfficeImageExportResult(OfficeImageExportFormat.Png, 1, 1, png));
 
@@ -41,13 +41,13 @@ public partial class DrawingTests {
 
     [Fact]
     public void ValidatingAResolvedSnapshotWritesNothing() {
-        var options = new OfficeChartImageExportOptions { TargetDpi = 192D, TextShapingLanguage = " pl-PL " };
+        var options = new OfficeChartImageExportOptions { Scale = 2D, TextShapingLanguage = " pl-PL " };
         OfficeChartImageExportOptions snapshot = options.CreateEffectiveImageExportOptions<OfficeChartImageExportOptions>();
         OfficeImageResolution? resolution = snapshot.RasterEncoding.Resolution;
         string? language = snapshot.TextShapingLanguage;
 
         // Parallel page renders validate one shared snapshot, so a second validation must only read it.
-        snapshot.ValidateImageExportOptions();
+        snapshot.Validate();
 
         Assert.Same(resolution, snapshot.RasterEncoding.Resolution);
         Assert.Same(language, snapshot.TextShapingLanguage);
@@ -615,7 +615,7 @@ public partial class DrawingTests {
         const int maximum = 300;
         byte[] png = OfficePngWriter.Encode(new OfficeRasterImage(1, 1, OfficeColor.White));
         var results = new List<OfficeImageExportResult>();
-        var options = new OfficeImageExportOptions { MaximumOutputCount = maximum };
+        var options = new OfficeImageExportOptions { MaxOutputs = maximum };
 
         await Assert.ThrowsAsync<OfficeImageExportBatchLimitException>(() =>
             OfficeImageExportBatchProcessor.RunAsync(
@@ -645,7 +645,7 @@ public partial class DrawingTests {
         using var cancellation = new CancellationTokenSource(TimeSpan.FromSeconds(5));
         OfficeImageExportAsyncConsumer? accept = null;
         accept = OfficeImageExportBatchProcessor.CreateGuardedAsyncConsumer(
-            new OfficeImageExportOptions { MaximumOutputCount = 2 },
+            new OfficeImageExportOptions { MaxOutputs = 2 },
             async (result, token) => {
                 observed.Enqueue(result.SequenceIndex!.Value);
                 if (result.Name == "outer") {
@@ -677,7 +677,7 @@ public partial class DrawingTests {
         var laterStarted = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
         OfficeImageExportAsyncConsumer? accept = null;
         accept = OfficeImageExportBatchProcessor.CreateGuardedAsyncConsumer(
-            new OfficeImageExportOptions { MaximumOutputCount = 3 },
+            new OfficeImageExportOptions { MaxOutputs = 3 },
             async (result, token) => {
                 if (result.Name == "outer") {
                     _ = accept!(CreateResult("inner", png), token);
@@ -709,7 +709,7 @@ public partial class DrawingTests {
         var laterStarted = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
         OfficeImageExportAsyncConsumer? accept = null;
         accept = OfficeImageExportBatchProcessor.CreateGuardedAsyncConsumer(
-            new OfficeImageExportOptions { MaximumOutputCount = 3 },
+            new OfficeImageExportOptions { MaxOutputs = 3 },
             (result, token) => {
                 if (result.Name == "outer") {
                     _ = accept!(CreateResult("inner", png), token);
@@ -741,7 +741,7 @@ public partial class DrawingTests {
         byte[] png = OfficePngWriter.Encode(new OfficeRasterImage(1, 1, OfficeColor.White));
         OfficeImageExportAsyncConsumer? accept = null;
         accept = OfficeImageExportBatchProcessor.CreateGuardedAsyncConsumer(
-            new OfficeImageExportOptions { MaximumOutputCount = 3 },
+            new OfficeImageExportOptions { MaxOutputs = 3 },
             async (result, token) => {
                 if (result.Name == "outer") {
                     _ = accept!(CreateResult("inner", png), token);
@@ -764,7 +764,7 @@ public partial class DrawingTests {
         var observed = new ConcurrentQueue<int>();
         OfficeImageExportAsyncConsumer? accept = null;
         accept = OfficeImageExportBatchProcessor.CreateGuardedAsyncConsumer(
-            new OfficeImageExportOptions { MaximumOutputCount = 3 },
+            new OfficeImageExportOptions { MaxOutputs = 3 },
             async (result, token) => {
                 observed.Enqueue(result.SequenceIndex!.Value);
                 if (result.Name == "outer") {
@@ -786,7 +786,7 @@ public partial class DrawingTests {
         Task<Exception>? deferred = null;
         OfficeImageExportAsyncConsumer? accept = null;
         accept = OfficeImageExportBatchProcessor.CreateGuardedAsyncConsumer(
-            new OfficeImageExportOptions { MaximumOutputCount = 2 },
+            new OfficeImageExportOptions { MaxOutputs = 2 },
             (result, token) => {
                 if (result.Name == "outer") {
                     deferred = Task.Run(async () => {
@@ -812,7 +812,7 @@ public partial class DrawingTests {
         var observed = new ConcurrentQueue<string>();
         OfficeImageExportAsyncConsumer? accept = null;
         accept = OfficeImageExportBatchProcessor.CreateGuardedAsyncConsumer(
-            new OfficeImageExportOptions { MaximumOutputCount = 3 },
+            new OfficeImageExportOptions { MaxOutputs = 3 },
             async (result, token) => {
                 observed.Enqueue(result.Name!);
                 if (result.Name == "outer") {
@@ -841,7 +841,7 @@ public partial class DrawingTests {
         const int maximum = 300;
         byte[] png = OfficePngWriter.Encode(new OfficeRasterImage(1, 1, OfficeColor.White));
         var results = new List<OfficeImageExportResult>();
-        var options = new OfficeImageExportOptions { MaximumOutputCount = maximum };
+        var options = new OfficeImageExportOptions { MaxOutputs = maximum };
         OfficeImageExportConsumer accept = OfficeImageExportBatchProcessor.CreateGuardedConsumer(
             options,
             result => results.Add(result));
@@ -863,17 +863,6 @@ public partial class DrawingTests {
         Assert.Equal(maximum, results.Count);
         Assert.Equal(200, rejected);
         Assert.Equal(Enumerable.Range(0, maximum), results.Select(result => result.SequenceIndex!.Value));
-    }
-
-    [Fact]
-    public void EffectiveScaleUsesTargetDpiWithoutRequiringValidationSideEffects() {
-        var options = new OfficeImageExportOptions {
-            Scale = 1D,
-            TargetDpi = 192D
-        };
-
-        Assert.Equal(2D, options.GetEffectiveScale(100D, 100D));
-        Assert.Equal(1D, options.Scale);
     }
 
     [Fact]

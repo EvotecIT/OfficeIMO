@@ -43,10 +43,11 @@ public abstract class OfficeDocumentImageCmdlet : AsyncPSCmdlet {
     public abstract string? Range { get; set; }
     /// <summary>Chart name within the selected Excel sheets, a Word document or PowerPoint slides. Cannot be combined with Range.</summary>
     public abstract string? Chart { get; set; }
-    /// <summary>Target image resolution in dots per inch; omitted values retain native options.</summary>
+    /// <summary>Image resolution in dots per inch, the same as Scale times 96; omitted values retain native options.</summary>
     [Parameter]
+    [ValidateRange(double.Epsilon, double.MaxValue)]
     public double Dpi { get; set; }
-    /// <summary>Image scale; omitted values retain native options.</summary>
+    /// <summary>Image scale, where 1 is 96 DPI in every format; omitted values retain native options.</summary>
     [Parameter]
     public double Scale { get; set; } = 1D;
     /// <summary>Image background, including Transparent.</summary>
@@ -116,6 +117,8 @@ public abstract class OfficeDocumentImageCmdlet : AsyncPSCmdlet {
         if (Chart != null && formats.Any(format => format is not (OfficeDocumentFormat.Excel or OfficeDocumentFormat.Word or OfficeDocumentFormat.PowerPoint)))
             throw new PSArgumentException("Chart requires Excel, Word or PowerPoint sources.");
         if (Page != null && formats.Contains(OfficeDocumentFormat.Excel)) throw new PSArgumentException("Use Sheet to select Excel worksheets.");
+        if (MyInvocation.BoundParameters.ContainsKey(nameof(Dpi)) && MyInvocation.BoundParameters.ContainsKey(nameof(Scale)))
+            throw new PSArgumentException("Dpi and Scale set the same resolution; supply one of them.");
         bool hasPassword = MyInvocation.BoundParameters.ContainsKey(nameof(Password));
         if (hasPassword && (_sources.Any(source => source.Document != null || source.Text != null)
             || formats.Any(format => format is OfficeDocumentFormat.Html or OfficeDocumentFormat.Visio)))
@@ -126,16 +129,14 @@ public abstract class OfficeDocumentImageCmdlet : AsyncPSCmdlet {
         if (outputPath != null) outputPath = OfficeImageExportPath.NormalizeFile(outputPath, encoding);
         var engine = (EngineIntrinsics)SessionState.PSVariable.GetValue("ExecutionContext");
         OfficeDocumentImageOptions options = OfficeDocumentImageOptions.Capture(engine, Options, formats);
-        if (formats.Contains(OfficeDocumentFormat.Visio) && !string.IsNullOrWhiteSpace(options.Visio.FontFilePath))
-            options.Visio.FontFilePath = OfficePath.ResolveOutput(SessionState, options.Visio.FontFilePath!, directory: false);
         foreach (OfficeDocumentFormat format in formats) {
             OfficeImageExportOptions image = options.Image(format);
             image.Format = encoding;
-            if (MyInvocation.BoundParameters.ContainsKey(nameof(Dpi))) image.TargetDpi = Dpi;
+            if (MyInvocation.BoundParameters.ContainsKey(nameof(Dpi))) image.Scale = Dpi / 96D;
             if (MyInvocation.BoundParameters.ContainsKey(nameof(Scale))) image.Scale = Scale;
             if (MyInvocation.BoundParameters.ContainsKey(nameof(BackgroundColor))) image.BackgroundColor = BackgroundColor;
-            if (single) image.MaximumOutputCount = Math.Min(image.MaximumOutputCount, 1);
-            image.ValidateImageExportOptions();
+            if (single) image.MaxOutputs = Math.Min(image.MaxOutputs, 1);
+            image.Validate();
             if (format == OfficeDocumentFormat.Html && encoding is not (OfficeImageExportFormat.Png or OfficeImageExportFormat.Jpeg
                 or OfficeImageExportFormat.Svg or OfficeImageExportFormat.Tiff or OfficeImageExportFormat.Webp))
                 throw new PSArgumentException("The native HTML exporter does not support this image encoding.");

@@ -26,7 +26,7 @@ Set `HtmlPdfExportOptions.BaseUri` to resolve relative hyperlinks such as `terms
 Without a base URI, conversion omits unresolved link annotations and reports
 `HtmlRenderHyperlinkTargetUnavailable` while preserving the page content. Links
 to fragment targets outside the selected pages are also omitted with that warning.
-The same behavior applies to PDF-backed image export. `FailOnLoss` still rejects
+The same behavior applies to PDF-backed image export. `LossPolicy = OfficeLossPolicy.Fail` still rejects
 these omissions when strict conversion is requested.
 
 `ToPdf()` uses the print-paged layout. Use an explicit
@@ -276,12 +276,11 @@ Use strict mode when the input must stay inside the declared static contract, an
 
 ```csharp
 var options = new HtmlPdfExportOptions {
-    FidelityPolicy = HtmlRenderFidelityPolicy.FailOnLoss,
+    LossPolicy = OfficeLossPolicy.Fail,
     PdfCreateOptions = new OfficeIMO.Pdf.PdfCreateOptions()
         .EnableTaggedPdfCatalogMarkers()
 };
 
-options.FailOnLoss = true;
 OfficeConversionReport report = HtmlConversionDocument.Parse(html).SaveAsPdf("report.pdf", options);
 ```
 
@@ -466,7 +465,7 @@ Naming is consistent across the direct output APIs:
 
 - `ToPdf()` returns the first-party PDF model; `ToPdf().ToBytes()` returns encoded bytes.
 - `ToPdf(options, out OfficeConversionReport report)` returns the model plus its diagnostics.
-- `ExportImage()` and `ExportImages()` return image output, dimensions, and diagnostics.
+- `ToImage()` and `ToImages()` return image output, dimensions, and diagnostics.
 - `SaveAsPdf(path)` and `SaveAsPdf(stream)` write to a destination.
 - Async counterparts use the same names with `Async` appended.
 
@@ -492,14 +491,16 @@ options.AdditionalStylesheets.Add("@page { margin: 18mm }");
 
 HtmlConversionDocument source = HtmlConversionDocument.Parse(html);
 byte[] pdf = source.ToPdf(options).ToBytes();
-byte[] png = source.ToPng(options);
-byte[] jpeg = source.ToJpeg(options);
-byte[] tiff = source.ToTiff(options);
 string svg = source.ToSvg(options);
-byte[] webp = source.ToWebp(options);
+foreach (OfficeImageExportFormat format in new[] {
+    OfficeImageExportFormat.Png, OfficeImageExportFormat.Jpeg,
+    OfficeImageExportFormat.Tiff, OfficeImageExportFormat.Webp }) {
+    options.Format = format;
+    byte[] image = source.ToImage(options).Bytes;
+}
 ```
 
-`ToPdf()` and default image export use paged print layout. Image export serializes that layout through the PDF owner and renders its page scenes, including multilingual font fallback and margin boxes. Select `Mode = HtmlRenderMode.Continuous`, `.Continuous()`, or `ScreenFullPage` explicitly for an unpaginated screenshot. Image scale uses 96 CSS pixels per inch; `TargetDpi` sets the requested raster resolution.
+`ToPdf()` and default image export use paged print layout. Image export serializes that layout through the PDF owner and renders its page scenes, including multilingual font fallback and margin boxes. Select `Mode = HtmlRenderMode.Continuous`, `.Continuous()`, or `ScreenFullPage` explicitly for an unpaginated screenshot. Image scale uses 96 CSS pixels per inch, so `Scale = 1.5` renders at 144 DPI.
 
 ## Diagnostics and external resources
 
@@ -514,8 +515,10 @@ var options = new HtmlPdfExportOptions {
 
 HtmlConversionDocument source = HtmlConversionDocument.Parse(html);
 OfficeConversionReport report = await source.SaveAsPdfAsync("report.pdf", options);
-var pngResult = await source.ExportImageAsync(OfficeImageExportFormat.Png, options);
-var svgResult = await source.ExportImageAsync(OfficeImageExportFormat.Svg, options);
+options.Format = OfficeImageExportFormat.Png;
+var pngResult = await source.ToImageAsync(options);
+options.Format = OfficeImageExportFormat.Svg;
+var svgResult = await source.ToImageAsync(options);
 
 foreach (OfficeDiagnostic diagnostic in report.Diagnostics) {
     Console.WriteLine($"{diagnostic.Code}: {diagnostic.Message}");

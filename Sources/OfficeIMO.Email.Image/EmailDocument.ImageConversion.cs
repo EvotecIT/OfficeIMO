@@ -4,7 +4,7 @@ using OfficeIMO.Drawing;
 namespace OfficeIMO.Email;
 
 public static partial class EmailImageExportExtensions {
-    /// <summary>Renders the selected page using the encoding in <see cref="OfficeImageExportOptions.Format"/>.</summary>
+    /// <summary>Renders the page <see cref="OfficeImageExportOptions.PageSelector"/> picks (the first page when it is null) using the encoding in <see cref="OfficeImageExportOptions.Format"/>.</summary>
     public static OfficeImageExportResult ToImage(this EmailDocument document, EmailImageExportOptions? options = null,
         CancellationToken cancellationToken = default) => document.ToImage(options, out _, cancellationToken);
 
@@ -73,14 +73,14 @@ public static partial class EmailImageExportExtensions {
     }
 
     private static EmailImageExportOptions SnapshotEmailDocumentImageOptions(EmailImageExportOptions? options) =>
-        options?.CloneEmail() ?? new EmailImageExportOptions();
+        options?.Clone() ?? new EmailImageExportOptions();
 
     private static OfficeImageExportOperation<EmailImageExportOptions> CreateImageExportOperation(
         EmailDocument document, EmailImageExportOptions options) {
         ArgumentNullException.ThrowIfNull(document);
         return new OfficeImageExportOperation<EmailImageExportOptions>(options, options.Format, options.FileConflict,
-            (encoding, effective) => document.ToImage(encoding, effective, effective.PageIndex),
-            exportWithCancellation: (encoding, effective, token) => document.ToImage(encoding, effective, effective.PageIndex, token),
-            exportAsync: (encoding, effective, token) => document.ToImageAsync(encoding, effective, effective.PageIndex, token));
+            (_, effective) => RenderImage(document, effective, CancellationToken.None),
+            exportWithCancellation: (_, effective, token) => RenderImage(document, effective, token),
+            exportAsync: (_, effective, token) => RenderImageAsync(document, effective, token));
     }
 }

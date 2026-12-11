@@ -156,9 +156,9 @@ public sealed class HtmlPdfWorkbenchConversionService {
             Margins = HtmlRenderMargins.All(marginPixels),
             HonorCssPageRules = settings.HonorCssPageSize,
             InteractiveFormControls = settings.InteractiveForms,
-            FidelityPolicy = settings.StrictFidelity
-                ? HtmlRenderFidelityPolicy.FailOnLoss
-                : HtmlRenderFidelityPolicy.AllowDiagnosedLoss,
+            LossPolicy = settings.StrictFidelity
+                ? OfficeLossPolicy.Fail
+                : OfficeLossPolicy.Report,
             MaxInputCharacters = MaximumInputCharacters
         };
         options.PdfOptions.TaggedStructureMode = settings.TaggedPdf

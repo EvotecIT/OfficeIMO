@@ -15,7 +15,7 @@ public partial class ExcelImageExportTests {
         sheet.Cell(1, 1).FontFamily(ManagedTextShapingTestAssets.FamilyName);
         var provider = new ManagedTextShapingTestAssets.RecordingProvider();
         var options = new ExcelImageExportOptions {
-            ShowGridlines = false,
+            Gridlines = null,
             TextShapingProvider = provider,
             TextShapingLanguage = "ar-SA"
         };
@@ -24,7 +24,7 @@ public partial class ExcelImageExportTests {
             ManagedTextShapingTestAssets.CreateFont('A'));
 
         OfficeImageExportResult result =
-            sheet.Range("A1:A1").ToImage(OfficeImageExportFormat.Png, options);
+            sheet.Range("A1:A1").ToImage(options.WithFormat(OfficeImageExportFormat.Png));
 
         Assert.Equal(OfficeImageExportFormat.Png, result.Format);
         Assert.Contains(provider.Requests, request =>

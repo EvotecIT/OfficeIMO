@@ -37,7 +37,7 @@ public sealed partial class PdfImageOrientationPlacementTests {
         Assert.Equal(jpeg, Assert.Single(document.Reader.Images()).Bytes);
 
         void CheckPixels(byte[] bytes) {
-            PdfPageRenderResult rendered = Assert.Single(PdfDocument.Load(bytes).Render.Pages(options: new PdfPageRenderOptions { Dpi = 72 }));
+            PdfPageRenderResult rendered = Assert.Single(PdfDocument.Load(bytes).Render.Pages(options: new PdfImageExportOptions { Scale = 72 / 96D }));
             Assert.NotNull(rendered.Bytes);
             Assert.True(OfficeRasterImageDecoder.TryDecode(rendered.Bytes!, out OfficeRasterImage? actual));
             Assert.Equal(width, actual!.Width);

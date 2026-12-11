@@ -14,7 +14,7 @@ public sealed partial class HtmlRenderingTests {
         HtmlConversionDocument document = HtmlConversionDocument.Parse(html.Append("</main>").ToString());
         var options = new HtmlRenderOptions {
             Mode = HtmlRenderMode.Paged,
-            MaxPageCount = 1000,
+            MaxPages = 1000,
             // One hundred operations per page: a cursor charged by list length needs over a million.
             MaxLayoutOperations = 100_000
         };

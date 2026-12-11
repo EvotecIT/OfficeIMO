@@ -19,7 +19,7 @@ namespace OfficeIMO.Tests {
             shape.OutlineColor = OfficeColor.Parse("0284C7");
             shape.Shadow(OfficeColor.Parse("000000"), distance: OfficeIMO.OfficeLength.Points(16), angleDegrees: 45, transparencyPercent: 0);
 
-            OfficeImageExportResult svg = slide.ToImage(OfficeImageExportFormat.Svg, new PowerPointImageExportOptions { Scale = 1D });
+            OfficeImageExportResult svg = slide.ToImage(new PowerPointImageExportOptions { Format = OfficeImageExportFormat.Svg, Scale = OnePixelPerPoint });
             // The 4 pt blur is a native SVG Gaussian with a 2 pt standard deviation. The SVG reader approximates
             // it with offset copies, so the shadow core reads back near black rather than exactly black.
             Assert.Contains("<feGaussianBlur stdDeviation=\"2\"", System.Text.Encoding.UTF8.GetString(svg.Bytes));
@@ -29,7 +29,7 @@ namespace OfficeIMO.Tests {
             Assert.True(ContainsVisibleNonWhitePixel(svgImage, 93, 35, 8, 14), "Expected the shadow halo in SVG output.");
             AssertNoUnexpectedDiagnostics(svg.Diagnostics);
 
-            OfficeImageExportResult png = slide.ToImage(OfficeImageExportFormat.Png, new PowerPointImageExportOptions { Scale = 1D });
+            OfficeImageExportResult png = slide.ToImage(new PowerPointImageExportOptions { Scale = OnePixelPerPoint });
             Assert.True(OfficePngReader.TryDecode(png.Bytes, out OfficeRasterImage? image));
             // The sample lies inside the opaque shadow, beyond the foreground shape
             // and the blur transition. Test the halo separately outside its hard bounds.
@@ -51,12 +51,12 @@ namespace OfficeIMO.Tests {
             shape.OutlineColor = OfficeColor.Parse("0284C7");
             shape.Glow(OfficeColor.Parse("FF00FF"), radius: OfficeIMO.OfficeLength.Points(6), transparencyPercent: 25);
 
-            OfficeImageExportResult svg = slide.ToImage(OfficeImageExportFormat.Svg, new PowerPointImageExportOptions { Scale = 1D });
+            OfficeImageExportResult svg = slide.ToImage(new PowerPointImageExportOptions { Format = OfficeImageExportFormat.Svg, Scale = OnePixelPerPoint });
             OfficeRasterImage svgImage = ReadSvgOutput(svg);
             Assert.True(ContainsMagentaGlowPixel(svgImage, 24, 16, 64, 44), "Expected the glow in SVG output.");
             AssertNoUnexpectedDiagnostics(svg.Diagnostics);
 
-            OfficeImageExportResult png = slide.ToImage(OfficeImageExportFormat.Png, new PowerPointImageExportOptions { Scale = 1D });
+            OfficeImageExportResult png = slide.ToImage(new PowerPointImageExportOptions { Scale = OnePixelPerPoint });
             Assert.True(OfficePngReader.TryDecode(png.Bytes, out OfficeRasterImage? image));
             Assert.True(ContainsMagentaGlowPixel(image!, 24, 16, 64, 44));
             AssertNoUnexpectedDiagnostics(png.Diagnostics);

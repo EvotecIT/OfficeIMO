@@ -101,7 +101,7 @@ namespace OfficeIMO.Visio {
             }
         }
 
-        private static bool DrawPackagePreviewArtwork(RasterCanvas canvas, VisioPage page, VisioShape shape, VisioPngSaveOptions options) {
+        private static bool DrawPackagePreviewArtwork(RasterCanvas canvas, VisioPage page, VisioShape shape, VisioRasterRenderSettings options) {
             if (!VisioPackagePreviewArtwork.TryGetRasterImage(
                     shape,
                     options.ImageCodec,

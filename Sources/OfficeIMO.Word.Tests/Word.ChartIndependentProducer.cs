@@ -28,8 +28,8 @@ public sealed class WordChartIndependentProducerTests {
         Assert.NotNull(snapshot.Style.LegendBackgroundColor);
         Assert.NotNull(snapshot.Style.LegendBorderColor);
 
-        var rendered = document.ToImage(OfficeImageExportFormat.Png,
-            new WordImageExportOptions { Policy = new OfficeImageExportPolicy { RequireNoOmissions = true, RequireNoFailures = true } });
+        var rendered = document.ToImage(
+            new WordImageExportOptions { Scale = 72 / 96D, Policy = new OfficeImageExportPolicy { RequireNoOmissions = true, RequireNoFailures = true } });
         Assert.NotEmpty(rendered.Bytes);
         string referencePath = Path.Combine(AppContext.BaseDirectory, "Documents", "Charts", "LibreOffice", "status-pie-docx-reference.png");
         Assert.True(OfficePngReader.TryDecode(File.ReadAllBytes(referencePath), out OfficeRasterImage? reference));
@@ -70,7 +70,7 @@ public sealed class WordChartIndependentProducerTests {
 
         OfficeChartRenderingResult drawing = OfficeChartDrawingRenderer.RenderWithQuality(snapshot);
         Assert.Contains(drawing.QualityReport.Issues, issue => issue.Kind == OfficeDrawingQualityIssueKind.UnsupportedAppearance);
-        var exported = document.ToImage(OfficeImageExportFormat.Png,
+        var exported = document.ToImage(
             new WordImageExportOptions { Policy = new OfficeImageExportPolicy { RequireNoOmissions = true, RequireNoFailures = true } });
         Assert.Contains(exported.Diagnostics, item => item.Code == "chart-quality"
             && item.Message.Contains("UnsupportedAppearance", StringComparison.Ordinal));

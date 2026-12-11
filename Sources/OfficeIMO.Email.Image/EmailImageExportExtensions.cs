@@ -13,130 +13,98 @@ public static partial class EmailImageExportExtensions {
     private static readonly Uri FallbackBaseUri =
         new Uri("https://officeimo.invalid/message/");
 
-    /// <summary>Exports one email body surface or selected rendered page.</summary>
-    public static OfficeImageExportResult ToImage(
-        this EmailDocument source,
-        OfficeImageExportFormat format,
-        EmailImageExportOptions? options = null,
-        int pageIndex = 0,
-        CancellationToken cancellationToken = default) {
+    // Renders the page PageSelector picks, or the first page when it is null. Options are the validated snapshot of one call.
+    private static OfficeImageExportResult RenderImage(
+        EmailDocument source,
+        EmailImageExportOptions options,
+        CancellationToken cancellationToken) {
         cancellationToken.ThrowIfCancellationRequested();
+        if (options.PageSelector != null) {
+            var results = new List<OfficeImageExportResult>(1);
+            RenderImages(source, results.Add, options, cancellationToken);
+            return RequireSingle(results);
+        }
         EmailRenderPreparation preparation = Prepare(source, options);
-        OfficeImageExportResult result = preparation.Document.ToImage(
-            format,
-            preparation.Options,
-            pageIndex,
-            cancellationToken);
-        return AttachDiagnostics(
-            result,
-            preparation.Diagnostics,
-            preparation.ResultOptions);
-    }
-
-    /// <summary>Asynchronously exports one email surface and resolves inline MIME resources.</summary>
-    public static async Task<OfficeImageExportResult> ToImageAsync(
-        this EmailDocument source,
-        OfficeImageExportFormat format,
-        EmailImageExportOptions? options = null,
-        int pageIndex = 0,
-        CancellationToken cancellationToken = default) {
-        EmailRenderPreparation preparation = Prepare(source, options);
-        OfficeImageExportResult result = await preparation.Document.ToImageAsync(
-            format,
-            preparation.Options,
-            pageIndex,
-            cancellationToken).ConfigureAwait(false);
-        return AttachDiagnostics(
-            result,
-            preparation.Diagnostics,
-            preparation.ResultOptions);
-    }
-
-    /// <summary>Exports every rendered email page.</summary>
-    public static IReadOnlyList<OfficeImageExportResult> ToImages(
-        this EmailDocument source,
-        OfficeImageExportFormat format,
-        EmailImageExportOptions? options = null) {
-        var results = new List<OfficeImageExportResult>();
-        source.ToImages(format, results.Add, options);
-        return results.AsReadOnly();
-    }
-
-    /// <summary>Streams rendered email pages without retaining earlier payloads.</summary>
-    public static void ToImages(
-        this EmailDocument source,
-        OfficeImageExportFormat format,
-        OfficeImageExportConsumer consumer,
-        EmailImageExportOptions? options = null,
-        CancellationToken cancellationToken = default) {
-        ArgumentNullException.ThrowIfNull(consumer);
-        EmailRenderPreparation preparation = Prepare(source, options);
-        preparation.Document.ToImages(
-            format,
-            result => consumer(AttachDiagnostics(
-                result,
-                preparation.Diagnostics,
-                preparation.ResultOptions)),
+        OfficeImageExportResult result = preparation.Document.RenderImage(
+            options.Format,
             preparation.Options,
             cancellationToken);
+        return AttachDiagnostics(result, preparation.Diagnostics);
     }
 
-    /// <summary>Asynchronously exports every rendered email page and resolves inline MIME resources.</summary>
-    public static async Task<IReadOnlyList<OfficeImageExportResult>> ToImagesAsync(
-        this EmailDocument source,
-        OfficeImageExportFormat format,
-        EmailImageExportOptions? options = null,
-        CancellationToken cancellationToken = default) {
-        var results = new List<OfficeImageExportResult>();
-        await source.ToImagesAsync(
-            format,
-            (result, _) => {
+    private static async Task<OfficeImageExportResult> RenderImageAsync(
+        EmailDocument source,
+        EmailImageExportOptions options,
+        CancellationToken cancellationToken) {
+        cancellationToken.ThrowIfCancellationRequested();
+        if (options.PageSelector != null) {
+            var results = new List<OfficeImageExportResult>(1);
+            await RenderImagesAsync(source, (result, _) => {
                 results.Add(result);
                 return Task.CompletedTask;
-            },
-            options,
-            cancellationToken).ConfigureAwait(false);
-        return results.AsReadOnly();
-    }
-
-    /// <summary>Asynchronously streams rendered email pages and resolves inline MIME resources.</summary>
-    public static async Task ToImagesAsync(
-        this EmailDocument source,
-        OfficeImageExportFormat format,
-        OfficeImageExportAsyncConsumer consumer,
-        EmailImageExportOptions? options = null,
-        CancellationToken cancellationToken = default) {
-        ArgumentNullException.ThrowIfNull(consumer);
+            }, options, cancellationToken).ConfigureAwait(false);
+            return RequireSingle(results);
+        }
         EmailRenderPreparation preparation = Prepare(source, options);
-        await preparation.Document.ToImagesAsync(
-            format,
-            async (result, token) => await consumer(
-                AttachDiagnostics(
-                    result,
-                    preparation.Diagnostics,
-                    preparation.ResultOptions),
-                token).ConfigureAwait(false),
+        OfficeImageExportResult rendered = await preparation.Document.RenderImageAsync(
+            options.Format,
             preparation.Options,
             cancellationToken).ConfigureAwait(false);
+        return AttachDiagnostics(rendered, preparation.Diagnostics);
+    }
+
+    private static OfficeImageExportResult RequireSingle(List<OfficeImageExportResult> results) {
+        if (results.Count != 1) {
+            throw new ArgumentException("PageSelector selects " + results.Count.ToString(System.Globalization.CultureInfo.InvariantCulture) +
+                " pages, but a single image needs exactly one. Use ToImages or SaveAsImages for several pages.",
+                nameof(EmailImageExportOptions.PageSelector));
+        }
+        return results[0];
+    }
+
+    // Streams the pages PageSelector picks. The message renders once; its pages share one layout.
+    private static void RenderImages(
+        EmailDocument source,
+        OfficeImageExportConsumer consumer,
+        EmailImageExportOptions options,
+        CancellationToken cancellationToken) {
+        EmailRenderPreparation preparation = Prepare(source, options);
+        preparation.Document.RenderImages(
+            options.Format,
+            result => consumer(AttachDiagnostics(result, preparation.Diagnostics)),
+            preparation.Options,
+            cancellationToken);
+    }
+
+    private static Task RenderImagesAsync(
+        EmailDocument source,
+        OfficeImageExportAsyncConsumer consumer,
+        EmailImageExportOptions options,
+        CancellationToken cancellationToken) {
+        EmailRenderPreparation preparation = Prepare(source, options);
+        return preparation.Document.RenderImagesAsync(
+            options.Format,
+            (result, token) => consumer(AttachDiagnostics(result, preparation.Diagnostics), token),
+            preparation.Options,
+            cancellationToken);
     }
 
     private static EmailRenderPreparation Prepare(
         EmailDocument source,
-        EmailImageExportOptions? options) {
+        EmailImageExportOptions options) {
         ArgumentNullException.ThrowIfNull(source);
-        EmailImageExportOptions effective =
-            options?.CloneEmail() ?? new EmailImageExportOptions();
-        EmailImageExportOptions renderOptions = effective.CloneEmail();
+        // The renderer works on its own copy. Acceptance policy, loss policy and progress apply once, to the
+        // results with the email body diagnostics attached, so the inner render must not apply them first.
+        EmailImageExportOptions renderOptions = options.Clone();
         renderOptions.Policy = new OfficeImageExportPolicy();
+        renderOptions.LossPolicy = OfficeLossPolicy.Report;
+        renderOptions.Progress = null;
         EmailMessageHtml message = PrepareMessage(source, new EmailMessageLayout(
-            effective.IncludeMessageHeaders, IncludeAttachmentList: false, Print: false, effective.PreferHtmlBody,
-            effective.IncludeInlineResources, effective.RemoteResourcePolicy, effective.MaxInlineResourceCount,
-            effective.MaxTotalInlineResourceBytes), renderOptions);
-        effective.BaseUri = renderOptions.BaseUri;
+            options.IncludeMessageHeaders, IncludeAttachmentList: false, Print: false, options.PreferHtmlBody,
+            options.IncludeInlineResources), renderOptions);
         return new EmailRenderPreparation(
             message.Document,
             renderOptions,
-            effective,
             message.Diagnostics.Select(MapBodyDiagnostic).ToList().AsReadOnly());
     }
 
@@ -150,10 +118,13 @@ public static partial class EmailImageExportExtensions {
                 SelectionPolicy = layout.PreferHtmlBody
                     ? EmailBodySelectionPolicy.Richest
                     : EmailBodySelectionPolicy.RtfFirst,
-                RemoteResourcePolicy = layout.RemoteResourcePolicy,
+                // Network references stay only for a caller-supplied resolver; inline resources share the renderer's limits.
+                RemoteResourcePolicy = render.ResourceResolver != null
+                    ? EmailRemoteResourcePolicy.AllowByConsumerResolver
+                    : EmailRemoteResourcePolicy.Block,
                 MaxResourceBytes = render.MaxResourceBytes,
-                MaxResourceCount = layout.MaxInlineResourceCount,
-                MaxTotalResourceBytes = layout.MaxTotalInlineResourceBytes,
+                MaxResourceCount = render.MaxResourceCount,
+                MaxTotalResourceBytes = render.MaxTotalResourceBytes,
                 BaseUri = render.BaseUri
             });
         string body = ExtractHtmlBody(bodyProjection.Html);
@@ -439,27 +410,22 @@ public static partial class EmailImageExportExtensions {
 
     private static OfficeImageExportResult AttachDiagnostics(
         OfficeImageExportResult result,
-        IReadOnlyList<OfficeImageExportDiagnostic> diagnostics,
-        EmailImageExportOptions options) {
-        if (diagnostics.Count == 0) return options.EnsureAccepted(result);
+        IReadOnlyList<OfficeImageExportDiagnostic> diagnostics) {
+        if (diagnostics.Count == 0) return result;
         var combined = new List<OfficeImageExportDiagnostic>(
             diagnostics.Count + result.Diagnostics.Count);
         combined.AddRange(diagnostics);
         combined.AddRange(result.Diagnostics);
-        return options.EnsureAccepted(result.WithDiagnostics(combined));
+        return result.WithDiagnostics(combined);
     }
 
     private sealed class EmailMessageLayout(bool IncludeMessageHeaders, bool IncludeAttachmentList, bool Print,
-        bool PreferHtmlBody, bool IncludeInlineResources, EmailRemoteResourcePolicy RemoteResourcePolicy,
-        int MaxInlineResourceCount, long MaxTotalInlineResourceBytes) {
+        bool PreferHtmlBody, bool IncludeInlineResources) {
         internal bool IncludeMessageHeaders { get; } = IncludeMessageHeaders;
         internal bool IncludeAttachmentList { get; } = IncludeAttachmentList;
         internal bool Print { get; } = Print;
         internal bool PreferHtmlBody { get; } = PreferHtmlBody;
         internal bool IncludeInlineResources { get; } = IncludeInlineResources;
-        internal EmailRemoteResourcePolicy RemoteResourcePolicy { get; } = RemoteResourcePolicy;
-        internal int MaxInlineResourceCount { get; } = MaxInlineResourceCount;
-        internal long MaxTotalInlineResourceBytes { get; } = MaxTotalInlineResourceBytes;
     }
 
     private sealed class EmailMessageHtml(HtmlConversionDocument document, IReadOnlyList<EmailDiagnostic> diagnostics) {
@@ -471,17 +437,14 @@ public static partial class EmailImageExportExtensions {
         internal EmailRenderPreparation(
             HtmlConversionDocument document,
             EmailImageExportOptions options,
-            EmailImageExportOptions resultOptions,
             IReadOnlyList<OfficeImageExportDiagnostic> diagnostics) {
             Document = document;
             Options = options;
-            ResultOptions = resultOptions;
             Diagnostics = diagnostics;
         }
 
         internal HtmlConversionDocument Document { get; }
         internal EmailImageExportOptions Options { get; }
-        internal EmailImageExportOptions ResultOptions { get; }
         internal IReadOnlyList<OfficeImageExportDiagnostic> Diagnostics { get; }
     }
 }

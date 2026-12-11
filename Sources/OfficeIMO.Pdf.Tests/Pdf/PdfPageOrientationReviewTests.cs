@@ -1,3 +1,4 @@
+using OfficeIMO.Drawing;
 using OfficeIMO.Ocr;
 using OfficeIMO.Pdf;
 using OfficeIMO.Pdf.Ocr;
@@ -82,7 +83,7 @@ public sealed class PdfPageOrientationReviewTests {
         await Assert.ThrowsAsync<ArgumentException>(() => source.PrepareOrientationReviewAsync(engine,
             new() { Regions = new[] { new PdfOcrPageRegion(1, 0, 0, 1, 1) } }));
         await Assert.ThrowsAsync<PdfReadLimitException>(() => source.PrepareOrientationReviewAsync(engine, new() { MaxPages = 1 }));
-        await Assert.ThrowsAsync<PdfReadLimitException>(() => source.PrepareOrientationReviewAsync(Engine(90, 1), new() { MaxPixelsPerPage = 1 }));
+        await Assert.ThrowsAsync<OfficeImageExportLimitException>(() => source.PrepareOrientationReviewAsync(Engine(90, 1), new() { MaxPixelsPerPage = 1 }));
         Assert.Equal(0, calls);
     }
 

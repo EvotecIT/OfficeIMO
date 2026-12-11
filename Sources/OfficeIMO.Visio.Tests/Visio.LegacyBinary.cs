@@ -61,7 +61,7 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void NativeDrawingUsesTheExistingSvgAndPdfConversionRoutes() {
             var imported = VisioDocument.LoadLegacyBinary(Fixture("vsd"));
-            string svg = Assert.Single(imported.Value.Pages).ToSvg();
+            string svg = Assert.Single(imported.Value.Pages).ToSvgText();
             XDocument artifact = XDocument.Parse(svg);
             Assert.Equal("svg", artifact.Root!.Name.LocalName);
             Assert.Contains("Office", svg);
@@ -87,7 +87,7 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void PairedNativeXmlKeepsTextOnlyMasterChildrenAndCachedPaint() {
             var document = VisioDocument.LoadLegacyXml(Fixture("vdx")).Value;
-            XDocument svg = XDocument.Parse(document.Pages[0].ToSvg());
+            XDocument svg = XDocument.Parse(document.Pages[0].ToSvgText());
             XNamespace ns = svg.Root!.Name.Namespace;
             XElement text = Assert.Single(svg.Descendants(ns + "g"), element => (string?)element.Attribute("data-visio-shape-id") == "31");
             Assert.Empty(text.Elements(ns + "path"));
@@ -169,7 +169,7 @@ namespace OfficeIMO.Tests {
             Assert.Equal(255, page.Connectors[0].LineColor.B); Assert.Equal(128, page.Connectors[0].LineColor.A);
             Assert.Equal(0.1, page.Connectors[0].LineWeight); Assert.Equal(2, page.Connectors[0].LinePattern);
             Assert.Equal(255, page.Connectors[1].LineColor.R); Assert.Equal(64, page.Connectors[1].LineColor.A);
-            Assert.Contains("stroke-opacity", page.ToSvg());
+            Assert.Contains("stroke-opacity", page.ToSvgText());
             using var package = new MemoryStream(); document.Save(package);
             var reopened = Assert.Single(VisioDocument.Load(package).Pages);
             Assert.Equal(page.Connectors.Select(connector => connector.LineColor), reopened.Connectors.Select(connector => connector.LineColor));

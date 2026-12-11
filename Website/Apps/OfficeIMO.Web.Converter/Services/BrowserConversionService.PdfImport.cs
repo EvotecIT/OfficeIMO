@@ -188,16 +188,16 @@ public sealed partial class BrowserConversionService {
             throw new InvalidOperationException("The PDF did not contain a renderable page.");
         }
         var options = new PdfImageExportOptions {
-            TargetDpi = 144D,
+            Scale = 1.5D,
             Fonts = BrowserPortablePdfProfile.CreateDrawingFonts(),
             TextShapingProvider = OfficeHarfBuzzTextShapingProvider.Instance,
-            MaximumOutputCount = BrowserPdfPolicy.MaxPages,
-            MaximumTotalRasterPixels = 250_000_000L,
-            MaximumTotalEncodedBytes = pageCount == 1
+            MaxOutputs = BrowserPdfPolicy.MaxPages,
+            MaxTotalRasterPixels = 250_000_000L,
+            MaxOutputBytes = pageCount == 1
                 ? BrowserPdfPolicy.MaxOutputBytes
                 : MaximumPngArchiveBytes,
             RenderTimeout = TimeSpan.FromSeconds(30),
-            MaximumDegreeOfParallelism = 1
+            MaxDegreeOfParallelism = 1
         };
         if (pageCount == 1) {
             OfficeImageExportResult image = pdf.ExportImageResults(options).Single();

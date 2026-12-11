@@ -24,8 +24,9 @@ public sealed partial class ConversionCmdletWorkflowTests {
         var result = shell.Invoke();
         Assert.Empty(shell.Streams.Error);
         var image = Assert.IsType<OfficeImageExportResult>(Assert.Single(result).BaseObject);
-        Assert.Equal(400, image.Width);
-        Assert.Equal(500, image.Height);
+        // A 400 x 500 point page at the default 96 DPI.
+        Assert.Equal(534, image.Width);
+        Assert.Equal(667, image.Height);
         Assert.Equal(OfficeIMO.Word.Pdf.WordPdfMarkupView.AllMarkup, options.LayoutOptions.Markup);
         Assert.Equal(400D, options.LayoutOptions.PageSize!.Value.Width.ToPoints());
     }
@@ -44,7 +45,7 @@ public sealed partial class ConversionCmdletWorkflowTests {
             using var readOnly = PowerPointDocument.Load(source, new PowerPointLoadOptions { Password = password, AccessMode = DocumentAccessMode.ReadOnly });
             var retainedSlide = document.Slides[1];
             retainedSlide.BackgroundColor = OfficeColor.Parse("AABBCC");
-            var options = new PowerPointImageExportOptions { SlideNumbers = new[] { 2 }, Scale = 1.5D };
+            var options = new PowerPointImageExportOptions { PageSelector = OfficePageSelector.Parse("2"), Scale = 1.5D };
             using var runspace = OpenRunspace();
             runspace.SessionStateProxy.SetVariable("live", document);
             runspace.SessionStateProxy.SetVariable("readOnly", readOnly);
@@ -60,14 +61,14 @@ public sealed partial class ConversionCmdletWorkflowTests {
                 """);
             var result = shell.Invoke();
             Assert.Empty(shell.Streams.Error);
-            Assert.Equal(5, result.Count);
+            Assert.Equal(6, result.Count);
             var images = result.Select(item => Assert.IsType<OfficeImageExportResult>(item.BaseObject)).ToArray();
-            Assert.Equal(new[] { "Slide 1", "Slide 3" }, images.Take(2).Select(image => image.Name));
-            Assert.Contains("#AABBCC", System.Text.Encoding.UTF8.GetString(images[2].Bytes), StringComparison.OrdinalIgnoreCase);
-            Assert.Contains("#445566", System.Text.Encoding.UTF8.GetString(images[3].Bytes), StringComparison.OrdinalIgnoreCase);
-            Assert.Equal(images[3].Bytes, images[4].Bytes);
-            Assert.Equal(outputPath, images[2].SavedPath);
-            Assert.Equal(new[] { 2 }, options.SlideNumbers);
+            Assert.Equal(new[] { "Slide 3", "Slide 1", "Slide 3" }, images.Take(3).Select(image => image.Name));
+            Assert.Contains("#AABBCC", System.Text.Encoding.UTF8.GetString(images[3].Bytes), StringComparison.OrdinalIgnoreCase);
+            Assert.Contains("#445566", System.Text.Encoding.UTF8.GetString(images[4].Bytes), StringComparison.OrdinalIgnoreCase);
+            Assert.Equal(images[4].Bytes, images[5].Bytes);
+            Assert.Equal(outputPath, images[3].SavedPath);
+            Assert.Equal("2", options.PageSelector?.Expression);
             Assert.Equal(1.5D, options.Scale);
             Assert.Equal(saved, File.ReadAllBytes(source));
             Assert.Same(retainedSlide, document.Slides[1]);
@@ -93,8 +94,12 @@ public sealed partial class ConversionCmdletWorkflowTests {
             runspace.SessionStateProxy.SetVariable("outputPath", outputPath); runspace.SessionStateProxy.SetVariable("invalidPath", invalidPath);
             using var shell = PowerShell.Create(); shell.Runspace = runspace;
             shell.AddScript("""
-                $book | ConvertTo-OfficeDocumentImage -Sheet $sheet -Range A1:B3 -Format Svg -Options @{ ShowGridlines = $false } -ErrorAction Stop
+                $book | ConvertTo-OfficeDocumentImage -Sheet $sheet -Range A1:B3 -Format Svg -Options (New-OfficeExcelImageOptions -ShowGridlines:$false) -ErrorAction Stop
                 $book | Export-OfficeDocumentImage -Sheet Dashboard -Chart Revenue -OutputPath $outputPath -Dpi 144 -ErrorAction Stop
+                # A sheet selector in the options limits the chart search like -Sheet; Other has no Revenue chart.
+                $selected = New-OfficeExcelImageOptions
+                $selected.PageSelector = [OfficeIMO.OfficePageSelector]::Parse('Dashboard')
+                $book | ConvertTo-OfficeDocumentImage -Chart Revenue -Format Svg -Options $selected -ErrorAction Stop
                 $refused = $false
                 try { $book | Export-OfficeDocumentImage -Sheet 1,2 -Range A1:B3 -OutputPath $invalidPath -ErrorAction Stop }
                 catch { $refused = $true }
@@ -102,11 +107,14 @@ public sealed partial class ConversionCmdletWorkflowTests {
                 """);
             var result = shell.Invoke();
             Assert.Empty(shell.Streams.Error);
-            Assert.Equal(2, result.Count);
+            Assert.Equal(3, result.Count);
             var range = Assert.IsType<OfficeImageExportResult>(result[0].BaseObject);
             var actualChart = Assert.IsType<OfficeImageExportResult>(result[1].BaseObject);
-            Assert.Equal(sheet.ToImage(OfficeImageExportFormat.Svg, new ExcelImageExportOptions { Range = "A1:B3", ShowGridlines = false }).Bytes, range.Bytes);
-            Assert.Equal(chart.ToImage(new OfficeChartImageExportOptions { Format = OfficeImageExportFormat.Svg, TargetDpi = 144 }).Bytes, actualChart.Bytes);
+            var selectedChart = Assert.IsType<OfficeImageExportResult>(result[2].BaseObject);
+            Assert.Equal(chart.ToImage(new OfficeChartImageExportOptions { Format = OfficeImageExportFormat.Svg }).Bytes, selectedChart.Bytes);
+            Assert.Equal(sheet.ToImage(new ExcelImageExportOptions {
+                Format = OfficeImageExportFormat.Svg, Scope = ExcelImageExportScope.Range, Range = "A1:B3", Gridlines = null }).Bytes, range.Bytes);
+            Assert.Equal(chart.ToImage(new OfficeChartImageExportOptions { Format = OfficeImageExportFormat.Svg, Scale = 1.5D }).Bytes, actualChart.Bytes);
             Assert.Equal(outputPath, actualChart.SavedPath);
             Assert.False(Directory.Exists(Path.GetDirectoryName(invalidPath)));
             Assert.Equal("East", sheet.Cell(2, 1).GetValue<string>());

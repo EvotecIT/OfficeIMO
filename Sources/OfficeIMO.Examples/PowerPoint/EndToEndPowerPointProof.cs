@@ -127,10 +127,10 @@ namespace OfficeIMO.Examples.PowerPoint {
             for (int slideIndex = 0; slideIndex < presentation.Slides.Count; slideIndex++) {
                 string stem = "Slide " + (slideIndex + 1).ToString("00");
                 presentation.Slides[slideIndex]
-                    .ToImage(OfficeImageExportFormat.Png)
+                    .ToImage(new PowerPointImageExportOptions { Format = OfficeImageExportFormat.Png })
                     .Save(Path.Combine(outputFolder, stem + ".png"), OfficeFileConflictPolicy.Replace);
                 presentation.Slides[slideIndex]
-                    .ToImage(OfficeImageExportFormat.Svg)
+                    .ToImage(new PowerPointImageExportOptions { Format = OfficeImageExportFormat.Svg })
                     .Save(Path.Combine(outputFolder, stem + ".svg"), OfficeFileConflictPolicy.Replace);
             }
             var pdfOptions = new PowerPointPdfExportOptions().Profile(PdfExportProfile.Faithful);

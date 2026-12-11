@@ -35,7 +35,23 @@ Byte inputs and options are copied. `Load(Stream)` reads from its current positi
 
 Indirect documents require a caller-supplied `DjVuLoadOptions.ComponentResolver`. Its component IDs are opaque: OfficeIMO does not interpret them as paths or URLs. Return bytes from an explicitly approved component map. Resolved bytes are copied and count toward the aggregate source limit; recursive includes and foreign component forms are rejected.
 
-Rendering defaults to native DPI, applies display rotation, and returns an RGBA raster. `Region` selects an unrotated native rectangle before scaling and rotation. Read and render options bound input, expansion, page pixels, codec memory, symbols, and output; cancellation is observed during parsing and decoding. `DjVuRenderOptions.RenderTimeout` bounds one render and throws `OfficeImageExportTimeoutException`, which is distinct from caller cancellation. `ThrowIfLoss()` rejects reported rendering qualifications.
+Encoded page images use the shared image export API with `DjVuImageExportOptions`:
+
+```csharp
+using OfficeIMO;
+using OfficeIMO.Drawing;
+using OfficeIMO.DjVu;
+
+OfficeConversionReport images = document.SaveAsImages("book-pages", new DjVuImageExportOptions {
+    Format = OfficeImageExportFormat.Png,
+    Scale = 150D / 96D,
+    PageSelector = OfficePageSelector.Parse("1-3")
+});
+```
+
+`Scale = 1` is 96 DPI whatever resolution the page declares, so a 300 DPI scan renders at a third of its native pixel size unless `Scale` is raised. `PageSelector` uses one-based page positions, `Rotation` controls display rotation, and `MaxRasterPixels` and `MaxWorkingBytes` bound each page. SVG output embeds the page raster.
+
+`DjVuPage.Render` returns a raw raster for in-process use. It defaults to native DPI, applies display rotation, and returns an RGBA raster. `Region` selects an unrotated native rectangle before scaling and rotation. Read and render options bound input, expansion, page pixels, codec memory, symbols, and output; cancellation is observed during parsing and decoding. `DjVuRenderOptions.RenderTimeout` bounds one render and throws `OfficeImageExportTimeoutException`, which is distinct from caller cancellation. `ThrowIfLoss()` rejects reported rendering qualifications.
 
 See the [support and independent evidence contract](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.DjVu/SUPPORT.md), [Reader adapter](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Reader.DjVu/README.md), and [searchable PDF adapter](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.DjVu.Pdf/README.md).
 

@@ -17,7 +17,7 @@ public sealed partial class HtmlRenderingTests {
         var options = new HtmlPdfExportOptions {
             AllowSystemFontFallback = false,
             ResourcePolicy = PdfCore.PdfResourcePolicy.CreatePortableDeterministic(),
-            FidelityPolicy = HtmlRenderFidelityPolicy.FailOnLoss,
+            LossPolicy = OfficeLossPolicy.Fail,
             TextShapingProvider = new ManagedTextShapingTestAssets.RecordingProvider()
         };
         options.Fonts.Add("Empty Glyphs", ManagedTextShapingTestAssets.CreateFontWithEmptyGlyphs(
@@ -40,7 +40,7 @@ public sealed partial class HtmlRenderingTests {
         var options = new HtmlPdfExportOptions {
             AllowSystemFontFallback = false,
             ResourcePolicy = PdfCore.PdfResourcePolicy.CreatePortableDeterministic(),
-            FidelityPolicy = HtmlRenderFidelityPolicy.AllowDiagnosedLoss,
+            LossPolicy = OfficeLossPolicy.Report,
             TextShapingProvider = new ManagedTextShapingTestAssets.RecordingProvider()
         };
         options.Fonts.Add("Ink", ManagedTextShapingTestAssets.CreateFont("אבג123".Select(c => (int)c).ToArray()));
@@ -60,9 +60,9 @@ public sealed partial class HtmlRenderingTests {
         byte[] bytes = pdf.ToBytes();
         pdf.ThrowIfLoss();
         Assert.Equal("אבג 123", PdfCore.PdfReadDocument.Open(bytes).ExtractText().Trim());
-        OfficeImageExportResult png = document.ToImage(OfficeImageExportFormat.Png, options);
+        OfficeImageExportResult png = document.ToImage(options.WithFormat(OfficeImageExportFormat.Png));
         OfficeImageExportResult replay = Assert.Single(PdfCore.PdfImageExportExtensions.ToImages(
-            pdf, OfficeImageExportFormat.Png, new PdfCore.PdfImageExportOptions { Scale = 96D / 72D }));
+            pdf, new PdfCore.PdfImageExportOptions { Format = OfficeImageExportFormat.Png }));
         Assert.Equal(replay.Bytes, png.Bytes);
         Assert.DoesNotContain(png.Diagnostics, diagnostic => diagnostic.LossKind != OfficeConversionLossKind.None);
     }

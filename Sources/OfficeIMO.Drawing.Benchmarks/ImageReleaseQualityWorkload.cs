@@ -179,7 +179,7 @@ public sealed class ImageReleaseQualityWorkload {
         RecordEncoded(encoded, encoded.AsSpan().SequenceEqual(repeated));
         OfficeImageExportBatchLimitException limit = ExpectException<OfficeImageExportBatchLimitException>(() =>
             OfficeRasterImageEncoder.Encode(_source, _format, _options, 8L));
-        if (limit.LimitName != nameof(OfficeImageExportOptions.MaximumTotalEncodedBytes))
+        if (limit.LimitName != nameof(OfficeImageExportOptions.MaxOutputBytes))
             throw new InvalidOperationException("The bounded encoder reported the wrong public limit.");
         // The 1024-pixel WebP corpus can finish before a Windows cancellation worker
         // wakes up. Use a longer encode for this independent cancellation probe.

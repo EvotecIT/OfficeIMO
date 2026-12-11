@@ -56,10 +56,10 @@ public static partial class ReportPdfExtensions {
 
         var options = new PdfImageExportOptions {
             Format = OfficeImageExportFormat.Png,
-            TargetDpi = dpi,
-            Policy = new OfficeImageExportPolicy { FailOnLoss = true },
+            Scale = dpi / 96d,
+            LossPolicy = OfficeLossPolicy.Fail,
             RasterOverflowBehavior = OfficeRasterOverflowBehavior.Throw,
-            MaximumOutputCount = OfficeImageExportOptions.DefaultMaximumOutputCount
+            MaxOutputs = OfficeImageExportOptions.DefaultMaxOutputs
         };
         bool useStandardFonts = UsesStandardFonts(report);
         if (useStandardFonts && pages.Any(page => page.Items.Any(item => item is PlacedReportText { Value.Length: > 0 }))) {
@@ -71,6 +71,10 @@ public static partial class ReportPdfExtensions {
         } catch (OfficeImageExportPolicyException ex) {
             var first = ex.Diagnostics[0];
             throw new ReportException("REPORT_PAGE_RENDER", pages.Count == 1 ? location : first.Source ?? location,
+                first.Code + ": " + first.Message, ex);
+        } catch (OfficeConversionException ex) when (ex.Report?.Diagnostics.FirstOrDefault(diagnostic =>
+                     diagnostic.LossKind != OfficeConversionLossKind.None) is { } first) {
+            throw new ReportException("REPORT_PAGE_RENDER", pages.Count == 1 ? location : first.Location ?? location,
                 first.Code + ": " + first.Message, ex);
         }
     }

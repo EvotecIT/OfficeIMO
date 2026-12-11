@@ -3,6 +3,11 @@ using OfficeIMO.Html.Pdf;
 namespace OfficeIMO.Email;
 
 /// <summary>Settings for rendering one email message as a styled PDF.</summary>
+/// <remarks>
+/// Inline MIME resources share the limits on <see cref="Pdf"/> (<c>MaxResourceCount</c>, <c>MaxResourceBytes</c> and
+/// <c>MaxTotalResourceBytes</c>). Network references in the body are kept only when <see cref="Pdf"/> has a
+/// <c>ResourceResolver</c>; without one they are removed.
+/// </remarks>
 public sealed class EmailPdfExportOptions {
     private HtmlPdfExportOptions _pdf = new();
 
@@ -18,15 +23,6 @@ public sealed class EmailPdfExportOptions {
     /// <summary>Allows MIME related attachments to satisfy content-id and content-location image references.</summary>
     public bool IncludeInlineResources { get; set; } = true;
 
-    /// <summary>Controls whether network resources remain eligible for an explicitly configured resolver.</summary>
-    public EmailRemoteResourcePolicy RemoteResourcePolicy { get; set; } = EmailRemoteResourcePolicy.Block;
-
-    /// <summary>Maximum inline resources indexed for one export.</summary>
-    public int MaxInlineResourceCount { get; set; } = 128;
-
-    /// <summary>Maximum bytes read across all inline resources for one export.</summary>
-    public long MaxTotalInlineResourceBytes { get; set; } = 256L * 1024 * 1024;
-
     /// <summary>Page, font, resource and PDF document settings for the HTML-to-PDF renderer.</summary>
     public HtmlPdfExportOptions Pdf {
         get => _pdf;
@@ -39,9 +35,6 @@ public sealed class EmailPdfExportOptions {
         IncludeAttachmentList = IncludeAttachmentList,
         PreferHtmlBody = PreferHtmlBody,
         IncludeInlineResources = IncludeInlineResources,
-        RemoteResourcePolicy = RemoteResourcePolicy,
-        MaxInlineResourceCount = MaxInlineResourceCount,
-        MaxTotalInlineResourceBytes = MaxTotalInlineResourceBytes,
-        Pdf = Pdf.ClonePdf()
+        Pdf = Pdf.Clone()
     };
 }

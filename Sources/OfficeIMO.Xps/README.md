@@ -22,7 +22,7 @@ XpsDocument document = XpsDocument.Load("report.oxps");
 XpsPage page = document.Pages[0];
 string text = page.ExtractText();
 File.WriteAllText("page-1.svg", page.ToSvg().Svg);
-File.WriteAllBytes("page-1.png", page.ToImage(OfficeImageExportFormat.Png).Bytes);
+File.WriteAllBytes("page-1.png", page.ToImage(new OfficeImageExportOptions { Format = OfficeImageExportFormat.Png }).Bytes);
 ```
 
 Coordinates are XPS units: 96 units per inch. Pages follow the native document

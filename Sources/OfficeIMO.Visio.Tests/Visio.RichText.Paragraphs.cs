@@ -83,7 +83,7 @@ public sealed class VisioRichTextParagraphTests {
         VisioDocument document = Producer();
         byte[] before = document.ToLegacyXmlResult().Value;
         VisioPage page = document.Pages.Single(page => page.NameU == "runtime");
-        _ = page.ToSvg(); _ = page.ToImage(new VisioImageExportOptions { Supersampling = 1 }).Bytes;
+        _ = page.ToSvgText(); _ = page.ToImage(new VisioImageExportOptions { Supersampling = 1 }).Bytes;
         Assert.Equal(before, document.ToLegacyXmlResult().Value);
     }
 
@@ -112,8 +112,7 @@ public sealed class VisioRichTextParagraphTests {
         var provider = new CancelProvider(cancellation);
         var options = new VisioImageExportOptions { TextShapingProvider = provider, Supersampling = 1 };
         options.Fonts.Add("Arial", ManagedTextShapingTestAssets.CreateFont('F', 'I', 'R', 'S', 'T', 'E', 'C', 'O', 'N', 'D', 'L', 'A'));
-        Assert.Throws<OperationCanceledException>(() => Synthetic(false).Pages[0].ToImage(
-            OfficeImageExportFormat.Png, options, cancellation.Token));
+        Assert.Throws<OperationCanceledException>(() => Synthetic(false).Pages[0].ToImage(options.WithFormat(OfficeImageExportFormat.Png), cancellation.Token));
         Assert.InRange(provider.Requests, 1, 2);
     }
 
@@ -129,7 +128,7 @@ public sealed class VisioRichTextParagraphTests {
     private static IReadOnlyList<VisioShapeSheetSection> Sections(VisioPage page, bool connector) => connector
         ? page.Connectors[0].GetShapeSheetSections() : page.Shapes[0].GetShapeSheetSections();
 
-    private static XElement Label(VisioPage page, string id) => XDocument.Parse(page.ToSvg()).Descendants(Svg + "g")
+    private static XElement Label(VisioPage page, string id) => XDocument.Parse(page.ToSvgText()).Descendants(Svg + "g")
         .Single(node => (string?)node.Attribute("data-visio-shape-id") == id || (string?)node.Attribute("data-visio-connector-id") == id);
 
     private static double Number(XElement node, string attribute) => double.Parse(node.Attribute(attribute)!.Value, CultureInfo.InvariantCulture);

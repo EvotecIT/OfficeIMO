@@ -260,7 +260,7 @@ public sealed partial class PdfEmptyAppearanceTests {
 
     private static byte[] Render(byte[] pdf) {
         PdfPageRenderResult result = Assert.Single(PdfPageImageRenderer.RenderPages(pdf,
-            options: new PdfPageRenderOptions { ContinueOnError = false }));
+            options: new PdfImageExportOptions { ContinueOnError = false }));
         Assert.True(result.Succeeded);
         return Assert.IsType<byte[]>(result.Bytes);
     }

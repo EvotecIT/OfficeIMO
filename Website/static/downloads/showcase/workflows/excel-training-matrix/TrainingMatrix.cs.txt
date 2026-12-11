@@ -30,7 +30,7 @@ internal static class TrainingMatrix {
         sheet.Cell(13, 1).Value("Completion rate"); sheet.Cell(13, 5).Formula("E11/E12"); sheet.Cell(13, 5).NumberFormat("0%");
         sheet.Cell(13, 5).FillColor(OfficeColor.Parse("E7F6ED")); sheet.Cell(13, 5).Bold(true);
         document.Calculate();
-        sheet.Range("A1:E15").ToImage(OfficeImageExportFormat.Png).Save(Path.Combine(folder, "preview.png"), OfficeFileConflictPolicy.Replace);
+        sheet.Range("A1:E15").ToImage(new ExcelImageExportOptions { Format = OfficeImageExportFormat.Png }).Save(Path.Combine(folder, "preview.png"), OfficeFileConflictPolicy.Replace);
         document.Save();
     }
 }

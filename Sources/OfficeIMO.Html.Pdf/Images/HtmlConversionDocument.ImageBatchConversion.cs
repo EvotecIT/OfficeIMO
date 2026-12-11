@@ -47,8 +47,12 @@ public static partial class HtmlImageExportExtensions {
         HtmlConversionDocument document, HtmlRenderOptions options) {
         ArgumentNullException.ThrowIfNull(document);
         return new OfficeImageExportBatchOperation<HtmlRenderOptions>(options, options.Format, options.FileConflict,
-            (encoding, effective) => document.ToImages(encoding, effective),
-            exportEach: (encoding, effective, consumer, token) => document.ToImages(encoding, consumer, effective, token),
-            exportEachAsync: (encoding, effective, consumer, token) => document.ToImagesAsync(encoding, consumer, effective, token));
+            (encoding, effective) => {
+                var images = new List<OfficeImageExportResult>();
+                document.RenderImages(encoding, images.Add, effective);
+                return images.AsReadOnly();
+            },
+            exportEach: (encoding, effective, consumer, token) => document.RenderImages(encoding, consumer, effective, token),
+            exportEachAsync: (encoding, effective, consumer, token) => document.RenderImagesAsync(encoding, consumer, effective, token));
     }
 }

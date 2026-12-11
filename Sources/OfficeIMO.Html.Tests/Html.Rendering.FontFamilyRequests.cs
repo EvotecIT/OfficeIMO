@@ -21,7 +21,7 @@ public sealed partial class HtmlRenderingTests {
         var options = new HtmlPdfExportOptions {
             Mode = HtmlRenderMode.Continuous,
             AllowSystemFontFallback = false,
-            FidelityPolicy = HtmlRenderFidelityPolicy.FailOnLoss,
+            LossPolicy = OfficeLossPolicy.Fail,
             TextFallbacks = PdfCore.PdfTextFallbackFeatures.None,
             ResourcePolicy = PdfCore.PdfResourcePolicy.CreatePortableDeterministic()
         };

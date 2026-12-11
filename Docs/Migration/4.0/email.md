@@ -36,3 +36,8 @@ so zero and negative zero had the same fingerprint there. Every digest changes, 
 part of it. Fingerprints with different `SchemaVersion` values are not comparable: recompute stored
 fingerprints and verification manifests (`semantic_schema`) from the source messages instead of comparing
 them with new ones.
+
+## Email image and PDF options
+
+- `EmailImageExportOptions.CloneEmail` → `Clone`; `RemoteResourcePolicy` → `ResourceResolver` with `ResourceUrlPolicy`; the inline limits → `MaxResourceCount` and `MaxTotalResourceBytes`.
+- `EmailPdfExportOptions` moves the same settings under `Pdf`, with defaults of 256 resources and 50 MB (were 128 and 256 MB).

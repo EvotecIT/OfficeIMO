@@ -83,7 +83,7 @@ public partial class PdfPageImageRendererTests {
         var provider = new OfficeIMO.TestAssets.ManagedTextShapingTestAssets.RecordingProvider();
         var options = new PdfImageExportOptions { TextShapingProvider = provider };
         options.Fonts.Add("Courier New", OfficeIMO.TestAssets.ManagedTextShapingTestAssets.CreateFont('A', 'B'));
-        var error = Assert.Throws<PdfReadLimitException>(() => document.Pages[0].ToImage(OfficeImageExportFormat.Png, options));
+        var error = Assert.Throws<PdfReadLimitException>(() => document.Pages[0].ToImage(options));
         Assert.Equal(PdfReadLimitKind.PositionedTextWorkCharacters, error.Kind);
         Assert.Equal(glyphCount * 2, error.Actual);
         if (glyphCount == 1) Assert.Empty(provider.Requests);
@@ -100,7 +100,7 @@ public partial class PdfPageImageRendererTests {
         });
         var options = new PdfImageExportOptions();
         options.Fonts.Add("Courier New", OfficeIMO.TestAssets.ManagedTextShapingTestAssets.CreateFont(' ', 'A', 'B'));
-        var error = Assert.Throws<PdfReadLimitException>(() => document.Pages[0].ToImage(OfficeImageExportFormat.Png, options));
+        var error = Assert.Throws<PdfReadLimitException>(() => document.Pages[0].ToImage(options));
         Assert.Equal(PdfReadLimitKind.PositionedTextCharacters, error.Kind);
         Assert.Equal(3, error.Actual);
     }
@@ -124,7 +124,7 @@ public partial class PdfPageImageRendererTests {
         var provider = new OfficeIMO.TestAssets.ManagedTextShapingTestAssets.RecordingProvider();
         var options = new PdfImageExportOptions { TextShapingProvider = provider };
         options.Fonts.Add("Courier New", OfficeIMO.TestAssets.ManagedTextShapingTestAssets.CreateFont('A', 'B', 'C'));
-        var error = Assert.Throws<PdfReadLimitException>(() => document.Pages[0].ToImage(OfficeImageExportFormat.Png, options));
+        var error = Assert.Throws<PdfReadLimitException>(() => document.Pages[0].ToImage(options));
         Assert.Equal(PdfReadLimitKind.PositionedTextWorkCharacters, error.Kind);
         Assert.Equal(2, error.Limit);
         Assert.Equal(3, error.Actual);
@@ -238,7 +238,7 @@ public partial class PdfPageImageRendererTests {
                 "7 0 obj\n<< /Type /XObject /Subtype /Form /BBox [0 0 240 200] /Group << /S /Transparency >> " +
                 $"/Resources << /Font << /F1 5 0 R >> >> /Length {text.Length} >>\nstream\n{text}\nendstream\nendobj");
         }
-        var options = new PdfImageExportOptions { BackgroundColor = OfficeColor.Transparent };
+        var options = new PdfImageExportOptions { BackgroundColor = OfficeColor.Transparent, Scale = 0.75D };
         Assert.True(options.Fonts.TryAdd("Courier New", OfficeIMO.TestAssets.ManagedTextShapingTestAssets.CreateFontWithTallGlyph('A', shaped ? 700 : 4000)));
         if (shaped) {
             options.TextShapingProvider = new RaisedEdgeGlyphProvider();
@@ -253,19 +253,13 @@ public partial class PdfPageImageRendererTests {
         var projected = PdfReadDocument.Open(pdf).Pages[0].ToDrawing(options.Fonts,
             options.TextShapingProvider, options.TextShapingLanguage);
         Assert.Equal(pixels, OfficeDrawingRasterRenderer.Render(projected).GetPixels());
-        var exported = PdfReadDocument.Open(pdf).Pages[0].ToImage(OfficeImageExportFormat.Png, options);
+        var exported = PdfReadDocument.Open(pdf).Pages[0].ToImage(options);
         Assert.True(OfficePngReader.TryDecode(exported.Bytes, out OfficeRasterImage? raster));
         Assert.Equal(pixels, raster!.GetPixels());
-        var renderOptions = new PdfPageRenderOptions {
-            Fonts = options.Fonts, Background = OfficeColor.Transparent,
-            TextShapingProvider = options.TextShapingProvider, TextShapingLanguage = options.TextShapingLanguage
-        };
-        foreach (bool forDisplay in new[] { false, true }) {
-            var rendered = PdfPageImageRenderer.RenderPage(PdfReadDocument.Open(pdf), 1, renderOptions,
-                System.Threading.CancellationToken.None, forDisplay);
-            Assert.True(OfficePngReader.TryDecode(rendered.Bytes!, out OfficeRasterImage? batchRaster));
-            Assert.Equal(pixels, batchRaster!.GetPixels());
-        }
+        var rendered = PdfImageExportEngine.RenderPage(PdfReadDocument.Open(pdf), 1, options,
+            System.Threading.CancellationToken.None);
+        Assert.True(OfficePngReader.TryDecode(rendered.Bytes!, out OfficeRasterImage? batchRaster));
+        Assert.Equal(pixels, batchRaster!.GetPixels());
     }
 
     private sealed class RaisedEdgeGlyphProvider : IOfficeTextShapingProvider {
@@ -626,7 +620,7 @@ public partial class PdfPageImageRendererTests {
         Assert.Contains("87,0", document.Pages[0].ExtractText(), StringComparison.Ordinal);
         Assert.Contains("73%", document.Pages[0].ExtractText(), StringComparison.Ordinal);
 
-        var exported = document.Pages[0].ToImage(OfficeImageExportFormat.Png);
+        var exported = document.Pages[0].ToImage(new PdfImageExportOptions { Scale = 0.75D });
         Assert.True(OfficePngReader.TryDecode(exported.Bytes, out OfficeRasterImage? image));
         Assert.NotNull(image);
         foreach (var bounds in new[] {

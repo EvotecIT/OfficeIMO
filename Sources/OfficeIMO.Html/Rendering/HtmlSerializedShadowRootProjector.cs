@@ -10,7 +10,7 @@ namespace OfficeIMO.Html;
 internal static class HtmlSerializedShadowRootProjector {
     internal static void Apply(IHtmlDocument document, HtmlRenderOptions options,
         HtmlDiagnosticReport diagnostics, CancellationToken cancellationToken) {
-        if (options.ProjectSerializedShadowRoots != true || document.DocumentElement == null) return;
+        if (options.SerializedShadowRoots != HtmlSerializedShadowRoots.Enabled || document.DocumentElement == null) return;
 
         int projected = 0;
         int omittedStylesheets = 0;

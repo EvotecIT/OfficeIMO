@@ -1,5 +1,7 @@
 using System.Text;
 using System.Text.Json;
+using OfficeIMO.Drawing;
+using OfficeIMO.Publisher;
 using OfficeIMO.Publisher.Pdf;
 
 namespace OfficeIMO.Publisher.WriterProbe;
@@ -22,9 +24,9 @@ internal static class ManagedComparison {
         Directory.CreateDirectory(output);
         var artifacts = new List<object>();
         Write("managed.pdf", pdf);
-        for (int index = 0; index < publication.Pages.Count; index++) {
-            string svg = publication.ToSvg(index, null, out _);
-            Write($"page-{index + 1:D3}.svg", Encoding.UTF8.GetBytes(svg));
+        IReadOnlyList<OfficeImageExportResult> pages = publication.ToImages(new PublisherImageExportOptions { Format = OfficeImageExportFormat.Svg });
+        for (int index = 0; index < pages.Count; index++) {
+            Write($"page-{index + 1:D3}.svg", pages[index].Bytes);
         }
         var normalized = new {
             schema = "officeimo.publisher.managed-comparison.v1",

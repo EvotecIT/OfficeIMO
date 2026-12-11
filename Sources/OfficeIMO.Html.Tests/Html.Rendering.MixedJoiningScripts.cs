@@ -39,8 +39,7 @@ public sealed partial class HtmlRenderingTests {
         byte[] pdf = (document.ToPdf(options)).ToBytes();
         var read = OfficeIMO.Pdf.PdfReadDocument.Open(pdf);
         Assert.Contains(logical, read.ExtractText(), StringComparison.Ordinal);
-        var expected = OfficeIMO.Pdf.PdfImageExportExtensions.ToImages(read, OfficeImageExportFormat.Png,
-            new OfficeIMO.Pdf.PdfImageExportOptions { Scale = 96D / 72D });
+        var expected = OfficeIMO.Pdf.PdfImageExportExtensions.ToImages(read, new OfficeIMO.Pdf.PdfImageExportOptions { Format = OfficeImageExportFormat.Png });
         Assert.Equal(Assert.Single(expected).Bytes, retained.ToImage().Bytes);
     }
 

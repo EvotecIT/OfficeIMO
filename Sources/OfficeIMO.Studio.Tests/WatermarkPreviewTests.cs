@@ -89,12 +89,14 @@ public sealed class WatermarkPreviewTests {
                     Assert.Equal(new[] { 2 }, preview.Pages);
                     Assert.NotEmpty(preview.PageImage);
                     var candidate = PdfDocument.Load(new System.IO.MemoryStream(preview.DocumentBytes));
-                    var displayOptions = new PdfPageDisplayOptions {
-                        Scale = Math.Min(1.5D, 1000D / Math.Max(preview.PageWidth, preview.PageHeight)),
-                        MaximumOutputBytes = 8 * 1024 * 1024
-                    };
-                    Assert.Equal(candidate.Render.DisplayPage(2, displayOptions).Bytes, preview.PageImage);
-                    Assert.NotEqual(candidate.Render.DisplayPage(1, displayOptions).Bytes, preview.PageImage);
+                    byte[]? Display(int page) {
+                        PdfImageExportOptions options = PdfImageExportOptions.ForDisplay();
+                        options.Scale = Math.Min(1.5D, 1000D / Math.Max(preview.PageWidth, preview.PageHeight)) * 72D / 96D;
+                        options.PageSelector = global::OfficeIMO.OfficePageSelector.Parse(page.ToString(System.Globalization.CultureInfo.InvariantCulture));
+                        return candidate.Render.Pages(options).Single().Bytes;
+                    }
+                    Assert.Equal(Display(2), preview.PageImage);
+                    Assert.NotEqual(Display(1), preview.PageImage);
                     Assert.Equal(source, workspace.CopyBytes());
                     dialog.UpdateLayout();
                     using var frame = dialog.CaptureRenderedFrame();

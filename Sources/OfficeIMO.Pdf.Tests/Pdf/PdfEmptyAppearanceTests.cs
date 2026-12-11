@@ -17,11 +17,11 @@ public sealed partial class PdfEmptyAppearanceTests {
         PdfDocument source = PdfDocument.Load(BuildPdf(widgetOffAppearanceBox: "[0 0 0 0]",
             squareAppearanceBox: "[0 0 0 0]")).Pages.Rotate(rotation);
         PdfPageRenderResult before = Assert.Single(PdfPageImageRenderer.RenderPages(source.ToBytes(),
-            options: new PdfPageRenderOptions { ContinueOnError = false }));
+            options: new PdfImageExportOptions { ContinueOnError = false }));
 
         PdfDocument normalized = source.Pages.NormalizeRotation();
         PdfPageRenderResult after = Assert.Single(PdfPageImageRenderer.RenderPages(normalized.ToBytes(),
-            options: new PdfPageRenderOptions { ContinueOnError = false }));
+            options: new PdfImageExportOptions { ContinueOnError = false }));
 
         Assert.Equal(0, normalized.Inspect().Pages[0].RotationDegrees);
         Assert.Single(normalized.Annotations.GetForEditing());
@@ -37,7 +37,7 @@ public sealed partial class PdfEmptyAppearanceTests {
         byte[] pdf = BuildPdf(widgetOffAppearanceBox: "[0 0 0 0]", squareAppearanceBox: "[0 0 20 20]");
 
         PdfPageRenderResult result = Assert.Single(PdfPageImageRenderer.RenderPages(pdf,
-            options: new PdfPageRenderOptions { ContinueOnError = false }));
+            options: new PdfImageExportOptions { ContinueOnError = false }));
 
         Assert.True(result.Succeeded);
         Assert.NotNull(result.Bytes);

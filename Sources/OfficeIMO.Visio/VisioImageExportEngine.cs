@@ -7,33 +7,24 @@ internal static class VisioImageExportEngine {
     private const double DefaultPixelsPerInch = 96D;
     private const long MaximumSupersampledPixels = 32_000_000L;
 
+    /// <summary>
+    /// Renders one page with a validated snapshot. The calling operation owns the snapshot, the deadline and the acceptance
+    /// policy; batch workers share the snapshot read-only.
+    /// </summary>
     internal static OfficeImageExportResult Render(
         VisioPage page,
-        OfficeImageExportFormat format,
-        VisioImageExportOptions options,
-        string? name = null,
-        string? source = null,
-        CancellationToken cancellationToken = default,
-        OfficeImageExportEncodingBudget? encodingBudget = null) {
-        ArgumentNullException.ThrowIfNull(page);
-        ArgumentNullException.ThrowIfNull(options);
-        // Callers pass a private, validated snapshot. Batch pages share it across threads, so it is never validated (and resolved) again here.
-        return OfficeImageExportExecutionScope.Run(
-            options,
-            cancellationToken,
-            token => RenderCore(page, format, options, name, source, token, encodingBudget));
-    }
-
-    private static OfficeImageExportResult RenderCore(
-        VisioPage page,
-        OfficeImageExportFormat format,
         VisioImageExportOptions options,
         string? name,
         string? source,
         CancellationToken cancellationToken,
-        OfficeImageExportEncodingBudget? encodingBudget) {
+        OfficeImageExportEncodingBudget? encodingBudget = null) {
+        ArgumentNullException.ThrowIfNull(page);
+        ArgumentNullException.ThrowIfNull(options);
         cancellationToken.ThrowIfCancellationRequested();
 
+        OfficeImageExportFormat format = options.Format;
+        bool shapeText = (options.Content & VisioImageContent.ShapeText) != 0;
+        bool connectorLabels = (options.Content & VisioImageContent.ConnectorLabels) != 0;
         VisioRenderProjection projection = VisioRenderProjection.Create(page);
         double logicalWidth = projection.WidthInches * DefaultPixelsPerInch;
         double logicalHeight = projection.HeightInches * DefaultPixelsPerInch;
@@ -42,10 +33,8 @@ internal static class VisioImageExportEngine {
         string resultSource = string.IsNullOrWhiteSpace(source) ? "Visio page" : source!;
         var diagnostics = new List<OfficeImageExportDiagnostic>();
         var layerVisibility = new VisioRenderLayerVisibility(page, options.LayerMode);
-        if (format == OfficeImageExportFormat.Svg || string.IsNullOrWhiteSpace(options.FontFilePath)) {
-            VisioImageExportFontDiagnostics.Append(page, options.Fonts, diagnostics, resultSource,
-                options.RenderText, options.RenderConnectorLabels, layerVisibility, cancellationToken);
-        }
+        VisioImageExportFontDiagnostics.Append(page, options.Fonts, diagnostics, resultSource,
+            shapeText, connectorLabels, layerVisibility, cancellationToken);
         if (format == OfficeImageExportFormat.Svg) {
             int width = Scaled(projection.WidthInches, pixelsPerInch);
             int height = Scaled(projection.HeightInches, pixelsPerInch);
@@ -53,28 +42,21 @@ internal static class VisioImageExportEngine {
                 ? EncodeSvgWithinLimit(
                     VisioSvgRenderer.Render(
                         page,
-                        CreateSvgOptions(options, pixelsPerInch, diagnostics, resultSource, cancellationToken), layerVisibility),
-                    options.MaximumTotalEncodedBytes)
+                        CreateSvgSettings(options, pixelsPerInch, diagnostics, resultSource, cancellationToken), layerVisibility),
+                    options.MaxOutputBytes)
                 : encodingBudget.EncodeWithinRemainingBudget(
                     remaining => EncodeSvgWithinLimit(
                         VisioSvgRenderer.Render(
                             page,
-                            CreateSvgOptions(options, pixelsPerInch, diagnostics, resultSource, cancellationToken), layerVisibility),
+                            CreateSvgSettings(options, pixelsPerInch, diagnostics, resultSource, cancellationToken), layerVisibility),
                         remaining),
                     cancellationToken);
             cancellationToken.ThrowIfCancellationRequested();
-            return options.EnsureAccepted(new OfficeImageExportResult(
-                format,
-                width,
-                height,
-                bytes,
-                resultName,
-                resultSource,
-                diagnostics));
+            return new OfficeImageExportResult(format, width, height, bytes, resultName, resultSource, diagnostics);
         }
 
         if (!format.IsRaster()) {
-            throw new ArgumentOutOfRangeException(nameof(format), format, "Unsupported image export format.");
+            throw new ArgumentOutOfRangeException(nameof(options), format, "Unsupported image export format.");
         }
 
         long workingPixelLimit = Math.Max(1L, MaximumSupersampledPixels / ((long)options.Supersampling * options.Supersampling));
@@ -90,13 +72,13 @@ internal static class VisioImageExportEngine {
         double effectivePixelsPerInch = ResolvePixelsPerInch(plan.Limit.Scale);
         OfficeRasterImage image = VisioPngRenderer.RenderRaster(
             page,
-            CreatePngOptions(options, effectivePixelsPerInch, diagnostics, resultSource, cancellationToken), layerVisibility);
+            CreateRasterSettings(options, effectivePixelsPerInch, diagnostics, resultSource, cancellationToken), layerVisibility);
         byte[] encoded = encodingBudget == null
             ? OfficeRasterImageEncoder.Encode(
                 image,
                 format,
                 plan.CreateEncodingOptions(),
-                options.MaximumTotalEncodedBytes,
+                options.MaxOutputBytes,
                 cancellationToken)
             : OfficeRasterImageEncoder.Encode(
                 image,
@@ -105,47 +87,37 @@ internal static class VisioImageExportEngine {
                 encodingBudget,
                 cancellationToken);
         cancellationToken.ThrowIfCancellationRequested();
-        return options.EnsureAccepted(new OfficeImageExportResult(
-            format,
-            image.Width,
-            image.Height,
-            encoded,
-            resultName,
-            resultSource,
-            diagnostics));
+        return new OfficeImageExportResult(format, image.Width, image.Height, encoded, resultName, resultSource, diagnostics);
     }
 
     private static byte[] EncodeSvgWithinLimit(string svg, long maximumBytes) {
         long byteCount = Encoding.UTF8.GetByteCount(svg);
         if (byteCount > maximumBytes) {
             throw new OfficeImageExportBatchLimitException(
-                nameof(OfficeImageExportOptions.MaximumTotalEncodedBytes),
+                nameof(OfficeImageExportOptions.MaxOutputBytes),
                 byteCount,
                 maximumBytes);
         }
         return Encoding.UTF8.GetBytes(svg);
     }
 
-    private static VisioPngSaveOptions CreatePngOptions(
+    private static VisioRasterRenderSettings CreateRasterSettings(
         VisioImageExportOptions options,
         double pixelsPerInch,
         ICollection<OfficeImageExportDiagnostic> diagnostics,
         string source,
         CancellationToken cancellationToken) =>
-        new VisioPngSaveOptions {
+        new VisioRasterRenderSettings {
             PixelsPerInch = pixelsPerInch,
             BackgroundColor = options.BackgroundColor,
-            RenderText = options.RenderText,
+            RenderText = (options.Content & VisioImageContent.ShapeText) != 0,
             LayerMode = options.LayerMode,
-            FontFilePath = options.FontFilePath,
-            FontFaceName = options.FontFaceName,
-            FontCollectionIndex = options.FontCollectionIndex,
             Fonts = options.Fonts.Clone(),
             TextShapingProvider = options.TextShapingProvider,
             TextShapingLanguage = options.TextShapingLanguage,
             CancellationToken = cancellationToken,
-            RenderStencilArtwork = options.RenderStencilArtwork,
-            RenderConnectorLabels = options.RenderConnectorLabels,
+            RenderStencilArtwork = (options.Content & VisioImageContent.StencilArtwork) != 0,
+            RenderConnectorLabels = (options.Content & VisioImageContent.ConnectorLabels) != 0,
             ResolveConnectorLabelOverlaps = options.ResolveConnectorLabelOverlaps,
             Supersampling = options.Supersampling,
             ImageCodec = options.ImageCodec,
@@ -153,20 +125,20 @@ internal static class VisioImageExportEngine {
             ImageDiagnosticSource = source
         };
 
-    private static VisioSvgSaveOptions CreateSvgOptions(
+    private static VisioSvgRenderSettings CreateSvgSettings(
         VisioImageExportOptions options,
         double pixelsPerInch,
         ICollection<OfficeImageExportDiagnostic> diagnostics,
         string source,
         CancellationToken cancellationToken) =>
-        new VisioSvgSaveOptions {
+        new VisioSvgRenderSettings {
             PixelsPerInch = pixelsPerInch,
             BackgroundColor = options.BackgroundColor,
-            RenderText = options.RenderText,
+            RenderText = (options.Content & VisioImageContent.ShapeText) != 0,
             LayerMode = options.LayerMode,
             Fonts = options.Fonts.Clone(),
-            RenderStencilArtwork = options.RenderStencilArtwork,
-            RenderConnectorLabels = options.RenderConnectorLabels,
+            RenderStencilArtwork = (options.Content & VisioImageContent.StencilArtwork) != 0,
+            RenderConnectorLabels = (options.Content & VisioImageContent.ConnectorLabels) != 0,
             ResolveConnectorLabelOverlaps = options.ResolveConnectorLabelOverlaps,
             IncludeXmlDeclaration = options.IncludeSvgXmlDeclaration,
             ImageCodec = options.ImageCodec,

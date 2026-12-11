@@ -15,7 +15,7 @@ public sealed class PdfImageExportContractTests {
     public void LoadedPdfPageUsesTheSharedFiveFormatContract(OfficeImageExportFormat format) {
         PdfReadDocument document = LoadTwoPageDocument();
 
-        OfficeImageExportResult result = document.Pages[0].ToImage(format);
+        OfficeImageExportResult result = document.Pages[0].ToImage(new PdfImageExportOptions { Format = format });
 
         Assert.Equal(format, result.Format);
         Assert.Equal(format.GetMimeType(), OfficeImageReader.Identify(result.Bytes).MimeType);
@@ -29,13 +29,9 @@ public sealed class PdfImageExportContractTests {
         PdfReadPage page = LoadTwoPageDocument().Pages[0];
         using var cancellation = new CancellationTokenSource();
 
-        OfficeImageExportResult result = page.ToImage(
-            OfficeImageExportFormat.Svg,
-            new PdfImageExportOptions {
-                Scale = 4D,
-                MaximumOutputWidth = 160,
-                MaximumOutputHeight = 160
-            },
+        OfficeImageExportResult result = page.ToImage(new PdfImageExportOptions { Format = OfficeImageExportFormat.Svg, Scale = 4D,
+                MaxOutputWidth = 160,
+                MaxOutputHeight = 160 },
             cancellation.Token);
 
         Assert.True(result.Width <= 160);
@@ -48,7 +44,7 @@ public sealed class PdfImageExportContractTests {
 
         IReadOnlyList<OfficeImageExportResult> results = document
             .CreateImageExportOperation(new PdfImageExportOptions {
-                Scale = 10D, MaximumRasterPixels = 20_000L,
+                Scale = 10D, MaxRasterPixels = 20_000L,
                 PageSelector = OfficePageSelector.Parse("2,1"), Format = OfficeImageExportFormat.Webp
             }).Export();
 
@@ -68,9 +64,9 @@ public sealed class PdfImageExportContractTests {
         OfficeImageExportBatchLimitException exception =
             Assert.Throws<OfficeImageExportBatchLimitException>(() =>
                 document
-                    .CreateImageExportOperation(new PdfImageExportOptions { MaximumOutputCount = 1 }).Export());
+                    .CreateImageExportOperation(new PdfImageExportOptions { MaxOutputs = 1 }).Export());
 
-        Assert.Equal(nameof(OfficeImageExportOptions.MaximumOutputCount), exception.LimitName);
+        Assert.Equal(nameof(OfficeImageExportOptions.MaxOutputs), exception.LimitName);
         Assert.Equal(2, exception.Actual);
         Assert.Equal(1, exception.Maximum);
     }
@@ -81,11 +77,9 @@ public sealed class PdfImageExportContractTests {
 
         OfficeImageExportBatchLimitException exception =
             Assert.Throws<OfficeImageExportBatchLimitException>(() =>
-                page.ToImage(
-                    OfficeImageExportFormat.Svg,
-                    new PdfImageExportOptions { MaximumTotalEncodedBytes = 32L }));
+                page.ToImage(new PdfImageExportOptions { Format = OfficeImageExportFormat.Svg, MaxOutputBytes = 32L }));
 
-        Assert.Equal(nameof(OfficeImageExportOptions.MaximumTotalEncodedBytes), exception.LimitName);
+        Assert.Equal(nameof(OfficeImageExportOptions.MaxOutputBytes), exception.LimitName);
         Assert.Equal(32L, exception.Maximum);
     }
 
@@ -93,7 +87,7 @@ public sealed class PdfImageExportContractTests {
     public void PdfSvgBatchReportsTheConfiguredAggregateByteBudget() {
         PdfReadDocument document = LoadTwoPageDocument();
         long onePageBytes = document.Pages[0]
-            .ToImage(OfficeImageExportFormat.Svg)
+            .ToImage(new PdfImageExportOptions { Format = OfficeImageExportFormat.Svg })
             .Bytes.LongLength;
         long maximumBytes = onePageBytes + 16L;
 
@@ -101,9 +95,9 @@ public sealed class PdfImageExportContractTests {
             Assert.Throws<OfficeImageExportBatchLimitException>(() =>
                 document
                     .CreateImageExportOperation(new PdfImageExportOptions {
-                        MaximumTotalEncodedBytes = maximumBytes, Format = OfficeImageExportFormat.Svg }).Export());
+                        MaxOutputBytes = maximumBytes, Format = OfficeImageExportFormat.Svg }).Export());
 
-        Assert.Equal(nameof(OfficeImageExportOptions.MaximumTotalEncodedBytes), exception.LimitName);
+        Assert.Equal(nameof(OfficeImageExportOptions.MaxOutputBytes), exception.LimitName);
         Assert.True(exception.Actual > maximumBytes);
         Assert.Equal(maximumBytes, exception.Maximum);
     }
@@ -113,8 +107,8 @@ public sealed class PdfImageExportContractTests {
         PdfReadPage page = LoadTwoPageDocument().Pages[0];
 
         OfficeImageExportResult result = page
-            .ToImage(OfficeImageExportFormat.Jpeg, new PdfImageExportOptions {
-                TargetDpi = 288D, ThumbnailMaxDimension = 96,
+            .ToImage(new PdfImageExportOptions {
+                Format = OfficeImageExportFormat.Jpeg, Scale = 288D / 96D, MaxOutputWidth = 96, MaxOutputHeight = 96,
                 RasterEncoding = new OfficeRasterEncodingOptions { Jpeg = new OfficeJpegEncodeOptions { Quality = 70 } }
             });
 
@@ -128,10 +122,8 @@ public sealed class PdfImageExportContractTests {
     [Fact]
     public void PageRenderEncodesPngWithTheConfiguredRasterEncoding() {
         byte[] pdf = PdfDocument.Create().Paragraph(paragraph => paragraph.AddText("Page one")).ToBytes();
-        PdfPageRenderResult compressed = PdfDocument.Load(new MemoryStream(pdf)).Render.Pages("1",
-            new PdfPageRenderOptions { Format = OfficeImageExportFormat.Png })[0];
-        PdfPageRenderResult stored = PdfDocument.Load(new MemoryStream(pdf)).Render.Pages("1",
-            new PdfPageRenderOptions {
+        PdfPageRenderResult compressed = PdfDocument.Load(new MemoryStream(pdf)).Render.Pages(new PdfImageExportOptions { PageSelector = OfficePageSelector.Parse("1"), Format = OfficeImageExportFormat.Png })[0];
+        PdfPageRenderResult stored = PdfDocument.Load(new MemoryStream(pdf)).Render.Pages(new PdfImageExportOptions { PageSelector = OfficePageSelector.Parse("1"),
                 Format = OfficeImageExportFormat.Png,
                 RasterEncoding = new OfficeRasterEncodingOptions { Png = new OfficePngEncodeOptions { Compression = OfficePngCompression.Stored } }
             })[0];
@@ -143,19 +135,18 @@ public sealed class PdfImageExportContractTests {
     }
 
     [Fact]
-    public void PdfRasterFitPreservesDensityRelativeToThePreFitScale() {
+    public void PdfRasterFitKeepsThePhysicalPageSize() {
         PdfReadPage page = LoadTwoPageDocument().Pages[0];
-        OfficeImageExportResult baseline = page.ToImage(OfficeImageExportFormat.Png);
+        OfficeImageExportResult baseline = page.ToImage();
 
         OfficeImageExportResult fitted = page
-            .ToImage(OfficeImageExportFormat.Png, new PdfImageExportOptions {
-                Scale = 2D, MaximumOutputWidth = baseline.Width, MaximumOutputHeight = baseline.Height
-            });
+            .ToImage(new PdfImageExportOptions { Scale = 2D, MaxOutputWidth = baseline.Width, MaxOutputHeight = baseline.Height });
 
         Assert.Equal(baseline.Width, fitted.Width);
         Assert.Equal(baseline.Height, fitted.Height);
-        Assert.InRange(fitted.DpiX, baseline.DpiX / 2D - 0.05D, baseline.DpiX / 2D + 0.05D);
-        Assert.InRange(fitted.DpiY, baseline.DpiY / 2D - 0.05D, baseline.DpiY / 2D + 0.05D);
+        // Scale 2 asks for 192 DPI; fitting it into the 96 DPI pixel size halves the density back to 96 DPI.
+        Assert.InRange(fitted.DpiX, baseline.DpiX - 0.05D, baseline.DpiX + 0.05D);
+        Assert.InRange(fitted.DpiY, baseline.DpiY - 0.05D, baseline.DpiY + 0.05D);
     }
 
     [Fact]
@@ -163,7 +154,7 @@ public sealed class PdfImageExportContractTests {
         PdfReadPage page = LoadTwoPageDocument().Pages[0];
 
         OfficeImageExportResult result = page
-            .ToImage(OfficeImageExportFormat.Svg, new PdfImageExportOptions { BackgroundColor = OfficeIMO.OfficeColor.Parse("#123456") });
+            .ToImage(new PdfImageExportOptions { Format = OfficeImageExportFormat.Svg, BackgroundColor = OfficeIMO.OfficeColor.Parse("#123456") });
         string svg = System.Text.Encoding.UTF8.GetString(result.Bytes);
 
         Assert.Contains("fill=\"#123456\"", svg, StringComparison.Ordinal);
@@ -175,9 +166,7 @@ public sealed class PdfImageExportContractTests {
         var timeout = TimeSpan.FromTicks(1);
 
         OfficeImageExportTimeoutException exception = Assert.Throws<OfficeImageExportTimeoutException>(() =>
-            page.ToImage(
-                OfficeImageExportFormat.Svg,
-                new PdfImageExportOptions { RenderTimeout = timeout }));
+            page.ToImage(new PdfImageExportOptions { Format = OfficeImageExportFormat.Svg, RenderTimeout = timeout }));
 
         Assert.Equal(timeout, exception.Timeout);
     }
@@ -188,25 +177,9 @@ public sealed class PdfImageExportContractTests {
         var timeout = TimeSpan.FromTicks(1);
 
         OfficeImageExportTimeoutException exception = Assert.Throws<OfficeImageExportTimeoutException>(() =>
-            document.ToImages(
-                OfficeImageExportFormat.Svg,
-                new PdfImageExportOptions { RenderTimeout = timeout }));
+            document.ToImages(new PdfImageExportOptions { Format = OfficeImageExportFormat.Svg, RenderTimeout = timeout }));
 
         Assert.Equal(timeout, exception.Timeout);
-    }
-
-    [Fact]
-    public void DocumentReaderUsesTheSharedImageExportContract() {
-        PdfDocument document = PdfDocument.Load(PdfDocument.Create()
-            .Paragraph(paragraph => paragraph.AddText("Fluent image export"))
-            .ToBytes());
-
-        OfficeImageExportResult result = Assert.Single(document.Reader.ToImages(
-            OfficeImageExportFormat.Svg));
-
-        Assert.Equal(OfficeImageExportFormat.Svg, result.Format);
-        Assert.Equal(result.Width, OfficeImageReader.Identify(result.Bytes).Width);
-        Assert.Equal(result.Height, OfficeImageReader.Identify(result.Bytes).Height);
     }
 
     [Fact]
@@ -214,7 +187,7 @@ public sealed class PdfImageExportContractTests {
         PdfDocument document = PdfDocument.Create()
             .Paragraph(paragraph => paragraph.AddText("Authored page"));
 
-        OfficeImageExportResult direct = Assert.Single(document.ToImages(OfficeImageExportFormat.Webp));
+        OfficeImageExportResult direct = Assert.Single(document.ToImages(new PdfImageExportOptions { Format = OfficeImageExportFormat.Webp }));
         byte[] png = Assert.Single(document.ToImages()).Bytes;
 
         Assert.Equal(OfficeImageExportFormat.Webp, direct.Format);
@@ -237,9 +210,7 @@ public sealed class PdfImageExportContractTests {
 
         Assert.False(materialized);
         Assert.ThrowsAny<OperationCanceledException>(() =>
-            document.ToImages(OfficeImageExportFormat.Png, cancellationToken: cancellation.Token));
-        Assert.ThrowsAny<OperationCanceledException>(() =>
-            document.Reader.ToImages(OfficeImageExportFormat.Png, cancellationToken: cancellation.Token));
+            document.ToImages(cancellationToken: cancellation.Token));
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() => document.ToImagesAsync(options, cancellation.Token));
         Assert.False(materialized);
     }
@@ -277,9 +248,7 @@ public sealed class PdfImageExportContractTests {
         var timeout = TimeSpan.FromTicks(1);
 
         OfficeImageExportTimeoutException exception = Assert.Throws<OfficeImageExportTimeoutException>(() =>
-            document.ToImages(
-                OfficeImageExportFormat.Svg,
-                new PdfImageExportOptions { RenderTimeout = timeout }));
+            document.ToImages(new PdfImageExportOptions { Format = OfficeImageExportFormat.Svg, RenderTimeout = timeout }));
 
         Assert.Equal(timeout, exception.Timeout);
     }
@@ -317,7 +286,7 @@ public sealed class PdfImageExportContractTests {
         };
 
         OfficeImageExportPolicyException exception = Assert.Throws<OfficeImageExportPolicyException>(
-            () => document.Pages[0].ToImage(OfficeImageExportFormat.Png, options));
+            () => document.Pages[0].ToImage(options));
 
         Assert.Contains(
             exception.Diagnostics,
@@ -333,7 +302,7 @@ public sealed class PdfImageExportContractTests {
             .PageBreak().Paragraph(paragraph => paragraph.AddText("Page two"));
         var options = new PdfImageExportOptions {
             Format = OfficeImageExportFormat.Svg, PageSelector = OfficePageSelector.Parse("last,1"),
-            MaximumOutputWidth = 160, MaximumOutputHeight = 160
+            MaxOutputWidth = 160, MaxOutputHeight = 160
         };
         Task<OfficeIMO.OfficeConversionResult<IReadOnlyList<OfficeImageExportResult>>> pending = document.ToImagesAsync(options);
         options.Format = OfficeImageExportFormat.Jpeg;
@@ -345,7 +314,7 @@ public sealed class PdfImageExportContractTests {
         Assert.Equal("Svg", exported.Report.Target);
         Assert.Equal(document.ToImages(new PdfImageExportOptions {
             Format = OfficeImageExportFormat.Svg, PageSelector = OfficePageSelector.Parse("2"),
-            MaximumOutputWidth = 160, MaximumOutputHeight = 160
+            MaxOutputWidth = 160, MaxOutputHeight = 160
         }).Single().Bytes, exported.Value[0].Bytes);
         Assert.All(exported.Value, result => {
             var image = OfficeImageReader.Identify(result.Bytes);
@@ -369,10 +338,12 @@ public sealed class PdfImageExportContractTests {
             Assert.Equal("image/webp", OfficeImageReader.Identify(File.ReadAllBytes(path)).MimeType);
             Assert.Equal(1, report.ItemsWritten);
             Assert.Equal(Path.GetFullPath(directory), report.OutputPath);
-            Assert.Throws<IOException>(() => document.SaveAsImages(directory, options));
+            PdfImageExportOptions failOnConflict = options.Clone();
+            failOnConflict.FileConflict = OfficeIMO.OfficeFileConflictPolicy.Fail;
+            Assert.Throws<IOException>(() => document.SaveAsImages(directory, failOnConflict));
             using var input = new MemoryStream(BuildSinglePagePdf("1 2 FuturePaint"));
             using PdfDocument lossy = PdfDocument.Load(input);
-            var strict = new PdfImageExportOptions { Format = OfficeImageExportFormat.Svg, FailOnLoss = true };
+            var strict = new PdfImageExportOptions { Format = OfficeImageExportFormat.Svg, LossPolicy = OfficeLossPolicy.Fail };
             string strictDirectory = Path.Combine(directory, "strict");
             var failure = Assert.Throws<OfficeIMO.OfficeConversionException>(() => lossy.SaveAsImages(strictDirectory, strict));
             Assert.Contains(Assert.IsType<OfficeIMO.OfficeConversionReport>(failure.Report).Diagnostics, finding => finding.Code == "render.operator.unsupported" &&
@@ -394,22 +365,22 @@ public sealed class PdfImageExportContractTests {
         PdfReadPage page = PdfReadDocument.Open(BuildFullPageImagePdf(1400, 2000, 700, 1000)).Pages[0];
         const long budget = 1_000_000L;
         var options = new PdfImageExportOptions {
-            TargetDpi = 150D,
-            MaximumRasterPixels = budget,
+            Scale = 150D / 96D,
+            MaxRasterPixels = budget,
             RasterOverflowBehavior = overflow,
-            MaximumOutputWidth = boundedOutput ? 350 : null,
-            MaximumOutputHeight = boundedOutput ? 500 : null
+            MaxOutputWidth = boundedOutput ? 350 : null,
+            MaxOutputHeight = boundedOutput ? 500 : null
         };
 
         if (overflow == OfficeRasterOverflowBehavior.Throw) {
             OfficeImageExportLimitException exception = Assert.Throws<OfficeImageExportLimitException>(() =>
-                page.ToImage(OfficeImageExportFormat.Png, options));
+                page.ToImage(options));
             Assert.Equal(150D / 72D, exception.RequestedScale, 6);
             Assert.Equal(budget, exception.MaximumPixels);
             return;
         }
 
-        OfficeImageExportResult result = page.ToImage(OfficeImageExportFormat.Png, options);
+        OfficeImageExportResult result = page.ToImage(options);
 
         Assert.True((long)result.Width * result.Height <= budget);
         Assert.InRange(result.Width / (double)result.Height, 0.698D, 0.702D);
@@ -423,9 +394,10 @@ public sealed class PdfImageExportContractTests {
             Assert.Contains(result.Diagnostics, diagnostic =>
                 diagnostic.Code == OfficeImageExportDiagnosticCodes.RasterScaleReduced);
         }
-        // The PNG density reports the effective scale, so the physical page width is unchanged.
+        // The PNG density reports the reduction, so the image keeps the page's physical width.
         OfficeImageInfo info = OfficeImageReader.Identify(result.Bytes);
-        Assert.InRange(result.Width / info.DpiX, 1400D / 72D - 0.05D, 1400D / 72D + 0.05D);
+        double expectedInches = 1400D / 72D;
+        Assert.InRange(result.Width / info.DpiX, expectedInches - 0.05D, expectedInches + 0.05D);
     }
 
     private static PdfReadDocument LoadTwoPageDocument() =>

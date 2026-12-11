@@ -42,13 +42,9 @@ public static partial class PdfImageExportExtensions {
         PdfImageExportOptions snapshot = options?.Clone() ?? new PdfImageExportOptions();
         return new OfficeImageExportBatchOperation<PdfImageExportOptions>(snapshot, snapshot.Format,
             snapshot.FileConflict,
-            (format, effective) => PdfImageExportEngine.Export(source.Get, format, effective,
-                document => effective.PageSelector?.ResolveSelection(document.Pages.Count),
-                diagnosticsFactory: source.GetDiagnostics),
-            exportEach: (format, effective, consumer, token) => PdfImageExportEngine.ExportEach(
-                source.Get, format, effective,
-                document => effective.PageSelector?.ResolveSelection(document.Pages.Count), consumer,
-                diagnosticsFactory: source.GetDiagnostics, cancellationToken: token));
+            (_, effective) => PdfImageExportEngine.Export(source.Get, effective, diagnosticsFactory: source.GetDiagnostics),
+            exportEach: (_, effective, consumer, token) => PdfImageExportEngine.ExportEach(
+                source.Get, effective, consumer, diagnosticsFactory: source.GetDiagnostics, cancellationToken: token));
     }
 
     private sealed class PdfImageExportDocumentSource {

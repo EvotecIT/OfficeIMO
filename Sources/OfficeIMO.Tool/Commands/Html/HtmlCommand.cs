@@ -94,7 +94,7 @@ claim conformance without passing external validator evidence.
         CancellationToken cancellationToken) {
         byte[] input = await ReadInputAsync(arguments.InputPath!, standardInput, arguments.MaxInputBytes, cancellationToken).ConfigureAwait(false);
         var options = new HtmlPdfExportOptions {
-            MaxPageCount = arguments.MaxPages,
+            MaxPages = arguments.MaxPages,
             Scale = arguments.Scale,
             ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic()
         };
@@ -194,7 +194,7 @@ claim conformance without passing external validator evidence.
         var options = new HtmlPdfExportOptions(template.Options) {
             ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic()
         };
-        options.MaxPageCount = arguments.MaxPages;
+        options.MaxPages = arguments.MaxPages;
         options.Scale = arguments.Scale;
         if (arguments.ViewportWidth.HasValue) options.ViewportWidth = arguments.ViewportWidth.Value;
         if (arguments.ViewportHeight.HasValue) options.ViewportHeight = arguments.ViewportHeight.Value;

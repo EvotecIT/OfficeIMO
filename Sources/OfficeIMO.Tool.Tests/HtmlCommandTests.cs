@@ -44,8 +44,8 @@ public sealed class HtmlCommandTests {
             }.Concat(fontArguments).ToArray(), pdfInput, pdfOutput, pdfErrors);
             Assert.True(pdfExit == 0, pdfErrors.ToString());
             var pdf = OfficeIMO.Pdf.PdfReadDocument.Open(pdfOutput.ToArray());
-            var expected = OfficeIMO.Pdf.PdfImageExportExtensions.ToImages(pdf, OfficeImageExportFormat.Png,
-                new OfficeIMO.Pdf.PdfImageExportOptions { Scale = 96D / 72D });
+            using var pdfDocument = OfficeIMO.Pdf.PdfDocument.Load(pdfOutput.ToArray());
+            var expected = OfficeIMO.Pdf.PdfImageExportExtensions.ToImages(pdfDocument, new OfficeIMO.Pdf.PdfImageExportOptions());
             Assert.Equal(2, expected.Count);
             Assert.Contains(explicitUnicodeFont ? "First ł" : "First", pdf.ExtractText(), StringComparison.Ordinal);
             using var archive = new ZipArchive(new MemoryStream(imageOutput.ToArray()), ZipArchiveMode.Read);

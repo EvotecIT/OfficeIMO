@@ -27,7 +27,7 @@ public sealed class PowerPointChartImageExportTests {
 
         using var stream = new MemoryStream();
         OfficeConversionReport report = reloaded.SaveAsImage(stream, new OfficeChartImageExportOptions {
-            Format = OfficeImageExportFormat.Svg, Width = OfficeLength.Inches(4), Height = OfficeLength.Inches(2.5)
+            Format = OfficeImageExportFormat.Svg, Width = 384, Height = 240
         });
         // Font substitution is reported as loss where the chart's theme fonts are not installed, so only
         // the written image is part of this contract.

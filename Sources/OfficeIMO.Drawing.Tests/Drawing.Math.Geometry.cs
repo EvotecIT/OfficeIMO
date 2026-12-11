@@ -10,7 +10,7 @@ public sealed class DrawingMathGeometryTests {
     [InlineData(96D, 80D / 3D, 56D / 3D)]
     public void ScopedGlyphMeasurementAndPaintUseTheSameDrawingUnits(double dpi, double em, double inkHeight) {
         var options = CreateOptions(ManagedTextShapingTestAssets.CreateFont('x'));
-        options.Dpi = dpi;
+        options.Scale = dpi / 72D;
         OfficeDrawing drawing = OfficeMathRenderer.Render(OfficeMath.Identifier("x"), options);
         OfficeDrawingText glyph = Assert.Single(drawing.Elements.OfType<OfficeDrawingText>());
 

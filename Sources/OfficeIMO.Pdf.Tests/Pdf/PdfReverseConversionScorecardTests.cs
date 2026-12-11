@@ -251,9 +251,9 @@ public sealed class PdfReverseConversionScorecardTests {
                 return;
             }
             case "pdf-to-png": {
-                var options = new PdfCore.PdfPageRenderOptions {
+                var options = new PdfCore.PdfImageExportOptions {
                     Format = global::OfficeIMO.Drawing.OfficeImageExportFormat.Png,
-                    Dpi = routeConfiguration.GetProperty("dpi").GetDouble(),
+                    Scale = routeConfiguration.GetProperty("dpi").GetDouble() / 96D,
                     ContinueOnError = false
                 };
                 IReadOnlyList<PdfCore.PdfPageRenderResult> first = PdfCore.PdfPageImageRenderer.RenderPages(source, options: options);

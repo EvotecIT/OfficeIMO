@@ -97,8 +97,9 @@ public sealed class VisioArcGeometryContractTests {
         }
     }
 
-    private static XDocument RenderSvg(VisioPage page) => XDocument.Parse(page.ToSvg(new VisioSvgSaveOptions {
-        PixelsPerInch = Density, RenderStencilArtwork = false, ResolveConnectorLabelOverlaps = false
+    private static XDocument RenderSvg(VisioPage page) => XDocument.Parse(page.ToSvgText(new VisioImageExportOptions {
+        Scale = Density / 96D, ResolveConnectorLabelOverlaps = false,
+        Content = VisioImageContent.All & ~VisioImageContent.StencilArtwork
     }));
 
     private static XElement GeometryPath(VisioPage page, bool connector) => GeometryPath(RenderSvg(page), connector);
@@ -137,8 +138,8 @@ public sealed class VisioArcGeometryContractTests {
 
     private static OfficeRasterImage Raster(VisioPage page) {
         byte[] png = page.ToImage(new VisioImageExportOptions {
-            TargetDpi = Density, Supersampling = 1, RenderText = false, RenderConnectorLabels = false,
-            RenderStencilArtwork = false, ResolveConnectorLabelOverlaps = false
+            Scale = Density / 96D, Supersampling = 1, ResolveConnectorLabelOverlaps = false,
+            Content = VisioImageContent.None
         }).Bytes;
         Assert.True(OfficeRasterImageDecoder.TryDecode(png, out OfficeRasterImage? image));
         Assert.NotNull(image);

@@ -17,8 +17,7 @@ namespace OfficeIMO.Tests {
             if (platform != null) Assert.Null(direct);
             else {
                 Assert.NotNull(direct);
-                Assert.Throws<OfficeImageExportPolicyException>(() =>
-                    new OfficeImageExportPolicy { FailOnLoss = true }.EnsureAccepted(new[] { direct! }));
+                Assert.NotEqual(OfficeIMO.OfficeConversionLossKind.None, direct!.LossKind);
             }
 
             // Installed CFF math can be registered even where the direct TrueType
@@ -35,7 +34,6 @@ namespace OfficeIMO.Tests {
             drawing.AddText(text, 0, 0, 160, 32, new OfficeFontInfo(family, 16), OfficeColor.Black);
             var diagnostics = new System.Collections.Generic.List<OfficeImageExportDiagnostic>();
             drawing.AppendFontDiagnostics(diagnostics);
-            new OfficeImageExportPolicy { FailOnLoss = true }.EnsureAccepted(diagnostics);
             Assert.Empty(diagnostics);
         }
     }

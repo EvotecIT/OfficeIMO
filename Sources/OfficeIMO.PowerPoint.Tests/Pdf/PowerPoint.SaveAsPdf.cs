@@ -65,12 +65,7 @@ public partial class PowerPointSaveAsPdfTests {
         byte[] pdf = presentation.ToPdf(options).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
         IReadOnlyList<PdfCore.PdfPageRenderResult> rendered =
             PdfCore.PdfDocument.Load(pdf).Render.Pages(options:
-                new PdfCore.PdfPageRenderOptions {
-                    Dpi = 72D,
-                    Format = global::OfficeIMO.Drawing.OfficeImageExportFormat.Png,
-                    MaxPages = 2,
-                    ContinueOnError = false
-                });
+                new PdfCore.PdfImageExportOptions { Scale = 72D / 96D, Format = global::OfficeIMO.Drawing.OfficeImageExportFormat.Png, MaxOutputs = 2 });
 
         Assert.Equal(2, rendered.Count);
         Assert.True(OfficePngReader.TryDecode(rendered[0].Bytes!,
@@ -157,12 +152,7 @@ public partial class PowerPointSaveAsPdfTests {
         byte[] pdf = presentation.ToPdf(options).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
         IReadOnlyList<PdfCore.PdfPageRenderResult> rendered =
             PdfCore.PdfDocument.Load(pdf).Render.Pages(options:
-                new PdfCore.PdfPageRenderOptions {
-                    Dpi = 72D,
-                    Format = global::OfficeIMO.Drawing.OfficeImageExportFormat.Png,
-                    MaxPages = 1,
-                    ContinueOnError = false
-                });
+                new PdfCore.PdfImageExportOptions { Scale = 72D / 96D, Format = global::OfficeIMO.Drawing.OfficeImageExportFormat.Png, MaxOutputs = 1 });
 
         PdfCore.PdfPageRenderResult page = Assert.Single(rendered);
         Assert.True(page.Succeeded);

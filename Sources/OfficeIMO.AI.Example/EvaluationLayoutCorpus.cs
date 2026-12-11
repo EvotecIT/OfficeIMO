@@ -58,7 +58,7 @@ internal static class EvaluationLayoutCorpus {
     private static byte[] Raster(byte[] pdf) {
         using var document = PdfDocument.Load(new MemoryStream(pdf));
         return document.ToImages(new PdfImageExportOptions {
-            Format = OfficeImageExportFormat.Png, TargetDpi = 120, MaximumOutputCount = 1, MaximumRasterPixels = 5_000_000
+            Format = OfficeImageExportFormat.Png, Scale = 1.25D, MaxOutputs = 1, MaxRasterPixels = 5_000_000
         }).Single().Bytes;
     }
 }

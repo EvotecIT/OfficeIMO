@@ -4,23 +4,30 @@ namespace OfficeIMO.Drawing;
 /// Shared options for dependency-free image export pipelines.
 /// </summary>
 /// <remarks>
-/// Document packages should inherit from this type for format-neutral settings and keep
-/// document-specific layout policy in their own option types.
+/// Format packages derive from this type for format-neutral settings and keep format-specific layout settings in
+/// their own options. <see cref="Scale"/> 1 is 96 pixels per inch in every format.
 /// </remarks>
-public class OfficeImageExportOptions {
+public class OfficeImageExportOptions : OfficeOutputOptions {
+    /// <summary>Default maximum number of pixels allocated for one raster export.</summary>
+    public const long DefaultMaxRasterPixels = 50_000_000L;
+
+    /// <summary>Default maximum number of images produced by one batch export.</summary>
+    public const int DefaultMaxOutputs = 10_000;
+
+    /// <summary>Default maximum total raster pixels produced by one batch export.</summary>
+    public const long DefaultMaxTotalRasterPixels = 500_000_000L;
+
+    /// <summary>Creates image-export options with the default settings.</summary>
+    public OfficeImageExportOptions() {
+    }
+
     /// <summary>Image encoding used by options-based exports.</summary>
     public OfficeImageExportFormat Format { get; set; } = OfficeImageExportFormat.Png;
 
-    /// <summary>One-based batch source surfaces in caller order, including repeated surfaces. Null uses the format-specific selection.
+    /// <summary>One-based source surfaces in caller order, including repeated surfaces. Null exports every surface.
     /// For documents these are pages, for presentations slides, for workbooks worksheets, and for EPUB publications chapters.
-    /// For batches, a supplied selector overrides format-specific index, range and name filters; layout and hidden-content policies still apply.</summary>
+    /// Formats with named parts also accept names, such as worksheet names.</summary>
     public OfficePageSelector? PageSelector { get; set; }
-
-    /// <summary>Controls an existing file at the requested output path.</summary>
-    public OfficeFileConflictPolicy FileConflict { get; set; } = OfficeFileConflictPolicy.Fail;
-
-    /// <summary>Rejects fidelity loss before an image is written.</summary>
-    public bool FailOnLoss { get; set; }
 
     private OfficeChartRenderOptions _chartRendering = new OfficeChartRenderOptions();
 
@@ -30,20 +37,9 @@ public class OfficeImageExportOptions {
         set => _chartRendering = value ?? throw new ArgumentNullException(nameof(value));
     }
 
-    /// <summary>Default maximum number of pixels allocated for one raster export.</summary>
-    public const long DefaultMaximumRasterPixels = 50_000_000L;
-
-    /// <summary>Default maximum number of images produced by one batch operation.</summary>
-    public const int DefaultMaximumOutputCount = 10_000;
-
-    /// <summary>Default maximum aggregate raster pixels produced by one batch operation.</summary>
-    public const long DefaultMaximumTotalRasterPixels = 500_000_000L;
-
-    /// <summary>Default maximum aggregate encoded bytes produced by one batch operation.</summary>
-    public const long DefaultMaximumTotalEncodedBytes = 1024L * 1024L * 1024L;
-
     /// <summary>
-    /// Output scale multiplier. A value of 2 creates a 2x raster or SVG surface.
+    /// Output density, where 1 is 96 pixels per inch in every format. 2 renders at 192 DPI. The value written into the image's
+    /// resolution metadata comes from <see cref="OfficeRasterEncodingOptions.Resolution"/>.
     /// </summary>
     public double Scale { get; set; } = 1D;
 
@@ -51,29 +47,33 @@ public class OfficeImageExportOptions {
     /// Optional maximum output width in pixels (or CSS pixels for SVG). The requested scale is
     /// reduced as needed while preserving aspect ratio; smaller outputs are never enlarged.
     /// </summary>
-    public int? MaximumOutputWidth { get; set; }
+    public int? MaxOutputWidth { get; set; }
 
     /// <summary>
     /// Optional maximum output height in pixels (or CSS pixels for SVG). The requested scale is
     /// reduced as needed while preserving aspect ratio; smaller outputs are never enlarged.
     /// </summary>
-    public int? MaximumOutputHeight { get; set; }
+    public int? MaxOutputHeight { get; set; }
 
-    /// <summary>
-    /// Background color used behind rendered document content.
-    /// </summary>
+    /// <summary>Background color used behind rendered document content.</summary>
     public OfficeColor BackgroundColor { get; set; } = OfficeColor.White;
+
+    private OfficeRasterEncodingOptions _rasterEncoding = new OfficeRasterEncodingOptions();
 
     /// <summary>
     /// Format-specific settings used when the selected output is raster-based, including PNG and lossless WebP encoding effort.
     /// </summary>
-    public OfficeRasterEncodingOptions RasterEncoding { get; set; } = new OfficeRasterEncodingOptions();
+    public OfficeRasterEncodingOptions RasterEncoding {
+        get => _rasterEncoding;
+        set => _rasterEncoding = value ?? throw new ArgumentNullException(nameof(value));
+    }
 
     /// <summary>
     /// Exports eligible SVG text as bounded glyph outlines instead of embedding its font.
     /// The default is false. Single-line horizontal ASCII text with a registered outline face is
     /// supported; decorated, wrapped, vertical, mixed-fallback and unsupported shaping runs
     /// retain SVG text and the referenced font. This does not subset retained font programs.
+    /// Formats whose SVG writer cannot draw text as paths reject true.
     /// </summary>
     public bool SvgTextAsPaths { get; set; }
 
@@ -81,7 +81,7 @@ public class OfficeImageExportOptions {
     /// Maximum number of pixels allocated for one raster export. Encoder-specific limits may reduce
     /// the effective ceiling further.
     /// </summary>
-    public long MaximumRasterPixels { get; set; } = DefaultMaximumRasterPixels;
+    public long MaxRasterPixels { get; set; } = DefaultMaxRasterPixels;
 
     /// <summary>
     /// Controls whether an oversized raster request is reduced to a safe scale or rejected.
@@ -93,11 +93,13 @@ public class OfficeImageExportOptions {
     /// </summary>
     public IOfficeRasterImageCodec? ImageCodec { get; set; }
 
-    /// <summary>Optional target output density. Document adapters map logical units to this DPI.</summary>
-    public double? TargetDpi { get; set; }
+    private OfficeFontFaceCollection _fonts = new OfficeFontFaceCollection();
 
     /// <summary>Caller-supplied deterministic TrueType faces used before platform fallback.</summary>
-    public OfficeFontFaceCollection Fonts { get; set; } = new OfficeFontFaceCollection();
+    public OfficeFontFaceCollection Fonts {
+        get => _fonts;
+        set => _fonts = value ?? throw new ArgumentNullException(nameof(value));
+    }
 
     /// <summary>
     /// Optional host text shaper used for deterministic complex-script raster output.
@@ -112,103 +114,110 @@ public class OfficeImageExportOptions {
     /// <summary>Optional BCP 47 language hint passed to <see cref="TextShapingProvider"/>.</summary>
     public string? TextShapingLanguage { get; set; }
 
+    private OfficeImageExportPolicy _policy = new OfficeImageExportPolicy();
+
     /// <summary>Diagnostic acceptance policy applied before an export is returned or committed.</summary>
-    public OfficeImageExportPolicy Policy { get; set; } = new OfficeImageExportPolicy();
+    public OfficeImageExportPolicy Policy {
+        get => _policy;
+        set => _policy = value ?? throw new ArgumentNullException(nameof(value));
+    }
 
-    /// <summary>Optional progress observer for rendering and saving.</summary>
-    public IProgress<OfficeImageExportProgress>? Progress { get; set; }
+    /// <summary>Maximum number of images accepted from one batch export.</summary>
+    public int MaxOutputs { get; set; } = DefaultMaxOutputs;
 
-    /// <summary>Maximum number of results accepted from one batch export.</summary>
-    public int MaximumOutputCount { get; set; } = DefaultMaximumOutputCount;
-
-    /// <summary>Maximum aggregate raster pixels accepted from one batch export.</summary>
-    public long MaximumTotalRasterPixels { get; set; } = DefaultMaximumTotalRasterPixels;
-
-    /// <summary>Maximum aggregate encoded bytes accepted from one batch export.</summary>
-    public long MaximumTotalEncodedBytes { get; set; } = DefaultMaximumTotalEncodedBytes;
+    /// <summary>Maximum total raster pixels accepted from one batch export.</summary>
+    public long MaxTotalRasterPixels { get; set; } = DefaultMaxTotalRasterPixels;
 
     /// <summary>
     /// Maximum duration allowed for one render operation. The default is unlimited.
-    /// Cancellation-aware renderers are interrupted at the deadline; legacy renderers that do not
+    /// Cancellation-aware renderers are interrupted at the deadline; renderers that do not
     /// observe cancellation are rejected when they return after the deadline.
     /// </summary>
     public TimeSpan RenderTimeout { get; set; } = System.Threading.Timeout.InfiniteTimeSpan;
 
     /// <summary>
-    /// Maximum concurrent independent renders. Defaults to one because callers must opt in when their
-    /// document model can be read concurrently.
+    /// Maximum concurrent page, slide or sheet renders in a batch export. Defaults to one because callers must opt in when
+    /// their document can be read concurrently.
     /// </summary>
-    public int MaximumDegreeOfParallelism { get; set; } = 1;
-
-    /// <summary>Logical document units represented by one inch. Point-based adapters override with 72.</summary>
-    public virtual double LogicalUnitsPerInch => 96D;
+    public int MaxDegreeOfParallelism { get; set; } = 1;
 
     /// <summary>
-    /// Validates that an export scale is finite and positive.
+    /// Logical document units in one inch: 96 for pixel-based formats, 72 for point-based ones. Derived types for
+    /// point-based formats override it so <see cref="Scale"/> means the same density everywhere.
     /// </summary>
-    /// <param name="scale">Scale value to validate.</param>
-    /// <param name="paramName">Parameter name used for the thrown exception.</param>
-    public static void ValidateScale(double scale, string paramName = "scale") {
+    protected virtual double LogicalUnitsPerInch => 96D;
+
+    internal double UnitsPerInch => LogicalUnitsPerInch;
+
+    /// <summary>Raster pixels per logical unit for <see cref="Scale"/>, before the output size limits apply.</summary>
+    internal double UnitScale => Scale * 96D / LogicalUnitsPerInch;
+
+    /// <summary>Creates an independent copy of these settings. Values are validated when an export uses them.</summary>
+    public OfficeImageExportOptions Clone() => (OfficeImageExportOptions)CloneCore();
+
+    /// <inheritdoc />
+    protected override OfficeOutputOptions CloneCore() => CopyImageExportOptionsTo(new OfficeImageExportOptions());
+
+    internal static void ValidateScale(double scale, string paramName = "scale") {
         if (scale <= 0D || double.IsNaN(scale) || double.IsInfinity(scale)) {
             throw new ArgumentOutOfRangeException(paramName, "Scale must be a finite positive number.");
         }
     }
 
-    /// <summary>
-    /// Validates this options snapshot and throws when an exported result violates its acceptance policy.
-    /// Format packages call this at their direct export boundary so fluent and non-fluent APIs behave identically.
-    /// </summary>
-    public OfficeImageExportResult EnsureAccepted(OfficeImageExportResult result) {
+    /// <summary>Throws when an exported result violates the acceptance policy or, under <see cref="OfficeLossPolicy.Fail"/>, reports loss.</summary>
+    internal OfficeImageExportResult EnsureAccepted(OfficeImageExportResult result) {
         ArgumentNullException.ThrowIfNull(result);
-        // Validation resolves TargetDpi and trims the shaping language, so it runs on a copy: the caller's options stay as set.
-        CreateEffectiveImageExportOptions<OfficeImageExportOptions>();
         Policy.EnsureAccepted(result.Diagnostics);
-        if (FailOnLoss) OfficeImageExportEvidence.CreateReport(result.Source ?? "Image", result).ThrowIfLoss();
+        if (LossPolicy == OfficeLossPolicy.Fail) OfficeImageExportEvidence.CreateReport(result.Source ?? "Image", result).ThrowIfLoss();
         return result;
     }
 
-    /// <summary>Copies the shared image-export settings to another options instance.</summary>
-    protected internal T CopyImageExportOptionsTo<T>(T target) where T : OfficeImageExportOptions {
+    /// <summary>Applies the same acceptance checks to output that has no encoded result, such as raw pixels.</summary>
+    internal void EnsureAccepted(string source, IReadOnlyList<OfficeImageExportDiagnostic> diagnostics) {
+        Policy.EnsureAccepted(diagnostics);
+        if (LossPolicy == OfficeLossPolicy.Fail) OfficeImageExportEvidence.CreateReport(source, OfficeImageExportFormat.Png, diagnostics, 1).ThrowIfLoss();
+    }
+
+    /// <summary>Copies the shared image-export settings to another options instance. Derived types call this from their clone.</summary>
+    protected T CopyImageExportOptionsTo<T>(T target) where T : OfficeImageExportOptions {
         ArgumentNullException.ThrowIfNull(target);
+        CopyOutputOptionsTo(target);
         target.Format = Format;
         target.PageSelector = PageSelector;
-        target.FileConflict = FileConflict;
-        target.FailOnLoss = FailOnLoss;
-        target.ChartRendering = ChartRendering?.Clone() ?? new OfficeChartRenderOptions();
+        target.ChartRendering = ChartRendering.Clone();
         target.Scale = Scale;
-        target.MaximumOutputWidth = MaximumOutputWidth;
-        target.MaximumOutputHeight = MaximumOutputHeight;
+        target.MaxOutputWidth = MaxOutputWidth;
+        target.MaxOutputHeight = MaxOutputHeight;
         target.BackgroundColor = BackgroundColor;
         target.SvgTextAsPaths = SvgTextAsPaths;
-        target.RasterEncoding = RasterEncoding?.Clone() ?? new OfficeRasterEncodingOptions();
-        target.MaximumRasterPixels = MaximumRasterPixels;
+        target.RasterEncoding = RasterEncoding.Clone();
+        target.MaxRasterPixels = MaxRasterPixels;
         target.RasterOverflowBehavior = RasterOverflowBehavior;
         target.ImageCodec = ImageCodec;
-        target.TargetDpi = TargetDpi;
-        target.Fonts = Fonts?.Clone() ?? new OfficeFontFaceCollection();
+        target.Fonts = Fonts.Clone();
         target.TextShapingProvider = TextShapingProvider;
         target.TextShapingLanguage = TextShapingLanguage;
-        target.Policy = Policy?.Clone() ?? new OfficeImageExportPolicy();
-        target.Progress = Progress;
-        target.MaximumOutputCount = MaximumOutputCount;
-        target.MaximumTotalRasterPixels = MaximumTotalRasterPixels;
-        target.MaximumTotalEncodedBytes = MaximumTotalEncodedBytes;
+        target.Policy = Policy.Clone();
+        target.MaxOutputs = MaxOutputs;
+        target.MaxTotalRasterPixels = MaxTotalRasterPixels;
         target.RenderTimeout = RenderTimeout;
-        target.MaximumDegreeOfParallelism = MaximumDegreeOfParallelism;
+        target.MaxDegreeOfParallelism = MaxDegreeOfParallelism;
         return target;
     }
 
+    /// <summary>Copies the shared image-export settings to options of another type, such as a chart inside the document.</summary>
+    internal T CopySharedImageExportOptionsTo<T>(T target) where T : OfficeImageExportOptions => CopyImageExportOptionsTo(target);
+
     /// <summary>
-    /// Creates the detached, validated snapshot consumed by one image export operation.
-    /// Target-DPI-derived scale and density are intentionally resolved only on the snapshot.
+    /// Creates the detached, validated copy one image export works on. The caller's options are never changed.
     /// </summary>
     internal T CreateEffectiveImageExportOptions<T>() where T : OfficeImageExportOptions {
-        var effective = (T)MemberwiseClone();
-        effective.RasterEncoding = RasterEncoding?.Clone()!;
-        effective.Fonts = Fonts?.Clone()!;
-        effective.Policy = Policy?.Clone()!;
-        effective._chartRendering = ChartRendering?.Clone()!;
-        effective.ValidateImageExportOptions();
+        if (CloneCore() is not T effective) {
+            throw new InvalidOperationException(GetType().FullName + " must override CloneCore to return its own type, so an export can work on a copy.");
+        }
+        effective.Validate();
+        if (string.IsNullOrWhiteSpace(effective.TextShapingLanguage)) effective.TextShapingLanguage = null;
+        else effective.TextShapingLanguage = effective.TextShapingLanguage!.Trim();
         return effective;
     }
 
@@ -219,63 +228,46 @@ public class OfficeImageExportOptions {
     private sealed class SurfaceOptions : OfficeImageExportOptions {
         private readonly double _units;
         internal SurfaceOptions(double units) { _units = units; }
-        public override double LogicalUnitsPerInch => _units;
+        protected override double LogicalUnitsPerInch => _units;
+        protected override OfficeOutputOptions CloneCore() => CopyImageExportOptionsTo(new SurfaceOptions(_units));
     }
 
-    /// <summary>Validates the shared image-export settings.</summary>
-    protected internal void ValidateImageExportOptions() {
+    /// <summary>Validates the shared image-export settings. Derived types override it and call the base first.</summary>
+    protected override void ValidateCore() {
+        RejectCulture("Image");
         if (!Enum.IsDefined(typeof(OfficeImageExportFormat), Format)) throw new ArgumentOutOfRangeException(nameof(Format));
-        if (!Enum.IsDefined(typeof(OfficeFileConflictPolicy), FileConflict)) throw new ArgumentOutOfRangeException(nameof(FileConflict));
-        if (ChartRendering == null) throw new ArgumentNullException(nameof(ChartRendering));
         ChartRendering.Validate();
         ValidateScale(Scale, nameof(Scale));
-        if (MaximumRasterPixels < 1L) {
-            throw new ArgumentOutOfRangeException(nameof(MaximumRasterPixels), "Maximum raster pixels must be positive.");
+        if (MaxRasterPixels < 1L) {
+            throw new ArgumentOutOfRangeException(nameof(MaxRasterPixels), "Maximum raster pixels must be positive.");
         }
-        if (MaximumOutputWidth.HasValue && MaximumOutputWidth.Value < 1) {
-            throw new ArgumentOutOfRangeException(nameof(MaximumOutputWidth));
+        if (MaxOutputWidth.HasValue && MaxOutputWidth.Value < 1) {
+            throw new ArgumentOutOfRangeException(nameof(MaxOutputWidth));
         }
-        if (MaximumOutputHeight.HasValue && MaximumOutputHeight.Value < 1) {
-            throw new ArgumentOutOfRangeException(nameof(MaximumOutputHeight));
+        if (MaxOutputHeight.HasValue && MaxOutputHeight.Value < 1) {
+            throw new ArgumentOutOfRangeException(nameof(MaxOutputHeight));
         }
         if (!Enum.IsDefined(typeof(OfficeRasterOverflowBehavior), RasterOverflowBehavior)) {
             throw new ArgumentOutOfRangeException(nameof(RasterOverflowBehavior));
-        }
-        if (RasterEncoding == null) {
-            throw new InvalidOperationException("Raster encoding options cannot be null.");
-        }
-        if (TargetDpi.HasValue &&
-            (TargetDpi.Value <= 0D || double.IsNaN(TargetDpi.Value) || double.IsInfinity(TargetDpi.Value))) {
-            throw new ArgumentOutOfRangeException(nameof(TargetDpi), "Target DPI must be finite and positive.");
-        }
-        // Resolution writes only what differs, so validating an already resolved snapshot shared by
-        // parallel page renders reads it without writing.
-        if (TargetDpi.HasValue) {
-            double scale = TargetDpi.Value / LogicalUnitsPerInch;
-            if (Scale != scale) Scale = scale;
-            if (RasterEncoding.Resolution is not { } resolution
-                || resolution.Unit != OfficeImageResolutionUnit.PixelsPerInch
-                || resolution.Horizontal != TargetDpi.Value || resolution.Vertical != TargetDpi.Value)
-                RasterEncoding.Resolution = new OfficeImageResolution(TargetDpi.Value, TargetDpi.Value);
         }
         if (RasterEncoding.Resolution != null) {
             ValidateDpi(RasterEncoding.Resolution.Horizontal, nameof(RasterEncoding.Resolution));
             ValidateDpi(RasterEncoding.Resolution.Vertical, nameof(RasterEncoding.Resolution));
         }
-        if (Fonts == null) throw new InvalidOperationException("Font collection cannot be null.");
-        string? language = string.IsNullOrWhiteSpace(TextShapingLanguage) ? null : TextShapingLanguage!.Trim();
-        if (!string.Equals(language, TextShapingLanguage, StringComparison.Ordinal)) TextShapingLanguage = language;
-        if (Policy == null) throw new InvalidOperationException("Image export policy cannot be null.");
-        ArgumentOutOfRangeException.ThrowIfLessThan(MaximumOutputCount, 1);
-        ArgumentOutOfRangeException.ThrowIfLessThan(MaximumTotalRasterPixels, 1L);
-        ArgumentOutOfRangeException.ThrowIfLessThan(MaximumTotalEncodedBytes, 1L);
+        ArgumentOutOfRangeException.ThrowIfLessThan(MaxOutputs, 1);
+        ArgumentOutOfRangeException.ThrowIfLessThan(MaxTotalRasterPixels, 1L);
         if (RenderTimeout != System.Threading.Timeout.InfiniteTimeSpan &&
             (RenderTimeout <= TimeSpan.Zero || RenderTimeout.TotalMilliseconds > int.MaxValue)) {
             throw new ArgumentOutOfRangeException(
                 nameof(RenderTimeout),
                 "Render timeout must be positive, no greater than Int32.MaxValue milliseconds, or infinite.");
         }
-        ArgumentOutOfRangeException.ThrowIfLessThan(MaximumDegreeOfParallelism, 1);
+        ArgumentOutOfRangeException.ThrowIfLessThan(MaxDegreeOfParallelism, 1);
+    }
+
+    /// <summary>Rejects <see cref="SvgTextAsPaths"/> on a format whose SVG writer keeps text as text.</summary>
+    protected void RejectSvgTextAsPaths(string format) {
+        if (SvgTextAsPaths) throw new ArgumentException(format + " SVG output keeps text as text, so SvgTextAsPaths must stay false.", nameof(SvgTextAsPaths));
     }
 
     private static void ValidateDpi(double value, string name) {
@@ -285,9 +277,9 @@ public class OfficeImageExportOptions {
     }
 
     /// <summary>
-    /// Resolves the requested scale after applying optional output dimension caps while preserving aspect ratio.
+    /// Resolves the raster scale for a surface measured in logical units, after the output size limits, preserving aspect ratio.
     /// </summary>
-    public double GetEffectiveScale(double logicalWidth, double logicalHeight) {
+    internal double GetEffectiveScale(double logicalWidth, double logicalHeight) {
         if (logicalWidth <= 0D || double.IsNaN(logicalWidth) || double.IsInfinity(logicalWidth)) {
             throw new ArgumentOutOfRangeException(nameof(logicalWidth));
         }
@@ -295,12 +287,12 @@ public class OfficeImageExportOptions {
             throw new ArgumentOutOfRangeException(nameof(logicalHeight));
         }
 
-        double scale = TargetDpi.HasValue ? TargetDpi.Value / LogicalUnitsPerInch : Scale;
-        if (MaximumOutputWidth.HasValue) {
-            scale = Math.Min(scale, GetCeilingSafeMaximumScale(logicalWidth, MaximumOutputWidth.Value));
+        double scale = UnitScale;
+        if (MaxOutputWidth.HasValue) {
+            scale = Math.Min(scale, GetCeilingSafeMaximumScale(logicalWidth, MaxOutputWidth.Value));
         }
-        if (MaximumOutputHeight.HasValue) {
-            scale = Math.Min(scale, GetCeilingSafeMaximumScale(logicalHeight, MaximumOutputHeight.Value));
+        if (MaxOutputHeight.HasValue) {
+            scale = Math.Min(scale, GetCeilingSafeMaximumScale(logicalHeight, MaxOutputHeight.Value));
         }
         if (scale <= 0D || double.IsNaN(scale) || double.IsInfinity(scale)) {
             throw new ArgumentOutOfRangeException(nameof(logicalWidth), "The requested output bounds cannot be represented by a finite positive scale.");

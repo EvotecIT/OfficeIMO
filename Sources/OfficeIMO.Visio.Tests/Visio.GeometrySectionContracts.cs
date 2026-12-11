@@ -139,7 +139,7 @@ public sealed class VisioGeometrySectionContractTests {
         labelled.LinePattern = 0;
         labelled.Label = "X";
         labelled.PlaceLabel(.5, width: .6, height: .2);
-        XDocument svg = XDocument.Parse(page.ToSvg(new VisioSvgSaveOptions { PixelsPerInch = 48, ResolveConnectorLabelOverlaps = true }));
+        XDocument svg = XDocument.Parse(page.ToSvgText(new VisioImageExportOptions { Scale = 0.5D, ResolveConnectorLabelOverlaps = true }));
         XElement background = Assert.Single(svg.Descendants(Svg + "rect"), e => (string?)e.Attribute("data-officeimo-connector-label-background") == "true");
         // SVG coordinates are rounded to three decimals, including the two independent box edges.
         Assert.InRange(double.Parse(background.Attribute("x")!.Value, CultureInfo.InvariantCulture) + double.Parse(background.Attribute("width")!.Value, CultureInfo.InvariantCulture) / 2, 95.999, 96.001);
@@ -170,8 +170,8 @@ public sealed class VisioGeometrySectionContractTests {
         control.Pages[0].Connectors[0].PlaceLabel(.5, width: .4, height: .2);
         control.Pages[0].Connectors[0].EndArrow = EndArrow.Triangle;
         double expectedY = control.Inspect().Pages[0].Connectors[0].LabelResolvedPinY!.Value;
-        VisioSvgSaveOptions svgOptions = new() { PixelsPerInch = 48, RenderStencilArtwork = false, ResolveConnectorLabelOverlaps = false };
-        VisioImageExportOptions pngOptions = new() { TargetDpi = 48, Supersampling = 1, RenderStencilArtwork = false, ResolveConnectorLabelOverlaps = false };
+        VisioImageExportOptions svgOptions = new() { Scale = 0.5D, ResolveConnectorLabelOverlaps = false, Content = VisioImageContent.All & ~VisioImageContent.StencilArtwork };
+        VisioImageExportOptions pngOptions = new() { Scale = 0.5D, Supersampling = 1, ResolveConnectorLabelOverlaps = false, Content = VisioImageContent.All & ~VisioImageContent.StencilArtwork };
         string[] expectedPaths = SvgPaths(control.Pages[0]);
         byte[] expectedPng = control.Pages[0].ToImage(pngOptions).Bytes;
         XDocument xml = XDocument.Parse(ConnectorXml("control"));
@@ -193,7 +193,7 @@ public sealed class VisioGeometrySectionContractTests {
             Assert.Equal(before, document.ToLegacyXmlResult().Value);
         }
 
-        string[] SvgPaths(VisioPage page) => XDocument.Parse(page.ToSvg(svgOptions)).Descendants(Svg + "path")
+        string[] SvgPaths(VisioPage page) => XDocument.Parse(page.ToSvgText(svgOptions)).Descendants(Svg + "path")
             .Select(path => path.Attribute("d")!.Value).ToArray();
     }
 
@@ -225,7 +225,7 @@ public sealed class VisioGeometrySectionContractTests {
 
     private static void AssertShapeRendering(VisioDocument document, VisioPage page, string flag) {
         byte[] before = document.ToLegacyXmlResult().Value;
-        XDocument svg = XDocument.Parse(page.ToSvg(new VisioSvgSaveOptions { PixelsPerInch = 48, RenderText = false, RenderStencilArtwork = false }));
+        XDocument svg = XDocument.Parse(page.ToSvgText(new VisioImageExportOptions { Scale = 0.5D, Content = VisioImageContent.All & ~(VisioImageContent.ShapeText | VisioImageContent.StencilArtwork) }));
         XElement[] paths = svg.Descendants(Svg + "path").ToArray();
         if (flag == "NoShow") Assert.Empty(paths);
         else {
@@ -240,14 +240,14 @@ public sealed class VisioGeometrySectionContractTests {
     }
 
     private static void AssertHiddenConnectorRendering(VisioPage page) {
-        XDocument svg = XDocument.Parse(page.ToSvg(new VisioSvgSaveOptions { PixelsPerInch = 48, RenderStencilArtwork = false, ResolveConnectorLabelOverlaps = false }));
+        XDocument svg = XDocument.Parse(page.ToSvgText(new VisioImageExportOptions { Scale = 0.5D, ResolveConnectorLabelOverlaps = false, Content = VisioImageContent.All & ~VisioImageContent.StencilArtwork }));
         Assert.All(svg.Descendants(Svg + "path"), path => Assert.Equal("none", (string?)path.Attribute("stroke")));
         Assert.Contains(svg.Descendants(Svg + "text"), text => text.Value == "X");
         Assert.Equal(0, CountPixels(page, labels: true).Blue);
     }
 
     private static (int Red, int Blue) CountPixels(VisioPage page, bool labels) {
-        byte[] png = page.ToImage(new VisioImageExportOptions { TargetDpi = 48, Supersampling = 1, RenderText = labels, RenderConnectorLabels = labels, RenderStencilArtwork = false, ResolveConnectorLabelOverlaps = false }).Bytes;
+        byte[] png = page.ToImage(new VisioImageExportOptions { Scale = 0.5D, Supersampling = 1, ResolveConnectorLabelOverlaps = false, Content = (labels ? VisioImageContent.ShapeText : VisioImageContent.None) | (labels ? VisioImageContent.ConnectorLabels : VisioImageContent.None) }).Bytes;
         Assert.True(OfficeRasterImageDecoder.TryDecode(png, out OfficeRasterImage? image));
         Assert.NotNull(image);
         Assert.Equal(192, image!.Width);

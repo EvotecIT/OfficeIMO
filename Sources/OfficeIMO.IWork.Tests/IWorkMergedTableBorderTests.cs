@@ -78,8 +78,10 @@ public sealed partial class IWorkBoundaryTests {
             result.Value.Save(saved); saved.Position = 0;
             using var reopened = PowerPointDocument.Load(saved); Assert.Empty(reopened.ValidateDocument());
             var pdf = reopened.ToPdf();
-            var rendered = pdf.Render.Pages("1", new PdfCore.PdfPageRenderOptions {
-                Format = global::OfficeIMO.Drawing.OfficeImageExportFormat.Svg, ContinueOnError = false
+            // Scale 0.75 keeps SVG coordinates in points, so they compare with the table geometry.
+            var rendered = pdf.Render.Pages(new PdfCore.PdfImageExportOptions {
+                Format = global::OfficeIMO.Drawing.OfficeImageExportFormat.Svg, Scale = 0.75D,
+                PageSelector = OfficeIMO.OfficePageSelector.Parse("1")
             }).Single();
             Assert.True(rendered.Succeeded);
             string svg = System.Text.Encoding.UTF8.GetString(rendered.Bytes!);

@@ -23,7 +23,7 @@ public sealed partial class HtmlRenderingTests {
         Assert.Contains(documentException.Diagnostics, diagnostic => diagnostic.Code == HtmlRenderDiagnosticCodes.TransformValueUnsupported);
 
         var strict = new HtmlRenderOptions {
-            FidelityPolicy = HtmlRenderFidelityPolicy.FailOnLoss
+            LossPolicy = OfficeLossPolicy.Fail
         };
         HtmlConversionException renderException = Assert.Throws<HtmlConversionException>(() =>
             HtmlRenderTestDriver.Render("<div style='transform:rotate(not-an-angle)'>Fallback</div>", strict));
@@ -33,7 +33,7 @@ public sealed partial class HtmlRenderingTests {
     [Fact]
     public async Task HtmlRenderAsync_StrictLossContractReturnsCleanOutputAndRejectsFallbacks() {
         var options = new HtmlRenderOptions {
-            FidelityPolicy = HtmlRenderFidelityPolicy.FailOnLoss
+            LossPolicy = OfficeLossPolicy.Fail
         };
 
         options.Fonts.Add("Arial", OfficeIMO.TestAssets.ManagedTextShapingTestAssets.CreateFontWithDistinctGlyphs(
@@ -44,20 +44,19 @@ public sealed partial class HtmlRenderingTests {
 
         await Assert.ThrowsAsync<HtmlConversionException>(() =>
             HtmlRenderTestDriver.RenderAsync("<div style='opacity:not-a-number'>Fallback</div>", options));
-        Assert.Equal(HtmlRenderFidelityPolicy.FailOnLoss, options.Clone().FidelityPolicy);
+        Assert.Equal(OfficeLossPolicy.Fail, options.Clone().LossPolicy);
     }
 
     [Fact]
     public void HtmlFitWithinBoundsHighRequestedScaleBeforeSurfaceValidation() {
         var imageOptions1 = new HtmlRenderOptions();
         imageOptions1.Scale = 100D;
-        imageOptions1.TargetDpi = null;
-        imageOptions1.MaximumOutputWidth = 360;
-        imageOptions1.MaximumOutputHeight = 360;
+        imageOptions1.MaxOutputWidth = 360;
+        imageOptions1.MaxOutputHeight = 360;
         imageOptions1.Format = OfficeImageExportFormat.Png;
         OfficeImageExportResult result = HtmlConversionDocument
             .Parse("<h1>Bounded</h1><p>High requested scale, small final surface.</p>")
-            .ToImage(OfficeImageExportFormat.Png, imageOptions1, pageIndex: imageOptions1.PageIndex);
+            .ToImage(imageOptions1);
 
         Assert.True(result.Width <= 360);
         Assert.True(result.Height <= 360);
@@ -73,8 +72,7 @@ public sealed partial class HtmlRenderingTests {
         };
 
         IReadOnlyList<OfficeImageExportResult> results = await document.ToImagesAsync(
-            OfficeImageExportFormat.Svg,
-            options);
+            options.WithFormat(OfficeImageExportFormat.Svg));
 
         Assert.True(results.Count >= 2);
         Assert.Equal(
@@ -517,7 +515,7 @@ public sealed partial class HtmlRenderingTests {
         cancellation.Cancel();
 
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
-            HtmlConversionDocument.Parse("<p>Image cancellation marker</p>").ToImagesAsync(OfficeImageExportFormat.Png, cancellationToken: cancellation.Token));
+            HtmlConversionDocument.Parse("<p>Image cancellation marker</p>").ToImagesAsync(new HtmlRenderOptions { Format = OfficeImageExportFormat.Png }, cancellationToken: cancellation.Token));
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
             OfficeIMO.Html.HtmlConversionDocument.Parse("<p>PDF cancellation marker</p>").ToPdfAsync(new HtmlPdfExportOptions(), cancellation.Token));
     }
@@ -816,7 +814,7 @@ public sealed partial class HtmlRenderingTests {
             "<p><span style='font-family:Aptos;font-size:18px;color:#336699;font-weight:700;font-style:italic;text-decoration-line:underline line-through;text-decoration-style:wavy;vertical-align:super'>Styled MHTML</span></p>");
 
         PdfCore.PdfDocument pdf = archive.ToPdf(null, out OfficeConversionReport pdfReport);
-        OfficeImageExportResult image = Assert.Single(PdfCore.PdfImageExportExtensions.ToImages(pdf, format));
+        OfficeImageExportResult image = Assert.Single(PdfCore.PdfImageExportExtensions.ToImages(pdf, new PdfCore.PdfImageExportOptions { Format = format }));
 
         Assert.Contains("Styled MHTML", PdfCore.PdfReadDocument.Open(pdf.ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true })).ExtractText(), StringComparison.Ordinal);
         Assert.Equal(format, image.Format);
@@ -1044,7 +1042,7 @@ public sealed partial class HtmlRenderingTests {
         };
 
         HtmlRenderDocument rendered = HtmlRenderTestDriver.Render(HtmlConversionDocument.Parse(html), options);
-        IReadOnlyList<OfficeImageExportResult> images = HtmlConversionDocument.Parse(html).ToImages(OfficeImageExportFormat.Svg, options);
+        IReadOnlyList<OfficeImageExportResult> images = HtmlConversionDocument.Parse(html).ToImages(options.WithFormat(OfficeImageExportFormat.Svg));
 
         Assert.Equal(2, rendered.Pages.Count);
         Assert.Equal(2, images.Count);
@@ -1186,7 +1184,7 @@ public sealed partial class HtmlRenderingTests {
         Assert.All(rendered.Pages, page =>
             Assert.Contains(page.Visuals.OfType<HtmlRenderText>(), text => text.Text == "HeaderMarker"));
         Assert.DoesNotContain(rendered.Diagnostics, diagnostic => diagnostic.Code == HtmlRenderDiagnosticCodes.TableHeaderRepeatSuppressed);
-        IReadOnlyList<OfficeImageExportResult> images = HtmlConversionDocument.Parse(html).ToImages(OfficeImageExportFormat.Png, renderOptions);
+        IReadOnlyList<OfficeImageExportResult> images = HtmlConversionDocument.Parse(html).ToImages(renderOptions.WithFormat(OfficeImageExportFormat.Png));
         Assert.Equal(rendered.Pages.Count, images.Count);
         Assert.All(images, image => Assert.Equal(new byte[] { 137, 80, 78, 71, 13, 10, 26, 10 }, image.Bytes.Take(8)));
 
@@ -1225,7 +1223,7 @@ public sealed partial class HtmlRenderingTests {
         Assert.DoesNotContain(rendered.Diagnostics, diagnostic => diagnostic.Code == HtmlRenderDiagnosticCodes.TableHeaderRepeatSuppressed);
         Assert.DoesNotContain(rendered.Diagnostics, diagnostic => diagnostic.Code == HtmlRenderDiagnosticCodes.TableFooterRepeatSuppressed);
         Assert.DoesNotContain(rendered.Diagnostics, diagnostic => diagnostic.Code == HtmlRenderDiagnosticCodes.VisualFragmentUnsupported);
-        IReadOnlyList<OfficeImageExportResult> images = HtmlConversionDocument.Parse(html).ToImages(OfficeImageExportFormat.Png, renderOptions);
+        IReadOnlyList<OfficeImageExportResult> images = HtmlConversionDocument.Parse(html).ToImages(renderOptions.WithFormat(OfficeImageExportFormat.Png));
         Assert.Equal(rendered.Pages.Count, images.Count);
 
         HtmlPdfExportOptions pdfOptions = new HtmlPdfExportOptions();
@@ -1314,7 +1312,7 @@ public sealed partial class HtmlRenderingTests {
         Assert.Contains(rendered.Pages[2].Visuals.OfType<HtmlRenderText>(), text => text.Text == "R3");
         Assert.DoesNotContain(rendered.Diagnostics, diagnostic => diagnostic.Code == HtmlRenderDiagnosticCodes.PageSelectorPending);
 
-        IReadOnlyList<OfficeImageExportResult> svgPages = HtmlConversionDocument.Parse(html).ToImages(OfficeImageExportFormat.Svg, options);
+        IReadOnlyList<OfficeImageExportResult> svgPages = HtmlConversionDocument.Parse(html).ToImages(options.WithFormat(OfficeImageExportFormat.Svg));
         Assert.Contains("FirstPage", SvgPaintedText.Read(Encoding.UTF8.GetString(svgPages[0].Bytes)), StringComparison.Ordinal);
         Assert.Contains("L2", SvgPaintedText.Read(Encoding.UTF8.GetString(svgPages[1].Bytes)), StringComparison.Ordinal);
         Assert.Contains("R3", Encoding.UTF8.GetString(svgPages[2].Bytes), StringComparison.Ordinal);
@@ -1745,7 +1743,7 @@ public sealed partial class HtmlRenderingTests {
         foreach (string marker in markers) Assert.Contains(marker, visualText);
         Assert.DoesNotContain(rendered.Diagnostics, diagnostic => diagnostic.Code == HtmlRenderDiagnosticCodes.PageMarginPositionUnsupported);
 
-        string svg = Encoding.UTF8.GetString(Assert.Single(HtmlConversionDocument.Parse(html).ToImages(OfficeImageExportFormat.Svg, options)).Bytes);
+        string svg = Encoding.UTF8.GetString(Assert.Single(HtmlConversionDocument.Parse(html).ToImages(options.WithFormat(OfficeImageExportFormat.Svg))).Bytes);
         foreach (string marker in markers) Assert.Contains(marker, SvgPaintedText.Read(svg), StringComparison.Ordinal);
 
         HtmlPdfExportOptions pdfOptions = new HtmlPdfExportOptions();
@@ -1776,7 +1774,7 @@ public sealed partial class HtmlRenderingTests {
             """;
         var options = new HtmlRenderOptions {
             Mode = HtmlRenderMode.Paged,
-            FidelityPolicy = HtmlRenderFidelityPolicy.AllowDiagnosedLoss
+            LossPolicy = OfficeLossPolicy.Report
         };
 
         HtmlRenderDocument rendered = HtmlRenderTestDriver.Render(html, options);
@@ -1866,7 +1864,7 @@ public sealed partial class HtmlRenderingTests {
             """;
         var options = new HtmlRenderOptions {
             Mode = HtmlRenderMode.Paged,
-            FidelityPolicy = HtmlRenderFidelityPolicy.AllowDiagnosedLoss
+            LossPolicy = OfficeLossPolicy.Report
         };
 
         HtmlRenderDocument rendered = HtmlRenderTestDriver.Render(html, options);
@@ -1914,7 +1912,7 @@ public sealed partial class HtmlRenderingTests {
 
         var options = new HtmlRenderOptions {
             Mode = HtmlRenderMode.Paged,
-            FidelityPolicy = HtmlRenderFidelityPolicy.AllowDiagnosedLoss
+            LossPolicy = OfficeLossPolicy.Report
         };
         HtmlRenderDocument rendered = HtmlRenderTestDriver.Render(html, options);
         string marginText = string.Concat(
@@ -1951,7 +1949,7 @@ public sealed partial class HtmlRenderingTests {
             """;
         var options = new HtmlRenderOptions {
             Mode = HtmlRenderMode.Paged,
-            FidelityPolicy = HtmlRenderFidelityPolicy.AllowDiagnosedLoss
+            LossPolicy = OfficeLossPolicy.Report
         };
 
         HtmlRenderDocument rendered = HtmlRenderTestDriver.Render(html, options);
@@ -1990,7 +1988,7 @@ public sealed partial class HtmlRenderingTests {
 
         HtmlRenderDocument rendered = HtmlRenderTestDriver.Render(html, new HtmlRenderOptions {
             Mode = HtmlRenderMode.Paged,
-            FidelityPolicy = HtmlRenderFidelityPolicy.AllowDiagnosedLoss
+            LossPolicy = OfficeLossPolicy.Report
         });
         IReadOnlyList<HtmlRenderSemanticGroup> marginGroups = Assert.Single(rendered.Pages).Scene
             .OfType<HtmlRenderSemanticGroup>()
@@ -2031,7 +2029,7 @@ public sealed partial class HtmlRenderingTests {
 
         HtmlRenderDocument rendered = HtmlRenderTestDriver.Render(html, new HtmlRenderOptions {
             Mode = HtmlRenderMode.Paged,
-            FidelityPolicy = HtmlRenderFidelityPolicy.AllowDiagnosedLoss
+            LossPolicy = OfficeLossPolicy.Report
         });
         IReadOnlyList<string> pageHeaders = rendered.Pages
             .Select(page => string.Concat(page.Scene
@@ -2065,7 +2063,7 @@ public sealed partial class HtmlRenderingTests {
 
         HtmlConversionException exception = Assert.Throws<HtmlConversionException>(() => HtmlRenderTestDriver.Render(html, new HtmlRenderOptions {
             Mode = HtmlRenderMode.Paged,
-            FidelityPolicy = HtmlRenderFidelityPolicy.FailOnLoss
+            LossPolicy = OfficeLossPolicy.Fail
         }));
         Assert.Contains(exception.Diagnostics, item => item.Code == HtmlRenderDiagnosticCodes.GeneratedContentUnsupported);
     }
@@ -2123,8 +2121,8 @@ public sealed partial class HtmlRenderingTests {
             Margins = HtmlRenderMargins.All(10D)
         };
 
-        OfficeImageExportResult png = HtmlConversionDocument.Parse(html).ToImage(OfficeImageExportFormat.Png, options);
-        OfficeImageExportResult svg = HtmlConversionDocument.Parse(html).ToImage(OfficeImageExportFormat.Svg, options);
+        OfficeImageExportResult png = HtmlConversionDocument.Parse(html).ToImage(options.WithFormat(OfficeImageExportFormat.Png));
+        OfficeImageExportResult svg = HtmlConversionDocument.Parse(html).ToImage(options.WithFormat(OfficeImageExportFormat.Svg));
 
         Assert.True(png.Bytes.Length > 8);
         Assert.Equal(new byte[] { 137, 80, 78, 71, 13, 10, 26, 10 }, png.Bytes.Take(8));
@@ -2194,12 +2192,12 @@ public sealed partial class HtmlRenderingTests {
             PageSize = new OfficePageSize(global::OfficeIMO.OfficeLength.Inches(4D), global::OfficeIMO.OfficeLength.Inches(3D)),
             Margins = HtmlRenderMargins.All(12D),
             DefaultFontFamily = fontFamily,
-            TargetDpi = targetDpi,
-            MaximumRasterPixels = 20_000_000L
+            Scale = targetDpi / HtmlRenderOptions.CssPixelsPerInch,
+            MaxRasterPixels = 20_000_000L
         };
 
-        OfficeImageExportResult first = HtmlConversionDocument.Parse(html).ToImage(OfficeImageExportFormat.Png, options);
-        OfficeImageExportResult second = HtmlConversionDocument.Parse(html).ToImage(OfficeImageExportFormat.Png, options);
+        OfficeImageExportResult first = HtmlConversionDocument.Parse(html).ToImage(options.WithFormat(OfficeImageExportFormat.Png));
+        OfficeImageExportResult second = HtmlConversionDocument.Parse(html).ToImage(options.WithFormat(OfficeImageExportFormat.Png));
 
         Assert.Equal(first.Bytes, second.Bytes);
         Assert.Equal(first.Width, second.Width);
@@ -2308,7 +2306,7 @@ public sealed partial class HtmlRenderingTests {
             + "<aside style='-officeimo-pdf-tag-type:artifact'>Decorative note</aside>"
             + "</main>";
         var options = new HtmlPdfExportOptions {
-            FidelityPolicy = HtmlRenderFidelityPolicy.FailOnLoss,
+            LossPolicy = OfficeLossPolicy.Fail,
             PdfOptions = new PdfCore.PdfCreateOptions {
                 CompressContentStreams = false,
                 OutlineExpansionLevel = 64,
@@ -2382,7 +2380,7 @@ public sealed partial class HtmlRenderingTests {
             + "<table style='-officeimo-pdf-tag-type:artifact'><tr><td>Decorative table<input name='artifact-field' value='Must not be interactive'></td></tr></table>"
             + "</main>";
         var options = new HtmlPdfExportOptions {
-            FidelityPolicy = HtmlRenderFidelityPolicy.FailOnLoss,
+            LossPolicy = OfficeLossPolicy.Fail,
             ResourcePolicy = PdfCore.PdfResourcePolicy.CreatePortableDeterministic(),
             ResourceUrlPolicy = HtmlUrlPolicy.CreateOfficeIMOProfile(),
             PdfOptions = new PdfCore.PdfCreateOptions {
@@ -2417,7 +2415,7 @@ public sealed partial class HtmlRenderingTests {
     public void HtmlPdf_InlineArtifactCannotCreateABookmark() {
         const string html = "<p>Before <span style='bookmark-level:1;bookmark-label:\"Decorative\";-officeimo-pdf-tag-type:artifact'>Hidden outline</span> after</p>";
         var options = new HtmlPdfExportOptions {
-            FidelityPolicy = HtmlRenderFidelityPolicy.FailOnLoss,
+            LossPolicy = OfficeLossPolicy.Fail,
             PdfOptions = new PdfCore.PdfCreateOptions { TaggedStructureMode = PdfCore.PdfTaggedStructureMode.CatalogMarkers }
         };
 
@@ -2439,7 +2437,7 @@ public sealed partial class HtmlRenderingTests {
             + "<p style='margin:0;width:1px'><span id='narrow-before'>X</span></p>"
             + "<p style='margin:0;width:1px'><span id='narrow-bookmark' style='bookmark-level:1'>X</span></p>"
             + "<p style='margin:0;width:1px'><span id='narrow-after'>X</span></p>";
-        var options = new HtmlPdfExportOptions { FidelityPolicy = HtmlRenderFidelityPolicy.FailOnLoss };
+        var options = new HtmlPdfExportOptions { LossPolicy = OfficeLossPolicy.Fail };
 
         HtmlRenderDocument rendered = HtmlRenderTestDriver.Render(html, options);
         HtmlRenderText[] textVisuals = EnumerateRenderVisuals(rendered.Pages[0].Scene)
@@ -2471,7 +2469,7 @@ public sealed partial class HtmlRenderingTests {
             + "<h2 style='bookmark-label:\"Heading label\";bookmark-state:closed'>Heading text</h2>"
             + "<div style='bookmark-level:2;bookmark-label:\"Explicit entry\"'>Explicit text</div>"
             + "</main>";
-        var options = new HtmlPdfExportOptions { FidelityPolicy = HtmlRenderFidelityPolicy.FailOnLoss };
+        var options = new HtmlPdfExportOptions { LossPolicy = OfficeLossPolicy.Fail };
 
         HtmlRenderDocument rendered = HtmlRenderTestDriver.Render(html, options);
         byte[] pdf = (HtmlConversionDocument.Parse(html).ToPdf(options)).ToBytes();
@@ -2488,7 +2486,7 @@ public sealed partial class HtmlRenderingTests {
     public void HtmlPdf_BookmarkTitlesKeepLogicalSourceOrderAfterVisualRepositioning() {
         const string html = "<h1><span style='position:relative;left:100px'>A</span><span>B</span></h1>";
         var options = new HtmlPdfExportOptions {
-            FidelityPolicy = HtmlRenderFidelityPolicy.FailOnLoss,
+            LossPolicy = OfficeLossPolicy.Fail,
             PdfOptions = new PdfCore.PdfCreateOptions { OutlineExpansionLevel = 64 }
         };
 
@@ -2527,7 +2525,7 @@ public sealed partial class HtmlRenderingTests {
             + "<div id='artifact-contents' style='display:contents;-officeimo-pdf-tag-type:artifact'><p>Decorative first <a href='https://evotec.xyz/decorative'>link</a></p><p>Decorative second <input name='decorative-field' value='hidden'></p></div>"
             + "</main>";
         var options = new HtmlPdfExportOptions {
-            FidelityPolicy = HtmlRenderFidelityPolicy.FailOnLoss,
+            LossPolicy = OfficeLossPolicy.Fail,
             PdfOptions = new PdfCore.PdfCreateOptions {
                 CompressContentStreams = false,
                 TaggedStructureMode = PdfCore.PdfTaggedStructureMode.CatalogMarkers
@@ -2557,7 +2555,7 @@ public sealed partial class HtmlRenderingTests {
             + "<div style='display:grid'><div id='grid-bookmark' style='display:contents;bookmark-level:1;bookmark-label:\"Grid entry\"'><span>Grid body</span></div><div id='grid-artifact' style='display:contents;-officeimo-pdf-tag-type:artifact'><a href='https://evotec.xyz/grid'>Grid link</a><input name='grid-field' value='hidden'></div></div>"
             + "</main>";
         var options = new HtmlPdfExportOptions {
-            FidelityPolicy = HtmlRenderFidelityPolicy.FailOnLoss,
+            LossPolicy = OfficeLossPolicy.Fail,
             PdfOptions = new PdfCore.PdfCreateOptions { TaggedStructureMode = PdfCore.PdfTaggedStructureMode.CatalogMarkers }
         };
 
@@ -2584,7 +2582,7 @@ public sealed partial class HtmlRenderingTests {
             + "<div style='display:grid;position:relative;height:20px'><div id='grid-only' style='display:contents;bookmark-level:1;-officeimo-pdf-tag-type:H2'><span style='position:absolute;left:0;top:0'>Grid only</span></div></div>"
             + "</main>";
         var options = new HtmlPdfExportOptions {
-            FidelityPolicy = HtmlRenderFidelityPolicy.FailOnLoss,
+            LossPolicy = OfficeLossPolicy.Fail,
             PdfOptions = new PdfCore.PdfCreateOptions { TaggedStructureMode = PdfCore.PdfTaggedStructureMode.CatalogMarkers }
         };
 
@@ -2602,7 +2600,7 @@ public sealed partial class HtmlRenderingTests {
     [Fact]
     public void HtmlPdf_BookmarkFallbackLabelsUseCssNormalWhitespace() {
         const string html = "<h1>Alpha   <span>Beta</span>\n    Gamma</h1>";
-        var options = new HtmlPdfExportOptions { FidelityPolicy = HtmlRenderFidelityPolicy.FailOnLoss };
+        var options = new HtmlPdfExportOptions { LossPolicy = OfficeLossPolicy.Fail };
 
         HtmlRenderDocument rendered = HtmlRenderTestDriver.Render(html, options);
         byte[] pdf = (HtmlConversionDocument.Parse(html).ToPdf(options)).ToBytes();
@@ -2622,7 +2620,7 @@ public sealed partial class HtmlRenderingTests {
             + "<table style='bookmark-level:1'><tr><td>Table<span style='display:none'>Private</span><span style='-officeimo-pdf-tag-type:none'>Decorative</span> entry</td></tr></table>"
             + "<input style='bookmark-level:1' aria-label='Field entry' value='Value'>"
             + "</main>";
-        var options = new HtmlPdfExportOptions { FidelityPolicy = HtmlRenderFidelityPolicy.FailOnLoss };
+        var options = new HtmlPdfExportOptions { LossPolicy = OfficeLossPolicy.Fail };
 
         HtmlRenderDocument rendered = HtmlRenderTestDriver.Render(html, options);
         byte[] pdf = (HtmlConversionDocument.Parse(html).ToPdf(options)).ToBytes();
@@ -2641,7 +2639,7 @@ public sealed partial class HtmlRenderingTests {
         const string html = "<style>.generated::before{content:'Generated '}</style>"
             + "<h1 class='generated' style='text-transform:uppercase'>Source title</h1>"
             + "<p>Before <span class='generated' style='bookmark-level:1;text-transform:uppercase'>Inline source</span> after</p>";
-        var options = new HtmlPdfExportOptions { FidelityPolicy = HtmlRenderFidelityPolicy.FailOnLoss };
+        var options = new HtmlPdfExportOptions { LossPolicy = OfficeLossPolicy.Fail };
 
         HtmlRenderDocument rendered = HtmlRenderTestDriver.Render(html, options);
         byte[] pdf = (HtmlConversionDocument.Parse(html).ToPdf(options)).ToBytes();
@@ -2660,7 +2658,7 @@ public sealed partial class HtmlRenderingTests {
             Mode = HtmlRenderMode.Paged,
             HonorCssPageRules = false,
             Margins = HtmlRenderMargins.All(0D),
-            FidelityPolicy = HtmlRenderFidelityPolicy.FailOnLoss
+            LossPolicy = OfficeLossPolicy.Fail
         };
 
         HtmlRenderDocument rendered = HtmlRenderTestDriver.Render(html, options);
@@ -2679,7 +2677,7 @@ public sealed partial class HtmlRenderingTests {
             + "<h1>Start<span style='position:absolute;left:120px'>Middle</span>End</h1>"
             + "</main>";
         var options = new HtmlPdfExportOptions {
-            FidelityPolicy = HtmlRenderFidelityPolicy.FailOnLoss,
+            LossPolicy = OfficeLossPolicy.Fail,
             PdfOptions = new PdfCore.PdfCreateOptions { TaggedStructureMode = PdfCore.PdfTaggedStructureMode.CatalogMarkers }
         };
 
@@ -2705,7 +2703,7 @@ public sealed partial class HtmlRenderingTests {
             + "<a style='display:block;position:fixed;left:0;top:0' href='https://evotec.xyz/hidden'>Hidden artifact link</a>"
             + "</div></div></main>";
         var options = new HtmlPdfExportOptions {
-            FidelityPolicy = HtmlRenderFidelityPolicy.FailOnLoss,
+            LossPolicy = OfficeLossPolicy.Fail,
             PdfOptions = new PdfCore.PdfCreateOptions { TaggedStructureMode = PdfCore.PdfTaggedStructureMode.CatalogMarkers }
         };
 
@@ -2733,7 +2731,7 @@ public sealed partial class HtmlRenderingTests {
             + "<a style='display:block;position:" + position + ";left:0;top:0' href='https://evotec.xyz/hidden'>Hidden nested artifact link</a>"
             + "</div></div></div></main>";
         var options = new HtmlPdfExportOptions {
-            FidelityPolicy = HtmlRenderFidelityPolicy.FailOnLoss,
+            LossPolicy = OfficeLossPolicy.Fail,
             PdfOptions = new PdfCore.PdfCreateOptions { TaggedStructureMode = PdfCore.PdfTaggedStructureMode.CatalogMarkers }
         };
 
@@ -2759,7 +2757,7 @@ public sealed partial class HtmlRenderingTests {
             PageSize = new OfficePageSize(global::OfficeIMO.OfficeLength.Inches(2D), global::OfficeIMO.OfficeLength.Inches(1.25D)),
             HonorCssPageRules = false,
             Margins = HtmlRenderMargins.All(0D),
-            FidelityPolicy = HtmlRenderFidelityPolicy.FailOnLoss,
+            LossPolicy = OfficeLossPolicy.Fail,
             PdfOptions = new PdfCore.PdfCreateOptions { TaggedStructureMode = PdfCore.PdfTaggedStructureMode.CatalogMarkers }
         };
 
@@ -2782,7 +2780,7 @@ public sealed partial class HtmlRenderingTests {
     public void HtmlPdf_DisplayContentsReusesOneListStructureAcrossSiblingFragments() {
         const string html = "<main><ol style='display:contents'><li>First item body</li><li>Second item body</li></ol><ol><li style='display:contents'><p>Flattened item body</p><p>Continuation body</p></li></ol></main>";
         var options = new HtmlPdfExportOptions {
-            FidelityPolicy = HtmlRenderFidelityPolicy.FailOnLoss,
+            LossPolicy = OfficeLossPolicy.Fail,
             PdfOptions = new PdfCore.PdfCreateOptions { TaggedStructureMode = PdfCore.PdfTaggedStructureMode.CatalogMarkers }
         };
 
@@ -2805,7 +2803,7 @@ public sealed partial class HtmlRenderingTests {
         Assert.DoesNotContain(permissive.Headings, heading => heading.Text.Contains("Not a heading", StringComparison.Ordinal));
 
         HtmlConversionException exception = Assert.Throws<HtmlConversionException>(() => HtmlRenderTestDriver.Render(html, new HtmlRenderOptions {
-            FidelityPolicy = HtmlRenderFidelityPolicy.FailOnLoss
+            LossPolicy = OfficeLossPolicy.Fail
         }));
         Assert.Contains(exception.Diagnostics, diagnostic => diagnostic.Code == HtmlRenderDiagnosticCodes.PdfSemanticTagUnsupported);
         Assert.Contains(exception.Diagnostics, diagnostic => diagnostic.Code == HtmlRenderDiagnosticCodes.BookmarkValueUnsupported);
@@ -2815,7 +2813,7 @@ public sealed partial class HtmlRenderingTests {
     public void HtmlPdf_PagedGeneratedMarginTextIsDecorativeArtifact() {
         const string html = "<style>@page{size:320px 180px;margin:32px;@top-left{content:\"Page \" counter(page)}}</style><p>Body</p>";
         var options = new HtmlPdfExportOptions {
-            FidelityPolicy = HtmlRenderFidelityPolicy.FailOnLoss,
+            LossPolicy = OfficeLossPolicy.Fail,
             PdfOptions = new PdfCore.PdfCreateOptions { CompressContentStreams = false }
         };
 

@@ -22,14 +22,14 @@ namespace OfficeIMO.Tests {
             second.SpaceBefore(global::OfficeIMO.OfficeLength.Points(6));
 
             PowerPointSlideVisualInfo snapshot = slide.CreateVisualSnapshot();
-            OfficeImageExportResult png = slide.ToImage(OfficeImageExportFormat.Png);
-            OfficeImageExportResult svg = slide.ToImage(OfficeImageExportFormat.Svg);
+            OfficeImageExportResult png = slide.ToImage();
+            OfficeImageExportResult svg = slide.ToImage(new PowerPointImageExportOptions { Format = OfficeImageExportFormat.Svg });
 
             AssertNoUnexpectedDiagnostics(snapshot.Diagnostics);
             AssertNoUnexpectedDiagnostics(png.Diagnostics);
             AssertNoUnexpectedDiagnostics(svg.Diagnostics);
             Assert.True(OfficePngReader.TryDecode(png.Bytes, out OfficeRasterImage? image));
-            Assert.Equal(220, image!.Width);
+            Assert.Equal(294, image!.Width);
 
             PowerPointTextSpanInfo firstText = SingleText(snapshot, "PowerPoint spaced first");
             PowerPointTextSpanInfo secondText = SingleText(snapshot, "PowerPoint spaced second");
@@ -55,14 +55,14 @@ namespace OfficeIMO.Tests {
             textBox.AddParagraph("PowerPoint next line");
 
             PowerPointSlideVisualInfo snapshot = slide.CreateVisualSnapshot();
-            OfficeImageExportResult png = slide.ToImage(OfficeImageExportFormat.Png);
-            OfficeImageExportResult svg = slide.ToImage(OfficeImageExportFormat.Svg);
+            OfficeImageExportResult png = slide.ToImage();
+            OfficeImageExportResult svg = slide.ToImage(new PowerPointImageExportOptions { Format = OfficeImageExportFormat.Svg });
 
             AssertNoUnexpectedDiagnostics(snapshot.Diagnostics);
             AssertNoUnexpectedDiagnostics(png.Diagnostics);
             AssertNoUnexpectedDiagnostics(svg.Diagnostics);
             Assert.True(OfficePngReader.TryDecode(png.Bytes, out OfficeRasterImage? image));
-            Assert.Equal(120, image!.Height);
+            Assert.Equal(160, image!.Height);
 
             PowerPointTextSpanInfo firstText = SingleText(snapshot, "PowerPoint line spacing");
             PowerPointTextSpanInfo secondText = SingleText(snapshot, "PowerPoint next line");

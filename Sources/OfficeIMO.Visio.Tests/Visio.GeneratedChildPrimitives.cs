@@ -113,14 +113,15 @@ public sealed class VisioGeneratedChildPrimitivesTests {
         Assert.Equal(OfficeColor.White, image.GetPixel(650, 160));
     }
 
-    private static XElement ShapeGroup(VisioPage page, string id) => XDocument.Parse(page.ToSvg(new VisioSvgSaveOptions {
-        PixelsPerInch = 100, BackgroundColor = null, RenderText = false, RenderStencilArtwork = false
+    private static XElement ShapeGroup(VisioPage page, string id) => XDocument.Parse(page.ToSvgText(new VisioImageExportOptions {
+        Scale = 100D / 96D, BackgroundColor = OfficeColor.Transparent,
+        Content = VisioImageContent.All & ~(VisioImageContent.ShapeText | VisioImageContent.StencilArtwork)
     })).Descendants(Svg + "g").Single(g => (string?)g.Attribute("data-visio-shape-id") == id);
 
     private static OfficeRasterImage Raster(VisioPage page) {
         Assert.True(OfficeRasterImageDecoder.TryDecode(page.ToImage(new VisioImageExportOptions {
-            TargetDpi = 100, BackgroundColor = OfficeColor.White, Supersampling = 1,
-            RenderText = false, RenderStencilArtwork = false
+            Scale = 100D / 96D, BackgroundColor = OfficeColor.White, Supersampling = 1,
+            Content = VisioImageContent.All & ~(VisioImageContent.ShapeText | VisioImageContent.StencilArtwork)
         }).Bytes, out OfficeRasterImage? image));
         return image!;
     }

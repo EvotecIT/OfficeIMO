@@ -40,7 +40,7 @@ internal sealed class OfficeImageExportExecutionScope : IDisposable {
         Func<CancellationToken, TResult> operation) {
         ArgumentNullException.ThrowIfNull(options);
         ArgumentNullException.ThrowIfNull(operation);
-        options.ValidateImageExportOptions();
+        options.Validate();
         using var execution = Start(options.RenderTimeout, callerCancellationToken);
         try {
             TResult result = operation(execution.Token);

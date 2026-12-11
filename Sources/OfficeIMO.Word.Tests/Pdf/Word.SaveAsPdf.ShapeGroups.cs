@@ -552,7 +552,7 @@ public sealed class PdfShapeGroupTests {
     }
 
     private static OfficeRasterImage Render(PdfCore.PdfDocument pdf, int page) {
-        byte[] bytes = pdf.Render.Pages(PdfCore.PdfPageSelection.From(page), new PdfCore.PdfPageRenderOptions { Dpi = 72 })[0].Bytes!;
+        byte[] bytes = pdf.Render.Pages(new PdfCore.PdfImageExportOptions { Scale = 72 / 96D, PageSelector = PdfCore.PdfPageSelection.From(page).ToPageSelector() })[0].Bytes!;
         Assert.True(OfficePngReader.TryDecode(bytes, out var bitmap));
         return bitmap!;
     }
@@ -569,7 +569,7 @@ public sealed class PdfShapeGroupTests {
         if (Environment.GetEnvironmentVariable("OFFICEIMO_PDF_VISUAL_OUTPUT") is not { Length: > 0 } output) return;
         Directory.CreateDirectory(output);
         pdf.Save(Path.Combine(output, name + ".pdf"));
-        foreach (var page in pdf.Render.Pages(options: new PdfCore.PdfPageRenderOptions { Dpi = 96 }))
+        foreach (var page in pdf.Render.Pages(new PdfCore.PdfImageExportOptions { Scale = 96 / 96D }))
             File.WriteAllBytes(Path.Combine(output, name + "-" + page.PageNumber + ".png"), page.Bytes!);
     }
 }

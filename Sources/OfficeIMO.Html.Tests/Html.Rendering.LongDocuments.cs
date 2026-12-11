@@ -91,7 +91,7 @@ public sealed partial class HtmlRenderingTests {
             Mode = HtmlRenderMode.Paged,
             PageSize = OfficePageSizes.Letter,
             Margins = HtmlRenderMargins.All(48D),
-            MaxPageCount = pageCount
+            MaxPages = pageCount
         };
 
         HtmlRenderDocument rendered = HtmlRenderTestDriver.Render(html.ToString(), options);

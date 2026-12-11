@@ -8180,6 +8180,12 @@
               "pipeline": "none"
             },
             {
+              "name": "ChartFidelity",
+              "type": "OfficeChartFidelity",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
               "name": "MaximumOutputHeight",
               "type": "int",
               "mandatory": false,
@@ -8235,8 +8241,8 @@
               "pipeline": "none"
             },
             {
-              "name": "ChartFidelity",
-              "type": "OfficeChartFidelity",
+              "name": "LossPolicy",
+              "type": "OfficeLossPolicy",
               "mandatory": false,
               "pipeline": "none"
             }

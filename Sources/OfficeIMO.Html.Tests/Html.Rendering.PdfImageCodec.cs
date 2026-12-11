@@ -39,7 +39,7 @@ public sealed partial class HtmlRenderingTests {
         var codec = new PdfRasterCodec(OfficeColor.Red);
         var document = HtmlConversionDocument.Parse("<img src='data:image/webp;base64," + CodecAnimatedImage + "'>");
         var result = document.ToPdf(HtmlRenderRequest.Create(HtmlRenderIntentProfile.PrintPaged,
-            HtmlRenderEncoder.Pdf, new HtmlPdfExportOptions { ImageCodec = codec, MaximumRasterPixels = 255 }));
+            HtmlRenderEncoder.Pdf, new HtmlPdfExportOptions { ImageCodec = codec, MaxRasterPixels = 255 }));
         Assert.Equal(0, codec.Calls);
         Assert.Empty(PdfCore.PdfImageExtractor.ExtractImages(result.ToBytes()));
         Assert.Contains(result.Output.Warnings, x => x.Code == HtmlPdfDiagnosticCodes.ImagePayloadOmitted);

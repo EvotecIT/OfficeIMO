@@ -149,7 +149,7 @@ public sealed partial class PageImageExportViewModel : ObservableObject, IDispos
                 OutputDirectory = destination,
                 Pages = string.IsNullOrWhiteSpace(Pages) ? null : Pages,
                 Format = SelectedFormat.Value,
-                TargetDpi = TargetDpi,
+                Scale = TargetDpi / 96D,
                 MaximumDimension = MaximumDimension > 0 ? MaximumDimension : null,
                 PublicationGuard = _publicationGuard,
                 FileConflict = OfficeFileConflictPolicy.Rename

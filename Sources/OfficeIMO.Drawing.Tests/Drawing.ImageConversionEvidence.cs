@@ -49,7 +49,7 @@ public partial class DrawingTests {
     [Fact]
     public void ImageConversionFailOnLoss_RejectsBeforeWritingCallerStream() {
         var result = CreateImageConversionEvidence(OfficeImageExportDiagnosticSeverity.Info, OfficeConversionLossKind.Omission);
-        var options = new OfficeImageExportOptions { FailOnLoss = true };
+        var options = new OfficeImageExportOptions { LossPolicy = OfficeLossPolicy.Fail };
         var operation = new OfficeImageExportOperation<OfficeImageExportOptions>(options, OfficeImageExportFormat.Png,
             OfficeFileConflictPolicy.Fail, (_, _) => result);
         using var destination = new MemoryStream();

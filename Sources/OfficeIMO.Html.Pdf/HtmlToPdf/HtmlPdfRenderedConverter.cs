@@ -325,7 +325,7 @@ internal static partial class HtmlPdfRenderedConverter {
             options.TextShapingProvider,
             options.TextShapingLanguage,
             cancellationToken);
-        webFonts.FidelityPolicy = options.FidelityPolicy;
+        webFonts.LossPolicy = options.LossPolicy;
         webFonts.AllowInstalledFontFaces = options.ResourcePolicy.AllowSystemFontEmbedding
             && options.ResourcePolicy.AllowDocumentFontEmbedding;
         var activeWebFontFamilies = new HashSet<string>(
@@ -434,20 +434,20 @@ internal static partial class HtmlPdfRenderedConverter {
                     detail: diagnostic.Location))));
         }
 
-        if (options.FidelityPolicy == HtmlRenderFidelityPolicy.FailOnLoss
+        if (options.LossPolicy == OfficeLossPolicy.Fail
             && diagnostics.Any(static diagnostic =>
                 diagnostic.LossKind != OfficeConversionLossKind.None
                 || diagnostic.Severity == HtmlDiagnosticSeverity.Warning
                 || diagnostic.Severity == HtmlDiagnosticSeverity.Error)) {
             throw new HtmlConversionException(diagnostics);
         }
-        if (options.FidelityPolicy == HtmlRenderFidelityPolicy.FailOnLoss && sectionOrder == null) {
+        if (options.LossPolicy == OfficeLossPolicy.Fail && sectionOrder == null) {
             // Font providers can decline only when the PDF writer paints a run.
             // Qualify that stage before returning a strict model or image scene,
             // as well as before exposing bytes through the direct PDF routes.
             _ = pdf.SerializeBytes(cancellationToken);
         }
-        if (options.FidelityPolicy == HtmlRenderFidelityPolicy.FailOnLoss && conversionReport.HasLoss) {
+        if (options.LossPolicy == OfficeLossPolicy.Fail && conversionReport.HasLoss) {
             throw new HtmlConversionException(diagnostics.Concat(conversionReport.Warnings
                 .Where(static warning => warning.LossKind != OfficeConversionLossKind.None)
                 .Select(static warning => new HtmlDiagnostic(

@@ -20,12 +20,26 @@ public sealed class PageRenderTests {
         Assert.Equal((expected.Width, expected.Height), (result.Image.Width, result.Image.Height));
         Assert.Equal(expected.GetPixels(), result.Image.GetPixels());
         Assert.Equal(page.Dpi, result.Dpi);
-        OfficeImageExportResult encoded = page.ToImage(new OfficeImageExportOptions { Format = OfficeImageExportFormat.Png });
+        OfficeImageExportResult encoded = page.ToImage(new DjVuImageExportOptions { Scale = page.Dpi / 96D });
         Assert.True(OfficeRasterImageDecoder.TryDecode(encoded.Bytes, out var decoded));
         Assert.Equal(expected.GetPixels(), decoded!.GetPixels());
         // PNG stores an integer number of pixels per metre (one unit is 0.0254 DPI).
         Assert.InRange(encoded.DpiX, page.Dpi - .0127D, page.Dpi + .0127D);
 
+    }
+
+    [Fact]
+    public void PageImagesDefaultTo96DpiRenderInParallelAndRejectWhatTheyCannotHonour() {
+        var document = DjVuDocument.Load(Fixture("reader-book.djvu"));
+        DjVuPage first = document.Pages[0];
+        var sequential = document.ToImages();
+        var parallel = document.ToImages(new DjVuImageExportOptions { MaxDegreeOfParallelism = 4 });
+        Assert.True(sequential.Count > 1);
+        int expectedWidth = (int)Math.Round(first.Width * 96D / first.Dpi);
+        Assert.InRange(sequential[0].Width, expectedWidth - 1, expectedWidth + 1);
+        Assert.Equal(sequential.Select(image => image.Bytes), parallel.Select(image => image.Bytes));
+        Assert.Throws<ArgumentException>(() => first.ToImage(new DjVuImageExportOptions { BackgroundColor = OfficeColor.Transparent }));
+        Assert.Throws<ArgumentException>(() => first.ToImage(new DjVuImageExportOptions { Format = OfficeImageExportFormat.Svg, SvgTextAsPaths = true }));
     }
 
     [Fact]

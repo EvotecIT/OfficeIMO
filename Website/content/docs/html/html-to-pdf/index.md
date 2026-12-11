@@ -86,7 +86,7 @@ var options = new HtmlPdfExportOptions {
     PageSize = OfficePageSizes.A4,
     Margins = HtmlRenderMargins.All(36),
     DefaultFontFamily = "Arial",
-    MaxPageCount = 200
+    MaxPages = 200
 };
 options.AdditionalStylesheets.Add("body { color: hsl(215 35% 20%) } h1 { border-bottom: 1px solid #ccc }");
 
@@ -182,7 +182,7 @@ officeimo html convert index.html --output handbook.pdf --stylesheet site.css --
 
 ## Check what the conversion changed
 
-The PDF result carries a conversion report. Warnings name images that did not load, fonts that were substituted and CSS that was simplified. Set `FidelityPolicy = HtmlRenderFidelityPolicy.FailOnLoss` to stop instead of writing an approximate PDF.
+The PDF result carries a conversion report. Warnings name images that did not load, fonts that were substituted and CSS that was simplified. Set `LossPolicy = OfficeLossPolicy.Fail` on `HtmlPdfExportOptions` to stop instead of writing an approximate PDF.
 
 ### C#
 

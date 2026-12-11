@@ -16,7 +16,7 @@ public partial class VisioForeignImageRenderingTests {
         foreach (VisioDocument candidate in new[] { document, VisioDocument.Load(new MemoryStream(document.ToBytes())) }) {
             var options = new VisioDocumentProjectionOptions {
                 IncludePngPreviewAssets = true,
-                PngOptions = new VisioPngSaveOptions { RenderText = false, RenderStencilArtwork = false, Supersampling = 1 }
+                PreviewImageOptions = new VisioImageExportOptions { Supersampling = 1, Content = VisioImageContent.All & ~(VisioImageContent.ShapeText | VisioImageContent.StencilArtwork) }
             };
             OfficeDocumentModel model = candidate.ToOfficeDocumentModel("independent.vdx", options);
             byte[] expected = Assert.Single(model.Assets).PayloadBytes!;
@@ -52,8 +52,9 @@ public partial class VisioForeignImageRenderingTests {
         var document = Load(xml);
         var options = new VisioDocumentProjectionOptions {
             IncludeSvgPreviewAssets = svg, IncludePngPreviewAssets = !svg,
-            SvgOptions = new VisioSvgSaveOptions { RenderText = false },
-            PngOptions = new VisioPngSaveOptions { RenderText = false, PixelsPerInch = 20, Supersampling = 1 }
+            PreviewImageOptions = svg
+                ? new VisioImageExportOptions { Content = VisioImageContent.All & ~VisioImageContent.ShapeText }
+                : new VisioImageExportOptions { Scale = 20D / 96D, Supersampling = 1, Content = VisioImageContent.All & ~VisioImageContent.ShapeText }
         };
 
         OfficeDocumentModel model = document.ToOfficeDocumentModel("opaque.vdx", options);
@@ -61,7 +62,7 @@ public partial class VisioForeignImageRenderingTests {
             item => item.Code == OfficeImageExportDiagnosticCodes.SourceImageDecodeFallback);
         var reader = document.ToOfficeDocumentReadResult("opaque.vdx", visioOptions: new ReaderVisioOptions {
             IncludeSvgPreviewAssets = svg, IncludePngPreviewAssets = !svg,
-            SvgOptions = options.SvgOptions, PngOptions = options.PngOptions
+            PreviewImageOptions = options.PreviewImageOptions
         });
         var readerDiagnostic = Assert.Single(reader.Diagnostics, item => item.Code == diagnostic.Code);
         PdfDocument conversion = document.ToPdf(new VisioPdfExportOptions {
@@ -84,10 +85,10 @@ public partial class VisioForeignImageRenderingTests {
     public void PreviewRasterReductionReportsTheActualAssetLimitWithoutMutatingOptions() {
         using var input = Fixture();
         var document = VisioDocument.LoadLegacyXml(input).Value;
-        var pngOptions = new VisioPngSaveOptions {
-            RenderText = false, Supersampling = 1, MaximumRasterPixels = 4096
+        var pngOptions = new VisioImageExportOptions { Supersampling = 1, MaxRasterPixels = 4096,
+            Content = VisioImageContent.All & ~VisioImageContent.ShapeText
         };
-        var options = new VisioDocumentProjectionOptions { IncludePngPreviewAssets = true, PngOptions = pngOptions };
+        var options = new VisioDocumentProjectionOptions { IncludePngPreviewAssets = true, PreviewImageOptions = pngOptions };
 
         OfficeDocumentModel model = document.ToOfficeDocumentModel(options: options);
         Assert.True(OfficeImageReader.TryIdentify(Assert.Single(model.Assets).PayloadBytes!, ".png", out OfficeImageInfo info));
@@ -96,9 +97,8 @@ public partial class VisioForeignImageRenderingTests {
         var result = document.ToPdf(new VisioPdfExportOptions { Mode = VisioPdfProjectionMode.SemanticReport, VisioOptions = options }, out OfficeConversionReport resultReport);
         result.ToBytes();
         Assert.Contains(resultReport.Diagnostics, item => item.Code == OfficeImageExportDiagnosticCodes.RasterScaleReduced && item.LossKind == OfficeConversionLossKind.Approximation);
-        Assert.Equal(96, pngOptions.PixelsPerInch);
-        Assert.Equal(4096, pngOptions.MaximumRasterPixels);
-        Assert.False(pngOptions.CancellationToken.IsCancellationRequested);
+        Assert.Equal(1D, pngOptions.Scale);
+        Assert.Equal(4096, pngOptions.MaxRasterPixels);
     }
 
     [Fact]
@@ -106,14 +106,13 @@ public partial class VisioForeignImageRenderingTests {
         var document = WithImage(Convert.FromBase64String(AnimatedWebp));
         using var cancellation = new CancellationTokenSource();
         var codec = new CancelingPreviewCodec(cancellation);
-        var svgOptions = new VisioSvgSaveOptions { ImageCodec = codec, RenderText = false };
+        var svgOptions = new VisioImageExportOptions { ImageCodec = codec, Content = VisioImageContent.All & ~VisioImageContent.ShapeText };
 
         Assert.Throws<OperationCanceledException>(() => document.ToOfficeDocumentModel(
-            options: new VisioDocumentProjectionOptions { IncludeSvgPreviewAssets = true, SvgOptions = svgOptions },
+            options: new VisioDocumentProjectionOptions { IncludeSvgPreviewAssets = true, PreviewImageOptions = svgOptions },
             cancellationToken: cancellation.Token));
 
         Assert.True(codec.WasCalled);
-        Assert.False(svgOptions.CancellationToken.IsCancellationRequested);
     }
 
     private sealed class CancelingPreviewCodec(CancellationTokenSource cancellation) : IOfficeRasterImageCodec {
@@ -147,9 +146,9 @@ public partial class VisioForeignImageRenderingTests {
         });
         var options = new VisioDocumentProjectionOptions {
             IncludeSvgPreviewAssets = svg, IncludePngPreviewAssets = !svg,
-            SvgOptions = new VisioSvgSaveOptions { RenderText = renderText, RenderConnectorLabels = renderLabels },
-            PngOptions = new VisioPngSaveOptions {
-                RenderText = renderText, RenderConnectorLabels = renderLabels, PixelsPerInch = 20, Supersampling = 1
+            PreviewImageOptions = new VisioImageExportOptions {
+                Scale = svg ? 1D : 20D / 96D, Supersampling = 1,
+                Content = VisioImageContent.StencilArtwork | (renderText ? VisioImageContent.ShapeText : VisioImageContent.None) | (renderLabels ? VisioImageContent.ConnectorLabels : VisioImageContent.None)
             }
         };
 

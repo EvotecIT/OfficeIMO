@@ -11,7 +11,7 @@ Creates Excel rendering settings for Export-OfficeDocumentImage and ConvertTo-Of
 ## SYNTAX
 ### Default (Default)
 ```powershell
-New-OfficeExcelImageOptions [-ShowGridlines] [-IncludeHidden] [-IncludeImages] [-IncludeCharts] [-IncludeDrawingObjects] [-IncludeConditionalFormatting] [-ShowHyperlinkHints] [-ShowCommentBodies] [-MaximumRenderedCells <Int32>] [-MaximumOutputWidth <Int32>] [-MaximumOutputHeight <Int32>] [-MaximumRasterPixelCount <Int64>] [-RasterOverflowBehavior <OfficeRasterOverflowBehavior>] [-MaximumOutputCount <Int32>] [-MaximumTotalRasterPixelCount <Int64>] [-MaximumTotalEncodedBytes <Int64>] [-RenderTimeoutSeconds <Double>] [-MaximumDegreeOfParallelism <Int32>] [-TextShapingLanguage <string>] [-IncludeHiddenSheets] [-UseWorksheetPrintAreas] [-SplitWorksheetsByManualPageBreaks] [-ChartFidelity <OfficeChartFidelity>] [<CommonParameters>]
+New-OfficeExcelImageOptions [-ShowGridlines] [-Content <ExcelImageExportContent>] [-HiddenContent <ExcelHiddenContent>] [-Scope <ExcelImageExportScope>] [-PageBreaks <ExcelImageExportPageBreaks>] [-MaximumRenderedCells <Int32>] [-ChartFidelity <OfficeChartFidelity>] [-MaximumOutputWidth <Int32>] [-MaximumOutputHeight <Int32>] [-MaximumRasterPixelCount <Int64>] [-RasterOverflowBehavior <OfficeRasterOverflowBehavior>] [-MaximumOutputCount <Int32>] [-MaximumTotalRasterPixelCount <Int64>] [-MaximumTotalEncodedBytes <Int64>] [-RenderTimeoutSeconds <Double>] [-MaximumDegreeOfParallelism <Int32>] [-TextShapingLanguage <string>] [-LossPolicy <OfficeLossPolicy>] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -29,11 +29,18 @@ Renders the Summary sheet to PNG with gridlines shown.
 
 ### EXAMPLE 2
 ```powershell
-$image = New-OfficeExcelImageOptions -IncludeCharts -IncludeImages -IncludeConditionalFormatting
+$image = New-OfficeExcelImageOptions -Content Charts, Images, ConditionalFormatting
 Export-OfficeDocumentImage -Path .\Reports\Operations.xlsx -Sheet Dashboard -OutputDirectory .\Site\Images -Scale 2 -Options $image
 ```
 
 Renders the dashboard at double scale with charts and images, so the PNG stays sharp when embedded in a web page.
+
+### EXAMPLE 3
+```powershell
+$image = New-OfficeExcelImageOptions -Scope PrintArea -PageBreaks Manual -HiddenContent Sheets
+Export-OfficeDocumentImage -Path .\Reports\Operations.xlsx -OutputDirectory .\Print -Options $image
+```
+
 
 ## PARAMETERS
 
@@ -53,14 +60,14 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
-### -IncludeCharts
-Includes charts in the rendered output; explicit false omits them.
+### -Content
+Worksheet parts to draw: Images, Charts, DrawingObjects, ConditionalFormatting, HyperlinkHints, CommentBodies and HeaderFooterWorkbookPath. Defaults to Default (all but comment bodies and the workbook path).
 
 ```yaml
-Type: SwitchParameter
+Type: ExcelImageExportContent
 Parameter Sets: Default
 Aliases: None
-Possible values:
+Possible values: None, Images, Charts, DrawingObjects, ConditionalFormatting, HyperlinkHints, Default, CommentBodies, HeaderFooterWorkbookPath
 
 Required: False
 Position: named
@@ -69,14 +76,14 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
-### -IncludeConditionalFormatting
-Evaluates supported conditional formatting during rendering; explicit false disables it.
+### -HiddenContent
+Hidden content to render: RowsAndColumns, Sheets or All. Defaults to None.
 
 ```yaml
-Type: SwitchParameter
+Type: ExcelHiddenContent
 Parameter Sets: Default
 Aliases: None
-Possible values:
+Possible values: None, RowsAndColumns, Sheets, All
 
 Required: False
 Position: named
@@ -85,62 +92,14 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
-### -IncludeDrawingObjects
-Includes worksheet drawing objects in the rendered output.
+### -LossPolicy
+Report (default) returns content that cannot be drawn exactly as diagnostics; Fail rejects the export instead.
 
 ```yaml
-Type: SwitchParameter
+Type: OfficeLossPolicy
 Parameter Sets: Default
 Aliases: None
-Possible values:
-
-Required: False
-Position: named
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
-### -IncludeHidden
-Renders hidden rows and columns; explicit false omits them.
-
-```yaml
-Type: SwitchParameter
-Parameter Sets: Default
-Aliases: None
-Possible values:
-
-Required: False
-Position: named
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
-### -IncludeHiddenSheets
-Includes hidden worksheets when no explicit sheet selection is supplied.
-
-```yaml
-Type: SwitchParameter
-Parameter Sets: Default
-Aliases: None
-Possible values:
-
-Required: False
-Position: named
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
-### -IncludeImages
-Includes embedded worksheet images in the rendered output.
-
-```yaml
-Type: SwitchParameter
-Parameter Sets: Default
-Aliases: None
-Possible values:
+Possible values: Report, Fail
 
 Required: False
 Position: named
@@ -150,7 +109,7 @@ Accept wildcard characters: False
 ```
 
 ### -MaximumDegreeOfParallelism
-Maximum concurrent render workers; omission retains the native limit.
+Maximum independent renders processed concurrently.
 
 ```yaml
 Type: Int32
@@ -166,7 +125,7 @@ Accept wildcard characters: False
 ```
 
 ### -MaximumOutputCount
-Maximum number of images produced by one batch operation.
+Maximum images accepted from one batch export.
 
 ```yaml
 Type: Int32
@@ -214,7 +173,7 @@ Accept wildcard characters: False
 ```
 
 ### -MaximumRasterPixelCount
-Maximum pixel count allocated for one raster image.
+Maximum pixels allocated for one raster image.
 
 ```yaml
 Type: Int64
@@ -246,7 +205,7 @@ Accept wildcard characters: False
 ```
 
 ### -MaximumTotalEncodedBytes
-Maximum aggregate encoded image bytes in one batch.
+Maximum aggregate encoded bytes accepted from one batch.
 
 ```yaml
 Type: Int64
@@ -262,7 +221,7 @@ Accept wildcard characters: False
 ```
 
 ### -MaximumTotalRasterPixelCount
-Maximum aggregate raster pixels in one batch.
+Maximum aggregate raster pixels accepted from one batch.
 
 ```yaml
 Type: Int64
@@ -277,8 +236,24 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
+### -PageBreaks
+Manual splits each sheet into separate images at its manual page breaks. Defaults to None.
+
+```yaml
+Type: ExcelImageExportPageBreaks
+Parameter Sets: Default
+Aliases: None
+Possible values: None, Manual
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
 ### -RasterOverflowBehavior
-Native policy when the requested raster exceeds its pixel budget.
+Reduce or reject oversized raster output.
 
 ```yaml
 Type: OfficeRasterOverflowBehavior
@@ -294,7 +269,7 @@ Accept wildcard characters: False
 ```
 
 ### -RenderTimeoutSeconds
-Render timeout in seconds; omission retains the native timeout.
+Maximum seconds allowed for one render.
 
 ```yaml
 Type: Double
@@ -309,14 +284,14 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
-### -ShowCommentBodies
-Renders comment text rather than only comment indicators.
+### -Scope
+What each sheet image covers: UsedRange (default) or PrintArea. Export-OfficeDocumentImage -Range selects a range.
 
 ```yaml
-Type: SwitchParameter
+Type: ExcelImageExportScope
 Parameter Sets: Default
 Aliases: None
-Possible values:
+Possible values: UsedRange, PrintArea, Range
 
 Required: False
 Position: named
@@ -341,59 +316,11 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
-### -ShowHyperlinkHints
-Renders hyperlink hints in worksheet snapshots.
-
-```yaml
-Type: SwitchParameter
-Parameter Sets: Default
-Aliases: None
-Possible values:
-
-Required: False
-Position: named
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
-### -SplitWorksheetsByManualPageBreaks
-Creates separate images at worksheet manual page breaks.
-
-```yaml
-Type: SwitchParameter
-Parameter Sets: Default
-Aliases: None
-Possible values:
-
-Required: False
-Position: named
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
 ### -TextShapingLanguage
-Language tag used for native text shaping.
+BCP 47 language hint for text shaping.
 
 ```yaml
 Type: String
-Parameter Sets: Default
-Aliases: None
-Possible values:
-
-Required: False
-Position: named
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
-### -UseWorksheetPrintAreas
-Honor worksheet print areas.
-
-```yaml
-Type: SwitchParameter
 Parameter Sets: Default
 Aliases: None
 Possible values:
@@ -414,7 +341,7 @@ This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable
 
 ## OUTPUTS
 
-- `None`
+- `OfficeIMO.Excel.ExcelImageExportOptions`
 
 ## RELATED LINKS
 

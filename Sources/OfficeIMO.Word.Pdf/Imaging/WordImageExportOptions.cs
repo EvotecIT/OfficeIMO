@@ -2,56 +2,58 @@ using OfficeIMO.Drawing;
 
 namespace OfficeIMO.Word {
     /// <summary>
-    /// Options controlling dependency-free Word document image export.
+    /// Options controlling dependency-free Word document image export. <see cref="OfficeImageExportOptions.PageSelector"/>
+    /// selects pages by position in the laid-out document.
     /// </summary>
     [PowerForge.Fluent.Fluent]
     public sealed class WordImageExportOptions : OfficeImageExportOptions {
+        private Pdf.WordPdfExportOptions _layoutOptions = new Pdf.WordPdfExportOptions();
+
         /// <inheritdoc />
-        public override double LogicalUnitsPerInch => 72D;
+        protected override double LogicalUnitsPerInch => 72D;
 
         /// <summary>
-        /// Gets or sets the shared Word page-layout settings used by both PDF and image export.
-        /// Image-export fonts and shaping settings overlay these settings before pagination.
+        /// Gets or sets the shared Word page-layout settings used by both PDF and image export. Loss handling and chart
+        /// rendering belong to these image options (<see cref="OfficeOutputOptions.LossPolicy"/> and
+        /// <see cref="OfficeImageExportOptions.ChartRendering"/>), so validation rejects layout options that set them.
+        /// <see cref="OfficeImageExportOptions.Fonts"/> and the text shaping settings are laid over the layout's own font
+        /// configuration before pagination.
         /// </summary>
-        public Pdf.WordPdfExportOptions LayoutOptions { get; set; } = new Pdf.WordPdfExportOptions();
-
-        /// <summary>
-        /// Gets or sets the zero-based page index to render or the first page used by batch export.
-        /// </summary>
-        public int PageIndex { get; set; }
-
-        /// <summary>
-        /// Gets or sets the maximum number of pages returned by batch export. A null value exports from
-        /// <see cref="PageIndex"/> through the laid-out end of the document. Single-page export ignores this value.
-        /// </summary>
-        public int? PageCount { get; set; }
-
-        /// <summary>
-        /// Gets or sets a caller-ordered one-based selection for batch image export and visual snapshots.
-        /// When supplied, this overrides <see cref="PageIndex"/> and <see cref="PageCount"/> for batches.
-        /// Single-page operations continue to use <see cref="PageIndex"/>.
-        /// </summary>
-        public OfficeIMO.Pdf.PdfPageSelection? PageSelection { get; set; }
+        public Pdf.WordPdfExportOptions LayoutOptions {
+            get => _layoutOptions;
+            set => _layoutOptions = value ?? throw new ArgumentNullException(nameof(value));
+        }
 
         /// <summary>Creates an independent options snapshot.</summary>
-        public WordImageExportOptions Clone() {
-            ArgumentNullException.ThrowIfNull(LayoutOptions);
+        public new WordImageExportOptions Clone() => (WordImageExportOptions)CloneCore();
+
+        /// <inheritdoc />
+        protected override OfficeOutputOptions CloneCore() {
             WordImageExportOptions clone = CopyImageExportOptionsTo(new WordImageExportOptions());
             clone.LayoutOptions = LayoutOptions.Clone();
-            clone.PageIndex = PageIndex;
-            clone.PageCount = PageCount;
-            clone.PageSelection = PageSelection;
             return clone;
         }
 
-        internal void Validate() {
-            ValidateImageExportOptions();
-            ArgumentNullException.ThrowIfNull(LayoutOptions);
-            ArgumentOutOfRangeException.ThrowIfNegative(PageIndex);
-            if (PageCount.HasValue && PageCount.Value < 1) throw new ArgumentOutOfRangeException(nameof(PageCount));
+        /// <inheritdoc />
+        protected override void ValidateCore() {
+            base.ValidateCore();
+            if (LayoutOptions.FailOnLoss) {
+                throw new ArgumentException("Image export reads loss handling from LossPolicy; leave LayoutOptions.FailOnLoss false.",
+                    nameof(LayoutOptions));
+            }
+            if (LayoutOptions.ChartRendering.Fidelity != OfficeChartFidelity.Strict) {
+                throw new ArgumentException("Image export reads chart rendering from ChartRendering; leave LayoutOptions.ChartRendering at its default.",
+                    nameof(LayoutOptions));
+            }
         }
 
-        internal OfficeIMO.Pdf.PdfImageExportOptions ToPdfImageOptions() =>
-            CopyImageExportOptionsTo(new OfficeIMO.Pdf.PdfImageExportOptions());
+        internal OfficeIMO.Pdf.PdfImageExportOptions ToPdfImageOptions(OfficeImageExportFormat format, OfficePageSelector? selector) {
+            OfficeIMO.Pdf.PdfImageExportOptions pdf = CopyImageExportOptionsTo(new OfficeIMO.Pdf.PdfImageExportOptions());
+            pdf.Format = format;
+            pdf.PageSelector = selector;
+            // The Word operation reports progress for the whole export; the inner page engine stays quiet.
+            pdf.Progress = null;
+            return pdf;
+        }
     }
 }

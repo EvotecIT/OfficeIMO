@@ -5477,56 +5477,14 @@
           "default": true,
           "parameters": [
             {
-              "name": "IncludeHiddenSlides",
-              "type": "switch",
+              "name": "Content",
+              "type": "PowerPointSlideImageContent",
               "mandatory": false,
               "pipeline": "none"
             },
             {
-              "name": "NoSlideBackground",
-              "type": "switch",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "NoSlideContent",
-              "type": "switch",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "NoPictures",
-              "type": "switch",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "NoAutoShapes",
-              "type": "switch",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "NoTextBoxes",
-              "type": "switch",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "NoTables",
-              "type": "switch",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "NoCharts",
-              "type": "switch",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "IncludeHiddenShapes",
-              "type": "switch",
+              "name": "ChartFidelity",
+              "type": "OfficeChartFidelity",
               "mandatory": false,
               "pipeline": "none"
             },
@@ -5591,8 +5549,8 @@
               "pipeline": "none"
             },
             {
-              "name": "ChartFidelity",
-              "type": "OfficeChartFidelity",
+              "name": "LossPolicy",
+              "type": "OfficeLossPolicy",
               "mandatory": false,
               "pipeline": "none"
             }
@@ -5604,12 +5562,12 @@
         {
           "title": "Render selected slides without backgrounds",
           "description": "Export-OfficeDocumentImage selects slides 1 and 2; the options leave out the slide backgrounds.",
-          "code": "$options = New-OfficePowerPointImageOptions -NoSlideBackground\nExport-OfficeDocumentImage -Path .\\Reports\\Q3-Review.pptx -Page 1-2 -OutputDirectory .\\Reports\\Images -Options $options"
+          "code": "$options = New-OfficePowerPointImageOptions -Content Shapes\nExport-OfficeDocumentImage -Path .\\Reports\\Q3-Review.pptx -Page 1-2 -OutputDirectory .\\Reports\\Images -Options $options"
         },
         {
           "title": "Make intranet thumbnails",
           "description": "Caps every slide image at 1280 pixels wide on a white background, including hidden appendix slides.",
-          "code": "$options = New-OfficePowerPointImageOptions -MaximumOutputWidth 1280 -IncludeHiddenSlides\nExport-OfficeDocumentImage -Path .\\Reports\\All-Hands.pptx -OutputDirectory .\\Intranet\\All-Hands -Format Png -BackgroundColor White -Options $options"
+          "code": "$options = New-OfficePowerPointImageOptions -MaximumOutputWidth 1280 -Content Visible, HiddenSlides\nExport-OfficeDocumentImage -Path .\\Reports\\All-Hands.pptx -OutputDirectory .\\Intranet\\All-Hands -Format Png -BackgroundColor White -Options $options"
         }
       ]
     },
@@ -6447,20 +6405,20 @@
       "parameterSet": "Default",
       "parameters": {
         "SlideNumber": "Export-OfficeDocumentImage -Page",
-        "IncludeSlideBackground": "NoSlideBackground",
-        "IncludeSlideContent": "NoSlideContent",
-        "IncludePictures": "NoPictures",
-        "IncludeAutoShapes": "NoAutoShapes",
-        "IncludeTextBoxes": "NoTextBoxes",
-        "IncludeTables": "NoTables",
-        "IncludeCharts": "NoCharts",
+        "IncludeSlideBackground": "Content",
+        "IncludeSlideContent": "Content",
+        "IncludePictures": "Content",
+        "IncludeAutoShapes": "Content",
+        "IncludeTextBoxes": "Content",
+        "IncludeTables": "Content",
+        "IncludeCharts": "Content",
         "MaximumRasterPixels": "MaximumRasterPixelCount",
         "MaximumTotalRasterPixels": "MaximumTotalRasterPixelCount",
         "Scale": "Export-OfficeDocumentImage -Scale",
         "BackgroundColor": "Export-OfficeDocumentImage -BackgroundColor",
         "TargetDpi": "Export-OfficeDocumentImage -Dpi"
       },
-      "reason": "Switches whose default is on become No*; slide selection, scale, background color and DPI are -Page, -Scale, -BackgroundColor and -Dpi on Export-/ConvertTo-OfficeDocumentImage; pixel-count limits are named ...PixelCount so they are not read as lengths."
+      "reason": "What the slide image draws is chosen with -Content; slide selection, scale, background color and DPI are -Page, -Scale, -BackgroundColor and -Dpi on Export-/ConvertTo-OfficeDocumentImage; pixel-count limits are named ...PixelCount so they are not read as lengths."
     },
     {
       "old": "New-OfficePowerPointOpenDocumentOptions",

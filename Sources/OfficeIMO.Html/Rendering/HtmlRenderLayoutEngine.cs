@@ -958,7 +958,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         List<HtmlRenderVisual> visuals,
         HtmlCssPageGeometry geometry,
         string? pageName) {
-        if (pages.Count >= _options.MaxPageCount) {
+        if (pages.Count >= _options.MaxPages) {
             throw new InvalidOperationException("HTML rendering exceeded the configured maximum page count.");
         }
 
@@ -1083,7 +1083,13 @@ internal sealed partial class HtmlRenderLayoutEngine {
     private bool CanRepresentSurface(double width, double height) {
         if (width <= 0D || height <= 0D || double.IsNaN(width) || double.IsInfinity(width)
             || double.IsNaN(height) || double.IsInfinity(height)) return false;
-        double scale = _options.GetEffectiveScale(width, height);
+        double scale;
+        try {
+            scale = _options.GetEffectiveScale(width, height);
+        } catch (ArgumentOutOfRangeException) {
+            // A scale so large that it overflows cannot describe a surface.
+            return false;
+        }
         double pixelWidth = Math.Ceiling(width * scale);
         double pixelHeight = Math.Ceiling(height * scale);
         return !double.IsNaN(pixelWidth) && !double.IsInfinity(pixelWidth)

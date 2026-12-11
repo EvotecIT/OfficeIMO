@@ -35,7 +35,7 @@ public partial class ExcelSheet {
         if (kind != ExcelHeaderFooterKind.OddHeader && kind != ExcelHeaderFooterKind.OddFooter) return null;
         string shapeId = (position == ExcelHeaderFooterPosition.Left ? "L" : position == ExcelHeaderFooterPosition.Center ? "C" : "R")
             + (kind == ExcelHeaderFooterKind.OddHeader ? "H" : "F");
-        return ReadHeaderFooterImages(ExcelImageExportOptions.DefaultMaximumTotalSourceImageBytes).Images
+        return ReadHeaderFooterImages(ExcelImageExportOptions.DefaultMaxTotalSourceImageBytes).Images
             .TryGetValue(shapeId, out ExcelHeaderFooterImageInfo? image) ? image : null;
     }
 

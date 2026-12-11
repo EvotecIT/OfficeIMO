@@ -17,10 +17,10 @@ public class PdfDisplayRasterTests {
                 "/Resources << /Font << /F1 << /Type /Font /Subtype /Type1 /BaseFont /Helvetica >> >> /ExtGState << /Half << /ca 0.5 >> >> >> >>", "endobj",
             "4 0 obj", "<< /Length " + content.Length + " >>", "stream", content, "endstream", "endobj",
             "trailer", "<< /Root 1 0 R /Size 5 >>", "%%EOF")));
-        var options = new PdfPageDisplayOptions { Scale = 150 / 72D };
+        var options = new PdfImageExportOptions { Scale = 150 / 96D };
 
-        (OfficeRasterImage raster, PdfPageRenderResult result) = document.Render.DisplayRaster(1, options, default);
-        PdfPageRenderResult png = document.Render.DisplayPage(1, options);
+        (OfficeRasterImage raster, PdfPageRenderResult result) = document.Render.RenderRaster(1, options, default);
+        PdfPageRenderResult png = document.Render.Page(1, options);
 
         Assert.True(OfficeRasterImageDecoder.TryDecode(png.Bytes!, out OfficeRasterImage? decoded));
         Assert.Equal((decoded!.Width, decoded.Height), (raster.Width, raster.Height));

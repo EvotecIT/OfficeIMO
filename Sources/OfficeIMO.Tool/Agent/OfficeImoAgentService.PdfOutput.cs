@@ -17,7 +17,7 @@ internal sealed partial class OfficeImoAgentService {
         string destination = PreparePdfOutput(outputDirectory, [input], true, settings.Overwrite, "export-pages", maxOutputCharacters);
         PdfPageImageExportResult result = await new OfficeWorkflowRunner().ExportPdfPagesAsync(new PdfPageImageExportRequest {
             InputPath = input, InputStream = PdfInput(input), OutputDirectory = destination, Pages = settings.Pages,
-            Format = imageFormat, TargetDpi = settings.Dpi, MaximumPages = settings.MaximumPages,
+            Format = imageFormat, Scale = settings.Dpi / 96D, MaximumPages = settings.MaximumPages,
             FileConflict = settings.FileConflict, PdfPassword = PdfPassword(settings), Limits = settings.Limits(),
             PublicationGuard = new PdfRootPublicationGuard(_pathPolicy, [input])
         }, cancellationToken: cancellationToken).ConfigureAwait(false);

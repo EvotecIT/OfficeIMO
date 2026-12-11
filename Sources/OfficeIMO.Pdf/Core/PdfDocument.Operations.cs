@@ -206,14 +206,11 @@ public sealed partial class PdfDocument {
     /// Type 3/CFF substitution, ICC, pattern, annotation-appearance, blend, mask, and resource gaps
     /// tied to one registry rather than a duplicate compatibility table.
     /// </remarks>
-    public PdfRenderCompatibilityReport AssessRenderCompatibility(PdfLoadOptions? options = null) =>
-        AssessRenderCompatibility(options, null);
-
-    /// <summary>Assesses managed page-render fidelity with configurable per-page diagnostic limits.</summary>
+    /// <param name="options">Load options.</param>
+    /// <param name="renderOptions">Supplies the per-page diagnostic limits.</param>
     public PdfRenderCompatibilityReport AssessRenderCompatibility(
-        PdfLoadOptions? options, PdfPageRenderOptions? renderOptions) {
-        var diagnosticOptions = renderOptions ?? new PdfPageRenderOptions();
-        diagnosticOptions.Validate();
+        PdfLoadOptions? options = null, PdfImageExportOptions? renderOptions = null) {
+        var diagnosticOptions = (renderOptions ?? new PdfImageExportOptions()).CreateEffectiveImageExportOptions<PdfImageExportOptions>();
         var snapshot = GetReadSnapshot(options);
         var pages = new PdfRenderCompatibilityPage[snapshot.Document.Pages.Count];
         for (int index = 0; index < pages.Length; index++) {

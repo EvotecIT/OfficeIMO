@@ -90,10 +90,16 @@ internal static partial class Html {
             }
         });
         Previews("HTML layout pages", "html", consume => {
-            foreach (var image in report.ToImages(OfficeImageExportFormat.Png, pdfOptions)) consume(image);
+            var imageOptions = pdfOptions.Clone();
+            imageOptions.Format = OfficeImageExportFormat.Png;
+            foreach (var image in report.ToImages(imageOptions)) consume(image);
         });
-        Previews("Word layout pages", "word", consume => word.ToImages(OfficeImageExportFormat.Png, consume));
-        Previews("Excel worksheet layouts", "excel", consume => excel.ToImages(OfficeImageExportFormat.Png, consume));
+        Previews("Word layout pages", "word", consume => {
+            foreach (var image in word.ToImages(new WordImageExportOptions { Format = OfficeImageExportFormat.Png })) consume(image);
+        });
+        Previews("Excel worksheet layouts", "excel", consume => {
+            foreach (var image in excel.ToImages(new ExcelImageExportOptions { Format = OfficeImageExportFormat.Png })) consume(image);
+        });
         index.Add(""); index.Add("## Conversion notes"); index.Add("");
         index.Add("Word page images use the same layout as Word PDF export. Excel images use worksheet layouts; page counts can differ from the source report.");
         index.Add("");

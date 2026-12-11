@@ -70,14 +70,14 @@ public sealed class PdfConversionLossPropagationTests {
 
         OfficeImageExportResult image = Assert.Single(streamed
             ? operation.Export()
-            : conversion.ToImages(OfficeImageExportFormat.Svg));
+            : conversion.ToImages(new PdfImageExportOptions { Format = OfficeImageExportFormat.Svg }));
         Assert.Contains(image.Diagnostics, diagnostic => diagnostic.Code == "LateLoss" &&
             diagnostic.LossKind == OfficeConversionLossKind.Omission);
-        var strict = new PdfImageExportOptions { Format = OfficeImageExportFormat.Svg, FailOnLoss = true, Policy = new OfficeImageExportPolicy { RequireNoFailures = false } };
+        var strict = new PdfImageExportOptions { Format = OfficeImageExportFormat.Svg, LossPolicy = OfficeLossPolicy.Fail, Policy = new OfficeImageExportPolicy { RequireNoFailures = false } };
         int delivered = 0;
         var failure = Assert.Throws<OfficeIMO.OfficeConversionException>(() => {
             if (streamed) conversion.CreateImageExportOperation(strict).ExportEach(_ => delivered++);
-            else conversion.ToImages(OfficeImageExportFormat.Svg, strict);
+            else conversion.ToImages(strict);
         });
         Assert.Equal(0, delivered);
         Assert.Contains(Assert.IsType<OfficeIMO.OfficeConversionReport>(failure.Report).Diagnostics, diagnostic => diagnostic.Code == "LateLoss");
@@ -95,9 +95,10 @@ public sealed class PdfConversionLossPropagationTests {
             PdfDocument.Create().Paragraph(paragraph => paragraph.AddText("Content")), new PdfConversionReport())
             .WithSourceConversionReport(sourceReport);
         var permissive = new PdfImageExportOptions {
+            Format = OfficeImageExportFormat.Svg,
             Policy = new OfficeImageExportPolicy { RequireNoFailures = false }
         };
-        OfficeImageExportResult image = Assert.Single(conversion.ToImages(OfficeImageExportFormat.Svg, permissive));
+        OfficeImageExportResult image = Assert.Single(conversion.ToImages(permissive));
         OfficeImageExportDiagnostic projected = Assert.Single(image.Diagnostics,
             diagnostic => diagnostic.Code == "UnsupportedObject");
         Assert.Equal(lossKind, projected.LossKind);
@@ -107,7 +108,7 @@ public sealed class PdfConversionLossPropagationTests {
         Assert.Equal(lossKind, fidelity.LossKind);
         Assert.Equal("source", fidelity.Format);
         Assert.Equal("source:1", fidelity.Location);
-        var strict = new PdfImageExportOptions { Format = OfficeImageExportFormat.Svg, FailOnLoss = true, Policy = new OfficeImageExportPolicy { RequireNoFailures = false } };
+        var strict = new PdfImageExportOptions { Format = OfficeImageExportFormat.Svg, LossPolicy = OfficeLossPolicy.Fail, Policy = new OfficeImageExportPolicy { RequireNoFailures = false } };
         var failure = Assert.Throws<OfficeIMO.OfficeConversionException>(() => conversion.CreateImageExportOperation(strict).Export());
         Assert.Contains(Assert.IsType<OfficeIMO.OfficeConversionReport>(failure.Report).Diagnostics, diagnostic =>
             diagnostic.Code == "UnsupportedObject" && diagnostic.LossKind == lossKind);
@@ -121,7 +122,7 @@ public sealed class PdfConversionLossPropagationTests {
             .WithSourceConversionReport(new AggregateOnlyLossReport());
 
         OfficeImageExportPolicyException failure = Assert.Throws<OfficeImageExportPolicyException>(() =>
-            conversion.ToImages(OfficeImageExportFormat.Svg));
+            conversion.ToImages(new PdfImageExportOptions { Format = OfficeImageExportFormat.Svg }));
 
         OfficeImageExportDiagnostic diagnostic = Assert.Single(failure.Diagnostics,
             item => item.Code == "source-conversion-diagnostic-contract-mismatch");

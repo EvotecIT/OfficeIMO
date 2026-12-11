@@ -14,7 +14,7 @@ public static class OfficeVisualConversionExtensions {
         this VisualArtifact artifact,
         OfficeVisualConversionOptions? options = null) {
         ArgumentNullException.ThrowIfNull(artifact);
-        options ??= new OfficeVisualConversionOptions();
+        options = OfficeVisualConversionOptions.Snapshot(options);
         string svg = artifact.ToSvg(options.RenderOptions);
         byte[] svgBytes = Encoding.UTF8.GetBytes(svg);
         OfficeSvgDrawingReaderOptions readerOptions = CreateReaderOptions(options);
@@ -79,6 +79,7 @@ public static class OfficeVisualConversionExtensions {
                 "regions");
         }
 
+        ApplyOutputPolicy(options, report, svgBytes, placementBytes);
         return new OfficeVisualConversionResult(
             artifact,
             artifact.Id,
@@ -101,7 +102,7 @@ public static class OfficeVisualConversionExtensions {
         this OfficeVisualSource source,
         OfficeVisualConversionOptions? options = null) {
         ArgumentNullException.ThrowIfNull(source);
-        options ??= new OfficeVisualConversionOptions();
+        options = OfficeVisualConversionOptions.Snapshot(options);
         byte[] svgBytes = source.GetSvgBytes();
         OfficeSvgDrawingReaderOptions readerOptions = CreateReaderOptions(options);
         bool imported = OfficeSvgDrawingReader.TryRead(svgBytes, readerOptions, out OfficeDrawing? importedDrawing, out int unsupportedFeatureCount);
@@ -138,6 +139,7 @@ public static class OfficeVisualConversionExtensions {
                 "The vector scene was preserved with " + unsupportedFeatureCount + " unsupported SVG feature(s). Inspect the Office output or choose RasterizeWhenNeeded.",
                 OfficeConversionLossKind.Omission);
         }
+        ApplyOutputPolicy(options, report, svgBytes, placementBytes);
         return new OfficeVisualConversionResult(
             null,
             source.Id,
@@ -165,6 +167,18 @@ public static class OfficeVisualConversionExtensions {
         return result.Drawing;
     }
 
+    // The loss policy, the payload limit and progress apply once the conversion knows its result.
+    private static void ApplyOutputPolicy(OfficeVisualConversionOptions options, OfficeVisualConversionReport report,
+        byte[] svgBytes, byte[] placementBytes) {
+        if (options.LossPolicy == OfficeLossPolicy.Fail) report.ThrowIfLoss();
+        long bytes = svgBytes.LongLength + (ReferenceEquals(placementBytes, svgBytes) ? 0L : placementBytes.LongLength);
+        if (bytes > options.MaxOutputBytes) {
+            throw new InvalidOperationException("The visual payloads take " + bytes.ToString(System.Globalization.CultureInfo.InvariantCulture) +
+                " bytes, more than MaxOutputBytes allows.");
+        }
+        options.Progress?.Report(new OfficeProgress(OfficeProgressStage.Completed, 1, 1));
+    }
+
     private static OfficeDrawing ScaleDrawing(OfficeDrawing source, double width, double height) {
         if (Math.Abs(source.Width - width) < 0.000001D && Math.Abs(source.Height - height) < 0.000001D) return source;
         var target = new OfficeDrawing(width, height);
@@ -174,9 +188,9 @@ public static class OfficeVisualConversionExtensions {
 
     private static OfficeSvgDrawingReaderOptions CreateReaderOptions(OfficeVisualConversionOptions options) {
         var reader = new OfficeSvgDrawingReaderOptions {
-            MaximumElements = options.MaximumSvgElements,
-            MaximumViewportDimension = options.MaximumSvgViewportDimension,
-            MaximumViewportPixels = options.MaximumSvgViewportPixels
+            MaximumElements = options.MaxSvgElements,
+            MaximumViewportDimension = options.MaxSvgViewportDimension,
+            MaximumViewportPixels = options.MaxSvgViewportPixels
         };
         reader.Fonts.AddRange(options.Fonts);
         return reader;

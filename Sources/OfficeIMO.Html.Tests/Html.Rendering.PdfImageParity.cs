@@ -19,9 +19,9 @@ public sealed partial class HtmlRenderingTests {
     public void HtmlImages_DefaultPagesAreIdenticalToPdfPages(OfficeImageExportFormat format) {
         var document = HtmlConversionDocument.Parse(PagedImageHtml);
         var options = new HtmlRenderOptions { AllowSystemFontFallback = false };
-        var actual = document.ToImages(format, options);
-        var expected = document.ConvertToPdfWithEvidence(new HtmlPdfExportOptions(options)).ToImages(format,
-            new PdfImageExportOptions { Scale = 96D / 72D });
+        var actual = document.ToImages(options.WithFormat(format));
+        var expected = document.ConvertToPdfWithEvidence(new HtmlPdfExportOptions(options)).ToImages(
+            new PdfImageExportOptions { Format = format });
 
         Assert.Equal(2, actual.Count);
         Assert.Equal(expected.Count, actual.Count);
@@ -37,14 +37,14 @@ public sealed partial class HtmlRenderingTests {
     [InlineData(144D, 240, 180)]
     public async Task HtmlImages_SelectionAndAsyncStreamingUseTheSamePdfScene(double dpi, int width, int height) {
         var document = HtmlConversionDocument.Parse(PagedImageHtml + "<p style='break-before:page'>Third page</p>");
-        var options = new HtmlRenderOptions { AllowSystemFontFallback = false, TargetDpi = dpi };
-        var all = document.ToImages(OfficeImageExportFormat.Png, options);
+        var options = new HtmlRenderOptions { AllowSystemFontFallback = false, Scale = dpi / HtmlRenderOptions.CssPixelsPerInch };
+        var all = document.ToImages(options.WithFormat(OfficeImageExportFormat.Png));
         var pdfPages = document.ConvertToPdfWithEvidence(new HtmlPdfExportOptions(options)).ToImages(
-            OfficeImageExportFormat.Png, new PdfImageExportOptions { TargetDpi = dpi });
+            new PdfImageExportOptions { Format = OfficeImageExportFormat.Png, Scale = dpi / 96D });
         Assert.Equal(all.Count, pdfPages.Count);
         for (int index = 0; index < all.Count; index++) Assert.Equal(pdfPages[index].Bytes, all[index].Bytes);
         var streamed = new List<OfficeImageExportResult>();
-        await document.ToImagesAsync(OfficeImageExportFormat.Png, async (image, token) => {
+        await document.RenderImagesAsync(OfficeImageExportFormat.Png, async (image, token) => {
             await Task.Yield();
             token.ThrowIfCancellationRequested();
             streamed.Add(image);
@@ -59,33 +59,36 @@ public sealed partial class HtmlRenderingTests {
         Assert.Equal(all.Count, streamed.Count);
         for (int index = 0; index < all.Count; index++) Assert.Equal(all[index].Bytes, streamed[index].Bytes);
 
-        options.PageSelection = new[] { 3, 1 };
-        options.MaximumOutputCount = 2;
+        options.PageSelector = OfficePageSelector.Parse("3,1");
+        options.MaxOutputs = 2;
         HtmlRenderOptions selectedOptions = options.Clone();
-        options.PageSelection = new[] { 2 };
-        var ordered = document.ToImages(OfficeImageExportFormat.Png, selectedOptions);
+        options.PageSelector = OfficePageSelector.Parse("2");
+        var ordered = document.ToImages(selectedOptions.WithFormat(OfficeImageExportFormat.Png));
         Assert.Equal(new[] { "Page 3", "Page 1" }, ordered.Select(image => image.Name));
         Assert.Equal(all[2].Bytes, ordered[0].Bytes);
         Assert.Equal(all[0].Bytes, ordered[1].Bytes);
         Assert.Equal(new int?[] { 0, 1 }, ordered.Select(image => image.SequenceIndex));
         Assert.All(ordered, image => Assert.Equal(2, image.SequenceCount));
         streamed.Clear();
-        await document.ToImagesAsync(OfficeImageExportFormat.Png, (image, _) => {
+        await document.RenderImagesAsync(OfficeImageExportFormat.Png, (image, _) => {
             streamed.Add(image);
             return Task.CompletedTask;
         }, selectedOptions);
         Assert.Equal(ordered.Select(image => image.Name), streamed.Select(image => image.Name));
         for (int index = 0; index < ordered.Count; index++) Assert.Equal(ordered[index].Bytes, streamed[index].Bytes);
-        Assert.Equal(all[1].Bytes, document.ToImage(OfficeImageExportFormat.Png, selectedOptions, pageIndex: 1).Bytes);
-        Assert.Equal(all[1].Bytes, (await document.ToImageAsync(OfficeImageExportFormat.Png, selectedOptions, pageIndex: 1)).Bytes);
+        var secondPage = selectedOptions.WithFormat(OfficeImageExportFormat.Png);
+        secondPage.PageSelector = OfficePageSelector.Parse("2");
+        Assert.Equal(all[1].Bytes, document.ToImage(secondPage).Bytes);
+        Assert.Equal(all[1].Bytes, (await document.ToImageAsync(secondPage)).Bytes);
+        Assert.Throws<ArgumentException>(() => document.ToImage(selectedOptions.WithFormat(OfficeImageExportFormat.Png)));
         var selectedRetained = HtmlRenderEngine.Execute(document, HtmlRenderRequest.Create(HtmlRenderIntentProfile.PrintPaged,
             HtmlRenderEncoder.Png, HtmlPdfExportOptions.ForImageExport(selectedOptions)).WithPageSet(HtmlRenderPageSet.Page(1)));
         Assert.Equal(all[1].Bytes, selectedRetained.ToImage().Bytes);
-        selectedOptions.PageSelection = new[] { 3, 1, 3 };
+        selectedOptions.PageSelector = OfficePageSelector.Parse("3,1,3");
         streamed.Clear();
-        Assert.Throws<OfficeImageExportBatchLimitException>(() => document.ToImages(
+        Assert.Throws<InvalidOperationException>(() => document.RenderImages(
             OfficeImageExportFormat.Png, streamed.Add, selectedOptions));
-        await Assert.ThrowsAsync<OfficeImageExportBatchLimitException>(() => document.ToImagesAsync(
+        await Assert.ThrowsAsync<InvalidOperationException>(() => document.RenderImagesAsync(
             OfficeImageExportFormat.Png, (image, _) => { streamed.Add(image); return Task.CompletedTask; }, selectedOptions));
         Assert.Empty(streamed);
     }
@@ -100,7 +103,7 @@ public sealed partial class HtmlRenderingTests {
         var actual = Assert.Single(document.ToImages(request));
         var continuous = request.Options;
         continuous.Mode = HtmlRenderMode.Continuous;
-        var expected = Assert.Single(document.ToImages(OfficeImageExportFormat.Png, continuous));
+        var expected = Assert.Single(document.ToImages(continuous.WithFormat(OfficeImageExportFormat.Png)));
         Assert.Equal(240, actual.Width);
         Assert.True(actual.Height < 120);
         Assert.Equal(expected.Bytes, actual.Bytes);

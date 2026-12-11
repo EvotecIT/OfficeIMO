@@ -228,7 +228,7 @@ using WordDocument document = WordDocument.Load("report.docx");
 document.InspectFeatures().EnsureCan(WordPreflightCapability.RenderFixedLayout);
 
 OfficeIMO.OfficeConversionReport pages = document.SaveAsImages("previews",
-    new WordImageExportOptions { PageIndex = 0, PageCount = 3, Format = OfficeImageExportFormat.Png });
+    new WordImageExportOptions { PageSelector = OfficeIMO.OfficePageSelector.Parse("1-3"), Format = OfficeImageExportFormat.Png });
 ```
 
 The renderer estimates pagination; it is not Microsoft Word's layout engine.

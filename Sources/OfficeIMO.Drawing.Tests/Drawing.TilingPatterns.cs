@@ -175,7 +175,7 @@ public partial class DrawingTests {
             () => OfficeDrawingRasterRenderer.Render(drawing, scale: 2D));
 
         Assert.Equal(64_000_000L, exception.RequestedPixels);
-        Assert.Equal(OfficeImageExportOptions.DefaultMaximumRasterPixels, exception.MaximumPixels);
+        Assert.Equal(OfficeImageExportOptions.DefaultMaxRasterPixels, exception.MaximumPixels);
     }
 
     [Fact]

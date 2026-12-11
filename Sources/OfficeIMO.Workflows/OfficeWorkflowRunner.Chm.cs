@@ -17,7 +17,7 @@ public sealed partial class OfficeWorkflowRunner {
         try {
             switch (request.Route!.Id) {
                 case "chm-pdf": {
-                    var rendering = settings.Html?.ClonePdf() ?? new OfficeIMO.Html.Pdf.HtmlPdfExportOptions();
+                    var rendering = settings.Html?.Clone() ?? new OfficeIMO.Html.Pdf.HtmlPdfExportOptions();
                     if (!emitHtmlTaggedStructure) rendering.PdfOptions.TaggedStructureMode(OfficeIMO.Pdf.PdfTaggedStructureMode.None);
                     using OfficeIMO.Pdf.PdfDocument pdf = source.ToPdf(new ChmPdfExportOptions {
                         ConversionOptions = conversion, PdfOptions = rendering

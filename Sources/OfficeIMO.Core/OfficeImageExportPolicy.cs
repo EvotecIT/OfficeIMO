@@ -3,11 +3,9 @@ namespace OfficeIMO.Drawing;
 /// <summary>
 /// Acceptance policy applied to structured image-export diagnostics.
 /// </summary>
+/// <remarks>To reject any fidelity loss, set <see cref="OfficeOutputOptions.LossPolicy"/> to <see cref="OfficeLossPolicy.Fail"/>.</remarks>
 public sealed class OfficeImageExportPolicy {
     private IReadOnlyCollection<string> _failOnDiagnosticCodes = Array.Empty<string>();
-
-    /// <summary>Rejects any approximation, omission, or failure diagnostic.</summary>
-    public bool FailOnLoss { get; set; }
 
     /// <summary>Rejects omission diagnostics while allowing documented approximations.</summary>
     public bool RequireNoOmissions { get; set; }
@@ -23,7 +21,6 @@ public sealed class OfficeImageExportPolicy {
 
     /// <summary>Creates an independent policy snapshot.</summary>
     public OfficeImageExportPolicy Clone() => new OfficeImageExportPolicy {
-        FailOnLoss = FailOnLoss,
         RequireNoOmissions = RequireNoOmissions,
         RequireNoFailures = RequireNoFailures,
         FailOnDiagnosticCodes = _failOnDiagnosticCodes
@@ -41,7 +38,6 @@ public sealed class OfficeImageExportPolicy {
     private bool IsRejected(OfficeImageExportDiagnostic diagnostic) {
         if (diagnostic == null) return false;
         if (_failOnDiagnosticCodes.Contains(diagnostic.Code, StringComparer.OrdinalIgnoreCase)) return true;
-        if (FailOnLoss && diagnostic.LossKind != OfficeConversionLossKind.None) return true;
         if (RequireNoOmissions && diagnostic.LossKind == OfficeConversionLossKind.Omission) return true;
         return RequireNoFailures &&
                (diagnostic.LossKind == OfficeConversionLossKind.Failure ||

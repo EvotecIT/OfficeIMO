@@ -11911,12 +11911,6 @@
               "pipeline": "none"
             },
             {
-              "name": "FidelityPolicy",
-              "type": "HtmlRenderFidelityPolicy",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
               "name": "ViewportWidth",
               "type": "OfficeLength",
               "mandatory": false,
@@ -12053,6 +12047,12 @@
               "type": "string",
               "mandatory": false,
               "pipeline": "none"
+            },
+            {
+              "name": "LossPolicy",
+              "type": "OfficeLossPolicy",
+              "mandatory": false,
+              "pipeline": "none"
             }
           ]
         }
@@ -12067,7 +12067,7 @@
         {
           "title": "Capture a status page for a report",
           "description": "Renders the page continuously at high resolution on white and refuses diagnosed loss.",
-          "code": "$render = New-OfficeHtmlRenderOptions -Mode Continuous -ViewportWidth 1440px -FidelityPolicy RequireNoLoss -ResourceTimeoutSeconds 10\nExport-OfficeDocumentImage -Path .\\Exports\\status.html -Format Png -Dpi 192 -BackgroundColor White -OutputPath .\\Reports\\status.png -Options $render"
+          "code": "$render = New-OfficeHtmlRenderOptions -Mode Continuous -ViewportWidth 1440px -LossPolicy Fail -ResourceTimeoutSeconds 10\nExport-OfficeDocumentImage -Path .\\Exports\\status.html -Format Png -Dpi 192 -BackgroundColor White -OutputPath .\\Reports\\status.png -Options $render"
         }
       ]
     },

@@ -83,6 +83,28 @@
         "before": "$paragraph.SetBold()\n$sheet.Cell(1, 1).SetValue('Total')",
         "after": "$paragraph.Bold = $true\n[OfficeIMO.Excel.ExcelCellFluent]::Value($sheet.Cell(1, 1), 'Total')"
       }
+    },
+    {
+      "id": "image-option-cmdlets",
+      "title": "Image option cmdlets",
+      "action": "change",
+      "old": [
+        "New-OfficeHtmlRenderOptions -FidelityPolicy",
+        "New-OfficePdfImageOptions -ThumbnailMaxDimension",
+        "New-OfficeVisioImageOptions -FontCollectionIndex"
+      ],
+      "new": [
+        "-LossPolicy",
+        "-MaximumOutputWidth",
+        "-MaximumOutputHeight",
+        "-Content"
+      ],
+      "replacement": "- `New-Office*ImageOptions` cmdlets gain `-LossPolicy`; `New-OfficeHtmlRenderOptions -FidelityPolicy` → `-LossPolicy`.\n- `New-OfficePdfImageOptions -ThumbnailMaxDimension` → `-MaximumOutputWidth` and `-MaximumOutputHeight`; new `-Target Display|Print`.\n- The PowerPoint, Visio and Excel option cmdlets replace their include and exclude switches with `-Content`, and Excel adds `-HiddenContent`, `-Scope` and `-PageBreaks`. `New-OfficeVisioImageOptions -FontCollectionIndex` is removed.\n- `Export-OfficeDocumentImage` and `ConvertTo-OfficeDocumentImage`: `-Dpi` together with `-Scale` throws; without `-Dpi`, PDF and Word pages render at 96 DPI; `-Page '3,1,3'` keeps the order and repeats.",
+      "example": {
+        "language": "powershell",
+        "before": "New-OfficePowerPointImageOptions -NoCharts -IncludeHiddenSlides",
+        "after": "New-OfficePowerPointImageOptions -Content Visible, HiddenSlides"
+      }
     }
   ]
 }

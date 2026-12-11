@@ -140,7 +140,8 @@ public sealed class CslValueContractTests {
         BibliographyDocument data = BibliographyDocument.Parse("@book{x,title={A {DNA} study}}", BibliographyFormat.BibLatex).Document;
         CslStyle style = CslStyle.Parse(Header + "<citation><layout><text variable=\"title\"/></layout></citation></style>");
         Assert.Contains(new CslProcessor(data, style).DataConversionReport.Diagnostics, diagnostic => diagnostic.Code == "BIBCONV252");
-        Assert.Throws<BibliographyConversionLossException>(() => new CslProcessor(data, style, new CslRenderOptions { RequireNoDataLoss = true }));
+        Assert.Throws<BibliographyConversionLossException>(() => new CslProcessor(data, style, new CslRenderOptions { LossPolicy = OfficeLossPolicy.Fail }));
+        Assert.Throws<ArgumentException>(() => new CslProcessor(data, style, new CslRenderOptions { Culture = System.Globalization.CultureInfo.InvariantCulture }));
         Assert.Equal("A {DNA} study", data.Items.Single().Title);
     }
 }

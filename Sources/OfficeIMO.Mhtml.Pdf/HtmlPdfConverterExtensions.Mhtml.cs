@@ -44,8 +44,8 @@ public static partial class MhtmlPdfConverterExtensions {
     }
 
     private static HtmlPdfExportOptions PrepareMhtmlOptions(MhtmlDocument document, HtmlPdfExportOptions? options) {
-        HtmlPdfExportOptions operation = options?.ClonePdf() ?? new HtmlPdfExportOptions();
-        operation.ProjectSerializedShadowRoots ??= true;
+        HtmlPdfExportOptions operation = options?.Clone() ?? new HtmlPdfExportOptions();
+        if (operation.SerializedShadowRoots == HtmlSerializedShadowRoots.Auto) operation.SerializedShadowRoots = HtmlSerializedShadowRoots.Enabled;
         operation.BaseUri ??= document.BaseUri;
         bool allowEmbeddedResources = operation.ResourcePolicy.AllowEmbeddedPackageResources;
         operation.EmbeddedPackageResourceResolver = allowEmbeddedResources

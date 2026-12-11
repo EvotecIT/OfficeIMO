@@ -15,23 +15,21 @@ namespace OfficeIMO.Tests {
             sheet.PageSetup.Header.Center.Text = "Header";
             sheet.PageSetup.Footer.Center.Text = "Footer";
             var options = new ExcelImageExportOptions {
-                MaximumTotalEncodedBytes = 8L,
-                UsePrintArea = false
+                MaxOutputBytes = 8L
             };
 
             OfficeImageExportBatchLimitException exception = Assert.Throws<OfficeImageExportBatchLimitException>(() =>
-                sheet.ToImage(OfficeImageExportFormat.Png, options));
+                sheet.ToImage(options.WithFormat(OfficeImageExportFormat.Png)));
             OfficeImageExportBatchLimitException batchException = Assert.Throws<OfficeImageExportBatchLimitException>(() =>
                 sheet.ToImages(
-                    OfficeImageExportFormat.Png,
                     new ExcelImageExportOptions {
-                        MaximumTotalEncodedBytes = 8L,
-                        SplitByManualPageBreaks = true,
-                        UsePrintArea = false
+                        Format = OfficeImageExportFormat.Png,
+                        MaxOutputBytes = 8L,
+                        PageBreaks = ExcelImageExportPageBreaks.Manual
                     }));
 
-            Assert.Equal(nameof(OfficeImageExportOptions.MaximumTotalEncodedBytes), exception.LimitName);
-            Assert.Equal(nameof(OfficeImageExportOptions.MaximumTotalEncodedBytes), batchException.LimitName);
+            Assert.Equal(nameof(OfficeImageExportOptions.MaxOutputBytes), exception.LimitName);
+            Assert.Equal(nameof(OfficeImageExportOptions.MaxOutputBytes), batchException.LimitName);
             Assert.Throws<OperationCanceledException>(() =>
                 sheet.ToImage(cancellationToken: new System.Threading.CancellationToken(canceled: true)).Bytes);
         }
@@ -47,17 +45,17 @@ namespace OfficeIMO.Tests {
             sheet.PageSetup.Footer.Center.Text = "Bounded footer";
             sheet.AddManualRowPageBreak(2, save: false);
             var options = new ExcelImageExportOptions {
-                Range = "A1:AZ4",
-                SplitByManualPageBreaks = true,
-                ShowGridlines = false,
-                MaximumTotalEncodedBytes = 1_024L
+                Scope = ExcelImageExportScope.Range, Range = "A1:AZ4",
+                PageBreaks = ExcelImageExportPageBreaks.Manual,
+                Gridlines = null,
+                MaxOutputBytes = 1_024L
             };
 
             OfficeImageExportBatchLimitException exception = Assert.Throws<OfficeImageExportBatchLimitException>(() =>
-                sheet.ToImages(OfficeImageExportFormat.Svg, options));
+                sheet.ToImages(options.WithFormat(OfficeImageExportFormat.Svg)));
 
-            Assert.Equal(nameof(OfficeImageExportOptions.MaximumTotalEncodedBytes), exception.LimitName);
-            Assert.Equal(options.MaximumTotalEncodedBytes, exception.Maximum);
+            Assert.Equal(nameof(OfficeImageExportOptions.MaxOutputBytes), exception.LimitName);
+            Assert.Equal(options.MaxOutputBytes, exception.Maximum);
             Assert.True(exception.Actual > exception.Maximum);
         }
 
@@ -70,16 +68,16 @@ namespace OfficeIMO.Tests {
                 sheet.Cell(row, 1).Value("Bounded direct SVG row " + row.ToString(CultureInfo.InvariantCulture));
             }
             var options = new ExcelImageExportOptions {
-                Range = "A1:A100",
-                ShowGridlines = false,
-                MaximumTotalEncodedBytes = 1_024L
+                Scope = ExcelImageExportScope.Range, Range = "A1:A100",
+                Gridlines = null,
+                MaxOutputBytes = 1_024L
             };
 
             OfficeImageExportBatchLimitException exception = Assert.Throws<OfficeImageExportBatchLimitException>(() =>
-                sheet.ToImage(OfficeImageExportFormat.Svg, options));
+                sheet.ToImage(options.WithFormat(OfficeImageExportFormat.Svg)));
 
-            Assert.Equal(nameof(OfficeImageExportOptions.MaximumTotalEncodedBytes), exception.LimitName);
-            Assert.Equal(options.MaximumTotalEncodedBytes, exception.Maximum);
+            Assert.Equal(nameof(OfficeImageExportOptions.MaxOutputBytes), exception.LimitName);
+            Assert.Equal(options.MaxOutputBytes, exception.Maximum);
             Assert.True(exception.Actual > exception.Maximum);
         }
 
@@ -96,13 +94,12 @@ namespace OfficeIMO.Tests {
                 Name = "Noise"
             });
 
-            OfficeImageExportResult png = sheet.ToImage(OfficeImageExportFormat.Png);
-            OfficeImageExportResult jpeg = sheet.ToImage(OfficeImageExportFormat.Jpeg);
+            OfficeImageExportResult png = sheet.ToImage(new ExcelImageExportOptions { Format = OfficeImageExportFormat.Png });
+            OfficeImageExportResult jpeg = sheet.ToImage(new ExcelImageExportOptions { Format = OfficeImageExportFormat.Jpeg });
             Assert.True(png.Bytes.LongLength > jpeg.Bytes.LongLength);
 
             OfficeImageExportResult limited = sheet.ToImage(
-                OfficeImageExportFormat.Jpeg,
-                new ExcelImageExportOptions { MaximumTotalEncodedBytes = jpeg.Bytes.LongLength });
+                new ExcelImageExportOptions { Format = OfficeImageExportFormat.Jpeg, MaxOutputBytes = jpeg.Bytes.LongLength });
 
             Assert.Equal(jpeg.Bytes, limited.Bytes);
             Assert.True(limited.Bytes.LongLength <= jpeg.Bytes.LongLength);
@@ -123,25 +120,25 @@ namespace OfficeIMO.Tests {
             sheet.PageSetup.Scale = 10; sheet.PageSetup.PaperSize = ExcelPaperSize.Letter;
 
             var contentOptions = new ExcelImageExportOptions {
-                Range = "A1:T50",
-                ShowGridlines = false
+                Scope = ExcelImageExportScope.Range, Range = "A1:T50",
+                Gridlines = null
             };
-            OfficeImageExportResult content = sheet.ToImage(OfficeImageExportFormat.Png, contentOptions);
+            OfficeImageExportResult content = sheet.ToImage(contentOptions.WithFormat(OfficeImageExportFormat.Png));
 
             var pageOptions = new ExcelImageExportOptions {
-                Range = "A1:T50",
-                SplitByManualPageBreaks = true,
-                ShowGridlines = false
+                Scope = ExcelImageExportScope.Range, Range = "A1:T50",
+                PageBreaks = ExcelImageExportPageBreaks.Manual,
+                Gridlines = null
             };
-            OfficeImageExportResult page = Assert.Single(sheet.ToImages(OfficeImageExportFormat.Png, pageOptions));
+            OfficeImageExportResult page = Assert.Single(sheet.ToImages(pageOptions.WithFormat(OfficeImageExportFormat.Png)));
             Assert.True(content.Bytes.LongLength > page.Bytes.LongLength);
 
-            pageOptions.MaximumTotalEncodedBytes = page.Bytes.LongLength;
+            pageOptions.MaxOutputBytes = page.Bytes.LongLength;
             OfficeImageExportBatchLimitException failure = Assert.Throws<OfficeImageExportBatchLimitException>(() =>
-                sheet.ToImages(OfficeImageExportFormat.Png, pageOptions));
+                sheet.ToImages(pageOptions.WithFormat(OfficeImageExportFormat.Png)));
 
-            Assert.Equal(nameof(OfficeImageExportOptions.MaximumTotalEncodedBytes), failure.LimitName);
-            Assert.Equal(pageOptions.MaximumTotalEncodedBytes, failure.Maximum);
+            Assert.Equal(nameof(OfficeImageExportOptions.MaxOutputBytes), failure.LimitName);
+            Assert.Equal(pageOptions.MaxOutputBytes, failure.Maximum);
             Assert.True(failure.Actual > failure.Maximum);
         }
 
@@ -155,10 +152,11 @@ namespace OfficeIMO.Tests {
             sheet.PageSetup.Footer.Right.Text = "Draft";
             sheet.AddManualRowPageBreak(2, save: false);
 
-            IReadOnlyList<OfficeImageExportResult> results = sheet.ToImages(OfficeImageExportFormat.Svg, new ExcelImageExportOptions {
-                Range = "A1:AZ4",
-                SplitByManualPageBreaks = true,
-                ShowGridlines = false
+            IReadOnlyList<OfficeImageExportResult> results = sheet.ToImages(new ExcelImageExportOptions {
+                Format = OfficeImageExportFormat.Svg,
+                Scope = ExcelImageExportScope.Range, Range = "A1:AZ4",
+                PageBreaks = ExcelImageExportPageBreaks.Manual,
+                Gridlines = null
             });
 
             Assert.Equal(2, results.Count);
@@ -180,13 +178,13 @@ namespace OfficeIMO.Tests {
             sheet.AddManualRowPageBreak(2, save: false);
 
             IReadOnlyList<OfficeImageExportResult> results = sheet.ToImages(
-                OfficeImageExportFormat.Svg,
                 new ExcelImageExportOptions {
-                    Range = "A1:AZ4",
-                    SplitByManualPageBreaks = true,
-                    ShowGridlines = false,
-                    MaximumOutputWidth = 120,
-                    MaximumOutputHeight = 120
+                    Format = OfficeImageExportFormat.Svg,
+                    Scope = ExcelImageExportScope.Range, Range = "A1:AZ4",
+                    PageBreaks = ExcelImageExportPageBreaks.Manual,
+                    Gridlines = null,
+                    MaxOutputWidth = 120,
+                    MaxOutputHeight = 120
                 });
 
             Assert.Equal(2, results.Count);
@@ -211,10 +209,10 @@ namespace OfficeIMO.Tests {
             sheet.PageSetup.Footer.Right.Text = "&\"" + oversizedFont + ",Bold\"FONT-SECRET-TAIL";
 
             OfficeImageExportResult result = Assert.Single(sheet.ToImages(
-                OfficeImageExportFormat.Svg,
                 new ExcelImageExportOptions {
-                    Range = "A1:B2",
-                    ShowGridlines = false
+                    Format = OfficeImageExportFormat.Svg,
+                    Scope = ExcelImageExportScope.Range, Range = "A1:B2",
+                    Gridlines = null
                 }));
             string svg = Encoding.UTF8.GetString(result.Bytes);
 
@@ -234,10 +232,11 @@ namespace OfficeIMO.Tests {
             sheet.PageSetup.Footer.Right.Text = "Page &[Page] of &N && draft";
             sheet.AddManualRowPageBreak(2, save: false);
 
-            IReadOnlyList<OfficeImageExportResult> results = sheet.ToImages(OfficeImageExportFormat.Svg, new ExcelImageExportOptions {
-                Range = "A1:P4",
-                SplitByManualPageBreaks = true,
-                ShowGridlines = false
+            IReadOnlyList<OfficeImageExportResult> results = sheet.ToImages(new ExcelImageExportOptions {
+                Format = OfficeImageExportFormat.Svg,
+                Scope = ExcelImageExportScope.Range, Range = "A1:P4",
+                PageBreaks = ExcelImageExportPageBreaks.Manual,
+                Gridlines = null
             });
 
             Assert.Equal(2, results.Count);
@@ -266,11 +265,12 @@ namespace OfficeIMO.Tests {
             sheet.PageSetup.Footer.Right.Text = "&[File]";
             sheet.AddManualRowPageBreak(2, save: false);
 
-            IReadOnlyList<OfficeImageExportResult> results = sheet.ToImages(OfficeImageExportFormat.Svg, new ExcelImageExportOptions {
-                Range = "A1:AZ4",
-                SplitByManualPageBreaks = true,
-                ShowGridlines = false,
-                IncludeWorkbookPathInHeaderFooter = true
+            IReadOnlyList<OfficeImageExportResult> results = sheet.ToImages(new ExcelImageExportOptions {
+                Format = OfficeImageExportFormat.Svg,
+                Scope = ExcelImageExportScope.Range, Range = "A1:AZ4",
+                PageBreaks = ExcelImageExportPageBreaks.Manual,
+                Gridlines = null,
+                Content = ExcelImageExportContent.Default | ExcelImageExportContent.HeaderFooterWorkbookPath
             });
 
             string svg = Encoding.UTF8.GetString(results[1].Bytes);
@@ -295,10 +295,11 @@ namespace OfficeIMO.Tests {
             sheet.PageSetup.Footer.Right.Text = "Printed &[Date] &T";
             sheet.AddManualRowPageBreak(2, save: false);
 
-            IReadOnlyList<OfficeImageExportResult> results = sheet.ToImages(OfficeImageExportFormat.Svg, new ExcelImageExportOptions {
-                Range = "A1:P4",
-                SplitByManualPageBreaks = true,
-                ShowGridlines = false,
+            IReadOnlyList<OfficeImageExportResult> results = sheet.ToImages(new ExcelImageExportOptions {
+                Format = OfficeImageExportFormat.Svg,
+                Scope = ExcelImageExportScope.Range, Range = "A1:P4",
+                PageBreaks = ExcelImageExportPageBreaks.Manual,
+                Gridlines = null,
                 HeaderFooterDateTime = headerFooterDateTime
             });
 
@@ -321,10 +322,11 @@ namespace OfficeIMO.Tests {
             sheet.PageSetup.Footer.Right.Text = "Printed &BConfidential";
             sheet.AddManualRowPageBreak(2, save: false);
 
-            IReadOnlyList<OfficeImageExportResult> results = sheet.ToImages(OfficeImageExportFormat.Svg, new ExcelImageExportOptions {
-                Range = "A1:P4",
-                SplitByManualPageBreaks = true,
-                ShowGridlines = false
+            IReadOnlyList<OfficeImageExportResult> results = sheet.ToImages(new ExcelImageExportOptions {
+                Format = OfficeImageExportFormat.Svg,
+                Scope = ExcelImageExportScope.Range, Range = "A1:P4",
+                PageBreaks = ExcelImageExportPageBreaks.Manual,
+                Gridlines = null
             });
 
             string svg = Encoding.UTF8.GetString(results[1].Bytes);
@@ -348,10 +350,11 @@ namespace OfficeIMO.Tests {
             sheet.PageSetup.Header.Center.Text = "&KFF0000&14Red &A";
             sheet.AddManualRowPageBreak(2, save: false);
 
-            IReadOnlyList<OfficeImageExportResult> results = sheet.ToImages(OfficeImageExportFormat.Svg, new ExcelImageExportOptions {
-                Range = "A1:P4",
-                SplitByManualPageBreaks = true,
-                ShowGridlines = false
+            IReadOnlyList<OfficeImageExportResult> results = sheet.ToImages(new ExcelImageExportOptions {
+                Format = OfficeImageExportFormat.Svg,
+                Scope = ExcelImageExportScope.Range, Range = "A1:P4",
+                PageBreaks = ExcelImageExportPageBreaks.Manual,
+                Gridlines = null
             });
 
             string svg = Encoding.UTF8.GetString(results[1].Bytes);
@@ -371,10 +374,11 @@ namespace OfficeIMO.Tests {
             sheet.PageSetup.Header.Center.Text = "&SStrike Header";
             sheet.AddManualRowPageBreak(2, save: false);
 
-            IReadOnlyList<OfficeImageExportResult> results = sheet.ToImages(OfficeImageExportFormat.Svg, new ExcelImageExportOptions {
-                Range = "A1:P4",
-                SplitByManualPageBreaks = true,
-                ShowGridlines = false
+            IReadOnlyList<OfficeImageExportResult> results = sheet.ToImages(new ExcelImageExportOptions {
+                Format = OfficeImageExportFormat.Svg,
+                Scope = ExcelImageExportScope.Range, Range = "A1:P4",
+                PageBreaks = ExcelImageExportPageBreaks.Manual,
+                Gridlines = null
             });
 
             string svg = Encoding.UTF8.GetString(results[1].Bytes);
@@ -393,10 +397,11 @@ namespace OfficeIMO.Tests {
             sheet.PageSetup.Header.Center.Text = "&\"Aptos,Bold Italic\"Font Header";
             sheet.AddManualRowPageBreak(2, save: false);
 
-            IReadOnlyList<OfficeImageExportResult> results = sheet.ToImages(OfficeImageExportFormat.Svg, new ExcelImageExportOptions {
-                Range = "A1:P4",
-                SplitByManualPageBreaks = true,
-                ShowGridlines = false
+            IReadOnlyList<OfficeImageExportResult> results = sheet.ToImages(new ExcelImageExportOptions {
+                Format = OfficeImageExportFormat.Svg,
+                Scope = ExcelImageExportScope.Range, Range = "A1:P4",
+                PageBreaks = ExcelImageExportPageBreaks.Manual,
+                Gridlines = null
             });
 
             string svg = Encoding.UTF8.GetString(results[1].Bytes);
@@ -417,10 +422,11 @@ namespace OfficeIMO.Tests {
             sheet.PageSetup.Header.Center.Text = "&\"OfficeIMO Missing Header Font,Bold\"Font Header";
             sheet.AddManualRowPageBreak(2, save: false);
 
-            IReadOnlyList<OfficeImageExportResult> results = sheet.ToImages(OfficeImageExportFormat.Svg, new ExcelImageExportOptions {
-                Range = "A1:P4",
-                SplitByManualPageBreaks = true,
-                ShowGridlines = false
+            IReadOnlyList<OfficeImageExportResult> results = sheet.ToImages(new ExcelImageExportOptions {
+                Format = OfficeImageExportFormat.Svg,
+                Scope = ExcelImageExportScope.Range, Range = "A1:P4",
+                PageBreaks = ExcelImageExportPageBreaks.Manual,
+                Gridlines = null
             });
 
             OfficeImageExportDiagnostic diagnostic = Assert.Single(results[1].Diagnostics, item => item.Code == OfficeImageExportDiagnosticCodes.FontSubstituted && item.Source == "Report!headerFooter");
@@ -443,16 +449,16 @@ namespace OfficeIMO.Tests {
             sheet.PageSetup.Header.Center.Text = "&\"OfficeIMO Scoped Header Font,Regular\"Font Header";
             sheet.AddManualRowPageBreak(2, save: false);
             var options = new ExcelImageExportOptions {
-                Range = "A1:D4",
-                SplitByManualPageBreaks = true,
-                ShowGridlines = false
+                Scope = ExcelImageExportScope.Range, Range = "A1:D4",
+                PageBreaks = ExcelImageExportPageBreaks.Manual,
+                Gridlines = null
             };
             options.Fonts.Add(
                 "OfficeIMO Scoped Header Font",
                 File.ReadAllBytes(fontPath));
 
             IReadOnlyList<OfficeImageExportResult> results =
-                sheet.ToImages(OfficeImageExportFormat.Svg, options);
+                sheet.ToImages(options.WithFormat(OfficeImageExportFormat.Svg));
 
             Assert.DoesNotContain(
                 results[1].Diagnostics,
@@ -476,10 +482,11 @@ namespace OfficeIMO.Tests {
             sheet.PageSetup.Header.Center.Text = "&\"AptosFont Header";
             sheet.AddManualRowPageBreak(2, save: false);
 
-            IReadOnlyList<OfficeImageExportResult> results = sheet.ToImages(OfficeImageExportFormat.Svg, new ExcelImageExportOptions {
-                Range = "A1:D4",
-                SplitByManualPageBreaks = true,
-                ShowGridlines = false
+            IReadOnlyList<OfficeImageExportResult> results = sheet.ToImages(new ExcelImageExportOptions {
+                Format = OfficeImageExportFormat.Svg,
+                Scope = ExcelImageExportScope.Range, Range = "A1:D4",
+                PageBreaks = ExcelImageExportPageBreaks.Manual,
+                Gridlines = null
             });
 
             Assert.Contains(results[1].Diagnostics, item => item.Code == ExcelImageExportDiagnosticCodes.HeaderFooterUnsupported);
@@ -499,10 +506,11 @@ namespace OfficeIMO.Tests {
             sheet.PageSetup.Footer.Right.Text = "Printed &[Date] &T";
             sheet.AddManualRowPageBreak(2, save: false);
 
-            IReadOnlyList<OfficeImageExportResult> results = sheet.ToImages(OfficeImageExportFormat.Svg, new ExcelImageExportOptions {
-                Range = "A1:P4",
-                SplitByManualPageBreaks = true,
-                ShowGridlines = false,
+            IReadOnlyList<OfficeImageExportResult> results = sheet.ToImages(new ExcelImageExportOptions {
+                Format = OfficeImageExportFormat.Svg,
+                Scope = ExcelImageExportScope.Range, Range = "A1:P4",
+                PageBreaks = ExcelImageExportPageBreaks.Manual,
+                Gridlines = null,
                 HeaderFooterDateTime = headerFooterDateTime
             });
 
@@ -534,10 +542,11 @@ namespace OfficeIMO.Tests {
             sheet.AddManualRowPageBreak(2, save: false);
             sheet.AddManualRowPageBreak(4, save: false);
 
-            IReadOnlyList<OfficeImageExportResult> results = sheet.ToImages(OfficeImageExportFormat.Svg, new ExcelImageExportOptions {
-                Range = "A1:P6",
-                SplitByManualPageBreaks = true,
-                ShowGridlines = false
+            IReadOnlyList<OfficeImageExportResult> results = sheet.ToImages(new ExcelImageExportOptions {
+                Format = OfficeImageExportFormat.Svg,
+                Scope = ExcelImageExportScope.Range, Range = "A1:P6",
+                PageBreaks = ExcelImageExportPageBreaks.Manual,
+                Gridlines = null
             });
 
             Assert.Equal(3, results.Count);
@@ -567,14 +576,16 @@ namespace OfficeIMO.Tests {
             sheet.PageSetup.Footer.Center.Text = "Internal";
             sheet.AddManualRowPageBreak(2, save: false);
 
-            OfficeImageExportResult composed = sheet.ToImages(OfficeImageExportFormat.Png, new ExcelImageExportOptions {
-                Range = "A1:D4",
-                SplitByManualPageBreaks = true,
-                ShowGridlines = false
+            OfficeImageExportResult composed = sheet.ToImages(new ExcelImageExportOptions {
+                Format = OfficeImageExportFormat.Png,
+                Scope = ExcelImageExportScope.Range, Range = "A1:D4",
+                PageBreaks = ExcelImageExportPageBreaks.Manual,
+                Gridlines = null
             })[1];
-            OfficeImageExportResult bodyOnly = sheet.ToImage(OfficeImageExportFormat.Png, new ExcelImageExportOptions {
-                Range = "A3:D4",
-                ShowGridlines = false
+            OfficeImageExportResult bodyOnly = sheet.ToImage(new ExcelImageExportOptions {
+                Format = OfficeImageExportFormat.Png,
+                Scope = ExcelImageExportScope.Range, Range = "A3:D4",
+                Gridlines = null
             });
 
             Assert.DoesNotContain(composed.Diagnostics, item => item.Code == ExcelImageExportDiagnosticCodes.HeaderFooterUnsupported);
@@ -600,12 +611,12 @@ namespace OfficeIMO.Tests {
             sheet.AddManualRowPageBreak(2, save: false);
 
             OfficeImageExportResult result = sheet.ToImages(
-                OfficeImageExportFormat.Png,
                 new ExcelImageExportOptions {
-                    Range = "A1:D4",
-                    SplitByManualPageBreaks = true,
-                    ShowGridlines = false,
-                    MaximumRasterPixels = 1_000L
+                    Format = OfficeImageExportFormat.Png,
+                    Scope = ExcelImageExportScope.Range, Range = "A1:D4",
+                    PageBreaks = ExcelImageExportPageBreaks.Manual,
+                    Gridlines = null,
+                    MaxRasterPixels = 1_000L
                 })[1];
 
             Assert.True((long)result.Width * result.Height <= 1_000L);
@@ -642,10 +653,11 @@ namespace OfficeIMO.Tests {
             sheet.PageSetup.Footer.Center.Text = "Internal";
             sheet.AddManualRowPageBreak(2, save: false);
 
-            OfficeImageExportResult result = sheet.ToImages(OfficeImageExportFormat.Png, new ExcelImageExportOptions {
-                Range = "A1:D4",
-                SplitByManualPageBreaks = true,
-                ShowGridlines = false
+            OfficeImageExportResult result = sheet.ToImages(new ExcelImageExportOptions {
+                Format = OfficeImageExportFormat.Png,
+                Scope = ExcelImageExportScope.Range, Range = "A1:D4",
+                PageBreaks = ExcelImageExportPageBreaks.Manual,
+                Gridlines = null
             })[1];
 
             Assert.Equal(OfficePageSizes.Letter.ToPixelHeight(96D), result.Height);
@@ -663,10 +675,11 @@ namespace OfficeIMO.Tests {
             sheet.PageSetup.PrintTitles(firstRow: 1, lastRow: 1, firstColumn: null, lastColumn: null);
             sheet.AddManualRowPageBreak(2, save: false);
 
-            OfficeImageExportResult result = sheet.ToImages(OfficeImageExportFormat.Png, new ExcelImageExportOptions {
-                Range = "A1:D4",
-                SplitByManualPageBreaks = true,
-                ShowGridlines = false
+            OfficeImageExportResult result = sheet.ToImages(new ExcelImageExportOptions {
+                Format = OfficeImageExportFormat.Png,
+                Scope = ExcelImageExportScope.Range, Range = "A1:D4",
+                PageBreaks = ExcelImageExportPageBreaks.Manual,
+                Gridlines = null
             })[1];
 
             Assert.DoesNotContain(result.Diagnostics, item => item.Code == ExcelImageExportDiagnosticCodes.PrintTitlesUnsupported);
@@ -685,12 +698,12 @@ namespace OfficeIMO.Tests {
             sheet.AddManualRowPageBreak(2, save: false);
 
             var options = new ExcelImageExportOptions {
-                Range = "A1:D4",
-                SplitByManualPageBreaks = true,
-                ShowGridlines = false
+                Scope = ExcelImageExportScope.Range, Range = "A1:D4",
+                PageBreaks = ExcelImageExportPageBreaks.Manual,
+                Gridlines = null
             };
-            OfficeImageExportResult png = sheet.ToImages(OfficeImageExportFormat.Png, options)[1];
-            OfficeImageExportResult svg = sheet.ToImages(OfficeImageExportFormat.Svg, options)[1];
+            OfficeImageExportResult png = sheet.ToImages(options.WithFormat(OfficeImageExportFormat.Png))[1];
+            OfficeImageExportResult svg = sheet.ToImages(options.WithFormat(OfficeImageExportFormat.Svg))[1];
             string svgText = Encoding.UTF8.GetString(svg.Bytes);
 
             Assert.DoesNotContain(png.Diagnostics, item => item.Code == ExcelImageExportDiagnosticCodes.HeaderFooterUnsupported);
@@ -716,11 +729,12 @@ namespace OfficeIMO.Tests {
             sheet.PageSetup.Header.Center.Image(CreateHeaderFooterLogoPng(), "image/png", width: OfficeLength.Points(36D), height: OfficeLength.Points(16D));
             sheet.AddManualRowPageBreak(2, save: false);
 
-            OfficeImageExportResult result = sheet.ToImages(OfficeImageExportFormat.Svg, new ExcelImageExportOptions {
-                Range = "A1:D4",
-                SplitByManualPageBreaks = true,
-                ShowGridlines = false,
-                MaximumTotalSourceImageBytes = 1L
+            OfficeImageExportResult result = sheet.ToImages(new ExcelImageExportOptions {
+                Format = OfficeImageExportFormat.Svg,
+                Scope = ExcelImageExportScope.Range, Range = "A1:D4",
+                PageBreaks = ExcelImageExportPageBreaks.Manual,
+                Gridlines = null,
+                MaxTotalSourceImageBytes = 1L
             })[1];
             string svgText = Encoding.UTF8.GetString(result.Bytes);
 
@@ -743,11 +757,12 @@ namespace OfficeIMO.Tests {
             });
             sheet.AddManualRowPageBreak(2, save: false);
 
-            OfficeImageExportResult result = sheet.ToImages(OfficeImageExportFormat.Svg, new ExcelImageExportOptions {
-                Range = "A1:D4",
-                SplitByManualPageBreaks = true,
-                ShowGridlines = false,
-                MaximumTotalSourceImageBytes = logo.LongLength
+            OfficeImageExportResult result = sheet.ToImages(new ExcelImageExportOptions {
+                Format = OfficeImageExportFormat.Svg,
+                Scope = ExcelImageExportScope.Range, Range = "A1:D4",
+                PageBreaks = ExcelImageExportPageBreaks.Manual,
+                Gridlines = null,
+                MaxTotalSourceImageBytes = logo.LongLength
             })[0];
 
             Assert.Contains(result.Diagnostics, item => item.Code == ExcelImageExportDiagnosticCodes.HeaderFooterImageApproximation);
@@ -764,12 +779,12 @@ namespace OfficeIMO.Tests {
             sheet.AddManualRowPageBreak(2, save: false);
 
             var options = new ExcelImageExportOptions {
-                Range = "A1:D4",
-                SplitByManualPageBreaks = true,
-                ShowGridlines = false
+                Scope = ExcelImageExportScope.Range, Range = "A1:D4",
+                PageBreaks = ExcelImageExportPageBreaks.Manual,
+                Gridlines = null
             };
-            OfficeImageExportResult png = sheet.ToImages(OfficeImageExportFormat.Png, options)[1];
-            OfficeImageExportResult svg = sheet.ToImages(OfficeImageExportFormat.Svg, options)[1];
+            OfficeImageExportResult png = sheet.ToImages(options.WithFormat(OfficeImageExportFormat.Png))[1];
+            OfficeImageExportResult svg = sheet.ToImages(options.WithFormat(OfficeImageExportFormat.Svg))[1];
             string svgText = Encoding.UTF8.GetString(svg.Bytes);
 
             Assert.DoesNotContain(png.Diagnostics, item => item.Code == ExcelImageExportDiagnosticCodes.HeaderFooterUnsupported);
@@ -793,10 +808,11 @@ namespace OfficeIMO.Tests {
             sheet.PageSetup.Header.Center.Image(new byte[] { 0x47, 0x49, 0x46, 0x38, 0x39, 0x61 }, "image/gif", width: OfficeLength.Points(36D), height: OfficeLength.Points(16D));
             sheet.AddManualRowPageBreak(2, save: false);
 
-            OfficeImageExportResult result = sheet.ToImages(OfficeImageExportFormat.Png, new ExcelImageExportOptions {
-                Range = "A1:D4",
-                SplitByManualPageBreaks = true,
-                ShowGridlines = false
+            OfficeImageExportResult result = sheet.ToImages(new ExcelImageExportOptions {
+                Format = OfficeImageExportFormat.Png,
+                Scope = ExcelImageExportScope.Range, Range = "A1:D4",
+                PageBreaks = ExcelImageExportPageBreaks.Manual,
+                Gridlines = null
             })[1];
 
             OfficeImageExportDiagnostic diagnostic = Assert.Single(result.Diagnostics, item => item.Code == OfficeImageExportDiagnosticCodes.SourceImageDecodeFallback);
@@ -816,10 +832,11 @@ namespace OfficeIMO.Tests {
             sheet.AddManualRowPageBreak(2, save: false);
             var codec = new HeaderImageCodec();
 
-            OfficeImageExportResult result = sheet.ToImages(OfficeImageExportFormat.Png, new ExcelImageExportOptions {
-                Range = "A1:D4",
-                SplitByManualPageBreaks = true,
-                ShowGridlines = false,
+            OfficeImageExportResult result = sheet.ToImages(new ExcelImageExportOptions {
+                Format = OfficeImageExportFormat.Png,
+                Scope = ExcelImageExportScope.Range, Range = "A1:D4",
+                PageBreaks = ExcelImageExportPageBreaks.Manual,
+                Gridlines = null,
                 ImageCodec = codec
             })[1];
 

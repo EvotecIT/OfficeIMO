@@ -70,7 +70,7 @@ internal sealed partial class PdfWorkspace {
         RunNonDetachableCpuWorkAsync(() => RenderTextPreviewPairAsync(prepared, page, token).GetAwaiter().GetResult(), token);
 
     private async Task<(byte[] Before, byte[] After)> RenderTextPreviewPairAsync(PreparedTextEdit prepared, int page, CancellationToken token) {
-        var options = new PdfImageExportOptions { Scale = 2, ThumbnailMaxDimension = 1600, MaximumOutputCount = 1, PageSelector = OfficePageSelector.Parse(page.ToString(System.Globalization.CultureInfo.InvariantCulture)) };
+        var options = new PdfImageExportOptions { Scale = 1.5D, MaxOutputWidth = 1600, MaxOutputHeight = 1600, MaxOutputs = 1, PageSelector = OfficePageSelector.Parse(page.ToString(System.Globalization.CultureInfo.InvariantCulture)) };
         async Task<byte[]> RenderAsync(byte[] bytes) {
             using PdfDocument document = LoadDocument(bytes);
             OfficeConversionResult<IReadOnlyList<OfficeImageExportResult>> result = await document.ToImagesAsync(options, token).ConfigureAwait(false);

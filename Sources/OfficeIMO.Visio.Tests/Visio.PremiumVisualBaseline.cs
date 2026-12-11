@@ -96,15 +96,15 @@ namespace OfficeIMO.Tests {
 
                 string svgPath = Path.Combine(actualDirectory, prefix + "-native-page1.svg");
                 document.SaveAsImage(svgPath, new VisioImageExportOptions { Format = OfficeImageExportFormat.Svg,
-                    PageIndex = 0,
+                    PageSelector = OfficePageSelector.Parse("1"),
                     Scale = 1D
                 });
                 AssertBaseline(Path.GetFileName(svgPath), svgPath, context);
 
                 string pngPath = Path.Combine(actualDirectory, prefix + "-native-page1.png");
                 document.SaveAsImage(pngPath, new VisioImageExportOptions {
-                    PageIndex = 0,
-                    TargetDpi = 96,
+                    PageSelector = OfficePageSelector.Parse("1"),
+                    Scale = 1D,
                     Supersampling = 3
                 });
                 AssertBaseline(Path.GetFileName(pngPath), pngPath, context);

@@ -3,91 +3,63 @@ using OfficeIMO.Drawing;
 namespace OfficeIMO.OneNote;
 
 internal static class OneNoteImageExportEngine {
-    internal static IReadOnlyList<OfficeImageExportResult> ExportSection(
-        OneNoteSection section,
-        OfficeImageExportFormat format,
-        OneNotePageBatchRenderingOptions options) {
-        ArgumentNullException.ThrowIfNull(section);
-        var results = new List<OfficeImageExportResult>();
-        ExportSection(section, format, options, results.Add);
-        return results.AsReadOnly();
-    }
-
     internal static void ExportSection(
         OneNoteSection section,
-        OfficeImageExportFormat format,
-        OneNotePageBatchRenderingOptions options,
+        OneNotePageRenderingOptions effective,
         OfficeImageExportConsumer consumer,
-        CancellationToken cancellationToken = default) {
+        CancellationToken cancellationToken) {
         ArgumentNullException.ThrowIfNull(section);
-        ArgumentNullException.ThrowIfNull(consumer);
-        OneNotePageReference[] pages = Select(OneNotePageTraversal.Flatten(section), options).ToArray();
-        var encodingBudget = new OfficeImageExportEncodingBudget(options.MaximumTotalEncodedBytes);
-        OfficeImageExportBatchProcessor.ForEachOrdered(
-            pages,
-            options.MaximumDegreeOfParallelism,
-            (item, _, token) => OneNotePageImageRenderer.Render(
-                item.Page,
-                format,
-                options,
-                item.Page.Title,
-                item.SectionPath + "/page[" + item.Index + "]",
-                token,
-                encodingBudget),
-            consumer,
-            cancellationToken,
-            options);
-    }
-
-    internal static IReadOnlyList<OfficeImageExportResult> ExportNotebook(
-        OneNoteNotebook notebook,
-        OfficeImageExportFormat format,
-        OneNotePageBatchRenderingOptions options) {
-        ArgumentNullException.ThrowIfNull(notebook);
-        var results = new List<OfficeImageExportResult>();
-        ExportNotebook(notebook, format, options, results.Add);
-        return results.AsReadOnly();
+        Export(OneNotePageTraversal.Flatten(section), string.Empty, effective, consumer, cancellationToken);
     }
 
     internal static void ExportNotebook(
         OneNoteNotebook notebook,
-        OfficeImageExportFormat format,
-        OneNotePageBatchRenderingOptions options,
+        OneNotePageRenderingOptions effective,
         OfficeImageExportConsumer consumer,
-        CancellationToken cancellationToken = default) {
+        CancellationToken cancellationToken) {
         ArgumentNullException.ThrowIfNull(notebook);
+        Export(OneNotePageTraversal.Flatten(notebook), notebook.Name + "/", effective, consumer, cancellationToken);
+    }
+
+    private static void Export(
+        IReadOnlyList<OneNotePageReference> pages,
+        string sourcePrefix,
+        OneNotePageRenderingOptions effective,
+        OfficeImageExportConsumer consumer,
+        CancellationToken cancellationToken) {
         ArgumentNullException.ThrowIfNull(consumer);
-        OneNotePageReference[] pages = Select(OneNotePageTraversal.Flatten(notebook), options).ToArray();
-        var encodingBudget = new OfficeImageExportEncodingBudget(options.MaximumTotalEncodedBytes);
+        OneNotePageReference[] selected = Select(pages, effective);
+        var encodingBudget = new OfficeImageExportEncodingBudget(effective.MaxOutputBytes);
+        // Pages only read the loaded model and the validated snapshot; each render clones the options it changes.
         OfficeImageExportBatchProcessor.ForEachOrdered(
-            pages,
-            options.MaximumDegreeOfParallelism,
+            selected,
+            effective.MaxDegreeOfParallelism,
             (item, _, token) => OneNotePageImageRenderer.Render(
                 item.Page,
-                format,
-                options,
+                effective,
                 item.Page.Title,
-                notebook.Name + "/" + item.SectionPath + "/page[" + item.Index + "]",
+                sourcePrefix + item.SectionPath + "/page[" + item.Index + "]",
                 token,
                 encodingBudget),
             consumer,
             cancellationToken,
-            options);
+            effective);
     }
 
-    private static IEnumerable<OneNotePageReference> Select(
-        IReadOnlyList<OneNotePageReference> pages,
-        OneNotePageBatchRenderingOptions options) {
-        options.ValidateBatch();
-        if (options.PageSelector != null) {
-            foreach (int number in options.PageSelector.Resolve(pages.Count, options.MaximumOutputCount)) yield return pages[number - 1];
-            yield break;
+    /// <summary>Resolves the pages to export. The selector accepts positions in the flattened page order and page titles.</summary>
+    private static OneNotePageReference[] Select(IReadOnlyList<OneNotePageReference> pages, OneNotePageRenderingOptions effective) {
+        if (effective.PageSelector == null) {
+            if (pages.Count > effective.MaxOutputs) {
+                throw new OfficeImageExportBatchLimitException(nameof(OfficeImageExportOptions.MaxOutputs), pages.Count, effective.MaxOutputs);
+            }
+            return pages.ToArray();
         }
-        int end = options.PageCount.HasValue
-            ? (int)Math.Min((long)pages.Count, (long)options.PageIndex + options.PageCount.Value)
-            : pages.Count;
-        for (int index = Math.Min(options.PageIndex, pages.Count); index < end; index++) {
-            yield return pages[index];
-        }
+        if (pages.Count == 0) throw new InvalidOperationException("There are no pages to select.");
+        var titles = new string[pages.Count];
+        for (int index = 0; index < titles.Length; index++) titles[index] = pages[index].Page.Title ?? string.Empty;
+        IReadOnlyList<int> numbers = effective.PageSelector.Resolve(titles, effective.MaxOutputs);
+        var selected = new OneNotePageReference[numbers.Count];
+        for (int index = 0; index < selected.Length; index++) selected[index] = pages[numbers[index] - 1];
+        return selected;
     }
 }

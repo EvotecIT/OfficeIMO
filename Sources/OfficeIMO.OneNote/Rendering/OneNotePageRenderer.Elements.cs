@@ -231,7 +231,7 @@ internal static partial class OneNotePageRenderer {
             var items = new List<InlineMathItem>();
             if (prefix.Length > 0) AddInlineTextItems(items, paragraph.Runs[0], prefix, Math.Max(1D, width - indent.MaximumOffset));
             foreach (OneNoteTextRun run in OneNoteFieldCodes.ResolveRuns(paragraph.Runs)) {
-                if (run.MathExpression != null && _options.IncludeMath) {
+                if (run.MathExpression != null && _options.Includes(OneNotePageContent.Math)) {
                     OfficeMathRenderOptions mathOptions = CreateMathOptions(run);
                     OfficeMathLayoutMetrics metrics = OfficeMathRenderer.Measure(run.MathExpression, mathOptions);
                     items.Add(InlineMathItem.Math(run, run.MathExpression, mathOptions, metrics));
@@ -445,7 +445,7 @@ internal static partial class OneNotePageRenderer {
         }
 
         private double RenderImage(OneNoteImage image, double x, double y, double width, double height, bool forcePageBounds) {
-            if (!_options.IncludeImages) return 0D;
+            if (!_options.Includes(OneNotePageContent.Images)) return 0D;
             if (!TryLoadImage(image, reportFailure: true, out byte[] bytes, out OfficeImageInfo? info)) {
                 return RenderImagePlaceholder(image, x, y, width);
             }
@@ -528,7 +528,7 @@ internal static partial class OneNotePageRenderer {
         }
 
         private double RenderInk(OneNoteInk ink, double x, double y, double width, double height) {
-            if (!_options.IncludeInk || ink.Strokes.Count == 0) return 0D;
+            if (!_options.Includes(OneNotePageContent.Ink) || ink.Strokes.Count == 0) return 0D;
             OfficeInkBounds sourceBounds = ink.Ink.GetBounds();
             double fit = 1D;
             if (!sourceBounds.IsEmpty) {
@@ -554,7 +554,7 @@ internal static partial class OneNotePageRenderer {
 
         private double RenderMath(OneNoteMath math, double x, double y, double availableWidth, double availableHeight) {
             OfficeMathExpression expression = math.GetExpression();
-            if (!_options.IncludeMath) return RenderPlainMath(expression, x, y, availableWidth, availableHeight);
+            if (!_options.Includes(OneNotePageContent.Math)) return RenderPlainMath(expression, x, y, availableWidth, availableHeight);
             OfficeMathLayoutMetrics metrics = OfficeMathRenderer.Measure(expression, _options.Math);
             if (x + metrics.Width > _drawing.Width || y + metrics.Height > _drawing.Height ||
                 metrics.Width > availableWidth ||
@@ -583,7 +583,7 @@ internal static partial class OneNotePageRenderer {
         }
 
         private double RenderAttachment(OneNoteBinaryElement binary, double x, double y, double width) {
-            if (!_options.IncludeAttachmentPlaceholders) return 0D;
+            if (!_options.Includes(OneNotePageContent.AttachmentPlaceholders)) return 0D;
             double height = Math.Min(34D, Math.Max(1D, _drawing.Height - y));
             double frameWidth = Math.Min(Math.Max(120D, MeasureTextPoints(binary.FileName ?? binary.Kind.ToString(), _options.DefaultFont) + 34D), width);
             OfficeShape frame = OfficeShape.RoundedRectangle(frameWidth, height, 5D);
@@ -639,7 +639,7 @@ internal static partial class OneNotePageRenderer {
             _options.TextSubstitution == null || text.Length == 0 ? text : _options.TextSubstitution(text, font);
 
         private double RenderImagePlaceholder(OneNoteImage image, double x, double y, double width) {
-            if (!_options.IncludeAttachmentPlaceholders) return 0D;
+            if (!_options.Includes(OneNotePageContent.AttachmentPlaceholders)) return 0D;
             double height = Math.Min(80D, Math.Max(1D, _drawing.Height - y));
             double renderWidth = Math.Min(Math.Max(80D, width), Math.Max(1D, _drawing.Width - x));
             OfficeShape frame = OfficeShape.Rectangle(renderWidth, height);
@@ -675,7 +675,7 @@ internal static partial class OneNotePageRenderer {
         }
 
         private double ResolveImageHeight(OneNoteImage image, OfficeImageInfo? info, double width) {
-            double fallback = Math.Max(80D, Math.Min(width, _options.MaximumImageDimensionPoints) * 0.6D);
+            double fallback = Math.Max(80D, Math.Min(width, _options.MaxImageDimensionPoints) * 0.6D);
             double resolved;
             if (image.Layout?.Height.HasValue == true) resolved = image.Layout.Height.Value * PointsPerHalfInch;
             else if (image.HeightHalfInches.HasValue) resolved = image.HeightHalfInches.Value * PointsPerHalfInch;
@@ -689,7 +689,7 @@ internal static partial class OneNotePageRenderer {
 
         private double ClampImageDimension(double value, double fallback) {
             double resolved = IsFinitePositive(value) ? value : Math.Max(1D, fallback);
-            return Math.Max(1D, Math.Min(resolved, _options.MaximumImageDimensionPoints));
+            return Math.Max(1D, Math.Min(resolved, _options.MaxImageDimensionPoints));
         }
 
         private static bool IsFinitePositive(double value) =>

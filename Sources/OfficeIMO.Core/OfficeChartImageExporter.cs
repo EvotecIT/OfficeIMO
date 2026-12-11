@@ -79,7 +79,7 @@ internal static class OfficeChartImageExporter {
             svgDrawing.AddDrawing(drawing, 0D, 0D);
             double scale = options.GetEffectiveScale(svgDrawing.Width, svgDrawing.Height);
             byte[] svgBytes = OfficeDrawingSvgExporter.ToSvgBytes(svgDrawing, scale, OfficeSvgSizeUnit.Pixel,
-                imageCodec: null, resourceIdPrefix: null, maximumUtf8Bytes: options.MaximumTotalEncodedBytes,
+                imageCodec: null, resourceIdPrefix: null, maximumUtf8Bytes: options.MaxOutputBytes,
                 cancellationToken);
             if (!OfficeImageReader.TryIdentifyByContent(svgBytes, ".svg", out OfficeImageInfo svgInfo)) {
                 throw new InvalidDataException("The rendered chart SVG dimensions could not be identified.");
@@ -105,16 +105,14 @@ internal static class OfficeChartImageExporter {
             CancellationToken = cancellationToken
         });
         byte[] bytes = OfficeRasterImageEncoder.Encode(image, format, plan.CreateEncodingOptions(),
-            options.MaximumTotalEncodedBytes, cancellationToken);
+            options.MaxOutputBytes, cancellationToken);
         cancellationToken.ThrowIfCancellationRequested();
         return options.EnsureAccepted(new OfficeImageExportResult(format, image.Width, image.Height, bytes, name, source,
             diagnostics.AsReadOnly()));
     }
 
     private static OfficeChartImageExportOptions Normalize(OfficeChartImageExportOptions? options) {
-        OfficeChartImageExportOptions resolved = options?.Clone() ?? new OfficeChartImageExportOptions();
-        resolved.Validate();
-        return resolved;
+        return (options ?? new OfficeChartImageExportOptions()).CreateEffectiveImageExportOptions<OfficeChartImageExportOptions>();
     }
 
     private static OfficeImageExportOperation<OfficeChartImageExportOptions> CreateOperation(OfficeChartImageSource source,
@@ -128,9 +126,10 @@ internal static class OfficeChartImageExporter {
     private static OfficeImageExportResult Render(OfficeChartImageSource source, OfficeImageExportFormat format,
         OfficeChartImageExportOptions options, CancellationToken cancellationToken) =>
         OfficeImageExportExecutionScope.Run(options, cancellationToken, token => {
-            double units = options.LogicalUnitsPerInch;
-            double width = (options.Width ?? source.FrameWidth).ToInches() * units;
-            double height = (options.Height ?? source.FrameHeight).ToInches() * units;
+            // Width and Height are final pixel sizes, so they are turned back into logical units at the export scale.
+            double units = options.UnitsPerInch;
+            double width = options.Width is { } pixelWidth ? pixelWidth / options.UnitScale : source.FrameWidth.ToInches() * units;
+            double height = options.Height is { } pixelHeight ? pixelHeight / options.UnitScale : source.FrameHeight.ToInches() * units;
             if (!(width > 0D) || !(height > 0D)) {
                 throw new NotSupportedException(UnsupportedChartMessage + "the chart frame has no size.");
             }

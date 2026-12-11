@@ -74,7 +74,7 @@ namespace OfficeIMO.Excel {
                 OfficeDrawingRasterRenderer.RenderImage(
                     canvas.WithTextShapingProfile(options.TextShapingProvider, options.TextShapingLanguage), drawingImage, 1D,
                     new OfficeRasterImageFallbackCodec(options.ImageCodec, diagnostics, diagnosticSource),
-                    options.MaximumRasterPixels, cancellationToken,
+                    options.MaxRasterPixels, cancellationToken,
                     diagnosticSource: diagnosticSource, diagnosticSink: diagnostics);
             }
         }

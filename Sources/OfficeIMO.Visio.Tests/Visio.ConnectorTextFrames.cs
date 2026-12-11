@@ -265,7 +265,7 @@ public sealed class VisioConnectorTextFrameTests {
     }
     private static XElement[] PaintedText(VisioDocument document) {
         var page = document.Pages.Single(p => p.Connectors.Any(c => c.Label?.StartsWith("This implication") == true));
-        return XDocument.Parse(page.ToSvg(new VisioSvgSaveOptions { PixelsPerInch = 72, ResolveConnectorLabelOverlaps = false, RenderStencilArtwork = false }))
+        return XDocument.Parse(page.ToSvgText(new VisioImageExportOptions { Scale = 0.75D, ResolveConnectorLabelOverlaps = false, Content = VisioImageContent.All & ~VisioImageContent.StencilArtwork }))
             .Descendants(Svg + "g").Single(g => (string?)g.Attribute("data-visio-connector-id") == "18").Descendants(Svg + "text").ToArray();
     }
     private static double Number(XElement element, string attribute) => double.Parse(element.Attribute(attribute)!.Value, CultureInfo.InvariantCulture);

@@ -22,7 +22,7 @@ public static partial class ProjectReportWorkflow {
             .Append(view.PageHeight.ToString(CultureInfo.InvariantCulture)).Append("pt;margin:0}</style><main class=\"project-report\"><header>");
         body.Append("<h1>").Append(WebUtility.HtmlEncode(view.Title)).Append("</h1><p><a href=\"#report-data\">View report data</a> · Wide diagrams scroll horizontally on small screens.</p></header><div class=\"project-pages\" tabindex=\"0\" role=\"region\" aria-label=\"Report diagrams\">");
         int number = 0;
-        foreach (string svg in ToSvg(view, typography, cancellationToken)) body.Append("<section class=\"project-page\" aria-label=\"Report page ").Append(++number).Append("\">").Append(svg).Append("</section>");
+        foreach (string svg in RenderInlineSvgPages(view, typography, cancellationToken)) body.Append("<section class=\"project-page\" aria-label=\"Report page ").Append(++number).Append("\">").Append(svg).Append("</section>");
         body.Append("</div><div id=\"report-data\" class=\"project-data\" tabindex=\"0\" role=\"region\" aria-label=\"Report data\"><table><caption>Report data</caption><thead><tr>");
         foreach (var column in view.Columns) body.Append("<th scope=\"col\">").Append(WebUtility.HtmlEncode(ProjectView.ColumnTitle(column))).Append("</th>");
         body.Append("<th scope=\"col\">Status</th>");

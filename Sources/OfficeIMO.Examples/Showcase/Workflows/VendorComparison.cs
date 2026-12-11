@@ -41,7 +41,7 @@ namespace OfficeIMO.Examples.Showcase.Workflows {
             }
             document.Calculate();
             document.InspectFormulas().EnsureAllSupported().EnsureAllHaveCachedResults().EnsureNoDependencyIssues();
-            sheet.Range("A1:E14").ToImage(OfficeImageExportFormat.Png, new ExcelImageExportOptions { ShowGridlines = false })
+            sheet.Range("A1:E14").ToImage(new ExcelImageExportOptions { Format = OfficeImageExportFormat.Png, Gridlines = null })
                 .Save(Path.Combine(folder, "preview.png"), OfficeFileConflictPolicy.Replace);
             document.Save();
         }

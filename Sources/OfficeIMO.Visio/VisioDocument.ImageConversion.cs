@@ -4,30 +4,28 @@ using OfficeIMO.Drawing;
 namespace OfficeIMO.Visio;
 
 public static partial class VisioImageExportExtensions {
-    /// <summary>Renders the selected page using the encoding in <see cref="OfficeImageExportOptions.Format"/>.</summary>
+    /// <summary>
+    /// Renders one page in the format set by <see cref="OfficeImageExportOptions.Format"/>: the first page, or the one page
+    /// <see cref="OfficeImageExportOptions.PageSelector"/> selects by number or name.
+    /// </summary>
     public static OfficeImageExportResult ToImage(this VisioDocument document, VisioImageExportOptions? options = null,
         CancellationToken cancellationToken = default) => document.ToImage(options, out _, cancellationToken);
 
-    /// <summary>Renders the selected page and returns its immutable fidelity report.</summary>
+    /// <summary>Renders the selected page and returns its fidelity report.</summary>
     public static OfficeImageExportResult ToImage(this VisioDocument document, VisioImageExportOptions? options,
         out OfficeConversionReport report, CancellationToken cancellationToken = default) {
         cancellationToken.ThrowIfCancellationRequested();
         var timer = Stopwatch.StartNew();
-        VisioImageExportOptions resolved = SnapshotVisioDocumentImageOptions(options);
-        OfficeImageExportResult result = CreateImageExportOperation(document, resolved).Export(cancellationToken);
+        OfficeImageExportResult result = CreateImageExportOperation(document, options).Export(cancellationToken);
         report = OfficeImageExportEvidence.CreateReport("Visio", result, timer.Elapsed);
         return result;
     }
 
-    /// <summary>Renders the selected page with cancellation and returns the encoded image and its diagnostics.</summary>
-    public static async Task<OfficeImageExportResult> ToImageAsync(this VisioDocument document,
+    /// <summary>Renders the selected page asynchronously. The result carries the diagnostics the report is built from.</summary>
+    public static Task<OfficeImageExportResult> ToImageAsync(this VisioDocument document,
         VisioImageExportOptions? options = null, CancellationToken cancellationToken = default) {
         cancellationToken.ThrowIfCancellationRequested();
-        var timer = Stopwatch.StartNew();
-        VisioImageExportOptions resolved = SnapshotVisioDocumentImageOptions(options);
-        OfficeImageExportResult result = await CreateImageExportOperation(document, resolved)
-            .ExportAsync(cancellationToken).ConfigureAwait(false);
-        return result;
+        return CreateImageExportOperation(document, options).ExportAsync(cancellationToken);
     }
 
     /// <summary>Writes the selected page to a file and returns its fidelity report.</summary>
@@ -35,8 +33,7 @@ public static partial class VisioImageExportExtensions {
         CancellationToken cancellationToken = default) {
         cancellationToken.ThrowIfCancellationRequested();
         var timer = Stopwatch.StartNew();
-        VisioImageExportOptions resolved = SnapshotVisioDocumentImageOptions(options);
-        OfficeImageExportResult result = CreateImageExportOperation(document, resolved).Save(path, cancellationToken);
+        OfficeImageExportResult result = CreateImageExportOperation(document, options).Save(path, cancellationToken);
         return OfficeImageExportEvidence.CreateReport("Visio", result, timer.Elapsed);
     }
 
@@ -45,8 +42,7 @@ public static partial class VisioImageExportExtensions {
         CancellationToken cancellationToken = default) {
         cancellationToken.ThrowIfCancellationRequested();
         var timer = Stopwatch.StartNew();
-        VisioImageExportOptions resolved = SnapshotVisioDocumentImageOptions(options);
-        OfficeImageExportResult result = CreateImageExportOperation(document, resolved).Save(stream, cancellationToken);
+        OfficeImageExportResult result = CreateImageExportOperation(document, options).Save(stream, cancellationToken);
         return OfficeImageExportEvidence.CreateReport("Visio", result, timer.Elapsed);
     }
 
@@ -55,8 +51,7 @@ public static partial class VisioImageExportExtensions {
         VisioImageExportOptions? options = null, CancellationToken cancellationToken = default) {
         cancellationToken.ThrowIfCancellationRequested();
         var timer = Stopwatch.StartNew();
-        VisioImageExportOptions resolved = SnapshotVisioDocumentImageOptions(options);
-        OfficeImageExportResult result = await CreateImageExportOperation(document, resolved)
+        OfficeImageExportResult result = await CreateImageExportOperation(document, options)
             .SaveAsync(path, cancellationToken).ConfigureAwait(false);
         return OfficeImageExportEvidence.CreateReport("Visio", result, timer.Elapsed);
     }
@@ -66,20 +61,17 @@ public static partial class VisioImageExportExtensions {
         VisioImageExportOptions? options = null, CancellationToken cancellationToken = default) {
         cancellationToken.ThrowIfCancellationRequested();
         var timer = Stopwatch.StartNew();
-        VisioImageExportOptions resolved = SnapshotVisioDocumentImageOptions(options);
-        OfficeImageExportResult result = await CreateImageExportOperation(document, resolved)
+        OfficeImageExportResult result = await CreateImageExportOperation(document, options)
             .SaveAsync(stream, cancellationToken).ConfigureAwait(false);
         return OfficeImageExportEvidence.CreateReport("Visio", result, timer.Elapsed);
     }
 
-    private static VisioImageExportOptions SnapshotVisioDocumentImageOptions(VisioImageExportOptions? options) =>
-        options?.Clone() ?? new VisioImageExportOptions();
-
     private static OfficeImageExportOperation<VisioImageExportOptions> CreateImageExportOperation(
-        VisioDocument document, VisioImageExportOptions options) {
+        VisioDocument document, VisioImageExportOptions? options) {
         ArgumentNullException.ThrowIfNull(document);
-        return new OfficeImageExportOperation<VisioImageExportOptions>(options, options.Format, options.FileConflict,
-            (encoding, effective) => document.ToImage(encoding, effective),
-            exportWithCancellation: (encoding, effective, token) => document.ToImage(encoding, effective, token));
+        VisioImageExportOptions snapshot = options?.Clone() ?? new VisioImageExportOptions();
+        return new OfficeImageExportOperation<VisioImageExportOptions>(snapshot, snapshot.Format, snapshot.FileConflict,
+            (_, effective) => RenderSelectedPage(document, effective, CancellationToken.None),
+            exportWithCancellation: (_, effective, token) => RenderSelectedPage(document, effective, token));
     }
 }

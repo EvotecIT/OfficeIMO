@@ -130,19 +130,21 @@ public sealed partial class PdfReadPage {
         });
     }
 
-    internal OfficeDrawing ToDrawing(CancellationToken cancellationToken, Action<OfficeDrawing>? configureDrawing = null, double functionShadingScale = 1D, long maximumFunctionPixels = OfficeImageExportOptions.DefaultMaximumRasterPixels,
-        Action<IReadOnlyList<PdfRenderCapabilityDiagnostic>>? reportRenderDegradations = null) {
+    internal void DemandVisualContentExtraction() => _demandContentExtraction?.Invoke("visual content");
+
+    internal OfficeDrawing ToDrawing(CancellationToken cancellationToken, Action<OfficeDrawing>? configureDrawing = null, double functionShadingScale = 1D, long maximumFunctionPixels = OfficeImageExportOptions.DefaultMaxRasterPixels,
+        Action<IReadOnlyList<PdfRenderCapabilityDiagnostic>>? reportRenderDegradations = null, bool printing = false) {
         cancellationToken.ThrowIfCancellationRequested();
         _demandContentExtraction?.Invoke("visual content");
         return ToDisplayDrawing(cancellationToken, configureDrawing, functionShadingScale, maximumFunctionPixels,
-            reportRenderDegradations: reportRenderDegradations);
+            printing: printing, reportRenderDegradations: reportRenderDegradations);
     }
 
     // Used only by the raster display path; never return this drawing through a public viewing API.
     // reportScaleDependence receives whether the drawing depends on functionShadingScale; one that does not serves any scale.
     // printing paints only annotations with the Print flag, as a printed page shows them.
     // reportRenderDegradations receives content skipped while drawing, such as forms nested beyond the available stack.
-    internal OfficeDrawing ToDisplayDrawing(CancellationToken cancellationToken, Action<OfficeDrawing>? configureDrawing = null, double functionShadingScale = 1D, long maximumFunctionPixels = OfficeImageExportOptions.DefaultMaximumRasterPixels,
+    internal OfficeDrawing ToDisplayDrawing(CancellationToken cancellationToken, Action<OfficeDrawing>? configureDrawing = null, double functionShadingScale = 1D, long maximumFunctionPixels = OfficeImageExportOptions.DefaultMaxRasterPixels,
         Action<bool>? reportScaleDependence = null, bool printing = false,
         Action<IReadOnlyList<PdfRenderCapabilityDiagnostic>>? reportRenderDegradations = null) {
         cancellationToken.ThrowIfCancellationRequested();

@@ -57,7 +57,7 @@ public sealed class VisioDrawingPdfFidelityTests {
     public void SvgPreviewPaintsTheSameCachedGradientStopsAsTheDiagramScene() {
         VisioDocument document = VisioDocument.Load(Path.Combine(OfficeIMO.Tests.RepositoryTestPaths.Find(), "Assets", "VisioTemplates", "DrawingWithJenkinsDiagram.vsdx"));
 
-        string svg = document.ToSvg();
+        string svg = document.ToSvgText();
 
         // The master-inherited stops reach the preview as a gradient paint, not the black foreground color.
         Assert.Contains("<linearGradient", svg, StringComparison.Ordinal);
@@ -81,14 +81,14 @@ public sealed class VisioDrawingPdfFidelityTests {
         System.Xml.Linq.XElement styledLabel = SvgConnector(styled.Pages[0], connector.Id);
         Assert.Contains(styledLabel.Elements(), element => (string?)element.Attribute("data-officeimo-connector-label-background") == "true"
             && string.Equals((string?)element.Attribute("fill"), "#FFFFFF", StringComparison.OrdinalIgnoreCase) && element.Attribute("fill-opacity") == null);
-        Assert.DoesNotContain("data-officeimo-connector-label-background", unset.Pages[0].ToSvg(), StringComparison.Ordinal);
+        Assert.DoesNotContain("data-officeimo-connector-label-background", unset.Pages[0].ToSvgText(), StringComparison.Ordinal);
 
         Assert.True(LinePixelsCoveredByLabelBackings(styled.Pages[0]) > 0);
         Assert.Equal(0, LinePixelsCoveredByLabelBackings(unset.Pages[0]));
     }
 
     private static System.Xml.Linq.XElement SvgConnector(VisioPage page, string id) =>
-        System.Xml.Linq.XDocument.Parse(page.ToSvg(new VisioSvgSaveOptions { ResolveConnectorLabelOverlaps = false })).Descendants()
+        System.Xml.Linq.XDocument.Parse(page.ToSvgText(new VisioImageExportOptions { ResolveConnectorLabelOverlaps = false })).Descendants()
             .Single(element => (string?)element.Attribute("data-visio-connector-id") == id);
 
     // Drawn pixels that turn much lighter once connector labels are drawn: a label backing covers them. Text only darkens.
@@ -105,7 +105,8 @@ public sealed class VisioDrawingPdfFidelityTests {
 
     private static OfficeRasterImage Raster(VisioPage page, bool labels) {
         byte[] png = page.ToImage(new VisioImageExportOptions {
-            TargetDpi = 96, Supersampling = 1, RenderConnectorLabels = labels, ResolveConnectorLabelOverlaps = false
+            Scale = 1D, Supersampling = 1, ResolveConnectorLabelOverlaps = false,
+            Content = VisioImageContent.ShapeText | VisioImageContent.StencilArtwork | (labels ? VisioImageContent.ConnectorLabels : VisioImageContent.None)
         }).Bytes;
         Assert.True(OfficeRasterImageDecoder.TryDecode(png, out OfficeRasterImage? image));
         return image!;

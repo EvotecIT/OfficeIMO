@@ -10,17 +10,18 @@ public sealed partial class CslProcessor {
     private readonly Dictionary<string, CslRecord> _records;
 
     /// <summary>Fidelity evidence for projecting the source bibliography into the processor's CSL data snapshot.</summary>
-    /// <remarks>Rendering preserves this evidence independently of style formatting. Set <see cref="CslRenderOptions.RequireNoDataLoss"/> to reject an approximate data projection.</remarks>
+    /// <remarks>Rendering preserves this evidence independently of style formatting. Set <see cref="OfficeOutputOptions.LossPolicy"/> to <see cref="OfficeLossPolicy.Fail"/> to reject an approximate data projection.</remarks>
     public BibliographyConversionReport DataConversionReport { get; }
 
     /// <summary>Creates a processor by copying the bibliography data and rendering options. Keys must be nonempty and unique.</summary>
     public CslProcessor(BibliographyDocument document, CslStyle style, CslRenderOptions? options = null, CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(document);
         _style = style ?? throw new ArgumentNullException(nameof(style));
-        _options = CopyOptions(options ?? new CslRenderOptions());
+        _options = (options ?? new CslRenderOptions()).Clone();
+        _options.Validate();
         if (document.Items.Any(item => string.IsNullOrWhiteSpace(item.Key)) || document.Items.Select(item => item.Key).Distinct(StringComparer.Ordinal).Count() != document.Items.Count)
             throw new ArgumentException("CSL rendering requires nonempty, unique bibliography keys.", nameof(document));
-        BibliographyWriteResult written = document.Write(new BibliographyWriteOptions { Format = BibliographyFormat.CslJson, Mode = BibliographyWriterMode.Canonical, FailOnLoss = _options.RequireNoDataLoss }, cancellationToken);
+        BibliographyWriteResult written = document.Write(new BibliographyWriteOptions { Format = BibliographyFormat.CslJson, Mode = BibliographyWriterMode.Canonical, FailOnLoss = _options.LossPolicy == OfficeLossPolicy.Fail }, cancellationToken);
         DataConversionReport = written.Report;
         using JsonDocument json = JsonDocument.Parse(written.Content);
         JsonElement[] data = json.RootElement.ValueKind == JsonValueKind.Array ? json.RootElement.EnumerateArray().ToArray() : new[] { json.RootElement };
@@ -127,14 +128,6 @@ public sealed partial class CslProcessor {
     private void CheckOutput(ref int current, int length) {
         if ((long)current + length > _options.MaxOutputCharacters) throw new InvalidDataException("CSL rendering exceeds MaxOutputCharacters.");
         current += length;
-    }
-
-    private static CslRenderOptions CopyOptions(CslRenderOptions options) {
-        if (options.MaxOutputCharacters < 1 || options.MaxIntermediateCharacters < 1 || options.MaxCitationItems < 1 || options.MaxRenderingOperations < 1 || !Enum.IsDefined(typeof(CslOutputFormat), options.OutputFormat)) throw new ArgumentOutOfRangeException(nameof(options));
-        var copy = new CslRenderOptions { OutputFormat = options.OutputFormat, LinkBibliographyIdentifiers = options.LinkBibliographyIdentifiers, Locale = options.Locale, MaxOutputCharacters = options.MaxOutputCharacters, MaxIntermediateCharacters = options.MaxIntermediateCharacters, MaxCitationItems = options.MaxCitationItems, MaxRenderingOperations = options.MaxRenderingOperations, RequireNoDataLoss = options.RequireNoDataLoss };
-        foreach (var locale in options.Locales) copy.Locales.Add(locale.Key, locale.Value);
-        foreach (var variable in options.Abbreviations) copy.Abbreviations.Add(variable.Key, new Dictionary<string, string>(variable.Value, StringComparer.Ordinal));
-        return copy;
     }
 
     private CslCitation[] CopyCitations(IEnumerable<CslCitation> citations, IDictionary<string, CslRecord> records, CancellationToken token) {

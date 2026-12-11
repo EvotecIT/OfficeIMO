@@ -32,7 +32,7 @@ public sealed partial class HtmlRenderingTests {
         });
         Assert.True(rendered.HasLoss);
         Assert.Throws<HtmlConversionException>(() => rendered.ThrowIfLoss());
-        options.FidelityPolicy = HtmlRenderFidelityPolicy.FailOnLoss;
+        options.LossPolicy = OfficeLossPolicy.Fail;
         if (asynchronous) await Assert.ThrowsAsync<HtmlConversionException>(() => HtmlRenderEngine.RenderAsync(source, options));
         else Assert.Throws<HtmlConversionException>(() => HtmlRenderEngine.Render(source, options));
     }

@@ -34,142 +34,119 @@ public static partial class EpubImageExportExtensions {
             "epub.spine.unsupported-media-type"
         };
 
-    /// <summary>Exports selected EPUB chapters through the shared image result contract.</summary>
-    public static IReadOnlyList<OfficeImageExportResult> ToImages(
-        this EpubDocument source,
-        OfficeImageExportFormat format,
-        EpubImageExportOptions? options = null,
-        CancellationToken cancellationToken = default) {
-        var results = new List<OfficeImageExportResult>();
-        source.ToImages(
-            format,
-            results.Add,
-            options,
-            cancellationToken);
-        return results.AsReadOnly();
-    }
-
-    /// <summary>Streams selected EPUB chapter images without retaining earlier payloads.</summary>
-    public static void ToImages(
-        this EpubDocument source,
-        OfficeImageExportFormat format,
+    // Streams the chapters PageSelector picks, in selector order. Options are the validated snapshot of one call.
+    private static void RenderImages(
+        EpubDocument source,
         OfficeImageExportConsumer consumer,
-        EpubImageExportOptions? options = null,
-        CancellationToken cancellationToken = default) {
+        EpubImageExportOptions options,
+        CancellationToken cancellationToken) {
         ArgumentNullException.ThrowIfNull(source);
-        ArgumentNullException.ThrowIfNull(consumer);
-        EpubImageExportOptions effective =
-            options?.CloneEpub() ?? new EpubImageExportOptions();
-        IReadOnlyList<EpubChapter> chapters = SelectChapters(source, effective);
+        IReadOnlyList<EpubChapter> chapters = SelectChapters(source, options);
         var resources = new EpubChapterResources(source, cancellationToken);
+        int parallelism = Math.Min(options.MaxDegreeOfParallelism, chapters.Count);
         OfficeImageExportBatchProcessor.Run(
-            effective,
-            (accept, operationCancellationToken) => {
-                for (int index = 0; index < chapters.Count; index++) {
-                    operationCancellationToken.ThrowIfCancellationRequested();
-                    EpubChapter chapter = chapters[index];
-                    EpubChapterRenderPreparation preparation =
-                        PrepareChapter(chapter, effective, resources, operationCancellationToken);
-                    preparation.Document.ToImages(
-                        format,
-                        result => accept(CompleteResult(
-                            result,
-                            source,
-                            chapter,
-                            preparation.Diagnostics,
-                            effective)),
-                        preparation.Options,
-                        operationCancellationToken);
-                }
-            },
-            consumer,
-            cancellationToken,
-            effective.Mode == HtmlRenderMode.Continuous ? chapters.Count : (int?)null);
-    }
-
-    /// <summary>Asynchronously exports selected EPUB chapters and resolves retained package resources.</summary>
-    public static async Task<IReadOnlyList<OfficeImageExportResult>> ToImagesAsync(
-        this EpubDocument source,
-        OfficeImageExportFormat format,
-        EpubImageExportOptions? options = null,
-        CancellationToken cancellationToken = default) {
-        var results = new List<OfficeImageExportResult>();
-        await source.ToImagesAsync(
-            format,
-            (result, token) => {
-                results.Add(result);
-                return Task.CompletedTask;
-            },
             options,
-            cancellationToken).ConfigureAwait(false);
-        return results.AsReadOnly();
-    }
-
-    /// <summary>Asynchronously streams selected EPUB chapter images.</summary>
-    public static async Task ToImagesAsync(
-        this EpubDocument source,
-        OfficeImageExportFormat format,
-        OfficeImageExportAsyncConsumer consumer,
-        EpubImageExportOptions? options = null,
-        CancellationToken cancellationToken = default) {
-        ArgumentNullException.ThrowIfNull(source);
-        ArgumentNullException.ThrowIfNull(consumer);
-        EpubImageExportOptions effective =
-            options?.CloneEpub() ?? new EpubImageExportOptions();
-        IReadOnlyList<EpubChapter> chapters = SelectChapters(source, effective);
-        var resources = new EpubChapterResources(source, cancellationToken);
-        await OfficeImageExportBatchProcessor.RunAsync(
-            effective,
-            async (accept, operationCancellationToken) => {
-                foreach (EpubChapter chapter in chapters) {
-                    operationCancellationToken.ThrowIfCancellationRequested();
-                    EpubChapterRenderPreparation preparation =
-                        PrepareChapter(chapter, effective, resources, operationCancellationToken);
-                    await preparation.Document.ToImagesAsync(
-                        format,
-                        async (result, token) => await accept(
-                            CompleteResult(
-                                result,
-                                source,
-                                chapter,
-                                preparation.Diagnostics,
-                                effective),
-                            token).ConfigureAwait(false),
-                        preparation.Options,
-                        operationCancellationToken).ConfigureAwait(false);
+            (accept, token) => {
+                if (parallelism <= 1) {
+                    foreach (EpubChapter chapter in chapters) RenderChapter(source, chapter, options, resources, accept, false, token);
+                    return;
+                }
+                // Chapters are separate documents over a read-only package snapshot, so a window of them renders at once.
+                // Each chapter's images wait in a buffer until the chapters before it are emitted, which keeps selector order.
+                for (int offset = 0; offset < chapters.Count; offset += parallelism) {
+                    token.ThrowIfCancellationRequested();
+                    var window = new Task<List<OfficeImageExportResult>>[Math.Min(parallelism, chapters.Count - offset)];
+                    for (int index = 0; index < window.Length; index++) {
+                        EpubChapter chapter = chapters[offset + index];
+                        window[index] = Task.Run(() => {
+                            var buffer = new List<OfficeImageExportResult>();
+                            RenderChapter(source, chapter, options, resources, buffer.Add, true, token);
+                            return buffer;
+                        }, token);
+                    }
+                    foreach (List<OfficeImageExportResult> buffer in Task.WhenAll(window).GetAwaiter().GetResult()) {
+                        foreach (OfficeImageExportResult result in buffer) accept(result);
+                    }
                 }
             },
             consumer,
             cancellationToken,
-            effective.Mode == HtmlRenderMode.Continuous ? chapters.Count : (int?)null).ConfigureAwait(false);
+            options.Mode == HtmlRenderMode.Continuous ? chapters.Count : (int?)null);
+    }
+
+    private static async Task RenderImagesAsync(
+        EpubDocument source,
+        OfficeImageExportAsyncConsumer consumer,
+        EpubImageExportOptions options,
+        CancellationToken cancellationToken) {
+        ArgumentNullException.ThrowIfNull(source);
+        IReadOnlyList<EpubChapter> chapters = SelectChapters(source, options);
+        var resources = new EpubChapterResources(source, cancellationToken);
+        int parallelism = Math.Min(options.MaxDegreeOfParallelism, chapters.Count);
+        await OfficeImageExportBatchProcessor.RunAsync(
+            options,
+            async (accept, token) => {
+                if (parallelism <= 1) {
+                    foreach (EpubChapter chapter in chapters) {
+                        await RenderChapterAsync(source, chapter, options, resources, accept, false, token).ConfigureAwait(false);
+                    }
+                    return;
+                }
+                for (int offset = 0; offset < chapters.Count; offset += parallelism) {
+                    token.ThrowIfCancellationRequested();
+                    var window = new Task<List<OfficeImageExportResult>>[Math.Min(parallelism, chapters.Count - offset)];
+                    for (int index = 0; index < window.Length; index++) {
+                        EpubChapter chapter = chapters[offset + index];
+                        window[index] = Task.Run(async () => {
+                            var buffer = new List<OfficeImageExportResult>();
+                            await RenderChapterAsync(source, chapter, options, resources, (result, _) => {
+                                buffer.Add(result);
+                                return Task.CompletedTask;
+                            }, true, token).ConfigureAwait(false);
+                            return buffer;
+                        }, token);
+                    }
+                    foreach (List<OfficeImageExportResult> buffer in await Task.WhenAll(window).ConfigureAwait(false)) {
+                        foreach (OfficeImageExportResult result in buffer) await accept(result, token).ConfigureAwait(false);
+                    }
+                }
+            },
+            consumer,
+            cancellationToken,
+            options.Mode == HtmlRenderMode.Continuous ? chapters.Count : (int?)null).ConfigureAwait(false);
+    }
+
+    private static void RenderChapter(EpubDocument source, EpubChapter chapter, EpubImageExportOptions options,
+        EpubChapterResources resources, OfficeImageExportConsumer accept, bool parallelChapters, CancellationToken cancellationToken) {
+        cancellationToken.ThrowIfCancellationRequested();
+        EpubChapterRenderPreparation preparation = PrepareChapter(chapter, options, resources, parallelChapters, cancellationToken);
+        preparation.Document.RenderImages(
+            options.Format,
+            result => accept(CompleteResult(result, source, chapter, preparation.Diagnostics, options)),
+            preparation.Options,
+            cancellationToken);
+    }
+
+    private static Task RenderChapterAsync(EpubDocument source, EpubChapter chapter, EpubImageExportOptions options,
+        EpubChapterResources resources, OfficeImageExportAsyncConsumer accept, bool parallelChapters, CancellationToken cancellationToken) {
+        cancellationToken.ThrowIfCancellationRequested();
+        EpubChapterRenderPreparation preparation = PrepareChapter(chapter, options, resources, parallelChapters, cancellationToken);
+        return preparation.Document.RenderImagesAsync(
+            options.Format,
+            (result, token) => accept(CompleteResult(result, source, chapter, preparation.Diagnostics, options), token),
+            preparation.Options,
+            cancellationToken);
     }
 
     private static IReadOnlyList<EpubChapter> SelectChapters(
         EpubDocument source,
         EpubImageExportOptions options) {
-        if (options.PageSelector != null)
-            return options.PageSelector.Resolve(source.Chapters.Count, options.MaximumOutputCount).Select(number => source.Chapters[number - 1]).ToArray();
-        ArgumentOutOfRangeException.ThrowIfNegative(options.ChapterIndex, nameof(options.ChapterIndex));
-        if (options.ChapterCount.HasValue &&
-            options.ChapterCount.Value < 1) {
-            throw new ArgumentOutOfRangeException(
-                nameof(options.ChapterCount));
+        if (source.Chapters.Count == 0) {
+            throw new InvalidOperationException("The EPUB does not contain any extracted chapters.");
         }
-        if (options.ChapterIndex >= source.Chapters.Count) {
-            if (source.Chapters.Count == 0) {
-                throw new InvalidOperationException(
-                    "The EPUB does not contain any extracted chapters.");
-            }
-            throw new ArgumentOutOfRangeException(
-                nameof(options.ChapterIndex));
-        }
-        int available = source.Chapters.Count - options.ChapterIndex;
-        int count = options.ChapterCount.HasValue
-            ? Math.Min(options.ChapterCount.Value, available)
-            : available;
-        return source.Chapters
-            .Skip(options.ChapterIndex)
-            .Take(count)
+        if (options.PageSelector == null) return source.Chapters.ToArray();
+        return options.PageSelector.Resolve(source.Chapters.Count, options.MaxOutputs)
+            .Select(number => source.Chapters[number - 1])
             .ToArray();
     }
 
@@ -177,11 +154,17 @@ public static partial class EpubImageExportExtensions {
         EpubChapter chapter,
         EpubImageExportOptions options,
         EpubChapterResources resources,
+        bool parallelChapters,
         CancellationToken cancellationToken) {
-        EpubImageExportOptions effective = options.CloneEpub();
+        EpubImageExportOptions effective = options.Clone();
         // The shared selector was consumed as chapter selection, before per-chapter pagination.
         effective.PageSelector = null;
+        // Acceptance policy, loss policy and progress apply once, to the results with the package and chapter diagnostics.
         effective.Policy = new OfficeImageExportPolicy();
+        effective.LossPolicy = OfficeLossPolicy.Report;
+        effective.Progress = null;
+        // Chapters already render side by side; their pages encode one at a time so the total stays within the limit.
+        if (parallelChapters) effective.MaxDegreeOfParallelism = 1;
         var diagnostics = new List<OfficeImageExportDiagnostic>();
         if (string.IsNullOrWhiteSpace(chapter.Html)) {
             diagnostics.Add(new OfficeImageExportDiagnostic(
@@ -199,7 +182,7 @@ public static partial class EpubImageExportExtensions {
                 chapter.Path,
                 OfficeConversionLossKind.Omission));
         }
-        HtmlConversionDocument document = resources.PrepareDocument(chapter, effective, options.IncludeChapterTitle, cancellationToken);
+        HtmlConversionDocument document = resources.PrepareDocument(chapter, effective, options.IncludeChapterHeadings, cancellationToken);
         return new EpubChapterRenderPreparation(document, effective, diagnostics.AsReadOnly());
     }
 
@@ -241,14 +224,14 @@ public static partial class EpubImageExportExtensions {
         if (options.Mode == HtmlRenderMode.Paged) {
             name += " - " + (result.Name ?? "Page");
         }
-        return options.EnsureAccepted(new OfficeImageExportResult(
+        return new OfficeImageExportResult(
             result.Format,
             result.Width,
             result.Height,
             result.Bytes,
             name,
             chapter.Path,
-            diagnostics));
+            diagnostics);
     }
 
     private static bool IsPackageOmissionDiagnostic(string code) {

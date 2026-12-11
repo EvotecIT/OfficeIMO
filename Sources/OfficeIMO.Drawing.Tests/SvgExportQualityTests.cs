@@ -184,8 +184,7 @@ public sealed class SvgExportQualityTests {
         drawing.Fonts.Add("FixtureFont", ManagedTextShapingTestAssets.CreateFont('A'));
         drawing.AddText("A", 2, 2, 90, 30, new OfficeFontInfo("FixtureFont", 14), wrapText: false);
 
-        OfficeImageExportResult result = drawing.ToImage(OfficeImageExportFormat.Svg,
-            new OfficeImageExportOptions { SvgTextAsPaths = asPaths });
+        OfficeImageExportResult result = drawing.ToImage(new OfficeImageExportOptions { Format = OfficeImageExportFormat.Svg, SvgTextAsPaths = asPaths });
         string markup = Encoding.UTF8.GetString(result.Bytes);
         var svg = XElement.Parse(markup);
         Assert.Equal(asPaths, svg.Descendants().Any(element => element.Name.LocalName == "path"));
@@ -210,8 +209,7 @@ public sealed class SvgExportQualityTests {
         drawing.AddText("AB", 2, 2, 90, 30, new OfficeFontInfo("Primary, Fallback", 14), wrapText: false);
         if (painted) drawing.MarkLastTextAsPaintedGlyphs();
         Assert.Equal(2, drawing.Fonts.PlanFallbackRuns("AB", "Primary, Fallback").Count);
-        string svg = Encoding.UTF8.GetString(drawing.ToImage(OfficeImageExportFormat.Svg,
-            new OfficeImageExportOptions { SvgTextAsPaths = !painted }).Bytes);
+        string svg = Encoding.UTF8.GetString(drawing.ToImage(new OfficeImageExportOptions { Format = OfficeImageExportFormat.Svg, SvgTextAsPaths = !painted }).Bytes);
         Assert.Contains("<text", svg);
         Assert.DoesNotContain("<path", svg);
         Assert.Contains("data:font", svg);
@@ -238,16 +236,14 @@ public sealed class SvgExportQualityTests {
         drawing.Fonts.Add("FixtureFont", ManagedTextShapingTestAssets.CreateFont('A'));
         drawing.AddText("A", 2, 2, 90, 30, new OfficeFontInfo("FixtureFont", 14), wrapText: true);
 
-        string markup = Encoding.UTF8.GetString(drawing.ToImage(OfficeImageExportFormat.Svg,
-            new OfficeImageExportOptions { SvgTextAsPaths = true }).Bytes);
+        string markup = Encoding.UTF8.GetString(drawing.ToImage(new OfficeImageExportOptions { Format = OfficeImageExportFormat.Svg, SvgTextAsPaths = true }).Bytes);
         Assert.Contains("<text", markup);
         Assert.Contains("data:font", markup);
     }
 
     [Fact]
     public void CommonSvgResultDimensionsAgreeWithRoundedRootSurface() {
-        OfficeImageExportResult result = new OfficeDrawing(612, 792).ToImage(OfficeImageExportFormat.Svg,
-            new OfficeImageExportOptions { Scale = 150D / 72D });
+        OfficeImageExportResult result = new OfficeDrawing(612, 792).ToImage(new OfficeImageExportOptions { Format = OfficeImageExportFormat.Svg, Scale = 150D / 72D });
         var svg = XElement.Parse(Encoding.UTF8.GetString(result.Bytes));
         Assert.Equal(1275, result.Width);
         Assert.Equal(1650, result.Height);

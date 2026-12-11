@@ -18,7 +18,7 @@ public sealed class OdgImageConversionTests {
         using var document = OdgDocument.Create();
         document.AddPage("Landscape", OdfLength.Points(72), OdfLength.Points(36));
         document.AddPage("Portrait", OdfLength.Points(36), OdfLength.Points(72));
-        var options = new OfficeImageExportOptions { Format = format, TargetDpi = 144, PageSelector = OfficePageSelector.Parse("2,1,2") };
+        var options = new OfficeImageExportOptions { Format = format, Scale = 1.5D, PageSelector = OfficePageSelector.Parse("2,1,2") };
         var images = await document.ToImagesAsync(options);
         Assert.Equal(new[] { (72, 144), (144, 72), (72, 144) }, images.Select(image => (image.Width, image.Height)));
         Assert.All(images, image => Assert.Equal(format, image.Format));

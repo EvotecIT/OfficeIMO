@@ -39,7 +39,7 @@ This matrix tracks dependency-free image export across OfficeIMO document packag
 | Chart rendering | Bounded shared renderer | Word, Excel and PowerPoint chart export, including single charts rendered with `OfficeChartImageExportOptions`, route through `OfficeChartDrawingRenderer` | Add reusable chart fidelity in Drawing, not per document |
 | Shared image operations | Supported | `ToImage`/`ToImages` return rich encoded results; `SaveAsImage`/`SaveAsImages` persist output. Options carry DPI, fonts, policy, progress, conflicts and `RenderTimeout`; internal execution mechanics are shared. | Keep persistence and execution in Core; keep layout in its format owner |
 | Large-batch operation | Supported | Public consumer overloads and payload-free `SaveAsImages`, backed by internal streaming and persistence, deterministic order, bounded concurrency, one operation-wide deadline, maximum output count, total pixels, total bytes, progress, and caller-cancellation precedence | Prefer streaming for production document batches |
-| Raster safety | Supported before allocation | Image export combines `MaximumRasterPixels` with renderer, encoder-dimension, and encoder-pixel limits and either reduces scale with `IMAGE_RASTER_SCALE_REDUCED` or throws `OfficeImageExportLimitException`, according to `RasterOverflowBehavior` | Route every new raster surface through the shared raster export planner before creating a pixel buffer |
+| Raster safety | Supported before allocation | Image export combines `MaxRasterPixels` with renderer, encoder-dimension, and encoder-pixel limits and either reduces scale with `IMAGE_RASTER_SCALE_REDUCED` or throws `OfficeImageExportLimitException`, according to `RasterOverflowBehavior` | Route every new raster surface through the shared raster export planner before creating a pixel buffer |
 | Save correctness | Supported | Canonical extension resolution, atomic commit, default `Fail`, explicit `Replace` or `Rename` policy, and normalized `SavedPath` | Never bypass the shared commit/path contract |
 
 ## HEIC/HEIF still images with an opt-in codec
@@ -174,15 +174,15 @@ Still lossy VP8 WebP with optional raw or lossless-compressed alpha and ordinary
 | Surface | Status | Evidence | Key gaps |
 | --- | --- | --- | --- |
 | Page image export | Five formats supported | `OneNotePage.ToImage()`, rendering and format tests | More representative authored-notebook visual gates |
-| Section/notebook batch | Supported with page selection | `ToImages(format, new ...Options { PageIndex, PageCount })` | Hierarchy-aware filename profiles could be added if users need them |
-| Raster safety | Shared | Inherited `MaximumRasterPixels` and `RasterOverflowBehavior`; `IMAGE_RASTER_SCALE_REDUCED` is emitted before allocation | Keep OneNote-specific source-payload limits in OneNote |
+| Section/notebook batch | Supported with page selection | `ToImages(new OneNotePageRenderingOptions { Format, PageSelector })`, by position or page title | Hierarchy-aware filename profiles could be added if users need them |
+| Raster safety | Shared | Inherited `MaxRasterPixels` and `RasterOverflowBehavior`; `IMAGE_RASTER_SCALE_REDUCED` is emitted before allocation | Keep OneNote-specific source-payload limits in OneNote |
 
 ## Visio
 
 | Surface | Status | Evidence | Key gaps |
 | --- | --- | --- | --- |
 | Page and selected document page | Five formats supported | Native SVG/raster renderer, `ToImage`, `ToImage()`, format signature tests | Broader real-world fixture checks for non-PNG encoders |
-| Document batch | Supported with page selection | `ToImages`, `ToImages(format, new ...Options { PageIndex, PageCount })`, folder-save test | Optional hierarchy/file naming profiles |
+| Document batch | Supported with page selection | `ToImages`, `ToImages(new VisioImageExportOptions { Format, PageSelector })` by position or page name, folder-save test | Optional hierarchy/file naming profiles |
 | Raster safety | Shared and supersampling-aware | The shared planner accounts for Visio's internal supersampling surface and emits `IMAGE_RASTER_SCALE_REDUCED` before allocation | Keep Visio geometry limits in Visio and output limits in Drawing |
 
 ## PDF And Paged Source Adapters
@@ -207,7 +207,7 @@ Still lossy VP8 WebP with optional raw or lossless-compressed alpha and ordinary
 | Diagnostic | Current meaning | Current response |
 | --- | --- | --- |
 | `IMAGE_SOURCE_DECODE_FALLBACK` | Drawing and the optional caller codec could not decode a source image, so the output contains a visible placeholder or a documented family-specific artwork fallback | Add a bounded Drawing decoder only for a justified format subset, or supply `ImageCodec`; do not reintroduce family-specific “skipped image” warnings |
-| `IMAGE_TEXT_SHAPING_FALLBACK` | Raster output used the bounded managed Arabic/bidi path because no host shaper accepted the run | Supply `IOfficeTextShapingProvider` for full OpenType shaping, or reject the approximation with `OfficeImageExportPolicy.FailOnLoss` |
+| `IMAGE_TEXT_SHAPING_FALLBACK` | Raster output used the bounded managed Arabic/bidi path because no host shaper accepted the run | Supply `IOfficeTextShapingProvider` for full OpenType shaping, or reject the approximation with `LossPolicy = OfficeLossPolicy.Fail` |
 | `render.annotation.appearance-synthesized` | A loaded PDF annotation had no usable authored appearance, so the PDF owner synthesized a bounded appearance from its geometry and style | Accept the documented approximation, require no loss, or regenerate an authored normal appearance before export |
 | `unsupported-powerpoint-shape` | Shape type, geometry, transform bounds, text-margin case, or unsupported custom geometry command/formula case cannot be projected | Split by reason as fidelity grows; add Drawing geometry primitives where reusable |
 | `unsupported-slide-background` | Background fallback used | Expand PowerPoint background projection, reuse Drawing fills/images |

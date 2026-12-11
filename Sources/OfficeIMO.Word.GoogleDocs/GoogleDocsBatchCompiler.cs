@@ -245,17 +245,11 @@ namespace OfficeIMO.Word.GoogleDocs {
 
             bool rasterize = HasRasterizedFallback(options.UnsupportedFeatures, batch.Plan);
             if (!rasterize || options.InlineImageMode != GoogleDocsInlineImageMode.TemporaryPublicDriveLease) return;
-            if (options.RasterFallbackImageOptions == null) {
-                throw new InvalidOperationException(
-                    "Raster fallback image options cannot be null.");
-            }
             WordImageExportOptions imageOptions = options.RasterFallbackImageOptions.Clone();
-            imageOptions.PageIndex = 0;
-            imageOptions.PageCount = null;
+            imageOptions.Format = OfficeImageExportFormat.Png;
+            imageOptions.PageSelector = null;
             var renderedPages = new List<(GoogleDocsParagraph Paragraph, GoogleDocsInlineImage Image)>();
-            document.ToImages(
-                OfficeImageExportFormat.Png,
-                rendered => {
+            foreach (OfficeImageExportResult rendered in document.ToImages(imageOptions, cancellationToken)) {
                 cancellationToken.ThrowIfCancellationRequested();
                 int pageNumber = renderedPages.Count + 1;
                 var imageParagraph = new GoogleDocsParagraph();
@@ -273,7 +267,7 @@ namespace OfficeIMO.Word.GoogleDocs {
                 });
                 batch.Add(new GoogleDocsInsertParagraphRequest { SectionIndex = targetSectionIndex, ElementIndex = fallbackElementIndex++, Paragraph = imageParagraph });
                 renderedPages.Add((imageParagraph, inlineImage));
-            }, imageOptions, cancellationToken);
+            }
             int pageCount = renderedPages.Count;
             for (int pageIndex = 0; pageIndex < pageCount; pageIndex++) {
                 renderedPages[pageIndex].Paragraph.Text =

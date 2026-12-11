@@ -57,7 +57,7 @@ public static partial class EmailEvidenceWorkflow {
         byte[]? pdf = null;
         if (options.IncludePdf) {
             var conversion = HtmlConversionDocument.Parse(reportHtml).ConvertToPdfWithEvidence(new HtmlPdfExportOptions {
-                MaxInputCharacters = options.MaxReportCharacters, MaxPageCount = options.MaxPdfPages
+                MaxInputCharacters = options.MaxReportCharacters, MaxPages = options.MaxPdfPages
             }, token);
             pdf = conversion.ToBytes(token);
             diagnostics.AddRange(conversion.Report.Warnings.Select(value => new EmailEvidenceDiagnostic(

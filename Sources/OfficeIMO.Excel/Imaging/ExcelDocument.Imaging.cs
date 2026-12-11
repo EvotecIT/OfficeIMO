@@ -2,99 +2,66 @@ using OfficeIMO.Drawing;
 
 namespace OfficeIMO.Excel {
     public partial class ExcelDocument {
-        /// <summary>
-        /// Exports workbook sheets as supported raster formats or SVG images.
-        /// </summary>
-        public IReadOnlyList<OfficeImageExportResult> ToImages(OfficeImageExportFormat format, ExcelImageExportOptions? options = null) {
-            var results = new List<OfficeImageExportResult>();
-            ToImages(format, results.Add, options);
-            return results.AsReadOnly();
-        }
-
         /// <summary>Streams workbook images to a consumer without retaining earlier payloads.</summary>
-        public void ToImages(
+        private void ExportImages(
             OfficeImageExportFormat format,
             OfficeImageExportConsumer consumer,
-            ExcelImageExportOptions? options = null,
-            CancellationToken cancellationToken = default) {
+            ExcelImageExportOptions resolved,
+            CancellationToken cancellationToken) {
             ArgumentNullException.ThrowIfNull(consumer);
-            ExcelImageExportOptions resolved = NormalizeWorkbookOptions(options);
-            var plan = new List<ExcelWorksheetImageExportPlan>();
-            var encodingBudget = new OfficeImageExportEncodingBudget(resolved.MaximumTotalEncodedBytes);
+            IReadOnlyList<ExcelSheet.ExcelWorksheetImagePage>? pages = null;
             OfficeImageExportBatchProcessor.RunWithPreflight(
                 resolved,
                 operationCancellationToken => {
-                    operationCancellationToken.ThrowIfCancellationRequested();
-                    HashSet<string>? selected = resolved.SheetNames == null
-                        ? null
-                        : new HashSet<string>(resolved.SheetNames, StringComparer.OrdinalIgnoreCase);
-                    if (resolved.PageSelector == null && resolved.SheetNames != null) {
-                        ValidateRequestedSheetNames(resolved.SheetNames);
-                    }
-
-                    int expectedOutputCount = 0;
-                    IEnumerable<ExcelSheet> sheets = resolved.PageSelector == null ? Sheets
-                        : resolved.PageSelector.Resolve(Sheets.Count, resolved.MaximumOutputCount).Select(number => Sheets[number - 1]);
-                    foreach (ExcelSheet sheet in sheets) {
-                        operationCancellationToken.ThrowIfCancellationRequested();
-                        if (resolved.PageSelector == null && selected != null && !selected.Contains(sheet.Name)) continue;
-                        if ((resolved.PageSelector != null || selected == null) && sheet.Hidden && !resolved.IncludeHiddenSheets) continue;
-
-                        ExcelImageExportOptions sheetOptions = resolved.Clone();
-                        int outputCount = sheet.GetImageExportResultCount(sheetOptions, operationCancellationToken);
-                        expectedOutputCount = checked(expectedOutputCount + outputCount);
-                        plan.Add(new ExcelWorksheetImageExportPlan(sheet, sheetOptions));
-                    }
-
-                    return expectedOutputCount;
+                    pages = PlanImagePages(resolved, operationCancellationToken);
+                    return pages.Count;
                 },
-                (accept, operationCancellationToken) => {
-                    foreach (ExcelWorksheetImageExportPlan item in plan) {
-                        operationCancellationToken.ThrowIfCancellationRequested();
-                        item.Sheet.ExportImagesCore(format, accept, item.Options, operationCancellationToken, encodingBudget);
-                    }
-                },
+                (accept, operationCancellationToken) => ExcelSheet.RenderImagePages(
+                    format, pages!, resolved, accept, operationCancellationToken),
                 consumer,
                 cancellationToken);
         }
 
+        /// <summary>Streams workbook images for converters that wrap the workbook, such as the ODS bridge.</summary>
+        internal void StreamImages(
+            OfficeImageExportFormat format,
+            OfficeImageExportConsumer consumer,
+            ExcelImageExportOptions? options,
+            CancellationToken cancellationToken) =>
+            ExportImages(format, consumer, NormalizeWorkbookOptions(options), cancellationToken);
+
+        /// <summary>
+        /// Picks the worksheets to render and resolves their pages. Without a page selector, hidden worksheets render only
+        /// with <see cref="ExcelHiddenContent.Sheets"/>; a selector renders exactly the worksheets it picks.
+        /// </summary>
+        private IReadOnlyList<ExcelSheet.ExcelWorksheetImagePage> PlanImagePages(
+            ExcelImageExportOptions resolved,
+            CancellationToken cancellationToken) {
+            IReadOnlyList<ExcelSheet> allSheets = Sheets;
+            IEnumerable<ExcelSheet> sheets;
+            if (resolved.PageSelector == null) {
+                sheets = allSheets.Where(sheet => !sheet.Hidden || resolved.IncludesHidden(ExcelHiddenContent.Sheets));
+            } else {
+                if (allSheets.Count == 0) throw new ArgumentException("The workbook has no worksheets to select.", nameof(resolved));
+                string[] names = allSheets.Select(sheet => sheet.Name).ToArray();
+                sheets = resolved.PageSelector.Resolve(names, resolved.MaxOutputs).Select(number => allSheets[number - 1]);
+            }
+
+            ExcelImageExportOptions sheetOptions = resolved.Clone();
+            sheetOptions.PageSelector = null;
+            var pages = new List<ExcelSheet.ExcelWorksheetImagePage>();
+            foreach (ExcelSheet sheet in sheets) {
+                cancellationToken.ThrowIfCancellationRequested();
+                pages.AddRange(sheet.PlanImagePages(sheetOptions, applyPageSelector: false, cancellationToken));
+            }
+            return pages.AsReadOnly();
+        }
+
         private static ExcelImageExportOptions NormalizeWorkbookOptions(ExcelImageExportOptions? options) {
-            ExcelImageExportOptions resolved = options?.Clone() ?? new ExcelImageExportOptions();
+            ExcelImageExportOptions resolved = (options ?? new ExcelImageExportOptions()).CreateEffectiveImageExportOptions<ExcelImageExportOptions>();
             resolved.ConditionalFormattingDate ??= DateTime.Today;
             resolved.HeaderFooterDateTime ??= DateTime.Now;
-            resolved.Validate();
-
             return resolved;
-        }
-
-        private void ValidateRequestedSheetNames(IReadOnlyList<string> sheetNames) {
-            if (sheetNames.Count == 0) {
-                return;
-            }
-
-            var available = new HashSet<string>(Sheets.Select(sheet => sheet.Name), StringComparer.OrdinalIgnoreCase);
-            var missing = sheetNames
-                .Where(sheetName => !available.Contains(sheetName))
-                .Distinct(StringComparer.OrdinalIgnoreCase)
-                .ToArray();
-            if (missing.Length > 0) {
-                throw new ArgumentException(
-                    "Workbook image export requested worksheet names that do not exist: " + string.Join(", ", missing) + ".",
-                    nameof(sheetNames));
-            }
-        }
-
-        private sealed class ExcelWorksheetImageExportPlan {
-            internal ExcelWorksheetImageExportPlan(
-                ExcelSheet sheet,
-                ExcelImageExportOptions options) {
-                Sheet = sheet;
-                Options = options;
-            }
-
-            internal ExcelSheet Sheet { get; }
-
-            internal ExcelImageExportOptions Options { get; }
         }
     }
 }

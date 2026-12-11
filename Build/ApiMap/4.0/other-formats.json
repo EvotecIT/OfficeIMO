@@ -13,7 +13,9 @@
     "OfficeIMO.Publisher",
     "OfficeIMO.Invoicing",
     "OfficeIMO.GoogleWorkspace",
-    "OfficeIMO.Tool"
+    "OfficeIMO.Tool",
+    "OfficeIMO.DjVu",
+    "OfficeIMO.Bibliography"
   ],
   "entries": [
     {
@@ -155,6 +157,56 @@
       "title": "Jupyter Markdown conversion",
       "action": "behavior",
       "replacement": "`officeimo convert lab.ipynb lab.md` uses the notebook export route and includes\nsupported saved outputs and embedded images. Use\n`officeimo read lab.ipynb --format markdown --output lab.md` for the previous\nReader projection, or pass `--assets` to extract assets separately."
+    },
+    {
+      "id": "epub-image-options",
+      "title": "EPUB image options",
+      "action": "change",
+      "old": [
+        "EpubImageExportOptions.ChapterIndex",
+        "EpubImageExportOptions.ChapterCount",
+        "EpubImageExportOptions.IncludeChapterTitle",
+        "EpubImageExportOptions.CloneEpub"
+      ],
+      "new": [
+        "OfficeImageExportOptions.PageSelector",
+        "EpubImageExportOptions.IncludeChapterHeadings",
+        "EpubImageExportOptions.Clone"
+      ],
+      "replacement": "`EpubImageExportOptions.ChapterIndex` and `ChapterCount` → `PageSelector`; `IncludeChapterTitle` → `IncludeChapterHeadings`; `CloneEpub` → `Clone`."
+    },
+    {
+      "id": "onenote-page-image-options",
+      "title": "OneNote page image options",
+      "action": "merge",
+      "old": [
+        "OneNotePageBatchRenderingOptions"
+      ],
+      "new": [
+        "OneNotePageRenderingOptions",
+        "OneNotePageContent"
+      ],
+      "replacement": "- `OneNotePageBatchRenderingOptions` → `OneNotePageRenderingOptions`; `PageIndex` and `PageCount` → `PageSelector`, by position or page title.\n- `IncludeTitle`, `Images`, `Ink`, `Math` and `AttachmentPlaceholders` → `Content`, a `OneNotePageContent` flags value; `MaximumImageDimensionPoints` → `MaxImageDimensionPoints`.\n- `Math.Scale` other than 1 throws; use the image `Scale`. More pages than `MaxOutputs` without a selector throws."
+    },
+    {
+      "id": "project-publisher-djvu-image-options",
+      "title": "Project, Publisher and DjVu image options",
+      "action": "change",
+      "old": [
+        "ProjectReportWorkflow.ToSvg",
+        "ProjectReportWorkflow.ToPng",
+        "PublisherDocument.ToSvg",
+        "PublisherSvgOptions",
+        "PublisherConversionReport",
+        "CslRenderOptions.RequireNoDataLoss"
+      ],
+      "new": [
+        "ProjectImageExportOptions",
+        "PublisherImageExportOptions",
+        "DjVuImageExportOptions",
+        "OfficeOutputOptions.LossPolicy"
+      ],
+      "replacement": "- Project: `ProjectReportWorkflow.ToSvg` and `ToPng` → `view.ToImages(new ProjectImageExportOptions { Format = ... })`; `UseQuality(Print)` gives 300 DPI. `RasterOverflowBehavior` defaults to `ReduceScale`.\n- Publisher: `ToSvg`, `PublisherSvgOptions` and `PublisherConversionReport` → `ToImages(new PublisherImageExportOptions { Format = Svg, SvgSizeUnit, SvgResourceIdPrefix })`. SVG roots are pixel-sized by default.\n- DjVu: `ToImage(imageOptions, renderOptions)` → `ToImage(DjVuImageExportOptions)`; `Background` → `BackgroundColor`; `MaxPixels` → `MaxRasterPixels`; `MaxBytes` → `MaxWorkingBytes`; `ApplyRotation = false` → `Rotation = None`.\n- Bibliography: `CslRenderOptions.RequireNoDataLoss` → `LossPolicy`.\n- The OfficeIMO.Tool `--dpi` and MCP `dpi` inputs keep their names and convert to `Scale = dpi / 96`."
     }
   ]
 }

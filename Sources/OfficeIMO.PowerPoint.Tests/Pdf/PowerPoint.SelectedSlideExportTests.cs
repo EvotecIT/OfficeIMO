@@ -21,8 +21,8 @@ public sealed class PowerPointSelectedSlideExportTests {
         else background.BackgroundColor = OfficeColor.Parse("123456");
         deck.AddSlide().BackgroundImage(new MemoryStream(picture), OfficeImageFormat.Png);
 
-        var images = deck.ToImages(OfficeImageExportFormat.Png, new PowerPointImageExportOptions {
-            MaximumTotalEmbeddedImageBytes = picture.Length
+        var images = deck.ToImages(new PowerPointImageExportOptions {
+            MaxTotalEmbeddedImageBytes = picture.Length
         });
 
         Assert.Equal(3, images.Count);
@@ -50,7 +50,7 @@ public sealed class PowerPointSelectedSlideExportTests {
         deck.SlideSize.Size(OfficeIMO.OfficeLength.Points(100),OfficeIMO.OfficeLength.Points(60));
         var slide = deck.AddSlide();
         byte[] bytes = slide.ToImage(new PowerPointImageExportOptions {
-            IncludeSlideBackground = false, IncludeSlideContent = false, BackgroundColor = OfficeColor.AliceBlue
+            Content = PowerPointSlideImageContent.None, BackgroundColor = OfficeColor.AliceBlue
         }).Bytes;
         Assert.True(OfficePngReader.TryDecode(bytes, out OfficeRasterImage? image));
         Assert.Equal(OfficeColor.AliceBlue, image!.GetPixel(5, 5));
@@ -86,7 +86,8 @@ public sealed class PowerPointSelectedSlideExportTests {
         var first = omitted.AddRectangle(OfficeIMO.OfficeLength.Points(10), OfficeIMO.OfficeLength.Points(10), OfficeIMO.OfficeLength.Points(20), OfficeIMO.OfficeLength.Points(20));
         var second = omitted.AddRectangle(OfficeIMO.OfficeLength.Points(40), OfficeIMO.OfficeLength.Points(10), OfficeIMO.OfficeLength.Points(20), OfficeIMO.OfficeLength.Points(20));
         omitted.GroupShapes(new PowerPointShape[] { first, second }, "Not selected");
-        var result = good.ToImage(OfficeImageExportFormat.Svg, new PowerPointImageExportOptions {
+        var result = good.ToImage(new PowerPointImageExportOptions {
+            Format = OfficeImageExportFormat.Svg,
             MaxGroupShapeDepth = 0, Policy = new OfficeImageExportPolicy { RequireNoOmissions = true }
         });
         Assert.NotEmpty(result.Bytes);

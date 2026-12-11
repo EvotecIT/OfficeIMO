@@ -34,25 +34,25 @@ public sealed class PdfAesProviderPropagationTests {
         Assert.Equal(2, document.InspectGeometryForViewing().PageCount);
         int parsedDecryptions = provider.DecryptOperations;
         Assert.True(parsedDecryptions > 0);
-        var display = new PdfPageDisplayOptions { MaximumDimension = 80 };
-        byte[] first = document.Render.DisplayPage(1, display).Bytes!;
-        byte[] second = document.Render.DisplayPage(2, display).Bytes!;
-        var render = new PdfPageRenderOptions { ThumbnailMaxDimension = 80, ContinueOnError = false };
-        Assert.Equal(second, document.Render.Pages("2", render)[0].Bytes);
-        Assert.Equal(first, document.Render.Pages(PdfPageSelection.From(1), render)[0].Bytes);
-        Assert.Equal(second, document.Reader.RenderPages(OfficePageSelector.Parse("last"), render)[0].Bytes);
+        var display = new PdfImageExportOptions { MaxOutputWidth = 80, MaxOutputHeight = 80 };
+        byte[] first = document.Render.Page(1, display).Bytes!;
+        byte[] second = document.Render.Page(2, display).Bytes!;
+        var render = new PdfImageExportOptions { MaxOutputWidth = 80, MaxOutputHeight = 80, ContinueOnError = false };
+        Assert.Equal(second, document.Render.Pages(render.ForPages("2"))[0].Bytes);
+        Assert.Equal(first, document.Render.Pages(render.ForPages("1"))[0].Bytes);
+        Assert.Equal(second, document.Render.Pages(render.ForPages("last"))[0].Bytes);
         var concurrent = await Task.WhenAll(Enumerable.Range(0, 12).Select(index => Task.Run(() =>
-            document.Render.DisplayPage(index % 2 + 1, display).Bytes)));
+            document.Render.Page(index % 2 + 1, display).Bytes)));
         for (int index = 0; index < concurrent.Length; index++) Assert.Equal(index % 2 == 0 ? first : second, concurrent[index]);
         Assert.Equal(parsedDecryptions, provider.DecryptOperations);
 
         using var cancellation = new System.Threading.CancellationTokenSource();
         cancellation.Cancel();
-        Assert.ThrowsAny<OperationCanceledException>(() => document.Render.DisplayPage(1, display, cancellation.Token));
-        Assert.Equal(first, document.Render.DisplayPage(1, display).Bytes);
-        Assert.Throws<PdfInvalidPasswordException>(() => document.Reader.RenderPages("1", render,
-            new PdfLoadOptions { Password = "wrong", AesCryptographyProvider = provider }));
-        Assert.Equal(first, document.Render.DisplayPage(1, display).Bytes);
+        Assert.ThrowsAny<OperationCanceledException>(() => document.Render.Page(1, display, cancellation.Token));
+        Assert.Equal(first, document.Render.Page(1, display).Bytes);
+        Assert.Throws<PdfInvalidPasswordException>(() => PdfDocument.Load(bytes,
+            new PdfLoadOptions { Password = "wrong", AesCryptographyProvider = provider }).Render.Pages(render.ForPages("1")));
+        Assert.Equal(first, document.Render.Page(1, display).Bytes);
     }
 
     [Fact]

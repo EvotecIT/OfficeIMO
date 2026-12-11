@@ -36,6 +36,42 @@ namespace OfficeIMO.Excel {
             return OfficeChartImageExporter.SaveAsImage(CreateImageSource(), stream, options, cancellationToken);
         }
 
+        /// <summary>Renders this chart on its own on a worker thread, without the worksheet around it.</summary>
+        /// <param name="options">Image format, size and rendering settings; a null <see cref="OfficeChartImageExportOptions.Width"/> or <see cref="OfficeChartImageExportOptions.Height"/> uses the chart's anchor size.</param>
+        /// <param name="cancellationToken">Token used to cancel rendering.</param>
+        /// <returns>The encoded image, its size and the rendering diagnostics.</returns>
+        /// <exception cref="NotSupportedException">The shared chart renderer cannot draw this chart; the message gives the reason.</exception>
+        public Task<OfficeImageExportResult> ToImageAsync(OfficeChartImageExportOptions? options = null, CancellationToken cancellationToken = default) =>
+            RunDetached(options, snapshot => ToImage(snapshot, cancellationToken), cancellationToken);
+
+        /// <summary>Renders this chart on a worker thread and writes the image to a file.</summary>
+        /// <param name="path">Destination file path.</param>
+        /// <param name="options">Image format, size and rendering settings.</param>
+        /// <param name="cancellationToken">Token used to cancel rendering.</param>
+        /// <returns>The conversion report with the rendering diagnostics.</returns>
+        /// <exception cref="NotSupportedException">The shared chart renderer cannot draw this chart; the message gives the reason.</exception>
+        public Task<OfficeConversionReport> SaveAsImageAsync(string path, OfficeChartImageExportOptions? options = null,
+            CancellationToken cancellationToken = default) =>
+            RunDetached(options, snapshot => SaveAsImage(path, snapshot, cancellationToken), cancellationToken);
+
+        /// <summary>Renders this chart on a worker thread and writes the image to a caller-owned stream.</summary>
+        /// <param name="stream">Destination stream.</param>
+        /// <param name="options">Image format, size and rendering settings.</param>
+        /// <param name="cancellationToken">Token used to cancel rendering.</param>
+        /// <returns>The conversion report with the rendering diagnostics.</returns>
+        /// <exception cref="NotSupportedException">The shared chart renderer cannot draw this chart; the message gives the reason.</exception>
+        public Task<OfficeConversionReport> SaveAsImageAsync(Stream stream, OfficeChartImageExportOptions? options = null,
+            CancellationToken cancellationToken = default) =>
+            RunDetached(options, snapshot => SaveAsImage(stream, snapshot, cancellationToken), cancellationToken);
+
+        // Copies the options before the worker starts, so later changes to the caller's instance do not reach this export.
+        private static Task<T> RunDetached<T>(OfficeChartImageExportOptions? options, Func<OfficeChartImageExportOptions, T> export,
+            CancellationToken cancellationToken) {
+            OfficeChartImageExportOptions snapshot = (options ?? new OfficeChartImageExportOptions())
+                .CreateEffectiveImageExportOptions<OfficeChartImageExportOptions>();
+            return Task.Run(() => export(snapshot), cancellationToken);
+        }
+
         /// <summary>Tries to expose this chart through the shared dependency-free chart contract at its anchor size.</summary>
         /// <remarks>Reads the saved chart part and the workbook theme, so charts in loaded workbooks project the same way as charts built in this session.</remarks>
         /// <param name="snapshot">The cached chart data and supported presentation metadata.</param>

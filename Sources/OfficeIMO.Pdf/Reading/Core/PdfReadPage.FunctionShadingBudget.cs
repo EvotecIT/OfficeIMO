@@ -19,7 +19,7 @@ public sealed partial class PdfReadPage {
 
         /// <summary>Whether the content read <see cref="FunctionShadingScale"/>, so a drawing for another scale differs.</summary>
         internal bool UsesFunctionShadingScale { get; private set; }
-        internal long MaximumFunctionPixels { get; set; } = OfficeImageExportOptions.DefaultMaximumRasterPixels;
+        internal long MaximumFunctionPixels { get; set; } = OfficeImageExportOptions.DefaultMaxRasterPixels;
 
         internal bool ChargeFunctionShadingWork(int work) {
             CancellationToken.ThrowIfCancellationRequested();

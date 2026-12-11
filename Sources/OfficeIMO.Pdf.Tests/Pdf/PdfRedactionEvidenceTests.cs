@@ -26,7 +26,7 @@ public sealed class PdfRedactionEvidenceTests {
 
     [Fact]
     public void ApplyRendersEveryPageOfDocumentsLongerThanOneRenderBatch() {
-        int pageCount = new PdfPageRenderOptions().MaxPages + 1;
+        const int pageCount = 101; // One page past the 100-page verification render batch.
         byte[] source = PdfDocument.Create(document => {
             for (int i = 1; i <= pageCount; i++) {
                 string text = i == pageCount ? "Remove last page marker" : "Page " + i;

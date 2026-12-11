@@ -18,7 +18,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
             CheckCancellation();
             ChargeLayoutOperations(cursors.Length, "parallel table page-band planning");
             int pageNumber = context.PageNumber + band;
-            if (pageNumber > _options.MaxPageCount)
+            if (pageNumber > _options.MaxPages)
                 throw new InvalidOperationException("HTML rendering exceeded the configured maximum page count.");
             HtmlCssPageGeometry geometry = _pageRules.ResolveGeometry(pageNumber, context.PageName, _options);
             if (!SamePageGeometry(context.Geometry, geometry)

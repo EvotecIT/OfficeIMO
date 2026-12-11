@@ -18,7 +18,9 @@ namespace OfficeIMO.Tests {
                 ShapeFixturePath);
             var options = new PowerPointImageExportOptions {
                 BackgroundColor = OfficeColor.White,
-                IncludeSlideBackground = false
+                Content = PowerPointSlideImageContent.Shapes,
+                // The reference renders have one pixel per point.
+                Scale = 0.75D
             };
 
             PowerPointSlideVisualInfo snapshot = presentation.Slides[0]
@@ -54,7 +56,9 @@ namespace OfficeIMO.Tests {
                 AccessibilityFixturePath);
             var options = new PowerPointImageExportOptions {
                 BackgroundColor = OfficeColor.White,
-                IncludeSlideBackground = false
+                Content = PowerPointSlideImageContent.Shapes,
+                // The reference renders have one pixel per point.
+                Scale = 0.75D
             };
 
             PowerPointSlideVisualInfo snapshot = presentation.Slides[0]

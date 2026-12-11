@@ -9,22 +9,28 @@ namespace OfficeIMO.Drawing;
 /// rendering settings belong on this type so every chart owner reads them the same way.
 /// </remarks>
 public sealed class OfficeChartImageExportOptions : OfficeImageExportOptions {
-    /// <summary>Rendered chart width. Null uses the width of the chart's frame or anchor in its document.</summary>
-    public OfficeLength? Width { get; set; }
+    /// <summary>Output width in pixels. Null uses the width of the chart's frame or anchor in its document at <see cref="OfficeImageExportOptions.Scale"/>.</summary>
+    public int? Width { get; set; }
 
-    /// <summary>Rendered chart height. Null uses the height of the chart's frame or anchor in its document.</summary>
-    public OfficeLength? Height { get; set; }
+    /// <summary>Output height in pixels. Null uses the height of the chart's frame or anchor in its document at <see cref="OfficeImageExportOptions.Scale"/>.</summary>
+    public int? Height { get; set; }
 
-    internal OfficeChartImageExportOptions Clone() {
+    /// <summary>Creates an independent copy of these settings. Values are validated when an export uses them.</summary>
+    public new OfficeChartImageExportOptions Clone() => (OfficeChartImageExportOptions)CloneCore();
+
+    /// <inheritdoc />
+    protected override OfficeOutputOptions CloneCore() {
         OfficeChartImageExportOptions clone = CopyImageExportOptionsTo(new OfficeChartImageExportOptions());
         clone.Width = Width;
         clone.Height = Height;
         return clone;
     }
 
-    internal void Validate() {
-        ValidateImageExportOptions();
-        if (Width is { } width && width.ToEmus() <= 0) throw new ArgumentOutOfRangeException(nameof(Width), "Chart image width must be positive.");
-        if (Height is { } height && height.ToEmus() <= 0) throw new ArgumentOutOfRangeException(nameof(Height), "Chart image height must be positive.");
+    /// <inheritdoc />
+    protected override void ValidateCore() {
+        base.ValidateCore();
+        if (PageSelector != null) throw new ArgumentException("A chart export produces one image, so PageSelector must stay null.", nameof(PageSelector));
+        if (Width is < 1) throw new ArgumentOutOfRangeException(nameof(Width), "Chart image width must be positive.");
+        if (Height is < 1) throw new ArgumentOutOfRangeException(nameof(Height), "Chart image height must be positive.");
     }
 }

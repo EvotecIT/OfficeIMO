@@ -1753,8 +1753,6 @@ OfficeIMO.Pdf.PdfDocument.AssessComplianceProof(System.Collections.Generic.IEnum
 OfficeIMO.Pdf.PdfDocument.AssessDeclaredComplianceClaims(System.Collections.Generic.IEnumerable<OfficeIMO.Pdf.PdfExternalValidationResult!>? externalValidations = null) -> OfficeIMO.Pdf.PdfDeclaredComplianceClaimsReport!
 OfficeIMO.Pdf.PdfDocument.AssessMutations(System.Collections.Generic.IEnumerable<OfficeIMO.Pdf.PdfMutationOperation>? operations = null, System.Collections.Generic.IEnumerable<string!>? fieldNames = null, OfficeIMO.Pdf.PdfLoadOptions? options = null, OfficeIMO.Pdf.PdfMutationExecutionPreference executionPreference = OfficeIMO.Pdf.PdfMutationExecutionPreference.Automatic) -> OfficeIMO.Pdf.PdfMutationPortfolioReport!
 OfficeIMO.Pdf.PdfDocument.AssessMutations(System.Threading.CancellationToken cancellationToken, System.Collections.Generic.IEnumerable<OfficeIMO.Pdf.PdfMutationOperation>? operations = null, System.Collections.Generic.IEnumerable<string!>? fieldNames = null, OfficeIMO.Pdf.PdfLoadOptions? options = null, OfficeIMO.Pdf.PdfMutationExecutionPreference executionPreference = OfficeIMO.Pdf.PdfMutationExecutionPreference.Automatic) -> OfficeIMO.Pdf.PdfMutationPortfolioReport!
-OfficeIMO.Pdf.PdfDocument.AssessRenderCompatibility(OfficeIMO.Pdf.PdfLoadOptions? options = null) -> OfficeIMO.Pdf.PdfRenderCompatibilityReport!
-OfficeIMO.Pdf.PdfDocument.AssessRenderCompatibility(OfficeIMO.Pdf.PdfLoadOptions? options, OfficeIMO.Pdf.PdfPageRenderOptions? renderOptions) -> OfficeIMO.Pdf.PdfRenderCompatibilityReport!
 OfficeIMO.Pdf.PdfDocument.Attachments.get -> OfficeIMO.Pdf.PdfDocumentAttachments!
 OfficeIMO.Pdf.PdfDocument.Bookmarks.get -> OfficeIMO.Pdf.PdfDocumentBookmarks!
 OfficeIMO.Pdf.PdfDocument.CatalogActions.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Pdf.PdfCatalogAction!>!
@@ -2578,16 +2576,10 @@ OfficeIMO.Pdf.PdfDocumentRedactions.Search(OfficeIMO.Pdf.PdfRedactionSearchOptio
 OfficeIMO.Pdf.PdfDocumentRedactions.Verify(OfficeIMO.Pdf.PdfRedactionVerificationOptions! options, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Pdf.PdfRedactionVerificationReport!
 OfficeIMO.Pdf.PdfDocumentRedactions.VerifyAppliedPlan(OfficeIMO.Pdf.PdfRedactionPlan! reviewedPlan, OfficeIMO.Pdf.PdfRedactionVerificationOptions! options, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Pdf.PdfRedactionVerificationReport!
 OfficeIMO.Pdf.PdfDocumentRenderer
-OfficeIMO.Pdf.PdfDocumentRenderer.CapabilityDiagnostics(int pageNumber) -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Pdf.PdfRenderCapabilityDiagnostic!>!
-OfficeIMO.Pdf.PdfDocumentRenderer.CapabilityDiagnostics(int pageNumber, OfficeIMO.Pdf.PdfPageRenderOptions? options) -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Pdf.PdfRenderCapabilityDiagnostic!>!
-OfficeIMO.Pdf.PdfDocumentRenderer.DisplayPage(int pageNumber, OfficeIMO.Pdf.PdfPageDisplayOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Pdf.PdfPageRenderResult!
 OfficeIMO.Pdf.PdfDocumentRenderer.Drawing(int pageNumber) -> OfficeIMO.Drawing.OfficeDrawing!
 OfficeIMO.Pdf.PdfDocumentRenderer.Interactions(int pageNumber, OfficeIMO.Pdf.PdfPageInteractionOptions? options = null, OfficeIMO.Pdf.PdfLoadOptions? loadOptions = null) -> OfficeIMO.Pdf.PdfPageInteractionMap!
 OfficeIMO.Pdf.PdfDocumentRenderer.LayoutDebugOverlay(int pageNumber, OfficeIMO.Pdf.PdfLayoutDebugOverlayOptions? options = null, OfficeIMO.Pdf.PdfTextLayoutOptions? layoutOptions = null, OfficeIMO.Pdf.PdfLoadOptions? loadOptions = null) -> OfficeIMO.Drawing.OfficeDrawing!
 OfficeIMO.Pdf.PdfDocumentRenderer.LayoutDebugOverlayPng(int pageNumber, double scale = 1, OfficeIMO.Pdf.PdfLayoutDebugOverlayOptions? options = null, OfficeIMO.Pdf.PdfTextLayoutOptions? layoutOptions = null, OfficeIMO.Pdf.PdfLoadOptions? loadOptions = null) -> byte[]!
-OfficeIMO.Pdf.PdfDocumentRenderer.Pages(OfficeIMO.Pdf.PdfPageSelection? selection = null, OfficeIMO.Pdf.PdfPageRenderOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Pdf.PdfPageRenderResult!>!
-OfficeIMO.Pdf.PdfDocumentRenderer.Pages(string! pageRanges, OfficeIMO.Pdf.PdfPageRenderOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Pdf.PdfPageRenderResult!>!
-OfficeIMO.Pdf.PdfDocumentRenderer.PrintPage(int pageNumber, OfficeIMO.Pdf.PdfPagePrintOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Pdf.PdfPageRenderResult!
 OfficeIMO.Pdf.PdfDocumentResources
 OfficeIMO.Pdf.PdfDocumentResources.Fonts(OfficeIMO.OfficePageSelector! selector, OfficeIMO.Pdf.PdfFontInspectionOptions? inspectionOptions = null, OfficeIMO.Pdf.PdfLoadOptions? loadOptions = null) -> OfficeIMO.Pdf.PdfFontInventory!
 OfficeIMO.Pdf.PdfDocumentResources.Fonts(OfficeIMO.Pdf.PdfFontInspectionOptions? inspectionOptions = null, OfficeIMO.Pdf.PdfLoadOptions? loadOptions = null) -> OfficeIMO.Pdf.PdfFontInventory!
@@ -3700,8 +3692,6 @@ OfficeIMO.Pdf.PdfImageExportOptions.MaxDiagnosticCharactersPerPage.set -> void
 OfficeIMO.Pdf.PdfImageExportOptions.MaxDiagnosticsPerPage.get -> int
 OfficeIMO.Pdf.PdfImageExportOptions.MaxDiagnosticsPerPage.set -> void
 OfficeIMO.Pdf.PdfImageExportOptions.PdfImageExportOptions() -> void
-OfficeIMO.Pdf.PdfImageExportOptions.ThumbnailMaxDimension.get -> int?
-OfficeIMO.Pdf.PdfImageExportOptions.ThumbnailMaxDimension.set -> void
 OfficeIMO.Pdf.PdfImageExportOptions.UseStandardFontFaces(OfficeIMO.Pdf.PdfStandardFont family, OfficeIMO.Pdf.PdfEmbeddedFontFamily! faces) -> OfficeIMO.Pdf.PdfImageExportOptions!
 OfficeIMO.Pdf.PdfImageExportOptionsFluent
 OfficeIMO.Pdf.PdfImageImportOptions
@@ -5471,19 +5461,6 @@ OfficeIMO.Pdf.PdfPageChangeReport.Changes.get -> System.Collections.Generic.IRea
 OfficeIMO.Pdf.PdfPageChangeReport.ExpectedPageCount.get -> int
 OfficeIMO.Pdf.PdfPageChangeReport.IsMatch.get -> bool
 OfficeIMO.Pdf.PdfPageChangeReport.RenderScale.get -> double
-OfficeIMO.Pdf.PdfPageDisplayOptions
-OfficeIMO.Pdf.PdfPageDisplayOptions.MaximumDimension.get -> int?
-OfficeIMO.Pdf.PdfPageDisplayOptions.MaximumDimension.set -> void
-OfficeIMO.Pdf.PdfPageDisplayOptions.MaximumOutputBytes.get -> long
-OfficeIMO.Pdf.PdfPageDisplayOptions.MaximumOutputBytes.set -> void
-OfficeIMO.Pdf.PdfPageDisplayOptions.MaximumPixels.get -> long
-OfficeIMO.Pdf.PdfPageDisplayOptions.MaximumPixels.set -> void
-OfficeIMO.Pdf.PdfPageDisplayOptions.PdfPageDisplayOptions() -> void
-OfficeIMO.Pdf.PdfPageDisplayOptions.Scale.get -> double
-OfficeIMO.Pdf.PdfPageDisplayOptions.Scale.set -> void
-OfficeIMO.Pdf.PdfPageDisplayOptions.Timeout.get -> System.TimeSpan?
-OfficeIMO.Pdf.PdfPageDisplayOptions.Timeout.set -> void
-OfficeIMO.Pdf.PdfPageDisplayOptionsFluent
 OfficeIMO.Pdf.PdfPageGeometry
 OfficeIMO.Pdf.PdfPageGeometry.ArtBox.get -> OfficeIMO.Pdf.PdfPageBox?
 OfficeIMO.Pdf.PdfPageGeometry.BleedBox.get -> OfficeIMO.Pdf.PdfPageBox?
@@ -5652,17 +5629,6 @@ OfficeIMO.Pdf.PdfPagePoint.PdfPagePoint() -> void
 OfficeIMO.Pdf.PdfPagePoint.PdfPagePoint(double x, double y) -> void
 OfficeIMO.Pdf.PdfPagePoint.X.get -> double
 OfficeIMO.Pdf.PdfPagePoint.Y.get -> double
-OfficeIMO.Pdf.PdfPagePrintOptions
-OfficeIMO.Pdf.PdfPagePrintOptions.Dpi.get -> double
-OfficeIMO.Pdf.PdfPagePrintOptions.Dpi.set -> void
-OfficeIMO.Pdf.PdfPagePrintOptions.MaximumOutputBytes.get -> long
-OfficeIMO.Pdf.PdfPagePrintOptions.MaximumOutputBytes.set -> void
-OfficeIMO.Pdf.PdfPagePrintOptions.MaximumPixels.get -> long
-OfficeIMO.Pdf.PdfPagePrintOptions.MaximumPixels.set -> void
-OfficeIMO.Pdf.PdfPagePrintOptions.PageScale.get -> double
-OfficeIMO.Pdf.PdfPagePrintOptions.PageScale.set -> void
-OfficeIMO.Pdf.PdfPagePrintOptions.PdfPagePrintOptions() -> void
-OfficeIMO.Pdf.PdfPagePrintOptionsFluent
 OfficeIMO.Pdf.PdfPageRange
 OfficeIMO.Pdf.PdfPageRange.Equals(OfficeIMO.Pdf.PdfPageRange other) -> bool
 OfficeIMO.Pdf.PdfPageRange.FirstPage.get -> int
@@ -5700,29 +5666,6 @@ OfficeIMO.Pdf.PdfPageRegion.Top.get -> double
 OfficeIMO.Pdf.PdfPageRegion.Width.get -> double
 OfficeIMO.Pdf.PdfPageRegion.X.get -> double
 OfficeIMO.Pdf.PdfPageRegion.Y.get -> double
-OfficeIMO.Pdf.PdfPageRenderOptions
-OfficeIMO.Pdf.PdfPageRenderOptions.Background.get -> OfficeIMO.OfficeColor
-OfficeIMO.Pdf.PdfPageRenderOptions.Background.set -> void
-OfficeIMO.Pdf.PdfPageRenderOptions.ContinueOnError.get -> bool
-OfficeIMO.Pdf.PdfPageRenderOptions.ContinueOnError.set -> void
-OfficeIMO.Pdf.PdfPageRenderOptions.Dpi.get -> double?
-OfficeIMO.Pdf.PdfPageRenderOptions.Dpi.set -> void
-OfficeIMO.Pdf.PdfPageRenderOptions.MaxDiagnosticCharactersPerPage.get -> int
-OfficeIMO.Pdf.PdfPageRenderOptions.MaxDiagnosticCharactersPerPage.set -> void
-OfficeIMO.Pdf.PdfPageRenderOptions.MaxDiagnosticsPerPage.get -> int
-OfficeIMO.Pdf.PdfPageRenderOptions.MaxDiagnosticsPerPage.set -> void
-OfficeIMO.Pdf.PdfPageRenderOptions.MaxOutputBytesPerPage.get -> long
-OfficeIMO.Pdf.PdfPageRenderOptions.MaxOutputBytesPerPage.set -> void
-OfficeIMO.Pdf.PdfPageRenderOptions.MaxPages.get -> int
-OfficeIMO.Pdf.PdfPageRenderOptions.MaxPages.set -> void
-OfficeIMO.Pdf.PdfPageRenderOptions.MaxPixelsPerPage.get -> long
-OfficeIMO.Pdf.PdfPageRenderOptions.MaxPixelsPerPage.set -> void
-OfficeIMO.Pdf.PdfPageRenderOptions.MaxTotalOutputBytes.get -> long
-OfficeIMO.Pdf.PdfPageRenderOptions.MaxTotalOutputBytes.set -> void
-OfficeIMO.Pdf.PdfPageRenderOptions.PdfPageRenderOptions() -> void
-OfficeIMO.Pdf.PdfPageRenderOptions.ThumbnailMaxDimension.get -> int?
-OfficeIMO.Pdf.PdfPageRenderOptions.ThumbnailMaxDimension.set -> void
-OfficeIMO.Pdf.PdfPageRenderOptionsFluent
 OfficeIMO.Pdf.PdfPageRenderResult
 OfficeIMO.Pdf.PdfPageRenderResult.Bytes.get -> byte[]?
 OfficeIMO.Pdf.PdfPageRenderResult.CapabilityDiagnostics.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Pdf.PdfRenderCapabilityDiagnostic!>!
@@ -8883,7 +8826,6 @@ override OfficeIMO.Pdf.PdfAConversionViolation.ToString() -> string!
 override OfficeIMO.Pdf.PdfConversionProofReport.HasLoss.get -> bool
 override OfficeIMO.Pdf.PdfConversionReport.HasLoss.get -> bool
 override OfficeIMO.Pdf.PdfConversionWarning.ToString() -> string!
-override OfficeIMO.Pdf.PdfImageExportOptions.LogicalUnitsPerInch.get -> double
 override OfficeIMO.Pdf.PdfLayoutDiagnostic.ToString() -> string!
 override OfficeIMO.Pdf.PdfPageRange.Equals(object? obj) -> bool
 override OfficeIMO.Pdf.PdfPageRange.GetHashCode() -> int
@@ -9520,7 +9462,6 @@ static OfficeIMO.Pdf.PdfImageExportExtensions.ToImagesAsync(this OfficeIMO.Pdf.P
 static OfficeIMO.Pdf.PdfImageExportOptionsFluent.BackgroundColor(this OfficeIMO.Pdf.PdfImageExportOptions! pdfImageExportOptions, OfficeIMO.OfficeColor value) -> OfficeIMO.Pdf.PdfImageExportOptions!
 static OfficeIMO.Pdf.PdfImageExportOptionsFluent.ChartRendering(this OfficeIMO.Pdf.PdfImageExportOptions! pdfImageExportOptions, OfficeIMO.OfficeChartRenderOptions! value) -> OfficeIMO.Pdf.PdfImageExportOptions!
 static OfficeIMO.Pdf.PdfImageExportOptionsFluent.ChartRendering(this OfficeIMO.Pdf.PdfImageExportOptions! pdfImageExportOptions, System.Action<OfficeIMO.OfficeChartRenderOptions!>! configure) -> OfficeIMO.Pdf.PdfImageExportOptions!
-static OfficeIMO.Pdf.PdfImageExportOptionsFluent.FailOnLoss(this OfficeIMO.Pdf.PdfImageExportOptions! pdfImageExportOptions, bool value = true) -> OfficeIMO.Pdf.PdfImageExportOptions!
 static OfficeIMO.Pdf.PdfImageExportOptionsFluent.FileConflictPolicy(this OfficeIMO.Pdf.PdfImageExportOptions! pdfImageExportOptions, OfficeIMO.Drawing.OfficeImageExportFileConflictPolicy value) -> OfficeIMO.Pdf.PdfImageExportOptions!
 static OfficeIMO.Pdf.PdfImageExportOptionsFluent.Fonts(this OfficeIMO.Pdf.PdfImageExportOptions! pdfImageExportOptions, OfficeIMO.Drawing.OfficeFontFaceCollection! value) -> OfficeIMO.Pdf.PdfImageExportOptions!
 static OfficeIMO.Pdf.PdfImageExportOptionsFluent.Fonts(this OfficeIMO.Pdf.PdfImageExportOptions! pdfImageExportOptions, System.Action<OfficeIMO.Drawing.OfficeFontFaceCollection!>! configure) -> OfficeIMO.Pdf.PdfImageExportOptions!
@@ -9528,27 +9469,17 @@ static OfficeIMO.Pdf.PdfImageExportOptionsFluent.Format(this OfficeIMO.Pdf.PdfIm
 static OfficeIMO.Pdf.PdfImageExportOptionsFluent.ImageCodec(this OfficeIMO.Pdf.PdfImageExportOptions! pdfImageExportOptions, OfficeIMO.Drawing.IOfficeRasterImageCodec? value) -> OfficeIMO.Pdf.PdfImageExportOptions!
 static OfficeIMO.Pdf.PdfImageExportOptionsFluent.MaxDiagnosticCharactersPerPage(this OfficeIMO.Pdf.PdfImageExportOptions! pdfImageExportOptions, int value) -> OfficeIMO.Pdf.PdfImageExportOptions!
 static OfficeIMO.Pdf.PdfImageExportOptionsFluent.MaxDiagnosticsPerPage(this OfficeIMO.Pdf.PdfImageExportOptions! pdfImageExportOptions, int value) -> OfficeIMO.Pdf.PdfImageExportOptions!
-static OfficeIMO.Pdf.PdfImageExportOptionsFluent.MaximumDegreeOfParallelism(this OfficeIMO.Pdf.PdfImageExportOptions! pdfImageExportOptions, int value) -> OfficeIMO.Pdf.PdfImageExportOptions!
-static OfficeIMO.Pdf.PdfImageExportOptionsFluent.MaximumOutputCount(this OfficeIMO.Pdf.PdfImageExportOptions! pdfImageExportOptions, int value) -> OfficeIMO.Pdf.PdfImageExportOptions!
-static OfficeIMO.Pdf.PdfImageExportOptionsFluent.MaximumOutputHeight(this OfficeIMO.Pdf.PdfImageExportOptions! pdfImageExportOptions, int? value) -> OfficeIMO.Pdf.PdfImageExportOptions!
-static OfficeIMO.Pdf.PdfImageExportOptionsFluent.MaximumOutputWidth(this OfficeIMO.Pdf.PdfImageExportOptions! pdfImageExportOptions, int? value) -> OfficeIMO.Pdf.PdfImageExportOptions!
-static OfficeIMO.Pdf.PdfImageExportOptionsFluent.MaximumRasterPixels(this OfficeIMO.Pdf.PdfImageExportOptions! pdfImageExportOptions, long value) -> OfficeIMO.Pdf.PdfImageExportOptions!
-static OfficeIMO.Pdf.PdfImageExportOptionsFluent.MaximumTotalEncodedBytes(this OfficeIMO.Pdf.PdfImageExportOptions! pdfImageExportOptions, long value) -> OfficeIMO.Pdf.PdfImageExportOptions!
-static OfficeIMO.Pdf.PdfImageExportOptionsFluent.MaximumTotalRasterPixels(this OfficeIMO.Pdf.PdfImageExportOptions! pdfImageExportOptions, long value) -> OfficeIMO.Pdf.PdfImageExportOptions!
 static OfficeIMO.Pdf.PdfImageExportOptionsFluent.PageSelector(this OfficeIMO.Pdf.PdfImageExportOptions! pdfImageExportOptions, OfficeIMO.OfficePageSelector? value) -> OfficeIMO.Pdf.PdfImageExportOptions!
 static OfficeIMO.Pdf.PdfImageExportOptionsFluent.Policy(this OfficeIMO.Pdf.PdfImageExportOptions! pdfImageExportOptions, OfficeIMO.Drawing.OfficeImageExportPolicy! value) -> OfficeIMO.Pdf.PdfImageExportOptions!
 static OfficeIMO.Pdf.PdfImageExportOptionsFluent.Policy(this OfficeIMO.Pdf.PdfImageExportOptions! pdfImageExportOptions, System.Action<OfficeIMO.Drawing.OfficeImageExportPolicy!>! configure) -> OfficeIMO.Pdf.PdfImageExportOptions!
-static OfficeIMO.Pdf.PdfImageExportOptionsFluent.Progress(this OfficeIMO.Pdf.PdfImageExportOptions! pdfImageExportOptions, System.IProgress<OfficeIMO.Drawing.OfficeImageExportProgress!>? value) -> OfficeIMO.Pdf.PdfImageExportOptions!
 static OfficeIMO.Pdf.PdfImageExportOptionsFluent.RasterEncoding(this OfficeIMO.Pdf.PdfImageExportOptions! pdfImageExportOptions, OfficeIMO.Drawing.OfficeRasterEncodingOptions! value) -> OfficeIMO.Pdf.PdfImageExportOptions!
 static OfficeIMO.Pdf.PdfImageExportOptionsFluent.RasterEncoding(this OfficeIMO.Pdf.PdfImageExportOptions! pdfImageExportOptions, System.Action<OfficeIMO.Drawing.OfficeRasterEncodingOptions!>! configure) -> OfficeIMO.Pdf.PdfImageExportOptions!
 static OfficeIMO.Pdf.PdfImageExportOptionsFluent.RasterOverflowBehavior(this OfficeIMO.Pdf.PdfImageExportOptions! pdfImageExportOptions, OfficeIMO.Drawing.OfficeRasterOverflowBehavior value) -> OfficeIMO.Pdf.PdfImageExportOptions!
 static OfficeIMO.Pdf.PdfImageExportOptionsFluent.RenderTimeout(this OfficeIMO.Pdf.PdfImageExportOptions! pdfImageExportOptions, System.TimeSpan value) -> OfficeIMO.Pdf.PdfImageExportOptions!
 static OfficeIMO.Pdf.PdfImageExportOptionsFluent.Scale(this OfficeIMO.Pdf.PdfImageExportOptions! pdfImageExportOptions, double value) -> OfficeIMO.Pdf.PdfImageExportOptions!
 static OfficeIMO.Pdf.PdfImageExportOptionsFluent.SvgTextAsPaths(this OfficeIMO.Pdf.PdfImageExportOptions! pdfImageExportOptions, bool value = true) -> OfficeIMO.Pdf.PdfImageExportOptions!
-static OfficeIMO.Pdf.PdfImageExportOptionsFluent.TargetDpi(this OfficeIMO.Pdf.PdfImageExportOptions! pdfImageExportOptions, double? value) -> OfficeIMO.Pdf.PdfImageExportOptions!
 static OfficeIMO.Pdf.PdfImageExportOptionsFluent.TextShapingLanguage(this OfficeIMO.Pdf.PdfImageExportOptions! pdfImageExportOptions, string? value) -> OfficeIMO.Pdf.PdfImageExportOptions!
 static OfficeIMO.Pdf.PdfImageExportOptionsFluent.TextShapingProvider(this OfficeIMO.Pdf.PdfImageExportOptions! pdfImageExportOptions, OfficeIMO.Drawing.IOfficeTextShapingProvider? value) -> OfficeIMO.Pdf.PdfImageExportOptions!
-static OfficeIMO.Pdf.PdfImageExportOptionsFluent.ThumbnailMaxDimension(this OfficeIMO.Pdf.PdfImageExportOptions! pdfImageExportOptions, int? value) -> OfficeIMO.Pdf.PdfImageExportOptions!
 static OfficeIMO.Pdf.PdfImageImportOptionsFluent.AutoOrientPage(this OfficeIMO.Pdf.PdfImageImportOptions! pdfImageImportOptions, bool value = true) -> OfficeIMO.Pdf.PdfImageImportOptions!
 static OfficeIMO.Pdf.PdfImageImportOptionsFluent.FailOnLoss(this OfficeIMO.Pdf.PdfImageImportOptions! pdfImageImportOptions, bool value = true) -> OfficeIMO.Pdf.PdfImageImportOptions!
 static OfficeIMO.Pdf.PdfImageImportOptionsFluent.FallbackPageSize(this OfficeIMO.Pdf.PdfImageImportOptions! pdfImageImportOptions, OfficeIMO.Pdf.PdfPageSize value) -> OfficeIMO.Pdf.PdfImageImportOptions!
@@ -9803,11 +9734,6 @@ static OfficeIMO.Pdf.PdfPageChangeOptionsFluent.MaxPagesPerDocument(this OfficeI
 static OfficeIMO.Pdf.PdfPageChangeOptionsFluent.MaxPixelsPerPage(this OfficeIMO.Pdf.PdfPageChangeOptions! pdfPageChangeOptions, long value) -> OfficeIMO.Pdf.PdfPageChangeOptions!
 static OfficeIMO.Pdf.PdfPageChangeOptionsFluent.MaxTotalPixels(this OfficeIMO.Pdf.PdfPageChangeOptions! pdfPageChangeOptions, long value) -> OfficeIMO.Pdf.PdfPageChangeOptions!
 static OfficeIMO.Pdf.PdfPageChangeOptionsFluent.RenderScale(this OfficeIMO.Pdf.PdfPageChangeOptions! pdfPageChangeOptions, double value) -> OfficeIMO.Pdf.PdfPageChangeOptions!
-static OfficeIMO.Pdf.PdfPageDisplayOptionsFluent.MaximumDimension(this OfficeIMO.Pdf.PdfPageDisplayOptions! pdfPageDisplayOptions, int? value) -> OfficeIMO.Pdf.PdfPageDisplayOptions!
-static OfficeIMO.Pdf.PdfPageDisplayOptionsFluent.MaximumOutputBytes(this OfficeIMO.Pdf.PdfPageDisplayOptions! pdfPageDisplayOptions, long value) -> OfficeIMO.Pdf.PdfPageDisplayOptions!
-static OfficeIMO.Pdf.PdfPageDisplayOptionsFluent.MaximumPixels(this OfficeIMO.Pdf.PdfPageDisplayOptions! pdfPageDisplayOptions, long value) -> OfficeIMO.Pdf.PdfPageDisplayOptions!
-static OfficeIMO.Pdf.PdfPageDisplayOptionsFluent.Scale(this OfficeIMO.Pdf.PdfPageDisplayOptions! pdfPageDisplayOptions, double value) -> OfficeIMO.Pdf.PdfPageDisplayOptions!
-static OfficeIMO.Pdf.PdfPageDisplayOptionsFluent.Timeout(this OfficeIMO.Pdf.PdfPageDisplayOptions! pdfPageDisplayOptions, System.TimeSpan? value) -> OfficeIMO.Pdf.PdfPageDisplayOptions!
 static OfficeIMO.Pdf.PdfPageImportOptionsFluent.FlattenVisualAnnotations(this OfficeIMO.Pdf.PdfPageImportOptions! pdfPageImportOptions, bool value = true) -> OfficeIMO.Pdf.PdfPageImportOptions!
 static OfficeIMO.Pdf.PdfPageImportOptionsFluent.SourceReadOptions(this OfficeIMO.Pdf.PdfPageImportOptions! pdfPageImportOptions, OfficeIMO.Pdf.PdfLoadOptions? value) -> OfficeIMO.Pdf.PdfPageImportOptions!
 static OfficeIMO.Pdf.PdfPageImportOptionsFluent.SourceReadOptions(this OfficeIMO.Pdf.PdfPageImportOptions! pdfPageImportOptions, System.Action<OfficeIMO.Pdf.PdfLoadOptions!>! configure) -> OfficeIMO.Pdf.PdfPageImportOptions!
@@ -9842,10 +9768,6 @@ static OfficeIMO.Pdf.PdfPageOverlayOptionsFluent.VerticalAlignment(this OfficeIM
 static OfficeIMO.Pdf.PdfPageOverlayOptionsFluent.Width(this OfficeIMO.Pdf.PdfPageOverlayOptions! pdfPageOverlayOptions, double? value) -> OfficeIMO.Pdf.PdfPageOverlayOptions!
 static OfficeIMO.Pdf.PdfPageOverlayOptionsFluent.X(this OfficeIMO.Pdf.PdfPageOverlayOptions! pdfPageOverlayOptions, double? value) -> OfficeIMO.Pdf.PdfPageOverlayOptions!
 static OfficeIMO.Pdf.PdfPageOverlayOptionsFluent.Y(this OfficeIMO.Pdf.PdfPageOverlayOptions! pdfPageOverlayOptions, double? value) -> OfficeIMO.Pdf.PdfPageOverlayOptions!
-static OfficeIMO.Pdf.PdfPagePrintOptionsFluent.Dpi(this OfficeIMO.Pdf.PdfPagePrintOptions! pdfPagePrintOptions, double value) -> OfficeIMO.Pdf.PdfPagePrintOptions!
-static OfficeIMO.Pdf.PdfPagePrintOptionsFluent.MaximumOutputBytes(this OfficeIMO.Pdf.PdfPagePrintOptions! pdfPagePrintOptions, long value) -> OfficeIMO.Pdf.PdfPagePrintOptions!
-static OfficeIMO.Pdf.PdfPagePrintOptionsFluent.MaximumPixels(this OfficeIMO.Pdf.PdfPagePrintOptions! pdfPagePrintOptions, long value) -> OfficeIMO.Pdf.PdfPagePrintOptions!
-static OfficeIMO.Pdf.PdfPagePrintOptionsFluent.PageScale(this OfficeIMO.Pdf.PdfPagePrintOptions! pdfPagePrintOptions, double value) -> OfficeIMO.Pdf.PdfPagePrintOptions!
 static OfficeIMO.Pdf.PdfPageRange.From(int firstPage, int lastPage) -> OfficeIMO.Pdf.PdfPageRange
 static OfficeIMO.Pdf.PdfPageRange.Parse(string! pageRange) -> OfficeIMO.Pdf.PdfPageRange
 static OfficeIMO.Pdf.PdfPageRange.ParseMany(string! pageRanges) -> OfficeIMO.Pdf.PdfPageRange[]!
@@ -9853,45 +9775,7 @@ static OfficeIMO.Pdf.PdfPageRange.TryParse(string? pageRange, out OfficeIMO.Pdf.
 static OfficeIMO.Pdf.PdfPageRange.TryParseMany(string? pageRanges, out OfficeIMO.Pdf.PdfPageRange[]! ranges) -> bool
 static OfficeIMO.Pdf.PdfPageRange.operator !=(OfficeIMO.Pdf.PdfPageRange left, OfficeIMO.Pdf.PdfPageRange right) -> bool
 static OfficeIMO.Pdf.PdfPageRange.operator ==(OfficeIMO.Pdf.PdfPageRange left, OfficeIMO.Pdf.PdfPageRange right) -> bool
-static OfficeIMO.Pdf.PdfPageRenderOptionsFluent.Background(this OfficeIMO.Pdf.PdfPageRenderOptions! pdfPageRenderOptions, OfficeIMO.OfficeColor value) -> OfficeIMO.Pdf.PdfPageRenderOptions!
-static OfficeIMO.Pdf.PdfPageRenderOptionsFluent.BackgroundColor(this OfficeIMO.Pdf.PdfPageRenderOptions! pdfPageRenderOptions, OfficeIMO.OfficeColor value) -> OfficeIMO.Pdf.PdfPageRenderOptions!
-static OfficeIMO.Pdf.PdfPageRenderOptionsFluent.ChartRendering(this OfficeIMO.Pdf.PdfPageRenderOptions! pdfPageRenderOptions, OfficeIMO.OfficeChartRenderOptions! value) -> OfficeIMO.Pdf.PdfPageRenderOptions!
-static OfficeIMO.Pdf.PdfPageRenderOptionsFluent.ChartRendering(this OfficeIMO.Pdf.PdfPageRenderOptions! pdfPageRenderOptions, System.Action<OfficeIMO.OfficeChartRenderOptions!>! configure) -> OfficeIMO.Pdf.PdfPageRenderOptions!
-static OfficeIMO.Pdf.PdfPageRenderOptionsFluent.ContinueOnError(this OfficeIMO.Pdf.PdfPageRenderOptions! pdfPageRenderOptions, bool value = true) -> OfficeIMO.Pdf.PdfPageRenderOptions!
-static OfficeIMO.Pdf.PdfPageRenderOptionsFluent.Dpi(this OfficeIMO.Pdf.PdfPageRenderOptions! pdfPageRenderOptions, double? value) -> OfficeIMO.Pdf.PdfPageRenderOptions!
-static OfficeIMO.Pdf.PdfPageRenderOptionsFluent.FailOnLoss(this OfficeIMO.Pdf.PdfPageRenderOptions! pdfPageRenderOptions, bool value = true) -> OfficeIMO.Pdf.PdfPageRenderOptions!
 static OfficeIMO.Pdf.PdfPageRenderOptionsFluent.FileConflictPolicy(this OfficeIMO.Pdf.PdfPageRenderOptions! pdfPageRenderOptions, OfficeIMO.Drawing.OfficeImageExportFileConflictPolicy value) -> OfficeIMO.Pdf.PdfPageRenderOptions!
-static OfficeIMO.Pdf.PdfPageRenderOptionsFluent.Fonts(this OfficeIMO.Pdf.PdfPageRenderOptions! pdfPageRenderOptions, OfficeIMO.Drawing.OfficeFontFaceCollection! value) -> OfficeIMO.Pdf.PdfPageRenderOptions!
-static OfficeIMO.Pdf.PdfPageRenderOptionsFluent.Fonts(this OfficeIMO.Pdf.PdfPageRenderOptions! pdfPageRenderOptions, System.Action<OfficeIMO.Drawing.OfficeFontFaceCollection!>! configure) -> OfficeIMO.Pdf.PdfPageRenderOptions!
-static OfficeIMO.Pdf.PdfPageRenderOptionsFluent.Format(this OfficeIMO.Pdf.PdfPageRenderOptions! pdfPageRenderOptions, OfficeIMO.Drawing.OfficeImageExportFormat value) -> OfficeIMO.Pdf.PdfPageRenderOptions!
-static OfficeIMO.Pdf.PdfPageRenderOptionsFluent.ImageCodec(this OfficeIMO.Pdf.PdfPageRenderOptions! pdfPageRenderOptions, OfficeIMO.Drawing.IOfficeRasterImageCodec? value) -> OfficeIMO.Pdf.PdfPageRenderOptions!
-static OfficeIMO.Pdf.PdfPageRenderOptionsFluent.MaxDiagnosticCharactersPerPage(this OfficeIMO.Pdf.PdfPageRenderOptions! pdfPageRenderOptions, int value) -> OfficeIMO.Pdf.PdfPageRenderOptions!
-static OfficeIMO.Pdf.PdfPageRenderOptionsFluent.MaxDiagnosticsPerPage(this OfficeIMO.Pdf.PdfPageRenderOptions! pdfPageRenderOptions, int value) -> OfficeIMO.Pdf.PdfPageRenderOptions!
-static OfficeIMO.Pdf.PdfPageRenderOptionsFluent.MaxOutputBytesPerPage(this OfficeIMO.Pdf.PdfPageRenderOptions! pdfPageRenderOptions, long value) -> OfficeIMO.Pdf.PdfPageRenderOptions!
-static OfficeIMO.Pdf.PdfPageRenderOptionsFluent.MaxPages(this OfficeIMO.Pdf.PdfPageRenderOptions! pdfPageRenderOptions, int value) -> OfficeIMO.Pdf.PdfPageRenderOptions!
-static OfficeIMO.Pdf.PdfPageRenderOptionsFluent.MaxPixelsPerPage(this OfficeIMO.Pdf.PdfPageRenderOptions! pdfPageRenderOptions, long value) -> OfficeIMO.Pdf.PdfPageRenderOptions!
-static OfficeIMO.Pdf.PdfPageRenderOptionsFluent.MaxTotalOutputBytes(this OfficeIMO.Pdf.PdfPageRenderOptions! pdfPageRenderOptions, long value) -> OfficeIMO.Pdf.PdfPageRenderOptions!
-static OfficeIMO.Pdf.PdfPageRenderOptionsFluent.MaximumDegreeOfParallelism(this OfficeIMO.Pdf.PdfPageRenderOptions! pdfPageRenderOptions, int value) -> OfficeIMO.Pdf.PdfPageRenderOptions!
-static OfficeIMO.Pdf.PdfPageRenderOptionsFluent.MaximumOutputCount(this OfficeIMO.Pdf.PdfPageRenderOptions! pdfPageRenderOptions, int value) -> OfficeIMO.Pdf.PdfPageRenderOptions!
-static OfficeIMO.Pdf.PdfPageRenderOptionsFluent.MaximumOutputHeight(this OfficeIMO.Pdf.PdfPageRenderOptions! pdfPageRenderOptions, int? value) -> OfficeIMO.Pdf.PdfPageRenderOptions!
-static OfficeIMO.Pdf.PdfPageRenderOptionsFluent.MaximumOutputWidth(this OfficeIMO.Pdf.PdfPageRenderOptions! pdfPageRenderOptions, int? value) -> OfficeIMO.Pdf.PdfPageRenderOptions!
-static OfficeIMO.Pdf.PdfPageRenderOptionsFluent.MaximumRasterPixels(this OfficeIMO.Pdf.PdfPageRenderOptions! pdfPageRenderOptions, long value) -> OfficeIMO.Pdf.PdfPageRenderOptions!
-static OfficeIMO.Pdf.PdfPageRenderOptionsFluent.MaximumTotalEncodedBytes(this OfficeIMO.Pdf.PdfPageRenderOptions! pdfPageRenderOptions, long value) -> OfficeIMO.Pdf.PdfPageRenderOptions!
-static OfficeIMO.Pdf.PdfPageRenderOptionsFluent.MaximumTotalRasterPixels(this OfficeIMO.Pdf.PdfPageRenderOptions! pdfPageRenderOptions, long value) -> OfficeIMO.Pdf.PdfPageRenderOptions!
-static OfficeIMO.Pdf.PdfPageRenderOptionsFluent.PageSelector(this OfficeIMO.Pdf.PdfPageRenderOptions! pdfPageRenderOptions, OfficeIMO.OfficePageSelector? value) -> OfficeIMO.Pdf.PdfPageRenderOptions!
-static OfficeIMO.Pdf.PdfPageRenderOptionsFluent.Policy(this OfficeIMO.Pdf.PdfPageRenderOptions! pdfPageRenderOptions, OfficeIMO.Drawing.OfficeImageExportPolicy! value) -> OfficeIMO.Pdf.PdfPageRenderOptions!
-static OfficeIMO.Pdf.PdfPageRenderOptionsFluent.Policy(this OfficeIMO.Pdf.PdfPageRenderOptions! pdfPageRenderOptions, System.Action<OfficeIMO.Drawing.OfficeImageExportPolicy!>! configure) -> OfficeIMO.Pdf.PdfPageRenderOptions!
-static OfficeIMO.Pdf.PdfPageRenderOptionsFluent.Progress(this OfficeIMO.Pdf.PdfPageRenderOptions! pdfPageRenderOptions, System.IProgress<OfficeIMO.Drawing.OfficeImageExportProgress!>? value) -> OfficeIMO.Pdf.PdfPageRenderOptions!
-static OfficeIMO.Pdf.PdfPageRenderOptionsFluent.RasterEncoding(this OfficeIMO.Pdf.PdfPageRenderOptions! pdfPageRenderOptions, OfficeIMO.Drawing.OfficeRasterEncodingOptions! value) -> OfficeIMO.Pdf.PdfPageRenderOptions!
-static OfficeIMO.Pdf.PdfPageRenderOptionsFluent.RasterEncoding(this OfficeIMO.Pdf.PdfPageRenderOptions! pdfPageRenderOptions, System.Action<OfficeIMO.Drawing.OfficeRasterEncodingOptions!>! configure) -> OfficeIMO.Pdf.PdfPageRenderOptions!
-static OfficeIMO.Pdf.PdfPageRenderOptionsFluent.RasterOverflowBehavior(this OfficeIMO.Pdf.PdfPageRenderOptions! pdfPageRenderOptions, OfficeIMO.Drawing.OfficeRasterOverflowBehavior value) -> OfficeIMO.Pdf.PdfPageRenderOptions!
-static OfficeIMO.Pdf.PdfPageRenderOptionsFluent.RenderTimeout(this OfficeIMO.Pdf.PdfPageRenderOptions! pdfPageRenderOptions, System.TimeSpan value) -> OfficeIMO.Pdf.PdfPageRenderOptions!
-static OfficeIMO.Pdf.PdfPageRenderOptionsFluent.Scale(this OfficeIMO.Pdf.PdfPageRenderOptions! pdfPageRenderOptions, double value) -> OfficeIMO.Pdf.PdfPageRenderOptions!
-static OfficeIMO.Pdf.PdfPageRenderOptionsFluent.SvgTextAsPaths(this OfficeIMO.Pdf.PdfPageRenderOptions! pdfPageRenderOptions, bool value = true) -> OfficeIMO.Pdf.PdfPageRenderOptions!
-static OfficeIMO.Pdf.PdfPageRenderOptionsFluent.TargetDpi(this OfficeIMO.Pdf.PdfPageRenderOptions! pdfPageRenderOptions, double? value) -> OfficeIMO.Pdf.PdfPageRenderOptions!
-static OfficeIMO.Pdf.PdfPageRenderOptionsFluent.TextShapingLanguage(this OfficeIMO.Pdf.PdfPageRenderOptions! pdfPageRenderOptions, string? value) -> OfficeIMO.Pdf.PdfPageRenderOptions!
-static OfficeIMO.Pdf.PdfPageRenderOptionsFluent.TextShapingProvider(this OfficeIMO.Pdf.PdfPageRenderOptions! pdfPageRenderOptions, OfficeIMO.Drawing.IOfficeTextShapingProvider? value) -> OfficeIMO.Pdf.PdfPageRenderOptions!
-static OfficeIMO.Pdf.PdfPageRenderOptionsFluent.ThumbnailMaxDimension(this OfficeIMO.Pdf.PdfPageRenderOptions! pdfPageRenderOptions, int? value) -> OfficeIMO.Pdf.PdfPageRenderOptions!
 static OfficeIMO.Pdf.PdfPageReorderPlan.Move(int pageCount, int insertBeforePageNumber, params int[]! pageNumbers) -> OfficeIMO.Pdf.PdfPageReorderPlan!
 static OfficeIMO.Pdf.PdfPageReorderPlan.Shift(int pageCount, bool towardStart, params int[]! pageNumbers) -> OfficeIMO.Pdf.PdfPageReorderPlan!
 static OfficeIMO.Pdf.PdfPageResizeOptionsFluent.Margin(this OfficeIMO.Pdf.PdfPageResizeOptions! pdfPageResizeOptions, OfficeIMO.OfficeLength value) -> OfficeIMO.Pdf.PdfPageResizeOptions!

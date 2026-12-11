@@ -32,8 +32,8 @@ namespace OfficeIMO.Examples.Visio {
                     });
                 });
             document.Save();
-            File.WriteAllText(Path.Combine(folderPath, "Basic Visio.svg"), document.ToSvg());
-            document.SaveAsImage(Path.Combine(folderPath, "Basic Visio.png"), new VisioImageExportOptions { TargetDpi = 144 });
+            document.SaveAsImage(Path.Combine(folderPath, "Basic Visio.svg"), new VisioImageExportOptions { Format = OfficeImageExportFormat.Svg });
+            document.SaveAsImage(Path.Combine(folderPath, "Basic Visio.png"), new VisioImageExportOptions { Scale = 1.5D });
 
             if (openVisio) {
                 System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(filePath) { UseShellExecute = true });

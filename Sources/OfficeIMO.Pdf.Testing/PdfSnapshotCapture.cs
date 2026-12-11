@@ -20,14 +20,17 @@ internal sealed class PdfSnapshotCapture {
         IReadOnlyList<PdfFontDiagnostic> fonts = document.Diagnostics().Fonts;
         if (!options.AllowHostFonts) EnsurePortableFonts(fonts, name);
 
-        var renderOptions = new PdfPageRenderOptions {
-            Scale = options.Visual.Scale,
-            Background = options.Visual.Background,
-            MaxPages = options.Visual.MaxPages,
-            MaxPixelsPerPage = options.Visual.MaxPixelsPerImage,
-            MaxTotalOutputBytes = options.Visual.MaxTotalOutputBytes
+        // The comparison scale counts pixels per PDF point; image options count it from 96 DPI.
+        var renderOptions = new PdfImageExportOptions {
+            Scale = options.Visual.Scale * 72D / 96D,
+            BackgroundColor = options.Visual.Background,
+            MaxOutputs = options.Visual.MaxPages,
+            MaxRasterPixels = options.Visual.MaxPixelsPerImage,
+            RasterOverflowBehavior = global::OfficeIMO.Drawing.OfficeRasterOverflowBehavior.Throw,
+            MaxOutputBytes = options.Visual.MaxTotalOutputBytes,
+            ContinueOnError = true
         };
-        IReadOnlyList<PdfPageRenderResult> rendered = document.Render.Pages(selection: null, renderOptions);
+        IReadOnlyList<PdfPageRenderResult> rendered = document.Render.Pages(renderOptions);
         var pages = new List<byte[]>(rendered.Count);
         foreach (PdfPageRenderResult page in rendered) {
             pages.Add(page.Bytes ?? throw new InvalidOperationException(

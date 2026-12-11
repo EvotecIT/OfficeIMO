@@ -4428,6 +4428,7 @@ public partial class DrawingTests {
     }
 
     private sealed class TestImageExportOptions : OfficeImageExportOptions {
+        protected override OfficeOutputOptions CloneCore() => CopyImageExportOptionsTo(new TestImageExportOptions());
     }
 
     private static OfficeImageExportOperation<TestImageExportOptions> CreateTestImageOperation(TestImageExportOptions options) =>

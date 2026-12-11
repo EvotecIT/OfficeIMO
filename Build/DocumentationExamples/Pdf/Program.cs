@@ -1,5 +1,6 @@
 // The content builder drops the Add prefix after the pinned published package, so its consumer run uses the old names.
 #if !OFFICEIMO_DOCUMENTATION_PUBLISHED_PACKAGE
+using OfficeIMO;
 #region Create
 using OfficeIMO.Pdf;
 
@@ -81,11 +82,18 @@ PdfSecurityMutationResult protectedPdf = PdfDocument.Load("Service-review.pdf")
 File.WriteAllBytes("Service-review-protected.pdf", protectedPdf.Pdf);
 #endregion
 
+// Image export options take a page selector and a scale (1 = 96 DPI) after the pinned published package.
+#if !OFFICEIMO_DOCUMENTATION_PUBLISHED_PACKAGE
 #region Render
+PdfPageRenderResult preview = PdfDocument.Load("Service-review.pdf")
+    .Render.Pages(new PdfImageExportOptions { PageSelector = OfficePageSelector.Parse("1"), Scale = 1.5 })[0];
+File.WriteAllBytes("Service-review-page-1.png", preview.Bytes!);
+#endregion
+#else
 PdfPageRenderResult preview = PdfDocument.Load("Service-review.pdf")
     .Render.Pages("1", new PdfPageRenderOptions { Dpi = 144 })[0];
 File.WriteAllBytes("Service-review-page-1.png", preview.Bytes!);
-#endregion
+#endif
 
 // Page summaries are newer than the pinned published package, so its consumer run skips them.
 #if !OFFICEIMO_DOCUMENTATION_PUBLISHED_PACKAGE

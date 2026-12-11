@@ -126,10 +126,10 @@ public sealed class DrawingMathFontConstantsTests {
     public void DensityScalesFontGeometryAndDisabledMetricsHonorCallerSettings() {
         var expression = OfficeMath.Fraction(OfficeMath.Identifier("x"), OfficeMath.Identifier("y"));
         var options = Options(); var first = OfficeMathRenderer.Render(expression, options);
-        options.Dpi = 144; var doubled = OfficeMathRenderer.Render(expression, options);
+        options.Scale = 144 / 72D; var doubled = OfficeMathRenderer.Render(expression, options);
         Assert.Equal(first.Width * 2, doubled.Width, 6); Assert.Equal(first.Height * 2, doubled.Height, 6);
         Assert.Equal(2.72D, Assert.Single(doubled.Elements.OfType<OfficeDrawingShape>()).Shape.StrokeWidth, 6);
-        options.Dpi = 72; options.UseFontMathMetrics = false; options.ScriptScale = .5D; options.RuleThickness = 3D;
+        options.Scale = 72 / 72D; options.PreferFontMathMetrics = false; options.ScriptScale = .5D; options.RuleThickness = 3D;
         options.DisplayStyle = false;
         var custom = OfficeMathRenderer.Render(expression, options);
         Assert.All(custom.Elements.OfType<OfficeDrawingText>(), t => Assert.Equal(10D, t.Font.Size, 6));

@@ -44,10 +44,9 @@ internal sealed class WptRenderer(string root) {
             ViewportHeight = test.Print ? 288 : 600,
             PageSize = new OfficePageSize(OfficeLength.Inches(5), OfficeLength.Inches(3)),
             Margins = HtmlRenderMargins.All(test.Print ? 48 : 0),
-            TargetDpi = 96,
             Scale = 1,
             BackgroundColor = OfficeColor.White,
-            FidelityPolicy = HtmlRenderFidelityPolicy.AllowDiagnosedLoss,
+            LossPolicy = OfficeLossPolicy.Report,
             UrlPolicy = urlPolicy,
             ResourceResolver = (request, _) => {
                 try {

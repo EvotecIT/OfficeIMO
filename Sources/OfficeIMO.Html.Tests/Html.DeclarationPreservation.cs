@@ -92,7 +92,7 @@ public sealed class HtmlDeclarationPreservationTests {
                 requested.Add(request.Uri.AbsoluteUri);
                 return Task.FromResult<HtmlResolvedResource?>(new HtmlResolvedResource(png, "image/png"));
             },
-            FidelityPolicy = HtmlRenderFidelityPolicy.FailOnLoss,
+            LossPolicy = OfficeLossPolicy.Fail,
             Margins = HtmlRenderMargins.All(0D)
         };
 

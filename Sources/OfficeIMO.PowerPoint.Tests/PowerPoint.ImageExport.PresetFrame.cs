@@ -7,6 +7,9 @@ using A = DocumentFormat.OpenXml.Drawing;
 namespace OfficeIMO.Tests;
 
 public partial class PowerPointImageExportTests {
+    // Scale 1 renders 96 pixels per inch; slides are measured in points, so 0.75 maps one point to one pixel.
+    private const double OnePixelPerPoint = 0.75D;
+
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
@@ -22,8 +25,7 @@ public partial class PowerPointImageExportTests {
         raw.ShapeProperties!.RemoveAllChildren<A.Outline>();
         raw.ShapeProperties.Append(new A.Outline(new A.NoFill()));
         PowerPointPackageFixture.WriteShapeMarkup(shape, raw);
-        OfficeImageExportResult result = slide.ToImage(OfficeImageExportFormat.Png,
-            new PowerPointImageExportOptions { Scale = 1D });
+        OfficeImageExportResult result = slide.ToImage(new PowerPointImageExportOptions { Scale = OnePixelPerPoint });
         Assert.True(OfficePngReader.TryDecode(result.Bytes, out OfficeRasterImage? image));
         Assert.True(image!.GetPixel(flipH ? 90 : 30, 35).R < 20);
         Assert.True(image.GetPixel(flipH ? 30 : 90, 35).R > 235);
@@ -65,8 +67,7 @@ public partial class PowerPointImageExportTests {
         raw.ShapeProperties.Append(new A.Outline(new A.NoFill()));
         PowerPointPackageFixture.WriteShapeMarkup(shape, raw);
 
-        OfficeImageExportResult result = slide.ToImage(OfficeImageExportFormat.Png,
-            new PowerPointImageExportOptions { Scale = 1D });
+        OfficeImageExportResult result = slide.ToImage(new PowerPointImageExportOptions { Scale = OnePixelPerPoint });
         Assert.True(OfficePngReader.TryDecode(result.Bytes, out OfficeRasterImage? image));
         OfficePoint first = gradientAngle == 0 ? new OfficePoint(10, 20) : new OfficePoint(40, 5);
         OfficePoint last = gradientAngle == 0 ? new OfficePoint(70, 20) : new OfficePoint(40, 35);

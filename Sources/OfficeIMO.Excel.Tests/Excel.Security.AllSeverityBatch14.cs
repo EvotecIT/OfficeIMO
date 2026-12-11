@@ -55,17 +55,17 @@ public sealed class ExcelAllSeverityBatch14SecurityTests {
             sheet.PageSetup.Header.Left.Text = "Path &[Path] &Z";
 
             string defaultSvg = Encoding.UTF8.GetString(Assert.Single(sheet.ToImages(
-                OfficeImageExportFormat.Svg,
                 new ExcelImageExportOptions {
-                    Range = "A1:AZ2",
-                    SplitByManualPageBreaks = true
+                    Format = OfficeImageExportFormat.Svg,
+                    Scope = ExcelImageExportScope.Range, Range = "A1:AZ2",
+                    PageBreaks = ExcelImageExportPageBreaks.Manual
                 })).Bytes);
             string optedInSvg = Encoding.UTF8.GetString(Assert.Single(sheet.ToImages(
-                OfficeImageExportFormat.Svg,
                 new ExcelImageExportOptions {
-                    Range = "A1:AZ2",
-                    SplitByManualPageBreaks = true,
-                    IncludeWorkbookPathInHeaderFooter = true
+                    Format = OfficeImageExportFormat.Svg,
+                    Scope = ExcelImageExportScope.Range, Range = "A1:AZ2",
+                    PageBreaks = ExcelImageExportPageBreaks.Manual,
+                    Content = ExcelImageExportContent.Default | ExcelImageExportContent.HeaderFooterWorkbookPath
                 })).Bytes);
 
             Assert.DoesNotContain(root, defaultSvg, StringComparison.Ordinal);

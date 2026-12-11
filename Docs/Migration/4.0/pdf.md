@@ -186,3 +186,26 @@ An encryption dictionary written directly in the trailer is now recognised: such
 or throws `PdfPasswordRequiredException` when it needs a password and none was supplied, instead of
 failing on encrypted content streams. This applies in both parsing modes, and the document's security
 information reports the dictionary's encryption and permissions.
+
+## One PDF image options type
+
+`PdfPageRenderOptions`, `PdfPageDisplayOptions` and `PdfPagePrintOptions` are replaced by `PdfImageExportOptions`, with the `PdfImageExportOptions.ForDisplay()` and `ForPrint()` presets (`Target = PdfImageTarget.Print`).
+
+- `Render.DisplayPage(n, options)` → `Render.Pages(PdfImageExportOptions.ForDisplay())` with `PageSelector`; `Render.PrintPage` → `Render.Pages(PdfImageExportOptions.ForPrint())`; `Render.Pages(selection, options)` → `Render.Pages(options)`.
+- `Reader.RenderPages` and `Reader.ToImages(format, ...)` are removed; use `Render.Pages` or `ToImages(options)`.
+- `Background` → `BackgroundColor`; `MaxPages` → `MaxOutputs` (default 10,000, was 100); `MaxPixelsPerPage` → `MaxRasterPixels`; `ThumbnailMaxDimension` → `MaxOutputWidth` and `MaxOutputHeight`; `Timeout` → `RenderTimeout`; `PageScale` → `Scale`.
+- `ContinueOnError` defaults to false. Limit errors are `OfficeImageExportLimitException` and `OfficeImageExportBatchLimitException` instead of `PdfReadLimitException`.
+- Low-quality print permission above 150 DPI is refused instead of clamped.
+- `ToImages` and `SaveAsImages` need the content-extraction permission; viewing through `Render` needs only the printing permission.
+- `Render.Pages` reports an embedded image it cannot decode as a diagnostic on a successful page; set `LossPolicy = Fail` to reject the page.
+
+```csharp
+// Before
+var page = pdf.Render.DisplayPage(2, new PdfPageDisplayOptions { PageScale = 2 });
+
+// After
+PdfImageExportOptions options = PdfImageExportOptions.ForDisplay();
+options.PageSelector = OfficePageSelector.Parse("2");
+options.Scale = 2;
+PdfPageRenderResult page = pdf.Render.Pages(options)[0];
+```

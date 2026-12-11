@@ -728,8 +728,7 @@ namespace OfficeIMO.Tests {
                 writable: false);
             PowerPointOleObject ole = slide.AddOleObject(storage, "Package");
 
-            OfficeImageExportResult rendered = slide.ToImage(
-                OfficeImageExportFormat.Png);
+            OfficeImageExportResult rendered = slide.ToImage();
             Assert.Contains(rendered.Diagnostics, diagnostic =>
                 diagnostic.Code
                     == PowerPointImageExportDiagnosticCodes.UnsupportedShape

@@ -15,7 +15,7 @@ public sealed class HtmlImageFontCoverageTests {
         var options = new HtmlPdfExportOptions {
             AllowSystemFontFallback = false,
             ResourcePolicy = PdfCore.PdfResourcePolicy.CreatePortableDeterministic(),
-            FidelityPolicy = HtmlRenderFidelityPolicy.AllowDiagnosedLoss
+            LossPolicy = OfficeLossPolicy.Report
         };
 
         HtmlPdfRenderRequestResult pdf = document.ToPdf(
@@ -43,7 +43,7 @@ public sealed class HtmlImageFontCoverageTests {
         var options = new HtmlPdfExportOptions {
             AllowSystemFontFallback = false,
             ResourcePolicy = PdfCore.PdfResourcePolicy.CreatePortableDeterministic(),
-            FidelityPolicy = HtmlRenderFidelityPolicy.FailOnLoss,
+            LossPolicy = OfficeLossPolicy.Fail,
             TextShapingProvider = provider,
             TextShapingLanguage = "syr"
         };
@@ -65,7 +65,7 @@ public sealed class HtmlImageFontCoverageTests {
             pdf.ThrowIfLoss();
             Assert.Equal(expectedText, PdfCore.PdfReadDocument.Open(pdf.ToBytes()).ExtractText().Trim());
             OfficeImageExportResult replay = Assert.Single(PdfCore.PdfImageExportExtensions.ToImages(
-                pdf, OfficeImageExportFormat.Png, new PdfCore.PdfImageExportOptions { Scale = 96D / 72D }));
+                pdf, new PdfCore.PdfImageExportOptions { Format = OfficeImageExportFormat.Png }));
             Assert.Equal(replay.Bytes, synchronous);
         }
         Assert.True(provider.AcceptedLayout);
@@ -85,7 +85,7 @@ public sealed class HtmlImageFontCoverageTests {
         var options = new HtmlPdfExportOptions {
             AllowSystemFontFallback = false,
             ResourcePolicy = PdfCore.PdfResourcePolicy.CreatePortableDeterministic(),
-            FidelityPolicy = HtmlRenderFidelityPolicy.FailOnLoss,
+            LossPolicy = OfficeLossPolicy.Fail,
             TextShapingProvider = provider,
             TextShapingLanguage = "syr"
         };
@@ -95,9 +95,9 @@ public sealed class HtmlImageFontCoverageTests {
         options.Fonts.Add(ManagedTextShapingTestAssets.FamilyName, fontData);
 
         PdfCore.PdfDocumentConversionResult pdf = document.ConvertToPdfWithEvidence(options);
-        OfficeImageExportResult png = document.ToImage(OfficeImageExportFormat.Png, options);
+        OfficeImageExportResult png = document.ToImage(options.WithFormat(OfficeImageExportFormat.Png));
         OfficeImageExportResult pdfPng = Assert.Single(PdfCore.PdfImageExportExtensions.ToImages(
-            pdf, OfficeImageExportFormat.Png, new PdfCore.PdfImageExportOptions { Scale = 96D / 72D }));
+            pdf, new PdfCore.PdfImageExportOptions { Format = OfficeImageExportFormat.Png }));
 
         Assert.Equal("en-GB", pdf.Value.Options.Language);
         Assert.Equal(styled ? text + " " + text : text,
@@ -120,16 +120,16 @@ public sealed class HtmlImageFontCoverageTests {
         var options = new HtmlPdfExportOptions {
             AllowSystemFontFallback = false,
             ResourcePolicy = PdfCore.PdfResourcePolicy.CreatePortableDeterministic(),
-            FidelityPolicy = HtmlRenderFidelityPolicy.FailOnLoss
+            LossPolicy = OfficeLossPolicy.Fail
         };
         options.Fonts.Add("Primary", ManagedTextShapingTestAssets.CreateFontWithDistinctGlyphs('A', 'B'))
             .Add("Spacing Fallback", ManagedTextShapingTestAssets.CreateFontWithEmptyGlyphs(2, separator))
             .AddFallbackFamily("Spacing Fallback");
 
         PdfCore.PdfDocumentConversionResult pdf = document.ConvertToPdfWithEvidence(options);
-        OfficeImageExportResult png = document.ToImage(OfficeImageExportFormat.Png, options);
+        OfficeImageExportResult png = document.ToImage(options.WithFormat(OfficeImageExportFormat.Png));
         OfficeImageExportResult replay = Assert.Single(PdfCore.PdfImageExportExtensions.ToImages(
-            pdf, OfficeImageExportFormat.Png, new PdfCore.PdfImageExportOptions { Scale = 96D / 72D }));
+            pdf, new PdfCore.PdfImageExportOptions { Format = OfficeImageExportFormat.Png }));
 
         PdfCore.PdfReadDocument reopened = PdfCore.PdfReadDocument.Open(pdf.ToBytes());
         Assert.Equal("A B", reopened.ExtractText()); // Plain extraction normalizes whitespace.
@@ -147,7 +147,7 @@ public sealed class HtmlImageFontCoverageTests {
         var options = new HtmlPdfExportOptions {
             AllowSystemFontFallback = false,
             ResourcePolicy = PdfCore.PdfResourcePolicy.CreatePortableDeterministic(),
-            FidelityPolicy = HtmlRenderFidelityPolicy.FailOnLoss
+            LossPolicy = OfficeLossPolicy.Fail
         };
         options.Fonts.Add("Primary", ManagedTextShapingTestAssets.CreateFontWithDistinctGlyphs('A', 'B'));
 

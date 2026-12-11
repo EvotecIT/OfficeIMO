@@ -79,14 +79,16 @@ internal static partial class HtmlPdfRenderedConverter {
         internal long MaximumPixels => _decodeOptions.MaximumDecodedPixels;
 
         /// <summary>Raster scale, per CSS pixel, for paint that native PDF cannot carry.</summary>
-        /// <remarks>A requested <see cref="OfficeImageExportOptions.TargetDpi"/> sets the density; otherwise print density.</remarks>
+        /// <remarks>Image export uses the output density (<see cref="OfficeImageExportOptions.Scale"/> 1 is 96 DPI); PDF output uses print density.</remarks>
         internal double EffectRasterScale { get; }
 
         internal PdfImageResourceCache(HtmlPdfExportOptions options) {
-            EffectRasterScale = (options.TargetDpi ?? DefaultEffectRasterDpi) / HtmlRenderOptions.CssPixelsPerInch;
+            EffectRasterScale = options.PreservesHtmlResourcePolicy
+                ? options.Scale
+                : DefaultEffectRasterDpi / HtmlRenderOptions.CssPixelsPerInch;
             _decodeOptions = new OfficeRasterDecodeOptions {
                 ImageCodec = options.ImageCodec,
-                MaximumDecodedPixels = System.Math.Min(options.MaximumRasterPixels, 50_000_000L)
+                MaximumDecodedPixels = System.Math.Min(options.MaxRasterPixels, 50_000_000L)
             };
         }
 

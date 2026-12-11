@@ -71,8 +71,7 @@ public sealed class PowerPointAdvancedSourceProducerCorpusTests {
 
                 foreach (PowerPointSlide slide in presentation.Slides
                              .Where(slide => slide.Charts.Any())) {
-                    OfficeImageExportResult image = slide.ToImage(
-                        OfficeImageExportFormat.Png);
+                    OfficeImageExportResult image = slide.ToImage();
                     Assert.DoesNotContain(image.Diagnostics, diagnostic =>
                         diagnostic.Severity ==
                         OfficeImageExportDiagnosticSeverity.Error);

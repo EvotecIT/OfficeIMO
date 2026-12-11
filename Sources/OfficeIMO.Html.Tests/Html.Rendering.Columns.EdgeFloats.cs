@@ -72,7 +72,7 @@ public sealed partial class HtmlRenderingTests {
             Assert.True(t.Y >= 10D && t.Y + t.Height <= 230D + 0.001D);
         }));
         HtmlDomLimitException error = Assert.Throws<HtmlDomLimitException>(() => HtmlRenderTestDriver.Render(html,
-            new HtmlRenderOptions { Mode = HtmlRenderMode.Paged, HonorCssPageRules = true, MaxColumnCount = 2 }));
+            new HtmlRenderOptions { Mode = HtmlRenderMode.Paged, HonorCssPageRules = true, MaxColumns = 2 }));
         Assert.Equal(HtmlRenderDiagnosticCodes.MultiColumnLimitExceeded, error.Code);
     }
 
@@ -161,7 +161,7 @@ public sealed partial class HtmlRenderingTests {
             + "<aside style='float:top;float-reference:column;height:40px'>Figure</aside>"
             + "<p style='height:60px;break-inside:avoid'>First</p><p style='height:60px;break-inside:avoid'>Second</p></section>";
         HtmlRenderDocument document = HtmlRenderTestDriver.Render(html, new HtmlRenderOptions {
-            Mode = HtmlRenderMode.Paged, HonorCssPageRules = true, MaxColumnCount = 2
+            Mode = HtmlRenderMode.Paged, HonorCssPageRules = true, MaxColumns = 2
         });
         HtmlRenderText[] text = document.Pages.SelectMany(p => p.Visuals).OfType<HtmlRenderText>().ToArray();
         foreach (string label in new[] { "Figure", "First", "Second" }) Assert.Single(text, t => t.Text == label);

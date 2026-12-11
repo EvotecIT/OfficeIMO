@@ -17,7 +17,7 @@ internal static class MarkerImageContract {
             throw new InvalidOperationException("The NativeAOT list and footnote markers lost their generated PNG sources.");
         }
         if (!OfficeSvgDrawingReader.TryRead(Encoding.UTF8.GetBytes(svg), out OfficeDrawing? drawing, out _)
-            || CountMarkerIslands(drawing!.ToRasterImage(new OfficeDrawingRasterRenderOptions { Scale = 2D, Background = OfficeColor.White }), allowWhiteCompositedPaint: true) != 2) {
+            || CountMarkerIslands(drawing!.ToRasterImage(new OfficeImageExportOptions { Scale = 2D, BackgroundColor = OfficeColor.White }), allowWhiteCompositedPaint: true) != 2) {
             throw new InvalidOperationException("The NativeAOT SVG lost visible list or footnote image-marker paint.");
         }
         if (!OfficeRasterImageDecoder.TryDecode(png, out OfficeRasterImage? raster) || CountMarkerIslands(raster!) != 2) {

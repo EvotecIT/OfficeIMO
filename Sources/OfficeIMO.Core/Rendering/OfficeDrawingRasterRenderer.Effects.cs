@@ -41,7 +41,7 @@ internal static partial class OfficeDrawingRasterRenderer {
         canvas.ChargeIntermediateSurfacePixels((long)width * (long)height, maximumRasterPixels);
         OfficeRasterExportPlan? allocationPlan = bounded
             ? OfficeRasterExportPlanner.Resolve(width, height, OfficeImageExportFormat.Png, new OfficeImageExportOptions {
-                Scale = 1D, MaximumRasterPixels = maximumRasterPixels, RasterOverflowBehavior = OfficeRasterOverflowBehavior.Throw
+                Scale = 1D, MaxRasterPixels = maximumRasterPixels, RasterOverflowBehavior = OfficeRasterOverflowBehavior.Throw
             }) : null;
         OfficeRasterImage layer = RenderEffectLayer(layerPlan.Drawing, canvas, scaleX, scaleY,
             imageCodec, maximumRasterPixels, cancellationToken, allocationPlan);
@@ -350,7 +350,7 @@ internal static partial class OfficeDrawingRasterRenderer {
         // rather than rounding a fractional density into an extra row or column.
         OfficeRasterExportPlan maskPlan = OfficeRasterExportPlanner.Resolve(source.Width, source.Height,
             OfficeImageExportFormat.Png, new OfficeImageExportOptions {
-                MaximumRasterPixels = maximumRasterPixels,
+                MaxRasterPixels = maximumRasterPixels,
                 RasterOverflowBehavior = OfficeRasterOverflowBehavior.Throw
             });
         OfficeRasterImage mask = RenderCore(maskScene, new OfficeDrawingRasterRenderOptions {

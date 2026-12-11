@@ -170,8 +170,7 @@ public partial class Word {
 
     private static OfficeRasterImage RenderFlowPicture(byte[] bytes, int page) {
         var pdf = PdfCore.PdfDocument.Load(bytes);
-        var raster = pdf.Render.Pages(PdfCore.PdfPageSelection.From(page),
-            new PdfCore.PdfPageRenderOptions { Dpi = 72 })[0];
+        var raster = pdf.Render.Pages(new PdfCore.PdfImageExportOptions { Scale = 72 / 96D, PageSelector = PdfCore.PdfPageSelection.From(page).ToPageSelector() })[0];
         Assert.True(OfficePngReader.TryDecode(raster.Bytes!, out var bitmap));
         return bitmap!;
     }

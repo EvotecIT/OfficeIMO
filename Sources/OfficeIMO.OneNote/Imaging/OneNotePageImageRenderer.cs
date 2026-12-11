@@ -5,31 +5,28 @@ namespace OfficeIMO.OneNote;
 internal static class OneNotePageImageRenderer {
     internal static OfficeImageExportResult Render(
         OneNotePage page,
-        OfficeImageExportFormat format,
-        OneNotePageRenderingOptions options,
+        OneNotePageRenderingOptions effective,
         string? name = null,
         string? source = null,
         CancellationToken cancellationToken = default,
         OfficeImageExportEncodingBudget? encodingBudget = null) {
         ArgumentNullException.ThrowIfNull(page);
-        ArgumentNullException.ThrowIfNull(options);
+        ArgumentNullException.ThrowIfNull(effective);
         return OfficeImageExportExecutionScope.Run(
-            options,
+            effective,
             cancellationToken,
-            token => RenderCore(page, format, options, name, source, token, encodingBudget));
+            token => RenderCore(page, effective, name, source, token, encodingBudget));
     }
 
     private static OfficeImageExportResult RenderCore(
         OneNotePage page,
-        OfficeImageExportFormat format,
-        OneNotePageRenderingOptions options,
+        OneNotePageRenderingOptions effective,
         string? name,
         string? source,
         CancellationToken cancellationToken,
         OfficeImageExportEncodingBudget? encodingBudget) {
         cancellationToken.ThrowIfCancellationRequested();
-        OneNotePageRenderingOptions effective = options.Clone();
-        effective.Validate();
+        OfficeImageExportFormat format = effective.Format;
         OneNotePageVisualSnapshot snapshot = OneNotePageRenderer.CreateSnapshot(page, effective);
         cancellationToken.ThrowIfCancellationRequested();
         if (format == OfficeImageExportFormat.Svg) {
@@ -43,7 +40,7 @@ internal static class OneNotePageImageRenderer {
                     OfficeSvgSizeUnit.Pixel,
                     fallbackCodec,
                     resourceIdPrefix: null,
-                    maximumUtf8Bytes: effective.MaximumTotalEncodedBytes,
+                    maximumUtf8Bytes: effective.MaxOutputBytes,
                     cancellationToken)
                 : encodingBudget.EncodeWithinRemainingBudget(
                     remaining => OfficeDrawingSvgExporter.ToSvgBytes(
@@ -90,7 +87,7 @@ internal static class OneNotePageImageRenderer {
                     raster,
                     format,
                     plan.CreateEncodingOptions(),
-                    effective.MaximumTotalEncodedBytes,
+                    effective.MaxOutputBytes,
                     cancellationToken)
                 : OfficeRasterImageEncoder.Encode(
                     raster,
@@ -108,7 +105,7 @@ internal static class OneNotePageImageRenderer {
                 source ?? "OneNote page",
                 diagnostics));
         }
-        throw new ArgumentOutOfRangeException(nameof(format));
+        throw new ArgumentOutOfRangeException(nameof(effective), "Unsupported image format.");
     }
 
     internal static OfficeRasterScaleLimit ResolveRasterScaleLimit(
@@ -117,10 +114,9 @@ internal static class OneNotePageImageRenderer {
         OfficeImageExportFormat format,
         OneNotePageRenderingOptions options) {
         ArgumentNullException.ThrowIfNull(options);
-        OneNotePageRenderingOptions effective = options.Clone();
-        effective.Validate();
+        OneNotePageRenderingOptions effective = options.CreateEffectiveImageExportOptions<OneNotePageRenderingOptions>();
         return OfficeRasterExportPlanner.Resolve(width, height, format, effective).Limit;
     }
 
-    private static int Scaled(double value, double scale) => Math.Max(1, checked((int)Math.Ceiling(value * scale)));
+    private static int Scaled(double value, double scale) => Math.Max(1, checked((int)OfficeRasterScaleLimiter.CeilingPixels(value * scale)));
 }

@@ -13,8 +13,8 @@ public class PdfPrintAnnotationVisibilityTests {
     [InlineData(32, false, false)] // NoView without Print
     public void PrintedPagesUsePrintVisibilityForAnnotationFlags(int flags, bool printed, bool displayed) {
         PdfDocument document = PdfDocument.Load(AnnotatedPdf(flags));
-        Assert.Equal(printed, IsRed(document.Render.PrintPage(1, new PdfPagePrintOptions { Dpi = 72 })));
-        Assert.Equal(displayed, IsRed(document.Render.DisplayPage(1)));
+        Assert.Equal(printed, IsRed(document.Render.Page(1, new PdfImageExportOptions { Target = PdfImageTarget.Print, Scale = 0.75D })));
+        Assert.Equal(displayed, IsRed(document.Render.Page(1)));
     }
 
     private static bool IsRed(PdfPageRenderResult result) {

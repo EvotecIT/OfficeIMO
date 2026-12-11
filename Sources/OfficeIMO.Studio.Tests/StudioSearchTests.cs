@@ -181,7 +181,7 @@ public sealed class StudioSearchTests {
             Directory.CreateDirectory(services.Paths.Root);
             string source = Path.Combine(services.Paths.Root, "Scanned page.pdf");
             byte[] image = PdfDocument.Create(compose => compose.Page(page => page.Content(text => text.Paragraph("Scanned needle"))))
-                .Render.Pages(PdfPageSelection.From(1), new PdfPageRenderOptions { Format = global::OfficeIMO.Drawing.OfficeImageExportFormat.Png, Dpi = 72 }).Single().Bytes!;
+                .Render.Pages(new PdfImageExportOptions { Format = global::OfficeIMO.Drawing.OfficeImageExportFormat.Png, Scale = 0.75D, PageSelector = global::OfficeIMO.OfficePageSelector.Parse("1") }).Single().Bytes!;
             PdfDocument.Create(compose => compose.Page(page => page.Content(content => content.Image(image, global::OfficeIMO.OfficeLength.Points(400), global::OfficeIMO.OfficeLength.Points(500))))).Save(source);
             var window = new MainWindow(services) { Width = 960, Height = 620 };
             try {

@@ -29,9 +29,9 @@ namespace OfficeIMO.Tests {
             connector.Label = "yes";
             connector.LabelPlacement = VisioConnectorLabelPlacement.Along(0.5, 0, 0.2);
 
-            string svg = document.ToSvg(new VisioSvgSaveOptions {
-                PixelsPerInch = 100,
-                BackgroundColor = null
+            string svg = document.ToSvgText(new VisioImageExportOptions {
+                Scale = 100D / 96D,
+                BackgroundColor = OfficeColor.Transparent
             });
 
             XDocument parsed = XDocument.Parse(svg);
@@ -62,9 +62,9 @@ namespace OfficeIMO.Tests {
             connector.LineColor = OfficeColor.FromRgba(37, 99, 235, 128);
             connector.LineWeight = 0.03D;
 
-            string svg = page.ToSvg(new VisioSvgSaveOptions {
-                BackgroundColor = null,
-                PixelsPerInch = 100
+            string svg = page.ToSvgText(new VisioImageExportOptions {
+                BackgroundColor = OfficeColor.Transparent,
+                Scale = 100D / 96D
             });
 
             XDocument parsed = XDocument.Parse(svg);
@@ -100,9 +100,9 @@ namespace OfficeIMO.Tests {
             shape.LocPinX = OfficeLength.Inches(0);
             shape.LocPinY = OfficeLength.Inches(0);
 
-            string svg = page.ToSvg(new VisioSvgSaveOptions {
-                BackgroundColor = null,
-                PixelsPerInch = 100
+            string svg = page.ToSvgText(new VisioImageExportOptions {
+                BackgroundColor = OfficeColor.Transparent,
+                Scale = 100D / 96D
             });
 
             XDocument parsed = XDocument.Parse(svg);
@@ -127,9 +127,9 @@ namespace OfficeIMO.Tests {
             connector.LineColor = OfficeColor.FromRgb(220, 38, 38);
             connector.LinePattern = 0;
 
-            string svg = page.ToSvg(new VisioSvgSaveOptions {
-                BackgroundColor = null,
-                PixelsPerInch = 100
+            string svg = page.ToSvgText(new VisioImageExportOptions {
+                BackgroundColor = OfficeColor.Transparent,
+                Scale = 100D / 96D
             });
 
             XDocument parsed = XDocument.Parse(svg);
@@ -153,9 +153,9 @@ namespace OfficeIMO.Tests {
             connector.LinePattern = 4;
             connector.LineWeight = 0.03D;
 
-            string svg = page.ToSvg(new VisioSvgSaveOptions {
-                BackgroundColor = null,
-                PixelsPerInch = 100
+            string svg = page.ToSvgText(new VisioImageExportOptions {
+                BackgroundColor = OfficeColor.Transparent,
+                Scale = 100D / 96D
             });
 
             XDocument parsed = XDocument.Parse(svg);
@@ -177,7 +177,7 @@ namespace OfficeIMO.Tests {
             VisioShape bottom = page.AddRectangle(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1.5, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), "Bottom");
 
             VisioConnector connector = page.AddConnector(top, bottom, ConnectorKind.Straight);
-            string svg = page.ToSvg(new VisioSvgSaveOptions { PixelsPerInch = 100 });
+            string svg = page.ToSvgText(new VisioImageExportOptions { Scale = 100D / 96D });
 
             XDocument parsed = XDocument.Parse(svg);
             XNamespace ns = "http://www.w3.org/2000/svg";
@@ -198,9 +198,9 @@ namespace OfficeIMO.Tests {
             shape.LinePattern = 2;
             shape.LineWeight = 0.04D;
 
-            string svg = page.ToSvg(new VisioSvgSaveOptions {
-                BackgroundColor = null,
-                PixelsPerInch = 100
+            string svg = page.ToSvgText(new VisioImageExportOptions {
+                BackgroundColor = OfficeColor.Transparent,
+                Scale = 100D / 96D
             });
 
             XDocument parsed = XDocument.Parse(svg);
@@ -222,9 +222,9 @@ namespace OfficeIMO.Tests {
             shape.LineColor = OfficeColor.FromRgb(220, 38, 38);
             shape.LineWeight = 0D;
 
-            string svg = page.ToSvg(new VisioSvgSaveOptions {
-                BackgroundColor = null,
-                PixelsPerInch = 100
+            string svg = page.ToSvgText(new VisioImageExportOptions {
+                BackgroundColor = OfficeColor.Transparent,
+                Scale = 100D / 96D
             });
 
             XDocument parsed = XDocument.Parse(svg);
@@ -244,9 +244,9 @@ namespace OfficeIMO.Tests {
             VisioShape shape = page.AddRectangle(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1.5, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), string.Empty);
             shape.NameU = "Data";
 
-            string svg = page.ToSvg(new VisioSvgSaveOptions {
-                BackgroundColor = null,
-                PixelsPerInch = 100
+            string svg = page.ToSvgText(new VisioImageExportOptions {
+                BackgroundColor = OfficeColor.Transparent,
+                Scale = 100D / 96D
             });
 
             XDocument parsed = XDocument.Parse(svg);
@@ -267,9 +267,9 @@ namespace OfficeIMO.Tests {
             shape.NameU = "Data";
             shape.SetUserCell("OfficeIMO.StencilId", "architecture.database", "STR");
 
-            string svg = page.ToSvg(new VisioSvgSaveOptions {
-                BackgroundColor = null,
-                PixelsPerInch = 100
+            string svg = page.ToSvgText(new VisioImageExportOptions {
+                BackgroundColor = OfficeColor.Transparent,
+                Scale = 100D / 96D
             });
 
             XDocument parsed = XDocument.Parse(svg);
@@ -292,9 +292,9 @@ namespace OfficeIMO.Tests {
             VisioShape shape = page.AddRectangle(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1.5, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), string.Empty);
             shape.NameU = "Chevron";
 
-            string svg = page.ToSvg(new VisioSvgSaveOptions {
-                BackgroundColor = null,
-                PixelsPerInch = 100
+            string svg = page.ToSvgText(new VisioImageExportOptions {
+                BackgroundColor = OfficeColor.Transparent,
+                Scale = 100D / 96D
             });
 
             XDocument parsed = XDocument.Parse(svg);
@@ -313,9 +313,9 @@ namespace OfficeIMO.Tests {
             VisioShape shape = page.AddRectangle(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1.6, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(0.8, page.DefaultUnit)), string.Empty);
             shape.NameU = "Start/End";
 
-            string svg = page.ToSvg(new VisioSvgSaveOptions {
-                BackgroundColor = null,
-                PixelsPerInch = 100
+            string svg = page.ToSvgText(new VisioImageExportOptions {
+                BackgroundColor = OfficeColor.Transparent,
+                Scale = 100D / 96D
             });
 
             XDocument parsed = XDocument.Parse(svg);
@@ -370,9 +370,9 @@ namespace OfficeIMO.Tests {
             VisioPage page = document.AddPage("Document Shape").Size(OfficeLength.Inches(3), OfficeLength.Inches(2));
             VisioShape shape = page.AddStencilShape(VisioStencils.CollaborationBusiness, "collab.document", "doc", OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1.5, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1.4, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), string.Empty);
 
-            string svg = page.ToSvg(new VisioSvgSaveOptions {
-                BackgroundColor = null,
-                PixelsPerInch = 100
+            string svg = page.ToSvgText(new VisioImageExportOptions {
+                BackgroundColor = OfficeColor.Transparent,
+                Scale = 100D / 96D
             });
 
             XDocument parsed = XDocument.Parse(svg);
@@ -394,9 +394,9 @@ namespace OfficeIMO.Tests {
             VisioShape shape = page.AddRectangle(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1.5, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1.4, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), string.Empty);
             shape.NameU = "Delay";
 
-            string svg = page.ToSvg(new VisioSvgSaveOptions {
-                BackgroundColor = null,
-                PixelsPerInch = 100
+            string svg = page.ToSvgText(new VisioImageExportOptions {
+                BackgroundColor = OfficeColor.Transparent,
+                Scale = 100D / 96D
             });
 
             XDocument parsed = XDocument.Parse(svg);
@@ -418,9 +418,9 @@ namespace OfficeIMO.Tests {
             VisioShape shape = page.AddRectangle(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1.5, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), string.Empty);
             shape.NameU = "Manual Input";
 
-            string svg = page.ToSvg(new VisioSvgSaveOptions {
-                BackgroundColor = null,
-                PixelsPerInch = 100
+            string svg = page.ToSvgText(new VisioImageExportOptions {
+                BackgroundColor = OfficeColor.Transparent,
+                Scale = 100D / 96D
             });
 
             XDocument parsed = XDocument.Parse(svg);
@@ -456,7 +456,7 @@ namespace OfficeIMO.Tests {
                 TextHeight = 0.32
             };
 
-            string svg = page.ToSvg(new VisioSvgSaveOptions { PixelsPerInch = 100 });
+            string svg = page.ToSvgText(new VisioImageExportOptions { Scale = 100D / 96D });
 
             XDocument parsed = XDocument.Parse(svg);
             XNamespace ns = "http://www.w3.org/2000/svg";
@@ -494,9 +494,9 @@ namespace OfficeIMO.Tests {
                 VerticalAlignment = VisioTextVerticalAlignment.Middle
             };
 
-            string svg = page.ToSvg(new VisioSvgSaveOptions {
-                BackgroundColor = null,
-                PixelsPerInch = 100
+            string svg = page.ToSvgText(new VisioImageExportOptions {
+                BackgroundColor = OfficeColor.Transparent,
+                Scale = 100D / 96D
             });
 
             XDocument parsed = XDocument.Parse(svg);
@@ -544,9 +544,9 @@ namespace OfficeIMO.Tests {
                 VerticalAlignment = VisioTextVerticalAlignment.Middle
             };
 
-            string svg = page.ToSvg(new VisioSvgSaveOptions {
-                BackgroundColor = null,
-                PixelsPerInch = 100
+            string svg = page.ToSvgText(new VisioImageExportOptions {
+                BackgroundColor = OfficeColor.Transparent,
+                Scale = 100D / 96D
             });
 
             XDocument parsed = XDocument.Parse(svg);
@@ -576,7 +576,7 @@ namespace OfficeIMO.Tests {
                 BackgroundTransparency = 25
             };
 
-            string svg = page.ToSvg(new VisioSvgSaveOptions { PixelsPerInch = 100 });
+            string svg = page.ToSvgText(new VisioImageExportOptions { Scale = 100D / 96D });
 
             XDocument parsed = XDocument.Parse(svg);
             XNamespace ns = "http://www.w3.org/2000/svg";
@@ -602,7 +602,7 @@ namespace OfficeIMO.Tests {
                 Color = OfficeColor.FromRgba(220, 38, 38, 128)
             };
 
-            string svg = page.ToSvg(new VisioSvgSaveOptions { PixelsPerInch = 100 });
+            string svg = page.ToSvgText(new VisioImageExportOptions { Scale = 100D / 96D });
 
             XDocument parsed = XDocument.Parse(svg);
             XNamespace ns = "http://www.w3.org/2000/svg";
@@ -627,7 +627,7 @@ namespace OfficeIMO.Tests {
                 Color = OfficeColor.FromRgb(22, 101, 52)
             };
 
-            string svg = page.ToSvg(new VisioSvgSaveOptions { PixelsPerInch = 100 });
+            string svg = page.ToSvgText(new VisioImageExportOptions { Scale = 100D / 96D });
 
             XDocument parsed = XDocument.Parse(svg);
             XNamespace ns = "http://www.w3.org/2000/svg";
@@ -651,7 +651,7 @@ namespace OfficeIMO.Tests {
                 Color = OfficeColor.FromRgb(22, 101, 52)
             };
 
-            string svg = page.ToSvg(new VisioSvgSaveOptions { PixelsPerInch = 100 });
+            string svg = page.ToSvgText(new VisioImageExportOptions { Scale = 100D / 96D });
 
             XDocument parsed = XDocument.Parse(svg);
             XNamespace ns = "http://www.w3.org/2000/svg";
@@ -675,7 +675,7 @@ namespace OfficeIMO.Tests {
                 Color = OfficeColor.FromRgb(22, 101, 52)
             };
 
-            string svg = page.ToSvg(new VisioSvgSaveOptions { PixelsPerInch = 100 });
+            string svg = page.ToSvgText(new VisioImageExportOptions { Scale = 100D / 96D });
 
             XDocument parsed = XDocument.Parse(svg);
             XNamespace ns = "http://www.w3.org/2000/svg";
@@ -701,7 +701,7 @@ namespace OfficeIMO.Tests {
                 TextLocPinY = 0
             };
 
-            string svg = page.ToSvg(new VisioSvgSaveOptions { PixelsPerInch = 100 });
+            string svg = page.ToSvgText(new VisioImageExportOptions { Scale = 100D / 96D });
 
             XDocument parsed = XDocument.Parse(svg);
             XNamespace ns = "http://www.w3.org/2000/svg";
@@ -727,7 +727,7 @@ namespace OfficeIMO.Tests {
                 Color = OfficeColor.FromRgb(22, 101, 52)
             };
 
-            string svg = page.ToSvg(new VisioSvgSaveOptions { PixelsPerInch = 100 });
+            string svg = page.ToSvgText(new VisioImageExportOptions { Scale = 100D / 96D });
 
             XDocument parsed = XDocument.Parse(svg);
             XNamespace ns = "http://www.w3.org/2000/svg";
@@ -752,7 +752,7 @@ namespace OfficeIMO.Tests {
             connector.Label = "handoff";
             connector.PlaceLabel(0.5, width: 1.2, height: 0.3);
 
-            string svg = page.ToSvg(new VisioSvgSaveOptions { PixelsPerInch = 100 });
+            string svg = page.ToSvgText(new VisioImageExportOptions { Scale = 100D / 96D });
 
             XDocument parsed = XDocument.Parse(svg);
             XNamespace ns = "http://www.w3.org/2000/svg";
@@ -784,7 +784,7 @@ namespace OfficeIMO.Tests {
                 TextLocPinY = 0
             };
 
-            string svg = page.ToSvg(new VisioSvgSaveOptions { PixelsPerInch = 100 });
+            string svg = page.ToSvgText(new VisioImageExportOptions { Scale = 100D / 96D });
 
             XDocument parsed = XDocument.Parse(svg);
             XNamespace ns = "http://www.w3.org/2000/svg";
@@ -810,7 +810,7 @@ namespace OfficeIMO.Tests {
             connector.Label = "handoff";
             connector.PlaceLabel(0.5, width: 1.2, height: 0.3);
 
-            string svg = page.ToSvg(new VisioSvgSaveOptions { PixelsPerInch = 100 });
+            string svg = page.ToSvgText(new VisioImageExportOptions { Scale = 100D / 96D });
 
             XDocument parsed = XDocument.Parse(svg);
             XNamespace ns = "http://www.w3.org/2000/svg";
@@ -834,7 +834,7 @@ namespace OfficeIMO.Tests {
             connector.Label = "endpoint collision";
             connector.PlaceLabel(0, width: 1.2, height: 0.3);
 
-            string svg = page.ToSvg(new VisioSvgSaveOptions { PixelsPerInch = 100 });
+            string svg = page.ToSvgText(new VisioImageExportOptions { Scale = 100D / 96D });
 
             XDocument parsed = XDocument.Parse(svg);
             XNamespace ns = "http://www.w3.org/2000/svg";
@@ -862,7 +862,7 @@ namespace OfficeIMO.Tests {
             VisioShape bottom = page.AddRectangle(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(3, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(0.3, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(0.5, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(0.4, page.DefaultUnit)), "Bottom");
             page.AddConnector(top, bottom, ConnectorKind.Straight, VisioSide.Bottom, VisioSide.Top);
 
-            string svg = page.ToSvg(new VisioSvgSaveOptions { PixelsPerInch = 100 });
+            string svg = page.ToSvgText(new VisioImageExportOptions { Scale = 100D / 96D });
 
             XDocument parsed = XDocument.Parse(svg);
             XNamespace ns = "http://www.w3.org/2000/svg";
@@ -893,9 +893,9 @@ namespace OfficeIMO.Tests {
             upper.Label = "phase two";
             upper.PlaceLabel(0.5, width: 1.2, height: 0.3);
 
-            string svg = page.ToSvg(new VisioSvgSaveOptions {
-                BackgroundColor = null,
-                PixelsPerInch = 100
+            string svg = page.ToSvgText(new VisioImageExportOptions {
+                BackgroundColor = OfficeColor.Transparent,
+                Scale = 100D / 96D
             });
 
             XDocument parsed = XDocument.Parse(svg);
@@ -923,7 +923,7 @@ namespace OfficeIMO.Tests {
             shape.FillPattern = 0;
             shape.LinePattern = 0;
 
-            string svg = page.ToSvg(new VisioSvgSaveOptions { PixelsPerInch = 100 });
+            string svg = page.ToSvgText(new VisioImageExportOptions { Scale = 100D / 96D });
 
             XDocument parsed = XDocument.Parse(svg);
             XNamespace ns = "http://www.w3.org/2000/svg";
@@ -946,9 +946,9 @@ namespace OfficeIMO.Tests {
             shape.Angle = Math.PI / 4D;
             shape.SetUserCell("OfficeIMO.StencilId", "event.bus", "STR");
 
-            string svg = page.ToSvg(new VisioSvgSaveOptions {
-                BackgroundColor = null,
-                PixelsPerInch = 100
+            string svg = page.ToSvgText(new VisioImageExportOptions {
+                BackgroundColor = OfficeColor.Transparent,
+                Scale = 100D / 96D
             });
 
             XDocument parsed = XDocument.Parse(svg);
@@ -975,8 +975,8 @@ namespace OfficeIMO.Tests {
             fragment.SetUserCell("OfficeIMO.StencilAliases", "alt;combined-fragment;critical;fragment;loop;opt;region", "STR");
             fragment.SetUserCell("OfficeIMO.StencilTags", "Rectangle;seq;Sequence Diagram", "STR");
 
-            string svg = page.ToSvg(new VisioSvgSaveOptions {
-                BackgroundColor = null
+            string svg = page.ToSvgText(new VisioImageExportOptions {
+                BackgroundColor = OfficeColor.Transparent
             });
 
             Assert.DoesNotContain("data-officeimo-stencil-artwork=\"true\"", svg);
@@ -990,9 +990,9 @@ namespace OfficeIMO.Tests {
             VisioPage page = document.AddPage("Package Preview").Size(OfficeLength.Inches(3), OfficeLength.Inches(2));
             VisioShape shape = AddPackagePreviewShape(page);
 
-            string svg = page.ToSvg(new VisioSvgSaveOptions {
-                BackgroundColor = null,
-                PixelsPerInch = 100
+            string svg = page.ToSvgText(new VisioImageExportOptions {
+                BackgroundColor = OfficeColor.Transparent,
+                Scale = 100D / 96D
             });
 
             XDocument parsed = XDocument.Parse(svg);
@@ -1012,9 +1012,9 @@ namespace OfficeIMO.Tests {
             VisioPage page = document.AddPage("Package Preview Sniff").Size(OfficeLength.Inches(3), OfficeLength.Inches(2));
             VisioShape shape = AddPackagePreviewShape(page, "application/octet-stream", ".bin", "../media/blob1.bin");
 
-            string svg = page.ToSvg(new VisioSvgSaveOptions {
-                BackgroundColor = null,
-                PixelsPerInch = 100
+            string svg = page.ToSvgText(new VisioImageExportOptions {
+                BackgroundColor = OfficeColor.Transparent,
+                Scale = 100D / 96D
             });
 
             XDocument parsed = XDocument.Parse(svg);
@@ -1033,9 +1033,9 @@ namespace OfficeIMO.Tests {
             VisioPage page = document.AddPage("Package Preview Content Type").Size(OfficeLength.Inches(3), OfficeLength.Inches(2));
             VisioShape shape = AddPackagePreviewShape(page, "image/png; charset=binary", ".bin", "../media/blob1.bin");
 
-            string svg = page.ToSvg(new VisioSvgSaveOptions {
-                BackgroundColor = null,
-                PixelsPerInch = 100
+            string svg = page.ToSvgText(new VisioImageExportOptions {
+                BackgroundColor = OfficeColor.Transparent,
+                Scale = 100D / 96D
             });
 
             XDocument parsed = XDocument.Parse(svg);
@@ -1060,9 +1060,9 @@ namespace OfficeIMO.Tests {
                 "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"8\" height=\"8\"><rect width=\"8\" height=\"8\" fill=\"#2563eb\"/></svg>");
             VisioShape shape = AddPackagePreviewShape(page, "application/octet-stream", ".bin", "../media/blob1.bin", svgPreview);
 
-            string svg = page.ToSvg(new VisioSvgSaveOptions {
-                BackgroundColor = null,
-                PixelsPerInch = 100
+            string svg = page.ToSvgText(new VisioImageExportOptions {
+                BackgroundColor = OfficeColor.Transparent,
+                Scale = 100D / 96D
             });
 
             XDocument parsed = XDocument.Parse(svg);
@@ -1083,9 +1083,9 @@ namespace OfficeIMO.Tests {
             VisioShape shape = AddPackagePreviewShape(page);
             shape.Angle = Math.PI / 4D;
 
-            string svg = page.ToSvg(new VisioSvgSaveOptions {
-                BackgroundColor = null,
-                PixelsPerInch = 100
+            string svg = page.ToSvgText(new VisioImageExportOptions {
+                BackgroundColor = OfficeColor.Transparent,
+                Scale = 100D / 96D
             });
 
             XDocument parsed = XDocument.Parse(svg);
@@ -1107,7 +1107,7 @@ namespace OfficeIMO.Tests {
             group.Children.Add(child);
             page.Shapes.Add(group);
 
-            string svg = page.ToSvg(new VisioSvgSaveOptions { PixelsPerInch = 100 });
+            string svg = page.ToSvgText(new VisioImageExportOptions { Scale = 100D / 96D });
 
             XDocument parsed = XDocument.Parse(svg);
             XNamespace ns = "http://www.w3.org/2000/svg";
@@ -1124,9 +1124,9 @@ namespace OfficeIMO.Tests {
             VisioPage page = document.AddPage("Preserved Geometry").Size(OfficeLength.Inches(3), OfficeLength.Inches(2));
             VisioShape shape = AddRelativeTriangleGeometryShape(page);
 
-            string svg = page.ToSvg(new VisioSvgSaveOptions {
-                BackgroundColor = null,
-                PixelsPerInch = 100
+            string svg = page.ToSvgText(new VisioImageExportOptions {
+                BackgroundColor = OfficeColor.Transparent,
+                Scale = 100D / 96D
             });
 
             XDocument parsed = XDocument.Parse(svg);
@@ -1145,9 +1145,9 @@ namespace OfficeIMO.Tests {
             VisioPage page = document.AddPage("Unsupported Preserved Geometry").Size(OfficeLength.Inches(3), OfficeLength.Inches(2));
             VisioShape shape = AddUnsupportedVisibleGeometryShape(page);
 
-            string svg = page.ToSvg(new VisioSvgSaveOptions {
-                BackgroundColor = null,
-                PixelsPerInch = 100
+            string svg = page.ToSvgText(new VisioImageExportOptions {
+                BackgroundColor = OfficeColor.Transparent,
+                Scale = 100D / 96D
             });
 
             XDocument parsed = XDocument.Parse(svg);
@@ -1166,9 +1166,9 @@ namespace OfficeIMO.Tests {
             VisioPage page = document.AddPage("Preserved Subpaths").Size(OfficeLength.Inches(3), OfficeLength.Inches(2));
             VisioShape shape = AddSubpathBreakGeometryShape(page);
 
-            string svg = page.ToSvg(new VisioSvgSaveOptions {
-                BackgroundColor = null,
-                PixelsPerInch = 100
+            string svg = page.ToSvgText(new VisioImageExportOptions {
+                BackgroundColor = OfficeColor.Transparent,
+                Scale = 100D / 96D
             });
 
             XDocument parsed = XDocument.Parse(svg);
@@ -1195,9 +1195,9 @@ namespace OfficeIMO.Tests {
             VisioPage page = document.AddPage("Preserved Geometry Hole").Size(OfficeLength.Inches(3), OfficeLength.Inches(2));
             VisioShape shape = AddDonutGeometryShape(page);
 
-            string svg = page.ToSvg(new VisioSvgSaveOptions {
-                BackgroundColor = null,
-                PixelsPerInch = 100
+            string svg = page.ToSvgText(new VisioImageExportOptions {
+                BackgroundColor = OfficeColor.Transparent,
+                Scale = 100D / 96D
             });
 
             XDocument parsed = XDocument.Parse(svg);
@@ -1225,9 +1225,9 @@ namespace OfficeIMO.Tests {
             VisioPage page = document.AddPage("Preserved NoLine Hole").Size(OfficeLength.Inches(3), OfficeLength.Inches(2));
             VisioShape shape = AddDonutGeometryShape(page, innerNoLine: true);
 
-            string svg = page.ToSvg(new VisioSvgSaveOptions {
-                BackgroundColor = null,
-                PixelsPerInch = 100
+            string svg = page.ToSvgText(new VisioImageExportOptions {
+                BackgroundColor = OfficeColor.Transparent,
+                Scale = 100D / 96D
             });
 
             XDocument parsed = XDocument.Parse(svg);
@@ -1251,9 +1251,9 @@ namespace OfficeIMO.Tests {
             VisioPage page = document.AddPage("Preserved Open Geometry").Size(OfficeLength.Inches(3), OfficeLength.Inches(2));
             VisioShape shape = AddOpenNoFillGeometryShape(page);
 
-            string svg = page.ToSvg(new VisioSvgSaveOptions {
-                BackgroundColor = null,
-                PixelsPerInch = 100
+            string svg = page.ToSvgText(new VisioImageExportOptions {
+                BackgroundColor = OfficeColor.Transparent,
+                Scale = 100D / 96D
             });
 
             XDocument parsed = XDocument.Parse(svg);
@@ -1275,9 +1275,9 @@ namespace OfficeIMO.Tests {
             VisioPage page = document.AddPage("Preserved Deleted Rows").Size(OfficeLength.Inches(3), OfficeLength.Inches(2));
             VisioShape shape = AddDeletedGeometryRowShape(page);
 
-            string svg = page.ToSvg(new VisioSvgSaveOptions {
-                BackgroundColor = null,
-                PixelsPerInch = 100
+            string svg = page.ToSvgText(new VisioImageExportOptions {
+                BackgroundColor = OfficeColor.Transparent,
+                Scale = 100D / 96D
             });
 
             XDocument parsed = XDocument.Parse(svg);
@@ -1297,9 +1297,9 @@ namespace OfficeIMO.Tests {
             VisioPage page = document.AddPage("Master Geometry").Size(OfficeLength.Inches(3), OfficeLength.Inches(2));
             VisioShape shape = AddMasterBackedTriangleGeometryShape(page);
 
-            string svg = page.ToSvg(new VisioSvgSaveOptions {
-                BackgroundColor = null,
-                PixelsPerInch = 100
+            string svg = page.ToSvgText(new VisioImageExportOptions {
+                BackgroundColor = OfficeColor.Transparent,
+                Scale = 100D / 96D
             });
 
             XDocument parsed = XDocument.Parse(svg);
@@ -1318,9 +1318,9 @@ namespace OfficeIMO.Tests {
             VisioPage page = document.AddPage("Formula Geometry").Size(OfficeLength.Inches(3), OfficeLength.Inches(2));
             VisioShape shape = AddFormulaGeometryShape(page);
 
-            string svg = page.ToSvg(new VisioSvgSaveOptions {
-                BackgroundColor = null,
-                PixelsPerInch = 100
+            string svg = page.ToSvgText(new VisioImageExportOptions {
+                BackgroundColor = OfficeColor.Transparent,
+                Scale = 100D / 96D
             });
 
             XDocument parsed = XDocument.Parse(svg);
@@ -1339,9 +1339,9 @@ namespace OfficeIMO.Tests {
             VisioPage page = document.AddPage("LocPin Formula Geometry").Size(OfficeLength.Inches(3), OfficeLength.Inches(2));
             VisioShape shape = AddLocPinFormulaGeometryShape(page);
 
-            string svg = page.ToSvg(new VisioSvgSaveOptions {
-                BackgroundColor = null,
-                PixelsPerInch = 100
+            string svg = page.ToSvgText(new VisioImageExportOptions {
+                BackgroundColor = OfficeColor.Transparent,
+                Scale = 100D / 96D
             });
 
             XDocument parsed = XDocument.Parse(svg);
@@ -1360,9 +1360,9 @@ namespace OfficeIMO.Tests {
             VisioPage page = document.AddPage("Shape Transform Formula Geometry").Size(OfficeLength.Inches(3), OfficeLength.Inches(2));
             VisioShape shape = AddShapeTransformFormulaGeometryShape(page);
 
-            string svg = page.ToSvg(new VisioSvgSaveOptions {
-                BackgroundColor = null,
-                PixelsPerInch = 100
+            string svg = page.ToSvgText(new VisioImageExportOptions {
+                BackgroundColor = OfficeColor.Transparent,
+                Scale = 100D / 96D
             });
 
             XDocument parsed = XDocument.Parse(svg);
@@ -1381,9 +1381,9 @@ namespace OfficeIMO.Tests {
             VisioPage page = document.AddPage("Min Max Formula Geometry").Size(OfficeLength.Inches(3), OfficeLength.Inches(2));
             VisioShape shape = AddMinMaxFormulaGeometryShape(page);
 
-            string svg = page.ToSvg(new VisioSvgSaveOptions {
-                BackgroundColor = null,
-                PixelsPerInch = 100
+            string svg = page.ToSvgText(new VisioImageExportOptions {
+                BackgroundColor = OfficeColor.Transparent,
+                Scale = 100D / 96D
             });
 
             XDocument parsed = XDocument.Parse(svg);
@@ -1402,9 +1402,9 @@ namespace OfficeIMO.Tests {
             VisioPage page = document.AddPage("Scalar Math Formula Geometry").Size(OfficeLength.Inches(3), OfficeLength.Inches(2));
             VisioShape shape = AddScalarMathFormulaGeometryShape(page);
 
-            string svg = page.ToSvg(new VisioSvgSaveOptions {
-                BackgroundColor = null,
-                PixelsPerInch = 100
+            string svg = page.ToSvgText(new VisioImageExportOptions {
+                BackgroundColor = OfficeColor.Transparent,
+                Scale = 100D / 96D
             });
 
             XDocument parsed = XDocument.Parse(svg);
@@ -1423,9 +1423,9 @@ namespace OfficeIMO.Tests {
             VisioPage page = document.AddPage("Trig Formula Geometry").Size(OfficeLength.Inches(3), OfficeLength.Inches(2));
             VisioShape shape = AddTrigonometricFormulaGeometryShape(page);
 
-            string svg = page.ToSvg(new VisioSvgSaveOptions {
-                BackgroundColor = null,
-                PixelsPerInch = 100
+            string svg = page.ToSvgText(new VisioImageExportOptions {
+                BackgroundColor = OfficeColor.Transparent,
+                Scale = 100D / 96D
             });
 
             XDocument parsed = XDocument.Parse(svg);
@@ -1444,9 +1444,9 @@ namespace OfficeIMO.Tests {
             VisioPage page = document.AddPage("Advanced Math Formula Geometry").Size(OfficeLength.Inches(3), OfficeLength.Inches(2));
             VisioShape shape = AddAdvancedMathFormulaGeometryShape(page);
 
-            string svg = page.ToSvg(new VisioSvgSaveOptions {
-                BackgroundColor = null,
-                PixelsPerInch = 100
+            string svg = page.ToSvgText(new VisioImageExportOptions {
+                BackgroundColor = OfficeColor.Transparent,
+                Scale = 100D / 96D
             });
 
             XDocument parsed = XDocument.Parse(svg);
@@ -1465,9 +1465,9 @@ namespace OfficeIMO.Tests {
             VisioPage page = document.AddPage("Power Operator Formula Geometry").Size(OfficeLength.Inches(3), OfficeLength.Inches(2));
             VisioShape shape = AddPowerOperatorFormulaGeometryShape(page);
 
-            string svg = page.ToSvg(new VisioSvgSaveOptions {
-                BackgroundColor = null,
-                PixelsPerInch = 100
+            string svg = page.ToSvgText(new VisioImageExportOptions {
+                BackgroundColor = OfficeColor.Transparent,
+                Scale = 100D / 96D
             });
 
             XDocument parsed = XDocument.Parse(svg);
@@ -1486,9 +1486,9 @@ namespace OfficeIMO.Tests {
             VisioPage page = document.AddPage("Unit Formula Geometry").Size(OfficeLength.Inches(3), OfficeLength.Inches(2));
             VisioShape shape = AddUnitFormulaGeometryShape(page);
 
-            string svg = page.ToSvg(new VisioSvgSaveOptions {
-                BackgroundColor = null,
-                PixelsPerInch = 100
+            string svg = page.ToSvgText(new VisioImageExportOptions {
+                BackgroundColor = OfficeColor.Transparent,
+                Scale = 100D / 96D
             });
 
             XDocument parsed = XDocument.Parse(svg);
@@ -1507,9 +1507,9 @@ namespace OfficeIMO.Tests {
             VisioPage page = document.AddPage("Guarded Formula Geometry").Size(OfficeLength.Inches(3), OfficeLength.Inches(2));
             VisioShape shape = AddGuardedFormulaGeometryShape(page);
 
-            string svg = page.ToSvg(new VisioSvgSaveOptions {
-                BackgroundColor = null,
-                PixelsPerInch = 100
+            string svg = page.ToSvgText(new VisioImageExportOptions {
+                BackgroundColor = OfficeColor.Transparent,
+                Scale = 100D / 96D
             });
 
             XDocument parsed = XDocument.Parse(svg);
@@ -1528,9 +1528,9 @@ namespace OfficeIMO.Tests {
             VisioPage page = document.AddPage("If Formula Geometry").Size(OfficeLength.Inches(3), OfficeLength.Inches(2));
             VisioShape shape = AddIfFormulaGeometryShape(page);
 
-            string svg = page.ToSvg(new VisioSvgSaveOptions {
-                BackgroundColor = null,
-                PixelsPerInch = 100
+            string svg = page.ToSvgText(new VisioImageExportOptions {
+                BackgroundColor = OfficeColor.Transparent,
+                Scale = 100D / 96D
             });
 
             XDocument parsed = XDocument.Parse(svg);
@@ -1549,9 +1549,9 @@ namespace OfficeIMO.Tests {
             VisioPage page = document.AddPage("Lazy If Formula Geometry").Size(OfficeLength.Inches(3), OfficeLength.Inches(2));
             VisioShape shape = AddLazyIfFormulaGeometryShape(page);
 
-            string svg = page.ToSvg(new VisioSvgSaveOptions {
-                BackgroundColor = null,
-                PixelsPerInch = 100
+            string svg = page.ToSvgText(new VisioImageExportOptions {
+                BackgroundColor = OfficeColor.Transparent,
+                Scale = 100D / 96D
             });
 
             XDocument parsed = XDocument.Parse(svg);
@@ -1570,9 +1570,9 @@ namespace OfficeIMO.Tests {
             VisioPage page = document.AddPage("Logical If Formula Geometry").Size(OfficeLength.Inches(3), OfficeLength.Inches(2));
             VisioShape shape = AddLogicalIfFormulaGeometryShape(page);
 
-            string svg = page.ToSvg(new VisioSvgSaveOptions {
-                BackgroundColor = null,
-                PixelsPerInch = 100
+            string svg = page.ToSvgText(new VisioImageExportOptions {
+                BackgroundColor = OfficeColor.Transparent,
+                Scale = 100D / 96D
             });
 
             XDocument parsed = XDocument.Parse(svg);
@@ -1591,9 +1591,9 @@ namespace OfficeIMO.Tests {
             VisioPage page = document.AddPage("Geometry Flags").Size(OfficeLength.Inches(3), OfficeLength.Inches(2));
             VisioShape shape = AddGeometryFlagShape(page);
 
-            string svg = page.ToSvg(new VisioSvgSaveOptions {
-                BackgroundColor = null,
-                PixelsPerInch = 100
+            string svg = page.ToSvgText(new VisioImageExportOptions {
+                BackgroundColor = OfficeColor.Transparent,
+                Scale = 100D / 96D
             });
 
             XDocument parsed = XDocument.Parse(svg);
@@ -1639,9 +1639,9 @@ namespace OfficeIMO.Tests {
             VisioPage page = document.AddPage("Preserved Ellipse Geometry").Size(OfficeLength.Inches(3), OfficeLength.Inches(2));
             VisioShape shape = AddEllipseGeometryShape(page);
 
-            string svg = page.ToSvg(new VisioSvgSaveOptions {
-                BackgroundColor = null,
-                PixelsPerInch = 100
+            string svg = page.ToSvgText(new VisioImageExportOptions {
+                BackgroundColor = OfficeColor.Transparent,
+                Scale = 100D / 96D
             });
 
             XDocument parsed = XDocument.Parse(svg);
@@ -1663,9 +1663,9 @@ namespace OfficeIMO.Tests {
             VisioPage page = document.AddPage("Preserved Infinite Line Geometry").Size(OfficeLength.Inches(3), OfficeLength.Inches(2));
             VisioShape shape = AddInfiniteLineGeometryShape(page);
 
-            string svg = page.ToSvg(new VisioSvgSaveOptions {
-                BackgroundColor = null,
-                PixelsPerInch = 100
+            string svg = page.ToSvgText(new VisioImageExportOptions {
+                BackgroundColor = OfficeColor.Transparent,
+                Scale = 100D / 96D
             });
 
             XDocument parsed = XDocument.Parse(svg);
@@ -1686,9 +1686,9 @@ namespace OfficeIMO.Tests {
             VisioPage page = document.AddPage("Preserved Polyline Geometry").Size(OfficeLength.Inches(3), OfficeLength.Inches(2));
             VisioShape shape = AddPolylineGeometryShape(page);
 
-            string svg = page.ToSvg(new VisioSvgSaveOptions {
-                BackgroundColor = null,
-                PixelsPerInch = 100
+            string svg = page.ToSvgText(new VisioImageExportOptions {
+                BackgroundColor = OfficeColor.Transparent,
+                Scale = 100D / 96D
             });
 
             XDocument parsed = XDocument.Parse(svg);
@@ -1708,9 +1708,9 @@ namespace OfficeIMO.Tests {
             VisioPage page = document.AddPage("Polyline Formula Geometry").Size(OfficeLength.Inches(3), OfficeLength.Inches(2));
             VisioShape shape = AddPolylineMinMaxFormulaGeometryShape(page);
 
-            string svg = page.ToSvg(new VisioSvgSaveOptions {
-                BackgroundColor = null,
-                PixelsPerInch = 100
+            string svg = page.ToSvgText(new VisioImageExportOptions {
+                BackgroundColor = OfficeColor.Transparent,
+                Scale = 100D / 96D
             });
 
             XDocument parsed = XDocument.Parse(svg);
@@ -1730,9 +1730,9 @@ namespace OfficeIMO.Tests {
             VisioPage page = document.AddPage("Polyline Percent Formula Geometry").Size(OfficeLength.Inches(3), OfficeLength.Inches(2));
             VisioShape shape = AddPolylinePercentageFormulaGeometryShape(page);
 
-            string svg = page.ToSvg(new VisioSvgSaveOptions {
-                BackgroundColor = null,
-                PixelsPerInch = 100
+            string svg = page.ToSvgText(new VisioImageExportOptions {
+                BackgroundColor = OfficeColor.Transparent,
+                Scale = 100D / 96D
             });
 
             XDocument parsed = XDocument.Parse(svg);
@@ -1752,9 +1752,9 @@ namespace OfficeIMO.Tests {
             VisioPage page = document.AddPage("Preserved Arc Geometry").Size(OfficeLength.Inches(3), OfficeLength.Inches(2));
             VisioShape shape = AddArcGeometryShape(page);
 
-            string svg = page.ToSvg(new VisioSvgSaveOptions {
-                BackgroundColor = null,
-                PixelsPerInch = 100
+            string svg = page.ToSvgText(new VisioImageExportOptions {
+                BackgroundColor = OfficeColor.Transparent,
+                Scale = 100D / 96D
             });
 
             XDocument parsed = XDocument.Parse(svg);
@@ -1775,9 +1775,9 @@ namespace OfficeIMO.Tests {
             VisioPage page = document.AddPage("Preserved Elliptical Arc Geometry").Size(OfficeLength.Inches(3), OfficeLength.Inches(2));
             VisioShape shape = AddEllipticalArcGeometryShape(page);
 
-            string svg = page.ToSvg(new VisioSvgSaveOptions {
-                BackgroundColor = null,
-                PixelsPerInch = 100
+            string svg = page.ToSvgText(new VisioImageExportOptions {
+                BackgroundColor = OfficeColor.Transparent,
+                Scale = 100D / 96D
             });
 
             XDocument parsed = XDocument.Parse(svg);
@@ -1799,9 +1799,9 @@ namespace OfficeIMO.Tests {
             VisioPage page = document.AddPage("Preserved Relative Elliptical Arc Geometry").Size(OfficeLength.Inches(3), OfficeLength.Inches(2));
             VisioShape shape = AddRelativeEllipticalArcGeometryShape(page);
 
-            string svg = page.ToSvg(new VisioSvgSaveOptions {
-                BackgroundColor = null,
-                PixelsPerInch = 100
+            string svg = page.ToSvgText(new VisioImageExportOptions {
+                BackgroundColor = OfficeColor.Transparent,
+                Scale = 100D / 96D
             });
 
             XDocument parsed = XDocument.Parse(svg);
@@ -1823,9 +1823,9 @@ namespace OfficeIMO.Tests {
             VisioPage page = document.AddPage("Preserved Cubic Bezier Geometry").Size(OfficeLength.Inches(3), OfficeLength.Inches(2));
             VisioShape shape = AddRelativeCubicBezierGeometryShape(page);
 
-            string svg = page.ToSvg(new VisioSvgSaveOptions {
-                BackgroundColor = null,
-                PixelsPerInch = 100
+            string svg = page.ToSvgText(new VisioImageExportOptions {
+                BackgroundColor = OfficeColor.Transparent,
+                Scale = 100D / 96D
             });
 
             XDocument parsed = XDocument.Parse(svg);
@@ -1847,9 +1847,9 @@ namespace OfficeIMO.Tests {
             VisioPage page = document.AddPage("Preserved Absolute Cubic Bezier Geometry").Size(OfficeLength.Inches(3), OfficeLength.Inches(2));
             VisioShape shape = AddAbsoluteCubicBezierGeometryShape(page);
 
-            string svg = page.ToSvg(new VisioSvgSaveOptions {
-                BackgroundColor = null,
-                PixelsPerInch = 100
+            string svg = page.ToSvgText(new VisioImageExportOptions {
+                BackgroundColor = OfficeColor.Transparent,
+                Scale = 100D / 96D
             });
 
             XDocument parsed = XDocument.Parse(svg);
@@ -1871,9 +1871,9 @@ namespace OfficeIMO.Tests {
             VisioPage page = document.AddPage("Preserved Quadratic Bezier Geometry").Size(OfficeLength.Inches(3), OfficeLength.Inches(2));
             VisioShape shape = AddRelativeQuadraticBezierGeometryShape(page);
 
-            string svg = page.ToSvg(new VisioSvgSaveOptions {
-                BackgroundColor = null,
-                PixelsPerInch = 100
+            string svg = page.ToSvgText(new VisioImageExportOptions {
+                BackgroundColor = OfficeColor.Transparent,
+                Scale = 100D / 96D
             });
 
             XDocument parsed = XDocument.Parse(svg);
@@ -1895,9 +1895,9 @@ namespace OfficeIMO.Tests {
             VisioPage page = document.AddPage("Preserved Absolute Quadratic Bezier Geometry").Size(OfficeLength.Inches(3), OfficeLength.Inches(2));
             VisioShape shape = AddAbsoluteQuadraticBezierGeometryShape(page);
 
-            string svg = page.ToSvg(new VisioSvgSaveOptions {
-                BackgroundColor = null,
-                PixelsPerInch = 100
+            string svg = page.ToSvgText(new VisioImageExportOptions {
+                BackgroundColor = OfficeColor.Transparent,
+                Scale = 100D / 96D
             });
 
             XDocument parsed = XDocument.Parse(svg);
@@ -1919,9 +1919,9 @@ namespace OfficeIMO.Tests {
             VisioPage page = document.AddPage("Preserved Spline Geometry").Size(OfficeLength.Inches(3), OfficeLength.Inches(2));
             VisioShape shape = AddSplineGeometryShape(page);
 
-            string svg = page.ToSvg(new VisioSvgSaveOptions {
-                BackgroundColor = null,
-                PixelsPerInch = 100
+            string svg = page.ToSvgText(new VisioImageExportOptions {
+                BackgroundColor = OfficeColor.Transparent,
+                Scale = 100D / 96D
             });
 
             XDocument parsed = XDocument.Parse(svg);
@@ -1945,9 +1945,9 @@ namespace OfficeIMO.Tests {
             VisioPage page = document.AddPage("Deleted Spline Knot Geometry").Size(OfficeLength.Inches(3), OfficeLength.Inches(2));
             VisioShape shape = AddDeletedSplineKnotGeometryShape(page);
 
-            string svg = page.ToSvg(new VisioSvgSaveOptions {
-                BackgroundColor = null,
-                PixelsPerInch = 100
+            string svg = page.ToSvgText(new VisioImageExportOptions {
+                BackgroundColor = OfficeColor.Transparent,
+                Scale = 100D / 96D
             });
 
             XDocument parsed = XDocument.Parse(svg);
@@ -1968,9 +1968,9 @@ namespace OfficeIMO.Tests {
             VisioPage page = document.AddPage("Preserved NURBS Geometry").Size(OfficeLength.Inches(3), OfficeLength.Inches(2));
             VisioShape shape = AddNurbsGeometryShape(page);
 
-            string svg = page.ToSvg(new VisioSvgSaveOptions {
-                BackgroundColor = null,
-                PixelsPerInch = 100
+            string svg = page.ToSvgText(new VisioImageExportOptions {
+                BackgroundColor = OfficeColor.Transparent,
+                Scale = 100D / 96D
             });
 
             XDocument parsed = XDocument.Parse(svg);
@@ -1993,9 +1993,9 @@ namespace OfficeIMO.Tests {
             VisioPage page = document.AddPage("Preserved Non Uniform NURBS Geometry").Size(OfficeLength.Inches(3), OfficeLength.Inches(2));
             VisioShape shape = AddNonUniformNurbsGeometryShape(page);
 
-            string svg = page.ToSvg(new VisioSvgSaveOptions {
-                BackgroundColor = null,
-                PixelsPerInch = 100
+            string svg = page.ToSvgText(new VisioImageExportOptions {
+                BackgroundColor = OfficeColor.Transparent,
+                Scale = 100D / 96D
             });
 
             XDocument parsed = XDocument.Parse(svg);
