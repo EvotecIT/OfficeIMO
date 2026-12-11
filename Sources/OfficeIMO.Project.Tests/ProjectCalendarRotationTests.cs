@@ -1,6 +1,29 @@
 namespace OfficeIMO.Project.Tests;
 
 public sealed class ProjectCalendarRotationTests {
+    [Theory]
+    [InlineData("mpp")]
+    [InlineData("xml")]
+    public void ShortMonthsUseTheLastDayOnlyForRulesThatRequestIt(string extension) {
+        using var project = ProjectDocument.Load(ProjectNativeTests.Fixture("Ends." + extension, "Project2024Rotation"));
+        var monthly = project.Calendars.Single(c => c.Name == "Rotation 4");
+        var yearly = project.Calendars.Single(c => c.Name == "Rotation 2");
+        var start = new DateTime(2026, 10, 5, 8, 0, 0);
+        Assert.Equal(new DateTime(2029, 1, 23, 17, 0, 0), monthly.AddWorkingMinutes(start, 600 * 480));
+        Assert.Equal(new DateTime(2029, 1, 22, 17, 0, 0), yearly.AddWorkingMinutes(start, 600 * 480));
+        var month = Assert.Single(monthly.Exceptions).GetRecurrence()!;
+        Assert.Equal(new DateTime(2026, 11, 30), month.Expand()[1]);
+        var leap = Assert.Single(yearly.Exceptions).GetRecurrence()!;
+        Assert.Equal(new DateTime(2027, 2, 28), leap.Expand()[0]);
+        Assert.Equal(new DateTime(2028, 2, 29), leap.Expand()[1]);
+        Assert.Equal(new DateTime(2029, 2, 28), leap.Expand()[2]);
+        var ordinary = new ProjectRecurrenceRule {
+            Start = month.Start, DayOfMonth = 31, Frequency = ProjectRecurrenceFrequency.Monthly, Count = 2
+        };
+        Assert.Equal(new DateTime(2026, 12, 31), ordinary.Expand()[1]);
+        Assert.Throws<ArgumentException>(() => monthly.Exceptions[0].SetRecurrence(ordinary));
+    }
+
     [Fact]
     public void ReplacingAnXmlRotationReleasesOldDatesAndPreservesNeighboringCalendars() {
         using var project = ProjectDocument.Load(ProjectNativeTests.Fixture("Months.xml", "Project2024Rotation"));

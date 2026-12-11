@@ -56,3 +56,11 @@ saved and reopened them and exported end dates of 5 April 2027, 5 September
 2030, 5 April 2027 and 2 September 2030 respectively. Replacing Rotation 5
 in XML with four last Mondays produced 26 October and 28 December 2026,
 then 22 February and 26 April 2027 in the application export.
+
+Ends.mpp and Ends.xml use the same producer and start with 600-working-day
+tasks. Project closed the 31st of each month for five occurrences through
+28 February 2027, and 29 February each year for five occurrences through
+28 February 2031. It used the last valid date in shorter months. Task finishes
+were 23 and 22 January 2029 respectively at 17:00. After extending the native
+rules to six occurrences, Project exported 31 March 2027 and 29 February 2032
+as the end dates after another application save and reopen.

@@ -3,3 +3,6 @@
 OfficeIMO.Project.ProjectDocument.SetCustomFieldValue(OfficeIMO.Project.ProjectEntity! entity, OfficeIMO.Project.ProjectCustomFieldDefinition! definition, string! value) -> void
 OfficeIMO.Project.ProjectCalendarException.GetRecurrence() -> OfficeIMO.Project.ProjectRecurrenceRule?
 OfficeIMO.Project.ProjectCalendarException.SetRecurrence(OfficeIMO.Project.ProjectRecurrenceRule! rule) -> OfficeIMO.Project.ProjectCalendarException!
+OfficeIMO.Project.ProjectRecurrenceRule.UseLastDayOfShortMonths.get -> bool
+OfficeIMO.Project.ProjectRecurrenceRule.UseLastDayOfShortMonths.set -> void
+static OfficeIMO.Project.ProjectRecurrenceRuleFluent.UseLastDayOfShortMonths(this OfficeIMO.Project.ProjectRecurrenceRule! projectRecurrenceRule, bool value = true) -> OfficeIMO.Project.ProjectRecurrenceRule!

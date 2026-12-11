@@ -77,7 +77,7 @@ internal sealed class ProjectCalendarPattern {
         if (rule.DaysOfWeek.Count > 7 || rule.FirstDayOfWeek != DayOfWeek.Monday ||
             rule.Count is < 1 or > 100000 || rule.Interval is < 1 or > 52) return null;
         if (rule.Frequency == ProjectRecurrenceFrequency.Weekly) {
-            if (rule.Month != null || rule.DayOfMonth != null || rule.WeekDay != null || rule.WeekOrdinal != null) return null;
+            if (rule.UseLastDayOfShortMonths || rule.Month != null || rule.DayOfMonth != null || rule.WeekDay != null || rule.WeekOrdinal != null) return null;
             int mask = 0;
             foreach (var day in rule.DaysOfWeek) {
                 if ((uint)day > 6 || (mask & (1 << (int)day)) != 0) return null;
@@ -91,6 +91,9 @@ internal sealed class ProjectCalendarPattern {
             rule.WeekDay.HasValue != rule.WeekOrdinal.HasValue || rule.WeekDay.HasValue && rule.DayOfMonth.HasValue ||
             rule.WeekOrdinal.HasValue && rule.WeekOrdinal != -1 && rule.WeekOrdinal is < 1 or > 4 ||
             rule.WeekDay.HasValue && (uint)rule.WeekDay.Value > 6) return null;
+        if (rule.WeekDay.HasValue && rule.UseLastDayOfShortMonths) return null;
+        if (!rule.WeekDay.HasValue && !rule.UseLastDayOfShortMonths &&
+            (rule.DayOfMonth ?? rule.Start.Day) > (yearly ? DateTime.DaysInMonth(2001, rule.Month ?? rule.Start.Month) : 28)) return null;
         int type = (yearly ? 2 : 4) + (rule.WeekDay.HasValue ? 1 : 0);
         return Decode(rule.Start, rule.Count, type, yearly ? 12 : rule.Interval, 0,
             yearly ? (rule.Month ?? rule.Start.Month) - 1 : 0, rule.WeekDay.HasValue ? 0 : rule.DayOfMonth ?? rule.Start.Day,
@@ -107,7 +110,7 @@ internal sealed class ProjectCalendarPattern {
         } else {
             if (month is < 0 or > 11 || (type is 2 or 3 && period != 12)) return null;
             if (type is 2 or 4) {
-                if (day is < 1 or > 28) return null;
+                if (day is < 1 or > 31 || type == 2 && day > DateTime.DaysInMonth(2000, month + 1)) return null;
             } else if (position is < 0 or > 4 || item is < 3 or > 9) return null;
         }
         try {
@@ -124,7 +127,10 @@ internal sealed class ProjectCalendarPattern {
                 Type < 4 ? ProjectRecurrenceFrequency.Yearly : ProjectRecurrenceFrequency.Monthly
         };
         if (Type is 2 or 3) rule.Month = Month + 1;
-        if (Type is 2 or 4) rule.DayOfMonth = Day;
+        if (Type is 2 or 4) {
+            rule.DayOfMonth = Day;
+            rule.UseLastDayOfShortMonths = Day > (Type == 2 ? DateTime.DaysInMonth(2001, Month + 1) : 28);
+        }
         if (Type is 3 or 5) {
             rule.WeekDay = (DayOfWeek)(Item - 3);
             rule.WeekOrdinal = Position == 4 ? -1 : Position + 1;
@@ -138,7 +144,7 @@ internal sealed class ProjectCalendarPattern {
         : InMonth(_anchor.AddMonths(index * Period));
 
     private DateTime InMonth(DateTime first) {
-        if (Type is 2 or 4) return first.AddDays(Day - 1);
+        if (Type is 2 or 4) return first.AddDays(Math.Min(Day, DateTime.DaysInMonth(first.Year, first.Month)) - 1);
         int delta = (Item - 3 - (int)first.DayOfWeek + 7) % 7;
         int last = DateTime.DaysInMonth(first.Year, first.Month) - 1;
         return first.AddDays(delta + 7 * (Position == 4 ? (last - delta) / 7 : Position));
