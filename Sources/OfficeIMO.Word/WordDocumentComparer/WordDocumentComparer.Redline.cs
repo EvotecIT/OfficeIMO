@@ -302,7 +302,7 @@ namespace OfficeIMO.Word {
                             }
 
                             List<OfficeXmlNode> targetRows = ChildrenW(targetTable.Table, "tr");
-                            int targetRowIndex = FindTargetRowIndexForDeletedCell(result, tableIndex, rowIndex);
+                            int targetRowIndex = finding.DeletedCellTargetRow ?? rowIndex;
                             if (targetRowIndex < 0 || targetRowIndex >= targetRows.Count) {
                                 break;
                             }
@@ -358,24 +358,6 @@ namespace OfficeIMO.Word {
                 .FirstOrDefault();
 
             return textMatch ?? ordinalMatch;
-        }
-
-        // A cell deletion names the source row. Skip removed rows in the source and new rows in
-        // the target to locate its partner, even when none of the other cells kept their text.
-        private static int FindTargetRowIndexForDeletedCell(WordComparisonResult result, int tableIndex, int sourceRowIndex) {
-            int target = sourceRowIndex;
-            var inserted = new SortedSet<int>();
-            foreach (WordComparisonFinding finding in result.Findings) {
-                if (finding.Scope != WordComparisonScope.TableRow ||
-                    !TryParseTableRowLocation(finding.Location, out int table, out int row) || table != tableIndex) continue;
-                if (finding.ChangeKind == WordComparisonChangeKind.Inserted) inserted.Add(row);
-                if (finding.ChangeKind == WordComparisonChangeKind.Deleted && row < sourceRowIndex) target--;
-            }
-            foreach (int row in inserted) {
-                if (row > target) break;
-                target++;
-            }
-            return target;
         }
 
         private static HashSet<string> GetNestedTableParentCellKeys(IReadOnlyList<RedlineTableEntry> sourceTables, IReadOnlyList<RedlineTableEntry> targetTables, WordComparisonResult result, WordComparisonOptions options) {

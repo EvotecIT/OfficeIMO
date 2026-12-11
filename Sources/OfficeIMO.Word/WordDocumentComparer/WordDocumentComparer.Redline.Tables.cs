@@ -15,9 +15,9 @@ namespace OfficeIMO.Word {
             }
             var insertedTables = GetInsertedRedlineTables(targetTables, result);
             // A whole outer table carries its nested tables in their original cells.
-            static bool CoveredByOuterTable(OfficeXmlNode table, HashSet<OfficeXmlNode> changed) {
+            static bool CoveredByOuterTable(OfficeXmlNode table, HashSet<OfficeXmlNode> changed, bool inserted = false) {
                 for (OfficeXmlNode node = table.Parent; node.Exists; node = node.Parent) {
-                    if (node.Is(W, "tbl") && changed.Contains(node) && !IsNestedTable(node) && CanRebuildDeletedRows(node)) return true;
+                    if (node.Is(W, "tbl") && changed.Contains(node) && !IsNestedTable(node) && (inserted || CanRebuildDeletedRows(node))) return true;
                 }
                 return false;
             }
@@ -48,8 +48,9 @@ namespace OfficeIMO.Word {
                             OfficeXmlNode insertedTable = targetTables[tableIndex].Table;
                             // The outer table's text excludes its nested tables.
                             if (!HasTrackedText(finding) && !HasDescendant(insertedTable, W, "tbl")) break;
-                            if (CoveredByOuterTable(insertedTable, insertedTables)) break;
-                            if (!IsNestedTable(insertedTable) && CanRebuildDeletedRows(insertedTable)) {
+                            if (CoveredByOuterTable(insertedTable, insertedTables, inserted: true)) break;
+                            // Tracking rows in place keeps nested tables even beside unsupported cell content.
+                            if (!IsNestedTable(insertedTable) && (CanRebuildDeletedRows(insertedTable) || HasDescendant(insertedTable, W, "tbl"))) {
                                 TrackInsertedRows(ChildrenW(insertedTable, "tr"), options);
                             } else {
                                 RewriteTableWithTrackedText(insertedTable, trackInserted: true, options);

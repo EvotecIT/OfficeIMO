@@ -11,6 +11,7 @@ namespace OfficeIMO.Tests {
         /// back and accepting every revision gives the edited document, block by block and picture by picture.
         /// </summary>
         [Theory]
+        [InlineData("replace_body_ending_in_blank")]
         [InlineData("picture_kept_beside_replaced_text")]
         [InlineData("replaced_paragraph_before_kept_table")]
         [InlineData("replaced_last_paragraph_followed_by_new_one")]
@@ -24,6 +25,18 @@ namespace OfficeIMO.Tests {
             using (WordDocument source = WordDocument.Create(sourcePath))
             using (WordDocument target = WordDocument.Create(targetPath)) {
                 switch (scenario) {
+                    case "replace_body_ending_in_blank":
+                        source.AddParagraph("");
+                        source.AddParagraph("One");
+                        source.AddParagraph("Two");
+                        source.AddParagraph("Three");
+                        source.AddParagraph("");
+                        target.AddParagraph("First replacement");
+                        target.AddParagraph("Second replacement");
+                        target.AddParagraph("Third replacement");
+                        target.AddParagraph("Fourth replacement");
+                        target.AddParagraph("Final replacement");
+                        break;
                     case "picture_kept_beside_replaced_text":
                         source.AddParagraph("aaa").AddImage(logo, OfficeIMO.OfficeLength.Pixels(80), OfficeIMO.OfficeLength.Pixels(40));
                         source.AddParagraph("tail");
@@ -63,6 +76,11 @@ namespace OfficeIMO.Tests {
 
             string outputPath = Path.Combine(_directoryWithFiles, $"compare_redline_roundtrip_{scenario}_output.docx");
             WordDocumentComparer.Compare(sourcePath, targetPath, outputPath, new WordComparisonOptions { RevisionAuthor = "OfficeIMO Tests" });
+            if (scenario == "replace_body_ending_in_blank") {
+                using var comparison = DocumentFormat.OpenXml.Packaging.WordprocessingDocument.Open(outputPath, false);
+                Paragraph first = comparison.MainDocumentPart!.Document.Body!.Elements<Paragraph>().First();
+                Assert.Equal("First replacement", first.InnerText);
+            }
             string rejectedPath = Path.Combine(_directoryWithFiles, $"compare_redline_roundtrip_{scenario}_rejected.docx");
             string acceptedPath = Path.Combine(_directoryWithFiles, $"compare_redline_roundtrip_{scenario}_accepted.docx");
             File.Copy(outputPath, rejectedPath, true);
@@ -82,6 +100,7 @@ namespace OfficeIMO.Tests {
 
         [Theory]
         [InlineData("boxes")]
+        [InlineData("retainedBox")]
         [InlineData("emptyRow")]
         [InlineData("box")]
         [InlineData("control")]
@@ -104,12 +123,13 @@ namespace OfficeIMO.Tests {
             } else {
                 using WordDocument original = WordDocument.Create(source);
                 using WordDocument edited = WordDocument.Create(target);
-                if (scenario == "boxes") {
+                if (scenario is "boxes" or "retainedBox") {
                     WordParagraph holder = original.AddParagraph();
                     holder.AddTextBox("Alpha old", WordImageTextWrapping.Square);
                     holder.AddTextBox("Beta old", WordImageTextWrapping.Square);
                     edited.AddParagraph("Alpha new");
-                    edited.AddParagraph("Beta new");
+                    if (scenario == "retainedBox") edited.AddParagraph().AddTextBox("Beta old", WordImageTextWrapping.Square);
+                    else edited.AddParagraph("Beta new");
                 } else if (scenario == "box") {
                     original.AddTextBox("Caption", WordImageTextWrapping.InFrontOfText);
                     edited.AddParagraph("Heading");
@@ -140,6 +160,37 @@ namespace OfficeIMO.Tests {
             }
         }
 
+        [Fact]
+        public void CompareRedlineRestoresDeletedCellWhenRowChangesAreExcluded() {
+            string prefix = Path.Combine(_directoryWithFiles, "compare_cell_only");
+            string source = prefix + "_source.docx", target = prefix + "_target.docx", output = prefix + "_output.docx";
+            CreateDocumentWithTables(source, CreateComparisonTable(new[] { "Removed" }, new[] { "Kept" }, new[] { "Anchor", "Old" }));
+            CreateDocumentWithTables(target, CreateComparisonTable(new[] { "Kept" }, new[] { "Anchor" }));
+            WordDocumentComparer.Compare(source, target, output, new WordComparisonOptions {
+                ExcludedScopes = new System.Collections.Generic.HashSet<WordComparisonScope> { WordComparisonScope.TableRow }
+            });
+            using var package = DocumentFormat.OpenXml.Packaging.WordprocessingDocument.Open(ResolveRedline(output, prefix, false), false);
+            Assert.Equal(new[] { "Kept", "AnchorOld" }, package.MainDocumentPart!.Document.Body!.Descendants<TableRow>().Select(row => row.InnerText));
+        }
+
+        [Fact]
+        public void CompareRedlineHonorsDisabledTextTrackingForEquations() {
+            string prefix = Path.Combine(_directoryWithFiles, "compare_untracked_equation");
+            string source = prefix + "_source.docx", target = prefix + "_target.docx", output = prefix + "_output.docx";
+            using (WordDocument original = WordDocument.Create(source))
+            using (WordDocument edited = WordDocument.Create(target)) {
+                original.AddParagraph("Result");
+                edited.AddParagraph("Result");
+                edited.AddParagraph().Edit(p => p.Append(new DocumentFormat.OpenXml.Math.OfficeMath(
+                    new DocumentFormat.OpenXml.Math.Run(new DocumentFormat.OpenXml.Math.Text("x+y")))));
+                original.Save();
+                edited.Save();
+            }
+            WordDocumentComparer.Compare(source, target, output, new WordComparisonOptions { TrackTextFindings = false });
+            using var package = DocumentFormat.OpenXml.Packaging.WordprocessingDocument.Open(ResolveRedline(output, prefix, false), false);
+            Assert.Equal("Resultx+y", package.MainDocumentPart!.Document.Body!.InnerText);
+        }
+
         private static string ResolveRedline(string output, string prefix, bool accept) {
             string resolved = prefix + $"_{accept}.docx";
             File.Copy(output, resolved, true);
@@ -155,8 +206,9 @@ namespace OfficeIMO.Tests {
         [InlineData(false, true)]
         [InlineData(true, false)]
         [InlineData(false, false)]
-        public void CompareRedlineRoundTripsWholeTableWithNestedContent(bool insert, bool surroundingText) {
-            string prefix = Path.Combine(_directoryWithFiles, $"compare_nested_table_{insert}_{surroundingText}");
+        [InlineData(true, false, true)]
+        public void CompareRedlineRoundTripsWholeTableWithNestedContent(bool insert, bool surroundingText, bool customXml = false) {
+            string prefix = Path.Combine(_directoryWithFiles, $"compare_nested_table_{insert}_{surroundingText}_{customXml}");
             string plain = prefix + "_plain.docx";
             string nested = prefix + "_nested.docx";
             using (WordDocument document = WordDocument.Create(plain)) {
@@ -166,6 +218,7 @@ namespace OfficeIMO.Tests {
             CreateDocumentWithCellParagraphAndNestedTable(nested, nestedTableFirst: false);
             using (var package = DocumentFormat.OpenXml.Packaging.WordprocessingDocument.Open(nested, true)) {
                 TableCell outer = package.MainDocumentPart!.Document.Body!.Descendants<TableCell>().First();
+                if (customXml) outer.PrependChild(new CustomXmlBlock(new Paragraph()) { Element = "extra" });
                 if (surroundingText) outer.Append(new Paragraph(new Run(new Text("After"))));
                 else {
                     outer.Elements<Paragraph>().Single().Remove();

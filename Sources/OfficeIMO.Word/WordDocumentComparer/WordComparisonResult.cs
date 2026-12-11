@@ -64,6 +64,9 @@ namespace OfficeIMO.Word {
     /// Represents one machine-readable difference between two Word documents.
     /// </summary>
     public sealed class WordComparisonFinding {
+        // A cell deletion reports its source location. Keep the paired row even when row findings are filtered out.
+        internal int? DeletedCellTargetRow { get; set; }
+
         /// <summary>
         /// Creates a new comparison finding.
         /// </summary>
