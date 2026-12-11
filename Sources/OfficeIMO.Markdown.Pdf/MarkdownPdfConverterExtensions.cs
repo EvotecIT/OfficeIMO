@@ -14,7 +14,8 @@ public static partial class MarkdownPdfConverterExtensions {
         ArgumentNullException.ThrowIfNull(document);
 
         MarkdownPdfStyle visualTheme = ResolveVisualTheme(document, options);
-        PdfCore.PdfCreateOptions pdfOptions = options.PdfOptions?.Clone() ?? new PdfCore.PdfCreateOptions();
+        PdfCore.PdfCreateOptions pdfOptions = PdfCore.PdfCreateOptions.CreateConversionSnapshot(options.PdfOptions);
+        pdfOptions.MaxGeneratedOutputBytes = options.MaxOutputBytes;
         OfficeTheme? sourceTheme = visualTheme.SourceTheme;
         if (sourceTheme != null) {
             pdfOptions.Theme ??= sourceTheme;
@@ -22,7 +23,9 @@ public static partial class MarkdownPdfConverterExtensions {
                 sourceTheme = pdfOptions.Theme;
                 visualTheme = MarkdownPdfStyle.FromMarkdownTheme(MarkdownVisualTheme.FromOfficeTheme(sourceTheme!));
             }
-            if (PdfCore.PdfStandardFontMapper.TryMapFontFamily(options.FontFamily, out PdfCore.PdfStandardFont font)) {
+            // A themed conversion composes with the theme's defaults, so read them while preparing the document too.
+            pdfOptions = pdfOptions.CreateDocumentSnapshot(useThemeDefaults: true);
+            if (PdfCore.PdfStandardFontMapper.TryMapFontFamily(pdfOptions.FontFamily, out PdfCore.PdfStandardFont font)) {
                 pdfOptions.DefaultFont = font;
             }
         }
@@ -32,12 +35,7 @@ public static partial class MarkdownPdfConverterExtensions {
         ApplyMarkdownTextFallbackOptions(pdfOptions, options, document, sourceTheme != null);
         options.Math = MathLayout.Prepare(document, pdfOptions, options);
         // The writer embeds theme fallback fonts for standard slots unless the resource policy forbids installed fonts.
-        if (!options.ResourcePolicy.AllowSystemFontEmbedding) pdfOptions.EmbedDefaultFonts = false;
-
-        // Caller-supplied PDF options own the page furniture, including fonts that may not cover the footer text.
-        if (options.ShowPageNumbers && options.PdfOptions == null) {
-            pdfOptions.PageSetup.Footer.Show = true;
-        }
+        if (!pdfOptions.ResourcePolicy.AllowSystemFontEmbedding) pdfOptions.EmbedDefaultFonts = false;
 
         if (options.CreateOutlineFromHeadings) {
             pdfOptions.CreateOutlineFromHeadings = true;
@@ -56,7 +54,7 @@ public static partial class MarkdownPdfConverterExtensions {
         if (sourceTheme != null) {
             options.PdfOptions = pdfOptions;
         }
-        ApplyMarkdownDefaultFont(pdf, options);
+        ApplyMarkdownDefaultFont(pdf, pdfOptions);
         if (sourceTheme == null) visualTheme.ApplyPageDecorations(pdf, pdfOptions);
 
         IReadOnlyList<IMarkdownBlock> topLevelBlocks = GetPdfTopLevelBlocks(document);
@@ -75,29 +73,46 @@ public static partial class MarkdownPdfConverterExtensions {
     /// <summary>
     /// Converts a Markdown document model to a PDF document and returns conversion diagnostics with it.
     /// </summary>
-    internal static PdfCore.PdfDocumentConversionResult ConvertToPdfWithEvidence(this MarkdownDocument document, MarkdownPdfExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default) {
+    internal static PdfCore.PdfDocumentConversionResult ConvertToPdfWithEvidence(this MarkdownDocument document, MarkdownPdfExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default) =>
+        ConvertSnapshot(document, MarkdownPdfExportOptions.CreateEffective(options), cancellationToken);
+
+    /// <summary>
+    /// Converts with settings that were already copied and validated: an entry point's own snapshot, or a wrapper's nested
+    /// Markdown options. The settings are copied again for the call, so one snapshot can serve several conversions.
+    /// </summary>
+    internal static PdfCore.PdfDocumentConversionResult ConvertSnapshot(MarkdownDocument document, MarkdownPdfExportOptions effective, System.Threading.CancellationToken cancellationToken) {
         cancellationToken.ThrowIfCancellationRequested();
         ArgumentNullException.ThrowIfNull(document);
 
-        MarkdownPdfExportOptions operation = (options ?? new MarkdownPdfExportOptions()).CloneForConversion();
+        MarkdownPdfExportOptions operation = effective.Clone();
         operation.CancellationToken = cancellationToken;
-        // A README converted with Load(path).SaveAsPdf(...) shows its own relative images: they resolve
-        // inside the file's folder, while an assigned policy or base directory is kept as given.
+        // A file loaded from disk shows its own relative images: they resolve inside the file's folder,
+        // while a changed resource policy or an explicit base directory is kept as given.
         if (operation.BaseDirectory == null && document.FilePath != null && operation.IncludeImages) {
             operation.BaseDirectory = Path.GetDirectoryName(document.FilePath);
-            if (!operation.ResourcePolicyAssigned && operation.RestrictLocalImagesToBaseDirectory &&
-                !operation.ResourcePolicy.AllowLocalFileAccess) {
-                PdfCore.PdfResourcePolicy policy = operation.ResourcePolicy.Clone();
-                policy.AllowLocalFileAccess = true;
-                operation.ResourcePolicy = policy;
+            PdfCore.PdfResourcePolicy policy = operation.PdfOptions.ResourcePolicy;
+            if (operation.RestrictLocalImagesToBaseDirectory && IsDefaultResourcePolicy(policy)) {
+                PdfCore.PdfResourcePolicy local = policy.Clone();
+                local.AllowLocalFileAccess = true;
+                operation.PdfOptions.ResourcePolicy = local;
             }
         }
         PdfCore.PdfDocument pdf = ConvertToPdfDocument(document, operation);
         return new PdfCore.PdfDocumentConversionResult(pdf, operation.Report);
     }
 
-    private static void ApplyMarkdownDefaultFont(PdfCore.PdfDocument pdf, MarkdownPdfExportOptions options) {
-        if (PdfCore.PdfStandardFontMapper.TryMapFontFamily(options.FontFamily, out PdfCore.PdfStandardFont font)) {
+    private static bool IsDefaultResourcePolicy(PdfCore.PdfResourcePolicy policy) {
+        PdfCore.PdfResourcePolicy defaults = PdfCore.PdfResourcePolicy.CreateDefault();
+        return policy.AllowSystemFontEmbedding == defaults.AllowSystemFontEmbedding
+            && policy.AllowDocumentFontEmbedding == defaults.AllowDocumentFontEmbedding
+            && policy.AllowLocalFileAccess == defaults.AllowLocalFileAccess
+            && policy.AllowRemoteResourceResolution == defaults.AllowRemoteResourceResolution
+            && policy.AllowDataUris == defaults.AllowDataUris
+            && policy.AllowEmbeddedPackageResources == defaults.AllowEmbeddedPackageResources;
+    }
+
+    private static void ApplyMarkdownDefaultFont(PdfCore.PdfDocument pdf, PdfCore.PdfCreateOptions pdfOptions) {
+        if (PdfCore.PdfStandardFontMapper.TryMapFontFamily(pdfOptions.FontFamily, out PdfCore.PdfStandardFont font)) {
             pdf.DefaultTextStyle(style => style.Font(PdfCore.PdfStandardFontMapper.GetFontFamily(font)));
         }
     }
@@ -144,7 +159,7 @@ public static partial class MarkdownPdfConverterExtensions {
             return MarkdownPdfStyle.FromMarkdownTheme(sharedTheme);
         }
 
-        if (options.UseFrontMatterTheme && document.DocumentHeader != null) {
+        if (options.ThemeFromFrontMatter && document.DocumentHeader != null) {
             string? frontMatterPdfTheme = GetFrontMatterMetadata(document.DocumentHeader, "pdfTheme")
                 ?? GetFrontMatterMetadata(document.DocumentHeader, "pdf-theme");
             if (frontMatterPdfTheme != null) {
@@ -167,9 +182,9 @@ public static partial class MarkdownPdfConverterExtensions {
             }
         }
 
-        MarkdownVisualTheme? defaultTheme = MarkdownVisualTheme.ResolveOrDefault(null, options.ApplyDefaultTheme);
-        return defaultTheme != null
-            ? MarkdownPdfStyle.FromMarkdownTheme(defaultTheme)
+        // A theme on the PDF options is the opt-in every PDF converter shares; without one the page stays neutral.
+        return options.PdfOptions.Theme is { } pdfTheme
+            ? MarkdownPdfStyle.FromMarkdownTheme(MarkdownVisualTheme.FromOfficeTheme(pdfTheme))
             : MarkdownPdfStyle.Plain();
     }
 
@@ -216,12 +231,13 @@ public static partial class MarkdownPdfConverterExtensions {
     }
 
     private static void ApplyMetadata(PdfCore.PdfDocument pdf, MarkdownDocument document, MarkdownPdfExportOptions options) {
-        string? title = NormalizeMetadata(options.Title);
-        string? author = NormalizeMetadata(options.Author);
-        string? subject = NormalizeMetadata(options.Subject);
-        string? keywords = NormalizeMetadata(options.Keywords);
+        PdfCore.PdfDocumentMetadata metadata = options.PdfOptions.Metadata;
+        string? title = NormalizeMetadata(metadata.Title);
+        string? author = NormalizeMetadata(metadata.Author);
+        string? subject = NormalizeMetadata(metadata.Subject);
+        string? keywords = NormalizeMetadata(metadata.Keywords);
 
-        if (options.UseFrontMatterMetadata) {
+        if (options.MetadataFromFrontMatter) {
             FrontMatterBlock? frontMatter = document.DocumentHeader;
             if (frontMatter != null) {
                 title ??= GetFrontMatterMetadata(frontMatter, "title");
@@ -231,7 +247,7 @@ public static partial class MarkdownPdfConverterExtensions {
             }
         }
 
-        if (title == null && options.UseFirstHeadingAsTitle) {
+        if (title == null && options.TitleFromFirstHeading) {
             title = NormalizeMetadata(document.Blocks.OfType<HeadingBlock>().FirstOrDefault()?.Text);
         }
 

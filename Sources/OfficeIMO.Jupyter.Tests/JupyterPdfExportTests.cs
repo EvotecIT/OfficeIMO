@@ -15,8 +15,7 @@ public sealed class JupyterPdfExportTests {
         using var destination = new MemoryStream();
         OfficeConversionReport report = await notebook.SaveAsPdfAsync(destination, new JupyterPdfExportOptions {
             MarkdownOptions = new MarkdownPdfExportOptions {
-                ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic(),
-                TextFallbacks = PdfTextFallbackFeatures.None
+                PdfOptions = { ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic(), TextFallbacks = PdfTextFallbackFeatures.None }
             }
         });
         byte[] bytes = destination.ToArray();
@@ -42,7 +41,7 @@ public sealed class JupyterPdfExportTests {
             """);
         using var destination = new MemoryStream();
         destination.WriteByte(0x41);
-        var exception = Assert.Throws<OfficeConversionException>(() => notebook.SaveAsPdf(destination, new JupyterPdfExportOptions { FailOnLoss = true }));
+        var exception = Assert.Throws<OfficeConversionException>(() => notebook.SaveAsPdf(destination, new JupyterPdfExportOptions { LossPolicy = OfficeLossPolicy.Fail }));
         Assert.Equal(new byte[] { 0x41 }, destination.ToArray());
         Assert.Contains(exception.Report.Diagnostics, diagnostic => diagnostic.Location == "cells[0].outputs[0]" && diagnostic.Code == "notebook-output-unsupported");
     }
@@ -64,9 +63,10 @@ public sealed class JupyterPdfExportTests {
             IncludeExecutionCounts = false,
             IncludeCode = false,
             MarkdownOptions = new MarkdownPdfExportOptions {
-                ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic(),
-                TextFallbacks = PdfTextFallbackFeatures.None,
-                PdfOptions = new PdfCreateOptions().RenderingProfile(profile)
+                PdfOptions = new PdfCreateOptions {
+                    ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic(),
+                    TextFallbacks = PdfTextFallbackFeatures.None
+                }.RenderingProfile(profile)
             }
         });
 
@@ -97,8 +97,7 @@ public sealed class JupyterPdfExportTests {
         using var destination = new MemoryStream();
         var options = new JupyterPdfExportOptions {
             MarkdownOptions = new MarkdownPdfExportOptions {
-                TextFallbacks = PdfTextFallbackFeatures.None,
-                PdfOptions = new PdfCreateOptions { PageSetup = { Size = new PdfPageSize(OfficeLength.Points(300), OfficeLength.Points(280)) } }
+                PdfOptions = new PdfCreateOptions { PageSetup = { Size = new PdfPageSize(OfficeLength.Points(300), OfficeLength.Points(280)) }, TextFallbacks = PdfTextFallbackFeatures.None }
             }
         };
 

@@ -36,7 +36,7 @@ public static partial class OfficeWorkflow {
                     await ConvertManuscriptAzw3Async(source, destination, options, settings, cancellationToken).ConfigureAwait(false),
                 "csv-xlsx" or "xlsx-csv" => await ConvertExcelCsvAsync(source, destination, options, cancellationToken).ConfigureAwait(false),
                 "pdf-epub" => await PdfEpubConversion.ConvertAsync(source, destination, options,
-                    settings.PdfEpub ?? new PdfEpubOptions(), cancellationToken).ConfigureAwait(false),
+                    settings.PdfEpub, cancellationToken).ConfigureAwait(false),
                 "pdf-markdown" => await ConvertPdfMarkdownAsync(source, destination, options, settings, cancellationToken).ConfigureAwait(false),
                 "asciidoc-markdown" or "markdown-asciidoc" or "latex-markdown" or "markdown-latex" or "asciidoc-pdf" or "latex-pdf" =>
                     await ConvertTextAsync(source, destination, options, settings, cancellationToken).ConfigureAwait(false),

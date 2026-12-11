@@ -793,9 +793,8 @@ public static partial class MarkdownPdfConverterExtensions {
             return MarkdownPdfStyle.FromMarkdownTheme(sharedTheme);
         }
 
-        MarkdownVisualTheme? defaultTheme = MarkdownVisualTheme.ResolveOrDefault(null, options.ApplyDefaultTheme);
-        return defaultTheme != null
-            ? MarkdownPdfStyle.FromMarkdownTheme(defaultTheme)
+        return options.PdfOptions.Theme is { } pdfTheme
+            ? MarkdownPdfStyle.FromMarkdownTheme(MarkdownVisualTheme.FromOfficeTheme(pdfTheme))
             : MarkdownPdfStyle.Plain();
     }
 
@@ -820,13 +819,13 @@ public static partial class MarkdownPdfConverterExtensions {
     }
 
     private static bool TryGetAvailablePdfContentWidth(MarkdownPdfExportOptions options, out double availableWidth) {
-        PdfCore.PdfCreateOptions pdfOptions = options.PdfOptions ?? new PdfCore.PdfCreateOptions();
+        PdfCore.PdfCreateOptions pdfOptions = options.PdfOptions;
         availableWidth = pdfOptions.PageSetup.Size.Width.ToPoints() - pdfOptions.PageSetup.Margins.Left.ToPoints() - pdfOptions.PageSetup.Margins.Right.ToPoints();
         return availableWidth > 0D && !double.IsNaN(availableWidth) && !double.IsInfinity(availableWidth);
     }
 
     private static bool TryGetAvailablePdfContentHeight(MarkdownPdfExportOptions options, out double availableHeight) {
-        PdfCore.PdfCreateOptions pdfOptions = options.PdfOptions ?? new PdfCore.PdfCreateOptions();
+        PdfCore.PdfCreateOptions pdfOptions = options.PdfOptions;
         availableHeight = pdfOptions.PageSetup.Size.Height.ToPoints() - pdfOptions.PageSetup.Margins.Top.ToPoints() - pdfOptions.PageSetup.Margins.Bottom.ToPoints();
         return availableHeight > 0D && !double.IsNaN(availableHeight) && !double.IsInfinity(availableHeight);
     }

@@ -52,7 +52,7 @@ public sealed class OfficeDocumentInspectionTests {
                 case ReaderInputKind.Pdf:
                     using (var document = PdfDocument.Create()) {
                         document.Compose(builder => builder.Content(content => content.Paragraph("Inspection content")));
-                        document.Save(path, new PdfSaveOptions { AllowLoss = true });
+                        document.Save(path, new PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
                     }
                     break;
                 case ReaderInputKind.Markdown:

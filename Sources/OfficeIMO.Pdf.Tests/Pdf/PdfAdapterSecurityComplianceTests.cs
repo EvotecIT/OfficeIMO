@@ -60,8 +60,7 @@ public class PdfAdapterSecurityComplianceTests {
         byte[] compressed = (OfficeIMO.Markdown.MarkdownDocument.Parse(Markdown).ToPdf()).ToBytes();
         byte[] uncompressed = (OfficeIMO.Markdown.MarkdownDocument.Parse(Markdown).ToPdf(
             new MarkdownPdfExportOptions {
-                PdfOptions = new PdfCore.PdfCreateOptions { CompressContentStreams = false },
-                TextFallbacks = PdfCore.PdfTextFallbackFeatures.None
+                PdfOptions = new PdfCore.PdfCreateOptions { CompressContentStreams = false, TextFallbacks = PdfCore.PdfTextFallbackFeatures.None }
             })).ToBytes();
 
         Assert.True(new PdfCore.PdfCreateOptions().CompressContentStreams);
@@ -204,8 +203,7 @@ public class PdfAdapterSecurityComplianceTests {
             TextFallbacks = PdfCore.PdfTextFallbackFeatures.None
         })).ToBytes(),
         "markdown" => (OfficeIMO.Markdown.MarkdownDocument.Parse("# " + Marker(route) + "\n\nAdapter proof").ToPdf(new MarkdownPdfExportOptions {
-            PdfOptions = pdfOptions,
-            TextFallbacks = PdfCore.PdfTextFallbackFeatures.None
+            PdfOptions = WithoutTextFallbacks(pdfOptions)
         })).ToBytes(),
         "rtf" => (CreateRtf(route).ToPdf(new RtfPdfExportOptions {
             PdfOptions = pdfOptions
@@ -256,9 +254,14 @@ public class PdfAdapterSecurityComplianceTests {
 
     private static MarkdownPdfExportOptions CreateMarkdownOptions(PdfCore.PdfCreateOptions pdfOptions) =>
         new MarkdownPdfExportOptions {
-            PdfOptions = pdfOptions,
-            TextFallbacks = PdfCore.PdfTextFallbackFeatures.None
+            PdfOptions = WithoutTextFallbacks(pdfOptions)
         };
+
+    private static PdfCore.PdfCreateOptions WithoutTextFallbacks(PdfCore.PdfCreateOptions pdfOptions) {
+        PdfCore.PdfCreateOptions copy = pdfOptions.Clone();
+        copy.TextFallbacks = PdfCore.PdfTextFallbackFeatures.None;
+        return copy;
+    }
 
     private static byte[] ConvertWithAutomaticFallbacks(string route, string text) => route switch {
         "docx" => ConvertAutomaticDocx(text),

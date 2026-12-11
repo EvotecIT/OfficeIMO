@@ -200,7 +200,7 @@ public static partial class OfficeConverter {
                     ?? (id == "markdown-html" && settings.MarkdownHtml?.HasCallerRenderHooks == true);
                 using MarkdownDocument document = await MarkdownDocument.LoadAsync(input, load, token).ConfigureAwait(false);
                 if (id == "markdown-pdf") {
-                    MarkdownPdfExportOptions options = settings.Markdown ?? new(); options.FailOnLoss |= settings.FailOnLoss;
+                    MarkdownPdfExportOptions options = settings.Markdown ?? new(); if (settings.FailOnLoss) options.LossPolicy = OfficeLossPolicy.Fail;
                     if (settings.Theme != null) options.Theme ??= MarkdownVisualTheme.FromOfficeTheme(settings.Theme);
                     options.BaseDirectory ??= settings.ResourceDirectory;
                     result = await document.SaveAsPdfAsync(output, options, token).ConfigureAwait(false);

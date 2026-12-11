@@ -11,7 +11,6 @@ OfficeIMO.Archives.ZipArchiveWriterOptions
 OfficeIMO.AsciiDoc.AsciiDocWriterOptions
 OfficeIMO.AsciiDoc.Markdown.AsciiDocMarkdownExportOptions
 OfficeIMO.AsciiDoc.Markdown.MarkdownAsciiDocExportOptions
-OfficeIMO.AsciiDoc.Pdf.AsciiDocPdfExportOptions
 OfficeIMO.Bibliography.BibliographyWriteOptions
 OfficeIMO.ChartForgeX.OfficeVisualConversionOptions
 OfficeIMO.Chm.ChmConversionOptions
@@ -63,16 +62,13 @@ OfficeIMO.Invoicing.Fa3InvoiceWriteOptions
 OfficeIMO.Jupyter.Html.JupyterHtmlExportOptions
 OfficeIMO.Jupyter.JupyterSaveOptions
 OfficeIMO.Jupyter.Markdown.JupyterMarkdownExportOptions
-OfficeIMO.Jupyter.Pdf.JupyterPdfExportOptions
 OfficeIMO.Jupyter.Word.JupyterWordExportOptions
 OfficeIMO.Latex.LatexWriterOptions
 OfficeIMO.Latex.Markdown.LatexMarkdownExportOptions
 OfficeIMO.Latex.Markdown.MarkdownLatexExportOptions
-OfficeIMO.Latex.Pdf.LatexPdfExportOptions
 OfficeIMO.Markdown.Html.HtmlMarkdownExportOptions
 OfficeIMO.Markdown.MarkdownHtmlExportOptions
 OfficeIMO.Markdown.MarkdownSaveOptions
-OfficeIMO.Markdown.Pdf.MarkdownPdfExportOptions
 OfficeIMO.Markup.PowerPoint.MarkupPowerPointExportOptions
 OfficeIMO.OfficeConversionOptions
 OfficeIMO.OfficeVbaWriteOptions
@@ -81,8 +77,6 @@ OfficeIMO.OneNote.Html.OneNoteHtmlExportOptions
 OfficeIMO.OneNote.Html.OneNoteVisualHtmlExportOptions
 OfficeIMO.OneNote.Markdown.OneNoteMarkdownExportOptions
 OfficeIMO.OneNote.OneNoteSaveOptions
-OfficeIMO.OneNote.Pdf.OneNotePdfExportOptions
-OfficeIMO.OneNote.Pdf.OneNoteVisualPdfExportOptions
 OfficeIMO.OpenDocument.OdfSaveOptions
 OfficeIMO.OpenDocument.Odg.Pdf.OdgPdfExportOptions
 OfficeIMO.OpenDocument.Odp.Pdf.OdpPdfExportOptions

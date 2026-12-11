@@ -28,10 +28,8 @@ public class MarkdownSaveAsPdfOptionsTests {
     [Fact]
     public void ToPdfDocument_Markdown_FontFamilyUsesSharedOfficeFontMapping() {
         var options = new MarkdownPdfExportOptions {
-            FontFamily = "Georgia",
             PdfOptions = new PdfCore.PdfCreateOptions {
-                CompressContentStreams = false
-            }
+                CompressContentStreams = false, FontFamily = "Georgia" }
         };
 
         using PdfCore.PdfDocument document = OfficeIMO.Markdown.MarkdownDocument.Parse("# Heading\n\nBody").ToPdf(options);
@@ -47,8 +45,7 @@ public class MarkdownSaveAsPdfOptionsTests {
     [Fact]
     public void ToPdfDocument_Markdown_PortableDeterministicResourcePolicyDoesNotEmbedSystemFonts() {
         var options = new MarkdownPdfExportOptions {
-            FontFamily = "Georgia",
-            ResourcePolicy = PdfCore.PdfResourcePolicy.CreatePortableDeterministic()
+            PdfOptions = { FontFamily = "Georgia", ResourcePolicy = PdfCore.PdfResourcePolicy.CreatePortableDeterministic() }
         };
 
         PdfCore.PdfDocument document = OfficeIMO.Markdown.MarkdownDocument.Parse("# Heading\n\nBody").ToPdf(options);
@@ -119,7 +116,7 @@ public class MarkdownSaveAsPdfOptionsTests {
         using var styled = OfficeIMO.Markdown.MarkdownDocument.Parse("# Faktura\n\n" + polish).ToPdf(new MarkdownPdfExportOptions {
             Style = MarkdownPdfStyle.Plain(),
             Theme = OfficeIMO.Markdown.MarkdownVisualTheme.FromOfficeTheme(OfficeTheme.Boardroom),
-            TextFallbacks = PdfCore.PdfTextFallbackFeatures.DocumentFont
+            PdfOptions = { TextFallbacks = PdfCore.PdfTextFallbackFeatures.DocumentFont }
         });
         byte[] styledBytes = styled.ToBytes();
         Assert.Contains("/Subtype /Type0", Encoding.ASCII.GetString(styledBytes), StringComparison.Ordinal);
