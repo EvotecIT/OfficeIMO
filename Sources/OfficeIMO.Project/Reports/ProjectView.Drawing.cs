@@ -31,8 +31,7 @@ public sealed partial class ProjectView {
     private static readonly OfficeColor Grid = OfficeColor.Parse("#E3EAF0");
 
     /// <summary>Renders bounded, horizontally and vertically paginated report drawings using the shared Core drawing model.</summary>
-    public IReadOnlyList<ProjectViewPage> Render(CancellationToken cancellationToken = default) {
-        if (_typography == null) return Render(OfficeRenderingProfile.Managed, cancellationToken);
+    private IReadOnlyList<ProjectViewPage> RenderPages(CancellationToken cancellationToken) {
         if (Kind == ProjectViewKind.Network) return RenderNetwork(cancellationToken);
         bool table = Kind == ProjectViewKind.Table;
         double width = Layout.PageWidth - 2 * Layout.Margin;

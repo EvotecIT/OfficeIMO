@@ -12,10 +12,10 @@ public sealed partial class ProjectView {
         _typography = typography;
     }
 
-    /// <summary>Measures and renders with the same supplied font faces and shaping profile. The original view remains immutable and can be rendered concurrently.</summary>
-    public IReadOnlyList<ProjectViewPage> Render(OfficeRenderingProfile typography, CancellationToken cancellationToken = default) {
-        ArgumentNullException.ThrowIfNull(typography);
-        return new ProjectView(this, typography).Render(cancellationToken);
+    /// <summary>Measures and renders with the supplied profile or the managed default. The original view remains immutable and can be rendered concurrently.</summary>
+    public IReadOnlyList<ProjectViewPage> Render(OfficeRenderingProfile? typography = null, CancellationToken cancellationToken = default) {
+        cancellationToken.ThrowIfCancellationRequested();
+        return new ProjectView(this, typography ?? OfficeRenderingProfile.Managed).RenderPages(cancellationToken);
     }
 
     private double MeasureWidth(string? value, double size, bool bold = false) {

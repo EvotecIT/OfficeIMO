@@ -4,6 +4,10 @@
 
 Changes from OfficeIMO 3.6.2 for `OfficeIMO.Project`. [All 4.0 changes](README.md)
 
+## Project view rendering
+
+Use `view.Render(cancellationToken: token)` when passing only a cancellation token. Use `view.Render()` for the managed profile or `view.Render(profile, token)` for a specific profile.
+
 ## Task and resource custom fields
 
 Use `project.SetCustomFieldValue(entity, definition, value)` with a task or resource and its field definition. The value uses the field’s stored text representation. This clears a previous lookup selection. Use `SetCustomFieldLookupValue` for restricted fields. Formula fields are calculated.

@@ -6,6 +6,13 @@
   "packages": ["OfficeIMO.Project"],
   "entries": [
     {
+      "id": "project-view-render",
+      "title": "Project view rendering",
+      "action": "change",
+      "old": ["ProjectView.Render(CancellationToken)"],
+      "replacement": "Use `view.Render(cancellationToken: token)` when passing only a cancellation token. Use `view.Render()` for the managed profile or `view.Render(profile, token)` for a specific profile."
+    },
+    {
       "id": "project-custom-field-values",
       "title": "Task and resource custom fields",
       "action": "change",

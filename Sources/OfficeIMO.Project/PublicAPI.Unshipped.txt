@@ -39,3 +39,6 @@ OfficeIMO.Project.ProjectRecurrenceRule.UseLastDayOfShortMonths.get -> bool
 OfficeIMO.Project.ProjectRecurrenceRule.UseLastDayOfShortMonths.set -> void
 static OfficeIMO.Project.ProjectRecurrenceRuleFluent.UseLastDayOfShortMonths(this OfficeIMO.Project.ProjectRecurrenceRule! projectRecurrenceRule, bool value = true) -> OfficeIMO.Project.ProjectRecurrenceRule!
 OfficeIMO.Project.ProjectTask.SetRichNotes(OfficeIMO.Rtf.RtfDocument! notes, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> void
+*REMOVED*OfficeIMO.Project.ProjectView.Render(OfficeIMO.Drawing.OfficeRenderingProfile! typography, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Project.ProjectViewPage!>!
+*REMOVED*OfficeIMO.Project.ProjectView.Render(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Project.ProjectViewPage!>!
+OfficeIMO.Project.ProjectView.Render(OfficeIMO.Drawing.OfficeRenderingProfile? typography = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Project.ProjectViewPage!>!

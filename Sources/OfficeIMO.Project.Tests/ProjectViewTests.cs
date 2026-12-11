@@ -14,6 +14,8 @@ public sealed class ProjectViewTests {
         Assert.Equal(fixedSize.PageHeight, Assert.Single(fixedSize.Render()).Drawing.Height);
         string svg = OfficeDrawingSvgExporter.ToSvg(Assert.Single(compact.Render()).Drawing);
         Assert.Contains("handover", svg);
+        Assert.Throws<OperationCanceledException>(() => compact.Render(cancellationToken: new CancellationToken(true)));
+        Assert.Equal(svg, OfficeDrawingSvgExporter.ToSvg(Assert.Single(compact.Render(OfficeRenderingProfile.Managed)).Drawing));
     }
 
     [Fact]
