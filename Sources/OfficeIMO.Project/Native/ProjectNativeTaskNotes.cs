@@ -36,7 +36,7 @@ internal sealed class ProjectNativeTaskNotes {
             task.NativeTaskNotes = new ProjectNativeTaskNotes(source, text, rich);
         } catch (Exception exception) when (exception is InvalidDataException or RtfReadLimitException or NotSupportedException) {
             task.HasUnreadableNativeNotes = true;
-            document.AddReadDiagnostic(new ProjectDiagnostic(UnreadableCode, ProjectDiagnosticSeverity.Warning,
+            document.AddReadDiagnostic(ProjectDiagnostics.Create(UnreadableCode, OfficeDiagnosticSeverity.Warning,
                 "The task note is retained in the native source because its RTF could not be decoded.", Location(task)));
         }
     }
@@ -77,15 +77,15 @@ internal sealed class ProjectNativeTaskNotes {
         return false;
     }
 
-    internal static void AssessPlainText(ProjectDocument document, List<ProjectDiagnostic> diagnostics, CancellationToken token) {
+    internal static void AssessPlainText(ProjectDocument document, List<OfficeDiagnostic> diagnostics, CancellationToken token) {
         foreach (ProjectTask task in document.AllTasks) {
             token.ThrowIfCancellationRequested();
             string location = Location(task);
             if (task.Notes == null && task.HasUnreadableNativeNotes) {
-                diagnostics.Add(new ProjectDiagnostic(UnreadableCode, ProjectDiagnosticSeverity.Warning,
+                diagnostics.Add(ProjectDiagnostics.Create(UnreadableCode, OfficeDiagnosticSeverity.Warning,
                     "The undecoded native note cannot be included in the text output.", location, OfficeConversionLossKind.Omission));
             } else if (task.NativeTaskNotes is { _hasRichFeatures: true } native && StringComparer.Ordinal.Equals(native.Text, task.Notes)) {
-                diagnostics.Add(new ProjectDiagnostic("PROJECT_NATIVE_RTF_NOTES_FORMATTING", ProjectDiagnosticSeverity.Warning,
+                diagnostics.Add(ProjectDiagnostics.Create("PROJECT_NATIVE_RTF_NOTES_FORMATTING", OfficeDiagnosticSeverity.Warning,
                     "The task note is exported as text. Rich note formatting and objects require a native target.", location,
                     OfficeConversionLossKind.Approximation));
             }

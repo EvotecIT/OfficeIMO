@@ -31,7 +31,7 @@ public sealed class ProjectRetainedReferenceCostTests {
         var resource = document.Resources.AddWork("Engineer"); resource.RemainingCost = 100;
         document.Assignments.Add(task, resource); string before = document.ToXml();
         var result = document.CalculateSchedule(new ProjectScheduleOptions { CalculateAssignments = true });
-        Assert.Contains(result.Report.Diagnostics, d => d.Code == "PROJECT_COST_RECALCULATION_INCOMPLETE" && d.Location.EndsWith("/RemainingCost"));
+        Assert.Contains(result.Report.Diagnostics, d => d.Code == "PROJECT_COST_RECALCULATION_INCOMPLETE" && d.Location?.EndsWith("/RemainingCost") == true);
         Assert.Throws<InvalidDataException>(() => document.ApplySchedule(result)); Assert.Equal(before, document.ToXml());
     }
 

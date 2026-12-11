@@ -4,7 +4,10 @@ public class LifecycleContracts {
     [Fact]
     public void ReadOnlyDisposeAndSaveOnDisposeRespectCallerStreamOwnership() {
         using var stream = new MemoryStream(Encoding.UTF8.GetBytes(XmlContracts.Wrap(XmlContracts.TaskXml())));
-        using (var readOnly = ProjectDocument.Load(stream, new ProjectLoadOptions { AccessMode = DocumentAccessMode.ReadOnly })) {
+        var restricted = ProjectLoadOptions.UntrustedDefaults;
+        restricted.MaxInputBytes = stream.Length - 1;
+        Assert.Throws<InvalidDataException>(() => ProjectDocument.Load(stream, restricted));
+        using (var readOnly = ProjectDocument.Load(stream, ProjectLoadOptions.UntrustedDefaults)) {
             Assert.Throws<InvalidOperationException>(() => readOnly.Name = "change");
             Assert.Throws<InvalidOperationException>(() => readOnly.Save(new MemoryStream()));
             Assert.Contains("Original", readOnly.ToXml());

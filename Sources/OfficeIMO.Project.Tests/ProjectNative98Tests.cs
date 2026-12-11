@@ -46,7 +46,7 @@ public sealed class ProjectNative98Tests {
         using var document = ProjectNativeAuthoringTests.Create();
         document.Assignments.Single().Work = new ProjectWork(0.0001m);
         using var output = new MemoryStream();
-        Assert.Contains(document.AssessSave(Options()).NativeDiagnostics, d => d.Code == "PROJECT_NATIVE_VALUE_UNREPRESENTABLE" && d.Severity == ProjectDiagnosticSeverity.Error);
+        Assert.Contains(document.AssessSave(Options()).Diagnostics, d => d.Code == "PROJECT_NATIVE_VALUE_UNREPRESENTABLE" && d.Severity == OfficeDiagnosticSeverity.Error);
         Assert.Throws<InvalidDataException>(() => document.Save(output, Options())); Assert.Empty(output.ToArray());
     }
 

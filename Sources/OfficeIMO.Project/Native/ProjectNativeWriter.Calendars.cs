@@ -13,7 +13,7 @@ internal sealed partial class ProjectNativeWriter {
             owners.TryGetValue(calendar, out var resources);
             var owner = resources?.Length == 1 ? resources[0] : null;
             if (derived && owner == null) {
-                AddDiagnostic(new ProjectDiagnostic("PROJECT_NATIVE_CALENDAR_OWNER", ProjectDiagnosticSeverity.Error,
+                AddDiagnostic(ProjectDiagnostics.Create("PROJECT_NATIVE_CALENDAR_OWNER", OfficeDiagnosticSeverity.Error,
                     "Each native derived calendar must belong to exactly one resource.", path)); continue;
             }
             if (added) { editor.Add(calendar.Uid); editor.Integer(calendar.Uid, 0x0d400009, calendar.Uid);
@@ -37,7 +37,7 @@ internal sealed partial class ProjectNativeWriter {
             bool patternChanged = ChangedTree(path + "/Day") || ChangedTree(path + "/Exception") || ChangedTree(path + "/Week");
             if (!added && !patternChanged && !(_profile.Version <= 9 && (HasWorkWeeks(calendar) || CalendarProjectionChanged(calendar)))) continue;
             if (calendar.HasUnqualifiedNativeRecurrence) {
-                AddDiagnostic(new ProjectDiagnostic("PROJECT_NATIVE_CALENDAR_RECURRENCE", ProjectDiagnosticSeverity.Error,
+                AddDiagnostic(ProjectDiagnostics.Create("PROJECT_NATIVE_CALENDAR_RECURRENCE", OfficeDiagnosticSeverity.Error,
                     "This calendar contains unmodeled recurring exceptions. Its working pattern cannot be replaced safely.", path)); continue;
             }
             try {
@@ -45,7 +45,7 @@ internal sealed partial class ProjectNativeWriter {
                 editor.Set(calendar.Uid, 0x0d400008, CalendarPattern(calendar));
                 HandleTree(path + "/Day"); HandleTree(path + "/Exception"); HandleTree(path + "/Week");
             } catch (Exception ex) when (ex is ArgumentException || ex is OverflowException || ex is NotSupportedException) {
-                AddDiagnostic(new ProjectDiagnostic("PROJECT_NATIVE_CALENDAR_VALUE", ProjectDiagnosticSeverity.Error, ex.Message, path));
+                AddDiagnostic(ProjectDiagnostics.Create("PROJECT_NATIVE_CALENDAR_VALUE", OfficeDiagnosticSeverity.Error, ex.Message, path));
             }
         }
         editor.Export(_replacements);

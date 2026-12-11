@@ -233,8 +233,8 @@ public sealed class ProjectValidationBoundaryTests {
         var exception = calendar.Exceptions.Add();
         if (from) exception.FromDate = Monday; if (to) exception.ToDate = Monday;
         exception.IsWorking = false;
-        Assert.Contains(document.Validate().NativeDiagnostics, diagnostic => diagnostic.Code == "PROJECT_CALENDAR_PERIOD"
-            && diagnostic.Severity == ProjectDiagnosticSeverity.Warning);
+        Assert.Contains(document.Validate().Diagnostics, diagnostic => diagnostic.Code == "PROJECT_CALENDAR_PERIOD"
+            && diagnostic.Severity == OfficeDiagnosticSeverity.Warning);
         Assert.Throws<NotSupportedException>(() => calendar.GetWorkingIntervals(Monday));
     }
 

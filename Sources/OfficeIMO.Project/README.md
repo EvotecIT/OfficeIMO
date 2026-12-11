@@ -63,7 +63,7 @@ Native work curves are interpreted for the [MPP14 milestone update profile](http
 ## Targets and dependencies
 
 - Targets: `netstandard2.0` and `net10.0`, plus `net472` on Windows.
-- Dependencies: `OfficeIMO.Core` only.
+- Dependencies: `OfficeIMO.Core` and `OfficeIMO.Rtf` (native task notes).
 - License: MIT.
 
 <!-- officeimo-operation-catalog:start -->

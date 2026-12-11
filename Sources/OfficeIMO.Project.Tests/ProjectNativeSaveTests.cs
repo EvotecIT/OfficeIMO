@@ -27,7 +27,7 @@ public sealed class ProjectNativeSaveTests {
     public void ReparentRequiresExplicitLossPolicyAndWritesProducerSortPositions() {
         using var document = ProjectDocument.Load(ProjectNativeTests.Fixture("delivery.mpp"));
         document.Tasks.GetByUid(3).MoveTo(null);
-        Assert.Contains(document.AssessSave().NativeDiagnostics, d => d.Code == "PROJECT_NATIVE_STRUCTURAL_OPAQUE" && d.RepresentsLoss);
+        Assert.Contains(document.AssessSave().Diagnostics, d => d.Code == "PROJECT_NATIVE_STRUCTURAL_OPAQUE" && d.LossKind != OfficeConversionLossKind.None);
         using var destination = new MemoryStream();
         Assert.ThrowsAny<InvalidOperationException>(() => document.Save(destination)); Assert.Empty(destination.ToArray());
         document.Save(destination, Allow());

@@ -152,12 +152,12 @@ internal static partial class ProjectXmlCodec {
             bool understood = known.Contains(element) || (element.Name.NamespaceName == source.NamespaceName && containers.Contains(element.Name.LocalName));
             if (!understood || element.Attributes().Any(a => !a.IsNamespaceDeclaration)) {
                 source.HasOpaqueStructures = true;
-                if (++count <= options.MaxDiagnostics) document.AddReadDiagnostic(new ProjectDiagnostic("PROJECT_XML_PRESERVED", ProjectDiagnosticSeverity.Information,
+                if (++count <= options.MaxDiagnostics) document.AddReadDiagnostic(ProjectDiagnostics.Create("PROJECT_XML_PRESERVED", OfficeDiagnosticSeverity.Information,
                     "XML content or attributes are retained but not semantically interpreted; structural edits may invalidate their references.", ProjectXmlValue.Location(element.Parent ?? element) + "/" + element.Name.LocalName));
             }
             if (understood) foreach (var child in element.Elements()) pending.Push(child);
         }
-        if (count > options.MaxDiagnostics) document.AddReadDiagnostic(new ProjectDiagnostic("PROJECT_DIAGNOSTICS_TRUNCATED", ProjectDiagnosticSeverity.Warning,
+        if (count > options.MaxDiagnostics) document.AddReadDiagnostic(ProjectDiagnostics.Create("PROJECT_DIAGNOSTICS_TRUNCATED", OfficeDiagnosticSeverity.Warning,
             "Additional preserved-content diagnostics exceeded MaxDiagnostics.", "/Project"));
     }
 }

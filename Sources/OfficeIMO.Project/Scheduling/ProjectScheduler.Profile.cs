@@ -22,10 +22,10 @@ internal sealed partial class ProjectScheduler {
         if (_document.MpxSource?.Unmodeled.Count > 0)
             Error("PROJECT_MPX_SCHEDULING_PROFILE", "MPX contains unmodeled fields or records that may affect scheduling. Supply a fully typed scheduling model before calculation.");
         if (_document.AllTasks.Any(task => task.IsRecurring == true))
-            _diagnostics.Add(new ProjectDiagnostic("PROJECT_EXPANDED_RECURRENCE", ProjectDiagnosticSeverity.Warning,
+            _diagnostics.Add(ProjectDiagnostics.Create("PROJECT_EXPANDED_RECURRENCE", OfficeDiagnosticSeverity.Warning,
                 "Calculation schedules the stored recurring occurrences independently. It does not infer or regenerate a recurrence rule from the series marker.", "/Project"));
         if (IsWeeklyNativePreview) {
-            _diagnostics.Add(new ProjectDiagnostic("PROJECT_NATIVE_LAG_PREVIEW_COSTS", ProjectDiagnosticSeverity.Warning,
+            _diagnostics.Add(ProjectDiagnostics.Create("PROJECT_NATIVE_LAG_PREVIEW_COSTS", OfficeDiagnosticSeverity.Warning,
                 "The lag preview calculates dates, float, and assignment work. Native rates and costs remain in the source.", "/Project"));
         } else if (_document.NativeSource is ProjectNativeSource native) {
             if (_options.CalculateAssignments)
@@ -33,7 +33,7 @@ internal sealed partial class ProjectScheduler {
             if (_options.RequireQualifiedNativeInput)
                 CheckNativeDateProfile(native);
             else
-                _diagnostics.Add(new ProjectDiagnostic("PROJECT_NATIVE_SCHEDULE_PROJECTION", ProjectDiagnosticSeverity.Warning,
+                _diagnostics.Add(ProjectDiagnostics.Create("PROJECT_NATIVE_SCHEDULE_PROJECTION", OfficeDiagnosticSeverity.Warning,
                     "Calculation uses decoded scalar values and calendars. Native contours, splits, leveling, and other opaque scheduling records are not interpreted; this is a projection of the supported model.", "/Project"));
         }
         foreach (var task in _document.AllTasks) {
@@ -77,7 +77,7 @@ internal sealed partial class ProjectScheduler {
             Error("PROJECT_NATIVE_SCHEDULE_PROFILE", "Native scheduling records have not been assessed for this output. Reopen it before calculating qualified dates.");
             return;
         }
-        if (source.SchedulingProfileIssue is ProjectDiagnostic issue)
+        if (source.SchedulingProfileIssue is OfficeDiagnostic issue)
             _diagnostics.Add(issue);
     }
 

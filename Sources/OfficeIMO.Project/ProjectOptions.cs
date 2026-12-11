@@ -4,9 +4,27 @@ namespace OfficeIMO.Project;
 public sealed class ProjectCreateOptions : DocumentCreateOptions {
 }
 
-/// <summary>Bounded XML input and common document lifecycle policy.</summary>
+/// <summary>Bounded XML, native and MPX input and common document lifecycle policy.</summary>
 [PowerForge.Fluent.Fluent]
 public sealed class ProjectLoadOptions : DocumentLoadOptions {
+    /// <summary>Creates independent, read-only options with tighter budgets for external files.</summary>
+    public static ProjectLoadOptions UntrustedDefaults => new ProjectLoadOptions {
+        AccessMode = DocumentAccessMode.ReadOnly,
+        MaxInputBytes = 16L * 1024 * 1024,
+        MaxCharacters = 16L * 1024 * 1024,
+        MaxCompoundEntries = 2048,
+        MaxCompoundStreams = 1024,
+        MaxDepth = 64,
+        MaxOutlineDepth = 64,
+        MaxElements = 500_000,
+        MaxAttributes = 500_000,
+        MaxTasks = 25_000,
+        MaxEntities = 75_000,
+        MaxNativeValues = 250_000,
+        MaxTimephasedValues = 250_000,
+        MaxDiagnostics = 250
+    };
+
     /// <summary>Maximum input bytes, including buffering of non-seekable sources.</summary>
     public long MaxInputBytes { get; set; } = 64L * 1024 * 1024;
     /// <summary>Maximum compound directory entries for native input.</summary>

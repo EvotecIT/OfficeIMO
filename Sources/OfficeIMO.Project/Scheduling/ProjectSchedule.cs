@@ -84,7 +84,7 @@ public sealed class ProjectTaskSchedule {
 public sealed class ProjectScheduleResult {
     internal readonly ProjectDocument Document;
     internal readonly bool RecalculatedActualCosts;
-    internal ProjectScheduleResult(ProjectDocument document, long revision, IEnumerable<ProjectTaskSchedule> tasks, IEnumerable<ProjectDiagnostic> diagnostics,
+    internal ProjectScheduleResult(ProjectDocument document, long revision, IEnumerable<ProjectTaskSchedule> tasks, IEnumerable<OfficeDiagnostic> diagnostics,
         IEnumerable<ProjectAssignmentSchedule>? assignments = null, bool calculatedAssignments = false, IEnumerable<ProjectExternalScheduleSource>? externalSources = null, bool recalculatedActualCosts = false) {
         Document = document; ModelRevision = revision;
         RecalculatedActualCosts = recalculatedActualCosts;

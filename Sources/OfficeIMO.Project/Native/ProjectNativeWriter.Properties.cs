@@ -11,7 +11,7 @@ internal sealed partial class ProjectNativeWriter {
             if (value == null) props.Remove(id);
             else try { props.Set(id, type, encode(value)); }
                 catch (Exception ex) when (ex is ArgumentException || ex is OverflowException) {
-                    AddDiagnostic(new ProjectDiagnostic("PROJECT_NATIVE_PROPERTY_VALUE", ProjectDiagnosticSeverity.Error, ex.Message, path));
+                    AddDiagnostic(ProjectDiagnostics.Create("PROJECT_NATIVE_PROPERTY_VALUE", OfficeDiagnosticSeverity.Error, ex.Message, path));
                 }
         }
         byte[] Integer(object value) => BitConverter.GetBytes((int)value);
@@ -38,8 +38,8 @@ internal sealed partial class ProjectNativeWriter {
             props.Set(0x0240000e, 0, Text(_document.Calendar.Name ?? string.Empty));
             if (_profile.HasExtendedRecords) props.Set(0x024013c2, 0, EntityGuid(_document.Calendar, 5).ToByteArray());
         }
-        else AddDiagnostic(new ProjectDiagnostic("PROJECT_NATIVE_CALENDAR_REQUIRED", ProjectDiagnosticSeverity.Error, "Native output requires an explicit named base calendar.", "/Settings/Calendar"));
-        if (_new && !_document.Settings.StartDate.HasValue) AddDiagnostic(new ProjectDiagnostic("PROJECT_NATIVE_START_REQUIRED", ProjectDiagnosticSeverity.Error, "Set an explicit project start date before creating native output.", "/Settings/StartDate"));
+        else AddDiagnostic(ProjectDiagnostics.Create("PROJECT_NATIVE_CALENDAR_REQUIRED", OfficeDiagnosticSeverity.Error, "Native output requires an explicit named base calendar.", "/Settings/Calendar"));
+        if (_new && !_document.Settings.StartDate.HasValue) AddDiagnostic(ProjectDiagnostics.Create("PROJECT_NATIVE_START_REQUIRED", OfficeDiagnosticSeverity.Error, "Set an explicit project start date before creating native output.", "/Settings/StartDate"));
         foreach (var table in new[] { ("Task", 1u), ("Rsc", 2u), ("Cal", 3u), ("Assn", 4u), ("Cons", 5u) }) {
             string prefix = _profile.DataRoot + "/TBknd" + table.Item1 + "/";
             if (_profile == ProjectNativeProfile.Mpp8) {
@@ -76,7 +76,7 @@ internal sealed partial class ProjectNativeWriter {
             _current.TryGetValue(path, out var value);
             if (value is string text) {
                 try { _ = Text(text); }
-                catch (ArgumentException ex) { AddDiagnostic(new ProjectDiagnostic("PROJECT_NATIVE_METADATA_VALUE", ProjectDiagnosticSeverity.Error, ex.Message, path)); continue; }
+                catch (ArgumentException ex) { AddDiagnostic(ProjectDiagnostics.Create("PROJECT_NATIVE_METADATA_VALUE", OfficeDiagnosticSeverity.Error, ex.Message, path)); continue; }
             }
             changes.Add(field.Id, (string?)value);
         }

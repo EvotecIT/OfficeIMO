@@ -16,7 +16,7 @@ internal sealed partial class ProjectNativeWriter {
     private readonly HashSet<string> _handled = new HashSet<string>(StringComparer.Ordinal);
     private readonly HashSet<string> _changes = new HashSet<string>(StringComparer.Ordinal), _changedTrees = new HashSet<string>(StringComparer.Ordinal);
     private readonly Dictionary<string, List<string>> _keys = new Dictionary<string, List<string>>(StringComparer.Ordinal);
-    private readonly List<ProjectDiagnostic> _diagnostics = new List<ProjectDiagnostic>();
+    private readonly List<OfficeDiagnostic> _diagnostics = new List<OfficeDiagnostic>();
     private readonly bool _new;
     private readonly ProjectNativeProfile _profile;
     private readonly bool _structureChanged, _scheduleChanged, _projectNameChanged, _projectGuidChanged, _taskGuidsChanged, _resourceGuidsChanged, _calendarGuidsChanged, _calendarBindingsChanged;
@@ -73,7 +73,7 @@ internal sealed partial class ProjectNativeWriter {
         try { writer.Build(); }
         catch (InvalidDataException exception) when (OfficeOutputLimit.Is(exception)) { writer.AddOutputLimitDiagnostic(); }
         catch (Exception ex) when (ex is ArgumentException || ex is OverflowException || ex is NotSupportedException) {
-            writer.AddDiagnostic(new ProjectDiagnostic("PROJECT_NATIVE_VALUE_UNREPRESENTABLE", ProjectDiagnosticSeverity.Error, ex.Message, "/"));
+            writer.AddDiagnostic(ProjectDiagnostics.Create("PROJECT_NATIVE_VALUE_UNREPRESENTABLE", OfficeDiagnosticSeverity.Error, ex.Message, "/"));
         }
         var report = new ProjectReport(document.Revision, writer._diagnostics);
         if (report.HasErrors) return (report, null);
@@ -91,10 +91,10 @@ internal sealed partial class ProjectNativeWriter {
     }
 
     private static ProjectReport OutputLimitReport(ProjectDocument document) => new ProjectReport(document.Revision, new[] {
-        new ProjectDiagnostic("PROJECT_OUTPUT_LIMIT", ProjectDiagnosticSeverity.Error, "Native output exceeds MaxOutputBytes.", "/")
+        ProjectDiagnostics.Create("PROJECT_OUTPUT_LIMIT", OfficeDiagnosticSeverity.Error, "Native output exceeds MaxOutputBytes.", "/")
     });
 
-    private void AddOutputLimitDiagnostic() => AddDiagnostic(new ProjectDiagnostic("PROJECT_OUTPUT_LIMIT", ProjectDiagnosticSeverity.Error,
+    private void AddOutputLimitDiagnostic() => AddDiagnostic(ProjectDiagnostics.Create("PROJECT_OUTPUT_LIMIT", OfficeDiagnosticSeverity.Error,
         "Native output exceeds MaxOutputBytes.", "/"));
 
     private void Build() {
@@ -103,18 +103,19 @@ internal sealed partial class ProjectNativeWriter {
         if (!wroteQualifiedLagUpdate) {
             WriteTasks(); WriteResources(); WriteAssignments(); WriteCalendars(); WriteDependencies(); WriteDefinitions(); WriteProperties();
         }
-        foreach (var prior in _document.NativeSource?.UnrepresentedValues ?? Array.Empty<ProjectDiagnostic>()) {
+        foreach (var prior in _document.NativeSource?.UnrepresentedValues ?? Array.Empty<OfficeDiagnostic>()) {
+            string location = prior.Location ?? "/";
             bool sourceLoss = prior.Code == "PROJECT_MPX_CONVERSION_LOSS" || prior.Code == "PROJECT_MPX_COMMENT_LOSS";
-            bool present = prior.Location == "/" || sourceLoss || _current.ContainsKey(prior.Location) || _keys.TryGetValue(Group(prior.Location), out var keys) &&
-                keys.Any(k => _current.ContainsKey(k) && (k.StartsWith(prior.Location + "/", StringComparison.Ordinal) || k.StartsWith(prior.Location + "[", StringComparison.Ordinal)));
-            if (!present) Handle(prior.Location);
-            else if (sourceLoss || !Changed(prior.Location) && !ChangedTree(prior.Location)) AddDiagnostic(prior);
+            bool present = location == "/" || sourceLoss || _current.ContainsKey(location) || _keys.TryGetValue(Group(location), out var keys) &&
+                keys.Any(k => _current.ContainsKey(k) && (k.StartsWith(location + "/", StringComparison.Ordinal) || k.StartsWith(location + "[", StringComparison.Ordinal)));
+            if (!present) Handle(location);
+            else if (sourceLoss || !Changed(location) && !ChangedTree(location)) AddDiagnostic(prior);
         }
         foreach (string key in _changes) {
             _token.ThrowIfCancellationRequested();
             if (_handled.Contains(key)) continue;
-            AddDiagnostic(new ProjectDiagnostic(_new ? "PROJECT_NATIVE_FIELD_LOSS" : "PROJECT_NATIVE_EDIT_UNSUPPORTED",
-                _new ? ProjectDiagnosticSeverity.Warning : ProjectDiagnosticSeverity.Error,
+            AddDiagnostic(ProjectDiagnostics.Create(_new ? "PROJECT_NATIVE_FIELD_LOSS" : "PROJECT_NATIVE_EDIT_UNSUPPORTED",
+                _new ? OfficeDiagnosticSeverity.Warning : OfficeDiagnosticSeverity.Error,
                 "This modeled value has no qualified native writer. It cannot be represented by this operation.", key,
                 _new ? OfficeConversionLossKind.Omission : OfficeConversionLossKind.Failure));
         }
@@ -123,7 +124,7 @@ internal sealed partial class ProjectNativeWriter {
         if (!_new && _document.NativeInfo!.HasSignatureStorage) Loss("PROJECT_NATIVE_SIGNATURE_INVALIDATED", "Changing signed native content invalidates its existing signature; the signature is not renewed.", "/");
         if (_new && _document.NativeSource != null)
             Omission("PROJECT_NATIVE_GENERATION_LOSS", "Conversion creates the selected native generation from modeled values. Unmodeled source records, presentation, macros, signatures, and embedded content are omitted.", "/");
-        if (_new && _document.Source != null && _document.ReadDiagnostics.Any(d => d.RepresentsLoss || d.Code.Contains("PRESERVED")))
+        if (_new && _document.Source != null && _document.ReadDiagnostics.Any(d => d.LossKind != OfficeConversionLossKind.None || d.Code.Contains("PRESERVED")))
             Omission("PROJECT_XML_EXTENSION_LOSS", "XML extension content has no native representation and is omitted.", "/");
     }
 
@@ -134,18 +135,18 @@ internal sealed partial class ProjectNativeWriter {
             foreach (var entity in group) {
                 _token.ThrowIfCancellationRequested();
                 if (entity.Guid.HasValue && (entity.Guid.Value == Guid.Empty || !identities.Add(entity.Guid.Value)))
-                    AddDiagnostic(new ProjectDiagnostic("PROJECT_NATIVE_GUID_INVALID", ProjectDiagnosticSeverity.Error,
+                    AddDiagnostic(ProjectDiagnostics.Create("PROJECT_NATIVE_GUID_INVALID", OfficeDiagnosticSeverity.Error,
                         "Native entity GUIDs must be nonempty and unique within their entity kind.", "/"));
             }
         }
     }
-    private void Loss(string code, string message, string path) => AddDiagnostic(new ProjectDiagnostic(code, ProjectDiagnosticSeverity.Warning, message, path, true));
-    private void Omission(string code, string message, string path) => AddDiagnostic(new ProjectDiagnostic(
-        code, ProjectDiagnosticSeverity.Warning, message, path, OfficeConversionLossKind.Omission));
-    private void AddDiagnostic(ProjectDiagnostic diagnostic) {
+    private void Loss(string code, string message, string path) => AddDiagnostic(ProjectDiagnostics.Create(code, OfficeDiagnosticSeverity.Warning, message, path, true));
+    private void Omission(string code, string message, string path) => AddDiagnostic(ProjectDiagnostics.Create(
+        code, OfficeDiagnosticSeverity.Warning, message, path, OfficeConversionLossKind.Omission));
+    private void AddDiagnostic(OfficeDiagnostic diagnostic) {
         if (_diagnostics.Count < 1000) _diagnostics.Add(diagnostic);
-        else if (_diagnostics.Count == 1000) _diagnostics.Add(new ProjectDiagnostic("PROJECT_NATIVE_DIAGNOSTICS_TRUNCATED",
-            ProjectDiagnosticSeverity.Error, "Native assessment exceeded its diagnostic budget; additional findings are omitted.", "/"));
+        else if (_diagnostics.Count == 1000) _diagnostics.Add(ProjectDiagnostics.Create("PROJECT_NATIVE_DIAGNOSTICS_TRUNCATED",
+            OfficeDiagnosticSeverity.Error, "Native assessment exceeded its diagnostic budget; additional findings are omitted.", "/"));
     }
     private bool Changed(string key) => _changes.Contains(key);
     private bool StructureChanged => _structureChanged;
@@ -187,7 +188,7 @@ internal sealed partial class ProjectNativeWriter {
         if (!force && !Changed(key)) return;
         _current.TryGetValue(key, out var value);
         if (value == null) {
-            if (kind == Kind.Guid) AddDiagnostic(new ProjectDiagnostic("PROJECT_NATIVE_GUID_REQUIRED", ProjectDiagnosticSeverity.Error, "An existing native relationship identity cannot be cleared.", key));
+            if (kind == Kind.Guid) AddDiagnostic(ProjectDiagnostics.Create("PROJECT_NATIVE_GUID_REQUIRED", OfficeDiagnosticSeverity.Error, "An existing native relationship identity cannot be cleared.", key));
             else editor.Set(uid, id, null);
             return;
         }
@@ -208,7 +209,7 @@ internal sealed partial class ProjectNativeWriter {
                     if (format != 0) editor.Integer(uid, format, DurationFormat(duration)); break;
             }
         } catch (Exception ex) when (ex is OverflowException || ex is ArgumentException || ex is NotSupportedException) {
-            AddDiagnostic(new ProjectDiagnostic("PROJECT_NATIVE_VALUE_UNREPRESENTABLE", ProjectDiagnosticSeverity.Error, ex.Message, key));
+            AddDiagnostic(ProjectDiagnostics.Create("PROJECT_NATIVE_VALUE_UNREPRESENTABLE", OfficeDiagnosticSeverity.Error, ex.Message, key));
         }
     }
     private byte[] Text(string value) {

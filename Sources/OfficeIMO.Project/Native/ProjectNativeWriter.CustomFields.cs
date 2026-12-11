@@ -19,7 +19,7 @@ internal sealed partial class ProjectNativeWriter {
             _token.ThrowIfCancellationRequested(); var value = values[index]; string path = prefix + "[" + index + "]";
             if (!uint.TryParse(value.FieldId, NumberStyles.None, CultureInfo.InvariantCulture, out uint id)) continue;
             var field = catalog.FirstOrDefault(f => f.Id == id); if (field == null) continue;
-            if (!written.Add(id)) { AddDiagnostic(new ProjectDiagnostic("PROJECT_NATIVE_CUSTOM_DUPLICATE", ProjectDiagnosticSeverity.Error, "A native scalar custom field can have only one value per entity.", path)); continue; }
+            if (!written.Add(id)) { AddDiagnostic(ProjectDiagnostics.Create("PROJECT_NATIVE_CUSTOM_DUPLICATE", OfficeDiagnosticSeverity.Error, "A native scalar custom field can have only one value per entity.", path)); continue; }
             // Lookup-backed fields must retain their representation until the lookup owner is implemented.
             if (value.ValueId != null || value.ValueGuid != null) continue;
             Handle(path + "/FieldId"); Handle(path + "/Value");
@@ -46,7 +46,7 @@ internal sealed partial class ProjectNativeWriter {
                         break;
                 }
             } catch (Exception ex) when (ex is FormatException || ex is OverflowException || ex is ArgumentException || ex is NotSupportedException) {
-                AddDiagnostic(new ProjectDiagnostic("PROJECT_NATIVE_CUSTOM_VALUE", ProjectDiagnosticSeverity.Error, ex.Message, path));
+                AddDiagnostic(ProjectDiagnostics.Create("PROJECT_NATIVE_CUSTOM_VALUE", OfficeDiagnosticSeverity.Error, ex.Message, path));
             }
         }
         foreach (var old in Original(prefix).Where(p => !_current.ContainsKey(p.Key))) Handle(old.Key);

@@ -14,7 +14,7 @@ public sealed class ProjectMpxTests {
         week.FromDate = new DateTime(2026, 10, 12); week.ToDate = new DateTime(2026, 10, 16);
 
         ProjectReport report = project.AssessSave(Options());
-        ProjectDiagnostic omission = Assert.Single(report.NativeDiagnostics,
+        OfficeDiagnostic omission = Assert.Single(report.Diagnostics,
             item => item.Code == "PROJECT_MPX_WORK_WEEK_FLATTENED");
         Assert.Equal(OfficeConversionLossKind.Omission, omission.LossKind);
         Assert.Contains(report.Diagnostics, item => item.Code == omission.Code
@@ -53,9 +53,9 @@ public sealed class ProjectMpxTests {
             case "project manager": project.Manager = string.Empty; break;
             case "currency": project.Settings.CurrencySymbol = string.Empty; break;
         }
-        var diagnostic = Assert.Single(project.AssessSave(Options(false)).NativeDiagnostics,
+        var diagnostic = Assert.Single(project.AssessSave(Options(false)).Diagnostics,
             item => item.Code == "PROJECT_MPX_TEXT_EMPTY" && item.Location == location);
-        Assert.True(diagnostic.RepresentsLoss);
+        Assert.NotEqual(OfficeConversionLossKind.None, diagnostic.LossKind);
         using var output = new MemoryStream(); project.Save(output, Options());
         using var reopened = ProjectDocument.Load(new MemoryStream(output.ToArray()));
         Assert.DoesNotContain(reopened.AssessSave(Options(false)).Diagnostics, item => item.Code == "PROJECT_MPX_TEXT_EMPTY");
@@ -77,8 +77,8 @@ public sealed class ProjectMpxTests {
     [Fact]
     public void MpxReservedNaCurrencySymbolRequiresLossAcceptance() {
         using var project = ProjectDocument.Create(); project.Settings.CurrencySymbol = "NA";
-        Assert.Contains(project.AssessSave(Options(false)).NativeDiagnostics,
-            item => item.Code == "PROJECT_MPX_TEXT_NA" && item.Location == "/Settings/CurrencySymbol" && item.RepresentsLoss);
+        Assert.Contains(project.AssessSave(Options(false)).Diagnostics,
+            item => item.Code == "PROJECT_MPX_TEXT_NA" && item.Location == "/Settings/CurrencySymbol" && item.LossKind != OfficeConversionLossKind.None);
     }
 
     [Theory]
@@ -87,16 +87,16 @@ public sealed class ProjectMpxTests {
     public void MpxReportsStandaloneCustomFieldDefinitionLoss(string fieldId) {
         using var project = ProjectDocument.Create(); var definition = project.CustomFields.Add();
         definition.FieldId = fieldId; definition.FieldName = "Text1";
-        Assert.Contains(project.AssessSave(Options(false)).NativeDiagnostics,
-            item => item.Code == "PROJECT_MPX_DEFINITION_LOSS" && item.Location == "/Definition[0]/FieldId" && item.RepresentsLoss);
+        Assert.Contains(project.AssessSave(Options(false)).Diagnostics,
+            item => item.Code == "PROJECT_MPX_DEFINITION_LOSS" && item.Location == "/Definition[0]/FieldId" && item.LossKind != OfficeConversionLossKind.None);
     }
 
     [Fact]
     public void EmptyResourceNameUsesReaderEquivalentDerivedCalendarName() {
         using var project = ProjectDocument.Create(); var baseCalendar = project.Calendars.AddStandardWorkingWeek(); project.Calendar = baseCalendar;
         var resource = project.Resources.AddWork(string.Empty); resource.Calendar = project.Calendars.Add(string.Empty, baseCalendar);
-        Assert.Contains(project.AssessSave(Options(false)).NativeDiagnostics,
-            item => item.Code == "PROJECT_MPX_RESOURCE_CALENDAR_NAME" && item.RepresentsLoss);
+        Assert.Contains(project.AssessSave(Options(false)).Diagnostics,
+            item => item.Code == "PROJECT_MPX_RESOURCE_CALENDAR_NAME" && item.LossKind != OfficeConversionLossKind.None);
         using var output = new MemoryStream(); project.Save(output, Options());
         using var reopened = ProjectDocument.Load(new MemoryStream(output.ToArray()));
         Assert.Equal("Resource", reopened.Resources.Single().Calendar!.Name);
@@ -106,9 +106,9 @@ public sealed class ProjectMpxTests {
     public void MissingCalendarNameReportsItsSynthesizedMpxValue() {
         using var project = ProjectDocument.Create(); var calendar = project.Calendars.AddStandardWorkingWeek();
         project.Calendar = calendar; calendar.Name = null;
-        var diagnostic = Assert.Single(project.AssessSave(Options(false)).NativeDiagnostics,
+        var diagnostic = Assert.Single(project.AssessSave(Options(false)).Diagnostics,
             item => item.Code == "PROJECT_MPX_CALENDAR_NAME_DEFAULT");
-        Assert.True(diagnostic.RepresentsLoss); Assert.EndsWith("/Name", diagnostic.Location);
+        Assert.NotEqual(OfficeConversionLossKind.None, diagnostic.LossKind); Assert.EndsWith("/Name", diagnostic.Location);
         using var output = new MemoryStream(); project.Save(output, Options());
         using var reopened = ProjectDocument.Load(new MemoryStream(output.ToArray()));
         Assert.Equal("Calendar " + calendar.Uid, reopened.Calendar!.Name);
@@ -124,9 +124,9 @@ public sealed class ProjectMpxTests {
         if (owner == "task") project.Tasks.Add("Task").Notes = value;
         else project.Resources.AddWork("Engineer").Notes = value;
 
-        var diagnostic = Assert.Single(project.AssessSave(Options(false)).NativeDiagnostics,
+        var diagnostic = Assert.Single(project.AssessSave(Options(false)).Diagnostics,
             item => item.Code == code);
-        Assert.True(diagnostic.RepresentsLoss); Assert.EndsWith("/Notes", diagnostic.Location);
+        Assert.NotEqual(OfficeConversionLossKind.None, diagnostic.LossKind); Assert.EndsWith("/Notes", diagnostic.Location);
         Assert.ThrowsAny<InvalidOperationException>(() => project.Save(new MemoryStream(), Options(false)));
         using var output = new MemoryStream(); project.Save(output, Options());
         using var reopened = ProjectDocument.Load(new MemoryStream(output.ToArray()));
@@ -158,11 +158,11 @@ public sealed class ProjectMpxTests {
             var item = calendar.WorkWeeks.Add(); item.Name = "Special"; item.FromDate = from; item.ToDate = to;
         }
 
-        var diagnostics = project.AssessSave(Options(false)).NativeDiagnostics
+        var diagnostics = project.AssessSave(Options(false)).Diagnostics
             .Where(item => item.Code == "PROJECT_MPX_CALENDAR_DATE_NORMALIZATION").ToArray();
-        Assert.Contains(diagnostics, item => item.Location.EndsWith(pathSuffix + "/FromDate", StringComparison.Ordinal));
-        Assert.Contains(diagnostics, item => item.Location.EndsWith(pathSuffix + "/ToDate", StringComparison.Ordinal));
-        Assert.All(diagnostics, item => Assert.True(item.RepresentsLoss));
+        Assert.Contains(diagnostics, item => item.Location?.EndsWith(pathSuffix + "/FromDate", StringComparison.Ordinal) == true);
+        Assert.Contains(diagnostics, item => item.Location?.EndsWith(pathSuffix + "/ToDate", StringComparison.Ordinal) == true);
+        Assert.All(diagnostics, item => Assert.True(item.LossKind != OfficeConversionLossKind.None));
         Assert.ThrowsAny<InvalidOperationException>(() => project.Save(new MemoryStream(), Options(false)));
         using var output = new MemoryStream(); project.Save(output, Options());
         using var reopened = ProjectDocument.Load(new MemoryStream(output.ToArray()));
@@ -177,9 +177,9 @@ public sealed class ProjectMpxTests {
     public void LegacyDatedWeekdayConversionRequiresExplicitLossAcceptance() {
         using var project = ProjectDocument.Create(); var calendar = project.Calendars.AddStandardWorkingWeek(); project.Calendar = calendar;
         var legacy = calendar.WeekDays.Add(); legacy.FromDate = new DateTime(2026, 10, 12); legacy.ToDate = new DateTime(2026, 10, 13); legacy.IsWorking = false;
-        var diagnostic = Assert.Single(project.AssessSave(Options(false)).NativeDiagnostics,
+        var diagnostic = Assert.Single(project.AssessSave(Options(false)).Diagnostics,
             item => item.Code == "PROJECT_MPX_LEGACY_DAY_CONVERSION");
-        Assert.True(diagnostic.RepresentsLoss); Assert.EndsWith("/Day[7]", diagnostic.Location);
+        Assert.NotEqual(OfficeConversionLossKind.None, diagnostic.LossKind); Assert.EndsWith("/Day[7]", diagnostic.Location);
         Assert.ThrowsAny<InvalidOperationException>(() => project.Save(new MemoryStream(), Options(false)));
         using var output = new MemoryStream(); project.Save(output, Options());
         using var reopened = ProjectDocument.Load(new MemoryStream(output.ToArray()));
@@ -210,9 +210,9 @@ public sealed class ProjectMpxTests {
     public void MissingCustomDurationFormatReportsItsMpxDefault() {
         using var project = ProjectDocument.Create(); var task = project.Tasks.Add("Task");
         var value = task.CustomFields.Add(); value.FieldId = "188743783"; value.Value = "PT1H0M0S";
-        var diagnostic = Assert.Single(project.AssessSave(Options(false)).NativeDiagnostics,
+        var diagnostic = Assert.Single(project.AssessSave(Options(false)).Diagnostics,
             item => item.Code == "PROJECT_MPX_CUSTOM_DURATION_DEFAULT");
-        Assert.True(diagnostic.RepresentsLoss); Assert.EndsWith("/DurationFormat", diagnostic.Location);
+        Assert.NotEqual(OfficeConversionLossKind.None, diagnostic.LossKind); Assert.EndsWith("/DurationFormat", diagnostic.Location);
         using var output = new MemoryStream(); project.Save(output, Options());
         using var reopened = ProjectDocument.Load(new MemoryStream(output.ToArray()));
         Assert.Equal(3, Assert.Single(reopened.Tasks[0].CustomFields).DurationFormat);
@@ -223,8 +223,8 @@ public sealed class ProjectMpxTests {
         using var project = ProjectDocument.Create(); var task = project.Tasks.Add("Task"); var resource = project.Resources.AddWork("Engineer");
         Assert.Null(task.DisplayId); Assert.Null(resource.DisplayId);
         var report = project.AssessSave(Options(false));
-        Assert.Contains(report.Diagnostics, item => item.Code == "PROJECT_MPX_TASK_ROWS" && item.Location.EndsWith("/DisplayId", StringComparison.Ordinal));
-        Assert.Contains(report.Diagnostics, item => item.Code == "PROJECT_MPX_RESOURCE_ROWS" && item.Location.EndsWith("/DisplayId", StringComparison.Ordinal));
+        Assert.Contains(report.Diagnostics, item => item.Code == "PROJECT_MPX_TASK_ROWS" && item.Location?.EndsWith("/DisplayId", StringComparison.Ordinal) == true);
+        Assert.Contains(report.Diagnostics, item => item.Code == "PROJECT_MPX_RESOURCE_ROWS" && item.Location?.EndsWith("/DisplayId", StringComparison.Ordinal) == true);
         using var output = new MemoryStream(); project.Save(output, Options());
         using var reopened = ProjectDocument.Load(new MemoryStream(output.ToArray()));
         Assert.Equal(1, reopened.Tasks[0].DisplayId); Assert.Equal(1, reopened.Resources[0].DisplayId);
@@ -313,9 +313,9 @@ public sealed class ProjectMpxTests {
         var resource = project.Resources.AddWork("Engineer"); resource.DisplayId = 1;
         var calendar = project.Calendars.Add("Engineer", parent); resource.Calendar = calendar;
         resource.Name = null; calendar.Name = null;
-        var diagnostic = Assert.Single(project.AssessSave(Options(false)).NativeDiagnostics,
+        var diagnostic = Assert.Single(project.AssessSave(Options(false)).Diagnostics,
             item => item.Code == "PROJECT_MPX_RESOURCE_CALENDAR_NAME");
-        Assert.True(diagnostic.RepresentsLoss); Assert.EndsWith("/Name", diagnostic.Location);
+        Assert.NotEqual(OfficeConversionLossKind.None, diagnostic.LossKind); Assert.EndsWith("/Name", diagnostic.Location);
         using var output = new MemoryStream(); project.Save(output, Options());
         using var reopened = ProjectDocument.Load(new MemoryStream(output.ToArray()));
         Assert.Equal("Resource", reopened.Resources[0].Calendar!.Name);
@@ -353,7 +353,7 @@ public sealed class ProjectMpxTests {
         const string source = "MPX,OfficeIMO fixture,4.0,ANSI\r\n41,40,49,1,42\r\n50,1,1,Engineer,100/h\r\n61,90,98,1,40\r\n70,1,1,Task,1d\r\n75,1,1,8h,,,,,,,,,1d,1\r\n";
         using var document = Read(source); document.Calendar = document.Calendars.AddStandardWorkingWeek(); document.Settings.StartDate = new DateTime(2026, 10, 5, 8, 0, 0);
         var result = document.CalculateSchedule(new ProjectScheduleOptions { CalculateAssignments = calculateAssignments });
-        Assert.Contains(result.Report.NativeDiagnostics, d => d.Code == "PROJECT_MPX_SCHEDULING_PROFILE" && d.Severity == ProjectDiagnosticSeverity.Error);
+        Assert.Contains(result.Report.Diagnostics, d => d.Code == "PROJECT_MPX_SCHEDULING_PROFILE" && d.Severity == OfficeDiagnosticSeverity.Error);
         Assert.Throws<InvalidDataException>(() => document.ApplySchedule(result));
     }
 
@@ -410,7 +410,7 @@ public sealed class ProjectMpxTests {
     public void UnsupportedEncodingFailsBeforeReplacingDestination() {
         using var project = ProjectDocument.Create(); project.Tasks.Add("日本語");
         using var output = new MemoryStream(); output.WriteByte(123);
-        Assert.Contains(project.AssessSave(Options()).NativeDiagnostics, d => d.Code == "PROJECT_MPX_UNREPRESENTABLE" && d.Severity == ProjectDiagnosticSeverity.Error);
+        Assert.Contains(project.AssessSave(Options()).Diagnostics, d => d.Code == "PROJECT_MPX_UNREPRESENTABLE" && d.Severity == OfficeDiagnosticSeverity.Error);
         Assert.Throws<InvalidDataException>(() => project.Save(output, Options())); Assert.Equal(new byte[] { 123 }, output.ToArray());
     }
 
@@ -434,7 +434,7 @@ public sealed class ProjectMpxTests {
         Assert.ThrowsAny<InvalidOperationException>(() => project.Save(new MemoryStream(), Options(false)));
         using (project.BeginUpdate()) {
             task.Name = "日本語";
-            Assert.Contains(project.AssessSave(Options()).NativeDiagnostics, d => d.Severity == ProjectDiagnosticSeverity.Error);
+            Assert.Contains(project.AssessSave(Options()).Diagnostics, d => d.Severity == OfficeDiagnosticSeverity.Error);
         }
     }
 
@@ -465,8 +465,8 @@ public sealed class ProjectMpxTests {
             "<Task><UID>9</UID><ID>9</ID><Name>Other root</Name><OutlineLevel>1</OutlineLevel></Task>" +
             "<Task><UID>0</UID><Name>Summary</Name><Summary>1</Summary></Task></Tasks></Project>";
         using var project = ProjectDocument.Parse(xml);
-        Assert.Contains(project.AssessSave(Options(false)).NativeDiagnostics, diagnostic => diagnostic.Code == "PROJECT_MPX_TASK_ORDER"
-            && diagnostic.RepresentsLoss && diagnostic.Location == "/Task[UID=0]/Position");
+        Assert.Contains(project.AssessSave(Options(false)).Diagnostics, diagnostic => diagnostic.Code == "PROJECT_MPX_TASK_ORDER"
+            && diagnostic.LossKind != OfficeConversionLossKind.None && diagnostic.Location == "/Task[UID=0]/Position");
         Assert.ThrowsAny<InvalidOperationException>(() => project.Save(new MemoryStream(), Options(false)));
         using var output = new MemoryStream(); project.Save(output, Options());
         using var reopened = ProjectDocument.Load(new MemoryStream(output.ToArray())); var summary = reopened.Tasks.GetByUid(0);
@@ -481,10 +481,10 @@ public sealed class ProjectMpxTests {
         calendar.IsBaseCalendar = null;
         calendar.SetWorkingDay(DayOfWeek.Monday, ProjectWorkingTime.Hours(8, 12));
         var report = project.AssessSave(Options(false));
-        Assert.Contains(report.NativeDiagnostics, diagnostic => diagnostic.Code == "PROJECT_MPX_CALENDAR_KIND_DEFAULT"
-            && diagnostic.RepresentsLoss && diagnostic.Location.EndsWith("/IsBaseCalendar", StringComparison.Ordinal));
-        Assert.Contains(report.NativeDiagnostics, diagnostic => diagnostic.Code == "PROJECT_MPX_CALENDAR_WEEKDAY_DEFAULT"
-            && diagnostic.RepresentsLoss && diagnostic.Location.EndsWith("/Day", StringComparison.Ordinal));
+        Assert.Contains(report.Diagnostics, diagnostic => diagnostic.Code == "PROJECT_MPX_CALENDAR_KIND_DEFAULT"
+            && diagnostic.LossKind != OfficeConversionLossKind.None && diagnostic.Location?.EndsWith("/IsBaseCalendar", StringComparison.Ordinal) == true);
+        Assert.Contains(report.Diagnostics, diagnostic => diagnostic.Code == "PROJECT_MPX_CALENDAR_WEEKDAY_DEFAULT"
+            && diagnostic.LossKind != OfficeConversionLossKind.None && diagnostic.Location?.EndsWith("/Day", StringComparison.Ordinal) == true);
         Assert.ThrowsAny<InvalidOperationException>(() => project.Save(new MemoryStream(), Options(false)));
         using var output = new MemoryStream(); project.Save(output, Options());
         using var reopened = ProjectDocument.Load(new MemoryStream(output.ToArray()));
@@ -498,8 +498,8 @@ public sealed class ProjectMpxTests {
         var resource = project.Resources.AddWork("Engineer"); var calendar = project.Calendars.Add("Engineer", parent); resource.Calendar = calendar;
         calendar.IsBaseCalendar = null;
         var report = project.AssessSave(Options(false));
-        Assert.Contains(report.NativeDiagnostics, diagnostic => diagnostic.Code == "PROJECT_MPX_CALENDAR_KIND_DEFAULT"
-            && diagnostic.RepresentsLoss && diagnostic.Location.EndsWith("/IsBaseCalendar", StringComparison.Ordinal));
+        Assert.Contains(report.Diagnostics, diagnostic => diagnostic.Code == "PROJECT_MPX_CALENDAR_KIND_DEFAULT"
+            && diagnostic.LossKind != OfficeConversionLossKind.None && diagnostic.Location?.EndsWith("/IsBaseCalendar", StringComparison.Ordinal) == true);
         Assert.ThrowsAny<InvalidOperationException>(() => project.Save(new MemoryStream(), Options(false)));
         using var output = new MemoryStream(); project.Save(output, Options());
         using var reopened = ProjectDocument.Load(new MemoryStream(output.ToArray()));
@@ -513,8 +513,8 @@ public sealed class ProjectMpxTests {
             var exception = calendar.Exceptions.Add(); exception.FromDate = date; exception.ToDate = date; exception.IsWorking = false;
         }
         var report = project.AssessSave(Options(false));
-        Assert.Contains(report.NativeDiagnostics, diagnostic => diagnostic.Code == "PROJECT_MPX_EXCEPTION_MERGE"
-            && diagnostic.RepresentsLoss && diagnostic.Location.EndsWith("/Exception", StringComparison.Ordinal));
+        Assert.Contains(report.Diagnostics, diagnostic => diagnostic.Code == "PROJECT_MPX_EXCEPTION_MERGE"
+            && diagnostic.LossKind != OfficeConversionLossKind.None && diagnostic.Location?.EndsWith("/Exception", StringComparison.Ordinal) == true);
         Assert.ThrowsAny<InvalidOperationException>(() => project.Save(new MemoryStream(), Options(false)));
         using var output = new MemoryStream(); project.Save(output, Options());
         using var reopened = ProjectDocument.Load(new MemoryStream(output.ToArray()));
@@ -538,9 +538,9 @@ public sealed class ProjectMpxTests {
         var resource = project.Resources.AddWork("Engineer"); var assignment = project.Assignments.Add(task, resource);
         var baseline = (owner == "task" ? task.Baselines : owner == "resource" ? resource.Baselines : assignment.Baselines).Add();
         baseline.Number = 0;
-        var diagnostic = Assert.Single(project.AssessSave(Options(false)).NativeDiagnostics,
+        var diagnostic = Assert.Single(project.AssessSave(Options(false)).Diagnostics,
             item => item.Code == "PROJECT_MPX_BASELINE_EMPTY");
-        Assert.True(diagnostic.RepresentsLoss); Assert.Contains("/Baseline[0]", diagnostic.Location, StringComparison.Ordinal);
+        Assert.NotEqual(OfficeConversionLossKind.None, diagnostic.LossKind); Assert.Contains("/Baseline[0]", diagnostic.Location, StringComparison.Ordinal);
         Assert.ThrowsAny<InvalidOperationException>(() => project.Save(new MemoryStream(), Options(false)));
         using var output = new MemoryStream(); project.Save(output, Options());
         using var reopened = ProjectDocument.Load(new MemoryStream(output.ToArray()));
@@ -590,7 +590,7 @@ public sealed class ProjectMpxTests {
     public void FractionalProgressReportsNormalizationAndPreservesUnchangedBytes() {
         const string input = "MPX;Fixture;4.0;ANSI\r\n10;$;1;2;.;,\r\n61;90;1;44\r\n70;1;Task;55,5%\r\n";
         using var project = Read(input); Assert.Equal(56, project.Tasks[0].PercentComplete);
-        Assert.Contains(project.ReadDiagnostics, d => d.RepresentsLoss && d.Message.StartsWith("Fractional progress", StringComparison.Ordinal));
+        Assert.Contains(project.ReadDiagnostics, d => d.LossKind != OfficeConversionLossKind.None && d.Message.StartsWith("Fractional progress", StringComparison.Ordinal));
         using var output = new MemoryStream(); project.Save(output); Assert.Equal(Encoding.ASCII.GetBytes(input), output.ToArray());
         project.Tasks[0].Name = "Changed";
         Assert.ThrowsAny<InvalidOperationException>(() => project.Save(new MemoryStream(), Options(false)));
@@ -671,8 +671,8 @@ public sealed class ProjectMpxTests {
     public void MissingMpxResourceTypeRequiresExplicitLossAcceptance() {
         using var project = ProjectDocument.Create(); var resource = project.Resources.AddWork("Engineer"); resource.Type = null;
         var report = project.AssessSave(Options(false));
-        Assert.Contains(report.NativeDiagnostics, diagnostic => diagnostic.Code == "PROJECT_MPX_RESOURCE_DEFAULT"
-            && diagnostic.RepresentsLoss && diagnostic.Location.EndsWith("/Type", StringComparison.Ordinal));
+        Assert.Contains(report.Diagnostics, diagnostic => diagnostic.Code == "PROJECT_MPX_RESOURCE_DEFAULT"
+            && diagnostic.LossKind != OfficeConversionLossKind.None && diagnostic.Location?.EndsWith("/Type", StringComparison.Ordinal) == true);
         Assert.ThrowsAny<InvalidOperationException>(() => project.Save(new MemoryStream(), Options(false)));
         using var output = new MemoryStream(); project.Save(output, Options());
         using var reopened = ProjectDocument.Load(new MemoryStream(output.ToArray()));
@@ -709,8 +709,8 @@ public sealed class ProjectMpxTests {
         var resource = project.Resources.AddWork("Engineer"); resource.IsNull = false;
         var report = project.AssessSave(Options(false));
         Assert.Contains(report.Diagnostics, diagnostic => diagnostic.Code == "PROJECT_MPX_FIELD_LOSS" && diagnostic.Location == "/Settings/NewTasksAreManual");
-        Assert.Contains(report.Diagnostics, diagnostic => diagnostic.Code == "PROJECT_MPX_FIELD_LOSS" && diagnostic.Location.EndsWith("/IsNull", StringComparison.Ordinal) && diagnostic.Location.StartsWith("/Task", StringComparison.Ordinal));
-        Assert.Contains(report.Diagnostics, diagnostic => diagnostic.Code == "PROJECT_MPX_FIELD_LOSS" && diagnostic.Location.EndsWith("/IsNull", StringComparison.Ordinal) && diagnostic.Location.StartsWith("/Resource", StringComparison.Ordinal));
+        Assert.Contains(report.Diagnostics, diagnostic => diagnostic.Code == "PROJECT_MPX_FIELD_LOSS" && diagnostic.Location?.EndsWith("/IsNull", StringComparison.Ordinal) == true && diagnostic.Location.StartsWith("/Task", StringComparison.Ordinal));
+        Assert.Contains(report.Diagnostics, diagnostic => diagnostic.Code == "PROJECT_MPX_FIELD_LOSS" && diagnostic.Location?.EndsWith("/IsNull", StringComparison.Ordinal) == true && diagnostic.Location.StartsWith("/Resource", StringComparison.Ordinal));
         Assert.ThrowsAny<InvalidOperationException>(() => project.Save(new MemoryStream(), Options(false)));
         using var output = new MemoryStream(); project.Save(output, Options());
         using var reopened = ProjectDocument.Load(new MemoryStream(output.ToArray()));
@@ -721,8 +721,8 @@ public sealed class ProjectMpxTests {
     public void MissingProjectCalendarRequiresExplicitMpxLossAcceptance() {
         using var project = ProjectDocument.Create(); project.Tasks.Add("Task");
         var report = project.AssessSave(Options(false));
-        Assert.Contains(report.NativeDiagnostics, diagnostic => diagnostic.Code == "PROJECT_MPX_CALENDAR_DEFAULT"
-            && diagnostic.RepresentsLoss && diagnostic.Location == "/Settings/Calendar");
+        Assert.Contains(report.Diagnostics, diagnostic => diagnostic.Code == "PROJECT_MPX_CALENDAR_DEFAULT"
+            && diagnostic.LossKind != OfficeConversionLossKind.None && diagnostic.Location == "/Settings/Calendar");
         Assert.ThrowsAny<InvalidOperationException>(() => project.Save(new MemoryStream(), Options(false)));
         using var output = new MemoryStream(); project.Save(output, Options());
         using var reopened = ProjectDocument.Load(new MemoryStream(output.ToArray()));

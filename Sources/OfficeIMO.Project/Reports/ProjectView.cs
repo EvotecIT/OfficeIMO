@@ -89,7 +89,7 @@ public sealed class ProjectViewLink {
 public sealed partial class ProjectView {
     internal readonly ProjectViewOptions Layout;
     internal ProjectView(string title, long revision, ProjectViewOptions layout, ProjectViewColumn[] columns,
-        ProjectViewRow[] rows, ProjectViewBucket[] buckets, ProjectViewLink[] links, ProjectDiagnostic[] diagnostics) {
+        ProjectViewRow[] rows, ProjectViewBucket[] buckets, ProjectViewLink[] links, OfficeDiagnostic[] diagnostics) {
         Title = title; ModelRevision = revision; Layout = layout; Kind = layout.Kind;
         Columns = Array.AsReadOnly(columns); Rows = Array.AsReadOnly(rows);
         Buckets = Array.AsReadOnly(buckets); Links = Array.AsReadOnly(links);

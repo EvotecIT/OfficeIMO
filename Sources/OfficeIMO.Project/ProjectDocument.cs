@@ -32,7 +32,7 @@ public sealed partial class ProjectDocument : IDisposable {
     internal readonly HashSet<(int First, int Second)> DependencyPairs = new HashSet<(int, int)>();
     internal static (int First, int Second) PairKey(int first, int second) => (first, second);
     private int _taskUid = 1, _resourceUid = 1, _calendarUid = 1, _assignmentUid = 1;
-    private readonly List<ProjectDiagnostic> _readDiagnostics = new List<ProjectDiagnostic>();
+    private readonly List<OfficeDiagnostic> _readDiagnostics = new List<OfficeDiagnostic>();
     internal int ReadDiagnosticLimit = int.MaxValue;
 
     private ProjectDocument() {
@@ -90,7 +90,7 @@ public sealed partial class ProjectDocument : IDisposable {
     /// <summary>Current mutation revision; no calculation is implied.</summary>
     public long Revision { get; private set; }
     /// <summary>True when edits have not been saved to an associated destination.</summary>
-    public bool IsModified => Revision != _savedRevision || _batchChanged;
+    public bool IsModified => Revision != _savedRevision || _batchChanged || HasPendingReferences;
     /// <summary>True when schedule-affecting changes have been made without an explicit calculation.</summary>
     public bool IsScheduleStale { get; private set; }
     /// <summary>True after edits that can affect stored work/cost totals. Applying task dates does not recalculate those totals.</summary>
@@ -100,7 +100,7 @@ public sealed partial class ProjectDocument : IDisposable {
     /// <summary>Source XML namespace, or the native Project XML namespace for a new document.</summary>
     public string XmlNamespace => Source?.NamespaceName ?? ProjectXmlCodec.NamespaceName;
     /// <summary>Findings collected during input parsing, without exposing mutable XML.</summary>
-    public IReadOnlyList<ProjectDiagnostic> ReadDiagnostics => _readDiagnostics.AsReadOnly();
+    public IReadOnlyList<OfficeDiagnostic> ReadDiagnostics => _readDiagnostics.AsReadOnly();
     internal bool StructureChanged { get; private set; }
 
     internal void EnsureNotDisposed() { if (_disposed) throw new ObjectDisposedException(nameof(ProjectDocument)); }
@@ -118,10 +118,10 @@ public sealed partial class ProjectDocument : IDisposable {
         if (_batchDepth > 0) _batchChanged = true; else Revision++;
         IsScheduleStale |= schedule; AreWorkCostTotalsStale |= schedule; StructureChanged |= structure;
     }
-    internal void AddReadDiagnostic(ProjectDiagnostic diagnostic) {
+    internal void AddReadDiagnostic(OfficeDiagnostic diagnostic) {
         if (_readDiagnostics.Count < ReadDiagnosticLimit) _readDiagnostics.Add(diagnostic);
-        else if (_readDiagnostics.Count == ReadDiagnosticLimit) _readDiagnostics.Add(new ProjectDiagnostic("PROJECT_DIAGNOSTICS_TRUNCATED",
-            ProjectDiagnosticSeverity.Warning, "Additional source diagnostics exceeded MaxDiagnostics.", "/Project"));
+        else if (_readDiagnostics.Count == ReadDiagnosticLimit) _readDiagnostics.Add(ProjectDiagnostics.Create("PROJECT_DIAGNOSTICS_TRUNCATED",
+            OfficeDiagnosticSeverity.Warning, "Additional source diagnostics exceeded MaxDiagnostics.", "/Project"));
     }
     internal static IEnumerable<ProjectTask> Traverse(IEnumerable<ProjectTask> roots) {
         var stack = new Stack<IEnumerator<ProjectTask>>();

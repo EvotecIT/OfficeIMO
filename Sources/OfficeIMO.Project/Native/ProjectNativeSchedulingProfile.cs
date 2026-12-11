@@ -16,7 +16,7 @@ internal static partial class ProjectNativeSchedulingProfile {
     private const uint ActualWorkCurve = 0x0f400032;
     private const uint AssignmentLevelingDelay = 0x0f400091;
 
-    internal static ProjectDiagnostic? CheckProperties(Dictionary<uint, ProjectNativeValue> properties) {
+    internal static OfficeDiagnostic? CheckProperties(Dictionary<uint, ProjectNativeValue> properties) {
         if (IsNonDefault(Get(CriticalSlackLimit), 4) || IsNonDefault(Get(MultipleCriticalPaths), 2))
             return Issue("PROJECT_NATIVE_CRITICAL_PATH_PROFILE", "Native critical-path settings fall outside the default profile.", "/Project/Settings");
         if (IsNonDefault(Get(SubprojectCount), 4) || IsNonDefault(Get(SubprojectTaskCount), 4)
@@ -27,7 +27,7 @@ internal static partial class ProjectNativeSchedulingProfile {
         ProjectNativeValue? Get(uint key) => properties.TryGetValue(key, out var value) ? value : null;
     }
 
-    internal static ProjectDiagnostic? CheckTask(ProjectNativeRecord task) {
+    internal static OfficeDiagnostic? CheckTask(ProjectNativeRecord task) {
         try {
             if (IsNonDefault(task.Value(TaskLevelingDelay), 4))
                 return Issue("PROJECT_NATIVE_LEVELING_PROFILE", "The task has a non-default native leveling delay.", TaskLocation(task) + "/LevelingDelay");
@@ -41,7 +41,7 @@ internal static partial class ProjectNativeSchedulingProfile {
         }
     }
 
-    internal static ProjectDiagnostic? CheckAssignment(ProjectNativeRecord assignment) {
+    internal static OfficeDiagnostic? CheckAssignment(ProjectNativeRecord assignment) {
         try {
             if (IsNonDefault(assignment.Value(AssignmentDelay), 4) || IsNonDefault(assignment.Value(AssignmentLevelingDelay), 4))
                 return Issue("PROJECT_NATIVE_ASSIGNMENT_DELAY_PROFILE", "The assignment has a non-default native delay or leveling delay.", AssignmentLocation(assignment) + "/Delay");
@@ -76,6 +76,6 @@ internal static partial class ProjectNativeSchedulingProfile {
         return expectedWidth == 2 ? field.UInt16() != 0 : field.UInt32() != 0;
     }
 
-    private static ProjectDiagnostic Issue(string code, string message, string location) =>
-        new ProjectDiagnostic(code, ProjectDiagnosticSeverity.Error, message + " Export MSPDI XML or explicitly select native projection.", location);
+    private static OfficeDiagnostic Issue(string code, string message, string location) =>
+        ProjectDiagnostics.Create(code, OfficeDiagnosticSeverity.Error, message + " Export MSPDI XML or explicitly select native projection.", location);
 }

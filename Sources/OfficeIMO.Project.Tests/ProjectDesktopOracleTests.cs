@@ -6,9 +6,9 @@ public sealed class ProjectDesktopOracleTests {
         string path = Path.Combine(AppContext.BaseDirectory, "Fixtures", "DesktopOracle", "Workshop.mpp");
         using var native = ProjectDocument.Load(path);
         AssertWorkshop(native);
-        Assert.Contains(native.AssessSave(new ProjectSaveOptions { Format = ProjectFileFormat.Xml }).NativeDiagnostics,
+        Assert.Contains(native.AssessSave(new ProjectSaveOptions { Format = ProjectFileFormat.Xml }).Diagnostics,
             diagnostic => diagnostic.Code == "PROJECT_NATIVE_RTF_NOTES_FORMATTING"
-                && diagnostic.Location == "/Task[UID=2]/Notes" && diagnostic.RepresentsLoss);
+                && diagnostic.Location == "/Task[UID=2]/Notes" && diagnostic.LossKind != OfficeConversionLossKind.None);
 
         using var converted = ProjectDocument.Parse(native.ToXml(new ProjectSaveOptions { AllowLoss = true }));
         AssertWorkshop(converted);

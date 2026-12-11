@@ -110,8 +110,8 @@ public sealed partial class ProjectDocument {
             .Select(d => new ProjectViewLink(d.Predecessor!.Uid, d.Successor.Uid, d.Type ?? ProjectDependencyType.FinishToStart,
                 d.Lag, d.LagPercent, d.LagPercentIsElapsed, d.LagPercentIsEstimated)).ToArray();
         CheckViewSchedule(schedule); cancellationToken.ThrowIfCancellationRequested();
-        var diagnostics = NativeSource == null ? Array.Empty<ProjectDiagnostic>() : new[] {
-            new ProjectDiagnostic("PROJECT_VIEW_NATIVE_PRESENTATION", ProjectDiagnosticSeverity.Warning,
+        var diagnostics = NativeSource == null ? Array.Empty<OfficeDiagnostic>() : new[] {
+            ProjectDiagnostics.Create("PROJECT_VIEW_NATIVE_PRESENTATION", OfficeDiagnosticSeverity.Warning,
                 "Native saved view tables, filters, formatting and graphical indicator tables are not interpreted. This report uses the explicit portable layout options.", "/Project/Views", true)
         };
         return new ProjectView(Title ?? Name ?? "Project report", Revision, layout, columns, rows.ToArray(), buckets, links, diagnostics);

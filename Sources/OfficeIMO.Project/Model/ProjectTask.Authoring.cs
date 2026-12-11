@@ -13,11 +13,11 @@ public sealed partial class ProjectTask {
         IsMilestone = value;
         if (value == true) Duration = ProjectDuration.WorkingMinutes(0);
     }
-    /// <summary>Queues a dependency on a forward task alias; ProjectDocument.End validates and applies the batch.</summary>
+    /// <summary>Queues a dependency on a forward task alias; ProjectDocument.ResolveReferences validates and applies the batch.</summary>
     public ProjectTask After(string alias, ProjectDependencyType type = ProjectDependencyType.FinishToStart, ProjectDuration? lag = null) {
         EnsureAttached(); Document.QueueDependency(this, alias, type, lag); return this;
     }
-    /// <summary>Queues a resource assignment; ProjectDocument.End validates and applies the batch.</summary>
+    /// <summary>Queues a resource assignment; ProjectDocument.ResolveReferences validates and applies the batch.</summary>
     public ProjectTask Assign(string alias, ProjectUnits? units = null) { EnsureAttached(); Document.QueueAssignment(this, alias, units); return this; }
     /// <summary>Sets a custom field's text by its Microsoft Project field ID.</summary>
     public ProjectTask SetText(string fieldId, string value) {

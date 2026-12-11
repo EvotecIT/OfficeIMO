@@ -69,7 +69,7 @@ internal static partial class ProjectNativeCodec {
         return new ProjectNativeTable(file, "TBknd" + name, first, properties.TryGetValue(0x00020000 | id, out var second) ? second : (ProjectNativeValue?)null,
             checked(options.MaxEntities + 16), token, profile, budget);
     }
-    private static void Warn(ProjectDocument document, string code, string message, string location) => document.AddReadDiagnostic(new ProjectDiagnostic(code, ProjectDiagnosticSeverity.Warning, message, location));
+    private static void Warn(ProjectDocument document, string code, string message, string location) => document.AddReadDiagnostic(ProjectDiagnostics.Create(code, OfficeDiagnosticSeverity.Warning, message, location));
     private static void CheckEntityBudget(ProjectDocument document, ProjectLoadOptions options) {
         if ((long)document.TaskIndex.Count + document.ResourceIndex.Count + document.CalendarIndex.Count + document.AssignmentIndex.Count >= options.MaxEntities)
             throw new InvalidDataException("Native combined entity budget exceeded.");

@@ -15,7 +15,7 @@ public sealed class ProjectNativeBoundaryClosureTests {
         week.FromDate = new DateTime(2026, 10, 12); week.ToDate = new DateTime(2026, 10, 16, 23, 59, 0);
 
         ProjectReport report = document.AssessSave(new ProjectSaveOptions { Format = format });
-        ProjectDiagnostic[] omissions = report.NativeDiagnostics.Where(item =>
+        OfficeDiagnostic[] omissions = report.Diagnostics.Where(item =>
             item.Code == "PROJECT_NATIVE_WORK_WEEK_FLATTENED").ToArray();
         Assert.NotEmpty(omissions);
         Assert.Contains(omissions, item => item.Location == "/Calendar[UID=" + document.Calendar.Uid + "]");
@@ -157,8 +157,8 @@ public sealed class ProjectNativeBoundaryClosureTests {
         using var document = ProjectDocument.Load(new MemoryStream(output.ToArray()));
         Assert.True(document.Tasks.Remove(document.Tasks.GetByUid(0)));
         var report = document.AssessSave(Native(format));
-        Assert.Contains(report.NativeDiagnostics, diagnostic => diagnostic.Code == "PROJECT_NATIVE_PROJECT_SUMMARY_REQUIRED"
-            && diagnostic.Severity == ProjectDiagnosticSeverity.Error);
+        Assert.Contains(report.Diagnostics, diagnostic => diagnostic.Code == "PROJECT_NATIVE_PROJECT_SUMMARY_REQUIRED"
+            && diagnostic.Severity == OfficeDiagnosticSeverity.Error);
         Assert.Throws<InvalidDataException>(() => document.Save(new MemoryStream(), Native(format)));
     }
 
@@ -172,8 +172,8 @@ public sealed class ProjectNativeBoundaryClosureTests {
         using var document = ProjectDocument.Load(new MemoryStream(output.ToArray()));
         Assert.True(document.Resources.Remove(document.Resources.GetByUid(0)));
         var report = document.AssessSave(Native(format));
-        Assert.Contains(report.NativeDiagnostics, diagnostic => diagnostic.Code == "PROJECT_NATIVE_RESERVED_RESOURCE_REQUIRED"
-            && diagnostic.Severity == ProjectDiagnosticSeverity.Error);
+        Assert.Contains(report.Diagnostics, diagnostic => diagnostic.Code == "PROJECT_NATIVE_RESERVED_RESOURCE_REQUIRED"
+            && diagnostic.Severity == OfficeDiagnosticSeverity.Error);
         Assert.Throws<InvalidDataException>(() => document.Save(new MemoryStream(), Native(format)));
     }
 
@@ -188,8 +188,8 @@ public sealed class ProjectNativeBoundaryClosureTests {
         var inferredBase = document.Calendars.AddStandardWorkingWeek("Alternate"); inferredBase.IsBaseCalendar = null;
         Assert.NotNull(derived.BaseCalendar); derived.IsBaseCalendar = null;
         var report = document.AssessSave(new ProjectSaveOptions { Format = format });
-        Assert.Equal(2, report.NativeDiagnostics.Count(diagnostic => diagnostic.Code == "PROJECT_NATIVE_CALENDAR_KIND_DEFAULT"
-            && diagnostic.RepresentsLoss && diagnostic.Location.EndsWith("/IsBaseCalendar", StringComparison.Ordinal)));
+        Assert.Equal(2, report.Diagnostics.Count(diagnostic => diagnostic.Code == "PROJECT_NATIVE_CALENDAR_KIND_DEFAULT"
+            && diagnostic.LossKind != OfficeConversionLossKind.None && diagnostic.Location?.EndsWith("/IsBaseCalendar", StringComparison.Ordinal) == true));
         Assert.ThrowsAny<InvalidOperationException>(() => document.Save(new MemoryStream(), new ProjectSaveOptions { Format = format }));
         using var output = new MemoryStream(); document.Save(output, Native(format));
         using var reopened = ProjectDocument.Load(new MemoryStream(output.ToArray()));
@@ -207,8 +207,8 @@ public sealed class ProjectNativeBoundaryClosureTests {
         using var document = ProjectNativeAuthoringTests.Create(); var exception = document.Calendar!.Exceptions[0];
         exception.Name = null; exception.ToDate = exception.FromDate!.Value.AddDays(1).AddHours(23).AddMinutes(59);
         var report = document.AssessSave(new ProjectSaveOptions { Format = format });
-        Assert.Contains(report.NativeDiagnostics, diagnostic => diagnostic.Code == "PROJECT_NATIVE_CALENDAR_EXCEPTION_SPLIT"
-            && diagnostic.RepresentsLoss && diagnostic.Location.EndsWith("/Exception[0]", StringComparison.Ordinal));
+        Assert.Contains(report.Diagnostics, diagnostic => diagnostic.Code == "PROJECT_NATIVE_CALENDAR_EXCEPTION_SPLIT"
+            && diagnostic.LossKind != OfficeConversionLossKind.None && diagnostic.Location?.EndsWith("/Exception[0]", StringComparison.Ordinal) == true);
         Assert.ThrowsAny<InvalidOperationException>(() => document.Save(new MemoryStream(), new ProjectSaveOptions { Format = format }));
         using var output = new MemoryStream(); document.Save(output, Native(format));
         using var reopened = ProjectDocument.Load(new MemoryStream(output.ToArray()));
@@ -226,7 +226,7 @@ public sealed class ProjectNativeBoundaryClosureTests {
         var resourceBaseline = document.Resources.GetByUid(1).Baselines.Add(); resourceBaseline.Number = 0;
         var assignmentBaseline = document.Assignments.Single().Baselines.Add(); assignmentBaseline.Number = 0;
         var report = document.AssessSave(new ProjectSaveOptions { Format = format });
-        Assert.Equal(3, report.NativeDiagnostics.Count(diagnostic => diagnostic.Code == "PROJECT_NATIVE_BASELINE_EMPTY" && diagnostic.RepresentsLoss));
+        Assert.Equal(3, report.Diagnostics.Count(diagnostic => diagnostic.Code == "PROJECT_NATIVE_BASELINE_EMPTY" && diagnostic.LossKind != OfficeConversionLossKind.None));
         Assert.ThrowsAny<InvalidOperationException>(() => document.Save(new MemoryStream(), new ProjectSaveOptions { Format = format }));
         using var output = new MemoryStream(); document.Save(output, Native(format));
         using var reopened = ProjectDocument.Load(new MemoryStream(output.ToArray()));
@@ -244,8 +244,8 @@ public sealed class ProjectNativeBoundaryClosureTests {
         var resource = document.Resources.AddWork("Untyped resource"); resource.Type = null;
         var options = Native(format);
         var report = document.AssessSave(options);
-        Assert.Contains(report.NativeDiagnostics, diagnostic => diagnostic.Code == "PROJECT_NATIVE_RESOURCE_TYPE"
-            && diagnostic.Severity == ProjectDiagnosticSeverity.Error);
+        Assert.Contains(report.Diagnostics, diagnostic => diagnostic.Code == "PROJECT_NATIVE_RESOURCE_TYPE"
+            && diagnostic.Severity == OfficeDiagnosticSeverity.Error);
         using var output = new MemoryStream(); Assert.Throws<InvalidDataException>(() => document.Save(output, options));
         Assert.Empty(output.ToArray()); Assert.Null(resource.Type);
     }
@@ -268,10 +268,10 @@ public sealed class ProjectNativeBoundaryClosureTests {
         Assert.NotNull(task.Duration); Assert.NotNull(assignment.Work); Assert.Null(assignment.RemainingWork);
 
         var report = document.AssessSave(Native(format));
-        Assert.Contains(report.NativeDiagnostics, diagnostic => diagnostic.Code == "PROJECT_NATIVE_TASK_DEFAULT"
-            && diagnostic.RepresentsLoss && diagnostic.Location.EndsWith("/IsManual", StringComparison.Ordinal));
-        Assert.Contains(report.NativeDiagnostics, diagnostic => diagnostic.Code == "PROJECT_NATIVE_TASK_DEFAULT"
-            && diagnostic.RepresentsLoss && diagnostic.Location.EndsWith("/IsActive", StringComparison.Ordinal)
+        Assert.Contains(report.Diagnostics, diagnostic => diagnostic.Code == "PROJECT_NATIVE_TASK_DEFAULT"
+            && diagnostic.LossKind != OfficeConversionLossKind.None && diagnostic.Location?.EndsWith("/IsManual", StringComparison.Ordinal) == true);
+        Assert.Contains(report.Diagnostics, diagnostic => diagnostic.Code == "PROJECT_NATIVE_TASK_DEFAULT"
+            && diagnostic.LossKind != OfficeConversionLossKind.None && diagnostic.Location?.EndsWith("/IsActive", StringComparison.Ordinal) == true
             && diagnostic.Message.EndsWith("to active.", StringComparison.Ordinal));
         using var output = new MemoryStream(); document.Save(output, Native(format));
         using var reopened = ProjectDocument.Load(new MemoryStream(output.ToArray()));
@@ -297,10 +297,10 @@ public sealed class ProjectNativeBoundaryClosureTests {
         var task = document.Tasks.GetByUid(2); task.IsManual = null; task.IsActive = null;
         var strict = new ProjectSaveOptions { Format = format };
         var report = document.AssessSave(strict);
-        Assert.Contains(report.NativeDiagnostics, diagnostic => diagnostic.Code == "PROJECT_NATIVE_TASK_DEFAULT"
-            && diagnostic.RepresentsLoss && diagnostic.Location.EndsWith("/IsManual", StringComparison.Ordinal));
-        Assert.Contains(report.NativeDiagnostics, diagnostic => diagnostic.Code == "PROJECT_NATIVE_TASK_DEFAULT"
-            && diagnostic.RepresentsLoss && diagnostic.Location.EndsWith("/IsActive", StringComparison.Ordinal)
+        Assert.Contains(report.Diagnostics, diagnostic => diagnostic.Code == "PROJECT_NATIVE_TASK_DEFAULT"
+            && diagnostic.LossKind != OfficeConversionLossKind.None && diagnostic.Location?.EndsWith("/IsManual", StringComparison.Ordinal) == true);
+        Assert.Contains(report.Diagnostics, diagnostic => diagnostic.Code == "PROJECT_NATIVE_TASK_DEFAULT"
+            && diagnostic.LossKind != OfficeConversionLossKind.None && diagnostic.Location?.EndsWith("/IsActive", StringComparison.Ordinal) == true
             && diagnostic.Message.EndsWith(format == ProjectFileFormat.Mpp14 || format == ProjectFileFormat.Mpt14
                 ? "to inactive." : "to active.", StringComparison.Ordinal));
         Assert.ThrowsAny<InvalidOperationException>(() => document.Save(new MemoryStream(), strict));
@@ -328,10 +328,10 @@ public sealed class ProjectNativeBoundaryClosureTests {
         exception.ToDate = exception.FromDate.Value.AddHours(4);
 
         var report = document.AssessSave(Native(format));
-        Assert.Contains(report.NativeDiagnostics, diagnostic => diagnostic.Code == "PROJECT_NATIVE_CALENDAR_DATE_NORMALIZATION"
-            && diagnostic.RepresentsLoss && diagnostic.Location.EndsWith("/FromDate", StringComparison.Ordinal));
-        Assert.Contains(report.NativeDiagnostics, diagnostic => diagnostic.Code == "PROJECT_NATIVE_CALENDAR_DATE_NORMALIZATION"
-            && diagnostic.RepresentsLoss && diagnostic.Location.EndsWith("/ToDate", StringComparison.Ordinal));
+        Assert.Contains(report.Diagnostics, diagnostic => diagnostic.Code == "PROJECT_NATIVE_CALENDAR_DATE_NORMALIZATION"
+            && diagnostic.LossKind != OfficeConversionLossKind.None && diagnostic.Location?.EndsWith("/FromDate", StringComparison.Ordinal) == true);
+        Assert.Contains(report.Diagnostics, diagnostic => diagnostic.Code == "PROJECT_NATIVE_CALENDAR_DATE_NORMALIZATION"
+            && diagnostic.LossKind != OfficeConversionLossKind.None && diagnostic.Location?.EndsWith("/ToDate", StringComparison.Ordinal) == true);
 
         using var output = new MemoryStream(); document.Save(output, Native(format));
         using var reopened = ProjectDocument.Load(new MemoryStream(output.ToArray()));
@@ -364,7 +364,7 @@ public sealed class ProjectNativeBoundaryClosureTests {
             bool normalizes = field.EndsWith("IsNull", StringComparison.Ordinal) || !legacy8;
             string location = field == "TaskIsNull" || field == "ResourceIsNull" ? "/IsNull" : "/" + field;
             var report = document.AssessSave(new ProjectSaveOptions { Format = format });
-            Assert.Equal(normalizes, report.NativeDiagnostics.Any(d => d.RepresentsLoss && d.Location.EndsWith(location, StringComparison.Ordinal)));
+            Assert.Equal(normalizes, report.Diagnostics.Any(d => d.LossKind != OfficeConversionLossKind.None && d.Location?.EndsWith(location, StringComparison.Ordinal) == true));
 
             using var output = new MemoryStream(); document.Save(output, Native(format));
             using var reopened = ProjectDocument.Load(new MemoryStream(output.ToArray()));
@@ -389,8 +389,8 @@ public sealed class ProjectNativeBoundaryClosureTests {
         var calendar = document.Resources.First(item => item.Uid > 0).Calendar!;
         calendar.BaseCalendar = null; calendar.IsBaseCalendar = null;
         var report = document.AssessSave(Native(format));
-        Assert.Contains(report.NativeDiagnostics, diagnostic => diagnostic.Code == "PROJECT_NATIVE_RESOURCE_CALENDAR"
-            && diagnostic.Severity == ProjectDiagnosticSeverity.Error);
+        Assert.Contains(report.Diagnostics, diagnostic => diagnostic.Code == "PROJECT_NATIVE_RESOURCE_CALENDAR"
+            && diagnostic.Severity == OfficeDiagnosticSeverity.Error);
         Assert.Throws<InvalidDataException>(() => document.Save(new MemoryStream(), Native(format)));
     }
 
@@ -402,8 +402,8 @@ public sealed class ProjectNativeBoundaryClosureTests {
     public void CrossProjectDependenciesAreRejectedBeforeNativeSerialization(ProjectFileFormat format) {
         using var document = ProjectDocument.Load(ProjectResourceCapacityTests.Fixture("external-consumer"));
         var report = document.AssessSave(Native(format));
-        Assert.Contains(report.NativeDiagnostics, diagnostic => diagnostic.Code == "PROJECT_NATIVE_CROSS_PROJECT_DEPENDENCY"
-            && diagnostic.Severity == ProjectDiagnosticSeverity.Error);
+        Assert.Contains(report.Diagnostics, diagnostic => diagnostic.Code == "PROJECT_NATIVE_CROSS_PROJECT_DEPENDENCY"
+            && diagnostic.Severity == OfficeDiagnosticSeverity.Error);
         Assert.Throws<InvalidDataException>(() => document.Save(new MemoryStream(), Native(format)));
     }
 
@@ -417,8 +417,8 @@ public sealed class ProjectNativeBoundaryClosureTests {
         var predecessor = document.Tasks.GetByUid(2); var successor = document.Tasks.Add("Successor");
         var dependency = document.Dependencies.Add(predecessor, successor); dependency.Type = null; dependency.Lag = null;
         var report = document.AssessSave(new ProjectSaveOptions { Format = format });
-        Assert.Equal(2, report.NativeDiagnostics.Count(diagnostic => diagnostic.Code == "PROJECT_NATIVE_DEPENDENCY_DEFAULT"
-            && diagnostic.RepresentsLoss));
+        Assert.Equal(2, report.Diagnostics.Count(diagnostic => diagnostic.Code == "PROJECT_NATIVE_DEPENDENCY_DEFAULT"
+            && diagnostic.LossKind != OfficeConversionLossKind.None));
         using var output = new MemoryStream(); document.Save(output, Native(format));
         using var reopened = ProjectDocument.Load(new MemoryStream(output.ToArray()));
         var normalized = Assert.Single(reopened.Dependencies);
@@ -435,8 +435,8 @@ public sealed class ProjectNativeBoundaryClosureTests {
         using var document = ProjectNativeAuthoringTests.Create(); var task = document.Tasks.GetByUid(2);
         var value = task.CustomFields.Add(); value.FieldId = "188743783"; value.Value = "PT1H0M0S";
         var report = document.AssessSave(new ProjectSaveOptions { Format = format });
-        var diagnostic = Assert.Single(report.NativeDiagnostics, item => item.Code == "PROJECT_NATIVE_CUSTOM_DURATION_DEFAULT");
-        Assert.True(diagnostic.RepresentsLoss); Assert.EndsWith("/DurationFormat", diagnostic.Location);
+        var diagnostic = Assert.Single(report.Diagnostics, item => item.Code == "PROJECT_NATIVE_CUSTOM_DURATION_DEFAULT");
+        Assert.NotEqual(OfficeConversionLossKind.None, diagnostic.LossKind); Assert.EndsWith("/DurationFormat", diagnostic.Location);
         using var output = new MemoryStream(); document.Save(output, Native(format));
         using var reopened = ProjectDocument.Load(new MemoryStream(output.ToArray()));
         Assert.Equal(7, reopened.Tasks.GetByUid(2).CustomFields.Single(item => item.FieldId == value.FieldId).DurationFormat);
@@ -504,8 +504,8 @@ public sealed class ProjectNativeBoundaryClosureTests {
     [InlineData(ProjectFileFormat.Mpt9)]
     public void ExplicitlyEmptyLegacyExceptionLabelsReportTheirLoss(ProjectFileFormat format) {
         using var document = ProjectNativeAuthoringTests.Create(); document.Calendar!.Exceptions[0].Name = string.Empty;
-        Assert.Contains(document.AssessSave(new ProjectSaveOptions { Format = format }).NativeDiagnostics,
-            item => item.Code == "PROJECT_NATIVE_EXCEPTION_LABEL_LOSS" && item.RepresentsLoss);
+        Assert.Contains(document.AssessSave(new ProjectSaveOptions { Format = format }).Diagnostics,
+            item => item.Code == "PROJECT_NATIVE_EXCEPTION_LABEL_LOSS" && item.LossKind != OfficeConversionLossKind.None);
     }
 
     [Theory]
@@ -533,9 +533,9 @@ public sealed class ProjectNativeBoundaryClosureTests {
         if (!withValue) {
             var fields = document.Tasks.GetByUid(2).CustomFields; fields.Remove(fields.Single());
         }
-        var diagnostic = Assert.Single(document.AssessSave(new ProjectSaveOptions { Format = ProjectFileFormat.Mpp14 }).NativeDiagnostics,
+        var diagnostic = Assert.Single(document.AssessSave(new ProjectSaveOptions { Format = ProjectFileFormat.Mpp14 }).Diagnostics,
             item => item.Code == "PROJECT_NATIVE_DEFINITION_NAME_DEFAULT");
-        Assert.True(diagnostic.RepresentsLoss);
+        Assert.NotEqual(OfficeConversionLossKind.None, diagnostic.LossKind);
         using var output = new MemoryStream(); document.Save(output, Native(ProjectFileFormat.Mpp14));
         using var reopened = ProjectDocument.Load(new MemoryStream(output.ToArray()));
         Assert.Equal(withValue ? "Text1" : null, reopened.CustomFields.Single().FieldName);
@@ -576,9 +576,9 @@ public sealed class ProjectNativeBoundaryClosureTests {
         fields = resource ? document.Resources.GetByUid(1).CustomFields : document.Tasks.GetByUid(2).CustomFields;
         if (addFirst) { var value = fields.Add(); value.FieldId = fieldId; value.Value = "After"; }
         else fields.Remove(fields.Single(item => item.FieldId == fieldId));
-        var diagnostic = Assert.Single(document.AssessSave(new ProjectSaveOptions { Format = format }).NativeDiagnostics,
-            item => item.Code == "PROJECT_NATIVE_DEFINITION_NAME_DEFAULT" && item.Location.EndsWith("/FieldName", StringComparison.Ordinal));
-        Assert.True(diagnostic.RepresentsLoss);
+        var diagnostic = Assert.Single(document.AssessSave(new ProjectSaveOptions { Format = format }).Diagnostics,
+            item => item.Code == "PROJECT_NATIVE_DEFINITION_NAME_DEFAULT" && item.Location?.EndsWith("/FieldName", StringComparison.Ordinal) == true);
+        Assert.NotEqual(OfficeConversionLossKind.None, diagnostic.LossKind);
         using var changed = new MemoryStream(); document.Save(changed, Native(format));
         using var reopened = ProjectDocument.Load(new MemoryStream(changed.ToArray()));
         Assert.Equal(addFirst ? "Text1" : null, reopened.CustomFields.Single(item => item.FieldId == fieldId).FieldName);
@@ -590,8 +590,8 @@ public sealed class ProjectNativeBoundaryClosureTests {
     public void Project98ReportsDefinitionLossEvenWhenAliasIsAbsent(ProjectFileFormat format) {
         using var document = ProjectNativeAuthoringTests.Create();
         document.CustomFields.Single().Alias = null;
-        Assert.Contains(document.AssessSave(new ProjectSaveOptions { Format = format }).NativeDiagnostics,
-            item => item.Code == "PROJECT_NATIVE_DEFINITION_LOSS" && item.RepresentsLoss);
+        Assert.Contains(document.AssessSave(new ProjectSaveOptions { Format = format }).Diagnostics,
+            item => item.Code == "PROJECT_NATIVE_DEFINITION_LOSS" && item.LossKind != OfficeConversionLossKind.None);
     }
 
     [Fact]

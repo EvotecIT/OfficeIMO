@@ -49,7 +49,7 @@ public sealed class ProjectEntityIndicator {
 
 /// <summary>Immutable indicator evaluation. Errors mark an incomplete result and must be checked before rendering.</summary>
 public sealed class ProjectIndicatorResult {
-    internal ProjectIndicatorResult(long revision, ProjectCustomFieldEntityKind kind, IEnumerable<ProjectEntityIndicator> values, IEnumerable<ProjectDiagnostic> diagnostics) {
+    internal ProjectIndicatorResult(long revision, ProjectCustomFieldEntityKind kind, IEnumerable<ProjectEntityIndicator> values, IEnumerable<OfficeDiagnostic> diagnostics) {
         ModelRevision = revision; EntityKind = kind; Values = new ReadOnlyCollection<ProjectEntityIndicator>(values.ToArray()); Report = new ProjectReport(revision, diagnostics);
     }
     /// <summary>Source document revision.</summary>

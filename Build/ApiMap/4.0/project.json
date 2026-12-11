@@ -1,0 +1,28 @@
+{
+  "$schema": "../upgrade.schema.json",
+  "version": "4.0",
+  "id": "project",
+  "title": "Microsoft Project",
+  "packages": ["OfficeIMO.Project"],
+  "entries": [
+    {
+      "id": "project-forward-references",
+      "title": "Forward references",
+      "action": "change",
+      "old": ["ProjectDocument.End"],
+      "replacement": "Replace `project.End()` with `project.ResolveReferences()` after queuing dependencies or assignments by alias. Saving with unresolved references now fails. Use `project.DiscardPendingReferences()` to cancel pending links and assignments without undoing other changes."
+    },
+    {
+      "id": "project-diagnostics",
+      "title": "Project diagnostics",
+      "action": "change",
+      "old": ["ProjectReport.NativeDiagnostics", "ProjectDiagnostic", "ProjectDiagnosticSeverity"],
+      "replacement": "Use `ProjectReport.Diagnostics` for validation, scheduling and save findings. Read diagnostics also use `OfficeDiagnostic` and `OfficeDiagnosticSeverity` from the `OfficeIMO` namespace. Replace `finding.RepresentsLoss` with `finding.LossKind != OfficeConversionLossKind.None`. Use `report.HasLoss` to check the whole report.",
+      "example": {
+        "language": "csharp",
+        "before": "var errors = project.Validate().NativeDiagnostics.Where(d => d.Severity == ProjectDiagnosticSeverity.Error);",
+        "after": "var errors = project.Validate().Diagnostics.Where(d => d.Severity == OfficeDiagnosticSeverity.Error);"
+      }
+    }
+  ]
+}

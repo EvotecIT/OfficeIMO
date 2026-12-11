@@ -1,3 +1,4 @@
+using OfficeIMO;
 using System.Globalization;
 using System.Text.Json;
 using System.Xml;
@@ -145,7 +146,7 @@ internal static class ScheduleCorpus {
             var document = nativeDocument ?? expectedDocument;
             long revision = document.Revision;
             var result = document.CalculateSchedule();
-            foreach (var diagnostic in result.Report.NativeDiagnostics.Where(d => d.Severity == ProjectDiagnosticSeverity.Error))
+            foreach (var diagnostic in result.Report.Diagnostics.Where(d => d.Severity == OfficeDiagnosticSeverity.Error))
                 differences.Add(new { fixture, format, code = diagnostic.Code, location = diagnostic.Location, message = diagnostic.Message });
 
             var seen = new HashSet<int>();

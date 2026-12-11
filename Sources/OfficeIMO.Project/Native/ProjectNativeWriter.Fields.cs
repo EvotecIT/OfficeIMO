@@ -36,7 +36,7 @@ internal sealed partial class ProjectNativeWriter {
         if (_profile == ProjectNativeProfile.Mpp8 && (Changed(path + "/Finish") || Changed(path + "/EarlyFinish")) &&
             _current.TryGetValue(path + "/Finish", out var finalDate) && finalDate is DateTime &&
             _current.TryGetValue(path + "/EarlyFinish", out var earlyDate) && earlyDate is DateTime && !Equals(finalDate, earlyDate))
-            AddDiagnostic(new ProjectDiagnostic("PROJECT_NATIVE_LEGACY_FINISH_CACHE", ProjectDiagnosticSeverity.Error,
+            AddDiagnostic(ProjectDiagnostics.Create("PROJECT_NATIVE_LEGACY_FINISH_CACHE", OfficeDiagnosticSeverity.Error,
                 "The qualified Project 98 date profile requires Finish and EarlyFinish to agree. Independent readers use the early-finish cache for the displayed finish.", path + "/Finish"));
         Field(editor, uid, path, "LateStart", 0x0b400000u | 0x27, Kind.Date, 1);
         Field(editor, uid, path, "LateFinish", 0x0b400000u | 0x28, Kind.Date, 1);

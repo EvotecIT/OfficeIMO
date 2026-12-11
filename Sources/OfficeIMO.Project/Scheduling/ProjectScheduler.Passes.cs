@@ -127,7 +127,7 @@ internal sealed partial class ProjectScheduler {
                     Error("PROJECT_DEPENDENCY_CONFLICT", "A manual date or hard/late constraint conflicts with a predecessor bound.", task);
             }
             if (task.Deadline.HasValue && node.Finish > task.Deadline.Value)
-                _diagnostics.Add(new ProjectDiagnostic("PROJECT_DEADLINE_MISSED", ProjectDiagnosticSeverity.Warning,
+                _diagnostics.Add(ProjectDiagnostics.Create("PROJECT_DEADLINE_MISSED", OfficeDiagnosticSeverity.Warning,
                     "The proposed finish exceeds the deadline; total float includes this target.", "/Task[UID=" + task.Uid + "]"));
         }
     }

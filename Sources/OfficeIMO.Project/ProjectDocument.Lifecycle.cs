@@ -209,10 +209,10 @@ public sealed partial class ProjectDocument {
         if (Revision != revision) throw new InvalidOperationException("The project changed while serialization was in progress.");
         return new ProjectSerialization(bytes, format, revision, native, mpx);
     }
-    private static IReadOnlyList<ProjectDiagnostic> RetainedLosses(params ProjectReport[] reports) =>
-        reports.SelectMany(report => report.NativeDiagnostics).Where(d => d.RepresentsLoss)
-            .GroupBy(d => new { d.Code, d.Severity, d.Message, d.Location, d.RepresentsLoss }).Select(group => group.First()).ToArray();
-    private static ProjectDiagnostic XmlOutputLimitDiagnostic() => new ProjectDiagnostic("PROJECT_OUTPUT_LIMIT", ProjectDiagnosticSeverity.Error,
+    private static IReadOnlyList<OfficeDiagnostic> RetainedLosses(params ProjectReport[] reports) =>
+        reports.SelectMany(report => report.Diagnostics).Where(d => d.LossKind != OfficeConversionLossKind.None)
+            .GroupBy(d => new { d.Code, d.Severity, d.Message, d.Location, d.LossKind }).Select(group => group.First()).ToArray();
+    private static OfficeDiagnostic XmlOutputLimitDiagnostic() => ProjectDiagnostics.Create("PROJECT_OUTPUT_LIMIT", OfficeDiagnosticSeverity.Error,
         "Project XML output exceeds MaxOutputBytes.", "/");
     private void AcceptSaved(ProjectSerialization prepared) {
         LastSavedBytes = prepared.Format == ProjectFileFormat.Xml ? prepared.Bytes : null;

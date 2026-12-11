@@ -10,7 +10,7 @@ public sealed partial class ProjectDocument {
         if (maxCalendarDays < 1 || maxCalendarDays > 366000) throw new ArgumentOutOfRangeException(nameof(maxCalendarDays));
         DateTime status = statusDate ?? Settings.StatusDate ?? throw new InvalidOperationException("Earned value requires an explicit StatusDate.");
         ProjectCalendarMath.Local(status); Validate(cancellationToken).ThrowIfErrors();
-        long revision = Revision; var results = new List<ProjectTaskEarnedValue>(); var diagnostics = new List<ProjectDiagnostic>();
+        long revision = Revision; var results = new List<ProjectTaskEarnedValue>(); var diagnostics = new List<OfficeDiagnostic>();
         var costType = ProjectBaselineTypes.Task(baselineNumber).Cost;
         var assignmentsByTask = Assignments.Where(a => a.Task != null).ToLookup(a => a.Task!.Uid);
         var baselineTimeBases = BaselineCostTimeBases(baselineNumber, cancellationToken);
@@ -20,7 +20,7 @@ public sealed partial class ProjectDocument {
             var assignments = assignmentsByTask[task.Uid].ToArray();
             decimal? planned = null, earned = null, actual = null;
             var baseline = task.Baselines.SingleOrDefault(b => (b.Number ?? 0) == baselineNumber);
-            void Warn(string message) => diagnostics.Add(new ProjectDiagnostic("PROJECT_EARNED_VALUE_INCOMPLETE", ProjectDiagnosticSeverity.Warning, message, "/Task[UID=" + task.Uid + "]"));
+            void Warn(string message) => diagnostics.Add(ProjectDiagnostics.Create("PROJECT_EARNED_VALUE_INCOMPLETE", OfficeDiagnosticSeverity.Warning, message, "/Task[UID=" + task.Uid + "]"));
             if (baseline?.Cost == null) { Warn("The selected baseline has no recorded cost."); results.Add(new ProjectTaskEarnedValue(task.Uid, null, null, null, null)); continue; }
             if (task.TimephasedData.Concat(baseline.TimephasedData).Concat(assignments.SelectMany(a => a.TimephasedData)).Any(v => !v.Type.HasValue)) {
                 Warn("Timephased records without a type cannot be classified as baseline or actual work and cost.");

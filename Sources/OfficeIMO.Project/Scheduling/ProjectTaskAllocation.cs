@@ -8,7 +8,7 @@ internal sealed partial class ProjectTaskAllocation {
     private readonly CancellationToken _token;
     private readonly ProjectCalendarMath _taskCalendar;
     private readonly Entry[] _entries;
-    private readonly Action<ProjectDiagnostic> _diagnostic;
+    private readonly Action<OfficeDiagnostic> _diagnostic;
     private readonly ProjectIntervalBudget _intervalBudget;
     private readonly bool _calculateCosts;
     private ProjectIntervalBudget.Scope? _intervalScope;
@@ -38,7 +38,7 @@ internal sealed partial class ProjectTaskAllocation {
         internal ProjectAssignmentSchedule[] Assignments = Array.Empty<ProjectAssignmentSchedule>();
     }
     internal ProjectTaskAllocation(ProjectTask task, ProjectAssignment[] assignments, ProjectScheduleOptions options,
-        Func<IEnumerable<ProjectCalendar>, ProjectCalendarMath> calendar, Action<ProjectDiagnostic> diagnostic, CancellationToken token,
+        Func<IEnumerable<ProjectCalendar>, ProjectCalendarMath> calendar, Action<OfficeDiagnostic> diagnostic, CancellationToken token,
         ProjectIntervalBudget intervalBudget, IReadOnlyList<ProjectWorkingRange>? splits = null, bool calculateCosts = true) {
         _task = task; _document = task.Document; _options = options; _token = token; _diagnostic = diagnostic;
         _intervalBudget = intervalBudget;
@@ -84,8 +84,8 @@ internal sealed partial class ProjectTaskAllocation {
         _preparedActualIntervals = _entries.Sum(e => (long)e.ActualIntervals.Length);
         preparation.Keep(_preparedActualIntervals); _intervalScope = null;
     }
-    private void Warn(string code, string message, ProjectAssignment assignment) => _diagnostic(new ProjectDiagnostic(code,
-        ProjectDiagnosticSeverity.Warning, message, "/Assignment[UID=" + assignment.Uid + "]"));
+    private void Warn(string code, string message, ProjectAssignment assignment) => _diagnostic(ProjectDiagnostics.Create(code,
+        OfficeDiagnosticSeverity.Warning, message, "/Assignment[UID=" + assignment.Uid + "]"));
     private void Prepare(Entry entry, decimal? redistributed) {
         var assignment = entry.Assignment; var resource = assignment.Resource!;
         entry.Actual = assignment.ActualWork?.Minutes ?? 0m;

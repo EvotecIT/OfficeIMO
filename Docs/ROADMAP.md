@@ -817,7 +817,7 @@ The milestones below are ordered product outcomes. Each remains open until its a
 | Capability | Owner and adopted boundary |
 | --- | --- |
 | Project semantics | `OfficeIMO.Project`: tasks, resources, assignments, calendars, dependencies, baselines, custom fields, presentation, scheduling, and diagnostics |
-| Public API | `ProjectDocument` and typed `ProjectTask`/resource/assignment objects; `AsFluent()` wraps the same operations and `End()` returns the document |
+| Public API | `ProjectDocument` and typed `ProjectTask`/resource/assignment objects; chainable methods operate on the same objects |
 | Format codecs | Version-specific MSPDI, MPP14, MPP12, MPP9, MPP8, MPT, and MPX implementation inside the Project owner; field/record mappings stay out of public objects |
 | Shared infrastructure | Reuse `OfficeIMO.Core` compound-file, OLE, drawing, security, and compatibility primitives; improve their owner when a missing primitive is reusable |
 | Dependencies | No new external runtime dependencies. Reuse existing dependencies only when needed and declared directly; optional output adapters must not enlarge the base package's dependency graph |

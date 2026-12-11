@@ -74,8 +74,8 @@ internal sealed partial class ProjectNativeWriter {
                     Loss("PROJECT_NATIVE_ALIAS_EMPTY", "Native output normalizes an explicitly empty custom-field alias to an absent alias.", path + "/Alias");
                 byte[] alias;
                 try { alias = Text(definition.Alias ?? string.Empty); }
-                catch (ArgumentException ex) { AddDiagnostic(new ProjectDiagnostic("PROJECT_NATIVE_ALIAS_VALUE", ProjectDiagnosticSeverity.Error, ex.Message, path)); continue; }
-                if (alias.Length > 104) { AddDiagnostic(new ProjectDiagnostic("PROJECT_NATIVE_ALIAS_LENGTH", ProjectDiagnosticSeverity.Error, "Native aliases allow at most 51 UTF-16 code units.", path)); continue; }
+                catch (ArgumentException ex) { AddDiagnostic(ProjectDiagnostics.Create("PROJECT_NATIVE_ALIAS_VALUE", OfficeDiagnosticSeverity.Error, ex.Message, path)); continue; }
+                if (alias.Length > 104) { AddDiagnostic(ProjectDiagnostics.Create("PROJECT_NATIVE_ALIAS_LENGTH", OfficeDiagnosticSeverity.Error, "Native aliases allow at most 51 UTF-16 code units.", path)); continue; }
                 if (!records.TryGetValue(id, out var record)) { record = new byte[112]; Put(record, 0, unchecked((int)id)); Put(record, 4, 16); records.Add(id, record); }
                 Array.Clear(record, 8, 104); Buffer.BlockCopy(alias, 0, record, 8, alias.Length);
             }

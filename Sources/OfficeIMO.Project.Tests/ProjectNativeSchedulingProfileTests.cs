@@ -17,9 +17,9 @@ public sealed class ProjectNativeSchedulingProfileTests {
         var expected = producerXml.Tasks.GetByUid(scheduled.TaskUid);
         Assert.Equal(expected.Start, scheduled.Start);
         Assert.Equal(expected.Finish, scheduled.Finish);
-        Assert.DoesNotContain(result.Report.NativeDiagnostics, item => item.Code == "PROJECT_NATIVE_SCHEDULE_PROJECTION");
+        Assert.DoesNotContain(result.Report.Diagnostics, item => item.Code == "PROJECT_NATIVE_SCHEDULE_PROJECTION");
         var assignments = native.CalculateSchedule(new ProjectScheduleOptions { CalculateAssignments = true, RequireQualifiedNativeInput = true });
-        Assert.Contains(assignments.Report.NativeDiagnostics, item => item.Code == "PROJECT_NATIVE_ASSIGNMENT_PROFILE" && item.Severity == ProjectDiagnosticSeverity.Error);
+        Assert.Contains(assignments.Report.Diagnostics, item => item.Code == "PROJECT_NATIVE_ASSIGNMENT_PROFILE" && item.Severity == OfficeDiagnosticSeverity.Error);
         Assert.Empty(assignments.Assignments);
         Assert.False(native.IsModified);
         using var output = new MemoryStream();
@@ -35,8 +35,8 @@ public sealed class ProjectNativeSchedulingProfileTests {
 
         var result = native.CalculateSchedule(new ProjectScheduleOptions { RequireQualifiedNativeInput = true });
 
-        Assert.Contains(result.Report.NativeDiagnostics, item => item.Code == "PROJECT_NATIVE_WORK_CURVE_PROFILE"
-            && item.Severity == ProjectDiagnosticSeverity.Error && item.Location == "/Assignment[UID=2]/TimephasedData");
+        Assert.Contains(result.Report.Diagnostics, item => item.Code == "PROJECT_NATIVE_WORK_CURVE_PROFILE"
+            && item.Severity == OfficeDiagnosticSeverity.Error && item.Location == "/Assignment[UID=2]/TimephasedData");
         Assert.Empty(result.Tasks);
         Assert.Throws<InvalidDataException>(() => native.ApplySchedule(result));
         Assert.False(native.IsModified);
@@ -68,8 +68,8 @@ public sealed class ProjectNativeSchedulingProfileTests {
 
         projection.Report.ThrowIfErrors();
         Assert.NotEmpty(projection.Tasks);
-        Assert.Contains(strict.Report.NativeDiagnostics, item => item.Code == "PROJECT_NATIVE_WORK_CURVE_PROFILE"
-            && item.Severity == ProjectDiagnosticSeverity.Error && item.Location == "/Assignment[UID=4]/TimephasedData");
+        Assert.Contains(strict.Report.Diagnostics, item => item.Code == "PROJECT_NATIVE_WORK_CURVE_PROFILE"
+            && item.Severity == OfficeDiagnosticSeverity.Error && item.Location == "/Assignment[UID=4]/TimephasedData");
         Assert.Empty(strict.Tasks);
     }
 
@@ -97,8 +97,8 @@ public sealed class ProjectNativeSchedulingProfileTests {
 
         projection.Report.ThrowIfErrors();
         Assert.Contains(projection.Tasks, task => task.TaskUid == 3);
-        Assert.Contains(strict.Report.NativeDiagnostics, item => item.Code == "PROJECT_NATIVE_RESOURCE_CALENDAR_PROFILE"
-            && item.Severity == ProjectDiagnosticSeverity.Error && item.Location == "/Task[UID=3]/IgnoreResourceCalendar");
+        Assert.Contains(strict.Report.Diagnostics, item => item.Code == "PROJECT_NATIVE_RESOURCE_CALENDAR_PROFILE"
+            && item.Severity == OfficeDiagnosticSeverity.Error && item.Location == "/Task[UID=3]/IgnoreResourceCalendar");
         Assert.Empty(strict.Tasks);
     }
 
@@ -115,7 +115,7 @@ public sealed class ProjectNativeSchedulingProfileTests {
             native.Save(path);
 
             var strict = native.CalculateSchedule(options);
-            Assert.Contains(strict.Report.NativeDiagnostics, item => item.Code == "PROJECT_NATIVE_SCHEDULE_PROFILE");
+            Assert.Contains(strict.Report.Diagnostics, item => item.Code == "PROJECT_NATIVE_SCHEDULE_PROFILE");
             Assert.Empty(strict.Tasks);
             using var reopened = ProjectDocument.Load(path);
             var reopenedResult = reopened.CalculateSchedule(options);
@@ -135,8 +135,8 @@ public sealed class ProjectNativeSchedulingProfileTests {
 
         projection.Report.ThrowIfErrors();
         Assert.NotEmpty(projection.Tasks);
-        Assert.Contains(projection.Report.NativeDiagnostics, item => item.Code == "PROJECT_NATIVE_SCHEDULE_PROJECTION");
-        Assert.Contains(strict.Report.NativeDiagnostics, item => item.Code == "PROJECT_NATIVE_SCHEDULE_PROFILE" && item.Severity == ProjectDiagnosticSeverity.Error);
+        Assert.Contains(projection.Report.Diagnostics, item => item.Code == "PROJECT_NATIVE_SCHEDULE_PROJECTION");
+        Assert.Contains(strict.Report.Diagnostics, item => item.Code == "PROJECT_NATIVE_SCHEDULE_PROFILE" && item.Severity == OfficeDiagnosticSeverity.Error);
         Assert.Empty(strict.Tasks);
     }
 }

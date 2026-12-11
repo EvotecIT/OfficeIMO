@@ -18,7 +18,7 @@ internal sealed partial class ProjectNativeWriter {
             if (_projectGuidChanged) Identity(editor, 0, 0x0b400477, SyntheticProjectSummaryGuid());
         }
         if (!_new && !_document.TaskIndex.ContainsKey(0) && ChangedTree("/Task[UID=0]")) {
-            AddDiagnostic(new ProjectDiagnostic("PROJECT_NATIVE_PROJECT_SUMMARY_REQUIRED", ProjectDiagnosticSeverity.Error,
+            AddDiagnostic(ProjectDiagnostics.Create("PROJECT_NATIVE_PROJECT_SUMMARY_REQUIRED", OfficeDiagnosticSeverity.Error,
                 "An explicit native project-summary task cannot be deleted. Keep task UID 0 or convert to XML.", "/Task[UID=0]"));
             HandleTree("/Task[UID=0]");
         }
@@ -66,7 +66,7 @@ internal sealed partial class ProjectNativeWriter {
                 Identity(editor, task.Uid, 0x0b40047f, parentGuid);
             }
             if (!ProjectXmlValue.TryTaskDurationFormat(task, out _))
-                AddDiagnostic(new ProjectDiagnostic("PROJECT_NATIVE_DURATION_FORMAT", ProjectDiagnosticSeverity.Error,
+                AddDiagnostic(ProjectDiagnostics.Create("PROJECT_NATIVE_DURATION_FORMAT", OfficeDiagnosticSeverity.Error,
                     "Native task duration, actual duration, and remaining duration share one format. Use the same unit and flags.", path));
             WriteBaselines(editor, task.Uid, path, task.Baselines, 0);
             WriteCustomFields(editor, task.Uid, path, task.CustomFields, true);
@@ -84,7 +84,7 @@ internal sealed partial class ProjectNativeWriter {
             }
         }
         if (!_new && !_document.ResourceIndex.ContainsKey(0) && ChangedTree("/Resource[UID=0]")) {
-            AddDiagnostic(new ProjectDiagnostic("PROJECT_NATIVE_RESERVED_RESOURCE_REQUIRED", ProjectDiagnosticSeverity.Error,
+            AddDiagnostic(ProjectDiagnostics.Create("PROJECT_NATIVE_RESERVED_RESOURCE_REQUIRED", OfficeDiagnosticSeverity.Error,
                 "The reserved native resource cannot be deleted. Keep resource UID 0 or convert to XML.", "/Resource[UID=0]"));
             HandleTree("/Resource[UID=0]");
         }
@@ -104,21 +104,21 @@ internal sealed partial class ProjectNativeWriter {
             if ((added || Changed(path + "/IsNull")) && !resource.IsNull.HasValue)
                 Loss("PROJECT_NATIVE_RESOURCE_DEFAULT", "Native output normalizes an absent null-resource state to false.", path + "/IsNull");
             if (resource.IsNull != true) Handle(path + "/IsNull");
-            if (resource.Calendar != null && resource.Calendar.BaseCalendar == null && resource.Calendar.IsBaseCalendar != false) AddDiagnostic(new ProjectDiagnostic("PROJECT_NATIVE_RESOURCE_CALENDAR", ProjectDiagnosticSeverity.Error,
+            if (resource.Calendar != null && resource.Calendar.BaseCalendar == null && resource.Calendar.IsBaseCalendar != false) AddDiagnostic(ProjectDiagnostics.Create("PROJECT_NATIVE_RESOURCE_CALENDAR", OfficeDiagnosticSeverity.Error,
                 "Native resources require a resource-specific derived calendar. Create it with Calendars.Add(resourceName, baseCalendar).", path + "/Calendar"));
             if (added || Changed(path + "/Calendar") || _calendarGuidsChanged)
                 Identity(editor, resource.Uid, 0x0c4002d9, resource.Calendar == null ? Guid.Empty : EntityGuid(resource.Calendar, 5));
             if (added || Changed(path + "/Type")) {
-                if (!resource.Type.HasValue) AddDiagnostic(new ProjectDiagnostic("PROJECT_NATIVE_RESOURCE_TYPE", ProjectDiagnosticSeverity.Error,
+                if (!resource.Type.HasValue) AddDiagnostic(ProjectDiagnostics.Create("PROJECT_NATIVE_RESOURCE_TYPE", OfficeDiagnosticSeverity.Error,
                     "Native output requires an explicit resource type.", path + "/Type"));
                 else {
                     if (_profile != ProjectNativeProfile.Mpp8) editor.Set(resource.Uid, 0x0c40012a,
                         new byte[] { resource.Type == ProjectResourceType.Work ? (byte)1 : (byte)0 });
-                    else if (resource.Type != ProjectResourceType.Work) AddDiagnostic(new ProjectDiagnostic("PROJECT_NATIVE_RESOURCE_TYPE", ProjectDiagnosticSeverity.Error,
+                    else if (resource.Type != ProjectResourceType.Work) AddDiagnostic(ProjectDiagnostics.Create("PROJECT_NATIVE_RESOURCE_TYPE", OfficeDiagnosticSeverity.Error,
                         "Project 98 output supports work resources only.", path + "/Type"));
                     if (_profile.HasExtendedRecords) editor.Set(resource.Uid, 0x0c4002df,
                         new byte[] { resource.Type == ProjectResourceType.Cost ? (byte)1 : (byte)0 });
-                    else if (resource.Type == ProjectResourceType.Cost) AddDiagnostic(new ProjectDiagnostic("PROJECT_NATIVE_RESOURCE_TYPE", ProjectDiagnosticSeverity.Error,
+                    else if (resource.Type == ProjectResourceType.Cost) AddDiagnostic(ProjectDiagnostics.Create("PROJECT_NATIVE_RESOURCE_TYPE", OfficeDiagnosticSeverity.Error,
                         "Cost resources require MPP12 or later.", path + "/Type"));
                 }
             }
@@ -135,7 +135,7 @@ internal sealed partial class ProjectNativeWriter {
         string key = path + "/DisplayId"; Handle(key);
         if (added && !requested.HasValue)
             Loss("PROJECT_NATIVE_DISPLAY_DEFAULT", "Native output assigns a display ID from collection order to a new row with no requested display ID.", key);
-        else if (Changed(key) && requested != actual) AddDiagnostic(new ProjectDiagnostic("PROJECT_NATIVE_DISPLAY_ORDER", ProjectDiagnosticSeverity.Error,
+        else if (Changed(key) && requested != actual) AddDiagnostic(ProjectDiagnostics.Create("PROJECT_NATIVE_DISPLAY_ORDER", OfficeDiagnosticSeverity.Error,
             "Native display IDs follow collection order. Move tasks through MoveTo; do not assign a conflicting or absent display ID.", key));
     }
     private void WriteAssignments() {
@@ -176,7 +176,7 @@ internal sealed partial class ProjectNativeWriter {
             _token.ThrowIfCancellationRequested(); string path = "/Dependency[" + index++ + "]";
             foreach (string name in new[] { "Predecessor", "Successor", "Type", "CrossProject", "CrossProjectName", "Lag", "LagPercent", "LagPercentIsElapsed", "LagPercentIsEstimated" }) Handle(path + "/" + name);
             if (link.CrossProject == true || link.CrossProjectName != null) {
-                AddDiagnostic(new ProjectDiagnostic("PROJECT_NATIVE_CROSS_PROJECT_DEPENDENCY", ProjectDiagnosticSeverity.Error,
+                AddDiagnostic(ProjectDiagnostics.Create("PROJECT_NATIVE_CROSS_PROJECT_DEPENDENCY", OfficeDiagnosticSeverity.Error,
                     "Native output cannot represent cross-project dependencies. Remove the link or save as Project XML.", path));
                 continue;
             }

@@ -23,7 +23,7 @@ public sealed partial class ProjectDocument {
             foreach (var exception in calendar.Exceptions) {
                 token.ThrowIfCancellationRequested();
                 if (!exception.FromDate.HasValue || !exception.ToDate.HasValue)
-                    add("PROJECT_CALENDAR_PERIOD", "An incomplete calendar-exception date range is retained in XML; calendar arithmetic and native output require both bounds.", location + "/Exception", ProjectDiagnosticSeverity.Warning);
+                    add("PROJECT_CALENDAR_PERIOD", "An incomplete calendar-exception date range is retained in XML; calendar arithmetic and native output require both bounds.", location + "/Exception", OfficeDiagnosticSeverity.Warning);
                 CheckDateRange(exception.FromDate, exception.ToDate, location + "/Exception", add);
                 CheckIntervals(exception.WorkingTimes, location + "/Exception", add, token);
                 CheckWorkingStatus(exception.IsWorking, exception.WorkingTimes.Count, location + "/Exception", add);
@@ -32,7 +32,7 @@ public sealed partial class ProjectDocument {
                 var week = calendar.WorkWeeks[weekIndex];
                 token.ThrowIfCancellationRequested();
                 if (!week.FromDate.HasValue || !week.ToDate.HasValue)
-                    add("PROJECT_CALENDAR_PERIOD", "An incomplete work-week date range is retained in XML; calendar arithmetic and native output require both bounds.", location + "/WorkWeek", ProjectDiagnosticSeverity.Warning);
+                    add("PROJECT_CALENDAR_PERIOD", "An incomplete work-week date range is retained in XML; calendar arithmetic and native output require both bounds.", location + "/WorkWeek", OfficeDiagnosticSeverity.Warning);
                 CheckDateRange(week.FromDate, week.ToDate, location + "/WorkWeek", add);
                 var weekdays = new HashSet<DayOfWeek>();
                 for (int dayIndex = 0; dayIndex < week.WeekDays.Count; dayIndex++) {
@@ -113,7 +113,7 @@ public sealed partial class ProjectDocument {
                 }
                 decimal? rawLag = ProjectXmlCodec.DependencyLag(link, this);
                 if (rawLag.HasValue && rawLag.Value != decimal.Truncate(rawLag.Value))
-                    add("PROJECT_LAG_PRECISION", "MSPDI stores lag as integer tenths of a minute or integer percent; saving rounds midpoint values away from zero.", location + "/LinkLag", ProjectDiagnosticSeverity.Warning, true);
+                    add("PROJECT_LAG_PRECISION", "MSPDI stores lag as integer tenths of a minute or integer percent; saving rounds midpoint values away from zero.", location + "/LinkLag", OfficeDiagnosticSeverity.Warning, true);
             } catch (OverflowException) {
                 add("PROJECT_LAG_RANGE", "The dependency lag exceeds the representable range.", location + "/LinkLag");
             }
@@ -123,7 +123,7 @@ public sealed partial class ProjectDocument {
             }
             if (link.Predecessor == null) {
                 add("PROJECT_PREDECESSOR_REFERENCE", link.CrossProject == true ? "An external predecessor is preserved but not resolved or calculated." : "The predecessor task is missing.", location,
-                    link.CrossProject == true ? ProjectDiagnosticSeverity.Warning : ProjectDiagnosticSeverity.Error);
+                    link.CrossProject == true ? OfficeDiagnosticSeverity.Warning : OfficeDiagnosticSeverity.Error);
                 continue;
             }
             if (link.Predecessor == link.Successor) add("PROJECT_DEPENDENCY_SELF", "A task cannot depend on itself.", location);

@@ -57,7 +57,7 @@ public sealed class ProjectFormatRegressionTests {
             document.AssessSave(exact).ThrowIfErrors();
             var tooSmall = new ProjectSaveOptions { Format = ProjectFileFormat.Xml, PreserveUnchangedBytes = false, MaxOutputBytes = generated.Length - 1, AllowLoss = true };
             var assessment = document.AssessSave(tooSmall);
-            Assert.Contains(assessment.NativeDiagnostics, d => d.Code == "PROJECT_OUTPUT_LIMIT" && d.Severity == ProjectDiagnosticSeverity.Error);
+            Assert.Contains(assessment.Diagnostics, d => d.Code == "PROJECT_OUTPUT_LIMIT" && d.Severity == OfficeDiagnosticSeverity.Error);
             using var destination = new MemoryStream(new byte[] { 1, 2, 3 }, true);
             Assert.Throws<InvalidDataException>(() => document.Save(destination, tooSmall));
             Assert.Equal(new byte[] { 1, 2, 3 }, destination.ToArray());
@@ -97,7 +97,7 @@ public sealed class ProjectFormatRegressionTests {
             document.AssessSave(exact).ThrowIfErrors();
             var tooSmall = new ProjectSaveOptions { Format = format, MaxOutputBytes = generated.Length - 1, AllowLoss = true };
             var assessment = document.AssessSave(tooSmall);
-            Assert.Contains(assessment.NativeDiagnostics, diagnostic => diagnostic.Code == "PROJECT_OUTPUT_LIMIT" && diagnostic.Severity == ProjectDiagnosticSeverity.Error);
+            Assert.Contains(assessment.Diagnostics, diagnostic => diagnostic.Code == "PROJECT_OUTPUT_LIMIT" && diagnostic.Severity == OfficeDiagnosticSeverity.Error);
             using var destination = new MemoryStream(new byte[] { 1, 2, 3 }, true);
             Assert.Throws<InvalidDataException>(() => document.Save(destination, tooSmall));
             Assert.Equal(new byte[] { 1, 2, 3 }, destination.ToArray());
@@ -117,7 +117,7 @@ public sealed class ProjectFormatRegressionTests {
         using var document = ProjectNativeAuthoringTests.Create();
         var options = new ProjectSaveOptions { Format = format, MaxOutputBytes = 1, AllowLoss = true };
         var assessment = document.AssessSave(options);
-        Assert.Contains(assessment.NativeDiagnostics, diagnostic => diagnostic.Code == "PROJECT_OUTPUT_LIMIT" && diagnostic.Severity == ProjectDiagnosticSeverity.Error);
+        Assert.Contains(assessment.Diagnostics, diagnostic => diagnostic.Code == "PROJECT_OUTPUT_LIMIT" && diagnostic.Severity == OfficeDiagnosticSeverity.Error);
         using var destination = new MemoryStream(new byte[] { 1, 2, 3 }, true);
         Assert.Throws<InvalidDataException>(() => document.Save(destination, options));
         Assert.Equal(new byte[] { 1, 2, 3 }, destination.ToArray());

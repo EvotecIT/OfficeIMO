@@ -20,7 +20,7 @@ public sealed partial class ProjectDocument {
     private void ApplyScheduleCore(ProjectScheduleResult result, CancellationToken cancellationToken, Action? additionalUpdates = null) {
         EnsureMutable();
         ArgumentNullException.ThrowIfNull(result);
-        if (_batchDepth != 0 || result.Document != this || result.ModelRevision != Revision)
+        if (HasPendingReferences || _batchDepth != 0 || result.Document != this || result.ModelRevision != Revision)
             throw new InvalidOperationException("The schedule belongs to another document or a stale/in-progress revision.");
         result.Report.ThrowIfErrors();
         foreach (var source in result.ExternalSources) source.ValidateCurrent();

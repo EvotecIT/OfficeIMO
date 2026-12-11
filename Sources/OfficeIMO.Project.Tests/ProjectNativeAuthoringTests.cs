@@ -60,7 +60,7 @@ public sealed class ProjectNativeAuthoringTests {
     public void AllowedOmissionsRemainVisibleOnSubsequentSavesOfTheCurrentModel() {
         using var document = Create(); document.Tasks.GetByUid(2).Notes = "Unqualified native notes";
         var report = document.AssessSave(Native());
-        Assert.Contains(report.Diagnostics, d => d.Code == "PROJECT_NATIVE_FIELD_LOSS" && d.Location.EndsWith("/Notes", StringComparison.Ordinal));
+        Assert.Contains(report.Diagnostics, d => d.Code == "PROJECT_NATIVE_FIELD_LOSS" && d.Location?.EndsWith("/Notes", StringComparison.Ordinal) == true);
         using var output = new MemoryStream();
         Assert.ThrowsAny<InvalidOperationException>(() => document.Save(output, Native()));
         document.Save(output, Native(allowLoss: true));
@@ -85,7 +85,7 @@ public sealed class ProjectNativeAuthoringTests {
     [Fact]
     public void NativeAssessmentBoundsFindingsAndReportsInvalidCreationValues() {
         using var document = Create(); document.Settings.StartDate = new DateTime(2026, 10, 5, 8, 0, 1);
-        Assert.Contains(document.AssessSave(Native()).NativeDiagnostics, d => d.Severity == ProjectDiagnosticSeverity.Error);
+        Assert.Contains(document.AssessSave(Native()).Diagnostics, d => d.Severity == OfficeDiagnosticSeverity.Error);
         document.Settings.StartDate = new DateTime(2026, 10, 5, 8, 0, 0);
         document.Title = "Invalid\0title";
         Assert.Contains(document.AssessSave(Native()).Diagnostics, d => d.Code == "PROJECT_NATIVE_METADATA_VALUE");
@@ -123,7 +123,7 @@ public sealed class ProjectNativeAuthoringTests {
         using var document = Create(); document.Recalculate();
         var report = document.AssessSave(Native());
         Assert.False(report.HasErrors);
-        Assert.Contains(report.Diagnostics, d => d.Code == "PROJECT_NATIVE_FIELD_LOSS" && d.Location.EndsWith("/TotalSlackMinutes", StringComparison.Ordinal));
+        Assert.Contains(report.Diagnostics, d => d.Code == "PROJECT_NATIVE_FIELD_LOSS" && d.Location?.EndsWith("/TotalSlackMinutes", StringComparison.Ordinal) == true);
         using var output = new MemoryStream(); Assert.ThrowsAny<InvalidOperationException>(() => document.Save(output, Native()));
         document.Save(output, Native(allowLoss: true));
         using var loaded = ProjectDocument.Load(new MemoryStream(output.ToArray()));
@@ -136,7 +136,7 @@ public sealed class ProjectNativeAuthoringTests {
         assignment.PercentWorkComplete = 50; assignment.ActualStart = assignment.Start; assignment.ActualFinish = assignment.Finish;
         var report = document.AssessSave(Native()); Assert.False(report.HasErrors);
         foreach (string field in new[] { "PercentWorkComplete", "ActualStart", "ActualFinish" })
-            Assert.Contains(report.Diagnostics, d => d.Code == "PROJECT_NATIVE_FIELD_LOSS" && d.Location.EndsWith("/" + field, StringComparison.Ordinal));
+            Assert.Contains(report.Diagnostics, d => d.Code == "PROJECT_NATIVE_FIELD_LOSS" && d.Location?.EndsWith("/" + field, StringComparison.Ordinal) == true);
         using var output = new MemoryStream(); Assert.ThrowsAny<InvalidOperationException>(() => document.Save(output, Native()));
         document.Save(output, Native(allowLoss: true));
     }

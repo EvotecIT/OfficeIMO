@@ -34,9 +34,9 @@ public sealed class ProjectSerializationReviewTests {
         using var output = new MemoryStream(); document.Save(output, allow);
 
         var strict = new ProjectSaveOptions { Format = ProjectFileFormat.Mpx4 };
-        var diagnostic = Assert.Single(document.AssessSave(strict).NativeDiagnostics,
+        var diagnostic = Assert.Single(document.AssessSave(strict).Diagnostics,
             item => item.Code == "PROJECT_MPX_XML_CONTENT_LOSS" && item.Location == "/");
-        Assert.True(diagnostic.RepresentsLoss);
+        Assert.NotEqual(OfficeConversionLossKind.None, diagnostic.LossKind);
         Assert.ThrowsAny<InvalidOperationException>(() => document.Save(new MemoryStream(), strict));
     }
 
@@ -49,9 +49,9 @@ public sealed class ProjectSerializationReviewTests {
         using var converted = new MemoryStream(); document.Save(converted, allow);
 
         var strict = new ProjectSaveOptions { Format = ProjectFileFormat.Mpp8 };
-        var diagnostic = Assert.Single(document.AssessSave(strict).NativeDiagnostics,
+        var diagnostic = Assert.Single(document.AssessSave(strict).Diagnostics,
             item => item.Code == "PROJECT_NATIVE_GENERATION_LOSS" && item.Location == "/");
-        Assert.True(diagnostic.RepresentsLoss);
+        Assert.NotEqual(OfficeConversionLossKind.None, diagnostic.LossKind);
         Assert.ThrowsAny<InvalidOperationException>(() => document.Save(new MemoryStream(), strict));
     }
 
@@ -64,11 +64,10 @@ public sealed class ProjectSerializationReviewTests {
 
         ProjectReport report = document.AssessSave(new ProjectSaveOptions { Format = ProjectFileFormat.Xml });
 
-        ProjectDiagnostic diagnostic = Assert.Single(report.NativeDiagnostics,
+        OfficeDiagnostic diagnostic = Assert.Single(report.Diagnostics,
             item => item.Code == "PROJECT_NATIVE_PRESENTATION_LOSS");
         Assert.Equal(OfficeConversionLossKind.Omission, diagnostic.LossKind);
-        Assert.Equal(OfficeConversionLossKind.Omission, Assert.Single(report.Diagnostics,
-            item => item.Code == diagnostic.Code).LossKind);
+        Assert.Equal("OfficeIMO.Project", diagnostic.Format);
     }
 
     [Theory]
@@ -84,28 +83,30 @@ public sealed class ProjectSerializationReviewTests {
         using var converted = new MemoryStream(); document.Save(converted, allow);
 
         var strict = new ProjectSaveOptions { Format = ProjectFileFormat.Mpp14 };
-        var diagnostic = Assert.Single(document.AssessSave(strict).NativeDiagnostics,
+        var diagnostic = Assert.Single(document.AssessSave(strict).Diagnostics,
             item => item.Code == expectedCode && item.Location == expectedLocation);
-        Assert.True(diagnostic.RepresentsLoss);
         Assert.Equal(OfficeConversionLossKind.Omission, diagnostic.LossKind);
-        Assert.Equal(OfficeConversionLossKind.Omission, Assert.Single(document.AssessSave(strict).Diagnostics,
-            item => item.Code == expectedCode && item.Location == expectedLocation).LossKind);
-        Assert.ThrowsAny<InvalidOperationException>(() => document.Save(new MemoryStream(), strict));
+        using var rejected = new MemoryStream();
+        var failure = Assert.Throws<OfficeConversionException>(() => document.Save(rejected, strict));
+        Assert.Contains(failure.Report.Diagnostics, item => item.Code == expectedCode && item.Location == expectedLocation);
+        Assert.Contains(expectedCode, failure.Message);
+        Assert.Contains(expectedLocation, failure.Message);
+        Assert.Equal(0, rejected.Length);
 
         document.Name = "Edited";
         using var rewritten = new MemoryStream(); document.Save(rewritten, allow);
-        Assert.Contains(document.AssessSave(strict).NativeDiagnostics,
-            item => item.Code == expectedCode && item.Location == expectedLocation && item.RepresentsLoss);
+        Assert.Contains(document.AssessSave(strict).Diagnostics,
+            item => item.Code == expectedCode && item.Location == expectedLocation && item.LossKind != OfficeConversionLossKind.None);
     }
 
     [Fact]
     public void FreshXmlExplicitTaskDisplayRowsRequireLossAcceptance() {
         using var document = ProjectDocument.Create(); var task = document.Tasks.Add("Task"); task.DisplayId = 99;
         var strict = new ProjectSaveOptions { Format = ProjectFileFormat.Xml };
-        var diagnostic = Assert.Single(document.AssessSave(strict).NativeDiagnostics,
+        var diagnostic = Assert.Single(document.AssessSave(strict).Diagnostics,
             item => item.Code == "PROJECT_XML_TASK_ROWS");
         Assert.Equal("/Task[UID=" + task.Uid + "]/DisplayId", diagnostic.Location);
-        Assert.True(diagnostic.RepresentsLoss); Assert.Contains("becomes 1", diagnostic.Message);
+        Assert.NotEqual(OfficeConversionLossKind.None, diagnostic.LossKind); Assert.Contains("becomes 1", diagnostic.Message);
         Assert.Equal(OfficeConversionLossKind.Approximation, diagnostic.LossKind);
         Assert.ThrowsAny<InvalidOperationException>(() => document.Save(new MemoryStream(), strict));
 
@@ -147,9 +148,9 @@ public sealed class ProjectSerializationReviewTests {
         var task = document.Tasks.Add("Task"); task.Duration = ProjectDuration.WorkingHours(8);
         var strict = new ProjectSaveOptions { Format = ProjectFileFormat.Xml };
 
-        var diagnostic = Assert.Single(document.AssessSave(strict).NativeDiagnostics,
+        var diagnostic = Assert.Single(document.AssessSave(strict).Diagnostics,
             item => item.Code == "PROJECT_XML_REMAINING_DURATION_DEFAULT");
-        Assert.True(diagnostic.RepresentsLoss);
+        Assert.NotEqual(OfficeConversionLossKind.None, diagnostic.LossKind);
         Assert.Equal("/Task[UID=" + task.Uid + "]/RemainingDuration", diagnostic.Location);
         using var rejected = new MemoryStream();
         Assert.ThrowsAny<InvalidOperationException>(() => document.Save(rejected, strict)); Assert.Equal(0, rejected.Length);
@@ -166,14 +167,14 @@ public sealed class ProjectSerializationReviewTests {
         using var mpxDocument = ProjectDocument.Load(new MemoryStream(Encoding.ASCII.GetBytes(mpx)));
         mpxDocument.Settings.CurrencyCode = "USD";
         var mpxTask = Assert.Single(mpxDocument.Tasks); Assert.Null(mpxTask.RemainingDuration);
-        Assert.Contains(mpxDocument.AssessSave(new ProjectSaveOptions { Format = ProjectFileFormat.Xml }).NativeDiagnostics,
+        Assert.Contains(mpxDocument.AssessSave(new ProjectSaveOptions { Format = ProjectFileFormat.Xml }).Diagnostics,
             item => item.Code == "PROJECT_XML_REMAINING_DURATION_DEFAULT" && item.Location == "/Task[UID=" + mpxTask.Uid + "]/RemainingDuration");
 
         using var seed = ProjectNativeAuthoringTests.Create(); using var nativeBytes = new MemoryStream();
         seed.Save(nativeBytes, new ProjectSaveOptions { Format = ProjectFileFormat.Mpp14 });
         using var nativeDocument = ProjectDocument.Load(new MemoryStream(nativeBytes.ToArray()));
         var nativeTask = Assert.Single(nativeDocument.AllTasks, item => item.Duration.HasValue && !item.RemainingDuration.HasValue);
-        Assert.Contains(nativeDocument.AssessSave(new ProjectSaveOptions { Format = ProjectFileFormat.Xml }).NativeDiagnostics,
+        Assert.Contains(nativeDocument.AssessSave(new ProjectSaveOptions { Format = ProjectFileFormat.Xml }).Diagnostics,
             item => item.Code == "PROJECT_XML_REMAINING_DURATION_DEFAULT" && item.Location == "/Task[UID=" + nativeTask.Uid + "]/RemainingDuration");
     }
 
@@ -232,9 +233,9 @@ public sealed class ProjectSerializationReviewTests {
         }
 
         var options = new ProjectSaveOptions { Format = ProjectFileFormat.Xml };
-        var diagnostic = Assert.Single(document.AssessSave(options).NativeDiagnostics,
+        var diagnostic = Assert.Single(document.AssessSave(options).Diagnostics,
             item => item.Code == "PROJECT_XML_TEXT" && item.Location == expectedLocation);
-        Assert.Equal(ProjectDiagnosticSeverity.Error, diagnostic.Severity);
+        Assert.Equal(OfficeDiagnosticSeverity.Error, diagnostic.Severity);
         using var output = new MemoryStream();
         Assert.Throws<InvalidDataException>(() => document.Save(output, options)); Assert.Equal(0, output.Length);
     }

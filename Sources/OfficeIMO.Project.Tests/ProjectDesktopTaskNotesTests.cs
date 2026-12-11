@@ -17,7 +17,7 @@ public sealed class ProjectDesktopTaskNotesTests {
         ProjectNativeTaskNotes.Read(project, task, new ProjectNativeValue(bytes, 0, bytes.Length), default);
 
         Assert.Equal(expected, task.Notes);
-        var findings = new List<ProjectDiagnostic>();
+        var findings = new List<OfficeDiagnostic>();
         ProjectNativeTaskNotes.AssessPlainText(project, findings, default);
         Assert.Equal("PROJECT_NATIVE_RTF_NOTES_FORMATTING", Assert.Single(findings).Code);
         using var converted = ProjectDocument.Parse(project.ToXml(new ProjectSaveOptions { AllowLoss = true }));
@@ -43,7 +43,7 @@ public sealed class ProjectDesktopTaskNotesTests {
         Assert.Null(task.Notes);
         const string unreadableCode = "PROJECT_NATIVE_RTF_NOTES_UNREADABLE";
         Assert.Equal(unreadableCode, Assert.Single(project.ReadDiagnostics).Code);
-        var findings = new List<ProjectDiagnostic>();
+        var findings = new List<OfficeDiagnostic>();
         ProjectNativeTaskNotes.AssessPlainText(project, findings, default);
         Assert.Equal(unreadableCode, Assert.Single(findings).Code);
     }

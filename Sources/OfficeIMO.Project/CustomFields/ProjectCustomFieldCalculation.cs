@@ -41,7 +41,7 @@ public sealed class ProjectCalculatedCustomField {
 /// <summary>Immutable custom-field proposal bound to its originating document revision.</summary>
 public sealed class ProjectCustomFieldCalculationResult {
     internal readonly ProjectDocument Document;
-    internal ProjectCustomFieldCalculationResult(ProjectDocument document, long revision, IEnumerable<ProjectCalculatedCustomField> values, IEnumerable<ProjectDiagnostic> diagnostics) {
+    internal ProjectCustomFieldCalculationResult(ProjectDocument document, long revision, IEnumerable<ProjectCalculatedCustomField> values, IEnumerable<OfficeDiagnostic> diagnostics) {
         Document = document; ModelRevision = revision;
         Values = new ReadOnlyCollection<ProjectCalculatedCustomField>(values.ToArray());
         Report = new ProjectReport(revision, diagnostics);
