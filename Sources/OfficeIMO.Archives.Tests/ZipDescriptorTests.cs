@@ -254,6 +254,24 @@ public sealed partial class ZipExtractionTests {
         Assert.Throws<InvalidDataException>(() => OfficeArchiveSafety.OpenEntryPayload(invalid, entry, metadata));
     }
 
+    [Theory]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    public void ReadsSplitStoredDescriptorWhenOnlyOneHeaderDeclaresZip64(bool local64, bool signed) {
+        byte[] zip = EmptyDescriptorZip(signed, local64, !local64, 0);
+        int end = zip.Length - 22;
+        int central = (int)BitConverter.ToUInt32(zip, end + 16);
+        int cut = central - 3;
+        WriteUInt16(zip, end + 4, 1);
+        WriteUInt16(zip, end + 6, 1);
+        WriteUInt32(zip, end + 16, 3);
+        using var first = new MemoryStream(zip, 0, cut, writable: false);
+        using var last = new MemoryStream(zip, cut, zip.Length - cut, writable: false);
+        using var reader = ArchiveReader.Open(new Stream[] { first, last });
+        using var member = reader.OpenRead(Assert.Single(reader.Entries).Ordinal);
+        Assert.Equal(-1, member.ReadByte());
+    }
+
     private static byte[] EmptyDescriptorZip(bool signature, bool local64, bool central64, ulong descriptorExpanded) {
         using var source = new MemoryStream();
         using var writer = new BinaryWriter(source, Encoding.ASCII, leaveOpen: true);
