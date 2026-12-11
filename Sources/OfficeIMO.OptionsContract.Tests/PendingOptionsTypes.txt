@@ -118,7 +118,6 @@ OfficeIMO.Word.WordImageExportOptions
 OfficeIMO.Word.WordSaveOptions
 OfficeIMO.Word.WordWriterOptions
 OfficeIMO.Workflows.BookOnixExportOptions
-OfficeIMO.Workflows.ProjectImageExportOptions
 OfficeIMO.Xps.XpsPdfExportOptions
 OfficeIMO.Yaml.YamlSaveOptions
 OfficeIMO.Yaml.YamlWriterOptions

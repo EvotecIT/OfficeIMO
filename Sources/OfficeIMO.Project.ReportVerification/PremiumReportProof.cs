@@ -21,9 +21,10 @@ internal static class PremiumReportProof {
             var view = project.CreateView(schedule, new ProjectViewOptions { Kind = kind, PageWidth = kind == ProjectViewKind.Network ? 1600 : 1200,
                 PageHeight = 900, Timescale = ProjectViewTimescale.Day, StatusDate = new DateTime(2026, 10, 8),
                 Columns = new[] { ProjectViewColumn.Uid, ProjectViewColumn.Name }, MaxPages = 30 });
-            var options = new ProjectImageExportOptions().UseRenderingProfile(typography);
+            var options = new ProjectImageExportOptions().UseRenderingProfile(typography).UseQuality(OfficeImageExportQuality.Print);
             var images = ProjectReportWorkflow.ToImages(view, options: options);
-            var svgs = ProjectReportWorkflow.ToSvg(view, typography);
+            var svgs = ProjectReportWorkflow.ToImages(view, options: new ProjectImageExportOptions { Format = OfficeImageExportFormat.Svg }.UseRenderingProfile(typography))
+                .Select(image => System.Text.Encoding.UTF8.GetString(image.Bytes)).ToArray();
             for (int p = 0; p < images.Count; p++) {
                 File.WriteAllBytes(Path.Combine(output, kind + "-" + (p + 1) + ".png"), images[p].Bytes);
                 File.WriteAllText(Path.Combine(output, kind + "-" + (p + 1) + ".svg"), svgs[p]);

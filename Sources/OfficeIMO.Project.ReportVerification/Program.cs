@@ -39,7 +39,7 @@ foreach (var kind in nativeOnly ? Array.Empty<ProjectViewKind>() : Enum.GetValue
     var view = project.CreateView(schedule, new ProjectViewOptions { Kind = kind, Timescale = ProjectViewTimescale.Day, BaselineNumber = 0 });
     string stem = Path.Combine(output, kind.ToString());
     File.WriteAllText(stem + ".html", ProjectReportWorkflow.ToHtml(view, typography));
-    var svgs = ProjectReportWorkflow.ToSvg(view, typography); var pngs = ProjectReportWorkflow.ToPng(view, typography: typography);
+    var svgs = Svgs(view); var pngs = Pngs(view);
     for (int i = 0; i < svgs.Count; i++) { File.WriteAllText(stem + "-" + (i + 1) + ".svg", svgs[i]); File.WriteAllBytes(stem + "-" + (i + 1) + ".png", pngs[i]); }
     byte[] pdf = ProjectReportWorkflow.ToPdf(view, typography: typography); File.WriteAllBytes(stem + ".pdf", pdf);
     int pdfPages = PdfDocument.Load(new MemoryStream(pdf, writable: false)).Read().PageCount;
@@ -68,10 +68,10 @@ if (!nativeOnly) {
     foreach (var table in transfer.Tables) ProjectDataWorkflow.CreateCsv(table.Table).Save(Path.Combine(output, table.Kind + ".csv"));
     var empty = project.CreateView(schedule, new ProjectViewOptions { TaskUids = Array.Empty<int>() });
     File.WriteAllText(Path.Combine(output, "empty.html"), ProjectReportWorkflow.ToHtml(empty, typography));
-    File.WriteAllBytes(Path.Combine(output, "empty.png"), ProjectReportWorkflow.ToPng(empty, typography: typography).Single());
+    File.WriteAllBytes(Path.Combine(output, "empty.png"), Pngs(empty).Single());
     var months = project.CreateView(schedule, new ProjectViewOptions { Timescale = ProjectViewTimescale.Month, Start = new DateTime(2026, 9, 15), Finish = new DateTime(2026, 12, 15), BaselineNumber = 0 });
     File.WriteAllText(Path.Combine(output, "months.html"), ProjectReportWorkflow.ToHtml(months, typography));
-    var monthPages = ProjectReportWorkflow.ToPng(months, typography: typography);
+    var monthPages = Pngs(months);
     for (int i = 0; i < monthPages.Count; i++) File.WriteAllBytes(Path.Combine(output, "months-" + (i + 1) + ".png"), monthPages[i]);
 }
 using var large = ProjectDocument.Create(); large.Name = "Large delivery plan · Łódź";
@@ -88,7 +88,7 @@ foreach (var kind in nativeOnly ? Array.Empty<ProjectViewKind>() : new[] { Proje
     var view = large.CreateView(largeSchedule, new ProjectViewOptions { Kind = kind });
     string stem = Path.Combine(output, "large-" + kind);
     File.WriteAllText(stem + ".html", ProjectReportWorkflow.ToHtml(view, typography));
-    var images = ProjectReportWorkflow.ToPng(view, typography: typography);
+    var images = Pngs(view);
     foreach (int index in new[] { 0, images.Count / 2, images.Count - 1 }.Distinct()) File.WriteAllBytes(stem + "-" + (index + 1) + ".png", images[index]);
     byte[] pdf = ProjectReportWorkflow.ToPdf(view, typography: typography); File.WriteAllBytes(stem + ".pdf", pdf);
     int pdfPages = PdfDocument.Load(new MemoryStream(pdf, writable: false)).Read().PageCount;
@@ -100,7 +100,7 @@ foreach (var kind in nativeOnly ? Array.Empty<ProjectViewKind>() : new[] { Proje
     var narrow = large.CreateView(largeSchedule, new ProjectViewOptions { Kind = kind, PageWidth = 420, PageHeight = 595,
         Columns = new[] { ProjectViewColumn.Uid, ProjectViewColumn.Name }, TaskUids = large.Tasks.Take(3).Select(task => task.Uid).ToArray() });
     File.WriteAllText(Path.Combine(output, "narrow-" + kind + ".html"), ProjectReportWorkflow.ToHtml(narrow, typography));
-    File.WriteAllBytes(Path.Combine(output, "narrow-" + kind + ".png"), ProjectReportWorkflow.ToPng(narrow, typography: typography).First());
+    File.WriteAllBytes(Path.Combine(output, "narrow-" + kind + ".png"), Pngs(narrow).First());
 }
 using (var presentation = ProjectReportWorkflow.CreatePowerPoint(largeView)) {
     Directory.CreateDirectory(Path.Combine(output, "large-native"));
@@ -112,3 +112,9 @@ using (var excel = ProjectReportWorkflow.CreateExcel(largeView)) excel.Save(Path
 File.WriteAllText(Path.Combine(output, "evidence.json"), JsonSerializer.Serialize(evidence, new JsonSerializerOptions { WriteIndented = true }));
 Console.WriteLine(JsonSerializer.Serialize(new { output, views = evidence.Count, files = Directory.GetFiles(output).Length, bytes = Directory.GetFiles(output).Sum(f => new FileInfo(f).Length) }));
 return 0;
+
+IReadOnlyList<byte[]> Pngs(ProjectView view) => ProjectReportWorkflow.ToImages(view,
+    options: new ProjectImageExportOptions().UseRenderingProfile(typography).UseQuality(OfficeImageExportQuality.Print)).Select(image => image.Bytes).ToArray();
+
+IReadOnlyList<string> Svgs(ProjectView view) => ProjectReportWorkflow.ToImages(view,
+    options: new ProjectImageExportOptions { Format = OfficeImageExportFormat.Svg }.UseRenderingProfile(typography)).Select(image => System.Text.Encoding.UTF8.GetString(image.Bytes)).ToArray();

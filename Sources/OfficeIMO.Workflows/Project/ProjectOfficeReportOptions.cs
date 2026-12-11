@@ -9,6 +9,12 @@ public sealed class ProjectOfficeReportOptions {
     public bool IncludeCharts { get; set; } = true;
     /// <summary>Include editable report values and supplemental tables. A Table view always retains its primary editable content.</summary>
     public bool IncludeDataTables { get; set; } = true;
-    /// <summary>Chart image density and font configuration. Defaults to 300 DPI.</summary>
-    public ProjectImageExportOptions Images { get; set; } = new();
+    private ProjectImageExportOptions _images = new();
+
+    /// <summary>Chart image density and font configuration. Charts are always PNG. <see cref="OfficeImageExportOptions.Scale"/> 1 is 96 DPI;
+    /// use <see cref="OfficeImageExportQualityExtensions.UseQuality{T}"/> with <see cref="OfficeImageExportQuality.Print"/> for 300 DPI charts.</summary>
+    public ProjectImageExportOptions Images {
+        get => _images;
+        set => _images = value ?? throw new ArgumentNullException(nameof(value));
+    }
 }
