@@ -48,6 +48,9 @@ internal sealed partial class ProjectNativeWriter {
             }
             int level = task.Uid == 0 ? 0 : task.Parent == null ? 1 : levels[task.Parent] + 1; levels[task] = level;
             WriteTaskFields(editor, task.Uid, path);
+            if (_new && _profile == ProjectNativeProfile.Mpp14 && task.TotalSlackMinutes == 0 &&
+                ProjectNativeSchedulingProfile.HasZeroSlackDates(task))
+                Handle(path + "/TotalSlackMinutes");
             WriteSourceTaskNotes(editor, task, path);
             if (task.IsNull != true) Handle(path + "/IsNull");
             Handle(path + "/Uid"); Handle(path + "/Parent"); Handle(path + "/Position"); Handle(path + "/IsSummary");
@@ -154,6 +157,13 @@ internal sealed partial class ProjectNativeWriter {
                 editor.Integer(assignment.Uid, 0x0f400037, 7);
             }
             Handle(path + "/Uid"); WriteAssignmentFields(editor, assignment.Uid, path);
+            if (_new && _profile == ProjectNativeProfile.Mpp14 && editor.HasField(ProjectNativeSchedulingProfile.RemainingWorkCurve) &&
+                ProjectNativeSchedulingProfile.TryEncodeFlatWork(assignment, _token, out var curve)) {
+                editor.Set(assignment.Uid, ProjectNativeSchedulingProfile.RemainingWorkCurve, curve);
+                HandleTree(path + "/Timephased");
+                Handle(path + "/WorkContour");
+                if (assignment.PercentWorkComplete == 0) Handle(path + "/PercentWorkComplete");
+            }
             if ((_taskGuidsChanged || Changed(path + "/Task")) && assignment.Task != null) Identity(editor, assignment.Uid, 0x0f40027d, EntityGuid(assignment.Task, 1));
             if ((_resourceGuidsChanged || Changed(path + "/Resource")) && assignment.Resource != null) Identity(editor, assignment.Uid, 0x0f40027e, EntityGuid(assignment.Resource, 2));
             WriteBaselines(editor, assignment.Uid, path, assignment.Baselines, 2);

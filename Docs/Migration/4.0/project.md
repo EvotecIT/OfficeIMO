@@ -4,6 +4,10 @@
 
 Changes from OfficeIMO 3.6.2 for `OfficeIMO.Project`. [All 4.0 changes](README.md)
 
+## Defaults on newly calculated schedules
+
+When applying an assignment calculation to a new plan, OfficeIMO fills missing display IDs in outline and resource order, sets absent task and resource flags to their scheduling defaults and assigns zero working-day lag where neither a duration nor a percentage was specified. Set explicit values before recalculation if your plan requires different values. Loaded documents retain their original missing values.
+
 ## Forward references
 
 Replace `project.End()` with `project.ResolveReferences()` after queuing dependencies or assignments by alias. Saving with unresolved references now fails. Use `project.DiscardPendingReferences()` to cancel pending links and assignments without undoing other changes.

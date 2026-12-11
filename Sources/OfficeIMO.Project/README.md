@@ -33,10 +33,11 @@ project.Assignments.Add(build, engineer, ProjectUnits.Percent(50));
 project.Recalculate(new ProjectScheduleOptions { CalculateAssignments = true });
 project.Validate().ThrowIfErrors();
 project.Save("Delivery.xml");
+project.Save("Delivery.mpp");
 ```
 <!-- /powerforge:code -->
 
-Loading and saving keep stored schedule values. `Recalculate`, `ApplySchedule` and `CalculateSchedule` update or inspect task dates explicitly.
+For a new plan, assignment calculation fills missing task flags, display IDs and zero dependency lags. Loading and saving keep stored schedule values. `Recalculate`, `ApplySchedule` and `CalculateSchedule` update or inspect task dates explicitly.
 
 ## What it does
 
@@ -52,7 +53,7 @@ The [Project guide](https://github.com/EvotecIT/OfficeIMO/blob/master/Docs/offic
 
 ## Limits
 
-Native work curves are interpreted for the [MPP14 milestone update profile](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Project/SUPPORT.md#mpp14-milestone-lag-updates). View and style fidelity and online services are outside the current profiles. Microsoft Project may recalculate work and cost when it opens an authored file. The [operation matrix](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Project/SUPPORT.md) lists tested features, dialects and native-format boundaries.
+MPP14 supports flat remaining work for unstarted assignments and split work for the [MPP14 milestone update profile](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Project/SUPPORT.md#mpp14-milestone-lag-updates). View and style fidelity and online services are outside the current profiles. Microsoft Project may recalculate work and cost when it opens an authored file. The [operation matrix](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Project/SUPPORT.md) lists tested features, dialects and native-format boundaries.
 
 ## Learn more
 

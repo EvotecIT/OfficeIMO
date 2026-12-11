@@ -6,6 +6,12 @@ public sealed class ProjectDesktopOracleTests {
         string path = Path.Combine(AppContext.BaseDirectory, "Fixtures", "DesktopOracle", "Workshop.mpp");
         using var native = ProjectDocument.Load(path);
         AssertWorkshop(native);
+        var work = Assert.Single(native.Assignments, entry => entry.Resource?.Name == "Inventory clerk");
+        var interval = Assert.Single(work.TimephasedData);
+        Assert.Equal(1, interval.Type);
+        Assert.Equal(new DateTime(2026, 2, 3, 8, 0, 0), interval.Start);
+        Assert.Equal(new DateTime(2026, 2, 3, 12, 0, 0), interval.Finish);
+        Assert.Equal(TimeSpan.FromHours(2), System.Xml.XmlConvert.ToTimeSpan(interval.Value!));
         var inspection = native.Inspect();
         Assert.Equal(ProjectFileFormat.Mpp14, inspection.DefaultSaveFormat);
         Assert.Equal(2, inspection.TaskCount);

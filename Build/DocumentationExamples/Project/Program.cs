@@ -17,4 +17,5 @@ project.Assignments.Add(build, engineer, ProjectUnits.Percent(50));
 project.Recalculate(new ProjectScheduleOptions { CalculateAssignments = true });
 project.Validate().ThrowIfErrors();
 project.Save("Delivery.xml");
+project.Save("Delivery.mpp");
 #endregion

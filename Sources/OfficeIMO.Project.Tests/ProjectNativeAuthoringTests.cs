@@ -119,8 +119,47 @@ public sealed class ProjectNativeAuthoringTests {
     }
 
     [Fact]
-    public void CalculatedNativeCreationReportsUnmappedSlackBeforeAllowingOutput() {
+    public void CalculatedDeliveryPersistsFlatWorkAndDerivedZeroSlackUnderStrictSave() {
+        using var document = ProjectDocument.Create().StartsOn(new DateTime(2026, 10, 5, 8, 0, 0)).StandardWorkingWeek();
+        document.Name = "Delivery";
+        var engineer = document.Resources.AddWork("Engineer");
+        var phase = document.Tasks.AddSummary("Delivery");
+        var design = phase.Children.Add("Design");
+        design.Duration = ProjectDuration.WorkingDays(3);
+        var build = phase.Children.Add("Build");
+        build.Duration = ProjectDuration.WorkingDays(5);
+        document.Dependencies.Add(design, build);
+        var assignment = document.Assignments.Add(build, engineer, ProjectUnits.Percent(50));
+        document.Recalculate(new ProjectScheduleOptions { CalculateAssignments = true });
+        var options = Native();
+        var report = document.AssessSave(options);
+        Assert.False(report.HasLoss);
+        using var output = new MemoryStream();
+        document.Save(output, options);
+        using var loaded = ProjectDocument.Load(output);
+        Assert.False(loaded.Settings.ExternallyEdited);
+        var task = loaded.Tasks.GetByUid(build.Uid);
+        Assert.Equal(0m, task.TotalSlackMinutes);
+        var work = Assert.Single(loaded.Assignments);
+        Assert.Equal(0, work.PercentWorkComplete);
+        Assert.Equal(1200m, work.RemainingWork?.Minutes);
+        Assert.Equal(.5m, work.Units?.Value);
+        var interval = Assert.Single(work.TimephasedData);
+        Assert.Equal(new DateTime(2026, 10, 8, 8, 0, 0), interval.Start);
+        Assert.Equal(new DateTime(2026, 10, 14, 17, 0, 0), interval.Finish);
+        Assert.Equal(TimeSpan.FromHours(20), System.Xml.XmlConvert.ToTimeSpan(interval.Value!));
+
+        // Preserve the total while moving work between shifts. A flat record cannot represent this.
+        assignment.TimephasedData[0].Value = "PT1H";
+        assignment.TimephasedData[2].Value = "PT3H";
+        Assert.Contains(document.AssessSave(options).Diagnostics, d => d.Code == "PROJECT_NATIVE_FIELD_LOSS" &&
+            d.Location?.Contains("/Timephased") == true);
+    }
+
+    [Fact]
+    public void NonzeroSlackRequiresExplicitOmissionWhenThereIsNoNativeField() {
         using var document = Create(); document.Recalculate();
+        document.Tasks.GetByUid(2).TotalSlackMinutes = 30;
         var report = document.AssessSave(Native());
         Assert.False(report.HasErrors);
         Assert.Contains(report.Diagnostics, d => d.Code == "PROJECT_NATIVE_FIELD_LOSS" && d.Location?.EndsWith("/TotalSlackMinutes", StringComparison.Ordinal) == true);

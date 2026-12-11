@@ -36,7 +36,10 @@ public sealed partial class ProjectDocument {
                 Remaining: ProjectDuration.FromMinutes(t.Calculation.RemainingDuration.Value, t.Duration.Unit, t.Duration.IsElapsed, t.Duration.IsEstimated, scale));
         });
         using (BeginUpdate()) {
-            if (result.CalculatedAssignments) Settings.ExternallyEdited = false;
+            if (result.CalculatedAssignments) {
+                Settings.ExternallyEdited = false;
+                if (Source == null && MpxSource == null && NativeSource == null) ApplyAuthoredDefaults();
+            }
             if (!Settings.ScheduleFromStart.HasValue) Settings.ScheduleFromStart = true;
             foreach (var item in result.Tasks) {
                 var task = TaskIndex[item.TaskUid]; task.Start = item.Start; task.Finish = item.Finish; task.IsCritical = item.IsCritical;
@@ -68,6 +71,29 @@ public sealed partial class ProjectDocument {
                 AreWorkCostTotalsStale = false;
         }
     }
+    // Make the choices used by the calculation explicit on newly authored plans.
+    // Imported nulls and explicitly selected values remain the caller's data.
+    private void ApplyAuthoredDefaults() {
+        int row = 0;
+        foreach (var task in AllTasks) {
+            int id = task.Uid == 0 ? 0 : ++row;
+            task.DisplayId ??= id;
+            task.IsManual ??= false;
+            task.IsActive ??= true;
+            task.IsNull ??= false;
+            task.IsMilestone ??= false;
+            task.EffortDriven ??= false;
+        }
+        row = 0;
+        foreach (var resource in Resources) {
+            int id = resource.Uid == 0 ? 0 : ++row;
+            resource.DisplayId ??= id;
+            resource.IsNull ??= false;
+        }
+        foreach (var link in Dependencies)
+            if (!link.Lag.HasValue && !link.LagPercent.HasValue) link.Lag = ProjectDuration.WorkingDays(0);
+    }
+
     /// <summary>Calculates and explicitly applies task dates. Throws before mutation when calculation reports errors.</summary>
     public ProjectScheduleResult Recalculate(ProjectScheduleOptions? options = null, CancellationToken cancellationToken = default) {
         var result = CalculateSchedule(options, cancellationToken); ApplySchedule(result, cancellationToken); return result;
