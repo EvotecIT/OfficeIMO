@@ -16,7 +16,7 @@ namespace OfficeIMO.Word {
             sourceParagraphs = GetRedlineParagraphEntries(sourceDocument);
             targetParagraphs = GetRedlineParagraphEntries(targetDocument);
             var rewrittenParagraphs = new HashSet<int>();
-            var gaps = new ParagraphGapSimilarity(result, sourceParagraphs, targetParagraphs);
+            var gaps = new ParagraphGapSimilarity(result, sourceDocument, targetDocument, sourceParagraphs, targetParagraphs);
             unrelatedPairs = FindUnrelatedParagraphPairs(sourceParagraphs, targetParagraphs, result, options, gaps);
             HashSet<WordComparisonFinding> unrelated = unrelatedPairs;
             // Read before any paragraph is rewritten, so where a deleted paragraph goes doesn't depend on the order of the findings.
@@ -280,13 +280,18 @@ namespace OfficeIMO.Word {
             private readonly IReadOnlyList<(int SourceStart, int SourceEnd, int TargetStart, int TargetEnd)> _gaps;
             private readonly IReadOnlyList<RedlineParagraphEntry> _source;
             private readonly IReadOnlyList<RedlineParagraphEntry> _target;
+            private readonly WordListNumberingResolver.StyleCatalog? _sourceLists;
+            private readonly WordListNumberingResolver.StyleCatalog? _targetLists;
             private readonly Dictionary<int, int> _gapBySource = new();
             private readonly Dictionary<int, bool> _paired = new();
 
-            internal ParagraphGapSimilarity(WordComparisonResult result, IReadOnlyList<RedlineParagraphEntry> source, IReadOnlyList<RedlineParagraphEntry> target) {
+            internal ParagraphGapSimilarity(WordComparisonResult result, WordPackageView sourceDocument, WordPackageView targetDocument,
+                IReadOnlyList<RedlineParagraphEntry> source, IReadOnlyList<RedlineParagraphEntry> target) {
                 _gaps = result.ParagraphGaps;
                 _source = source;
                 _target = target;
+                _sourceLists = sourceDocument.Main is { } sourceMain ? new WordListNumberingResolver.StyleCatalog(sourceMain, NumberingRoot(sourceMain)) : null;
+                _targetLists = targetDocument.Main is { } targetMain ? new WordListNumberingResolver.StyleCatalog(targetMain, NumberingRoot(targetMain)) : null;
                 for (int gap = 0; gap < _gaps.Count; gap++) {
                     for (int index = _gaps[gap].SourceStart; index < _gaps[gap].SourceEnd; index++) _gapBySource[index] = gap;
                 }
@@ -298,7 +303,7 @@ namespace OfficeIMO.Word {
                 if (_paired.TryGetValue(gap, out bool paired)) return paired;
                 (int sourceStart, int sourceEnd, int targetStart, int targetEnd) = _gaps[gap];
                 paired = sourceEnd > sourceStart && sourceEnd - sourceStart == targetEnd - targetStart && sourceEnd <= _source.Count && targetEnd <= _target.Count &&
-                    PlainText(_source, sourceStart, sourceEnd) && PlainText(_target, targetStart, targetEnd) &&
+                    PlainText(_source, sourceStart, sourceEnd, _sourceLists) && PlainText(_target, targetStart, targetEnd, _targetLists) &&
                     GetWordOnlySimilarity(Text(_source, sourceStart, sourceEnd), Text(_target, targetStart, targetEnd)) >= PairedSimilarity;
                 _paired.Add(gap, paired);
                 return paired;
@@ -306,10 +311,10 @@ namespace OfficeIMO.Word {
 
             /// <summary>
             /// Whether a place's paragraphs are plain text side by side in one story, with no table between them or their
-            /// unchanged neighbours, and none ends a section, is a list item or holds a picture. Pairing writes the removed
+            /// unchanged neighbours, and none ends a section, is a list item (directly or through its style) or holds a picture. Pairing writes the removed
             /// paragraph into its partner, and only then gives rejecting all of the removed paragraph back, in its place.
             /// </summary>
-            private static bool PlainText(IReadOnlyList<RedlineParagraphEntry> paragraphs, int start, int end) {
+            private static bool PlainText(IReadOnlyList<RedlineParagraphEntry> paragraphs, int start, int end, WordListNumberingResolver.StyleCatalog? lists) {
                 RedlineParagraphEntry first = paragraphs[start];
                 OfficeXmlNode parent = first.Paragraph.Parent;
                 for (int index = start; index < end; index++) {
@@ -317,6 +322,7 @@ namespace OfficeIMO.Word {
                     if (!string.Equals(entry.PartKey, first.PartKey, StringComparison.Ordinal) || !entry.Paragraph.Parent.Equals(parent)) return false;
                     OfficeXmlNode properties = entry.Paragraph.Child(W, "pPr");
                     if (properties.Child(W, "sectPr").Exists || properties.Child(W, "numPr").Exists) return false;
+                    if (lists != null && WordListNumberingResolver.TryResolve(entry.Paragraph, lists, out _)) return false;
                     if (PictureRunContent.Any(name => entry.Paragraph.Descendants(W, name).Count > 0)) return false;
                 }
 

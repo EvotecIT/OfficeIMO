@@ -1938,10 +1938,11 @@ namespace OfficeIMO.Tests {
 
         [Theory]
         // A changed place pairs its paragraphs only when they're plain text in one story: a removed paragraph that ends a
-        // section, is a list item or holds a picture, or one in a place a kept table crosses, stays a removed paragraph of
+        // section, is a list item (directly or through its style) or holds a picture, or one in a place a kept table crosses, stays a removed paragraph of
         // its own.
         [InlineData("sectionEnd", "red")]
         [InlineData("numbered", "red")]
+        [InlineData("styleNumbered", "red")]
         [InlineData("picture", "cat")]
         [InlineData("acrossTable", "cat")]
         public void CompareStructureRedlineKeepsApartTheRemovedParagraphsOfAPlaceThatIsNotPlainText(string form, string removed) {
@@ -1955,8 +1956,19 @@ namespace OfficeIMO.Tests {
                     if (form == "acrossTable") document.AddTable(1, 1).Rows[0].Cells[0].Paragraphs[0].Text = "Kept cell";
                     document.AddParagraph("blue green gold");
                     document.AddParagraph("Shared closing");
+                    if (form == "styleNumbered") document.AddList(WordListStyle.Bulleted).AddItem("Shared item");
                 }
                 document.Save();
+            }
+            if (form == "styleNumbered") {
+                // The removed paragraph takes its list from its style.
+                using var package = WordprocessingDocument.Open(sourcePath, true);
+                Body body = package.MainDocumentPart!.Document!.Body!;
+                NumberingId numbering = (NumberingId)body.Elements<Paragraph>().Single(paragraph => paragraph.InnerText == "Shared item").ParagraphProperties!.NumberingProperties!.NumberingId!.CloneNode(true);
+                package.MainDocumentPart.StyleDefinitionsPart!.Styles!.Append(new Style(new StyleName { Val = "Numbered item" },
+                    new StyleParagraphProperties(new NumberingProperties(new NumberingLevelReference { Val = 0 }, numbering))) { Type = StyleValues.Paragraph, StyleId = "NumberedItem" });
+                Paragraph red = body.Elements<Paragraph>().Single(paragraph => paragraph.InnerText == removed);
+                (red.ParagraphProperties ??= new ParagraphProperties()).ParagraphStyleId = new ParagraphStyleId { Val = "NumberedItem" };
             }
             if (form == "sectionEnd") {
                 using var package = WordprocessingDocument.Open(sourcePath, true);
@@ -1972,6 +1984,7 @@ namespace OfficeIMO.Tests {
                     document.AddParagraph(form is "picture" or "acrossTable" ? "cats" : "yellow");
                     document.AddParagraph(form is "picture" or "acrossTable" ? "blue green gold updated" : "red blue green gold updated");
                     document.AddParagraph("Shared closing");
+                    if (form == "styleNumbered") document.AddList(WordListStyle.Bulleted).AddItem("Shared item");
                 }
                 document.Save();
             }
