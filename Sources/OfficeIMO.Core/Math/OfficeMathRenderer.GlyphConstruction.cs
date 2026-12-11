@@ -8,7 +8,7 @@ public static partial class OfficeMathRenderer {
         /// <summary>Uses designed outlines without scaling their stroke weight along the stretch axis.</summary>
         private LayoutBox? StretchGlyph(string text, double scale, double target, bool horizontal = false,
             bool useAssembly = true, bool tightInk = false) {
-            if (!_options.UseFontMathMetrics || !TryGlyph(text, scale, out var font, out var data, out int glyph)) return null;
+            if (!_options.PreferFontMathMetrics || !TryGlyph(text, scale, out var font, out var data, out int glyph)) return null;
             var constructions = horizontal ? data!.Horizontal : data!.Vertical;
             if (!constructions.TryGetValue(glyph, out var construction)) return null;
             double size = FontSize(scale), unit = size / font!.UnitsPerEm;

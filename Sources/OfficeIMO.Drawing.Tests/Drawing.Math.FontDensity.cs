@@ -11,7 +11,7 @@ public sealed class DrawingMathFontDensityTests {
     public void OutputDensityScalesTrackingGeometryWithoutChangingAuthoredSize(bool mathMetrics) {
         byte[] table = ManagedTextShapingTestAssets.CreateTrackingTable(new[] { 10D, 20D }, new[] { -1D, 1D },
             new[] { new short[] { -120, -40 }, new short[] { -80, 40 } });
-        var options = new OfficeMathRenderOptions { Font = new OfficeFontInfo("Tracked", 15D), Padding = 0D, UseFontMathMetrics = mathMetrics };
+        var options = new OfficeMathRenderOptions { Font = new OfficeFontInfo("Tracked", 15D), Padding = 0D, PreferFontMathMetrics = mathMetrics };
         options.Fonts.Add("Tracked", ManagedTextShapingTestAssets.CreateTrackingFont(table));
         OfficeMathExpression expression = OfficeMath.Text("AB");
         options.Scale = 72D / 72D;
@@ -26,7 +26,7 @@ public sealed class DrawingMathFontDensityTests {
     public void OutputDensityRetainsAuthoredOpticalSize(bool mathMetrics) {
         byte[] data = File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "TestAssets", "RobotoFlex.ttf"));
         OfficeMathRenderOptions Options(bool explicitSize) {
-            var result = new OfficeMathRenderOptions { Font = new OfficeFontInfo("Probe", 24D), Scale = 2D, Padding = 0D, UseFontMathMetrics = mathMetrics };
+            var result = new OfficeMathRenderOptions { Font = new OfficeFontInfo("Probe", 24D), Scale = 2D, Padding = 0D, PreferFontMathMetrics = mathMetrics };
             result.Fonts.FontVariationResolver = _ => explicitSize ? new Dictionary<string, float> { ["wght"] = 700F, ["opsz"] = 24F } : new Dictionary<string, float> { ["wght"] = 700F };
             result.Fonts.Add("Probe", data);
             return result;

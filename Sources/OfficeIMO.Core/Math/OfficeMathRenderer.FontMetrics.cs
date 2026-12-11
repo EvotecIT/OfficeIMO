@@ -27,7 +27,7 @@ public static partial class OfficeMathRenderer {
                 }
             }
             var box = new LayoutBox(width, height, baseline);
-            if (_options.UseFontMathMetrics && TryGlyph(text, scale, out var font, out var data, out int glyph)) {
+            if (_options.PreferFontMathMetrics && TryGlyph(text, scale, out var font, out var data, out int glyph)) {
                 if (tightInk) {
                     var bounds = Bounds(GlyphContours(font!, glyph, text, size));
                     if (bounds.Bottom > bounds.Top) {

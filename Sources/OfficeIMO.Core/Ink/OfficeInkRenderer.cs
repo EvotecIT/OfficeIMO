@@ -6,23 +6,23 @@ public sealed class OfficeInkRenderOptions {
     public const double DefaultHighlighterOpacityFactor = 0.4D;
 
     /// <summary>Whether normalized pressure changes segment thickness.</summary>
-    public bool UsePressure { get; set; } = true;
+    public bool PressureSensitive { get; set; } = true;
 
     /// <summary>Smallest pressure multiplier applied when pressure is present.</summary>
-    public double MinimumPressureFactor { get; set; } = 0.25D;
+    public double MinPressureFactor { get; set; } = 0.25D;
 
     /// <summary>Opacity multiplier applied to strokes marked as highlighters.</summary>
     public double HighlighterOpacityFactor { get; set; } = DefaultHighlighterOpacityFactor;
 
     /// <summary>Creates a detached copy.</summary>
     public OfficeInkRenderOptions Clone() => new OfficeInkRenderOptions {
-        UsePressure = UsePressure,
-        MinimumPressureFactor = MinimumPressureFactor,
+        PressureSensitive = PressureSensitive,
+        MinPressureFactor = MinPressureFactor,
         HighlighterOpacityFactor = HighlighterOpacityFactor
     };
 
     internal void Validate() {
-        ValidateUnitInterval(MinimumPressureFactor, nameof(MinimumPressureFactor));
+        ValidateUnitInterval(MinPressureFactor, nameof(MinPressureFactor));
         ValidateUnitInterval(HighlighterOpacityFactor, nameof(HighlighterOpacityFactor));
     }
 
@@ -128,8 +128,8 @@ public static class OfficeInkRenderer {
                 AddTransformedTip(drawing, stroke, renderColor, to, opacity, ResolvePointPressure(stroke, to, options));
                 continue;
             }
-            double pressure = options.UsePressure && !stroke.IgnorePressure
-                ? ResolvePressure(from.Pressure, to.Pressure, options.MinimumPressureFactor)
+            double pressure = options.PressureSensitive && !stroke.IgnorePressure
+                ? ResolvePressure(from.Pressure, to.Pressure, options.MinPressureFactor)
                 : 1D;
             double deltaX = to.X - from.X;
             double deltaY = to.Y - from.Y;
@@ -259,8 +259,8 @@ public static class OfficeInkRenderer {
         double transformedTipHeight,
         double opacity,
         OfficeInkRenderOptions options) {
-        double pressure = options.UsePressure && !stroke.IgnorePressure
-            ? ResolvePressure(point.Pressure, point.Pressure, options.MinimumPressureFactor)
+        double pressure = options.PressureSensitive && !stroke.IgnorePressure
+            ? ResolvePressure(point.Pressure, point.Pressure, options.MinPressureFactor)
             : 1D;
         double width = Math.Max(0.01D, transformedTipWidth * pressure);
         double height = Math.Max(0.01D, transformedTipHeight * pressure);
@@ -302,8 +302,8 @@ public static class OfficeInkRenderer {
         Math.Abs(x2 - x1) <= 0.000000000001D && Math.Abs(y2 - y1) <= 0.000000000001D;
 
     private static double ResolvePointPressure(OfficeInkStroke stroke, OfficeInkPoint point, OfficeInkRenderOptions options) =>
-        options.UsePressure && !stroke.IgnorePressure
-            ? ResolvePressure(point.Pressure, point.Pressure, options.MinimumPressureFactor)
+        options.PressureSensitive && !stroke.IgnorePressure
+            ? ResolvePressure(point.Pressure, point.Pressure, options.MinPressureFactor)
             : 1D;
 
     private static bool TryClipLine(

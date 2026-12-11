@@ -304,3 +304,15 @@ OfficeIMO.Drawing.OfficeIccRasterConversionOptions.MaxProfileBytes.set -> void
 const OfficeIMO.Drawing.OfficeIccRasterConversionOptions.MaxProfileBytesCeiling = 4194304 -> int
 static OfficeIMO.Drawing.OfficeIccRasterConverter.TryConvertToSrgb(byte[]! deviceSamples, int width, int height, byte[]! profileBytes, OfficeIMO.Drawing.OfficeIccRasterConversionOptions? options, out OfficeIMO.Drawing.OfficeRasterImage? image, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Drawing.OfficeIccRasterConversionStatus
 OfficeIMO.OfficePageSelector.Resolve(System.Collections.Generic.IReadOnlyList<string!>! partNames, int maximumParts) -> System.Collections.Generic.IReadOnlyList<int>!
+*REMOVED*OfficeIMO.Drawing.OfficeInkRenderOptions.MinimumPressureFactor.get -> double
+*REMOVED*OfficeIMO.Drawing.OfficeInkRenderOptions.MinimumPressureFactor.set -> void
+*REMOVED*OfficeIMO.Drawing.OfficeInkRenderOptions.UsePressure.get -> bool
+*REMOVED*OfficeIMO.Drawing.OfficeInkRenderOptions.UsePressure.set -> void
+*REMOVED*OfficeIMO.Drawing.OfficeMathRenderOptions.UseFontMathMetrics.get -> bool
+*REMOVED*OfficeIMO.Drawing.OfficeMathRenderOptions.UseFontMathMetrics.set -> void
+OfficeIMO.Drawing.OfficeInkRenderOptions.MinPressureFactor.get -> double
+OfficeIMO.Drawing.OfficeInkRenderOptions.MinPressureFactor.set -> void
+OfficeIMO.Drawing.OfficeInkRenderOptions.PressureSensitive.get -> bool
+OfficeIMO.Drawing.OfficeInkRenderOptions.PressureSensitive.set -> void
+OfficeIMO.Drawing.OfficeMathRenderOptions.PreferFontMathMetrics.get -> bool
+OfficeIMO.Drawing.OfficeMathRenderOptions.PreferFontMathMetrics.set -> void

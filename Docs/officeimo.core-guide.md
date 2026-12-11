@@ -305,7 +305,7 @@ through `Font`. OpenType MATH constants, glyph variants and assemblies determine
 fraction rules, script spacing, stretched delimiters, radicals and accents when
 available. Fonts without those tables use the existing geometric fallback.
 
-`UseFontMathMetrics` selects font-derived layout, including available stretched
+`PreferFontMathMetrics` selects font-derived layout, including available stretched
 glyph variants and assemblies. Disable it explicitly when the application requires
 the geometric fallback. Rendering cancellation applies during
 font measurement and equation construction. These options do not execute scripts or
@@ -1306,7 +1306,7 @@ mathOptions.Fonts.Add("Document Math", File.ReadAllBytes("document-math.otf"));
 OfficeDrawing equation = OfficeMathRenderer.Render(expression, mathOptions);
 ```
 
-`UseFontMathMetrics` is enabled by default. Available MATH constants, italic corrections,
+`PreferFontMathMetrics` is enabled by default. Available MATH constants, italic corrections,
 accent positions, math kerning, variants and assemblies guide layout; missing data uses
 the existing geometric fallback. Set the option to `false` to use the caller's script and
 rule settings. Font size is in points and `Dpi` controls drawing density. Optical-size

@@ -16,7 +16,7 @@ public sealed class OfficeMathRenderOptions {
 
     /// <summary>Uses available static OpenType MATH constants for supported geometry. Disable
     /// to use caller-supplied script and rule settings throughout.</summary>
-    public bool UseFontMathMetrics { get; set; } = true;
+    public bool PreferFontMathMetrics { get; set; } = true;
 
     /// <summary>Fallback relative scale applied to scripts, limits, and root indices.</summary>
     public double ScriptScale { get; set; } = 0.71D;
@@ -58,7 +58,7 @@ public sealed class OfficeMathRenderOptions {
         Color = Color,
         BackgroundColor = BackgroundColor,
         Padding = Padding,
-        UseFontMathMetrics = UseFontMathMetrics,
+        PreferFontMathMetrics = PreferFontMathMetrics,
         ScriptScale = ScriptScale,
         RuleGap = RuleGap,
         RuleThickness = RuleThickness,

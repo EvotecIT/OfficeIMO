@@ -146,7 +146,7 @@ public static partial class OfficeMathRenderer {
             _cancellationToken = cancellationToken;
             _measurer = OfficeTextMeasurer.Create(options.Font);
             _measureScopedText = measureScopedText ?? OfficeRasterCanvas.CreateScopedPositionedTextMeasurement(options.Fonts, cancellationToken, options.Scale);
-            if (options.UseFontMathMetrics && options.Fonts.TryResolveFaceForText("x", options.Font.FamilyName,
+            if (options.PreferFontMathMetrics && options.Fonts.TryResolveFaceForText("x", options.Font.FamilyName,
                     options.Font.Face, AuthoredFontSize(1D), out OfficeFontFace? face))
                 _mathConstants = (face!.Program as IOfficeMathFontProgram)?.MathConstants;
         }
