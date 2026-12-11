@@ -106,8 +106,9 @@ internal static partial class ArchiveFormatReader {
 internal sealed class TarSource : IDisposable {
     private readonly ArchiveSpillStream? _decompressed;
     private TarSource(Stream stream, ArchiveSpillStream? decompressed, bool isTar, StreamCodec codec = StreamCodec.None,
-        GZipReadResult? gzip = null, bool checksummed = false, long decodeWork = 0) {
+        GZipReadResult? gzip = null, bool checksummed = false, long decodeWork = 0, ZstandardSeekTable? seekTable = null) {
         Stream = stream;
+        SeekTable = seekTable;
         _decompressed = decompressed;
         IsTar = isTar;
         Codec = codec;
@@ -122,6 +123,8 @@ internal sealed class TarSource : IDisposable {
     internal bool Compressed => _decompressed != null;
     /// <summary>Whether <see cref="Stream"/> is a TAR archive; otherwise it is the content of a single compressed file.</summary>
     internal bool IsTar { get; }
+    /// <summary>The seek table of a single Zstandard-compressed file that is decoded a frame at a time rather than staged.</summary>
+    internal ZstandardSeekTable? SeekTable { get; }
 
     /// <summary>Opens a seekable TAR positioned at its start, plain or compressed.</summary>
     internal static TarSource Open(Stream source, ArchiveLimits limits, CancellationToken token) {
@@ -136,9 +139,12 @@ internal sealed class TarSource : IDisposable {
     /// <summary>Opens a seekable input positioned at its start. Compressed input is decompressed once into private staging,
     /// charged to <paramref name="limits"/> and bounded by MaxExpandedBytes plus 8 KiB of header, extended-header and
     /// padding allowance per permitted entry and 1 MiB for the end-of-archive record; the staged content is then
-    /// classified as a TAR or a single file. Named Brotli input already identifies which structure to read.</summary>
+    /// classified as a TAR or a single file. Named Brotli input already identifies which structure to read.
+    /// A single file compressed as Zstandard with a seek table is opened in place when <paramref name="seekable"/> is set,
+    /// decoding each frame only when it is read; TAR content and streams without a usable seek table are staged as usual.</summary>
     internal static TarSource OpenContent(Stream source, ArchiveLimits limits, CancellationToken token,
-        StreamCodec knownWrapper = StreamCodec.None, ArchiveBlockBudget? budget = null, bool namedBrotliTar = false) {
+        StreamCodec knownWrapper = StreamCodec.None, ArchiveBlockBudget? budget = null, bool namedBrotliTar = false,
+        bool seekable = false) {
         source.Position = 0;
         budget ??= new ArchiveBlockBudget(limits);
         StreamCodec codec = knownWrapper;
@@ -155,6 +161,8 @@ internal sealed class TarSource : IDisposable {
                 return new TarSource(source, null, emptyTar);
             }
         }
+        if (seekable && codec == StreamCodec.Zstandard && OpenSeekable(source, limits, token) is { } single) return single;
+        source.Position = 0;
         var staged = new ArchiveSpillStream();
         try {
             if (codec == StreamCodec.LzmaAlone) {
@@ -180,6 +188,25 @@ internal sealed class TarSource : IDisposable {
             staged.Position = 0;
             return new TarSource(staged, staged, tar, codec, gzip, checksummed, work);
         } catch { staged.Dispose(); throw; }
+    }
+
+    /// <summary>Returns a single file read through its seek table, or null when the stream has no usable table or its
+    /// first 512 decoded bytes could start a TAR, which is staged and classified as usual.</summary>
+    private static TarSource? OpenSeekable(Stream source, ArchiveLimits limits, CancellationToken token) {
+        ZstandardSeekTable? table = ZstandardSeekTable.TryRead(source, limits.Window, token);
+        if (table == null) return null;
+        var content = new ZstandardSeekableStream(source, table, limits, ownsSource: false);
+        var head = new byte[512];
+        int length = 0, read;
+        while (length < head.Length && (read = content.Read(head, length, head.Length - length)) > 0) length += read;
+        token.ThrowIfCancellationRequested();
+        if (length == head.Length && (TarArchiveContent.IsHeader(head, length) || TarArchiveContent.IsZeroBlock(head))) {
+            content.Dispose();
+            return null;
+        }
+        content.Position = 0;
+        return new TarSource(content, null, isTar: false, StreamCodec.Zstandard, checksummed: table.Checksummed,
+            decodeWork: content.Work, seekTable: table);
     }
 
     /// <summary>Classifies decoded content as it arrives and stages it. A checksum-valid first header makes a TAR; any other

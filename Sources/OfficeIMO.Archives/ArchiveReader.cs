@@ -97,7 +97,7 @@ public sealed partial class ArchiveReader : IDisposable {
                 _tar = TarSource.OpenContent(snapshot, limits, token,
                     format is ArchiveFormatKind.LzmaAlone or ArchiveFormatKind.Brotli or ArchiveFormatKind.TarBrotli
                         ? StreamCodecs.Of(format) : StreamCodec.None,
-                    namedBrotliTar: format == ArchiveFormatKind.TarBrotli);
+                    namedBrotliTar: format == ArchiveFormatKind.TarBrotli, seekable: true);
                 _tarWorkBytes = _tar.DecodeWork;
                 StreamCodec codec = _tar.Codec;
                 if (codec == StreamCodec.None && !_tar.IsTar) throw new NotSupportedException("A TAR archive is required.");
