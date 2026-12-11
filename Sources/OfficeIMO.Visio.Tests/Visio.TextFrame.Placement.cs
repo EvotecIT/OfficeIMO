@@ -175,9 +175,10 @@ public sealed class VisioTextFramePlacementTests {
         byte[] before = page.OwnerDocument!.ToLegacyXmlResult().Value;
         const double scale = 100;
         double x = centerX * scale, y = (page.Height.ToInches() - centerY) * scale;
-        XDocument svg = XDocument.Parse(page.ToSvg(new VisioSvgSaveOptions { PixelsPerInch = scale, RenderStencilArtwork = false }));
+        XDocument svg = XDocument.Parse(page.ToSvgText(new VisioImageExportOptions { Scale = scale / 96D, Content = VisioImageContent.All & ~VisioImageContent.StencilArtwork }));
         OfficeRasterImage raster = VisualBaselineTestSupport.DecodePng(page.ToImage(new VisioImageExportOptions {
-            TargetDpi = scale, Supersampling = 1, RenderStencilArtwork = false
+            Scale = scale / 96D, Supersampling = 1,
+            Content = VisioImageContent.All & ~VisioImageContent.StencilArtwork
         }).Bytes, "Text-frame PNG could not be decoded.");
         Assert.Multiple(() => {
             XElement[] rectangles = svg.Descendants(Svg + "rect").Where(rect => rect.Attribute("data-officeimo-text-background") != null).ToArray();

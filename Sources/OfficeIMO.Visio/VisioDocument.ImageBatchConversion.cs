@@ -4,69 +4,66 @@ using OfficeIMO.Drawing;
 namespace OfficeIMO.Visio;
 
 public static partial class VisioImageExportExtensions {
-    /// <summary>Renders a batch using the encoding and selection in the options.</summary>
+    /// <summary>
+    /// Renders every page, or the pages <see cref="OfficeImageExportOptions.PageSelector"/> selects by number or name, in the
+    /// format set by <see cref="OfficeImageExportOptions.Format"/>. Up to <see cref="OfficeImageExportOptions.MaxDegreeOfParallelism"/>
+    /// pages render at once; results keep the selection order.
+    /// </summary>
     public static IReadOnlyList<OfficeImageExportResult> ToImages(this VisioDocument document, VisioImageExportOptions? options = null,
-        CancellationToken cancellationToken = default) {
-        VisioImageExportOptions resolved = options?.Clone() ?? new VisioImageExportOptions();
-        return CreateVisioDocumentImageBatchOperation(document, resolved).Export(cancellationToken);
-    }
+        CancellationToken cancellationToken = default) =>
+        CreateBatchOperation(document, options).Export(cancellationToken);
 
-    /// <summary>Renders a batch asynchronously using the same options and evidence contract.</summary>
+    /// <summary>Streams the selected page images to <paramref name="consumer"/> in selection order without retaining earlier payloads.</summary>
+    public static void ToImages(this VisioDocument document, OfficeImageExportConsumer consumer, VisioImageExportOptions? options = null,
+        CancellationToken cancellationToken = default) =>
+        CreateBatchOperation(document, options).ExportEach(consumer, cancellationToken);
+
+    /// <summary>Renders the selected pages asynchronously with the same options and evidence contract.</summary>
     public static Task<IReadOnlyList<OfficeImageExportResult>> ToImagesAsync(this VisioDocument document, VisioImageExportOptions? options = null,
-        CancellationToken cancellationToken = default) {
-        VisioImageExportOptions resolved = options?.Clone() ?? new VisioImageExportOptions();
-        return CreateVisioDocumentImageBatchOperation(document, resolved).ExportAsync(cancellationToken);
-    }
+        CancellationToken cancellationToken = default) =>
+        CreateBatchOperation(document, options).ExportAsync(cancellationToken);
 
-    /// <summary>Saves selected images without retaining payloads and returns aggregate conversion evidence.</summary>
+    /// <summary>Asynchronously delivers the selected page images with backpressure and cooperative cancellation.</summary>
+    public static Task ToImagesAsync(this VisioDocument document, OfficeImageExportAsyncConsumer consumer,
+        VisioImageExportOptions? options = null, CancellationToken cancellationToken = default) =>
+        CreateBatchOperation(document, options).ExportEachAsync(consumer, cancellationToken);
+
+    /// <summary>Saves the selected page images to a folder without retaining payloads and returns aggregate conversion evidence.</summary>
     public static OfficeConversionReport SaveAsImages(this VisioDocument document, string folderPath,
         VisioImageExportOptions? options = null, CancellationToken cancellationToken = default) {
         cancellationToken.ThrowIfCancellationRequested();
         var timer = Stopwatch.StartNew();
-        VisioImageExportOptions resolved = options?.Clone() ?? new VisioImageExportOptions();
-        OfficeImageExportBatchSaveResult saved = CreateVisioDocumentImageBatchOperation(document, resolved).SaveFiles(folderPath, cancellationToken);
-        return OfficeImageExportEvidence.CreateReport("Visio", resolved.Format, saved.Report.NativeDiagnostics,
+        OfficeImageExportBatchOperation<VisioImageExportOptions> operation = CreateBatchOperation(document, options, out OfficeImageExportFormat format);
+        OfficeImageExportBatchSaveResult saved = operation.SaveFiles(folderPath, cancellationToken);
+        return OfficeImageExportEvidence.CreateReport("Visio", format, saved.Report.NativeDiagnostics,
             saved.Report.ResultCount, timer.Elapsed, Path.GetFullPath(folderPath));
     }
 
-    /// <summary>Asynchronously saves selected images, retaining paths and evidence rather than encoded payloads.</summary>
+    /// <summary>Asynchronously saves the selected page images to a folder and returns aggregate conversion evidence.</summary>
     public static async Task<OfficeConversionReport> SaveAsImagesAsync(this VisioDocument document, string folderPath,
         VisioImageExportOptions? options = null, CancellationToken cancellationToken = default) {
         cancellationToken.ThrowIfCancellationRequested();
         var timer = Stopwatch.StartNew();
-        VisioImageExportOptions resolved = options?.Clone() ?? new VisioImageExportOptions();
-        OfficeImageExportBatchSaveResult saved = await CreateVisioDocumentImageBatchOperation(document, resolved)
-            .SaveFilesAsync(folderPath, cancellationToken).ConfigureAwait(false);
-        return OfficeImageExportEvidence.CreateReport("Visio", resolved.Format, saved.Report.NativeDiagnostics,
+        OfficeImageExportBatchOperation<VisioImageExportOptions> operation = CreateBatchOperation(document, options, out OfficeImageExportFormat format);
+        OfficeImageExportBatchSaveResult saved = await operation.SaveFilesAsync(folderPath, cancellationToken).ConfigureAwait(false);
+        return OfficeImageExportEvidence.CreateReport("Visio", format, saved.Report.NativeDiagnostics,
             saved.Report.ResultCount, timer.Elapsed, Path.GetFullPath(folderPath));
     }
 
-    /// <summary>Asynchronously exports selected images through the shared bounded streaming bridge.</summary>
-    public static Task<IReadOnlyList<OfficeImageExportResult>> ToImagesAsync(this VisioDocument document,
-        OfficeImageExportFormat format, VisioImageExportOptions? options = null, CancellationToken cancellationToken = default) {
-        VisioImageExportOptions resolved = options?.Clone() ?? new VisioImageExportOptions();
-        resolved.Format = format;
-        return CreateVisioDocumentImageBatchOperation(document, resolved).ExportAsync(cancellationToken);
-    }
+    private static OfficeImageExportBatchOperation<VisioImageExportOptions> CreateBatchOperation(
+        VisioDocument document, VisioImageExportOptions? options) => CreateBatchOperation(document, options, out _);
 
-    /// <summary>Asynchronously delivers selected images with backpressure and cooperative cancellation.</summary>
-    public static Task ToImagesAsync(this VisioDocument document, OfficeImageExportFormat format,
-        OfficeImageExportAsyncConsumer consumer, VisioImageExportOptions? options = null, CancellationToken cancellationToken = default) {
-        VisioImageExportOptions resolved = options?.Clone() ?? new VisioImageExportOptions();
-        resolved.Format = format;
-        return CreateVisioDocumentImageBatchOperation(document, resolved).ExportEachAsync(consumer, cancellationToken);
-    }
-
-    /// <summary>Saves images with per-file metadata for the existing in-process host contract.</summary>
-    internal static IReadOnlyList<OfficeImageExportResult> SaveImageResults(this VisioDocument document,
-        string folderPath, VisioImageExportOptions options) =>
-        CreateVisioDocumentImageBatchOperation(document, options).Save(folderPath);
-
-    private static OfficeImageExportBatchOperation<VisioImageExportOptions> CreateVisioDocumentImageBatchOperation(
-        VisioDocument document, VisioImageExportOptions options) {
+    private static OfficeImageExportBatchOperation<VisioImageExportOptions> CreateBatchOperation(
+        VisioDocument document, VisioImageExportOptions? options, out OfficeImageExportFormat format) {
         ArgumentNullException.ThrowIfNull(document);
-        return new OfficeImageExportBatchOperation<VisioImageExportOptions>(options, options.Format, options.FileConflict,
-            (encoding, effective) => document.ToImages(encoding, effective),
-            exportEach: (encoding, effective, consumer, token) => document.ToImages(encoding, consumer, effective, token));
+        VisioImageExportOptions snapshot = options?.Clone() ?? new VisioImageExportOptions();
+        format = snapshot.Format;
+        return new OfficeImageExportBatchOperation<VisioImageExportOptions>(snapshot, snapshot.Format, snapshot.FileConflict,
+            (_, effective) => {
+                var results = new List<OfficeImageExportResult>();
+                ExportPages(document, effective, results.Add, CancellationToken.None);
+                return results.AsReadOnly();
+            },
+            exportEach: (_, effective, consumer, token) => ExportPages(document, effective, consumer, token));
     }
 }

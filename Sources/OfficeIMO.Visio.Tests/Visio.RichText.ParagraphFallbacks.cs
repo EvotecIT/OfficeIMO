@@ -78,7 +78,7 @@ public sealed class VisioRichTextParagraphRegressionTests {
         yield return VisioDocument.LoadLegacyXml(new MemoryStream(document.ToLegacyXmlResult().Value)).Value;
     }
 
-    private static XElement Label(VisioPage page) => XDocument.Parse(page.ToSvg()).Descendants(Svg + "g")
+    private static XElement Label(VisioPage page) => XDocument.Parse(page.ToSvgText()).Descendants(Svg + "g")
         .Single(node => (string?)node.Attribute("data-visio-shape-id") == "1" || (string?)node.Attribute("data-visio-connector-id") == "1");
 
     private static double Number(XElement node, string name) => double.Parse(node.Attribute(name)!.Value, CultureInfo.InvariantCulture);

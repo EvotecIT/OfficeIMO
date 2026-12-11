@@ -143,8 +143,7 @@ internal static partial class VisioReaderAdapter {
                 MaxTableRows = readerOptions.MaxTableRows,
                 IncludeSvgPreviewAssets = visioOptions.IncludeSvgPreviewAssets,
                 IncludePngPreviewAssets = visioOptions.IncludePngPreviewAssets,
-                SvgOptions = visioOptions.SvgOptions,
-                PngOptions = visioOptions.PngOptions
+                PreviewImageOptions = visioOptions.PreviewImageOptions
             },
             cancellationToken);
         ReaderVisual[] visuals = BuildDocumentVisuals(snapshot, source).ToArray();

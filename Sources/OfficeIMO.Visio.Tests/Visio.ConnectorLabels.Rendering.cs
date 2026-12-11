@@ -64,8 +64,8 @@ public sealed class VisioConnectorLabelRenderingTests {
         connector.PlaceLabel(0.5, width: 0.4, height: 0.12);
         VisioShape obstacle = page.AddRectangle(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1.73, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1.5, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(0.08, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(0.1, page.DefaultUnit)), string.Empty);
 
-        XDocument svg = XDocument.Parse(page.ToSvg(new VisioSvgSaveOptions {
-            PixelsPerInch = 100,
+        XDocument svg = XDocument.Parse(page.ToSvgText(new VisioImageExportOptions {
+            Scale = 100D / 96D,
             ResolveConnectorLabelOverlaps = true
         }));
         XElement background = Assert.Single(svg.Descendants(Svg + "rect")
@@ -98,8 +98,8 @@ public sealed class VisioConnectorLabelRenderingTests {
         const double pixelsPerInch = 100;
         double expectedX = centerX * pixelsPerInch;
         double expectedY = (page.Height.ToInches() - centerY) * pixelsPerInch;
-        XDocument svg = XDocument.Parse(page.ToSvg(new VisioSvgSaveOptions {
-            PixelsPerInch = pixelsPerInch,
+        XDocument svg = XDocument.Parse(page.ToSvgText(new VisioImageExportOptions {
+            Scale = pixelsPerInch / 96D,
             ResolveConnectorLabelOverlaps = resolveOverlaps
         }));
         XElement background = Assert.Single(svg.Descendants(Svg + "rect")
@@ -109,7 +109,7 @@ public sealed class VisioConnectorLabelRenderingTests {
         Assert.Equal(expectedY, Read("y") + Read("height") / 2, 3);
 
         OfficeRasterImage raster = VisualBaselineTestSupport.DecodePng(page.ToImage(new VisioImageExportOptions {
-            TargetDpi = pixelsPerInch,
+            Scale = pixelsPerInch / 96D,
             Supersampling = 1,
             ResolveConnectorLabelOverlaps = resolveOverlaps
         }).Bytes, "Connector label PNG could not be decoded.");

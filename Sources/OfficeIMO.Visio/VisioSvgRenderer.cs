@@ -9,7 +9,7 @@ namespace OfficeIMO.Visio {
     internal static partial class VisioSvgRenderer {
         private const string SvgNamespace = "http://www.w3.org/2000/svg";
 
-        public static string Render(VisioPage page, VisioSvgSaveOptions options, VisioRenderLayerVisibility layerVisibility) {
+        public static string Render(VisioPage page, VisioSvgRenderSettings options, VisioRenderLayerVisibility layerVisibility) {
             options.CancellationToken.ThrowIfCancellationRequested();
             if (options.PixelsPerInch <= 0D || double.IsNaN(options.PixelsPerInch) || double.IsInfinity(options.PixelsPerInch)) {
                 throw new ArgumentOutOfRangeException(nameof(options), "PixelsPerInch must be a finite positive number.");
@@ -120,7 +120,7 @@ namespace OfficeIMO.Visio {
             public override Encoding Encoding => Encoding.UTF8;
         }
 
-        private static void WriteShape(XmlWriter writer, VisioPage page, VisioShape shape, VisioSvgSaveOptions options, VisioRenderProjection projection, VisioNativeTextStyleResolver textStyles, VisioRenderLayerVisibility layerVisibility, ref int foreignImageIndex) {
+        private static void WriteShape(XmlWriter writer, VisioPage page, VisioShape shape, VisioSvgRenderSettings options, VisioRenderProjection projection, VisioNativeTextStyleResolver textStyles, VisioRenderLayerVisibility layerVisibility, ref int foreignImageIndex) {
             options.CancellationToken.ThrowIfCancellationRequested();
             if (!layerVisibility.IsVisible(shape)) {
                 foreach (VisioShape child in shape.Children) {

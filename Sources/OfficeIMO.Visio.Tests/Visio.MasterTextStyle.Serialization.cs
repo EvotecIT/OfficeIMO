@@ -225,13 +225,14 @@ public sealed class VisioMasterTextStyleSerializationTests {
     private static void AssertRenderedFrame(VisioPage page, double centerX, double centerY) {
         byte[] before = page.OwnerDocument!.ToLegacyXmlResult().Value;
         const double scale = 100;
-        XDocument svg = XDocument.Parse(page.ToSvg(new VisioSvgSaveOptions { PixelsPerInch = scale, RenderStencilArtwork = false }));
+        XDocument svg = XDocument.Parse(page.ToSvgText(new VisioImageExportOptions { Scale = scale / 96D, Content = VisioImageContent.All & ~VisioImageContent.StencilArtwork }));
         XElement background = Assert.Single(svg.Descendants(Svg + "rect"), rectangle => rectangle.Attribute("data-officeimo-text-background") != null);
         double Read(string name) => double.Parse(background.Attribute(name)!.Value, CultureInfo.InvariantCulture);
         Assert.Equal(centerX * scale, Read("x") + Read("width") / 2, 3);
         Assert.Equal((page.Height.ToInches() - centerY) * scale, Read("y") + Read("height") / 2, 3);
         OfficeRasterImage raster = VisualBaselineTestSupport.DecodePng(page.ToImage(new VisioImageExportOptions {
-            TargetDpi = scale, Supersampling = 1, RenderStencilArtwork = false
+            Scale = scale / 96D, Supersampling = 1,
+            Content = VisioImageContent.All & ~VisioImageContent.StencilArtwork
         }).Bytes, "Default-frame PNG could not be decoded.");
         int left = raster.Width, top = raster.Height, right = -1, bottom = -1;
         for (int y = 0; y < raster.Height; y++) {

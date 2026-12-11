@@ -123,8 +123,7 @@ public sealed class VisioSourceProducerCorpusTests {
                 VerticalMargin = 0.3
             });
 
-            OfficeImageExportResult png = page.ToImage(
-                OfficeImageExportFormat.Png);
+            OfficeImageExportResult png = page.ToImage(new VisioImageExportOptions { Format = OfficeImageExportFormat.Png });
             Assert.DoesNotContain(png.Diagnostics, diagnostic =>
                 diagnostic.Severity ==
                 OfficeImageExportDiagnosticSeverity.Error);

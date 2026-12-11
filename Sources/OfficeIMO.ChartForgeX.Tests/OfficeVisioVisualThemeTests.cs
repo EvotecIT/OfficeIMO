@@ -69,7 +69,7 @@ public sealed partial class OfficeVisioVisualIntegrationTests {
                 Assert.InRange(point.Y, 0D, page.Height.ToInches());
             });
             XNamespace ns = "http://www.w3.org/2000/svg";
-            var svg = XDocument.Parse(page.ToSvg());
+            var svg = XDocument.Parse(System.Text.Encoding.UTF8.GetString(page.ToImage(new VisioImageExportOptions { Format = OfficeIMO.Drawing.OfficeImageExportFormat.Svg }).Bytes));
             var canvas = svg.Descendants(ns + "g").Single(item => item.Attribute("data-officeimo-visio-page") != null);
             Assert.Equal(fill.Id, (string?)canvas.Elements(ns + "g").First().Attribute("data-visio-shape-id"));
             var background = canvas.Elements(ns + "g").First().Elements(ns + "path").First();

@@ -128,7 +128,7 @@ public sealed class VisioOpenPathFillTests {
         string geometry = SavedGeometry(document);
         Assert.Equal(new OfficePoint(1, 1), connector.StartPoint);
         Assert.Equal(new OfficePoint(2, 2), connector.EndPoint);
-        document.Pages[0].ToSvg(new VisioSvgSaveOptions { RenderText = false, RenderStencilArtwork = false });
+        document.Pages[0].ToSvgText(new VisioImageExportOptions { Content = VisioImageContent.All & ~(VisioImageContent.ShapeText | VisioImageContent.StencilArtwork) });
         Raster(document.Pages[0]);
         Assert.Equal(before, VisioConnectorGeometry.GetPoints(connector));
         Assert.Equal(geometry, SavedGeometry(document));
@@ -146,16 +146,17 @@ public sealed class VisioOpenPathFillTests {
         AssertColor(image, 150, resized ? 220 : 235, OfficeColor.Blue);
     }
 
-    private static List<XElement> Paths(VisioPage page) => XDocument.Parse(page.ToSvg(new VisioSvgSaveOptions {
-        PixelsPerInch = 100, BackgroundColor = null, RenderText = false, RenderStencilArtwork = false
+    private static List<XElement> Paths(VisioPage page) => XDocument.Parse(page.ToSvgText(new VisioImageExportOptions {
+        Scale = 100D / 96D, BackgroundColor = OfficeColor.Transparent,
+        Content = VisioImageContent.All & ~(VisioImageContent.ShapeText | VisioImageContent.StencilArtwork)
     })).Descendants().Where(e => (string?)e.Attribute("data-officeimo-preserved-geometry") == "true").ToList();
 
     private static bool IsClosed(XElement path) => path.Attribute("d")!.Value.EndsWith(" Z", StringComparison.Ordinal);
 
     private static OfficeRasterImage Raster(VisioPage page) {
         Assert.True(OfficeRasterImageDecoder.TryDecode(page.ToImage(new VisioImageExportOptions {
-            TargetDpi = 100, BackgroundColor = OfficeColor.White, Supersampling = 1,
-            RenderText = false, RenderStencilArtwork = false
+            Scale = 100D / 96D, BackgroundColor = OfficeColor.White, Supersampling = 1,
+            Content = VisioImageContent.All & ~(VisioImageContent.ShapeText | VisioImageContent.StencilArtwork)
         }).Bytes, out OfficeRasterImage? image));
         return image!;
     }

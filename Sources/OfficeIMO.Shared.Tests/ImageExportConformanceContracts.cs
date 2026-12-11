@@ -66,11 +66,11 @@ public sealed class ImageExportConformanceContracts {
             VisioPage page = document.AddPage("Budget").Size(OfficeLength.Inches(2D), OfficeLength.Inches(1D));
             page.AddRectangle(OfficeLength.Inches(1D), OfficeLength.Inches(0.5D), OfficeLength.Inches(1D), OfficeLength.Inches(0.5D), "Visio");
             results.Add(page.ToImage(
-                OfficeImageExportFormat.Webp,
                 new VisioImageExportOptions {
+                    Format = OfficeImageExportFormat.Webp,
                     Scale = 50D,
                     Supersampling = 1,
-                    MaximumRasterPixels = maximumPixels
+                    MaxRasterPixels = maximumPixels
                 }));
         }
 

@@ -110,9 +110,6 @@ OfficeIMO.Rtf.Pdf.RtfPdfExportOptions
 OfficeIMO.Rtf.RtfSaveOptions
 OfficeIMO.Toml.TomlWriterOptions
 OfficeIMO.Visio.Pdf.VisioPdfExportOptions
-OfficeIMO.Visio.VisioImageExportOptions
-OfficeIMO.Visio.VisioPngSaveOptions
-OfficeIMO.Visio.VisioSvgSaveOptions
 OfficeIMO.Word.Html.HtmlWordExportOptions
 OfficeIMO.Word.Html.WordHtmlExportOptions
 OfficeIMO.Word.IWork.PagesWordExportOptions

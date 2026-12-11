@@ -1,98 +1,77 @@
+using System.Globalization;
 using OfficeIMO.Drawing;
 
 namespace OfficeIMO.Visio;
 
-/// <summary>Format-neutral image export for Visio documents and pages.</summary>
+/// <summary>Image export for Visio documents and pages. The output format comes from <see cref="OfficeImageExportOptions.Format"/>.</summary>
 public static partial class VisioImageExportExtensions {
-    /// <summary>Exports a Visio page to a supported raster format or SVG.</summary>
-    public static OfficeImageExportResult ToImage(
-        this VisioPage page,
-        OfficeImageExportFormat format,
-        VisioImageExportOptions? options = null,
-        CancellationToken cancellationToken = default) =>
-        VisioImageExportEngine.Render(page, format, Normalize(options), cancellationToken: cancellationToken);
-
-    /// <summary>Exports the selected document page to a supported raster format or SVG.</summary>
-    public static OfficeImageExportResult ToImage(
-        this VisioDocument document,
-        OfficeImageExportFormat format,
-        VisioImageExportOptions? options = null,
-        CancellationToken cancellationToken = default) {
-        ArgumentNullException.ThrowIfNull(document);
-        VisioImageExportOptions resolved = Normalize(options);
-        if (document.Pages.Count == 0) throw new InvalidOperationException("The document does not contain any pages to export.");
-        if (resolved.PageIndex >= document.Pages.Count) {
-            throw new ArgumentOutOfRangeException(nameof(options), "PageIndex is outside the document page collection.");
+    private static OfficeImageExportResult RenderPage(VisioPage page, VisioImageExportOptions effective, CancellationToken cancellationToken) {
+        ArgumentNullException.ThrowIfNull(page);
+        if (effective.PageSelector != null) {
+            throw new ArgumentException("A single Visio page has no pages to select; leave PageSelector null or export the document.",
+                nameof(VisioImageExportOptions.PageSelector));
         }
-        int pageNumber = resolved.PageIndex + 1;
-        VisioPage page = document.Pages[resolved.PageIndex];
-        return VisioImageExportEngine.Render(
-            page,
-            format,
-            resolved,
-            ResolvePageName(page, pageNumber),
-            "Visio page " + pageNumber,
-            cancellationToken);
+        return VisioImageExportEngine.Render(page, effective, page.Name, "Visio page", cancellationToken);
     }
 
-    /// <summary>Exports a selected range of document pages to a supported raster format or SVG.</summary>
-    public static IReadOnlyList<OfficeImageExportResult> ToImages(
-        this VisioDocument document,
-        OfficeImageExportFormat format,
-        VisioImageExportOptions? options = null) {
-        var results = new List<OfficeImageExportResult>();
-        document.ToImages(format, results.Add, options);
-        return results.AsReadOnly();
+    private static OfficeImageExportResult RenderSelectedPage(VisioDocument document, VisioImageExportOptions effective,
+        CancellationToken cancellationToken) {
+        ArgumentNullException.ThrowIfNull(document);
+        if (document.Pages.Count == 0) throw new InvalidOperationException("The document does not contain any pages to export.");
+        if (effective.PageSelector == null) return RenderDocumentPage(document, 0, effective, cancellationToken);
+        IReadOnlyList<int> pageIndexes = ResolvePageIndexes(document, effective);
+        if (pageIndexes.Count != 1) {
+            throw new ArgumentException("PageSelector selects " + pageIndexes.Count.ToString(CultureInfo.InvariantCulture) +
+                " pages, but a single image needs exactly one. Use ToImages or SaveAsImages for several pages.",
+                nameof(VisioImageExportOptions.PageSelector));
+        }
+        return RenderDocumentPage(document, pageIndexes[0], effective, cancellationToken);
     }
 
-    /// <summary>Streams selected document page images without retaining earlier payloads.</summary>
-    public static void ToImages(
-        this VisioDocument document,
-        OfficeImageExportFormat format,
-        OfficeImageExportConsumer consumer,
-        VisioImageExportOptions? options = null,
-        CancellationToken cancellationToken = default) {
-        ArgumentNullException.ThrowIfNull(document);
-        ArgumentNullException.ThrowIfNull(consumer);
-        VisioImageExportOptions resolved = Normalize(options);
-        if (document.Pages.Count == 0) throw new InvalidOperationException("The document does not contain any pages to export.");
-        if (resolved.PageSelector == null && resolved.PageIndex >= document.Pages.Count) {
-            throw new ArgumentOutOfRangeException(nameof(options), "PageIndex is outside the document page collection.");
-        }
-
-        int available = document.Pages.Count - resolved.PageIndex;
-        int count = resolved.PageCount.HasValue ? Math.Min(resolved.PageCount.Value, available) : available;
-        int[] pageIndexes = resolved.PageSelector == null ? Enumerable.Range(resolved.PageIndex, count).ToArray()
-            : resolved.PageSelector.Resolve(document.Pages.Count, resolved.MaximumOutputCount).Select(number => number - 1).ToArray();
-        var encodingBudget = new OfficeImageExportEncodingBudget(resolved.MaximumTotalEncodedBytes);
+    private static void ExportPages(VisioDocument document, VisioImageExportOptions effective, OfficeImageExportConsumer consumer,
+        CancellationToken cancellationToken) {
+        IReadOnlyList<int> pageIndexes = ResolvePageIndexes(document, effective);
+        var encodingBudget = new OfficeImageExportEncodingBudget(effective.MaxOutputBytes);
+        // Pages only read the shared document and the validated snapshot, so workers render them concurrently.
         OfficeImageExportBatchProcessor.ForEachOrdered(
             pageIndexes,
-            resolved.MaximumDegreeOfParallelism,
-            (pageIndex, _, token) => {
-                int pageNumber = pageIndex + 1;
-                VisioPage page = document.Pages[pageIndex];
-                return VisioImageExportEngine.Render(
-                    page,
-                    format,
-                    resolved,
-                    ResolvePageName(page, pageNumber),
-                    "Visio page " + pageNumber,
-                    token,
-                    encodingBudget);
-            },
+            effective.MaxDegreeOfParallelism,
+            (pageIndex, _, token) => RenderDocumentPage(document, pageIndex, effective, token, encodingBudget),
             consumer,
             cancellationToken,
-            resolved);
+            effective);
     }
 
-    private static VisioImageExportOptions Normalize(VisioImageExportOptions? options) {
-        VisioImageExportOptions resolved = options?.Clone() ?? new VisioImageExportOptions();
-        resolved.Validate();
-        return resolved;
-    }
-
-    private static string ResolvePageName(VisioPage page, int pageNumber) =>
-        string.IsNullOrWhiteSpace(page.Name)
-            ? "Page " + pageNumber.ToString(System.Globalization.CultureInfo.InvariantCulture)
+    private static OfficeImageExportResult RenderDocumentPage(VisioDocument document, int pageIndex, VisioImageExportOptions effective,
+        CancellationToken cancellationToken, OfficeImageExportEncodingBudget? encodingBudget = null) {
+        int pageNumber = pageIndex + 1;
+        VisioPage page = document.Pages[pageIndex];
+        string name = string.IsNullOrWhiteSpace(page.Name)
+            ? "Page " + pageNumber.ToString(CultureInfo.InvariantCulture)
             : page.Name;
+        return VisioImageExportEngine.Render(page, effective, name, "Visio page " + pageNumber.ToString(CultureInfo.InvariantCulture),
+            cancellationToken, encodingBudget);
+    }
+
+    /// <summary>Resolves the zero-based pages to export. The selector accepts page numbers and page names.</summary>
+    private static IReadOnlyList<int> ResolvePageIndexes(VisioDocument document, VisioImageExportOptions effective) {
+        ArgumentNullException.ThrowIfNull(document);
+        int pageCount = document.Pages.Count;
+        if (pageCount == 0) throw new InvalidOperationException("The document does not contain any pages to export.");
+        if (effective.PageSelector == null) {
+            if (pageCount > effective.MaxOutputs) {
+                throw new OfficeImageExportBatchLimitException(nameof(OfficeImageExportOptions.MaxOutputs), pageCount, effective.MaxOutputs);
+            }
+            var all = new int[pageCount];
+            for (int i = 0; i < pageCount; i++) all[i] = i;
+            return all;
+        }
+
+        var names = new string[pageCount];
+        for (int i = 0; i < pageCount; i++) names[i] = document.Pages[i].Name ?? string.Empty;
+        IReadOnlyList<int> numbers = effective.PageSelector.Resolve(names, effective.MaxOutputs);
+        var indexes = new int[numbers.Count];
+        for (int i = 0; i < indexes.Length; i++) indexes[i] = numbers[i] - 1;
+        return indexes;
+    }
 }

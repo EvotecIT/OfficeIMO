@@ -131,7 +131,7 @@ namespace OfficeIMO.Examples.Visio {
                 string pngPath = Path.Combine(previewPath, prefix + "-page1.native.png");
 
                 document.SaveAsImage(svgPath, new VisioImageExportOptions { Format = OfficeImageExportFormat.Svg, Scale = 1D });
-                document.SaveAsImage(pngPath, new VisioImageExportOptions { TargetDpi = 96 });
+                document.SaveAsImage(pngPath, new VisioImageExportOptions());
 
                 VerifyNonEmptyPreview(svgPath, "native SVG");
                 VerifyNonEmptyPreview(pngPath, "native PNG");

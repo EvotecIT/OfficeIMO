@@ -96,7 +96,7 @@ public sealed partial class VisioRichTextBulletTests {
         if (connector) page.Connectors[0].ShapeSheetSection(section);
         else page.Shapes[0].ShapeSheetSection(section);
         Assert.Equal("++", Label(page).Descendants(Svg + "text").First().Value);
-        Assert.Contains("*", copy.ToSvg());
+        Assert.Contains("*", copy.ToSvgText());
         Assert.False(old.SequenceEqual(page.ToImage(new VisioImageExportOptions { Supersampling = 1 }).Bytes));
         Assert.Equal(old, copy.ToImage(new VisioImageExportOptions { Supersampling = 1 }).Bytes);
     }
@@ -130,9 +130,9 @@ public sealed partial class VisioRichTextBulletTests {
         var provider = new ManagedTextShapingTestAssets.RecordingProvider();
         var options = new VisioImageExportOptions { TextShapingProvider = provider, Supersampling = 1 };
         options.Fonts.Add("Missing Bullet Font", ManagedTextShapingTestAssets.CreateFont('+'));
-        _ = page.ToImage(OfficeImageExportFormat.Png, options);
+        _ = page.ToImage(options.WithFormat(OfficeImageExportFormat.Png));
         Assert.Contains(provider.Requests, r => r.Text.Contains("++"));
-        Assert.Contains(page.ToImage(OfficeImageExportFormat.Svg).Diagnostics, d => d.Message.Contains("Missing Bullet Font"));
+        Assert.Contains(page.ToImage(new VisioImageExportOptions { Format = OfficeImageExportFormat.Svg }).Diagnostics, d => d.Message.Contains("Missing Bullet Font"));
     }
 
     [Theory]
@@ -164,7 +164,7 @@ public sealed partial class VisioRichTextBulletTests {
             Assert.Equal("#CC1122", (string?)text[0].Attribute("fill"));
             Assert.Equal("#117733", (string?)text[1].Attribute("fill"));
         }
-        _ = Synthetic(false, "<Bullet>1</Bullet>", body: new string('a', 100000)).Pages[0].ToSvg();
+        _ = Synthetic(false, "<Bullet>1</Bullet>", body: new string('a', 100000)).Pages[0].ToSvgText();
     }
 
     internal static VisioDocument Synthetic(bool connector, string cells, double height = 2, string body = "FIRST\nSECOND", bool mixed = false) {
@@ -180,7 +180,7 @@ public sealed partial class VisioRichTextBulletTests {
         2 => VisioDocument.LoadLegacyXml(new MemoryStream(document.ToLegacyXmlResult().Value)).Value,
         _ => document
     };
-    private static XElement Label(VisioPage page) => XDocument.Parse(page.ToSvg()).Descendants(Svg + "g")
+    private static XElement Label(VisioPage page) => XDocument.Parse(page.ToSvgText()).Descendants(Svg + "g")
         .Single(t => (string?)t.Attribute("data-visio-shape-id") == "1" || (string?)t.Attribute("data-visio-connector-id") == "1");
     private static double Number(XElement node, string name) => double.Parse(node.Attribute(name)!.Value, CultureInfo.InvariantCulture);
     private static XElement[] PaintedText(VisioPage page) => Label(page).Descendants(Svg + "text").Where(t => !string.IsNullOrWhiteSpace(t.Value)).ToArray();

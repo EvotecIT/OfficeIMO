@@ -103,16 +103,15 @@ public sealed class VisioPdfApiConsistencyTests {
         VisioDocument diagram = CreateDiagram();
         using var cancellation = new CancellationTokenSource();
         var provider = new CancelingTextShapingProvider(cancellation);
-        var pngOptions = new VisioPngSaveOptions { TextShapingProvider = provider };
+        var pngOptions = new VisioImageExportOptions { TextShapingProvider = provider };
 
         Assert.Throws<OperationCanceledException>(() => diagram.ToOfficeDocumentModel(
             options: new VisioDocumentProjectionOptions {
                 IncludePngPreviewAssets = true,
-                PngOptions = pngOptions
+                PreviewImageOptions = pngOptions
             },
             cancellationToken: cancellation.Token));
         Assert.True(provider.WasCalled);
-        Assert.False(pngOptions.CancellationToken.IsCancellationRequested);
     }
 
     private static VisioDocument CreateDiagram() {

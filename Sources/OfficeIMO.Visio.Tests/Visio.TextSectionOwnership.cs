@@ -167,7 +167,7 @@ public sealed class VisioTextSectionOwnershipTests {
             Assert.Equal(before, candidate.ToLegacyXmlResult().Value);
         }
 
-        string[] PaintedText(VisioDocument candidate) => XDocument.Parse(candidate.Pages[0].ToSvg())
+        string[] PaintedText(VisioDocument candidate) => XDocument.Parse(candidate.Pages[0].ToSvgText())
             .Descendants(svg + "text").Where(text => !string.IsNullOrWhiteSpace(text.Value)).Select(text => text.Value).ToArray();
     }
 

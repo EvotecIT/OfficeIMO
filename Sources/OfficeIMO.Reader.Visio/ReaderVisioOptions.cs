@@ -16,13 +16,13 @@ public sealed class ReaderVisioOptions {
     /// </summary>
     public bool IncludePngPreviewAssets { get; set; }
 
-    /// <summary>
-    /// Optional SVG rendering options used when <see cref="IncludeSvgPreviewAssets"/> is true.
-    /// </summary>
-    public VisioSvgSaveOptions? SvgOptions { get; set; }
+    private VisioImageExportOptions _previewImageOptions = new VisioImageExportOptions();
 
     /// <summary>
-    /// Optional PNG rendering options used when <see cref="IncludePngPreviewAssets"/> is true.
+    /// Rendering settings for the SVG and PNG preview assets. Each asset sets its own format and renders one page.
     /// </summary>
-    public VisioPngSaveOptions? PngOptions { get; set; }
+    public VisioImageExportOptions PreviewImageOptions {
+        get => _previewImageOptions;
+        set => _previewImageOptions = value ?? throw new ArgumentNullException(nameof(value));
+    }
 }
