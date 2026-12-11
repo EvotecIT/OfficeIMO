@@ -1,0 +1,18 @@
+{
+  "$schema": "../changes.schema.json",
+  "kind": "changed",
+  "packages": [
+    "OfficeIMO.Visio"
+  ],
+  "description": "The Visio API follows the 4.0 conventions, including ShapeSheet sections, layers and container membership.",
+  "breaking": [
+    "visio/visio-set-methods",
+    "visio/visio-shapesheet-sections",
+    "visio/visio-layers",
+    "visio/visio-container-membership",
+    "visio/visio-shape-protection",
+    "visio/visio-data",
+    "visio/sealed-visio-types",
+    "visio/visio-builder-node-kinds"
+  ]
+}

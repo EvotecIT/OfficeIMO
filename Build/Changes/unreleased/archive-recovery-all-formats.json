@@ -1,0 +1,10 @@
+{
+  "$schema": "../changes.schema.json",
+  "kind": "added",
+  "packages": [
+    "OfficeIMO.Archives",
+    "PSWriteOffice"
+  ],
+  "description": "`ArchiveRecovery.Recover` and `Repair-OfficeArchive` recover damaged TAR (plain or compressed), 7z, RAR, CAB, MSI, ar, cpio and ISO archives as well as ZIP, keeping the members that pass their format's checks and reporting what was skipped.",
+  "pr": 4394
+}

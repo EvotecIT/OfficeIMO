@@ -1,0 +1,222 @@
+{
+  "$schema": "./changes.schema.json",
+  "version": "2.0.0",
+  "date": "2026-07-14",
+  "tag": "OfficeIMO-v20260714120051",
+  "changes": [
+    {
+      "kind": "fixed",
+      "packages": [
+        "OfficeIMO.Reader"
+      ],
+      "description": "Preserve rich Reader results and enforce stream limits",
+      "pr": 2046
+    },
+    {
+      "kind": "added",
+      "packages": [
+        "OfficeIMO.AsciiDoc",
+        "OfficeIMO.Latex"
+      ],
+      "description": "Add native AsciiDoc and bounded LaTeX support",
+      "pr": 2058
+    },
+    {
+      "kind": "added",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Add isolated OfficeDocumentReader instances",
+      "pr": 2047
+    },
+    {
+      "kind": "performance",
+      "packages": [
+        "OfficeIMO.Csv",
+        "OfficeIMO.Excel"
+      ],
+      "description": "Accelerate CSV and Excel tabular import and export",
+      "pr": 2045
+    },
+    {
+      "kind": "added",
+      "packages": [
+        "OfficeIMO.Reader"
+      ],
+      "description": "Add bounded asynchronous Reader execution",
+      "pr": 2048
+    },
+    {
+      "kind": "added",
+      "packages": [
+        "OfficeIMO.Reader"
+      ],
+      "description": "Add content detection and structured Reader diagnostics",
+      "pr": 2049
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.Reader"
+      ],
+      "description": "Stabilize Reader contracts and performance evidence",
+      "pr": 2050
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.Rtf"
+      ],
+      "description": "Complete OfficeIMO RTF safety, interoperability, and editing",
+      "pr": 2055
+    },
+    {
+      "kind": "added",
+      "packages": [
+        "OfficeIMO.Reader"
+      ],
+      "description": "Add deterministic Reader processing and extraction",
+      "pr": 2051
+    },
+    {
+      "kind": "added",
+      "packages": [
+        "OfficeIMO.Reader"
+      ],
+      "description": "Add token-aware Reader chunk hierarchies",
+      "pr": 2052
+    },
+    {
+      "kind": "added",
+      "packages": [
+        "OfficeIMO.Reader"
+      ],
+      "description": "Add rich Reader format mappings",
+      "pr": 2053
+    },
+    {
+      "kind": "added",
+      "packages": [
+        "OfficeIMO.Pdf.Ocr",
+        "OfficeIMO.Reader"
+      ],
+      "description": "Add optional Reader OCR engines",
+      "pr": 2054
+    },
+    {
+      "kind": "added",
+      "packages": [
+        "OfficeIMO.OpenDocument"
+      ],
+      "description": "Add dependency-free native OpenDocument support",
+      "pr": 2057
+    },
+    {
+      "kind": "added",
+      "packages": [
+        "OfficeIMO.Html",
+        "OfficeIMO.Pdf"
+      ],
+      "description": "Add first-party HTML rendering for PDF, PNG, and SVG",
+      "pr": 2059
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.PowerPoint"
+      ],
+      "description": "Complete end-to-end PowerPoint generation workflows",
+      "pr": 2056
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.PowerPoint"
+      ],
+      "description": "Redesign PowerPoint API around consistent ownership",
+      "pr": 2061
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.Html",
+        "OfficeIMO.Pdf"
+      ],
+      "description": "Unify HTML PDF and image conversion APIs",
+      "pr": 2062
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.Html"
+      ],
+      "description": "Unify HTML conversion APIs and round-trip fidelity",
+      "pr": 2064
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.Html"
+      ],
+      "description": "Harden legacy Office conversions and unify HTML round trips",
+      "pr": 2063
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.Pdf"
+      ],
+      "description": "Complete the OfficeIMO PDF engine roadmap through P2",
+      "pr": 2065
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.Email"
+      ],
+      "description": "Complete OfficeIMO.Email artifact and Outlook MSG support",
+      "pr": 2060
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Unify OfficeIMO document and conversion APIs",
+      "pr": 2066
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Unify OfficeIMO APIs and document lifecycle",
+      "pr": 2067
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Showcase OfficeIMO project capabilities and benchmarks",
+      "pr": 2068
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.Csv",
+        "OfficeIMO.Excel"
+      ],
+      "description": "Improve CSV and Excel performance across real-world workloads",
+      "pr": 2069
+    },
+    {
+      "kind": "removed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Remove historical package API baselines for OfficeIMO 2.0",
+      "pr": 2070
+    }
+  ]
+}

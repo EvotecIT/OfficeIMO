@@ -6,7 +6,23 @@ Changes from OfficeIMO 3.6.2 for `OfficeIMO.Project`, `OfficeIMO.Access`, `Offic
 
 ## Project `Set...` methods
 
-Drop the `Set` prefix on tasks and resources: `task.Name("Build").Duration(ProjectDuration.WorkingDays(5)).Notes("Estimate").Alias("build")` replaces `task.SetName("Build").SetDuration(...).SetNotes("Estimate").SetAlias("build")`. Likewise `Work`, `Dates`, `Manual`, `Milestone` and `Calendar` on tasks, and `StandardRate`, `MaxUnits`, `Material` and `Calendar` on resources. They write the same values. `task.SetText(fieldId, value)`, `calendar.SetWorkingDay(...)`, `workWeek.SetWorkingDay(...)`, `document.SetCustomFieldLookupValue(...)` and `document.SetOutlineCodeValue(...)` keep their names.
+Drop the `Set` prefix on tasks and resources; the methods write the same values: `task.Name("Build").Duration(ProjectDuration.WorkingDays(5)).Notes("Estimate").Alias("build")`. `task.SetText(fieldId, value)`, `calendar.SetWorkingDay(...)`, `workWeek.SetWorkingDay(...)`, `document.SetCustomFieldLookupValue(...)` and `document.SetOutlineCodeValue(...)` keep their names.
+
+| Before | After |
+| --- | --- |
+| `ProjectTask.SetName(...)` | `ProjectTask.Name(...)` |
+| `ProjectTask.SetDuration(...)` | `ProjectTask.Duration(...)` |
+| `ProjectTask.SetNotes(...)` | `ProjectTask.Notes(...)` |
+| `ProjectTask.SetAlias(...)` | `ProjectTask.Alias(...)` |
+| `ProjectTask.SetWork(...)` | `ProjectTask.Work(...)` |
+| `ProjectTask.SetDates(...)` | `ProjectTask.Dates(...)` |
+| `ProjectTask.SetManual(...)` | `ProjectTask.Manual(...)` |
+| `ProjectTask.SetMilestone(...)` | `ProjectTask.Milestone(...)` |
+| `ProjectTask.SetCalendar(...)` | `ProjectTask.Calendar(...)` |
+| `ProjectResource.SetStandardRate(...)` | `ProjectResource.StandardRate(...)` |
+| `ProjectResource.SetMaxUnits(...)` | `ProjectResource.MaxUnits(...)` |
+| `ProjectResource.SetMaterial(...)` | `ProjectResource.Material(...)` |
+| `ProjectResource.SetCalendar(...)` | `ProjectResource.Calendar(...)` |
 
 ## Access code-behind
 
@@ -18,7 +34,28 @@ Drop the `Set` prefix on tasks and resources: `task.Name("Build").Duration(Proje
 
 ## OpenDocument `Set...` methods
 
-Typed cell values drop the `Set` prefix and keep one method per ODF value type: `cell.Text("Total")`, `Number(12.5)`, `Decimal(12.5m)`, `Boolean(value)`, `Date(date)`, `DateTime(offset)`, `Time(time)`, `Duration(span)`, `Percentage(0.25m)`, `Currency(10m, "EUR")` and `Hyperlink(text, href)` replace `SetString(...)`, `SetNumber(...)`, `SetDecimal(...)`, `SetBoolean(...)`, `SetDate(...)`, `SetDateTime(...)`, `SetTime(...)`, `SetDuration(...)`, `SetPercentage(...)`, `SetCurrency(...)` and `SetHyperlink(...)`. Also `validation.HelpMessage(...)` and `ErrorMessage(...)`, `paragraph.TabStops(...)`, `shape.ConnectorRoute(...)`, `PathCommands(...)` and `Points(...)`, and `background.Bitmap(...)` replace the `Set...` forms. Each returns the receiver. `OdfDocumentMetadata.SetCustomProperty(name, value)` keeps its name. Every settable property of the ODT, ODS, ODP and ODG models and the load and save options also has a matching method (`cell.Bold().BackgroundColor(color)`, `options.Encryption(e => ...)`).
+The `Set...` methods drop the prefix and return the receiver; typed cell values keep one method per ODF value type. `OdfDocumentMetadata.SetCustomProperty(name, value)` keeps its name. Every settable property of the ODT, ODS, ODP and ODG models and the load and save options also has a matching method (`cell.Bold().BackgroundColor(color)`, `options.Encryption(e => ...)`).
+
+| Before | After | Notes |
+| --- | --- | --- |
+| `OdsCell.SetString(...)` | `OdsCell.Text(...)` | `cell.Text("Total")` |
+| `OdsCell.SetNumber(...)` | `OdsCell.Number(...)` | `cell.Number(12.5)` |
+| `OdsCell.SetDecimal(...)` | `OdsCell.Decimal(...)` | `cell.Decimal(12.5m)` |
+| `OdsCell.SetBoolean(...)` | `OdsCell.Boolean(...)` |  |
+| `OdsCell.SetDate(...)` | `OdsCell.Date(...)` |  |
+| `OdsCell.SetDateTime(...)` | `OdsCell.DateTime(...)` | `cell.DateTime(offset)` |
+| `OdsCell.SetTime(...)` | `OdsCell.Time(...)` |  |
+| `OdsCell.SetDuration(...)` | `OdsCell.Duration(...)` |  |
+| `OdsCell.SetPercentage(...)` | `OdsCell.Percentage(...)` | `cell.Percentage(0.25m)` |
+| `OdsCell.SetCurrency(...)` | `OdsCell.Currency(...)` | `cell.Currency(10m, "EUR")` |
+| `OdsCell.SetHyperlink(...)` | `OdsCell.Hyperlink(...)` | `cell.Hyperlink(text, href)` |
+| `OdsValidation.SetHelpMessage(...)` | `OdsValidation.HelpMessage(...)` |  |
+| `OdsValidation.SetErrorMessage(...)` | `OdsValidation.ErrorMessage(...)` |  |
+| `OdfTextParagraph.SetTabStops(...)` | `OdfTextParagraph.TabStops(...)` |  |
+| `OdgShape.SetConnectorRoute(...)` | `OdgShape.ConnectorRoute(...)` |  |
+| `OdgShape.SetPathCommands(...)` | `OdgShape.PathCommands(...)` |  |
+| `OdgShape.SetPoints(...)` | `OdgShape.Points(...)` |  |
+| `OdgBackground.SetBitmap(...)` | `OdgBackground.Bitmap(...)` |  |
 
 ## iWork `Set...` methods
 
@@ -26,16 +63,28 @@ Typed cell values drop the `Set` prefix and keep one method per ODF value type: 
 
 ## iWork conversion
 
-`IWorkSourceDocument.ToWord(options)`, `ToExcel(options)` and `ToPowerPoint(options)` take `IWorkConversionOptions` and return `PagesToWordResult`, `NumbersToExcelResult` and `KeynoteToPowerPointResult`, with the converted document in `.Value`, the report, the typed projection and the source:
+`IWorkSourceDocument.ToWord(options)`, `ToExcel(options)` and `ToPowerPoint(options)` take `IWorkConversionOptions` and return `PagesToWordResult`, `NumbersToExcelResult` and `KeynoteToPowerPointResult`, with the converted document in `.Value`, the report, the typed projection and the source; dispose the result or its `Value` when you're done. `ToWordAsync`, `ToExcelAsync` and `ToPowerPointAsync` take the same options and return the same result types instead of `OfficeConversionResult<T>`. `SaveAsWord`, `SaveAsExcel` and `SaveAsPowerPoint` are unchanged and still take `PagesWordExportOptions`, `NumbersExcelExportOptions` and `KeynotePowerPointExportOptions`.
 
-- `ToWordResult(options)` → `ToWord(options)`, and the same for `ToExcelResult` and `ToPowerPointResult`.
-- `ToWord(new PagesWordExportOptions { ConversionOptions = options }, out OfficeConversionReport report)` → `using PagesToWordResult result = source.ToWord(options);`, then read `result.Value` and `result.Report`. Dispose the result or its `Value` when you're done. Replace `FailOnLoss = true` with `result.ThrowIfLoss()`. Excel and PowerPoint follow the same pattern.
-- `ToWordAsync`, `ToExcelAsync` and `ToPowerPointAsync` take `IWorkConversionOptions` and return the same result types instead of `OfficeConversionResult<T>`.
-- `SaveAsWord`, `SaveAsExcel` and `SaveAsPowerPoint` are unchanged and still take `PagesWordExportOptions`, `NumbersExcelExportOptions` and `KeynotePowerPointExportOptions`.
+| Before | After | Notes |
+| --- | --- | --- |
+| `ToWordResult(options)` | `ToWord(options)` |  |
+| `ToExcelResult(options)` | `ToExcel(options)` |  |
+| `ToPowerPointResult(options)` | `ToPowerPoint(options)` |  |
+| `ToWord(new PagesWordExportOptions { ConversionOptions = options }, out OfficeConversionReport report)` | `using PagesToWordResult result = source.ToWord(options);` | Read `result.Value` and `result.Report`. Excel and PowerPoint follow the same pattern. |
+| `FailOnLoss = true` | `result.ThrowIfLoss()` |  |
 
 ## EPUB `Set...` methods
 
-On `EpubPublication`, `AccessibilityMetadata(...)`, `CoverImage(id)`, `Navigation(...)`, `PrimaryTitle(id, title)`, `PublicationDetails(...)` and `RenditionLayout(...)` replace the `Set...` forms and return the publication. `SetMetadataProperty`, `SetDocumentMatter`, `SetFixedLayoutPage` (which address a property or manifest item) and `SetContentXml` (raw XHTML) keep their names.
+On `EpubPublication`, the `Set...` forms drop the prefix and return the publication. `SetMetadataProperty`, `SetDocumentMatter`, `SetFixedLayoutPage` (which address a property or manifest item) and `SetContentXml` (raw XHTML) keep their names.
+
+| Before | After |
+| --- | --- |
+| `EpubPublication.SetAccessibilityMetadata(...)` | `EpubPublication.AccessibilityMetadata(...)` |
+| `EpubPublication.SetCoverImage(id)` | `EpubPublication.CoverImage(id)` |
+| `EpubPublication.SetNavigation(...)` | `EpubPublication.Navigation(...)` |
+| `EpubPublication.SetPrimaryTitle(id, title)` | `EpubPublication.PrimaryTitle(id, title)` |
+| `EpubPublication.SetPublicationDetails(...)` | `EpubPublication.PublicationDetails(...)` |
+| `EpubPublication.SetRenditionLayout(...)` | `EpubPublication.RenditionLayout(...)` |
 
 ## OneNote `Set...` methods
 

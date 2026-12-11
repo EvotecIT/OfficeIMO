@@ -8,8 +8,12 @@ Changes from OfficeIMO 3.6.2 for `OfficeIMO.Core`, `OfficeIMO.Drawing`. [All 4.0
 
 `OfficeColor.Parse` and `TryParse` are the one parser, with an `OfficeColorSyntax` argument that picks the notation. Without it they accept theme roles, color names, hex values with or without `#`, and CSS color functions such as `rgb(...)`.
 
-- `ParseHex(value)` → `Parse(value, OfficeColorSyntax.Hex)`, and `TryParseHex(value, out color)` → `TryParse(value, OfficeColorSyntax.Hex, out color)`.
-- `ParseCss(value)` → `Parse(value, OfficeColorSyntax.Css)`, and `TryParseCss(value, out color)` → `TryParse(value, OfficeColorSyntax.Css, out color)`. CSS parsing keeps the CSS Color Level 4 rules.
+| Before | After | Notes |
+| --- | --- | --- |
+| `OfficeColor.ParseHex(value)` | `OfficeColor.Parse(value, OfficeColorSyntax.Hex)` |  |
+| `OfficeColor.TryParseHex(value, out color)` | `OfficeColor.TryParse(value, OfficeColorSyntax.Hex, out color)` |  |
+| `OfficeColor.ParseCss(value)` | `OfficeColor.Parse(value, OfficeColorSyntax.Css)` | Keeps the CSS Color Level 4 rules. |
+| `OfficeColor.TryParseCss(value, out color)` | `OfficeColor.TryParse(value, OfficeColorSyntax.Css, out color)` | Keeps the CSS Color Level 4 rules. |
 
 ```csharp
 // Before
@@ -21,20 +25,44 @@ OfficeColor color = OfficeColor.Parse("#336699", OfficeColorSyntax.Hex);
 
 ## Image codecs and format helpers are internal
 
-Use the format entry point instead:
+The individual codecs, renderers and format helpers are internal; use the format entry point instead. Format settings for the raster encoder go in `OfficeRasterEncodingOptions.Png`, `Jpeg`, `Tiff` and `Webp`.
 
-- `OfficePngReader`, `OfficeJpegCodec`, `OfficeWebpCodec` and `OfficeTiffCodec`: `OfficeRasterImageDecoder.Decode(...)` or `DecodeFrames(...)` to read, and `OfficeRasterImageEncoder.Encode(...)` or `EncodeTo(...)` to write. Format settings go in `OfficeRasterEncodingOptions.Png`, `Jpeg`, `Tiff` and `Webp`; a TIFF page is `OfficeRasterDecodeOptions.FrameIndex`.
-- `OfficeJpegDecodeOptions`: set `OfficeRasterDecodeOptions.JpegHighQualityChroma`, `JpegAllowTruncatedData` and `ApplyExifOrientation` instead of `HighQualityChroma`, `AllowTruncated` and `IgnoreExifOrientation`.
-- `OfficeTiffCodec.EncodePages(...)` and `OfficeIconEncoder.Encode(...)`: `OfficeRasterImageEncoder.EncodeFrames(images, OfficeImageExportFormat.Tiff or Icon, options)`.
-- `OfficeDrawingRasterRenderer.Render(drawing, ...)`: `drawing.ToRasterImage(options)`. `ToPng(...)`: `drawing.ToImage(OfficeImageExportFormat.Png).Bytes`.
-- `OfficeRasterCanvas`, `OfficeRasterRenderTarget`, `OfficeTextBlockRenderer`, `OfficeBorderBoxRenderer`, `OfficeCalloutRenderer`, `OfficeConditionalIconRenderer` and `OfficeTextLayoutEngine`: build an `OfficeDrawing` with `AddText`, `AddRichText` or `AddBorderBox` and export it. `OfficeTextBlockRenderPlan` and `OfficeTextBlockBackgroundBounds` go with them. `OfficeBidiTextResolver` and `OfficeBidiTextRun` run automatically during layout.
-- `OfficeXmpInspector.Inspect(...)` and `OfficeIccProfileInspector.Inspect(...)`: `OfficeImageMetadata.InspectXmpProfile(...)` and `OfficeImageMetadata.InspectIccProfile(...)`.
-- `OfficeRasterExportPlanner` and `OfficeRasterExportPlan`: set `OfficeImageExportOptions.MaximumRasterPixels` and `RasterOverflowBehavior`. `OfficeRasterImageFallbackCodec`: implement `IOfficeRasterImageCodec` and set `OfficeImageExportOptions.ImageCodec`.
-- `OfficeTextCaseTransformer`: the format's own text-case method, such as `ExcelRange.TransformTextCase(...)` or `OfficeRichTextRun.WithTextCase(...)`.
-- `OfficeTextIntegrityInspector.Inspect(...)`: `OfficeTextIntegrityReview.Inspect(...).Report`.
-- `HtmlCssTokenizer.Tokenize(...)`: `HtmlCssSyntaxParser.ParseStyleSheet(...).Tokens`. `LatexTokenizer.Tokenize(...)`: `LatexDocument.Parse(...).Tokens`.
-- `MarkdownTranscriptPreparation`: `MarkdownRendererPresets.CreateIntelligenceXTranscript(...)` or `MarkdownWordExportOptions.CreateIntelligenceXTranscript(...)`.
-- `OneNotePageTraversal.Flatten(...)`: `notebook.GetPageReferences()` or `section.GetPageReferences()`.
+| Before | After | Notes |
+| --- | --- | --- |
+| `OfficePngReader` | `OfficeRasterImageDecoder.Decode(...)` | Or `DecodeFrames(...)`. |
+| `OfficeJpegCodec` | `OfficeRasterImageDecoder.Decode(...), OfficeRasterImageEncoder.Encode(...)` | Read with `Decode(...)` or `DecodeFrames(...)`, write with `Encode(...)` or `EncodeTo(...)`. |
+| `OfficeWebpCodec` | `OfficeRasterImageDecoder.Decode(...), OfficeRasterImageEncoder.Encode(...)` | Read with `Decode(...)` or `DecodeFrames(...)`, write with `Encode(...)` or `EncodeTo(...)`. |
+| `OfficeTiffCodec` | `OfficeRasterImageDecoder.Decode(...), OfficeRasterImageEncoder.Encode(...)` | Read with `Decode(...)` or `DecodeFrames(...)`, write with `Encode(...)` or `EncodeTo(...)`. A TIFF page is `OfficeRasterDecodeOptions.FrameIndex`. |
+| `OfficeJpegDecodeOptions` | `OfficeRasterDecodeOptions` |  |
+| `OfficeJpegDecodeOptions.HighQualityChroma` | `OfficeRasterDecodeOptions.JpegHighQualityChroma` |  |
+| `OfficeJpegDecodeOptions.AllowTruncated` | `OfficeRasterDecodeOptions.JpegAllowTruncatedData` |  |
+| `OfficeJpegDecodeOptions.IgnoreExifOrientation` | `OfficeRasterDecodeOptions.ApplyExifOrientation` | The meaning is inverted: `IgnoreExifOrientation = true` becomes `ApplyExifOrientation = false`. |
+| `OfficeTiffCodec.EncodePages(...)` | `OfficeRasterImageEncoder.EncodeFrames(images, OfficeImageExportFormat.Tiff, options)` |  |
+| `OfficeIconEncoder.Encode(...)` | `OfficeRasterImageEncoder.EncodeFrames(images, OfficeImageExportFormat.Icon, options)` |  |
+| `OfficeDrawingRasterRenderer.Render(drawing, ...)` | `drawing.ToRasterImage(options)` |  |
+| `ToPng(...)` | `drawing.ToImage(OfficeImageExportFormat.Png).Bytes` |  |
+| `OfficeRasterCanvas` | `OfficeDrawing` | Build an `OfficeDrawing` with `AddText`, `AddRichText` or `AddBorderBox` and export it. The same applies to the other renderers below. |
+| `OfficeRasterRenderTarget` | `OfficeDrawing` |  |
+| `OfficeTextBlockRenderer` | `OfficeDrawing` |  |
+| `OfficeBorderBoxRenderer` | `OfficeDrawing` |  |
+| `OfficeCalloutRenderer` | `OfficeDrawing` |  |
+| `OfficeConditionalIconRenderer` | `OfficeDrawing` |  |
+| `OfficeTextLayoutEngine` | `OfficeDrawing` |  |
+| `OfficeTextBlockRenderPlan` | *Internal* | Goes with the renderers. |
+| `OfficeTextBlockBackgroundBounds` | *Internal* | Goes with the renderers. |
+| `OfficeBidiTextResolver` | *Internal* | Runs automatically during layout. |
+| `OfficeBidiTextRun` | *Internal* | Runs automatically during layout. |
+| `OfficeXmpInspector.Inspect(...)` | `OfficeImageMetadata.InspectXmpProfile(...)` |  |
+| `OfficeIccProfileInspector.Inspect(...)` | `OfficeImageMetadata.InspectIccProfile(...)` |  |
+| `OfficeRasterExportPlanner` | `OfficeImageExportOptions.MaximumRasterPixels, RasterOverflowBehavior` | Set the options instead of planning. |
+| `OfficeRasterExportPlan` | `OfficeImageExportOptions.MaximumRasterPixels, RasterOverflowBehavior` |  |
+| `OfficeRasterImageFallbackCodec` | `IOfficeRasterImageCodec` | Implement the interface and set `OfficeImageExportOptions.ImageCodec`. |
+| `OfficeTextCaseTransformer` | `ExcelRange.TransformTextCase(...)` | Use the format's own text-case method, such as `ExcelRange.TransformTextCase(...)` or `OfficeRichTextRun.WithTextCase(...)`. |
+| `OfficeTextIntegrityInspector.Inspect(...)` | `OfficeTextIntegrityReview.Inspect(...).Report` |  |
+| `HtmlCssTokenizer.Tokenize(...)` | `HtmlCssSyntaxParser.ParseStyleSheet(...).Tokens` |  |
+| `LatexTokenizer.Tokenize(...)` | `LatexDocument.Parse(...).Tokens` |  |
+| `MarkdownTranscriptPreparation` | `MarkdownRendererPresets.CreateIntelligenceXTranscript(...)` | Or `MarkdownWordExportOptions.CreateIntelligenceXTranscript(...)`. |
+| `OneNotePageTraversal.Flatten(...)` | `notebook.GetPageReferences()` | Or `section.GetPageReferences()`. |
 
 ## Drawing shapes
 

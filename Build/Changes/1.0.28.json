@@ -1,0 +1,16 @@
+{
+  "$schema": "./changes.schema.json",
+  "version": "1.0.28",
+  "date": "2026-02-17",
+  "tag": "OfficeIMO-v20260217141634",
+  "changes": [
+    {
+      "kind": "fixed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Fix markdown normalization for collapsed chat transcript output",
+      "pr": 1441
+    }
+  ]
+}

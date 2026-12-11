@@ -1,0 +1,17 @@
+{
+  "$schema": "../changes.schema.json",
+  "kind": "changed",
+  "packages": [
+    "OfficeIMO.Reader"
+  ],
+  "description": "The reader's archive handler, archive settings, adapter options and Mobipocket transport changed.",
+  "breaking": [
+    "reader/archive-handler",
+    "reader/reader-archive-settings",
+    "reader/reader-adapter-options",
+    "reader/reader-transport-for-mobipocket-and-kindle",
+    "reader/reader-transport-for-fictionbook",
+    "reader/reader-transport-for-comic-archives",
+    "reader/mailbox-citation-paths"
+  ]
+}

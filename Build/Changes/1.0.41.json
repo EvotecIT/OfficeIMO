@@ -1,0 +1,56 @@
+{
+  "$schema": "./changes.schema.json",
+  "version": "1.0.41",
+  "date": "2026-04-03",
+  "tag": "OfficeIMO-v20260403150522",
+  "changes": [
+    {
+      "kind": "changed",
+      "packages": [
+        "Website"
+      ],
+      "description": "Stabilize OfficeIMO website shell and API docs",
+      "pr": 1745
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "PSWriteOffice"
+      ],
+      "description": "Polish PowerShell API docs presentation",
+      "pr": 1746
+    },
+    {
+      "kind": "added",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Add regression tests for strong-wrapped markdown links",
+      "pr": 1747
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.Html"
+      ],
+      "description": "Inline critical CSS for custom page shells",
+      "pr": 1748
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.Word"
+      ],
+      "description": "Include table content in Word document aggregates",
+      "pr": 1750
+    },
+    {
+      "kind": "fixed",
+      "packages": [
+        "OfficeIMO.Word"
+      ],
+      "description": "Preserve tabs in underlined Word runs",
+      "pr": 1749
+    }
+  ]
+}

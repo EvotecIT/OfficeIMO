@@ -13,7 +13,30 @@
       "id": "html-to-pdf-with-a-render-request",
       "title": "HTML to PDF with a render request",
       "action": "change",
-      "replacement": "`ToPdf` and `ToPdfAsync` take an `HtmlRenderRequest` and return an `HtmlPdfRenderRequestResult`, like the `HtmlPdfExportOptions` overloads that return a document:\n\n- `html.RenderToPdfBytes(request)` → `html.ToPdf(request).ToBytes()`\n- `html.RenderToPdfResult(request)` → `html.ToPdf(request)`\n- `html.RenderToPdfDocumentResult(request)` → `html.ToPdf(request).Output`\n- `bundle.RenderToPdfResult(request)` → `bundle.ToPdf(request)` for an `HtmlSiteBundle`\n- `mhtml.RenderToPdfDocumentResultAsync(request)` → `(await mhtml.ToPdfAsync(request)).Output`\n- Each `...Async` form maps to `ToPdfAsync` the same way.",
+      "replacement": "`ToPdf` and `ToPdfAsync` take an `HtmlRenderRequest` and return an `HtmlPdfRenderRequestResult`, like the `HtmlPdfExportOptions` overloads that return a document. Each `...Async` form maps to `ToPdfAsync` the same way.",
+      "renames": [
+        {
+          "old": "html.RenderToPdfBytes(request)",
+          "new": "html.ToPdf(request).ToBytes()"
+        },
+        {
+          "old": "html.RenderToPdfResult(request)",
+          "new": "html.ToPdf(request)"
+        },
+        {
+          "old": "html.RenderToPdfDocumentResult(request)",
+          "new": "html.ToPdf(request).Output"
+        },
+        {
+          "old": "bundle.RenderToPdfResult(request)",
+          "new": "bundle.ToPdf(request)",
+          "note": "For an `HtmlSiteBundle`."
+        },
+        {
+          "old": "mhtml.RenderToPdfDocumentResultAsync(request)",
+          "new": "(await mhtml.ToPdfAsync(request)).Output"
+        }
+      ],
       "example": {
         "language": "csharp",
         "before": "byte[] pdf = html.RenderToPdfBytes(request);",
@@ -36,7 +59,21 @@
       "id": "browser-pdf-capture",
       "title": "Browser PDF capture",
       "action": "change",
-      "replacement": "In `OfficeIMO.Html.Pdf.Browser`, `result.ToPdfDocumentResult(readOptions)` → `result.ToPdf(readOptions)`, `renderer.CapturePdfDocumentResultAsync(request, readOptions)` → `renderer.ToPdfAsync(request, readOptions)`, and `renderer.CapturePdfDocumentAsync(request, readOptions)` → `(await renderer.ToPdfAsync(request, readOptions)).Value`."
+      "replacement": "In `OfficeIMO.Html.Pdf.Browser`, the PDF capture methods are `ToPdf` on the capture result and `ToPdfAsync` on the renderer.",
+      "renames": [
+        {
+          "old": "result.ToPdfDocumentResult(readOptions)",
+          "new": "result.ToPdf(readOptions)"
+        },
+        {
+          "old": "renderer.CapturePdfDocumentResultAsync(request, readOptions)",
+          "new": "renderer.ToPdfAsync(request, readOptions)"
+        },
+        {
+          "old": "renderer.CapturePdfDocumentAsync(request, readOptions)",
+          "new": "(await renderer.ToPdfAsync(request, readOptions)).Value"
+        }
+      ]
     },
     {
       "id": "html-input-encoding",

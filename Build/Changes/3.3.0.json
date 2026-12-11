@@ -1,0 +1,140 @@
+{
+  "$schema": "./changes.schema.json",
+  "version": "3.3.0",
+  "date": "2026-09-02",
+  "tag": "OfficeIMO-v20260902190744",
+  "changes": [
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Complete text styling across OfficeIMO formats and conversions",
+      "pr": 2398
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.Html",
+        "OfficeIMO.Pdf"
+      ],
+      "description": "Complete production-grade HTML-to-PDF standards, typography, and tooling",
+      "pr": 2394
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.Pdf"
+      ],
+      "description": "Harden PDF production validation and variation fallback",
+      "pr": 2408
+    },
+    {
+      "kind": "added",
+      "packages": [
+        "OfficeIMO.Pdf"
+      ],
+      "description": "Add typed PDF inspection and evidence backed quality gates",
+      "pr": 2407
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.Pdf"
+      ],
+      "description": "Improve PDF structured reading order and evidence",
+      "pr": 2406
+    },
+    {
+      "kind": "added",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Add OPML and bounded DocBook support",
+      "pr": 2402
+    },
+    {
+      "kind": "added",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Add source-preserving bibliography support",
+      "pr": 2403
+    },
+    {
+      "kind": "added",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Add safe structured legacy word and spreadsheet imports",
+      "pr": 2405
+    },
+    {
+      "kind": "performance",
+      "packages": [
+        "OfficeIMO.Csv",
+        "OfficeIMO.Excel"
+      ],
+      "description": "Accelerate Excel and CSV pipelines and add Arrow streaming",
+      "pr": 2409
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.Pdf"
+      ],
+      "description": "Complete the OfficeIMO PDF 3.3 foundation",
+      "pr": 2410
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.Pdf"
+      ],
+      "description": "Harden the PDF 3.3 read contract",
+      "pr": 2413
+    },
+    {
+      "kind": "added",
+      "packages": [
+        "OfficeIMO.iWork"
+      ],
+      "description": "Add extended Apple iWork semantic source readers",
+      "pr": 2404
+    },
+    {
+      "kind": "fixed",
+      "packages": [
+        "OfficeIMO.iWork"
+      ],
+      "description": "Keep iWork opt-in and normalize legacy import APIs",
+      "pr": 2414
+    },
+    {
+      "kind": "added",
+      "packages": [
+        "OfficeIMO.Pdf",
+        "OfficeIMO.Pdf.Ocr"
+      ],
+      "description": "Add easy local OCR and searchable PDF support",
+      "pr": 2415
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.Reader"
+      ],
+      "description": "Bump pillow from 11.0.0 to 12.3.0 in /OfficeIMO.Reader.Ocr.Benchmarks.Comparisons",
+      "pr": 2417
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.Html",
+        "OfficeIMO.Pdf"
+      ],
+      "description": "Scope HTML/PDF compliance proof to opted-in releases",
+      "pr": 2418
+    }
+  ]
+}

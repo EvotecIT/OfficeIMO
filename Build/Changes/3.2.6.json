@@ -1,0 +1,16 @@
+{
+  "$schema": "./changes.schema.json",
+  "version": "3.2.6",
+  "date": "2026-08-22",
+  "tag": "OfficeIMO-v20260822194029",
+  "changes": [
+    {
+      "kind": "added",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Add atomic email save conflict policy",
+      "pr": 2380
+    }
+  ]
+}

@@ -1,0 +1,9 @@
+{
+  "$schema": "../changes.schema.json",
+  "kind": "fixed",
+  "packages": [
+    "OfficeIMO.Word"
+  ],
+  "description": "More Word compare redlines open in Word: removed charts and diagrams stay in the redline, styles defined under another id are matched by name, pictures no longer land in text-only content controls, and Strict text boxes and markup-compatibility namespaces load correctly.",
+  "pr": 4402
+}

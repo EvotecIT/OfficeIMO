@@ -1,0 +1,41 @@
+{
+  "$schema": "./changes.schema.json",
+  "version": "3.2.5",
+  "date": "2026-08-21",
+  "tag": "OfficeIMO-v20260821192505",
+  "changes": [
+    {
+      "kind": "performance",
+      "packages": [
+        "OfficeIMO.Excel"
+      ],
+      "description": "Accelerate inferred-schema XLSX data readers",
+      "pr": 2378
+    },
+    {
+      "kind": "fixed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Preserve OfficeIMO cache across deployments",
+      "pr": 2376
+    },
+    {
+      "kind": "added",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Add provenance lifecycle and cross-format content safety cleanup",
+      "pr": 2377
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.Html",
+        "OfficeIMO.Rtf"
+      ],
+      "description": "Expand editable HTML layout, RTF, and markup support",
+      "pr": 2379
+    }
+  ]
+}

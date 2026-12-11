@@ -6,14 +6,15 @@ Changes from OfficeIMO 3.6.2 for `OfficeIMO.Html`, `OfficeIMO.Html.Pdf`, `Office
 
 ## HTML to PDF with a render request
 
-`ToPdf` and `ToPdfAsync` take an `HtmlRenderRequest` and return an `HtmlPdfRenderRequestResult`, like the `HtmlPdfExportOptions` overloads that return a document:
+`ToPdf` and `ToPdfAsync` take an `HtmlRenderRequest` and return an `HtmlPdfRenderRequestResult`, like the `HtmlPdfExportOptions` overloads that return a document. Each `...Async` form maps to `ToPdfAsync` the same way.
 
-- `html.RenderToPdfBytes(request)` → `html.ToPdf(request).ToBytes()`
-- `html.RenderToPdfResult(request)` → `html.ToPdf(request)`
-- `html.RenderToPdfDocumentResult(request)` → `html.ToPdf(request).Output`
-- `bundle.RenderToPdfResult(request)` → `bundle.ToPdf(request)` for an `HtmlSiteBundle`
-- `mhtml.RenderToPdfDocumentResultAsync(request)` → `(await mhtml.ToPdfAsync(request)).Output`
-- Each `...Async` form maps to `ToPdfAsync` the same way.
+| Before | After | Notes |
+| --- | --- | --- |
+| `html.RenderToPdfBytes(request)` | `html.ToPdf(request).ToBytes()` |  |
+| `html.RenderToPdfResult(request)` | `html.ToPdf(request)` |  |
+| `html.RenderToPdfDocumentResult(request)` | `html.ToPdf(request).Output` |  |
+| `bundle.RenderToPdfResult(request)` | `bundle.ToPdf(request)` | For an `HtmlSiteBundle`. |
+| `mhtml.RenderToPdfDocumentResultAsync(request)` | `(await mhtml.ToPdfAsync(request)).Output` |  |
 
 ```csharp
 // Before
@@ -29,7 +30,13 @@ byte[] pdf = html.ToPdf(request).ToBytes();
 
 ## Browser PDF capture
 
-In `OfficeIMO.Html.Pdf.Browser`, `result.ToPdfDocumentResult(readOptions)` → `result.ToPdf(readOptions)`, `renderer.CapturePdfDocumentResultAsync(request, readOptions)` → `renderer.ToPdfAsync(request, readOptions)`, and `renderer.CapturePdfDocumentAsync(request, readOptions)` → `(await renderer.ToPdfAsync(request, readOptions)).Value`.
+In `OfficeIMO.Html.Pdf.Browser`, the PDF capture methods are `ToPdf` on the capture result and `ToPdfAsync` on the renderer.
+
+| Before | After |
+| --- | --- |
+| `result.ToPdfDocumentResult(readOptions)` | `result.ToPdf(readOptions)` |
+| `renderer.CapturePdfDocumentResultAsync(request, readOptions)` | `renderer.ToPdfAsync(request, readOptions)` |
+| `renderer.CapturePdfDocumentAsync(request, readOptions)` | `(await renderer.ToPdfAsync(request, readOptions)).Value` |
 
 ## HTML input encoding
 

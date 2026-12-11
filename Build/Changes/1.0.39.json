@@ -1,0 +1,57 @@
+{
+  "$schema": "./changes.schema.json",
+  "version": "1.0.39",
+  "date": "2026-03-23",
+  "tag": "OfficeIMO-v20260323175610",
+  "changes": [
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.Markdown",
+        "OfficeIMO.Word"
+      ],
+      "description": "Improve OfficeIMO.Markdown AST and Word round-tripping",
+      "pr": 1722
+    },
+    {
+      "kind": "fixed",
+      "packages": [
+        "OfficeIMO.Excel"
+      ],
+      "description": "Fix Excel OpenXML repair risks and add validation coverage",
+      "pr": 1723
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.Markdown"
+      ],
+      "description": "Strengthen OfficeIMO.Markdown AST and extension APIs",
+      "pr": 1724
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Improve markdown syntax ownership and provenance",
+      "pr": 1725
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Docs: add AppendDocument example",
+      "pr": 1728
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Improve markdown transcript contracts and shared visual corpus",
+      "pr": 1727
+    }
+  ]
+}

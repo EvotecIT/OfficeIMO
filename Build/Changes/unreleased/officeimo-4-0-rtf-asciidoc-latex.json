@@ -1,0 +1,18 @@
+{
+  "$schema": "../changes.schema.json",
+  "kind": "changed",
+  "packages": [
+    "OfficeIMO.Rtf",
+    "OfficeIMO.AsciiDoc",
+    "OfficeIMO.Latex"
+  ],
+  "description": "RTF, AsciiDoc and LaTeX reading and RTF writing changed, along with the RTF `Set...` methods.",
+  "breaking": [
+    "rtf-asciidoc-latex/rtf-set-methods",
+    "rtf-asciidoc-latex/rtf-line-numbering-and-page-borders",
+    "rtf-asciidoc-latex/rtf-asciidoc-and-latex-reading",
+    "rtf-asciidoc-latex/rtf-writing",
+    "rtf-asciidoc-latex/rtf-word-workflows",
+    "rtf-asciidoc-latex/rtfmarkdownexportoptions-inlinereaderoptions"
+  ]
+}

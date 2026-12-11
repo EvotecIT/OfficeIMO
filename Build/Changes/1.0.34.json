@@ -1,0 +1,96 @@
+{
+  "$schema": "./changes.schema.json",
+  "version": "1.0.34",
+  "date": "2026-03-15",
+  "tag": "OfficeIMO-v20260315164709",
+  "changes": [
+    {
+      "kind": "added",
+      "packages": [
+        "OfficeIMO.GoogleWorkspace"
+      ],
+      "description": "Add Google Workspace planning and Sheets export scaffolding",
+      "pr": 1691
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Round-trip visual hosts into semantic fences",
+      "pr": 1692
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.GoogleWorkspace"
+      ],
+      "description": "Expand Google Sheets filter and table fidelity",
+      "pr": 1693
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.Word"
+      ],
+      "description": "Build AST-driven markdown engine profiles and Word bridge",
+      "pr": 1695
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.GoogleWorkspace"
+      ],
+      "description": "Expand Google Sheets validation fidelity",
+      "pr": 1694
+    },
+    {
+      "kind": "fixed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Fix CRLF collapsed metric normalization on Windows",
+      "pr": 1696
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Stabilize markdown remote image downloads on net472",
+      "pr": 1697
+    },
+    {
+      "kind": "added",
+      "packages": [
+        "OfficeIMO.GoogleWorkspace"
+      ],
+      "description": "Add Google Docs export pipeline",
+      "pr": 1698
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.Excel"
+      ],
+      "description": "fix(excel): persist worksheet gridlines visibility",
+      "pr": 1699
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Make IntelligenceX transcript contracts explicit",
+      "pr": 1701
+    },
+    {
+      "kind": "fixed",
+      "packages": [
+        "OfficeIMO.Excel"
+      ],
+      "description": "Fix worksheet gridlines persistence",
+      "pr": 1702
+    }
+  ]
+}

@@ -1,0 +1,56 @@
+{
+  "$schema": "./changes.schema.json",
+  "version": "3.6.0",
+  "date": "2026-11-06",
+  "tag": "OfficeIMO-v3.6.0",
+  "summary": "OfficeIMO 3.6.0 and PSWriteOffice 3.6.0 bring the document libraries and PowerShell commands onto one consistent API. This release includes breaking changes; use the [migration guide](https://github.com/EvotecIT/OfficeIMO/blob/OfficeIMO-v3.6.0/MIGRATION.md) when upgrading existing code or scripts.\n\nI've consolidated document creation, loading, saving and disposal, and removed duplicate authoring entry points. Lengths, colours, themes and conversion reports use shared contracts across formats. PDF conversion stays in the optional adapter packages.\n\nThe `OfficeIMO` package now provides a unified document-conversion and resumable-batch API over the format libraries.\n\nPSWriteOffice uses consistent lifecycle commands, paths, output parameters and option objects. On/off parameters use switches, positions are 1-based, and file-changing commands support `-WhatIf` and `-Confirm`. The migration guide includes the old-to-new command and parameter tables, package moves and executable examples.\n\nAll 149 NuGet packages and the PSWriteOffice module share version 3.6.0. See the [package catalogue](https://github.com/EvotecIT/OfficeIMO/blob/OfficeIMO-v3.6.0/docs/officeimo.package-catalog.md) for the available libraries and adapters.",
+  "changes": [
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.Markdown"
+      ],
+      "description": "Chart and Markdown adapters rebuilt against ChartForgeX 3.4.0, fixing the missing `VisualLayoutOptions` constructor encountered by consumers of the previous bridge."
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.Csv",
+        "OfficeIMO.Excel"
+      ],
+      "description": "Consistent forward-only CSV and Excel readers, plus worksheet-copy fixes for styles, table formatting and theme-independent colours."
+    },
+    {
+      "kind": "performance",
+      "packages": [
+        "OfficeIMO.Csv",
+        "OfficeIMO.Excel"
+      ],
+      "description": "Faster typed CSV access and lower-buffer XLS writing, including compact native number records and improved typed-row handling."
+    },
+    {
+      "kind": "performance",
+      "packages": [
+        "OfficeIMO.Archives",
+        "OfficeIMO.Excel"
+      ],
+      "description": "Faster large XLSX reads with reduced ZIP inflation overhead and preserved archive safety checks."
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.Publisher"
+      ],
+      "description": "Publisher authoring and document-lifecycle improvements, including bounded asynchronous loading and associated-path saves."
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.Excel",
+        "OfficeIMO.Pdf",
+        "OfficeIMO.Word"
+      ],
+      "description": "Conversion and lifetime fixes covering PDF case handling, input validation, late-created output files, retained Word themes, Excel rich-text edits and concurrent exports."
+    }
+  ]
+}

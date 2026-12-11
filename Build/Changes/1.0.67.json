@@ -1,0 +1,80 @@
+{
+  "$schema": "./changes.schema.json",
+  "version": "1.0.67",
+  "date": "2026-06-16",
+  "tag": "OfficeIMO-v20260616194703",
+  "changes": [
+    {
+      "kind": "fixed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Prevent quadratic DoS in chart number-format bracket parsing",
+      "pr": 1923
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Limit native VML image reads to prevent memory exhaustion",
+      "pr": 1924
+    },
+    {
+      "kind": "fixed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Prevent unbounded Split on chart number formats (use IndexOf to select signed section)",
+      "pr": 1925
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.Visio"
+      ],
+      "description": "Harden Visio comments loading to prevent XML DoS",
+      "pr": 1927
+    },
+    {
+      "kind": "fixed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Prevent DoS by avoiding preallocation from untrusted cellXfs count",
+      "pr": 1930
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Limit formula range materialization to prevent oversized-range DoS",
+      "pr": 1931
+    },
+    {
+      "kind": "fixed",
+      "packages": [
+        "OfficeIMO.Pdf"
+      ],
+      "description": "Prevent duplication of document/catalog actions in PDF page chunks",
+      "pr": 1928
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.Html"
+      ],
+      "description": "Limit HTML table span expansion",
+      "pr": 1926
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.Pdf"
+      ],
+      "description": "Respect PDF default table styles in converters",
+      "pr": 1932
+    }
+  ]
+}

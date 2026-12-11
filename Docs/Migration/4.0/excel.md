@@ -6,7 +6,25 @@ Changes from OfficeIMO 3.6.2 for `OfficeIMO.Excel`. [All 4.0 changes](README.md)
 
 ## Excel `Set...` methods
 
-Drop the `Set` prefix on cells, ranges, charts, images, tables and the other Excel models: `cell.Value("Total").Bold().FillColor(color)`, `range.NumberFormat("0.00")`, `chart.Title("Sales").ValueAxisTitle("EUR")`, `image.Size(width, height)`, `document.ActiveWorksheet("Summary")` replace `SetValue(...)`, `SetBold()`, `SetFillColor(...)`, `SetNumberFormat(...)`, `SetTitle(...)`, `SetSize(...)` and `SetActiveWorksheet(...)`, with the same arguments and return value. This covers `ExcelCell`, `ExcelRange`, `ExcelChart`, `ExcelModernChart`, `ExcelImage`, `ExcelTable`, `ExcelColumnStyleByHeaderBuilder`, `ExcelDocument`, `ExcelHeaderFooterSection`, `ExcelSheetPageSetup`, `ExcelTabularRowWriter` and the sheet-level settings `ExcelSheet.SetTabColor`, `SetHidden`, `SetVeryHidden`, `SetColumnWidths`, `SetDefaultColumnWidth`, `SetDefaultRowHeight` and `SetOutlineSummary`. Sheet methods that write to an address keep their name: `SetComment`, `SetCommentRichText`, `SetHyperlink`, `SetArrayFormula`, `SetDynamicArrayFormula`, `SetDataValidationMessages`, `SetTableTotals` and `SetValues`. The new methods are extension methods in the `OfficeIMO.Excel` namespace, so add `using OfficeIMO.Excel;` where a file only used fully qualified names.
+Configuration methods drop the `Set` prefix and keep the same arguments and return value, on `ExcelCell`, `ExcelRange`, `ExcelChart`, `ExcelModernChart`, `ExcelImage`, `ExcelTable`, `ExcelColumnStyleByHeaderBuilder`, `ExcelDocument`, `ExcelHeaderFooterSection`, `ExcelSheetPageSetup`, `ExcelTabularRowWriter` and the sheet-level settings of `ExcelSheet`. Sheet methods that write to an address keep their name: `SetComment`, `SetCommentRichText`, `SetHyperlink`, `SetArrayFormula`, `SetDynamicArrayFormula`, `SetDataValidationMessages`, `SetTableTotals` and `SetValues`. The new methods are extension methods in the `OfficeIMO.Excel` namespace, so add `using OfficeIMO.Excel;` where a file only used fully qualified names.
+
+| Before | After |
+| --- | --- |
+| `cell.SetValue(...)` | `cell.Value(...)` |
+| `cell.SetBold()` | `cell.Bold()` |
+| `cell.SetFillColor(...)` | `cell.FillColor(color)` |
+| `range.SetNumberFormat(...)` | `range.NumberFormat("0.00")` |
+| `chart.SetTitle(...)` | `chart.Title("Sales")` |
+| `chart.SetValueAxisTitle(...)` | `chart.ValueAxisTitle("EUR")` |
+| `image.SetSize(...)` | `image.Size(width, height)` |
+| `ExcelDocument.SetActiveWorksheet(...)` | `ExcelDocument.ActiveWorksheet(...)` |
+| `ExcelSheet.SetTabColor(...)` | `ExcelSheet.TabColor(...)` |
+| `ExcelSheet.SetHidden(...)` | `ExcelSheet.Hidden(...)` |
+| `ExcelSheet.SetVeryHidden(...)` | `ExcelSheet.VeryHidden(...)` |
+| `ExcelSheet.SetColumnWidths(...)` | `ExcelSheet.ColumnWidths(...)` |
+| `ExcelSheet.SetDefaultColumnWidth(...)` | `ExcelSheet.DefaultColumnWidth(...)` |
+| `ExcelSheet.SetDefaultRowHeight(...)` | `ExcelSheet.DefaultRowHeight(...)` |
+| `ExcelSheet.SetOutlineSummary(...)` | `ExcelSheet.OutlineSummary(...)` |
 
 ```csharp
 // Before
@@ -20,7 +38,19 @@ sheet.ColumnWidth(1, ExcelColumnWidth.Characters(24));
 
 ## Excel row and column settings
 
-`sheet.ColumnWidth(1, width)`, `RowHeight(1, height)`, `ColumnHidden(1, true)`, `RowHidden(1, true)`, `ColumnOutline(...)`, `RowOutline(...)`, `RowLayout(row, options)`, `RowsLayout(rows, options)` and `TableStyle(...)` replace `SetColumnWidth`, `SetRowHeight`, `SetColumnHidden`, `SetRowHidden`, `SetColumnOutline`, `SetRowOutline`, `SetRowLayout`, `SetRowsLayout` and `SetTableStyle` on `ExcelSheet`, with the same arguments, and return the sheet. In PowerShell, call `[OfficeIMO.Excel.ExcelSheetFluent]::ColumnWidth($sheet, 1, $width)`.
+The row, column and table style setters on `ExcelSheet` drop the `Set` prefix, take the same arguments and return the sheet. In PowerShell, call them as static methods, for example `[OfficeIMO.Excel.ExcelSheetFluent]::ColumnWidth($sheet, 1, $width)`.
+
+| Before | After |
+| --- | --- |
+| `ExcelSheet.SetColumnWidth(...)` | `ExcelSheet.ColumnWidth(1, width)` |
+| `ExcelSheet.SetRowHeight(...)` | `ExcelSheet.RowHeight(1, height)` |
+| `ExcelSheet.SetColumnHidden(...)` | `ExcelSheet.ColumnHidden(1, true)` |
+| `ExcelSheet.SetRowHidden(...)` | `ExcelSheet.RowHidden(1, true)` |
+| `ExcelSheet.SetColumnOutline(...)` | `ExcelSheet.ColumnOutline(...)` |
+| `ExcelSheet.SetRowOutline(...)` | `ExcelSheet.RowOutline(...)` |
+| `ExcelSheet.SetRowLayout(...)` | `ExcelSheet.RowLayout(row, options)` |
+| `ExcelSheet.SetRowsLayout(...)` | `ExcelSheet.RowsLayout(rows, options)` |
+| `ExcelSheet.SetTableStyle(...)` | `ExcelSheet.TableStyle(...)` |
 
 ## Excel chart legend
 
@@ -56,11 +86,15 @@ Name the argument `cancellationToken:` instead of `ct:` on `ExcelSheet.AutoFitCo
 
 ## Excel workbook validation
 
-`ExcelDocument.ValidateDocument(fileFormatVersion)` is the one validation method:
+`ExcelDocument.ValidateDocument(fileFormatVersion)` is the one validation method, and the save and workbook doctor options that run it are renamed to match.
 
-- `ValidateOpenXml()` → `ValidateDocument()`. It checks against Microsoft 365 by default; pass `OfficeOpenXmlFileFormatVersion.Office2007` for the earlier target. It also returns a `schema-coverage-incomplete` finding for parts it can't fully check, such as extended charts. Filter on `error.Id` if you only want definite errors.
-- `DocumentIsValid` → `ValidateDocument().Count == 0`. `DocumentValidationErrors` → `ValidateDocument()`.
-- `ExcelSaveOptions.ValidateOpenXml` → `ExcelSaveOptions.Validate`, and `ExcelWorkbookDoctorOptions.ValidateOpenXml` → `ExcelWorkbookDoctorOptions.CheckStructure`. The fluent methods follow: `.Validate(true)` and `.CheckStructure(true)`. Doctor findings from this check use the category `Structure` instead of `OpenXml`.
+| Before | After | Notes |
+| --- | --- | --- |
+| `ExcelDocument.ValidateOpenXml()` | `ExcelDocument.ValidateDocument()` | Checks against Microsoft 365 by default; pass `OfficeOpenXmlFileFormatVersion.Office2007` for the earlier target. It also returns a `schema-coverage-incomplete` finding for parts it can't fully check, such as extended charts; filter on `error.Id` if you only want definite errors. |
+| `ExcelDocument.DocumentIsValid` | `ExcelDocument.ValidateDocument().Count == 0` |  |
+| `ExcelDocument.DocumentValidationErrors` | `ExcelDocument.ValidateDocument()` |  |
+| `ExcelSaveOptions.ValidateOpenXml` | `ExcelSaveOptions.Validate` | The fluent method is `.Validate(true)`. |
+| `ExcelWorkbookDoctorOptions.ValidateOpenXml` | `ExcelWorkbookDoctorOptions.CheckStructure` | The fluent method is `.CheckStructure(true)`. Doctor findings from this check use the category `Structure` instead of `OpenXml`. |
 
 ```csharp
 // Before

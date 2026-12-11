@@ -14,4 +14,13 @@ Changes from OfficeIMO 3.6.2 for `OfficeIMO`, `OfficeIMO.Workflows`. [All 4.0 ch
 
 ## Workflow builder
 
-On `OfficeWorkflowBuilder`, `WithProfile`, `WithPdfPassword`, `WithPdfOwnerPassword`, `WithComparisonPdfPassword`, `WithLimits` and `WithId` are `Profile`, `PdfPassword`, `PdfOwnerPassword`, `ComparisonPdfPassword`, `Limits` and `Id`: `OfficeWorkflow.RemovePdfProtection(path, owner).To(output).Limits(maxIn, maxOut)`. Workflow requests and options get a method per settable property. `BookProject.SetMetadata`, `SetChapterBody`, `SetStylesheet` and `SetCoverImage` keep their names: each is a validated edit that records an undo step.
+`OfficeWorkflowBuilder` methods drop the `With` prefix, for example `OfficeWorkflow.RemovePdfProtection(path, owner).To(output).Limits(maxIn, maxOut)`, and workflow requests and options get a method per settable property. `BookProject.SetMetadata`, `SetChapterBody`, `SetStylesheet` and `SetCoverImage` keep their names: each is a validated edit that records an undo step.
+
+| Before | After |
+| --- | --- |
+| `OfficeWorkflowBuilder.WithProfile` | `OfficeWorkflowBuilder.Profile` |
+| `OfficeWorkflowBuilder.WithPdfPassword` | `OfficeWorkflowBuilder.PdfPassword` |
+| `OfficeWorkflowBuilder.WithPdfOwnerPassword` | `OfficeWorkflowBuilder.PdfOwnerPassword` |
+| `OfficeWorkflowBuilder.WithComparisonPdfPassword` | `OfficeWorkflowBuilder.ComparisonPdfPassword` |
+| `OfficeWorkflowBuilder.WithLimits` | `OfficeWorkflowBuilder.Limits` |
+| `OfficeWorkflowBuilder.WithId` | `OfficeWorkflowBuilder.Id` |

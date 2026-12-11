@@ -1,0 +1,344 @@
+{
+  "$schema": "./changes.schema.json",
+  "version": "3.5.3",
+  "date": "2026-10-31",
+  "tag": "OfficeIMO-v3.5.3",
+  "changes": [
+    {
+      "kind": "changed",
+      "packages": [
+        "PSWriteOffice"
+      ],
+      "description": "Refresh PSWriteOffice 3.5.2 showcase evidence",
+      "pr": 3182
+    },
+    {
+      "kind": "added",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Enable NuGet publishing in coordinated releases",
+      "pr": 3180
+    },
+    {
+      "kind": "removed",
+      "packages": [
+        "OfficeIMO.Html"
+      ],
+      "description": "Remove obsolete image and HTML capability APIs",
+      "pr": 3181
+    },
+    {
+      "kind": "fixed",
+      "packages": [
+        "OfficeIMO.Pdf",
+        "OfficeIMO.Rtf",
+        "OfficeIMO.Word"
+      ],
+      "description": "Preserve paragraph formatting across Word, RTF and PDF conversions",
+      "pr": 3179
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.Word"
+      ],
+      "description": "Wrap Word text around anchored pictures",
+      "pr": 3183
+    },
+    {
+      "kind": "fixed",
+      "packages": [
+        "OfficeIMO.Pdf",
+        "OfficeIMO.Word"
+      ],
+      "description": "Preserve nested table layout in Word-to-PDF conversion",
+      "pr": 3184
+    },
+    {
+      "kind": "performance",
+      "packages": [
+        "OfficeIMO.Html",
+        "OfficeIMO.Pdf"
+      ],
+      "description": "Reduce repeated work in HTML-to-PDF conversion",
+      "pr": 3167
+    },
+    {
+      "kind": "added",
+      "packages": [
+        "OfficeIMO Studio",
+        "OfficeIMO.Tool",
+        "PSWriteOffice"
+      ],
+      "description": "Add reliable saved jobs and run history across Studio, CLI and PowerShell",
+      "pr": 3185
+    },
+    {
+      "kind": "removed",
+      "packages": [
+        "OfficeIMO.Word"
+      ],
+      "description": "Remove unintended SourceLink dependency from Word comparisons",
+      "pr": 3190
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.Html"
+      ],
+      "description": "Expand HTML page-margin rendering and shared managed typography",
+      "pr": 3187
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.Pdf",
+        "OfficeIMO.Rtf",
+        "OfficeIMO.Word"
+      ],
+      "description": "Improve PDF pagination and Word/RTF header layout",
+      "pr": 3189
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.Html"
+      ],
+      "description": "Align HTML default font metrics across rendering routes",
+      "pr": 3191
+    },
+    {
+      "kind": "fixed",
+      "packages": [
+        "OfficeIMO.Pdf",
+        "OfficeIMO.Rtf",
+        "OfficeIMO.Word"
+      ],
+      "description": "Preserve headers across continuous sections in Word and RTF PDF conversion",
+      "pr": 3192
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.Csv",
+        "OfficeIMO.Pdf"
+      ],
+      "description": "Improve JavaScript PDF/CSV performance and CanopyX export mapping",
+      "pr": 3188
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Align the chart bridges with ChartForgeX 3.1.0",
+      "pr": 3193
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Scale document chart padding for compact visuals",
+      "pr": 3186
+    },
+    {
+      "kind": "fixed",
+      "packages": [
+        "OfficeIMO.Markdown"
+      ],
+      "description": "Fix double-escaped Markdown table code",
+      "pr": 3197
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Use valid source download controls and current Cloudflare policy",
+      "pr": 3196
+    },
+    {
+      "kind": "fixed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Fix sitemap labels and patch VS Code packaging dependencies",
+      "pr": 3200
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.Pdf",
+        "OfficeIMO.Rtf",
+        "OfficeIMO.Word"
+      ],
+      "description": "Respect document font choices in Word and RTF PDF conversion",
+      "pr": 3195
+    },
+    {
+      "kind": "added",
+      "packages": [
+        "OfficeIMO.Html",
+        "OfficeIMO.PowerPoint"
+      ],
+      "description": "Let PowerPoint visual-review HTML use caller-supplied fonts",
+      "pr": 3199
+    },
+    {
+      "kind": "fixed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Preserve frozen CanopyX pivot exports and native outlines",
+      "pr": 3198
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Bump qs from 6.16.0 to 6.17.0 in /OfficeIMO.Markup.VSCode",
+      "pr": 3201
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.Word"
+      ],
+      "description": "Word AppendDocument style/section modes, merge fixes and layout-based TOC refresh",
+      "pr": 3204
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO Studio"
+      ],
+      "description": "Refresh Studio release locks for SDK servicing updates",
+      "pr": 3210
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.Excel"
+      ],
+      "description": "Carry drawings, comments and hyperlinks through Excel worksheet copies",
+      "pr": 3205
+    },
+    {
+      "kind": "fixed",
+      "packages": [
+        "OfficeIMO.Pdf.Ocr",
+        "OfficeIMO.Rtf"
+      ],
+      "description": "Restore moved OCR and RTF API documentation URLs",
+      "pr": 3208
+    },
+    {
+      "kind": "performance",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Reduce PR CI churn and hosted macOS demand",
+      "pr": 3213
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO Studio"
+      ],
+      "description": "Simplify Studio restore and SDK policy",
+      "pr": 3214
+    },
+    {
+      "kind": "fixed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Bound OfficeIMO parsing, conversion, and rendering work",
+      "pr": 3215
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Bump typescript from 5.9.3 to 7.0.2 in /OfficeIMO.JavaScript in the all-dependencies group across 1 directory",
+      "pr": 3219
+    },
+    {
+      "kind": "fixed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Restore native NuGet graphs before dependency submission",
+      "pr": 3212
+    },
+    {
+      "kind": "fixed",
+      "packages": [
+        "OfficeIMO.Excel",
+        "OfficeIMO.Word"
+      ],
+      "description": "Keep Word and Excel README examples synchronized with executable sources",
+      "pr": 3211
+    },
+    {
+      "kind": "fixed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Handle report presentation fallbacks in Canopy exports",
+      "pr": 3202
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Service native validation dependencies and separate macOS full compilation",
+      "pr": 3222
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "Website"
+      ],
+      "description": "Match website rendering checks without deploying workflow-only merges",
+      "pr": 3217
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.Pdf"
+      ],
+      "description": "Use one numeric convention across Canopy PDF columns",
+      "pr": 3223
+    },
+    {
+      "kind": "fixed",
+      "packages": [
+        "OfficeIMO.Pdf"
+      ],
+      "description": "Preserve text elements when selecting PDF fallback fonts",
+      "pr": 3207
+    },
+    {
+      "kind": "fixed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Keep AcroForm fields live across page import, extraction and reorder",
+      "pr": 3225
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO Studio"
+      ],
+      "description": "Make Studio's main Apple document tasks work and easy to find",
+      "pr": 3224
+    }
+  ]
+}
