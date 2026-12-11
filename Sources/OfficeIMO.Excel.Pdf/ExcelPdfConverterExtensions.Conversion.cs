@@ -13,8 +13,9 @@ public static partial class ExcelPdfConverterExtensions {
     public static PdfDocument ToPdf(this ExcelDocument document, ExcelPdfExportOptions? options,
         out OfficeConversionReport report, CancellationToken cancellationToken = default) {
         var timer = Stopwatch.StartNew();
-        PdfDocumentConversionResult converted = document.ConvertToPdfWithEvidence(options, cancellationToken);
-        return PdfConversionEvidence.CompleteModel(converted, "Excel", options?.FailOnLoss == true,
+        ExcelPdfExportOptions effective = ExcelPdfExportOptions.CreateEffective(options);
+        PdfDocumentConversionResult converted = ConvertEffective(document, effective, cancellationToken);
+        return PdfConversionEvidence.CompleteModel(converted, "Excel", effective.LossPolicy == OfficeLossPolicy.Fail,
             timer, cancellationToken, out report);
     }
 
@@ -35,12 +36,11 @@ public static partial class ExcelPdfConverterExtensions {
     public static OfficeConversionReport SaveAsPdf(this ExcelDocument document, string path,
         ExcelPdfExportOptions? options = null, CancellationToken cancellationToken = default) {
         PdfConversionEvidence.ValidateDestination(path);
-        options = (options ?? new ExcelPdfExportOptions()).Clone();
+        ExcelPdfExportOptions effective = ExcelPdfExportOptions.CreateEffective(options);
         var timer = Stopwatch.StartNew();
-        PdfDocumentConversionResult converted = document.ConvertToPdfWithEvidence(options, cancellationToken);
+        PdfDocumentConversionResult converted = ConvertEffective(document, effective, cancellationToken);
         using PdfDocument model = converted.Value;
-        PdfSaveResult saved = options?.FailOnLoss == true
-            ? PdfConversionEvidence.SaveLossless(converted, "Excel", path, timer, cancellationToken) : PdfConversionEvidence.RunOutput(converted, "Excel", () => converted.Save(path, cancellationToken));
+        PdfSaveResult saved = PdfConversionEvidence.SaveToPath(converted, "Excel", path, effective.LossPolicy, effective.FileConflict, timer, cancellationToken);
         return PdfConversionEvidence.CreateReport("Excel", saved.ConversionReports, saved.OutputPath, timer.Elapsed, saved.Pipeline.Output?.PageCount ?? 0);
     }
 
@@ -48,11 +48,11 @@ public static partial class ExcelPdfConverterExtensions {
     public static OfficeConversionReport SaveAsPdf(this ExcelDocument document, Stream stream,
         ExcelPdfExportOptions? options = null, CancellationToken cancellationToken = default) {
         PdfConversionEvidence.ValidateDestination(stream);
+        ExcelPdfExportOptions effective = ExcelPdfExportOptions.CreateEffective(options);
         var timer = Stopwatch.StartNew();
-        PdfDocumentConversionResult converted = document.ConvertToPdfWithEvidence(options, cancellationToken);
+        PdfDocumentConversionResult converted = ConvertEffective(document, effective, cancellationToken);
         using PdfDocument model = converted.Value;
-        PdfSaveResult saved = options?.FailOnLoss == true
-            ? PdfConversionEvidence.SaveLossless(converted, "Excel", stream, timer, cancellationToken) : PdfConversionEvidence.RunOutput(converted, "Excel", () => converted.Save(stream, cancellationToken));
+        PdfSaveResult saved = PdfConversionEvidence.SaveToStream(converted, "Excel", stream, effective.LossPolicy, timer, cancellationToken);
         return PdfConversionEvidence.CreateReport("Excel", saved.ConversionReports, elapsed: timer.Elapsed, itemsWritten: saved.Pipeline.Output?.PageCount ?? 0);
     }
 
@@ -61,14 +61,13 @@ public static partial class ExcelPdfConverterExtensions {
     public static async Task<OfficeConversionReport> SaveAsPdfAsync(this ExcelDocument document, string path,
         ExcelPdfExportOptions? options = null, CancellationToken cancellationToken = default) {
         PdfConversionEvidence.ValidateDestination(path);
-        options = (options ?? new ExcelPdfExportOptions()).Clone();
+        ExcelPdfExportOptions effective = ExcelPdfExportOptions.CreateEffective(options);
         var timer = Stopwatch.StartNew();
         PdfDocumentConversionResult converted = await Task.Run(
-            () => document.ConvertToPdfWithEvidence(options, cancellationToken), cancellationToken).ConfigureAwait(false);
+            () => ConvertEffective(document, effective, cancellationToken), cancellationToken).ConfigureAwait(false);
         using PdfDocument model = converted.Value;
-        PdfSaveResult saved = options?.FailOnLoss == true
-            ? await PdfConversionEvidence.SaveLosslessAsync(converted, "Excel", path, timer, cancellationToken).ConfigureAwait(false)
-            : await PdfConversionEvidence.RunOutputAsync(converted, "Excel", () => converted.SaveAsync(path, cancellationToken)).ConfigureAwait(false);
+        PdfSaveResult saved = await PdfConversionEvidence.SaveToPathAsync(converted, "Excel", path, effective.LossPolicy,
+            effective.FileConflict, timer, cancellationToken).ConfigureAwait(false);
         return PdfConversionEvidence.CreateReport("Excel", saved.ConversionReports, saved.OutputPath, timer.Elapsed, saved.Pipeline.Output?.PageCount ?? 0);
     }
 
@@ -77,14 +76,13 @@ public static partial class ExcelPdfConverterExtensions {
     public static async Task<OfficeConversionReport> SaveAsPdfAsync(this ExcelDocument document, Stream stream,
         ExcelPdfExportOptions? options = null, CancellationToken cancellationToken = default) {
         PdfConversionEvidence.ValidateDestination(stream);
-        options = (options ?? new ExcelPdfExportOptions()).Clone();
+        ExcelPdfExportOptions effective = ExcelPdfExportOptions.CreateEffective(options);
         var timer = Stopwatch.StartNew();
         PdfDocumentConversionResult converted = await Task.Run(
-            () => document.ConvertToPdfWithEvidence(options, cancellationToken), cancellationToken).ConfigureAwait(false);
+            () => ConvertEffective(document, effective, cancellationToken), cancellationToken).ConfigureAwait(false);
         using PdfDocument model = converted.Value;
-        PdfSaveResult saved = options?.FailOnLoss == true
-            ? await PdfConversionEvidence.SaveLosslessAsync(converted, "Excel", stream, timer, cancellationToken).ConfigureAwait(false)
-            : await PdfConversionEvidence.RunOutputAsync(converted, "Excel", () => converted.SaveAsync(stream, cancellationToken)).ConfigureAwait(false);
+        PdfSaveResult saved = await PdfConversionEvidence.SaveToStreamAsync(converted, "Excel", stream, effective.LossPolicy,
+            timer, cancellationToken).ConfigureAwait(false);
         return PdfConversionEvidence.CreateReport("Excel", saved.ConversionReports, elapsed: timer.Elapsed, itemsWritten: saved.Pipeline.Output?.PageCount ?? 0);
     }
 }

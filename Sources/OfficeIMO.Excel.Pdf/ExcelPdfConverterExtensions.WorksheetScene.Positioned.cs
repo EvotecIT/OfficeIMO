@@ -28,7 +28,7 @@ public static partial class ExcelPdfConverterExtensions {
     private static List<PositionedWorksheetGrid>? PreparePositionedWorksheetGroup(WorksheetCanvasGroup group,
         ILookup<string, WorksheetPdfExportPlan> plansByName, ExcelPdfExportOptions options) {
         if (group.Grids.Count < 2 || options.WorksheetLayout != ExcelPdfWorksheetLayoutMode.WorksheetCanvas
-            || options.IncludeSheetHeadings || !options.UseWorksheetColumnWidths || !options.UseWorksheetRowHeights) return null;
+            || options.IncludeSheetHeadings || !options.Uses(ExcelPdfWorksheetFeatures.ColumnWidths) || !options.Uses(ExcelPdfWorksheetFeatures.RowHeights)) return null;
 
         PdfCore.PdfPageSize size = GetEffectivePageSize(options, null);
         PdfCore.PdfPageMargins margins = GetEffectiveMargins(options, null);

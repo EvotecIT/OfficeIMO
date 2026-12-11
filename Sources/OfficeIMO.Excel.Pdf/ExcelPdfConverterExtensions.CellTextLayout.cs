@@ -104,7 +104,7 @@ namespace OfficeIMO.Excel.Pdf {
                     plan.Geometry.DefaultRowHeight,
                     defaultFont?.Size ?? 11D);
                 plan.TextMeasurer = measurer;
-                if (options.UseWorksheetRowHeights && options.UseWorksheetCellStyles) {
+                if (options.Uses(ExcelPdfWorksheetFeatures.RowHeights) && options.Uses(ExcelPdfWorksheetFeatures.CellStyles)) {
                     plan.Geometry.AutoRowHeights = CalculateAutomaticRowHeights(plan, measurer, options);
                 }
             }
