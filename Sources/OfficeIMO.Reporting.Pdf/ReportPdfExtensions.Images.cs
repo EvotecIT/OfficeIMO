@@ -57,7 +57,7 @@ public static partial class ReportPdfExtensions {
         var options = new PdfImageExportOptions {
             Format = OfficeImageExportFormat.Png,
             Scale = dpi / 96d,
-            Policy = new OfficeImageExportPolicy { FailOnLoss = true },
+            LossPolicy = OfficeLossPolicy.Fail,
             RasterOverflowBehavior = OfficeRasterOverflowBehavior.Throw,
             MaxOutputs = OfficeImageExportOptions.DefaultMaxOutputs
         };
@@ -71,6 +71,10 @@ public static partial class ReportPdfExtensions {
         } catch (OfficeImageExportPolicyException ex) {
             var first = ex.Diagnostics[0];
             throw new ReportException("REPORT_PAGE_RENDER", pages.Count == 1 ? location : first.Source ?? location,
+                first.Code + ": " + first.Message, ex);
+        } catch (OfficeConversionException ex) when (ex.Report?.Diagnostics.FirstOrDefault(diagnostic =>
+                     diagnostic.LossKind != OfficeConversionLossKind.None) is { } first) {
+            throw new ReportException("REPORT_PAGE_RENDER", pages.Count == 1 ? location : first.Location ?? location,
                 first.Code + ": " + first.Message, ex);
         }
     }

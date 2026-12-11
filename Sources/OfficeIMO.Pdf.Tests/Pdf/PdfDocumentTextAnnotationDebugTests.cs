@@ -326,13 +326,13 @@ public partial class PdfDocumentVisualQualityTests {
                 item.LossKind == OfficeConversionLossKind.Approximation);
 
         var strict = new PdfImageExportOptions {
-            Policy = new OfficeImageExportPolicy { FailOnLoss = true }
+            LossPolicy = OfficeLossPolicy.Fail
         };
-        OfficeImageExportPolicyException exception =
-            Assert.Throws<OfficeImageExportPolicyException>(
+        OfficeConversionException exception =
+            Assert.Throws<OfficeConversionException>(
                 () => page.ToImage(strict));
         Assert.Contains(
-            exception.Diagnostics,
+            exception.Report.Diagnostics,
             item => item.Code == PdfRenderCapabilities.SynthesizedAnnotationAppearanceId);
     }
 

@@ -24,10 +24,10 @@ public partial class PdfPageImageRendererTests {
         var page = PdfReadDocument.Open(bytes).Pages[0];
         Assert.Equal(expectedOmission, page.GetRenderCapabilityDiagnostics().Any(
             item => item.Code == PdfRenderCapabilities.AnnotationAppearanceId));
-        var options = new PdfImageExportOptions { Policy = new OfficeImageExportPolicy { FailOnLoss = true } };
+        var options = new PdfImageExportOptions { LossPolicy = OfficeLossPolicy.Fail };
         if (expectedOmission) {
-            var failure = Assert.Throws<OfficeImageExportPolicyException>(() => page.ToImage(options));
-            Assert.Contains(failure.Diagnostics, item => item.Code == PdfRenderCapabilities.AnnotationAppearanceId);
+            var failure = Assert.Throws<OfficeConversionException>(() => page.ToImage(options));
+            Assert.Contains(failure.Report.Diagnostics, item => item.Code == PdfRenderCapabilities.AnnotationAppearanceId);
         } else {
             Assert.NotEmpty(page.ToImage(options).Bytes);
         }

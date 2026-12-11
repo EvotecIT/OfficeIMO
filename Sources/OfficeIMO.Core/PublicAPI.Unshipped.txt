@@ -316,3 +316,5 @@ OfficeIMO.Drawing.OfficeInkRenderOptions.PressureSensitive.get -> bool
 OfficeIMO.Drawing.OfficeInkRenderOptions.PressureSensitive.set -> void
 OfficeIMO.Drawing.OfficeMathRenderOptions.PreferFontMathMetrics.get -> bool
 OfficeIMO.Drawing.OfficeMathRenderOptions.PreferFontMathMetrics.set -> void
+*REMOVED*OfficeIMO.Drawing.OfficeImageExportPolicy.FailOnLoss.get -> bool
+*REMOVED*OfficeIMO.Drawing.OfficeImageExportPolicy.FailOnLoss.set -> void

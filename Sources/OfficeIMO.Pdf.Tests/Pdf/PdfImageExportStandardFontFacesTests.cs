@@ -14,8 +14,8 @@ public sealed class PdfImageExportStandardFontFacesTests {
             .Paragraph(paragraph => paragraph.AddText("Unembedded Helvetica"))
             .ToBytes();
         using var document = PdfDocument.Load(pdf);
-        PdfImageExportOptions Strict() => new() { Policy = new OfficeImageExportPolicy { FailOnLoss = true } };
-        Assert.Throws<OfficeImageExportPolicyException>(() => document.ToImages(Strict()));
+        PdfImageExportOptions Strict() => new() { LossPolicy = OfficeLossPolicy.Fail };
+        Assert.Throws<OfficeConversionException>(() => document.ToImages(Strict()));
 
         var options = Strict().UseStandardFontFaces(PdfStandardFont.HelveticaBold,
             new PdfEmbeddedFontFamily("Substitute", File.ReadAllBytes(fontPath)));
@@ -40,9 +40,9 @@ public sealed class PdfImageExportStandardFontFacesTests {
             })
             .ToBytes();
         using var document = PdfDocument.Load(pdf);
-        var options = new PdfImageExportOptions { Policy = new OfficeImageExportPolicy { FailOnLoss = true } }
+        var options = new PdfImageExportOptions { LossPolicy = OfficeLossPolicy.Fail }
             .UseStandardFontFaces(PdfStandardFont.Helvetica, new PdfEmbeddedFontFamily("Substitute", File.ReadAllBytes(fontPath)));
 
-        Assert.Throws<OfficeImageExportPolicyException>(() => document.ToImages(options));
+        Assert.Throws<OfficeConversionException>(() => document.ToImages(options));
     }
 }

@@ -3364,8 +3364,8 @@ public partial class PdfPageImageRendererTests {
         OfficeImageExportResult result = page.ToImage();
 
         Assert.Contains(result.Diagnostics, diagnostic => diagnostic.Code == PdfRenderCapabilities.ColorSpaceId);
-        Assert.Throws<OfficeImageExportPolicyException>(() => page.ToImage(
-            new PdfImageExportOptions { Policy = new OfficeImageExportPolicy { FailOnLoss = true } }));
+        Assert.Throws<OfficeConversionException>(() => page.ToImage(
+            new PdfImageExportOptions { LossPolicy = OfficeLossPolicy.Fail }));
     }
 
     [Fact]
@@ -3661,8 +3661,8 @@ public partial class PdfPageImageRendererTests {
         OfficeImageExportResult result = page.ToImage();
 
         Assert.Contains(result.Diagnostics, diagnostic => diagnostic.Code == PdfRenderCapabilities.IccColorSpaceId);
-        Assert.Throws<OfficeImageExportPolicyException>(() => page.ToImage(
-            new PdfImageExportOptions { Policy = new OfficeImageExportPolicy { FailOnLoss = true } }));
+        Assert.Throws<OfficeConversionException>(() => page.ToImage(
+            new PdfImageExportOptions { LossPolicy = OfficeLossPolicy.Fail }));
     }
 
     [Fact]
@@ -3676,8 +3676,8 @@ public partial class PdfPageImageRendererTests {
         OfficeImageExportResult result = page.ToImage();
 
         Assert.Contains(result.Diagnostics, diagnostic => diagnostic.Code == PdfRenderCapabilities.UnsupportedShadingId);
-        Assert.Throws<OfficeImageExportPolicyException>(() => page.ToImage(
-            new PdfImageExportOptions { Policy = new OfficeImageExportPolicy { FailOnLoss = true } }));
+        Assert.Throws<OfficeConversionException>(() => page.ToImage(
+            new PdfImageExportOptions { LossPolicy = OfficeLossPolicy.Fail }));
     }
 
     [Fact]

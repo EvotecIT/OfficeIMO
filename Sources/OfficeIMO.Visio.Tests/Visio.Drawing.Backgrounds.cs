@@ -119,7 +119,7 @@ public sealed class VisioBackgroundCompositionTests {
         foreach (OfficeImageExportFormat format in new[] { OfficeImageExportFormat.Svg, OfficeImageExportFormat.Png }) {
             var exported = document.Pages[2].ToImage(new VisioImageExportOptions { Format = format, Scale = 0.25D, Supersampling = 1, Content = VisioImageContent.All & ~VisioImageContent.ShapeText });
             Assert.Contains(exported.Diagnostics, diagnostic => diagnostic.Code == code && diagnostic.LossKind == OfficeConversionLossKind.Omission);
-            Assert.Throws<OfficeImageExportPolicyException>(() => document.Pages[2].ToImage(new VisioImageExportOptions { Format = format, Scale = 0.25D, Supersampling = 1, Policy = new OfficeImageExportPolicy { FailOnLoss = true },
+            Assert.Throws<OfficeConversionException>(() => document.Pages[2].ToImage(new VisioImageExportOptions { Format = format, Scale = 0.25D, Supersampling = 1, LossPolicy = OfficeLossPolicy.Fail,
                 Content = VisioImageContent.All & ~VisioImageContent.ShapeText
             }));
         }

@@ -1544,8 +1544,6 @@ OfficeIMO.Drawing.OfficeImageExportPolicy.Clone() -> OfficeIMO.Drawing.OfficeIma
 OfficeIMO.Drawing.OfficeImageExportPolicy.EnsureAccepted(System.Collections.Generic.IEnumerable<OfficeIMO.Drawing.OfficeImageExportDiagnostic!>! diagnostics) -> void
 OfficeIMO.Drawing.OfficeImageExportPolicy.FailOnDiagnosticCodes.get -> System.Collections.Generic.IReadOnlyCollection<string!>!
 OfficeIMO.Drawing.OfficeImageExportPolicy.FailOnDiagnosticCodes.set -> void
-OfficeIMO.Drawing.OfficeImageExportPolicy.FailOnLoss.get -> bool
-OfficeIMO.Drawing.OfficeImageExportPolicy.FailOnLoss.set -> void
 OfficeIMO.Drawing.OfficeImageExportPolicy.OfficeImageExportPolicy() -> void
 OfficeIMO.Drawing.OfficeImageExportPolicy.RequireNoFailures.get -> bool
 OfficeIMO.Drawing.OfficeImageExportPolicy.RequireNoFailures.set -> void

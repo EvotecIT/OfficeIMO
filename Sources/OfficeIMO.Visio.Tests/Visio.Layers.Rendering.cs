@@ -196,7 +196,7 @@ public sealed class VisioLayerRenderingTests {
         connector.TextStyle = new VisioTextStyle { FontFamily = "OfficeIMO Missing Hidden Connector Font" };
         page.AddToLayer("Disabled", text).AddToLayer("Disabled", foreign).AddToLayer("Disabled", connector);
         var options = new VisioImageExportOptions {
-            Supersampling = 1, Policy = new OfficeImageExportPolicy { FailOnLoss = true }
+            Supersampling = 1, LossPolicy = OfficeLossPolicy.Fail
         };
 
         foreach (VisioLayerRenderMode mode in new[] { VisioLayerRenderMode.Visible, VisioLayerRenderMode.Printable }) {
@@ -206,10 +206,10 @@ public sealed class VisioLayerRenderingTests {
             Assert.DoesNotContain(result.Diagnostics, diagnostic => diagnostic.Code == OfficeImageExportDiagnosticCodes.SourceImageDecodeFallback);
         }
         options.LayerMode = VisioLayerRenderMode.All;
-        OfficeImageExportPolicyException exception = Assert.Throws<OfficeImageExportPolicyException>(() => page.ToImage(options.WithFormat(format)));
-        Assert.Contains(exception.Diagnostics, diagnostic => diagnostic.Code == OfficeImageExportDiagnosticCodes.SourceImageDecodeFallback);
-        Assert.Contains(exception.Diagnostics, diagnostic => diagnostic.Message.Contains("OfficeIMO Missing Hidden Shape Font"));
-        Assert.Contains(exception.Diagnostics, diagnostic => diagnostic.Message.Contains("OfficeIMO Missing Hidden Connector Font"));
+        OfficeConversionException exception = Assert.Throws<OfficeConversionException>(() => page.ToImage(options.WithFormat(format)));
+        Assert.Contains(exception.Report.Diagnostics, diagnostic => diagnostic.Code == OfficeImageExportDiagnosticCodes.SourceImageDecodeFallback);
+        Assert.Contains(exception.Report.Diagnostics, diagnostic => diagnostic.Message.Contains("OfficeIMO Missing Hidden Shape Font"));
+        Assert.Contains(exception.Report.Diagnostics, diagnostic => diagnostic.Message.Contains("OfficeIMO Missing Hidden Connector Font"));
     }
 
     [Theory]

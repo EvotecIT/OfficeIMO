@@ -860,13 +860,13 @@ public class VisioImageExport {
         shape.TextStyle = new VisioTextStyle { FontFamily = "OfficeIMO Definitely Missing" };
         var options = new VisioImageExportOptions {
             Supersampling = 1,
-            Policy = new OfficeImageExportPolicy { FailOnLoss = true }
+            LossPolicy = OfficeLossPolicy.Fail
         };
 
-        OfficeImageExportPolicyException exception = Assert.Throws<OfficeImageExportPolicyException>(
+        OfficeConversionException exception = Assert.Throws<OfficeConversionException>(
             () => page.ToImage(options.WithFormat(OfficeImageExportFormat.Png)));
 
-        Assert.Contains(exception.Diagnostics, diagnostic => diagnostic.Code == OfficeImageExportDiagnosticCodes.FontSubstituted);
+        Assert.Contains(exception.Report.Diagnostics, diagnostic => diagnostic.Code == OfficeImageExportDiagnosticCodes.FontSubstituted);
     }
 
     [Theory]

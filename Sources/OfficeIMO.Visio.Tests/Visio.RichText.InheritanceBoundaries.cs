@@ -72,9 +72,9 @@ public sealed class VisioTextInheritanceBoundaryTests {
             foreach (OfficeImageExportFormat format in new[] { OfficeImageExportFormat.Svg, OfficeImageExportFormat.Png }) {
                 OfficeImageExportResult result = candidate.Pages[0].ToImage(new VisioImageExportOptions { Format = format, Supersampling = 1 });
                 Assert.Contains(result.Diagnostics, d => d.Code == VisioNativeTextStyleResolver.DiagnosticCode && d.LossKind == OfficeConversionLossKind.Approximation);
-                OfficeImageExportPolicyException error = Assert.Throws<OfficeImageExportPolicyException>(() => candidate.Pages[0].ToImage(
-                    new VisioImageExportOptions { Format = format, Supersampling = 1, Policy = new OfficeImageExportPolicy { FailOnLoss = true } }));
-                Assert.Contains(error.Diagnostics, d => d.Code == VisioNativeTextStyleResolver.DiagnosticCode);
+                OfficeConversionException error = Assert.Throws<OfficeConversionException>(() => candidate.Pages[0].ToImage(
+                    new VisioImageExportOptions { Format = format, Supersampling = 1, LossPolicy = OfficeLossPolicy.Fail }));
+                Assert.Contains(error.Report.Diagnostics, d => d.Code == VisioNativeTextStyleResolver.DiagnosticCode);
             }
         }
         Assert.Equal(source, Encoding.UTF8.GetString(document.ToLegacyXmlResult().Value));
