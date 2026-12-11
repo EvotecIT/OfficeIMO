@@ -68,14 +68,22 @@ internal sealed class OdsFormulaEvaluationContext {
     }
     internal OdsDocument Document { get; }
     internal OdsFormulaEvaluationOptions Options { get; }
-    private static readonly string[] OriginFormats = { "yyyy-MM-dd", "yyyy-MM-dd'Z'", "yyyy-MM-ddzzz" };
     internal DateTime NullDate {
         get {
             var table = OdfNamespaces.Table;
             string? date = (string?)Document.SpreadsheetBody.Element(table + "calculation-settings")?
                 .Element(table + "null-date")?.Attribute(table + "date-value");
-            return date == null ? new DateTime(1899, 12, 30)
-                : DateTimeOffset.ParseExact(date, OriginFormats, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal).Date;
+            if (date == null) return new DateTime(1899, 12, 30);
+
+            // The serial date origin is a calendar day, even when its UTC instant is out of range.
+            if (date.Length == 11 && date[10] == 'Z') {
+                date = date.Substring(0, 10);
+            } else if (date.Length == 16 && (date[10] == '+' || date[10] == '-')) {
+                var offset = TimeSpan.ParseExact(date.Substring(11), @"hh\:mm", CultureInfo.InvariantCulture);
+                if (offset > TimeSpan.FromHours(14)) throw new FormatException("Invalid date origin offset.");
+                date = date.Substring(0, 10);
+            }
+            return DateTime.ParseExact(date, "yyyy-MM-dd", CultureInfo.InvariantCulture);
         }
     }
     internal int Operations { get; private set; }

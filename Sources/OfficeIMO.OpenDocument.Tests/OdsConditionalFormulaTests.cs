@@ -36,18 +36,33 @@ public sealed class OdsConditionalFormulaTests {
     }
 
     [Theory]
+    [InlineData("0001-01-01+01:00", 1)]
+    [InlineData("1904-01-01-14:00", 1904)]
+    public void YearUsesTheOriginWithoutConvertingToUtc(string origin, int expected) {
+        var document = Workbook();
+        SetOrigin(document, origin);
+        var result = OdsFormulaEvaluator.EvaluateExpression(document, "Data", "of:=YEAR(0)");
+        Assert.True(result.Success, result.Error);
+        Assert.Equal(expected, result.Value.AsNumber());
+    }
+
+    [Theory]
     [InlineData("1904-01-01")]
     [InlineData("1904-01-01Z")]
     [InlineData("1904-01-01+13:00")]
     public void DateOriginUsesTheAuthoredCalendarDay(string origin) {
         var document = Workbook();
+        SetOrigin(document, origin);
+        document.Sheets.Single().Cell(2, 0).Date(new DateTime(1904, 1, 2));
+        Assert.Equal(1, OdsFormulaEvaluator.EvaluateExpression(document, "Data", "of:=[.A3]").Value.AsNumber());
+        Assert.Equal(2, OdsFormulaEvaluator.EvaluateExpression(document, "Data", "of:=DATE(1904;1;3)").Value.AsNumber());
+    }
+
+    private static void SetOrigin(OdsDocument document, string origin) {
         var table = OdfNamespaces.Table;
         document.Package.GetXml("content.xml").Descendants(OdfNamespaces.Office + "spreadsheet").Single()
             .AddFirst(new System.Xml.Linq.XElement(table + "calculation-settings",
                 new System.Xml.Linq.XElement(table + "null-date", new System.Xml.Linq.XAttribute(table + "date-value", origin))));
-        document.Sheets.Single().Cell(2, 0).Date(new DateTime(1904, 1, 2));
-        Assert.Equal(1, OdsFormulaEvaluator.EvaluateExpression(document, "Data", "of:=[.A3]").Value.AsNumber());
-        Assert.Equal(2, OdsFormulaEvaluator.EvaluateExpression(document, "Data", "of:=DATE(1904;1;3)").Value.AsNumber());
     }
 
     [Fact]
