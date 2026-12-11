@@ -99,6 +99,12 @@ namespace OfficeIMO.Word {
                             OfficeXmlNode insertedParagraph = targetParagraphs[insertedIndex].Paragraph;
                             if (pairedInsertions.TryGetValue(insertedIndex, out RedlineParagraphEntry? replacedParagraph)) {
                                 RewriteChangedParagraph(replacedParagraph, targetParagraphs[insertedIndex], options);
+                                // A pair has no formatting finding of its own: rejecting gives back the removed paragraph's
+                                // properties, under the same policy as formatting findings.
+                                if (options.TrackFormattingFindings && RedlineStories.IncludesScope(options, WordComparisonScope.Paragraph) &&
+                                    !SameParagraphProperties(replacedParagraph.Paragraph, insertedParagraph, options)) {
+                                    ApplyParagraphFormattingFinding(replacedParagraph.Paragraph, insertedParagraph, options);
+                                }
                             } else if (movedTo.TryGetValue(insertedIndex, out string? moveName)) {
                                 TrackMovedToParagraph(insertedParagraph, moveName, options);
                             } else {
@@ -408,6 +414,9 @@ namespace OfficeIMO.Word {
                 List<(int SourceIndex, WordComparisonFinding Finding)> deletions = gap.Value.OrderBy(deletion => deletion.SourceIndex).ToList();
                 for (int offset = 0; offset < deletions.Count && first + offset < gap.Key.Gap; offset++) {
                     int insertedIndex = first + offset;
+                    // A removed paragraph that goes before a table both documents keep stays apart: paired with a paragraph
+                    // after the table, rejecting would put it back on the wrong side.
+                    if (places.FindTable(sourceParagraphs[deletions[offset].SourceIndex]).Exists) continue;
                     if (!gaps.PairsParagraphs(deletions[offset].SourceIndex) &&
                         GetWordSimilarity(deletions[offset].Finding.SourceText, insertions[insertedIndex].TargetText) < ReplacedParagraphSimilarity) continue;
                     pairedInsertions.Add(insertedIndex, sourceParagraphs[deletions[offset].SourceIndex]);

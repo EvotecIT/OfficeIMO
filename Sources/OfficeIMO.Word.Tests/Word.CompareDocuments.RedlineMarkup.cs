@@ -1879,6 +1879,51 @@ namespace OfficeIMO.Tests {
             }
         }
 
+        [Theory]
+        // The removed paragraph has its own style, which rejecting the pair gives back,
+        [InlineData("styled")]
+        // or stands before a table both documents keep, where rejecting puts it back.
+        [InlineData("beforeTable")]
+        public void CompareStructureRedlineGivesBackTheRemovedParagraphOfAPairedPlace(string form) {
+            string sourcePath = Path.Combine(_directoryWithFiles, "compare_redline_paired_place_" + form + "_source.docx");
+            using (WordDocument document = WordDocument.Create(sourcePath)) {
+                document.AddParagraph("Shared opening");
+                WordParagraph red = document.AddParagraph("red");
+                if (form == "styled") red.Style = WordParagraphStyles.Heading1;
+                if (form == "beforeTable") document.AddTable(1, 1).Rows[0].Cells[0].Paragraphs[0].Text = "Kept cell";
+                document.AddParagraph("blue green gold");
+                document.AddParagraph("Shared closing");
+                document.Save();
+            }
+
+            string targetPath = Path.Combine(_directoryWithFiles, "compare_redline_paired_place_" + form + "_target.docx");
+            using (WordDocument document = WordDocument.Create(targetPath)) {
+                document.AddParagraph("Shared opening");
+                if (form == "beforeTable") document.AddTable(1, 1).Rows[0].Cells[0].Paragraphs[0].Text = "Kept cell";
+                document.AddParagraph("yellow");
+                document.AddParagraph("red blue green gold updated");
+                document.AddParagraph("Shared closing");
+                document.Save();
+            }
+
+            string outputPath = Path.Combine(_directoryWithFiles, "compare_redline_paired_place_" + form + "_output.docx");
+            WordDocumentComparer.Compare(sourcePath, targetPath, outputPath, new WordComparisonOptions { RevisionAuthor = "OfficeIMO Tests" });
+            AssertValidRedline(outputPath);
+
+            using (WordDocument rejected = WordDocument.Load(outputPath)) {
+                rejected.RejectRevisions();
+                List<OpenXmlElement> blocks = WordPartXml.Body(rejected).ChildElements.Where(element => element is Paragraph or Table).ToList();
+                Assert.Equal(form == "beforeTable"
+                        ? new[] { "Shared opening", "red", "Kept cell", "blue green gold", "Shared closing" }
+                        : new[] { "Shared opening", "red", "blue green gold", "Shared closing" },
+                    blocks.Select(block => block.InnerText).ToArray());
+                if (form == "styled") {
+                    Paragraph red = blocks.OfType<Paragraph>().Single(paragraph => paragraph.InnerText == "red");
+                    Assert.Equal("Heading1", red.ParagraphProperties?.ParagraphStyleId?.Val?.Value);
+                }
+            }
+        }
+
         [Fact]
         public void CompareStructureRedlinePairsTheParagraphsOfAChangedPlaceThatKeepsItsParagraphCount() {
             string sourcePath = Path.Combine(_directoryWithFiles, "compare_redline_paired_place_source.docx");
