@@ -73,8 +73,8 @@ internal static partial class ProjectNativeCodec {
             int labelLength = pattern.Int32(offset + 88);
             item.Name = pattern.Slice(checked(offset + 92), labelLength).Unicode();
             int recurrence = pattern.Int32(offset + 72);
-            if (recurrence != 1 && !(recurrence == 6 && modern &&
-                item.TryReadWeeklyRule(pattern.UInt16(offset + 78), pattern.UInt16(offset + 76), pattern.Int32(offset + 8) == 1 ? pattern.Int32(offset + 4) : (int?)null))) {
+            if (modern) item.NativeExceptionId = pattern.Int32(offset + 80);
+            if (recurrence != 1 && !(modern && ReadCalendarRecurrence(item, pattern.Slice(offset, 92), recurrence))) {
                 calendar.HasUnqualifiedNativeRecurrence = true;
                 Warn(calendar.Document, "PROJECT_NATIVE_CALENDAR_METADATA", "Recurring native calendar exceptions remain unqualified for calculation; the date span and source bytes are retained.", "/Calendar[UID=" + calendar.Uid + "]");
             }
@@ -100,6 +100,24 @@ internal static partial class ProjectNativeCodec {
         }
         if (offset != pattern.Length) throw new NotSupportedException("Unqualified trailing native calendar metadata.");
     }
+    private static bool ReadCalendarRecurrence(ProjectCalendarException item, ProjectNativeValue record, int type) {
+        int count = record.Int32(4);
+        int period = type is 2 or 3 ? 12 : record.UInt16(78);
+        int month = type is 2 or 3 ? record.Byte(76) : 0;
+        int offset = type is 2 or 3 ? 77 : 76;
+        if (type == 6 && record.Int32(8) == 0 && period is >= 1 and <= 52) {
+            int mask = record.UInt16(76);
+            int span = (item.ToDate!.Value.Date - item.FromDate!.Value.Date).Days;
+            count = 0;
+            for (int i = 0; i < 7; i++)
+                if ((mask & (1 << i)) != 0)
+                    count += span / (7 * period) + (i <= (int)item.ToDate.Value.DayOfWeek ? 1 : 0);
+        }
+        return item.AcceptPattern(ProjectCalendarPattern.Decode(item.FromDate!.Value, count, type, period,
+            type == 6 ? record.UInt16(76) : 0, month, type is 2 or 4 ? record.Byte(offset) : 0,
+            type is 3 or 5 ? record.Byte(offset) : 0, type is 3 or 5 ? record.Byte(offset + 1) : 0));
+    }
+
     private static ProjectWorkingTime[] ReadWorkingTimes(ProjectNativeValue day) {
         int count = day.UInt16(2);
         int maximum = day.Length == 40 ? 3 : 5, durationOffset = day.Length == 40 ? 16 : 20;

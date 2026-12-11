@@ -36,3 +36,23 @@ MPP14 plan with the same weekly shift. After saving and reopening, the XML
 export contained six occurrences, period 3, weekday mask 10 and the two-hour
 shift. The authored task started at 10:00 on 5 October and finished at noon
 on 22 October.
+
+## Calendar months and years
+
+Microsoft Project Professional 16.0.20625.20206 saved Months.mpp and
+Months.xml. Copy Standard once for each row and add a nonworking exception
+starting on 5 October 2026 for three occurrences. Assign each calendar to
+one automatic 290-working-day task. Project starts on 5 October at 08:00.
+
+| Calendar | Rule | Finish in November 2027 at 17:00 |
+| --- | --- | --- |
+| Rotation 4 | Day 5 every two months | 16 November |
+| Rotation 2 | 5 September each year | 12 November |
+| Rotation 5 | First Monday every two months | 17 November |
+| Rotation 3 | First Monday in September each year | 15 November |
+
+When the native rules were extended to four occurrences, the application
+saved and reopened them and exported end dates of 5 April 2027, 5 September
+2030, 5 April 2027 and 2 September 2030 respectively. Replacing Rotation 5
+in XML with four last Mondays produced 26 October and 28 December 2026,
+then 22 February and 26 April 2027 in the application export.

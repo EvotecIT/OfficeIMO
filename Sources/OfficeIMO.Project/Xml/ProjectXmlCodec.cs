@@ -93,7 +93,7 @@ internal static partial class ProjectXmlCodec {
             ProjectAssignment => "UID TaskUID ResourceUID",
             ProjectCalendar => "UID Name GUID IsBaseCalendar BaseCalendarUID",
             ProjectWeekDay => "DayType DayWorking",
-            ProjectCalendarException => "Name DayWorking",
+            ProjectCalendarException => "Name DayWorking EnteredByOccurrences Occurrences Type Period DaysOfWeek MonthDay Month MonthPosition MonthItem",
             ProjectWorkingInterval => "FromTime ToTime",
             ProjectDependency => "PredecessorUID Type CrossProject CrossProjectName LinkLag LagFormat",
             ProjectBaseline => "DurationFormat",

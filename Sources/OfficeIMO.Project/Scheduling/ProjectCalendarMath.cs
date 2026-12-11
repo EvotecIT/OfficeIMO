@@ -58,7 +58,7 @@ internal sealed class ProjectCalendarMath {
                 if (!week.FromDate.HasValue || !week.ToDate.HasValue)
                     throw new NotSupportedException("Work-week calculation requires explicit start and finish dates.");
             foreach (var exception in current.Exceptions) {
-                if (exception.IsRotationEdited || (exception.HasUnqualifiedRecurrence && !exception.RepeatEveryWeeks.HasValue)) throw new NotSupportedException("Recurring calendar exceptions require an expanded, qualified date range before calculation.");
+                if (exception.IsRotationEdited || (exception.HasUnqualifiedRecurrence && exception.Pattern == null)) throw new NotSupportedException("Recurring calendar exceptions require an expanded, qualified date range before calculation.");
                 if (!exception.FromDate.HasValue || !exception.ToDate.HasValue)
                     throw new NotSupportedException("Calendar-exception calculation requires explicit start and finish dates.");
             }

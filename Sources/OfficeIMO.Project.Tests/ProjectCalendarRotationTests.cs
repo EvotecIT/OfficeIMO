@@ -1,6 +1,68 @@
 namespace OfficeIMO.Project.Tests;
 
 public sealed class ProjectCalendarRotationTests {
+    [Fact]
+    public void ReplacingAnXmlRotationReleasesOldDatesAndPreservesNeighboringCalendars() {
+        using var project = ProjectDocument.Load(ProjectNativeTests.Fixture("Months.xml", "Project2024Rotation"));
+        var calendar = project.Calendars.Single(c => c.Name == "Rotation 5");
+        var exception = Assert.Single(calendar.Exceptions);
+        var rule = exception.GetRecurrence()!;
+        rule.WeekOrdinal = -1;
+        rule.Count = 4;
+        exception.SetRecurrence(rule);
+        using var reopened = project.Clone();
+        var changed = reopened.Calendars.Single(c => c.Name == "Rotation 5");
+        Assert.Equal(480m, changed.WorkingMinutesBetween(new DateTime(2026, 10, 5), new DateTime(2026, 10, 6)));
+        Assert.Empty(changed.GetWorkingIntervals(new DateTime(2026, 10, 26)));
+        Assert.Equal(4, Assert.Single(changed.Exceptions).GetRecurrence()!.Count);
+        Assert.Empty(reopened.Calendars.Single(c => c.Name == "Rotation 4").GetWorkingIntervals(new DateTime(2026, 10, 5)));
+    }
+
+    [Theory]
+    [InlineData("mpp")]
+    [InlineData("xml")]
+    public void MonthlyAndYearlyExceptionsFollowProjectThroughTheFirstYear(string extension) {
+        using var project = ProjectDocument.Load(ProjectNativeTests.Fixture("Months." + extension, "Project2024Rotation"));
+        foreach (var (type, finish) in new[] { (4, 16), (2, 12), (5, 17), (3, 15) }) {
+            var calendar = project.Calendars.Single(c => c.Name == "Rotation " + type);
+            Assert.DoesNotContain(calendar.WeekDays, d => d.Day == null);
+            var expected = new DateTime(2027, 11, finish, 17, 0, 0);
+            Assert.Equal(expected, calendar.AddWorkingMinutes(new DateTime(2026, 10, 5, 8, 0, 0), 290 * 480));
+            var exception = Assert.Single(calendar.Exceptions);
+            var rule = exception.GetRecurrence()!;
+            var dates = rule.Expand();
+            Assert.Equal(3, dates.Count);
+            Assert.Equal(exception.ToDate!.Value.Date, dates.Last());
+            foreach (var date in dates) Assert.Empty(calendar.GetWorkingIntervals(date));
+            rule.Count++;
+            Assert.Equal(3, exception.GetRecurrence()!.Count);
+        }
+    }
+
+    [Fact]
+    public void MonthlyAndYearlyRuleEditsReachNativeAndXmlWithoutChangingTheInputRule() {
+        using var project = ProjectDocument.Load(ProjectNativeTests.Fixture("Months.mpp", "Project2024Rotation"));
+        foreach (var calendar in project.Calendars.Where(c => c.Name?.StartsWith("Rotation ", StringComparison.Ordinal) == true)) {
+            var exception = Assert.Single(calendar.Exceptions);
+            var rule = exception.GetRecurrence()!;
+            rule.Count = 4;
+            exception.SetRecurrence(rule);
+            rule.Count = 2;
+            Assert.Equal(4, exception.GetRecurrence()!.Count);
+        }
+        var options = new ProjectSaveOptions { AllowLoss = true };
+        using var native = project.Clone(options);
+        using var xml = ProjectDocument.Parse(project.ToXml(options));
+        foreach (var document in new[] { native, xml }) {
+            foreach (var (type, finish) in new[] { (4, "2027-04-05"), (2, "2030-09-05"), (5, "2027-04-05"), (3, "2030-09-02") }) {
+                var calendar = document.Calendars.Single(c => c.Name == "Rotation " + type);
+                var rule = Assert.Single(calendar.Exceptions).GetRecurrence()!;
+                Assert.Equal(4, rule.Count);
+                Assert.Equal(finish, rule.Expand().Last().ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture));
+            }
+        }
+    }
+
     [Theory]
     [InlineData("mpp")]
     [InlineData("xml")]
@@ -9,7 +71,7 @@ public sealed class ProjectCalendarRotationTests {
         using var document = ProjectDocument.Load(path);
         var calendar = document.Calendars.Single(item => item.Name == "Rotation 6");
         var closure = Assert.Single(calendar.Exceptions);
-        Assert.Equal(2, closure.RepeatEveryWeeks);
+        Assert.Equal(2, closure.GetRecurrence()!.Interval);
         Assert.DoesNotContain(calendar.WeekDays, day => day.Day == null);
         var first = new DateTime(2026, 10, 5);
         Assert.Empty(calendar.GetWorkingIntervals(first));
@@ -55,7 +117,7 @@ public sealed class ProjectCalendarRotationTests {
         var first = new DateTime(2026, 10, 5);
         var rule = Assert.Single(calendar.Exceptions);
         Assert.True(rule.IsWorking);
-        if (finishDay == 22) Assert.Equal(new[] { DayOfWeek.Monday, DayOfWeek.Wednesday }, rule.RepeatOn);
+        if (finishDay == 22) Assert.Equal(new[] { DayOfWeek.Monday, DayOfWeek.Wednesday }, rule.GetRecurrence()!.DaysOfWeek);
         Assert.Equal(120m, calendar.WorkingMinutesBetween(first, first.AddDays(1)));
         Assert.Equal(new DateTime(2026, 10, finishDay, 12, 0, 0), calendar.AddWorkingMinutes(first.AddHours(8), 12 * 480));
         rule.Name = "Reduced shift";
@@ -85,8 +147,11 @@ public sealed class ProjectCalendarRotationTests {
         var shift = rule.WorkingTimes.Add();
         shift.From = TimeSpan.FromHours(10);
         shift.To = TimeSpan.FromHours(12);
-        rule.SetWeeklyPattern(3, DayOfWeek.Monday, DayOfWeek.Wednesday);
-        Assert.Throws<InvalidOperationException>(() => rule.SetWeeklyPattern(2, DayOfWeek.Monday));
+        rule.SetRecurrence(new ProjectRecurrenceRule {
+            Start = new DateTime(2026, 10, 5), Count = 6, Frequency = ProjectRecurrenceFrequency.Weekly,
+            Interval = 3, DaysOfWeek = { DayOfWeek.Monday, DayOfWeek.Wednesday }
+        });
+        Assert.Throws<ArgumentException>(() => rule.SetRecurrence(new ProjectRecurrenceRule { Count = 0 }));
         var task = project.Tasks.Add("Rotation task");
         task.Duration = ProjectDuration.WorkingDays(12);
         project.Recalculate(new ProjectScheduleOptions { CalculateAssignments = true });
@@ -97,7 +162,7 @@ public sealed class ProjectCalendarRotationTests {
         saved.Position = 0;
         using var reopened = ProjectDocument.Load(saved);
         Assert.Equal(expected, reopened.Calendar!.AddWorkingMinutes(project.Settings.StartDate.Value, 12 * 480));
-        Assert.Equal(3, Assert.Single(reopened.Calendar.Exceptions).RepeatEveryWeeks);
+        Assert.Equal(3, Assert.Single(reopened.Calendar.Exceptions).GetRecurrence()!.Interval);
     }
 
     [Fact]
@@ -119,7 +184,7 @@ public sealed class ProjectCalendarRotationTests {
         using var native = ProjectDocument.Load(ProjectNativeTests.Fixture("Rotation.mpp", "Project2024Rotation"));
         using var xml = ProjectDocument.Parse(native.ToXml(new ProjectSaveOptions { AllowLoss = true }));
         var calendar = xml.Calendars.Single(item => item.Name == "Rotation 6");
-        Assert.Equal(2, Assert.Single(calendar.Exceptions).RepeatEveryWeeks);
+        Assert.Equal(2, Assert.Single(calendar.Exceptions).GetRecurrence()!.Interval);
         Assert.Empty(calendar.GetWorkingIntervals(new DateTime(2026, 10, 19)));
         Assert.Equal(480m, calendar.WorkingMinutesBetween(new DateTime(2026, 10, 12), new DateTime(2026, 10, 13)));
     }

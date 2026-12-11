@@ -50,10 +50,10 @@ public sealed partial class ProjectDocument {
                 }
             }
             CheckCalendarOverlaps(calendar.WorkWeeks.Select(w => (w.FromDate, w.ToDate)), location + "/WorkWeek", add, token);
-            if (!calendar.HasUnqualifiedNativeRecurrence && calendar.Exceptions.Any(e => e.RepeatEveryWeeks.HasValue))
+            if (!calendar.HasUnqualifiedNativeRecurrence && calendar.Exceptions.Any(e => e.Pattern != null))
                 CheckRecurringOverlaps(calendar, location + "/Exception", add, token);
             else if (!calendar.HasUnqualifiedNativeRecurrence)
-                CheckCalendarOverlaps(calendar.Exceptions.Where(e => !e.HasUnqualifiedRecurrence && !e.RepeatEveryWeeks.HasValue).Select(e => (e.FromDate, e.ToDate))
+                CheckCalendarOverlaps(calendar.Exceptions.Where(e => !e.HasUnqualifiedRecurrence && e.Pattern == null).Select(e => (e.FromDate, e.ToDate))
                     .Concat(calendar.WeekDays.Where(d => d.Day == null).Select(d => (d.FromDate, d.ToDate))), location + "/Exception", add, token);
         }
     }
@@ -64,9 +64,9 @@ public sealed partial class ProjectDocument {
         for (int i = 0; i < calendar.Exceptions.Count; i++) {
             token.ThrowIfCancellationRequested();
             var rule = calendar.Exceptions[i];
-            if (rule.IsRotationEdited || (rule.HasUnqualifiedRecurrence && !rule.RepeatEveryWeeks.HasValue)) continue;
+            if (rule.IsRotationEdited || (rule.HasUnqualifiedRecurrence && rule.Pattern == null)) continue;
             var start = rule.FromDate?.Date ?? DateTime.MinValue;
-            if (rule.RepeatEveryWeeks.HasValue) queue.Add((start, i, start, 0));
+            if (rule.Pattern != null) { var first = rule.Pattern.Occurrence(0); queue.Add((first, i, first, 0)); }
             else queue.Add((start, i, rule.ToDate?.Date ?? DateTime.MaxValue.Date, -1));
         }
         int id = calendar.Exceptions.Count;
@@ -84,8 +84,8 @@ public sealed partial class ProjectDocument {
             }
             if (row.Index < 0) continue;
             var rule = calendar.Exceptions[row.Id];
-            if (row.Index + 1 >= rule.WeeklyOccurrences) continue;
-            var next = rule.WeeklyOccurrence(row.Index + 1);
+            if (row.Index + 1 >= rule.Pattern!.Count) continue;
+            var next = rule.Pattern.Occurrence(row.Index + 1);
             queue.Add((next, row.Id, next, row.Index + 1));
         }
     }

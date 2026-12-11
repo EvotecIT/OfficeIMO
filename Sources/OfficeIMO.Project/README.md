@@ -37,12 +37,25 @@ project.Save("Delivery.mpp");
 ```
 <!-- /powerforge:code -->
 
-For a weekly calendar exception, set the inclusive dates, working status and any
-working hours on an item from `project.Calendar.Exceptions.Add()`. Then call
-`rule.SetWeeklyPattern(3, DayOfWeek.Monday, DayOfWeek.Wednesday)` for every
-third Monday and Wednesday. Both bounds must be occurrences. For example,
-5 October through 18 November 2026 gives six dates. Use local midnight for
-the start and 23:59 for the end when writing MPP14.
+For a recurring closure, set the working status and use the same
+`ProjectRecurrenceRule` used for task series. This example closes every
+third Monday and Wednesday for six occurrences. Run it before scheduling.
+
+```csharp
+var closure = project.Calendar!.Exceptions.Add();
+closure.Name = "Maintenance";
+closure.IsWorking = false;
+closure.SetRecurrence(new ProjectRecurrenceRule {
+    Start = new DateTime(2026, 10, 5),
+    Frequency = ProjectRecurrenceFrequency.Weekly,
+    Interval = 3,
+    DaysOfWeek = { DayOfWeek.Monday, DayOfWeek.Wednesday },
+    Count = 6
+});
+```
+
+`GetRecurrence()` returns a detached copy. Change it and call
+`SetRecurrence(rule)` to apply the new dates to the exception.
 
 For a new plan, assignment calculation fills missing task flags, display IDs and zero dependency lags. Loading and saving keep stored schedule values. `Recalculate`, `ApplySchedule` and `CalculateSchedule` update or inspect task dates explicitly.
 

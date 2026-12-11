@@ -14,9 +14,25 @@ internal sealed class ProjectXmlSource {
     internal string NamespaceName => Xml.Root!.Name.NamespaceName;
     internal bool HasOpaqueStructures { get; set; }
     internal bool Capturing { get; set; }
-    internal readonly Dictionary<ProjectCalendarException, List<XElement>> WeeklyMirrors = new();
+    internal readonly Dictionary<ProjectCalendarException, List<XElement>> RecurrenceMirrors = new();
     internal readonly Dictionary<ProjectCalendarException, XElement> LegacyCalendarMirrors = new Dictionary<ProjectCalendarException, XElement>();
     internal readonly Dictionary<ProjectWorkingInterval, XElement> LegacyWorkingIntervals = new Dictionary<ProjectWorkingInterval, XElement>();
+    internal bool CanReplaceRecurrence(ProjectCalendarException exception) {
+        if (Element(exception) is not XElement source) return true;
+        if (exception.Pattern == null || LegacyCalendarMirrors.ContainsKey(exception)) return false;
+        // Project duplicates occurrences into legacy date rows. Remove only fully
+        // recognized rows, never vendor extensions or a partially matched mirror set.
+        bool Plain(XElement node) => node.DescendantsAndSelf().All(e =>
+            e.Name.Namespace == source.Name.Namespace && !e.HasAttributes &&
+            e.Nodes().All(n => n is XElement or XText) &&
+            e.Name.LocalName is "Exception" or "WeekDay" or "DayType" or "DayWorking" or "TimePeriod" or
+                "FromDate" or "ToDate" or "WorkingTimes" or "WorkingTime" or "FromTime" or "ToTime" or
+                "EnteredByOccurrences" or "Occurrences" or "Name" or "Type" or "Period" or "DaysOfWeek" or
+                "MonthDay" or "Month" or "MonthPosition" or "MonthItem");
+        return Plain(source) && (!RecurrenceMirrors.TryGetValue(exception, out var rows) ||
+            (exception.PatternReplaced || rows.Count == exception.Pattern.Count) && rows.All(Plain));
+    }
+
     internal IEnumerable<KeyValuePair<object, XElement>> Elements => _elements;
     internal void Attach(object model, XElement element) => _elements.Add(model, element);
     internal XElement? Element(object model) => _elements.TryGetValue(model, out var element) ? element : null;
