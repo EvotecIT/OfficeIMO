@@ -84,7 +84,7 @@ test("ZIP and OPC retain constructor ceilings and XML policy until finalization"
   assert.throws(() => output.setProperties({ title: "invalid\u0001" }), { code: "INVALID_XML" });
 });
 
-test("worker cancellation retains its original signal and releases that signal's listener", async () => {
+test("worker cancellation retains its original signal and releases that signal's listener", { timeout: 5000 }, async () => {
   // Deliver worker messages in microtasks so a busy event loop cannot race cancellation against a timer.
   const host = new EventTarget(), worker = new EventTarget();
   for (const [source, target] of [[host, worker], [worker, host]]) {
