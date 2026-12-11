@@ -1,0 +1,113 @@
+{
+  "$schema": "./changes.schema.json",
+  "version": "3.2.2",
+  "date": "2026-08-13",
+  "tag": "OfficeIMO-v20260813080854",
+  "changes": [
+    {
+      "kind": "added",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Add safe document JavaScript editing",
+      "pr": 2265
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Coordinate OfficeIMO 3.2.1 release metadata",
+      "pr": 2314
+    },
+    {
+      "kind": "added",
+      "packages": [
+        "OfficeIMO.Pdf"
+      ],
+      "description": "Add validated PDF benchmarks and optimize reader workflows",
+      "pr": 2308
+    },
+    {
+      "kind": "added",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Add bounded Type 3 vector font rendering",
+      "pr": 2270
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Bump @types/vscode from 1.107.0 to 1.125.0 in /OfficeIMO.Markup.VSCode in the all-dependencies group",
+      "pr": 2303
+    },
+    {
+      "kind": "performance",
+      "packages": [
+        "OfficeIMO.Csv",
+        "OfficeIMO.Excel"
+      ],
+      "description": "Accelerate CSV and Excel tabular data paths",
+      "pr": 2272
+    },
+    {
+      "kind": "added",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Add optional ChartForgeX Office visual integration",
+      "pr": 2260
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Apply managed cache and security headers to OfficeIMO",
+      "pr": 2315
+    },
+    {
+      "kind": "added",
+      "packages": [
+        "OfficeIMO.Visio"
+      ],
+      "description": "Add native editable Visio projection for ChartForgeX",
+      "pr": 2322
+    },
+    {
+      "kind": "fixed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Keep OfficeIMO release metadata version-aligned",
+      "pr": 2316
+    },
+    {
+      "kind": "added",
+      "packages": [
+        "OfficeIMO.Excel"
+      ],
+      "description": "Add scalable fixed-schema tables for rich Excel workbooks",
+      "pr": 2321
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "Website"
+      ],
+      "description": "Use Linux-safe Cloudflare website verification",
+      "pr": 2324
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Use corrected Cloudflare discovery links",
+      "pr": 2325
+    }
+  ]
+}

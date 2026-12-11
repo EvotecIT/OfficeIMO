@@ -1,0 +1,16 @@
+{
+  "$schema": "./changes.schema.json",
+  "version": "1.0.37",
+  "date": "2026-03-18",
+  "tag": "OfficeIMO-v20260318172507",
+  "changes": [
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Improve markdown crawl portability and listing-card metadata handling",
+      "pr": 1713
+    }
+  ]
+}

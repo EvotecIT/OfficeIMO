@@ -1,0 +1,66 @@
+{
+  "$schema": "./changes.schema.json",
+  "version": "1.0.65",
+  "date": "2026-06-15",
+  "tag": "OfficeIMO-v20260615184640",
+  "changes": [
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Bump esbuild from 0.28.0 to 0.28.1 in /OfficeIMO.Markup.VSCode",
+      "pr": 1906
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Refresh OfficeIMO README documentation",
+      "pr": 1907
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "fix(excel): harden chart exports",
+      "pr": 1910
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.Markdown",
+        "OfficeIMO.Word"
+      ],
+      "description": "Improve Word Markdown conversion fidelity",
+      "pr": 1909
+    },
+    {
+      "kind": "added",
+      "packages": [
+        "OfficeIMO.Yaml"
+      ],
+      "description": "Add YAML reader adapter",
+      "pr": 1911
+    },
+    {
+      "kind": "added",
+      "packages": [
+        "OfficeIMO.Html"
+      ],
+      "description": "Add shared HTML ingestion core",
+      "pr": 1912
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.Pdf",
+        "OfficeIMO.Word"
+      ],
+      "description": "Improve Word PDF conversion fidelity",
+      "pr": 1908
+    }
+  ]
+}

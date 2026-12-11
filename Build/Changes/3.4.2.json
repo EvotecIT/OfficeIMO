@@ -1,0 +1,98 @@
+{
+  "$schema": "./changes.schema.json",
+  "version": "3.4.2",
+  "date": "2026-09-09",
+  "tag": "OfficeIMO-v20260909095738",
+  "changes": [
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO Studio"
+      ],
+      "description": "Expand Studio workspace, recovery, and reviewed document workflows",
+      "pr": 2458
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "Website"
+      ],
+      "description": "Unify website navigation, browser tools, and document examples",
+      "pr": 2462
+    },
+    {
+      "kind": "removed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Remove checkout paths from Release package metadata",
+      "pr": 2463
+    },
+    {
+      "kind": "performance",
+      "packages": [
+        "OfficeIMO.Csv",
+        "OfficeIMO.Excel"
+      ],
+      "description": "Improve Excel and CSV serialization throughput and reader allocations",
+      "pr": 2470
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Improve workflow discovery, runnable showcases, and public evidence",
+      "pr": 2464
+    },
+    {
+      "kind": "fixed",
+      "packages": [
+        "OfficeIMO.Pdf",
+        "OfficeIMO.Pdf.Ocr"
+      ],
+      "description": "Preserve scanned PDF content and bound OCR execution",
+      "pr": 2465
+    },
+    {
+      "kind": "added",
+      "packages": [
+        "OfficeIMO.Pdf.Ocr"
+      ],
+      "description": "Add bounded scan cleanup and OCR orientation mapping",
+      "pr": 2466
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.Pdf"
+      ],
+      "description": "Reconstruct multilingual PDF columns, tables, and rotated text",
+      "pr": 2471
+    },
+    {
+      "kind": "changed",
+      "packages": [
+        "OfficeIMO.Pdf"
+      ],
+      "description": "Optimize native PDF extraction and split operations",
+      "pr": 2469
+    },
+    {
+      "kind": "added",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Add document AI with source validation and native provider integration",
+      "pr": 2468
+    },
+    {
+      "kind": "fixed",
+      "packages": [
+        "OfficeIMO"
+      ],
+      "description": "Fix js-yaml security advisory",
+      "pr": 2472
+    }
+  ]
+}
