@@ -1,0 +1,45 @@
+{
+  "$schema": "../upgrade.schema.json",
+  "version": "4.0",
+  "id": "conversion",
+  "title": "OfficeIMO conversion, validation and workflows",
+  "packages": [
+    "OfficeIMO",
+    "OfficeIMO.Workflows"
+  ],
+  "entries": [
+    {
+      "id": "pdf-accessibility-in-officedocument-validate",
+      "title": "PDF accessibility in `OfficeDocument.Validate`",
+      "action": "change",
+      "new": [
+        "OfficeDocument.Validate",
+        "OfficeDocumentValidationOptions.AccessibilityProfile"
+      ],
+      "replacement": "`OfficeDocumentCheck.Accessibility` on a PDF now runs the PDF/UA-1 (Matterhorn Protocol) checker. Each finding is a diagnostic coded `Pdf.Accessibility.<condition>` with the page and object in its location; Review and Indeterminate findings are warnings, and a `Pdf.Accessibility.Coverage` information diagnostic counts the conditions that need manual review. PDF/A and PDF/UA profile readiness stays under `OfficeDocumentCheck.Compliance`. `OfficeDocumentValidationOptions.AccessibilityProfile` sets the Word, Excel and PowerPoint accessibility profile when no format-specific options are given."
+    },
+    {
+      "id": "password-protected-conversions-that-keep-the-source",
+      "title": "Password-protected conversions that keep the source",
+      "action": "change",
+      "new": [
+        "OfficeConversionOptions.EmbedSourceWhenLossy"
+      ],
+      "replacement": "`WordDocument.Convert`, `ExcelDocument.Convert` and `PowerPointDocument.Convert` throw their conversion exception with `DestinationFeatureUnsupported` when `SaveOptions.Password` is set together with `EmbedSourceWhenLossy` or `PreservationOnly`, because the kept copy of the source is not encrypted. Drop one of the two settings. The Word and Excel conversions also throw when a password applies to a conversion that uses the visual compatibility fallback (`CompatibilityMode` `PreferVisual`, or `PreservationOnly`), whatever `EmbedSourceWhenLossy` says, because the fallback is written without encryption. That includes the password of an encrypted source, which the save keeps unless `SaveOptions.Password` is set to null. Remove the password, or use a conversion path that doesn't fall back to the visual copy."
+    },
+    {
+      "id": "workflow-builder",
+      "title": "Workflow builder",
+      "action": "merge",
+      "old": [
+        "OfficeWorkflowBuilder.WithProfile",
+        "OfficeWorkflowBuilder.WithPdfPassword",
+        "OfficeWorkflowBuilder.WithPdfOwnerPassword",
+        "OfficeWorkflowBuilder.WithComparisonPdfPassword",
+        "OfficeWorkflowBuilder.WithLimits",
+        "OfficeWorkflowBuilder.WithId"
+      ],
+      "replacement": "On `OfficeWorkflowBuilder`, `WithProfile`, `WithPdfPassword`, `WithPdfOwnerPassword`, `WithComparisonPdfPassword`, `WithLimits` and `WithId` are `Profile`, `PdfPassword`, `PdfOwnerPassword`, `ComparisonPdfPassword`, `Limits` and `Id`: `OfficeWorkflow.RemovePdfProtection(path, owner).To(output).Limits(maxIn, maxOut)`. Workflow requests and options get a method per settable property. `BookProject.SetMetadata`, `SetChapterBody`, `SetStylesheet` and `SetCoverImage` keep their names: each is a validated edit that records an undo step."
+    }
+  ]
+}

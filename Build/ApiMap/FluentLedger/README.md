@@ -156,7 +156,7 @@ by `id` and carries its `proposed` call.
 4. **Remove the old surface.** Make the `Set...` methods internal (they stay the canonical write paths) or
    delete them where a property setter already is the write path, rebuild, and regenerate the ledger: no public
    `rename` rows may remain.
-5. **Generate the migration notes.** Write the applied rows into `Build/ApiMap/csharp/{package}.json` as `rename`,
-   `change` and `remove` entries; `New-MigrationGuide.ps1` builds the 4.0 section of `MIGRATION.md` from them.
+5. **Generate the migration notes.** Describe the applied renames in the package's file under `Build/ApiMap/4.0`;
+   `New-MigrationGuide.ps1 -Version 4.0` builds `Docs/Migration/4.0` from it.
 
 `.SetBold(` is a useful progress indicator while this runs, not a measure of completeness: the ledger is.
