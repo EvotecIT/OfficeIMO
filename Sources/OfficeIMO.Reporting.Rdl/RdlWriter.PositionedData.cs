@@ -56,7 +56,10 @@ internal sealed partial class RdlWriter {
             ReportRecordSelection.TextEqualsParameter text =>
                 MatchNonNull($"System.String.CompareOrdinal(CStr({field}), CStr({ParameterValue(binding, text.Parameter)})) = 0"),
             ReportRecordSelection.NumberAtLeastParameter numeric =>
-                MatchNonNull($"CDbl({field}) >= CDbl({ParameterValue(binding, numeric.Parameter)})"),
+                MatchNonNull($"If(System.Double.IsNaN(CDbl({field})) OrElse System.Double.IsInfinity(CDbl({field})), " +
+                    "System.Threading.Tasks.Task.FromException(Of Boolean)(New System.InvalidOperationException(" +
+                    VbString("Numeric selection requires a finite field.") + ")).GetAwaiter().GetResult(), " +
+                    $"CDbl({field}) >= CDbl({ParameterValue(binding, numeric.Parameter)}))"),
             ReportRecordSelection.TextContainsPatternParameter wildcard => WritePositionedPatternFilter(binding, field, wildcard.Parameter),
             ReportRecordSelection.RowPredicate predicate => WritePositionedScalarFormula(predicate.Test, binding,
                 PositionedScope.Detail, "Record Selection", visibilityFallback: "False"),

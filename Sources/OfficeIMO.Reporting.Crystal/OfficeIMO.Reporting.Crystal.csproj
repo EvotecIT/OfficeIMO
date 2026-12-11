@@ -10,6 +10,7 @@
     <NoWarn>$(NoWarn);RS0026;RS0027</NoWarn>
   </PropertyGroup>
   <ItemGroup>
+    <Reference Include="System.Numerics" Condition="'$(TargetFramework)' == 'net472'" />
     <ProjectReference Include="../OfficeIMO.Core/OfficeIMO.Core.csproj" />
     <ProjectReference Include="../OfficeIMO.Reporting/OfficeIMO.Reporting.csproj" />
     <InternalsVisibleTo Include="OfficeIMO.Reporting.Tests" />

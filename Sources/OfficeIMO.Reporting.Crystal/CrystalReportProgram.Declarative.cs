@@ -475,13 +475,18 @@ internal sealed partial class CrystalReportProgram {
                     _ => field.Type
                 };
                 return new CrystalDeclarativeFormula.Operand(type, true, (scope, _) =>
-                    scope.CurrentRecordField(field.Name) switch { short value => (double)value, int value => (double)value, var value => value },
+                    scope.CurrentRecordField(field.Name) switch {
+                        short value => (double)value,
+                        int value => (double)value,
+                        DateTime date when field.Type == CrystalSavedFieldType.Date => date.Date,
+                        var value => value
+                    },
                     IsInteger: field.Type is CrystalSavedFieldType.Int16 or CrystalSavedFieldType.Int32,
                     Definition: field.Type switch {
                         CrystalSavedFieldType.Int16 or CrystalSavedFieldType.Int32 => new ReportExpressionDefinition.Field(field.Name),
                         CrystalSavedFieldType.Number => new ReportExpressionDefinition.FormulaNumberField(field.Name),
                         CrystalSavedFieldType.String or CrystalSavedFieldType.Memo or CrystalSavedFieldType.Date or CrystalSavedFieldType.DateTime =>
-                            new ReportExpressionDefinition.FormulaField(field.Name),
+                            new ReportExpressionDefinition.FormulaField(field.Name, field.Type == CrystalSavedFieldType.Date),
                         _ => null
                     }, IsDatabaseField: true);
             case 1:

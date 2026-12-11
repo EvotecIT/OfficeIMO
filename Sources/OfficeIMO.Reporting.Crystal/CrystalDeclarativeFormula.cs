@@ -11,6 +11,11 @@ internal sealed partial class CrystalDeclarativeFormula(string source, CrystalDe
     : ReportExpression(source) {
     internal const int MaximumEvaluationDepth = 64;
 
+    internal static double Finite(double value, string location) =>
+        double.IsNaN(value) || double.IsInfinity(value)
+            ? throw new ReportException("CRYSTAL_FORMULA_RANGE", location, "The formula requires a finite number.")
+            : value;
+
     [Flags]
     internal enum PrintFields { None = 0, PageNumber = 1, PageCount = 2, AdjacentRecord = 4, NumberCapture = 8, GroupSummary = 16, ReportSummary = 32 }
     private const PrintFields PaginationFields = PrintFields.PageNumber | PrintFields.PageCount;
@@ -327,7 +332,7 @@ internal sealed partial class CrystalDeclarativeFormula(string source, CrystalDe
             Expect(TokenKind.String, "#");
             Expect(TokenKind.Symbol, ")");
             return new Operand(CrystalSavedFieldType.String, input.RequiresDetailRows,
-                (scope, token) => (input.Value(scope, token) as double?)?.ToString("0", scope.Culture), 1 + input.Depth, input.PrintUsage,
+                (scope, token) => input.Value(scope, token) is double value ? FormatDigits(value, "0", scope.Culture) : null, 1 + input.Depth, input.PrintUsage,
                 Definition: input.Definition is { } integer ? new ReportExpressionDefinition.IntegerNumberText(integer) : null);
 
             bool IsWord(string word) => _current.Kind == TokenKind.Word && _current.Text.Equals(word, StringComparison.OrdinalIgnoreCase);
@@ -341,13 +346,19 @@ internal sealed partial class CrystalDeclarativeFormula(string source, CrystalDe
                     ? new ReportExpressionDefinition.DefaultNumberText(operand, decimalPlaces) : null);
         }
 
+        // Framework formats a Double with only 15 significant digits. Preserve whole numbers
+        // exactly and use Core's portable decimal representation for the fractional case.
+        private static string FormatDigits(double value, string pattern, CultureInfo culture) {
+            if (value == Math.Truncate(value)) return new System.Numerics.BigInteger(value).ToString(pattern, culture);
+            var text = OfficeRoundTripNumberText.Format(value, CultureInfo.InvariantCulture);
+            return decimal.Parse(text, NumberStyles.Float, CultureInfo.InvariantCulture).ToString(pattern, culture);
+        }
+
         private static string FormatNumber(double value, CultureInfo culture, string name, int decimalPlaces) {
-            if (double.IsNaN(value) || double.IsInfinity(value)) {
-                throw new ReportException("CRYSTAL_FORMULA_RANGE", name, "ToText requires a finite Number value.");
-            }
+            Finite(value, name);
             string displayFormat = "N" + decimalPlaces.ToString(CultureInfo.InvariantCulture);
             double rounded = Math.Round(value, decimalPlaces, MidpointRounding.AwayFromZero);
-            if (rounded != 0 || value >= 0) return rounded.ToString(displayFormat, culture);
+            if (rounded != 0 || value >= 0) return FormatDigits(rounded, displayFormat, culture);
 
             // .NET Framework omits the sign when a nonzero negative rounds to zero.
             string zero = 0d.ToString(displayFormat, culture);
@@ -588,9 +599,7 @@ internal sealed partial class CrystalDeclarativeFormula(string source, CrystalDe
 
         private static object? CheckedScalar(object? value, string name) {
             if (value is string text && text.Length > CrystalFormulaTokens.MaximumStringCharacters) throw StringTooLong(name);
-            if (value is double number && (double.IsNaN(number) || double.IsInfinity(number))) {
-                throw new ReportException("CRYSTAL_FORMULA_RANGE", name, "The formula requires a finite number.");
-            }
+            if (value is double number) Finite(number, name);
             return value;
         }
 

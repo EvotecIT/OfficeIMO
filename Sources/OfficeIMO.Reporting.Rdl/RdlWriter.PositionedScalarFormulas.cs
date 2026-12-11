@@ -341,6 +341,8 @@ internal sealed partial class RdlWriter {
             if (kind == ReportComparisonKind.Number) return WriteNumber(operand);
             SpendNode();
             return kind == ReportComparisonKind.Date ? operand switch {
+                ReportExpressionDefinition.FormulaField { CalendarDay: true } field =>
+                    WithValue(ReadField(field.Name, typeof(DateTime)), "Object", value => $"CObj(CDate({value}).Date)"),
                 ReportExpressionDefinition.FormulaField field => ReadField(field.Name, typeof(DateTime)),
                 ReportExpressionDefinition.DateParameter parameter => PositionedDateParameter(binding, parameter.Name),
                 ReportExpressionDefinition.CalendarDate date => PositionedCalendarDate(date.Value),
@@ -417,7 +419,7 @@ internal sealed partial class RdlWriter {
     private static bool SameSelector(ReportExpressionDefinition left, ReportExpressionDefinition right) =>
         ReferenceEquals(left, right) || (left, right) switch {
             (ReportExpressionDefinition.Field first, ReportExpressionDefinition.Field second) => first.Name == second.Name,
-            (ReportExpressionDefinition.FormulaField first, ReportExpressionDefinition.FormulaField second) => first.Name == second.Name,
+            (ReportExpressionDefinition.FormulaField first, ReportExpressionDefinition.FormulaField second) => first == second,
             (ReportExpressionDefinition.FormulaNumberField first, ReportExpressionDefinition.FormulaNumberField second) => first.Name == second.Name,
             (ReportExpressionDefinition.NumberParameter first, ReportExpressionDefinition.NumberParameter second) => first.Name == second.Name,
             (ReportExpressionDefinition.TextParameter first, ReportExpressionDefinition.TextParameter second) => first.Name == second.Name,

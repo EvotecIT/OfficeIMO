@@ -472,7 +472,8 @@ internal sealed partial class CrystalReportProgram {
         string parameterToken = Regex.Escape("{?" + parameter.Name + "}");
         if (field.Type == CrystalSavedFieldType.Number && parameter.ValueType == typeof(double)
             && SelectionMatches(source, fieldToken + @"\s*>=\s*" + parameterToken)) {
-            _include = (row, scope, _) => row[field.Name] is double number && number >= scope.Parameter<double>(parameter.Name);
+            _include = (row, scope, _) => row[field.Name] is double number
+                && CrystalDeclarativeFormula.Finite(number, field.Name) >= scope.Parameter<double>(parameter.Name);
             _selection = new ReportRecordSelection.NumberAtLeastParameter(field.Name, parameter.Name);
         } else if (field.Type == CrystalSavedFieldType.String && parameter.ValueType == typeof(string)
             && SelectionMatches(source, fieldToken + @"\s*=\s*" + parameterToken)) {
