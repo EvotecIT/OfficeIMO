@@ -427,6 +427,21 @@ namespace OfficeIMO.Word {
             return true;
         }
 
+        /// <summary>
+        /// A word split at its underscores, which Word's compare treats as separators: <c>file_137</c> to <c>file_138</c>
+        /// changes the number, not the whole word.
+        /// </summary>
+        private static IEnumerable<string> SplitUnderscores(string word) {
+            int start = 0;
+            for (int index = 0; index < word.Length; index++) {
+                if (word[index] != '_') continue;
+                if (index > start) yield return word.Substring(start, index - start);
+                yield return "_";
+                start = index + 1;
+            }
+            if (start < word.Length) yield return word.Substring(start);
+        }
+
         private static bool TryReadWordDiffTokens(OfficeXmlNode paragraph, out List<OfficeXmlNode> runs, out List<WordDiffToken> tokens) {
             runs = new List<OfficeXmlNode>();
             tokens = new List<WordDiffToken>();
@@ -440,7 +455,7 @@ namespace OfficeIMO.Word {
                     if (content.NamespaceId != W || WordDiffUnsupportedRunChildren.Contains(content.LocalName)) return false;
                     if (content.Is(W, "t")) {
                         foreach (OfficeTextToken word in OfficeTextTokenizer.Words(content.InnerText)) {
-                            tokens.Add(new WordDiffToken("t\u001f" + word.Text, word.Text, default, runIndex));
+                            foreach (string part in SplitUnderscores(word.Text)) tokens.Add(new WordDiffToken("t\u001f" + part, part, default, runIndex));
                         }
                     } else if (content.LocalName is "footnoteReference" or "endnoteReference") {
                         tokens.Add(new WordDiffToken(NoteReferenceKey(content), null, content, runIndex));
