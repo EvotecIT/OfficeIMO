@@ -691,7 +691,7 @@ namespace OfficeIMO.Tests {
             Assert.True(presentation.Slides[2].PartRef.RelatedPart(PowerPointPartRef.NotesSlideRelationshipType).IsNone);
             Assert.Throws<ArgumentOutOfRangeException>(() => new PowerPointPdfExportOptions {
                 HandoutSlidesPerPage = 5
-            });
+            }.Validate());
         }
 
         [Theory]

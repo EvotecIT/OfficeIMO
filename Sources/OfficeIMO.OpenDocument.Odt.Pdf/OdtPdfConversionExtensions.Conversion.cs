@@ -93,9 +93,11 @@ public static partial class OdtPdfConversionExtensions {
         return await PdfConversionEvidence.SaveReportAsync(converted, Source, stream, effective, timer, cancellationToken).ConfigureAwait(false);
     }
 
-    internal static PdfOdtConversionResult ConvertToOdtWithEvidence(this PdfCore.PdfDocument source, PdfOdtExportOptions options,
-        CancellationToken cancellationToken) =>
-        ConvertOdtCore(source, options.PdfWordOptions, options.OpenDocumentOptions, cancellationToken);
+    internal static PdfOdtConversionResult ConvertToOdtWithEvidence(this PdfCore.PdfDocument source, PdfOdtExportOptions? options,
+        CancellationToken cancellationToken) {
+        PdfOdtExportOptions effective = PdfOdtExportOptions.CreateEffective(options);
+        return ConvertOdtCore(source, effective.PdfWordOptions, effective.OpenDocumentOptions, cancellationToken);
+    }
 
     /// <summary>Reconstructs an Odt document from an opened PDF.</summary>
     public static OdtDocument ToOdt(this PdfCore.PdfDocument source, PdfOdtExportOptions? options = null,
@@ -173,9 +175,11 @@ public static partial class OdtPdfConversionExtensions {
         return new OfficeConversionReport("Pdf", "Odt", elapsed: timer.Elapsed, diagnostics: converted.Report.Diagnostics);
     }
 
-    internal static PdfOdtConversionResult ConvertToOdtWithEvidence(this PdfCore.PdfDocumentReadResult source, PdfOdtExportOptions options,
-        CancellationToken cancellationToken) =>
-        ConvertOdtCore(source, options.PdfWordOptions, options.OpenDocumentOptions, cancellationToken);
+    internal static PdfOdtConversionResult ConvertToOdtWithEvidence(this PdfCore.PdfDocumentReadResult source, PdfOdtExportOptions? options,
+        CancellationToken cancellationToken) {
+        PdfOdtExportOptions effective = PdfOdtExportOptions.CreateEffective(options);
+        return ConvertOdtCore(source, effective.PdfWordOptions, effective.OpenDocumentOptions, cancellationToken);
+    }
 
     /// <summary>Reconstructs an Odt document from a logical PDF model.</summary>
     public static OdtDocument ToOdt(this PdfCore.PdfDocumentReadResult source, PdfOdtExportOptions? options = null,

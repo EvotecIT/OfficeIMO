@@ -90,6 +90,8 @@ public sealed class PowerPointPdfExportOptions : OfficeOutputOptions {
 
     private PdfCore.PdfCreateOptions _pdfOptions = new PdfCore.PdfCreateOptions();
     private bool _pdfOptionsCreatedByRenderingProfile;
+    // The caller assigned PdfOptions: like a caller-built PDF configuration, it counts as an explicit font choice.
+    private bool _pdfOptionsAssignedByCaller;
     private long? _renderingProfileFontConfigurationState;
     private long? _renderingProfileFontAssignmentVersion;
     private long? _renderingProfileOwnedFontConfigurationState;
@@ -107,6 +109,7 @@ public sealed class PowerPointPdfExportOptions : OfficeOutputOptions {
         get => _pdfOptions;
         set {
             _pdfOptions = value ?? throw new ArgumentNullException(nameof(value));
+            _pdfOptionsAssignedByCaller = true;
             _pdfOptionsCreatedByRenderingProfile = false;
             _renderingProfileFontConfigurationState = null;
             _renderingProfileFontAssignmentVersion = null;
@@ -116,7 +119,8 @@ public sealed class PowerPointPdfExportOptions : OfficeOutputOptions {
     }
 
     internal bool HasExplicitPdfFontConfiguration =>
-        _pdfOptions.HasDocumentFontConfiguration
+        (_pdfOptionsAssignedByCaller || _pdfOptionsCreatedByRenderingProfile
+            || _pdfOptions.HasDocumentFontConfiguration || _pdfOptions.HasNamedFontFamilies)
         && (!_renderingProfileFontConfigurationState.HasValue
             || _pdfOptions.FontConfigurationState
                 != _renderingProfileFontConfigurationState.Value
@@ -173,8 +177,8 @@ public sealed class PowerPointPdfExportOptions : OfficeOutputOptions {
         }
 
         // The default PDF settings count as created by the first profile while nothing has configured their fonts.
-        bool createdPdfOptions = !_pdfOptionsCreatedByRenderingProfile
-            && !_pdfOptions.HasDocumentFontConfiguration;
+        bool createdPdfOptions = !_pdfOptionsCreatedByRenderingProfile && !_pdfOptionsAssignedByCaller
+            && !_pdfOptions.HasDocumentFontConfiguration && !_pdfOptions.HasNamedFontFamilies;
         bool profileOwnsCurrentFontConfiguration =
             _renderingProfileOwnedFontConfigurationState.HasValue
             && _pdfOptions.FontConfigurationState
@@ -268,6 +272,7 @@ public sealed class PowerPointPdfExportOptions : OfficeOutputOptions {
         // The setter would forget what the rendering profile owns of the PDF settings, so the fields move directly.
         clone._pdfOptions = _pdfOptions.Clone();
         clone._pdfOptionsCreatedByRenderingProfile = _pdfOptionsCreatedByRenderingProfile;
+        clone._pdfOptionsAssignedByCaller = _pdfOptionsAssignedByCaller;
         clone._renderingProfileFontConfigurationState = _renderingProfileFontConfigurationState;
         clone._renderingProfileFontAssignmentVersion = _renderingProfileFontAssignmentVersion;
         clone._renderingProfileOwnedFontConfigurationState = _renderingProfileOwnedFontConfigurationState;

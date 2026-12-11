@@ -22,8 +22,8 @@ public sealed class JupyterPdfExportOptions : OfficeOutputOptions {
     public bool IncludeExecutionCounts { get; set; } = true;
 
     /// <summary>
-    /// Shared PDF layout, pagination, fonts, metadata and image limits; the PDF title and author come from
-    /// <c>MarkdownOptions.PdfOptions.Metadata</c>. Notebook export always disables file and remote image resolution and
+    /// Shared PDF layout, pagination, fonts, metadata and image limits; the title and author in
+    /// <c>MarkdownOptions.PdfOptions.Metadata</c> set the PDF document information and are shown above the first cell. Notebook export always disables file and remote image resolution and
     /// front matter. The shared settings of this <see cref="JupyterPdfExportOptions"/> (loss policy, file conflict, culture,
     /// progress and output byte limit) replace the ones on this nested object for the call.
     /// </summary>
@@ -66,6 +66,9 @@ public sealed class JupyterPdfExportOptions : OfficeOutputOptions {
         IncludeCode = IncludeCode,
         IncludeOutputs = IncludeOutputs,
         IncludeExecutionCounts = IncludeExecutionCounts,
+        // A notebook shows its document title and author above the first cell, as it always has.
+        Title = MarkdownOptions.PdfOptions.Metadata.Title,
+        Author = MarkdownOptions.PdfOptions.Metadata.Author,
         MaxImageBytes = MarkdownOptions.MaxDataUriImageBytes
     };
 }

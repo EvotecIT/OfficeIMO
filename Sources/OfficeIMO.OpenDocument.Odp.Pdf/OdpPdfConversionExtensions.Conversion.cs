@@ -93,9 +93,11 @@ public static partial class OdpPdfConversionExtensions {
         return await PdfConversionEvidence.SaveReportAsync(converted, Source, stream, effective, timer, cancellationToken).ConfigureAwait(false);
     }
 
-    internal static PdfOdpConversionResult ConvertToOdpWithEvidence(this PdfCore.PdfDocument source, PdfOdpExportOptions options,
-        CancellationToken cancellationToken) =>
-        ConvertOdpCore(source, options.PdfPowerPointOptions, options.OpenDocumentOptions, cancellationToken);
+    internal static PdfOdpConversionResult ConvertToOdpWithEvidence(this PdfCore.PdfDocument source, PdfOdpExportOptions? options,
+        CancellationToken cancellationToken) {
+        PdfOdpExportOptions effective = PdfOdpExportOptions.CreateEffective(options);
+        return ConvertOdpCore(source, effective.PdfPowerPointOptions, effective.OpenDocumentOptions, cancellationToken);
+    }
 
     /// <summary>Reconstructs an Odp document from an opened PDF.</summary>
     public static OdpPresentation ToOdp(this PdfCore.PdfDocument source, PdfOdpExportOptions? options = null,
@@ -173,9 +175,11 @@ public static partial class OdpPdfConversionExtensions {
         return new OfficeConversionReport("Pdf", "Odp", elapsed: timer.Elapsed, diagnostics: converted.Report.Diagnostics);
     }
 
-    internal static PdfOdpConversionResult ConvertToOdpWithEvidence(this PdfCore.PdfDocumentReadResult source, PdfOdpExportOptions options,
-        CancellationToken cancellationToken) =>
-        ConvertOdpCore(source, options.PdfPowerPointOptions, options.OpenDocumentOptions, cancellationToken);
+    internal static PdfOdpConversionResult ConvertToOdpWithEvidence(this PdfCore.PdfDocumentReadResult source, PdfOdpExportOptions? options,
+        CancellationToken cancellationToken) {
+        PdfOdpExportOptions effective = PdfOdpExportOptions.CreateEffective(options);
+        return ConvertOdpCore(source, effective.PdfPowerPointOptions, effective.OpenDocumentOptions, cancellationToken);
+    }
 
     /// <summary>Reconstructs an Odp document from a logical PDF model.</summary>
     public static OdpPresentation ToOdp(this PdfCore.PdfDocumentReadResult source, PdfOdpExportOptions? options = null,

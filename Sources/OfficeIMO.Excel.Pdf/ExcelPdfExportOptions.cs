@@ -34,6 +34,8 @@ namespace OfficeIMO.Excel.Pdf {
 
         private PdfCore.PdfCreateOptions _pdfOptions = new PdfCore.PdfCreateOptions();
         private bool _pdfOptionsCreatedByRenderingProfile;
+        // The caller assigned PdfOptions: like a caller-built PDF configuration, it counts as an explicit font choice.
+        private bool _pdfOptionsAssignedByCaller;
         private long? _fontlessRenderingProfileFontConfigurationState;
         private long? _fontlessRenderingProfileFontAssignmentVersion;
         private long? _renderingProfileOwnedFontConfigurationState;
@@ -69,6 +71,7 @@ namespace OfficeIMO.Excel.Pdf {
             get => _pdfOptions;
             set {
                 _pdfOptions = value ?? throw new ArgumentNullException(nameof(value));
+                _pdfOptionsAssignedByCaller = true;
                 _pdfOptionsCreatedByRenderingProfile = false;
                 _fontlessRenderingProfileFontConfigurationState = null;
                 _fontlessRenderingProfileFontAssignmentVersion = null;
@@ -79,7 +82,8 @@ namespace OfficeIMO.Excel.Pdf {
 
         // The default PDF settings select no font until the caller sets a body font, font files or a body size.
         internal bool HasExplicitPdfFontConfiguration =>
-            (_pdfOptions.HasDocumentFontConfiguration || _pdfOptions.DefaultFontSizeAssignmentVersion != 0L)
+            (_pdfOptionsAssignedByCaller || _pdfOptionsCreatedByRenderingProfile || _pdfOptions.HasDocumentFontConfiguration
+                || _pdfOptions.HasNamedFontFamilies || _pdfOptions.DefaultFontSizeAssignmentVersion != 0L)
             && (!_fontlessRenderingProfileFontConfigurationState.HasValue
                 || _pdfOptions.FontConfigurationState
                     != _fontlessRenderingProfileFontConfigurationState.Value
@@ -192,8 +196,8 @@ namespace OfficeIMO.Excel.Pdf {
             }
 
             // The default PDF settings count as created by the first profile while nothing has configured their fonts.
-            bool createdPdfOptions = !_pdfOptionsCreatedByRenderingProfile
-                && !_pdfOptions.HasDocumentFontConfiguration;
+            bool createdPdfOptions = !_pdfOptionsCreatedByRenderingProfile && !_pdfOptionsAssignedByCaller
+                && !_pdfOptions.HasDocumentFontConfiguration && !_pdfOptions.HasNamedFontFamilies;
             bool profileOwnsCurrentFontConfiguration =
                 _renderingProfileOwnedFontConfigurationState.HasValue
                 && _pdfOptions.FontConfigurationState
@@ -291,6 +295,7 @@ namespace OfficeIMO.Excel.Pdf {
             // The setter would forget what the rendering profile owns of the PDF settings, so the fields move directly.
             clone._pdfOptions = _pdfOptions.Clone();
             clone._pdfOptionsCreatedByRenderingProfile = _pdfOptionsCreatedByRenderingProfile;
+            clone._pdfOptionsAssignedByCaller = _pdfOptionsAssignedByCaller;
             clone._fontlessRenderingProfileFontConfigurationState = _fontlessRenderingProfileFontConfigurationState;
             clone._fontlessRenderingProfileFontAssignmentVersion = _fontlessRenderingProfileFontAssignmentVersion;
             clone._renderingProfileOwnedFontConfigurationState = _renderingProfileOwnedFontConfigurationState;

@@ -93,9 +93,11 @@ public static partial class OdsPdfConversionExtensions {
         return await PdfConversionEvidence.SaveReportAsync(converted, Source, stream, effective, timer, cancellationToken).ConfigureAwait(false);
     }
 
-    internal static PdfOdsConversionResult ConvertToOdsWithEvidence(this PdfCore.PdfDocument source, PdfOdsExportOptions options,
-        CancellationToken cancellationToken) =>
-        ConvertOdsCore(source, options.PdfExcelOptions, options.OpenDocumentOptions, cancellationToken);
+    internal static PdfOdsConversionResult ConvertToOdsWithEvidence(this PdfCore.PdfDocument source, PdfOdsExportOptions? options,
+        CancellationToken cancellationToken) {
+        PdfOdsExportOptions effective = PdfOdsExportOptions.CreateEffective(options);
+        return ConvertOdsCore(source, effective.PdfExcelOptions, effective.OpenDocumentOptions, cancellationToken);
+    }
 
     /// <summary>Reconstructs an Ods document from an opened PDF.</summary>
     public static OdsDocument ToOds(this PdfCore.PdfDocument source, PdfOdsExportOptions? options = null,
@@ -173,9 +175,11 @@ public static partial class OdsPdfConversionExtensions {
         return new OfficeConversionReport("Pdf", "Ods", elapsed: timer.Elapsed, diagnostics: converted.Report.Diagnostics);
     }
 
-    internal static PdfOdsConversionResult ConvertToOdsWithEvidence(this PdfCore.PdfDocumentReadResult source, PdfOdsExportOptions options,
-        CancellationToken cancellationToken) =>
-        ConvertOdsCore(source, options.PdfExcelOptions, options.OpenDocumentOptions, cancellationToken);
+    internal static PdfOdsConversionResult ConvertToOdsWithEvidence(this PdfCore.PdfDocumentReadResult source, PdfOdsExportOptions? options,
+        CancellationToken cancellationToken) {
+        PdfOdsExportOptions effective = PdfOdsExportOptions.CreateEffective(options);
+        return ConvertOdsCore(source, effective.PdfExcelOptions, effective.OpenDocumentOptions, cancellationToken);
+    }
 
     /// <summary>Reconstructs an Ods document from a logical PDF model.</summary>
     public static OdsDocument ToOds(this PdfCore.PdfDocumentReadResult source, PdfOdsExportOptions? options = null,

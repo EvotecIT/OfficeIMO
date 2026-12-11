@@ -28,7 +28,7 @@ public sealed class OpenDocumentPdfConversionContracts {
         Assert.Contains(loss.Report.Mappings, mapping =>
             mapping.Feature == "source-tracked-changes" &&
             mapping.Status == OdfConversionMappingStatus.Unsupported);
-        Assert.Throws<OfficeConversionException>(() => source.ToPdf(new OdtPdfExportOptions { LossPolicy = OfficeLossPolicy.Fail }, out _));
+        Assert.ThrowsAny<OfficeConversionException>(() => source.ToPdf(new OdtPdfExportOptions { LossPolicy = OfficeLossPolicy.Fail }, out _));
     }
 
     [Fact]

@@ -2020,7 +2020,7 @@ public sealed class PdfRenderingProfileTests {
     }
 
     [Fact]
-    public void OfficePdfAdaptersRejectInvalidProfilesWithoutCreatingPdfOptions() {
+    public void OfficePdfAdaptersRejectInvalidProfilesWithoutChangingPdfFonts() {
         var excel = new OfficeIMO.Excel.Pdf.ExcelPdfExportOptions();
         var word = new OfficeIMO.Word.Pdf.WordPdfExportOptions();
         var profile = new OfficeRenderingProfile("invalid-mode");
@@ -2029,12 +2029,12 @@ public sealed class PdfRenderingProfileTests {
         Assert.Throws<ArgumentNullException>(() => excel.RenderingProfile(null!));
         Assert.Throws<ArgumentOutOfRangeException>(() =>
             excel.RenderingProfile(profile, invalidMode));
-        Assert.Null(excel.PdfOptions);
+        Assert.Empty(excel.PdfOptions.NamedFontFamilies);
 
         Assert.Throws<ArgumentNullException>(() => word.RenderingProfile(null!));
         Assert.Throws<ArgumentOutOfRangeException>(() =>
             word.RenderingProfile(profile, invalidMode));
-        Assert.Null(word.PdfOptions);
+        Assert.Empty(word.PdfOptions.NamedFontFamilies);
     }
 
     [Fact]
@@ -2362,7 +2362,7 @@ public sealed class PdfRenderingProfileTests {
     }
 
     [Fact]
-    public void RejectedProfileDoesNotCreateAdapterPdfOptions() {
+    public void RejectedProfileLeavesAdapterPdfFontsUnchanged() {
         var fonts = new OfficeFontFaceCollection();
         for (int index = 0; index <= PdfCreateOptions.MaximumNamedFontFamilies; index++) {
             fonts.Add(
@@ -2391,13 +2391,13 @@ public sealed class PdfRenderingProfileTests {
                         break;
                 }
             });
-            Assert.Null(adapter switch {
+            Assert.Empty(adapter switch {
                 OfficeIMO.Word.Pdf.WordPdfExportOptions word =>
-                    word.PdfOptions,
+                    word.PdfOptions.NamedFontFamilies,
                 OfficeIMO.Excel.Pdf.ExcelPdfExportOptions excel =>
-                    excel.PdfOptions,
+                    excel.PdfOptions.NamedFontFamilies,
                 OfficeIMO.PowerPoint.Pdf.PowerPointPdfExportOptions powerPoint =>
-                    powerPoint.PdfOptions,
+                    powerPoint.PdfOptions.NamedFontFamilies,
                 _ => throw new InvalidOperationException()
             });
         }
@@ -2413,7 +2413,7 @@ public sealed class PdfRenderingProfileTests {
                 "The PDF adapter font-configuration state was not found."));
 
     [Fact]
-    public void PowerPointFailedProfileDoesNotCreatePdfOptions() {
+    public void PowerPointFailedProfileLeavesPdfFontsUnchanged() {
         var fonts = new OfficeFontFaceCollection();
         for (int index = 0; index <= PdfCreateOptions.MaximumNamedFontFamilies; index++) {
             fonts.Add(
@@ -2427,7 +2427,7 @@ public sealed class PdfRenderingProfileTests {
                 "too-many-families",
                 fonts)));
 
-        Assert.Null(options.PdfOptions);
+        Assert.Empty(options.PdfOptions.NamedFontFamilies);
         Assert.False(options.HasExplicitPdfFontConfiguration);
     }
 

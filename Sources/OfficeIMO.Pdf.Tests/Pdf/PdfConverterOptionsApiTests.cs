@@ -41,7 +41,7 @@ public sealed class PdfConverterOptionsApiTests {
         AssertResourceDefaults(word.PdfOptions.ResourcePolicy);
         AssertResourceDefaults(excel.PdfOptions.ResourcePolicy);
         AssertResourceDefaults(powerPoint.PdfOptions.ResourcePolicy);
-        AssertResourceDefaults(html.ResourcePolicy, allowDocumentFonts: false);
+        AssertResourceDefaults(html.PdfOptions.ResourcePolicy);
         AssertResourceDefaults(rtf.PdfOptions.ResourcePolicy);
         AssertResourceDefaults(asciiDoc.MarkdownOptions.PdfOptions.ResourcePolicy);
         AssertResourceDefaults(latex.MarkdownOptions.PdfOptions.ResourcePolicy);
