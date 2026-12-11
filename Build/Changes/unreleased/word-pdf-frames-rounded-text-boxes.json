@@ -1,0 +1,10 @@
+{
+  "$schema": "../changes.schema.json",
+  "kind": "fixed",
+  "packages": [
+    "OfficeIMO.Word.Pdf",
+    "OfficeIMO.Pdf"
+  ],
+  "description": "Word to PDF conversion places paragraph frames against the section margins, draws rounded text boxes in place with their text inside the corners, and reads fractional page sizes instead of falling back to Letter.",
+  "pr": 4435
+}
