@@ -349,8 +349,8 @@ version 0.1.0 is written by `ArchiveCompressionOptions.ZstandardSeekTable` and r
 
 - `ArchiveReader.OpenRead` on a single Zstandard file whose stream ends with a seek table returns a seekable stream that
   skips the frames before the requested position, decodes the whole frame holding it and keeps the most recent one.
-  Each frame must decode to the size its entry lists, pass its content checksum and, when the table has checksums,
-  match the entry's checksum; otherwise the read raises `ArchiveCorruptionException` with the frame's offset. A frame
+  Each frame must decode to the size its entry lists, pass its content checksum when the frame has one and, when the
+  table has checksums, match the entry's checksum; a frame with neither checksum is checked by size only. Otherwise the read raises `ArchiveCorruptionException` with the frame's offset. A frame
   whose window exceeds `MaxWindowBytes` raises a limit error. The file's length counts against `MaxEntryBytes` and
   `MaxExpandedBytes` when it is opened. Synchronous reads from `CopyTo` and `Verify`, and asynchronous reads, stop a
   frame decode when cancelled. Frames listed as empty are decoded
@@ -359,8 +359,10 @@ version 0.1.0 is written by `ArchiveCompressionOptions.ZstandardSeekTable` and r
 - Decode work is charged as frames are decoded, including when a frame is decoded again after a seek, and every stream
   opened on the file shares the reader's `MaxDecompressionWorkBytes`, claiming it charge by charge so streams read at
   the same time can't together exceed it, and counts in `DecompressionWorkBytes`, which
-  keeps counting after the reader is disposed. Nothing is reserved up front for the whole file. The first frame,
-  decoded to tell a TAR from a single file, counts as well when the stream is then decoded whole.
+  keeps counting after the reader is disposed. Nothing is reserved up front for the whole file, so every frame decode
+  also counts its decoded bytes against the operation's `MaxExpandedBytes` and `MaxCompressionRatio`. The first frame is
+  decoded when the file is opened, to tell a TAR from a single file, so damage there fails the open; its work and
+  decoded bytes count as well when the stream is then decoded whole.
 - The table is used only when its skippable frame size matches the footer, the reserved descriptor bits are zero, every
   entry has a nonzero compressed size, the compressed sizes add up exactly to the table's offset, every frame
   decompresses to at most `MaxWindowBytes` and fits in one array (just under 2 GiB) and there are at most 1,048,576

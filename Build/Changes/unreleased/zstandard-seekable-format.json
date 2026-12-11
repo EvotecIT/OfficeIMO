@@ -1,6 +1,6 @@
 {
   "kind": "added",
   "packages": ["OfficeIMO.Archives", "PSWriteOffice"],
-  "description": "Zstandard output can end with a seek table (`ArchiveCompressionOptions.ZstandardSeekTable`, `ConvertTo-OfficeCompressedData -SeekTable`), and `ArchiveReader.OpenRead` returns a seekable stream for seekable Zstandard files from any producer, decoding only the frames a read reaches.",
+  "description": "Zstandard output can end with a seek table (`ArchiveCompressionOptions.ZstandardSeekTable`, `ConvertTo-OfficeCompressedData -SeekTable`), and `ArchiveReader.OpenRead` returns a seekable stream for a single seekable Zstandard file from any producer, decoding only the frames a read reaches. A compressed TAR or a stream whose table can't be used is still decoded whole.",
   "pr": 4405
 }

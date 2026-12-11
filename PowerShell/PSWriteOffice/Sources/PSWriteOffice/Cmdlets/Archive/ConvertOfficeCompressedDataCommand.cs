@@ -58,7 +58,8 @@ public sealed class ConvertToOfficeCompressedDataCommand : OfficeCmdlet {
 
     /// <summary>For Zstandard with -PartSize: writes each part as its own frame and appends a seek table (the Zstandard seekable
     /// format), so a reader can decompress a range by decoding only the frames that hold it. Decoders that don't use the
-    /// table still decode the whole stream.</summary>
+    /// table decode the whole stream only if they read every frame of a multi-frame stream; one that stops after the first
+    /// frame returns just the first part.</summary>
     [Parameter]
     public SwitchParameter SeekTable { get; set; }
 

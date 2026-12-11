@@ -253,8 +253,10 @@ internal sealed class ZstandardSeekableStream : Stream {
         long start = _table.CompressedStart(frame);
         var output = new FrameBuffer(_frame, size);
         var window = new SeekableReadWindowStream(_source, start, _table.CompressedSize(frame), cancellationToken: token);
-        // Each charge claims its share of the allowance the streams on this file have together.
-        var budget = new ArchiveBlockBudget(_limits, _work, expansionReserved: true);
+        // Each charge claims its share of the work allowance the streams on this file have together. Nothing reserves a
+        // seekable file's expansion up front, so every decode, including a frame decoded again after a seek, counts its
+        // decoded bytes against the operation's MaxExpandedBytes and MaxCompressionRatio.
+        var budget = new ArchiveBlockBudget(_limits, _work);
         var settings = new ZstandardDecoderSettings(_maximumWindow, nameof(ArchiveReaderOptions.MaxWindowBytes), _maximumWindow,
             budget, null, null, token);
         ZstandardDecodeResult result;

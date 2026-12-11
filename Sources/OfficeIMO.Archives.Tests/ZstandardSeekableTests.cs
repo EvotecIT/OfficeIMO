@@ -218,6 +218,27 @@ public sealed class ZstandardSeekableTests {
     }
 
     [Fact]
+    public void FrameDecodedToClassifyASeekableFileCountsAsExpandedBytes() {
+        var budget = new ArchiveOperationBudget(new ArchiveOperationLimits { MaxExpandedBytes = 0 });
+        Assert.Throws<OfficeInspectionResourceLimitException>(() => ArchiveReader.Open(
+            new MemoryStream(Compress(Input(), threads: 1)), new ArchiveReaderOptions { OperationBudget = budget }));
+    }
+
+    [Fact]
+    public void EveryFrameDecodeCountsAsExpandedBytes() {
+        byte[] input = Input();
+        var budget = new ArchiveOperationBudget();
+        using var reader = ArchiveReader.Open(new MemoryStream(Compress(input, threads: 1)),
+            new ArchiveReaderOptions { OperationBudget = budget });
+        long opened = budget.Usage.ExpandedBytes;
+        using Stream content = reader.OpenRead(0);
+        ReadUpTo(content, input.Length + 1);
+        content.Position = 0;
+        ReadUpTo(content, input.Length + 1);
+        Assert.True(budget.Usage.ExpandedBytes - opened >= 2L * input.Length);
+    }
+
+    [Fact]
     public void TableListingAFrameTooLargeForMemoryIsDecodedWhole() {
         byte[] input = Input();
         byte[] output = Compress(input, threads: 1);
