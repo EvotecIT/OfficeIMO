@@ -111,7 +111,7 @@ if ($Release) {
         $changes.Add([ordered]@{ kind = $change.kind; packages = @($change.packages); description = $change.description; pr = $change.pr })
     }
     $document = [ordered]@{ '$schema' = './changes.schema.json'; version = $Version; date = if ($existing) { $existing.date } else { $Date.ToString('yyyy-MM-dd') } }
-    if ($existing -and (Get-Optional $existing 'tag')) { $document.tag = $existing.tag }
+    $document.tag = if ($existing -and (Get-Optional $existing 'tag')) { $existing.tag } else { "OfficeIMO-v$Version" }
     if ($existing -and (Get-Optional $existing 'summary')) { $document.summary = $existing.summary }
     $document.changes = $changes.ToArray()
     [System.IO.File]::WriteAllText($releasePath, ($document | ConvertTo-Json -Depth 10) + "`n", [System.Text.UTF8Encoding]::new($false))
