@@ -297,10 +297,41 @@ namespace OfficeIMO.Word {
                 if (_paired.TryGetValue(gap, out bool paired)) return paired;
                 (int sourceStart, int sourceEnd, int targetStart, int targetEnd) = _gaps[gap];
                 paired = sourceEnd > sourceStart && sourceEnd - sourceStart == targetEnd - targetStart && sourceEnd <= _source.Count && targetEnd <= _target.Count &&
+                    PlainText(_source, sourceStart, sourceEnd) && PlainText(_target, targetStart, targetEnd) &&
                     GetWordOnlySimilarity(Text(_source, sourceStart, sourceEnd), Text(_target, targetStart, targetEnd)) >= PairedSimilarity;
                 _paired.Add(gap, paired);
                 return paired;
             }
+
+            /// <summary>
+            /// Whether a place's paragraphs are plain text side by side in one story, with no table between them or their
+            /// unchanged neighbours, and none ends a section, is a list item or holds a picture. Pairing writes the removed
+            /// paragraph into its partner, and only then gives rejecting all of the removed paragraph back, in its place.
+            /// </summary>
+            private static bool PlainText(IReadOnlyList<RedlineParagraphEntry> paragraphs, int start, int end) {
+                RedlineParagraphEntry first = paragraphs[start];
+                OfficeXmlNode parent = first.Paragraph.Parent;
+                for (int index = start; index < end; index++) {
+                    RedlineParagraphEntry entry = paragraphs[index];
+                    if (!string.Equals(entry.PartKey, first.PartKey, StringComparison.Ordinal) || !entry.Paragraph.Parent.Equals(parent)) return false;
+                    OfficeXmlNode properties = entry.Paragraph.Child(W, "pPr");
+                    if (properties.Child(W, "sectPr").Exists || properties.Child(W, "numPr").Exists) return false;
+                    if (PictureRunContent.Any(name => entry.Paragraph.Descendants(W, name).Count > 0)) return false;
+                }
+
+                OfficeXmlNode from = Neighbour(paragraphs, start - 1, first) ?? first.Paragraph;
+                OfficeXmlNode to = Neighbour(paragraphs, end, first) ?? paragraphs[end - 1].Paragraph;
+                for (OfficeXmlNode node = from; node.Exists && !node.Equals(to); node = node.NextSibling) {
+                    if (node.Is(W, "tbl")) return false;
+                }
+                return true;
+            }
+
+            private static OfficeXmlNode? Neighbour(IReadOnlyList<RedlineParagraphEntry> paragraphs, int index, RedlineParagraphEntry first) =>
+                index >= 0 && index < paragraphs.Count && string.Equals(paragraphs[index].PartKey, first.PartKey, StringComparison.Ordinal) &&
+                paragraphs[index].Paragraph.Parent.Equals(first.Paragraph.Parent)
+                    ? paragraphs[index].Paragraph
+                    : null;
 
             private static string Text(IReadOnlyList<RedlineParagraphEntry> paragraphs, int start, int end) {
                 var text = new System.Text.StringBuilder();
@@ -414,9 +445,6 @@ namespace OfficeIMO.Word {
                 List<(int SourceIndex, WordComparisonFinding Finding)> deletions = gap.Value.OrderBy(deletion => deletion.SourceIndex).ToList();
                 for (int offset = 0; offset < deletions.Count && first + offset < gap.Key.Gap; offset++) {
                     int insertedIndex = first + offset;
-                    // A removed paragraph that goes before a table both documents keep stays apart: paired with a paragraph
-                    // after the table, rejecting would put it back on the wrong side.
-                    if (places.FindTable(sourceParagraphs[deletions[offset].SourceIndex]).Exists) continue;
                     if (!gaps.PairsParagraphs(deletions[offset].SourceIndex) &&
                         GetWordSimilarity(deletions[offset].Finding.SourceText, insertions[insertedIndex].TargetText) < ReplacedParagraphSimilarity) continue;
                     pairedInsertions.Add(insertedIndex, sourceParagraphs[deletions[offset].SourceIndex]);

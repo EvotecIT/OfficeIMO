@@ -1924,6 +1924,55 @@ namespace OfficeIMO.Tests {
             }
         }
 
+        [Theory]
+        // A changed place pairs its paragraphs only when they're plain text in one story: a removed paragraph that ends a
+        // section, is a list item or holds a picture, or one in a place a kept table crosses, stays a removed paragraph of
+        // its own.
+        [InlineData("sectionEnd", "red")]
+        [InlineData("numbered", "red")]
+        [InlineData("picture", "cat")]
+        [InlineData("acrossTable", "cat")]
+        public void CompareStructureRedlineKeepsApartTheRemovedParagraphsOfAPlaceThatIsNotPlainText(string form, string removed) {
+            string sourcePath = Path.Combine(_directoryWithFiles, "compare_redline_plain_place_" + form + "_source.docx");
+            using (WordDocument document = WordDocument.Create(sourcePath)) {
+                document.AddParagraph("Shared opening");
+                {
+                    if (form == "numbered") document.AddList(WordListStyle.Bulleted).AddItem(removed);
+                    else if (form == "picture") document.AddParagraph(removed).AddImage(Path.Combine(_directoryWithImages, "EvotecLogo.png"), OfficeIMO.OfficeLength.Pixels(80), OfficeIMO.OfficeLength.Pixels(40));
+                    else document.AddParagraph(removed);
+                    if (form == "acrossTable") document.AddTable(1, 1).Rows[0].Cells[0].Paragraphs[0].Text = "Kept cell";
+                    document.AddParagraph("blue green gold");
+                    document.AddParagraph("Shared closing");
+                }
+                document.Save();
+            }
+            if (form == "sectionEnd") {
+                using var package = WordprocessingDocument.Open(sourcePath, true);
+                Paragraph red = package.MainDocumentPart!.Document!.Body!.Elements<Paragraph>().Single(paragraph => paragraph.InnerText == removed);
+                (red.ParagraphProperties ??= new ParagraphProperties()).Append(new SectionProperties(new PageSize { Width = 15840U, Height = 12240U, Orient = PageOrientationValues.Landscape }));
+            }
+
+            string targetPath = Path.Combine(_directoryWithFiles, "compare_redline_plain_place_" + form + "_target.docx");
+            using (WordDocument document = WordDocument.Create(targetPath)) {
+                document.AddParagraph("Shared opening");
+                {
+                    if (form == "acrossTable") document.AddTable(1, 1).Rows[0].Cells[0].Paragraphs[0].Text = "Kept cell";
+                    document.AddParagraph(form is "picture" or "acrossTable" ? "cats" : "yellow");
+                    document.AddParagraph(form is "picture" or "acrossTable" ? "blue green gold updated" : "red blue green gold updated");
+                    document.AddParagraph("Shared closing");
+                }
+                document.Save();
+            }
+
+            string outputPath = Path.Combine(_directoryWithFiles, "compare_redline_plain_place_" + form + "_output.docx");
+            WordDocumentComparer.Compare(sourcePath, targetPath, outputPath, new WordComparisonOptions { RevisionAuthor = "OfficeIMO Tests" });
+            AssertValidRedline(outputPath);
+
+            using var redline = WordprocessingDocument.Open(outputPath, false);
+            Assert.Contains(redline.MainDocumentPart!.Document!.Body!.Descendants<Paragraph>(), paragraph =>
+                string.Concat(paragraph.Descendants<DeletedText>().Select(text => text.Text)) == removed && !paragraph.Descendants<InsertedRun>().Any());
+        }
+
         [Fact]
         public void CompareStructureRedlinePairsTheParagraphsOfAChangedPlaceThatKeepsItsParagraphCount() {
             string sourcePath = Path.Combine(_directoryWithFiles, "compare_redline_paired_place_source.docx");
