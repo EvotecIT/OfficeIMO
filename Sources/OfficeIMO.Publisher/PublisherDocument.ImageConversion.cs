@@ -6,24 +6,24 @@ namespace OfficeIMO.Publisher;
 
 /// <summary>Renders Publisher surfaces through the existing native projection and shared image policies.</summary>
 public static class PublisherDocumentImageConversionExtensions {
-    /// <summary>Renders selected source pages in caller order, retaining source and encoding diagnostics.</summary>
+    /// <summary>Renders the pages chosen by <see cref="OfficeImageExportOptions.PageSelector"/> in <see cref="OfficeImageExportOptions.Format"/>, in selector order, retaining source and encoding diagnostics.</summary>
     public static IReadOnlyList<OfficeImageExportResult> ToImages(this PublisherDocument document,
-        OfficeImageExportOptions? options = null, CancellationToken cancellationToken = default) =>
+        PublisherImageExportOptions? options = null, CancellationToken cancellationToken = default) =>
         CreateOperation(document, options).Export(cancellationToken);
 
     /// <summary>Streams selected images without retaining earlier encoded payloads.</summary>
     public static void ToImages(this PublisherDocument document, OfficeImageExportConsumer consumer,
-        OfficeImageExportOptions? options = null, CancellationToken cancellationToken = default) =>
+        PublisherImageExportOptions? options = null, CancellationToken cancellationToken = default) =>
         CreateOperation(document, options).ExportEach(consumer, cancellationToken);
 
     /// <summary>Renders selected source pages asynchronously with shared cancellation and deadlines.</summary>
     public static Task<IReadOnlyList<OfficeImageExportResult>> ToImagesAsync(this PublisherDocument document,
-        OfficeImageExportOptions? options = null, CancellationToken cancellationToken = default) =>
+        PublisherImageExportOptions? options = null, CancellationToken cancellationToken = default) =>
         CreateOperation(document, options).ExportAsync(cancellationToken);
 
     /// <summary>Saves selected pages with atomic files, bounded output and fidelity acceptance.</summary>
     public static OfficeConversionReport SaveAsImages(this PublisherDocument document, string folderPath,
-        OfficeImageExportOptions? options = null, CancellationToken cancellationToken = default) {
+        PublisherImageExportOptions? options = null, CancellationToken cancellationToken = default) {
         var timer = Stopwatch.StartNew();
         OfficeImageExportFormat format = options?.Format ?? OfficeImageExportFormat.Png;
         var operation = CreateOperation(document, options);
@@ -34,7 +34,7 @@ public static class PublisherDocumentImageConversionExtensions {
 
     /// <summary>Saves selected pages asynchronously without retaining completed image payloads.</summary>
     public static async Task<OfficeConversionReport> SaveAsImagesAsync(this PublisherDocument document, string folderPath,
-        OfficeImageExportOptions? options = null, CancellationToken cancellationToken = default) {
+        PublisherImageExportOptions? options = null, CancellationToken cancellationToken = default) {
         var timer = Stopwatch.StartNew();
         OfficeImageExportFormat format = options?.Format ?? OfficeImageExportFormat.Png;
         var operation = CreateOperation(document, options);
@@ -43,12 +43,13 @@ public static class PublisherDocumentImageConversionExtensions {
             saved.Report.NativeDiagnostics, saved.Report.ResultCount, timer.Elapsed, Path.GetFullPath(folderPath));
     }
 
-    private static OfficeImageExportBatchOperation<OfficeImageExportOptions> CreateOperation(PublisherDocument document,
-        OfficeImageExportOptions? options) {
+    private static OfficeImageExportBatchOperation<PublisherImageExportOptions> CreateOperation(PublisherDocument document,
+        PublisherImageExportOptions? options) {
         ArgumentNullException.ThrowIfNull(document);
-        OfficeImageExportOptions snapshot = (options ?? new OfficeImageExportOptions()).SnapshotForUnits(72D);
-        return OfficeImageExportAdapter.CreateOperation(document.Pages, snapshot, (page, number, effective, token) => {
-            return effective.EnsureAccepted(OfficeImageExportEvidence.AttachSourceReport(page.CreateDrawing().ToImage(effective.Format, effective, token).WithIdentity(page.Name, "Publisher"), document.ReadReport));
-        });
+        // Pages only read the document while they render, so the adapter may render them concurrently.
+        return OfficeImageExportAdapter.CreateOperation(document.Pages, options ?? new PublisherImageExportOptions(), (page, number, effective, token) =>
+            OfficeImageExportEvidence.AttachSourceReport(
+                page.CreateDrawing().ToImage(effective, effective.SvgSizeUnit, effective.SvgResourceIdPrefix, token).WithIdentity(page.Name, "Publisher"),
+                document.ReadReport));
     }
 }

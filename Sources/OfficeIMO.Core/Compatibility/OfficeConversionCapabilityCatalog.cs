@@ -625,8 +625,8 @@ public static partial class OfficeConversionCapabilityCatalog {
         AddImageRoutes(routes, "mhtml", "MHTML", OfficeConversionInputKind.File, new[] { ".mhtml", ".mht" }, "OfficeIMO.Mhtml.Pdf", "MhtmlDocument.Load(stream).ToImages(new PdfImageExportOptions { Format = format })");
         AddImageRoutes(routes, "odg", "ODG/FODG", OfficeConversionInputKind.File, new[] { ".odg" }, "OfficeIMO.OpenDocument", "OdgDocument.Load(stream).ToImages(new OfficeImageExportOptions { Format = format })");
         AddImageRoutes(routes, "xps", "XPS/OpenXPS", OfficeConversionInputKind.File, new[] { ".xps", ".oxps" }, "OfficeIMO.Xps", "XpsDocument.Load(stream).ToImages(new OfficeImageExportOptions { Format = format })");
-        AddImageRoutes(routes, "publisher", "Publisher", OfficeConversionInputKind.File, new[] { ".pub" }, "OfficeIMO.Publisher", "PublisherDocument.Load(stream).ToImages(new OfficeImageExportOptions { Format = format })");
-        AddImageRoutes(routes, "djvu", "DjVu", OfficeConversionInputKind.File, new[] { ".djvu", ".djv" }, "OfficeIMO.DjVu", "DjVuDocument.Load(stream).ToImages(new OfficeImageExportOptions { Format = format })");
+        AddImageRoutes(routes, "publisher", "Publisher", OfficeConversionInputKind.File, new[] { ".pub" }, "OfficeIMO.Publisher", "PublisherDocument.Load(stream).ToImages(new PublisherImageExportOptions { Format = format })");
+        AddImageRoutes(routes, "djvu", "DjVu", OfficeConversionInputKind.File, new[] { ".djvu", ".djv" }, "OfficeIMO.DjVu", "DjVuDocument.Load(stream).ToImages(new DjVuImageExportOptions { Format = format })");
         AddImageRoutes(routes, "project", "Project", OfficeConversionInputKind.ObjectModel, new[] { ".mpp", ".mpt", ".xml" }, "OfficeIMO.Workflows", "project.CreateView(schedule, viewOptions).ToImages(new ProjectImageExportOptions { Format = format })");
         AddImageRoutes(routes, "pdf", "PDF", OfficeConversionInputKind.File, new[] { ".pdf" }, "OfficeIMO.Pdf", "PdfDocument.Load(stream).ToImages(new PdfImageExportOptions { Format = format }, out report)", "IReadOnlyList<OfficeImageExportResult>");
         return routes.ToArray();

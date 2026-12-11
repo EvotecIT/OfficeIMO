@@ -2,15 +2,25 @@ using OfficeIMO.Drawing;
 
 namespace OfficeIMO.Workflows;
 
-/// <summary>Project report image settings. Pages use points; the default PNG density is 300 DPI.</summary>
+/// <summary>Project report image settings. Report pages are measured in points; <see cref="OfficeImageExportOptions.Scale"/> 1 is 96 DPI.</summary>
+/// <remarks>Use <see cref="OfficeImageExportQualityExtensions.UseQuality{T}"/> with <see cref="OfficeImageExportQuality.Print"/> for 300 DPI report images.
+/// When <see cref="OfficeImageExportOptions.TextShapingProvider"/> is null, report text uses OfficeIMO's managed shaper.</remarks>
 public sealed class ProjectImageExportOptions : OfficeImageExportOptions {
-    /// <summary>Creates detailed report defaults. Explicit quality, DPI and scale settings remain available.</summary>
+    /// <summary>Creates report image options with the shared defaults.</summary>
     public ProjectImageExportOptions() {
-        TargetDpi = 300;
-        RasterOverflowBehavior = OfficeRasterOverflowBehavior.Throw;
-        TextShapingProvider = OfficeManagedTextShapingProvider.Instance;
     }
+
     /// <summary>Project drawings use 72 points per inch.</summary>
-    public override double LogicalUnitsPerInch => 72;
-    internal ProjectImageExportOptions Snapshot() => CopyImageExportOptionsTo(new ProjectImageExportOptions());
+    protected override double LogicalUnitsPerInch => 72D;
+
+    /// <summary>Creates an independent copy of these settings. Values are validated when an export uses them.</summary>
+    public new ProjectImageExportOptions Clone() => (ProjectImageExportOptions)CloneCore();
+
+    /// <inheritdoc />
+    protected override OfficeOutputOptions CloneCore() => CopyImageExportOptionsTo(new ProjectImageExportOptions());
+
+    /// <inheritdoc />
+    protected override void ValidateCore() {
+        base.ValidateCore();
+    }
 }
