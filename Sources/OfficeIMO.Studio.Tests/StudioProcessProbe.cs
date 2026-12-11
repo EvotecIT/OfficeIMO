@@ -66,8 +66,11 @@ internal static partial class StudioProcessProbe {
                     } else AssertPrivate(services, source);
                     Console.WriteLine("READY");
                     Console.Out.Flush();
-                    // The parent kills this process. No Dispose, close handler, or shutdown flush can run.
-                    await Task.Delay(Timeout.InfiniteTimeSpan);
+                    // Keep the dispatcher at the verified checkpoint. Yielding here lets a queued
+                    // session save replace the record while the parent is killing this process.
+                    using var parked = new ManualResetEventSlim();
+                    parked.Wait(TimeSpan.FromMinutes(1));
+                    throw new TimeoutException("The parent did not terminate the recovery probe.");
                 } else if (mode == "private-verify") {
                     AssertPrivate(services, source);
                     Assert.Empty(session.Pending);
