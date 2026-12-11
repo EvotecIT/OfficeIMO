@@ -27,7 +27,7 @@ internal sealed partial class ProjectScheduler {
         if (IsWeeklyNativePreview) {
             _diagnostics.Add(ProjectDiagnostics.Create("PROJECT_NATIVE_LAG_PREVIEW_COSTS", OfficeDiagnosticSeverity.Warning,
                 "The lag preview calculates dates, float, and assignment work. Native rates and costs remain in the source.", "/Project"));
-        } else if (_document.NativeSource is ProjectNativeSource native) {
+        } else if (_document.NativeSource is { CanRebuildFromModel: false } native) {
             if (_options.CalculateAssignments)
                 Error("PROJECT_NATIVE_ASSIGNMENT_PROFILE", "Independent assignment calculation requires typed timephased and rate inputs; opaque native assignment profiles cannot be calculated.");
             if (_options.RequireQualifiedNativeInput)

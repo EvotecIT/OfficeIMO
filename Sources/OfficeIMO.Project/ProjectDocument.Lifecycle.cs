@@ -196,6 +196,8 @@ public sealed partial class ProjectDocument {
                 var snapshot = ProjectModelSnapshot.Capture(this, token);
                 native = new ProjectNativeSource(bytes, new ProjectNativeInfo(preparedHeader.TryGetValue(0x35400010, out var producer) ? producer.Unicode() : null, file)) {
                     Snapshot = snapshot, ModelRevision = revision,
+                    CanRebuildFromModel = preparedProfile == ProjectNativeProfile.Mpp14 && HasAuthoredModel &&
+                        !assessment.HasLoss && !plan.Report.HasLoss,
                     UnrepresentedValues = RetainedLosses(assessment, plan.Report)
                 };
             }

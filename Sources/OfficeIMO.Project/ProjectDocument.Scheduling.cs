@@ -38,7 +38,7 @@ public sealed partial class ProjectDocument {
         using (BeginUpdate()) {
             if (result.CalculatedAssignments) {
                 Settings.ExternallyEdited = false;
-                if (Source == null && MpxSource == null && NativeSource == null) ApplyAuthoredDefaults();
+                if (HasAuthoredModel) ApplyAuthoredDefaults();
             }
             if (!Settings.ScheduleFromStart.HasValue) Settings.ScheduleFromStart = true;
             foreach (var item in result.Tasks) {
@@ -71,6 +71,9 @@ public sealed partial class ProjectDocument {
                 AreWorkCostTotalsStale = false;
         }
     }
+    private bool HasAuthoredModel => Source == null && MpxSource == null &&
+        (NativeSource == null || NativeSource.CanRebuildFromModel);
+
     // Make the choices used by the calculation explicit on newly authored plans.
     // Imported nulls and explicitly selected values remain the caller's data.
     private void ApplyAuthoredDefaults() {

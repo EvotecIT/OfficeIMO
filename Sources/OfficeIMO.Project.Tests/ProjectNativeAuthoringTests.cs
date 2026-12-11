@@ -149,6 +149,26 @@ public sealed class ProjectNativeAuthoringTests {
         Assert.Equal(new DateTime(2026, 10, 14, 17, 0, 0), interval.Finish);
         Assert.Equal(TimeSpan.FromHours(20), System.Xml.XmlConvert.ToTimeSpan(interval.Value!));
 
+        // A stream save alone does not rebind the document. Exercise a real associated file save.
+        string file = System.IO.Path.Combine(System.IO.Path.GetTempPath(), Guid.NewGuid().ToString("N") + ".mpp");
+        try {
+            document.Save(file);
+            var deploy = phase.Children.Add("Deploy");
+            deploy.Duration = ProjectDuration.WorkingDays(1);
+            document.Dependencies.Add(build, deploy);
+            document.Recalculate(new ProjectScheduleOptions { CalculateAssignments = true });
+            document.Save();
+            using var final = ProjectDocument.Load(file);
+            Assert.Equal(new DateTime(2026, 10, 15, 17, 0, 0), final.Tasks.GetByUid(deploy.Uid).Finish);
+            Assert.Equal(2, final.Dependencies.Count);
+            Assert.Equal(1200m, Assert.Single(final.Assignments).Work?.Minutes);
+            // File metadata alone cannot prove that the loaded native file is fully modeled.
+            Assert.Contains(final.CalculateSchedule(new ProjectScheduleOptions { CalculateAssignments = true }).Report.Diagnostics,
+                d => d.Code == "PROJECT_NATIVE_ASSIGNMENT_PROFILE");
+        } finally {
+            File.Delete(file);
+        }
+
         // Preserve the total while moving work between shifts. A flat record cannot represent this.
         assignment.TimephasedData[0].Value = "PT1H";
         assignment.TimephasedData[2].Value = "PT3H";

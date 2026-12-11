@@ -104,7 +104,7 @@ public sealed partial class ProjectDocument {
             if (MpxSource != null) diagnostics.AddRange(MpxSource.Unmodeled.Select(d => ProjectDiagnostics.Create("PROJECT_MPX_CONVERSION_LOSS", OfficeDiagnosticSeverity.Warning, d.Message + " This source content is omitted during conversion.", d.Location, OfficeConversionLossKind.Omission)));
             if (includeWriterPlan && !diagnostics.Any(d => d.Severity == OfficeDiagnosticSeverity.Error))
                 diagnostics.AddRange(ProjectNativeWriter.Plan(this, WithFormat(options, format), false, token).Report.Diagnostics);
-        } else if (NativeSource != null) {
+        } else if (NativeSource is { CanRebuildFromModel: false }) {
             if (Settings.CurrencyCode == null) diagnostics.Add(ProjectDiagnostics.Create("PROJECT_CURRENCY_CODE", OfficeDiagnosticSeverity.Error,
                 "Set a currency code before converting this native project to MSPDI.", "/Project/CurrencyCode"));
             void Loss(string code, string message, string location = "/") => diagnostics.Add(ProjectDiagnostics.Create(code, OfficeDiagnosticSeverity.Warning, message, location, OfficeConversionLossKind.Omission));

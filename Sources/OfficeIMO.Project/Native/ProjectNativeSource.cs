@@ -51,6 +51,9 @@ internal sealed class ProjectNativeSource {
     internal bool SchedulingProfileInspected;
     internal OfficeDiagnostic? SchedulingProfileIssue;
     internal bool WeeklyAssignmentProfileQualified;
+    // Set only on a lossless MPP14/MPT14 save of an in-memory plan. Never infer
+    // this from file metadata: a producer marker cannot rule out opaque edits.
+    internal bool CanRebuildFromModel;
     internal bool CreatedByOfficeIMO;
     internal Guid? GeneratedIdentitySeed;
     internal IReadOnlyList<OfficeDiagnostic> UnrepresentedValues = Array.Empty<OfficeDiagnostic>();

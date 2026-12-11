@@ -166,6 +166,8 @@ Project application automation disables macros and records semantic readback and
 
 Assignment calculation on a new plan fills absent task flags, display IDs, resource null flags and zero lags. Source documents retain absent values. The native writer can represent an unstarted work assignment at up to 100% allocation with a single flat record when each interval exactly matches the effective calendar and allocation. It checks every break and rejects nonuniform work under the strict policy. This creation profile covers spans below 366 days. Reading returns one compact interval, preserving working time and total work rather than the number of shift boundaries. Actual work curves and overtime are outside this profile.
 
+After a lossless MPP14 or MPT14 save of a newly authored plan, the same in-memory document can add tasks, recalculate assignments and rebuild the file from the model. Loading a file from disk or a stream always uses the source-preservation checks, including files with an OfficeIMO producer marker.
+
 The executable quick start produces a five-day assignment at 50% allocation. Microsoft Project build 16.0.20625.20206 opened the MPP14 file with alerts enabled, saved it and reopened it. The assignment retained 1,200 minutes of work from 8 October 2026 at 08:00 to 14 October at 17:00. The 72-byte flat record agreed with the application save. The MSPDI flag `ProjectExternallyEdited` exports as false for a new native plan. An explicit true flag still requires loss assessment.
 
 ### MPP14 milestone lag updates
