@@ -30,7 +30,11 @@ public static partial class WordPdfConverterExtensions {
         // A line-relative position is measured from the top of the line holding the anchor. The paragraph top is
         // the nearest edge the flow exposes, and it is the same edge only when the anchor is known to sit on the
         // first line. Content before the anchor can wrap or break onto a later line, which the flow cannot locate.
-        if (layout.VerticalRelativeFrom == "line" && HasNativeLineContentBefore(document, drawing)) return false;
+        // A wrapping picture moves text by its position, so it needs the exact line. A picture without wrapping
+        // moves nothing: measured from the paragraph top it is off by the lines before the anchor, while flowing
+        // it would push the following text down by its whole height.
+        if (layout.VerticalRelativeFrom == "line" && layout.Wrap != WordDrawingWrapKind.None &&
+            HasNativeLineContentBefore(document, drawing)) return false;
         bool paragraphY = layout.VerticalRelativeFrom is "paragraph" or "line";
         if ((marginX || marginY) && section == null) return false;
         // A flowing multi-column position needs the actual column chosen by pagination.
@@ -103,6 +107,9 @@ public static partial class WordPdfConverterExtensions {
 
         if (!TryResolveNativeAnchoredImagePlacement(image.Document, drawing, layout, section, pdf.PageSize, margins, width, height,
                 out NativeAnchoredImagePlacement placement)) return false;
+        if (options != null && layout.VerticalRelativeFrom == "line" && HasNativeLineContentBefore(image.Document, drawing))
+            AddNativeExportWarning(options, "native-anchored-image-line-approximated", source,
+                "The picture is positioned from its line, which may not be the paragraph's first line; it is placed from the paragraph top.");
 
         var imageCanvas = new PdfCore.PdfPageCanvas();
         PdfCore.PdfImageStyle imageStyle = CreateNativeImageStyle(image, options, source);
