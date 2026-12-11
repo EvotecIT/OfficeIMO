@@ -6,12 +6,27 @@ public sealed class ProjectDesktopOracleTests {
         string path = Path.Combine(AppContext.BaseDirectory, "Fixtures", "DesktopOracle", "Workshop.mpp");
         using var native = ProjectDocument.Load(path);
         AssertWorkshop(native);
+        var inspection = native.Inspect();
+        Assert.Equal(ProjectFileFormat.Mpp14, inspection.DefaultSaveFormat);
+        Assert.Equal(2, inspection.TaskCount);
+        Assert.Equal(1, inspection.ResourceCount);
+        Assert.Equal(1, inspection.AssignmentCount);
+        Assert.Equal(1, inspection.DependencyCount);
+        Assert.False(native.IsModified);
         Assert.Contains(native.AssessSave(new ProjectSaveOptions { Format = ProjectFileFormat.Xml }).Diagnostics,
             diagnostic => diagnostic.Code == "PROJECT_NATIVE_RTF_NOTES_FORMATTING"
                 && diagnostic.Location == "/Task[UID=2]/Notes" && diagnostic.LossKind != OfficeConversionLossKind.None);
 
         using var converted = ProjectDocument.Parse(native.ToXml(new ProjectSaveOptions { AllowLoss = true }));
         AssertWorkshop(converted);
+        Assert.Equal(ProjectFileFormat.Xml, converted.Inspect().DefaultSaveFormat);
+
+        var phase = native.Tasks.AddSummary("Packing");
+        phase.Children.Add("Seal boxes");
+        Assert.Equal(2, inspection.TaskCount);
+        var updated = native.Inspect();
+        Assert.Equal(4, updated.TaskCount);
+        Assert.Equal(1, updated.SummaryCount);
     }
 
     private static void AssertWorkshop(ProjectDocument project) {

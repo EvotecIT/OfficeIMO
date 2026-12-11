@@ -34,6 +34,19 @@ Every settable property of tasks, resources, assignments, calendars, settings an
 
 ## Inspect and edit
 
+For external files, start with read-only access and tighter input limits. Each call to `UntrustedDefaults` returns independent options.
+
+```csharp
+using var plan = ProjectDocument.Load("delivery.mpp", ProjectLoadOptions.UntrustedDefaults);
+var inventory = plan.Inspect();
+Console.WriteLine($"{inventory.TaskCount} tasks, {inventory.ResourceCount} resources");
+Console.WriteLine(inventory.NativeInfo?.ProducerVersion);
+```
+
+`Inspect()` summarizes the loaded model without calculating dates. Counts exclude the reserved project summary, empty rows and unassigned placeholders. Use `AssessSave` to check a particular output format.
+
+Load with read/write access for edits.
+
 
 ```csharp
 using var project = ProjectDocument.Load("delivery.xml");
