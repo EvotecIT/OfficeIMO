@@ -226,9 +226,10 @@ version. The module ZIP joins the package assets in the same
 `OfficeIMO-v<version>` GitHub release. The existing release workflows build the
 agent plugin and refresh the website from that source revision.
 
-Before building, Publish folds the unreleased changes in `Build/Changes/unreleased`
-into `Build/Changes/<version>.json`. After publishing, it replaces the GitHub
-release notes with that changelog, written to
+Before building, Publish validates the change files in `Build/Changes`. After
+the publisher reports the published GitHub release, it folds the unreleased
+changes into `Build/Changes/<version>.json` for the version the publisher
+resolved, and replaces that release's notes with the changelog, written to
 `Artefacts/ReleaseNotes/OfficeIMO-v<version>.md`. Commit the changed
 `Build/Changes` files with the release. [`Build/Changes/README.md`](../Build/Changes/README.md)
 describes the files.

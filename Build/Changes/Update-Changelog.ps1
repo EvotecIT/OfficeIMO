@@ -32,6 +32,10 @@ param(
     [Parameter(ParameterSetName = 'Release')]
     [datetime] $Date = [datetime]::UtcNow,
 
+    # GitHub release tag for a new release file; OfficeIMO-v<version> by default.
+    [Parameter(ParameterSetName = 'Release')]
+    [string] $Tag,
+
     [Parameter(ParameterSetName = 'Release')]
     [Parameter(ParameterSetName = 'Notes', Mandatory)]
     [string] $NotesPath,
@@ -111,7 +115,7 @@ if ($Release) {
         $changes.Add([ordered]@{ kind = $change.kind; packages = @($change.packages); description = $change.description; pr = $change.pr })
     }
     $document = [ordered]@{ '$schema' = './changes.schema.json'; version = $Version; date = if ($existing) { $existing.date } else { $Date.ToString('yyyy-MM-dd') } }
-    $document.tag = if ($existing -and (Get-Optional $existing 'tag')) { $existing.tag } else { "OfficeIMO-v$Version" }
+    $document.tag = if ($existing -and (Get-Optional $existing 'tag')) { $existing.tag } elseif ($Tag) { $Tag } else { "OfficeIMO-v$Version" }
     if ($existing -and (Get-Optional $existing 'summary')) { $document.summary = $existing.summary }
     $document.changes = $changes.ToArray()
     [System.IO.File]::WriteAllText($releasePath, ($document | ConvertTo-Json -Depth 10) + "`n", [System.Text.UTF8Encoding]::new($false))

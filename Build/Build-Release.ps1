@@ -5,12 +5,13 @@ Builds or publishes OfficeIMO and PSWriteOffice as one coordinated release.
 The native PowerForge pipeline builds packages before the module, synchronizes
 their version, and publishes NuGet before PowerShell Gallery and GitHub.
 ResumeIncompleteRelease reuses the shared publisher's release checkpoint.
-Publish first checks that every package declares and packs the notices for its
-third-party material (Build/validate_third_party_notices.py), and stops before
-anything is built or published when it does not. It then folds the unreleased
-changes in Build/Changes into the release's changelog file (not with -JsonOnly), and after publishing
-replaces the GitHub release notes with that changelog. Commit the changed
-Build/Changes files with the release.
+Before anything is built, Publish checks that every package declares and packs
+the notices for its third-party material (Build/validate_third_party_notices.py)
+and that the change files in Build/Changes are valid, and stops when they are not.
+After the publisher reports the published release, it folds the unreleased
+changes into the changelog file for the version the publisher resolved and
+replaces that GitHub release's notes with it. Commit the changed Build/Changes
+files with the release. -JsonOnly only writes the configuration.
 .EXAMPLE
 ./Build/Build-Release.ps1
 .EXAMPLE
@@ -42,27 +43,41 @@ if ($RunMode -eq 'Publish') {
 }
 
 if ($publishing) {
-    # OfficeIMO.Word is the version anchor; every package and the module share its version.
-    $releaseVersion = ([xml](Get-Content -LiteralPath "$PSScriptRoot/../Sources/OfficeIMO.Word/OfficeIMO.Word.csproj" -Raw)).Project.PropertyGroup.VersionPrefix |
-        Where-Object { $_ } | Select-Object -First 1
-    if (-not $releaseVersion) { throw 'OfficeIMO.Word.csproj has no VersionPrefix.' }
-    $releaseNotesPath = Join-Path $PSScriptRoot "../Artefacts/ReleaseNotes/OfficeIMO-v$releaseVersion.md"
+    # Fail before anything is built when a change file is invalid.
     try {
-        & "$PSScriptRoot/Changes/Update-Changelog.ps1" -Release -Version $releaseVersion -NotesPath $releaseNotesPath -ErrorAction Stop | Out-Null
+        & "$PSScriptRoot/Changes/Update-Changelog.ps1" -ErrorAction Stop | Out-Null
     } catch {
-        throw "The changelog could not be prepared; nothing was published. $($_.Exception.Message)"
+        throw "The changelog is invalid; nothing was published. $($_.Exception.Message)"
     }
 }
 
-& "$PSScriptRoot/Build-Module.ps1" @PSBoundParameters
-if (-not $?) { throw 'The release build failed; the GitHub release notes were not changed.' }
+if (-not $publishing) {
+    & "$PSScriptRoot/Build-Module.ps1" @PSBoundParameters
+    return
+}
 
-if ($publishing) {
-    $tag = "OfficeIMO-v$releaseVersion"
-    if (Get-Command gh -CommandType Application -ErrorAction SilentlyContinue) {
-        & gh release edit $tag --repo EvotecIT/OfficeIMO --notes-file $releaseNotesPath
-        if ($LASTEXITCODE -ne 0) { Write-Warning "Could not update the notes of the $tag release. Paste $releaseNotesPath into it." }
-    } else {
-        Write-Warning "GitHub CLI not found. Paste $releaseNotesPath into the $tag release."
-    }
+# The publisher resolves the release version (4.0.X against the published history), so the
+# changelog is filed under the version it reports, and only after it reports a published release.
+$moduleParameters = @{} + $PSBoundParameters
+$moduleParameters.PassThru = $true
+$result = & "$PSScriptRoot/Build-Module.ps1" @moduleParameters | Where-Object { $_ -and $_.PSObject.Properties['PublishResults'] } | Select-Object -Last 1
+if (-not $result) { throw 'The publisher returned no result; the changelog and GitHub release notes were not changed.' }
+if ($PassThru) { $result }
+
+$coordination = $result.ReleaseCoordinationResult
+$releaseVersion = if ($coordination -and $coordination.ReleaseVersion) { $coordination.ReleaseVersion } else { $result.Plan.ResolvedVersion }
+$gitHub = @($result.PublishResults | Where-Object { "$($_.Destination)" -eq 'GitHub' }) | Select-Object -Last 1
+$published = if ($coordination -and $coordination.GitHub) { $coordination.GitHub.Succeeded } elseif ($gitHub) { $gitHub.Succeeded } else { $false }
+if (-not $releaseVersion -or -not $published) {
+    throw 'The publisher did not report a published GitHub release; the changelog and release notes were not changed.'
+}
+$tag = if ($gitHub -and $gitHub.TagName) { $gitHub.TagName } else { "OfficeIMO-v$releaseVersion" }
+
+$releaseNotesPath = Join-Path $PSScriptRoot "../Artefacts/ReleaseNotes/$tag.md"
+& "$PSScriptRoot/Changes/Update-Changelog.ps1" -Release -Version $releaseVersion -Tag $tag -NotesPath $releaseNotesPath -ErrorAction Stop | Out-Null
+if (Get-Command gh -CommandType Application -ErrorAction SilentlyContinue) {
+    & gh release edit $tag --repo EvotecIT/OfficeIMO --notes-file $releaseNotesPath
+    if ($LASTEXITCODE -ne 0) { Write-Warning "Could not update the notes of the $tag release. Paste $releaseNotesPath into it." }
+} else {
+    Write-Warning "GitHub CLI not found. Paste $releaseNotesPath into the $tag release."
 }
