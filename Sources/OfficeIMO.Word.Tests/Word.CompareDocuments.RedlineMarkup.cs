@@ -2059,15 +2059,13 @@ namespace OfficeIMO.Tests {
                 Assert.DoesNotContain(styles, style => style.StyleId?.Value == "Ttulo1");
                 Assert.Equal(targetHeadingId, styles.Single(style => style.StyleId?.Value == "ScopeHeading").BasedOn?.Val?.Value);
             }
-            // The removed heading keeps the list level its style gave it: the carried list's level names its new style.
+            // The removed heading keeps the list level its style gave it, on itself. The carried list no longer links that
+            // level to a style, so the edited document's own headings don't join it.
             using (var package = WordprocessingDocument.Open(outputPath, false)) {
                 Paragraph introduction = package.MainDocumentPart!.Document!.Body!.Elements<Paragraph>().Single(paragraph => paragraph.InnerText == "Introduction");
-                int numId = introduction.ParagraphProperties!.NumberingProperties!.NumberingId!.Val!.Value;
-                Numbering numbering = package.MainDocumentPart.NumberingDefinitionsPart!.Numbering!;
-                int abstractId = numbering.Elements<NumberingInstance>().Single(instance => instance.NumberID!.Value == numId).AbstractNumId!.Val!.Value;
-                Level level = numbering.Elements<AbstractNum>().Single(definition => definition.AbstractNumberId!.Value == abstractId).Elements<Level>()
-                    .Single(candidate => candidate.ParagraphStyleIdInLevel?.Val?.Value == targetHeadingId);
-                Assert.Equal(2, level.LevelIndex!.Value);
+                Assert.Equal(2, introduction.ParagraphProperties!.NumberingProperties!.NumberingLevelReference!.Val!.Value);
+                Assert.DoesNotContain(package.MainDocumentPart.NumberingDefinitionsPart!.Numbering!.Descendants<ParagraphStyleIdInLevel>(),
+                    link => link.Val?.Value == targetHeadingId);
             }
         }
 
@@ -2166,10 +2164,13 @@ namespace OfficeIMO.Tests {
             int numId = numbering.NumberingId!.Val!.Value;
             Assert.Contains(redline.MainDocumentPart.NumberingDefinitionsPart!.Numbering!.Elements<NumberingInstance>(), instance => instance.NumberID!.Value == numId);
             Assert.Null(redlineStyles.Single(style => style.StyleId?.Value == targetHeadingId).StyleParagraphProperties?.NumberingProperties);
-            // Every level the carried lists link to a style names one the redline defines.
+            // Every level the carried lists link to a style names one the redline defines, and none links the edited
+            // document's heading, whose own paragraphs would otherwise join the list.
             var definedStyles = new HashSet<string>(redlineStyles.Select(style => style.StyleId!.Value!));
-            Assert.All(redline.MainDocumentPart.NumberingDefinitionsPart.Numbering.Descendants<ParagraphStyleIdInLevel>(),
-                link => Assert.Contains(link.Val!.Value!, definedStyles));
+            Assert.All(redline.MainDocumentPart.NumberingDefinitionsPart.Numbering.Descendants<ParagraphStyleIdInLevel>(), link => {
+                Assert.Contains(link.Val!.Value!, definedStyles);
+                Assert.NotEqual(targetHeadingId, link.Val!.Value);
+            });
         }
 
         [Fact]

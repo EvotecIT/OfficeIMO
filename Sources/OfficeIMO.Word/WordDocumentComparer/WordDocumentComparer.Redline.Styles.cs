@@ -223,7 +223,10 @@ namespace OfficeIMO.Word {
                              .Where(element => element.NamespaceId == W && element.LocalName is "pStyle" or "rStyle" or "tblStyle").ToList()) {
                     if (reference.Attribute(W, "val") is not { Length: > 0 } id || defined.Contains(id)) continue;
                     if (SameNamedTargetStyle(id) is { } targetId) {
-                        if (reference.LocalName == "pStyle") RedirectParagraphStyle(reference, targetId);
+                        // A carried list's level linked to a redirected style drops the link: the removed paragraphs have
+                        // their level pinned, and linking the edited document's style would number its own paragraphs.
+                        if (reference.Parent.Is(W, "lvl")) reference.Remove();
+                        else if (reference.LocalName == "pStyle") RedirectParagraphStyle(reference, targetId);
                         else reference.SetAttribute(W, "val", targetId);
                     } else {
                         pending.Enqueue(id);
@@ -233,8 +236,8 @@ namespace OfficeIMO.Word {
             IEnumerable<OfficeXmlNode> roots = new[] { targetMain.Root }
                 .Concat(StyledStoryRelationshipTypes.SelectMany(type => targetMain.Parts(type)).Select(part => part.Root));
             foreach (OfficeXmlNode root in roots) CarryReferences(root);
-            // A list copied from the source names the styles its levels belong to: they follow the paragraphs' styles, so a
-            // level found through its style still is. The redline's own lists are left alone.
+            // A list copied from the source names the styles its levels belong to: a carried style keeps its link, one
+            // redirected to the edited document's style loses it. The redline's own lists are left alone.
             int carriedLists = 0;
             void CarryListReferences() {
                 IReadOnlyList<OfficeXmlNode> lists = CarriedNumberingDefinitions(target);
