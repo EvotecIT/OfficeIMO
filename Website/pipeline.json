@@ -3512,12 +3512,28 @@
       "workingDirectory": "."
     },
     {
+      "task": "exec",
+      "id": "refresh-upgrade-notes",
+      "dependsOn": [
+        "merge-xref"
+      ],
+      "command": "pwsh",
+      "argsList": [
+        "-NoLogo",
+        "-NoProfile",
+        "-File",
+        "./scripts/Build-UpgradeNotes.ps1"
+      ],
+      "workingDirectory": "."
+    },
+    {
       "task": "build",
       "id": "build-site-xref-refresh",
       "dependsOn": [
         "merge-xref",
         "sync-reference-navigation",
-        "deploy-theme-css"
+        "deploy-theme-css",
+        "refresh-upgrade-notes"
       ],
       "config": "./site.json",
       "out": "./_site",
