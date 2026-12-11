@@ -38,7 +38,9 @@ public partial class Word {
             picture.VerticalPositionOffset = OfficeLength.Points(500D);
         }
         document.AddParagraph("AFTER");
-        if (scenario == "wrappingPeer") document.AddParagraph("PEER").AddText(string.Empty).AddTextBox("PEERBOX", WordImageTextWrapping.Square);
+        // A fixed-size peer that wraps text; one that grows with its text keeps the bounded flow.
+        if (scenario == "wrappingPeer")
+            document.AddParagraph("PEER").AddText(string.Empty).AddTextBox("PEERBOX", WordImageTextWrapping.Square).AutoFit = WordTextBoxAutoFitType.NoAutoFit;
         if (scenario == "disallowedOverlapPeer") {
             document.AddParagraph("PEER").AddText(string.Empty).AddTextBox("PEERBOX", WordImageTextWrapping.InFrontOfText);
             box.AnchorNode().SetAttribute("allowOverlap", "0");

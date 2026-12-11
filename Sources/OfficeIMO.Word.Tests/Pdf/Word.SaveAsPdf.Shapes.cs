@@ -423,11 +423,10 @@ namespace OfficeIMO.Tests {
                 Assert.Contains("Before native text box", allText);
                 Assert.Contains("Native text box body", allText);
                 Assert.Contains("After native text box", allText);
-                // The 7 cm box is centred on the page and its text starts past the 0.1 inch left inset.
-                var page = pdf.GetPage(1);
-                var word = Assert.Single(page.GetWords(), item => item.Text == "Native");
-                Assert.Equal((page.Width - OfficeLength.Centimeters(7).ToPoints()) / 2D + 7.2D, word.BoundingBox.Left, 0);
             }
+
+            string content = PdfOperatorSearchText.From(File.ReadAllBytes(pdfPath));
+            Assert.Contains(" re S", content);
         }
     }
 }

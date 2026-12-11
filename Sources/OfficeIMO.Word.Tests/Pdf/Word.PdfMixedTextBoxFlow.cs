@@ -41,8 +41,8 @@ public partial class Word {
         string before = paragraph.Xml().OuterXml;
         Assert.Empty(document.ValidateDocument());
         var result = document.ConvertToPdfWithEvidence(new WordPdfExportOptions { IncludePageNumbers = false });
-        // Boxes without nesting keep their own frames; nested boxes keep the bounded source-order flow.
-        bool placed = !nested;
+        // Header and footer boxes without nesting keep their own frames; the rest keep the bounded source-order flow.
+        bool placed = story != null && !nested;
         Assert.Equal(!placed, result.Report.Warnings.Any(warning => warning.Code == "native-mixed-text-box-layout-approximated"));
         using var pdf = PdfDocument.Open(result.Value.ToBytes(options:new global::OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
         string visible = string.Concat(pdf.GetPage(1).Letters.Select(letter => letter.Value));

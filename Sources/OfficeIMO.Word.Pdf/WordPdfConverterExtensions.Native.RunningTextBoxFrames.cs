@@ -249,6 +249,11 @@ public static partial class WordPdfConverterExtensions {
                         if (!TryGetNativePlacedTextBoxFrame(box, section, options, pageSize, out NativePlacedTextBoxFrame? frame) ||
                             !CanPaintNativePlacedTextBox(box, frame!))
                             return false;
+                        // Text keeps out of a wrapping box by its stored height, so a body box that grows to fit its
+                        // text and wraps text around it keeps the bounded flow.
+                        if (frame!.Exclusion != null && defaults?.RunningContentContext == null && IsNativePlainBodyParagraph(paragraph) &&
+                            box.TextBodyPropertiesNode() is { Exists: true } textBody && textBody.Child(WordXml.A, "spAutoFit").Exists)
+                            return false;
                         boxes.Add((box, frame!));
                     }
                     continue;
