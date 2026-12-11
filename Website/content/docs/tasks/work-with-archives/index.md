@@ -126,7 +126,7 @@ Source: [Build/DocumentationExamples/Tasks/Program.cs](https://github.com/Evotec
 | [`Rename-OfficeArchiveEntry`](/api/powershell/rename-officearchiveentry/) | Renames one member of a ZIP, TAR or 7z archive. |
 | [`Set-OfficeArchiveEntry`](/api/powershell/set-officearchiveentry/) | Adds or replaces one member of a ZIP, TAR or 7z archive. |
 | [`ConvertTo-OfficeCompressedData`](/api/powershell/convertto-officecompresseddata/) | Compresses a string, byte array or file into one gzip, Zstandard, xz, bzip2, LZ4, lzip or Brotli stream. |
-| [`Repair-OfficeArchive`](/api/powershell/repair-officearchive/) | Recovers the intact members of a damaged archive into a new archive. |
+| [`Repair-OfficeArchive`](/api/powershell/repair-officearchive/) | Recovers the members of a damaged archive that pass their format's checks into a new archive. |
 
 ## Related
 
