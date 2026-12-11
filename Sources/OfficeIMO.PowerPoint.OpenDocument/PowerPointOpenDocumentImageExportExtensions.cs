@@ -41,11 +41,12 @@ public static partial class PowerPointOpenDocumentImageExportExtensions {
             OdfConversionResult<PowerPointDocument> conversion =
                 source.ConvertToPowerPointWithEvidence(conversionOptions);
             using (conversion.Value) {
-                conversion.Value.ToImages(
+                PowerPointPageImageExport.RenderPages(
+                    conversion.Value,
                     format,
+                    effective,
                     result => consumer(effective.EnsureAccepted(
                         OdfImageExportDiagnostics.Attach(result, conversion.Report))),
-                    effective,
                     token);
             }
             return 0;

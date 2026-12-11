@@ -1,4 +1,3 @@
-using System.Text;
 using OfficeIMO.Drawing;
 
 namespace OfficeIMO.PowerPoint {
@@ -7,26 +6,9 @@ namespace OfficeIMO.PowerPoint {
         /// Creates a format-neutral visual snapshot for this slide.
         /// </summary>
         public PowerPointSlideVisualInfo CreateVisualSnapshot(PowerPointImageExportOptions? options = null) {
-            PowerPointImageExportOptions resolved = NormalizeImageExportOptions(options);
+            PowerPointImageExportOptions resolved = (options ?? new PowerPointImageExportOptions())
+                .CreateEffectiveImageExportOptions<PowerPointImageExportOptions>();
             return PowerPointPageImageExport.CreateSnapshot(this, resolved);
         }
-
-        /// <summary>
-        /// Exports this slide as a supported raster format or SVG.
-        /// </summary>
-        public OfficeImageExportResult ToImage(
-            OfficeImageExportFormat format,
-            PowerPointImageExportOptions? options = null,
-            CancellationToken cancellationToken = default) {
-            PowerPointImageExportOptions resolved = NormalizeImageExportOptions(options);
-            return PowerPointPageImageExport.Render(this, format, resolved, cancellationToken);
-        }
-
-        private static PowerPointImageExportOptions NormalizeImageExportOptions(PowerPointImageExportOptions? options) {
-            PowerPointImageExportOptions resolved = options?.Clone() ?? new PowerPointImageExportOptions();
-            resolved.Validate();
-            return resolved;
-        }
-
     }
 }

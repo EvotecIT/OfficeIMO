@@ -57,15 +57,15 @@ namespace OfficeIMO.Tests {
             PowerPointSlide slide = presentation.Slides[0];
 
             PowerPointSlideVisualInfo snapshot = slide.CreateVisualSnapshot();
-            OfficeImageExportResult png = slide.ToImage(OfficeImageExportFormat.Png);
-            OfficeImageExportResult svg = slide.ToImage(OfficeImageExportFormat.Svg);
+            OfficeImageExportResult png = slide.ToImage();
+            OfficeImageExportResult svg = slide.ToImage(new PowerPointImageExportOptions { Format = OfficeImageExportFormat.Svg });
 
             AssertFixtureDiagnostics(snapshot.Diagnostics);
             AssertFixtureDiagnostics(png.Diagnostics);
             AssertFixtureDiagnostics(svg.Diagnostics);
             Assert.True(OfficePngReader.TryDecode(png.Bytes, out OfficeRasterImage? image), baseline.Name + " PNG output is not decodable by OfficeIMO.Drawing.");
-            Assert.Equal((int)Math.Round(snapshot.Width), image!.Width);
-            Assert.Equal((int)Math.Round(snapshot.Height), image.Height);
+            Assert.Equal((int)Math.Ceiling(snapshot.Width * (96D / 72D)), image!.Width);
+            Assert.Equal((int)Math.Ceiling(snapshot.Height * (96D / 72D)), image.Height);
             Assert.True(CountNonBackgroundPixels(image, OfficeColor.White) >= baseline.ExpectedMinimumNonBackgroundPixels, baseline.Name + " rendered as blank or near-blank PNG.");
 
             string svgText = Encoding.UTF8.GetString(svg.Bytes);

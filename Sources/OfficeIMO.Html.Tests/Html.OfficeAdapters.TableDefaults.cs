@@ -105,9 +105,9 @@ public partial class HtmlOfficeAdapters {
 
         var html = new HtmlParser().ParseDocument(readOnly.ToHtml());
         Assert.Contains("background-color:#00000000", html.QuerySelector("td")!.GetAttribute("style"));
-        var png = readOnly.Slides[0].ToImage(OfficeImageExportFormat.Png);
+        var png = readOnly.Slides[0].ToImage();
         Assert.True(OfficePngReader.TryDecode(png.Bytes, out var pixels));
-        Assert.Equal(OfficeColor.Yellow, pixels!.GetPixel(32, 32));
+        Assert.Equal(OfficeColor.Yellow, pixels!.GetPixel(43, 43));
         Assert.True(readOnly.PresentationPartRef.RelatedPart(PowerPointDocument.TableStylesRelationshipType).IsNone);
         Assert.Equal(sourceTable, readOnly.Slides[0].Tables.Single().TableNode.OuterXml());
     }

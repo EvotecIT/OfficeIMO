@@ -46,9 +46,9 @@ public sealed class PowerPointNativeTextLayoutTests {
         second.Runs[0].Underline = true;
         second.Alignment = PowerPointTextAlignment.Right;
 
-        var images = new PowerPointImageExportOptions();
+        var images = new PowerPointImageExportOptions { Format = OfficeImageExportFormat.Svg };
         images.UseRenderingProfile(profile);
-        byte[] svg = slide.ToImage(OfficeImageExportFormat.Svg, images).Bytes;
+        byte[] svg = slide.ToImage(images).Bytes;
         PowerPointSlideVisualInfo snapshot = slide.CreateVisualSnapshot(images);
         Assert.Contains(snapshot.TextSpans, span => span.Text == "ALPHA" && span.BaseFont == "NativeFixture"
             && span.FontSize == 13D && !span.IsItalic);

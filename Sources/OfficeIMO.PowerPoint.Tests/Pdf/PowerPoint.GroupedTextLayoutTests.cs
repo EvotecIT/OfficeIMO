@@ -82,9 +82,9 @@ public sealed class PowerPointGroupedTextLayoutTests {
         extents.SetInt64Attribute("cx", (long)Math.Round(childExtents.Int64Attribute("cx")!.Value * scaleX));
         extents.SetInt64Attribute("cy", (long)Math.Round(childExtents.Int64Attribute("cy")!.Value * scaleY));
         slide.PartRef.MarkEdited();
-        var imageOptions = new PowerPointImageExportOptions();
+        var imageOptions = new PowerPointImageExportOptions { Format = OfficeImageExportFormat.Svg };
         imageOptions.UseRenderingProfile(profile);
-        byte[] svg = slide.ToImage(OfficeImageExportFormat.Svg, imageOptions).Bytes;
+        byte[] svg = slide.ToImage(imageOptions).Bytes;
         var snapshot = slide.CreateVisualSnapshot(imageOptions);
         var text = Assert.Single(snapshot.TextSpans, span => span.Text == "INK");
         var result = presentation.ConvertToPdfWithEvidence(new PowerPointPdfExportOptions().RenderingProfile(profile));

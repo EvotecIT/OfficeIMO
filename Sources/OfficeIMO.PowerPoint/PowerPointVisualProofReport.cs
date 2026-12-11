@@ -249,7 +249,7 @@ namespace OfficeIMO.PowerPoint {
             for (int index = 0; index < presentationSlides.Count; index++) {
                 PowerPointSlide slide = presentationSlides[index];
                 PowerPointSlideVisualInfo snapshot = slide.CreateVisualSnapshot(
-                    new PowerPointImageExportOptions { IncludeHiddenShapes = true });
+                    new PowerPointImageExportOptions { Content = PowerPointSlideImageContent.Visible | PowerPointSlideImageContent.HiddenShapes });
                 byte[] png = OfficeDrawingRasterRenderer.ToPng(snapshot.Drawing);
                 byte[] svg = OfficeDrawingSvgExporter.ToSvgBytes(snapshot.Drawing);
                 int shapeCount = slide.GetInheritedShapesForExport().Count + slide.Shapes.Count;

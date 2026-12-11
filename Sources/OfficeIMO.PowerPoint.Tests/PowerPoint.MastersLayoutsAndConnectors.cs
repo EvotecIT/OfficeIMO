@@ -148,7 +148,7 @@ namespace OfficeIMO.Tests {
             body.Bounds = new PowerPointLayoutBox(OfficeLength.Points(40), OfficeLength.Points(80), OfficeLength.Points(300), OfficeLength.Points(120));
             Assert.Equal(OfficeLength.Points(300).ToEmus(), slide.GetLayoutPlaceholderBounds(PowerPointPlaceholderType.Body, body.PlaceholderIndex)!.Value.Width.ToEmus());
 
-            OfficeImageExportResult png = slide.ToImage(OfficeImageExportFormat.Png, new PowerPointImageExportOptions());
+            OfficeImageExportResult png = slide.ToImage(new PowerPointImageExportOptions());
             Assert.True(OfficePngReader.TryDecode(png.Bytes, out OfficeRasterImage? image));
             double scale = image!.Width / 400D;
             Assert.Equal(Band, image.GetPixel((int)(200 * scale), (int)(10 * scale)));
@@ -224,7 +224,7 @@ namespace OfficeIMO.Tests {
                 Assert.Equal(PowerPointConnectorKind.Curved, auto.Kind);
                 Assert.Same(right, auto.EndShape);
 
-                OfficeImageExportResult png = slide.ToImage(OfficeImageExportFormat.Png, new PowerPointImageExportOptions());
+                OfficeImageExportResult png = slide.ToImage(new PowerPointImageExportOptions());
                 Assert.DoesNotContain(png.Diagnostics, diagnostic => diagnostic.Message.Contains("connector", StringComparison.OrdinalIgnoreCase));
                 Assert.Empty(presentation.ValidateWithSchema());
                 presentation.Save();

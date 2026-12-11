@@ -136,10 +136,10 @@ internal static class WorkflowShowcase {
                     var errors = presentation.ValidateDocument();
                     if (errors.Count > 0) throw new InvalidOperationException(errors[0].Description);
                     presentation.SaveAsPdf(preview);
-                    presentation.Slides[0].ToImage(OfficeImageExportFormat.Png)
+                    presentation.Slides[0].ToImage()
                         .Save(Path.Combine(folder, "preview.png"), OfficeFileConflictPolicy.Replace);
                     for (int index = 1; index < presentation.Slides.Count; index++) {
-                        presentation.Slides[index].ToImage(OfficeImageExportFormat.Png)
+                        presentation.Slides[index].ToImage()
                             .Save(Path.Combine(folder, $"slide-{index + 1}.png"), OfficeFileConflictPolicy.Replace);
                     }
                 }

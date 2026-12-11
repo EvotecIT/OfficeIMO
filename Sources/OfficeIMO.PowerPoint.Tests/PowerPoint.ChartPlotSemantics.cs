@@ -128,7 +128,7 @@ public sealed class PowerPointChartPlotSemanticsTests {
         using PowerPointDocument presentation = LoadChart(Chart(group,
             axes: Axes(valueScaling: "<c:logBase val=\"10\"/><c:orientation val=\"minMax\"/>")));
 
-        OfficeImageExportResult image = presentation.Slides[0].ToImage(OfficeImageExportFormat.Png);
+        OfficeImageExportResult image = presentation.Slides[0].ToImage();
         PdfDocumentConversionResult pdf = presentation.ConvertToPdfWithEvidence();
 
         if (reason == null) {

@@ -85,8 +85,7 @@ namespace OfficeIMO.Tests {
                         + "'. Expected " + ComputeSha256(sourceFingerprints[focus])
                         + " but found " + ComputeSha256(reopenedFingerprint) + ".");
                 }
-                OfficeImageExportResult firstSlide = reopened.Slides[0].ToImage(
-                    OfficeImageExportFormat.Png);
+                OfficeImageExportResult firstSlide = reopened.Slides[0].ToImage();
                 Assert.DoesNotContain(firstSlide.Diagnostics,
                     diagnostic => diagnostic.Severity == OfficeImageExportDiagnosticSeverity.Error);
                 Assert.True(OfficePngReader.TryDecode(firstSlide.Bytes,

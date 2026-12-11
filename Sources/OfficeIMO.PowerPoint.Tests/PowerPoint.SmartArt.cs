@@ -158,8 +158,7 @@ namespace OfficeIMO.Tests {
                 Assert.Equal("First paragraph\nAfter break\nSecond paragraph",
                     Assert.Single(snapshot.Nodes));
 
-                OfficeImageExportResult svg = imported.Slides[0].ToImage(
-                    OfficeImageExportFormat.Svg);
+                OfficeImageExportResult svg = imported.Slides[0].ToImage(new PowerPointImageExportOptions { Format = OfficeImageExportFormat.Svg });
                 string svgText = Encoding.UTF8.GetString(svg.Bytes);
                 Assert.Contains("First paragraph", svgText,
                     StringComparison.Ordinal);
@@ -281,8 +280,7 @@ namespace OfficeIMO.Tests {
                     imported.Slides[0].SmartArts);
                 Assert.False(smartArt.TryGetOfficeDiagramSnapshot(out _));
 
-                OfficeImageExportResult svg = imported.Slides[0].ToImage(
-                    OfficeImageExportFormat.Svg);
+                OfficeImageExportResult svg = imported.Slides[0].ToImage(new PowerPointImageExportOptions { Format = OfficeImageExportFormat.Svg });
                 Assert.Contains(svg.Diagnostics, diagnostic =>
                     diagnostic.Message.Contains("semantic node data",
                         StringComparison.OrdinalIgnoreCase));
