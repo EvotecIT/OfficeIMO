@@ -206,7 +206,9 @@ public class OfficeImageExportOptions : OfficeOutputOptions {
     /// Creates the detached, validated copy one image export works on. The caller's options are never changed.
     /// </summary>
     internal T CreateEffectiveImageExportOptions<T>() where T : OfficeImageExportOptions {
-        var effective = (T)CloneCore();
+        if (CloneCore() is not T effective) {
+            throw new InvalidOperationException(GetType().FullName + " must override CloneCore to return its own type, so an export can work on a copy.");
+        }
         effective.Validate();
         if (string.IsNullOrWhiteSpace(effective.TextShapingLanguage)) effective.TextShapingLanguage = null;
         else effective.TextShapingLanguage = effective.TextShapingLanguage!.Trim();

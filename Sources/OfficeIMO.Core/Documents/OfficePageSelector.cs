@@ -258,6 +258,8 @@ public sealed class OfficePageSelector : IEquatable<OfficePageSelector> {
             return ParseTerm(token, exclude, paramName);
         } catch (FormatException) when (HasLetter(token) && !StartsWithPageAlias(token)) {
             return SelectorTerm.Named(token, exclude, paramName);
+        } catch (FormatException exception) when (HasLetter(token)) {
+            throw new FormatException(exception.Message + " A part name that starts like a page term needs quotes, for example \"Last Quarter\".", exception);
         }
     }
 
