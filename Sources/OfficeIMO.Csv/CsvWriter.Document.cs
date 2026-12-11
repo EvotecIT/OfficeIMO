@@ -46,6 +46,12 @@ internal static partial class CsvWriter
             && quoteMode == CsvQuoteMode.AsNeeded && quoteFields == null)
         {
             StringBuilder output = textWriter.GetStringBuilder();
+            if (document.InMemoryRows is { } rows)
+            {
+                AppendRowsPresized(output, rows, delimiter, newLine, culture);
+                return;
+            }
+
             foreach (var row in document.AsEnumerable())
                 AppendRecordDefault(output, row.Values, delimiter, newLine, culture);
             return;
@@ -61,6 +67,28 @@ internal static partial class CsvWriter
                 WriteRecord(writer, row.Values, delimiterText, newLine, culture, formulaInjectionPolicy, quoteMode, quoteFields, document.Header, options.DateTimeFormat, options.UseUtc, options.NullValue);
             }
         }
+    }
+
+    // The first rows set the expected record length, so the builder takes the whole text in one block instead of
+    // growing chunk by chunk.
+    private static void AppendRowsPresized(StringBuilder output, List<CsvRow> rows, char delimiter, string newLine, CultureInfo culture)
+    {
+        const int SampleRows = 64;
+        int start = output.Length;
+        int index = 0;
+        for (; index < rows.Count && index < SampleRows; index++)
+            AppendRecordDefault(output, rows[index].Values, delimiter, newLine, culture);
+
+        if (index > 0 && index < rows.Count)
+        {
+            long sampled = output.Length - start;
+            long estimate = output.Length + sampled * (rows.Count - index) / index;
+            estimate += estimate / 32;
+            if (estimate < int.MaxValue / 2) output.EnsureCapacity((int)estimate);
+        }
+
+        for (; index < rows.Count; index++)
+            AppendRecordDefault(output, rows[index].Values, delimiter, newLine, culture);
     }
 
 }
