@@ -5,7 +5,7 @@ namespace OfficeIMO.Archives.Compression;
 
 /// <summary>Writes one CRC-32 checked XZ stream without seeking or spooling: one LZMA2 block, or one block per part when
 /// the input is encoded in independent parts.</summary>
-internal sealed class XzWriteStream : Stream {
+internal sealed class XzWriteStream : Stream, IAbortableWriteStream {
     // A part's Block Header is at most 24 bytes; the part's output starts with this much room for it.
     private const int HeaderRoom = 24;
     // Magic, stream flags (Check ID 1), and CRC-32 of the flags.
@@ -110,7 +110,7 @@ internal sealed class XzWriteStream : Stream {
         }
     }
 
-    internal void Abort() {
+    public void Abort() {
         _faulted = true;
         ReleaseEncoder();
     }

@@ -69,6 +69,18 @@ public sealed class ArchivePartEncodingTests {
     }
 
     [Fact]
+    public void ZstandardPartsDeclareAWindowNoLargerThanAPart() {
+        // 96 KiB is not a power of two, so the window has to drop to 64 KiB for a reader limited to the part size.
+        const int part = 96 * 1024;
+        byte[] input = Input();
+        byte[] encoded = Compress(input, ArchiveCompression.Zstandard, new() { PartSize = part });
+        using var decoded = new MemoryStream();
+        ArchiveCodec.Decompress(new MemoryStream(encoded), decoded,
+            new() { Method = ArchiveCompression.Zstandard, MaxWindowBytes = part });
+        Assert.Equal(input, decoded.ToArray());
+    }
+
+    [Fact]
     public void PartSizeAndParallelismAreChecked() {
         var options = new ArchiveCompressionOptions();
         Assert.Throws<ArgumentOutOfRangeException>(() => options.PartSize = 64 * 1024 - 1);

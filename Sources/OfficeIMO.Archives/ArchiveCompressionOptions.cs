@@ -27,8 +27,8 @@ public sealed class ArchiveCompressionOptions {
     /// <remarks>The output depends only on the input, the level and this size, never on the thread count, so it stays
     /// reproducible across machines. Each xz part is one Block that records its sizes, which also lets readers decode
     /// the parts independently. Zstandard parts are runs of blocks in one frame that never refer to an earlier part.
-    /// Matches can't cross a part boundary, so smaller parts compress slightly worse. Memory grows with the thread count:
-    /// each thread holds one part, its encoded output and its encoder.</remarks>
+    /// Matches can't cross a part boundary, so smaller parts compress slightly worse. Memory grows with the thread count: up
+    /// to that many parts are encoded while one more is filled, each with its input, encoded output and encoder.</remarks>
     public int? PartSize {
         get => _partSize;
         set => _partSize = ArchivePartEncoding.ValidatePartSize(value);

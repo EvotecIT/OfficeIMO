@@ -48,7 +48,8 @@ public static class ArchiveCodec {
         output.BeginBuffering();
         var progress = options.Progress == null ? null : new ArchiveProgressStream(Stream.Null, options.Progress, leaveOpen: true);
         var buffer = new byte[BufferSize];
-        using (Stream writer = CreateCompressionStream(output, method, options, leaveOpen: true)) {
+        Stream writer = CreateCompressionStream(output, method, options, leaveOpen: true);
+        try {
             int read;
             while ((read = await source.ReadAsync(buffer, 0, buffer.Length, cancellationToken).ConfigureAwait(false)) > 0) {
                 cancellationToken.ThrowIfCancellationRequested();
@@ -56,7 +57,13 @@ public static class ArchiveCodec {
                 progress?.Count(read);
                 await output.DrainAsync(cancellationToken).ConfigureAwait(false);
             }
+        } catch {
+            // Disposing normally would encode everything still buffered, up to whole parts, before the failure surfaces.
+            (writer as IAbortableWriteStream)?.Abort();
+            writer.Dispose();
+            throw;
         }
+        writer.Dispose();
         await output.DrainAsync(cancellationToken).ConfigureAwait(false);
         await destination.FlushAsync(cancellationToken).ConfigureAwait(false);
         progress?.ReportFinal();

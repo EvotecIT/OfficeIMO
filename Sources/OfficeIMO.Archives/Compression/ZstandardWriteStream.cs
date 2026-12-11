@@ -6,7 +6,7 @@ namespace OfficeIMO.Archives.Compression;
 /// encoder to it. After that, writes go straight into the encoder's history. When the input is encoded in independent
 /// parts, each part is a run of blocks that refers to nothing before it, and an empty raw block ends the frame.
 /// </remarks>
-internal sealed class ZstandardWriteStream : Stream {
+internal sealed class ZstandardWriteStream : Stream, IAbortableWriteStream {
     private readonly Stream _destination;
     private readonly bool _leaveOpen;
     private readonly XxHash64 _checksum = new();
@@ -36,8 +36,9 @@ internal sealed class ZstandardWriteStream : Stream {
             ArchiveCompressionLevel.Smallest => 23,
             _ => 21
         };
-        // No match in a part reaches back past its start, so the window needs to be no larger than a part.
-        while (parts.Enabled && windowLog > 16 && 1 << (windowLog - 1) >= parts.PartSize) windowLog--;
+        // No match in a part reaches back past its start, so the window can be no larger than a part; the encoder keeps
+        // its matches inside the smaller window.
+        while (parts.Enabled && windowLog > 16 && 1 << windowLog > parts.PartSize) windowLog--;
         _window = 1 << windowLog;
         _blockSize = Math.Min(_window, ZstandardBlockEncoder.MaximumBlockCapacity);
         if (parts.Enabled) {
@@ -118,7 +119,7 @@ internal sealed class ZstandardWriteStream : Stream {
         }
     }
 
-    internal void Abort() {
+    public void Abort() {
         _faulted = true;
         _parts?.Dispose();
     }

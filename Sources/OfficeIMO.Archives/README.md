@@ -351,7 +351,7 @@ using (var target = File.Create("dump.sql.xz"))
     ArchiveCodec.Compress(source, target, ArchiveCompression.Xz, options);
 ```
 
-Each xz part is one Block whose header records its compressed and uncompressed sizes and whose dictionary is no larger than the part, so `xz -T` can also decode the parts in parallel. A Zstandard part is a run of blocks in the same frame that refers to nothing in an earlier part, and its window is no larger than the part. Matches don't cross part boundaries, so small parts cost some ratio; parts of a few MiB or more stay close to one-part output. Each thread holds one part, its output and its encoder, so memory grows with `MaxDegreeOfParallelism`. Without `PartSize` the input is encoded as one part on the calling thread, as before.
+Each xz part is one Block whose header records its compressed and uncompressed sizes and whose dictionary is the level's or, for a smaller part, the smallest power of two that holds the part, so `xz -T` can also decode the parts in parallel. A Zstandard part is a run of blocks in the same frame that refers to nothing in an earlier part, and its window is no larger than the part. Matches don't cross part boundaries, so small parts cost some ratio; parts of a few MiB or more stay close to one-part output. Up to `MaxDegreeOfParallelism` parts are encoded at once while one more is filled, and each keeps its input buffer, encoded output and encoder until the writer is disposed, so memory grows with the thread count. Without `PartSize` the input is encoded as one part on the calling thread, as before.
 
 ## Decompress Zstandard
 

@@ -21,7 +21,7 @@
 | Zstandard decoding | Zstandard | RFC 8878 frames, concatenated and skippable frames, raw, RLE and compressed blocks, trained and raw-content dictionaries through `ArchiveDecompressionOptions.ZstandardDictionary`; content size and XXH64 checksum verified. Windows, including a single-segment frame's content size, and dictionary content are bounded by `MaxWindowBytes` (default 64 MiB); output by the smaller of `MaxEntryBytes` and `MaxExpandedBytes`, charged as selected bytes. Malformed input raises `ArchiveCorruptionException` with the offset. |
 | Brotli codec | Brotli | One complete RFC 7932 stream with static dictionary transforms, metadata and raw blocks. Reads enforce input, output, window, metadata and work limits, zero padding and exact EOF. No payload checksum is defined. The writer emits deterministic meta-blocks with level-selected window bits 16–20. |
 | xz decoding | xz | Concatenated streams and stream padding. Blocks use LZMA2 with up to three Delta, x86, ARM or ARM64 filters, each reset per block. Verifies CRC-32, CRC-64 and SHA-256 checks after inverse filtering and checks block sizes, index and footer. PowerPC, IA-64, ARM Thumb, SPARC and RISC-V filters and other check types are unsupported. Dictionaries are bounded by `MaxWindowBytes`. Output limits match Zstandard. |
-| xz encoding | xz | One deterministic stream with a CRC-32 Block Check and a level-selected 64 KiB to 64 MiB LZMA2 dictionary. Nonempty input uses one Block with fixed chunk boundaries, or with `PartSize` one Block per part that records both sizes and declares a dictionary no larger than the part (see [Parallel encoding](#parallel-encoding)). Empty input uses zero Blocks. Output is forward-only. `ArchiveFormat.TarXz` uses that writer. |
+| xz encoding | xz | One deterministic stream with a CRC-32 Block Check and a level-selected 64 KiB to 64 MiB LZMA2 dictionary. Nonempty input uses one Block with fixed chunk boundaries, or with `PartSize` one Block per part that records both sizes and declares the smallest power-of-two dictionary that holds the part, up to the level's (see [Parallel encoding](#parallel-encoding)). Empty input uses zero Blocks. Output is forward-only. `ArchiveFormat.TarXz` uses that writer. |
 | lzip decoding | lzip | Version 1 members, concatenated; CRC-32, data size and member size verified; trailing data rejected. Dictionaries are bounded by `MaxWindowBytes`; output as for Zstandard. |
 | lzip encoding | lzip | One deterministic version 1 member with a level-selected 64 KiB to 64 MiB dictionary, an end-of-stream marker and a verified trailer. Output is forward-only. `ArchiveFormat.TarLzip` uses that writer. |
 | LZ4 codec | LZ4 | Modern frames, independent and linked blocks, concatenation and skippable frames, and optional block and content checksums. History is bounded to 64 KiB. Legacy framing and preset dictionary IDs are unsupported. The writer emits deterministic 64 KiB to 4 MiB blocks and a content checksum. The default and higher levels link blocks within the 64 KiB history. |
@@ -325,11 +325,12 @@ to 1 GiB, encoded independently on up to `MaxDegreeOfParallelism` threads and wr
 
 - Part boundaries are fixed by `PartSize`, so the bytes don't depend on the thread count, the write sizes or the machine.
   Without `PartSize`, output is unchanged and encoding stays on the calling thread.
-- xz: one Block per part, with Compressed Size and Uncompressed Size in the Block Header and an LZMA2 dictionary no larger
-  than the part. `xz -T` decodes such streams in parallel.
+- xz: one Block per part, with Compressed Size and Uncompressed Size in the Block Header. The LZMA2 dictionary is the
+  level's, or for a smaller part the smallest power of two from 4 KiB that holds it. `xz -T` decodes such streams in parallel.
 - Zstandard: one frame. Each part starts with no history, no repeated entropy tables and no repeat offsets, and an
   empty raw block ends the frame. The window is no larger than the part.
-- Memory: each thread holds one part, its encoded output and its encoder state.
+- Memory: up to `MaxDegreeOfParallelism` parts are encoded at once, and one more part is filled while they run. Each
+  part has its input buffer, encoded output and encoder, and they stay allocated until the writer is disposed.
 - 7z LZMA2 folders and the other codecs don't use parts.
 
 ## Writing volumes
