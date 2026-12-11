@@ -1882,6 +1882,8 @@ namespace OfficeIMO.Tests {
         [Theory]
         // The removed paragraph has its own style, which rejecting the pair gives back,
         [InlineData("styled")]
+        // its own paragraph mark formatting,
+        [InlineData("boldMark")]
         // or stands before a table both documents keep, where rejecting puts it back.
         [InlineData("beforeTable")]
         public void CompareStructureRedlineGivesBackTheRemovedParagraphOfAPairedPlace(string form) {
@@ -1894,6 +1896,12 @@ namespace OfficeIMO.Tests {
                 document.AddParagraph("blue green gold");
                 document.AddParagraph("Shared closing");
                 document.Save();
+            }
+
+            if (form == "boldMark") {
+                using var package = WordprocessingDocument.Open(sourcePath, true);
+                Paragraph red = package.MainDocumentPart!.Document!.Body!.Elements<Paragraph>().Single(paragraph => paragraph.InnerText == "red");
+                (red.ParagraphProperties ??= new ParagraphProperties()).ParagraphMarkRunProperties = new ParagraphMarkRunProperties(new Bold());
             }
 
             string targetPath = Path.Combine(_directoryWithFiles, "compare_redline_paired_place_" + form + "_target.docx");
@@ -1920,6 +1928,10 @@ namespace OfficeIMO.Tests {
                 if (form == "styled") {
                     Paragraph red = blocks.OfType<Paragraph>().Single(paragraph => paragraph.InnerText == "red");
                     Assert.Equal("Heading1", red.ParagraphProperties?.ParagraphStyleId?.Val?.Value);
+                }
+                if (form == "boldMark") {
+                    Paragraph red = blocks.OfType<Paragraph>().Single(paragraph => paragraph.InnerText == "red");
+                    Assert.NotNull(red.ParagraphProperties?.ParagraphMarkRunProperties?.GetFirstChild<Bold>());
                 }
             }
         }

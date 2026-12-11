@@ -162,6 +162,7 @@ namespace OfficeIMO.Word {
             OrderDeletedCopies(sourceParagraphs, deletedCopies);
             ApplyParagraphFormattingFindings(sourceParagraphs, targetParagraphs, result, options,
                 new HashSet<(int, int)>(unrelated.Select(finding => (finding.SourceIndex!.Value, finding.TargetIndex!.Value))), deletedParagraphPlaces);
+            TrackPairedMarkFormatting(sourceParagraphs, targetParagraphs, result, options, gaps, pairedInsertions);
             return rewrittenParagraphs;
         }
 
@@ -580,6 +581,40 @@ namespace OfficeIMO.Word {
                 // The previous paragraph properties can't hold the mark's formatting, so the mark records its own change.
                 if (options.CompareEffectiveFormatting && !SameProperties(MarkProperties(sourceEntry.Paragraph), MarkProperties(targetEntry.Paragraph))) {
                     ApplyParagraphMarkFormattingChange(sourceEntry.Paragraph, targetEntry.Paragraph, options);
+                }
+            }
+        }
+
+        /// <summary>
+        /// Records a removed paragraph's mark formatting on the mark of the paragraph it was paired with by its place, as
+        /// Word's compare does: the pair keeps its target's mark, and rejecting gives the removed mark's formatting back.
+        /// </summary>
+        private static void TrackPairedMarkFormatting(
+            IReadOnlyList<RedlineParagraphEntry> sourceParagraphs,
+            IReadOnlyList<RedlineParagraphEntry> targetParagraphs,
+            WordComparisonResult result,
+            WordComparisonOptions options,
+            ParagraphGapSimilarity gaps,
+            Dictionary<int, RedlineParagraphEntry> pairedInsertions) {
+            if (!options.TrackFormattingFindings || !options.CompareEffectiveFormatting || !RedlineStories.IncludesScope(options, WordComparisonScope.Paragraph)) return;
+            var pairs = new List<(OfficeXmlNode Source, OfficeXmlNode Target)>();
+            var sourceIndexes = new Dictionary<RedlineParagraphEntry, int>();
+            for (int index = 0; index < sourceParagraphs.Count; index++) sourceIndexes[sourceParagraphs[index]] = index;
+            foreach (KeyValuePair<int, RedlineParagraphEntry> pair in pairedInsertions) {
+                if (sourceIndexes.TryGetValue(pair.Value, out int sourceIndex) && gaps.PairsParagraphs(sourceIndex)) {
+                    pairs.Add((pair.Value.Paragraph, targetParagraphs[pair.Key].Paragraph));
+                }
+            }
+            foreach (WordComparisonFinding finding in result.Findings) {
+                if (finding.Scope == WordComparisonScope.Paragraph && finding.ChangeKind == WordComparisonChangeKind.Modified && IsParagraphTextRedlineFinding(finding) &&
+                    finding.SourceIndex is int sourceIndex && sourceIndex >= 0 && sourceIndex < sourceParagraphs.Count &&
+                    finding.TargetIndex is int targetIndex && targetIndex >= 0 && targetIndex < targetParagraphs.Count && gaps.PairsParagraphs(sourceIndex)) {
+                    pairs.Add((sourceParagraphs[sourceIndex].Paragraph, targetParagraphs[targetIndex].Paragraph));
+                }
+            }
+            foreach ((OfficeXmlNode source, OfficeXmlNode target) in pairs) {
+                if (target.IsAttached && !SameProperties(MarkProperties(source), MarkProperties(target))) {
+                    ApplyParagraphMarkFormattingChange(source, target, options);
                 }
             }
         }
