@@ -125,7 +125,7 @@ public sealed partial class OfficeWorkflowRunnerTests {
                 "ebook-cbr-cbz", "ebook-cbr-epub", "ebook-cbr-html", "ebook-cbr-markdown", "ebook-cbr-pdf",
                 "ebook-cbt-cbz", "ebook-cbt-epub", "ebook-cbt-html", "ebook-cbt-markdown", "ebook-cbt-pdf",
                 "ebook-cbz-epub", "ebook-cbz-html", "ebook-cbz-markdown", "ebook-cbz-pdf",
-                "ebook-fb2-epub", "ebook-fb2-html", "ebook-fb2-markdown", "ebook-fb2-pdf",
+                "ebook-fb2-docx", "ebook-fb2-epub", "ebook-fb2-html", "ebook-fb2-markdown", "ebook-fb2-pdf",
                 "ebook-mobi-epub", "ebook-mobi-html", "ebook-mobi-markdown", "ebook-mobi-pdf",
                 "email-msg-eml", "email-pdf", "email-tnef-msg", "epub-azw3", "epub-docx", "epub-epub", "epub-html", "epub-pdf", "heic-pdf", "html-azw3", "html-docx", "html-epub", "html-pdf",
                 "markdown-azw3", "markdown-docx", "markdown-epub", "markdown-pdf", "notebook-docx", "notebook-html", "notebook-markdown", "notebook-pdf", "notebook-source-ipynb",
@@ -313,6 +313,41 @@ public sealed partial class OfficeWorkflowRunnerTests {
         var readOptions = new PdfLoadOptions { Password = "reader" };
         using PdfDocument reopened = PdfDocument.Load(output, readOptions);
         Assert.True(reopened.Inspect(readOptions).PageCount > 0);
+    }
+
+    [Theory]
+    [InlineData("docx")]
+    [InlineData("md")]
+    [InlineData("html")]
+    public async Task FictionBookExportsNestedSectionsAndNotes(string extension) {
+        using var scope = new TestDirectory();
+        string input = Path.Combine(scope.Path, "ridge.fb2");
+        string output = Path.Combine(scope.Path, "ridge." + extension);
+        await File.WriteAllTextAsync(input, """
+            <FictionBook xmlns="http://www.gribuser.ru/xml/fictionbook/2.0" xmlns:l="http://www.w3.org/1999/xlink">
+              <stylesheet type="text/css">.marker { font-weight: bold; }</stylesheet>
+              <description><title-info><book-title>North ridge</book-title><lang>en</lang></title-info></description>
+              <body><section><title><p>Approach</p></title><section><title><p>Pass</p></title>
+                <p><style name="marker">Snow line</style> <a type="note" l:href="#n">1</a><image l:href="#marker" alt="Trail marker"/></p>
+              </section></section></body>
+              <body name="notes"><section id="n"><p>Measured in May</p></section></body>
+              <binary id="marker" content-type="image/png">iVBORw0KGgoAAAANSUhEUgAAAAQAAAAECAIAAAAmkwkpAAAAEUlEQVR4nGP4/64BjhiI4wAA+XEm0Utcx+UAAAAASUVORK5CYII=</binary>
+            </FictionBook>
+            """);
+        await OfficeConverter.ConvertAsync(input, output, new OfficeConversionOptions());
+        string text;
+        if (extension == "docx") {
+            using WordDocument document = WordDocument.Load(output);
+            Assert.Equal("North ridge", document.Properties.Title);
+            Assert.Single(document.Images);
+            text = string.Join(" ", document.Paragraphs.Select(paragraph => paragraph.Text));
+        } else {
+            text = await File.ReadAllTextAsync(output);
+            Assert.Contains("data:image/png;base64,iVBOR", text);
+        }
+        Assert.Contains("Pass", text);
+        Assert.Contains("Snow line", text);
+        Assert.Contains("Measured in May", text);
     }
 
     [Fact]

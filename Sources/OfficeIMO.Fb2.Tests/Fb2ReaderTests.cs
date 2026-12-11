@@ -6,6 +6,32 @@ namespace OfficeIMO.Fb2.Tests;
 
 public sealed class Fb2ReaderTests {
     [Fact]
+    public void NamedAndInlineFormattingSurviveWithoutExternalStyleResources() {
+        using var source = new MemoryStream(Encoding.UTF8.GetBytes("""
+            <FictionBook xmlns="http://www.gribuser.ru/xml/fictionbook/2.0" xmlns:l="http://www.w3.org/1999/xlink">
+              <stylesheet type="text/css">.signal { font-weight: bold; background: url(https://example.org/bg); }</stylesheet>
+              <body><section><title><p>Beacon</p></title>
+                <p style="text-align: center"><style name="signal">Flash</style><image l:href="#light"/></p>
+              </section></body>
+              <binary id="light" content-type="image/png">iVBORw0KGgoAAAANSUhEUgAAAAQAAAAECAIAAAAmkwkpAAAAEUlEQVR4nGP4/64BjhiI4wAA+XEm0Utcx+UAAAAASUVORK5CYII=</binary>
+            </FictionBook>
+            """));
+        var imported = Fb2Reader.Import(source);
+        using var package = new MemoryStream();
+        imported.Value.Save(package);
+        package.Position = 0;
+        var book = EpubDocument.Load(package, new EpubLoadOptions { IncludeRawHtml = true, IncludeResourceData = true });
+        string html = book.Chapters[0].Html!;
+        Assert.Contains("<strong>Flash</strong>", html);
+        Assert.Contains("text-align: center", html);
+        Assert.DoesNotContain("example.org", html);
+        Assert.Contains("image-1.png", html);
+        Assert.Equal(Convert.FromBase64String("iVBORw0KGgoAAAANSUhEUgAAAAQAAAAECAIAAAAmkwkpAAAAEUlEQVR4nGP4/64BjhiI4wAA+XEm0Utcx+UAAAAASUVORK5CYII="),
+            Assert.Single(book.Resources, resource => resource.MediaType == "image/png").Data);
+        Assert.Contains(imported.Report.Diagnostics, item => item.Code == "FB2_STYLE_OMITTED");
+    }
+
+    [Fact]
     public void LargeUnrelatedZipMembersDoNotCountTowardTheBooksExpansionLimit() {
         string book = Path.Combine(AppContext.BaseDirectory, "Fixtures", "harbour.fb2");
         const int extraBytes = 20 * 1024 * 1024;
@@ -55,7 +81,7 @@ public sealed class Fb2ReaderTests {
               <description><title-info><book-title>Notes</book-title><date value="2024-01-02"/><lang>en</lang></title-info>
                 <publish-info><year>1999</year></publish-info></description>
               <body><section id="start"><title><p>Opening</p><p>Signal</p></title><section><title><p>Nested</p></title>
-              <p style="callout"><a l:href="{{target}}">Note</a> <a l:href="file:///private/note">Local file</a></p></section></section></body>
+              <p style="callout"><a type="note" l:href="{{target}}">Note</a> <a l:href="file:///private/note">Local file</a></p></section></section></body>
               <body name="notes" xml:lang="fr"><section id="foot"><title><p>Footnote</p></title><p>Note body.</p></section></body>
             </FictionBook>
             """));
@@ -69,6 +95,7 @@ public sealed class Fb2ReaderTests {
         Assert.Equal("2024-01-02", Assert.Single(book.Metadata, entry => entry.Name == "date").Value);
         Assert.Equal("Opening Signal", book.TableOfContents[0].Children[0].Label);
         Assert.Equal("Nested", book.TableOfContents[0].Children[0].Children[0].Label);
+        Assert.Contains("role=\"doc-noteref\"", book.Chapters[0].Html);
         Assert.Contains("body-2.xhtml#fb2-3", book.Chapters[0].Html);
         Assert.DoesNotContain("file:", book.Chapters[0].Html);
         Assert.Contains("Note body.", book.Chapters[1].Text);

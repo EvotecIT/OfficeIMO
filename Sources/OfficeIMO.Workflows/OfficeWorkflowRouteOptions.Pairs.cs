@@ -137,7 +137,7 @@ public sealed partial class OfficeWorkflowRouteOptions {
             "docx-epub" or "markdown-epub" or "html-epub" or "txt-epub" or "docx-azw3" or "markdown-azw3" or "html-azw3" => new OfficeWorkflowRouteOptions { EpubManuscript = copy.EpubManuscript },
             "rtf-epub" => new OfficeWorkflowRouteOptions { EpubManuscript = copy.EpubManuscript, RtfLoad = copy.RtfLoad, RtfWord = copy.RtfWord },
             "odt-epub" => new OfficeWorkflowRouteOptions { EpubManuscript = copy.EpubManuscript, OpenDocumentLoad = copy.OpenDocumentLoad, WordOpenDocument = copy.WordOpenDocument },
-            "epub-docx" or "epub-html" => new OfficeWorkflowRouteOptions(),
+            "ebook-fb2-docx" or "epub-docx" or "epub-html" => new OfficeWorkflowRouteOptions(),
             "markdown-pptx" => new OfficeWorkflowRouteOptions { MarkdownPowerPoint = copy.MarkdownPowerPoint },
             "xlsx-html" => new OfficeWorkflowRouteOptions { ExcelHtml = copy.ExcelHtml },
             "pdf-epub" => new OfficeWorkflowRouteOptions { PdfEpub = copy.PdfEpub },

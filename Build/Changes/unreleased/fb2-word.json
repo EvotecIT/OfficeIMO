@@ -1,0 +1,1 @@
+{"kind":"added","packages":["OfficeIMO.Fb2","OfficeIMO.Workflows"],"description":"FictionBook imports preserve note references and supported named and inline formatting. FB2 and FB2.ZIP books can now be converted to editable Word documents."}

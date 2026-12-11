@@ -8,7 +8,7 @@ public static partial class OfficeWorkflow {
         "asciidoc-markdown", "markdown-asciidoc", "latex-markdown", "markdown-latex", "markdown-pptx",
         "rtf-html", "html-rtf", "rtf-markdown", "markdown-rtf", "rtf-docx", "docx-rtf", "pdf-rtf",
         "docx-odt", "odt-docx", "xlsx-ods", "ods-xlsx", "pptx-odp", "odp-pptx", "xlsx-html", "html-xlsx",
-        "csv-xlsx", "xlsx-csv", "docx-epub", "markdown-epub", "html-epub", "txt-epub", "rtf-epub", "odt-epub", "epub-docx", "epub-html", "pdf-epub",
+        "csv-xlsx", "xlsx-csv", "docx-epub", "markdown-epub", "html-epub", "txt-epub", "rtf-epub", "odt-epub", "ebook-fb2-docx", "epub-docx", "epub-html", "pdf-epub",
         "epub-azw3", "docx-azw3", "markdown-azw3", "html-azw3", "web-articles-epub",
         "onenote-html", "html-onenote", "onenote-markdown", "onenote-pdf",
         "asciidoc-pdf", "latex-pdf", "odt-pdf", "ods-pdf", "odp-pdf", "pdf-markdown"
@@ -30,7 +30,7 @@ public static partial class OfficeWorkflow {
                 "xlsx-html" or "html-xlsx" => await ConvertExcelHtmlAsync(source, destination, options, settings, cancellationToken).ConfigureAwait(false),
                 "docx-epub" or "markdown-epub" or "html-epub" or "txt-epub" or "rtf-epub" or "odt-epub" => await ConvertManuscriptAsync(source, destination, options, settings, cancellationToken).ConfigureAwait(false),
                 "web-articles-epub" => await ConvertWebArticlesAsync(source, destination, options, settings, cancellationToken).ConfigureAwait(false),
-                "epub-docx" or "epub-html" => await ConvertEpubAsync(source, destination, options, cancellationToken).ConfigureAwait(false),
+                "ebook-fb2-docx" or "epub-docx" or "epub-html" => await ConvertEpubAsync(source, destination, options, cancellationToken).ConfigureAwait(false),
                 "epub-azw3" => ConvertAzw3(source, destination, options, cancellationToken),
                 "docx-azw3" or "markdown-azw3" or "html-azw3" =>
                     await ConvertManuscriptAzw3Async(source, destination, options, settings, cancellationToken).ConfigureAwait(false),
