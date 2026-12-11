@@ -1,6 +1,6 @@
 # OfficeIMO.ChartForgeX.Markdown
 
-Render Mermaid and draw.io fences as static diagrams in OfficeIMO Markdown workflows. The adapters use ChartForgeX for parsing, layout, SVG and PNG rendering. OfficeIMO handles document and image placement.
+Render native ChartForgeX, Mermaid and draw.io fences as static images in OfficeIMO Markdown workflows. The adapters use ChartForgeX for parsing, layout, SVG and PNG rendering. OfficeIMO handles document and image placement.
 
 Reference this package in applications that need static diagrams. Each language has its own opt-in registration.
 
@@ -17,6 +17,36 @@ dotnet add package OfficeIMO.Word.Markdown
 dotnet add package OfficeIMO.Markdown.Pdf
 dotnet add package OfficeIMO.Markup.PowerPoint
 ```
+
+## Native ChartForgeX fences
+
+Use `ChartForgeXMarkdownAdapter` for `chartforgex <kind> v1` blocks. The supported kinds are `chart`, `timeline`, `table`, `flow`, `sequence`, `topology` and `architecture`. For example, this block embeds a bar chart.
+
+~~~markdown
+```chartforgex chart v1 {#orders type=bar title="Orders by region"}
+labels North South
+values 12 3
+```
+~~~
+
+Register the transforms together for a mixed report. Each adapter handles its own fences, including those inside quotes and lists.
+
+~~~csharp
+using OfficeIMO.ChartForgeX.Markdown;
+using OfficeIMO.Markdown;
+using OfficeIMO.Word.Markdown;
+
+var reader = MarkdownLoadOptions.CreateOfficeIMOProfile();
+reader.DocumentTransforms.Add(ChartForgeXMarkdownAdapter.CreateTransform(
+    diagnostic: item => Console.WriteLine($"Line {item.Line}. {item.Message}")));
+reader.DocumentTransforms.Add(MermaidMarkdownAdapter.CreateTransform());
+reader.DocumentTransforms.Add(DrawioMarkdownAdapter.CreateTransform());
+var report = MarkdownDocument.Parse(markdown, reader);
+using var word = report.ToWord(new MarkdownWordExportOptions { FitImagesToContextWidth = true });
+word.Save("report.docx");
+~~~
+
+Call `ChartForgeXMarkdownAdapter.Materialize(document)` on an existing document, or `ChartForgeXMarkdownAdapter.ConfigureHtml(options)` for static HTML. The default image is SVG. Pass `ChartForgeXMarkdownImageFormat.Png` to the transform or materializer for a raster image. Invalid blocks keep their source. Diagnostics use the original Markdown line numbers. Static images preserve the visual snapshot. Interactive table controls and scenario playback require a ChartForgeX host.
 
 ## Draw.io files and fences
 
