@@ -5,6 +5,7 @@
     "*"
   ],
   "description": "Every PDF export options type derives from `OfficeOutputOptions`, so loss handling, file conflicts and the output size limit work the same way for every format. Font, resource and metadata settings live once on `PdfOptions`, and include switches become flags values.",
+  "pr": 4408,
   "breaking": [
     "general/pdf-export-options-share-one-base",
     "general/pdf-conversions-neutral-styling",
