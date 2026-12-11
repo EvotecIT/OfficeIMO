@@ -18,8 +18,6 @@ public partial class HtmlRenderOptions : OfficeImageExportOptions {
     /// <summary>CSS reference pixel density used for physical page conversion.</summary>
     public const double CssPixelsPerInch = 96D;
 
-    /// <summary>Default for <see cref="ViewportHeight"/>: 1056 CSS pixels, the height of a US Letter page at 96 DPI.</summary>
-    public const double DefaultViewportHeight = 1056D;
 
     /// <summary>Creates the default paged print configuration. Select <see cref="HtmlRenderMode.Continuous"/> for an unpaginated screenshot.</summary>
     public HtmlRenderOptions() {
@@ -48,11 +46,12 @@ public partial class HtmlRenderOptions : OfficeImageExportOptions {
     public double ViewportWidth { get; set; } = 816D;
 
     /// <summary>
-    /// Viewport height for continuous rendering, in CSS pixels. It resolves viewport units, height media queries and the initial
-    /// containing block. Like a full-page browser capture, a continuous surface is at least this tall and grows with longer content;
-    /// a viewport surface is exactly this tall. Defaults to <see cref="DefaultViewportHeight"/>.
+    /// Viewport height for continuous rendering, in CSS pixels. When set, a continuous surface is at least this tall and grows with
+    /// longer content, and viewport units, height media queries and the initial containing block use it. When null (the default),
+    /// the surface fits its content: viewport units and height media queries use 1056 CSS pixels and the initial containing block
+    /// uses the content height. The screen viewport profile clips the surface to this height, so it needs a value.
     /// </summary>
-    public double ViewportHeight { get; set; } = DefaultViewportHeight;
+    public double? ViewportHeight { get; set; }
 
     /// <summary>Physical page size used by paged rendering.</summary>
     public OfficePageSize PageSize { get; set; }
@@ -416,9 +415,10 @@ public partial class HtmlRenderOptions : OfficeImageExportOptions {
         ?? (Mode == HtmlRenderMode.Paged ? PageWidth : ViewportWidth);
 
     internal double CssMediaHeight => CssMediaHeightOverride
-        ?? (Mode == HtmlRenderMode.Paged ? PageHeight : ViewportHeight);
+        ?? (Mode == HtmlRenderMode.Paged ? PageHeight : ViewportHeight ?? 1056D);
 
-    // A viewport is a bounded continuous layout surface of exactly ViewportWidth x ViewportHeight.
+    // A viewport is a bounded continuous layout surface. Legacy ViewportHeight remains a
+    // minimum height so existing full-page output does not become clipped.
     internal bool ClipContinuousSurfaceToViewport { get; set; }
 
     internal int PageNumberOffset { get; set; }
@@ -468,7 +468,9 @@ public partial class HtmlRenderOptions : OfficeImageExportOptions {
         if (CssMediaHeightOverride.HasValue) ValidatePositive(CssMediaHeightOverride.Value, nameof(CssMediaHeightOverride));
         if (PrintFitContentWidth.HasValue) ValidatePositive(PrintFitContentWidth.Value, nameof(PrintFitContentWidth));
         if (PrintFitScale.HasValue) ValidatePositive(PrintFitScale.Value, nameof(PrintFitScale));
-        ValidatePositive(ViewportHeight, nameof(ViewportHeight));
+        if (ViewportHeight.HasValue) {
+            ValidatePositive(ViewportHeight.Value, nameof(ViewportHeight));
+        }
 
         ValidatePositive(DefaultFontSize, nameof(DefaultFontSize));
         ValidatePositive(DefaultLineHeight, nameof(DefaultLineHeight));
@@ -596,7 +598,7 @@ public partial class HtmlRenderOptions : OfficeImageExportOptions {
         }
 
         double surfaceWidth = Mode == HtmlRenderMode.Paged ? PageWidth : ViewportWidth;
-        double surfaceHeight = Mode == HtmlRenderMode.Paged ? PageHeight : ViewportHeight;
+        double surfaceHeight = Mode == HtmlRenderMode.Paged ? PageHeight : ViewportHeight ?? 1D;
         if (Margins.Left + Margins.Right >= surfaceWidth || Margins.Top + Margins.Bottom >= surfaceHeight && Mode == HtmlRenderMode.Paged) {
             throw new ArgumentException("Render margins must leave a positive content area.", nameof(Margins));
         }

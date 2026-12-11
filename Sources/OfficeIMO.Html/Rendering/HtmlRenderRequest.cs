@@ -64,7 +64,7 @@ public sealed class HtmlRenderRequest {
         HtmlRenderOptions? options = null,
         HtmlRenderDocumentState documentState = HtmlRenderDocumentState.StaticSource) {
         HtmlRenderProfileContract contract = HtmlRenderProfileContracts.Get(profile);
-        HtmlRenderOptions resolved = options?.Clone() ?? new HtmlRenderOptions();
+        HtmlRenderOptions resolved = options?.Clone() ?? CreateDefaultOptions(profile);
         return new HtmlRenderRequest(profile, documentState, contract.CssMedia, contract.Surface,
             contract.Pagination, encoder, contract.DefaultPageSet, resolved);
     }
@@ -117,6 +117,9 @@ public sealed class HtmlRenderRequest {
         resolved.Mode = Pagination == HtmlRenderPaginationPolicy.FragmentedReflow
             ? HtmlRenderMode.Paged
             : HtmlRenderMode.Continuous;
+        if (Surface == HtmlRenderLayoutSurface.Viewport && !resolved.ViewportHeight.HasValue) {
+            throw new ArgumentException("The screen viewport profile requires a finite ViewportHeight.", nameof(Options));
+        }
         resolved.Validate();
         return resolved;
     }
@@ -177,4 +180,11 @@ public sealed class HtmlRenderRequest {
         }
     }
 
+    private static HtmlRenderOptions CreateDefaultOptions(HtmlRenderIntentProfile profile) {
+        var options = new HtmlRenderOptions();
+        if (profile == HtmlRenderIntentProfile.ScreenViewport) {
+            options.ViewportHeight = 1056D;
+        }
+        return options;
+    }
 }

@@ -25,7 +25,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 : ResolveContainingBlockHeight(parentStyle);
             double surfaceHeight = containingHeight ?? (_options.Mode == HtmlRenderMode.Paged
                 ? _activePageGeometry.ContentHeight
-                : _options.ViewportHeight - _options.Margins.Top - _options.Margins.Bottom);
+                : (_options.ViewportHeight ?? fallback) - _options.Margins.Top - _options.Margins.Bottom);
             extent = surfaceHeight - style.VerticalInsets;
         }
         if (style.MaxHeight.HasValue) {
