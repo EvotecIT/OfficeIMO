@@ -16,7 +16,9 @@ internal sealed class TarArchiveWriterOptions : ArchiveWriterOptions {
 
 /// <summary>Writes POSIX TAR archives: ustar headers, with pax extended headers for long or non-ASCII names, sizes of
 /// 8 GiB or more and times outside the ustar range. With the default options the output depends only on the entries:
-/// owner and group are 0 with empty names, modes are 0644 for files and 0755 for directories, and times are fixed.</summary>
+/// owner and group are 0 with empty names, modes are 0644 for files and 0755 for directories unless an entry sets its own,
+/// and times are fixed. Symbolic links (type 2) and hard links to earlier files (type 1) are stored, with a pax "linkpath"
+/// record for targets that do not fit the 100-byte ASCII field.</summary>
 /// <remarks>The archive ends with two zero blocks and is padded to a 10,240-byte record, as GNU tar and bsdtar do.
 /// Member names pass the same path checks as extraction.</remarks>
 internal sealed class TarArchiveWriter : ArchiveWriter {
@@ -30,6 +32,7 @@ internal sealed class TarArchiveWriter : ArchiveWriter {
     private readonly bool _leaveOpen;
     private readonly TarArchiveWriterOptions _options;
     private readonly ArchivePaths _paths;
+    private readonly HashSet<string> _files = new(StringComparer.Ordinal);
     private long _written;
     private bool _finished;
     private bool _faulted;
@@ -58,12 +61,12 @@ internal sealed class TarArchiveWriter : ArchiveWriter {
     }
 
     /// <summary>Adds an explicit directory member.</summary>
-    internal void AddDirectory(string path, DateTimeOffset? lastWriteTime = null) {
+    internal void AddDirectory(string path, DateTimeOffset? lastWriteTime = null, int mode = ArchiveWriteEntry.DefaultDirectoryMode) {
         ThrowIfUnavailable();
         ArgumentNullException.ThrowIfNull(path);
         string normalized = path.Replace('\\', '/').TrimEnd('/');
         _paths.AddDirectory(normalized);
-        Guard(() => WriteHeader(normalized + "/", '5', 0, lastWriteTime, 0x1ed));
+        Guard(() => WriteHeader(normalized + "/", '5', 0, lastWriteTime, mode));
     }
 
     /// <summary>Adds one file member from memory.</summary>
@@ -79,15 +82,15 @@ internal sealed class TarArchiveWriter : ArchiveWriter {
         ThrowIfUnavailable();
         ArgumentNullException.ThrowIfNull(content);
         string normalized = ValidateFile(path);
-        Guard(() => WriteFile(normalized, content, lastWriteTime, cancellationToken, 0));
+        Guard(() => WriteFile(normalized, content, lastWriteTime, cancellationToken, ArchiveWriteEntry.DefaultFileMode));
     }
 
-    private void WriteFile(string path, Stream content, DateTimeOffset? lastWriteTime, CancellationToken token, int executeBits) {
+    private void WriteFile(string path, Stream content, DateTimeOffset? lastWriteTime, CancellationToken token, int mode) {
         token.ThrowIfCancellationRequested();
-        const int regularFileMode = 0x1a4;
+        _files.Add(path);
         if (content.CanSeek) {
             long length = content.Length - content.Position;
-            WriteHeader(path, '0', length, lastWriteTime, regularFileMode | executeBits);
+            WriteHeader(path, '0', length, lastWriteTime, mode);
             if (Copy(content, length, token) != length || content.ReadByte() != -1)
                 throw new IOException("The source stream changed length while it was archived: " + path);
             Pad(length);
@@ -104,7 +107,7 @@ internal sealed class TarArchiveWriter : ArchiveWriter {
         }
         token.ThrowIfCancellationRequested();
         staged.Position = 0;
-        WriteHeader(path, '0', staged.Length, lastWriteTime, regularFileMode | executeBits);
+        WriteHeader(path, '0', staged.Length, lastWriteTime, mode);
         Copy(staged, staged.Length, token);
         Pad(staged.Length);
     }
@@ -112,13 +115,23 @@ internal sealed class TarArchiveWriter : ArchiveWriter {
     /// <summary>Adds one described entry.</summary>
     private protected override void AddCore(ArchiveWriteEntry entry, CancellationToken cancellationToken) {
         ArgumentNullException.ThrowIfNull(entry);
-        if (entry.IsDirectory) { AddDirectory(entry.Path, entry.LastWriteTime); return; }
+        if (entry.IsDirectory) { AddDirectory(entry.Path, entry.LastWriteTime, entry.Mode); return; }
         ThrowIfUnavailable();
         string path = ValidateFile(entry.Path);
+        if (entry.Kind == ArchiveEntryKind.SymbolicLink) {
+            Guard(() => WriteHeader(path, '2', 0, entry.LastWriteTime, entry.Mode, entry.LinkTarget));
+            return;
+        }
+        if (entry.Kind == ArchiveEntryKind.HardLink) {
+            string target = entry.LinkTarget!.Replace('\\', '/');
+            if (!_files.Contains(target)) throw new ArgumentException("A hard link must name a file added earlier to the archive: " + target, nameof(entry));
+            Guard(() => WriteHeader(path, '1', 0, entry.LastWriteTime, entry.Mode, target));
+            return;
+        }
         Guard(() => {
             cancellationToken.ThrowIfCancellationRequested();
             using Stream content = entry.OpenContent();
-            WriteFile(path, content, entry.LastWriteTime, cancellationToken, entry.UnixExecuteBits);
+            WriteFile(path, content, entry.LastWriteTime, cancellationToken, entry.Mode);
         });
     }
 
@@ -161,7 +174,7 @@ internal sealed class TarArchiveWriter : ArchiveWriter {
         try { write(); } catch { _faulted = true; throw; }
     }
 
-    private void WriteHeader(string name, char type, long size, DateTimeOffset? lastWriteTime, int mode) {
+    private void WriteHeader(string name, char type, long size, DateTimeOffset? lastWriteTime, int mode, string? linkName = null) {
         long seconds = (_options.Resolve(lastWriteTime) ?? DateTimeOffset.FromUnixTimeSeconds(0)).ToUnixTimeSeconds();
         byte[] nameBytes = Encoding.UTF8.GetBytes(name);
         bool ascii = nameBytes.All(value => value < 128);
@@ -170,6 +183,9 @@ internal sealed class TarArchiveWriter : ArchiveWriter {
         if (!ascii || !split) pax.Add(("path", name));
         if (size > OctalSizeLimit) pax.Add(("size", size.ToString(CultureInfo.InvariantCulture)));
         if (seconds < 0 || seconds > OctalSizeLimit) pax.Add(("mtime", seconds.ToString(CultureInfo.InvariantCulture)));
+        byte[]? linkBytes = linkName == null ? null : Encoding.UTF8.GetBytes(linkName);
+        bool linkFits = linkBytes == null || linkBytes.Length <= 100 && linkBytes.All(value => value < 128);
+        if (!linkFits) pax.Add(("linkpath", linkName!));
         if (pax.Count > 0) {
             byte[] records = PaxRecords(pax);
             string baseName = name.TrimEnd('/');
@@ -178,8 +194,9 @@ internal sealed class TarArchiveWriter : ArchiveWriter {
             Write(records, records.Length);
             Pad(records.Length);
         }
-        if (ascii && split) WriteBlock(Header(nameBytes, type, size, seconds, mode, prefixLength));
-        else WriteBlock(Header(Placeholder(name), type, size, seconds, mode, 0));
+        byte[]? linkField = linkBytes == null ? null : linkFits ? linkBytes : Placeholder(linkName!);
+        if (ascii && split) WriteBlock(Header(nameBytes, type, size, seconds, mode, prefixLength, linkField));
+        else WriteBlock(Header(Placeholder(name), type, size, seconds, mode, 0, linkField));
     }
 
     private static bool TrySplit(byte[] name, out int prefixLength) {
@@ -217,7 +234,7 @@ internal sealed class TarArchiveWriter : ArchiveWriter {
         return output.ToArray();
     }
 
-    private static byte[] Header(byte[] name, char type, long size, long seconds, int mode, int prefixLength) {
+    private static byte[] Header(byte[] name, char type, long size, long seconds, int mode, int prefixLength, byte[]? linkName = null) {
         var block = new byte[Block];
         if (prefixLength > 0) {
             Array.Copy(name, 0, block, 345, prefixLength);
@@ -233,6 +250,7 @@ internal sealed class TarArchiveWriter : ArchiveWriter {
         } else Octal(block, 124, 12, size);
         Octal(block, 136, 12, seconds < 0 || seconds > OctalSizeLimit ? 0 : seconds);
         block[156] = (byte)type;
+        if (linkName != null) Array.Copy(linkName, 0, block, 157, linkName.Length);
         Encoding.ASCII.GetBytes("ustar\0").CopyTo(block, 257);
         block[263] = (byte)'0'; block[264] = (byte)'0';
         Octal(block, 329, 8, 0);

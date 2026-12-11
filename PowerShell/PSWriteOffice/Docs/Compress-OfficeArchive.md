@@ -11,7 +11,7 @@ Creates an archive from files and folders.
 ## SYNTAX
 ### __AllParameterSets
 ```powershell
-Compress-OfficeArchive [-Path] <string[]> [-DestinationPath] <string> [-Format <ArchiveFormat>] [-CompressionLevel <ArchiveCompressionLevel>] [-PreserveFileTimes] [-WhatIf] [-Confirm] [<CommonParameters>]
+Compress-OfficeArchive [-Path] <string[]> [-DestinationPath] <string> [-Format <ArchiveFormat>] [-CompressionLevel <ArchiveCompressionLevel>] [-PreserveFileTimes] [-PreserveUnixPermissions] [-StoreSymbolicLinks] [-VolumeSize <long>] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -29,6 +29,18 @@ Compress-OfficeArchive -Path ./reports, ./summary.xlsx -DestinationPath ./report
 
 
 ### EXAMPLE 2
+```powershell
+Compress-OfficeArchive -Path ./publish -DestinationPath ./publish.zip -VolumeSize 100MB
+```
+
+
+### EXAMPLE 3
+```powershell
+Compress-OfficeArchive -Path ./publish -DestinationPath ./publish.tar.gz -PreserveUnixPermissions -StoreSymbolicLinks
+```
+
+
+### EXAMPLE 4
 ```powershell
 Get-ChildItem ./logs -Filter *.log | Compress-OfficeArchive -DestinationPath ./logs.7z -CompressionLevel Smallest
 ```
@@ -105,6 +117,58 @@ Records each file's last write time. Off by default so the same files always giv
 
 ```yaml
 Type: SwitchParameter
+Parameter Sets: __AllParameterSets
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -PreserveUnixPermissions
+Records each file's and folder's Unix permission bits on Linux and macOS. Off by default, which writes rw-r--r--
+files and rwxr-xr-x folders.
+
+```yaml
+Type: SwitchParameter
+Parameter Sets: __AllParameterSets
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -StoreSymbolicLinks
+Stores symbolic links inside archived folders as links, without following them. Off by default, which refuses
+folders that contain symbolic links. Needs PowerShell 7; Windows PowerShell 5.1 refuses it.
+
+```yaml
+Type: SwitchParameter
+Parameter Sets: __AllParameterSets
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -VolumeSize
+Splits the archive into volumes of at most this many bytes, 64 KB or more. A ZIP becomes a split ZIP whose last
+volume is the destination (name.z01, name.z02, ..., name.zip); other formats become numbered slices (name.001,
+name.002, ...). Every volume is returned.
+
+```yaml
+Type: Int64
 Parameter Sets: __AllParameterSets
 Aliases: None
 Possible values:

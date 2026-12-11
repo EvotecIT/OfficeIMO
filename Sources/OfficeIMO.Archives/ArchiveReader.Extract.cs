@@ -22,15 +22,15 @@ public sealed partial class ArchiveReader {
         ArchiveExtractionOptions? options = null, CancellationToken cancellationToken = default) =>
         ArchiveExtractor.Extract(source, destinationDirectory, options, cancellationToken);
 
-    /// <summary>Extracts one ordered ZIP, 7z, CAB, legacy RAR or RAR5 volume set. The format is detected from the first volume,
-    /// or from a signature within the configured 7z or ZIP prefix allowance. Only the supplied paths are opened, except that a
-    /// single <c>.7z.001</c> path also opens its consecutively numbered siblings. A single other path is extracted as one
-    /// archive of any supported format.</summary>
+    /// <summary>Extracts one ordered volume set. ZIP (split or spanned), 7z, CAB, legacy RAR and RAR5 sets are detected from
+    /// the first volume, or from a signature within the configured 7z or ZIP prefix allowance; any other set is read as byte
+    /// slices of one archive of any supported format. Only the supplied paths are opened, except that a single <c>.001</c>
+    /// path also opens its consecutively numbered siblings. A single other path is extracted as one archive.</summary>
     /// <inheritdoc cref="Extract(string, string, ArchiveExtractionOptions?, CancellationToken)"/>
     public static ArchiveExtractionResult Extract(IReadOnlyList<string> volumePaths, string destinationDirectory,
         ArchiveExtractionOptions? options = null, CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(volumePaths);
-        return volumePaths.Count == 1 && !IsNumberedSevenZipStart(volumePaths)
+        return volumePaths.Count == 1 && !ArchiveVolumeStream.IsNumberedStart(volumePaths[0])
             ? ArchiveExtractor.ExtractSingleVolume(volumePaths[0], destinationDirectory, options, cancellationToken)
             : ArchiveExtractor.Extract(volumePaths, destinationDirectory, options, cancellationToken);
     }

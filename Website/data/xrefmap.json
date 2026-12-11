@@ -1,7 +1,7 @@
 {
-  "generatedAtUtc": "2026-12-10T08:53:15.6307570Z",
+  "generatedAtUtc": "2026-12-11T01:29:47.8732580Z",
   "sourceCount": 170,
-  "referenceCount": 134936,
+  "referenceCount": 134964,
   "duplicateCount": 0,
   "references": [
     {
@@ -3551,6 +3551,33 @@
       ]
     },
     {
+      "uid": "F:OfficeIMO.Archives.ArchiveExtractionLinks.Create",
+      "name": "ArchiveExtractionLinks.Create",
+      "href": "/api/archives/officeimo-archives-archiveextractionlinks/#field-create",
+      "aliases": [
+        "global::OfficeIMO.Archives.ArchiveExtractionLinks.Create",
+        "OfficeIMO.Archives.ArchiveExtractionLinks.Create"
+      ]
+    },
+    {
+      "uid": "F:OfficeIMO.Archives.ArchiveExtractionLinks.Refuse",
+      "name": "ArchiveExtractionLinks.Refuse",
+      "href": "/api/archives/officeimo-archives-archiveextractionlinks/#field-refuse",
+      "aliases": [
+        "global::OfficeIMO.Archives.ArchiveExtractionLinks.Refuse",
+        "OfficeIMO.Archives.ArchiveExtractionLinks.Refuse"
+      ]
+    },
+    {
+      "uid": "F:OfficeIMO.Archives.ArchiveExtractionLinks.Skip",
+      "name": "ArchiveExtractionLinks.Skip",
+      "href": "/api/archives/officeimo-archives-archiveextractionlinks/#field-skip",
+      "aliases": [
+        "global::OfficeIMO.Archives.ArchiveExtractionLinks.Skip",
+        "OfficeIMO.Archives.ArchiveExtractionLinks.Skip"
+      ]
+    },
+    {
       "uid": "F:OfficeIMO.Archives.ArchiveExtractionOverwrite.Fail",
       "name": "ArchiveExtractionOverwrite.Fail",
       "href": "/api/archives/officeimo-archives-archiveextractionoverwrite/#field-fail",
@@ -3584,6 +3611,33 @@
       "aliases": [
         "global::OfficeIMO.Archives.ArchiveExtractionOverwrite.Skip",
         "OfficeIMO.Archives.ArchiveExtractionOverwrite.Skip"
+      ]
+    },
+    {
+      "uid": "F:OfficeIMO.Archives.ArchiveExtractionPermissions.All",
+      "name": "ArchiveExtractionPermissions.All",
+      "href": "/api/archives/officeimo-archives-archiveextractionpermissions/#field-all",
+      "aliases": [
+        "global::OfficeIMO.Archives.ArchiveExtractionPermissions.All",
+        "OfficeIMO.Archives.ArchiveExtractionPermissions.All"
+      ]
+    },
+    {
+      "uid": "F:OfficeIMO.Archives.ArchiveExtractionPermissions.Execute",
+      "name": "ArchiveExtractionPermissions.Execute",
+      "href": "/api/archives/officeimo-archives-archiveextractionpermissions/#field-execute",
+      "aliases": [
+        "global::OfficeIMO.Archives.ArchiveExtractionPermissions.Execute",
+        "OfficeIMO.Archives.ArchiveExtractionPermissions.Execute"
+      ]
+    },
+    {
+      "uid": "F:OfficeIMO.Archives.ArchiveExtractionPermissions.None",
+      "name": "ArchiveExtractionPermissions.None",
+      "href": "/api/archives/officeimo-archives-archiveextractionpermissions/#field-none",
+      "aliases": [
+        "global::OfficeIMO.Archives.ArchiveExtractionPermissions.None",
+        "OfficeIMO.Archives.ArchiveExtractionPermissions.None"
       ]
     },
     {
@@ -3737,6 +3791,15 @@
       "aliases": [
         "global::OfficeIMO.Archives.ArchiveVerificationStatus.Verified",
         "OfficeIMO.Archives.ArchiveVerificationStatus.Verified"
+      ]
+    },
+    {
+      "uid": "F:OfficeIMO.Archives.ArchiveWriterOptions.MinimumVolumeSize",
+      "name": "ArchiveWriterOptions.MinimumVolumeSize",
+      "href": "/api/archives/officeimo-archives-archivewriteroptions/#field-minimumvolumesize",
+      "aliases": [
+        "global::OfficeIMO.Archives.ArchiveWriterOptions.MinimumVolumeSize",
+        "OfficeIMO.Archives.ArchiveWriterOptions.MinimumVolumeSize"
       ]
     },
     {
@@ -120856,6 +120919,102 @@
       ]
     },
     {
+      "uid": "M:OfficeIMO.Archives.ArchiveExtractionLinks.CompareTo(System.Object)",
+      "name": "ArchiveExtractionLinks.CompareTo",
+      "href": "/api/archives/officeimo-archives-archiveextractionlinks/#method-compareto-object",
+      "aliases": [
+        "global::OfficeIMO.Archives.ArchiveExtractionLinks.CompareTo",
+        "OfficeIMO.Archives.ArchiveExtractionLinks.CompareTo",
+        "OfficeIMO.Archives.ArchiveExtractionLinks.CompareTo(System.Object)"
+      ]
+    },
+    {
+      "uid": "M:OfficeIMO.Archives.ArchiveExtractionLinks.Equals(System.Object)",
+      "name": "ArchiveExtractionLinks.Equals",
+      "href": "/api/archives/officeimo-archives-archiveextractionlinks/#method-equals-object",
+      "aliases": [
+        "global::OfficeIMO.Archives.ArchiveExtractionLinks.Equals",
+        "OfficeIMO.Archives.ArchiveExtractionLinks.Equals",
+        "OfficeIMO.Archives.ArchiveExtractionLinks.Equals(System.Object)"
+      ]
+    },
+    {
+      "uid": "M:OfficeIMO.Archives.ArchiveExtractionLinks.GetHashCode",
+      "name": "ArchiveExtractionLinks.GetHashCode",
+      "href": "/api/archives/officeimo-archives-archiveextractionlinks/#method-gethashcode",
+      "aliases": [
+        "global::OfficeIMO.Archives.ArchiveExtractionLinks.GetHashCode",
+        "OfficeIMO.Archives.ArchiveExtractionLinks.GetHashCode"
+      ]
+    },
+    {
+      "uid": "M:OfficeIMO.Archives.ArchiveExtractionLinks.GetType",
+      "name": "ArchiveExtractionLinks.GetType",
+      "href": "/api/archives/officeimo-archives-archiveextractionlinks/#method-gettype",
+      "aliases": [
+        "global::OfficeIMO.Archives.ArchiveExtractionLinks.GetType",
+        "OfficeIMO.Archives.ArchiveExtractionLinks.GetType"
+      ]
+    },
+    {
+      "uid": "M:OfficeIMO.Archives.ArchiveExtractionLinks.GetTypeCode",
+      "name": "ArchiveExtractionLinks.GetTypeCode",
+      "href": "/api/archives/officeimo-archives-archiveextractionlinks/#method-gettypecode",
+      "aliases": [
+        "global::OfficeIMO.Archives.ArchiveExtractionLinks.GetTypeCode",
+        "OfficeIMO.Archives.ArchiveExtractionLinks.GetTypeCode"
+      ]
+    },
+    {
+      "uid": "M:OfficeIMO.Archives.ArchiveExtractionLinks.HasFlag(Enum)",
+      "name": "ArchiveExtractionLinks.HasFlag",
+      "href": "/api/archives/officeimo-archives-archiveextractionlinks/#method-hasflag-enum",
+      "aliases": [
+        "global::OfficeIMO.Archives.ArchiveExtractionLinks.HasFlag",
+        "OfficeIMO.Archives.ArchiveExtractionLinks.HasFlag",
+        "OfficeIMO.Archives.ArchiveExtractionLinks.HasFlag(Enum)"
+      ]
+    },
+    {
+      "uid": "M:OfficeIMO.Archives.ArchiveExtractionLinks.ToString",
+      "name": "ArchiveExtractionLinks.ToString",
+      "href": "/api/archives/officeimo-archives-archiveextractionlinks/#method-tostring",
+      "aliases": [
+        "global::OfficeIMO.Archives.ArchiveExtractionLinks.ToString",
+        "OfficeIMO.Archives.ArchiveExtractionLinks.ToString"
+      ]
+    },
+    {
+      "uid": "M:OfficeIMO.Archives.ArchiveExtractionLinks.ToString(IFormatProvider)",
+      "name": "ArchiveExtractionLinks.ToString",
+      "href": "/api/archives/officeimo-archives-archiveextractionlinks/#method-tostring-iformatprovider",
+      "aliases": [
+        "global::OfficeIMO.Archives.ArchiveExtractionLinks.ToString",
+        "OfficeIMO.Archives.ArchiveExtractionLinks.ToString",
+        "OfficeIMO.Archives.ArchiveExtractionLinks.ToString(IFormatProvider)"
+      ]
+    },
+    {
+      "uid": "M:OfficeIMO.Archives.ArchiveExtractionLinks.ToString(System.String)",
+      "name": "ArchiveExtractionLinks.ToString",
+      "href": "/api/archives/officeimo-archives-archiveextractionlinks/#method-tostring-string",
+      "aliases": [
+        "global::OfficeIMO.Archives.ArchiveExtractionLinks.ToString",
+        "OfficeIMO.Archives.ArchiveExtractionLinks.ToString",
+        "OfficeIMO.Archives.ArchiveExtractionLinks.ToString(System.String)"
+      ]
+    },
+    {
+      "uid": "M:OfficeIMO.Archives.ArchiveExtractionLinks.ToString(System.String,IFormatProvider)",
+      "name": "ArchiveExtractionLinks.ToString",
+      "href": "/api/archives/officeimo-archives-archiveextractionlinks/#method-tostring-string-iformatprovider",
+      "aliases": [
+        "global::OfficeIMO.Archives.ArchiveExtractionLinks.ToString",
+        "OfficeIMO.Archives.ArchiveExtractionLinks.ToString",
+        "OfficeIMO.Archives.ArchiveExtractionLinks.ToString(System.String,IFormatProvider)"
+      ]
+    },
+    {
       "uid": "M:OfficeIMO.Archives.ArchiveExtractionOptions.#ctor",
       "name": "ArchiveExtractionOptions.ArchiveExtractionOptions",
       "href": "/api/archives/officeimo-archives-archiveextractionoptions/#constructor-ctor",
@@ -121004,6 +121163,102 @@
         "global::OfficeIMO.Archives.ArchiveExtractionOverwrite.ToString",
         "OfficeIMO.Archives.ArchiveExtractionOverwrite.ToString",
         "OfficeIMO.Archives.ArchiveExtractionOverwrite.ToString(System.String,IFormatProvider)"
+      ]
+    },
+    {
+      "uid": "M:OfficeIMO.Archives.ArchiveExtractionPermissions.CompareTo(System.Object)",
+      "name": "ArchiveExtractionPermissions.CompareTo",
+      "href": "/api/archives/officeimo-archives-archiveextractionpermissions/#method-compareto-object",
+      "aliases": [
+        "global::OfficeIMO.Archives.ArchiveExtractionPermissions.CompareTo",
+        "OfficeIMO.Archives.ArchiveExtractionPermissions.CompareTo",
+        "OfficeIMO.Archives.ArchiveExtractionPermissions.CompareTo(System.Object)"
+      ]
+    },
+    {
+      "uid": "M:OfficeIMO.Archives.ArchiveExtractionPermissions.Equals(System.Object)",
+      "name": "ArchiveExtractionPermissions.Equals",
+      "href": "/api/archives/officeimo-archives-archiveextractionpermissions/#method-equals-object",
+      "aliases": [
+        "global::OfficeIMO.Archives.ArchiveExtractionPermissions.Equals",
+        "OfficeIMO.Archives.ArchiveExtractionPermissions.Equals",
+        "OfficeIMO.Archives.ArchiveExtractionPermissions.Equals(System.Object)"
+      ]
+    },
+    {
+      "uid": "M:OfficeIMO.Archives.ArchiveExtractionPermissions.GetHashCode",
+      "name": "ArchiveExtractionPermissions.GetHashCode",
+      "href": "/api/archives/officeimo-archives-archiveextractionpermissions/#method-gethashcode",
+      "aliases": [
+        "global::OfficeIMO.Archives.ArchiveExtractionPermissions.GetHashCode",
+        "OfficeIMO.Archives.ArchiveExtractionPermissions.GetHashCode"
+      ]
+    },
+    {
+      "uid": "M:OfficeIMO.Archives.ArchiveExtractionPermissions.GetType",
+      "name": "ArchiveExtractionPermissions.GetType",
+      "href": "/api/archives/officeimo-archives-archiveextractionpermissions/#method-gettype",
+      "aliases": [
+        "global::OfficeIMO.Archives.ArchiveExtractionPermissions.GetType",
+        "OfficeIMO.Archives.ArchiveExtractionPermissions.GetType"
+      ]
+    },
+    {
+      "uid": "M:OfficeIMO.Archives.ArchiveExtractionPermissions.GetTypeCode",
+      "name": "ArchiveExtractionPermissions.GetTypeCode",
+      "href": "/api/archives/officeimo-archives-archiveextractionpermissions/#method-gettypecode",
+      "aliases": [
+        "global::OfficeIMO.Archives.ArchiveExtractionPermissions.GetTypeCode",
+        "OfficeIMO.Archives.ArchiveExtractionPermissions.GetTypeCode"
+      ]
+    },
+    {
+      "uid": "M:OfficeIMO.Archives.ArchiveExtractionPermissions.HasFlag(Enum)",
+      "name": "ArchiveExtractionPermissions.HasFlag",
+      "href": "/api/archives/officeimo-archives-archiveextractionpermissions/#method-hasflag-enum",
+      "aliases": [
+        "global::OfficeIMO.Archives.ArchiveExtractionPermissions.HasFlag",
+        "OfficeIMO.Archives.ArchiveExtractionPermissions.HasFlag",
+        "OfficeIMO.Archives.ArchiveExtractionPermissions.HasFlag(Enum)"
+      ]
+    },
+    {
+      "uid": "M:OfficeIMO.Archives.ArchiveExtractionPermissions.ToString",
+      "name": "ArchiveExtractionPermissions.ToString",
+      "href": "/api/archives/officeimo-archives-archiveextractionpermissions/#method-tostring",
+      "aliases": [
+        "global::OfficeIMO.Archives.ArchiveExtractionPermissions.ToString",
+        "OfficeIMO.Archives.ArchiveExtractionPermissions.ToString"
+      ]
+    },
+    {
+      "uid": "M:OfficeIMO.Archives.ArchiveExtractionPermissions.ToString(IFormatProvider)",
+      "name": "ArchiveExtractionPermissions.ToString",
+      "href": "/api/archives/officeimo-archives-archiveextractionpermissions/#method-tostring-iformatprovider",
+      "aliases": [
+        "global::OfficeIMO.Archives.ArchiveExtractionPermissions.ToString",
+        "OfficeIMO.Archives.ArchiveExtractionPermissions.ToString",
+        "OfficeIMO.Archives.ArchiveExtractionPermissions.ToString(IFormatProvider)"
+      ]
+    },
+    {
+      "uid": "M:OfficeIMO.Archives.ArchiveExtractionPermissions.ToString(System.String)",
+      "name": "ArchiveExtractionPermissions.ToString",
+      "href": "/api/archives/officeimo-archives-archiveextractionpermissions/#method-tostring-string",
+      "aliases": [
+        "global::OfficeIMO.Archives.ArchiveExtractionPermissions.ToString",
+        "OfficeIMO.Archives.ArchiveExtractionPermissions.ToString",
+        "OfficeIMO.Archives.ArchiveExtractionPermissions.ToString(System.String)"
+      ]
+    },
+    {
+      "uid": "M:OfficeIMO.Archives.ArchiveExtractionPermissions.ToString(System.String,IFormatProvider)",
+      "name": "ArchiveExtractionPermissions.ToString",
+      "href": "/api/archives/officeimo-archives-archiveextractionpermissions/#method-tostring-string-iformatprovider",
+      "aliases": [
+        "global::OfficeIMO.Archives.ArchiveExtractionPermissions.ToString",
+        "OfficeIMO.Archives.ArchiveExtractionPermissions.ToString",
+        "OfficeIMO.Archives.ArchiveExtractionPermissions.ToString(System.String,IFormatProvider)"
       ]
     },
     {
@@ -122636,13 +122891,13 @@
       ]
     },
     {
-      "uid": "M:OfficeIMO.Archives.ArchiveWriteEntry.Directory(System.String,System.Nullable{System.DateTimeOffset})",
+      "uid": "M:OfficeIMO.Archives.ArchiveWriteEntry.Directory(System.String,System.Nullable{System.DateTimeOffset},System.Nullable{System.Int32})",
       "name": "ArchiveWriteEntry.Directory",
-      "href": "/api/archives/officeimo-archives-archivewriteentry/#method-directory-string-nullable-system-datetimeoffset",
+      "href": "/api/archives/officeimo-archives-archivewriteentry/#method-directory-string-nullable-system-datetimeoffset-nullable-system-int32",
       "aliases": [
         "global::OfficeIMO.Archives.ArchiveWriteEntry.Directory",
         "OfficeIMO.Archives.ArchiveWriteEntry.Directory",
-        "OfficeIMO.Archives.ArchiveWriteEntry.Directory(System.String,System.Nullable{System.DateTimeOffset})"
+        "OfficeIMO.Archives.ArchiveWriteEntry.Directory(System.String,System.Nullable{System.DateTimeOffset},System.Nullable{System.Int32})"
       ]
     },
     {
@@ -122656,33 +122911,43 @@
       ]
     },
     {
-      "uid": "M:OfficeIMO.Archives.ArchiveWriteEntry.File(System.String,System.Byte[],System.Nullable{System.DateTimeOffset},System.Int32,System.Nullable{OfficeIMO.Archives.ArchiveCompression})",
+      "uid": "M:OfficeIMO.Archives.ArchiveWriteEntry.File(System.String,System.Byte[],System.Nullable{System.DateTimeOffset},System.Nullable{System.Int32},System.Nullable{OfficeIMO.Archives.ArchiveCompression})",
       "name": "ArchiveWriteEntry.File",
-      "href": "/api/archives/officeimo-archives-archivewriteentry/#method-file-string-byte-nullable-system-datetimeoffset-int32-nullable-officeimo-archives-archivecompression",
+      "href": "/api/archives/officeimo-archives-archivewriteentry/#method-file-string-byte-nullable-system-datetimeoffset-nullable-system-int32-nullable-officeimo-archives-archivecompression",
       "aliases": [
         "global::OfficeIMO.Archives.ArchiveWriteEntry.File",
         "OfficeIMO.Archives.ArchiveWriteEntry.File",
-        "OfficeIMO.Archives.ArchiveWriteEntry.File(System.String,System.Byte[],System.Nullable{System.DateTimeOffset},System.Int32,System.Nullable{OfficeIMO.Archives.ArchiveCompression})"
+        "OfficeIMO.Archives.ArchiveWriteEntry.File(System.String,System.Byte[],System.Nullable{System.DateTimeOffset},System.Nullable{System.Int32},System.Nullable{OfficeIMO.Archives.ArchiveCompression})"
       ]
     },
     {
-      "uid": "M:OfficeIMO.Archives.ArchiveWriteEntry.File(System.String,System.Func{System.IO.Stream},System.Nullable{System.DateTimeOffset},System.Int32,System.Nullable{OfficeIMO.Archives.ArchiveCompression})",
+      "uid": "M:OfficeIMO.Archives.ArchiveWriteEntry.File(System.String,System.Func{System.IO.Stream},System.Nullable{System.DateTimeOffset},System.Nullable{System.Int32},System.Nullable{OfficeIMO.Archives.ArchiveCompression})",
       "name": "ArchiveWriteEntry.File",
-      "href": "/api/archives/officeimo-archives-archivewriteentry/#method-file-string-func-system-io-stream-nullable-system-datetimeoffset-int32-nullable-officeimo-archives-archivecompression",
+      "href": "/api/archives/officeimo-archives-archivewriteentry/#method-file-string-func-system-io-stream-nullable-system-datetimeoffset-nullable-system-int32-nullable-officeimo-archives-archivecompression",
       "aliases": [
         "global::OfficeIMO.Archives.ArchiveWriteEntry.File",
         "OfficeIMO.Archives.ArchiveWriteEntry.File",
-        "OfficeIMO.Archives.ArchiveWriteEntry.File(System.String,System.Func{System.IO.Stream},System.Nullable{System.DateTimeOffset},System.Int32,System.Nullable{OfficeIMO.Archives.ArchiveCompression})"
+        "OfficeIMO.Archives.ArchiveWriteEntry.File(System.String,System.Func{System.IO.Stream},System.Nullable{System.DateTimeOffset},System.Nullable{System.Int32},System.Nullable{OfficeIMO.Archives.ArchiveCompression})"
       ]
     },
     {
-      "uid": "M:OfficeIMO.Archives.ArchiveWriteEntry.FromDirectory(System.String,System.Boolean,System.Boolean,System.String,System.Threading.CancellationToken)",
+      "uid": "M:OfficeIMO.Archives.ArchiveWriteEntry.FromDirectory(System.String,System.Boolean,System.Boolean,System.String,System.Boolean,System.Threading.CancellationToken)",
       "name": "ArchiveWriteEntry.FromDirectory",
-      "href": "/api/archives/officeimo-archives-archivewriteentry/#method-fromdirectory-string-boolean-boolean-string-threading-cancellationtoken",
+      "href": "/api/archives/officeimo-archives-archivewriteentry/#method-fromdirectory-string-boolean-boolean-string-boolean-threading-cancellationtoken",
       "aliases": [
         "global::OfficeIMO.Archives.ArchiveWriteEntry.FromDirectory",
         "OfficeIMO.Archives.ArchiveWriteEntry.FromDirectory",
-        "OfficeIMO.Archives.ArchiveWriteEntry.FromDirectory(System.String,System.Boolean,System.Boolean,System.String,System.Threading.CancellationToken)"
+        "OfficeIMO.Archives.ArchiveWriteEntry.FromDirectory(System.String,System.Boolean,System.Boolean,System.String,System.Boolean,System.Threading.CancellationToken)"
+      ]
+    },
+    {
+      "uid": "M:OfficeIMO.Archives.ArchiveWriteEntry.FromFile(System.String,System.Boolean,System.Boolean,System.String)",
+      "name": "ArchiveWriteEntry.FromFile",
+      "href": "/api/archives/officeimo-archives-archivewriteentry/#method-fromfile-string-boolean-boolean-string",
+      "aliases": [
+        "global::OfficeIMO.Archives.ArchiveWriteEntry.FromFile",
+        "OfficeIMO.Archives.ArchiveWriteEntry.FromFile",
+        "OfficeIMO.Archives.ArchiveWriteEntry.FromFile(System.String,System.Boolean,System.Boolean,System.String)"
       ]
     },
     {
@@ -122701,6 +122966,26 @@
       "aliases": [
         "global::OfficeIMO.Archives.ArchiveWriteEntry.GetType",
         "OfficeIMO.Archives.ArchiveWriteEntry.GetType"
+      ]
+    },
+    {
+      "uid": "M:OfficeIMO.Archives.ArchiveWriteEntry.HardLink(System.String,System.String,System.Nullable{System.DateTimeOffset})",
+      "name": "ArchiveWriteEntry.HardLink",
+      "href": "/api/archives/officeimo-archives-archivewriteentry/#method-hardlink-string-string-nullable-system-datetimeoffset",
+      "aliases": [
+        "global::OfficeIMO.Archives.ArchiveWriteEntry.HardLink",
+        "OfficeIMO.Archives.ArchiveWriteEntry.HardLink",
+        "OfficeIMO.Archives.ArchiveWriteEntry.HardLink(System.String,System.String,System.Nullable{System.DateTimeOffset})"
+      ]
+    },
+    {
+      "uid": "M:OfficeIMO.Archives.ArchiveWriteEntry.SymbolicLink(System.String,System.String,System.Nullable{System.DateTimeOffset})",
+      "name": "ArchiveWriteEntry.SymbolicLink",
+      "href": "/api/archives/officeimo-archives-archivewriteentry/#method-symboliclink-string-string-nullable-system-datetimeoffset",
+      "aliases": [
+        "global::OfficeIMO.Archives.ArchiveWriteEntry.SymbolicLink",
+        "OfficeIMO.Archives.ArchiveWriteEntry.SymbolicLink",
+        "OfficeIMO.Archives.ArchiveWriteEntry.SymbolicLink(System.String,System.String,System.Nullable{System.DateTimeOffset})"
       ]
     },
     {
@@ -364564,66 +364849,6 @@
       ]
     },
     {
-      "uid": "M:OfficeIMO.Markdown.MarkdownHtmlExportOptions.InjectTocAtTop(OfficeIMO.Markdown.MarkdownHtmlExportOptions,System.Boolean)",
-      "name": "MarkdownHtmlExportOptions.InjectTocAtTop",
-      "href": "/api/markdown/officeimo-markdown-markdownhtmlexportoptions/#extension-injecttocattop-officeimo-markdown-markdownhtmlexportoptions-boolean",
-      "aliases": [
-        "global::OfficeIMO.Markdown.MarkdownHtmlExportOptions.InjectTocAtTop",
-        "OfficeIMO.Markdown.MarkdownHtmlExportOptions.InjectTocAtTop",
-        "OfficeIMO.Markdown.MarkdownHtmlExportOptions.InjectTocAtTop(OfficeIMO.Markdown.MarkdownHtmlExportOptions,System.Boolean)"
-      ]
-    },
-    {
-      "uid": "M:OfficeIMO.Markdown.MarkdownHtmlExportOptions.InjectTocMaxLevel(OfficeIMO.Markdown.MarkdownHtmlExportOptions,System.Int32)",
-      "name": "MarkdownHtmlExportOptions.InjectTocMaxLevel",
-      "href": "/api/markdown/officeimo-markdown-markdownhtmlexportoptions/#extension-injecttocmaxlevel-officeimo-markdown-markdownhtmlexportoptions-int32",
-      "aliases": [
-        "global::OfficeIMO.Markdown.MarkdownHtmlExportOptions.InjectTocMaxLevel",
-        "OfficeIMO.Markdown.MarkdownHtmlExportOptions.InjectTocMaxLevel",
-        "OfficeIMO.Markdown.MarkdownHtmlExportOptions.InjectTocMaxLevel(OfficeIMO.Markdown.MarkdownHtmlExportOptions,System.Int32)"
-      ]
-    },
-    {
-      "uid": "M:OfficeIMO.Markdown.MarkdownHtmlExportOptions.InjectTocMinLevel(OfficeIMO.Markdown.MarkdownHtmlExportOptions,System.Int32)",
-      "name": "MarkdownHtmlExportOptions.InjectTocMinLevel",
-      "href": "/api/markdown/officeimo-markdown-markdownhtmlexportoptions/#extension-injecttocminlevel-officeimo-markdown-markdownhtmlexportoptions-int32",
-      "aliases": [
-        "global::OfficeIMO.Markdown.MarkdownHtmlExportOptions.InjectTocMinLevel",
-        "OfficeIMO.Markdown.MarkdownHtmlExportOptions.InjectTocMinLevel",
-        "OfficeIMO.Markdown.MarkdownHtmlExportOptions.InjectTocMinLevel(OfficeIMO.Markdown.MarkdownHtmlExportOptions,System.Int32)"
-      ]
-    },
-    {
-      "uid": "M:OfficeIMO.Markdown.MarkdownHtmlExportOptions.InjectTocOrdered(OfficeIMO.Markdown.MarkdownHtmlExportOptions,System.Boolean)",
-      "name": "MarkdownHtmlExportOptions.InjectTocOrdered",
-      "href": "/api/markdown/officeimo-markdown-markdownhtmlexportoptions/#extension-injecttocordered-officeimo-markdown-markdownhtmlexportoptions-boolean",
-      "aliases": [
-        "global::OfficeIMO.Markdown.MarkdownHtmlExportOptions.InjectTocOrdered",
-        "OfficeIMO.Markdown.MarkdownHtmlExportOptions.InjectTocOrdered",
-        "OfficeIMO.Markdown.MarkdownHtmlExportOptions.InjectTocOrdered(OfficeIMO.Markdown.MarkdownHtmlExportOptions,System.Boolean)"
-      ]
-    },
-    {
-      "uid": "M:OfficeIMO.Markdown.MarkdownHtmlExportOptions.InjectTocTitle(OfficeIMO.Markdown.MarkdownHtmlExportOptions,System.String)",
-      "name": "MarkdownHtmlExportOptions.InjectTocTitle",
-      "href": "/api/markdown/officeimo-markdown-markdownhtmlexportoptions/#extension-injecttoctitle-officeimo-markdown-markdownhtmlexportoptions-string",
-      "aliases": [
-        "global::OfficeIMO.Markdown.MarkdownHtmlExportOptions.InjectTocTitle",
-        "OfficeIMO.Markdown.MarkdownHtmlExportOptions.InjectTocTitle",
-        "OfficeIMO.Markdown.MarkdownHtmlExportOptions.InjectTocTitle(OfficeIMO.Markdown.MarkdownHtmlExportOptions,System.String)"
-      ]
-    },
-    {
-      "uid": "M:OfficeIMO.Markdown.MarkdownHtmlExportOptions.InjectTocTitleLevel(OfficeIMO.Markdown.MarkdownHtmlExportOptions,System.Int32)",
-      "name": "MarkdownHtmlExportOptions.InjectTocTitleLevel",
-      "href": "/api/markdown/officeimo-markdown-markdownhtmlexportoptions/#extension-injecttoctitlelevel-officeimo-markdown-markdownhtmlexportoptions-int32",
-      "aliases": [
-        "global::OfficeIMO.Markdown.MarkdownHtmlExportOptions.InjectTocTitleLevel",
-        "OfficeIMO.Markdown.MarkdownHtmlExportOptions.InjectTocTitleLevel",
-        "OfficeIMO.Markdown.MarkdownHtmlExportOptions.InjectTocTitleLevel(OfficeIMO.Markdown.MarkdownHtmlExportOptions,System.Int32)"
-      ]
-    },
-    {
       "uid": "M:OfficeIMO.Markdown.MarkdownHtmlExportOptions.InlineRenderExtension(OfficeIMO.Markdown.MarkdownHtmlExportOptions,OfficeIMO.Markdown.MarkdownInlineHtmlRenderExtension)",
       "name": "MarkdownHtmlExportOptions.InlineRenderExtension",
       "href": "/api/markdown/officeimo-markdown-markdownhtmlexportoptions/#extension-inlinerenderextension-officeimo-markdown-markdownhtmlexportoptions-officeimo-markdown-markdowninlinehtmlrenderextension",
@@ -365328,66 +365553,6 @@
         "global::OfficeIMO.Markdown.MarkdownHtmlExportOptionsFluent.IncludeCssInFragment",
         "OfficeIMO.Markdown.MarkdownHtmlExportOptionsFluent.IncludeCssInFragment",
         "OfficeIMO.Markdown.MarkdownHtmlExportOptionsFluent.IncludeCssInFragment(OfficeIMO.Markdown.MarkdownHtmlExportOptions,System.Boolean)"
-      ]
-    },
-    {
-      "uid": "M:OfficeIMO.Markdown.MarkdownHtmlExportOptionsFluent.InjectTocAtTop(OfficeIMO.Markdown.MarkdownHtmlExportOptions,System.Boolean)",
-      "name": "MarkdownHtmlExportOptionsFluent.InjectTocAtTop",
-      "href": "/api/markdown/officeimo-markdown-markdownhtmlexportoptionsfluent/#method-injecttocattop-officeimo-markdown-markdownhtmlexportoptions-boolean",
-      "aliases": [
-        "global::OfficeIMO.Markdown.MarkdownHtmlExportOptionsFluent.InjectTocAtTop",
-        "OfficeIMO.Markdown.MarkdownHtmlExportOptionsFluent.InjectTocAtTop",
-        "OfficeIMO.Markdown.MarkdownHtmlExportOptionsFluent.InjectTocAtTop(OfficeIMO.Markdown.MarkdownHtmlExportOptions,System.Boolean)"
-      ]
-    },
-    {
-      "uid": "M:OfficeIMO.Markdown.MarkdownHtmlExportOptionsFluent.InjectTocMaxLevel(OfficeIMO.Markdown.MarkdownHtmlExportOptions,System.Int32)",
-      "name": "MarkdownHtmlExportOptionsFluent.InjectTocMaxLevel",
-      "href": "/api/markdown/officeimo-markdown-markdownhtmlexportoptionsfluent/#method-injecttocmaxlevel-officeimo-markdown-markdownhtmlexportoptions-int32",
-      "aliases": [
-        "global::OfficeIMO.Markdown.MarkdownHtmlExportOptionsFluent.InjectTocMaxLevel",
-        "OfficeIMO.Markdown.MarkdownHtmlExportOptionsFluent.InjectTocMaxLevel",
-        "OfficeIMO.Markdown.MarkdownHtmlExportOptionsFluent.InjectTocMaxLevel(OfficeIMO.Markdown.MarkdownHtmlExportOptions,System.Int32)"
-      ]
-    },
-    {
-      "uid": "M:OfficeIMO.Markdown.MarkdownHtmlExportOptionsFluent.InjectTocMinLevel(OfficeIMO.Markdown.MarkdownHtmlExportOptions,System.Int32)",
-      "name": "MarkdownHtmlExportOptionsFluent.InjectTocMinLevel",
-      "href": "/api/markdown/officeimo-markdown-markdownhtmlexportoptionsfluent/#method-injecttocminlevel-officeimo-markdown-markdownhtmlexportoptions-int32",
-      "aliases": [
-        "global::OfficeIMO.Markdown.MarkdownHtmlExportOptionsFluent.InjectTocMinLevel",
-        "OfficeIMO.Markdown.MarkdownHtmlExportOptionsFluent.InjectTocMinLevel",
-        "OfficeIMO.Markdown.MarkdownHtmlExportOptionsFluent.InjectTocMinLevel(OfficeIMO.Markdown.MarkdownHtmlExportOptions,System.Int32)"
-      ]
-    },
-    {
-      "uid": "M:OfficeIMO.Markdown.MarkdownHtmlExportOptionsFluent.InjectTocOrdered(OfficeIMO.Markdown.MarkdownHtmlExportOptions,System.Boolean)",
-      "name": "MarkdownHtmlExportOptionsFluent.InjectTocOrdered",
-      "href": "/api/markdown/officeimo-markdown-markdownhtmlexportoptionsfluent/#method-injecttocordered-officeimo-markdown-markdownhtmlexportoptions-boolean",
-      "aliases": [
-        "global::OfficeIMO.Markdown.MarkdownHtmlExportOptionsFluent.InjectTocOrdered",
-        "OfficeIMO.Markdown.MarkdownHtmlExportOptionsFluent.InjectTocOrdered",
-        "OfficeIMO.Markdown.MarkdownHtmlExportOptionsFluent.InjectTocOrdered(OfficeIMO.Markdown.MarkdownHtmlExportOptions,System.Boolean)"
-      ]
-    },
-    {
-      "uid": "M:OfficeIMO.Markdown.MarkdownHtmlExportOptionsFluent.InjectTocTitle(OfficeIMO.Markdown.MarkdownHtmlExportOptions,System.String)",
-      "name": "MarkdownHtmlExportOptionsFluent.InjectTocTitle",
-      "href": "/api/markdown/officeimo-markdown-markdownhtmlexportoptionsfluent/#method-injecttoctitle-officeimo-markdown-markdownhtmlexportoptions-string",
-      "aliases": [
-        "global::OfficeIMO.Markdown.MarkdownHtmlExportOptionsFluent.InjectTocTitle",
-        "OfficeIMO.Markdown.MarkdownHtmlExportOptionsFluent.InjectTocTitle",
-        "OfficeIMO.Markdown.MarkdownHtmlExportOptionsFluent.InjectTocTitle(OfficeIMO.Markdown.MarkdownHtmlExportOptions,System.String)"
-      ]
-    },
-    {
-      "uid": "M:OfficeIMO.Markdown.MarkdownHtmlExportOptionsFluent.InjectTocTitleLevel(OfficeIMO.Markdown.MarkdownHtmlExportOptions,System.Int32)",
-      "name": "MarkdownHtmlExportOptionsFluent.InjectTocTitleLevel",
-      "href": "/api/markdown/officeimo-markdown-markdownhtmlexportoptionsfluent/#method-injecttoctitlelevel-officeimo-markdown-markdownhtmlexportoptions-int32",
-      "aliases": [
-        "global::OfficeIMO.Markdown.MarkdownHtmlExportOptionsFluent.InjectTocTitleLevel",
-        "OfficeIMO.Markdown.MarkdownHtmlExportOptionsFluent.InjectTocTitleLevel",
-        "OfficeIMO.Markdown.MarkdownHtmlExportOptionsFluent.InjectTocTitleLevel(OfficeIMO.Markdown.MarkdownHtmlExportOptions,System.Int32)"
       ]
     },
     {
@@ -831199,6 +831364,16 @@
       ]
     },
     {
+      "uid": "OfficeIMO.Archives.ArchiveExtractionLinks",
+      "name": "ArchiveExtractionLinks",
+      "href": "/api/archives/officeimo-archives-archiveextractionlinks/",
+      "aliases": [
+        "ArchiveExtractionLinks",
+        "global::OfficeIMO.Archives.ArchiveExtractionLinks",
+        "T:OfficeIMO.Archives.ArchiveExtractionLinks"
+      ]
+    },
+    {
       "uid": "OfficeIMO.Archives.ArchiveExtractionOptions",
       "name": "ArchiveExtractionOptions",
       "href": "/api/archives/officeimo-archives-archiveextractionoptions/",
@@ -831216,6 +831391,16 @@
         "ArchiveExtractionOverwrite",
         "global::OfficeIMO.Archives.ArchiveExtractionOverwrite",
         "T:OfficeIMO.Archives.ArchiveExtractionOverwrite"
+      ]
+    },
+    {
+      "uid": "OfficeIMO.Archives.ArchiveExtractionPermissions",
+      "name": "ArchiveExtractionPermissions",
+      "href": "/api/archives/officeimo-archives-archiveextractionpermissions/",
+      "aliases": [
+        "ArchiveExtractionPermissions",
+        "global::OfficeIMO.Archives.ArchiveExtractionPermissions",
+        "T:OfficeIMO.Archives.ArchiveExtractionPermissions"
       ]
     },
     {
@@ -910100,6 +910285,15 @@
       ]
     },
     {
+      "uid": "P:OfficeIMO.Archives.ArchiveExtractionOptions.Links",
+      "name": "ArchiveExtractionOptions.Links",
+      "href": "/api/archives/officeimo-archives-archiveextractionoptions/#property-links",
+      "aliases": [
+        "global::OfficeIMO.Archives.ArchiveExtractionOptions.Links",
+        "OfficeIMO.Archives.ArchiveExtractionOptions.Links"
+      ]
+    },
+    {
       "uid": "P:OfficeIMO.Archives.ArchiveExtractionOptions.MaxCabinetCount",
       "name": "ArchiveExtractionOptions.MaxCabinetCount",
       "href": "/api/archives/officeimo-archives-archiveextractionoptions/#property-maxcabinetcount",
@@ -910289,21 +910483,21 @@
       ]
     },
     {
-      "uid": "P:OfficeIMO.Archives.ArchiveExtractionOptions.RestoreUnixExecutePermissions",
-      "name": "ArchiveExtractionOptions.RestoreUnixExecutePermissions",
-      "href": "/api/archives/officeimo-archives-archiveextractionoptions/#property-restoreunixexecutepermissions",
-      "aliases": [
-        "global::OfficeIMO.Archives.ArchiveExtractionOptions.RestoreUnixExecutePermissions",
-        "OfficeIMO.Archives.ArchiveExtractionOptions.RestoreUnixExecutePermissions"
-      ]
-    },
-    {
       "uid": "P:OfficeIMO.Archives.ArchiveExtractionOptions.SourceName",
       "name": "ArchiveExtractionOptions.SourceName",
       "href": "/api/archives/officeimo-archives-archiveextractionoptions/#property-sourcename",
       "aliases": [
         "global::OfficeIMO.Archives.ArchiveExtractionOptions.SourceName",
         "OfficeIMO.Archives.ArchiveExtractionOptions.SourceName"
+      ]
+    },
+    {
+      "uid": "P:OfficeIMO.Archives.ArchiveExtractionOptions.UnixPermissions",
+      "name": "ArchiveExtractionOptions.UnixPermissions",
+      "href": "/api/archives/officeimo-archives-archiveextractionoptions/#property-unixpermissions",
+      "aliases": [
+        "global::OfficeIMO.Archives.ArchiveExtractionOptions.UnixPermissions",
+        "OfficeIMO.Archives.ArchiveExtractionOptions.UnixPermissions"
       ]
     },
     {
@@ -910331,6 +910525,15 @@
       "aliases": [
         "global::OfficeIMO.Archives.ArchiveExtractionResult.Format",
         "OfficeIMO.Archives.ArchiveExtractionResult.Format"
+      ]
+    },
+    {
+      "uid": "P:OfficeIMO.Archives.ArchiveExtractionResult.Links",
+      "name": "ArchiveExtractionResult.Links",
+      "href": "/api/archives/officeimo-archives-archiveextractionresult/#property-links",
+      "aliases": [
+        "global::OfficeIMO.Archives.ArchiveExtractionResult.Links",
+        "OfficeIMO.Archives.ArchiveExtractionResult.Links"
       ]
     },
     {
@@ -911666,12 +911869,30 @@
       ]
     },
     {
+      "uid": "P:OfficeIMO.Archives.ArchiveWriteEntry.Kind",
+      "name": "ArchiveWriteEntry.Kind",
+      "href": "/api/archives/officeimo-archives-archivewriteentry/#property-kind",
+      "aliases": [
+        "global::OfficeIMO.Archives.ArchiveWriteEntry.Kind",
+        "OfficeIMO.Archives.ArchiveWriteEntry.Kind"
+      ]
+    },
+    {
       "uid": "P:OfficeIMO.Archives.ArchiveWriteEntry.LastWriteTime",
       "name": "ArchiveWriteEntry.LastWriteTime",
       "href": "/api/archives/officeimo-archives-archivewriteentry/#property-lastwritetime",
       "aliases": [
         "global::OfficeIMO.Archives.ArchiveWriteEntry.LastWriteTime",
         "OfficeIMO.Archives.ArchiveWriteEntry.LastWriteTime"
+      ]
+    },
+    {
+      "uid": "P:OfficeIMO.Archives.ArchiveWriteEntry.LinkTarget",
+      "name": "ArchiveWriteEntry.LinkTarget",
+      "href": "/api/archives/officeimo-archives-archivewriteentry/#property-linktarget",
+      "aliases": [
+        "global::OfficeIMO.Archives.ArchiveWriteEntry.LinkTarget",
+        "OfficeIMO.Archives.ArchiveWriteEntry.LinkTarget"
       ]
     },
     {
@@ -911684,12 +911905,12 @@
       ]
     },
     {
-      "uid": "P:OfficeIMO.Archives.ArchiveWriteEntry.UnixExecuteBits",
-      "name": "ArchiveWriteEntry.UnixExecuteBits",
-      "href": "/api/archives/officeimo-archives-archivewriteentry/#property-unixexecutebits",
+      "uid": "P:OfficeIMO.Archives.ArchiveWriteEntry.UnixMode",
+      "name": "ArchiveWriteEntry.UnixMode",
+      "href": "/api/archives/officeimo-archives-archivewriteentry/#property-unixmode",
       "aliases": [
-        "global::OfficeIMO.Archives.ArchiveWriteEntry.UnixExecuteBits",
-        "OfficeIMO.Archives.ArchiveWriteEntry.UnixExecuteBits"
+        "global::OfficeIMO.Archives.ArchiveWriteEntry.UnixMode",
+        "OfficeIMO.Archives.ArchiveWriteEntry.UnixMode"
       ]
     },
     {
@@ -911699,6 +911920,15 @@
       "aliases": [
         "global::OfficeIMO.Archives.ArchiveWriter.Format",
         "OfficeIMO.Archives.ArchiveWriter.Format"
+      ]
+    },
+    {
+      "uid": "P:OfficeIMO.Archives.ArchiveWriter.PublishedPaths",
+      "name": "ArchiveWriter.PublishedPaths",
+      "href": "/api/archives/officeimo-archives-archivewriter/#property-publishedpaths",
+      "aliases": [
+        "global::OfficeIMO.Archives.ArchiveWriter.PublishedPaths",
+        "OfficeIMO.Archives.ArchiveWriter.PublishedPaths"
       ]
     },
     {
@@ -911753,6 +911983,15 @@
       "aliases": [
         "global::OfficeIMO.Archives.ArchiveWriterOptions.Timestamp",
         "OfficeIMO.Archives.ArchiveWriterOptions.Timestamp"
+      ]
+    },
+    {
+      "uid": "P:OfficeIMO.Archives.ArchiveWriterOptions.VolumeSize",
+      "name": "ArchiveWriterOptions.VolumeSize",
+      "href": "/api/archives/officeimo-archives-archivewriteroptions/#property-volumesize",
+      "aliases": [
+        "global::OfficeIMO.Archives.ArchiveWriterOptions.VolumeSize",
+        "OfficeIMO.Archives.ArchiveWriterOptions.VolumeSize"
       ]
     },
     {
@@ -911816,6 +912055,15 @@
       "aliases": [
         "global::OfficeIMO.Archives.CpioArchiveWriterOptions.Timestamp",
         "OfficeIMO.Archives.CpioArchiveWriterOptions.Timestamp"
+      ]
+    },
+    {
+      "uid": "P:OfficeIMO.Archives.CpioArchiveWriterOptions.VolumeSize",
+      "name": "CpioArchiveWriterOptions.VolumeSize",
+      "href": "/api/archives/officeimo-archives-cpioarchivewriteroptions/#property-volumesize",
+      "aliases": [
+        "global::OfficeIMO.Archives.CpioArchiveWriterOptions.VolumeSize",
+        "OfficeIMO.Archives.CpioArchiveWriterOptions.VolumeSize"
       ]
     },
     {
@@ -911915,6 +912163,15 @@
       "aliases": [
         "global::OfficeIMO.Archives.Iso9660ArchiveWriterOptions.Timestamp",
         "OfficeIMO.Archives.Iso9660ArchiveWriterOptions.Timestamp"
+      ]
+    },
+    {
+      "uid": "P:OfficeIMO.Archives.Iso9660ArchiveWriterOptions.VolumeSize",
+      "name": "Iso9660ArchiveWriterOptions.VolumeSize",
+      "href": "/api/archives/officeimo-archives-iso9660archivewriteroptions/#property-volumesize",
+      "aliases": [
+        "global::OfficeIMO.Archives.Iso9660ArchiveWriterOptions.VolumeSize",
+        "OfficeIMO.Archives.Iso9660ArchiveWriterOptions.VolumeSize"
       ]
     },
     {
@@ -912323,6 +912580,15 @@
       ]
     },
     {
+      "uid": "P:OfficeIMO.Archives.SevenZipArchiveWriterOptions.EncryptHeader",
+      "name": "SevenZipArchiveWriterOptions.EncryptHeader",
+      "href": "/api/archives/officeimo-archives-sevenziparchivewriteroptions/#property-encryptheader",
+      "aliases": [
+        "global::OfficeIMO.Archives.SevenZipArchiveWriterOptions.EncryptHeader",
+        "OfficeIMO.Archives.SevenZipArchiveWriterOptions.EncryptHeader"
+      ]
+    },
+    {
       "uid": "P:OfficeIMO.Archives.SevenZipArchiveWriterOptions.MaxPathDepth",
       "name": "SevenZipArchiveWriterOptions.MaxPathDepth",
       "href": "/api/archives/officeimo-archives-sevenziparchivewriteroptions/#property-maxpathdepth",
@@ -912338,6 +912604,15 @@
       "aliases": [
         "global::OfficeIMO.Archives.SevenZipArchiveWriterOptions.MaxPathLength",
         "OfficeIMO.Archives.SevenZipArchiveWriterOptions.MaxPathLength"
+      ]
+    },
+    {
+      "uid": "P:OfficeIMO.Archives.SevenZipArchiveWriterOptions.Password",
+      "name": "SevenZipArchiveWriterOptions.Password",
+      "href": "/api/archives/officeimo-archives-sevenziparchivewriteroptions/#property-password",
+      "aliases": [
+        "global::OfficeIMO.Archives.SevenZipArchiveWriterOptions.Password",
+        "OfficeIMO.Archives.SevenZipArchiveWriterOptions.Password"
       ]
     },
     {
@@ -912365,6 +912640,15 @@
       "aliases": [
         "global::OfficeIMO.Archives.SevenZipArchiveWriterOptions.Timestamp",
         "OfficeIMO.Archives.SevenZipArchiveWriterOptions.Timestamp"
+      ]
+    },
+    {
+      "uid": "P:OfficeIMO.Archives.SevenZipArchiveWriterOptions.VolumeSize",
+      "name": "SevenZipArchiveWriterOptions.VolumeSize",
+      "href": "/api/archives/officeimo-archives-sevenziparchivewriteroptions/#property-volumesize",
+      "aliases": [
+        "global::OfficeIMO.Archives.SevenZipArchiveWriterOptions.VolumeSize",
+        "OfficeIMO.Archives.SevenZipArchiveWriterOptions.VolumeSize"
       ]
     },
     {
@@ -912446,6 +912730,15 @@
       "aliases": [
         "global::OfficeIMO.Archives.ZipArchiveWriterOptions.UseDataDescriptors",
         "OfficeIMO.Archives.ZipArchiveWriterOptions.UseDataDescriptors"
+      ]
+    },
+    {
+      "uid": "P:OfficeIMO.Archives.ZipArchiveWriterOptions.VolumeSize",
+      "name": "ZipArchiveWriterOptions.VolumeSize",
+      "href": "/api/archives/officeimo-archives-ziparchivewriteroptions/#property-volumesize",
+      "aliases": [
+        "global::OfficeIMO.Archives.ZipArchiveWriterOptions.VolumeSize",
+        "OfficeIMO.Archives.ZipArchiveWriterOptions.VolumeSize"
       ]
     },
     {
@@ -1030940,60 +1031233,6 @@
       "aliases": [
         "global::OfficeIMO.Markdown.MarkdownHtmlExportOptions.IncludeCssInFragment",
         "OfficeIMO.Markdown.MarkdownHtmlExportOptions.IncludeCssInFragment"
-      ]
-    },
-    {
-      "uid": "P:OfficeIMO.Markdown.MarkdownHtmlExportOptions.InjectTocAtTop",
-      "name": "MarkdownHtmlExportOptions.InjectTocAtTop",
-      "href": "/api/markdown/officeimo-markdown-markdownhtmlexportoptions/#property-injecttocattop",
-      "aliases": [
-        "global::OfficeIMO.Markdown.MarkdownHtmlExportOptions.InjectTocAtTop",
-        "OfficeIMO.Markdown.MarkdownHtmlExportOptions.InjectTocAtTop"
-      ]
-    },
-    {
-      "uid": "P:OfficeIMO.Markdown.MarkdownHtmlExportOptions.InjectTocMaxLevel",
-      "name": "MarkdownHtmlExportOptions.InjectTocMaxLevel",
-      "href": "/api/markdown/officeimo-markdown-markdownhtmlexportoptions/#property-injecttocmaxlevel",
-      "aliases": [
-        "global::OfficeIMO.Markdown.MarkdownHtmlExportOptions.InjectTocMaxLevel",
-        "OfficeIMO.Markdown.MarkdownHtmlExportOptions.InjectTocMaxLevel"
-      ]
-    },
-    {
-      "uid": "P:OfficeIMO.Markdown.MarkdownHtmlExportOptions.InjectTocMinLevel",
-      "name": "MarkdownHtmlExportOptions.InjectTocMinLevel",
-      "href": "/api/markdown/officeimo-markdown-markdownhtmlexportoptions/#property-injecttocminlevel",
-      "aliases": [
-        "global::OfficeIMO.Markdown.MarkdownHtmlExportOptions.InjectTocMinLevel",
-        "OfficeIMO.Markdown.MarkdownHtmlExportOptions.InjectTocMinLevel"
-      ]
-    },
-    {
-      "uid": "P:OfficeIMO.Markdown.MarkdownHtmlExportOptions.InjectTocOrdered",
-      "name": "MarkdownHtmlExportOptions.InjectTocOrdered",
-      "href": "/api/markdown/officeimo-markdown-markdownhtmlexportoptions/#property-injecttocordered",
-      "aliases": [
-        "global::OfficeIMO.Markdown.MarkdownHtmlExportOptions.InjectTocOrdered",
-        "OfficeIMO.Markdown.MarkdownHtmlExportOptions.InjectTocOrdered"
-      ]
-    },
-    {
-      "uid": "P:OfficeIMO.Markdown.MarkdownHtmlExportOptions.InjectTocTitle",
-      "name": "MarkdownHtmlExportOptions.InjectTocTitle",
-      "href": "/api/markdown/officeimo-markdown-markdownhtmlexportoptions/#property-injecttoctitle",
-      "aliases": [
-        "global::OfficeIMO.Markdown.MarkdownHtmlExportOptions.InjectTocTitle",
-        "OfficeIMO.Markdown.MarkdownHtmlExportOptions.InjectTocTitle"
-      ]
-    },
-    {
-      "uid": "P:OfficeIMO.Markdown.MarkdownHtmlExportOptions.InjectTocTitleLevel",
-      "name": "MarkdownHtmlExportOptions.InjectTocTitleLevel",
-      "href": "/api/markdown/officeimo-markdown-markdownhtmlexportoptions/#property-injecttoctitlelevel",
-      "aliases": [
-        "global::OfficeIMO.Markdown.MarkdownHtmlExportOptions.InjectTocTitleLevel",
-        "OfficeIMO.Markdown.MarkdownHtmlExportOptions.InjectTocTitleLevel"
       ]
     },
     {
@@ -1159058,15 +1159297,6 @@
       ]
     },
     {
-      "uid": "P:OfficeIMO.Rtf.Markdown.RtfMarkdownExportOptions.InlineReaderOptions",
-      "name": "RtfMarkdownExportOptions.InlineReaderOptions",
-      "href": "/api/rtf-markdown/officeimo-rtf-markdown-rtfmarkdownexportoptions/#property-inlinereaderoptions",
-      "aliases": [
-        "global::OfficeIMO.Rtf.Markdown.RtfMarkdownExportOptions.InlineReaderOptions",
-        "OfficeIMO.Rtf.Markdown.RtfMarkdownExportOptions.InlineReaderOptions"
-      ]
-    },
-    {
       "uid": "P:OfficeIMO.Rtf.Markdown.RtfMarkdownExportOptions.MarkdownWriteOptions",
       "name": "RtfMarkdownExportOptions.MarkdownWriteOptions",
       "href": "/api/rtf-markdown/officeimo-rtf-markdown-rtfmarkdownexportoptions/#property-markdownwriteoptions",
@@ -1243228,7 +1243458,7 @@
     {
       "uid": "parameter:Compress-OfficeArchive.CompressionLevel",
       "name": "Compress-OfficeArchive -CompressionLevel",
-      "href": "/api/powershell/compress-officearchive/#method-compress-officearchive-archivecompressionlevel-string-archiveformat-string-switchparameter-switchparameter-switchparameter",
+      "href": "/api/powershell/compress-officearchive/#method-compress-officearchive-archivecompressionlevel-string-archiveformat-string-switchparameter-switchparameter-switchparameter-int64-switchparameter-switchparameter",
       "aliases": [
         "Compress-OfficeArchive.CompressionLevel",
         "Compress-OfficeArchive/CompressionLevel",
@@ -1243242,7 +1243472,7 @@
     {
       "uid": "parameter:Compress-OfficeArchive.Confirm",
       "name": "Compress-OfficeArchive -Confirm",
-      "href": "/api/powershell/compress-officearchive/#method-compress-officearchive-archivecompressionlevel-string-archiveformat-string-switchparameter-switchparameter-switchparameter",
+      "href": "/api/powershell/compress-officearchive/#method-compress-officearchive-archivecompressionlevel-string-archiveformat-string-switchparameter-switchparameter-switchparameter-int64-switchparameter-switchparameter",
       "aliases": [
         "Compress-OfficeArchive.Confirm",
         "Compress-OfficeArchive/Confirm",
@@ -1243256,7 +1243486,7 @@
     {
       "uid": "parameter:Compress-OfficeArchive.DestinationPath",
       "name": "Compress-OfficeArchive -DestinationPath",
-      "href": "/api/powershell/compress-officearchive/#method-compress-officearchive-archivecompressionlevel-string-archiveformat-string-switchparameter-switchparameter-switchparameter",
+      "href": "/api/powershell/compress-officearchive/#method-compress-officearchive-archivecompressionlevel-string-archiveformat-string-switchparameter-switchparameter-switchparameter-int64-switchparameter-switchparameter",
       "aliases": [
         "Compress-OfficeArchive.DestinationPath",
         "Compress-OfficeArchive/DestinationPath",
@@ -1243270,7 +1243500,7 @@
     {
       "uid": "parameter:Compress-OfficeArchive.Format",
       "name": "Compress-OfficeArchive -Format",
-      "href": "/api/powershell/compress-officearchive/#method-compress-officearchive-archivecompressionlevel-string-archiveformat-string-switchparameter-switchparameter-switchparameter",
+      "href": "/api/powershell/compress-officearchive/#method-compress-officearchive-archivecompressionlevel-string-archiveformat-string-switchparameter-switchparameter-switchparameter-int64-switchparameter-switchparameter",
       "aliases": [
         "Compress-OfficeArchive.Format",
         "Compress-OfficeArchive/Format",
@@ -1243284,7 +1243514,7 @@
     {
       "uid": "parameter:Compress-OfficeArchive.Path",
       "name": "Compress-OfficeArchive -Path",
-      "href": "/api/powershell/compress-officearchive/#method-compress-officearchive-archivecompressionlevel-string-archiveformat-string-switchparameter-switchparameter-switchparameter",
+      "href": "/api/powershell/compress-officearchive/#method-compress-officearchive-archivecompressionlevel-string-archiveformat-string-switchparameter-switchparameter-switchparameter-int64-switchparameter-switchparameter",
       "aliases": [
         "Compress-OfficeArchive.FullName",
         "Compress-OfficeArchive.LiteralPath",
@@ -1243313,7 +1243543,7 @@
     {
       "uid": "parameter:Compress-OfficeArchive.PreserveFileTimes",
       "name": "Compress-OfficeArchive -PreserveFileTimes",
-      "href": "/api/powershell/compress-officearchive/#method-compress-officearchive-archivecompressionlevel-string-archiveformat-string-switchparameter-switchparameter-switchparameter",
+      "href": "/api/powershell/compress-officearchive/#method-compress-officearchive-archivecompressionlevel-string-archiveformat-string-switchparameter-switchparameter-switchparameter-int64-switchparameter-switchparameter",
       "aliases": [
         "Compress-OfficeArchive.PreserveFileTimes",
         "Compress-OfficeArchive/PreserveFileTimes",
@@ -1243325,9 +1243555,51 @@
       ]
     },
     {
+      "uid": "parameter:Compress-OfficeArchive.PreserveUnixPermissions",
+      "name": "Compress-OfficeArchive -PreserveUnixPermissions",
+      "href": "/api/powershell/compress-officearchive/#method-compress-officearchive-archivecompressionlevel-string-archiveformat-string-switchparameter-switchparameter-switchparameter-int64-switchparameter-switchparameter",
+      "aliases": [
+        "Compress-OfficeArchive.PreserveUnixPermissions",
+        "Compress-OfficeArchive/PreserveUnixPermissions",
+        "param:Compress-OfficeArchive.PreserveUnixPermissions",
+        "parameter:Compress-OfficeArchive/PreserveUnixPermissions",
+        "PSWriteOffice::Compress-OfficeArchive.PreserveUnixPermissions",
+        "PSWriteOffice:Compress-OfficeArchive.PreserveUnixPermissions",
+        "PSWriteOffice\\Compress-OfficeArchive.PreserveUnixPermissions"
+      ]
+    },
+    {
+      "uid": "parameter:Compress-OfficeArchive.StoreSymbolicLinks",
+      "name": "Compress-OfficeArchive -StoreSymbolicLinks",
+      "href": "/api/powershell/compress-officearchive/#method-compress-officearchive-archivecompressionlevel-string-archiveformat-string-switchparameter-switchparameter-switchparameter-int64-switchparameter-switchparameter",
+      "aliases": [
+        "Compress-OfficeArchive.StoreSymbolicLinks",
+        "Compress-OfficeArchive/StoreSymbolicLinks",
+        "param:Compress-OfficeArchive.StoreSymbolicLinks",
+        "parameter:Compress-OfficeArchive/StoreSymbolicLinks",
+        "PSWriteOffice::Compress-OfficeArchive.StoreSymbolicLinks",
+        "PSWriteOffice:Compress-OfficeArchive.StoreSymbolicLinks",
+        "PSWriteOffice\\Compress-OfficeArchive.StoreSymbolicLinks"
+      ]
+    },
+    {
+      "uid": "parameter:Compress-OfficeArchive.VolumeSize",
+      "name": "Compress-OfficeArchive -VolumeSize",
+      "href": "/api/powershell/compress-officearchive/#method-compress-officearchive-archivecompressionlevel-string-archiveformat-string-switchparameter-switchparameter-switchparameter-int64-switchparameter-switchparameter",
+      "aliases": [
+        "Compress-OfficeArchive.VolumeSize",
+        "Compress-OfficeArchive/VolumeSize",
+        "param:Compress-OfficeArchive.VolumeSize",
+        "parameter:Compress-OfficeArchive/VolumeSize",
+        "PSWriteOffice::Compress-OfficeArchive.VolumeSize",
+        "PSWriteOffice:Compress-OfficeArchive.VolumeSize",
+        "PSWriteOffice\\Compress-OfficeArchive.VolumeSize"
+      ]
+    },
+    {
       "uid": "parameter:Compress-OfficeArchive.WhatIf",
       "name": "Compress-OfficeArchive -WhatIf",
-      "href": "/api/powershell/compress-officearchive/#method-compress-officearchive-archivecompressionlevel-string-archiveformat-string-switchparameter-switchparameter-switchparameter",
+      "href": "/api/powershell/compress-officearchive/#method-compress-officearchive-archivecompressionlevel-string-archiveformat-string-switchparameter-switchparameter-switchparameter-int64-switchparameter-switchparameter",
       "aliases": [
         "Compress-OfficeArchive.WhatIf",
         "Compress-OfficeArchive/WhatIf",
@@ -1298922,7 +1299194,7 @@
       ]
     }
   ],
-  "previousReferenceCount": 135060,
-  "referenceDeltaCount": -124,
-  "referenceDeltaPercent": -0.0918
+  "previousReferenceCount": 134936,
+  "referenceDeltaCount": 28,
+  "referenceDeltaPercent": 0.0208
 }

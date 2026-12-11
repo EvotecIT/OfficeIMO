@@ -65,6 +65,28 @@ Describe 'Ordered archive volumes' {
             Should -Be '25534EC8163182716FD13AA5D729EC9CAA21F6A9AFF3E79B7ADBDE89F6D52A51'
     }
 
+    It 'writes <Name> volumes that read back as one archive' -ForEach @(
+        @{ Name = 'split.zip'; First = 'split.z01' }, @{ Name = 'split.tar.gz'; First = 'split.tar.gz.001' }
+    ) {
+        $payload = Join-Path $TestDrive 'payload.bin'
+        $bytes = [byte[]]::new(200000)
+        [Random]::new(11).NextBytes($bytes)
+        [IO.File]::WriteAllBytes($payload, $bytes)
+        $root = Join-Path $TestDrive ([IO.Path]::GetFileNameWithoutExtension($Name))
+        New-Item -ItemType Directory -Path $root | Out-Null
+
+        $volumes = @(Compress-OfficeArchive -Path $payload -DestinationPath (Join-Path $root $Name) -VolumeSize 64KB -ErrorAction Stop)
+        $volumes.Count | Should -BeGreaterThan 2
+        $volumes[0].Name | Should -Be $First
+        $volumes | ForEach-Object { $_.Length | Should -BeLessOrEqual 64KB }
+
+        $destination = Join-Path $root 'out'
+        $volumePaths = @($volumes.FullName)
+        Expand-OfficeArchive -LiteralPath $volumePaths[0] -AdditionalVolume $volumePaths[1..($volumePaths.Count - 1)] `
+            -Destination $destination -ErrorAction Stop | Out-Null
+        (Get-FileHash -LiteralPath (Join-Path $destination 'payload.bin')).Hash | Should -Be (Get-FileHash -LiteralPath $payload).Hash
+    }
+
     It 'keeps RAR5 as the default for multiple paths' {
         $parts = 1..3 | ForEach-Object {
             Join-Path $archiveFixtures "IndependentRar5/split-crc.part$_.rar"

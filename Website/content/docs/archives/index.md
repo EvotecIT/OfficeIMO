@@ -1,6 +1,6 @@
 ---
 title: "ZIP, TAR, CAB and MSI Archives"
-description: "Read, verify and safely extract ZIP, 7z, RAR5, TAR, gzip, CAB and MSI files, and create reproducible unencrypted ZIP and TAR archives, in managed .NET."
+description: "Read, verify and safely extract ZIP, 7z, RAR5, TAR, gzip, CAB and MSI files, and create ZIP, TAR and 7z archives, split or encrypted, in managed .NET."
 order: 58
 meta.seo_title: "Create and extract ZIP, TAR, CAB and MSI files in C#"
 verified: 2026-12-08
@@ -60,6 +60,8 @@ foreach (var file in result.Files)
 
 The format is detected from bytes, not the file name. By default the destination must be absent or empty: files are written to a sibling staging directory, verified, then moved into place. Set `Overwrite` to `ArchiveExtractionOverwrite.Skip`, `Overwrite` or `OverwriteIfNewer` to merge into a folder that already has files; `result.SkippedFiles` lists the files that were kept. `Progress` reports each extracted file, and `ArchiveReader.ExtractAsync` reads a nonseekable stream asynchronously. Paths are checked for traversal, absolute paths, alternate data streams, reserved device names and case collisions before anything is written. A failure or cancellation removes staging output.
 
+On Linux and macOS, `UnixPermissions` restores execute bits (`Execute`) or all read, write and execute bits (`All`); setuid, setgid and sticky bits are never applied. Archives with links are refused unless `Links` is `Skip` or `Create`. `Create` adds symbolic and hard links once the files are in place, and only when each target is relative and stays inside the destination without passing through another link.
+
 ## Read archive content in memory
 
 ```csharp
@@ -96,6 +98,8 @@ using (ArchiveWriter writer = ArchiveWriter.Create("report.zip", ArchiveFormat.Z
 
 `ArchiveWriter.Create` writes ZIP, TAR (plain or compressed through the format, such as `ArchiveFormat.TarZstandard`), 7z, CAB, ar, cpio and ISO 9660, to a path or a stream. A path writer stages beside the target and publishes only when finished, and it refuses an existing target. `ArchiveFormat.FromFileName("site.tar.gz")` picks the format from a file name.
 
+Each entry can carry a Unix mode, and `ArchiveWriteEntry.SymbolicLink` and `HardLink` add links: TAR stores both, while ZIP, 7z, cpio and ISO 9660 store symbolic links. `ArchiveWriteEntry.FromDirectory` can record a folder's permissions and store its symbolic links without following them. Set `Password` on `SevenZipArchiveWriterOptions` to encrypt 7z data with AES-256, and `EncryptHeader` to hide the file names too. Set `VolumeSize` on a path writer to split the output: a ZIP becomes a split ZIP (`name.z01`, `name.z02`, ..., `name.zip`) that ZIP tools open as one archive, and other formats become numbered slices (`name.001`, `name.002`, ...).
+
 The same input gives the same bytes on Windows, macOS and Linux and on every target framework: Deflate uses a managed encoder rather than the platform's zlib, timestamps are fixed (or taken from `SOURCE_DATE_EPOCH`), attributes are constant and folder entries are sorted. ZIP members are stored or Deflate-compressed with UTF-8 names and ZIP64 only where sizes, offsets or counts need it. TAR uses ustar headers and adds pax records only for long or non-ASCII names, large sizes and out-of-range times. Names go through the same safety checks as extraction.
 
 ## Read TAR and gzip
@@ -109,7 +113,7 @@ var files = archive.ReadFiles();
 ArchiveReader.Extract("site.tar.gz", "site-copy");
 ```
 
-ustar, pax, GNU long names and base-256 numbers and v7 headers are read with every header checksum checked. Symbolic and hard links and device records are listed with their targets but never created; extraction fails if one is selected.
+ustar, pax, GNU long names and base-256 numbers and v7 headers are read with every header checksum checked. Symbolic and hard links and device records are listed with their targets. Extraction creates links only when `Links` is `Create`, and fails on device records.
 
 `ArchiveReader.Enumerate(stream)` reads an archive forward. A plain TAR stream is read as it arrives, one member at a time, so a TAR of any size streams in bounded memory; other formats are staged in private storage first.
 
@@ -187,10 +191,10 @@ A budget you pass keeps counting across every read that uses it, so create a new
 | Container | Supported profile |
 |---|---|
 | ZIP | Single-disk archives with stored, Deflate, Deflate64, bzip2, LZMA, Zstandard or XZ members, ZIP64 and UTF-8 names. Stored and Deflate members can use ZipCrypto or WinZip AES when `Password` is set. Legacy code pages only through an explicit `ZipLegacyCodePage` |
-| 7z | Copy, LZMA and LZMA2, optionally followed by Delta, BCJ, ARM or ARM64 filters; BCJ2; BZip2, Deflate and Deflate64 in simple folders; AES-encrypted payloads and headers; solid folders and split volumes. `ArchiveReader.Open` lists the file table and `ReadFiles` returns complete verified files. |
+| 7z | Copy, LZMA and LZMA2, optionally followed by Delta, BCJ, ARM or ARM64 filters; BCJ2; BZip2, Deflate and Deflate64 in simple folders; AES-encrypted payloads and headers, read and written; solid folders and split volumes. `ArchiveReader.Open` lists the file table and `ReadFiles` returns complete verified files. |
 | RAR 5 | Stored files and version-0 compression methods 1–5, including solid groups and ordered split volumes, with CRC-32 or BLAKE2sp. Compressed members need a known unpacked size and a dictionary of at most 64 MiB. `ArchiveReader.Open` lists entries and the archive comment, and `ReadFiles` returns verified data. Pass the paths in volume order to `ArchiveReader.Extract` for extraction. |
 | CAB | Single cabinets with Store, MSZIP and LZX compression |
-| TAR | ustar, pax, GNU and v7 headers, plain or gzip-compressed; regular files and directories are extracted, links and devices are listed only |
+| TAR | ustar, pax, GNU and v7 headers, plain or gzip-compressed; regular files and directories are extracted, links are created on request, devices are listed only |
 | gzip | Single and concatenated RFC 1952 members |
 | MSI | Ordinary installer databases with Directory, Component, File and Media tables and embedded cabinets; raw storage streams are listed |
 

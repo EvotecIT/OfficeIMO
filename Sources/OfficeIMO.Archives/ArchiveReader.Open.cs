@@ -90,14 +90,14 @@ public sealed partial class ArchiveReader {
     /// <summary>Snapshots consecutive numeric .7z volumes starting with the .7z.001 path. The first missing suffix ends discovery.</summary>
     internal static ArchiveReader OpenSevenZipVolumes(string firstVolumePath, ArchiveReaderOptions? options = null,
         CancellationToken cancellationToken = default) {
-        using Stream source = SevenZipVolumeStream.Open(firstVolumePath, cancellationToken);
+        using Stream source = ArchiveVolumeStream.Open(firstVolumePath, cancellationToken);
         return Open(source, options, cancellationToken, null, ArchiveFormatKind.SevenZip);
     }
 
     /// <summary>Snapshots the supplied 7z volumes in order from their current positions. All part streams remain open.</summary>
     internal static ArchiveReader OpenSevenZipVolumes(IReadOnlyList<Stream> orderedVolumes, ArchiveReaderOptions? options = null,
         CancellationToken cancellationToken = default) {
-        using Stream source = SevenZipVolumeStream.Open(orderedVolumes, cancellationToken);
+        using Stream source = ArchiveVolumeStream.Open(orderedVolumes, cancellationToken);
         return Open(source, options, cancellationToken, null, ArchiveFormatKind.SevenZip);
     }
 
@@ -238,7 +238,7 @@ public sealed partial class ArchiveReader {
             snapshot.Position = 0;
             ArchiveFormatKind format = formatHint ?? ArchiveExtractor.Detect(snapshot, token, null, limits.SevenZipPrefix, limits.ZipPrefix);
             if (ArchiveReader.UsesStreamInventory(format)) {
-                int volumeCount = source is SevenZipVolumeStream volumes ? volumes.VolumeCount : 1;
+                int volumeCount = source is ArchiveVolumeStream volumes ? volumes.VolumeCount : 1;
                 var inspection = new ArchiveReader(snapshot, limits, directoryRecords, token, format, sourceName, volumeCount: volumeCount);
                 snapshot = null;
                 return inspection;

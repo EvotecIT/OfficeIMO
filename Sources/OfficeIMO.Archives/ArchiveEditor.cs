@@ -11,8 +11,8 @@ public static class ArchiveEditor {
     /// supported ZIP flags and stored, Deflate, or unencrypted bzip2, Zstandard or XZ compression, and stored and Deflate
     /// members may use ZipCrypto or WinZip AES. ZIPs with a central-directory digital signature or bytes after their
     /// comment are refused, and the archive comment is kept. TAR and 7z archives are rewritten in the same format: member
-    /// content, names, modification times and execute bits are kept, while owners, other permission bits and extended
-    /// attributes are not, and archives holding links or special files, or encrypted 7z content, are refused. Additions and replacements are
+    /// content, names, modification times and Unix modes are kept, and so are TAR symbolic and hard links, while owners and
+    /// extended attributes are not. Archives holding special files, 7z links or encrypted 7z content are refused. Additions and replacements are
     /// written with <paramref name="options"/>. Cancellation before publication leaves the original file in place.</remarks>
     /// <param name="archivePath">The archive to edit.</param>
     /// <param name="configure">Records the edits against <see cref="ArchiveEdits.Names"/>.</param>
@@ -127,11 +127,12 @@ public static class ArchiveEditor {
         ArchiveFormat format = reader.Format;
         if (format.Container is not (ArchiveContainer.Tar or ArchiveContainer.SevenZip))
             throw new NotSupportedException("ZIP, TAR and 7z archives can be edited, not " + format + ".");
-        // The 7z writer does not encrypt, so a rewrite would leave the protected content readable.
+        // A rewrite would decrypt the members and could leave the protected content readable, so encrypted sources are refused.
         if (reader.HasEncryptedSevenZipFolders)
             throw new NotSupportedException("Encrypted 7z archives cannot be edited, because the rewritten archive would not be encrypted.");
         IReadOnlyList<ArchiveEntry> entries = reader.Entries;
-        ArchiveEntry? unsupported = entries.FirstOrDefault(entry => entry.Kind is not (ArchiveEntryKind.File or ArchiveEntryKind.Directory));
+        ArchiveEntry? unsupported = entries.FirstOrDefault(entry => entry.Kind is not (ArchiveEntryKind.File or ArchiveEntryKind.Directory)
+            && !(entry.Kind is ArchiveEntryKind.SymbolicLink or ArchiveEntryKind.HardLink && entry.LinkTarget != null));
         if (unsupported != null)
             throw new NotSupportedException("The archive holds a " + unsupported.Kind + " entry (" + unsupported.Path + ") that an edit cannot keep.");
 
@@ -152,12 +153,17 @@ public static class ArchiveEditor {
                     continue;
                 }
                 string path = edit.NewName ?? entry.Path;
+                int? mode = entry.UnixMode & 0xFFF;
                 if (entry.Kind == ArchiveEntryKind.Directory) {
-                    writer.Add(ArchiveWriteEntry.Directory(path, entry.LastWriteTime), cancellationToken);
+                    writer.Add(ArchiveWriteEntry.Directory(path, entry.LastWriteTime, mode), cancellationToken);
+                } else if (entry.Kind == ArchiveEntryKind.SymbolicLink) {
+                    writer.Add(ArchiveWriteEntry.SymbolicLink(path, entry.LinkTarget!, entry.LastWriteTime), cancellationToken);
+                } else if (entry.Kind == ArchiveEntryKind.HardLink) {
+                    writer.Add(ArchiveWriteEntry.HardLink(path, entry.LinkTarget!, entry.LastWriteTime), cancellationToken);
                 } else {
                     int ordinalCopy = entry.Ordinal;
                     writer.Add(ArchiveWriteEntry.File(path, () => reader.OpenRead(ordinalCopy, cancellationToken), entry.LastWriteTime,
-                        (entry.UnixMode ?? 0) & 0x49), cancellationToken);
+                        mode), cancellationToken);
                 }
             }
             foreach (ArchiveWriteEntry addition in edits.Additions) writer.Add(addition, cancellationToken);

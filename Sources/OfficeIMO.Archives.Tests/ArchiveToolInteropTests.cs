@@ -154,6 +154,41 @@ public sealed class ArchiveToolInteropTests {
     }
 
     [SevenZipToolInteropFact]
+    public void SevenZipAcceptsWrittenAesMembersAndEncryptedHeaders() {
+        using var fixture = new ArchiveFixtures();
+        const string password = "Orbit!Fixture-żółć";
+        const string name = "docs/café.txt";
+        byte[] expected = Encoding.UTF8.GetBytes(string.Concat(Enumerable.Repeat("Encrypted 7z payload.\n", 2500)));
+        byte[] odd = Enumerable.Range(0, 1037).Select(index => (byte)(index * 7)).ToArray();
+        ArchiveWriteEntry[] entries = {
+            ArchiveWriteEntry.File("docs/odd.bin", odd),
+            ArchiveWriteEntry.Directory("docs/empty"),
+            ArchiveWriteEntry.File("docs/zero.txt", Array.Empty<byte>()),
+            ArchiveWriteEntry.File(name, expected)
+        };
+
+        string tool = Environment.GetEnvironmentVariable("OFFICEIMO_7Z_TOOL")!;
+        foreach (ArchiveCompression method in new[] { ArchiveCompression.Stored, ArchiveCompression.Lzma, ArchiveCompression.Lzma2 }) {
+            foreach ((bool solid, bool encryptHeader, bool compressHeader) in new[] {
+                (false, false, false), (true, false, false), (false, true, false), (true, true, true) }) {
+                string profile = method + (solid ? "-solid" : "") + (encryptHeader ? "-encrypted-header" : "") + (compressHeader ? "-compressed" : "");
+                string archive = Path.Combine(fixture.Root, profile + ".7z");
+                string destination = Path.Combine(fixture.Root, profile);
+                TestArchives.Write(ArchiveFormat.SevenZip, archive, entries, new SevenZipArchiveWriterOptions {
+                    Compression = method, Solid = solid, Password = password, EncryptHeader = encryptHeader, CompressHeader = compressHeader
+                });
+                Assert.Contains("Encrypted = +", Run(tool, "l", "-slt", "-p" + password, archive));
+                Run(tool, "t", "-p" + password, archive);
+                Run(tool, "x", "-y", "-p" + password, "-o" + destination, archive);
+                Assert.Equal(odd, File.ReadAllBytes(Path.Combine(destination, "docs/odd.bin")));
+                Assert.Equal(expected, File.ReadAllBytes(Path.Combine(destination, name)));
+                Assert.Empty(File.ReadAllBytes(Path.Combine(destination, "docs/zero.txt")));
+                Assert.True(Directory.Exists(Path.Combine(destination, "docs/empty")));
+            }
+        }
+    }
+
+    [SevenZipToolInteropFact]
     public void CabMsZipLevelsAreReadableThroughAnIndependentExtractor() {
         using var fixture = new ArchiveFixtures();
         byte[] expected = ArchiveDeflateEncoderTests.Sample("text");
@@ -213,6 +248,28 @@ public sealed class ArchiveToolInteropTests {
         TestArchives.Write(new ArchiveFormat(ArchiveContainer.Tar, ArchiveCompression.Lzip), tarLz, ZipArchiveWriterTests.SampleEntries());
         Run("lzip", "-d", "-k", tarLz);
         Assert.Equal(Encoding.UTF8.GetString(ZipArchiveWriterTests.Text), Run("tar", "-xOf", Path.Combine(fixture.Root, "out.tar"), "docs/readme.txt"));
+    }
+
+    [SevenZipToolInteropFact]
+    public void SevenZipReadsSplitZipVolumesAndNumberedSlices() {
+        using var fixture = new ArchiveFixtures();
+        string tool = Environment.GetEnvironmentVariable("OFFICEIMO_7Z_TOOL")!;
+        var options = new ArchiveWriterOptions { VolumeSize = ArchiveWriterOptions.MinimumVolumeSize };
+        string zip = Path.Combine(fixture.Root, "set.zip");
+        TestArchives.Write(ArchiveFormat.Zip, zip, ArchiveVolumeWriterTests.Entries(), options);
+        string tar = Path.Combine(fixture.Root, "set.tar.gz");
+        TestArchives.Write(ArchiveFormat.TarGZip, tar, ArchiveVolumeWriterTests.Entries(), options);
+        Assert.True(File.Exists(Path.Combine(fixture.Root, "set.z02")));
+
+        Run(tool, "x", "-y", "-o" + Path.Combine(fixture.Root, "zip"), zip);
+        // 7-Zip joins the numbered slices and removes the gzip layer in one step.
+        Run(tool, "x", "-y", "-o" + Path.Combine(fixture.Root, "slices"), tar + ".001");
+        Run(tool, "x", "-y", "-o" + Path.Combine(fixture.Root, "tar"), Path.Combine(fixture.Root, "slices", "set.tar"));
+        foreach (string folder in new[] { "zip", "tar" }) {
+            string root = Path.Combine(fixture.Root, folder);
+            Assert.Equal(150_000, new FileInfo(Path.Combine(root, "data", "a.bin")).Length);
+            Assert.Equal("Split across volumes.\n", File.ReadAllText(Path.Combine(root, "notes.txt")));
+        }
     }
 
     private sealed class SevenZipToolInteropFactAttribute : FactAttribute {

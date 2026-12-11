@@ -38,9 +38,17 @@ internal sealed partial class ArchiveLimits {
         Strings = checked((int)Positive(options.MaxStringPoolEntries, nameof(options.MaxStringPoolEntries)));
         Depth = checked((int)Positive(options.MaxPathDepth, nameof(options.MaxPathDepth)));
         PathLength = checked((int)Positive(options.MaxPathLength, nameof(options.MaxPathLength)));
+        LinkPlan = new ArchiveLinkPlan(PathLength, Depth);
         Include = options.IncludeFile;
-        RestoreUnixExecutePermissions = options.RestoreUnixExecutePermissions;
-        Overwrite = options is ArchiveExtractionOptions extraction ? extraction.Overwrite : ArchiveExtractionOverwrite.Fail;
+        if (options is ArchiveExtractionOptions extraction) {
+            if (!Enum.IsDefined(typeof(ArchiveExtractionPermissions), extraction.UnixPermissions))
+                throw new ArgumentOutOfRangeException(nameof(extraction.UnixPermissions));
+            if (!Enum.IsDefined(typeof(ArchiveExtractionLinks), extraction.Links))
+                throw new ArgumentOutOfRangeException(nameof(extraction.Links));
+            Overwrite = extraction.Overwrite;
+            UnixPermissions = extraction.UnixPermissions;
+            Links = extraction.Links;
+        }
         Progress = options.Progress;
     }
     internal ArchiveOperationBudget Operation { get; }
@@ -70,7 +78,10 @@ internal sealed partial class ArchiveLimits {
     internal int Depth { get; }
     internal int PathLength { get; }
     internal Func<string, bool>? Include { get; }
-    internal bool RestoreUnixExecutePermissions { get; }
+    internal ArchiveExtractionPermissions UnixPermissions { get; }
+    internal ArchiveExtractionLinks Links { get; }
+    /// <summary>Link members staged by the current extraction, created after its files are published.</summary>
+    internal ArchiveLinkPlan LinkPlan { get; }
     internal ArchiveExtractionOverwrite Overwrite { get; }
     internal IProgress<ArchiveProgress>? Progress { get; }
     private long _reportedBytes;

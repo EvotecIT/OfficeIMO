@@ -12,7 +12,7 @@ public sealed class PackageContainerWriterTests {
 
     internal static ArchiveWriteEntry[] CpioEntries() => new[] {
         ArchiveWriteEntry.Directory("pkg"),
-        ArchiveWriteEntry.File(CpioName, () => new NonSeekablePayload(Encoding.ASCII.GetBytes(Payload)), unixExecuteBits: 0x40)
+        ArchiveWriteEntry.File(CpioName, () => new NonSeekablePayload(Encoding.ASCII.GetBytes(Payload)), unixMode: 0x1E4)
     };
 
     [Fact]

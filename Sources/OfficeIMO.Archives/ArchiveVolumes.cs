@@ -10,7 +10,7 @@ internal static class ArchiveVolumes {
     private const int SignatureLength = 8;
     private const int ChunkBytes = 64 * 1024;
 
-    internal static ArchiveFormatKind Detect(IReadOnlyList<string> volumePaths, int sevenZipPrefix, int zipPrefix,
+    internal static ArchiveFormatKind? Detect(IReadOnlyList<string> volumePaths, int sevenZipPrefix, int zipPrefix,
         CancellationToken token) {
         var scan = new SignatureScan(sevenZipPrefix, zipPrefix);
         var chunk = new byte[scan.ChunkLength];
@@ -20,7 +20,27 @@ internal static class ArchiveVolumes {
                 Read(source, scan, chunk, null, token);
             if (scan.Complete) break;
         }
-        return scan.Result();
+        ArchiveFormatKind? format = scan.Result();
+        if (format == ArchiveFormatKind.Cab) {
+            using var first = new FileStream(volumePaths[0], FileMode.Open, FileAccess.Read, FileShare.Read);
+            if (IsCabinetSlice(first)) return null;
+        }
+        return format;
+    }
+
+    /// <summary>A cabinet volume holds its whole declared size; a first part shorter than that is a byte slice of one
+    /// cabinet, such as the <c>.001</c> parts <see cref="ArchiveWriter"/> writes. Leaves the stream at its beginning.</summary>
+    private static bool IsCabinetSlice(Stream first) {
+        var header = new byte[12];
+        int read = 0;
+        while (read < header.Length) {
+            int count = first.Read(header, read, header.Length - read);
+            if (count == 0) break;
+            read += count;
+        }
+        long length = first.Length;
+        first.Position = 0;
+        return read == header.Length && (uint)(header[8] | header[9] << 8 | header[10] << 16 | header[11] << 24) > length;
     }
 
     /// <summary>Checks that every volume is readable, then moves each seekable volume to its beginning. Returns the
@@ -53,7 +73,7 @@ internal static class ArchiveVolumes {
     /// beginning. Nonseekable volumes that are read are replaced in the returned list by wrappers that return the
     /// peeked bytes first. The peeked bytes count toward <paramref name="maxInputBytes"/>, so a large prefix allowance
     /// cannot make detection buffer more input than the operation may read.</summary>
-    internal static ArchiveFormatKind Detect(ref IReadOnlyList<Stream> volumes, int sevenZipPrefix, int zipPrefix,
+    internal static ArchiveFormatKind? Detect(ref IReadOnlyList<Stream> volumes, int sevenZipPrefix, int zipPrefix,
         long maxInputBytes, CancellationToken token) {
         var scan = new SignatureScan(sevenZipPrefix, zipPrefix);
         var chunk = new byte[scan.ChunkLength];
@@ -72,7 +92,33 @@ internal static class ArchiveVolumes {
             replaced[index] = new PrefixedReadStream(peeked.GetBuffer(), (int)peeked.Length, volume);
         }
         if (replaced != null) volumes = replaced;
-        return scan.Result();
+        ArchiveFormatKind? format = scan.Result();
+        if (format != ArchiveFormatKind.Cab) return format;
+        if (volumes[0].CanSeek) return IsCabinetSlice(volumes[0]) ? null : format;
+        // A nonseekable first part has no length to compare, but every volume of a cabinet set starts with its own
+        // header, while the second byte slice of one cabinet does not.
+        return volumes.Count > 1 && !StartsWithCabinet(ref volumes, 1, ref peekedTotal, maxInputBytes, token) ? null : format;
+    }
+
+    private static bool StartsWithCabinet(ref IReadOnlyList<Stream> volumes, int index, ref long peekedTotal,
+        long maxInputBytes, CancellationToken token) {
+        Stream volume = volumes[index];
+        var head = new byte[4];
+        int read = 0;
+        while (read < head.Length) {
+            token.ThrowIfCancellationRequested();
+            int count = volume.Read(head, read, head.Length - read);
+            if (count == 0) break;
+            read += count;
+        }
+        if (volume.CanSeek) volume.Position = 0;
+        else {
+            ArchiveLimits.Add(ref peekedTotal, read, maxInputBytes, "MaxInputBytes");
+            Stream[] replaced = volumes.ToArray();
+            replaced[index] = new PrefixedReadStream(head, read, volume);
+            volumes = replaced;
+        }
+        return read == 4 && head[0] == (byte)'M' && head[1] == (byte)'S' && head[2] == (byte)'C' && head[3] == (byte)'F';
     }
 
     private static void Read(Stream source, SignatureScan scan, byte[] chunk, MemoryStream? peeked, CancellationToken token) {
@@ -141,10 +187,10 @@ internal static class ArchiveVolumes {
             return null;
         }
 
-        internal ArchiveFormatKind Result() {
+        /// <summary>The multi-volume container, or null for byte slices of an archive that is read as one stream.</summary>
+        internal ArchiveFormatKind? Result() {
             if (!_headClassified) _leading = Classify(_head, _headLength);
-            return _leading ?? _prefixed
-                ?? throw new NotSupportedException("The first volume is not a ZIP, 7z, CAB, legacy RAR or RAR5 volume.");
+            return _leading ?? _prefixed;
         }
     }
 

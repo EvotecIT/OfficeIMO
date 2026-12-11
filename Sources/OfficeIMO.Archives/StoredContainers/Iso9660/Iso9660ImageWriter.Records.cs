@@ -116,7 +116,8 @@ internal sealed partial class Iso9660ImageWriter {
             using var fields = new MemoryStream();
             if (rootDot) fields.Write(Extension, 0, Extension.Length);
             var px = Field("PX", 44);
-            Both32(px.AsSpan(4), entry.Directory ? 0x41EDu : 0x81A4u | (uint)entry.Entry!.UnixExecuteBits);
+            Both32(px.AsSpan(4), (uint)(entry.Entry?.Mode ?? ArchiveWriteEntry.DefaultDirectoryMode)
+                | (entry.Directory ? 0x4000u : entry.Entry!.Kind == ArchiveEntryKind.SymbolicLink ? 0xA000u : 0x8000u));
             Both32(px.AsSpan(12), entry.Directory ? (uint)(2 + entry.Children.Values.Count(child => child.Directory)) : 1u);
             Both32(px.AsSpan(36), (uint)view.Serial);
             fields.Write(px, 0, px.Length);
@@ -137,9 +138,45 @@ internal sealed partial class Iso9660ImageWriter {
                     start += length;
                 }
             }
+            if (!entry.Directory && entry.Entry!.Kind == ArchiveEntryKind.SymbolicLink) WriteLink(fields, entry.Entry.LinkTarget!);
             // SUSP §4 permits omitting ST when fewer than four bytes remain. The only possible
             // unused byte here is the ISO directory-record alignment byte.
             return fields.ToArray();
+        }
+
+        /// <summary>Writes a link target as SL fields: one component record per path part, splitting long parts and long
+        /// targets across records and fields with the continue flags.</summary>
+        private static void WriteLink(MemoryStream fields, string target) {
+            const int MaximumBody = 250;
+            var body = new MemoryStream();
+            void Flush(bool continues) {
+                var sl = Field("SL", 5 + (int)body.Length);
+                sl[4] = continues ? (byte)1 : (byte)0;
+                body.ToArray().CopyTo(sl, 5);
+                fields.Write(sl, 0, sl.Length);
+                body.SetLength(0);
+            }
+            void Component(byte flags, byte[] text, int start, int length) {
+                if (body.Length + 2 + length > MaximumBody) Flush(continues: true);
+                body.WriteByte(flags);
+                body.WriteByte((byte)length);
+                body.Write(text, start, length);
+            }
+            if (target.StartsWith("/", StringComparison.Ordinal)) Component(8, Array.Empty<byte>(), 0, 0);
+            foreach (string part in target.Split('/')) {
+                if (part.Length == 0) continue;
+                if (part == ".") { Component(2, Array.Empty<byte>(), 0, 0); continue; }
+                if (part == "..") { Component(4, Array.Empty<byte>(), 0, 0); continue; }
+                byte[] text = RockRidgeEncoding.GetBytes(part);
+                for (int start = 0; start < text.Length;) {
+                    int length = Math.Min(MaximumBody - 2, text.Length - start);
+                    if (body.Length + 2 + length > MaximumBody) Flush(continues: true);
+                    length = Math.Min(length, MaximumBody - 2 - (int)body.Length);
+                    Component(start + length < text.Length ? (byte)1 : (byte)0, text, start, length);
+                    start += length;
+                }
+            }
+            Flush(continues: false);
         }
 
         private static byte[] RockRidgeExtension() {
