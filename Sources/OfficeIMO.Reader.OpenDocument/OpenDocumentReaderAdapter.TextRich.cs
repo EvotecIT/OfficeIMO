@@ -5,6 +5,7 @@ namespace OfficeIMO.Reader.OpenDocument;
 internal static partial class OpenDocumentReaderAdapter {
     private static void ProjectTextRich(OdtDocument document, string path, ReaderOptions options,
         OpenDocumentRichResources resources, OpenDocumentRichBlocks blocks, OfficeDocumentReadResult result, CancellationToken token) {
+        var resourceBudget = new ProjectionBudget(Math.Max(1, blocks.RemainingCharacters));
         ProjectStory(document.ContentBlocks, "body", null, false);
         foreach (OdtHeaderFooter story in document.HeaderFooters) {
             token.ThrowIfCancellationRequested();
@@ -29,9 +30,14 @@ internal static partial class OpenDocumentReaderAdapter {
                         if (table.Warnings != null) foreach (string warning in table.Warnings)
                             resources.AddDiagnostic("ODF_STORY_TABLE_BOUNDED", warning, location);
                     }
-                    foreach (OdtTableRow row in block.Table.Rows.Take(maxRows))
-                        foreach (OdtTableCell cell in row.Cells.Take(MaximumTableColumns))
-                            foreach (OdtParagraph paragraph in cell.Paragraphs) ProjectParagraph(paragraph, location, false);
+                    var projection = new OdtCellProjection(resourceBudget, maxRows, token);
+                    foreach (OdtTableRow row in block.Table.Rows.Take(maxRows)) {
+                        token.ThrowIfCancellationRequested();
+                        var cells = row.Cells;
+                        resourceBudget.ReserveTableCells(Math.Max(1, Math.Min(cells.Count, MaximumTableColumns)));
+                        foreach (OdtTableCell cell in cells.Take(MaximumTableColumns))
+                            projection.VisitParagraphs(cell, paragraph => ProjectParagraph(paragraph, location, false));
+                    }
                 }
             }
         }

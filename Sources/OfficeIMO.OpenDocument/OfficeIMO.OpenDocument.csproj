@@ -51,6 +51,7 @@
     <InternalsVisibleTo Include="OfficeIMO.OpenDocument.Odg.Pdf" />
     <InternalsVisibleTo Include="OfficeIMO.Excel.OpenDocument" />
     <InternalsVisibleTo Include="OfficeIMO.PowerPoint.OpenDocument" />
+    <InternalsVisibleTo Include="OfficeIMO.Reader.OpenDocument" />
     <InternalsVisibleTo Include="OfficeIMO.Reader.Tests" />
     <InternalsVisibleTo Include="OfficeIMO.Word.OpenDocument" />
   </ItemGroup>

@@ -214,7 +214,8 @@ public sealed class OdtTableCell {
             .Where(element => element.Name == OdfNamespaces.Text + "p" || element.Name == OdfNamespaces.Text + "h")
             .ElementAt(index);
     }
-    internal IReadOnlyList<OdtContentBlock> ReadContentBlocks() => _document.EnumerateContentBlocks(_element).ToList();
+    internal IEnumerable<OdtContentBlock> EnumerateContentBlocks() => _document.EnumerateContentBlocks(_element);
+    internal IReadOnlyList<OdtContentBlock> ReadContentBlocks() => EnumerateContentBlocks().ToList();
     internal XElement Element => _element;
 
     /// <summary>Cell text joined across paragraphs.</summary>
