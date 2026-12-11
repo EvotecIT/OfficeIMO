@@ -2015,8 +2015,19 @@ namespace OfficeIMO.Tests {
                     Type = StyleValues.Paragraph, StyleId = "ScopeHeading", CustomStyle = true
                 });
                 styles.Save();
+                // Its outline list finds a heading's level through the heading style.
+                NumberingDefinitionsPart numberingPart = package.MainDocumentPart.NumberingDefinitionsPart ?? package.MainDocumentPart.AddNewPart<NumberingDefinitionsPart>();
+                numberingPart.Numbering = new Numbering(
+                    new AbstractNum(Enumerable.Range(0, 3).Select(level => new Level(
+                        new StartNumberingValue { Val = 1 }, new NumberingFormat { Val = NumberFormatValues.Decimal }, new LevelText { Val = "%" + (level + 1) + "." }) {
+                        LevelIndex = level
+                    }).ToArray()) { AbstractNumberId = 70 },
+                    new NumberingInstance(new AbstractNumId { Val = 70 }) { NumberID = 7 });
+                numberingPart.Numbering.Elements<AbstractNum>().Single().Elements<Level>().Single(level => level.LevelIndex! == 2)
+                    .InsertAfter(new ParagraphStyleIdInLevel { Val = "Ttulo1" }, numberingPart.Numbering.Elements<AbstractNum>().Single().Elements<Level>().Single(level => level.LevelIndex! == 2).GetFirstChild<NumberingFormat>());
+                numberingPart.Numbering.Save();
                 List<Paragraph> paragraphs = package.MainDocumentPart.Document!.Body!.Elements<Paragraph>().ToList();
-                paragraphs[0].ParagraphProperties = new ParagraphProperties(new ParagraphStyleId { Val = "Ttulo1" });
+                paragraphs[0].ParagraphProperties = new ParagraphProperties(new ParagraphStyleId { Val = "Ttulo1" }, new NumberingProperties(new NumberingId { Val = 7 }));
                 paragraphs[1].ParagraphProperties = new ParagraphProperties(new ParagraphStyleId { Val = "ScopeHeading" });
             }
 
@@ -2048,6 +2059,16 @@ namespace OfficeIMO.Tests {
                 Assert.DoesNotContain(styles, style => style.StyleId?.Value == "Ttulo1");
                 Assert.Equal(targetHeadingId, styles.Single(style => style.StyleId?.Value == "ScopeHeading").BasedOn?.Val?.Value);
             }
+            // The removed heading keeps the list level its style gave it: the carried list's level names its new style.
+            using (var package = WordprocessingDocument.Open(outputPath, false)) {
+                Paragraph introduction = package.MainDocumentPart!.Document!.Body!.Elements<Paragraph>().Single(paragraph => paragraph.InnerText == "Introduction");
+                int numId = introduction.ParagraphProperties!.NumberingProperties!.NumberingId!.Val!.Value;
+                Numbering numbering = package.MainDocumentPart.NumberingDefinitionsPart!.Numbering!;
+                int abstractId = numbering.Elements<NumberingInstance>().Single(instance => instance.NumberID!.Value == numId).AbstractNumId!.Val!.Value;
+                Level level = numbering.Elements<AbstractNum>().Single(definition => definition.AbstractNumberId!.Value == abstractId).Elements<Level>()
+                    .Single(candidate => candidate.ParagraphStyleIdInLevel?.Val?.Value == targetHeadingId);
+                Assert.Equal(2, level.LevelIndex!.Value);
+            }
         }
 
         [Fact]
@@ -2078,6 +2099,134 @@ namespace OfficeIMO.Tests {
                 Assert.Contains("/chart", drawing.Descendants<DocumentFormat.OpenXml.Drawing.GraphicData>().Single().Uri!.Value);
                 Assert.NotNull(drawing.Ancestors<DeletedRun>().FirstOrDefault());
                 Assert.Single(redline.MainDocumentPart.ChartParts);
+            }
+
+            AssertValidRedline(outputPath);
+        }
+
+        [Fact]
+        public void CompareStructureRedlineKeepsOneCopyOfAPictureWhoseParagraphLosesItsChart() {
+            string sourcePath = Path.Combine(_directoryWithFiles, "compare_redline_picture_chart_source.docx");
+            using (WordDocument document = WordDocument.Create(sourcePath)) {
+                document.AddParagraph("Kept before");
+                document.AddParagraph().AddImage(Path.Combine(_directoryWithImages, "EvotecLogo.png"), OfficeIMO.OfficeLength.Pixels(80), OfficeIMO.OfficeLength.Pixels(40));
+                WordChart chart = document.AddChart("Outcome", false, OfficeIMO.OfficeLength.Pixels(400), OfficeIMO.OfficeLength.Pixels(240));
+                chart.AddPie("Passed", 42);
+                document.AddParagraph("Kept after");
+                document.Save();
+            }
+            // The chart's run joins the picture's paragraph.
+            RewriteRedlineTestPart(sourcePath, "word/document.xml", xml => {
+                int chartRun = xml.LastIndexOf("<w:r>", xml.IndexOf("/chart\"", StringComparison.Ordinal), StringComparison.Ordinal);
+                int chartParagraph = xml.LastIndexOf("<w:p>", chartRun, StringComparison.Ordinal);
+                int chartRunEnd = xml.IndexOf("</w:r>", chartRun, StringComparison.Ordinal) + "</w:r>".Length;
+                int chartParagraphEnd = xml.IndexOf("</w:p>", chartRunEnd, StringComparison.Ordinal) + "</w:p>".Length;
+                string run = xml.Substring(chartRun, chartRunEnd - chartRun);
+                xml = xml.Substring(0, chartParagraph) + xml.Substring(chartParagraphEnd);
+                int pictureParagraphEnd = xml.IndexOf("</w:p>", xml.IndexOf("<w:drawing", StringComparison.Ordinal), StringComparison.Ordinal);
+                return xml.Substring(0, pictureParagraphEnd) + run + xml.Substring(pictureParagraphEnd);
+            });
+
+            string targetPath = Path.Combine(_directoryWithFiles, "compare_redline_picture_chart_target.docx");
+            using (WordDocument document = WordDocument.Create(targetPath)) {
+                document.AddParagraph("Kept before");
+                document.AddParagraph().AddImage(Path.Combine(_directoryWithImages, "EvotecLogo.png"), OfficeIMO.OfficeLength.Pixels(80), OfficeIMO.OfficeLength.Pixels(40));
+                document.AddParagraph("Kept after");
+                document.Save();
+            }
+
+            string outputPath = Path.Combine(_directoryWithFiles, "compare_redline_picture_chart_output.docx");
+            WordDocumentComparer.Compare(sourcePath, targetPath, outputPath, new WordComparisonOptions { RevisionAuthor = "OfficeIMO Tests" });
+            AssertValidRedline(outputPath);
+
+            // Rejecting the changes gives back the original paragraph's one picture, not a second copy beside it.
+            string rejectedPath = Path.Combine(_directoryWithFiles, "compare_redline_picture_chart_rejected.docx");
+            using (WordDocument rejected = WordDocument.Load(outputPath)) {
+                rejected.RejectRevisions();
+                rejected.Save(rejectedPath);
+            }
+            using var package = WordprocessingDocument.Open(rejectedPath, false);
+            Assert.Single(package.MainDocumentPart!.Document.Body!.Descendants<DocumentFormat.OpenXml.Drawing.Blip>());
+        }
+
+        [Fact]
+        public void CompareStructureRedlineKeepsARemovedPictureRemovedInACellWhoseTextChanges() {
+            // A removed picture before an unchanged plain text control, whose nearest paragraph that can hold a picture is
+            // in the table cell after it, and that cell's text changes.
+            string sourcePath = Path.Combine(_directoryWithFiles, "compare_redline_picture_changed_cell_source.docx");
+            using (WordDocument document = WordDocument.Create(sourcePath)) {
+                document.AddParagraph("Kept before");
+                document.AddParagraph().AddImage(Path.Combine(_directoryWithImages, "EvotecLogo.png"), OfficeIMO.OfficeLength.Pixels(80), OfficeIMO.OfficeLength.Pixels(40));
+                document.AddParagraph("Fixed");
+                document.AddTable(1, 1).Rows[0].Cells[0].Paragraphs[0].Text = "old";
+                document.Save();
+            }
+            string targetPath = Path.Combine(_directoryWithFiles, "compare_redline_picture_changed_cell_target.docx");
+            using (WordDocument document = WordDocument.Create(targetPath)) {
+                document.AddParagraph("Kept before");
+                document.AddParagraph("Fixed");
+                document.AddTable(1, 1).Rows[0].Cells[0].Paragraphs[0].Text = "new";
+                document.Save();
+            }
+            foreach (string path in new[] { sourcePath, targetPath }) {
+                RewriteRedlineTestPart(path, "word/document.xml", xml => {
+                    int text = xml.IndexOf("Fixed</w:t>", StringComparison.Ordinal);
+                    int start = xml.LastIndexOf("<w:p>", text, StringComparison.Ordinal);
+                    int end = xml.IndexOf("</w:p>", text, StringComparison.Ordinal) + "</w:p>".Length;
+                    return xml.Substring(0, start) + "<w:sdt><w:sdtPr><w:alias w:val=\"Fixed\"/><w:text/></w:sdtPr><w:sdtContent>" +
+                        xml.Substring(start, end - start) + "</w:sdtContent></w:sdt>" + xml.Substring(end);
+                });
+            }
+
+            string outputPath = Path.Combine(_directoryWithFiles, "compare_redline_picture_changed_cell_output.docx");
+            WordDocumentComparer.Compare(sourcePath, targetPath, outputPath, new WordComparisonOptions { RevisionAuthor = "OfficeIMO Tests" });
+            AssertValidRedline(outputPath);
+
+            // Wherever the picture went, it is shown as removed: accepting the changes takes it away.
+            using (var redline = WordprocessingDocument.Open(outputPath, false)) {
+                DocumentFormat.OpenXml.Wordprocessing.Drawing picture = Assert.Single(redline.MainDocumentPart!.Document.Body!.Descendants<DocumentFormat.OpenXml.Wordprocessing.Drawing>());
+                Assert.NotNull(picture.Ancestors<DeletedRun>().FirstOrDefault());
+            }
+            string acceptedPath = Path.Combine(_directoryWithFiles, "compare_redline_picture_changed_cell_accepted.docx");
+            using (WordDocument accepted = WordDocument.Load(outputPath)) {
+                accepted.AcceptRevisions();
+                accepted.Save(acceptedPath);
+            }
+            using var package = WordprocessingDocument.Open(acceptedPath, false);
+            Assert.Empty(package.MainDocumentPart!.Document.Body!.Descendants<DocumentFormat.OpenXml.Wordprocessing.Drawing>());
+        }
+
+        [Fact]
+        public void CompareStructureRedlineKeepsTheOneParagraphOfARemovedPlainTextControl() {
+            string sourcePath = Path.Combine(_directoryWithFiles, "compare_redline_removed_text_control_source.docx");
+            using (WordDocument document = WordDocument.Create(sourcePath)) {
+                document.AddParagraph("Kept before");
+                document.AddParagraph("Choice");
+                document.AddParagraph("Kept after");
+                document.Save();
+            }
+            RewriteRedlineTestPart(sourcePath, "word/document.xml", xml => {
+                int text = xml.IndexOf("Choice</w:t>", StringComparison.Ordinal);
+                int start = xml.LastIndexOf("<w:p>", text, StringComparison.Ordinal);
+                int end = xml.IndexOf("</w:p>", text, StringComparison.Ordinal) + "</w:p>".Length;
+                return xml.Substring(0, start) + "<w:sdt><w:sdtPr><w:alias w:val=\"Choice\"/><w:text/></w:sdtPr><w:sdtContent>" +
+                    xml.Substring(start, end - start) + "</w:sdtContent></w:sdt>" + xml.Substring(end);
+            });
+
+            string targetPath = Path.Combine(_directoryWithFiles, "compare_redline_removed_text_control_target.docx");
+            using (WordDocument document = WordDocument.Create(targetPath)) {
+                document.AddParagraph("Kept before");
+                document.AddParagraph("Kept after");
+                document.Save();
+            }
+
+            string outputPath = Path.Combine(_directoryWithFiles, "compare_redline_removed_text_control_output.docx");
+            WordDocumentComparer.Compare(sourcePath, targetPath, outputPath, new WordComparisonOptions { RevisionAuthor = "OfficeIMO Tests" });
+
+            // A plain text control holds one paragraph: rejecting the removal gives it back as it was.
+            using (var redline = WordprocessingDocument.Open(outputPath, false)) {
+                SdtBlock control = Assert.Single(redline.MainDocumentPart!.Document.Body!.Descendants<SdtBlock>());
+                Assert.Single(control.SdtContentBlock!.Elements<Paragraph>());
             }
 
             AssertValidRedline(outputPath);

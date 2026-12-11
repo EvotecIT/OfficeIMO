@@ -163,9 +163,7 @@ namespace OfficeIMO.Word {
                 sourceById.TryGetValue(id, out OfficeXmlNode style) && StyleNameKey(style) is { } key && targetIdByName.TryGetValue(key, out string? targetId) ? targetId : null;
 
             var pending = new Queue<string>();
-            IEnumerable<OfficeXmlNode> roots = new[] { targetMain.Root }
-                .Concat(StyledStoryRelationshipTypes.SelectMany(type => targetMain.Parts(type)).Select(part => part.Root));
-            foreach (OfficeXmlNode root in roots) {
+            void CarryReferences(OfficeXmlNode root) {
                 foreach (OfficeXmlNode reference in root.DescendantElements(excludeUnknownContent: false)
                              .Where(element => element.NamespaceId == W && element.LocalName is "pStyle" or "rStyle" or "tblStyle").ToList()) {
                     if (reference.Attribute(W, "val") is not { Length: > 0 } id || defined.Contains(id)) continue;
@@ -173,6 +171,17 @@ namespace OfficeIMO.Word {
                     else pending.Enqueue(id);
                 }
             }
+            IEnumerable<OfficeXmlNode> roots = new[] { targetMain.Root }
+                .Concat(StyledStoryRelationshipTypes.SelectMany(type => targetMain.Parts(type)).Select(part => part.Root));
+            foreach (OfficeXmlNode root in roots) CarryReferences(root);
+            // A list copied from the source names the styles its levels belong to: they follow the paragraphs' styles, so a
+            // level found through its style still is. The redline's own lists are left alone.
+            int carriedLists = 0;
+            void CarryListReferences() {
+                IReadOnlyList<OfficeXmlNode> lists = CarriedNumberingDefinitions(target);
+                for (; carriedLists < lists.Count; carriedLists++) CarryReferences(lists[carriedLists]);
+            }
+            CarryListReferences();
             if (pending.Count == 0) return;
 
             WordDocumentMerge.MergeOwnedNamespaces(sourceStyles, targetStyles);
@@ -183,6 +192,7 @@ namespace OfficeIMO.Word {
                 OfficeXmlNode copy = ImportWordDiffElement(targetStyles, style);
                 OfficeXmlNode numbering = copy.Child(W, "pPr").Child(W, "numPr");
                 if (numbering.Child(W, "numId").Attribute(W, "val") is { } numId && !CarryNumbering(target, numId)) numbering.Remove();
+                CarryListReferences();
                 targetStyles.Append(copy);
                 foreach (string related in new[] { "basedOn", "link", "next" }) {
                     if (copy.Child(W, related).Attribute(W, "val") is { Length: > 0 } relatedId && !defined.Contains(relatedId)) {

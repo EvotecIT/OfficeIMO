@@ -603,10 +603,11 @@ namespace OfficeIMO.Word {
             OfficeXmlNode properties = cell.Child(W, "tcPr");
             properties = properties.IsNone ? default : properties.Clone(preserveMarkup: true);
             // The cell's pictures and embedded objects stay after the revised text. Their runs keep only the objects:
-            // the text beside them is already written as tracked text.
-            List<OfficeXmlNode> objectRuns = cell.Descendants(W, "r")
+            // the text beside them is already written as tracked text. One an earlier pass tracked as removed or added,
+            // such as a removed picture placed in the cell, keeps that revision.
+            List<(OfficeXmlNode Run, OfficeXmlNode Revision)> objectRuns = cell.Descendants(W, "r")
                 .Where(static run => run.Child(W, "drawing").Exists || run.Child(W, "pict").Exists || run.Child(W, "object").Exists)
-                .Select(static run => CloneObjectRun(run)).ToList();
+                .Select(run => (CloneObjectRun(run), TrackedObjectRevision(run, cell))).ToList();
             // The target's own comment and bookmark markers stay with the cell: starts at the start of its text, ends after
             // it, or first when nothing came before them in their paragraph. A deleted cell is a source copy, whose markers
             // name the source's comments and bookmarks: its comment markers are kept when the comment is carried into
@@ -646,7 +647,16 @@ namespace OfficeIMO.Word {
                     SetRevisionAttributes(container, options.RevisionAuthor, options.RevisionDate ?? DateTime.Now);
                     objectParagraph.Append(container);
                 }
-                foreach (OfficeXmlNode run in objectRuns) container.Append(run);
+                foreach ((OfficeXmlNode run, OfficeXmlNode revision) in objectRuns) {
+                    if (container != objectParagraph || revision.IsNone) {
+                        container.Append(run);
+                        continue;
+                    }
+                    OfficeXmlNode tracked = objectParagraph.CreateElement(W, revision.LocalName);
+                    SetRevisionAttributes(tracked, options.RevisionAuthor, options.RevisionDate ?? DateTime.Now);
+                    tracked.Append(run);
+                    container.Append(tracked);
+                }
                 cell.Append(objectParagraph);
             }
             EnsureCellHasParagraph(cell);
@@ -660,6 +670,14 @@ namespace OfficeIMO.Word {
                 }
             }
             RemoveEmptyWordColorAttributes(cell);
+        }
+
+        // The removal or insertion inside the cell that holds an object run, or none.
+        private static OfficeXmlNode TrackedObjectRevision(OfficeXmlNode run, OfficeXmlNode cell) {
+            for (OfficeXmlNode ancestor = run.Parent; ancestor.Exists && ancestor != cell; ancestor = ancestor.Parent) {
+                if (ancestor.Is(W, "del") || ancestor.Is(W, "ins")) return ancestor;
+            }
+            return default;
         }
 
         private static OfficeXmlNode CloneObjectRun(OfficeXmlNode run) {

@@ -623,8 +623,9 @@ namespace OfficeIMO.Word {
                     foreach (OfficeXmlNode child in content.Children().ToList()) child.Remove();
                     AppendDeletedStoryContent(content, sourceContent, keepPictures: false, keepTablePictures: RestoresTablePictures(sourceContent));
                     // The pictures go in the control's last paragraph that can hold one: a combo box, plain text or similar
-                    // control nested in it takes text only.
-                    OfficeXmlNode last = content.DescendantElements(W, "p").ToList().LastOrDefault(paragraph => !IsInTextOnlyContentControl(paragraph));
+                    // control takes text only.
+                    OfficeXmlNode last = content.DescendantElements(W, "p").ToList()
+                        .LastOrDefault(paragraph => pictures.Count == 0 || !IsInTextOnlyContentControl(paragraph));
                     if (last.IsNone) {
                         last = content.Append(content.CreateElement(W, "p"));
                         TrackParagraphMark(last, "del", _options);
