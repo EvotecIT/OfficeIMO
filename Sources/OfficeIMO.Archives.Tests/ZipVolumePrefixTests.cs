@@ -3,7 +3,7 @@ using System.Security.Cryptography;
 
 namespace OfficeIMO.Archives.Tests;
 
-public sealed class ZipVolumePrefixTests {
+public sealed partial class ZipVolumePrefixTests {
     private const string LargeSha256 = "4d4e56fe734681b891946a26bdee85d738ba2c2ac8c48d9ec4c6d7e149329aa1";
     private const string LateSha256 = "25534ec8163182716fd13aa5d729ec9caa21f6a9aff3e79b7adbde89f6d52a51";
     private const int PrefixBytes = 193;

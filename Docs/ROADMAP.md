@@ -635,7 +635,7 @@ The [archive codecs and containers design](officeimo.archives-codecs-design.md) 
 - [ ] Report MSI compound-file corruption with byte offsets, as the ZIP, 7z, CAB, TAR and gzip readers do.
 - [ ] Add 7z PPMd data coders.
 - [ ] Extend legacy RAR reading to more codec versions, methods and dictionary sizes, and additional compressed-volume layouts including padded footers and nonfinal volumes between complete members. Qualify RAR4 encryption, further encrypted RAR5 service layouts, RAR5 algorithm version 1 and explicitly bounded larger dictionaries.
-- [ ] Read ZIP PPMd and legacy Shrink, Reduce and Implode. Qualify ZIP64 prefixes with actual offsets above 4 GiB, additional split ZIP64 tail layouts and remaining descriptor variants that cross a ZIP disk seam.
+- [ ] Read ZIP PPMd and legacy Shrink, Reduce and Implode.
 - [ ] Add LZX CAB creation and decode Quantum folders once the specification decision allows it. Expose managed CAB creation and extraction in PSWriteOffice where PowerShell workflows need `makecab` or `expand.exe` today.
 - [ ] Train Zstandard dictionaries, read and write the Zstandard seekable format, and compress with multiple threads while keeping output independent of the thread count.
 
