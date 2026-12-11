@@ -13,7 +13,7 @@ public partial class Word {
     public void SaveAsPdf_BodyTextBoxPlacesItsTextByItsVerticalAnchor() {
         double top = BoxLineTop("t"), middle = BoxLineTop("ctr"), bottom = BoxLineTop("b");
         Assert.InRange(bottom - top, 50D, 90D);
-        Assert.Equal((bottom - top) / 2D, middle - top, 1);
+        Assert.Equal((bottom - top) / 2D, middle - top, 0.1D);
     }
 
     private static double BoxLineTop(string anchor) {
