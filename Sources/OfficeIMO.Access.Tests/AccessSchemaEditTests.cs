@@ -3,6 +3,21 @@ using OfficeIMO.Access;
 namespace OfficeIMO.Access.Tests {
     public sealed class AccessSchemaEditTests {
         [Fact]
+        public void ACompressionMarkerCannotRedirectARequiredRuleToADifferentColumn() {
+            using var document = LoadInventory(AccessFileFormat.Mdb);
+            var products = document.Tables["Products"];
+            var other = products.Columns.Add("A", AccessDataType.Int32);
+            Assert.Throws<NotSupportedException>(() => products.Columns["Code"].Rename("\uFEFFA"));
+            Assert.False(other.IsRequired);
+            using var output = new MemoryStream();
+            document.Save(output);
+            using var read = AccessDocument.Load(output);
+            var columns = read.Tables["Products"].Columns;
+            Assert.True(columns["Code"].IsRequired);
+            Assert.False(columns["A"].IsRequired);
+        }
+
+        [Fact]
         public void RenamingAndDroppingAFieldRetainsExplicitFalseRulesOnAnotherField() {
             using var document = LoadInventory(AccessFileFormat.Accdb);
             var products = document.Tables["Products"];

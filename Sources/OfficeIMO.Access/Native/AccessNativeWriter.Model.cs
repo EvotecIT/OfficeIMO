@@ -103,6 +103,8 @@ namespace OfficeIMO.Access {
         }
         private static void ValidateName(string name) {
             AccessNativeBinary.Unicode.GetByteCount(name);
+            if (name.StartsWith("\uFEFF", StringComparison.Ordinal))
+                throw new NotSupportedException("Access names cannot start with a native text compression marker.");
             if (name != name.Trim() || name.Any(c => c < 32 || c == '.' || c == '!' || c == '`' || c == '[' || c == ']'))
                 throw new NotSupportedException("Native object names cannot have leading/trailing whitespace, control characters, periods, exclamation marks, backticks or square brackets.");
         }

@@ -2,10 +2,16 @@ using System.Text;
 
 namespace OfficeIMO.Access {
     internal sealed partial class AccessNativeWriter {
+        private static byte[] PropertyText(string text) {
+            if (text.StartsWith("\uFEFF", StringComparison.Ordinal))
+                throw new NotSupportedException("A native property cannot start with a text compression marker.");
+            return AccessNativeBinary.Unicode.GetBytes(text);
+        }
+
         private static byte[]? Properties(IReadOnlyDictionary<string, object?> properties) {
             if (properties.Count == 0) return null;
             string[] names = properties.Keys.ToArray();
-            return PropertyMaps(names, new[] { (Name: "", Type: (ushort)0, Values: properties.Select(p => (Index: Array.IndexOf(names, p.Key), Type: (byte)10, Payload: AccessNativeBinary.Unicode.GetBytes((string)p.Value!))).ToArray()) });
+            return PropertyMaps(names, new[] { (Name: "", Type: (ushort)0, Values: properties.Select(p => (Index: Array.IndexOf(names, p.Key), Type: (byte)10, Payload: PropertyText((string)p.Value!))).ToArray()) });
         }
         private static byte[]? ColumnProperties(Table table) {
             var maps = new List<(string Name, ushort Type, (int Index, byte Type, byte[] Payload)[] Values)>();
@@ -27,7 +33,7 @@ namespace OfficeIMO.Access {
             }
             foreach ((string Name, ushort Type, (int Index, byte Type, byte[] Payload)[] Values) map in maps) {
                 using MemoryStream block = new MemoryStream(); using BinaryWriter valueWriter = new BinaryWriter(block, AccessNativeBinary.Unicode, true);
-                byte[] name = AccessNativeBinary.Unicode.GetBytes(map.Name); valueWriter.Write(6 + name.Length); valueWriter.Write((ushort)name.Length); valueWriter.Write(name);
+                byte[] name = PropertyText(map.Name); valueWriter.Write(6 + name.Length); valueWriter.Write((ushort)name.Length); valueWriter.Write(name);
                 foreach ((int Index, byte Type, byte[] Payload) value in map.Values) {
                     valueWriter.Write(checked((ushort)(8 + value.Payload.Length)));
                     // A field rule without the DDL flag is visible through DAO but is not enforced.

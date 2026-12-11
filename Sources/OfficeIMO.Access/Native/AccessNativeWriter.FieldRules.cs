@@ -43,12 +43,12 @@ namespace OfficeIMO.Access {
                     int length = AccessNativeBinary.U16(data, position + 10);
                     if (header != length + 6 || header > size - 6)
                         throw new NotSupportedException("The field property map has an unqualified header.");
-                    if (StringComparer.OrdinalIgnoreCase.Equals(Unicode.GetString(bytes, position + 12, length), field)) {
+                    if (StringComparer.OrdinalIgnoreCase.Equals(Text(Slice(data, position + 12, length)), field)) {
                         using var output = new MemoryStream();
                         using var writer = new BinaryWriter(output, Unicode, leaveOpen: true);
                         writer.Write(bytes, 0, position);
                         if (name != null) {
-                            byte[] label = Unicode.GetBytes(name);
+                            byte[] label = PropertyText(name);
                             writer.Write(checked(size - length + label.Length));
                             writer.Write((ushort)1);
                             writer.Write(6 + label.Length);
@@ -78,7 +78,7 @@ namespace OfficeIMO.Access {
             var names = new List<string>();
             for (int p = 10; p < namesEnd;) {
                 int length = AccessNativeBinary.U16(data, p);
-                names.Add(Unicode.GetString(original, p + 2, length));
+                names.Add(Text(Slice(data, p + 2, length)));
                 p += length + 2;
             }
             int target = names.FindIndex(name => StringComparer.OrdinalIgnoreCase.Equals(name, rule));
@@ -90,7 +90,7 @@ namespace OfficeIMO.Access {
                 if (size < 6 || size > original.Length - start || type == 128)
                     throw new NotSupportedException("Expected a single property name directory.");
                 if (type == 1 && size > 12 &&
-                    StringComparer.OrdinalIgnoreCase.Equals(Unicode.GetString(original, start + 12, AccessNativeBinary.U16(data, start + 10)), field)) {
+                    StringComparer.OrdinalIgnoreCase.Equals(Text(Slice(data, start + 12, AccessNativeBinary.U16(data, start + 10))), field)) {
                     if (map >= 0) throw new InvalidDataException("Ambiguous native field property map.");
                     map = start;
                     end = start + size;
@@ -124,7 +124,7 @@ namespace OfficeIMO.Access {
             }
             if (map < 0) {
                 writer.Write(original, namesEnd, original.Length - namesEnd);
-                byte[] name = Unicode.GetBytes(field);
+                byte[] name = PropertyText(field);
                 writer.Write(6 + 6 + name.Length + 9);
                 writer.Write((ushort)1);
                 writer.Write(6 + name.Length);

@@ -49,6 +49,14 @@ namespace OfficeIMO.Access {
                         (name != null && (stored.Columns[name].DataType != (type?.DataType ?? field.DataType) ||
                          stored.Columns[name].MaxLength != (type == null ? field.MaxLength : type.MaxLength))))
                         throw new InvalidDataException("A field edit changed the requested schema or row count.");
+                    if (stored.Diagnostics.Count != 0) throw new InvalidDataException("A field property map became unbound.");
+                    foreach (var column in table.Columns) {
+                        if (column == field && name == null) continue;
+                        var properties = stored.Columns[column == field ? name! : column.Name].Properties;
+                        if (properties.Count != column.Properties.Count || column.Properties.Any(p =>
+                            !properties.TryGetValue(p.Key, out object? actual) || !Equals(actual, p.Value)))
+                            throw new InvalidDataException("A field change altered the stored properties of a retained column.");
+                    }
                     record.NativeRecord = candidate.Catalog.Single(e => e.NativeId == record.NativeId).NativeRecord;
                     table.NativeProperties = stored.NativeProperties;
                     ApplyColumn(field, name, type);
