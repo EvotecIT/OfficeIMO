@@ -122,6 +122,19 @@ internal static partial class PdfWriter {
                     throw new ArgumentException("List line height exceeds the available page content height.");
                 ReserveBalancedKeepNextTail(lineHeights, lineIndex, lines.Count, spacingAfter, available, blockList, blockIndex,
                     itemIndex == prepared.Items.Count - 1 && prepared.Style?.KeepWithNext == true, 1, ref take, ref heightSum);
+                // An item split across pages keeps two lines on each side, as a Word paragraph with widow control does.
+                if (prepared.Style?.WidowControl == true && take > 0 && take < lines.Count - lineIndex) {
+                    int remaining = lines.Count - lineIndex;
+                    if (remaining - take < 2 && take - (2 - (remaining - take)) >= 2) {
+                        for (int moved = remaining - take; moved < 2; moved++) {
+                            take--;
+                            heightSum -= GetRichLineHeight(lineHeights, lineIndex + take, leading);
+                        }
+                    } else if ((take < 2 || remaining - take < 2) && HasCurrentPageBodyContent()) {
+                        take = 0;
+                        heightSum = 0D;
+                    }
+                }
                 if (take == 0) {
                     NewListFrame();
                     continue;

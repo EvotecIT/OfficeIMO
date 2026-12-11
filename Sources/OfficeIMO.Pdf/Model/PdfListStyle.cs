@@ -145,6 +145,8 @@ public sealed class PdfListStyle {
     internal PdfKeepTogetherOverflowBehavior KeepTogetherOverflow { get; set; }
     /// <summary>When true, the list moves to the next page when it would otherwise be separated from the following flow block.</summary>
     public bool KeepWithNext { get; set; }
+    /// <summary>Imported paragraph policy: an item split across pages keeps at least two lines on each side.</summary>
+    internal bool WidowControl { get; set; }
 
     /// <summary>Expandable boundaries when the list uses <see cref="OfficeAlignment.Justify"/>. The default expands word separators.</summary>
     public PdfJustificationMode JustificationMode {
@@ -197,6 +199,7 @@ public sealed class PdfListStyle {
             KeepTogether = KeepTogether,
             KeepTogetherOverflow = KeepTogetherOverflow,
             KeepWithNext = KeepWithNext,
+            WidowControl = WidowControl,
             JustificationMode = JustificationMode,
             JustifyExplicitLineBreaks = JustifyExplicitLineBreaks,
             JustifyLastLine = JustifyLastLine,
