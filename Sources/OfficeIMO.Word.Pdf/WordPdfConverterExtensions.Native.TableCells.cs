@@ -557,6 +557,20 @@ namespace OfficeIMO.Word.Pdf {
         private static List<PdfCore.PdfTextRun> CreateNativeCellParagraphRuns(WordParagraph paragraph, NativeNoteNumbering? footnoteNumbersById) =>
             CreateNativeCellParagraphRuns(paragraph, footnoteNumbersById, NativeTableStyleDefaults.Empty, GetNativeDocumentDefaults(paragraph._document));
 
+        /// <summary>The run without its leading page and column breaks, or null when nothing else is in it.</summary>
+        private static WordParagraph? TrimNativeLeadingPageBreaks(WordParagraph run) {
+            var rest = new List<OfficeXmlNode>();
+            bool leading = true;
+            foreach (OfficeXmlNode child in run.EffectiveRunContentNodes()) {
+                if (child.IsW("rPr")) continue;
+                if (leading && (child.IsW("lastRenderedPageBreak") ||
+                    child.IsW("br") && child.WAttr("type") is "page" or "column")) continue;
+                leading = false;
+                rest.Add(child);
+            }
+            return rest.Count == 0 ? null : CreateNativeRunContentView(run, rest);
+        }
+
         private static List<PdfCore.PdfTextRun> CreateNativeCellParagraphRuns(WordParagraph paragraph, NativeNoteNumbering? footnoteNumbersById, NativeTableStyleDefaults tableStyleDefaults) {
             return CreateNativeCellParagraphRuns(paragraph, footnoteNumbersById, tableStyleDefaults, GetNativeDocumentDefaults(paragraph._document));
         }
@@ -585,7 +599,8 @@ namespace OfficeIMO.Word.Pdf {
             var inlineControls = new NativeInlineContentControlProjection(tableCell: true);
 
             if ((hasRenderableRuns || hasInlineImages || runs.Any(run => HasNativeNoteContent(run, footnoteNumbersById, nativeDefaults))) && !hasEquationContent) {
-                foreach (WordParagraph run in runs) {
+                foreach (WordParagraph sourceRun in runs) {
+                    WordParagraph run = sourceRun;
                     if (IsNativeHiddenTextRun(run, paragraph)) {
                         continue;
                     }
@@ -615,8 +630,11 @@ namespace OfficeIMO.Word.Pdf {
                     }
                     // Word does not break pages inside a table cell, and a page or column break that comes
                     // before any content in the cell paragraph does not take a line either.
-                    if (result.Count == 0 && run.IsBreak && run.Break?.BreakType is WordBreakType.Page or WordBreakType.Column &&
-                        string.IsNullOrWhiteSpace(run.GetTextWithNonTextBreakReplacement(' '))) continue;
+                    if (result.Count == 0 && run.IsBreak && run.Break?.BreakType is WordBreakType.Page or WordBreakType.Column) {
+                        // Only the leading breaks go; a tab or line break after them in the same run stays.
+                        if (TrimNativeLeadingPageBreaks(run) is not { } rest) continue;
+                        run = rest;
+                    }
 
                     if (!TryAddNativeNoteCellRun(result, run, footnoteNumbersById, tableStyleDefaults,
                         nativeDefaults, nativeFontMap, tabStops, ref tabIndex, emittedNoteTokens))
@@ -668,7 +686,7 @@ namespace OfficeIMO.Word.Pdf {
                 NeedsNativeParagraphMarkStrut(result, WordDocumentTraversal.GetListInfo(paragraph)?.MarkerVisible == true)) {
                 result.Add(CreateNativeParagraphMarkStrut(paragraph, tableStyleDefaults, nativeDefaults, nativeFontMap));
             }
-            return ApplyNativeCharacterGrid(paragraph, result, nativeDefaults);
+            return ApplyNativeCharacterGrid(paragraph, result, nativeDefaults, tableStyleDefaults);
         }
 
         private static void AddNativeCellRun(List<PdfCore.PdfTextRun> target, WordParagraph run, NativeTableStyleDefaults tableStyleDefaults, NativeDocumentDefaults nativeDefaults, NativeFontMap? nativeFontMap, IReadOnlyList<WordTabStop> tabStops, ref int tabIndex) {

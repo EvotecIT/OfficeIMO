@@ -18,6 +18,14 @@ public partial class Word {
         Assert.Equal(plain[1], broken[1], 1);
     }
 
+    // Only the leading page break goes: a line break after it in the same run still starts a new line.
+    [Fact]
+    public void SaveAsPdf_LineBreakAfterALeadingCellPageBreakStays() {
+        double[] plain = ExportCellTextBaselines("");
+        double[] broken = ExportCellTextBaselines("<w:r><w:br w:type=\"page\"/><w:br/></w:r>");
+        Assert.InRange(plain[1] - broken[1], 10D, 20D);
+    }
+
     private static double[] ExportCellTextBaselines(string leadingRuns) {
         string body = "<w:p><w:r><w:t>ABOVE</w:t></w:r></w:p><w:tbl><w:tblPr><w:tblW w:w=\"0\" w:type=\"auto\"/></w:tblPr>" +
             "<w:tblGrid><w:gridCol w:w=\"4000\"/></w:tblGrid><w:tr><w:tc><w:tcPr><w:tcW w:w=\"4000\" w:type=\"dxa\"/></w:tcPr>" +

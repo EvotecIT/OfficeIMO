@@ -10,14 +10,19 @@ namespace OfficeIMO.Tests;
 public partial class Word {
     // A section grid of lines and characters places each East Asian character in a cell of the Normal font size plus
     // the grid's character spacing (in 1/4096 points), so charSpace -4096 brings 11pt characters 1pt closer together.
-    [Fact]
-    public void SaveAsPdf_CharacterGridSetsTheEastAsianPitchInTableCells() {
-        double gridPitch = MeasureCellCharacterAdvance(-4096);
-        double plainPitch = MeasureCellCharacterAdvance(0);
-        Assert.Equal(1D, plainPitch - gridPitch, 2);
+    // The Normal size is the most derived one in its style chain, and snapToGrid turned off in the style keeps the
+    // characters' own advance.
+    [Theory]
+    [InlineData("plain", 1D)]
+    [InlineData("derivedSize", 1D)]
+    [InlineData("styleNoSnap", 0D)]
+    public void SaveAsPdf_CharacterGridSetsTheEastAsianPitchInTableCells(string scenario, double expected) {
+        double gridPitch = MeasureCellCharacterAdvance(-4096, scenario);
+        double plainPitch = MeasureCellCharacterAdvance(0, scenario);
+        Assert.Equal(expected, plainPitch - gridPitch, 2);
     }
 
-    private static double MeasureCellCharacterAdvance(int charSpace) {
+    private static double MeasureCellCharacterAdvance(int charSpace, string scenario) {
         using WordDocument document = WordDocument.Create();
         WordTable table = document.AddTable(1, 1);
         WordParagraph paragraph = table.Rows[0].Cells[0].Paragraphs[0];
@@ -28,6 +33,15 @@ public partial class Word {
             W.StyleRunProperties properties = normal.StyleRunProperties ?? normal.AppendChild(new W.StyleRunProperties());
             properties.RemoveAllChildren<W.FontSize>();
             properties.AppendChild(new W.FontSize { Val = "22" });
+            if (scenario == "derivedSize") {
+                styles.AppendChild(new W.Style(new W.StyleName { Val = "Grid Base" },
+                    new W.StyleRunProperties(new W.FontSize { Val = "20" })) { Type = W.StyleValues.Paragraph, StyleId = "GridBase" });
+                normal.BasedOn = new W.BasedOn { Val = "GridBase" };
+            }
+            if (scenario == "styleNoSnap") {
+                W.StyleParagraphProperties paragraph = normal.StyleParagraphProperties ?? normal.AppendChild(new W.StyleParagraphProperties());
+                paragraph.AppendChild(new W.SnapToGrid { Val = false });
+            }
         });
         WordPartXml.EditSectionProperties(document.Sections[0], section => {
             section.RemoveAllChildren<W.DocGrid>();

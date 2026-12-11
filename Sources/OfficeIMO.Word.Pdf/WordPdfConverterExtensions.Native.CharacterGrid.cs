@@ -10,8 +10,8 @@ namespace OfficeIMO.Word.Pdf {
         /// turns off snapToGrid keeps every character's own advance.
         /// </summary>
         private static List<PdfCore.PdfTextRun> ApplyNativeCharacterGrid(WordParagraph paragraph, List<PdfCore.PdfTextRun> runs,
-            NativeDocumentDefaults nativeDefaults) {
-            if (runs.Count == 0 || GetNativeCharacterGridPitch(paragraph, nativeDefaults) is not { } grid) return runs;
+            NativeDocumentDefaults nativeDefaults, NativeTableStyleDefaults? table = null) {
+            if (runs.Count == 0 || GetNativeCharacterGridPitch(paragraph, nativeDefaults, table) is not { } grid) return runs;
             var result = new List<PdfCore.PdfTextRun>(runs.Count);
             foreach (PdfCore.PdfTextRun run in runs) {
                 string text = run.Text;
@@ -37,16 +37,18 @@ namespace OfficeIMO.Word.Pdf {
 
         private readonly record struct NativeCharacterGrid(double BaseSize, double Pitch);
 
-        private static NativeCharacterGrid? GetNativeCharacterGridPitch(WordParagraph paragraph, NativeDocumentDefaults nativeDefaults) {
-            if (ReadNativeOnOff(paragraph.Node().WChild("pPr").WChild("snapToGrid")) == false) return null;
+        private static NativeCharacterGrid? GetNativeCharacterGridPitch(WordParagraph paragraph, NativeDocumentDefaults nativeDefaults,
+            NativeTableStyleDefaults? table) {
+            // snapToGrid comes from the paragraph, its style chain, the table style or the document defaults.
+            if (ResolveNativeParagraphSpacing(paragraph, GetNativeParagraphStyleDefaults(paragraph), nativeDefaults, table).SnapToGrid == false)
+                return null;
             OfficeXmlNode grid = ResolveNativeFrameSourceParagraph(paragraph).GetBodySection()?.Node().WChild("docGrid") ?? default;
             if (grid.WAttr("type") is not ("linesAndChars" or "snapToChars")) return null;
+            // The chain runs from the root style to the default style, so the most derived size wins.
             double baseSize = nativeDefaults.FontSize;
             foreach (OfficeXmlNode style in GetNativeParagraphStyleChain(paragraph._document, null)) {
-                if (WordXml.ParseInt32(style.WChild("rPr").WChild("sz").WVal()) is int halfPoints && halfPoints > 0) {
+                if (WordXml.ParseInt32(style.WChild("rPr").WChild("sz").WVal()) is int halfPoints && halfPoints > 0)
                     baseSize = halfPoints / 2D;
-                    break;
-                }
             }
             double pitch = baseSize + (WordXml.ParseInt32(grid.WAttr("charSpace")) ?? 0) / 4096D;
             return pitch > 0D ? new NativeCharacterGrid(baseSize, pitch) : null;
