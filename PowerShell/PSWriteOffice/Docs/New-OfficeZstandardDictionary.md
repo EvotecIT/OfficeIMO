@@ -17,8 +17,9 @@ New-OfficeZstandardDictionary [-Path] <string[]> [-MaxSize <int>] [-Id <uint>] [
 ## DESCRIPTION
 Each file is one sample, such as a JSON record, log message or small document, as it will be compressed later. The
 dictionary keeps content that several samples share, with entropy tables for them, so later inputs like them compress
-far smaller. Pass it to ConvertTo-OfficeCompressedData -ZstandardDictionary, and to ConvertFrom-OfficeCompressedData
-through -Options to read the result. With -DestinationPath it is also saved, in the format zstd -D reads.
+far smaller. Pass it to -ZstandardDictionary of ConvertTo-OfficeCompressedData, and of ConvertFrom-OfficeCompressedData to
+read the result. With -DestinationPath it is also saved, in the format zstd -D reads, and both cmdlets take that file's
+path in place of the dictionary.
 
 ## EXAMPLES
 
@@ -26,13 +27,7 @@ through -Options to read the result. With -DestinationPath it is also saved, in 
 ```powershell
 $dictionary = New-OfficeZstandardDictionary -Path ./samples/*.json -DestinationPath ./records.dict
 $bytes = ConvertTo-OfficeCompressedData -LiteralPath ./record.json -DestinationPath ./record.json.zst -Method Zstandard -ZstandardDictionary $dictionary
-ConvertFrom-OfficeCompressedData -LiteralPath ./record.json.zst -DestinationPath ./record.json -Options @{ ZstandardDictionary = $dictionary }
-```
-
-
-### EXAMPLE 2
-```powershell
-$dictionary = [OfficeIMO.Archives.ZstandardDictionary]::Load([IO.File]::ReadAllBytes('./records.dict'))
+ConvertFrom-OfficeCompressedData -LiteralPath ./record.json.zst -DestinationPath ./record.json -ZstandardDictionary ./records.dict
 ```
 
 
