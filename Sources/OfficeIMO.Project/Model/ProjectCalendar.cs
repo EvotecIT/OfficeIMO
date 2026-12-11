@@ -112,26 +112,71 @@ public sealed class ProjectCalendarException : ProjectObject {
     private bool? _isWorking;
     private DateTime? _rotationStart, _rotationEnd;
 
-    /// <summary>Week interval for a recognized single-weekday closure, otherwise null.</summary>
+    /// <summary>Week interval for a recognized weekly exception, otherwise null.</summary>
     public int? RepeatEveryWeeks { get; private set; }
 
-    internal bool TryReadWeeklyClosure(int period, int days, int? occurrences = null) {
-        if (period is < 1 or > 52 || IsWorking != false || WorkingTimes.Count != 0 ||
-            FromDate is not DateTime start || ToDate is not DateTime end || end.Date < start.Date ||
-            days != 1 << (int)start.DayOfWeek) return false;
+    /// <summary>Selected weekdays in a recognized weekly rule, in occurrence order.</summary>
+    public IReadOnlyList<DayOfWeek> RepeatOn { get; private set; } = Array.Empty<DayOfWeek>();
+
+    internal int WeeklyMask { get; private set; }
+    internal int WeeklyOccurrences { get; private set; }
+
+    private (TimeSpan? From, TimeSpan? To)[]? _rotationTimes;
+
+    /// <summary>Sets the weekly pattern on a bounded exception. The first and last dates must be occurrences.
+    /// Use the earliest selected weekday for the start. Sunday can only be used alone.</summary>
+    public ProjectCalendarException SetWeeklyPattern(int everyWeeks, params DayOfWeek[] days) {
+        EnsureAttached();
+        ArgumentNullException.ThrowIfNull(days);
+        if (everyWeeks is < 1 or > 52) throw new ArgumentOutOfRangeException(nameof(everyWeeks));
+        if (days.Length is < 1 or > 7) throw new ArgumentException("Select one to seven weekdays.", nameof(days));
+        int mask = 0;
+        foreach (var day in days) {
+            if ((uint)day > 6 || (mask & (1 << (int)day)) != 0)
+                throw new ArgumentException("Each weekday must be valid and appear once.", nameof(days));
+            mask |= 1 << (int)day;
+        }
+        if (Document.Source?.Element(this) != null)
+            throw new NotSupportedException("Changing a retained XML rule could leave conflicting legacy exception rows.");
+        if (!TryReadWeeklyRule(everyWeeks, mask))
+            throw new InvalidOperationException("Set matching date bounds, working status and hours before applying a supported weekly pattern.");
+        Document.Touch(true);
+        return this;
+    }
+
+    internal bool TryReadWeeklyRule(int period, int days, int? occurrences = null) {
+        if (period is < 1 or > 52 || days is < 1 or > 127 || IsWorking != (WorkingTimes.Count > 0) ||
+            FromDate is not DateTime start || ToDate is not DateTime end || end.Date < start.Date) return false;
+
+        // Only accept weeks anchored at the first selected weekday. A Sunday crossing
+        // depends on the producer's week boundary unless this is a Sunday-only rule.
+        var selected = Enumerable.Range(0, 7).Where(i => (days & (1 << i)) != 0).Select(i => (DayOfWeek)i).ToArray();
+        if (selected[0] != start.DayOfWeek || (selected.Length > 1 && selected[0] == DayOfWeek.Sunday)) return false;
         int span = (end.Date - start.Date).Days;
-        if (span % (7 * period) != 0 || occurrences.HasValue && occurrences != 1 + span / (7 * period)) return false;
+        int last = Array.IndexOf(selected, end.DayOfWeek);
+        if (last < 0 || span % (7 * period) != end.DayOfWeek - start.DayOfWeek) return false;
+        int count = span / (7 * period) * selected.Length + last + 1;
+        if (occurrences.HasValue && occurrences != count) return false;
         RepeatEveryWeeks = period;
+        RepeatOn = Array.AsReadOnly(selected);
+        WeeklyMask = days;
+        WeeklyOccurrences = count;
+        _rotationTimes = WorkingTimes.Select(t => (t.From, t.To)).ToArray();
         _rotationStart = start;
         _rotationEnd = end;
         return true;
     }
 
     internal bool IsRotationEdited => RepeatEveryWeeks.HasValue &&
-        (FromDate != _rotationStart || ToDate != _rotationEnd || IsWorking != false || WorkingTimes.Count != 0);
+        (FromDate != _rotationStart || ToDate != _rotationEnd || IsWorking != (WorkingTimes.Count > 0) ||
+         !_rotationTimes!.SequenceEqual(WorkingTimes.Select(t => (t.From, t.To))));
 
     internal bool MatchesDay(DateTime date) => !RepeatEveryWeeks.HasValue ||
-        (date.Date - _rotationStart!.Value.Date).Days % (7 * RepeatEveryWeeks.Value) == 0;
+        ((WeeklyMask & (1 << (int)date.DayOfWeek)) != 0 &&
+         (date.Date - _rotationStart!.Value.Date).Days % (7 * RepeatEveryWeeks.Value) < 7);
+
+    internal DateTime WeeklyOccurrence(int index) => _rotationStart!.Value.Date.AddDays(
+        index / RepeatOn.Count * 7 * RepeatEveryWeeks!.Value + (RepeatOn[index % RepeatOn.Count] - RepeatOn[0]));
 
     /// <summary>Whether retained XML describes a recurrence rather than a qualified continuous date range.</summary>
     internal bool HasUnqualifiedRecurrence {

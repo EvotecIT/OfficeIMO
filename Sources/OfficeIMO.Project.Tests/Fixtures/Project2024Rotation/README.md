@@ -18,3 +18,21 @@ The XML contains both the weekly rule and legacy single-day rows. Project
 also reopened an XML conversion of the native file, retained the weekly rule
 and finish date, then saved and reopened the plan with the same observations.
 The synthetic content is distributed under the repository license.
+
+## Short shifts and multiple weekdays
+
+The same Project build saved three more schedules with one automatic task
+of 5,760 minutes starting from the same project start. Each exception starts
+on 5 October 2026 and ends after six occurrences.
+
+| Files | Exception | Observed finish in October 2026 |
+| --- | --- | --- |
+| Multi.mpp and Multi.xml | Every third Monday and Wednesday, nonworking | 22 at 17:00 |
+| Shift.mpp and Shift.xml | Every third Monday and Wednesday, 10:00–12:00 | 22 at 12:00 |
+| Daily.mpp | Every day through 10 October, 10:00–12:00 | 26 at 12:00 |
+
+Project reopened both a renamed Shift exception and an independently authored
+MPP14 plan with the same weekly shift. After saving and reopening, the XML
+export contained six occurrences, period 3, weekday mask 10 and the two-hour
+shift. The authored task started at 10:00 on 5 October and finished at noon
+on 22 October.

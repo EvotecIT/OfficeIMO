@@ -37,6 +37,13 @@ project.Save("Delivery.mpp");
 ```
 <!-- /powerforge:code -->
 
+For a weekly calendar exception, set the inclusive dates, working status and any
+working hours on an item from `project.Calendar.Exceptions.Add()`. Then call
+`rule.SetWeeklyPattern(3, DayOfWeek.Monday, DayOfWeek.Wednesday)` for every
+third Monday and Wednesday. Both bounds must be occurrences. For example,
+5 October through 18 November 2026 gives six dates. Use local midnight for
+the start and 23:59 for the end when writing MPP14.
+
 For a new plan, assignment calculation fills missing task flags, display IDs and zero dependency lags. Loading and saving keep stored schedule values. `Recalculate`, `ApplySchedule` and `CalculateSchedule` update or inspect task dates explicitly.
 
 ## What it does

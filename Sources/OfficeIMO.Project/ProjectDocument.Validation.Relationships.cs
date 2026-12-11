@@ -25,7 +25,7 @@ public sealed partial class ProjectDocument {
                 if (!exception.FromDate.HasValue || !exception.ToDate.HasValue)
                     add("PROJECT_CALENDAR_PERIOD", "An incomplete calendar-exception date range is retained in XML; calendar arithmetic and native output require both bounds.", location + "/Exception", OfficeDiagnosticSeverity.Warning);
                 if (exception.IsRotationEdited)
-                    add("PROJECT_CALENDAR_ROTATION_EDIT", "Editing the range or hours of a recurring closure is unsupported.", location + "/Exception");
+                    add("PROJECT_CALENDAR_ROTATION_EDIT", "Editing the range or hours of a recurring exception is unsupported.", location + "/Exception");
                 CheckDateRange(exception.FromDate, exception.ToDate, location + "/Exception", add);
                 CheckIntervals(exception.WorkingTimes, location + "/Exception", add, token);
                 CheckWorkingStatus(exception.IsWorking, exception.WorkingTimes.Count, location + "/Exception", add);
@@ -50,11 +50,46 @@ public sealed partial class ProjectDocument {
                 }
             }
             CheckCalendarOverlaps(calendar.WorkWeeks.Select(w => (w.FromDate, w.ToDate)), location + "/WorkWeek", add, token);
-            if (!calendar.HasUnqualifiedNativeRecurrence)
+            if (!calendar.HasUnqualifiedNativeRecurrence && calendar.Exceptions.Any(e => e.RepeatEveryWeeks.HasValue))
+                CheckRecurringOverlaps(calendar, location + "/Exception", add, token);
+            else if (!calendar.HasUnqualifiedNativeRecurrence)
                 CheckCalendarOverlaps(calendar.Exceptions.Where(e => !e.HasUnqualifiedRecurrence && !e.RepeatEveryWeeks.HasValue).Select(e => (e.FromDate, e.ToDate))
                     .Concat(calendar.WeekDays.Where(d => d.Day == null).Select(d => (d.FromDate, d.ToDate))), location + "/Exception", add, token);
         }
     }
+    private static void CheckRecurringOverlaps(ProjectCalendar calendar, string location, Finding add, CancellationToken token) {
+        // Merge occurrence streams without expanding long rotations into lists.
+        // At most one entry per rule is live. Stop at the first collision.
+        var queue = new SortedSet<(DateTime Start, int Id, DateTime End, int Index)>();
+        for (int i = 0; i < calendar.Exceptions.Count; i++) {
+            token.ThrowIfCancellationRequested();
+            var rule = calendar.Exceptions[i];
+            if (rule.IsRotationEdited || (rule.HasUnqualifiedRecurrence && !rule.RepeatEveryWeeks.HasValue)) continue;
+            var start = rule.FromDate?.Date ?? DateTime.MinValue;
+            if (rule.RepeatEveryWeeks.HasValue) queue.Add((start, i, start, 0));
+            else queue.Add((start, i, rule.ToDate?.Date ?? DateTime.MaxValue.Date, -1));
+        }
+        int id = calendar.Exceptions.Count;
+        foreach (var day in calendar.WeekDays) {
+            token.ThrowIfCancellationRequested();
+            if (day.Day == null) queue.Add((day.FromDate?.Date ?? DateTime.MinValue, id++, day.ToDate?.Date ?? DateTime.MaxValue.Date, -1));
+        }
+        while (queue.Count > 1) {
+            token.ThrowIfCancellationRequested();
+            var row = queue.Min;
+            queue.Remove(row);
+            if (queue.Min.Start <= row.End) {
+                add("PROJECT_CALENDAR_OVERLAP", "Calendar overrides at the same precedence cannot overlap inclusive dates.", location);
+                return;
+            }
+            if (row.Index < 0) continue;
+            var rule = calendar.Exceptions[row.Id];
+            if (row.Index + 1 >= rule.WeeklyOccurrences) continue;
+            var next = rule.WeeklyOccurrence(row.Index + 1);
+            queue.Add((next, row.Id, next, row.Index + 1));
+        }
+    }
+
     private static void CheckCalendarOverlaps(IEnumerable<(DateTime? From, DateTime? To)> periods, string location, Finding add, CancellationToken token) {
         DateTime? previousEnd = null;
         foreach (var period in periods.OrderBy(p => p.From?.Date ?? DateTime.MinValue)) {

@@ -36,7 +36,7 @@ internal sealed partial class ProjectNativeWriter {
             if (added || _calendarBindingsChanged || _resourceGuidsChanged) Identity(editor, calendar.Uid, 0x0d40001c, owner == null ? Guid.Empty : EntityGuid(owner, 2));
             bool patternChanged = ChangedTree(path + "/Day") || ChangedTree(path + "/Exception") || ChangedTree(path + "/Week");
             if (!added && !patternChanged && !(_profile.Version <= 9 && (HasWorkWeeks(calendar) || CalendarProjectionChanged(calendar)))) continue;
-            if (calendar.HasUnqualifiedNativeRecurrence || calendar.Exceptions.Any(e => e.RepeatEveryWeeks.HasValue || e.HasUnqualifiedRecurrence)) {
+            if (calendar.HasUnqualifiedNativeRecurrence || calendar.Exceptions.Any(e => e.RepeatEveryWeeks.HasValue ? _profile.Version != 14 || e.IsRotationEdited : e.HasUnqualifiedRecurrence)) {
                 AddDiagnostic(ProjectDiagnostics.Create("PROJECT_NATIVE_CALENDAR_RECURRENCE", OfficeDiagnosticSeverity.Error,
                     "This calendar contains unmodeled recurring exceptions. Its working pattern cannot be replaced safely.", path)); continue;
             }
@@ -73,8 +73,17 @@ internal sealed partial class ProjectNativeWriter {
         foreach (var exception in calendar.Exceptions) {
             _token.ThrowIfCancellationRequested(); var record = new byte[92];
             Put(record, 0, CalendarDay(exception.FromDate)); Put(record, 2, CalendarDay(exception.ToDate));
-            Buffer.BlockCopy(CalendarDayPattern(exception.IsWorking, exception.WorkingTimes), 0, record, 4, 60);
-            Put(record, 72, 1); byte[] label = Text(exception.Name ?? string.Empty); Put(record, 88, label.Length);
+            Buffer.BlockCopy(CalendarDayPattern(exception.IsWorking, exception.WorkingTimes), 0, record, _profile.Version == 14 ? 12 : 4, 60);
+            if (exception.RepeatEveryWeeks is int interval) {
+                Put(record, 4, exception.WeeklyOccurrences);
+                Put(record, 8, 1);
+                Put(record, 72, 6);
+                Put(record, 76, (ushort)exception.WeeklyMask);
+                Put(record, 78, (ushort)interval);
+            } else {
+                Put(record, 72, 1);
+            }
+            byte[] label = Text(exception.Name ?? string.Empty); Put(record, 88, label.Length);
             writer.Write(record); writer.Write(label); Pad(writer);
             if (exception.Name == null) Loss("PROJECT_NATIVE_CALENDAR_LABEL_DEFAULT",
                 "Native output stores an absent calendar-exception label as an empty label.", Path(calendar, "Calendar") + "/Exception[" + exceptionIndex + "]/Name");

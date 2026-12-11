@@ -179,6 +179,10 @@ internal static partial class ProjectModelSnapshot {
         values[path + "/ToDate"] = item.ToDate;
     }
     private static void Fields(ProjectCalendarException item, string path, ProjectModelValues values) {
+        if (item.RepeatEveryWeeks.HasValue) {
+            values[path + "/Period"] = item.RepeatEveryWeeks;
+            values[path + "/DaysOfWeek"] = item.WeeklyMask;
+        }
         values[path + "/Name"] = item.Name;
         values[path + "/FromDate"] = item.FromDate;
         values[path + "/ToDate"] = item.ToDate;
