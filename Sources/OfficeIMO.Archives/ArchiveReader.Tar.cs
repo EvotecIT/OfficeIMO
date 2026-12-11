@@ -46,8 +46,9 @@ public sealed partial class ArchiveReader {
     }
 
     // Wrapped input is decoded at inventory time. Sparse holes are expanded only when the member is read.
-    private long TarReadExpansion(ArchiveEntry entry) =>
-        _tarMembers?[entry.Ordinal].ReadExpansion(_tar!.Compressed) ?? (_tar!.Compressed ? 0 : entry.Length);
+    // A file read through its seek table charges each frame's decoded bytes as it decodes them, so nothing is reserved here.
+    private long TarReadExpansion(ArchiveEntry entry) => _tar!.SeekTable != null ? 0
+        : _tarMembers?[entry.Ordinal].ReadExpansion(_tar.Compressed) ?? (_tar.Compressed ? 0 : entry.Length);
 
     private Stream OpenTarPayload(ArchiveEntry entry, CancellationToken token) =>
         _tarMembers?[entry.Ordinal].OpenPayload(_tar!.Stream, token)

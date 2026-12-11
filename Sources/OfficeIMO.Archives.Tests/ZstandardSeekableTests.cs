@@ -239,6 +239,19 @@ public sealed class ZstandardSeekableTests {
     }
 
     [Fact]
+    public void OpeningASeekableFileReservesNoExpansionAheadOfItsFrames() {
+        byte[] input = Input();
+        var budget = new ArchiveOperationBudget();
+        using var reader = ArchiveReader.Open(new MemoryStream(Compress(input, threads: 1)),
+            new ArchiveReaderOptions { OperationBudget = budget });
+        long opened = budget.Usage.ExpandedBytes;
+        using (Stream content = reader.OpenRead(0)) Assert.Equal(0, budget.Usage.ExpandedBytes - opened);
+
+        reader.ReserveTarSelection(reader.Entries, CancellationToken.None);
+        Assert.Equal(0, budget.Usage.ExpandedBytes - opened);
+    }
+
+    [Fact]
     public void TableListingAFrameTooLargeForMemoryIsDecodedWhole() {
         byte[] input = Input();
         byte[] output = Compress(input, threads: 1);
