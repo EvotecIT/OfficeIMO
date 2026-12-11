@@ -77,13 +77,16 @@ public static partial class WordPdfConverterExtensions {
                 bool placedGroups = CanPlaceNativeRunningShapeGroups(GetNativePageSize(section, options), paragraph, section, options);
                 ordinaryStoriesSupported &= source.Descendants(WordXml.W, "drawing")
                     .All(drawing => IsNativePlacedRunningTextBoxDrawing(drawing) || IsNativeRunningPictureDrawing(drawing, section, options, margins) ||
-                        IsNativeRunningFloatingShapeDrawing(drawing) || placedGroups && IsNativeShapeGroupDrawing(drawing)) &&
+                        IsNativeRunningFloatingShapeDrawing(drawing) && CanPlaceNativeRunningFloatingShape(drawing, paragraph, section, options) ||
+                        placedGroups && IsNativeShapeGroupDrawing(drawing)) &&
                     source.Descendants(WordXml.W, "pict").All(picture => IsNativePlacedRunningTextBoxFallback(picture) ||
                         IsNativeRunningVmlPicture(picture) || IsNativeRunningFloatingShapeFallback(picture) ||
                         placedGroups && IsNativeShapeGroupFallback(picture)) &&
                     !source.HasDescendant(WordXml.W, "object") &&
                     source.Descendants(WordXml.Mc, "AlternateContent").All(alternate => IsNativePlacedRunningTextBoxAlternate(alternate) ||
-                        IsNativeRunningFloatingShapeAlternate(alternate) ||
+                        IsNativeRunningFloatingShapeAlternate(alternate) && alternate.Elements(WordXml.Mc, "Choice")
+                            .SelectMany(choice => choice.Descendants(WordXml.W, "drawing"))
+                            .All(drawing => CanPlaceNativeRunningFloatingShape(drawing, paragraph, section, options)) ||
                         placedGroups && IsNativeShapeGroupAlternate(alternate)) && !HasNativePageBreakBefore(paragraph);
                 WordDocumentTraversal.ListInfo? info = WordDocumentTraversal.GetListInfo(paragraph);
                 hasNumberedParagraph |= info?.MarkerVisible == true;
@@ -227,6 +230,14 @@ public static partial class WordPdfConverterExtensions {
         !drawing.HasDescendant(WordXml.W, "txbxContent") &&
         drawing.DescendantsSkippingExtLst(WordXml.A, "graphicData").Any(data => data.Elements()
             .Any(child => child.NamespaceUri == NativeWordShapeNamespace && child.LocalName == "wsp"));
+
+    // Only a shape whose anchor resolves to a page position floats; any other keeps the established projection.
+    private static bool CanPlaceNativeRunningFloatingShape(OfficeXmlNode drawing, WordParagraph paragraph, WordSection section,
+        WordPdfExportOptions? options) =>
+        WordConverterNodes.TryReadDrawingLayout(drawing, out WordDrawingLayoutInfo layout) &&
+        TryResolveNativeAnchoredImagePlacement(paragraph._document, drawing, layout, section, GetNativePageSize(section, options),
+            // The section margins alone: header expansion asks this admission again.
+            GetNativeMargins(section, options, (0D, 0D)), layout.WidthPoints, layout.HeightPoints, out _);
 
     private static bool IsNativeRunningFloatingShapeFallback(OfficeXmlNode picture) =>
         picture.Ancestor(WordXml.Mc, "Fallback").Parent is { Exists: true } alternate &&
