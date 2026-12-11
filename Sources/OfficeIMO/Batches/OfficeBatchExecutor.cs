@@ -64,7 +64,7 @@ internal static partial class OfficeBatchExecutor {
                                 OfficeConversionExecutionResult result = await runner.RunAsync(new OfficeConversionExecutionRequest {
                                     InputPath = input, OutputPath = output,
                                     ConversionRouteId = route.Id, ConversionOptions = settings.ConversionOptions.ForRoute(route),
-                                    OutputProfile = settings.OutputProfile, ConflictPolicy = settings.ConflictPolicy,
+                                    OutputProfile = settings.OutputProfile, FileConflict = settings.FileConflict,
                                     PublicationGuard = new DirectBatchPublicationGuard(outputPhysicalRoot, publicationGuard),
                                     Limits = new OfficeOperationLimits { MaximumInputBytes = settings.MaximumInputBytes, MaximumOutputBytes = settings.MaximumOutputBytes,
                                         MaximumXmlCharactersInPart = settings.MaximumXmlCharactersInPart }
@@ -167,7 +167,7 @@ internal static partial class OfficeBatchExecutor {
                     return Task.FromResult<Stream>(OpenWithinRoot(input, sourceRoot, 81920));
                 }, inputHash),
                 ConversionRouteId = routeId,
-                ConversionOptions = settings.ConversionOptions.ForRoute(routeId), OutputProfile = settings.OutputProfile, ConflictPolicy = OfficePublicationPolicy.Fail,
+                ConversionOptions = settings.ConversionOptions.ForRoute(routeId), OutputProfile = settings.OutputProfile, FileConflict = OfficeFileConflictPolicy.Fail,
                 Limits = new OfficeOperationLimits { MaximumInputBytes = settings.MaximumInputBytes, MaximumOutputBytes = settings.MaximumOutputBytes,
                     MaximumXmlCharactersInPart = settings.MaximumXmlCharactersInPart },
                 PublicationGuard = new BatchPublicationGuard(settings, input, inputHash, publicationGuard, output, stagingPath, resourceRoot, resourceIdentity)

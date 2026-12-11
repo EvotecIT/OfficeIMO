@@ -100,7 +100,7 @@ public sealed class ProjectSaveOptions {
     /// <summary>Allows a save when modeled edits may invalidate unmodeled source content. Default: false, which blocks it.</summary>
     public bool AllowLoss { get; set; }
     /// <summary>Existing-file behavior. Associated saves replace by default through the shared atomic writer.</summary>
-    public OfficeConversionFileConflictPolicy FileConflictPolicy { get; set; } = OfficeConversionFileConflictPolicy.Replace;
+    public OfficeFileConflictPolicy FileConflict { get; set; } = OfficeFileConflictPolicy.Replace;
     /// <summary>Returns original bytes when no edits were made.</summary>
     public bool PreserveUnchangedBytes { get; set; } = true;
     /// <summary>Indents newly serialized XML.</summary>
@@ -111,8 +111,8 @@ public sealed class ProjectSaveOptions {
         if (MpxEncoding.HasValue && !Enum.IsDefined(typeof(ProjectMpxEncoding), MpxEncoding.Value)) throw new ArgumentOutOfRangeException(nameof(MpxEncoding));
         if (MpxSeparator.HasValue && (MpxSeparator.Value < 33 || MpxSeparator.Value > 126 || char.IsLetterOrDigit(MpxSeparator.Value) || MpxSeparator.Value == '"'))
             throw new ArgumentOutOfRangeException(nameof(MpxSeparator));
+        OfficeIMO.Core.Internal.OfficeFileCommit.ForSave(FileConflict, nameof(FileConflict));
         if (!Enum.IsDefined(typeof(ProjectFileFormat), Format) ||
-            !Enum.IsDefined(typeof(OfficeConversionFileConflictPolicy), FileConflictPolicy) ||
             MaxOutputBytes < 1 || MaxOutputBytes > int.MaxValue) throw new ArgumentOutOfRangeException(nameof(ProjectSaveOptions));
     }
 }

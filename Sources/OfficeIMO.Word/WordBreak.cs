@@ -11,6 +11,9 @@ namespace OfficeIMO.Word {
         private OfficeXmlNode Run => _owner._document?.ReadRetainedNode(_run) ?? _run;
         private OfficeXmlNode BreakElement => _owner._document?.ReadRetainedNode(_break) ?? _break;
 
+        /// <summary>The paragraph that holds the break.</summary>
+        internal WordParagraph Paragraph => _owner;
+
         internal WordBreak(WordParagraph owner, OfficeXmlNode run, OfficeXmlNode selectedBreak) {
             _owner = owner;
             _run = owner._document?.TrackRetainedNode(run) ?? run;

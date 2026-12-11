@@ -112,7 +112,7 @@ Use `AccessFileFormat.Mdb` with an `.mdb` path for Jet 4 output. Creation writes
 
 ## Preserve an unchanged file
 
-`Save` on a loaded, unmodified database copies the loaded snapshot byte for byte, including application, compiled, signed and protected content. Path saves use an atomic staged commit and refuse to overwrite an existing file unless `FileConflictPolicy = OfficeConversionFileConflictPolicy.Replace` is set. `AssessSave` reports known profile losses before any output is written.
+`Save` on a loaded, unmodified database copies the loaded snapshot byte for byte, including application, compiled, signed and protected content. Path saves use an atomic staged commit and refuse to overwrite an existing file unless `FileConflict = OfficeFileConflictPolicy.Replace` is set. `AssessSave` reports known profile losses before any output is written.
 
 ## Limits
 

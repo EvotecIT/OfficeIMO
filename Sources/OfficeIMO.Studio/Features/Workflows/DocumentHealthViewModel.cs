@@ -447,7 +447,7 @@ public sealed partial class DocumentHealthViewModel : ObservableObject, IDisposa
             OutputPath = GetOutputDestination(),
             OutputProfile = SelectedProfile.Value,
             PublicationGuard = _publicationGuard,
-            ConflictPolicy = OfficePublicationPolicy.Rename,
+            FileConflict = OfficeFileConflictPolicy.Rename,
             PdfPassword = string.IsNullOrEmpty(PdfPassword) ? null : PdfPassword
         };
     }

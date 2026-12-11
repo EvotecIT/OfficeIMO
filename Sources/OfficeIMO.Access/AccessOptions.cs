@@ -106,12 +106,12 @@ namespace OfficeIMO.Access {
         /// <summary>Allows a save that reports conversion loss. Unsupported codecs remain blocked either way. Default: false.</summary>
         public bool AllowLoss { get; set; }
         /// <summary>Existing-file policy for a qualified writer.</summary>
-        public OfficeConversionFileConflictPolicy FileConflictPolicy { get; set; } = OfficeConversionFileConflictPolicy.FailIfExists;
+        public OfficeFileConflictPolicy FileConflict { get; set; } = OfficeFileConflictPolicy.Fail;
         internal void Validate() {
             if (MaxOutputBytes < 4096 || MaxOutputBytes > int.MaxValue) throw new ArgumentOutOfRangeException(nameof(MaxOutputBytes));
             if (Format.HasValue && !Enum.IsDefined(typeof(AccessFileFormat), Format.Value)) throw new ArgumentOutOfRangeException(nameof(Format));
             if (Profile.HasValue && (!Enum.IsDefined(typeof(AccessFormatProfile), Profile.Value) || Profile.Value == AccessFormatProfile.Unknown)) throw new ArgumentOutOfRangeException(nameof(Profile));
-            if (!Enum.IsDefined(typeof(OfficeConversionFileConflictPolicy), FileConflictPolicy)) throw new ArgumentOutOfRangeException(nameof(FileConflictPolicy));
+            OfficeIMO.Core.Internal.OfficeFileCommit.ForSave(FileConflict, nameof(FileConflict));
         }
     }
 }

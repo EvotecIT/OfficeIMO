@@ -80,10 +80,10 @@ public class WordImageWorkflowTests {
             var analysis = await runner.RunAsync(new() { Operation = OfficeWorkflowOperation.AnalyzeWordImages, InputPath = input });
             Assert.True(analysis.Succeeded, analysis.Summary);
             Assert.Null(analysis.OutputPath);
-            var refused = await runner.RunAsync(new() { Operation = OfficeWorkflowOperation.OptimizeWordImages, InputPath = input, OutputPath = output, ConflictPolicy = OfficePublicationPolicy.Fail });
+            var refused = await runner.RunAsync(new() { Operation = OfficeWorkflowOperation.OptimizeWordImages, InputPath = input, OutputPath = output, FileConflict = OfficeFileConflictPolicy.Fail });
             Assert.False(refused.Succeeded);
             Assert.Equal("existing destination", File.ReadAllText(output));
-            var sourceOverwrite = await runner.RunAsync(new() { Operation = OfficeWorkflowOperation.OptimizeWordImages, InputPath = input, OutputPath = input, ConflictPolicy = OfficePublicationPolicy.Replace });
+            var sourceOverwrite = await runner.RunAsync(new() { Operation = OfficeWorkflowOperation.OptimizeWordImages, InputPath = input, OutputPath = input, FileConflict = OfficeFileConflictPolicy.Replace });
             Assert.False(sourceOverwrite.Succeeded);
             Assert.Equal(original, File.ReadAllBytes(input));
             Assert.Equal(2, Directory.GetFiles(root).Length);

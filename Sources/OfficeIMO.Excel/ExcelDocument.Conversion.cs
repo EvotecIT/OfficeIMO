@@ -108,12 +108,14 @@ namespace OfficeIMO.Excel {
                     "A password-protected destination cannot carry the unencrypted source. Turn off EmbedSourceWhenLossy and PreservationOnly, or set SaveOptions.Password to null.");
             }
 
+            OfficeFileCommit.ForSave(options.FileConflict, nameof(options.FileConflict));
+
             if (File.Exists(paths.Destination)
-                && options.FileConflictPolicy == OfficeConversionFileConflictPolicy.FailIfExists) {
+                && options.FileConflict == OfficeFileConflictPolicy.Fail) {
                 throw new ExcelDocumentConversionException(
                     OfficeConversionFailureReason.DestinationExists,
                     assessment,
-                    $"The destination file '{paths.Destination}' already exists. Set FileConflictPolicy to Replace to replace it atomically.");
+                    $"The destination file '{paths.Destination}' already exists. Set FileConflict to Replace to replace it atomically.");
             }
 
             EnsureDestinationFileWritable(paths.Destination);
@@ -181,12 +183,10 @@ namespace OfficeIMO.Excel {
                     OfficeFileCommit.CommitTemporaryFile(
                         stagingPath,
                         paths.Destination,
-                        options.FileConflictPolicy == OfficeConversionFileConflictPolicy.Replace
-                            ? OfficeFileCommit.ConflictPolicy.Replace
-                            : OfficeFileCommit.ConflictPolicy.FailIfExists);
+                        OfficeFileCommit.ForSave(options.FileConflict, nameof(options.FileConflict)));
                     stagingPath = string.Empty;
                 } catch (IOException exception) when (
-                    options.FileConflictPolicy == OfficeConversionFileConflictPolicy.FailIfExists
+                    options.FileConflict == OfficeFileConflictPolicy.Fail
                     && File.Exists(paths.Destination)) {
                     throw new ExcelDocumentConversionException(
                         OfficeConversionFailureReason.DestinationExists,

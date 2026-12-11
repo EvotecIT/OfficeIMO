@@ -32,7 +32,7 @@ ExcelDocumentConversionResult result = ExcelDocument.Convert(
     "input.xls",
     "output.xlsx",
     new ExcelDocumentConversionOptions {
-        FileConflictPolicy = OfficeConversionFileConflictPolicy.FailIfExists,
+        FileConflict = OfficeFileConflictPolicy.Fail,
         LossPolicy = OfficeConversionLossPolicy.Block
     });
 

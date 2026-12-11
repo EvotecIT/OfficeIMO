@@ -29,7 +29,7 @@ public sealed partial class SetOfficePdfSignatureCommand : PSCmdlet, IDisposable
             using var document = PdfDocument.Load(item.Input, read, _stop.Token);
             byte[] signature = File.ReadAllBytes(OfficePath.ResolveOutput(SessionState, SignaturePath!, false));
             using var completed = document.Security.CompleteExternalSignature(signature);
-            completed.Save(item.Output, new PdfSaveOptions { ConflictPolicy = OfficeConversionFileConflictPolicy.Replace }, _stop.Token);
+            completed.Save(item.Output, new PdfSaveOptions { FileConflict = OfficeFileConflictPolicy.Replace }, _stop.Token);
             WriteObject(PassThru ? completed.Security.ValidateSignatures() : new FileInfo(item.Output));
         }
     }

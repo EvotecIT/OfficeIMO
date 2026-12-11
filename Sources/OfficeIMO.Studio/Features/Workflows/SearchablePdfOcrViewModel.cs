@@ -21,7 +21,7 @@ internal sealed record SearchablePdfOcrOutcome(
 internal sealed record SearchablePdfOcrOptions(
     TesseractOcrLanguage Languages,
     bool ProvisionMissingLanguageData,
-    OfficeConversionFileConflictPolicy OutputConflictPolicy,
+    OfficeFileConflictPolicy OutputConflictPolicy,
     PdfOcrMergeOptions Pdf) {
     internal IOfficePublicationGuard? PublicationGuard { get; init; }
     internal OfficeWorkflowStreamInput? InputStream { get; init; }
@@ -54,8 +54,8 @@ internal sealed class SearchablePdfOcrService : ISearchablePdfOcrService {
             Ocr = pdfOptions,
             InputStream = options.InputStream,
             OutputStream = options.OutputStream,
-            ConflictPolicy = options.OutputConflictPolicy == OfficeConversionFileConflictPolicy.Replace
-                ? OfficePublicationPolicy.Replace : OfficePublicationPolicy.Fail,
+            FileConflict = options.OutputConflictPolicy == OfficeFileConflictPolicy.Replace
+                ? OfficeFileConflictPolicy.Replace : OfficeFileConflictPolicy.Fail,
             PublicationGuard = options.PublicationGuard,
             ReviewCorrectionsAsync = options.ReviewCorrectionsAsync
         };
@@ -336,8 +336,8 @@ public sealed partial class SearchablePdfOcrViewModel : ObservableObject, IDispo
                 selectedLanguages,
                 ProvisionMissingLanguageData,
                 ReplaceExistingOutput
-                    ? OfficeConversionFileConflictPolicy.Replace
-                    : OfficeConversionFileConflictPolicy.FailIfExists,
+                    ? OfficeFileConflictPolicy.Replace
+                    : OfficeFileConflictPolicy.Fail,
                 Scan.ApplyTo(new PdfOcrMergeOptions {
                     ReadOptions = new PdfLoadOptions {
                         PageSelection = string.IsNullOrWhiteSpace(Pages) ? null : PdfPageSelection.Parse(Pages)
@@ -355,7 +355,7 @@ public sealed partial class SearchablePdfOcrViewModel : ObservableObject, IDispo
                 options = options with {
                     OutputStream = _storage!.CreateWorkflowOutput(output, _recoveryStore
                         ?? throw new IOException("Workflow recovery storage is unavailable.")),
-                    OutputConflictPolicy = OfficeConversionFileConflictPolicy.Replace
+                    OutputConflictPolicy = OfficeFileConflictPolicy.Replace
                 };
             }
             job = _jobHistory?.Start(T("Job.Title", "Searchable PDF OCR"), input, output, operation.Cancel);

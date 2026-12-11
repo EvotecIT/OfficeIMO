@@ -20,7 +20,7 @@ public sealed class XmlConversionLimitsTests {
             File.WriteAllBytes(output, original);
             var request = new OfficeWorkflowRequest {
                 Operation = OfficeWorkflowOperation.Convert, InputPath = "content://provider/source", OutputPath = output,
-                ConversionRouteId = "odg-pdf", ConflictPolicy = OfficePublicationPolicy.Replace,
+                ConversionRouteId = "odg-pdf", FileConflict = OfficeFileConflictPolicy.Replace,
                 Limits = new() { MaximumXmlCharactersInPart = tightXml ? 256 : 1024 * 1024 },
                 ConversionOptions = new() {
                 FailOnLoss = !tightXml
@@ -60,7 +60,7 @@ public sealed class XmlConversionLimitsTests {
             var request = new OfficeWorkflowRequest {
                 Operation = OfficeWorkflowOperation.Convert, InputPath = input, OutputPath = output,
                 ConversionRouteId = extension is ".odg" or ".fodg" ? "odg-pdf" : extension[1..] + "-pdf",
-                ConflictPolicy = OfficePublicationPolicy.Replace,
+                FileConflict = OfficeFileConflictPolicy.Replace,
                 Limits = new() { MaximumXmlCharactersInPart = 256 }
             };
             var rejected = await new OfficeWorkflowRunner().RunAsync(request);

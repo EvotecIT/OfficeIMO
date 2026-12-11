@@ -20,7 +20,7 @@ public sealed class PdfSearchableScopedAccessTests {
             var request = new PdfSearchableWorkflowRequest {
                 InputPath = input.Path, InputStream = new("source.pdf", input.OpenRead),
                 OutputPath = output.Path, OutputStream = new("output.pdf", output.OpenRead, output.OpenWrite, store),
-                ConflictPolicy = OfficePublicationPolicy.Replace,
+                FileConflict = OfficeFileConflictPolicy.Replace,
                 PublicationGuard = new Guard(() => {
                     Assert.True(File.Exists(input.Path));
                     Assert.True(File.Exists(output.Path));

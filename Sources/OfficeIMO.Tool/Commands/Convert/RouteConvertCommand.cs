@@ -101,7 +101,7 @@ internal static class RouteConvertCommand {
             EpubReaderProfile = arguments.EpubProfile ?? EpubReaderProfile.Standard,
             EpubGrayscale = arguments.EpubGrayscale,
             OutputProfile = arguments.TextOnly ? OfficeConversionProfile.TextOnly : OfficeConversionProfile.Faithful,
-            FileConflictPolicy = arguments.Force ? OfficePublicationPolicy.Replace : OfficePublicationPolicy.Fail,
+            FileConflict = arguments.Force ? OfficeFileConflictPolicy.Replace : OfficeFileConflictPolicy.Fail,
             FailOnLoss = arguments.FailOnLoss,
             MaximumInputBytes = arguments.MaxInputBytes,
             MaximumOutputBytes = arguments.MaxOutputBytes,

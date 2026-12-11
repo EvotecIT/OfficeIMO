@@ -5,23 +5,23 @@ internal static class OfficeFilePublisher {
     internal static async Task<string> PublishAsync(
         string stagingPath,
         string requestedPath,
-        OfficePublicationPolicy policy,
+        OfficeFileConflictPolicy policy,
         IOfficePublicationGuard? guard,
         CancellationToken cancellationToken) {
         cancellationToken.ThrowIfCancellationRequested();
         switch (policy) {
-            case OfficePublicationPolicy.Fail:
+            case OfficeFileConflictPolicy.Fail:
                 await EnsurePublicationAllowedAsync(guard, requestedPath, false, cancellationToken).ConfigureAwait(false);
                 cancellationToken.ThrowIfCancellationRequested();
                 if (!OfficeFileCommit.TryCommitTemporaryFileIfAbsent(stagingPath, requestedPath))
                     throw new IOException("The output destination is already claimed: " + requestedPath);
                 return requestedPath;
-            case OfficePublicationPolicy.Replace:
+            case OfficeFileConflictPolicy.Replace:
                 await EnsurePublicationAllowedAsync(guard, requestedPath, false, cancellationToken).ConfigureAwait(false);
                 cancellationToken.ThrowIfCancellationRequested();
                 OfficeFileCommit.CommitTemporaryFileAtomically(stagingPath, requestedPath);
                 return requestedPath;
-            case OfficePublicationPolicy.Rename:
+            case OfficeFileConflictPolicy.Rename:
                 for (int suffix = 0; suffix < 10_000; suffix++) {
                     cancellationToken.ThrowIfCancellationRequested();
                     string candidate = suffix == 0 ? requestedPath : AddSuffix(requestedPath, suffix);

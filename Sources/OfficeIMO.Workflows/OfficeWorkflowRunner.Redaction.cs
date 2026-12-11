@@ -26,7 +26,7 @@ public sealed partial class OfficeWorkflowRunner : IPdfRedactionWorkflowRunner {
 
         try {
             cancellationToken.ThrowIfCancellationRequested();
-            PublishPreparedFiles(prepared.Files, executionRequest.ConflictPolicy, cancellationToken);
+            PublishPreparedFiles(prepared.Files, executionRequest.FileConflict, cancellationToken);
             Report(progress, executionRequest.Id, "complete", prepared.Result.Summary, 1D);
             return prepared.Result;
         } catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested) {
@@ -49,7 +49,7 @@ public sealed partial class OfficeWorkflowRunner : IPdfRedactionWorkflowRunner {
         IEnumerable<PdfRedactionWorkflowRequest> requests,
         string? manifestPath,
         long maximumManifestBytes,
-        OfficePublicationPolicy? manifestConflictPolicy,
+        OfficeFileConflictPolicy? manifestConflictPolicy,
         IProgress<OfficeWorkflowProgress>? progress,
         CancellationToken cancellationToken) {
         ArgumentNullException.ThrowIfNull(requests);
@@ -71,7 +71,7 @@ public sealed partial class OfficeWorkflowRunner : IPdfRedactionWorkflowRunner {
         if (batch.Length == 0) {
             var emptyResult = new PdfRedactionBatchResult(OfficeWorkflowStatus.Completed, Array.Empty<PdfRedactionWorkflowResult>(), true, "The redaction batch was empty.");
             if (manifestPath is null) return emptyResult;
-            if (manifestConflictPolicy is not OfficePublicationPolicy.Fail and not OfficePublicationPolicy.Replace) throw new ArgumentException("An empty atomic redaction batch requires a Fail or Replace manifest conflict policy.", nameof(manifestConflictPolicy));
+            if (manifestConflictPolicy is not OfficeFileConflictPolicy.Fail and not OfficeFileConflictPolicy.Replace) throw new ArgumentException("An empty atomic redaction batch requires a Fail or Replace manifest conflict policy.", nameof(manifestConflictPolicy));
             byte[] emptyManifest = JsonSerializer.SerializeToUtf8Bytes(new PdfRedactionBatchRecord(emptyResult), PdfRedactionWorkflowJsonContext.Default.PdfRedactionBatchRecord);
             if (emptyManifest.LongLength > maximumManifestBytes) throw new RedactionWorkflowException("Privacy-safe redaction batch manifest exceeds the configured evidence-byte limit.");
             try {
@@ -85,8 +85,8 @@ public sealed partial class OfficeWorkflowRunner : IPdfRedactionWorkflowRunner {
                 return new PdfRedactionBatchResult(OfficeWorkflowStatus.Failed, Array.Empty<PdfRedactionWorkflowResult>(), false, "The empty batch manifest could not be published: " + exception.GetType().Name + ".");
             }
         }
-        OfficePublicationPolicy batchConflictPolicy = batch[0].ConflictPolicy;
-        if (batchConflictPolicy == OfficePublicationPolicy.Rename || batch.Any(request => request.ConflictPolicy != batchConflictPolicy)) throw new ArgumentException("An atomic redaction batch requires one shared Fail or Replace conflict policy.", nameof(requests));
+        OfficeFileConflictPolicy batchConflictPolicy = batch[0].FileConflict;
+        if (batchConflictPolicy == OfficeFileConflictPolicy.Rename || batch.Any(request => request.FileConflict != batchConflictPolicy)) throw new ArgumentException("An atomic redaction batch requires one shared Fail or Replace conflict policy.", nameof(requests));
 
         int maximumConcurrency = batch.Min(static request => request.Limits.MaximumConcurrency);
         long maximumPreparedBytes = batch.Min(static request => request.Limits.MaximumBatchPreparedBytes);
@@ -447,7 +447,7 @@ public sealed partial class OfficeWorkflowRunner : IPdfRedactionWorkflowRunner {
         if (request.Limits == null) throw new ArgumentNullException("request.Limits");
         if (request.ExternalValidators == null) throw new ArgumentNullException("request.ExternalValidators");
         if (!OfficeRuntimeCompatibility.IsDefined(request.Mode)) throw new ArgumentException("Redaction workflow mode is not defined.");
-        if (!OfficeRuntimeCompatibility.IsDefined(request.ConflictPolicy)) throw new ArgumentException("Redaction conflict policy is not defined.");
+        if (!OfficeRuntimeCompatibility.IsDefined(request.FileConflict)) throw new ArgumentException("Redaction conflict policy is not defined.");
         if (!OfficeRuntimeCompatibility.IsDefined(request.Recipe.DetectionMode) ||
             (request.Recipe.CleanupScope & ~PdfRedactionCleanupScope.All) != 0 ||
             !OfficeRuntimeCompatibility.IsDefined(request.Recipe.UnsupportedImagePolicy) || !OfficeRuntimeCompatibility.IsDefined(request.Recipe.EncryptedDocumentPolicy) ||
@@ -760,7 +760,7 @@ public sealed partial class OfficeWorkflowRunner : IPdfRedactionWorkflowRunner {
         }
     }
 
-    private static void PublishPreparedFiles(IReadOnlyList<PreparedFile> files, OfficePublicationPolicy conflictPolicy, CancellationToken cancellationToken) {
+    private static void PublishPreparedFiles(IReadOnlyList<PreparedFile> files, OfficeFileConflictPolicy conflictPolicy, CancellationToken cancellationToken) {
         EnsureUniqueDestinations(files);
         var staged = new List<(OfficeWorkflowPublicationDirectory Directory, string Temp, string Destination)>(files.Count);
         var published = new List<(OfficeWorkflowPublicationDirectory Directory, string Destination, string? Backup, bool DestinationPublished)>(files.Count);
@@ -781,12 +781,12 @@ public sealed partial class OfficeWorkflowRunner : IPdfRedactionWorkflowRunner {
             }
             foreach ((OfficeWorkflowPublicationDirectory directory, string temp, string destination) in staged) {
                 cancellationToken.ThrowIfCancellationRequested();
-                if (conflictPolicy == OfficePublicationPolicy.Fail) {
+                if (conflictPolicy == OfficeFileConflictPolicy.Fail) {
                     directory.MoveNoReplace(temp, destination);
                     published.Add((directory, destination, null, true));
                     continue;
                 }
-                if (conflictPolicy != OfficePublicationPolicy.Replace)
+                if (conflictPolicy != OfficeFileConflictPolicy.Replace)
                     throw new NotSupportedException("Redaction transaction publication requires Fail or Replace conflict policy.");
                 string backup = ".officeimo-" + Guid.NewGuid().ToString("N") + ".rollback";
                 string? movedBackup = directory.TryBackup(destination, backup) ? backup : null;

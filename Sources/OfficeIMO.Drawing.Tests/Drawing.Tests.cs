@@ -4431,14 +4431,14 @@ public partial class DrawingTests {
     }
 
     private static OfficeImageExportOperation<TestImageExportOptions> CreateTestImageOperation(TestImageExportOptions options) =>
-        new(options, options.Format, options.FileConflictPolicy, CreateTestImageExportResult,
+        new(options, options.Format, options.FileConflict, CreateTestImageExportResult,
             exportAsync: (format, current, token) => {
                 token.ThrowIfCancellationRequested();
                 return Task.FromResult(CreateTestImageExportResult(format, current));
             });
 
     private static OfficeImageExportOperation<TestImageExportOptions> CreateTimeoutImageOperation(TestImageExportOptions options) =>
-        new(options, options.Format, options.FileConflictPolicy, CreateTestImageExportResult,
+        new(options, options.Format, options.FileConflict, CreateTestImageExportResult,
             exportWithCancellation: (format, current, token) => {
                 token.WaitHandle.WaitOne();
                 token.ThrowIfCancellationRequested();
@@ -4446,14 +4446,14 @@ public partial class DrawingTests {
             });
 
     private static OfficeImageExportOperation<TestImageExportOptions> CreateTimeoutAsyncImageOperation(TestImageExportOptions options) =>
-        new(options, options.Format, options.FileConflictPolicy, CreateTestImageExportResult,
+        new(options, options.Format, options.FileConflict, CreateTestImageExportResult,
             exportAsync: async (format, current, token) => {
                 await Task.Delay(System.Threading.Timeout.InfiniteTimeSpan, token);
                 return CreateTestImageExportResult(format, current);
             });
 
     private static OfficeImageExportOperation<TestImageExportOptions> CreateUncooperativeTimeoutImageOperation(TestImageExportOptions options) =>
-        new(options, options.Format, options.FileConflictPolicy, CreateTestImageExportResult,
+        new(options, options.Format, options.FileConflict, CreateTestImageExportResult,
             exportAsync: (format, current, _) => Task.FromResult(CreateTestImageExportResult(format, current)));
 
     private static OfficeImageExportBatchOperation<TestImageExportOptions> CreateTestImageBatchOperation(
@@ -4461,7 +4461,7 @@ public partial class DrawingTests {
 
     private static OfficeImageExportBatchOperation<TestImageExportOptions> CreateTestImageBatchOperation(
         TestImageExportOptions options, Action? onProduced, params string[] names) =>
-        new(options, options.Format, options.FileConflictPolicy,
+        new(options, options.Format, options.FileConflict,
             (format, current) => CreateTestBatchResults(format, current, names),
             exportEach: (format, current, consumer, token) => {
                 foreach (OfficeImageExportResult result in CreateTestBatchResults(format, current, names)) {
@@ -4472,7 +4472,7 @@ public partial class DrawingTests {
             });
 
     private static OfficeImageExportBatchOperation<TestImageExportOptions> CreateTimeoutImageBatchOperation(TestImageExportOptions options) =>
-        new(options, options.Format, options.FileConflictPolicy,
+        new(options, options.Format, options.FileConflict,
             (_, _) => Array.Empty<OfficeImageExportResult>(),
             exportEach: (_, _, _, token) => {
                 token.WaitHandle.WaitOne();
@@ -4480,7 +4480,7 @@ public partial class DrawingTests {
             });
 
     private static OfficeImageExportBatchOperation<TestImageExportOptions> CreateUncooperativeTimeoutImageBatchOperation(TestImageExportOptions options) =>
-        new(options, options.Format, options.FileConflictPolicy,
+        new(options, options.Format, options.FileConflict,
             (_, _) => Array.Empty<OfficeImageExportResult>(),
             exportEach: (_, _, _, _) => { },
             exportEachAsync: (_, _, _, _) => Task.CompletedTask);

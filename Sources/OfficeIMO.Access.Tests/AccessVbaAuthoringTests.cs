@@ -147,7 +147,7 @@ namespace OfficeIMO.Access.Tests {
                 string source = Path.Combine(root, "source.accdb"); File.Copy(Fixture("Application/objects-ace12.accdb"), source);
                 using AccessDocument document = AccessDocument.Load(source);
                 OfficeVbaProject project = document.GetVbaProject(); project.AddModule("AddedModule", "Public Const Value As Long = 4\r\n"); document.SetVbaProject(project);
-                var replace = new AccessSaveOptions { FileConflictPolicy = OfficeConversionFileConflictPolicy.Replace };
+                var replace = new AccessSaveOptions { FileConflict = OfficeFileConflictPolicy.Replace };
                 document.Save(source, replace); byte[] first = File.ReadAllBytes(source);
                 document.ValidateSourceIdentity(); document.Save(source, replace); Assert.Equal(first, File.ReadAllBytes(source));
                 File.Copy(Fixture("ace12.accdb"), source, true); byte[] external = File.ReadAllBytes(source);

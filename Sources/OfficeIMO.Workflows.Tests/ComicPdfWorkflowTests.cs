@@ -87,7 +87,7 @@ public sealed class ComicPdfWorkflowTests {
 
             OfficeWorkflowResult result = await new OfficeWorkflowRunner().RunAsync(new OfficeWorkflowRequest {
                 Operation = OfficeWorkflowOperation.Convert, InputPath = source, OutputPath = output,
-                ConversionRouteId = "ebook-cbt-cbz", ConflictPolicy = OfficePublicationPolicy.Replace
+                ConversionRouteId = "ebook-cbt-cbz", FileConflict = OfficeFileConflictPolicy.Replace
             }, progress: cancelAtPublication ? new CancelComicPublication(cancellation) : null,
                 cancellationToken: cancellation.Token);
 

@@ -27,7 +27,7 @@ internal sealed partial class PdfWorkspace {
             InputStream = new("workspace.pdf", _ => Task.FromResult<Stream>(new MemoryStream(snapshot, writable: false))),
             PageNumbers = pageNumbers.ToArray(), PdfPassword = _readOptions.Password,
             OutputPath = destination, OutputStream = outputStream,
-            ConflictPolicy = OfficePublicationPolicy.Replace,
+            FileConflict = OfficeFileConflictPolicy.Replace,
             PublicationGuard = new WorkspaceOutputPublicationGuard(this, source, revision, publicationGuard)
         };
         return await RunNonDetachableCpuWorkAsync(() => new OfficeWorkflowRunner()

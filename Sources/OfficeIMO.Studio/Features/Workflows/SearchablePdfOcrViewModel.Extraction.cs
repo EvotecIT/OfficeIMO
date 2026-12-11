@@ -37,7 +37,7 @@ public sealed partial class SearchablePdfOcrViewModel {
                 Dpi = RenderDpi, MinimumConfidence = MinimumConfidencePercent / 100D
             });
             var options = new SearchablePdfOcrOptions(languages, ProvisionMissingLanguageData,
-                OfficeConversionFileConflictPolicy.FailIfExists, settings);
+                OfficeFileConflictPolicy.Fail, settings);
             byte[] source = await ReadScanSourceAsync(operation.Token).ConfigureAwait(true);
             using IDisposable? execution = _jobHistory == null ? null : await _jobHistory.EnterAsync(operation.Token).ConfigureAwait(true);
             var evidence = await _textRecognition.PrepareAsync(source, options, operation.Token).ConfigureAwait(true);

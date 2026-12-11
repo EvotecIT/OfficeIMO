@@ -180,9 +180,32 @@ public class PdfDocumentIOTests {
             File.WriteAllBytes(outputPath, existing);
 
             await Assert.ThrowsAsync<IOException>(() => BuildDocument("Must not replace")
-                .SaveAsync(outputPath, new PdfSaveOptions { ConflictPolicy = OfficeConversionFileConflictPolicy.FailIfExists }, cancellationToken:CancellationToken.None));
+                .SaveAsync(outputPath, new PdfSaveOptions { FileConflict = OfficeFileConflictPolicy.Fail }, cancellationToken:CancellationToken.None));
 
             Assert.Equal(existing, File.ReadAllBytes(outputPath));
+        } finally {
+            if (Directory.Exists(directory)) {
+                Directory.Delete(directory, recursive: true);
+            }
+        }
+    }
+
+    [Fact]
+    public void Save_RejectsRenameBecauseItCannotReportTheWrittenName() {
+        string directory = Path.Combine(Path.GetTempPath(), "officeimo-pdf-save-rename-" + Guid.NewGuid().ToString("N"));
+        string outputPath = Path.Combine(directory, "document.pdf");
+
+        try {
+            Directory.CreateDirectory(directory);
+            byte[] existing = Encoding.UTF8.GetBytes("caller-owned destination");
+            File.WriteAllBytes(outputPath, existing);
+
+            ArgumentException error = Assert.Throws<ArgumentException>(() => BuildDocument("Must not be written")
+                .Save(outputPath, new PdfSaveOptions { FileConflict = OfficeFileConflictPolicy.Rename }));
+
+            Assert.Contains("Rename", error.Message, StringComparison.Ordinal);
+            Assert.Equal(existing, File.ReadAllBytes(outputPath));
+            Assert.Single(Directory.GetFiles(directory));
         } finally {
             if (Directory.Exists(directory)) {
                 Directory.Delete(directory, recursive: true);

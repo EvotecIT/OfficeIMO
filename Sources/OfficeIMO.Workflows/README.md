@@ -22,7 +22,7 @@ OfficeWorkflowResult result = await runner.RunAsync(new OfficeWorkflowRequest {
     ConversionRouteId = "docx-pdf",
     InputPath = "report.docx",
     OutputPath = "report.pdf",
-    ConflictPolicy = OfficePublicationPolicy.Replace
+    FileConflict = OfficeFileConflictPolicy.Replace
 });
 
 if (!result.Succeeded) throw new InvalidOperationException(result.Summary);

@@ -42,7 +42,7 @@ internal static class BudgetScenarios {
         sheet.Cell(10, 1).Value("Change volume, price, or fixed cost to compare a different plan.");
         document.Calculate();
         sheet.Range("A1:F12").ToImage(OfficeImageExportFormat.Png)
-            .Save(Path.Combine(folder, "preview.png"), OfficeImageExportFileConflictPolicy.Replace);
+            .Save(Path.Combine(folder, "preview.png"), OfficeFileConflictPolicy.Replace);
         document.Save();
     }
 }

@@ -165,7 +165,7 @@ public sealed partial class OfficeWorkflowRunner {
                     outcome.Status == OfficeWorkflowStatus.Completed ? outcome.PublishedLocation : null,
                     sourceCount, pageCount, inputBytes, outcome.OutputBytes, stopwatch.Elapsed, outcome.Summary, diagnostics, outcome.Recovery);
             }
-            string publishedPath = await PublishAsync(stagingPath, validated.OutputPath, validated.ConflictPolicy,
+            string publishedPath = await PublishAsync(stagingPath, validated.OutputPath, validated.FileConflict,
                 validated.PublicationGuard, cancellationToken).ConfigureAwait(false);
             stagingPath = null;
             Report(progress, validated.Id, "complete", "Assembled PDF is ready", 1D);
@@ -264,7 +264,7 @@ public sealed partial class OfficeWorkflowRunner {
         }
         string outputPath = request.OutputStream is null ? ValidateLocalOutput(request.OutputPath) : OfficeIMO.Internal.OfficeStorageIdentity.Normalize(request.OutputPath);
         EnsurePdfExtension(request.OutputStream?.Name ?? outputPath);
-        if (request.OutputStream is not null && request.ConflictPolicy != OfficePublicationPolicy.Replace) {
+        if (request.OutputStream is not null && request.FileConflict != OfficeFileConflictPolicy.Replace) {
             throw new ArgumentException("A provider output requires the Replace policy after direct-write confirmation.", nameof(request));
         }
         var sourceStreams = new Dictionary<string, OfficeWorkflowStreamInput>(StringComparer.Ordinal);
@@ -292,14 +292,14 @@ public sealed partial class OfficeWorkflowRunner {
                 throw new FileNotFoundException("An assembly source does not exist.", path);
             }
         }
-        if (!OfficeRuntimeCompatibility.IsDefined(request.ConflictPolicy)) throw new ArgumentOutOfRangeException(nameof(request.ConflictPolicy));
+        if (!OfficeRuntimeCompatibility.IsDefined(request.FileConflict)) throw new ArgumentOutOfRangeException(nameof(request.FileConflict));
         if (!OfficeRuntimeCompatibility.IsDefined(request.OutputProfile)) throw new ArgumentOutOfRangeException(nameof(request.OutputProfile));
         OfficeOperationLimits limits = (request.Limits ?? throw new ArgumentException("Workflow limits cannot be null.", nameof(request))).CloneAndValidate();
         return new ValidatedAssemblyRequest(
             request.Id,
             sources,
             outputPath,
-            request.ConflictPolicy,
+            request.FileConflict,
             request.OutputProfile,
             options,
             limits,
@@ -350,7 +350,7 @@ public sealed partial class OfficeWorkflowRunner {
                 foreach (string file in files
                              .OrderBy(static path => path, pathComparer)
                              .ThenBy(static path => path, StringComparer.Ordinal)) {
-                    if (IsAssemblyOutputCandidate(file, request.OutputPath, request.ConflictPolicy)) continue;
+                    if (IsAssemblyOutputCandidate(file, request.OutputPath, request.FileConflict)) continue;
                     if (dependencyDiscovery.Paths.Contains(Path.GetFullPath(file))) continue;
                     AddDiscoveredSource(file, input, discovered: true, physicalRoot, dependencyDiscovery.Snapshots);
                 }
@@ -739,12 +739,12 @@ public sealed partial class OfficeWorkflowRunner {
     private static bool IsAssemblyOutputCandidate(
         string path,
         string requestedOutputPath,
-        OfficePublicationPolicy conflictPolicy) {
+        OfficeFileConflictPolicy conflictPolicy) {
         string? localOutputPath = OfficeStorageIdentity.GetLocalPath(requestedOutputPath);
         if (localOutputPath is null) return false;
         requestedOutputPath = localOutputPath;
         if (OfficeWorkflowPathIdentity.AreEquivalent(path, requestedOutputPath)) return true;
-        if (conflictPolicy != OfficePublicationPolicy.Rename) return false;
+        if (conflictPolicy != OfficeFileConflictPolicy.Rename) return false;
 
         string fullPath = Path.GetFullPath(path);
         string outputPath = Path.GetFullPath(requestedOutputPath);
@@ -812,7 +812,7 @@ public sealed partial class OfficeWorkflowRunner {
                     ComparisonPath: null,
                     OutputPath: null,
                     source.Route,
-                    request.ConflictPolicy,
+                    request.FileConflict,
                     request.OutputProfile,
                     new OfficeOperationLimits {
                         MaximumInputBytes = request.Limits.MaximumInputBytes,
@@ -925,7 +925,7 @@ public sealed partial class OfficeWorkflowRunner {
         string Id,
         IReadOnlyList<string> Sources,
         string OutputPath,
-        OfficePublicationPolicy ConflictPolicy,
+        OfficeFileConflictPolicy FileConflict,
         OfficeConversionProfile OutputProfile,
         PdfAssemblyOptions Options,
         OfficeOperationLimits Limits,

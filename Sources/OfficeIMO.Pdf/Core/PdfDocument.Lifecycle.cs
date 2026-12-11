@@ -96,11 +96,7 @@ public sealed partial class PdfDocument {
     internal void ValidateSaveDestination(Stream stream) => _source?.ValidateDestination(stream);
 
     private static OfficeFileCommit.ConflictPolicy ResolveConflictPolicy(PdfSaveOptions? options) =>
-        (options?.ConflictPolicy ?? OfficeConversionFileConflictPolicy.Replace) switch {
-            OfficeConversionFileConflictPolicy.Replace => OfficeFileCommit.ConflictPolicy.Replace,
-            OfficeConversionFileConflictPolicy.FailIfExists => OfficeFileCommit.ConflictPolicy.FailIfExists,
-            _ => throw new ArgumentOutOfRangeException(nameof(options))
-        };
+        OfficeFileCommit.ForSave(options?.FileConflict ?? OfficeFileConflictPolicy.Replace, nameof(options));
 
     /// <summary>Completes this document's lifetime. Caller-owned streams remain open.</summary>
     public void Dispose() {

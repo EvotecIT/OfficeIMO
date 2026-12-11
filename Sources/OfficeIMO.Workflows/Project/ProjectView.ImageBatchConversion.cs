@@ -54,7 +54,7 @@ public static partial class ProjectReportWorkflow {
     private static OfficeImageExportBatchOperation<ProjectImageExportOptions> CreateProjectViewImageBatchOperation(
         ProjectView document, ProjectImageExportOptions options) {
         ArgumentNullException.ThrowIfNull(document);
-        return new OfficeImageExportBatchOperation<ProjectImageExportOptions>(options, options.Format, options.FileConflictPolicy,
+        return new OfficeImageExportBatchOperation<ProjectImageExportOptions>(options, options.Format, options.FileConflict,
             (encoding, effective) => document.ToImages(encoding, effective),
             exportEach: (encoding, effective, consumer, token) => document.ToImages(encoding, consumer, effective, token));
     }

@@ -49,7 +49,7 @@ public sealed class ExcelImageConversionTests {
             File.WriteAllBytes(path, new byte[] { 1, 2, 3 });
             Assert.Throws<IOException>(() => document.SaveAsImage(path, options));
             Assert.Equal(new byte[] { 1, 2, 3 }, File.ReadAllBytes(path));
-            options.FileConflictPolicy = OfficeImageExportFileConflictPolicy.Replace;
+            options.FileConflict = OfficeFileConflictPolicy.Replace;
             var saved = document.SaveAsImage(path, options);
             Assert.Equal(Path.GetFullPath(path), saved.OutputPath);
             Assert.Equal(OfficeImageFormat.Png, OfficeImageReader.Identify(File.ReadAllBytes(path)).Format);
@@ -78,7 +78,7 @@ public sealed class ExcelImageConversionTests {
             Assert.Equal(OfficeImageFormat.Webp, OfficeImageReader.Identify(first).Format);
             Assert.Throws<IOException>(() => document.SaveAsImages(folder, options));
             Assert.Equal(first, File.ReadAllBytes(path));
-            options.FileConflictPolicy = OfficeImageExportFileConflictPolicy.Replace;
+            options.FileConflict = OfficeFileConflictPolicy.Replace;
             Assert.Equal(1, document.SaveAsImages(folder, options).ItemsWritten);
         } finally {
             if (Directory.Exists(folder)) Directory.Delete(folder, recursive: true);

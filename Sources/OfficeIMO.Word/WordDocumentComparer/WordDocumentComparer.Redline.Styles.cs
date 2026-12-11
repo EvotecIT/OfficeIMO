@@ -36,6 +36,8 @@ namespace OfficeIMO.Word {
                     targetStyles.InsertBefore(ImportWordDiffElement(targetStyles, sourceDefaults), targetDefaults.Exists ? targetDefaults : targetStyles.FirstChild);
                 }
                 if (targetDefaults.Exists) targetDefaults.Remove();
+            } else if (!sourceStyles.Exists && targetStyles.Exists) {
+                UseWordDefaultDocumentDefaults(targetStyles);
             }
 
             OfficeXmlNode sourceSettings = sourceMain.FirstPart(WordPackageView.SettingsRelationshipType)?.RootNamed(W, "settings") ?? default;
@@ -56,6 +58,42 @@ namespace OfficeIMO.Word {
             }
         }
 
+        /// <summary>
+        /// An original without a styles part takes Word's default document settings when Word opens it, and the compare
+        /// result keeps them: 12-point text, 8 points after each paragraph and 1.16 line spacing. The edited document's
+        /// fonts and language stay.
+        /// </summary>
+        private static void UseWordDefaultDocumentDefaults(OfficeXmlNode styles) {
+            OfficeXmlNode defaults = styles.Child(W, "docDefaults");
+            if (!defaults.Exists) defaults = styles.InsertBefore(styles.CreateElement(W, "docDefaults"), styles.FirstChild);
+
+            OfficeXmlNode runProperties = WordSettingsXml.EnsureChild(WordSettingsXml.EnsureChild(defaults, "rPrDefault", DocumentDefaultsOrder), "rPr", PropertiesOrder);
+            foreach (string name in new[] { "sz", "szCs" }) {
+                OfficeXmlNode size = runProperties.CreateElement(W, name);
+                size.SetAttribute(W, "val", "24");
+                WordSettingsXml.SetChild(runProperties, size, RunDefaultsOrder);
+            }
+
+            OfficeXmlNode paragraphProperties = WordSettingsXml.EnsureChild(WordSettingsXml.EnsureChild(defaults, "pPrDefault", DocumentDefaultsOrder), "pPr", PropertiesOrder);
+            OfficeXmlNode spacing = paragraphProperties.CreateElement(W, "spacing");
+            spacing.SetAttribute(W, "after", "160");
+            spacing.SetAttribute(W, "line", "278");
+            spacing.SetAttribute(W, "lineRule", "auto");
+            WordSettingsXml.SetChild(paragraphProperties, spacing, ParagraphDefaultsOrder);
+        }
+
+        private static readonly OfficeXmlChildOrder DocumentDefaultsOrder = WordXml.ChildOrder(W, "rPrDefault", "pPrDefault");
+        private static readonly OfficeXmlChildOrder PropertiesOrder = WordXml.ChildOrder(W, "rPr", "pPr");
+        private static readonly OfficeXmlChildOrder RunDefaultsOrder = WordXml.ChildOrder(W,
+            "rStyle", "rFonts", "b", "bCs", "i", "iCs", "caps", "smallCaps", "strike", "dstrike", "outline", "shadow", "emboss", "imprint",
+            "noProof", "snapToGrid", "vanish", "webHidden", "color", "spacing", "w", "kern", "position", "sz", "szCs", "highlight", "u",
+            "effect", "bdr", "shd", "fitText", "vertAlign", "rtl", "cs", "em", "lang", "eastAsianLayout", "specVanish", "oMath");
+        private static readonly OfficeXmlChildOrder ParagraphDefaultsOrder = WordXml.ChildOrder(W,
+            "pStyle", "keepNext", "keepLines", "pageBreakBefore", "framePr", "widowControl", "numPr", "suppressLineNumbers", "pBdr", "shd",
+            "tabs", "suppressAutoHyphens", "kinsoku", "wordWrap", "overflowPunct", "topLinePunct", "autoSpaceDE", "autoSpaceDN", "bidi",
+            "adjustRightInd", "snapToGrid", "spacing", "ind", "contextualSpacing", "mirrorIndents", "suppressOverlap", "jc", "textDirection",
+            "textAlignment", "textboxTightWrap", "outlineLvl", "divId", "cnfStyle", "rPr", "sectPr", "pPrChange");
+
         private static OfficeXmlNode StylesOf(WordPartView main) =>
             main.FirstPart(WordPackageView.StylesRelationshipType)?.RootNamed(W, "styles") ?? default;
 
@@ -69,7 +107,8 @@ namespace OfficeIMO.Word {
             static OfficeXmlNode DefaultParagraphStyle(OfficeXmlNode styles) => styles.Children(W, "style").ToList()
                 .FirstOrDefault(style => style.Attribute(W, "type") == "paragraph" && style.Attribute(W, "default") is "1" or "true" or "on");
             // The style's settings as names, attributes and text, without the revision-save ids Word stamps on it and the
-            // flags that only place it in Word's style gallery and lists: those don't change how the style formats text.
+            // flags that only place it in Word's style gallery and lists: those don't change how the style formats text. Its
+            // name is read without case, as Word reads the names of its built-in styles.
             static string Markup(OfficeXmlNode style) {
                 var text = new System.Text.StringBuilder();
                 if (style.Exists) Append(style);
@@ -80,7 +119,8 @@ namespace OfficeIMO.Word {
                     foreach (OfficeXmlAttribute attribute in element.Attributes()
                                  .Where(attribute => attribute.NamespaceUri != "http://www.w3.org/2000/xmlns/" && !attribute.LocalName.StartsWith("rsid", StringComparison.Ordinal))
                                  .OrderBy(attribute => attribute.NamespaceUri + ":" + attribute.LocalName, StringComparer.Ordinal)) {
-                        text.Append(' ').Append(attribute.NamespaceUri).Append(':').Append(attribute.LocalName).Append('=').Append(attribute.Value);
+                        text.Append(' ').Append(attribute.NamespaceUri).Append(':').Append(attribute.LocalName).Append('=')
+                            .Append(element.NamespaceId == W && element.LocalName == "name" ? attribute.Value.ToLowerInvariant() : attribute.Value);
                     }
                     text.Append('>');
                     List<OfficeXmlNode> children = element.Children().ToList();

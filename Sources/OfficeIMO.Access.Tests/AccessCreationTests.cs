@@ -66,7 +66,7 @@ namespace OfficeIMO.Access.Tests {
                 Assert.Equal(saved, File.ReadAllBytes(path));
                 using AccessDocument reloaded = AccessDocument.Load(path);
                 Assert.Equal("Later", Assert.Single(reloaded.Tables).Name);
-                Assert.Throws<IOException>(() => reloaded.Save(path, new AccessSaveOptions { FileConflictPolicy = OfficeConversionFileConflictPolicy.FailIfExists }));
+                Assert.Throws<IOException>(() => reloaded.Save(path, new AccessSaveOptions { FileConflict = OfficeFileConflictPolicy.Fail }));
             } finally { if (File.Exists(path)) File.Delete(path); }
         }
 
@@ -90,7 +90,7 @@ namespace OfficeIMO.Access.Tests {
                 using (AccessDocument created = AccessDocument.Create(path)) {
                     created.Save();
                     created.Tables.Add("Middle").Columns.Add("Id", AccessDataType.Int32);
-                    created.Save(path, new AccessSaveOptions { FileConflictPolicy = OfficeConversionFileConflictPolicy.Replace });
+                    created.Save(path, new AccessSaveOptions { FileConflict = OfficeFileConflictPolicy.Replace });
                     created.Tables.Add("Last").Columns.Add("Id", AccessDataType.Int32);
                     created.Save();
                 }

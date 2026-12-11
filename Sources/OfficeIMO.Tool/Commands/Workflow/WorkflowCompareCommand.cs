@@ -44,7 +44,7 @@ internal static class WorkflowCompareCommand {
                 ComparisonExpectedPages = expected.Selector(), ComparisonActualPages = actual.Selector(),
                 PdfPassword = expected.Password(), ComparisonPdfPassword = actual.Password(),
                 Limits = new OfficeOperationLimits { MaximumInputBytes = expected.MaximumInputBytes, MaximumOutputBytes = 96L * 1024 * 1024 },
-                ConflictPolicy = overwrite ? OfficePublicationPolicy.Replace : OfficePublicationPolicy.Fail
+                FileConflict = overwrite ? OfficeFileConflictPolicy.Replace : OfficeFileConflictPolicy.Fail
             }, cancellationToken: token).ConfigureAwait(false);
         } catch (AgentUsageException exception) { throw new WorkflowUsageException(exception.Message); }
         foreach (var diagnostic in result.Diagnostics) await error.WriteLineAsync(diagnostic.Code + ": " + diagnostic.Message).ConfigureAwait(false);

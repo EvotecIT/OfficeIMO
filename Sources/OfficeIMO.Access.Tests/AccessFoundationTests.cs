@@ -104,7 +104,7 @@ namespace OfficeIMO.Access.Tests {
             document.Queries.Add("Names", "SELECT Name FROM Contacts;");
             string root = Path.Combine(Path.GetTempPath(), "OfficeIMO-Access-" + Guid.NewGuid().ToString("N"));
             string path = Path.Combine(root, "out.mdb");
-            AccessSaveOptions options = new AccessSaveOptions { AllowLoss = true, FileConflictPolicy = OfficeConversionFileConflictPolicy.Replace };
+            AccessSaveOptions options = new AccessSaveOptions { AllowLoss = true, FileConflict = OfficeFileConflictPolicy.Replace };
             AccessOperationNotSupportedException failure = Assert.Throws<AccessOperationNotSupportedException>(() => document.Save(path, options));
             Assert.Contains(failure.Report.Diagnostics, d => d.Code == "access.conversion.unsupported"); Assert.False(Directory.Exists(root));
             using MemoryStream stream = new MemoryStream(); stream.WriteByte(42); stream.Position = 0;

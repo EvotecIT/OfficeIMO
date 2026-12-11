@@ -1967,7 +1967,7 @@ var storageResult = await new OfficeWorkflowRunner().RunInvoiceAsync(new() {
     Operation = OfficeInvoiceWorkflowOperation.EditSource,
     SourceEdits = new InvoiceSourceEdits(number: "INV-002"),
     OutputPath = "invoice.edited.xml",
-    ConflictPolicy = OfficePublicationPolicy.Rename
+    FileConflict = OfficeFileConflictPolicy.Rename
 });
 ```
 
@@ -2141,7 +2141,7 @@ OfficeWorkflowResult result = await runner.RunAsync(new OfficeWorkflowRequest {
     Operation = OfficeWorkflowOperation.OptimizeWordImages,
     InputPath = "input.docx",
     OutputPath = "optimized.docx", // .doc or .pdf also selects that output format
-    ConflictPolicy = OfficePublicationPolicy.Fail,
+    FileConflict = OfficeFileConflictPolicy.Fail,
     WordImageOptimization = new WordImageOptimizationOptions {
         Mode = OfficeImageOptimizationMode.DownsampleAndRecompress,
         TargetDpi = 144,
@@ -2172,7 +2172,7 @@ OfficeWorkflowResult result = await runner.RunAsync(new OfficeWorkflowRequest {
     ConversionRouteId = "docx-pdf",
     InputPath = "report.docx",
     OutputPath = "report.pdf",
-    ConflictPolicy = OfficePublicationPolicy.Replace
+    FileConflict = OfficeFileConflictPolicy.Replace
 });
 
 if (!result.Succeeded) {
@@ -2188,7 +2188,7 @@ set `OfficeConversionOptions.RouteId` when an extension pair is ambiguous.
 ```csharp
 OfficeConversionReport result = await OfficeConverter.ConvertAsync("report.docx", "report.pdf",
     new OfficeConversionOptions {
-        OutputProfile = OfficeConversionProfile.PrintReady, FileConflictPolicy = OfficePublicationPolicy.Replace
+        OutputProfile = OfficeConversionProfile.PrintReady, FileConflict = OfficeFileConflictPolicy.Replace
     }, cancellationToken);
 ```
 
@@ -2394,7 +2394,7 @@ Only the `Faithful` profile applies. The converted copy is reopened, must be une
 ```csharp
 OfficeWorkflowResult result = await OfficeWorkflow.ExtractPages("report.pdf", 5, 1, 2, 5)
     .To("selected-pages.pdf")
-    .OnConflict(OfficePublicationPolicy.Rename)
+    .OnConflict(OfficeFileConflictPolicy.Rename)
     .RunAsync(cancellationToken: cancellationToken);
 ```
 
@@ -2444,7 +2444,7 @@ PdfSplitWorkflowResult result = await runner.SplitPdfAsync(new PdfSplitWorkflowR
     InputPath = "report.pdf",
     OutputDirectory = "report-parts",
     PagesPerDocument = 10,
-    ConflictPolicy = OfficePublicationPolicy.Rename
+    FileConflict = OfficeFileConflictPolicy.Rename
 }, cancellationToken: cancellationToken);
 
 foreach (PdfSplitFile file in result.Files) {
@@ -2494,7 +2494,7 @@ Provider folders require `Replace` and explicit consent. Each file is verified s
 ## Write provider-backed outputs
 
 
-Set `OutputStream` on an `OfficeWorkflowRequest` or `PdfAssemblyRequest` to publish through a selected provider. Supply an `OfficeWorkflowStreamOutput` with the display filename, fresh read and write stream factories, and an `OfficeWorkflowOutputRecoveryStore` rooted in a private local directory. Set `OutputPath` to the original provider reference and `ConflictPolicy` to `Replace`. The host must obtain explicit consent for a direct write and for the required local recovery copy.
+Set `OutputStream` on an `OfficeWorkflowRequest` or `PdfAssemblyRequest` to publish through a selected provider. Supply an `OfficeWorkflowStreamOutput` with the display filename, fresh read and write stream factories, and an `OfficeWorkflowOutputRecoveryStore` rooted in a private local directory. Set `OutputPath` to the original provider reference and `FileConflict` to `Replace`. The host must obtain explicit consent for a direct write and for the required local recovery copy.
 
 The runner validates the complete artifact and retains a verified local copy before preparing a new provider child or opening the write stream. It closes the write stream and reads the destination back to verify its SHA-256. A verified write returns `Completed` with the provider reference in `OutputPath`. A failure after the write starts returns `Unconfirmed`, leaves `OutputPath` unset, and exposes the retained copy through `Recovery`. Cancellation after the write starts also returns `Unconfirmed`; it does not prove that the destination is unchanged. Do not automatically retry these results.
 
@@ -2534,7 +2534,7 @@ Searchable PDF generation uses `OfficeWorkflowRunner.MakePdfSearchableAsync` wit
 var result = await new OfficeWorkflowRunner().MakePdfSearchableAsync(new() {
     InputPath = "scan.pdf",
     OutputPath = "searchable.pdf",
-    ConflictPolicy = OfficePublicationPolicy.Fail,
+    FileConflict = OfficeFileConflictPolicy.Fail,
     Ocr = new OfficeIMO.Pdf.Ocr.PdfOcrMergeOptions { Language = "en", Dpi = 150 }
 }, engine, cancellationToken);
 ```
@@ -2653,7 +2653,7 @@ OfficeProvenanceWorkflowResult removal = await runner.RunProvenanceAsync(
         InputPath = "report.docx",
         OutputPath = "report.cleaned.docx",
         ExpectedInputSha256 = inspection.InputSha256,
-        ConflictPolicy = OfficePublicationPolicy.Fail
+        FileConflict = OfficeFileConflictPolicy.Fail
     });
 ```
 

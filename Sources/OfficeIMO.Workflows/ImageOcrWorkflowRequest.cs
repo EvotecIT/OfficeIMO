@@ -14,7 +14,7 @@ public sealed class ImageOcrWorkflowRequest {
     /// <summary>Optional provider output, requiring explicit direct-write consent.</summary>
     public OfficeWorkflowStreamOutput? OutputStream { get; set; }
     /// <summary>Existing destination policy.</summary>
-    public OfficePublicationPolicy ConflictPolicy { get; set; }
+    public OfficeFileConflictPolicy FileConflict { get; set; } = OfficeFileConflictPolicy.Fail;
     /// <summary>Host authorization checked immediately before publication.</summary>
     public IOfficePublicationGuard? PublicationGuard { get; set; }
     /// <summary>Input and output byte limits.</summary>

@@ -53,51 +53,51 @@ public sealed class OfficeConverterBatchNamingTests {
     }
 
     [Theory]
-    [InlineData(OfficePublicationPolicy.Fail)]
-    [InlineData(OfficePublicationPolicy.Rename)]
-    [InlineData(OfficePublicationPolicy.Replace)]
-    public async Task FlattenedSameStemAcrossFormatsUsesTheExistingPublicationPolicy(OfficePublicationPolicy policy) {
+    [InlineData(OfficeFileConflictPolicy.Fail)]
+    [InlineData(OfficeFileConflictPolicy.Rename)]
+    [InlineData(OfficeFileConflictPolicy.Replace)]
+    public async Task FlattenedSameStemAcrossFormatsUsesTheExistingPublicationPolicy(OfficeFileConflictPolicy policy) {
         using var files = new NamingFiles();
         string first = files.Write("North/Sales.txt", "First sales");
         string second = files.Write("South/Sales.md", "Second sales");
-        OfficeBatchOptions settings = files.Settings(first, second) with { ConflictPolicy = policy, MaxParallelism = 1 };
+        OfficeBatchOptions settings = files.Settings(first, second) with { FileConflict = policy, MaxParallelism = 1 };
         OfficeBatchPlan plan = await OfficeConverter.PlanAsync(settings);
-        Assert.Equal(1, plan.Collisions); Assert.Equal(policy != OfficePublicationPolicy.Fail, plan.CanRun);
+        Assert.Equal(1, plan.Collisions); Assert.Equal(policy != OfficeFileConflictPolicy.Fail, plan.CanRun);
         Assert.All(plan.Items, item => Assert.Equal(Path.Combine(files.Output, "Sales.pdf"), item.OutputPath));
         Assert.False(Directory.Exists(files.Output));
         OfficeBatchReport report = await OfficeConverter.ConvertAsync(settings);
-        Assert.Equal(policy == OfficePublicationPolicy.Fail ? 1 : 2, report.Summary.Completed);
-        Assert.Equal(policy == OfficePublicationPolicy.Fail ? 1 : 0, report.Summary.Failed);
-        Assert.Equal(policy != OfficePublicationPolicy.Fail, report.Succeeded);
+        Assert.Equal(policy == OfficeFileConflictPolicy.Fail ? 1 : 2, report.Summary.Completed);
+        Assert.Equal(policy == OfficeFileConflictPolicy.Fail ? 1 : 0, report.Summary.Failed);
+        Assert.Equal(policy != OfficeFileConflictPolicy.Fail, report.Succeeded);
         using (var pdf = PdfDocument.Load(Path.Combine(files.Output, "Sales.pdf")))
-            Assert.Contains(policy == OfficePublicationPolicy.Replace ? "Second sales" : "First sales", pdf.ExtractText());
-        if (policy == OfficePublicationPolicy.Rename) {
+            Assert.Contains(policy == OfficeFileConflictPolicy.Replace ? "Second sales" : "First sales", pdf.ExtractText());
+        if (policy == OfficeFileConflictPolicy.Rename) {
             string renamed = Path.Combine(files.Output, "Sales (1).pdf");
             Assert.Contains(report.Items, item => item.OutputPath == renamed);
             using var pdf = PdfDocument.Load(renamed); Assert.Contains("Second sales", pdf.ExtractText());
         }
-        Assert.Equal(policy == OfficePublicationPolicy.Rename ? 2 : 1, Directory.GetFiles(files.Output, "*.pdf").Length);
+        Assert.Equal(policy == OfficeFileConflictPolicy.Rename ? 2 : 1, Directory.GetFiles(files.Output, "*.pdf").Length);
     }
 
     [Theory]
-    [InlineData(OfficePublicationPolicy.Fail)]
-    [InlineData(OfficePublicationPolicy.Rename)]
-    [InlineData(OfficePublicationPolicy.Replace)]
-    public async Task ExistingDestinationIsCheckedAtTheReplacedName(OfficePublicationPolicy policy) {
+    [InlineData(OfficeFileConflictPolicy.Fail)]
+    [InlineData(OfficeFileConflictPolicy.Rename)]
+    [InlineData(OfficeFileConflictPolicy.Replace)]
+    public async Task ExistingDestinationIsCheckedAtTheReplacedName(OfficeFileConflictPolicy policy) {
         using var files = new NamingFiles();
         string source = files.Write("Sales.txt", "New sales");
         Directory.CreateDirectory(files.Output);
         string expected = Path.Combine(files.Output, "Sales.pdf");
         byte[] original = Encoding.UTF8.GetBytes("Keep existing destination"); File.WriteAllBytes(expected, original);
-        OfficeBatchOptions settings = files.Settings(source) with { ConflictPolicy = policy };
+        OfficeBatchOptions settings = files.Settings(source) with { FileConflict = policy };
         OfficeBatchPlan plan = await OfficeConverter.PlanAsync(settings);
-        Assert.Equal(1, plan.Collisions); Assert.Equal(policy != OfficePublicationPolicy.Fail, plan.CanRun);
+        Assert.Equal(1, plan.Collisions); Assert.Equal(policy != OfficeFileConflictPolicy.Fail, plan.CanRun);
         OfficeBatchReport report = await OfficeConverter.ConvertAsync(settings);
-        Assert.Equal(policy != OfficePublicationPolicy.Fail, report.Succeeded);
-        if (policy != OfficePublicationPolicy.Replace) Assert.Equal(original, File.ReadAllBytes(expected));
-        if (policy != OfficePublicationPolicy.Fail) {
+        Assert.Equal(policy != OfficeFileConflictPolicy.Fail, report.Succeeded);
+        if (policy != OfficeFileConflictPolicy.Replace) Assert.Equal(original, File.ReadAllBytes(expected));
+        if (policy != OfficeFileConflictPolicy.Fail) {
             string output = Assert.Single(report.Items).OutputPath!;
-            Assert.Equal(policy == OfficePublicationPolicy.Rename ? Path.Combine(files.Output, "Sales (1).pdf") : expected, output);
+            Assert.Equal(policy == OfficeFileConflictPolicy.Rename ? Path.Combine(files.Output, "Sales (1).pdf") : expected, output);
             using var pdf = PdfDocument.Load(output); Assert.Contains("New sales", pdf.ExtractText());
         }
     }
@@ -108,7 +108,7 @@ public sealed class OfficeConverterBatchNamingTests {
         string first = files.Write("North/Sales.txt", "North concurrent content");
         string second = files.Write("South/Sales.txt", "South concurrent content");
         OfficeBatchReport report = await OfficeConverter.ConvertAsync(files.Settings(first, second) with {
-            MaxParallelism = 2, ConflictPolicy = OfficePublicationPolicy.Rename
+            MaxParallelism = 2, FileConflict = OfficeFileConflictPolicy.Rename
         });
         Assert.True(report.Succeeded, Describe(report)); Assert.Equal(2, report.Summary.Completed);
         Assert.Equal(new[] { "Sales (1).pdf", "Sales.pdf" }, report.Items.Select(item => Path.GetFileName(item.OutputPath)).OrderBy(name => name, StringComparer.Ordinal));

@@ -29,7 +29,7 @@ internal sealed partial class OfficeImoAgentService {
             InputStream = Source(input), ComparisonStream = Source(actual), OutputPath = destination,
             ComparisonExpectedPages = settings.Selector(), ComparisonActualPages = actualSettings.Selector(),
             PdfPassword = PdfPassword(settings), ComparisonPdfPassword = PdfPassword(actualSettings),
-            ConflictPolicy = settings.ConflictPolicy, Limits = settings.Limits(),
+            FileConflict = settings.FileConflict, Limits = settings.Limits(),
             PublicationGuard = new PdfRootPublicationGuard(_pathPolicy, [input, actual], VerifySources)
         }, cancellationToken: cancellationToken).ConfigureAwait(false);
         return PdfResult("compare", result.Status, result.FailureKind, result.OutputPath, result.OutputBytes,

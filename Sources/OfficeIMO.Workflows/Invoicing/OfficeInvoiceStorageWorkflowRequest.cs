@@ -26,7 +26,7 @@ public sealed record OfficeInvoiceStorageWorkflowRequest {
     /// <summary>Optional confirmed direct-write provider output with verified contents and durable recovery.</summary>
     public OfficeWorkflowStreamOutput? OutputStream { get; init; }
     /// <summary>Local collision policy. Provider outputs require Replace after the host obtains direct-write consent.</summary>
-    public OfficePublicationPolicy ConflictPolicy { get; init; } = OfficePublicationPolicy.Fail;
+    public OfficeFileConflictPolicy FileConflict { get; init; } = OfficeFileConflictPolicy.Fail;
     /// <summary>Host authorization for output locations, including active-document and recovery protection.</summary>
     public IOfficePublicationGuard? PublicationGuard { get; init; }
     /// <summary>Input capture limit, at most 16 MiB.</summary>

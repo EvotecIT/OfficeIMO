@@ -1366,6 +1366,7 @@ jobs:
               if [ "${{ matrix.framework }}" = "net10.0" ]; then
                 add_project Sources/OfficeIMO.Reporting.Tests/OfficeIMO.Reporting.Tests.csproj
                 add_project Sources/OfficeIMO.Tool.Tests/OfficeIMO.Tool.Tests.csproj
+                add_project Sources/OfficeIMO.OptionsContract.Tests/OfficeIMO.OptionsContract.Tests.csproj
               fi
             add_project Sources/OfficeIMO.Bibliography.Tests/OfficeIMO.Bibliography.Tests.csproj
           fi
@@ -1656,6 +1657,7 @@ jobs:
               if ci_project_selected "Sources/OfficeIMO.Html.Pdf.Browser.Tests/OfficeIMO.Html.Pdf.Browser.Tests.csproj"; then dotnet test Sources/OfficeIMO.Html.Pdf.Browser.Tests/OfficeIMO.Html.Pdf.Browser.Tests.csproj --configuration "${BUILD_CONFIGURATION}" --no-build --verbosity "${TEST_VERBOSITY}" --framework "${OFFICEIMO_TEST_FRAMEWORK}" --filter "Category!=Performance" --logger "console;verbosity=${TEST_VERBOSITY}" --logger trx; fi
               if ci_project_selected "Sources/OfficeIMO.Project.Tests/OfficeIMO.Project.Tests.csproj"; then dotnet test Sources/OfficeIMO.Project.Tests/OfficeIMO.Project.Tests.csproj --configuration "${BUILD_CONFIGURATION}" --no-build --verbosity "${TEST_VERBOSITY}" --framework "${OFFICEIMO_TEST_FRAMEWORK}" --filter "Category!=Performance" --logger "console;verbosity=${TEST_VERBOSITY}" --logger trx; fi
               if [ "${OFFICEIMO_TEST_FRAMEWORK}" = "net10.0" ] && ci_project_selected "Sources/OfficeIMO.Reporting.Tests/OfficeIMO.Reporting.Tests.csproj"; then dotnet test Sources/OfficeIMO.Reporting.Tests/OfficeIMO.Reporting.Tests.csproj --configuration "${BUILD_CONFIGURATION}" --no-build --verbosity "${TEST_VERBOSITY}" --framework "${OFFICEIMO_TEST_FRAMEWORK}" --filter "${test_filter}" --logger "console;verbosity=${TEST_VERBOSITY}" --logger trx; fi
+              if [ "${OFFICEIMO_TEST_FRAMEWORK}" = "net10.0" ] && ci_project_selected "Sources/OfficeIMO.OptionsContract.Tests/OfficeIMO.OptionsContract.Tests.csproj"; then dotnet test Sources/OfficeIMO.OptionsContract.Tests/OfficeIMO.OptionsContract.Tests.csproj --configuration "${BUILD_CONFIGURATION}" --no-build --verbosity "${TEST_VERBOSITY}" --framework "${OFFICEIMO_TEST_FRAMEWORK}" --logger "console;verbosity=${TEST_VERBOSITY}" --logger trx; fi
               run_drawing_tests
               if ci_project_selected "Sources/OfficeIMO.CodeGlyphX.Tests/OfficeIMO.CodeGlyphX.Tests.csproj"; then dotnet test Sources/OfficeIMO.CodeGlyphX.Tests/OfficeIMO.CodeGlyphX.Tests.csproj --configuration "${BUILD_CONFIGURATION}" --no-build --verbosity "${TEST_VERBOSITY}" --framework "${OFFICEIMO_TEST_FRAMEWORK}" -m:1 --logger "console;verbosity=${TEST_VERBOSITY}" --logger trx; fi
               run_googleworkspace_tests
@@ -2114,6 +2116,12 @@ jobs:
           - group: surfaces
             label: surfaces
             framework: ''
+          - group: tool
+            label: tool
+            framework: ''
+          - group: studio
+            label: studio
+            framework: ''
     env:
       DOTNET_PROCESSOR_COUNT: 2
       MSBUILDDISABLENODEREUSE: 1
@@ -2228,8 +2236,7 @@ jobs:
     name: 'NativeAOT Windows / ${{ matrix.label }}'
     if: needs.changes.outputs.full == 'true'
     runs-on: windows-latest
-    # Windows surfaces reached Studio native compilation at 84 minutes.
-    timeout-minutes: ${{ matrix.group == 'surfaces' && 120 || 90 }}
+    timeout-minutes: 90
     strategy:
       fail-fast: false
       matrix:
@@ -2242,6 +2249,12 @@ jobs:
             framework: net10.0
           - group: surfaces
             label: surfaces
+            framework: ''
+          - group: tool
+            label: tool
+            framework: ''
+          - group: studio
+            label: studio
             framework: ''
     steps:
       - name: Checkout code

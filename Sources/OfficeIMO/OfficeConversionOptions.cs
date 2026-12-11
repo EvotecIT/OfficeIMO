@@ -33,7 +33,7 @@ public sealed partial class OfficeConversionOptions {
     public bool CompressPdfOutput { get; set; }
 
     /// <summary>Controls atomic file publication. Existing output is rejected by default.</summary>
-    public OfficePublicationPolicy FileConflictPolicy { get; set; } = OfficePublicationPolicy.Fail;
+    public OfficeFileConflictPolicy FileConflict { get; set; } = OfficeFileConflictPolicy.Fail;
     /// <summary>Cross-format output intent; explicit adapter settings take precedence.</summary>
     public OfficeConversionProfile OutputProfile { get; set; } = OfficeConversionProfile.Faithful;
     /// <summary>Optional common appearance for supported Word, Markdown and HTML routes. Null preserves the source-driven defaults; explicit adapter styling takes precedence.</summary>
@@ -165,7 +165,7 @@ public sealed partial class OfficeConversionOptions {
     internal OfficeConversionOptions Snapshot() {
         if (MaximumInputBytes < 1 || MaximumOutputBytes < 1 || MaximumXmlCharactersInPart < 1)
             throw new ArgumentOutOfRangeException(nameof(MaximumInputBytes), "Conversion byte and XML limits must be positive.");
-        if (!OfficeRuntimeCompatibility.IsDefined(FileConflictPolicy) || !OfficeRuntimeCompatibility.IsDefined(CompatibilityMode) || !OfficeRuntimeCompatibility.IsDefined(OutputProfile))
+        if (!OfficeRuntimeCompatibility.IsDefined(FileConflict) || !OfficeRuntimeCompatibility.IsDefined(CompatibilityMode) || !OfficeRuntimeCompatibility.IsDefined(OutputProfile))
             throw new ArgumentException("Choose a supported publication and compatibility policy.");
         var copy = (OfficeConversionOptions)MemberwiseClone();
         if (SourceFormat is { } sourceFormat && (sourceFormat == OfficeDocumentFormat.Unknown || !OfficeRuntimeCompatibility.IsDefined(sourceFormat)))

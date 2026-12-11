@@ -16,6 +16,19 @@ namespace OfficeIMO.Core.Internal {
             Replace
         }
 
+        /// <summary>
+        /// Maps the public policy for a save that writes only to the path it was given. <see cref="OfficeFileConflictPolicy.Rename"/>
+        /// needs a call that returns the written path, so it is rejected here.
+        /// </summary>
+        public static ConflictPolicy ForSave(OfficeFileConflictPolicy policy, string parameterName) => policy switch {
+            OfficeFileConflictPolicy.Replace => ConflictPolicy.Replace,
+            OfficeFileConflictPolicy.Fail => ConflictPolicy.FailIfExists,
+            OfficeFileConflictPolicy.Rename => throw new ArgumentException(
+                "FileConflict = Rename needs a call that returns the written path; this save writes only to the path it was given. Use Replace or Fail.",
+                parameterName),
+            _ => throw new ArgumentOutOfRangeException(parameterName, policy, "File conflict policy is not supported.")
+        };
+
         /// <summary>Produces a file in the destination directory and atomically commits it.</summary>
         public static void Write(string targetPath, Action<Stream> writer, ConflictPolicy conflictPolicy = ConflictPolicy.Replace) =>
             Write(targetPath, writer, CancellationToken.None, conflictPolicy);

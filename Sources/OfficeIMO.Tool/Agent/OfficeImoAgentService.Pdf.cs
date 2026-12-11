@@ -37,7 +37,7 @@ internal sealed partial class OfficeImoAgentService {
             ScanCleanup = kind == OfficeWorkflowOperation.ScanCleanup ? new OfficeScanCleanupOptions {
                 AcknowledgeRasterOutput = true, PageSelector = settings.Selector(), Preparation = OcrOptions(settings)
             } : null,
-            ConflictPolicy = settings.ConflictPolicy, Limits = settings.Limits(), PublicationGuard = new PdfRootPublicationGuard(_pathPolicy, [input])
+            FileConflict = settings.FileConflict, Limits = settings.Limits(), PublicationGuard = new PdfRootPublicationGuard(_pathPolicy, [input])
         };
         OfficeWorkflowResult result = await new OfficeWorkflowRunner().RunAsync(request, cancellationToken: cancellationToken).ConfigureAwait(false);
         return PdfResult(operation, result.Status, result.FailureKind, result.OutputPath, result.OutputBytes,
@@ -61,7 +61,7 @@ internal sealed partial class OfficeImoAgentService {
         var request = new OfficeWorkflowRequest {
             Operation = OfficeWorkflowOperation.ConvertToPdfA, InputPath = input, InputStream = PdfInput(input), OutputPath = destination,
             PdfPassword = PdfPassword(settings), PdfAConversion = options,
-            ConflictPolicy = settings.ConflictPolicy, Limits = settings.Limits(), PublicationGuard = new PdfRootPublicationGuard(_pathPolicy, sources)
+            FileConflict = settings.FileConflict, Limits = settings.Limits(), PublicationGuard = new PdfRootPublicationGuard(_pathPolicy, sources)
         };
         OfficeWorkflowResult result = await new OfficeWorkflowRunner().RunAsync(request, cancellationToken: cancellationToken).ConfigureAwait(false);
         AgentPdfAReport? report = PdfAReport(result);
@@ -98,7 +98,7 @@ internal sealed partial class OfficeImoAgentService {
         PdfSplitWorkflowResult result = await new OfficeWorkflowRunner().SplitPdfAsync(new PdfSplitWorkflowRequest {
             InputPath = input, InputStream = PdfInput(input), OutputDirectory = destination,
             PagesPerDocument = pagesPerDocument, MaximumParts = settings.MaximumPages, PdfPassword = PdfPassword(settings),
-            ConflictPolicy = settings.ConflictPolicy, Limits = settings.Limits(), PublicationGuard = new PdfRootPublicationGuard(_pathPolicy, [input])
+            FileConflict = settings.FileConflict, Limits = settings.Limits(), PublicationGuard = new PdfRootPublicationGuard(_pathPolicy, [input])
         }, cancellationToken: cancellationToken).ConfigureAwait(false);
         return PdfResult("split", result.Status, OfficeWorkflowFailureKind.None, result.Succeeded ? destination : null,
             result.Files.Sum(file => file.SizeBytes), result.Files.Select(file => new AgentPdfArtifact {
@@ -121,7 +121,7 @@ internal sealed partial class OfficeImoAgentService {
             options.Language = language; options.MinimumConfidence = minimumConfidence;
             PdfSearchableWorkflowResult result = await new OfficeWorkflowRunner().MakePdfSearchableAsync(new PdfSearchableWorkflowRequest {
                 InputPath = input, InputStream = PdfInput(input), OutputPath = destination, PdfPassword = password,
-                Ocr = options, PageSelector = settings.Selector(), ConflictPolicy = settings.ConflictPolicy,
+                Ocr = options, PageSelector = settings.Selector(), FileConflict = settings.FileConflict,
                 Limits = settings.Limits(), PublicationGuard = new PdfRootPublicationGuard(_pathPolicy, [input])
             }, engine, cancellationToken).ConfigureAwait(false);
             long bytes = result.OutputBytes;

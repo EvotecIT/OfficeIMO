@@ -22,7 +22,7 @@ internal static class OfficeImageExportAdapter {
                 consumer(render(surfaces[number - 1], number, effective, token).WithSequence(index, selected.Count));
             }
         }
-        return new OfficeImageExportBatchOperation<TOptions>(options, options.Format, options.FileConflictPolicy,
+        return new OfficeImageExportBatchOperation<TOptions>(options, options.Format, options.FileConflict,
             (_, effective) => {
                 var results = new List<OfficeImageExportResult>();
                 RenderEach(effective, results.Add, default);

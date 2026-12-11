@@ -152,7 +152,7 @@ internal sealed class PowerPointDocumentConversionException : InvalidOperationEx
 /// <summary>Controls file-to-file PowerPoint conversion.</summary>
 internal sealed class PowerPointDocumentConversionOptions {
     /// <summary>Gets or sets how an existing destination is handled.</summary>
-    public OfficeConversionFileConflictPolicy FileConflictPolicy { get; set; } = OfficeConversionFileConflictPolicy.FailIfExists;
+    public OfficeFileConflictPolicy FileConflict { get; set; } = OfficeFileConflictPolicy.Fail;
 
     /// <summary>Gets or sets whether known conversion loss is blocked.</summary>
     public OfficeConversionLossPolicy LossPolicy { get; set; } = OfficeConversionLossPolicy.Block;

@@ -188,7 +188,7 @@ namespace OfficeIMO.Access {
         private void SaveToPath(string path, AccessSaveOptions? options, CancellationToken cancellationToken, bool replaceAssociatedFile) {
             EnsureSaveAllowed(); AssessSave(path, options, cancellationToken).ThrowIfLoss();
             options ??= new AccessSaveOptions(); ValidateSourceIdentity(cancellationToken);
-            OfficeFileCommit.ConflictPolicy conflict = replaceAssociatedFile || options.FileConflictPolicy != OfficeConversionFileConflictPolicy.FailIfExists ? OfficeFileCommit.ConflictPolicy.Replace : OfficeFileCommit.ConflictPolicy.FailIfExists;
+            OfficeFileCommit.ConflictPolicy conflict = replaceAssociatedFile ? OfficeFileCommit.ConflictPolicy.Replace : OfficeFileCommit.ForSave(options.FileConflict, nameof(options.FileConflict));
             if (Inspection == null) { SaveCreated(path, options, cancellationToken, replaceAssociatedFile); return; }
             if (Inspection != null && _path != null && SameSourcePath(path, _path) && conflict == OfficeFileCommit.ConflictPolicy.Replace) {
                 // The unchanged source needs no replacement; identity was checked above.
@@ -237,7 +237,7 @@ namespace OfficeIMO.Access {
             else { byte[] bytes = NativeDatabase!.Snapshot(); stream.Write(bytes, 0, bytes.Length); }
         }
         // A created document replaces its associated file only once it wrote that file, and only while the file is
-        // still what it wrote. FileConflictPolicy governs the first write and every other destination.
+        // still what it wrote. FileConflict governs the first write and every other destination.
         private string? _createdCommitSha256;
         private void SaveCreated(string path, AccessSaveOptions options, CancellationToken cancellationToken, bool replaceAssociatedFile) {
             // The hash covers exactly the bytes written, without buffering another copy of the database.
@@ -254,7 +254,7 @@ namespace OfficeIMO.Access {
                     Write(stream); return Task.CompletedTask;
                 }, displaced => ComputeFileSha256(displaced) == committed, cancellationToken).GetAwaiter().GetResult();
             } else {
-                OfficeFileCommit.ConflictPolicy conflict = options.FileConflictPolicy != OfficeConversionFileConflictPolicy.FailIfExists ? OfficeFileCommit.ConflictPolicy.Replace : OfficeFileCommit.ConflictPolicy.FailIfExists;
+                OfficeFileCommit.ConflictPolicy conflict = OfficeFileCommit.ForSave(options.FileConflict, nameof(options.FileConflict));
                 OfficeFileCommit.WriteAtomically(path, Write, cancellationToken, conflict);
             }
             if (associated) _createdCommitSha256 = written;

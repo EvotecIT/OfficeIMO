@@ -129,7 +129,7 @@ public sealed partial class ProjectDocument {
         var prepared = Serialize(options, cancellationToken); byte[] bytes = prepared.Bytes;
         OfficeFileCommit.Write(path, output => {
             cancellationToken.ThrowIfCancellationRequested(); output.Write(bytes, 0, bytes.Length); cancellationToken.ThrowIfCancellationRequested();
-        }, options.FileConflictPolicy == OfficeConversionFileConflictPolicy.Replace ? OfficeFileCommit.ConflictPolicy.Replace : OfficeFileCommit.ConflictPolicy.FailIfExists);
+        }, OfficeFileCommit.ForSave(options.FileConflict, nameof(options)));
         _path = Path.GetFullPath(path); _associatedStream = null; AcceptSaved(prepared);
     }
 
@@ -148,7 +148,7 @@ public sealed partial class ProjectDocument {
         EnsureMutable(); options ??= new ProjectSaveOptions(); options = WithFormat(options, ResolveFormat(options, path));
         var prepared = Serialize(options, cancellationToken); byte[] bytes = prepared.Bytes;
         await OfficeFileCommit.WriteAllBytesAsync(path, bytes,
-            options.FileConflictPolicy == OfficeConversionFileConflictPolicy.Replace ? OfficeFileCommit.ConflictPolicy.Replace : OfficeFileCommit.ConflictPolicy.FailIfExists, cancellationToken).ConfigureAwait(false);
+            OfficeFileCommit.ForSave(options.FileConflict, nameof(options)), cancellationToken).ConfigureAwait(false);
         _path = Path.GetFullPath(path); _associatedStream = null; AcceptSaved(prepared);
     }
 

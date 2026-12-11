@@ -78,7 +78,7 @@ public static partial class VisioImageExportExtensions {
     private static OfficeImageExportOperation<VisioImageExportOptions> CreateImageExportOperation(
         VisioDocument document, VisioImageExportOptions options) {
         ArgumentNullException.ThrowIfNull(document);
-        return new OfficeImageExportOperation<VisioImageExportOptions>(options, options.Format, options.FileConflictPolicy,
+        return new OfficeImageExportOperation<VisioImageExportOptions>(options, options.Format, options.FileConflict,
             (encoding, effective) => document.ToImage(encoding, effective),
             exportWithCancellation: (encoding, effective, token) => document.ToImage(encoding, effective, token));
     }

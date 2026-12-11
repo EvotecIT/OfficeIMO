@@ -19,7 +19,7 @@ public sealed class PdfSelectedComparisonWorkflowTests {
                 Operation = OfficeWorkflowOperation.Compare, InputPath = expected, ComparisonPath = actual,
                 InputStream = Source(expected), ComparisonStream = Source(actual), OutputPath = output,
                 ComparisonExpectedPages = OfficePageSelector.Parse("1"), ComparisonActualPages = OfficePageSelector.Parse("1"),
-                ConflictPolicy = OfficePublicationPolicy.Replace,
+                FileConflict = OfficeFileConflictPolicy.Replace,
                 PublicationGuard = new Guard(() => PdfDocument.Create(document => document.Page(page => page.Size(global::OfficeIMO.OfficeLength.Points(170), global::OfficeIMO.OfficeLength.Points(200)))).Save(changeActual ? actual : expected))
             });
             Assert.False(result.Succeeded); Assert.Equal("existing report", File.ReadAllText(output));

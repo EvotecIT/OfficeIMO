@@ -165,7 +165,7 @@ public sealed class UpdateOfficePdfCommand : AsyncPSCmdlet {
                 result = document;
             }
             PdfCommandUtilities.EnsureDirectory(pair.Output);
-            await document.SaveAsync(pair.Output, new PdfSaveOptions { ConflictPolicy = NoClobber ? OfficeConversionFileConflictPolicy.FailIfExists : OfficeConversionFileConflictPolicy.Replace }, CancelToken).ConfigureAwait(false);
+            await document.SaveAsync(pair.Output, new PdfSaveOptions { FileConflict = NoClobber ? OfficeFileConflictPolicy.Fail : OfficeFileConflictPolicy.Replace }, CancelToken).ConfigureAwait(false);
             WriteObject(PassThru ? result : new FileInfo(pair.Output));
         }
     }

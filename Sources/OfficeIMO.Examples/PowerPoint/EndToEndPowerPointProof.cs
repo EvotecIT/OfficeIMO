@@ -128,10 +128,10 @@ namespace OfficeIMO.Examples.PowerPoint {
                 string stem = "Slide " + (slideIndex + 1).ToString("00");
                 presentation.Slides[slideIndex]
                     .ToImage(OfficeImageExportFormat.Png)
-                    .Save(Path.Combine(outputFolder, stem + ".png"), OfficeImageExportFileConflictPolicy.Replace);
+                    .Save(Path.Combine(outputFolder, stem + ".png"), OfficeFileConflictPolicy.Replace);
                 presentation.Slides[slideIndex]
                     .ToImage(OfficeImageExportFormat.Svg)
-                    .Save(Path.Combine(outputFolder, stem + ".svg"), OfficeImageExportFileConflictPolicy.Replace);
+                    .Save(Path.Combine(outputFolder, stem + ".svg"), OfficeFileConflictPolicy.Replace);
             }
             var pdfOptions = new PowerPointPdfExportOptions().Profile(PdfExportProfile.Faithful);
             OfficeConversionReport pdfResult = presentation.SaveAsPdf(pdfPath, pdfOptions);

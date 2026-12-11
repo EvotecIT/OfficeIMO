@@ -82,7 +82,7 @@ namespace OfficeIMO.Access.Tests {
                 using AccessDocument document = AccessDocument.Load(source); document.Save(target);
                 Assert.Equal(original, File.ReadAllBytes(target));
                 Assert.Throws<IOException>(() => document.Save(target)); Assert.Equal(original, File.ReadAllBytes(target));
-                AccessSaveOptions options = new AccessSaveOptions { FileConflictPolicy = OfficeConversionFileConflictPolicy.Replace };
+                AccessSaveOptions options = new AccessSaveOptions { FileConflict = OfficeFileConflictPolicy.Replace };
                 document.Save(source, options); Assert.Equal(original, File.ReadAllBytes(source));
                 File.WriteAllBytes(source, File.ReadAllBytes(Fixture("ace12.accdb")));
                 Assert.Throws<IOException>(() => document.Save(target, options)); Assert.Equal(original, File.ReadAllBytes(target));

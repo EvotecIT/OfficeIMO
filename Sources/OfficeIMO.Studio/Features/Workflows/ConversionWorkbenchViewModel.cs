@@ -63,9 +63,9 @@ public sealed partial class ConversionWorkbenchViewModel : ObservableObject, IDi
             new(OfficeConversionProfile.TextOnly, T("Profile.TextOnly.Label", "Text focused"), T("Profile.TextOnly.Description", "Prefer text and tables over decorative visual content."))
         ];
         ConflictPolicies = [
-            new(OfficePublicationPolicy.Rename, T("Conflict.Rename.Label", "Create numbered copy"), T("Conflict.Rename.Description", "Keep the existing file and add a numbered suffix.")),
-            new(OfficePublicationPolicy.Fail, T("Conflict.Fail.Label", "Stop that job"), T("Conflict.Fail.Description", "Report the collision without changing the existing file.")),
-            new(OfficePublicationPolicy.Replace, T("Conflict.Replace.Label", "Replace after validation"), T("Conflict.Replace.Description", "Replace only after the new artifact passes reopen validation."))
+            new(OfficeFileConflictPolicy.Rename, T("Conflict.Rename.Label", "Create numbered copy"), T("Conflict.Rename.Description", "Keep the existing file and add a numbered suffix.")),
+            new(OfficeFileConflictPolicy.Fail, T("Conflict.Fail.Label", "Stop that job"), T("Conflict.Fail.Description", "Report the collision without changing the existing file.")),
+            new(OfficeFileConflictPolicy.Replace, T("Conflict.Replace.Label", "Replace after validation"), T("Conflict.Replace.Description", "Replace only after the new artifact passes reopen validation."))
         ];
         SelectedRoute = Routes.Single(route => route.Route.Id == "docx-pdf");
         SelectedProfile = Profiles[0];
@@ -329,7 +329,7 @@ public sealed partial class ConversionWorkbenchViewModel : ObservableObject, IDi
         ProgressFraction = 0D;
         var conversionOptions = candidates.ToDictionary(job => job.Id, job => job.CreateConversionOptions());
         var routeOptions = candidates.ToDictionary(job => job.Id, job => job.CreateRouteOptions());
-        OfficePublicationPolicy conflictPolicy = SelectedConflict.Value;
+        OfficeFileConflictPolicy conflictPolicy = SelectedConflict.Value;
         foreach (ConversionJobViewModel job in candidates) job.PrepareAttempt();
         ForgetLoss(candidates);
         var history = new Dictionary<string, StudioJobRecord>(StringComparer.Ordinal);
@@ -421,7 +421,7 @@ public sealed partial class ConversionWorkbenchViewModel : ObservableObject, IDi
         ClearOutputPreview();
     }
 
-    private OfficeWorkflowRequest CreateRequest(ConversionJobViewModel job, OfficeConversionOptions options, IOfficeConversionRouteOptions? routeOptions, OfficePublicationPolicy conflictPolicy, string folder, StudioStorageAccess.DirectoryInputSession? directoryInputs, CancellationToken token) {
+    private OfficeWorkflowRequest CreateRequest(ConversionJobViewModel job, OfficeConversionOptions options, IOfficeConversionRouteOptions? routeOptions, OfficeFileConflictPolicy conflictPolicy, string folder, StudioStorageAccess.DirectoryInputSession? directoryInputs, CancellationToken token) {
         token.ThrowIfCancellationRequested();
         if (string.IsNullOrWhiteSpace(folder) && _storage?.UsesProviderPublication(job.InputPath) == true) {
             throw new InvalidOperationException(T("Output.ProviderFolderRequired", "Choose an output folder before converting provider documents."));
@@ -445,7 +445,7 @@ public sealed partial class ConversionWorkbenchViewModel : ObservableObject, IDi
             ConversionOptions = options,
             RouteOptions = routeOptions,
             PublicationGuard = _publicationGuard,
-            ConflictPolicy = conflictPolicy
+            FileConflict = conflictPolicy
         };
     }
 

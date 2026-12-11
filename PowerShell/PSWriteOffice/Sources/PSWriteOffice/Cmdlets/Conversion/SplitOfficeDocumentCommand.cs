@@ -186,7 +186,7 @@ public sealed class SplitOfficeDocumentCommand : AsyncPSCmdlet {
                 token.ThrowIfCancellationRequested();
                 using PdfDocument part = document.Pages.Extract(groups[index], token);
                 await part.SaveAsync(outputs[index], new PdfSaveOptions {
-                    ConflictPolicy = noClobber ? OfficeConversionFileConflictPolicy.FailIfExists : OfficeConversionFileConflictPolicy.Replace
+                    FileConflict = noClobber ? OfficeFileConflictPolicy.Fail : OfficeFileConflictPolicy.Replace
                 }, token).ConfigureAwait(false);
                 WriteObject(new FileInfo(outputs[index]));
             }

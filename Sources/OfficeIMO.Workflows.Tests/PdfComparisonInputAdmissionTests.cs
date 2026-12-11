@@ -35,7 +35,7 @@ namespace OfficeIMO.Workflows.Tests {
                     ComparisonExpectedPages = OfficePageSelector.Parse("1"),
                     ComparisonActualPages = OfficePageSelector.Parse("1"),
                     OutputPath = output,
-                    ConflictPolicy = OfficePublicationPolicy.Replace
+                    FileConflict = OfficeFileConflictPolicy.Replace
                 });
 
                 Assert.Equal(OfficeWorkflowStatus.Failed, result.Status);
@@ -80,7 +80,7 @@ namespace OfficeIMO.Workflows.Tests {
                     ComparisonExpectedPages = selectActual == false ? OfficePageSelector.Parse("1") : null,
                     ComparisonActualPages = selectActual == true ? OfficePageSelector.Parse("1") : null,
                     OutputPath = output,
-                    ConflictPolicy = OfficePublicationPolicy.Replace
+                    FileConflict = OfficeFileConflictPolicy.Replace
                 });
 
                 if (selectActual is null) {

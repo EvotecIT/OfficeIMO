@@ -68,7 +68,7 @@ public sealed class OfficeConverterNativeRouteTests {
             Assert.Equal(0, assessment.ItemsWritten);
             Assert.Equal("Keep this destination during analysis", File.ReadAllText(target));
             OfficeConversionReport result = await OfficeConverter.ConvertAsync(source, target,
-                new OfficeConversionOptions { FileConflictPolicy = OfficePublicationPolicy.Replace });
+                new OfficeConversionOptions { FileConflict = OfficeFileConflictPolicy.Replace });
             Assert.Equal(1, result.ItemsWritten);
             using var reopened = WordDocument.Load(target);
             Assert.Contains(reopened.Paragraphs, paragraph => paragraph.Text.Contains("Native analysis content", StringComparison.Ordinal));

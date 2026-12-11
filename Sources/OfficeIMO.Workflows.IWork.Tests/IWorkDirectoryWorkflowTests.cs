@@ -101,7 +101,7 @@ public sealed class IWorkDirectoryWorkflowTests {
         File.WriteAllText(existing, "keep");
         var request = bundle.Request("pages-docx");
         request.OutputPath = existing;
-        request.ConflictPolicy = OfficePublicationPolicy.Replace;
+        request.FileConflict = OfficeFileConflictPolicy.Replace;
         var result = await IWorkWorkflow.CreateRunner().RunAsync(request);
         Assert.Equal(OfficeWorkflowFailureKind.ValidationFailed, result.FailureKind);
         Assert.Equal("keep", File.ReadAllText(existing));
@@ -136,7 +136,7 @@ public sealed class IWorkDirectoryWorkflowTests {
         bool linked = OperatingSystem.IsWindows() ? CreateHardLink(bundle.Output, member, IntPtr.Zero) : Link(member, bundle.Output) == 0;
         Assert.True(linked, "The test filesystem must support hard links.");
         var request = bundle.Request("numbers-xlsx");
-        request.ConflictPolicy = OfficePublicationPolicy.Replace;
+        request.FileConflict = OfficeFileConflictPolicy.Replace;
         bool openedWrite = false;
         var store = new OfficeWorkflowOutputRecoveryStore(Path.Combine(bundle.Root, "recovery"));
         request.OutputStream = new OfficeWorkflowStreamOutput("result.xlsx", _ => Task.FromResult<Stream>(File.OpenRead(bundle.Output)),

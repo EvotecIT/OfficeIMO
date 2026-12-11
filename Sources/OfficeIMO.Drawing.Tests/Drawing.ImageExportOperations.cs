@@ -159,10 +159,10 @@ public partial class DrawingTests {
             operation.Save(path);
 
             Assert.Throws<IOException>(() => operation.Save(path));
-            OfficeImageExportResult unique = CreateTestImageOperation(new TestImageExportOptions { FileConflictPolicy = OfficeImageExportFileConflictPolicy.CreateUnique }).Save(path);
+            OfficeImageExportResult unique = CreateTestImageOperation(new TestImageExportOptions { FileConflict = OfficeFileConflictPolicy.Rename }).Save(path);
             Assert.EndsWith("preview-2.png", unique.SavedPath, StringComparison.Ordinal);
 
-            OfficeImageExportResult replaced = CreateTestImageOperation(new TestImageExportOptions { FileConflictPolicy = OfficeImageExportFileConflictPolicy.Replace }).Save(path);
+            OfficeImageExportResult replaced = CreateTestImageOperation(new TestImageExportOptions { FileConflict = OfficeFileConflictPolicy.Replace }).Save(path);
             Assert.Equal(Path.GetFullPath(path), replaced.SavedPath);
         } finally {
             if (Directory.Exists(folder)) Directory.Delete(folder, recursive: true);
@@ -170,11 +170,11 @@ public partial class DrawingTests {
     }
 
     [Theory]
-    [InlineData(OfficeImageExportFileConflictPolicy.FailIfExists)]
-    [InlineData(OfficeImageExportFileConflictPolicy.Replace)]
-    [InlineData(OfficeImageExportFileConflictPolicy.CreateUnique)]
+    [InlineData(OfficeFileConflictPolicy.Fail)]
+    [InlineData(OfficeFileConflictPolicy.Replace)]
+    [InlineData(OfficeFileConflictPolicy.Rename)]
     public void ExistingClaimPathFollowsPlatformPolicyDuringImageExport(
-        OfficeImageExportFileConflictPolicy conflictPolicy) {
+        OfficeFileConflictPolicy conflictPolicy) {
         string folder = Path.Combine(Path.GetTempPath(), "OfficeIMO-" + Guid.NewGuid().ToString("N"));
         string path = Path.Combine(folder, "preview.png");
         string staleClaimPath = Path.Combine(folder, ".preview.png.officeimo-commit");
@@ -187,7 +187,7 @@ public partial class DrawingTests {
                 1,
                 OfficePngWriter.Encode(new OfficeRasterImage(1, 1, OfficeColor.White)));
 
-            if (conflictPolicy == OfficeImageExportFileConflictPolicy.CreateUnique) {
+            if (conflictPolicy == OfficeFileConflictPolicy.Rename) {
                 OfficeImageExportResult saved = result.Save(path, conflictPolicy);
                 Assert.Equal(Path.GetFullPath(Path.Combine(folder, "preview-2.png")), saved.SavedPath);
                 Assert.True(File.Exists(saved.SavedPath));
@@ -221,7 +221,7 @@ public partial class DrawingTests {
                        FileShare.None)) {
                 OfficeImageExportResult unique = result.Save(
                     path,
-                    OfficeImageExportFileConflictPolicy.CreateUnique);
+                    OfficeFileConflictPolicy.Rename);
 
                 Assert.Equal(
                     Path.GetFullPath(Path.Combine(folder, "preview-2.png")),

@@ -28,7 +28,7 @@ public sealed class OfficeBatchOutputSelectionTests {
             }
             var job = new OfficeBatchOptions {
                 InputPaths = [source], OutputDirectory = outputDirectory,
-                ConflictPolicy = checkpoint || noClobber ? OfficePublicationPolicy.Fail : OfficePublicationPolicy.Replace,
+                FileConflict = checkpoint || noClobber ? OfficeFileConflictPolicy.Fail : OfficeFileConflictPolicy.Replace,
                 SkipExistingOutputs = noClobber, SkipUpToDate = true,
                 ResumeFrom = checkpoint ? Path.Combine(root, "state", "checkpoint.json") : null
             };

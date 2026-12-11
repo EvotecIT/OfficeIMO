@@ -7,7 +7,7 @@ namespace OfficeIMO.Drawing;
 internal sealed class OfficeImageExportOperation<TOptions> where TOptions : OfficeImageExportOptions {
     private readonly TOptions _options;
     private readonly OfficeImageExportFormat _format;
-    private readonly OfficeImageExportFileConflictPolicy _conflictPolicy;
+    private readonly OfficeFileConflictPolicy _conflictPolicy;
     private readonly Func<OfficeImageExportFormat, TOptions, OfficeImageExportResult> _export;
     private readonly Func<OfficeImageExportFormat, TOptions, CancellationToken, OfficeImageExportResult>? _exportWithCancellation;
     private readonly Func<OfficeImageExportFormat, TOptions, CancellationToken, Task<OfficeImageExportResult>>? _exportAsync;
@@ -15,7 +15,7 @@ internal sealed class OfficeImageExportOperation<TOptions> where TOptions : Offi
     internal OfficeImageExportOperation(
         TOptions options,
         OfficeImageExportFormat format,
-        OfficeImageExportFileConflictPolicy conflictPolicy,
+        OfficeFileConflictPolicy conflictPolicy,
         Func<OfficeImageExportFormat, TOptions, OfficeImageExportResult> export,
         Func<OfficeImageExportFormat, TOptions, CancellationToken, OfficeImageExportResult>? exportWithCancellation = null,
         Func<OfficeImageExportFormat, TOptions, CancellationToken, Task<OfficeImageExportResult>>? exportAsync = null) {

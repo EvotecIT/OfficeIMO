@@ -12,7 +12,7 @@ public sealed partial class IWorkWorkflowTests {
         byte[] existing = [1, 2, 3];
         File.WriteAllBytes(files.Output, existing);
         OfficeWorkflowRequest request = files.Request("numbers-pdf");
-        request.ConflictPolicy = OfficePublicationPolicy.Replace;
+        request.FileConflict = OfficeFileConflictPolicy.Replace;
         request.RouteOptions = NativePdfSettings();
 
         OfficeWorkflowResult result = await IWorkWorkflow.CreateRunner().RunAsync(request);

@@ -5,13 +5,13 @@ namespace OfficeIMO.Workflows.Tests;
 
 public sealed class OfficeWorkflowPublicationGuardTests {
     [Theory]
-    [InlineData("convert", OfficePublicationPolicy.Replace)]
-    [InlineData("assembly", OfficePublicationPolicy.Replace)]
-    [InlineData("images", OfficePublicationPolicy.Replace)]
-    [InlineData("convert", OfficePublicationPolicy.Fail)]
-    [InlineData("assembly", OfficePublicationPolicy.Fail)]
-    [InlineData("images", OfficePublicationPolicy.Fail)]
-    public async Task DeniedPublicationPreservesExistingOutputAndCleansStaging(string operation, OfficePublicationPolicy policy) {
+    [InlineData("convert", OfficeFileConflictPolicy.Replace)]
+    [InlineData("assembly", OfficeFileConflictPolicy.Replace)]
+    [InlineData("images", OfficeFileConflictPolicy.Replace)]
+    [InlineData("convert", OfficeFileConflictPolicy.Fail)]
+    [InlineData("assembly", OfficeFileConflictPolicy.Fail)]
+    [InlineData("images", OfficeFileConflictPolicy.Fail)]
+    public async Task DeniedPublicationPreservesExistingOutputAndCleansStaging(string operation, OfficeFileConflictPolicy policy) {
         using var scope = new Scope();
         string target = Path.Combine(scope.Root, operation == "images" ? "output" : "output.pdf");
         string sentinel = operation == "images" ? Path.Combine(Directory.CreateDirectory(target).FullName, "previous.txt") : target;
@@ -58,7 +58,7 @@ public sealed class OfficeWorkflowPublicationGuardTests {
         File.WriteAllBytes(source, original);
 
         OfficeWorkflowResult result = await new OfficeWorkflowRunner().RunAsync(new() {
-            Operation = operation, InputPath = source, OutputPath = source, ConflictPolicy = OfficePublicationPolicy.Replace
+            Operation = operation, InputPath = source, OutputPath = source, FileConflict = OfficeFileConflictPolicy.Replace
         });
 
         Assert.Equal(OfficeWorkflowStatus.Failed, result.Status);
@@ -74,7 +74,7 @@ public sealed class OfficeWorkflowPublicationGuardTests {
         using var scope = new Scope();
         string target = Path.Combine(scope.Root, operation == "images" ? "output" : "output.pdf");
         var guard = new Guard((path, _, _) => ValueTask.FromResult(path != target));
-        var result = await RunAsync(scope, operation, target, OfficePublicationPolicy.Rename, guard);
+        var result = await RunAsync(scope, operation, target, OfficeFileConflictPolicy.Rename, guard);
         Assert.Equal(OfficeWorkflowStatus.Completed, result.Status);
         Assert.Equal(operation == "images" ? Path.Combine(scope.Root, "output (1)") : Path.Combine(scope.Root, "output (1).pdf"), result.Path);
         Assert.False(File.Exists(target));
@@ -105,7 +105,7 @@ public sealed class OfficeWorkflowPublicationGuardTests {
             cancellation.Cancel();
             return true;
         });
-        var result = await RunAsync(scope, operation, target, OfficePublicationPolicy.Rename, guard, cancellation.Token);
+        var result = await RunAsync(scope, operation, target, OfficeFileConflictPolicy.Rename, guard, cancellation.Token);
         Assert.Equal(throws ? OfficeWorkflowStatus.Failed : OfficeWorkflowStatus.Cancelled, result.Status);
         Assert.False(File.Exists(target));
         Assert.False(Directory.Exists(target));
@@ -113,24 +113,24 @@ public sealed class OfficeWorkflowPublicationGuardTests {
     }
 
     private static async Task<(OfficeWorkflowStatus Status, string? Path)> RunAsync(Scope scope, string operation,
-        string target, OfficePublicationPolicy policy, IOfficePublicationGuard guard, CancellationToken token = default) {
+        string target, OfficeFileConflictPolicy policy, IOfficePublicationGuard guard, CancellationToken token = default) {
         var runner = new OfficeWorkflowRunner();
         if (operation == "assembly") {
             var result = await runner.AssemblePdfAsync(new PdfAssemblyRequest {
-                Sources = [scope.Pdf], OutputPath = target, ConflictPolicy = policy, PublicationGuard = guard
+                Sources = [scope.Pdf], OutputPath = target, FileConflict = policy, PublicationGuard = guard
             }, cancellationToken: token);
             return (result.Status, result.OutputPath);
         }
         if (operation == "images") {
             var result = await runner.ExportPdfPagesAsync(new PdfPageImageExportRequest {
                 InputPath = scope.Pdf, OutputDirectory = target, Format = OfficeImageExportFormat.Svg,
-                ConflictPolicy = policy, PublicationGuard = guard
+                FileConflict = policy, PublicationGuard = guard
             }, cancellationToken: token);
             return (result.Status, result.OutputDirectory);
         }
         var conversion = await runner.RunAsync(new OfficeWorkflowRequest {
             InputPath = scope.Html, OutputPath = target, ConversionRouteId = "html-pdf",
-            ConflictPolicy = policy, PublicationGuard = guard
+            FileConflict = policy, PublicationGuard = guard
         }, cancellationToken: token);
         return (conversion.Status, conversion.OutputPath);
     }

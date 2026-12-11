@@ -223,7 +223,7 @@ public sealed partial class IWorkWorkflowTests {
         byte[] existing = [1, 2, 3];
         File.WriteAllBytes(files.Output, existing);
         OfficeWorkflowRequest request = files.Request(route);
-        request.ConflictPolicy = OfficePublicationPolicy.Replace;
+        request.FileConflict = OfficeFileConflictPolicy.Replace;
         if (inputLimit) request.Limits.MaximumInputBytes = 1;
         else request.Limits.MaximumOutputBytes = 32;
         OfficeWorkflowResult result = await IWorkWorkflow.CreateRunner().RunAsync(request);
@@ -385,7 +385,7 @@ public sealed partial class IWorkWorkflowTests {
         var store = new OfficeWorkflowOutputRecoveryStore(Path.Combine(files.Root, "recovery"));
         OfficeWorkflowRequest request = files.Request("numbers-xlsx");
         request.OutputPath = "content://provider/selected";
-        request.ConflictPolicy = OfficePublicationPolicy.Replace;
+        request.FileConflict = OfficeFileConflictPolicy.Replace;
         request.OutputStream = new OfficeWorkflowStreamOutput("selected.xlsx", _ => Task.FromResult<Stream>(new MemoryStream()),
             _ => throw new IOException("Provider write failed."), store);
         OfficeWorkflowResult result = await IWorkWorkflow.CreateRunner().RunAsync(request);

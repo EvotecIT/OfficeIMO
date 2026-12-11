@@ -142,7 +142,7 @@ namespace OfficeIMO.Tests {
             Assert.Equal(existing, File.ReadAllBytes(destinationPath));
 
             ExcelDocumentConversionResult replaced = ExcelDocument.Convert(sourcePath, destinationPath, new ExcelDocumentConversionOptions {
-                FileConflictPolicy = OfficeConversionFileConflictPolicy.Replace
+                FileConflict = OfficeFileConflictPolicy.Replace
             });
             Assert.True(replaced.Report.ReplacedExistingFile);
             using ExcelDocument loaded = ExcelDocument.Load(destinationPath);
@@ -165,7 +165,7 @@ namespace OfficeIMO.Tests {
 
             try {
                 Assert.Throws<IOException>(() => ExcelDocument.Convert(sourcePath, destinationPath, new ExcelDocumentConversionOptions {
-                    FileConflictPolicy = OfficeConversionFileConflictPolicy.Replace
+                    FileConflict = OfficeFileConflictPolicy.Replace
                 }));
 
                 Assert.Equal(originalBytes, File.ReadAllBytes(destinationPath));

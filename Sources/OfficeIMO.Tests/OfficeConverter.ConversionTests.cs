@@ -165,7 +165,7 @@ public sealed class OfficeConverterConversionTests {
             byte[] original = [1, 2, 3]; File.WriteAllBytes(output, original);
             var guard = new ReplaceSourceBeforePublication(source);
             var rejection = Assert.Throws<OfficeConversionException>(() => OfficeConverter.Convert(source, output,
-                new OfficeConversionOptions { FileConflictPolicy = OfficePublicationPolicy.Replace, PublicationGuard = guard }));
+                new OfficeConversionOptions { FileConflict = OfficeFileConflictPolicy.Replace, PublicationGuard = guard }));
             Assert.IsAssignableFrom<IOException>(rejection.InnerException);
             Assert.True(guard.Visited);
             Assert.Equal(original, File.ReadAllBytes(output));

@@ -47,7 +47,7 @@ public sealed partial class AddOfficePdfStampCommand : PSCmdlet, IDisposable {
             using var source = PdfDocument.Load(item.Input, read, _stop.Token);
             var result = Stamp(source, mode, read);
             try {
-                result.Save(item.Output, new PdfSaveOptions { ConflictPolicy = OfficeConversionFileConflictPolicy.Replace }, _stop.Token);
+                result.Save(item.Output, new PdfSaveOptions { FileConflict = OfficeFileConflictPolicy.Replace }, _stop.Token);
                 if (PassThru.IsPresent) WriteObject(new FileInfo(item.Output));
             } finally { if (!ReferenceEquals(source, result)) result.Dispose(); }
         }

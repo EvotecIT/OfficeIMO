@@ -102,13 +102,13 @@ public sealed partial class OfficeWorkflowRunner {
     private static OfficeOcrSessionRequest SnapshotOcrSessionItem(OfficeOcrSessionRequest item) {
         if (item.Pdf is { } pdf) return new(item.Id, new PdfSearchableWorkflowRequest {
             Id = pdf.Id, InputPath = pdf.InputPath, InputStream = pdf.InputStream, OutputPath = pdf.OutputPath,
-            OutputStream = pdf.OutputStream, ConflictPolicy = pdf.ConflictPolicy, PublicationGuard = pdf.PublicationGuard,
+            OutputStream = pdf.OutputStream, FileConflict = pdf.FileConflict, PublicationGuard = pdf.PublicationGuard,
             Limits = pdf.Limits.CloneAndValidate(), PdfPassword = pdf.PdfPassword, Ocr = pdf.Ocr.Clone(), ReviewAsync = pdf.ReviewAsync, ReviewCorrectionsAsync = pdf.ReviewCorrectionsAsync
         });
         var image = item.Image!;
         return new(item.Id, new ImageOcrWorkflowRequest {
             InputPath = image.InputPath, InputStream = image.InputStream, OutputPath = image.OutputPath,
-            OutputStream = image.OutputStream, ConflictPolicy = image.ConflictPolicy, PublicationGuard = image.PublicationGuard,
+            OutputStream = image.OutputStream, FileConflict = image.FileConflict, PublicationGuard = image.PublicationGuard,
             Limits = image.Limits.CloneAndValidate(), Ocr = image.Ocr.Clone(), ReviewAsync = image.ReviewAsync
         });
     }

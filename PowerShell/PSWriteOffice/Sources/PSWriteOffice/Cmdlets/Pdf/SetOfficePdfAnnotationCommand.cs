@@ -44,7 +44,7 @@ public sealed partial class SetOfficePdfAnnotationCommand : PSCmdlet, IDisposabl
             using var source = PdfDocument.Load(item.Input, read, _stop.Token);
             var reports = Edit(source);
             using var result = reports.Count == 0 ? null : reports[reports.Count - 1].ToDocument();
-            (result ?? source).Save(item.Output, new PdfSaveOptions { ConflictPolicy = OfficeConversionFileConflictPolicy.Replace }, _stop.Token);
+            (result ?? source).Save(item.Output, new PdfSaveOptions { FileConflict = OfficeFileConflictPolicy.Replace }, _stop.Token);
             if (PassThru) { foreach (var report in reports) WriteObject(report); }
             else WriteObject(new FileInfo(item.Output));
         }

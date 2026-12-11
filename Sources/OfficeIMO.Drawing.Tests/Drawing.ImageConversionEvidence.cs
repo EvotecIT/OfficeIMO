@@ -51,7 +51,7 @@ public partial class DrawingTests {
         var result = CreateImageConversionEvidence(OfficeImageExportDiagnosticSeverity.Info, OfficeConversionLossKind.Omission);
         var options = new OfficeImageExportOptions { FailOnLoss = true };
         var operation = new OfficeImageExportOperation<OfficeImageExportOptions>(options, OfficeImageExportFormat.Png,
-            OfficeImageExportFileConflictPolicy.FailIfExists, (_, _) => result);
+            OfficeFileConflictPolicy.Fail, (_, _) => result);
         using var destination = new MemoryStream();
         var error = Assert.Throws<OfficeConversionException>(() => operation.Save(destination));
         Assert.True(error.Report.HasLoss);

@@ -30,7 +30,7 @@ public sealed class PublisherPdfWorkflowTests {
 ,
                 ConversionRouteId = OfficeWorkflowCatalog.Find(Path.GetExtension(input), Path.GetExtension(output), executableOnly: true)?.Id
             }));
-            request.ConflictPolicy = OfficePublicationPolicy.Replace;
+            request.FileConflict = OfficeFileConflictPolicy.Replace;
             var result = await new OfficeWorkflowRunner().RunAsync(request, cancellationToken: cancellation.Token);
             Assert.True(provider.Called);
             Assert.Equal(OfficeWorkflowStatus.Cancelled, result.Status);
@@ -102,7 +102,7 @@ public sealed class PublisherPdfWorkflowTests {
 ,
                 ConversionRouteId = OfficeWorkflowCatalog.Find(Path.GetExtension(input), Path.GetExtension(output), executableOnly: true)?.Id
             }));
-            request.ConflictPolicy = OfficePublicationPolicy.Replace;
+            request.FileConflict = OfficeFileConflictPolicy.Replace;
             request.Limits = new() {
                 MaximumInputBytes = limit == "input" ? 32 : 1024 * 1024,
                 MaximumOutputBytes = limit == "output" ? 64 : 1024 * 1024

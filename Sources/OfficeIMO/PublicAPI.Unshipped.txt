@@ -9,3 +9,11 @@ OfficeIMO.IOfficeConversionRouteOptions.Snapshot() -> OfficeIMO.IOfficeConversio
 *REMOVED*OfficeIMO.OfficeConversionOptions.RegisteredSettings.set -> void
 OfficeIMO.OfficeConversionOptions.RouteOptions.get -> OfficeIMO.IOfficeConversionRouteOptions?
 OfficeIMO.OfficeConversionOptions.RouteOptions.set -> void
+*REMOVED*OfficeIMO.OfficeConversionOptions.FileConflictPolicy.get -> OfficeIMO.OfficePublicationPolicy
+*REMOVED*OfficeIMO.OfficeBatchOptions.ConflictPolicy.set -> void
+*REMOVED*OfficeIMO.OfficeBatchOptions.ConflictPolicy.get -> OfficeIMO.OfficePublicationPolicy
+*REMOVED*OfficeIMO.OfficeConversionOptions.FileConflictPolicy.set -> void
+OfficeIMO.OfficeConversionOptions.FileConflict.get -> OfficeIMO.OfficeFileConflictPolicy
+OfficeIMO.OfficeBatchOptions.FileConflict.get -> OfficeIMO.OfficeFileConflictPolicy
+OfficeIMO.OfficeBatchOptions.FileConflict.set -> void
+OfficeIMO.OfficeConversionOptions.FileConflict.set -> void

@@ -122,7 +122,7 @@ public sealed partial class OfficeWorkflowRunner {
             if (cancellationToken.IsCancellationRequested) return prepared;
             OfficeProvenanceWorkflowRequest request = prepared[index];
             if (request.Operation != OfficeProvenanceWorkflowOperation.Remove ||
-                request.ConflictPolicy == OfficePublicationPolicy.Rename) continue;
+                request.FileConflict == OfficeFileConflictPolicy.Rename) continue;
             BatchOutputPath? output = removalOutputs[index];
             if (output is null) continue;
             EnsureBatchOutputIsUnique(output.Path, output.Identity, fixedOutputIdentities);
@@ -134,7 +134,7 @@ public sealed partial class OfficeWorkflowRunner {
             if (cancellationToken.IsCancellationRequested) return prepared;
             OfficeProvenanceWorkflowRequest request = prepared[index];
             if (request.Operation != OfficeProvenanceWorkflowOperation.Remove ||
-                request.ConflictPolicy != OfficePublicationPolicy.Rename) continue;
+                request.FileConflict != OfficeFileConflictPolicy.Rename) continue;
             BatchOutputPath? output = removalOutputs[index];
             if (output is null) continue;
             string requestedPath = output.Path;
@@ -229,7 +229,7 @@ public sealed partial class OfficeWorkflowRunner {
         ExpectedInputSha256 = source.ExpectedInputSha256,
         PublicationGuard = source.PublicationGuard,
         OutputPath = source.OutputPath,
-        ConflictPolicy = source.ConflictPolicy,
+        FileConflict = source.FileConflict,
         Inspection = CloneBatchInspectionOptions(source.Inspection)!,
         Assessment = CloneBatchAssessmentOptions(source.Assessment)!,
         Removal = CloneBatchRemovalOptions(source.Removal)!,
