@@ -9,14 +9,19 @@ public static partial class OfficeVisioVisualConversionExtensions {
         VisioPage page,
         VisualArtifactInterchangeEnvelope envelope,
         OfficeVisioVisualConversionReport report) {
-        if (!envelope.Nodes.Any(node => node.Topology!.Shape.HasValue || node.Topology!.CornerRadius.GetValueOrDefault() > 0D)) return;
-
         var nativeShapes = page.Shapes.ToDictionary(shape => shape.Id, StringComparer.Ordinal);
         foreach (var node in envelope.Nodes) {
             var topology = node.Topology!;
             var contour = topology.Shape;
-            if (contour == null && topology.CornerRadius.GetValueOrDefault() <= 0D) continue;
             var shape = nativeShapes[node.Id];
+            // Free connector tips can be glued to transparent topology nodes.
+            // Keep the connection point without drawing a box or a generated ID.
+            if (topology.Opacity == 0 && !topology.ShowLabel && string.IsNullOrEmpty(node.Label) && string.IsNullOrEmpty(node.Subtitle)) {
+                shape.Text = string.Empty;
+                shape.FillPattern = 0;
+                shape.LinePattern = 0;
+            }
+            if (contour == null && topology.CornerRadius.GetValueOrDefault() <= 0D) continue;
 
             // Only replace the native contour, retaining the graph kind's styling, text and connection points.
             string? name = contour switch {

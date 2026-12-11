@@ -48,7 +48,8 @@ public static class ChartForgeXMarkdownAdapter {
         try {
             var scan = VisualMarkupScanner.ParseFenceBlock(info, source, fenceLine, first, last);
             result = new VisualMarkupParser().Parse(scan);
-        } catch (Exception exception) when (exception is ArgumentException or FormatException or InvalidOperationException or OverflowException) {
+        } catch (Exception exception) when (exception is ArgumentException or FormatException or InvalidOperationException or OverflowException
+            or global::ChartForgeX.Topology.TopologyValidationException) {
             diagnostic?.Invoke(new MarkupDiagnostic {
                 Code = "CHARTFORGEX_PARSE_FAILED",
                 Line = first,
@@ -57,7 +58,10 @@ public static class ChartForgeXMarkdownAdapter {
             });
             return null;
         }
-        foreach (var item in result.Diagnostics) diagnostic?.Invoke(item);
+        foreach (var item in result.Diagnostics) {
+            if (item.Line < 1) item.Line = fenceLine;
+            diagnostic?.Invoke(item);
+        }
         return result.HasErrors || result.Artifacts.Count != 1 ? null : result.Artifacts[0];
     }
 }

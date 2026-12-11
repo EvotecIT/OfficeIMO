@@ -30,6 +30,18 @@ public sealed class ChartForgeXDocumentTests {
         Assert.Contains(expected, svg.Root!.Value);
     }
 
+    [Theory]
+    [InlineData("title Empty", 3)]
+    [InlineData("node api \"API\"\nedge api -> missing", 4)]
+    public void InvalidTopologyKeepsTheOriginalAndAllowsLaterImages(string source, int line) {
+        var document = MarkdownDocument.Parse($"# Report\n\n~~~chartforgex topology v1\n{source}\n~~~\n\n~~~chartforgex chart v1 {{type=bar}}\nlabels North South\nvalues 4 2\n~~~");
+        var diagnostics = new List<MarkupDiagnostic>();
+        ChartForgeXMarkdownAdapter.Materialize(document, diagnostic: diagnostics.Add);
+        Assert.Equal(source, Assert.Single(document.DescendantObjectsOfType<CodeBlock>()).Content.TrimEnd());
+        Assert.Single(document.DescendantObjectsOfType<ImageBlock>());
+        Assert.Contains(diagnostics, d => d.Severity == VisualDiagnosticSeverity.Error && d.Line == line);
+    }
+
     [Fact]
     public void MixedReportKeepsInvalidFenceAndEmbedsSupportedVisualsInWordAndHtml() {
         const string input = """

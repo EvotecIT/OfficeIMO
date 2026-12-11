@@ -10,6 +10,25 @@ namespace OfficeIMO.ChartForgeX.Tests;
 
 public sealed partial class OfficeVisioVisualIntegrationTests {
     [Fact]
+    public void TransparentConnectionPointStaysGluedWithoutVisibleInk() {
+        var envelope = PlacementEnvelope();
+        var anchor = envelope.Nodes[0];
+        anchor.Label = string.Empty;
+        anchor.Subtitle = null;
+        anchor.Topology!.Shape = TopologyNodeShape.Rectangle;
+        anchor.Topology.Opacity = 0;
+        anchor.Topology.ShowLabel = false;
+
+        var result = envelope.ToOfficeVisio(new OfficeVisioVisualOptions { LayoutMode = OfficeVisioVisualLayoutMode.Preserve });
+        var page = Assert.Single(VisioDocument.Load(new MemoryStream(result.Document.ToBytes())).Pages);
+        var point = Assert.Single(page.Shapes, item => item.Id == anchor.Id);
+        Assert.Same(point, Assert.Single(page.Connectors).From);
+        Assert.True(string.IsNullOrEmpty(point.Text));
+        Assert.Equal(0, point.FillPattern);
+        Assert.Equal(0, point.LinePattern);
+    }
+
+    [Fact]
     public void AuthoredEllipseAndDiamondRemainNativeAfterSaving() {
         var envelope = PlacementEnvelope();
         envelope.Nodes[0].Topology!.Shape = TopologyNodeShape.Ellipse;
