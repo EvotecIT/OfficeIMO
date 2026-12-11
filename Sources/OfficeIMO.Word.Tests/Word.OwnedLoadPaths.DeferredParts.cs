@@ -98,6 +98,42 @@ public sealed partial class WordOwnedLoadPaths {
         Assert.Contains("schema=\"" + StrictWordprocessing + "\"", PackageEntries.ReadText(saved, "customXml/item1.xml"));
     }
 
+    [Fact]
+    public void StrictTextBoxesLoadAsWordprocessingShapesWithTheirText() {
+        const string StrictWordprocessing = "http://purl.oclc.org/ooxml/wordprocessingml/main";
+        // A Strict text box keeps the shape and its text in the Strict drawing and Word namespaces, with percentages.
+        const string TextBox = "<w:p><w:r><w:drawing xmlns:wp=\"http://purl.oclc.org/ooxml/drawingml/wordprocessingDrawing\" xmlns:wp14=\"http://schemas.microsoft.com/office/word/2010/wordprocessingDrawing\" xmlns:wne=\"http://schemas.microsoft.com/office/word/2006/wordml\"><wp:anchor distT=\"0\" distB=\"0\" distL=\"0\" distR=\"0\" simplePos=\"0\" relativeHeight=\"1\" behindDoc=\"0\" locked=\"0\" layoutInCell=\"1\" allowOverlap=\"1\">" +
+            "<wp:simplePos x=\"0\" y=\"0\"/><wp:positionH relativeFrom=\"page\"><wp14:pctPosHOffset>45.5%</wp14:pctPosHOffset></wp:positionH><wp:positionV relativeFrom=\"page\"><wp:posOffset>0</wp:posOffset></wp:positionV>" +
+            "<wp:extent cx=\"2797810\" cy=\"268605\"/><wp:wrapNone/><wp:docPr id=\"9\" name=\"Text Box 1\"/><wp:cNvGraphicFramePr/>" +
+            "<a:graphic xmlns:a=\"http://purl.oclc.org/ooxml/drawingml/main\"><a:graphicData uri=\"http://schemas.microsoft.com/office/word/2010/wordprocessingShape\">" +
+            "<wp:wsp><wp:cNvSpPr txBox=\"1\"/><wp:spPr><a:xfrm><a:off x=\"0\" y=\"0\"/><a:ext cx=\"2797810\" cy=\"268605\"/></a:xfrm><a:prstGeom prst=\"rect\"><a:avLst/></a:prstGeom></wp:spPr>" +
+            "<wp:txbx><wne:txbxContent><w:p><w:r><w:t>Boxed</w:t></w:r></w:p></wne:txbxContent></wp:txbx><wp:bodyPr/></wp:wsp></a:graphicData></a:graphic>" +
+            "<wp14:sizeRelH relativeFrom=\"page\"><wp14:pctWidth>36%</wp14:pctWidth></wp14:sizeRelH></wp:anchor></w:drawing></w:r></w:p>";
+        byte[] strict = PackageEntries.RewriteAll(Create("Strict"), (name, xml) => name switch {
+            "word/document.xml" => xml
+                .Replace("<w:body>", "<w:body>" + TextBox)
+                .Replace(TransitionalWordprocessing, StrictWordprocessing),
+            _ => null
+        });
+
+        byte[] saved;
+        using (WordDocument document = LoadOwned(strict)) {
+            Assert.Equal("Boxed", Assert.Single(document.TextBoxes).Paragraphs.Single().Text);
+            saved = document.ToBytes();
+        }
+
+        var xml = new XmlDocument();
+        xml.LoadXml(PackageEntries.ReadText(saved, "word/document.xml"));
+        var namespaces = new XmlNamespaceManager(xml.NameTable);
+        namespaces.AddNamespace("w", TransitionalWordprocessing);
+        namespaces.AddNamespace("wps", "http://schemas.microsoft.com/office/word/2010/wordprocessingShape");
+        namespaces.AddNamespace("wp14", "http://schemas.microsoft.com/office/word/2010/wordprocessingDrawing");
+        Assert.Equal("Boxed", xml.SelectSingleNode("//wps:wsp/wps:txbx/w:txbxContent/w:p", namespaces)?.InnerText);
+        Assert.NotNull(xml.SelectSingleNode("//wps:wsp/wps:spPr/*[local-name()='xfrm']", namespaces));
+        Assert.Equal("45500", xml.SelectSingleNode("//wp14:pctPosHOffset", namespaces)?.InnerText);
+        Assert.Equal("36000", xml.SelectSingleNode("//wp14:pctWidth", namespaces)?.InnerText);
+    }
+
     private static byte[] CreateWithFootNote() {
         using var stream = new MemoryStream();
         using (WordDocument document = WordDocument.Create(stream)) {

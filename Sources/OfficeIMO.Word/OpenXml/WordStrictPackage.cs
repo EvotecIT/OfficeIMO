@@ -13,10 +13,19 @@ namespace OfficeIMO.Word.OpenXml;
 /// Values that Strict (ISO/IEC 29500-1, Strict conformance) spells differently take their Transitional form too:
 /// <c>w:jc</c> start and end become left and right, a Strict percentage such as <c>50%</c> becomes fiftieths of a
 /// percent in a WordprocessingML width, thousandths in DrawingML and a whole number in a chart.
+/// Shapes, groups and canvases, which Strict writes in the drawing namespace with their text in <c>wne:txbxContent</c>,
+/// take the Word 2010 namespaces and <c>w:txbxContent</c> that Transitional readers know them by, and their relative
+/// sizes and positions take thousandths of a percent.
 /// </summary>
 internal static class WordStrictPackage {
     private const string StrictNamespacePrefix = "http://purl.oclc.org/ooxml/";
     private const string NamespaceDeclarationUri = "http://www.w3.org/2000/xmlns/";
+    private const string StrictWordprocessingDrawing = "http://purl.oclc.org/ooxml/drawingml/wordprocessingDrawing";
+    private const string WordprocessingShape = "http://schemas.microsoft.com/office/word/2010/wordprocessingShape";
+    private const string WordprocessingGroup = "http://schemas.microsoft.com/office/word/2010/wordprocessingGroup";
+    private const string WordprocessingCanvas = "http://schemas.microsoft.com/office/word/2010/wordprocessingCanvas";
+    private const string WordprocessingDrawing2010 = "http://schemas.microsoft.com/office/word/2010/wordprocessingDrawing";
+    private const string WordExtensions = "http://schemas.microsoft.com/office/word/2006/wordml";
 
     /// <summary>Returns the Transitional package for a Strict one, or <see langword="null"/> when nothing needed translating.</summary>
     internal static byte[]? Translate(byte[] bytes) {
@@ -84,13 +93,27 @@ internal static class WordStrictPackage {
         bool changed = false;
         using (XmlWriter writer = XmlWriter.Create(output, writerOptions)) {
             var parents = new Stack<string>();
+            var parentNamespaces = new Stack<string>();
+            bool relativePercentage = false;
             while (reader.Read()) {
                 switch (reader.NodeType) {
                     case XmlNodeType.XmlDeclaration:
                         writer.WriteProcessingInstruction("xml", reader.Value);
                         break;
                     case XmlNodeType.Element:
-                        string elementNamespace = ProjectNamespace(reader.NamespaceURI, ref changed);
+                        string parentNamespace = parentNamespaces.Count > 0 ? parentNamespaces.Peek() : string.Empty;
+                        string? shapeNamespace = ShapeNamespace(reader.NamespaceURI, reader.LocalName, parentNamespace, parents.Count > 0 ? parents.Peek() : null);
+                        string elementNamespace = shapeNamespace ?? ProjectNamespace(reader.NamespaceURI, ref changed);
+                        string elementPrefix = reader.Prefix;
+                        if (shapeNamespace != null) {
+                            changed = true;
+                            elementPrefix = elementNamespace switch {
+                                WordprocessingShape => "wps",
+                                WordprocessingGroup => "wpg",
+                                WordprocessingCanvas => "wpc",
+                                _ => "w"
+                            };
+                        }
                         bool strictWord = elementNamespace == wordprocessing && reader.NamespaceURI != wordprocessing;
                         bool document = strictWord && reader.LocalName == "document";
                         bool indentation = strictWord && reader.LocalName == "ind";
@@ -105,7 +128,9 @@ internal static class WordStrictPackage {
                             : elementNamespace == chart ? 1
                             : 0;
                         bool empty = reader.IsEmptyElement;
-                        writer.WriteStartElement(reader.Prefix, reader.LocalName, elementNamespace);
+                        relativePercentage = !empty && reader.NamespaceURI == WordprocessingDrawing2010 &&
+                            reader.LocalName is "pctWidth" or "pctHeight" or "pctPosHOffset" or "pctPosVOffset";
+                        writer.WriteStartElement(elementPrefix, reader.LocalName, elementNamespace);
                         if (reader.MoveToFirstAttribute()) {
                             do {
                                 string attributeNamespace = ProjectNamespace(reader.NamespaceURI, ref changed);
@@ -134,14 +159,20 @@ internal static class WordStrictPackage {
                             reader.MoveToElement();
                         }
                         if (empty) writer.WriteEndElement();
-                        else parents.Push(reader.LocalName);
+                        else {
+                            parents.Push(reader.LocalName);
+                            parentNamespaces.Push(elementNamespace);
+                        }
                         break;
                     case XmlNodeType.EndElement:
                         if (parents.Count > 0) parents.Pop();
+                        if (parentNamespaces.Count > 0) parentNamespaces.Pop();
+                        relativePercentage = false;
                         writer.WriteFullEndElement();
                         break;
                     case XmlNodeType.Text:
-                        writer.WriteString(reader.Value);
+                        // A relative size or position such as 40% is 40000 thousandths of a percent in Transitional.
+                        writer.WriteString(relativePercentage ? TransitionalPercentage(reader.Value.Trim(), 1000, ref changed) : reader.Value);
                         break;
                     case XmlNodeType.SignificantWhitespace:
                     case XmlNodeType.Whitespace:
@@ -160,6 +191,45 @@ internal static class WordStrictPackage {
             }
         }
         return changed ? output.ToArray() : null;
+    }
+
+    // The Transitional namespace of a shape, group or canvas element that Strict writes in the drawing namespace, and of
+    // a text box's content, or null when the element keeps its namespace. Their non-visual properties, transforms and
+    // extensions belong to the element that holds them.
+    private static string? ShapeNamespace(string uri, string localName, string parentNamespace, string? parentName) {
+        if (uri == WordExtensions) {
+            return localName == "txbxContent" && parentNamespace == WordprocessingShape && parentName == "txbx"
+                ? OfficeXmlNamespaces.KnownUri(OfficeXmlNamespaces.WordprocessingML) : null;
+        }
+        if (uri != StrictWordprocessingDrawing) return null;
+        switch (localName) {
+            case "wsp":
+            case "cNvSpPr":
+            case "cNvCnPr":
+            case "spPr":
+            case "style":
+            case "txbx":
+            case "linkedTxbx":
+            case "bodyPr":
+                return WordprocessingShape;
+            case "wgp":
+            case "grpSp":
+            case "cNvGrpSpPr":
+            case "grpSpPr":
+            case "graphicFrame":
+            case "cNvFrPr":
+                return WordprocessingGroup;
+            case "wpc":
+            case "bg":
+            case "whole":
+                return WordprocessingCanvas;
+            case "cNvPr":
+            case "xfrm":
+            case "extLst":
+                return parentNamespace is WordprocessingShape or WordprocessingGroup or WordprocessingCanvas ? parentNamespace : null;
+            default:
+                return null;
+        }
     }
 
     // Strict paragraph indentation is read under its Transitional start and end names.
