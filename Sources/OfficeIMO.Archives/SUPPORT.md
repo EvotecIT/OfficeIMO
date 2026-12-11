@@ -357,7 +357,8 @@ version 0.1.0 is written by `ArchiveCompressionOptions.ZstandardSeekTable` and r
   and checked by the read that reaches the end of the content, so a complete read, `CopyTo` and `Verify` check every
   frame; frames a partial read never reaches aren't verified.
 - Decode work is charged as frames are decoded, including when a frame is decoded again after a seek, and every stream
-  opened on the file shares the reader's `MaxDecompressionWorkBytes` and counts in `DecompressionWorkBytes`, which
+  opened on the file shares the reader's `MaxDecompressionWorkBytes`, claiming it charge by charge so streams read at
+  the same time can't together exceed it, and counts in `DecompressionWorkBytes`, which
   keeps counting after the reader is disposed. Nothing is reserved up front for the whole file. The first frame,
   decoded to tell a TAR from a single file, counts as well when the stream is then decoded whole.
 - The table is used only when its skippable frame size matches the footer, the reserved descriptor bits are zero, every

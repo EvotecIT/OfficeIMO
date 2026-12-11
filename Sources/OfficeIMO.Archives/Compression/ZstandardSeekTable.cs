@@ -100,7 +100,8 @@ internal sealed class ZstandardSeekTable {
     }
 }
 
-/// <summary>Decode work charged by every stream opened on one seekable file, so they share one allowance.</summary>
+/// <summary>Decode work charged by every stream opened on one seekable file, so they share one allowance. Each charge is
+/// claimed atomically against the limit, so streams decoding at the same time can't together exceed it.</summary>
 internal sealed class ZstandardSeekableWork {
     private long _total;
 
@@ -109,7 +110,20 @@ internal sealed class ZstandardSeekableWork {
 
     internal long Total => Interlocked.Read(ref _total);
 
-    internal void Add(long work) => Interlocked.Add(ref _total, work);
+    /// <summary>Adds <paramref name="work"/>, or throws without adding it when the total would exceed
+    /// <paramref name="maximum"/>.</summary>
+    internal void Claim(long work, long maximum) {
+        long current = Interlocked.Read(ref _total);
+        while (true) {
+            long next = current;
+            ArchiveLimits.Add(ref next, work, maximum, nameof(ArchiveReaderOptions.MaxDecompressionWorkBytes));
+            long seen = Interlocked.CompareExchange(ref _total, next, current);
+            if (seen == current) return;
+            current = seen;
+        }
+    }
+
+    internal void Release(long work) => Interlocked.Add(ref _total, -work);
 }
 
 /// <summary>A read-only, seekable view of the content of a Zstandard stream with a seek table. Only the frame that holds
@@ -135,8 +149,8 @@ internal sealed class ZstandardSeekableStream : Stream {
     /// <param name="table">The seek table read from <paramref name="source"/>.</param>
     /// <param name="limits">Window and decode-work limits; decoding charges work to their operation budget, as the
     /// expansion was already reserved when the content was selected.</param>
-    /// <param name="work">Work already charged by every stream on this file, which counts against the same
-    /// MaxDecompressionWorkBytes; this stream adds its own decoding to it, including failed attempts.</param>
+    /// <param name="work">Work charged by every stream on this file, which counts against the same
+    /// MaxDecompressionWorkBytes; this stream claims its own decoding from it as it goes, including failed attempts.</param>
     /// <param name="ownsSource">Disposes <paramref name="source"/> with this stream.</param>
     /// <param name="token">Cancels synchronous reads, for a stream that serves one operation; asynchronous reads use
     /// their own token as well.</param>
@@ -239,8 +253,8 @@ internal sealed class ZstandardSeekableStream : Stream {
         long start = _table.CompressedStart(frame);
         var output = new FrameBuffer(_frame, size);
         var window = new SeekableReadWindowStream(_source, start, _table.CompressedSize(frame), cancellationToken: token);
-        // The allowance left is whatever the streams on this file have not used yet.
-        var budget = new ArchiveBlockBudget(_limits, _work.Total, expansionReserved: true);
+        // Each charge claims its share of the allowance the streams on this file have together.
+        var budget = new ArchiveBlockBudget(_limits, _work, expansionReserved: true);
         var settings = new ZstandardDecoderSettings(_maximumWindow, nameof(ArchiveReaderOptions.MaxWindowBytes), _maximumWindow,
             budget, null, null, token);
         ZstandardDecodeResult result;
@@ -249,8 +263,6 @@ internal sealed class ZstandardSeekableStream : Stream {
         } catch (ArchiveCorruptionException error) when (error.Offset is long at) {
             // Report the offset in the whole stream rather than within the frame.
             throw new ArchiveCorruptionException(ZstandardDecoder.FormatName, start + at, error.Expected ?? "valid frame content");
-        } finally {
-            _work.Add(budget.Work);
         }
         if (result.Frames + result.SkippableFrames != 1)
             throw ZstandardDecoder.Corrupt(start, "exactly one frame where the seek table lists one");

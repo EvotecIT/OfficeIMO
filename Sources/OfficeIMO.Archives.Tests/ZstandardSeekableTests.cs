@@ -164,6 +164,43 @@ public sealed class ZstandardSeekableTests {
     }
 
     [Fact]
+    public void StreamsDecodingAtTheSameTimeCannotBothSpendTheSharedAllowance() {
+        byte[] output = Compress(Input(), threads: 1);
+        ZstandardSeekTable seekTable;
+        using (var source = new MemoryStream(output)) seekTable = ZstandardSeekTable.TryRead(source, FrameSize, default)!;
+        var measured = new ZstandardSeekableWork();
+        using (var alone = new ZstandardSeekableStream(new MemoryStream(output), seekTable,
+            ArchiveReader.CreateLimits(new ArchiveReaderOptions()), measured, ownsSource: true)) alone.ReadByte();
+
+        // Room for one frame and a half; both streams start decoding their first frame before either finishes.
+        ArchiveLimits limits = ArchiveReader.CreateLimits(new ArchiveReaderOptions { MaxDecompressionWorkBytes = measured.Total * 3 / 2 });
+        var shared = new ZstandardSeekableWork();
+        using var together = new Barrier(2);
+        Exception?[] errors = new Exception?[2];
+        Parallel.For(0, 2, index => {
+            using var stream = new ZstandardSeekableStream(new RendezvousStream(output, together), seekTable, limits, shared,
+                ownsSource: true);
+            try { stream.ReadByte(); } catch (Exception error) { errors[index] = error; }
+        });
+
+        Assert.Single(errors, error => error is OfficeInspectionResourceLimitException);
+        Assert.True(shared.Total <= measured.Total * 3 / 2, $"{shared.Total} > {measured.Total * 3 / 2}");
+    }
+
+    /// <summary>Waits on its first read until the other stream reaches its own, so both frame decodes overlap.</summary>
+    private sealed class RendezvousStream(byte[] data, Barrier barrier) : MemoryStream(data, writable: false) {
+        private bool _met;
+
+        public override int Read(byte[] buffer, int offset, int count) {
+            if (!_met) {
+                _met = true;
+                Assert.True(barrier.SignalAndWait(TimeSpan.FromSeconds(30)));
+            }
+            return base.Read(buffer, offset, count);
+        }
+    }
+
+    [Fact]
     public void DecodeWorkStaysCountedAfterTheReaderIsDisposed() {
         byte[] input = Input();
         var reader = ArchiveReader.Open(new MemoryStream(Compress(input, threads: 1)));
