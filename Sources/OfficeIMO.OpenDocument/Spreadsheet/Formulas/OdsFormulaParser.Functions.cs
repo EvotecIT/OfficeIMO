@@ -7,9 +7,13 @@ internal sealed partial class OdsFormulaParser {
 
     private OdsFormulaOperand ParseIf() {
         var condition = ParseComparison().RequireScalar();
-        Expect(OdsFormulaTokenKind.Separator);
         bool failed = condition.Kind == OdsFormulaValueKind.Error;
         bool chooseFirst = !_syntaxOnly && !failed && RequireNumber(condition) != 0;
+        if (_current.Kind == OdsFormulaTokenKind.RightParenthesis) {
+            Take();
+            return Scalar(failed ? condition : OdsFormulaValue.Boolean(chooseFirst));
+        }
+        Expect(OdsFormulaTokenKind.Separator);
         var first = ParseBranch(chooseFirst);
         var second = Scalar(OdsFormulaValue.Boolean(false));
         if (_current.Kind == OdsFormulaTokenKind.Separator) {
@@ -21,6 +25,8 @@ internal sealed partial class OdsFormulaParser {
     }
 
     private OdsFormulaOperand ParseBranch(bool selected) {
+        // An explicitly empty slot supplies numeric zero. An absent branch defaults to a Boolean.
+        if (_current.Kind is OdsFormulaTokenKind.Separator or OdsFormulaTokenKind.RightParenthesis) return Scalar(Number(0));
         bool previous = _syntaxOnly;
         _syntaxOnly |= !selected;
         try { return ParseComparison(); }

@@ -16,7 +16,11 @@ public sealed class OdsConditionalFormulaTests {
         ("SUM(loop)", null),
         ("IF(1;5;SUM([.A1:.A500]))", 5),
         ("IF(0;[.B11];3)", 3),
-        ("DATE(2024;2;30)-DATE(2024;2;28)", 2)
+        ("DATE(2024;2;30)-DATE(2024;2;28)", 2),
+        ("IF(1;;9)", 0),
+        ("IF(0;1;)", 0),
+        ("IF(IF(1);11;22)", 11),
+        ("IF(IF(0);11;22)", 22)
     };
 
     private static OdsDocument Workbook() {
@@ -29,6 +33,21 @@ public sealed class OdsConditionalFormulaTests {
         document.AddNamedRange("Loop", "$Data.$B$9");
         for (int i = 0; i < Cases.Length; i++) sheet.Cell(i, 1).Formula = "of:=" + Cases[i].Expression;
         return document;
+    }
+
+    [Theory]
+    [InlineData("1904-01-01")]
+    [InlineData("1904-01-01Z")]
+    [InlineData("1904-01-01+13:00")]
+    public void DateOriginUsesTheAuthoredCalendarDay(string origin) {
+        var document = Workbook();
+        var table = OdfNamespaces.Table;
+        document.Package.GetXml("content.xml").Descendants(OdfNamespaces.Office + "spreadsheet").Single()
+            .AddFirst(new System.Xml.Linq.XElement(table + "calculation-settings",
+                new System.Xml.Linq.XElement(table + "null-date", new System.Xml.Linq.XAttribute(table + "date-value", origin))));
+        document.Sheets.Single().Cell(2, 0).Date(new DateTime(1904, 1, 2));
+        Assert.Equal(1, OdsFormulaEvaluator.EvaluateExpression(document, "Data", "of:=[.A3]").Value.AsNumber());
+        Assert.Equal(2, OdsFormulaEvaluator.EvaluateExpression(document, "Data", "of:=DATE(1904;1;3)").Value.AsNumber());
     }
 
     [Fact]

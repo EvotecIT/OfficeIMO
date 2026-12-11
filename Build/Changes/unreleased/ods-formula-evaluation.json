@@ -1,5 +1,6 @@
 {
   "kind": "added",
   "packages": ["OfficeIMO.OpenDocument"],
-  "description": "ODS formulas can use absolute named ranges, date arithmetic, logical functions and IF without reading unused branches."
+  "description": "ODS formulas can use absolute named ranges, date arithmetic, logical functions and IF without reading unused branches.",
+  "pr": 4418
 }

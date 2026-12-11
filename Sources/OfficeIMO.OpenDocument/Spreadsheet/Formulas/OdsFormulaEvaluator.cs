@@ -68,13 +68,14 @@ internal sealed class OdsFormulaEvaluationContext {
     }
     internal OdsDocument Document { get; }
     internal OdsFormulaEvaluationOptions Options { get; }
+    private static readonly string[] OriginFormats = { "yyyy-MM-dd", "yyyy-MM-dd'Z'", "yyyy-MM-ddzzz" };
     internal DateTime NullDate {
         get {
             var table = OdfNamespaces.Table;
             string? date = (string?)Document.SpreadsheetBody.Element(table + "calculation-settings")?
                 .Element(table + "null-date")?.Attribute(table + "date-value");
             return date == null ? new DateTime(1899, 12, 30)
-                : DateTime.ParseExact(date, "yyyy-MM-dd", CultureInfo.InvariantCulture);
+                : DateTimeOffset.ParseExact(date, OriginFormats, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal).Date;
         }
     }
     internal int Operations { get; private set; }
