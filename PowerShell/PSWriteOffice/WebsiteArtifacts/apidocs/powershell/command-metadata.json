@@ -1823,8 +1823,8 @@
       "synopsis": "Decompresses one gzip, Zstandard, xz, bzip2, LZ4, lzip, Unix compress, Brotli or LZMA-alone stream.",
       "aliases": [],
       "sourcePath": "Sources/PSWriteOffice/Cmdlets/Archive/ConvertOfficeCompressedDataCommand.cs",
-      "sourceLine": 101,
-      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Archive/ConvertOfficeCompressedDataCommand.cs#L101"
+      "sourceLine": 111,
+      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Archive/ConvertOfficeCompressedDataCommand.cs#L111"
     },
     {
       "name": "ConvertFrom-OfficeCsv",
@@ -1859,8 +1859,8 @@
       "synopsis": "Compresses a string, byte array or file into one gzip, Zstandard, xz, bzip2, LZ4, lzip or Brotli stream.",
       "aliases": [],
       "sourcePath": "Sources/PSWriteOffice/Cmdlets/Archive/ConvertOfficeCompressedDataCommand.cs",
-      "sourceLine": 20,
-      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Archive/ConvertOfficeCompressedDataCommand.cs#L20"
+      "sourceLine": 22,
+      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Archive/ConvertOfficeCompressedDataCommand.cs#L22"
     },
     {
       "name": "ConvertTo-OfficeCsv",
