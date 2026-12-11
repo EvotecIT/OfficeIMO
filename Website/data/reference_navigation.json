@@ -827,6 +827,15 @@
             "OfficeIMO.Archives.ArchiveCodec.Compress",
             "OfficeIMO.Archives.ArchiveCodec.Decompress"
           ]
+        },
+        {
+          "does": "Recover a damaged archive",
+          "powershell": [
+            "Repair-OfficeArchive"
+          ],
+          "dotnet": [
+            "OfficeIMO.Archives.ArchiveRecovery.Recover"
+          ]
         }
       ],
       "packages": [

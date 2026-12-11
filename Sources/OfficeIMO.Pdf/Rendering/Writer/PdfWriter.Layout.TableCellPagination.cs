@@ -5,10 +5,13 @@ internal static partial class PdfWriter {
     /// Chooses a row fragment that fits every cell's resolved paragraph rules. Unresolved
     /// shared-table paragraphs retain the existing two-line first-fragment default.
     /// Constraints relax only when the current frame has no earlier body content to move.
+    /// A fragment that completes its row breaks no paragraph: a merged cell's text past the row's
+    /// last line continues in the following rows of the same frame.
     /// </summary>
     private static int LimitTableRowFragmentToParagraphBoundaries(TableCellTextLayout[] layouts,
         IReadOnlyList<TableCellLayout> cells, int startLine, int maximumLineCount, double fullFrameHeight,
-        bool canMoveToNextFrame, bool requireDefaultFirstFragment = false) {
+        bool canMoveToNextFrame, bool requireDefaultFirstFragment = false, int? rowLineCount = null) {
+        if (rowLineCount is { } lines && maximumLineCount > 0 && startLine + maximumLineCount >= lines) return maximumLineCount;
         for (int count = maximumLineCount; count > 0; count--) {
             if (IsTableRowFragmentBoundaryAllowed(layouts, cells, startLine, count, fullFrameHeight, requireDefaultFirstFragment)) return count;
         }

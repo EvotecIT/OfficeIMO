@@ -1,0 +1,220 @@
+{
+  "$schema": "../upgrade.schema.json",
+  "version": "4.0",
+  "id": "general",
+  "title": "Changes across packages",
+  "packages": [
+    "*"
+  ],
+  "entries": [
+    {
+      "id": "set-methods-drop-the-prefix",
+      "title": "`Set...` methods drop the prefix",
+      "action": "rename",
+      "new": [
+        "YamlMapping.Set"
+      ],
+      "replacement": "Fluent setters across the libraries are named after the property they set and return the object, so calls chain: `paragraph.Bold().FontSize(...)` instead of `paragraph.SetBold().SetFontSize(...)`. The arguments are unchanged. They are generated extension methods in the package's namespace, so add the namespace's `using` where a file only used fully qualified names. Every settable property also has a matching method. Methods that write to an address, a key or a table entry keep the `Set` prefix (`ExcelSheet.SetComment(address, ...)`, `YamlMapping.Set(key, ...)`); the package sections below list them. PowerShell doesn't call extension methods; see **PSWriteOffice**.",
+      "example": {
+        "language": "csharp",
+        "before": "paragraph.SetBold().SetFontSize(OfficeLength.Points(12)).SetColor(red);\ncell.SetValue(\"Total\").SetBold();",
+        "after": "paragraph.Bold().FontSize(OfficeLength.Points(12)).Color(red);\ncell.Value(\"Total\").Bold();"
+      }
+    },
+    {
+      "id": "public-classes-are-sealed-unless-designed-for-inheritance",
+      "title": "Public classes are sealed unless designed for inheritance",
+      "action": "seal",
+      "new": [
+        "OfficeNamingPolicy",
+        "OfficeTableFormat",
+        "TomlException",
+        "YamlException",
+        "YamlLintRuleOptions"
+      ],
+      "replacement": "Across the OfficeIMO packages, a public class that isn't abstract is sealed unless the libraries themselves derive from it. Abstract classes documented as extension points, such as `OfficeNamingPolicy` and the `OfficeTableFormat` providers, still take your own subclasses. The non-abstract classes that stay open are base classes: the shared options and results in `OfficeIMO.Core` (`OfficeConversionReport`, `OfficeConversionResult<T>`, `OfficeConversionException`, `DocumentCreateOptions`, `DocumentLoadOptions`, `OfficeChartOptions`, `OfficeTableOptions`, `OfficeTextSearchOptions`, `OfficeImageExportOptions`, `OfficeVbaSignatureInspectionOptions`), the format exceptions (`CsvException`, `TomlException`, `YamlException`, `PdfEncryptionException`), `HtmlNode`, `HtmlRenderOptions`, `CsvDataReader`, `AccessObjectCollection<T>`, `AdfProcessingOptions`, `AsciiDocDelimitedBlock`, `AsciiDocMacroInline`, `MapiPropertyKey`, `EmailStoreField<T>`, `GoogleDriveFileReference`, `OneNotePageRenderingOptions`, `PowerPointDesignerSlideOptions`, `PowerPointImage`, `YamlLintRuleOptions`, and the WPF `MarkdownView` control. If your code derived from any other non-abstract class, wrap an instance instead."
+    },
+    {
+      "id": "sealed-option-style-and-result-classes",
+      "title": "Sealed option, style and result classes",
+      "action": "seal",
+      "new": [
+        "OfficeMarkupConversionResult`1.OfficeMarkupConversionResult"
+      ],
+      "replacement": "`PdfTableStyle`, `PdfPanelStyle`, `PdfParagraphStyle`, `PdfFormFieldStyle`, `HtmlWordExportOptions`, `WordHtmlStyleMissingEventArgs`, `MarkdownWordExportOptions`, `MarkdownDocument`, `ObjectFlattenerOptions`, `ProjectCollection<T>` and `OfficeMarkupConversionResult<TDocument>` are sealed. Wrap them instead of deriving from them."
+    },
+    {
+      "id": "option-collections-are-interfaces",
+      "title": "Option collections are interfaces",
+      "action": "readonly",
+      "replacement": "Collections on options objects are `IList<T>`, `ISet<T>` or `IDictionary<TKey, TValue>` instead of `List<T>`, `HashSet<T>` or `Dictionary<TKey, TValue>`: `OfficeTableOptions` and `ObjectFlattenerOptions` in Core, `MarkdownLoadOptions`, `MarkdownSaveOptions`, `MarkdownHtmlExportOptions`, `MarkdownPrismOptions`, `MarkdownRendererOptions`, `HtmlMarkdownExportOptions`, `HtmlWordExportOptions`, `WordHtmlExportOptions` and `HtmlUrlPolicy.AllowedUrlSchemes`. `Add`, indexers and collection initializers work as before; replace `AddRange(items)` with a collection initializer (`new OfficeTableOptions { Order = { \"Status\", \"Name\" } }`) or a `foreach`."
+    },
+    {
+      "id": "more-model-and-option-collections-are-interfaces",
+      "title": "More model and option collections are interfaces",
+      "action": "readonly",
+      "replacement": "`QuoteBlock.Lines` and `ChildBlocks`, `DetailsBlock.ChildBlocks` and `TocBlock.Node.Children` are `IList<T>`; `MarkdownToWordOptions.AllowedImageDirectories` and `AllowedImageSchemes` are `ISet<string>`; `ObjectFlattenerOptions.CollectionMapColumns` is `IDictionary<string, CollectionColumnMapping>`. `Add`, `Remove` and indexers work as before. `MarkdownHtmlParts.Assets` is `IReadOnlyList<MarkdownHtmlAsset>`: build a new list and assign it to `Assets` instead of editing it in place.\nFor read-only results, declare the variable as `IReadOnlyList<T>` or `var`, and copy with `.ToList()` where you need to change it:",
+      "example": {
+        "language": "csharp",
+        "before": "List<WordParagraph> paragraphs = document.Paragraphs;\nparagraphs.RemoveAll(p => p.Text.Length == 0);",
+        "after": "IReadOnlyList<WordParagraph> paragraphs = document.Paragraphs;\nList<WordParagraph> nonEmpty = paragraphs.Where(p => p.Text.Length > 0).ToList();"
+      }
+    },
+    {
+      "id": "get-methods-that-are-now-properties",
+      "title": "`Get...()` methods that are now properties",
+      "action": "property",
+      "old": [
+        "OfficeInkStroke.GetTransformedTipDimensions",
+        "HtmlLogicalDocument.GetCounts",
+        "HtmlPdfExportOptions.GetResourcePolicySummary",
+        "PdfReadPage.GetRotationDegrees",
+        "OfficeDocumentReader.GetCapabilities",
+        "OfficeDocumentReader.GetCapabilityManifest",
+        "OfficeDocumentPage.GetResolvedLocation",
+        "WordDocument.GetDocumentVariables"
+      ],
+      "new": [
+        "OfficeInkStroke.TransformedTipDimensions",
+        "ExcelDrawingObject.ParentGroup",
+        "HtmlLogicalDocument.Counts",
+        "HtmlPdfExportOptions.ResourcePolicySummary",
+        "PdfReadPage.RotationDegrees",
+        "OfficeDocumentReader.Capabilities",
+        "OfficeDocumentReader.CapabilityManifest",
+        "OfficeDocumentPage.ResolvedLocation"
+      ],
+      "replacement": "These cheap reads with no side effects are properties; drop the parentheses:\n\n| Package | 3.x | 4.0 |\n| --- | --- | --- |\n| `OfficeIMO.Core` | `OfficeInkStroke.GetTransformedTipDimensions()` | `OfficeInkStroke.TransformedTipDimensions` |\n| `OfficeIMO.Excel` | `ExcelDrawingObject.GetParentGroup()` | `ExcelDrawingObject.ParentGroup` |\n| `OfficeIMO.Html` | `HtmlLogicalDocument.GetCounts()` | `HtmlLogicalDocument.Counts` |\n| `OfficeIMO.Html.Pdf` | `HtmlPdfExportOptions.GetResourcePolicySummary()` | `HtmlPdfExportOptions.ResourcePolicySummary` |\n| `OfficeIMO.Pdf` | `PdfReadPage.GetRotationDegrees()` | `PdfReadPage.RotationDegrees` |\n| `OfficeIMO.Reader.Core` | `OfficeDocumentReader.GetCapabilities()` | `OfficeDocumentReader.Capabilities` |\n| `OfficeIMO.Reader.Core` | `OfficeDocumentReader.GetCapabilityManifest()` | `OfficeDocumentReader.CapabilityManifest` |\n| `OfficeIMO.Reader.Core` | `OfficeDocumentPage.GetResolvedLocation()` | `OfficeDocumentPage.ResolvedLocation` |\n| `OfficeIMO.Word` | `WordDocument.GetDocumentVariables()` | `WordDocument.DocumentVariables` (already a property; the method returned a copy of it). The property is live, so copy it with `new Dictionary<string, string>(document.DocumentVariables)` if you keep the result across later `SetDocumentVariable` calls |\n\nMethods that read the file, build a new snapshot or take arguments keep their names, for example `ExcelSheet.GetTables()`, `PdfReadPage.GetTextSpans()`, `PowerPointSlide.GetBackground()` and the `GetBytes()` family."
+    },
+    {
+      "id": "options-are-named-options",
+      "title": "Options are named `...Options`",
+      "action": "rename",
+      "old": [
+        "OfficeOpenXmlLoadSettings.OfficeOpenXmlLoadSettings",
+        "OpenSettings",
+        "OfficeWorkflowRouteSettings.OfficeWorkflowRouteSettings",
+        "OfficeWorkflowRequest.RegisteredConversionSettings"
+      ],
+      "new": [
+        "OfficeOpenXmlPackageOptions.OfficeOpenXmlPackageOptions",
+        "PackageOptions",
+        "IOfficeConversionRouteOptions",
+        "OfficeWorkflowRouteOptions.OfficeWorkflowRouteOptions",
+        "IWorkWorkflowOptions.IWorkWorkflowOptions",
+        "RouteOptions"
+      ],
+      "replacement": "`OfficeOpenXmlLoadSettings` is `OfficeOpenXmlPackageOptions`, and the `OpenSettings` property of the Word, Excel and PowerPoint load and create options is `PackageOptions`. `IOfficeConversionSettings` is `IOfficeConversionRouteOptions`, `OfficeWorkflowRouteSettings` is `OfficeWorkflowRouteOptions`, `IWorkWorkflowSettings` is `IWorkWorkflowOptions`, and `OfficeConversionOptions.RegisteredSettings` and `OfficeWorkflowRequest.RegisteredConversionSettings` are both `RouteOptions`. The members are unchanged. Document settings parts (`WordSettings`, `WordCompatibilitySettings`, `RtfDocumentSettings`, `ProjectSettings`) keep their names, because they describe the document rather than the call."
+    },
+    {
+      "id": "one-file-conflict-policy",
+      "title": "One file conflict policy",
+      "action": "merge",
+      "old": [
+        "OfficePublicationPolicy.Fail",
+        "OfficeConversionFileConflictPolicy.FailIfExists",
+        "OfficeImageExportFileConflictPolicy.FailIfExists",
+        "FileConflictPolicy",
+        "ConflictPolicy",
+        "OfficePublicationPolicy",
+        "OfficeConversionFileConflictPolicy"
+      ],
+      "new": [
+        "OfficeFileConflictPolicy.Fail",
+        "FileConflict",
+        "Save",
+        "OfficeConversionOptions.OfficeConversionOptions",
+        "OfficeBatchOptions.OfficeBatchOptions"
+      ],
+      "replacement": "`OfficePublicationPolicy`, `OfficeConversionFileConflictPolicy` and `OfficeIMO.Drawing.OfficeImageExportFileConflictPolicy` are replaced by `OfficeIMO.OfficeFileConflictPolicy` (`Replace`, `Fail`, `Rename`), and every property that holds it is named `FileConflict`. Each property keeps its previous default.\n\n| Before | After |\n| --- | --- |\n| `OfficePublicationPolicy.Fail`, `.Replace`, `.Rename` | `OfficeFileConflictPolicy.Fail`, `.Replace`, `.Rename` |\n| `OfficeConversionFileConflictPolicy.FailIfExists`, `.Replace` | `OfficeFileConflictPolicy.Fail`, `.Replace` |\n| `OfficeImageExportFileConflictPolicy.FailIfExists`, `.Replace`, `.CreateUnique` | `OfficeFileConflictPolicy.Fail`, `.Replace`, `.Rename` |\n| `FileConflictPolicy` on `OfficeConversionOptions`, `OfficeImageExportOptions`, `AccessSaveOptions`, `ProjectSaveOptions`, `PublisherSaveOptions` and the Word, Excel and PowerPoint conversion options | `FileConflict` |\n| `ConflictPolicy` on `PdfSaveOptions`, `OfficeBatchOptions` and the workflow requests | `FileConflict` |\n| `OfficeImageExportResult.Save(path, conflictPolicy)` and `SaveAsync(path, conflictPolicy, ...)` | `Save(path, fileConflict)` and `SaveAsync(path, fileConflict, ...)` |\n\nThe new enum's default value is `Replace`. Code that relied on an unset value meaning `Fail` should set `Fail` explicitly; the `PdfSearchableWorkflowRequest` and `ImageOcrWorkflowRequest` properties now initialise to `Fail`, so their behaviour is unchanged. Saves that write only to the path they were given (Access, Project, Publisher and PDF saves, and Word, Excel and PowerPoint conversions) reject `Rename` with `ArgumentException`, because they can't report a different file name; use `Replace` or `Fail`.\n\nSaved conversion jobs (`officeimo.conversion.job.v2`) and PDF redaction batch requests (`officeimo.pdf.redaction.batch-request.v1`) name the key `fileConflict`. Both formats reject unknown keys, so a file that still says `conflictPolicy` fails to load. Rename the key and write the value by name (`\"Fail\"`, `\"Replace\"`): the numbers changed (`0` used to mean `Fail` and now means `Replace`), so both formats reject a number.",
+      "example": {
+        "language": "csharp",
+        "before": "var options = new OfficeConversionOptions { FileConflictPolicy = OfficeConversionFileConflictPolicy.FailIfExists };",
+        "after": "var options = new OfficeConversionOptions { FileConflict = OfficeFileConflictPolicy.Fail };"
+      }
+    },
+    {
+      "id": "chart-and-shape-overloads",
+      "title": "Chart and shape overloads",
+      "action": "merge",
+      "replacement": "`AddChart(kind, data)` and `AddChart(kind, data, options)` on `WordDocument`, `WordParagraph` and `PowerPointSlide` are one method whose `options` defaults to `null`, so `Chart(kind, data, null)` also resolves on their scopes. Recompile code that calls them. `PowerPointAutoShape.Fill(...)` and `Stroke(...)` are now extension methods in `OfficeIMO.PowerPoint`, so calls compile unchanged and the shape scope offers them too."
+    },
+    {
+      "id": "engine-helpers-are-internal",
+      "title": "Engine helpers are internal",
+      "action": "internalize",
+      "old": [
+        "SpreadsheetFormulaSyntaxTree",
+        "SpreadsheetCellReference",
+        "SpreadsheetRangeReference",
+        "HtmlAccessibilitySemantics",
+        "HtmlDomElementFacts",
+        "HtmlCapabilityEvidenceIds",
+        "HtmlCapabilitySpecificationIds",
+        "HtmlRenderArchiveManifestJsonWriter",
+        "ReaderHierarchicalChunker",
+        "ReaderTableProfiler",
+        "ReaderHeuristicTokenCounter",
+        "GoogleWorkspaceDiagnosticsDispatcher",
+        "IntelligenceXVisualFenceSchemas",
+        "RtfSyntaxParser",
+        "RtfSyntaxWriter",
+        "RtfTokenizer",
+        "PdfPrintProductionColorEvidence",
+        "PdfPrintProductionStructureEvidence",
+        "ExcelCalculationCleanupPolicy",
+        "HtmlToExcelResult",
+        "ExcelHtmlCapabilityGalleryExtensions",
+        "ExcelHtmlCapabilityGalleryOptions.ExcelHtmlCapabilityGalleryOptions",
+        "OutlookEntryIdCodec",
+        "OneNoteFileProbe",
+        "OneNotePageRenderer"
+      ],
+      "new": [
+        "OfficeInspectOptions.DocumentReader"
+      ],
+      "replacement": "These types were plumbing for the engines and are no longer public. Use the document, reader and converter APIs that call them instead.\n\n- `OfficeIMO.Core`: the `OfficeIMO.Spreadsheet` formula, number-format and cell-reference parsers (`SpreadsheetFormulaSyntaxTree`, `SpreadsheetCellReference`, `SpreadsheetRangeReference` and related types).\n- `OfficeIMO.Html`: the normalizer, media filter, source-set parser, resource planner, editable-layout projector, DOM limit tracker, `HtmlAccessibilitySemantics`, `HtmlDomElementFacts`, `HtmlCapabilityEvidenceIds`, `HtmlCapabilitySpecificationIds`, `HtmlRenderArchiveManifestJsonWriter`, and the capability gallery, market-scenario and support-matrix writers.\n- `OfficeIMO.Reader.Core`: `ReaderHierarchicalChunker`, `ReaderTableProfiler` and `ReaderHeuristicTokenCounter`. Use `DocumentReader` with `ReaderHierarchicalChunkingOptions`.\n- Google Workspace: `GoogleWorkspaceDiagnosticsDispatcher`.\n- `OfficeIMO.Markdown` and `OfficeIMO.MarkdownRenderer`: the IntelligenceX legacy-migration transforms and adapter, and `IntelligenceXVisualFenceSchemas`.\n- `OfficeIMO.Rtf`: `RtfSyntaxParser`, `RtfSyntaxWriter`, `RtfTokenizer` and the token types. Use `RtfSyntaxTree.Parse(...)` and `tree.ToRtf()` to parse and write; the syntax tree has no token list, so token-level access has no public replacement.\n- `OfficeIMO.Pdf`: `PdfPrintProductionColorEvidence` and `PdfPrintProductionStructureEvidence`, which no public member returned.\n- `OfficeIMO.Excel`: `ExcelCalculationCleanupPolicy`, which no public member took.\n- `OfficeIMO.Excel.Html`: `HtmlToExcelResult`, which no public member returned; `ToExcel(options, out OfficeConversionReport report)` reports the conversion. The capability gallery helpers `ExcelHtmlCapabilityGalleryExtensions` and `ExcelHtmlCapabilityGalleryOptions` go with it, as in Word.\n- Also the AsciiDoc attribute substitutors, `OutlookEntryIdCodec`, `OneNoteFileProbe` and `OneNotePageRenderer`."
+    },
+    {
+      "id": "image-scale-is-96-dpi",
+      "title": "`Scale = 1` is 96 DPI for every image export",
+      "action": "behavior",
+      "replacement": "Image `Scale = 1` now means 96 DPI in every format. Formats measured in points (PDF, Word, PowerPoint, OneNote, Publisher, HTML pages and others) used to render at 72 DPI by default, so default images are a third larger: a 400 pt page is 534 pixels wide instead of 400. Set `Scale = 0.75` for the old size. Project images default to 96 DPI instead of 300, and DjVu pages to 96 DPI instead of their native resolution. Raster density metadata follows the scale, so `Scale = 2` records 192 DPI.",
+      "example": {
+        "language": "csharp",
+        "before": "var images = pdf.ToImages(new PdfImageExportOptions());",
+        "after": "var images = pdf.ToImages(new PdfImageExportOptions { Scale = 0.75 });"
+      }
+    },
+    {
+      "id": "image-options-share-one-base",
+      "title": "Image options share one base",
+      "action": "change",
+      "old": [
+        "ToImage(format, options)",
+        "ToImages(format, options)",
+        "TargetDpi",
+        "FailOnLoss",
+        "MaximumOutputCount",
+        "MaximumTotalEncodedBytes",
+        "OfficeImageExportProgress",
+        "OfficeImageExportProgressStage"
+      ],
+      "new": [
+        "OfficeImageExportOptions.Format",
+        "OfficeImageExportOptions.PageSelector",
+        "OfficeImageExportOptions.Scale",
+        "OfficeOutputOptions.LossPolicy",
+        "OfficeImageExportOptions.MaxOutputs",
+        "OfficeOutputOptions.MaxOutputBytes",
+        "OfficeProgress"
+      ],
+      "replacement": "Every image export takes one options type per format, and all of them derive from `OfficeImageExportOptions`, which derives from `OfficeOutputOptions`. The shared members work the same way for every format:\n\n- `Format` replaces the format argument: `ToImage(format, options)` and `ToImages(format, ...)` overloads are removed.\n- `PageSelector` (an `OfficePageSelector`) replaces `PageIndex`, `PageCount`, `PageSelection`, `SheetNames`, `SlideNumbers` and `ChapterIndex`/`ChapterCount`. It takes page numbers, ranges and part names such as worksheet, Visio page, slide or OneNote page titles: `\"1-3,5\"`, `\"Summary,Data\"`, `\"all,!Archive\"`. Quote a name that starts like a page term: `\"\\\"Last Quarter\\\"\"`.\n- `TargetDpi` and `Dpi` become `Scale = dpi / 96`.\n- `FailOnLoss = true` becomes `LossPolicy = OfficeLossPolicy.Fail`, which throws `OfficeConversionException` instead of `OfficeImageExportPolicyException`.\n- Limits are named `Max...`: `MaxOutputWidth`, `MaxOutputHeight`, `MaxRasterPixels`, `MaxTotalRasterPixels`, `MaxOutputs` (was `MaximumOutputCount`), `MaxOutputBytes` (was `MaximumTotalEncodedBytes`), `MaxDegreeOfParallelism`, and the matching `DefaultMax...` constants.\n- Progress is `IProgress<OfficeProgress>`; `OfficeImageExportProgress` and its stage enum are removed.\n- An export validates a copy of the options when it starts, so setters only store values and changing the options during an export has no effect.\n- Image exports replace an existing file by default (`FileConflict = Replace`). Options a format cannot honour, such as `Culture` on image exports, are rejected instead of ignored.",
+      "example": {
+        "language": "csharp",
+        "before": "var images = document.ToImages(OfficeImageExportFormat.Png, new WordImageExportOptions { PageIndex = 1, PageCount = 2, TargetDpi = 144 });",
+        "after": "var images = document.ToImages(new WordImageExportOptions { Format = OfficeImageExportFormat.Png, PageSelector = OfficePageSelector.Parse(\"2-3\"), Scale = 1.5 });"
+      }
+    }
+  ]
+}

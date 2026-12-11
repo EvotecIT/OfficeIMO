@@ -1,0 +1,83 @@
+{
+  "$schema": "../upgrade.schema.json",
+  "version": "4.0",
+  "id": "email",
+  "title": "OfficeIMO.Email",
+  "packages": [
+    "OfficeIMO.Email"
+  ],
+  "entries": [
+    {
+      "id": "email-item-patches-and-follow-up-flags",
+      "title": "Email item patches and follow-up flags",
+      "action": "change",
+      "old": [
+        "EmailStoreItemPatch.SetReadState",
+        "EmailStoreItemPatch.SetImportance",
+        "EmailStoreItemPatch.SetSensitivity",
+        "EmailStoreItemPatch.SetCategories",
+        "EmailStoreItemPatch.SetFollowUp",
+        "EmailStoreItemPatch.SetReminder",
+        "OutlookFollowUp.SetFlagged"
+      ],
+      "new": [
+        "ReadState"
+      ],
+      "replacement": "On `EmailStoreItemPatch`, `SetReadState`, `SetImportance`, `SetSensitivity`, `SetCategories`, `SetFollowUp` and `SetReminder` are `ReadState`, `Importance`, `Sensitivity`, `Categories`, `FollowUp` and `Reminder`: `new EmailStoreItemPatch().ReadState(true).Importance(EmailMessageImportance.High)`. `OutlookFollowUp.SetFlagged(...)` is `Flagged(...)` and returns the follow-up. `EmailDocument`, the Outlook items and metadata it holds, `EmailMessageQuery` and the settable Email options also get a method per property (`document.Subject(\"Report\").Body(b => b.Text(\"...\"))`). Keyed writes keep their names: `SetProperty`, `SetParameter`, `SetTemporalValue`, `SetVCardText`, `IcsRecurrenceRule.SetValue`, `VCardDocument.SetVersion`, the MAPI `Set` and `SetNull`, `OutlookUserPropertyCollection.Set`, `SetKeywords` and `SetDuration`, the store `Set` methods and `SetItemAssociated`."
+    },
+    {
+      "id": "email-store-search",
+      "title": "Email store search",
+      "action": "remove",
+      "old": [
+        "EmailStoreSession.SearchWithReport"
+      ],
+      "new": [
+        "Search"
+      ],
+      "replacement": "`EmailStoreSession.SearchWithReport(...)` is now `Search(...)` and returns `EmailStoreSearchReport`; the earlier lazy `Search(...)` is removed. Read the matches from `.Results`: `session.Search(query).Results`. The report also has `ItemsScanned`, `StoppedAtItemLimit`, `StoppedAtResultLimit` and `IsComplete`, so you can tell when a limit ended the search early.",
+      "example": {
+        "language": "csharp",
+        "before": "IReadOnlyList<EmailStoreSearchResult> hits = session.SearchWithReport(query).Results;",
+        "after": "IReadOnlyList<EmailStoreSearchResult> hits = session.Search(query).Results;"
+      }
+    },
+    {
+      "id": "offlineaddressbookreaderoptions-constructor",
+      "title": "`OfflineAddressBookReaderOptions` constructor",
+      "action": "remove",
+      "old": [
+        "OfflineAddressBookReaderOptions.OfflineAddressBookReaderOptions",
+        "OfflineAddressBookReaderOptions"
+      ],
+      "replacement": "The hidden twelve-argument constructor is removed, leaving the one with optional arguments. Source that passes those twelve arguments still compiles against it; recompile assemblies built against 3.x, and name the limits you change, for example `new OfflineAddressBookReaderOptions(maxInputBytes: limit)`."
+    },
+    {
+      "id": "pst-writer-checkpoints",
+      "title": "PST writer checkpoints",
+      "action": "change",
+      "replacement": "If `EmailStorePstWriter.Resume` reports that a legacy checkpoint uses Free Map or Free Page Map space, finish the previous job with the OfficeIMO.Email version that created the checkpoint or restart the export from the source with a new checkpoint. Start a fresh export to apply the updated writer to messages already staged by an older version."
+    },
+    {
+      "id": "email-semantic-fingerprint-schema-2",
+      "title": "Email semantic fingerprint schema 2",
+      "action": "behavior",
+      "replacement": "`EmailSemanticComparer.CurrentSchemaVersion` is now `2`. Floating-point MAPI property values are digested\nfrom the same shortest round-trip text on every runtime; on .NET Framework, schema 1 wrote `-0.0` as `0`,\nso zero and negative zero had the same fingerprint there. Every digest changes, because the schema version is\npart of it. Fingerprints with different `SchemaVersion` values are not comparable: recompute stored\nfingerprints and verification manifests (`semantic_schema`) from the source messages instead of comparing\nthem with new ones."
+    },
+    {
+      "id": "email-image-options",
+      "title": "Email image and PDF options",
+      "action": "change",
+      "old": [
+        "EmailImageExportOptions.CloneEmail",
+        "EmailImageExportOptions.RemoteResourcePolicy"
+      ],
+      "new": [
+        "EmailImageExportOptions.Clone",
+        "EmailImageExportOptions.ResourceResolver",
+        "EmailImageExportOptions.ResourceUrlPolicy"
+      ],
+      "replacement": "- `EmailImageExportOptions.CloneEmail` → `Clone`; `RemoteResourcePolicy` → `ResourceResolver` with `ResourceUrlPolicy`; the inline limits → `MaxResourceCount` and `MaxTotalResourceBytes`.\n- `EmailPdfExportOptions` moves the same settings under `Pdf`, with defaults of 256 resources and 50 MB (were 128 and 256 MB)."
+    }
+  ]
+}

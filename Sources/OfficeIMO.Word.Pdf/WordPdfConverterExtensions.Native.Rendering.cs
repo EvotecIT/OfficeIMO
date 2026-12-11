@@ -125,7 +125,8 @@ namespace OfficeIMO.Word.Pdf {
                 return;
             }
 
-            if (TryRenderNativeParagraphFlowBreaks(pdf, paragraph, marker, getMarker, footnoteNumbersById,
+            // Headers and footers have no pages or columns to break; their content flows on.
+            if (nativeDefaults.RunningContentContext == null && TryRenderNativeParagraphFlowBreaks(pdf, paragraph, marker, getMarker, footnoteNumbersById,
                 options, headingDestinations, nativeDefaults, nativeFontMap, nextParagraph)) return;
 
             if (HasNativePageBreakBefore(paragraph)) {

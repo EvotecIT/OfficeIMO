@@ -555,7 +555,7 @@ Promotion changes the catalog record and generated documentation; it does not re
 
 Every slice must protect both the established behavior and its new claim. Run the existing stable-profile corpus first, then the slice's normative and regression fixtures, relevant provider-differential checks, supported output/platform checks, resource and cancellation budgets, packed-consumer checks and generated capability-matrix verification. Visual work compares semantic and geometry invariants alongside pixels so harmless raster differences do not block delivery and structural regressions do not hide inside a pixel threshold.
 
-Breaking cleanup remains allowed, but batch it around durable owned contracts and record user action in `MIGRATION.md`. Once a named profile is published as stable, ordinary additions must preserve its qualified behavior. Observable standards changes, removed fallbacks and incompatible default changes use a new profile version or a documented breaking release rather than quietly changing an old manifest.
+Breaking cleanup remains allowed, but batch it around durable owned contracts and record user action in the upgrade notes under `Build/ApiMap`. Once a named profile is published as stable, ordinary additions must preserve its qualified behavior. Observable standards changes, removed fallbacks and incompatible default changes use a new profile version or a documented breaking release rather than quietly changing an old manifest.
 
 Static engine work develops on the default branch through focused, reviewable changes merged through the normal OfficeIMO path. The earlier engine branch now only holds the parked scripted runtime and its provider forks; it is not kept current and is never merged wholesale. If the retained worker and forks are chosen, their code is ported to a fresh branch from the default branch as its own change; if upstream Jint's browser host is chosen, the runtime is built on the default branch and the parked code is retired. Do not wait for parser or interpreter replacement.
 
@@ -611,7 +611,7 @@ Keep these ownership boundaries:
 Inspect packed transitive graphs, native assets and downloadable resources on
 claimed targets. `PrivateAssets` does not remove a runtime dependency. Breaking
 OfficeIMO API changes still require working replacements, migrated consumers,
-`MIGRATION.md` and an appropriate version decision; owned APIs do not require a
+upgrade notes and an appropriate version decision; owned APIs do not require a
 provider rewrite. Keep the existing public target set unless a separate decision
 changes it.
 

@@ -1,0 +1,212 @@
+{
+  "$schema": "../upgrade.schema.json",
+  "version": "4.0",
+  "id": "other-formats",
+  "title": "Other formats",
+  "packages": [
+    "OfficeIMO.Project",
+    "OfficeIMO.Access",
+    "OfficeIMO.OpenDocument",
+    "OfficeIMO.iWork",
+    "OfficeIMO.Epub",
+    "OfficeIMO.OneNote",
+    "OfficeIMO.Publisher",
+    "OfficeIMO.Invoicing",
+    "OfficeIMO.GoogleWorkspace",
+    "OfficeIMO.Tool",
+    "OfficeIMO.DjVu",
+    "OfficeIMO.Bibliography"
+  ],
+  "entries": [
+    {
+      "id": "project-set-methods",
+      "title": "Project `Set...` methods",
+      "action": "rename",
+      "replacement": "Drop the `Set` prefix on tasks and resources: `task.Name(\"Build\").Duration(ProjectDuration.WorkingDays(5)).Notes(\"Estimate\").Alias(\"build\")` replaces `task.SetName(\"Build\").SetDuration(...).SetNotes(\"Estimate\").SetAlias(\"build\")`. Likewise `Work`, `Dates`, `Manual`, `Milestone` and `Calendar` on tasks, and `StandardRate`, `MaxUnits`, `Material` and `Calendar` on resources. They write the same values. `task.SetText(fieldId, value)`, `calendar.SetWorkingDay(...)`, `workWeek.SetWorkingDay(...)`, `document.SetCustomFieldLookupValue(...)` and `document.SetOutlineCodeValue(...)` keep their names."
+    },
+    {
+      "id": "access-code-behind",
+      "title": "Access code-behind",
+      "action": "change",
+      "replacement": "`form.CodeBehind(source, options, token)` replaces `form.SetCodeBehind(...)` and returns the form. The source is staged and written by `Save`; it is never compiled or executed. `SetEventBinding(...)` and `SetVbaProject(...)` keep their names."
+    },
+    {
+      "id": "access-associated-saves",
+      "title": "Access associated saves",
+      "action": "remove",
+      "old": [
+        "FileConflictPolicy"
+      ],
+      "replacement": "`AccessDocument.Save()` no longer throws because its own file exists. For a created document, the first `Save()` follows `FileConflictPolicy` (`FailIfExists` by default, so an existing file at that path still stops it); later saves replace the file it wrote. If another writer replaced it in between, the save throws `IOException` and puts that writer's file back; a reader can briefly see the new file before the rollback. A loaded document saves back to its file, and with no changes it leaves the file as it is."
+    },
+    {
+      "id": "opendocument-set-methods",
+      "title": "OpenDocument `Set...` methods",
+      "action": "rename",
+      "old": [
+        "OdsCell.SetString",
+        "OdsCell.SetDecimal",
+        "OdsCell.SetDate",
+        "OdsCell.SetDateTime",
+        "OdsCell.SetTime",
+        "OdsCell.SetPercentage",
+        "OdsCell.SetCurrency"
+      ],
+      "replacement": "Typed cell values drop the `Set` prefix and keep one method per ODF value type: `cell.Text(\"Total\")`, `Number(12.5)`, `Decimal(12.5m)`, `Boolean(value)`, `Date(date)`, `DateTime(offset)`, `Time(time)`, `Duration(span)`, `Percentage(0.25m)`, `Currency(10m, \"EUR\")` and `Hyperlink(text, href)` replace `SetString(...)`, `SetNumber(...)`, `SetDecimal(...)`, `SetBoolean(...)`, `SetDate(...)`, `SetDateTime(...)`, `SetTime(...)`, `SetDuration(...)`, `SetPercentage(...)`, `SetCurrency(...)` and `SetHyperlink(...)`. Also `validation.HelpMessage(...)` and `ErrorMessage(...)`, `paragraph.TabStops(...)`, `shape.ConnectorRoute(...)`, `PathCommands(...)` and `Points(...)`, and `background.Bitmap(...)` replace the `Set...` forms. Each returns the receiver. `OdfDocumentMetadata.SetCustomProperty(name, value)` keeps its name. Every settable property of the ODT, ODS, ODP and ODG models and the load and save options also has a matching method (`cell.Bold().BackgroundColor(color)`, `options.Encryption(e => ...)`)."
+    },
+    {
+      "id": "iwork-set-methods",
+      "title": "iWork `Set...` methods",
+      "action": "rename",
+      "old": [
+        "IWorkPagesDocument.SetHeader",
+        "IWorkPagesDocument.SetFooter"
+      ],
+      "replacement": "`pages.Header(...)` and `pages.Footer(...)` replace `IWorkPagesDocument.SetHeader(...)` and `SetFooter(...)`, with the same overloads. `IWorkTableData.SetText`, `SetNumber` and `SetBoolean(row, column, value)` and the edit session's `SetNumbersCellNumber`, `SetNumbersCellBoolean`, `SetPagesBodyParagraphText` and `SetKeynoteTextBoxParagraphText` keep their names because they write to an address."
+    },
+    {
+      "id": "iwork-conversion",
+      "title": "iWork conversion",
+      "action": "change",
+      "old": [
+        "WordIWorkConverter.ToWordResult",
+        "ExcelIWorkConverter.ToExcelResult",
+        "PowerPointIWorkConverter.ToPowerPointResult"
+      ],
+      "new": [
+        "ToWord"
+      ],
+      "replacement": "`IWorkSourceDocument.ToWord(options)`, `ToExcel(options)` and `ToPowerPoint(options)` take `IWorkConversionOptions` and return `PagesToWordResult`, `NumbersToExcelResult` and `KeynoteToPowerPointResult`, with the converted document in `.Value`, the report, the typed projection and the source:\n\n- `ToWordResult(options)` → `ToWord(options)`, and the same for `ToExcelResult` and `ToPowerPointResult`.\n- `ToWord(new PagesWordExportOptions { ConversionOptions = options }, out OfficeConversionReport report)` → `using PagesToWordResult result = source.ToWord(options);`, then read `result.Value` and `result.Report`. Dispose the result or its `Value` when you're done. Replace `FailOnLoss = true` with `result.ThrowIfLoss()`. Excel and PowerPoint follow the same pattern.\n- `ToWordAsync`, `ToExcelAsync` and `ToPowerPointAsync` take `IWorkConversionOptions` and return the same result types instead of `OfficeConversionResult<T>`.\n- `SaveAsWord`, `SaveAsExcel` and `SaveAsPowerPoint` are unchanged and still take `PagesWordExportOptions`, `NumbersExcelExportOptions` and `KeynotePowerPointExportOptions`."
+    },
+    {
+      "id": "epub-set-methods",
+      "title": "EPUB `Set...` methods",
+      "action": "rename",
+      "new": [
+        "CoverImage",
+        "PrimaryTitle",
+        "PublicationDetails"
+      ],
+      "replacement": "On `EpubPublication`, `AccessibilityMetadata(...)`, `CoverImage(id)`, `Navigation(...)`, `PrimaryTitle(id, title)`, `PublicationDetails(...)` and `RenditionLayout(...)` replace the `Set...` forms and return the publication. `SetMetadataProperty`, `SetDocumentMatter`, `SetFixedLayoutPage` (which address a property or manifest item) and `SetContentXml` (raw XHTML) keep their names."
+    },
+    {
+      "id": "onenote-set-methods",
+      "title": "OneNote `Set...` methods",
+      "action": "rename",
+      "old": [
+        "OneNoteMath.SetExpression",
+        "OneNoteTextRun.SetMathExpression"
+      ],
+      "replacement": "`math.Expression(expression)` and `run.MathExpression(expression)` replace `OneNoteMath.SetExpression(...)` and `OneNoteTextRun.SetMathExpression(...)`, and still refresh the text projections. Assigning `OneNoteMath.Expression` directly does not. `SetRawData(...)` on opaque properties and objects keeps its name."
+    },
+    {
+      "id": "onenote-raster-options",
+      "title": "OneNote raster options",
+      "action": "remove",
+      "old": [
+        "OneNoteVisualPdfExportOptions.RasterScale"
+      ],
+      "replacement": "`OneNoteVisualPdfExportOptions.RasterScale` and `MaximumRasterPixels` are removed. Pages are written as vector content, so the options had no effect; delete the assignments."
+    },
+    {
+      "id": "onenotevisualhtmlexportoptions-pagerendering",
+      "title": "`OneNoteVisualHtmlExportOptions.PageRendering`",
+      "action": "change",
+      "old": [
+        "OneNoteVisualHtmlExportOptions.PageRendering"
+      ],
+      "replacement": "Setting it to `null` and converting throws `ArgumentNullException` instead of `InvalidOperationException`."
+    },
+    {
+      "id": "publisher",
+      "title": "Publisher",
+      "action": "change",
+      "replacement": "The `PublisherDocument.Set...` edits (`SetShapeBounds`, `SetTableCellFillColor`, `SetPageMaster` and the others) keep their names: each addresses an object by identifier. The create, load, save and SVG options have generated methods (`new PublisherSaveOptions().AllowLoss()`)."
+    },
+    {
+      "id": "ksefclient-clock",
+      "title": "`KsefClient` clock",
+      "action": "change",
+      "old": [
+        "KsefClient.KsefClient",
+        "KsefClient"
+      ],
+      "replacement": "Pass the clock as a delegate: `new KsefClient(utcNow: () => testNow)` instead of `new KsefClient(clock: timeProvider)`. To keep using a `TimeProvider`, pass `utcNow: timeProvider.GetUtcNow`. Leaving it out still uses the system UTC clock."
+    },
+    {
+      "id": "invoice-pdfs",
+      "title": "Invoice PDFs",
+      "action": "change",
+      "old": [
+        "PdfInvoiceDocument.ToPdfBytes",
+        "PdfInvoiceDocument.ToPresentationPdfBytes"
+      ],
+      "new": [
+        "ToPdf"
+      ],
+      "replacement": "`PdfInvoiceDocument.ToPdfBytes(...)` and `ToPresentationPdfBytes(...)` are replaced by `ToPdf(options, embedInvoiceXml, cancellationToken)`, which returns a `PdfDocument`, and `SaveAsPdf(path or stream, options, embedInvoiceXml, cancellationToken)`, which writes the file and returns an `OfficeConversionReport`. `ToPdfBytes(options)` → `ToPdf(options).ToBytes()` or `SaveAsPdf(stream, options)`. `ToPresentationPdfBytes(options)` → `ToPdf(options, embedInvoiceXml: false).ToBytes()`. `SaveAsPdf` enforces the layout's `MaxOutputBytes` limit."
+    },
+    {
+      "id": "google-drive-models-are-read-only",
+      "title": "Google Drive models are read-only",
+      "action": "readonly",
+      "replacement": "`GoogleDriveFile.Parents`, `GoogleDriveFileList.Files`, the permission, comment, reply, revision and change lists, and `GoogleDriveAboutFormats.ImportFormats` and `ExportFormats` are `IReadOnlyList<T>` and `IReadOnlyDictionary<string, IReadOnlyList<string>>`. Copy with `.ToList()` where a mutable list is needed."
+    },
+    {
+      "id": "jupyter-markdown-conversion",
+      "title": "Jupyter Markdown conversion",
+      "action": "behavior",
+      "replacement": "`officeimo convert lab.ipynb lab.md` uses the notebook export route and includes\nsupported saved outputs and embedded images. Use\n`officeimo read lab.ipynb --format markdown --output lab.md` for the previous\nReader projection, or pass `--assets` to extract assets separately."
+    },
+    {
+      "id": "epub-image-options",
+      "title": "EPUB image options",
+      "action": "change",
+      "old": [
+        "EpubImageExportOptions.ChapterIndex",
+        "EpubImageExportOptions.ChapterCount",
+        "EpubImageExportOptions.IncludeChapterTitle",
+        "EpubImageExportOptions.CloneEpub"
+      ],
+      "new": [
+        "OfficeImageExportOptions.PageSelector",
+        "EpubImageExportOptions.IncludeChapterHeadings",
+        "EpubImageExportOptions.Clone"
+      ],
+      "replacement": "`EpubImageExportOptions.ChapterIndex` and `ChapterCount` → `PageSelector`; `IncludeChapterTitle` → `IncludeChapterHeadings`; `CloneEpub` → `Clone`."
+    },
+    {
+      "id": "onenote-page-image-options",
+      "title": "OneNote page image options",
+      "action": "merge",
+      "old": [
+        "OneNotePageBatchRenderingOptions"
+      ],
+      "new": [
+        "OneNotePageRenderingOptions",
+        "OneNotePageContent"
+      ],
+      "replacement": "- `OneNotePageBatchRenderingOptions` → `OneNotePageRenderingOptions`; `PageIndex` and `PageCount` → `PageSelector`, by position or page title.\n- `IncludeTitle`, `Images`, `Ink`, `Math` and `AttachmentPlaceholders` → `Content`, a `OneNotePageContent` flags value; `MaximumImageDimensionPoints` → `MaxImageDimensionPoints`.\n- `Math.Scale` other than 1 throws; use the image `Scale`. More pages than `MaxOutputs` without a selector throws."
+    },
+    {
+      "id": "project-publisher-djvu-image-options",
+      "title": "Project, Publisher and DjVu image options",
+      "action": "change",
+      "old": [
+        "ProjectReportWorkflow.ToSvg",
+        "ProjectReportWorkflow.ToPng",
+        "PublisherDocument.ToSvg",
+        "PublisherSvgOptions",
+        "PublisherConversionReport",
+        "CslRenderOptions.RequireNoDataLoss"
+      ],
+      "new": [
+        "ProjectImageExportOptions",
+        "PublisherImageExportOptions",
+        "DjVuImageExportOptions",
+        "OfficeOutputOptions.LossPolicy"
+      ],
+      "replacement": "- Project: `ProjectReportWorkflow.ToSvg` and `ToPng` → `view.ToImages(new ProjectImageExportOptions { Format = ... })`; `UseQuality(Print)` gives 300 DPI. `RasterOverflowBehavior` defaults to `ReduceScale`.\n- Publisher: `ToSvg`, `PublisherSvgOptions` and `PublisherConversionReport` → `ToImages(new PublisherImageExportOptions { Format = Svg, SvgSizeUnit, SvgResourceIdPrefix })`. SVG roots are pixel-sized by default.\n- DjVu: `ToImage(imageOptions, renderOptions)` → `ToImage(DjVuImageExportOptions)`; `Background` → `BackgroundColor`; `MaxPixels` → `MaxRasterPixels`; `MaxBytes` → `MaxWorkingBytes`; `ApplyRotation = false` → `Rotation = None`.\n- Bibliography: `CslRenderOptions.RequireNoDataLoss` → `LossPolicy`.\n- The OfficeIMO.Tool `--dpi` and MCP `dpi` inputs keep their names and convert to `Scale = dpi / 96`."
+    }
+  ]
+}

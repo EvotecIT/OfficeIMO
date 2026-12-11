@@ -1,0 +1,298 @@
+{
+  "$schema": "../upgrade.schema.json",
+  "version": "4.0",
+  "id": "pdf",
+  "title": "OfficeIMO.Pdf",
+  "packages": [
+    "OfficeIMO.Pdf"
+  ],
+  "entries": [
+    {
+      "id": "pdf-set-methods",
+      "title": "PDF `Set...` methods",
+      "action": "rename",
+      "old": [
+        "SetBold",
+        "SetFontSize",
+        "PdfCreateOptions.SetEncryption",
+        "PdfCreateOptions.SetPdfAIdentification",
+        "PdfCreateOptions.SetOutputIntent",
+        "PdfAcroFormEditSession.SetCalculationOrder"
+      ],
+      "replacement": "Drop the `Set` prefix on text runs, create options, portfolio options and AcroForm edit sessions: `paragraph.AddText(\"Total\").Bold().FontSize(12).Color(color)`, `new PdfCreateOptions().Encryption(encryption).PdfAIdentification(...).OutputIntent(...)` and `session.CalculationOrder(...)` replace `SetBold()`, `SetFontSize(...)`, `SetColor(...)`, `SetEncryption(...)`, `SetPdfAIdentification(...)`, `SetOutputIntent(...)` and `SetCalculationOrder(...)`, with the same arguments. The other `PdfCreateOptions` setters follow the same pattern, for example `TextShapingProvider(...)`, `ViewerPreferences(...)`, `PageLabels(...)` and `Language(...)`. The new methods are extension methods in the `OfficeIMO.Pdf` namespace."
+    },
+    {
+      "id": "pdf-text-runs",
+      "title": "PDF text runs",
+      "action": "change",
+      "old": [
+        "PdfTextRun.Normal",
+        "PdfTextRun.Bolded",
+        "PdfTextRun.Italicized",
+        "PdfTextRun.BoldUnderlined",
+        "SetStrikethrough",
+        "SetSubscript",
+        "SetSuperscript",
+        "PdfTextRun.WithHorizontalTextScaling",
+        "PdfTextRun.WithCharacterSpacing",
+        "PdfTextRun.WithFeatureSettings"
+      ],
+      "new": [
+        "PdfTextRun.Create"
+      ],
+      "replacement": "`PdfTextRun.Normal(...)` is `PdfTextRun.Create(...)`, with the same parameters. The styled factories are gone: write `PdfTextRun.Create(text, color).Bold()` for `Bolded(text, color)`, and likewise `.Italic()`, `.Underline()`, `.Strikethrough()`, `.Bold().Italic()` and `.Bold().Underline()` for `Italicized`, `Underlined`, `Strikethrough`, `BoldItalic` and `BoldUnderlined`. `SetStrikethrough(...)`, `SetSubscript()` and `SetSuperscript()` are `Strikethrough(...)`, `Subscript()` and `Superscript()`. `WithHorizontalTextScaling(...)`, `WithCharacterSpacing(...)` and `WithFeatureSettings(...)` are `HorizontalTextScaling(...)`, `CharacterSpacing(...)` and `FeatureSettings(...)`, which change the run itself rather than returning a copy; create a second run when you need both versions. The `Strike` property is gone; read `StrikeStyle != OfficeTextDecorationStyle.None`.",
+      "example": {
+        "language": "csharp",
+        "before": "PdfTextRun run = PdfTextRun.Bolded(\"Total\", color);",
+        "after": "PdfTextRun run = PdfTextRun.Create(\"Total\", color).Bold();"
+      }
+    },
+    {
+      "id": "pdf-use-and-with-options",
+      "title": "PDF `Use...` and `With...` options",
+      "action": "change",
+      "old": [
+        "PdfCreateOptions.UsePdfA",
+        "PdfCreateOptions.UsePdfUa",
+        "PdfCreateOptions.UseOfficeFontFamily",
+        "UseTextFallbacks",
+        "PdfCreateOptions.UseAutomaticHyphenation",
+        "UseRenderingProfile",
+        "PdfCreateOptions.UseFacturX",
+        "PdfCreateOptions.UseFacturXDocument",
+        "PdfCreateOptions.UseFacturXFile",
+        "UsePageRange",
+        "UsePageRanges",
+        "UseTargetPages",
+        "PdfCanvasStampOptions.UseRenderingOptions",
+        "UseProfile",
+        "PdfRewritePreservationMatrixScenario.WithSourceFeatures"
+      ],
+      "new": [
+        "OfficeFontFamily",
+        "RenderingProfile",
+        "FacturXDocument",
+        "FacturXFile"
+      ],
+      "replacement": "Methods that configure the receiver drop their prefix: `UsePdfA(...)`, `UsePdfUa(...)`, `UseFontFamily(...)`, `UseOfficeFontFamily(...)`, `UseTextFallbacks(...)`, `UseAutomaticHyphenation(...)`, `UseRenderingProfile(...)`, `UseFacturX(...)`, `UseFacturXDocument(...)` and `UseFacturXFile(...)` on `PdfCreateOptions` become `PdfA(...)`, `PdfUa(...)`, `FontFamily(...)`, `OfficeFontFamily(...)`, `TextFallbacks(...)`, `AutomaticHyphenation(...)`, `RenderingProfile(...)`, `FacturX(...)`, `FacturXDocument(...)` and `FacturXFile(...)`. The same applies to `PdfPageBuilder.UseFontFamily(...)` and `UseTextFallbacks(...)`; `UsePageRange(...)`, `UsePageRanges(...)` and `UseTargetPages(...)` on stamp and overlay options; `UseRenderingOptions(...)` on canvas stamps; the `UseAppearanceFont...` methods on `PdfFormFillerOptions`; `UseProfile(...)` and `UseRenderingProfile(...)` on the Word, Excel, PowerPoint and Markdown PDF export options; and `PdfRewritePreservationMatrixScenario.WithSourceFeatures(...)`. Methods that pick a provider or strategy keep their names, such as `UseManagedTextShaping()`, `UseTextHyphenationDictionary(...)` and `UseEmbeddedFontFallbacksFromSystem(...)`."
+    },
+    {
+      "id": "pdf-content-builder-names",
+      "title": "PDF content builder names",
+      "action": "rename",
+      "old": [
+        "PdfContentBuilder.AddPanelParagraph",
+        "PdfContentBuilder.HR"
+      ],
+      "new": [
+        "PdfContentBuilder.KeyValueTable",
+        "PdfContentBuilder.DeferredTable",
+        "PdfContentBuilder.PanelParagraph"
+      ],
+      "replacement": "The content builder drops the `Add` prefix, like the scopes in Word, Excel and PowerPoint: on `PdfDocument.Content` and inside `Page(...)`, rows, columns, panels and footnotes, `c.Paragraph(...)`, `Table(...)`, `List(...)`, `NumberedList(...)`, `Image(...)`, `Heading(text, level)`, `KeyValueTable(...)`, `DeferredTable(...)` and `PanelParagraph(...)` replace `AddParagraph(...)`, `AddTable(...)`, `AddList(...)`, `AddNumberedList(...)`, `AddImage(...)`, `AddHeading(...)`, `AddKeyValueTable(...)`, `AddDeferredTable(...)` and `AddPanelParagraph(...)`, with the same arguments, and `HorizontalRule(...)` replaces `HR(...)`. `H1`, `H2` and `H3` stay. The `Add...` methods on `PdfDocument` keep their names and still return the created paragraph, table, list or image.",
+      "example": {
+        "language": "csharp",
+        "before": "pdf.Content.AddHeading(\"Summary\", 1).AddParagraph(\"Totals\").HR();",
+        "after": "pdf.Content.Heading(\"Summary\", 1).Paragraph(\"Totals\").HorizontalRule();"
+      }
+    },
+    {
+      "id": "pdf-page-margins",
+      "title": "PDF page margins",
+      "action": "change",
+      "replacement": "`options.PageSetup.Margins.Set(margins)` is `options.PageSetup.Margins(margins)`. The per-side methods `options.PageSetup.Margins.Top(...)` and the others are unchanged."
+    },
+    {
+      "id": "pdf-seekable-loading",
+      "title": "PDF seekable loading",
+      "action": "change",
+      "new": [
+        "Load",
+        "PdfInputMode.Seekable"
+      ],
+      "replacement": "`PdfDocument.LoadSeekable(...)` is `PdfDocument.Load(...)` with `PdfInputMode.Seekable`, with the same behaviour and limits:\n\n- `LoadSeekable(stream, options, token)` → `Load(stream, new PdfLoadOptions { InputMode = PdfInputMode.Seekable, ... }, token)`\n- `LoadSeekable(stream, length, options, token)` → `Load(stream, new PdfLoadOptions { InputMode = PdfInputMode.Seekable, InputLength = length, ... }, token)`\n- `LoadSeekable(path, options, token)` → `Load(path, new PdfLoadOptions { InputMode = PdfInputMode.Seekable, ... }, token)`\n\nBuffered loading stays the default. `LoadAsync` accepts the same options.",
+      "example": {
+        "language": "csharp",
+        "before": "using PdfDocument pdf = PdfDocument.LoadSeekable(stream);",
+        "after": "using PdfDocument pdf = PdfDocument.Load(stream, new PdfLoadOptions { InputMode = PdfInputMode.Seekable });"
+      }
+    },
+    {
+      "id": "pdf-load-overloads",
+      "title": "PDF `Load` overloads",
+      "action": "merge",
+      "old": [
+        "Load"
+      ],
+      "replacement": "Each input type has one `Load(input, options = null, cancellationToken = default)` overload. Source code that called `Load(input, options)` or `Load(input, options, token)` compiles unchanged; rebuild against the new package."
+    },
+    {
+      "id": "pdf-merging",
+      "title": "PDF merging",
+      "action": "merge",
+      "old": [
+        "PdfDocument.Merge"
+      ],
+      "replacement": "Merging starts from the first document:\n\n- `PdfDocument.Merge(documents, options, token)` → `documents.First().Append(documents.Skip(1), options, token).ToDocument()`\n- `PdfDocument.Merge(documents, options, out PdfMergeReport report, token)` → `PdfMergeResult result = documents.First().Append(documents.Skip(1), options, token)`, then read `result.Value` and `result.Report`\n- `pdf.AppendResult(documents, options, token)` → `pdf.Append(documents, options, token)`. Appending a sequence now returns the `PdfMergeResult`; call `.ToDocument()` when you only need the document. Appending one document, `byte[]`, path or `Stream` still returns a `PdfDocument`.\n- `pdf.MergeWith(other)` → `pdf.Append(other)`, for a `PdfDocument`, `byte[]`, path or `Stream`\n- `pdf.MergeWith(other, options[, token])` → `pdf.Append(other, options[, token])`\n\nEach call returns a new document and leaves its inputs unchanged.",
+      "example": {
+        "language": "csharp",
+        "before": "PdfDocument merged = PdfDocument.Merge(new[] { first, second, third });",
+        "after": "PdfDocument merged = first.Append(new[] { second, third }).ToDocument();"
+      }
+    },
+    {
+      "id": "pdf-redaction",
+      "title": "PDF redaction",
+      "action": "change",
+      "replacement": "`document.Redactions.ApplyWithEvidence(plan, ...)` is `document.Redactions.Apply(plan, ...)`, with the same parameters. Applying a plan now always returns the `PdfRedactionApplyResult` with its verification evidence; code that expected a document from `Apply(plan)` calls `.ToDocument()` on the result. `verificationOptions` now comes third, before `layoutOptions`, so a positional call such as `Apply(plan, applyOptions, layoutOptions, readOptions, token)` passes `null` for it (`Apply(plan, applyOptions, null, layoutOptions, readOptions, token)`) or names the trailing arguments. Call `.ThrowIfUnverified()` before `.ToDocument()` to refuse output whose removal could not be proven. `Apply(areas, options)` still returns a `PdfDocument`."
+    },
+    {
+      "id": "pdf-watermarks",
+      "title": "PDF watermarks",
+      "action": "change",
+      "old": [
+        "FirstPageImageWatermark",
+        "PdfCreateOptions.EvenPageImageWatermark",
+        "PdfPageBuilder.EvenPagesImageWatermark",
+        "PdfPageBuilder.SuppressFirstPageImageWatermark",
+        "PdfPageBuilder.SuppressEvenPagesImageWatermark",
+        "ImageWatermark",
+        "PdfCreateOptions.FirstPageTextWatermark",
+        "PdfCreateOptions.EvenPageTextWatermark",
+        "PdfTextWatermark.PdfTextWatermark",
+        "PdfImageWatermark.PdfImageWatermark",
+        "PdfPageBuilder.SuppressFirstPageTextWatermark",
+        "PdfPageBuilder.SuppressEvenPagesTextWatermark"
+      ],
+      "new": [
+        "FirstPageWatermark",
+        "EvenPageWatermark",
+        "PdfPageBuilder.EvenPagesWatermark",
+        "PdfPageBuilder.SuppressFirstPageWatermark",
+        "PdfPageBuilder.SuppressEvenPagesWatermark"
+      ],
+      "replacement": "`PdfWatermarkOptions` is the one watermark type, for text or image (`ImageBytes`), for new pages and for existing ones:\n\n- `new PdfCreateOptions { TextWatermark = new PdfTextWatermark(\"DRAFT\") { ... } }` → `new PdfCreateOptions { Watermark = new PdfWatermarkOptions { Text = \"DRAFT\", ... } }`. Use `Watermark = new PdfWatermarkOptions { ImageBytes = png, Width = ..., Height = ... }` in place of `ImageWatermark`. `FirstPageTextWatermark`/`FirstPageImageWatermark` → `FirstPageWatermark`, `EvenPageTextWatermark`/`EvenPageImageWatermark` → `EvenPageWatermark`. Each slot holds one watermark, text or image.\n- `PdfTextWatermark` and `PdfImageWatermark`, with their fluent extensions, are removed. `RotationAngle` (counterclockwise) → `RotationDegrees` (clockwise), so negate the value: `RotationAngle = -35` → `RotationDegrees = 35`. `Bold` and `Italic` → pick the styled `Font`, such as `PdfStandardFont.HelveticaBold`.\n- New-page watermarks use the `PdfWatermarkOptions` defaults: Helvetica Bold at 42 pt, 35% opacity, mid gray, rising at 35 degrees (`RotationDegrees = -35`). The old defaults were 54 pt, 12% opacity, slate gray and falling at 35 degrees; set `FontSize`, `Opacity`, `Color` and `RotationDegrees = 35` to keep that look. Image watermarks used 16% opacity and no rotation; set `Opacity = 0.16` and `RotationDegrees = 0` to keep them. `TargetPages`, `X` and `Y` apply only when stamping existing pages and are rejected at creation time.\n- Page builder: `page.Watermark(\"DRAFT\", fontSize: ..., ...)` and `page.ImageWatermark(bytes, width, height, ...)` → `page.Watermark(new PdfWatermarkOptions { ... })`. `FirstPageImageWatermark` → `FirstPageWatermark`, `EvenPagesImageWatermark` → `EvenPagesWatermark`, `SuppressFirstPageTextWatermark`/`SuppressFirstPageImageWatermark` → `SuppressFirstPageWatermark`, `SuppressEvenPagesTextWatermark`/`SuppressEvenPagesImageWatermark` → `SuppressEvenPagesWatermark`. Pass `null` to clear a slot.\n- Existing PDFs: `pdf.Stamp.TextWatermark(text, textOptions)` → `pdf.Stamp.Watermark(new PdfWatermarkOptions { Text = text, BehindContent = true, ... })`, and `pdf.Stamp.ImageWatermark(image, imageOptions)` → `pdf.Stamp.Watermark(new PdfWatermarkOptions { ImageBytes = image, BehindContent = true, ... })`. `Stamp.Watermark` centers on the page unless `X` and `Y` are set; size the text box with `Width` and `Height`. Its `X` and `Y` place the top-left corner of that box, not the text baseline the old methods used, so a positioned watermark should move to `pdf.Stamp.Text(...)` or `pdf.Stamp.Image(...)` with `BehindContent = true` and the same coordinates. `Stamp.Watermark` watermarks keep their `Id`, so `Stamp.ReadWatermarks()` can find and replace them later.",
+      "example": {
+        "language": "csharp",
+        "before": "var options = new PdfCreateOptions { TextWatermark = new PdfTextWatermark(\"DRAFT\") { RotationAngle = 35 } };",
+        "after": "var options = new PdfCreateOptions { Watermark = new PdfWatermarkOptions { Text = \"DRAFT\", RotationDegrees = -35 } };"
+      }
+    },
+    {
+      "id": "pdf-header-and-footer-page-numbers",
+      "title": "PDF header and footer page numbers",
+      "action": "change",
+      "replacement": "`header.PageNumberWithTotal()` → `header.PageNumber(includeTotal: true)`, and the same for footers."
+    },
+    {
+      "id": "pdf-canvas-check-boxes",
+      "title": "PDF canvas check boxes",
+      "action": "change",
+      "replacement": "`canvas.CheckBoxWithExportValue(name, isChecked, x, y, width, height, checkedValueName, exportValue, style)` → `canvas.CheckBox(name, isChecked, x, y, width, height, checkedValueName, style, exportValue: exportValue)`."
+    },
+    {
+      "id": "pdf-page-reordering",
+      "title": "PDF page reordering",
+      "action": "change",
+      "old": [
+        "PdfDocumentPages.ReorderWithMapping"
+      ],
+      "replacement": "`pdf.Pages.ReorderWithMapping(...)` is `pdf.Pages.Reorder(...)`, with the same arguments, except that the `PdfPageSelection` parameter is now named `selection`: `ReorderWithMapping(order: pages)` is `Reorder(selection: pages)`. Every `Reorder` overload now returns the `PdfPageRewriteResult` with `ObjectNumberMap`; call `.ToDocument()` when you only need the document, for example `pdf.Pages.Reorder(\"2,3,1\").ToDocument().Save(\"reordered.pdf\")`."
+    },
+    {
+      "id": "pdf-column-aware-text",
+      "title": "PDF column-aware text",
+      "action": "change",
+      "replacement": "`pdf.ExtractTextWithColumns(options)` is `pdf.ExtractText(options)`. Passing layout options selects column-aware reading order, and `null` selects content order, so a variable that may be null keeps the old behaviour as `pdf.ExtractText(options ?? new PdfTextLayoutOptions())`; `pdf.ExtractTextWithColumns()` with no options is `pdf.ExtractText(new PdfTextLayoutOptions())`. `pdf.ExtractText()` still returns text in page content order. A cancellation token now comes second: `pdf.ExtractText(token)` is `pdf.ExtractText(cancellationToken: token)`.",
+      "example": {
+        "language": "csharp",
+        "before": "string text = pdf.ExtractTextWithColumns();",
+        "after": "string text = pdf.ExtractText(new PdfTextLayoutOptions());"
+      }
+    },
+    {
+      "id": "pdf-fast-reads-of-tagged-files",
+      "title": "PDF `Fast` reads of tagged files",
+      "action": "behavior",
+      "old": [
+        "Fast"
+      ],
+      "replacement": "`PdfReadProfile.Fast` now takes a page's tables from the tagged structure of a tagged PDF instead of detecting them from page geometry, when every visible run on the page is tagged and the tagged tables read as data rather than page layout. Other pages still use geometry, where `Structured` may also add tagged tables, so the two profiles can still differ there. Tables from tagged pages can differ from what earlier versions returned. Untagged files read as before."
+    },
+    {
+      "id": "pdf-structured-reads-are-read-only",
+      "title": "PDF structured reads are read-only",
+      "action": "readonly",
+      "replacement": "`PdfStructuredPage`, `PdfStructuredTable`, `PdfStructuredParagraph`, `PdfStructuredBand` and the per-page table, paragraph, heading and list results return `IReadOnlyList<T>`. Copy with `.ToList()` where a mutable list is needed."
+    },
+    {
+      "id": "pdf-table-style-collections-are-read-only",
+      "title": "PDF table style collections are read-only",
+      "action": "readonly",
+      "new": [
+        "PdfTableStyle.SetCellFill",
+        "PdfTableStyle.SetCellBorder",
+        "PdfTableStyle.SetCellVerticalAlignment",
+        "PdfTableStyle.SetCellDataBar",
+        "PdfTableStyle.SetCellIcon",
+        "PdfTableStyle.SetCellHeaderScope",
+        "PdfTablePageSummary.Aggregates",
+        "PageFooterRows",
+        "ContinuationHeaderRows"
+      ],
+      "replacement": "On `PdfTableStyle`, `ColumnWidths`, `ColumnMinWidths`, `ColumnMaxWidths`, `ColumnWidthWeights`, `Alignments`, `VerticalAlignments`, `BodyColumnFills`, `RowMinHeights`, `FixedRowHeights` and `RowAllowBreakAcrossPages` are `IReadOnlyList<T>`, and `CellFills`, `CellDataBars`, `CellIcons`, `CellBorders`, `CellPaddings`, `CellAlignments`, `CellVerticalAlignments` and `CellHeaderScopes` are `IReadOnlyDictionary<(int Row, int Column), T>`. The setters validate and copy what you assign, so adding to the returned collection used to skip that check. Build the list or dictionary first and assign it: `style.CellFills = new Dictionary<(int Row, int Column), OfficeColor> { [(1, 2)] = color };`. To change one cell, call `SetCellFill(row, column, color)`, `SetCellBorder`, `SetCellPadding`, `SetCellAlignment`, `SetCellVerticalAlignment`, `SetCellDataBar`, `SetCellIcon` or `SetCellHeaderScope`; pass `null` to clear the cell. The fluent `ColumnWidth(...)`, `Alignment(...)` and similar single-item methods are gone; call `ColumnWidths(...)`, `Alignments(...)` and so on with the whole list. These take `IReadOnlyList<T>` instead of `IEnumerable<T>`, so materialize a query first: `style.ColumnWidths(widths.ToList())`. `PdfCellBorder.HiddenLeftRowSegments`, `HiddenRightRowSegments`, `HiddenTopColumnSegments` and `HiddenBottomColumnSegments` are `ISet<int>`, and `PdfTablePageSummary.Aggregates`, `PageFooterRows` and `ContinuationHeaderRows` are `IList<T>`."
+    },
+    {
+      "id": "pdf-page-images-at-a-target-dpi",
+      "title": "PDF page images at a target DPI",
+      "action": "change",
+      "replacement": "`PdfPageRenderOptions.TargetDpi` now counts PDF points (72 per inch), like `Dpi`, so `TargetDpi = 144` renders at 144 DPI instead of 108. Drop any scaling added to compensate."
+    },
+    {
+      "id": "nested-pdf-page-setup",
+      "title": "Nested PDF page setup",
+      "action": "remove",
+      "replacement": "A page size or margins set on the nested `PdfOptions` property (a `PdfCreateOptions`) of the Word, PowerPoint and HTML PDF options are no longer ignored:\n\n- Word to PDF uses them when `WordPdfExportOptions.PageSize` and `Margins` are unset, so pages that took the section size now take the `PdfOptions` size. To keep the section size, don't set a page size on `PdfOptions`: once set, it counts as explicit, even when set back to Letter.\n- PowerPoint notes and handout pages use the `PdfOptions` page size. Slide pages throw `ArgumentException` when `PdfOptions` sets a page size, and every layout throws when it sets margins; remove those settings.\n- HTML to PDF throws `ArgumentException` when `PdfOptions` sets a page size or margins. Set `PageSize` and `Margins` on `HtmlPdfExportOptions` instead."
+    },
+    {
+      "id": "pdf-arrays-and-memory-slices-are-read-in-place",
+      "title": "PDF arrays and memory slices are read in place",
+      "action": "behavior",
+      "new": [
+        "PdfLoadOptions.InputLength"
+      ],
+      "replacement": "`PdfDocument.Load(byte[], PdfLoadOptions?)` and `PdfDocument.Load(ReadOnlyMemory<byte>, PdfLoadOptions?)`\nread the supplied bytes without copying the input. Pass the exact slice for a larger buffer rented\nfrom `ArrayPool<byte>` or a memory-mapped view. Keep that memory available and unchanged until the\ndocument is disposed. Page views, enumerators, and saves can access it later. Load from a stream\nwhen you need a separate snapshot to reuse or release the source sooner.\n\n`PdfDocument.Load(Stream)`, `Load(string)` and `LoadAsync` still read the input once into a buffer\nthe document owns, so the stream or file can be closed, disposed or changed after loading.\n\nTo read selected pages of a large, stable PDF without taking an encoded snapshot up front, load\nwith `new PdfLoadOptions { InputMode = PdfInputMode.Seekable }`. A stream load starts at the current position, and\n`PdfLoadOptions.InputLength` limits reads to one PDF in a larger stream. Keep that stream available and\nunchanged until the document is disposed. Initial admission scans the complete window without\nkeeping a full managed copy. Reading pipeline fingerprints uses the complete PDF when requested.\nSaving writes the exact PDF window. The path overload holds the file open when the operating\nsystem can exclude writes and otherwise uses a bounded snapshot."
+    },
+    {
+      "id": "pdf-text-extraction-keeps-the-readable-part-of-damaged-documents",
+      "title": "PDF text extraction keeps the readable part of damaged documents",
+      "action": "behavior",
+      "replacement": "`PdfDocument.ExtractText()` no longer throws when part of a document cannot be read. With the\ndefault lenient `PdfLoadOptions.ParsingMode`, a text run whose font codes have no Unicode mapping is\nleft out instead of throwing `PdfUnsupportedTextMappingException`, and a page content stream that\ncannot be decoded is left out instead of throwing `InvalidDataException`; the rest of the document is\nreturned. An `Identity-H` or `Identity-V` code that no source maps is also left out instead of being\nreturned as one character holding its code value. Content streams behind CCITTFax or JBIG2, read limits, passwords and permission\nrestrictions still throw. Set `ParsingMode = PdfParsingMode.Strict` to make these text cases fail\nas before, and use `ReadForInspection` with `RecoverDecodableTextForInspection` to learn what was left out.\n\nAn encryption dictionary written directly in the trailer is now recognised: such a file decrypts,\nor throws `PdfPasswordRequiredException` when it needs a password and none was supplied, instead of\nfailing on encrypted content streams. This applies in both parsing modes, and the document's security\ninformation reports the dictionary's encryption and permissions."
+    },
+    {
+      "id": "pdf-one-image-options-type",
+      "title": "One PDF image options type",
+      "action": "merge",
+      "old": [
+        "PdfPageRenderOptions",
+        "PdfPageDisplayOptions",
+        "PdfPagePrintOptions",
+        "PdfDocumentRender.DisplayPage",
+        "PdfDocumentRender.PrintPage",
+        "PdfReader.RenderPages"
+      ],
+      "new": [
+        "PdfImageExportOptions",
+        "PdfImageExportOptions.ForDisplay",
+        "PdfImageExportOptions.ForPrint",
+        "PdfImageTarget"
+      ],
+      "replacement": "`PdfPageRenderOptions`, `PdfPageDisplayOptions` and `PdfPagePrintOptions` are replaced by `PdfImageExportOptions`, with the `PdfImageExportOptions.ForDisplay()` and `ForPrint()` presets (`Target = PdfImageTarget.Print`).\n\n- `Render.DisplayPage(n, options)` → `Render.Pages(PdfImageExportOptions.ForDisplay())` with `PageSelector`; `Render.PrintPage` → `Render.Pages(PdfImageExportOptions.ForPrint())`; `Render.Pages(selection, options)` → `Render.Pages(options)`.\n- `Reader.RenderPages` and `Reader.ToImages(format, ...)` are removed; use `Render.Pages` or `ToImages(options)`.\n- `Background` → `BackgroundColor`; `MaxPages` → `MaxOutputs` (default 10,000, was 100); `MaxPixelsPerPage` → `MaxRasterPixels`; `ThumbnailMaxDimension` → `MaxOutputWidth` and `MaxOutputHeight`; `Timeout` → `RenderTimeout`; `PageScale` → `Scale`.\n- `ContinueOnError` defaults to false. Limit errors are `OfficeImageExportLimitException` and `OfficeImageExportBatchLimitException` instead of `PdfReadLimitException`.\n- Low-quality print permission above 150 DPI is refused instead of clamped.\n- `ToImages` and `SaveAsImages` need the content-extraction permission; viewing through `Render` needs only the printing permission.\n- `Render.Pages` reports an embedded image it cannot decode as a diagnostic on a successful page; set `LossPolicy = Fail` to reject the page.",
+      "example": {
+        "language": "csharp",
+        "before": "var page = pdf.Render.DisplayPage(2, new PdfPageDisplayOptions { PageScale = 2 });",
+        "after": "PdfImageExportOptions options = PdfImageExportOptions.ForDisplay();\noptions.PageSelector = OfficePageSelector.Parse(\"2\");\noptions.Scale = 2;\nPdfPageRenderResult page = pdf.Render.Pages(options)[0];"
+      }
+    }
+  ]
+}

@@ -1,0 +1,87 @@
+{
+  "$schema": "../upgrade.schema.json",
+  "version": "4.0",
+  "id": "yaml-toml",
+  "title": "YAML and TOML",
+  "packages": [
+    "OfficeIMO.Yaml",
+    "OfficeIMO.Toml"
+  ],
+  "entries": [
+    {
+      "id": "yaml-and-toml-positions-reports-and-patch-errors",
+      "title": "YAML and TOML positions, reports and patch errors",
+      "action": "change",
+      "new": [
+        "OfficeTextPosition.OfficeTextPosition",
+        "OfficePatchException",
+        "OfficeEditReport"
+      ],
+      "replacement": "`YamlPosition` and `TomlPosition` are `OfficeTextPosition`, `YamlPatchException` and `TomlPatchException` are `OfficePatchException`, and merges and patches return `OfficeEditReport` (`Added`, `Replaced`, `Removed`, `Diagnostics`) in place of `YamlMergeReport`, `YamlPatchReport`, `TomlMergeReport` and `TomlPatchReport`. The new types are in the `OfficeIMO` namespace."
+    },
+    {
+      "id": "yaml-and-toml-list-merging",
+      "title": "YAML and TOML list merging",
+      "action": "change",
+      "new": [
+        "OfficeListMerge",
+        "OfficeListMerge.Replace",
+        "OfficeListMerge.MergeByKey"
+      ],
+      "replacement": "`YamlMergeOptions.Sequences` and `TomlMergeOptions.Arrays` are `Lists`, an `OfficeListMerge`: `OfficeListMerge.Replace`, `Append` or `MergeByKey(\"name\")` replace `YamlSequenceMerge` and `TomlArrayMerge`. In PowerShell, write `-Options @{ Lists = 'Append' }`."
+    },
+    {
+      "id": "yaml-comments-and-node-verbs",
+      "title": "YAML comments and node verbs",
+      "action": "change",
+      "old": [
+        "PowerPointParagraph.SetSpaceBefore"
+      ],
+      "new": [
+        "YamlNode",
+        "TrailingComment",
+        "LeadingComment",
+        "YamlDocumentPart",
+        "MarkerComment",
+        "YamlMapping.Set"
+      ],
+      "replacement": "On `YamlNode`, `Comment` is `TrailingComment` and `CommentBefore` is `LeadingComment`; on `YamlDocumentPart`, `Comment` is `MarkerComment` and `CommentAfter` is `TrailingComment`. The setters drop their prefix: `node.TrailingComment(\"pinned\")`, `.LeadingComment(...)`, `.SpaceBefore(...)`, `.Anchor(...)` and `.Tag(...)` replace `SetComment`, `SetCommentBefore`, `SetSpaceBefore`, `SetAnchor` and `SetTag`. `YamlMapping.Set` keeps its name. In PowerShell, call the generated class: `[OfficeIMO.Yaml.YamlScalarFluent]::TrailingComment($scalar, 'pinned')`.",
+      "example": {
+        "language": "csharp",
+        "before": "scalar.SetComment(\"pinned\");",
+        "after": "scalar.TrailingComment(\"pinned\");"
+      }
+    },
+    {
+      "id": "toml-comments-limits-and-serializer-options",
+      "title": "TOML comments, limits and serializer options",
+      "action": "change",
+      "new": [
+        "LeadingComment",
+        "TomlReaderOptions.TomlReaderOptions",
+        "TomlLoadOptions.TomlLoadOptions",
+        "TomlReaderOptions.UntrustedDefaults"
+      ],
+      "replacement": "`node.SetComment(text)` is `node.TrailingComment(text)`, and `LeadingComments` is `LeadingComment`, one string with a line per comment line. `MaxStringLength` is `MaxScalarLength` on `TomlReaderOptions` and `TomlLoadOptions`, as in YAML. `TomlSerializerOptions.LoadOptions` is `ReaderOptions`, a `TomlReaderOptions` that now also carries `MaxNodes`; use `TomlReaderOptions.UntrustedDefaults` for input from outside."
+    },
+    {
+      "id": "yaml-and-toml-configuration",
+      "title": "YAML and TOML configuration",
+      "action": "change",
+      "replacement": "The `Microsoft.Extensions.Configuration` sources and providers in `OfficeIMO.Yaml.Configuration` and `OfficeIMO.Toml.Configuration` are sealed. Wrap a provider instead of deriving from it."
+    },
+    {
+      "id": "yaml-and-toml-scalar-values",
+      "title": "YAML and TOML scalar values",
+      "action": "change",
+      "new": [
+        "YamlMapping.Set",
+        "YamlDocument.Set",
+        "TomlTable.Set",
+        "TomlArray.Set",
+        "TomlDocument.Set"
+      ],
+      "replacement": "`YamlScalar.SetValue(...)` and `TomlValue.SetValue(value)` are `scalar.Value(...)` and `value.Value(value)`, with the same overloads and the same spelling-preserving write. `YamlMapping.Set`, `YamlDocument.Set`, `TomlTable.Set`, `TomlArray.Set` and `TomlDocument.Set` keep their names. In PowerShell, call `[OfficeIMO.Yaml.YamlScalarFluent]::Value($scalar, 'text')`."
+    }
+  ]
+}

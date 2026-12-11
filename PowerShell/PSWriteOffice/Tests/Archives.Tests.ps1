@@ -156,6 +156,26 @@ Describe 'Archive authoring and editing' {
     }
 }
 
+Describe 'Archive recovery' {
+    It 'rebuilds a ZIP whose central directory is gone and refuses to replace a file' {
+        $file = Join-Path $TestDrive 'kept.txt'
+        Set-Content -LiteralPath $file -Value 'kept member' -NoNewline
+        $archive = Join-Path $TestDrive 'whole.zip'
+        Compress-OfficeArchive -Path $file -DestinationPath $archive -ErrorAction Stop | Out-Null
+        $bytes = [IO.File]::ReadAllBytes($archive)
+        $directory = [BitConverter]::ToInt32($bytes, $bytes.Length - 22 + 16)
+        $damaged = Join-Path $TestDrive 'damaged.zip'
+        [IO.File]::WriteAllBytes($damaged, $bytes[0..($directory - 1)])
+
+        $recovered = Join-Path $TestDrive 'recovered.zip'
+        $report = Repair-OfficeArchive -LiteralPath $damaged -DestinationPath $recovered -ErrorAction Stop
+        $report.Members.Path | Should -Be 'kept.txt'
+        $report.OutputFormat.ToString() | Should -Be 'Zip'
+        Get-OfficeArchiveEntryContent -LiteralPath $recovered -Entry 'kept.txt' | Should -Be 'kept member'
+        { Repair-OfficeArchive -LiteralPath $damaged -DestinationPath $recovered -ErrorAction Stop } | Should -Throw
+    }
+}
+
 Describe 'Compressed data' {
     It 'round-trips text through <Method>' -ForEach @(
         @{ Method = 'GZip' }, @{ Method = 'Zstandard' }, @{ Method = 'Xz' }, @{ Method = 'Brotli' }

@@ -1,0 +1,109 @@
+{
+  "$schema": "../upgrade.schema.json",
+  "version": "4.0",
+  "id": "core",
+  "title": "OfficeIMO.Core and drawing",
+  "packages": [
+    "OfficeIMO.Core",
+    "OfficeIMO.Drawing"
+  ],
+  "entries": [
+    {
+      "id": "officecolor-parsing",
+      "title": "`OfficeColor` parsing",
+      "action": "change",
+      "old": [
+        "OfficeColor.ParseHex",
+        "OfficeColor.TryParseHex",
+        "OfficeColor.ParseCss",
+        "OfficeColor"
+      ],
+      "new": [
+        "Parse",
+        "TryParse",
+        "OfficeColorSyntax"
+      ],
+      "replacement": "`OfficeColor.Parse` and `TryParse` are the one parser, with an `OfficeColorSyntax` argument that picks the notation. Without it they accept theme roles, color names, hex values with or without `#`, and CSS color functions such as `rgb(...)`.\n\n- `ParseHex(value)` → `Parse(value, OfficeColorSyntax.Hex)`, and `TryParseHex(value, out color)` → `TryParse(value, OfficeColorSyntax.Hex, out color)`.\n- `ParseCss(value)` → `Parse(value, OfficeColorSyntax.Css)`, and `TryParseCss(value, out color)` → `TryParse(value, OfficeColorSyntax.Css, out color)`. CSS parsing keeps the CSS Color Level 4 rules.",
+      "example": {
+        "language": "csharp",
+        "before": "OfficeColor color = OfficeColor.ParseHex(\"#336699\");",
+        "after": "OfficeColor color = OfficeColor.Parse(\"#336699\", OfficeColorSyntax.Hex);"
+      }
+    },
+    {
+      "id": "image-codecs-and-format-helpers-are-internal",
+      "title": "Image codecs and format helpers are internal",
+      "action": "internalize",
+      "old": [
+        "OfficePngReader",
+        "OfficeJpegCodec",
+        "OfficeWebpCodec",
+        "OfficeTiffCodec",
+        "OfficeJpegDecodeOptions.OfficeJpegDecodeOptions",
+        "OfficeJpegDecodeOptions.HighQualityChroma",
+        "OfficeJpegDecodeOptions.AllowTruncated",
+        "OfficeJpegDecodeOptions.IgnoreExifOrientation",
+        "OfficeTiffCodec.EncodePages",
+        "OfficeIconEncoder.Encode",
+        "OfficeDrawingRasterRenderer.Render",
+        "OfficeRasterCanvas.OfficeRasterCanvas",
+        "OfficeRasterRenderTarget.OfficeRasterRenderTarget",
+        "OfficeTextBlockRenderer",
+        "OfficeBorderBoxRenderer",
+        "OfficeTextLayoutEngine",
+        "OfficeTextBlockRenderPlan",
+        "OfficeTextBlockBackgroundBounds.OfficeTextBlockBackgroundBounds",
+        "OfficeBidiTextResolver",
+        "OfficeBidiTextRun",
+        "OfficeXmpInspector.Inspect",
+        "OfficeIccProfileInspector.Inspect",
+        "OfficeRasterExportPlanner",
+        "OfficeRasterExportPlan",
+        "OfficeRasterImageFallbackCodec.OfficeRasterImageFallbackCodec",
+        "OfficeTextCaseTransformer",
+        "OfficeTextIntegrityInspector.Inspect",
+        "HtmlCssTokenizer.Tokenize",
+        "LatexTokenizer.Tokenize",
+        "MarkdownTranscriptPreparation",
+        "OneNotePageTraversal.Flatten"
+      ],
+      "new": [
+        "OfficeRasterDecodeOptions.JpegAllowTruncatedData",
+        "OfficeRasterImageEncoder.EncodeFrames",
+        "OfficeImageMetadata.InspectXmpProfile",
+        "OfficeImageMetadata.InspectIccProfile"
+      ],
+      "replacement": "Use the format entry point instead:\n\n- `OfficePngReader`, `OfficeJpegCodec`, `OfficeWebpCodec` and `OfficeTiffCodec`: `OfficeRasterImageDecoder.Decode(...)` or `DecodeFrames(...)` to read, and `OfficeRasterImageEncoder.Encode(...)` or `EncodeTo(...)` to write. Format settings go in `OfficeRasterEncodingOptions.Png`, `Jpeg`, `Tiff` and `Webp`; a TIFF page is `OfficeRasterDecodeOptions.FrameIndex`.\n- `OfficeJpegDecodeOptions`: set `OfficeRasterDecodeOptions.JpegHighQualityChroma`, `JpegAllowTruncatedData` and `ApplyExifOrientation` instead of `HighQualityChroma`, `AllowTruncated` and `IgnoreExifOrientation`.\n- `OfficeTiffCodec.EncodePages(...)` and `OfficeIconEncoder.Encode(...)`: `OfficeRasterImageEncoder.EncodeFrames(images, OfficeImageExportFormat.Tiff or Icon, options)`.\n- `OfficeDrawingRasterRenderer.Render(drawing, ...)`: `drawing.ToRasterImage(options)`. `ToPng(...)`: `drawing.ToImage(OfficeImageExportFormat.Png).Bytes`.\n- `OfficeRasterCanvas`, `OfficeRasterRenderTarget`, `OfficeTextBlockRenderer`, `OfficeBorderBoxRenderer`, `OfficeCalloutRenderer`, `OfficeConditionalIconRenderer` and `OfficeTextLayoutEngine`: build an `OfficeDrawing` with `AddText`, `AddRichText` or `AddBorderBox` and export it. `OfficeTextBlockRenderPlan` and `OfficeTextBlockBackgroundBounds` go with them. `OfficeBidiTextResolver` and `OfficeBidiTextRun` run automatically during layout.\n- `OfficeXmpInspector.Inspect(...)` and `OfficeIccProfileInspector.Inspect(...)`: `OfficeImageMetadata.InspectXmpProfile(...)` and `OfficeImageMetadata.InspectIccProfile(...)`.\n- `OfficeRasterExportPlanner` and `OfficeRasterExportPlan`: set `OfficeImageExportOptions.MaximumRasterPixels` and `RasterOverflowBehavior`. `OfficeRasterImageFallbackCodec`: implement `IOfficeRasterImageCodec` and set `OfficeImageExportOptions.ImageCodec`.\n- `OfficeTextCaseTransformer`: the format's own text-case method, such as `ExcelRange.TransformTextCase(...)` or `OfficeRichTextRun.WithTextCase(...)`.\n- `OfficeTextIntegrityInspector.Inspect(...)`: `OfficeTextIntegrityReview.Inspect(...).Report`.\n- `HtmlCssTokenizer.Tokenize(...)`: `HtmlCssSyntaxParser.ParseStyleSheet(...).Tokens`. `LatexTokenizer.Tokenize(...)`: `LatexDocument.Parse(...).Tokens`.\n- `MarkdownTranscriptPreparation`: `MarkdownRendererPresets.CreateIntelligenceXTranscript(...)` or `MarkdownWordExportOptions.CreateIntelligenceXTranscript(...)`.\n- `OneNotePageTraversal.Flatten(...)`: `notebook.GetPageReferences()` or `section.GetPageReferences()`."
+    },
+    {
+      "id": "drawing-shapes",
+      "title": "Drawing shapes",
+      "action": "change",
+      "old": [
+        "OfficeShape.SetStrokeDashArray"
+      ],
+      "replacement": "`OfficeShape.SetStrokeDashArray(pattern, offset)` is `shape.StrokeDashArray(pattern, offset)`, and each settable shape property has a method: `OfficeShape.Rectangle(40, 20).StrokeColor(color).StrokeDashArray(new[] { 3D, 2D })`. `SetPixel`, `SetExifValue` and `SetModuleSource` keep their names."
+    },
+    {
+      "id": "core-image-option-renames",
+      "title": "Core image, chart, math, ink and ICC options",
+      "action": "rename",
+      "old": [
+        "OfficeImageExportOptions.ValidateImageExportOptions",
+        "OfficeImageExportOptions.EnsureAccepted",
+        "OfficeMathRenderOptions.Dpi",
+        "OfficeMathRenderOptions.UseFontMathMetrics",
+        "OfficeInkRenderOptions.UsePressure",
+        "OfficeInkRenderOptions.MinimumPressureFactor"
+      ],
+      "new": [
+        "OfficeOutputOptions.Validate",
+        "OfficeMathRenderOptions.Scale",
+        "OfficeMathRenderOptions.PreferFontMathMetrics",
+        "OfficeInkRenderOptions.PressureSensitive",
+        "OfficeInkRenderOptions.MinPressureFactor"
+      ],
+      "replacement": "- `ValidateImageExportOptions()` → `Validate()`; `EnsureAccepted` is internal, and the export applies it.\n- `OfficeChartImageExportOptions.Width` and `Height` are output pixels, not inches.\n- `OfficeMathRenderOptions.Dpi` → `Scale`; `UseFontMathMetrics` → `PreferFontMathMetrics`.\n- `OfficeInkRenderOptions.UsePressure` → `PressureSensitive`; `MinimumPressureFactor` → `MinPressureFactor`.\n- `OfficeIccRasterConversionOptions.Maximum...` → `Max...`; its `CancellationToken` property is now a `TryConvertToSrgb` argument.\n- `OfficeDrawing.ToRasterImage(options)` applies the raster overflow behaviour, render timeout and loss policy like `ToImage`."
+    }
+  ]
+}

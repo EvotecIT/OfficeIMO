@@ -50,6 +50,13 @@ internal sealed partial class ArchiveLimits {
             Links = extraction.Links;
         }
         Progress = options.Progress;
+        ArgumentOutOfRangeException.ThrowIfNegative(options.MaxTemporaryBytes, nameof(options.MaxTemporaryBytes));
+        TemporaryBytes = options.MaxTemporaryBytes;
+        DeferZipExpansionLimitsUntilRead = options.DeferZipExpansionLimitsUntilRead;
+        DeferSevenZipEntrySizeLimitUntilRead = options.DeferSevenZipEntrySizeLimitUntilRead;
+        DeferTarEntrySizeLimitUntilRead = options.DeferTarEntrySizeLimitUntilRead;
+        DeferRar5EntrySizeLimitUntilRead = options.DeferRar5EntrySizeLimitUntilRead;
+        DeferRarLegacyEntrySizeLimitUntilRead = options.DeferRarLegacyEntrySizeLimitUntilRead;
     }
     internal ArchiveOperationBudget Operation { get; }
     internal int? ZipLegacyCodePage { get; }
@@ -57,11 +64,11 @@ internal sealed partial class ArchiveLimits {
     internal string? ZipPassword { get; }
     internal string? SevenZipPassword { get; private set; }
     internal string? Rar5Password { get; private set; }
-    internal bool DeferZipExpansionLimitsUntilRead { get; set; }
-    internal bool DeferSevenZipEntrySizeLimitUntilRead { get; set; }
-    internal bool DeferTarEntrySizeLimitUntilRead { get; set; }
-    internal bool DeferRar5EntrySizeLimitUntilRead { get; set; }
-    internal bool DeferRarLegacyEntrySizeLimitUntilRead { get; set; }
+    internal bool DeferZipExpansionLimitsUntilRead { get; }
+    internal bool DeferSevenZipEntrySizeLimitUntilRead { get; }
+    internal bool DeferTarEntrySizeLimitUntilRead { get; }
+    internal bool DeferRar5EntrySizeLimitUntilRead { get; }
+    internal bool DeferRarLegacyEntrySizeLimitUntilRead { get; }
     internal int SevenZipPrefix { get; }
     internal int ZipPrefix { get; }
     internal long Input { get; }
@@ -69,7 +76,7 @@ internal sealed partial class ArchiveLimits {
     internal int Entries { get; }
     internal int Cabinets { get; }
     internal long Entry { get; }
-    internal long TemporaryBytes { get; set; } = ArchiveReaderOptions.DefaultMaxTemporaryBytes;
+    internal long TemporaryBytes { get; }
     internal long Expanded { get; }
     internal OfficeCabinetWorkBudget DecompressionWork { get; }
     internal long Metadata { get; }

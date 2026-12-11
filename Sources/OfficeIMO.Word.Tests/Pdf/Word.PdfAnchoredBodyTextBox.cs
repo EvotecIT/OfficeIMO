@@ -38,7 +38,9 @@ public partial class Word {
             picture.VerticalPositionOffset = OfficeLength.Points(500D);
         }
         document.AddParagraph("AFTER");
-        if (scenario == "wrappingPeer") document.AddParagraph("PEER").AddText(string.Empty).AddTextBox("PEERBOX", WordImageTextWrapping.Square);
+        // A fixed-size peer that wraps text; one that grows with its text keeps the bounded flow.
+        if (scenario == "wrappingPeer")
+            document.AddParagraph("PEER").AddText(string.Empty).AddTextBox("PEERBOX", WordImageTextWrapping.Square).AutoFit = WordTextBoxAutoFitType.NoAutoFit;
         if (scenario == "disallowedOverlapPeer") {
             document.AddParagraph("PEER").AddText(string.Empty).AddTextBox("PEERBOX", WordImageTextWrapping.InFrontOfText);
             box.AnchorNode().SetAttribute("allowOverlap", "0");
@@ -57,7 +59,8 @@ public partial class Word {
         var boxText = Assert.Single(words, word => word.Text == "BOXTEXT").BoundingBox;
         var body = Assert.Single(words, word => word.Text == "BODYTEXT").BoundingBox;
         var after = Assert.Single(words, word => word.Text == "AFTER").BoundingBox;
-        if (scenario is not ("alone" or "pictureBeside")) {
+        // A peer box that wraps text floats as well, so only the remaining scenarios keep the box in the flow.
+        if (scenario is not ("alone" or "pictureBeside" or "wrappingPeer")) {
             Assert.True(pageHeight - boxText.Top < 400D, "The box stays in the flow with its paragraph.");
             return;
         }

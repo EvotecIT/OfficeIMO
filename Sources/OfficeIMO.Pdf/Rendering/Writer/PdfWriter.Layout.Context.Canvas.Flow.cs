@@ -65,7 +65,11 @@ internal static partial class PdfWriter {
             usedItalic |= story.usedItalic;
             usedBoldItalic |= story.usedBoldItalic;
             double clipBottom = pageHeight - item.ClipY - clipHeight;
-            double shift = pageHeight - item.Y - virtualHeight;
+            // A frame that does not grow aligns its measured content within the content rectangle.
+            double alignedY = item.Y;
+            if (item.ContentAlignment > 0D && item.GrowingBackground == null && contentHeight is { } aligned)
+                alignedY += (item.Height - aligned) * item.ContentAlignment;
+            double shift = pageHeight - alignedY - virtualHeight;
             // Interactive regions and destinations were placed on the virtual page; move them into the frame.
             // Enclosing canvas effects transform rectangles afterwards, but destinations only when created.
             OfficeTransform toFrame = OfficeTransform.Translate(0D, shift);

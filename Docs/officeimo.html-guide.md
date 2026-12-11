@@ -242,7 +242,7 @@ properties in `HtmlCssPropertyCatalog`. Inline syntax parsing uses the conversio
 CSS byte, token, syntax-node, declaration, nesting, and resolved-selector expansion limits; the explicitly unbounded document overload does
 not introduce the standalone CSS parser's default input ceiling.
 
-See [the migration guide](../MIGRATION.md#owned-html-documents-and-callbacks) for the
+See [the migration guide](Migration/3.5-and-earlier.md#owned-html-documents-and-callbacks) for the
 replaced public DOM signatures.
 
 ## Shared Office HTML document shell

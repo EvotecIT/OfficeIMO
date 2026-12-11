@@ -8,7 +8,7 @@ Deliberately bounded compatibility contracts are not backlog by themselves. A pr
 
 ## Unified public API
 
-The [API design](officeimo.api-design.md) defines the shared lengths, colors, themes, reports, lifecycle and conversion grammar. [MIGRATION.md](../MIGRATION.md) is generated from the [C# and PowerShell maps](../Build/ApiMap) and lists the upgrade actions.
+The [API design](officeimo.api-design.md) defines the shared lengths, colors, themes, reports, lifecycle and conversion grammar. The [upgrade guide](../MIGRATION.md) lists the upgrade actions for each version; the 3.6 and 4.0 pages are generated from the [API map](../Build/ApiMap).
 
 - [ ] M4 Google Workspace desktop OAuth: qualify an optional authentication provider and secure credential storage before adding interactive desktop sessions. Service-account sessions use the existing native credential source.
 - [ ] M6 Visual quality: built-in themes, PowerPoint layouts with automatic selection and overflow handling, `Export-OfficePowerPoint` from data, Markdown outlines to decks, Word, Excel and PDF defaults, chart styling and visual acceptance.
@@ -1185,4 +1185,4 @@ Use the [native codec structure and qualification record](../Build/Publisher/Wri
 
 ## Completion rule
 
-Remove an item when its public API, compatibility boundary, tests, generated evidence, and user documentation agree. GitHub Releases records delivered history, while `MIGRATION.md` retains only upgrade actions; this file does not retain completed milestones.
+Remove an item when its public API, compatibility boundary, tests, generated evidence, and user documentation agree. GitHub Releases records delivered history, while the upgrade guide (`MIGRATION.md` and `Docs/Migration`) retains only upgrade actions; this file does not retain completed milestones.

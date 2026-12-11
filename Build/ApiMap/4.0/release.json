@@ -1,0 +1,30 @@
+{
+  "$schema": "../upgrade.schema.json",
+  "version": "4.0",
+  "baseline": "3.6.2",
+  "title": "OfficeIMO 4.0",
+  "intro": "OfficeIMO 4.0 and PSWriteOffice 4.0 are one breaking release. The Word, Excel and PowerPoint engines no longer use the Open XML SDK, and the public API is cleaned up in the same step: methods that did the same job are merged, classes are sealed, collections are read-only or interfaces, cheap `Get...()` reads are properties, and fluent setters drop their `Set` prefix. There are no compatibility wrappers.\n\nUpdate every OfficeIMO package reference to 4.0 together, rebuild, and work through the compiler errors with the sections below: first the changes that apply to every package, then each package in turn. Behaviour changes that still compile are listed with the package they affect.",
+  "files": [
+    "packages",
+    "general",
+    "core",
+    "conversion",
+    "word",
+    "signing",
+    "excel",
+    "powerpoint",
+    "visio",
+    "pdf",
+    "html",
+    "markdown",
+    "rtf-asciidoc-latex",
+    "archives",
+    "reader",
+    "csv",
+    "yaml-toml",
+    "email",
+    "other-formats",
+    "chartforgex",
+    "pswriteoffice"
+  ]
+}

@@ -1,0 +1,298 @@
+{
+  "$schema": "../upgrade.schema.json",
+  "version": "4.0",
+  "id": "excel",
+  "title": "OfficeIMO.Excel",
+  "packages": [
+    "OfficeIMO.Excel"
+  ],
+  "entries": [
+    {
+      "id": "excel-set-methods",
+      "title": "Excel `Set...` methods",
+      "action": "rename",
+      "old": [
+        "SetBold",
+        "SetFillColor",
+        "SetNumberFormat",
+        "SetTitle",
+        "ExcelDocument.SetActiveWorksheet",
+        "ExcelSheet.SetTabColor",
+        "SetHidden",
+        "ExcelSheet.SetVeryHidden",
+        "SetColumnWidths",
+        "ExcelSheet.SetDefaultColumnWidth",
+        "ExcelSheet.SetDefaultRowHeight",
+        "ExcelSheet.SetOutlineSummary"
+      ],
+      "replacement": "Drop the `Set` prefix on cells, ranges, charts, images, tables and the other Excel models: `cell.Value(\"Total\").Bold().FillColor(color)`, `range.NumberFormat(\"0.00\")`, `chart.Title(\"Sales\").ValueAxisTitle(\"EUR\")`, `image.Size(width, height)`, `document.ActiveWorksheet(\"Summary\")` replace `SetValue(...)`, `SetBold()`, `SetFillColor(...)`, `SetNumberFormat(...)`, `SetTitle(...)`, `SetSize(...)` and `SetActiveWorksheet(...)`, with the same arguments and return value. This covers `ExcelCell`, `ExcelRange`, `ExcelChart`, `ExcelModernChart`, `ExcelImage`, `ExcelTable`, `ExcelColumnStyleByHeaderBuilder`, `ExcelDocument`, `ExcelHeaderFooterSection`, `ExcelSheetPageSetup`, `ExcelTabularRowWriter` and the sheet-level settings `ExcelSheet.SetTabColor`, `SetHidden`, `SetVeryHidden`, `SetColumnWidths`, `SetDefaultColumnWidth`, `SetDefaultRowHeight` and `SetOutlineSummary`. Sheet methods that write to an address keep their name: `SetComment`, `SetCommentRichText`, `SetHyperlink`, `SetArrayFormula`, `SetDynamicArrayFormula`, `SetDataValidationMessages`, `SetTableTotals` and `SetValues`. The new methods are extension methods in the `OfficeIMO.Excel` namespace, so add `using OfficeIMO.Excel;` where a file only used fully qualified names.",
+      "example": {
+        "language": "csharp",
+        "before": "sheet.Cell(1, 1).SetValue(\"Total\").SetBold();\nsheet.SetColumnWidth(1, ExcelColumnWidth.Characters(24));",
+        "after": "sheet.Cell(1, 1).Value(\"Total\").Bold();\nsheet.ColumnWidth(1, ExcelColumnWidth.Characters(24));"
+      }
+    },
+    {
+      "id": "excel-row-and-column-settings",
+      "title": "Excel row and column settings",
+      "action": "rename",
+      "old": [
+        "SetColumnWidth",
+        "SetRowHeight",
+        "ExcelSheet.SetColumnHidden",
+        "ExcelSheet.SetRowHidden",
+        "ExcelSheet.SetColumnOutline",
+        "ExcelSheet.SetRowOutline",
+        "ExcelSheet.SetRowLayout",
+        "ExcelSheet.SetRowsLayout",
+        "ExcelSheet.SetTableStyle"
+      ],
+      "new": [
+        "ColumnHidden",
+        "RowHidden",
+        "ColumnOutline",
+        "RowOutline",
+        "RowLayout",
+        "RowsLayout"
+      ],
+      "replacement": "`sheet.ColumnWidth(1, width)`, `RowHeight(1, height)`, `ColumnHidden(1, true)`, `RowHidden(1, true)`, `ColumnOutline(...)`, `RowOutline(...)`, `RowLayout(row, options)`, `RowsLayout(rows, options)` and `TableStyle(...)` replace `SetColumnWidth`, `SetRowHeight`, `SetColumnHidden`, `SetRowHidden`, `SetColumnOutline`, `SetRowOutline`, `SetRowLayout`, `SetRowsLayout` and `SetTableStyle` on `ExcelSheet`, with the same arguments, and return the sheet. In PowerShell, call `[OfficeIMO.Excel.ExcelSheetFluent]::ColumnWidth($sheet, 1, $width)`."
+    },
+    {
+      "id": "excel-chart-legend",
+      "title": "Excel chart legend",
+      "action": "rename",
+      "old": [
+        "ExcelChart.SetLegend"
+      ],
+      "replacement": "`chart.Legend(OfficeChartLegendPosition.Bottom, overlay: false)` replaces `ExcelChart.SetLegend(...)`, with the same arguments, and returns the chart."
+    },
+    {
+      "id": "composing-an-excel-workbook-in-one-block",
+      "title": "Composing an Excel workbook in one block",
+      "action": "merge",
+      "replacement": "`ExcelDocument.Create(path, b => ...)` builds a workbook through scopes: `b.Sheet(\"Orders\", s => s.Cell(\"A1\", c => c.Value(\"Revenue\").Bold()).Cell(\"A2\", 42).Table(orders, row: 4, configure: t => t.Style(ExcelTableStyle.TableStyleMedium9)).Chart(OfficeChartType.Column, \"A4:B7\", configure: c => c.Title(\"Revenue\")))`. Each keyword is the `Add...` method without the prefix (`Sheet`, `Table`, `Chart`, `Image`), or `Cell` and `Range`, and returns the scope; inside a lambda, `scope.Model` is the Excel object itself. Saving stays explicit: call `Save()`, or create the workbook with `PersistenceMode = DocumentPersistenceMode.SaveOnDispose` to save it on `Dispose()`. If `compose` throws, the workbook is released without being saved."
+    },
+    {
+      "id": "exceldocument-create-path-null",
+      "title": "`ExcelDocument.Create(path, null)`",
+      "action": "change",
+      "old": [
+        "ExcelDocument.Create"
+      ],
+      "replacement": "The call is ambiguous now that `Create(path, compose)` exists. Drop the `null`, or name the argument: `Create(path, options: null)`."
+    },
+    {
+      "id": "excel-chart-overloads",
+      "title": "Excel chart overloads",
+      "action": "change",
+      "replacement": "`ExcelSheet.AddChart(kind, data)` and `AddChart(kind, data, options)` are one method whose `options` defaults to `null`, so `Chart(kind, data, null)` also resolves on the sheet scope. Recompile code that calls them."
+    },
+    {
+      "id": "sealed-excel-types",
+      "title": "Sealed Excel types",
+      "action": "seal",
+      "replacement": "`ExcelDocument`, `ExcelSheet` and `ExcelImageExportOptions` are sealed. Wrap them in your own class instead of deriving from them."
+    },
+    {
+      "id": "excel-collections",
+      "title": "Excel collections",
+      "action": "readonly",
+      "replacement": "`ExcelDocument.ValidateDocument(...)` returns `IReadOnlyList<OfficeOpenXmlValidationError>`, and `ExcelSheet.GetHeaderMap(...)` returns `IReadOnlyDictionary<string, int>`. Declare variables with those types, or copy with `.ToList()` or `map.ToDictionary(pair => pair.Key, pair => pair.Value, StringComparer.OrdinalIgnoreCase)` when you need to edit the result. The header sets and dictionaries of `ExcelColumnSizingOptions` and `ExcelTableVisualOptions`, and `ExcelExecutionPolicy.OperationThresholds`, are `ISet<string>` and `IDictionary<,>`; `Add(...)` and indexers work as before."
+    },
+    {
+      "id": "exceldocument-getsheetnames",
+      "title": "`ExcelDocument.GetSheetNames()`",
+      "action": "property",
+      "old": [
+        "ExcelDocument.GetSheetNames"
+      ],
+      "new": [
+        "ExcelDocument.SheetNames"
+      ],
+      "replacement": "Read `ExcelDocument.SheetNames`."
+    },
+    {
+      "id": "excel-cancellation-arguments",
+      "title": "Excel cancellation arguments",
+      "action": "change",
+      "old": [
+        "ExcelSheet.InsertDataReaderWithResult"
+      ],
+      "replacement": "Name the argument `cancellationToken:` instead of `ct:` on `ExcelSheet.AutoFitColumns`, `AutoFitColumnsFor`, `AutoFitColumnsExcept`, `AutoFitRows`, `SetValues`, `ToDataTable`, `TableToDataTable`, `InsertDataReader`, `InsertDataReaderWithResult`, `AppendDataTableToTable` and `ExcelDocument.InsertDataSet`. Positional calls are unchanged."
+    },
+    {
+      "id": "excel-workbook-validation",
+      "title": "Excel workbook validation",
+      "action": "change",
+      "old": [
+        "ExcelSaveOptions.ValidateOpenXml",
+        "ExcelWorkbookDoctorOptions.ValidateOpenXml"
+      ],
+      "new": [
+        "ValidateDocument",
+        "ExcelSaveOptions.Validate",
+        "ExcelWorkbookDoctorOptions.CheckStructure"
+      ],
+      "replacement": "`ExcelDocument.ValidateDocument(fileFormatVersion)` is the one validation method:\n\n- `ValidateOpenXml()` → `ValidateDocument()`. It checks against Microsoft 365 by default; pass `OfficeOpenXmlFileFormatVersion.Office2007` for the earlier target. It also returns a `schema-coverage-incomplete` finding for parts it can't fully check, such as extended charts. Filter on `error.Id` if you only want definite errors.\n- `DocumentIsValid` → `ValidateDocument().Count == 0`. `DocumentValidationErrors` → `ValidateDocument()`.\n- `ExcelSaveOptions.ValidateOpenXml` → `ExcelSaveOptions.Validate`, and `ExcelWorkbookDoctorOptions.ValidateOpenXml` → `ExcelWorkbookDoctorOptions.CheckStructure`. The fluent methods follow: `.Validate(true)` and `.CheckStructure(true)`. Doctor findings from this check use the category `Structure` instead of `OpenXml`.",
+      "example": {
+        "language": "csharp",
+        "before": "bool valid = workbook.DocumentIsValid;\nvar errors = workbook.ValidateOpenXml();",
+        "after": "IReadOnlyList<OfficeOpenXmlValidationError> errors = workbook.ValidateDocument();\nbool valid = errors.Count == 0;"
+      }
+    },
+    {
+      "id": "excelsheet-insertdatareader",
+      "title": "`ExcelSheet.InsertDataReader`",
+      "action": "change",
+      "old": [
+        "ExcelSheet.InsertDataReader",
+        "ExcelSheet.InsertDataReaderWithResult"
+      ],
+      "replacement": "`InsertDataReaderWithResult(...)` is merged into `InsertDataReader(...)`, which takes the same arguments and returns `ExcelDataReaderInsertResult`. Code that used the returned A1 range reads `.Range`: `sheet.InsertDataReader(reader).Range`."
+    },
+    {
+      "id": "excel-chart-images",
+      "title": "Excel chart images",
+      "action": "behavior",
+      "new": [
+        "OfficeChartImageExportOptions.OfficeChartImageExportOptions"
+      ],
+      "replacement": "`ExcelChart.ToImage(...)` and `SaveAsImage(...)` take `OfficeChartImageExportOptions`, like Word and PowerPoint charts; the overloads with `ExcelImageExportOptions` are removed. Write `chart.ToImage(new OfficeChartImageExportOptions { Format = OfficeImageExportFormat.Svg })` instead of `chart.ToImage(OfficeImageExportFormat.Svg, new ExcelImageExportOptions { ... })`, and move `Scale`, `BackgroundColor`, `MaximumOutputWidth` and `MaximumOutputHeight` to the chart options. `ExcelImageExportOptions` still configures range and sheet images.",
+      "example": {
+        "language": "csharp",
+        "before": "var image = chart.ToImage(OfficeImageExportFormat.Svg, new ExcelImageExportOptions { Scale = 2 });",
+        "after": "OfficeImageExportResult image = chart.ToImage(new OfficeChartImageExportOptions { Format = OfficeImageExportFormat.Svg, Scale = 2 });"
+      }
+    },
+    {
+      "id": "exceldocument-analyzeaccessibility",
+      "title": "`ExcelDocument.AnalyzeAccessibility()`",
+      "action": "remove",
+      "old": [
+        "ExcelDocument.AnalyzeAccessibility",
+        "ExcelAccessibilityReport",
+        "ExcelAccessibilityFinding"
+      ],
+      "replacement": "Call `InspectAccessibility(ExcelAccessibilityOptions?)` and read each finding's `Code`, `Severity` and `Location`. `ExcelAccessibilityReport` and `ExcelAccessibilityFinding` are removed with it."
+    },
+    {
+      "id": "excel-range-reads-on-malformed-sheets",
+      "title": "Excel range reads on malformed sheets",
+      "action": "behavior",
+      "replacement": "`ReadRange` and `ReadRangeStream` stop at the first row past the requested range. On a sheet with repeated or out-of-order rows, which Excel reports as damaged, a requested row that appears after a row past the range is no longer read, and a repeated row keeps its earlier copy. `ReadUsedRange` still reads the whole sheet, and the last copy of a repeated row wins there."
+    },
+    {
+      "id": "csv-and-xml-on-worksheets",
+      "title": "CSV and XML on worksheets",
+      "action": "change",
+      "old": [
+        "ExcelSheet.FromXml"
+      ],
+      "new": [
+        "ExcelCsvOptions.ExcelCsvOptions"
+      ],
+      "replacement": "See **CSV and data conversion** for `ExcelCsvOptions`, the CSV imports and the move of `ExcelSheet.FromXml` and `ToXml` to OfficeIMO.Data.Conversions.Excel."
+    },
+    {
+      "id": "excel-worksheet-copies-keep-layout-and-print-titles",
+      "title": "Excel worksheet copies keep layout and print titles",
+      "action": "behavior",
+      "replacement": "`CopyWorksheetFrom` and `MergeWorkbookFrom` in the default `ExcelWorksheetCopyMode.Values` now carry the source sheet's layout with the values: column widths and column visibility, outline and style, row heights and row visibility, default sizes, tab color, sheet views and frozen panes, merged cells, conditional formats, data validations, page margins and setup, print options, headers and footers, and page breaks. Column, row and conditional-format styles are added to the target stylesheet, and defined names used by the copied rules are copied as names of the new sheet. A values copy whose rules or their names reference another workbook now throws `InvalidOperationException` unless `CopyExternalWorkbookReferences` is set, as package mode does. Earlier versions copied only values and tables, so the copy had default column widths and no layout. Every copy route, including `CopyWorksheet` and package mode, now also copies the sheet's print area and print titles. Code that reset the layout after a values copy can drop that step; code that relied on a bare copy clears the layout with the sheet's column, row and page setup APIs."
+    },
+    {
+      "id": "excel-save-and-workbook-doctor-validation",
+      "title": "Excel save and workbook doctor validation",
+      "action": "behavior",
+      "new": [
+        "ExcelSaveOptions.Validate",
+        "ExcelWorkbookDoctorOptions.CheckStructure"
+      ],
+      "replacement": "`ExcelSaveOptions.Validate` and the workbook doctor's structure checks (`ExcelWorkbookDoctorOptions.CheckStructure`) validate the workbook's package relationships, worksheet structure, cells, and references to styles and shared strings. The PowerShell options `-ValidateOpenXml` and `-NoOpenXmlValidation` control these checks. Run version-specific schema validation against the exported workbook from a test or build helper.\n\n`ExcelExecutionPolicy.UseOpenXmlValidatorInDebug` now checks worksheet element ordering in debug builds. The grid integrity checks continue to follow `WorksheetValidation`."
+    },
+    {
+      "id": "excel-query-connection-metadata",
+      "title": "Excel query connection metadata",
+      "action": "behavior",
+      "replacement": "Create connections for `AddQueryBackedTable` with a SpreadsheetML `connections` root. Excel rejects an incompatible connection container before keeping an authored query. An extended worksheet query part can supply a connection ID for cell-backed parameter edits in the current session. Structural edits leave the XML of opaque extended query parts intact. Native query-table parts support structural reference updates."
+    },
+    {
+      "id": "excel-times-at-the-end-of-the-day",
+      "title": "Excel times at the end of the day",
+      "action": "behavior",
+      "replacement": "Excel stores times as day serials with millisecond resolution. `TimeSpan` and\n`TimeOnly` values are now stored truncated toward zero to whole milliseconds, as\n`DateTime` values already were, so `23:59:59.9999999` is stored as\n`23:59:59.999` instead of a serial that rounds to the next day. Code that\ncompared stored duration serials with `TimeSpan.TotalDays` should compare with\nthe millisecond value instead.\n\nReading a serial rounds to the nearest millisecond but never past the last\nmillisecond of the serial's day: a time cell holding `0.99999999999` reads as\n`1899-12-30 23:59:59.999` rather than `1899-12-31 00:00`. Time and elapsed-time\ncells read as December 30, 1899 plus their stored duration in both date systems,\nso a negative duration such as `-6:00:00` now reads as `1899-12-29 18:00`\ninstead of `1899-12-30 06:00`. Subtract December 30, 1899 to recover the duration.\n\nIn a 1904 workbook, dates before December 30, 1899 are now stored as negative\nserials counted back from January 1, 1904, as the 1900 system already counts\nback from December 31, 1899, instead of with the OLE Automation encoding. Excel\nshows such cells as `####` in either system; OfficeIMO reads them back as the\nsame date."
+    },
+    {
+      "id": "excel-cells-mapped-to-date-and-time-properties",
+      "title": "Excel cells mapped to date and time properties",
+      "action": "behavior",
+      "replacement": "Object mapping (`ReadObjects`, `ReadObjectsStream`, `ReadColumnAs`, `RowsAs`)\nand `GetFieldValue<T>` now convert time and elapsed-time cells to `TimeSpan`\nand `TimeOnly`, and date cells to `DateOnly` and `DateTimeOffset`, including\ntheir nullable forms. A duration is the cell's serial as a number of days, so\n`26:30:00` maps to `1.02:30:00` and a negative duration stays negative. A\n`DateTimeOffset` takes the local offset for the cell's date, as\n`new DateTimeOffset(DateTime)` does.\n\n`ReadObjects` used to leave such properties at their default, `00:00:00` or\n`0001-01-01`, and `RowsAs` threw an invalid cast. A cell with text or another\nvalue that is not a date, time or duration now throws `DataMappingException`\nfor one of these properties, or for a `DateTime` property, instead of leaving\nthe default in place. A blank cell, or one holding empty text, is not an error:\na non-nullable property keeps its default and a nullable property is set to\n`null`, as for other property types.\n\nA plain number mapped to `DateTime`, `DateOnly` or `DateTimeOffset` is read as a\nserial in the workbook's date system. In a 1904 workbook it used to read as a\n1900-system date, four years and a day early. `RowsAs` and the data readers'\n`GetDateTime` now accept such numbers too instead of throwing."
+    },
+    {
+      "id": "excel-text-with-unpaired-surrogates",
+      "title": "Excel text with unpaired surrogates",
+      "action": "behavior",
+      "replacement": "Worksheet names, number format codes and font names that contain a UTF-16 surrogate without its pair are now rejected with `ArgumentException` when they are supplied: `AddSheet` in `Strict` mode, renaming a worksheet, `NumberFormat(...)` and `FontFamily(...)`. Earlier versions accepted them and the save failed inside the XML writer. `AddSheet` in `Sanitize` mode, the default, replaces such a character with `_`. Cell text is unchanged; it is still stored with an escape. Remove or replace the stray surrogate before passing the text."
+    },
+    {
+      "id": "hiding-the-active-excel-worksheet",
+      "title": "Hiding the active Excel worksheet",
+      "action": "behavior",
+      "replacement": "`Hidden(true)` and `VeryHidden(true)` on the active worksheet now activate the nearest visible sheet to its right, or to its left when there is none, as Excel does, in every workbook view that showed it, and the tab selection moves with it. Hiding a sheet that is not active leaves the activation alone. This needs another visible sheet: hiding the only visible sheet leaves it active, so do not rely on the change to keep a sheet visible. Earlier versions left the hidden sheet active, and Excel unhid it when it opened the file. Loading an XLSB workbook whose first sheet is hidden also activates the first visible sheet, and a workbook loaded from XLSB now saves back to XLSB with a changed active sheet instead of throwing `NotSupportedException`. Loading an XLSB workbook now keeps its saved active sheet, and `RemoveWorksheet` and `ReorderWorksheet` keep every workbook view on the same sheet. Code that hides the active sheet and expects `ActiveWorksheetIndex` to stay on it should read the index before hiding."
+    },
+    {
+      "id": "excel-columns-created-without-a-width",
+      "title": "Excel columns created without a width",
+      "action": "behavior",
+      "new": [
+        "ColumnHidden",
+        "ColumnOutline"
+      ],
+      "replacement": "`ColumnHidden`, `ColumnOutline`, `GroupColumns` and the style-only columns created when importing an XLS workbook now give a column definition they create the worksheet's default width. Excel reads a `col` element without a width as a zero-width, hidden column, so these columns used to appear hidden in Excel, and the XLSB and XLS writers wrote them with zero or a narrow width. Saved files now contain an explicit `width` on such columns, without `customWidth`. The width is capped at 255 characters, the most XLSB and XLS can store. While the document stays open, these columns follow a later `DefaultColumnWidth` unless their width was changed in between, and `ClearColumnGroup` still removes a column definition that carries nothing but that default width. After saving and reopening they are ordinary column definitions with an explicit width: change the default or clear the group before saving if the columns should keep following the default."
+    },
+    {
+      "id": "excel-dates-past-9999-12-31",
+      "title": "Excel dates past 9999-12-31",
+      "action": "behavior",
+      "replacement": "A date-formatted cell whose serial has no `DateTime` (Excel shows `####`) now reads as its serial number, a `double` even with `NumericAsDecimal`, in untyped reads: `GetValue`, `GetString` and the row, object and range readers, and in conversions that use them. Earlier versions threw `ArgumentException` or `InvalidCastException` and stopped the read. Schema inference samples such a cell as `double`. `GetDateTime` throws `InvalidCastException` for it in every format, and mapping it to a `DateTime` property throws `DataMappingException` naming the property, as XLS already did. Update handlers and assertions that catch `ArgumentException` from XLSX or early BIFF `GetDateTime`, or from `GetValue`, to expect `InvalidCastException` or a number; update handlers for XLSX and XLSB typed mapping (`RowsAs`, `RowsAsParallel`) that caught `ArgumentException` or `InvalidCastException` to catch `DataMappingException`."
+    },
+    {
+      "id": "excel-pdf-reports-summarize-clipped-cells",
+      "title": "Excel PDF reports summarize clipped cells",
+      "action": "behavior",
+      "replacement": "`SaveAsPdf` and `ToPdf` for Excel workbooks report clipped cells once per contiguous range instead of once per cell. Each `table-cell-content-clipped`, `table-cell-paint-clipped` and `table-cell-canvas-clip-paint-clipped` diagnostic now covers a rectangle of cells on one sheet: its `Location` is a sheet-qualified range such as `Sales!C2:C10001`, and its message gives the cell count, up to three sample cells and the first cell's finding. Codes, severities, loss kinds and `HasLoss` are unchanged, and so is the PDF. A workbook that produced tens of thousands of these diagnostics now produces far fewer, and it converts faster, because a cell's clipping is established once instead of glyph by glyph.\n\nCode that counted clipped cells by counting diagnostics, or that read `PdfTableCell[row,column] on page N at x,y` from `Location`, should read the range and count instead, or set `ExcelPdfExportOptions.DiagnosticsDetail = ExcelPdfDiagnosticsDetail.PerCell` to keep one diagnostic per cell exactly as before."
+    },
+    {
+      "id": "large-xlsx-worksheets-are-checked-while-rows-are-read",
+      "title": "Large XLSX worksheets are checked while rows are read",
+      "action": "behavior",
+      "replacement": "On .NET 8 and later, `ExcelDocument.OpenReader` checks an XLSX worksheet of 1 MB or more that\ndeclares its dimension while it returns rows, instead of before the first row. Every returned row is\nvalid, but an invalid cell or malformed XML later in the worksheet now raises its exception from the\n`Read` that reaches it, after the rows before it were returned. A cell outside the declared dimension\nraises `InvalidDataException` at its row.\n\nIf your code applies rows as it reads them and cannot undo a part-way read, set\n`new ExcelReaderOptions { ValidateWorksheetBeforeFirstRow = true }` to keep the previous behaviour.\nSetting `Execution.Mode = ExcelExecutionMode.Sequential` also validates first, without background\nthreads."
+    },
+    {
+      "id": "excel-image-options",
+      "title": "Excel image options",
+      "action": "change",
+      "old": [
+        "ExcelImageExportOptions.ShowGridlines",
+        "ExcelImageExportOptions.GridlineColor",
+        "ExcelImageExportOptions.IncludeHiddenSheets",
+        "ExcelImageExportOptions.UsePrintArea",
+        "ExcelImageExportOptions.SplitByManualPageBreaks",
+        "ExcelImageExportOptions.SheetNames"
+      ],
+      "new": [
+        "ExcelImageExportOptions.Gridlines",
+        "ExcelImageExportOptions.Content",
+        "ExcelImageExportOptions.HiddenContent",
+        "ExcelImageExportOptions.Scope",
+        "ExcelImageExportOptions.PageBreaks",
+        "OfficeImageExportOptions.PageSelector"
+      ],
+      "replacement": "- `ShowGridlines` and `GridlineColor` → `Gridlines`.\n- `Include...`, `ShowCommentBodies` and `IncludeWorkbookPathInHeaderFooter` → `Content`, an `ExcelImageExportContent` flags value.\n- `IncludeHidden` and `IncludeHiddenSheets` → `HiddenContent`; `UsePrintArea` with `Range` → `Scope` with `Range`; `SplitByManualPageBreaks` → `PageBreaks`.\n- `SheetNames`, sheet index and count → `PageSelector`, by name or by position; positions count hidden sheets, and a selected hidden sheet renders.\n- New `ExcelChart.ToImageAsync` and `SaveAsImageAsync`.",
+      "example": {
+        "language": "csharp",
+        "before": "var images = workbook.ToImages(OfficeImageExportFormat.Png, new ExcelImageExportOptions { SheetNames = new[] { \"Summary\" }, IncludeCharts = false });",
+        "after": "var images = workbook.ToImages(new ExcelImageExportOptions { Format = OfficeImageExportFormat.Png, PageSelector = OfficePageSelector.Parse(\"Summary\"), Content = ExcelImageExportContent.Default & ~ExcelImageExportContent.Charts });"
+      }
+    }
+  ]
+}
