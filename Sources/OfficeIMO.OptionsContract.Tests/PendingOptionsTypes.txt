@@ -23,12 +23,6 @@ OfficeIMO.DjVu.DjVuRenderOptions
 OfficeIMO.DjVu.Pdf.DjVuPdfExportOptions
 OfficeIMO.DocBook.DocBookConversionOptions
 OfficeIMO.DocBook.DocBookSaveOptions
-OfficeIMO.Drawing.OfficeChartImageExportOptions
-OfficeIMO.Drawing.OfficeDrawingRasterRenderOptions
-OfficeIMO.Drawing.OfficeIccRasterConversionOptions
-OfficeIMO.Drawing.OfficeImageExportOptions
-OfficeIMO.Drawing.OfficeInkRenderOptions
-OfficeIMO.Drawing.OfficeMathRenderOptions
 OfficeIMO.Email.ContentLineWriterOptions
 OfficeIMO.Email.EmailImageExportOptions
 OfficeIMO.Email.EmailMailboxWriterOptions

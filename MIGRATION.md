@@ -338,6 +338,37 @@
 
   Saved conversion jobs (`officeimo.conversion.job.v2`) and PDF redaction batch requests (`officeimo.pdf.redaction.batch-request.v1`) name the key `fileConflict`. Both formats reject unknown keys, so a file that still says `conflictPolicy` fails to load. Rename the key and write the value by name (`"Fail"`, `"Replace"`): the numbers changed (`0` used to mean `Fail` and now means `Replace`), so both formats reject a number.
 
+- **Image export options.** Every image export option type now derives from `OfficeIMO.Drawing.OfficeImageExportOptions`, which derives from the new `OfficeIMO.OfficeOutputOptions`. The shared members live on the base, so each format reads them the same way.
+
+  | Before | After |
+  | --- | --- |
+  | `FailOnLoss = true` | `LossPolicy = OfficeLossPolicy.Fail` |
+  | `TargetDpi = 144` | `Scale = 1.5` (`Scale = 1` is 96 DPI in every format) |
+  | `MaximumOutputWidth`, `MaximumOutputHeight` | `MaxOutputWidth`, `MaxOutputHeight` |
+  | `MaximumRasterPixels`, `MaximumTotalRasterPixels` | `MaxRasterPixels`, `MaxTotalRasterPixels` |
+  | `MaximumOutputCount` | `MaxOutputs` |
+  | `MaximumTotalEncodedBytes` | `MaxOutputBytes` |
+  | `MaximumDegreeOfParallelism` | `MaxDegreeOfParallelism` |
+  | `DefaultMaximumRasterPixels`, `DefaultMaximumOutputCount`, `DefaultMaximumTotalRasterPixels`, `DefaultMaximumTotalEncodedBytes` | `DefaultMaxRasterPixels`, `DefaultMaxOutputs`, `DefaultMaxTotalRasterPixels`, `OfficeOutputOptions.DefaultMaxOutputBytes` |
+  | `OfficeImageExportProgress`, `OfficeImageExportProgressStage` | `OfficeProgress`, `OfficeProgressStage` |
+  | `options.ValidateImageExportOptions()`, `options.EnsureAccepted(...)` | `options.Validate()`; the exporters apply the policy themselves |
+  | `OfficeDrawing.ToImage(format, options)` | `ToImage(options)` with `options.Format` |
+  | `OfficeChartImageExportOptions.Width`, `.Height` in inches | `Width`, `Height` in output pixels |
+  | `OfficeMathRenderOptions.Dpi = 144` | `Scale = 2` (drawing units per point) |
+  | `OfficeMathRenderOptions.UseFontMathMetrics` | `PreferFontMathMetrics` |
+  | `OfficeInkRenderOptions.UsePressure`, `.MinimumPressureFactor` | `PressureSensitive`, `MinPressureFactor` |
+  | `OfficeIccRasterConversionOptions.MaximumProfileBytes`, `.MaximumPixels`, `.MaximumManagedBytes` | `MaxProfileBytes`, `MaxPixels`, `MaxManagedBytes` |
+  | `OfficeIccRasterConversionOptions.CancellationToken` | the `cancellationToken` argument of `OfficeIccRasterConverter.TryConvertToSrgb` |
+
+  Behaviour changes to check:
+
+  - Formats measured in points (PDF and the others listed below) used to render at 72 DPI by default and now render at 96 DPI, so default images are a third larger. Set `Scale = 0.75` for the old size.
+  - Image exports now replace an existing file by default (`FileConflict = OfficeFileConflictPolicy.Replace`). Set `Fail` to keep the old behaviour.
+  - Options are checked when an export starts, not when a property is set, so an invalid value throws from the export call. The exporter works on a copy: changing the options object during an export has no effect on it.
+  - Options a format can't honour are rejected instead of ignored: `Culture` on image exports, and `SvgTextAsPaths` where the SVG writer keeps text as text.
+  - `MaxDegreeOfParallelism` is honoured by every batch image export.
+  - `OfficePageSelector` also accepts part names for formats that have them, such as worksheets (`"Summary,Data"`, `"all,!Archive"`); quote a name that looks like a page term (`"2024"`).
+
 ## ChartForgeX 5 in Office visual adapters
 
 Update the ChartForgeX packages in an application that uses `OfficeIMO.ChartForgeX` or `OfficeIMO.ChartForgeX.Markdown` to the same 5.x version and rebuild. `OfficeVisualDocumentStyle.CreateContext` now takes `ChartForgeX.ThemeMode`. Replace `VisualThemeMode.Light` and `VisualThemeMode.Dark` with `ThemeMode.Light` and `ThemeMode.Dark`. The default remains `Light`. The [ChartForgeX migration guide](https://github.com/EvotecIT/ChartForgeX/blob/main/docs/v2/migration.md) covers the related model and fluent API changes.
