@@ -18,7 +18,8 @@ namespace OfficeIMO.Word.Pdf {
             bool runningStory = false, WordSection? anchorSection = null) =>
             ProjectNativeParagraphShapeGroups(pdf.PageSize, paragraph, runs, options, style,
                 scene => RenderNativeFlowObject(pdf, paragraphSpacing,
-                    flow => flow.Drawing(scene, align, spacingAfter: 0D)), ref imageCount, runningStory, anchorSection);
+                    flow => flow.Drawing(scene, align, spacingAfter: 0D)), ref imageCount, runningStory, anchorSection,
+                picture => RenderNativeImage(pdf, picture, align, options, "inline shape group fallback picture", paragraphSpacing: paragraphSpacing));
 
         private static bool HasNativeParagraphShapeGroupAnchor(PdfCore.PdfPageSize pageSize, WordParagraph paragraph,
             IReadOnlyList<WordParagraph> runs, WordPdfExportOptions? options) {
@@ -35,7 +36,8 @@ namespace OfficeIMO.Word.Pdf {
         // supported canvas. Only the renderer supplies a flow-object callback.
         private static bool ProjectNativeParagraphShapeGroups(PdfCore.PdfPageSize pageSize, WordParagraph paragraph,
             IReadOnlyList<WordParagraph> runs, WordPdfExportOptions? options, PdfCore.PdfParagraphStyle style,
-            Action<OfficeDrawing>? renderFlowObject, ref int imageCount, bool runningStory = false, WordSection? anchorSection = null) {
+            Action<OfficeDrawing>? renderFlowObject, ref int imageCount, bool runningStory = false, WordSection? anchorSection = null,
+            Func<WordImage, bool>? renderFallbackPicture = null) {
             bool renderedFlowObject = false;
             foreach (NativeShapeGroupSource source in EnumerateNativeVisibleShapeGroups(paragraph, runs)) {
                 if (source.Legacy.Exists) {
@@ -59,6 +61,12 @@ namespace OfficeIMO.Word.Pdf {
                     if (native) {
                         renderFlowObject?.Invoke(scene);
                         renderedFlowObject = true;
+                    } else if (GetNativeGroupFallbackPicture(paragraph._document, drawing) is { } picture) {
+                        // Word keeps a picture of the group for consumers that cannot draw it; the group's text boxes
+                        // and connectors appear there at the group's own size.
+                        if (++imageCount > (options?.MaxImagesPerParagraph ?? 1_000))
+                            throw new InvalidDataException("Word paragraph image count exceeds the PDF export limit.");
+                        if (renderFallbackPicture != null) renderedFlowObject |= renderFallbackPicture(picture);
                     }
                     else WarnNativeGroup(options, "native-shape-group-unsupported", "The inline shape group contains unsupported geometry or transforms.");
                     continue;
@@ -209,6 +217,18 @@ namespace OfficeIMO.Word.Pdf {
             if (RenderNativeVmlGroup(canvas, paragraph._document, group, frame, pageSize.Width.ToPoints(), pageSize.Height.ToPoints(), options?.CancellationToken ?? default))
                 AddNativeGroupCanvas(style, canvas, paragraphRelative: !pageY, zOrder: zIndex);
             else WarnNativeGroup(options, "native-shape-group-unsupported", "The legacy shape group produced no visible content.");
+        }
+
+        /// <summary>The DrawingML picture in the markup-compatibility fallback of a group drawing, if it has one.</summary>
+        private static WordImage? GetNativeGroupFallbackPicture(WordDocument document, OfficeXmlNode drawing) {
+            OfficeXmlNode choice = drawing.Ancestor(Mc, "Choice");
+            OfficeXmlNode fallback = choice.IsNone ? default : choice.Parent.Child(Mc, "Fallback");
+            if (fallback.IsNone) return null;
+            foreach (OfficeXmlNode candidate in fallback.DescendantElements(W, "drawing")) {
+                if (candidate.FirstDescendantElement(WordXml.Pic, "pic").IsNone) continue;
+                return document.ImageView(candidate);
+            }
+            return null;
         }
 
         private static void CountNativeVmlGroupImages(OfficeXmlNode group, WordPdfExportOptions? options, ref int imageCount) {
