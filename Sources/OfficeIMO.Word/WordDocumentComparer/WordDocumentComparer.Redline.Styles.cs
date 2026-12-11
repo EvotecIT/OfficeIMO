@@ -162,13 +162,33 @@ namespace OfficeIMO.Word {
             string? SameNamedTargetStyle(string id) =>
                 sourceById.TryGetValue(id, out OfficeXmlNode style) && StyleNameKey(style) is { } key && targetIdByName.TryGetValue(key, out string? targetId) ? targetId : null;
 
+            Dictionary<string, OfficeXmlNode> targetById = targetStyles.Children(W, "style").ToList()
+                .Where(style => style.Attribute(W, "styleId") is { Length: > 0 })
+                .GroupBy(style => style.Attribute(W, "styleId")!, StringComparer.Ordinal)
+                .ToDictionary(group => group.Key, group => group.First(), StringComparer.Ordinal);
+            // A paragraph numbered by its source style keeps that number when the edited document's style of the same name
+            // isn't numbered: the list is carried and named on the paragraph, so rejecting the removal restores it.
+            void KeepStyleNumbering(OfficeXmlNode properties, string sourceId, string targetId) {
+                if (!properties.Is(W, "pPr") || properties.Child(W, "numPr").Exists) return;
+                (string? numId, string? level) = StyleNumbering(sourceById, sourceId);
+                if (numId is null or "0" || StyleNumbering(targetById, targetId).NumId != null || !CarryNumbering(target, numId)) return;
+                OfficeXmlNode numbering = properties.CreateElement(W, "numPr");
+                if (level != null) numbering.Append(properties.CreateElement(W, "ilvl")).SetAttribute(W, "val", level);
+                numbering.Append(properties.CreateElement(W, "numId")).SetAttribute(W, "val", numId);
+                properties.InsertOrdered(numbering, ParagraphDefaultsOrder);
+            }
+
             var pending = new Queue<string>();
             void CarryReferences(OfficeXmlNode root) {
                 foreach (OfficeXmlNode reference in root.DescendantElements(excludeUnknownContent: false)
                              .Where(element => element.NamespaceId == W && element.LocalName is "pStyle" or "rStyle" or "tblStyle").ToList()) {
                     if (reference.Attribute(W, "val") is not { Length: > 0 } id || defined.Contains(id)) continue;
-                    if (SameNamedTargetStyle(id) is { } targetId) reference.SetAttribute(W, "val", targetId);
-                    else pending.Enqueue(id);
+                    if (SameNamedTargetStyle(id) is { } targetId) {
+                        if (reference.LocalName == "pStyle") KeepStyleNumbering(reference.Parent, id, targetId);
+                        reference.SetAttribute(W, "val", targetId);
+                    } else {
+                        pending.Enqueue(id);
+                    }
                 }
             }
             IEnumerable<OfficeXmlNode> roots = new[] { targetMain.Root }
@@ -203,6 +223,19 @@ namespace OfficeIMO.Word {
                     }
                 }
             }
+        }
+
+        // The list and level a paragraph style gives, each from the nearest style in its basedOn chain that names it.
+        private static (string? NumId, string? Level) StyleNumbering(Dictionary<string, OfficeXmlNode> styles, string id) {
+            string? numId = null, level = null;
+            var seen = new HashSet<string>(StringComparer.Ordinal);
+            for (string? current = id; current != null && seen.Add(current) && styles.TryGetValue(current, out OfficeXmlNode style);
+                 current = style.Child(W, "basedOn").Attribute(W, "val")) {
+                OfficeXmlNode numbering = style.Child(W, "pPr").Child(W, "numPr");
+                numId ??= numbering.Child(W, "numId").Attribute(W, "val");
+                level ??= numbering.Child(W, "ilvl").Attribute(W, "val");
+            }
+            return (numId, level);
         }
 
         // A style's type and name, without case as Word reads the names of its built-in styles.

@@ -2072,6 +2072,59 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
+        public void CompareStructureRedlineKeepsTheListNumberARemovedParagraphHadFromALocalizedStyle() {
+            // The original's localized "heading 1" numbers its paragraphs; the edited document's "heading 1" doesn't.
+            string sourcePath = Path.Combine(_directoryWithFiles, "compare_redline_localized_style_list_source.docx");
+            using (WordDocument document = WordDocument.Create(sourcePath)) {
+                document.AddParagraph("Introduction");
+                document.AddParagraph("Body text");
+                document.Save();
+            }
+            using (var package = WordprocessingDocument.Open(sourcePath, true)) {
+                NumberingDefinitionsPart numberingPart = package.MainDocumentPart!.NumberingDefinitionsPart ?? package.MainDocumentPart.AddNewPart<NumberingDefinitionsPart>();
+                numberingPart.Numbering = new Numbering(
+                    new AbstractNum(Enumerable.Range(0, 3).Select(level => new Level(
+                        new StartNumberingValue { Val = 1 }, new NumberingFormat { Val = NumberFormatValues.Decimal }, new LevelText { Val = "%" + (level + 1) + "." }) {
+                        LevelIndex = level
+                    }).ToArray()) { AbstractNumberId = 70 },
+                    new NumberingInstance(new AbstractNumId { Val = 70 }) { NumberID = 7 });
+                numberingPart.Numbering.Save();
+                Styles styles = package.MainDocumentPart.StyleDefinitionsPart!.Styles!;
+                styles.Append(new Style(new StyleName { Val = "heading 1" },
+                    new StyleParagraphProperties(new NumberingProperties(new NumberingLevelReference { Val = 2 }, new NumberingId { Val = 7 }))) {
+                    Type = StyleValues.Paragraph, StyleId = "Ttulo1"
+                });
+                styles.Save();
+                package.MainDocumentPart.Document!.Body!.Elements<Paragraph>().First().ParagraphProperties = new ParagraphProperties(new ParagraphStyleId { Val = "Ttulo1" });
+            }
+
+            string targetPath = Path.Combine(_directoryWithFiles, "compare_redline_localized_style_list_target.docx");
+            using (WordDocument document = WordDocument.Create(targetPath)) {
+                document.AddParagraph("Body text");
+                document.Save();
+            }
+            using (var package = WordprocessingDocument.Open(targetPath, true)) {
+                Styles styles = package.MainDocumentPart!.StyleDefinitionsPart!.Styles!;
+                if (!styles.Elements<Style>().Any(style => string.Equals(style.StyleName?.Val?.Value, "heading 1", StringComparison.OrdinalIgnoreCase))) {
+                    styles.Append(new Style(new StyleName { Val = "heading 1" }) { Type = StyleValues.Paragraph, StyleId = "Heading1" });
+                    styles.Save();
+                }
+            }
+
+            string outputPath = Path.Combine(_directoryWithFiles, "compare_redline_localized_style_list_output.docx");
+            WordDocumentComparer.Compare(sourcePath, targetPath, outputPath, new WordComparisonOptions { RevisionAuthor = "OfficeIMO Tests" });
+            AssertValidRedline(outputPath);
+
+            // The paragraph takes the edited document's style and names the carried list itself, at the style's level.
+            using var redline = WordprocessingDocument.Open(outputPath, false);
+            Paragraph introduction = redline.MainDocumentPart!.Document!.Body!.Elements<Paragraph>().Single(paragraph => paragraph.InnerText == "Introduction");
+            NumberingProperties numbering = introduction.ParagraphProperties!.NumberingProperties!;
+            Assert.Equal(2, numbering.NumberingLevelReference!.Val!.Value);
+            int numId = numbering.NumberingId!.Val!.Value;
+            Assert.Contains(redline.MainDocumentPart.NumberingDefinitionsPart!.Numbering!.Elements<NumberingInstance>(), instance => instance.NumberID!.Value == numId);
+        }
+
+        [Fact]
         public void CompareStructureRedlineKeepsTheChartOfARemovedChartParagraph() {
             string sourcePath = Path.Combine(_directoryWithFiles, "compare_redline_removed_chart_source.docx");
             using (WordDocument document = WordDocument.Create(sourcePath)) {
