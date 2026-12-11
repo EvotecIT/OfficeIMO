@@ -1,6 +1,6 @@
 Decompression (every decoder reads the reference encoder's default output)
 
-| Codec | Input | Library | ms | MB/s | Allocated MB |
+| Codec | Input | Library | ms | MiB/s | Allocated MiB |
 | --- | --- | --- | ---: | ---: | ---: |
 | gzip | text/64KiB | OfficeIMO | 0.218 | 287 | 0.25 |
 | gzip | text/64KiB | System.IO.Compression | 0.071 | 884 | 0.06 |
@@ -60,7 +60,7 @@ Decompression (every decoder reads the reference encoder's default output)
 
 Compression (ratio is compressed size over input size)
 
-| Codec | Input | Library | Level | ms | MB/s | Allocated MB | Ratio |
+| Codec | Input | Library | Level | ms | MiB/s | Allocated MiB | Ratio |
 | --- | --- | --- | --- | ---: | ---: | ---: | ---: |
 | gzip | text/64KiB | OfficeIMO | fastest | 0.154 | 407 | 1.04 | 34.7 % |
 | gzip | text/64KiB | OfficeIMO | fast | 0.190 | 328 | 1.04 | 33.0 % |

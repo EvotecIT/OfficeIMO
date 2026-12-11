@@ -20,16 +20,16 @@ zlib-ng, on the gzip lanes of the codec comparison.
 
 ## Compression
 
-Ratio is compressed size over input size; lower is smaller. MB/s is input bytes per second.
+Ratio is compressed size over input size; lower is smaller. MiB/s is input bytes per second.
 
 | Input | OfficeIMO default | zlib default | OfficeIMO fastest | zlib fastest | OfficeIMO best | zlib best |
 | --- | --- | --- | --- | --- | --- | --- |
-| mixed/100MiB | 159 MB/s, 40.1 % | 110 MB/s, 39.9 % | 318 MB/s, 43.3 % | 305 MB/s, 51.4 % | 73 MB/s, 39.4 % | 55 MB/s, 39.7 % |
-| text/4MiB | 116 MB/s, 31.8 % | 88 MB/s, 31.0 % | 270 MB/s, 34.0 % | 407 MB/s, 44.2 % | 38 MB/s, 30.8 % | 41 MB/s, 31.2 % |
-| json/4MiB | 196 MB/s, 16.9 % | 186 MB/s, 16.4 % | 417 MB/s, 20.8 % | 624 MB/s, 26.0 % | 110 MB/s, 16.3 % | 99 MB/s, 16.1 % |
-| csv/4MiB | 107 MB/s, 30.8 % | 111 MB/s, 31.1 % | 225 MB/s, 35.8 % | 346 MB/s, 47.7 % | 54 MB/s, 30.1 % | 51 MB/s, 30.6 % |
-| sheet-xml/4MiB | 190 MB/s, 20.2 % | 148 MB/s, 19.8 % | 336 MB/s, 24.8 % | 511 MB/s, 32.7 % | 89 MB/s, 19.0 % | 44 MB/s, 19.7 % |
-| media/4MiB | 648 MB/s, 100.0 % | 85 MB/s, 100.0 % | 670 MB/s, 100.0 % | 146 MB/s, 105.5 % | 651 MB/s, 100.0 % | 76 MB/s, 100.0 % |
+| mixed/100MiB | 159 MiB/s, 40.1 % | 110 MiB/s, 39.9 % | 318 MiB/s, 43.3 % | 305 MiB/s, 51.4 % | 73 MiB/s, 39.4 % | 55 MiB/s, 39.7 % |
+| text/4MiB | 116 MiB/s, 31.8 % | 88 MiB/s, 31.0 % | 270 MiB/s, 34.0 % | 407 MiB/s, 44.2 % | 38 MiB/s, 30.8 % | 41 MiB/s, 31.2 % |
+| json/4MiB | 196 MiB/s, 16.9 % | 186 MiB/s, 16.4 % | 417 MiB/s, 20.8 % | 624 MiB/s, 26.0 % | 110 MiB/s, 16.3 % | 99 MiB/s, 16.1 % |
+| csv/4MiB | 107 MiB/s, 30.8 % | 111 MiB/s, 31.1 % | 225 MiB/s, 35.8 % | 346 MiB/s, 47.7 % | 54 MiB/s, 30.1 % | 51 MiB/s, 30.6 % |
+| sheet-xml/4MiB | 190 MiB/s, 20.2 % | 148 MiB/s, 19.8 % | 336 MiB/s, 24.8 % | 511 MiB/s, 32.7 % | 89 MiB/s, 19.0 % | 44 MiB/s, 19.7 % |
+| media/4MiB | 648 MiB/s, 100.0 % | 85 MiB/s, 100.0 % | 670 MiB/s, 100.0 % | 146 MiB/s, 105.5 % | 651 MiB/s, 100.0 % | 76 MiB/s, 100.0 % |
 
 - At the default level the managed encoder is faster than zlib on every input except the 4 MiB CSV (4 % slower), and
   its output is within 0.8 points of zlib's size.
@@ -37,11 +37,11 @@ Ratio is compressed size over input size; lower is smaller. MB/s is input bytes 
   smaller output: zlib-ng's fastest mode gives up 5 to 12 points of ratio for its speed.
 - At Best the managed encoder's output is smaller than zlib's on every compressible input except the 4 MiB JSON
   (0.2 points larger). Smallest takes 1.1 to 5 times as long as Best for under a point of ratio.
-- On incompressible data the managed encoder detects that matches don't pay and stores the blocks at 650 MB/s,
-  5 to 9 times zlib's speed.
-- Allocation: the managed encoder allocates about 1 MiB of fixed state per stream, against zlib's 0.05 MB for a
+- On incompressible data the managed encoder detects that matches don't pay and stores the blocks at about 650 MiB/s:
+  5 to 9 times zlib's speed at the default level and above, and 3.5 to 4.6 times at Fastest and Fast.
+- Allocation: the managed encoder allocates about 1 MiB of fixed state per stream, against zlib's 0.05 MiB for a
   64 KiB input. From 4 MiB up, at the default level, the two are within 1.4 times of each other; Smallest allocates
-  up to 1.9 times what zlib does.
+  up to 2.7 times what zlib's Best does (text/4MiB: 8.88 MiB against 3.25 MiB).
 
 ## Decompression
 
@@ -49,13 +49,13 @@ Every decoder reads the zlib default output.
 
 | Input | OfficeIMO | zlib |
 | --- | ---: | ---: |
-| mixed/100MiB | 588 MB/s | 862 MB/s |
-| text/4MiB | 436 MB/s | 581 MB/s |
-| json/4MiB | 728 MB/s | 1,256 MB/s |
-| csv/4MiB | 403 MB/s | 590 MB/s |
-| sheet-xml/4MiB | 606 MB/s | 1,026 MB/s |
-| text/64KiB | 287 MB/s | 884 MB/s |
-| json/64KiB | 817 MB/s | 1,689 MB/s |
+| mixed/100MiB | 588 MiB/s | 862 MiB/s |
+| text/4MiB | 436 MiB/s | 581 MiB/s |
+| json/4MiB | 728 MiB/s | 1,256 MiB/s |
+| csv/4MiB | 403 MiB/s | 590 MiB/s |
+| sheet-xml/4MiB | 606 MiB/s | 1,026 MiB/s |
+| text/64KiB | 287 MiB/s | 884 MiB/s |
+| json/64KiB | 817 MiB/s | 1,689 MiB/s |
 
 The managed decoder runs at 0.58 to 0.75 times zlib's speed on 4 MiB and larger inputs, and at a third to a half of it
 on 64 KiB inputs, where its per-stream setup weighs more.
