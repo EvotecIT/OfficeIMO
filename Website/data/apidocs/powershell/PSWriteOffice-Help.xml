@@ -67430,6 +67430,46 @@ and an existing destination is never replaced.</maml:para>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>PreserveUnixPermissions</maml:name>
+          <maml:description>
+            <maml:para>Records each file's and folder's Unix permission bits on Linux and macOS. Off by default, which writes rw-r--r--
+files and rwxr-xr-x folders.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>StoreSymbolicLinks</maml:name>
+          <maml:description>
+            <maml:para>Stores symbolic links inside archived folders as links, without following them. Off by default, which refuses
+folders that contain symbolic links. Needs PowerShell 7; Windows PowerShell 5.1 refuses it.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>VolumeSize</maml:name>
+          <maml:description>
+            <maml:para>Splits the archive into volumes of at most this many bytes, 64 KB or more. A ZIP becomes a split ZIP whose last
+volume is the destination (name.z01, name.z02, ..., name.zip); other formats become numbered slices (name.001,
+name.002, ...). Every volume is returned.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">Int64</command:parameterValue>
+          <dev:type>
+            <maml:name>Int64</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>WhatIf</maml:name>
           <maml:description>
             <maml:para>Shows what would happen if the command runs.</maml:para>
@@ -67521,6 +67561,46 @@ and an existing destination is never replaced.</maml:para>
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
       </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>PreserveUnixPermissions</maml:name>
+        <maml:description>
+          <maml:para>Records each file's and folder's Unix permission bits on Linux and macOS. Off by default, which writes rw-r--r--
+files and rwxr-xr-x folders.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+        <dev:type>
+          <maml:name>SwitchParameter</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>StoreSymbolicLinks</maml:name>
+        <maml:description>
+          <maml:para>Stores symbolic links inside archived folders as links, without following them. Off by default, which refuses
+folders that contain symbolic links. Needs PowerShell 7; Windows PowerShell 5.1 refuses it.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+        <dev:type>
+          <maml:name>SwitchParameter</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>VolumeSize</maml:name>
+        <maml:description>
+          <maml:para>Splits the archive into volumes of at most this many bytes, 64 KB or more. A ZIP becomes a split ZIP whose last
+volume is the destination (name.z01, name.z02, ..., name.zip); other formats become numbered slices (name.001,
+name.002, ...). Every volume is returned.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">Int64</command:parameterValue>
+        <dev:type>
+          <maml:name>Int64</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
     </command:parameters>
     <command:inputTypes>
       <command:inputType>
@@ -67545,6 +67625,20 @@ and an existing destination is never replaced.</maml:para>
       <command:example>
         <maml:title>Archive a folder and a file as .tar.gz.</maml:title>
         <dev:code>Compress-OfficeArchive -Path ./reports, ./summary.xlsx -DestinationPath ./reports.tar.gz</dev:code>
+        <dev:remarks>
+          <maml:para></maml:para>
+        </dev:remarks>
+      </command:example>
+      <command:example>
+        <maml:title>Archive a build folder as a split ZIP of 100 MB volumes.</maml:title>
+        <dev:code>Compress-OfficeArchive -Path ./publish -DestinationPath ./publish.zip -VolumeSize 100MB</dev:code>
+        <dev:remarks>
+          <maml:para></maml:para>
+        </dev:remarks>
+      </command:example>
+      <command:example>
+        <maml:title>On Linux or macOS with PowerShell 7, archive a folder keeping Unix permissions and symbolic links.</maml:title>
+        <dev:code>Compress-OfficeArchive -Path ./publish -DestinationPath ./publish.tar.gz -PreserveUnixPermissions -StoreSymbolicLinks</dev:code>
         <dev:remarks>
           <maml:para></maml:para>
         </dev:remarks>
@@ -183900,6 +183994,249 @@ archive is replaced only when the new one is complete.</maml:para>
       <command:example>
         <maml:title>Return the renamed section.</maml:title>
         <dev:code>$section = Rename-OfficePowerPointSection -Document $deck -Name Appendix -NewName Reference -PassThru</dev:code>
+        <dev:remarks>
+          <maml:para></maml:para>
+        </dev:remarks>
+      </command:example>
+    </command:examples>
+    <command:relatedLinks />
+  </command:command>
+  <command:command xmlns:maml="http://schemas.microsoft.com/maml/2004/10" xmlns:dev="http://schemas.microsoft.com/maml/dev/2004/10" xmlns:MSHelp="http://msdn.microsoft.com/mshelp" xmlns:command="http://schemas.microsoft.com/maml/dev/command/2004/10">
+    <command:details>
+      <command:name>Repair-OfficeArchive</command:name>
+      <command:verb>Repair</command:verb>
+      <command:noun>OfficeArchive</command:noun>
+      <maml:description>
+        <maml:para>Recovers the intact members of a damaged archive into a new archive.</maml:para>
+      </maml:description>
+    </command:details>
+    <maml:description>
+      <maml:para>ZIP and TAR archives are scanned for member headers, so they recover without a central directory and past a
+damaged member; a compressed TAR is decoded as far as its stream allows. 7z, RAR, CAB, MSI, ar, cpio and ISO archives
+are read through their own directory, keeping every member that verifies. ZIP is rewritten as ZIP, TAR as TAR and the
+other formats as ZIP. The new archive is published only when complete. The returned report lists the recovered
+members and every skipped range or member with its reason.</maml:para>
+    </maml:description>
+    <command:syntax>
+      <command:syntaxItem parameterSetName="__AllParameterSets">
+        <maml:name>Repair-OfficeArchive</maml:name>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>CompressionLevel</maml:name>
+          <maml:description>
+            <maml:para>Encoder effort for the recovered archive.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">ArchiveCompressionLevel</command:parameterValue>
+          <command:parameterValueGroup>
+            <command:parameterValue required="false" variableLength="false">Default</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Fastest</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Fast</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Best</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Smallest</command:parameterValue>
+          </command:parameterValueGroup>
+          <dev:type>
+            <maml:name>ArchiveCompressionLevel</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="False" position="1" aliases="none">
+          <maml:name>DestinationPath</maml:name>
+          <maml:description>
+            <maml:para>The recovered archive to create, in the format the report's OutputFormat names. It must not exist unless
+-Force is given.</maml:para>
+          </maml:description>
+          <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
+          <dev:type>
+            <maml:name>String</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>Force</maml:name>
+          <maml:description>
+            <maml:para>Replaces an existing destination file.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>Format</maml:name>
+          <maml:description>
+            <maml:para>The damaged archive's format, when its start is too damaged to detect, for example Zip or TarGZip.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">ArchiveFormat</command:parameterValue>
+          <dev:type>
+            <maml:name>ArchiveFormat</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="False" position="0" aliases="none">
+          <maml:name>LiteralPath</maml:name>
+          <maml:description>
+            <maml:para>Literal path to the damaged archive.</maml:para>
+          </maml:description>
+          <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
+          <dev:type>
+            <maml:name>String</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>Options</maml:name>
+          <maml:description>
+            <maml:para>Finite input, entry and expansion limits, the ZIP legacy code page and an optional password.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">ArchiveExtractionOptions</command:parameterValue>
+          <dev:type>
+            <maml:name>ArchiveExtractionOptions</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>WhatIf</maml:name>
+          <maml:description>
+            <maml:para>Shows what would happen if the command runs.</maml:para>
+          </maml:description>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>Confirm</maml:name>
+          <maml:description>
+            <maml:para>Prompts for confirmation before running the command.</maml:para>
+          </maml:description>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+      </command:syntaxItem>
+    </command:syntax>
+    <command:parameters>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>CompressionLevel</maml:name>
+        <maml:description>
+          <maml:para>Encoder effort for the recovered archive.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">ArchiveCompressionLevel</command:parameterValue>
+        <command:parameterValueGroup>
+          <command:parameterValue required="false" variableLength="false">Default</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Fastest</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Fast</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Best</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Smallest</command:parameterValue>
+        </command:parameterValueGroup>
+        <dev:type>
+          <maml:name>ArchiveCompressionLevel</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="False" position="1" aliases="none">
+        <maml:name>DestinationPath</maml:name>
+        <maml:description>
+          <maml:para>The recovered archive to create, in the format the report's OutputFormat names. It must not exist unless
+-Force is given.</maml:para>
+        </maml:description>
+        <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
+        <dev:type>
+          <maml:name>String</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>Force</maml:name>
+        <maml:description>
+          <maml:para>Replaces an existing destination file.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+        <dev:type>
+          <maml:name>SwitchParameter</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>Format</maml:name>
+        <maml:description>
+          <maml:para>The damaged archive's format, when its start is too damaged to detect, for example Zip or TarGZip.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">ArchiveFormat</command:parameterValue>
+        <dev:type>
+          <maml:name>ArchiveFormat</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="False" position="0" aliases="none">
+        <maml:name>LiteralPath</maml:name>
+        <maml:description>
+          <maml:para>Literal path to the damaged archive.</maml:para>
+        </maml:description>
+        <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
+        <dev:type>
+          <maml:name>String</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>Options</maml:name>
+        <maml:description>
+          <maml:para>Finite input, entry and expansion limits, the ZIP legacy code page and an optional password.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">ArchiveExtractionOptions</command:parameterValue>
+        <dev:type>
+          <maml:name>ArchiveExtractionOptions</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+    </command:parameters>
+    <command:inputTypes>
+      <command:inputType>
+        <dev:type>
+          <maml:name>None</maml:name>
+        </dev:type>
+      </command:inputType>
+    </command:inputTypes>
+    <command:returnValues>
+      <command:returnValue>
+        <dev:type>
+          <maml:name>OfficeIMO.Archives.ArchiveRecoveryReport</maml:name>
+        </dev:type>
+      </command:returnValue>
+    </command:returnValues>
+    <maml:alertSet>
+      <maml:alert>
+        <maml:para></maml:para>
+      </maml:alert>
+    </maml:alertSet>
+    <command:examples>
+      <command:example>
+        <maml:title>Recover a ZIP whose central directory is missing.</maml:title>
+        <dev:code>Repair-OfficeArchive -LiteralPath ./download.zip -DestinationPath ./recovered.zip</dev:code>
+        <dev:remarks>
+          <maml:para></maml:para>
+        </dev:remarks>
+      </command:example>
+      <command:example>
+        <maml:title>Recover a truncated .tar.gz and list what was skipped.</maml:title>
+        <dev:code>$report = Repair-OfficeArchive -LiteralPath ./backup.tar.gz -DestinationPath ./backup-recovered.tar.gz
+            $report.SkippedRanges | Format-Table Offset, Length, Reason</dev:code>
         <dev:remarks>
           <maml:para></maml:para>
         </dev:remarks>
