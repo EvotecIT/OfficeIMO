@@ -2077,6 +2077,58 @@ namespace OfficeIMO.Tests {
             AssertValidRedline(outputPath);
         }
 
+        [Theory]
+        [InlineData("<w:comboBox><w:listItem w:displayText=\"Two\" w:value=\"Two\"/></w:comboBox>", true)]
+        [InlineData("<w:text/>", true)]
+        [InlineData("<w:comboBox><w:listItem w:displayText=\"Two\" w:value=\"Two\"/></w:comboBox>", false)]
+        [InlineData("<w:text/>", false)]
+        public void CompareStructureRedlineKeepsARemovedPictureOutOfATextOnlyContentControl(string kind, bool inTable) {
+            // A removed picture right after a removed text-only control, on its own or in the table cell of a removed block
+            // control.
+            string control = "<w:sdt><w:sdtPr><w:alias w:val=\"Choice\"/>" + kind + "</w:sdtPr><w:sdtContent><w:p><w:r><w:t>Two</w:t></w:r></w:p></w:sdtContent></w:sdt>";
+            string sourcePath = Path.Combine(_directoryWithFiles, "compare_redline_text_control_picture_source.docx");
+            using (WordDocument document = WordDocument.Create(sourcePath)) {
+                document.AddParagraph("Kept before");
+                WordTable table = document.AddTable(1, 1);
+                table.Rows[0].Cells[0].Paragraphs[0].Text = "Placeholder";
+                document.AddParagraph().AddImage(Path.Combine(_directoryWithImages, "EvotecLogo.png"), OfficeIMO.OfficeLength.Pixels(80), OfficeIMO.OfficeLength.Pixels(40));
+                document.Save();
+            }
+            RewriteRedlineTestPart(sourcePath, "word/document.xml", xml => {
+                int cell = xml.IndexOf("<w:p>", xml.IndexOf("<w:tc>", StringComparison.Ordinal), StringComparison.Ordinal);
+                int cellEnd = xml.IndexOf("</w:p>", cell, StringComparison.Ordinal) + "</w:p>".Length;
+                xml = xml.Substring(0, cell) + control + xml.Substring(cellEnd);
+                if (!inTable) {
+                    int table = xml.IndexOf("<w:tbl>", StringComparison.Ordinal);
+                    return xml.Substring(0, table) + control + xml.Substring(xml.IndexOf("</w:tbl>", StringComparison.Ordinal) + "</w:tbl>".Length);
+                }
+                int start = xml.IndexOf("<w:tbl>", StringComparison.Ordinal);
+                int end = xml.IndexOf("</w:tbl>", StringComparison.Ordinal) + "</w:tbl>".Length;
+                return xml.Substring(0, start) + "<w:sdt><w:sdtPr><w:alias w:val=\"Terms\"/></w:sdtPr><w:sdtContent>" +
+                    xml.Substring(start, end - start) + "</w:sdtContent></w:sdt>" + xml.Substring(end);
+            });
+
+            string targetPath = Path.Combine(_directoryWithFiles, "compare_redline_text_control_picture_target.docx");
+            using (WordDocument document = WordDocument.Create(targetPath)) {
+                document.AddParagraph("Kept before");
+                document.Save();
+            }
+
+            string outputPath = Path.Combine(_directoryWithFiles, "compare_redline_text_control_picture_output.docx");
+            WordDocumentComparer.Compare(sourcePath, targetPath, outputPath, new WordComparisonOptions { RevisionAuthor = "OfficeIMO Tests" });
+
+            // Word won't open a document with a picture in a combo box or plain text control.
+            using (var redline = WordprocessingDocument.Open(outputPath, false)) {
+                Body body = redline.MainDocumentPart!.Document.Body!;
+                DocumentFormat.OpenXml.Wordprocessing.Drawing picture = Assert.Single(body.Descendants<DocumentFormat.OpenXml.Wordprocessing.Drawing>());
+                Assert.NotNull(picture.Ancestors<DeletedRun>().FirstOrDefault());
+                Assert.DoesNotContain(picture.Ancestors<SdtBlock>(), sdt => sdt.SdtProperties!.Elements().Any(property => property.LocalName is "comboBox" or "text"));
+                Assert.Equal(inTable ? 1 : 0, body.Descendants<Table>().Count());
+            }
+
+            AssertValidRedline(outputPath);
+        }
+
         [Fact]
         public void CompareStructureRedlinePutsRemovedParagraphsBeforeAContentControlThatEndsTheStory() {
             string sourcePath = Path.Combine(_directoryWithFiles, "compare_redline_trailing_control_source.docx");

@@ -610,9 +610,9 @@ namespace OfficeIMO.Word {
             /// <summary>
             /// Replaces the content of each placed deleted block control with deleted copies of the source control's
             /// paragraphs and tables, so its fields, formatting and structure stay as Word's compare keeps them. Pictures
-            /// of its paragraphs stay with the image pass: one it put in the control stays there. Pictures in its tables
-            /// come back in their cells. Outside the body, a paragraph style the
-            /// edited document doesn't define is left off: Word's compare shows such a header or footer paragraph without it.
+            /// of its paragraphs stay with the image pass: one it put in the control stays there, in its last paragraph that
+            /// isn't in a text-only control. Pictures in its tables come back in their cells. Outside the body, a paragraph
+            /// style the edited document doesn't define is left off: Word's compare shows such a header or footer paragraph without it.
             /// </summary>
             internal void FillDeletedBlockControls() {
                 foreach ((OfficeXmlNode content, OfficeXmlNode sourceContent, bool inBody) in _deletedBlockControls) {
@@ -622,7 +622,9 @@ namespace OfficeIMO.Word {
                         .Where(child => !child.Is(W, "pPr") && (HasPicture(child) || child.DescendantElements(W, "object").Any())).ToList();
                     foreach (OfficeXmlNode child in content.Children().ToList()) child.Remove();
                     AppendDeletedStoryContent(content, sourceContent, keepPictures: false, keepTablePictures: RestoresTablePictures(sourceContent));
-                    OfficeXmlNode last = content.DescendantElements(W, "p").LastOrDefault();
+                    // The pictures go in the control's last paragraph that can hold one: a combo box, plain text or similar
+                    // control nested in it takes text only.
+                    OfficeXmlNode last = content.DescendantElements(W, "p").ToList().LastOrDefault(paragraph => !IsInTextOnlyContentControl(paragraph));
                     if (last.IsNone) {
                         last = content.Append(content.CreateElement(W, "p"));
                         TrackParagraphMark(last, "del", _options);

@@ -389,8 +389,27 @@ namespace OfficeIMO.Word {
                 paragraph => GetParagraphText(paragraph),
                 paragraph => GetParagraphText(paragraph));
             targetParagraphIndex = Math.Max(0, Math.Min(targetParagraphIndex, targetParagraphs.Count - 1));
-            targetParagraphs[targetParagraphIndex].Append(deleted);
-            return true;
+            // The nearest paragraph that can hold a picture: a combo box, drop-down list, plain text, date or check box
+            // control takes text only, and Word won't open a document with a picture in one.
+            for (int distance = 0; distance < targetParagraphs.Count; distance++) {
+                foreach (int index in new[] { targetParagraphIndex + distance, targetParagraphIndex - distance }) {
+                    if (index < 0 || index >= targetParagraphs.Count || IsInTextOnlyContentControl(targetParagraphs[index])) continue;
+                    targetParagraphs[index].Append(deleted);
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        private static bool IsInTextOnlyContentControl(OfficeXmlNode node) {
+            for (OfficeXmlNode control = AncestorW(node, "sdt"); control.Exists; control = AncestorW(control, "sdt")) {
+                foreach (OfficeXmlNode property in control.Child(W, "sdtPr").Children().ToList()) {
+                    if (property.LocalName is "comboBox" or "dropDownList" or "text" or "date" or "checkbox") return true;
+                }
+            }
+
+            return false;
         }
 
         private static void AppendImageFallbackParagraph(OfficeXmlNode container, OfficeXmlNode paragraph) {
