@@ -83,8 +83,7 @@ public static partial class WordPdfConverterExtensions {
                         placedGroups && IsNativeShapeGroupFallback(picture)) &&
                     !source.HasDescendant(WordXml.W, "object") &&
                     source.Descendants(WordXml.Mc, "AlternateContent").All(alternate => IsNativePlacedRunningTextBoxAlternate(alternate) ||
-                        placedGroups && IsNativeShapeGroupAlternate(alternate)) && !HasNativePageBreakBefore(paragraph) &&
-                    !source.Descendants(WordXml.W, "br").Any(item => item.WAttr("type") is "page" or "column");
+                        placedGroups && IsNativeShapeGroupAlternate(alternate)) && !HasNativePageBreakBefore(paragraph);
                 WordDocumentTraversal.ListInfo? info = WordDocumentTraversal.GetListInfo(paragraph);
                 hasNumberedParagraph |= info?.MarkerVisible == true;
                 var style = CreateNativeParagraphStyle(paragraph);
