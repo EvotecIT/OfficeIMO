@@ -26,10 +26,10 @@ internal static class OfficeImageExportPath {
         string path,
         OfficeImageExportFormat format,
         byte[] bytes,
-        OfficeImageExportFileConflictPolicy conflictPolicy) {
+        OfficeFileConflictPolicy conflictPolicy) {
         ValidateConflictPolicy(conflictPolicy);
         string resolved = NormalizeFile(path, format);
-        if (conflictPolicy != OfficeImageExportFileConflictPolicy.CreateUnique) {
+        if (conflictPolicy != OfficeFileConflictPolicy.Rename) {
             OfficeFileCommit.WriteAllBytes(resolved, bytes, ToCommitPolicy(conflictPolicy));
             return resolved;
         }
@@ -54,11 +54,11 @@ internal static class OfficeImageExportPath {
         string path,
         OfficeImageExportFormat format,
         byte[] bytes,
-        OfficeImageExportFileConflictPolicy conflictPolicy,
+        OfficeFileConflictPolicy conflictPolicy,
         CancellationToken cancellationToken) {
         ValidateConflictPolicy(conflictPolicy);
         string resolved = NormalizeFile(path, format);
-        if (conflictPolicy != OfficeImageExportFileConflictPolicy.CreateUnique) {
+        if (conflictPolicy != OfficeFileConflictPolicy.Rename) {
             await OfficeFileCommit.WriteAllBytesAsync(
                 resolved,
                 bytes,
@@ -87,13 +87,13 @@ internal static class OfficeImageExportPath {
         }
     }
 
-    internal static OfficeFileCommit.ConflictPolicy ToCommitPolicy(OfficeImageExportFileConflictPolicy policy) =>
-        policy == OfficeImageExportFileConflictPolicy.Replace
+    internal static OfficeFileCommit.ConflictPolicy ToCommitPolicy(OfficeFileConflictPolicy policy) =>
+        policy == OfficeFileConflictPolicy.Replace
             ? OfficeFileCommit.ConflictPolicy.Replace
             : OfficeFileCommit.ConflictPolicy.FailIfExists;
 
-    private static void ValidateConflictPolicy(OfficeImageExportFileConflictPolicy policy) {
-        if (!Enum.IsDefined(typeof(OfficeImageExportFileConflictPolicy), policy)) {
+    private static void ValidateConflictPolicy(OfficeFileConflictPolicy policy) {
+        if (!Enum.IsDefined(typeof(OfficeFileConflictPolicy), policy)) {
             throw new ArgumentOutOfRangeException(nameof(policy));
         }
     }

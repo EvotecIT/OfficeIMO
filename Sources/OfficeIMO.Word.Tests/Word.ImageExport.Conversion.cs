@@ -45,7 +45,7 @@ public sealed class WordImageConversionTests {
             File.WriteAllBytes(path, new byte[] { 1, 2, 3 });
             Assert.Throws<IOException>(() => document.SaveAsImage(path, options));
             Assert.Equal(new byte[] { 1, 2, 3 }, File.ReadAllBytes(path));
-            options.FileConflictPolicy = OfficeImageExportFileConflictPolicy.Replace;
+            options.FileConflict = OfficeFileConflictPolicy.Replace;
             var saved = document.SaveAsImage(path, options);
             Assert.Equal(Path.GetFullPath(path), saved.OutputPath);
             Assert.Equal(OfficeImageFormat.Png, OfficeImageReader.Identify(File.ReadAllBytes(path)).Format);

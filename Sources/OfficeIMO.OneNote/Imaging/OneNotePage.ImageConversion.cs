@@ -78,7 +78,7 @@ public static partial class OneNoteImageExportExtensions {
     private static OfficeImageExportOperation<OneNotePageRenderingOptions> CreateImageExportOperation(
         OneNotePage document, OneNotePageRenderingOptions options) {
         ArgumentNullException.ThrowIfNull(document);
-        return new OfficeImageExportOperation<OneNotePageRenderingOptions>(options, options.Format, options.FileConflictPolicy,
+        return new OfficeImageExportOperation<OneNotePageRenderingOptions>(options, options.Format, options.FileConflict,
             (encoding, effective) => OneNotePageImageRenderer.Render(document, encoding, effective),
             exportWithCancellation: (encoding, effective, token) => OneNotePageImageRenderer.Render(document, encoding, effective, cancellationToken: token));
     }

@@ -44,7 +44,7 @@ public static partial class EpubImageExportExtensions {
     private static OfficeImageExportBatchOperation<EpubImageExportOptions> CreateEpubDocumentImageBatchOperation(
         EpubDocument document, EpubImageExportOptions options) {
         ArgumentNullException.ThrowIfNull(document);
-        return new OfficeImageExportBatchOperation<EpubImageExportOptions>(options, options.Format, options.FileConflictPolicy,
+        return new OfficeImageExportBatchOperation<EpubImageExportOptions>(options, options.Format, options.FileConflict,
             (encoding, effective) => document.ToImages(encoding, effective),
             exportEach: (encoding, effective, consumer, token) => document.ToImages(encoding, consumer, effective, token),
             exportEachAsync: (encoding, effective, consumer, token) => document.ToImagesAsync(encoding, consumer, effective, token));

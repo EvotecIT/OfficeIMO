@@ -6,15 +6,15 @@ public sealed class PublisherSaveOptions {
     /// <summary>Allows prepared output with possible or unassessed loss. Unsupported edits and unsafe source carriers always fail.</summary>
     public bool AllowLoss { get; set; }
     /// <summary>Existing file destinations are preserved by default. Replace requires the shared atomic replacement path.</summary>
-    public OfficeConversionFileConflictPolicy FileConflictPolicy { get; set; } = OfficeConversionFileConflictPolicy.FailIfExists;
+    public OfficeFileConflictPolicy FileConflict { get; set; } = OfficeFileConflictPolicy.Fail;
     /// <summary>Maximum native output bytes, including the compound container. Defaults to 64 MiB.</summary>
     public long MaxOutputBytes { get; set; } = 64L * 1024 * 1024;
 
     /// <summary>Returns a validated independent settings snapshot.</summary>
     internal PublisherSaveOptions Clone() {
-        if (!Enum.IsDefined(typeof(OfficeConversionFileConflictPolicy), FileConflictPolicy)) throw new ArgumentOutOfRangeException(nameof(FileConflictPolicy));
+        OfficeIMO.Core.Internal.OfficeFileCommit.ForSave(FileConflict, nameof(FileConflict));
         ArgumentOutOfRangeException.ThrowIfLessThan(MaxOutputBytes, 1L);
         ArgumentOutOfRangeException.ThrowIfGreaterThan(MaxOutputBytes, (long)int.MaxValue);
-        return new PublisherSaveOptions { AllowLoss = AllowLoss, FileConflictPolicy = FileConflictPolicy, MaxOutputBytes = MaxOutputBytes };
+        return new PublisherSaveOptions { AllowLoss = AllowLoss, FileConflict = FileConflict, MaxOutputBytes = MaxOutputBytes };
     }
 }

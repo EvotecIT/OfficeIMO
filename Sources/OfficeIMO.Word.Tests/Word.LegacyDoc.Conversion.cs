@@ -279,7 +279,7 @@ namespace OfficeIMO.Tests {
             Assert.Equal(existing, File.ReadAllBytes(destinationPath));
 
             WordDocumentConversionResult replaced = WordDocument.Convert(sourcePath, destinationPath, new WordDocumentConversionOptions {
-                FileConflictPolicy = OfficeConversionFileConflictPolicy.Replace
+                FileConflict = OfficeFileConflictPolicy.Replace
             });
             Assert.True(replaced.Report.ReplacedExistingFile);
             AssertOleCompoundFile(destinationPath);
@@ -299,7 +299,7 @@ namespace OfficeIMO.Tests {
 
             try {
                 Assert.Throws<IOException>(() => WordDocument.Convert(sourcePath, destinationPath, new WordDocumentConversionOptions {
-                    FileConflictPolicy = OfficeConversionFileConflictPolicy.Replace
+                    FileConflict = OfficeFileConflictPolicy.Replace
                 }));
 
                 Assert.Equal(originalBytes, File.ReadAllBytes(destinationPath));

@@ -198,7 +198,7 @@ public sealed partial class PdfAssemblyViewModel : ObservableObject, IDisposable
                 OutputPath = destination,
                 OutputStream = outputStream,
                 PublicationGuard = _publicationGuard,
-                ConflictPolicy = outputStream is null ? OfficePublicationPolicy.Rename : OfficePublicationPolicy.Replace,
+                FileConflict = outputStream is null ? OfficeFileConflictPolicy.Rename : OfficeFileConflictPolicy.Replace,
                 Options = new PdfAssemblyOptions { IncludeSubdirectories = IncludeSubdirectories }
             };
             job = _jobHistory?.Start(T("Job.Title", "PDF assembly"), string.Join(Environment.NewLine, request.Sources), request.OutputPath, operation.Cancel);

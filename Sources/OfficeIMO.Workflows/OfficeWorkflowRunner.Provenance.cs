@@ -294,12 +294,12 @@ public sealed partial class OfficeWorkflowRunner : IOfficeProvenanceWorkflowRunn
             string publishedPath = await PublishVerifiedAsync(
                 ownedStagingPath,
                 validated.OutputPath!,
-                validated.ConflictPolicy,
+                validated.FileConflict,
                 validated.BatchBlockedOutputIdentities,
                 validated.BatchOwnReservedOutputIdentity,
                 stagedFingerprint,
                 validated.PublicationGuard,
-                validated.ConflictPolicy == OfficePublicationPolicy.Replace &&
+                validated.FileConflict == OfficeFileConflictPolicy.Replace &&
                 OfficeWorkflowPathIdentity.AreEquivalentWithPortableFallback(validated.InputPath, validated.OutputPath!)
                     ? inputSnapshot
                     : null,
@@ -458,8 +458,8 @@ public sealed partial class OfficeWorkflowRunner : IOfficeProvenanceWorkflowRunn
         if (!Enum.IsDefined(typeof(OfficeProvenanceWorkflowOperation), request.Operation)) {
             throw new ArgumentOutOfRangeException(nameof(request), request.Operation, "Choose a supported provenance operation.");
         }
-        if (!Enum.IsDefined(typeof(OfficePublicationPolicy), request.ConflictPolicy)) {
-            throw new ArgumentOutOfRangeException(nameof(request), request.ConflictPolicy, "Choose a supported output conflict policy.");
+        if (!Enum.IsDefined(typeof(OfficeFileConflictPolicy), request.FileConflict)) {
+            throw new ArgumentOutOfRangeException(nameof(request), request.FileConflict, "Choose a supported output conflict policy.");
         }
         if ((request.InputPath == null || string.IsNullOrWhiteSpace(request.InputPath))) throw new ArgumentException("Input path cannot be empty.", nameof(request));
         string inputPath = Path.GetFullPath(request.InputPath);
@@ -515,7 +515,7 @@ public sealed partial class OfficeWorkflowRunner : IOfficeProvenanceWorkflowRunn
             capability.Owner,
             capability,
             format,
-            request.ConflictPolicy,
+            request.FileConflict,
             request.BatchBlockedOutputIdentities,
             request.BatchOwnReservedOutputIdentity,
             limits,
@@ -707,7 +707,7 @@ public sealed partial class OfficeWorkflowRunner : IOfficeProvenanceWorkflowRunn
         ProvenanceOwner Owner,
         OfficeProvenanceWorkflowCapability Capability,
         OfficeProvenanceWorkflowFormat Format,
-        OfficePublicationPolicy ConflictPolicy,
+        OfficeFileConflictPolicy FileConflict,
         SortedSet<string>? BatchBlockedOutputIdentities,
         string? BatchOwnReservedOutputIdentity,
         OfficeOperationLimits Limits,

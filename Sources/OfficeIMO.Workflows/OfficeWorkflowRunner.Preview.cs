@@ -30,7 +30,7 @@ public sealed partial class OfficeWorkflowRunner {
                 ?? throw new NotSupportedException("This output format has no document preview route.");
             var request = new ValidatedRequest("preview", OfficeWorkflowOperation.Convert,
                 Path.Combine(Path.GetTempPath(), "officeimo-preview." + extension), null, null, route,
-                OfficePublicationPolicy.Fail, OfficeConversionProfile.Faithful,
+                OfficeFileConflictPolicy.Fail, OfficeConversionProfile.Faithful,
                 new OfficeOperationLimits { MaximumInputBytes = 128L * 1024 * 1024, MaximumOutputBytes = 128L * 1024 * 1024 },
                 new PdfLoadOptions(), new PdfLoadOptions(), new PdfLoadOptions());
             pdfBytes = Convert(request, bytes, diagnostics, cancellationToken,

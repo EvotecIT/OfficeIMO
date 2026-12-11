@@ -251,7 +251,7 @@ public sealed class OfficeConversionBatchExecutorTests {
         Directory.CreateSymbolicLink(Path.Combine(scope.Output, "nested"), outside);
 
         OfficeBatchSummary result = await OfficeBatchExecutor.RunAsync(new OfficeConversionExecutor(), scope.Request with {
-            ResumeFrom = null, ConflictPolicy = OfficePublicationPolicy.Replace
+            ResumeFrom = null, FileConflict = OfficeFileConflictPolicy.Replace
         });
 
         Assert.Equal(1, result.Failed);
@@ -270,7 +270,7 @@ public sealed class OfficeConversionBatchExecutorTests {
         File.WriteAllText(displacedOutput, "keep existing file");
 
         var runner = new SwapOutputBeforeConversion(scope.Output, outside);
-        OfficeBatchSummary result = await OfficeBatchExecutor.RunAsync(runner, scope.Request with { ResumeFrom = null, ConflictPolicy = OfficePublicationPolicy.Replace });
+        OfficeBatchSummary result = await OfficeBatchExecutor.RunAsync(runner, scope.Request with { ResumeFrom = null, FileConflict = OfficeFileConflictPolicy.Replace });
 
         Assert.Equal(1, result.Failed);
         Assert.Equal("keep existing file", File.ReadAllText(displacedOutput));

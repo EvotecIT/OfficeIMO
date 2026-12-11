@@ -14,7 +14,7 @@ internal sealed record OfficeConversionExecutionRequest {
     internal string? ConversionRouteId { get; init; }
     internal OfficeConversionOptions? ConversionOptions { get; init; }
     internal OfficeConversionProfile OutputProfile { get; init; }
-    internal OfficePublicationPolicy ConflictPolicy { get; init; }
+    internal OfficeFileConflictPolicy FileConflict { get; init; }
     internal IOfficePublicationGuard? PublicationGuard { get; init; }
     internal OfficeOperationLimits Limits { get; init; } = new();
 }

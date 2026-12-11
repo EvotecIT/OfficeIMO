@@ -279,8 +279,8 @@ public sealed partial class ConvertOfficeDocumentCommand : AsyncPSCmdlet {
         else await ConvertBatchAsync();
     }
 
-    private OfficePublicationPolicy ConflictPolicy => NoClobber ? OfficePublicationPolicy.Fail :
-        AutoRename ? OfficePublicationPolicy.Rename : OfficePublicationPolicy.Replace;
+    private OfficeFileConflictPolicy FileConflict => NoClobber ? OfficeFileConflictPolicy.Fail :
+        AutoRename ? OfficeFileConflictPolicy.Rename : OfficeFileConflictPolicy.Replace;
 
     private void SetSummary(object value) {
         if (!string.IsNullOrWhiteSpace(SummaryVariable)) SessionState.PSVariable.Set(SummaryVariable, value);

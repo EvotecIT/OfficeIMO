@@ -20,7 +20,7 @@ public sealed class OfficeConverterStreamIdentityTests {
         File.WriteAllBytes(input, original);
         string output = hardLink ? Path.Combine(scope.Root, "alias.docx") : input;
         if (hardLink) CreateHardLink(output, input);
-        var options = new OfficeConversionOptions { SourceFormat = OfficeDocumentFormat.Markdown, FileConflictPolicy = OfficePublicationPolicy.Replace };
+        var options = new OfficeConversionOptions { SourceFormat = OfficeDocumentFormat.Markdown, FileConflict = OfficeFileConflictPolicy.Replace };
         // Handle-created streams deliberately have no filename: identity must come from the open handle.
         using var sourceHandle = File.OpenHandle(input, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
         using var source = new FileStream(new SafeFileHandle(sourceHandle.DangerousGetHandle(), ownsHandle: false), FileAccess.Read);
@@ -77,7 +77,7 @@ public sealed class OfficeConverterStreamIdentityTests {
         destination.Position = 2;
         await Assert.ThrowsAsync<OfficeConversionException>(() => OfficeConverter.ConvertAsync(input, destination, OfficeDocumentFormat.Markdown,
             new OfficeConversionOptions {
-                FileConflictPolicy = OfficePublicationPolicy.Replace,
+                FileConflict = OfficeFileConflictPolicy.Replace,
                 WordMarkdown = new WordMarkdownExportOptions { ImageExportMode = WordMarkdownImageExportMode.File, ImageDirectory = scope.Root }
             }));
         Assert.Equal(2, destination.Position);

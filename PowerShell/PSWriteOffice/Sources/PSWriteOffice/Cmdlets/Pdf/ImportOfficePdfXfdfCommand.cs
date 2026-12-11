@@ -73,7 +73,7 @@ public sealed partial class ImportOfficePdfXfdfCommand : OfficeCmdlet, IDisposab
             var changed = document.Forms.ImportXfdf(ReadXml(), options, _stop.Token);
             bool transferred = false;
             try {
-                changed.Save(item.Output, new PdfSaveOptions { ConflictPolicy = OfficeConversionFileConflictPolicy.Replace }, _stop.Token);
+                changed.Save(item.Output, new PdfSaveOptions { FileConflict = OfficeFileConflictPolicy.Replace }, _stop.Token);
                 if (PassThru) {
                     WriteObject(changed);
                     transferred = true;

@@ -62,9 +62,9 @@ public sealed class OfficeConversionPublicationFailureTests {
     }
 
     [Theory]
-    [InlineData(OfficePublicationPolicy.Fail)]
-    [InlineData(OfficePublicationPolicy.Rename)]
-    public async Task ConcurrentPublicationsKeepEachSuccessfulArtifactsBytes(OfficePublicationPolicy policy) {
+    [InlineData(OfficeFileConflictPolicy.Fail)]
+    [InlineData(OfficeFileConflictPolicy.Rename)]
+    public async Task ConcurrentPublicationsKeepEachSuccessfulArtifactsBytes(OfficeFileConflictPolicy policy) {
         string directory = Directory.CreateTempSubdirectory("officeimo-concurrent-publication-").FullName;
         try {
             const int writers = 16;
@@ -77,12 +77,12 @@ public sealed class OfficeConversionPublicationFailureTests {
                 try {
                     string published = await OfficeFilePublisher.PublishAsync(stage, destination, policy, guard, CancellationToken.None);
                     return (Path: published, Payload: payload);
-                } catch (IOException) when (policy == OfficePublicationPolicy.Fail) {
+                } catch (IOException) when (policy == OfficeFileConflictPolicy.Fail) {
                     return (Path: (string?)null, Payload: payload);
                 }
             }).ToArray();
             var results = (await Task.WhenAll(operations)).Where(item => item.Path != null).ToArray();
-            Assert.Equal(policy == OfficePublicationPolicy.Fail ? 1 : writers, results.Length);
+            Assert.Equal(policy == OfficeFileConflictPolicy.Fail ? 1 : writers, results.Length);
             Assert.Equal(results.Length, results.Select(item => item.Path).Distinct().Count());
             foreach (var item in results) Assert.Equal(item.Payload, File.ReadAllText(item.Path!));
         } finally { Directory.Delete(directory, true); }

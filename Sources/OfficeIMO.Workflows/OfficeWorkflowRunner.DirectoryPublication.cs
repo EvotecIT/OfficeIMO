@@ -9,18 +9,18 @@ public sealed partial class OfficeWorkflowRunner {
     private static async Task<string> PublishDirectoryAsync(
         string stagingDirectory,
         string requestedDirectory,
-        OfficePublicationPolicy policy,
+        OfficeFileConflictPolicy policy,
         ICollection<OfficeWorkflowDiagnostic> diagnostics,
         CancellationToken cancellationToken,
         IOfficePublicationGuard? guard = null) {
         cancellationToken.ThrowIfCancellationRequested();
         switch (policy) {
-            case OfficePublicationPolicy.Fail:
+            case OfficeFileConflictPolicy.Fail:
                 await EnsurePublicationAllowedAsync(guard, requestedDirectory, true, cancellationToken).ConfigureAwait(false);
                 cancellationToken.ThrowIfCancellationRequested();
                 OfficeFileCommit.MoveDirectory(stagingDirectory, requestedDirectory);
                 return requestedDirectory;
-            case OfficePublicationPolicy.Rename:
+            case OfficeFileConflictPolicy.Rename:
                 for (int suffix = 0; suffix < 10_000; suffix++) {
                     cancellationToken.ThrowIfCancellationRequested();
                     string candidate = suffix == 0 ? requestedDirectory : AddDirectorySuffix(requestedDirectory, suffix);
@@ -33,7 +33,7 @@ public sealed partial class OfficeWorkflowRunner {
                     }
                 }
                 throw new IOException("No available numbered output directory could be reserved.");
-            case OfficePublicationPolicy.Replace:
+            case OfficeFileConflictPolicy.Replace:
                 return await ReplaceDirectoryAsync(stagingDirectory, requestedDirectory, diagnostics, cancellationToken, guard).ConfigureAwait(false);
             default:
                 throw new ArgumentOutOfRangeException(nameof(policy));

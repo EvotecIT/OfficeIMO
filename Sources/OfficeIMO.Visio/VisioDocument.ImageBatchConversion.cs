@@ -65,7 +65,7 @@ public static partial class VisioImageExportExtensions {
     private static OfficeImageExportBatchOperation<VisioImageExportOptions> CreateVisioDocumentImageBatchOperation(
         VisioDocument document, VisioImageExportOptions options) {
         ArgumentNullException.ThrowIfNull(document);
-        return new OfficeImageExportBatchOperation<VisioImageExportOptions>(options, options.Format, options.FileConflictPolicy,
+        return new OfficeImageExportBatchOperation<VisioImageExportOptions>(options, options.Format, options.FileConflict,
             (encoding, effective) => document.ToImages(encoding, effective),
             exportEach: (encoding, effective, consumer, token) => document.ToImages(encoding, consumer, effective, token));
     }

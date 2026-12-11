@@ -41,7 +41,7 @@ public static partial class PdfImageExportExtensions {
         PdfImageExportDocumentSource source, PdfImageExportOptions? options) {
         PdfImageExportOptions snapshot = options?.Clone() ?? new PdfImageExportOptions();
         return new OfficeImageExportBatchOperation<PdfImageExportOptions>(snapshot, snapshot.Format,
-            snapshot.FileConflictPolicy,
+            snapshot.FileConflict,
             (format, effective) => PdfImageExportEngine.Export(source.Get, format, effective,
                 document => effective.PageSelector?.ResolveSelection(document.Pages.Count),
                 diagnosticsFactory: source.GetDiagnostics),

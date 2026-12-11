@@ -68,7 +68,7 @@ public static partial class OneNoteImageExportExtensions {
     private static OfficeImageExportBatchOperation<OneNotePageBatchRenderingOptions> CreateOneNoteNotebookImageBatchOperation(
         OneNoteNotebook document, OneNotePageBatchRenderingOptions options) {
         ArgumentNullException.ThrowIfNull(document);
-        return new OfficeImageExportBatchOperation<OneNotePageBatchRenderingOptions>(options, options.Format, options.FileConflictPolicy,
+        return new OfficeImageExportBatchOperation<OneNotePageBatchRenderingOptions>(options, options.Format, options.FileConflict,
             (encoding, effective) => OneNoteImageExportEngine.ExportNotebook(document, encoding, effective),
             exportEach: (encoding, effective, consumer, token) => OneNoteImageExportEngine.ExportNotebook(document, encoding, effective, consumer, token));
     }

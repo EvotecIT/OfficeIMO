@@ -219,7 +219,7 @@ public sealed partial class IWorkWorkflowTests {
         string sourceHash = Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(files.Input)));
         File.WriteAllText(files.Output, "keep existing");
         var request = files.Request("numbers-pdf");
-        request.ConflictPolicy = OfficePublicationPolicy.Replace;
+        request.FileConflict = OfficeFileConflictPolicy.Replace;
         request.RouteOptions = NativePdfSettings();
 
         OfficeWorkflowResult result = await IWorkWorkflow.CreateRunner().RunAsync(request);

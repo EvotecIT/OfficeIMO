@@ -30,7 +30,7 @@ public sealed class OfficeProvenanceWorkflowRequest {
     public string? OutputPath { get; set; }
 
     /// <summary>Conflict behavior used when publishing a removal artifact.</summary>
-    public OfficePublicationPolicy ConflictPolicy { get; set; } = OfficePublicationPolicy.Rename;
+    public OfficeFileConflictPolicy FileConflict { get; set; } = OfficeFileConflictPolicy.Rename;
 
     /// <summary>Optional live application ownership check for each final publication candidate.</summary>
     public IOfficePublicationGuard? PublicationGuard { get; set; }

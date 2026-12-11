@@ -187,7 +187,7 @@ public sealed class OfficeWorkflowRequest {
     public OfficeWorkflowStreamOutput? OutputStream { get; set; }
 
     /// <summary>Conflict behavior used when publishing an artifact.</summary>
-    public OfficePublicationPolicy ConflictPolicy { get; set; } = OfficePublicationPolicy.Rename;
+    public OfficeFileConflictPolicy FileConflict { get; set; } = OfficeFileConflictPolicy.Rename;
 
     /// <summary>Optional live application ownership check for final publication candidates.</summary>
     public IOfficePublicationGuard? PublicationGuard { get; set; }

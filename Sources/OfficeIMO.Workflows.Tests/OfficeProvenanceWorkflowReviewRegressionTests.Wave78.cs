@@ -65,13 +65,13 @@ public sealed partial class OfficeProvenanceWorkflowTests {
             new OfficeProvenanceWorkflowRequest {
                 Operation = OfficeProvenanceWorkflowOperation.Remove,
                 InputPath = first,
-                ConflictPolicy = OfficePublicationPolicy.Replace
+                FileConflict = OfficeFileConflictPolicy.Replace
             },
             new OfficeProvenanceWorkflowRequest {
                 Operation = OfficeProvenanceWorkflowOperation.Remove,
                 InputPath = second,
                 OutputPath = Path.Combine(scope.Path, "second-clean.html"),
-                ConflictPolicy = OfficePublicationPolicy.Replace
+                FileConflict = OfficeFileConflictPolicy.Replace
             }
         ], usePhysicalIdentity: false);
 
@@ -116,7 +116,7 @@ public sealed partial class OfficeProvenanceWorkflowTests {
                 Operation = OfficeProvenanceWorkflowOperation.Remove,
                 InputPath = firstInput,
                 OutputPath = output,
-                ConflictPolicy = OfficePublicationPolicy.Replace
+                FileConflict = OfficeFileConflictPolicy.Replace
             },
             new OfficeProvenanceWorkflowRequest {
                 Id = "second",
@@ -148,7 +148,7 @@ public sealed partial class OfficeProvenanceWorkflowTests {
                 Id = "first",
                 Operation = OfficeProvenanceWorkflowOperation.Remove,
                 InputPath = firstInput,
-                ConflictPolicy = OfficePublicationPolicy.Replace
+                FileConflict = OfficeFileConflictPolicy.Replace
             },
             new OfficeProvenanceWorkflowRequest {
                 Id = "second",

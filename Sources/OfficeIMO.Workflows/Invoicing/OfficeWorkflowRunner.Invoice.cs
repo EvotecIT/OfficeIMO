@@ -31,7 +31,7 @@ public sealed partial class OfficeWorkflowRunner : IOfficeInvoiceWorkflowRunner 
             cancellationToken.ThrowIfCancellationRequested();
             // Capture host settings before invoking a permission-scoped or asynchronous input factory.
             var operation = request.Operation; var target = request.Target; var release = request.ValidationRelease;
-            var edits = request.SourceEdits; var policy = request.ConflictPolicy;
+            var edits = request.SourceEdits; var policy = request.FileConflict;
             var inputStream = request.InputStream; var outputStream = request.OutputStream;
             var hostGuard = request.PublicationGuard;
             long maximumInput = request.MaximumInputBytes, maximumOutput = request.MaximumOutputBytes;
@@ -39,7 +39,7 @@ public sealed partial class OfficeWorkflowRunner : IOfficeInvoiceWorkflowRunner 
             OfficeInvoiceWorkflowRequest.ValidateContract(operation, target, release, edits);
             if (operation != OfficeInvoiceWorkflowOperation.EditSource && edits != null)
                 throw new ArgumentException("Source replacements require EditSource.");
-            if (!OfficeRuntimeCompatibility.IsDefined(policy)) throw new ArgumentOutOfRangeException(nameof(request.ConflictPolicy));
+            if (!OfficeRuntimeCompatibility.IsDefined(policy)) throw new ArgumentOutOfRangeException(nameof(request.FileConflict));
             if (maximumInput is <= 0 or > InvoiceProfileDeclaration.MaximumXmlBytes || maximumOutput <= 0)
                 throw new ArgumentException("Invoice input must be bounded to 16 MiB and output requires a positive byte limit.");
             bool writes = operation is OfficeInvoiceWorkflowOperation.Convert or OfficeInvoiceWorkflowOperation.EditSource or
@@ -49,14 +49,14 @@ public sealed partial class OfficeWorkflowRunner : IOfficeInvoiceWorkflowRunner 
                 ? ValidateLocalOutput(request.OutputPath) : OfficeStorageIdentity.Normalize(request.OutputPath);
             if (writes != (output != null) || !writes && outputStream != null)
                 throw new ArgumentException("Only writing invoice operations require and accept an output destination.");
-            if (outputStream != null && policy != OfficePublicationPolicy.Replace)
+            if (outputStream != null && policy != OfficeFileConflictPolicy.Replace)
                 throw new ArgumentException("Provider output requires Replace after direct-write confirmation.");
             if (writes) {
                 string extension = operation is OfficeInvoiceWorkflowOperation.Convert or OfficeInvoiceWorkflowOperation.EditSource ? ".xml" : ".pdf";
                 if (!string.Equals(Path.GetExtension(outputStream?.Name ?? output), extension, StringComparison.OrdinalIgnoreCase))
                     throw new ArgumentException("The output filename requires " + extension + " for the selected invoice operation.");
                 if (OfficeStorageIdentity.AreEquivalent(input, output!)) throw new IOException("Invoice output must be separate from its source.");
-                if (outputStream == null && policy == OfficePublicationPolicy.Fail && (File.Exists(output) || Directory.Exists(output)))
+                if (outputStream == null && policy == OfficeFileConflictPolicy.Fail && (File.Exists(output) || Directory.Exists(output)))
                     throw new IOException("Invoice output already exists.");
             }
             inputStream ??= new OfficeWorkflowStreamInput(Path.GetFileName(input), token => {

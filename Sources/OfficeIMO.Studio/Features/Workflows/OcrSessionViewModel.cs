@@ -166,16 +166,16 @@ public sealed partial class OcrSessionViewModel : ObservableObject, IDisposable 
             var requests = new List<OfficeOcrSessionRequest>();
             foreach (var item in candidates) {
                 string output = Path.Combine(folder, item.OutputName);
-                var policy = replace ? OfficePublicationPolicy.Replace : OfficePublicationPolicy.Fail;
+                var policy = replace ? OfficeFileConflictPolicy.Replace : OfficeFileConflictPolicy.Fail;
                 if (item.IsPdf) requests.Add(new(item.Id, new PdfSearchableWorkflowRequest {
                     InputPath = item.InputPath, InputStream = _storage?.CreateWorkflowInput(item.InputPath),
-                    OutputPath = output, ConflictPolicy = policy,
+                    OutputPath = output, FileConflict = policy,
                     PublicationGuard = _guard, Ocr = new() { Language = languages.ToTesseractExpression() },
                     ReviewCorrectionsAsync = (evidence, token) => ReviewPdfAsync(item, evidence, operation, token)
                 }));
                 else requests.Add(new(item.Id, new ImageOcrWorkflowRequest {
                     InputPath = item.InputPath, InputStream = _storage?.CreateWorkflowInput(item.InputPath),
-                    OutputPath = output, ConflictPolicy = policy,
+                    OutputPath = output, FileConflict = policy,
                     PublicationGuard = _guard, Ocr = new() { Language = languages.ToTesseractExpression() },
                     ReviewAsync = (evidence, token) => ReviewImageAsync(item, evidence, operation, token)
                 }));

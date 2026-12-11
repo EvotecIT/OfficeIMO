@@ -43,7 +43,7 @@ public sealed partial class ConvertOfficeDocumentCommand {
         if (MyInvocation.BoundParameters.ContainsKey(nameof(OutputProfile))) result.OutputProfile = OutputProfile;
         if (MyInvocation.BoundParameters.ContainsKey(nameof(EpubReaderProfile))) result.EpubReaderProfile = EpubReaderProfile;
         if (MyInvocation.BoundParameters.ContainsKey(nameof(EpubGrayscale))) result.EpubGrayscale = EpubGrayscale.IsPresent;
-        result.FileConflictPolicy = ConflictPolicy;
+        result.FileConflict = FileConflict;
         if (MyInvocation.BoundParameters.ContainsKey(nameof(MaximumInputBytes))) result.MaximumInputBytes = MaximumInputBytes;
         if (MyInvocation.BoundParameters.ContainsKey(nameof(MaximumOutputBytes))) result.MaximumOutputBytes = MaximumOutputBytes;
         if (MyInvocation.BoundParameters.ContainsKey(nameof(MaximumXmlCharactersInPart))) result.MaximumXmlCharactersInPart = MaximumXmlCharactersInPart;

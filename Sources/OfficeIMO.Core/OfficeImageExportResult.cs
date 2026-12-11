@@ -150,12 +150,12 @@ public sealed class OfficeImageExportResult {
     /// </summary>
     public OfficeImageExportResult Save(
         string path,
-        OfficeImageExportFileConflictPolicy conflictPolicy = OfficeImageExportFileConflictPolicy.FailIfExists) {
+        OfficeFileConflictPolicy fileConflict = OfficeFileConflictPolicy.Fail) {
         if (string.IsNullOrWhiteSpace(path)) {
             throw new System.ArgumentException("Output path cannot be null or whitespace.", nameof(path));
         }
 
-        string resolvedPath = OfficeImageExportPath.WriteAllBytes(path, Format, _bytes, conflictPolicy);
+        string resolvedPath = OfficeImageExportPath.WriteAllBytes(path, Format, _bytes, fileConflict);
         return WithSavedPath(resolvedPath);
     }
 
@@ -165,12 +165,13 @@ public sealed class OfficeImageExportResult {
         return this;
     }
 
+#pragma warning disable RS0026 // The required string or Stream first argument keeps the path and stream overloads unambiguous.
     /// <summary>
     /// Asynchronously saves the encoded image to a file, appending the canonical extension when the path has none.
     /// </summary>
     public async Task<OfficeImageExportResult> SaveAsync(
         string path,
-        OfficeImageExportFileConflictPolicy conflictPolicy = OfficeImageExportFileConflictPolicy.FailIfExists,
+        OfficeFileConflictPolicy fileConflict = OfficeFileConflictPolicy.Fail,
         CancellationToken cancellationToken = default) {
         if (string.IsNullOrWhiteSpace(path)) {
             throw new System.ArgumentException("Output path cannot be null or whitespace.", nameof(path));
@@ -181,10 +182,12 @@ public sealed class OfficeImageExportResult {
             path,
             Format,
             _bytes,
-            conflictPolicy,
+            fileConflict,
             cancellationToken).ConfigureAwait(false);
         return WithSavedPath(resolvedPath);
     }
+
+#pragma warning restore RS0026
 
     /// <summary>Asynchronously writes the encoded image to a caller-owned stream without closing it.</summary>
     public async Task<OfficeImageExportResult> SaveAsync(
@@ -196,12 +199,12 @@ public sealed class OfficeImageExportResult {
 
     internal string WriteToFile(
         string path,
-        OfficeImageExportFileConflictPolicy conflictPolicy) =>
+        OfficeFileConflictPolicy conflictPolicy) =>
         OfficeImageExportPath.WriteAllBytes(path, Format, _bytes, conflictPolicy);
 
     internal Task<string> WriteToFileAsync(
         string path,
-        OfficeImageExportFileConflictPolicy conflictPolicy,
+        OfficeFileConflictPolicy conflictPolicy,
         CancellationToken cancellationToken) =>
         OfficeImageExportPath.WriteAllBytesAsync(path, Format, _bytes, conflictPolicy, cancellationToken);
 

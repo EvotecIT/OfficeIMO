@@ -29,7 +29,7 @@ public sealed partial class IWorkWorkflowTests {
             Assert.Contains("Corner", saved.Pages[0].ExtractText());
         }
 
-        request.ConflictPolicy = OfficePublicationPolicy.Replace;
+        request.FileConflict = OfficeFileConflictPolicy.Replace;
         byte[] published = File.ReadAllBytes(files.Output);
         settings.NumbersPdfOptions.WorksheetLayout = ExcelPdfWorksheetLayoutMode.FlowTable;
         var unsupportedLayout = await runner.RunAsync(request);

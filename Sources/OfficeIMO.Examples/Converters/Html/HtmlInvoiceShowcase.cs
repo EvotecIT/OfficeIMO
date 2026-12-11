@@ -40,11 +40,11 @@ namespace OfficeIMO.Examples.Html {
             OfficeConversionReport saved = document.SaveAsPdf(pdfPath, options);
             var imageOptions1 = options.Clone();
             imageOptions1.Format = OfficeImageExportFormat.Png;
-            imageOptions1.FileConflictPolicy = OfficeImageExportFileConflictPolicy.Replace;
+            imageOptions1.FileConflict = OfficeFileConflictPolicy.Replace;
             document.SaveAsImage(pngPath, imageOptions1);
             var imageOptions2 = options.Clone();
             imageOptions2.Format = OfficeImageExportFormat.Svg;
-            imageOptions2.FileConflictPolicy = OfficeImageExportFileConflictPolicy.Replace;
+            imageOptions2.FileConflict = OfficeFileConflictPolicy.Replace;
             document.SaveAsImage(svgPath, imageOptions2);
 
             Console.WriteLine($"    PDF: {pdfPath} ({saved.ItemsWritten} pages)");

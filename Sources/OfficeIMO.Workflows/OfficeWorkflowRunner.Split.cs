@@ -17,8 +17,8 @@ public sealed partial class OfficeWorkflowRunner {
             int pagesPerPart = request.PagesPerDocument;
             int maximumParts = request.MaximumParts;
             if (pagesPerPart < 1 || maximumParts < 1) throw new ArgumentOutOfRangeException(nameof(request), "Page and part limits must be positive.");
-            var policy = request.ConflictPolicy;
-            if (!OfficeRuntimeCompatibility.IsDefined(policy)) throw new ArgumentOutOfRangeException(nameof(request.ConflictPolicy));
+            var policy = request.FileConflict;
+            if (!OfficeRuntimeCompatibility.IsDefined(policy)) throw new ArgumentOutOfRangeException(nameof(request.FileConflict));
             var limits = (request.Limits ?? throw new ArgumentException("Workflow limits are required.")).CloneAndValidate();
             var directory = request.DirectoryOutput;
             var sourceStream = request.InputStream;
@@ -28,7 +28,7 @@ public sealed partial class OfficeWorkflowRunner {
             string output = directory is null
                 ? OfficeRuntimeCompatibility.TrimEndingDirectorySeparator(ValidateLocalOutput(request.OutputDirectory))
                 : OfficeStorageIdentity.Normalize(request.OutputDirectory);
-            if (directory is not null && policy != OfficePublicationPolicy.Replace)
+            if (directory is not null && policy != OfficeFileConflictPolicy.Replace)
                 throw new ArgumentException("Provider folder publication requires explicit Replace semantics.");
             if (directory is null && string.IsNullOrEmpty(Path.GetDirectoryName(output)))
                 throw new ArgumentException("Output directory cannot be a filesystem root.");

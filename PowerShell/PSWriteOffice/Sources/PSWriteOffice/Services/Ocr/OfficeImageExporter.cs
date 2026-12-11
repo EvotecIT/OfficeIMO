@@ -29,7 +29,7 @@ internal static class OfficeImageExporter
         bool overwrite, PdfExcelExportOptions excelOptions, PdfWordExportOptions? wordOptions, CancellationToken cancellationToken,
         PdfHtmlExportOptions? htmlOptions = null, CsvSaveOptions? csvOptions = null)
         => ExportAsync(review, outputPath, new OfficeConversionOptions {
-            FileConflictPolicy = overwrite ? OfficePublicationPolicy.Replace : OfficePublicationPolicy.Fail,
+            FileConflict = overwrite ? OfficeFileConflictPolicy.Replace : OfficeFileConflictPolicy.Fail,
             PdfExcel = excelOptions, PdfWord = wordOptions, PdfHtml = htmlOptions, CsvSave = csvOptions
         }, cancellationToken).GetAwaiter().GetResult();
 
@@ -82,7 +82,7 @@ internal static class OfficeImageExporter
             if (new FileInfo(temporaryPath).Length > captured.MaximumOutputBytes)
                 throw new InvalidOperationException("The OCR conversion output exceeds MaximumOutputBytes.");
             string published = await OfficeFilePublisher.PublishAsync(temporaryPath, Path.GetFullPath(outputPath),
-                captured.FileConflictPolicy, captured.PublicationGuard, cancellationToken).ConfigureAwait(false);
+                captured.FileConflict, captured.PublicationGuard, cancellationToken).ConfigureAwait(false);
             return new OfficeImageConversionResult(published, review, report?.WithOutputPath(published), scope);
         } finally { if (File.Exists(temporaryPath)) File.Delete(temporaryPath); }
     }

@@ -137,3 +137,26 @@ static OfficeIMO.Drawing.OfficeShapeFill.Patterned(OfficeIMO.Drawing.OfficePrese
 static OfficeIMO.Drawing.OfficeShapeFill.Picture(byte[]! imageBytes, string? contentType = null) -> OfficeIMO.Drawing.OfficeShapeFill!
 static OfficeIMO.Drawing.OfficeShapeFill.Solid(OfficeIMO.OfficeColor color) -> OfficeIMO.Drawing.OfficeShapeFill!
 static OfficeIMO.Drawing.OfficeShapeFill.implicit operator OfficeIMO.Drawing.OfficeShapeFill!(OfficeIMO.OfficeColor color) -> OfficeIMO.Drawing.OfficeShapeFill!
+*REMOVED*OfficeIMO.Drawing.OfficeImageExportFileConflictPolicy.FailIfExists = 0 -> OfficeIMO.Drawing.OfficeImageExportFileConflictPolicy
+*REMOVED*OfficeIMO.Drawing.OfficeImageExportFileConflictPolicy.Replace = 1 -> OfficeIMO.Drawing.OfficeImageExportFileConflictPolicy
+*REMOVED*OfficeIMO.OfficePublicationPolicy.Rename = 2 -> OfficeIMO.OfficePublicationPolicy
+*REMOVED*OfficeIMO.OfficeConversionFileConflictPolicy.Replace = 1 -> OfficeIMO.OfficeConversionFileConflictPolicy
+*REMOVED*OfficeIMO.Drawing.OfficeImageExportResult.Save(string! path, OfficeIMO.Drawing.OfficeImageExportFileConflictPolicy conflictPolicy = OfficeIMO.Drawing.OfficeImageExportFileConflictPolicy.FailIfExists) -> OfficeIMO.Drawing.OfficeImageExportResult!
+*REMOVED*OfficeIMO.OfficePublicationPolicy
+*REMOVED*OfficeIMO.OfficeConversionFileConflictPolicy
+*REMOVED*OfficeIMO.Drawing.OfficeImageExportOptions.FileConflictPolicy.set -> void
+*REMOVED*OfficeIMO.Drawing.OfficeImageExportFileConflictPolicy.CreateUnique = 2 -> OfficeIMO.Drawing.OfficeImageExportFileConflictPolicy
+*REMOVED*OfficeIMO.Drawing.OfficeImageExportFileConflictPolicy
+*REMOVED*OfficeIMO.OfficePublicationPolicy.Fail = 0 -> OfficeIMO.OfficePublicationPolicy
+*REMOVED*OfficeIMO.Drawing.OfficeImageExportResult.SaveAsync(string! path, OfficeIMO.Drawing.OfficeImageExportFileConflictPolicy conflictPolicy = OfficeIMO.Drawing.OfficeImageExportFileConflictPolicy.FailIfExists, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.Drawing.OfficeImageExportResult!>!
+*REMOVED*OfficeIMO.OfficePublicationPolicy.Replace = 1 -> OfficeIMO.OfficePublicationPolicy
+*REMOVED*OfficeIMO.OfficeConversionFileConflictPolicy.FailIfExists = 0 -> OfficeIMO.OfficeConversionFileConflictPolicy
+*REMOVED*OfficeIMO.Drawing.OfficeImageExportOptions.FileConflictPolicy.get -> OfficeIMO.Drawing.OfficeImageExportFileConflictPolicy
+OfficeIMO.OfficeFileConflictPolicy
+OfficeIMO.OfficeFileConflictPolicy.Rename = 2 -> OfficeIMO.OfficeFileConflictPolicy
+OfficeIMO.Drawing.OfficeImageExportResult.Save(string! path, OfficeIMO.OfficeFileConflictPolicy fileConflict = OfficeIMO.OfficeFileConflictPolicy.Fail) -> OfficeIMO.Drawing.OfficeImageExportResult!
+OfficeIMO.Drawing.OfficeImageExportOptions.FileConflict.set -> void
+OfficeIMO.OfficeFileConflictPolicy.Replace = 0 -> OfficeIMO.OfficeFileConflictPolicy
+OfficeIMO.Drawing.OfficeImageExportResult.SaveAsync(string! path, OfficeIMO.OfficeFileConflictPolicy fileConflict = OfficeIMO.OfficeFileConflictPolicy.Fail, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.Drawing.OfficeImageExportResult!>!
+OfficeIMO.Drawing.OfficeImageExportOptions.FileConflict.get -> OfficeIMO.OfficeFileConflictPolicy
+OfficeIMO.OfficeFileConflictPolicy.Fail = 1 -> OfficeIMO.OfficeFileConflictPolicy

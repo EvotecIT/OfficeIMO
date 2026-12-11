@@ -41,7 +41,7 @@ public sealed class ImportedMobiWorkflowTests {
 
         OfficeConversionException error = await Assert.ThrowsAsync<OfficeConversionException>(() =>
             OfficeConverter.ConvertAsync(source, output, new OfficeConversionOptions {
-                RouteId = "ebook-mobi-pdf", Html = html, FileConflictPolicy = OfficePublicationPolicy.Replace
+                RouteId = "ebook-mobi-pdf", Html = html, FileConflict = OfficeFileConflictPolicy.Replace
             }));
 
         Assert.Contains(error.Report.Diagnostics, item => item.Code == "MOBI_MARKUP_APPROXIMATED" && item.Location == "mbp:pagebreak");

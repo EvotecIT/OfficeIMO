@@ -5,7 +5,7 @@ namespace OfficeIMO.Studio.Features.Workflows;
 
 public sealed record WorkflowProfileChoice(OfficeConversionProfile Value, string Label, string Description);
 
-public sealed record WorkflowConflictChoice(OfficePublicationPolicy Value, string Label, string Description);
+public sealed record WorkflowConflictChoice(OfficeFileConflictPolicy Value, string Label, string Description);
 
 public sealed record HealthOperationChoice(OfficeWorkflowOperation Value, string Label, string Description, bool ProducesArtifact);
 

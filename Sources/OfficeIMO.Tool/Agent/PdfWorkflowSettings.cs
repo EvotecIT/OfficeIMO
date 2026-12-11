@@ -34,7 +34,7 @@ internal sealed class PdfWorkflowSettings {
     }
 
     internal OfficeOperationLimits Limits() => new() { MaximumInputBytes = MaximumInputBytes, MaximumOutputBytes = MaximumOutputBytes };
-    internal OfficePublicationPolicy ConflictPolicy => Overwrite ? OfficePublicationPolicy.Replace : OfficePublicationPolicy.Fail;
+    internal OfficeFileConflictPolicy FileConflict => Overwrite ? OfficeFileConflictPolicy.Replace : OfficeFileConflictPolicy.Fail;
 
     internal string? Password() {
         try { return EnvironmentVariablePassword.Read(PasswordEnvironmentVariable, "passwordEnvironmentVariable"); }

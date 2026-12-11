@@ -67,7 +67,7 @@ for non-secret scalar configuration; provider secrets should be referenced throu
                 batch.OcrOptions = ocrOptions;
                 batch.OwnerPassword = ownerPassword;
                 batch.OutputEncryption = outputPassword is null ? null : new PdfStandardEncryptionOptions(outputPassword);
-                if (parsed.Force) batch.ConflictPolicy = OfficePublicationPolicy.Replace;
+                if (parsed.Force) batch.FileConflict = OfficeFileConflictPolicy.Replace;
                 PdfRedactionBatchResult batchResult = await workflowRunner.RunRedactionBatchAsync(batch, cancellationToken: cancellationToken).ConfigureAwait(false);
                 await output.WriteLineAsync(JsonSerializer.Serialize(batchResult, PdfRedactionCliJsonContext.Default.PdfRedactionBatchResult)).ConfigureAwait(false);
                 if (batchResult.Status == OfficeWorkflowStatus.Completed) return (int)OfficeImoToolExitCode.Success;
@@ -93,7 +93,7 @@ for non-secret scalar configuration; provider secrets should be referenced throu
                 OwnerPassword = ownerPassword,
                 OutputEncryption = outputPassword is null ? null : new PdfStandardEncryptionOptions(outputPassword),
                 ExpectedOutputSha256 = parsed.ExpectedOutputSha256,
-                ConflictPolicy = parsed.Force ? OfficePublicationPolicy.Replace : OfficePublicationPolicy.Fail
+                FileConflict = parsed.Force ? OfficeFileConflictPolicy.Replace : OfficeFileConflictPolicy.Fail
             };
             PdfRedactionWorkflowResult result = await workflowRunner.RunRedactionAsync(request, cancellationToken: cancellationToken).ConfigureAwait(false);
             await output.WriteLineAsync(JsonSerializer.Serialize(result, PdfRedactionCliJsonContext.Default.PdfRedactionWorkflowResult)).ConfigureAwait(false);
@@ -257,7 +257,8 @@ internal sealed class PdfArguments {
 
 internal sealed class PdfUsageException : Exception { internal PdfUsageException(string message) : base(message) { } }
 
-[JsonSourceGenerationOptions(PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase, DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull, UseStringEnumConverter = true, UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow)]
+[JsonSourceGenerationOptions(PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase, DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull, UseStringEnumConverter = true, UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow,
+    Converters = [typeof(FileConflictNameConverter)])]
 [JsonSerializable(typeof(PdfRedactionRecipe))]
 [JsonSerializable(typeof(PdfRedactionDecisionManifest))]
 [JsonSerializable(typeof(PdfRedactionWorkflowResult))]
@@ -265,3 +266,9 @@ internal sealed class PdfUsageException : Exception { internal PdfUsageException
 [JsonSerializable(typeof(PdfRedactionBatchResult))]
 [JsonSerializable(typeof(IReadOnlyList<OcrEngineDescriptor>))]
 internal sealed partial class PdfRedactionCliJsonContext : JsonSerializerContext;
+
+/// <summary>Reads a file conflict policy by name only. A number written for an earlier enum layout would otherwise change meaning.</summary>
+internal sealed class FileConflictNameConverter : JsonStringEnumConverter<OfficeFileConflictPolicy> {
+    public FileConflictNameConverter() : base(allowIntegerValues: false) {
+    }
+}

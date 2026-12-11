@@ -108,7 +108,7 @@ public sealed partial class ProvenanceWorkbenchViewModel : ObservableObject, IDi
             Operation = remove ? OfficeProvenanceWorkflowOperation.Remove : OfficeProvenanceWorkflowOperation.Assess,
             ExpectedInputSha256 = remove ? _review!.InputSha256 : null,
             OutputPath = remove ? Path.Combine(OutputFolder, Path.GetFileNameWithoutExtension(InputPath) + ".provenance-cleaned" + Path.GetExtension(InputPath)) : null,
-            ConflictPolicy = OfficePublicationPolicy.Rename, PublicationGuard = _publicationGuard };
+            FileConflict = OfficeFileConflictPolicy.Rename, PublicationGuard = _publicationGuard };
         request.Removal.RemoveC2paManifests = RemoveManifests;
         request.Removal.RemoveExternalC2paReferences = RemoveReferences;
         request.Removal.RemoveAiSourceMetadata = RemoveDeclarations;

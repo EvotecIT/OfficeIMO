@@ -40,7 +40,7 @@ public sealed class LegacyDocPdfStageTests {
             byte[] sentinel = [1, 2, 3]; File.WriteAllBytes(output, sentinel);
             OfficeWorkflowResult result = await new OfficeWorkflowRunner().RunAsync(new() {
                 Operation = OfficeWorkflowOperation.Convert, InputPath = input, OutputPath = output, ConversionRouteId = "doc-pdf",
-                ConflictPolicy = OfficePublicationPolicy.Replace,
+                FileConflict = OfficeFileConflictPolicy.Replace,
                 ConversionOptions = new() {
                 WordLoad = new OfficeIMO.Word.WordLoadOptions { FailOnLoss = (allowImport ? OfficeConversionLossPolicy.Allow : OfficeConversionLossPolicy.Block) == OfficeConversionLossPolicy.Block }
             },

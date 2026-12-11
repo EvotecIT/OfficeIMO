@@ -252,7 +252,7 @@ public sealed partial class OfficeWorkflowRunnerTests {
             InputPath = input,
             OutputPath = output,
             ConversionRouteId = routeId,
-            ConflictPolicy = OfficePublicationPolicy.Fail
+            FileConflict = OfficeFileConflictPolicy.Fail
         });
 
         Assert.True(result.Succeeded, result.Summary);
@@ -352,7 +352,7 @@ public sealed partial class OfficeWorkflowRunnerTests {
             """ + string.Concat(Enumerable.Repeat("<p>word</p>", 1_000)) + "</body></FictionBook>");
         var options = new OfficeConversionOptions {
             RouteId = "ebook-fb2-markdown", MaximumOutputBytes = 8 * 1024,
-            FileConflictPolicy = OfficePublicationPolicy.Replace
+            FileConflict = OfficeFileConflictPolicy.Replace
         };
 
         await OfficeConverter.ConvertAsync(input, output, options);
@@ -515,7 +515,7 @@ public sealed partial class OfficeWorkflowRunnerTests {
             ConversionRouteId = "docx-pdf",
             InputPath = input,
             OutputPath = output,
-            ConflictPolicy = OfficePublicationPolicy.Fail,
+            FileConflict = OfficeFileConflictPolicy.Fail,
             Limits = new OfficeOperationLimits {
                 MaximumInputBytes = 16L * 1024L * 1024L,
                 MaximumOutputBytes = 128L
@@ -542,7 +542,7 @@ public sealed partial class OfficeWorkflowRunnerTests {
             ConversionRouteId = "html-epub",
             InputPath = input,
             OutputPath = output,
-            ConflictPolicy = OfficePublicationPolicy.Replace,
+            FileConflict = OfficeFileConflictPolicy.Replace,
             Limits = new OfficeOperationLimits { MaximumOutputBytes = 128L }
         });
 
@@ -952,7 +952,7 @@ public sealed partial class OfficeWorkflowRunnerTests {
             Operation = OfficeWorkflowOperation.Optimize,
             InputPath = input,
             OutputPath = output,
-            ConflictPolicy = OfficePublicationPolicy.Replace
+            FileConflict = OfficeFileConflictPolicy.Replace
         }, progress, cancellation.Token);
 
         Assert.Equal(OfficeWorkflowStatus.Cancelled, result.Status);
@@ -998,7 +998,7 @@ public sealed partial class OfficeWorkflowRunnerTests {
             Operation = OfficeWorkflowOperation.Optimize,
             InputPath = input,
             OutputPath = output,
-            ConflictPolicy = OfficePublicationPolicy.Fail
+            FileConflict = OfficeFileConflictPolicy.Fail
         }, progress);
 
         Assert.True(result.Succeeded, result.Summary);
@@ -1015,17 +1015,17 @@ public sealed partial class OfficeWorkflowRunnerTests {
         await File.WriteAllTextAsync(output, "existing");
         var runner = new OfficeWorkflowRunner();
 
-        OfficeWorkflowResult failed = await runner.RunAsync(Optimize(input, output, OfficePublicationPolicy.Fail));
+        OfficeWorkflowResult failed = await runner.RunAsync(Optimize(input, output, OfficeFileConflictPolicy.Fail));
         Assert.Equal(OfficeWorkflowStatus.Failed, failed.Status);
         Assert.Equal(OfficeWorkflowFailureKind.OutputFailed, failed.FailureKind);
         Assert.Equal("existing", await File.ReadAllTextAsync(output));
 
-        OfficeWorkflowResult renamed = await runner.RunAsync(Optimize(input, output, OfficePublicationPolicy.Rename));
+        OfficeWorkflowResult renamed = await runner.RunAsync(Optimize(input, output, OfficeFileConflictPolicy.Rename));
         Assert.True(renamed.Succeeded, renamed.Summary);
         Assert.Equal(System.IO.Path.Combine(scope.Path, "optimized (1).pdf"), renamed.OutputPath);
         Assert.Equal("existing", await File.ReadAllTextAsync(output));
 
-        OfficeWorkflowResult replaced = await runner.RunAsync(Optimize(input, output, OfficePublicationPolicy.Replace));
+        OfficeWorkflowResult replaced = await runner.RunAsync(Optimize(input, output, OfficeFileConflictPolicy.Replace));
         Assert.True(replaced.Succeeded, replaced.Summary);
         Assert.NotEqual("existing", await File.ReadAllTextAsync(output));
         Assert.Empty(Directory.GetFiles(scope.Path, ".*.tmp"));
@@ -1055,7 +1055,7 @@ public sealed partial class OfficeWorkflowRunnerTests {
             new OfficeWorkflowRequest {
                 Operation = OfficeWorkflowOperation.Inspect,
                 InputPath = input,
-                ConflictPolicy = (OfficePublicationPolicy)999
+                FileConflict = (OfficeFileConflictPolicy)999
             },
             new OfficeWorkflowRequest {
                 Operation = OfficeWorkflowOperation.Inspect,
@@ -1085,7 +1085,7 @@ public sealed partial class OfficeWorkflowRunnerTests {
             Operation = OfficeWorkflowOperation.Optimize,
             InputPath = input,
             OutputPath = output,
-            ConflictPolicy = OfficePublicationPolicy.Fail
+            FileConflict = OfficeFileConflictPolicy.Fail
         });
         OfficeWorkflowDiagnostic failure = Assert.Single(result.Diagnostics, diagnostic => diagnostic.Code == "WorkflowFailed");
 
@@ -1101,7 +1101,7 @@ public sealed partial class OfficeWorkflowRunnerTests {
         Directory.CreateDirectory(output);
 
         OfficeWorkflowResult result = await new OfficeWorkflowRunner().RunAsync(
-            Optimize(input, output, OfficePublicationPolicy.Rename));
+            Optimize(input, output, OfficeFileConflictPolicy.Rename));
 
         Assert.True(result.Succeeded, result.Summary);
         Assert.Equal(System.IO.Path.Combine(scope.Path, "optimized (1).pdf"), result.OutputPath);
@@ -1148,7 +1148,7 @@ public sealed partial class OfficeWorkflowRunnerTests {
             Operation = OfficeWorkflowOperation.Repair,
             InputPath = malformedPath,
             OutputPath = repairedPath,
-            ConflictPolicy = OfficePublicationPolicy.Fail
+            FileConflict = OfficeFileConflictPolicy.Fail
         });
 
         Assert.True(plan.Succeeded, plan.Summary);
@@ -1269,7 +1269,7 @@ public sealed partial class OfficeWorkflowRunnerTests {
         await File.WriteAllBytesAsync(output, sentinel);
 
         OfficeWorkflowResult result = await new OfficeWorkflowRunner().RunAsync(
-            Optimize(path, output, OfficePublicationPolicy.Replace));
+            Optimize(path, output, OfficeFileConflictPolicy.Replace));
 
         Assert.Equal(OfficeWorkflowStatus.Failed, result.Status);
         Assert.Equal(sentinel, await File.ReadAllBytesAsync(output));
@@ -1289,13 +1289,13 @@ public sealed partial class OfficeWorkflowRunnerTests {
             InputPath = left,
             ComparisonPath = right,
             OutputPath = gallery,
-            ConflictPolicy = OfficePublicationPolicy.Fail
+            FileConflict = OfficeFileConflictPolicy.Fail
         });
         OfficeWorkflowResult sanitization = await runner.RunAsync(new OfficeWorkflowRequest {
             Operation = OfficeWorkflowOperation.Sanitize,
             InputPath = left,
             OutputPath = System.IO.Path.Combine(scope.Path, "sanitized.pdf"),
-            ConflictPolicy = OfficePublicationPolicy.Fail
+            FileConflict = OfficeFileConflictPolicy.Fail
         });
 
         Assert.True(comparison.Succeeded, comparison.Summary);
@@ -1328,7 +1328,7 @@ public sealed partial class OfficeWorkflowRunnerTests {
             InputPath = input,
             ComparisonPath = input,
             OutputPath = gallery,
-            ConflictPolicy = OfficePublicationPolicy.Fail
+            FileConflict = OfficeFileConflictPolicy.Fail
         });
 
         Assert.True(result.Succeeded, result.Summary);
@@ -1362,7 +1362,7 @@ public sealed partial class OfficeWorkflowRunnerTests {
             InputPath = left,
             ComparisonPath = right,
             OutputPath = System.IO.Path.Combine(scope.Path, "encrypted-comparison.html"),
-            ConflictPolicy = OfficePublicationPolicy.Fail,
+            FileConflict = OfficeFileConflictPolicy.Fail,
             PdfPassword = "left-open",
             ComparisonPdfPassword = "right-open"
         });
@@ -1375,11 +1375,11 @@ public sealed partial class OfficeWorkflowRunnerTests {
             diagnostic.Message.Contains("right-open", StringComparison.Ordinal));
     }
 
-    private static OfficeWorkflowRequest Optimize(string input, string output, OfficePublicationPolicy policy) => new() {
+    private static OfficeWorkflowRequest Optimize(string input, string output, OfficeFileConflictPolicy policy) => new() {
         Operation = OfficeWorkflowOperation.Optimize,
         InputPath = input,
         OutputPath = output,
-        ConflictPolicy = policy
+        FileConflict = policy
     };
 
     private sealed class UnderreportedLengthStream : Stream {

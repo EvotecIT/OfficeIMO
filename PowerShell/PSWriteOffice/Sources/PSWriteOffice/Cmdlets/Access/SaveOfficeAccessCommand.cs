@@ -38,7 +38,7 @@ public sealed class SaveOfficeAccessCommand : PSCmdlet {
         if (!ShouldProcess(path ?? "Associated Access destination", "Save native Access database")) return;
         var options = new AccessSaveOptions {
             AllowLoss = AllowLoss,
-            FileConflictPolicy = Force.IsPresent ? OfficeConversionFileConflictPolicy.Replace : OfficeConversionFileConflictPolicy.FailIfExists
+            FileConflict = Force.IsPresent ? OfficeFileConflictPolicy.Replace : OfficeFileConflictPolicy.Fail
         };
         var report = path == null ? Document.AssessSave(options) : Document.AssessSave(path, options);
         if (!AllowLoss) report.ThrowIfLoss();

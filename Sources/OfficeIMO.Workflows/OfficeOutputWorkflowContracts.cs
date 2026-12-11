@@ -58,7 +58,7 @@ public sealed class PdfPageImageExportRequest {
     public string? PdfPassword { get; set; }
 
     /// <summary>How an existing output folder is handled.</summary>
-    public OfficePublicationPolicy ConflictPolicy { get; set; } = OfficePublicationPolicy.Rename;
+    public OfficeFileConflictPolicy FileConflict { get; set; } = OfficeFileConflictPolicy.Rename;
 
     /// <summary>Optional live application ownership check for final publication candidates.</summary>
     public IOfficePublicationGuard? PublicationGuard { get; set; }
@@ -240,7 +240,7 @@ public sealed class PdfAssemblyRequest {
     public OfficeWorkflowStreamOutput? OutputStream { get; set; }
 
     /// <summary>How an existing output path is handled.</summary>
-    public OfficePublicationPolicy ConflictPolicy { get; set; } = OfficePublicationPolicy.Rename;
+    public OfficeFileConflictPolicy FileConflict { get; set; } = OfficeFileConflictPolicy.Rename;
 
     /// <summary>Optional live application ownership check for final publication candidates.</summary>
     public IOfficePublicationGuard? PublicationGuard { get; set; }

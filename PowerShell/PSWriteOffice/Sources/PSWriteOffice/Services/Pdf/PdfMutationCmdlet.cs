@@ -106,7 +106,7 @@ public abstract class PdfMutationCmdlet : AsyncPSCmdlet {
             readOptions = (readOptions ?? new PdfLoadOptions()).Snapshot(null, null, ignore ? PdfPermissionPolicy.IgnoreRestrictions : PdfPermissionPolicy.Enforce);
         bool passThru = PassThru.IsPresent;
         var saveOptions = new PdfSaveOptions {
-            ConflictPolicy = OfficeConversionFileConflictPolicy.Replace
+            FileConflict = OfficeFileConflictPolicy.Replace
         };
         return OfficeBatch.RunAsync(work, (item, stop) => {
             using var source = PdfDocument.Load(item.Input, readOptions, stop);

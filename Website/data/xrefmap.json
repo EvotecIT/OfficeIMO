@@ -1,7 +1,7 @@
 {
-  "generatedAtUtc": "2026-12-11T01:29:47.8732580Z",
+  "generatedAtUtc": "2026-12-11T02:13:14.4892680Z",
   "sourceCount": 170,
-  "referenceCount": 134964,
+  "referenceCount": 134937,
   "duplicateCount": 0,
   "references": [
     {
@@ -9839,33 +9839,6 @@
       "aliases": [
         "global::OfficeIMO.Drawing.OfficeImageExportDiagnosticSeverity.Warning",
         "OfficeIMO.Drawing.OfficeImageExportDiagnosticSeverity.Warning"
-      ]
-    },
-    {
-      "uid": "F:OfficeIMO.Drawing.OfficeImageExportFileConflictPolicy.CreateUnique",
-      "name": "OfficeImageExportFileConflictPolicy.CreateUnique",
-      "href": "/api/core/officeimo-drawing-officeimageexportfileconflictpolicy/#field-createunique",
-      "aliases": [
-        "global::OfficeIMO.Drawing.OfficeImageExportFileConflictPolicy.CreateUnique",
-        "OfficeIMO.Drawing.OfficeImageExportFileConflictPolicy.CreateUnique"
-      ]
-    },
-    {
-      "uid": "F:OfficeIMO.Drawing.OfficeImageExportFileConflictPolicy.FailIfExists",
-      "name": "OfficeImageExportFileConflictPolicy.FailIfExists",
-      "href": "/api/core/officeimo-drawing-officeimageexportfileconflictpolicy/#field-failifexists",
-      "aliases": [
-        "global::OfficeIMO.Drawing.OfficeImageExportFileConflictPolicy.FailIfExists",
-        "OfficeIMO.Drawing.OfficeImageExportFileConflictPolicy.FailIfExists"
-      ]
-    },
-    {
-      "uid": "F:OfficeIMO.Drawing.OfficeImageExportFileConflictPolicy.Replace",
-      "name": "OfficeImageExportFileConflictPolicy.Replace",
-      "href": "/api/core/officeimo-drawing-officeimageexportfileconflictpolicy/#field-replace",
-      "aliases": [
-        "global::OfficeIMO.Drawing.OfficeImageExportFileConflictPolicy.Replace",
-        "OfficeIMO.Drawing.OfficeImageExportFileConflictPolicy.Replace"
       ]
     },
     {
@@ -47300,24 +47273,6 @@
       ]
     },
     {
-      "uid": "F:OfficeIMO.OfficeConversionFileConflictPolicy.FailIfExists",
-      "name": "OfficeConversionFileConflictPolicy.FailIfExists",
-      "href": "/api/core/officeimo-officeconversionfileconflictpolicy/#field-failifexists",
-      "aliases": [
-        "global::OfficeIMO.OfficeConversionFileConflictPolicy.FailIfExists",
-        "OfficeIMO.OfficeConversionFileConflictPolicy.FailIfExists"
-      ]
-    },
-    {
-      "uid": "F:OfficeIMO.OfficeConversionFileConflictPolicy.Replace",
-      "name": "OfficeConversionFileConflictPolicy.Replace",
-      "href": "/api/core/officeimo-officeconversionfileconflictpolicy/#field-replace",
-      "aliases": [
-        "global::OfficeIMO.OfficeConversionFileConflictPolicy.Replace",
-        "OfficeIMO.OfficeConversionFileConflictPolicy.Replace"
-      ]
-    },
-    {
       "uid": "F:OfficeIMO.OfficeConversionInputKind.File",
       "name": "OfficeConversionInputKind.File",
       "href": "/api/core/officeimo-officeconversioninputkind/#field-file",
@@ -60125,6 +60080,33 @@
       ]
     },
     {
+      "uid": "F:OfficeIMO.OfficeFileConflictPolicy.Fail",
+      "name": "OfficeFileConflictPolicy.Fail",
+      "href": "/api/core/officeimo-officefileconflictpolicy/#field-fail",
+      "aliases": [
+        "global::OfficeIMO.OfficeFileConflictPolicy.Fail",
+        "OfficeIMO.OfficeFileConflictPolicy.Fail"
+      ]
+    },
+    {
+      "uid": "F:OfficeIMO.OfficeFileConflictPolicy.Rename",
+      "name": "OfficeFileConflictPolicy.Rename",
+      "href": "/api/core/officeimo-officefileconflictpolicy/#field-rename",
+      "aliases": [
+        "global::OfficeIMO.OfficeFileConflictPolicy.Rename",
+        "OfficeIMO.OfficeFileConflictPolicy.Rename"
+      ]
+    },
+    {
+      "uid": "F:OfficeIMO.OfficeFileConflictPolicy.Replace",
+      "name": "OfficeFileConflictPolicy.Replace",
+      "href": "/api/core/officeimo-officefileconflictpolicy/#field-replace",
+      "aliases": [
+        "global::OfficeIMO.OfficeFileConflictPolicy.Replace",
+        "OfficeIMO.OfficeFileConflictPolicy.Replace"
+      ]
+    },
+    {
       "uid": "F:OfficeIMO.OfficeFormatEncoding.BinaryOpenXml",
       "name": "OfficeFormatEncoding.BinaryOpenXml",
       "href": "/api/core/officeimo-officeformatencoding/#field-binaryopenxml",
@@ -61139,33 +61121,6 @@
       "aliases": [
         "global::OfficeIMO.OfficePageOrientation.Portrait",
         "OfficeIMO.OfficePageOrientation.Portrait"
-      ]
-    },
-    {
-      "uid": "F:OfficeIMO.OfficePublicationPolicy.Fail",
-      "name": "OfficePublicationPolicy.Fail",
-      "href": "/api/core/officeimo-officepublicationpolicy/#field-fail",
-      "aliases": [
-        "global::OfficeIMO.OfficePublicationPolicy.Fail",
-        "OfficeIMO.OfficePublicationPolicy.Fail"
-      ]
-    },
-    {
-      "uid": "F:OfficeIMO.OfficePublicationPolicy.Rename",
-      "name": "OfficePublicationPolicy.Rename",
-      "href": "/api/core/officeimo-officepublicationpolicy/#field-rename",
-      "aliases": [
-        "global::OfficeIMO.OfficePublicationPolicy.Rename",
-        "OfficeIMO.OfficePublicationPolicy.Rename"
-      ]
-    },
-    {
-      "uid": "F:OfficeIMO.OfficePublicationPolicy.Replace",
-      "name": "OfficePublicationPolicy.Replace",
-      "href": "/api/core/officeimo-officepublicationpolicy/#field-replace",
-      "aliases": [
-        "global::OfficeIMO.OfficePublicationPolicy.Replace",
-        "OfficeIMO.OfficePublicationPolicy.Replace"
       ]
     },
     {
@@ -115508,13 +115463,13 @@
       ]
     },
     {
-      "uid": "M:OfficeIMO.Access.AccessSaveOptions.FileConflictPolicy(OfficeIMO.Access.AccessSaveOptions,OfficeIMO.OfficeConversionFileConflictPolicy)",
-      "name": "AccessSaveOptions.FileConflictPolicy",
-      "href": "/api/access/officeimo-access-accesssaveoptions/#extension-fileconflictpolicy-officeimo-access-accesssaveoptions-officeimo-officeconversionfileconflictpolicy",
+      "uid": "M:OfficeIMO.Access.AccessSaveOptions.FileConflict(OfficeIMO.Access.AccessSaveOptions,OfficeIMO.OfficeFileConflictPolicy)",
+      "name": "AccessSaveOptions.FileConflict",
+      "href": "/api/access/officeimo-access-accesssaveoptions/#extension-fileconflict-officeimo-access-accesssaveoptions-officeimo-officefileconflictpolicy",
       "aliases": [
-        "global::OfficeIMO.Access.AccessSaveOptions.FileConflictPolicy",
-        "OfficeIMO.Access.AccessSaveOptions.FileConflictPolicy",
-        "OfficeIMO.Access.AccessSaveOptions.FileConflictPolicy(OfficeIMO.Access.AccessSaveOptions,OfficeIMO.OfficeConversionFileConflictPolicy)"
+        "global::OfficeIMO.Access.AccessSaveOptions.FileConflict",
+        "OfficeIMO.Access.AccessSaveOptions.FileConflict",
+        "OfficeIMO.Access.AccessSaveOptions.FileConflict(OfficeIMO.Access.AccessSaveOptions,OfficeIMO.OfficeFileConflictPolicy)"
       ]
     },
     {
@@ -115595,13 +115550,13 @@
       ]
     },
     {
-      "uid": "M:OfficeIMO.Access.AccessSaveOptionsFluent.FileConflictPolicy(OfficeIMO.Access.AccessSaveOptions,OfficeIMO.OfficeConversionFileConflictPolicy)",
-      "name": "AccessSaveOptionsFluent.FileConflictPolicy",
-      "href": "/api/access/officeimo-access-accesssaveoptionsfluent/#method-fileconflictpolicy-officeimo-access-accesssaveoptions-officeimo-officeconversionfileconflictpolicy",
+      "uid": "M:OfficeIMO.Access.AccessSaveOptionsFluent.FileConflict(OfficeIMO.Access.AccessSaveOptions,OfficeIMO.OfficeFileConflictPolicy)",
+      "name": "AccessSaveOptionsFluent.FileConflict",
+      "href": "/api/access/officeimo-access-accesssaveoptionsfluent/#method-fileconflict-officeimo-access-accesssaveoptions-officeimo-officefileconflictpolicy",
       "aliases": [
-        "global::OfficeIMO.Access.AccessSaveOptionsFluent.FileConflictPolicy",
-        "OfficeIMO.Access.AccessSaveOptionsFluent.FileConflictPolicy",
-        "OfficeIMO.Access.AccessSaveOptionsFluent.FileConflictPolicy(OfficeIMO.Access.AccessSaveOptions,OfficeIMO.OfficeConversionFileConflictPolicy)"
+        "global::OfficeIMO.Access.AccessSaveOptionsFluent.FileConflict",
+        "OfficeIMO.Access.AccessSaveOptionsFluent.FileConflict",
+        "OfficeIMO.Access.AccessSaveOptionsFluent.FileConflict(OfficeIMO.Access.AccessSaveOptions,OfficeIMO.OfficeFileConflictPolicy)"
       ]
     },
     {
@@ -161327,102 +161282,6 @@
       ]
     },
     {
-      "uid": "M:OfficeIMO.Drawing.OfficeImageExportFileConflictPolicy.CompareTo(System.Object)",
-      "name": "OfficeImageExportFileConflictPolicy.CompareTo",
-      "href": "/api/core/officeimo-drawing-officeimageexportfileconflictpolicy/#method-compareto-object",
-      "aliases": [
-        "global::OfficeIMO.Drawing.OfficeImageExportFileConflictPolicy.CompareTo",
-        "OfficeIMO.Drawing.OfficeImageExportFileConflictPolicy.CompareTo",
-        "OfficeIMO.Drawing.OfficeImageExportFileConflictPolicy.CompareTo(System.Object)"
-      ]
-    },
-    {
-      "uid": "M:OfficeIMO.Drawing.OfficeImageExportFileConflictPolicy.Equals(System.Object)",
-      "name": "OfficeImageExportFileConflictPolicy.Equals",
-      "href": "/api/core/officeimo-drawing-officeimageexportfileconflictpolicy/#method-equals-object",
-      "aliases": [
-        "global::OfficeIMO.Drawing.OfficeImageExportFileConflictPolicy.Equals",
-        "OfficeIMO.Drawing.OfficeImageExportFileConflictPolicy.Equals",
-        "OfficeIMO.Drawing.OfficeImageExportFileConflictPolicy.Equals(System.Object)"
-      ]
-    },
-    {
-      "uid": "M:OfficeIMO.Drawing.OfficeImageExportFileConflictPolicy.GetHashCode",
-      "name": "OfficeImageExportFileConflictPolicy.GetHashCode",
-      "href": "/api/core/officeimo-drawing-officeimageexportfileconflictpolicy/#method-gethashcode",
-      "aliases": [
-        "global::OfficeIMO.Drawing.OfficeImageExportFileConflictPolicy.GetHashCode",
-        "OfficeIMO.Drawing.OfficeImageExportFileConflictPolicy.GetHashCode"
-      ]
-    },
-    {
-      "uid": "M:OfficeIMO.Drawing.OfficeImageExportFileConflictPolicy.GetType",
-      "name": "OfficeImageExportFileConflictPolicy.GetType",
-      "href": "/api/core/officeimo-drawing-officeimageexportfileconflictpolicy/#method-gettype",
-      "aliases": [
-        "global::OfficeIMO.Drawing.OfficeImageExportFileConflictPolicy.GetType",
-        "OfficeIMO.Drawing.OfficeImageExportFileConflictPolicy.GetType"
-      ]
-    },
-    {
-      "uid": "M:OfficeIMO.Drawing.OfficeImageExportFileConflictPolicy.GetTypeCode",
-      "name": "OfficeImageExportFileConflictPolicy.GetTypeCode",
-      "href": "/api/core/officeimo-drawing-officeimageexportfileconflictpolicy/#method-gettypecode",
-      "aliases": [
-        "global::OfficeIMO.Drawing.OfficeImageExportFileConflictPolicy.GetTypeCode",
-        "OfficeIMO.Drawing.OfficeImageExportFileConflictPolicy.GetTypeCode"
-      ]
-    },
-    {
-      "uid": "M:OfficeIMO.Drawing.OfficeImageExportFileConflictPolicy.HasFlag(Enum)",
-      "name": "OfficeImageExportFileConflictPolicy.HasFlag",
-      "href": "/api/core/officeimo-drawing-officeimageexportfileconflictpolicy/#method-hasflag-enum",
-      "aliases": [
-        "global::OfficeIMO.Drawing.OfficeImageExportFileConflictPolicy.HasFlag",
-        "OfficeIMO.Drawing.OfficeImageExportFileConflictPolicy.HasFlag",
-        "OfficeIMO.Drawing.OfficeImageExportFileConflictPolicy.HasFlag(Enum)"
-      ]
-    },
-    {
-      "uid": "M:OfficeIMO.Drawing.OfficeImageExportFileConflictPolicy.ToString",
-      "name": "OfficeImageExportFileConflictPolicy.ToString",
-      "href": "/api/core/officeimo-drawing-officeimageexportfileconflictpolicy/#method-tostring",
-      "aliases": [
-        "global::OfficeIMO.Drawing.OfficeImageExportFileConflictPolicy.ToString",
-        "OfficeIMO.Drawing.OfficeImageExportFileConflictPolicy.ToString"
-      ]
-    },
-    {
-      "uid": "M:OfficeIMO.Drawing.OfficeImageExportFileConflictPolicy.ToString(IFormatProvider)",
-      "name": "OfficeImageExportFileConflictPolicy.ToString",
-      "href": "/api/core/officeimo-drawing-officeimageexportfileconflictpolicy/#method-tostring-iformatprovider",
-      "aliases": [
-        "global::OfficeIMO.Drawing.OfficeImageExportFileConflictPolicy.ToString",
-        "OfficeIMO.Drawing.OfficeImageExportFileConflictPolicy.ToString",
-        "OfficeIMO.Drawing.OfficeImageExportFileConflictPolicy.ToString(IFormatProvider)"
-      ]
-    },
-    {
-      "uid": "M:OfficeIMO.Drawing.OfficeImageExportFileConflictPolicy.ToString(System.String)",
-      "name": "OfficeImageExportFileConflictPolicy.ToString",
-      "href": "/api/core/officeimo-drawing-officeimageexportfileconflictpolicy/#method-tostring-string",
-      "aliases": [
-        "global::OfficeIMO.Drawing.OfficeImageExportFileConflictPolicy.ToString",
-        "OfficeIMO.Drawing.OfficeImageExportFileConflictPolicy.ToString",
-        "OfficeIMO.Drawing.OfficeImageExportFileConflictPolicy.ToString(System.String)"
-      ]
-    },
-    {
-      "uid": "M:OfficeIMO.Drawing.OfficeImageExportFileConflictPolicy.ToString(System.String,IFormatProvider)",
-      "name": "OfficeImageExportFileConflictPolicy.ToString",
-      "href": "/api/core/officeimo-drawing-officeimageexportfileconflictpolicy/#method-tostring-string-iformatprovider",
-      "aliases": [
-        "global::OfficeIMO.Drawing.OfficeImageExportFileConflictPolicy.ToString",
-        "OfficeIMO.Drawing.OfficeImageExportFileConflictPolicy.ToString",
-        "OfficeIMO.Drawing.OfficeImageExportFileConflictPolicy.ToString(System.String,IFormatProvider)"
-      ]
-    },
-    {
       "uid": "M:OfficeIMO.Drawing.OfficeImageExportFormat.CompareTo(System.Object)",
       "name": "OfficeImageExportFormat.CompareTo",
       "href": "/api/core/officeimo-drawing-officeimageexportformat/#method-compareto-object",
@@ -162375,13 +162234,13 @@
       ]
     },
     {
-      "uid": "M:OfficeIMO.Drawing.OfficeImageExportResult.Save(System.String,OfficeIMO.Drawing.OfficeImageExportFileConflictPolicy)",
+      "uid": "M:OfficeIMO.Drawing.OfficeImageExportResult.Save(System.String,OfficeIMO.OfficeFileConflictPolicy)",
       "name": "OfficeImageExportResult.Save",
-      "href": "/api/core/officeimo-drawing-officeimageexportresult/#method-save-string-officeimo-drawing-officeimageexportfileconflictpolicy",
+      "href": "/api/core/officeimo-drawing-officeimageexportresult/#method-save-string-officeimo-officefileconflictpolicy",
       "aliases": [
         "global::OfficeIMO.Drawing.OfficeImageExportResult.Save",
         "OfficeIMO.Drawing.OfficeImageExportResult.Save",
-        "OfficeIMO.Drawing.OfficeImageExportResult.Save(System.String,OfficeIMO.Drawing.OfficeImageExportFileConflictPolicy)"
+        "OfficeIMO.Drawing.OfficeImageExportResult.Save(System.String,OfficeIMO.OfficeFileConflictPolicy)"
       ]
     },
     {
@@ -162395,13 +162254,13 @@
       ]
     },
     {
-      "uid": "M:OfficeIMO.Drawing.OfficeImageExportResult.SaveAsync(System.String,OfficeIMO.Drawing.OfficeImageExportFileConflictPolicy,System.Threading.CancellationToken)",
+      "uid": "M:OfficeIMO.Drawing.OfficeImageExportResult.SaveAsync(System.String,OfficeIMO.OfficeFileConflictPolicy,System.Threading.CancellationToken)",
       "name": "OfficeImageExportResult.SaveAsync",
-      "href": "/api/core/officeimo-drawing-officeimageexportresult/#method-saveasync-string-officeimo-drawing-officeimageexportfileconflictpolicy-threading-cancellationtoken",
+      "href": "/api/core/officeimo-drawing-officeimageexportresult/#method-saveasync-string-officeimo-officefileconflictpolicy-threading-cancellationtoken",
       "aliases": [
         "global::OfficeIMO.Drawing.OfficeImageExportResult.SaveAsync",
         "OfficeIMO.Drawing.OfficeImageExportResult.SaveAsync",
-        "OfficeIMO.Drawing.OfficeImageExportResult.SaveAsync(System.String,OfficeIMO.Drawing.OfficeImageExportFileConflictPolicy,System.Threading.CancellationToken)"
+        "OfficeIMO.Drawing.OfficeImageExportResult.SaveAsync(System.String,OfficeIMO.OfficeFileConflictPolicy,System.Threading.CancellationToken)"
       ]
     },
     {
@@ -254116,13 +253975,13 @@
       ]
     },
     {
-      "uid": "M:OfficeIMO.Excel.ExcelImageExportOptions.FileConflictPolicy(OfficeIMO.Excel.ExcelImageExportOptions,OfficeIMO.Drawing.OfficeImageExportFileConflictPolicy)",
-      "name": "ExcelImageExportOptions.FileConflictPolicy",
-      "href": "/api/excel/officeimo-excel-excelimageexportoptions/#extension-fileconflictpolicy-officeimo-excel-excelimageexportoptions-officeimo-drawing-officeimageexportfileconflictpolicy",
+      "uid": "M:OfficeIMO.Excel.ExcelImageExportOptions.FileConflict(OfficeIMO.Excel.ExcelImageExportOptions,OfficeIMO.OfficeFileConflictPolicy)",
+      "name": "ExcelImageExportOptions.FileConflict",
+      "href": "/api/excel/officeimo-excel-excelimageexportoptions/#extension-fileconflict-officeimo-excel-excelimageexportoptions-officeimo-officefileconflictpolicy",
       "aliases": [
-        "global::OfficeIMO.Excel.ExcelImageExportOptions.FileConflictPolicy",
-        "OfficeIMO.Excel.ExcelImageExportOptions.FileConflictPolicy",
-        "OfficeIMO.Excel.ExcelImageExportOptions.FileConflictPolicy(OfficeIMO.Excel.ExcelImageExportOptions,OfficeIMO.Drawing.OfficeImageExportFileConflictPolicy)"
+        "global::OfficeIMO.Excel.ExcelImageExportOptions.FileConflict",
+        "OfficeIMO.Excel.ExcelImageExportOptions.FileConflict",
+        "OfficeIMO.Excel.ExcelImageExportOptions.FileConflict(OfficeIMO.Excel.ExcelImageExportOptions,OfficeIMO.OfficeFileConflictPolicy)"
       ]
     },
     {
@@ -254673,13 +254532,13 @@
       ]
     },
     {
-      "uid": "M:OfficeIMO.Excel.ExcelImageExportOptionsFluent.FileConflictPolicy(OfficeIMO.Excel.ExcelImageExportOptions,OfficeIMO.Drawing.OfficeImageExportFileConflictPolicy)",
-      "name": "ExcelImageExportOptionsFluent.FileConflictPolicy",
-      "href": "/api/excel/officeimo-excel-excelimageexportoptionsfluent/#method-fileconflictpolicy-officeimo-excel-excelimageexportoptions-officeimo-drawing-officeimageexportfileconflictpolicy",
+      "uid": "M:OfficeIMO.Excel.ExcelImageExportOptionsFluent.FileConflict(OfficeIMO.Excel.ExcelImageExportOptions,OfficeIMO.OfficeFileConflictPolicy)",
+      "name": "ExcelImageExportOptionsFluent.FileConflict",
+      "href": "/api/excel/officeimo-excel-excelimageexportoptionsfluent/#method-fileconflict-officeimo-excel-excelimageexportoptions-officeimo-officefileconflictpolicy",
       "aliases": [
-        "global::OfficeIMO.Excel.ExcelImageExportOptionsFluent.FileConflictPolicy",
-        "OfficeIMO.Excel.ExcelImageExportOptionsFluent.FileConflictPolicy",
-        "OfficeIMO.Excel.ExcelImageExportOptionsFluent.FileConflictPolicy(OfficeIMO.Excel.ExcelImageExportOptions,OfficeIMO.Drawing.OfficeImageExportFileConflictPolicy)"
+        "global::OfficeIMO.Excel.ExcelImageExportOptionsFluent.FileConflict",
+        "OfficeIMO.Excel.ExcelImageExportOptionsFluent.FileConflict",
+        "OfficeIMO.Excel.ExcelImageExportOptionsFluent.FileConflict(OfficeIMO.Excel.ExcelImageExportOptions,OfficeIMO.OfficeFileConflictPolicy)"
       ]
     },
     {
@@ -318965,13 +318824,13 @@
       ]
     },
     {
-      "uid": "M:OfficeIMO.Html.HtmlRenderOptionsFluent.FileConflictPolicy\u0060\u00601(\u0060\u00600,OfficeIMO.Drawing.OfficeImageExportFileConflictPolicy)",
-      "name": "HtmlRenderOptionsFluent.FileConflictPolicy\u0060\u00601",
-      "href": "/api/html/officeimo-html-htmlrenderoptionsfluent/#method-fileconflictpolicy-officeimo-drawing-officeimageexportfileconflictpolicy",
+      "uid": "M:OfficeIMO.Html.HtmlRenderOptionsFluent.FileConflict\u0060\u00601(\u0060\u00600,OfficeIMO.OfficeFileConflictPolicy)",
+      "name": "HtmlRenderOptionsFluent.FileConflict\u0060\u00601",
+      "href": "/api/html/officeimo-html-htmlrenderoptionsfluent/#method-fileconflict-officeimo-officefileconflictpolicy",
       "aliases": [
-        "global::OfficeIMO.Html.HtmlRenderOptionsFluent.FileConflictPolicy\u0060\u00601",
-        "OfficeIMO.Html.HtmlRenderOptionsFluent.FileConflictPolicy\u0060\u00601",
-        "OfficeIMO.Html.HtmlRenderOptionsFluent.FileConflictPolicy\u0060\u00601(\u0060\u00600,OfficeIMO.Drawing.OfficeImageExportFileConflictPolicy)"
+        "global::OfficeIMO.Html.HtmlRenderOptionsFluent.FileConflict\u0060\u00601",
+        "OfficeIMO.Html.HtmlRenderOptionsFluent.FileConflict\u0060\u00601",
+        "OfficeIMO.Html.HtmlRenderOptionsFluent.FileConflict\u0060\u00601(\u0060\u00600,OfficeIMO.OfficeFileConflictPolicy)"
       ]
     },
     {
@@ -327488,13 +327347,13 @@
       ]
     },
     {
-      "uid": "M:OfficeIMO.Html.Pdf.HtmlPdfExportOptions.FileConflictPolicy(OfficeIMO.Html.Pdf.HtmlPdfExportOptions,OfficeIMO.Drawing.OfficeImageExportFileConflictPolicy)",
-      "name": "HtmlPdfExportOptions.FileConflictPolicy",
-      "href": "/api/html-pdf/officeimo-html-pdf-htmlpdfexportoptions/#extension-fileconflictpolicy-officeimo-html-pdf-htmlpdfexportoptions-officeimo-drawing-officeimageexportfileconflictpolicy",
+      "uid": "M:OfficeIMO.Html.Pdf.HtmlPdfExportOptions.FileConflict(OfficeIMO.Html.Pdf.HtmlPdfExportOptions,OfficeIMO.OfficeFileConflictPolicy)",
+      "name": "HtmlPdfExportOptions.FileConflict",
+      "href": "/api/html-pdf/officeimo-html-pdf-htmlpdfexportoptions/#extension-fileconflict-officeimo-html-pdf-htmlpdfexportoptions-officeimo-officefileconflictpolicy",
       "aliases": [
-        "global::OfficeIMO.Html.Pdf.HtmlPdfExportOptions.FileConflictPolicy",
-        "OfficeIMO.Html.Pdf.HtmlPdfExportOptions.FileConflictPolicy",
-        "OfficeIMO.Html.Pdf.HtmlPdfExportOptions.FileConflictPolicy(OfficeIMO.Html.Pdf.HtmlPdfExportOptions,OfficeIMO.Drawing.OfficeImageExportFileConflictPolicy)"
+        "global::OfficeIMO.Html.Pdf.HtmlPdfExportOptions.FileConflict",
+        "OfficeIMO.Html.Pdf.HtmlPdfExportOptions.FileConflict",
+        "OfficeIMO.Html.Pdf.HtmlPdfExportOptions.FileConflict(OfficeIMO.Html.Pdf.HtmlPdfExportOptions,OfficeIMO.OfficeFileConflictPolicy)"
       ]
     },
     {
@@ -327994,13 +327853,13 @@
       ]
     },
     {
-      "uid": "M:OfficeIMO.Html.Pdf.HtmlPdfExportOptionsFluent.FileConflictPolicy(OfficeIMO.Html.Pdf.HtmlPdfExportOptions,OfficeIMO.Drawing.OfficeImageExportFileConflictPolicy)",
-      "name": "HtmlPdfExportOptionsFluent.FileConflictPolicy",
-      "href": "/api/html-pdf/officeimo-html-pdf-htmlpdfexportoptionsfluent/#method-fileconflictpolicy-officeimo-html-pdf-htmlpdfexportoptions-officeimo-drawing-officeimageexportfileconflictpolicy",
+      "uid": "M:OfficeIMO.Html.Pdf.HtmlPdfExportOptionsFluent.FileConflict(OfficeIMO.Html.Pdf.HtmlPdfExportOptions,OfficeIMO.OfficeFileConflictPolicy)",
+      "name": "HtmlPdfExportOptionsFluent.FileConflict",
+      "href": "/api/html-pdf/officeimo-html-pdf-htmlpdfexportoptionsfluent/#method-fileconflict-officeimo-html-pdf-htmlpdfexportoptions-officeimo-officefileconflictpolicy",
       "aliases": [
-        "global::OfficeIMO.Html.Pdf.HtmlPdfExportOptionsFluent.FileConflictPolicy",
-        "OfficeIMO.Html.Pdf.HtmlPdfExportOptionsFluent.FileConflictPolicy",
-        "OfficeIMO.Html.Pdf.HtmlPdfExportOptionsFluent.FileConflictPolicy(OfficeIMO.Html.Pdf.HtmlPdfExportOptions,OfficeIMO.Drawing.OfficeImageExportFileConflictPolicy)"
+        "global::OfficeIMO.Html.Pdf.HtmlPdfExportOptionsFluent.FileConflict",
+        "OfficeIMO.Html.Pdf.HtmlPdfExportOptionsFluent.FileConflict",
+        "OfficeIMO.Html.Pdf.HtmlPdfExportOptionsFluent.FileConflict(OfficeIMO.Html.Pdf.HtmlPdfExportOptions,OfficeIMO.OfficeFileConflictPolicy)"
       ]
     },
     {
@@ -402904,102 +402763,6 @@
       ]
     },
     {
-      "uid": "M:OfficeIMO.OfficeConversionFileConflictPolicy.CompareTo(System.Object)",
-      "name": "OfficeConversionFileConflictPolicy.CompareTo",
-      "href": "/api/core/officeimo-officeconversionfileconflictpolicy/#method-compareto-object",
-      "aliases": [
-        "global::OfficeIMO.OfficeConversionFileConflictPolicy.CompareTo",
-        "OfficeIMO.OfficeConversionFileConflictPolicy.CompareTo",
-        "OfficeIMO.OfficeConversionFileConflictPolicy.CompareTo(System.Object)"
-      ]
-    },
-    {
-      "uid": "M:OfficeIMO.OfficeConversionFileConflictPolicy.Equals(System.Object)",
-      "name": "OfficeConversionFileConflictPolicy.Equals",
-      "href": "/api/core/officeimo-officeconversionfileconflictpolicy/#method-equals-object",
-      "aliases": [
-        "global::OfficeIMO.OfficeConversionFileConflictPolicy.Equals",
-        "OfficeIMO.OfficeConversionFileConflictPolicy.Equals",
-        "OfficeIMO.OfficeConversionFileConflictPolicy.Equals(System.Object)"
-      ]
-    },
-    {
-      "uid": "M:OfficeIMO.OfficeConversionFileConflictPolicy.GetHashCode",
-      "name": "OfficeConversionFileConflictPolicy.GetHashCode",
-      "href": "/api/core/officeimo-officeconversionfileconflictpolicy/#method-gethashcode",
-      "aliases": [
-        "global::OfficeIMO.OfficeConversionFileConflictPolicy.GetHashCode",
-        "OfficeIMO.OfficeConversionFileConflictPolicy.GetHashCode"
-      ]
-    },
-    {
-      "uid": "M:OfficeIMO.OfficeConversionFileConflictPolicy.GetType",
-      "name": "OfficeConversionFileConflictPolicy.GetType",
-      "href": "/api/core/officeimo-officeconversionfileconflictpolicy/#method-gettype",
-      "aliases": [
-        "global::OfficeIMO.OfficeConversionFileConflictPolicy.GetType",
-        "OfficeIMO.OfficeConversionFileConflictPolicy.GetType"
-      ]
-    },
-    {
-      "uid": "M:OfficeIMO.OfficeConversionFileConflictPolicy.GetTypeCode",
-      "name": "OfficeConversionFileConflictPolicy.GetTypeCode",
-      "href": "/api/core/officeimo-officeconversionfileconflictpolicy/#method-gettypecode",
-      "aliases": [
-        "global::OfficeIMO.OfficeConversionFileConflictPolicy.GetTypeCode",
-        "OfficeIMO.OfficeConversionFileConflictPolicy.GetTypeCode"
-      ]
-    },
-    {
-      "uid": "M:OfficeIMO.OfficeConversionFileConflictPolicy.HasFlag(Enum)",
-      "name": "OfficeConversionFileConflictPolicy.HasFlag",
-      "href": "/api/core/officeimo-officeconversionfileconflictpolicy/#method-hasflag-enum",
-      "aliases": [
-        "global::OfficeIMO.OfficeConversionFileConflictPolicy.HasFlag",
-        "OfficeIMO.OfficeConversionFileConflictPolicy.HasFlag",
-        "OfficeIMO.OfficeConversionFileConflictPolicy.HasFlag(Enum)"
-      ]
-    },
-    {
-      "uid": "M:OfficeIMO.OfficeConversionFileConflictPolicy.ToString",
-      "name": "OfficeConversionFileConflictPolicy.ToString",
-      "href": "/api/core/officeimo-officeconversionfileconflictpolicy/#method-tostring",
-      "aliases": [
-        "global::OfficeIMO.OfficeConversionFileConflictPolicy.ToString",
-        "OfficeIMO.OfficeConversionFileConflictPolicy.ToString"
-      ]
-    },
-    {
-      "uid": "M:OfficeIMO.OfficeConversionFileConflictPolicy.ToString(IFormatProvider)",
-      "name": "OfficeConversionFileConflictPolicy.ToString",
-      "href": "/api/core/officeimo-officeconversionfileconflictpolicy/#method-tostring-iformatprovider",
-      "aliases": [
-        "global::OfficeIMO.OfficeConversionFileConflictPolicy.ToString",
-        "OfficeIMO.OfficeConversionFileConflictPolicy.ToString",
-        "OfficeIMO.OfficeConversionFileConflictPolicy.ToString(IFormatProvider)"
-      ]
-    },
-    {
-      "uid": "M:OfficeIMO.OfficeConversionFileConflictPolicy.ToString(System.String)",
-      "name": "OfficeConversionFileConflictPolicy.ToString",
-      "href": "/api/core/officeimo-officeconversionfileconflictpolicy/#method-tostring-string",
-      "aliases": [
-        "global::OfficeIMO.OfficeConversionFileConflictPolicy.ToString",
-        "OfficeIMO.OfficeConversionFileConflictPolicy.ToString",
-        "OfficeIMO.OfficeConversionFileConflictPolicy.ToString(System.String)"
-      ]
-    },
-    {
-      "uid": "M:OfficeIMO.OfficeConversionFileConflictPolicy.ToString(System.String,IFormatProvider)",
-      "name": "OfficeConversionFileConflictPolicy.ToString",
-      "href": "/api/core/officeimo-officeconversionfileconflictpolicy/#method-tostring-string-iformatprovider",
-      "aliases": [
-        "global::OfficeIMO.OfficeConversionFileConflictPolicy.ToString",
-        "OfficeIMO.OfficeConversionFileConflictPolicy.ToString",
-        "OfficeIMO.OfficeConversionFileConflictPolicy.ToString(System.String,IFormatProvider)"
-      ]
-    },
-    {
       "uid": "M:OfficeIMO.OfficeConversionInputKind.CompareTo(System.Object)",
       "name": "OfficeConversionInputKind.CompareTo",
       "href": "/api/core/officeimo-officeconversioninputkind/#method-compareto-object",
@@ -406263,6 +406026,102 @@
         "global::OfficeIMO.OfficeFeatureSupportLevel.ToString",
         "OfficeIMO.OfficeFeatureSupportLevel.ToString",
         "OfficeIMO.OfficeFeatureSupportLevel.ToString(System.String,IFormatProvider)"
+      ]
+    },
+    {
+      "uid": "M:OfficeIMO.OfficeFileConflictPolicy.CompareTo(System.Object)",
+      "name": "OfficeFileConflictPolicy.CompareTo",
+      "href": "/api/core/officeimo-officefileconflictpolicy/#method-compareto-object",
+      "aliases": [
+        "global::OfficeIMO.OfficeFileConflictPolicy.CompareTo",
+        "OfficeIMO.OfficeFileConflictPolicy.CompareTo",
+        "OfficeIMO.OfficeFileConflictPolicy.CompareTo(System.Object)"
+      ]
+    },
+    {
+      "uid": "M:OfficeIMO.OfficeFileConflictPolicy.Equals(System.Object)",
+      "name": "OfficeFileConflictPolicy.Equals",
+      "href": "/api/core/officeimo-officefileconflictpolicy/#method-equals-object",
+      "aliases": [
+        "global::OfficeIMO.OfficeFileConflictPolicy.Equals",
+        "OfficeIMO.OfficeFileConflictPolicy.Equals",
+        "OfficeIMO.OfficeFileConflictPolicy.Equals(System.Object)"
+      ]
+    },
+    {
+      "uid": "M:OfficeIMO.OfficeFileConflictPolicy.GetHashCode",
+      "name": "OfficeFileConflictPolicy.GetHashCode",
+      "href": "/api/core/officeimo-officefileconflictpolicy/#method-gethashcode",
+      "aliases": [
+        "global::OfficeIMO.OfficeFileConflictPolicy.GetHashCode",
+        "OfficeIMO.OfficeFileConflictPolicy.GetHashCode"
+      ]
+    },
+    {
+      "uid": "M:OfficeIMO.OfficeFileConflictPolicy.GetType",
+      "name": "OfficeFileConflictPolicy.GetType",
+      "href": "/api/core/officeimo-officefileconflictpolicy/#method-gettype",
+      "aliases": [
+        "global::OfficeIMO.OfficeFileConflictPolicy.GetType",
+        "OfficeIMO.OfficeFileConflictPolicy.GetType"
+      ]
+    },
+    {
+      "uid": "M:OfficeIMO.OfficeFileConflictPolicy.GetTypeCode",
+      "name": "OfficeFileConflictPolicy.GetTypeCode",
+      "href": "/api/core/officeimo-officefileconflictpolicy/#method-gettypecode",
+      "aliases": [
+        "global::OfficeIMO.OfficeFileConflictPolicy.GetTypeCode",
+        "OfficeIMO.OfficeFileConflictPolicy.GetTypeCode"
+      ]
+    },
+    {
+      "uid": "M:OfficeIMO.OfficeFileConflictPolicy.HasFlag(Enum)",
+      "name": "OfficeFileConflictPolicy.HasFlag",
+      "href": "/api/core/officeimo-officefileconflictpolicy/#method-hasflag-enum",
+      "aliases": [
+        "global::OfficeIMO.OfficeFileConflictPolicy.HasFlag",
+        "OfficeIMO.OfficeFileConflictPolicy.HasFlag",
+        "OfficeIMO.OfficeFileConflictPolicy.HasFlag(Enum)"
+      ]
+    },
+    {
+      "uid": "M:OfficeIMO.OfficeFileConflictPolicy.ToString",
+      "name": "OfficeFileConflictPolicy.ToString",
+      "href": "/api/core/officeimo-officefileconflictpolicy/#method-tostring",
+      "aliases": [
+        "global::OfficeIMO.OfficeFileConflictPolicy.ToString",
+        "OfficeIMO.OfficeFileConflictPolicy.ToString"
+      ]
+    },
+    {
+      "uid": "M:OfficeIMO.OfficeFileConflictPolicy.ToString(IFormatProvider)",
+      "name": "OfficeFileConflictPolicy.ToString",
+      "href": "/api/core/officeimo-officefileconflictpolicy/#method-tostring-iformatprovider",
+      "aliases": [
+        "global::OfficeIMO.OfficeFileConflictPolicy.ToString",
+        "OfficeIMO.OfficeFileConflictPolicy.ToString",
+        "OfficeIMO.OfficeFileConflictPolicy.ToString(IFormatProvider)"
+      ]
+    },
+    {
+      "uid": "M:OfficeIMO.OfficeFileConflictPolicy.ToString(System.String)",
+      "name": "OfficeFileConflictPolicy.ToString",
+      "href": "/api/core/officeimo-officefileconflictpolicy/#method-tostring-string",
+      "aliases": [
+        "global::OfficeIMO.OfficeFileConflictPolicy.ToString",
+        "OfficeIMO.OfficeFileConflictPolicy.ToString",
+        "OfficeIMO.OfficeFileConflictPolicy.ToString(System.String)"
+      ]
+    },
+    {
+      "uid": "M:OfficeIMO.OfficeFileConflictPolicy.ToString(System.String,IFormatProvider)",
+      "name": "OfficeFileConflictPolicy.ToString",
+      "href": "/api/core/officeimo-officefileconflictpolicy/#method-tostring-string-iformatprovider",
+      "aliases": [
+        "global::OfficeIMO.OfficeFileConflictPolicy.ToString",
+        "OfficeIMO.OfficeFileConflictPolicy.ToString",
+        "OfficeIMO.OfficeFileConflictPolicy.ToString(System.String,IFormatProvider)"
       ]
     },
     {
@@ -410438,102 +410297,6 @@
       "aliases": [
         "global::OfficeIMO.OfficePropertyNameAttribute.ToString",
         "OfficeIMO.OfficePropertyNameAttribute.ToString"
-      ]
-    },
-    {
-      "uid": "M:OfficeIMO.OfficePublicationPolicy.CompareTo(System.Object)",
-      "name": "OfficePublicationPolicy.CompareTo",
-      "href": "/api/core/officeimo-officepublicationpolicy/#method-compareto-object",
-      "aliases": [
-        "global::OfficeIMO.OfficePublicationPolicy.CompareTo",
-        "OfficeIMO.OfficePublicationPolicy.CompareTo",
-        "OfficeIMO.OfficePublicationPolicy.CompareTo(System.Object)"
-      ]
-    },
-    {
-      "uid": "M:OfficeIMO.OfficePublicationPolicy.Equals(System.Object)",
-      "name": "OfficePublicationPolicy.Equals",
-      "href": "/api/core/officeimo-officepublicationpolicy/#method-equals-object",
-      "aliases": [
-        "global::OfficeIMO.OfficePublicationPolicy.Equals",
-        "OfficeIMO.OfficePublicationPolicy.Equals",
-        "OfficeIMO.OfficePublicationPolicy.Equals(System.Object)"
-      ]
-    },
-    {
-      "uid": "M:OfficeIMO.OfficePublicationPolicy.GetHashCode",
-      "name": "OfficePublicationPolicy.GetHashCode",
-      "href": "/api/core/officeimo-officepublicationpolicy/#method-gethashcode",
-      "aliases": [
-        "global::OfficeIMO.OfficePublicationPolicy.GetHashCode",
-        "OfficeIMO.OfficePublicationPolicy.GetHashCode"
-      ]
-    },
-    {
-      "uid": "M:OfficeIMO.OfficePublicationPolicy.GetType",
-      "name": "OfficePublicationPolicy.GetType",
-      "href": "/api/core/officeimo-officepublicationpolicy/#method-gettype",
-      "aliases": [
-        "global::OfficeIMO.OfficePublicationPolicy.GetType",
-        "OfficeIMO.OfficePublicationPolicy.GetType"
-      ]
-    },
-    {
-      "uid": "M:OfficeIMO.OfficePublicationPolicy.GetTypeCode",
-      "name": "OfficePublicationPolicy.GetTypeCode",
-      "href": "/api/core/officeimo-officepublicationpolicy/#method-gettypecode",
-      "aliases": [
-        "global::OfficeIMO.OfficePublicationPolicy.GetTypeCode",
-        "OfficeIMO.OfficePublicationPolicy.GetTypeCode"
-      ]
-    },
-    {
-      "uid": "M:OfficeIMO.OfficePublicationPolicy.HasFlag(Enum)",
-      "name": "OfficePublicationPolicy.HasFlag",
-      "href": "/api/core/officeimo-officepublicationpolicy/#method-hasflag-enum",
-      "aliases": [
-        "global::OfficeIMO.OfficePublicationPolicy.HasFlag",
-        "OfficeIMO.OfficePublicationPolicy.HasFlag",
-        "OfficeIMO.OfficePublicationPolicy.HasFlag(Enum)"
-      ]
-    },
-    {
-      "uid": "M:OfficeIMO.OfficePublicationPolicy.ToString",
-      "name": "OfficePublicationPolicy.ToString",
-      "href": "/api/core/officeimo-officepublicationpolicy/#method-tostring",
-      "aliases": [
-        "global::OfficeIMO.OfficePublicationPolicy.ToString",
-        "OfficeIMO.OfficePublicationPolicy.ToString"
-      ]
-    },
-    {
-      "uid": "M:OfficeIMO.OfficePublicationPolicy.ToString(IFormatProvider)",
-      "name": "OfficePublicationPolicy.ToString",
-      "href": "/api/core/officeimo-officepublicationpolicy/#method-tostring-iformatprovider",
-      "aliases": [
-        "global::OfficeIMO.OfficePublicationPolicy.ToString",
-        "OfficeIMO.OfficePublicationPolicy.ToString",
-        "OfficeIMO.OfficePublicationPolicy.ToString(IFormatProvider)"
-      ]
-    },
-    {
-      "uid": "M:OfficeIMO.OfficePublicationPolicy.ToString(System.String)",
-      "name": "OfficePublicationPolicy.ToString",
-      "href": "/api/core/officeimo-officepublicationpolicy/#method-tostring-string",
-      "aliases": [
-        "global::OfficeIMO.OfficePublicationPolicy.ToString",
-        "OfficeIMO.OfficePublicationPolicy.ToString",
-        "OfficeIMO.OfficePublicationPolicy.ToString(System.String)"
-      ]
-    },
-    {
-      "uid": "M:OfficeIMO.OfficePublicationPolicy.ToString(System.String,IFormatProvider)",
-      "name": "OfficePublicationPolicy.ToString",
-      "href": "/api/core/officeimo-officepublicationpolicy/#method-tostring-string-iformatprovider",
-      "aliases": [
-        "global::OfficeIMO.OfficePublicationPolicy.ToString",
-        "OfficeIMO.OfficePublicationPolicy.ToString",
-        "OfficeIMO.OfficePublicationPolicy.ToString(System.String,IFormatProvider)"
       ]
     },
     {
@@ -421440,13 +421203,13 @@
       ]
     },
     {
-      "uid": "M:OfficeIMO.OneNote.OneNotePageBatchRenderingOptions.FileConflictPolicy(OfficeIMO.OneNote.OneNotePageBatchRenderingOptions,OfficeIMO.Drawing.OfficeImageExportFileConflictPolicy)",
-      "name": "OneNotePageBatchRenderingOptions.FileConflictPolicy",
-      "href": "/api/onenote/officeimo-onenote-onenotepagebatchrenderingoptions/#extension-fileconflictpolicy-officeimo-onenote-onenotepagebatchrenderingoptions-officeimo-drawing-officeimageexportfileconflictpolicy",
+      "uid": "M:OfficeIMO.OneNote.OneNotePageBatchRenderingOptions.FileConflict(OfficeIMO.OneNote.OneNotePageBatchRenderingOptions,OfficeIMO.OfficeFileConflictPolicy)",
+      "name": "OneNotePageBatchRenderingOptions.FileConflict",
+      "href": "/api/onenote/officeimo-onenote-onenotepagebatchrenderingoptions/#extension-fileconflict-officeimo-onenote-onenotepagebatchrenderingoptions-officeimo-officefileconflictpolicy",
       "aliases": [
-        "global::OfficeIMO.OneNote.OneNotePageBatchRenderingOptions.FileConflictPolicy",
-        "OfficeIMO.OneNote.OneNotePageBatchRenderingOptions.FileConflictPolicy",
-        "OfficeIMO.OneNote.OneNotePageBatchRenderingOptions.FileConflictPolicy(OfficeIMO.OneNote.OneNotePageBatchRenderingOptions,OfficeIMO.Drawing.OfficeImageExportFileConflictPolicy)"
+        "global::OfficeIMO.OneNote.OneNotePageBatchRenderingOptions.FileConflict",
+        "OfficeIMO.OneNote.OneNotePageBatchRenderingOptions.FileConflict",
+        "OfficeIMO.OneNote.OneNotePageBatchRenderingOptions.FileConflict(OfficeIMO.OneNote.OneNotePageBatchRenderingOptions,OfficeIMO.OfficeFileConflictPolicy)"
       ]
     },
     {
@@ -421797,13 +421560,13 @@
       ]
     },
     {
-      "uid": "M:OfficeIMO.OneNote.OneNotePageBatchRenderingOptionsFluent.FileConflictPolicy(OfficeIMO.OneNote.OneNotePageBatchRenderingOptions,OfficeIMO.Drawing.OfficeImageExportFileConflictPolicy)",
-      "name": "OneNotePageBatchRenderingOptionsFluent.FileConflictPolicy",
-      "href": "/api/onenote/officeimo-onenote-onenotepagebatchrenderingoptionsfluent/#method-fileconflictpolicy-officeimo-onenote-onenotepagebatchrenderingoptions-officeimo-drawing-officeimageexportfileconflictpolicy",
+      "uid": "M:OfficeIMO.OneNote.OneNotePageBatchRenderingOptionsFluent.FileConflict(OfficeIMO.OneNote.OneNotePageBatchRenderingOptions,OfficeIMO.OfficeFileConflictPolicy)",
+      "name": "OneNotePageBatchRenderingOptionsFluent.FileConflict",
+      "href": "/api/onenote/officeimo-onenote-onenotepagebatchrenderingoptionsfluent/#method-fileconflict-officeimo-onenote-onenotepagebatchrenderingoptions-officeimo-officefileconflictpolicy",
       "aliases": [
-        "global::OfficeIMO.OneNote.OneNotePageBatchRenderingOptionsFluent.FileConflictPolicy",
-        "OfficeIMO.OneNote.OneNotePageBatchRenderingOptionsFluent.FileConflictPolicy",
-        "OfficeIMO.OneNote.OneNotePageBatchRenderingOptionsFluent.FileConflictPolicy(OfficeIMO.OneNote.OneNotePageBatchRenderingOptions,OfficeIMO.Drawing.OfficeImageExportFileConflictPolicy)"
+        "global::OfficeIMO.OneNote.OneNotePageBatchRenderingOptionsFluent.FileConflict",
+        "OfficeIMO.OneNote.OneNotePageBatchRenderingOptionsFluent.FileConflict",
+        "OfficeIMO.OneNote.OneNotePageBatchRenderingOptionsFluent.FileConflict(OfficeIMO.OneNote.OneNotePageBatchRenderingOptions,OfficeIMO.OfficeFileConflictPolicy)"
       ]
     },
     {
@@ -423022,13 +422785,13 @@
       ]
     },
     {
-      "uid": "M:OfficeIMO.OneNote.OneNotePageRenderingOptionsFluent.FileConflictPolicy\u0060\u00601(\u0060\u00600,OfficeIMO.Drawing.OfficeImageExportFileConflictPolicy)",
-      "name": "OneNotePageRenderingOptionsFluent.FileConflictPolicy\u0060\u00601",
-      "href": "/api/onenote/officeimo-onenote-onenotepagerenderingoptionsfluent/#method-fileconflictpolicy-officeimo-drawing-officeimageexportfileconflictpolicy",
+      "uid": "M:OfficeIMO.OneNote.OneNotePageRenderingOptionsFluent.FileConflict\u0060\u00601(\u0060\u00600,OfficeIMO.OfficeFileConflictPolicy)",
+      "name": "OneNotePageRenderingOptionsFluent.FileConflict\u0060\u00601",
+      "href": "/api/onenote/officeimo-onenote-onenotepagerenderingoptionsfluent/#method-fileconflict-officeimo-officefileconflictpolicy",
       "aliases": [
-        "global::OfficeIMO.OneNote.OneNotePageRenderingOptionsFluent.FileConflictPolicy\u0060\u00601",
-        "OfficeIMO.OneNote.OneNotePageRenderingOptionsFluent.FileConflictPolicy\u0060\u00601",
-        "OfficeIMO.OneNote.OneNotePageRenderingOptionsFluent.FileConflictPolicy\u0060\u00601(\u0060\u00600,OfficeIMO.Drawing.OfficeImageExportFileConflictPolicy)"
+        "global::OfficeIMO.OneNote.OneNotePageRenderingOptionsFluent.FileConflict\u0060\u00601",
+        "OfficeIMO.OneNote.OneNotePageRenderingOptionsFluent.FileConflict\u0060\u00601",
+        "OfficeIMO.OneNote.OneNotePageRenderingOptionsFluent.FileConflict\u0060\u00601(\u0060\u00600,OfficeIMO.OfficeFileConflictPolicy)"
       ]
     },
     {
@@ -492021,13 +491784,13 @@
       ]
     },
     {
-      "uid": "M:OfficeIMO.Pdf.PdfImageExportOptions.FileConflictPolicy(OfficeIMO.Pdf.PdfImageExportOptions,OfficeIMO.Drawing.OfficeImageExportFileConflictPolicy)",
-      "name": "PdfImageExportOptions.FileConflictPolicy",
-      "href": "/api/pdf/officeimo-pdf-pdfimageexportoptions/#extension-fileconflictpolicy-officeimo-pdf-pdfimageexportoptions-officeimo-drawing-officeimageexportfileconflictpolicy",
+      "uid": "M:OfficeIMO.Pdf.PdfImageExportOptions.FileConflict(OfficeIMO.Pdf.PdfImageExportOptions,OfficeIMO.OfficeFileConflictPolicy)",
+      "name": "PdfImageExportOptions.FileConflict",
+      "href": "/api/pdf/officeimo-pdf-pdfimageexportoptions/#extension-fileconflict-officeimo-pdf-pdfimageexportoptions-officeimo-officefileconflictpolicy",
       "aliases": [
-        "global::OfficeIMO.Pdf.PdfImageExportOptions.FileConflictPolicy",
-        "OfficeIMO.Pdf.PdfImageExportOptions.FileConflictPolicy",
-        "OfficeIMO.Pdf.PdfImageExportOptions.FileConflictPolicy(OfficeIMO.Pdf.PdfImageExportOptions,OfficeIMO.Drawing.OfficeImageExportFileConflictPolicy)"
+        "global::OfficeIMO.Pdf.PdfImageExportOptions.FileConflict",
+        "OfficeIMO.Pdf.PdfImageExportOptions.FileConflict",
+        "OfficeIMO.Pdf.PdfImageExportOptions.FileConflict(OfficeIMO.Pdf.PdfImageExportOptions,OfficeIMO.OfficeFileConflictPolicy)"
       ]
     },
     {
@@ -492398,13 +492161,13 @@
       ]
     },
     {
-      "uid": "M:OfficeIMO.Pdf.PdfImageExportOptionsFluent.FileConflictPolicy(OfficeIMO.Pdf.PdfImageExportOptions,OfficeIMO.Drawing.OfficeImageExportFileConflictPolicy)",
-      "name": "PdfImageExportOptionsFluent.FileConflictPolicy",
-      "href": "/api/pdf/officeimo-pdf-pdfimageexportoptionsfluent/#method-fileconflictpolicy-officeimo-pdf-pdfimageexportoptions-officeimo-drawing-officeimageexportfileconflictpolicy",
+      "uid": "M:OfficeIMO.Pdf.PdfImageExportOptionsFluent.FileConflict(OfficeIMO.Pdf.PdfImageExportOptions,OfficeIMO.OfficeFileConflictPolicy)",
+      "name": "PdfImageExportOptionsFluent.FileConflict",
+      "href": "/api/pdf/officeimo-pdf-pdfimageexportoptionsfluent/#method-fileconflict-officeimo-pdf-pdfimageexportoptions-officeimo-officefileconflictpolicy",
       "aliases": [
-        "global::OfficeIMO.Pdf.PdfImageExportOptionsFluent.FileConflictPolicy",
-        "OfficeIMO.Pdf.PdfImageExportOptionsFluent.FileConflictPolicy",
-        "OfficeIMO.Pdf.PdfImageExportOptionsFluent.FileConflictPolicy(OfficeIMO.Pdf.PdfImageExportOptions,OfficeIMO.Drawing.OfficeImageExportFileConflictPolicy)"
+        "global::OfficeIMO.Pdf.PdfImageExportOptionsFluent.FileConflict",
+        "OfficeIMO.Pdf.PdfImageExportOptionsFluent.FileConflict",
+        "OfficeIMO.Pdf.PdfImageExportOptionsFluent.FileConflict(OfficeIMO.Pdf.PdfImageExportOptions,OfficeIMO.OfficeFileConflictPolicy)"
       ]
     },
     {
@@ -510756,13 +510519,13 @@
       ]
     },
     {
-      "uid": "M:OfficeIMO.Pdf.PdfPageRenderOptions.FileConflictPolicy(OfficeIMO.Pdf.PdfPageRenderOptions,OfficeIMO.Drawing.OfficeImageExportFileConflictPolicy)",
-      "name": "PdfPageRenderOptions.FileConflictPolicy",
-      "href": "/api/pdf/officeimo-pdf-pdfpagerenderoptions/#extension-fileconflictpolicy-officeimo-pdf-pdfpagerenderoptions-officeimo-drawing-officeimageexportfileconflictpolicy",
+      "uid": "M:OfficeIMO.Pdf.PdfPageRenderOptions.FileConflict(OfficeIMO.Pdf.PdfPageRenderOptions,OfficeIMO.OfficeFileConflictPolicy)",
+      "name": "PdfPageRenderOptions.FileConflict",
+      "href": "/api/pdf/officeimo-pdf-pdfpagerenderoptions/#extension-fileconflict-officeimo-pdf-pdfpagerenderoptions-officeimo-officefileconflictpolicy",
       "aliases": [
-        "global::OfficeIMO.Pdf.PdfPageRenderOptions.FileConflictPolicy",
-        "OfficeIMO.Pdf.PdfPageRenderOptions.FileConflictPolicy",
-        "OfficeIMO.Pdf.PdfPageRenderOptions.FileConflictPolicy(OfficeIMO.Pdf.PdfPageRenderOptions,OfficeIMO.Drawing.OfficeImageExportFileConflictPolicy)"
+        "global::OfficeIMO.Pdf.PdfPageRenderOptions.FileConflict",
+        "OfficeIMO.Pdf.PdfPageRenderOptions.FileConflict",
+        "OfficeIMO.Pdf.PdfPageRenderOptions.FileConflict(OfficeIMO.Pdf.PdfPageRenderOptions,OfficeIMO.OfficeFileConflictPolicy)"
       ]
     },
     {
@@ -511193,13 +510956,13 @@
       ]
     },
     {
-      "uid": "M:OfficeIMO.Pdf.PdfPageRenderOptionsFluent.FileConflictPolicy(OfficeIMO.Pdf.PdfPageRenderOptions,OfficeIMO.Drawing.OfficeImageExportFileConflictPolicy)",
-      "name": "PdfPageRenderOptionsFluent.FileConflictPolicy",
-      "href": "/api/pdf/officeimo-pdf-pdfpagerenderoptionsfluent/#method-fileconflictpolicy-officeimo-pdf-pdfpagerenderoptions-officeimo-drawing-officeimageexportfileconflictpolicy",
+      "uid": "M:OfficeIMO.Pdf.PdfPageRenderOptionsFluent.FileConflict(OfficeIMO.Pdf.PdfPageRenderOptions,OfficeIMO.OfficeFileConflictPolicy)",
+      "name": "PdfPageRenderOptionsFluent.FileConflict",
+      "href": "/api/pdf/officeimo-pdf-pdfpagerenderoptionsfluent/#method-fileconflict-officeimo-pdf-pdfpagerenderoptions-officeimo-officefileconflictpolicy",
       "aliases": [
-        "global::OfficeIMO.Pdf.PdfPageRenderOptionsFluent.FileConflictPolicy",
-        "OfficeIMO.Pdf.PdfPageRenderOptionsFluent.FileConflictPolicy",
-        "OfficeIMO.Pdf.PdfPageRenderOptionsFluent.FileConflictPolicy(OfficeIMO.Pdf.PdfPageRenderOptions,OfficeIMO.Drawing.OfficeImageExportFileConflictPolicy)"
+        "global::OfficeIMO.Pdf.PdfPageRenderOptionsFluent.FileConflict",
+        "OfficeIMO.Pdf.PdfPageRenderOptionsFluent.FileConflict",
+        "OfficeIMO.Pdf.PdfPageRenderOptionsFluent.FileConflict(OfficeIMO.Pdf.PdfPageRenderOptions,OfficeIMO.OfficeFileConflictPolicy)"
       ]
     },
     {
@@ -525377,16 +525140,6 @@
       ]
     },
     {
-      "uid": "M:OfficeIMO.Pdf.PdfSaveOptions.ConflictPolicy(OfficeIMO.Pdf.PdfSaveOptions,OfficeIMO.OfficeConversionFileConflictPolicy)",
-      "name": "PdfSaveOptions.ConflictPolicy",
-      "href": "/api/pdf/officeimo-pdf-pdfsaveoptions/#extension-conflictpolicy-officeimo-pdf-pdfsaveoptions-officeimo-officeconversionfileconflictpolicy",
-      "aliases": [
-        "global::OfficeIMO.Pdf.PdfSaveOptions.ConflictPolicy",
-        "OfficeIMO.Pdf.PdfSaveOptions.ConflictPolicy",
-        "OfficeIMO.Pdf.PdfSaveOptions.ConflictPolicy(OfficeIMO.Pdf.PdfSaveOptions,OfficeIMO.OfficeConversionFileConflictPolicy)"
-      ]
-    },
-    {
       "uid": "M:OfficeIMO.Pdf.PdfSaveOptions.Encryption(OfficeIMO.Pdf.PdfSaveOptions,OfficeIMO.Pdf.PdfStandardEncryptionOptions)",
       "name": "PdfSaveOptions.Encryption",
       "href": "/api/pdf/officeimo-pdf-pdfsaveoptions/#extension-encryption-officeimo-pdf-pdfsaveoptions-officeimo-pdf-pdfstandardencryptionoptions",
@@ -525414,6 +525167,16 @@
         "global::OfficeIMO.Pdf.PdfSaveOptions.Equals",
         "OfficeIMO.Pdf.PdfSaveOptions.Equals",
         "OfficeIMO.Pdf.PdfSaveOptions.Equals(System.Object)"
+      ]
+    },
+    {
+      "uid": "M:OfficeIMO.Pdf.PdfSaveOptions.FileConflict(OfficeIMO.Pdf.PdfSaveOptions,OfficeIMO.OfficeFileConflictPolicy)",
+      "name": "PdfSaveOptions.FileConflict",
+      "href": "/api/pdf/officeimo-pdf-pdfsaveoptions/#extension-fileconflict-officeimo-pdf-pdfsaveoptions-officeimo-officefileconflictpolicy",
+      "aliases": [
+        "global::OfficeIMO.Pdf.PdfSaveOptions.FileConflict",
+        "OfficeIMO.Pdf.PdfSaveOptions.FileConflict",
+        "OfficeIMO.Pdf.PdfSaveOptions.FileConflict(OfficeIMO.Pdf.PdfSaveOptions,OfficeIMO.OfficeFileConflictPolicy)"
       ]
     },
     {
@@ -525454,16 +525217,6 @@
       ]
     },
     {
-      "uid": "M:OfficeIMO.Pdf.PdfSaveOptionsFluent.ConflictPolicy(OfficeIMO.Pdf.PdfSaveOptions,OfficeIMO.OfficeConversionFileConflictPolicy)",
-      "name": "PdfSaveOptionsFluent.ConflictPolicy",
-      "href": "/api/pdf/officeimo-pdf-pdfsaveoptionsfluent/#method-conflictpolicy-officeimo-pdf-pdfsaveoptions-officeimo-officeconversionfileconflictpolicy",
-      "aliases": [
-        "global::OfficeIMO.Pdf.PdfSaveOptionsFluent.ConflictPolicy",
-        "OfficeIMO.Pdf.PdfSaveOptionsFluent.ConflictPolicy",
-        "OfficeIMO.Pdf.PdfSaveOptionsFluent.ConflictPolicy(OfficeIMO.Pdf.PdfSaveOptions,OfficeIMO.OfficeConversionFileConflictPolicy)"
-      ]
-    },
-    {
       "uid": "M:OfficeIMO.Pdf.PdfSaveOptionsFluent.Encryption(OfficeIMO.Pdf.PdfSaveOptions,OfficeIMO.Pdf.PdfStandardEncryptionOptions)",
       "name": "PdfSaveOptionsFluent.Encryption",
       "href": "/api/pdf/officeimo-pdf-pdfsaveoptionsfluent/#method-encryption-officeimo-pdf-pdfsaveoptions-officeimo-pdf-pdfstandardencryptionoptions",
@@ -525491,6 +525244,16 @@
         "global::OfficeIMO.Pdf.PdfSaveOptionsFluent.Equals",
         "OfficeIMO.Pdf.PdfSaveOptionsFluent.Equals",
         "OfficeIMO.Pdf.PdfSaveOptionsFluent.Equals(System.Object)"
+      ]
+    },
+    {
+      "uid": "M:OfficeIMO.Pdf.PdfSaveOptionsFluent.FileConflict(OfficeIMO.Pdf.PdfSaveOptions,OfficeIMO.OfficeFileConflictPolicy)",
+      "name": "PdfSaveOptionsFluent.FileConflict",
+      "href": "/api/pdf/officeimo-pdf-pdfsaveoptionsfluent/#method-fileconflict-officeimo-pdf-pdfsaveoptions-officeimo-officefileconflictpolicy",
+      "aliases": [
+        "global::OfficeIMO.Pdf.PdfSaveOptionsFluent.FileConflict",
+        "OfficeIMO.Pdf.PdfSaveOptionsFluent.FileConflict",
+        "OfficeIMO.Pdf.PdfSaveOptionsFluent.FileConflict(OfficeIMO.Pdf.PdfSaveOptions,OfficeIMO.OfficeFileConflictPolicy)"
       ]
     },
     {
@@ -574562,13 +574325,13 @@
       ]
     },
     {
-      "uid": "M:OfficeIMO.PowerPoint.PowerPointImageExportOptions.FileConflictPolicy(OfficeIMO.PowerPoint.PowerPointImageExportOptions,OfficeIMO.Drawing.OfficeImageExportFileConflictPolicy)",
-      "name": "PowerPointImageExportOptions.FileConflictPolicy",
-      "href": "/api/powerpoint/officeimo-powerpoint-powerpointimageexportoptions/#extension-fileconflictpolicy-officeimo-powerpoint-powerpointimageexportoptions-officeimo-drawing-officeimageexportfileconflictpolicy",
+      "uid": "M:OfficeIMO.PowerPoint.PowerPointImageExportOptions.FileConflict(OfficeIMO.PowerPoint.PowerPointImageExportOptions,OfficeIMO.OfficeFileConflictPolicy)",
+      "name": "PowerPointImageExportOptions.FileConflict",
+      "href": "/api/powerpoint/officeimo-powerpoint-powerpointimageexportoptions/#extension-fileconflict-officeimo-powerpoint-powerpointimageexportoptions-officeimo-officefileconflictpolicy",
       "aliases": [
-        "global::OfficeIMO.PowerPoint.PowerPointImageExportOptions.FileConflictPolicy",
-        "OfficeIMO.PowerPoint.PowerPointImageExportOptions.FileConflictPolicy",
-        "OfficeIMO.PowerPoint.PowerPointImageExportOptions.FileConflictPolicy(OfficeIMO.PowerPoint.PowerPointImageExportOptions,OfficeIMO.Drawing.OfficeImageExportFileConflictPolicy)"
+        "global::OfficeIMO.PowerPoint.PowerPointImageExportOptions.FileConflict",
+        "OfficeIMO.PowerPoint.PowerPointImageExportOptions.FileConflict",
+        "OfficeIMO.PowerPoint.PowerPointImageExportOptions.FileConflict(OfficeIMO.PowerPoint.PowerPointImageExportOptions,OfficeIMO.OfficeFileConflictPolicy)"
       ]
     },
     {
@@ -575039,13 +574802,13 @@
       ]
     },
     {
-      "uid": "M:OfficeIMO.PowerPoint.PowerPointImageExportOptionsFluent.FileConflictPolicy(OfficeIMO.PowerPoint.PowerPointImageExportOptions,OfficeIMO.Drawing.OfficeImageExportFileConflictPolicy)",
-      "name": "PowerPointImageExportOptionsFluent.FileConflictPolicy",
-      "href": "/api/powerpoint/officeimo-powerpoint-powerpointimageexportoptionsfluent/#method-fileconflictpolicy-officeimo-powerpoint-powerpointimageexportoptions-officeimo-drawing-officeimageexportfileconflictpolicy",
+      "uid": "M:OfficeIMO.PowerPoint.PowerPointImageExportOptionsFluent.FileConflict(OfficeIMO.PowerPoint.PowerPointImageExportOptions,OfficeIMO.OfficeFileConflictPolicy)",
+      "name": "PowerPointImageExportOptionsFluent.FileConflict",
+      "href": "/api/powerpoint/officeimo-powerpoint-powerpointimageexportoptionsfluent/#method-fileconflict-officeimo-powerpoint-powerpointimageexportoptions-officeimo-officefileconflictpolicy",
       "aliases": [
-        "global::OfficeIMO.PowerPoint.PowerPointImageExportOptionsFluent.FileConflictPolicy",
-        "OfficeIMO.PowerPoint.PowerPointImageExportOptionsFluent.FileConflictPolicy",
-        "OfficeIMO.PowerPoint.PowerPointImageExportOptionsFluent.FileConflictPolicy(OfficeIMO.PowerPoint.PowerPointImageExportOptions,OfficeIMO.Drawing.OfficeImageExportFileConflictPolicy)"
+        "global::OfficeIMO.PowerPoint.PowerPointImageExportOptionsFluent.FileConflict",
+        "OfficeIMO.PowerPoint.PowerPointImageExportOptionsFluent.FileConflict",
+        "OfficeIMO.PowerPoint.PowerPointImageExportOptionsFluent.FileConflict(OfficeIMO.PowerPoint.PowerPointImageExportOptions,OfficeIMO.OfficeFileConflictPolicy)"
       ]
     },
     {
@@ -612119,13 +611882,13 @@
       ]
     },
     {
-      "uid": "M:OfficeIMO.Project.ProjectSaveOptions.FileConflictPolicy(OfficeIMO.Project.ProjectSaveOptions,OfficeIMO.OfficeConversionFileConflictPolicy)",
-      "name": "ProjectSaveOptions.FileConflictPolicy",
-      "href": "/api/project/officeimo-project-projectsaveoptions/#extension-fileconflictpolicy-officeimo-project-projectsaveoptions-officeimo-officeconversionfileconflictpolicy",
+      "uid": "M:OfficeIMO.Project.ProjectSaveOptions.FileConflict(OfficeIMO.Project.ProjectSaveOptions,OfficeIMO.OfficeFileConflictPolicy)",
+      "name": "ProjectSaveOptions.FileConflict",
+      "href": "/api/project/officeimo-project-projectsaveoptions/#extension-fileconflict-officeimo-project-projectsaveoptions-officeimo-officefileconflictpolicy",
       "aliases": [
-        "global::OfficeIMO.Project.ProjectSaveOptions.FileConflictPolicy",
-        "OfficeIMO.Project.ProjectSaveOptions.FileConflictPolicy",
-        "OfficeIMO.Project.ProjectSaveOptions.FileConflictPolicy(OfficeIMO.Project.ProjectSaveOptions,OfficeIMO.OfficeConversionFileConflictPolicy)"
+        "global::OfficeIMO.Project.ProjectSaveOptions.FileConflict",
+        "OfficeIMO.Project.ProjectSaveOptions.FileConflict",
+        "OfficeIMO.Project.ProjectSaveOptions.FileConflict(OfficeIMO.Project.ProjectSaveOptions,OfficeIMO.OfficeFileConflictPolicy)"
       ]
     },
     {
@@ -612236,13 +611999,13 @@
       ]
     },
     {
-      "uid": "M:OfficeIMO.Project.ProjectSaveOptionsFluent.FileConflictPolicy(OfficeIMO.Project.ProjectSaveOptions,OfficeIMO.OfficeConversionFileConflictPolicy)",
-      "name": "ProjectSaveOptionsFluent.FileConflictPolicy",
-      "href": "/api/project/officeimo-project-projectsaveoptionsfluent/#method-fileconflictpolicy-officeimo-project-projectsaveoptions-officeimo-officeconversionfileconflictpolicy",
+      "uid": "M:OfficeIMO.Project.ProjectSaveOptionsFluent.FileConflict(OfficeIMO.Project.ProjectSaveOptions,OfficeIMO.OfficeFileConflictPolicy)",
+      "name": "ProjectSaveOptionsFluent.FileConflict",
+      "href": "/api/project/officeimo-project-projectsaveoptionsfluent/#method-fileconflict-officeimo-project-projectsaveoptions-officeimo-officefileconflictpolicy",
       "aliases": [
-        "global::OfficeIMO.Project.ProjectSaveOptionsFluent.FileConflictPolicy",
-        "OfficeIMO.Project.ProjectSaveOptionsFluent.FileConflictPolicy",
-        "OfficeIMO.Project.ProjectSaveOptionsFluent.FileConflictPolicy(OfficeIMO.Project.ProjectSaveOptions,OfficeIMO.OfficeConversionFileConflictPolicy)"
+        "global::OfficeIMO.Project.ProjectSaveOptionsFluent.FileConflict",
+        "OfficeIMO.Project.ProjectSaveOptionsFluent.FileConflict",
+        "OfficeIMO.Project.ProjectSaveOptionsFluent.FileConflict(OfficeIMO.Project.ProjectSaveOptions,OfficeIMO.OfficeFileConflictPolicy)"
       ]
     },
     {
@@ -621474,13 +621237,13 @@
       ]
     },
     {
-      "uid": "M:OfficeIMO.Publisher.PublisherSaveOptions.FileConflictPolicy(OfficeIMO.Publisher.PublisherSaveOptions,OfficeIMO.OfficeConversionFileConflictPolicy)",
-      "name": "PublisherSaveOptions.FileConflictPolicy",
-      "href": "/api/publisher/officeimo-publisher-publishersaveoptions/#extension-fileconflictpolicy-officeimo-publisher-publishersaveoptions-officeimo-officeconversionfileconflictpolicy",
+      "uid": "M:OfficeIMO.Publisher.PublisherSaveOptions.FileConflict(OfficeIMO.Publisher.PublisherSaveOptions,OfficeIMO.OfficeFileConflictPolicy)",
+      "name": "PublisherSaveOptions.FileConflict",
+      "href": "/api/publisher/officeimo-publisher-publishersaveoptions/#extension-fileconflict-officeimo-publisher-publishersaveoptions-officeimo-officefileconflictpolicy",
       "aliases": [
-        "global::OfficeIMO.Publisher.PublisherSaveOptions.FileConflictPolicy",
-        "OfficeIMO.Publisher.PublisherSaveOptions.FileConflictPolicy",
-        "OfficeIMO.Publisher.PublisherSaveOptions.FileConflictPolicy(OfficeIMO.Publisher.PublisherSaveOptions,OfficeIMO.OfficeConversionFileConflictPolicy)"
+        "global::OfficeIMO.Publisher.PublisherSaveOptions.FileConflict",
+        "OfficeIMO.Publisher.PublisherSaveOptions.FileConflict",
+        "OfficeIMO.Publisher.PublisherSaveOptions.FileConflict(OfficeIMO.Publisher.PublisherSaveOptions,OfficeIMO.OfficeFileConflictPolicy)"
       ]
     },
     {
@@ -621541,13 +621304,13 @@
       ]
     },
     {
-      "uid": "M:OfficeIMO.Publisher.PublisherSaveOptionsFluent.FileConflictPolicy(OfficeIMO.Publisher.PublisherSaveOptions,OfficeIMO.OfficeConversionFileConflictPolicy)",
-      "name": "PublisherSaveOptionsFluent.FileConflictPolicy",
-      "href": "/api/publisher/officeimo-publisher-publishersaveoptionsfluent/#method-fileconflictpolicy-officeimo-publisher-publishersaveoptions-officeimo-officeconversionfileconflictpolicy",
+      "uid": "M:OfficeIMO.Publisher.PublisherSaveOptionsFluent.FileConflict(OfficeIMO.Publisher.PublisherSaveOptions,OfficeIMO.OfficeFileConflictPolicy)",
+      "name": "PublisherSaveOptionsFluent.FileConflict",
+      "href": "/api/publisher/officeimo-publisher-publishersaveoptionsfluent/#method-fileconflict-officeimo-publisher-publishersaveoptions-officeimo-officefileconflictpolicy",
       "aliases": [
-        "global::OfficeIMO.Publisher.PublisherSaveOptionsFluent.FileConflictPolicy",
-        "OfficeIMO.Publisher.PublisherSaveOptionsFluent.FileConflictPolicy",
-        "OfficeIMO.Publisher.PublisherSaveOptionsFluent.FileConflictPolicy(OfficeIMO.Publisher.PublisherSaveOptions,OfficeIMO.OfficeConversionFileConflictPolicy)"
+        "global::OfficeIMO.Publisher.PublisherSaveOptionsFluent.FileConflict",
+        "OfficeIMO.Publisher.PublisherSaveOptionsFluent.FileConflict",
+        "OfficeIMO.Publisher.PublisherSaveOptionsFluent.FileConflict(OfficeIMO.Publisher.PublisherSaveOptions,OfficeIMO.OfficeFileConflictPolicy)"
       ]
     },
     {
@@ -699565,13 +699328,13 @@
       ]
     },
     {
-      "uid": "M:OfficeIMO.Visio.VisioImageExportOptions.FileConflictPolicy(OfficeIMO.Visio.VisioImageExportOptions,OfficeIMO.Drawing.OfficeImageExportFileConflictPolicy)",
-      "name": "VisioImageExportOptions.FileConflictPolicy",
-      "href": "/api/visio/officeimo-visio-visioimageexportoptions/#extension-fileconflictpolicy-officeimo-visio-visioimageexportoptions-officeimo-drawing-officeimageexportfileconflictpolicy",
+      "uid": "M:OfficeIMO.Visio.VisioImageExportOptions.FileConflict(OfficeIMO.Visio.VisioImageExportOptions,OfficeIMO.OfficeFileConflictPolicy)",
+      "name": "VisioImageExportOptions.FileConflict",
+      "href": "/api/visio/officeimo-visio-visioimageexportoptions/#extension-fileconflict-officeimo-visio-visioimageexportoptions-officeimo-officefileconflictpolicy",
       "aliases": [
-        "global::OfficeIMO.Visio.VisioImageExportOptions.FileConflictPolicy",
-        "OfficeIMO.Visio.VisioImageExportOptions.FileConflictPolicy",
-        "OfficeIMO.Visio.VisioImageExportOptions.FileConflictPolicy(OfficeIMO.Visio.VisioImageExportOptions,OfficeIMO.Drawing.OfficeImageExportFileConflictPolicy)"
+        "global::OfficeIMO.Visio.VisioImageExportOptions.FileConflict",
+        "OfficeIMO.Visio.VisioImageExportOptions.FileConflict",
+        "OfficeIMO.Visio.VisioImageExportOptions.FileConflict(OfficeIMO.Visio.VisioImageExportOptions,OfficeIMO.OfficeFileConflictPolicy)"
       ]
     },
     {
@@ -700022,13 +699785,13 @@
       ]
     },
     {
-      "uid": "M:OfficeIMO.Visio.VisioImageExportOptionsFluent.FileConflictPolicy(OfficeIMO.Visio.VisioImageExportOptions,OfficeIMO.Drawing.OfficeImageExportFileConflictPolicy)",
-      "name": "VisioImageExportOptionsFluent.FileConflictPolicy",
-      "href": "/api/visio/officeimo-visio-visioimageexportoptionsfluent/#method-fileconflictpolicy-officeimo-visio-visioimageexportoptions-officeimo-drawing-officeimageexportfileconflictpolicy",
+      "uid": "M:OfficeIMO.Visio.VisioImageExportOptionsFluent.FileConflict(OfficeIMO.Visio.VisioImageExportOptions,OfficeIMO.OfficeFileConflictPolicy)",
+      "name": "VisioImageExportOptionsFluent.FileConflict",
+      "href": "/api/visio/officeimo-visio-visioimageexportoptionsfluent/#method-fileconflict-officeimo-visio-visioimageexportoptions-officeimo-officefileconflictpolicy",
       "aliases": [
-        "global::OfficeIMO.Visio.VisioImageExportOptionsFluent.FileConflictPolicy",
-        "OfficeIMO.Visio.VisioImageExportOptionsFluent.FileConflictPolicy",
-        "OfficeIMO.Visio.VisioImageExportOptionsFluent.FileConflictPolicy(OfficeIMO.Visio.VisioImageExportOptions,OfficeIMO.Drawing.OfficeImageExportFileConflictPolicy)"
+        "global::OfficeIMO.Visio.VisioImageExportOptionsFluent.FileConflict",
+        "OfficeIMO.Visio.VisioImageExportOptionsFluent.FileConflict",
+        "OfficeIMO.Visio.VisioImageExportOptionsFluent.FileConflict(OfficeIMO.Visio.VisioImageExportOptions,OfficeIMO.OfficeFileConflictPolicy)"
       ]
     },
     {
@@ -754107,13 +753870,13 @@
       ]
     },
     {
-      "uid": "M:OfficeIMO.Word.WordImageExportOptions.FileConflictPolicy(OfficeIMO.Word.WordImageExportOptions,OfficeIMO.Drawing.OfficeImageExportFileConflictPolicy)",
-      "name": "WordImageExportOptions.FileConflictPolicy",
-      "href": "/api/word-pdf/officeimo-word-wordimageexportoptions/#extension-fileconflictpolicy-officeimo-word-wordimageexportoptions-officeimo-drawing-officeimageexportfileconflictpolicy",
+      "uid": "M:OfficeIMO.Word.WordImageExportOptions.FileConflict(OfficeIMO.Word.WordImageExportOptions,OfficeIMO.OfficeFileConflictPolicy)",
+      "name": "WordImageExportOptions.FileConflict",
+      "href": "/api/word-pdf/officeimo-word-wordimageexportoptions/#extension-fileconflict-officeimo-word-wordimageexportoptions-officeimo-officefileconflictpolicy",
       "aliases": [
-        "global::OfficeIMO.Word.WordImageExportOptions.FileConflictPolicy",
-        "OfficeIMO.Word.WordImageExportOptions.FileConflictPolicy",
-        "OfficeIMO.Word.WordImageExportOptions.FileConflictPolicy(OfficeIMO.Word.WordImageExportOptions,OfficeIMO.Drawing.OfficeImageExportFileConflictPolicy)"
+        "global::OfficeIMO.Word.WordImageExportOptions.FileConflict",
+        "OfficeIMO.Word.WordImageExportOptions.FileConflict",
+        "OfficeIMO.Word.WordImageExportOptions.FileConflict(OfficeIMO.Word.WordImageExportOptions,OfficeIMO.OfficeFileConflictPolicy)"
       ]
     },
     {
@@ -754494,13 +754257,13 @@
       ]
     },
     {
-      "uid": "M:OfficeIMO.Word.WordImageExportOptionsFluent.FileConflictPolicy(OfficeIMO.Word.WordImageExportOptions,OfficeIMO.Drawing.OfficeImageExportFileConflictPolicy)",
-      "name": "WordImageExportOptionsFluent.FileConflictPolicy",
-      "href": "/api/word-pdf/officeimo-word-wordimageexportoptionsfluent/#method-fileconflictpolicy-officeimo-word-wordimageexportoptions-officeimo-drawing-officeimageexportfileconflictpolicy",
+      "uid": "M:OfficeIMO.Word.WordImageExportOptionsFluent.FileConflict(OfficeIMO.Word.WordImageExportOptions,OfficeIMO.OfficeFileConflictPolicy)",
+      "name": "WordImageExportOptionsFluent.FileConflict",
+      "href": "/api/word-pdf/officeimo-word-wordimageexportoptionsfluent/#method-fileconflict-officeimo-word-wordimageexportoptions-officeimo-officefileconflictpolicy",
       "aliases": [
-        "global::OfficeIMO.Word.WordImageExportOptionsFluent.FileConflictPolicy",
-        "OfficeIMO.Word.WordImageExportOptionsFluent.FileConflictPolicy",
-        "OfficeIMO.Word.WordImageExportOptionsFluent.FileConflictPolicy(OfficeIMO.Word.WordImageExportOptions,OfficeIMO.Drawing.OfficeImageExportFileConflictPolicy)"
+        "global::OfficeIMO.Word.WordImageExportOptionsFluent.FileConflict",
+        "OfficeIMO.Word.WordImageExportOptionsFluent.FileConflict",
+        "OfficeIMO.Word.WordImageExportOptionsFluent.FileConflict(OfficeIMO.Word.WordImageExportOptions,OfficeIMO.OfficeFileConflictPolicy)"
       ]
     },
     {
@@ -797367,16 +797130,6 @@
       ]
     },
     {
-      "uid": "M:OfficeIMO.Workflows.ImageOcrWorkflowRequest.ConflictPolicy(OfficeIMO.Workflows.ImageOcrWorkflowRequest,OfficeIMO.OfficePublicationPolicy)",
-      "name": "ImageOcrWorkflowRequest.ConflictPolicy",
-      "href": "/api/workflows/officeimo-workflows-imageocrworkflowrequest/#extension-conflictpolicy-officeimo-workflows-imageocrworkflowrequest-officeimo-officepublicationpolicy",
-      "aliases": [
-        "global::OfficeIMO.Workflows.ImageOcrWorkflowRequest.ConflictPolicy",
-        "OfficeIMO.Workflows.ImageOcrWorkflowRequest.ConflictPolicy",
-        "OfficeIMO.Workflows.ImageOcrWorkflowRequest.ConflictPolicy(OfficeIMO.Workflows.ImageOcrWorkflowRequest,OfficeIMO.OfficePublicationPolicy)"
-      ]
-    },
-    {
       "uid": "M:OfficeIMO.Workflows.ImageOcrWorkflowRequest.Equals(System.Object)",
       "name": "ImageOcrWorkflowRequest.Equals",
       "href": "/api/workflows/officeimo-workflows-imageocrworkflowrequest/#method-equals-object",
@@ -797384,6 +797137,16 @@
         "global::OfficeIMO.Workflows.ImageOcrWorkflowRequest.Equals",
         "OfficeIMO.Workflows.ImageOcrWorkflowRequest.Equals",
         "OfficeIMO.Workflows.ImageOcrWorkflowRequest.Equals(System.Object)"
+      ]
+    },
+    {
+      "uid": "M:OfficeIMO.Workflows.ImageOcrWorkflowRequest.FileConflict(OfficeIMO.Workflows.ImageOcrWorkflowRequest,OfficeIMO.OfficeFileConflictPolicy)",
+      "name": "ImageOcrWorkflowRequest.FileConflict",
+      "href": "/api/workflows/officeimo-workflows-imageocrworkflowrequest/#extension-fileconflict-officeimo-workflows-imageocrworkflowrequest-officeimo-officefileconflictpolicy",
+      "aliases": [
+        "global::OfficeIMO.Workflows.ImageOcrWorkflowRequest.FileConflict",
+        "OfficeIMO.Workflows.ImageOcrWorkflowRequest.FileConflict",
+        "OfficeIMO.Workflows.ImageOcrWorkflowRequest.FileConflict(OfficeIMO.Workflows.ImageOcrWorkflowRequest,OfficeIMO.OfficeFileConflictPolicy)"
       ]
     },
     {
@@ -797514,16 +797277,6 @@
       ]
     },
     {
-      "uid": "M:OfficeIMO.Workflows.ImageOcrWorkflowRequestFluent.ConflictPolicy(OfficeIMO.Workflows.ImageOcrWorkflowRequest,OfficeIMO.OfficePublicationPolicy)",
-      "name": "ImageOcrWorkflowRequestFluent.ConflictPolicy",
-      "href": "/api/workflows/officeimo-workflows-imageocrworkflowrequestfluent/#method-conflictpolicy-officeimo-workflows-imageocrworkflowrequest-officeimo-officepublicationpolicy",
-      "aliases": [
-        "global::OfficeIMO.Workflows.ImageOcrWorkflowRequestFluent.ConflictPolicy",
-        "OfficeIMO.Workflows.ImageOcrWorkflowRequestFluent.ConflictPolicy",
-        "OfficeIMO.Workflows.ImageOcrWorkflowRequestFluent.ConflictPolicy(OfficeIMO.Workflows.ImageOcrWorkflowRequest,OfficeIMO.OfficePublicationPolicy)"
-      ]
-    },
-    {
       "uid": "M:OfficeIMO.Workflows.ImageOcrWorkflowRequestFluent.Equals(System.Object)",
       "name": "ImageOcrWorkflowRequestFluent.Equals",
       "href": "/api/workflows/officeimo-workflows-imageocrworkflowrequestfluent/#method-equals-object",
@@ -797531,6 +797284,16 @@
         "global::OfficeIMO.Workflows.ImageOcrWorkflowRequestFluent.Equals",
         "OfficeIMO.Workflows.ImageOcrWorkflowRequestFluent.Equals",
         "OfficeIMO.Workflows.ImageOcrWorkflowRequestFluent.Equals(System.Object)"
+      ]
+    },
+    {
+      "uid": "M:OfficeIMO.Workflows.ImageOcrWorkflowRequestFluent.FileConflict(OfficeIMO.Workflows.ImageOcrWorkflowRequest,OfficeIMO.OfficeFileConflictPolicy)",
+      "name": "ImageOcrWorkflowRequestFluent.FileConflict",
+      "href": "/api/workflows/officeimo-workflows-imageocrworkflowrequestfluent/#method-fileconflict-officeimo-workflows-imageocrworkflowrequest-officeimo-officefileconflictpolicy",
+      "aliases": [
+        "global::OfficeIMO.Workflows.ImageOcrWorkflowRequestFluent.FileConflict",
+        "OfficeIMO.Workflows.ImageOcrWorkflowRequestFluent.FileConflict",
+        "OfficeIMO.Workflows.ImageOcrWorkflowRequestFluent.FileConflict(OfficeIMO.Workflows.ImageOcrWorkflowRequest,OfficeIMO.OfficeFileConflictPolicy)"
       ]
     },
     {
@@ -800993,16 +800756,6 @@
       ]
     },
     {
-      "uid": "M:OfficeIMO.Workflows.OfficeProvenanceWorkflowRequest.ConflictPolicy(OfficeIMO.Workflows.OfficeProvenanceWorkflowRequest,OfficeIMO.OfficePublicationPolicy)",
-      "name": "OfficeProvenanceWorkflowRequest.ConflictPolicy",
-      "href": "/api/workflows/officeimo-workflows-officeprovenanceworkflowrequest/#extension-conflictpolicy-officeimo-workflows-officeprovenanceworkflowrequest-officeimo-officepublicationpolicy",
-      "aliases": [
-        "global::OfficeIMO.Workflows.OfficeProvenanceWorkflowRequest.ConflictPolicy",
-        "OfficeIMO.Workflows.OfficeProvenanceWorkflowRequest.ConflictPolicy",
-        "OfficeIMO.Workflows.OfficeProvenanceWorkflowRequest.ConflictPolicy(OfficeIMO.Workflows.OfficeProvenanceWorkflowRequest,OfficeIMO.OfficePublicationPolicy)"
-      ]
-    },
-    {
       "uid": "M:OfficeIMO.Workflows.OfficeProvenanceWorkflowRequest.Equals(System.Object)",
       "name": "OfficeProvenanceWorkflowRequest.Equals",
       "href": "/api/workflows/officeimo-workflows-officeprovenanceworkflowrequest/#method-equals-object",
@@ -801020,6 +800773,16 @@
         "global::OfficeIMO.Workflows.OfficeProvenanceWorkflowRequest.ExpectedInputSha256",
         "OfficeIMO.Workflows.OfficeProvenanceWorkflowRequest.ExpectedInputSha256",
         "OfficeIMO.Workflows.OfficeProvenanceWorkflowRequest.ExpectedInputSha256(OfficeIMO.Workflows.OfficeProvenanceWorkflowRequest,System.String)"
+      ]
+    },
+    {
+      "uid": "M:OfficeIMO.Workflows.OfficeProvenanceWorkflowRequest.FileConflict(OfficeIMO.Workflows.OfficeProvenanceWorkflowRequest,OfficeIMO.OfficeFileConflictPolicy)",
+      "name": "OfficeProvenanceWorkflowRequest.FileConflict",
+      "href": "/api/workflows/officeimo-workflows-officeprovenanceworkflowrequest/#extension-fileconflict-officeimo-workflows-officeprovenanceworkflowrequest-officeimo-officefileconflictpolicy",
+      "aliases": [
+        "global::OfficeIMO.Workflows.OfficeProvenanceWorkflowRequest.FileConflict",
+        "OfficeIMO.Workflows.OfficeProvenanceWorkflowRequest.FileConflict",
+        "OfficeIMO.Workflows.OfficeProvenanceWorkflowRequest.FileConflict(OfficeIMO.Workflows.OfficeProvenanceWorkflowRequest,OfficeIMO.OfficeFileConflictPolicy)"
       ]
     },
     {
@@ -801180,16 +800943,6 @@
       ]
     },
     {
-      "uid": "M:OfficeIMO.Workflows.OfficeProvenanceWorkflowRequestFluent.ConflictPolicy(OfficeIMO.Workflows.OfficeProvenanceWorkflowRequest,OfficeIMO.OfficePublicationPolicy)",
-      "name": "OfficeProvenanceWorkflowRequestFluent.ConflictPolicy",
-      "href": "/api/workflows/officeimo-workflows-officeprovenanceworkflowrequestfluent/#method-conflictpolicy-officeimo-workflows-officeprovenanceworkflowrequest-officeimo-officepublicationpolicy",
-      "aliases": [
-        "global::OfficeIMO.Workflows.OfficeProvenanceWorkflowRequestFluent.ConflictPolicy",
-        "OfficeIMO.Workflows.OfficeProvenanceWorkflowRequestFluent.ConflictPolicy",
-        "OfficeIMO.Workflows.OfficeProvenanceWorkflowRequestFluent.ConflictPolicy(OfficeIMO.Workflows.OfficeProvenanceWorkflowRequest,OfficeIMO.OfficePublicationPolicy)"
-      ]
-    },
-    {
       "uid": "M:OfficeIMO.Workflows.OfficeProvenanceWorkflowRequestFluent.Equals(System.Object)",
       "name": "OfficeProvenanceWorkflowRequestFluent.Equals",
       "href": "/api/workflows/officeimo-workflows-officeprovenanceworkflowrequestfluent/#method-equals-object",
@@ -801207,6 +800960,16 @@
         "global::OfficeIMO.Workflows.OfficeProvenanceWorkflowRequestFluent.ExpectedInputSha256",
         "OfficeIMO.Workflows.OfficeProvenanceWorkflowRequestFluent.ExpectedInputSha256",
         "OfficeIMO.Workflows.OfficeProvenanceWorkflowRequestFluent.ExpectedInputSha256(OfficeIMO.Workflows.OfficeProvenanceWorkflowRequest,System.String)"
+      ]
+    },
+    {
+      "uid": "M:OfficeIMO.Workflows.OfficeProvenanceWorkflowRequestFluent.FileConflict(OfficeIMO.Workflows.OfficeProvenanceWorkflowRequest,OfficeIMO.OfficeFileConflictPolicy)",
+      "name": "OfficeProvenanceWorkflowRequestFluent.FileConflict",
+      "href": "/api/workflows/officeimo-workflows-officeprovenanceworkflowrequestfluent/#method-fileconflict-officeimo-workflows-officeprovenanceworkflowrequest-officeimo-officefileconflictpolicy",
+      "aliases": [
+        "global::OfficeIMO.Workflows.OfficeProvenanceWorkflowRequestFluent.FileConflict",
+        "OfficeIMO.Workflows.OfficeProvenanceWorkflowRequestFluent.FileConflict",
+        "OfficeIMO.Workflows.OfficeProvenanceWorkflowRequestFluent.FileConflict(OfficeIMO.Workflows.OfficeProvenanceWorkflowRequest,OfficeIMO.OfficeFileConflictPolicy)"
       ]
     },
     {
@@ -802337,13 +802100,13 @@
       ]
     },
     {
-      "uid": "M:OfficeIMO.Workflows.OfficeWorkflowBuilder.OnConflict(OfficeIMO.OfficePublicationPolicy)",
+      "uid": "M:OfficeIMO.Workflows.OfficeWorkflowBuilder.OnConflict(OfficeIMO.OfficeFileConflictPolicy)",
       "name": "OfficeWorkflowBuilder.OnConflict",
-      "href": "/api/workflows/officeimo-workflows-officeworkflowbuilder/#method-onconflict-officeimo-officepublicationpolicy",
+      "href": "/api/workflows/officeimo-workflows-officeworkflowbuilder/#method-onconflict-officeimo-officefileconflictpolicy",
       "aliases": [
         "global::OfficeIMO.Workflows.OfficeWorkflowBuilder.OnConflict",
         "OfficeIMO.Workflows.OfficeWorkflowBuilder.OnConflict",
-        "OfficeIMO.Workflows.OfficeWorkflowBuilder.OnConflict(OfficeIMO.OfficePublicationPolicy)"
+        "OfficeIMO.Workflows.OfficeWorkflowBuilder.OnConflict(OfficeIMO.OfficeFileConflictPolicy)"
       ]
     },
     {
@@ -803961,16 +803724,6 @@
       ]
     },
     {
-      "uid": "M:OfficeIMO.Workflows.OfficeWorkflowRequest.ConflictPolicy(OfficeIMO.Workflows.OfficeWorkflowRequest,OfficeIMO.OfficePublicationPolicy)",
-      "name": "OfficeWorkflowRequest.ConflictPolicy",
-      "href": "/api/workflows/officeimo-workflows-officeworkflowrequest/#extension-conflictpolicy-officeimo-workflows-officeworkflowrequest-officeimo-officepublicationpolicy",
-      "aliases": [
-        "global::OfficeIMO.Workflows.OfficeWorkflowRequest.ConflictPolicy",
-        "OfficeIMO.Workflows.OfficeWorkflowRequest.ConflictPolicy",
-        "OfficeIMO.Workflows.OfficeWorkflowRequest.ConflictPolicy(OfficeIMO.Workflows.OfficeWorkflowRequest,OfficeIMO.OfficePublicationPolicy)"
-      ]
-    },
-    {
       "uid": "M:OfficeIMO.Workflows.OfficeWorkflowRequest.ConversionOptions(OfficeIMO.Workflows.OfficeWorkflowRequest,OfficeIMO.OfficeConversionOptions)",
       "name": "OfficeWorkflowRequest.ConversionOptions",
       "href": "/api/workflows/officeimo-workflows-officeworkflowrequest/#extension-conversionoptions-officeimo-workflows-officeworkflowrequest-officeimo-officeconversionoptions",
@@ -804008,6 +803761,16 @@
         "global::OfficeIMO.Workflows.OfficeWorkflowRequest.Equals",
         "OfficeIMO.Workflows.OfficeWorkflowRequest.Equals",
         "OfficeIMO.Workflows.OfficeWorkflowRequest.Equals(System.Object)"
+      ]
+    },
+    {
+      "uid": "M:OfficeIMO.Workflows.OfficeWorkflowRequest.FileConflict(OfficeIMO.Workflows.OfficeWorkflowRequest,OfficeIMO.OfficeFileConflictPolicy)",
+      "name": "OfficeWorkflowRequest.FileConflict",
+      "href": "/api/workflows/officeimo-workflows-officeworkflowrequest/#extension-fileconflict-officeimo-workflows-officeworkflowrequest-officeimo-officefileconflictpolicy",
+      "aliases": [
+        "global::OfficeIMO.Workflows.OfficeWorkflowRequest.FileConflict",
+        "OfficeIMO.Workflows.OfficeWorkflowRequest.FileConflict",
+        "OfficeIMO.Workflows.OfficeWorkflowRequest.FileConflict(OfficeIMO.Workflows.OfficeWorkflowRequest,OfficeIMO.OfficeFileConflictPolicy)"
       ]
     },
     {
@@ -804398,16 +804161,6 @@
       ]
     },
     {
-      "uid": "M:OfficeIMO.Workflows.OfficeWorkflowRequestFluent.ConflictPolicy(OfficeIMO.Workflows.OfficeWorkflowRequest,OfficeIMO.OfficePublicationPolicy)",
-      "name": "OfficeWorkflowRequestFluent.ConflictPolicy",
-      "href": "/api/workflows/officeimo-workflows-officeworkflowrequestfluent/#method-conflictpolicy-officeimo-workflows-officeworkflowrequest-officeimo-officepublicationpolicy",
-      "aliases": [
-        "global::OfficeIMO.Workflows.OfficeWorkflowRequestFluent.ConflictPolicy",
-        "OfficeIMO.Workflows.OfficeWorkflowRequestFluent.ConflictPolicy",
-        "OfficeIMO.Workflows.OfficeWorkflowRequestFluent.ConflictPolicy(OfficeIMO.Workflows.OfficeWorkflowRequest,OfficeIMO.OfficePublicationPolicy)"
-      ]
-    },
-    {
       "uid": "M:OfficeIMO.Workflows.OfficeWorkflowRequestFluent.ConversionOptions(OfficeIMO.Workflows.OfficeWorkflowRequest,OfficeIMO.OfficeConversionOptions)",
       "name": "OfficeWorkflowRequestFluent.ConversionOptions",
       "href": "/api/workflows/officeimo-workflows-officeworkflowrequestfluent/#method-conversionoptions-officeimo-workflows-officeworkflowrequest-officeimo-officeconversionoptions",
@@ -804445,6 +804198,16 @@
         "global::OfficeIMO.Workflows.OfficeWorkflowRequestFluent.Equals",
         "OfficeIMO.Workflows.OfficeWorkflowRequestFluent.Equals",
         "OfficeIMO.Workflows.OfficeWorkflowRequestFluent.Equals(System.Object)"
+      ]
+    },
+    {
+      "uid": "M:OfficeIMO.Workflows.OfficeWorkflowRequestFluent.FileConflict(OfficeIMO.Workflows.OfficeWorkflowRequest,OfficeIMO.OfficeFileConflictPolicy)",
+      "name": "OfficeWorkflowRequestFluent.FileConflict",
+      "href": "/api/workflows/officeimo-workflows-officeworkflowrequestfluent/#method-fileconflict-officeimo-workflows-officeworkflowrequest-officeimo-officefileconflictpolicy",
+      "aliases": [
+        "global::OfficeIMO.Workflows.OfficeWorkflowRequestFluent.FileConflict",
+        "OfficeIMO.Workflows.OfficeWorkflowRequestFluent.FileConflict",
+        "OfficeIMO.Workflows.OfficeWorkflowRequestFluent.FileConflict(OfficeIMO.Workflows.OfficeWorkflowRequest,OfficeIMO.OfficeFileConflictPolicy)"
       ]
     },
     {
@@ -807925,16 +807688,6 @@
       ]
     },
     {
-      "uid": "M:OfficeIMO.Workflows.PdfAssemblyRequest.ConflictPolicy(OfficeIMO.Workflows.PdfAssemblyRequest,OfficeIMO.OfficePublicationPolicy)",
-      "name": "PdfAssemblyRequest.ConflictPolicy",
-      "href": "/api/workflows/officeimo-workflows-pdfassemblyrequest/#extension-conflictpolicy-officeimo-workflows-pdfassemblyrequest-officeimo-officepublicationpolicy",
-      "aliases": [
-        "global::OfficeIMO.Workflows.PdfAssemblyRequest.ConflictPolicy",
-        "OfficeIMO.Workflows.PdfAssemblyRequest.ConflictPolicy",
-        "OfficeIMO.Workflows.PdfAssemblyRequest.ConflictPolicy(OfficeIMO.Workflows.PdfAssemblyRequest,OfficeIMO.OfficePublicationPolicy)"
-      ]
-    },
-    {
       "uid": "M:OfficeIMO.Workflows.PdfAssemblyRequest.Equals(System.Object)",
       "name": "PdfAssemblyRequest.Equals",
       "href": "/api/workflows/officeimo-workflows-pdfassemblyrequest/#method-equals-object",
@@ -807942,6 +807695,16 @@
         "global::OfficeIMO.Workflows.PdfAssemblyRequest.Equals",
         "OfficeIMO.Workflows.PdfAssemblyRequest.Equals",
         "OfficeIMO.Workflows.PdfAssemblyRequest.Equals(System.Object)"
+      ]
+    },
+    {
+      "uid": "M:OfficeIMO.Workflows.PdfAssemblyRequest.FileConflict(OfficeIMO.Workflows.PdfAssemblyRequest,OfficeIMO.OfficeFileConflictPolicy)",
+      "name": "PdfAssemblyRequest.FileConflict",
+      "href": "/api/workflows/officeimo-workflows-pdfassemblyrequest/#extension-fileconflict-officeimo-workflows-pdfassemblyrequest-officeimo-officefileconflictpolicy",
+      "aliases": [
+        "global::OfficeIMO.Workflows.PdfAssemblyRequest.FileConflict",
+        "OfficeIMO.Workflows.PdfAssemblyRequest.FileConflict",
+        "OfficeIMO.Workflows.PdfAssemblyRequest.FileConflict(OfficeIMO.Workflows.PdfAssemblyRequest,OfficeIMO.OfficeFileConflictPolicy)"
       ]
     },
     {
@@ -808102,16 +807865,6 @@
       ]
     },
     {
-      "uid": "M:OfficeIMO.Workflows.PdfAssemblyRequestFluent.ConflictPolicy(OfficeIMO.Workflows.PdfAssemblyRequest,OfficeIMO.OfficePublicationPolicy)",
-      "name": "PdfAssemblyRequestFluent.ConflictPolicy",
-      "href": "/api/workflows/officeimo-workflows-pdfassemblyrequestfluent/#method-conflictpolicy-officeimo-workflows-pdfassemblyrequest-officeimo-officepublicationpolicy",
-      "aliases": [
-        "global::OfficeIMO.Workflows.PdfAssemblyRequestFluent.ConflictPolicy",
-        "OfficeIMO.Workflows.PdfAssemblyRequestFluent.ConflictPolicy",
-        "OfficeIMO.Workflows.PdfAssemblyRequestFluent.ConflictPolicy(OfficeIMO.Workflows.PdfAssemblyRequest,OfficeIMO.OfficePublicationPolicy)"
-      ]
-    },
-    {
       "uid": "M:OfficeIMO.Workflows.PdfAssemblyRequestFluent.Equals(System.Object)",
       "name": "PdfAssemblyRequestFluent.Equals",
       "href": "/api/workflows/officeimo-workflows-pdfassemblyrequestfluent/#method-equals-object",
@@ -808119,6 +807872,16 @@
         "global::OfficeIMO.Workflows.PdfAssemblyRequestFluent.Equals",
         "OfficeIMO.Workflows.PdfAssemblyRequestFluent.Equals",
         "OfficeIMO.Workflows.PdfAssemblyRequestFluent.Equals(System.Object)"
+      ]
+    },
+    {
+      "uid": "M:OfficeIMO.Workflows.PdfAssemblyRequestFluent.FileConflict(OfficeIMO.Workflows.PdfAssemblyRequest,OfficeIMO.OfficeFileConflictPolicy)",
+      "name": "PdfAssemblyRequestFluent.FileConflict",
+      "href": "/api/workflows/officeimo-workflows-pdfassemblyrequestfluent/#method-fileconflict-officeimo-workflows-pdfassemblyrequest-officeimo-officefileconflictpolicy",
+      "aliases": [
+        "global::OfficeIMO.Workflows.PdfAssemblyRequestFluent.FileConflict",
+        "OfficeIMO.Workflows.PdfAssemblyRequestFluent.FileConflict",
+        "OfficeIMO.Workflows.PdfAssemblyRequestFluent.FileConflict(OfficeIMO.Workflows.PdfAssemblyRequest,OfficeIMO.OfficeFileConflictPolicy)"
       ]
     },
     {
@@ -808845,16 +808608,6 @@
       ]
     },
     {
-      "uid": "M:OfficeIMO.Workflows.PdfPageImageExportRequest.ConflictPolicy(OfficeIMO.Workflows.PdfPageImageExportRequest,OfficeIMO.OfficePublicationPolicy)",
-      "name": "PdfPageImageExportRequest.ConflictPolicy",
-      "href": "/api/workflows/officeimo-workflows-pdfpageimageexportrequest/#extension-conflictpolicy-officeimo-workflows-pdfpageimageexportrequest-officeimo-officepublicationpolicy",
-      "aliases": [
-        "global::OfficeIMO.Workflows.PdfPageImageExportRequest.ConflictPolicy",
-        "OfficeIMO.Workflows.PdfPageImageExportRequest.ConflictPolicy",
-        "OfficeIMO.Workflows.PdfPageImageExportRequest.ConflictPolicy(OfficeIMO.Workflows.PdfPageImageExportRequest,OfficeIMO.OfficePublicationPolicy)"
-      ]
-    },
-    {
       "uid": "M:OfficeIMO.Workflows.PdfPageImageExportRequest.DirectoryOutput(OfficeIMO.Workflows.PdfPageImageExportRequest,OfficeIMO.Workflows.OfficeWorkflowDirectoryOutput)",
       "name": "PdfPageImageExportRequest.DirectoryOutput",
       "href": "/api/workflows/officeimo-workflows-pdfpageimageexportrequest/#extension-directoryoutput-officeimo-workflows-pdfpageimageexportrequest-officeimo-workflows-officeworkflowdirectoryoutput",
@@ -808872,6 +808625,16 @@
         "global::OfficeIMO.Workflows.PdfPageImageExportRequest.Equals",
         "OfficeIMO.Workflows.PdfPageImageExportRequest.Equals",
         "OfficeIMO.Workflows.PdfPageImageExportRequest.Equals(System.Object)"
+      ]
+    },
+    {
+      "uid": "M:OfficeIMO.Workflows.PdfPageImageExportRequest.FileConflict(OfficeIMO.Workflows.PdfPageImageExportRequest,OfficeIMO.OfficeFileConflictPolicy)",
+      "name": "PdfPageImageExportRequest.FileConflict",
+      "href": "/api/workflows/officeimo-workflows-pdfpageimageexportrequest/#extension-fileconflict-officeimo-workflows-pdfpageimageexportrequest-officeimo-officefileconflictpolicy",
+      "aliases": [
+        "global::OfficeIMO.Workflows.PdfPageImageExportRequest.FileConflict",
+        "OfficeIMO.Workflows.PdfPageImageExportRequest.FileConflict",
+        "OfficeIMO.Workflows.PdfPageImageExportRequest.FileConflict(OfficeIMO.Workflows.PdfPageImageExportRequest,OfficeIMO.OfficeFileConflictPolicy)"
       ]
     },
     {
@@ -809052,16 +808815,6 @@
       ]
     },
     {
-      "uid": "M:OfficeIMO.Workflows.PdfPageImageExportRequestFluent.ConflictPolicy(OfficeIMO.Workflows.PdfPageImageExportRequest,OfficeIMO.OfficePublicationPolicy)",
-      "name": "PdfPageImageExportRequestFluent.ConflictPolicy",
-      "href": "/api/workflows/officeimo-workflows-pdfpageimageexportrequestfluent/#method-conflictpolicy-officeimo-workflows-pdfpageimageexportrequest-officeimo-officepublicationpolicy",
-      "aliases": [
-        "global::OfficeIMO.Workflows.PdfPageImageExportRequestFluent.ConflictPolicy",
-        "OfficeIMO.Workflows.PdfPageImageExportRequestFluent.ConflictPolicy",
-        "OfficeIMO.Workflows.PdfPageImageExportRequestFluent.ConflictPolicy(OfficeIMO.Workflows.PdfPageImageExportRequest,OfficeIMO.OfficePublicationPolicy)"
-      ]
-    },
-    {
       "uid": "M:OfficeIMO.Workflows.PdfPageImageExportRequestFluent.DirectoryOutput(OfficeIMO.Workflows.PdfPageImageExportRequest,OfficeIMO.Workflows.OfficeWorkflowDirectoryOutput)",
       "name": "PdfPageImageExportRequestFluent.DirectoryOutput",
       "href": "/api/workflows/officeimo-workflows-pdfpageimageexportrequestfluent/#method-directoryoutput-officeimo-workflows-pdfpageimageexportrequest-officeimo-workflows-officeworkflowdirectoryoutput",
@@ -809079,6 +808832,16 @@
         "global::OfficeIMO.Workflows.PdfPageImageExportRequestFluent.Equals",
         "OfficeIMO.Workflows.PdfPageImageExportRequestFluent.Equals",
         "OfficeIMO.Workflows.PdfPageImageExportRequestFluent.Equals(System.Object)"
+      ]
+    },
+    {
+      "uid": "M:OfficeIMO.Workflows.PdfPageImageExportRequestFluent.FileConflict(OfficeIMO.Workflows.PdfPageImageExportRequest,OfficeIMO.OfficeFileConflictPolicy)",
+      "name": "PdfPageImageExportRequestFluent.FileConflict",
+      "href": "/api/workflows/officeimo-workflows-pdfpageimageexportrequestfluent/#method-fileconflict-officeimo-workflows-pdfpageimageexportrequest-officeimo-officefileconflictpolicy",
+      "aliases": [
+        "global::OfficeIMO.Workflows.PdfPageImageExportRequestFluent.FileConflict",
+        "OfficeIMO.Workflows.PdfPageImageExportRequestFluent.FileConflict",
+        "OfficeIMO.Workflows.PdfPageImageExportRequestFluent.FileConflict(OfficeIMO.Workflows.PdfPageImageExportRequest,OfficeIMO.OfficeFileConflictPolicy)"
       ]
     },
     {
@@ -813198,16 +812961,6 @@
       ]
     },
     {
-      "uid": "M:OfficeIMO.Workflows.PdfRedactionBatchRequest.ConflictPolicy(OfficeIMO.Workflows.PdfRedactionBatchRequest,OfficeIMO.OfficePublicationPolicy)",
-      "name": "PdfRedactionBatchRequest.ConflictPolicy",
-      "href": "/api/workflows/officeimo-workflows-pdfredactionbatchrequest/#extension-conflictpolicy-officeimo-workflows-pdfredactionbatchrequest-officeimo-officepublicationpolicy",
-      "aliases": [
-        "global::OfficeIMO.Workflows.PdfRedactionBatchRequest.ConflictPolicy",
-        "OfficeIMO.Workflows.PdfRedactionBatchRequest.ConflictPolicy",
-        "OfficeIMO.Workflows.PdfRedactionBatchRequest.ConflictPolicy(OfficeIMO.Workflows.PdfRedactionBatchRequest,OfficeIMO.OfficePublicationPolicy)"
-      ]
-    },
-    {
       "uid": "M:OfficeIMO.Workflows.PdfRedactionBatchRequest.DecisionsRoot(OfficeIMO.Workflows.PdfRedactionBatchRequest,System.String)",
       "name": "PdfRedactionBatchRequest.DecisionsRoot",
       "href": "/api/workflows/officeimo-workflows-pdfredactionbatchrequest/#extension-decisionsroot-officeimo-workflows-pdfredactionbatchrequest-string",
@@ -813275,6 +813028,16 @@
         "global::OfficeIMO.Workflows.PdfRedactionBatchRequest.ExternalValidators",
         "OfficeIMO.Workflows.PdfRedactionBatchRequest.ExternalValidators",
         "OfficeIMO.Workflows.PdfRedactionBatchRequest.ExternalValidators(OfficeIMO.Workflows.PdfRedactionBatchRequest,System.Collections.Generic.IEnumerable{OfficeIMO.Pdf.IPdfRedactionCancellationAwareExternalValidator})"
+      ]
+    },
+    {
+      "uid": "M:OfficeIMO.Workflows.PdfRedactionBatchRequest.FileConflict(OfficeIMO.Workflows.PdfRedactionBatchRequest,OfficeIMO.OfficeFileConflictPolicy)",
+      "name": "PdfRedactionBatchRequest.FileConflict",
+      "href": "/api/workflows/officeimo-workflows-pdfredactionbatchrequest/#extension-fileconflict-officeimo-workflows-pdfredactionbatchrequest-officeimo-officefileconflictpolicy",
+      "aliases": [
+        "global::OfficeIMO.Workflows.PdfRedactionBatchRequest.FileConflict",
+        "OfficeIMO.Workflows.PdfRedactionBatchRequest.FileConflict",
+        "OfficeIMO.Workflows.PdfRedactionBatchRequest.FileConflict(OfficeIMO.Workflows.PdfRedactionBatchRequest,OfficeIMO.OfficeFileConflictPolicy)"
       ]
     },
     {
@@ -813575,16 +813338,6 @@
       ]
     },
     {
-      "uid": "M:OfficeIMO.Workflows.PdfRedactionBatchRequestFluent.ConflictPolicy(OfficeIMO.Workflows.PdfRedactionBatchRequest,OfficeIMO.OfficePublicationPolicy)",
-      "name": "PdfRedactionBatchRequestFluent.ConflictPolicy",
-      "href": "/api/workflows/officeimo-workflows-pdfredactionbatchrequestfluent/#method-conflictpolicy-officeimo-workflows-pdfredactionbatchrequest-officeimo-officepublicationpolicy",
-      "aliases": [
-        "global::OfficeIMO.Workflows.PdfRedactionBatchRequestFluent.ConflictPolicy",
-        "OfficeIMO.Workflows.PdfRedactionBatchRequestFluent.ConflictPolicy",
-        "OfficeIMO.Workflows.PdfRedactionBatchRequestFluent.ConflictPolicy(OfficeIMO.Workflows.PdfRedactionBatchRequest,OfficeIMO.OfficePublicationPolicy)"
-      ]
-    },
-    {
       "uid": "M:OfficeIMO.Workflows.PdfRedactionBatchRequestFluent.DecisionsRoot(OfficeIMO.Workflows.PdfRedactionBatchRequest,System.String)",
       "name": "PdfRedactionBatchRequestFluent.DecisionsRoot",
       "href": "/api/workflows/officeimo-workflows-pdfredactionbatchrequestfluent/#method-decisionsroot-officeimo-workflows-pdfredactionbatchrequest-string",
@@ -813652,6 +813405,16 @@
         "global::OfficeIMO.Workflows.PdfRedactionBatchRequestFluent.ExternalValidators",
         "OfficeIMO.Workflows.PdfRedactionBatchRequestFluent.ExternalValidators",
         "OfficeIMO.Workflows.PdfRedactionBatchRequestFluent.ExternalValidators(OfficeIMO.Workflows.PdfRedactionBatchRequest,System.Collections.Generic.IEnumerable{OfficeIMO.Pdf.IPdfRedactionCancellationAwareExternalValidator})"
+      ]
+    },
+    {
+      "uid": "M:OfficeIMO.Workflows.PdfRedactionBatchRequestFluent.FileConflict(OfficeIMO.Workflows.PdfRedactionBatchRequest,OfficeIMO.OfficeFileConflictPolicy)",
+      "name": "PdfRedactionBatchRequestFluent.FileConflict",
+      "href": "/api/workflows/officeimo-workflows-pdfredactionbatchrequestfluent/#method-fileconflict-officeimo-workflows-pdfredactionbatchrequest-officeimo-officefileconflictpolicy",
+      "aliases": [
+        "global::OfficeIMO.Workflows.PdfRedactionBatchRequestFluent.FileConflict",
+        "OfficeIMO.Workflows.PdfRedactionBatchRequestFluent.FileConflict",
+        "OfficeIMO.Workflows.PdfRedactionBatchRequestFluent.FileConflict(OfficeIMO.Workflows.PdfRedactionBatchRequest,OfficeIMO.OfficeFileConflictPolicy)"
       ]
     },
     {
@@ -816261,16 +816024,6 @@
       ]
     },
     {
-      "uid": "M:OfficeIMO.Workflows.PdfRedactionWorkflowRequest.ConflictPolicy(OfficeIMO.Workflows.PdfRedactionWorkflowRequest,OfficeIMO.OfficePublicationPolicy)",
-      "name": "PdfRedactionWorkflowRequest.ConflictPolicy",
-      "href": "/api/workflows/officeimo-workflows-pdfredactionworkflowrequest/#extension-conflictpolicy-officeimo-workflows-pdfredactionworkflowrequest-officeimo-officepublicationpolicy",
-      "aliases": [
-        "global::OfficeIMO.Workflows.PdfRedactionWorkflowRequest.ConflictPolicy",
-        "OfficeIMO.Workflows.PdfRedactionWorkflowRequest.ConflictPolicy",
-        "OfficeIMO.Workflows.PdfRedactionWorkflowRequest.ConflictPolicy(OfficeIMO.Workflows.PdfRedactionWorkflowRequest,OfficeIMO.OfficePublicationPolicy)"
-      ]
-    },
-    {
       "uid": "M:OfficeIMO.Workflows.PdfRedactionWorkflowRequest.Decisions(OfficeIMO.Workflows.PdfRedactionWorkflowRequest,OfficeIMO.Workflows.PdfRedactionDecisionManifest)",
       "name": "PdfRedactionWorkflowRequest.Decisions",
       "href": "/api/workflows/officeimo-workflows-pdfredactionworkflowrequest/#extension-decisions-officeimo-workflows-pdfredactionworkflowrequest-officeimo-workflows-pdfredactiondecisionmanifest",
@@ -816338,6 +816091,16 @@
         "global::OfficeIMO.Workflows.PdfRedactionWorkflowRequest.ExternalValidators",
         "OfficeIMO.Workflows.PdfRedactionWorkflowRequest.ExternalValidators",
         "OfficeIMO.Workflows.PdfRedactionWorkflowRequest.ExternalValidators(OfficeIMO.Workflows.PdfRedactionWorkflowRequest,System.Collections.Generic.IEnumerable{OfficeIMO.Pdf.IPdfRedactionCancellationAwareExternalValidator})"
+      ]
+    },
+    {
+      "uid": "M:OfficeIMO.Workflows.PdfRedactionWorkflowRequest.FileConflict(OfficeIMO.Workflows.PdfRedactionWorkflowRequest,OfficeIMO.OfficeFileConflictPolicy)",
+      "name": "PdfRedactionWorkflowRequest.FileConflict",
+      "href": "/api/workflows/officeimo-workflows-pdfredactionworkflowrequest/#extension-fileconflict-officeimo-workflows-pdfredactionworkflowrequest-officeimo-officefileconflictpolicy",
+      "aliases": [
+        "global::OfficeIMO.Workflows.PdfRedactionWorkflowRequest.FileConflict",
+        "OfficeIMO.Workflows.PdfRedactionWorkflowRequest.FileConflict",
+        "OfficeIMO.Workflows.PdfRedactionWorkflowRequest.FileConflict(OfficeIMO.Workflows.PdfRedactionWorkflowRequest,OfficeIMO.OfficeFileConflictPolicy)"
       ]
     },
     {
@@ -816568,16 +816331,6 @@
       ]
     },
     {
-      "uid": "M:OfficeIMO.Workflows.PdfRedactionWorkflowRequestFluent.ConflictPolicy(OfficeIMO.Workflows.PdfRedactionWorkflowRequest,OfficeIMO.OfficePublicationPolicy)",
-      "name": "PdfRedactionWorkflowRequestFluent.ConflictPolicy",
-      "href": "/api/workflows/officeimo-workflows-pdfredactionworkflowrequestfluent/#method-conflictpolicy-officeimo-workflows-pdfredactionworkflowrequest-officeimo-officepublicationpolicy",
-      "aliases": [
-        "global::OfficeIMO.Workflows.PdfRedactionWorkflowRequestFluent.ConflictPolicy",
-        "OfficeIMO.Workflows.PdfRedactionWorkflowRequestFluent.ConflictPolicy",
-        "OfficeIMO.Workflows.PdfRedactionWorkflowRequestFluent.ConflictPolicy(OfficeIMO.Workflows.PdfRedactionWorkflowRequest,OfficeIMO.OfficePublicationPolicy)"
-      ]
-    },
-    {
       "uid": "M:OfficeIMO.Workflows.PdfRedactionWorkflowRequestFluent.Decisions(OfficeIMO.Workflows.PdfRedactionWorkflowRequest,OfficeIMO.Workflows.PdfRedactionDecisionManifest)",
       "name": "PdfRedactionWorkflowRequestFluent.Decisions",
       "href": "/api/workflows/officeimo-workflows-pdfredactionworkflowrequestfluent/#method-decisions-officeimo-workflows-pdfredactionworkflowrequest-officeimo-workflows-pdfredactiondecisionmanifest",
@@ -816645,6 +816398,16 @@
         "global::OfficeIMO.Workflows.PdfRedactionWorkflowRequestFluent.ExternalValidators",
         "OfficeIMO.Workflows.PdfRedactionWorkflowRequestFluent.ExternalValidators",
         "OfficeIMO.Workflows.PdfRedactionWorkflowRequestFluent.ExternalValidators(OfficeIMO.Workflows.PdfRedactionWorkflowRequest,System.Collections.Generic.IEnumerable{OfficeIMO.Pdf.IPdfRedactionCancellationAwareExternalValidator})"
+      ]
+    },
+    {
+      "uid": "M:OfficeIMO.Workflows.PdfRedactionWorkflowRequestFluent.FileConflict(OfficeIMO.Workflows.PdfRedactionWorkflowRequest,OfficeIMO.OfficeFileConflictPolicy)",
+      "name": "PdfRedactionWorkflowRequestFluent.FileConflict",
+      "href": "/api/workflows/officeimo-workflows-pdfredactionworkflowrequestfluent/#method-fileconflict-officeimo-workflows-pdfredactionworkflowrequest-officeimo-officefileconflictpolicy",
+      "aliases": [
+        "global::OfficeIMO.Workflows.PdfRedactionWorkflowRequestFluent.FileConflict",
+        "OfficeIMO.Workflows.PdfRedactionWorkflowRequestFluent.FileConflict",
+        "OfficeIMO.Workflows.PdfRedactionWorkflowRequestFluent.FileConflict(OfficeIMO.Workflows.PdfRedactionWorkflowRequest,OfficeIMO.OfficeFileConflictPolicy)"
       ]
     },
     {
@@ -816931,16 +816694,6 @@
       ]
     },
     {
-      "uid": "M:OfficeIMO.Workflows.PdfSearchableWorkflowRequest.ConflictPolicy(OfficeIMO.Workflows.PdfSearchableWorkflowRequest,OfficeIMO.OfficePublicationPolicy)",
-      "name": "PdfSearchableWorkflowRequest.ConflictPolicy",
-      "href": "/api/workflows/officeimo-workflows-pdfsearchableworkflowrequest/#extension-conflictpolicy-officeimo-workflows-pdfsearchableworkflowrequest-officeimo-officepublicationpolicy",
-      "aliases": [
-        "global::OfficeIMO.Workflows.PdfSearchableWorkflowRequest.ConflictPolicy",
-        "OfficeIMO.Workflows.PdfSearchableWorkflowRequest.ConflictPolicy",
-        "OfficeIMO.Workflows.PdfSearchableWorkflowRequest.ConflictPolicy(OfficeIMO.Workflows.PdfSearchableWorkflowRequest,OfficeIMO.OfficePublicationPolicy)"
-      ]
-    },
-    {
       "uid": "M:OfficeIMO.Workflows.PdfSearchableWorkflowRequest.Equals(System.Object)",
       "name": "PdfSearchableWorkflowRequest.Equals",
       "href": "/api/workflows/officeimo-workflows-pdfsearchableworkflowrequest/#method-equals-object",
@@ -816948,6 +816701,16 @@
         "global::OfficeIMO.Workflows.PdfSearchableWorkflowRequest.Equals",
         "OfficeIMO.Workflows.PdfSearchableWorkflowRequest.Equals",
         "OfficeIMO.Workflows.PdfSearchableWorkflowRequest.Equals(System.Object)"
+      ]
+    },
+    {
+      "uid": "M:OfficeIMO.Workflows.PdfSearchableWorkflowRequest.FileConflict(OfficeIMO.Workflows.PdfSearchableWorkflowRequest,OfficeIMO.OfficeFileConflictPolicy)",
+      "name": "PdfSearchableWorkflowRequest.FileConflict",
+      "href": "/api/workflows/officeimo-workflows-pdfsearchableworkflowrequest/#extension-fileconflict-officeimo-workflows-pdfsearchableworkflowrequest-officeimo-officefileconflictpolicy",
+      "aliases": [
+        "global::OfficeIMO.Workflows.PdfSearchableWorkflowRequest.FileConflict",
+        "OfficeIMO.Workflows.PdfSearchableWorkflowRequest.FileConflict",
+        "OfficeIMO.Workflows.PdfSearchableWorkflowRequest.FileConflict(OfficeIMO.Workflows.PdfSearchableWorkflowRequest,OfficeIMO.OfficeFileConflictPolicy)"
       ]
     },
     {
@@ -817108,16 +816871,6 @@
       ]
     },
     {
-      "uid": "M:OfficeIMO.Workflows.PdfSearchableWorkflowRequestFluent.ConflictPolicy(OfficeIMO.Workflows.PdfSearchableWorkflowRequest,OfficeIMO.OfficePublicationPolicy)",
-      "name": "PdfSearchableWorkflowRequestFluent.ConflictPolicy",
-      "href": "/api/workflows/officeimo-workflows-pdfsearchableworkflowrequestfluent/#method-conflictpolicy-officeimo-workflows-pdfsearchableworkflowrequest-officeimo-officepublicationpolicy",
-      "aliases": [
-        "global::OfficeIMO.Workflows.PdfSearchableWorkflowRequestFluent.ConflictPolicy",
-        "OfficeIMO.Workflows.PdfSearchableWorkflowRequestFluent.ConflictPolicy",
-        "OfficeIMO.Workflows.PdfSearchableWorkflowRequestFluent.ConflictPolicy(OfficeIMO.Workflows.PdfSearchableWorkflowRequest,OfficeIMO.OfficePublicationPolicy)"
-      ]
-    },
-    {
       "uid": "M:OfficeIMO.Workflows.PdfSearchableWorkflowRequestFluent.Equals(System.Object)",
       "name": "PdfSearchableWorkflowRequestFluent.Equals",
       "href": "/api/workflows/officeimo-workflows-pdfsearchableworkflowrequestfluent/#method-equals-object",
@@ -817125,6 +816878,16 @@
         "global::OfficeIMO.Workflows.PdfSearchableWorkflowRequestFluent.Equals",
         "OfficeIMO.Workflows.PdfSearchableWorkflowRequestFluent.Equals",
         "OfficeIMO.Workflows.PdfSearchableWorkflowRequestFluent.Equals(System.Object)"
+      ]
+    },
+    {
+      "uid": "M:OfficeIMO.Workflows.PdfSearchableWorkflowRequestFluent.FileConflict(OfficeIMO.Workflows.PdfSearchableWorkflowRequest,OfficeIMO.OfficeFileConflictPolicy)",
+      "name": "PdfSearchableWorkflowRequestFluent.FileConflict",
+      "href": "/api/workflows/officeimo-workflows-pdfsearchableworkflowrequestfluent/#method-fileconflict-officeimo-workflows-pdfsearchableworkflowrequest-officeimo-officefileconflictpolicy",
+      "aliases": [
+        "global::OfficeIMO.Workflows.PdfSearchableWorkflowRequestFluent.FileConflict",
+        "OfficeIMO.Workflows.PdfSearchableWorkflowRequestFluent.FileConflict",
+        "OfficeIMO.Workflows.PdfSearchableWorkflowRequestFluent.FileConflict(OfficeIMO.Workflows.PdfSearchableWorkflowRequest,OfficeIMO.OfficeFileConflictPolicy)"
       ]
     },
     {
@@ -817666,16 +817429,6 @@
       ]
     },
     {
-      "uid": "M:OfficeIMO.Workflows.PdfSplitWorkflowRequest.ConflictPolicy(OfficeIMO.Workflows.PdfSplitWorkflowRequest,OfficeIMO.OfficePublicationPolicy)",
-      "name": "PdfSplitWorkflowRequest.ConflictPolicy",
-      "href": "/api/workflows/officeimo-workflows-pdfsplitworkflowrequest/#extension-conflictpolicy-officeimo-workflows-pdfsplitworkflowrequest-officeimo-officepublicationpolicy",
-      "aliases": [
-        "global::OfficeIMO.Workflows.PdfSplitWorkflowRequest.ConflictPolicy",
-        "OfficeIMO.Workflows.PdfSplitWorkflowRequest.ConflictPolicy",
-        "OfficeIMO.Workflows.PdfSplitWorkflowRequest.ConflictPolicy(OfficeIMO.Workflows.PdfSplitWorkflowRequest,OfficeIMO.OfficePublicationPolicy)"
-      ]
-    },
-    {
       "uid": "M:OfficeIMO.Workflows.PdfSplitWorkflowRequest.DirectoryOutput(OfficeIMO.Workflows.PdfSplitWorkflowRequest,OfficeIMO.Workflows.OfficeWorkflowDirectoryOutput)",
       "name": "PdfSplitWorkflowRequest.DirectoryOutput",
       "href": "/api/workflows/officeimo-workflows-pdfsplitworkflowrequest/#extension-directoryoutput-officeimo-workflows-pdfsplitworkflowrequest-officeimo-workflows-officeworkflowdirectoryoutput",
@@ -817693,6 +817446,16 @@
         "global::OfficeIMO.Workflows.PdfSplitWorkflowRequest.Equals",
         "OfficeIMO.Workflows.PdfSplitWorkflowRequest.Equals",
         "OfficeIMO.Workflows.PdfSplitWorkflowRequest.Equals(System.Object)"
+      ]
+    },
+    {
+      "uid": "M:OfficeIMO.Workflows.PdfSplitWorkflowRequest.FileConflict(OfficeIMO.Workflows.PdfSplitWorkflowRequest,OfficeIMO.OfficeFileConflictPolicy)",
+      "name": "PdfSplitWorkflowRequest.FileConflict",
+      "href": "/api/workflows/officeimo-workflows-pdfsplitworkflowrequest/#extension-fileconflict-officeimo-workflows-pdfsplitworkflowrequest-officeimo-officefileconflictpolicy",
+      "aliases": [
+        "global::OfficeIMO.Workflows.PdfSplitWorkflowRequest.FileConflict",
+        "OfficeIMO.Workflows.PdfSplitWorkflowRequest.FileConflict",
+        "OfficeIMO.Workflows.PdfSplitWorkflowRequest.FileConflict(OfficeIMO.Workflows.PdfSplitWorkflowRequest,OfficeIMO.OfficeFileConflictPolicy)"
       ]
     },
     {
@@ -817833,16 +817596,6 @@
       ]
     },
     {
-      "uid": "M:OfficeIMO.Workflows.PdfSplitWorkflowRequestFluent.ConflictPolicy(OfficeIMO.Workflows.PdfSplitWorkflowRequest,OfficeIMO.OfficePublicationPolicy)",
-      "name": "PdfSplitWorkflowRequestFluent.ConflictPolicy",
-      "href": "/api/workflows/officeimo-workflows-pdfsplitworkflowrequestfluent/#method-conflictpolicy-officeimo-workflows-pdfsplitworkflowrequest-officeimo-officepublicationpolicy",
-      "aliases": [
-        "global::OfficeIMO.Workflows.PdfSplitWorkflowRequestFluent.ConflictPolicy",
-        "OfficeIMO.Workflows.PdfSplitWorkflowRequestFluent.ConflictPolicy",
-        "OfficeIMO.Workflows.PdfSplitWorkflowRequestFluent.ConflictPolicy(OfficeIMO.Workflows.PdfSplitWorkflowRequest,OfficeIMO.OfficePublicationPolicy)"
-      ]
-    },
-    {
       "uid": "M:OfficeIMO.Workflows.PdfSplitWorkflowRequestFluent.DirectoryOutput(OfficeIMO.Workflows.PdfSplitWorkflowRequest,OfficeIMO.Workflows.OfficeWorkflowDirectoryOutput)",
       "name": "PdfSplitWorkflowRequestFluent.DirectoryOutput",
       "href": "/api/workflows/officeimo-workflows-pdfsplitworkflowrequestfluent/#method-directoryoutput-officeimo-workflows-pdfsplitworkflowrequest-officeimo-workflows-officeworkflowdirectoryoutput",
@@ -817860,6 +817613,16 @@
         "global::OfficeIMO.Workflows.PdfSplitWorkflowRequestFluent.Equals",
         "OfficeIMO.Workflows.PdfSplitWorkflowRequestFluent.Equals",
         "OfficeIMO.Workflows.PdfSplitWorkflowRequestFluent.Equals(System.Object)"
+      ]
+    },
+    {
+      "uid": "M:OfficeIMO.Workflows.PdfSplitWorkflowRequestFluent.FileConflict(OfficeIMO.Workflows.PdfSplitWorkflowRequest,OfficeIMO.OfficeFileConflictPolicy)",
+      "name": "PdfSplitWorkflowRequestFluent.FileConflict",
+      "href": "/api/workflows/officeimo-workflows-pdfsplitworkflowrequestfluent/#method-fileconflict-officeimo-workflows-pdfsplitworkflowrequest-officeimo-officefileconflictpolicy",
+      "aliases": [
+        "global::OfficeIMO.Workflows.PdfSplitWorkflowRequestFluent.FileConflict",
+        "OfficeIMO.Workflows.PdfSplitWorkflowRequestFluent.FileConflict",
+        "OfficeIMO.Workflows.PdfSplitWorkflowRequestFluent.FileConflict(OfficeIMO.Workflows.PdfSplitWorkflowRequest,OfficeIMO.OfficeFileConflictPolicy)"
       ]
     },
     {
@@ -818183,13 +817946,13 @@
       ]
     },
     {
-      "uid": "M:OfficeIMO.Workflows.ProjectImageExportOptions.FileConflictPolicy(OfficeIMO.Workflows.ProjectImageExportOptions,OfficeIMO.Drawing.OfficeImageExportFileConflictPolicy)",
-      "name": "ProjectImageExportOptions.FileConflictPolicy",
-      "href": "/api/workflows/officeimo-workflows-projectimageexportoptions/#extension-fileconflictpolicy-officeimo-workflows-projectimageexportoptions-officeimo-drawing-officeimageexportfileconflictpolicy",
+      "uid": "M:OfficeIMO.Workflows.ProjectImageExportOptions.FileConflict(OfficeIMO.Workflows.ProjectImageExportOptions,OfficeIMO.OfficeFileConflictPolicy)",
+      "name": "ProjectImageExportOptions.FileConflict",
+      "href": "/api/workflows/officeimo-workflows-projectimageexportoptions/#extension-fileconflict-officeimo-workflows-projectimageexportoptions-officeimo-officefileconflictpolicy",
       "aliases": [
-        "global::OfficeIMO.Workflows.ProjectImageExportOptions.FileConflictPolicy",
-        "OfficeIMO.Workflows.ProjectImageExportOptions.FileConflictPolicy",
-        "OfficeIMO.Workflows.ProjectImageExportOptions.FileConflictPolicy(OfficeIMO.Workflows.ProjectImageExportOptions,OfficeIMO.Drawing.OfficeImageExportFileConflictPolicy)"
+        "global::OfficeIMO.Workflows.ProjectImageExportOptions.FileConflict",
+        "OfficeIMO.Workflows.ProjectImageExportOptions.FileConflict",
+        "OfficeIMO.Workflows.ProjectImageExportOptions.FileConflict(OfficeIMO.Workflows.ProjectImageExportOptions,OfficeIMO.OfficeFileConflictPolicy)"
       ]
     },
     {
@@ -818520,13 +818283,13 @@
       ]
     },
     {
-      "uid": "M:OfficeIMO.Workflows.ProjectImageExportOptionsFluent.FileConflictPolicy(OfficeIMO.Workflows.ProjectImageExportOptions,OfficeIMO.Drawing.OfficeImageExportFileConflictPolicy)",
-      "name": "ProjectImageExportOptionsFluent.FileConflictPolicy",
-      "href": "/api/workflows/officeimo-workflows-projectimageexportoptionsfluent/#method-fileconflictpolicy-officeimo-workflows-projectimageexportoptions-officeimo-drawing-officeimageexportfileconflictpolicy",
+      "uid": "M:OfficeIMO.Workflows.ProjectImageExportOptionsFluent.FileConflict(OfficeIMO.Workflows.ProjectImageExportOptions,OfficeIMO.OfficeFileConflictPolicy)",
+      "name": "ProjectImageExportOptionsFluent.FileConflict",
+      "href": "/api/workflows/officeimo-workflows-projectimageexportoptionsfluent/#method-fileconflict-officeimo-workflows-projectimageexportoptions-officeimo-officefileconflictpolicy",
       "aliases": [
-        "global::OfficeIMO.Workflows.ProjectImageExportOptionsFluent.FileConflictPolicy",
-        "OfficeIMO.Workflows.ProjectImageExportOptionsFluent.FileConflictPolicy",
-        "OfficeIMO.Workflows.ProjectImageExportOptionsFluent.FileConflictPolicy(OfficeIMO.Workflows.ProjectImageExportOptions,OfficeIMO.Drawing.OfficeImageExportFileConflictPolicy)"
+        "global::OfficeIMO.Workflows.ProjectImageExportOptionsFluent.FileConflict",
+        "OfficeIMO.Workflows.ProjectImageExportOptionsFluent.FileConflict",
+        "OfficeIMO.Workflows.ProjectImageExportOptionsFluent.FileConflict(OfficeIMO.Workflows.ProjectImageExportOptions,OfficeIMO.OfficeFileConflictPolicy)"
       ]
     },
     {
@@ -836884,16 +836647,6 @@
         "global::OfficeIMO.Drawing.OfficeImageExportDiagnosticSeverity",
         "OfficeImageExportDiagnosticSeverity",
         "T:OfficeIMO.Drawing.OfficeImageExportDiagnosticSeverity"
-      ]
-    },
-    {
-      "uid": "OfficeIMO.Drawing.OfficeImageExportFileConflictPolicy",
-      "name": "OfficeImageExportFileConflictPolicy",
-      "href": "/api/core/officeimo-drawing-officeimageexportfileconflictpolicy/",
-      "aliases": [
-        "global::OfficeIMO.Drawing.OfficeImageExportFileConflictPolicy",
-        "OfficeImageExportFileConflictPolicy",
-        "T:OfficeIMO.Drawing.OfficeImageExportFileConflictPolicy"
       ]
     },
     {
@@ -863779,16 +863532,6 @@
       ]
     },
     {
-      "uid": "OfficeIMO.OfficeConversionFileConflictPolicy",
-      "name": "OfficeConversionFileConflictPolicy",
-      "href": "/api/core/officeimo-officeconversionfileconflictpolicy/",
-      "aliases": [
-        "global::OfficeIMO.OfficeConversionFileConflictPolicy",
-        "OfficeConversionFileConflictPolicy",
-        "T:OfficeIMO.OfficeConversionFileConflictPolicy"
-      ]
-    },
-    {
       "uid": "OfficeIMO.OfficeConversionInputKind",
       "name": "OfficeConversionInputKind",
       "href": "/api/core/officeimo-officeconversioninputkind/",
@@ -864238,6 +863981,16 @@
         "global::OfficeIMO.OfficeFeatureSupportLevel",
         "OfficeFeatureSupportLevel",
         "T:OfficeIMO.OfficeFeatureSupportLevel"
+      ]
+    },
+    {
+      "uid": "OfficeIMO.OfficeFileConflictPolicy",
+      "name": "OfficeFileConflictPolicy",
+      "href": "/api/core/officeimo-officefileconflictpolicy/",
+      "aliases": [
+        "global::OfficeIMO.OfficeFileConflictPolicy",
+        "OfficeFileConflictPolicy",
+        "T:OfficeIMO.OfficeFileConflictPolicy"
       ]
     },
     {
@@ -864750,16 +864503,6 @@
         "global::OfficeIMO.OfficePropertyNameAttribute",
         "OfficePropertyNameAttribute",
         "T:OfficeIMO.OfficePropertyNameAttribute"
-      ]
-    },
-    {
-      "uid": "OfficeIMO.OfficePublicationPolicy",
-      "name": "OfficePublicationPolicy",
-      "href": "/api/core/officeimo-officepublicationpolicy/",
-      "aliases": [
-        "global::OfficeIMO.OfficePublicationPolicy",
-        "OfficePublicationPolicy",
-        "T:OfficeIMO.OfficePublicationPolicy"
       ]
     },
     {
@@ -907099,12 +906842,12 @@
       ]
     },
     {
-      "uid": "P:OfficeIMO.Access.AccessSaveOptions.FileConflictPolicy",
-      "name": "AccessSaveOptions.FileConflictPolicy",
-      "href": "/api/access/officeimo-access-accesssaveoptions/#property-fileconflictpolicy",
+      "uid": "P:OfficeIMO.Access.AccessSaveOptions.FileConflict",
+      "name": "AccessSaveOptions.FileConflict",
+      "href": "/api/access/officeimo-access-accesssaveoptions/#property-fileconflict",
       "aliases": [
-        "global::OfficeIMO.Access.AccessSaveOptions.FileConflictPolicy",
-        "OfficeIMO.Access.AccessSaveOptions.FileConflictPolicy"
+        "global::OfficeIMO.Access.AccessSaveOptions.FileConflict",
+        "OfficeIMO.Access.AccessSaveOptions.FileConflict"
       ]
     },
     {
@@ -927286,12 +927029,12 @@
       ]
     },
     {
-      "uid": "P:OfficeIMO.Drawing.OfficeChartImageExportOptions.FileConflictPolicy",
-      "name": "OfficeChartImageExportOptions.FileConflictPolicy",
-      "href": "/api/core/officeimo-drawing-officechartimageexportoptions/#property-fileconflictpolicy",
+      "uid": "P:OfficeIMO.Drawing.OfficeChartImageExportOptions.FileConflict",
+      "name": "OfficeChartImageExportOptions.FileConflict",
+      "href": "/api/core/officeimo-drawing-officechartimageexportoptions/#property-fileconflict",
       "aliases": [
-        "global::OfficeIMO.Drawing.OfficeChartImageExportOptions.FileConflictPolicy",
-        "OfficeIMO.Drawing.OfficeChartImageExportOptions.FileConflictPolicy"
+        "global::OfficeIMO.Drawing.OfficeChartImageExportOptions.FileConflict",
+        "OfficeIMO.Drawing.OfficeChartImageExportOptions.FileConflict"
       ]
     },
     {
@@ -933109,12 +932852,12 @@
       ]
     },
     {
-      "uid": "P:OfficeIMO.Drawing.OfficeImageExportOptions.FileConflictPolicy",
-      "name": "OfficeImageExportOptions.FileConflictPolicy",
-      "href": "/api/core/officeimo-drawing-officeimageexportoptions/#property-fileconflictpolicy",
+      "uid": "P:OfficeIMO.Drawing.OfficeImageExportOptions.FileConflict",
+      "name": "OfficeImageExportOptions.FileConflict",
+      "href": "/api/core/officeimo-drawing-officeimageexportoptions/#property-fileconflict",
       "aliases": [
-        "global::OfficeIMO.Drawing.OfficeImageExportOptions.FileConflictPolicy",
-        "OfficeIMO.Drawing.OfficeImageExportOptions.FileConflictPolicy"
+        "global::OfficeIMO.Drawing.OfficeImageExportOptions.FileConflict",
+        "OfficeIMO.Drawing.OfficeImageExportOptions.FileConflict"
       ]
     },
     {
@@ -945565,12 +945308,12 @@
       ]
     },
     {
-      "uid": "P:OfficeIMO.Email.EmailImageExportOptions.FileConflictPolicy",
-      "name": "EmailImageExportOptions.FileConflictPolicy",
-      "href": "/api/email-image/officeimo-email-emailimageexportoptions/#property-fileconflictpolicy",
+      "uid": "P:OfficeIMO.Email.EmailImageExportOptions.FileConflict",
+      "name": "EmailImageExportOptions.FileConflict",
+      "href": "/api/email-image/officeimo-email-emailimageexportoptions/#property-fileconflict",
       "aliases": [
-        "global::OfficeIMO.Email.EmailImageExportOptions.FileConflictPolicy",
-        "OfficeIMO.Email.EmailImageExportOptions.FileConflictPolicy"
+        "global::OfficeIMO.Email.EmailImageExportOptions.FileConflict",
+        "OfficeIMO.Email.EmailImageExportOptions.FileConflict"
       ]
     },
     {
@@ -967723,12 +967466,12 @@
       ]
     },
     {
-      "uid": "P:OfficeIMO.Epub.Image.EpubImageExportOptions.FileConflictPolicy",
-      "name": "EpubImageExportOptions.FileConflictPolicy",
-      "href": "/api/epub-image/officeimo-epub-image-epubimageexportoptions/#property-fileconflictpolicy",
+      "uid": "P:OfficeIMO.Epub.Image.EpubImageExportOptions.FileConflict",
+      "name": "EpubImageExportOptions.FileConflict",
+      "href": "/api/epub-image/officeimo-epub-image-epubimageexportoptions/#property-fileconflict",
       "aliases": [
-        "global::OfficeIMO.Epub.Image.EpubImageExportOptions.FileConflictPolicy",
-        "OfficeIMO.Epub.Image.EpubImageExportOptions.FileConflictPolicy"
+        "global::OfficeIMO.Epub.Image.EpubImageExportOptions.FileConflict",
+        "OfficeIMO.Epub.Image.EpubImageExportOptions.FileConflict"
       ]
     },
     {
@@ -975499,12 +975242,12 @@
       ]
     },
     {
-      "uid": "P:OfficeIMO.Excel.ExcelImageExportOptions.FileConflictPolicy",
-      "name": "ExcelImageExportOptions.FileConflictPolicy",
-      "href": "/api/excel/officeimo-excel-excelimageexportoptions/#property-fileconflictpolicy",
+      "uid": "P:OfficeIMO.Excel.ExcelImageExportOptions.FileConflict",
+      "name": "ExcelImageExportOptions.FileConflict",
+      "href": "/api/excel/officeimo-excel-excelimageexportoptions/#property-fileconflict",
       "aliases": [
-        "global::OfficeIMO.Excel.ExcelImageExportOptions.FileConflictPolicy",
-        "OfficeIMO.Excel.ExcelImageExportOptions.FileConflictPolicy"
+        "global::OfficeIMO.Excel.ExcelImageExportOptions.FileConflict",
+        "OfficeIMO.Excel.ExcelImageExportOptions.FileConflict"
       ]
     },
     {
@@ -1005397,12 +1005140,12 @@
       ]
     },
     {
-      "uid": "P:OfficeIMO.Html.HtmlRenderOptions.FileConflictPolicy",
-      "name": "HtmlRenderOptions.FileConflictPolicy",
-      "href": "/api/html/officeimo-html-htmlrenderoptions/#property-fileconflictpolicy",
+      "uid": "P:OfficeIMO.Html.HtmlRenderOptions.FileConflict",
+      "name": "HtmlRenderOptions.FileConflict",
+      "href": "/api/html/officeimo-html-htmlrenderoptions/#property-fileconflict",
       "aliases": [
-        "global::OfficeIMO.Html.HtmlRenderOptions.FileConflictPolicy",
-        "OfficeIMO.Html.HtmlRenderOptions.FileConflictPolicy"
+        "global::OfficeIMO.Html.HtmlRenderOptions.FileConflict",
+        "OfficeIMO.Html.HtmlRenderOptions.FileConflict"
       ]
     },
     {
@@ -1010581,12 +1010324,12 @@
       ]
     },
     {
-      "uid": "P:OfficeIMO.Html.Pdf.HtmlPdfExportOptions.FileConflictPolicy",
-      "name": "HtmlPdfExportOptions.FileConflictPolicy",
-      "href": "/api/html-pdf/officeimo-html-pdf-htmlpdfexportoptions/#property-fileconflictpolicy",
+      "uid": "P:OfficeIMO.Html.Pdf.HtmlPdfExportOptions.FileConflict",
+      "name": "HtmlPdfExportOptions.FileConflict",
+      "href": "/api/html-pdf/officeimo-html-pdf-htmlpdfexportoptions/#property-fileconflict",
       "aliases": [
-        "global::OfficeIMO.Html.Pdf.HtmlPdfExportOptions.FileConflictPolicy",
-        "OfficeIMO.Html.Pdf.HtmlPdfExportOptions.FileConflictPolicy"
+        "global::OfficeIMO.Html.Pdf.HtmlPdfExportOptions.FileConflict",
+        "OfficeIMO.Html.Pdf.HtmlPdfExportOptions.FileConflict"
       ]
     },
     {
@@ -1049614,15 +1049357,6 @@
       ]
     },
     {
-      "uid": "P:OfficeIMO.OfficeBatchOptions.ConflictPolicy",
-      "name": "OfficeBatchOptions.ConflictPolicy",
-      "href": "/api/officeimo/officeimo-officebatchoptions/#property-conflictpolicy",
-      "aliases": [
-        "global::OfficeIMO.OfficeBatchOptions.ConflictPolicy",
-        "OfficeIMO.OfficeBatchOptions.ConflictPolicy"
-      ]
-    },
-    {
       "uid": "P:OfficeIMO.OfficeBatchOptions.ConversionOptions",
       "name": "OfficeBatchOptions.ConversionOptions",
       "href": "/api/officeimo/officeimo-officebatchoptions/#property-conversionoptions",
@@ -1049647,6 +1049381,15 @@
       "aliases": [
         "global::OfficeIMO.OfficeBatchOptions.Extensions",
         "OfficeIMO.OfficeBatchOptions.Extensions"
+      ]
+    },
+    {
+      "uid": "P:OfficeIMO.OfficeBatchOptions.FileConflict",
+      "name": "OfficeBatchOptions.FileConflict",
+      "href": "/api/officeimo/officeimo-officebatchoptions/#property-fileconflict",
+      "aliases": [
+        "global::OfficeIMO.OfficeBatchOptions.FileConflict",
+        "OfficeIMO.OfficeBatchOptions.FileConflict"
       ]
     },
     {
@@ -1052098,12 +1051841,12 @@
       ]
     },
     {
-      "uid": "P:OfficeIMO.OfficeConversionOptions.FileConflictPolicy",
-      "name": "OfficeConversionOptions.FileConflictPolicy",
-      "href": "/api/officeimo/officeimo-officeconversionoptions/#property-fileconflictpolicy",
+      "uid": "P:OfficeIMO.OfficeConversionOptions.FileConflict",
+      "name": "OfficeConversionOptions.FileConflict",
+      "href": "/api/officeimo/officeimo-officeconversionoptions/#property-fileconflict",
       "aliases": [
-        "global::OfficeIMO.OfficeConversionOptions.FileConflictPolicy",
-        "OfficeIMO.OfficeConversionOptions.FileConflictPolicy"
+        "global::OfficeIMO.OfficeConversionOptions.FileConflict",
+        "OfficeIMO.OfficeConversionOptions.FileConflict"
       ]
     },
     {
@@ -1060981,12 +1060724,12 @@
       ]
     },
     {
-      "uid": "P:OfficeIMO.OneNote.OneNotePageBatchRenderingOptions.FileConflictPolicy",
-      "name": "OneNotePageBatchRenderingOptions.FileConflictPolicy",
-      "href": "/api/onenote/officeimo-onenote-onenotepagebatchrenderingoptions/#property-fileconflictpolicy",
+      "uid": "P:OfficeIMO.OneNote.OneNotePageBatchRenderingOptions.FileConflict",
+      "name": "OneNotePageBatchRenderingOptions.FileConflict",
+      "href": "/api/onenote/officeimo-onenote-onenotepagebatchrenderingoptions/#property-fileconflict",
       "aliases": [
-        "global::OfficeIMO.OneNote.OneNotePageBatchRenderingOptions.FileConflictPolicy",
-        "OfficeIMO.OneNote.OneNotePageBatchRenderingOptions.FileConflictPolicy"
+        "global::OfficeIMO.OneNote.OneNotePageBatchRenderingOptions.FileConflict",
+        "OfficeIMO.OneNote.OneNotePageBatchRenderingOptions.FileConflict"
       ]
     },
     {
@@ -1061440,12 +1061183,12 @@
       ]
     },
     {
-      "uid": "P:OfficeIMO.OneNote.OneNotePageRenderingOptions.FileConflictPolicy",
-      "name": "OneNotePageRenderingOptions.FileConflictPolicy",
-      "href": "/api/onenote/officeimo-onenote-onenotepagerenderingoptions/#property-fileconflictpolicy",
+      "uid": "P:OfficeIMO.OneNote.OneNotePageRenderingOptions.FileConflict",
+      "name": "OneNotePageRenderingOptions.FileConflict",
+      "href": "/api/onenote/officeimo-onenote-onenotepagerenderingoptions/#property-fileconflict",
       "aliases": [
-        "global::OfficeIMO.OneNote.OneNotePageRenderingOptions.FileConflictPolicy",
-        "OfficeIMO.OneNote.OneNotePageRenderingOptions.FileConflictPolicy"
+        "global::OfficeIMO.OneNote.OneNotePageRenderingOptions.FileConflict",
+        "OfficeIMO.OneNote.OneNotePageRenderingOptions.FileConflict"
       ]
     },
     {
@@ -1092715,12 +1092458,12 @@
       ]
     },
     {
-      "uid": "P:OfficeIMO.Pdf.PdfImageExportOptions.FileConflictPolicy",
-      "name": "PdfImageExportOptions.FileConflictPolicy",
-      "href": "/api/pdf/officeimo-pdf-pdfimageexportoptions/#property-fileconflictpolicy",
+      "uid": "P:OfficeIMO.Pdf.PdfImageExportOptions.FileConflict",
+      "name": "PdfImageExportOptions.FileConflict",
+      "href": "/api/pdf/officeimo-pdf-pdfimageexportoptions/#property-fileconflict",
       "aliases": [
-        "global::OfficeIMO.Pdf.PdfImageExportOptions.FileConflictPolicy",
-        "OfficeIMO.Pdf.PdfImageExportOptions.FileConflictPolicy"
+        "global::OfficeIMO.Pdf.PdfImageExportOptions.FileConflict",
+        "OfficeIMO.Pdf.PdfImageExportOptions.FileConflict"
       ]
     },
     {
@@ -1102894,12 +1102637,12 @@
       ]
     },
     {
-      "uid": "P:OfficeIMO.Pdf.PdfPageRenderOptions.FileConflictPolicy",
-      "name": "PdfPageRenderOptions.FileConflictPolicy",
-      "href": "/api/pdf/officeimo-pdf-pdfpagerenderoptions/#property-fileconflictpolicy",
+      "uid": "P:OfficeIMO.Pdf.PdfPageRenderOptions.FileConflict",
+      "name": "PdfPageRenderOptions.FileConflict",
+      "href": "/api/pdf/officeimo-pdf-pdfpagerenderoptions/#property-fileconflict",
       "aliases": [
-        "global::OfficeIMO.Pdf.PdfPageRenderOptions.FileConflictPolicy",
-        "OfficeIMO.Pdf.PdfPageRenderOptions.FileConflictPolicy"
+        "global::OfficeIMO.Pdf.PdfPageRenderOptions.FileConflict",
+        "OfficeIMO.Pdf.PdfPageRenderOptions.FileConflict"
       ]
     },
     {
@@ -1109266,21 +1109009,21 @@
       ]
     },
     {
-      "uid": "P:OfficeIMO.Pdf.PdfSaveOptions.ConflictPolicy",
-      "name": "PdfSaveOptions.ConflictPolicy",
-      "href": "/api/pdf/officeimo-pdf-pdfsaveoptions/#property-conflictpolicy",
-      "aliases": [
-        "global::OfficeIMO.Pdf.PdfSaveOptions.ConflictPolicy",
-        "OfficeIMO.Pdf.PdfSaveOptions.ConflictPolicy"
-      ]
-    },
-    {
       "uid": "P:OfficeIMO.Pdf.PdfSaveOptions.Encryption",
       "name": "PdfSaveOptions.Encryption",
       "href": "/api/pdf/officeimo-pdf-pdfsaveoptions/#property-encryption",
       "aliases": [
         "global::OfficeIMO.Pdf.PdfSaveOptions.Encryption",
         "OfficeIMO.Pdf.PdfSaveOptions.Encryption"
+      ]
+    },
+    {
+      "uid": "P:OfficeIMO.Pdf.PdfSaveOptions.FileConflict",
+      "name": "PdfSaveOptions.FileConflict",
+      "href": "/api/pdf/officeimo-pdf-pdfsaveoptions/#property-fileconflict",
+      "aliases": [
+        "global::OfficeIMO.Pdf.PdfSaveOptions.FileConflict",
+        "OfficeIMO.Pdf.PdfSaveOptions.FileConflict"
       ]
     },
     {
@@ -1131442,12 +1131185,12 @@
       ]
     },
     {
-      "uid": "P:OfficeIMO.PowerPoint.PowerPointImageExportOptions.FileConflictPolicy",
-      "name": "PowerPointImageExportOptions.FileConflictPolicy",
-      "href": "/api/powerpoint/officeimo-powerpoint-powerpointimageexportoptions/#property-fileconflictpolicy",
+      "uid": "P:OfficeIMO.PowerPoint.PowerPointImageExportOptions.FileConflict",
+      "name": "PowerPointImageExportOptions.FileConflict",
+      "href": "/api/powerpoint/officeimo-powerpoint-powerpointimageexportoptions/#property-fileconflict",
       "aliases": [
-        "global::OfficeIMO.PowerPoint.PowerPointImageExportOptions.FileConflictPolicy",
-        "OfficeIMO.PowerPoint.PowerPointImageExportOptions.FileConflictPolicy"
+        "global::OfficeIMO.PowerPoint.PowerPointImageExportOptions.FileConflict",
+        "OfficeIMO.PowerPoint.PowerPointImageExportOptions.FileConflict"
       ]
     },
     {
@@ -1144060,12 +1143803,12 @@
       ]
     },
     {
-      "uid": "P:OfficeIMO.Project.ProjectSaveOptions.FileConflictPolicy",
-      "name": "ProjectSaveOptions.FileConflictPolicy",
-      "href": "/api/project/officeimo-project-projectsaveoptions/#property-fileconflictpolicy",
+      "uid": "P:OfficeIMO.Project.ProjectSaveOptions.FileConflict",
+      "name": "ProjectSaveOptions.FileConflict",
+      "href": "/api/project/officeimo-project-projectsaveoptions/#property-fileconflict",
       "aliases": [
-        "global::OfficeIMO.Project.ProjectSaveOptions.FileConflictPolicy",
-        "OfficeIMO.Project.ProjectSaveOptions.FileConflictPolicy"
+        "global::OfficeIMO.Project.ProjectSaveOptions.FileConflict",
+        "OfficeIMO.Project.ProjectSaveOptions.FileConflict"
       ]
     },
     {
@@ -1148281,12 +1148024,12 @@
       ]
     },
     {
-      "uid": "P:OfficeIMO.Publisher.PublisherSaveOptions.FileConflictPolicy",
-      "name": "PublisherSaveOptions.FileConflictPolicy",
-      "href": "/api/publisher/officeimo-publisher-publishersaveoptions/#property-fileconflictpolicy",
+      "uid": "P:OfficeIMO.Publisher.PublisherSaveOptions.FileConflict",
+      "name": "PublisherSaveOptions.FileConflict",
+      "href": "/api/publisher/officeimo-publisher-publishersaveoptions/#property-fileconflict",
       "aliases": [
-        "global::OfficeIMO.Publisher.PublisherSaveOptions.FileConflictPolicy",
-        "OfficeIMO.Publisher.PublisherSaveOptions.FileConflictPolicy"
+        "global::OfficeIMO.Publisher.PublisherSaveOptions.FileConflict",
+        "OfficeIMO.Publisher.PublisherSaveOptions.FileConflict"
       ]
     },
     {
@@ -1176712,12 +1176455,12 @@
       ]
     },
     {
-      "uid": "P:OfficeIMO.Visio.VisioImageExportOptions.FileConflictPolicy",
-      "name": "VisioImageExportOptions.FileConflictPolicy",
-      "href": "/api/visio/officeimo-visio-visioimageexportoptions/#property-fileconflictpolicy",
+      "uid": "P:OfficeIMO.Visio.VisioImageExportOptions.FileConflict",
+      "name": "VisioImageExportOptions.FileConflict",
+      "href": "/api/visio/officeimo-visio-visioimageexportoptions/#property-fileconflict",
       "aliases": [
-        "global::OfficeIMO.Visio.VisioImageExportOptions.FileConflictPolicy",
-        "OfficeIMO.Visio.VisioImageExportOptions.FileConflictPolicy"
+        "global::OfficeIMO.Visio.VisioImageExportOptions.FileConflict",
+        "OfficeIMO.Visio.VisioImageExportOptions.FileConflict"
       ]
     },
     {
@@ -1196674,12 +1196417,12 @@
       ]
     },
     {
-      "uid": "P:OfficeIMO.Word.WordImageExportOptions.FileConflictPolicy",
-      "name": "WordImageExportOptions.FileConflictPolicy",
-      "href": "/api/word-pdf/officeimo-word-wordimageexportoptions/#property-fileconflictpolicy",
+      "uid": "P:OfficeIMO.Word.WordImageExportOptions.FileConflict",
+      "name": "WordImageExportOptions.FileConflict",
+      "href": "/api/word-pdf/officeimo-word-wordimageexportoptions/#property-fileconflict",
       "aliases": [
-        "global::OfficeIMO.Word.WordImageExportOptions.FileConflictPolicy",
-        "OfficeIMO.Word.WordImageExportOptions.FileConflictPolicy"
+        "global::OfficeIMO.Word.WordImageExportOptions.FileConflict",
+        "OfficeIMO.Word.WordImageExportOptions.FileConflict"
       ]
     },
     {
@@ -1210219,12 +1209962,12 @@
       ]
     },
     {
-      "uid": "P:OfficeIMO.Workflows.ImageOcrWorkflowRequest.ConflictPolicy",
-      "name": "ImageOcrWorkflowRequest.ConflictPolicy",
-      "href": "/api/workflows/officeimo-workflows-imageocrworkflowrequest/#property-conflictpolicy",
+      "uid": "P:OfficeIMO.Workflows.ImageOcrWorkflowRequest.FileConflict",
+      "name": "ImageOcrWorkflowRequest.FileConflict",
+      "href": "/api/workflows/officeimo-workflows-imageocrworkflowrequest/#property-fileconflict",
       "aliases": [
-        "global::OfficeIMO.Workflows.ImageOcrWorkflowRequest.ConflictPolicy",
-        "OfficeIMO.Workflows.ImageOcrWorkflowRequest.ConflictPolicy"
+        "global::OfficeIMO.Workflows.ImageOcrWorkflowRequest.FileConflict",
+        "OfficeIMO.Workflows.ImageOcrWorkflowRequest.FileConflict"
       ]
     },
     {
@@ -1210831,12 +1210574,12 @@
       ]
     },
     {
-      "uid": "P:OfficeIMO.Workflows.OfficeInvoiceStorageWorkflowRequest.ConflictPolicy",
-      "name": "OfficeInvoiceStorageWorkflowRequest.ConflictPolicy",
-      "href": "/api/workflows/officeimo-workflows-officeinvoicestorageworkflowrequest/#property-conflictpolicy",
+      "uid": "P:OfficeIMO.Workflows.OfficeInvoiceStorageWorkflowRequest.FileConflict",
+      "name": "OfficeInvoiceStorageWorkflowRequest.FileConflict",
+      "href": "/api/workflows/officeimo-workflows-officeinvoicestorageworkflowrequest/#property-fileconflict",
       "aliases": [
-        "global::OfficeIMO.Workflows.OfficeInvoiceStorageWorkflowRequest.ConflictPolicy",
-        "OfficeIMO.Workflows.OfficeInvoiceStorageWorkflowRequest.ConflictPolicy"
+        "global::OfficeIMO.Workflows.OfficeInvoiceStorageWorkflowRequest.FileConflict",
+        "OfficeIMO.Workflows.OfficeInvoiceStorageWorkflowRequest.FileConflict"
       ]
     },
     {
@@ -1211740,21 +1211483,21 @@
       ]
     },
     {
-      "uid": "P:OfficeIMO.Workflows.OfficeProvenanceWorkflowRequest.ConflictPolicy",
-      "name": "OfficeProvenanceWorkflowRequest.ConflictPolicy",
-      "href": "/api/workflows/officeimo-workflows-officeprovenanceworkflowrequest/#property-conflictpolicy",
-      "aliases": [
-        "global::OfficeIMO.Workflows.OfficeProvenanceWorkflowRequest.ConflictPolicy",
-        "OfficeIMO.Workflows.OfficeProvenanceWorkflowRequest.ConflictPolicy"
-      ]
-    },
-    {
       "uid": "P:OfficeIMO.Workflows.OfficeProvenanceWorkflowRequest.ExpectedInputSha256",
       "name": "OfficeProvenanceWorkflowRequest.ExpectedInputSha256",
       "href": "/api/workflows/officeimo-workflows-officeprovenanceworkflowrequest/#property-expectedinputsha256",
       "aliases": [
         "global::OfficeIMO.Workflows.OfficeProvenanceWorkflowRequest.ExpectedInputSha256",
         "OfficeIMO.Workflows.OfficeProvenanceWorkflowRequest.ExpectedInputSha256"
+      ]
+    },
+    {
+      "uid": "P:OfficeIMO.Workflows.OfficeProvenanceWorkflowRequest.FileConflict",
+      "name": "OfficeProvenanceWorkflowRequest.FileConflict",
+      "href": "/api/workflows/officeimo-workflows-officeprovenanceworkflowrequest/#property-fileconflict",
+      "aliases": [
+        "global::OfficeIMO.Workflows.OfficeProvenanceWorkflowRequest.FileConflict",
+        "OfficeIMO.Workflows.OfficeProvenanceWorkflowRequest.FileConflict"
       ]
     },
     {
@@ -1212730,15 +1212473,6 @@
       ]
     },
     {
-      "uid": "P:OfficeIMO.Workflows.OfficeWorkflowRequest.ConflictPolicy",
-      "name": "OfficeWorkflowRequest.ConflictPolicy",
-      "href": "/api/workflows/officeimo-workflows-officeworkflowrequest/#property-conflictpolicy",
-      "aliases": [
-        "global::OfficeIMO.Workflows.OfficeWorkflowRequest.ConflictPolicy",
-        "OfficeIMO.Workflows.OfficeWorkflowRequest.ConflictPolicy"
-      ]
-    },
-    {
       "uid": "P:OfficeIMO.Workflows.OfficeWorkflowRequest.ConversionOptions",
       "name": "OfficeWorkflowRequest.ConversionOptions",
       "href": "/api/workflows/officeimo-workflows-officeworkflowrequest/#property-conversionoptions",
@@ -1212754,6 +1212488,15 @@
       "aliases": [
         "global::OfficeIMO.Workflows.OfficeWorkflowRequest.ConversionRouteId",
         "OfficeIMO.Workflows.OfficeWorkflowRequest.ConversionRouteId"
+      ]
+    },
+    {
+      "uid": "P:OfficeIMO.Workflows.OfficeWorkflowRequest.FileConflict",
+      "name": "OfficeWorkflowRequest.FileConflict",
+      "href": "/api/workflows/officeimo-workflows-officeworkflowrequest/#property-fileconflict",
+      "aliases": [
+        "global::OfficeIMO.Workflows.OfficeWorkflowRequest.FileConflict",
+        "OfficeIMO.Workflows.OfficeWorkflowRequest.FileConflict"
       ]
     },
     {
@@ -1214008,12 +1213751,12 @@
       ]
     },
     {
-      "uid": "P:OfficeIMO.Workflows.PdfAssemblyRequest.ConflictPolicy",
-      "name": "PdfAssemblyRequest.ConflictPolicy",
-      "href": "/api/workflows/officeimo-workflows-pdfassemblyrequest/#property-conflictpolicy",
+      "uid": "P:OfficeIMO.Workflows.PdfAssemblyRequest.FileConflict",
+      "name": "PdfAssemblyRequest.FileConflict",
+      "href": "/api/workflows/officeimo-workflows-pdfassemblyrequest/#property-fileconflict",
       "aliases": [
-        "global::OfficeIMO.Workflows.PdfAssemblyRequest.ConflictPolicy",
-        "OfficeIMO.Workflows.PdfAssemblyRequest.ConflictPolicy"
+        "global::OfficeIMO.Workflows.PdfAssemblyRequest.FileConflict",
+        "OfficeIMO.Workflows.PdfAssemblyRequest.FileConflict"
       ]
     },
     {
@@ -1214530,21 +1214273,21 @@
       ]
     },
     {
-      "uid": "P:OfficeIMO.Workflows.PdfPageImageExportRequest.ConflictPolicy",
-      "name": "PdfPageImageExportRequest.ConflictPolicy",
-      "href": "/api/workflows/officeimo-workflows-pdfpageimageexportrequest/#property-conflictpolicy",
-      "aliases": [
-        "global::OfficeIMO.Workflows.PdfPageImageExportRequest.ConflictPolicy",
-        "OfficeIMO.Workflows.PdfPageImageExportRequest.ConflictPolicy"
-      ]
-    },
-    {
       "uid": "P:OfficeIMO.Workflows.PdfPageImageExportRequest.DirectoryOutput",
       "name": "PdfPageImageExportRequest.DirectoryOutput",
       "href": "/api/workflows/officeimo-workflows-pdfpageimageexportrequest/#property-directoryoutput",
       "aliases": [
         "global::OfficeIMO.Workflows.PdfPageImageExportRequest.DirectoryOutput",
         "OfficeIMO.Workflows.PdfPageImageExportRequest.DirectoryOutput"
+      ]
+    },
+    {
+      "uid": "P:OfficeIMO.Workflows.PdfPageImageExportRequest.FileConflict",
+      "name": "PdfPageImageExportRequest.FileConflict",
+      "href": "/api/workflows/officeimo-workflows-pdfpageimageexportrequest/#property-fileconflict",
+      "aliases": [
+        "global::OfficeIMO.Workflows.PdfPageImageExportRequest.FileConflict",
+        "OfficeIMO.Workflows.PdfPageImageExportRequest.FileConflict"
       ]
     },
     {
@@ -1215961,15 +1215704,6 @@
       ]
     },
     {
-      "uid": "P:OfficeIMO.Workflows.PdfRedactionBatchRequest.ConflictPolicy",
-      "name": "PdfRedactionBatchRequest.ConflictPolicy",
-      "href": "/api/workflows/officeimo-workflows-pdfredactionbatchrequest/#property-conflictpolicy",
-      "aliases": [
-        "global::OfficeIMO.Workflows.PdfRedactionBatchRequest.ConflictPolicy",
-        "OfficeIMO.Workflows.PdfRedactionBatchRequest.ConflictPolicy"
-      ]
-    },
-    {
       "uid": "P:OfficeIMO.Workflows.PdfRedactionBatchRequest.DecisionsRoot",
       "name": "PdfRedactionBatchRequest.DecisionsRoot",
       "href": "/api/workflows/officeimo-workflows-pdfredactionbatchrequest/#property-decisionsroot",
@@ -1216012,6 +1215746,15 @@
       "aliases": [
         "global::OfficeIMO.Workflows.PdfRedactionBatchRequest.ExternalValidators",
         "OfficeIMO.Workflows.PdfRedactionBatchRequest.ExternalValidators"
+      ]
+    },
+    {
+      "uid": "P:OfficeIMO.Workflows.PdfRedactionBatchRequest.FileConflict",
+      "name": "PdfRedactionBatchRequest.FileConflict",
+      "href": "/api/workflows/officeimo-workflows-pdfredactionbatchrequest/#property-fileconflict",
+      "aliases": [
+        "global::OfficeIMO.Workflows.PdfRedactionBatchRequest.FileConflict",
+        "OfficeIMO.Workflows.PdfRedactionBatchRequest.FileConflict"
       ]
     },
     {
@@ -1217167,15 +1216910,6 @@
       ]
     },
     {
-      "uid": "P:OfficeIMO.Workflows.PdfRedactionWorkflowRequest.ConflictPolicy",
-      "name": "PdfRedactionWorkflowRequest.ConflictPolicy",
-      "href": "/api/workflows/officeimo-workflows-pdfredactionworkflowrequest/#property-conflictpolicy",
-      "aliases": [
-        "global::OfficeIMO.Workflows.PdfRedactionWorkflowRequest.ConflictPolicy",
-        "OfficeIMO.Workflows.PdfRedactionWorkflowRequest.ConflictPolicy"
-      ]
-    },
-    {
       "uid": "P:OfficeIMO.Workflows.PdfRedactionWorkflowRequest.Decisions",
       "name": "PdfRedactionWorkflowRequest.Decisions",
       "href": "/api/workflows/officeimo-workflows-pdfredactionworkflowrequest/#property-decisions",
@@ -1217209,6 +1216943,15 @@
       "aliases": [
         "global::OfficeIMO.Workflows.PdfRedactionWorkflowRequest.ExternalValidators",
         "OfficeIMO.Workflows.PdfRedactionWorkflowRequest.ExternalValidators"
+      ]
+    },
+    {
+      "uid": "P:OfficeIMO.Workflows.PdfRedactionWorkflowRequest.FileConflict",
+      "name": "PdfRedactionWorkflowRequest.FileConflict",
+      "href": "/api/workflows/officeimo-workflows-pdfredactionworkflowrequest/#property-fileconflict",
+      "aliases": [
+        "global::OfficeIMO.Workflows.PdfRedactionWorkflowRequest.FileConflict",
+        "OfficeIMO.Workflows.PdfRedactionWorkflowRequest.FileConflict"
       ]
     },
     {
@@ -1217455,12 +1217198,12 @@
       ]
     },
     {
-      "uid": "P:OfficeIMO.Workflows.PdfSearchableWorkflowRequest.ConflictPolicy",
-      "name": "PdfSearchableWorkflowRequest.ConflictPolicy",
-      "href": "/api/workflows/officeimo-workflows-pdfsearchableworkflowrequest/#property-conflictpolicy",
+      "uid": "P:OfficeIMO.Workflows.PdfSearchableWorkflowRequest.FileConflict",
+      "name": "PdfSearchableWorkflowRequest.FileConflict",
+      "href": "/api/workflows/officeimo-workflows-pdfsearchableworkflowrequest/#property-fileconflict",
       "aliases": [
-        "global::OfficeIMO.Workflows.PdfSearchableWorkflowRequest.ConflictPolicy",
-        "OfficeIMO.Workflows.PdfSearchableWorkflowRequest.ConflictPolicy"
+        "global::OfficeIMO.Workflows.PdfSearchableWorkflowRequest.FileConflict",
+        "OfficeIMO.Workflows.PdfSearchableWorkflowRequest.FileConflict"
       ]
     },
     {
@@ -1217743,21 +1217486,21 @@
       ]
     },
     {
-      "uid": "P:OfficeIMO.Workflows.PdfSplitWorkflowRequest.ConflictPolicy",
-      "name": "PdfSplitWorkflowRequest.ConflictPolicy",
-      "href": "/api/workflows/officeimo-workflows-pdfsplitworkflowrequest/#property-conflictpolicy",
-      "aliases": [
-        "global::OfficeIMO.Workflows.PdfSplitWorkflowRequest.ConflictPolicy",
-        "OfficeIMO.Workflows.PdfSplitWorkflowRequest.ConflictPolicy"
-      ]
-    },
-    {
       "uid": "P:OfficeIMO.Workflows.PdfSplitWorkflowRequest.DirectoryOutput",
       "name": "PdfSplitWorkflowRequest.DirectoryOutput",
       "href": "/api/workflows/officeimo-workflows-pdfsplitworkflowrequest/#property-directoryoutput",
       "aliases": [
         "global::OfficeIMO.Workflows.PdfSplitWorkflowRequest.DirectoryOutput",
         "OfficeIMO.Workflows.PdfSplitWorkflowRequest.DirectoryOutput"
+      ]
+    },
+    {
+      "uid": "P:OfficeIMO.Workflows.PdfSplitWorkflowRequest.FileConflict",
+      "name": "PdfSplitWorkflowRequest.FileConflict",
+      "href": "/api/workflows/officeimo-workflows-pdfsplitworkflowrequest/#property-fileconflict",
+      "aliases": [
+        "global::OfficeIMO.Workflows.PdfSplitWorkflowRequest.FileConflict",
+        "OfficeIMO.Workflows.PdfSplitWorkflowRequest.FileConflict"
       ]
     },
     {
@@ -1217941,12 +1217684,12 @@
       ]
     },
     {
-      "uid": "P:OfficeIMO.Workflows.ProjectImageExportOptions.FileConflictPolicy",
-      "name": "ProjectImageExportOptions.FileConflictPolicy",
-      "href": "/api/workflows/officeimo-workflows-projectimageexportoptions/#property-fileconflictpolicy",
+      "uid": "P:OfficeIMO.Workflows.ProjectImageExportOptions.FileConflict",
+      "name": "ProjectImageExportOptions.FileConflict",
+      "href": "/api/workflows/officeimo-workflows-projectimageexportoptions/#property-fileconflict",
       "aliases": [
-        "global::OfficeIMO.Workflows.ProjectImageExportOptions.FileConflictPolicy",
-        "OfficeIMO.Workflows.ProjectImageExportOptions.FileConflictPolicy"
+        "global::OfficeIMO.Workflows.ProjectImageExportOptions.FileConflict",
+        "OfficeIMO.Workflows.ProjectImageExportOptions.FileConflict"
       ]
     },
     {
@@ -1299195,6 +1298938,6 @@
     }
   ],
   "previousReferenceCount": 134936,
-  "referenceDeltaCount": 28,
-  "referenceDeltaPercent": 0.0208
+  "referenceDeltaCount": 1,
+  "referenceDeltaPercent": 0.0007
 }

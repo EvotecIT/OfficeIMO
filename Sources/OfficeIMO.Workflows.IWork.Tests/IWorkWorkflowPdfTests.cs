@@ -42,7 +42,7 @@ public sealed partial class IWorkWorkflowTests {
         OfficeWorkflowRequest request = files.Request("keynote-pdf");
         request.RouteOptions = new IWorkWorkflowOptions();
         request.ConversionOptions = new() { CompressPdfOutput = compress };
-        request.ConflictPolicy = OfficePublicationPolicy.Replace;
+        request.FileConflict = OfficeFileConflictPolicy.Replace;
 
         OfficeWorkflowResult result = await IWorkWorkflow.CreateRunner().RunAsync(request);
 
@@ -120,7 +120,7 @@ public sealed partial class IWorkWorkflowTests {
         File.WriteAllText(files.Output, "keep existing");
         OfficeWorkflowRequest request = files.Request("keynote-pdf");
         request.RouteOptions = new IWorkWorkflowOptions();
-        request.ConflictPolicy = OfficePublicationPolicy.Replace;
+        request.FileConflict = OfficeFileConflictPolicy.Replace;
 
         OfficeWorkflowResult result = await IWorkWorkflow.CreateRunner().RunAsync(request);
 
@@ -152,7 +152,7 @@ public sealed partial class IWorkWorkflowTests {
         File.WriteAllText(files.Output, "keep existing");
         OfficeWorkflowRequest request = files.Request("keynote-pdf");
         request.RouteOptions = new IWorkWorkflowOptions();
-        request.ConflictPolicy = OfficePublicationPolicy.Replace;
+        request.FileConflict = OfficeFileConflictPolicy.Replace;
         OfficeWorkflowResult result = await IWorkWorkflow.CreateRunner().RunAsync(request);
         Assert.True(result.Succeeded, result.Summary);
         Assert.Equal("0", result.ConversionEvidence!.Facts["omittedSourceUnitCount"]);
@@ -200,7 +200,7 @@ public sealed partial class IWorkWorkflowTests {
         settings.PagesPdfOptions.MaxImagesPerParagraph = 0;
         OfficeWorkflowRequest request = files.Request("pages-pdf");
         request.RouteOptions = settings;
-        request.ConflictPolicy = OfficePublicationPolicy.Replace;
+        request.FileConflict = OfficeFileConflictPolicy.Replace;
         OfficeWorkflowResult result = await IWorkWorkflow.CreateRunner().RunAsync(request);
         Assert.False(result.Succeeded);
         Assert.Equal("pdf", result.ConversionEvidence!.Facts["conversionFailureStage"]);
@@ -218,7 +218,7 @@ public sealed partial class IWorkWorkflowTests {
         UseCompletePdfFixture(files, source);
         File.WriteAllText(files.Output, "keep existing");
         OfficeWorkflowRequest request = files.Request(route);
-        request.ConflictPolicy = OfficePublicationPolicy.Replace;
+        request.FileConflict = OfficeFileConflictPolicy.Replace;
         request.RouteOptions = new IWorkWorkflowOptions();
         using var cancellation = new CancellationTokenSource();
         bool reachedPublication = false;
@@ -266,7 +266,7 @@ public sealed partial class IWorkWorkflowTests {
         using var files = new Files("pages", "pdf");
         File.WriteAllText(files.Output, "keep existing");
         OfficeWorkflowRequest request = files.Request("pages-pdf");
-        request.ConflictPolicy = OfficePublicationPolicy.Replace;
+        request.FileConflict = OfficeFileConflictPolicy.Replace;
         request.RouteOptions = new IWorkWorkflowOptions {
             ConversionOptions = new() { Mode = mode, AllowPartialEditableReconstruction = partial, RequireCompleteVisualCoverage = false }
         };
@@ -282,7 +282,7 @@ public sealed partial class IWorkWorkflowTests {
         File.WriteAllText(files.Output, "keep existing");
         OfficeWorkflowRequest request = files.Request("pages-pdf");
         request.RouteOptions = new IWorkWorkflowOptions();
-        request.ConflictPolicy = OfficePublicationPolicy.Replace;
+        request.FileConflict = OfficeFileConflictPolicy.Replace;
         request.Limits.MaximumOutputBytes = 32;
         OfficeWorkflowResult result = await IWorkWorkflow.CreateRunner().RunAsync(request);
         Assert.False(result.Succeeded);
@@ -313,7 +313,7 @@ public sealed partial class IWorkWorkflowTests {
         settings.KeynotePdfOptions.IncludeTextBoxes = false;
         OfficeWorkflowRequest request = files.Request("keynote-pdf");
         request.RouteOptions = settings;
-        request.ConflictPolicy = OfficePublicationPolicy.Replace;
+        request.FileConflict = OfficeFileConflictPolicy.Replace;
         OfficeWorkflowResult result = await IWorkWorkflow.CreateRunner().RunAsync(request);
         Assert.False(result.Succeeded);
         Assert.Contains("content type", result.Summary);
@@ -330,7 +330,7 @@ public sealed partial class IWorkWorkflowTests {
         settings.KeynotePdfOptions.ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic();
         settings.KeynotePdfOptions.TextFallbacks = PdfTextFallbackFeatures.None;
         request.RouteOptions = settings;
-        request.ConflictPolicy = OfficePublicationPolicy.Replace;
+        request.FileConflict = OfficeFileConflictPolicy.Replace;
         OfficeWorkflowResult result = await IWorkWorkflow.CreateRunner().RunAsync(request);
         Assert.False(result.Succeeded);
         Assert.Contains("font", result.Summary, StringComparison.OrdinalIgnoreCase);

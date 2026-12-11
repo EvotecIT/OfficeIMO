@@ -149,7 +149,7 @@ public sealed partial class OfficeProvenanceWorkflowTests {
                 Operation = OfficeProvenanceWorkflowOperation.Remove,
                 InputPath = input,
                 OutputPath = input,
-                ConflictPolicy = OfficePublicationPolicy.Replace
+                FileConflict = OfficeFileConflictPolicy.Replace
             },
             progress);
 
@@ -209,14 +209,14 @@ public sealed partial class OfficeProvenanceWorkflowTests {
                 Operation = OfficeProvenanceWorkflowOperation.Remove,
                 InputPath = first,
                 OutputPath = requested,
-                ConflictPolicy = OfficePublicationPolicy.Rename
+                FileConflict = OfficeFileConflictPolicy.Rename
             },
             new OfficeProvenanceWorkflowRequest {
                 Id = "second",
                 Operation = OfficeProvenanceWorkflowOperation.Remove,
                 InputPath = second,
                 OutputPath = laterOutput,
-                ConflictPolicy = OfficePublicationPolicy.Replace
+                FileConflict = OfficeFileConflictPolicy.Replace
             }
         ]);
 
@@ -239,7 +239,7 @@ public sealed partial class OfficeProvenanceWorkflowTests {
                 Operation = OfficeProvenanceWorkflowOperation.Remove,
                 InputPath = input,
                 OutputPath = input,
-                ConflictPolicy = OfficePublicationPolicy.Replace
+                FileConflict = OfficeFileConflictPolicy.Replace
             }
         ]);
 
@@ -260,7 +260,7 @@ public sealed partial class OfficeProvenanceWorkflowTests {
                 Operation = OfficeProvenanceWorkflowOperation.Remove,
                 InputPath = input,
                 OutputPath = requested,
-                ConflictPolicy = OfficePublicationPolicy.Rename
+                FileConflict = OfficeFileConflictPolicy.Rename
             })
             .ToArray();
 
@@ -269,7 +269,7 @@ public sealed partial class OfficeProvenanceWorkflowTests {
         Assert.Equal(requested, prepared[0].OutputPath);
         Assert.Equal(Path.Combine(scope.Path, "cleaned (9999).html"), prepared[^1].OutputPath);
         Assert.Equal(10_000, prepared.Select(item => item.OutputPath).Distinct(StringComparer.OrdinalIgnoreCase).Count());
-        Assert.All(prepared, item => Assert.Equal(OfficePublicationPolicy.Rename, item.ConflictPolicy));
+        Assert.All(prepared, item => Assert.Equal(OfficeFileConflictPolicy.Rename, item.FileConflict));
         Assert.Same(prepared[0].BatchBlockedOutputIdentities, prepared[^1].BatchBlockedOutputIdentities);
         Assert.Equal(10_001, prepared[0].BatchBlockedOutputIdentities!.Count);
     }
@@ -288,14 +288,14 @@ public sealed partial class OfficeProvenanceWorkflowTests {
                 Operation = OfficeProvenanceWorkflowOperation.Remove,
                 InputPath = first,
                 OutputPath = requested,
-                ConflictPolicy = OfficePublicationPolicy.Rename
+                FileConflict = OfficeFileConflictPolicy.Rename
             },
             new OfficeProvenanceWorkflowRequest {
                 Id = "second",
                 Operation = OfficeProvenanceWorkflowOperation.Remove,
                 InputPath = second,
                 OutputPath = requested,
-                ConflictPolicy = OfficePublicationPolicy.Rename
+                FileConflict = OfficeFileConflictPolicy.Rename
             }
         ], progress: progress);
 
@@ -321,14 +321,14 @@ public sealed partial class OfficeProvenanceWorkflowTests {
                     Operation = OfficeProvenanceWorkflowOperation.Remove,
                     InputPath = first,
                     OutputPath = parentOutput,
-                    ConflictPolicy = OfficePublicationPolicy.Replace
+                    FileConflict = OfficeFileConflictPolicy.Replace
                 },
                 new OfficeProvenanceWorkflowRequest {
                     Id = "second",
                     Operation = OfficeProvenanceWorkflowOperation.Remove,
                     InputPath = second,
                     OutputPath = childOutput,
-                    ConflictPolicy = OfficePublicationPolicy.Replace
+                    FileConflict = OfficeFileConflictPolicy.Replace
                 }
             ]));
 
@@ -345,7 +345,7 @@ public sealed partial class OfficeProvenanceWorkflowTests {
             Operation = OfficeProvenanceWorkflowOperation.Remove,
             InputPath = "not-inspected-input.html",
             OutputPath = "not-inspected-output.html",
-            ConflictPolicy = OfficePublicationPolicy.Rename
+            FileConflict = OfficeFileConflictPolicy.Rename
         };
 
         OfficeProvenanceWorkflowRequest[] prepared = OfficeWorkflowRunner.PrepareBatchRemovalPaths(
@@ -386,7 +386,7 @@ public sealed partial class OfficeProvenanceWorkflowTests {
             Operation = OfficeProvenanceWorkflowOperation.Remove,
             InputPath = secondInput,
             OutputPath = secondOutput,
-            ConflictPolicy = OfficePublicationPolicy.Replace
+            FileConflict = OfficeFileConflictPolicy.Replace
         };
         var progress = new MutatingBatchRequestProgress(second, firstOutput);
 
@@ -396,7 +396,7 @@ public sealed partial class OfficeProvenanceWorkflowTests {
                 Operation = OfficeProvenanceWorkflowOperation.Remove,
                 InputPath = firstInput,
                 OutputPath = firstOutput,
-                ConflictPolicy = OfficePublicationPolicy.Replace
+                FileConflict = OfficeFileConflictPolicy.Replace
             },
             second
         ], progress: progress);
@@ -815,7 +815,7 @@ public sealed partial class OfficeProvenanceWorkflowTests {
                 Operation = OfficeProvenanceWorkflowOperation.Remove,
                 InputPath = input,
                 OutputPath = input,
-                ConflictPolicy = OfficePublicationPolicy.Replace
+                FileConflict = OfficeFileConflictPolicy.Replace
             },
             progress);
 
@@ -868,7 +868,7 @@ public sealed partial class OfficeProvenanceWorkflowTests {
                 Operation = OfficeProvenanceWorkflowOperation.Remove,
                 InputPath = input,
                 OutputPath = output,
-                ConflictPolicy = OfficePublicationPolicy.Replace
+                FileConflict = OfficeFileConflictPolicy.Replace
             },
             progress,
             cancellation.Token);
@@ -892,7 +892,7 @@ public sealed partial class OfficeProvenanceWorkflowTests {
                 Operation = OfficeProvenanceWorkflowOperation.Remove,
                 InputPath = input,
                 OutputPath = output,
-                ConflictPolicy = OfficePublicationPolicy.Replace
+                FileConflict = OfficeFileConflictPolicy.Replace
             },
             progress);
 
@@ -915,7 +915,7 @@ public sealed partial class OfficeProvenanceWorkflowTests {
                 Operation = OfficeProvenanceWorkflowOperation.Remove,
                 InputPath = input,
                 OutputPath = output,
-                ConflictPolicy = OfficePublicationPolicy.Replace,
+                FileConflict = OfficeFileConflictPolicy.Replace,
                 Limits = new OfficeOperationLimits {
                     MaximumInputBytes = 4096,
                     MaximumOutputBytes = 1024
@@ -1166,7 +1166,7 @@ public sealed partial class OfficeProvenanceWorkflowTests {
             if (Mutated || value.RequestId != "first" || value.Stage != "validate") return;
             request.InputPath = conflictingOutputPath;
             request.OutputPath = conflictingOutputPath;
-            request.ConflictPolicy = OfficePublicationPolicy.Replace;
+            request.FileConflict = OfficeFileConflictPolicy.Replace;
             request.Operation = OfficeProvenanceWorkflowOperation.Inspect;
             request.Limits.MaximumInputBytes = 1;
             Mutated = true;

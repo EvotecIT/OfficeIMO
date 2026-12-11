@@ -51,28 +51,28 @@ public sealed class OneNoteMarkdownExportOptions {
     /// <summary>Throws <see cref="OfficeConversionException"/> when the conversion reports loss.</summary>
     public bool FailOnLoss { get; set; }
 
-    /// <summary>Creates a validated independent snapshot for one projection operation.</summary>
-    public OneNoteMarkdownExportOptions Clone() => CloneValidated();
+    /// <summary>Creates an independent copy of these settings. Values are validated when an export uses them.</summary>
+    public OneNoteMarkdownExportOptions Clone() => new OneNoteMarkdownExportOptions {
+        IncludeConflictPages = IncludeConflictPages,
+        IncludeVersionHistory = IncludeVersionHistory,
+        HeadingLevel = HeadingLevel,
+        MaxSectionGroupDepth = MaxSectionGroupDepth,
+        MaxPageRelationshipDepth = MaxPageRelationshipDepth,
+        MaxContentDepth = MaxContentDepth,
+        AssetUriResolver = AssetUriResolver,
+        EmbedImages = EmbedImages,
+        LinkPagesWithinExport = LinkPagesWithinExport,
+        FailOnLoss = FailOnLoss,
+        TextMarkerTagSymbols = TextMarkerTagSymbols,
+        WrittenTagSymbols = WrittenTagSymbols
+    };
 
     internal OneNoteMarkdownExportOptions CloneValidated() {
         if (HeadingLevel < 1 || HeadingLevel > 6) throw new ArgumentOutOfRangeException(nameof(HeadingLevel), "HeadingLevel must be from 1 through 6.");
         ValidateDepth(MaxSectionGroupDepth, nameof(MaxSectionGroupDepth));
         ValidateDepth(MaxPageRelationshipDepth, nameof(MaxPageRelationshipDepth));
         ValidateDepth(MaxContentDepth, nameof(MaxContentDepth));
-        return new OneNoteMarkdownExportOptions {
-            IncludeConflictPages = IncludeConflictPages,
-            IncludeVersionHistory = IncludeVersionHistory,
-            HeadingLevel = HeadingLevel,
-            MaxSectionGroupDepth = MaxSectionGroupDepth,
-            MaxPageRelationshipDepth = MaxPageRelationshipDepth,
-            MaxContentDepth = MaxContentDepth,
-            AssetUriResolver = AssetUriResolver,
-            EmbedImages = EmbedImages,
-            LinkPagesWithinExport = LinkPagesWithinExport,
-            FailOnLoss = FailOnLoss,
-            TextMarkerTagSymbols = TextMarkerTagSymbols,
-            WrittenTagSymbols = WrittenTagSymbols
-        };
+        return Clone();
     }
 
     /// <summary>

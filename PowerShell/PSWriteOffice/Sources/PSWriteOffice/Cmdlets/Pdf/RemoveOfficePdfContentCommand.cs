@@ -267,8 +267,8 @@ public sealed class RemoveOfficePdfContentCommand : OfficeCmdlet {
             PdfCommandUtilities.EnsureDirectory(pair.Output);
             bool transferred = false;
             try {
-                result.Save(pair.Output, new PdfSaveOptions { ConflictPolicy = NoClobber
-                    ? OfficeConversionFileConflictPolicy.FailIfExists : OfficeConversionFileConflictPolicy.Replace });
+                result.Save(pair.Output, new PdfSaveOptions { FileConflict = NoClobber
+                    ? OfficeFileConflictPolicy.Fail : OfficeFileConflictPolicy.Replace });
                 WriteObject(PassThru ? (object)result : new FileInfo(pair.Output));
                 transferred = PassThru.IsPresent;
             } finally { if (!transferred) result.Dispose(); }

@@ -21,13 +21,13 @@ To keep a dependency small, reference the individual [format packages](https://g
 using OfficeIMO;
 
 OfficeConversionReport report = OfficeConverter.Convert("Sales.docx", "Sales.md",
-    new OfficeConversionOptions { FileConflictPolicy = OfficePublicationPolicy.Replace, FailOnLoss = false });
+    new OfficeConversionOptions { FileConflict = OfficeFileConflictPolicy.Replace, FailOnLoss = false });
 foreach (OfficeDiagnostic diagnostic in report.Diagnostics) {
     Console.WriteLine($"{diagnostic.Severity} {diagnostic.Code}: {diagnostic.Message}");
 }
 ```
 
-By default an existing output is not replaced; `FileConflictPolicy` changes that. `FailOnLoss = true` stops a conversion before it writes anything the target cannot carry. `OfficeConversionOptions.WordSave`, `ExcelSave` and `PowerPointSave` set native save options, such as passwords, on the output.
+By default an existing output is not replaced; `FileConflict` changes that. `FailOnLoss = true` stops a conversion before it writes anything the target cannot carry. `OfficeConversionOptions.WordSave`, `ExcelSave` and `PowerPointSave` set native save options, such as passwords, on the output.
 
 Conversion preserves the source appearance by default. To give a plain document a selected appearance, pass an explicit theme:
 

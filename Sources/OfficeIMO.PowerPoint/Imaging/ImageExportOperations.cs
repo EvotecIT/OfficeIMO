@@ -6,7 +6,7 @@ namespace OfficeIMO.PowerPoint {
             PowerPointImageExportOptions? options, OfficeImageExportFormat format) {
             PowerPointImageExportOptions snapshot = options?.Clone() ?? new PowerPointImageExportOptions();
             return new OfficeImageExportOperation<PowerPointImageExportOptions>(snapshot, format,
-                snapshot.FileConflictPolicy,
+                snapshot.FileConflict,
                 (encoding, effective) => this.ToImage(encoding, effective),
                 (encoding, effective, token) => this.ToImage(encoding, effective, token));
         }
@@ -20,7 +20,7 @@ namespace OfficeIMO.PowerPoint {
             PowerPointImageExportOptions? options, OfficeImageExportFormat format) {
             PowerPointImageExportOptions snapshot = options?.Clone() ?? new PowerPointImageExportOptions();
             return new OfficeImageExportBatchOperation<PowerPointImageExportOptions>(snapshot, format,
-                snapshot.FileConflictPolicy, this.ToImages,
+                snapshot.FileConflict, this.ToImages,
                 exportEach: (encoding, effective, consumer, token) =>
                     this.ToImages(encoding, consumer, effective, token));
         }

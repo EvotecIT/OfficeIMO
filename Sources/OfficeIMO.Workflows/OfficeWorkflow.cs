@@ -113,8 +113,8 @@ public sealed class OfficeWorkflowBuilder {
 
 
     /// <summary>Sets destination conflict behavior.</summary>
-    public OfficeWorkflowBuilder OnConflict(OfficePublicationPolicy policy) {
-        _request.ConflictPolicy = policy;
+    public OfficeWorkflowBuilder OnConflict(OfficeFileConflictPolicy policy) {
+        _request.FileConflict = policy;
         return this;
     }
 
@@ -188,7 +188,7 @@ public sealed class OfficeWorkflowBuilder {
             ConversionOptions = _request.ConversionOptions?.Clone(),
             RouteOptions = _request.RouteOptions?.Snapshot(),
             OutputPath = _request.OutputPath,
-            ConflictPolicy = _request.ConflictPolicy,
+            FileConflict = _request.FileConflict,
             OutputProfile = _request.OutputProfile,
             PdfPassword = _request.PdfPassword,
             ComparisonPdfPassword = _request.ComparisonPdfPassword,

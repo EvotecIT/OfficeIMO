@@ -52,7 +52,7 @@ public static partial class PowerPointOpenDocumentImageExportExtensions {
         OdpPresentation document, PowerPointImageExportOptions options, PowerPointOpenDocumentConversionOptions? conversionOptions) {
         ArgumentNullException.ThrowIfNull(document);
         PowerPointOpenDocumentConversionOptions? conversion = conversionOptions?.Clone();
-        return new OfficeImageExportBatchOperation<PowerPointImageExportOptions>(options, options.Format, options.FileConflictPolicy,
+        return new OfficeImageExportBatchOperation<PowerPointImageExportOptions>(options, options.Format, options.FileConflict,
             (format, effective) => document.ToImages(format, effective, conversion),
             exportEach: (format, effective, consumer, token) => document.ToImages(format, consumer, effective, conversion, token));
     }

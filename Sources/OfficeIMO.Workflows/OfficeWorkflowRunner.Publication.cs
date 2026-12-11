@@ -2,7 +2,7 @@ namespace OfficeIMO.Workflows;
 
 public sealed partial class OfficeWorkflowRunner {
         private static Task<string> PublishAsync(string stagingPath, string requestedPath,
-        OfficePublicationPolicy policy, IOfficePublicationGuard? guard, CancellationToken cancellationToken) =>
+        OfficeFileConflictPolicy policy, IOfficePublicationGuard? guard, CancellationToken cancellationToken) =>
         OfficeFilePublisher.PublishAsync(stagingPath, requestedPath, policy, guard, cancellationToken);
     private static async Task<bool> CanPublishAsync(
         IOfficePublicationGuard? guard, string path, bool isDirectory, CancellationToken cancellationToken) {

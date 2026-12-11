@@ -21,8 +21,8 @@ public sealed partial class OfficeWorkflowRunner {
         string? temporaryDirectory = null;
         int characters = 0;
         try {
-            if (!OfficeRuntimeCompatibility.IsDefined(request.ConflictPolicy)) throw new ArgumentException("Choose a supported output conflict policy.");
-            var policy = request.ConflictPolicy;
+            if (!OfficeRuntimeCompatibility.IsDefined(request.FileConflict)) throw new ArgumentException("Choose a supported output conflict policy.");
+            var policy = request.FileConflict;
             var limits = request.Limits.CloneAndValidate();
             var options = request.Ocr.Clone();
             var callback = request.ReviewAsync;
@@ -35,7 +35,7 @@ public sealed partial class OfficeWorkflowRunner {
             string sourceName = inputStream?.Name ?? Path.GetFileName(input);
             if (!string.Equals(Path.GetExtension(outputStream?.Name ?? output), ".txt", StringComparison.OrdinalIgnoreCase))
                 throw new ArgumentException("Choose a .txt output filename.");
-            if (outputStream is not null && policy != OfficePublicationPolicy.Replace)
+            if (outputStream is not null && policy != OfficeFileConflictPolicy.Replace)
                 throw new ArgumentException("A provider output requires the Replace policy after direct-write confirmation.");
             if (string.Equals(input, output, StringComparison.Ordinal)) throw new IOException("Choose an output different from the source image.");
             inputStream ??= new OfficeWorkflowStreamInput(sourceName, token => {

@@ -19,7 +19,7 @@ internal sealed partial class PdfWorkspace {
             InputStream = new("workspace.pdf", _ => Task.FromResult<Stream>(new MemoryStream(snapshot, writable: false))),
             PdfPassword = _readOptions.Password, OutputDirectory = destination, DirectoryOutput = directoryOutput,
             PagesPerDocument = pagesPerDocument, Plan = plan,
-            ConflictPolicy = directoryOutput is null ? OfficePublicationPolicy.Rename : OfficePublicationPolicy.Replace,
+            FileConflict = directoryOutput is null ? OfficeFileConflictPolicy.Rename : OfficeFileConflictPolicy.Replace,
             PublicationGuard = new WorkspaceOutputPublicationGuard(this, source, revision, publicationGuard)
         };
         var forwarded = new WorkspaceOutputProgress(progress);

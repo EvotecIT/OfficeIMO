@@ -126,7 +126,7 @@ public sealed class OfficeConverterOutputSecurityTests {
             }
             File.WriteAllText(sidecar, "original sidecar"); File.WriteAllText(output, "original markdown");
             var options = new OfficeConversionOptions {
-                FileConflictPolicy = OfficePublicationPolicy.Replace,
+                FileConflict = OfficeFileConflictPolicy.Replace,
                 PublicationGuard = new DenyMainOutput(output),
                 WordMarkdown = new WordMarkdownExportOptions {
                     VisualFallbackMode = WordMarkdownVisualFallbackMode.SvgFile,

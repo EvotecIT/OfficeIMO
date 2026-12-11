@@ -461,7 +461,7 @@ public sealed partial class PdfRedactionWorkflowTests {
             Mode = PdfRedactionWorkflowMode.ApplyAndVerify,
             InputPath = input,
             OutputPath = output,
-            ConflictPolicy = OfficePublicationPolicy.Replace,
+            FileConflict = OfficeFileConflictPolicy.Replace,
             Recipe = recipe,
             Decisions = new PdfRedactionDecisionManifest {
                 SourceSha256 = plan.SourceSha256,
@@ -660,7 +660,7 @@ public sealed partial class PdfRedactionWorkflowTests {
             EvidencePath = input,
             Recipe = recipe,
             Decisions = decisions,
-            ConflictPolicy = OfficePublicationPolicy.Replace
+            FileConflict = OfficeFileConflictPolicy.Replace
         });
 
         Assert.Equal(OfficeWorkflowStatus.Failed, result.Status);

@@ -25,7 +25,7 @@ public sealed class PdfExtractionWorkflowTests {
             });
             var result = await OfficeWorkflow.ExtractPages(source, 1)
                 .To(replaceSource ? Path.Combine(root, "output.pdf") : source)
-                .OnConflict(OfficePublicationPolicy.Replace).RunAsync(progress: progress);
+                .OnConflict(OfficeFileConflictPolicy.Replace).RunAsync(progress: progress);
             Assert.Equal(OfficeWorkflowStatus.Failed, result.Status);
             Assert.Null(result.OutputPath);
             if (replaceSource) Assert.Equal("external replacement", File.ReadAllText(source));
@@ -68,7 +68,7 @@ public sealed class PdfExtractionWorkflowTests {
             File.WriteAllText(output, "keep");
             var result = await new OfficeWorkflowRunner().RunAsync(new() {
                 Operation = OfficeWorkflowOperation.ExtractPages, InputPath = source, OutputPath = output,
-                ConflictPolicy = OfficePublicationPolicy.Replace,
+                FileConflict = OfficeFileConflictPolicy.Replace,
                 PageNumbers = invalid == 100001 ? Enumerable.Repeat(1, invalid).ToArray() : [invalid]
             });
             Assert.Equal(OfficeWorkflowStatus.Failed, result.Status);
@@ -88,7 +88,7 @@ public sealed class PdfExtractionWorkflowTests {
             using var cts = new CancellationTokenSource();
             if (cancel) cts.Cancel();
             var result = await OfficeWorkflow.ExtractPages(source, 1, 2).To(output)
-                .OnConflict(OfficePublicationPolicy.Replace).Limits(1000000, 10)
+                .OnConflict(OfficeFileConflictPolicy.Replace).Limits(1000000, 10)
                 .RunAsync(cancellationToken: cts.Token);
             Assert.Equal(cancel ? OfficeWorkflowStatus.Cancelled : OfficeWorkflowStatus.Failed, result.Status);
             Assert.Equal("keep", File.ReadAllText(output));

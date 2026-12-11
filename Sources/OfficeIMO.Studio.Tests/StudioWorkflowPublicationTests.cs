@@ -37,7 +37,7 @@ public sealed class StudioWorkflowPublicationTests {
                     await tab.Document.DuplicateSelectedCommand.ExecuteAsync(null);
                     var conversion = tab.Document.ConversionWorkbench;
                     conversion.SelectedRoute = conversion.Routes.Single(route => route.Route.Id == "html-pdf");
-                    conversion.SelectedConflict = conversion.ConflictPolicies.Single(policy => policy.Value == OfficePublicationPolicy.Replace);
+                    conversion.SelectedConflict = conversion.ConflictPolicies.Single(policy => policy.Value == OfficeFileConflictPolicy.Replace);
                     conversion.OutputFolder = alias;
                     await conversion.AddFilesCommand.ExecuteAsync(null);
                     await conversion.RunQueueCommand.ExecuteAsync(null);
@@ -49,7 +49,7 @@ public sealed class StudioWorkflowPublicationTests {
                     Assert.False(host.CanPublishDirectory(root));
                     Assert.True(host.CanPublishDirectory(Path.Combine(root, "other")));
 
-                    conversion.SelectedConflict = conversion.ConflictPolicies.Single(policy => policy.Value == OfficePublicationPolicy.Rename);
+                    conversion.SelectedConflict = conversion.ConflictPolicies.Single(policy => policy.Value == OfficeFileConflictPolicy.Rename);
                     await conversion.RetryFailedCommand.ExecuteAsync(null);
                     Assert.Equal("Completed", Assert.Single(conversion.Jobs).Status);
                     Assert.Equal(original, File.ReadAllBytes(output));

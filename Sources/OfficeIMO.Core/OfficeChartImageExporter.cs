@@ -120,7 +120,7 @@ internal static class OfficeChartImageExporter {
     private static OfficeImageExportOperation<OfficeChartImageExportOptions> CreateOperation(OfficeChartImageSource source,
         OfficeChartImageExportOptions options) {
         ArgumentNullException.ThrowIfNull(source);
-        return new OfficeImageExportOperation<OfficeChartImageExportOptions>(options, options.Format, options.FileConflictPolicy,
+        return new OfficeImageExportOperation<OfficeChartImageExportOptions>(options, options.Format, options.FileConflict,
             (format, effective) => Render(source, format, effective, CancellationToken.None),
             (format, effective, token) => Render(source, format, effective, token));
     }

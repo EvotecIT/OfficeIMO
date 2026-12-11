@@ -30,7 +30,7 @@ OfficeConversionReport preview = presentation.Slides[0].SaveAsImage("preview.png
     new PowerPointImageExportOptions {
         TargetDpi = 144,
         FailOnLoss = true,
-        FileConflictPolicy = OfficeImageExportFileConflictPolicy.CreateUnique,
+        FileConflict = OfficeFileConflictPolicy.Rename,
         Format = OfficeImageExportFormat.Png
     });
 
@@ -50,7 +50,7 @@ OfficeConversionReport saved = await document.SaveAsImagesAsync("pages",
         MaximumDegreeOfParallelism = 4,
         Progress = new Progress<OfficeImageExportProgress>(progress =>
             Console.WriteLine($"{progress.Stage}: {progress.CompletedCount}")),
-        FileConflictPolicy = OfficeImageExportFileConflictPolicy.FailIfExists,
+        FileConflict = OfficeFileConflictPolicy.Fail,
         FailOnLoss = true
     }, cancellation.Token);
 ```

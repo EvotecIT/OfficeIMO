@@ -332,6 +332,7 @@
       "OfficeIMO.Jupyter.Tests",
       "OfficeIMO.OneNote.Tests",
       "OfficeIMO.Opml.Tests",
+      "OfficeIMO.OptionsContract.Tests",
       "OfficeIMO.OpenDocument.Converters.Tests",
       "OfficeIMO.OpenDocument.Tests",
       "OfficeIMO.PowerPoint.Tests",

@@ -22,7 +22,7 @@ public sealed partial class PublisherDocument {
     /// <remarks>A successful path load or native path save establishes the destination. Source-free publications still refuse native saving. The original source baseline remains unchanged.</remarks>
     public PublisherSaveReport Save(PublisherSaveOptions? options = null, CancellationToken cancellationToken = default) =>
         Save(FilePath ?? throw new InvalidOperationException("The publication has no associated native path. Use Save(string) or Save(Stream)."),
-            options ?? new PublisherSaveOptions { FileConflictPolicy = OfficeConversionFileConflictPolicy.Replace }, cancellationToken);
+            options ?? new PublisherSaveOptions { FileConflict = OfficeFileConflictPolicy.Replace }, cancellationToken);
 
     /// <summary>Prepares a complete native PUB and atomically publishes it to an explicit .pub path.</summary>
     /// <remarks>Preparation, policy and pre-publication cancellation failures preserve an existing destination and the associated path. Atomic replacement must be supported when Replace is selected. Success associates the destination without changing the original source baseline.</remarks>
@@ -52,7 +52,7 @@ public sealed partial class PublisherDocument {
     /// <remarks>The destination must come from a successful path load or save. Native source and loss-policy requirements remain unchanged.</remarks>
     public Task<PublisherSaveReport> SaveAsync(PublisherSaveOptions? options = null, CancellationToken cancellationToken = default) =>
         SaveAsync(FilePath ?? throw new InvalidOperationException("The publication has no associated native path. Use SaveAsync(string) or SaveAsync(Stream)."),
-            options ?? new PublisherSaveOptions { FileConflictPolicy = OfficeConversionFileConflictPolicy.Replace }, cancellationToken);
+            options ?? new PublisherSaveOptions { FileConflict = OfficeFileConflictPolicy.Replace }, cancellationToken);
 
     /// <summary>Asynchronously stages and atomically publishes a complete native PUB to an explicit .pub path.</summary>
     /// <remarks>Preparation is performed in process before asynchronous I/O. Existing destinations and the associated path survive pre-publication failures. Success associates the destination without changing the original source baseline.</remarks>
@@ -103,6 +103,5 @@ public sealed partial class PublisherDocument {
     }
 
     private static OfficeFileCommit.ConflictPolicy FileConflict(PublisherSaveOptions settings) =>
-        settings.FileConflictPolicy == OfficeConversionFileConflictPolicy.Replace
-            ? OfficeFileCommit.ConflictPolicy.Replace : OfficeFileCommit.ConflictPolicy.FailIfExists;
+        OfficeFileCommit.ForSave(settings.FileConflict, nameof(settings.FileConflict));
 }

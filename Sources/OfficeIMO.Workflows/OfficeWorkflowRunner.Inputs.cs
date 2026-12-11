@@ -21,8 +21,8 @@ public sealed partial class OfficeWorkflowRunner {
         if (!Enum.IsDefined(typeof(OfficeWorkflowOperation), request.Operation)) {
             throw new ArgumentOutOfRangeException(nameof(request), request.Operation, "Choose a supported workflow operation.");
         }
-        if (!Enum.IsDefined(typeof(OfficePublicationPolicy), request.ConflictPolicy)) {
-            throw new ArgumentOutOfRangeException(nameof(request), request.ConflictPolicy, "Choose a supported output conflict policy.");
+        if (!Enum.IsDefined(typeof(OfficeFileConflictPolicy), request.FileConflict)) {
+            throw new ArgumentOutOfRangeException(nameof(request), request.FileConflict, "Choose a supported output conflict policy.");
         }
         if (!Enum.IsDefined(typeof(OfficeConversionProfile), request.OutputProfile)) {
             throw new ArgumentOutOfRangeException(nameof(request), request.OutputProfile, "Choose a supported workflow output profile.");
@@ -46,7 +46,7 @@ public sealed partial class OfficeWorkflowRunner {
         string? outputPath = (request.OutputPath == null || string.IsNullOrWhiteSpace(request.OutputPath)) ? null
             : request.OutputStream is null ? ValidateLocalOutput(request.OutputPath) : OfficeStorageIdentity.Normalize(request.OutputPath);
         string? outputName = request.OutputStream?.Name ?? outputPath;
-        if (request.OutputStream is not null && (outputPath is null || request.ConflictPolicy != OfficePublicationPolicy.Replace)) {
+        if (request.OutputStream is not null && (outputPath is null || request.FileConflict != OfficeFileConflictPolicy.Replace)) {
             throw new ArgumentException("A provider output requires an explicit destination and the Replace policy after direct-write confirmation.", nameof(request));
         }
 
@@ -225,7 +225,7 @@ public sealed partial class OfficeWorkflowRunner {
             comparisonPath,
             outputPath,
             route,
-            request.ConflictPolicy,
+            request.FileConflict,
             request.OutputProfile,
             limits,
             inputPdfLoadOptions,

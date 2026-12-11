@@ -45,7 +45,7 @@ public sealed partial class OfficeOutputWorkflowTests {
                 OutputDirectory = output,
                 Pages = "3,1",
                 Format = OfficeImageExportFormat.Png,
-                ConflictPolicy = OfficePublicationPolicy.Fail
+                FileConflict = OfficeFileConflictPolicy.Fail
             });
 
         Assert.True(result.Succeeded, result.Summary);
@@ -71,7 +71,7 @@ public sealed partial class OfficeOutputWorkflowTests {
             new PdfPageImageExportRequest {
                 InputPath = input,
                 OutputDirectory = output + Path.DirectorySeparatorChar,
-                ConflictPolicy = OfficePublicationPolicy.Fail
+                FileConflict = OfficeFileConflictPolicy.Fail
             });
 
         Assert.True(result.Succeeded, result.Summary);
@@ -141,7 +141,7 @@ public sealed partial class OfficeOutputWorkflowTests {
             new PdfPageImageExportRequest {
                 InputPath = input,
                 OutputDirectory = output,
-                ConflictPolicy = OfficePublicationPolicy.Replace
+                FileConflict = OfficeFileConflictPolicy.Replace
             },
             progress,
             cancellation.Token);
@@ -186,7 +186,7 @@ public sealed partial class OfficeOutputWorkflowTests {
             new PdfPageImageExportRequest {
                 InputPath = input,
                 OutputDirectory = output,
-                ConflictPolicy = OfficePublicationPolicy.Replace
+                FileConflict = OfficeFileConflictPolicy.Replace
             });
 
         Assert.True(result.Succeeded, result.Summary);
@@ -214,7 +214,7 @@ public sealed partial class OfficeOutputWorkflowTests {
             new PdfPageImageExportRequest {
                 InputPath = input,
                 OutputDirectory = output,
-                ConflictPolicy = OfficePublicationPolicy.Replace
+                FileConflict = OfficeFileConflictPolicy.Replace
             });
 
         Assert.True(result.Succeeded, result.Summary);
@@ -241,7 +241,7 @@ public sealed partial class OfficeOutputWorkflowTests {
             new PdfPageImageExportRequest {
                 InputPath = input,
                 OutputDirectory = output,
-                ConflictPolicy = OfficePublicationPolicy.Replace
+                FileConflict = OfficeFileConflictPolicy.Replace
             });
 
         Assert.True(result.Succeeded, result.Summary);
@@ -268,7 +268,7 @@ public sealed partial class OfficeOutputWorkflowTests {
             new PdfPageImageExportRequest {
                 InputPath = input,
                 OutputDirectory = output,
-                ConflictPolicy = OfficePublicationPolicy.Replace
+                FileConflict = OfficeFileConflictPolicy.Replace
             });
 
         Assert.True(result.Succeeded, result.Summary);
@@ -293,7 +293,7 @@ public sealed partial class OfficeOutputWorkflowTests {
             new PdfPageImageExportRequest {
                 InputPath = input,
                 OutputDirectory = output,
-                ConflictPolicy = OfficePublicationPolicy.Replace
+                FileConflict = OfficeFileConflictPolicy.Replace
             });
 
         Assert.True(result.Succeeded, result.Summary);
@@ -317,7 +317,7 @@ public sealed partial class OfficeOutputWorkflowTests {
             new PdfPageImageExportRequest {
                 InputPath = input,
                 OutputDirectory = output,
-                ConflictPolicy = OfficePublicationPolicy.Replace
+                FileConflict = OfficeFileConflictPolicy.Replace
             });
 
         Assert.Equal(OfficeWorkflowStatus.Failed, result.Status);
@@ -343,12 +343,12 @@ public sealed partial class OfficeOutputWorkflowTests {
         Task<PdfPageImageExportResult> first = runner.ExportPdfPagesAsync(new PdfPageImageExportRequest {
             InputPath = firstInput,
             OutputDirectory = output,
-            ConflictPolicy = OfficePublicationPolicy.Replace
+            FileConflict = OfficeFileConflictPolicy.Replace
         });
         Task<PdfPageImageExportResult> second = runner.ExportPdfPagesAsync(new PdfPageImageExportRequest {
             InputPath = secondInput,
             OutputDirectory = output,
-            ConflictPolicy = OfficePublicationPolicy.Replace
+            FileConflict = OfficeFileConflictPolicy.Replace
         });
         PdfPageImageExportResult[] results = await Task.WhenAll(first, second);
 
@@ -374,7 +374,7 @@ public sealed partial class OfficeOutputWorkflowTests {
         PdfAssemblyResult result = await new OfficeWorkflowRunner().AssemblePdfAsync(new PdfAssemblyRequest {
             Sources = [pdf, image, word],
             OutputPath = output,
-            ConflictPolicy = OfficePublicationPolicy.Fail
+            FileConflict = OfficeFileConflictPolicy.Fail
         });
 
         Assert.True(result.Succeeded, result.Summary);
@@ -407,7 +407,7 @@ public sealed partial class OfficeOutputWorkflowTests {
             Sources = [input],
             OutputPath = output,
             PdfPassword = "open",
-            ConflictPolicy = OfficePublicationPolicy.Fail
+            FileConflict = OfficeFileConflictPolicy.Fail
         });
 
         Assert.True(result.Succeeded, result.Summary);
@@ -462,14 +462,14 @@ public sealed partial class OfficeOutputWorkflowTests {
         PdfAssemblyResult folderOnly = await new OfficeWorkflowRunner().AssemblePdfAsync(new PdfAssemblyRequest {
             Sources = [folder],
             OutputPath = Path.Combine(scope.Path, "folder-only.pdf"),
-            ConflictPolicy = OfficePublicationPolicy.Fail
+            FileConflict = OfficeFileConflictPolicy.Fail
         });
         Assert.True(folderOnly.Succeeded, "Folder-only intake: " + folderOnly.Summary + " | " +
             string.Join("; ", folderOnly.Diagnostics.Select(static item => item.Code + ":" + item.Message)));
         PdfAssemblyResult archiveOnly = await new OfficeWorkflowRunner().AssemblePdfAsync(new PdfAssemblyRequest {
             Sources = [archivePath],
             OutputPath = Path.Combine(scope.Path, "archive-only.pdf"),
-            ConflictPolicy = OfficePublicationPolicy.Fail
+            FileConflict = OfficeFileConflictPolicy.Fail
         });
         Assert.True(archiveOnly.Succeeded, "Archive-only intake: " + archiveOnly.Summary);
 
@@ -477,7 +477,7 @@ public sealed partial class OfficeOutputWorkflowTests {
         PdfAssemblyResult result = await new OfficeWorkflowRunner().AssemblePdfAsync(new PdfAssemblyRequest {
             Sources = [folder, archivePath],
             OutputPath = output,
-            ConflictPolicy = OfficePublicationPolicy.Fail
+            FileConflict = OfficeFileConflictPolicy.Fail
         });
 
         Assert.True(result.Succeeded, result.Summary);
@@ -529,7 +529,7 @@ public sealed partial class OfficeOutputWorkflowTests {
         PdfAssemblyResult result = await new OfficeWorkflowRunner().AssemblePdfAsync(new PdfAssemblyRequest {
             Sources = [archivePath],
             OutputPath = output,
-            ConflictPolicy = OfficePublicationPolicy.Fail,
+            FileConflict = OfficeFileConflictPolicy.Fail,
             Options = new PdfAssemblyOptions { IgnoreDiscoveredUnsupportedFiles = false }
         });
 
@@ -567,7 +567,7 @@ public sealed partial class OfficeOutputWorkflowTests {
         PdfAssemblyResult result = await new OfficeWorkflowRunner().AssemblePdfAsync(new PdfAssemblyRequest {
             Sources = [folder],
             OutputPath = output,
-            ConflictPolicy = OfficePublicationPolicy.Fail,
+            FileConflict = OfficeFileConflictPolicy.Fail,
             Options = new PdfAssemblyOptions { IgnoreDiscoveredUnsupportedFiles = false }
         });
 
@@ -607,7 +607,7 @@ public sealed partial class OfficeOutputWorkflowTests {
             new PdfAssemblyRequest {
                 Sources = [folder],
                 OutputPath = output,
-                ConflictPolicy = OfficePublicationPolicy.Fail
+                FileConflict = OfficeFileConflictPolicy.Fail
             },
             new InlineProgress<OfficeWorkflowProgress>(update => {
                 if (removed || update.Stage != "normalize") return;
@@ -641,7 +641,7 @@ public sealed partial class OfficeOutputWorkflowTests {
             new PdfAssemblyRequest {
                 Sources = [folder],
                 OutputPath = output,
-                ConflictPolicy = OfficePublicationPolicy.Fail
+                FileConflict = OfficeFileConflictPolicy.Fail
             },
             new InlineProgress<OfficeWorkflowProgress>(update => {
                 if (removed || update.Stage != "normalize") return;
@@ -675,7 +675,7 @@ public sealed partial class OfficeOutputWorkflowTests {
             new PdfAssemblyRequest {
                 Sources = [htmlPath],
                 OutputPath = output,
-                ConflictPolicy = OfficePublicationPolicy.Fail,
+                FileConflict = OfficeFileConflictPolicy.Fail,
                 Options = new PdfAssemblyOptions { MaximumDiscoveredEntries = 1 }
             },
             new InlineProgress<OfficeWorkflowProgress>(update => {
@@ -707,7 +707,7 @@ public sealed partial class OfficeOutputWorkflowTests {
         PdfAssemblyResult result = await new OfficeWorkflowRunner().AssemblePdfAsync(new PdfAssemblyRequest {
             Sources = [htmlPath],
             OutputPath = output,
-            ConflictPolicy = OfficePublicationPolicy.Fail,
+            FileConflict = OfficeFileConflictPolicy.Fail,
             Options = new PdfAssemblyOptions { MaximumDiscoveredEntries = 1 }
         });
 
@@ -735,7 +735,7 @@ public sealed partial class OfficeOutputWorkflowTests {
         PdfAssemblyResult result = await new OfficeWorkflowRunner().AssemblePdfAsync(new PdfAssemblyRequest {
             Sources = [htmlPath],
             OutputPath = output,
-            ConflictPolicy = OfficePublicationPolicy.Fail
+            FileConflict = OfficeFileConflictPolicy.Fail
         });
 
         Assert.Equal(OfficeWorkflowStatus.Failed, result.Status);
@@ -763,7 +763,7 @@ public sealed partial class OfficeOutputWorkflowTests {
         PdfAssemblyResult result = await new OfficeWorkflowRunner().AssemblePdfAsync(new PdfAssemblyRequest {
             Sources = [htmlPath],
             OutputPath = output,
-            ConflictPolicy = OfficePublicationPolicy.Fail
+            FileConflict = OfficeFileConflictPolicy.Fail
         });
 
         Assert.Equal(OfficeWorkflowStatus.Failed, result.Status);
@@ -793,7 +793,7 @@ public sealed partial class OfficeOutputWorkflowTests {
             new PdfAssemblyRequest {
                 Sources = [folder],
                 OutputPath = output,
-                ConflictPolicy = OfficePublicationPolicy.Fail
+                FileConflict = OfficeFileConflictPolicy.Fail
             },
             new InlineProgress<OfficeWorkflowProgress>(update => {
                 if (removed || update.Stage != "normalize") return;
@@ -854,7 +854,7 @@ public sealed partial class OfficeOutputWorkflowTests {
         PdfAssemblyResult result = await new OfficeWorkflowRunner().AssemblePdfAsync(new PdfAssemblyRequest {
             Sources = [archivePath],
             OutputPath = output,
-            ConflictPolicy = OfficePublicationPolicy.Fail,
+            FileConflict = OfficeFileConflictPolicy.Fail,
             Options = new PdfAssemblyOptions { IgnoreDiscoveredUnsupportedFiles = false }
         });
 
@@ -1003,7 +1003,7 @@ public sealed partial class OfficeOutputWorkflowTests {
         PdfAssemblyResult result = await new OfficeWorkflowRunner().AssemblePdfAsync(new PdfAssemblyRequest {
             Sources = [folder],
             OutputPath = output,
-            ConflictPolicy = OfficePublicationPolicy.Fail
+            FileConflict = OfficeFileConflictPolicy.Fail
         });
 
         Assert.True(result.Succeeded, result.Summary);
@@ -1027,7 +1027,7 @@ public sealed partial class OfficeOutputWorkflowTests {
             new PdfAssemblyRequest {
                 Sources = [folder],
                 OutputPath = output,
-                ConflictPolicy = OfficePublicationPolicy.Fail
+                FileConflict = OfficeFileConflictPolicy.Fail
             },
             new InlineProgress<OfficeWorkflowProgress>(update => {
                 if (replaced || update.Stage != "normalize") return;
@@ -1055,7 +1055,7 @@ public sealed partial class OfficeOutputWorkflowTests {
             new PdfAssemblyRequest {
                 Sources = [folder],
                 OutputPath = output,
-                ConflictPolicy = OfficePublicationPolicy.Fail
+                FileConflict = OfficeFileConflictPolicy.Fail
             },
             new InlineProgress<OfficeWorkflowProgress>(update => {
                 if (replaced || update.Stage != "normalize") return;
@@ -1088,7 +1088,7 @@ public sealed partial class OfficeOutputWorkflowTests {
             new PdfAssemblyRequest {
                 Sources = [folder],
                 OutputPath = output,
-                ConflictPolicy = OfficePublicationPolicy.Fail
+                FileConflict = OfficeFileConflictPolicy.Fail
             },
             new InlineProgress<OfficeWorkflowProgress>(update => {
                 if (replaced || update.Stage != "normalize") return;
@@ -1113,7 +1113,7 @@ public sealed partial class OfficeOutputWorkflowTests {
         PdfAssemblyResult result = await new OfficeWorkflowRunner().AssemblePdfAsync(new PdfAssemblyRequest {
             Sources = [input],
             OutputPath = alias,
-            ConflictPolicy = OfficePublicationPolicy.Replace
+            FileConflict = OfficeFileConflictPolicy.Replace
         });
 
         Assert.Equal(OfficeWorkflowStatus.Failed, result.Status);
@@ -1138,7 +1138,7 @@ public sealed partial class OfficeOutputWorkflowTests {
         PdfAssemblyResult result = await new OfficeWorkflowRunner().AssemblePdfAsync(new PdfAssemblyRequest {
             Sources = [archivePath],
             OutputPath = output,
-            ConflictPolicy = OfficePublicationPolicy.Fail
+            FileConflict = OfficeFileConflictPolicy.Fail
         });
 
         Assert.Equal(OfficeWorkflowStatus.Failed, result.Status);
@@ -1165,7 +1165,7 @@ public sealed partial class OfficeOutputWorkflowTests {
         PdfAssemblyResult result = await new OfficeWorkflowRunner().AssemblePdfAsync(new PdfAssemblyRequest {
             Sources = [archivePath],
             OutputPath = output,
-            ConflictPolicy = OfficePublicationPolicy.Fail,
+            FileConflict = OfficeFileConflictPolicy.Fail,
             Options = new PdfAssemblyOptions {
                 MaximumArchiveEntryBytes = Math.Max(firstBytes, secondBytes),
                 MaximumArchiveBytes = firstBytes + secondBytes
@@ -1325,7 +1325,7 @@ public sealed partial class OfficeOutputWorkflowTests {
         PdfAssemblyResult result = await new OfficeWorkflowRunner().AssemblePdfAsync(new PdfAssemblyRequest {
             Sources = [input],
             OutputPath = output,
-            ConflictPolicy = OfficePublicationPolicy.Replace
+            FileConflict = OfficeFileConflictPolicy.Replace
         }, progress, cancellation.Token);
 
         Assert.Equal(OfficeWorkflowStatus.Cancelled, result.Status);
@@ -1633,7 +1633,7 @@ public sealed partial class OfficeOutputWorkflowTests {
             new PdfPageImageExportRequest {
                 InputPath = input,
                 OutputDirectory = output,
-                ConflictPolicy = OfficePublicationPolicy.Replace
+                FileConflict = OfficeFileConflictPolicy.Replace
             });
 
         Assert.Equal(OfficeWorkflowStatus.Failed, result.Status);

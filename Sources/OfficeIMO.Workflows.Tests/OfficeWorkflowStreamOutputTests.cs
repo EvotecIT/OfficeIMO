@@ -49,7 +49,7 @@ public sealed class OfficeWorkflowStreamOutputTests {
         byte[] outputBytes = [];
         var store = new OfficeWorkflowOutputRecoveryStore(Path.Combine(root.Path, "recovery"));
         var result = await new OfficeWorkflowRunner().AssemblePdfAsync(new() {
-            Sources = [source], OutputPath = "content://provider/selected", ConflictPolicy = OfficePublicationPolicy.Replace,
+            Sources = [source], OutputPath = "content://provider/selected", FileConflict = OfficeFileConflictPolicy.Replace,
             OutputStream = new("selected.pdf", _ => Task.FromResult<Stream>(new MemoryStream(outputBytes)), _ => {
                 if (failWrite) throw new IOException("Provider write failed.");
                 return Task.FromResult<Stream>(new DestinationStream(bytes => outputBytes = bytes));
@@ -76,7 +76,7 @@ public sealed class OfficeWorkflowStreamOutputTests {
         byte[] outputBytes = [];
         var store = new OfficeWorkflowOutputRecoveryStore(Path.Combine(root.Path, "recovery"));
         var result = await new OfficeWorkflowRunner().AssemblePdfAsync(new() {
-            Sources = [sources], OutputPath = "content://provider/selected", ConflictPolicy = OfficePublicationPolicy.Replace,
+            Sources = [sources], OutputPath = "content://provider/selected", FileConflict = OfficeFileConflictPolicy.Replace,
             OutputStream = new("selected.pdf", _ => Task.FromResult<Stream>(new MemoryStream(outputBytes)),
                 _ => Task.FromResult<Stream>(new DestinationStream(bytes => outputBytes = bytes)), store)
         });
@@ -193,7 +193,7 @@ public sealed class OfficeWorkflowStreamOutputTests {
         }, store);
         var result = await new OfficeWorkflowRunner().RunAsync(new() {
             InputPath = input, Operation = OfficeWorkflowOperation.Optimize,
-            OutputPath = "content://provider/selected", OutputStream = output, ConflictPolicy = OfficePublicationPolicy.Replace
+            OutputPath = "content://provider/selected", OutputStream = output, FileConflict = OfficeFileConflictPolicy.Replace
         }, cancellationToken: cancellation.Token);
         Assert.Equal(original, File.ReadAllBytes(input));
         Assert.Equal(1, writes);
@@ -239,7 +239,7 @@ public sealed class OfficeWorkflowStreamOutputTests {
         int writes = 0;
         var result = await new OfficeWorkflowRunner().RunAsync(new() {
             InputPath = input, Operation = OfficeWorkflowOperation.Optimize,
-            OutputPath = "content://provider/selected", ConflictPolicy = OfficePublicationPolicy.Replace,
+            OutputPath = "content://provider/selected", FileConflict = OfficeFileConflictPolicy.Replace,
             OutputStream = new("selected.pdf", _ => Task.FromResult<Stream>(new MemoryStream()), _ => {
                 writes++;
                 return Task.FromResult<Stream>(new MemoryStream());

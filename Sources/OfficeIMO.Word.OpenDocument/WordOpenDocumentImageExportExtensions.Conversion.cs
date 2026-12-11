@@ -52,7 +52,7 @@ public static partial class WordOpenDocumentImageExportExtensions {
         OdtDocument document, WordImageExportOptions options, WordOpenDocumentConversionOptions? conversionOptions) {
         ArgumentNullException.ThrowIfNull(document);
         WordOpenDocumentConversionOptions? conversion = conversionOptions?.Clone();
-        return new OfficeImageExportBatchOperation<WordImageExportOptions>(options, options.Format, options.FileConflictPolicy,
+        return new OfficeImageExportBatchOperation<WordImageExportOptions>(options, options.Format, options.FileConflict,
             (format, effective) => document.ToImages(format, effective, conversion),
             exportEach: (format, effective, consumer, token) => document.ToImages(format, consumer, effective, conversion, token));
     }

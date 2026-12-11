@@ -23,14 +23,14 @@ public sealed class VisioPdfWorkflowTests {
             File.WriteAllBytes(output, sentinel);
             var result = await new OfficeWorkflowRunner().RunAsync(new() {
                 Operation = OfficeWorkflowOperation.Convert, InputPath = input, OutputPath = output,
-                ConversionRouteId = "visio-pdf", ConflictPolicy = OfficePublicationPolicy.Replace,
+                ConversionRouteId = "visio-pdf", FileConflict = OfficeFileConflictPolicy.Replace,
                 Limits = new() { MaximumXmlCharactersInPart = 20_000 }
             });
             Assert.False(result.Succeeded);
             Assert.Equal(sentinel, File.ReadAllBytes(output));
             var accepted = await new OfficeWorkflowRunner().RunAsync(new() {
                 Operation = OfficeWorkflowOperation.Convert, InputPath = input, OutputPath = output,
-                ConversionRouteId = "visio-pdf", ConflictPolicy = OfficePublicationPolicy.Replace,
+                ConversionRouteId = "visio-pdf", FileConflict = OfficeFileConflictPolicy.Replace,
                 Limits = new() { MaximumXmlCharactersInPart = 30_000 }
             });
             Assert.True(accepted.Succeeded, accepted.Summary);
@@ -90,7 +90,7 @@ public sealed class VisioPdfWorkflowTests {
                 InputPath = input,
                 OutputPath = output,
                 ConversionRouteId = "visio-pdf",
-                ConflictPolicy = OfficePublicationPolicy.Replace,
+                FileConflict = OfficeFileConflictPolicy.Replace,
                 ConversionOptions = new() {
                     FailOnLoss = !sourceStrict,
                     RouteOptions = new OfficeWorkflowRouteOptions {
@@ -129,7 +129,7 @@ public sealed class VisioPdfWorkflowTests {
                 InputPath = input,
                 OutputPath = output,
                 ConversionRouteId = "visio-pdf",
-                ConflictPolicy = OfficePublicationPolicy.Replace,
+                FileConflict = OfficeFileConflictPolicy.Replace,
                 Limits = new() {
                     MaximumInputBytes = limit == "input" ? 16 : 1024 * 1024,
                     MaximumOutputBytes = limit == "output" ? 64 : 1024 * 1024,

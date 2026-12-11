@@ -250,7 +250,7 @@ public sealed partial class PdfBatchExportViewModel {
     private string DescribeSettings(OfficeBatchOptions request) {
         string summary = _localizer.FormatOrDefault("Conversion.SavedJob.Settings",
         "PDF · {0} profile · {1} conflicts · {2} concurrent · {3:N0} files maximum · {4:N0} MiB input / {5:N0} MiB output · {6}.",
-        request.OutputProfile, request.ConflictPolicy, request.MaxParallelism, request.MaximumFiles,
+        request.OutputProfile, request.FileConflict, request.MaxParallelism, request.MaximumFiles,
         request.MaximumInputBytes / (1024 * 1024), request.MaximumOutputBytes / (1024 * 1024),
         request.Recursive ? T("Recursive", "includes subfolders") : T("TopFolder", "top folder only"));
         string filters = request.Extensions is { Length: > 0 } ? string.Join(", ", request.Extensions) : T("AllFormats", "all supported formats");

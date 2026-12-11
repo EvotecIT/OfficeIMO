@@ -148,8 +148,8 @@ public sealed class StudioOcrPublicationTests {
                 InputPath = inputPath, OutputPath = outputPath, Ocr = options.Pdf,
                 InputStream = options.InputStream, OutputStream = options.OutputStream,
                 PublicationGuard = options.PublicationGuard, ReviewCorrectionsAsync = options.ReviewCorrectionsAsync,
-                ConflictPolicy = options.OutputConflictPolicy == OfficeConversionFileConflictPolicy.Replace
-                    ? OfficePublicationPolicy.Replace : OfficePublicationPolicy.Fail
+                FileConflict = options.OutputConflictPolicy == OfficeFileConflictPolicy.Replace
+                    ? OfficeFileConflictPolicy.Replace : OfficeFileConflictPolicy.Fail
             }, engine, cancellationToken);
             return new(result.AddedWordCount, result.ModifiedPages, result.Provider, result);
         }

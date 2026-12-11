@@ -17,7 +17,7 @@ public class OfficeImageExportOptions {
     public OfficePageSelector? PageSelector { get; set; }
 
     /// <summary>Controls an existing file at the requested output path.</summary>
-    public OfficeImageExportFileConflictPolicy FileConflictPolicy { get; set; } = OfficeImageExportFileConflictPolicy.FailIfExists;
+    public OfficeFileConflictPolicy FileConflict { get; set; } = OfficeFileConflictPolicy.Fail;
 
     /// <summary>Rejects fidelity loss before an image is written.</summary>
     public bool FailOnLoss { get; set; }
@@ -172,7 +172,7 @@ public class OfficeImageExportOptions {
         ArgumentNullException.ThrowIfNull(target);
         target.Format = Format;
         target.PageSelector = PageSelector;
-        target.FileConflictPolicy = FileConflictPolicy;
+        target.FileConflict = FileConflict;
         target.FailOnLoss = FailOnLoss;
         target.ChartRendering = ChartRendering?.Clone() ?? new OfficeChartRenderOptions();
         target.Scale = Scale;
@@ -225,7 +225,7 @@ public class OfficeImageExportOptions {
     /// <summary>Validates the shared image-export settings.</summary>
     protected internal void ValidateImageExportOptions() {
         if (!Enum.IsDefined(typeof(OfficeImageExportFormat), Format)) throw new ArgumentOutOfRangeException(nameof(Format));
-        if (!Enum.IsDefined(typeof(OfficeImageExportFileConflictPolicy), FileConflictPolicy)) throw new ArgumentOutOfRangeException(nameof(FileConflictPolicy));
+        if (!Enum.IsDefined(typeof(OfficeFileConflictPolicy), FileConflict)) throw new ArgumentOutOfRangeException(nameof(FileConflict));
         if (ChartRendering == null) throw new ArgumentNullException(nameof(ChartRendering));
         ChartRendering.Validate();
         ValidateScale(Scale, nameof(Scale));

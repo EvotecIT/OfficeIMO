@@ -33,7 +33,7 @@ public sealed class IWorkProviderDirectoryWorkflowTests {
         using var package = new Package("pages", "docx");
         File.WriteAllText(package.Output, "keep");
         var request = package.Request("pages-docx");
-        request.ConflictPolicy = OfficePublicationPolicy.Replace;
+        request.FileConflict = OfficeFileConflictPolicy.Replace;
         request.PublicationGuard = new Guard(() => {
             switch (mutation) {
                 case "add": package.Files.Add("new.txt", [42]); break;
@@ -93,7 +93,7 @@ public sealed class IWorkProviderDirectoryWorkflowTests {
         firstRequest.OutputPath = selected + "/nested/result.docx";
         if (opaque) firstRequest.OutputStream = new("result.docx", _ => throw new FileNotFoundException(), _ => throw new InvalidOperationException("Must not write"),
             new OfficeWorkflowOutputRecoveryStore(Path.Combine(Path.GetDirectoryName(first.Output)!, "recovery")));
-        firstRequest.ConflictPolicy = OfficePublicationPolicy.Replace;
+        firstRequest.FileConflict = OfficeFileConflictPolicy.Replace;
         var secondRequest = second.Request("pages-docx");
         secondRequest.InputPath = selected;
         secondRequest.InputDirectoryPackage = new("source.pages", secondRequest.InputDirectoryPackage!.Directory,

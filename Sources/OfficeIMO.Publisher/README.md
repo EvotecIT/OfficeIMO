@@ -215,8 +215,8 @@ this save operation; `SourceReadReport` separately retains the original decoding
 evidence. `IsExactSourceCopy` does not reassess native validity, signatures or
 repair. Saving leaves the original source baseline unchanged.
 
-File destinations require a `.pub` extension and default to `FailIfExists`.
-Select `FileConflictPolicy = OfficeConversionFileConflictPolicy.Replace` for
+File destinations require a `.pub` extension and default to `OfficeFileConflictPolicy.Fail`.
+Select `FileConflict = OfficeFileConflictPolicy.Replace` for
 atomic replacement. The complete output is prepared and its policy checked before
 publication; preparation, limits and pre-publication cancellation preserve an
 existing destination. An unavailable atomic replacement fails explicitly.

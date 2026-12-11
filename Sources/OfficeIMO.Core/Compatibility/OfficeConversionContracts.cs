@@ -9,15 +9,6 @@ public enum OfficeConversionLossPolicy {
     Allow
 }
 
-/// <summary>Controls how a conversion handles an existing destination file.</summary>
-public enum OfficeConversionFileConflictPolicy {
-    /// <summary>Reject conversion if the destination exists.</summary>
-    FailIfExists,
-
-    /// <summary>Replace an existing destination through an atomic commit.</summary>
-    Replace
-}
-
 /// <summary>Identifies the purpose of a conversion diagnostic.</summary>
 public enum OfficeConversionDiagnosticCategory {
     /// <summary>Source format detection or extension findings.</summary>

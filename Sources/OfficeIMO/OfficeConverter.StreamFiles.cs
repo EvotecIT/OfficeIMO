@@ -102,7 +102,7 @@ public static partial class OfficeConverter {
                 await output.CopyToAsync(stream, 81920, token).ConfigureAwait(false);
                 stream.Flush(flushToDisk: true);
             }
-            return await OfficeFilePublisher.PublishAsync(stage, destination, settings.FileConflictPolicy,
+            return await OfficeFilePublisher.PublishAsync(stage, destination, settings.FileConflict,
                 settings.PublicationGuard, token).ConfigureAwait(false);
         } finally { if (File.Exists(stage)) File.Delete(stage); }
     }

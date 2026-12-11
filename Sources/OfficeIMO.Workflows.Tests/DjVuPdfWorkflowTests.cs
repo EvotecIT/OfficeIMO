@@ -47,7 +47,7 @@ public sealed class DjVuPdfWorkflowTests {
                 InputPath = input,
                 OutputPath = output,
                 ConversionRouteId = "djvu-pdf",
-                ConflictPolicy = OfficePublicationPolicy.Replace,
+                FileConflict = OfficeFileConflictPolicy.Replace,
                 ConversionOptions = new() {
                     FailOnLoss = true,
                     RouteOptions = new OfficeWorkflowRouteOptions { DjVu = new DjVuPdfExportOptions() }
