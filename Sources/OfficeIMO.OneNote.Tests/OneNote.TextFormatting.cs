@@ -61,7 +61,7 @@ public sealed class OneNoteTextFormattingTests {
         var page = new OneNotePage { Title = "Script", PageSize = OneNotePageSize.IndexCard };
         page.Outlines.Add(outline);
 
-        OneNotePageVisualSnapshot snapshot = OneNotePageRenderer.CreateSnapshot(page, new OneNotePageRenderingOptions { IncludeTitle = false });
+        OneNotePageVisualSnapshot snapshot = OneNotePageRenderer.CreateSnapshot(page, new OneNotePageRenderingOptions { Content = OneNotePageContent.All & ~OneNotePageContent.Title });
         OfficeDrawingRichText richText = Assert.IsType<OfficeDrawingRichText>(snapshot.Drawing.Elements.Single(element => element is OfficeDrawingRichText));
 
         Assert.Equal(expected, Assert.Single(richText.Runs).Baseline);
@@ -80,7 +80,7 @@ public sealed class OneNoteTextFormattingTests {
         page.Outlines.Add(outline);
 
         OfficeDrawingRichText richText = Assert.Single(page.ToDrawing(
-            new OneNotePageRenderingOptions { IncludeTitle = false }).Elements.OfType<OfficeDrawingRichText>());
+            new OneNotePageRenderingOptions { Content = OneNotePageContent.All & ~OneNotePageContent.Title }).Elements.OfType<OfficeDrawingRichText>());
         OfficeRichTextRun actual = Assert.Single(richText.Runs);
         Assert.Equal((byte)0, actual.Color.A);
         Assert.Equal((byte)0, actual.BackgroundColor!.Value.A);
@@ -102,7 +102,7 @@ public sealed class OneNoteTextFormattingTests {
         var page = new OneNotePage { Title = "Mixed math", PageSize = OneNotePageSize.IndexCard };
         page.Outlines.Add(outline);
 
-        OfficeDrawing drawing = page.ToDrawing(new OneNotePageRenderingOptions { IncludeTitle = false });
+        OfficeDrawing drawing = page.ToDrawing(new OneNotePageRenderingOptions { Content = OneNotePageContent.All & ~OneNotePageContent.Title });
         OfficeDrawingRichText richText = Assert.Single(drawing.Elements.OfType<OfficeDrawingRichText>());
         OfficeRichTextRun run = Assert.Single(richText.Runs);
 
@@ -136,7 +136,7 @@ public sealed class OneNoteTextFormattingTests {
         var section = new OneNoteSection { Name = "Typography" };
         section.Pages.Add(page);
 
-        OfficeImageExportResult result = Assert.Single(section.ToImages(format));
+        OfficeImageExportResult result = Assert.Single(section.ToImages(new OneNotePageRenderingOptions { Format = format }));
 
         Assert.Equal(format, result.Format);
         Assert.True(result.Bytes.Length > 32);

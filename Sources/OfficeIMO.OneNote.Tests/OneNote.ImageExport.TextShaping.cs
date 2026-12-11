@@ -21,7 +21,7 @@ public sealed class OneNoteImageExportTextShapingTests {
             ManagedTextShapingTestAssets.FamilyName,
             ManagedTextShapingTestAssets.CreateFont('A'));
 
-        OfficeImageExportResult result = page.ToImage(OfficeImageExportFormat.Png, options);
+        OfficeImageExportResult result = page.ToImage(options);
 
         Assert.Equal(OfficeImageExportFormat.Png, result.Format);
         Assert.Contains(provider.Requests, request =>

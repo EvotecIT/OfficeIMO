@@ -35,7 +35,7 @@ internal static class OneNoteVisualHtmlRenderer {
                 reference.SectionPath + "/" + title);
             string svg = OfficeDrawingSvgExporter.ToSvg(
                 snapshot.Drawing,
-                options.PageRendering.Scale,
+                options.PageRendering.UnitScale,
                 OfficeSvgSizeUnit.Pixel,
                 fallbackCodec,
                 id + "-");
