@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text;
 using System.Xml;
 using System.Xml.Linq;
@@ -95,6 +96,7 @@ internal static class WordStrictPackage {
             var parents = new Stack<string>();
             var parentNamespaces = new Stack<string>();
             bool relativePercentage = false;
+            var percentage = new StringBuilder();
             while (reader.Read()) {
                 switch (reader.NodeType) {
                     case XmlNodeType.XmlDeclaration:
@@ -107,12 +109,7 @@ internal static class WordStrictPackage {
                         string elementPrefix = reader.Prefix;
                         if (shapeNamespace != null) {
                             changed = true;
-                            elementPrefix = elementNamespace switch {
-                                WordprocessingShape => "wps",
-                                WordprocessingGroup => "wpg",
-                                WordprocessingCanvas => "wpc",
-                                _ => "w"
-                            };
+                            elementPrefix = ShapePrefix(reader, elementNamespace, ref changed);
                         }
                         bool strictWord = elementNamespace == wordprocessing && reader.NamespaceURI != wordprocessing;
                         bool document = strictWord && reader.LocalName == "document";
@@ -130,6 +127,7 @@ internal static class WordStrictPackage {
                         bool empty = reader.IsEmptyElement;
                         relativePercentage = !empty && reader.NamespaceURI == WordprocessingDrawing2010 &&
                             reader.LocalName is "pctWidth" or "pctHeight" or "pctPosHOffset" or "pctPosVOffset";
+                        percentage.Clear();
                         writer.WriteStartElement(elementPrefix, reader.LocalName, elementNamespace);
                         if (reader.MoveToFirstAttribute()) {
                             do {
@@ -167,12 +165,20 @@ internal static class WordStrictPackage {
                     case XmlNodeType.EndElement:
                         if (parents.Count > 0) parents.Pop();
                         if (parentNamespaces.Count > 0) parentNamespaces.Pop();
+                        // A relative size or position such as 40% is 40000 thousandths of a percent in Transitional. Its
+                        // text is converted whole, however it was split.
+                        if (relativePercentage) writer.WriteString(TransitionalPercentage(percentage.ToString().Trim(), 1000, ref changed));
                         relativePercentage = false;
                         writer.WriteFullEndElement();
                         break;
+                    case XmlNodeType.Text when relativePercentage:
+                    case XmlNodeType.CDATA when relativePercentage:
+                    case XmlNodeType.Whitespace when relativePercentage:
+                    case XmlNodeType.SignificantWhitespace when relativePercentage:
+                        percentage.Append(reader.Value);
+                        break;
                     case XmlNodeType.Text:
-                        // A relative size or position such as 40% is 40000 thousandths of a percent in Transitional.
-                        writer.WriteString(relativePercentage ? TransitionalPercentage(reader.Value.Trim(), 1000, ref changed) : reader.Value);
+                        writer.WriteString(reader.Value);
                         break;
                     case XmlNodeType.SignificantWhitespace:
                     case XmlNodeType.Whitespace:
@@ -191,6 +197,22 @@ internal static class WordStrictPackage {
             }
         }
         return changed ? output.ToArray() : null;
+    }
+
+    // The prefix a translated shape, group, canvas or text box element is written with: its usual one, or a numbered one
+    // when the element itself declares that prefix for another namespace.
+    private static string ShapePrefix(XmlReader reader, string elementNamespace, ref bool changed) {
+        string prefix = elementNamespace switch {
+            WordprocessingShape => "wps",
+            WordprocessingGroup => "wpg",
+            WordprocessingCanvas => "wpc",
+            _ => "w"
+        };
+        string candidate = prefix;
+        for (int number = 1; reader.GetAttribute("xmlns:" + candidate) is { } declared && ProjectNamespace(declared, ref changed) != elementNamespace; number++) {
+            candidate = prefix + number.ToString(CultureInfo.InvariantCulture);
+        }
+        return candidate;
     }
 
     // The Transitional namespace of a shape, group or canvas element that Strict writes in the drawing namespace, and of

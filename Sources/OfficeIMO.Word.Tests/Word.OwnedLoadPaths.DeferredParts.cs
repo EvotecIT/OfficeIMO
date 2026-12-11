@@ -98,8 +98,10 @@ public sealed partial class WordOwnedLoadPaths {
         Assert.Contains("schema=\"" + StrictWordprocessing + "\"", PackageEntries.ReadText(saved, "customXml/item1.xml"));
     }
 
-    [Fact]
-    public void StrictTextBoxesLoadAsWordprocessingShapesWithTheirText() {
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void StrictTextBoxesLoadAsWordprocessingShapesWithTheirText(bool localDeclarations) {
         const string StrictWordprocessing = "http://purl.oclc.org/ooxml/wordprocessingml/main";
         // A Strict text box keeps the shape and its text in the Strict drawing and Word namespaces, with percentages.
         const string TextBox = "<w:p><w:r><w:drawing xmlns:wp=\"http://purl.oclc.org/ooxml/drawingml/wordprocessingDrawing\" xmlns:wp14=\"http://schemas.microsoft.com/office/word/2010/wordprocessingDrawing\" xmlns:wne=\"http://schemas.microsoft.com/office/word/2006/wordml\"><wp:anchor distT=\"0\" distB=\"0\" distL=\"0\" distR=\"0\" simplePos=\"0\" relativeHeight=\"1\" behindDoc=\"0\" locked=\"0\" layoutInCell=\"1\" allowOverlap=\"1\">" +
@@ -109,9 +111,15 @@ public sealed partial class WordOwnedLoadPaths {
             "<wp:wsp><wp:cNvSpPr txBox=\"1\"/><wp:spPr><a:xfrm><a:off x=\"0\" y=\"0\"/><a:ext cx=\"2797810\" cy=\"268605\"/></a:xfrm><a:prstGeom prst=\"rect\"><a:avLst/></a:prstGeom></wp:spPr>" +
             "<wp:txbx><wne:txbxContent><w:p><w:r><w:t>Boxed</w:t></w:r></w:p></wne:txbxContent></wp:txbx><wp:bodyPr/></wp:wsp></a:graphicData></a:graphic>" +
             "<wp14:sizeRelH relativeFrom=\"page\"><wp14:pctWidth>36%</wp14:pctWidth></wp14:sizeRelH></wp:anchor></w:drawing></w:r></w:p>";
+        // A producer may declare the shape's prefix on the shape itself, and split a percentage with a comment or CDATA.
+        string textBox = !localDeclarations ? TextBox : TextBox
+            .Replace("<wp:wsp>", "<wps:wsp xmlns:wps=\"http://purl.oclc.org/ooxml/drawingml/wordprocessingDrawing\">")
+            .Replace("</wp:wsp>", "</wps:wsp>")
+            .Replace(">45.5%<", "><![CDATA[45.5%]]><")
+            .Replace(">36%<", ">3<!--width-->6%<");
         byte[] strict = PackageEntries.RewriteAll(Create("Strict"), (name, xml) => name switch {
             "word/document.xml" => xml
-                .Replace("<w:body>", "<w:body>" + TextBox)
+                .Replace("<w:body>", "<w:body>" + textBox)
                 .Replace(TransitionalWordprocessing, StrictWordprocessing),
             _ => null
         });
