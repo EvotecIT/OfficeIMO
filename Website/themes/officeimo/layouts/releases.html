@@ -107,7 +107,7 @@
             <span class="imo-release__counts">
               {{~ for count in release.counts ~}}<span class="imo-release__count" data-kind="{{ count.kind }}">{{ count.count }} {{ count.label | string.downcase }}</span>{{~ end ~}}
             </span>
-            {{~ if release.url ~}}<a class="imo-release__github" href="{{ release.url }}">Release and downloads</a>{{~ end ~}}
+            {{~ if release.url ~}}<a class="imo-release__github" href="{{ release.url }}">{{ release.version }} release and downloads</a>{{~ end ~}}
           </header>
 
           {{~ if release.summary_html != "" ~}}
@@ -134,7 +134,7 @@
               <a class="imo-btn imo-btn-primary imo-release__cta" href="{{ release.breaking.upgrade_url }}">Upgrade from {{ release.breaking.from }}</a>
               {{~ else ~}}
               <p>Code written for the previous major version needs changes.</p>
-              <a class="imo-btn imo-btn-primary imo-release__cta" href="{{ release.breaking.upgrade_url }}">Read the upgrade notes</a>
+              <a class="imo-btn imo-btn-primary imo-release__cta" href="{{ release.breaking.upgrade_url }}">Read the {{ release.version }} upgrade notes</a>
               {{~ end ~}}
             </div>
             {{~ if release.breaking.areas.size > 0 ~}}
@@ -224,7 +224,7 @@
             <h2 id="{{ version.anchor }}-title"><a href="#{{ version.anchor }}" class="imo-release__anchor">{{ version.title }}</a></h2>
             <span class="imo-badge" data-kind="breaking">From {{ version.baseline }}</span>
             {{~ if version.release_url != "" ~}}<a class="imo-release__github" href="{{ version.release_url }}">{{ version.release_label }} release notes</a>{{~ end ~}}
-            <a class="imo-release__github" href="{{ version.doc_url }}">One document</a>
+            <a class="imo-release__github" href="{{ version.doc_url }}">{{ version.version }} notes as one document</a>
           </header>
           <div class="imo-release__summary imo-prose">{{ version.intro_html }}</div>
           {{~ for area in version.areas ~}}
