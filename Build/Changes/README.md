@@ -47,6 +47,22 @@ A breaking change names its API map entries as `<area>/<entry id>`:
 
 Unreleased changes are checked against the API map folder of the next version, read from `<VersionPrefix>` in `Sources/OfficeIMO.Word/OfficeIMO.Word.csproj`.
 
+## What CI checks
+
+Every package records its public API in `Sources/<project>/PublicAPI.Shipped.txt` and `PublicAPI.Unshipped.txt`. The release-notes workflow compares them with the base branch, so it knows when a pull request changed the API:
+
+- **The API changed:** the pull request must add or edit a file in `unreleased/`.
+- **Shipped API was removed or changed** (a line removed from `PublicAPI.Shipped.txt`, or a `*REMOVED*` line added to `PublicAPI.Unshipped.txt`): one of the pull request's change files must list the upgrade notes under `breaking`.
+- **Every `breaking` reference names an API map entry, and every API map entry is referenced.**
+
+Moving lines from Unshipped to Shipped at a release, or reordering them, doesn't count as a change. For an API change users never see, such as test-only surface or an analyzer baseline reset, add the `no-changelog` label to the pull request; it lifts the first rule only. A breaking change always needs its upgrade notes.
+
+To run the check locally against `master`:
+
+```powershell
+./Build/Changes/Test-PullRequestChanges.ps1 -Base origin/master
+```
+
 Check your files before pushing:
 
 ```powershell

@@ -2,11 +2,14 @@ name: Release notes
 
 on:
   pull_request:
+    # labeled and unlabeled re-run the check when the no-changelog label changes.
+    types: [opened, synchronize, reopened, labeled, unlabeled]
     paths:
       - '.github/workflows/release-notes.yml'
       - 'Build/ApiMap/**'
       - 'Build/Changes/**'
       - 'Docs/Migration/**'
+      - 'Sources/**/PublicAPI.*.txt'
       - 'Sources/OfficeIMO.Word/OfficeIMO.Word.csproj'
   workflow_dispatch:
 
@@ -23,7 +26,15 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
+          # The pull request's merge commit and its first parent, the base branch.
+          fetch-depth: 2
           persist-credentials: false
+      - name: Check that API changes have a change file and breaking changes have upgrade notes
+        if: github.event_name == 'pull_request'
+        shell: pwsh
+        env:
+          NO_CHANGELOG: ${{ contains(github.event.pull_request.labels.*.name, 'no-changelog') }}
+        run: ./Build/Changes/Test-PullRequestChanges.ps1 -Base HEAD^1 -Head HEAD -SkipChangeFile:($env:NO_CHANGELOG -eq 'true')
       - name: Check the change files and their upgrade notes
         shell: pwsh
         run: ./Build/Changes/Update-Changelog.ps1
