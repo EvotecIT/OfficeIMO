@@ -33,7 +33,7 @@ public static partial class PdfWordConverterExtensions {
         var timer = Stopwatch.StartNew();
         using WordDocument value = Convert(document, effective, out OfficeConversionReport report, cancellationToken);
         cancellationToken.ThrowIfCancellationRequested();
-        OfficeConversionFailures.Run(report, () => OfficeBoundedDocumentSave.ToPath(path, stream => value.Save(stream), effective, cancellationToken));
+        OfficeConversionFailures.Run(report, () => OfficeBoundedDocumentSave.ToStagedPath(path, staged => value.Save(staged), effective, cancellationToken));
         return new OfficeConversionReport("Pdf", "Word", Path.GetFullPath(path),
             report.ItemsWritten, timer.Elapsed, report.Diagnostics);
     }
@@ -57,7 +57,7 @@ public static partial class PdfWordConverterExtensions {
         var timer = Stopwatch.StartNew();
         using WordDocument value = Convert(document, effective, out OfficeConversionReport report, cancellationToken);
         await OfficeConversionFailures.RunAsync(report,
-            () => OfficeBoundedDocumentSave.ToPathAsync(path, stream => value.Save(stream), effective, cancellationToken)).ConfigureAwait(false);
+            () => OfficeBoundedDocumentSave.ToStagedPathAsync(path, staged => value.SaveAsync(staged, cancellationToken), effective, cancellationToken)).ConfigureAwait(false);
         return new OfficeConversionReport("Pdf", "Word", Path.GetFullPath(path),
             report.ItemsWritten, timer.Elapsed, report.Diagnostics);
     }

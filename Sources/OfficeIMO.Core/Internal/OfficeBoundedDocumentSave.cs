@@ -36,6 +36,50 @@ internal static class OfficeBoundedDocumentSave {
         await buffer.CopyToAsync(destination, 81920, cancellationToken).ConfigureAwait(false);
     }
 
+    /// <summary>
+    /// Path save for documents whose saver picks the file format from the extension (DOC, XLS, PPT, templates, macro-enabled
+    /// files): the document is saved under the destination's file name in a private folder, checked against the limit and
+    /// then committed with the conflict policy.
+    /// </summary>
+    internal static void ToStagedPath(string path, Action<string> saveToPath, OfficeOutputOptions options, CancellationToken cancellationToken) {
+        ArgumentNullException.ThrowIfNull(path);
+        ArgumentNullException.ThrowIfNull(saveToPath);
+        OfficeFileCommit.ConflictPolicy policy = OfficeFileCommit.ForSave(options.FileConflict, nameof(OfficeOutputOptions.FileConflict));
+        string directory = OfficeTemporaryDirectory.Create("officeimo-bounded-save-");
+        try {
+            string staged = Path.Combine(directory, Path.GetFileName(Path.GetFullPath(path)));
+            saveToPath(staged);
+            cancellationToken.ThrowIfCancellationRequested();
+            EnsureWithinLimit(new FileInfo(staged).Length, options);
+            OfficeFileCommit.Write(path, output => { using FileStream input = File.OpenRead(staged); input.CopyTo(output); }, cancellationToken, policy);
+        } finally {
+            try { Directory.Delete(directory, recursive: true); } catch (IOException) { } catch (UnauthorizedAccessException) { }
+        }
+    }
+
+    internal static async Task ToStagedPathAsync(string path, Func<string, Task> saveToPath, OfficeOutputOptions options, CancellationToken cancellationToken) {
+        ArgumentNullException.ThrowIfNull(path);
+        ArgumentNullException.ThrowIfNull(saveToPath);
+        OfficeFileCommit.ConflictPolicy policy = OfficeFileCommit.ForSave(options.FileConflict, nameof(OfficeOutputOptions.FileConflict));
+        string directory = OfficeTemporaryDirectory.Create("officeimo-bounded-save-");
+        try {
+            string staged = Path.Combine(directory, Path.GetFileName(Path.GetFullPath(path)));
+            await saveToPath(staged).ConfigureAwait(false);
+            cancellationToken.ThrowIfCancellationRequested();
+            EnsureWithinLimit(new FileInfo(staged).Length, options);
+            await OfficeFileCommit.WriteAsync(path, output => { using FileStream input = File.OpenRead(staged); input.CopyTo(output); }, policy, cancellationToken).ConfigureAwait(false);
+        } finally {
+            try { Directory.Delete(directory, recursive: true); } catch (IOException) { } catch (UnauthorizedAccessException) { }
+        }
+    }
+
+    private static void EnsureWithinLimit(long length, OfficeOutputOptions options) {
+        if (length > options.MaxOutputBytes) {
+            throw new IOException("The output is " + length.ToString(System.Globalization.CultureInfo.InvariantCulture)
+                + " bytes, more than MaxOutputBytes (" + options.MaxOutputBytes.ToString(System.Globalization.CultureInfo.InvariantCulture) + ") allows.");
+        }
+    }
+
     private static OfficeBoundedMemoryStream Serialize(Action<Stream> save, OfficeOutputOptions options) {
         ArgumentNullException.ThrowIfNull(save);
         var buffer = new OfficeBoundedMemoryStream(Math.Min(options.MaxOutputBytes, int.MaxValue));

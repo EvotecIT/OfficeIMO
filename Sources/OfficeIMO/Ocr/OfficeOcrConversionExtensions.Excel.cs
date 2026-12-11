@@ -48,7 +48,7 @@ public static partial class OfficeOcrConversionExtensions {
         var timer = Stopwatch.StartNew();
         using ExcelDocument value = source.ToExcel(options, out OfficeConversionReport report, cancellationToken);
         cancellationToken.ThrowIfCancellationRequested();
-        global::OfficeIMO.Core.Internal.OfficeConversionFailures.Run(report, () => value.Save(path));
+        global::OfficeIMO.Core.Internal.OfficeConversionFailures.Run(report, () => global::OfficeIMO.Core.Internal.OfficeBoundedDocumentSave.ToStagedPath(path, staged => value.Save(staged), (options ?? new PdfExcelExportOptions()), cancellationToken));
         return new OfficeConversionReport("Pdf", "Excel", Path.GetFullPath(path), report.ItemsWritten, timer.Elapsed, report.Diagnostics);
     }
 
@@ -58,7 +58,7 @@ public static partial class OfficeOcrConversionExtensions {
         var timer = Stopwatch.StartNew();
         using ExcelDocument value = source.ToExcel(options, out OfficeConversionReport report, cancellationToken);
         cancellationToken.ThrowIfCancellationRequested();
-        global::OfficeIMO.Core.Internal.OfficeConversionFailures.Run(report, () => value.Save(stream));
+        global::OfficeIMO.Core.Internal.OfficeConversionFailures.Run(report, () => global::OfficeIMO.Core.Internal.OfficeBoundedDocumentSave.ToStream(stream, buffer => value.Save(buffer), (options ?? new PdfExcelExportOptions()), cancellationToken));
         return new OfficeConversionReport("Pdf", "Excel", itemsWritten: report.ItemsWritten, elapsed: timer.Elapsed, diagnostics: report.Diagnostics);
     }
 
@@ -68,7 +68,7 @@ public static partial class OfficeOcrConversionExtensions {
         options = (options ?? new PdfExcelExportOptions()).Clone();
         var timer = Stopwatch.StartNew();
         using ExcelDocument value = source.ToExcel(options, out OfficeConversionReport report, cancellationToken);
-        await global::OfficeIMO.Core.Internal.OfficeConversionFailures.RunAsync(report, () => value.SaveAsync(path, cancellationToken: cancellationToken)).ConfigureAwait(false);
+        await global::OfficeIMO.Core.Internal.OfficeConversionFailures.RunAsync(report, () => global::OfficeIMO.Core.Internal.OfficeBoundedDocumentSave.ToStagedPathAsync(path, staged => value.SaveAsync(staged, cancellationToken: cancellationToken), (options ?? new PdfExcelExportOptions()), cancellationToken)).ConfigureAwait(false);
         return new OfficeConversionReport("Pdf", "Excel", Path.GetFullPath(path), report.ItemsWritten, timer.Elapsed, report.Diagnostics);
     }
 
@@ -78,7 +78,7 @@ public static partial class OfficeOcrConversionExtensions {
         options = (options ?? new PdfExcelExportOptions()).Clone();
         var timer = Stopwatch.StartNew();
         using ExcelDocument value = source.ToExcel(options, out OfficeConversionReport report, cancellationToken);
-        await global::OfficeIMO.Core.Internal.OfficeConversionFailures.RunAsync(report, () => value.SaveAsync(stream, cancellationToken: cancellationToken)).ConfigureAwait(false);
+        await global::OfficeIMO.Core.Internal.OfficeConversionFailures.RunAsync(report, () => global::OfficeIMO.Core.Internal.OfficeBoundedDocumentSave.ToStreamAsync(stream, buffer => value.Save(buffer), (options ?? new PdfExcelExportOptions()), cancellationToken)).ConfigureAwait(false);
         return new OfficeConversionReport("Pdf", "Excel", itemsWritten: report.ItemsWritten, elapsed: timer.Elapsed, diagnostics: report.Diagnostics);
     }
 }
