@@ -416,8 +416,9 @@ namespace OfficeIMO.Word.Pdf {
                 : GetNativeUniformTableBorder(tableBorders);
             // A row's table property exceptions can replace the table borders for that row only.
             bool rowBorderExceptions = table.Rows.Any(row => row.Node().WChild("tblPrEx").WChild("tblBorders").HasChildren());
-            // Rows without exceptions keep the configured fallback grid of a table without borders of its own.
-            if (rowBorderExceptions && border == null && !HasNativeTableBorder(tableBorders) && style.BorderColor is { } fallbackColor &&
+            // Rows without exceptions keep the configured fallback grid of a table that declares no borders. Borders
+            // declared as none or nil stay off.
+            if (rowBorderExceptions && border == null && !tableBorders.HasChildren() && style.BorderColor is { } fallbackColor &&
                 style.BorderWidth.ToPoints() > 0D)
                 tableBorders = CreateNativeFallbackTableBorders(fallbackColor, style.BorderWidth.ToPoints());
             if (border != null && !rowBorderExceptions) {

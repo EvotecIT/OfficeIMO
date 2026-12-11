@@ -34,27 +34,29 @@ public static partial class WordPdfConverterExtensions {
             // The box paints in its own coordinates, from its top-left corner.
             var content = new PdfCore.PdfPageCanvas(allowOutOfPageCoordinates: true);
             OfficeShape? decoration = CreateNativePlacedTextBoxDecoration(box, frame);
-            if (decoration != null)
-                content.Shape(decoration, global::OfficeIMO.OfficeLength.Points(0D), global::OfficeIMO.OfficeLength.Points(0D));
             double outline = GetNativePlacedTextBoxOutlineInset(decoration);
             double contentWidth = frame.Width - frame.LeftInset - frame.RightInset - 2D * outline;
             double contentHeight = frame.Height - frame.TopInset - frame.BottomInset - 2D * outline;
-            double clipHeight = frame.Height;
-            // A body box that resizes to fit its text grows downward from its top, so text past the stored
-            // height stays visible. Header and footer boxes keep their stored frame.
-            if (defaults.RunningContentContext == null &&
-                box.TextBodyPropertiesNode() is { Exists: true } textBody && textBody.Child(WordXml.A, "spAutoFit").Exists) {
-                double grownHeight = Math.Max(frame.Height, pdf.PageSize.Height.ToPoints());
-                contentHeight += grownHeight - frame.Height;
-                clipHeight = grownHeight;
-            }
+            // A body box that resizes to fit its text grows downward from its top with its fill and outline, so
+            // text past the stored height stays inside the box. Header and footer boxes keep their stored frame.
+            bool growsWithText = defaults.RunningContentContext == null &&
+                box.TextBodyPropertiesNode() is { Exists: true } textBody && textBody.Child(WordXml.A, "spAutoFit").Exists;
             IReadOnlyList<WordParagraph> inner = GetNativeTextBoxParagraphs(box);
-            if (inner.Count > 0 && contentWidth > 0D && contentHeight > 0D) {
-                IReadOnlyList<PdfCore.IPdfBlock> blocks = pdf.CaptureBlocks(builder => RenderNativeTextBoxFrameContent(builder,
-                    pdf.PageSize, section, inner, getMarker, notes, options, defaults, fontMap, contentWidth));
+            IReadOnlyList<PdfCore.IPdfBlock> blocks = inner.Count > 0 && contentWidth > 0D && contentHeight > 0D
+                ? pdf.CaptureBlocks(builder => RenderNativeTextBoxFrameContent(builder,
+                    pdf.PageSize, section, inner, getMarker, notes, options, defaults, fontMap, contentWidth))
+                : Array.Empty<PdfCore.IPdfBlock>();
+            if (blocks.Count > 0 && growsWithText) {
+                // Without a fill or outline there is nothing to grow, so the clip only has to clear the page.
+                double clipHeight = decoration == null ? Math.Max(frame.Height, pdf.PageSize.Height.ToPoints()) : frame.Height;
+                content.PlacedFlow(blocks, frame.LeftInset + outline, frame.TopInset + outline, contentWidth, contentHeight,
+                    0D, 0D, frame.Width, clipHeight, decoration, frame.BottomInset + outline);
+            } else {
+                if (decoration != null)
+                    content.Shape(decoration, global::OfficeIMO.OfficeLength.Points(0D), global::OfficeIMO.OfficeLength.Points(0D));
                 if (blocks.Count > 0)
                     content.PlacedFlow(blocks, frame.LeftInset + outline, frame.TopInset + outline, contentWidth, contentHeight,
-                        0D, 0D, frame.Width, clipHeight);
+                        0D, 0D, frame.Width, frame.Height);
             }
             IReadOnlyList<PdfCore.PdfCanvasItem> items = content.Items;
             // An unpainted box still keeps wrapped text out of its rectangle.
@@ -262,6 +264,12 @@ public static partial class WordPdfConverterExtensions {
             body.Attr("vert") is { } vertical && vertical != "horz" ||
             body.Int32Attr("numCol") is > 1)) return false;
 
+        // In a body with several columns a column-relative position needs the column pagination chooses.
+        // Headers and footers span the margins, so there the column is the margin.
+        if (layout.HorizontalRelativeFrom == "column" &&
+            !drawing.Ancestors().Any(parent => parent.IsW("hdr") || parent.IsW("ftr")) &&
+            section.Node().WChild("cols") is { IsNone: false } columns &&
+            (WordXml.ParseInt16(columns.WAttr("num")) > 1 || columns.Elements().Count() > 1)) return false;
         string? horizontalReference = layout.HorizontalRelativeFrom == "column" ? "margin" : layout.HorizontalRelativeFrom;
         string? verticalReference = layout.VerticalRelativeFrom == "line" ? "paragraph" : layout.VerticalRelativeFrom;
         PdfCore.PdfPageMargins margins = GetNativeMargins(section, options, (0D, 0D));

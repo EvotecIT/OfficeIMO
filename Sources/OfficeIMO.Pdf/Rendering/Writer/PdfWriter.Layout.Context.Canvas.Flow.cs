@@ -20,8 +20,24 @@ internal static partial class PdfWriter {
             // The frame never paints running content, so the page header and footer offsets do not apply to it.
             frame.HeaderOffsetY = OfficeLength.Zero;
             frame.FooterOffsetY = OfficeLength.Zero;
-            double measured = MeasureBlockSequence(item.Blocks, item.X, item.Width, frame.DefaultFontSize.ToPoints()) ?? pageHeight;
+            double? contentHeight = MeasureBlockSequence(item.Blocks, item.X, item.Width, frame.DefaultFontSize.ToPoints());
+            double measured = contentHeight ?? pageHeight;
             double virtualHeight = Math.Ceiling(Math.Max(item.Height, measured)) + 1D;
+            double clipHeight = item.ClipHeight;
+            if (item.GrowingBackground is { } background) {
+                // The background reaches below the content by its inset, never past the page.
+                // Content that cannot be measured keeps the page's room, as an unclipped frame would.
+                double grown = contentHeight is { } height
+                    ? item.Y - item.ClipY + height + item.GrowingBackgroundBottomInset
+                    : pageHeight - item.ClipY;
+                clipHeight = Math.Max(item.ClipHeight, Math.Min(grown, pageHeight - item.ClipY));
+                OfficeShape painted = background.Clone();
+                painted.Width = item.ClipWidth;
+                painted.Height = clipHeight;
+                RenderCanvasShape(new PdfCanvasShapeItem(
+                    PdfDocument.CreateShapeBlock(painted, OfficeAlignment.Left, spacingBefore: 0D, spacingAfter: 0D, null, null, null),
+                    item.ClipX, item.ClipY, 0D));
+            }
             frame.PageHeight = OfficeLength.Points(virtualHeight);
 
             using var story = new LayoutContext(frame, cancellationToken: cancellationToken,
@@ -48,7 +64,7 @@ internal static partial class PdfWriter {
             usedBold |= story.usedBold;
             usedItalic |= story.usedItalic;
             usedBoldItalic |= story.usedBoldItalic;
-            double clipBottom = pageHeight - item.ClipY - item.ClipHeight;
+            double clipBottom = pageHeight - item.ClipY - clipHeight;
             double shift = pageHeight - item.Y - virtualHeight;
             // Interactive regions and destinations were placed on the virtual page; move them into the frame.
             // Enclosing canvas effects transform rectangles afterwards, but destinations only when created.
@@ -59,15 +75,15 @@ internal static partial class PdfWriter {
             TransformCanvasRectangles(page.HighlightAnnotations, firstHighlightAnnotation, toFrame);
             TransformCanvasRectangles(page.FormFields, firstFormField, toFrame);
             // Content outside the frame is not painted, so its interactive regions must not remain either.
-            ClipFrameRectangles(page.Annotations, firstAnnotation, item.ClipX, clipBottom, item.ClipX + item.ClipWidth, clipBottom + item.ClipHeight,
+            ClipFrameRectangles(page.Annotations, firstAnnotation, item.ClipX, clipBottom, item.ClipX + item.ClipWidth, clipBottom + clipHeight,
                 link => (link.X1, link.Y1, link.X2, link.Y2), (link, box) => { link.X1 = box.X1; link.Y1 = box.Y1; link.X2 = box.X2; link.Y2 = box.Y2; });
-            ClipFrameRectangles(page.TextAnnotations, firstTextAnnotation, item.ClipX, clipBottom, item.ClipX + item.ClipWidth, clipBottom + item.ClipHeight,
+            ClipFrameRectangles(page.TextAnnotations, firstTextAnnotation, item.ClipX, clipBottom, item.ClipX + item.ClipWidth, clipBottom + clipHeight,
                 note => (note.X1, note.Y1, note.X2, note.Y2), null);
-            ClipFrameRectangles(page.FreeTextAnnotations, firstFreeTextAnnotation, item.ClipX, clipBottom, item.ClipX + item.ClipWidth, clipBottom + item.ClipHeight,
+            ClipFrameRectangles(page.FreeTextAnnotations, firstFreeTextAnnotation, item.ClipX, clipBottom, item.ClipX + item.ClipWidth, clipBottom + clipHeight,
                 note => (note.X1, note.Y1, note.X2, note.Y2), null);
-            ClipFrameRectangles(page.HighlightAnnotations, firstHighlightAnnotation, item.ClipX, clipBottom, item.ClipX + item.ClipWidth, clipBottom + item.ClipHeight,
+            ClipFrameRectangles(page.HighlightAnnotations, firstHighlightAnnotation, item.ClipX, clipBottom, item.ClipX + item.ClipWidth, clipBottom + clipHeight,
                 note => (note.X1, note.Y1, note.X2, note.Y2), null);
-            ClipFrameRectangles(page.FormFields, firstFormField, item.ClipX, clipBottom, item.ClipX + item.ClipWidth, clipBottom + item.ClipHeight,
+            ClipFrameRectangles(page.FormFields, firstFormField, item.ClipX, clipBottom, item.ClipX + item.ClipWidth, clipBottom + clipHeight,
                 field => (field.X1, field.Y1, field.X2, field.Y2), null);
             TransformCanvasPageImageBounds(page.Images, firstImage, toFrame);
             OfficeTransform toPage = toFrame.Then(_canvasEffectToPage);
@@ -83,7 +99,7 @@ internal static partial class PdfWriter {
             }
             sb.Append("q\n")
                 .Append(Format(item.ClipX)).Append(' ').Append(Format(clipBottom)).Append(' ')
-                .Append(Format(item.ClipWidth)).Append(' ').Append(Format(item.ClipHeight)).Append(" re W n\n")
+                .Append(Format(item.ClipWidth)).Append(' ').Append(Format(clipHeight)).Append(" re W n\n")
                 .Append("1 0 0 1 0 ").Append(Format(shift)).Append(" cm\n")
                 .Append(story.sb).Append("Q\n");
             pageDirty = true;

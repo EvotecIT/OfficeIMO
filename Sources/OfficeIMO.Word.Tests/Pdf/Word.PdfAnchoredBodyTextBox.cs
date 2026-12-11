@@ -8,14 +8,17 @@ namespace OfficeIMO.Tests;
 public partial class Word {
     // A body text box with no wrapping floats at its anchor position and leaves the body text where it is.
     // A box that stays in the flow moves the paragraphs anchoring the others, so then every body box stays there.
+    // A box placed from its column in a section with several columns stays in the flow, which knows the column.
     [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public void SaveAsPdf_BodyTextBoxWithoutWrappingFloatsAtItsAnchor(bool wrappingPeer) {
+    [InlineData(false, false)]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    public void SaveAsPdf_BodyTextBoxWithoutWrappingFloatsAtItsAnchor(bool wrappingPeer, bool columnInColumns) {
         using WordDocument document = WordDocument.Create();
+        if (columnInColumns) document.Sections[0].ColumnCount = 2;
         WordParagraph paragraph = document.AddParagraph("BODYTEXT");
         WordTextBox box = paragraph.AddText(string.Empty).AddTextBox("BOXTEXT", WordImageTextWrapping.InFrontOfText);
-        box.HorizontalPositionRelativeFrom = WordHorizontalRelativePosition.Page;
+        box.HorizontalPositionRelativeFrom = columnInColumns ? WordHorizontalRelativePosition.Column : WordHorizontalRelativePosition.Page;
         box.VerticalPositionRelativeFrom = WordVerticalRelativePosition.Page;
         box.HorizontalPositionOffset = OfficeLength.Points(300D);
         box.VerticalPositionOffset = OfficeLength.Points(400D);
@@ -29,7 +32,7 @@ public partial class Word {
         var boxText = Assert.Single(words, word => word.Text == "BOXTEXT").BoundingBox;
         var body = Assert.Single(words, word => word.Text == "BODYTEXT").BoundingBox;
         var after = Assert.Single(words, word => word.Text == "AFTER").BoundingBox;
-        if (wrappingPeer) {
+        if (wrappingPeer || columnInColumns) {
             Assert.True(pageHeight - boxText.Top < 400D, "The box stays in the flow with its paragraph.");
             return;
         }
@@ -72,15 +75,21 @@ public partial class Word {
         box.Width = OfficeLength.Points(100D);
         box.Height = OfficeLength.Points(20D);
         for (int line = 2; line <= 6; line++) box.Paragraphs[0].AddParagraph("LINE" + line);
-        using PdfPigDocument pdf = PdfPigDocument.Open(document.ToPdf().ToBytes());
+        box.AutoFit = WordTextBoxAutoFitType.ResizeShapeToFitText;
+        box.FillColor = OfficeIMO.OfficeColor.FromRgb(0, 200, 0);
+        byte[] bytes = document.ToPdf().ToBytes();
+        using PdfPigDocument pdf = PdfPigDocument.Open(bytes);
         var page = pdf.GetPage(1);
-        Assert.Contains(page.GetWords(), word => word.Text == "LINE6");
-        // No clip rectangle stops above the last line.
-        var operations = page.Operations;
-        for (int index = 1; index < operations.Count; index++) {
-            if (operations[index] is not UglyToad.PdfPig.Graphics.Operations.ClippingPaths.ModifyClippingByNonZeroWindingIntersect ||
-                operations[index - 1] is not UglyToad.PdfPig.Graphics.Operations.PathConstruction.AppendRectangle clip) continue;
-            Assert.False(clip.Height < 100D, $"A {clip.Height:0.#}pt clip cuts the text box's lines.");
-        }
+        // The last line is painted, not clipped at the stored 20pt height.
+        var last = Assert.Single(page.GetWords(), word => word.Text == "LINE6").BoundingBox;
+        // The fill grows with the text, so it still lies under and just below the last line.
+        var rendered = OfficeIMO.Pdf.PdfDocument.Load(bytes).Render.Pages(OfficeIMO.Pdf.PdfPageSelection.From(1),
+            new OfficeIMO.Pdf.PdfPageRenderOptions { Dpi = 72 })[0];
+        Assert.True(OfficeIMO.Drawing.OfficePngReader.TryDecode(rendered.Bytes!, out var bitmap));
+        int x = (int)Math.Round(last.Left + 1D), y = (int)Math.Round(page.Height - last.Bottom + 2D);
+        int index = (y * bitmap!.Width + x) * 4;
+        byte[] pixels = bitmap.GetPixels();
+        Assert.True(pixels[index] < 60 && pixels[index + 1] > 150 && pixels[index + 2] < 60,
+            $"Expected the box fill below the last line, found {pixels[index]},{pixels[index + 1]},{pixels[index + 2]}.");
     }
 }
