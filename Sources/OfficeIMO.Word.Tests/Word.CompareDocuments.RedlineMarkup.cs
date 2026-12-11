@@ -1833,6 +1833,57 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
+        public void CompareStructureRedlineKeepsUnrelatedParagraphsApartWhenBothStoriesEndWithAnEmptyParagraph() {
+            string sourcePath = Path.Combine(_directoryWithFiles, "compare_redline_unrelated_trailing_empty_source.docx");
+            using (WordDocument document = WordDocument.Create(sourcePath)) {
+                document.AddParagraph("Quarterly revenue grew");
+                document.AddParagraph().IndentationFirstLine = OfficeIMO.OfficeLength.Points(12);
+                document.PageSetup.Footer!.AddParagraph("Footer");
+                document.Save();
+            }
+
+            // The comparison pairs the source's empty paragraph with the blank line between the new paragraphs: the
+            // header the target adds shifts its alignment, and the indent gives the pair a finding of its own.
+            string targetPath = Path.Combine(_directoryWithFiles, "compare_redline_unrelated_trailing_empty_target.docx");
+            using (WordDocument document = WordDocument.Create(targetPath)) {
+                document.AddParagraph("Hiring plans paused");
+                document.AddParagraph();
+                document.AddParagraph("Office relocation scheduled");
+                document.AddParagraph();
+                document.AddParagraph();
+                document.PageSetup.Header!.AddParagraph("Header");
+                document.PageSetup.Footer!.AddParagraph("Footer");
+                document.Save();
+            }
+
+            string outputPath = Path.Combine(_directoryWithFiles, "compare_redline_unrelated_trailing_empty_output.docx");
+            WordDocumentComparer.Compare(sourcePath, targetPath, outputPath, new WordComparisonOptions { RevisionAuthor = "OfficeIMO Tests" });
+
+            // The two empty paragraphs that end the stories stand for each other instead, so the removed paragraph has a
+            // place before the last one and isn't merged into a new paragraph word by word.
+            using (WordDocument redline = WordDocument.Load(outputPath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
+                List<Paragraph> body = WordPartXml.Body(redline).Elements<Paragraph>().ToList();
+                Paragraph removed = Assert.Single(body, paragraph => paragraph.InnerText == "Quarterly revenue grew");
+                Assert.Empty(removed.Descendants<InsertedRun>());
+                Assert.Same(body[body.Count - 1], removed.NextSibling<Paragraph>());
+                Assert.Equal(string.Empty, body[body.Count - 1].InnerText);
+                Assert.All(body.Where(paragraph => paragraph.InnerText.Length > 0 && paragraph != removed), paragraph => Assert.Empty(paragraph.Descendants<DeletedRun>()));
+
+                var errors = redline.ValidateDocument();
+                Assert.True(errors.Count == 0, FormatValidationErrors(errors));
+            }
+
+            using (WordDocument accepted = WordDocument.Load(outputPath)) {
+                accepted.AcceptRevisions();
+                Assert.Equal(new[] { "Hiring plans paused", "", "Office relocation scheduled", "", "" }, accepted.Paragraphs.Select(paragraph => paragraph.Text).ToArray());
+            }
+            using (WordDocument rejected = WordDocument.Load(outputPath)) {
+                rejected.RejectRevisions();
+                Assert.Equal(new[] { "Quarterly revenue grew", "" }, rejected.Paragraphs.Select(paragraph => paragraph.Text).ToArray());
+            }
+        }
+
+        [Fact]
         public void CompareStructureRedlineKeepsNumbersOfDeletedListItemsTheTargetHasNoListFor() {
             string sourcePath = Path.Combine(_directoryWithFiles, "compare_redline_deleted_list_source.docx");
             using (WordDocument document = WordDocument.Create(sourcePath)) {

@@ -1062,6 +1062,14 @@ namespace OfficeIMO.Word {
                         if (!Anchored(index, target, -1) && !Anchored(index, target, 1)) dropped.Add(index);
                     }
                     foreach (int index in dropped) _matchedTarget[index] = -1;
+
+                    // Stories that both end with an empty paragraph keep those two paired, as neither mark can be tracked.
+                    // Removed paragraphs before it then go before the target's last paragraph instead of ending the story.
+                    int lastSource = _matchedTarget.Length - 1, lastTarget = _targetCount - 1;
+                    if (lastSource >= 0 && lastTarget >= 0 && _matchedTarget[lastSource] < 0 && _sourceTexts[lastSource].Length == 0 && _targetTexts[lastTarget].Length == 0 &&
+                        sourceOfTarget[lastTarget] < 0) {
+                        _matchedTarget[lastSource] = lastTarget;
+                    }
                 }
 
                 /// <summary>
