@@ -68,18 +68,28 @@ public sealed partial class OdgPage {
             (paragraph.Label == null || paragraph.Label.Run.Text.Length == 0)))
             throw new NotSupportedException("A line label without cached display text requires native field refresh.");
 
-        // Intrinsic width must not include the alignment offset of a centered/right paragraph.
-        var intrinsic = paragraphs.Select(IntrinsicLineLabelParagraph).ToArray();
-        OfficeDrawingTextMetrics metrics = ResolveTextMetrics(target, layoutMetrics, cancellationToken);
-        var measured = OfficeDrawingTextLayout.CreateParagraphsWithMetrics(intrinsic, double.MaxValue, double.MaxValue,
-            metrics, wrap: false, cancellationToken: cancellationToken);
-        if (measured.Clipped)
-            throw new NotSupportedException("Line-label text exceeds the shared paragraph layout limits.");
         var anchor = LineLabelAnchor(placement.Bounds, padding);
         double anchorWidth = anchor.Right - anchor.Left, anchorHeight = anchor.Bottom - anchor.Top;
+        bool wrapped = wrap == "wrap" && anchorWidth >= .001;
+        if (wrap == "wrap") {
+            report.Add(feature + ":label-wrapping",
+                wrapped ? OdfConversionMappingStatus.Approximated : OdfConversionMappingStatus.Unsupported,
+                message: wrapped
+                    ? "The caption wraps within the inset route width. Native applications may ignore the wrapping declaration."
+                    : "The inset route has no usable width. The caption remains unwrapped. Widen the route or reduce side padding.");
+        }
+
+        // Intrinsic width must not include the alignment offset of a centered/right paragraph.
+        var intrinsic = wrapped ? paragraphs : paragraphs.Select(IntrinsicLineLabelParagraph).ToArray();
+        OfficeDrawingTextMetrics metrics = ResolveTextMetrics(target, layoutMetrics, cancellationToken);
+        var measured = OfficeDrawingTextLayout.CreateParagraphsWithMetrics(intrinsic,
+            wrapped ? anchorWidth : double.MaxValue, double.MaxValue,
+            metrics, wrap: wrapped, cancellationToken: cancellationToken);
+        if (measured.Clipped)
+            throw new NotSupportedException("Line-label text exceeds the shared paragraph layout limits.");
         // Justified text areas span the route; the other alignments position an intrinsic
         // paragraph block. Paragraph alignment still applies independently inside that block.
-        double innerWidth = Math.Max(horizontal is null or "justify" ? Math.Max(anchorWidth, measured.Width) : measured.Width, .001);
+        double innerWidth = wrapped ? anchorWidth : Math.Max(horizontal is null or "justify" ? Math.Max(anchorWidth, measured.Width) : measured.Width, .001);
         double innerHeight = Math.Max(Math.Max(anchorHeight, measured.Height), .001);
         // Keep the declared padding on the shared frame. Native route insets determine its
         // placement before the frame grows to contain the caption's logical line boxes.
@@ -97,7 +107,7 @@ public sealed partial class OdgPage {
         // Grow only the paint canvas for overflowing ink, retaining the logical text frame,
         // its alignment and native anchor. Use the actual paragraph alignment for overhang.
         var aligned = OfficeDrawingTextLayout.CreateParagraphsWithMetrics(paragraphs, innerWidth, innerHeight,
-            metrics, wrap: false, cancellationToken: cancellationToken);
+            metrics, wrap: wrapped, cancellationToken: cancellationToken);
         if (aligned.Clipped || OfficeDrawingTextLayout.IsVerticalPaintClipped(
             aligned, innerHeight, vertical, metrics.MeasurePaintBounds, metrics.MeasureSegmentPaintBounds))
             ReportTextClipped(report, feature);
@@ -108,7 +118,7 @@ public sealed partial class OdgPage {
         double top = painted.ContentOffsetY, extra = painted.Height - measured.Height;
         var label = new OfficeDrawing(width + left + right, height + extra);
         CopyDrawingResources(target, label);
-        label.AddRichTextParagraphs(paragraphs, left, top, width, height, vertical, wrapText: false, padding: padding);
+        label.AddRichTextParagraphs(paragraphs, left, top, width, height, vertical, wrapText: wrapped, padding: padding);
         OfficeTransform transform = OfficeTransform.Translate(x - left, y - top).Then(placement.Transform);
         if (OdgShape.IsTranslationTransform(transform) && transform.OffsetX >= 0 && transform.OffsetY >= 0 &&
             transform.OffsetX + label.Width <= target.Width && transform.OffsetY + label.Height <= target.Height)

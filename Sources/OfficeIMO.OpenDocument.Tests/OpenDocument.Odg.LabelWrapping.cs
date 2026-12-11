@@ -13,7 +13,7 @@ public sealed partial class OpenDocumentOdgLineLabelTests {
     [InlineData("diagonal", true)]
     [InlineData("curve", false)]
     [InlineData("bent", false)]
-    public void DeclaredWrappingRetainsTheCompleteUnwrappedCaptionAndAnExplicitLoss(string route, bool line) {
+    public void DeclaredWrappingUsesAvailableRouteWidthAndReportsZeroWidthFallback(string route, bool line) {
         var document = OdgDocument.Create(); var page = document.AddPage();
         OfficePoint start = route == "vertical" ? new(200, 40) : new(100, 100);
         OfficePoint end = route switch { "vertical" => new(200, 180), "diagonal" => new(180, 200), _ => new(180, 100) };
@@ -32,11 +32,18 @@ public sealed partial class OpenDocumentOdgLineLabelTests {
             var result = read.Pages[0].ToDrawing();
             var frame = Assert.Single(Frames(result.Value));
             Assert.Equal("Alpha Beta Gamma Delta Epsilon Zeta Eta Theta Iota Kappa Lambda Mu\nSecond line", frame.Text.PlainText);
-            Assert.False(frame.Text.WrapText);
+            bool degenerate = !line && route == "vertical";
+            Assert.Equal(!degenerate, frame.Text.WrapText);
             Assert.Contains(result.Report.Mappings, m => m.Feature == "shape:Caption:text:label-wrapping" &&
-                m.Status == OdfConversionMappingStatus.Unsupported && m.Message!.Contains("unwrapped"));
-            Assert.DoesNotContain(result.Report.Mappings, m => m.Feature == "shape:Caption:text" && m.Status == OdfConversionMappingStatus.Skipped);
-            Assert.Throws<OdfConversionLossException>(() => read.Pages[0].ToDrawing(OdfConversionLossPolicy.ThrowOnSkippedOrUnsupported));
+                m.Status == (degenerate ? OdfConversionMappingStatus.Unsupported : OdfConversionMappingStatus.Approximated));
+            if (degenerate) {
+                Assert.Throws<OdfConversionLossException>(() => read.Pages[0].ToDrawing(OdfConversionLossPolicy.ThrowOnSkippedOrUnsupported));
+            } else {
+                double width = line ? OfficeGeometry.Distance(start, end) : end.X - start.X;
+                // Each endpoint rounds independently to the nearest 0.01 mm.
+                Assert.InRange(Math.Abs(width - frame.Text.Width), 0, 72d / 2540);
+                read.Pages[0].ToDrawing(OdfConversionLossPolicy.ThrowOnSkippedOrUnsupported);
+            }
             Assert.Equal((start.X + end.X) / 2, Center(frame).X, 2);
             Assert.InRange(Center(frame).Y, (route switch { "curve" => 160D, "bent" => 170D, _ => (start.Y + end.Y) / 2 }) - .02,
                 (route switch { "curve" => 160D, "bent" => 170D, _ => (start.Y + end.Y) / 2 }) + .02);
