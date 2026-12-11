@@ -18,7 +18,8 @@ Native read, in-memory modeling and persistence have separate qualification boun
 | `native.columns.add` | Yes | Add nullable scalar or Short Text fields to qualified Jet4/ACE12 tables. Existing rows, indexes, relationships and unrelated application objects are retained. |
 | `native.indexes.edit` | Yes | Jet 4 and ACE 12 standalone ascending index creation and removal. Relationship coordinates and shared trees are protected. |
 | `native.columns.rules` | Yes | Jet 4 and ACE 12 Required and AllowZeroLength rules on ordinary fields. Stored rows must satisfy newly imposed rules. |
-| `native.edit` | No | General native schema editing remains unqualified. Check the individual row, column and index operations. |
+| `native.tables.edit` | Yes | Jet 4 and ACE 12 table-only catalogs with built-in permissions. Add tables inside BeginUpdate, rename or remove independent tables, change supported unindexed fields and manage single Int32 relationships. |
+| `native.edit` | No | General native schema editing remains unqualified. Check the individual table, row, column and index operations. |
 | `native.convert` | Yes | Jet 4 and ACE 12 table databases with qualified fields, indexes, permissions and relationships. AssessSave checks the actual input. Only Caption and Description omissions can be accepted explicitly. |
 | `application.objects.read` | Yes | Jet3 catalog identities and exact catalog payloads with preserve-only definitions; Jet4/ACE application inventory and exact payloads; qualified ACE version-21 designer sections/controls/sources/event metadata, 76-byte StopMacro definitions, table data-macro XML and resource metadata. Jet version-19 designers and unknown definitions are preserve-only. Dependency references are partial and inert. |
 | `application.objects.write` | No | Form/report object creation, general designer changes and macro authoring are unqualified. Code-behind uses vba.edit; selected inert event edits use application.events.write. |

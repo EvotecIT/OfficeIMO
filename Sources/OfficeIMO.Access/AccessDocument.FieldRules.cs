@@ -12,7 +12,7 @@ namespace OfficeIMO.Access {
             if (value == (rule == "Required" ? field.IsRequired : field.AllowZeroLength)) return;
             var properties = field.Properties;
             if (table.NativeTable == null) {
-                EnsureMutable();
+                EnsureMutable(table);
                 var updated = properties.ToDictionary(pair => pair.Key, pair => pair.Value, StringComparer.OrdinalIgnoreCase);
                 updated[rule] = value;
                 field.Properties = new ReadOnlyDictionary<string, object?>(updated);

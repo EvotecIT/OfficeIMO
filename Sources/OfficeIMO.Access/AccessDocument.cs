@@ -99,12 +99,13 @@ namespace OfficeIMO.Access {
                     if (operation.Operation == "model.rows.read") enabled &= CatalogStatus != AccessCatalogStatus.NotDecoded;
                     if (operation.Operation == "native.catalog.read" || operation.Operation == "native.rows.read" || operation.Operation == "native.query.records.read") enabled &= CatalogStatus == AccessCatalogStatus.Decoded;
                     if (operation.Operation == "native.create") enabled &= CatalogStatus == AccessCatalogStatus.Modeled;
-                    if (operation.Operation == "native.convert") enabled &= AccessMode == DocumentAccessMode.ReadWrite
+                    if (operation.Operation is "native.convert" or "native.tables.edit") enabled &= AccessMode == DocumentAccessMode.ReadWrite
                         && Profile is AccessFormatProfile.Jet4 or AccessFormatProfile.Ace12
                         && (CatalogStatus == AccessCatalogStatus.Modeled ||
                             (CatalogStatus == AccessCatalogStatus.Decoded && NativeDatabase is { SelectedTables: null, DecodeApplicationObjects: true }))
                         && Queries.Count == 0 && Forms.Count == 0 && Reports.Count == 0 && Macros.Count == 0
                         && VbaProject.Modules.Count == 0 && ApplicationStreams.Count == 0 && DataMacros.Count == 0;
+                    if (operation.Operation == "native.tables.edit") enabled &= CatalogStatus == AccessCatalogStatus.Decoded;
                     if (operation.Operation == "native.rows.edit") enabled &= AccessMode == DocumentAccessMode.ReadWrite && CatalogStatus == AccessCatalogStatus.Decoded
                         && NativeDatabase?.SelectedTables == null
                         && (Profile is AccessFormatProfile.Jet4 or AccessFormatProfile.Ace12
@@ -127,7 +128,8 @@ namespace OfficeIMO.Access {
         }
 
         internal void EnsureNotDisposed() { if (_disposed) throw new ObjectDisposedException(nameof(AccessDocument)); }
-        internal void EnsureMutable() => EnsureMutationAllowed(modeledOnly: true);
+        internal void EnsureMutable(AccessTable? building = null) =>
+            EnsureMutationAllowed(modeledOnly: building == null || !_newTables.Contains(building));
         private void EnsureMutationAllowed(bool modeledOnly = false) {
             EnsureNotDisposed();
             if (AccessMode == DocumentAccessMode.ReadOnly) throw new InvalidOperationException("This Access document is read-only.");
@@ -158,11 +160,11 @@ namespace OfficeIMO.Access {
             if (_update != scope) throw new InvalidOperationException("This Access update scope is no longer active.");
             if (commit) {
                 cancellationToken.ThrowIfCancellationRequested();
-                if (_pendingRows.Count != 0) ApplyRowChanges(cancellationToken);
+                if (_pendingRows.Count != 0 || _newTables.Count != 0) ApplyTableChanges(cancellationToken);
                 // Open binary streams keep their managed snapshot alive after a commit.
                 // Releasing the undo list lets unreferenced snapshots be collected.
             }
-            _pendingRows.Clear();
+            _pendingRows.Clear(); _newTables.Clear();
             if (!commit) { for (int i = _undo.Count - 1; i >= 0; i--) _undo[i](); _changes.RemoveAll(x => x.Revision > revision); Revision = revision; }
             _undo.Clear(); _undoSnapshots.Clear(); _update = null;
         }

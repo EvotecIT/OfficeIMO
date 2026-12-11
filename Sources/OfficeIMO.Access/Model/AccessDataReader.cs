@@ -51,9 +51,6 @@ namespace OfficeIMO.Access {
             Check(); for (int i = 0; i < FieldCount; i++) if (StringComparer.OrdinalIgnoreCase.Equals(GetName(i), name)) return i;
             throw new IndexOutOfRangeException($"No field named '{name}'.");
         }
-        internal object? ValueForRewrite(int ordinal) => _cursor is AccessNativeRowCursor native
-            ? native.Current.ValueForRewrite(ordinal, _cancellation)
-            : _cursor.GetValue(ordinal, _cancellation);
         /// <inheritdoc />
         public override object GetValue(int ordinal) { Column(ordinal); return AccessTable.CopyValue(_cursor.GetValue(ordinal, _cancellation)) ?? DBNull.Value; }
         /// <inheritdoc />

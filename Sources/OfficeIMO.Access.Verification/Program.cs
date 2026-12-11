@@ -4,6 +4,57 @@ using System.Data;
 using System.Text;
 using System.Text.Json;
 
+if (args.Length == 3 && args[0] == "--edit-schema") {
+    using var input = AccessDocument.Load(args[1]);
+    using (var scope = input.BeginUpdate()) {
+        input.Tables.Add("Obsolete").Columns.Add("Old", AccessDataType.Int32);
+        var table = input.Tables.Add("Inventory");
+        table.Columns.AddAutoNumber("Id", 20);
+        table.Columns.Add("CompanyId", AccessDataType.Int32);
+        table.Columns.Add("Legacy", AccessDataType.Int16);
+        table.Columns.Add("Retired", AccessDataType.ShortText, 25);
+        var code = table.Columns.Add("Code", AccessDataType.ShortText, 18);
+        code.IsRequired = true;
+        code.AllowZeroLength = false;
+        table.Indexes.AddPrimaryKey("ProductPK", "Id");
+        table.Indexes.AddUnique("ByCode", "Code");
+        table.AppendRow(new AccessRowValues { ["Code"] = "Widget", ["CompanyId"] = 1, ["Legacy"] = (short)708, ["Retired"] = "Obsolete" });
+        scope.Commit();
+    }
+    input.Tables.Remove("Obsolete");
+    input.Tables["Inventory"].Rename("Products");
+    var products = input.Tables["Products"];
+    using (var edit = input.BeginUpdate()) {
+        var field = products.Columns["Legacy"];
+        field.Rename("Stock");
+        field.ChangeType(AccessDataType.Int32);
+        products.Columns.Remove("Retired");
+        edit.Commit();
+    }
+    var company = input.Tables["Companies"].Columns["Id"];
+    var product = input.Tables["Products"].Columns["CompanyId"];
+    input.Relationships.Add("Temporary", company, product);
+    input.Relationships.Remove("Temporary");
+    input.Relationships.Add("CompanyProducts", company, product);
+    input.Save(args[2]);
+    return;
+}
+
+if (args.Length == 2 && args[0] == "--check-schema") {
+    using var input = AccessDocument.Load(args[1]);
+    using var rows = input.Tables["Products"].OpenDataReader();
+    var products = new Dictionary<int, string>();
+    while (rows.Read()) {
+        int id = (int)rows["Id"];
+        products.Add(id, (string)rows["Code"]);
+        if ((int)rows["Stock"] != (id == 20 ? 708 : 71000))
+            throw new InvalidDataException("A widened field did not survive the desktop edit.");
+    }
+    if (products.Count != 2 || products[20] != "Widget" || products[21] != "Added")
+        throw new InvalidDataException("A product did not survive the desktop edit.");
+    return;
+}
+
 if (args.Length == 3 && args[0] == "--reject-binary-conversion") {
     using var input = AccessDocument.Load(args[1]);
     if (input.Tables["Blobs"].Columns["Payload"].DataType != AccessDataType.Binary)

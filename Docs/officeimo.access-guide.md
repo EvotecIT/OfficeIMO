@@ -193,6 +193,29 @@ using AccessDocument database = AccessDocument.Create(new AccessCreateOptions {
 });
 ```
 
+## Change a table database
+
+Use an update scope to define a new table in a loaded database. After committing the new table, add a relationship to an existing primary key. The changes remain in the document until you save it.
+
+```csharp
+using var database = AccessDocument.Load("companies.mdb");
+using (var edit = database.BeginUpdate()) {
+    var products = database.Tables.Add("Products");
+    products.Columns.AddAutoNumber("Id");
+    products.Columns.Add("CompanyId", AccessDataType.Int32);
+    products.Columns.Add("Code", AccessDataType.ShortText, 18).IsRequired = true;
+    products.Indexes.AddPrimaryKey("ProductPK", "Id");
+    products.Indexes.AddUnique("ByCode", "Code");
+    edit.Commit();
+}
+database.Relationships.Add("CompanyProducts",
+    database.Tables["Companies"].Columns["Id"],
+    database.Tables["Products"].Columns["CompanyId"]);
+database.Save("catalog.mdb");
+```
+
+For an independent table, use `table.Rename("Inventory")` or `database.Tables.Remove("Obsolete")`. For an unindexed field, use `column.Rename("Stock")` and `column.ChangeType(AccessDataType.Int32)` to rename and widen an Int16 field. Changes that require rewriting unknown references fail before persistence. See the [schema limits](../Sources/OfficeIMO.Access/SUPPORT.md#offline-row-editing).
+
 ## Edit rows in an offline database
 
 ```csharp

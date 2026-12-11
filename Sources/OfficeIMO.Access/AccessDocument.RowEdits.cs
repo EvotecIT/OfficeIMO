@@ -24,11 +24,15 @@ namespace OfficeIMO.Access {
             scope?.Commit(cancellationToken);
         }
 
-        private void ApplyRowChanges(CancellationToken cancellationToken) {
+        private void ApplyTableChanges(CancellationToken cancellationToken) {
             AccessNativeDatabase source = _mutation?.ReadProjection ?? NativeDatabase!;
             long maximumBytes = new AccessSaveOptions().MaxOutputBytes;
             using var allowance = source.PreserveMutationMetadataAllowance();
             AccessNativeWriter writer = AccessNativeWriter.StartTableEdit(source, maximumBytes, cancellationToken);
+            if (_newTables.Count != 0) {
+                AccessNativeWriter.RequireTableCatalog(this, source, cancellationToken);
+                writer.AddTables(source, _newTables);
+            }
             foreach (var batch in _pendingRows) {
                 cancellationToken.ThrowIfCancellationRequested();
                 AccessTable table = batch.Key;
@@ -62,6 +66,8 @@ namespace OfficeIMO.Access {
             ValidateRelationships(candidate, cancellationToken);
             cancellationToken.ThrowIfCancellationRequested();
             NativeMutation? previous = _mutation;
+            if (_newTables.Count != 0) AccessNativeWriter.RequireTableCatalog(candidate, candidate.NativeDatabase!, cancellationToken);
+            BindNewTables(candidate);
             _mutation = BindCandidate(candidate, writer, previous?.ProjectBytes);
             foreach (AccessTable table in _pendingRows.Keys) Changed(() => { }, table.Id, "rows.edit");
         }
@@ -229,23 +235,27 @@ namespace OfficeIMO.Access {
             var affected = new HashSet<string>(_pendingRows.Keys.Select(table => table.Name), StringComparer.OrdinalIgnoreCase);
             foreach (var relation in candidate.Relationships) {
                 if (!relation.IsEnforced || (!affected.Contains(relation.Parent.Table.Name) && !affected.Contains(relation.Child.Table.Name))) continue;
-                if (relation.Fields.Count != 1 || relation.Parent.DataType is not (AccessDataType.Int32 or AccessDataType.AutoNumber) ||
-                    relation.Child.DataType is not (AccessDataType.Int32 or AccessDataType.AutoNumber))
-                    throw new NotSupportedException($"Relationship '{relation.Name}' requires an unsupported key comparison.");
-                var parents = new HashSet<int>();
-                using (var rows = relation.Parent.Table.OpenDataReader(cancellationToken)) {
-                    int ordinal = rows.GetOrdinal(relation.Parent.Name);
-                    while (rows.Read()) {
-                        if (!rows.IsDBNull(ordinal) && !parents.Add(rows.GetInt32(ordinal)))
-                            throw new InvalidDataException($"Relationship '{relation.Name}' has duplicate parent keys.");
-                    }
+                ValidateRelationship(relation, cancellationToken);
+            }
+        }
+
+        private static void ValidateRelationship(AccessRelationship relation, CancellationToken cancellationToken) {
+            if (relation.Fields.Count != 1 || relation.Parent.DataType is not (AccessDataType.Int32 or AccessDataType.AutoNumber) ||
+                relation.Child.DataType is not (AccessDataType.Int32 or AccessDataType.AutoNumber))
+                throw new NotSupportedException($"Relationship '{relation.Name}' requires an unsupported key comparison.");
+            var parents = new HashSet<int>();
+            using (var rows = relation.Parent.Table.OpenDataReader(cancellationToken)) {
+                int ordinal = rows.GetOrdinal(relation.Parent.Name);
+                while (rows.Read()) {
+                    if (!rows.IsDBNull(ordinal) && !parents.Add(rows.GetInt32(ordinal)))
+                        throw new InvalidDataException($"Relationship '{relation.Name}' has duplicate parent keys.");
                 }
-                using (var rows = relation.Child.Table.OpenDataReader(cancellationToken)) {
-                    int ordinal = rows.GetOrdinal(relation.Child.Name);
-                    while (rows.Read()) {
-                        if (!rows.IsDBNull(ordinal) && !parents.Contains(rows.GetInt32(ordinal)))
-                            throw new InvalidDataException($"The edit leaves an unmatched child key in relationship '{relation.Name}'.");
-                    }
+            }
+            using (var rows = relation.Child.Table.OpenDataReader(cancellationToken)) {
+                int ordinal = rows.GetOrdinal(relation.Child.Name);
+                while (rows.Read()) {
+                    if (!rows.IsDBNull(ordinal) && !parents.Contains(rows.GetInt32(ordinal)))
+                        throw new InvalidDataException($"The edit leaves an unmatched child key in relationship '{relation.Name}'.");
                 }
             }
         }

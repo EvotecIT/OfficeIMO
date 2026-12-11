@@ -22,7 +22,7 @@ namespace OfficeIMO.Access {
             AccessColumn[] fields = columns.Select(c => _table.Columns[c]).ToArray();
             if (fields.Distinct().Count() != fields.Length) throw new ArgumentException("An index cannot repeat a field.", nameof(columns));
             AccessIndex index = new AccessIndex(_table, name, fields, primary, unique);
-            if (_table.NativeTable == null) AddItem(index);
+            if (_table.NativeTable == null) AddItem(index, _table);
             else Document.ChangeNativeIndex(index, remove: false);
             return index;
         }
@@ -35,7 +35,7 @@ namespace OfficeIMO.Access {
                 Document.ChangeNativeIndex(index, remove: true);
                 return;
             }
-            Document.EnsureMutable();
+            Document.EnsureMutable(_table);
             if (Document.Relationships.Any(r => r.Fields.Any(f => index.Columns.Contains(f.Parent))))
                 throw new InvalidOperationException("Remove the dependent relationship before dropping its index.");
             int position = Items.IndexOf(index);
@@ -70,14 +70,30 @@ namespace OfficeIMO.Access {
         internal AccessRelationshipCollection(AccessDocument document) : base(document) { }
         /// <summary>Adds a single-field relationship. Runtime referential integrity is not executed by the model.</summary>
         public AccessRelationship Add(string name, AccessColumn parent, AccessColumn child) {
-            Document.EnsureMutable();
             if (parent == null || child == null) throw new ArgumentNullException(parent == null ? nameof(parent) : nameof(child));
             parent.EnsureAttached(); child.EnsureAttached();
             if (parent.Document != Document || child.Document != Document) throw new ArgumentException("Relationship fields must belong to this document.");
             AccessDataType parentType = parent.DataType == AccessDataType.AutoNumber ? AccessDataType.Int32 : parent.DataType;
             AccessDataType childType = child.DataType == AccessDataType.AutoNumber ? AccessDataType.Int32 : child.DataType;
             if (parentType != childType) throw new ArgumentException("Relationship field types must agree.");
-            AccessRelationship relationship = new AccessRelationship(Document, name, parent, child); AddItem(relationship); return relationship;
+            var relationship = new AccessRelationship(Document, name, parent, child);
+            if (Document.Inspection == null) AddItem(relationship);
+            else Document.ChangeNativeRelationship(relationship, false);
+            return relationship;
+        }
+
+        /// <summary>Removes the relationship and its owned index links without deleting the related records.</summary>
+        public void Remove(string name) {
+            var relation = this[name];
+            if (Document.Inspection != null) {
+                Document.ChangeNativeRelationship(relation, true);
+                return;
+            }
+            Document.EnsureMutable();
+            int position = Items.IndexOf(relation);
+            Items.RemoveAt(position);
+            relation.Attached = false;
+            Document.Changed(() => { relation.Attached = true; Items.Insert(position, relation); }, relation.Id, "relationship.remove");
         }
     }
 

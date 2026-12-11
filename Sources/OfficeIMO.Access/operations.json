@@ -67,9 +67,14 @@
       "boundary": "Jet 4 and ACE 12 Required and AllowZeroLength rules on ordinary fields. Stored rows must satisfy newly imposed rules."
     },
     {
+      "operation": "native.tables.edit",
+      "supported": true,
+      "boundary": "Jet 4 and ACE 12 table-only catalogs with built-in permissions. Add tables inside BeginUpdate, rename or remove independent tables, change supported unindexed fields and manage single Int32 relationships."
+    },
+    {
       "operation": "native.edit",
       "supported": false,
-      "boundary": "General native schema editing remains unqualified. Check the individual row, column and index operations."
+      "boundary": "General native schema editing remains unqualified. Check the individual table, row, column and index operations."
     },
     {
       "operation": "native.convert",

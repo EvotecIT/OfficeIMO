@@ -14,7 +14,7 @@ namespace OfficeIMO.Access {
 
         internal AccessNativeTable? ResolveNativeReadTable(AccessNativeTable? original, CancellationToken cancellation = default) {
             if (original == null || _mutation == null) return original;
-            return _mutation.ReadProjection.Definition(original.DefinitionPage, original.Name, cancellation);
+            return _mutation.ReadProjection.Definition(original.DefinitionPage, original.Model?.Name ?? original.Name, cancellation);
         }
 
         private void CheckRecoveryBudget(long maximumBytes) {
@@ -81,8 +81,27 @@ namespace OfficeIMO.Access {
             if (result.RowCount != table.RowCount || !validate(result))
                 throw new InvalidDataException("The changed table did not retain the requested schema and row count.");
 
+            InstallSchema(candidate, writer, id, operation, () => apply(result), undo);
+        }
+
+        private void EditCatalog(Guid id, string operation, Action<AccessNativeWriter, AccessNativeDatabase> edit,
+            Action<AccessDocument> apply, Action undo) {
+            var source = RequireCatalogEdit();
+            long maximumBytes = new AccessSaveOptions().MaxOutputBytes;
+            CheckRecoveryBudget(maximumBytes);
+            using var allowance = source.PreserveMutationMetadataAllowance();
+            AccessNativeWriter.RequireTableCatalog(this, source, default);
+            var writer = AccessNativeWriter.StartTableEdit(source, maximumBytes, default);
+            edit(writer, source);
+            using var candidate = OpenCandidate(writer, maximumBytes, default);
+            AccessNativeWriter.RequireTableCatalog(candidate, candidate.NativeDatabase!, default);
+            InstallSchema(candidate, writer, id, operation, () => apply(candidate), undo);
+        }
+
+        private void InstallSchema(AccessDocument candidate, AccessNativeWriter writer, Guid id, string operation,
+            Action apply, Action undo) {
             NativeMutation? previous = _mutation;
-            apply(result);
+            apply();
             NativeMutation next;
             try { next = BindCandidate(candidate, writer, previous?.ProjectBytes); }
             catch { undo(); throw; }

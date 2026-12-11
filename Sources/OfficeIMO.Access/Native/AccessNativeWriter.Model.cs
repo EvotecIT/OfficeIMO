@@ -4,46 +4,7 @@ namespace OfficeIMO.Access {
             if (document.Inspection != null || document.Queries.Count != 0) throw new NotSupportedException("Native creation accepts new table models; existing files and saved query authoring require separate codecs.");
             for (int i = 0; i < 6; i++) Allocate();
             _pages[0] = Header(document.Format == AccessFileFormat.Accdb, document.CreatedAt);
-            List<Table> users = new List<Table>();
-            foreach (AccessTable model in document.Tables) {
-                _cancellation.ThrowIfCancellationRequested();
-                ValidateName(model.Name);
-                foreach (AccessColumn column in model.Columns) ValidateName(column.Name);
-                foreach (AccessIndex index in model.Indexes) ValidateName(index.Name);
-                if (model.Name.StartsWith("MSys", StringComparison.OrdinalIgnoreCase)) throw new NotSupportedException("Names beginning with MSys are reserved for native system tables.");
-                TextKeyLength(model.Name); // Catalog keys require a qualified collation even without user indexes.
-                if (model.Columns.Count == 0) throw new NotSupportedException("A native table requires at least one column.");
-                if (model.Columns.Count(x => x.DataType == AccessDataType.AutoNumber) > 1) throw new NotSupportedException("Only one sequential AutoNumber column per table is supported.");
-                Column[] columns = model.Columns.Select(CreateColumn).ToArray();
-                int minimumRow = 2 + (columns.Length + 7) / 8 + columns.Where(c => !c.Variable && c.Type != 1).Sum(c => c.Size);
-                if (columns.Any(c => c.Variable)) minimumRow += 4 + columns.Count(c => c.Variable) * 2;
-                if (minimumRow > 4060) throw new NotSupportedException("The fixed schema exceeds the qualified native row capacity of 4060 bytes.");
-                if (model.Indexes.Count > 32) throw new NotSupportedException("Native Access tables support at most 32 indexes, including relationship indexes.");
-                object?[][] rows = new object?[model.Rows.Count][]; int counter = model.Columns.FirstOrDefault(c => c.DataType == AccessDataType.AutoNumber)?.AutoNumberSeed - 1 ?? 0;
-                for (int r = 0; r < rows.Length; r++) {
-                    _cancellation.ThrowIfCancellationRequested(); rows[r] = new object?[columns.Length];
-                    for (int c = 0; c < columns.Length; c++) {
-                        bool specified = model.Rows[r].TryGetValue(columns[c].Name, out object? value);
-                        if (columns[c].AutoNumber) {
-                            if (specified && value == null) throw new NotSupportedException("An explicit null AutoNumber cannot be preserved by sequential native allocation.");
-                            if (!specified) value = checked(counter + 1);
-                            counter = Math.Max(counter, (int)value!);
-                        }
-                        if (columns[c].Type == 1) {
-                            if (specified && value == null) throw new NotSupportedException("Native Yes/No stores two states; an explicit null cannot be persisted without loss.");
-                            value ??= false;
-                        }
-                        if (columns[c].Required && value == null)
-                            throw new InvalidDataException($"Required field '{columns[c].Name}' is null.");
-                        if (!preserveStoredEmptyText && value is string text && text.Length == 0 && !columns[c].AllowZeroLength)
-                            throw new InvalidDataException($"Field '{columns[c].Name}' does not allow empty values.");
-                        rows[r][c] = value;
-                    }
-                }
-                Table table = new Table(Allocate(), model.Name, columns, rows) { AutoNumberLast = counter, MapPage = Allocate() };
-                foreach (AccessIndex index in model.Indexes) table.Indexes.Add(CreateIndex(index));
-                users.Add(table);
-            }
+            List<Table> users = document.Tables.Select(model => CreateTable(model, preserveStoredEmptyText)).ToList();
             List<object?[]> relations = new List<object?[]>();
             foreach (AccessRelationship relationship in document.Relationships) {
                 ValidateName(relationship.Name);
@@ -65,14 +26,57 @@ namespace OfficeIMO.Access {
             }
             CreateSystemTables(document, users, relations.ToArray());
             _tables.AddRange(users);
-            foreach (Table table in _tables) {
-                WriteRows(table);
-                foreach (Index index in PhysicalIndexes(table)) WriteIndex(table, index);
-                foreach (Index index in table.Indexes) index.UniqueCount = table.Indexes.First(i => i.RootPage == index.RootPage).UniqueCount;
-                WriteMaps(table); WriteDefinition(table);
-            }
+            foreach (Table table in _tables) WriteTable(table);
             WriteGlobalMap();
         }
+
+        private Table CreateTable(AccessTable model, bool preserveStoredEmptyText = false, int? definitionPage = null) {
+            _cancellation.ThrowIfCancellationRequested();
+            ValidateName(model.Name);
+            foreach (AccessColumn column in model.Columns) ValidateName(column.Name);
+            foreach (AccessIndex index in model.Indexes) ValidateName(index.Name);
+            if (model.Name.StartsWith("MSys", StringComparison.OrdinalIgnoreCase)) throw new NotSupportedException("Names beginning with MSys are reserved for native system tables.");
+            TextKeyLength(model.Name); // Catalog keys require a qualified collation even without user indexes.
+            if (model.Columns.Count == 0) throw new NotSupportedException("A native table requires at least one column.");
+            if (model.Columns.Count(x => x.DataType == AccessDataType.AutoNumber) > 1) throw new NotSupportedException("Only one sequential AutoNumber column per table is supported.");
+            Column[] columns = model.Columns.Select(CreateColumn).ToArray();
+            int minimumRow = 2 + (columns.Length + 7) / 8 + columns.Where(c => !c.Variable && c.Type != 1).Sum(c => c.Size);
+            if (columns.Any(c => c.Variable)) minimumRow += 4 + columns.Count(c => c.Variable) * 2;
+            if (minimumRow > 4060) throw new NotSupportedException("The fixed schema exceeds the qualified native row capacity of 4060 bytes.");
+            if (model.Indexes.Count > 32) throw new NotSupportedException("Native Access tables support at most 32 indexes, including relationship indexes.");
+            object?[][] rows = new object?[model.Rows.Count][]; int counter = model.Columns.FirstOrDefault(c => c.DataType == AccessDataType.AutoNumber)?.AutoNumberSeed - 1 ?? 0;
+            for (int r = 0; r < rows.Length; r++) {
+                _cancellation.ThrowIfCancellationRequested(); rows[r] = new object?[columns.Length];
+                for (int c = 0; c < columns.Length; c++) {
+                    bool specified = model.Rows[r].TryGetValue(columns[c].Name, out object? value);
+                    if (columns[c].AutoNumber) {
+                        if (specified && value == null) throw new NotSupportedException("An explicit null AutoNumber cannot be preserved by sequential native allocation.");
+                        if (!specified) value = checked(counter + 1);
+                        counter = Math.Max(counter, (int)value!);
+                    }
+                    if (columns[c].Type == 1) {
+                        if (specified && value == null) throw new NotSupportedException("Native Yes/No stores two states; an explicit null cannot be persisted without loss.");
+                        value ??= false;
+                    }
+                    if (columns[c].Required && value == null)
+                        throw new InvalidDataException($"Required field '{columns[c].Name}' is null.");
+                    if (!preserveStoredEmptyText && value is string text && text.Length == 0 && !columns[c].AllowZeroLength)
+                        throw new InvalidDataException($"Field '{columns[c].Name}' does not allow empty values.");
+                    rows[r][c] = value;
+                }
+            }
+            Table table = new Table(definitionPage ?? Allocate(), model.Name, columns, rows) { AutoNumberLast = counter, MapPage = Allocate() };
+            foreach (AccessIndex index in model.Indexes) table.Indexes.Add(CreateIndex(index));
+            return table;
+        }
+
+        private void WriteTable(Table table) {
+            WriteRows(table);
+            foreach (Index index in PhysicalIndexes(table)) WriteIndex(table, index);
+            foreach (Index index in table.Indexes) index.UniqueCount = table.Indexes.First(i => i.RootPage == index.RootPage).UniqueCount;
+            WriteMaps(table); WriteDefinition(table);
+        }
+
         private Index CreateIndex(AccessIndex index) {
             if (index.Descending.Any(x => x)) throw new NotSupportedException("Descending index authoring is not qualified.");
             if (index.Columns.Any(c => c.DataType != AccessDataType.Byte && c.DataType != AccessDataType.Int16 && c.DataType != AccessDataType.Int32 && c.DataType != AccessDataType.AutoNumber && c.DataType != AccessDataType.ShortText))

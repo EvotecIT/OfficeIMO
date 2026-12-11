@@ -17,7 +17,7 @@ namespace OfficeIMO.Access {
                         var source = _mutation?.ReadProjection ?? NativeDatabase!;
                         if (source.SelectedTables != null || !source.DecodeApplicationObjects || CodePage != 1252 || SortOrder != 1033)
                             throw new NotSupportedException("Conversion requires a complete catalog with the qualified sort order and code page.");
-                        AccessNativeWriter.RequireConversionCatalog(this, source, token);
+                        AccessNativeWriter.RequireTableCatalog(this, source, token);
                     }
                     if (Diagnostics.Count != 0 || Properties.Any(p => p.Key != "AppTitle" || p.Value is not string))
                         throw new NotSupportedException("Unmapped database properties block conversion.");
@@ -93,15 +93,17 @@ namespace OfficeIMO.Access {
                 if (index.IsPrimaryKey) table.Indexes.AddPrimaryKey(index.Name, fields);
                 else table.Indexes.Add(index.Name, index.IsUnique, fields);
             }
-            using var rows = source.OpenDataReader(token);
-            while (rows.Read()) {
+            using IAccessRowCursor rows = native == null
+                ? new AccessModeledRowCursor(source) : new AccessNativeRowCursor(native, token);
+            while (rows.Read(token)) {
                 var values = new AccessRowValues();
-                for (int i = 0; i < rows.FieldCount; i++) {
+                for (int i = 0; i < source.Columns.Count; i++) {
                     if (!rows.IsSpecified(i)) continue;
-                    object? value = rows.ValueForRewrite(i);
+                    object? value = rows is AccessNativeRowCursor stored
+                        ? stored.Current.ValueForRewrite(i, token) : rows.GetValue(i, token);
                     remainingBytes = checked(remainingBytes - (value switch { string text => 2L * text.Length, byte[] binary => binary.Length, _ => 1L }));
                     if (remainingBytes < 0) throw new InvalidDataException("Decoded table values exceed MaxOutputBytes.");
-                    values[rows.GetName(i)] = value;
+                    values[source.Columns[i].Name] = value;
                 }
                 table.AppendRow(values);
             }

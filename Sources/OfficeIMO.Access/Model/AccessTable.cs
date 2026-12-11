@@ -52,6 +52,9 @@ namespace OfficeIMO.Access {
         internal AccessTable(AccessDocument document, string name) : base(document, name) {
             Columns = new AccessColumnCollection(this); Indexes = new AccessIndexCollection(this);
         }
+        /// <summary>Renames this table when no stored dependency must be rewritten.</summary>
+        public void Rename(string name) => Document.ChangeTable(this, ValidateName(name));
+
         /// <summary>Field definitions in ordinal order.</summary>
         public AccessColumnCollection Columns { get; }
         /// <summary>Typed index definitions.</summary>
@@ -70,7 +73,7 @@ namespace OfficeIMO.Access {
         public AccessOpaqueValue? NativeProperties { get; internal set; }
         /// <summary>Appends validated values to the model, retaining omitted fields separately from explicit nulls.</summary>
         public void AppendRow(AccessRowValues values) {
-            EnsureAttached(); Document.EnsureMutable();
+            EnsureAttached(); Document.EnsureMutable(this);
             ArgumentNullException.ThrowIfNull(values);
             Dictionary<string, object?> row = new Dictionary<string, object?>(StringComparer.OrdinalIgnoreCase);
             foreach (KeyValuePair<string, object?> pair in values) {
@@ -100,6 +103,9 @@ namespace OfficeIMO.Access {
     public sealed class AccessColumnCollection : AccessObjectCollection<AccessColumn> {
         private readonly AccessTable _table;
         internal AccessColumnCollection(AccessTable table) : base(table.Document) { _table = table; }
+        /// <summary>Removes the field and its values if no retained object depends on it.</summary>
+        public void Remove(string name) => Document.ChangeColumn(this[name], null, null);
+
         /// <summary>Adds a sequential AutoNumber field whose first omitted value is seed. The model retains omission; native creation allocates values.</summary>
         public AccessColumn AddAutoNumber(string name, int seed = 1) {
             ArgumentOutOfRangeException.ThrowIfLessThan(seed, 1);
@@ -118,7 +124,7 @@ namespace OfficeIMO.Access {
             if (Items.Count == 255) throw new InvalidOperationException("An Access table cannot declare more than 255 columns.");
             AccessColumn column = new AccessColumn(_table, name, type, maxLength);
             if (_table.NativeTable != null) Document.AddNativeColumn(column);
-            else AddItem(column);
+            else AddItem(column, _table);
             return column;
         }
     }
@@ -136,9 +142,15 @@ namespace OfficeIMO.Access {
         /// <summary>Owning table.</summary>
         public AccessTable Table { get; }
         /// <summary>Declared field type.</summary>
-        public AccessDataType DataType { get; }
+        public AccessDataType DataType { get; internal set; }
+        /// <summary>Renames this field when the document can account for its references.</summary>
+        public void Rename(string name) => Document.ChangeColumn(this, ValidateName(name), null);
+
+        /// <summary>Widens an integer or Single, or resizes Short Text when all stored values fit.</summary>
+        public void ChangeType(AccessDataType type, int? maxLength = null) =>
+            Document.ChangeColumn(this, Name, new AccessColumn(Table, Name, type, maxLength));
         /// <summary>Maximum text length, or null for other types.</summary>
-        public int? MaxLength { get; }
+        public int? MaxLength { get; internal set; }
         /// <summary>Whether the native field allocates an engine-generated integer or GUID. Reading does not allocate new values.</summary>
         public bool IsAutoNumber { get; internal set; }
         /// <summary>Initial sequential seed for an authored AutoNumber field. Null for loaded native fields whose initial seed has not been decoded.</summary>

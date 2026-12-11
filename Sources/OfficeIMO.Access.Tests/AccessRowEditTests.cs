@@ -98,6 +98,37 @@ namespace OfficeIMO.Access.Tests {
                 }));
         }
 
+        [Theory]
+        [InlineData(AccessFileFormat.Mdb, ".mdb")]
+        [InlineData(AccessFileFormat.Accdb, ".accdb")]
+        public void NewTablesJoinTheLoadedCatalogOnlyOnSuccessfulCommit(AccessFileFormat format, string extension) {
+            using var files = new EditFixture(format, extension);
+            using var document = AccessDocument.Load(files.Source);
+            using (var invalid = document.BeginUpdate()) {
+                document.Tables.Add("MissingColumns");
+                Assert.Throws<NotSupportedException>(() => invalid.Commit());
+            }
+            Assert.Single(document.Tables);
+            AccessTable added;
+            using (var edit = document.BeginUpdate()) {
+                added = document.Tables.Add("Products");
+                added.Columns.AddAutoNumber("Id", 20);
+                added.Columns.Add("Code", AccessDataType.ShortText, 18).IsRequired = true;
+                added.Indexes.AddPrimaryKey("PK", "Id");
+                added.AppendRow(new AccessRowValues { ["Code"] = "Widget" });
+                document.Tables["Items"].EditRows(new[] { AccessRowEdit.Delete(3) });
+                edit.Commit();
+            }
+            Assert.Same(added, document.Tables["Products"]);
+            added.EditRows(new[] { AccessRowEdit.Update(20, new AccessRowValues { ["Code"] = "Updated" }) });
+            document.Save(files.Destination);
+            using var copy = AccessDocument.Load(files.Destination);
+            Assert.Equal(2, copy.Tables["Items"].RowCount);
+            using var rows = copy.Tables["Products"].OpenDataReader();
+            Assert.True(rows.Read());
+            Assert.Equal("Updated", rows["Code"]);
+        }
+
         [Fact]
         public void OpenBinaryStreamKeepsItsSnapshotAcrossSchemaAndRowCommits() {
             using var model = AccessDocument.Create();
