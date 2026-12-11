@@ -112,7 +112,7 @@ public sealed class NewOfficeWordPdfOptionsCommand : PSCmdlet {
             if (margin.HasValue && margin.Value < OfficeLength.Zero) throw new PSArgumentOutOfRangeException("Margin", margin, "Margins must not be negative.");
         var options = new WordPdfExportOptions();
         if (PdfOptions != null) options.PdfOptions = PdfOptions;
-        if (!string.IsNullOrWhiteSpace(Font)) options.FontFamily = Font;
+        if (!string.IsNullOrWhiteSpace(Font)) options.PdfOptions.FontFamily = Font;
         if (PageSize.HasValue) options.PageSize = PageSize.Value;
         if (Orientation.HasValue) options.Orientation = Orientation.Value;
         if (FallbackPageSize.HasValue) options.FallbackPageSize = FallbackPageSize.Value;
@@ -125,15 +125,15 @@ public sealed class NewOfficeWordPdfOptionsCommand : PSCmdlet {
                 MarginRight.HasValue ? MarginRight.Value : defaults.Right,
                 MarginBottom.HasValue ? MarginBottom.Value : defaults.Bottom);
         }
-        if (!string.IsNullOrWhiteSpace(Title)) options.Title = Title;
-        if (!string.IsNullOrWhiteSpace(Author)) options.Author = Author;
-        if (!string.IsNullOrWhiteSpace(Subject)) options.Subject = Subject;
-        if (!string.IsNullOrWhiteSpace(Keywords)) options.Keywords = Keywords;
+        if (!string.IsNullOrWhiteSpace(Title)) options.PdfOptions.Metadata.Title = Title;
+        if (!string.IsNullOrWhiteSpace(Author)) options.PdfOptions.Metadata.Author = Author;
+        if (!string.IsNullOrWhiteSpace(Subject)) options.PdfOptions.Metadata.Subject = Subject;
+        if (!string.IsNullOrWhiteSpace(Keywords)) options.PdfOptions.Metadata.Keywords = Keywords;
         if (IsBound(nameof(IncludePageNumbers))) options.IncludePageNumbers = IncludePageNumbers.IsPresent;
         if (!string.IsNullOrWhiteSpace(PageNumberFormat)) options.PageNumberFormat = PageNumberFormat;
         if (IsBound(nameof(DefaultTableBorders))) options.DefaultTableBorders = DefaultTableBorders.IsPresent;
-        if (IsBound(nameof(AllowSystemFontEmbedding))) options.ResourcePolicy.AllowSystemFontEmbedding = AllowSystemFontEmbedding.IsPresent;
-        if (IsBound(nameof(AllowDocumentFontEmbedding))) options.ResourcePolicy.AllowDocumentFontEmbedding = AllowDocumentFontEmbedding.IsPresent;
+        if (IsBound(nameof(AllowSystemFontEmbedding))) options.PdfOptions.ResourcePolicy.AllowSystemFontEmbedding = AllowSystemFontEmbedding.IsPresent;
+        if (IsBound(nameof(AllowDocumentFontEmbedding))) options.PdfOptions.ResourcePolicy.AllowDocumentFontEmbedding = AllowDocumentFontEmbedding.IsPresent;
         if (ChartFidelity.HasValue) options.ChartRendering.Fidelity = ChartFidelity.Value;
         if (Markup.HasValue) options.Markup = Markup.Value;
         WriteObject(options);

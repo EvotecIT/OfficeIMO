@@ -27,7 +27,6 @@ internal sealed class OfficeReadConfiguration {
                     var captured = composite.Snapshot();
                     result.Formats.Pdf = Copy(result.Formats.Pdf);
                     result.Formats.Pdf.LoadOptions = captured.LoadOptions;
-                    result.Formats.Pdf.ReadOptions = captured.LoadOptions;
                     result.PdfOcrMergeOptions = captured.OcrMergeOptions;
                     break;
                 case OfficeIMO.Pdf.PdfLoadOptions pdf:
@@ -35,7 +34,6 @@ internal sealed class OfficeReadConfiguration {
                     var policy = pdf.Clone();
                     result.Formats.Pdf = Copy(result.Formats.Pdf);
                     result.Formats.Pdf.LoadOptions = policy;
-                    result.Formats.Pdf.ReadOptions = policy;
                     break;
                 case OfficeIMO.Markdown.MarkdownLoadOptions markdown:
                     result.Formats.Markdown = Copy(result.Formats.Markdown); result.Formats.Markdown.ParserOptions = markdown; break;

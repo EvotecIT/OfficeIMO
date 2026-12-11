@@ -14,8 +14,7 @@ namespace PSWriteOffice.Tests;
 public sealed partial class PowerPointOptionWorkflowTests {
     [Theory]
     [InlineData("Pdf", "", true)]
-    [InlineData("Pdf", "-NoPictures -NoSpeakerNotes -Font 'Aptos Display'", false)]
-    [InlineData("Pdf", "-NoPictures:$false -NoSpeakerNotes:$false", true)]
+    [InlineData("Pdf", "-Content AutoShapes, TextBoxes -Font 'Aptos Display'", false)]
     [InlineData("Image", "", true)]
     [InlineData("Image", "-Content Background", false)]
     [InlineData("OpenDocument", "", true)]
@@ -34,9 +33,9 @@ public sealed partial class PowerPointOptionWorkflowTests {
         object value = Assert.Single(result).BaseObject;
         if (format == "Pdf") {
             var options = Assert.IsType<PowerPointPdfExportOptions>(value);
-            Assert.Equal(included, options.IncludePictures);
-            Assert.Equal(included, options.IncludeSpeakerNotes);
-            if (arguments.Contains("-Font", StringComparison.Ordinal)) Assert.Equal("Aptos Display", options.FontFamily);
+            Assert.Equal(included, options.Content.HasFlag(PowerPointPdfContent.Pictures));
+            Assert.Equal(included, options.Content.HasFlag(PowerPointPdfContent.SpeakerNotes));
+            if (arguments.Contains("-Font", StringComparison.Ordinal)) Assert.Equal("Aptos Display", options.PdfOptions.FontFamily);
         } else if (format == "OpenDocument") {
             var options = Assert.IsType<PowerPointOpenDocumentConversionOptions>(value);
             Assert.Equal(included, options.IncludeImages);

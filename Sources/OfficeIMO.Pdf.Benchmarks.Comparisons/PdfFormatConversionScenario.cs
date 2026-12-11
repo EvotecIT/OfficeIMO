@@ -93,7 +93,7 @@ internal sealed record PdfFormatConversionScenario(
     private static byte[] ConvertDocx(Stream stream, PdfCore.PdfTextFallbackFeatures? textFallbacksOverride) {
         using WordDocument document = WordDocument.Load(stream);
         using PdfCore.PdfDocument pdf = textFallbacksOverride.HasValue
-            ? document.ToPdf(new WordPdfExportOptions { TextFallbacks = textFallbacksOverride.Value })
+            ? document.ToPdf(new WordPdfExportOptions { PdfOptions = { TextFallbacks = textFallbacksOverride.Value } })
             : document.ToPdf();
         return pdf.ToBytes();
     }
@@ -101,7 +101,7 @@ internal sealed record PdfFormatConversionScenario(
     private static byte[] ConvertXlsx(Stream stream, PdfCore.PdfTextFallbackFeatures? textFallbacksOverride) {
         using ExcelDocument document = ExcelDocument.Load(stream);
         using PdfCore.PdfDocument pdf = textFallbacksOverride.HasValue
-            ? document.ToPdf(new ExcelPdfExportOptions { TextFallbacks = textFallbacksOverride.Value })
+            ? document.ToPdf(new ExcelPdfExportOptions { PdfOptions = { TextFallbacks = textFallbacksOverride.Value } })
             : document.ToPdf();
         return pdf.ToBytes();
     }
@@ -109,7 +109,7 @@ internal sealed record PdfFormatConversionScenario(
     private static byte[] ConvertPptx(Stream stream, PdfCore.PdfTextFallbackFeatures? textFallbacksOverride) {
         using PowerPointDocument presentation = PowerPointDocument.Load(stream);
         using PdfCore.PdfDocument pdf = textFallbacksOverride.HasValue
-            ? presentation.ToPdf(new PowerPointPdfExportOptions { TextFallbacks = textFallbacksOverride.Value })
+            ? presentation.ToPdf(new PowerPointPdfExportOptions { PdfOptions = { TextFallbacks = textFallbacksOverride.Value } })
             : presentation.ToPdf();
         return pdf.ToBytes();
     }

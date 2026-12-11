@@ -24,7 +24,7 @@ public sealed class NewOfficeTextPdfOptionsCommand : PSCmdlet {
     /// <inheritdoc />
     protected override void ProcessRecord() {
         var options = new PdfTextImportOptions { EncodingName = Encoding, TabSize = TabSize,
-            MaximumCharacters = MaximumCharacters, MaximumPages = MaximumPages };
+            MaxCharacters = MaximumCharacters, MaxPages = MaximumPages };
         if (PdfOptions != null) options.PdfOptions = PdfOptions.Clone();
         WriteObject(options.Clone());
     }

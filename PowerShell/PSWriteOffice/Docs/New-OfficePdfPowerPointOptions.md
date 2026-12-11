@@ -11,7 +11,7 @@ Creates discoverable PDF-to-PowerPoint reconstruction settings.
 ## SYNTAX
 ### Default (Default)
 ```powershell
-New-OfficePdfPowerPointOptions [-Mode <PowerPointPdfImportMode>] [-Page <OfficePageRange>] [-Dpi <Double>] [-MaxPages <Int32>] [-MaximumPixelCountPerPage <Int64>] [-MaxOutputBytesPerPage <Int64>] [-MaxTotalOutputBytes <Int64>] [-MaxEditableObjectsPerPage <Int32>] [-MaxRows <Int32>] [-MergePageContinuations] [-SuppressRepeatedBodyHeaderRows] [-MaxRowsPerSlide <Int32>] [-MaxColumnsPerSlide <Int32>] [-TableStyle <PowerPointTableStylePreset>] [-IncludeSourceTitles] [-IncludeColumnHeaderRows] [-BandedRows] [-AlignNumericColumns] [-EmptyPresentationTitle <string>] [-EmptyPresentationMessage <string>] [<CommonParameters>]
+New-OfficePdfPowerPointOptions [-Mode <PowerPointPdfImportMode>] [-Page <OfficePageRange>] [-Dpi <Double>] [-MaxPages <Int32>] [-MaximumPixelCountPerPage <Int64>] [-MaxOutputBytesPerPage <Int64>] [-MaxOutputBytes <Int64>] [-MaxEditableObjectsPerPage <Int32>] [-MaxRows <Int32>] [-MergePageContinuations] [-SuppressRepeatedBodyHeaderRows] [-MaxRowsPerSlide <Int32>] [-MaxColumnsPerSlide <Int32>] [-TableStyle <PowerPointTableStylePreset>] [-IncludeSourceTitles] [-IncludeColumnHeaderRows] [-BandedRows] [-AlignNumericColumns] [-EmptyPresentationTitle <string>] [-EmptyPresentationMessage <string>] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -68,7 +68,7 @@ Accept wildcard characters: False
 ```
 
 ### -Dpi
-Raster resolution used by visual import.
+Raster resolution used by visual and hybrid imports, from 72 to 288 DPI; defaults to 144.
 
 ```yaml
 Type: Double
@@ -148,7 +148,7 @@ Accept wildcard characters: False
 ```
 
 ### -MaxColumnsPerSlide
-Maximum columns written to one slide; zero means unlimited.
+Maximum columns written to one slide; omit to keep all columns on one slide.
 
 ```yaml
 Type: Int32
@@ -181,6 +181,22 @@ Accept wildcard characters: False
 
 ### -MaximumPixelCountPerPage
 Maximum pixels per rendered page.
+
+```yaml
+Type: Int64
+Parameter Sets: Default
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -MaxOutputBytes
+Maximum bytes for the rendered page images together and for the saved presentation.
 
 ```yaml
 Type: Int64
@@ -228,7 +244,7 @@ Accept wildcard characters: False
 ```
 
 ### -MaxRows
-Maximum body rows imported per table; zero means unlimited.
+Maximum body rows imported per table; omit to import all rows.
 
 ```yaml
 Type: Int32
@@ -244,26 +260,10 @@ Accept wildcard characters: False
 ```
 
 ### -MaxRowsPerSlide
-Maximum rows written to one slide; zero means unlimited.
+Maximum rows written to one slide; omit to keep all rows on one slide.
 
 ```yaml
 Type: Int32
-Parameter Sets: Default
-Aliases: None
-Possible values:
-
-Required: False
-Position: named
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
-### -MaxTotalOutputBytes
-Maximum aggregate encoded output bytes.
-
-```yaml
-Type: Int64
 Parameter Sets: Default
 Aliases: None
 Possible values:
