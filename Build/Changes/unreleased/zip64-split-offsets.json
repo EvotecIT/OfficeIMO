@@ -1,0 +1,6 @@
+{
+  "kind": "fixed",
+  "packages": ["OfficeIMO.Archives"],
+  "description": "ZIP reads now handle prefixed ZIP64 archives with offsets above 4 GiB, ZIP64 end records that start on an earlier disk and more data descriptors split between disks.",
+  "pr": 4412
+}
