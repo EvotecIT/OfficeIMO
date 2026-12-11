@@ -64,8 +64,12 @@ internal static class OfficeDocumentImageRenderer {
                 }
                 if (chart == null) results.AddRange(excel.ToImages(options.Excel, token));
                 else {
+                    // A selector from -Sheet or the options picks the worksheets in its own order, hidden ones included.
+                    IReadOnlyList<ExcelSheet> allSheets = excel.Sheets;
                     IEnumerable<ExcelSheet> chartSheets = selected
-                        ?? excel.Sheets.Where(sheet => !sheet.Hidden || (options.Excel.HiddenContent & ExcelHiddenContent.Sheets) != 0);
+                        ?? options.Excel.PageSelector?.Resolve(allSheets.Select(sheet => sheet.Name).ToArray(), options.Excel.MaxOutputs)
+                            .Select(number => allSheets[number - 1])
+                        ?? allSheets.Where(sheet => !sheet.Hidden || (options.Excel.HiddenContent & ExcelHiddenContent.Sheets) != 0);
                     var charts = chartSheets.Select(sheet => sheet.GetChart(chart)
                         ?? throw new PSArgumentException("Chart '" + chart + "' does not exist on sheet '" + sheet.Name + "'.")).ToArray();
                     OfficeImageExportBatchProcessor.ForEachOrdered(charts, 1,

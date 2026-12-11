@@ -56,6 +56,7 @@ public class OfficePageSelectorTests {
         Assert.Throws<ArgumentException>(() => OfficePageSelector.Parse("Summary").Resolve(4));
         // Quotes keep a name exactly as written, spaces included.
         Assert.Equal(new[] { 2 }, OfficePageSelector.Parse("\" Data \"").Resolve(new[] { "Data", " Data " }, 10));
+        Assert.Equal(new[] { 2 }, OfficePageSelector.Parse("\"Data\"\"2024\"").Resolve(new[] { "Data", "Data\"2024" }, 10));
     }
 
     [Fact]

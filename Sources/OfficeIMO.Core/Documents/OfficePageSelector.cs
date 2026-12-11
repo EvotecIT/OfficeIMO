@@ -12,7 +12,8 @@ namespace OfficeIMO;
 /// ranges (<c>1</c>, <c>1-3</c>, <c>5..2</c>), end-relative pages (<c>last</c>, <c>last-2</c>),
 /// <c>all</c>, <c>odd</c>, <c>even</c>, and exclusions prefixed with <c>!</c>. Formats with named parts, such as
 /// worksheets, also accept names (<c>Summary,Data</c>, <c>!Archive</c>); quote a name that looks like a page term or
-/// contains a separator (<c>"2024", "Q1; Q2"</c>). Names match without regard to case.
+/// contains a separator (<c>"2024", "Q1; Q2"</c>), and double a quote inside a quoted name (<c>"Data""2024"</c>).
+/// Names match without regard to case.
 /// </remarks>
 public sealed class OfficePageSelector : IEquatable<OfficePageSelector> {
     private static readonly char[] TermSeparators = { ',', ';' };
@@ -234,7 +235,8 @@ public sealed class OfficePageSelector : IEquatable<OfficePageSelector> {
         return _expression;
     }
 
-    // Splits on separators outside double quotes, so a quoted name can contain a comma or semicolon.
+    // Splits on separators outside double quotes, so a quoted name can contain a comma or semicolon. A doubled quote inside
+    // a quoted name toggles twice, so it stays inside the name.
     private static List<string> SplitTerms(string expression, string paramName) {
         var terms = new List<string>();
         int start = 0;
@@ -247,7 +249,7 @@ public sealed class OfficePageSelector : IEquatable<OfficePageSelector> {
                 start = i + 1;
             }
         }
-        if (quoted) throw new ArgumentException("Page selector expression has an unterminated quote.", paramName);
+        if (quoted) throw new ArgumentException("Page selector expression has an unterminated quote. Quote a name that contains a quote and double the quote inside it, for example \"Data\"\"2024\".", paramName);
         terms.Add(expression.Substring(start));
         return terms;
     }
@@ -481,9 +483,10 @@ public sealed class OfficePageSelector : IEquatable<OfficePageSelector> {
 
         public string? Name { get; }
 
-        // A quoted name is taken exactly as written, so a part whose name has leading or trailing spaces can still be selected.
+        // A quoted name is taken exactly as written, so a part whose name has leading or trailing spaces can still be selected;
+        // a doubled quote inside it stands for one quote character.
         public static SelectorTerm Named(string name, bool exclude, string paramName, bool quoted = false) {
-            string value = quoted ? name : name.Trim();
+            string value = quoted ? name.Replace("\"\"", "\"") : name.Trim();
             if (value.Length == 0) throw new ArgumentException("Page selector names cannot be empty.", paramName);
             return new SelectorTerm(SelectorTermKind.Name, default, default, exclude, value);
         }

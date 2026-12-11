@@ -96,6 +96,10 @@ public sealed partial class ConversionCmdletWorkflowTests {
             shell.AddScript("""
                 $book | ConvertTo-OfficeDocumentImage -Sheet $sheet -Range A1:B3 -Format Svg -Options (New-OfficeExcelImageOptions -ShowGridlines:$false) -ErrorAction Stop
                 $book | Export-OfficeDocumentImage -Sheet Dashboard -Chart Revenue -OutputPath $outputPath -Dpi 144 -ErrorAction Stop
+                # A sheet selector in the options limits the chart search like -Sheet; Other has no Revenue chart.
+                $selected = New-OfficeExcelImageOptions
+                $selected.PageSelector = [OfficeIMO.OfficePageSelector]::Parse('Dashboard')
+                $book | ConvertTo-OfficeDocumentImage -Chart Revenue -Format Svg -Options $selected -ErrorAction Stop
                 $refused = $false
                 try { $book | Export-OfficeDocumentImage -Sheet 1,2 -Range A1:B3 -OutputPath $invalidPath -ErrorAction Stop }
                 catch { $refused = $true }
@@ -103,9 +107,11 @@ public sealed partial class ConversionCmdletWorkflowTests {
                 """);
             var result = shell.Invoke();
             Assert.Empty(shell.Streams.Error);
-            Assert.Equal(2, result.Count);
+            Assert.Equal(3, result.Count);
             var range = Assert.IsType<OfficeImageExportResult>(result[0].BaseObject);
             var actualChart = Assert.IsType<OfficeImageExportResult>(result[1].BaseObject);
+            var selectedChart = Assert.IsType<OfficeImageExportResult>(result[2].BaseObject);
+            Assert.Equal(chart.ToImage(new OfficeChartImageExportOptions { Format = OfficeImageExportFormat.Svg }).Bytes, selectedChart.Bytes);
             Assert.Equal(sheet.ToImage(new ExcelImageExportOptions {
                 Format = OfficeImageExportFormat.Svg, Scope = ExcelImageExportScope.Range, Range = "A1:B3", Gridlines = null }).Bytes, range.Bytes);
             Assert.Equal(chart.ToImage(new OfficeChartImageExportOptions { Format = OfficeImageExportFormat.Svg, Scale = 1.5D }).Bytes, actualChart.Bytes);
