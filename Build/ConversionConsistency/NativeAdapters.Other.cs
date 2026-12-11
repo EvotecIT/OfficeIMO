@@ -17,7 +17,7 @@ internal static partial class NativeAdapters {
         switch (contract.Format) {
             case "one": {
                 var document = OneNoteSection.Load(source);
-                var imageOptions = Images<OneNotePageBatchRenderingOptions>(suite, profile);
+                var imageOptions = Images<OneNotePageRenderingOptions>(suite, profile);
                 imageOptions.DefaultFont = new OfficeFontInfo(suite.FontFamily, 11D);
                 var pdfOptions = new OneNoteVisualPdfExportOptions {
                     PdfOptions = new PdfCreateOptions().RenderingProfile(profile),
@@ -25,7 +25,11 @@ internal static partial class NativeAdapters {
                 };
                 using (PdfDocument pdf = document.ToVisualPdf(pdfOptions, out OfficeConversionReport pdfReport, token))
                     return Capture(pdf, pdfReport,
-                        format => document.ToImages(format, imageOptions), token) with { PdfRoute = "native-vector" };
+                        format => {
+                            OneNotePageRenderingOptions formatOptions = imageOptions.Clone();
+                            formatOptions.Format = format;
+                            return document.ToImages(formatOptions);
+                        }, token) with { PdfRoute = "native-vector" };
             }
             case "vsdx": {
                 var document = VisioDocument.Load(source);
