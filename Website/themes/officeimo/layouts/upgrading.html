@@ -84,7 +84,7 @@
         {{~ for version in data.upgrade_notes.versions ~}}
         <section class="imo-upgrade-version" data-upgrade-version="{{ version.version }}" data-upgrade-baseline="{{ version.baseline }}" aria-labelledby="upgrade-{{ version.version | string.replace '.' '-' }}">
           <h2 id="upgrade-{{ version.version | string.replace '.' '-' }}">{{ version.title }}</h2>
-          <p class="imo-upgrade-version__meta">Changes from {{ version.baseline }}. <a href="{{ version.doc_url }}">Read this version as one document</a>.</p>
+          <p class="imo-upgrade-version__meta">Changes from {{ version.baseline }}. <a href="{{ version.doc_url }}">Read the {{ version.version }} notes as one document</a>.</p>
           <div class="imo-upgrade-version__intro imo-prose">{{ version.intro_html }}</div>
           {{~ for area in version.areas ~}}
           <section class="imo-upgrade-area" data-upgrade-area>
