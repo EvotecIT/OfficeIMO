@@ -13,7 +13,7 @@ internal static class EpubPdfExport {
 
     internal static OfficeConversionReport Write(EpubDocument book, Stream destination, HtmlPdfExportOptions? options,
         bool failOnLoss, CancellationToken cancellationToken, int? importedHtmlNodeLimit = null) {
-        HtmlPdfExportOptions rendering = options?.ClonePdf() ?? new HtmlPdfExportOptions();
+        HtmlPdfExportOptions rendering = options?.Clone() ?? new HtmlPdfExportOptions();
         if (importedHtmlNodeLimit is int maximum) {
             rendering.MaxHtmlNodes = rendering.HasExplicitHtmlNodeLimit
                 ? Math.Min(rendering.MaxHtmlNodes, maximum) : maximum;
@@ -123,7 +123,7 @@ internal static class EpubPdfExport {
         IEnumerable<HtmlPdfSection> ReadChapters() {
             foreach (EpubChapter chapter in book.Chapters) {
                 cancellationToken.ThrowIfCancellationRequested();
-                var chapterOptions = rendering.ClonePdf();
+                var chapterOptions = rendering.Clone();
                 chapterOptions.NamedDestinationPrefix = DestinationPrefix(chapter.Order);
                 IReadOnlyList<HtmlPdfOutlineTarget> entries = outline.TryGetValue(chapter.Order, out var chapterOutline)
                     ? chapterOutline : Array.Empty<HtmlPdfOutlineTarget>();

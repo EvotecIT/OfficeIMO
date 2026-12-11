@@ -18,7 +18,7 @@ public static partial class ChmPdfConverterExtensions {
         ChmConversionOptions configured = options?.Clone() ?? new ChmConversionOptions();
         IReadOnlyList<ChmTopic> topics = document.SelectTopics(configured);
         var diagnostics = document.SourceDiagnostics();
-        HtmlPdfExportOptions template = pdfOptions?.ClonePdf() ?? new HtmlPdfExportOptions();
+        HtmlPdfExportOptions template = pdfOptions?.Clone() ?? new HtmlPdfExportOptions();
         if (topics.Count > 1 && template.PdfOptions.TaggedStructureMode != PdfTaggedStructureMode.None) {
             // The PDF owner blocks full rewrites of tagged structure. Preserve topic CSS and page
             // boundaries through an explicitly reported untagged merge instead of bypassing that gate.
@@ -33,7 +33,7 @@ public static partial class ChmPdfConverterExtensions {
         foreach (ChmTopic topic in topics) {
             cancellationToken.ThrowIfCancellationRequested();
             string html = topic.ReadHtml(cancellationToken); ChmDocument.ReserveCharacters(ref characters, html.Length, configured);
-            HtmlPdfExportOptions rendering = template.ClonePdf();
+            HtmlPdfExportOptions rendering = template.Clone();
             document.ConfigureRenderOptions(rendering, topic.Path);
             rendering.EmbeddedPackageResourceResolver = rendering.ResourcePolicy.AllowEmbeddedPackageResources ? document.CreateResourceResolver() : null;
             rendering.ResourceResolver = rendering.EmbeddedPackageResourceResolver;

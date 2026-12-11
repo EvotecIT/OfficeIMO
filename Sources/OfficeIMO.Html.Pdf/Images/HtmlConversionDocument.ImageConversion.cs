@@ -81,8 +81,8 @@ public static partial class HtmlImageExportExtensions {
         HtmlConversionDocument document, HtmlRenderOptions options) {
         ArgumentNullException.ThrowIfNull(document);
         return new OfficeImageExportOperation<HtmlRenderOptions>(options, options.Format, options.FileConflict,
-            (encoding, effective) => document.ToImage(encoding, effective, effective.PageIndex),
-            exportWithCancellation: (encoding, effective, token) => document.ToImage(encoding, effective, effective.PageIndex, token),
-            exportAsync: (encoding, effective, token) => document.ToImageAsync(encoding, effective, effective.PageIndex, token));
+            (encoding, effective) => document.RenderImage(encoding, effective),
+            exportWithCancellation: (encoding, effective, token) => document.RenderImage(encoding, effective, token),
+            exportAsync: (encoding, effective, token) => document.RenderImageAsync(encoding, effective, token));
     }
 }

@@ -18,7 +18,7 @@ public static partial class MhtmlPdfConverterExtensions {
         cancellationToken.ThrowIfCancellationRequested();
         var timer = Stopwatch.StartNew();
         PdfDocumentConversionResult converted = document.ConvertToPdfWithEvidence(options, cancellationToken);
-        return PdfConversionEvidence.CompleteModel(converted, Source, options?.FailOnLoss == true,
+        return PdfConversionEvidence.CompleteModel(converted, Source, options?.LossPolicy == OfficeLossPolicy.Fail,
             timer, cancellationToken, out report);
     }
 
@@ -27,10 +27,10 @@ public static partial class MhtmlPdfConverterExtensions {
     public static async Task<OfficeConversionResult<PdfDocument>> ToPdfAsync(this MhtmlDocument document,
         HtmlPdfExportOptions? options = null, CancellationToken cancellationToken = default) {
         cancellationToken.ThrowIfCancellationRequested();
-        options = (options ?? new HtmlPdfExportOptions()).ClonePdf();
+        options = (options ?? new HtmlPdfExportOptions()).Clone();
         var timer = Stopwatch.StartNew();
         PdfDocumentConversionResult converted = await document.ConvertToPdfWithEvidenceAsync(options, cancellationToken).ConfigureAwait(false);
-        PdfDocument value = PdfConversionEvidence.CompleteModel(converted, Source, options.FailOnLoss,
+        PdfDocument value = PdfConversionEvidence.CompleteModel(converted, Source, options.LossPolicy == OfficeLossPolicy.Fail,
             timer, cancellationToken, out OfficeConversionReport report);
         return new OfficeConversionResult<PdfDocument>(value, report);
     }
@@ -43,7 +43,7 @@ public static partial class MhtmlPdfConverterExtensions {
         var timer = Stopwatch.StartNew();
         PdfDocumentConversionResult converted = document.ConvertToPdfWithEvidence(options, cancellationToken);
         using PdfDocument model = converted.Value;
-        PdfSaveResult saved = options?.FailOnLoss == true
+        PdfSaveResult saved = options?.LossPolicy == OfficeLossPolicy.Fail
             ? PdfConversionEvidence.SaveLossless(converted, Source, path, timer, cancellationToken)
             : PdfConversionEvidence.RunOutput(converted, Source, () => converted.Save(path, cancellationToken));
         return PdfConversionEvidence.CreateReport(Source, saved.ConversionReports, saved.OutputPath, timer.Elapsed, saved.Pipeline.Output?.PageCount ?? 0);
@@ -57,7 +57,7 @@ public static partial class MhtmlPdfConverterExtensions {
         var timer = Stopwatch.StartNew();
         PdfDocumentConversionResult converted = document.ConvertToPdfWithEvidence(options, cancellationToken);
         using PdfDocument model = converted.Value;
-        PdfSaveResult saved = options?.FailOnLoss == true
+        PdfSaveResult saved = options?.LossPolicy == OfficeLossPolicy.Fail
             ? PdfConversionEvidence.SaveLossless(converted, Source, stream, timer, cancellationToken)
             : PdfConversionEvidence.RunOutput(converted, Source, () => converted.Save(stream, cancellationToken));
         return PdfConversionEvidence.CreateReport(Source, saved.ConversionReports, elapsed: timer.Elapsed, itemsWritten: saved.Pipeline.Output?.PageCount ?? 0);
@@ -69,11 +69,11 @@ public static partial class MhtmlPdfConverterExtensions {
         HtmlPdfExportOptions? options = null, CancellationToken cancellationToken = default) {
         cancellationToken.ThrowIfCancellationRequested();
         PdfConversionEvidence.ValidateDestination(path);
-        options = (options ?? new HtmlPdfExportOptions()).ClonePdf();
+        options = (options ?? new HtmlPdfExportOptions()).Clone();
         var timer = Stopwatch.StartNew();
         PdfDocumentConversionResult converted = await document.ConvertToPdfWithEvidenceAsync(options, cancellationToken).ConfigureAwait(false);
         using PdfDocument model = converted.Value;
-        PdfSaveResult saved = options.FailOnLoss
+        PdfSaveResult saved = options.LossPolicy == OfficeLossPolicy.Fail
             ? await PdfConversionEvidence.SaveLosslessAsync(converted, Source, path, timer, cancellationToken).ConfigureAwait(false)
             : await PdfConversionEvidence.RunOutputAsync(converted, Source, () => converted.SaveAsync(path, cancellationToken)).ConfigureAwait(false);
         return PdfConversionEvidence.CreateReport(Source, saved.ConversionReports, saved.OutputPath, timer.Elapsed, saved.Pipeline.Output?.PageCount ?? 0);
@@ -85,11 +85,11 @@ public static partial class MhtmlPdfConverterExtensions {
         HtmlPdfExportOptions? options = null, CancellationToken cancellationToken = default) {
         cancellationToken.ThrowIfCancellationRequested();
         PdfConversionEvidence.ValidateDestination(stream);
-        options = (options ?? new HtmlPdfExportOptions()).ClonePdf();
+        options = (options ?? new HtmlPdfExportOptions()).Clone();
         var timer = Stopwatch.StartNew();
         PdfDocumentConversionResult converted = await document.ConvertToPdfWithEvidenceAsync(options, cancellationToken).ConfigureAwait(false);
         using PdfDocument model = converted.Value;
-        PdfSaveResult saved = options.FailOnLoss
+        PdfSaveResult saved = options.LossPolicy == OfficeLossPolicy.Fail
             ? await PdfConversionEvidence.SaveLosslessAsync(converted, Source, stream, timer, cancellationToken).ConfigureAwait(false)
             : await PdfConversionEvidence.RunOutputAsync(converted, Source, () => converted.SaveAsync(stream, cancellationToken)).ConfigureAwait(false);
         return PdfConversionEvidence.CreateReport(Source, saved.ConversionReports, elapsed: timer.Elapsed, itemsWritten: saved.Pipeline.Output?.PageCount ?? 0);

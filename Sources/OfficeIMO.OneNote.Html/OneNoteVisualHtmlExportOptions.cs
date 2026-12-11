@@ -5,8 +5,13 @@ namespace OfficeIMO.OneNote.Html;
 /// <summary>Controls visual-preserving HTML generated from the native OneNote page canvas.</summary>
 [PowerForge.Fluent.Fluent]
 public sealed class OneNoteVisualHtmlExportOptions {
+    private OneNotePageRenderingOptions _pageRendering = new OneNotePageRenderingOptions();
+
     /// <summary>Page rendering options shared with image and PDF export.</summary>
-    public OneNotePageRenderingOptions PageRendering { get; set; } = new OneNotePageRenderingOptions();
+    public OneNotePageRenderingOptions PageRendering {
+        get => _pageRendering;
+        set => _pageRendering = value ?? throw new ArgumentNullException(nameof(value));
+    }
 
     /// <summary>Standalone document title. The notebook or section name is used when absent.</summary>
     public string? DocumentTitle { get; set; }
@@ -36,7 +41,7 @@ public sealed class OneNoteVisualHtmlExportOptions {
 
     /// <summary>Creates an independent copy of these settings; the diagnostic sink is shared.</summary>
     public OneNoteVisualHtmlExportOptions Clone() => new OneNoteVisualHtmlExportOptions {
-        PageRendering = PageRendering?.Clone() ?? new OneNotePageRenderingOptions(),
+        PageRendering = PageRendering.Clone(),
         DocumentTitle = DocumentTitle,
         Language = Language,
         IncludeAccessibleText = IncludeAccessibleText,
@@ -47,7 +52,7 @@ public sealed class OneNoteVisualHtmlExportOptions {
     };
 
     internal void Validate() {
-        if (PageRendering == null) throw new ArgumentNullException(nameof(PageRendering), "Page rendering options cannot be null.");
         ArgumentException.ThrowIfNullOrWhiteSpace(Language);
+        PageRendering.Validate();
     }
 }

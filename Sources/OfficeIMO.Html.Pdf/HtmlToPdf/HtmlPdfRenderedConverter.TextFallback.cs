@@ -57,7 +57,7 @@ internal static partial class HtmlPdfRenderedConverter {
         RegisteredWebFonts webFonts,
         Func<string, PdfCore.PdfTextRun[]> createRuns,
         CancellationToken cancellationToken) {
-        if (webFonts.FidelityPolicy != HtmlRenderFidelityPolicy.AllowDiagnosedLoss
+        if (webFonts.LossPolicy != OfficeLossPolicy.Report
             || !RequiresUnicodeFont(text)
             || IsPaintable(text, visual, webFonts, createRuns)) return text;
         var retained = new StringBuilder(text.Length);

@@ -156,13 +156,11 @@ public sealed class HtmlPdfExportOptions : HtmlRenderOptions, IHtmlPrintRenderOp
         set => _resourcePolicy = value ?? throw new ArgumentNullException(nameof(value));
     }
 
-    /// <summary>Creates an independent options snapshot for one PDF conversion.</summary>
-    public HtmlPdfExportOptions ClonePdf() {
-        return new HtmlPdfExportOptions(this);
-    }
+    /// <summary>Creates an independent options snapshot, including nested PDF and resource options.</summary>
+    public new HtmlPdfExportOptions Clone() => (HtmlPdfExportOptions)CloneCore();
 
-    /// <summary>Creates an independent options snapshot.</summary>
-    public override HtmlRenderOptions Clone() => ClonePdf();
+    /// <inheritdoc />
+    protected override OfficeOutputOptions CloneCore() => new HtmlPdfExportOptions(this);
 
     /// <summary>Gets a snapshot of the active HTML resource policy.</summary>
     public HtmlPdfResourcePolicySummary ResourcePolicySummary => HtmlPdfResourcePolicySummary.From(this);
@@ -224,7 +222,6 @@ public sealed class HtmlPdfExportOptions : HtmlRenderOptions, IHtmlPrintRenderOp
     }
 
     private void CopyPdfSettingsFrom(HtmlPdfExportOptions source) {
-        FailOnLoss = source.FailOnLoss;
         PreservesHtmlResourcePolicy = source.PreservesHtmlResourcePolicy;
         TextFallbacks = source.TextFallbacks;
         TextShapingMode = source.TextShapingMode;

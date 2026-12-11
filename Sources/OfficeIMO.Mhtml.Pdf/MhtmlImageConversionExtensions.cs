@@ -53,7 +53,7 @@ public static class MhtmlImageConversionExtensions {
         PdfImageExportOptions? imageOptions, HtmlPdfExportOptions? conversionOptions) {
         ArgumentNullException.ThrowIfNull(document);
         PdfImageExportOptions image = imageOptions?.Clone() ?? new PdfImageExportOptions();
-        HtmlPdfExportOptions conversion = conversionOptions?.ClonePdf() ?? new HtmlPdfExportOptions();
+        HtmlPdfExportOptions conversion = conversionOptions?.Clone() ?? new HtmlPdfExportOptions();
         // The image options' LossPolicy is the one loss switch for the whole call.
         if (conversion.LossPolicy == OfficeLossPolicy.Fail) {
             throw new ArgumentException("Image export reads loss handling from the image options' LossPolicy; leave LossPolicy at Report on the conversion options.",

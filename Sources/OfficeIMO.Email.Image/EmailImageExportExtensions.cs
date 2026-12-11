@@ -25,10 +25,9 @@ public static partial class EmailImageExportExtensions {
             return RequireSingle(results);
         }
         EmailRenderPreparation preparation = Prepare(source, options);
-        OfficeImageExportResult result = preparation.Document.ToImage(
+        OfficeImageExportResult result = preparation.Document.RenderImage(
             options.Format,
             preparation.Options,
-            0,
             cancellationToken);
         return AttachDiagnostics(result, preparation.Diagnostics);
     }
@@ -47,10 +46,9 @@ public static partial class EmailImageExportExtensions {
             return RequireSingle(results);
         }
         EmailRenderPreparation preparation = Prepare(source, options);
-        OfficeImageExportResult rendered = await preparation.Document.ToImageAsync(
+        OfficeImageExportResult rendered = await preparation.Document.RenderImageAsync(
             options.Format,
             preparation.Options,
-            0,
             cancellationToken).ConfigureAwait(false);
         return AttachDiagnostics(rendered, preparation.Diagnostics);
     }
@@ -71,7 +69,7 @@ public static partial class EmailImageExportExtensions {
         EmailImageExportOptions options,
         CancellationToken cancellationToken) {
         EmailRenderPreparation preparation = Prepare(source, options);
-        preparation.Document.ToImages(
+        preparation.Document.RenderImages(
             options.Format,
             result => consumer(AttachDiagnostics(result, preparation.Diagnostics)),
             preparation.Options,
@@ -84,7 +82,7 @@ public static partial class EmailImageExportExtensions {
         EmailImageExportOptions options,
         CancellationToken cancellationToken) {
         EmailRenderPreparation preparation = Prepare(source, options);
-        return preparation.Document.ToImagesAsync(
+        return preparation.Document.RenderImagesAsync(
             options.Format,
             (result, token) => consumer(AttachDiagnostics(result, preparation.Diagnostics), token),
             preparation.Options,
@@ -103,9 +101,7 @@ public static partial class EmailImageExportExtensions {
         renderOptions.Progress = null;
         EmailMessageHtml message = PrepareMessage(source, new EmailMessageLayout(
             options.IncludeMessageHeaders, IncludeAttachmentList: false, Print: false, options.PreferHtmlBody,
-            options.IncludeInlineResources,
-            options.ResourceResolver != null ? EmailRemoteResourcePolicy.AllowByConsumerResolver : EmailRemoteResourcePolicy.Block,
-            options.MaxResourceCount, options.MaxTotalResourceBytes), renderOptions);
+            options.IncludeInlineResources), renderOptions);
         return new EmailRenderPreparation(
             message.Document,
             renderOptions,
@@ -122,10 +118,13 @@ public static partial class EmailImageExportExtensions {
                 SelectionPolicy = layout.PreferHtmlBody
                     ? EmailBodySelectionPolicy.Richest
                     : EmailBodySelectionPolicy.RtfFirst,
-                RemoteResourcePolicy = layout.RemoteResourcePolicy,
+                // Network references stay only for a caller-supplied resolver; inline resources share the renderer's limits.
+                RemoteResourcePolicy = render.ResourceResolver != null
+                    ? EmailRemoteResourcePolicy.AllowByConsumerResolver
+                    : EmailRemoteResourcePolicy.Block,
                 MaxResourceBytes = render.MaxResourceBytes,
-                MaxResourceCount = layout.MaxInlineResourceCount,
-                MaxTotalResourceBytes = layout.MaxTotalInlineResourceBytes,
+                MaxResourceCount = render.MaxResourceCount,
+                MaxTotalResourceBytes = render.MaxTotalResourceBytes,
                 BaseUri = render.BaseUri
             });
         string body = ExtractHtmlBody(bodyProjection.Html);
@@ -421,16 +420,12 @@ public static partial class EmailImageExportExtensions {
     }
 
     private sealed class EmailMessageLayout(bool IncludeMessageHeaders, bool IncludeAttachmentList, bool Print,
-        bool PreferHtmlBody, bool IncludeInlineResources, EmailRemoteResourcePolicy RemoteResourcePolicy,
-        int MaxInlineResourceCount, long MaxTotalInlineResourceBytes) {
+        bool PreferHtmlBody, bool IncludeInlineResources) {
         internal bool IncludeMessageHeaders { get; } = IncludeMessageHeaders;
         internal bool IncludeAttachmentList { get; } = IncludeAttachmentList;
         internal bool Print { get; } = Print;
         internal bool PreferHtmlBody { get; } = PreferHtmlBody;
         internal bool IncludeInlineResources { get; } = IncludeInlineResources;
-        internal EmailRemoteResourcePolicy RemoteResourcePolicy { get; } = RemoteResourcePolicy;
-        internal int MaxInlineResourceCount { get; } = MaxInlineResourceCount;
-        internal long MaxTotalInlineResourceBytes { get; } = MaxTotalInlineResourceBytes;
     }
 
     private sealed class EmailMessageHtml(HtmlConversionDocument document, IReadOnlyList<EmailDiagnostic> diagnostics) {

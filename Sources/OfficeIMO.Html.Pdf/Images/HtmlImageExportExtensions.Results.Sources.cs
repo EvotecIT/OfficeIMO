@@ -6,12 +6,18 @@ namespace OfficeIMO.Html.Pdf;
 
 /// <summary>Exports HTML surfaces from the same paged layout and PDF scene as PDF conversion.</summary>
 public static partial class HtmlImageExportExtensions {
-    /// <summary>Renders one selected surface to the requested image format with dimensions and diagnostics.</summary>
-    public static OfficeImageExportResult ToImage(this HtmlConversionDocument document, OfficeImageExportFormat format, HtmlRenderOptions? options = null, int pageIndex = 0, CancellationToken cancellationToken = default) {
+    // Renders the surface PageSelector picks, or the first surface when it is null. Format comes from the caller so
+    // image operations can pass their effective encoding; options are the caller's snapshot for this call.
+    internal static OfficeImageExportResult RenderImage(this HtmlConversionDocument document, OfficeImageExportFormat format,
+        HtmlRenderOptions? options, CancellationToken cancellationToken = default) {
+        if (options?.PageSelector != null) {
+            var images = new List<OfficeImageExportResult>(1);
+            document.RenderImages(format, images.Add, options, cancellationToken);
+            return RequireSingle(images);
+        }
         HtmlRenderRequest request = HtmlRenderRequest.FromLegacy(
-            HtmlPdfExportOptions.ForImageExport(options), MapEncoder(format), HtmlRenderPageSet.Page(pageIndex));
+            HtmlPdfExportOptions.ForImageExport(options), MapEncoder(format), HtmlRenderPageSet.Page(0));
         HtmlRenderOptions resolved = HtmlRenderEngine.PrepareOptions(document, request);
-        resolved.PageSelection = null;
         resolved.PageSelector = null;
         return HtmlRenderEngine.ExecuteWithDeadline(resolved, cancellationToken, operationCancellationToken => {
             HtmlRenderResult rendered = HtmlRenderEngine.ExecuteCore(document, request, resolved, operationCancellationToken);
@@ -22,19 +28,45 @@ public static partial class HtmlImageExportExtensions {
         });
     }
 
-    /// <summary>Renders all surfaces to the requested image format.</summary>
-    public static IReadOnlyList<OfficeImageExportResult> ToImages(this HtmlConversionDocument document, OfficeImageExportFormat format, HtmlRenderOptions? options = null) {
-        var results = new List<OfficeImageExportResult>();
-        document.ToImages(format, results.Add, options);
-        return results.AsReadOnly();
+    internal static async Task<OfficeImageExportResult> RenderImageAsync(this HtmlConversionDocument document,
+        OfficeImageExportFormat format, HtmlRenderOptions? options, CancellationToken cancellationToken = default) {
+        if (options?.PageSelector != null) {
+            var images = new List<OfficeImageExportResult>(1);
+            await document.RenderImagesAsync(format, (image, _) => {
+                images.Add(image);
+                return Task.CompletedTask;
+            }, options, cancellationToken).ConfigureAwait(false);
+            return RequireSingle(images);
+        }
+        HtmlRenderRequest request = HtmlRenderRequest.FromLegacy(
+            HtmlPdfExportOptions.ForImageExport(options), MapEncoder(format), HtmlRenderPageSet.Page(0));
+        HtmlRenderOptions resolved = HtmlRenderEngine.PrepareOptions(document, request);
+        resolved.PageSelector = null;
+        return await HtmlRenderEngine.ExecuteWithDeadlineAsync(resolved, cancellationToken, async operationCancellationToken => {
+            HtmlRenderResult rendered = await HtmlRenderEngine.ExecuteCoreAsync(
+                document, request, resolved, operationCancellationToken).ConfigureAwait(false);
+            OfficeImageExportResult? image = null;
+            HtmlRenderResultImageExtensions.ExportImagesCore(
+                rendered, format, resolved, result => image = result, operationCancellationToken);
+            return image ?? throw new InvalidOperationException("The selected render surface did not produce an image.");
+        }).ConfigureAwait(false);
     }
 
-    /// <summary>Streams rendered surfaces without retaining earlier encoded payloads.</summary>
-    public static void ToImages(
+    private static OfficeImageExportResult RequireSingle(List<OfficeImageExportResult> images) {
+        if (images.Count != 1) {
+            throw new ArgumentException("PageSelector selects " + images.Count.ToString(System.Globalization.CultureInfo.InvariantCulture) +
+                " pages, but a single image needs exactly one. Use ToImages or SaveAsImages for several pages.",
+                nameof(OfficeImageExportOptions.PageSelector));
+        }
+        return images[0];
+    }
+
+    // Streams the surfaces PageSelector picks without retaining earlier encoded payloads.
+    internal static void RenderImages(
         this HtmlConversionDocument document,
         OfficeImageExportFormat format,
         OfficeImageExportConsumer consumer,
-        HtmlRenderOptions? options = null,
+        HtmlRenderOptions? options,
         CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(consumer);
         cancellationToken.ThrowIfCancellationRequested();
@@ -49,43 +81,11 @@ public static partial class HtmlImageExportExtensions {
         });
     }
 
-    /// <summary>Asynchronously renders one selected surface to the requested image format.</summary>
-    public static async Task<OfficeImageExportResult> ToImageAsync(this HtmlConversionDocument document, OfficeImageExportFormat format, HtmlRenderOptions? options = null, int pageIndex = 0, CancellationToken cancellationToken = default) {
-        HtmlRenderRequest request = HtmlRenderRequest.FromLegacy(
-            HtmlPdfExportOptions.ForImageExport(options), MapEncoder(format), HtmlRenderPageSet.Page(pageIndex));
-        HtmlRenderOptions resolved = HtmlRenderEngine.PrepareOptions(document, request);
-        resolved.PageSelection = null;
-        resolved.PageSelector = null;
-        return await HtmlRenderEngine.ExecuteWithDeadlineAsync(resolved, cancellationToken, async operationCancellationToken => {
-            HtmlRenderResult rendered = await HtmlRenderEngine.ExecuteCoreAsync(
-                document, request, resolved, operationCancellationToken).ConfigureAwait(false);
-            OfficeImageExportResult? image = null;
-            HtmlRenderResultImageExtensions.ExportImagesCore(
-                rendered, format, resolved, result => image = result, operationCancellationToken);
-            return image ?? throw new InvalidOperationException("The selected render surface did not produce an image.");
-        }).ConfigureAwait(false);
-    }
-
-    /// <summary>Asynchronously renders all surfaces to the requested image format.</summary>
-    public static async Task<IReadOnlyList<OfficeImageExportResult>> ToImagesAsync(this HtmlConversionDocument document, OfficeImageExportFormat format, HtmlRenderOptions? options = null, CancellationToken cancellationToken = default) {
-        var results = new List<OfficeImageExportResult>();
-        await document.ToImagesAsync(
-            format,
-            (result, _) => {
-                results.Add(result);
-                return Task.CompletedTask;
-            },
-            options,
-            cancellationToken).ConfigureAwait(false);
-        return results.AsReadOnly();
-    }
-
-    /// <summary>Asynchronously streams rendered surfaces without retaining earlier encoded payloads.</summary>
-    public static async Task ToImagesAsync(
+    internal static async Task RenderImagesAsync(
         this HtmlConversionDocument document,
         OfficeImageExportFormat format,
         OfficeImageExportAsyncConsumer consumer,
-        HtmlRenderOptions? options = null,
+        HtmlRenderOptions? options,
         CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(consumer);
         HtmlRenderRequest request = HtmlRenderRequest.FromLegacy(

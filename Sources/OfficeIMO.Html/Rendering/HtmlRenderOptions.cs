@@ -299,6 +299,9 @@ public partial class HtmlRenderOptions : OfficeImageExportOptions {
     /// <inheritdoc />
     protected override OfficeOutputOptions CloneCore() => CopyTo(new HtmlRenderOptions());
 
+    // Lets the PDF bridge carry the shared image settings onto PDF image options.
+    internal T CopyImageSettingsTo<T>(T target) where T : OfficeImageExportOptions => CopyImageExportOptionsTo(target);
+
     /// <summary>Copies shared layout and resource settings into a target-specific options instance. Derived clones call this.</summary>
     protected internal T CopyTo<T>(T target) where T : HtmlRenderOptions {
         ArgumentNullException.ThrowIfNull(target);

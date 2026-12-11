@@ -120,7 +120,7 @@ public static partial class EpubImageExportExtensions {
         EpubChapterResources resources, OfficeImageExportConsumer accept, bool parallelChapters, CancellationToken cancellationToken) {
         cancellationToken.ThrowIfCancellationRequested();
         EpubChapterRenderPreparation preparation = PrepareChapter(chapter, options, resources, parallelChapters, cancellationToken);
-        preparation.Document.ToImages(
+        preparation.Document.RenderImages(
             options.Format,
             result => accept(CompleteResult(result, source, chapter, preparation.Diagnostics, options)),
             preparation.Options,
@@ -131,7 +131,7 @@ public static partial class EpubImageExportExtensions {
         EpubChapterResources resources, OfficeImageExportAsyncConsumer accept, bool parallelChapters, CancellationToken cancellationToken) {
         cancellationToken.ThrowIfCancellationRequested();
         EpubChapterRenderPreparation preparation = PrepareChapter(chapter, options, resources, parallelChapters, cancellationToken);
-        return preparation.Document.ToImagesAsync(
+        return preparation.Document.RenderImagesAsync(
             options.Format,
             (result, token) => accept(CompleteResult(result, source, chapter, preparation.Diagnostics, options), token),
             preparation.Options,

@@ -21,7 +21,7 @@ public sealed class ChmPdfExportOptions {
     /// <summary>Creates an independent copy of these settings.</summary>
     public ChmPdfExportOptions Clone() => new ChmPdfExportOptions {
         ConversionOptions = ConversionOptions.Clone(),
-        PdfOptions = PdfOptions?.ClonePdf(),
+        PdfOptions = PdfOptions?.Clone(),
         FailOnLoss = FailOnLoss
     };
 }
