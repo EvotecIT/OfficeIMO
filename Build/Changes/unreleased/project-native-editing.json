@@ -1,0 +1,11 @@
+{
+  "kind": "changed",
+  "packages": ["OfficeIMO.Project"],
+  "description": "Project v4 uses shared diagnostics, explicit forward-reference resolution and one custom-field value API for tasks and resources. MPP14 supports calculated flat assignments, recurring calendar exceptions, formatted task notes and strict editing of reproducible schedules.",
+  "breaking": [
+    "project/project-custom-field-values",
+    "project/project-calculated-defaults",
+    "project/project-forward-references",
+    "project/project-diagnostics"
+  ]
+}
