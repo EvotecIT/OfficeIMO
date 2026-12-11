@@ -55,8 +55,18 @@ public sealed partial class OfficeWorkflowRunner : IOfficeWorkflowRunner {
             Report(progress, validated.Id, "validate", "Validating input and workflow limits", 0.05D);
             cancellationToken.ThrowIfCancellationRequested();
             IOfficeStagingGuard? stagingGuard = validated.PublicationGuard as IOfficeStagingGuard;
+            using var offlineDatabase = OpenOfflineDatabaseSource(validated);
+            if (offlineDatabase != null) {
+                var original = validated;
+                validated = original with {
+                    InputStream = new OfficeWorkflowStreamInput(Path.GetFileName(original.InputPath), token => {
+                        token.ThrowIfCancellationRequested();
+                        return Task.FromResult<Stream>(OpenOfflineDatabaseSource(original)!);
+                    })
+                };
+            }
             validated = await inputs.CaptureAsync(validated, cancellationToken).ConfigureAwait(false);
-            if (validated.Registration is not null) inputs.ReportSourceCapture(diagnostics);
+            if (validated.Registration is not null || IsAccessConversion(validated)) inputs.ReportSourceCapture(diagnostics);
             inputBytes = new FileInfo(validated.InputPath).Length;
             EnforceInputLimit(validated.InputPath, inputBytes, validated.Limits);
             if (validated.ComparisonPath is not null) {
@@ -567,6 +577,11 @@ public sealed partial class OfficeWorkflowRunner : IOfficeWorkflowRunner {
         PdfLoadOptions loadOptions = request.OutputPdfLoadOptions;
         string extension = Path.GetExtension(outputPath).ToLowerInvariant();
         switch (extension) {
+            case ".mdb":
+            case ".accdb":
+                using (FileStream stream = OpenStagedArtifact(stagingPath))
+                    ValidateAccessOutput(stream, extension, request.Limits.MaximumOutputBytes, cancellationToken);
+                break;
             case ".eml":
             case ".msg": {
                 using FileStream stream = OpenStagedArtifact(stagingPath);

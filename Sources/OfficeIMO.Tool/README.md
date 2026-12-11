@@ -112,12 +112,25 @@ Use the `--maximum-pages`, `--maximum-input-bytes`, `--maximum-output-bytes`, an
 officeimo access inspect inventory.accdb
 officeimo access convert inventory.accdb --output inventory.mdb --dry-run
 officeimo access convert inventory.accdb --output inventory.mdb
+officeimo access edit inventory.accdb --changes edits.json --output revised.accdb --dry-run
+officeimo access edit inventory.accdb --changes edits.json --output revised.accdb
 officeimo access export-table inventory.accdb --table Items --output items.xlsx
 officeimo access export-attachments inventory.accdb --table Assets --column Files --output attachments
 officeimo access compare original.accdb edited.accdb --table Items
 ```
 
 The commands leave the input database unchanged. Conversion writes a new file in the other format. Use `--dry-run` to assess the mapping without creating a file. The JSON result includes `supported`, `written`, `hasLoss` and `diagnostics`. Unsupported mappings return a nonzero exit code. For a table-only database, `--allow-loss` can accept reported omissions of field captions or descriptions. Other unsupported features still block conversion.
+
+For `edit`, supply a UTF-8 array of up to 10,000 row changes (1 MiB total). Use an Int32 primary key and scalar field values. Omit `values` for deletion. This example changes a value in the Items table and inserts a related row in the Orders table.
+
+```json
+[
+  { "table": "Items", "operation": "update", "key": 1, "values": { "Name": "Desk" } },
+  { "table": "Orders", "operation": "insert", "key": 4, "values": { "ItemId": 1 } }
+]
+```
+
+All changes must validate together. Review the dry run and use a new output path in the source format. In MCP, call `officeimo_edit_access` with `path`, `outputPath` and the array as an `editsJson` string. Review the batch and counts with the user, then repeat with the returned `previewToken`. Changes to the database, destination or edits require another preview. Use `officeimo_export_access` for table or attachment exports within authorized roots.
 
 Inspection, comparison and exports open the input read-only. Inspection inventories decoded application objects and observed dependencies. Comparison reports inventory changes and can also report added, removed, or modified keys for a selected table with a compatible single-column primary key. A completed comparison exits with code 0 even when it finds changes.
 
@@ -494,7 +507,7 @@ writes the error on stderr only.
 - `officeimo inspect` is a convenient alias for `officeimo agent inspect`.
 - `officeimo mailbox` plans, runs, resumes and verifies offline PST migrations to Thunderbird Local Folders.
 - `officeimo tabular` lists workbook sheets, reports reader schemas, and converts CSV, TSV, XLSX, XLSB, or XLS tabular data.
-- `officeimo access` [inspects, converts, exports and compares native Access databases](#access-databases).
+- `officeimo access` [inspects, edits, converts, exports and compares native Access databases](#access-databases).
 - `officeimo onenote extract-files` [writes the files embedded in OneNote sections and notebooks](#onenote-attachments) to a folder.
 - `officeimo query` selects values from YAML, JSON, or TOML files with wildcards, recursive descent, and filters, and prints each match's path and line and column as text or JSON.
 - `officeimo workflow` exports PDF pages, assembles mixed document sources, and creates deterministic print-sheet plans.

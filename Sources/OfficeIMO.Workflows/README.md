@@ -45,6 +45,25 @@ Conversions run in process through the OfficeIMO format packages; no office suit
 
 The [Workflows guide](https://github.com/EvotecIT/OfficeIMO/blob/master/Docs/officeimo.workflows-guide.md) shows each of these with examples.
 
+## Access databases
+
+Use the `mdb-accdb` and `accdb-mdb` conversion routes for [qualified Jet 4 and ACE 12 tables](../OfficeIMO.Access/SUPPORT.md#mdb-and-accdb-feature-assessment).
+Both routes require lossless conversion and a new file. The runner reopens the staged database and scans its rows before publishing.
+Use the native `AccessDocument.AssessSave` method to review rejected features or permitted omissions.
+
+```csharp
+using OfficeIMO.Access;
+using OfficeIMO.Workflows;
+
+using var source = AccessDocument.Load("customers.accdb");
+var export = AccessDataWorkflow.ExportTable(source, "Customers", "customers.csv", maxRows: 10000);
+Console.WriteLine(export.RowsWritten);
+```
+
+Choose a CSV or XLSX destination for a scalar table. CSV escapes formula-like text and represents null and empty text as blank fields.
+For a table with attachments, call `AccessDataWorkflow.ExportAttachments(source, "Customers", "Files", "customer-files")`.
+The directory must be new. The result maps generated names to the stored file metadata.
+
 ## Print a document
 
 ```csharp
@@ -88,7 +107,7 @@ This table is generated from the package-neutral OfficeIMO operation catalog. Th
 | Preserve | 1 | 0 | 0 | 0 | 0 | 0 |
 | Validate | 0 | 1 | 0 | 0 | 0 | 0 |
 | Convert | 0 | 43 | 0 | 0 | 0 | 0 |
-| Export | 1 | 5 | 0 | 0 | 0 | 0 |
+| Export | 3 | 5 | 0 | 0 | 0 | 0 |
 
 The complete rows for `OfficeIMO.Workflows` are published in the [generated operation contract](https://github.com/EvotecIT/OfficeIMO/blob/master/Docs/Compatibility/generated/package-operations.md).
 <!-- officeimo-operation-catalog:end -->

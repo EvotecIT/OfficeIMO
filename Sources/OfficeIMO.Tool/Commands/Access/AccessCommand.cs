@@ -3,6 +3,7 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using System.Text.Json.Serialization.Metadata;
 using OfficeIMO.Access;
+using OfficeIMO.Workflows;
 
 namespace OfficeIMO.Tool.Commands.Access;
 
@@ -11,6 +12,7 @@ internal static class AccessCommand {
 OfficeIMO.Tool - Access inspection, conversion, export and comparison
 
 Usage:
+  officeimo access edit <input> --changes <edits.json> --output <copy> [--dry-run] [--max-rows <count>] [--max-input-bytes <bytes>]
   officeimo access convert <input> --output <path.mdb|path.accdb> [--dry-run] [--allow-loss] [--max-rows <count>] [--max-input-bytes <bytes>]
   officeimo access inspect <input> [--max-input-bytes <bytes>]
   officeimo access export-table <input> --table <name> --output <path.csv|path.xlsx> [--max-rows <count>] [--max-input-bytes <bytes>]
@@ -20,7 +22,7 @@ Usage:
   --table <name>                  Select one local table for export or a primary-key row comparison.
   --column <name>                 Select one attachment column for export.
   --output <path>                 Create a new database, CSV, XLSX or attachment directory.
-  --dry-run                       Assess conversion without creating output.
+  --dry-run                       Validate edits or conversion without creating output.
   --allow-loss                    Accept reported caption and description omissions.
   --max-rows <count>              Limit each selected table scan. The default is 1,000,000 rows.
   --max-attachment-bytes <bytes>  Limit total decoded attachment bytes. The default is 256 MiB.
@@ -52,6 +54,19 @@ CSV escapes formula-like text. XLSX writes text as literal cells.
             long maxRows = arguments.MaximumRows ?? DefaultMaxRows;
             using AccessDocument source = await LoadAsync(arguments.Input, arguments, token).ConfigureAwait(false);
             switch (arguments.Operation) {
+                case AccessOperation.Edit:
+                    var edits = AccessRowBatch.ReadFile(arguments.Changes!, token);
+                    var preview = AccessRowBatch.Apply(source, edits, arguments.Destination!, token);
+                    if (!arguments.DryRun) {
+                        try {
+                            source.Save(arguments.Destination!, cancellationToken: token);
+                        } catch (Exception exception) when (exception is IOException or UnauthorizedAccessException) {
+                            throw new AccessCliOutputException("Unable to publish the edited database. Choose a new writable destination.", exception);
+                        }
+                        preview = preview with { Written = true };
+                    }
+                    await WriteJsonAsync(output, preview, AccessCommandJsonContext.Default.AccessEditResult, token).ConfigureAwait(false);
+                    break;
                 case AccessOperation.Convert:
                     return await ConvertAsync(source, arguments, output, error, token).ConfigureAwait(false);
                 case AccessOperation.Inspect:
@@ -59,7 +74,7 @@ CSV escapes formula-like text. XLSX writes text as literal cells.
                         AccessCommandJsonContext.Default.AccessAuditSnapshot, token).ConfigureAwait(false);
                     break;
                 case AccessOperation.ExportTable:
-                    await WriteJsonAsync(output, AccessTableExport.Write(source, arguments.Table!, arguments.Destination!, maxRows, token),
+                    await WriteJsonAsync(output, ExportTable(source, arguments, maxRows, token),
                         AccessCommandJsonContext.Default.AccessTableExportReport, token).ConfigureAwait(false);
                     break;
                 case AccessOperation.ExportAttachments:
@@ -124,7 +139,7 @@ CSV escapes formula-like text. XLSX writes text as literal cells.
     internal static AccessLoadOptions CreateLoadOptions(AccessArguments arguments) {
         bool export = arguments.Operation is AccessOperation.ExportTable or AccessOperation.ExportAttachments;
         var options = new AccessLoadOptions {
-            AccessMode = arguments.Operation == AccessOperation.Convert ? DocumentAccessMode.ReadWrite : DocumentAccessMode.ReadOnly,
+            AccessMode = arguments.Operation is AccessOperation.Convert or AccessOperation.Edit ? DocumentAccessMode.ReadWrite : DocumentAccessMode.ReadOnly,
             DecodeApplicationObjects = !export,
             TableNames = export ? [arguments.Table!] : null
         };
@@ -139,10 +154,19 @@ CSV escapes formula-like text. XLSX writes text as literal cells.
         return options;
     }
 
+    private static AccessTableExportReport ExportTable(AccessDocument document, AccessArguments arguments,
+        long maxRows, CancellationToken token) {
+        try {
+            return AccessDataWorkflow.ExportTable(document, arguments.Table!, arguments.Destination!, maxRows, token);
+        } catch (Exception exception) when (exception is IOException or UnauthorizedAccessException) {
+            throw new AccessCliOutputException("Unable to publish the Access table export. Choose a new writable destination.", exception);
+        }
+    }
+
     private static AccessAttachmentExportReport ExportAttachments(AccessDocument document, AccessArguments arguments,
         long maxRows, CancellationToken token) {
         try {
-            return AccessExtraction.ExportAttachments(document, arguments.Table!, arguments.Column!, arguments.Destination!,
+            return AccessDataWorkflow.ExportAttachments(document, arguments.Table!, arguments.Column!, arguments.Destination!,
                 maxRows, arguments.MaximumAttachmentBytes ?? DefaultMaxAttachmentBytes, token);
         } catch (Exception exception) when (exception is IOException or UnauthorizedAccessException) {
             throw new AccessCliOutputException("Unable to publish the Access attachment directory. Choose a new writable destination.", exception);
@@ -167,6 +191,7 @@ internal sealed record AccessConversionResult(int SchemaVersion, string Source, 
 internal sealed class AccessCliOutputException(string message, Exception innerException) : IOException(message, innerException);
 
 [JsonSourceGenerationOptions(WriteIndented = true, PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase, UseStringEnumConverter = true)]
+[JsonSerializable(typeof(AccessEditResult))]
 [JsonSerializable(typeof(AccessConversionResult))]
 [JsonSerializable(typeof(AccessAuditSnapshot))]
 [JsonSerializable(typeof(AccessAuditComparison))]

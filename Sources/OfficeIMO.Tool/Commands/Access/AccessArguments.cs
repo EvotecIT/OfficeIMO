@@ -4,6 +4,7 @@ namespace OfficeIMO.Tool.Commands.Access;
 
 internal enum AccessOperation {
     Inspect,
+    Edit,
     Convert,
     ExportTable,
     ExportAttachments,
@@ -21,16 +22,19 @@ internal sealed record AccessArguments(
     long? MaximumRows,
     long? MaximumAttachmentBytes,
     bool DryRun = false,
-    bool AllowLoss = false) {
+    bool AllowLoss = false,
+    string? Changes = null) {
     internal static AccessArguments Parse(string[] args) {
         AccessOperation operation = args[0] switch {
+            "edit" => AccessOperation.Edit,
             "convert" => AccessOperation.Convert,
             "inspect" => AccessOperation.Inspect,
             "export-table" => AccessOperation.ExportTable,
             "export-attachments" => AccessOperation.ExportAttachments,
             "compare" => AccessOperation.Compare,
-            _ => throw new ArgumentException("Choose an Access operation: inspect, convert, export-table, export-attachments or compare.")
+            _ => throw new ArgumentException("Choose an Access operation: inspect, edit, convert, export-table, export-attachments or compare.")
         };
+        bool edits = operation == AccessOperation.Edit;
         bool converts = operation == AccessOperation.Convert;
         bool exports = operation is AccessOperation.ExportTable or AccessOperation.ExportAttachments;
         var inputs = new List<string>(2);
@@ -43,12 +47,13 @@ internal sealed record AccessArguments(
                 continue;
             }
 
-            if (converts && argument is "--dry-run" or "--allow-loss") {
+            if (((converts || edits) && argument == "--dry-run") || (converts && argument == "--allow-loss")) {
                 if (!options.TryAdd(argument, "")) throw new ArgumentException("Duplicate Access option: " + argument + ".");
                 continue;
             }
             bool accepted = argument == "--max-input-bytes" ||
-                ((exports || converts) && argument == "--output") ||
+                ((exports || converts || edits) && argument == "--output") ||
+                (edits && argument == "--changes") ||
                 (operation != AccessOperation.Inspect && argument == "--max-rows") ||
                 ((exports || operation == AccessOperation.Compare) && argument == "--table") ||
                 (operation == AccessOperation.ExportAttachments && argument is "--column" or "--max-attachment-bytes");
@@ -67,6 +72,9 @@ internal sealed record AccessArguments(
         options.TryGetValue("--table", out string? table);
         options.TryGetValue("--column", out string? column);
         options.TryGetValue("--output", out string? destination);
+        options.TryGetValue("--changes", out string? changes);
+        if (edits && (changes == null || destination == null || Path.GetExtension(destination).ToLowerInvariant() is not (".mdb" or ".accdb")))
+            throw new ArgumentException("Access editing requires --changes and a new --output of the same format.");
         if (converts && (destination == null || Path.GetExtension(destination).ToLowerInvariant() is not (".mdb" or ".accdb")))
             throw new ArgumentException("Access conversion requires --output ending in .mdb or .accdb.");
         if (exports && (table == null || destination == null))
@@ -81,7 +89,7 @@ internal sealed record AccessArguments(
         return new AccessArguments(operation, inputs[0], compare ? inputs[1] : null, table, column, destination,
             ReadPositive(options, "--max-input-bytes", int.MaxValue),
             ReadPositive(options, "--max-rows"),
-            ReadPositive(options, "--max-attachment-bytes"), options.ContainsKey("--dry-run"), options.ContainsKey("--allow-loss"));
+            ReadPositive(options, "--max-attachment-bytes"), options.ContainsKey("--dry-run"), options.ContainsKey("--allow-loss"), changes);
     }
 
     private static bool IsTableDestination(string path) => Path.GetExtension(path).ToLowerInvariant() is ".csv" or ".xlsx";
