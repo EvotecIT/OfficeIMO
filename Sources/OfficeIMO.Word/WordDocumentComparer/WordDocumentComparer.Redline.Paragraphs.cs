@@ -236,14 +236,19 @@ namespace OfficeIMO.Word {
                     finding.ChangeKind != WordComparisonChangeKind.Modified || !IsParagraphTextRedlineFinding(finding) ||
                     finding.SourceIndex is not int sourceIndex || sourceIndex < 0 || sourceIndex >= sourceParagraphs.Count ||
                     finding.TargetIndex is not int targetIndex || targetIndex < 0 || targetIndex >= targetParagraphs.Count ||
-                    string.IsNullOrWhiteSpace(finding.SourceText) || string.IsNullOrWhiteSpace(finding.TargetText) ||
+                    // An empty paragraph that text fills, or text that leaves its paragraph empty, is a new paragraph and a
+                    // removed one too, as in Word's compare.
+                    (string.IsNullOrWhiteSpace(finding.SourceText) && string.IsNullOrWhiteSpace(finding.TargetText)) ||
                     string.Equals(finding.SourceText, finding.TargetText, StringComparison.Ordinal) ||
                     !string.Equals(sourceParagraphs[sourceIndex].PartKey, targetParagraphs[targetIndex].PartKey, StringComparison.Ordinal) ||
                     IsContentControlParagraph(sourceParagraphs[sourceIndex].Paragraph) ||
                     IsContentControlParagraph(targetParagraphs[targetIndex].Paragraph) ||
-                    // A picture in either paragraph stays where it is, in one edited paragraph: it isn't part of the text
-                    // that changed.
-                    HasPicture(sourceParagraphs[sourceIndex].Paragraph) || HasPicture(targetParagraphs[targetIndex].Paragraph) ||
+                    // A picture both paragraphs hold stays where it is, in one edited paragraph: it isn't part of the text
+                    // that changed. So does a picture in a paragraph that has or gets no text. A picture that only one of
+                    // two paragraphs of text holds comes and goes with its paragraph.
+                    (HasPicture(sourceParagraphs[sourceIndex].Paragraph) && HasPicture(targetParagraphs[targetIndex].Paragraph)) ||
+                    ((HasPicture(sourceParagraphs[sourceIndex].Paragraph) || HasPicture(targetParagraphs[targetIndex].Paragraph)) &&
+                     (string.IsNullOrWhiteSpace(finding.SourceText) || string.IsNullOrWhiteSpace(finding.TargetText))) ||
                     (!HasFollowingParagraph(targetParagraphs[targetIndex].Paragraph) && !HasFollowingParagraph(sourceParagraphs[sourceIndex].Paragraph)) ||
                     GetWordOnlySimilarity(finding.SourceText, finding.TargetText) >= UnrelatedParagraphSimilarity) {
                     continue;

@@ -37,8 +37,13 @@ namespace OfficeIMO.Word {
                                 break;
                             }
 
-                            RewriteTableWithTrackedText(targetTables[tableIndex].Table, trackInserted: true, options);
-                            RemoveEmptyWordColorAttributes(targetTables[tableIndex].Table);
+                            OfficeXmlNode insertedTable = targetTables[tableIndex].Table;
+                            if (!IsNestedTable(insertedTable) && CanRebuildDeletedRows(insertedTable)) {
+                                TrackInsertedRows(ChildrenW(insertedTable, "tr"), options);
+                            } else {
+                                RewriteTableWithTrackedText(insertedTable, trackInserted: true, options);
+                            }
+                            RemoveEmptyWordColorAttributes(insertedTable);
                             rewrittenTargetTables.Add(targetKey);
                         }
 
@@ -46,7 +51,8 @@ namespace OfficeIMO.Word {
                     case WordComparisonChangeKind.Deleted:
                         if (tableIndex < sourceTables.Count) {
                             string sourceKey = CreateRedlineTableRewriteKey(sourceTables[tableIndex]);
-                            if (rewrittenSourceTables.Contains(sourceKey)) {
+                            // A table of a removed block content control comes back with the control's own content.
+                            if (rewrittenSourceTables.Contains(sourceKey) || RedlineStories.Active?.IsInDeletedBlockControl(sourceTables[tableIndex].Table) == true) {
                                 break;
                             }
 
@@ -214,6 +220,21 @@ namespace OfficeIMO.Word {
                     EnsureCellHasParagraph(cell);
                 }
                 RemoveEmptyWordColorAttributes(row);
+            }
+        }
+
+        /// <summary>
+        /// Marks rows of the edited document as inserted, as Word's compare writes them: each row is marked inserted, and each
+        /// paragraph in its cells keeps its formatting and properties with its content and mark tracked as inserted.
+        /// </summary>
+        private static void TrackInsertedRows(IReadOnlyList<OfficeXmlNode> rows, WordComparisonOptions options) {
+            foreach (OfficeXmlNode row in rows) {
+                MarkRowRevision(row, "ins", options);
+                foreach (OfficeXmlNode cell in ChildrenW(row, "tc")) {
+                    foreach (OfficeXmlNode paragraph in ChildrenW(cell, "p")) {
+                        TrackInsertedParagraph(paragraph, GetParagraphText(paragraph), options);
+                    }
+                }
             }
         }
 
