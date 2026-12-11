@@ -36,7 +36,7 @@ internal sealed partial class ProjectNativeWriter {
             if (added || _calendarBindingsChanged || _resourceGuidsChanged) Identity(editor, calendar.Uid, 0x0d40001c, owner == null ? Guid.Empty : EntityGuid(owner, 2));
             bool patternChanged = ChangedTree(path + "/Day") || ChangedTree(path + "/Exception") || ChangedTree(path + "/Week");
             if (!added && !patternChanged && !(_profile.Version <= 9 && (HasWorkWeeks(calendar) || CalendarProjectionChanged(calendar)))) continue;
-            if (calendar.HasUnqualifiedNativeRecurrence) {
+            if (calendar.HasUnqualifiedNativeRecurrence || calendar.Exceptions.Any(e => e.RepeatEveryWeeks.HasValue || e.HasUnqualifiedRecurrence)) {
                 AddDiagnostic(ProjectDiagnostics.Create("PROJECT_NATIVE_CALENDAR_RECURRENCE", OfficeDiagnosticSeverity.Error,
                     "This calendar contains unmodeled recurring exceptions. Its working pattern cannot be replaced safely.", path)); continue;
             }

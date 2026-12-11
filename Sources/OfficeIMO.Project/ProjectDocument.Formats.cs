@@ -78,6 +78,10 @@ public sealed partial class ProjectDocument {
         }
         if (format == ProjectFileFormat.Mpx4 && ProjectMpxWriter.CanRetain(this, options)) return ProjectMpxWriter.Plan(this, options, false, token).Report;
         var diagnostics = Validate(token).Diagnostics.ToList();
+        if (format == ProjectFileFormat.Mpx4 && Calendars.Any(c => c.HasUnqualifiedNativeRecurrence ||
+            c.Exceptions.Any(e => e.HasUnqualifiedRecurrence || e.RepeatEveryWeeks.HasValue)))
+            diagnostics.Add(ProjectDiagnostics.Create("PROJECT_MPX_CALENDAR_RECURRENCE", OfficeDiagnosticSeverity.Error,
+                "MPX cannot represent this recurring calendar exception as a continuous date range.", "/Calendars"));
         if (format == ProjectFileFormat.Xml) AddXmlRangeDiagnostics(diagnostics, token);
         if (format == ProjectFileFormat.Xml) {
             foreach (var task in AllTasks) {

@@ -110,6 +110,29 @@ public sealed class ProjectCalendarException : ProjectObject {
     private string? _name;
     private DateTime? _fromDate, _toDate;
     private bool? _isWorking;
+    private DateTime? _rotationStart, _rotationEnd;
+
+    /// <summary>Week interval for a recognized single-weekday closure, otherwise null.</summary>
+    public int? RepeatEveryWeeks { get; private set; }
+
+    internal bool TryReadWeeklyClosure(int period, int days, int? occurrences = null) {
+        if (period is < 1 or > 52 || IsWorking != false || WorkingTimes.Count != 0 ||
+            FromDate is not DateTime start || ToDate is not DateTime end || end.Date < start.Date ||
+            days != 1 << (int)start.DayOfWeek) return false;
+        int span = (end.Date - start.Date).Days;
+        if (span % (7 * period) != 0 || occurrences.HasValue && occurrences != 1 + span / (7 * period)) return false;
+        RepeatEveryWeeks = period;
+        _rotationStart = start;
+        _rotationEnd = end;
+        return true;
+    }
+
+    internal bool IsRotationEdited => RepeatEveryWeeks.HasValue &&
+        (FromDate != _rotationStart || ToDate != _rotationEnd || IsWorking != false || WorkingTimes.Count != 0);
+
+    internal bool MatchesDay(DateTime date) => !RepeatEveryWeeks.HasValue ||
+        (date.Date - _rotationStart!.Value.Date).Days % (7 * RepeatEveryWeeks.Value) == 0;
+
     /// <summary>Whether retained XML describes a recurrence rather than a qualified continuous date range.</summary>
     internal bool HasUnqualifiedRecurrence {
         get {

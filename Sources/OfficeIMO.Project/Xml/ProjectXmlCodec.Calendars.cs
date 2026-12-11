@@ -39,6 +39,30 @@ internal static partial class ProjectXmlCodec {
             item.FromDate = period?.Element(ns + "FromDate") is XElement from ? ProjectXmlValue.ParseDate(from.Value) : (DateTime?)null;
             item.ToDate = period?.Element(ns + "ToDate") is XElement to ? ProjectXmlValue.ParseDate(to.Value) : (DateTime?)null;
             ReadWorkingTimes(item.WorkingTimes, exception, calendar.Document, options, ref entities, token);
+            if ((string?)exception.Element(ns + "Type") == "6" &&
+                int.TryParse((string?)exception.Element(ns + "Period"), out int weeks) &&
+                int.TryParse((string?)exception.Element(ns + "DaysOfWeek"), out int mask) &&
+                int.TryParse((string?)exception.Element(ns + "Occurrences"), out int count))
+                item.TryReadWeeklyClosure(weeks, mask, count);
+            if (item.RepeatEveryWeeks is int interval) {
+                // Consume only producer-supplied mirrors. The first missing row ends the scan
+                // so a distant end date cannot expand into thousands of generated records.
+                var source = calendar.Document.Source!;
+                var rows = new List<XElement>();
+                var date = item.FromDate!.Value.Date;
+                while (date <= item.ToDate!.Value.Date) {
+                    token.ThrowIfCancellationRequested();
+                    string dayKey = CalendarPattern(date, date.AddMinutes(1439), false, item.WorkingTimes, token);
+                    if (!legacyByPattern.TryGetValue(dayKey, out var matches) || matches.Count == 0) break;
+                    var row = matches.Dequeue();
+                    rows.Add(source.Element(row)!);
+                    mirrored.Add(row);
+                    if (date == item.ToDate.Value.Date) break;
+                    date = date.AddDays(7 * interval);
+                }
+                if (rows.Count != 0) source.WeeklyMirrors.Add(item, rows);
+                continue;
+            }
             string key = CalendarPattern(item.FromDate, item.ToDate, item.IsWorking, item.WorkingTimes, token);
             if (legacyByPattern.TryGetValue(key, out var queue) && queue.Count != 0) {
                 var mirror = queue.Dequeue();
@@ -92,7 +116,9 @@ internal static partial class ProjectXmlCodec {
             WritePeriod(document, exception, result, exception.FromDate, exception.ToDate, DayOrder);
             ReplaceContainer(result, "WorkingTimes", "WorkingTime", exception.WorkingTimes.Select(t => WriteWorkingTime(t, document, token, legacy: true)), DayOrder);
             return result;
-        })), CalendarOrder);
+        })).Concat(calendar.Exceptions.SelectMany(exception =>
+            document.Source != null && document.Source.WeeklyMirrors.TryGetValue(exception, out var rows)
+                ? rows.Select(row => new XElement(row)) : Enumerable.Empty<XElement>())), CalendarOrder);
         ReplaceContainer(node, "Exceptions", "Exception", calendar.Exceptions.Select(exception => {
             token.ThrowIfCancellationRequested();
             var result = NewNode(document, exception, "Exception");
@@ -100,7 +126,13 @@ internal static partial class ProjectXmlCodec {
             ProjectXmlFields.Apply(document, exception, result, "DayWorking", ProjectXmlValue.Boolean(exception.IsWorking), ExceptionOrder);
             WritePeriod(document, exception, result, exception.FromDate, exception.ToDate, ExceptionOrder);
             if (document.Source?.Element(exception) == null) {
-                ProjectXmlFields.Apply(document, exception, result, "Type", "1", ExceptionOrder);
+                ProjectXmlFields.Apply(document, exception, result, "Type", exception.RepeatEveryWeeks.HasValue ? "6" : "1", ExceptionOrder);
+                if (exception.RepeatEveryWeeks is int interval) {
+                    ProjectXmlFields.Apply(document, exception, result, "Period", ProjectXmlValue.Integer(interval), ExceptionOrder);
+                    ProjectXmlFields.Apply(document, exception, result, "DaysOfWeek", ProjectXmlValue.Integer(1 << (int)exception.FromDate!.Value.DayOfWeek), ExceptionOrder);
+                    int days = (exception.ToDate!.Value.Date - exception.FromDate.Value.Date).Days;
+                    ProjectXmlFields.Apply(document, exception, result, "Occurrences", ProjectXmlValue.Integer(1 + days / (7 * interval)), ExceptionOrder);
+                }
                 ProjectXmlFields.Apply(document, exception, result, "EnteredByOccurrences", "0", ExceptionOrder);
             }
             ReplaceContainer(result, "WorkingTimes", "WorkingTime", exception.WorkingTimes.Select(t => WriteWorkingTime(t, document, token)), ExceptionOrder);

@@ -136,7 +136,7 @@ internal static partial class ProjectXmlCodec {
             }
         }
         var mirrorFields = new HashSet<string>("DayType DayWorking FromDate ToDate FromTime ToTime WorkingTime".Split(' '), StringComparer.Ordinal);
-        foreach (var mirror in source.LegacyCalendarMirrors.Values) {
+        foreach (var mirror in source.LegacyCalendarMirrors.Values.Concat(source.WeeklyMirrors.Values.SelectMany(rows => rows))) {
             token.ThrowIfCancellationRequested();
             known.Add(mirror);
             foreach (var node in mirror.Descendants()) {

@@ -68,7 +68,9 @@ internal static partial class ProjectNativeCodec {
             foreach (var time in times) { var interval = item.WorkingTimes.Add(); interval.From = time.From; interval.To = time.To; }
             int labelLength = pattern.Int32(offset + 88);
             item.Name = pattern.Slice(checked(offset + 92), labelLength).Unicode();
-            if (pattern.Int32(offset + 72) != 1) {
+            int recurrence = pattern.Int32(offset + 72);
+            if (recurrence != 1 && !(recurrence == 6 && calendar.Document.NativeInfo.Profile.Version == 14 &&
+                item.TryReadWeeklyClosure(pattern.UInt16(offset + 78), pattern.UInt16(offset + 76)))) {
                 calendar.HasUnqualifiedNativeRecurrence = true;
                 Warn(calendar.Document, "PROJECT_NATIVE_CALENDAR_METADATA", "Recurring native calendar exceptions remain unqualified for calculation; the date span and source bytes are retained.", "/Calendar[UID=" + calendar.Uid + "]");
             }

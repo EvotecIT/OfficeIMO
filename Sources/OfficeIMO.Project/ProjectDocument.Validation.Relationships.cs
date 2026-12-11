@@ -24,6 +24,8 @@ public sealed partial class ProjectDocument {
                 token.ThrowIfCancellationRequested();
                 if (!exception.FromDate.HasValue || !exception.ToDate.HasValue)
                     add("PROJECT_CALENDAR_PERIOD", "An incomplete calendar-exception date range is retained in XML; calendar arithmetic and native output require both bounds.", location + "/Exception", OfficeDiagnosticSeverity.Warning);
+                if (exception.IsRotationEdited)
+                    add("PROJECT_CALENDAR_ROTATION_EDIT", "Editing the range or hours of a recurring closure is unsupported.", location + "/Exception");
                 CheckDateRange(exception.FromDate, exception.ToDate, location + "/Exception", add);
                 CheckIntervals(exception.WorkingTimes, location + "/Exception", add, token);
                 CheckWorkingStatus(exception.IsWorking, exception.WorkingTimes.Count, location + "/Exception", add);
@@ -49,7 +51,7 @@ public sealed partial class ProjectDocument {
             }
             CheckCalendarOverlaps(calendar.WorkWeeks.Select(w => (w.FromDate, w.ToDate)), location + "/WorkWeek", add, token);
             if (!calendar.HasUnqualifiedNativeRecurrence)
-                CheckCalendarOverlaps(calendar.Exceptions.Where(e => !e.HasUnqualifiedRecurrence).Select(e => (e.FromDate, e.ToDate))
+                CheckCalendarOverlaps(calendar.Exceptions.Where(e => !e.HasUnqualifiedRecurrence && !e.RepeatEveryWeeks.HasValue).Select(e => (e.FromDate, e.ToDate))
                     .Concat(calendar.WeekDays.Where(d => d.Day == null).Select(d => (d.FromDate, d.ToDate))), location + "/Exception", add, token);
         }
     }

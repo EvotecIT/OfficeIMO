@@ -843,7 +843,7 @@ P02 is the first useful XML product, P05 the first native modern-MPP product, an
 
 ### P03 — Calendar and scheduling foundation
 
-- [ ] Extend the implemented calendar profile to recurring exceptions.
+- [ ] Extend single-weekday closures to multiple weekdays, recurring working hours and monthly and yearly rules. Qualify recurrence editing and native calendar writing.
 - [ ] Expand interaction evidence beyond the supported FS/SS/FF/SF, forward/backward, constraint/deadline, summary, manual-task, and float fixtures; qualify remaining combinations before removing their diagnostics.
 - [ ] Decode remaining native scheduling inputs so opaque splits, contours, leveling, and external-task records can be rejected or calculated explicitly rather than treated as a supported-model projection.
 

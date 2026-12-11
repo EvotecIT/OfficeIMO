@@ -1,1 +1,2 @@
 #nullable enable
+OfficeIMO.Project.ProjectCalendarException.RepeatEveryWeeks.get -> int?

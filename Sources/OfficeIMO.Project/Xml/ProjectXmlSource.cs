@@ -14,6 +14,7 @@ internal sealed class ProjectXmlSource {
     internal string NamespaceName => Xml.Root!.Name.NamespaceName;
     internal bool HasOpaqueStructures { get; set; }
     internal bool Capturing { get; set; }
+    internal readonly Dictionary<ProjectCalendarException, List<XElement>> WeeklyMirrors = new();
     internal readonly Dictionary<ProjectCalendarException, XElement> LegacyCalendarMirrors = new Dictionary<ProjectCalendarException, XElement>();
     internal readonly Dictionary<ProjectWorkingInterval, XElement> LegacyWorkingIntervals = new Dictionary<ProjectWorkingInterval, XElement>();
     internal IEnumerable<KeyValuePair<object, XElement>> Elements => _elements;
