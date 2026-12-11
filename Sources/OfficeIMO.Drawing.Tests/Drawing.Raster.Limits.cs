@@ -249,6 +249,18 @@ public sealed class DrawingRasterLimitTests {
     }
 
     [Fact]
+    public void RawPixelsFollowTheRasterOverflowBehavior() {
+        var drawing = new OfficeDrawing(100D, 100D);
+
+        OfficeRasterImage reduced = drawing.ToRasterImage(new OfficeImageExportOptions { MaxRasterPixels = 100L });
+        Assert.True((long)reduced.Width * reduced.Height <= 100L);
+
+        Assert.Throws<OfficeImageExportLimitException>(() => drawing.ToRasterImage(new OfficeImageExportOptions {
+            MaxRasterPixels = 100L, RasterOverflowBehavior = OfficeRasterOverflowBehavior.Throw
+        }));
+    }
+
+    [Fact]
     public void RasterExportPlannerCanRejectOversizedRequestsWithTypedEvidence() {
         var options = new OfficeImageExportOptions {
             Scale = 10D,

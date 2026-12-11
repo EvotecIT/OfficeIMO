@@ -11,8 +11,10 @@ public sealed partial class OfficeDrawing {
         var effective = (options ?? new OfficeImageExportOptions()).CreateEffectiveImageExportOptions<OfficeImageExportOptions>();
         cancellationToken.ThrowIfCancellationRequested();
         var drawing = Clone().ApplyImageExportOptions(effective);
+        // The same planner as encoded output applies RasterOverflowBehavior, so an oversized drawing is reduced or refused alike.
+        var plan = OfficeRasterExportPlanner.Resolve(Width, Height, OfficeImageExportFormat.Png, effective, "Drawing");
         return OfficeDrawingRasterRenderer.Render(drawing, new OfficeDrawingRasterRenderOptions {
-            Scale = effective.GetEffectiveScale(Width, Height), Background = effective.BackgroundColor, ImageCodec = effective.ImageCodec,
+            Scale = plan.Limit.Scale, Background = effective.BackgroundColor, ImageCodec = effective.ImageCodec,
             ThrowOnImageDecodeFailure = effective.LossPolicy == OfficeLossPolicy.Fail, MaximumRasterPixels = effective.MaxRasterPixels,
             TextShapingProvider = effective.TextShapingProvider, TextShapingLanguage = effective.TextShapingLanguage,
             CancellationToken = cancellationToken
