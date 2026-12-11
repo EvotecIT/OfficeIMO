@@ -1874,20 +1874,25 @@ namespace OfficeIMO.Tests {
         }
 
         [Theory]
-        [InlineData(true)]
-        [InlineData(false)]
-        public void CompareStructureRedlineKeepsUnrelatedParagraphsApartWhenBothStoriesEndWithAnEmptyParagraph(bool trackFormatting) {
-            string sourcePath = Path.Combine(_directoryWithFiles, $"compare_redline_unrelated_trailing_empty_source_{trackFormatting}.docx");
+        [InlineData("tracked")]
+        [InlineData("untracked")]
+        [InlineData("notCompared")]
+        public void CompareStructureRedlineKeepsUnrelatedParagraphsApartWhenBothStoriesEndWithAnEmptyParagraph(string formatting) {
+            string sourcePath = Path.Combine(_directoryWithFiles, $"compare_redline_unrelated_trailing_empty_source_{formatting}.docx");
             using (WordDocument document = WordDocument.Create(sourcePath)) {
                 document.AddParagraph("Quarterly revenue grew");
                 document.AddParagraph().IndentationFirstLine = OfficeIMO.OfficeLength.Points(12);
                 document.PageSetup.Footer!.AddParagraph("Footer");
                 document.Save();
             }
+            using (var package = WordprocessingDocument.Open(sourcePath, true)) {
+                Paragraph last = package.MainDocumentPart!.Document!.Body!.Elements<Paragraph>().Last();
+                last.ParagraphProperties!.ParagraphMarkRunProperties = new ParagraphMarkRunProperties(new Bold());
+            }
 
             // The comparison pairs the source's empty paragraph with the blank line between the new paragraphs: the
             // header the target adds shifts its alignment, and the indent gives the pair a finding of its own.
-            string targetPath = Path.Combine(_directoryWithFiles, $"compare_redline_unrelated_trailing_empty_target_{trackFormatting}.docx");
+            string targetPath = Path.Combine(_directoryWithFiles, $"compare_redline_unrelated_trailing_empty_target_{formatting}.docx");
             using (WordDocument document = WordDocument.Create(targetPath)) {
                 document.AddParagraph("Hiring plans paused");
                 document.AddParagraph();
@@ -1899,9 +1904,14 @@ namespace OfficeIMO.Tests {
                 document.Save();
             }
 
-            string outputPath = Path.Combine(_directoryWithFiles, $"compare_redline_unrelated_trailing_empty_output_{trackFormatting}.docx");
-            WordDocumentComparer.Compare(sourcePath, targetPath, outputPath,
-                new WordComparisonOptions { RevisionAuthor = "OfficeIMO Tests", TrackFormattingFindings = trackFormatting });
+            string outputPath = Path.Combine(_directoryWithFiles, $"compare_redline_unrelated_trailing_empty_output_{formatting}.docx");
+            bool compared = formatting != "notCompared";
+            WordDocumentComparer.Compare(sourcePath, targetPath, outputPath, new WordComparisonOptions {
+                RevisionAuthor = "OfficeIMO Tests",
+                TrackFormattingFindings = formatting != "untracked",
+                CompareEffectiveFormatting = compared,
+                CompareParagraphStyleIds = compared,
+            });
 
             // The two empty paragraphs that end the stories stand for each other instead, so the removed paragraph has a
             // place before the last one and isn't merged into a new paragraph word by word.
@@ -1922,11 +1932,95 @@ namespace OfficeIMO.Tests {
                 Assert.Equal(new[] { "Hiring plans paused", "", "Office relocation scheduled", "", "" }, accepted.Paragraphs.Select(paragraph => paragraph.Text).ToArray());
                 Assert.Null(accepted.Paragraphs[accepted.Paragraphs.Count - 1].IndentationFirstLine);
             }
+            string rejectedPath = Path.Combine(_directoryWithFiles, $"compare_redline_unrelated_trailing_empty_rejected_{formatting}.docx");
             using (WordDocument rejected = WordDocument.Load(outputPath)) {
                 rejected.RejectRevisions();
                 Assert.Equal(new[] { "Quarterly revenue grew", "" }, rejected.Paragraphs.Select(paragraph => paragraph.Text).ToArray());
-                // The indent comes back only when formatting changes are tracked; otherwise they stay report-only.
-                Assert.Equal(trackFormatting ? 12 : null, rejected.Paragraphs[1].IndentationFirstLine?.ToPoints());
+                // The indent and the bold mark come back only when formatting is compared and its changes tracked.
+                Assert.Equal(formatting == "tracked" ? 12 : null, rejected.Paragraphs[1].IndentationFirstLine?.ToPoints());
+                rejected.Save(rejectedPath);
+            }
+            using (var package = WordprocessingDocument.Open(rejectedPath, false)) {
+                Paragraph last = package.MainDocumentPart!.Document!.Body!.Elements<Paragraph>().Last();
+                Assert.Equal(formatting == "tracked", last.ParagraphProperties?.ParagraphMarkRunProperties?.GetFirstChild<Bold>() != null);
+            }
+        }
+
+        [Fact]
+        public void CompareStructureRedlineKeepsASectionBreakOnTheOriginalsLastEmptyParagraph() {
+            string sourcePath = Path.Combine(_directoryWithFiles, "compare_redline_trailing_section_source.docx");
+            using (WordDocument document = WordDocument.Create(sourcePath)) {
+                document.AddParagraph("Quarterly revenue grew");
+                document.AddParagraph().IndentationFirstLine = OfficeIMO.OfficeLength.Points(12);
+                document.PageSetup.Footer!.AddParagraph("Footer");
+                document.Save();
+            }
+            using (var package = WordprocessingDocument.Open(sourcePath, true)) {
+                Body body = package.MainDocumentPart!.Document!.Body!;
+                Paragraph last = body.Elements<Paragraph>().Last();
+                last.ParagraphProperties ??= new ParagraphProperties();
+                last.ParagraphProperties.Append(new SectionProperties(new PageSize { Width = 16838U, Height = 11906U, Orient = PageOrientationValues.Landscape }));
+            }
+
+            // As in the story-end case above, the comparison pairs the source's empty paragraph with a blank line of the
+            // replaced content, which the redline doesn't keep.
+            string targetPath = Path.Combine(_directoryWithFiles, "compare_redline_trailing_section_target.docx");
+            using (WordDocument document = WordDocument.Create(targetPath)) {
+                document.AddParagraph("Hiring plans paused");
+                document.AddParagraph();
+                document.AddParagraph("Office relocation scheduled");
+                document.AddParagraph();
+                document.AddParagraph();
+                document.PageSetup.Header!.AddParagraph("Header");
+                document.PageSetup.Footer!.AddParagraph("Footer");
+                document.Save();
+            }
+
+            string outputPath = Path.Combine(_directoryWithFiles, "compare_redline_trailing_section_output.docx");
+            WordDocumentComparer.Compare(sourcePath, targetPath, outputPath, new WordComparisonOptions { RevisionAuthor = "OfficeIMO Tests" });
+
+            using (WordDocument redline = WordDocument.Load(outputPath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
+                var errors = redline.ValidateDocument();
+                Assert.True(errors.Count == 0, FormatValidationErrors(errors));
+            }
+            // The removed paragraph keeps its section break, so rejecting the changes brings back the landscape section.
+            using (WordDocument rejected = WordDocument.Load(outputPath)) {
+                rejected.RejectRevisions();
+                Assert.Equal(2, rejected.Sections.Count);
+            }
+        }
+
+        [Fact]
+        public void CompareStructureRedlinePutsRemovedParagraphsBeforeAContentControlThatEndsTheStory() {
+            string sourcePath = Path.Combine(_directoryWithFiles, "compare_redline_trailing_control_source.docx");
+            using (WordDocument document = WordDocument.Create(sourcePath)) {
+                document.AddParagraph("Quarterly revenue grew");
+                document.AddParagraph();
+                document.Save();
+            }
+
+            string targetPath = Path.Combine(_directoryWithFiles, "compare_redline_trailing_control_target.docx");
+            using (WordDocument document = WordDocument.Create(targetPath)) {
+                document.AddParagraph("Hiring plans paused");
+                document.AddParagraph();
+                document.Save();
+            }
+            using (var package = WordprocessingDocument.Open(targetPath, true)) {
+                Body body = package.MainDocumentPart!.Document!.Body!;
+                Paragraph last = body.Elements<Paragraph>().Last();
+                var control = new SdtBlock(new SdtProperties(new SdtId { Val = 7 }), new SdtContentBlock());
+                body.InsertBefore(control, last);
+                last.Remove();
+                control.SdtContentBlock!.Append(last);
+            }
+
+            string outputPath = Path.Combine(_directoryWithFiles, "compare_redline_trailing_control_output.docx");
+            WordDocumentComparer.Compare(sourcePath, targetPath, outputPath, new WordComparisonOptions { RevisionAuthor = "OfficeIMO Tests" });
+
+            using (var package = WordprocessingDocument.Open(outputPath, false)) {
+                Paragraph removed = Assert.Single(package.MainDocumentPart!.Document!.Body!.Descendants<Paragraph>(), paragraph => paragraph.InnerText == "Quarterly revenue grew");
+                Assert.IsType<Body>(removed.Parent);
+                Assert.IsType<SdtBlock>(removed.NextSibling());
             }
         }
 

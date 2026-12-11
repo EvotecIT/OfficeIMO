@@ -489,12 +489,14 @@ namespace OfficeIMO.Word {
             // under the same policy as formatting findings.
             if (places == null || !options.TrackFormattingFindings || !RedlineStories.IncludesScope(options, WordComparisonScope.Paragraph)) return;
             foreach (RedlineParagraphEntry sourceEntry in sourceParagraphs) {
-                if (StoryEndPair(sourceEntry, targetParagraphs, places) is not RedlineParagraphEntry targetEntry ||
-                    changed.Contains(targetEntry.Paragraph) ||
-                    SameParagraphProperties(sourceEntry.Paragraph, targetEntry.Paragraph)) {
-                    continue;
+                if (StoryEndPair(sourceEntry, targetParagraphs, places) is not RedlineParagraphEntry targetEntry) continue;
+                if (!changed.Contains(targetEntry.Paragraph) && !SameParagraphProperties(sourceEntry.Paragraph, targetEntry.Paragraph, options)) {
+                    ApplyParagraphFormattingFinding(sourceEntry.Paragraph, targetEntry.Paragraph, options);
                 }
-                ApplyParagraphFormattingFinding(sourceEntry.Paragraph, targetEntry.Paragraph, options);
+                // The previous paragraph properties can't hold the mark's formatting, so the mark records its own change.
+                if (options.CompareEffectiveFormatting && !SameProperties(MarkProperties(sourceEntry.Paragraph), MarkProperties(targetEntry.Paragraph))) {
+                    ApplyParagraphMarkFormattingChange(sourceEntry.Paragraph, targetEntry.Paragraph, options);
+                }
             }
         }
 
@@ -506,11 +508,44 @@ namespace OfficeIMO.Word {
             return targetParagraphs.FirstOrDefault(entry => string.Equals(entry.PartKey, sourceEntry.PartKey, StringComparison.Ordinal) && entry.LocalIndex == matched);
         }
 
-        private static bool SameParagraphProperties(OfficeXmlNode sourceParagraph, OfficeXmlNode targetParagraph) {
+        /// <summary>
+        /// Whether the paragraphs' properties agree in what the comparison looks at: all of them that a <c>w:pPrChange</c>
+        /// records with effective formatting compared, only the style with just style ids compared.
+        /// </summary>
+        private static bool SameParagraphProperties(OfficeXmlNode sourceParagraph, OfficeXmlNode targetParagraph, WordComparisonOptions options) {
             OfficeXmlNode source = sourceParagraph.Child(W, "pPr"), target = targetParagraph.Child(W, "pPr");
+            if (options.CompareEffectiveFormatting) {
+                return SameProperties(Without(source, "rPr", "sectPr", "pPrChange"), Without(target, "rPr", "sectPr", "pPrChange"));
+            }
+            return !options.CompareParagraphStyleIds ||
+                   string.Equals(source.Child(W, "pStyle").Attribute(W, "val"), target.Child(W, "pStyle").Attribute(W, "val"), StringComparison.Ordinal);
+        }
+
+        /// <summary>A paragraph mark's formatting, without its revision marks.</summary>
+        private static OfficeXmlNode MarkProperties(OfficeXmlNode paragraph) =>
+            Without(paragraph.Child(W, "pPr").Child(W, "rPr"), "ins", "del", "moveFrom", "moveTo", "rPrChange");
+
+        private static OfficeXmlNode Without(OfficeXmlNode properties, params string[] names) {
+            if (properties.IsNone) return default;
+            OfficeXmlNode copy = properties.Clone();
+            foreach (string name in names) copy.RemoveChildren(W, name);
+            return copy;
+        }
+
+        private static bool SameProperties(OfficeXmlNode source, OfficeXmlNode target) {
             byte[] sourceMarkup = source.FirstChild.Exists ? source.OuterXmlPreservingMarkup() : Array.Empty<byte>();
             byte[] targetMarkup = target.FirstChild.Exists ? target.OuterXmlPreservingMarkup() : Array.Empty<byte>();
             return sourceMarkup.SequenceEqual(targetMarkup);
+        }
+
+        /// <summary>Records the source mark's formatting as the target mark's previous formatting.</summary>
+        private static void ApplyParagraphMarkFormattingChange(OfficeXmlNode sourceParagraph, OfficeXmlNode targetParagraph, WordComparisonOptions options) {
+            OfficeXmlNode properties = targetParagraph.Child(W, "pPr");
+            if (properties.IsNone) properties = targetParagraph.InsertOrdered(targetParagraph.CreateElement(W, "pPr"), WPView.Order);
+            OfficeXmlNode markProperties = properties.Child(W, "rPr");
+            if (markProperties.IsNone) markProperties = properties.InsertOrdered(properties.CreateElement(W, "rPr"), WPPrView.Order);
+            markProperties.RemoveChildren(W, "rPrChange");
+            SetPropertyChild(markProperties, CreatePropertiesChange(markProperties, "rPrChange", MarkProperties(sourceParagraph), options), order: null);
         }
 
         private static bool IsParagraphTextRedlineFinding(WordComparisonFinding finding) {
@@ -858,7 +893,7 @@ namespace OfficeIMO.Word {
 
             if (beforeTable.Exists && beforeTable.IsAttached) return beforeTable.Parent.InsertBefore(paragraph, beforeTable);
             if (targetLocalIndex >= 0 && targetLocalIndex < targetPartEntries.Count) {
-                OfficeXmlNode anchor = OutsideTextBoxesOf(targetPartEntries[targetLocalIndex].Paragraph, sourceEntry.Paragraph);
+                OfficeXmlNode anchor = OutsideContentControlsOf(OutsideTextBoxesOf(targetPartEntries[targetLocalIndex].Paragraph, sourceEntry.Paragraph), sourceEntry.Paragraph);
                 return anchor.Parent.InsertBefore(paragraph, anchor);
             }
 
@@ -869,6 +904,19 @@ namespace OfficeIMO.Word {
                 return paragraph;
             }
             return default;
+        }
+
+        /// <summary>
+        /// The block content control <paramref name="anchor"/> opens when <paramref name="sourceParagraph"/> isn't in one:
+        /// a paragraph from outside a content control goes in before the control, not into it as its first paragraph.
+        /// </summary>
+        private static OfficeXmlNode OutsideContentControlsOf(OfficeXmlNode anchor, OfficeXmlNode sourceParagraph) {
+            if (HasAncestorW(sourceParagraph, "sdtContent")) return anchor;
+            while (anchor.Parent.Is(W, "sdtContent") && anchor.Parent.Parent.Is(W, "sdt") &&
+                   anchor.Parent.Children().ToList().FirstOrDefault(child => child.Is(W, "p") || child.Is(W, "tbl") || child.Is(W, "sdt")).Equals(anchor)) {
+                anchor = anchor.Parent.Parent;
+            }
+            return anchor;
         }
 
         /// <summary>
@@ -949,7 +997,10 @@ namespace OfficeIMO.Word {
                     _parts.Add(sourcePart.Key, new PartPlaces(
                         sourcePart.Select(entry => GetParagraphText(entry.Paragraph)).ToArray(),
                         targetPart.Select(entry => GetParagraphText(entry.Paragraph)).ToArray(),
-                        tables));
+                        tables,
+                        // A section break on the source's last paragraph goes in with its deleted copy, so that paragraph
+                        // isn't paired with the target's last one.
+                        pairsStoryEnds: !sourcePart.Last().Paragraph.Child(W, "pPr").Child(W, "sectPr").Exists));
                 }
 
                 // Every finding of an unrelated pair (its text and its formatting) is left out: the two aren't one paragraph.
@@ -1032,9 +1083,11 @@ namespace OfficeIMO.Word {
                 private readonly string[] _sourceTexts;
                 private readonly string[] _targetTexts;
                 private readonly List<TableAnchor> _tables;
+                private readonly bool _pairsStoryEnds;
 
-                internal PartPlaces(string[] sourceTexts, string[] targetTexts, List<TableAnchor> tables) {
+                internal PartPlaces(string[] sourceTexts, string[] targetTexts, List<TableAnchor> tables, bool pairsStoryEnds) {
                     _tables = tables;
+                    _pairsStoryEnds = pairsStoryEnds;
                     _sourceTexts = sourceTexts;
                     _targetTexts = targetTexts;
                     _targetCount = targetTexts.Length;
@@ -1107,7 +1160,7 @@ namespace OfficeIMO.Word {
                     // Stories that both end with an empty paragraph keep those two paired, as neither mark can be tracked.
                     // Removed paragraphs before it then go before the target's last paragraph instead of ending the story.
                     int lastSource = _matchedTarget.Length - 1, lastTarget = _targetCount - 1;
-                    if (lastSource >= 0 && lastTarget >= 0 && _matchedTarget[lastSource] < 0 && _sourceTexts[lastSource].Length == 0 && _targetTexts[lastTarget].Length == 0 &&
+                    if (_pairsStoryEnds && lastSource >= 0 && lastTarget >= 0 && _matchedTarget[lastSource] < 0 && _sourceTexts[lastSource].Length == 0 && _targetTexts[lastTarget].Length == 0 &&
                         sourceOfTarget[lastTarget] < 0) {
                         _matchedTarget[lastSource] = lastTarget;
                         PairedStoryEnd = lastSource;
