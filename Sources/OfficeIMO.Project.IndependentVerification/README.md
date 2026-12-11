@@ -20,7 +20,9 @@ dotnet run --project Sources/OfficeIMO.Project.Verification -c Release --no-buil
     native-corpus ./artifacts/project/conversions ./artifacts/project/comparison '*-to-*'
 ```
 
-`batch-mspdi` exports each MPP, MPT, or MPX match to a sibling `.xml` and writes `independent-batch.json`. It refuses existing output paths. The comparison records unexplained differences as failures and keeps qualified defaults, cache differences, and derived values as explicit observations.
+`batch-mspdi` exports each MPP, MPT, or MPX match to a sibling `.xml` and writes `independent-batch.json`. It refuses existing output paths. The batch manifest binds each input and export by SHA-256 and records the reader assembly. The comparison rejects changed pairs. It keeps both values in `comparison.json` for differences such as generated summary rows, priority defaults and remaining work derived from actual work. The MPXJ 16.7 classifications require a matching batch entry. Unexplained differences fail the comparison.
+
+For example, the XML-to-MPP9, MPP12 and MPP14 cases leave priority unset on Delivery and Build and set Design to 600. Project 16.0.20625.20206 reported 500, 500 and 600 respectively for those three tasks. MPXJ supplied 0 for the two absent values. A classified difference does not establish agreement between applications.
 
 For one file, use `<input> <new-output> <MSPDI|MPX|JSON>`. For example:
 

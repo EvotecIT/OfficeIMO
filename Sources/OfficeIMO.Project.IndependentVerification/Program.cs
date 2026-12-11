@@ -1,4 +1,5 @@
 using MPXJ.Net;
+using System.Security.Cryptography;
 using System.Text.Json;
 
 // An opt-in independent file reader/writer oracle. This project is intentionally
@@ -8,12 +9,20 @@ if (args.Length == 3 && args[0] == "batch-mspdi") {
     var inputs = Directory.GetFiles(directory, args[2]).Where(p => new[] { ".mpp", ".mpt", ".mpx" }.Contains(Path.GetExtension(p).ToLowerInvariant())).OrderBy(p => p).ToArray();
     string reportPath = Path.Combine(directory, "independent-batch.json");
     if (File.Exists(reportPath) || inputs.Any(p => File.Exists(Path.ChangeExtension(p, ".xml")))) throw new IOException("Independent batch outputs must not already exist.");
+    if (inputs.Length == 0) throw new InvalidDataException("No MPP, MPT or MPX inputs matched.");
+    static string Digest(string path) {
+        using var stream = File.OpenRead(path);
+        return Convert.ToHexString(SHA256.HashData(stream));
+    }
     var results = new List<object>(); int failures = 0;
     foreach (string file in inputs) {
         try {
+            string inputHash = Digest(file);
             var project = new UniversalProjectReader().Read(file);
             new UniversalProjectWriter(FileFormat.MSPDI).Write(project, Path.ChangeExtension(file, ".xml"));
-            results.Add(new { file = Path.GetFileName(file), passed = true });
+            if (Digest(file) != inputHash) throw new IOException("Input changed during export.");
+            results.Add(new { file = Path.GetFileName(file), passed = true, inputHash,
+                exportHash = Digest(Path.ChangeExtension(file, ".xml")), reader = typeof(UniversalProjectReader).Assembly.FullName });
         } catch (Exception error) { failures++; results.Add(new { file = Path.GetFileName(file), passed = false, error = error.Message }); }
     }
     File.WriteAllText(reportPath, JsonSerializer.Serialize(results, new JsonSerializerOptions { WriteIndented = true }));

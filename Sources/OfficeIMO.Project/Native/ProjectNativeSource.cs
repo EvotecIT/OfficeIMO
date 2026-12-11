@@ -54,6 +54,7 @@ internal sealed class ProjectNativeSource {
     // Set only on a lossless MPP14/MPT14 save of an in-memory plan. Never infer
     // this from file metadata: a producer marker cannot rule out opaque edits.
     internal bool CanRebuildFromModel;
+    internal bool HasSyntheticSummary;
     internal bool CreatedByOfficeIMO;
     internal Guid? GeneratedIdentitySeed;
     internal IReadOnlyList<OfficeDiagnostic> UnrepresentedValues = Array.Empty<OfficeDiagnostic>();

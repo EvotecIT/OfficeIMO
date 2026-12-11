@@ -7,7 +7,10 @@ internal static partial class ProjectNativeCodec {
             token.ThrowIfCancellationRequested();
             record.Uid = record.Integer(0x0b400056) ?? throw new InvalidDataException("A task has no native UID.");
             if (record.Uid < 0) continue;
-            if (record.Uid == 0 && IsSyntheticProjectSummary(document, record)) continue;
+            if (record.Uid == 0 && IsSyntheticProjectSummary(document, record)) {
+                document.NativeSource!.HasSyntheticSummary = true;
+                continue;
+            }
             if (document.NativeInfo!.Profile == ProjectNativeProfile.Mpp14)
                 document.NativeSource!.SchedulingProfileIssue ??= ProjectNativeSchedulingProfile.CheckTask(record);
             CheckEntityBudget(document, options);
