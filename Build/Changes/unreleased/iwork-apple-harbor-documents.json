@@ -1,0 +1,5 @@
+{
+  "kind": "changed",
+  "packages": ["OfficeIMO.IWork"],
+  "description": "The iWork support matrix documents Apple export comparisons for multi-page tables, multiline slide text, currency formulas and cell comments."
+}
