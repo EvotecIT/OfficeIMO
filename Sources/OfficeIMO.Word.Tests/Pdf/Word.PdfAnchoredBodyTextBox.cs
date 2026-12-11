@@ -111,8 +111,7 @@ public partial class Word {
         // The last line is painted, not clipped at the stored 20pt height.
         var last = Assert.Single(page.GetWords(), word => word.Text == "LINE6").BoundingBox;
         // The fill grows with the text, so it still lies under and just below the last line.
-        var rendered = OfficeIMO.Pdf.PdfDocument.Load(bytes).Render.Pages(OfficeIMO.Pdf.PdfPageSelection.From(1),
-            new OfficeIMO.Pdf.PdfPageRenderOptions { Dpi = 72 })[0];
+        var rendered = OfficeIMO.Pdf.PdfDocument.Load(bytes).Render.Pages(new OfficeIMO.Pdf.PdfImageExportOptions { Scale = 72 / 96D, PageSelector = OfficeIMO.Pdf.PdfPageSelection.From(1).ToPageSelector() })[0];
         Assert.True(OfficeIMO.Drawing.OfficePngReader.TryDecode(rendered.Bytes!, out var bitmap));
         int x = (int)Math.Round(last.Left + 1D), y = (int)Math.Round(page.Height - last.Bottom + 2D);
         int index = (y * bitmap!.Width + x) * 4;

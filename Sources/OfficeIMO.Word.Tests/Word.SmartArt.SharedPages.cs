@@ -61,8 +61,9 @@ public sealed class WordSmartArtSharedPageTests {
         WordSmartArt smartArt = document.AddSmartArt(WordSmartArtType.BasicProcess);
         while (smartArt.NodeCount < 3) smartArt.AddNode("Node");
         string[] labels = SetNodeLabels(smartArt);
-        OfficeImageExportResult image = document.ToImage(OfficeImageExportFormat.Svg,
+        OfficeImageExportResult image = document.ToImage(
             new WordImageExportOptions {
+                Format = OfficeImageExportFormat.Svg,
                 Policy = new OfficeImageExportPolicy { RequireNoOmissions = true }
             });
         Assert.Contains(image.Diagnostics, diagnostic => diagnostic.Code == "native-smart-art-layout-approximated" &&
@@ -162,8 +163,8 @@ public sealed class WordSmartArtSharedPageTests {
             Assert.All(labels, label => Assert.Contains(label, text, StringComparison.Ordinal));
         });
         foreach (OfficeImageExportFormat format in new[] { OfficeImageExportFormat.Png, OfficeImageExportFormat.Svg }) {
-            var expected = conversion.ToImages(format, new PdfImageExportOptions { Scale = .5D });
-            var actual = reopened.ToImages(format, new WordImageExportOptions { Scale = .5D });
+            var expected = conversion.ToImages(new PdfImageExportOptions { Format = format, Scale = .5D });
+            var actual = reopened.ToImages(new WordImageExportOptions { Format = format, Scale = .5D });
             Assert.Equal(expected.Count, actual.Count);
             for (int index = 0; index < expected.Count; index++) Assert.Equal(expected[index].Bytes, actual[index].Bytes);
         }
@@ -177,8 +178,8 @@ public sealed class WordSmartArtSharedPageTests {
 
     private static void AssertSharedSvgPages(WordDocument document, PdfDocumentConversionResult conversion,
         string[] labels, string warningCode) {
-        var expected = conversion.ToImages(OfficeImageExportFormat.Svg, new PdfImageExportOptions { Scale = .5D });
-        var actual = document.ToImages(OfficeImageExportFormat.Svg, new WordImageExportOptions { Scale = .5D });
+        var expected = conversion.ToImages(new PdfImageExportOptions { Format = OfficeImageExportFormat.Svg, Scale = .5D });
+        var actual = document.ToImages(new WordImageExportOptions { Format = OfficeImageExportFormat.Svg, Scale = .5D });
         Assert.Equal(expected.Count, actual.Count);
         for (int index = 0; index < expected.Count; index++) Assert.Equal(expected[index].Bytes, actual[index].Bytes);
         // SVG may paint glyph outlines or split runs at spaces. Its bytes must

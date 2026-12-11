@@ -16,13 +16,13 @@ internal static class DeliveryEvidence {
 
     public static void RenderSavedDocuments(string output) {
         using (var document = WordDocument.Load(Path.Combine(output, "service-review.docx"))) {
-            SaveImages(output, "word-layout", document.ToImages(OfficeImageExportFormat.Png));
-            SaveImages(output, "word-layout", document.ToImages(OfficeImageExportFormat.Svg));
+            SaveImages(output, "word-layout", document.ToImages(new WordImageExportOptions { Format = OfficeImageExportFormat.Png }));
+            SaveImages(output, "word-layout", document.ToImages(new WordImageExportOptions { Format = OfficeImageExportFormat.Svg }));
         }
         using (var document = ExcelDocument.Load(Path.Combine(output, "service-review.xlsx")))
             SaveImages(output, "excel-layout", document.ToImages(new ExcelImageExportOptions { Format = OfficeImageExportFormat.Png, Gridlines = null }));
         using (var document = PowerPointDocument.Load(Path.Combine(output, "service-review.pptx")))
-            SaveImages(output, "powerpoint-layout", document.ToImages(OfficeImageExportFormat.Png));
+            SaveImages(output, "powerpoint-layout", document.ToImages(new PowerPointImageExportOptions { Format = OfficeImageExportFormat.Png }));
         using var pdf = PdfDocument.Load(Path.Combine(output, "service-review.pdf"));
         SavePdfImages(output, pdf);
         var visio = VisioDocument.Load(Path.Combine(output, "service-delivery.vsdx"));

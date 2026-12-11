@@ -31,21 +31,21 @@ public sealed class ImageExportConformanceContracts {
         HtmlConversionDocument html = HtmlConversionDocument.Parse(
             "<div style='width:200px;height:100px;background:#369;color:white'>HTML</div>");
         results.Add(html.ToImage(
-            OfficeImageExportFormat.Webp,
             new HtmlRenderOptions {
+                Format = OfficeImageExportFormat.Webp,
                 Scale = 20D,
                 ViewportWidth = 240D,
-                MaximumRasterPixels = maximumPixels
+                MaxRasterPixels = maximumPixels
             }));
 
         PdfDocument pdf = PdfDocument.Load(new System.IO.MemoryStream(PdfDocument.Create(document => document
             .Content(content => content.Paragraph(paragraph => paragraph.AddText("PDF"))))
             .ToBytes()));
         results.Add(pdf.Pages[0].ToImage(
-            OfficeImageExportFormat.Webp,
             new PdfImageExportOptions {
+                Format = OfficeImageExportFormat.Webp,
                 Scale = 50D,
-                MaximumRasterPixels = maximumPixels
+                MaxRasterPixels = maximumPixels
             }));
 
         using (var presentationStream = new MemoryStream())
@@ -54,10 +54,10 @@ public sealed class ImageExportConformanceContracts {
             PowerPointSlide slide = presentation.AddSlide();
             slide.BackgroundColor = OfficeColor.Parse("336699");
             results.Add(slide.ToImage(
-                OfficeImageExportFormat.Webp,
                 new PowerPointImageExportOptions {
+                    Format = OfficeImageExportFormat.Webp,
                     Scale = 50D,
-                    MaximumRasterPixels = maximumPixels
+                    MaxRasterPixels = maximumPixels
                 }));
         }
 
@@ -78,10 +78,10 @@ public sealed class ImageExportConformanceContracts {
         using (WordDocument document = WordDocument.Create(wordStream)) {
             document.AddParagraph("Word");
             results.Add(document.ToImage(
-                OfficeImageExportFormat.Webp,
                 new WordImageExportOptions {
+                    Format = OfficeImageExportFormat.Webp,
                     Scale = 50D,
-                    MaximumRasterPixels = maximumPixels
+                    MaxRasterPixels = maximumPixels
                 }));
         }
 

@@ -148,7 +148,7 @@ public sealed class OpenDocumentIndependentProducerContracts {
         OdsDocument source = OdsDocument.Load(FixturePath(fixture));
 
         IReadOnlyList<OfficeIMO.Drawing.OfficeImageExportResult> images =
-            source.ToImages(OfficeIMO.Drawing.OfficeImageExportFormat.Png);
+            source.ToImages(new OfficeIMO.Excel.ExcelImageExportOptions());
 
         Assert.Equal(new[] { "Sheet1", "Sheet2", "DifferentTest", "Sheet3" }, images.Select(image => image.Name));
         Assert.All(images, image => Assert.Contains(image.Diagnostics, diagnostic =>

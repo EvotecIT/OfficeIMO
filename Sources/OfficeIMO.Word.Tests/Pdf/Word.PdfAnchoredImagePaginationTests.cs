@@ -46,7 +46,7 @@ public sealed class PdfAnchoredImagePaginationTests {
             var pdf = PdfCore.PdfDocument.Load(word.ToPdf().ToBytes());
             var placement = Assert.Single(pdf.Images.Placements());
             Assert.Equal(10, placement.X, 3);
-            var rendered = pdf.Render.Pages(PdfCore.PdfPageSelection.From(placement.PageNumber), new PdfCore.PdfPageRenderOptions { Dpi = 72 });
+            var rendered = pdf.Render.Pages(new PdfCore.PdfImageExportOptions { Scale = 72 / 96D, PageSelector = PdfCore.PdfPageSelection.From(placement.PageNumber).ToPageSelector() });
             Assert.True(OfficePngReader.TryDecode(rendered[0].Bytes, out var bitmap));
             byte[] pixels = bitmap!.GetPixels();
             Assert.True(Enumerable.Range(0, pixels.Length / 4).Any(index => pixels[index * 4] > 200 && pixels[index * 4 + 1] < 40 && pixels[index * 4 + 2] < 40), "The red paragraph border must remain visible.");
@@ -124,7 +124,7 @@ public sealed class PdfAnchoredImagePaginationTests {
         if (Environment.GetEnvironmentVariable("OFFICEIMO_PDF_VISUAL_OUTPUT") is { Length: > 0 } output) {
             Directory.CreateDirectory(output);
             pdf.Save(Path.Combine(output, $"anchor-{kind}-{columns}.pdf"));
-            foreach (var page in pdf.Render.Pages(PdfCore.PdfPageSelection.From(anchorPage.PageNumber), new PdfCore.PdfPageRenderOptions { Dpi = 96 }))
+            foreach (var page in pdf.Render.Pages(new PdfCore.PdfImageExportOptions { Scale = 96 / 96D, PageSelector = PdfCore.PdfPageSelection.From(anchorPage.PageNumber).ToPageSelector() }))
                 File.WriteAllBytes(Path.Combine(output, $"anchor-{kind}-{columns}-{page.PageNumber}.png"), page.Bytes!);
         }
     }

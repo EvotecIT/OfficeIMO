@@ -218,7 +218,7 @@ namespace OfficeIMO.Tests {
 
                 GoogleDocsBatch batch = document.BuildGoogleDocsBatch(options);
 
-                Assert.Equal(2, document.GetEstimatedImagePageCount());
+                Assert.Equal(2, document.GetEstimatedPageCount());
                 GoogleDocsInlineImage[] fallbacks = batch.Requests
                     .OfType<GoogleDocsInsertParagraphRequest>()
                     .SelectMany(request => request.Paragraph.Runs)
@@ -251,7 +251,7 @@ namespace OfficeIMO.Tests {
                 var options = new GoogleDocsSaveOptions {
                     InlineImageMode = GoogleDocsInlineImageMode.TemporaryPublicDriveLease,
                     RasterFallbackImageOptions = new WordImageExportOptions {
-                        MaximumOutputCount = 1,
+                        MaxOutputs = 1,
                     },
                 };
                 options.UnsupportedFeatures.ContentControls =
@@ -261,7 +261,7 @@ namespace OfficeIMO.Tests {
                     Assert.Throws<OfficeImageExportBatchLimitException>(() =>
                         document.BuildGoogleDocsBatch(options));
 
-                Assert.Equal(nameof(OfficeImageExportOptions.MaximumOutputCount),
+                Assert.Equal(nameof(OfficeImageExportOptions.MaxOutputs),
                     exception.LimitName);
             } finally {
                 if (File.Exists(filePath)) File.Delete(filePath);

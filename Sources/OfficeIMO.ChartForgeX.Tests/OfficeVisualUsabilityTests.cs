@@ -23,7 +23,7 @@ public sealed partial class OfficeVisualIntegrationTests {
         Assert.Equal(100D, contained.WidthPoints);
         Assert.Equal(50D, contained.HeightPoints);
         Assert.Equal(100D, stretched.HeightPoints);
-        Assert.Throws<ArgumentOutOfRangeException>(() => new OfficeVisualConversionOptions { Fit = OfficeImageFit.Cover });
+        Assert.Throws<ArgumentOutOfRangeException>(() => new OfficeVisualConversionOptions { Fit = OfficeImageFit.Cover }.Validate());
     }
 
     [Fact]

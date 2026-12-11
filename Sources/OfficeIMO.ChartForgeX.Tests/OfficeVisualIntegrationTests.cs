@@ -137,7 +137,7 @@ public sealed partial class OfficeVisualIntegrationTests {
         Assert.Throws<InvalidOperationException>(() => new OfficeVisualSource(oversizedViewport).ToOfficeVisual());
 
         OfficeVisualConversionResult trusted = new OfficeVisualSource(oversizedViewport).ToOfficeVisual(
-            new OfficeVisualConversionOptions { MaximumSvgViewportDimension = 9000D });
+            new OfficeVisualConversionOptions { MaxSvgViewportDimension = 9000D });
         Assert.Equal(6750D, trusted.WidthPoints, 6);
         Assert.Equal(0.75D, trusted.HeightPoints, 6);
         Assert.True(trusted.Report.IsVector);
@@ -149,9 +149,9 @@ public sealed partial class OfficeVisualIntegrationTests {
         string oversizedViewport = FormattableString.Invariant(
             $"<svg xmlns='http://www.w3.org/2000/svg' width='{oversizedDimension}' height='1' viewBox='0 0 {oversizedDimension} 1'><rect width='{oversizedDimension}' height='1' fill='#2563eb'/></svg>");
         var options = new OfficeVisualConversionOptions {
-            MaximumSvgElements = OfficeSvgDrawingReaderOptions.MaximumAllowedElements,
-            MaximumSvgViewportDimension = OfficeSvgDrawingReaderOptions.MaximumAllowedViewportDimension,
-            MaximumSvgViewportPixels = OfficeSvgDrawingReaderOptions.MaximumAllowedViewportPixels
+            MaxSvgElements = OfficeSvgDrawingReaderOptions.MaximumAllowedElements,
+            MaxSvgViewportDimension = OfficeSvgDrawingReaderOptions.MaximumAllowedViewportDimension,
+            MaxSvgViewportPixels = OfficeSvgDrawingReaderOptions.MaximumAllowedViewportPixels
         };
 
         InvalidOperationException exception = Assert.Throws<InvalidOperationException>(
@@ -464,13 +464,14 @@ public sealed partial class OfficeVisualIntegrationTests {
 
     [Fact]
     public void ConversionOptionsRejectInvalidSizingAndSvgLimits() {
-        Assert.Throws<ArgumentOutOfRangeException>(() => new OfficeVisualConversionOptions { PointsPerPixel = 0D });
-        Assert.Throws<ArgumentOutOfRangeException>(() => new OfficeVisualConversionOptions { WidthPoints = double.NaN });
-        Assert.Throws<ArgumentOutOfRangeException>(() => new OfficeVisualConversionOptions { MaximumSvgElements = 0 });
-        Assert.Throws<ArgumentOutOfRangeException>(() => new OfficeVisualConversionOptions { MaximumSvgViewportDimension = 0D });
-        Assert.Throws<ArgumentOutOfRangeException>(() => new OfficeVisualConversionOptions { MaximumSvgViewportDimension = OfficeSvgDrawingReaderOptions.MaximumAllowedViewportDimension + 1D });
-        Assert.Throws<ArgumentOutOfRangeException>(() => new OfficeVisualConversionOptions { MaximumSvgViewportPixels = OfficeSvgDrawingReaderOptions.MaximumAllowedViewportPixels + 1D });
-        Assert.Throws<ArgumentOutOfRangeException>(() => new OfficeVisualConversionOptions { SvgPolicy = (OfficeVisualSvgPolicy)999 });
+        Assert.Throws<ArgumentException>(() => new OfficeVisualConversionOptions { Culture = System.Globalization.CultureInfo.InvariantCulture }.Validate());
+        Assert.Throws<ArgumentOutOfRangeException>(() => new OfficeVisualConversionOptions { PointsPerPixel = 0D }.Validate());
+        Assert.Throws<ArgumentOutOfRangeException>(() => new OfficeVisualConversionOptions { WidthPoints = double.NaN }.Validate());
+        Assert.Throws<ArgumentOutOfRangeException>(() => new OfficeVisualConversionOptions { MaxSvgElements = 0 }.Validate());
+        Assert.Throws<ArgumentOutOfRangeException>(() => new OfficeVisualConversionOptions { MaxSvgViewportDimension = 0D }.Validate());
+        Assert.Throws<ArgumentOutOfRangeException>(() => new OfficeVisualConversionOptions { MaxSvgViewportDimension = OfficeSvgDrawingReaderOptions.MaximumAllowedViewportDimension + 1D }.Validate());
+        Assert.Throws<ArgumentOutOfRangeException>(() => new OfficeVisualConversionOptions { MaxSvgViewportPixels = OfficeSvgDrawingReaderOptions.MaximumAllowedViewportPixels + 1D }.Validate());
+        Assert.Throws<ArgumentOutOfRangeException>(() => new OfficeVisualConversionOptions { SvgPolicy = (OfficeVisualSvgPolicy)999 }.Validate());
     }
 
     private static VisualArtifact CreateArtifact() {

@@ -138,7 +138,7 @@ public sealed class PowerPointChartPointStylesTests {
         Assert.Contains("#7300A3", html, StringComparison.OrdinalIgnoreCase);
         byte[] pdf = presentation.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
         var page = Assert.Single(OfficeIMO.Pdf.PdfDocument.Load(pdf).Render.Pages(options:
-            new OfficeIMO.Pdf.PdfPageRenderOptions { Dpi = 72, MaxPages = 1, ContinueOnError = false }));
+            new OfficeIMO.Pdf.PdfImageExportOptions { Scale = 72 / 96D, MaxOutputs = 1 }));
         Assert.True(OfficePngReader.TryDecode(page.Bytes!, out raster));
         hatchPixels = 0;
         for (int y = 0; y < raster!.Height; y++)

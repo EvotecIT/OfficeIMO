@@ -199,7 +199,7 @@ public sealed partial class WordPdfInlineContentControlTests {
 
     private static (int Width, int Height, byte[] Pixels) InlineControlPaintRaster(byte[] bytes) {
         PdfCore.PdfPageRenderResult rendered = Assert.Single(PdfCore.PdfDocument.Load(bytes).Render.Pages(
-            options: new PdfCore.PdfPageRenderOptions { Dpi = 144 }));
+            options: new PdfCore.PdfImageExportOptions { Scale = 144 / 96D }));
         Assert.True(rendered.Succeeded, string.Join("\n", rendered.Diagnostics));
         Assert.True(OfficeRasterImageDecoder.TryDecode(rendered.Bytes!, out OfficeRasterImage? image));
         OfficeRasterImage bitmap = image!;
@@ -220,7 +220,7 @@ public sealed partial class WordPdfInlineContentControlTests {
 
     private static (int Left, int Top, int Right, int Bottom, int Pixels) InlineControlYellowBounds(byte[] bytes) {
         PdfCore.PdfPageRenderResult rendered = Assert.Single(PdfCore.PdfDocument.Load(bytes).Render.Pages(
-            options: new PdfCore.PdfPageRenderOptions { Dpi = 144 }));
+            options: new PdfCore.PdfImageExportOptions { Scale = 144 / 96D }));
         Assert.True(rendered.Succeeded, string.Join("\n", rendered.Diagnostics));
         Assert.True(OfficeRasterImageDecoder.TryDecode(rendered.Bytes!, out OfficeRasterImage? image));
         int left = int.MaxValue, top = int.MaxValue, right = -1, bottom = -1, pixels = 0;

@@ -118,7 +118,7 @@ public partial class Word {
         Assert.True(image.BoundingBox.Right > page.Width);
 
         PdfPageRenderResult rendered = Assert.Single(PdfDocument.Load(bytes).Render.Pages(
-            options: new PdfPageRenderOptions { Dpi = 72 }));
+            options: new PdfImageExportOptions { Scale = 72 / 96D }));
         Assert.True(rendered.Succeeded, string.Join("\n", rendered.Diagnostics));
         Assert.True(OfficeRasterImageDecoder.TryDecode(rendered.Bytes!, out OfficeRasterImage? bitmap));
         Assert.Equal((int)Math.Ceiling(page.Width), bitmap!.Width);

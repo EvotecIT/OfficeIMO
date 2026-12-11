@@ -127,7 +127,7 @@ public sealed class DocumentBarcodePlacementTests : IDisposable {
 
         using PdfDocument pdf = PdfDocument.Load(new MemoryStream(bytes));
         Assert.Empty(pdf.Images.Extract());
-        string decoded = ScanSingle(pdf.Render.DisplayPage(1, new PdfPageDisplayOptions { Scale = 2D }).Bytes!, format);
+        string decoded = ScanSingle(pdf.Render.Pages(new PdfImageExportOptions { Scale = 1.5D, MaxRasterPixels = PdfImageExportOptions.ViewerMaxRasterPixels, PageSelector = OfficePageSelector.Parse("1") })[0].Bytes!, format);
         Assert.Equal(expected, NormalizeDecoded(decoded));
     }
 
@@ -205,7 +205,7 @@ public sealed class DocumentBarcodePlacementTests : IDisposable {
         using PdfDocument pdf = PdfDocument.Load(new MemoryStream(bytes));
         // The symbol stays vector: no image XObject stands in for it.
         Assert.Empty(pdf.Images.Extract());
-        byte[] page = pdf.Render.DisplayPage(1, new PdfPageDisplayOptions { Scale = 2D }).Bytes!;
+        byte[] page = pdf.Render.Pages(new PdfImageExportOptions { Scale = 1.5D, MaxRasterPixels = PdfImageExportOptions.ViewerMaxRasterPixels, PageSelector = OfficePageSelector.Parse("1") })[0].Bytes!;
         Assert.Equal(payload, ScanSingle(page, format));
     }
 

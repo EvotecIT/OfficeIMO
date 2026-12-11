@@ -451,7 +451,7 @@ public sealed class WordChartOfficeSnapshotTests {
                 new OfficeSeries("Ratio", new[] { 1d, 2d }, null, OfficeColor.Parse("#224466"), null, true, renderKind: OfficeChartType.Line, axisGroup: OfficeChartAxisGroup.Secondary) });
         document.AddChart(bubble ? OfficeChartType.Bubble : OfficeChartType.ColumnClustered, data, new OfficeChartOptions { Title = "Shared projection" });
         var layout = new WordPdfExportOptions { IncludePageNumbers = false };
-        var options = new WordImageExportOptions { LayoutOptions = layout };
+        var options = new WordImageExportOptions { Format = OfficeImageExportFormat.Svg, LayoutOptions = layout };
         PdfDocumentConversionResult conversion = document.ConvertToPdfWithEvidence(layout);
         Assert.DoesNotContain(conversion.Warnings, warning => warning.Code == "native-body-chart-unsupported");
         PdfReadPage pdfPage = Assert.Single(PdfReadDocument.Open(conversion.ToBytes()).Pages);
@@ -460,8 +460,8 @@ public sealed class WordChartOfficeSnapshotTests {
         string text = string.Concat(page.TextSpans.Select(span => span.Text));
         Assert.Contains("Shared projection", text, StringComparison.Ordinal);
         Assert.Contains(bubble ? "Measured" : "Ratio", text, StringComparison.Ordinal);
-        Assert.Equal(pdfPage.ToImage(OfficeImageExportFormat.Svg).Bytes,
-            document.ToImage(OfficeImageExportFormat.Svg, options).Bytes);
+        Assert.Equal(pdfPage.ToImage(new PdfImageExportOptions { Format = OfficeImageExportFormat.Svg }).Bytes,
+            document.ToImage(options).Bytes);
     }
     public static IEnumerable<object[]> SupportedKinds() => WordSharedChartCases.Kinds.Select(kind => new object[] { kind });
 

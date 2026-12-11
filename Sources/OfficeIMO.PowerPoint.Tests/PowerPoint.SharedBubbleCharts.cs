@@ -791,10 +791,10 @@ namespace OfficeIMO.Tests {
             }
             var page = PdfReadDocument.Open(pdf).Pages[0];
             Assert.True(OfficePngReader.TryDecode(png.Bytes, out OfficeRasterImage? nativeImage));
-            Assert.True(OfficePngReader.TryDecode(page.ToImage(OfficeImageExportFormat.Png).Bytes, out OfficeRasterImage? pdfImage));
+            Assert.True(OfficePngReader.TryDecode(page.ToImage(new PdfImageExportOptions()).Bytes, out OfficeRasterImage? pdfImage));
             Assert.Equal(nativeImage!.Width, pdfImage!.Width);
             Assert.Equal(nativeImage.Height, pdfImage.Height);
-            string pdfSvg = System.Text.Encoding.UTF8.GetString(page.ToImage(OfficeImageExportFormat.Svg).Bytes);
+            string pdfSvg = System.Text.Encoding.UTF8.GetString(page.ToImage(new PdfImageExportOptions { Format = OfficeImageExportFormat.Svg }).Bytes);
             XElement[] pdfPaint = XDocument.Parse(pdfSvg).Descendants().Where(element => element.Attribute("fill") != null).ToArray();
             foreach (string color in new[] { "#D62828", "#2A9D8F", "#F4A261" }) {
                 Assert.Contains(pdfPaint, element => string.Equals(element.Attribute("fill")!.Value, color, StringComparison.OrdinalIgnoreCase));

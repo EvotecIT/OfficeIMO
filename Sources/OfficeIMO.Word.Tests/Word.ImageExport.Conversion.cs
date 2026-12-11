@@ -43,6 +43,7 @@ public sealed class WordImageConversionTests {
         try {
             string path = Path.Combine(folder, "page.png");
             File.WriteAllBytes(path, new byte[] { 1, 2, 3 });
+            options.FileConflict = OfficeFileConflictPolicy.Fail;
             Assert.Throws<IOException>(() => document.SaveAsImage(path, options));
             Assert.Equal(new byte[] { 1, 2, 3 }, File.ReadAllBytes(path));
             options.FileConflict = OfficeFileConflictPolicy.Replace;
@@ -63,7 +64,7 @@ public sealed class WordImageConversionTests {
         string folder = Path.Combine(Path.GetTempPath(), "OfficeIMO-WordPageBatch-" + Guid.NewGuid().ToString("N"));
         try {
             var report = await document.SaveAsImagesAsync(folder,
-                new WordImageExportOptions { PageIndex = 1, PageCount = 1, Format = OfficeImageExportFormat.Webp, Scale = .1D });
+                new WordImageExportOptions { PageSelector = OfficePageSelector.Parse("2"), Format = OfficeImageExportFormat.Webp, Scale = .1D });
             Assert.Equal(1, report.ItemsWritten);
             Assert.Equal(Path.GetFullPath(folder), report.OutputPath);
             string path = Assert.Single(Directory.GetFiles(folder));

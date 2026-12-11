@@ -134,7 +134,7 @@ public sealed class PdfWrappedPictureShapeTests {
 
         byte[] bytes = document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false }).ToBytes(new PdfCore.PdfSaveOptions { AllowLoss = true });
         var pdf = PdfCore.PdfDocument.Load(new MemoryStream(bytes));
-        byte[] rendered = pdf.Render.Pages(PdfCore.PdfPageSelection.From(1), new PdfCore.PdfPageRenderOptions { Dpi = 72 })[0].Bytes!;
+        byte[] rendered = pdf.Render.Pages(new PdfCore.PdfImageExportOptions { Scale = 72 / 96D, PageSelector = PdfCore.PdfPageSelection.From(1).ToPageSelector() })[0].Bytes!;
         Assert.True(OfficePngReader.TryDecode(rendered, out var bitmap));
         byte[] pixels = bitmap!.GetPixels();
         int offset = (275 * bitmap.Width + 175) * 4;

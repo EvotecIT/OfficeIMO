@@ -31,7 +31,7 @@ public sealed class WordChartImageExportTests {
             Assert.Equal(png.Width, info.Width);
 
             OfficeImageExportResult svg = reloaded.ToImage(new OfficeChartImageExportOptions {
-                Format = OfficeImageExportFormat.Svg, Width = OfficeLength.Inches(4), Height = OfficeLength.Inches(2.5)
+                Format = OfficeImageExportFormat.Svg, Width = 384, Height = 240
             });
             Assert.Equal((384, 240), (svg.Width, svg.Height));
             Assert.Contains("#4472C4", Encoding.UTF8.GetString(svg.Bytes), StringComparison.OrdinalIgnoreCase);

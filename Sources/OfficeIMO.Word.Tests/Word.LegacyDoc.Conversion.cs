@@ -511,7 +511,7 @@ namespace OfficeIMO.Tests {
 
             var options = new WordDocumentConversionOptions {
                 CompatibilityMode = OfficeCompatibilityMode.PreferVisual,
-                VisualFallbackRenderer = document => document.ToImages(OfficeImageExportFormat.Png)
+                VisualFallbackRenderer = document => document.ToImages()
             };
             WordDocumentConversionReport preflight = WordDocument.AnalyzeConversion(sourcePath, visualPath, options);
 
@@ -556,7 +556,7 @@ namespace OfficeIMO.Tests {
                 destinationPath,
                 new WordDocumentConversionOptions {
                     CompatibilityMode = OfficeCompatibilityMode.PreservationOnly,
-                    VisualFallbackRenderer = document => document.ToImages(OfficeImageExportFormat.Png)
+                    VisualFallbackRenderer = document => document.ToImages()
                 });
 
             OfficeConversionDiagnostic carrier = Assert.Single(converted.Report.NativeDiagnostics,
@@ -615,7 +615,7 @@ namespace OfficeIMO.Tests {
             WordDocumentConversionException error = Assert.Throws<WordDocumentConversionException>(() =>
                 WordDocument.Convert(sourcePath, destinationPath, new WordDocumentConversionOptions {
                     CompatibilityMode = mode,
-                    VisualFallbackRenderer = document => document.ToImages(OfficeImageExportFormat.Png),
+                    VisualFallbackRenderer = document => document.ToImages(),
                     SaveOptions = new WordSaveOptions { Password = "convert-pass" }
                 }));
 
@@ -638,7 +638,7 @@ namespace OfficeIMO.Tests {
             WordDocumentConversionException error = Assert.Throws<WordDocumentConversionException>(() =>
                 WordDocument.Convert(sourcePath, destinationPath, new WordDocumentConversionOptions {
                     CompatibilityMode = OfficeCompatibilityMode.PreferVisual,
-                    VisualFallbackRenderer = document => document.ToImages(OfficeImageExportFormat.Png),
+                    VisualFallbackRenderer = document => document.ToImages(),
                     LoadOptions = new WordLoadOptions { Password = "source-pass" }
                 }));
 

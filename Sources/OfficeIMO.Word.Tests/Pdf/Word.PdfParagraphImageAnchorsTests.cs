@@ -119,7 +119,7 @@ public sealed class PdfParagraphImageAnchorsTests {
         Assert.DoesNotContain(conversion.Warnings, warning => warning.Code == "native-anchored-image-flowed");
         // Image top follows the actual paragraph, rather than entering document flow or using page Y=0.
         Assert.InRange(300D - placement.Y - placement.Height, 30D, 80D);
-        var page = pdf.Render.Pages(PdfCore.PdfPageSelection.From(1), new PdfCore.PdfPageRenderOptions { Dpi = 72 })[0];
+        var page = pdf.Render.Pages(new PdfCore.PdfImageExportOptions { Scale = 72 / 96D, PageSelector = PdfCore.PdfPageSelection.From(1).ToPageSelector() })[0];
         Assert.True(OfficePngReader.TryDecode(page.Bytes!, out var bitmap));
         var pixels = bitmap!.GetPixels();
         Assert.Contains(Enumerable.Range(0, pixels.Length / 4), index =>

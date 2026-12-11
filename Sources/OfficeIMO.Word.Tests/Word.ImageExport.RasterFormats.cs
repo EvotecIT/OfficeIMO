@@ -15,7 +15,8 @@ namespace OfficeIMO.Tests {
             using WordDocument document = WordDocument.Create(package);
             document.AddParagraph("Dependency-free raster export");
 
-            OfficeImageExportResult result = document.ToImage(format, new WordImageExportOptions {
+            OfficeImageExportResult result = document.ToImage(new WordImageExportOptions {
+                Format = format,
                 RasterEncoding = new OfficeRasterEncodingOptions {
                     Tiff = new OfficeTiffEncodeOptions { Compression = OfficeTiffCompression.None }
                 }

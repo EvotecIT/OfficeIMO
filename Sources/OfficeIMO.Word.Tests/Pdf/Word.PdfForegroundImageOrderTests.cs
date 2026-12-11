@@ -30,7 +30,7 @@ public sealed class PdfForegroundImageOrderTests {
             if (controlFirst) AddImage(paragraph.AddText("red"), OfficeColor.Red, 10, 10);
             var pdf = PdfCore.PdfDocument.Load(word.ToPdf().ToBytes());
             Assert.Equal(2, pdf.Images.Placements().Count);
-            byte[] rendered = pdf.Render.Pages(PdfCore.PdfPageSelection.From(1), new PdfCore.PdfPageRenderOptions { Dpi = 72 })[0].Bytes!;
+            byte[] rendered = pdf.Render.Pages(new PdfCore.PdfImageExportOptions { Scale = 72 / 96D, PageSelector = PdfCore.PdfPageSelection.From(1).ToPageSelector() })[0].Bytes!;
             Assert.True(OfficePngReader.TryDecode(rendered, out var bitmap));
             byte[] pixels = bitmap!.GetPixels();
             int offset = (40 * bitmap.Width + 40) * 4;
@@ -63,7 +63,7 @@ public sealed class PdfForegroundImageOrderTests {
         var pdf = PdfCore.PdfDocument.Load(result.Value.ToBytes());
         Assert.Equal(2, pdf.Images.Placements().Count);
         Assert.DoesNotContain(result.Warnings, warning => warning.Code == "native-anchored-image-flowed");
-        byte[] rendered = pdf.Render.Pages(PdfCore.PdfPageSelection.From(1), new PdfCore.PdfPageRenderOptions { Dpi = 72 })[0].Bytes!;
+        byte[] rendered = pdf.Render.Pages(new PdfCore.PdfImageExportOptions { Scale = 72 / 96D, PageSelector = PdfCore.PdfPageSelection.From(1).ToPageSelector() })[0].Bytes!;
         Assert.True(OfficePngReader.TryDecode(rendered, out var bitmap));
         byte[] pixels = bitmap!.GetPixels();
         int offset = (40 * bitmap.Width + 40) * 4;
