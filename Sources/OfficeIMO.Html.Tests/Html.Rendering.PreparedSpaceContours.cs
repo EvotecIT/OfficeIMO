@@ -17,7 +17,7 @@ public sealed partial class HtmlRenderingTests {
         var options = new HtmlPdfExportOptions {
             AllowSystemFontFallback = false,
             ResourcePolicy = PdfCore.PdfResourcePolicy.CreatePortableDeterministic(),
-            FidelityPolicy = HtmlRenderFidelityPolicy.FailOnLoss,
+            LossPolicy = OfficeLossPolicy.Fail,
             TextShapingProvider = new ManagedTextShapingTestAssets.RecordingProvider()
         };
         options.Fonts.Add("Empty Glyphs", ManagedTextShapingTestAssets.CreateFontWithEmptyGlyphs(
@@ -40,7 +40,7 @@ public sealed partial class HtmlRenderingTests {
         var options = new HtmlPdfExportOptions {
             AllowSystemFontFallback = false,
             ResourcePolicy = PdfCore.PdfResourcePolicy.CreatePortableDeterministic(),
-            FidelityPolicy = HtmlRenderFidelityPolicy.AllowDiagnosedLoss,
+            LossPolicy = OfficeLossPolicy.Report,
             TextShapingProvider = new ManagedTextShapingTestAssets.RecordingProvider()
         };
         options.Fonts.Add("Ink", ManagedTextShapingTestAssets.CreateFont("אבג123".Select(c => (int)c).ToArray()));

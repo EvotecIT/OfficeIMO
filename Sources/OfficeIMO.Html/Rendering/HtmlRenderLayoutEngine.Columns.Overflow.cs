@@ -40,7 +40,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
             if (fragment.Start <= 0.0001D && fragment.Block.ColumnOverflowContent is { } overflow
                 && overflow.Height > fragment.Block.Height + 0.0001D) {
                 MultiColumnPlan paint = BuildMultiColumnPlan(new[] { overflow }, targetHeight,
-                    _options.MaxColumnCount, throwOnLimit: true, notes: plan.Notes,
+                    _options.MaxColumns, throwOnLimit: true, notes: plan.Notes,
                     floats: plan.Floats, pageBands: pageBands,
                     initialColumn: fragment.Column, initialY: fragment.Y);
                 bool ownsMetrics = true;

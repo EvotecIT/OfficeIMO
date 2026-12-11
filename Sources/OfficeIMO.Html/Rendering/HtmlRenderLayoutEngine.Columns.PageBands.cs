@@ -139,7 +139,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
             ? Start(BandForColumn(columns - 1)) + Height(columns - 1) : 0D;
 
         internal void ValidateExtent(double height) {
-            int bands = (int)Math.Min(_engine._options.MaxPageCount,
+            int bands = (int)Math.Min(_engine._options.MaxPages,
                 Math.Max(1D, 1D + Math.Ceiling(Math.Max(0D, height - FirstHeight) / FreshHeight)));
             for (int band = 0; band < bands; band++) ValidateBand(band);
         }
@@ -149,7 +149,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
             _engine.CheckCancellation();
             _engine.ChargeLayoutOperation("column physical page geometry");
             int pageNumber = Context.PageNumber + band + (DeferredFirstBand ? 1 : 0);
-            if (pageNumber > _engine._options.MaxPageCount)
+            if (pageNumber > _engine._options.MaxPages)
                 throw new InvalidOperationException("HTML rendering exceeded the configured maximum page count.");
             HtmlCssPageGeometry geometry = _engine._pageRules.ResolveGeometry(pageNumber, Context.PageName, _engine._options);
             if (Supported && (!SamePageGeometry(Context.Geometry, geometry)

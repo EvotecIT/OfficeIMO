@@ -238,7 +238,7 @@ internal sealed class HtmlRenderingCorpusCase {
             Scale = 0.5D,
             BackgroundColor = OfficeColor.White,
             UrlPolicy = HtmlUrlPolicy.CreateWebOnlyProfile(),
-            FidelityPolicy = FailOnLoss ? HtmlRenderFidelityPolicy.FailOnLoss : HtmlRenderFidelityPolicy.AllowDiagnosedLoss
+            LossPolicy = FailOnLoss ? OfficeLossPolicy.Fail : OfficeLossPolicy.Report
         };
         // The strict static corpus owns its font bytes; installed faces cannot
         // decide whether its otherwise supported layout is lossless on a host.

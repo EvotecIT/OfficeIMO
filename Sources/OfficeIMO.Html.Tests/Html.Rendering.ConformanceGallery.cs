@@ -24,9 +24,9 @@ public sealed partial class HtmlRenderingTests {
         options.PreviewFormats.Add(OfficeImageExportFormat.Png);
         IReadOnlyList<OfficeImageExportResult> baseline = document.ToImages(OfficeImageExportFormat.Png, options.RenderOptions);
         Assert.Equal(2, baseline.Count);
-        if (budget == "count") options.RenderOptions.MaximumOutputCount = 1;
-        else if (budget == "pixels") options.RenderOptions.MaximumTotalRasterPixels = 80 * 60;
-        else options.RenderOptions.MaximumTotalEncodedBytes = baseline.Max(image => image.Bytes.Length) + 1;
+        if (budget == "count") options.RenderOptions.MaxOutputs = 1;
+        else if (budget == "pixels") options.RenderOptions.MaxTotalRasterPixels = 80 * 60;
+        else options.RenderOptions.MaxOutputBytes = baseline.Max(image => image.Bytes.Length) + 1;
         string directory = Path.Combine(Path.GetTempPath(), "OfficeIMO.Html.GalleryBudget." + Guid.NewGuid().ToString("N"));
         try {
             Assert.Throws<OfficeImageExportBatchLimitException>(() => document.SaveRenderCapabilityGallery(directory, options));

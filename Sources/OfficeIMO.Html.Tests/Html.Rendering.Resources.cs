@@ -14,7 +14,7 @@ public sealed partial class HtmlRenderingTests {
             + "<p>Visible text</p>";
         var options = new HtmlRenderOptions {
             ResourceResolver = (request, cancellationToken) => Task.FromResult<HtmlResolvedResource?>(null),
-            FidelityPolicy = HtmlRenderFidelityPolicy.FailOnLoss
+            LossPolicy = OfficeLossPolicy.Fail
         };
 
         options.Fonts.Add("Arial", OfficeIMO.TestAssets.ManagedTextShapingTestAssets.CreateFontWithDistinctGlyphs(
@@ -39,7 +39,7 @@ public sealed partial class HtmlRenderingTests {
                 request.Uri.AbsolutePath.EndsWith("site.css", StringComparison.Ordinal)
                     ? new HtmlResolvedResource(Encoding.UTF8.GetBytes(stylesheet), "text/css")
                     : null),
-            FidelityPolicy = HtmlRenderFidelityPolicy.FailOnLoss
+            LossPolicy = OfficeLossPolicy.Fail
         };
 
         options.Fonts.Add("Arial", OfficeIMO.TestAssets.ManagedTextShapingTestAssets.CreateFontWithDistinctGlyphs(

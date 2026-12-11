@@ -47,7 +47,7 @@ internal sealed class WptRenderer(string root) {
             TargetDpi = 96,
             Scale = 1,
             BackgroundColor = OfficeColor.White,
-            FidelityPolicy = HtmlRenderFidelityPolicy.AllowDiagnosedLoss,
+            LossPolicy = OfficeLossPolicy.Report,
             UrlPolicy = urlPolicy,
             ResourceResolver = (request, _) => {
                 try {

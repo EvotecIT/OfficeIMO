@@ -15,7 +15,7 @@ public sealed partial class HtmlRenderingTests {
             + "<p>One</p><p>Two</p><p>Three</p><p>Four</p><p>Five</p>"
             + "<p><a href='https://example.test/end'>Six</a></p></div>";
         HtmlRenderDocument rendered = HtmlRenderTestDriver.Render(html, new HtmlRenderOptions {
-            ViewportWidth = 220D, Margins = HtmlRenderMargins.All(0D), MaxColumnCount = 2
+            ViewportWidth = 220D, Margins = HtmlRenderMargins.All(0D), MaxColumns = 2
         });
         HtmlRenderText[] text = rendered.Pages.SelectMany(page => page.Visuals).OfType<HtmlRenderText>().ToArray();
         Assert.Equal(6, text.Length);

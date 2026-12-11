@@ -19,11 +19,10 @@ public sealed class HtmlEmailImageExportTests {
 
         var imageOptions1 = new EmailImageExportOptions();
         imageOptions1.Scale = 100D;
-        imageOptions1.TargetDpi = null;
-        imageOptions1.MaximumOutputWidth = 360;
-        imageOptions1.MaximumOutputHeight = 360;
+        imageOptions1.MaxOutputWidth = 360;
+        imageOptions1.MaxOutputHeight = 360;
         imageOptions1.Format = OfficeImageExportFormat.Png;
-        OfficeImageExportResult result = email.ToImage(OfficeImageExportFormat.Png, imageOptions1, pageIndex: imageOptions1.PageIndex);
+        OfficeImageExportResult result = email.ToImage(imageOptions1);
 
         Assert.True(result.Width <= 360);
         Assert.True(result.Height <= 360);
@@ -34,7 +33,7 @@ public sealed class HtmlEmailImageExportTests {
         var email = new EmailDocument();
         email.Body.Rtf = "{\\rtf1\\ansi Rendered RTF body}";
 
-        OfficeImageExportResult result = Assert.Single(email.ToImages(OfficeImageExportFormat.Png));
+        OfficeImageExportResult result = Assert.Single(email.ToImages(new EmailImageExportOptions { Format = OfficeImageExportFormat.Png }));
 
         Assert.Equal(0, result.SequenceIndex);
         Assert.Equal(1, result.SequenceCount);
@@ -53,8 +52,7 @@ public sealed class HtmlEmailImageExportTests {
             new EmailAddress("reader@example.com", "Reader")));
         email.Body.Text = "Hello,\nThis is a useful plain-text message.";
 
-        OfficeImageExportResult result = email.ToImage(
-            OfficeImageExportFormat.Svg);
+        OfficeImageExportResult result = email.ToImage(new EmailImageExportOptions { Format = OfficeImageExportFormat.Svg });
 
         Assert.Equal(OfficeImageExportFormat.Svg, result.Format);
         string svg = System.Text.Encoding.UTF8.GetString(result.Bytes);
@@ -70,15 +68,14 @@ public sealed class HtmlEmailImageExportTests {
         var email = new EmailDocument { Subject = "A" };
         email.Body.Html = "<p style='font-family:Arial'>A</p>";
         var options = new EmailImageExportOptions {
+            Format = OfficeImageExportFormat.Svg,
             DefaultFontFamily = ManagedTextShapingTestAssets.FamilyName
         };
         options.Fonts.Add(
             ManagedTextShapingTestAssets.FamilyName,
             ManagedTextShapingTestAssets.CreateFont('A'));
 
-        OfficeImageExportResult result = email.ToImage(
-            OfficeImageExportFormat.Svg,
-            options);
+        OfficeImageExportResult result = email.ToImage(options);
 
         XDocument svg = XDocument.Parse(System.Text.Encoding.UTF8.GetString(result.Bytes));
         XElement[] slices = svg.Descendants().Where(element => element.Name.LocalName == "text"
@@ -139,7 +136,7 @@ public sealed class HtmlEmailImageExportTests {
         var email = new EmailDocument { Subject = "Typography" };
         email.Body.Html = "<p><span style='font-family:Aptos;font-size:18px;color:#336699;font-weight:700;font-style:italic;text-decoration-line:underline line-through;text-decoration-style:wavy;vertical-align:super'>Styled</span></p>";
 
-        OfficeImageExportResult result = Assert.Single(email.ToImages(format));
+        OfficeImageExportResult result = Assert.Single(email.ToImages(new EmailImageExportOptions { Format = format }));
 
         Assert.Equal(format, result.Format);
         Assert.True(result.Bytes.Length > 32);
@@ -163,8 +160,7 @@ public sealed class HtmlEmailImageExportTests {
             Length = PixelPng.Length
         });
 
-        OfficeImageExportResult result = await email.ToImageAsync(
-            OfficeImageExportFormat.Png);
+        OfficeImageExportResult result = await email.ToImageAsync(new EmailImageExportOptions { Format = OfficeImageExportFormat.Png });
 
         Assert.Equal(OfficeImageExportFormat.Png, result.Format);
         Assert.DoesNotContain(
@@ -187,8 +183,7 @@ public sealed class HtmlEmailImageExportTests {
             Length = PixelPng.Length
         });
 
-        OfficeImageExportResult result = email.ToImage(
-            OfficeImageExportFormat.Png);
+        OfficeImageExportResult result = email.ToImage(new EmailImageExportOptions { Format = OfficeImageExportFormat.Png });
 
         Assert.Equal(OfficeImageExportFormat.Png, result.Format);
         Assert.DoesNotContain(
@@ -218,12 +213,8 @@ public sealed class HtmlEmailImageExportTests {
         };
 
         OfficeImageExportResult result = asynchronous
-            ? await email.ToImageAsync(
-                OfficeImageExportFormat.Png,
-                options)
-            : email.ToImage(
-                OfficeImageExportFormat.Png,
-                options);
+            ? await email.ToImageAsync(options)
+            : email.ToImage(options);
 
         Assert.Contains(
             result.Diagnostics,
@@ -244,8 +235,7 @@ public sealed class HtmlEmailImageExportTests {
 
         EmailLimitExceededException exception = Assert.Throws<EmailLimitExceededException>(() =>
             email.ToImage(
-                OfficeImageExportFormat.Png,
-                new EmailImageExportOptions { MaxInlineResourceCount = 1 }));
+                new EmailImageExportOptions { MaxResourceCount = 1 }));
 
         Assert.Equal("EmailBodyProjectionOptions.MaxResourceCount", exception.LimitName);
     }
@@ -259,9 +249,9 @@ public sealed class HtmlEmailImageExportTests {
 
         EmailLimitExceededException exception = await Assert.ThrowsAsync<EmailLimitExceededException>(() =>
             email.ToImageAsync(
-                OfficeImageExportFormat.Png,
                 new EmailImageExportOptions {
-                    MaxTotalInlineResourceBytes = PixelPng.LongLength * 2L - 1L
+                    MaxResourceBytes = PixelPng.LongLength,
+                    MaxTotalResourceBytes = PixelPng.LongLength * 2L - 1L
                 }));
 
         Assert.Equal("EmailBodyProjectionOptions.MaxTotalResourceBytes", exception.LimitName);
@@ -275,11 +265,12 @@ public sealed class HtmlEmailImageExportTests {
         email.Attachments.Add(CreateInlineImage("second@example"));
 
         OfficeImageExportResult result = email.ToImage(
-            OfficeImageExportFormat.Svg,
             new EmailImageExportOptions {
+                Format = OfficeImageExportFormat.Svg,
                 IncludeInlineResources = false,
-                MaxInlineResourceCount = 1,
-                MaxTotalInlineResourceBytes = 1
+                MaxResourceCount = 1,
+                MaxResourceBytes = 1,
+                MaxTotalResourceBytes = 1
             });
 
         Assert.NotEmpty(result.Bytes);
@@ -288,16 +279,18 @@ public sealed class HtmlEmailImageExportTests {
     [Fact]
     public async Task AggregateInlineReadFailureUsesTheOperationWideDiagnostic() {
         var email = new EmailDocument { Subject = "Aggregate inline limit" };
-        email.Body.Html = "<img src=\"cid:logo@example\" alt=\"Logo\">";
-        EmailAttachment attachment = CreateInlineImage("logo@example");
-        attachment.Length = 0;
-        email.Attachments.Add(attachment);
+        email.Body.Html = "<img src=\"cid:first@example\"><img src=\"cid:second@example\">";
+        foreach (string contentId in new[] { "first@example", "second@example" }) {
+            EmailAttachment attachment = CreateInlineImage(contentId);
+            attachment.Length = 0;
+            email.Attachments.Add(attachment);
+        }
 
         OfficeImageExportPolicyException exception = await Assert.ThrowsAsync<OfficeImageExportPolicyException>(() =>
             email.ToImageAsync(
-                OfficeImageExportFormat.Png,
                 new EmailImageExportOptions {
-                    MaxTotalInlineResourceBytes = PixelPng.LongLength - 1L
+                    MaxResourceBytes = PixelPng.LongLength,
+                    MaxTotalResourceBytes = PixelPng.LongLength * 2L - 1L
                 }));
 
         Assert.Contains(
@@ -328,7 +321,6 @@ public sealed class HtmlEmailImageExportTests {
 
         Assert.ThrowsAny<OperationCanceledException>(() =>
             email.ToImages(
-                OfficeImageExportFormat.Png,
                 _ => { },
                 cancellationToken: cancellation.Token));
     }
@@ -343,9 +335,7 @@ public sealed class HtmlEmailImageExportTests {
 
         OfficeImageExportPolicyException exception =
             Assert.Throws<OfficeImageExportPolicyException>(() =>
-                email.ToImage(
-                    OfficeImageExportFormat.Png,
-                    options));
+                email.ToImage(options));
 
         Assert.Contains(
             exception.Diagnostics,
@@ -370,7 +360,7 @@ public sealed class HtmlEmailImageExportTests {
             }
         };
 
-        await email.ToImageAsync(OfficeImageExportFormat.Png, options);
+        await email.ToImageAsync(options);
 
         Assert.Equal(0, fallbackCalls);
     }
@@ -389,7 +379,6 @@ public sealed class HtmlEmailImageExportTests {
         });
         int fallbackCalls = 0;
         var options = new EmailImageExportOptions {
-            RemoteResourcePolicy = EmailRemoteResourcePolicy.AllowByConsumerResolver,
             ResourceResolver = (request, cancellationToken) => {
                 cancellationToken.ThrowIfCancellationRequested();
                 fallbackCalls++;
@@ -398,7 +387,7 @@ public sealed class HtmlEmailImageExportTests {
             }
         };
 
-        await email.ToImageAsync(OfficeImageExportFormat.Png, options);
+        await email.ToImageAsync(options);
 
         Assert.Equal(0, fallbackCalls);
     }
@@ -411,7 +400,6 @@ public sealed class HtmlEmailImageExportTests {
         HtmlUrlPolicy fallbackPolicy = HtmlUrlPolicy.CreateWebResourceProfile();
         fallbackPolicy.AllowedUrlSchemes.Add("cid");
         var options = new EmailImageExportOptions {
-            RemoteResourcePolicy = EmailRemoteResourcePolicy.AllowByConsumerResolver,
             ResourceUrlPolicy = fallbackPolicy,
             ResourceResolver = (request, cancellationToken) => {
                 cancellationToken.ThrowIfCancellationRequested();
@@ -421,7 +409,7 @@ public sealed class HtmlEmailImageExportTests {
             }
         };
 
-        await email.ToImageAsync(OfficeImageExportFormat.Png, options);
+        await email.ToImageAsync(options);
 
         Assert.Equal(0, fallbackCalls);
     }
@@ -445,9 +433,9 @@ public sealed class HtmlEmailImageExportTests {
                 };
             imageOptions2.Mode = HtmlRenderMode.Paged;
             imageOptions2.Format = OfficeImageExportFormat.Png;
-            imageOptions2.MaximumOutputCount = 20;
-            imageOptions2.MaximumTotalRasterPixels = 20_000_000;
-            imageOptions2.MaximumTotalEncodedBytes = 20_000_000;
+            imageOptions2.MaxOutputs = 20;
+            imageOptions2.MaxTotalRasterPixels = 20_000_000;
+            imageOptions2.MaxOutputBytes = 20_000_000;
             OfficeConversionReport saved = await email
                 .SaveAsImagesAsync(folder, imageOptions2);
 

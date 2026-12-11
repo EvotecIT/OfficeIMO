@@ -27,6 +27,21 @@ public sealed class HtmlEpubImageExportTests {
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
+    public async Task ParallelChapterRenderingKeepsSelectorOrderAndBytes(bool asynchronous) {
+        using var package = new MemoryStream(CreateEpub(includeSecondChapter: true));
+        var book = EpubDocument.Load(package, new EpubLoadOptions { IncludeRawHtml = true, IncludeResourceData = true });
+        var options = new EpubImageExportOptions { Format = OfficeImageExportFormat.Svg, PageSelector = OfficePageSelector.Parse("2,1") };
+        IReadOnlyList<OfficeImageExportResult> sequential = book.ToImages(options);
+        options.MaxDegreeOfParallelism = 2;
+        IReadOnlyList<OfficeImageExportResult> parallel = asynchronous ? await book.ToImagesAsync(options) : book.ToImages(options);
+
+        Assert.Equal(new[] { "Chapter Two", "Chapter One" }, parallel.Select(image => image.Name));
+        Assert.Equal(sequential.Select(image => image.Bytes), parallel.Select(image => image.Bytes));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
     public async Task EpubImageExport_KeepsCaseDistinctResourcePayloads(bool asynchronous) {
         byte[] package = OfficeIMO.Shared.Tests.EpubIntegrityFixtures.Package(new[] {
             ("c", "chapter.xhtml", "application/xhtml+xml", ""),
@@ -41,8 +56,8 @@ public sealed class HtmlEpubImageExportTests {
         });
         var options = new EpubImageExportOptions { Mode = HtmlRenderMode.Continuous };
         IReadOnlyList<OfficeImageExportResult> results = asynchronous
-            ? await book.ToImagesAsync(OfficeImageExportFormat.Png, options)
-            : book.ToImages(OfficeImageExportFormat.Png, options);
+            ? await book.ToImagesAsync(options)
+            : book.ToImages(options);
         OfficeImageExportResult image = Assert.Single(results);
         Assert.DoesNotContain(image.Diagnostics, diagnostic => diagnostic.Code == OfficeImageExportDiagnosticCodes.SourceImageDecodeFallback);
         Assert.DoesNotContain(image.Diagnostics, diagnostic => diagnostic.Code == HtmlRenderDiagnosticCodes.ResourceUnavailable);
@@ -56,8 +71,8 @@ public sealed class HtmlEpubImageExportTests {
         EpubDocument book = LoadBaseResourceBook("assets/", "pixel.png", "assets/pixel.png");
         var options = new EpubImageExportOptions { Mode = HtmlRenderMode.Continuous };
         OfficeImageExportResult result = Assert.Single(asynchronous
-            ? await book.ToImagesAsync(OfficeImageExportFormat.Png, options)
-            : book.ToImages(OfficeImageExportFormat.Png, options));
+            ? await book.ToImagesAsync(options)
+            : book.ToImages(options));
         Assert.DoesNotContain(result.Diagnostics, diagnostic => diagnostic.Code == HtmlRenderDiagnosticCodes.ResourceUnavailable);
         Assert.DoesNotContain(result.Diagnostics, diagnostic => diagnostic.Code == OfficeImageExportDiagnosticCodes.SourceImageDecodeFallback);
     }
@@ -77,8 +92,8 @@ public sealed class HtmlEpubImageExportTests {
             }
         };
         OfficeImageExportResult result = Assert.Single(asynchronous
-            ? await book.ToImagesAsync(OfficeImageExportFormat.Png, options)
-            : book.ToImages(OfficeImageExportFormat.Png, options));
+            ? await book.ToImagesAsync(options)
+            : book.ToImages(options));
         Assert.Equal(asynchronous ? 1 : 0, calls);
         if (asynchronous) {
             Assert.DoesNotContain(result.Diagnostics, diagnostic => diagnostic.Code == HtmlRenderDiagnosticCodes.ResourceUnavailable);
@@ -90,8 +105,7 @@ public sealed class HtmlEpubImageExportTests {
     [Fact]
     public void EpubImageExport_OtherVirtualOriginPortDoesNotAliasPackageBytes() {
         EpubDocument book = LoadBaseResourceBook("epub://document:123/EPUB/", "images/pixel.png", "images/pixel.png");
-        OfficeImageExportResult result = Assert.Single(book.ToImages(OfficeImageExportFormat.Png,
-            new EpubImageExportOptions { Mode = HtmlRenderMode.Continuous }));
+        OfficeImageExportResult result = Assert.Single(book.ToImages(new EpubImageExportOptions { Mode = HtmlRenderMode.Continuous }));
         Assert.Contains(result.Diagnostics, diagnostic => diagnostic.Code == HtmlRenderDiagnosticCodes.ResourceUnavailable);
     }
 
@@ -105,8 +119,7 @@ public sealed class HtmlEpubImageExportTests {
             });
         EpubDocument book = EpubDocument.Load(new MemoryStream(package), new EpubLoadOptions { IncludeRawHtml = true });
 
-        OfficeImageExportResult result = Assert.Single(book.ToImages(OfficeImageExportFormat.Png,
-            new EpubImageExportOptions { Mode = HtmlRenderMode.Continuous }));
+        OfficeImageExportResult result = Assert.Single(book.ToImages(new EpubImageExportOptions { Mode = HtmlRenderMode.Continuous }));
 
         Assert.DoesNotContain(result.Diagnostics, diagnostic => diagnostic.Code.Contains("rejected", StringComparison.OrdinalIgnoreCase));
         Assert.DoesNotContain(result.Diagnostics, diagnostic => diagnostic.Code == OfficeImageExportDiagnosticCodes.SourceImageDecodeFallback);
@@ -134,11 +147,10 @@ public sealed class HtmlEpubImageExportTests {
         var imageOptions1 = new EpubImageExportOptions();
         imageOptions1.Mode = HtmlRenderMode.Continuous;
         imageOptions1.Scale = 100D;
-        imageOptions1.TargetDpi = null;
-        imageOptions1.MaximumOutputWidth = 360;
-        imageOptions1.MaximumOutputHeight = 360;
+        imageOptions1.MaxOutputWidth = 360;
+        imageOptions1.MaxOutputHeight = 360;
         imageOptions1.Format = OfficeImageExportFormat.Png;
-        OfficeImageExportResult result = Assert.Single(book.ToImages(OfficeImageExportFormat.Png, imageOptions1));
+        OfficeImageExportResult result = Assert.Single(book.ToImages(imageOptions1));
 
         Assert.True(result.Width <= 360);
         Assert.True(result.Height <= 360);
@@ -153,12 +165,10 @@ public sealed class HtmlEpubImageExportTests {
         int consumed = 0;
 
         OfficeImageExportBatchLimitException exception = Assert.Throws<OfficeImageExportBatchLimitException>(() =>
-            book.ToImages(
-                OfficeImageExportFormat.Png,
-                _ => consumed++,
+            book.ToImages(_ => consumed++,
                 new EpubImageExportOptions {
                     Mode = HtmlRenderMode.Continuous,
-                    MaximumOutputCount = 1
+                    MaxOutputs = 1
                 }));
 
         Assert.Equal(0, consumed);
@@ -180,7 +190,7 @@ public sealed class HtmlEpubImageExportTests {
         imageOptions2.Mode = HtmlRenderMode.Continuous;
         imageOptions2.Format = OfficeImageExportFormat.Png;
         var results = await book
-            .ToImagesAsync(OfficeImageExportFormat.Png, imageOptions2);
+            .ToImagesAsync(imageOptions2);
 
         OfficeImageExportResult result = Assert.Single(results);
         Assert.Equal("Chapter One", result.Name);
@@ -206,7 +216,7 @@ public sealed class HtmlEpubImageExportTests {
             });
 
         OfficeImageExportResult result = Assert.Single(
-            book.ToImages(OfficeImageExportFormat.Png));
+            book.ToImages(new EpubImageExportOptions { Format = OfficeImageExportFormat.Png }));
 
         Assert.DoesNotContain(
             result.Diagnostics,
@@ -226,7 +236,7 @@ public sealed class HtmlEpubImageExportTests {
         using var package = new MemoryStream(CreateEpub());
         EpubDocument book = EpubDocument.Load(package, new EpubLoadOptions { IncludeRawHtml = true });
 
-        OfficeImageExportResult result = Assert.Single(book.ToImages(format));
+        OfficeImageExportResult result = Assert.Single(book.ToImages(new EpubImageExportOptions { Format = format }));
 
         Assert.Equal(format, result.Format);
         Assert.True(result.Bytes.Length > 32);
@@ -254,12 +264,8 @@ public sealed class HtmlEpubImageExportTests {
         };
 
         IReadOnlyList<OfficeImageExportResult> results = asynchronous
-            ? await book.ToImagesAsync(
-                OfficeImageExportFormat.Png,
-                options)
-            : book.ToImages(
-                OfficeImageExportFormat.Png,
-                options);
+            ? await book.ToImagesAsync(options)
+            : book.ToImages(options);
 
         OfficeImageExportResult result = Assert.Single(results);
         Assert.Contains(
@@ -282,13 +288,11 @@ public sealed class HtmlEpubImageExportTests {
                 IncludeResourceData = true
             });
         var options = new EpubImageExportOptions {
+            Format = OfficeImageExportFormat.Svg,
             UrlPolicy = HtmlUrlPolicy.CreateWebOnlyProfile()
         };
 
-        OfficeImageExportResult result = Assert.Single(
-            book.ToImages(
-                OfficeImageExportFormat.Svg,
-                options));
+        OfficeImageExportResult result = Assert.Single(book.ToImages(options));
 
         Assert.Contains(
             result.Diagnostics,
@@ -320,9 +324,7 @@ public sealed class HtmlEpubImageExportTests {
         };
 
         OfficeImageExportResult result = Assert.Single(
-            await book.ToImagesAsync(
-                OfficeImageExportFormat.Png,
-                options));
+            await book.ToImagesAsync(options));
 
         Assert.Equal(0, fallbackCalls);
         Assert.Contains(
@@ -337,7 +339,7 @@ public sealed class HtmlEpubImageExportTests {
         EpubDocument book = EpubDocument.Load(package);
 
         OfficeImageExportResult result = Assert.Single(
-            book.ToImages(OfficeImageExportFormat.Svg));
+            book.ToImages(new EpubImageExportOptions { Format = OfficeImageExportFormat.Svg }));
 
         Assert.Contains(
             result.Diagnostics,
@@ -356,9 +358,7 @@ public sealed class HtmlEpubImageExportTests {
         };
 
         Assert.Throws<OfficeImageExportPolicyException>(() =>
-            book.ToImages(
-                OfficeImageExportFormat.Png,
-                options));
+            book.ToImages(options));
     }
 
     [Fact]
@@ -375,7 +375,7 @@ public sealed class HtmlEpubImageExportTests {
         };
 
         OfficeImageExportPolicyException exception = Assert.Throws<OfficeImageExportPolicyException>(() =>
-            book.ToImages(OfficeImageExportFormat.Png, options));
+            book.ToImages(options));
 
         Assert.Contains(
             exception.Diagnostics,
@@ -399,7 +399,7 @@ public sealed class HtmlEpubImageExportTests {
         };
 
         OfficeImageExportResult result = Assert.Single(
-            book.ToImages(OfficeImageExportFormat.Png, options));
+            book.ToImages(options));
 
         Assert.Contains(
             result.Diagnostics,
@@ -423,7 +423,7 @@ public sealed class HtmlEpubImageExportTests {
         };
 
         OfficeImageExportPolicyException exception = Assert.Throws<OfficeImageExportPolicyException>(() =>
-            book.ToImages(OfficeImageExportFormat.Png, options));
+            book.ToImages(options));
 
         Assert.Contains(
             exception.Diagnostics,

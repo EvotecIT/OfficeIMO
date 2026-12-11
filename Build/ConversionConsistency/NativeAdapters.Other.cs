@@ -48,7 +48,7 @@ internal static partial class NativeAdapters {
                 var options = Images<EmailImageExportOptions>(suite, profile);
                 ConfigureHtml(options, contract, suite);
                 options.IncludeMessageHeaders = false;
-                return Capture(reference, format => document.ToImages(format, options), new(), token)
+                return Capture(reference, format => { options.Format = format; return document.ToImages(options); }, new(), token)
                     with { PdfRoute = "external-reference" };
             }
             case "epub": {
@@ -56,8 +56,8 @@ internal static partial class NativeAdapters {
                 var document = EpubDocument.Load(source, new EpubLoadOptions { IncludeRawHtml = true });
                 var options = Images<EpubImageExportOptions>(suite, profile);
                 ConfigureHtml(options, contract, suite);
-                options.IncludeChapterTitle = false;
-                return Capture(reference, format => document.ToImages(format, options), new(), token)
+                options.IncludeChapterHeadings = false;
+                return Capture(reference, format => { options.Format = format; return document.ToImages(options); }, new(), token)
                     with { PdfRoute = "external-reference" };
             }
             default: throw new NotSupportedException("No native adapter registered for " + contract.Format);

@@ -29,7 +29,7 @@ public sealed partial class HtmlRenderingTests {
 
         HtmlConversionException strictFailure = Assert.Throws<HtmlConversionException>(() =>
             (HtmlConversionDocument.Parse(html).ToPdf(new HtmlPdfExportOptions {
-                FidelityPolicy = HtmlRenderFidelityPolicy.FailOnLoss,
+                LossPolicy = OfficeLossPolicy.Fail,
                 ResourcePolicy = PdfCore.PdfResourcePolicy.CreatePortableDeterministic()
             })).ToBytes());
         Assert.Contains(strictFailure.Diagnostics,

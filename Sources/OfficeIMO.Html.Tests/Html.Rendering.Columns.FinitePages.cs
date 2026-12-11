@@ -156,7 +156,7 @@ public sealed partial class HtmlRenderingTests {
             + "<div style='break-inside:avoid-column'><p>ATOM1<br>ATOM2<br>ATOM3<br>ATOM4</p></div>"
             + "<p>TAIL</p></section><p>AFTER</p>");
         HtmlRenderOptions options = ColumnPageBandOptions();
-        options.MaxColumnCount = 4;
+        options.MaxColumns = 4;
 
         HtmlRenderDocument rendered = HtmlRenderEngine.Execute(HtmlConversionDocument.Parse(html),
             HtmlRenderRequest.Create(HtmlRenderIntentProfile.PrintPaged, HtmlRenderEncoder.DisplayList, options)).Document;

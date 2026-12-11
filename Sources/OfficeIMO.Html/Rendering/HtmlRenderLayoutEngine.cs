@@ -958,7 +958,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         List<HtmlRenderVisual> visuals,
         HtmlCssPageGeometry geometry,
         string? pageName) {
-        if (pages.Count >= _options.MaxPageCount) {
+        if (pages.Count >= _options.MaxPages) {
             throw new InvalidOperationException("HTML rendering exceeded the configured maximum page count.");
         }
 

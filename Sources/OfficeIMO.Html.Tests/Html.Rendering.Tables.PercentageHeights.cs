@@ -322,7 +322,7 @@ public sealed partial class HtmlRenderingTests {
         var options = TableGeometryOptions();
         options.Mode = HtmlRenderMode.Paged;
         options.HonorCssPageRules = true;
-        options.MaxPageCount = expectedPages;
+        options.MaxPages = expectedPages;
         HtmlRenderDocument rendered = HtmlRenderTestDriver.Render(html, options);
 
         Assert.Equal(expectedPages, rendered.Pages.Count);
@@ -341,7 +341,7 @@ public sealed partial class HtmlRenderingTests {
         var options = TableGeometryOptions();
         options.Mode = HtmlRenderMode.Paged;
         options.HonorCssPageRules = true;
-        options.MaxPageCount = 4;
+        options.MaxPages = 4;
         HtmlRenderDocument rendered = HtmlRenderTestDriver.Render(html, options);
 
         Assert.Equal(4, rendered.Pages.Count);

@@ -3,6 +3,12 @@ using OfficeIMO.Html;
 namespace OfficeIMO.Email;
 
 /// <summary>HTML-backed email image-export options.</summary>
+/// <remarks>
+/// Inline MIME resources share the HTML renderer's limits: <see cref="HtmlRenderOptions.MaxResourceCount"/>,
+/// <see cref="HtmlRenderOptions.MaxResourceBytes"/> and <see cref="HtmlRenderOptions.MaxTotalResourceBytes"/>. Network
+/// references in the body are kept only when <see cref="HtmlRenderOptions.ResourceResolver"/> is set, and then only those that
+/// <see cref="HtmlRenderOptions.ResourceUrlPolicy"/> admits are passed to it; without a resolver they are removed.
+/// </remarks>
 public sealed class EmailImageExportOptions : HtmlRenderOptions {
     /// <summary>Creates a continuous message preview; paged output remains available through the shared mode setting.</summary>
     public EmailImageExportOptions() => Mode = HtmlRenderMode.Continuous;
@@ -16,27 +22,15 @@ public sealed class EmailImageExportOptions : HtmlRenderOptions {
     /// <summary>Allows MIME related attachments to satisfy content-id and content-location image references.</summary>
     public bool IncludeInlineResources { get; set; } = true;
 
-    /// <summary>Controls whether network resources remain eligible for an explicitly configured resolver.</summary>
-    public EmailRemoteResourcePolicy RemoteResourcePolicy { get; set; } = EmailRemoteResourcePolicy.Block;
+    /// <summary>Creates an independent copy of these settings, including nested options. Values are validated when an export uses them.</summary>
+    public new EmailImageExportOptions Clone() => (EmailImageExportOptions)CloneCore();
 
-    /// <summary>Maximum inline resources indexed for one export.</summary>
-    public int MaxInlineResourceCount { get; set; } = 128;
-
-    /// <summary>Maximum bytes read across all inline resources for one export.</summary>
-    public long MaxTotalInlineResourceBytes { get; set; } = 256L * 1024 * 1024;
-
-    /// <summary>Creates an independent email options snapshot.</summary>
-    public EmailImageExportOptions CloneEmail() {
+    /// <inheritdoc />
+    protected override OfficeOutputOptions CloneCore() {
         EmailImageExportOptions clone = CopyTo(new EmailImageExportOptions());
         clone.IncludeMessageHeaders = IncludeMessageHeaders;
         clone.PreferHtmlBody = PreferHtmlBody;
         clone.IncludeInlineResources = IncludeInlineResources;
-        clone.RemoteResourcePolicy = RemoteResourcePolicy;
-        clone.MaxInlineResourceCount = MaxInlineResourceCount;
-        clone.MaxTotalInlineResourceBytes = MaxTotalInlineResourceBytes;
         return clone;
     }
-
-    /// <inheritdoc />
-    public override HtmlRenderOptions Clone() => CloneEmail();
 }

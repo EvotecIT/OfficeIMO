@@ -161,7 +161,7 @@ public sealed partial class HtmlRenderingTests {
         Assert.DoesNotContain(EnumerateRenderVisuals(rendered.Pages[0].Scene), visual => visual is HtmlRenderFormField);
         Assert.Empty(PdfCore.PdfDocumentReadResult.Load(pdf).FormFields);
         HtmlRenderOptions strict = LegacyClipOptions();
-        strict.FidelityPolicy = HtmlRenderFidelityPolicy.FailOnLoss;
+        strict.LossPolicy = OfficeLossPolicy.Fail;
         Assert.Throws<HtmlConversionException>(() => HtmlRenderTestDriver.Render(html, strict));
     }
 
@@ -179,7 +179,7 @@ public sealed partial class HtmlRenderingTests {
         Assert.True(rendered.HasLoss);
         Assert.False(HtmlComputedStyleEngine.IsApplicableSupports("(clip:" + value + ")"));
         HtmlRenderOptions strict = LegacyClipOptions();
-        strict.FidelityPolicy = HtmlRenderFidelityPolicy.FailOnLoss;
+        strict.LossPolicy = OfficeLossPolicy.Fail;
         Assert.Throws<HtmlConversionException>(() => HtmlRenderTestDriver.Render(html, strict));
     }
 

@@ -172,7 +172,7 @@ public sealed partial class HtmlRenderingTests {
             + "<section style='width:300px;column-count:2;column-gap:20px;column-fill:auto;" + extraStyle + "'>"
             + body + "</section><p>AFTER</p>");
         HtmlRenderOptions options = ColumnPageBandOptions();
-        if (maxPageCount.HasValue) options.MaxPageCount = maxPageCount.Value;
+        if (maxPageCount.HasValue) options.MaxPages = maxPageCount.Value;
         return HtmlRenderEngine.Execute(HtmlConversionDocument.Parse(html),
             HtmlRenderRequest.Create(profile, HtmlRenderEncoder.DisplayList, options)).Document;
     }

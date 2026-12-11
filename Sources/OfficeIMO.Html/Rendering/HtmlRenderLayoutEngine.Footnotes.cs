@@ -235,7 +235,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
             while (offset < entry.Block.Height - 0.0001D) {
                 _cancellationToken.ThrowIfCancellationRequested();
                 ChargeLayoutOperation("footnote planning");
-                if (pageNumber > _options.MaxPageCount) {
+                if (pageNumber > _options.MaxPages) {
                     throw new InvalidOperationException("HTML footnote planning exceeded the configured maximum page count.");
                 }
                 HtmlCssPageGeometry geometry = ResolveFootnotePageGeometry(rendered, pageNumber);

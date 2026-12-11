@@ -35,7 +35,7 @@ public sealed partial class HtmlRenderingTests {
 
         HtmlRenderDocument rendered = HtmlRenderTestDriver.Render(html, new HtmlRenderOptions {
             Mode = HtmlRenderMode.Paged,
-            FidelityPolicy = HtmlRenderFidelityPolicy.AllowDiagnosedLoss
+            LossPolicy = OfficeLossPolicy.Report
         });
         IReadOnlyList<HtmlRenderText> marginText = Assert.Single(rendered.Pages).Visuals
             .OfType<HtmlRenderText>()

@@ -224,7 +224,7 @@ public sealed class HtmlRenderConsumerTests {
             Margins = HtmlRenderMargins.All(0D),
             HonorCssPageRules = false,
             BackgroundColor = OfficeColor.FromRgba(10, 20, 30, 200),
-            PageSelection = new[] { 2 }
+            PageSelector = OfficePageSelector.Parse("2")
         };
         HtmlRenderResult result = HtmlRenderEngine.Execute(
             HtmlConversionDocument.Parse(PagedHtml),
@@ -290,7 +290,7 @@ public sealed class HtmlRenderConsumerTests {
             ViewportHeight = 80D,
             Margins = HtmlRenderMargins.All(0D),
             Scale = 4D,
-            MaximumRasterPixels = 1_000,
+            MaxRasterPixels = 1_000,
             RasterOverflowBehavior = OfficeRasterOverflowBehavior.ReduceScale
         };
         HtmlRenderResult result = HtmlRenderEngine.Execute(

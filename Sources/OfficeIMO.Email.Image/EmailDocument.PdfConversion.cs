@@ -20,7 +20,7 @@ public static partial class EmailImageExportExtensions {
             effective.IncludeInlineResources, effective.RemoteResourcePolicy, effective.MaxInlineResourceCount,
             effective.MaxTotalInlineResourceBytes), render);
         OfficeDiagnostic[] bodyFindings = message.Diagnostics.Select(MapBodyPdfDiagnostic).ToArray();
-        if (render.FailOnLoss && bodyFindings.Any(finding => finding.LossKind != OfficeConversionLossKind.None)) {
+        if (render.LossPolicy == OfficeLossPolicy.Fail && bodyFindings.Any(finding => finding.LossKind != OfficeConversionLossKind.None)) {
             throw new OfficeConversionException("The email body projection reported fidelity loss.",
                 new OfficeConversionReport("Email", "PDF", elapsed: timer.Elapsed, diagnostics: bodyFindings));
         }

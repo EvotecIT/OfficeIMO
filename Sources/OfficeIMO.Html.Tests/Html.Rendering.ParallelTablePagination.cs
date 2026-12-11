@@ -113,7 +113,7 @@ public sealed partial class HtmlRenderingTests {
         HtmlRenderDocument rendered = HtmlRenderTestDriver.Render(html, new HtmlRenderOptions { Mode = HtmlRenderMode.Paged });
         Assert.Equal(3, rendered.Pages.Count);
         InvalidOperationException error = Assert.Throws<InvalidOperationException>(() =>
-            HtmlRenderTestDriver.Render(html, new HtmlRenderOptions { Mode = HtmlRenderMode.Paged, MaxPageCount = 2 }));
+            HtmlRenderTestDriver.Render(html, new HtmlRenderOptions { Mode = HtmlRenderMode.Paged, MaxPages = 2 }));
         Assert.Contains("maximum page count", error.Message, StringComparison.Ordinal);
     }
 

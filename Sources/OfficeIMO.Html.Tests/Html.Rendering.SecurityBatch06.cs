@@ -77,7 +77,7 @@ public sealed partial class HtmlRenderingTests {
         var options = new HtmlRenderOptions {
             ViewportWidth = 100D,
             Margins = HtmlRenderMargins.All(0D),
-            MaxColumnCount = 2
+            MaxColumns = 2
         };
 
         HtmlDomLimitException exception = Assert.Throws<HtmlDomLimitException>(() => HtmlRenderTestDriver.Render(html.ToString(), options));

@@ -66,7 +66,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         ColumnPageBands? pageBands = pagedColumnRegion
             ? ResolveColumnPageBands(element, contentWidth, declaredHeight, requestedCount, targetHeight) : null;
         bool hadPhysicalColumnBands = pageBands != null;
-        MultiColumnPlan plan = BuildMultiColumnPlan(children, targetHeight, _options.MaxColumnCount,
+        MultiColumnPlan plan = BuildMultiColumnPlan(children, targetHeight, _options.MaxColumns,
             throwOnLimit: true, pageBands: pageBands, balanceVisibleOverflow: style.ColumnFill != "auto");
         plan = ResolveColumnReservedLayout(element, children, plan, columnWidth, targetHeight, pageBands);
         if (pageBands != null && pageBands.FirstHeight < pageBands.FreshHeight - 0.0001D
@@ -75,7 +75,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
             // No source content can start in either partial column. Move the
             // complete box, including its authored height, to the fresh page.
             pageBands.DeferFirstBand();
-            plan = BuildMultiColumnPlan(children, targetHeight, _options.MaxColumnCount,
+            plan = BuildMultiColumnPlan(children, targetHeight, _options.MaxColumns,
                 throwOnLimit: true, pageBands: pageBands, balanceVisibleOverflow: style.ColumnFill != "auto");
             plan = ResolveColumnReservedLayout(element, children, plan, columnWidth, targetHeight, pageBands);
         }
@@ -84,7 +84,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         pageBands?.ValidateExtent(declaredHeight ?? 0D);
         if (pageBands is { Supported: false }) {
             pageBands = null;
-            plan = BuildMultiColumnPlan(children, targetHeight, _options.MaxColumnCount, throwOnLimit: true,
+            plan = BuildMultiColumnPlan(children, targetHeight, _options.MaxColumns, throwOnLimit: true,
                 balanceVisibleOverflow: style.ColumnFill != "auto");
             plan = ResolveColumnReservedLayout(element, children, plan, columnWidth, targetHeight);
         }
@@ -185,7 +185,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
     }
 
     private int ResolveRequestedColumnCount(HtmlRenderBoxStyle style, double contentWidth, double gap) {
-        int count = style.ColumnCount ?? _options.MaxColumnCount;
+        int count = style.ColumnCount ?? _options.MaxColumns;
         if (style.ColumnWidth.HasValue) {
             int fitting = Math.Max(1, (int)Math.Floor((contentWidth + gap) / (style.ColumnWidth.Value + gap)));
             count = style.ColumnCount.HasValue ? Math.Min(count, fitting) : fitting;
@@ -210,10 +210,10 @@ internal sealed partial class HtmlRenderLayoutEngine {
         upper += overflow;
         double lower = Math.Max(0.01D, Math.Min(upper, totalHeight / requestedCount));
         int fittingColumnCount = Math.Max(requestedCount,
-            BuildMultiColumnPlan(blocks, upper, _options.MaxColumnCount, throwOnLimit: true,
+            BuildMultiColumnPlan(blocks, upper, _options.MaxColumns, throwOnLimit: true,
                 balanceVisibleOverflow: true).ColumnCount);
         if (floats.Length > 0) {
-            MultiColumnPlan initial = BuildMultiColumnPlan(blocks, Math.Max(0.01D, upper), _options.MaxColumnCount, throwOnLimit: true);
+            MultiColumnPlan initial = BuildMultiColumnPlan(blocks, Math.Max(0.01D, upper), _options.MaxColumns, throwOnLimit: true);
             foreach (ColumnEdgeFloatEntry entry in floats) {
                 FindColumnFloatAnchor(initial, entry.Anchor, upper, out double anchorHeight);
                 lower = Math.Max(lower, entry.Body.Height + anchorHeight + 0.01D);
@@ -227,7 +227,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 balanceVisibleOverflow: true);
             if (floats.Length > 0) {
                 try {
-                    plan = BuildMultiColumnPlan(blocks, candidate, _options.MaxColumnCount, throwOnLimit: true);
+                    plan = BuildMultiColumnPlan(blocks, candidate, _options.MaxColumns, throwOnLimit: true);
                     plan = ResolveColumnReservedLayout(owner!, blocks, plan, width, candidate);
                 } catch (HtmlDomLimitException error) when (error.Code == HtmlRenderDiagnosticCodes.MultiColumnLimitExceeded) {
                     // An infeasible height is a search result, not a failure of
@@ -543,13 +543,13 @@ internal sealed partial class HtmlRenderLayoutEngine {
     }
 
     private void EnsureMultiColumnLimit(int count) {
-        if (count <= _options.MaxColumnCount) return;
+        if (count <= _options.MaxColumns) return;
         throw new HtmlDomLimitException(
             HtmlRenderDiagnosticCodes.MultiColumnLimitExceeded,
             "Multi-column layout exceeded the configured maximum column count.",
-            nameof(HtmlRenderOptions.MaxColumnCount),
+            nameof(HtmlRenderOptions.MaxColumns),
             count,
-            _options.MaxColumnCount);
+            _options.MaxColumns);
     }
 
     private void ReportUnsupportedMultiColumnValues(IElement element, HtmlRenderBoxStyle style) {

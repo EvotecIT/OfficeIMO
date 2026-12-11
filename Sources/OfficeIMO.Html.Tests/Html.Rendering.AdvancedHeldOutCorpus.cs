@@ -89,7 +89,7 @@ public sealed partial class HtmlRenderingTests {
         Scale = 1D,
         BackgroundColor = OfficeColor.White,
         UrlPolicy = HtmlUrlPolicy.CreateWebOnlyProfile(),
-        FidelityPolicy = HtmlRenderFidelityPolicy.AllowDiagnosedLoss
+        LossPolicy = OfficeLossPolicy.Report
     };
 
     private static HtmlRenderOptions CreateHeldOutPrintOptions() => new() {
@@ -101,7 +101,7 @@ public sealed partial class HtmlRenderingTests {
         Scale = 1D,
         BackgroundColor = OfficeColor.White,
         UrlPolicy = HtmlUrlPolicy.CreateWebOnlyProfile(),
-        FidelityPolicy = HtmlRenderFidelityPolicy.AllowDiagnosedLoss
+        LossPolicy = OfficeLossPolicy.Report
     };
 
     private static HtmlRenderOptions CreateHeldOutSnapshotOptions() => new() {
@@ -114,6 +114,6 @@ public sealed partial class HtmlRenderingTests {
         Scale = 1D,
         BackgroundColor = OfficeColor.White,
         UrlPolicy = HtmlUrlPolicy.CreateWebOnlyProfile(),
-        FidelityPolicy = HtmlRenderFidelityPolicy.AllowDiagnosedLoss
+        LossPolicy = OfficeLossPolicy.Report
     };
 }
