@@ -19,9 +19,11 @@ ZIP and TAR archives are scanned for member headers, so they recover without a c
 damaged member; a compressed TAR is decoded as far as its stream allows. 7z, RAR, CAB, MSI, ar, cpio and ISO archives
 are read through their own directory, keeping every member that verifies. ZIP is rewritten as ZIP, TAR as TAR and the
 other formats as ZIP. The new archive is published only when complete. The returned report lists the recovered
-members and every skipped range or member with its reason. Recovery keeps what passes the checks its format allows:
-TAR stores no content checksum, so a TAR member with a valid header and a complete but corrupted body is kept. Each
-member's IntegrityChecks says what was verified.
+members and every skipped range or member with its reason; adjacent rejected TAR members share one range, whose reason
+describes the first problem found in it. Recovery keeps what passes the checks its format allows: TAR stores no
+content checksum, so a TAR member with a valid header and a complete but corrupted body is kept. A compressed TAR
+whose stream is truncated or fails its own checksum still yields members, with the failure in DecodingError and only
+Structure in their IntegrityChecks. Check DecodingError as well as each member's IntegrityChecks.
 
 ## EXAMPLES
 

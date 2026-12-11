@@ -34,7 +34,8 @@ public sealed class ArchiveSkippedRange {
     public long Offset { get; }
     /// <summary>Number of skipped bytes.</summary>
     public long Length { get; }
-    /// <summary>Why the range was skipped, for example a checksum mismatch or the original central directory.</summary>
+    /// <summary>Why the range was skipped, for example a checksum mismatch or the original central directory. Adjacent
+    /// rejected TAR members share one range, and its reason describes the first problem found in it.</summary>
     public string Reason { get; }
 }
 
@@ -80,8 +81,9 @@ public sealed class ArchiveRecoveryReport {
     /// <summary>For formats recovered from their own directory, the listed members that failed verification or that the
     /// repaired archive cannot store, in directory order. Empty for ZIP and TAR.</summary>
     public IReadOnlyList<ArchiveSkippedMember> SkippedMembers { get; }
-    /// <summary>Why a compressed TAR stopped decoding before its end, or null when it decoded completely. Only the decoded
-    /// bytes before this point are scanned.</summary>
+    /// <summary>Why a compressed TAR stopped decoding before its end or failed its own checksum, or null when it decoded
+    /// completely and matched. Only the decoded bytes before this point are scanned, and members recovered from a stream
+    /// with a decoding error carry <see cref="ArchiveIntegrityChecks.Structure"/> only.</summary>
     public string? DecodingError { get; }
     /// <summary>The compressed input offset where decoding stopped, when the decoder reported one.</summary>
     public long? DecodingErrorOffset { get; }
