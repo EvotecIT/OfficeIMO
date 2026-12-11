@@ -243,6 +243,8 @@ var neighbors = page.ShapesIntersecting(bounds);
 
 ### Connector glue at connection points
 
+When a connection has no `ToCell`, the reader uses [`ToPart`](https://learn.microsoft.com/en-us/office/vba/api/visio.connect.topart) to identify the connection row. For example, `106` selects row index 6 (`Connections.X7`), even if earlier rows are missing. An explicit `ToCell` takes precedence. A resolved point follows shape movement and edits to its local coordinates. Replacing the route keeps explicit page waypoints fixed. This does not evaluate formulas or run native automatic routing.
+
 New connectors authored with a `FromConnectionPoint` or `ToConnectionPoint` save a ShapeSheet formula for the attached end together with its cached coordinates. The first or last painted vertex follows the corresponding endpoint when its shape moves in Microsoft Visio. Intermediate authored waypoints retain their positions. When resaving endpoint cells from a loaded drawing, OfficeIMO preserves their formula state, including cells saved with coordinates only.
 
 ### Cached connector text-frame placement
