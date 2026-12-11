@@ -1,5 +1,37 @@
 #nullable enable
+*REMOVED*OfficeIMO.Project.ProjectDiagnostic
+*REMOVED*OfficeIMO.Project.ProjectDiagnostic.Code.get -> string!
+*REMOVED*OfficeIMO.Project.ProjectDiagnostic.Location.get -> string!
+*REMOVED*OfficeIMO.Project.ProjectDiagnostic.LossKind.get -> OfficeIMO.OfficeConversionLossKind
+*REMOVED*OfficeIMO.Project.ProjectDiagnostic.Message.get -> string!
+*REMOVED*OfficeIMO.Project.ProjectDiagnostic.RepresentsLoss.get -> bool
+*REMOVED*OfficeIMO.Project.ProjectDiagnostic.Severity.get -> OfficeIMO.Project.ProjectDiagnosticSeverity
+*REMOVED*OfficeIMO.Project.ProjectDiagnosticSeverity
+*REMOVED*OfficeIMO.Project.ProjectDiagnosticSeverity.Error = 2 -> OfficeIMO.Project.ProjectDiagnosticSeverity
+*REMOVED*OfficeIMO.Project.ProjectDiagnosticSeverity.Information = 0 -> OfficeIMO.Project.ProjectDiagnosticSeverity
+*REMOVED*OfficeIMO.Project.ProjectDiagnosticSeverity.Warning = 1 -> OfficeIMO.Project.ProjectDiagnosticSeverity
+*REMOVED*OfficeIMO.Project.ProjectDocument.End() -> OfficeIMO.Project.ProjectDocument!
+*REMOVED*OfficeIMO.Project.ProjectDocument.ReadDiagnostics.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Project.ProjectDiagnostic!>!
+*REMOVED*OfficeIMO.Project.ProjectReport.NativeDiagnostics.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Project.ProjectDiagnostic!>!
 *REMOVED*OfficeIMO.Project.ProjectTask.SetText(string! fieldId, string! value) -> OfficeIMO.Project.ProjectTask!
+*REMOVED*override OfficeIMO.Project.ProjectReport.HasLoss.get -> bool
+OfficeIMO.Project.ProjectDocument.DiscardPendingReferences() -> void
+OfficeIMO.Project.ProjectDocument.Inspect(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Project.ProjectInspection!
+OfficeIMO.Project.ProjectDocument.ReadDiagnostics.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.OfficeDiagnostic!>!
+OfficeIMO.Project.ProjectDocument.ResolveReferences() -> OfficeIMO.Project.ProjectDocument!
+OfficeIMO.Project.ProjectInspection
+OfficeIMO.Project.ProjectInspection.AssignmentCount.get -> int
+OfficeIMO.Project.ProjectInspection.CalendarCount.get -> int
+OfficeIMO.Project.ProjectInspection.DefaultSaveFormat.get -> OfficeIMO.Project.ProjectFileFormat
+OfficeIMO.Project.ProjectInspection.DependencyCount.get -> int
+OfficeIMO.Project.ProjectInspection.MilestoneCount.get -> int
+OfficeIMO.Project.ProjectInspection.ModelRevision.get -> long
+OfficeIMO.Project.ProjectInspection.NativeInfo.get -> OfficeIMO.Project.ProjectNativeInfo?
+OfficeIMO.Project.ProjectInspection.ReadDiagnostics.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.OfficeDiagnostic!>!
+OfficeIMO.Project.ProjectInspection.ResourceCount.get -> int
+OfficeIMO.Project.ProjectInspection.SummaryCount.get -> int
+OfficeIMO.Project.ProjectInspection.TaskCount.get -> int
+static OfficeIMO.Project.ProjectLoadOptions.UntrustedDefaults.get -> OfficeIMO.Project.ProjectLoadOptions!
 OfficeIMO.Project.ProjectDocument.SetCustomFieldValue(OfficeIMO.Project.ProjectEntity! entity, OfficeIMO.Project.ProjectCustomFieldDefinition! definition, string! value) -> void
 OfficeIMO.Project.ProjectCalendarException.GetRecurrence() -> OfficeIMO.Project.ProjectRecurrenceRule?
 OfficeIMO.Project.ProjectCalendarException.SetRecurrence(OfficeIMO.Project.ProjectRecurrenceRule! rule) -> OfficeIMO.Project.ProjectCalendarException!
