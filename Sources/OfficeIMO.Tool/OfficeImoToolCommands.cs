@@ -233,12 +233,13 @@ internal static class OfficeImoToolCommands {
         new() {
             Id = "access",
             Title = "Access",
-            Summary = "Inspect native Access databases, export selected tables or attachments, and compare database contents.",
+            Summary = "Inspect and convert native Access databases, export selected tables or attachments, and compare database contents.",
             Synopsis = "<command> [options]",
             Run = static (args, _, output, error, token) => AccessCommand.RunAsync(args, output, error, token),
             Help = [AccessCommand.Usage],
             Subcommands = new Dictionary<string, string> {
                 ["inspect"] = "Inventory a native Access database as JSON.",
+                ["convert"] = "Assess or convert table databases between Jet 4 MDB and ACE 12 ACCDB.",
                 ["export-table"] = "Export one scalar table to CSV or XLSX.",
                 ["export-attachments"] = "Extract one attachment column to a new directory.",
                 ["compare"] = "Compare two native Access databases, with an optional table-level row comparison."
@@ -246,13 +247,15 @@ internal static class OfficeImoToolCommands {
             KeyOptions = [
                 new("--table", "Select one local table for export or a primary-key row comparison."),
                 new("--column", "Select one attachment column for export."),
-                new("--output", "Create a new CSV, XLSX or attachment directory."),
+                new("--output", "Create a new database, CSV, XLSX or attachment directory."),
+                new("--dry-run", "Assess conversion without writing a database."),
+                new("--allow-loss", "Accept reported field caption and description omissions."),
                 new("--max-rows", "Limit each selected table scan."),
                 new("--max-attachment-bytes", "Limit total decoded attachment bytes."),
                 new("--max-input-bytes", "Limit bytes per input database.")
             ],
             InputFormats = static () => ["mdb", "accdb"],
-            OutputFormats = static () => ["csv", "xlsx"],
+            OutputFormats = static () => ["csv", "xlsx", "mdb", "accdb"],
             ResultFormats = ["json"]
         },
         new() {

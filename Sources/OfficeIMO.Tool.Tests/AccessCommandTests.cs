@@ -148,6 +148,49 @@ public sealed class AccessCommandTests {
 
     private static string Fixture(string name) => Path.Combine(AppContext.BaseDirectory, "Fixtures", "Access", name);
 
+    [Fact]
+    public async Task ConvertAssessesThenWritesANewDatabaseAndRefusesReplacement() {
+        using var files = new WorkFiles();
+        var input = files.PathFor("inventory.accdb");
+        var output = files.PathFor("inventory.mdb");
+        CreateInventory(input, (1, "Śląsk"));
+        var original = File.ReadAllBytes(input);
+        var plan = await RunAsync("convert", input, "--output", output, "--dry-run");
+        Assert.Equal((int)OfficeImoToolExitCode.Success, plan.ExitCode);
+        using var assessment = JsonDocument.Parse(plan.Output);
+        Assert.True(assessment.RootElement.GetProperty("supported").GetBoolean());
+        Assert.False(assessment.RootElement.GetProperty("written").GetBoolean());
+        Assert.False(File.Exists(output));
+        var save = await RunAsync("convert", input, "--output", output);
+        Assert.Equal((int)OfficeImoToolExitCode.Success, save.ExitCode);
+        using var report = JsonDocument.Parse(save.Output);
+        Assert.True(report.RootElement.GetProperty("written").GetBoolean());
+        Assert.False(report.RootElement.GetProperty("hasLoss").GetBoolean());
+        using var database = AccessDocument.Load(output);
+        Assert.Equal(AccessFormatProfile.Jet4, database.Profile);
+        using var rows = database.Tables["Items"].OpenDataReader();
+        Assert.True(rows.Read());
+        Assert.Equal("Śląsk", rows["Name"]);
+        await File.WriteAllBytesAsync(output, [42]);
+        var conflict = await RunAsync("convert", input, "--output", output, "--allow-loss");
+        Assert.Equal((int)OfficeImoToolExitCode.OutputFailed, conflict.ExitCode);
+        Assert.Equal(new byte[] { 42 }, File.ReadAllBytes(output));
+        Assert.Equal(original, File.ReadAllBytes(input));
+    }
+
+    [Fact]
+    public async Task ConversionReportsUnsupportedApplicationStorageWithoutOutputEvenWithLossEnabled() {
+        using var files = new WorkFiles();
+        var output = files.PathFor("unsupported.mdb");
+        var blocked = await RunAsync("convert", Fixture("objects-ace12.accdb"), "--output", output, "--allow-loss");
+        Assert.Equal((int)OfficeImoToolExitCode.UnsupportedInput, blocked.ExitCode);
+        using var report = JsonDocument.Parse(blocked.Output);
+        Assert.False(report.RootElement.GetProperty("supported").GetBoolean());
+        Assert.False(report.RootElement.GetProperty("written").GetBoolean());
+        Assert.NotEmpty(report.RootElement.GetProperty("diagnostics").EnumerateArray());
+        Assert.False(File.Exists(output));
+    }
+
     private static void CreateInventory(string path, params (int Id, string Name)[] rows) {
         using AccessDocument document = AccessDocument.Create();
         AccessTable items = document.Tables.Add("Items");

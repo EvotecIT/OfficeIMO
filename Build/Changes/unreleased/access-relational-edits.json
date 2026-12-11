@@ -1,6 +1,6 @@
 {
   "kind": "changed",
-  "packages": ["OfficeIMO.Access"],
-  "description": "Edit related Access tables, add columns, change field rules and manage indexes in one update. Save to the original file or a copy, and convert supported table databases between Jet 4 MDB and ACE 12 ACCDB with a report of any omissions.",
+  "packages": ["OfficeIMO.Access", "OfficeIMO.Tool"],
+  "description": "Edit related Access tables and manage fields, indexes and relationships. Preview Access conversions with the CLI. Save to the original file or a copy, and convert supported table databases between Jet 4 MDB and ACE 12 ACCDB with a report of any omissions.",
   "breaking": ["other-formats/access-row-edits"]
 }

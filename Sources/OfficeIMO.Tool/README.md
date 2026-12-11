@@ -110,12 +110,16 @@ Use the `--maximum-pages`, `--maximum-input-bytes`, `--maximum-output-bytes`, an
 
 ```shell
 officeimo access inspect inventory.accdb
+officeimo access convert inventory.accdb --output inventory.mdb --dry-run
+officeimo access convert inventory.accdb --output inventory.mdb
 officeimo access export-table inventory.accdb --table Items --output items.xlsx
 officeimo access export-attachments inventory.accdb --table Assets --column Files --output attachments
 officeimo access compare original.accdb edited.accdb --table Items
 ```
 
-The commands open MDB and ACCDB files read-only. Inspection inventories decoded application objects and observed dependencies. Comparison reports inventory changes and can also report added, removed, or modified keys for a selected table with a compatible single-column primary key. A completed comparison exits with code 0 even when it finds changes.
+The commands leave the input database unchanged. Conversion writes a new file in the other format. Use `--dry-run` to assess the mapping without creating a file. The JSON result includes `supported`, `written`, `hasLoss` and `diagnostics`. Unsupported mappings return a nonzero exit code. For a table-only database, `--allow-loss` can accept reported omissions of field captions or descriptions. Other unsupported features still block conversion.
+
+Inspection, comparison and exports open the input read-only. Inspection inventories decoded application objects and observed dependencies. Comparison reports inventory changes and can also report added, removed, or modified keys for a selected table with a compatible single-column primary key. A completed comparison exits with code 0 even when it finds changes.
 
 Choose a new CSV or XLSX path for a local scalar table. CSV escapes formula-like text and represents both null and empty text as blank fields. XLSX writes strings as literal cells on the Data worksheet. It also writes integers and decimals wider than 15 significant digits and dates before 1900 or with submillisecond precision as text. Use attachment export for a qualified attachment column. It creates a new directory with generated filenames and reports each file's name, byte count and hash.
 
@@ -490,7 +494,7 @@ writes the error on stderr only.
 - `officeimo inspect` is a convenient alias for `officeimo agent inspect`.
 - `officeimo mailbox` plans, runs, resumes and verifies offline PST migrations to Thunderbird Local Folders.
 - `officeimo tabular` lists workbook sheets, reports reader schemas, and converts CSV, TSV, XLSX, XLSB, or XLS tabular data.
-- `officeimo access` [inspects, exports and compares native Access databases](#access-databases).
+- `officeimo access` [inspects, converts, exports and compares native Access databases](#access-databases).
 - `officeimo onenote extract-files` [writes the files embedded in OneNote sections and notebooks](#onenote-attachments) to a folder.
 - `officeimo query` selects values from YAML, JSON, or TOML files with wildcards, recursive descent, and filters, and prints each match's path and line and column as text or JSON.
 - `officeimo workflow` exports PDF pages, assembles mixed document sources, and creates deterministic print-sheet plans.

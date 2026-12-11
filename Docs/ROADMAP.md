@@ -1010,7 +1010,7 @@ Acceptance: protection and legacy operations have independent producer/consumer 
 
 ### A10 — Reader, conversion, host and optional database integration
 
-The [audit and extraction contract](../Sources/OfficeIMO.Access/SUPPORT.md#audit-comparison-and-extraction) covers CLI inspection, semantic comparison, scalar table export, and attachment extraction.
+The [audit and extraction contract](../Sources/OfficeIMO.Access/SUPPORT.md#audit-comparison-and-extraction) covers CLI inspection, semantic comparison, scalar table export, and attachment extraction. The [CLI](../Sources/OfficeIMO.Tool/README.md#access-databases) also assesses and converts qualified table databases.
 
 - [ ] Add `OfficeIMO.Reader.Access` over the native owner, with bounded selected-table/object extraction, provenance and diagnostics. Wire native capabilities into the existing format/operation/conversion catalogs and command discovery.
 - [ ] Expose qualified table and attachment export in the shared Workflows surfaces and implement supported schema/application/report-to-Word/HTML/PDF workflows using existing destination owners. Distinguish row export, object inventory, static preview and evaluated report output.
