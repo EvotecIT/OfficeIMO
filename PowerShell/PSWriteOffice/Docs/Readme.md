@@ -1331,7 +1331,7 @@ Renames a defined name.
 Renames the first section matching the supplied name.
 
 ### [Repair-OfficeArchive](Repair-OfficeArchive.md)
-Recovers the intact members of a damaged archive into a new archive.
+Recovers the members of a damaged archive that pass their format's checks into a new archive.
 
 ### [Repair-OfficeDocument](Repair-OfficeDocument.md)
 Runs native workbook repairs in place, into a copy, or on a caller-owned model.

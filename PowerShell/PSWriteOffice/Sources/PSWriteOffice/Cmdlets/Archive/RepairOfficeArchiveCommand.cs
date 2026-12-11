@@ -5,12 +5,14 @@ using PSWriteOffice.Foundation;
 
 namespace PSWriteOffice.Cmdlets.Archive;
 
-/// <summary>Recovers the intact members of a damaged archive into a new archive.</summary>
+/// <summary>Recovers the members of a damaged archive that pass their format's checks into a new archive.</summary>
 /// <para>ZIP and TAR archives are scanned for member headers, so they recover without a central directory and past a
 /// damaged member; a compressed TAR is decoded as far as its stream allows. 7z, RAR, CAB, MSI, ar, cpio and ISO archives
 /// are read through their own directory, keeping every member that verifies. ZIP is rewritten as ZIP, TAR as TAR and the
 /// other formats as ZIP. The new archive is published only when complete. The returned report lists the recovered
-/// members and every skipped range or member with its reason.</para>
+/// members and every skipped range or member with its reason. Recovery keeps what passes the checks its format allows:
+/// TAR stores no content checksum, so a TAR member with a valid header and a complete but corrupted body is kept. Each
+/// member's IntegrityChecks says what was verified.</para>
 /// <example><summary>Recover a ZIP whose central directory is missing.</summary>
 /// <code>Repair-OfficeArchive -LiteralPath ./download.zip -DestinationPath ./recovered.zip</code></example>
 /// <example><summary>Recover a truncated .tar.gz and list what was skipped.</summary>

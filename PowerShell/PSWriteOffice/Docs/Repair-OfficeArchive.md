@@ -6,7 +6,7 @@ schema: 2.0.0
 ---
 # Repair-OfficeArchive
 ## SYNOPSIS
-Recovers the intact members of a damaged archive into a new archive.
+Recovers the members of a damaged archive that pass their format's checks into a new archive.
 
 ## SYNTAX
 ### __AllParameterSets
@@ -19,7 +19,9 @@ ZIP and TAR archives are scanned for member headers, so they recover without a c
 damaged member; a compressed TAR is decoded as far as its stream allows. 7z, RAR, CAB, MSI, ar, cpio and ISO archives
 are read through their own directory, keeping every member that verifies. ZIP is rewritten as ZIP, TAR as TAR and the
 other formats as ZIP. The new archive is published only when complete. The returned report lists the recovered
-members and every skipped range or member with its reason.
+members and every skipped range or member with its reason. Recovery keeps what passes the checks its format allows:
+TAR stores no content checksum, so a TAR member with a valid header and a complete but corrupted body is kept. Each
+member's IntegrityChecks says what was verified.
 
 ## EXAMPLES
 

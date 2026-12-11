@@ -9114,7 +9114,7 @@
       "name": "Repair-OfficeArchive",
       "alias": null,
       "status": "new",
-      "synopsis": "Recovers the intact members of a damaged archive into a new archive.",
+      "synopsis": "Recovers the members of a damaged archive that pass their format's checks into a new archive.",
       "outputType": "ArchiveRecoveryReport",
       "shouldProcess": true,
       "parameterSets": [
