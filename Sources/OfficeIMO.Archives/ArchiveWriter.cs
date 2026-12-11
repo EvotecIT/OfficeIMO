@@ -47,8 +47,6 @@ public abstract class ArchiveWriter : IDisposable, IAsyncDisposable {
         ArgumentNullException.ThrowIfNull(destination);
         if (!destination.CanWrite) throw new ArgumentException("A writable destination stream is required.", nameof(destination));
         options ??= new ArchiveWriterOptions();
-        if (options.CabCompression.HasValue && format.Container != ArchiveContainer.Cab)
-            throw new ArgumentException("CabCompression applies only to CAB archives.", nameof(options));
         var output = new ArchiveOutputStream(destination, leaveOpen);
         ArchiveWriter writer = format.Container switch {
             ArchiveContainer.Zip when format.Compression == ArchiveCompression.Stored =>
@@ -271,6 +269,8 @@ public abstract class ArchiveWriter : IDisposable, IAsyncDisposable {
 
     internal static T Specific<T>(ArchiveWriterOptions options, ArchiveFormat format, Action<T>? adjust = null)
         where T : ArchiveWriterOptions, new() {
+        if (options.CabCompression.HasValue && format.Container != ArchiveContainer.Cab)
+            throw new ArgumentException("CabCompression applies only to CAB archives.", nameof(options));
         T specific;
         if (options is T own) {
             specific = own;
