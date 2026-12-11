@@ -41,27 +41,25 @@ internal sealed class BrowserPdfPreview {
     internal PdfPageRenderResult Render(int pageNumber, int maximumDimension, CancellationToken cancellationToken = default) {
         if (pageNumber < 1 || pageNumber > PageCount) throw new ArgumentOutOfRangeException(nameof(pageNumber));
         maximumDimension = Math.Clamp(maximumDimension, 64, 1280);
-        double scale = maximumDimension >= 1280 ? 1.5 : 1.0;
         cancellationToken.ThrowIfCancellationRequested();
-        if (_canExtractContent) return _document.Render.Pages(pageNumber.ToString(CultureInfo.InvariantCulture), new PdfPageRenderOptions {
+        var options = new PdfImageExportOptions {
             Format = global::OfficeIMO.Drawing.OfficeImageExportFormat.Png,
-            Scale = scale,
-            ThumbnailMaxDimension = maximumDimension,
-            MaxPages = 1,
-            MaxPixelsPerPage = 2_000_000,
+            Scale = maximumDimension >= 1280 ? 1.125D : 0.75D,
+            PageSelector = OfficePageSelector.Parse(pageNumber.ToString(CultureInfo.InvariantCulture)),
+            MaxOutputWidth = maximumDimension,
+            MaxOutputHeight = maximumDimension,
+            MaxOutputs = 1,
+            MaxRasterPixels = 2_000_000,
             MaxOutputBytesPerPage = 8 * 1024 * 1024,
-            MaxTotalOutputBytes = 8 * 1024 * 1024,
-            Fonts = _fonts.Value,
-            TextShapingProvider = OfficeHarfBuzzTextShapingProvider.Instance,
+            MaxOutputBytes = 8 * 1024 * 1024,
             RenderTimeout = TimeSpan.FromSeconds(15),
             ContinueOnError = true
-        }, cancellationToken).Single();
-        return _document.Render.DisplayPage(pageNumber, new PdfPageDisplayOptions {
-            Scale = scale,
-            MaximumDimension = maximumDimension,
-            MaximumPixels = 2_000_000,
-            MaximumOutputBytes = 8 * 1024 * 1024,
-            Timeout = TimeSpan.FromSeconds(15)
-        }, cancellationToken);
+        };
+        // Pages that restrict content copying render from pixels only, without caller fonts or shaping.
+        if (_canExtractContent) {
+            options.Fonts = _fonts.Value;
+            options.TextShapingProvider = OfficeHarfBuzzTextShapingProvider.Instance;
+        }
+        return _document.Render.Pages(options, cancellationToken).Single();
     }
 }
