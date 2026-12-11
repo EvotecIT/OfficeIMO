@@ -163,6 +163,19 @@ internal sealed partial class ProjectNativeWriter {
                 HandleTree(path + "/Timephased");
                 Handle(path + "/WorkContour");
                 if (assignment.PercentWorkComplete == 0) Handle(path + "/PercentWorkComplete");
+            } else if (_new && _profile == ProjectNativeProfile.Mpp14 &&
+                editor.HasField(ProjectNativeSchedulingProfile.RemainingWorkCurve) &&
+                editor.HasField(ProjectNativeSchedulingProfile.HasActualWorkCurve) &&
+                editor.HasField(ProjectNativeSchedulingProfile.ActualWorkCurve) &&
+                ProjectNativeSchedulingProfile.TryEncodeProgress(assignment, _token, out var completed, out var pending)) {
+                editor.Set(assignment.Uid, ProjectNativeSchedulingProfile.HasActualWorkCurve, new byte[] { 1 });
+                editor.Set(assignment.Uid, ProjectNativeSchedulingProfile.ActualWorkCurve, completed);
+                editor.Set(assignment.Uid, ProjectNativeSchedulingProfile.RemainingWorkCurve, pending);
+                HandleTree(path + "/Timephased");
+                Handle(path + "/WorkContour");
+                Handle(path + "/PercentWorkComplete");
+                Handle(path + "/ActualStart");
+                Handle(path + "/ActualFinish");
             }
             if ((_taskGuidsChanged || Changed(path + "/Task")) && assignment.Task != null) Identity(editor, assignment.Uid, 0x0f40027d, EntityGuid(assignment.Task, 1));
             if ((_resourceGuidsChanged || Changed(path + "/Resource")) && assignment.Resource != null) Identity(editor, assignment.Uid, 0x0f40027e, EntityGuid(assignment.Resource, 2));

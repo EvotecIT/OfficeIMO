@@ -17,11 +17,26 @@ internal static partial class ProjectNativeSchedulingProfile {
             if (!document.AssignmentIndex.TryGetValue(record.Uid, out var assignment) ||
                 assignment.Resource?.Type != ProjectResourceType.Work || assignment.Task == null ||
                 assignment.Units?.Value is not decimal units || units <= 0 || units > 1 ||
-                !IsUnstarted(assignment) || assignment.Work is not ProjectWork work || work.Minutes <= 0 ||
-                assignment.RemainingWork?.Minutes != work.Minutes ||
+                assignment.Work is not ProjectWork work || work.Minutes <= 0 ||
                 assignment.Start is not DateTime start || assignment.Finish is not DateTime finish || finish <= start)
                 continue;
 
+            if (assignment.ActualWork?.Minutes > 0) {
+                if (!TryReadProgress(assignment, record, start, finish, work.Minutes, units, token, out var end, out var resume)) continue;
+                int needed = resume.HasValue ? 2 : 1;
+                if (options.MaxTimephasedValues - count < needed)
+                    throw new InvalidDataException("Project exceeds MaxTimephasedValues.");
+                count += needed;
+                AddInterval(assignment, 2, start, end, assignment.ActualWork.Value);
+                if (resume.HasValue) AddInterval(assignment, 1, resume.Value, finish, assignment.RemainingWork!.Value);
+                assignment.ActualStart = start;
+                if (!resume.HasValue) assignment.ActualFinish = end;
+                assignment.PercentWorkComplete = assignment.Task.PercentWorkComplete;
+                assignment.WorkContour = ProjectWorkContour.Flat;
+                continue;
+            }
+
+            if (!IsUnstarted(assignment) || assignment.RemainingWork?.Minutes != work.Minutes) continue;
             try {
                 if (!HasQualifiedWorkMetadata(record) || record.Boolean(AssignmentContourFlag) != false ||
                     record.Value(RemainingWorkCurve) is not ProjectNativeValue curve ||
@@ -33,14 +48,17 @@ internal static partial class ProjectNativeSchedulingProfile {
 
             if (++count > options.MaxTimephasedValues)
                 throw new InvalidDataException("Project exceeds MaxTimephasedValues.");
-            var interval = assignment.TimephasedData.Add();
-            interval.Type = 1;
-            interval.Uid = assignment.Uid;
-            interval.Start = start;
-            interval.Finish = finish;
-            interval.Value = ProjectXmlValue.Work(work);
+            AddInterval(assignment, 1, start, finish, work);
             assignment.WorkContour = ProjectWorkContour.Flat;
             if (document.NativeSource!.CreatedByOfficeIMO) assignment.PercentWorkComplete ??= 0;
         }
+    }
+    private static void AddInterval(ProjectAssignment assignment, int kind, DateTime start, DateTime end, ProjectWork work) {
+        var interval = assignment.TimephasedData.Add();
+        interval.Type = kind;
+        interval.Uid = assignment.Uid;
+        interval.Start = start;
+        interval.Finish = end;
+        interval.Value = ProjectXmlValue.Work(work);
     }
 }

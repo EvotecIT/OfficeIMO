@@ -51,6 +51,10 @@ internal sealed partial class ProjectNativeWriter {
                 "The qualified Project 98 date profile requires Finish and EarlyFinish to agree. Independent readers use the early-finish cache for the displayed finish.", path + "/Finish"));
         Field(editor, uid, path, "LateStart", 0x0b400000u | 0x27, Kind.Date, 1);
         Field(editor, uid, path, "LateFinish", 0x0b400000u | 0x28, Kind.Date, 1);
+        if (_profile == ProjectNativeProfile.Mpp14) {
+            Field(editor, uid, path, "Stop", 0x0b400064, Kind.Date, 1);
+            Field(editor, uid, path, "Resume", 0x0b400063, Kind.Date, 1);
+        }
         Field(editor, uid, path, "ActualStart", 0x0b400000u | 0x29, Kind.Date, 1);
         Field(editor, uid, path, "ActualFinish", 0x0b400000u | 0x2a, Kind.Date, 1);
         Field(editor, uid, path, "Deadline", 0x0b400000u | 0x1b5, Kind.Date, 1);
@@ -105,6 +109,10 @@ internal sealed partial class ProjectNativeWriter {
         Field(editor, uid, path, "Guid", 0x0f400000u | 0x27c, Kind.Guid, 1);
         Field(editor, uid, path, "Start", 0x0f400000u | 0x14, Kind.Date, 1);
         Field(editor, uid, path, "Finish", 0x0f400000u | 0x15, Kind.Date, 1);
+        if (_profile == ProjectNativeProfile.Mpp14) {
+            Field(editor, uid, path, "Stop", 0x0f400108, Kind.Date, 1);
+            Field(editor, uid, path, "Resume", 0x0f400018, Kind.Date, 1);
+        }
         // Assignment actual endpoints and percent-complete caches are not present in this
         // producer map. The model inventory applies the explicit unsupported-field policy.
         Field(editor, uid, path, "Work", 0x0f400000u | 0x08, Kind.Work, 1);

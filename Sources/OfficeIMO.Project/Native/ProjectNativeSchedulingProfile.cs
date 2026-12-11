@@ -13,7 +13,8 @@ internal static partial class ProjectNativeSchedulingProfile {
     private const uint AssignmentDelay = 0x0f400019;
     private const uint AssignmentContourFlag = 0x0f400028;
     internal const uint RemainingWorkCurve = 0x0f400031;
-    private const uint ActualWorkCurve = 0x0f400032;
+    internal const uint HasActualWorkCurve = 0x0f400029;
+    internal const uint ActualWorkCurve = 0x0f400032;
     private const uint AssignmentLevelingDelay = 0x0f400091;
 
     internal static OfficeDiagnostic? CheckProperties(Dictionary<uint, ProjectNativeValue> properties) {

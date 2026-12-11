@@ -58,7 +58,7 @@ internal static partial class ProjectNativeCodec {
             if ((long)document.TaskIndex.Count + document.ResourceIndex.Count + document.CalendarIndex.Count + document.AssignmentIndex.Count > options.MaxEntities)
                 throw new InvalidDataException("Native combined entity budget exceeded.");
             Warn(document, "PROJECT_NATIVE_OPAQUE", "Source streams and unmodeled records are retained. Unchanged native save preserves the whole file; native edits and conversion require a separately qualified writer.", "/");
-            Warn(document, "PROJECT_NATIVE_TIMEPHASED_PRESERVED", "Native work/cost curves, rate tables, custom-field formulas/lookups, and presentation records remain in source streams. Typed remaining work covers supported flat assignments and the weekly milestone profile.", "/");
+            Warn(document, "PROJECT_NATIVE_TIMEPHASED_PRESERVED", "Native work/cost curves, rate tables, custom-field formulas/lookups, and presentation records remain in source streams. Typed work covers supported flat actual and remaining assignments and the weekly milestone profile.", "/");
             document.FinishRead(options);
             document.NativeSource.Snapshot = ProjectModelSnapshot.Capture(document, token);
             document.NativeSource.ModelRevision = document.Revision;

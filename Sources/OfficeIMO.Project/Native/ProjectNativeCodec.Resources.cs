@@ -50,9 +50,15 @@ internal static partial class ProjectNativeCodec {
                 Start = record.Date(0x0f400014), Finish = record.Date(0x0f400015),
                 Work = Work(record, 0x0f400008), ActualWork = Work(record, 0x0f40000a), RemainingWork = Work(record, 0x0f40000c),
                 OvertimeWork = Work(record, 0x0f400009), ActualOvertimeWork = Work(record, 0x0f40000d),
+                Stop = document.NativeInfo!.Profile.Version == 14 ? record.Date(0x0f400108) : null,
+                Resume = document.NativeInfo.Profile.Version == 14 ? record.Date(0x0f400018) : null,
                 ActualStart = record.Date(0x0f400016), ActualFinish = record.Date(0x0f400017), PercentWorkComplete = record.Integer(0x0f40002b),
                 Cost = record.Number(0x0f40001a) / 100m, ActualCost = record.Number(0x0f40001c) / 100m, RemainingCost = record.Number(0x0f40001d) / 100m
             };
+            // Project writes the start date into both slots before work begins.
+            if (assignment.ActualWork?.Minutes == 0 && !assignment.ActualStart.HasValue &&
+                assignment.Stop == assignment.Start && assignment.Resume == assignment.Start)
+                assignment.Stop = assignment.Resume = null;
             decimal? units = record.Number(0x0f400007);
             if (units.HasValue) assignment.Units = ProjectUnits.Fraction(units.Value / 10000m);
             assignment.Guid = EntityGuid(document, record, 0x0f40027c, 3);

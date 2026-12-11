@@ -77,7 +77,7 @@ internal static partial class ProjectNativeSchedulingProfile {
 
     private static bool HasQualifiedWorkMetadata(ProjectNativeRecord assignment) =>
         !IsNonDefault(assignment.Value(AssignmentDelay), 4) && !IsNonDefault(assignment.Value(AssignmentLevelingDelay), 4)
-        && !assignment.Value(ActualWorkCurve).HasValue;
+        && assignment.Boolean(HasActualWorkCurve) != true && !assignment.Value(ActualWorkCurve).HasValue;
 
     private static bool IsFlatCurve(ProjectNativeValue curve, decimal span, decimal work, decimal units = 1m) =>
         IsDefaultRemainingWorkRecord(curve) && HasCurveHeader(curve, span, work, units)
