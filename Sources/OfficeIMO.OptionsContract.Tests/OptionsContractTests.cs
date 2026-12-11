@@ -24,7 +24,7 @@ public sealed class OptionsContractTests {
 
     // Decision 19: settings for one rendering step inside an export, not output options of their own.
     private static readonly HashSet<string> SettingGroups = new(StringComparer.Ordinal) {
-        "OfficeIMO.Drawing.OfficeChartRenderOptions",
+        "OfficeIMO.OfficeChartRenderOptions",
         "OfficeIMO.Drawing.OfficeIccRasterConversionOptions",
         "OfficeIMO.Drawing.OfficeInkRenderOptions",
         "OfficeIMO.Drawing.OfficeMathRenderOptions"
