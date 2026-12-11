@@ -1823,8 +1823,8 @@
       "synopsis": "Decompresses one gzip, Zstandard, xz, bzip2, LZ4, lzip, Unix compress, Brotli or LZMA-alone stream.",
       "aliases": [],
       "sourcePath": "Sources/PSWriteOffice/Cmdlets/Archive/ConvertOfficeCompressedDataCommand.cs",
-      "sourceLine": 111,
-      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Archive/ConvertOfficeCompressedDataCommand.cs#L111"
+      "sourceLine": 112,
+      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Archive/ConvertOfficeCompressedDataCommand.cs#L112"
     },
     {
       "name": "ConvertFrom-OfficeCsv",
@@ -3182,8 +3182,8 @@
       "synopsis": "Creates Excel rendering settings for Export-OfficeDocumentImage and ConvertTo-OfficeDocumentImage.",
       "aliases": [],
       "sourcePath": "Sources/PSWriteOffice/Cmdlets/Excel/NewOfficeExcelImageOptionsCommand.cs",
-      "sourceLine": 28,
-      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Excel/NewOfficeExcelImageOptionsCommand.cs#L28"
+      "sourceLine": 29,
+      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Excel/NewOfficeExcelImageOptionsCommand.cs#L29"
     },
     {
       "name": "New-OfficeExcelMergeOptions",
@@ -3503,11 +3503,11 @@
     {
       "name": "New-OfficePdfImageOptions",
       "kind": "Cmdlet",
-      "synopsis": "Creates discoverable thumbnail and rendering settings for Export-OfficeDocumentImage.",
+      "synopsis": "Creates discoverable page rendering settings for Export-OfficeDocumentImage.",
       "aliases": [],
       "sourcePath": "Sources/PSWriteOffice/Cmdlets/Pdf/NewOfficePdfImageOptionsCommand.cs",
-      "sourceLine": 17,
-      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Pdf/NewOfficePdfImageOptionsCommand.cs#L17"
+      "sourceLine": 24,
+      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Pdf/NewOfficePdfImageOptionsCommand.cs#L24"
     },
     {
       "name": "New-OfficePdfInteractionOptions",
@@ -3629,11 +3629,11 @@
     {
       "name": "New-OfficePowerPointImageOptions",
       "kind": "Cmdlet",
-      "synopsis": "Creates discoverable slide selection and rendering settings for Export-OfficeDocumentImage.",
+      "synopsis": "Creates discoverable slide rendering settings for Export-OfficeDocumentImage.",
       "aliases": [],
       "sourcePath": "Sources/PSWriteOffice/Cmdlets/PowerPoint/NewOfficePowerPointImageOptionsCommand.cs",
-      "sourceLine": 15,
-      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/PowerPoint/NewOfficePowerPointImageOptionsCommand.cs#L15"
+      "sourceLine": 18,
+      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/PowerPoint/NewOfficePowerPointImageOptionsCommand.cs#L18"
     },
     {
       "name": "New-OfficePowerPointInspectionOptions",
