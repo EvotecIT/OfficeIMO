@@ -36,6 +36,7 @@ namespace OfficeIMO.Archives {
                 entries.Add(new ArchiveEntry(entries.Count, name, null, name, record.UncompressedSize,
                     null, null, null, compression, record.CompressionMethod, null, null, null, null, null,
                     diagnostic, directory, record.CompressedSize, ArchiveTimestamp.ReadZipDos(record.DosDate, record.DosTime),
+                    kind: ZipArchiveContent.IsSymbolicLink(record) ? ArchiveEntryKind.SymbolicLink : ArchiveEntryKind.File,
                     unixMode: ZipArchiveContent.UnixMode(record)));
             }
             return entries.AsReadOnly();

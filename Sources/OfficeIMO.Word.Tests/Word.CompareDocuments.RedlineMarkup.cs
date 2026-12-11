@@ -566,6 +566,100 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
+        public void CompareStructureRedlineKeepsARemovedEmbeddedObjectWhole() {
+            string sourcePath = Path.Combine(_directoryWithFiles, "compare_redline_removed_object_source.docx");
+            using (WordDocument document = WordDocument.Create(sourcePath)) {
+                document.AddParagraph("Intro");
+                document.AddEmbeddedObject(Path.Combine(_directoryDocuments, "SampleFileExcel.xlsx"), Path.Combine(_directoryDocuments, "SampleExcelIcon.png"));
+                document.AddParagraph("Closing");
+                document.Save();
+            }
+
+            string targetPath = Path.Combine(_directoryWithFiles, "compare_redline_removed_object_target.docx");
+            using (WordDocument document = WordDocument.Create(targetPath)) {
+                document.AddParagraph("Intro");
+                document.AddParagraph("Closing");
+                document.Save();
+            }
+
+            string outputPath = Path.Combine(_directoryWithFiles, "compare_redline_removed_object_output.docx");
+            WordDocumentComparer.Compare(sourcePath, targetPath, outputPath, new WordComparisonOptions { RevisionAuthor = "OfficeIMO Tests" });
+
+            // The object's picture stays inside its object: a run can't hold the picture's v:imagedata on its own.
+            using (var redline = WordprocessingDocument.Open(outputPath, false)) {
+                Body body = redline.MainDocumentPart!.Document.Body!;
+                Assert.DoesNotContain(body.Descendants<Run>(), run => run.ChildElements.Any(child => child.LocalName == "imagedata"));
+                Assert.Contains(body.Descendants<DeletedRun>(), run => run.Descendants<EmbeddedObject>().Any());
+            }
+
+            AssertValidRedline(outputPath);
+        }
+
+        [Fact]
+        public void CompareStructureRedlineLeavesContentControlsOfRemovedHeadersOutOfTheBody() {
+            string sourcePath = Path.Combine(_directoryWithFiles, "compare_redline_removed_header_controls_source.docx");
+            using (WordDocument document = WordDocument.Create(sourcePath)) {
+                _ = document.PageSetup.Header;
+                document.PageSetup.DifferentOddAndEvenPages = true;
+                document.PageSetup.DifferentFirstPage = true;
+                document.AddParagraph("Body text");
+                RequireSectionHeader(document, 0, HeaderFooterValues.First).AddParagraph().AddStructuredDocumentTag("First header control", "First", "FirstTag");
+                RequireSectionHeader(document, 0, HeaderFooterValues.Default).AddParagraph().AddStructuredDocumentTag("Odd header control", "Odd", "OddTag");
+                RequireSectionHeader(document, 0, HeaderFooterValues.Even).AddParagraph().AddStructuredDocumentTag("Even header control", "Even", "EvenTag");
+                document.Save();
+            }
+
+            string targetPath = Path.Combine(_directoryWithFiles, "compare_redline_removed_header_controls_target.docx");
+            using (WordDocument document = WordDocument.Create(targetPath)) {
+                document.AddParagraph("Body text");
+                document.Save();
+            }
+
+            string outputPath = Path.Combine(_directoryWithFiles, "compare_redline_removed_header_controls_output.docx");
+            WordDocumentComparer.Compare(sourcePath, targetPath, outputPath, new WordComparisonOptions { RevisionAuthor = "OfficeIMO Tests" });
+
+            // Word's compare doesn't show a removed header's content in the body.
+            using (var redline = WordprocessingDocument.Open(outputPath, false)) {
+                Body body = redline.MainDocumentPart!.Document.Body!;
+                Assert.DoesNotContain("header control", body.InnerText, StringComparison.Ordinal);
+                Assert.Empty(body.Descendants<SdtBlock>().Concat<OpenXmlElement>(body.Descendants<SdtRun>()));
+            }
+
+            AssertValidRedline(outputPath);
+        }
+
+        [Fact]
+        public void CompareStructureRedlineKeepsTheFieldsAndParagraphsOfARemovedTableOfContents() {
+            string sourcePath = Path.Combine(_directoryWithFiles, "compare_redline_removed_toc_source.docx");
+            using (WordDocument document = WordDocument.Create(sourcePath)) {
+                document.AddParagraph("Intro");
+                document.AddTableOfContent();
+                document.AddParagraph("Chapter").Style = WordParagraphStyles.Heading1;
+                document.Save();
+            }
+
+            string targetPath = Path.Combine(_directoryWithFiles, "compare_redline_removed_toc_target.docx");
+            using (WordDocument document = WordDocument.Create(targetPath)) {
+                document.AddParagraph("Intro");
+                document.AddParagraph("Chapter").Style = WordParagraphStyles.Heading1;
+                document.Save();
+            }
+
+            string outputPath = Path.Combine(_directoryWithFiles, "compare_redline_removed_toc_output.docx");
+            WordDocumentComparer.Compare(sourcePath, targetPath, outputPath, new WordComparisonOptions { RevisionAuthor = "OfficeIMO Tests" });
+
+            // The removed control keeps its field as a field, so Word shows its result rather than its instruction as text.
+            using (var redline = WordprocessingDocument.Open(outputPath, false)) {
+                SdtBlock toc = Assert.Single(redline.MainDocumentPart!.Document.Body!.Descendants<SdtBlock>());
+                Assert.Contains(toc.Descendants<DeletedFieldCode>(), code => code.Text.Contains("TOC", StringComparison.Ordinal));
+                Assert.DoesNotContain(toc.Descendants<DeletedText>(), text => text.Text.Contains("TOC", StringComparison.Ordinal));
+                Assert.All(toc.Descendants<Paragraph>(), paragraph => Assert.NotNull(paragraph.ParagraphProperties?.ParagraphMarkRunProperties?.GetFirstChild<Deleted>()));
+            }
+
+            AssertValidRedline(outputPath);
+        }
+
+        [Fact]
         public void CompareStructureRedlineReportsBothDocumentsWhenEachHasReportOnlyFindings() {
             var date = new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc);
             string sourcePath = Path.Combine(_directoryWithFiles, "compare_redline_report_only_sides_source.docx");
@@ -854,8 +948,10 @@ namespace OfficeIMO.Tests {
             }
         }
 
-        [Fact]
-        public void CompareStructureRedlineLeavesOutDefaultsTheOriginalDocumentLacks() {
+        [Theory]
+        [InlineData(false)]
+        [InlineData(true)]
+        public void CompareStructureRedlineLeavesOutDefaultsTheOriginalDocumentLacks(bool listedDifferently) {
             string sourcePath = Path.Combine(_directoryWithFiles, "compare_redline_no_defaults_source.docx");
             using (WordDocument document = WordDocument.Create(sourcePath)) {
                 document.AddParagraph("Kept text");
@@ -869,6 +965,11 @@ namespace OfficeIMO.Tests {
                 document.AddParagraph("Kept text and more");
                 document.Save();
             }
+            // Gallery and listing flags don't format text, so a default style that differs only in them still matches.
+            if (listedDifferently) {
+                RewriteRedlineTestPart(targetPath, "word/styles.xml", xml => System.Text.RegularExpressions.Regex.Replace(xml,
+                    "(<w:style [^>]*w:styleId=\"Normal\"[^>]*>\\s*<w:name [^>]*/>)", "$1<w:uiPriority w:val=\"1\"/><w:semiHidden/>"));
+            }
 
             string outputPath = Path.Combine(_directoryWithFiles, "compare_redline_no_defaults_output.docx");
             WordDocumentComparer.Compare(sourcePath, targetPath, outputPath, new WordComparisonOptions { RevisionAuthor = "OfficeIMO Tests" });
@@ -876,6 +977,550 @@ namespace OfficeIMO.Tests {
             // The default styles match, so the redline takes the original's defaults: here, none.
             using (var redline = WordprocessingDocument.Open(outputPath, false)) {
                 Assert.Null(redline.MainDocumentPart!.StyleDefinitionsPart!.Styles!.GetFirstChild<DocDefaults>());
+            }
+
+            AssertValidRedline(outputPath);
+        }
+
+        [Fact]
+        public void CompareStructureRedlineKeepsOneCopyOfATableInARemovedContentControl() {
+            string sourcePath = Path.Combine(_directoryWithFiles, "compare_redline_control_table_source.docx");
+            using (WordDocument document = WordDocument.Create(sourcePath)) {
+                document.AddParagraph("Kept before");
+                WordTable table = document.AddTable(1, 2);
+                table.Rows[0].Cells[0].Paragraphs[0].Text = "Cell one";
+                table.Rows[0].Cells[0].Paragraphs[0].AddImage(Path.Combine(_directoryWithImages, "EvotecLogo.png"), OfficeIMO.OfficeLength.Pixels(80), OfficeIMO.OfficeLength.Pixels(40));
+                table.Rows[0].Cells[1].Paragraphs[0].Text = "Cell two";
+                document.AddParagraph("Kept after");
+                document.Save();
+            }
+            RewriteRedlineTestPart(sourcePath, "word/document.xml", xml => {
+                int start = xml.IndexOf("<w:tbl>", StringComparison.Ordinal);
+                int end = xml.IndexOf("</w:tbl>", StringComparison.Ordinal) + "</w:tbl>".Length;
+                return xml.Substring(0, start) + "<w:sdt><w:sdtPr><w:alias w:val=\"Terms\"/></w:sdtPr><w:sdtContent>" +
+                    xml.Substring(start, end - start) + "</w:sdtContent></w:sdt>" + xml.Substring(end);
+            });
+
+            string targetPath = Path.Combine(_directoryWithFiles, "compare_redline_control_table_target.docx");
+            using (WordDocument document = WordDocument.Create(targetPath)) {
+                document.AddParagraph("Kept before");
+                document.AddParagraph("Kept after");
+                document.Save();
+            }
+
+            string outputPath = Path.Combine(_directoryWithFiles, "compare_redline_control_table_output.docx");
+            WordDocumentComparer.Compare(sourcePath, targetPath, outputPath, new WordComparisonOptions { RevisionAuthor = "OfficeIMO Tests" });
+
+            // The removed control brings its table back once: the table passes leave the control's own copy alone, and the
+            // cell's picture stays in its cell as removed content.
+            using (var redline = WordprocessingDocument.Open(outputPath, false)) {
+                Body body = redline.MainDocumentPart!.Document.Body!;
+                Table table = Assert.Single(body.Descendants<Table>());
+                Assert.NotNull(table.Ancestors<SdtBlock>().FirstOrDefault());
+                Assert.Equal(1, body.Descendants<DeletedText>().Count(text => text.Text.Contains("Cell one")));
+                DocumentFormat.OpenXml.Wordprocessing.Drawing picture = Assert.Single(body.Descendants<DocumentFormat.OpenXml.Wordprocessing.Drawing>());
+                Assert.Same(table, picture.Ancestors<Table>().First());
+                Assert.NotNull(picture.Ancestors<DeletedRun>().FirstOrDefault());
+            }
+
+            // Rejecting the changes gives the cell its picture back.
+            string rejectedPath = Path.Combine(_directoryWithFiles, "compare_redline_control_table_rejected.docx");
+            using (WordDocument rejected = WordDocument.Load(outputPath)) {
+                rejected.RejectRevisions();
+                rejected.Save(rejectedPath);
+            }
+            using (var rejected = WordprocessingDocument.Open(rejectedPath, false)) {
+                TableCell cell = rejected.MainDocumentPart!.Document.Body!.Descendants<TableCell>().First();
+                Assert.Single(cell.Descendants<DocumentFormat.OpenXml.Wordprocessing.Drawing>());
+            }
+
+            AssertValidRedline(outputPath);
+        }
+
+        [Fact]
+        public void CompareStructureRedlineKeepsThePictureOfARemovedControlInsideATableCell() {
+            string sourcePath = Path.Combine(_directoryWithFiles, "compare_redline_cell_control_source.docx");
+            using (WordDocument document = WordDocument.Create(sourcePath)) {
+                WordTable table = document.AddTable(1, 1);
+                table.Rows[0].Cells[0].Paragraphs[0].Text = "Cell text";
+                WordParagraph figure = table.Rows[0].Cells[0].AddParagraph();
+                figure.AddImage(Path.Combine(_directoryWithImages, "EvotecLogo.png"), OfficeIMO.OfficeLength.Pixels(80), OfficeIMO.OfficeLength.Pixels(40));
+                figure.AddText("Figure");
+                document.Save();
+            }
+            // The second cell paragraph, with the picture, goes in a block content control inside the cell.
+            RewriteRedlineTestPart(sourcePath, "word/document.xml", xml => {
+                int start = xml.LastIndexOf("<w:p>", xml.IndexOf("<w:drawing>", StringComparison.Ordinal), StringComparison.Ordinal);
+                int end = xml.IndexOf("</w:p>", start, StringComparison.Ordinal) + "</w:p>".Length;
+                return xml.Substring(0, start) + "<w:sdt><w:sdtPr><w:alias w:val=\"Figure\"/></w:sdtPr><w:sdtContent>" +
+                    xml.Substring(start, end - start) + "</w:sdtContent></w:sdt>" + xml.Substring(end);
+            });
+
+            string targetPath = Path.Combine(_directoryWithFiles, "compare_redline_cell_control_target.docx");
+            using (WordDocument document = WordDocument.Create(targetPath)) {
+                WordTable table = document.AddTable(1, 1);
+                table.Rows[0].Cells[0].Paragraphs[0].Text = "Cell text";
+                document.Save();
+            }
+
+            string outputPath = Path.Combine(_directoryWithFiles, "compare_redline_cell_control_output.docx");
+            WordDocumentComparer.Compare(sourcePath, targetPath, outputPath, new WordComparisonOptions { RevisionAuthor = "OfficeIMO Tests" });
+
+            // The control is inside the cell, not the cell inside the control, so the picture still comes back as removed.
+            using (var redline = WordprocessingDocument.Open(outputPath, false)) {
+                DocumentFormat.OpenXml.Wordprocessing.Drawing picture = Assert.Single(redline.MainDocumentPart!.Document.Body!.Descendants<DocumentFormat.OpenXml.Wordprocessing.Drawing>());
+                Assert.NotNull(picture.Ancestors<DeletedRun>().FirstOrDefault());
+            }
+
+            AssertValidRedline(outputPath);
+        }
+
+        [Fact]
+        public void CompareStructureRedlineKeepsThePictureOfATextBoxTableInARemovedContentControl() {
+            string sourcePath = Path.Combine(_directoryWithFiles, "compare_redline_control_textbox_table_source.docx");
+            using (WordDocument document = WordDocument.Create(sourcePath)) {
+                document.AddParagraph("Kept");
+                document.AddParagraph().AddImage(Path.Combine(_directoryWithImages, "EvotecLogo.png"), OfficeIMO.OfficeLength.Pixels(80), OfficeIMO.OfficeLength.Pixels(40));
+                document.Save();
+            }
+            // The picture's run moves into a table cell of a text box, and the text box paragraph into a block content control.
+            RewriteRedlineTestPart(sourcePath, "word/document.xml", xml => {
+                int run = xml.LastIndexOf("<w:r>", xml.IndexOf("<w:drawing>", StringComparison.Ordinal), StringComparison.Ordinal);
+                int runEnd = xml.IndexOf("</w:r>", run, StringComparison.Ordinal) + "</w:r>".Length;
+                string picture = xml.Substring(run, runEnd - run);
+                int start = xml.LastIndexOf("<w:p>", run, StringComparison.Ordinal);
+                int end = xml.IndexOf("</w:p>", run, StringComparison.Ordinal) + "</w:p>".Length;
+                string textBox = "<w:p><w:r><w:pict><v:shape xmlns:v=\"urn:schemas-microsoft-com:vml\" style=\"width:200pt;height:100pt\"><v:textbox><w:txbxContent>" +
+                    "<w:tbl><w:tblPr><w:tblW w:w=\"0\" w:type=\"auto\"/></w:tblPr><w:tblGrid><w:gridCol w:w=\"3000\"/></w:tblGrid><w:tr><w:tc><w:tcPr><w:tcW w:w=\"3000\" w:type=\"dxa\"/></w:tcPr>" +
+                    "<w:p><w:r><w:t>Boxed cell</w:t></w:r>" + picture + "</w:p></w:tc></w:tr></w:tbl><w:p/></w:txbxContent></v:textbox></v:shape></w:pict></w:r></w:p>";
+                return xml.Substring(0, start) + "<w:sdt><w:sdtPr><w:alias w:val=\"Figure\"/></w:sdtPr><w:sdtContent>" + textBox +
+                    "</w:sdtContent></w:sdt>" + xml.Substring(end);
+            });
+
+            string targetPath = Path.Combine(_directoryWithFiles, "compare_redline_control_textbox_table_target.docx");
+            using (WordDocument document = WordDocument.Create(targetPath)) {
+                document.AddParagraph("Kept");
+                document.Save();
+            }
+
+            foreach (bool compareTables in new[] { true, false }) {
+                string outputPath = Path.Combine(_directoryWithFiles, $"compare_redline_control_textbox_table_output_{compareTables}.docx");
+                var options = new WordComparisonOptions { RevisionAuthor = "OfficeIMO Tests" };
+                if (!compareTables) options.ExcludedScopes = new HashSet<WordComparisonScope> { WordComparisonScope.Table };
+                WordDocumentComparer.Compare(sourcePath, targetPath, outputPath, options);
+
+                // The control's own content doesn't bring back the text box, so the picture still reaches the redline once as
+                // removed, in the text-box table's removed copy when tables are compared.
+                using (var redline = WordprocessingDocument.Open(outputPath, false)) {
+                    Body body = redline.MainDocumentPart!.Document.Body!;
+                    DocumentFormat.OpenXml.Wordprocessing.Drawing picture = Assert.Single(body.Descendants<DocumentFormat.OpenXml.Wordprocessing.Drawing>());
+                    Assert.NotNull(picture.Ancestors<DeletedRun>().FirstOrDefault());
+                    if (compareTables) {
+                        Assert.Contains(body.Descendants<DeletedText>(), text => text.Text.Contains("Boxed cell"));
+                        Assert.NotNull(picture.Ancestors<TableCell>().FirstOrDefault());
+                    }
+                }
+
+                AssertValidRedline(outputPath);
+            }
+        }
+
+        [Theory]
+        [InlineData(false, true)]
+        [InlineData(true, true)]
+        [InlineData(false, false)]
+        [InlineData(true, false)]
+        public void CompareStructureRedlineKeepsAPictureRemovedFromAChangedCellMarkedAsRemoved(bool ownParagraph, bool compareParagraphs) {
+            string sourcePath = Path.Combine(_directoryWithFiles, $"compare_redline_changed_cell_picture_{ownParagraph}_{compareParagraphs}_source.docx");
+            using (WordDocument document = WordDocument.Create(sourcePath)) {
+                document.AddParagraph("Kept");
+                WordTable table = document.AddTable(1, 2);
+                table.Rows[0].Cells[0].Paragraphs[0].Text = "Old cell text";
+                WordParagraph holder = ownParagraph ? table.Rows[0].Cells[0].AddParagraph() : table.Rows[0].Cells[0].Paragraphs[0];
+                holder.AddImage(Path.Combine(_directoryWithImages, "EvotecLogo.png"), OfficeIMO.OfficeLength.Pixels(80), OfficeIMO.OfficeLength.Pixels(40));
+                table.Rows[0].Cells[1].Paragraphs[0].Text = "Other cell";
+                document.Save();
+            }
+
+            string targetPath = Path.Combine(_directoryWithFiles, $"compare_redline_changed_cell_picture_{ownParagraph}_{compareParagraphs}_target.docx");
+            using (WordDocument document = WordDocument.Create(targetPath)) {
+                document.AddParagraph("Kept");
+                WordTable table = document.AddTable(1, 2);
+                table.Rows[0].Cells[0].Paragraphs[0].Text = "New cell text";
+                table.Rows[0].Cells[1].Paragraphs[0].Text = "Other cell";
+                document.Save();
+            }
+
+            string outputPath = Path.Combine(_directoryWithFiles, $"compare_redline_changed_cell_picture_{ownParagraph}_{compareParagraphs}_output.docx");
+            var options = new WordComparisonOptions { RevisionAuthor = "OfficeIMO Tests" };
+            if (!compareParagraphs) options.ExcludedScopes = new HashSet<WordComparisonScope> { WordComparisonScope.Paragraph };
+            WordDocumentComparer.Compare(sourcePath, targetPath, outputPath, options);
+
+            // The picture's removal and the cell's new text both show, and the rebuilt cell keeps the picture marked removed.
+            using (var redline = WordprocessingDocument.Open(outputPath, false)) {
+                DocumentFormat.OpenXml.Wordprocessing.Drawing picture = Assert.Single(redline.MainDocumentPart!.Document.Body!.Descendants<DocumentFormat.OpenXml.Wordprocessing.Drawing>());
+                Assert.NotNull(picture.Ancestors<DeletedRun>().FirstOrDefault());
+                Assert.NotNull(picture.Ancestors<TableCell>().FirstOrDefault());
+            }
+
+            AssertValidRedline(outputPath);
+
+            // Accepting every change takes the picture away; rejecting gives it back in its cell.
+            foreach (bool accept in new[] { true, false }) {
+                string resolvedPath = Path.Combine(_directoryWithFiles, $"compare_redline_changed_cell_picture_{ownParagraph}_{compareParagraphs}_{(accept ? "accepted" : "rejected")}.docx");
+                using (WordDocument resolved = WordDocument.Load(outputPath)) {
+                    if (accept) resolved.AcceptRevisions(); else resolved.RejectRevisions();
+                    resolved.Save(resolvedPath);
+                }
+                using var package = WordprocessingDocument.Open(resolvedPath, false);
+                List<DocumentFormat.OpenXml.Wordprocessing.Drawing> pictures = package.MainDocumentPart!.Document.Body!.Descendants<DocumentFormat.OpenXml.Wordprocessing.Drawing>().ToList();
+                if (accept) {
+                    Assert.Empty(pictures);
+                } else {
+                    Assert.NotNull(Assert.Single(pictures).Ancestors<TableCell>().FirstOrDefault());
+                }
+            }
+        }
+
+        [Fact]
+        public void CompareStructureRedlineShowsATextBoxTableInARemovedControlTableOnce() {
+            string sourcePath = Path.Combine(_directoryWithFiles, "compare_redline_control_cell_textbox_table_source.docx");
+            using (WordDocument document = WordDocument.Create(sourcePath)) {
+                document.AddParagraph("Kept");
+                document.AddParagraph("Removed");
+                document.Save();
+            }
+            // A block content control holds a table whose cell has a text box with a table of its own.
+            RewriteRedlineTestPart(sourcePath, "word/document.xml", xml => {
+                const string Grid = "<w:tblPr><w:tblW w:w=\"0\" w:type=\"auto\"/></w:tblPr><w:tblGrid><w:gridCol w:w=\"3000\"/></w:tblGrid>";
+                const string CellProperties = "<w:tcPr><w:tcW w:w=\"3000\" w:type=\"dxa\"/></w:tcPr>";
+                string inner = "<w:tbl>" + Grid + "<w:tr><w:tc>" + CellProperties + "<w:p><w:r><w:t>Inner cell</w:t></w:r></w:p></w:tc></w:tr></w:tbl>";
+                string textBox = "<w:r><w:pict><v:shape xmlns:v=\"urn:schemas-microsoft-com:vml\" style=\"width:200pt;height:100pt\"><v:textbox><w:txbxContent>" +
+                    inner + "<w:p/></w:txbxContent></v:textbox></v:shape></w:pict></w:r>";
+                string outer = "<w:tbl>" + Grid + "<w:tr><w:tc>" + CellProperties + "<w:p><w:r><w:t>Outer cell</w:t></w:r>" + textBox + "</w:p></w:tc></w:tr></w:tbl>";
+                int start = xml.IndexOf("<w:p>", xml.IndexOf(">Kept<", StringComparison.Ordinal), StringComparison.Ordinal);
+                int end = xml.IndexOf("</w:p>", xml.IndexOf(">Removed<", StringComparison.Ordinal), StringComparison.Ordinal) + "</w:p>".Length;
+                return xml.Substring(0, start) + "<w:sdt><w:sdtPr><w:alias w:val=\"Terms\"/></w:sdtPr><w:sdtContent>" + outer +
+                    "</w:sdtContent></w:sdt><w:p/>" + xml.Substring(end);
+            });
+
+            string targetPath = Path.Combine(_directoryWithFiles, "compare_redline_control_cell_textbox_table_target.docx");
+            using (WordDocument document = WordDocument.Create(targetPath)) {
+                document.AddParagraph("Kept");
+                document.Save();
+            }
+
+            string outputPath = Path.Combine(_directoryWithFiles, "compare_redline_control_cell_textbox_table_output.docx");
+            WordDocumentComparer.Compare(sourcePath, targetPath, outputPath, new WordComparisonOptions { RevisionAuthor = "OfficeIMO Tests" });
+
+            // The control's table comes back with the text box and its table, so the table pass adds no second copy. The text
+            // box is a story of its own, so its removed text carries its own revision.
+            using (var redline = WordprocessingDocument.Open(outputPath, false)) {
+                Body body = redline.MainDocumentPart!.Document.Body!;
+                Assert.Equal(1, body.Descendants<Table>().Count(table => table.InnerText.Contains("Inner cell") && !table.Descendants<Table>().Any()));
+                DeletedText inner = Assert.Single(body.Descendants<DeletedText>(), text => text.Text == "Inner cell");
+                DeletedRun revision = Assert.IsType<DeletedRun>(inner.Parent!.Parent);
+                Assert.NotNull(revision.Ancestors<TextBoxContent>().FirstOrDefault());
+            }
+
+            AssertValidRedline(outputPath);
+        }
+
+        [Fact]
+        public void CompareStructureRedlineShowsATextBoxPictureInARemovedControlTableOnce() {
+            string sourcePath = Path.Combine(_directoryWithFiles, "compare_redline_control_cell_textbox_source.docx");
+            using (WordDocument document = WordDocument.Create(sourcePath)) {
+                document.AddParagraph("Kept");
+                document.AddParagraph().AddImage(Path.Combine(_directoryWithImages, "EvotecLogo.png"), OfficeIMO.OfficeLength.Pixels(80), OfficeIMO.OfficeLength.Pixels(40));
+                document.Save();
+            }
+            // The picture goes in a text box, in a cell of a table that a block content control holds.
+            RewriteRedlineTestPart(sourcePath, "word/document.xml", xml => {
+                int run = xml.LastIndexOf("<w:r>", xml.IndexOf("<w:drawing>", StringComparison.Ordinal), StringComparison.Ordinal);
+                int runEnd = xml.IndexOf("</w:r>", run, StringComparison.Ordinal) + "</w:r>".Length;
+                string picture = xml.Substring(run, runEnd - run);
+                int start = xml.LastIndexOf("<w:p>", run, StringComparison.Ordinal);
+                int end = xml.IndexOf("</w:p>", run, StringComparison.Ordinal) + "</w:p>".Length;
+                string textBox = "<w:r><w:pict><v:shape xmlns:v=\"urn:schemas-microsoft-com:vml\" style=\"width:200pt;height:100pt\"><v:textbox><w:txbxContent>" +
+                    "<w:p>" + picture + "</w:p></w:txbxContent></v:textbox></v:shape></w:pict></w:r>";
+                string table = "<w:tbl><w:tblPr><w:tblW w:w=\"0\" w:type=\"auto\"/></w:tblPr><w:tblGrid><w:gridCol w:w=\"3000\"/></w:tblGrid><w:tr><w:tc><w:tcPr><w:tcW w:w=\"3000\" w:type=\"dxa\"/></w:tcPr>" +
+                    "<w:p><w:r><w:t>Boxed cell</w:t></w:r>" + textBox + "</w:p></w:tc></w:tr></w:tbl>";
+                return xml.Substring(0, start) + "<w:sdt><w:sdtPr><w:alias w:val=\"Figure\"/></w:sdtPr><w:sdtContent>" + table +
+                    "</w:sdtContent></w:sdt><w:p/>" + xml.Substring(end);
+            });
+
+            string targetPath = Path.Combine(_directoryWithFiles, "compare_redline_control_cell_textbox_target.docx");
+            using (WordDocument document = WordDocument.Create(targetPath)) {
+                document.AddParagraph("Kept");
+                document.Save();
+            }
+
+            string outputPath = Path.Combine(_directoryWithFiles, "compare_redline_control_cell_textbox_output.docx");
+            WordDocumentComparer.Compare(sourcePath, targetPath, outputPath, new WordComparisonOptions { RevisionAuthor = "OfficeIMO Tests" });
+
+            // The control's table comes back with the text box in its cell, so the picture is in the redline once.
+            using (var redline = WordprocessingDocument.Open(outputPath, false)) {
+                DocumentFormat.OpenXml.Wordprocessing.Drawing picture = Assert.Single(redline.MainDocumentPart!.Document.Body!.Descendants<DocumentFormat.OpenXml.Wordprocessing.Drawing>());
+                Assert.NotNull(picture.Ancestors<TableCell>().FirstOrDefault());
+            }
+
+            AssertValidRedline(outputPath);
+        }
+
+        [Fact]
+        public void CompareStructureRedlineKeepsThePictureOfARemovedControlTableInsideAChangedCell() {
+            string sourcePath = Path.Combine(_directoryWithFiles, "compare_redline_cell_control_table_source.docx");
+            using (WordDocument document = WordDocument.Create(sourcePath)) {
+                WordTable table = document.AddTable(1, 1);
+                table.Rows[0].Cells[0].Paragraphs[0].Text = "Cell text";
+                WordTable inner = table.Rows[0].Cells[0].AddTable(1, 1);
+                inner.Rows[0].Cells[0].Paragraphs[0].AddImage(Path.Combine(_directoryWithImages, "EvotecLogo.png"), OfficeIMO.OfficeLength.Pixels(80), OfficeIMO.OfficeLength.Pixels(40));
+                document.Save();
+            }
+            // The inner table goes in a block content control inside the outer cell.
+            RewriteRedlineTestPart(sourcePath, "word/document.xml", xml => {
+                int start = xml.IndexOf("<w:tbl>", xml.IndexOf("<w:tbl>", StringComparison.Ordinal) + 1, StringComparison.Ordinal);
+                int end = xml.IndexOf("</w:tbl>", start, StringComparison.Ordinal) + "</w:tbl>".Length;
+                return xml.Substring(0, start) + "<w:sdt><w:sdtPr><w:alias w:val=\"Figure\"/></w:sdtPr><w:sdtContent>" +
+                    xml.Substring(start, end - start) + "</w:sdtContent></w:sdt>" + xml.Substring(end);
+            });
+
+            string targetPath = Path.Combine(_directoryWithFiles, "compare_redline_cell_control_table_target.docx");
+            using (WordDocument document = WordDocument.Create(targetPath)) {
+                WordTable table = document.AddTable(1, 1);
+                table.Rows[0].Cells[0].Paragraphs[0].Text = "Cell text changed";
+                document.Save();
+            }
+
+            foreach (bool compareTables in new[] { true, false }) {
+                string outputPath = Path.Combine(_directoryWithFiles, $"compare_redline_cell_control_table_output_{compareTables}.docx");
+                var options = new WordComparisonOptions { RevisionAuthor = "OfficeIMO Tests" };
+                if (!compareTables) options.ExcludedScopes = new HashSet<WordComparisonScope> { WordComparisonScope.Table };
+                WordDocumentComparer.Compare(sourcePath, targetPath, outputPath, options);
+
+                // However the cell is rewritten, the removed picture is in the redline once, in the cell.
+                using (var redline = WordprocessingDocument.Open(outputPath, false)) {
+                    DocumentFormat.OpenXml.Wordprocessing.Drawing picture = Assert.Single(redline.MainDocumentPart!.Document.Body!.Descendants<DocumentFormat.OpenXml.Wordprocessing.Drawing>());
+                    Assert.NotNull(picture.Ancestors<DeletedRun>().FirstOrDefault());
+                    Assert.NotNull(picture.Ancestors<TableCell>().FirstOrDefault());
+                }
+
+                AssertValidRedline(outputPath);
+
+                // Accepting every change takes the picture away; rejecting gives it back in the outer cell.
+                foreach (bool accept in new[] { true, false }) {
+                    string resolvedPath = Path.Combine(_directoryWithFiles, $"compare_redline_cell_control_table_{compareTables}_{(accept ? "accepted" : "rejected")}.docx");
+                    using (WordDocument resolved = WordDocument.Load(outputPath)) {
+                        if (accept) resolved.AcceptRevisions(); else resolved.RejectRevisions();
+                        resolved.Save(resolvedPath);
+                    }
+                    using var package = WordprocessingDocument.Open(resolvedPath, false);
+                    List<DocumentFormat.OpenXml.Wordprocessing.Drawing> pictures = package.MainDocumentPart!.Document.Body!.Descendants<DocumentFormat.OpenXml.Wordprocessing.Drawing>().ToList();
+                    if (accept) {
+                        Assert.Empty(pictures);
+                    } else {
+                        Assert.NotNull(Assert.Single(pictures).Ancestors<TableCell>().FirstOrDefault());
+                    }
+                }
+            }
+        }
+
+        [Fact]
+        public void CompareStructureRedlineShowsAReplacedPictureOfARemovedControlTableOnce() {
+            string sourcePath = Path.Combine(_directoryWithFiles, "compare_redline_control_replaced_picture_source.docx");
+            using (WordDocument document = WordDocument.Create(sourcePath)) {
+                document.AddParagraph("Kept");
+                WordTable table = document.AddTable(1, 1);
+                table.Rows[0].Cells[0].Paragraphs[0].AddImage(Path.Combine(_directoryWithImages, "EvotecLogo.png"), OfficeIMO.OfficeLength.Pixels(80), OfficeIMO.OfficeLength.Pixels(40));
+                document.Save();
+            }
+            RewriteRedlineTestPart(sourcePath, "word/document.xml", xml => {
+                int start = xml.IndexOf("<w:tbl>", StringComparison.Ordinal);
+                int end = xml.IndexOf("</w:tbl>", StringComparison.Ordinal) + "</w:tbl>".Length;
+                return xml.Substring(0, start) + "<w:sdt><w:sdtPr><w:alias w:val=\"Figure\"/></w:sdtPr><w:sdtContent>" +
+                    xml.Substring(start, end - start) + "</w:sdtContent></w:sdt>" + xml.Substring(end);
+            });
+
+            string targetPath = Path.Combine(_directoryWithFiles, "compare_redline_control_replaced_picture_target.docx");
+            using (WordDocument document = WordDocument.Create(targetPath)) {
+                document.AddParagraph("Kept").AddImage(Path.Combine(_directoryWithImages, "Kulek.jpg"), OfficeIMO.OfficeLength.Pixels(60), OfficeIMO.OfficeLength.Pixels(60));
+                document.Save();
+            }
+
+            string outputPath = Path.Combine(_directoryWithFiles, "compare_redline_control_replaced_picture_output.docx");
+            WordDocumentComparer.Compare(sourcePath, targetPath, outputPath, new WordComparisonOptions { RevisionAuthor = "OfficeIMO Tests" });
+
+            // Whether or not the two pictures pair as a change, the old one is removed once, in its cell, and the new one is inserted.
+            using (var redline = WordprocessingDocument.Open(outputPath, false)) {
+                List<DocumentFormat.OpenXml.Wordprocessing.Drawing> pictures = redline.MainDocumentPart!.Document.Body!.Descendants<DocumentFormat.OpenXml.Wordprocessing.Drawing>().ToList();
+                DocumentFormat.OpenXml.Wordprocessing.Drawing removed = Assert.Single(pictures, picture => picture.Ancestors<DeletedRun>().Any());
+                Assert.NotNull(removed.Ancestors<TableCell>().FirstOrDefault());
+                Assert.Single(pictures, picture => picture.Ancestors<InsertedRun>().Any());
+            }
+
+            AssertValidRedline(outputPath);
+        }
+
+        [Fact]
+        public void CompareStructureRedlineKeepsTheFormattingOfANewTable() {
+            string sourcePath = Path.Combine(_directoryWithFiles, "compare_redline_new_table_source.docx");
+            using (WordDocument document = WordDocument.Create(sourcePath)) {
+                document.AddParagraph("Intro");
+                document.Save();
+            }
+
+            string targetPath = Path.Combine(_directoryWithFiles, "compare_redline_new_table_target.docx");
+            using (WordDocument document = WordDocument.Create(targetPath)) {
+                document.AddParagraph("Intro");
+                WordTable table = document.AddTable(1, 1);
+                WordParagraph cell = table.Rows[0].Cells[0].Paragraphs[0];
+                cell.ParagraphAlignment = WordParagraphAlignment.Center;
+                cell.Text = "Bottom line";
+                cell.Bold = true;
+                cell.AddBreak();
+                cell.AddText("Plain words");
+                document.Save();
+            }
+
+            string outputPath = Path.Combine(_directoryWithFiles, "compare_redline_new_table_output.docx");
+            WordDocumentComparer.Compare(sourcePath, targetPath, outputPath, new WordComparisonOptions { RevisionAuthor = "OfficeIMO Tests" });
+
+            // Like a removed table, a new one keeps its paragraphs as they are, with their content and marks tracked as
+            // inserted and every row marked inserted, rather than being rewritten as plain text.
+            using (var redline = WordprocessingDocument.Open(outputPath, false)) {
+                Table table = Assert.Single(redline.MainDocumentPart!.Document.Body!.Elements<Table>());
+                TableRow row = Assert.Single(table.Elements<TableRow>());
+                Assert.NotNull(row.TableRowProperties?.GetFirstChild<Inserted>());
+                Paragraph paragraph = Assert.Single(row.Descendants<Paragraph>());
+                Assert.Equal(JustificationValues.Center, paragraph.ParagraphProperties?.Justification?.Val?.Value);
+                Assert.NotNull(paragraph.ParagraphProperties?.ParagraphMarkRunProperties?.GetFirstChild<Inserted>());
+                List<Run> runs = paragraph.Descendants<Run>().ToList();
+                Assert.All(runs, run => Assert.IsType<InsertedRun>(run.Parent));
+                Assert.Contains(runs, run => run.GetFirstChild<Break>() != null);
+                Run bold = Assert.Single(runs, run => run.InnerText == "Bottom line");
+                Assert.NotNull(bold.RunProperties?.Bold);
+            }
+
+            AssertValidRedline(outputPath);
+        }
+
+        [Fact]
+        public void CompareStructureRedlineSeparatesAFloatingTextBoxFromARemovedTable() {
+            string sourcePath = Path.Combine(_directoryWithFiles, "compare_redline_textbox_table_source.docx");
+            using (WordDocument document = WordDocument.Create(sourcePath)) {
+                WordTable table = document.AddTable(2, 2);
+                table.Rows[0].Cells[0].Paragraphs[0].Text = "AAA";
+                table.Rows[0].Cells[1].Paragraphs[0].Text = "BBB";
+                table.Rows[0].Cells[0].VerticalMerge = WordCellMerge.Restart;
+                table.Rows[1].Cells[0].VerticalMerge = WordCellMerge.Continue;
+                document.Save();
+            }
+
+            string targetPath = Path.Combine(_directoryWithFiles, "compare_redline_textbox_table_target.docx");
+            using (WordDocument document = WordDocument.Create(targetPath)) {
+                document.AddTextBox("Datum plane", WordImageTextWrapping.InFrontOfText);
+                document.Save();
+            }
+
+            string outputPath = Path.Combine(_directoryWithFiles, "compare_redline_textbox_table_output.docx");
+            WordDocumentComparer.Compare(sourcePath, targetPath, outputPath, new WordComparisonOptions { RevisionAuthor = "OfficeIMO Tests" });
+
+            // Word stops responding when a removed table follows the paragraph of a floating shape straight away, so an empty
+            // paragraph goes between them, its mark both inserted and removed so accepting or rejecting every change takes it
+            // away again.
+            using (var redline = WordprocessingDocument.Open(outputPath, false)) {
+                Body body = redline.MainDocumentPart!.Document.Body!;
+                Table table = Assert.Single(body.Elements<Table>());
+                Assert.Contains(table.Elements<TableRow>(), row => row.TableRowProperties?.GetFirstChild<Deleted>() != null);
+                OpenXmlElement? previous = table.PreviousSibling();
+                Paragraph separator = Assert.IsType<Paragraph>(previous);
+                Assert.Empty(separator.Elements<Run>());
+                Assert.NotNull(separator.ParagraphProperties?.ParagraphMarkRunProperties?.GetFirstChild<Inserted>());
+                Assert.NotNull(separator.ParagraphProperties?.ParagraphMarkRunProperties?.GetFirstChild<Deleted>());
+                Assert.True(separator.PreviousSibling() is Paragraph shape && shape.Descendants<DocumentFormat.OpenXml.Drawing.Wordprocessing.Anchor>().Any(),
+                    "The text box's paragraph should come before the separator.");
+            }
+
+            // Neither outcome keeps the separator: no empty paragraph is left before the table.
+            foreach (bool accept in new[] { true, false }) {
+                string resolvedPath = Path.Combine(_directoryWithFiles, accept ? "compare_redline_textbox_table_accepted.docx" : "compare_redline_textbox_table_rejected.docx");
+                using (WordDocument resolved = WordDocument.Load(outputPath)) {
+                    if (accept) resolved.AcceptRevisions(); else resolved.RejectRevisions();
+                    resolved.Save(resolvedPath);
+                }
+                using var package = WordprocessingDocument.Open(resolvedPath, false);
+                Assert.DoesNotContain(package.MainDocumentPart!.Document.Body!.Elements<Paragraph>(),
+                    paragraph => !paragraph.Elements<Run>().Any() && paragraph.NextSibling() is Table);
+            }
+
+            AssertValidRedline(outputPath);
+        }
+
+        [Fact]
+        public void CompareStructureRedlineShowsTextThatReplacesAParagraphBesideANewPictureAsANewParagraph() {
+            string logo = Path.Combine(_directoryWithImages, "EvotecLogo.png");
+            string sourcePath = Path.Combine(_directoryWithFiles, "compare_redline_new_picture_paragraph_source.docx");
+            using (WordDocument document = WordDocument.Create(sourcePath)) {
+                document.AddParagraph("Lorem ipsum dolor sit amet");
+                document.AddParagraph("tail");
+                document.Save();
+            }
+
+            string targetPath = Path.Combine(_directoryWithFiles, "compare_redline_new_picture_paragraph_target.docx");
+            using (WordDocument document = WordDocument.Create(targetPath)) {
+                document.AddParagraph("My test with some shapes.").AddImage(logo, OfficeIMO.OfficeLength.Pixels(80), OfficeIMO.OfficeLength.Pixels(40));
+                document.AddParagraph("tail");
+                document.Save();
+            }
+
+            string outputPath = Path.Combine(_directoryWithFiles, "compare_redline_new_picture_paragraph_output.docx");
+            WordDocumentComparer.Compare(sourcePath, targetPath, outputPath, new WordComparisonOptions { RevisionAuthor = "OfficeIMO Tests" });
+
+            // The two paragraphs share no words and only the new one has a picture, so the new paragraph comes in whole with
+            // its picture and the old one goes, as in Word's compare, rather than one paragraph rewritten around the picture.
+            using (var redline = WordprocessingDocument.Open(outputPath, false)) {
+                List<Paragraph> paragraphs = redline.MainDocumentPart!.Document.Body!.Elements<Paragraph>().ToList();
+                Paragraph added = Assert.Single(paragraphs, paragraph => paragraph.Descendants<DocumentFormat.OpenXml.Wordprocessing.Drawing>().Any());
+                Assert.Equal("My test with some shapes.", string.Concat(added.Descendants<Text>().Select(text => text.Text)));
+                Assert.Empty(added.Descendants<DeletedText>());
+                Paragraph removed = Assert.Single(paragraphs, paragraph => paragraph.Descendants<DeletedText>().Any());
+                Assert.Equal("Lorem ipsum dolor sit amet", string.Concat(removed.Descendants<DeletedText>().Select(text => text.Text)));
+                Assert.NotNull(removed.ParagraphProperties?.ParagraphMarkRunProperties?.GetFirstChild<Deleted>());
+            }
+
+            AssertValidRedline(outputPath);
+        }
+
+        [Fact]
+        public void CompareStructureRedlinePutsATableThatEndedTheOriginalAfterTheNewContent() {
+            string sourcePath = Path.Combine(_directoryWithFiles, "compare_redline_ending_table_source.docx");
+            using (WordDocument document = WordDocument.Create(sourcePath)) {
+                WordTable table = document.AddTable(1, 2);
+                table.Rows[0].Cells[0].Paragraphs[0].Text = "R1C1";
+                table.Rows[0].Cells[1].Paragraphs[0].Text = "R1C2";
+                document.AddParagraph();
+                document.Save();
+            }
+
+            string targetPath = Path.Combine(_directoryWithFiles, "compare_redline_ending_table_target.docx");
+            using (WordDocument document = WordDocument.Create(targetPath)) {
+                document.AddParagraph("Some text");
+                document.AddParagraph("A picture follows");
+                document.AddParagraph().AddImage(Path.Combine(_directoryWithImages, "EvotecLogo.png"), OfficeIMO.OfficeLength.Pixels(80), OfficeIMO.OfficeLength.Pixels(40));
+                document.Save();
+            }
+
+            string outputPath = Path.Combine(_directoryWithFiles, "compare_redline_ending_table_output.docx");
+            WordDocumentComparer.Compare(sourcePath, targetPath, outputPath, new WordComparisonOptions { RevisionAuthor = "OfficeIMO Tests" });
+
+            // The original's empty last paragraph didn't become the new text: the new paragraphs come first and the removed
+            // table follows them, as in Word's compare.
+            using (var redline = WordprocessingDocument.Open(outputPath, false)) {
+                List<OpenXmlElement> blocks = redline.MainDocumentPart!.Document.Body!.ChildElements.Where(child => child is Paragraph or Table).ToList();
+                int table = blocks.FindIndex(block => block is Table);
+                Assert.True(table >= 0, "The removed table should be kept.");
+                Assert.All(blocks.Where(block => block is Paragraph && (block.InnerText.Length > 0 || block.Descendants<DocumentFormat.OpenXml.Wordprocessing.Drawing>().Any())),
+                    paragraph => Assert.True(blocks.IndexOf(paragraph) < table));
             }
 
             AssertValidRedline(outputPath);
@@ -981,14 +1626,117 @@ namespace OfficeIMO.Tests {
             string outputPath = Path.Combine(_directoryWithFiles, "compare_redline_last_picture_output.docx");
             WordDocumentComparer.Compare(sourcePath, targetPath, outputPath, new WordComparisonOptions { RevisionAuthor = "OfficeIMO Tests" });
 
-            // As in Word's compare, the last paragraphs of the two documents are one paragraph: the removed picture shows at
-            // the start of the edited document's last paragraph, not beside its title.
+            // As in Word's compare, the last paragraphs of the two documents are one paragraph: the removed picture goes in
+            // the edited document's last paragraph, not beside its title. The paragraphs share no words, so the new text
+            // replaces the picture and comes first.
             using (var redline = DocumentFormat.OpenXml.Packaging.WordprocessingDocument.Open(outputPath, false)) {
                 List<Paragraph> paragraphs = redline.MainDocumentPart!.Document.Body!.Elements<Paragraph>().ToList();
                 Paragraph holder = Assert.Single(paragraphs, paragraph => paragraph.Descendants<DocumentFormat.OpenXml.Wordprocessing.Drawing>().Any());
                 Assert.Same(paragraphs[paragraphs.Count - 1], holder);
                 DeletedRun removed = Assert.Single(holder.Elements<DeletedRun>(), run => run.Descendants<DocumentFormat.OpenXml.Wordprocessing.Drawing>().Any());
-                Assert.DoesNotContain(holder.ChildElements.TakeWhile(child => child != removed), child => child.Descendants<Text>().Any());
+                Assert.Contains(holder.ChildElements.TakeWhile(child => child != removed), child => child is InsertedRun && child.Descendants<Text>().Any());
+            }
+
+            AssertValidRedline(outputPath);
+        }
+
+        [Fact]
+        public void CompareStructureRedlineKeepsAPictureThatLedTheReplacedLastParagraphBeforeItsRemovedText() {
+            string sourcePath = Path.Combine(_directoryWithFiles, "compare_redline_leading_picture_source.docx");
+            using (WordDocument document = WordDocument.Create(sourcePath)) {
+                WordParagraph paragraph = document.AddParagraph();
+                paragraph.AddImage(Path.Combine(_directoryWithImages, "EvotecLogo.png"), OfficeIMO.OfficeLength.Pixels(80), OfficeIMO.OfficeLength.Pixels(40));
+                paragraph.AddText("One two three");
+                document.Save();
+            }
+
+            string targetPath = Path.Combine(_directoryWithFiles, "compare_redline_leading_picture_target.docx");
+            using (WordDocument document = WordDocument.Create(targetPath)) {
+                document.AddParagraph("Alpha beta gamma");
+                document.Save();
+            }
+
+            string outputPath = Path.Combine(_directoryWithFiles, "compare_redline_leading_picture_output.docx");
+            WordDocumentComparer.Compare(sourcePath, targetPath, outputPath, new WordComparisonOptions { RevisionAuthor = "OfficeIMO Tests" });
+
+            // The new text replaces the whole paragraph and comes first; the removed picture keeps its place before the
+            // removed text, so rejecting every change gives the original order back.
+            using (var redline = DocumentFormat.OpenXml.Packaging.WordprocessingDocument.Open(outputPath, false)) {
+                Paragraph holder = Assert.Single(redline.MainDocumentPart!.Document.Body!.Elements<Paragraph>());
+                List<OpenXmlElement> content = holder.ChildElements.Where(child => child is InsertedRun or DeletedRun).ToList();
+                int inserted = content.FindIndex(child => child is InsertedRun && child.InnerText == "Alpha beta gamma");
+                int picture = content.FindIndex(child => child is DeletedRun && child.Descendants<DocumentFormat.OpenXml.Wordprocessing.Drawing>().Any());
+                int removedText = content.FindIndex(child => child is DeletedRun && child.Descendants<DeletedText>().Any(text => text.Text.Contains("One")));
+                Assert.True(inserted >= 0 && picture > inserted && removedText > picture,
+                    $"Expected the new text, the picture, then the removed text; got {inserted}, {picture}, {removedText}.");
+            }
+
+            AssertValidRedline(outputPath);
+        }
+
+        [Fact]
+        public void CompareStructureRedlineKeepsAPictureThatLedTheReplacedLastParagraphBeforeARemovedHyperlink() {
+            string sourcePath = Path.Combine(_directoryWithFiles, "compare_redline_leading_picture_link_source.docx");
+            using (WordDocument document = WordDocument.Create(sourcePath)) {
+                WordParagraph paragraph = document.AddParagraph();
+                paragraph.AddImage(Path.Combine(_directoryWithImages, "EvotecLogo.png"), OfficeIMO.OfficeLength.Pixels(80), OfficeIMO.OfficeLength.Pixels(40));
+                paragraph.AddHyperLink("Open portal", new Uri("https://example.com/portal"));
+                document.Save();
+            }
+
+            string targetPath = Path.Combine(_directoryWithFiles, "compare_redline_leading_picture_link_target.docx");
+            using (WordDocument document = WordDocument.Create(targetPath)) {
+                document.AddParagraph("Alpha beta gamma");
+                document.Save();
+            }
+
+            string outputPath = Path.Combine(_directoryWithFiles, "compare_redline_leading_picture_link_output.docx");
+            WordDocumentComparer.Compare(sourcePath, targetPath, outputPath, new WordComparisonOptions { RevisionAuthor = "OfficeIMO Tests" });
+
+            // The removed link text sits in its hyperlink; the removed picture still goes before it, as in the original.
+            using (var redline = WordprocessingDocument.Open(outputPath, false)) {
+                Paragraph holder = Assert.Single(redline.MainDocumentPart!.Document.Body!.Elements<Paragraph>());
+                List<OpenXmlElement> content = holder.ChildElements.Where(child => child is not ParagraphProperties).ToList();
+                int picture = content.FindIndex(child => child.Descendants<DocumentFormat.OpenXml.Wordprocessing.Drawing>().Any());
+                int link = content.FindIndex(child => child.Descendants<DeletedText>().Any(text => text.Text.Contains("Open portal")));
+                Assert.True(picture >= 0 && link > picture, $"Expected the picture before the removed link; got {picture}, {link}.");
+            }
+
+            AssertValidRedline(outputPath);
+        }
+
+        [Theory]
+        [InlineData("tab")]
+        [InlineData("page")]
+        public void CompareStructureRedlineKeepsARemovedLeadingPictureBeforeSeparatedText(string separator) {
+            static WordParagraph Separate(WordParagraph paragraph, string separator) =>
+                separator == "tab" ? paragraph.AddTab() : paragraph.AddBreak(WordBreakType.Page);
+
+            string sourcePath = Path.Combine(_directoryWithFiles, $"compare_redline_{separator}_picture_source.docx");
+            using (WordDocument document = WordDocument.Create(sourcePath)) {
+                WordParagraph paragraph = document.AddParagraph();
+                paragraph.AddImage(Path.Combine(_directoryWithImages, "EvotecLogo.png"), OfficeIMO.OfficeLength.Pixels(80), OfficeIMO.OfficeLength.Pixels(40));
+                Separate(paragraph.AddText("One"), separator).AddText("two");
+                document.Save();
+            }
+
+            string targetPath = Path.Combine(_directoryWithFiles, $"compare_redline_{separator}_picture_target.docx");
+            using (WordDocument document = WordDocument.Create(targetPath)) {
+                Separate(document.AddParagraph("One"), separator).AddText("two");
+                document.Save();
+            }
+
+            string outputPath = Path.Combine(_directoryWithFiles, $"compare_redline_{separator}_picture_output.docx");
+            WordDocumentComparer.Compare(sourcePath, targetPath, outputPath, new WordComparisonOptions { RevisionAuthor = "OfficeIMO Tests" });
+
+            // Only the picture went, so the paragraph isn't replaced: the separator keeps "One" and "two" apart, and the removed
+            // picture stays before the text it led.
+            using (var redline = DocumentFormat.OpenXml.Packaging.WordprocessingDocument.Open(outputPath, false)) {
+                Paragraph holder = redline.MainDocumentPart!.Document.Body!.Elements<Paragraph>().First(paragraph => paragraph.InnerText.Contains("One"));
+                List<OpenXmlElement> content = holder.ChildElements.Where(child => child is Run or InsertedRun or DeletedRun).ToList();
+                int picture = content.FindIndex(child => child is DeletedRun && child.Descendants<DocumentFormat.OpenXml.Wordprocessing.Drawing>().Any());
+                int text = content.FindIndex(child => child.Descendants<Text>().Any(value => value.Text.Contains("One")));
+                Assert.True(picture >= 0 && text > picture, $"Expected the removed picture before the text; got {picture}, {text}.");
             }
 
             AssertValidRedline(outputPath);

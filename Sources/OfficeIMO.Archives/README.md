@@ -1,6 +1,6 @@
 # OfficeIMO.Archives
 
-OfficeIMO.Archives inventories, verifies, reads and extracts ZIP, 7z, RAR5, qualified legacy RAR, CAB, ordinary MSI, ar, ASCII cpio, ISO 9660 (including UDF and El Torito boot images) and TAR. It reads gzip, Zstandard, xz, lzip, LZ4, bzip2, Unix compress and Brotli as standalone files or TAR wrappers. It also reads standalone LZMA (.lzma) and unencrypted LZMA files within ZIP archives. It creates deterministic ZIP, Copy or LZMA2 7z, MSZIP CAB, ar, cpio, ISO 9660, TAR, gzip, Zstandard, xz, lzip, LZ4, bzip2 and Brotli files, including .tar.gz, .tar.zst, .tar.xz, .tar.lz, .tar.lz4, .tar.bz2 and .tar.br. It also writes WinZip AES-256 ZIP members, updates ZIP archives while preserving retained compressed payloads, and rewrites TAR and 7z archives with added, removed, renamed or replaced members. MSI operations inspect and extract payloads without executing installer actions.
+OfficeIMO.Archives inventories, verifies, reads and extracts ZIP, 7z, RAR5, qualified legacy RAR, CAB, ordinary MSI, ar, ASCII cpio, ISO 9660 (including UDF and El Torito boot images) and TAR. It reads gzip, Zstandard, xz, lzip, LZ4, bzip2, Unix compress and Brotli as standalone files or TAR wrappers. It also reads standalone LZMA (.lzma) and unencrypted LZMA files within ZIP archives. It creates deterministic ZIP, Copy or LZMA2 7z, MSZIP CAB, ar, cpio, ISO 9660, TAR, gzip, Zstandard, xz, lzip, LZ4, bzip2 and Brotli files, including .tar.gz, .tar.zst, .tar.xz, .tar.lz, .tar.lz4, .tar.bz2 and .tar.br. It also writes WinZip AES-256 ZIP members and 7z AES-256 archives, updates ZIP archives while preserving retained compressed payloads, and rewrites TAR and 7z archives with added, removed, renamed or replaced members. MSI operations inspect and extract payloads without executing installer actions.
 
 ## Install
 
@@ -116,7 +116,7 @@ See [SUPPORT.md](SUPPORT.md) for supported compression and MSI profiles. There a
 
 Pass a readable stream to `ArchiveReader.Extract` to extract content from its current position through EOF. The stream stays open. Set `SourceName` on the options to name a standalone compressed file when the wrapper carries no name.
 
-Unfiltered ZIP and TAR extraction preserves explicit directories, including empty ones, and restores representable file and directory modification times. When a file selector is set, extraction creates the directories needed by selected files. Set `RestoreUnixExecutePermissions` to restore archived execute bits on a supported Unix runtime.
+Unfiltered ZIP and TAR extraction preserves explicit directories, including empty ones, and restores representable file and directory modification times. When a file selector is set, extraction creates the directories needed by selected files. On Linux and macOS, set `UnixPermissions` to `Execute` to restore archived execute bits, or to `All` to restore the read, write and execute bits for owner, group and others; setuid, setgid and sticky bits are never applied. Selected symbolic or hard links are refused by default; leave them out with `IncludeFile`, or set `Links` to `Skip` to leave them out, or to `Create` to create them after the files are in place: symbolic link targets must be relative and resolve inside the destination without passing through another link, and hard links must name an extracted file. `ArchiveExtractionResult.Links` lists the links created.
 
 ## Read and write ISO 9660 images
 
@@ -171,7 +171,7 @@ using (ArchiveWriter writer = ArchiveWriter.Create("report.zip", ArchiveFormat.Z
 }
 ```
 
-`ArchiveWriteEntry.File` takes the content as a byte array or as a callback that opens a stream when the writer reaches the entry. `ArchiveWriteEntry.FromDirectory(sourceDirectory, preserveFileTimes, preserveUnixExecutePermissions, archiveDirectory)` lists a folder's files and subfolders in ordinal path order and refuses symbolic links and reparse points; `archiveDirectory` places the contents under a folder inside the archive. Per-entry compression applies to ZIP only. `ArchiveFormat.FromFileName("site.tar.gz")` returns the format a file name conventionally names, or null, and `ArchiveFormat.Parse("TarGZip")` returns a format by name. Set `Progress` on the writer options to receive the running entry count and byte total.
+`ArchiveWriteEntry.File` takes the content as a byte array or as a callback that opens a stream when the writer reaches the entry. `ArchiveWriteEntry.FromDirectory(sourceDirectory, preserveFileTimes, preserveUnixPermissions, archiveDirectory, storeSymbolicLinks)` lists a folder's files and subfolders in ordinal path order; `archiveDirectory` places the contents under a folder inside the archive. It refuses symbolic links and reparse points unless `storeSymbolicLinks` is set (.NET 10), which stores each symbolic link as a link without following it. `unixMode` on `File` and `Directory` sets the permission bits (0 to `0xFFF`); files default to `rw-r--r--` and folders to `rwxr-xr-x`. `ArchiveWriteEntry.SymbolicLink(path, target)` and `HardLink(path, target)` add links. TAR stores both, with a pax record for long or non-ASCII targets; ZIP, 7z, cpio and ISO 9660 with Rock Ridge store symbolic links; CAB and ar refuse links. Per-entry compression applies to ZIP only. `ArchiveFormat.FromFileName("site.tar.gz")` returns the format a file name conventionally names, or null, and `ArchiveFormat.Parse("TarGZip")` returns a format by name. Set `Progress` on the writer options to receive the running entry count and byte total. Set `VolumeSize` (64 KiB or more) on a path writer to split the archive: a ZIP becomes a split ZIP, `name.z01`, `name.z02` and so on with the destination as the last volume, which ZIP tools open as one archive; every other format is cut into numbered slices, `name.001`, `name.002` and so on, which `ArchiveReader` and 7-Zip join. `PublishedPaths` lists the files written.
 
 ZIP defaults to Deflate (`ZipArchiveWriterOptions.Compression`), with Stored, unencrypted bzip2, Zstandard and XZ available through `ArchiveCompression`. Select `ArchiveCompression.BZip2`, `ArchiveCompression.Zstandard` or `ArchiveCompression.Xz` as a writer default or for an individual file. Method 12 writes one bzip2 stream with the selected block size. Method 93 writes one checksummed, dictionary-free Zstandard frame. Method 95 writes one CRC-32 checked XZ stream with a level-selected LZMA2 dictionary and stores all empty members. All three write a ZIP CRC-32 and support staged output and signed data descriptors. Inputs known to be empty when added are stored. An unknown-length bzip2 or Zstandard member that turns out empty writes a complete empty stream. Names are written as UTF-8 and set general purpose bit 11 when they contain non-ASCII characters. ZIP64 fields are added to members whose sizes reach 4 GiB and to central-directory records whose offsets do. Direct streaming can declare ZIP64 early for a known length close to 4 GiB. For bzip2, the writer also reserves ZIP64 if its conservative packed-size bound reaches the ZIP32 limit. The end records use ZIP64 when there are 65,535 or more members or the directory crosses 4 GiB.
 
@@ -193,7 +193,7 @@ ArchiveEditor.Update("bundle.zip", edits => {
 });
 ```
 
-`ArchiveEditor.Update` edits ZIP, TAR (plain or compressed) and 7z files in place. The result is built beside the archive and replaces it only if the original is unchanged by then; cancellation before that leaves the original in place. Additions and replacements are written with the optional `ArchiveWriterOptions` (or the format's own options class), and the optional `ArchiveReaderOptions` bounds reading the original. TAR and 7z archives are rewritten in the same format: member content, names, modification times and execute bits are kept, while owners, other permission bits and extended attributes are not, and archives holding links or special files, or encrypted 7z content (the 7z writer does not encrypt), are refused.
+`ArchiveEditor.Update` edits ZIP, TAR (plain or compressed) and 7z files in place. The result is built beside the archive and replaces it only if the original is unchanged by then; cancellation before that leaves the original in place. Additions and replacements are written with the optional `ArchiveWriterOptions` (or the format's own options class), and the optional `ArchiveReaderOptions` bounds reading the original. TAR and 7z archives are rewritten in the same format with member content, names, modification times and the full permission mode; TAR also keeps symbolic and hard links. Owners and extended attributes are not kept, and archives holding other link or special kinds, or encrypted 7z content, are refused.
 
 For ZIP, the callback sees the source central-directory order. Use `Remove` or `Replace` with an original ordinal. Renaming or removing a directory record leaves its descendants' names unchanged. Retained entries use supported ZIP flags and stored, Deflate, or unencrypted bzip2, Zstandard or XZ compression. Stored and Deflate entries may use ZipCrypto or WinZip AES. They keep their compressed payloads, descriptors and entry metadata. Editing adjusts names and ZIP64 coordinates and preserves the declared archive comment. An update refuses to rewrite a ZIP with bytes after the end record and comment. A central-directory signed ZIP requires a separate signing workflow.
 
@@ -402,7 +402,7 @@ Each `Data` is a `ReadOnlyMemory<byte>` that stays usable after the reader is di
 
 ## Read ordered volumes and prefixed ZIPs
 
-Supply every volume in archive order. The volume overloads of `ArchiveReader.Open` and `ArchiveReader.Extract` take a list of paths or streams and read ZIP, 7z, CAB, legacy RAR and RAR5 sets and detect the format from the leading bytes of the set. ZIP accepts both disk-relative sets and byte-sliced sets. A single `.7z.001` path also opens its consecutively numbered siblings.
+Supply every volume in archive order. The volume overloads of `ArchiveReader.Open` and `ArchiveReader.Extract` take a list of paths or streams and read ZIP, 7z, CAB, legacy RAR and RAR5 sets and detect the format from the leading bytes of the set. ZIP accepts both disk-relative sets and byte-sliced sets. Any other format split into byte slices, such as `backup.tar.gz.001`, `.002`, is joined and read as one archive. A single `.001` path also opens its consecutively numbered siblings.
 
 ```csharp
 using var split = ArchiveReader.Open(new[] {
@@ -522,6 +522,25 @@ The Zstandard and LZ4 writers emit bounded, checksummed frames.
 Set `SevenZipArchiveWriterOptions.CompressHeader` to store the 7z header as an
 LZMA-encoded header, as 7-Zip does by default. Archives with many members or long
 shared path prefixes get noticeably smaller; the output stays deterministic.
+
+Set `Password` to encrypt every data folder with 7z AES-256. Names stay
+listable without the password unless `EncryptHeader` is also set. Each folder
+uses a random IV, so encrypted archives differ on every run.
+
+```csharp
+using (ArchiveWriter sevenZip = ArchiveWriter.Create("private.7z", ArchiveFormat.SevenZip,
+    new SevenZipArchiveWriterOptions {
+        Compression = ArchiveCompression.Lzma2,
+        Password = "correct horse battery staple",
+        EncryptHeader = true,
+        CompressHeader = true
+    })) {
+    sevenZip.Add(readme);
+    sevenZip.Finish();
+}
+using var archive = ArchiveReader.Open("private.7z",
+    new ArchiveReaderOptions { Password = "correct horse battery staple" });
+```
 
 ## Read and extract RAR5 archives
 

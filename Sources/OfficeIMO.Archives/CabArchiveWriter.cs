@@ -121,8 +121,9 @@ internal sealed class CabArchiveWriter : ArchiveWriter {
         if (count == ushort.MaxValue) throw new InvalidDataException("A cabinet supports up to 65,535 files.");
         if (entry.IsDirectory)
             throw new NotSupportedException("CAB stores files. Use relative member paths to represent directories.");
-        if (entry.UnixExecuteBits != 0)
-            throw new NotSupportedException("CAB creation does not preserve Unix execute permissions.");
+        entry.ThrowIfLink("CAB");
+        if (entry.UnixMode != null)
+            throw new NotSupportedException("CAB creation does not store Unix permissions.");
         string path = paths.Add(entry.Path).Replace('/', '\\');
         byte[] name = NameEncoding.GetBytes(path);
         if (name.Length > MaximumNameBytes)

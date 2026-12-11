@@ -4,7 +4,10 @@ namespace OfficeIMO.Archives;
 /// produce identical bytes for identical input on every platform and target framework. ZIP, 7z, cpio and ISO 9660 have
 /// their own options classes for the settings only they use.</summary>
 public class ArchiveWriterOptions {
+    /// <summary>The smallest <see cref="VolumeSize"/>: 64 KiB.</summary>
+    public const long MinimumVolumeSize = 64 * 1024;
     private ArchiveCompressionLevel _compressionLevel;
+    private long? _volumeSize;
 
     /// <summary>Encoder effort for compressed output. Defaults to <see cref="ArchiveCompressionLevel.Default"/>.</summary>
     /// <remarks>Used by ZIP Deflate, Zstandard and bzip2, TAR with gzip, Zstandard, LZ4 or bzip2 compression, and CAB MSZIP.</remarks>
@@ -24,6 +27,19 @@ public class ArchiveWriterOptions {
     /// <summary>Maximum characters per member path. Defaults to 1024, the extraction default.</summary>
     public int MaxPathLength { get; set; } = 1024;
 
+    /// <summary>Splits the archive into volumes of at most this many bytes, from <see cref="MinimumVolumeSize"/> up. Only
+    /// <see cref="ArchiveWriter.Create(string, ArchiveFormat, ArchiveWriterOptions?)"/> writes volumes. A ZIP becomes a
+    /// split ZIP: <c>name.z01</c>, <c>name.z02</c> and so on, with the given path as the last volume, which ZIP tools open
+    /// as one archive. Every other format is cut into numbered byte slices, <c>name.001</c>, <c>name.002</c> and so on,
+    /// which <see cref="ArchiveReader"/> and 7-Zip join. Null, the default, writes one file.</summary>
+    public long? VolumeSize {
+        get => _volumeSize;
+        set {
+            if (value < MinimumVolumeSize) throw new ArgumentOutOfRangeException(nameof(value), "Volumes hold at least 64 KiB.");
+            _volumeSize = value;
+        }
+    }
+
     /// <summary>Receives progress after each added entry.</summary>
     public IProgress<ArchiveProgress>? Progress { get; set; }
 
@@ -35,6 +51,7 @@ public class ArchiveWriterOptions {
         target.MaxPathDepth = MaxPathDepth;
         target.MaxPathLength = MaxPathLength;
         target.Progress = Progress;
+        target.VolumeSize = VolumeSize;
         return target;
     }
 

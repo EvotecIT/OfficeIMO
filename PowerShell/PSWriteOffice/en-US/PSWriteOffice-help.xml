@@ -67430,6 +67430,46 @@ and an existing destination is never replaced.</maml:para>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>PreserveUnixPermissions</maml:name>
+          <maml:description>
+            <maml:para>Records each file's and folder's Unix permission bits on Linux and macOS. Off by default, which writes rw-r--r--
+files and rwxr-xr-x folders.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>StoreSymbolicLinks</maml:name>
+          <maml:description>
+            <maml:para>Stores symbolic links inside archived folders as links, without following them. Off by default, which refuses
+folders that contain symbolic links. Needs PowerShell 7; Windows PowerShell 5.1 refuses it.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>VolumeSize</maml:name>
+          <maml:description>
+            <maml:para>Splits the archive into volumes of at most this many bytes, 64 KB or more. A ZIP becomes a split ZIP whose last
+volume is the destination (name.z01, name.z02, ..., name.zip); other formats become numbered slices (name.001,
+name.002, ...). Every volume is returned.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">Int64</command:parameterValue>
+          <dev:type>
+            <maml:name>Int64</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>WhatIf</maml:name>
           <maml:description>
             <maml:para>Shows what would happen if the command runs.</maml:para>
@@ -67521,6 +67561,46 @@ and an existing destination is never replaced.</maml:para>
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
       </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>PreserveUnixPermissions</maml:name>
+        <maml:description>
+          <maml:para>Records each file's and folder's Unix permission bits on Linux and macOS. Off by default, which writes rw-r--r--
+files and rwxr-xr-x folders.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+        <dev:type>
+          <maml:name>SwitchParameter</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>StoreSymbolicLinks</maml:name>
+        <maml:description>
+          <maml:para>Stores symbolic links inside archived folders as links, without following them. Off by default, which refuses
+folders that contain symbolic links. Needs PowerShell 7; Windows PowerShell 5.1 refuses it.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+        <dev:type>
+          <maml:name>SwitchParameter</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>VolumeSize</maml:name>
+        <maml:description>
+          <maml:para>Splits the archive into volumes of at most this many bytes, 64 KB or more. A ZIP becomes a split ZIP whose last
+volume is the destination (name.z01, name.z02, ..., name.zip); other formats become numbered slices (name.001,
+name.002, ...). Every volume is returned.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">Int64</command:parameterValue>
+        <dev:type>
+          <maml:name>Int64</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
     </command:parameters>
     <command:inputTypes>
       <command:inputType>
@@ -67545,6 +67625,20 @@ and an existing destination is never replaced.</maml:para>
       <command:example>
         <maml:title>Archive a folder and a file as .tar.gz.</maml:title>
         <dev:code>Compress-OfficeArchive -Path ./reports, ./summary.xlsx -DestinationPath ./reports.tar.gz</dev:code>
+        <dev:remarks>
+          <maml:para></maml:para>
+        </dev:remarks>
+      </command:example>
+      <command:example>
+        <maml:title>Archive a build folder as a split ZIP of 100 MB volumes.</maml:title>
+        <dev:code>Compress-OfficeArchive -Path ./publish -DestinationPath ./publish.zip -VolumeSize 100MB</dev:code>
+        <dev:remarks>
+          <maml:para></maml:para>
+        </dev:remarks>
+      </command:example>
+      <command:example>
+        <maml:title>On Linux or macOS with PowerShell 7, archive a folder keeping Unix permissions and symbolic links.</maml:title>
+        <dev:code>Compress-OfficeArchive -Path ./publish -DestinationPath ./publish.tar.gz -PreserveUnixPermissions -StoreSymbolicLinks</dev:code>
         <dev:remarks>
           <maml:para></maml:para>
         </dev:remarks>

@@ -13,15 +13,19 @@ public static partial class WordPdfConverterExtensions {
         PdfCore.PdfImageTextExclusion? Exclusion);
 
     /// <summary>
-    /// Lays out anchored header and footer text boxes as Word does: each box keeps its own position, size
-    /// and insets, and its paragraphs use the ordinary paragraph route inside that rectangle. The anchor
+    /// Lays out anchored header, footer and body text boxes as Word does: each box keeps its own position,
+    /// size and insets, and its paragraphs use the ordinary paragraph route inside that rectangle. The anchor
     /// paragraph keeps its own text and line.
     /// </summary>
     private static bool TryRenderNativePlacedRunningTextBoxParagraph(INativePdfFlow pdf, WordParagraph paragraph,
         IReadOnlyList<WordParagraph> runs, (int Level, string Marker)? marker, Func<WordParagraph, (int Level, string Marker)?> getMarker,
         NativeNoteNumbering notes, WordPdfExportOptions? options, NativeDocumentDefaults defaults, NativeFontMap fontMap,
         WordParagraph? nextParagraph) {
-        if (defaults.RunningContentContext == null || defaults.RunningContentSection is not WordSection section ||
+        // Body paragraphs place their boxes the same way; table cells, notes and text boxes keep the bounded flow.
+        WordSection? section = defaults.RunningContentContext != null ? defaults.RunningContentSection
+            : IsNativePlainBodyParagraph(paragraph) && CanPlaceNativeBodyTextBoxes(paragraph._document, options)
+                ? paragraph.GetBodySection() : null;
+        if (section == null ||
             !TryCollectNativePlacedRunningTextBoxes(pdf.PageSize, paragraph, runs, section, options,
                 out List<(WordTextBox Box, NativePlacedTextBoxFrame Frame)> boxes, out List<WordParagraph> own, defaults)) return false;
         var anchored = new PdfCore.PdfPageCanvas();
@@ -30,15 +34,28 @@ public static partial class WordPdfConverterExtensions {
             // The box paints in its own coordinates, from its top-left corner.
             var content = new PdfCore.PdfPageCanvas(allowOutOfPageCoordinates: true);
             OfficeShape? decoration = CreateNativePlacedTextBoxDecoration(box, frame);
-            if (decoration != null)
-                content.Shape(decoration, global::OfficeIMO.OfficeLength.Points(0D), global::OfficeIMO.OfficeLength.Points(0D));
             double outline = GetNativePlacedTextBoxOutlineInset(decoration);
             double contentWidth = frame.Width - frame.LeftInset - frame.RightInset - 2D * outline;
             double contentHeight = frame.Height - frame.TopInset - frame.BottomInset - 2D * outline;
+            // A body box that resizes to fit its text grows downward from its top with its fill and outline, so
+            // text past the stored height stays inside the box. Header and footer boxes keep their stored frame.
+            bool growsWithText = defaults.RunningContentContext == null &&
+                box.TextBodyPropertiesNode() is { Exists: true } textBody && textBody.Child(WordXml.A, "spAutoFit").Exists;
+            // A stored height no taller than the insets still grows to its text.
+            if (growsWithText) contentHeight = Math.Max(contentHeight, 1D);
             IReadOnlyList<WordParagraph> inner = GetNativeTextBoxParagraphs(box);
-            if (inner.Count > 0 && contentWidth > 0D && contentHeight > 0D) {
-                IReadOnlyList<PdfCore.IPdfBlock> blocks = pdf.CaptureBlocks(builder => RenderNativeTextBoxFrameContent(builder,
-                    pdf.PageSize, section, inner, getMarker, notes, options, defaults, fontMap, contentWidth));
+            IReadOnlyList<PdfCore.IPdfBlock> blocks = inner.Count > 0 && contentWidth > 0D && contentHeight > 0D
+                ? pdf.CaptureBlocks(builder => RenderNativeTextBoxFrameContent(builder,
+                    pdf.PageSize, section, inner, getMarker, notes, options, defaults, fontMap, contentWidth))
+                : Array.Empty<PdfCore.IPdfBlock>();
+            if (blocks.Count > 0 && growsWithText) {
+                // Without a fill or outline there is nothing to grow, so the clip only has to clear the page.
+                double clipHeight = decoration == null ? Math.Max(frame.Height, pdf.PageSize.Height.ToPoints()) : frame.Height;
+                content.PlacedFlow(blocks, frame.LeftInset + outline, frame.TopInset + outline, contentWidth, contentHeight,
+                    0D, 0D, frame.Width, clipHeight, decoration, frame.BottomInset + outline);
+            } else {
+                if (decoration != null)
+                    content.Shape(decoration, global::OfficeIMO.OfficeLength.Points(0D), global::OfficeIMO.OfficeLength.Points(0D));
                 if (blocks.Count > 0)
                     content.PlacedFlow(blocks, frame.LeftInset + outline, frame.TopInset + outline, contentWidth, contentHeight,
                         0D, 0D, frame.Width, frame.Height);
@@ -72,6 +89,8 @@ public static partial class WordPdfConverterExtensions {
         }
 
         PdfCore.PdfParagraphStyle style = CreateNativeParagraphStyle(paragraph, defaults, fontMap);
+        // A list level without a visible marker still indents its text, as on the ordinary paragraph route.
+        if (marker is { Marker.Length: 0 }) ApplyNativeMarkerlessListIndent(paragraph, style);
         bool hasMarker = marker is { Marker.Length: > 0 };
         if (hasMarker) {
             ApplyNativeInlineListIndent(paragraph, style);
@@ -79,11 +98,14 @@ public static partial class WordPdfConverterExtensions {
         }
         if (ShouldSuppressNativeContextualSpacingAfter(paragraph, nextParagraph)) style.SpacingAfter = global::OfficeIMO.OfficeLength.Points(0D);
         if (ShouldSuppressNativeContextualSpacingBefore(paragraph)) style.SpacingBefore = global::OfficeIMO.OfficeLength.Points(0D);
+        // The document's first paragraph keeps its space before, as on the ordinary route.
+        if (defaults.RunningContentContext == null && RenderNativeDocumentStartSpacing(pdf, paragraph, style.SpacingBefore.ToPoints()))
+            style.SpacingBefore = global::OfficeIMO.OfficeLength.Points(0D);
         if (anchored.Items.Count > 0) style.AnchoredCanvas = new PdfCore.PdfCanvasBlock(anchored.Items);
         WordParagraph[] selected = own.ToArray();
         bool visible = selected.Any(run => IsNativeRenderableTextRun(run, paragraph));
         List<int> references = GetNativeMixedTextBoxNoteNumbers(selected, notes, new HashSet<NativeNoteKey>());
-        global::OfficeIMO.OfficeAlignment align = ResolveNativeParagraphAlign(paragraph, allowJustify: false);
+        global::OfficeIMO.OfficeAlignment align = ResolveNativeParagraphAlign(paragraph, allowJustify: true);
         Action<PdfCore.PdfParagraph> build;
         if (visible || references.Count > 0 || hasMarker) {
             string text = string.Concat(selected.Select(run => run.Text));
@@ -116,6 +138,59 @@ public static partial class WordPdfConverterExtensions {
         RecordNativeParagraphBarTabDiagnostics(paragraph, options, "anchored text-box paragraph");
         return true;
     }
+
+    private sealed class NativeBodyTextBoxPlacementResult {
+        internal WordPdfExportOptions? Options;
+        internal bool Computed, Result;
+    }
+
+    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<WordDocument, NativeBodyTextBoxPlacementResult>
+        NativeBodyTextBoxPlacement = new();
+
+    /// <summary>
+    /// Body text boxes float only when every one of them can: a box left in the flow takes room there and
+    /// moves the paragraphs that anchor the others, so mixing both routes misplaces the floating boxes.
+    /// </summary>
+    private static bool CanPlaceNativeBodyTextBoxes(WordDocument document, WordPdfExportOptions? options) {
+        NativeBodyTextBoxPlacementResult cached = NativeBodyTextBoxPlacement.GetValue(document, _ => new NativeBodyTextBoxPlacementResult());
+        lock (cached) {
+            if (cached.Computed && ReferenceEquals(cached.Options, options)) return cached.Result;
+        }
+        bool result = true;
+        int boxCount = 0;
+        bool disallowedOverlap = false;
+        foreach (OfficeXmlNode source in document.BodyNode().ModelDescendants("p")) {
+            options?.CancellationToken.ThrowIfCancellationRequested();
+            if (!source.HasDescendant(WordXml.W, "txbxContent") || source.Ancestor(WordXml.W, "txbxContent").Exists) continue;
+            WordParagraph paragraph = document.ParagraphView(source);
+            List<WordParagraph> runs = GetNativeRuns(paragraph, includeInlineContentControls: true);
+            IReadOnlyList<WordTextBox> visible = GetNativeVisibleTextBoxes(paragraph, runs);
+            if (visible.Count == 0) continue;
+            // Boxes that must not overlap need Word's repositioning, as in headers and footers.
+            boxCount += visible.Count;
+            disallowedOverlap |= visible.Any(box => WordXml.ParseBoolean(box.AnchorNode().Attr("allowOverlap")) != true);
+            if (boxCount > 1 && disallowedOverlap) {
+                result = false;
+                break;
+            }
+            if (!IsNativePlainBodyParagraph(paragraph) || paragraph.GetBodySection() is not WordSection section ||
+                !TryCollectNativePlacedRunningTextBoxes(GetNativePageSize(section, options), paragraph, runs, section, options,
+                    out _, out _)) {
+                result = false;
+                break;
+            }
+        }
+        lock (cached) {
+            cached.Options = options;
+            cached.Result = result;
+            cached.Computed = true;
+        }
+        return result;
+    }
+
+    private static bool IsNativePlainBodyParagraph(WordParagraph paragraph) =>
+        !paragraph.Node().Ancestors().Any(parent => parent.IsW("tc") || parent.IsW("txbxContent") ||
+            parent.IsW("footnote") || parent.IsW("endnote") || parent.IsW("hdr") || parent.IsW("ftr"));
 
     /// <summary>
     /// Lays out the box's paragraphs exactly as the story lays out its own: the same paragraph route,
@@ -162,7 +237,9 @@ public static partial class WordPdfConverterExtensions {
                     if (view.GetGroupTextBoxes().Any()) return false;
                     foreach (WordTextBox box in childBoxes) {
                         if (!TryGetNativePlacedTextBoxFrame(box, section, options, pageSize, out NativePlacedTextBoxFrame? frame) ||
-                            !CanPaintNativePlacedTextBox(box, frame!))
+                            !CanPaintNativePlacedTextBox(box, frame!) ||
+                            // Body text that wraps around a box keeps the bounded flow.
+                            frame!.Exclusion != null && IsNativePlainBodyParagraph(paragraph))
                             return false;
                         boxes.Add((box, frame!));
                     }
@@ -201,6 +278,15 @@ public static partial class WordPdfConverterExtensions {
             body.Attr("vert") is { } vertical && vertical != "horz" ||
             body.Int32Attr("numCol") is > 1)) return false;
 
+        // A line-relative body box is placed from the paragraph top, which is its line only when nothing
+        // before the anchor can put it on a later line.
+        bool bodyBox = !drawing.Ancestors().Any(parent => parent.IsW("hdr") || parent.IsW("ftr"));
+        if (bodyBox && layout.VerticalRelativeFrom == "line" && HasNativeLineContentBefore(box.Document, drawing)) return false;
+        // In a body with several columns a column-relative position needs the column pagination chooses.
+        // Headers and footers span the margins, so there the column is the margin.
+        if (layout.HorizontalRelativeFrom == "column" && bodyBox &&
+            section.Node().WChild("cols") is { IsNone: false } columns &&
+            (WordXml.ParseInt16(columns.WAttr("num")) > 1 || columns.Elements().Count() > 1)) return false;
         string? horizontalReference = layout.HorizontalRelativeFrom == "column" ? "margin" : layout.HorizontalRelativeFrom;
         string? verticalReference = layout.VerticalRelativeFrom == "line" ? "paragraph" : layout.VerticalRelativeFrom;
         PdfCore.PdfPageMargins margins = GetNativeMargins(section, options, (0D, 0D));

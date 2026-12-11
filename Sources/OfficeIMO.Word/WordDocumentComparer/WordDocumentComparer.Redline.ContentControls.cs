@@ -106,7 +106,11 @@ namespace OfficeIMO.Word {
                 return false;
             }
 
-            InsertDeletedContentControl(targetDocument, sourceControls, targetControls, sourceIndex, deletedControl, deletedKind);
+            OfficeXmlNode placed = InsertDeletedContentControl(targetDocument, sourceControls, targetControls, sourceIndex, deletedControl, deletedKind);
+            OfficeXmlNode sourceContent = sourceControls[sourceIndex].ContentControl.Child(W, "sdtContent");
+            if (deletedKind == SdtKind.Block && placed.Is(W, "sdt") && sourceContent.Exists && RedlineStories.Active is { } stories) {
+                stories.DeferDeletedBlockControl(placed.Child(W, "sdtContent"), sourceContent, sourceControls[sourceIndex].LocationKind == WordFieldLocationKind.Body);
+            }
             return true;
         }
 
@@ -557,7 +561,8 @@ namespace OfficeIMO.Word {
             return ExtractContentControlFindingText(fallbackDisplayText);
         }
 
-        private static void InsertDeletedContentControl(
+        /// <summary>Places a deleted copy of a source control and returns the block that went in, or nothing.</summary>
+        private static OfficeXmlNode InsertDeletedContentControl(
             WordPackageView targetDocument,
             IReadOnlyList<RedlineContentControlEntry> sourceControls,
             IReadOnlyList<RedlineContentControlEntry> targetControls,
@@ -565,17 +570,17 @@ namespace OfficeIMO.Word {
             OfficeXmlNode deletedControl,
             SdtKind deletedKind) {
             RedlineContentControlEntry entry = sourceControls[sourceIndex];
-            if (TryInsertDeletedContentControlAtTargetGap(sourceControls, targetControls, sourceIndex, deletedControl, deletedKind)) {
-                return;
+            if (TryInsertDeletedContentControlAtTargetGap(sourceControls, targetControls, sourceIndex, deletedControl, deletedKind, out OfficeXmlNode placed)) {
+                return placed;
             }
 
             OfficeXmlNode targetContainer = GetRedlineContentControlContainer(targetDocument, entry);
             if (targetContainer.IsNone) {
-                return;
+                return default;
             }
 
             OfficeXmlNode block = CreateDeletedContentControlRedlineBlock(targetContainer, deletedControl, deletedKind);
-            InsertContentControlRedlineElement(targetContainer, block);
+            return InsertContentControlRedlineElement(targetContainer, block);
         }
 
         /// <summary>A block that can hold a deleted control where blocks go: the control itself, or a paragraph or table around it.</summary>
@@ -619,7 +624,9 @@ namespace OfficeIMO.Word {
             IReadOnlyList<RedlineContentControlEntry> targetControls,
             int sourceIndex,
             OfficeXmlNode deletedControl,
-            SdtKind deletedKind) {
+            SdtKind deletedKind,
+            out OfficeXmlNode placed) {
+            placed = default;
             if (sourceIndex < 0 || sourceIndex >= sourceControls.Count || targetControls.Count == 0) {
                 return false;
             }
@@ -627,14 +634,14 @@ namespace OfficeIMO.Word {
             RedlineContentControlEntry sourceEntry = sourceControls[sourceIndex];
             for (int index = sourceIndex + 1; index < sourceControls.Count; index++) {
                 RedlineContentControlEntry? targetEntry = FindMatchingTargetContentControl(sourceControls[index], targetControls, sourceEntry);
-                if (TryInsertDeletedContentControlNearTarget(targetEntry, deletedControl, deletedKind, beforeTarget: true)) {
+                if (TryInsertDeletedContentControlNearTarget(targetEntry, deletedControl, deletedKind, beforeTarget: true, out placed)) {
                     return true;
                 }
             }
 
             for (int index = sourceIndex - 1; index >= 0; index--) {
                 RedlineContentControlEntry? targetEntry = FindMatchingTargetContentControl(sourceControls[index], targetControls, sourceEntry);
-                if (TryInsertDeletedContentControlNearTarget(targetEntry, deletedControl, deletedKind, beforeTarget: false)) {
+                if (TryInsertDeletedContentControlNearTarget(targetEntry, deletedControl, deletedKind, beforeTarget: false, out placed)) {
                     return true;
                 }
             }
@@ -642,7 +649,8 @@ namespace OfficeIMO.Word {
             return false;
         }
 
-        private static bool TryInsertDeletedContentControlNearTarget(RedlineContentControlEntry? targetEntry, OfficeXmlNode deletedControl, SdtKind deletedKind, bool beforeTarget) {
+        private static bool TryInsertDeletedContentControlNearTarget(RedlineContentControlEntry? targetEntry, OfficeXmlNode deletedControl, SdtKind deletedKind, bool beforeTarget, out OfficeXmlNode placed) {
+            placed = default;
             if (targetEntry == null || targetEntry.ContentControl.Parent.IsNone) {
                 return false;
             }
@@ -653,11 +661,8 @@ namespace OfficeIMO.Word {
                 _ => RedlineBlockKind.Other
             };
             if (CanInsertContentControlGapBlockBeside(targetEntry.ContentControl, controlKind)) {
-                if (beforeTarget) {
-                    InsertRedlineCopy(targetEntry.ContentControl.Parent, deletedControl, targetEntry.ContentControl);
-                } else {
-                    InsertRedlineCopy(targetEntry.ContentControl.Parent, deletedControl, targetEntry.ContentControl.NextSibling);
-                }
+                placed = InsertRedlineCopy(targetEntry.ContentControl.Parent, deletedControl,
+                    beforeTarget ? targetEntry.ContentControl : targetEntry.ContentControl.NextSibling);
 
                 return true;
             }
@@ -675,11 +680,7 @@ namespace OfficeIMO.Word {
             }
 
             OfficeXmlNode block = CreateDeletedContentControlRedlineBlock(anchor.Parent, deletedControl, deletedKind);
-            if (beforeTarget) {
-                InsertRedlineCopy(anchor.Parent, block, anchor);
-            } else {
-                InsertRedlineCopy(anchor.Parent, block, anchor.NextSibling);
-            }
+            placed = InsertRedlineCopy(anchor.Parent, block, beforeTarget ? anchor : anchor.NextSibling);
 
             return true;
         }
@@ -786,7 +787,9 @@ namespace OfficeIMO.Word {
                 return root.Root;
             }
 
-            return BodyOf(mainPart);
+            // A control of a header, footer or note the redline doesn't have stays out: the story pass decides which of
+            // those the redline keeps, and the body is no place for them.
+            return entry.LocationKind == WordFieldLocationKind.Body ? BodyOf(mainPart) : default;
         }
 
         private static OfficeXmlNode FindNoteContainer(OfficeXmlNode root, string noteName, string? noteId) {
@@ -814,16 +817,15 @@ namespace OfficeIMO.Word {
             return endnote.IsNone ? null : GetNoteId(endnote)?.ToString(System.Globalization.CultureInfo.InvariantCulture);
         }
 
-        private static void InsertContentControlRedlineElement(OfficeXmlNode container, OfficeXmlNode element) {
+        private static OfficeXmlNode InsertContentControlRedlineElement(OfficeXmlNode container, OfficeXmlNode element) {
             if (container.Is(W, "body")) {
                 OfficeXmlNode sectionProperties = container.Children(W, "sectPr").Last();
                 if (!sectionProperties.IsNone) {
-                    InsertRedlineCopy(container, element, sectionProperties);
-                    return;
+                    return InsertRedlineCopy(container, element, sectionProperties);
                 }
             }
 
-            InsertRedlineCopy(container, element);
+            return InsertRedlineCopy(container, element);
         }
 
         private static bool TryParseIndexedLocation(string location, string prefix, out int index) {

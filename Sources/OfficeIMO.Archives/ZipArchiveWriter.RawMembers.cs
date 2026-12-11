@@ -19,6 +19,7 @@ internal sealed partial class ZipArchiveWriter {
     internal void CopyRawMember(Stream source, OfficeArchiveSafety.ZipCentralDirectoryRecord entry, string oldName, string? newName,
         long upperBound, int? legacyCodePage, CancellationToken token) {
         ThrowIfUnavailable();
+        if (_volumeSize > 0) throw new NotSupportedException("Copying ZIP members without recompression does not write split archives.");
         ZipMemberScheme scheme = ZipEncryption.Describe(entry, allowReadOnlyMethods: false);
         long dataStart = ZipEncryption.ValidatePayload(source, entry, scheme, out long localEnd, upperBound);
         bool isDirectory = oldName.EndsWith("/", StringComparison.Ordinal) || oldName.EndsWith("\\", StringComparison.Ordinal);

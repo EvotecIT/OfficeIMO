@@ -25,7 +25,11 @@ internal sealed class ArArchiveWriter : ArchiveWriter {
     }
 
     /// <inheritdoc />
-    private protected override void AddCore(ArchiveWriteEntry entry, CancellationToken cancellationToken) => _buffer.Add(entry, cancellationToken);
+    private protected override void AddCore(ArchiveWriteEntry entry, CancellationToken cancellationToken) {
+        // Refused here rather than when the buffered entries are written, so the failing Add names the entry.
+        if (entry.Kind != ArchiveEntryKind.File) throw new NotSupportedException("Ar creation accepts regular files only.");
+        _buffer.Add(entry, cancellationToken);
+    }
 
     /// <inheritdoc />
     internal void AddFile(string path, byte[] content, DateTimeOffset? lastWriteTime = null) {
@@ -66,7 +70,7 @@ internal sealed class ArArchiveWriter : ArchiveWriter {
         foreach (ArchiveWriteEntry entry in entries) {
             token.ThrowIfCancellationRequested();
             ArgumentNullException.ThrowIfNull(entry);
-            if (entry.IsDirectory) throw new NotSupportedException("Ar creation accepts regular files only.");
+            if (entry.Kind != ArchiveEntryKind.File) throw new NotSupportedException("Ar creation accepts regular files only.");
             string name = paths.Add(entry.Path);
             if (name.IndexOf('/') >= 0) throw new NotSupportedException("Ar creation accepts flat member names only.");
             if (ArArchiveDirectory.IsBsdSymbolIndex(name)) throw new NotSupportedException("The name is reserved for a BSD ar linker index: " + name);
@@ -77,7 +81,7 @@ internal sealed class ArArchiveWriter : ArchiveWriter {
             long seconds = options.Resolve(entry.LastWriteTime)?.ToUnixTimeSeconds() ?? 0;
             if (seconds < 0) throw new InvalidDataException("This ar profile requires modification times at or after the Unix epoch.");
             string time = seconds.ToString(CultureInfo.InvariantCulture);
-            string mode = Convert.ToString(0x8000 | 0x1a4 | entry.UnixExecuteBits, 8);
+            string mode = Convert.ToString(0x8000 | entry.Mode, 8);
             long storedSize = 0;
             StoredArchiveWriter.WritePayload(output, entry, MaximumMemberBytes - nameSize, false, buffer, (length, _) => {
                 storedSize = length + nameSize;

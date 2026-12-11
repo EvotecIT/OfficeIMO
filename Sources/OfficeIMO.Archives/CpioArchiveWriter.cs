@@ -36,7 +36,11 @@ internal sealed class CpioArchiveWriter : ArchiveWriter {
     }
 
     /// <inheritdoc />
-    private protected override void AddCore(ArchiveWriteEntry entry, CancellationToken cancellationToken) => _buffer.Add(entry, cancellationToken);
+    private protected override void AddCore(ArchiveWriteEntry entry, CancellationToken cancellationToken) {
+        // Refused here rather than when the buffered entries are written, so the failing Add names the entry.
+        if (entry.Kind == ArchiveEntryKind.HardLink) entry.ThrowIfLink("cpio");
+        _buffer.Add(entry, cancellationToken);
+    }
 
     /// <inheritdoc />
     internal void AddFile(string path, byte[] content, DateTimeOffset? lastWriteTime = null) {
@@ -77,9 +81,13 @@ internal sealed class CpioArchiveWriter : ArchiveWriter {
         var paths = options.CreatePaths();
         var buffer = new byte[65536];
         long inode = 0;
-        foreach (ArchiveWriteEntry entry in entries) {
+        foreach (ArchiveWriteEntry item in entries) {
             token.ThrowIfCancellationRequested();
-            ArgumentNullException.ThrowIfNull(entry);
+            ArgumentNullException.ThrowIfNull(item);
+            if (item.Kind == ArchiveEntryKind.HardLink) item.ThrowIfLink("cpio");
+            // A symbolic link is a record whose data is the target text, as cpio tools write it.
+            ArchiveWriteEntry entry = item.Kind == ArchiveEntryKind.SymbolicLink
+                ? item.WithContent(() => new MemoryStream(Encoding.UTF8.GetBytes(item.LinkTarget!), writable: false)) : item;
             string name = entry.IsDirectory ? paths.AddDirectory(entry.Path.TrimEnd('/', '\\')) : paths.Add(entry.Path);
             if (name == "TRAILER!!!") throw new NotSupportedException("The name is reserved for the cpio archive trailer: " + name);
             long time = options.Resolve(entry.LastWriteTime)?.ToUnixTimeSeconds() ?? 0;
@@ -92,9 +100,9 @@ internal sealed class CpioArchiveWriter : ArchiveWriter {
             if (format == CpioArchiveFormat.Odc && nameBytes.Length >= MaximumOdcShortField)
                 throw new InvalidDataException("The cpio member name exceeds its odc header field.");
             if (entry.IsDirectory) {
-                WriteRecord(output, format, nameBytes, inode, 0x41ed, time, 0, 0);
+                WriteRecord(output, format, nameBytes, inode, 0x4000 | entry.Mode, time, 0, 0);
             } else {
-                int mode = 0x81a4 | entry.UnixExecuteBits;
+                int mode = (entry.Kind == ArchiveEntryKind.SymbolicLink ? 0xA000 : 0x8000) | entry.Mode;
                 StoredArchiveWriter.WritePayload(output, entry, format == CpioArchiveFormat.Odc ? MaximumOdcFileSize : uint.MaxValue,
                     format == CpioArchiveFormat.Crc, buffer,
                     (length, checksum) => WriteRecord(output, format, nameBytes, inode, mode, time, length, checksum), token);

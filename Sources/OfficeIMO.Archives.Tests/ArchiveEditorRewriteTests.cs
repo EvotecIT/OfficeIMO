@@ -15,7 +15,7 @@ public sealed class ArchiveEditorRewriteTests {
         string path = Path.Combine(fixture.Root, "edit." + name);
         TestArchives.Write(format, path, new[] {
             ArchiveWriteEntry.Directory("bin", time),
-            ArchiveWriteEntry.File("bin/tool", Encoding.ASCII.GetBytes("#!/bin/sh\n"), time, unixExecuteBits: 0x49),
+            ArchiveWriteEntry.File("bin/tool", Encoding.ASCII.GetBytes("#!/bin/sh\n"), time, unixMode: 0x1ED),
             ArchiveWriteEntry.File("old.txt", Encoding.ASCII.GetBytes("old"), time),
             ArchiveWriteEntry.File("drop.txt", Encoding.ASCII.GetBytes("drop"), time),
             ArchiveWriteEntry.File("swap.txt", Encoding.ASCII.GetBytes("before"), time)

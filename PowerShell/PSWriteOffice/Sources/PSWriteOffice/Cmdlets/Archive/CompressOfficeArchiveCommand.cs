@@ -12,6 +12,10 @@ namespace PSWriteOffice.Cmdlets.Archive;
 /// and an existing destination is never replaced.</para>
 /// <example><summary>Archive a folder and a file as .tar.gz.</summary>
 /// <code>Compress-OfficeArchive -Path ./reports, ./summary.xlsx -DestinationPath ./reports.tar.gz</code></example>
+/// <example><summary>Archive a build folder as a split ZIP of 100 MB volumes.</summary>
+/// <code>Compress-OfficeArchive -Path ./publish -DestinationPath ./publish.zip -VolumeSize 100MB</code></example>
+/// <example><summary>On Linux or macOS with PowerShell 7, archive a folder keeping Unix permissions and symbolic links.</summary>
+/// <code>Compress-OfficeArchive -Path ./publish -DestinationPath ./publish.tar.gz -PreserveUnixPermissions -StoreSymbolicLinks</code></example>
 /// <example><summary>Archive the files Get-ChildItem returns, at the smallest size.</summary>
 /// <code>Get-ChildItem ./logs -Filter *.log | Compress-OfficeArchive -DestinationPath ./logs.7z -CompressionLevel Smallest</code></example>
 [Cmdlet(VerbsData.Compress, "OfficeArchive", SupportsShouldProcess = true)]
@@ -41,6 +45,22 @@ public sealed class CompressOfficeArchiveCommand : OfficeCmdlet {
     [Parameter]
     public SwitchParameter PreserveFileTimes { get; set; }
 
+    /// <summary>Records each file's and folder's Unix permission bits on Linux and macOS. Off by default, which writes rw-r--r--
+    /// files and rwxr-xr-x folders.</summary>
+    [Parameter]
+    public SwitchParameter PreserveUnixPermissions { get; set; }
+
+    /// <summary>Stores symbolic links inside archived folders as links, without following them. Off by default, which refuses
+    /// folders that contain symbolic links. Needs PowerShell 7; Windows PowerShell 5.1 refuses it.</summary>
+    [Parameter]
+    public SwitchParameter StoreSymbolicLinks { get; set; }
+
+    /// <summary>Splits the archive into volumes of at most this many bytes, 64 KB or more. A ZIP becomes a split ZIP whose last
+    /// volume is the destination (name.z01, name.z02, ..., name.zip); other formats become numbered slices (name.001,
+    /// name.002, ...). Every volume is returned.</summary>
+    [Parameter, ValidateRange(ArchiveWriterOptions.MinimumVolumeSize, long.MaxValue)]
+    public long VolumeSize { get; set; }
+
     /// <inheritdoc />
     protected override void ProcessRecord() {
         foreach (string path in Path)
@@ -62,22 +82,20 @@ public sealed class CompressOfficeArchiveCommand : OfficeCmdlet {
             foreach (string source in _sources) {
                 if (Directory.Exists(source)) {
                     string name = System.IO.Path.GetFileName(source.TrimEnd(System.IO.Path.DirectorySeparatorChar, System.IO.Path.AltDirectorySeparatorChar));
-                    entries.AddRange(ArchiveWriteEntry.FromDirectory(source, PreserveFileTimes, archiveDirectory: name, cancellationToken: _stop.Token));
+                    entries.AddRange(ArchiveWriteEntry.FromDirectory(source, PreserveFileTimes, PreserveUnixPermissions, name,
+                        StoreSymbolicLinks, _stop.Token));
                 } else {
-                    string file = source;
-                    DateTimeOffset? time = PreserveFileTimes ? new DateTimeOffset(File.GetLastWriteTimeUtc(file), TimeSpan.Zero) : null;
-                    entries.Add(ArchiveWriteEntry.File(System.IO.Path.GetFileName(file),
-                        () => new FileStream(file, FileMode.Open, FileAccess.Read, FileShare.Read), time));
+                    entries.Add(ArchiveWriteEntry.FromFile(source, PreserveFileTimes, PreserveUnixPermissions));
                 }
             }
             // CAB and ar hold files only; their folders come from the file paths.
             if (format.Value.Container is ArchiveContainer.Cab or ArchiveContainer.Ar) entries.RemoveAll(entry => entry.IsDirectory);
             var options = new ArchiveWriterOptions { CompressionLevel = CompressionLevel, Progress = progress };
-            using (ArchiveWriter writer = ArchiveWriter.Create(destination, format.Value, options)) {
-                foreach (ArchiveWriteEntry entry in entries) writer.Add(entry, _stop.Token);
-                writer.Finish();
-            }
-            WriteObject(new FileInfo(destination));
+            if (MyInvocation.BoundParameters.ContainsKey(nameof(VolumeSize))) options.VolumeSize = VolumeSize;
+            using ArchiveWriter writer = ArchiveWriter.Create(destination, format.Value, options);
+            foreach (ArchiveWriteEntry entry in entries) writer.Add(entry, _stop.Token);
+            writer.Finish();
+            foreach (string published in writer.PublishedPaths) WriteObject(new FileInfo(published));
         } catch (OperationCanceledException) when (_stop.IsCancellationRequested) {
         } catch (Exception error) when (error is IOException or InvalidDataException or NotSupportedException or UnauthorizedAccessException or ArgumentException) {
             ItemError(error, "archive-creation-failed", DestinationPath);

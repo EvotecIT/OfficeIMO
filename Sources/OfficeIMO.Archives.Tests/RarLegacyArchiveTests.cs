@@ -21,7 +21,7 @@ public sealed class RarLegacyArchiveTests {
         using var defaults = new ArchiveFixtures();
         using var restored = new ArchiveFixtures();
         ArchiveReader.Extract(archive, defaults.Destination);
-        ArchiveReader.Extract(archive, restored.Destination, new ArchiveExtractionOptions { RestoreUnixExecutePermissions = true });
+        ArchiveReader.Extract(archive, restored.Destination, new ArchiveExtractionOptions { UnixPermissions = ArchiveExtractionPermissions.Execute });
         string original = Path.Combine(defaults.Destination, "MODE.BIN");
         string changed = Path.Combine(restored.Destination, "MODE.BIN");
         Assert.Equal("RAR4 Unix mode\n", File.ReadAllText(changed));

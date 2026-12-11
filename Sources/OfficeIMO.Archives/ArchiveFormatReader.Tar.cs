@@ -292,10 +292,11 @@ internal sealed class TarSource : IDisposable {
         public override void SetLength(long value) => throw new NotSupportedException();
     }
 
-    /// <summary>Validates every member path, then returns the selected regular files. Selected links and special files
-    /// fail when the caller requires regular files, otherwise they are skipped.</summary>
+    /// <summary>Validates every member path, then returns the selected regular files. Selected links go to
+    /// <paramref name="link"/> when it is set. Other selected links and special files fail when the caller requires regular
+    /// files, otherwise they are skipped.</summary>
     internal List<(TarArchiveEntry Entry, string Path)> SelectFiles(ArchiveLimits limits, CancellationToken token, bool rejectLinks,
-        Action<TarArchiveEntry, string>? directory = null) {
+        Action<TarArchiveEntry, string>? directory = null, Action<TarArchiveEntry, string>? link = null) {
         List<TarArchiveEntry> entries = TarArchiveContent.ReadDirectory(Stream, limits, token);
         var paths = new ArchivePaths(limits);
         var selected = new List<(TarArchiveEntry, string)>();
@@ -315,6 +316,10 @@ internal sealed class TarSource : IDisposable {
             string path = paths.Add(name);
             if (!limits.Select(path)) continue;
             if (entry.Kind != ArchiveEntryKind.File) {
+                if (link != null && entry.Kind is ArchiveEntryKind.SymbolicLink or ArchiveEntryKind.HardLink) {
+                    link(entry, path);
+                    continue;
+                }
                 if (rejectLinks) throw new ArchiveCorruptionException("TAR member '" + path + "' is a " + Describe(entry.Kind)
                     + "; selected members must be regular files. Exclude it with IncludeFile.");
                 continue;

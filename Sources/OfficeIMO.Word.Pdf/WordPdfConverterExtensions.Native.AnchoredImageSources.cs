@@ -123,8 +123,11 @@ public static partial class WordPdfConverterExtensions {
                 return false;
             }
         }
+        // Producers often repeat the anchor's distances on the wrapping element. Only differing values leave
+        // the precedence open.
         if (wrapping.Attributes().Any(attribute => attribute.NamespaceUri == string.Empty &&
-                attribute.LocalName is "distL" or "distT" or "distR" or "distB")) {
+                attribute.LocalName is "distL" or "distT" or "distR" or "distB" &&
+                !string.Equals(attribute.Value.Trim(), anchor.Attr(attribute.LocalName)?.Trim(), StringComparison.Ordinal))) {
             unsupportedReason = "Wrap-child text distances are not qualified; their precedence over anchor distances is not inferred.";
             return false;
         }

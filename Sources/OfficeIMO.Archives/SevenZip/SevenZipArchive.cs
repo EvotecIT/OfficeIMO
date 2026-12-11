@@ -177,8 +177,9 @@ internal sealed partial class SevenZipArchive : IDisposable {
     }
 
     /// <summary>Extracts selected members into private file streams. Each selected folder is decoded once.</summary>
-    internal void ExtractTo(Func<SevenZipArchiveEntry, Stream> openStagedOutput, CancellationToken token) {
-        var (groups, empty) = SelectMembers(select: null, token);
+    internal void ExtractTo(Func<SevenZipArchiveEntry, Stream> openStagedOutput, CancellationToken token,
+        Func<SevenZipArchiveEntry, bool>? select = null) {
+        var (groups, empty) = SelectMembers(select, token);
         foreach (Member member in empty) {
             token.ThrowIfCancellationRequested();
             using var output = openStagedOutput(member.Entry);
@@ -206,8 +207,9 @@ internal sealed partial class SevenZipArchive : IDisposable {
     internal IReadOnlyList<SevenZipArchiveEntry> List() =>
         Array.AsReadOnly(_members.Select(member => member.Entry).ToArray());
 
-    internal void Read(Action<string, byte[], int, int> consume, CancellationToken token, Func<SevenZipArchiveEntry, bool>? select = null) {
-        var (groups, empty) = SelectMembers(select, token);
+    internal void Read(Action<string, byte[], int, int> consume, CancellationToken token, Func<SevenZipArchiveEntry, bool>? select = null,
+        bool allowSymbolicLinks = false) {
+        var (groups, empty) = SelectMembers(select, token, allowSymbolicLinks);
         foreach (Member member in empty) {
             token.ThrowIfCancellationRequested();
             consume(member.Entry.RelativePath, Array.Empty<byte>(), 0, 0);
@@ -229,14 +231,15 @@ internal sealed partial class SevenZipArchive : IDisposable {
         token.ThrowIfCancellationRequested();
     }
 
-    private (List<Member>?[] Groups, List<Member> Empty) SelectMembers(Func<SevenZipArchiveEntry, bool>? select, CancellationToken token) {
+    private (List<Member>?[] Groups, List<Member> Empty) SelectMembers(Func<SevenZipArchiveEntry, bool>? select, CancellationToken token,
+        bool allowSymbolicLinks = false) {
         var groups = new List<Member>?[_folders.Length];
         var empty = new List<Member>();
         long selectedBytes = 0;
         foreach (Member member in _members) {
             token.ThrowIfCancellationRequested();
             if (member.Entry.Kind == ArchiveEntryKind.Directory || !(select?.Invoke(member.Entry) ?? _limits.Select(member.Entry.RelativePath))) continue;
-            if (member.Entry.Kind != ArchiveEntryKind.File)
+            if (member.Entry.Kind != ArchiveEntryKind.File && !(allowSymbolicLinks && member.Entry.Kind == ArchiveEntryKind.SymbolicLink))
                 throw new NotSupportedException("A selected 7z member is a link or special file: " + member.Entry.Name);
             ArchiveLimits.Add(ref selectedBytes, member.Entry.Length, _limits.Expanded,
                 nameof(ArchiveExtractionOptions.MaxExpandedBytes));

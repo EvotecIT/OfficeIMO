@@ -38,6 +38,8 @@ internal sealed partial class Iso9660ImageWriter {
         foreach (ArchiveWriteEntry entry in entries) {
             _token.ThrowIfCancellationRequested();
             ArgumentNullException.ThrowIfNull(entry);
+            if (entry.Kind == ArchiveEntryKind.HardLink || entry.Kind == ArchiveEntryKind.SymbolicLink && !_options.RockRidge)
+                entry.ThrowIfLink(entry.Kind == ArchiveEntryKind.HardLink ? "ISO 9660" : "ISO 9660 without Rock Ridge");
             string path = entry.IsDirectory ? paths.AddDirectory(entry.Path.TrimEnd('/', '\\')) : paths.Add(entry.Path);
             string[] parts = path.Split('/');
             if (parts.Length - (entry.IsDirectory ? 0 : 1) > 7)
@@ -70,6 +72,8 @@ internal sealed partial class Iso9660ImageWriter {
             _token.ThrowIfCancellationRequested();
             // The common stored-source path checks for early EOF and source length changes.
             file.SourceOffset = storage.Position;
+            // A symbolic link has no data; its target lives in the Rock Ridge SL fields.
+            if (file.Entry!.Kind == ArchiveEntryKind.SymbolicLink) continue;
             try {
                 StoredArchiveWriter.WritePayload(storage, file.Entry!, uint.MaxValue, checksum: false, _buffer,
                     (length, _) => file.Length = (uint)length, _token);

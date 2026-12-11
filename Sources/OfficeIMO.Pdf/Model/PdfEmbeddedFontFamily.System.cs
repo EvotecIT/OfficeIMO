@@ -140,6 +140,19 @@ public sealed partial class PdfEmbeddedFontFamily {
         SystemFontFaceCandidate?[] faces = SelectSystemFontFaces(files, normalizedFamily, acceptedFileNamePrefixes, deferFileReads: true)
             ?? SelectSystemFontFaces(files, normalizedFamily, acceptedFileNamePrefixes, deferFileReads: false)!;
         SystemFontFaceCandidate? regularFace = faces[(int)FontFaceKind.Regular];
+        SystemFontFaceCandidate? boldFace = faces[(int)FontFaceKind.Bold];
+        SystemFontFaceCandidate? italicFace = faces[(int)FontFaceKind.Italic];
+        SystemFontFaceCandidate? boldItalicFace = faces[(int)FontFaceKind.BoldItalic];
+        if (regularFace == null && boldFace != null) {
+            // A heavy family such as Arial Black ships only faces heavier than regular. Its lightest
+            // face is the family's regular, and a bold run is emboldened on top of it.
+            regularFace = boldFace;
+            boldFace = null;
+            if (italicFace == null) {
+                italicFace = boldItalicFace;
+                boldItalicFace = null;
+            }
+        }
         if (regularFace == null) {
             fontFamily = null;
             return false;
@@ -148,9 +161,9 @@ public sealed partial class PdfEmbeddedFontFamily {
         fontFamily = FromOwnedFaces(
             string.IsNullOrWhiteSpace(pdfFamilyName) ? familyName : pdfFamilyName!,
             regularFace.Data,
-            faces[(int)FontFaceKind.Bold]?.Data,
-            faces[(int)FontFaceKind.Italic]?.Data,
-            faces[(int)FontFaceKind.BoldItalic]?.Data);
+            boldFace?.Data,
+            italicFace?.Data,
+            boldItalicFace?.Data);
         return true;
     }
 

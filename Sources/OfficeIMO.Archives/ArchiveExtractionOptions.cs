@@ -7,9 +7,12 @@ public sealed class ArchiveExtractionOptions : ArchiveReaderOptions {
     /// A compression wrapper is refused before decoding when neither its single-file nor its TAR format is allowed.
     /// Otherwise the decoded format is checked before publication.</summary>
     public IReadOnlyCollection<ArchiveFormat>? AllowedFormats { get; set; }
-    /// <summary>Restores the three archived Unix execute bits on regular files on supported .NET Unix hosts.
-    /// Other mode bits retain the filesystem defaults.</summary>
-    public bool RestoreUnixExecutePermissions { get; set; }
+    /// <summary>Which archived Unix permission bits to apply to extracted files on supported .NET Unix hosts. Defaults to
+    /// <see cref="ArchiveExtractionPermissions.None"/>.</summary>
+    public ArchiveExtractionPermissions UnixPermissions { get; set; }
+    /// <summary>What to do with selected symbolic and hard link members. Defaults to <see cref="ArchiveExtractionLinks.Refuse"/>.
+    /// TAR, ZIP, 7z, RAR5, cpio, ISO 9660 (Rock Ridge) and UDF links can be created.</summary>
+    public ArchiveExtractionLinks Links { get; set; }
     /// <summary>Optional file selection predicate receiving a normalized authored relative path.
     /// MSI aliases invoke it once with their deterministic logical target.
     /// All member names remain subject to safety, collision and payload-consistency checks.</summary>

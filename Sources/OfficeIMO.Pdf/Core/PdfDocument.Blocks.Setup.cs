@@ -86,8 +86,10 @@ public sealed partial class PdfDocument {
     internal PdfDocument PageBreak(bool preserveEmptyPage = false) { AddBlock(new PageBreakBlock(preserveEmptyPage)); return this; }
 
     /// <summary>Adds invisible vertical space to the current document flow.</summary>
-    internal PdfDocument Spacer(double height) {
-        AddBlock(new SpacerBlock(height));
+    /// <param name="height">The space in points.</param>
+    /// <param name="clipsAtFrameEnd">Ends the space at the bottom of the page or column, like Word's space after a paragraph.</param>
+    internal PdfDocument Spacer(double height, bool clipsAtFrameEnd = false) {
+        AddBlock(new SpacerBlock(height, clipsAtFrameEnd));
         return this;
     }
 

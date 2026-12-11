@@ -511,9 +511,10 @@ namespace OfficeIMO.Word {
             /// <summary>
             /// Appends <paramref name="sourceRoot"/>'s content as deleted, with its formatting and pictures.
             /// </summary>
-            private void AppendDeletedStoryContent(OfficeXmlNode container, OfficeXmlNode sourceRoot, bool? keepPictures = null) {
+            private void AppendDeletedStoryContent(OfficeXmlNode container, OfficeXmlNode sourceRoot, bool? keepPictures = null, bool? keepTablePictures = null) {
                 // Pictures go in only when the caller compares and tracks images; otherwise the copy leaves them out.
                 bool pictures = keepPictures ?? _tracksImages;
+                bool tablePictures = keepTablePictures ?? pictures;
                 foreach (OfficeXmlNode child in sourceRoot.Children().ToList()) {
                     if (child.Is(W, "p")) {
                         _copiedSources.Add(child);
@@ -528,7 +529,7 @@ namespace OfficeIMO.Word {
                         List<OfficeXmlNode> sourceParagraphs = child.DescendantElements(W, "p").ToList();
                         List<OfficeXmlNode> copiedParagraphs = copied.DescendantElements(W, "p").ToList();
                         for (int index = 0; index < Math.Min(sourceParagraphs.Count, copiedParagraphs.Count); index++) {
-                            copiedParagraphs[index].Parent.InsertBefore(CreateDeletedStoryParagraph(container, sourceParagraphs[index], pictures), copiedParagraphs[index]);
+                            copiedParagraphs[index].Parent.InsertBefore(CreateDeletedStoryParagraph(container, sourceParagraphs[index], tablePictures), copiedParagraphs[index]);
                             copiedParagraphs[index].Remove();
                         }
 
@@ -536,13 +537,109 @@ namespace OfficeIMO.Word {
                         RemoveEmptyWordColorAttributes(copied);
                     } else if (child.Is(W, "sdt") || child.Is(W, "customXml")) {
                         OfficeXmlNode content = AppendStoryWrapper(container, child, deleted: true);
-                        AppendDeletedStoryContent(content, child.Is(W, "sdt") ? child.Child(W, "sdtContent") : child, pictures);
+                        AppendDeletedStoryContent(content, child.Is(W, "sdt") ? child.Child(W, "sdtContent") : child, pictures, tablePictures);
                     } else if (child.Is(Mc, "AlternateContent")) {
                         // Block-level compatibility markup: the branch the comparison read is what the story showed.
                         OfficeXmlNode branch = WordAlternateContentResolver.SelectBranch(child);
-                        if (branch.Exists) AppendDeletedStoryContent(container, branch, pictures);
+                        if (branch.Exists) AppendDeletedStoryContent(container, branch, pictures, tablePictures);
                     }
                 }
+            }
+
+            private readonly List<(OfficeXmlNode Content, OfficeXmlNode SourceContent, bool InBody)> _deletedBlockControls = new();
+
+            /// <summary>
+            /// Notes a placed deleted block control whose content <see cref="FillDeletedBlockControls"/> replaces once the
+            /// image pass has placed removed pictures: its paragraphs would otherwise draw pictures that belong elsewhere.
+            /// </summary>
+            internal void DeferDeletedBlockControl(OfficeXmlNode content, OfficeXmlNode sourceContent, bool inBody) =>
+                _deletedBlockControls.Add((content, sourceContent, inBody));
+
+            /// <summary>
+            /// Whether a source node is inside a removed block content control that gets its own content back. A node in a
+            /// text box of the control's paragraphs isn't: the refill leaves their shapes out, so their content needs its own
+            /// pass. A text box in a cell of the control's own table comes back with that table when it keeps its pictures.
+            /// </summary>
+            internal bool IsInDeletedBlockControl(OfficeXmlNode sourceNode) {
+                bool inTextBox = false, textBoxInCell = false;
+                for (OfficeXmlNode ancestor = sourceNode.Parent; !ancestor.IsNone; ancestor = ancestor.Parent) {
+                    if (ancestor.Is(W, "txbxContent")) inTextBox = true;
+                    if (ancestor.Is(W, "tc") && inTextBox) textBoxInCell = true;
+                    if (_deletedBlockControls.Any(control => control.SourceContent == ancestor)) {
+                        return !inTextBox || textBoxInCell && RestoresTablePictures(ancestor);
+                    }
+                }
+                return false;
+            }
+
+            /// <summary>
+            /// Whether a source picture is in a table of a removed block content control that brings the table back with its
+            /// pictures in their cells, so the image pass leaves it alone. The control restores its own tables when it is in
+            /// no table cell or text box, where a later pass may rewrite its place; a text box in one of those tables' cells
+            /// comes back with it. A table in a text box of the control is left to the table pass, which copies it with its
+            /// pictures when it tracks tables.
+            /// </summary>
+            internal bool KeepsPictureInDeletedBlockControlTable(OfficeXmlNode sourceRun) {
+                if (!_tracksImages) return false;
+                bool inCell = false, inTextBox = false, inTextBoxTable = false, textBoxInCell = false;
+                for (OfficeXmlNode ancestor = sourceRun.Parent; !ancestor.IsNone; ancestor = ancestor.Parent) {
+                    if (ancestor.Is(W, "tc")) {
+                        if (inTextBox) textBoxInCell = true;
+                        inCell = true;
+                    }
+                    if (ancestor.Is(W, "txbxContent")) {
+                        if (!inTextBox) inTextBoxTable = inCell;
+                        inTextBox = true;
+                    }
+                    if (!_deletedBlockControls.Any(control => control.SourceContent == ancestor)) continue;
+                    // A text box in a cell of the control's own table comes back with that cell's paragraph.
+                    if (textBoxInCell && RestoresTablePictures(ancestor)) return true;
+                    if (inTextBox) {
+                        return inTextBoxTable && IncludesScope(_options, WordComparisonScope.Table) && _options.TrackTextFindings;
+                    }
+                    // The nearest removed control holds the cell.
+                    return inCell && RestoresTablePictures(ancestor);
+                }
+                return false;
+            }
+
+            /// <summary>Whether a removed control brings its tables back with their pictures: not when it sits in a cell or text box.</summary>
+            private bool RestoresTablePictures(OfficeXmlNode sourceContent) =>
+                _tracksImages && !AncestorW(sourceContent, "tc").Exists && !AncestorW(sourceContent, "txbxContent").Exists;
+
+            /// <summary>
+            /// Replaces the content of each placed deleted block control with deleted copies of the source control's
+            /// paragraphs and tables, so its fields, formatting and structure stay as Word's compare keeps them. Pictures
+            /// of its paragraphs stay with the image pass: one it put in the control stays there. Pictures in its tables
+            /// come back in their cells. Outside the body, a paragraph style the
+            /// edited document doesn't define is left off: Word's compare shows such a header or footer paragraph without it.
+            /// </summary>
+            internal void FillDeletedBlockControls() {
+                foreach ((OfficeXmlNode content, OfficeXmlNode sourceContent, bool inBody) in _deletedBlockControls) {
+                    if (!content.IsAttached) continue;
+                    List<OfficeXmlNode> pictures = content.DescendantElements(W, "p").ToList()
+                        .SelectMany(paragraph => paragraph.Children().ToList())
+                        .Where(child => !child.Is(W, "pPr") && (HasPicture(child) || child.DescendantElements(W, "object").Any())).ToList();
+                    foreach (OfficeXmlNode child in content.Children().ToList()) child.Remove();
+                    AppendDeletedStoryContent(content, sourceContent, keepPictures: false, keepTablePictures: RestoresTablePictures(sourceContent));
+                    OfficeXmlNode last = content.DescendantElements(W, "p").LastOrDefault();
+                    if (last.IsNone) {
+                        last = content.Append(content.CreateElement(W, "p"));
+                        TrackParagraphMark(last, "del", _options);
+                    }
+                    foreach (OfficeXmlNode picture in pictures) {
+                        picture.Remove();
+                        last.Append(picture);
+                    }
+                    if (inBody) continue;
+
+                    OfficeXmlNode styles = _target.Main is { } main ? StylesOf(main) : default;
+                    var defined = new HashSet<string>(styles.Children(W, "style").ToList().Select(style => style.Attribute(W, "styleId") ?? string.Empty), StringComparer.Ordinal);
+                    foreach (OfficeXmlNode style in content.DescendantElements(W, "pStyle").ToList()) {
+                        if (style.Parent.Is(W, "pPr") && !defined.Contains(style.Attribute(W, "val") ?? string.Empty)) style.Remove();
+                    }
+                }
+                _deletedBlockControls.Clear();
             }
 
             /// <summary>

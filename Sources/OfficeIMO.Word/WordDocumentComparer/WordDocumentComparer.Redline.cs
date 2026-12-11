@@ -61,6 +61,32 @@ namespace OfficeIMO.Word {
             }
         }
 
+        /// <summary>
+        /// Separates a paragraph that anchors a floating shape from a removed table right after it with an empty paragraph whose
+        /// mark is both inserted and deleted, so accepting or rejecting every change takes it away again. Word stops responding
+        /// when it shows the changes of such a table straight after the shape's paragraph.
+        /// </summary>
+        private static void SeparateFloatingShapesFromRemovedTables(OfficeXmlNode container, WordComparisonOptions options) {
+            foreach (OfficeXmlNode table in container.DescendantElements(W, "tbl").ToList()) {
+                if (!table.Elements(W, "tr").Any(row => row.Child(W, "trPr").Child(W, "del").Exists)) continue;
+                OfficeXmlNode previous = table.PreviousSibling;
+                while (!previous.IsNone && !previous.Is(W, "p") && !previous.Is(W, "tbl") && !previous.Is(W, "sdt") && !previous.Is(W, "customXml")) {
+                    previous = previous.PreviousSibling;
+                }
+                if (!previous.Is(W, "p") || !AnchorsFloatingShape(previous)) continue;
+                OfficeXmlNode separator = table.CreateElement(W, "p");
+                table.Parent.InsertBefore(separator, table);
+                TrackParagraphMark(separator, "ins", options);
+                OfficeXmlNode markProperties = separator.Child(W, "pPr").Child(W, "rPr");
+                OfficeXmlNode deleted = markProperties.CreateElement(W, "del");
+                SetRevisionAttributes(deleted, options.RevisionAuthor, options.RevisionDate ?? DateTime.Now);
+                markProperties.Child(W, "ins").InsertAfterSelf(deleted);
+            }
+
+            static bool AnchorsFloatingShape(OfficeXmlNode paragraph) =>
+                paragraph.DescendantElements(Wp, "anchor").Any() || paragraph.DescendantElements(W, "pict").Any(picture => picture.DescendantElements(W, "txbxContent").Any());
+        }
+
         private static void EnsureOutputDirectory(string outputPath) {
             string? directory = Path.GetDirectoryName(outputPath);
             if (!string.IsNullOrEmpty(directory)) {
@@ -117,6 +143,8 @@ namespace OfficeIMO.Word {
             ApplyTableCellFindings(source, target, result, options);
             ApplyTableRowFindings(source, target, result, options);
             ApplyTableFindings(source, target, result, options, TargetForSourceParagraph);
+            // After the table passes, so the tables a removed control brings back don't shift the tables they pair.
+            stories.FillDeletedBlockControls();
             HashSet<WordComparisonFinding> trackedHyperlinks = ApplyHyperlinkFindings(target, sourceHyperlinks, targetHyperlinks, result, options);
             stories.Write();
             ShowRunningStoriesFromFirstSection(target);
@@ -133,6 +161,7 @@ namespace OfficeIMO.Word {
             // Every story the paragraphs were compared in: the body, and headers, footers and notes still in place.
             foreach (OfficeXmlNode container in targetParagraphs.Select(entry => entry.Container).Distinct().Where(container => container.IsAttached).ToList()) {
                 MergeInsertedTextIntoFollowingDeletedParagraphs(container);
+                SeparateFloatingShapesFromRemovedTables(container, options);
             }
             bool sameDefaultParagraphStyle = HaveSameDefaultParagraphStyle(source, target);
             CarryStyles(source, target);
@@ -395,9 +424,13 @@ namespace OfficeIMO.Word {
                         if (tableIndex < targetTables.Count) {
                             List<OfficeXmlNode> targetRows = ChildrenW(targetTables[tableIndex].Table, "tr");
                             if (rowIndex >= 0 && rowIndex < targetRows.Count) {
-                                RewriteRowWithTrackedText(targetRows[rowIndex], trackInserted: true, options);
-                                // The row itself is marked inserted too, so rejecting removes it rather than leaving it empty.
-                                MarkRowRevision(targetRows[rowIndex], "ins", options);
+                                if (CanRebuildDeletedRow(targetRows[rowIndex])) {
+                                    TrackInsertedRows(new[] { targetRows[rowIndex] }, options);
+                                } else {
+                                    RewriteRowWithTrackedText(targetRows[rowIndex], trackInserted: true, options);
+                                    // The row itself is marked inserted too, so rejecting removes it rather than leaving it empty.
+                                    MarkRowRevision(targetRows[rowIndex], "ins", options);
+                                }
                                 rewrittenRows.Add(rowKey);
                             }
                         }

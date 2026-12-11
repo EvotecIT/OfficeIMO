@@ -1,0 +1,215 @@
+using System.ComponentModel;
+using System.Runtime.InteropServices;
+using System.Text;
+
+namespace OfficeIMO.Archives;
+
+/// <summary>Collects the selected link members of one extraction, checks that every link stays inside the destination
+/// before anything is published, and creates the links once the files are in place: in staging before a new destination
+/// is published, or after a merge into an existing one.</summary>
+internal sealed class ArchiveLinkPlan {
+    // Link paths are compared without case and in one Unicode form, so that a case- or normalization-insensitive
+    // destination cannot hide one link behind another name.
+    private static readonly StringComparer PathComparer = StringComparer.OrdinalIgnoreCase;
+    private static string Key(string path) => path.Normalize(NormalizationForm.FormC);
+    private readonly List<Link> _links = new();
+    private readonly int _maxPathLength, _maxDepth;
+
+    internal ArchiveLinkPlan(int maxPathLength, int maxDepth) {
+        _maxPathLength = maxPathLength;
+        _maxDepth = maxDepth;
+    }
+
+    // Walk is the target joined to the link's folder before any ".." is applied, for the link-traversal check.
+    private readonly record struct Link(string Path, bool Hard, string Target, string Resolved, string Walk);
+
+    internal int Count => _links.Count;
+
+    /// <summary>Applies the link policy to one selected link member: refuses it, leaves it out, or records it.</summary>
+    internal void Add(ArchiveExtractionLinks policy, string path, ArchiveEntryKind kind, string? target, string format) {
+        string description = kind == ArchiveEntryKind.HardLink ? "hard link" : "symbolic link";
+        if (policy == ArchiveExtractionLinks.Skip) return;
+        if (policy == ArchiveExtractionLinks.Refuse)
+            throw new NotSupportedException(format + " member '" + path + "' is a " + description
+                + ". Set Links to Skip or Create, or exclude it with IncludeFile.");
+        if (string.IsNullOrEmpty(target) || target!.IndexOf('\0') >= 0)
+            throw new ArchiveCorruptionException(format + " " + description + " '" + path + "' has no target.");
+        // A target is bounded like a member name, so walking its steps stays proportional to an ordinary path.
+        ArchiveLimits.Check(target.Length, _maxPathLength, nameof(ArchiveExtractionOptions.MaxPathLength));
+        ArchiveLimits.Check(target.Count(character => character == '/' || character == '\\') + 1, _maxDepth,
+            nameof(ArchiveExtractionOptions.MaxPathDepth));
+        bool hard = kind == ArchiveEntryKind.HardLink;
+        string walk = hard ? target.Replace('\\', '/') : Join(path, target, path);
+        _links.Add(new Link(path, hard, target, Normalize(walk, path), walk));
+    }
+
+    /// <summary>Checks the recorded links against each other and against the staged files, before publication.</summary>
+    internal void Validate(IReadOnlyCollection<ExtractedArchiveFile> files) {
+        var links = new HashSet<string>(_links.Select(link => Key(link.Path)), PathComparer);
+        var extracted = new HashSet<string>(files.Select(file => Key(file.RelativePath)), PathComparer);
+        // A hard link is bound to the exact name of an extracted file, so a differently normalized name already in a
+        // merged destination cannot stand in for it.
+        var exact = new HashSet<string>(files.Select(file => file.RelativePath), StringComparer.Ordinal);
+        foreach (Link link in _links) {
+            if (extracted.Contains(Key(link.Path))) throw new IOException("An archived link has the same path as an archived file: " + link.Path);
+            if (link.Hard) {
+                if (!exact.Contains(link.Resolved))
+                    throw new IOException("Hard link '" + link.Path + "' must name a file extracted by the same call: " + link.Target);
+                continue;
+            }
+            foreach (string step in Steps(link))
+                if (links.Contains(Key(step)))
+                    throw new IOException("Symbolic link '" + link.Path + "' points through another link: " + link.Target);
+        }
+        foreach (string path in links) {
+            for (int slash = path.IndexOf('/'); slash > 0; slash = path.IndexOf('/', slash + 1))
+                if (links.Contains(path.Substring(0, slash)))
+                    throw new IOException("An archived link is used as a folder: " + path.Substring(0, slash));
+        }
+    }
+
+    /// <summary>The paths a symbolic link's target passes through, one name at a time as the filesystem follows it, so a
+    /// target that runs through a link is caught even when a later ".." would bring it back.</summary>
+    private static IEnumerable<string> Steps(Link link) {
+        var walked = new List<string>();
+        foreach (string part in link.Walk.Split('/')) {
+            if (part.Length == 0 || part == ".") continue;
+            if (part == "..") { walked.RemoveAt(walked.Count - 1); continue; }
+            walked.Add(part);
+            yield return string.Join("/", walked);
+        }
+    }
+
+    /// <summary>Checks the links against a destination that already holds files, before anything is merged into it: no
+    /// link's folder or target may pass through an existing link, no folder may stand at a link's path, and a hard link
+    /// may not name a file the merge keeps.</summary>
+    internal void CheckMerge(string staging, string destination, ArchiveExtractionOverwrite policy) {
+        foreach (Link link in _links) {
+            CheckFilesystem(destination, link);
+            RejectFolder(Full(destination, link.Path));
+            if (link.Hard && File.Exists(Full(destination, link.Resolved))
+                && !ArchiveExtractor.Replaces(policy, Full(staging, link.Resolved), Full(destination, link.Resolved)))
+                throw new IOException("Hard link '" + link.Path + "' names a file the extraction would leave in place: " + link.Target);
+        }
+    }
+
+    /// <summary>Refuses a link whose folder, or whose target at any step, is an existing link or reparse point.</summary>
+    private static void CheckFilesystem(string root, Link link) {
+        ArchivePaths.RejectLinks(Path.GetDirectoryName(Full(root, link.Path))!, root);
+        if (link.Hard) ArchivePaths.RejectLinks(Full(root, link.Resolved), root);
+        else foreach (string step in Steps(link)) ArchivePaths.RejectLinks(Full(root, step), root);
+    }
+
+    /// <summary>Creates the links under <paramref name="root"/>, the staging folder of a new destination or the destination a
+    /// merge filled, and returns their relative paths. An existing entry at a link's path is replaced only under
+    /// <see cref="ArchiveExtractionOverwrite.Overwrite"/>: links carry no time to compare, so the other policies keep it.</summary>
+    internal IReadOnlyList<string> Create(string root, IReadOnlyCollection<ExtractedArchiveFile> published,
+        ArchiveExtractionOverwrite policy, CancellationToken token) {
+        if (_links.Count == 0) return Array.Empty<string>();
+        var available = new HashSet<string>(published.Select(file => file.RelativePath), StringComparer.Ordinal);
+        List<Link> ordered = _links.OrderBy(link => link.Path, StringComparer.Ordinal).ToList();
+        // Every link's folder exists before the first link is made, so a symbolic link to a folder that only another
+        // link's path creates still gets the folder kind Windows fixes at creation.
+        foreach (Link link in ordered) {
+            token.ThrowIfCancellationRequested();
+            string path = Full(root, link.Path);
+            CheckFilesystem(root, link);
+            Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+            ArchivePaths.RejectLinks(Path.GetDirectoryName(path)!, root);
+            RejectFolder(path);
+        }
+        var created = new List<string>();
+        foreach (Link link in ordered) {
+            token.ThrowIfCancellationRequested();
+            string path = Full(root, link.Path);
+            string target = Full(root, link.Resolved);
+            CheckFilesystem(root, link);
+            if (File.Exists(path) || IsLink(path)) {
+                if (policy != ArchiveExtractionOverwrite.Overwrite) continue;
+                File.Delete(path);
+            }
+            if (link.Hard) {
+                // A merge that kept an existing file at the target would link to a file this extraction did not write.
+                if (!available.Contains(link.Resolved))
+                    throw new IOException("Hard link '" + link.Path + "' names a file the extraction left in place: " + link.Target);
+                CreateHardLink(path, target);
+            } else {
+                // The written target uses the separators validation walked: on Unix a backslash would otherwise stay part of a name.
+                CreateSymbolicLink(path, link.Target.Replace('\\', '/').Replace('/', Path.DirectorySeparatorChar), Directory.Exists(target));
+            }
+            created.Add(link.Path);
+        }
+        return created.AsReadOnly();
+    }
+
+    /// <summary>Joins a relative symbolic link target to the link's folder, refusing absolute targets.</summary>
+    private static string Join(string linkPath, string target, string subject) {
+        string text = target.Replace('\\', '/');
+        if (text.StartsWith("/", StringComparison.Ordinal) || text.Length >= 2 && text[1] == ':')
+            throw new IOException("Symbolic link '" + subject + "' has an absolute target: " + target);
+        int slash = linkPath.LastIndexOf('/');
+        string folder = slash < 0 ? string.Empty : linkPath.Substring(0, slash);
+        return folder.Length == 0 ? text : folder + "/" + text;
+    }
+
+    private static string Normalize(string path, string subject) {
+        var parts = new List<string>();
+        foreach (string part in path.Replace('\\', '/').Split('/')) {
+            if (part.Length == 0 || part == ".") continue;
+            if (part == "..") {
+                if (parts.Count == 0) throw new IOException("Link '" + subject + "' points outside the destination.");
+                parts.RemoveAt(parts.Count - 1);
+            } else parts.Add(part);
+        }
+        return string.Join("/", parts);
+    }
+
+    private static string Full(string destination, string relative) =>
+        relative.Length == 0 ? destination : Path.Combine(destination, relative.Replace('/', Path.DirectorySeparatorChar));
+
+    private static void RejectFolder(string path) {
+        if (Directory.Exists(path) && !IsLink(path)) throw new IOException("A folder is in the way of an archived link: " + path);
+    }
+
+    private static bool IsLink(string path) {
+        try { return (File.GetAttributes(path) & FileAttributes.ReparsePoint) != 0; }
+        catch (FileNotFoundException) { return false; }
+        catch (DirectoryNotFoundException) { return false; }
+    }
+
+    private static void CreateSymbolicLink(string path, string target, bool directory) {
+#if NET6_0_OR_GREATER
+        if (directory) Directory.CreateSymbolicLink(path, target);
+        else File.CreateSymbolicLink(path, target);
+#else
+        if (RuntimeInformation.IsOSPlatform(OSPlatform.Windows)) {
+            // SYMBOLIC_LINK_FLAG_ALLOW_UNPRIVILEGED_CREATE lets Developer Mode accounts create links.
+            if (!NativeMethods.CreateSymbolicLinkW(path, target, (directory ? 1 : 0) | 2)) throw Failure("symbolic link", path);
+        } else if (NativeMethods.symlink(target, path) != 0) throw Failure("symbolic link", path);
+#endif
+    }
+
+    private static void CreateHardLink(string path, string target) {
+        if (RuntimeInformation.IsOSPlatform(OSPlatform.Windows)) {
+            if (!NativeMethods.CreateHardLinkW(path, target, IntPtr.Zero)) throw Failure("hard link", path);
+        } else if (NativeMethods.link(target, path) != 0) throw Failure("hard link", path);
+    }
+
+    private static IOException Failure(string kind, string path) =>
+        new("Cannot create " + kind + " " + path + ": " + new Win32Exception(Marshal.GetLastWin32Error()).Message);
+
+    private static class NativeMethods {
+        [DllImport("libc", SetLastError = true, CharSet = CharSet.Ansi)]
+        internal static extern int link(string existing, string created);
+        [DllImport("kernel32", SetLastError = true, CharSet = CharSet.Unicode)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        internal static extern bool CreateHardLinkW(string created, string existing, IntPtr security);
+#if !NET6_0_OR_GREATER
+        [DllImport("libc", SetLastError = true, CharSet = CharSet.Ansi)]
+        internal static extern int symlink(string target, string created);
+        [DllImport("kernel32", SetLastError = true, CharSet = CharSet.Unicode)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        internal static extern bool CreateSymbolicLinkW(string created, string target, int flags);
+#endif
+    }
+}

@@ -19,6 +19,13 @@ internal static partial class ArchiveExtractor {
             }
             string path = paths.Add(authored ?? entry.RawName);
             if (!limits.Select(path)) continue;
+            if (entry.Kind is ArchiveEntryKind.SymbolicLink or ArchiveEntryKind.HardLink) {
+                string? target = entry.LinkTarget;
+                if (format == ArchiveFormatKind.Cpio && entry.Kind == ArchiveEntryKind.HardLink && target != null)
+                    target = CpioArchiveDirectory.RelativeName(target);
+                limits.LinkPlan.Add(limits.Links, path, entry.Kind, target, ArchiveFormat.From(format).ToString());
+                continue;
+            }
             if (!entry.CanRead) throw new NotSupportedException(entry.Diagnostic!.Message + " " + entry.RawName);
             limits.CheckEntry(entry.Length);
             ArchiveLimits.Add(ref total, entry.Length, limits.Expanded, nameof(ArchiveExtractionOptions.MaxExpandedBytes));

@@ -8,7 +8,7 @@ public sealed class SevenZipArchiveWriterTests {
         ArchiveWriteEntry[] entries = {
             ArchiveWriteEntry.Directory("tree/empty-dir/", stamp),
             ArchiveWriteEntry.File("tree/empty-file.txt", Array.Empty<byte>(), stamp),
-            ArchiveWriteEntry.File("tree/café.bin", () => new MemoryStream(payload, writable: false), stamp, unixExecuteBits: 0x40)
+            ArchiveWriteEntry.File("tree/café.bin", () => new MemoryStream(payload, writable: false), stamp, unixMode: 0x1E4)
         };
 
         using var first = new MemoryStream();
@@ -44,7 +44,7 @@ public sealed class SevenZipArchiveWriterTests {
 
         using var fixtures = new ArchiveFixtures();
         first.Position = 0;
-        ArchiveReader.Extract(first, fixtures.Destination, new() { RestoreUnixExecutePermissions = true });
+        ArchiveReader.Extract(first, fixtures.Destination, new() { UnixPermissions = ArchiveExtractionPermissions.Execute });
         string emptyDirectory = Path.Combine(fixtures.Destination, "tree", "empty-dir");
         string file = Path.Combine(fixtures.Destination, "tree", "café.bin");
         Assert.True(Directory.Exists(emptyDirectory));

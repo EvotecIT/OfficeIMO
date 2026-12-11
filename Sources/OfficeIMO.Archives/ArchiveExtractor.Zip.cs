@@ -31,6 +31,11 @@ internal static partial class ArchiveExtractor {
         long written = total;
         var directories = new List<(string Path, DateTimeOffset? LastWriteTime)>();
         ZipArchiveContent.Read(source, limits, (path, payload, record) => {
+            if (ZipArchiveContent.IsSymbolicLink(record)) {
+                limits.LinkPlan.Add(limits.Links, path, ArchiveEntryKind.SymbolicLink,
+                    ReadLinkTarget(payload, record.UncompressedSize, limits, token), "ZIP");
+                return;
+            }
             WriteStream(staging, path, payload, record.UncompressedSize, limits, files, ref written, token);
             ApplyFileMetadata(staging, path, ArchiveTimestamp.ReadZipDos(record.DosDate, record.DosTime),
                 ZipArchiveContent.UnixMode(record), limits);

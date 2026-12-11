@@ -7,6 +7,9 @@ internal sealed class SevenZipAes {
     internal const int MethodId = 0x06f10701;
     internal const string PasswordRequired = "7Z_PASSWORD_REQUIRED";
     internal const string PasswordRejected = "7Z_PASSWORD_REJECTED";
+    /// <summary>The SHA-256 cycles power the writer uses, matching the reference producer.</summary>
+    internal const int WriterPower = 19;
+    internal const int BlockSize = 16;
     private const int DirectPower = 63;
     private const int MaximumPower = 20;
     private const int MaximumPasswordCodeUnits = 1024;
@@ -35,6 +38,28 @@ internal sealed class SevenZipAes {
         _saltId = Convert.ToBase64String(_salt);
     }
 
+    /// <summary>Spells Power <see cref="WriterPower"/>, no salt and a full 16-byte stored IV.</summary>
+    internal static byte[] WriterProperties(byte[] iv) {
+        if (iv.Length != BlockSize) throw new ArgumentException("A 16-byte IV is required.", nameof(iv));
+        var properties = new byte[2 + BlockSize];
+        properties[0] = 0x40 | WriterPower; // The IV add-one bit with the power.
+        properties[1] = BlockSize - 1; // No salt; the IV nibble adds 15 to the add-one bit.
+        Buffer.BlockCopy(iv, 0, properties, 2, BlockSize);
+        return properties;
+    }
+
+    /// <summary>Refuses a writer password whose key schedule this reader would reject under its derivation budget.</summary>
+    internal static void ValidateWriterPassword(string password, string parameterName) {
+        var (rounds, bytes) = KeyCost(WriterPower, 0, password.Length);
+        if (password.Length > MaximumPasswordCodeUnits || rounds > ArchiveBlockBudget.MaximumSevenZipKdfRounds
+            || bytes > ArchiveBlockBudget.MaximumSevenZipKdfBytes)
+            throw new ArgumentException("The 7z password is too long for the AES key derivation readers accept.", parameterName);
+    }
+
+    /// <summary>Derives the writer's key once; callers clear it when the archive is written.</summary>
+    internal static byte[] DeriveWriterKey(string password, CancellationToken token) =>
+        DeriveKey(password, Array.Empty<byte>(), KeyCost(WriterPower, 0, password.Length).Rounds, token);
+
     internal static void ValidateExtent(long packed, long unpacked) {
         if (packed % 16 != 0 || unpacked > packed || packed - unpacked >= 16)
             throw SevenZipInput.Invalid("The 7z AES ciphertext does not match the declared padded length.");
@@ -45,7 +70,7 @@ internal sealed class SevenZipAes {
         // Actual open verifies the stored pack before enforcing password and KDF parameter limits.
         if (password == null || password.Length > MaximumPasswordCodeUnits || (_power > MaximumPower && _power != DirectPower)
             || budget.FindSevenZipKey(KeyId) != null || plannedKeys?.Add(KeyId) == false) return 0;
-        var (rounds, bytes) = KeyCost(password.Length);
+        var (rounds, bytes) = KeyCost(_power, _salt.Length, password.Length);
         return rounds + bytes;
     }
 
@@ -61,10 +86,10 @@ internal sealed class SevenZipAes {
     private byte[] CacheKey(string password, ArchiveBlockBudget budget, CancellationToken token) {
         ArchiveLimits.Check(password.Length, MaximumPasswordCodeUnits, "MaxSevenZipPasswordCodeUnits");
         if (_power != DirectPower) ArchiveLimits.Check(_power, MaximumPower, "MaxSevenZipAesKdfPower");
-        var (rounds, bytes) = KeyCost(password.Length);
+        var (rounds, bytes) = KeyCost(_power, _salt.Length, password.Length);
         budget.ChargeSevenZipKey(rounds, bytes);
         token.ThrowIfCancellationRequested();
-        byte[] key = DeriveKey(password, rounds, token);
+        byte[] key = DeriveKey(password, _salt, rounds, token);
         try {
             token.ThrowIfCancellationRequested();
             budget.RememberSevenZipKey(KeyId, key);
@@ -81,26 +106,26 @@ internal sealed class SevenZipAes {
     internal static ArchivePasswordException Unverified(string subject) =>
         new(subject, true, "The encrypted 7z member or encoded header could not be decoded or verified.");
 
-    private (int Rounds, long Bytes) KeyCost(int passwordLength) {
-        if (_power == DirectPower) return (0, 32);
-        int rounds = 1 << _power;
-        return (rounds, checked((long)rounds * (_salt.Length + 2 * passwordLength + 8)));
+    private static (int Rounds, long Bytes) KeyCost(int power, int saltLength, int passwordLength) {
+        if (power == DirectPower) return (0, 32);
+        int rounds = 1 << power;
+        return (rounds, checked((long)rounds * (saltLength + 2L * passwordLength + 8)));
     }
 
-    private byte[] DeriveKey(string password, int rounds, CancellationToken token) {
+    private static byte[] DeriveKey(string password, byte[] salt, int rounds, CancellationToken token) {
         if (rounds == 0) {
             var direct = new byte[32];
-            Buffer.BlockCopy(_salt, 0, direct, 0, _salt.Length);
-            WriteCodeUnits(password, direct, _salt.Length, direct.Length - _salt.Length);
+            Buffer.BlockCopy(salt, 0, direct, 0, salt.Length);
+            WriteCodeUnits(password, direct, salt.Length, direct.Length - salt.Length);
             return direct;
         }
 
-        int stride = _salt.Length + 2 * password.Length + 8;
+        int stride = salt.Length + 2 * password.Length + 8;
         int records = Math.Min(rounds, (64 * 1024) / stride);
         var buffer = new byte[records * stride];
         try {
-            Buffer.BlockCopy(_salt, 0, buffer, 0, _salt.Length);
-            WriteCodeUnits(password, buffer, _salt.Length, 2 * password.Length);
+            Buffer.BlockCopy(salt, 0, buffer, 0, salt.Length);
+            WriteCodeUnits(password, buffer, salt.Length, 2 * password.Length);
             for (int record = 1; record < records; record++)
                 Buffer.BlockCopy(buffer, 0, buffer, record * stride, stride - 8);
 

@@ -102,7 +102,8 @@ namespace OfficeIMO.Word.Pdf {
             public void ColumnBreak() => _pdf.PageBreak(preserveEmptyPage: true);
             public void Spacer(double height) => _pdf.Spacer(height);
             public void ParagraphSpacingBefore(double height) { if (height > 0D) _pdf.Spacer(height); }
-            public void ParagraphSpacingAfter(double height) { if (height > 0D) _pdf.Spacer(height); }
+            // Word never carries a paragraph's space after onto the next page.
+            public void ParagraphSpacingAfter(double height) { if (height > 0D) _pdf.Spacer(height, clipsAtFrameEnd: true); }
             public void Bookmark(string name) => _pdf.Bookmark(name);
             public void TableOfContents(PdfCore.PdfTableOfContentsOptions options) => _pdf.TableOfContents(options);
             public void HR(double? thickness = null, global::OfficeIMO.OfficeColor? color = null, double? spacingBefore = null, double? spacingAfter = null, PdfCore.PdfHorizontalRuleStyle? style = null) => _pdf.HR(thickness, color, spacingBefore, spacingAfter, style);
