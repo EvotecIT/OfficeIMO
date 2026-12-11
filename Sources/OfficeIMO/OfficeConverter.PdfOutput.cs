@@ -50,7 +50,7 @@ public static partial class OfficeConverter {
         "html-pdf" => settings.Html?.PdfOptions,
         "epub-pdf" when settings.OutputProfile != OfficeConversionProfile.TextOnly => settings.Html?.PdfOptions,
         "txt-pdf" => settings.PlainText?.PdfOptions,
-        "email-pdf" when settings.OutputProfile != OfficeConversionProfile.TextOnly => settings.EmailPdf?.Pdf.PdfOptions,
+        "email-pdf" when settings.OutputProfile != OfficeConversionProfile.TextOnly => settings.EmailPdf?.HtmlPdfOptions.PdfOptions,
         "email-pdf" or "epub-pdf" or "reader-visio-pdf" => settings.ReaderPdf?.PdfOptions,
         _ => null
     };

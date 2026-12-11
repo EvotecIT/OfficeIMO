@@ -31,8 +31,6 @@ public sealed class PdfBridgeApiContracts {
         Assert.Throws<PdfReadLimitException>(() =>
             document.ToExcel(new PdfExcelExportOptions { ReadOptions = readOptions }));
         Assert.Throws<PdfReadLimitException>(() =>
-            document.ToRtf(new PdfRtfExportOptions { ReadOptions = readOptions }));
-        Assert.Throws<PdfReadLimitException>(() =>
             document.ToHtml(new PdfHtmlExportOptions { ReadOptions = readOptions }));
         Assert.Throws<PdfReadLimitException>(() =>
             document.ToPowerPoint(new PdfPowerPointExportOptions { ReadOptions = readOptions }));

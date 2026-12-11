@@ -43,8 +43,7 @@ public class RtfWordTabStopTests {
         RtfDocument source = CreateDirectTabSource(out RtfParagraph paragraph, "body");
         paragraph.AddText("A\tB\tC").FontSize(12);
         using PdfPigDocument direct = PdfPigDocument.Open((source.ToPdf(new RtfPdfExportOptions {
-            ResourcePolicy = PdfCore.PdfResourcePolicy.CreatePortableDeterministic(),
-            TextFallbacks = PdfCore.PdfTextFallbackFeatures.None
+            PdfOptions = { ResourcePolicy = PdfCore.PdfResourcePolicy.CreatePortableDeterministic(), TextFallbacks = PdfCore.PdfTextFallbackFeatures.None }
         })).ToBytes());
         using WordDocument word = source.ToWord();
         using PdfPigDocument composed = PdfPigDocument.Open((word.ToPdf(new WordPdfExportOptions {

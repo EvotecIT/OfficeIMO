@@ -23,7 +23,7 @@ public sealed class HtmlSiteBundleTests {
             new HtmlSiteBundleOptions { ArchiveBaseUri = new Uri("https://archive.example.test/site/") });
         HtmlRenderRequest prepared = bundle.CreateRenderRequest(HtmlRenderRequest.Create(
             HtmlRenderIntentProfile.PrintPaged, HtmlRenderEncoder.Svg,
-            HtmlPdfExportOptions.ForImageExport(new HtmlPdfExportOptions { ResourcePolicy = PdfCore.PdfResourcePolicy.CreatePortableDeterministic() })));
+            HtmlPdfExportOptions.ForImageExport(new HtmlPdfExportOptions { PdfOptions = { ResourcePolicy = PdfCore.PdfResourcePolicy.CreatePortableDeterministic() } })));
         var options = (HtmlPdfExportOptions)prepared.Options;
         options.ResourcePolicy.AllowEmbeddedPackageResources = false;
         HtmlRenderRequest request = prepared.WithOptions(options).WithEncoder(encoder);
@@ -57,8 +57,8 @@ public sealed class HtmlSiteBundleTests {
         HtmlSiteBundle bundle = HtmlSiteBundle.Load(zip);
         int hostCalls = 0;
         var options = new HtmlPdfExportOptions {
-            ResourcePolicy = PdfCore.PdfResourcePolicy.CreatePortableDeterministic(),
-            ResourceResolver = (resource, token) => { hostCalls++; return Task.FromResult<HtmlResolvedResource?>(null); }
+            ResourceResolver = (resource, token) => { hostCalls++; return Task.FromResult<HtmlResolvedResource?>(null); },
+            PdfOptions = { ResourcePolicy = PdfCore.PdfResourcePolicy.CreatePortableDeterministic() }
         };
         options.ResourcePolicy.AllowEmbeddedPackageResources = allowEmbedded;
         HtmlRenderRequest request = bundle.CreateRenderRequest(HtmlRenderRequest.Create(
@@ -94,7 +94,7 @@ public sealed class HtmlSiteBundleTests {
         Assert.Equal(new Uri("https://archive.example.test/site/articles/index.html"), bundle.BaseUri);
 
         HtmlRenderOptions options = pdfPolicy
-            ? new HtmlPdfExportOptions { ResourcePolicy = PdfCore.PdfResourcePolicy.CreatePortableDeterministic() }
+            ? new HtmlPdfExportOptions { PdfOptions = { ResourcePolicy = PdfCore.PdfResourcePolicy.CreatePortableDeterministic() } }
             : new HtmlRenderOptions();
         options.Margins = HtmlRenderMargins.All(0);
         HtmlRenderRequest original = HtmlRenderRequest.Create(HtmlRenderIntentProfile.PrintPaged, HtmlRenderEncoder.Svg, HtmlPdfExportOptions.ForImageExport(options));
@@ -112,7 +112,7 @@ public sealed class HtmlSiteBundleTests {
         Assert.Null(original.Options.ResourceResolver);
         Assert.Null(original.Options.BaseUri);
 
-        var pdfOptions = new HtmlPdfExportOptions { ResourcePolicy = PdfCore.PdfResourcePolicy.CreatePortableDeterministic() };
+        var pdfOptions = new HtmlPdfExportOptions { PdfOptions = { ResourcePolicy = PdfCore.PdfResourcePolicy.CreatePortableDeterministic() } };
         Assert.True(pdfOptions.ResourcePolicy.AllowEmbeddedPackageResources);
         Assert.False(pdfOptions.ResourcePolicy.AllowRemoteResourceResolution);
         Assert.False(pdfOptions.ResourcePolicy.AllowLocalFileAccess);
@@ -140,8 +140,10 @@ public sealed class HtmlSiteBundleTests {
             ("photo.png", PdfPngTestImages.CreateRgbPng(2, 2)));
         HtmlSiteBundle bundle = HtmlSiteBundle.Load(zip);
         int hostCalls = 0;
-        var options = new HtmlPdfExportOptions { ResourcePolicy = PdfCore.PdfResourcePolicy.CreatePortableDeterministic(),
-            ResourceResolver = (request, token) => { hostCalls++; return Task.FromResult<HtmlResolvedResource?>(null); } };
+        var options = new HtmlPdfExportOptions {
+            ResourceResolver = (request, token) => { hostCalls++; return Task.FromResult<HtmlResolvedResource?>(null); },
+            PdfOptions = { ResourcePolicy = PdfCore.PdfResourcePolicy.CreatePortableDeterministic() }
+        };
         options.ResourcePolicy.AllowEmbeddedPackageResources = false;
         HtmlRenderRequest request = HtmlRenderRequest.Create(
             HtmlRenderIntentProfile.PrintPaged, image ? HtmlRenderEncoder.Svg : HtmlRenderEncoder.Pdf, options);

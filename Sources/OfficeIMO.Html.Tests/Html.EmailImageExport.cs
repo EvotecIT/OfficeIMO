@@ -343,6 +343,37 @@ public sealed class HtmlEmailImageExportTests {
     }
 
     [Fact]
+    public async Task EmailPdfOverloadsWriteTheMessageAndHonourTheOuterSharedSettings() {
+        var email = new EmailDocument { Subject = "Quarterly update" };
+        email.Body.Text = "Hello from the PDF lane.";
+
+        using (OfficeIMO.Pdf.PdfDocument model = email.ToPdf(null, out OfficeConversionReport modelReport)) {
+            Assert.Equal("Email", modelReport.Source);
+            Assert.Contains("Quarterly update", OfficeIMO.Pdf.PdfDocument.Load(model.ToBytes()).ExtractText());
+        }
+
+        string folder = Path.Combine(Path.GetTempPath(), "officeimo-email-pdf-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(folder);
+        try {
+            string path = Path.Combine(folder, "message.pdf");
+            OfficeConversionReport saved = await email.SaveAsPdfAsync(path);
+            Assert.Equal(Path.GetFullPath(path), saved.OutputPath);
+            Assert.Throws<IOException>(() => email.SaveAsPdf(path,
+                new EmailPdfExportOptions { FileConflict = OfficeFileConflictPolicy.Fail }));
+        } finally {
+            Directory.Delete(folder, recursive: true);
+        }
+
+        var rtfOnly = new EmailDocument();
+        rtfOnly.Body.Rtf = "{\\rtf1\\ansi Rendered RTF body}";
+        var failOnLoss = new EmailPdfExportOptions { LossPolicy = OfficeLossPolicy.Fail };
+        OfficeConversionException exception = Assert.ThrowsAny<OfficeConversionException>(() =>
+            rtfOnly.SaveAsPdf(new MemoryStream(), failOnLoss));
+        Assert.Contains(exception.Report.Diagnostics, diagnostic => diagnostic.Code == "EMAIL_BODY_RTF_PROJECTED");
+        Assert.Equal(new EmailPdfExportOptions().HtmlPdfOptions.LossPolicy, failOnLoss.HtmlPdfOptions.LossPolicy);
+    }
+
+    [Fact]
     public async Task EmailInlineResolverDoesNotWeakenFallbackUrlPolicy() {
         var email = new EmailDocument { Subject = "Policy boundary" };
         email.Body.Html = "<img src=\"file:///private/secret.png\" alt=\"blocked\">";

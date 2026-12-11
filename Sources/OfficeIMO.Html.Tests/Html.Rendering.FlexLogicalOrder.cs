@@ -17,7 +17,7 @@ public sealed partial class HtmlRenderingTests {
         string html = CreateFlexLogicalOrderFixture(containerStyle, primaryStyle, sidebarStyle);
         byte[] pdf = (HtmlConversionDocument.Parse(html).ToPdf(new HtmlPdfExportOptions {
             AutoFitWidePrintContent = false,
-            ResourcePolicy = PdfCore.PdfResourcePolicy.CreatePortableDeterministic()
+            PdfOptions = { ResourcePolicy = PdfCore.PdfResourcePolicy.CreatePortableDeterministic() }
         })).ToBytes();
         PdfCore.PdfDocument document = PdfCore.PdfDocument.Load(new System.IO.MemoryStream(pdf));
         Assert.Equal(2, document.Pages.Count);

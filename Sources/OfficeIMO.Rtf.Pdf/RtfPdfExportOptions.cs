@@ -5,46 +5,50 @@ namespace OfficeIMO.Rtf.Pdf;
 /// <summary>
 /// Controls conversion from an RTF document model to a first-party PDF document.
 /// </summary>
+/// <remarks>
+/// <see cref="OfficeOutputOptions.LossPolicy"/> defaults to <see cref="OfficeLossPolicy.Report"/>.
+/// <see cref="OfficeOutputOptions.MaxOutputBytes"/> limits the written PDF; page limits live on
+/// <see cref="PdfCore.PdfCreateOptions.MaxGeneratedPages"/>. RTF to PDF reports no progress and formats no
+/// culture-dependent values, so <see cref="OfficeOutputOptions.Progress"/> and <see cref="OfficeOutputOptions.Culture"/>
+/// must stay null.
+/// </remarks>
 [PowerForge.Fluent.Fluent]
-public sealed class RtfPdfExportOptions {
-    /// <summary>Rejects fidelity loss before returning PDF or writing its destination.</summary>
-    public bool FailOnLoss { get; set; }
-    internal System.Threading.CancellationToken CancellationToken { get; set; }
-
+public sealed class RtfPdfExportOptions : OfficeOutputOptions {
     /// <summary>Default number of distinct document font families allowed to probe installed system fonts.</summary>
-    public const int DefaultMaximumSystemFontFamilies = 32;
+    public const int DefaultMaxSystemFontFamilies = 32;
 
-    private PdfCore.PdfResourcePolicy _resourcePolicy = PdfCore.PdfResourcePolicy.CreateDefault();
+    private PdfCore.PdfCreateOptions _pdfOptions = new PdfCore.PdfCreateOptions();
+
     /// <summary>Creates RTF to PDF save options.</summary>
     public RtfPdfExportOptions() {
     }
 
-    /// <summary>Optional PDF engine options. The converter clones the instance before applying RTF page setup.</summary>
-    public PdfCore.PdfCreateOptions? PdfOptions { get; set; }
+    internal System.Threading.CancellationToken CancellationToken { get; set; }
 
-    /// <summary>Built-in generated-text fallback groups. Set to None for exact document-font output.</summary>
-    public PdfCore.PdfTextFallbackFeatures TextFallbacks { get; set; } = PdfCore.PdfTextFallbackFeatures.Default;
-
-    /// <summary>Host-resource policy. Defaults to balanced conversion: system fonts and bounded in-source resources are allowed, while local and remote reads are denied.</summary>
-    public PdfCore.PdfResourcePolicy ResourcePolicy {
-        get => _resourcePolicy;
-        set => _resourcePolicy = value ?? throw new ArgumentNullException(nameof(value));
+    /// <summary>
+    /// PDF writer settings, including the body font, resource policy, text fallbacks, metadata and generation limits.
+    /// The converter works on a copy and applies the RTF page setup over its page settings. Page styling is neutral
+    /// unless <see cref="PdfCore.PdfCreateOptions.Theme"/> is set.
+    /// </summary>
+    public PdfCore.PdfCreateOptions PdfOptions {
+        get => _pdfOptions;
+        set => _pdfOptions = value ?? throw new ArgumentNullException(nameof(value));
     }
 
     internal PdfCore.PdfConversionReport Report { get; } = new PdfCore.PdfConversionReport();
     internal HashSet<RtfParagraph> DiagnosedFrameParagraphs { get; } = new HashSet<RtfParagraph>();
     internal HashSet<RtfParagraph> DiagnosedBarTabParagraphs { get; } = new HashSet<RtfParagraph>();
     internal HashSet<RtfParagraph> DiagnosedRunningParagraphs { get; } = new HashSet<RtfParagraph>();
-    // Prepared image occurrences belong to one normalized conversion. CloneForConversion
+    // Prepared image occurrences belong to one normalized conversion. A conversion snapshot
     // deliberately starts a new cache so payloads never leak between conversions.
     internal Dictionary<RtfParagraph, Dictionary<int, PdfCore.PdfTextRun?>> PreparedRunningImages { get; }
         = new Dictionary<RtfParagraph, Dictionary<int, PdfCore.PdfTextRun?>>();
 
-    /// <summary>When true, RTF hidden runs are included in PDF output. Hidden text is skipped by default.</summary>
-    public bool IncludeHiddenText { get; set; }
-
-    /// <summary>When true, supported top-level and inline PNG/JPEG images are emitted to the PDF.</summary>
-    public bool IncludeImages { get; set; } = true;
+    /// <summary>
+    /// Parts of the RTF document written to the PDF. Defaults to <see cref="RtfPdfContent.Default"/>: everything except
+    /// hidden text.
+    /// </summary>
+    public RtfPdfContent Content { get; set; } = RtfPdfContent.Default;
 
     /// <summary>
     /// Optional converter for image formats that the managed drawing layer cannot rasterize, such as WMF and EMF.
@@ -58,53 +62,77 @@ public sealed class RtfPdfExportOptions {
     /// <summary>Default image height in PDF points when the RTF image does not carry a desired height.</summary>
     public double DefaultImageHeight { get; set; } = 96;
 
-    /// <summary>When true, RTF title, author, subject, and keywords are copied to PDF metadata.</summary>
-    public bool IncludeMetadata { get; set; } = true;
-
-    /// <summary>When true, RTF tables are converted to PDF tables.</summary>
-    public bool IncludeTables { get; set; } = true;
-
-    /// <summary>When true, semantic RTF header and footer paragraphs are mapped to PDF running content.</summary>
-    public bool IncludeHeaderFooters { get; set; } = true;
-
-    /// <summary>When true, footnote, endnote, and annotation bodies referenced by runs are appended to PDF output.</summary>
-    public bool IncludeNotes { get; set; } = true;
-
     /// <summary>
     /// Maximum number of distinct RTF font families allowed to trigger installed-font resolution.
     /// Additional families use dependency-free PDF fallbacks. Set to zero to disable system-font probes.
     /// </summary>
-    public int MaximumSystemFontFamilies { get; set; } = DefaultMaximumSystemFontFamilies;
+    public int MaxSystemFontFamilies { get; set; } = DefaultMaxSystemFontFamilies;
 
-    /// <summary>Returns a normalized copy with valid dimensions and independent PDF options.</summary>
-    public RtfPdfExportOptions Clone() => CloneForConversion();
+    /// <summary>Creates an independent copy of these settings, including the PDF writer settings.</summary>
+    public RtfPdfExportOptions Clone() => (RtfPdfExportOptions)CloneCore();
 
-    internal RtfPdfExportOptions CloneForConversion() {
-        if (DefaultImageWidth <= 0) {
-            throw new ArgumentOutOfRangeException(nameof(DefaultImageWidth), "Default image width must be greater than zero.");
-        }
-
-        if (DefaultImageHeight <= 0) {
-            throw new ArgumentOutOfRangeException(nameof(DefaultImageHeight), "Default image height must be greater than zero.");
-        }
-        ArgumentOutOfRangeException.ThrowIfNegative(MaximumSystemFontFamilies);
-
-        return new RtfPdfExportOptions {
-            FailOnLoss = FailOnLoss,
-            PdfOptions = PdfOptions?.Clone(),
-            TextFallbacks = TextFallbacks,
-            ResourcePolicy = ResourcePolicy.Clone(),
-            IncludeHiddenText = IncludeHiddenText,
-            IncludeImages = IncludeImages,
+    /// <inheritdoc />
+    protected override OfficeOutputOptions CloneCore() {
+        var copy = new RtfPdfExportOptions {
+            PdfOptions = PdfOptions.Clone(),
+            Content = Content,
             ImageConverter = ImageConverter,
             DefaultImageWidth = DefaultImageWidth,
             DefaultImageHeight = DefaultImageHeight,
-            IncludeMetadata = IncludeMetadata,
-            IncludeTables = IncludeTables,
-            IncludeHeaderFooters = IncludeHeaderFooters,
-            IncludeNotes = IncludeNotes,
-            MaximumSystemFontFamilies = MaximumSystemFontFamilies
+            MaxSystemFontFamilies = MaxSystemFontFamilies
         };
+        CopyOutputOptionsTo(copy);
+        return copy;
     }
 
+    /// <inheritdoc />
+    protected override void ValidateCore() {
+        RejectCulture("RTF to PDF");
+        if (Progress != null) throw new ArgumentException("RTF to PDF reports no progress, so Progress must stay null.", nameof(Progress));
+        if ((Content & ~RtfPdfContent.All) != 0) throw new ArgumentOutOfRangeException(nameof(Content), Content, "Content contains undefined parts.");
+        if (!(DefaultImageWidth > 0) || double.IsInfinity(DefaultImageWidth)) {
+            throw new ArgumentOutOfRangeException(nameof(DefaultImageWidth), "Default image width must be greater than zero.");
+        }
+        if (!(DefaultImageHeight > 0) || double.IsInfinity(DefaultImageHeight)) {
+            throw new ArgumentOutOfRangeException(nameof(DefaultImageHeight), "Default image height must be greater than zero.");
+        }
+        if (MaxSystemFontFamilies < 0) throw new ArgumentOutOfRangeException(nameof(MaxSystemFontFamilies), "The system font family limit cannot be negative.");
+        if (PdfOptions.MaxGeneratedOutputBytes != null) {
+            throw new ArgumentException("Set MaxOutputBytes on RtfPdfExportOptions instead of PdfOptions.MaxGeneratedOutputBytes.", nameof(PdfOptions));
+        }
+    }
+
+    internal bool Includes(RtfPdfContent part) => (Content & part) == part;
+
+    /// <summary>The validated copy one conversion works on, with the PDF writer settings resolved.</summary>
+    internal static RtfPdfExportOptions CreateEffective(RtfPdfExportOptions? options) {
+        RtfPdfExportOptions effective = (options ?? new RtfPdfExportOptions()).Clone();
+        effective.Validate();
+        effective.PdfOptions = PdfCore.PdfCreateOptions.CreateConversionSnapshot(effective.PdfOptions);
+        effective.PdfOptions.MaxGeneratedOutputBytes = effective.MaxOutputBytes;
+        return effective;
+    }
+}
+
+/// <summary>Parts of an RTF document written to PDF.</summary>
+[Flags]
+public enum RtfPdfContent {
+    /// <summary>Body text only.</summary>
+    None = 0,
+    /// <summary>Supported top-level and inline PNG and JPEG images.</summary>
+    Images = 1,
+    /// <summary>Tables, written as PDF tables.</summary>
+    Tables = 2,
+    /// <summary>Semantic header and footer paragraphs, written as PDF running content.</summary>
+    HeaderFooters = 4,
+    /// <summary>Footnote, endnote and annotation bodies referenced by runs, appended to the output.</summary>
+    Notes = 8,
+    /// <summary>The RTF title, author, subject and keywords, copied to the PDF document information.</summary>
+    Metadata = 16,
+    /// <summary>Runs marked hidden in the RTF.</summary>
+    HiddenText = 32,
+    /// <summary>Everything except hidden text (the default).</summary>
+    Default = Images | Tables | HeaderFooters | Notes | Metadata,
+    /// <summary>Everything, including hidden text.</summary>
+    All = Default | HiddenText
 }

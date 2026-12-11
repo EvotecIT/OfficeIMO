@@ -39,8 +39,8 @@ public static partial class HtmlPdfConverterExtensions {
     /// <summary>Writes a PDF file and returns the complete conversion report.</summary>
     public static OfficeConversionReport SaveAsPdf(this HtmlConversionDocument document, string path,
         HtmlPdfExportOptions? options = null, CancellationToken cancellationToken = default) {
-        PdfConversionEvidence.ValidateDestination(path);
         options = Normalize(options);
+        PdfConversionEvidence.ValidateDestination(path, options.FileConflict);
         var timer = Stopwatch.StartNew();
         return HtmlPdfRenderedConverter.Complete(document, options, cancellationToken, (rendered, token) => {
             PdfDocumentConversionResult converted = CreateResult(rendered);
@@ -71,8 +71,8 @@ public static partial class HtmlPdfConverterExtensions {
     /// <summary>Asynchronously writes a PDF file and returns the complete conversion report.</summary>
     public static async Task<OfficeConversionReport> SaveAsPdfAsync(this HtmlConversionDocument document, string path,
         HtmlPdfExportOptions? options = null, CancellationToken cancellationToken = default) {
-        PdfConversionEvidence.ValidateDestination(path);
         options = Normalize(options);
+        PdfConversionEvidence.ValidateDestination(path, options.FileConflict);
         var timer = Stopwatch.StartNew();
         return await HtmlPdfRenderedConverter.CompleteAsync(document, options, cancellationToken, async (rendered, token) => {
             PdfDocumentConversionResult converted = CreateResult(rendered);

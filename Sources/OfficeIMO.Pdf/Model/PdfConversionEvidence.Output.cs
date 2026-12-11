@@ -91,6 +91,17 @@ internal static partial class PdfConversionEvidence {
 
     internal static void ValidateDestination(string path) => _ = PdfDocument.ValidateOutputPath(path);
 
+    /// <summary>
+    /// Checks a path destination against a converter's <see cref="OfficeOutputOptions.FileConflict"/> before any work.
+    /// <see cref="OfficeFileConflictPolicy.Rename"/> is rejected because these saves write only to the path they were given.
+    /// </summary>
+    internal static void ValidateDestination(string path, OfficeFileConflictPolicy conflict) {
+        string fullPath = PdfDocument.ValidateOutputPath(path);
+        if (OfficeFileCommit.ForSave(conflict, "options") == OfficeFileCommit.ConflictPolicy.FailIfExists && File.Exists(fullPath)) {
+            throw new IOException("The destination file already exists and FileConflict is Fail: " + fullPath);
+        }
+    }
+
     internal static void ValidateDestination(Stream stream) {
         Guard.NotNull(stream, nameof(stream));
         if (!stream.CanWrite) throw new ArgumentException("Destination stream must be writable.", nameof(stream));

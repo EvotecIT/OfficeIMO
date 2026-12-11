@@ -154,7 +154,7 @@ public sealed class PdfLogicalReadingOrderTests {
 
         string html = logical.ToHtml(new PdfHtmlExportOptions {
             Profile = PdfHtmlProfile.Semantic,
-            UseSharedPageReadingOrder = true
+            SharedPageReadingOrder = true
         });
         AssertInOrder(html, "Left top", "Left bottom", "Right top", "Right bottom");
     }
@@ -192,7 +192,7 @@ public sealed class PdfLogicalReadingOrderTests {
 
         string html = logical.ToHtml(new PdfHtmlExportOptions {
             Profile = PdfHtmlProfile.Semantic,
-            UseSharedPageReadingOrder = true
+            SharedPageReadingOrder = true
         });
         AssertArtifactSequence(html, header, "First page body marker.", footer);
         Assert.Contains("<header class=\"pdf-header\">" + header + "</header>", html, StringComparison.Ordinal);

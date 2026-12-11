@@ -231,7 +231,7 @@ internal static partial class RtfPdfConverter {
 
     private static bool TryGetImagePayload(RtfImage image, RtfPdfExportOptions options, string source, out byte[] imageBytes) {
         imageBytes = Array.Empty<byte>();
-        if (!options.IncludeImages) {
+        if (!options.Includes(RtfPdfContent.Images)) {
             AddConversionWarning(
                 options,
                 "ImageSkipped",
