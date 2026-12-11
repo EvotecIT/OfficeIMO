@@ -178,8 +178,8 @@ Accept wildcard characters: False
 
 ### -SeekTable
 For Zstandard with -PartSize: writes each part as its own frame and appends a seek table (the Zstandard seekable
-format), so a reader can decompress any range without decoding what comes before it. Every Zstandard decoder still
-reads the whole stream.
+format), so a reader can decompress a range by decoding only the frames that hold it. Decoders that don't use the
+table still decode the whole stream.
 
 ```yaml
 Type: SwitchParameter
