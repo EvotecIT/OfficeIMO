@@ -25,10 +25,18 @@ public static partial class WordPdfConverterExtensions {
         WordSection? section = defaults.RunningContentContext != null ? defaults.RunningContentSection
             : IsNativePlainBodyParagraph(paragraph) && CanPlaceNativeBodyTextBoxes(paragraph._document, options)
                 ? paragraph.GetBodySection() : null;
+        var pictures = new List<WordImage>();
         if (section == null ||
             !TryCollectNativePlacedRunningTextBoxes(pdf.PageSize, paragraph, runs, section, options,
-                out List<(WordTextBox Box, NativePlacedTextBoxFrame Frame)> boxes, out List<WordParagraph> own, defaults)) return false;
+                out List<(WordTextBox Box, NativePlacedTextBoxFrame Frame)> boxes, out List<WordParagraph> own, defaults, pictures)) return false;
         var anchored = new PdfCore.PdfPageCanvas();
+        // Pictures beside the boxes take the ordinary anchored picture route on the same canvas.
+        foreach (WordImage picture in pictures) {
+            options?.CancellationToken.ThrowIfCancellationRequested();
+            if (!TryPrepareNativeBodyImage(picture, options, "body image", out byte[] bytes)) continue;
+            TryAddNativeAnchoredImage(pdf, picture, bytes, picture.Width?.ToPoints() ?? 144D, picture.Height?.ToPoints() ?? 144D,
+                new PdfCore.PdfParagraphStyle(), anchored, paragraph, options, "body image", section);
+        }
         foreach (var (box, frame) in boxes.OrderBy(entry => entry.Frame.ZOrder)) {
             options?.CancellationToken.ThrowIfCancellationRequested();
             // The box paints in its own coordinates, from its top-left corner.
@@ -217,7 +225,7 @@ public static partial class WordPdfConverterExtensions {
     private static bool TryCollectNativePlacedRunningTextBoxes(PdfCore.PdfPageSize pageSize, WordParagraph paragraph,
         IReadOnlyList<WordParagraph> runs, WordSection section, WordPdfExportOptions? options,
         out List<(WordTextBox Box, NativePlacedTextBoxFrame Frame)> boxes, out List<WordParagraph> own,
-        NativeDocumentDefaults? defaults = null) {
+        NativeDocumentDefaults? defaults = null, List<WordImage>? pictures = null) {
         boxes = new List<(WordTextBox, NativePlacedTextBoxFrame)>();
         own = new List<WordParagraph>();
         // A framed anchor paragraph is positioned by its own frame; keep the bounded flow for it.
@@ -245,6 +253,12 @@ public static partial class WordPdfConverterExtensions {
                     }
                     continue;
                 }
+                // A body picture that does not wrap text and has fixed geometry floats beside the boxes.
+                if (view.Image is { } picture && view.Shape == null && view.Chart == null && !view.GetGroupTextBoxes().Any() &&
+                    IsNativePlainBodyParagraph(paragraph) && CanPlaceNativeBodyPicture(picture, section, options, pageSize)) {
+                    pictures?.Add(picture);
+                    continue;
+                }
                 // Other drawables keep their established routes.
                 if (view.GetGroupTextBoxes().Any() || view.IsImage || view.Shape != null || view.Chart != null ||
                     HasNativeParagraphShapeGroups(new[] { view })) return false;
@@ -252,6 +266,17 @@ public static partial class WordPdfConverterExtensions {
             }
         }
         return boxes.Count > 0;
+    }
+
+    /// <summary>Admits an anchored body picture without wrapping whose position resolves without pagination.</summary>
+    private static bool CanPlaceNativeBodyPicture(WordImage picture, WordSection section, WordPdfExportOptions? options,
+        PdfCore.PdfPageSize pageSize) {
+        OfficeXmlNode drawing = picture.DrawingNode();
+        if (drawing.Child(WordXml.Wp, "anchor").IsNone ||
+            !WordConverterNodes.TryReadDrawingLayout(drawing, out WordDrawingLayoutInfo layout) ||
+            layout.Wrap != WordDrawingWrapKind.None) return false;
+        return TryResolveNativeAnchoredImagePlacement(picture.Document, drawing, layout, section, pageSize,
+            GetNativeMargins(section, options), picture.Width?.ToPoints() ?? 144D, picture.Height?.ToPoints() ?? 144D, out _);
     }
 
     /// <summary>Resolves an anchored rectangular text box to its page rectangle without modifying source XML.</summary>
