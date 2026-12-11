@@ -204,11 +204,11 @@ namespace OfficeIMO.Word {
             }
             // A carried paragraph style whose base is redirected.
             void RedirectBaseStyle(OfficeXmlNode copy, string sourceId, string targetId) {
+                // The level a style gives comes from its whole chain, a level linked to its base included, even when the
+                // style names its own list and level.
                 WordListNumberingResolver.ResolvedNumbering numbering = default;
-                OfficeXmlNode own = copy.Child(W, "pPr").Child(W, "numPr");
-                bool ownList = own.Child(W, "numId").Exists;
-                bool numbered = copy.Attribute(W, "type") is null or "paragraph" && !(ownList && own.Child(W, "ilvl").Exists) &&
-                    SourceNumbering(StyledParagraph(sourceId), out numbering);
+                bool ownList = copy.Child(W, "pPr").Child(W, "numPr").Child(W, "numId").Exists;
+                bool numbered = copy.Attribute(W, "type") is null or "paragraph" && SourceNumbering(StyledParagraph(sourceId), out numbering);
                 copy.Child(W, "basedOn").SetAttribute(W, "val", targetId);
                 // A style naming its own list takes its level from the original's chain; the edited base can't give it.
                 if (!numbered || !ownList && TargetKeeps(StyledParagraph(targetId), false, numbering)) return;

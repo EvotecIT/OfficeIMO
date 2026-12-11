@@ -2083,6 +2083,8 @@ namespace OfficeIMO.Tests {
         [InlineData("carriedBaseOwnList")]
         // The carried style's base names level 0 while the list links level 2 to the base.
         [InlineData("carriedBaseLinkedLevel")]
+        // The carried style names list 7 at level 0 itself, but the list links level 2 to its base, so it gives level 2.
+        [InlineData("carriedBaseOwnLevelLinkedLevel")]
         public void CompareStructureRedlineKeepsTheListNumberARemovedParagraphHadFromALocalizedStyle(string form) {
             // The edited document's "heading 1" isn't numbered.
             string sourcePath = Path.Combine(_directoryWithFiles, "compare_redline_localized_style_list_" + form + "_source.docx");
@@ -2116,6 +2118,7 @@ namespace OfficeIMO.Tests {
                 styles.Append(heading);
                 var scope = new Style(new StyleName { Val = "Scope Heading" }, new BasedOn { Val = "Ttulo1" }) { Type = StyleValues.Paragraph, StyleId = "ScopeHeading" };
                 if (form == "carriedBaseOwnList") scope.Append(new StyleParagraphProperties(new NumberingProperties(new NumberingId { Val = 7 })));
+                if (form == "carriedBaseOwnLevelLinkedLevel") scope.Append(Numbered(0));
                 styles.Append(scope);
                 styles.Save();
                 var properties = new ParagraphProperties(new ParagraphStyleId { Val = form.StartsWith("carriedBase", StringComparison.Ordinal) ? "ScopeHeading" : "Ttulo1" });
