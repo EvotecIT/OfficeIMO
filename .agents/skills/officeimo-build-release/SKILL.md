@@ -27,6 +27,11 @@ Use this skill for OfficeIMO build, package, release, website, and downstream va
    - NuGet or PSGallery package
    - Installed downstream version
 5. For PDF or conversion release work, include at least one artifact-level proof, not just compile success.
+6. Release notes come from `Build/Changes`, upgrade notes from `Build/ApiMap`; `Build/Changes/README.md` is the contract.
+   - Each user-visible PR adds `Build/Changes/unreleased/<short-name>.json`; breaking changes also add API map entries and list them under `breaking`, then regenerate `Docs/Migration` with `Build/ApiMap/New-MigrationGuide.ps1 -Version <major.minor>`.
+   - Before pushing, run `Build/Changes/Update-Changelog.ps1` and `Build/Changes/Test-PullRequestChanges.ps1 -Base origin/master`.
+   - A publish run of `Build/Build-Release.ps1` validates these files, folds `unreleased/` into `<version>.json` and rewrites the GitHub release notes. Commit the folded `Build/Changes` files with the release.
+   - Don't write release notes by hand or add changelog files elsewhere.
 
 ## Useful Checks
 
