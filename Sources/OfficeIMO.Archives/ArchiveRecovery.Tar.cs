@@ -40,13 +40,15 @@ public static partial class ArchiveRecovery {
     /// header block.</summary>
     private static void ScanTar(Stream tar, bool compressed, ArchiveLimits limits, Sink sink, ArchiveIntegrityChecks checks,
         CancellationToken token) {
-        long length = tar.Length, position = 0, gapStart = 0;
+        long length = tar.Length, position = 0, gapStart = 0, metadata = 0;
+        int attempted = 0;
         string? gapReason = null;
         while (position <= length - TarBlock) {
             token.ThrowIfCancellationRequested();
             long resume;
             using (var window = new SeekableReadWindowStream(tar, position, length - position, cancellationToken: token)) {
-                var reader = new TarArchiveContent.TarHeaderReader(window, limits, checkEntrySize: false);
+                // The entry-count and metadata limits span the whole scan, not each resynchronized reader.
+                var reader = new TarArchiveContent.TarHeaderReader(window, limits, checkEntrySize: false, attempted, metadata);
                 while (true) {
                     long start = position + reader.Position;
                     TarArchiveEntry? entry;
@@ -72,6 +74,8 @@ public static partial class ArchiveRecovery {
                     gapStart = position + reader.Position;
                     gapReason = null;
                 }
+                attempted = reader.Count;
+                metadata = reader.MetadataBytes;
             }
             position = FindTarHeader(tar, resume, token);
             if (position < 0) break;
@@ -81,8 +85,7 @@ public static partial class ArchiveRecovery {
 
     private static string? Add(TarArchiveEntry entry, Stream window, long offset, bool compressed, ArchiveIntegrityChecks checks,
         Sink sink, CancellationToken token) {
-        // "./" names the archive's root, which holds nothing of its own.
-        if (TarArchiveContent.RelativeName(entry.Name) is not { } path) return null;
+        if (TarArchiveContent.RelativeName(entry.Name) is not { } path) return "The member names the archive's root, which holds nothing of its own.";
         DateTimeOffset? time = entry.LastWriteTime;
         ArchiveWriteEntry? written;
         try {
@@ -100,14 +103,17 @@ public static partial class ArchiveRecovery {
         }
         if (written == null)
             return entry.Kind == ArchiveEntryKind.HardLink ? "The hard link names the archive's root." : "Device, FIFO and socket members are not recovered.";
-        // Copying a member is charged as a TAR read is: a compressed TAR's decoding was charged when it was staged.
-        long length = entry.Kind == ArchiveEntryKind.File ? entry.Length : 0;
+        // Copying a member is charged as a TAR read is: a compressed TAR's stored bytes were charged when it was staged,
+        // leaving only a sparse member's holes.
+        bool file = entry.Kind == ArchiveEntryKind.File;
+        long length = file ? entry.Length : 0;
         return sink.TryAdd(written, offset, entry.Length, checks, admitted: true, charged: false, token,
-            (length, compressed ? 0 : length, length));
+            (length, file ? entry.ReadExpansion(compressed) : 0, length));
     }
 
     private static bool StartsAsTar(Stream tar, CancellationToken token) {
-        var block = new byte[TarBlock];
+        // Two blocks, so an empty archive's end-of-archive marker is recognized.
+        var block = new byte[2 * TarBlock];
         int length = Fill(tar, 0, block, token);
         tar.Position = 0;
         return TarArchiveContent.IsHeader(block, length) || TarArchiveContent.IsEmptyArchive(tar, block, length, token);

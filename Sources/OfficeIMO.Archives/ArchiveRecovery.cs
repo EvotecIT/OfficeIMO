@@ -208,7 +208,7 @@ public static partial class ArchiveRecovery {
         private readonly ArchiveContainer _output;
         // The TAR writer matches a hard link's target to an earlier file exactly.
         private readonly HashSet<string> _files = new(StringComparer.Ordinal);
-        private long _expanded;
+        private long _expanded, _work;
 
         internal Sink(ArchiveWriter writer, ArchivePaths paths, ArchiveLimits limits, ArchiveContainer output) {
             _writer = writer; _paths = paths; _limits = limits; _output = output;
@@ -243,11 +243,16 @@ public static partial class ArchiveRecovery {
             } catch (Exception error) when (error is ArgumentException or InvalidDataException) {
                 return error.Message;
             }
-            // A TAR scan reads with a fresh header reader after each resync, so the total is checked here as well.
+            // ZIP candidates are found by scanning rather than through a reader, so the total is checked here as well.
             if (Members.Count >= _limits.Entries)
                 throw ArchiveLimits.Exceeded(nameof(ArchiveExtractionOptions.MaxEntryCount), _limits.Entries);
             if (!admitted) _limits.Operation.AdmitEntries(1);
-            if (read is { } charge) _limits.Operation.ReserveRead(charge.Selected, charge.Expanded, charge.Work);
+            if (read is { } charge) {
+                ArchiveLimits.Check(charge.Work, _limits.DecompressionWork.MaximumBytes - _work,
+                    nameof(ArchiveExtractionOptions.MaxDecompressionWorkBytes));
+                _limits.Operation.ReserveRead(charge.Selected, charge.Expanded, charge.Work);
+                _work += charge.Work;
+            }
             _writer.Add(entry, token);
             if (entry.Kind == ArchiveEntryKind.File) {
                 if (!charged) _expanded += length;

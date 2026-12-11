@@ -355,12 +355,82 @@ public sealed class ArchiveRecoveryTests {
         Assert.Equal(2 * verifying.Usage.ExpandedBytes, recovering.Usage.ExpandedBytes);
     }
 
-    private static void SetLinkName(byte[] tar, int header, string target) {
-        Array.Clear(tar, header + 157, 100);
-        System.Text.Encoding.ASCII.GetBytes(target).CopyTo(tar, header + 157);
+    [Fact]
+    public void SparseHolesInACompressedTarAreChargedToTheSharedOperationBudget() {
+        string path = Path.Combine(AppContext.BaseDirectory, "Fixtures", "IndependentTarSparse", "native-1.0-wrapped.tar.gz");
+        var reading = new ArchiveOperationBudget();
+        using (var reader = ArchiveReader.Open(path, new ArchiveReaderOptions { OperationBudget = reading }))
+            foreach (var _ in reader.ReadFiles()) { }
+        var recovering = new ArchiveOperationBudget();
+
+        using (var source = File.OpenRead(path))
+            Assert.NotEmpty(ArchiveRecovery.Recover(source, new MemoryStream(),
+                options: new ArchiveExtractionOptions { OperationBudget = recovering }).Members);
+        // Recovery stages the TAR and copies every member, as reading every member does.
+        Assert.Equal(reading.Usage.ExpandedBytes, recovering.Usage.ExpandedBytes);
+    }
+
+    [Fact]
+    public void PlainTarRecoveryHonorsTheDecompressionWorkLimit() {
+        byte[] tar = Write(ArchiveFormat.Tar, ("first.txt", Text("first"), 0x1a4));
+
+        Assert.Throws<OfficeInspectionResourceLimitException>(() => ArchiveRecovery.Recover(new MemoryStream(tar), new MemoryStream(),
+            options: new ArchiveExtractionOptions { MaxDecompressionWorkBytes = 1 }));
+    }
+
+    [Fact]
+    public void AnEmptyCompressedTarIsDetectedAndRecoversNothing() {
+        using var output = new MemoryStream();
+        using (ArchiveWriter writer = ArchiveWriter.Create(output, ArchiveFormat.TarGZip, leaveOpen: true)) writer.Finish();
+
+        ArchiveRecoveryReport report = ArchiveRecovery.Recover(new MemoryStream(output.ToArray()), new MemoryStream());
+        Assert.Equal(ArchiveFormat.TarGZip, report.SourceFormat);
+        Assert.Empty(report.Members);
+    }
+
+    [Fact]
+    public void ListedRecoveryHonorsTheTemporaryStorageLimit() {
+        byte[] archive = Write(ArchiveFormat.SevenZip, ("first.txt", Text("first"), 0x1a4));
+
+        Assert.Throws<OfficeInspectionResourceLimitException>(() => ArchiveRecovery.Recover(new MemoryStream(archive), new MemoryStream(),
+            options: new ArchiveExtractionOptions { MaxTemporaryBytes = 0 }));
+    }
+
+    [Fact]
+    public void TheEntryCountLimitSpansTarResynchronization() {
+        byte[] tar = Write(ArchiveFormat.Tar, ("first", Text("first"), 0x1a4), ("second", Text("second"), 0x1a4),
+            ("third", Text("third"), 0x1a4));
+        // Two device members, which recovery skips, either side of a damaged header.
+        SetField(tar, Find(tar, "first"u8.ToArray()), 156, "3");
+        tar[Find(tar, "second"u8.ToArray()) + 148] ^= 0x01;
+        SetField(tar, Find(tar, "third"u8.ToArray()), 156, "3");
+
+        Assert.Throws<OfficeInspectionResourceLimitException>(() => ArchiveRecovery.Recover(new MemoryStream(tar), new MemoryStream(),
+            options: new ArchiveExtractionOptions { MaxEntryCount = 2 }));
+    }
+
+    [Fact]
+    public void TheArchiveRootHeaderIsReportedAsASkippedRange() {
+        byte[] tar = Write(ArchiveFormat.Tar, ("first.txt", Text("first"), 0x1a4));
+        SetField(tar, 0, 0, "./", 100); // the leading "docs/" directory header now names the archive's root
+
+        var (report, _, inspection) = Recover(tar);
+        using (inspection) {
+            Assert.Equal(new[] { "first.txt" }, report.Members.Select(member => member.Path));
+            Assert.Equal(0, report.SkippedRanges[0].Offset);
+            Assert.Equal(512, report.SkippedRanges[0].Length);
+        }
+    }
+
+    private static void SetLinkName(byte[] tar, int header, string target) => SetField(tar, header, 157, target, 100);
+
+    /// <summary>Writes an ASCII header field and recomputes the header checksum.</summary>
+    private static void SetField(byte[] tar, int header, int offset, string value, int length = 0) {
+        Array.Clear(tar, header + offset, Math.Max(length, value.Length));
+        Encoding.ASCII.GetBytes(value).CopyTo(tar, header + offset);
         for (int index = 148; index < 156; index++) tar[header + index] = (byte)' ';
         int sum = 0;
         for (int index = 0; index < 512; index++) sum += tar[header + index];
-        System.Text.Encoding.ASCII.GetBytes(Convert.ToString(sum, 8).PadLeft(6, '0') + "\0 ").CopyTo(tar, header + 148);
+        Encoding.ASCII.GetBytes(Convert.ToString(sum, 8).PadLeft(6, '0') + "\0 ").CopyTo(tar, header + 148);
     }
 }

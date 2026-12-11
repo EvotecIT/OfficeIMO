@@ -198,16 +198,14 @@ public sealed partial class ArchiveReader {
             MaxExpandedBytes = requested.MaxExpandedBytes, MaxDecompressionWorkBytes = requested.MaxDecompressionWorkBytes,
             MaxMetadataBytes = requested.MaxMetadataBytes, MaxTableRows = requested.MaxTableRows,
             MaxStringPoolEntries = requested.MaxStringPoolEntries, MaxPathDepth = requested.MaxPathDepth,
-            MaxPathLength = requested.MaxPathLength
+            MaxPathLength = requested.MaxPathLength, MaxTemporaryBytes = requested.MaxTemporaryBytes,
+            DeferZipExpansionLimitsUntilRead = requested.DeferZipExpansionLimitsUntilRead,
+            DeferSevenZipEntrySizeLimitUntilRead = requested.DeferSevenZipEntrySizeLimitUntilRead,
+            DeferTarEntrySizeLimitUntilRead = requested.DeferTarEntrySizeLimitUntilRead,
+            DeferRar5EntrySizeLimitUntilRead = requested.DeferRar5EntrySizeLimitUntilRead,
+            DeferRarLegacyEntrySizeLimitUntilRead = requested.DeferRarLegacyEntrySizeLimitUntilRead
         });
         if (requested.MaxDirectoryRecords < 1) throw new ArgumentOutOfRangeException(nameof(requested.MaxDirectoryRecords));
-        ArgumentOutOfRangeException.ThrowIfNegative(requested.MaxTemporaryBytes, nameof(requested.MaxTemporaryBytes));
-        limits.TemporaryBytes = requested.MaxTemporaryBytes;
-        limits.DeferZipExpansionLimitsUntilRead = requested.DeferZipExpansionLimitsUntilRead;
-        limits.DeferSevenZipEntrySizeLimitUntilRead = requested.DeferSevenZipEntrySizeLimitUntilRead;
-        limits.DeferTarEntrySizeLimitUntilRead = requested.DeferTarEntrySizeLimitUntilRead;
-        limits.DeferRar5EntrySizeLimitUntilRead = requested.DeferRar5EntrySizeLimitUntilRead;
-        limits.DeferRarLegacyEntrySizeLimitUntilRead = requested.DeferRarLegacyEntrySizeLimitUntilRead;
         return limits;
     }
 
