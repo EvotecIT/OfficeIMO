@@ -10,12 +10,13 @@ namespace OfficeIMO.Tests;
 public partial class Word {
     // A section grid of lines and characters places each East Asian character in a cell of the Normal font size plus
     // the grid's character spacing (in 1/4096 points), so charSpace -4096 brings 11pt characters 1pt closer together.
-    // The Normal size is the most derived one in its style chain, and snapToGrid turned off in the style keeps the
-    // characters' own advance.
+    // The Normal size is the most derived one in its style chain, and snapToGrid turned off in the style or on the run
+    // keeps the characters' own advance.
     [Theory]
     [InlineData("plain", 1D)]
     [InlineData("derivedSize", 1D)]
     [InlineData("styleNoSnap", 0D)]
+    [InlineData("runNoSnap", 0D)]
     public void SaveAsPdf_CharacterGridSetsTheEastAsianPitchInTableCells(string scenario, double expected) {
         double gridPitch = MeasureCellCharacterAdvance(-4096, scenario);
         double plainPitch = MeasureCellCharacterAdvance(0, scenario);
@@ -43,6 +44,9 @@ public partial class Word {
                 paragraph.AppendChild(new W.SnapToGrid { Val = false });
             }
         });
+        if (scenario == "runNoSnap") {
+            paragraph.EditRun(run => (run.RunProperties ?? run.PrependChild(new W.RunProperties())).AppendChild(new W.SnapToGrid { Val = false }));
+        }
         WordPartXml.EditSectionProperties(document.Sections[0], section => {
             section.RemoveAllChildren<W.DocGrid>();
             section.AppendChild(new W.DocGrid { Type = W.DocGridValues.LinesAndChars, LinePitch = 360, CharacterSpace = charSpace });

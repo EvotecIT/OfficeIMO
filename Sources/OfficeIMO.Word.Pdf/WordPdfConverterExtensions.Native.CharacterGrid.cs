@@ -6,16 +6,16 @@ namespace OfficeIMO.Word.Pdf {
         /// <summary>
         /// A section grid of lines and characters sets the pitch of East Asian characters: each takes whole grid cells of
         /// the Normal style's font size plus the grid's character spacing (charSpace, in 1/4096 points), so a negative
-        /// charSpace fits more characters on a line. Other characters keep their own advance, and a paragraph that
+        /// charSpace fits more characters on a line. Other characters keep their own advance, and a paragraph or run that
         /// turns off snapToGrid keeps every character's own advance.
         /// </summary>
         private static List<PdfCore.PdfTextRun> ApplyNativeCharacterGrid(WordParagraph paragraph, List<PdfCore.PdfTextRun> runs,
-            NativeDocumentDefaults nativeDefaults, NativeTableStyleDefaults? table = null) {
+            NativeDocumentDefaults nativeDefaults, NativeTableStyleDefaults? table = null, HashSet<PdfCore.PdfTextRun>? offGrid = null) {
             if (runs.Count == 0 || GetNativeCharacterGridPitch(paragraph, nativeDefaults, table) is not { } grid) return runs;
             var result = new List<PdfCore.PdfTextRun>(runs.Count);
             foreach (PdfCore.PdfTextRun run in runs) {
                 string text = run.Text;
-                if (run.InlineElement != null || string.IsNullOrEmpty(text)) {
+                if (run.InlineElement != null || string.IsNullOrEmpty(text) || offGrid?.Contains(run) == true) {
                     result.Add(run);
                     continue;
                 }

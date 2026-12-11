@@ -11,6 +11,7 @@ public partial class Word {
     [Theory]
     [InlineData("<w:r><w:br w:type=\"page\"/></w:r>")]
     [InlineData("<w:r><w:lastRenderedPageBreak/><w:br w:type=\"page\"/></w:r><w:r><w:br w:type=\"page\"/></w:r>")]
+    [InlineData("<w:r><w:t></w:t><w:br w:type=\"page\"/></w:r>")]
     public void SaveAsPdf_PageBreaksBeforeCellTextTakeNoLine(string leadingBreaks) {
         double[] plain = ExportCellTextBaselines("");
         double[] broken = ExportCellTextBaselines(leadingBreaks);
