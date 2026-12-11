@@ -42,7 +42,7 @@ public static class OdsFormulaEvaluator {
                 OdsSheet sheet = context.GetSheet(sheetName) ?? throw new OdsFormulaException("Worksheet '" + sheetName + "' does not exist.");
                 string? formula = sheet.GetFormula(row, column);
                 OdsFormulaValue value = formula == null
-                    ? OdsFormulaValue.FromCellValue(sheet.GetValue(row, column))
+                    ? OdsFormulaValue.FromCellValue(sheet.GetValue(row, column), context)
                     : new OdsFormulaParser(formula, context, sheetName, depth + 1).Parse();
                 if (formula == null && value.Kind == OdsFormulaValueKind.Text) context.ReserveText(value.AsText().Length);
                 context.Memoize(key, value);
@@ -68,6 +68,15 @@ internal sealed class OdsFormulaEvaluationContext {
     }
     internal OdsDocument Document { get; }
     internal OdsFormulaEvaluationOptions Options { get; }
+    internal DateTime NullDate {
+        get {
+            var table = OdfNamespaces.Table;
+            string? date = (string?)Document.SpreadsheetBody.Element(table + "calculation-settings")?
+                .Element(table + "null-date")?.Attribute(table + "date-value");
+            return date == null ? new DateTime(1899, 12, 30)
+                : DateTime.ParseExact(date, "yyyy-MM-dd", CultureInfo.InvariantCulture);
+        }
+    }
     internal int Operations { get; private set; }
     internal OdsSheet? GetSheet(string name) {
         if (_sheets.TryGetValue(name, out OdsSheet? sheet)) return sheet;
