@@ -471,6 +471,10 @@
       "project": "Sources/OfficeIMO.Markup.Tests/OfficeIMO.Markup.Tests.csproj"
     },
     {
+      "name": "Mhtml",
+      "project": "Sources/OfficeIMO.Mhtml.Tests/OfficeIMO.Mhtml.Tests.csproj"
+    },
+    {
       "name": "Mobi",
       "project": "Sources/OfficeIMO.Mobi.Tests/OfficeIMO.Mobi.Tests.csproj"
     },
