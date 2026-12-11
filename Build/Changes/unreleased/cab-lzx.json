@@ -1,0 +1,6 @@
+{
+  "$schema": "../changes.schema.json",
+  "kind": "added",
+  "packages": ["OfficeIMO.Archives", "PSWriteOffice"],
+  "description": "Create CAB files with LZX compression using CabArchiveWriterOptions or Compress-OfficeArchive -CabCompression Lzx. MSZIP remains the default."
+}

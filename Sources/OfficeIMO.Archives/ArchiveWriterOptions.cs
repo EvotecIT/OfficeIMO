@@ -1,7 +1,7 @@
 namespace OfficeIMO.Archives;
 
 /// <summary>Settings for <see cref="ArchiveWriter.Create(Stream, ArchiveFormat, ArchiveWriterOptions?, bool)"/>. The defaults
-/// produce identical bytes for identical input on every platform and target framework. ZIP, 7z, cpio and ISO 9660 have
+/// produce identical bytes for identical input on every platform and target framework. ZIP, 7z, CAB, cpio and ISO 9660 have
 /// their own options classes for the settings only they use.</summary>
 public class ArchiveWriterOptions {
     /// <summary>The smallest <see cref="VolumeSize"/>: 64 KiB.</summary>

@@ -12,6 +12,9 @@ namespace PSWriteOffice.Cmdlets.Archive;
 /// and an existing destination is never replaced.</para>
 /// <example><summary>Archive a folder and a file as .tar.gz.</summary>
 /// <code>Compress-OfficeArchive -Path ./reports, ./summary.xlsx -DestinationPath ./reports.tar.gz</code></example>
+/// <example><summary>Create an LZX cabinet and extract its files.</summary>
+/// <code>Compress-OfficeArchive -Path ./reports -DestinationPath ./reports.cab -CabCompression Lzx
+/// Expand-OfficeArchive -LiteralPath ./reports.cab -Destination ./restored</code></example>
 /// <example><summary>Archive a build folder as a split ZIP of 100 MB volumes.</summary>
 /// <code>Compress-OfficeArchive -Path ./publish -DestinationPath ./publish.zip -VolumeSize 100MB</code></example>
 /// <example><summary>On Linux or macOS with PowerShell 7, archive a folder keeping Unix permissions and symbolic links.</summary>
@@ -39,7 +42,11 @@ public sealed class CompressOfficeArchiveCommand : OfficeCmdlet {
     [Parameter]
     public ArchiveFormat? Format { get; set; }
 
-    /// <summary>Encoder effort.</summary>
+    /// <summary>Compression for CAB files only. MsZip is the default. Lzx uses a 32 KiB window.</summary>
+    [Parameter, ValidateSet("MsZip", "Lzx")]
+    public ArchiveCompression CabCompression { get; set; } = ArchiveCompression.MsZip;
+
+    /// <summary>Encoder effort. For CAB this applies only to MsZip.</summary>
     [Parameter]
     public ArchiveCompressionLevel CompressionLevel { get; set; } = ArchiveCompressionLevel.Default;
 
@@ -102,7 +109,12 @@ public sealed class CompressOfficeArchiveCommand : OfficeCmdlet {
             }
             // CAB and ar hold files only; their folders come from the file paths.
             if (format.Value.Container is ArchiveContainer.Cab or ArchiveContainer.Ar) entries.RemoveAll(entry => entry.IsDirectory);
-            var options = new ArchiveWriterOptions { CompressionLevel = CompressionLevel, Progress = progress, MaxDegreeOfParallelism = ThrottleLimit };
+            ArchiveWriterOptions options = MyInvocation.BoundParameters.ContainsKey(nameof(CabCompression))
+                ? new CabArchiveWriterOptions { Compression = CabCompression }
+                : new ArchiveWriterOptions();
+            options.CompressionLevel = CompressionLevel;
+            options.Progress = progress;
+            options.MaxDegreeOfParallelism = ThrottleLimit;
             if (MyInvocation.BoundParameters.ContainsKey(nameof(PartSize))) options.PartSize = PartSize;
             if (MyInvocation.BoundParameters.ContainsKey(nameof(VolumeSize))) options.VolumeSize = VolumeSize;
             using ArchiveWriter writer = ArchiveWriter.Create(destination, format.Value, options);

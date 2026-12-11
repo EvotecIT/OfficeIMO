@@ -11,7 +11,7 @@ Creates an archive from files and folders.
 ## SYNTAX
 ### __AllParameterSets
 ```powershell
-Compress-OfficeArchive [-Path] <string[]> [-DestinationPath] <string> [-Format <ArchiveFormat>] [-CompressionLevel <ArchiveCompressionLevel>] [-PartSize <int>] [-ThrottleLimit <int>] [-PreserveFileTimes] [-PreserveUnixPermissions] [-StoreSymbolicLinks] [-VolumeSize <long>] [-WhatIf] [-Confirm] [<CommonParameters>]
+Compress-OfficeArchive [-Path] <string[]> [-DestinationPath] <string> [-Format <ArchiveFormat>] [-CabCompression <ArchiveCompression>] [-CompressionLevel <ArchiveCompressionLevel>] [-PartSize <int>] [-ThrottleLimit <int>] [-PreserveFileTimes] [-PreserveUnixPermissions] [-StoreSymbolicLinks] [-VolumeSize <long>] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -30,23 +30,30 @@ Compress-OfficeArchive -Path ./reports, ./summary.xlsx -DestinationPath ./report
 
 ### EXAMPLE 2
 ```powershell
-Compress-OfficeArchive -Path ./publish -DestinationPath ./publish.zip -VolumeSize 100MB
+Compress-OfficeArchive -Path ./reports -DestinationPath ./reports.cab -CabCompression Lzx
+            Expand-OfficeArchive -LiteralPath ./reports.cab -Destination ./restored
 ```
 
 
 ### EXAMPLE 3
 ```powershell
-Compress-OfficeArchive -Path ./publish -DestinationPath ./publish.tar.gz -PreserveUnixPermissions -StoreSymbolicLinks
+Compress-OfficeArchive -Path ./publish -DestinationPath ./publish.zip -VolumeSize 100MB
 ```
 
 
 ### EXAMPLE 4
 ```powershell
-Get-ChildItem ./logs -Filter *.log | Compress-OfficeArchive -DestinationPath ./logs.7z -CompressionLevel Smallest
+Compress-OfficeArchive -Path ./publish -DestinationPath ./publish.tar.gz -PreserveUnixPermissions -StoreSymbolicLinks
 ```
 
 
 ### EXAMPLE 5
+```powershell
+Get-ChildItem ./logs -Filter *.log | Compress-OfficeArchive -DestinationPath ./logs.7z -CompressionLevel Smallest
+```
+
+
+### EXAMPLE 6
 ```powershell
 Compress-OfficeArchive -Path ./data -DestinationPath ./data.tar.zst -PartSize 16MB -ThrottleLimit 8
 ```
@@ -54,8 +61,24 @@ Compress-OfficeArchive -Path ./data -DestinationPath ./data.tar.zst -PartSize 16
 
 ## PARAMETERS
 
+### -CabCompression
+Compression for CAB files only. MsZip is the default. Lzx uses a 32 KiB window.
+
+```yaml
+Type: ArchiveCompression
+Parameter Sets: __AllParameterSets
+Aliases: None
+Possible values: MsZip, Lzx
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
 ### -CompressionLevel
-Encoder effort.
+Encoder effort. For CAB this applies only to MsZip.
 
 ```yaml
 Type: ArchiveCompressionLevel
