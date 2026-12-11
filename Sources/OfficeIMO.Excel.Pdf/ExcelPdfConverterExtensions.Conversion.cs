@@ -40,7 +40,7 @@ public static partial class ExcelPdfConverterExtensions {
         var timer = Stopwatch.StartNew();
         PdfDocumentConversionResult converted = ConvertEffective(document, effective, cancellationToken);
         using PdfDocument model = converted.Value;
-        PdfSaveResult saved = PdfConversionEvidence.SaveToPath(converted, "Excel", path, effective.LossPolicy, effective.FileConflict, timer, cancellationToken);
+        PdfSaveResult saved = PdfConversionEvidence.SaveToPath(converted, "Excel", path, effective, timer, cancellationToken);
         return PdfConversionEvidence.CreateReport("Excel", saved.ConversionReports, saved.OutputPath, timer.Elapsed, saved.Pipeline.Output?.PageCount ?? 0);
     }
 
@@ -52,7 +52,7 @@ public static partial class ExcelPdfConverterExtensions {
         var timer = Stopwatch.StartNew();
         PdfDocumentConversionResult converted = ConvertEffective(document, effective, cancellationToken);
         using PdfDocument model = converted.Value;
-        PdfSaveResult saved = PdfConversionEvidence.SaveToStream(converted, "Excel", stream, effective.LossPolicy, timer, cancellationToken);
+        PdfSaveResult saved = PdfConversionEvidence.SaveToStream(converted, "Excel", stream, effective, timer, cancellationToken);
         return PdfConversionEvidence.CreateReport("Excel", saved.ConversionReports, elapsed: timer.Elapsed, itemsWritten: saved.Pipeline.Output?.PageCount ?? 0);
     }
 
@@ -66,8 +66,7 @@ public static partial class ExcelPdfConverterExtensions {
         PdfDocumentConversionResult converted = await Task.Run(
             () => ConvertEffective(document, effective, cancellationToken), cancellationToken).ConfigureAwait(false);
         using PdfDocument model = converted.Value;
-        PdfSaveResult saved = await PdfConversionEvidence.SaveToPathAsync(converted, "Excel", path, effective.LossPolicy,
-            effective.FileConflict, timer, cancellationToken).ConfigureAwait(false);
+        PdfSaveResult saved = await PdfConversionEvidence.SaveToPathAsync(converted, "Excel", path, effective, timer, cancellationToken).ConfigureAwait(false);
         return PdfConversionEvidence.CreateReport("Excel", saved.ConversionReports, saved.OutputPath, timer.Elapsed, saved.Pipeline.Output?.PageCount ?? 0);
     }
 
@@ -81,7 +80,7 @@ public static partial class ExcelPdfConverterExtensions {
         PdfDocumentConversionResult converted = await Task.Run(
             () => ConvertEffective(document, effective, cancellationToken), cancellationToken).ConfigureAwait(false);
         using PdfDocument model = converted.Value;
-        PdfSaveResult saved = await PdfConversionEvidence.SaveToStreamAsync(converted, "Excel", stream, effective.LossPolicy,
+        PdfSaveResult saved = await PdfConversionEvidence.SaveToStreamAsync(converted, "Excel", stream, effective,
             timer, cancellationToken).ConfigureAwait(false);
         return PdfConversionEvidence.CreateReport("Excel", saved.ConversionReports, elapsed: timer.Elapsed, itemsWritten: saved.Pipeline.Output?.PageCount ?? 0);
     }
