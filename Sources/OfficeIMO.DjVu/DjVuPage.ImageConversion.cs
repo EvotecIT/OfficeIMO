@@ -5,12 +5,15 @@ using OfficeIMO.Drawing;
 namespace OfficeIMO.DjVu;
 
 public sealed partial class DjVuPage {
-    /// <summary>Encodes the native page raster through shared image limits and diagnostics. SVG embeds the raster; it does not trace vectors.</summary>
-    public OfficeImageExportResult ToImage(OfficeImageExportOptions? options = null,
-        DjVuRenderOptions? renderOptions = null, CancellationToken cancellationToken = default) {
-        OfficeImageExportOptions image = (options ?? new OfficeImageExportOptions()).SnapshotForUnits(Dpi);
-        DjVuRenderOptions native = renderOptions?.Clone() ?? new DjVuRenderOptions();
-        if (!image.TargetDpi.HasValue && native.Dpi.HasValue) image.Scale *= (double)native.Dpi.Value / Dpi;
+    /// <summary>Encodes the page raster in <see cref="OfficeImageExportOptions.Format"/> through shared image limits and diagnostics.
+    /// SVG embeds the raster; it does not trace vectors.</summary>
+    public OfficeImageExportResult ToImage(DjVuImageExportOptions? options = null, CancellationToken cancellationToken = default) =>
+        ToImageCore((options ?? new DjVuImageExportOptions()).CreateEffectiveImageExportOptions<DjVuImageExportOptions>(), cancellationToken);
+
+    internal OfficeImageExportResult ToImageCore(DjVuImageExportOptions settings, CancellationToken cancellationToken) {
+        // Page coordinates are native pixels at the page's declared DPI, so Scale 1 still means 96 DPI.
+        OfficeImageExportOptions image = settings.SnapshotForUnits(Dpi);
+        DjVuRenderOptions native = settings.CreateRenderOptions();
         return OfficeImageExportExecutionScope.Run(image, cancellationToken, token => {
             string source = "DjVu page " + Number;
             DjVuRectangle region = native.Region ?? new DjVuRectangle(0, 0, Width, Height);
@@ -20,19 +23,17 @@ public sealed partial class DjVuPage {
             var plan = OfficeRasterExportPlanner.Resolve(width, height, rasterFormat, image, source);
             double requestedDpi = Math.Max(1D, Math.Floor(Dpi * plan.Limit.Scale));
             if (requestedDpi > 6000D && requestedDpi != Dpi)
-                throw new ArgumentOutOfRangeException(nameof(options), "The DjVu renderer accepts an explicit output density of at most 6000 DPI.");
+                throw new ArgumentOutOfRangeException(nameof(settings), "The DjVu renderer accepts an output density of at most 6000 DPI.");
             native.Dpi = requestedDpi == Dpi ? null : (int)requestedDpi;
-            native.MaxPixels = Math.Min(native.MaxPixels, image.MaximumRasterPixels);
-            native.Background = image.BackgroundColor;
             DjVuRenderResult rendered = Render(native, token);
             OfficeRasterEncodingOptions encoding = plan.CreateEncodingOptions();
             encoding.Resolution = new OfficeImageResolution(rendered.Dpi, rendered.Dpi);
-            byte[] bytes = OfficeRasterImageEncoder.Encode(rendered.Image, rasterFormat, encoding, image.MaximumTotalEncodedBytes, token);
+            byte[] bytes = OfficeRasterImageEncoder.Encode(rendered.Image, rasterFormat, encoding, image.MaxOutputBytes, token);
             if (image.Format == OfficeImageExportFormat.Svg) {
                 string svg = "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"" + rendered.Image.Width.ToString(CultureInfo.InvariantCulture)
                     + "\" height=\"" + rendered.Image.Height.ToString(CultureInfo.InvariantCulture) + "\"><image width=\"100%\" height=\"100%\" href=\"data:image/png;base64,"
                     + Convert.ToBase64String(bytes) + "\"/></svg>";
-                if (Encoding.UTF8.GetByteCount(svg) > image.MaximumTotalEncodedBytes) throw new InvalidOperationException("SVG output exceeds the configured encoded byte limit.");
+                if (Encoding.UTF8.GetByteCount(svg) > image.MaxOutputBytes) throw new InvalidOperationException("SVG output exceeds the configured encoded byte limit.");
                 bytes = Encoding.UTF8.GetBytes(svg);
             }
             var diagnostics = plan.Diagnostic == null ? Array.Empty<OfficeImageExportDiagnostic>() : new[] { plan.Diagnostic };
