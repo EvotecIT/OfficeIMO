@@ -661,6 +661,16 @@ internal sealed partial class PdfWorkspace : IDisposable {
 
     private PdfDocument LoadDocument(byte[] bytes) => PdfDocument.Load(bytes, _readOptions);
 
+    /// <summary>Renders one page for an on-screen preview at <paramref name="pixelsPerPoint"/>, within 8 MiB of PNG.</summary>
+    private static PdfPageRenderResult RenderPreviewPage(PdfDocument document, int pageNumber, double pixelsPerPoint,
+        CancellationToken token) {
+        PdfImageExportOptions options = PdfImageExportOptions.ForDisplay();
+        options.Scale = pixelsPerPoint * 72D / 96D;
+        options.PageSelector = OfficePageSelector.Parse(pageNumber.ToString(System.Globalization.CultureInfo.InvariantCulture));
+        options.MaxOutputBytesPerPage = 8 * 1024 * 1024;
+        return document.Render.Pages(options, token).Single();
+    }
+
     private static (PdfDocumentViewInfo Info, PdfDocumentPreflight Preflight) Analyze(byte[] bytes, PdfLoadOptions readOptions) {
         using PdfDocument document = PdfDocument.LoadOwned(bytes, readOptions);
         return (document.InspectForViewing(), document.Preflight());

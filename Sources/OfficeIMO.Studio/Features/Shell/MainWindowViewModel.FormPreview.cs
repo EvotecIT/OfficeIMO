@@ -99,11 +99,13 @@ public sealed partial class MainWindowViewModel {
                 var candidate = transform(document);
                 token.ThrowIfCancellationRequested();
                 var page = candidate.Inspect().Pages[pageNumber - 1];
-                var result = candidate.Render.Pages(pageNumber.ToString(System.Globalization.CultureInfo.InvariantCulture),
-                    new PdfPageRenderOptions {
-                        Format = global::OfficeIMO.Drawing.OfficeImageExportFormat.Png, Scale = Math.Min(1D, 700D / Math.Max(page.Width, page.Height)),
-                        MaxPages = 1, MaxPixelsPerPage = 1_000_000,
-                        MaxOutputBytesPerPage = 8 * 1024 * 1024, MaxTotalOutputBytes = 8 * 1024 * 1024
+                // At most 700 pixels on the longer side; page sizes are in points and Scale 1 is 96 DPI.
+                var result = candidate.Render.Pages(new PdfImageExportOptions {
+                        Format = global::OfficeIMO.Drawing.OfficeImageExportFormat.Png,
+                        Scale = Math.Min(1D, 700D / Math.Max(page.Width, page.Height)) * 72D / 96D,
+                        PageSelector = OfficePageSelector.Parse(pageNumber.ToString(System.Globalization.CultureInfo.InvariantCulture)),
+                        MaxOutputs = 1, MaxRasterPixels = 1_000_000,
+                        MaxOutputBytesPerPage = 8 * 1024 * 1024, MaxOutputBytes = 8 * 1024 * 1024
                     }, cancellationToken: token).Single();
                 if (!result.Succeeded || result.Bytes is null)
                     throw new InvalidOperationException(string.Join(Environment.NewLine, result.Diagnostics));
