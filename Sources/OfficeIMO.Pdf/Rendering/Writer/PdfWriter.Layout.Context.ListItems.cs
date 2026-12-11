@@ -47,6 +47,9 @@ internal static partial class PdfWriter {
             double wrappedWidth = width;
             int lineIndex = 0;
             bool firstSegment = true;
+            LayoutResult.Page? sliceFramePage = null;
+            double sliceFrameY = double.NaN;
+            int sliceFrameLines = 0;
             var listFont = ChooseNormal(currentOpts.DefaultFont);
             bool splitKeptItemAcrossPages = prepared.Style?.KeepTogether == true &&
                 prepared.Style.KeepTogetherOverflow == PdfKeepTogetherOverflowBehavior.SplitAcrossPages &&
@@ -114,7 +117,10 @@ internal static partial class PdfWriter {
                     take++;
                 }
 
+                int frameTake = take;
                 bool noteSliceFits = ConstrainFootnoteSlice(lines, lineHeights, lineIndex, 1, 0, 0D, closingPadding, ref take, ref heightSum);
+                // A slice cut short to admit a new footnote continues in the same frame, so it is not a page split.
+                bool noteSlice = take < frameTake;
                 if (!noteSliceFits && !HasCurrentPageBodyContent())
                     throw new ArgumentException("The list reference and first footnote fragment exceed the available page body height.");
                 if (!noteSliceFits) { NewListFrame(); continue; }
@@ -123,14 +129,17 @@ internal static partial class PdfWriter {
                 ReserveBalancedKeepNextTail(lineHeights, lineIndex, lines.Count, spacingAfter, available, blockList, blockIndex,
                     itemIndex == prepared.Items.Count - 1 && prepared.Style?.KeepWithNext == true, 1, ref take, ref heightSum);
                 // An item split across pages keeps two lines on each side, as a Word paragraph with widow control does.
-                if (prepared.Style?.WidowControl == true && take > 0 && take < lines.Count - lineIndex) {
-                    int remaining = lines.Count - lineIndex;
-                    if (remaining - take < 2 && take - (2 - (remaining - take)) >= 2) {
-                        for (int moved = remaining - take; moved < 2; moved++) {
+                // Lines an earlier footnote slice placed in this frame count toward the lines this page keeps.
+                int placedInFrame = ReferenceEquals(sliceFramePage, currentPage) && Math.Abs(sliceFrameY - y) < .001D ? sliceFrameLines : 0;
+                if (prepared.Style?.WidowControl == true && !noteSlice && take > 0 && take < lines.Count - lineIndex) {
+                    int after = lines.Count - lineIndex - take;
+                    int onPage = placedInFrame + take;
+                    if (after < 2 && take >= 2 - after && onPage - (2 - after) >= 2) {
+                        for (int moved = after; moved < 2; moved++) {
                             take--;
                             heightSum -= GetRichLineHeight(lineHeights, lineIndex + take, leading);
                         }
-                    } else if ((take < 2 || remaining - take < 2) && HasCurrentPageBodyContent()) {
+                    } else if ((onPage < 2 || after < 2) && placedInFrame == 0 && HasCurrentPageBodyContent()) {
                         take = 0;
                         heightSum = 0D;
                     }
@@ -204,6 +213,9 @@ internal static partial class PdfWriter {
                 y -= heightSum;
                 lineIndex += take;
                 firstSegment = false;
+                sliceFrameLines = placedInFrame + take;
+                sliceFramePage = currentPage;
+                sliceFrameY = y;
                 if (lineIndex < lines.Count) {
                     if (!admittedNewFootnote || y - GetRichLineFrameFitHeight(lines[lineIndex], GetRichLineHeight(lineHeights, lineIndex, leading)) < FootnoteBodyBottom - .001D) NewListFrame();
                 } else {

@@ -492,6 +492,7 @@ namespace OfficeIMO.Word.Pdf {
                    left.MarkerItalic == right.MarkerItalic &&
                    left.Color.Equals(right.Color) &&
                    left.KeepTogether == right.KeepTogether &&
+                   left.WidowControl == right.WidowControl &&
                    left.KeepTogetherOverflow == right.KeepTogetherOverflow &&
                    left.KeepWithNext == right.KeepWithNext &&
                    left.JustificationMode == right.JustificationMode &&
