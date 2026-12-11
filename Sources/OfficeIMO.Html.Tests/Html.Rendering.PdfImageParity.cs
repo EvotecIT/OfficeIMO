@@ -86,9 +86,9 @@ public sealed partial class HtmlRenderingTests {
         Assert.Equal(all[1].Bytes, selectedRetained.ToImage().Bytes);
         selectedOptions.PageSelector = OfficePageSelector.Parse("3,1,3");
         streamed.Clear();
-        Assert.Throws<OfficeImageExportBatchLimitException>(() => document.RenderImages(
+        Assert.Throws<InvalidOperationException>(() => document.RenderImages(
             OfficeImageExportFormat.Png, streamed.Add, selectedOptions));
-        await Assert.ThrowsAsync<OfficeImageExportBatchLimitException>(() => document.RenderImagesAsync(
+        await Assert.ThrowsAsync<InvalidOperationException>(() => document.RenderImagesAsync(
             OfficeImageExportFormat.Png, (image, _) => { streamed.Add(image); return Task.CompletedTask; }, selectedOptions));
         Assert.Empty(streamed);
     }

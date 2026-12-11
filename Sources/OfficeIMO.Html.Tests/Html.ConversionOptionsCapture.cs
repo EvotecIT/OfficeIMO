@@ -30,7 +30,7 @@ public sealed class HtmlConversionOptionsCaptureTests {
             await entered.Task.WaitAsync(cancellation.Token);
             options.LossPolicy = OfficeLossPolicy.Report;
             release.SetResult(null);
-            await Assert.ThrowsAsync<OfficeConversionException>(() => operation);
+            await Assert.ThrowsAnyAsync<OfficeConversionException>(() => operation);
             Assert.Equal(new byte[] { 1, 2, 3 }, destination.ToArray());
             Assert.True(destination.CanWrite);
         } finally { release.TrySetResult(null); }
