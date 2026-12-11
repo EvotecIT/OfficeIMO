@@ -1,7 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { getEventListeners } from "node:events";
-import { MessageChannel } from "node:worker_threads";
 import { BlobByteSink, ExportCell, createGroupedReport } from "../dist/core/index.js";
 import { writeCsv, writeCsvTo } from "../dist/csv/index.js";
 import { writeXlsx } from "../dist/xlsx/index.js";
@@ -85,22 +84,30 @@ test("ZIP and OPC retain constructor ceilings and XML policy until finalization"
   assert.throws(() => output.setProperties({ title: "invalid\u0001" }), { code: "INVALID_XML" });
 });
 
-test("worker cancellation retains its original signal and releases that signal's listener", { timeout: 5000 }, async () => {
-  const { port1, port2 } = new MessageChannel();
-  const handler = handleWorkerExports(port2, ({ rows, sink, signal }) => writeCsvTo(rows, sink, { columns: [{ header: "Value" }], signal }));
+test("worker cancellation retains its original signal and releases that signal's listener", async () => {
+  // Deliver worker messages in microtasks so a busy event loop cannot race cancellation against a timer.
+  const host = new EventTarget(), worker = new EventTarget();
+  for (const [source, target] of [[host, worker], [worker, host]]) {
+    source.postMessage = data => queueMicrotask(() => target.dispatchEvent(new MessageEvent("message", { data })));
+  }
+  const handler = handleWorkerExports(worker, ({ rows, sink, signal }) => writeCsvTo(rows, sink, { columns: [{ header: "Value" }], signal }));
   const controller = new AbortController(), replacement = new AbortController(), reason = new Error("original signal cancelled");
   const options = { signal: controller.signal };
-  let started, returned = 0, pending;
+  let started, closed, returned = 0;
   const ready = new Promise(resolve => { started = resolve; });
-  const rows = { [Symbol.asyncIterator]: () => ({ next() { started(); return new Promise(() => {}); }, return() { returned++; return { done: true }; } }) };
+  const released = new Promise(resolve => { closed = resolve; });
+  const rows = { [Symbol.asyncIterator]: () => ({
+    next() { started(); return new Promise(() => {}); },
+    return() { returned++; closed(); return { done: true }; }
+  }) };
   try {
-    pending = executeWorkerExport(port1, rows, { write() {} }, options);
-    await ready; options.signal = replacement.signal; controller.abort(reason);
-    let timeout;
-    try {
-      await assert.rejects(Promise.race([pending, new Promise((_, reject) => { timeout = setTimeout(() => reject(Error("The original signal was ignored.")), 1000); })]), error => error === reason);
-    } finally { clearTimeout(timeout); }
-    await new Promise(setImmediate);
-    assert.equal(returned, 1); assert.equal(getEventListeners(controller.signal, "abort").length, 0);
-  } finally { handler.dispose(); await pending?.catch(() => {}); port1.close(); port2.close(); }
+    const pending = executeWorkerExport(host, rows, { write() {} }, options);
+    await Promise.race([ready, pending]);
+    options.signal = replacement.signal;
+    controller.abort(reason);
+    await assert.rejects(pending, error => error === reason);
+    await released;
+    assert.equal(returned, 1);
+    assert.equal(getEventListeners(controller.signal, "abort").length, 0);
+  } finally { handler.dispose(); }
 });
