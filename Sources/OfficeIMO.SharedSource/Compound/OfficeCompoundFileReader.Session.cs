@@ -42,11 +42,15 @@ namespace OfficeIMO.Core.Internal {
                     if (!HasSignature(header)) throw Corrupt(0, "The compound signature is invalid.");
                     ushort major = ReadUInt16(header, 26);
                     ushort shift = ReadUInt16(header, 30);
-                    if ((shift != 9 && shift != 12) || ReadUInt16(header, 32) != 6)
+                    if (shift != 9 && shift != 12)
                         throw Corrupt(SectorShiftField, "Unsupported compound file sector sizes.");
+                    if (ReadUInt16(header, 32) != 6)
+                        throw Corrupt(MiniSectorShiftField, "Unsupported compound file sector sizes.");
                     _sectorSize = 1 << shift;
-                    if (!((major == 3 && shift == 9) || (major == 4 && shift == 12)) || ReadUInt16(header, 28) != 0xfffe || remaining < _sectorSize)
+                    if (!((major == 3 && shift == 9) || (major == 4 && shift == 12)) || remaining < _sectorSize)
                         throw Corrupt(VersionField, "Unsupported compound file version or byte order.");
+                    if (ReadUInt16(header, 28) != 0xfffe)
+                        throw Corrupt(ByteOrderField, "Unsupported compound file version or byte order.");
                     _physicalSectorCount = checked((int)((remaining - _sectorSize) / _sectorSize));
                     int fatCount = checked((int)ReadUInt32(header, 44));
                     uint miniFatStart = ReadUInt32(header, 60);
@@ -76,8 +80,9 @@ namespace OfficeIMO.Core.Internal {
                             "Compound mini stream exceeds configured or physical bounds.");
                     _rootSize = root.Size;
                     _rootStartSector = root.StartSector;
-                    Entries = BuildCompoundEntries(entries, out bool hasInvalidDirectoryTree, token);
-                    HasInvalidDirectoryTree = hasInvalidDirectoryTree;
+                    Entries = BuildCompoundEntries(entries, out int invalidTreeEntry, token);
+                    HasInvalidDirectoryTree = invalidTreeEntry >= 0;
+                    InvalidDirectoryTreeOffset = HasInvalidDirectoryTree ? EntryOffset(invalidTreeEntry) : -1;
                     IReadOnlyDictionary<int, string> paths = BuildCompoundEntryPaths(entries, token);
                     long total = 0;
                     foreach (DirectoryEntry entry in entries.Where(entry => entry.ObjectType == 2)) {
@@ -130,6 +135,9 @@ namespace OfficeIMO.Core.Internal {
             /// <summary>True for unreachable entries, cycles, shared nodes, invalid links or invalid entry roles.
             /// Compatibility lookups remain available; strict formats must reject this structure.</summary>
             internal bool HasInvalidDirectoryTree { get; }
+
+            /// <summary>Byte offset of the first directory entry that breaks the tree, or -1 when the tree is valid.</summary>
+            internal long InvalidDirectoryTreeOffset { get; }
 
             internal long GetStreamLength(string path) {
                 ThrowIfDisposed(); _token.ThrowIfCancellationRequested();

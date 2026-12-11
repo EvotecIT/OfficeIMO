@@ -25,8 +25,10 @@ internal sealed partial class MsiPackageReader : IDisposable {
         } catch (OfficeCompoundStreamLimitExceededException error) { throw ArchiveLimits.Translate(error); }
         _streams = new Dictionary<string, string>(StringComparer.Ordinal);
         try {
-            if (!_compound.HasCanonicalRootDirectory || _compound.HasInvalidDirectoryTree)
-                throw Corrupt(_compound.RootEntry, "MSI compound directory has an invalid root, tree links or unreachable active entries.");
+            const string InvalidTree = "MSI compound directory has an invalid root, tree links or unreachable active entries.";
+            if (!_compound.HasCanonicalRootDirectory) throw Corrupt(_compound.RootEntry, InvalidTree);
+            if (_compound.HasInvalidDirectoryTree)
+                throw ArchiveCorruptionException.At("MSI", _compound.InvalidDirectoryTreeOffset, InvalidTree);
             if (_compound.RootEntry.ClassId != InstallerClass) throw new NotSupportedException("The compound container is not an ordinary Windows Installer database. Patches and transforms are unsupported.");
             foreach (OfficeCompoundFileEntry entry in _compound.Entries) {
                 token.ThrowIfCancellationRequested();

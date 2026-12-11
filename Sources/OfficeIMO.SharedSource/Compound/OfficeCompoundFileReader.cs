@@ -191,11 +191,11 @@ namespace OfficeIMO.Core.Internal {
             int sectorSize,
             long maximumTableBytes, bool preserveResourceLimits = false) {
             long miniFatBytes = checked((long)miniFatSectorCount * sectorSize);
-            if (fatSectorCount > physicalSectorCount
-                || difatSectorCount > physicalSectorCount
-                || miniFatSectorCount > physicalSectorCount) {
-                throw Corrupt(FatSectorsField, "Compound allocation table counts exceed configured or physical bounds.");
-            }
+            int failedCount = fatSectorCount > physicalSectorCount ? FatSectorsField
+                : miniFatSectorCount > physicalSectorCount ? MiniFatSectorsField
+                : difatSectorCount > physicalSectorCount ? DifatSectorsField : -1;
+            if (failedCount >= 0)
+                throw Corrupt(failedCount, "Compound allocation table counts exceed configured or physical bounds.");
             if (miniFatBytes > maximumTableBytes)
                 throw AdmissionFailure("MaxAllocationTableBytes", miniFatBytes, maximumTableBytes, preserveResourceLimits,
                     "Compound allocation table counts exceed configured or physical bounds.");
@@ -434,22 +434,26 @@ namespace OfficeIMO.Core.Internal {
 
         private static IReadOnlyList<OfficeCompoundFileEntry>
             BuildCompoundEntries(IReadOnlyList<DirectoryEntry> entries,
-                out bool hasInvalidDirectoryTree, CancellationToken cancellationToken = default) {
+                out int invalidTreeEntry, CancellationToken cancellationToken = default) {
+            // invalidTreeEntry is the first directory entry that breaks the tree, or -1.
             var result = new List<OfficeCompoundFileEntry>();
             DirectoryEntry? root = entries.FirstOrDefault(entry => entry.ObjectType == 5);
             var visited = new HashSet<int>();
-            hasInvalidDirectoryTree = root == null;
+            invalidTreeEntry = root == null ? 0 : -1;
             if (root != null) {
                 // The allocation root cannot also be a sibling or descendant.
                 visited.Add(root.Index);
-                hasInvalidDirectoryTree = root.LeftSiblingId != FreeSect || root.RightSiblingId != FreeSect;
-                TraverseDirectoryTree(entries, root.ChildId, string.Empty,
-                    result, visited, ref hasInvalidDirectoryTree, 0, cancellationToken);
+                if (root.LeftSiblingId != FreeSect || root.RightSiblingId != FreeSect) invalidTreeEntry = root.Index;
+                TraverseDirectoryTree(entries, root.ChildId, root.Index, string.Empty,
+                    result, visited, ref invalidTreeEntry, 0, cancellationToken);
             }
             // Reachability is a raw entry identity, independent of the compatibility
             // aliases below, which may coalesce equal unqualified lookup names.
-            hasInvalidDirectoryTree |= entries.Any(entry =>
-                entry.ObjectType != 0 && !visited.Contains(entry.Index));
+            if (invalidTreeEntry < 0) {
+                DirectoryEntry? unreachable = entries.FirstOrDefault(entry =>
+                    entry.ObjectType != 0 && !visited.Contains(entry.Index));
+                if (unreachable != null) invalidTreeEntry = unreachable.Index;
+            }
 
             var paths = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             foreach (OfficeCompoundFileEntry entry in result) {
@@ -500,43 +504,49 @@ namespace OfficeIMO.Core.Internal {
         private static void TraverseDirectoryTree(
             IReadOnlyList<DirectoryEntry> entries,
             uint entryId,
+            int linkOwner,
             string parentPath,
             List<OfficeCompoundFileEntry> result,
             HashSet<int> visited,
-            ref bool hasInvalidDirectoryTree,
+            ref int invalidTreeEntry,
             int depth,
             CancellationToken cancellationToken) {
             cancellationToken.ThrowIfCancellationRequested();
             if (depth > 256) throw new InvalidDataException("Compound directory tree exceeds the supported depth.");
             if (entryId == FreeSect) return;
+            // A link out of range or back to a visited entry is the linking entry's fault.
             if (entryId >= entries.Count) {
-                hasInvalidDirectoryTree = true;
+                MarkInvalidTreeEntry(ref invalidTreeEntry, linkOwner);
                 return;
             }
 
             DirectoryEntry entry = entries[(int)entryId];
             if (!visited.Add(entry.Index)) {
-                hasInvalidDirectoryTree = true;
+                MarkInvalidTreeEntry(ref invalidTreeEntry, linkOwner);
                 return;
             }
-            if ((entry.ObjectType != 1 && entry.ObjectType != 2) || string.IsNullOrEmpty(entry.Name)) {
-                hasInvalidDirectoryTree = true;
+            if ((entry.ObjectType != 1 && entry.ObjectType != 2) || string.IsNullOrEmpty(entry.Name)
+                || (entry.ObjectType == 2 && entry.ChildId != FreeSect)) {
+                MarkInvalidTreeEntry(ref invalidTreeEntry, entry.Index);
             }
-            if (entry.ObjectType == 2 && entry.ChildId != FreeSect) hasInvalidDirectoryTree = true;
 
-            TraverseDirectoryTree(entries, entry.LeftSiblingId, parentPath,
-                result, visited, ref hasInvalidDirectoryTree, depth + 1, cancellationToken);
+            TraverseDirectoryTree(entries, entry.LeftSiblingId, entry.Index, parentPath,
+                result, visited, ref invalidTreeEntry, depth + 1, cancellationToken);
             if (entry.ObjectType != 0 && !string.IsNullOrEmpty(entry.Name)) {
                 string path = string.IsNullOrEmpty(parentPath) ? entry.Name : parentPath + "/" + entry.Name;
                 result.Add(CreateCompoundEntry(entry, path, directoryOrder: result.Count));
                 if (entry.ObjectType == 1 || entry.ObjectType == 5) {
-                    TraverseDirectoryTree(entries, entry.ChildId, path,
-                        result, visited, ref hasInvalidDirectoryTree, depth + 1, cancellationToken);
+                    TraverseDirectoryTree(entries, entry.ChildId, entry.Index, path,
+                        result, visited, ref invalidTreeEntry, depth + 1, cancellationToken);
                 }
             }
 
-            TraverseDirectoryTree(entries, entry.RightSiblingId, parentPath,
-                result, visited, ref hasInvalidDirectoryTree, depth + 1, cancellationToken);
+            TraverseDirectoryTree(entries, entry.RightSiblingId, entry.Index, parentPath,
+                result, visited, ref invalidTreeEntry, depth + 1, cancellationToken);
+        }
+
+        private static void MarkInvalidTreeEntry(ref int invalidTreeEntry, int index) {
+            if (invalidTreeEntry < 0) invalidTreeEntry = index;
         }
 
         private static void TraverseDirectoryTree(
@@ -585,8 +595,9 @@ namespace OfficeIMO.Core.Internal {
         }
 
         // Header and directory-entry fields that corruption reports point at.
-        private const int VersionField = 26, SectorShiftField = 30, DirectorySectorsField = 40, FatSectorsField = 44,
-            DirectoryStartField = 48, MiniCutoffField = 56, MiniFatStartField = 60, DifatStartField = 68, HeaderDifatField = 76;
+        private const int VersionField = 26, ByteOrderField = 28, SectorShiftField = 30, MiniSectorShiftField = 32,
+            DirectorySectorsField = 40, FatSectorsField = 44, DirectoryStartField = 48, MiniCutoffField = 56,
+            MiniFatStartField = 60, MiniFatSectorsField = 64, DifatStartField = 68, DifatSectorsField = 72, HeaderDifatField = 76;
         private const int EntryStartField = 116, EntrySizeField = 120;
 
         /// <summary>Malformed compound data at <paramref name="offset"/>, counted from the start of the compound file.</summary>

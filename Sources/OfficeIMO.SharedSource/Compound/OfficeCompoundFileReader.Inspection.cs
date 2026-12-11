@@ -110,10 +110,10 @@ namespace OfficeIMO.Core.Internal {
                 uint directoryStart = ReadUInt32(header, 48);
                 uint firstDifat = ReadUInt32(header, 68);
                 int difatSectorCount = checked((int)ReadUInt32(header, 72));
-                if (fatSectorCount < 0 || fatSectorCount > physicalSectorCount || difatSectorCount < 0 ||
-                    difatSectorCount > physicalSectorCount) {
+                if (fatSectorCount < 0 || fatSectorCount > physicalSectorCount)
                     throw Corrupt(FatSectorsField, "Compound allocation table counts exceed the file size.");
-                }
+                if (difatSectorCount < 0 || difatSectorCount > physicalSectorCount)
+                    throw Corrupt(DifatSectorsField, "Compound allocation table counts exceed the file size.");
 
                 List<uint> fatSectorIds = ReadFatSectorIds(stream, basePosition, header, sectorSize,
                     physicalSectorCount, firstDifat, difatSectorCount,

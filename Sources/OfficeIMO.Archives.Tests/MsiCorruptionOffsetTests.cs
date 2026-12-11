@@ -13,6 +13,18 @@ public sealed class MsiCorruptionOffsetTests {
         Assert.Equal(30, Open(msi).Offset);
     }
 
+    [Theory]
+    [InlineData(28, 0xFEFFu)] // byte order
+    [InlineData(32, 7u)] // mini sector shift
+    [InlineData(64, 0x00100000u)] // mini FAT sector count
+    [InlineData(72, 0x00100000u)] // DIFAT sector count
+    public void InvalidHeaderValueReportsItsOwnField(int field, uint value) {
+        byte[] msi = ArchiveFixtures.MsiMetadataOnly();
+        if (field < 40) BitConverter.GetBytes((ushort)value).CopyTo(msi, field);
+        else Write32(msi, field, value);
+        Assert.Equal(field, Open(msi).Offset);
+    }
+
     [Fact]
     public void DirectoryStartOutsideTheFileReportsItsHeaderField() {
         byte[] msi = ArchiveFixtures.MsiMetadataOnly();
@@ -52,6 +64,14 @@ public sealed class MsiCorruptionOffsetTests {
         int entry = DirectoryEntries(msi).First(at => msi[at + 66] == 2 && Read32(msi, at + 120) is > 0 and < 4096);
         Write32(msi, entry + 116, 0x00FFFFFF);
         Assert.Equal(entry + 116, Open(msi).Offset);
+    }
+
+    [Fact]
+    public void StreamWithAChildReportsItsDirectoryEntry() {
+        byte[] msi = ArchiveFixtures.MsiMetadataOnly();
+        int entry = DirectoryEntries(msi).First(at => msi[at + 66] == 2);
+        Write32(msi, entry + 76, 0);
+        Assert.Equal(entry, Open(msi).Offset);
     }
 
     [Fact]
