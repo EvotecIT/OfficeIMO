@@ -1,7 +1,7 @@
 {
-  "generatedAtUtc": "2026-12-11T12:10:17.1089390Z",
+  "generatedAtUtc": "2026-12-11T13:57:32.2911920Z",
   "sourceCount": 170,
-  "referenceCount": 134961,
+  "referenceCount": 134977,
   "duplicateCount": 0,
   "references": [
     {
@@ -909382,12 +909382,30 @@
       ]
     },
     {
+      "uid": "P:OfficeIMO.Archives.ArchiveCompressionOptions.MaxDegreeOfParallelism",
+      "name": "ArchiveCompressionOptions.MaxDegreeOfParallelism",
+      "href": "/api/archives/officeimo-archives-archivecompressionoptions/#property-maxdegreeofparallelism",
+      "aliases": [
+        "global::OfficeIMO.Archives.ArchiveCompressionOptions.MaxDegreeOfParallelism",
+        "OfficeIMO.Archives.ArchiveCompressionOptions.MaxDegreeOfParallelism"
+      ]
+    },
+    {
       "uid": "P:OfficeIMO.Archives.ArchiveCompressionOptions.ModificationTime",
       "name": "ArchiveCompressionOptions.ModificationTime",
       "href": "/api/archives/officeimo-archives-archivecompressionoptions/#property-modificationtime",
       "aliases": [
         "global::OfficeIMO.Archives.ArchiveCompressionOptions.ModificationTime",
         "OfficeIMO.Archives.ArchiveCompressionOptions.ModificationTime"
+      ]
+    },
+    {
+      "uid": "P:OfficeIMO.Archives.ArchiveCompressionOptions.PartSize",
+      "name": "ArchiveCompressionOptions.PartSize",
+      "href": "/api/archives/officeimo-archives-archivecompressionoptions/#property-partsize",
+      "aliases": [
+        "global::OfficeIMO.Archives.ArchiveCompressionOptions.PartSize",
+        "OfficeIMO.Archives.ArchiveCompressionOptions.PartSize"
       ]
     },
     {
@@ -911911,6 +911929,15 @@
       ]
     },
     {
+      "uid": "P:OfficeIMO.Archives.ArchiveWriterOptions.MaxDegreeOfParallelism",
+      "name": "ArchiveWriterOptions.MaxDegreeOfParallelism",
+      "href": "/api/archives/officeimo-archives-archivewriteroptions/#property-maxdegreeofparallelism",
+      "aliases": [
+        "global::OfficeIMO.Archives.ArchiveWriterOptions.MaxDegreeOfParallelism",
+        "OfficeIMO.Archives.ArchiveWriterOptions.MaxDegreeOfParallelism"
+      ]
+    },
+    {
       "uid": "P:OfficeIMO.Archives.ArchiveWriterOptions.MaxPathDepth",
       "name": "ArchiveWriterOptions.MaxPathDepth",
       "href": "/api/archives/officeimo-archives-archivewriteroptions/#property-maxpathdepth",
@@ -911926,6 +911953,15 @@
       "aliases": [
         "global::OfficeIMO.Archives.ArchiveWriterOptions.MaxPathLength",
         "OfficeIMO.Archives.ArchiveWriterOptions.MaxPathLength"
+      ]
+    },
+    {
+      "uid": "P:OfficeIMO.Archives.ArchiveWriterOptions.PartSize",
+      "name": "ArchiveWriterOptions.PartSize",
+      "href": "/api/archives/officeimo-archives-archivewriteroptions/#property-partsize",
+      "aliases": [
+        "global::OfficeIMO.Archives.ArchiveWriterOptions.PartSize",
+        "OfficeIMO.Archives.ArchiveWriterOptions.PartSize"
       ]
     },
     {
@@ -911983,6 +912019,15 @@
       ]
     },
     {
+      "uid": "P:OfficeIMO.Archives.CpioArchiveWriterOptions.MaxDegreeOfParallelism",
+      "name": "CpioArchiveWriterOptions.MaxDegreeOfParallelism",
+      "href": "/api/archives/officeimo-archives-cpioarchivewriteroptions/#property-maxdegreeofparallelism",
+      "aliases": [
+        "global::OfficeIMO.Archives.CpioArchiveWriterOptions.MaxDegreeOfParallelism",
+        "OfficeIMO.Archives.CpioArchiveWriterOptions.MaxDegreeOfParallelism"
+      ]
+    },
+    {
       "uid": "P:OfficeIMO.Archives.CpioArchiveWriterOptions.MaxPathDepth",
       "name": "CpioArchiveWriterOptions.MaxPathDepth",
       "href": "/api/archives/officeimo-archives-cpioarchivewriteroptions/#property-maxpathdepth",
@@ -911998,6 +912043,15 @@
       "aliases": [
         "global::OfficeIMO.Archives.CpioArchiveWriterOptions.MaxPathLength",
         "OfficeIMO.Archives.CpioArchiveWriterOptions.MaxPathLength"
+      ]
+    },
+    {
+      "uid": "P:OfficeIMO.Archives.CpioArchiveWriterOptions.PartSize",
+      "name": "CpioArchiveWriterOptions.PartSize",
+      "href": "/api/archives/officeimo-archives-cpioarchivewriteroptions/#property-partsize",
+      "aliases": [
+        "global::OfficeIMO.Archives.CpioArchiveWriterOptions.PartSize",
+        "OfficeIMO.Archives.CpioArchiveWriterOptions.PartSize"
       ]
     },
     {
@@ -912082,6 +912136,15 @@
       ]
     },
     {
+      "uid": "P:OfficeIMO.Archives.Iso9660ArchiveWriterOptions.MaxDegreeOfParallelism",
+      "name": "Iso9660ArchiveWriterOptions.MaxDegreeOfParallelism",
+      "href": "/api/archives/officeimo-archives-iso9660archivewriteroptions/#property-maxdegreeofparallelism",
+      "aliases": [
+        "global::OfficeIMO.Archives.Iso9660ArchiveWriterOptions.MaxDegreeOfParallelism",
+        "OfficeIMO.Archives.Iso9660ArchiveWriterOptions.MaxDegreeOfParallelism"
+      ]
+    },
+    {
       "uid": "P:OfficeIMO.Archives.Iso9660ArchiveWriterOptions.MaxPathDepth",
       "name": "Iso9660ArchiveWriterOptions.MaxPathDepth",
       "href": "/api/archives/officeimo-archives-iso9660archivewriteroptions/#property-maxpathdepth",
@@ -912097,6 +912160,15 @@
       "aliases": [
         "global::OfficeIMO.Archives.Iso9660ArchiveWriterOptions.MaxPathLength",
         "OfficeIMO.Archives.Iso9660ArchiveWriterOptions.MaxPathLength"
+      ]
+    },
+    {
+      "uid": "P:OfficeIMO.Archives.Iso9660ArchiveWriterOptions.PartSize",
+      "name": "Iso9660ArchiveWriterOptions.PartSize",
+      "href": "/api/archives/officeimo-archives-iso9660archivewriteroptions/#property-partsize",
+      "aliases": [
+        "global::OfficeIMO.Archives.Iso9660ArchiveWriterOptions.PartSize",
+        "OfficeIMO.Archives.Iso9660ArchiveWriterOptions.PartSize"
       ]
     },
     {
@@ -912550,6 +912622,15 @@
       ]
     },
     {
+      "uid": "P:OfficeIMO.Archives.SevenZipArchiveWriterOptions.MaxDegreeOfParallelism",
+      "name": "SevenZipArchiveWriterOptions.MaxDegreeOfParallelism",
+      "href": "/api/archives/officeimo-archives-sevenziparchivewriteroptions/#property-maxdegreeofparallelism",
+      "aliases": [
+        "global::OfficeIMO.Archives.SevenZipArchiveWriterOptions.MaxDegreeOfParallelism",
+        "OfficeIMO.Archives.SevenZipArchiveWriterOptions.MaxDegreeOfParallelism"
+      ]
+    },
+    {
       "uid": "P:OfficeIMO.Archives.SevenZipArchiveWriterOptions.MaxPathDepth",
       "name": "SevenZipArchiveWriterOptions.MaxPathDepth",
       "href": "/api/archives/officeimo-archives-sevenziparchivewriteroptions/#property-maxpathdepth",
@@ -912565,6 +912646,15 @@
       "aliases": [
         "global::OfficeIMO.Archives.SevenZipArchiveWriterOptions.MaxPathLength",
         "OfficeIMO.Archives.SevenZipArchiveWriterOptions.MaxPathLength"
+      ]
+    },
+    {
+      "uid": "P:OfficeIMO.Archives.SevenZipArchiveWriterOptions.PartSize",
+      "name": "SevenZipArchiveWriterOptions.PartSize",
+      "href": "/api/archives/officeimo-archives-sevenziparchivewriteroptions/#property-partsize",
+      "aliases": [
+        "global::OfficeIMO.Archives.SevenZipArchiveWriterOptions.PartSize",
+        "OfficeIMO.Archives.SevenZipArchiveWriterOptions.PartSize"
       ]
     },
     {
@@ -912640,6 +912730,15 @@
       ]
     },
     {
+      "uid": "P:OfficeIMO.Archives.ZipArchiveWriterOptions.MaxDegreeOfParallelism",
+      "name": "ZipArchiveWriterOptions.MaxDegreeOfParallelism",
+      "href": "/api/archives/officeimo-archives-ziparchivewriteroptions/#property-maxdegreeofparallelism",
+      "aliases": [
+        "global::OfficeIMO.Archives.ZipArchiveWriterOptions.MaxDegreeOfParallelism",
+        "OfficeIMO.Archives.ZipArchiveWriterOptions.MaxDegreeOfParallelism"
+      ]
+    },
+    {
       "uid": "P:OfficeIMO.Archives.ZipArchiveWriterOptions.MaxPathDepth",
       "name": "ZipArchiveWriterOptions.MaxPathDepth",
       "href": "/api/archives/officeimo-archives-ziparchivewriteroptions/#property-maxpathdepth",
@@ -912655,6 +912754,15 @@
       "aliases": [
         "global::OfficeIMO.Archives.ZipArchiveWriterOptions.MaxPathLength",
         "OfficeIMO.Archives.ZipArchiveWriterOptions.MaxPathLength"
+      ]
+    },
+    {
+      "uid": "P:OfficeIMO.Archives.ZipArchiveWriterOptions.PartSize",
+      "name": "ZipArchiveWriterOptions.PartSize",
+      "href": "/api/archives/officeimo-archives-ziparchivewriteroptions/#property-partsize",
+      "aliases": [
+        "global::OfficeIMO.Archives.ZipArchiveWriterOptions.PartSize",
+        "OfficeIMO.Archives.ZipArchiveWriterOptions.PartSize"
       ]
     },
     {
@@ -1243338,7 +1243446,7 @@
     {
       "uid": "parameter:Compress-OfficeArchive.CompressionLevel",
       "name": "Compress-OfficeArchive -CompressionLevel",
-      "href": "/api/powershell/compress-officearchive/#method-compress-officearchive-archivecompressionlevel-string-archiveformat-string-switchparameter-switchparameter-switchparameter-int64-switchparameter-switchparameter",
+      "href": "/api/powershell/compress-officearchive/#method-compress-officearchive-archivecompressionlevel-string-archiveformat-int32-string-switchparameter-switchparameter-switchparameter-int32-int64-switchparameter-switchparameter",
       "aliases": [
         "Compress-OfficeArchive.CompressionLevel",
         "Compress-OfficeArchive/CompressionLevel",
@@ -1243352,7 +1243460,7 @@
     {
       "uid": "parameter:Compress-OfficeArchive.Confirm",
       "name": "Compress-OfficeArchive -Confirm",
-      "href": "/api/powershell/compress-officearchive/#method-compress-officearchive-archivecompressionlevel-string-archiveformat-string-switchparameter-switchparameter-switchparameter-int64-switchparameter-switchparameter",
+      "href": "/api/powershell/compress-officearchive/#method-compress-officearchive-archivecompressionlevel-string-archiveformat-int32-string-switchparameter-switchparameter-switchparameter-int32-int64-switchparameter-switchparameter",
       "aliases": [
         "Compress-OfficeArchive.Confirm",
         "Compress-OfficeArchive/Confirm",
@@ -1243366,7 +1243474,7 @@
     {
       "uid": "parameter:Compress-OfficeArchive.DestinationPath",
       "name": "Compress-OfficeArchive -DestinationPath",
-      "href": "/api/powershell/compress-officearchive/#method-compress-officearchive-archivecompressionlevel-string-archiveformat-string-switchparameter-switchparameter-switchparameter-int64-switchparameter-switchparameter",
+      "href": "/api/powershell/compress-officearchive/#method-compress-officearchive-archivecompressionlevel-string-archiveformat-int32-string-switchparameter-switchparameter-switchparameter-int32-int64-switchparameter-switchparameter",
       "aliases": [
         "Compress-OfficeArchive.DestinationPath",
         "Compress-OfficeArchive/DestinationPath",
@@ -1243380,7 +1243488,7 @@
     {
       "uid": "parameter:Compress-OfficeArchive.Format",
       "name": "Compress-OfficeArchive -Format",
-      "href": "/api/powershell/compress-officearchive/#method-compress-officearchive-archivecompressionlevel-string-archiveformat-string-switchparameter-switchparameter-switchparameter-int64-switchparameter-switchparameter",
+      "href": "/api/powershell/compress-officearchive/#method-compress-officearchive-archivecompressionlevel-string-archiveformat-int32-string-switchparameter-switchparameter-switchparameter-int32-int64-switchparameter-switchparameter",
       "aliases": [
         "Compress-OfficeArchive.Format",
         "Compress-OfficeArchive/Format",
@@ -1243392,9 +1243500,23 @@
       ]
     },
     {
+      "uid": "parameter:Compress-OfficeArchive.PartSize",
+      "name": "Compress-OfficeArchive -PartSize",
+      "href": "/api/powershell/compress-officearchive/#method-compress-officearchive-archivecompressionlevel-string-archiveformat-int32-string-switchparameter-switchparameter-switchparameter-int32-int64-switchparameter-switchparameter",
+      "aliases": [
+        "Compress-OfficeArchive.PartSize",
+        "Compress-OfficeArchive/PartSize",
+        "param:Compress-OfficeArchive.PartSize",
+        "parameter:Compress-OfficeArchive/PartSize",
+        "PSWriteOffice::Compress-OfficeArchive.PartSize",
+        "PSWriteOffice:Compress-OfficeArchive.PartSize",
+        "PSWriteOffice\\Compress-OfficeArchive.PartSize"
+      ]
+    },
+    {
       "uid": "parameter:Compress-OfficeArchive.Path",
       "name": "Compress-OfficeArchive -Path",
-      "href": "/api/powershell/compress-officearchive/#method-compress-officearchive-archivecompressionlevel-string-archiveformat-string-switchparameter-switchparameter-switchparameter-int64-switchparameter-switchparameter",
+      "href": "/api/powershell/compress-officearchive/#method-compress-officearchive-archivecompressionlevel-string-archiveformat-int32-string-switchparameter-switchparameter-switchparameter-int32-int64-switchparameter-switchparameter",
       "aliases": [
         "Compress-OfficeArchive.FullName",
         "Compress-OfficeArchive.LiteralPath",
@@ -1243423,7 +1243545,7 @@
     {
       "uid": "parameter:Compress-OfficeArchive.PreserveFileTimes",
       "name": "Compress-OfficeArchive -PreserveFileTimes",
-      "href": "/api/powershell/compress-officearchive/#method-compress-officearchive-archivecompressionlevel-string-archiveformat-string-switchparameter-switchparameter-switchparameter-int64-switchparameter-switchparameter",
+      "href": "/api/powershell/compress-officearchive/#method-compress-officearchive-archivecompressionlevel-string-archiveformat-int32-string-switchparameter-switchparameter-switchparameter-int32-int64-switchparameter-switchparameter",
       "aliases": [
         "Compress-OfficeArchive.PreserveFileTimes",
         "Compress-OfficeArchive/PreserveFileTimes",
@@ -1243437,7 +1243559,7 @@
     {
       "uid": "parameter:Compress-OfficeArchive.PreserveUnixPermissions",
       "name": "Compress-OfficeArchive -PreserveUnixPermissions",
-      "href": "/api/powershell/compress-officearchive/#method-compress-officearchive-archivecompressionlevel-string-archiveformat-string-switchparameter-switchparameter-switchparameter-int64-switchparameter-switchparameter",
+      "href": "/api/powershell/compress-officearchive/#method-compress-officearchive-archivecompressionlevel-string-archiveformat-int32-string-switchparameter-switchparameter-switchparameter-int32-int64-switchparameter-switchparameter",
       "aliases": [
         "Compress-OfficeArchive.PreserveUnixPermissions",
         "Compress-OfficeArchive/PreserveUnixPermissions",
@@ -1243451,7 +1243573,7 @@
     {
       "uid": "parameter:Compress-OfficeArchive.StoreSymbolicLinks",
       "name": "Compress-OfficeArchive -StoreSymbolicLinks",
-      "href": "/api/powershell/compress-officearchive/#method-compress-officearchive-archivecompressionlevel-string-archiveformat-string-switchparameter-switchparameter-switchparameter-int64-switchparameter-switchparameter",
+      "href": "/api/powershell/compress-officearchive/#method-compress-officearchive-archivecompressionlevel-string-archiveformat-int32-string-switchparameter-switchparameter-switchparameter-int32-int64-switchparameter-switchparameter",
       "aliases": [
         "Compress-OfficeArchive.StoreSymbolicLinks",
         "Compress-OfficeArchive/StoreSymbolicLinks",
@@ -1243463,9 +1243585,23 @@
       ]
     },
     {
+      "uid": "parameter:Compress-OfficeArchive.ThrottleLimit",
+      "name": "Compress-OfficeArchive -ThrottleLimit",
+      "href": "/api/powershell/compress-officearchive/#method-compress-officearchive-archivecompressionlevel-string-archiveformat-int32-string-switchparameter-switchparameter-switchparameter-int32-int64-switchparameter-switchparameter",
+      "aliases": [
+        "Compress-OfficeArchive.ThrottleLimit",
+        "Compress-OfficeArchive/ThrottleLimit",
+        "param:Compress-OfficeArchive.ThrottleLimit",
+        "parameter:Compress-OfficeArchive/ThrottleLimit",
+        "PSWriteOffice::Compress-OfficeArchive.ThrottleLimit",
+        "PSWriteOffice:Compress-OfficeArchive.ThrottleLimit",
+        "PSWriteOffice\\Compress-OfficeArchive.ThrottleLimit"
+      ]
+    },
+    {
       "uid": "parameter:Compress-OfficeArchive.VolumeSize",
       "name": "Compress-OfficeArchive -VolumeSize",
-      "href": "/api/powershell/compress-officearchive/#method-compress-officearchive-archivecompressionlevel-string-archiveformat-string-switchparameter-switchparameter-switchparameter-int64-switchparameter-switchparameter",
+      "href": "/api/powershell/compress-officearchive/#method-compress-officearchive-archivecompressionlevel-string-archiveformat-int32-string-switchparameter-switchparameter-switchparameter-int32-int64-switchparameter-switchparameter",
       "aliases": [
         "Compress-OfficeArchive.VolumeSize",
         "Compress-OfficeArchive/VolumeSize",
@@ -1243479,7 +1243615,7 @@
     {
       "uid": "parameter:Compress-OfficeArchive.WhatIf",
       "name": "Compress-OfficeArchive -WhatIf",
-      "href": "/api/powershell/compress-officearchive/#method-compress-officearchive-archivecompressionlevel-string-archiveformat-string-switchparameter-switchparameter-switchparameter-int64-switchparameter-switchparameter",
+      "href": "/api/powershell/compress-officearchive/#method-compress-officearchive-archivecompressionlevel-string-archiveformat-int32-string-switchparameter-switchparameter-switchparameter-int32-int64-switchparameter-switchparameter",
       "aliases": [
         "Compress-OfficeArchive.WhatIf",
         "Compress-OfficeArchive/WhatIf",
@@ -1245081,7 +1245217,7 @@
     {
       "uid": "parameter:ConvertTo-OfficeCompressedData.CompressionLevel",
       "name": "ConvertTo-OfficeCompressedData -CompressionLevel",
-      "href": "/api/powershell/convertto-officecompresseddata/#method-convertto-officecompresseddata-archivecompressionlevel-string-switchparameter-string-archivecompression",
+      "href": "/api/powershell/convertto-officecompresseddata/#method-convertto-officecompresseddata-archivecompressionlevel-string-switchparameter-string-archivecompression-int32-int32",
       "aliases": [
         "ConvertTo-OfficeCompressedData.CompressionLevel",
         "ConvertTo-OfficeCompressedData/CompressionLevel",
@@ -1245095,7 +1245231,7 @@
     {
       "uid": "parameter:ConvertTo-OfficeCompressedData.DestinationPath",
       "name": "ConvertTo-OfficeCompressedData -DestinationPath",
-      "href": "/api/powershell/convertto-officecompresseddata/#method-convertto-officecompresseddata-archivecompressionlevel-string-switchparameter-string-archivecompression",
+      "href": "/api/powershell/convertto-officecompresseddata/#method-convertto-officecompresseddata-archivecompressionlevel-string-switchparameter-string-archivecompression-int32-int32",
       "aliases": [
         "ConvertTo-OfficeCompressedData.DestinationPath",
         "ConvertTo-OfficeCompressedData/DestinationPath",
@@ -1245109,7 +1245245,7 @@
     {
       "uid": "parameter:ConvertTo-OfficeCompressedData.Encoding",
       "name": "ConvertTo-OfficeCompressedData -Encoding",
-      "href": "/api/powershell/convertto-officecompresseddata/#method-convertto-officecompresseddata-archivecompressionlevel-string-object-archivecompression",
+      "href": "/api/powershell/convertto-officecompresseddata/#method-convertto-officecompresseddata-archivecompressionlevel-string-object-archivecompression-int32-int32",
       "aliases": [
         "ConvertTo-OfficeCompressedData.Encoding",
         "ConvertTo-OfficeCompressedData/Encoding",
@@ -1245123,7 +1245259,7 @@
     {
       "uid": "parameter:ConvertTo-OfficeCompressedData.Force",
       "name": "ConvertTo-OfficeCompressedData -Force",
-      "href": "/api/powershell/convertto-officecompresseddata/#method-convertto-officecompresseddata-archivecompressionlevel-string-switchparameter-string-archivecompression",
+      "href": "/api/powershell/convertto-officecompresseddata/#method-convertto-officecompresseddata-archivecompressionlevel-string-switchparameter-string-archivecompression-int32-int32",
       "aliases": [
         "ConvertTo-OfficeCompressedData.Force",
         "ConvertTo-OfficeCompressedData/Force",
@@ -1245137,7 +1245273,7 @@
     {
       "uid": "parameter:ConvertTo-OfficeCompressedData.InputObject",
       "name": "ConvertTo-OfficeCompressedData -InputObject",
-      "href": "/api/powershell/convertto-officecompresseddata/#method-convertto-officecompresseddata-archivecompressionlevel-string-object-archivecompression",
+      "href": "/api/powershell/convertto-officecompresseddata/#method-convertto-officecompresseddata-archivecompressionlevel-string-object-archivecompression-int32-int32",
       "aliases": [
         "ConvertTo-OfficeCompressedData.InputObject",
         "ConvertTo-OfficeCompressedData/InputObject",
@@ -1245151,7 +1245287,7 @@
     {
       "uid": "parameter:ConvertTo-OfficeCompressedData.LiteralPath",
       "name": "ConvertTo-OfficeCompressedData -LiteralPath",
-      "href": "/api/powershell/convertto-officecompresseddata/#method-convertto-officecompresseddata-archivecompressionlevel-string-switchparameter-string-archivecompression",
+      "href": "/api/powershell/convertto-officecompresseddata/#method-convertto-officecompresseddata-archivecompressionlevel-string-switchparameter-string-archivecompression-int32-int32",
       "aliases": [
         "ConvertTo-OfficeCompressedData.LiteralPath",
         "ConvertTo-OfficeCompressedData/LiteralPath",
@@ -1245165,7 +1245301,7 @@
     {
       "uid": "parameter:ConvertTo-OfficeCompressedData.Method",
       "name": "ConvertTo-OfficeCompressedData -Method",
-      "href": "/api/powershell/convertto-officecompresseddata/#method-convertto-officecompresseddata-archivecompressionlevel-string-switchparameter-string-archivecompression",
+      "href": "/api/powershell/convertto-officecompresseddata/#method-convertto-officecompresseddata-archivecompressionlevel-string-switchparameter-string-archivecompression-int32-int32",
       "aliases": [
         "ConvertTo-OfficeCompressedData.Method",
         "ConvertTo-OfficeCompressedData/Method",
@@ -1245174,6 +1245310,34 @@
         "PSWriteOffice::ConvertTo-OfficeCompressedData.Method",
         "PSWriteOffice:ConvertTo-OfficeCompressedData.Method",
         "PSWriteOffice\\ConvertTo-OfficeCompressedData.Method"
+      ]
+    },
+    {
+      "uid": "parameter:ConvertTo-OfficeCompressedData.PartSize",
+      "name": "ConvertTo-OfficeCompressedData -PartSize",
+      "href": "/api/powershell/convertto-officecompresseddata/#method-convertto-officecompresseddata-archivecompressionlevel-string-switchparameter-string-archivecompression-int32-int32",
+      "aliases": [
+        "ConvertTo-OfficeCompressedData.PartSize",
+        "ConvertTo-OfficeCompressedData/PartSize",
+        "param:ConvertTo-OfficeCompressedData.PartSize",
+        "parameter:ConvertTo-OfficeCompressedData/PartSize",
+        "PSWriteOffice::ConvertTo-OfficeCompressedData.PartSize",
+        "PSWriteOffice:ConvertTo-OfficeCompressedData.PartSize",
+        "PSWriteOffice\\ConvertTo-OfficeCompressedData.PartSize"
+      ]
+    },
+    {
+      "uid": "parameter:ConvertTo-OfficeCompressedData.ThrottleLimit",
+      "name": "ConvertTo-OfficeCompressedData -ThrottleLimit",
+      "href": "/api/powershell/convertto-officecompresseddata/#method-convertto-officecompresseddata-archivecompressionlevel-string-switchparameter-string-archivecompression-int32-int32",
+      "aliases": [
+        "ConvertTo-OfficeCompressedData.ThrottleLimit",
+        "ConvertTo-OfficeCompressedData/ThrottleLimit",
+        "param:ConvertTo-OfficeCompressedData.ThrottleLimit",
+        "parameter:ConvertTo-OfficeCompressedData/ThrottleLimit",
+        "PSWriteOffice::ConvertTo-OfficeCompressedData.ThrottleLimit",
+        "PSWriteOffice:ConvertTo-OfficeCompressedData.ThrottleLimit",
+        "PSWriteOffice\\ConvertTo-OfficeCompressedData.ThrottleLimit"
       ]
     },
     {
@@ -1299199,6 +1299363,6 @@
     }
   ],
   "previousReferenceCount": 134961,
-  "referenceDeltaCount": 0,
-  "referenceDeltaPercent": 0
+  "referenceDeltaCount": 16,
+  "referenceDeltaPercent": 0.0119
 }

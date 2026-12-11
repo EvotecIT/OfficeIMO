@@ -1,7 +1,7 @@
 namespace OfficeIMO.Archives.Compression;
 
 /// <summary>Writes one LZ4 frame with predetermined block boundaries and checksums.</summary>
-internal sealed class Lz4FrameWriteStream : Stream {
+internal sealed class Lz4FrameWriteStream : Stream, IAbortableWriteStream {
     private readonly Stream _destination;
     private readonly bool _leaveOpen;
     private readonly CancellationToken _token;
@@ -109,7 +109,7 @@ internal sealed class Lz4FrameWriteStream : Stream {
     }
 
     /// <summary>Discards the pending block after a source or destination failure.</summary>
-    internal void Abort() => _faulted = true;
+    public void Abort() => _faulted = true;
 
     protected override void Dispose(bool disposing) {
         if (disposing && !_disposed) {

@@ -86,6 +86,8 @@ internal static class CodecLanes {
         ArchiveCompressionLevel.Best, ArchiveCompressionLevel.Smallest
     };
 
+    private const int PartBytes = 1024 * 1024;
+
     private static IEnumerable<EncodeLane> OfficeimoEncoders() {
         foreach (ArchiveCompressionLevel level in OfficeimoLevels) {
             string name = level.ToString().ToLowerInvariant();
@@ -94,6 +96,16 @@ internal static class CodecLanes {
             yield return new("xz", "OfficeIMO", name, data => Officeimo(data, (s, d) => ArchiveCodec.Compress(s, d, ArchiveCompression.Xz, new ArchiveCompressionOptions { CompressionLevel = level })));
             yield return new("lz4", "OfficeIMO", name, data => Officeimo(data, (s, d) => ArchiveCodec.Compress(s, d, ArchiveCompression.Lz4, new ArchiveCompressionOptions { CompressionLevel = level })));
             yield return new("bzip2", "OfficeIMO", name, data => Officeimo(data, (s, d) => ArchiveCodec.Compress(s, d, ArchiveCompression.BZip2, new ArchiveCompressionOptions { CompressionLevel = level })));
+        }
+        // xz and Zstandard in 1 MiB parts, on one thread and on every core, at the two levels most callers pick.
+        int cores = Environment.ProcessorCount;
+        foreach (ArchiveCompressionLevel level in new[] { ArchiveCompressionLevel.Fastest, ArchiveCompressionLevel.Default }) {
+            foreach (int threads in new[] { 1, cores }) {
+                string name = level.ToString().ToLowerInvariant() + " 1MiB parts x" + threads.ToString(System.Globalization.CultureInfo.InvariantCulture);
+                var options = new ArchiveCompressionOptions { CompressionLevel = level, PartSize = PartBytes, MaxDegreeOfParallelism = threads };
+                yield return new("zstd", "OfficeIMO", name, data => Officeimo(data, (s, d) => ArchiveCodec.Compress(s, d, ArchiveCompression.Zstandard, options)));
+                yield return new("xz", "OfficeIMO", name, data => Officeimo(data, (s, d) => ArchiveCodec.Compress(s, d, ArchiveCompression.Xz, options)));
+            }
         }
     }
 

@@ -1,7 +1,7 @@
 namespace OfficeIMO.Archives.Compression;
 
 /// <summary>Writes one bzip2 member with deterministic block boundaries and block and member checksums.</summary>
-internal sealed class BZip2WriteStream : Stream {
+internal sealed class BZip2WriteStream : Stream, IAbortableWriteStream {
     private readonly Stream _destination;
     private readonly bool _leaveOpen;
     private readonly CancellationToken _token;
@@ -146,7 +146,7 @@ internal sealed class BZip2WriteStream : Stream {
     }
 
     /// <summary>Prevents an incomplete source or destination from being finalized as a complete member.</summary>
-    internal void Abort() {
+    public void Abort() {
         _faulted = true;
         ReleaseWorkspace();
     }

@@ -8807,6 +8807,14 @@
               "type": "ArchiveCompressionLevel"
             },
             {
+              "name": "PartSize",
+              "type": "int"
+            },
+            {
+              "name": "ThrottleLimit",
+              "type": "int"
+            },
+            {
               "name": "PreserveFileTimes",
               "type": "switch"
             },
@@ -8845,6 +8853,11 @@
           "title": "Archive piped files",
           "description": "Collect files from Get-ChildItem into a 7z archive.",
           "code": "Get-ChildItem ./logs -Filter *.log | Compress-OfficeArchive -DestinationPath ./logs.7z -CompressionLevel Smallest"
+        },
+        {
+          "title": "Compress on several threads",
+          "description": "Encodes a .tar.zst in 16 MB parts on eight threads; the bytes are the same for any thread count.",
+          "code": "Compress-OfficeArchive -Path ./data -DestinationPath ./data.tar.zst -PartSize 16MB -ThrottleLimit 8"
         }
       ]
     },
@@ -9196,6 +9209,14 @@
               "type": "ArchiveCompressionLevel"
             },
             {
+              "name": "PartSize",
+              "type": "int"
+            },
+            {
+              "name": "ThrottleLimit",
+              "type": "int"
+            },
+            {
               "name": "Encoding",
               "type": "string"
             }
@@ -9225,6 +9246,14 @@
             {
               "name": "CompressionLevel",
               "type": "ArchiveCompressionLevel"
+            },
+            {
+              "name": "PartSize",
+              "type": "int"
+            },
+            {
+              "name": "ThrottleLimit",
+              "type": "int"
             }
           ]
         }
@@ -9239,6 +9268,11 @@
           "title": "Compress a file",
           "description": "Write a Zstandard file.",
           "code": "ConvertTo-OfficeCompressedData -LiteralPath ./data.json -DestinationPath ./data.json.zst -Method Zstandard"
+        },
+        {
+          "title": "Compress a large file on several threads",
+          "description": "Writes xz in 16 MB parts on eight threads; the bytes are the same for any thread count.",
+          "code": "ConvertTo-OfficeCompressedData -LiteralPath ./dump.sql -DestinationPath ./dump.sql.xz -Method Xz -PartSize 16MB -ThrottleLimit 8"
         }
       ]
     },
