@@ -96,7 +96,7 @@
 
         {{~ for release in r.releases ~}}
         <article class="imo-release" id="{{ release.id }}" data-changelog-release{{ if release.breaking }} data-release-breaking{{ end }} aria-labelledby="{{ release.id }}-title">
-          <header class="imo-release__header">
+          <div class="imo-release__header">
             <h2 id="{{ release.id }}-title"><a href="#{{ release.id }}" class="imo-release__anchor">{{ release.version }}</a></h2>
             {{~ if release.unreleased ~}}
             <span class="imo-release__state">Unreleased</span>
@@ -108,7 +108,7 @@
               {{~ for count in release.counts ~}}<span class="imo-release__count" data-kind="{{ count.kind }}">{{ count.count }} {{ count.label | string.downcase }}</span>{{~ end ~}}
             </span>
             {{~ if release.url ~}}<a class="imo-release__github" href="{{ release.url }}">{{ release.version }} release and downloads</a>{{~ end ~}}
-          </header>
+          </div>
 
           {{~ if release.summary_html != "" ~}}
           <div class="imo-release__summary imo-prose">{{ release.summary_html }}</div>
@@ -220,12 +220,12 @@
 
         {{~ for version in u.versions ~}}
         <section class="imo-release imo-upgrade-version" id="{{ version.anchor }}" data-upgrade-version="{{ version.version }}" aria-labelledby="{{ version.anchor }}-title">
-          <header class="imo-release__header">
+          <div class="imo-release__header">
             <h2 id="{{ version.anchor }}-title"><a href="#{{ version.anchor }}" class="imo-release__anchor">{{ version.title }}</a></h2>
             <span class="imo-badge" data-kind="breaking">From {{ version.baseline }}</span>
             {{~ if version.release_url != "" ~}}<a class="imo-release__github" href="{{ version.release_url }}">{{ version.release_label }} release notes</a>{{~ end ~}}
             <a class="imo-release__github" href="{{ version.doc_url }}">{{ version.version }} notes as one document</a>
-          </header>
+          </div>
           <div class="imo-release__summary imo-prose">{{ version.intro_html }}</div>
           {{~ for area in version.areas ~}}
           <details class="imo-release__group imo-upgrade-area" id="{{ area.anchor }}" data-upgrade-area open>
