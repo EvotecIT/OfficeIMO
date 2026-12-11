@@ -12,6 +12,8 @@ public partial class Word {
     // line that text before it can move, and boxes that must not overlap a peer.
     [Theory]
     [InlineData("alone")]
+    // A picture without wrapping in the same paragraph floats at its own position beside the box.
+    [InlineData("pictureBeside")]
     [InlineData("wrappingPeer")]
     [InlineData("columnInColumns")]
     [InlineData("lineAfterText")]
@@ -25,6 +27,16 @@ public partial class Word {
         box.VerticalPositionRelativeFrom = scenario == "lineAfterText" ? WordVerticalRelativePosition.Line : WordVerticalRelativePosition.Page;
         box.HorizontalPositionOffset = OfficeLength.Points(300D);
         box.VerticalPositionOffset = OfficeLength.Points(400D);
+        if (scenario == "pictureBeside") {
+            using var source = new MemoryStream(OfficeIMO.Drawing.OfficeRasterImageEncoder.Encode(
+                new OfficeIMO.Drawing.OfficeRasterImage(4, 4, OfficeIMO.OfficeColor.Red), OfficeIMO.Drawing.OfficeImageExportFormat.Png));
+            WordImage picture = paragraph.AddImage(source, "logo.png", OfficeLength.Points(40D), OfficeLength.Points(40D),
+                options: new WordImageOptions { Wrapping = WordImageTextWrapping.InFrontOfText });
+            picture.HorizontalPositionRelativeFrom = WordHorizontalRelativePosition.Page;
+            picture.VerticalPositionRelativeFrom = WordVerticalRelativePosition.Page;
+            picture.HorizontalPositionOffset = OfficeLength.Points(100D);
+            picture.VerticalPositionOffset = OfficeLength.Points(500D);
+        }
         document.AddParagraph("AFTER");
         if (scenario == "wrappingPeer") document.AddParagraph("PEER").AddText(string.Empty).AddTextBox("PEERBOX", WordImageTextWrapping.Square);
         if (scenario == "disallowedOverlapPeer") {
@@ -32,14 +44,20 @@ public partial class Word {
             box.AnchorNode().SetAttribute("allowOverlap", "0");
         }
 
-        using PdfPigDocument pdf = PdfPigDocument.Open(document.ToPdf().ToBytes());
+        byte[] bytes = document.ToPdf().ToBytes();
+        using PdfPigDocument pdf = PdfPigDocument.Open(bytes);
         var page = pdf.GetPage(1);
         double pageHeight = page.Height;
+        if (scenario == "pictureBeside") {
+            var placement = Assert.Single(OfficeIMO.Pdf.PdfDocument.Load(bytes).Images.Placements());
+            Assert.Equal(100D, placement.X, 1);
+            Assert.Equal(500D, pageHeight - placement.Y - placement.Height, 1);
+        }
         var words = page.GetWords().ToList();
         var boxText = Assert.Single(words, word => word.Text == "BOXTEXT").BoundingBox;
         var body = Assert.Single(words, word => word.Text == "BODYTEXT").BoundingBox;
         var after = Assert.Single(words, word => word.Text == "AFTER").BoundingBox;
-        if (scenario != "alone") {
+        if (scenario is not ("alone" or "pictureBeside")) {
             Assert.True(pageHeight - boxText.Top < 400D, "The box stays in the flow with its paragraph.");
             return;
         }

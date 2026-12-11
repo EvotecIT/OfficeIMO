@@ -15,7 +15,7 @@ public sealed class PdfParagraphImageAnchorsTests {
     // Text long enough to wrap naturally can put the anchor on a later line too.
     [InlineData("Wrapping text before the picture runs past the width of one line, so its anchor can sit on a later " +
         "line that the flow does not expose. Anchor line")]
-    public void LineRelativeImageReportsFlowFallbackRatherThanUsingTheFirstParagraphLine(string text) {
+    public void LineRelativeImageOnALaterLineIsPlacedFromTheParagraphTopWithoutMovingText(string text) {
         using WordDocument word = WordDocument.Create();
         var paragraph = word.AddParagraph(text);
         using var source = new MemoryStream(OfficeRasterImageEncoder.Encode(
@@ -25,11 +25,19 @@ public sealed class PdfParagraphImageAnchorsTests {
         image.HorizontalPositionOffset = OfficeIMO.OfficeLength.Emus(30 * 12700);
         image.VerticalPositionRelativeFrom = WordVerticalRelativePosition.Line;
         image.VerticalPositionOffset = OfficeIMO.OfficeLength.Emus(0);
+        word.AddParagraph("After");
         var conversion = word.ConvertToPdfWithEvidence();
-        Assert.Contains(conversion.Warnings, warning => warning.Code == "native-anchored-image-flowed");
-        var pdf = PdfCore.PdfDocument.Load(conversion.ToBytes());
-        Assert.Single(pdf.Images.Placements());
-        Assert.Contains("Anchor line", pdf.Reader.Text());
+        // A picture without wrapping moves no text, so it floats from the paragraph top instead of entering the flow.
+        Assert.DoesNotContain(conversion.Warnings, warning => warning.Code == "native-anchored-image-flowed");
+        Assert.Contains(conversion.Warnings, warning => warning.Code == "native-anchored-image-line-approximated");
+        var placement = Assert.Single(PdfCore.PdfDocument.Load(conversion.ToBytes()).Images.Placements());
+        Assert.Equal(30D, placement.X, 3);
+        using var pdf = UglyToad.PdfPig.PdfDocument.Open(conversion.ToBytes());
+        var page = pdf.GetPage(1);
+        var after = Assert.Single(page.GetWords(), candidate => candidate.Text == "After").BoundingBox;
+        var anchorLine = page.GetWords().Last(candidate => candidate.Text == "Anchor").BoundingBox;
+        // Only the paragraph spacing separates the lines; the 24pt picture takes no room between them.
+        Assert.InRange(anchorLine.Bottom - after.Top, 0D, 20D);
     }
 
     [Theory]
@@ -59,7 +67,7 @@ public sealed class PdfParagraphImageAnchorsTests {
     [InlineData(WordPdfMarkupView.AllMarkup, true)]
     // The final view leaves deleted text out, so nothing comes before the anchor.
     [InlineData(WordPdfMarkupView.Final, false)]
-    public void LineRelativeImageAfterDeletedTextFlowsOnlyWhenTheViewDrawsTheDeletion(WordPdfMarkupView view, bool flowed) {
+    public void LineRelativeImageAfterDeletedTextIsApproximatedOnlyWhenTheViewDrawsTheDeletion(WordPdfMarkupView view, bool approximated) {
         using WordDocument word = WordDocument.Create();
         var paragraph = word.AddParagraph();
         using var source = new MemoryStream(OfficeRasterImageEncoder.Encode(
@@ -77,7 +85,7 @@ public sealed class PdfParagraphImageAnchorsTests {
         deletedRun.Append(deletedRun.CreateElement(WordXml.W, "delText")).SetInnerText("Deleted text before the picture. ");
         imageRun.Parent.InsertBefore(deletion, imageRun);
         var conversion = word.ConvertToPdfWithEvidence(new WordPdfExportOptions { Markup = view });
-        Assert.Equal(flowed, conversion.Warnings.Any(warning => warning.Code == "native-anchored-image-flowed"));
+        Assert.Equal(approximated, conversion.Warnings.Any(warning => warning.Code == "native-anchored-image-line-approximated"));
     }
 
     [Theory]
