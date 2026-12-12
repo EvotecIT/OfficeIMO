@@ -224,6 +224,30 @@ namespace OfficeIMO.Access.Tests {
         }
 
         [Fact]
+        public void ClickMacroCanBeClearedRecreatedAndRolledBackWithoutChangingOtherControls() {
+            using var document = AccessDocument.Load(Fixture("Designer/designer-ace12.accdb"));
+            var form = document.Forms["BoundForm1"];
+            AccessDesignerNode Title(AccessApplicationObject host) =>
+                host.Definition!.Children.Single(n => n.Name == "Detail").Children.Single(n => n.Name == "Title1");
+            Assert.Throws<NotSupportedException>(() => form.SetClickMacro("DisplayName1", AccessMacroAction.Beep));
+            Assert.Throws<ArgumentException>(() => form.SetClickMacro("Title1"));
+            using (document.BeginUpdate()) {
+                form.SetClickMacro("Title1", AccessMacroAction.Beep);
+                Assert.Single(Title(form).EventBindings.Single().EmbeddedMacro!.Actions, AccessMacroAction.Beep);
+            }
+            Assert.Single(Title(form).EventBindings.Single().EmbeddedMacro!.Actions, AccessMacroAction.StopMacro);
+            form.SetEventBinding(AccessEventKind.Click, null, "Title1");
+            Assert.Empty(Title(form).EventBindings);
+            form.SetClickMacro("Title1", AccessMacroAction.Beep, AccessMacroAction.StopMacro);
+            using var stream = new MemoryStream();
+            document.Save(stream);
+            using var reopened = AccessDocument.Load(stream);
+            var click = Assert.Single(Title(reopened.Forms["BoundForm1"]).EventBindings);
+            Assert.Equal("[Embedded Macro]", click.Expression);
+            Assert.Equal(new[] { AccessMacroAction.Beep, AccessMacroAction.StopMacro }, click.EmbeddedMacro!.Actions);
+        }
+
+        [Fact]
         public void DesignerEditsKeepEmbeddedEventsAndRefreshBindingsOnRollbackAndReopen() {
             using var document = AccessDocument.Load(Fixture("Designer/designer-ace12.accdb"));
             var form = document.Forms["BoundForm1"];

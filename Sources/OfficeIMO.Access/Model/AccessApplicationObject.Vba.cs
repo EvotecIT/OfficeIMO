@@ -8,6 +8,12 @@ namespace OfficeIMO.Access {
             Document.SetCodeBehind(this, source, options, cancellationToken);
         }
 
+        /// <summary>Sets one or two inert embedded actions on a label's Click event in a qualified ACE 14 form.</summary>
+        public void SetClickMacro(string controlName, params AccessMacroAction[] actions) {
+            EnsureAttached();
+            Document.SetClickMacro(this, controlName, actions);
+        }
+
         /// <summary>Sets or clears an inert event binding on this existing native form, report or named control.</summary>
         /// <remarks>Null or empty clears the binding. Use [Event Procedure] for existing code-behind; expressions and macro names remain inert. Replacing Click removes its associated embedded macro. New embedded macro definitions are outside this operation.</remarks>
         public void SetEventBinding(AccessEventKind eventKind, string? expression, string? controlName = null,

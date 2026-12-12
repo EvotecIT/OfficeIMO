@@ -39,6 +39,10 @@ try {
         $app.OpenCurrentDatabase($path, $true)
         try {
             $app.SaveAsText(2,'BoundForm1',(Join-Path $root "$phase-form.txt"))
+            $text = Get-Content -LiteralPath (Join-Path $root "$phase-form.txt") -Raw
+            if ($text -notmatch '(?s)OnClickEmMacro = Begin.*?Action ="Beep".*?Action ="StopMacro"') {
+                throw "Embedded Click actions changed during $phase."
+            }
             $app.SaveAsText(3,'BoundReport',(Join-Path $root "$phase-report.txt"))
             $app.DoCmd.OpenForm('BoundForm1',1)
             $form = $app.Forms.Item('BoundForm1')

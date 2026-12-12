@@ -6,7 +6,7 @@ namespace OfficeIMO.Access {
     internal static partial class AccessNativeDesigner {
         /// <summary>Changes one qualified expanded-designer text record, copying all other records and terminators exactly.</summary>
         internal static byte[] ReplaceString(byte[] bytes, string? controlName, ushort code, string? expression,
-            int maximumNodes, int maximumBytes, CancellationToken cancellation) {
+            int maximumNodes, int maximumBytes, CancellationToken cancellation, byte[]? clickMacro = null) {
             Dictionary<AccessDesignerProperty, int>? offsets = null;
             AccessDesignerNode root = (IsCompact(bytes) ? ReadCompact(bytes, maximumNodes, cancellation, out offsets)
                 : Read(bytes, maximumNodes, cancellation))
@@ -33,6 +33,10 @@ namespace OfficeIMO.Access {
             AccessDesignerProperty[] macro = target.Properties.Where(x => x.NativeCode == 491).ToArray();
             if (code == 126 && (macro.Length > 1 || macro.Any(x => x.NativeId != 275 || x.NativeType != 17 || x.NativeDefaultWidth != 4)))
                 throw new NotSupportedException("The associated Click macro is outside its qualified carrier layout.");
+            if (clickMacro != null && (offsets != null || target.NativeKind != 100 || code != 126 ||
+                target.Properties.Any(x => x.NativeId == 275 && x.NativeCode != 491) ||
+                macro.Any(x => AccessNativeActionMacro.Read(x.Payload.GetBytes()) == null)))
+                throw new NotSupportedException("Choose an expanded label without unrecognized embedded actions.");
             if (code is 77 or 86 && existing.Any(x => x.Value is string value && value.Equals("[Embedded Macro]", StringComparison.OrdinalIgnoreCase)))
                 throw new NotSupportedException("The associated embedded event macro has no qualified replacement carrier.");
             byte[]? payload = string.IsNullOrEmpty(expression) ? null : new UnicodeEncoding(false, false, true).GetBytes(expression);
@@ -53,6 +57,15 @@ namespace OfficeIMO.Access {
                     uint record = U32(bytes, offset); offset += 4;
                     if (record >= 253 && record <= 255) {
                         if (ReferenceEquals(node, target) && !changed && payload != null) { Property(id); count++; }
+                        if (ReferenceEquals(node, target) && clickMacro != null) {
+                            writer.Write(275U);
+                            writer.Write((ushort)491);
+                            writer.Write(17U);
+                            writer.Write(4U);
+                            writer.Write((uint)clickMacro.Length);
+                            writer.Write(clickMacro);
+                            if (macro.Length == 0) count++;
+                        }
                         output.Write(bytes, start, 4);
                         if (record == 254) Node(node.Children[0]);
                         if (record == 255) {

@@ -196,6 +196,7 @@ if (args.Length == 3 && args[0] == "--edit-designer") {
     var form = document.Forms["BoundForm1"];
     form.SetCaption("Customer directory");
     form.SetCaption("Customer identifier", "Title1");
+    form.SetClickMacro("Title1", AccessMacroAction.Beep, AccessMacroAction.StopMacro);
     form.BindTextBox("DisplayName1", document.Tables["Contacts"].Columns["Id"]);
     var report = document.Reports["BoundReport"];
     report.SetCaption("Customer summary");

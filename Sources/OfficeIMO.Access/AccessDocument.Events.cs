@@ -1,12 +1,25 @@
 namespace OfficeIMO.Access {
     public sealed partial class AccessDocument {
+        internal void SetClickMacro(AccessApplicationObject host, string controlName, AccessMacroAction[] actions) {
+            EnsureMutationAllowed();
+            ValidateVbaHost(host);
+            if (string.IsNullOrWhiteSpace(controlName)) throw new ArgumentException("Supply a label name.", nameof(controlName));
+            if (Profile != AccessFormatProfile.Ace14 || !Forms.Contains(host))
+                throw new NotSupportedException("Embedded Click actions require an ACE 14 form.");
+            byte[] macro = AccessNativeActionMacro.Write(actions);
+            ValidateSourceIdentity(default);
+            var native = _mutation?.ReadProjection ?? NativeDatabase ?? throw new NotSupportedException("Load a native form.");
+            EditDesignerString(host, native, controlName, 126, "[Embedded Macro]", "event.macro",
+                new OfficeVbaWriteOptions(), default, macro);
+        }
+
         internal void SetEventBinding(AccessApplicationObject host, AccessEventKind eventKind, string? expression, string? controlName,
             OfficeVbaWriteOptions? options, CancellationToken cancellation) {
             EnsureMutationAllowed(); cancellation.ThrowIfCancellationRequested(); ValidateVbaHost(host); ValidateSourceIdentity(cancellation);
             if (expression != null && (expression.IndexOf('\0') >= 0 || expression.Length > 4096))
                 throw new ArgumentException("An event binding must be a bounded non-null expression.", nameof(expression));
             if (string.Equals(expression, "[Embedded Macro]", StringComparison.OrdinalIgnoreCase))
-                throw new NotSupportedException("Use the preserved embedded macro definition; this operation does not create embedded actions.");
+                throw new NotSupportedException("Use SetClickMacro for embedded label actions.");
             if ((eventKind == AccessEventKind.Open) != (controlName == null))
                 throw new ArgumentException("Open binds the form/report; Click and AfterUpdate require a named control.", nameof(controlName));
             ushort code = eventKind switch {
@@ -70,11 +83,11 @@ namespace OfficeIMO.Access {
         }
 
         private void EditDesignerString(AccessApplicationObject host, AccessNativeDatabase native, string? controlName,
-            ushort code, string? expression, string operation, OfficeVbaWriteOptions options, CancellationToken cancellation) {
+            ushort code, string? expression, string operation, OfficeVbaWriteOptions options, CancellationToken cancellation, byte[]? clickMacro = null) {
             ValidateNativeApplicationMutation(options);
             byte[] blob = native.GetDesignerBlob(host);
             byte[] changed = AccessNativeDesigner.ReplaceString(blob, controlName, code, expression,
-                native.MaxCatalogObjects, native.MaxMetadataBytes, cancellation);
+                native.MaxCatalogObjects, native.MaxMetadataBytes, cancellation, clickMacro);
             ReplaceApplicationBlob(host, native, blob, changed, operation, options, cancellation);
         }
 

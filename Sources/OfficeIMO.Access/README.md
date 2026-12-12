@@ -118,6 +118,7 @@ using var document = AccessDocument.Load("designer-ace12.accdb");
 var form = document.Forms["BoundForm1"];
 form.SetCaption("Customer directory");
 form.SetCaption("Customer identifier", "Title1");
+form.SetClickMacro("Title1", AccessMacroAction.Beep, AccessMacroAction.StopMacro);
 form.BindTextBox("DisplayName1", document.Tables["Contacts"].Columns["Id"]);
 document.Reports["BoundReport"].SetCaption("Customer summary");
 document.Save("directory.accdb");
