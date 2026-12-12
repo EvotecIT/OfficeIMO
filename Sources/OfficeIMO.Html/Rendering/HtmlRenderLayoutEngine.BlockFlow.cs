@@ -51,6 +51,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 child.TagName.Equals("summary", StringComparison.OrdinalIgnoreCase));
             nodes = nodes.Where(node => ReferenceEquals(node, summary));
         }
+        int firstLocalFloat = floatContext.CapturePlacementState().Placements;
         var blocks = new List<HtmlRenderFlowBlock>();
         IElement? continuationChild = FindDirectChildContaining(container, continuationTarget);
         bool seekingContinuation = continuationChild != null;
@@ -208,9 +209,26 @@ internal sealed partial class HtmlRenderLayoutEngine {
                         && (floatContext.HasFloats || activeFloats?.Count > 0)
                             ? ResolveFixedTableIntrinsicOuterWidth(element, childStyle, width, depth + 1)
                             : null;
+                    if (childStyle.ClearSide != "none" && floatContext.HasFloats) {
+                        double bottom = floatContext.Clearance(childStyle.ClearSide, firstLocalFloat, out double localBottom);
+                        var margins = adjoiningMargins;
+                        margins.Add(new HtmlCollapsedMargin(childStyle.MarginTop));
+                        double borderTop = flowHeight - adjoiningMargins.Allocated + margins.Collapsed;
+                        // A collapsing top margin would move an adjoining float along
+                        // with the parent. It cannot provide separation in that case.
+                        bool movesFloat = bottom > flowHeight && CanCollapseParentMargin(parentStyle, top: true)
+                            && localBottom > flowHeight
+                            && blocks.All(block => block.RetainsZeroHeightFlowCarrier || block.CollapsesThrough);
+                        if (bottom > flowHeight && (movesFloat || borderTop < bottom)) {
+                            blocks.Add(CreateFloatClearanceBlock(width, bottom - flowHeight));
+                            flowHeight = bottom;
+                            adjoiningMargins.Clear();
+                            childStyle = childStyle.Clone();
+                            childStyle.MarginTop = 0D;
+                        }
+                    }
                     if (activeFloats == null) {
-                        double blockY = childStyle.ClearSide == "none" || !floatContext.HasFloats
-                            ? flowHeight : Math.Max(flowHeight, floatContext.Clearance(childStyle.ClearSide));
+                        double blockY = flowHeight;
                         childStyle = PlaceIndependentBlockBesideFloats(childStyle, width, floatContext, ref blockY, tableMinimumOuterWidth);
                         if (blockY > flowHeight) {
                             blocks.Add(CreateFloatClearanceBlock(width, blockY - flowHeight));

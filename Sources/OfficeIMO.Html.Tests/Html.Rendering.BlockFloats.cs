@@ -5,6 +5,17 @@ using Xunit;
 namespace OfficeIMO.Tests;
 
 public sealed class HtmlBlockFloatTests {
+    [Theory]
+    [InlineData("", 200, 30)]
+    [InlineData("padding-top:1px", 200, 200)]
+    [InlineData("padding-top:1px", 10, 30)]
+    public void ClearanceAccountsForWhetherTheTopMarginMovesTheFloat(string parent, int margin, int offset) {
+        var text = Text($"<div style='{parent}'><div><div style='float:left;width:60px;height:30px'>Float</div></div>" +
+            $"<div style='clear:left;margin-top:{margin}px'>Below</div></div>");
+        double start = Assert.Single(text, t => t.Text == "Float").Y;
+        Assert.Equal(start + offset, Assert.Single(text, t => t.Text == "Below").Y, 1);
+    }
+
     [Fact]
     public void RepeatedFullWidthFloatsConsumeTheLayoutWorkBudget() {
         string pair = "<div style='float:left;width:100%;height:1px;background:red'></div><div></div>";

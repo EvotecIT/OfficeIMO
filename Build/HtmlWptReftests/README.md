@@ -50,7 +50,8 @@ default. Identical images qualify when either lower fuzzy bound is zero,
 as in WPT's executor.
 
 This is an adapted static rendering measurement. XHTML files enter the
-public HTML parser, and Ahem is made available from the checkout. The PNG
+public HTML parser. For XHTML tests and references the runner unwraps a single
+CDATA section enclosing a stylesheet. Ahem is available from the checkout. The PNG
 path uses the engine's own layout and PDF-backed paint. Font fallback can
 depend on the host. A pass records a relationship between two OfficeIMO
 images, so an omission shared by both can pass. Browser chrome, HTTP

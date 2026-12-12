@@ -1,0 +1,7 @@
+{
+  "kind": "fixed",
+  "packages": [
+    "OfficeIMO.Html"
+  ],
+  "description": "HTML blocks that clear a float now start just below it when their top margin would also move the float."
+}
