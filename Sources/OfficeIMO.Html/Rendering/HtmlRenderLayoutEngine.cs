@@ -892,7 +892,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
             backgroundInset,
             backgroundWidth,
             backgroundHeight,
-            0D,
+            default,
             _surfaceRootElement,
             HtmlRenderStyleResolver.DescribeSource(_surfaceRootElement),
             "render-root-background");
