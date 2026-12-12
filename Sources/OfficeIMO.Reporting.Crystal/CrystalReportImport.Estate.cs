@@ -37,7 +37,7 @@ public static partial class CrystalReportImport {
                     usePortablePrinterFonts, defaultPaperTwips);
                 var features = inspected.Features.ToDictionary(item => item.Key.ToString(), item => item.Value, StringComparer.Ordinal);
                 // Root Contents alone does not identify prompts, saved data descriptors or separate print resources.
-                return new ReportEstateInspection(profile, inspected.Fingerprint, "crystal-inputs-v1", Definition: inspected.Definition, Features: features,
+                return new ReportEstateInspection(profile, inspected.Fingerprint, "crystal-inputs-v2", Definition: inspected.Definition, Features: features,
                     DeclaredSavedRows: inspected.DeclaredSavedRows, Finding: inspected.DataDiagnostic is { } problem
                         ? new ReportEstateFinding(problem.Code, ReportEstateStatus.Blocked) : null,
                     SavedDataFinding: inspected.SavedDataDiagnostic is { } savedProblem

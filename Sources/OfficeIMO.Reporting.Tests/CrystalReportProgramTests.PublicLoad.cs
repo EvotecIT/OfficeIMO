@@ -57,10 +57,11 @@ public sealed partial class CrystalReportProgramTests {
     [Fact]
     public void DefinitionIdentityIncludesSupplementaryInputsAndIgnoresReportInfo() {
         var definition = DefinitionStream(DeclarativeDefinition());
-        ReportEstateEntry Inspect(byte info, byte prompt) {
+        ReportEstateEntry Inspect(byte info, byte prompt, byte memo = 0) {
             using var input = new MemoryStream(OfficeCompoundFileWriter.Write([
                 new OfficeCompoundStream("Contents", definition),
                 new OfficeCompoundStream("ReportInfo", [info]),
+                new OfficeCompoundStream("MemoValuesStream 2l", [memo]),
                 new OfficeCompoundStream("PromptManager", [prompt, .. new byte[15]])
             ]));
             return ReportEstate.Inspect(input, CrystalReportImport.EstateFormat);
@@ -72,6 +73,9 @@ public sealed partial class CrystalReportProgramTests {
         Assert.NotNull(changed.DefinitionFingerprint);
         Assert.NotEqual(original.SourceSha256, copy.SourceSha256);
         Assert.Equal(original.DefinitionFingerprint, copy.DefinitionFingerprint);
+        var changedMemo = Inspect(1, 0, 1);
+        Assert.NotEqual(original.SourceSha256, changedMemo.SourceSha256);
+        Assert.Equal(original.DefinitionFingerprint, changedMemo.DefinitionFingerprint);
         Assert.NotEqual(original.DefinitionFingerprint, changed.DefinitionFingerprint);
     }
 }

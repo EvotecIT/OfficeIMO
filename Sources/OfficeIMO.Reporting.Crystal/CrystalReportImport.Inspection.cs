@@ -20,6 +20,10 @@ public static partial class CrystalReportImport {
             try {
                 var (catalog, decodedBytes, savedDataDiagnostic) = ReadSavedCatalog(compound, data, ref inspectedRecords, formatKey,
                     options, cancellationToken, allowUnsupportedLayout: true);
+                if (catalog?.Memo is not null && features.ContainsKey(CrystalReportFeature.SubreportObject)) {
+                    savedDataDiagnostic = new ReportException("CRYSTAL_SAVED_CATALOG_UNSUPPORTED", "DataSourceManager",
+                        CrystalSavedIndex.SubreportMemoMessage);
+                }
                 result = result with { DeclaredSavedRows = catalog?.RecordCount, SavedDataDiagnostic = savedDataDiagnostic };
                 var report = CompileReport(compound, data, catalog, decodedBytes, inspectedRecords, formatKey, useSavedData: false,
                     defaultPrintMarginTwips, options, cancellationToken, usePortablePrinterFonts, defaultPaperTwips: defaultPaperTwips);

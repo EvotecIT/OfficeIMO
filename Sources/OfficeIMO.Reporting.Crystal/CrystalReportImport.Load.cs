@@ -45,6 +45,7 @@ public static partial class CrystalReportImport {
             if (path.Equals("Contents", StringComparison.OrdinalIgnoreCase)
                 || name.Equals("ReportInfo", StringComparison.OrdinalIgnoreCase)
                 || name.StartsWith("SavedRecordsStream ", StringComparison.OrdinalIgnoreCase)
+                || name.StartsWith("MemoValuesStream ", StringComparison.OrdinalIgnoreCase)
                 || name.StartsWith("FormulaRecordsStream ", StringComparison.OrdinalIgnoreCase)) continue;
             writer.Write(path);
             using var stream = compound.OpenStream(path);

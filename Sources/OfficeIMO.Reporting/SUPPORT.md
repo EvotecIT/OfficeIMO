@@ -9,7 +9,7 @@ The input adapters return a shared `ReportDefinition`. Request each output expli
 | Crystal XI selection | A literal text list can be combined with a Currency lower bound. Record selection runs before totals. A minimum group sum filters visible rows while retaining the report total and percentage denominator. | The compact grouped profiles support data exports only. The reader checks the named summary, group key and comparison. |
 | Crystal nested groups | Up to two ascending text or integer keys in XI and three ascending text keys in version 14. XI integer groups support Currency counts and averages. Tabular exports preserve row order. JSON and XML also carry child groups, absolute zero-based row offsets and separate totals. | Data output only. No ranking. The XI calculated Currency sum requires non-null amounts and four-place precision within the signed Currency range. |
 | Crystal formulas | Typed Crystal `Select` expressions with numeric or text selectors, Basic `Select Case`, numeric display text, custom thousands separators, date projections, six-part DateTime literals, field and summary expressions, and conditional four-digit padding. | A Number result may convert Currency only when the value round-trips exactly. The `#` text format requires a whole value. Other incompatible branch types and unsupported statements block evaluation. The padding pattern indexes four characters and inserts a colon. It does not interpret time values. |
-| Crystal stored records | Explicit extraction of the root saved snapshot into tabular XLSX, CSV, JSON or XML. Formula inventory reads root slots independently. | Stored records are unfiltered. No child records, selection, formula execution or presentation in this path. |
+| Crystal stored records | Explicit extraction of the root saved snapshot into tabular XLSX, CSV, JSON or XML. One or two memo fields can use a separate UTF-16 value stream. An empty string stays distinct from a missing value. Formula inventory reads root slots independently. | Memo decoding requires one root batch, sequential fields and a standard presence bitmap. Stored records are unfiltered. No child records, selection, formula execution or presentation in this path. |
 | Crystal pages | Qualified sections, page furniture, single-section bottom-aligned report footer areas, solid vertical rules within version 14 report footers, XI detail boundary lines, version 12 vertical rule endpoints within half a stroke of the last detail edge, standalone A4 paper rectangles, compact landscape Letter and A4 Small printer rectangles, numeric display formulas on detail fields and report sums, conditional text, images, chart and cross-tab profiles. | Unsupported print features can leave tabular export available. XI maps with one or two local text axes preserve the report data and block page output. Specific XI, 12 and 14 option records and repeated version 12 layouts allow only unfiltered record output. Printer-dependent forms require known geometry. Portable device fonts require explicit substitution and acceptance of presentation loss. |
 | RDL and RDLC | Local definitions with supported 2008, 2010 and 2016 namespaces. Application data, scoped aggregates, nested tablix, growing text and dynamic row group KeepTogether. | Queries are inert. No report server, remote resources or custom code execution. |
 | Data output | Tabular XLSX, CSV by dataset, JSON and XML. | These represent rows. Use layout XLSX to compare a printed report. |
@@ -22,7 +22,7 @@ The input adapters return a shared `ReportDefinition`. Request each output expli
 
 ## Comparing templates
 
-Use `SourceSha256` for exact file identity. Compare `DefinitionFingerprint` only within the same `FingerprintMethod`. Crystal's `crystal-inputs-v1` hashes the decoded root and framed supporting streams, including prompt, saved catalog and print resources. It skips ReportInfo and saved record bodies. Recheck changed files, bindings, parameter values and output settings before reusing a result. Fingerprints alone cannot certify equivalence.
+Use `SourceSha256` for exact file identity. Compare `DefinitionFingerprint` only within the same `FingerprintMethod`. Crystal's `crystal-inputs-v2` hashes the decoded root and framed supporting streams, including prompt, saved catalog and print resources. It skips ReportInfo, saved and formula record bodies, and memo values. Recheck changed files, bindings, parameter values and output settings before reusing a result. Fingerprints alone cannot certify equivalence.
 
 ## Producer evidence
 
@@ -45,10 +45,10 @@ A private Windows corpus contains 280 unique inputs, including a historical subs
 | Root formula inventory | 278 | 79 |
 | Load an executable definition for application binding | 209 | 69 |
 | Compile PDF and tabular XLSX together under the strict policy | 111 | 32 |
-| Export saved data through the report to tabular XLSX | 154 | 38 |
+| Export saved data through the report to tabular XLSX | 165 | 48 |
 | Render saved data to PDF under the strict policy | 89 | 22 |
-| Extract unfiltered root rows to XLSX | 181 | 42 |
+| Extract unfiltered root rows to XLSX | 192 | 52 |
 
-A total of 232 inputs supported either definition loading or raw extraction, including 70 historical inputs. A definition can compile without saved data. Raw extraction can succeed when a report cannot run. Neither proves native layout equivalence. The raw workbook checks compare row counts against the extracted snapshot, including 155,958 rows across the 181 files.
+A total of 232 inputs supported either definition loading or raw extraction, including 70 historical inputs. A definition can compile without saved data. Raw extraction can succeed when a report cannot run. Neither proves native layout equivalence. The raw workbook checks compare row counts against the extracted snapshot, including 155,996 rows across the 192 files.
 
 The [external consumer](../../Build/Reporting/Consumer) exercises the installed packages. The [reporting roadmap](../../Docs/ROADMAP.md#paginated-reports-and-crystal-reports) tracks remaining qualification.

@@ -71,14 +71,14 @@ public sealed partial class CrystalReportProgramTests {
     }
 
     private static MemoryStream UnlinkedParentReport(bool onDemand, bool detachedLink = false, bool sharedFormula = false,
-        bool nestedChild = false, int sectionObjectCount = 1) {
+        bool nestedChild = false, int sectionObjectCount = 1, byte[]? parent = null, OfficeCompoundStream[]? saved = null) {
         ushort section = onDemand ? (ushort)0x008d : (ushort)0x008f;
         byte[] selection = Formula("Record Selection", 1, "{Items.Label} = \"Keep\"",
             dependency: Reference("Items.Label", 0, 1), flags: [0, 0, 1, .. new byte[7], 1, .. new byte[8]]);
         byte[] source = [
             .. (sharedFormula ? Calculated("SharedTotal", "WhilePrintingRecords; Shared NumberVar Total; Total",
                 CrystalSavedFieldType.Number, false, false, [], printCounter: true) : []),
-            .. DeclarativeDefinition(codeType: CrystalSavedFieldType.Number, recordSelection: selection),
+            .. parent ?? DeclarativeDefinition(codeType: CrystalSavedFieldType.Number, recordSelection: selection),
             .. Record(section, Record(0x008c, Dword(240), Word(0), Word(sectionObjectCount), Name("ChildSection"))),
             .. Record(0x00a3, Record(0x009e, Dword(1200), Dword(240), new byte[8], Name("ChildPlacement")), Dword(1),
                 [0, 1, 0, (byte)(onDemand ? 1 : 0), 0, 0, 0, 1, 0, 0, 255, 255, 0, 0, 0, 1, 0, 0, 255, 255, 0, 0]),
@@ -92,7 +92,7 @@ public sealed partial class CrystalReportProgramTests {
             .. DeclarativeDefinition(languageAlias: "LocalLanguage"), .. (nestedChild ? Record(0x00a3) : [])];
         return new MemoryStream(OfficeCompoundFileWriter.Write([
             new OfficeCompoundStream("Contents", DefinitionStream(source)),
-            new OfficeCompoundStream("PromptManager", new byte[16]),
+            .. saved ?? [new OfficeCompoundStream("PromptManager", new byte[16])],
             new OfficeCompoundStream("Subdocument 1/Contents", DefinitionStream(child)),
             new OfficeCompoundStream("Subdocument 1/PromptManager", new byte[16])
         ]));
