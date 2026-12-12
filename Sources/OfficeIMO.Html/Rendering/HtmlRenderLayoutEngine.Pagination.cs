@@ -142,6 +142,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
             } else {
                 block = QualifySharedTableRepetition(block);
                 double blockOffset = 0D;
+                double consumedHeight = 0D;
                 while (blockOffset < block.Height - 0.0001D) {
                     CheckCancellation();
                     double flexAvailable = ResolvePageBodyBottom(pages.Count + 1, pageGeometry) - y;
@@ -264,8 +265,9 @@ internal sealed partial class HtmlRenderLayoutEngine {
                         }
                         if (RequiresPageRelayout(block, pageGeometry)) {
                             if (continuationProgress.HasValue
-                                && TryRelayoutInlineContinuation(block, pageGeometry, continuationProgress.Value, out HtmlRenderFlowBlock reflowed)) {
+                                && TryRelayoutInlineContinuation(block, pageGeometry, continuationProgress.Value, consumedHeight + blockOffset, out HtmlRenderFlowBlock reflowed)) {
                                 block = QualifySharedTableRepetition(reflowed.ForPagination());
+                                consumedHeight += blockOffset;
                                 blockOffset = 0D;
                             } else {
                                 ReportPageContinuationReflowPending(block, pageGeometry);

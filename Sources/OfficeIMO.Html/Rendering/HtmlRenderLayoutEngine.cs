@@ -325,6 +325,12 @@ internal sealed partial class HtmlRenderLayoutEngine {
         IElement root,
         double contentWidth,
         HtmlRenderBoxStyle rootStyle) {
+        if (_document.DocumentElement is IElement html && !ReferenceEquals(root, html)) {
+            HtmlRenderBoxStyle documentStyle = _styleResolver.Resolve(html, contentWidth);
+            if (documentStyle.Position == "absolute" && documentStyle.Display is not ("none" or "contents")) {
+                return new[] { LayoutAbsoluteDocumentRoot(html, documentStyle, contentWidth) };
+            }
+        }
         if (rootStyle.Display == "none") return Array.Empty<HtmlRenderFlowBlock>();
         if (rootStyle.Display == "contents") {
             IReadOnlyList<HtmlRenderFlowBlock> children = BuildChildBlocks(root, contentWidth, rootStyle, 0);
@@ -375,6 +381,13 @@ internal sealed partial class HtmlRenderLayoutEngine {
         IElement? continuationTarget = null,
         int continuationLogicalCharacters = 0,
         PagedFloatBoundary? pageBoundary = null) {
+        if (IsAbsoluteDocumentRoot(root)) {
+            // The child layout applies margins, border and padding itself.
+            // Only the positioned layer's displacement is outside that flow.
+            double inset = _absoluteRootPaddingOrigin - rootStyle.MarginTop - rootStyle.BorderTopWidth;
+            return LayoutAbsoluteDocumentRoot(root, rootStyle, contentWidth, continuationTarget,
+                continuationLogicalCharacters, pageBoundary: pageBoundary?.Shift(inset));
+        }
         HtmlRenderBoxStyle resolved = ResolveNormalFlowHorizontalAutoMargins(root, rootStyle, contentWidth);
         return LayoutRootBox(root, contentWidth, resolved, continuationTarget, continuationLogicalCharacters, pageBoundary);
     }
@@ -508,6 +521,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         _pagedFlexAlignedInRelayout = false;
         _surfaceRootElement = null;
         _surfaceRootStyle = null;
+        _nestedSurfaceRight = _nestedSurfaceBottom = 0D;
         _viewportOverflowElement = null;
         _viewportOverflowStyle = null;
         _paintOrder = 0;
@@ -590,13 +604,14 @@ internal sealed partial class HtmlRenderLayoutEngine {
                     ReferenceEquals(placement.Block.OwnerElement, _surfaceRootElement)
                         && _surfaceRootStyle != null && HasDeclaredCanvasBackground(_surfaceRootStyle)
                         ? placement.Block.Width : 0D));
-            width = Math.Max(width, maximumRight);
+            width = Math.Max(width, Math.Max(maximumRight, _options.Margins.Left + _nestedSurfaceRight));
         }
 
         double height = y + _options.Margins.Bottom;
         if (_options.ClipContinuousSurfaceToViewport) {
             height = _options.ViewportHeight ?? throw new InvalidOperationException("A bounded viewport requires an explicit height.");
         } else {
+            height = Math.Max(height, _options.Margins.Top + _nestedSurfaceBottom + _options.Margins.Bottom);
             // A negative margin can move the final flow cursor above an earlier
             // painted tail. Size the full-page surface from that retained paint
             // as well, respecting the same clipping owner as positioned content.
@@ -784,6 +799,9 @@ internal sealed partial class HtmlRenderLayoutEngine {
             ReportPageContinuationReflowPending(block, geometry);
             return block;
         }
+        if (ReferenceEquals(block.OwnerElement, _document.DocumentElement) && _registeredAbsoluteElements.Contains(block.OwnerElement)) {
+            return LayoutAbsoluteDocumentRoot(block.OwnerElement, ResolveRootStyle(block.OwnerElement, geometry.ContentWidth), geometry.ContentWidth);
+        }
         IElement root = _document.Body ?? _document.DocumentElement ?? block.OwnerElement;
         if (ReferenceEquals(block.OwnerElement, root)) {
             HtmlRenderBoxStyle bodyStyle = ResolveRootStyle(root, geometry.ContentWidth);
@@ -839,9 +857,16 @@ internal sealed partial class HtmlRenderLayoutEngine {
         HtmlRenderFlowBlock source,
         HtmlCssPageGeometry geometry,
         HtmlInlineBreakProgress continuation,
+        double consumedHeight,
         out HtmlRenderFlowBlock reflowed) {
         reflowed = source;
         if (source.OwnerElement == null || continuation.OwnerElement == null) return false;
+        if (ReferenceEquals(source.OwnerElement, _document.DocumentElement) && _registeredAbsoluteElements.Contains(source.OwnerElement)
+            && ContainsElementOrSelf(source.OwnerElement, continuation.OwnerElement)) {
+            reflowed = LayoutAbsoluteDocumentRoot(source.OwnerElement, ResolveRootStyle(source.OwnerElement, geometry.ContentWidth),
+                geometry.ContentWidth, continuation.OwnerElement, continuation.LogicalCharacters, consumedHeight);
+            return true;
+        }
         IElement root = _document.Body ?? _document.DocumentElement ?? source.OwnerElement;
         if (ReferenceEquals(source.OwnerElement, root) && ContainsElementOrSelf(root, continuation.OwnerElement)) {
             HtmlRenderBoxStyle bodyStyle = ResolveRootStyle(root, geometry.ContentWidth);

@@ -57,7 +57,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
             artifactBoundaries,
             flattenedSemanticBoundaries);
         if (IsRootLayoutContainer(containingBlock)
-            && !authoredFixed
+            && !authoredFixed && !_registeredAbsoluteElements.Contains(containingBlock)
             && (!_layoutStyles.TryGetValue(containingBlock, out HtmlRenderBoxStyle? rootStyle)
                 || rootStyle.Position == "static" && !EstablishesTransformedContainingBlock(rootStyle))) {
             _rootPositionedElements.Add(request);
@@ -105,6 +105,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
 
     private IElement ResolveAbsoluteContainingBlock(IElement element, IElement directParent, HtmlRenderBoxStyle directParentStyle) {
         IElement root = _document.Body ?? _document.DocumentElement ?? directParent;
+        if (_document.DocumentElement is IElement html && _registeredAbsoluteElements.Contains(html)) root = html;
         if (ReferenceEquals(directParent, root)) return root;
         if (_registeredAbsoluteElements.Contains(directParent) || _registeredFixedElements.Contains(directParent)) return directParent;
         if (EstablishesSupportedAbsoluteContainingBlock(directParentStyle)) return directParent;
@@ -208,6 +209,23 @@ internal sealed partial class HtmlRenderLayoutEngine {
         double requestOriginX = hasRect ? rect!.X : 0D;
         double requestOriginY = hasRect ? rect!.Y : 0D;
         PositionedLayer layer = request.Resolve(this, requestWidth, requestHeight);
+        // A positioned body uses the root padding edge, not its content
+        // origin. Propagated backgrounds leave no visual to measure later.
+        if (_options.Mode == HtmlRenderMode.Continuous && ReferenceEquals(request.Element, _surfaceRootElement)
+            && IsAbsoluteDocumentRoot(request.ContainingBlock) && _surfaceRootStyle != null
+            && HasDeclaredCanvasBackground(_surfaceRootStyle)) {
+            _nestedSurfaceRight = originX + requestOriginX + layer.X + layer.Block.Width;
+            _nestedSurfaceBottom = originY + requestOriginY + layer.Y + layer.Block.Height;
+        }
+        // Inline reflow restarts the fragment at zero. Absolute offsets still
+        // refer to the unfragmented root, including paint crossing a page edge.
+        if (_absoluteRootConsumedHeight > 0D && ReferenceEquals(request.ContainingBlock, _document.DocumentElement)
+            && !request.IsViewportFixed) originY -= _absoluteRootConsumedHeight;
+        // Preserve the body's page range without making it part of normal flow.
+        if (_options.Mode == HtmlRenderMode.Paged && ReferenceEquals(request.Element, _document.Body)
+            && request.Style.Position == "absolute" && IsAbsoluteDocumentRoot(request.ContainingBlock)) {
+            _positionedBodyPaintBottom = originY + requestOriginY + layer.Y + layer.Block.PagedPaintExtent;
+        }
         IReadOnlyList<HtmlRenderVisual> clipEnvelopes = ResolveLocalFixedAncestorClips(request, containingWidth, containingHeight, originX, originY);
         bool followsColumnStaticPosition = _columnContentDepth > 0 && request.Style.Position == "absolute"
             && IsAutoInset(request.Style.Top) && IsAutoInset(request.Style.Bottom);
@@ -370,8 +388,10 @@ internal sealed partial class HtmlRenderLayoutEngine {
             .OrderBy(request => request.ZIndex)
             .ThenBy(request => request.SourceOrder);
 
-    private PositionedLayer LayoutPositionedElement(PositionedElementRequest request, double containingWidth, double containingHeight) {
-        using var pageBoundaries = new DescendantPageBoundaryScope(this, retainsPageBoundaries: false);
+    private PositionedLayer LayoutPositionedElement(PositionedElementRequest request, double containingWidth, double containingHeight,
+        IElement? continuationTarget = null, int continuationCharacters = 0, PagedFloatBoundary? pageBoundary = null) {
+        using var pageBoundaries = new DescendantPageBoundaryScope(this,
+            retainsPageBoundaries: ReferenceEquals(request.Element, _document.DocumentElement));
         HtmlRenderBoxStyle parentStyle = request.ParentStyle;
         HtmlRenderBoxStyle style = request.Style.Clone();
         if (request.IsViewportFixed) {
@@ -395,10 +415,14 @@ internal sealed partial class HtmlRenderLayoutEngine {
             double targetBoxHeight = Math.Max(0.01D, targetOuterHeight - style.MarginTop - style.MarginBottom);
             style.ExplicitHeight = style.BorderBox ? targetBoxHeight : Math.Max(0.01D, targetBoxHeight - style.VerticalInsets);
         }
+        // The absolute root still establishes a formatting context when
+        // normal flow lays out its children inside the positioned layer.
+        if (ReferenceEquals(request.Element, _document.DocumentElement) && style.Display == "block")
+            style.Display = "flow-root";
         style.Position = "static";
         style.ZIndex = "auto";
         HtmlRenderFlowBlock block = LayoutElementWithoutEditableRegionMarker(
-            request.Element, Math.Max(1D, outerWidth), style, parentStyle, request.Depth);
+            request.Element, Math.Max(1D, outerWidth), style, parentStyle, request.Depth, continuationTarget, continuationCharacters, pageBoundary);
         if (!request.IsViewportFixed && CapturePrintLayoutBoxes) {
             // Locally positioned boxes retain their scrollable print geometry even when
             // an ancestor clips their paint. Paint effects may wrap the border

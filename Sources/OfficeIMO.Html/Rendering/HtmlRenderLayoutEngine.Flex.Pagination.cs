@@ -155,7 +155,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         if (!restoresTextLines
             && baselineEnd >= blockOffset + available - Math.Max(16D, pageHeight * 0.15D)) return false;
 
-        IElement root = _document.Body ?? _document.DocumentElement ?? block.OwnerElement;
+        IElement root = PaginationRoot(block.OwnerElement);
         bool isRoot = ReferenceEquals(block.OwnerElement, root);
         if (!isRoot && !ReferenceEquals(block.OwnerElement.ParentElement, root)) return false;
         HtmlRenderBoxStyle rootStyle = ResolveRootStyle(root, geometry.ContentWidth);
@@ -191,6 +191,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 start = 0D;
             } else if (TryResolveContentOrigin(entry.Key, owner, out PositionedPoint contentOrigin)) {
                 start = contentOrigin.Y - style.MarginTop - style.BorderTopWidth - style.PaddingTop;
+                if (IsAbsoluteDocumentRoot(owner)) start += _absoluteRootPaddingOrigin;
             } else {
                 continue;
             }

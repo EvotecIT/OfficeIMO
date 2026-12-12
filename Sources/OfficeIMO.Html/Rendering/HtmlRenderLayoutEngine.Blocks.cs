@@ -27,6 +27,9 @@ internal sealed partial class HtmlRenderLayoutEngine {
         entryRelayout = null;
         interiorGap = null;
         IElement? root = _document.Body ?? _document.DocumentElement;
+        if (depth > 0 && ReferenceEquals(element, root) && ReferenceEquals(element, _surfaceRootElement)) {
+            style = RootBoxStyle(element, style);
+        }
         bool tracksPageViewport = _options.Mode == HtmlRenderMode.Paged
             && depth == 1
             && ReferenceEquals(element.ParentElement, root);
@@ -454,12 +457,34 @@ internal sealed partial class HtmlRenderLayoutEngine {
             visuals.Add(new HtmlRenderShape(geometry, style.MarginLeft, style.MarginTop, visuals.Count, source: interactionSource));
         }
         double contentX = style.MarginLeft + style.BorderLeftWidth + style.PaddingLeft;
+        // A propagated body background leaves no painted rectangle for the scroll bounds.
+        if (_options.Mode == HtmlRenderMode.Continuous && ReferenceEquals(element, _surfaceRootElement)
+            && _surfaceRootStyle != null && HasDeclaredCanvasBackground(_surfaceRootStyle)
+            && element.ParentElement != null && _registeredAbsoluteElements.Contains(element.ParentElement)
+            && ReferenceEquals(element.ParentElement, _document.DocumentElement)) {
+            _nestedSurfaceRight = style.MarginLeft + boxWidth + style.MarginRight;
+            _nestedSurfaceBottom = style.MarginTop + boxHeight + style.MarginBottom;
+        }
+
         double contentY = style.MarginTop + style.BorderTopWidth + style.PaddingTop
             + ResolveButtonChildContentOffset(element, style, boxHeight, contentHeight);
+        if (ReferenceEquals(element, _document.DocumentElement)
+            && (_surfaceRootElement == null || !_registeredAbsoluteElements.Contains(_surfaceRootElement))) {
+            if (_nestedSurfaceRight > 0D) _nestedSurfaceRight += contentX;
+            if (_nestedSurfaceBottom > 0D) _nestedSurfaceBottom += contentY;
+        }
+        double positionedHeight = Math.Max(0.01D, boxHeight - style.BorderTopWidth - style.BorderBottomWidth);
+        // Restore the consumed part of an auto-height containing block before
+        // resolving bottom and percentage insets in document coordinates.
+        if (IsAbsoluteDocumentRoot(element)) {
+            if (!continuesThisBox) _absoluteRootPositionedHeight = positionedHeight;
+            else if (style.ExplicitHeight.HasValue) positionedHeight = _absoluteRootPositionedHeight;
+            else positionedHeight += _absoluteRootConsumedHeight;
+        }
         AppendBlockPositionedVisuals(
             element,
             Math.Max(1D, boxWidth - style.BorderLeftWidth - style.BorderRightWidth),
-            Math.Max(0.01D, boxHeight - style.BorderTopWidth - style.BorderBottomWidth),
+            positionedHeight,
             style.MarginLeft + style.BorderLeftWidth,
             style.MarginTop + style.BorderTopWidth,
             PositionedPaintBand.Negative,
@@ -476,7 +501,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
             AppendBlockPositionedVisuals(
                 element,
                 Math.Max(1D, boxWidth - style.BorderLeftWidth - style.BorderRightWidth),
-                Math.Max(0.01D, boxHeight - style.BorderTopWidth - style.BorderBottomWidth),
+                positionedHeight,
                 style.MarginLeft + style.BorderLeftWidth,
                 style.MarginTop + style.BorderTopWidth,
                 PositionedPaintBand.NonNegative,
@@ -552,6 +577,13 @@ internal sealed partial class HtmlRenderLayoutEngine {
         IEnumerable<double> breakOffsets = contentBreakOffsets.Select(offset => contentYForBreaks + offset)
             .Concat(new[] { outerHeight });
         IEnumerable<HtmlRenderBreakRange> safeBreakRanges = contentSafeBreakRanges.Select(range => range.Translate(contentYForBreaks));
+        // The end of the root box must not force a short page while its
+        // positioned body continues. Exclude atomic paint below as usual.
+        if (IsAbsoluteDocumentRoot(element) && style.OverflowY == "visible"
+            && _positionedBodyPaintBottom > pagedPaintExtent + 0.0001D) {
+            safeBreakRanges = safeBreakRanges.Concat(new[] { new HtmlRenderBreakRange(pagedPaintExtent, _positionedBodyPaintBottom) });
+            pagedPaintExtent = _positionedBodyPaintBottom;
+        }
         bool hasPagedFloats = _options.Mode == HtmlRenderMode.Paged && contentFloats.HasFloats;
         if (pagedPaintExtent > outerHeight + 0.0001D || hasPagedFloats) {
             IReadOnlyList<(double Top, double Bottom)> atomicRanges = CollectAtomicParallelVisualRanges(visuals);

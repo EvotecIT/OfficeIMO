@@ -491,10 +491,6 @@ Static render profiles and bounded conversion jobs are part of the [HTML package
 - [ ] Complete opt-in supported-platform static timing and resource evidence using comparable current/control workloads. Preserve failed measurements and keep host-dependent evidence separate from ordinary correctness CI. Broader accessibility, unfamiliar-page and runtime criteria remain outside the selected static publication contract; selecting that smaller boundary does not complete the wider goals.
 - [ ] Decide the scripted-runtime route before porting any runtime code to `master`. Upstream Jint's browser host would replace the worker and the AngleSharp, AngleSharp.Js and Jint forks once a Jint 5 release publishes it; until then the parked runtime stays on `feature/html-engine`. Static work develops on `master` through short-lived branches.
 
-### OfficeIMO.Html rendering gaps from selected reftests
-
-- [ ] Resolve [root-box absolute positioning](../Build/HtmlWptReftests/REPRODUCTIONS.md#absolute-positioning-on-the-root-box) against the initial containing block and paint the root box border at the resolved bounds.
-
 ### Planned PR boundaries
 
 “Extraction candidate” means the implementation has supporting evidence and a plausible standalone owner; it is not a claim that a current-master PR has passed CI or review. Rebuild and validate the extracted graph, since integration-branch test results cannot establish that omitted prerequisites are unnecessary.

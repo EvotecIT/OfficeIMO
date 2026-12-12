@@ -32,6 +32,9 @@ internal sealed partial class HtmlRenderLayoutEngine {
         bool horizontalInsetResolved,
         bool verticalInsetResolved) {
         if (horizontalInsetResolved && verticalInsetResolved) return PositionedPoint.Zero;
+        // The document root has no parent layout. Its alignment applies to
+        // its children, while its static position is the initial containing block origin.
+        if (IsAbsoluteDocumentRoot(request.Element)) return PositionedPoint.Zero;
         if (_inlineStaticPositions.TryGetValue(request.Element, out InlineStaticPosition? inlinePosition)) {
             if (_inlineContainingRects.TryGetValue(request.ContainingBlock, out InlineContainingRect? inlineRect)
                 && ReferenceEquals(inlineRect.FormattingContainer, inlinePosition.FormattingContainer)) {
@@ -151,7 +154,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
 
     private bool TryResolveContentOrigin(IElement element, IElement containingBlock, out PositionedPoint origin, bool fixedToViewport = false) {
         if (ReferenceEquals(element, containingBlock)) {
-            if (IsRootLayoutContainer(element)
+            if (IsRootLayoutContainer(element) && (fixedToViewport || !_registeredAbsoluteElements.Contains(element))
                 && (!_layoutStyles.TryGetValue(element, out HtmlRenderBoxStyle? rootStyle)
                     || rootStyle.Position == "static" && !EstablishesTransformedContainingBlock(rootStyle) || fixedToViewport)) {
                 origin = rootStyle != null && RequiresRootBox(element, rootStyle)
