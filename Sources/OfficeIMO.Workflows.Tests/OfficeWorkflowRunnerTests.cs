@@ -355,6 +355,34 @@ public sealed partial class OfficeWorkflowRunnerTests {
     }
 
     [Fact]
+    public async Task FictionBookBeyondTheDefaultHtmlNodeLimitRetainsTheLinkedFinalSectionInWord() {
+        using var scope = new TestDirectory();
+        string input = Path.Combine(scope.Path, "long.fb2");
+        string output = Path.Combine(scope.Path, "long.docx");
+        // Cross the HTML node limit with a bounded number of Word paragraphs.
+        string paragraph = "<p>" + string.Concat(Enumerable.Repeat("<strong>x</strong>", 10)) + "</p>";
+        await File.WriteAllTextAsync(input, """
+            <FictionBook xmlns="http://www.gribuser.ru/xml/fictionbook/2.0" xmlns:l="http://www.w3.org/1999/xlink">
+              <body><section><p><a l:href="#end">Last section</a></p>
+            """ + string.Concat(Enumerable.Repeat(paragraph, 5_000)) + """
+              </section><section id="end"><p>End of the trail</p></section></body>
+            </FictionBook>
+            """);
+
+        await OfficeConverter.ConvertAsync(input, output, new OfficeConversionOptions());
+
+        using var archive = ZipFile.OpenRead(output);
+        using Stream body = archive.GetEntry("word/document.xml")!.Open();
+        XElement document = XElement.Load(body);
+        XNamespace w = "http://schemas.openxmlformats.org/wordprocessingml/2006/main";
+        Assert.Contains(document.Descendants(w + "t"), text => text.Value == "End of the trail");
+        var link = document.Descendants(w + "hyperlink").First(item => item.Value == "Last section");
+        string? anchor = (string?)link.Attribute(w + "anchor");
+        Assert.False(string.IsNullOrEmpty(anchor));
+        Assert.Contains(document.Descendants(w + "bookmarkStart"), item => (string?)item.Attribute(w + "name") == anchor);
+    }
+
+    [Fact]
     public async Task FictionBookMarkdownRetainsLinksIntoCodeAndReportsTheMovedTarget() {
         using var scope = new TestDirectory();
         string input = Path.Combine(scope.Path, "code.fb2");

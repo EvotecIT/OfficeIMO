@@ -31,7 +31,9 @@ public static partial class OfficeWorkflow {
 
         private async Task<OfficeConversionReport> ExportPublicationAsync(EpubDocument book, Stream output,
             OfficeConversionOptions options, CancellationToken token, OfficeConversionReport? importReport = null) {
-            OfficeConversionResult<string> html = EpubSemanticHtml.Convert(book, token);
+            var parseOptions = HtmlConversionDocumentOptions.UntrustedDefaults;
+            if (importReport != null) parseOptions.Limits.MaxHtmlNodes = EpubImportedPublication.MaximumHtmlNodes;
+            OfficeConversionResult<string> html = EpubSemanticHtml.Convert(book, parseOptions, token);
             if (options.FailOnLoss) html.Report.ThrowIfLoss();
             if (Id == "epub-html") {
                 await OfficeConversionFailures.RunAsync(html.Report, () =>
@@ -47,7 +49,7 @@ public static partial class OfficeWorkflow {
             var diagnostics = importReport == null
                 ? new List<OfficeDiagnostic>()
                 : new List<OfficeDiagnostic>(importReport.Diagnostics);
-            HtmlConversionDocument document = PrepareEpubWordAnchors(html.Value, diagnostics, token);
+            HtmlConversionDocument document = PrepareEpubWordAnchors(html.Value, diagnostics, parseOptions, token);
             OfficeConversionResult<WordDocument> converted = await document.ToWordAsync(import, token).ConfigureAwait(false);
             using WordDocument word = converted.Value;
             word.Properties.Title = book.Title;
