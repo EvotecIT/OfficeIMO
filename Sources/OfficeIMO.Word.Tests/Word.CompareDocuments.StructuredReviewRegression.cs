@@ -10,6 +10,26 @@ using Xunit;
 namespace OfficeIMO.Tests {
     public partial class Word {
         [Fact]
+        public void CompareStructureTracksOnlyTheChangedValueOfANamedCellSetting() {
+            string prefix = Path.Combine(_directoryWithFiles, "compare_cell_setting");
+            string source = prefix + "_source.docx", target = prefix + "_target.docx", output = prefix + "_output.docx";
+            CreateDocumentWithTables(source, CreateComparisonTable(new[] { "Delivery", "Region=North" }));
+            CreateDocumentWithTables(target, CreateComparisonTable(new[] { "Delivery", "Region=South" }));
+
+            WordDocumentComparer.Compare(source, target, output);
+
+            using var redline = WordprocessingDocument.Open(output, false);
+            var cell = redline.MainDocumentPart!.Document.Body!.Descendants<TableCell>().Last();
+            Assert.Equal("Region=", cell.GetFirstChild<Paragraph>()!.GetFirstChild<Run>()?.InnerText);
+            Assert.Equal("North", cell.Descendants<DeletedText>().Single().Text);
+            Assert.Equal("South", cell.Descendants<InsertedRun>().Single().InnerText);
+            using var accepted = WordprocessingDocument.Open(ResolveRedline(output, prefix, true), false);
+            using var rejected = WordprocessingDocument.Open(ResolveRedline(output, prefix, false), false);
+            Assert.Equal("Region=South", accepted.MainDocumentPart!.Document.Body!.Descendants<TableCell>().Last().InnerText);
+            Assert.Equal("Region=North", rejected.MainDocumentPart!.Document.Body!.Descendants<TableCell>().Last().InnerText);
+        }
+
+        [Fact]
         public void CompareStructureKeepsTheClosestMergedSectionWhenAnEarlierSectionIsRemoved() {
             string prefix = Path.Combine(_directoryWithFiles, "compare_removed_merged_section");
             string source = prefix + "_source.docx", target = prefix + "_target.docx";

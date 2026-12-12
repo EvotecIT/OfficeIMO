@@ -772,6 +772,18 @@ namespace OfficeIMO.Word {
                 string? sourceParagraph = index < sourceParagraphs.Length ? sourceParagraphs[index] : null;
                 string? targetParagraph = index < targetParagraphs.Length ? targetParagraphs[index] : null;
                 OfficeXmlNode paragraph = cell.CreateElement(W, "p");
+                // In a name=value cell the name identifies the setting. Only its value changed.
+                if (paragraphCount == 1 && sourceParagraph != null && targetParagraph != null) {
+                    int separator = sourceParagraph.IndexOf('=');
+                    if (separator > 0 && separator < targetParagraph.Length &&
+                        string.CompareOrdinal(sourceParagraph, 0, targetParagraph, 0, separator + 1) == 0 &&
+                        sourceParagraph.Take(separator).All(char.IsLetterOrDigit)) {
+                        var label = paragraph.Append(paragraph.CreateElement(W, "r"));
+                        label.Append(CreateTextElement(label, "t", sourceParagraph.Substring(0, separator + 1)));
+                        sourceParagraph = sourceParagraph.Substring(separator + 1);
+                        targetParagraph = targetParagraph.Substring(separator + 1);
+                    }
+                }
                 if (!string.IsNullOrEmpty(sourceParagraph)) {
                     paragraph.Append(CreateDeletedRun(paragraph, sourceParagraph!, options, cellText: true));
                 }
