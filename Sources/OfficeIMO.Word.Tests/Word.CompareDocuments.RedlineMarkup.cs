@@ -184,6 +184,45 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
+        public void CompareRedlineRestoresFieldInsideBookmarkedTableCell() {
+            string prefix = Path.Combine(_directoryWithFiles, "compare_bookmarked_cell_field");
+            string source = prefix + "_source.docx", target = prefix + "_target.docx", output = prefix + "_output.docx";
+            using (WordDocument original = WordDocument.Create(source))
+            using (WordDocument edited = WordDocument.Create(target)) {
+                original.AddTable(1, 1);
+                original.AddParagraph("Notes");
+                edited.AddParagraph("Notes");
+                original.Save();
+                edited.Save();
+            }
+            const string instruction = " HYPERLINK \"https://example.org/guide\" ";
+            using (var package = WordprocessingDocument.Open(source, true)) {
+                var cell = package.MainDocumentPart!.Document.Body!.Descendants<TableCell>().Single();
+                var paragraph = cell.Elements<Paragraph>().Single();
+                paragraph.InsertBeforeSelf(new BookmarkStart { Name = "Guide", Id = "7" });
+                paragraph.Append(new Run(new FieldChar { FieldCharType = FieldCharValues.Begin }),
+                    new Run(new FieldCode(instruction) { Space = SpaceProcessingModeValues.Preserve }),
+                    new Run(new FieldChar { FieldCharType = FieldCharValues.Separate }),
+                    new Run(new Text("Guide link")),
+                    new Run(new FieldChar { FieldCharType = FieldCharValues.End }));
+                paragraph.InsertAfterSelf(new BookmarkEnd { Id = "7" });
+            }
+
+            WordDocumentComparer.Compare(source, target, output);
+
+            using (var rejected = WordprocessingDocument.Open(ResolveRedline(output, prefix, false), false)) {
+                var cell = Assert.Single(rejected.MainDocumentPart!.Document.Body!.Descendants<TableCell>());
+                Assert.Equal("Guide link", string.Concat(cell.Descendants<Text>().Select(text => text.Text)));
+                Assert.Equal(instruction, Assert.Single(cell.Descendants<FieldCode>()).Text);
+                var start = Assert.Single(cell.Elements<BookmarkStart>());
+                Assert.Equal("Guide", start.Name!.Value);
+                Assert.Equal(start.Id!.Value, Assert.Single(cell.Elements<BookmarkEnd>()).Id!.Value);
+            }
+            using var accepted = WordprocessingDocument.Open(ResolveRedline(output, prefix, true), false);
+            Assert.Empty(accepted.MainDocumentPart!.Document.Body!.Descendants<Table>());
+        }
+
+        [Fact]
         public void CompareStructureRedlineKeepsCommentThreadsOfDeletedTablesWhereTheSourceHadThem() {
             string sourcePath = Path.Combine(_directoryWithFiles, "compare_redline_deleted_table_comment_source.docx");
             using (WordDocument document = WordDocument.Create(sourcePath)) {

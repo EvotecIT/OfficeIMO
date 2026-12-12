@@ -1,0 +1,5 @@
+{
+  "kind": "fixed",
+  "packages": ["OfficeIMO.Word"],
+  "description": "Rejecting a table deletion in a Word comparison restores fields and their displayed text when a bookmark surrounds a cell paragraph."
+}
