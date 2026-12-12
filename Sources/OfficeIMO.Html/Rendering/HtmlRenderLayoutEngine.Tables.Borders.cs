@@ -49,18 +49,39 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 if (!winners.TryGetValue(new CollapsedBorderKey(false, boundary, segment), out CollapsedBorderCandidate winner)) continue;
                 HtmlRenderBorderSide border = winner.Border;
                 if (!border.IsPainted) continue;
+                // Where the horizontal strokes touch across an empty row,
+                // join matching vertical edges at the centre of that rule.
+                double start = rowOffsets[segment] - EmptyRowJoin(segment - 1, boundary, border);
+                double end = rowOffsets[segment + 1] + EmptyRowJoin(segment + 1, boundary, border);
                 double logicalBoundaryX = boundary == columnWidths.Count ? gridWidth : columnOffsets[boundary];
                 double boundaryX = x + (rtl ? gridWidth - logicalBoundaryX : logicalBoundaryX);
                 AddCollapsedBorderLine(
                     visuals,
                     horizontal: false,
                     boundaryX,
-                    y + rowOffsets[segment],
-                    rows[segment].Height,
+                    y + start,
+                    end - start,
                     border,
                     $"{source}-v-{boundary}-{segment}",
                     shapes);
             }
+        }
+
+        double EmptyRowJoin(int row, int boundary, HtmlRenderBorderSide edge) {
+            if (row <= 0 || row >= rows.Count - 1 || rows[row].Cells.Count != 0
+                || edge.Style != "solid" || rows[row].Height <= 0D) return 0D;
+            if (winners.TryGetValue(new CollapsedBorderKey(false, boundary, row), out var middle)
+                && middle.Border.ParticipatesInLayout) return 0D;
+            if (!winners.TryGetValue(new CollapsedBorderKey(false, boundary, row - 1), out var above)
+                || !winners.TryGetValue(new CollapsedBorderKey(false, boundary, row + 1), out var below)
+                || !edge.Equals(above.Border) || !edge.Equals(below.Border)) return 0D;
+            for (int column = Math.Max(0, boundary - 1); column <= Math.Min(boundary, columnWidths.Count - 1); column++) {
+                if (!winners.TryGetValue(new CollapsedBorderKey(true, row, column), out var top)
+                    || !winners.TryGetValue(new CollapsedBorderKey(true, row + 1, column), out var bottom)
+                    || !top.Border.IsPainted || !bottom.Border.IsPainted
+                    || top.Border.Width + bottom.Border.Width < 2D * rows[row].Height) return 0D;
+            }
+            return rows[row].Height / 2D;
         }
     }
 
