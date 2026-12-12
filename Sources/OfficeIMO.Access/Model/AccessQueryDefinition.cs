@@ -10,10 +10,14 @@ namespace OfficeIMO.Access {
                 throw new ArgumentException("Tables and saved queries share a namespace.", nameof(name));
         }
 
-        /// <summary>Removes a query from a new model when no unparsed query might reference it.</summary>
+        /// <summary>Removes a modeled query or a qualified native SELECT when no unparsed query might reference it.</summary>
         public void Remove(string name) {
-            Document.EnsureMutable();
             var query = this[name];
+            if (Document.CatalogStatus != AccessCatalogStatus.Modeled) {
+                Document.ChangeNativeQuery(query, null);
+                return;
+            }
+            Document.EnsureMutable();
             RequireKnownReferences(query);
             int index = Items.IndexOf(query);
             Items.RemoveAt(index);
@@ -57,11 +61,15 @@ namespace OfficeIMO.Access {
         private string? _sql;
         internal AccessQueryDefinition(AccessDocument document, string name, string sql) : this(document, name, sql ?? throw new ArgumentNullException(nameof(sql)), Array.Empty<AccessQueryRecord>()) { }
         internal AccessQueryDefinition(AccessDocument document, string name, string? sql, AccessQueryRecord[] records) : base(document, name) { _sql = sql; NativeRecords = Array.AsReadOnly(records); }
-        /// <summary>Renames this query in a new model. No SQL or VBA text is rewritten.</summary>
+        /// <summary>Renames a modeled query or a qualified native SELECT. No SQL or VBA text is rewritten.</summary>
         public void Rename(string name) {
             EnsureAttached();
-            Document.EnsureMutable();
             Document.Queries.ValidateQueryName(name, this);
+            if (Document.CatalogStatus != AccessCatalogStatus.Modeled) {
+                Document.ChangeNativeQuery(this, name);
+                return;
+            }
+            Document.EnsureMutable();
             if (Name == name) return;
             if (Model == null) throw new NotSupportedException("Replace unparsed SQL with a typed definition before renaming.");
             Document.Queries.RequireKnownReferences(this);

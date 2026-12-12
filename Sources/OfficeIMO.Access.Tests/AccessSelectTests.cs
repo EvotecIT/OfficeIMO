@@ -135,8 +135,19 @@ namespace OfficeIMO.Access.Tests {
             Assert.Equal("FindItem", saved.Name);
             Assert.Equal(query.Sql, saved.Sql);
             Assert.Equal("KeyId", Assert.Single(saved.Parameters).Name);
-            Assert.Throws<NotSupportedException>(() => saved.Rename("NewName"));
-            Assert.Throws<NotSupportedException>(() => reopened.Queries.Remove(saved.Name));
+            var entry = reopened.Catalog["FindItem"];
+            var dependencies = reopened.Dependencies;
+            using (reopened.BeginUpdate()) {
+                saved.Rename("NewName");
+                Assert.Same(entry, reopened.Catalog["NewName"]);
+                reopened.Queries.Remove(saved.Name);
+                Assert.Empty(reopened.Queries);
+                Assert.Empty(reopened.Dependencies);
+                Assert.Throws<InvalidOperationException>(() => saved.Rename("Detached"));
+            }
+            Assert.Same(entry, reopened.Catalog["FindItem"]);
+            Assert.Same(saved, reopened.Queries["FindItem"]);
+            Assert.Same(dependencies, reopened.Dependencies);
             saved.Replace(new AccessSelect(reopened.Tables["Items"].Columns["Id"]));
             Assert.Empty(saved.Parameters);
             Assert.Equal("SELECT [Items].[Id]\nFROM [Items];", saved.Sql);
@@ -176,14 +187,24 @@ namespace OfficeIMO.Access.Tests {
             Assert.Throws<ArgumentException>(() => query.Replace(new AccessSelect(key)));
             Assert.Throws<NotSupportedException>(() => query.Replace(AccessAction.DeleteWhereEqual(id, "FilterId")));
             query.Replace(replacement);
-            Assert.Same(query, database.Queries["Listing"]);
+            Assert.Throws<ArgumentException>(() => query.Rename("CUSTOMERS"));
+            Assert.Throws<ArgumentException>(() => query.Rename("sibling"));
+            query.Rename("Revised");
+            Assert.Same(query, database.Queries["Revised"]);
             using var output = new MemoryStream();
             database.Save(output);
             using var reopened = AccessDocument.Load(output);
-            Assert.Equal(query.Sql, reopened.Queries["Listing"].Sql);
-            Assert.Equal(new[] { "FilterName", "FilterId" }, reopened.Queries["Listing"].Parameters.Select(p => p.Name));
+            Assert.Equal(query.Sql, reopened.Queries["Revised"].Sql);
+            Assert.Equal(new[] { "FilterName", "FilterId" }, reopened.Queries["Revised"].Parameters.Select(p => p.Name));
             Assert.Equal(database.Queries["Sibling"].NativeRecords.Select(r => r.NativeBytes.GetBytes()).ToArray(),
                 reopened.Queries["Sibling"].NativeRecords.Select(r => r.NativeBytes.GetBytes()).ToArray());
+            reopened.Queries.Remove("Sibling");
+            using var trimmed = new MemoryStream();
+            reopened.Save(trimmed);
+            using var final = AccessDocument.Load(trimmed);
+            Assert.Equal("Revised", Assert.Single(final.Queries).Name);
+            Assert.Equal(query.Sql, final.Queries["Revised"].Sql);
+            Assert.Equal(final.Queries["Revised"].Id, Assert.Single(final.Dependencies).SourceObjectId);
         }
 
         [Fact]
@@ -196,6 +217,8 @@ namespace OfficeIMO.Access.Tests {
             model.Save(input);
             using var database = AccessDocument.Load(input);
             var field = database.Tables["Customers"].Columns["Id"];
+            Assert.Throws<NotSupportedException>(() => database.Queries["Listing"].Rename("Renamed"));
+            Assert.Throws<NotSupportedException>(() => database.Queries.Remove("Listing"));
             Assert.Throws<NotSupportedException>(() => database.Queries["Listing"].Replace(new AccessSelect(field).OrderBy(field)));
             Assert.Empty(database.ChangeJournal);
             using var copy = new MemoryStream();

@@ -263,6 +263,35 @@ if (args.Length == 3 && args[0] == "--edit-designer") {
     return;
 }
 
+if (args.Length == 3 && args[0] == "--change-query-catalog") {
+    using var document = AccessDocument.Load(args[1]);
+    var query = document.Queries["MatchCustomer"];
+    int kept = document.Catalog[query.Name].NativeId;
+    int removed = document.Catalog["AllCustomers"].NativeId;
+    query.Rename("LookupItem");
+    document.Queries.Remove("AllCustomers");
+    document.Save(args[2]);
+    using var copy = AccessDocument.Load(args[2]);
+    if (copy.Queries.Single().Name != "LookupItem" || copy.Queries["LookupItem"].Sql != query.Sql ||
+        copy.Catalog["LookupItem"].NativeId != kept || copy.Catalog.Any(e => e.NativeId == removed))
+        throw new InvalidDataException("Unexpected query catalog after rename and removal.");
+    foreach (string table in new[] { "MSysNavPaneObjectIDs", "MSysNavPaneGroupToObjects", "MSysACEs", "MSysQueries" }) {
+        using var rows = copy.SystemTables[table].OpenDataReader();
+        int seen = 0;
+        while (rows.Read()) {
+            int id = (int)rows.GetValue(table == "MSysNavPaneGroupToObjects" ? 1 : 0)!;
+            if (id == removed) throw new InvalidDataException($"Orphaned query in {table}.");
+            if (id != kept) continue;
+            if (table == "MSysNavPaneObjectIDs" && (string?)rows.GetValue(1) != "LookupItem")
+                throw new InvalidDataException("The navigation pane lost the renamed query.");
+            seen++;
+        }
+        if (seen != (table == "MSysACEs" ? 2 : table == "MSysQueries" ? query.NativeRecords.Count : 1))
+            throw new InvalidDataException($"Unexpected retained references in {table}.");
+    }
+    return;
+}
+
 if (args.Length == 3 && args[0] == "--replace-resaved-select") {
     using var document = AccessDocument.Load(args[1]);
     var query = document.Queries["MatchCustomer"];

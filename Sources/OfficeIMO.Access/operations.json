@@ -32,9 +32,9 @@
       "boundary": "Bounded forward-only native scans, deleted/overflow/fragmented rows, lazy fields and incremental binary streams. Qualified Jet3 single-byte scalar/Memo/OLE and Jet4/ACE Unicode, complex-value, attachment, BigInt and extended-date profiles; calculated/unknown values retain bytes and diagnostics."
     },
     {
-      "operation": "native.query.replace",
+      "operation": "native.query.edit",
       "supported": true,
-      "boundary": "Replace a saved SELECT in a fully loaded local Jet 4 or ACE 12 table catalog with qualified single-table SELECT records and permission layouts, including the Access 16 empty desktop project. Preserves query identity and other definitions. No SQL or VBA execution."
+      "boundary": "Replace, rename or remove a saved SELECT in a fully loaded local Jet 4 or ACE 12 table catalog with qualified single-table SELECT records and permission layouts, including the Access 16 empty desktop project. Replacement and renaming preserve identity. Removal drops the associated grants and default navigation references. No SQL or VBA execution."
     },
     {
       "operation": "native.query.records.read",

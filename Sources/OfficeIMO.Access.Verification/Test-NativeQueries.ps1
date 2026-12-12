@@ -75,7 +75,7 @@ function Test-ResavedSelect($Database, $Sibling) {
 function Save-AccessQueryDesign($Application, $Path, [string[]] $Names = @('MatchCustomer')) {
     $Application.OpenCurrentDatabase($Path, $true)
     try {
-        $Application.SaveAsText(1, 'MatchCustomer', "$Path.txt")
+        $Application.SaveAsText(1, $Names[0], "$Path.txt")
         $db = $Application.CurrentDb()
         try {
             foreach ($key in $Names) {
@@ -129,7 +129,24 @@ try {
         Save-AccessQueryDesign $app $desktop
         $db = $dao.OpenDatabase($desktop, $false, $true)
         try { Test-ResavedSelect $db $sibling } finally { $db.Close() }
+        $catalog = Join-Path $root ($name.Replace('queries.', 'catalog.'))
+        dotnet $probe --change-query-catalog $desktop $catalog
+        if ($LASTEXITCODE) { throw 'Changing the saved query catalog failed.' }
+        foreach ($phase in 'initial','reopened') {
+            if ($phase -eq 'reopened') { Save-AccessQueryDesign $app $catalog @('LookupItem') }
+            $db = $dao.OpenDatabase($catalog, $false, $true)
+            try {
+                if ($db.QueryDefs.Count -ne 1 -or $db.QueryDefs.Item(0).Name -cne 'LookupItem') {
+                    throw "Stale or missing query in $phase."
+                }
+                $sql = ($db.QueryDefs.Item('LookupItem').SQL -replace '\s+', ' ').Trim()
+                if ($sql -cne 'PARAMETERS LookupId Long; SELECT [Other].[ItemId] FROM Other WHERE [Other].[ItemId] = [LookupId];') {
+                    throw "Unexpected renamed SELECT in $phase."
+                }
+            } finally { $db.Close() }
+        }
         [ordered]@{
+            catalog = (Get-FileHash -LiteralPath $catalog).Hash
             database = $name
             sql = $after
             replacement = (Get-FileHash -LiteralPath $edited).Hash

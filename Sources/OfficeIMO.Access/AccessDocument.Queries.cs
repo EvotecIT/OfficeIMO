@@ -17,16 +17,22 @@ namespace OfficeIMO.Access {
             EnsureMutationAllowed();
             if (definition is not AccessSelect select)
                 throw new NotSupportedException("Only local SELECT definitions can replace a loaded query.");
-            var source = RequireCatalogEdit(allowSelects: true);
             select.Validate(this);
+            int id = Catalog.Single(e => e.NativeType == 5 && e.Name == query.Name).NativeId;
+            EditSavedQuery(null, (writer, source) => writer.ReplaceSelect(source, id, select, query.NativeRecords.Count),
+                (candidate, writer) => ApplyReplacement(query, select, candidate, writer));
+        }
+
+        private void EditSavedQuery(int? removedId, Action<AccessNativeWriter, AccessNativeDatabase> edit,
+            Action<AccessDocument, AccessNativeWriter> install) {
+            var source = RequireCatalogEdit(allowSelects: true);
             ValidateSourceIdentity(default);
             long limit = new AccessSaveOptions().MaxOutputBytes;
             CheckRecoveryBudget(limit);
             using var allowance = source.PreserveMutationMetadataAllowance();
             AccessNativeWriter.RequireTableCatalog(this, source, default, allowSelects: true);
-            int id = Catalog.Single(e => e.NativeType == 5 && e.Name == query.Name).NativeId;
             var writer = AccessNativeWriter.StartTableEdit(source, limit, default);
-            writer.ReplaceSelect(source, id, select, query.NativeRecords.Count);
+            edit(writer, source);
             CheckRecoveryBudget(limit, checked(2 * writer.Length));
             using var candidate = OpenCandidate(writer, limit, default);
             AccessNativeWriter.RequireTableCatalog(candidate, candidate.NativeDatabase!, default, allowSelects: true);
@@ -39,7 +45,11 @@ namespace OfficeIMO.Access {
                         throw new InvalidDataException("The saved SELECT changed an application stream.");
                 }
             }
-            AccessNativeWriter.VerifyQueryPermissions(source, candidate.NativeDatabase!);
+            AccessNativeWriter.VerifyQueryPermissions(source, candidate.NativeDatabase!, removedId);
+            install(candidate, writer);
+        }
+
+        private void ApplyReplacement(AccessQueryDefinition query, AccessSelect select, AccessDocument candidate, AccessNativeWriter writer) {
             var result = candidate.Queries[query.Name];
             if (result.Sql != select.Sql || candidate.Queries.Count != Queries.Count)
                 throw new InvalidDataException("The saved SELECT failed native verification.");
@@ -53,6 +63,52 @@ namespace OfficeIMO.Access {
             }, () => {
                 restore!();
                 Dependencies = dependencies;
+            });
+        }
+
+        internal void ChangeNativeQuery(AccessQueryDefinition query, string? name) {
+            EnsureMutationAllowed();
+            query.EnsureAttached();
+            if (name == query.Name) return;
+            var entry = Catalog.Single(e => e.NativeType == 5 && e.Name == query.Name);
+            int id = entry.NativeId;
+            string previousName = query.Name;
+            var previousRecord = entry.NativeRecord;
+            int catalogIndex = Catalog.Items.IndexOf(entry);
+            int queryIndex = Queries.Items.IndexOf(query);
+            var dependencies = Dependencies;
+            EditSavedQuery(name == null ? id : null, (writer, source) => {
+                if (ApplicationStreams.Count != 0) writer.ChangeQueryNavigation(source, id, previousName, name);
+                if (name == null) writer.ReplaceSelect(source, id, null, query.NativeRecords.Count);
+                writer.ChangeCatalogEntry(source, id, name);
+            }, (candidate, writer) => {
+                if (name != null) {
+                    var renamed = candidate.Catalog.Single(e => e.NativeId == id);
+                    if (renamed.Name != name || candidate.Queries[name].Sql != query.Sql || candidate.Queries.Count != Queries.Count)
+                        throw new InvalidDataException("A renamed query lost its name, definition or identity.");
+                    InstallSchema(candidate, writer, query.Id, "query.rename", () => {
+                        query.Name = entry.Name = name;
+                        entry.NativeRecord = renamed.NativeRecord;
+                    }, () => {
+                        query.Name = entry.Name = previousName;
+                        entry.NativeRecord = previousRecord;
+                    });
+                    return;
+                }
+                if (candidate.Catalog.Any(e => e.NativeId == id) || candidate.Queries.Count != Queries.Count - 1)
+                    throw new InvalidDataException("A removed query remains in the catalog.");
+                var retained = Array.AsReadOnly(dependencies.Where(d => d.SourceObjectId != query.Id).ToArray());
+                InstallSchema(candidate, writer, query.Id, "query.remove", () => {
+                    Queries.Items.RemoveAt(queryIndex);
+                    Catalog.Items.RemoveAt(catalogIndex);
+                    query.Attached = entry.Attached = false;
+                    Dependencies = retained;
+                }, () => {
+                    Queries.Items.Insert(queryIndex, query);
+                    Catalog.Items.Insert(catalogIndex, entry);
+                    query.Attached = entry.Attached = true;
+                    Dependencies = dependencies;
+                });
             });
         }
     }

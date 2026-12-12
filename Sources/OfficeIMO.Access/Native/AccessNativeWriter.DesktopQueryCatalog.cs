@@ -1,5 +1,43 @@
 namespace OfficeIMO.Access {
     internal sealed partial class AccessNativeWriter {
+        internal void ChangeQueryNavigation(AccessNativeDatabase database, int id, string previous, string? name) {
+            AccessNativeTable Navigation(string suffix) {
+                string table = "MSysNavPane" + suffix;
+                return database.Definition(database.Document.SystemTables[table].NativeDefinitionPage!.Value, table, default);
+            }
+            uint Find(AccessNativeTable table, string key, int value, params (string Name, object? Value)[] required) {
+                int Field(string field) {
+                    int ordinal = table.Columns.FindIndex(c => c.Name == field);
+                    if (ordinal < 0) throw new NotSupportedException("Unrecognized navigation table.");
+                    return ordinal;
+                }
+                int ordinal = Field(key);
+                uint? result = null;
+                using var rows = new AccessNativeRowCursor(table, default, rowLimit: database.MaxCatalogObjects);
+                while (rows.Read(default)) {
+                    if (!Equals(rows.GetValue(ordinal, default), value)) continue;
+                    if (result.HasValue || required.Any(pair => !Equals(rows.GetValue(Field(pair.Name), default), pair.Value)))
+                        throw new NotSupportedException("Custom navigation entries prevent query renaming or deletion.");
+                    result = rows.CurrentPointer;
+                }
+                return result ?? throw new NotSupportedException("A required navigation entry is missing.");
+            }
+            var objects = Navigation("ObjectIDs");
+            var mappings = Navigation("GroupToObjects");
+            uint record = Find(objects, "Id", id, ("Name", previous), ("Type", 5));
+            Find(Navigation("Groups"), "Id", 3, ("GroupCategoryID", 2), ("Object Type Group", 1), ("ObjectID", 0));
+            uint mapping = Find(mappings, "ObjectID", id, ("GroupID", 3), ("Name", null), ("Flags", 0));
+            MatchingRows(Navigation("GroupCategories"), "SelectedObjectID", id, 0);
+            MatchingRows(Navigation("Groups"), "ObjectID", id, 0);
+            if (name == null) {
+                MutateApplicationRows(database, mappings, Array.Empty<object?[]>(), new HashSet<uint> { mapping });
+                MutateApplicationRows(database, objects, Array.Empty<object?[]>(), new HashSet<uint> { record });
+            } else {
+                MutateApplicationRows(database, objects, Array.Empty<object?[]>(), new HashSet<uint>(),
+                    new Dictionary<uint, string> { [record] = name });
+            }
+        }
+
         // Access adds empty application groups and navigation tables on first design save.
         // This profile is for editing existing SELECT rows only, never for catalog reconstruction.
         private sealed class DesktopQueryCatalog {

@@ -42,12 +42,15 @@ namespace OfficeIMO.Access {
             }
         }
 
-        internal static void VerifyQueryPermissions(AccessNativeDatabase source, AccessNativeDatabase candidate) {
-            using var before = new AccessNativeRowCursor(source.Definition(3, "MSysACEs", default), default,
+        internal static void VerifyQueryPermissions(AccessNativeDatabase source, AccessNativeDatabase candidate, int? removedId) {
+            var permissions = source.Definition(3, "MSysACEs", default);
+            using var before = new AccessNativeRowCursor(permissions, default,
                 rowLimit: (long)source.MaxCatalogObjects * 16);
             using var after = new AccessNativeRowCursor(candidate.Definition(3, "MSysACEs", default), default,
                 rowLimit: (long)candidate.MaxCatalogObjects * 16);
+            int owner = permissions.Columns.FindIndex(c => c.Name == "ObjectId");
             while (before.Read(default)) {
+                if (removedId.HasValue && Equals(before.GetValue(owner, default), removedId.Value)) continue;
                 if (!after.Read(default) || before.CurrentPointer != after.CurrentPointer ||
                     !before.Current.NativeBytes().SequenceEqual(after.Current.NativeBytes()))
                     throw new InvalidDataException("The saved query changed an access-control record.");
@@ -55,7 +58,7 @@ namespace OfficeIMO.Access {
             if (after.Read(default)) throw new InvalidDataException("The saved query added an access-control record.");
         }
 
-        internal void ReplaceSelect(AccessNativeDatabase database, int id, AccessSelect select, int expectedCount) {
+        internal void ReplaceSelect(AccessNativeDatabase database, int id, AccessSelect? select, int expectedCount) {
             var table = database.Definition(4, "MSysQueries", default);
             if (!table.Columns.Select(c => c.Name).SequenceEqual(new[] {
                 "ObjectId", "Attribute", "Order", "Name1", "Name2", "Expression", "Flag", "LvExtra" }) ||
@@ -66,7 +69,7 @@ namespace OfficeIMO.Access {
                 while (rows.Read(default))
                     if (rows.GetValue(0, default) is int owner && owner == id) removals.Add(rows.CurrentPointer);
             if (removals.Count != expectedCount) throw new InvalidDataException("Saved query rows changed.");
-            MutateApplicationRows(database, table, QueryRows(id, select).ToArray(), removals);
+            MutateApplicationRows(database, table, select == null ? Array.Empty<object?[]>() : QueryRows(id, select).ToArray(), removals);
         }
     }
 }
