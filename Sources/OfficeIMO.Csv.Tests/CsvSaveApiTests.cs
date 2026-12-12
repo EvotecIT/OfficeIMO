@@ -90,8 +90,10 @@ public class CsvSaveApiTests
         try
         {
             File.WriteAllText(path, "earlier export");
-            using (CsvRowWriter writer = CsvRowWriter.CreateFile(path))
+            // .NET Framework buffers the row, so there the encoding refuses it when the writer closes.
+            Assert.ThrowsAny<EncoderFallbackException>(() =>
             {
+                using CsvRowWriter writer = CsvRowWriter.CreateFile(path);
                 if (dataReader)
                 {
                     var table = new System.Data.DataTable();
@@ -99,14 +101,14 @@ public class CsvSaveApiTests
                     table.Rows.Add("Ada");
                     table.Rows.Add("\ud800");
                     using System.Data.DataTableReader reader = table.CreateDataReader();
-                    Assert.ThrowsAny<EncoderFallbackException>(() => writer.WriteDataReader(reader));
+                    writer.WriteDataReader(reader);
                 }
                 else
                 {
                     writer.WriteObject(new { Name = "Ada" });
-                    Assert.ThrowsAny<EncoderFallbackException>(() => writer.WriteObject(new { Name = "\ud800" }));
+                    writer.WriteObject(new { Name = "\ud800" });
                 }
-            }
+            });
             Assert.Equal("earlier export", File.ReadAllText(path));
         }
         finally
@@ -123,6 +125,14 @@ public class CsvSaveApiTests
         Assert.Equal("Name\nZo\u00eb\n", document.ToString(options));
         options.MaxOutputBytes = 9;
         Assert.Throws<IOException>(() => document.ToString(options));
+
+        // A fallback that writes several characters for one counts in full.
+        options.Encoding = Encoding.GetEncoding("us-ascii", new EncoderReplacementFallback("[unknown]"), DecoderFallback.ReplacementFallback);
+        options.LossPolicy = OfficeLossPolicy.Report;
+        options.MaxOutputBytes = 16;
+        Assert.Throws<IOException>(() => document.ToString(options));
+        options.MaxOutputBytes = 17;
+        Assert.Equal("Name\nZo\u00eb\n", document.ToString(options));
     }
 
     [Fact]

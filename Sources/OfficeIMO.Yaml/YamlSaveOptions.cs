@@ -5,8 +5,9 @@ namespace OfficeIMO.Yaml;
 /// copied from the source byte for byte.
 /// </summary>
 /// <remarks>
-/// <see cref="OfficeOutputOptions.LossPolicy"/> defaults to <see cref="OfficeLossPolicy.Fail"/>, as on every save. A save keeps
-/// every value, so it has nothing to block; what a <see cref="Reformat"/> lays out again is chosen by setting it.
+/// <see cref="OfficeOutputOptions.LossPolicy"/> defaults to <see cref="OfficeLossPolicy.Fail"/>, as on every save: a
+/// <see cref="Reformat"/> that would drop a comment throws <see cref="OfficeConversionException"/> and writes nothing, and
+/// <see cref="OfficeLossPolicy.Report"/> drops it. Other saves keep everything.
 /// <see cref="OfficeOutputOptions.FileConflict"/> applies to path saves and <see cref="OfficeOutputOptions.MaxOutputBytes"/>
 /// limits the encoded output. YAML saves format no culture-dependent values and report no progress, so
 /// <see cref="OfficeOutputOptions.Culture"/> and <see cref="OfficeOutputOptions.Progress"/> must stay null.
@@ -21,7 +22,7 @@ public sealed class YamlSaveOptions : OfficeOutputOptions {
     /// Gets or sets whether to write the whole document anew through the emitter instead of copying untouched text, to
     /// normalize indentation. Values, scalar spellings and styles, anchors, tags, comments and the blank lines above
     /// entries are kept; multi-line plain and folded scalars are laid out again, and comments inside flow collections
-    /// are dropped. Documents loaded with <see cref="YamlDialect.Unity"/> cannot be reformatted.
+    /// are dropped, which <see cref="OfficeOutputOptions.LossPolicy"/> must allow. Documents loaded with <see cref="YamlDialect.Unity"/> cannot be reformatted.
     /// Defaults to <see langword="false"/>.
     /// </summary>
     public bool Reformat { get; set; }

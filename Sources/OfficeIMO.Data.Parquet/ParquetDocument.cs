@@ -86,19 +86,31 @@ public static class ParquetDocument {
         return new ParquetColumnWriter(ParquetWriter.Start(destination, schema.ToArray(), options, cancellationToken), null);
     }
 
-    /// <summary>Creates a Parquet file that is written one whole column at a time. Disposing the writer writes the footer and closes the file.</summary>
+    /// <summary>
+    /// Creates a Parquet file that is written one whole column at a time. Disposing the writer writes the footer and publishes
+    /// the file; when a column failed or a row group is unfinished, an existing file stays as it was.
+    /// </summary>
     public static ParquetColumnWriter CreateColumns(string path, IReadOnlyList<ParquetField> schema, ParquetWriteOptions? options = null,
         CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(schema);
         cancellationToken.ThrowIfCancellationRequested();
         ParquetWriteOptions settings = ParquetWriteOptions.Snapshot(options);
-        OfficeFileCommit.ForSave(settings.FileConflict, nameof(OfficeOutputOptions.FileConflict));
-        var destination = new FileStream(path, settings.FileConflict == OfficeFileConflictPolicy.Fail ? FileMode.CreateNew : FileMode.Create,
-            FileAccess.Write, FileShare.Read);
+        OfficeFileCommit.ConflictPolicy conflict = OfficeFileCommit.ForSave(settings.FileConflict, nameof(OfficeOutputOptions.FileConflict));
+        string target = Path.GetFullPath(path);
+        if (conflict == OfficeFileCommit.ConflictPolicy.FailIfExists && File.Exists(target)) throw new IOException($"The file '{target}' already exists.");
+        FileStream staged = OfficeFileCommit.CreateTemporaryFile(target, FileOptions.SequentialScan, out string temporaryPath);
         try {
-            return new ParquetColumnWriter(ParquetWriter.Start(destination, schema.ToArray(), settings, cancellationToken), destination);
+            return new ParquetColumnWriter(ParquetWriter.Start(staged, schema.ToArray(), settings, cancellationToken), staged,
+                complete => {
+                    try {
+                        if (complete) OfficeFileCommit.CommitTemporaryFile(temporaryPath, target, conflict);
+                    } finally {
+                        OfficeFileCommit.DeleteIfExists(temporaryPath);
+                    }
+                });
         } catch {
-            destination.Dispose();
+            staged.Dispose();
+            OfficeFileCommit.DeleteIfExists(temporaryPath);
             throw;
         }
     }

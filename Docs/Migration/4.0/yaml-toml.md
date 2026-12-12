@@ -76,7 +76,7 @@ The `Microsoft.Extensions.Configuration` sources and providers in `OfficeIMO.Yam
 
 ## `YamlSaveOptions` and `YamlWriterOptions`
 
-`YamlSaveOptions` derives from `OfficeOutputOptions`; its nested `WriterOptions` is replaced by nullable `MappingIndent`, `SequenceIndent`, `SequenceDashOffset` and `NewLine`, where null keeps the layout inferred from the loaded document. Path saves honour `FileConflict` (`Replace` by default, `Fail` refuses an existing file), every save checks `MaxOutputBytes` (1 GiB by default), and `Culture` and `Progress` are rejected. `YamlWriterOptions` also derives from `OfficeOutputOptions`; its values are checked when a write starts instead of in their setters, `MaxOutputBytes` limits stream writers, and `FileConflict`, `Culture` and `Progress` are rejected.
+`YamlSaveOptions` derives from `OfficeOutputOptions`; its nested `WriterOptions` is replaced by nullable `MappingIndent`, `SequenceIndent`, `SequenceDashOffset` and `NewLine`, where null keeps the layout inferred from the loaded document. Path saves honour `FileConflict` (`Replace` by default, `Fail` refuses an existing file), every save checks `MaxOutputBytes` (1 GiB by default), and `Culture` and `Progress` are rejected. A `Reformat` that would drop a comment, such as one inside a flow collection, throws; set `LossPolicy` to `OfficeLossPolicy.Report` to drop it as before. `YamlWriterOptions` also derives from `OfficeOutputOptions`; its values are checked when a write starts instead of in their setters, `MaxOutputBytes` limits stream writers, and `FileConflict`, `Culture` and `Progress` are rejected.
 
 ```csharp
 // Before

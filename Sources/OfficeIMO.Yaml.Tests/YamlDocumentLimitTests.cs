@@ -36,6 +36,21 @@ public class YamlDocumentLimitTests {
     }
 
     [Fact]
+    public void ReformatRefusesToDropAFlowCommentUnlessLossIsAllowed() {
+        const string yaml = "# header\n\nkept: 1 # note\nflow: [a, # after a\n  b]\n";
+        using YamlDocument document = YamlDocument.Parse(yaml);
+        Assert.Equal(yaml, document.ToString(new YamlSaveOptions()));
+        Assert.Throws<OfficeConversionException>(() => document.ToString(new YamlSaveOptions { Reformat = true }));
+        string output = document.ToString(new YamlSaveOptions { Reformat = true, LossPolicy = OfficeLossPolicy.Report });
+        Assert.Contains("# note", output);
+        Assert.DoesNotContain("after a", output);
+
+        // Removing the collection removes its comment on purpose, so nothing is lost.
+        ((YamlMapping)document.Root!).Remove("flow");
+        Assert.Contains("# note", document.ToString(new YamlSaveOptions { Reformat = true }));
+    }
+
+    [Fact]
     public void AliasBombFailsWhileLoadingWithoutExpanding() {
         YamlLimitExceededException error = Assert.Throws<YamlLimitExceededException>(() => YamlDocument.Parse(BillionLaughs()));
         Assert.Equal(nameof(YamlLoadOptions.MaxAliasExpansion), error.LimitName);

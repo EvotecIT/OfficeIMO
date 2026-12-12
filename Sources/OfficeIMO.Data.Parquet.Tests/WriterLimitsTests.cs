@@ -57,6 +57,27 @@ public sealed class WriterLimitsTests {
     }
 
     [Fact]
+    public void AFailedColumnFileKeepsTheExistingFile() {
+        var schema = new[] { ParquetField.Primitive("id", ParquetType.Int32, false) };
+        string directory = Path.Combine(Path.GetTempPath(), "OfficeIMO.Parquet." + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(directory);
+        string path = Path.Combine(directory, "ids.parquet");
+        try {
+            using (var writer = ParquetDocument.CreateColumns(path, schema)) writer.WriteColumn(new[] { 1, 2 });
+            byte[] earlier = File.ReadAllBytes(path);
+
+            using (var writer = ParquetDocument.CreateColumns(path, schema, new ParquetWriteOptions { MaxOutputBytes = 32 }))
+                Assert.Throws<IOException>(() => writer.WriteColumn(Enumerable.Range(0, 10_000).ToArray()));
+            Assert.Throws<IOException>(() => ParquetDocument.CreateColumns(path, schema, new ParquetWriteOptions { FileConflict = OfficeFileConflictPolicy.Fail }));
+
+            Assert.Equal(earlier, File.ReadAllBytes(path));
+            Assert.Equal(path, Assert.Single(Directory.GetFiles(directory)));
+        } finally {
+            Directory.Delete(directory, recursive: true);
+        }
+    }
+
+    [Fact]
     public void RejectsAColumnLongerThanTheRowGroupBeforeWritingIt() {
         var schema = new[] { ParquetField.Primitive("id", ParquetType.Int32, false) };
         using var file = new MemoryStream();

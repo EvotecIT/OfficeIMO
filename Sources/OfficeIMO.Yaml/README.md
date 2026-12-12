@@ -72,7 +72,7 @@ Saving copies every untouched part of the source and writes only what changed, s
 - **Removing** an entry removes the comment lines directly above it, its lines and its trailing comment; the neighbors keep theirs. A comment block that a blank line separates from the entry, such as a commented-out example, belongs to no entry and stays. A collection left empty is written as `[]` or `{}`.
 - **Anchors and aliases**: `Anchor(name)` renames an anchor together with its aliases, `new YamlAlias(node)` refers to an anchored node, and removing a node that aliases still use fails. Editing a node that aliases share records a diagnostic, because the change shows through every alias. Setting a key that only a `<<` merge provides adds an entry of its own; merged mappings are never edited.
 - **New documents**: `YamlDocument.Create()` starts an empty stream; set `Root`, use path `Set`, or `AddDocument` for multi-document streams.
-- **Reformatting**: `Save(path, new YamlSaveOptions { Reformat = true })` writes the whole document anew through the emitter to normalize its layout, keeping values, anchors, tags and comments outside flow collections. `YamlFormatter` does the same with layout settings; see [Linting and formatting](#linting-and-formatting).
+- **Reformatting**: `Save(path, new YamlSaveOptions { Reformat = true })` writes the whole document anew through the emitter to normalize its layout, keeping values, anchors, tags and comments outside flow collections. A reformat that would drop a comment throws unless `LossPolicy` is `OfficeLossPolicy.Report`. `YamlFormatter` does the same with layout settings; see [Linting and formatting](#linting-and-formatting).
 
 ## Linting and formatting
 

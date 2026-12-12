@@ -20,11 +20,16 @@ internal static class OfficeOutputBytes {
     internal static string Check(string text, System.Text.Encoding? encoding, OfficeOutputOptions options) {
         ArgumentNullException.ThrowIfNull(text);
         ArgumentNullException.ThrowIfNull(options);
-        // No encoding needs more than four bytes for a character, so ordinary text is not measured.
-        if (text.Length <= options.MaxOutputBytes / 4) return text;
-        var counting = (System.Text.Encoding)(encoding ?? System.Text.Encoding.UTF8).Clone();
-        counting.EncoderFallback = System.Text.EncoderFallback.ReplacementFallback;
-        OfficeBoundedDocumentSave.EnsureWithinLimit(counting.GetByteCount(text), options);
+        encoding ??= System.Text.Encoding.UTF8;
+        // A character takes at most eight bytes, shift sequences included, so ordinary text is not measured. A fallback may
+        // write several characters for one, and then the text is always measured.
+        if (encoding.EncoderFallback.MaxCharCount <= 1 && text.Length <= options.MaxOutputBytes / 8) return text;
+        if (encoding.EncoderFallback is System.Text.EncoderExceptionFallback) {
+            // Returning text encodes nothing, so a character the encoding refuses is counted as its replacement.
+            encoding = (System.Text.Encoding)encoding.Clone();
+            encoding.EncoderFallback = System.Text.EncoderFallback.ReplacementFallback;
+        }
+        OfficeBoundedDocumentSave.EnsureWithinLimit(encoding.GetByteCount(text), options);
         return text;
     }
 

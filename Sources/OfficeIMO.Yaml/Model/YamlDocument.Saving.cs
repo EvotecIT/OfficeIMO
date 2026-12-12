@@ -149,7 +149,9 @@ public sealed partial class YamlDocument {
         if (options?.Reformat == true) {
             YamlWriterOptions layout = options.ResolveLayout(WriterOptions);
             layout.Validate();
-            return Reformat(layout, options.QuoteStyle);
+            List<YamlTextSegment> reformatted = Reformat(layout, options.QuoteStyle);
+            if (options.LossPolicy == OfficeLossPolicy.Fail) ThrowIfCommentsLost(reformatted);
+            return reformatted;
         }
         if (!_partsDirty) {
             var whole = new List<YamlTextSegment>(1);
@@ -170,6 +172,30 @@ public sealed partial class YamlDocument {
         emitter.Release();
         string output = text.ToString();
         return new List<YamlTextSegment>(1) { new YamlTextSegment(output, 0, output.Length) };
+    }
+
+    /// <summary>Blocks a reformat that writes fewer comments than a save that keeps the layout would.</summary>
+    private void ThrowIfCommentsLost(List<YamlTextSegment> reformatted) {
+        int lost = CommentCount(JoinSegments(CollectSegments(null))) - CommentCount(JoinSegments(reformatted));
+        if (lost <= 0) return;
+        var diagnostic = new OfficeDiagnostic(OfficeDiagnosticCodes.ContentOmitted, OfficeDiagnosticSeverity.Warning,
+            "Reformatting drops " + lost.ToString(CultureInfo.InvariantCulture) + " comment(s) it has no place for, such as those inside flow collections.",
+            "Comments", "YAML", OfficeConversionLossKind.Omission);
+        new OfficeConversionReport("YAML", "YAML", diagnostics: new List<OfficeDiagnostic> { diagnostic }).ThrowIfLoss();
+    }
+
+    private int CommentCount(string text) {
+        if (text.IndexOf('#') < 0) return 0;
+        // The text comes from a document that is already loaded, so its size was accepted then.
+        using var reader = new YamlReader(text, new YamlReaderOptions {
+            IncludeComments = true, Dialect = Dialect, Strict = Strict,
+            MaxDepth = int.MaxValue, MaxNodes = int.MaxValue, MaxAliasExpansion = int.MaxValue, MaxScalarLength = int.MaxValue
+        });
+        int count = 0;
+        while (reader.Read()) {
+            if (reader.TokenType == YamlTokenType.Comment) count++;
+        }
+        return count;
     }
 
     /// <summary>Returns the input bytes when the output is the unchanged source of a document loaded from UTF-8 bytes.</summary>
