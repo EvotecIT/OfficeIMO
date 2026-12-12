@@ -22,7 +22,8 @@ public static partial class OfficeDocument {
         }
 
         bool limited = document.Diagnostics.Any(d => d.Category == OfficeDocumentDiagnosticCategory.Limit ||
-            d.Severity == OfficeDocumentDiagnosticSeverity.Error) ||
+            d.Severity == OfficeDocumentDiagnosticSeverity.Error ||
+            d.Code is "content-truncated" or "archive-content-omitted" or "unsupported-content" or "parse-failed" or "read-failed") ||
             document.Metadata.Any(m => string.Equals(m.Name, "SelectionLimitReached", StringComparison.OrdinalIgnoreCase) &&
                 string.Equals(m.Value, "True", StringComparison.OrdinalIgnoreCase));
         return new OfficeEntityReport(findings.AsReadOnly(), limited || result.Truncated);

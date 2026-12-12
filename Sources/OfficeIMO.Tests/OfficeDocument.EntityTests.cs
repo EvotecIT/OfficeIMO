@@ -42,6 +42,25 @@ public sealed class OfficeDocumentEntityTests {
     }
 
     [Fact]
+    public void OmittedWordTableRowsMakeAnEmptySearchIncomplete() {
+        string path = Path.Combine(Path.GetTempPath(), Path.GetRandomFileName() + ".docx");
+        try {
+            using (var document = WordDocument.Create(path)) {
+                var table = document.AddTable(202, 1);
+                var rows = table.Rows;
+                rows[0].Cells[0].Paragraphs[0].Text = "Contact";
+                rows[201].Cells[0].Paragraphs[0].Text = "confidential@example.org";
+                document.Save();
+            }
+            var report = OfficeDocument.InspectEntities(path, new EntityFinderOptions { Kinds = { EntityKind.Email } });
+            Assert.Empty(report.Findings);
+            Assert.True(report.Truncated);
+        } finally {
+            File.Delete(path);
+        }
+    }
+
+    [Fact]
     public void LimitedSearchDoesNotClaimCompleteCoverage() {
         string path = Path.Combine(Path.GetTempPath(), Path.GetRandomFileName() + ".txt");
         try {
