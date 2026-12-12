@@ -275,7 +275,7 @@ namespace OfficeIMO.Word {
                 targetPartImages,
                 sourceEntry.ContainerImageIndex,
                 GetRedlineImageIdentity,
-                GetRedlineImageIdentity);
+                GetRedlineImageIdentity, out _);
             RedlineImageEntry? nextImage = targetImages
                 .Where(image => string.Equals(image.PartKey, targetContainer.PartKey, StringComparison.Ordinal) && image.ContainerImageIndex >= targetImageIndex)
                 .OrderBy(image => image.ContainerImageIndex)
@@ -407,14 +407,35 @@ namespace OfficeIMO.Word {
                 targetParagraphs,
                 sourceParagraphIndex,
                 paragraph => GetParagraphText(paragraph),
-                paragraph => GetParagraphText(paragraph));
+                paragraph => GetParagraphText(paragraph), out bool beforeLaterParagraph);
             targetParagraphIndex = Math.Max(0, Math.Min(targetParagraphIndex, targetParagraphs.Count - 1));
             // The nearest paragraph that can hold a picture: a combo box, drop-down list, plain text, date or check box
             // control takes text only, and Word won't open a document with a picture in one.
             for (int distance = 0; distance < targetParagraphs.Count; distance++) {
                 foreach (int index in new[] { targetParagraphIndex + distance, targetParagraphIndex - distance }) {
-                    if (index < 0 || index >= targetParagraphs.Count || IsInTextOnlyContentControl(targetParagraphs[index])) continue;
-                    targetParagraphs[index].Append(deleted);
+                    // Word also rejects a drawing nested in a text box.
+                    if (index < 0 || index >= targetParagraphs.Count || HasAncestorW(targetParagraphs[index], "txbxContent") ||
+                        IsInTextOnlyContentControl(targetParagraphs[index])) continue;
+                    OfficeXmlNode paragraph = targetParagraphs[index];
+                    bool followsBox = index > 0 && HasAncestorW(targetParagraphs[index - 1], "txbxContent");
+                    if (!followsBox) {
+                        paragraph.Append(deleted);
+                        return true;
+                    }
+
+                    // A picture can follow its own text, but must precede an unrelated
+                    // paragraph after the box. Both placements advance the same cursor.
+                    // A gap after a previous match can still contain the edited caption.
+                    bool sameParagraph = !beforeLaterParagraph ||
+                        string.Equals(GetParagraphText(sourceParagraph), GetParagraphText(paragraph), StringComparison.Ordinal);
+                    if (HasTextBeforeImage(sourceEntry) && sameParagraph) {
+                        insertedBeforeImageAnchors[paragraph] = paragraph.Append(deleted);
+                    } else if (insertedBeforeImageAnchors.TryGetValue(paragraph, out OfficeXmlNode prior) && prior.IsAttached) {
+                        insertedBeforeImageAnchors[paragraph] = prior.InsertAfterSelf(deleted);
+                    } else {
+                        var content = paragraph.Children().ToList().FirstOrDefault(child => !child.Is(W, "pPr"));
+                        insertedBeforeImageAnchors[paragraph] = paragraph.InsertBefore(deleted, content);
+                    }
                     return true;
                 }
             }

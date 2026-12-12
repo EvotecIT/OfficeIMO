@@ -261,6 +261,7 @@ namespace OfficeIMO.Word {
             List<RedlineTableEntry> targetTables = GetRedlineTableEntries(targetDocument);
             HashSet<string> nestedTableParentCellKeys = GetNestedTableParentCellKeys(sourceTables, targetTables, result, options);
             var rewrittenCells = new HashSet<string>(StringComparer.Ordinal);
+            var placedCells = new Dictionary<OfficeXmlNode, int>();
             // Resolve target indices before deleted cells shift them.
             foreach (WordComparisonFinding finding in OrderedTableFindings(result, WordComparisonScope.TableCell)) {
                 if (!ShouldTrackFinding(finding, options) ||
@@ -325,20 +326,22 @@ namespace OfficeIMO.Word {
 
                             OfficeXmlNode targetRow = targetRows[targetRowIndex];
                             List<OfficeXmlNode> targetCells = RowCells(targetRow);
-                            int targetCellIndex = cellIndex;
+                            // The alignment already accounts for edited neighbours. Only deleted cells
+                            // actually inserted into this row shift the original target gap.
+                            placedCells.TryGetValue(targetRow, out int placed);
+                            int targetCellIndex = finding.DeletedCellTargetIndex + placed;
                             List<OfficeXmlNode> sourceCells = RowCells(sourceRows[rowIndex]);
-                            if (cellIndex >= 0 && cellIndex < sourceCells.Count) {
-                                targetCellIndex = FindTargetGapByNeighborIdentity(sourceCells, targetCells, cellIndex, GetOpenXmlCellText, GetOpenXmlCellText);
-                            }
-
                             string deletedCellKey = CreateTableCellKey(tableIndex, targetRowIndex, targetCellIndex) + "/deleted/" + rowIndex.ToString(System.Globalization.CultureInfo.InvariantCulture) + "/" + cellIndex.ToString(System.Globalization.CultureInfo.InvariantCulture);
-                            if (rewrittenCells.Contains(deletedCellKey) || nestedTableParentCellKeys.Contains(CreateTableCellKey(tableIndex, targetRowIndex, targetCellIndex))) {
+                            // A deletion creates a new cell, so it cannot overwrite a nested table at
+                            // this gap. Restore the parent text first so the table pass can find it.
+                            if (rewrittenCells.Contains(deletedCellKey)) {
                                 break;
                             }
 
                             OfficeXmlNode sourceCell = cellIndex >= 0 && cellIndex < sourceCells.Count ? sourceCells[cellIndex] : default;
                             InsertDeletedCell(targetRow, targetCells, targetCellIndex, sourceCell, finding.SourceText!, options);
                             RemoveEmptyWordColorAttributes(targetTables[tableIndex].Table);
+                            placedCells[targetRow] = placed + 1;
                             rewrittenCells.Add(deletedCellKey);
                         }
 
@@ -516,7 +519,9 @@ namespace OfficeIMO.Word {
             IReadOnlyList<TTarget> targetItems,
             int sourceIndex,
             Func<TSource, string> sourceIdentity,
-            Func<TTarget, string> targetIdentity) {
+            Func<TTarget, string> targetIdentity,
+            out bool beforeLaterItem) {
+            beforeLaterItem = false;
             if (sourceIndex < 0 || sourceIndex >= sourceItems.Count || targetItems.Count == 0) {
                 return Math.Max(0, Math.Min(sourceIndex, targetItems.Count));
             }
@@ -529,6 +534,7 @@ namespace OfficeIMO.Word {
 
                 int targetIndex = FindFirstTargetIdentity(targetItems, targetIdentity, identity);
                 if (targetIndex >= 0) {
+                    beforeLaterItem = true;
                     return targetIndex;
                 }
             }
