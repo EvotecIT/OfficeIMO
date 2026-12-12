@@ -276,13 +276,7 @@ internal sealed class OfficeMarkupWordExporter {
             return;
         }
 
-        OfficeChartType type = Normalize(chart.ChartType) switch {
-            "line" => OfficeChartType.Line,
-            "area" => OfficeChartType.Area,
-            "pie" => OfficeChartType.Pie,
-            "doughnut" or "donut" => OfficeChartType.Doughnut,
-            _ => OfficeChartType.BarClustered
-        };
+        OfficeChartType type = OfficeMarkupChartKindResolver.Resolve(chart.ChartType, data.Categories);
         // Pie and doughnut slices take their colors from the theme, and only the first column is drawn.
         bool slices = type is OfficeChartType.Pie or OfficeChartType.Doughnut;
         var series = data.Series.Take(slices ? 1 : data.Series.Count).Select((item, index) =>
