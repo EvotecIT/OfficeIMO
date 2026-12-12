@@ -123,7 +123,7 @@ public static partial class ReportPdfExtensions {
                                 Font = PdfStandardFont.Helvetica,
                                 FontSize = OfficeLength.Points(item.FontSize),
                                 TextLeftInset = OfficeLength.Points(textLeftInset),
-                                FitRightAlignedInk = item.IsFixedRightAlignedTitle || useSubstituteMetrics && item.Appearance.Italic,
+                                FitRightAlignedInk = item.IsFixedRightAlignedTitle || useSubstituteMetrics && (item.Appearance.Italic || item.IsFieldHeading),
                                 TruncateWrappedLines = item.TruncateWrappedLines,
                                 LineHeight = item.LineHeight is double lineHeight
                                     ? OfficeLength.Points(Math.Min(bounds.Height, lineHeight))

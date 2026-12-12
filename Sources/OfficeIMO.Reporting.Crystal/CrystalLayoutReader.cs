@@ -108,6 +108,7 @@ internal sealed partial class CrystalLayoutReader {
         bool hasPaperRectangle = false;
         bool printerDirectory = false;
         bool standalonePaperExtension = false;
+        bool explicitLetterPaper = false;
         CrystalPrinterSettings? printer = null;
         while (reader.Remaining != 0) {
             _token.ThrowIfCancellationRequested();
@@ -130,8 +131,14 @@ internal sealed partial class CrystalLayoutReader {
                     int reportKind = value.ReadNarrow();
                     int pageSetupMode = value.ReadNarrow();
                     bool mailingLabel = reportKind == 2 && pageSetupMode == 0 && _isVersionEleven && !_subreport;
-                    Require((mailingLabel || (reportKind == 0 && pageSetupMode is 0 or 4 or 6))
-                        && value.ReadNarrow() == 0, "Special page setup");
+                    int paperOption = value.ReadNarrow();
+                    if (paperOption == 9) {
+                        Require(_isVersionFourteen && !_subreport && reportKind == 0 && pageSetupMode == 4, "Special page setup");
+                        explicitLetterPaper = true;
+                    } else {
+                        Require((mailingLabel || (reportKind == 0 && pageSetupMode is 0 or 4 or 6))
+                            && paperOption == 0, "Special page setup");
+                    }
                     mailingLabelSetup |= mailingLabel;
                     margins = new int[4];
                     bool allMarginsDefault = true;
@@ -140,6 +147,9 @@ internal sealed partial class CrystalLayoutReader {
                         allMarginsDefault &= margin == int.MinValue;
                         margins[i] = margin == int.MinValue ? defaultMarginTwips : margin;
                         Require(margins[i] >= 0 && (pageSetupMode != 6 || margin == int.MinValue), "Printer margins");
+                    }
+                    if (paperOption == 9) {
+                        Require(allMarginsDefault && CrystalPrinterSettings.MatchesCompactPaperSetup(value), "Special paper options");
                     }
                     if (pageSetupMode == 6) {
                         bool compactMatrix = _isVersionEleven && !_subreport && value.Remaining == 93
@@ -225,6 +235,10 @@ internal sealed partial class CrystalLayoutReader {
             }
         }
 
+        // This profile stores its Letter rectangle separately. The setup byte alone
+        // does not establish a paper size and must not override a driver or caller.
+        Require(!explicitLetterPaper || (pageSetupCount == 1 && paperRectangleCount == 1 && !printerDirectory
+            && paperWidth == 12240 && paperHeight == 15840), "Explicit Letter paper rectangle");
         Require(!standalonePaperExtension || (paperRectangleCount == 1 && pageSetupCount == 1),
             "Multiple or missing paper rectangles or page setups");
         Require(mailingLabelSetup == detailColumns.HasValue, "Multi-column layout");

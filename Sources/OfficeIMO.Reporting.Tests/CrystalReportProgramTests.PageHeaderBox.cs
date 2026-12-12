@@ -73,8 +73,11 @@ public sealed partial class CrystalReportProgramTests {
     [Theory]
     [InlineData(false, false)]
     [InlineData(true, true)]
-    public void CrystalRoundedBoxRepeatsBehindPageHeaderText(bool extendedFormat, bool boxAuthoredLast) {
-        var (definition, fields) = ReadPageHeaderObject(PageHeaderBox(extendedFormat: extendedFormat), boxAuthoredLast: boxAuthoredLast);
+    [InlineData(false, false, 14, 180)]
+    public void CrystalRoundedBoxRepeatsBehindPageHeaderText(bool extendedFormat, bool boxAuthoredLast,
+        int? version = null, int radius = 100) {
+        var (definition, fields) = ReadPageHeaderObject(PageHeaderBox(radius: radius, extendedFormat: extendedFormat),
+            boxAuthoredLast: boxAuthoredLast, producerMajor: version);
         using var rows = new DataTable();
         foreach (var field in fields) rows.Columns.Add(field.Name, field.ClrType);
         for (int i = 1; i <= 7; i++) rows.Rows.Add(i, $"Line {i}");
@@ -87,7 +90,7 @@ public sealed partial class CrystalReportProgramTests {
             var box = Assert.Single(items.OfType<PlacedReportFilledBox>());
             Assert.Equal(new ReportRectangle(14, i == 0 ? 32 : 12, 80, 12), box.Rectangle);
             Assert.Equal(0x785634, box.FillRgb);
-            Assert.Equal(5, box.CornerRadius);
+            Assert.Equal(version == 14 ? 6 : 5, box.CornerRadius);
             Assert.Equal("Account transaction", Assert.IsType<PlacedReportText>(items[i == 0 ? 2 : 1]).Value);
             Assert.Same(box, items[i == 0 ? 1 : 0]);
         }

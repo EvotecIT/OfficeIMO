@@ -9,9 +9,10 @@ public sealed class ReportPdfLayoutTests {
     [Theory]
     [InlineData("375.00", 63.3)]
     [InlineData("f1", 6.7)]
-    public void RightAlignedItalicReportTextKeepsItsInkInsideWithoutChangingTheLine(string text, double width) {
-        var amount = new ReportTextItem(new ReportRectangle(0, 0, width, 10.5), [new Literal(text)], 8,
-            ReportTextAlignment.Right, appearance: new ReportTextAppearance(Italic: true, TextRgb: 0,
+    [InlineData("OrderBook", 45, true)]
+    public void RightAlignedReportTextKeepsItsInkInsideWithoutChangingTheLine(string text, double width, bool heading = false) {
+        var amount = new ReportTextItem(new ReportRectangle(0, 0, width, 10.5), [new Literal(text)], heading ? 10 : 8,
+            ReportTextAlignment.Right, isFieldHeading: heading, appearance: new ReportTextAppearance(Italic: !heading, TextRgb: 0,
                 BackgroundRgb: null, Frame: false, Shadow: false));
         var section = new ReportSection(200, 80, 5, 5, 5, 5, 10.5, [amount], UseStandardFontMetrics: true);
         var report = new ReportDefinition("RightAlignedAmount", Array.Empty<ReportDataset>(), [section], CultureInfo.InvariantCulture);

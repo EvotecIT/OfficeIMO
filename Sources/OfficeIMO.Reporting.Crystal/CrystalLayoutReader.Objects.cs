@@ -28,7 +28,7 @@ internal sealed partial class CrystalLayoutReader {
         var (left, top) = ReadObjectPosition(records);
         Require(width > 0 && height > 0, "Object geometry");
         int alignmentCode = ReadObjectFormat(records, out bool canGrow, out var visibility, supportsVisibility: true,
-            validateGrowthOptions: true, supportsDisplayString: tag == 0x009f && bandType == 0x0095, allowLegacyProperties: true,
+            validateGrowthOptions: true, supportsDisplayString: tag == 0x009f && (bandType == 0x0095 || (_isVersionFourteen && bandType == 0x008f)), allowLegacyProperties: true,
             supportsToolTip: tag == 0x009f, repositorySnapshot: repositorySnapshot);
         var alignment = TextAlignment(alignmentCode);
         var border = ReadTextBorder(records);
@@ -132,9 +132,15 @@ internal sealed partial class CrystalLayoutReader {
             clipOverflow = formatting.ClipOverflow;
             _usesNumericClipping |= clipOverflow && visibility is not { Suppressed: true, Condition: null };
             if (visibility.DisplayString is { } display) {
-                Require(display.DisplayFieldType == fieldType && field.Pool is 0 or 1
+                bool summary = bandType == 0x008f && field.Pool == 2 && display.DisplaysCurrentNumber
+                    && _sums.TryGetValue(field.Index, out var aggregate) && aggregate.Operation == ReportSummaryOperation.Sum;
+                Require(display.DisplayFieldType == fieldType && ((bandType == 0x0095 && field.Pool is 0 or 1) || summary)
                     && !(field.Pool == 1 && field.Index == _printCounterOrdinal) && !expression.DependsOnPage
-                    && !formatting.SuppressZero && conditions?.SuppressIfZero != true, "Conditional display string field");
+                    && !formatting.SuppressZero && (conditions?.SuppressIfZero != true || display.DisplaysCurrentNumber),
+                    "Conditional display string field");
+                // The aggregate is the current value. Other database references in its display
+                // expression use the last selected record in the report footer.
+                Require(display.Formula?.RequiresDetailRows != true || BindRecordScope(bandType), "Display string record scope");
             }
             if (dataRefresh != DataRefreshField.None) {
                 if (visibility is { Suppressed: true, Condition: null }) {

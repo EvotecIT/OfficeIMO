@@ -258,12 +258,14 @@ internal sealed partial class CrystalLayoutReader {
             if (explicitFormat is null) numberFormat = dateFormat;
         }
         var time = records.ReadRecord(0x00f7, Schema);
-        if (dataRefresh == DataRefreshField.Time) numberFormat = ReadDataTimeFormat(time);
+        bool compactDataTime = false;
+        if (dataRefresh == DataRefreshField.Time) numberFormat = ReadDataTimeFormat(time, out compactDataTime);
         var dateTime = records.ReadRecord(0x00f5, Schema);
         bool appendTwelveHourClock = false;
         if (dataRefresh == DataRefreshField.Time || type == CrystalSavedFieldType.Date || shortPrintDate ||
             (type == CrystalSavedFieldType.DateTime && explicitFormat is null)) {
-            byte order = dataRefresh == DataRefreshField.Time ? (byte)3 : type == CrystalSavedFieldType.Date || shortPrintDate ? (byte)0 : (byte)2;
+            byte order = dataRefresh == DataRefreshField.Time && !compactDataTime ? (byte)3
+                : compactDataTime || type == CrystalSavedFieldType.Date || shortPrintDate ? (byte)0 : (byte)2;
             var combined = dateTime.ReadRecord(0x00f4, Schema);
             Require(combined.Remaining == 8, "Combined date and time");
             int storedOrder = combined.ReadNarrow();
@@ -299,12 +301,19 @@ internal sealed partial class CrystalLayoutReader {
         Require(wrapper.Remaining == 0, "Additional combined clock options");
     }
 
-    private string ReadDataTimeFormat(CrystalRecordReader wrapper) {
+    private string ReadDataTimeFormat(CrystalRecordReader wrapper, out bool compact) {
         var format = wrapper.ReadRecord(0x00f6, Schema);
         Require(format.Consume([1, 1]), "Data time clock style");
         int hour = format.ReadNarrow();
-        Require(hour is 0 or 1 && format.Consume([0, 2]) && ReadString(format) == " am" && ReadString(format) == " pm"
-            && ReadString(format) == ":" && ReadString(format).Length == 0 && format.Remaining == 0, "Data time display style");
+        Require(hour is 0 or 1 && format.Consume([0, 2]), "Data time display style");
+        string am = ReadString(format);
+        string pm = ReadString(format);
+        string minutes = ReadString(format);
+        string seconds = ReadString(format);
+        // The compact 24-hour form keeps an unused seconds separator and has no AM/PM labels.
+        compact = _isVersionFourteen && hour == 0 && am.Length == 0 && pm.Length == 0 && seconds == ":";
+        Require(minutes == ":" && format.Remaining == 0 && (compact || (am == " am" && pm == " pm" && seconds.Length == 0)),
+            "Data time display style");
         ReadUnsetReferences(wrapper, 9);
         Require(wrapper.Remaining == 0, "Additional data time options");
         return hour == 0 ? @"hh\:mm" : @"h\:mm";
@@ -329,7 +338,8 @@ internal sealed partial class CrystalLayoutReader {
 
         Require(width == 37, "Unqualified date style width");
         Require(year == 1, "Unqualified date style");
-        if (order == 1 && explicitFormat is null or "d") {
+        bool specialShortDate = _isVersionFourteen && order == 0 && explicitFormat == "d" && type == CrystalSavedFieldType.DateTime;
+        if (specialShortDate || (order == 1 && explicitFormat is null or "d")) {
             Require(month == 1 && format.Matches([1, 2, 1, 2, 1, 0, 0, 0, 1, 0, 0, 0, 0, 2, 45, 0,
                 0, 0, 0, 2, 45, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0]), "Unqualified date style");
             return ("d", true, false);

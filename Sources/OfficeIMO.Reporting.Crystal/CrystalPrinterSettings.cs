@@ -91,8 +91,8 @@ internal readonly record struct CrystalPrinterSettings(int Orientation, int Pape
 
         // The observed portrait A4 record also occurs without its final zero word.
         var (alternate, shortLength) = (Orientation, PaperSize, FormName) switch {
-            (1, A4, "") => (CompactA4PageSetupTail, 101),
-            (2, A4, "A4") => (CompactA4PageSetupTail, 0),
+            (1, A4, "") => (CompactPageSetupTail, 101),
+            (2, A4, "A4") => (CompactPageSetupTail, 0),
             (2, A4, NamedA4Form) => (NamedLandscapeA4PageSetupTail, 0),
             _ => ((byte[]?)null, 0)
         };
@@ -102,6 +102,8 @@ internal readonly record struct CrystalPrinterSettings(int Orientation, int Pape
         var tail = setup.ReadBytes(length);
         return tail.SequenceEqual(PageSetupTail) || tail.SequenceEqual(alternate.Take(length));
     }
+
+    internal static bool MatchesCompactPaperSetup(CrystalRecordReader setup) => setup.Matches(CompactPageSetupTail);
 
     internal static bool MatchesLetterPageRectangleSetup(CrystalRecordReader setup) {
         const int length = 101;
@@ -166,7 +168,7 @@ internal readonly record struct CrystalPrinterSettings(int Orientation, int Pape
     private static readonly byte[] MailingLabelPrefix = CreateMailingLabelPrefix();
     private static readonly byte[] VersionElevenDefaultPaperPrefix = CreateVersionElevenDefaultPaperPrefix();
     private static readonly byte[] LegacyEmbeddedPaperPrefix = CreateLegacyEmbeddedPaperPrefix();
-    private static readonly byte[] CompactA4PageSetupTail = CreateA4PageSetupTail(landscape: false);
+    private static readonly byte[] CompactPageSetupTail = CreateA4PageSetupTail(landscape: false);
     private static readonly byte[] NamedLandscapeA4PageSetupTail = CreateA4PageSetupTail(landscape: true);
 
     private static byte[] CreateA4PageSetupTail(bool landscape) {

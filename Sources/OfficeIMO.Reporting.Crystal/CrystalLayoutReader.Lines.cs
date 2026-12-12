@@ -24,8 +24,11 @@ internal sealed partial class CrystalLayoutReader {
             Require(matchesSections && right == left
                 && drawing.Matches([0, 0]) && source.Matches([0, 0]), "Vertical line section reference or coordinates");
         } else {
+            bool headerRule = _isVersionFourteen && !_subreport && bandType == 0x0091 && drawing.Remaining == 2
+                && drawing.PeekByte(1) == 1;
             Require(bottom == top && right > left && Math.Abs(right - left - width) < .001
-                && drawing.Matches([0, 0]) && source.Matches([0, 1]), "Spanning or extended drawing line");
+                && drawing.Matches([0, headerRule ? (byte)1 : (byte)0]) && source.Matches([0, 1]),
+                "Spanning or extended drawing line");
             RegisterInBandDrawing(bandType, bandIndex, endSection, right);
         }
         Require(ReadObjectFormat(records, out bool canGrow, vertical ? AnchoredObjectFormatTail : null,

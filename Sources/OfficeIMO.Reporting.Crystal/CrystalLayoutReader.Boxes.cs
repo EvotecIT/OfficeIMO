@@ -71,7 +71,8 @@ internal sealed partial class CrystalLayoutReader {
         Require(!outlined || (strokeWidth > 0 && strokeWidth < shortSide), "Filled box stroke width");
         double radius = Points(border.ReadWideNarrow());
         Require(radius == Points(border.ReadWideNarrow()) && (roundedHeaderOutline ? radius > 0 && radius <= shortSide
-                : radius <= shortSide / 2 && (!outlined || radius == 0))
+                : radius <= (_isVersionFourteen && !opaqueHeaderBox && !outlined ? shortSide : shortSide / 2)
+                    && (!outlined || radius == 0))
             && border.ReadInt32() == 0 && border.Remaining == 0, "Filled box rounding");
         return new ReportFilledBox(bounds, roundedHeaderOutline || transparentOutline ? null : ToRgb(fill & 0xffffff), Math.Min(radius, shortSide / 2)) {
             Stroke = outlined ? new ReportBoxStroke(ToRgb(color), strokeWidth) : null

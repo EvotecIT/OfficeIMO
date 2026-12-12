@@ -174,8 +174,37 @@ public sealed partial class CrystalReportProgramTests {
         Assert.Equal(",", options.Culture.NumberFormat.NumberGroupSeparator);
     }
 
+    [Theory]
+    [InlineData(2, 5, "7.00 CAD")]
+    [InlineData(2, -2, null)]
+    public void ReportFooterDisplayUsesTheSumAndLastRowAndSuppressesZeroBeforeFormatting(int first, int last, string? expected) {
+        using var source = NativeDisplayReport(numeric: true, suppressRawZero: true,
+            currentNumber: "ToText(CurrentFieldValue, 2)", summary: true);
+        var definition = CrystalReportImport.Load(source);
+        using var rows = definition.CreateDataTable("Records");
+        foreach (var item in new[] { (first, "USD"), (last, "CAD") }) {
+            var row = rows.NewRow();
+            row["Items.Code"] = (double)item.Item1;
+            row["Items.Label"] = item.Item2;
+            rows.Rows.Add(row);
+        }
+        var options = new ReportRunOptions { Culture = CultureInfo.InvariantCulture };
+        options.SetData("Records", rows);
+        options.Parameters.Set("LanguageCode", 11d);
+        var result = definition.Compile(ReportOutputs.Pdf | ReportOutputs.TabularXlsx).Prepare(options).Run();
+        var values = result.Pages.SelectMany(page => page.Items).OfType<PlacedReportText>()
+            .Where(item => item.HasDisplayOverride).ToArray();
+        if (expected is null) Assert.Empty(values);
+        else {
+            var total = Assert.Single(values);
+            Assert.Equal(expected, total.Value);
+            Assert.Equal((double)(first + last), total.ScalarValue);
+        }
+        Assert.Equal(2, Assert.Single(result.Tables).Rows.Count);
+    }
+
     private static MemoryStream NativeDisplayReport(bool numeric, int conditionSlot = 10, bool suppressBlankDetail = false,
-        bool suppressRawZero = false, string? currentNumber = null) {
+        bool suppressRawZero = false, string? currentNumber = null, bool summary = false) {
         byte[] metadata = numeric ? [11, 0, 152, 0, 0, 0, 1, 0, 0, 0, 1, 48] : [11, 0, 255, 0, 0, 0, 1, 0, 0, 1, 255, 254];
         byte[] flags = new byte[18];
         flags[1] = 1;
@@ -199,10 +228,14 @@ public sealed partial class CrystalReportProgramTests {
             _ when slot == conditionSlot => Reference("@Display_String", 1, 7),
             _ => Reference(string.Empty, 0, 0xffff)
         }).ToArray();
-        byte[] source = [.. DeclarativeDefinition(codeType: CrystalSavedFieldType.Number, extraFormulas: [.. condition,
+        byte[] source = [.. summary ? Record(0x0064, Word(14), new byte[3]) : [],
+            .. DeclarativeDefinition(codeType: CrystalSavedFieldType.Number, extraFormulas: [.. condition,
                 .. (suppressRawZero ? PrintCondition("Object_Visibility", 22, "0 = CurrentFieldValue", []) : [])],
                 extraFields: currentNumber is not null ? null : numeric ? Field("Foreign", CrystalSavedFieldType.Number) : Field("LineKind", CrystalSavedFieldType.String)),
-            .. RecordScopedPageLayout(includeReportFooter: false, includePageHeader: false,
+            .. summary ? NativeRecordSummary(0, "Items.Code", 0, 6, 8, 0) : [],
+            .. summary ? RecordScopedPageLayout(includePageHeader: false, footerName: "Sum of Items.Code", footerPool: 2,
+                footerIndex: 0, numericFurniture: true, footerConditions: slots)
+                : RecordScopedPageLayout(includeReportFooter: false, includePageHeader: false,
                 suppressBlank: (false, suppressBlankDetail),
                 displayedDetail: numeric ? ("@Price", 2, true, slots) : ("@Description", 3, false, slots))];
         return new MemoryStream(OfficeCompoundFileWriter.Write([
