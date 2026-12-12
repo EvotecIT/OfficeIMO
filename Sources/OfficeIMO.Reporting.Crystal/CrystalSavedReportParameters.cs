@@ -14,7 +14,8 @@ internal static class CrystalSavedReportParameters {
     internal static IReadOnlyList<ReportParameter> Read(byte[] data, IReadOnlyList<ReportParameter> parameters,
         IReadOnlyList<CrystalParameterBinding> bindings, OfficeLegacyImportLimits limits, CancellationToken token,
         bool singleCommandProfile = false, IReadOnlyList<int>? emptyChildScopes = null,
-        ReportRecordSelection.NumberAtLeastParameter? fixedSelection = null) {
+        ReportRecordSelection.NumberAtLeastParameter? fixedSelection = null,
+        IReadOnlyList<CrystalSubreportInvocation>? invocations = null, bool displayPair = false) {
         if (parameters.Count > limits.MaxItems) {
             throw new OfficeInspectionResourceLimitException("crystal-saved-parameters", nameof(limits.MaxItems), limits.MaxItems);
         }
@@ -22,13 +23,23 @@ internal static class CrystalSavedReportParameters {
             Require(parameters.Count == 1 && parameters[0].Name == fixedSelection.Parameter && parameters[0].ValueType == typeof(double),
                 "The saved selection does not match the numeric parameter.");
         }
+        if (displayPair) {
+            Require(IsDisplayPair(parameters) && !singleCommandProfile && fixedSelection is null && emptyChildScopes is null
+                && invocations is null && !bindings.Any(item => item.IsCommand), "The saved display parameter profile is inconsistent.");
+        }
         var records = new CrystalRecordReader(data);
-        Require(records.ReadRecord(0x012f, 0x0700).Matches([0, 1, 0, 0, 0, 0]), "The saved parameter stream does not declare one root data source.");
+        var directory = records.ReadRecord(0x012f, 0x0700);
+        int sources = directory.ReadUInt16();
+        Require(sources is 1 or 2 && directory.Matches(new byte[4]), "The saved parameter source count is unsupported.");
+        double[]? linkedValues = sources == 2 ? ReadLinkedValues(records, invocations, parameters, token) : null;
         var source = records.ReadRecord(0x003b, 0x0701);
-        Require(source.ReadUInt16() == 0 && source.ReadUInt16() == 1, "The saved parameter data source identity is unsupported.");
+        int sourceId = displayPair || linkedValues is not null ? 1 : 0;
+        Require(source.ReadUInt16() == sourceId && source.ReadUInt16() == 1, "The saved parameter data source identity is unsupported.");
         int childCount = source.ReadUInt16() - 1;
         Require(childCount >= 0 && source.Matches([0, 0]), "The saved parameter data source identity is unsupported.");
         bool linkedProfile = childCount != 0;
+        Require((linkedValues is null || (linkedProfile && bindings.Any(item => item.IsCommand))) && (!displayPair || !linkedProfile),
+            "The saved parameters require matching child scopes.");
         HashSet<int>? childIds = null;
         if (linkedProfile) {
             if (singleCommandProfile || emptyChildScopes is null || emptyChildScopes.Count != childCount) {
@@ -48,9 +59,9 @@ internal static class CrystalSavedReportParameters {
             Require(!bindingOrdinals.ContainsKey(identifier), "The report parameter identifiers are ambiguous.");
             bindingOrdinals.Add(identifier, ordinal);
         }
-        // The root catalog three slots before the rows also carries mixed scalar captures.
-        // Keep the single-text profile tied to its separate slot and command binding.
-        bool mixedRoot = !singleCommandProfile && !linkedProfile && bindings.Any(binding => binding.IsCommand)
+        // Only a mixed display pair or a mixed command capture permits root text
+        // with prompt metadata outside a linked report.
+        bool mixedRoot = displayPair || !singleCommandProfile && !linkedProfile && bindings.Any(binding => binding.IsCommand)
             && parameters.Any(parameter => parameter.ValueType == typeof(double))
             && parameters.Any(parameter => parameter.ValueType == typeof(string));
         int remainingCharacters = limits.MaxTextCharacters;
@@ -64,11 +75,13 @@ internal static class CrystalSavedReportParameters {
             var parameter = parameters[ordinal];
             bool readText = (singleCommandProfile || linkedProfile || mixedRoot) && parameter.ValueType == typeof(string);
             object scalar = ReadScalar(value, parameter, readText, limits.MaxTextCharacters, ref remainingCharacters);
+            Require(linkedValues is null || scalar.Equals(linkedValues[ordinal]), "The child parameter differs from its linked parent value.");
             Require(parameter.AcceptsValue(scalar) && value.ReadUInt16() == 0 && value.ReadUInt16() == 0 && value.ReadUInt16() == 1,
                 "The saved parameter value or its scalar markers are unsupported.");
             int promptingInfo = value.ReadUInt16();
             Require(promptingInfo == 0 || (promptingInfo == 1 && (scalar is double || linkedProfile || mixedRoot)),
                 "The saved parameter has unsupported prompt metadata.");
+            Require(promptingInfo == 1 || (!displayPair && linkedValues is null), "The saved parameter requires prompt confirmation.");
             if (promptingInfo == 1) ReadPromptMirror(value, scalar, limits.MaxTextCharacters, ref remainingCharacters);
             // The short single-command capture can end after the prompt marker; a validated numeric mirror can also end the record.
             bool optionalLabels = scalar is double && (singleCommandProfile || promptingInfo == 1);
@@ -76,7 +89,7 @@ internal static class CrystalSavedReportParameters {
             Require(labels == 0 || (labels == 1 && (scalar is double || (mixedRoot && promptingInfo == 1))), "The saved scalar parameter has unsupported value labels.");
             if (labels == 1) value.ReadName(limits.MaxTextCharacters, ref remainingCharacters);
             Require(value.Remaining == 0, "The saved parameter has additional value data.");
-            saved[ordinal] = parameter.WithSavedValue(scalar, bindings[ordinal].IsCommand || fixedSelection is not null);
+            saved[ordinal] = parameter.WithSavedValue(scalar, bindings[ordinal].IsCommand || fixedSelection is not null || linkedValues is not null);
         }
         ReadGroupEnd(records);
         for (int i = 0; i < childCount; i++) {
@@ -90,6 +103,46 @@ internal static class CrystalSavedReportParameters {
             && records.ReadRecord(0x0130, 0x0700).Remaining == 0 && records.Remaining == 0,
             "The saved parameter stream does not end at the qualified root boundary.");
         return saved;
+    }
+
+    internal static bool IsDisplayPair(IReadOnlyList<ReportParameter> parameters) =>
+        parameters.Count == 2 && parameters.All(item => !item.IsOptional && !item.AllowsRange && !item.AllowsMultipleValues)
+            && parameters.Any(item => item.ValueType == typeof(double)) && parameters.Any(item => item.ValueType == typeof(string));
+
+    // The first source holds copies of the parent prompt values in one linked
+    // subdocument. Bind each by its child identifier before checking the root.
+    private static double[] ReadLinkedValues(CrystalRecordReader records, IReadOnlyList<CrystalSubreportInvocation>? invocations,
+        IReadOnlyList<ReportParameter> parameters, CancellationToken token) {
+        var source = records.ReadRecord(0x003b, 0x0701);
+        Require(source.ReadInt32() == 0 && source.ReadUInt16() == 0, "The linked parameter source is unsupported.");
+        int id = source.ReadUInt16();
+        Require(id > 0 && source.Matches([0, 1, 0, 0]), "The linked parameter source scope is unsupported.");
+        var scope = records.ReadRecord(0x0030, 0x0701);
+        Require(scope.ReadInt32() == 0 && scope.ReadUInt16() == id && scope.ReadUInt16() == parameters.Count
+            && scope.Matches([.. new byte[11], 1]), "The linked parameter group differs from its source.");
+        var matches = invocations?.Where(child => child.Subdocument == id).Take(2).ToArray();
+        if (matches is not { Length: 1 } || parameters.Count != 2 || matches[0].Links.Count != parameters.Count) {
+            throw Unsupported("The linked parameter source has no unique child invocation.");
+        }
+        var copy = new double[parameters.Count];
+        var seen = new HashSet<int>();
+        for (int i = 0; i < parameters.Count; i++) {
+            token.ThrowIfCancellationRequested();
+            var value = records.ReadRecord(0x0031, 0x0702);
+            int identifier = value.ReadInt32();
+            var links = matches[0].Links.Where(link => link.ParameterIdentifier == identifier).ToArray();
+            if (links.Length != 1 || links[0] is not { SourceKind: CrystalLinkSourceKind.Parameter, SourceType: CrystalSavedFieldType.Number,
+                ParameterType: CrystalSavedFieldType.Number } link || (uint)link.SourceOrdinal >= parameters.Count
+                || !seen.Add(link.SourceOrdinal) || !link.MatchesParentAlias(parameters[link.SourceOrdinal].Name)) {
+                throw Unsupported("The captured child parameter is not bound to a unique parent prompt.");
+            }
+            Require(value.Consume([6, 0, 0, 0, 1, 0, 0, 0, 8]), "The linked parameter requires a numeric scalar.");
+            copy[link.SourceOrdinal] = value.ReadNumberInHundredths();
+            Require(value.Matches([0, 0, 0, 0, 0, 1, 0, 0, 0, 0]), "The linked parameter has additional value settings.");
+        }
+        ReadGroupEnd(records);
+        Require(records.ReadRecord(0x003c, 0x0701).Remaining == 0, "The linked parameter source has no closing boundary.");
+        return copy;
     }
 
     private static void ReadGroupEnd(CrystalRecordReader records) =>

@@ -166,12 +166,19 @@ public static partial class CrystalReportImport {
             throw new ReportException("CRYSTAL_SAVED_READ_PASS_REFRESH_REQUIRED", "Contents",
                 "Supply fresh application rows in source order for a Crystal read-pass accumulator.");
         }
-        if (useSavedData && (compiled.CommandUsesParameters || capturedSelection)) {
+        // Display-only prompts can default to a stored pair. Keep caller binding available
+        // when there is no such capture. Query inputs take the mandatory validation path.
+        bool displayPair = useSavedData && invocation is null && rootInvocations is null
+            && !compiled.CommandUsesParameters && !compiled.RecordSelectionUsesParameters
+            && CrystalSavedReportParameters.IsDisplayPair(compiled.Parameters)
+            && MatchesSavedCatalogSlot(FindDefinitionStreamPath(compound, "DataSourceManager", indexed: true), catalog!.StreamId, 2)
+            && FindDefinitionStreamPath(compound, "ReportParametersStream", indexed: true) is not null;
+        if (useSavedData && (compiled.CommandUsesParameters || capturedSelection || displayPair)) {
             if (invocation is not null) {
                 throw CrystalSavedReportParameters.Unsupported("The embedded report's saved command parameters have no qualified capture.");
             }
             var (parameters, parameterBytes) = ReadCapturedParameters(compound, compiled, formatKey, settings,
-                catalog!.StreamId, ref inspectedRecords, decodedBytes, cancellationToken, rootInvocations);
+                catalog!.StreamId, ref inspectedRecords, decodedBytes, cancellationToken, rootInvocations, displayPair);
             compiled = compiled with { Parameters = parameters };
             decodedBytes += parameterBytes;
         }
@@ -304,12 +311,11 @@ public static partial class CrystalReportImport {
     private static (IReadOnlyList<ReportParameter> Parameters, int Length) ReadCapturedParameters(
         OfficeCompoundFileReader.ReadSession compound, CrystalCompiledDefinition compiled, byte[]? formatKey,
         OfficeLegacyImportLimits settings, int savedRowsId, ref int inspectedRecords, int decodedBytes, CancellationToken token,
-        IReadOnlyList<CrystalSubreportInvocation>? rootInvocations) {
+        IReadOnlyList<CrystalSubreportInvocation>? rootInvocations, bool displayPair) {
         try {
             string? catalog = FindDefinitionStreamPath(compound, "DataSourceManager", indexed: true);
-            // A single command can use a catalog two slots before the saved rows. Other qualified captures use three.
-            bool singleCommandProfile = MatchesSavedCatalogSlot(catalog, savedRowsId, 2);
-            if (!singleCommandProfile && !MatchesSavedCatalogSlot(catalog, savedRowsId, 3)) {
+            bool singleCommandProfile = !displayPair && MatchesSavedCatalogSlot(catalog, savedRowsId, 2);
+            if (!displayPair && !singleCommandProfile && !MatchesSavedCatalogSlot(catalog, savedRowsId, 3)) {
                 throw CrystalSavedReportParameters.Unsupported("The saved catalog and record stream do not use the qualified root profile.");
             }
             string? capture = FindDefinitionStreamPath(compound, "ReportParametersStream", indexed: true);
@@ -321,7 +327,8 @@ public static partial class CrystalReportImport {
                 remainingBytes: settings.MaxResourceBytes - decodedBytes, location: capture!);
             var emptyChildScopes = rootInvocations?.Select(item => item.Subdocument).Distinct().ToArray();
             var parameters = CrystalSavedReportParameters.Read(values, compiled.Parameters, compiled.ParameterBindings, settings, token,
-                singleCommandProfile, emptyChildScopes, fixedSelection: compiled.Dataset.Execution?.Selection as ReportRecordSelection.NumberAtLeastParameter);
+                singleCommandProfile, emptyChildScopes, fixedSelection: compiled.Dataset.Execution?.Selection as ReportRecordSelection.NumberAtLeastParameter,
+                invocations: rootInvocations, displayPair: displayPair);
             return (parameters, values.Length);
         } catch (Exception ex) when (ex is NotSupportedException or InvalidDataException) {
             throw CrystalSavedReportParameters.Unsupported(ex.Message, ex);
