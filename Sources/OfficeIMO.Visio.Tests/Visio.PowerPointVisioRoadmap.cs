@@ -97,6 +97,31 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
+        public void VbaPartReachedThroughAnEscapedNameIsSavedOnce() {
+            string source = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".vsdm");
+            try {
+                VisioDocument document = VisioDocument.Create(source, VisioPackageType.MacroEnabledDrawing);
+                document.AddPage("Macro", OfficeLength.Inches(8.5), OfficeLength.Inches(6));
+                document.Save();
+                InjectVbaProject(source, new byte[] { 1, 2, 3 });
+                using (ZipArchive archive = ZipFile.Open(source, ZipArchiveMode.Update)) {
+                    XNamespace relationships = "http://schemas.openxmlformats.org/package/2006/relationships";
+                    UpdateXmlEntry(archive, "visio/macros/_rels/project.bin.rels", xml => xml.Root!.Add(new XElement(relationships + "Relationship",
+                        new XAttribute("Id", "rIdSelf"), new XAttribute("Type", "urn:producer:self"), new XAttribute("Target", "%70roject.bin"))));
+                }
+
+                using var saved = new MemoryStream();
+                VisioDocument.Load(source).Save(saved);
+
+                using var output = new ZipArchive(saved, ZipArchiveMode.Read);
+                Assert.Equal(new[] { "visio/macros/project.bin", "visio/macros/signature.bin" },
+                    output.Entries.Select(entry => entry.FullName).Where(name => name.EndsWith(".bin", StringComparison.Ordinal)).OrderBy(name => name, StringComparer.Ordinal));
+            } finally {
+                if (File.Exists(source)) File.Delete(source);
+            }
+        }
+
+        [Fact]
         public void PageLessStencilWithMastersLoadsAndReadsWithoutInventingPages() {
             string source = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".vssx");
             try {

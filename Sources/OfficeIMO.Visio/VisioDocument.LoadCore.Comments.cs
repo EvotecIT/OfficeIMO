@@ -1,5 +1,4 @@
 using System.Globalization;
-using System.IO.Packaging;
 using System.Xml;
 using System.Xml.Linq;
 using OfficeIMO.Core.Internal;
@@ -20,19 +19,19 @@ namespace OfficeIMO.Visio {
             MaxCharactersFromEntities = 0,
         };
 
-        private static void LoadComments(Package package, PackagePart documentPart, VisioDocument document, CancellationToken cancellationToken) {
+        private static void LoadComments(VisioPackage package, VisioPackagePart documentPart, VisioDocument document, CancellationToken cancellationToken) {
             cancellationToken.ThrowIfCancellationRequested();
-            PackageRelationship? commentsRel = documentPart.GetRelationshipsByType(CommentsRelationshipType).FirstOrDefault();
+            OfficeOpcRelationship? commentsRel = documentPart.GetRelationships(CommentsRelationshipType).FirstOrDefault();
             if (commentsRel == null) {
                 return;
             }
 
-            Uri commentsUri = PackUriHelper.ResolvePartUri(documentPart.Uri, commentsRel.TargetUri);
-            if (!package.PartExists(commentsUri)) {
+            string commentsName = VisioPackage.GetTargetName(commentsRel);
+            if (!package.PartExists(commentsName)) {
                 return;
             }
 
-            PackagePart commentsPart = package.GetPart(commentsUri);
+            VisioPackagePart commentsPart = package.GetPart(commentsName);
             XDocument commentsXml = LoadCommentsXml(commentsPart, cancellationToken);
             XElement? root = commentsXml.Root;
             if (root == null) {
@@ -103,8 +102,8 @@ namespace OfficeIMO.Visio {
             }
         }
 
-        private static XDocument LoadCommentsXml(PackagePart commentsPart, CancellationToken cancellationToken) {
-            using Stream commentsStream = commentsPart.GetStream();
+        private static XDocument LoadCommentsXml(VisioPackagePart commentsPart, CancellationToken cancellationToken) {
+            using Stream commentsStream = commentsPart.OpenRead();
             using Stream boundedStream = new BoundedReadStream(commentsStream, MaxCommentsPartBytes, "Visio comments part");
             using XmlReader reader = XmlReader.Create(boundedStream, CommentsXmlReaderSettings);
             using var cancellable = new OfficeXmlLimitingReader(reader, "Visio comments XML",

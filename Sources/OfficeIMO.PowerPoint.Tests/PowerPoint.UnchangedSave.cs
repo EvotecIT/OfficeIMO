@@ -533,6 +533,38 @@ public class PowerPointUnchangedSaveTests {
             PackageEntries.ReadXml(saved, CorePart).Root!.Element(DublinCoreTerms + "created")?.Value);
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void NotesKeepThePartCharacterLimitHoweverTheyAreStored(bool interleaved) {
+        const string notes = "ppt/notesSlides/notesSlide1.xml";
+        using var stream = new MemoryStream();
+        using (PowerPointDocument created = PowerPointDocument.Create(stream)) {
+            created.AddSlide().Notes.Text = "Note";
+            created.Save();
+        }
+        using (var archive = new ZipArchive(stream, ZipArchiveMode.Update, leaveOpen: true)) {
+            ZipArchiveEntry entry = archive.GetEntry(notes)!;
+            using var content = new MemoryStream();
+            using (Stream input = entry.Open()) input.CopyTo(content);
+            entry.Delete();
+            byte[] spaces = System.Text.Encoding.ASCII.GetBytes(new string(' ', 200_000));
+            content.Write(spaces, 0, spaces.Length);
+            byte[] bytes = content.ToArray();
+            int middle = interleaved ? bytes.Length / 2 : bytes.Length;
+            using (Stream first = archive.CreateEntry(interleaved ? notes + "/[0].piece" : notes).Open()) first.Write(bytes, 0, middle);
+            if (interleaved) {
+                using Stream last = archive.CreateEntry(notes + "/[1].last.piece").Open();
+                last.Write(bytes, middle, bytes.Length - middle);
+            }
+        }
+        var options = new PowerPointLoadOptions { PackageOptions = new OfficeOpenXmlPackageOptions { MaxCharactersInPart = 150_000 } };
+
+        using var presentation = PowerPointDocument.Load(new MemoryStream(stream.ToArray()), options);
+
+        Assert.ThrowsAny<System.Xml.XmlException>(() => presentation.Slides[0].Notes.Text);
+    }
+
     [Fact]
     public void CreatesExtendedPropertiesBesideAnOpaquePartAtTheUsualName() {
         byte[] source = PackageEntries.Rewrite(CreateDeckWithStaleProperties(), "_rels/.rels", xml => {

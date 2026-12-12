@@ -1,4 +1,3 @@
-using System.IO.Packaging;
 using System.Text;
 using System.Xml;
 using System.Xml.Linq;
@@ -49,17 +48,17 @@ public partial class VisioDocument {
         return effective;
     }
 
-    private void WriteLoadedMasterContent(PackagePart part, VisioMaster master) {
+    private void WriteLoadedMasterContent(VisioPackagePart part, VisioMaster master) {
         XDocument content = MergeRawMasterMetadata(master.RawMasterContentXml!, master);
         ApplyLoadedMasterShapeChanges(content, master);
         // Close and flush the XML before resource writing reads its surviving references.
-        using Stream stream = part.GetStream(FileMode.Create, FileAccess.Write);
+        using Stream stream = part.OpenWrite();
         using StreamWriter writer = new(stream, new UTF8Encoding(false));
         writer.Write(content.Declaration + Environment.NewLine + content.ToString(SaveOptions.DisableFormatting));
     }
 
-    private void WriteModeledMasterContent(PackagePart part, VisioMaster master, string ns, XmlWriterSettings settings) {
-        using XmlWriter writer = XmlWriter.Create(part.GetStream(FileMode.Create, FileAccess.Write), settings);
+    private void WriteModeledMasterContent(VisioPackagePart part, VisioMaster master, string ns, XmlWriterSettings settings) {
+        using XmlWriter writer = XmlWriter.Create(part.OpenWrite(), settings);
         writer.WriteStartDocument(); writer.WriteStartElement("MasterContents", ns);
         writer.WriteAttributeString("xmlns", "r", null, "http://schemas.openxmlformats.org/officeDocument/2006/relationships");
         WritePreservedAttributes(writer, master.PreservedMasterContentAttributes);
@@ -74,8 +73,8 @@ public partial class VisioDocument {
 
     // Simple authored masters use their registered identity to select generated geometry
     // and dynamic connector routing. Modeled styling must not change that content path.
-    private void WriteSimpleMasterContent(PackagePart part, VisioMaster master, string ns, XmlWriterSettings settings) {
-        using XmlWriter writer = XmlWriter.Create(part.GetStream(FileMode.Create, FileAccess.Write), settings);
+    private void WriteSimpleMasterContent(VisioPackagePart part, VisioMaster master, string ns, XmlWriterSettings settings) {
+        using XmlWriter writer = XmlWriter.Create(part.OpenWrite(), settings);
         writer.WriteStartDocument();
         writer.WriteStartElement("MasterContents", ns);
         writer.WriteAttributeString("xmlns", "r", null, "http://schemas.openxmlformats.org/officeDocument/2006/relationships");
