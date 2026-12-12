@@ -408,6 +408,48 @@ namespace OfficeIMO.Access.Tests {
         [Theory]
         [InlineData(AccessFileFormat.Mdb)]
         [InlineData(AccessFileFormat.Accdb)]
+        public void SpacedBindingsSurviveRebindingToAnAliasedUnicodeColumn(AccessFileFormat format) {
+            using var model = AccessDocument.Create(new AccessCreateOptions { Format = format });
+            var stock = model.Tables.Add("Warehouse Stock").Columns;
+            stock.Add("Units sold", AccessDataType.Int32);
+            stock.Add("Lot number", AccessDataType.Int32);
+            var incoming = model.Tables.Add("Incoming Stock").Columns;
+            var count = incoming.Add("Ilość", AccessDataType.Int32);
+            var lot = incoming.Add("Lot number", AccessDataType.Int32);
+            model.Queries.Add("Stock Summary", new AccessSelect(count, lot).As(count, "Units received"));
+            using var app = model.BuildApplication();
+            var fields = app.Tables["Warehouse Stock"].Columns;
+            var report = app.Reports.Add("Summary", new AccessDesign("Items")
+                .GroupBy(fields["Lot number"], 420, 420).OrderBy(fields["Units sold"])
+                .TextBox("Quantity", fields["Units sold"], 0, 0, 1200, 360)
+                .CalculatedTextBox("Total", AccessExpression.Parse("=Sum([Units sold])"), 0, 0, 1200, 360, AccessSection.GroupFooter));
+            var original = report.PrepareReport();
+            Assert.Equal("Warehouse Stock", original.RecordSource);
+            var row = new AccessRowValues { ["Lot number"] = 2, ["Units sold"] = 7 };
+            Assert.Equal(7d, original.Evaluate("Warehouse Stock", new[] { row }, Culture, Clock).Last().Values["Total"]);
+            var target = app.Tables["Incoming Stock"].Columns;
+            report.EditLayout(d => d.Bind(app.Queries["Stock Summary"], new Dictionary<AccessColumn, AccessColumn> {
+                [fields["Units sold"]] = target["Ilość"], [fields["Lot number"]] = target["Lot number"]
+            }));
+            using var buffer = new MemoryStream();
+            app.Save(buffer);
+            buffer.Position = 0;
+            using var copy = AccessDocument.Load(buffer);
+            var saved = copy.Reports["Summary"];
+            var plan = saved.PrepareReport();
+            Assert.Equal("Stock Summary", plan.RecordSource);
+            Assert.Equal("Units received", plan.OrderField);
+            Assert.Equal("Lot number", plan.GroupField);
+            Assert.Contains(copy.Dependencies, d => d.SourceObjectId == saved.Id && d.Kind == "expression-field" &&
+                d.TargetObjectId == copy.Tables["Incoming Stock"].Columns["Ilość"].Id);
+            var data = new AccessRowValues { ["Lot number"] = 3, ["Units received"] = 12 };
+            Assert.Equal(24d, plan.Evaluate("Stock Summary", new[] { data, data }, Culture, Clock).Last().Values["Total"]);
+            Assert.Throws<KeyNotFoundException>(() => plan.Evaluate("Stock Summary", new[] { row }, Culture, Clock).ToArray());
+        }
+
+        [Theory]
+        [InlineData(AccessFileFormat.Mdb)]
+        [InlineData(AccessFileFormat.Accdb)]
         public void AliasedQueriesBindControlsAndCalculationsByOutputNameAndKeepSourceIdentity(AccessFileFormat format) {
             using var model = AccessDocument.Create(new AccessCreateOptions { Format = format });
             var stock = model.Tables.Add("Stock").Columns;

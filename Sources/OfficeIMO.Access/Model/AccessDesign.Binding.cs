@@ -77,7 +77,7 @@ namespace OfficeIMO.Access {
                 from.EnsureAttached();
                 to.EnsureAttached();
                 var output = projection?.OutputName(to) ?? to.Name;
-                ValidateOutputName(output, to);
+                ValidateBindingName(output);
                 columns.Add(from, to);
                 names.Add(OutputName(from), output);
             }

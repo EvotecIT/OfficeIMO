@@ -146,7 +146,7 @@ namespace OfficeIMO.Access {
                         (AccessDataType.ShortText or AccessDataType.Int32 or AccessDataType.AutoNumber)))
                     throw new ArgumentException("Choose a supported local text box field in the record source.", nameof(field));
                 text = fields.OutputName(field);
-                if (text != field.Name) AccessDesign.ValidateOutputName(text, field);
+                if (text != field.Name) AccessDesign.ValidateBindingName(text);
             }
             var native = _mutation?.ReadProjection ?? NativeDatabase ?? throw new NotSupportedException("Load a native form or report.");
             EditDesignerString(host, native, controlName, (ushort)(field == null ? 17 : 27), text,

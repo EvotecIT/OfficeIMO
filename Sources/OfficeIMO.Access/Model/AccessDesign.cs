@@ -141,7 +141,7 @@ namespace OfficeIMO.Access {
             foreach (string reference in expression.Fields.Concat(expression.AggregateFields)) {
                 var column = fields.Find(reference);
                 if (column == null) throw new ArgumentException($"Unknown field '{reference}' in {name}.");
-                ValidateOutputName(reference, column);
+                ValidateBindingName(reference);
                 if (!expression.AcceptsField(reference, column.DataType))
                     throw new NotSupportedException($"Unsupported use of {column.DataType} field '{reference}'. Check the field type required by the function or operator.");
             }
@@ -289,15 +289,20 @@ namespace OfficeIMO.Access {
                 throw new ArgumentException("Supply 1 to 255 text characters without nulls.", nameof(caption));
         }
 
-        internal static void ValidateOutputName(string name, AccessColumn column) {
-            // TypeInfo stores ASCII names. Preserve spaces in a query alias but
-            // never substitute a lossy encoding for an unsupported identifier.
-            ValidateName(name.Equals(column.Name, StringComparison.OrdinalIgnoreCase) ? name : name.Replace(' ', '_'));
+        internal static void ValidateBindingName(string name) {
+            // TypeInfo stores field names in ASCII. Spaces are literal in both
+            // the field record and the matching Unicode designer properties.
+            AccessNamedObject.ValidateName(name);
+            if (name[0] == ' ' || name[name.Length - 1] == ' ' || name.Any(c => c != ' ' && !NameCharacter(c)))
+                throw new ArgumentException("Use letters A-Z, digits, underscores and internal spaces.", nameof(name));
         }
+
+        private static bool NameCharacter(char c) =>
+            c is >= 'A' and <= 'Z' or >= 'a' and <= 'z' or >= '0' and <= '9' or '_';
 
         internal static void ValidateName(string name) {
             AccessNamedObject.ValidateName(name);
-            if (name.Any(c => !(c >= 'A' && c <= 'Z' || c >= 'a' && c <= 'z' || c >= '0' && c <= '9' || c == '_')))
+            if (name.Any(c => !NameCharacter(c)))
                 throw new ArgumentException("Use letters A-Z, digits and underscores.", nameof(name));
         }
 
@@ -372,7 +377,7 @@ namespace OfficeIMO.Access {
                     || name.Equals("PageFooterSection", StringComparison.OrdinalIgnoreCase)));
             if (Query != null) {
                 Query.EnsureAttached();
-                ValidateName(Query.Name);
+                ValidateBindingName(Query.Name);
                 if (Query.Document != document || !document.Queries.Contains(Query))
                     throw new ArgumentException("Bind to a saved query in this database.");
                 var projection = AccessNativeWriter.RequireRecordProjection(document, Query);
@@ -388,13 +393,13 @@ namespace OfficeIMO.Access {
             Source.EnsureAttached();
             GroupField?.EnsureAttached();
             OrderField?.EnsureAttached();
-            ValidateName(Source.Name);
+            ValidateBindingName(Source.Name);
             if (Source.Document != document || !document.Tables.Contains(Source) || Source.IsLinked)
                 throw new ArgumentException("Bind to a local table in this database.");
             var fields = _projection ?? new AccessRecordProjection(Source.Columns);
             foreach (var column in fields.Columns) {
                 string output = fields.OutputName(column);
-                ValidateOutputName(output, column);
+                ValidateBindingName(output);
                 if (Controls.Any(c => c.Name.Equals(output, StringComparison.OrdinalIgnoreCase)))
                     throw new ArgumentException("Control names and record source fields must be distinct.");
             }

@@ -302,6 +302,8 @@ foreach (var section in listing.Evaluate("RegionalItems", results,
 
 When `listing.IsQuery` is true, supply the results for `listing.RecordSource`. The caller handles parameters and filtering. For example, a saved `SELECT Id, DisplayName FROM Contacts WHERE Id=[pId]` with a declared Long parameter accepts supplied results under `Id` and `DisplayName`. The same binding works for a form with one supplied result row. See [saved query bindings](SUPPORT.md#saved-query-bindings).
 
+Table names, saved query names and field names may contain internal spaces. Use brackets around the full name in expressions, for example `=Sum([Units sold])`. If a column name contains non-ASCII characters, give it an ASCII output alias such as `new AccessSelect(count).As(count, "Units received")` for the column `Ilość`.
+
 When a field has an alias, pass its original column to `TextBox`, `CheckBox`, `GroupBy` or `OrderBy`. Use the alias in bracketed control expressions and supplied rows. A result from a calculated query column already contains the calculation. The preview displays that value directly.
 
 For a UNION, use the first projection’s columns for controls and its output names for supplied rows. The following report displays current and archived items under the alias `Product name`. Each branch must project matching field types in the same order.
