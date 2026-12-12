@@ -82,6 +82,7 @@ public static partial class ExcelOpenDocumentConversionExtensions {
     private static bool TryParseExcelValidationList(string? formula, out IReadOnlyList<string>? values) {
         values = null;
         string text = formula?.Trim() ?? string.Empty;
+        if (text.StartsWith("=", StringComparison.Ordinal)) text = text.Substring(1).TrimStart();
         if (text.Length < 2 || text[0] != '"' || text[text.Length - 1] != '"') return false;
         string body = text.Substring(1, text.Length - 2);
         var result = new List<string>();
@@ -115,7 +116,8 @@ public static partial class ExcelOpenDocumentConversionExtensions {
         }
         if (condition.ValueKind == OdsValidationValueKind.List) {
             if (condition.ListValues.Any(static item => item.IndexOf(',') >= 0)) return false;
-            long formulaLength = 2L + Math.Max(0, condition.ListValues.Count - 1);
+            // Excel counts the separators and doubled quotes, excluding the enclosing quotes.
+            long formulaLength = Math.Max(0, condition.ListValues.Count - 1);
             foreach (string item in condition.ListValues) {
                 formulaLength += item.Length + item.Count(static character => character == '"');
                 if (formulaLength > ExcelSheet.MaximumDataValidationFormulaLength) return false;

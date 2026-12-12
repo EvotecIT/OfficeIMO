@@ -289,7 +289,7 @@ namespace OfficeIMO.Excel {
             bool useHeaderMapping = matchColumnsByHeader && ShouldMapAppendColumnsByHeader(tableColumnNames, hasHeaderRow);
             var calculatedColumns = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             foreach (OfficeXmlNode column in TableColumnsOf(table)) {
-                if (column.Child(spreadsheet, "calculatedColumnFormula").Exists) calculatedColumns.Add(column.Attribute("name") ?? string.Empty);
+                if (column.Child(spreadsheet, "calculatedColumnFormula").Exists) calculatedColumns.Add(Utilities.ExcelSanitizer.DecodeXString(column.Attribute("name") ?? string.Empty));
             }
             DataTable appendTable = BuildAppendDataTable(dataTable, tableColumnNames, useHeaderMapping, calculatedColumns);
             if (appendTable.Rows.Count == 0) {
@@ -393,7 +393,7 @@ namespace OfficeIMO.Excel {
         private static List<string> GetTableColumnNames(OfficeXmlNode table, int capacity) {
             var names = new List<string>(capacity);
             foreach (OfficeXmlNode column in TableColumnsOf(table)) {
-                names.Add(column.Attribute("name") ?? string.Empty);
+                names.Add(Utilities.ExcelSanitizer.DecodeXString(column.Attribute("name") ?? string.Empty));
             }
             return names;
         }
