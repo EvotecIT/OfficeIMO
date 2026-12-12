@@ -68,6 +68,7 @@ namespace OfficeIMO.Excel {
             ArgumentNullException.ThrowIfNull(destination);
             if (!destination.CanWrite) throw new ArgumentException("Destination stream must be writable.", nameof(destination));
             byte[] package = CreateStrictPackage(options, path: null, out string? password);
+            EnsureWithinOutputLimit(package.Length, options);
             PrepareDestinationStreamForWrite(destination);
             destination.Write(package, 0, package.Length);
             try { destination.Flush(); } catch (NotSupportedException) { }

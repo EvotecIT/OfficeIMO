@@ -47,6 +47,8 @@ internal static class AgentJson {
     PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase,
     DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
     GenerationMode = JsonSourceGenerationMode.Metadata)]
+[JsonSerializable(typeof(AgentAccessEdit))]
+[JsonSerializable(typeof(AgentAccessExport))]
 [JsonSerializable(typeof(AgentInspectResult))]
 [JsonSerializable(typeof(AgentSearchResult))]
 [JsonSerializable(typeof(AgentEmailSearchResult))]

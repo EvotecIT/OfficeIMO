@@ -7,9 +7,39 @@ namespace OfficeIMO.Email.Tests;
 
 public sealed class EmailContactConsolidationTests {
     [Fact]
+    public void ContactKeysMapInternationalDomainsButPreserveLocalPartCase() {
+        static EmailContactSource Source(string id, string address) =>
+            new(id, EmailPortableContentExportTests.Contact("Same name", address));
+
+        var review = EmailContactConsolidation.Review(new[] {
+            Source("unicode", "René@bücher.example"), Source("ascii", "René@XN--BCHER-KVA.EXAMPLE"),
+            Source("distinct", "rené@bücher.example"), Source("invalid-a", "a..b@example.org"),
+            Source("invalid-b", "a..b@example.org")
+        });
+        Assert.Equal(new[] { "unicode", "ascii" }, review.Groups.Single(group => group.SourceIds.Contains("unicode")).SourceIds);
+        foreach (string id in new[] { "distinct", "invalid-a", "invalid-b" })
+            Assert.Equal(id, Assert.Single(review.Groups.Single(group => group.SourceIds.Contains(id)).SourceIds));
+    }
+
+    [Fact]
+    public void PortableAddressRejectsControlsAndMeasuresTheLocalPartInUtf8Octets() {
+        var mailbox = new EmailAddress("René@BÜCHER.example");
+        Assert.True(mailbox.TryGetSmtpComparisonKey(out var key));
+        Assert.Equal("René@xn--bcher-kva.example", key);
+        Assert.Equal("René@BÜCHER.example", mailbox.Address);
+        mailbox.AddressType = "EX";
+        Assert.False(mailbox.TryGetSmtpComparisonKey(out key));
+        Assert.Null(key);
+        Assert.Null(EmailSmtpAddress.NormalizeValue(new string('é', 33) + "@example.org"));
+        Assert.Null(EmailSmtpAddress.NormalizeValue("person@example.org\r\n"));
+        Assert.Null(EmailSmtpAddress.NormalizeValue("a..b@example.org"));
+        Assert.Equal("\"a@b\"@Example.org", EmailSmtpAddress.NormalizeValue("\"a@b\"@Example.org"));
+    }
+
+    [Fact]
     public void PreservesConflictsProvenanceAndRequiresSelectionWithoutChangingSources() {
         EmailDocument first = EmailPortableContentExportTests.Contact("Ada", "ada@example.com");
-        EmailDocument second = EmailPortableContentExportTests.Contact("Ada Lovelace", "ADA@example.com");
+        EmailDocument second = EmailPortableContentExportTests.Contact("Ada Lovelace", "ada@EXAMPLE.COM");
         first.Contact!.Phones.Mobile = "111"; second.Contact!.Phones.Mobile = "222";
         var review = EmailContactConsolidation.Review(new[] { new EmailContactSource("archive:a", first), new EmailContactSource("book:b", second) });
         EmailContactReviewGroup group = Assert.Single(review.Groups);

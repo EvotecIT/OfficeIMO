@@ -118,6 +118,7 @@
     "OfficeIMO.Reader.Core": "4.0.X",
     "OfficeIMO.Reader.All": "4.0.X",
     "OfficeIMO.Reader.AsciiDoc": "4.0.X",
+    "OfficeIMO.Reader.Access": "4.0.X",
     "OfficeIMO.Reader.Chm": "4.0.X",
     "OfficeIMO.Reader.Csv": "4.0.X",
     "OfficeIMO.Reader.Dbf": "4.0.X",

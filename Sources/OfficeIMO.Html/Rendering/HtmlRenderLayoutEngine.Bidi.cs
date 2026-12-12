@@ -37,6 +37,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         bool spreadCharacters = segment.ClusterJustification is { Length: > 1 } && segment.JustificationAdvance > 0D;
         if (!spreadCharacters && !segment.Run.PreserveContextualFallback && (segment.BidiResolved || ordinaryDirection)
             && (_options.TextShapingProvider != null || !segment.Run.Style.TextFeatureSettings.IsDefault
+                || segment.BidiResolved && segment.ResolvedDirection.HasValue && segment.Run.Style.UnicodeBidi != "normal"
                 || RequiresConfiguredTextShaping(providerPaintText, segment.Run.Style.TextFeatureSettings))
             && TryPrepareDirectionalProviderText(providerPaintText, segment.Run.Style,
                 segment.ResolvedDirection ?? OfficeTextDirection.LeftToRight, segment.Width, out OfficePreparedTextShaping? retained)) {
@@ -305,14 +306,24 @@ internal sealed partial class HtmlRenderLayoutEngine {
         var firstGroups = new InlineSegment?[sources.Count];
         var lastGroups = new InlineSegment?[sources.Count];
         var groupElements = new List<(InlineSegment Group, InlineBidiElement[] Elements)>();
+        // A source boundary inside an isolated number must not change its
+        // glyph origins. Keep measured digit and separator positions across
+        // direction changes without splitting words or shaped clusters.
+        bool mixedNumbers = _options.TextShapingProvider == null
+            && ordered.Any(item => item.Text.Length == 1 && char.IsDigit(item.Text[0]))
+            && ordered.Any(item => OfficeTextElements.ContainsRightToLeft(item.Text));
+        static bool NumericBoundary(string value) => value.Length == 1
+            && (char.IsDigit(value[0]) || char.IsPunctuation(value[0]));
         int start = 0;
         while (start < ordered.Count) {
             int sourceIndex = ordered[start].SourceSegmentIndex;
             HtmlRenderBoxStyle style = sources[sourceIndex].Run.Style;
-            bool providerContext = _options.TextShapingProvider != null || !style.TextFeatureSettings.IsDefault
+            bool providerContext = mixedNumbers && style.UnicodeBidi != "normal" || _options.TextShapingProvider != null || !style.TextFeatureSettings.IsDefault
                 || OfficeManagedTextShaper.RequiresComplexLayout(sources[sourceIndex].LogicalText);
             int end = start + 1;
+            bool separate = mixedNumbers && style.UnicodeBidi != "normal" && style.TextFeatureSettings.IsDefault;
             while (end < ordered.Count && ordered[end].SourceSegmentIndex == sourceIndex
+                && (!separate || !NumericBoundary(ordered[start].Text) && !NumericBoundary(ordered[end].Text))
                 && (!providerContext || ordered[end].RightToLeft == ordered[start].RightToLeft)) end++;
             string text = string.Concat(ordered.Skip(start).Take(end - start).Select(static element => element.Text));
             InlineBidiElement[] logicalOrder = ordered

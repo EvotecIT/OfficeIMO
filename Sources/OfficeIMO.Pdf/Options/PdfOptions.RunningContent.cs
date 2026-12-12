@@ -1,6 +1,12 @@
 namespace OfficeIMO.Pdf;
 
 public sealed partial class PdfCreateOptions {
+    /// <summary>
+    /// The page margins before headers and footers took their room from the body frame. Objects
+    /// anchored to the margin are placed against these, as Word places them.
+    /// </summary>
+    internal PdfPageMargins? PageMarginsBeforeRunningContent { get; private set; }
+
     // Geometry-only views live inside one serialization. Borrow its immutable assets and
     // generation font programs so story glyph usage reaches the page's font subset/CMap.
     // Public Clone remains an independent deep snapshot.
@@ -12,6 +18,7 @@ public sealed partial class PdfCreateOptions {
         _namedFontProgramFailures ??= new HashSet<PdfNamedFontFace>();
         _embeddedFontProgramFailures ??= new HashSet<PdfStandardFont>();
         var frame = (PdfCreateOptions)MemberwiseClone();
+        frame.PageMarginsBeforeRunningContent ??= Margins;
         frame.MarginTop = global::OfficeIMO.OfficeLength.Points(top);
         frame.MarginBottom = global::OfficeIMO.OfficeLength.Points(bottom);
         // A story frame keeps the page's header and footer distances where its own

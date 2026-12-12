@@ -16,6 +16,7 @@ Install the adapters an application actually uses. Every adapter brings Core and
 | PowerPoint | `OfficeIMO.Reader.PowerPoint` |
 | Publisher source stories and page inventory | `OfficeIMO.Reader.Publisher` |
 | Markdown | `OfficeIMO.Reader.Markdown` |
+| Microsoft Access inventory and selected local tables | [OfficeIMO.Reader.Access](../Sources/OfficeIMO.Reader.Access/README.md) |
 | Compiled HTML Help topics, contents and resources | [OfficeIMO.Reader.Chm](../Sources/OfficeIMO.Reader.Chm/README.md) |
 | Email, Outlook stores, and OAB | `OfficeIMO.Reader.Email` |
 | PDF | `OfficeIMO.Reader.Pdf` |
@@ -527,12 +528,12 @@ flattened chunks. Each item supplies its virtual `Path` and complete `Document`,
 forms, metadata, diagnostics and assets. Identifiers inside a child result remain local to that child.
 Asset payload bytes stay in memory when requested and remain excluded from JSON transport.
 
-The Reader source writes transport schema version 18 and reads versions 5 through 18. Check
+The Reader source writes transport schema version 19 and reads versions 5 through 19. Check
 `OfficeDocumentReadResultSchema.CurrentVersion` on the loaded library and call
 `OfficeDocumentReadResultSchema.GetJsonSchema(result.SchemaVersion)` for the matching artifact.
 Version 9 introduced recursive `nestedDocuments`. Version 10 introduced XPS/OpenXPS and explicit
 `ReaderLocation.LogicalOrder`. Later versions added CHM (11), DjVu (12), DBF (13), Publisher (14),
-TOML (15), comic book archives (16), FictionBook (17) and Mobipocket (18). An older schema can only
+TOML (15), comic book archives (16), FictionBook (17), Mobipocket (18) and Access (19). An older schema can only
 represent the input identities it defines.
 
 Capability manifest version 7 includes incremental route flags, per-extension `FormatQualifications`, and lean-projection support.

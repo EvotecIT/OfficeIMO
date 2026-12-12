@@ -107,19 +107,20 @@ public sealed class XzCpuFilterTests {
     }
 
     [Theory]
-    [InlineData("powerpc", "05")]
-    [InlineData("ia64", "06")]
-    [InlineData("armthumb", "08")]
-    [InlineData("sparc", "09")]
-    [InlineData("riscv", "0b")]
-    public void RejectsUnqualifiedCpuMethodsWithoutOutput(string method, string id) {
-        using var source = new MemoryStream(Read(method + "-start-00000000.xz"), writable: false);
+    [InlineData("ppc")]
+    [InlineData("ia64")]
+    [InlineData("armt")]
+    [InlineData("sparc")]
+    [InlineData("riscv")]
+    public void RestartsAlignedOffsetsAtEachBlockAcrossAddressWrap(string stem) {
+        string directory = Path.Combine(AppContext.BaseDirectory, "Fixtures", "IndependentSevenZipBranchFilters");
+        byte[] block = File.ReadAllBytes(Path.Combine(directory, stem + ".bin"));
+        using var source = File.OpenRead(Path.Combine(directory, stem + "-reset.xz"));
         using var output = new MemoryStream();
 
-        var error = Assert.Throws<NotSupportedException>(() => XzArchive.Decompress(source, output));
+        XzArchive.Decompress(source, output);
 
-        Assert.Contains("0x" + id, error.Message);
-        Assert.Equal(0, output.Length);
+        Assert.Equal(block.Concat(block).ToArray(), output.ToArray());
     }
 
     private static byte[] Read(string name) =>

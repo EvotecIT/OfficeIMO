@@ -36,6 +36,23 @@ namespace OfficeIMO.Tests {
         }
 
         [Theory]
+        [InlineData(ExcelFileFormat.Xlsx, false)]
+        [InlineData(ExcelFileFormat.Xlsx, true)]
+        [InlineData(ExcelFileFormat.Xlsb, false)]
+        [InlineData(ExcelFileFormat.Xlsb, true)]
+        public async Task ForwardOnlyStreamSave_StopsAtMaxOutputBytes(ExcelFileFormat format, bool asynchronous) {
+            using var document = ExcelDocument.Create();
+            document.AddSheet("Data").Cell(1, 1).Value("Bounded");
+            var options = new ExcelSaveOptions { Format = format, MaxOutputBytes = 64 };
+            using var received = new MemoryStream();
+            // Compression hides the length and cannot seek, as a network destination would.
+            using var destination = new System.IO.Compression.DeflateStream(received, System.IO.Compression.CompressionMode.Compress, leaveOpen: true);
+
+            if (asynchronous) await Assert.ThrowsAsync<IOException>(() => document.SaveAsync(destination, options));
+            else Assert.Throws<IOException>(() => document.Save(destination, options));
+        }
+
+        [Theory]
         [InlineData(false)]
         [InlineData(true)]
         public void RowWriter_StopsAtMaxOutputBytes(bool nestedSaveLimit) {
@@ -52,16 +69,22 @@ namespace OfficeIMO.Tests {
 
         [Fact]
         public void WriterOptionsClone_KeepsItsOwnStylesAndColumnFormats() {
+            var culture = new System.Globalization.CultureInfo("en-US");
             var options = new ExcelWriterOptions {
                 Styles = new Dictionary<string, ExcelStyleDefinition> { ["body"] = new ExcelStyleDefinition() },
-                ColumnFormat = new ExcelColumnFormatPlan().AddFormat("Amount", "0.00")
+                ColumnFormat = new ExcelColumnFormatPlan().Add("Amount", ExcelNumberPreset.Currency, culture: culture)
             };
             ExcelWriterOptions copy = options.Clone();
             options.Styles["body"].Bold = true;
             options.ColumnFormat.AddFormat("Missing", "0");
+            culture.NumberFormat.CurrencySymbol = "ZZZ";
 
             Assert.False(copy.Styles!["body"].Bold);
-            Assert.Single(copy.ColumnFormat!.Rules);
+            Assert.DoesNotContain("ZZZ", Assert.Single(copy.ColumnFormat!.Rules).ResolveNumberFormat(), StringComparison.Ordinal);
+
+            options.Styles["body"].Indent = -1;
+            Assert.Throws<ArgumentOutOfRangeException>(options.Validate);
+            copy.Validate();
         }
     }
 }

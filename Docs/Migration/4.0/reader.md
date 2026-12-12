@@ -16,12 +16,14 @@ See **Package references** for the move from `OfficeIMO.Reader.Zip` to `OfficeIM
 
 `OfficeIMO.Reader.Csv.CsvReadOptions` is `ReaderCsvOptions` and `OfficeIMO.Reader.Json.JsonReadOptions` is `ReaderJsonOptions`, so the adapters no longer share a name with the format libraries. Members are unchanged.
 
+## Reader transport for Access
+
+Reader now writes JSON schema version 19. Update validators with `OfficeDocumentReadResultSchema.GetJsonSchema()` and handle `ReaderInputKind.Access` (`35`) for MDB and ACCDB. The transport reader accepts versions 5 through 19. Register `AddAccessHandler()` for an inventory and pass `ReaderAccessOptions.TableNames` to include selected local table data.
+
 ## Reader transport for Mobipocket and Kindle
 
 Reader uses `ReaderInputKind.Mobi` (`33`) for MOBI, PalmDOC and KF8 imports,
-which require Reader JSON schema version 18. Use
-`OfficeDocumentReadResultSchema.GetJsonSchema()` to validate current output.
-OfficeIMO reads versions 5 through 18.
+which require Reader JSON schema version 18.
 
 ## Reader transport for FictionBook
 

@@ -582,7 +582,8 @@ namespace OfficeIMO.Excel {
         }
 
         private void DisablePackageCopyBackAfterNativeLegacyXlsSave(Stream destination) {
-            if (!ReferenceEquals(destination, _sourceStream)) {
+            Stream target = destination is OfficeLimitedWriteStream limited ? limited.Inner : destination;
+            if (!ReferenceEquals(target, _sourceStream)) {
                 return;
             }
 

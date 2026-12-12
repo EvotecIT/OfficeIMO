@@ -52,7 +52,7 @@ namespace OfficeIMO.Archives {
                         work = checked(work + ZipArchiveContent.Work(_zipRecords![ordinal]));
                     } else if (_tar != null) {
                         if (_limits.DeferTarEntrySizeLimitUntilRead) _limits.CheckEntry(entry.Length);
-                        decoded = checked(decoded + TarReadExpansion(entry));
+                        decoded = checked(decoded + TarDecodedBytes(entry));
                         compressed = checked(compressed + (entry.CompressedLength ?? 0));
                         work = checked(work + entry.Length);
                     } else if (_package != null) {

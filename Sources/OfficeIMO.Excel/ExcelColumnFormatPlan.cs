@@ -20,7 +20,7 @@ namespace OfficeIMO.Excel {
 
         internal ExcelColumnFormatPlan Copy() {
             var copy = new ExcelColumnFormatPlan();
-            copy._rules.AddRange(_rules);
+            foreach (ExcelColumnFormatRule rule in _rules) copy._rules.Add(rule.Copy());
             return copy;
         }
 
@@ -161,6 +161,11 @@ namespace OfficeIMO.Excel {
             IncludeHeader = includeHeader;
             AutoFit = autoFit;
         }
+
+        // Rules are immutable apart from a writable culture, so only that needs its own copy.
+        internal ExcelColumnFormatRule Copy() => Culture is { IsReadOnly: false } culture
+            ? new ExcelColumnFormatRule(Header, Preset, NumberFormat, Decimals, (CultureInfo)culture.Clone(), IncludeHeader, AutoFit)
+            : this;
 
         /// <summary>Header caption used to resolve the column.</summary>
         public string Header { get; }

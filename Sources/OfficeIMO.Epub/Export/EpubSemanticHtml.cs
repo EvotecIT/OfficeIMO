@@ -23,10 +23,10 @@ internal sealed partial class EpubSemanticHtml {
     private readonly HashSet<(string Code, string Path)> _reported = new();
     private long _remainingAssetCharacters = MaximumCharacters;
 
-    internal static OfficeConversionResult<string> Convert(EpubDocument book, CancellationToken token) =>
-        new EpubSemanticHtml().Project(book, token);
+    internal static OfficeConversionResult<string> Convert(EpubDocument book, HtmlConversionDocumentOptions parseOptions, CancellationToken token) =>
+        new EpubSemanticHtml().Project(book, parseOptions, token);
 
-    private OfficeConversionResult<string> Project(EpubDocument book, CancellationToken token) {
+    private OfficeConversionResult<string> Project(EpubDocument book, HtmlConversionDocumentOptions parseOptions, CancellationToken token) {
         if (book.Chapters.Count == 0) throw new InvalidDataException("The EPUB has no readable chapters.");
         foreach (EpubDiagnostic diagnostic in book.Diagnostics) {
             var severity = diagnostic.Severity switch {
@@ -51,7 +51,7 @@ internal sealed partial class EpubSemanticHtml {
                 _images.Add(resource.Path, (data, resource.MediaType!));
         }
 
-        Chapter[] chapters = book.Chapters.Select(chapter => Prepare(chapter, token)).ToArray();
+        Chapter[] chapters = book.Chapters.Select(chapter => Prepare(chapter, parseOptions, token)).ToArray();
         var output = new StringBuilder("<!doctype html><html");
         if (!string.IsNullOrWhiteSpace(book.Language)) AppendAttribute(output, "lang", book.Language!);
         output.Append("><head><meta charset=\"utf-8\"><title>")
@@ -96,7 +96,7 @@ internal sealed partial class EpubSemanticHtml {
             new OfficeConversionReport("EPUB", "HTML", itemsWritten: 1, diagnostics: _diagnostics));
     }
 
-    private Chapter Prepare(EpubChapter source, CancellationToken token) {
+    private Chapter Prepare(EpubChapter source, HtmlConversionDocumentOptions parseOptions, CancellationToken token) {
         token.ThrowIfCancellationRequested();
         if (source.IsFixedLayout)
             Report("EPUB_EXPORT_FIXED_LAYOUT_REFLOWED", "Fixed-layout page geometry was reflowed.", source.Path);
@@ -106,8 +106,8 @@ internal sealed partial class EpubSemanticHtml {
             html = "<p>" + WebUtility.HtmlEncode(source.Text) + "</p>";
         }
         var document = source.MediaType == "application/xhtml+xml" && source.Html == html
-            ? HtmlConversionDocument.ParseXhtml(html!, new HtmlConversionDocumentOptions(), token)
-            : HtmlConversionDocument.Parse(html!, null, token);
+            ? HtmlConversionDocument.ParseXhtml(html!, parseOptions, token)
+            : HtmlConversionDocument.Parse(html!, parseOptions, token);
         var dom = document.CreateSourceDocumentForConversion(token);
         if (dom.QuerySelector("link[rel~=stylesheet], style, [style]") != null)
             Report("EPUB_EXPORT_STYLES_OMITTED", "Publication styles, fonts and CSS positioning were omitted.", source.Path);

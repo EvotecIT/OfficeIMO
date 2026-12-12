@@ -417,6 +417,13 @@ namespace OfficeIMO.Excel {
             }
         }
 
+        // A seekable destination is measured once the save completes. A forward-only one cannot be, so its writes are counted,
+        // whichever package writer produces them.
+        private static Stream LimitForwardOnlyOutput(Stream destination, ExcelSaveOptions? options) =>
+            destination.CanSeek || options == null
+                ? destination
+                : new OfficeLimitedWriteStream(destination, options.MaxOutputBytes, leaveOpen: true);
+
         private void SaveToStreamCore(Stream destination, ExcelFileFormat format, ExcelSaveOptions? options) {
             ArgumentNullException.ThrowIfNull(destination);
             if (!destination.CanWrite) throw new ArgumentException("Destination stream must be writable.", nameof(destination));
@@ -428,6 +435,7 @@ namespace OfficeIMO.Excel {
                 preserveLinkedVbaProject: format == ExcelFileFormat.Xls,
                 preserveNativeRecords: format == ExcelFileFormat.Xls);
 
+            destination = LimitForwardOnlyOutput(destination, options);
             if (OfficeIMO.Core.Internal.OfficeRuntime.IsNetFramework && !destination.CanSeek) {
                 SaveNonSeekableFrameworkDestination(destination, format, options);
                 return;
@@ -613,6 +621,7 @@ namespace OfficeIMO.Excel {
                 preserveLinkedVbaProject: format == ExcelFileFormat.Xls,
                 preserveNativeRecords: format == ExcelFileFormat.Xls);
 
+            destination = LimitForwardOnlyOutput(destination, options);
             if (OfficeIMO.Core.Internal.OfficeRuntime.IsNetFramework && !destination.CanSeek) {
                 await SaveNonSeekableFrameworkDestinationAsync(destination, format, options, cancellationToken).ConfigureAwait(false);
                 return;

@@ -153,6 +153,10 @@ namespace OfficeIMO.Excel {
             if (!Enum.IsDefined(typeof(ExcelDateTimeOffsetWriteMode), DateTimeOffsetWriteMode))
                 throw new ArgumentOutOfRangeException(nameof(DateTimeOffsetWriteMode));
             _saveOptions.Validate();
+            foreach (KeyValuePair<string, ExcelStyleDefinition> style in Styles ?? new Dictionary<string, ExcelStyleDefinition>()) {
+                if (style.Value == null) throw new ArgumentException($"The style '{style.Key}' has no definition.", nameof(Styles));
+                style.Value.Snapshot();
+            }
         }
     }
 }
