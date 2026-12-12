@@ -1,0 +1,20 @@
+{
+  "$schema": "../changes.schema.json",
+  "kind": "changed",
+  "packages": [
+    "OfficeIMO",
+    "OfficeIMO.ChartForgeX",
+    "OfficeIMO.DjVu",
+    "OfficeIMO.Html",
+    "OfficeIMO.Pdf.Word",
+    "OfficeIMO.Pdf.Excel",
+    "OfficeIMO.Pdf.PowerPoint"
+  ],
+  "description": "`Clone()` on `OfficeConversionOptions` and `DjVuRenderOptions` copies without validating, and `OfficeVisualConversionOptions.Clone()` keeps the font fallback families and font providers. PDF to Word, Excel and PowerPoint options always have `ReadOptions`, and HTML rendering's `AllowSystemFontFallback` is `SystemFontFallback`.",
+  "breaking": [
+    "html/html-system-font-fallback",
+    "pdf/pdf-to-office-read-options",
+    "conversion/conversion-options-clone",
+    "other-formats/djvu-render-options-clone"
+  ]
+}

@@ -20,7 +20,7 @@ public sealed partial class HtmlRenderingTests {
             + "<div class='used'>Visible</div><img src='data:image/svg+xml;base64,"
             + Convert.ToBase64String(Encoding.UTF8.GetBytes(svg)) + "'>");
         var options = new HtmlRenderOptions {
-            AllowSystemFontFallback = false,
+            SystemFontFallback = false,
             ResourceResolver = (request, _) => Task.FromResult<HtmlResolvedResource?>(
                 request.Uri.AbsolutePath.EndsWith("site.css", StringComparison.Ordinal)
                     ? new HtmlResolvedResource(Encoding.UTF8.GetBytes(css), "text/css") : null),
@@ -50,7 +50,7 @@ public sealed partial class HtmlRenderingTests {
             + rule + "</div></foreignObject></svg>";
         string image = "<img src='data:image/svg+xml;base64," + Convert.ToBase64String(Encoding.UTF8.GetBytes(svg)) + "'>";
         var options = new HtmlRenderOptions {
-            AllowSystemFontFallback = false,
+            SystemFontFallback = false,
             MaxResourceBytes = Math.Max(font.Length, Encoding.UTF8.GetByteCount(svg)),
             MaxTotalResourceBytes = font.Length * 3L + Encoding.UTF8.GetByteCount(svg) + 1L
         };
@@ -75,7 +75,7 @@ public sealed partial class HtmlRenderingTests {
             + Convert.ToBase64String(Encoding.UTF8.GetBytes(svg)) + "'>");
         int calls = 0;
         var options = new HtmlPdfExportOptions {
-            AllowSystemFontFallback = false,
+            SystemFontFallback = false,
             MaxResourceCount = limit,
             ResourceResolver = (_, _) => { calls++; return Task.FromResult<HtmlResolvedResource?>(new HtmlResolvedResource(png, "image/png")); },
             SynchronousResourceResolver = (HtmlRenderResourceRequest _, CancellationToken _, out HtmlResolvedResource? resource) => {

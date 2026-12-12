@@ -151,3 +151,7 @@ Reader projection, or pass `--assets` to extract assets separately.
 - XPS: `PreserveLogicalStructure` → `PdfOptions.TaggedStructureMode`. The default `PdfOptions` maps the structure (`CatalogMarkers`); a `PdfCreateOptions` you assign starts at `None`, so set the mode on it to keep the structure; `MaximumSvgCharacters` and `MaximumPathCommands` → `MaxSvgCharacters` and `MaxPathCommands`.
 - Invoices: `InvoicePdfLayoutOptions.MaxGeneratedPages` and `MaxOutputBytes` are removed; set `PdfCreateOptions.MaxGeneratedPages` and `MaxGeneratedOutputBytes`, which default to 100 pages and 32 MiB for invoices. Rendering no longer forces multilingual font fallbacks.
 - `PdfEpubOptions`: `OcrLanguage` and `OcrDpi` → `OcrOptions` (`PdfOcrMergeOptions`); `MaximumPages` → `MaxPages`.
+
+## Copying DjVu render options
+
+`Clone()` copies the settings without checking them. Out-of-range values throw when `DjVuPage.Render` starts, as before.

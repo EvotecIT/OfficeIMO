@@ -98,7 +98,7 @@ internal static partial class HtmlPdfRenderedConverter {
                 renderOptions.LibrarySelectedDefaultFontFamily);
         }
         ApplyLibraryDefaultFontEmbedding(options, measurementOptions);
-        renderOptions.AllowSystemFontFallback = renderOptions.AllowSystemFontFallback
+        renderOptions.SystemFontFallback = renderOptions.SystemFontFallback
             && options.ResourcePolicy.AllowSystemFontEmbedding;
         renderOptions.MathOnlySystemFontFallback = renderOptions.MathOnlySystemFontFallback
             || !options.ResourcePolicy.AllowDocumentFontEmbedding;

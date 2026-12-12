@@ -22,7 +22,7 @@ public sealed partial class HtmlRenderingTests {
         // OpenType positive cases are separate; this font intentionally has no GSUB.
         byte[] fontData = ManagedTextShapingTestAssets.CreateFontWithDistinctGlyphs(
             (firstWord + secondWord + expectedVisualText).Select(character => (int)character).ToArray());
-        var options = new HtmlRenderOptions { Mode = HtmlRenderMode.Continuous, AllowSystemFontFallback = false };
+        var options = new HtmlRenderOptions { Mode = HtmlRenderMode.Continuous, SystemFontFallback = false };
         options.Fonts.Add(ManagedTextShapingTestAssets.FamilyName, fontData);
         HtmlRenderDocument rendered = HtmlRenderTestDriver.Render(html, options);
         HtmlRenderText[] text = EnumerateRenderVisuals(rendered.Pages[0].Scene)

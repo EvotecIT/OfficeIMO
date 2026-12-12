@@ -159,20 +159,9 @@ public sealed partial class OfficeConversionOptions {
     internal string? ResourceDirectory { get; set; }
     internal string? ResourceSourcePath { get; set; }
 
-    /// <summary>Creates an independent copy of the format settings and conversion policies.</summary>
-    public OfficeConversionOptions Clone() => Snapshot();
-
-    internal OfficeConversionOptions Snapshot() {
-        if (MaximumInputBytes < 1 || MaximumOutputBytes < 1 || MaximumXmlCharactersInPart < 1)
-            throw new ArgumentOutOfRangeException(nameof(MaximumInputBytes), "Conversion byte and XML limits must be positive.");
-        if (!OfficeRuntimeCompatibility.IsDefined(FileConflict) || !OfficeRuntimeCompatibility.IsDefined(CompatibilityMode) || !OfficeRuntimeCompatibility.IsDefined(OutputProfile))
-            throw new ArgumentException("Choose a supported publication and compatibility policy.");
+    /// <summary>Creates an independent copy of the format settings and conversion policies. Values are checked when a conversion starts, not here.</summary>
+    public OfficeConversionOptions Clone() {
         var copy = (OfficeConversionOptions)MemberwiseClone();
-        if (SourceFormat is { } sourceFormat && (sourceFormat == OfficeDocumentFormat.Unknown || !OfficeRuntimeCompatibility.IsDefined(sourceFormat)))
-            throw new ArgumentException("Choose a supported source format override.", nameof(SourceFormat));
-        copy.SourceExtension = OfficeConverter.NormalizeSourceExtension(SourceExtension);
-        if (SourceFormat.HasValue && copy.SourceExtension != null && OfficeConverter.FormatForExtension(copy.SourceExtension) != SourceFormat.Value)
-            throw new ArgumentException("SourceFormat and SourceExtension must name the same source family.");
         copy.Word = Word?.Clone(); copy.Excel = Excel?.Clone(); copy.PowerPoint = PowerPoint?.Clone();
         copy.HtmlLoad = HtmlLoad?.Clone();
         copy.Reader = Reader == null ? null : DocumentReaderEngine.NormalizeOptions(Reader);
@@ -191,7 +180,6 @@ public sealed partial class OfficeConversionOptions {
         copy.PdfWord = PdfWord?.Clone(); copy.PdfExcel = PdfExcel?.Clone(); copy.PdfPowerPoint = PdfPowerPoint?.Clone();
         copy.CsvSave = CsvSave?.Clone();
         copy.Data = Data?.Clone();
-        if (copy.PdfExcel != null) copy.PdfExcel.ReadOptions = PdfExcel?.ReadOptions?.Clone();
         copy.WordLoad = WordLoad?.Snapshot(); copy.ExcelLoad = ExcelLoad?.Snapshot(); copy.PowerPointLoad = PowerPointLoad?.Snapshot();
         copy.WordSave = WordSave?.Clone(); copy.ExcelSave = ExcelSave?.Clone(); copy.PowerPointSave = PowerPointSave?.Clone();
         copy.WordMarkdown = WordMarkdown == null ? null : WordMarkdownConverterExtensions.CopyOptions(WordMarkdown);
@@ -200,6 +188,22 @@ public sealed partial class OfficeConversionOptions {
         copy.PowerPointHtml = PowerPointHtml?.Clone();
         copy.MarkdownHtml = MarkdownHtml?.CloneForRender(); copy.HtmlMarkdown = HtmlMarkdown?.Clone();
         copy.RouteOptions = RouteOptions?.Snapshot();
+        return copy;
+    }
+
+    // The checked copy one conversion works on.
+    internal OfficeConversionOptions Snapshot() {
+        if (MaximumInputBytes < 1 || MaximumOutputBytes < 1 || MaximumXmlCharactersInPart < 1)
+            throw new ArgumentOutOfRangeException(nameof(MaximumInputBytes), "Conversion byte and XML limits must be positive.");
+        if (!OfficeRuntimeCompatibility.IsDefined(FileConflict) || !OfficeRuntimeCompatibility.IsDefined(CompatibilityMode) || !OfficeRuntimeCompatibility.IsDefined(OutputProfile))
+            throw new ArgumentException("Choose a supported publication and compatibility policy.");
+        if (SourceFormat is { } sourceFormat && (sourceFormat == OfficeDocumentFormat.Unknown || !OfficeRuntimeCompatibility.IsDefined(sourceFormat)))
+            throw new ArgumentException("Choose a supported source format override.", nameof(SourceFormat));
+        string? sourceExtension = OfficeConverter.NormalizeSourceExtension(SourceExtension);
+        if (SourceFormat.HasValue && sourceExtension != null && OfficeConverter.FormatForExtension(sourceExtension) != SourceFormat.Value)
+            throw new ArgumentException("SourceFormat and SourceExtension must name the same source family.");
+        OfficeConversionOptions copy = Clone();
+        copy.SourceExtension = sourceExtension;
         return copy;
     }
 }

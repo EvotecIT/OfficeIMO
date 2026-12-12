@@ -23,7 +23,6 @@ OfficeIMO.DjVu.DjVuRenderOptions
 OfficeIMO.DocBook.DocBookConversionOptions
 OfficeIMO.DocBook.DocBookSaveOptions
 OfficeIMO.Email.ContentLineWriterOptions
-OfficeIMO.Email.EmailImageExportOptions
 OfficeIMO.Email.EmailMailboxWriterOptions
 OfficeIMO.Email.EmailPortableContentExportOptions
 OfficeIMO.Email.EmailWriterOptions
@@ -37,7 +36,6 @@ OfficeIMO.Email.Store.EmailStorePstConversionOptions
 OfficeIMO.Email.Store.EmailStorePstWriterOptions
 OfficeIMO.Email.Store.EmailStoreRecoveryExportOptions
 OfficeIMO.Epub.EpubSaveOptions
-OfficeIMO.Epub.Image.EpubImageExportOptions
 OfficeIMO.Excel.ExcelSaveOptions
 OfficeIMO.Excel.ExcelWriterOptions
 OfficeIMO.Excel.GoogleSheets.GoogleSheetsSaveOptions
@@ -47,7 +45,6 @@ OfficeIMO.Excel.IWork.NumbersExcelExportOptions
 OfficeIMO.Excel.OpenDocument.ExcelOpenDocumentConversionOptions
 OfficeIMO.Html.HtmlRenderOptions
 OfficeIMO.Html.HtmlRtfExportOptions
-OfficeIMO.Html.Pdf.HtmlPdfExportOptions
 OfficeIMO.Html.RtfHtmlExportOptions
 OfficeIMO.IWork.IWorkConversionOptions
 OfficeIMO.IWork.IWorkKeynoteSaveOptions
@@ -76,9 +73,6 @@ OfficeIMO.OneNote.OneNoteSaveOptions
 OfficeIMO.OpenDocument.OdfSaveOptions
 OfficeIMO.Opml.OpmlConversionOptions
 OfficeIMO.Opml.OpmlSaveOptions
-OfficeIMO.Pdf.Excel.PdfExcelExportOptions
-OfficeIMO.Pdf.PowerPoint.PdfPowerPointExportOptions
-OfficeIMO.Pdf.Word.PdfWordExportOptions
 OfficeIMO.PowerPoint.GoogleSlides.GoogleSlidesSaveOptions
 OfficeIMO.PowerPoint.Html.HtmlPowerPointExportOptions
 OfficeIMO.PowerPoint.Html.PowerPointHtmlExportOptions

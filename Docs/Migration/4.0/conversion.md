@@ -24,3 +24,7 @@ Changes from OfficeIMO 3.6.2 for `OfficeIMO`, `OfficeIMO.Workflows`. [All 4.0 ch
 | `OfficeWorkflowBuilder.WithComparisonPdfPassword` | `OfficeWorkflowBuilder.ComparisonPdfPassword` |
 | `OfficeWorkflowBuilder.WithLimits` | `OfficeWorkflowBuilder.Limits` |
 | `OfficeWorkflowBuilder.WithId` | `OfficeWorkflowBuilder.Id` |
+
+## Copying conversion options
+
+`Clone()` copies the settings without checking them, so it no longer throws for a contradictory `SourceFormat` and `SourceExtension` or a non-positive limit. `OfficeConverter` checks them when the conversion starts and throws the same `ArgumentException`.
