@@ -129,7 +129,7 @@ public static partial class WordOpenDocumentConversionExtensions {
             string? displayLevels = (string?)source.Attribute(OdfNamespaces.Text + "display-levels");
             bool singleLevel = displayLevels == null || (int.TryParse(displayLevels, System.Globalization.NumberStyles.Integer,
                 System.Globalization.CultureInfo.InvariantCulture, out int levels) && levels == 1);
-            bool singleCounter = SingleCounter(pattern, marker) != null;
+            bool singleCounter = SingleCounter(pattern, level) != null;
             if (!singleCounter || !singleLevel ||
                 (string?)source.Attribute(OdfNamespaces.Style + "num-letter-sync") is "true" or "1") {
                 ReportLoss(report, "Compound counters, synchronized letters and ambiguous counter references may change the label.");

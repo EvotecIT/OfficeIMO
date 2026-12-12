@@ -1,7 +1,7 @@
 {
-  "generatedAtUtc": "2026-12-11T13:57:32.2911920Z",
+  "generatedAtUtc": "2026-12-11T19:11:49.2263540Z",
   "sourceCount": 170,
-  "referenceCount": 134977,
+  "referenceCount": 134979,
   "duplicateCount": 0,
   "references": [
     {
@@ -909418,6 +909418,15 @@
       ]
     },
     {
+      "uid": "P:OfficeIMO.Archives.ArchiveCompressionOptions.ZstandardSeekTable",
+      "name": "ArchiveCompressionOptions.ZstandardSeekTable",
+      "href": "/api/archives/officeimo-archives-archivecompressionoptions/#property-zstandardseektable",
+      "aliases": [
+        "global::OfficeIMO.Archives.ArchiveCompressionOptions.ZstandardSeekTable",
+        "OfficeIMO.Archives.ArchiveCompressionOptions.ZstandardSeekTable"
+      ]
+    },
+    {
       "uid": "P:OfficeIMO.Archives.ArchiveCorruptionException.Data",
       "name": "ArchiveCorruptionException.Data",
       "href": "/api/archives/officeimo-archives-archivecorruptionexception/#property-data",
@@ -1245217,7 +1245226,7 @@
     {
       "uid": "parameter:ConvertTo-OfficeCompressedData.CompressionLevel",
       "name": "ConvertTo-OfficeCompressedData -CompressionLevel",
-      "href": "/api/powershell/convertto-officecompresseddata/#method-convertto-officecompresseddata-archivecompressionlevel-string-switchparameter-string-archivecompression-int32-int32",
+      "href": "/api/powershell/convertto-officecompresseddata/#method-convertto-officecompresseddata-archivecompressionlevel-string-switchparameter-string-archivecompression-int32-switchparameter-int32",
       "aliases": [
         "ConvertTo-OfficeCompressedData.CompressionLevel",
         "ConvertTo-OfficeCompressedData/CompressionLevel",
@@ -1245231,7 +1245240,7 @@
     {
       "uid": "parameter:ConvertTo-OfficeCompressedData.DestinationPath",
       "name": "ConvertTo-OfficeCompressedData -DestinationPath",
-      "href": "/api/powershell/convertto-officecompresseddata/#method-convertto-officecompresseddata-archivecompressionlevel-string-switchparameter-string-archivecompression-int32-int32",
+      "href": "/api/powershell/convertto-officecompresseddata/#method-convertto-officecompresseddata-archivecompressionlevel-string-switchparameter-string-archivecompression-int32-switchparameter-int32",
       "aliases": [
         "ConvertTo-OfficeCompressedData.DestinationPath",
         "ConvertTo-OfficeCompressedData/DestinationPath",
@@ -1245245,7 +1245254,7 @@
     {
       "uid": "parameter:ConvertTo-OfficeCompressedData.Encoding",
       "name": "ConvertTo-OfficeCompressedData -Encoding",
-      "href": "/api/powershell/convertto-officecompresseddata/#method-convertto-officecompresseddata-archivecompressionlevel-string-object-archivecompression-int32-int32",
+      "href": "/api/powershell/convertto-officecompresseddata/#method-convertto-officecompresseddata-archivecompressionlevel-string-object-archivecompression-int32-switchparameter-int32",
       "aliases": [
         "ConvertTo-OfficeCompressedData.Encoding",
         "ConvertTo-OfficeCompressedData/Encoding",
@@ -1245259,7 +1245268,7 @@
     {
       "uid": "parameter:ConvertTo-OfficeCompressedData.Force",
       "name": "ConvertTo-OfficeCompressedData -Force",
-      "href": "/api/powershell/convertto-officecompresseddata/#method-convertto-officecompresseddata-archivecompressionlevel-string-switchparameter-string-archivecompression-int32-int32",
+      "href": "/api/powershell/convertto-officecompresseddata/#method-convertto-officecompresseddata-archivecompressionlevel-string-switchparameter-string-archivecompression-int32-switchparameter-int32",
       "aliases": [
         "ConvertTo-OfficeCompressedData.Force",
         "ConvertTo-OfficeCompressedData/Force",
@@ -1245273,7 +1245282,7 @@
     {
       "uid": "parameter:ConvertTo-OfficeCompressedData.InputObject",
       "name": "ConvertTo-OfficeCompressedData -InputObject",
-      "href": "/api/powershell/convertto-officecompresseddata/#method-convertto-officecompresseddata-archivecompressionlevel-string-object-archivecompression-int32-int32",
+      "href": "/api/powershell/convertto-officecompresseddata/#method-convertto-officecompresseddata-archivecompressionlevel-string-object-archivecompression-int32-switchparameter-int32",
       "aliases": [
         "ConvertTo-OfficeCompressedData.InputObject",
         "ConvertTo-OfficeCompressedData/InputObject",
@@ -1245287,7 +1245296,7 @@
     {
       "uid": "parameter:ConvertTo-OfficeCompressedData.LiteralPath",
       "name": "ConvertTo-OfficeCompressedData -LiteralPath",
-      "href": "/api/powershell/convertto-officecompresseddata/#method-convertto-officecompresseddata-archivecompressionlevel-string-switchparameter-string-archivecompression-int32-int32",
+      "href": "/api/powershell/convertto-officecompresseddata/#method-convertto-officecompresseddata-archivecompressionlevel-string-switchparameter-string-archivecompression-int32-switchparameter-int32",
       "aliases": [
         "ConvertTo-OfficeCompressedData.LiteralPath",
         "ConvertTo-OfficeCompressedData/LiteralPath",
@@ -1245301,7 +1245310,7 @@
     {
       "uid": "parameter:ConvertTo-OfficeCompressedData.Method",
       "name": "ConvertTo-OfficeCompressedData -Method",
-      "href": "/api/powershell/convertto-officecompresseddata/#method-convertto-officecompresseddata-archivecompressionlevel-string-switchparameter-string-archivecompression-int32-int32",
+      "href": "/api/powershell/convertto-officecompresseddata/#method-convertto-officecompresseddata-archivecompressionlevel-string-switchparameter-string-archivecompression-int32-switchparameter-int32",
       "aliases": [
         "ConvertTo-OfficeCompressedData.Method",
         "ConvertTo-OfficeCompressedData/Method",
@@ -1245315,7 +1245324,7 @@
     {
       "uid": "parameter:ConvertTo-OfficeCompressedData.PartSize",
       "name": "ConvertTo-OfficeCompressedData -PartSize",
-      "href": "/api/powershell/convertto-officecompresseddata/#method-convertto-officecompresseddata-archivecompressionlevel-string-switchparameter-string-archivecompression-int32-int32",
+      "href": "/api/powershell/convertto-officecompresseddata/#method-convertto-officecompresseddata-archivecompressionlevel-string-switchparameter-string-archivecompression-int32-switchparameter-int32",
       "aliases": [
         "ConvertTo-OfficeCompressedData.PartSize",
         "ConvertTo-OfficeCompressedData/PartSize",
@@ -1245327,9 +1245336,23 @@
       ]
     },
     {
+      "uid": "parameter:ConvertTo-OfficeCompressedData.SeekTable",
+      "name": "ConvertTo-OfficeCompressedData -SeekTable",
+      "href": "/api/powershell/convertto-officecompresseddata/#method-convertto-officecompresseddata-archivecompressionlevel-string-switchparameter-string-archivecompression-int32-switchparameter-int32",
+      "aliases": [
+        "ConvertTo-OfficeCompressedData.SeekTable",
+        "ConvertTo-OfficeCompressedData/SeekTable",
+        "param:ConvertTo-OfficeCompressedData.SeekTable",
+        "parameter:ConvertTo-OfficeCompressedData/SeekTable",
+        "PSWriteOffice::ConvertTo-OfficeCompressedData.SeekTable",
+        "PSWriteOffice:ConvertTo-OfficeCompressedData.SeekTable",
+        "PSWriteOffice\\ConvertTo-OfficeCompressedData.SeekTable"
+      ]
+    },
+    {
       "uid": "parameter:ConvertTo-OfficeCompressedData.ThrottleLimit",
       "name": "ConvertTo-OfficeCompressedData -ThrottleLimit",
-      "href": "/api/powershell/convertto-officecompresseddata/#method-convertto-officecompresseddata-archivecompressionlevel-string-switchparameter-string-archivecompression-int32-int32",
+      "href": "/api/powershell/convertto-officecompresseddata/#method-convertto-officecompresseddata-archivecompressionlevel-string-switchparameter-string-archivecompression-int32-switchparameter-int32",
       "aliases": [
         "ConvertTo-OfficeCompressedData.ThrottleLimit",
         "ConvertTo-OfficeCompressedData/ThrottleLimit",
@@ -1299362,7 +1299385,7 @@
       ]
     }
   ],
-  "previousReferenceCount": 134961,
-  "referenceDeltaCount": 16,
-  "referenceDeltaPercent": 0.0119
+  "previousReferenceCount": 134979,
+  "referenceDeltaCount": 0,
+  "referenceDeltaPercent": 0
 }

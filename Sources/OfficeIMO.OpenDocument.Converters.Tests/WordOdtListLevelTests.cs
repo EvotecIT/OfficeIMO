@@ -255,6 +255,10 @@ public sealed class WordOdtListLevelTests {
         Assert.Equal("%", exported.Lists.Single().Suffix);
         using var roundTrip = exported.ConvertToWordWithEvidence(strict).Value;
         Assert.Equal("1%", roundTrip.Inspect().Sections.Single().Elements.OfType<WordParagraphInfo>().Single().ListMarker);
+        level.LevelText = "%01.";
+        Assert.Equal("1.", word.Inspect().Sections.Single().Elements.OfType<WordParagraphInfo>().Single().ListMarker);
+        var padded = word.ConvertToOpenDocumentWithEvidence(strict).Value;
+        Assert.Equal(".", padded.Lists.Single().Suffix);
         level.LevelText = "%1.%2";
         Assert.Throws<OdfConversionLossException>(() => word.ConvertToOpenDocumentWithEvidence(strict));
     }

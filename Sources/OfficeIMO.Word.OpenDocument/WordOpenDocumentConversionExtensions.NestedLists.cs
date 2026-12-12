@@ -3,9 +3,12 @@ using OfficeIMO.OpenDocument;
 namespace OfficeIMO.Word.OpenDocument;
 
 public static partial class WordOpenDocumentConversionExtensions {
-    private static System.Text.RegularExpressions.Match? SingleCounter(string pattern, string marker) {
-        var token = System.Text.RegularExpressions.Regex.Match(pattern, "%CurrentLevel|%[0-9]+");
-        return (token.Value == marker || token.Value == "%CurrentLevel") && !token.NextMatch().Success ? token : null;
+    private static System.Text.RegularExpressions.Match? SingleCounter(string pattern, int level) {
+        var token = System.Text.RegularExpressions.Regex.Match(pattern, "%CurrentLevel|%([0-9]+)");
+        if (!token.Success || token.NextMatch().Success) return null;
+        if (token.Value == "%CurrentLevel") return token;
+        return int.TryParse(token.Groups[1].Value, System.Globalization.NumberStyles.None,
+            System.Globalization.CultureInfo.InvariantCulture, out int reference) && reference == level + 1 ? token : null;
     }
 
     /// <summary>
@@ -77,7 +80,7 @@ public static partial class WordOpenDocumentConversionExtensions {
             string pattern = paragraph.CounterPattern ?? string.Empty;
             string marker = "%" + (level + 1).ToString(System.Globalization.CultureInfo.InvariantCulture);
             if (pattern.Length == 0) pattern = marker + ".";
-            var token = SingleCounter(pattern, marker);
+            var token = SingleCounter(pattern, level);
             if (format == null || token == null) {
                 _report.Add("list-numbering", OdfConversionMappingStatus.Approximated, 1,
                     "The Word counter format or composite pattern was replaced with decimal numbering.");

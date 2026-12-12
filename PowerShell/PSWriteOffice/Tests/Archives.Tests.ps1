@@ -212,6 +212,18 @@ Describe 'Compressed data' {
         ConvertFrom-OfficeCompressedData -InputObject $four -AsString -ErrorAction Stop | Should -Be $text
     }
 
+    It 'ends Zstandard with a seek table that lists every part with -SeekTable' {
+        $text = (1..40000 | ForEach-Object { "line $_ of the seek table check" }) -join "`n"
+        $bytes = ConvertTo-OfficeCompressedData -InputObject $text -Method Zstandard -PartSize 64KB -ThrottleLimit 4 -SeekTable -ErrorAction Stop
+        # The footer holds the frame count, the checksum flag and the seekable magic number.
+        $parts = [Math]::Ceiling([Text.Encoding]::UTF8.GetByteCount($text) / 64KB)
+        [BitConverter]::ToUInt32($bytes, $bytes.Length - 9) | Should -Be $parts
+        $bytes[$bytes.Length - 5] | Should -Be 0x80
+        # 0x8F92EAB1, which PowerShell would read as a negative Int32 literal.
+        [BitConverter]::ToUInt32($bytes, $bytes.Length - 4) | Should -Be ([uint32]2408770225)
+        ConvertFrom-OfficeCompressedData -InputObject $bytes -AsString -ErrorAction Stop | Should -Be $text
+    }
+
     It 'compresses and decompresses files' {
         $plain = Join-Path $TestDrive 'data.json'
         Set-Content -LiteralPath $plain -Value '{"a":1}' -NoNewline
