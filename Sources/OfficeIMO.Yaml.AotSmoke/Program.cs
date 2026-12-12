@@ -73,6 +73,16 @@ using (var settings = YamlDocument.Parse("service: {port: 80}")) {
     using var updated = YamlDocument.Parse(settings.ToString());
     Require(updated.Query("service.port").Count == 1 && updated.Select("service.port")!.AsString() == "8080",
         "The patched setting did not survive a save and reload.");
+    var schema = OfficeIMO.Json.JsonSchema.Parse("""
+        {"properties":{"service":{"properties":{"port":{"type":"integer","maximum":65535}}}}}
+        """);
+    Require(updated.Validate(schema).Findings.Count == 0, "The patched port should validate.");
+    using var overlay = YamlDocument.Parse("service: {port: 65536}");
+    updated.Merge(overlay);
+    using var combined = YamlDocument.Parse(updated.ToString());
+    var findings = combined.Validate(schema).Findings;
+    Require(findings.Count == 1 && findings[0].InstancePath == "/service/port",
+        "Validation must identify the invalid port introduced by the overlay.");
 }
 
 Console.WriteLine("OfficeIMO.Yaml NativeAOT smoke passed.");

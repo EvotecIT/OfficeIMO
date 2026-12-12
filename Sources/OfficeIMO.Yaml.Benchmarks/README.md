@@ -27,7 +27,7 @@ The Event content column compares only kinds, values, tags, anchors and alias na
 
 Each adapter decodes bytes with YAML byte order mark and null-pattern detection and re-encodes saved text the same way, because both libraries read text rather than bytes. JSON loading uses each library's tree loader with one shared YAML 1.2 core-schema scalar resolver, so the JSON column compares structure loading rather than resolver choices. The SharpYaml syntax tree row reports only round-trips: the library documents it as reproducing its source text, and it has no event or value view.
 
-The conformance command returns a failure for strict engine discrepancies or an independent reader that still disagrees after reformatting. The report shows the original byte-preserving edit separately. For a reader that rejects a source construct, the retry uses `YamlSaveOptions.Reformat` and compares both readers with the edited data before reformatting. It never rewrites the fixture. A requested Python reader must be installed.
+The conformance command returns a failure for strict engine discrepancies or an independent reader that still disagrees after reformatting. The report shows the original byte-preserving edit separately. For YamlDotNet and SharpYaml, the retry uses `YamlSaveOptions.Reformat` and compares both readers with the edited data before reformatting. It never rewrites the fixture. To include Python, install PyYAML and ruamel.yaml in a virtual environment and add `--python <path-to-venv-python>`. The runner invokes the interpreter in isolated UTF-8 mode. Both modules must be available and must agree on every applicable output without a reformat retry.
 
 ## Throughput workloads
 
