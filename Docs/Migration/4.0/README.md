@@ -24,7 +24,7 @@ Update every OfficeIMO package reference to 4.0 together, rebuild, and work thro
 | [OfficeIMO.Markdown](markdown.md) | `OfficeIMO.Markdown`, `OfficeIMO.MarkdownRenderer` | 8 |
 | [RTF, AsciiDoc and LaTeX](rtf-asciidoc-latex.md) | `OfficeIMO.Rtf`, `OfficeIMO.AsciiDoc`, `OfficeIMO.Latex` | 6 |
 | [OfficeIMO.Archives](archives.md) | `OfficeIMO.Archives` | 13 |
-| [OfficeIMO.Reader](reader.md) | `OfficeIMO.Reader` | 7 |
+| [OfficeIMO.Reader](reader.md) | `OfficeIMO.Reader` | 8 |
 | [CSV and data conversion](csv.md) | `OfficeIMO.Csv`, `OfficeIMO.Excel` | 10 |
 | [YAML and TOML](yaml-toml.md) | `OfficeIMO.Yaml`, `OfficeIMO.Toml` | 6 |
 | [OfficeIMO.Email](email.md) | `OfficeIMO.Email` | 6 |

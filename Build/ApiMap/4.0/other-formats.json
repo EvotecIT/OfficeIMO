@@ -100,7 +100,7 @@
       "old": [
         "FileConflictPolicy"
       ],
-      "replacement": "`AccessDocument.Save()` no longer throws because its own file exists. For a created document, the first `Save()` follows `FileConflictPolicy` (`FailIfExists` by default, so an existing file at that path still stops it); later saves replace the file it wrote. If another writer replaced it in between, the save throws `IOException` and puts that writer's file back; a reader can briefly see the new file before the rollback. A loaded document saves back to its file, and with no changes it leaves the file as it is."
+      "replacement": "Use `AccessSaveOptions.FileConflict` with `OfficeFileConflictPolicy`. A created document uses `Fail` by default on its first save, then replaces its own file on `Save()`. A loaded document writes changes back on `Save()` and leaves an unchanged file alone. Use `Save(path)` for a copy. Handle `IOException` if another writer changed the file. If an external replacement is detected during publication, the writer restores that file. A reader can briefly see the new file before rollback."
     },
     {
       "id": "opendocument-set-methods",
