@@ -92,7 +92,7 @@ namespace OfficeIMO.Access {
     /// <summary>An independently qualified inert action-macro definition, distinct from VBA source.</summary>
     public sealed class AccessActionMacroInfo {
         internal AccessActionMacroInfo(AccessMacroAction[] actions) { Actions = Array.AsReadOnly(actions); }
-        /// <summary>Qualified action names in stored order. Reading or saving never runs them.</summary>
+        /// <summary>Qualified actions and arguments in stored order. Reading or saving never runs them.</summary>
         public IReadOnlyList<AccessMacroAction> Actions { get; }
     }
 

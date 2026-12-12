@@ -235,14 +235,18 @@ document.Save("directory.accdb");
 
 ## Create or edit a standalone macro
 
-On an existing Jet 4 or ACE 12 database, replace a supported non-startup macro with one or two argument-free actions. `AccessMacro.Definition.Actions` exposes the same `AccessMacroAction` values in storage order. Saving never runs them.
+On an existing Jet 4 or ACE 12 database, replace a supported non-startup macro with 1 to 32 ordered actions. `AccessMacro.Definition.Actions` exposes the same `AccessMacroAction` values in storage order. Saving never runs them.
 
 ```csharp
 using var document = AccessDocument.Load("objects-jet4.mdb");
 document.Macros.Add("StopReview", AccessMacroAction.StopMacro);
-document.Macros["FixtureMacro"].SetActions(AccessMacroAction.Beep, AccessMacroAction.StopMacro);
+document.Macros["FixtureMacro"].SetActions(
+    AccessMacroAction.MessageBox("Ready", "Inventory", AccessMessageIcon.Information, beep: false),
+    AccessMacroAction.StopMacro);
 document.Save("edited.mdb");
 ```
+
+Use `action.Name` for the native name and `action is AccessMessageBoxAction notice` to inspect `notice.Message`, `notice.Title`, `notice.Icon` and `notice.BeepEnabled`. Message and optional title accept up to 255 UTF-16 code units each. Both must be single-line literals without a leading equals sign. An omitted title keeps the native default. Unrecognized or expression-based actions keep the macro opaque.
 
 ## Limits
 

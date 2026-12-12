@@ -250,11 +250,42 @@ namespace OfficeIMO.Access.Tests {
         [Theory]
         [InlineData("Application/objects-jet4.mdb")]
         [InlineData("Application/objects-ace12.accdb")]
+        public void MessageActionsRetainUnicodeTitlesFlagsAndOrderAcrossLongRecords(string file) {
+            using var document = AccessDocument.Load(Fixture(file));
+            string message = new string((char)0x0141, 255);
+            string title = new string('T', 255);
+            var actions = Enumerable.Range(0, 32).Select(i =>
+                AccessMacroAction.MessageBox(message, i == 0 ? null : title, (AccessMessageIcon)(16 * (i % 5)), beep: i % 2 == 0)).ToArray();
+            var macro = document.Macros["FixtureMacro"];
+            Assert.Throws<ArgumentException>(() => macro.SetActions(actions.Concat(new[] { AccessMacroAction.Beep }).ToArray()));
+            Assert.Throws<ArgumentException>(() => AccessMacroAction.MessageBox("  =HostFunction()"));
+            Assert.Throws<ArgumentException>(() => AccessMacroAction.MessageBox("Plain", "=HostFunction()"));
+            Assert.Throws<ArgumentException>(() => AccessMacroAction.MessageBox(message + "!"));
+            Assert.Throws<ArgumentOutOfRangeException>(() => AccessMacroAction.MessageBox("Plain", icon: (AccessMessageIcon)13));
+            Assert.False(document.IsModified);
+            macro.SetActions(actions);
+            using var stream = new MemoryStream();
+            document.Save(stream);
+            using var reopened = AccessDocument.Load(stream);
+            var restored = reopened.Macros["FixtureMacro"].Definition!.Actions;
+            Assert.Equal(32, restored.Count);
+            for (int i = 0; i < restored.Count; i++) {
+                var notice = Assert.IsType<AccessMessageBoxAction>(restored[i]);
+                Assert.Equal(message, notice.Message);
+                Assert.Equal(i == 0 ? null : title, notice.Title);
+                Assert.Equal(actions[i].Icon, notice.Icon);
+                Assert.Equal(i % 2 == 0, notice.BeepEnabled);
+            }
+        }
+
+        [Theory]
+        [InlineData("Application/objects-jet4.mdb")]
+        [InlineData("Application/objects-ace12.accdb")]
         public void StandaloneActionsPreserveVbaAndRollBackInOrder(string file) {
             using var document = AccessDocument.Load(Fixture(file));
             var macro = document.Macros["FixtureMacro"];
             var source = document.VbaProject.Modules.Single().Source;
-            Assert.Throws<ArgumentOutOfRangeException>(() => macro.SetActions((AccessMacroAction)1000));
+            Assert.Throws<ArgumentException>(() => macro.SetActions(new AccessMacroAction[] { null! }));
             using (document.BeginUpdate()) {
                 macro.SetActions(AccessMacroAction.StopAllMacros);
                 Assert.Single(macro.Definition!.Actions, AccessMacroAction.StopAllMacros);
@@ -388,13 +419,21 @@ namespace OfficeIMO.Access.Tests {
             Assert.Single(Title(form).EventBindings.Single().EmbeddedMacro!.Actions, AccessMacroAction.StopMacro);
             form.SetEventBinding(AccessEventKind.Click, null, "Title1");
             Assert.Empty(Title(form).EventBindings);
-            form.SetClickMacro("Title1", AccessMacroAction.Beep, AccessMacroAction.StopMacro);
+            form.SetClickMacro("Title1", AccessMacroAction.Beep, AccessMacroAction.MessageBox("Hello"), AccessMacroAction.StopMacro);
             using var stream = new MemoryStream();
             document.Save(stream);
             using var reopened = AccessDocument.Load(stream);
             var click = Assert.Single(Title(reopened.Forms["BoundForm1"]).EventBindings);
             Assert.Equal("[Embedded Macro]", click.Expression);
-            Assert.Equal(new[] { AccessMacroAction.Beep, AccessMacroAction.StopMacro }, click.EmbeddedMacro!.Actions);
+            Assert.Collection(click.EmbeddedMacro!.Actions,
+                action => Assert.Same(AccessMacroAction.Beep, action),
+                action => {
+                    var notice = Assert.IsType<AccessMessageBoxAction>(action);
+                    Assert.Equal("Hello", notice.Message);
+                    Assert.Null(notice.Title);
+                    Assert.True(notice.BeepEnabled);
+                },
+                action => Assert.Same(AccessMacroAction.StopMacro, action));
         }
 
         [Fact]

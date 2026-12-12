@@ -1,53 +1,96 @@
+using System.Globalization;
+using System.Text;
 using static OfficeIMO.Access.AccessNativeBinary;
 
 namespace OfficeIMO.Access {
-    /// <summary>Argument-free actions supported by the native macro codec. No action runs during editing.</summary>
-    public enum AccessMacroAction {
-        /// <summary>Request an audible notification.</summary>
-        Beep,
-        /// <summary>Stop this macro.</summary>
-        StopMacro,
-        /// <summary>Stop all macros.</summary>
-        StopAllMacros
-    }
-
     internal static class AccessNativeActionMacro {
-        // Version 33 uses a 40-byte prefix and fixed argument-free records with one-based ordinals.
+        private const int MaximumActions = 32;
+        // Header, length, terminator and up to 518 UTF-16 code units with argument terminators.
+        private const int MaximumRecordBytes = 36 + 518 * 2;
+        private static readonly UnicodeEncoding Text = new(false, false, true);
+
+        // Version 33 has a 40-byte prefix. Each record has a 32-byte header, a
+        // byte count, NUL-terminated UTF-16 arguments and a final zero word.
         internal static AccessActionMacroInfo? Read(byte[] bytes) {
-            if (bytes.Length is not (76 or 112)) return null;
-            var actions = new AccessMacroAction[(bytes.Length - 40) / 36];
-            for (int i = 0; i < actions.Length; i++) {
-                switch (U16(bytes, 40 + 36 * i)) {
-                    case 4: actions[i] = AccessMacroAction.Beep; break;
-                    case 44: actions[i] = AccessMacroAction.StopAllMacros; break;
-                    case 45: actions[i] = AccessMacroAction.StopMacro; break;
+            if (bytes.Length < 76 || bytes.Length > 40 + MaximumActions * MaximumRecordBytes) return null;
+            var actions = new List<AccessMacroAction>();
+            int offset = 40;
+            while (offset < bytes.Length) {
+                if (actions.Count == MaximumActions || offset > bytes.Length - 36) return null;
+                int length = U16(bytes, offset + 32);
+                if (length > MaximumRecordBytes - 36 || length % 2 != 0 || length > bytes.Length - offset - 36) return null;
+                switch (U16(bytes, offset)) {
+                    case 4: actions.Add(AccessMacroAction.Beep); break;
+                    case 44: actions.Add(AccessMacroAction.StopAllMacros); break;
+                    case 45: actions.Add(AccessMacroAction.StopMacro); break;
+                    case 22:
+                        var message = ReadMessage(bytes, offset + 34, length);
+                        if (message == null) return null;
+                        actions.Add(message);
+                        break;
                     default: return null;
                 }
+                offset += 36 + length;
             }
-            // Any condition, argument, noncanonical ordinal or unknown flag makes the whole macro opaque.
-            return bytes.SequenceEqual(Write(actions)) ? new AccessActionMacroInfo(actions) : null;
+            // Verify every offset, ordinal, condition, flag and terminator before enabling editing.
+            var result = actions.ToArray();
+            return bytes.SequenceEqual(Write(result)) ? new AccessActionMacroInfo(result) : null;
+        }
+
+        private static AccessMessageBoxAction? ReadMessage(byte[] bytes, int start, int length) {
+            try {
+                string[] args = Text.GetString(bytes, start, length).Split('\0');
+                if (args.Length is not (4 or 5) || args[args.Length - 1] != "" || args[1] is not ("0" or "-1") ||
+                    !int.TryParse(args[2], NumberStyles.None, CultureInfo.InvariantCulture, out int icon)) return null;
+                return AccessMacroAction.MessageBox(args[0], args.Length == 5 ? args[3] : null, (AccessMessageIcon)icon, args[1] == "-1");
+            } catch (ArgumentException) {
+                return null;
+            }
         }
 
         internal static byte[] Write(AccessMacroAction[] actions) {
             if (actions == null) throw new ArgumentNullException(nameof(actions));
-            if (actions.Length is not (1 or 2)) throw new ArgumentException("Supply one or two actions.", nameof(actions));
-            var bytes = new byte[40 + actions.Length * 36];
-            for (int i = 4; i < 32; i++) bytes[i] = 255;
-            bytes[12] = bytes[13] = bytes[15] = 0;
-            bytes[14] = 2;
-            bytes[32] = 4;
-            bytes[34] = bytes[36] = (byte)'3';
+            if (actions.Length is < 1 or > MaximumActions) throw new ArgumentException("Supply 1 to 32 actions.", nameof(actions));
+            using var stream = new MemoryStream();
+            using var writer = new BinaryWriter(stream, Text);
+            var prefix = Header(0, 0);
+            prefix[12] = prefix[13] = prefix[15] = 0;
+            prefix[14] = 2;
+            writer.Write(prefix);
+            writer.Write((ushort)4);
+            writer.Write(Text.GetBytes("33\0"));
             for (int i = 0; i < actions.Length; i++) {
-                int offset = 40 + 36 * i;
-                bytes[offset] = actions[i] switch {
-                    AccessMacroAction.Beep => 4,
-                    AccessMacroAction.StopAllMacros => 44,
-                    AccessMacroAction.StopMacro => 45,
-                    _ => throw new ArgumentOutOfRangeException(nameof(actions))
-                };
-                bytes[offset + 2] = (byte)(i + 1);
-                for (int n = 4; n < 32; n++) bytes[offset + n] = 255;
+                var action = actions[i] ?? throw new ArgumentException("Supply a non-null action.", nameof(actions));
+                byte code = action == AccessMacroAction.Beep ? (byte)4 :
+                    action == AccessMacroAction.StopAllMacros ? (byte)44 :
+                    action == AccessMacroAction.StopMacro ? (byte)45 :
+                    action is AccessMessageBoxAction ? (byte)22 : throw new NotSupportedException("Unsupported macro action.");
+                var header = Header(code, (byte)(i + 1));
+                var data = new List<byte>();
+                if (action is AccessMessageBoxAction message) {
+                    void Argument(int index, string value) {
+                        header[12 + index * 2] = (byte)(data.Count & 255);
+                        header[13 + index * 2] = (byte)(data.Count >> 8);
+                        data.AddRange(Text.GetBytes(value + "\0"));
+                    }
+                    Argument(0, message.Message);
+                    Argument(1, message.BeepEnabled ? "-1" : "0");
+                    Argument(2, ((int)message.Icon).ToString(CultureInfo.InvariantCulture));
+                    if (message.Title != null) Argument(3, message.Title);
+                }
+                writer.Write(header);
+                writer.Write(checked((ushort)data.Count));
+                writer.Write(data.ToArray());
+                writer.Write((ushort)0);
             }
+            return stream.ToArray();
+        }
+
+        private static byte[] Header(byte code, byte ordinal) {
+            var bytes = new byte[32];
+            bytes[0] = code;
+            bytes[2] = ordinal;
+            for (int i = 4; i < bytes.Length; i++) bytes[i] = 255;
             return bytes;
         }
     }

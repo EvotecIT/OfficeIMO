@@ -8,7 +8,7 @@ namespace OfficeIMO.Access {
             Document.SetCodeBehind(this, source, options, cancellationToken);
         }
 
-        /// <summary>Sets one or two inert embedded actions on a label's Click event in a qualified ACE 14 form.</summary>
+        /// <summary>Sets 1 to 32 inert embedded actions on a label's Click event in a qualified ACE 14 form.</summary>
         public void SetClickMacro(string controlName, params AccessMacroAction[] actions) {
             EnsureAttached();
             Document.SetClickMacro(this, controlName, actions);

@@ -89,7 +89,7 @@
     {
       "operation": "application.objects.read",
       "supported": true,
-      "boundary": "Jet3 catalog identities and exact catalog payloads with preserve-only definitions; Jet4/ACE application inventory and exact payloads; qualified ACE version-21 designer sections/controls/sources/event metadata, one or two argument-free Beep, StopMacro or StopAllMacros actions, table data-macro XML and resource metadata. Jet version-19 Detail layouts have bounded decoding. Unknown definitions are preserve-only. Dependency references are partial and inert."
+      "boundary": "Jet3 catalog identities and exact catalog payloads with preserve-only definitions; Jet4/ACE application inventory and exact payloads; qualified ACE version-21 designer sections/controls/sources/event metadata, 1 to 32 ordered Beep, StopMacro, StopAllMacros or literal MsgBox actions, table data-macro XML and resource metadata. Jet version-19 Detail layouts have bounded decoding. Unknown definitions are preserve-only. Dependency references are partial and inert."
     },
     {
       "operation": "application.objects.write",
@@ -114,7 +114,7 @@
     {
       "operation": "application.macro.edit",
       "supported": true,
-      "boundary": "Existing standalone non-startup macros in Jet 4 and ACE 12. One or two argument-free Beep, StopMacro or StopAllMacros actions."
+      "boundary": "Existing standalone non-startup macros in Jet 4 and ACE 12. 1 to 32 ordered Beep, StopMacro, StopAllMacros or literal MsgBox actions."
     },
     {
       "operation": "application.designer.create",
@@ -129,7 +129,7 @@
     {
       "operation": "application.events.write",
       "supported": true,
-      "boundary": "Jet compact version-19 Detail layouts support Open, label/button/text-box Click and text-box AfterUpdate. Expanded version-21 form/report Open, label/button/text-box/combo-box Click and text-box/combo-box AfterUpdate binding/clearing without execution. Embedded button macros block replacement. Replacing a label Click removes its associated embedded macro. ACE 14 expanded form labels support one or two typed embedded Click actions. Other compact layouts, nonempty deltas and other control/event layouts reject edits."
+      "boundary": "Jet compact version-19 Detail layouts support Open, label/button/text-box Click and text-box AfterUpdate. Expanded version-21 form/report Open, label/button/text-box/combo-box Click and text-box/combo-box AfterUpdate binding/clearing without execution. Embedded button macros block replacement. Replacing a label Click removes its associated embedded macro. ACE 14 expanded form labels support 1 to 32 typed embedded Click actions. Other compact layouts, nonempty deltas and other control/event layouts reject edits."
     },
     {
       "operation": "vba.inspect",

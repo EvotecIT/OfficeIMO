@@ -12,6 +12,11 @@ $build = [IO.Path]::GetFullPath($ArtifactsDirectory)
 dotnet build (Join-Path $PSScriptRoot 'OfficeIMO.Access.Verification.csproj') -c Release --artifacts-path $build
 if ($LASTEXITCODE) { throw 'The verification consumer build failed.' }
 $probe = Join-Path $build 'bin/OfficeIMO.Access.Verification/release/OfficeIMO.Access.Verification.dll'
+function Test-NoticeExport([string] $File) {
+    $text = Get-Content -LiteralPath $File -Raw
+    $tokens = [regex]::Matches($text, '(Action|Argument) ="([^"]*)"') | ForEach-Object { $_.Groups[2].Value }
+    if (($tokens -join ',') -cne 'Beep,MsgBox,Ready,0,64,Inventory,StopAllMacros') { throw "Changed message in $File." }
+}
 $app = $null
 try {
     $app = New-Object -ComObject Access.Application
@@ -28,14 +33,30 @@ try {
         try {
             $added = Join-Path $root "$name-added.txt"
             $app.SaveAsText(4,'NewMacro',$added)
-            if ((Get-Content -LiteralPath $added -Raw) -notmatch 'Action ="StopAllMacros"') { throw "New macro missing for $name." }
+            Test-NoticeExport $added
+            $app.LoadFromText(4,'ImportedNotice',$added)
+            $expression = Join-Path $root "$name-expression.txt"
+            @('Version =196611','ColumnsShown =0','Begin','    Action ="MsgBox"','    Argument ="=1+2"','    Argument ="0"','    Argument ="0"','End') |
+                Set-Content -LiteralPath $expression -Encoding ascii
+            $app.LoadFromText(4,'ExpressionNotice',$expression)
             $app.DoCmd.Rename('RenamedMacro',4,'NewMacro')
         } finally { $app.CloseCurrentDatabase() }
         $app.OpenCurrentDatabase($path, $true)
         try {
             $renamed = Join-Path $root "$name-renamed.txt"
             $app.SaveAsText(4,'RenamedMacro',$renamed)
-            if ((Get-Content -LiteralPath $renamed -Raw) -notmatch 'Action ="StopAllMacros"') { throw "Renamed macro missing for $name." }
+            Test-NoticeExport $renamed
+            $batch = Join-Path $root "$name-batch.txt"
+            $app.SaveAsText(4,'BatchNotice',$batch)
+            $body = (Get-Content -LiteralPath $batch -Raw) -replace '"\s+"',''
+            $tokens = [regex]::Matches($body, '(Action|Argument) ="([^"]*)"') | ForEach-Object { $_.Groups[2].Value }
+            if ($tokens.Count -ne 160) { throw "Missing batch actions or arguments in $name." }
+            for ($i = 0; $i -lt 32; $i++) {
+                $expected = @('MsgBox',('M' * 255),'-1',[string](16 * ($i % 5)),('T' * 255))
+                if (($tokens[($i*5)..($i*5+4)] -join ',') -cne ($expected -join ',')) {
+                    throw "Changed arguments for batch action $i in $name."
+                }
+            }
             $actions = @()
             if ($folder -eq 'Application') {
                 $export = Join-Path $root "$name.txt"
@@ -44,8 +65,10 @@ try {
                 $actions = [regex]::Matches($definitions, 'Action ="([^"]+)"') | ForEach-Object { $_.Groups[1].Value }
                 if (($actions -join ',') -cne 'Beep,StopMacro') { throw "Unexpected actions for $name." }
             }
-            [ordered]@{ name = $name; sha256 = $hash; renamedAction = "StopAllMacros"; editedActions = $actions }
+            [ordered]@{ name = $name; sha256 = $hash; renamedActions = @("Beep","MsgBox","StopAllMacros"); editedActions = $actions }
         } finally { $app.CloseCurrentDatabase() }
+        dotnet $probe --check-message $path
+        if ($LASTEXITCODE) { throw "Reopening Access message definitions failed for $name." }
     }
     [ordered]@{
         accessVersion = $app.Version
