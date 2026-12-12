@@ -20,7 +20,7 @@ public sealed class BibliographyReviewWave50RegressionTests {
         document.Items.Add(item);
 
         BibliographyConversionLossException exception = Assert.Throws<BibliographyConversionLossException>(() =>
-            document.Write(new BibliographyWriteOptions { Mode = BibliographyWriterMode.Canonical, FailOnLoss = true }));
+            document.Write(new BibliographyWriteOptions { Mode = BibliographyWriterMode.Canonical, LossPolicy = OfficeLossPolicy.Fail }));
 
         Assert.Contains(exception.Report.NativeDiagnostics, diagnostic => diagnostic.Code == "BIBCONV218" && diagnostic.Field == "dates.Issued");
     }
@@ -36,7 +36,7 @@ public sealed class BibliographyReviewWave50RegressionTests {
 
         BibliographyWriteResult permissive = document.Write(new BibliographyWriteOptions { Mode = BibliographyWriterMode.Canonical });
         BibliographyConversionLossException strict = Assert.Throws<BibliographyConversionLossException>(() =>
-            document.Write(new BibliographyWriteOptions { Mode = BibliographyWriterMode.Canonical, FailOnLoss = true }));
+            document.Write(new BibliographyWriteOptions { Mode = BibliographyWriterMode.Canonical, LossPolicy = OfficeLossPolicy.Fail }));
         BibliographyIdentifier reopened = Assert.Single(BibliographyDocument.Parse(permissive.Content, BibliographyFormat.EndNoteXml).Document.Items[0].Identifiers);
 
         Assert.Contains(permissive.Report.NativeDiagnostics, diagnostic => diagnostic.Code == "BIBCONV210" && diagnostic.Field == "identifiers." + scheme);
@@ -59,7 +59,7 @@ public sealed class BibliographyReviewWave50RegressionTests {
             : Assert.Single(document.NativeEntries, native => native.Kind == "attributes" && native.Name == field).Value;
         document.Items[0].Title = "After";
 
-        BibliographyWriteResult written = document.Write(new BibliographyWriteOptions { Mode = BibliographyWriterMode.Canonical, FailOnLoss = true });
+        BibliographyWriteResult written = document.Write(new BibliographyWriteOptions { Mode = BibliographyWriterMode.Canonical, LossPolicy = OfficeLossPolicy.Fail });
         BibliographyDocument reopened = BibliographyDocument.Parse(written.Content, BibliographyFormat.EndNoteXml).Document;
         string reopenedCarrier = owner == "record"
             ? Assert.Single(reopened.Items[0].NativeFields, native => native.Name == field).Value
@@ -77,7 +77,7 @@ public sealed class BibliographyReviewWave50RegressionTests {
         BibliographyDocument document = BibliographyDocument.Parse(source, BibliographyFormat.EndNoteXml).Document;
 
         InvalidDataException exception = Assert.Throws<InvalidDataException>(() =>
-            document.Write(new BibliographyWriteOptions { Mode = BibliographyWriterMode.Preserve, FailOnLoss = requireNoLoss }));
+            document.Write(new BibliographyWriteOptions { Mode = BibliographyWriterMode.Preserve, LossPolicy = requireNoLoss ? OfficeLossPolicy.Fail : OfficeLossPolicy.Report }));
 
         Assert.Contains("x-custom", exception.Message, StringComparison.Ordinal);
     }

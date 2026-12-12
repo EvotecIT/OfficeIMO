@@ -76,7 +76,7 @@ internal static class EndNoteXmlCodec {
     }
 
     internal static string Write(BibliographyDocument document, BibliographyWriteOptions options, BibliographyConversionReport report, CancellationToken cancellationToken) {
-        var settings = new XmlWriterSettings { Encoding = options.Encoding, Indent = true, IndentChars = "  ", NewLineChars = options.LineEnding, NewLineHandling = NewLineHandling.Replace, OmitXmlDeclaration = false };
+        var settings = new XmlWriterSettings { Encoding = options.Encoding, Indent = true, IndentChars = "  ", NewLineChars = options.NewLine, NewLineHandling = NewLineHandling.Replace, OmitXmlDeclaration = false };
         var builder = new StringBuilder();
         string[] outputKeys = CodecMappings.OutputKeys(document.Items, BibliographyFormat.EndNoteXml, cancellationToken);
         using (var textWriter = new EncodingStringWriter(builder, options.Encoding))

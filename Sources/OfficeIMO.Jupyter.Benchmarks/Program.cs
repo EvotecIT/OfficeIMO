@@ -137,7 +137,7 @@ internal sealed class JupyterBenchmarkWorker : IDisposable {
                 return notebook.Cells.Select(static cell => new[] { cell.OriginalKind, cell.Source }).ToArray();
             case "RoundTrip":
             case "RichRoundTrip":
-                return notebook.ToBytes(new JupyterSaveOptions { AllowLoss = _operation == "RichRoundTrip" });
+                return notebook.ToBytes(new JupyterSaveOptions { LossPolicy = _operation == "RichRoundTrip" ? OfficeLossPolicy.Report : OfficeLossPolicy.Fail });
             case "Pdf":
                 using (var result = new MemoryStream()) {
                     _report = notebook.SaveAsPdf(result);
@@ -157,7 +157,7 @@ internal sealed class JupyterBenchmarkWorker : IDisposable {
             companion == null ? null : new JupyterImportOptions { PairedNotebook = companion });
         using JupyterDocument imported = result.Value;
         _report = result.Report;
-        return imported.ToBytes(new JupyterSaveOptions { AllowLoss = true });
+        return imported.ToBytes(new JupyterSaveOptions { LossPolicy = OfficeLossPolicy.Report });
     }
 
 #if NOTEBOOK_COMPETITORS

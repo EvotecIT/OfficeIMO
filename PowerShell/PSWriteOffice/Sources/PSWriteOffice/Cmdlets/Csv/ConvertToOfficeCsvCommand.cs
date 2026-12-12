@@ -359,7 +359,7 @@ public sealed class ConvertToOfficeCsvCommand : PSCmdlet
             QuoteMode = UseQuotes,
             // PowerShell's -UseQuotes Never writes fields unchanged; the engine rejects ambiguous fields by default.
             WriteUnquotedFieldsLiterally = UseQuotes == CsvQuoteMode.Never,
-            QuoteFields = QuoteFields
+            QuoteFields = new List<string>(QuoteFields ?? Array.Empty<string>())
         };
 
         CsvPowerShellOptionBuilder.ApplySaveOptions(
@@ -379,6 +379,6 @@ public sealed class ConvertToOfficeCsvCommand : PSCmdlet
     }
 
     private static string GetDelimiterText(CsvSaveOptions options) =>
-        string.IsNullOrEmpty(options.DelimiterText) ? options.Delimiter.ToString() : options.DelimiterText!;
+        string.IsNullOrEmpty(options.DelimiterText) ? (options.Delimiter ?? ',').ToString() : options.DelimiterText!;
 
 }
