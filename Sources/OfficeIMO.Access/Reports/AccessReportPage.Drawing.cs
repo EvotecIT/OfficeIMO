@@ -28,8 +28,9 @@ namespace OfficeIMO.Access {
                     if (control.NativeKind == 109) {
                         var frame = OfficeShape.Rectangle(width, height);
                         frame.FillColor = OfficeColor.White;
-                        frame.StrokeColor = OfficeColor.FromRgb(128, 128, 128);
-                        frame.StrokeWidth = 0.5;
+                        // Approximate the native black hairline at the 96 dpi preview scale.
+                        frame.StrokeColor = OfficeColor.FromRgb(0, 0, 0);
+                        frame.StrokeWidth = 72d / 96;
                         drawing.AddShape(frame, x, y);
                     }
                     if (value == null) continue;

@@ -117,7 +117,19 @@ An unbound form accepts static labels and buttons. A bound two-state check box d
 
 `GroupBy` accepts an optional `keepTogether` policy. The default `None` lets a page end after a group header. `WithFirstDetail` reserves space for the heading and one detail. `WholeGroup` includes the optional group footer and buffers only until the group ends or exceeds the height or resource limits of one page. Groups too large for a page use ordinary section breaks. These policies apply to the single supported group level.
 
-`AccessReportPage.CreateDrawing` makes a static `OfficeDrawing` in points. Labels, bound and calculated text, and two-state check boxes use stored control bounds. Text is clipped and uses Arial 8 by default or a supplied `OfficeFontInfo`. Direct numeric values and totals align right. Detail calculations align left. The drawing limits formatted text to one million UTF-16 code units. Printer settings, automatic height growth, images, interactive layouts and direct report PDF export are outside this profile.
+`AccessReportPage.CreateDrawing` makes a static `OfficeDrawing` in points. Labels, bound and calculated text, and two-state check boxes use stored control bounds. Text is clipped and uses Arial 8 by default or a supplied `OfficeFontInfo`. Direct numeric values and totals align right. Detail calculations align left. The drawing limits formatted text to one million UTF-16 code units. A black 0.75-point text box border approximates the Access hairline at 96 dpi. The border width is fixed in points at other scales. Printer settings, automatic height growth, images, interactive layouts and direct report PDF export are outside this profile.
+
+### Report image comparison
+
+The Access verification consumer compares 96 dpi PNG pages from `CreateDrawing().ToImage(...)` against the [native PDF rasters](#native-report-pdf-references). Use a complete reference directory, a new output directory, the same regional settings and the regular Arial TrueType file. This command runs without Access.
+
+```sh
+dotnet run --project Sources/OfficeIMO.Access.Verification -c Release -- --compare-report-images <reference-directory> <output-directory> <arial.ttf>
+```
+
+The check requires matching reference image hashes, page counts, dimensions, section placements, control rectangles and displayed values. The Inventory corpus covers 24 databases and 42 pages with 2,734 text controls and 2,434 frames. Each text region excludes a two-pixel border zone. Ink is the sum of grayscale darkness. Pixels darker than 215 define the text bounds. Each edge can differ by at most two pixels and total ink by at most 10% per control. Each frame edge uses the median darkness across a three-pixel strip, expressed in black pixels. The reference must measure 0.9 to 1.1 and the preview 0.9 to 1.6 to allow antialiasing and closely spaced borders. Output must be opaque grayscale with a white background outside the control areas and one pixel of edge allowance.
+
+The output includes each PNG and an `images.json` manifest with assembly, font and image hashes and per-page measurements. This comparison covers the fixed Inventory designs, Arial 8 and the reference host culture. Alternate fonts, other resolutions, check box appearance and shared Reporting output need separate qualification.
 
 ### Native report PDF references
 

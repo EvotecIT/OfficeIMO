@@ -335,6 +335,22 @@ foreach (var page in pages) {
 }
 ```
 
+For PNG output, supply the matching TrueType font bytes in `arialBytes`. The drawing uses points, so a scale of 96/72 produces a 96 dpi preview. Reuse the image options for each page.
+
+```csharp
+var options = new OfficeIMO.Drawing.OfficeImageExportOptions {
+    Format = OfficeIMO.Drawing.OfficeImageExportFormat.Png,
+    Scale = 96d / 72,
+    LossPolicy = OfficeIMO.OfficeLossPolicy.Fail
+};
+options.Fonts.Add("Arial", arialBytes);
+var images = new System.Collections.Generic.List<byte[]>();
+foreach (var page in pages) {
+    var image = page.CreateDrawing().ToImage(options);
+    images.Add(image.Bytes);
+}
+```
+
 Each `page.Sections` entry supplies the top and visible height in twips and the evaluated `Content`. The report header precedes the first page header. The report footer follows the last group. See the [fixed-height layout limits](SUPPORT.md#fixed-height-report-pages).
 
 ## Evaluate a control expression

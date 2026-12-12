@@ -5,7 +5,7 @@ using System.Text.Json;
 
 namespace OfficeIMO.Access.Verification {
     internal static class ReportReferenceProbe {
-        internal static void Create(string directory) {
+        internal static void Create(string directory, ReportImageProbe? images = null) {
             foreach (var format in new[] { AccessFileFormat.Mdb, AccessFileFormat.Accdb }) {
                 foreach (int count in new[] { 6, 7, 8, 9, 10, 11, 12, 13, 72, 73, 74, 75 }) {
                     string extension = format == AccessFileFormat.Mdb ? "mdb" : "accdb";
@@ -60,6 +60,7 @@ namespace OfficeIMO.Access.Verification {
                         var actual = XDocument.Parse(svg).Descendants(XName.Get("text", "http://www.w3.org/2000/svg")).Select(t => t.Value);
                         if (!actual.SequenceEqual(expected)) throw new InvalidDataException($"Unexpected SVG text on page {page.Number}.");
                         File.WriteAllText($"{path}-page-{page.Number}.svg", svg);
+                        images?.Render(path, page, drawing);
                     }
                     var placements = pages.Select(page => new {
                         page.Number,
@@ -83,6 +84,7 @@ namespace OfficeIMO.Access.Verification {
                         headerHeight = plan.PageHeader!.Height,
                         footerHeight = plan.PageFooter!.Height
                     }));
+                    images?.VerifyLayout(path);
                 }
             }
         }

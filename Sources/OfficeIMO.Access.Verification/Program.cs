@@ -15,6 +15,11 @@ if (args.Length == 3 && args[0] == "--verify-report-order") {
     return;
 }
 
+if (args.Length == 4 && args[0] == "--compare-report-images") {
+    OfficeIMO.Access.Verification.ReportImageProbe.Compare(args[1], args[2], args[3]);
+    return;
+}
+
 if (args.Length == 2 && args[0] == "--report-reference") {
     OfficeIMO.Access.Verification.ReportReferenceProbe.Create(args[1]);
     return;
