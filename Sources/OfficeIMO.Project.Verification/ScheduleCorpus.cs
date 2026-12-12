@@ -18,7 +18,8 @@ internal static class ScheduleCorpus {
             ["Project2024"] = (BaseScheduleScenarios, BaseNonScheduleScenarios),
             ["Project2024Mpp12"] = (BaseScheduleScenarios, BaseNonScheduleScenarios),
             ["Project2024Semantics"] = (["constraints", "backward", "work-cost", "rich-fields"], []),
-            ["Project2024WorkWeeks"] = (["working-weeks"], [])
+            ["Project2024WorkWeeks"] = (["working-weeks"], []),
+            ["Project2024Interactions"] = (["mixed", "span", "external"], [])
         };
 
     private readonly record struct FixturePair(string Name, string XmlPath, string NativePath);

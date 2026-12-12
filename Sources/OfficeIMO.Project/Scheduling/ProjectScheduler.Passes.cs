@@ -179,6 +179,8 @@ internal sealed partial class ProjectScheduler {
                 DateTime anchor = FromFinish(link) ? node.Finish : node.Start;
                 free = Math.Min(free, MinutesBetween(node, anchor, bound));
             }
+            if (node.Task.Deadline is DateTime deadline)
+                free = Math.Min(free, Math.Max(0m, MinutesBetween(node, node.Finish, deadline)));
             if (node.Task.ConstraintType is ProjectConstraintType.MustStartOn or ProjectConstraintType.MustFinishOn) free = 0;
             else if (node.Task.ConstraintType is ProjectConstraintType.StartNoLaterThan or ProjectConstraintType.FinishNoLaterThan) free = Math.Min(free, total);
             results.Add(node.Task, new ProjectTaskSchedule(node.Task.Uid, node.Start, node.Finish, node.EarlyStart, node.EarlyFinish,
@@ -193,11 +195,19 @@ internal sealed partial class ProjectScheduler {
             if (!task.IsSummary || task.IsActive == false) continue;
             var children = (task.Uid == 0 ? _document.Tasks.Where(t => t.Uid != 0) : task.Children).Where(results.ContainsKey).Select(t => results[t]).ToArray();
             if (children.Length == 0) continue;
-            decimal summaryMinutes = CalendarMath(new[] { task.Calendar ?? _document.Calendar ?? throw new InvalidOperationException("Summary rollup requires a project calendar.") })
-                .Between(children.Min(c => c.Start), children.Max(c => c.Finish));
-            results.Add(task, new ProjectTaskSchedule(task.Uid, children.Min(c => c.Start), children.Max(c => c.Finish),
-                children.Min(c => c.EarlyStart), children.Max(c => c.EarlyFinish), children.Min(c => c.LateStart), children.Max(c => c.LateFinish),
-                children.Min(c => c.TotalSlackMinutes), children.Min(c => c.FreeSlackMinutes), children.Any(c => c.IsCritical), true,
+            var calendar = CalendarMath(new[] { task.Calendar ?? _document.Calendar ?? throw new InvalidOperationException("Summary rollup requires a project calendar.") });
+            var start = children.Min(c => c.Start);
+            var finish = children.Max(c => c.Finish);
+            var earlyStart = children.Min(c => c.EarlyStart);
+            var earlyFinish = children.Max(c => c.EarlyFinish);
+            var lateStart = children.Min(c => c.LateStart);
+            var lateFinish = children.Max(c => c.LateFinish);
+            decimal summaryMinutes = calendar.Between(start, finish);
+            // The limiting start and finish may belong to different children. A link inside
+            // the summary can exhaust a child's free slack while leaving the whole span movable.
+            decimal total = Math.Min(calendar.Between(earlyStart, lateStart), calendar.Between(earlyFinish, lateFinish));
+            results.Add(task, new ProjectTaskSchedule(task.Uid, start, finish, earlyStart, earlyFinish, lateStart, lateFinish,
+                total, Math.Max(0m, total), total <= _criticalSlackMinutes, true,
                 ResultDuration(task, summaryMinutes, false), _options.CalculateAssignments ? SummaryTotals(task, children, summaryMinutes) : null,
                 decisions: SummaryDecisions(children)));
         }

@@ -1,0 +1,40 @@
+{
+  "producer": "Microsoft Project",
+  "version": "16.0",
+  "build": "16.0.20625.20206",
+  "provenance": "Synthetic OfficeIMO calendar, dependency, constraint and deadline schedules.",
+  "redistribution": "MIT repository license. Microsoft Project is not redistributed.",
+  "formatFamily": "MPP14 and Project XML SaveVersion 14",
+  "files": [
+    {
+      "file": "external.mpp",
+      "sha256": "8218564546073cd279f4e68a98659fe68f1a10f061fcf0e050f4afd287bf93b4",
+      "bytes": 245760
+    },
+    {
+      "file": "external.xml",
+      "sha256": "9fdb13ffc6f5bd1ebf5a78210ca68b244ad6b419583106b2f3965f0d5f701bb4",
+      "bytes": 63923
+    },
+    {
+      "file": "mixed.mpp",
+      "sha256": "d2cda5bfd0a9b1512fa3d237a901ec0a7a2d16f4a74bd116e2a6db8ede48202c",
+      "bytes": 245760
+    },
+    {
+      "file": "mixed.xml",
+      "sha256": "165666e8ef709ad07afe914de9ad0fe89f516b3cbbaeac7300dd6366f57b15c2",
+      "bytes": 61495
+    },
+    {
+      "file": "span.mpp",
+      "sha256": "aee9d41936acc8455b3c8bc67bdc77fdd08abdf06c8cc1e5924d96251b2219a8",
+      "bytes": 252416
+    },
+    {
+      "file": "span.xml",
+      "sha256": "d04a1a9293dc689c309c32b81bf681b1777e7b4e8452863197eacdb2aa75ac3a",
+      "bytes": 90384
+    }
+  ]
+}

@@ -42,6 +42,8 @@ The tested Project build exports a cost-resource assignment of 300 to XML with a
 
 ## Scheduling and assignment analysis
 
+[Summary slack and deadline fixtures](../OfficeIMO.Project.Tests/Fixtures/Project2024Interactions/README.md) compare XML and MPP14 calculations with Project 2024. The summary uses the smaller working-time difference between its early and late starts or finishes. Summary free slack cannot fall below zero. A deadline limits the free slack of its task even when the project finishes later.
+
 XML and native task duration, actual duration, and remaining duration share one unit, elapsed flag, and estimated flag. Save assessment rejects conflicting formats. XML derives the format from the available progress durations when total duration is absent. Applying assignment calculations expresses all three durations in the calculated task format.
 
 Assignment analysis reports total, actual, and remaining resource-cost caches independently of assignment aggregates. A known mismatch produces a diagnostic without changing either observation. Earned-value analysis accepts entered actual costs at or after the project status date when recorded actual dates do not extend beyond the requested boundary; earlier historical queries still require dated cost evidence.

@@ -3,6 +3,28 @@ namespace OfficeIMO.Project.Tests;
 public sealed class ProjectScheduleDecisionTests {
     private static readonly DateTime Monday = new DateTime(2026, 10, 5, 8, 0, 0);
 
+    [Theory]
+    [InlineData("mixed", 11)]
+    [InlineData("span", 19)]
+    [InlineData("external", 13)]
+    public void RollupSlackAndDeadlinesMatchProjectWithoutApplyingTheSchedule(string name, int count) {
+        using var native = ProjectDocument.Load(ProjectNativeTests.Fixture(name + ".mpp", "Project2024Interactions"));
+        using var expected = ProjectDocument.Load(ProjectNativeTests.Fixture(name + ".xml", "Project2024Interactions"));
+        var revision = native.Revision;
+        var schedule = native.CalculateSchedule();
+        schedule.Report.ThrowIfErrors();
+        Assert.Equal(revision, native.Revision);
+        Assert.Equal(count, schedule.Tasks.Count);
+        foreach (var task in schedule.Tasks) {
+            var stored = expected.Tasks.GetByUid(task.TaskUid);
+            Assert.Equal(stored.Start, task.Start);
+            Assert.Equal(stored.Finish, task.Finish);
+            Assert.Equal(stored.TotalSlackMinutes, task.TotalSlackMinutes);
+            Assert.Equal(stored.FreeSlackMinutes, task.FreeSlackMinutes);
+            Assert.Equal(stored.IsCritical, task.IsCritical);
+        }
+    }
+
     [Fact]
     public void ForwardDecisionsRetainTheCalculatedBoundsAssignmentsAndRollup() {
         using var project = ProjectDocument.Create();
