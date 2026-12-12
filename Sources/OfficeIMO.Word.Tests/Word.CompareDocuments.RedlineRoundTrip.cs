@@ -947,6 +947,148 @@ namespace OfficeIMO.Tests {
             Assert.Equal(editedText, Assert.Single(accepted.Descendants<TextBoxContent>()).InnerText);
         }
 
+        [Theory]
+        [InlineData("spanning", "OneTwo")]
+        [InlineData("first", "One")]
+        [InlineData("suffix", "Address")]
+        public void CompareRedlineKeepsMovedBookmarkEndpoints(string scenario, string expected) {
+            string prefix = Path.Combine(_directoryWithFiles, $"compare_box_range_{scenario}");
+            string source = prefix + "_source.docx", target = prefix + "_target.docx", output = prefix + "_output.docx";
+            using (WordDocument original = WordDocument.Create(source))
+            using (WordDocument edited = WordDocument.Create(target)) {
+                original.AddParagraph();
+                edited.AddParagraph().AddTextBox("Address", WordImageTextWrapping.Square);
+                original.Save();
+                edited.Save();
+            }
+            void Populate(string file, bool inBox) {
+                using var package = DocumentFormat.OpenXml.Packaging.WordprocessingDocument.Open(file, true);
+                var body = package.MainDocumentPart!.Document.Body!;
+                DocumentFormat.OpenXml.OpenXmlCompositeElement story = inBox ? body.Descendants<TextBoxContent>().Single() : body;
+                foreach (var paragraph in story.Elements<Paragraph>().ToArray()) paragraph.Remove();
+                var first = story.PrependChild(new Paragraph())!;
+                string id = inBox ? "19" : "2";
+                if (scenario == "suffix") first.Append(new Run(new Text("Prefix ") { Space = DocumentFormat.OpenXml.SpaceProcessingModeValues.Preserve }));
+                first.Append(new BookmarkStart { Name = "Destination", Id = id }, new Run(new Text(scenario == "suffix" ? "Address" : "One")));
+                var last = scenario == "suffix" ? first : story.InsertAfter(new Paragraph(new Run(new Text("Two"))), first)!;
+                (scenario == "spanning" ? last : first).Append(new BookmarkEnd { Id = id });
+            }
+            Populate(source, false);
+            Populate(target, true);
+            WordDocumentComparer.Compare(source, target, output);
+
+            foreach (bool accept in new[] { false, true }) {
+                using var result = DocumentFormat.OpenXml.Packaging.WordprocessingDocument.Open(ResolveRedline(output, prefix, accept), false);
+                var body = result.MainDocumentPart!.Document.Body!;
+                var start = Assert.Single(body.Descendants<BookmarkStart>());
+                var end = Assert.Single(body.Descendants<BookmarkEnd>());
+                Assert.Equal("Destination", start.Name!.Value);
+                Assert.Equal(start.Id!.Value, end.Id!.Value);
+                Assert.Equal(accept, start.Ancestors<TextBoxContent>().Any());
+                Assert.Equal(accept, end.Ancestors<TextBoxContent>().Any());
+                var range = body.Descendants().SkipWhile(node => node != start).TakeWhile(node => node != end);
+                Assert.Equal(expected, string.Concat(range.OfType<Text>().Select(text => text.Text)));
+                Assert.Equal(scenario == "suffix" ? "Prefix Address" : "OneTwo", string.Concat(body.Descendants<Text>().Select(t => t.Text)));
+            }
+        }
+
+        [Theory]
+        [InlineData(true)]
+        [InlineData(false)]
+        public void CompareRedlineKeepsRetainedCommentOnMovedText(bool linkedSource) {
+            string prefix = Path.Combine(_directoryWithFiles, $"compare_box_retained_comment_{linkedSource}");
+            string source = prefix + "_source.docx", target = prefix + "_target.docx", output = prefix + "_output.docx";
+            using (WordDocument original = WordDocument.Create(source))
+            using (WordDocument edited = WordDocument.Create(target)) {
+                original.AddParagraph("Address").AddComment("Ann Reviewer", "AR", "Verify address");
+                edited.AddParagraph("Address").AddComment("Ann Reviewer", "AR", "Verify address");
+                edited.AddParagraph().AddTextBox("Address", WordImageTextWrapping.Square);
+                original.Save();
+                edited.Save();
+            }
+            static CommentReference WrapReference(Paragraph paragraph) {
+                var reference = paragraph.Descendants<CommentReference>().Single();
+                var referenceRun = reference.Ancestors<Run>().First();
+                var link = referenceRun.InsertBeforeSelf(new Hyperlink { Anchor = "Review" });
+                referenceRun.Remove();
+                link!.Append(referenceRun);
+                return reference;
+            }
+            if (linkedSource) {
+                using var package = DocumentFormat.OpenXml.Packaging.WordprocessingDocument.Open(source, true);
+                WrapReference(package.MainDocumentPart!.Document.Body!.Elements<Paragraph>().Single());
+            }
+            using (var package = DocumentFormat.OpenXml.Packaging.WordprocessingDocument.Open(target, true)) {
+                var body = package.MainDocumentPart!.Document.Body!;
+                var paragraph = body.Elements<Paragraph>().First();
+                paragraph.Remove();
+                var box = body.Descendants<TextBoxContent>().Single();
+                box.RemoveAllChildren();
+                box.Append(paragraph);
+                WrapReference(paragraph).Id = "42";
+                paragraph.Descendants<CommentRangeStart>().Single().Id = "42";
+                paragraph.Descendants<CommentRangeEnd>().Single().Id = "42";
+                package.MainDocumentPart.WordprocessingCommentsPart!.Comments!.Elements<Comment>().Single().Id = "42";
+            }
+            WordDocumentComparer.Compare(source, target, output);
+            foreach (bool accept in new[] { false, true }) {
+                using var result = DocumentFormat.OpenXml.Packaging.WordprocessingDocument.Open(ResolveRedline(output, prefix, accept), false);
+                var body = result.MainDocumentPart!.Document.Body!;
+                var reference = Assert.Single(body.Descendants<CommentReference>());
+                var comment = Assert.Single(result.MainDocumentPart.WordprocessingCommentsPart!.Comments!.Elements<Comment>());
+                Assert.Equal("Verify address", comment.InnerText);
+                Assert.Equal(comment.Id!.Value, reference.Id!.Value);
+                Assert.Equal(accept, reference.Ancestors<TextBoxContent>().Any());
+                Assert.Equal(accept || linkedSource, reference.Ancestors<Hyperlink>().Any());
+                var start = Assert.Single(body.Descendants<CommentRangeStart>());
+                var end = Assert.Single(body.Descendants<CommentRangeEnd>());
+                Assert.Equal(reference.Id.Value, start.Id!.Value);
+                Assert.Equal(reference.Id.Value, end.Id!.Value);
+                Assert.Equal("Address", string.Concat(body.Descendants().SkipWhile(node => node != start)
+                    .TakeWhile(node => node != end).OfType<Text>().Select(t => t.Text)));
+            }
+        }
+
+        [Theory]
+        [InlineData(true)]
+        [InlineData(false)]
+        public void CompareRedlineKeepsOneLinkedLogoBesideMovedText(bool trailingBreak) {
+            string prefix = Path.Combine(_directoryWithFiles, $"compare_box_linked_logo_{trailingBreak}");
+            string source = prefix + "_source.docx", target = prefix + "_target.docx", output = prefix + "_output.docx";
+            foreach (string file in new[] { source, target }) {
+                using (WordDocument document = WordDocument.Create(file)) {
+                    var paragraph = document.AddParagraph();
+                    paragraph.AddImage(Path.Combine(_directoryWithImages, "EvotecLogo.png"), OfficeIMO.OfficeLength.Pixels(80), OfficeIMO.OfficeLength.Pixels(40));
+                    if (file == source) paragraph.AddText("Address");
+                    else paragraph.AddTextBox("Address", WordImageTextWrapping.Square);
+                    document.Save();
+                }
+                using var package = DocumentFormat.OpenXml.Packaging.WordprocessingDocument.Open(file, true);
+                var run = package.MainDocumentPart!.Document.Body!.Descendants<DocumentFormat.OpenXml.Drawing.Blip>().Single().Ancestors<Run>().First();
+                var shape = run.Elements<DocumentFormat.OpenXml.AlternateContent>().SingleOrDefault();
+                if (shape != null) {
+                    if (!trailingBreak) {
+                        foreach (var lineBreak in shape.Descendants<Break>().ToArray()) lineBreak.Remove();
+                    }
+                    shape.Remove();
+                    run.InsertAfterSelf(new Run(shape));
+                }
+                var link = run.InsertBeforeSelf(new Hyperlink { Anchor = "Logo" });
+                run.Remove();
+                link!.Append(run);
+            }
+            WordDocumentComparer.Compare(source, target, output);
+            foreach (bool accept in new[] { false, true }) {
+                using var result = DocumentFormat.OpenXml.Packaging.WordprocessingDocument.Open(ResolveRedline(output, prefix, accept), false);
+                var body = result.MainDocumentPart!.Document.Body!;
+                var logo = Assert.Single(body.Descendants<DocumentFormat.OpenXml.Drawing.Blip>());
+                Assert.Equal("Logo", Assert.Single(logo.Ancestors<Hyperlink>()).Anchor!.Value);
+                Assert.Equal(accept, body.Descendants<TextBoxContent>().Any());
+                Assert.Equal(accept && trailingBreak, body.Descendants<Break>().Any());
+                Assert.Equal("Address", string.Concat(body.Descendants<Text>().Select(t => t.Text)));
+            }
+        }
+
         [Fact]
         public void CompareRedlineRestoresWrappedParagraphBesideTextBox() {
             string prefix = Path.Combine(_directoryWithFiles, "compare_wrapped_paragraph_beside_box");

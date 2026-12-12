@@ -34,24 +34,64 @@ namespace OfficeIMO.Word {
             return true;
         }
 
-        // A bookmark inside an inserted shape would disappear on rejection. Let
-        // the restored paragraph write its markers once, using the existing id.
-        private static void ReleaseBoxBookmarks(OfficeXmlNode source, OfficeXmlNode boxParagraph) {
-            if (!source.Child(W, "bookmarkStart").Exists || !boxParagraph.Child(W, "bookmarkStart").Exists ||
-                WordPackageView.OwnedPartContaining(source) is not { } sourcePart ||
-                WordPackageView.OwnedPartContaining(boxParagraph) is not { } targetPart ||
-                targetPart.Root.Tree is not { } tree) return;
-
+        // A range can start and end in different paragraphs. Match names across
+        // the group, pairing each side's endpoints by that document's own ids.
+        private static HashSet<string> PrepareBoxBookmarks(List<OfficeXmlNode> originals, List<OfficeXmlNode> boxed, bool reuseMark) {
+            var deletedIds = new HashSet<string>(StringComparer.Ordinal);
+            var sourceMarkers = BoxMarkers(originals, "bookmarkStart", "bookmarkEnd");
+            if (sourceMarkers.Count == 0 || WordPackageView.OwnedPartContaining(originals[0]) is not { } sourcePart ||
+                WordPackageView.OwnedPartContaining(boxed[0]) is not { } targetPart || targetPart.Root.Tree is not { } tree) return deletedIds;
+            var targetMarkers = BoxMarkers(boxed, "bookmarkStart", "bookmarkEnd");
             var state = CarriedBookmarkState.GetValue(tree, _ => new CarriedBookmarks(targetPart.Root));
-            foreach (var start in boxParagraph.Children(W, "bookmarkStart").ToList()) {
-                if (start.Attribute(W, "name") is not { } name || start.Attribute(W, "id") is not { } id) continue;
-                var original = ChildrenW(source, "bookmarkStart").FirstOrDefault(marker => marker.Attribute(W, "name") == name);
-                var end = ChildrenW(boxParagraph, "bookmarkEnd").FirstOrDefault(marker => marker.Attribute(W, "id") == id);
-                if (!end.Exists || original.Attribute(W, "id") is not { } sourceId) continue;
+            foreach (var start in targetMarkers) {
+                if (!start.Is(W, "bookmarkStart") || start.Attribute(W, "name") is not { } name ||
+                    start.Attribute(W, "id") is not { } id) continue;
+                var original = sourceMarkers.FirstOrDefault(marker => marker.Is(W, "bookmarkStart") && marker.Attribute(W, "name") == name);
+                if (original.Attribute(W, "id") is not { } sourceId) continue;
+                var end = targetMarkers.FirstOrDefault(marker => marker.Is(W, "bookmarkEnd") && marker.Attribute(W, "id") == id);
+                var originalEnd = sourceMarkers.FirstOrDefault(marker => marker.Is(W, "bookmarkEnd") && marker.Attribute(W, "id") == sourceId);
+                if (!end.Exists || !originalEnd.Exists) continue;
+
+                // Only a whole-paragraph range on a shared mark can surround both alternatives.
+                // A carried range has no independent target copy either.
+                bool shared = reuseMark && originals.Count == 1 && CoversParagraph(original, originalEnd) && CoversParagraph(start, end);
+                if (shared || state.Carried.ContainsKey(id)) {
+                    start.RemoveKeepingLeadingMarkup();
+                    end.RemoveKeepingLeadingMarkup();
+                } else {
+                    // Keep the exact edited endpoints in the inserted box. The original
+                    // range has its own id and survives only when the deletion is rejected.
+                    id = (state.NextId++).ToString(System.Globalization.CultureInfo.InvariantCulture);
+                    deletedIds.Add(id);
+                }
                 state.Ids[sourcePart.PartName + "\u001f" + sourceId] = id;
                 state.Carried[id] = (sourcePart, sourceId, name);
-                start.RemoveKeepingLeadingMarkup();
-                end.RemoveKeepingLeadingMarkup();
+            }
+            return deletedIds;
+
+            static bool CoversParagraph(OfficeXmlNode start, OfficeXmlNode end) =>
+                start.Parent.Is(W, "p") && start.Parent == end.Parent &&
+                !start.Parent.Children().ToList().TakeWhile(child => child != start).Any(HasVisibleContent) &&
+                !start.Parent.Children().ToList().SkipWhile(child => child != end).Skip(1).Any(HasVisibleContent);
+        }
+
+        private static List<OfficeXmlNode> BoxMarkers(List<OfficeXmlNode> paragraphs, params string[] names) =>
+            paragraphs.SelectMany(paragraph => paragraph.DescendantElements(excludeUnknownContent: false)
+                .Where(node => node.NamespaceId == W && names.Contains(node.LocalName) && AncestorW(node, "p") == paragraph)).ToList();
+
+        private static void TrackRestoredBoxMarkers(OfficeXmlNode paragraph, HashSet<string> bookmarks, HashSet<string>? comments,
+            WordComparisonOptions options) {
+            if (bookmarks.Count == 0 && (comments == null || comments.Count == 0)) return;
+            foreach (var marker in paragraph.DescendantElements(excludeUnknownContent: false).ToList()) {
+                if (marker.Attribute(W, "id") is not { } id || AncestorW(marker, "p") != paragraph) continue;
+                if (marker.Is(W, "bookmarkStart") || marker.Is(W, "bookmarkEnd")) {
+                    if (!bookmarks.Contains(id)) continue;
+                } else if (!IsCommentMarker(marker) || comments?.Contains(id) != true) continue;
+                var node = marker.Is(W, "commentReference") ? marker.Parent : marker;
+                if (IsInRevision(node, paragraph)) continue;
+                var deletion = node.Parent.InsertBefore(node.CreateElement(W, "del"), node);
+                SetRevisionAttributes(deletion, options.RevisionAuthor, options.RevisionDate ?? DateTime.Now);
+                node.Tree!.MoveWithLeadingMarkup(node.Node, deletion.Node, OfficeXmlTree.NoNode);
             }
         }
 

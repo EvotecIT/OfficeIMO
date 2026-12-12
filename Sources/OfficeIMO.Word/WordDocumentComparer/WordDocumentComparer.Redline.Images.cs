@@ -124,7 +124,8 @@ namespace OfficeIMO.Word {
 
         // A text box can contain no image relationship. Tracking just the paragraphs
         // inside its drawing leaves the shape and the fallback text on rejection.
-        private static void TrackAddedTextBoxes(WordPackageView source, WordPackageView target, WordComparisonOptions options, HashSet<OfficeXmlNode> insertedParagraphs) {
+        private static void TrackAddedTextBoxes(WordPackageView source, WordPackageView target, WordComparisonOptions options,
+            HashSet<OfficeXmlNode> targetOwnRemovals, HashSet<OfficeXmlNode> insertedParagraphs) {
             if (!RedlineStories.TracksImages(options) || !options.TrackTextFindings ||
                 !RedlineStories.IncludesScope(options, WordComparisonScope.Paragraph)) return;
             OfficeXmlNode body = BodyOf(target.Main);
@@ -135,8 +136,11 @@ namespace OfficeIMO.Word {
             foreach (OfficeXmlNode paragraph in body.Children(W, "p")) {
                 foreach (OfficeXmlNode run in paragraph.Children(W, "r").ToList()) {
                     foreach (OfficeXmlNode alternate in run.Children(Mc, "AlternateContent").ToList()) {
+                        // The word diff may already have revised text inside the new
+                        // shape. Only pre-existing deletions belong to the edited input.
                         if (!alternate.DescendantElements(W, "txbxContent").Any() ||
-                            alternate.DescendantElements(W, "del").Any() || alternate.DescendantElements(W, "moveFrom").Any()) continue;
+                            alternate.DescendantElements(W, "del").Any(targetOwnRemovals.Contains) ||
+                            alternate.DescendantElements(W, "moveFrom").Any()) continue;
                         foreach (OfficeXmlNode box in alternate.DescendantElements(W, "txbxContent")) {
                             foreach (OfficeXmlNode inner in box.Children(W, "p")) insertedParagraphs.Add(inner);
                         }

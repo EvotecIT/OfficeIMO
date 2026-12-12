@@ -141,17 +141,13 @@ namespace OfficeIMO.Word {
             ApplyContentControlFindings(source, target, result, options, targetOwnControls, TargetForSourceParagraph, rowControls);
             // Restore moved paragraphs first so the image pass knows which pictures they carry.
             var insertedBoxParagraphs = new HashSet<OfficeXmlNode>();
-            TrackAddedTextBoxes(source, target, options, insertedBoxParagraphs);
+            TrackAddedTextBoxes(source, target, options, targetOwnRemovals, insertedBoxParagraphs);
             if (insertedBoxParagraphs.Count != 0) {
-                var moves = new List<(RedlineParagraphEntry Source, OfficeXmlNode Holder)>();
+                var moves = new List<(RedlineParagraphEntry Source, OfficeXmlNode BoxParagraph, OfficeXmlNode Holder)>();
                 foreach (var entry in sourceParagraphs) {
                     if (entry.Paragraph.Parent.Is(W, "body") && !deletedParagraphCopies.ContainsKey(entry.Paragraph) &&
                         MatchedTarget(entry) is { } match && insertedBoxParagraphs.Contains(match.Paragraph)) {
-                        // The word diff or the unchanged paragraph pass may already have
-                        // placed the source anchors inside the shape about to be rejected.
-                        CommentStateFor(target.Main)?.ReleaseCarriedMarkers(match.Paragraph);
-                        ReleaseBoxBookmarks(entry.Paragraph, match.Paragraph);
-                        moves.Add((entry, OutsideTextBoxesOf(match.Paragraph, default)));
+                        moves.Add((entry, match.Paragraph, OutsideTextBoxesOf(match.Paragraph, default)));
                     }
                 }
                 foreach (var group in moves.GroupBy(move => move.Holder)) {
@@ -161,11 +157,15 @@ namespace OfficeIMO.Word {
                         !targetParagraphs.Any(candidate => candidate.Paragraph == holder);
                     var section = last.Paragraph.Child(W, "pPr").Child(W, "sectPr");
                     bool separateSection = reuseMark && section.Exists && HasFollowingParagraph(holder);
+                    var originals = group.Select(move => move.Source.Paragraph).ToList();
+                    var boxed = group.Select(move => move.BoxParagraph).ToList();
+                    var bookmarks = PrepareBoxBookmarks(originals, boxed, reuseMark && !separateSection);
+                    var comments = CommentStateFor(target.Main)?.PrepareBoxComments(originals, boxed);
                     // An empty holder replaces the whole group. Its pictures belong to
                     // the edited side, even when a logo kept its original position.
                     if (reuseMark) {
                         WrapUntrackedRuns(holder, "ins", options, options.RevisionDate ?? DateTime.Now,
-                            run => run.Parent == holder && HasPicture(run));
+                            run => AncestorW(run, "p") == holder && HasPicture(run));
                     }
                     if (separateSection) {
                         TrackParagraphMark(holder, "ins", options);
@@ -179,7 +179,7 @@ namespace OfficeIMO.Word {
                     }
                     // The last paragraph can share the empty anchor's mark. All earlier
                     // paragraphs must precede it, even when the next match is inside the box.
-                    foreach (var (entry, _) in group) {
+                    foreach (var (entry, _, _) in group) {
                         if (reuseMark && !separateSection && entry == last) {
                             RestoreTextBoxAnchor(entry.Paragraph, holder, options);
                             deletedParagraphCopies[entry.Paragraph] = holder;
@@ -188,6 +188,7 @@ namespace OfficeIMO.Word {
                                 paragraphPlaces.Find(last), GetParagraphText(entry.Paragraph), options,
                                 beforeTable: reuseMark ? holder : paragraphPlaces.FindTable(last));
                         }
+                        TrackRestoredBoxMarkers(deletedParagraphCopies[entry.Paragraph], bookmarks, comments, options);
                     }
                 }
                 if (moves.Count != 0) OrderDeletedCopies(sourceParagraphs, deletedParagraphCopies, null, options);

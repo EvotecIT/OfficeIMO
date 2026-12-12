@@ -270,7 +270,11 @@ namespace OfficeIMO.Word {
                 }
                 if (child.NamespaceId == W && TrackedContentContainers.Contains(child.LocalName)) {
                     KeepOnlyTrackedContent(child, revisionName);
-                    if (child.DescendantElements(W, revisionName).Any()) continue;
+                    // A hyperlink can contain just an anchor. Keep the wrapper when
+                    // its carried markers survived, even without a text revision.
+                    if (child.DescendantElements(excludeUnknownContent: false).Any(node =>
+                        node.Is(W, revisionName) || IsCommentMarker(node) ||
+                        node.Is(W, "bookmarkStart") || node.Is(W, "bookmarkEnd"))) continue;
                 }
                 if (child.NamespaceId == W && child.LocalName.EndsWith("Pr", StringComparison.Ordinal)) continue;
                 child.Remove();
