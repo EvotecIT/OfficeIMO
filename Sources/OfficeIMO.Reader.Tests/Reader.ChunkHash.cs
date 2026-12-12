@@ -27,8 +27,11 @@ public sealed class ReaderChunkHashTests {
         var expected = new StringBuilder("officeimo.reader.chunk.v2:");
         foreach (string field in fields) expected.Append(field.Length.ToString(CultureInfo.InvariantCulture)).Append(':').Append(field);
         expected.Append("16:logicalOrder:-42");
-        string expectedHash = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(expected.ToString()))).ToLowerInvariant();
+        byte[] digest;
+        using (var sha256 = SHA256.Create()) digest = sha256.ComputeHash(Encoding.UTF8.GetBytes(expected.ToString()));
+        var expectedHash = new StringBuilder(digest.Length * 2);
+        foreach (byte value in digest) expectedHash.Append(value.ToString("x2", CultureInfo.InvariantCulture));
 
-        Assert.Equal(expectedHash, DocumentReaderEngine.ComputeChunkHash(chunk));
+        Assert.Equal(expectedHash.ToString(), DocumentReaderEngine.ComputeChunkHash(chunk));
     }
 }
