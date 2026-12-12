@@ -2367,6 +2367,51 @@
       ]
     },
     {
+      "name": "Export-OfficeReport",
+      "alias": null,
+      "status": "new",
+      "synopsis": "Render a local RDL or RDLC with JSON bindings to a new PDF or paginated XLSX file.",
+      "outputType": "OfficeReportExportResult",
+      "shouldProcess": true,
+      "parameterSets": [
+        {
+          "name": "LiteralPath",
+          "default": true,
+          "parameters": [
+            {
+              "name": "LiteralPath",
+              "type": "string",
+              "mandatory": true,
+              "position": 0,
+              "pipeline": "none"
+            },
+            {
+              "name": "DataPath",
+              "type": "string",
+              "mandatory": true,
+              "position": 1,
+              "pipeline": "none"
+            },
+            {
+              "name": "OutputPath",
+              "type": "string",
+              "mandatory": true,
+              "position": 2,
+              "pipeline": "none"
+            }
+          ]
+        }
+      ],
+      "notes": "No queries are run. The JSON file supplies named datasets. Existing destinations are refused.",
+      "examples": [
+        {
+          "title": "Save a paginated report",
+          "description": "Render local sales data into a PDF.",
+          "code": "Export-OfficeReport -LiteralPath ./RegionalSales.rdlc -DataPath ./sales.json -OutputPath ./sales.pdf"
+        }
+      ]
+    },
+    {
       "name": "Get-OfficeReportInfo",
       "alias": null,
       "status": "new",

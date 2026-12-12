@@ -22,7 +22,7 @@ public sealed partial class MainWindowViewModel {
             var report = await Task.Run(() => OfficeReportInspection.Inspect(path, cancellationToken), cancellationToken)
                 .ConfigureAwait(true);
             if (!_disposed && !cancellationToken.IsCancellationRequested)
-                await show(Path.GetFileName(path), report).ConfigureAwait(true);
+                await show(path, report).ConfigureAwait(true);
         } catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested) {
         } catch (Exception error) {
             ErrorMessage = StudioMessages.Describe(error);

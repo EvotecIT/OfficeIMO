@@ -8,11 +8,12 @@ using OfficeIMO.Workflows;
 
 namespace OfficeIMO.Studio.Features.Shell;
 
-internal sealed class ReportInspectionDialog(string name, OfficeReportInspection report, IStudioLocalizer localizer)
-    : StudioDialogWindow(new ReportInspectionContent(name, report, localizer));
+internal sealed class ReportInspectionDialog(string path, OfficeReportInspection report, IStudioLocalizer localizer, IStudioFileDialogs dialogs)
+    : StudioDialogWindow(new ReportInspectionContent(path, report, localizer, dialogs));
 
 internal sealed class ReportInspectionContent : StudioDialogContent {
-    internal ReportInspectionContent(string name, OfficeReportInspection report, IStudioLocalizer localizer) {
+    internal ReportInspectionContent(string path, OfficeReportInspection report, IStudioLocalizer localizer, IStudioFileDialogs dialogs) {
+        string name = System.IO.Path.GetFileName(path);
         Title = localizer.Get("Commands.InspectReport.Title");
         Width = 580;
         Height = 390;
@@ -46,6 +47,14 @@ internal sealed class ReportInspectionContent : StudioDialogContent {
                 if (!compiled) Add(group.Key);
             }
             if (report.SavedDataFinding is { } issue) Add(issue);
+        }
+        if (report.Finding is null && System.IO.Path.GetExtension(path).ToLowerInvariant() is ".rdlc" or ".rdl" &&
+            report.OutputCodes.TryGetValue("Png", out string? preview) && preview == "REPORT_ESTATE_DEFINITION_COMPILED") {
+            Width = 740;
+            Height = 680;
+            var execution = new ReportPreviewPanel(path, report, localizer, dialogs);
+            Closed += (_, _) => execution.Dispose();
+            panel.Children.Add(execution);
         }
         if (report.SourceSha256 is { } hash) Add("SHA-256" + Environment.NewLine + hash);
         var close = new Button { Content = localizer.Get("Common.Close"), IsDefault = true, Classes = { "primary" },

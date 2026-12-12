@@ -586,8 +586,8 @@
           "detail": "Check local RPT, RDL and RDLC definitions for each output without running the report",
           "support": { "windows": "partial", "linux": "planned", "mac": "not-applicable", "ipad": "not-applicable", "iphone": "not-applicable" },
           "notes": {
-            "windows": "Compilation only. Encrypted Crystal definitions stay blocked.",
-            "linux": "Desktop inspection needs Linux qualification."
+            "windows": "Preview RDL and RDLC pages with local JSON data and export a new PDF or XLSX. Crystal inspection checks compilation only. Encrypted definitions stay blocked.",
+            "linux": "Desktop inspection, preview and report export need Linux qualification."
           }
         },
         {

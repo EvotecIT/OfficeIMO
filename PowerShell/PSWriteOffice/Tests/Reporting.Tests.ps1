@@ -8,6 +8,21 @@ BeforeAll {
 }
 
 Describe 'Report readiness' {
+    It 'uses JSON rows for a fresh file, honours WhatIf and refuses replacement' {
+        $source = Join-Path $PSScriptRoot '../../../Sources/OfficeIMO.Reporting.Tests/Fixtures/RegionalSales.rdlc'
+        $bindings = Join-Path $TestDrive '[sales].json'
+        $target = Join-Path $TestDrive 'new.xlsx'
+        Set-Content -LiteralPath $bindings -Encoding Ascii -Value '{"datasets":{"Sales":[{"Region":"North","Amount":42}]}}'
+        Export-OfficeReport $source $bindings $target -WhatIf
+        Test-Path -LiteralPath $target | Should -BeFalse
+        $result = Export-OfficeReport $source $bindings $target -ErrorAction Stop
+        $result.PageCount | Should -Be 1
+        $result.LengthBytes | Should -Be (Get-Item -LiteralPath $target).Length
+        $hash = (Get-FileHash -LiteralPath $target).Hash
+        { Export-OfficeReport $source $bindings $target -ErrorAction Stop } | Should -Throw
+        (Get-FileHash -LiteralPath $target).Hash | Should -Be $hash
+    }
+
     It 'keeps output codes paired with each literal input in a mixed batch' {
         $source = Join-Path $PSScriptRoot '../../../Sources/OfficeIMO.Reporting.Tests/Fixtures/RegionalSales.rdlc'
         $good = Join-Path $TestDrive '[sales].rdlc'

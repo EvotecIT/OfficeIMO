@@ -22,7 +22,8 @@ public sealed class StudioDocumentStructureTests {
             try {
                 window.Show();
                 var model = window.ViewModel;
-                model.FileDialogs = new RecordingFileDialogs { OpenFile = path };
+                var files = new RecordingFileDialogs { OpenFile = path };
+                model.FileDialogs = files;
                 var command = model.Commands["InspectReport"];
                 Assert.True(command.IsAvailable);
                 var operation = command.ExecuteAsync();
@@ -33,6 +34,24 @@ public sealed class StudioDocumentStructureTests {
                 Assert.Contains("RDL-2016", labels);
                 Assert.Contains(services.Localizer.Get("Report.Compiled"), labels);
                 Assert.Contains(labels, label => label?.Contains(services.Localizer.Get("Report.TabularXlsx")) == true);
+                Button ReportButton(string name) =>
+                    Assert.Single(dialog.GetVisualDescendants().OfType<Button>(), b => b.Name == name);
+                var directory = Directory.CreateTempSubdirectory();
+                try {
+                    files.OpenFile = Path.Combine(directory.FullName, "data.json");
+                    File.WriteAllText(files.OpenFile, """{"datasets":{"Sales":[{"Region":"North","Amount":42}]}}""");
+                    ReportButton("ReportOpenData").RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
+                    await TextEditingReviewTests.WaitUntilAsync(() => ReportButton("ReportSavepdf").IsEnabled);
+                    dialog.UpdateLayout();
+                    Assert.Contains(dialog.GetVisualDescendants().OfType<Image>(), image => image.Source != null);
+                    File.Delete(files.OpenFile);
+                    files.SaveFile = Path.Combine(directory.FullName, "sales.pdf");
+                    ReportButton("ReportSavepdf").RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
+                    await TextEditingReviewTests.WaitUntilAsync(() => File.Exists(files.SaveFile));
+                    Assert.True(File.ReadAllBytes(files.SaveFile).AsSpan().StartsWith("%PDF-"u8));
+                } finally {
+                    directory.Delete(recursive: true);
+                }
                 if (Environment.GetEnvironmentVariable("OFFICEIMO_STUDIO_VISUAL_OUTPUT") is { Length: > 0 } output) {
                     Directory.CreateDirectory(output);
                     using var frame = dialog.CaptureRenderedFrame();

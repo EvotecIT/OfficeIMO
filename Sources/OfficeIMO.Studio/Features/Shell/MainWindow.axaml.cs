@@ -179,7 +179,7 @@ public sealed partial class MainWindow : Window {
         document.Session = _session;
         document.PresentedDocument = () => ViewModel;
         document.FileDialogs = FileDialogs;
-        document.ShowReportInspection = (name, report) => new ReportInspectionDialog(name, report, _services.Localizer).ShowDialog(this);
+        document.ShowReportInspection = (name, report) => new ReportInspectionDialog(name, report, _services.Localizer, document.FileDialogs).ShowDialog(this);
         document.CreateSignatureDialog = kind => new Features.Sign.SignatureDialog(kind, _services.Localizer).ShowDialog<StudioSignatureDraft?>(this);
         ConfigureAssistantHost(document);
         return document;

@@ -604,6 +604,9 @@ Exports objects as a designed presentation with editable tables and optional cha
 ### [Export-OfficeProjectReport](Export-OfficeProjectReport.md)
 Exports a captured Project report through the shared PDF, HTML, Word, Excel or PowerPoint adapters.
 
+### [Export-OfficeReport](Export-OfficeReport.md)
+Renders a local RDL or RDLC with JSON bindings to a new PDF or paginated XLSX file.
+
 ### [Export-OfficeToml](Export-OfficeToml.md)
 Writes PowerShell objects to a TOML file; the file form of ConvertTo-OfficeToml.
 

@@ -14,4 +14,14 @@ internal sealed partial class OfficeImoMcpTools {
         [Description("Path to one local report.")] string path, CancellationToken cancellationToken = default) =>
         await ExecuteAsync(() => _service.InspectReportAsync(path, cancellationToken),
             result => result.Format + " / " + (result.Finding ?? result.Profile)).ConfigureAwait(false);
+    [McpServerTool(Name = "officeimo_export_report", Title = "Export a local paginated report",
+        ReadOnly = false, Destructive = false, Idempotent = false, OpenWorld = false,
+        UseStructuredContent = true, OutputSchemaType = typeof(OfficeReportExportResult))]
+    [Description("Create a new PDF or paginated XLSX from an RDL or RDLC and local JSON bindings. Never runs queries. Existing files are refused.")]
+    public async Task<CallToolResult> ExportReportAsync(
+        [Description("Local RDL or RDLC file.")] string path,
+        [Description("JSON with datasets keyed by name, each an array of row objects.")] string dataPath,
+        [Description("New .pdf or .xlsx file.")] string outputPath, CancellationToken cancellationToken = default) =>
+        await ExecuteAsync(() => _service.ExportReportAsync(path, dataPath, outputPath, cancellationToken),
+            result => result.Format + " / " + result.PageCount + " pages").ConfigureAwait(false);
 }

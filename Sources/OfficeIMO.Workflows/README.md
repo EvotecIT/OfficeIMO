@@ -12,7 +12,22 @@ var report = OfficeIMO.Workflows.OfficeReportInspection.Inspect("RegionalSales.r
 Console.WriteLine(report.OutputCodes["Pdf"]);
 ```
 
-This checks local RPT, RDL and RDLC inputs without running the report. Protected definitions return a finding. For binding and rendering use [OfficeIMO.Reporting](../OfficeIMO.Reporting/README.md).
+This checks local RPT, RDL and RDLC inputs without running the report. Protected definitions return a finding. Use [OfficeIMO.Reporting](../OfficeIMO.Reporting/README.md) for programmatic data binding.
+
+## Export a local report
+
+Supply a local RDL or RDLC and a UTF-8 JSON file with one row array per dataset. Use exact field names and scalar values. Include every field, using `null` for a missing value. Use plain decimal notation without exponents. Duplicate, unknown and missing fields are rejected.
+
+```json
+{"datasets":{"Sales":[{"Region":"North","Amount":37.5},{"Region":"South","Amount":7.5}]}}
+```
+
+```csharp
+var result = OfficeIMO.Workflows.OfficeReportExport.Export("RegionalSales.rdlc", "sales.json", "sales.pdf");
+Console.WriteLine(result.PageCount);
+```
+
+A new `.xlsx` destination produces a worksheet per page. Existing files are refused. The local workflow caps JSON at 8 MiB, input at 25,000 rows and 250,000 cells, execution at 1,000,000 work units and output at 250 pages. It never runs a query. Use `Prepare` and `SaveAsync` to export a prepared preview without reopening the data file.
 
 ## Install
 
