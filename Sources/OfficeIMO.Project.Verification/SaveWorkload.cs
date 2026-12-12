@@ -9,7 +9,7 @@ internal static class SaveWorkload {
     internal static int Run(int count, ProjectFileFormat format) {
         if (count < 1 || count > 10000) throw new ArgumentOutOfRangeException(nameof(count));
         if (format != ProjectFileFormat.Xml && format != ProjectFileFormat.Mpp14) throw new ArgumentException("Choose Xml or Mpp14.");
-        var options = new ProjectSaveOptions { Format = format, Indent = false, AllowLoss = true };
+        var options = new ProjectSaveOptions { Format = format, Indent = false };
         byte[] source;
         using (var authored = ProjectDocument.Create()) {
             var start = new DateTime(2026, 10, 5, 8, 0, 0);
@@ -37,7 +37,15 @@ internal static class SaveWorkload {
         document.Save(destination, options);
         watch.Stop();
         long allocated = GC.GetAllocatedBytesForCurrentThread() - before;
-        using var reopened = ProjectDocument.Load(new MemoryStream(destination.ToArray()));
+        byte[] bytes = destination.ToArray();
+        using (var replay = ProjectDocument.Load(new MemoryStream(source, writable: false))) {
+            replay.Tasks.GetByUid(count).Name = "Measured edit";
+            using var second = new MemoryStream();
+            replay.Save(second, options);
+            if (!bytes.AsSpan().SequenceEqual(second.GetBuffer().AsSpan(0, checked((int)second.Length))))
+                throw new InvalidDataException("Identical input and edit produced different bytes.");
+        }
+        using var reopened = ProjectDocument.Load(new MemoryStream(bytes, writable: false));
         if (reopened.AllTasks.Count() != count || reopened.Assignments.Count != count || reopened.Tasks.GetByUid(count).Name != "Measured edit"
             || !reopened.AllTasks.Select(t => t.Uid).OrderBy(uid => uid).SequenceEqual(Enumerable.Range(1, count))
             || !reopened.Assignments.Select(a => a.Uid).OrderBy(uid => uid).SequenceEqual(Enumerable.Range(1, count))
@@ -46,7 +54,7 @@ internal static class SaveWorkload {
             || reopened.AllTasks.Sum(t => t.Work?.Minutes ?? 0m) != count * 60m || reopened.Assignments.Sum(a => a.Work?.Minutes ?? 0m) != count * 60m)
             throw new InvalidDataException("Assessment/save output failed identity, edited-value or work proof.");
         Console.WriteLine(JsonSerializer.Serialize(new { tasks = count, format = format.ToString(), operationMs = watch.Elapsed.TotalMilliseconds,
-            allocatedBytes = allocated, sourceBytes = source.Length, outputBytes = destination.Length,
+            deterministic = true, strict = true, allocatedBytes = allocated, sourceBytes = source.Length, outputBytes = destination.Length,
             peakWorkingSetBytes = Process.GetCurrentProcess().PeakWorkingSet64,
             runtime = System.Runtime.InteropServices.RuntimeInformation.FrameworkDescription }));
         return 0;
