@@ -55,7 +55,7 @@ public static partial class OfficeVisioVisualConversionExtensions {
 
         foreach (var node in envelope.Nodes) {
             if (node.GroupId != null && groups.TryGetValue(node.GroupId, out var group)) {
-                ReparentPreparedShape(page, shapes[node.Id], group);
+                ReparentPreparedShape(page, shapes[node.Id.Trim()], group);
             }
         }
 
