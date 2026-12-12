@@ -1,7 +1,7 @@
 {
-  "generatedAtUtc": "2026-12-12T13:03:21.8651550Z",
+  "generatedAtUtc": "2026-12-12T13:05:21.1147553Z",
   "sourceCount": 170,
-  "referenceCount": 135105,
+  "referenceCount": 135108,
   "duplicateCount": 0,
   "references": [
     {
@@ -1218819,6 +1218819,15 @@
       ]
     },
     {
+      "uid": "P:OfficeIMO.Workflows.PrintSubmission.UsedXps",
+      "name": "PrintSubmission.UsedXps",
+      "href": "/api/workflows/officeimo-workflows-printsubmission/#property-usedxps",
+      "aliases": [
+        "global::OfficeIMO.Workflows.PrintSubmission.UsedXps",
+        "OfficeIMO.Workflows.PrintSubmission.UsedXps"
+      ]
+    },
+    {
       "uid": "P:OfficeIMO.Workflows.ProjectImageExportOptions.BackgroundColor",
       "name": "ProjectImageExportOptions.BackgroundColor",
       "href": "/api/workflows/officeimo-workflows-projectimageexportoptions/#property-backgroundcolor",
@@ -1285564,7 +1285573,7 @@
     {
       "uid": "parameter:Send-OfficePrinter.Borderless",
       "name": "Send-OfficePrinter -Borderless",
-      "href": "/api/powershell/send-officeprinter/#method-send-officeprinter-switchparameter-int32-pscredential-double-string-string-switchparameter-string-officelength-string-officepageorientation-string-officepageselector-int32-string-officepagesize-string-securestring-string-string-switchparameter-switchparameter-switchparameter-string-string-switchparameter-switchparameter-switchparameter",
+      "href": "/api/powershell/send-officeprinter/#method-send-officeprinter-switchparameter-int32-pscredential-double-string-string-switchparameter-string-officelength-string-officepageorientation-string-officepageselector-int32-string-officepagesize-string-securestring-switchparameter-string-string-switchparameter-switchparameter-switchparameter-string-string-switchparameter-switchparameter-switchparameter",
       "aliases": [
         "param:Send-OfficePrinter.Borderless",
         "parameter:Send-OfficePrinter/Borderless",
@@ -1285578,7 +1285587,7 @@
     {
       "uid": "parameter:Send-OfficePrinter.Confirm",
       "name": "Send-OfficePrinter -Confirm",
-      "href": "/api/powershell/send-officeprinter/#method-send-officeprinter-switchparameter-int32-pscredential-double-string-string-switchparameter-string-officelength-string-officepageorientation-string-officepageselector-int32-string-officepagesize-string-securestring-string-string-switchparameter-switchparameter-switchparameter-string-string-switchparameter-switchparameter-switchparameter",
+      "href": "/api/powershell/send-officeprinter/#method-send-officeprinter-switchparameter-int32-pscredential-double-string-string-switchparameter-string-officelength-string-officepageorientation-string-officepageselector-int32-string-officepagesize-string-securestring-switchparameter-string-string-switchparameter-switchparameter-switchparameter-string-string-switchparameter-switchparameter-switchparameter",
       "aliases": [
         "param:Send-OfficePrinter.Confirm",
         "parameter:Send-OfficePrinter/Confirm",
@@ -1285592,7 +1285601,7 @@
     {
       "uid": "parameter:Send-OfficePrinter.Copies",
       "name": "Send-OfficePrinter -Copies",
-      "href": "/api/powershell/send-officeprinter/#method-send-officeprinter-switchparameter-int32-pscredential-double-string-string-switchparameter-string-officelength-string-officepageorientation-string-officepageselector-int32-string-officepagesize-string-securestring-string-string-switchparameter-switchparameter-switchparameter-string-string-switchparameter-switchparameter-switchparameter",
+      "href": "/api/powershell/send-officeprinter/#method-send-officeprinter-switchparameter-int32-pscredential-double-string-string-switchparameter-string-officelength-string-officepageorientation-string-officepageselector-int32-string-officepagesize-string-securestring-switchparameter-string-string-switchparameter-switchparameter-switchparameter-string-string-switchparameter-switchparameter-switchparameter",
       "aliases": [
         "param:Send-OfficePrinter.Copies",
         "parameter:Send-OfficePrinter/Copies",
@@ -1285606,7 +1285615,7 @@
     {
       "uid": "parameter:Send-OfficePrinter.Credential",
       "name": "Send-OfficePrinter -Credential",
-      "href": "/api/powershell/send-officeprinter/#method-send-officeprinter-switchparameter-int32-pscredential-double-string-string-switchparameter-string-officelength-string-officepageorientation-string-officepageselector-int32-string-officepagesize-string-securestring-string-string-switchparameter-switchparameter-switchparameter-string-string-switchparameter-switchparameter-switchparameter",
+      "href": "/api/powershell/send-officeprinter/#method-send-officeprinter-switchparameter-int32-pscredential-double-string-string-switchparameter-string-officelength-string-officepageorientation-string-officepageselector-int32-string-officepagesize-string-securestring-switchparameter-string-string-switchparameter-switchparameter-switchparameter-string-string-switchparameter-switchparameter-switchparameter",
       "aliases": [
         "param:Send-OfficePrinter.Credential",
         "parameter:Send-OfficePrinter/Credential",
@@ -1285620,7 +1285629,7 @@
     {
       "uid": "parameter:Send-OfficePrinter.Dpi",
       "name": "Send-OfficePrinter -Dpi",
-      "href": "/api/powershell/send-officeprinter/#method-send-officeprinter-switchparameter-int32-pscredential-double-string-string-switchparameter-string-officelength-string-officepageorientation-string-officepageselector-int32-string-officepagesize-string-securestring-string-string-switchparameter-switchparameter-switchparameter-string-string-switchparameter-switchparameter-switchparameter",
+      "href": "/api/powershell/send-officeprinter/#method-send-officeprinter-switchparameter-int32-pscredential-double-string-string-switchparameter-string-officelength-string-officepageorientation-string-officepageselector-int32-string-officepagesize-string-securestring-switchparameter-string-string-switchparameter-switchparameter-switchparameter-string-string-switchparameter-switchparameter-switchparameter",
       "aliases": [
         "param:Send-OfficePrinter.Dpi",
         "parameter:Send-OfficePrinter/Dpi",
@@ -1285634,7 +1285643,7 @@
     {
       "uid": "parameter:Send-OfficePrinter.Duplex",
       "name": "Send-OfficePrinter -Duplex",
-      "href": "/api/powershell/send-officeprinter/#method-send-officeprinter-switchparameter-int32-pscredential-double-string-string-switchparameter-string-officelength-string-officepageorientation-string-officepageselector-int32-string-officepagesize-string-securestring-string-string-switchparameter-switchparameter-switchparameter-string-string-switchparameter-switchparameter-switchparameter",
+      "href": "/api/powershell/send-officeprinter/#method-send-officeprinter-switchparameter-int32-pscredential-double-string-string-switchparameter-string-officelength-string-officepageorientation-string-officepageselector-int32-string-officepagesize-string-securestring-switchparameter-string-string-switchparameter-switchparameter-switchparameter-string-string-switchparameter-switchparameter-switchparameter",
       "aliases": [
         "param:Send-OfficePrinter.Duplex",
         "parameter:Send-OfficePrinter/Duplex",
@@ -1285648,7 +1285657,7 @@
     {
       "uid": "parameter:Send-OfficePrinter.Finishing",
       "name": "Send-OfficePrinter -Finishing",
-      "href": "/api/powershell/send-officeprinter/#method-send-officeprinter-switchparameter-int32-pscredential-double-string-string-switchparameter-string-officelength-string-officepageorientation-string-officepageselector-int32-string-officepagesize-string-securestring-string-string-switchparameter-switchparameter-switchparameter-string-string-switchparameter-switchparameter-switchparameter",
+      "href": "/api/powershell/send-officeprinter/#method-send-officeprinter-switchparameter-int32-pscredential-double-string-string-switchparameter-string-officelength-string-officepageorientation-string-officepageselector-int32-string-officepagesize-string-securestring-switchparameter-string-string-switchparameter-switchparameter-switchparameter-string-string-switchparameter-switchparameter-switchparameter",
       "aliases": [
         "param:Send-OfficePrinter.Finishing",
         "parameter:Send-OfficePrinter/Finishing",
@@ -1285662,7 +1285671,7 @@
     {
       "uid": "parameter:Send-OfficePrinter.Grayscale",
       "name": "Send-OfficePrinter -Grayscale",
-      "href": "/api/powershell/send-officeprinter/#method-send-officeprinter-switchparameter-int32-pscredential-double-string-string-switchparameter-string-officelength-string-officepageorientation-string-officepageselector-int32-string-officepagesize-string-securestring-string-string-switchparameter-switchparameter-switchparameter-string-string-switchparameter-switchparameter-switchparameter",
+      "href": "/api/powershell/send-officeprinter/#method-send-officeprinter-switchparameter-int32-pscredential-double-string-string-switchparameter-string-officelength-string-officepageorientation-string-officepageselector-int32-string-officepagesize-string-securestring-switchparameter-string-string-switchparameter-switchparameter-switchparameter-string-string-switchparameter-switchparameter-switchparameter",
       "aliases": [
         "param:Send-OfficePrinter.Grayscale",
         "parameter:Send-OfficePrinter/Grayscale",
@@ -1285676,7 +1285685,7 @@
     {
       "uid": "parameter:Send-OfficePrinter.LiteralPath",
       "name": "Send-OfficePrinter -LiteralPath",
-      "href": "/api/powershell/send-officeprinter/#method-send-officeprinter-switchparameter-int32-pscredential-double-string-string-switchparameter-string-officelength-string-officepageorientation-string-officepageselector-int32-string-officepagesize-string-securestring-string-string-switchparameter-switchparameter-switchparameter-string-string-switchparameter-switchparameter-switchparameter",
+      "href": "/api/powershell/send-officeprinter/#method-send-officeprinter-switchparameter-int32-pscredential-double-string-string-switchparameter-string-officelength-string-officepageorientation-string-officepageselector-int32-string-officepagesize-string-securestring-switchparameter-string-string-switchparameter-switchparameter-switchparameter-string-string-switchparameter-switchparameter-switchparameter",
       "aliases": [
         "param:Send-OfficePrinter.FullName",
         "param:Send-OfficePrinter.LiteralPath",
@@ -1285700,7 +1285709,7 @@
     {
       "uid": "parameter:Send-OfficePrinter.Margin",
       "name": "Send-OfficePrinter -Margin",
-      "href": "/api/powershell/send-officeprinter/#method-send-officeprinter-switchparameter-int32-pscredential-double-string-string-switchparameter-string-officelength-string-officepageorientation-string-officepageselector-int32-string-officepagesize-string-securestring-string-string-switchparameter-switchparameter-switchparameter-string-string-switchparameter-switchparameter-switchparameter",
+      "href": "/api/powershell/send-officeprinter/#method-send-officeprinter-switchparameter-int32-pscredential-double-string-string-switchparameter-string-officelength-string-officepageorientation-string-officepageselector-int32-string-officepagesize-string-securestring-switchparameter-string-string-switchparameter-switchparameter-switchparameter-string-string-switchparameter-switchparameter-switchparameter",
       "aliases": [
         "param:Send-OfficePrinter.Margin",
         "parameter:Send-OfficePrinter/Margin",
@@ -1285714,7 +1285723,7 @@
     {
       "uid": "parameter:Send-OfficePrinter.MediaTypeId",
       "name": "Send-OfficePrinter -MediaTypeId",
-      "href": "/api/powershell/send-officeprinter/#method-send-officeprinter-switchparameter-int32-pscredential-double-string-string-switchparameter-string-officelength-string-officepageorientation-string-officepageselector-int32-string-officepagesize-string-securestring-string-string-switchparameter-switchparameter-switchparameter-string-string-switchparameter-switchparameter-switchparameter",
+      "href": "/api/powershell/send-officeprinter/#method-send-officeprinter-switchparameter-int32-pscredential-double-string-string-switchparameter-string-officelength-string-officepageorientation-string-officepageselector-int32-string-officepagesize-string-securestring-switchparameter-string-string-switchparameter-switchparameter-switchparameter-string-string-switchparameter-switchparameter-switchparameter",
       "aliases": [
         "param:Send-OfficePrinter.MediaTypeId",
         "parameter:Send-OfficePrinter/MediaTypeId",
@@ -1285728,7 +1285737,7 @@
     {
       "uid": "parameter:Send-OfficePrinter.Orientation",
       "name": "Send-OfficePrinter -Orientation",
-      "href": "/api/powershell/send-officeprinter/#method-send-officeprinter-switchparameter-int32-pscredential-double-string-string-switchparameter-string-officelength-string-officepageorientation-string-officepageselector-int32-string-officepagesize-string-securestring-string-string-switchparameter-switchparameter-switchparameter-string-string-switchparameter-switchparameter-switchparameter",
+      "href": "/api/powershell/send-officeprinter/#method-send-officeprinter-switchparameter-int32-pscredential-double-string-string-switchparameter-string-officelength-string-officepageorientation-string-officepageselector-int32-string-officepagesize-string-securestring-switchparameter-string-string-switchparameter-switchparameter-switchparameter-string-string-switchparameter-switchparameter-switchparameter",
       "aliases": [
         "param:Send-OfficePrinter.Orientation",
         "parameter:Send-OfficePrinter/Orientation",
@@ -1285742,7 +1285751,7 @@
     {
       "uid": "parameter:Send-OfficePrinter.OutputPath",
       "name": "Send-OfficePrinter -OutputPath",
-      "href": "/api/powershell/send-officeprinter/#method-send-officeprinter-switchparameter-int32-pscredential-double-string-string-switchparameter-string-officelength-string-officepageorientation-string-officepageselector-int32-string-officepagesize-string-securestring-string-string-switchparameter-switchparameter-switchparameter-string-string-switchparameter-switchparameter-switchparameter",
+      "href": "/api/powershell/send-officeprinter/#method-send-officeprinter-switchparameter-int32-pscredential-double-string-string-switchparameter-string-officelength-string-officepageorientation-string-officepageselector-int32-string-officepagesize-string-securestring-switchparameter-string-string-switchparameter-switchparameter-switchparameter-string-string-switchparameter-switchparameter-switchparameter",
       "aliases": [
         "param:Send-OfficePrinter.OutputFilePath",
         "param:Send-OfficePrinter.OutputPath",
@@ -1285761,7 +1285770,7 @@
     {
       "uid": "parameter:Send-OfficePrinter.Page",
       "name": "Send-OfficePrinter -Page",
-      "href": "/api/powershell/send-officeprinter/#method-send-officeprinter-switchparameter-int32-pscredential-double-string-string-switchparameter-string-officelength-string-officepageorientation-string-officepageselector-int32-string-officepagesize-string-securestring-string-string-switchparameter-switchparameter-switchparameter-string-string-switchparameter-switchparameter-switchparameter",
+      "href": "/api/powershell/send-officeprinter/#method-send-officeprinter-switchparameter-int32-pscredential-double-string-string-switchparameter-string-officelength-string-officepageorientation-string-officepageselector-int32-string-officepagesize-string-securestring-switchparameter-string-string-switchparameter-switchparameter-switchparameter-string-string-switchparameter-switchparameter-switchparameter",
       "aliases": [
         "param:Send-OfficePrinter.Page",
         "param:Send-OfficePrinter.Pages",
@@ -1285780,7 +1285789,7 @@
     {
       "uid": "parameter:Send-OfficePrinter.PagesPerSheet",
       "name": "Send-OfficePrinter -PagesPerSheet",
-      "href": "/api/powershell/send-officeprinter/#method-send-officeprinter-switchparameter-int32-pscredential-double-string-string-switchparameter-string-officelength-string-officepageorientation-string-officepageselector-int32-string-officepagesize-string-securestring-string-string-switchparameter-switchparameter-switchparameter-string-string-switchparameter-switchparameter-switchparameter",
+      "href": "/api/powershell/send-officeprinter/#method-send-officeprinter-switchparameter-int32-pscredential-double-string-string-switchparameter-string-officelength-string-officepageorientation-string-officepageselector-int32-string-officepagesize-string-securestring-switchparameter-string-string-switchparameter-switchparameter-switchparameter-string-string-switchparameter-switchparameter-switchparameter",
       "aliases": [
         "param:Send-OfficePrinter.PagesPerSheet",
         "parameter:Send-OfficePrinter/PagesPerSheet",
@@ -1285794,7 +1285803,7 @@
     {
       "uid": "parameter:Send-OfficePrinter.PageSubset",
       "name": "Send-OfficePrinter -PageSubset",
-      "href": "/api/powershell/send-officeprinter/#method-send-officeprinter-switchparameter-int32-pscredential-double-string-string-switchparameter-string-officelength-string-officepageorientation-string-officepageselector-int32-string-officepagesize-string-securestring-string-string-switchparameter-switchparameter-switchparameter-string-string-switchparameter-switchparameter-switchparameter",
+      "href": "/api/powershell/send-officeprinter/#method-send-officeprinter-switchparameter-int32-pscredential-double-string-string-switchparameter-string-officelength-string-officepageorientation-string-officepageselector-int32-string-officepagesize-string-securestring-switchparameter-string-string-switchparameter-switchparameter-switchparameter-string-string-switchparameter-switchparameter-switchparameter",
       "aliases": [
         "param:Send-OfficePrinter.PageSubset",
         "parameter:Send-OfficePrinter/PageSubset",
@@ -1285808,7 +1285817,7 @@
     {
       "uid": "parameter:Send-OfficePrinter.PaperSize",
       "name": "Send-OfficePrinter -PaperSize",
-      "href": "/api/powershell/send-officeprinter/#method-send-officeprinter-switchparameter-int32-pscredential-double-string-string-switchparameter-string-officelength-string-officepageorientation-string-officepageselector-int32-string-officepagesize-string-securestring-string-string-switchparameter-switchparameter-switchparameter-string-string-switchparameter-switchparameter-switchparameter",
+      "href": "/api/powershell/send-officeprinter/#method-send-officeprinter-switchparameter-int32-pscredential-double-string-string-switchparameter-string-officelength-string-officepageorientation-string-officepageselector-int32-string-officepagesize-string-securestring-switchparameter-string-string-switchparameter-switchparameter-switchparameter-string-string-switchparameter-switchparameter-switchparameter",
       "aliases": [
         "param:Send-OfficePrinter.PaperSize",
         "parameter:Send-OfficePrinter/PaperSize",
@@ -1285822,7 +1285831,7 @@
     {
       "uid": "parameter:Send-OfficePrinter.PaperSourceId",
       "name": "Send-OfficePrinter -PaperSourceId",
-      "href": "/api/powershell/send-officeprinter/#method-send-officeprinter-switchparameter-int32-pscredential-double-string-string-switchparameter-string-officelength-string-officepageorientation-string-officepageselector-int32-string-officepagesize-string-securestring-string-string-switchparameter-switchparameter-switchparameter-string-string-switchparameter-switchparameter-switchparameter",
+      "href": "/api/powershell/send-officeprinter/#method-send-officeprinter-switchparameter-int32-pscredential-double-string-string-switchparameter-string-officelength-string-officepageorientation-string-officepageselector-int32-string-officepagesize-string-securestring-switchparameter-string-string-switchparameter-switchparameter-switchparameter-string-string-switchparameter-switchparameter-switchparameter",
       "aliases": [
         "param:Send-OfficePrinter.PaperSourceId",
         "parameter:Send-OfficePrinter/PaperSourceId",
@@ -1285836,7 +1285845,7 @@
     {
       "uid": "parameter:Send-OfficePrinter.Password",
       "name": "Send-OfficePrinter -Password",
-      "href": "/api/powershell/send-officeprinter/#method-send-officeprinter-switchparameter-int32-pscredential-double-string-string-switchparameter-string-officelength-string-officepageorientation-string-officepageselector-int32-string-officepagesize-string-securestring-string-string-switchparameter-switchparameter-switchparameter-string-string-switchparameter-switchparameter-switchparameter",
+      "href": "/api/powershell/send-officeprinter/#method-send-officeprinter-switchparameter-int32-pscredential-double-string-string-switchparameter-string-officelength-string-officepageorientation-string-officepageselector-int32-string-officepagesize-string-securestring-switchparameter-string-string-switchparameter-switchparameter-switchparameter-string-string-switchparameter-switchparameter-switchparameter",
       "aliases": [
         "param:Send-OfficePrinter.Password",
         "parameter:Send-OfficePrinter/Password",
@@ -1285850,7 +1285859,7 @@
     {
       "uid": "parameter:Send-OfficePrinter.Path",
       "name": "Send-OfficePrinter -Path",
-      "href": "/api/powershell/send-officeprinter/#method-send-officeprinter-switchparameter-int32-pscredential-double-string-string-switchparameter-officelength-string-officepageorientation-string-officepageselector-int32-string-officepagesize-string-securestring-string-string-string-switchparameter-switchparameter-switchparameter-string-string-switchparameter-switchparameter-switchparameter",
+      "href": "/api/powershell/send-officeprinter/#method-send-officeprinter-switchparameter-int32-pscredential-double-string-string-switchparameter-officelength-string-officepageorientation-string-officepageselector-int32-string-officepagesize-string-securestring-string-switchparameter-string-string-switchparameter-switchparameter-switchparameter-string-string-switchparameter-switchparameter-switchparameter",
       "aliases": [
         "param:Send-OfficePrinter.Path",
         "parameter:Send-OfficePrinter/Path",
@@ -1285862,9 +1285871,23 @@
       ]
     },
     {
+      "uid": "parameter:Send-OfficePrinter.PreferDirect",
+      "name": "Send-OfficePrinter -PreferDirect",
+      "href": "/api/powershell/send-officeprinter/#method-send-officeprinter-switchparameter-int32-pscredential-double-string-string-switchparameter-string-officelength-string-officepageorientation-string-officepageselector-int32-string-officepagesize-string-securestring-switchparameter-string-string-switchparameter-switchparameter-switchparameter-string-string-switchparameter-switchparameter-switchparameter",
+      "aliases": [
+        "param:Send-OfficePrinter.PreferDirect",
+        "parameter:Send-OfficePrinter/PreferDirect",
+        "PSWriteOffice::Send-OfficePrinter.PreferDirect",
+        "PSWriteOffice:Send-OfficePrinter.PreferDirect",
+        "PSWriteOffice\\Send-OfficePrinter.PreferDirect",
+        "Send-OfficePrinter.PreferDirect",
+        "Send-OfficePrinter/PreferDirect"
+      ]
+    },
+    {
       "uid": "parameter:Send-OfficePrinter.PrinterName",
       "name": "Send-OfficePrinter -PrinterName",
-      "href": "/api/powershell/send-officeprinter/#method-send-officeprinter-switchparameter-int32-pscredential-double-string-string-switchparameter-string-officelength-string-officepageorientation-string-officepageselector-int32-string-officepagesize-string-securestring-string-string-switchparameter-switchparameter-switchparameter-string-string-switchparameter-switchparameter-switchparameter",
+      "href": "/api/powershell/send-officeprinter/#method-send-officeprinter-switchparameter-int32-pscredential-double-string-string-switchparameter-string-officelength-string-officepageorientation-string-officepageselector-int32-string-officepagesize-string-securestring-switchparameter-string-string-switchparameter-switchparameter-switchparameter-string-string-switchparameter-switchparameter-switchparameter",
       "aliases": [
         "param:Send-OfficePrinter.PrinterName",
         "parameter:Send-OfficePrinter/PrinterName",
@@ -1285878,7 +1285901,7 @@
     {
       "uid": "parameter:Send-OfficePrinter.Quality",
       "name": "Send-OfficePrinter -Quality",
-      "href": "/api/powershell/send-officeprinter/#method-send-officeprinter-switchparameter-int32-pscredential-double-string-string-switchparameter-string-officelength-string-officepageorientation-string-officepageselector-int32-string-officepagesize-string-securestring-string-string-switchparameter-switchparameter-switchparameter-string-string-switchparameter-switchparameter-switchparameter",
+      "href": "/api/powershell/send-officeprinter/#method-send-officeprinter-switchparameter-int32-pscredential-double-string-string-switchparameter-string-officelength-string-officepageorientation-string-officepageselector-int32-string-officepagesize-string-securestring-switchparameter-string-string-switchparameter-switchparameter-switchparameter-string-string-switchparameter-switchparameter-switchparameter",
       "aliases": [
         "param:Send-OfficePrinter.Quality",
         "parameter:Send-OfficePrinter/Quality",
@@ -1285892,7 +1285915,7 @@
     {
       "uid": "parameter:Send-OfficePrinter.RasterizeGrayscale",
       "name": "Send-OfficePrinter -RasterizeGrayscale",
-      "href": "/api/powershell/send-officeprinter/#method-send-officeprinter-switchparameter-int32-pscredential-double-string-string-switchparameter-string-officelength-string-officepageorientation-string-officepageselector-int32-string-officepagesize-string-securestring-string-string-switchparameter-switchparameter-switchparameter-string-string-switchparameter-switchparameter-switchparameter",
+      "href": "/api/powershell/send-officeprinter/#method-send-officeprinter-switchparameter-int32-pscredential-double-string-string-switchparameter-string-officelength-string-officepageorientation-string-officepageselector-int32-string-officepagesize-string-securestring-switchparameter-string-string-switchparameter-switchparameter-switchparameter-string-string-switchparameter-switchparameter-switchparameter",
       "aliases": [
         "param:Send-OfficePrinter.RasterizeGrayscale",
         "parameter:Send-OfficePrinter/RasterizeGrayscale",
@@ -1285906,7 +1285929,7 @@
     {
       "uid": "parameter:Send-OfficePrinter.RequireEncryptedIpp",
       "name": "Send-OfficePrinter -RequireEncryptedIpp",
-      "href": "/api/powershell/send-officeprinter/#method-send-officeprinter-switchparameter-int32-pscredential-double-string-string-switchparameter-string-officelength-string-officepageorientation-string-officepageselector-int32-string-officepagesize-string-securestring-string-string-switchparameter-switchparameter-switchparameter-string-string-switchparameter-switchparameter-switchparameter",
+      "href": "/api/powershell/send-officeprinter/#method-send-officeprinter-switchparameter-int32-pscredential-double-string-string-switchparameter-string-officelength-string-officepageorientation-string-officepageselector-int32-string-officepagesize-string-securestring-switchparameter-string-string-switchparameter-switchparameter-switchparameter-string-string-switchparameter-switchparameter-switchparameter",
       "aliases": [
         "param:Send-OfficePrinter.RequireEncryptedIpp",
         "parameter:Send-OfficePrinter/RequireEncryptedIpp",
@@ -1285920,7 +1285943,7 @@
     {
       "uid": "parameter:Send-OfficePrinter.RequireExactSettings",
       "name": "Send-OfficePrinter -RequireExactSettings",
-      "href": "/api/powershell/send-officeprinter/#method-send-officeprinter-switchparameter-int32-pscredential-double-string-string-switchparameter-string-officelength-string-officepageorientation-string-officepageselector-int32-string-officepagesize-string-securestring-string-string-switchparameter-switchparameter-switchparameter-string-string-switchparameter-switchparameter-switchparameter",
+      "href": "/api/powershell/send-officeprinter/#method-send-officeprinter-switchparameter-int32-pscredential-double-string-string-switchparameter-string-officelength-string-officepageorientation-string-officepageselector-int32-string-officepagesize-string-securestring-switchparameter-string-string-switchparameter-switchparameter-switchparameter-string-string-switchparameter-switchparameter-switchparameter",
       "aliases": [
         "param:Send-OfficePrinter.RequireExactSettings",
         "parameter:Send-OfficePrinter/RequireExactSettings",
@@ -1285934,7 +1285957,7 @@
     {
       "uid": "parameter:Send-OfficePrinter.ScaleMode",
       "name": "Send-OfficePrinter -ScaleMode",
-      "href": "/api/powershell/send-officeprinter/#method-send-officeprinter-switchparameter-int32-pscredential-double-string-string-switchparameter-string-officelength-string-officepageorientation-string-officepageselector-int32-string-officepagesize-string-securestring-string-string-switchparameter-switchparameter-switchparameter-string-string-switchparameter-switchparameter-switchparameter",
+      "href": "/api/powershell/send-officeprinter/#method-send-officeprinter-switchparameter-int32-pscredential-double-string-string-switchparameter-string-officelength-string-officepageorientation-string-officepageselector-int32-string-officepagesize-string-securestring-switchparameter-string-string-switchparameter-switchparameter-switchparameter-string-string-switchparameter-switchparameter-switchparameter",
       "aliases": [
         "param:Send-OfficePrinter.ScaleMode",
         "parameter:Send-OfficePrinter/ScaleMode",
@@ -1285948,7 +1285971,7 @@
     {
       "uid": "parameter:Send-OfficePrinter.TrustedCertificateFingerprint",
       "name": "Send-OfficePrinter -TrustedCertificateFingerprint",
-      "href": "/api/powershell/send-officeprinter/#method-send-officeprinter-switchparameter-int32-pscredential-double-string-string-switchparameter-string-officelength-string-officepageorientation-string-officepageselector-int32-string-officepagesize-string-securestring-string-string-switchparameter-switchparameter-switchparameter-string-string-switchparameter-switchparameter-switchparameter",
+      "href": "/api/powershell/send-officeprinter/#method-send-officeprinter-switchparameter-int32-pscredential-double-string-string-switchparameter-string-officelength-string-officepageorientation-string-officepageselector-int32-string-officepagesize-string-securestring-switchparameter-string-string-switchparameter-switchparameter-switchparameter-string-string-switchparameter-switchparameter-switchparameter",
       "aliases": [
         "param:Send-OfficePrinter.TrustedCertificateFingerprint",
         "parameter:Send-OfficePrinter/TrustedCertificateFingerprint",
@@ -1285962,7 +1285985,7 @@
     {
       "uid": "parameter:Send-OfficePrinter.UsePrintQueue",
       "name": "Send-OfficePrinter -UsePrintQueue",
-      "href": "/api/powershell/send-officeprinter/#method-send-officeprinter-switchparameter-int32-pscredential-double-string-string-switchparameter-string-officelength-string-officepageorientation-string-officepageselector-int32-string-officepagesize-string-securestring-string-string-switchparameter-switchparameter-switchparameter-string-string-switchparameter-switchparameter-switchparameter",
+      "href": "/api/powershell/send-officeprinter/#method-send-officeprinter-switchparameter-int32-pscredential-double-string-string-switchparameter-string-officelength-string-officepageorientation-string-officepageselector-int32-string-officepagesize-string-securestring-switchparameter-string-string-switchparameter-switchparameter-switchparameter-string-string-switchparameter-switchparameter-switchparameter",
       "aliases": [
         "param:Send-OfficePrinter.UsePrintQueue",
         "parameter:Send-OfficePrinter/UsePrintQueue",
@@ -1285976,7 +1285999,7 @@
     {
       "uid": "parameter:Send-OfficePrinter.WhatIf",
       "name": "Send-OfficePrinter -WhatIf",
-      "href": "/api/powershell/send-officeprinter/#method-send-officeprinter-switchparameter-int32-pscredential-double-string-string-switchparameter-string-officelength-string-officepageorientation-string-officepageselector-int32-string-officepagesize-string-securestring-string-string-switchparameter-switchparameter-switchparameter-string-string-switchparameter-switchparameter-switchparameter",
+      "href": "/api/powershell/send-officeprinter/#method-send-officeprinter-switchparameter-int32-pscredential-double-string-string-switchparameter-string-officelength-string-officepageorientation-string-officepageselector-int32-string-officepagesize-string-securestring-switchparameter-string-string-switchparameter-switchparameter-switchparameter-string-string-switchparameter-switchparameter-switchparameter",
       "aliases": [
         "param:Send-OfficePrinter.WhatIf",
         "parameter:Send-OfficePrinter/WhatIf",
@@ -1297010,7 +1297033,7 @@
     {
       "uid": "parameter:Test-OfficePrintJob.Borderless",
       "name": "Test-OfficePrintJob -Borderless",
-      "href": "/api/powershell/test-officeprintjob/#method-test-officeprintjob-switchparameter-int32-pscredential-double-string-string-switchparameter-string-officelength-string-officepageorientation-string-officepageselector-int32-string-officepagesize-string-securestring-string-string-switchparameter-switchparameter-switchparameter-string-string-switchparameter",
+      "href": "/api/powershell/test-officeprintjob/#method-test-officeprintjob-switchparameter-int32-pscredential-double-string-string-switchparameter-string-officelength-string-officepageorientation-string-officepageselector-int32-string-officepagesize-string-securestring-switchparameter-string-string-switchparameter-switchparameter-switchparameter-string-string-switchparameter",
       "aliases": [
         "param:Test-OfficePrintJob.Borderless",
         "parameter:Test-OfficePrintJob/Borderless",
@@ -1297024,7 +1297047,7 @@
     {
       "uid": "parameter:Test-OfficePrintJob.Copies",
       "name": "Test-OfficePrintJob -Copies",
-      "href": "/api/powershell/test-officeprintjob/#method-test-officeprintjob-switchparameter-int32-pscredential-double-string-string-switchparameter-string-officelength-string-officepageorientation-string-officepageselector-int32-string-officepagesize-string-securestring-string-string-switchparameter-switchparameter-switchparameter-string-string-switchparameter",
+      "href": "/api/powershell/test-officeprintjob/#method-test-officeprintjob-switchparameter-int32-pscredential-double-string-string-switchparameter-string-officelength-string-officepageorientation-string-officepageselector-int32-string-officepagesize-string-securestring-switchparameter-string-string-switchparameter-switchparameter-switchparameter-string-string-switchparameter",
       "aliases": [
         "param:Test-OfficePrintJob.Copies",
         "parameter:Test-OfficePrintJob/Copies",
@@ -1297038,7 +1297061,7 @@
     {
       "uid": "parameter:Test-OfficePrintJob.Credential",
       "name": "Test-OfficePrintJob -Credential",
-      "href": "/api/powershell/test-officeprintjob/#method-test-officeprintjob-switchparameter-int32-pscredential-double-string-string-switchparameter-string-officelength-string-officepageorientation-string-officepageselector-int32-string-officepagesize-string-securestring-string-string-switchparameter-switchparameter-switchparameter-string-string-switchparameter",
+      "href": "/api/powershell/test-officeprintjob/#method-test-officeprintjob-switchparameter-int32-pscredential-double-string-string-switchparameter-string-officelength-string-officepageorientation-string-officepageselector-int32-string-officepagesize-string-securestring-switchparameter-string-string-switchparameter-switchparameter-switchparameter-string-string-switchparameter",
       "aliases": [
         "param:Test-OfficePrintJob.Credential",
         "parameter:Test-OfficePrintJob/Credential",
@@ -1297052,7 +1297075,7 @@
     {
       "uid": "parameter:Test-OfficePrintJob.Dpi",
       "name": "Test-OfficePrintJob -Dpi",
-      "href": "/api/powershell/test-officeprintjob/#method-test-officeprintjob-switchparameter-int32-pscredential-double-string-string-switchparameter-string-officelength-string-officepageorientation-string-officepageselector-int32-string-officepagesize-string-securestring-string-string-switchparameter-switchparameter-switchparameter-string-string-switchparameter",
+      "href": "/api/powershell/test-officeprintjob/#method-test-officeprintjob-switchparameter-int32-pscredential-double-string-string-switchparameter-string-officelength-string-officepageorientation-string-officepageselector-int32-string-officepagesize-string-securestring-switchparameter-string-string-switchparameter-switchparameter-switchparameter-string-string-switchparameter",
       "aliases": [
         "param:Test-OfficePrintJob.Dpi",
         "parameter:Test-OfficePrintJob/Dpi",
@@ -1297066,7 +1297089,7 @@
     {
       "uid": "parameter:Test-OfficePrintJob.Duplex",
       "name": "Test-OfficePrintJob -Duplex",
-      "href": "/api/powershell/test-officeprintjob/#method-test-officeprintjob-switchparameter-int32-pscredential-double-string-string-switchparameter-string-officelength-string-officepageorientation-string-officepageselector-int32-string-officepagesize-string-securestring-string-string-switchparameter-switchparameter-switchparameter-string-string-switchparameter",
+      "href": "/api/powershell/test-officeprintjob/#method-test-officeprintjob-switchparameter-int32-pscredential-double-string-string-switchparameter-string-officelength-string-officepageorientation-string-officepageselector-int32-string-officepagesize-string-securestring-switchparameter-string-string-switchparameter-switchparameter-switchparameter-string-string-switchparameter",
       "aliases": [
         "param:Test-OfficePrintJob.Duplex",
         "parameter:Test-OfficePrintJob/Duplex",
@@ -1297080,7 +1297103,7 @@
     {
       "uid": "parameter:Test-OfficePrintJob.Finishing",
       "name": "Test-OfficePrintJob -Finishing",
-      "href": "/api/powershell/test-officeprintjob/#method-test-officeprintjob-switchparameter-int32-pscredential-double-string-string-switchparameter-string-officelength-string-officepageorientation-string-officepageselector-int32-string-officepagesize-string-securestring-string-string-switchparameter-switchparameter-switchparameter-string-string-switchparameter",
+      "href": "/api/powershell/test-officeprintjob/#method-test-officeprintjob-switchparameter-int32-pscredential-double-string-string-switchparameter-string-officelength-string-officepageorientation-string-officepageselector-int32-string-officepagesize-string-securestring-switchparameter-string-string-switchparameter-switchparameter-switchparameter-string-string-switchparameter",
       "aliases": [
         "param:Test-OfficePrintJob.Finishing",
         "parameter:Test-OfficePrintJob/Finishing",
@@ -1297094,7 +1297117,7 @@
     {
       "uid": "parameter:Test-OfficePrintJob.Grayscale",
       "name": "Test-OfficePrintJob -Grayscale",
-      "href": "/api/powershell/test-officeprintjob/#method-test-officeprintjob-switchparameter-int32-pscredential-double-string-string-switchparameter-string-officelength-string-officepageorientation-string-officepageselector-int32-string-officepagesize-string-securestring-string-string-switchparameter-switchparameter-switchparameter-string-string-switchparameter",
+      "href": "/api/powershell/test-officeprintjob/#method-test-officeprintjob-switchparameter-int32-pscredential-double-string-string-switchparameter-string-officelength-string-officepageorientation-string-officepageselector-int32-string-officepagesize-string-securestring-switchparameter-string-string-switchparameter-switchparameter-switchparameter-string-string-switchparameter",
       "aliases": [
         "param:Test-OfficePrintJob.Grayscale",
         "parameter:Test-OfficePrintJob/Grayscale",
@@ -1297108,7 +1297131,7 @@
     {
       "uid": "parameter:Test-OfficePrintJob.LiteralPath",
       "name": "Test-OfficePrintJob -LiteralPath",
-      "href": "/api/powershell/test-officeprintjob/#method-test-officeprintjob-switchparameter-int32-pscredential-double-string-string-switchparameter-string-officelength-string-officepageorientation-string-officepageselector-int32-string-officepagesize-string-securestring-string-string-switchparameter-switchparameter-switchparameter-string-string-switchparameter",
+      "href": "/api/powershell/test-officeprintjob/#method-test-officeprintjob-switchparameter-int32-pscredential-double-string-string-switchparameter-string-officelength-string-officepageorientation-string-officepageselector-int32-string-officepagesize-string-securestring-switchparameter-string-string-switchparameter-switchparameter-switchparameter-string-string-switchparameter",
       "aliases": [
         "param:Test-OfficePrintJob.FullName",
         "param:Test-OfficePrintJob.LiteralPath",
@@ -1297132,7 +1297155,7 @@
     {
       "uid": "parameter:Test-OfficePrintJob.Margin",
       "name": "Test-OfficePrintJob -Margin",
-      "href": "/api/powershell/test-officeprintjob/#method-test-officeprintjob-switchparameter-int32-pscredential-double-string-string-switchparameter-string-officelength-string-officepageorientation-string-officepageselector-int32-string-officepagesize-string-securestring-string-string-switchparameter-switchparameter-switchparameter-string-string-switchparameter",
+      "href": "/api/powershell/test-officeprintjob/#method-test-officeprintjob-switchparameter-int32-pscredential-double-string-string-switchparameter-string-officelength-string-officepageorientation-string-officepageselector-int32-string-officepagesize-string-securestring-switchparameter-string-string-switchparameter-switchparameter-switchparameter-string-string-switchparameter",
       "aliases": [
         "param:Test-OfficePrintJob.Margin",
         "parameter:Test-OfficePrintJob/Margin",
@@ -1297146,7 +1297169,7 @@
     {
       "uid": "parameter:Test-OfficePrintJob.MediaTypeId",
       "name": "Test-OfficePrintJob -MediaTypeId",
-      "href": "/api/powershell/test-officeprintjob/#method-test-officeprintjob-switchparameter-int32-pscredential-double-string-string-switchparameter-string-officelength-string-officepageorientation-string-officepageselector-int32-string-officepagesize-string-securestring-string-string-switchparameter-switchparameter-switchparameter-string-string-switchparameter",
+      "href": "/api/powershell/test-officeprintjob/#method-test-officeprintjob-switchparameter-int32-pscredential-double-string-string-switchparameter-string-officelength-string-officepageorientation-string-officepageselector-int32-string-officepagesize-string-securestring-switchparameter-string-string-switchparameter-switchparameter-switchparameter-string-string-switchparameter",
       "aliases": [
         "param:Test-OfficePrintJob.MediaTypeId",
         "parameter:Test-OfficePrintJob/MediaTypeId",
@@ -1297160,7 +1297183,7 @@
     {
       "uid": "parameter:Test-OfficePrintJob.Orientation",
       "name": "Test-OfficePrintJob -Orientation",
-      "href": "/api/powershell/test-officeprintjob/#method-test-officeprintjob-switchparameter-int32-pscredential-double-string-string-switchparameter-string-officelength-string-officepageorientation-string-officepageselector-int32-string-officepagesize-string-securestring-string-string-switchparameter-switchparameter-switchparameter-string-string-switchparameter",
+      "href": "/api/powershell/test-officeprintjob/#method-test-officeprintjob-switchparameter-int32-pscredential-double-string-string-switchparameter-string-officelength-string-officepageorientation-string-officepageselector-int32-string-officepagesize-string-securestring-switchparameter-string-string-switchparameter-switchparameter-switchparameter-string-string-switchparameter",
       "aliases": [
         "param:Test-OfficePrintJob.Orientation",
         "parameter:Test-OfficePrintJob/Orientation",
@@ -1297174,7 +1297197,7 @@
     {
       "uid": "parameter:Test-OfficePrintJob.OutputPath",
       "name": "Test-OfficePrintJob -OutputPath",
-      "href": "/api/powershell/test-officeprintjob/#method-test-officeprintjob-switchparameter-int32-pscredential-double-string-string-switchparameter-string-officelength-string-officepageorientation-string-officepageselector-int32-string-officepagesize-string-securestring-string-string-switchparameter-switchparameter-switchparameter-string-string-switchparameter",
+      "href": "/api/powershell/test-officeprintjob/#method-test-officeprintjob-switchparameter-int32-pscredential-double-string-string-switchparameter-string-officelength-string-officepageorientation-string-officepageselector-int32-string-officepagesize-string-securestring-switchparameter-string-string-switchparameter-switchparameter-switchparameter-string-string-switchparameter",
       "aliases": [
         "param:Test-OfficePrintJob.OutputFilePath",
         "param:Test-OfficePrintJob.OutputPath",
@@ -1297193,7 +1297216,7 @@
     {
       "uid": "parameter:Test-OfficePrintJob.Page",
       "name": "Test-OfficePrintJob -Page",
-      "href": "/api/powershell/test-officeprintjob/#method-test-officeprintjob-switchparameter-int32-pscredential-double-string-string-switchparameter-string-officelength-string-officepageorientation-string-officepageselector-int32-string-officepagesize-string-securestring-string-string-switchparameter-switchparameter-switchparameter-string-string-switchparameter",
+      "href": "/api/powershell/test-officeprintjob/#method-test-officeprintjob-switchparameter-int32-pscredential-double-string-string-switchparameter-string-officelength-string-officepageorientation-string-officepageselector-int32-string-officepagesize-string-securestring-switchparameter-string-string-switchparameter-switchparameter-switchparameter-string-string-switchparameter",
       "aliases": [
         "param:Test-OfficePrintJob.Page",
         "param:Test-OfficePrintJob.Pages",
@@ -1297212,7 +1297235,7 @@
     {
       "uid": "parameter:Test-OfficePrintJob.PagesPerSheet",
       "name": "Test-OfficePrintJob -PagesPerSheet",
-      "href": "/api/powershell/test-officeprintjob/#method-test-officeprintjob-switchparameter-int32-pscredential-double-string-string-switchparameter-string-officelength-string-officepageorientation-string-officepageselector-int32-string-officepagesize-string-securestring-string-string-switchparameter-switchparameter-switchparameter-string-string-switchparameter",
+      "href": "/api/powershell/test-officeprintjob/#method-test-officeprintjob-switchparameter-int32-pscredential-double-string-string-switchparameter-string-officelength-string-officepageorientation-string-officepageselector-int32-string-officepagesize-string-securestring-switchparameter-string-string-switchparameter-switchparameter-switchparameter-string-string-switchparameter",
       "aliases": [
         "param:Test-OfficePrintJob.PagesPerSheet",
         "parameter:Test-OfficePrintJob/PagesPerSheet",
@@ -1297226,7 +1297249,7 @@
     {
       "uid": "parameter:Test-OfficePrintJob.PageSubset",
       "name": "Test-OfficePrintJob -PageSubset",
-      "href": "/api/powershell/test-officeprintjob/#method-test-officeprintjob-switchparameter-int32-pscredential-double-string-string-switchparameter-string-officelength-string-officepageorientation-string-officepageselector-int32-string-officepagesize-string-securestring-string-string-switchparameter-switchparameter-switchparameter-string-string-switchparameter",
+      "href": "/api/powershell/test-officeprintjob/#method-test-officeprintjob-switchparameter-int32-pscredential-double-string-string-switchparameter-string-officelength-string-officepageorientation-string-officepageselector-int32-string-officepagesize-string-securestring-switchparameter-string-string-switchparameter-switchparameter-switchparameter-string-string-switchparameter",
       "aliases": [
         "param:Test-OfficePrintJob.PageSubset",
         "parameter:Test-OfficePrintJob/PageSubset",
@@ -1297240,7 +1297263,7 @@
     {
       "uid": "parameter:Test-OfficePrintJob.PaperSize",
       "name": "Test-OfficePrintJob -PaperSize",
-      "href": "/api/powershell/test-officeprintjob/#method-test-officeprintjob-switchparameter-int32-pscredential-double-string-string-switchparameter-string-officelength-string-officepageorientation-string-officepageselector-int32-string-officepagesize-string-securestring-string-string-switchparameter-switchparameter-switchparameter-string-string-switchparameter",
+      "href": "/api/powershell/test-officeprintjob/#method-test-officeprintjob-switchparameter-int32-pscredential-double-string-string-switchparameter-string-officelength-string-officepageorientation-string-officepageselector-int32-string-officepagesize-string-securestring-switchparameter-string-string-switchparameter-switchparameter-switchparameter-string-string-switchparameter",
       "aliases": [
         "param:Test-OfficePrintJob.PaperSize",
         "parameter:Test-OfficePrintJob/PaperSize",
@@ -1297254,7 +1297277,7 @@
     {
       "uid": "parameter:Test-OfficePrintJob.PaperSourceId",
       "name": "Test-OfficePrintJob -PaperSourceId",
-      "href": "/api/powershell/test-officeprintjob/#method-test-officeprintjob-switchparameter-int32-pscredential-double-string-string-switchparameter-string-officelength-string-officepageorientation-string-officepageselector-int32-string-officepagesize-string-securestring-string-string-switchparameter-switchparameter-switchparameter-string-string-switchparameter",
+      "href": "/api/powershell/test-officeprintjob/#method-test-officeprintjob-switchparameter-int32-pscredential-double-string-string-switchparameter-string-officelength-string-officepageorientation-string-officepageselector-int32-string-officepagesize-string-securestring-switchparameter-string-string-switchparameter-switchparameter-switchparameter-string-string-switchparameter",
       "aliases": [
         "param:Test-OfficePrintJob.PaperSourceId",
         "parameter:Test-OfficePrintJob/PaperSourceId",
@@ -1297268,7 +1297291,7 @@
     {
       "uid": "parameter:Test-OfficePrintJob.Password",
       "name": "Test-OfficePrintJob -Password",
-      "href": "/api/powershell/test-officeprintjob/#method-test-officeprintjob-switchparameter-int32-pscredential-double-string-string-switchparameter-string-officelength-string-officepageorientation-string-officepageselector-int32-string-officepagesize-string-securestring-string-string-switchparameter-switchparameter-switchparameter-string-string-switchparameter",
+      "href": "/api/powershell/test-officeprintjob/#method-test-officeprintjob-switchparameter-int32-pscredential-double-string-string-switchparameter-string-officelength-string-officepageorientation-string-officepageselector-int32-string-officepagesize-string-securestring-switchparameter-string-string-switchparameter-switchparameter-switchparameter-string-string-switchparameter",
       "aliases": [
         "param:Test-OfficePrintJob.Password",
         "parameter:Test-OfficePrintJob/Password",
@@ -1297282,7 +1297305,7 @@
     {
       "uid": "parameter:Test-OfficePrintJob.Path",
       "name": "Test-OfficePrintJob -Path",
-      "href": "/api/powershell/test-officeprintjob/#method-test-officeprintjob-switchparameter-int32-pscredential-double-string-string-switchparameter-officelength-string-officepageorientation-string-officepageselector-int32-string-officepagesize-string-securestring-string-string-string-switchparameter-switchparameter-switchparameter-string-string-switchparameter",
+      "href": "/api/powershell/test-officeprintjob/#method-test-officeprintjob-switchparameter-int32-pscredential-double-string-string-switchparameter-officelength-string-officepageorientation-string-officepageselector-int32-string-officepagesize-string-securestring-string-switchparameter-string-string-switchparameter-switchparameter-switchparameter-string-string-switchparameter",
       "aliases": [
         "param:Test-OfficePrintJob.Path",
         "parameter:Test-OfficePrintJob/Path",
@@ -1297294,9 +1297317,23 @@
       ]
     },
     {
+      "uid": "parameter:Test-OfficePrintJob.PreferDirect",
+      "name": "Test-OfficePrintJob -PreferDirect",
+      "href": "/api/powershell/test-officeprintjob/#method-test-officeprintjob-switchparameter-int32-pscredential-double-string-string-switchparameter-string-officelength-string-officepageorientation-string-officepageselector-int32-string-officepagesize-string-securestring-switchparameter-string-string-switchparameter-switchparameter-switchparameter-string-string-switchparameter",
+      "aliases": [
+        "param:Test-OfficePrintJob.PreferDirect",
+        "parameter:Test-OfficePrintJob/PreferDirect",
+        "PSWriteOffice::Test-OfficePrintJob.PreferDirect",
+        "PSWriteOffice:Test-OfficePrintJob.PreferDirect",
+        "PSWriteOffice\\Test-OfficePrintJob.PreferDirect",
+        "Test-OfficePrintJob.PreferDirect",
+        "Test-OfficePrintJob/PreferDirect"
+      ]
+    },
+    {
       "uid": "parameter:Test-OfficePrintJob.PrinterName",
       "name": "Test-OfficePrintJob -PrinterName",
-      "href": "/api/powershell/test-officeprintjob/#method-test-officeprintjob-switchparameter-int32-pscredential-double-string-string-switchparameter-string-officelength-string-officepageorientation-string-officepageselector-int32-string-officepagesize-string-securestring-string-string-switchparameter-switchparameter-switchparameter-string-string-switchparameter",
+      "href": "/api/powershell/test-officeprintjob/#method-test-officeprintjob-switchparameter-int32-pscredential-double-string-string-switchparameter-string-officelength-string-officepageorientation-string-officepageselector-int32-string-officepagesize-string-securestring-switchparameter-string-string-switchparameter-switchparameter-switchparameter-string-string-switchparameter",
       "aliases": [
         "param:Test-OfficePrintJob.PrinterName",
         "parameter:Test-OfficePrintJob/PrinterName",
@@ -1297310,7 +1297347,7 @@
     {
       "uid": "parameter:Test-OfficePrintJob.Quality",
       "name": "Test-OfficePrintJob -Quality",
-      "href": "/api/powershell/test-officeprintjob/#method-test-officeprintjob-switchparameter-int32-pscredential-double-string-string-switchparameter-string-officelength-string-officepageorientation-string-officepageselector-int32-string-officepagesize-string-securestring-string-string-switchparameter-switchparameter-switchparameter-string-string-switchparameter",
+      "href": "/api/powershell/test-officeprintjob/#method-test-officeprintjob-switchparameter-int32-pscredential-double-string-string-switchparameter-string-officelength-string-officepageorientation-string-officepageselector-int32-string-officepagesize-string-securestring-switchparameter-string-string-switchparameter-switchparameter-switchparameter-string-string-switchparameter",
       "aliases": [
         "param:Test-OfficePrintJob.Quality",
         "parameter:Test-OfficePrintJob/Quality",
@@ -1297324,7 +1297361,7 @@
     {
       "uid": "parameter:Test-OfficePrintJob.RasterizeGrayscale",
       "name": "Test-OfficePrintJob -RasterizeGrayscale",
-      "href": "/api/powershell/test-officeprintjob/#method-test-officeprintjob-switchparameter-int32-pscredential-double-string-string-switchparameter-string-officelength-string-officepageorientation-string-officepageselector-int32-string-officepagesize-string-securestring-string-string-switchparameter-switchparameter-switchparameter-string-string-switchparameter",
+      "href": "/api/powershell/test-officeprintjob/#method-test-officeprintjob-switchparameter-int32-pscredential-double-string-string-switchparameter-string-officelength-string-officepageorientation-string-officepageselector-int32-string-officepagesize-string-securestring-switchparameter-string-string-switchparameter-switchparameter-switchparameter-string-string-switchparameter",
       "aliases": [
         "param:Test-OfficePrintJob.RasterizeGrayscale",
         "parameter:Test-OfficePrintJob/RasterizeGrayscale",
@@ -1297338,7 +1297375,7 @@
     {
       "uid": "parameter:Test-OfficePrintJob.RequireEncryptedIpp",
       "name": "Test-OfficePrintJob -RequireEncryptedIpp",
-      "href": "/api/powershell/test-officeprintjob/#method-test-officeprintjob-switchparameter-int32-pscredential-double-string-string-switchparameter-string-officelength-string-officepageorientation-string-officepageselector-int32-string-officepagesize-string-securestring-string-string-switchparameter-switchparameter-switchparameter-string-string-switchparameter",
+      "href": "/api/powershell/test-officeprintjob/#method-test-officeprintjob-switchparameter-int32-pscredential-double-string-string-switchparameter-string-officelength-string-officepageorientation-string-officepageselector-int32-string-officepagesize-string-securestring-switchparameter-string-string-switchparameter-switchparameter-switchparameter-string-string-switchparameter",
       "aliases": [
         "param:Test-OfficePrintJob.RequireEncryptedIpp",
         "parameter:Test-OfficePrintJob/RequireEncryptedIpp",
@@ -1297352,7 +1297389,7 @@
     {
       "uid": "parameter:Test-OfficePrintJob.RequireExactSettings",
       "name": "Test-OfficePrintJob -RequireExactSettings",
-      "href": "/api/powershell/test-officeprintjob/#method-test-officeprintjob-switchparameter-int32-pscredential-double-string-string-switchparameter-string-officelength-string-officepageorientation-string-officepageselector-int32-string-officepagesize-string-securestring-string-string-switchparameter-switchparameter-switchparameter-string-string-switchparameter",
+      "href": "/api/powershell/test-officeprintjob/#method-test-officeprintjob-switchparameter-int32-pscredential-double-string-string-switchparameter-string-officelength-string-officepageorientation-string-officepageselector-int32-string-officepagesize-string-securestring-switchparameter-string-string-switchparameter-switchparameter-switchparameter-string-string-switchparameter",
       "aliases": [
         "param:Test-OfficePrintJob.RequireExactSettings",
         "parameter:Test-OfficePrintJob/RequireExactSettings",
@@ -1297366,7 +1297403,7 @@
     {
       "uid": "parameter:Test-OfficePrintJob.ScaleMode",
       "name": "Test-OfficePrintJob -ScaleMode",
-      "href": "/api/powershell/test-officeprintjob/#method-test-officeprintjob-switchparameter-int32-pscredential-double-string-string-switchparameter-string-officelength-string-officepageorientation-string-officepageselector-int32-string-officepagesize-string-securestring-string-string-switchparameter-switchparameter-switchparameter-string-string-switchparameter",
+      "href": "/api/powershell/test-officeprintjob/#method-test-officeprintjob-switchparameter-int32-pscredential-double-string-string-switchparameter-string-officelength-string-officepageorientation-string-officepageselector-int32-string-officepagesize-string-securestring-switchparameter-string-string-switchparameter-switchparameter-switchparameter-string-string-switchparameter",
       "aliases": [
         "param:Test-OfficePrintJob.ScaleMode",
         "parameter:Test-OfficePrintJob/ScaleMode",
@@ -1297380,7 +1297417,7 @@
     {
       "uid": "parameter:Test-OfficePrintJob.TrustedCertificateFingerprint",
       "name": "Test-OfficePrintJob -TrustedCertificateFingerprint",
-      "href": "/api/powershell/test-officeprintjob/#method-test-officeprintjob-switchparameter-int32-pscredential-double-string-string-switchparameter-string-officelength-string-officepageorientation-string-officepageselector-int32-string-officepagesize-string-securestring-string-string-switchparameter-switchparameter-switchparameter-string-string-switchparameter",
+      "href": "/api/powershell/test-officeprintjob/#method-test-officeprintjob-switchparameter-int32-pscredential-double-string-string-switchparameter-string-officelength-string-officepageorientation-string-officepageselector-int32-string-officepagesize-string-securestring-switchparameter-string-string-switchparameter-switchparameter-switchparameter-string-string-switchparameter",
       "aliases": [
         "param:Test-OfficePrintJob.TrustedCertificateFingerprint",
         "parameter:Test-OfficePrintJob/TrustedCertificateFingerprint",
@@ -1297394,7 +1297431,7 @@
     {
       "uid": "parameter:Test-OfficePrintJob.UsePrintQueue",
       "name": "Test-OfficePrintJob -UsePrintQueue",
-      "href": "/api/powershell/test-officeprintjob/#method-test-officeprintjob-switchparameter-int32-pscredential-double-string-string-switchparameter-string-officelength-string-officepageorientation-string-officepageselector-int32-string-officepagesize-string-securestring-string-string-switchparameter-switchparameter-switchparameter-string-string-switchparameter",
+      "href": "/api/powershell/test-officeprintjob/#method-test-officeprintjob-switchparameter-int32-pscredential-double-string-string-switchparameter-string-officelength-string-officepageorientation-string-officepageselector-int32-string-officepagesize-string-securestring-switchparameter-string-string-switchparameter-switchparameter-switchparameter-string-string-switchparameter",
       "aliases": [
         "param:Test-OfficePrintJob.UsePrintQueue",
         "parameter:Test-OfficePrintJob/UsePrintQueue",
@@ -1300731,7 +1300768,7 @@
       ]
     }
   ],
-  "previousReferenceCount": 135127,
-  "referenceDeltaCount": -22,
-  "referenceDeltaPercent": -0.0163
+  "previousReferenceCount": 135105,
+  "referenceDeltaCount": 3,
+  "referenceDeltaPercent": 0.0022
 }
