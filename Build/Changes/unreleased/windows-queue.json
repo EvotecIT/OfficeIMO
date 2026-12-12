@@ -1,0 +1,13 @@
+{
+  "kind": "changed",
+  "packages": [
+    "OfficeIMO.Workflows",
+    "OfficeIMO.Xps",
+    "OfficeIMO.Tool",
+    "PSWriteOffice"
+  ],
+  "description": "Named Windows printers now use the installed queue by default. Supported text outlines and shapes print as vectors through XPS.",
+  "breaking": [
+    "printing/windows-queue-default"
+  ]
+}

@@ -155,3 +155,7 @@ Use `PrinterState` in `OfficeIMO.Workflows`.
 ## PdfPrinterStatus
 
 Use `PrinterStatus` in `OfficeIMO.Workflows`.
+
+## Windows queue delivery
+
+Named Windows printers use the installed queue by default. Select PrintRoute.Automatic, --prefer-direct or -PreferDirect to try encrypted direct PDF delivery first. Explicit printer URIs keep their transport.

@@ -8,6 +8,22 @@ namespace OfficeIMO.Tool.Tests;
 
 public sealed class PdfPrintCommandTests {
     [Fact]
+    public async Task DirectQueueProbingRequiresAnExplicitChoice() {
+        string path = Path.Combine(Path.GetTempPath(), "print-route-" + Guid.NewGuid().ToString("N") + ".pdf");
+        PdfPlainTextConverter.ToPdfDocumentResult("Direct route").TrySaveWithEvidence(path).RequireSuccess();
+        try {
+            var service = new PrinterBoundary();
+            using var output = new StringWriter();
+            using var error = new StringWriter();
+            int code = await WorkflowPrintCommand.RunAsync(["print", path, "--printer", "Test queue", "--prefer-direct"], output, error, default, service);
+            Assert.Equal(0, code);
+            Assert.Equal(PrintRoute.Automatic, service.Options!.Route);
+        } finally {
+            File.Delete(path);
+        }
+    }
+
+    [Fact]
     public async Task PrintSendsTheComposedJobAndExplicitDeliverySettings() {
         string path = Path.Combine(Path.GetTempPath(), "officeimo-print-cli-" + Guid.NewGuid().ToString("N") + ".pdf");
         PdfPlainTextConverter.ToPdfDocumentResult("Print command content").TrySaveWithEvidence(path).RequireSuccess();
@@ -37,6 +53,7 @@ public sealed class PdfPrintCommandTests {
             Assert.Equal(24, placement.SlotX);
             Assert.Equal(placement.SlotX + placement.SlotWidth - placement.Width, placement.X, 6);
             Assert.Equal(2, service.Options!.Copies);
+            Assert.Equal(PrintRoute.Queue, service.Options.Route);
             Assert.Equal(PrintDuplex.LongEdge, service.Options.Duplex);
             Assert.Equal(72, service.Options.MaximumRasterDpi);
             Assert.True(service.Options.RasterizeGrayscale);

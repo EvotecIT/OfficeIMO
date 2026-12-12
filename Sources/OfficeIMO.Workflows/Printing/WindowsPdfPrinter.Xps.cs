@@ -60,9 +60,18 @@ internal static partial class WindowsPdfPrinter {
             var iid = new Guid("d2959bf7-b31b-4a3d-9600-712eb1335ba4");
             if (CoCreateInstance(ref clsid, IntPtr.Zero, 1, ref iid, out var factory) < 0) return null;
             Own(factory);
+            // The object model loads markup lazily. Read every page before the spooler can
+            // accept any pages, releasing geometry between reads.
+            try {
+                using var validation = new XpsTarget();
+                validation.Validate(package, job.Plan.Sheets.Count, token);
+            } catch (COMException) {
+                return null;
+            }
             var input = Own(Ticket.CreateStream(package));
             var settings = Own(Ticket.CreateStream(ticket));
-            var file = output == null ? IntPtr.Zero : Own(Ticket.CreateStream(null));
+            using var spool = output == null ? null : new FileSpool(output);
+            var file = spool?.Stream ?? IntPtr.Zero;
             using var events = new PackageEvents();
             token.ThrowIfCancellationRequested();
             int hr = Method<Start>(factory, 3)(factory, options.PrinterName, options.DocumentName, file, settings, out var target);
@@ -73,7 +82,7 @@ internal static partial class WindowsPdfPrinter {
             try {
                 Marshal.ThrowExceptionForHR(hr);
                 var containerId = new Guid("B196B284-BAB4-101A-B69C-00AA00341D07");
-                #if NET8_0_OR_GREATER
+#if NET8_0_OR_GREATER
                 Marshal.ThrowExceptionForHR(Marshal.QueryInterface(target, in containerId, out var container));
 #else
                 Marshal.ThrowExceptionForHR(Marshal.QueryInterface(target, ref containerId, out var container));
@@ -89,18 +98,74 @@ internal static partial class WindowsPdfPrinter {
                 Own(xps);
                 WritePages(xps, input, job.Plan.Sheets.Count, token);
                 string id = events.Wait(output != null, token);
-                if (output != null) {
-                    var bytes = Ticket.ReadStream(file, (int)Math.Min(int.MaxValue, job.MaximumContentBytes));
-                    if (bytes.Length == 0) throw new IOException("The XPS printer returned no output.");
-                    using var stream = new FileStream(output, FileMode.CreateNew, FileAccess.Write, FileShare.None);
-                    stream.Write(bytes, 0, bytes.Length);
+                if (spool != null) {
+                    _ = Method<Unadvise>(point, 6)(point, cookie);
+                    cookie = 0;
+                    Dispose();
+                    target = IntPtr.Zero;
+                    spool.Publish(output!);
                 }
                 return new PrintSubmission(options.PrinterName, id, job.Plan.Sheets.Count, options.Copies, output) { UsedXps = true };
             } catch (Exception error) {
-                _ = Method<Finish>(target, 5)(target);
+                if (target != IntPtr.Zero) _ = Method<Finish>(target, 5)(target);
                 throw new PrintDeliveryException(events.JobId, error);
             } finally {
                 if (cookie != 0) _ = Method<Unadvise>(point, 6)(point, cookie);
+            }
+        }
+
+        private sealed class FileSpool : IDisposable {
+            [DllImport("shlwapi.dll", CharSet = CharSet.Unicode, ExactSpelling = true)]
+            private static extern int SHCreateStreamOnFileEx(string path, uint mode, uint attributes,
+                int create, IntPtr template, out IntPtr stream);
+
+            private readonly string _path;
+            private bool _published;
+            internal IntPtr Stream { get; private set; }
+
+            internal FileSpool(string destination) {
+                _path = Path.Combine(Path.GetDirectoryName(destination)!, Path.GetRandomFileName());
+                // STGM_READWRITE | STGM_SHARE_EXCLUSIVE | STGM_FAILIFTHERE
+                Marshal.ThrowExceptionForHR(SHCreateStreamOnFileEx(_path, 0x12, 0x80, 1, IntPtr.Zero, out var stream));
+                Stream = stream;
+            }
+
+            internal void Publish(string destination) {
+                Close();
+                if (new FileInfo(_path).Length == 0) throw new IOException("The XPS printer returned no output.");
+                File.Move(_path, destination);
+                _published = true;
+            }
+
+            private void Close() {
+                if (Stream != IntPtr.Zero) Marshal.Release(Stream);
+                Stream = IntPtr.Zero;
+            }
+
+            public void Dispose() {
+                Close();
+                if (_published) return;
+                try { File.Delete(_path); }
+                catch (Exception error) when (error is IOException or UnauthorizedAccessException) { }
+            }
+        }
+
+        private void Validate(byte[] bytes, int count, CancellationToken token) {
+            var clsid = new Guid("E974D26D-3D9B-4D47-88CC-3872F2DC3585");
+            var iid = new Guid("f9b2a685-a50d-4fc2-b764-b56e093ea0ca");
+            Marshal.ThrowExceptionForHR(CoCreateInstance(ref clsid, IntPtr.Zero, 1, ref iid, out var factory));
+            Own(factory);
+            var input = Own(Ticket.CreateStream(bytes));
+            Marshal.ThrowExceptionForHR(Method<ReadPackage>(factory, 5)(factory, input, 1, out var package));
+            Own(package);
+            var pages = Read(Item(Read(Read(package, 3), 6), 0), 6);
+            for (int i = 0; i < count; i++) {
+                token.ThrowIfCancellationRequested();
+                var reference = Item(pages, i);
+                Read(reference, 4);
+                Marshal.Release(_owned.Pop());
+                Marshal.ThrowExceptionForHR(Method<Finish>(reference, 6)(reference));
+                Marshal.Release(_owned.Pop());
             }
         }
 
@@ -119,9 +184,11 @@ internal static partial class WindowsPdfPrinter {
             for (int i = 0; i < count; i++) {
                 token.ThrowIfCancellationRequested();
                 int depth = _owned.Count;
-                var page = Read(Item(pages, i), 4);
+                var reference = Item(pages, i);
+                var page = Read(reference, 4);
                 Marshal.ThrowExceptionForHR(Method<Dimensions>(page, 7)(page, out var size));
                 Marshal.ThrowExceptionForHR(Method<Page>(writer, 4)(writer, page, ref size, default, default, default, default));
+                Marshal.ThrowExceptionForHR(Method<Finish>(reference, 6)(reference));
                 while (_owned.Count > depth) Marshal.Release(_owned.Pop());
             }
             token.ThrowIfCancellationRequested();

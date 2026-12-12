@@ -72,11 +72,12 @@ public sealed class WindowsDirectRouteTests {
 
     [Fact]
     public void QueueSpecificIdentifiersAndTheQueueRouteKeepTheDriver() {
-        Assert.True(WindowsDirectRoute.Applies(new PrintDeliveryOptions { PrinterName = "Office", Duplex = PrintDuplex.LongEdge }));
+        Assert.False(WindowsDirectRoute.Applies(new PrintDeliveryOptions { PrinterName = "Office" }));
+        Assert.True(WindowsDirectRoute.Applies(new PrintDeliveryOptions { PrinterName = "Office", Route = PrintRoute.Automatic, Duplex = PrintDuplex.LongEdge }));
         Assert.False(WindowsDirectRoute.Applies(new PrintDeliveryOptions { PrinterName = "Office", Route = PrintRoute.Queue }));
-        Assert.False(WindowsDirectRoute.Applies(new PrintDeliveryOptions { PrinterName = "Office", PaperSourceId = "258" }));
-        Assert.False(WindowsDirectRoute.Applies(new PrintDeliveryOptions { PrinterName = "Office", MediaTypeId = "261" }));
-        Assert.False(WindowsDirectRoute.Applies(new PrintDeliveryOptions { PrinterName = "Office", OutputFilePath = "out.pdf" }));
+        Assert.False(WindowsDirectRoute.Applies(new PrintDeliveryOptions { PrinterName = "Office", Route = PrintRoute.Automatic, PaperSourceId = "258" }));
+        Assert.False(WindowsDirectRoute.Applies(new PrintDeliveryOptions { PrinterName = "Office", Route = PrintRoute.Automatic, MediaTypeId = "261" }));
+        Assert.False(WindowsDirectRoute.Applies(new PrintDeliveryOptions { PrinterName = "Office", Route = PrintRoute.Automatic, OutputFilePath = "out.pdf" }));
         var plain = new PrintDeliveryOptions { PrinterName = "ipp://printer/ipp/print" };
         Assert.Equal(plain.PrinterName, plain.Snapshot().PrinterName);
         plain.RequireEncryptedIpp = true;
@@ -97,7 +98,7 @@ public sealed class WindowsDirectRouteTests {
         var service = new PrintService(CupsScheduler.Local, null, new WindowsDirectRoute((_, _) => [new("ipps://192.168.1.22/ipp/print")], createHandler: handler));
         PrintJob job = PrintJob.Create(PdfDocument.Create(d => d.Page(page => page.Size(PdfPageSizes.A4))), new PrintPlanRequest { InputPath = "direct.pdf" });
 
-        PrintSubmission receipt = await service.SubmitAsync(job, new PrintDeliveryOptions { PrinterName = queue });
+        PrintSubmission receipt = await service.SubmitAsync(job, new PrintDeliveryOptions { PrinterName = queue, Route = PrintRoute.Automatic });
 
         Assert.Equal(("ipps://192.168.1.22/ipp/print", "12"), (receipt.PrinterName, receipt.JobId));
         using (var content = new MemoryStream()) {
@@ -106,7 +107,7 @@ public sealed class WindowsDirectRouteTests {
         }
         // A refusal before the printer accepts the job hands it to the queue, which here does not exist.
         refuse = true;
-        var queueError = await Assert.ThrowsAsync<ArgumentException>(() => service.SubmitAsync(job, new PrintDeliveryOptions { PrinterName = queue }));
+        var queueError = await Assert.ThrowsAsync<ArgumentException>(() => service.SubmitAsync(job, new PrintDeliveryOptions { PrinterName = queue, Route = PrintRoute.Automatic }));
         Assert.Contains("not installed", queueError.Message);
     }
 

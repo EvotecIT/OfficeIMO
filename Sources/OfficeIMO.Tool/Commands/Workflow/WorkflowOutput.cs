@@ -344,6 +344,7 @@ internal static class WorkflowOutput {
             writer.WriteString("printer", receipt.PrinterName);
             writer.WriteString("jobId", receipt.JobId);
             writer.WriteNumber("sheetCount", receipt.SheetCount);
+            writer.WriteBoolean("usedXps", receipt.UsedXps);
             writer.WriteNumber("copies", receipt.Copies);
             writer.WriteString("outputFilePath", receipt.OutputFilePath);
             writer.WriteStartArray("ignoredAttributes");

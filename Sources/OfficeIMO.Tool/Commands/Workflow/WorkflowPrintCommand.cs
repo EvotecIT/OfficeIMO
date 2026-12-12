@@ -44,7 +44,7 @@ internal static class WorkflowPrintCommand {
         var planner = new List<string> { "print-plan" };
         string? printer = null, paperSource = null, outputFile = null, mediaType = null;
         int copies = 1;
-        bool json = true, rasterGrayscale = false, borderless = false, useQueue = false, preflight = false, exact = false, encrypted = false;
+        bool json = true, rasterGrayscale = false, borderless = false, useQueue = false, preferDirect = false, preflight = false, exact = false, encrypted = false;
         double dpi = 300;
         PrintDuplex duplex = PrintDuplex.PrinterDefault;
         PrintQuality quality = PrintQuality.PrinterDefault;
@@ -62,8 +62,10 @@ internal static class WorkflowPrintCommand {
                 borderless = true;
                 continue;
             }
-            if (option == "--use-queue") {
-                useQueue = true;
+            if (option is "--use-queue" or "--prefer-direct") {
+                useQueue |= option == "--use-queue";
+                preferDirect |= option == "--prefer-direct";
+                if (useQueue && preferDirect) throw new WorkflowUsageException("Choose either --use-queue or --prefer-direct.");
                 continue;
             }
             if (option is "--format" or "--printer" or "--copies" or "--duplex" or "--paper-source" or "--dpi" or "--output-file" or "--finishing" or "--quality" or "--media-type") {
@@ -119,7 +121,7 @@ internal static class WorkflowPrintCommand {
                     OutputFilePath = outputFile, MaximumRasterDpi = dpi, RasterizeGrayscale = rasterGrayscale,
                     Finishings = finishings, Quality = quality, MediaTypeId = mediaType, Borderless = borderless,
                     RequireExactSettings = exact, RequireEncryptedIpp = encrypted,
-                    Route = useQueue ? PrintRoute.Queue : PrintRoute.Automatic
+                    Route = preferDirect ? PrintRoute.Automatic : PrintRoute.Queue
                 }
             };
             if (preflight) {

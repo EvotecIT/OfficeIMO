@@ -35,7 +35,7 @@ public enum PrintRoute {
     /// otherwise, or when that fails before the printer accepts the job, print through the queue.
     /// </summary>
     Automatic,
-    /// <summary>Always print through the Windows queue and its driver, one rasterized sheet at a time.</summary>
+    /// <summary>Always print through the Windows queue and its driver, using XPS where supported.</summary>
     Queue
 }
 
@@ -63,7 +63,7 @@ public sealed class PrintDeliveryOptions {
     /// print-color-mode, and can make the requested copies, as vector PDF with
     /// <c>print-color-mode=monochrome</c>, and the printer converts it to gray. That is much faster and keeps text sharp, but the printer's conversion can differ
     /// from the preview in light fills and in how colors map to gray. Other printers receive gray raster sheets, CUPS queues printed through <c>lp</c> receive
-    /// rasterized PDF, and Windows queues always receive raster sheets.</remarks>
+    /// rasterized PDF, and Windows queues receive grayscale jobs as raster sheets.</remarks>
     public bool RasterizeGrayscale { get; set; }
     /// <summary>Finishing operations, such as stapling, punching or folding. Each must be listed in <see cref="PrinterCapabilities.Finishings"/>.</summary>
     /// <remarks>IPP printers and CUPS queues reached over IPP receive them as <c>finishings</c>. Windows queues receive staple positions, saddle stitching and hole punching as print ticket features when the driver's print capabilities list them;
@@ -83,7 +83,7 @@ public sealed class PrintDeliveryOptions {
     /// only. The receipt then names the printer URI, which <see cref="IPrintService.GetJobAsync"/> follows, and the job does not appear
     /// in the Windows queue. Jobs that name a paper source or media type, which are the driver's own identifiers, and file printers always
     /// use the queue.</remarks>
-    public PrintRoute Route { get; set; }
+    public PrintRoute Route { get; set; } = PrintRoute.Queue;
 
     /// <summary>Reject an explicit unencrypted IPP URI. Installed queues manage their own transport.</summary>
     public bool RequireEncryptedIpp { get; set; }

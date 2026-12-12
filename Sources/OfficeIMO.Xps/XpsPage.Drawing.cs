@@ -8,9 +8,14 @@ public sealed partial class XpsPage {
     /// Writes the solid vector subset of the shared drawing exporter. No markup changes are committed
     /// if any paint, clipping or text operation needs the caller's raster fallback.
     /// </summary>
-    internal bool TryDraw(OfficeDrawing drawing, CancellationToken token) {
-        string svg = OfficeDrawingSvgExporter.ToSvg(drawing, 1, OfficeSvgSizeUnit.Pixel, null, null, token);
-        XElement root = XElement.Parse(svg);
+    internal bool TryDraw(OfficeDrawing drawing, long remaining, long maximumPixels, CancellationToken token) {
+        if (remaining <= 0) return false;
+        var diagnostics = new List<OfficeImageExportDiagnostic>();
+        byte[] svg = OfficeDrawingSvgExporter.ToSvgBytes(drawing, 1, OfficeSvgSizeUnit.Pixel, null, null,
+            remaining, token, maximumPixels, diagnostics);
+        if (diagnostics.Count > 0) return false;
+        using var stream = new MemoryStream(svg, writable: false);
+        XElement root = XElement.Load(stream);
         XNamespace ns = _markup.Name.Namespace;
         var clips = new Dictionary<string, string>(StringComparer.Ordinal);
         var canvas = new XElement(ns + "Canvas", new XAttribute("RenderTransform",

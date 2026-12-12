@@ -462,6 +462,12 @@
         "PrinterStatus"
       ],
       "replacement": "Use `PrinterStatus` in `OfficeIMO.Workflows`."
+    },
+    {
+      "id": "windows-queue-default",
+      "title": "Windows queue delivery",
+      "action": "behavior",
+      "replacement": "Named Windows printers use the installed queue by default. Select PrintRoute.Automatic, --prefer-direct or -PreferDirect to try encrypted direct PDF delivery first. Explicit printer URIs keep their transport."
     }
   ]
 }

@@ -56,6 +56,25 @@ public sealed class WindowsSpoolerQualificationTests : IDisposable {
     }
 
     [WindowsPrintQualificationFact]
+    public async Task MixedVectorAndImagePagesReachTheSameQueueJob() {
+        string output = Path.Combine(_folder, "mixed-vector.pdf");
+        byte[] image = Convert.FromBase64String("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGP4z8AAAAMBAQDJ/pLvAAAAAElFTkSuQmCC");
+        var size = OfficeLength.Points(72);
+        using var document = PdfDocument.Create(d => {
+            d.Page(p => p.Size(PdfPageSizes.A4).Content(c => c.Item(i => i.Paragraph(text => text.AddText("Vector test 123")))));
+        }).Canvas(canvas => canvas.Image(image, size, size, size, size));
+        var job = PrintJob.Create(document, new PrintPlanRequest { InputPath = "mixed.pdf" });
+        Assert.Equal(2, job.Plan.Sheets.Count);
+        var receipt = await new PrintService().SubmitAsync(job, new PrintDeliveryOptions {
+            PrinterName = PdfQueue, DocumentName = "OfficeIMO mixed", OutputFilePath = output, MaximumRasterDpi = 72
+        });
+        Assert.True(receipt.UsedXps);
+        Assert.Equal(2, (await ReadPagesAsync(output)).Count);
+        using var printed = PdfDocument.Load(output);
+        Assert.NotEmpty(printed.Images.Extract());
+    }
+
+    [WindowsPrintQualificationFact]
     public async Task FilePrinterIsDiscoveredWithItsDriverMediaAndState() {
         var service = new PrintService();
 

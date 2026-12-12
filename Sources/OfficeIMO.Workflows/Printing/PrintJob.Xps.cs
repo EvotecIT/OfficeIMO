@@ -19,7 +19,7 @@ public sealed partial class PrintJob {
             var drawing = source.Pages[sheet.SheetNumber - 1].ToDrawing(token, maximumFunctionPixels: MaximumPixelsPerImage,
                 reportRenderDegradations: issues => degraded |= issues.Count > 0, printing: true);
             drawing.SvgTextAsPaths = true;
-            if (!degraded && page.TryDraw(drawing, token)) {
+            if (!degraded && page.TryDraw(drawing, MaximumContentBytes - used, MaximumPixelsPerImage, token)) {
                 vectors++;
                 used += page.GetMarkup().ToString().Length * 2L;
             } else {
