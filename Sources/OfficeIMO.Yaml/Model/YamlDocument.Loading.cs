@@ -125,8 +125,7 @@ public sealed partial class YamlDocument {
         document._table = table;
         bool built = false;
         try {
-            using var reader = new YamlReader(text.AsMemory(), options.ReaderOptions, cancellationToken);
-            new YamlTreeBuilder(document, options, table, partSchemas).Run(reader);
+            YamlReader.ReadDocument(document, options, table, partSchemas, cancellationToken);
             built = true;
         } catch (YamlException exception) when (exception.AttachSource(text)) {
             throw;

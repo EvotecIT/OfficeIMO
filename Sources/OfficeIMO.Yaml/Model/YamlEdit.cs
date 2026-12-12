@@ -202,7 +202,8 @@ internal static class YamlEdit {
             // Removed nodes keep their values and comments, so they can be inspected or added elsewhere.
             if (entry.Value.HasSourceSpan) Materialize(entry.Value);
             if (entry.Key.HasSourceSpan) Materialize(entry.Key);
-            Array.Copy(mapping._entries!, index + 1, mapping._entries!, index, mapping._count - index - 1);
+            YamlMappingEntry[] entries = mapping.Slots;
+            Array.Copy(entries, index + 1, entries, index, mapping._count - index - 1);
             if (mapping._slots is { } slots) Array.Copy(slots, index + 1, slots, index, mapping._count - index - 1);
             mapping._entries![--mapping._count] = default;
             mapping.Renumber(index);
@@ -656,12 +657,7 @@ internal static class YamlEdit {
     public static void NoteShared(YamlNode node) {
         for (YamlNode? current = node; current is not null; current = current._parent) {
             if ((current._state & YamlNodeState.Aliased) == 0) continue;
-            YamlDocument? document = current.Document;
-            if (document is null || !document.NoteSharedEdit(current, out string? location)) return;
-            string message = "The edit changes the node anchored as &" + current.Anchor
-                + (location is null ? string.Empty : " at " + location)
-                + ", which aliases share; every alias sees the change.";
-            document.AddDiagnostic(new OfficeDiagnostic(OfficeDiagnosticCodes.YamlAliasedNodeEdited, OfficeDiagnosticSeverity.Information, message, location, "YAML"));
+            current.Document?.NoteSharedEdit(current);
             return;
         }
     }

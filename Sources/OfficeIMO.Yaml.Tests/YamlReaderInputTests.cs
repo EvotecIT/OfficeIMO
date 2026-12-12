@@ -7,6 +7,22 @@ namespace OfficeIMO.Yaml.Tests;
 // Stream and TextReader input go through the pooled sliding buffer, which the suite (small files read in one refill)
 // never exercises. These tests compare buffered reading against in-memory reading of the same text.
 public class YamlReaderInputTests {
+    [Fact]
+    public void ConsecutiveLoadsKeepDirectivesSchemasAndLimitsLocal() {
+        using var tagged = YamlDocument.Parse("%YAML 1.1\n%TAG !e! tag:example.com,2026:\n---\nvalue: !e!name old\n");
+        Assert.Equal("1.1", tagged.Documents[0].Version);
+        Assert.Throws<YamlException>(() => YamlDocument.Parse("value: !e!name new\n"));
+        using var plain = YamlDocument.Parse("enabled: yes\n", new YamlLoadOptions { Strict = true });
+        Assert.Equal(YamlSchema.Core, plain.Documents[0].Schema);
+        Assert.Null(plain.Documents[0].Version);
+        Assert.Empty(plain.Documents[0].TagDirectives);
+        Assert.Equal(YamlScalarKind.String, plain.Root!.AsMapping()["enabled"].AsScalar().Kind);
+        Assert.Throws<YamlLimitExceededException>(() => YamlDocument.Parse("key: text", new YamlLoadOptions { MaxInputBytes = 2 }));
+        using var next = YamlDocument.Parse("key: text");
+        Assert.Equal("text", next.Root!.AsMapping()["key"].AsString());
+        Assert.Equal("tag:example.com,2026:name", tagged.Root!.AsMapping()["value"].Tag);
+    }
+
     private static readonly Lazy<YamlTestSuite> Suite = new(() => YamlTestSuite.Load());
 
     [Fact]

@@ -19,10 +19,10 @@ namespace OfficeIMO.Yaml;
 /// </remarks>
 public sealed partial class YamlReader : IDisposable {
     private readonly YamlScanContext _c;
-    private readonly ReadOnlyMemory<char> _memory;
+    private ReadOnlyMemory<char> _memory;
     // A whole-string input, sliced directly: ReadOnlyMemory<char>.Span checks its backing object on every access.
-    private readonly string? _string;
-    private readonly YamlReaderOptions _options;
+    private string? _string;
+    private YamlReaderOptions _options;
     private readonly YamlStreamSource? _streamSource;
     private YamlEvent _event;
     // The event held back while the comments before it are read; created only when comment events are requested.

@@ -66,6 +66,10 @@ internal sealed class YamlNodeTable {
     public int PropertyCount;
     private readonly string _source;
     /// <summary>Anchored nodes that aliases refer to, by record, once created; aliases find their targets here.</summary>
+    // A single shared node needs no hash table. Keep its original record
+    // separately from the mutable node, just as the dictionary does.
+    private int _firstAnchorRecord;
+    private YamlNode? _firstAnchor;
     private Dictionary<int, YamlNode>? _anchored;
     /// <summary>Shares the text of equal keys across the entries created from the table.</summary>
     private YamlStringCache? _keys;
@@ -196,11 +200,15 @@ internal sealed class YamlNodeTable {
     /// objects are created one entry at a time by <see cref="LoadEntry"/>, so reaching one key of a large mapping
     /// creates the objects of that entry only.
     /// </summary>
-    public YamlMappingEntry[] CreateSlots(YamlMapping mapping) {
+    public YamlMappingEntry[] CreateSlots(YamlMapping mapping, int index) {
         lock (this) {
-            if (mapping._entries is { } existing) return existing;
+            YamlMappingEntry[]? existing = mapping._entries;
+            if (existing is not null && index < existing.Length) return existing;
             ThrowIfReleased();
-            var slots = new int[mapping._count];
+            // An early exit from a mapping walk may touch only its first entry.
+            // Promote once, keeping the objects (and edits) already observed.
+            int length = existing is null && index == 0 && mapping._count > 3 ? 1 : mapping._count;
+            var slots = new int[length];
             int child = mapping._record + 1;
             for (int i = 0; i < slots.Length; i++) {
                 slots[i] = child;
@@ -208,6 +216,7 @@ internal sealed class YamlNodeTable {
             }
             mapping._slots = slots;
             var entries = new YamlMappingEntry[slots.Length];
+            if (existing is not null) Array.Copy(existing, entries, existing.Length);
             Volatile.Write(ref mapping._entries, entries);
             return entries;
         }
@@ -280,13 +289,22 @@ internal sealed class YamlNodeTable {
         }
     }
 
-    /// <summary>Creates a key; a key's text is read now, shared with equal keys of other mappings, because keys are looked up by text.</summary>
+    /// <summary>Mark verbatim keys for sharing if their text is requested. Span lookups need no string.</summary>
     private YamlNode CreateKey(YamlMapping mapping, int record, int index) {
         YamlNode key = Create(mapping._part!, record, mapping, index);
         if (key is YamlScalar scalar && YamlScalarDecoder.IsVerbatim(scalar._style, scalar._flags)) {
-            scalar._value = (_keys ??= YamlStringCache.Rent()).Get(_source.AsSpan(scalar._valueStart, scalar._valueEnd - scalar._valueStart));
+            scalar._verbatimKey = true;
         }
         return key;
+    }
+
+    // A materialized key can still be read after disposal. The source survives
+    // disposal but the shared cache is returned to its pool.
+    internal string KeyText(int start, int length) {
+        lock (this) {
+            if (_released) return _source.Substring(start, length);
+            return (_keys ??= YamlStringCache.Rent()).Get(_source.AsSpan(start, length));
+        }
     }
 
     /// <summary>
@@ -319,6 +337,7 @@ internal sealed class YamlNodeTable {
     /// </summary>
     public YamlNode NodeAt(YamlDocumentPart part, int record) {
         lock (this) {
+            if (_firstAnchor is not null && record == _firstAnchorRecord) return _firstAnchor;
             if (_anchored is not null && _anchored.TryGetValue(record, out YamlNode? known)) return known;
             YamlNode current = part.RootNode!;
             while (current._record != record) {
@@ -376,7 +395,12 @@ internal sealed class YamlNodeTable {
             node._properties = new YamlNodeProperties { Anchor = p.AnchorStart < 0 ? null : _source.Substring(p.AnchorStart, p.AnchorLength), Tag = p.Tag };
             if (p.Aliased) {
                 node._state |= YamlNodeState.Aliased;
-                (_anchored ??= new Dictionary<int, YamlNode>())[record] = node;
+                if (_firstAnchor is null || _firstAnchorRecord == record) {
+                    _firstAnchor = node;
+                    _firstAnchorRecord = record;
+                } else {
+                    (_anchored ??= new Dictionary<int, YamlNode>())[record] = node;
+                }
             }
         }
         return node;

@@ -6,6 +6,39 @@ namespace OfficeIMO.Yaml.Tests;
 // keeping source spellings, layout inference for new nodes, path editing, anchors and the shared-node diagnostic.
 public class YamlDocumentEditingTests {
     [Fact]
+    public void FirstMappingEntryKeepsIdentityAcrossEditsAndLaterAliasReads() {
+        const string input = "first: &a original\nsecond: 2\nthird: 3\nlast: *a\n";
+        using var document = YamlDocument.Parse(input);
+        var map = document.Root!.AsMapping();
+        var first = map[0].Value.AsScalar();
+        first.Value("changed");
+        Assert.Equal(input.Replace("original", "changed"), document.ToString());
+        Assert.Same(first, Assert.IsType<YamlAlias>(map[3].Value).Target);
+        Assert.Same(first, map[0].Value);
+        map.RemoveAt(1);
+        Assert.Same(first, Assert.IsType<YamlAlias>(map[2].Value).Target);
+
+        using var other = YamlDocument.Parse("one: 1\ntwo: 2\nthree: 3\nfour: 4\n");
+        other.Root!.AsMapping().RemoveAt(0);
+        Assert.Equal("two: 2\nthree: 3\nfour: 4\n", other.ToString());
+    }
+
+    [Fact]
+    public void MergeAndSharedEditNotesKeepOriginalOrderAndAnchorName() {
+        using var document = YamlDocument.Parse("base: &original {x: 1}\ncopy: {<<: *original}\n");
+        var shared = document.Root!.AsMapping()[0].Value;
+        shared.AsMapping()["x"] = 2;
+        shared.Anchor("renamed");
+        Assert.Collection(document.Diagnostics,
+            note => Assert.Equal(OfficeDiagnosticCodes.YamlMergeKeyWithoutDirective, note.Code),
+            note => {
+                Assert.Equal(OfficeDiagnosticCodes.YamlAliasedNodeEdited, note.Code);
+                Assert.Contains("&original", note.Message);
+                Assert.Equal("1:7", note.Location);
+            });
+    }
+
+    [Fact]
     public void LargeSequenceKeepsEditedNodesAndAliasesWhenReachingLaterItems() {
         string input = "- &base {name: original}\n" + string.Concat(Enumerable.Repeat("- other\n", 300)) + "- *base\n";
         using var document = YamlDocument.Parse(input);

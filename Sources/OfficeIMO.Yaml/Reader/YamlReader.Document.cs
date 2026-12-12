@@ -1,0 +1,53 @@
+namespace OfficeIMO.Yaml;
+
+public sealed partial class YamlReader {
+    // Public readers can outlive Dispose. Only this method's private reader can be reused.
+    [ThreadStatic] private static YamlReader? t_documentReader;
+
+    internal static void ReadDocument(YamlDocument document, YamlLoadOptions options, YamlNodeTable table,
+        IReadOnlyList<YamlSchema>? partSchemas, CancellationToken cancellationToken) {
+        string text = document._source;
+        YamlReaderOptions settings = options.ReaderOptions;
+        YamlReader? reader = t_documentReader;
+        if (reader is null || (settings.MaxInputBytes is long max && text.Length > max)) {
+            reader = new YamlReader(text.AsMemory(), settings, cancellationToken);
+        } else {
+            t_documentReader = null;
+            reader._disposed = false;
+            reader._memory = text.AsMemory();
+            reader._string = text;
+            reader._options = settings;
+            reader._c.Initialize(settings, cancellationToken);
+        }
+
+        using (reader) {
+            new YamlTreeBuilder(document, options, table, partSchemas).Run(reader);
+        }
+        // Keep only successfully exhausted readers with a small parser stack. Clear input,
+        // tags and findings before storing the reader, even if the next load never comes.
+        if (reader._finished && reader._states.Length <= 64 && t_documentReader is null) {
+            reader.ResetDocument();
+            t_documentReader = reader;
+        }
+    }
+
+    private void ResetDocument() {
+        _c.ResetDocument();
+        _memory = default;
+        _string = _stringValue = null;
+        _options = YamlReaderOptions.Default;
+        _event = default;
+        _pending = null;
+        _hasPending = _finished = _faulted = false;
+        _diagnostics = null;
+        _state = YamlParserState.StreamStart;
+        _stateCount = _depth = _lastEnd = _lastEndLine = _lastEndColumn = 0;
+        _implicitDocumentAllowed = true;
+        _documentSchema = YamlSchema.Core;
+        _versionMajor = _versionMinor = -1;
+        _tagDirectives = Array.Empty<YamlTagDirective>();
+        _tagDirectivesInherited = false;
+        _tagDirectiveCount = _tagCacheNext = 0;
+        _tagCachePrefix = _tagCacheSuffix = _tagCacheValue = null;
+    }
+}

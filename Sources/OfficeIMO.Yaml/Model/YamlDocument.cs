@@ -15,7 +15,7 @@ public sealed partial class YamlDocument : IDisposable {
     internal readonly string _source;
     internal readonly YamlTextEncoding _encoding;
     internal readonly bool _byteOrderMark;
-    private readonly List<YamlDocumentPart> _parts = new List<YamlDocumentPart>();
+    private readonly List<YamlDocumentPart> _parts = new List<YamlDocumentPart>(1);
     private List<OfficeDiagnostic>? _diagnostics;
     private int[]? _lineStarts;
     private YamlLayoutProfile? _layout;
@@ -107,7 +107,12 @@ public sealed partial class YamlDocument : IDisposable {
     /// (<see cref="OfficeDiagnosticCodes.YamlMergeKeyWithoutDirective"/>), and each edit of a node that aliases share
     /// (<see cref="OfficeDiagnosticCodes.YamlAliasedNodeEdited"/>).
     /// </summary>
-    public IReadOnlyList<OfficeDiagnostic> Diagnostics => (IReadOnlyList<OfficeDiagnostic>?)_diagnostics ?? Array.Empty<OfficeDiagnostic>();
+    public IReadOnlyList<OfficeDiagnostic> Diagnostics {
+        get {
+            FlushNotes();
+            return (IReadOnlyList<OfficeDiagnostic>?)_diagnostics ?? Array.Empty<OfficeDiagnostic>();
+        }
+    }
 
     /// <summary>
     /// Returns the node a path addresses, or <see langword="null"/>. With one document the path starts at its root; with
@@ -338,24 +343,7 @@ public sealed partial class YamlDocument : IDisposable {
     /// <summary>Writer settings that reproduce the document's layout for new text.</summary>
     internal YamlWriterOptions WriterOptions => _writerOptions ??= Layout.ToWriterOptions();
 
-    /// <summary>Returns true the first time an edit of a shared anchored node is noted.</summary>
-    internal bool NoteSharedEdit(YamlNode anchored, out string? location) {
-        location = null;
-        bool first = _firstSharedEdit is null;
-        if (first) _firstSharedEdit = anchored;
-        else if (ReferenceEquals(_firstSharedEdit, anchored) ||
-            !(_additionalSharedEdits ??= new HashSet<YamlNode>()).Add(anchored)) return false;
-        // A single shared edit needs only the prefix up to the anchor. Build the
-        // reusable line index on subsequent edits to avoid repeated prefix scans.
-        if (anchored.HasSourceSpan) {
-            location = (first ? FindPosition(anchored._start) : anchored.Start).ToString();
-        }
-        return true;
-    }
-
     internal void AddPart(YamlDocumentPart part) => _parts.Add(part);
-
-    internal void AddDiagnostic(OfficeDiagnostic diagnostic) => (_diagnostics ??= new List<OfficeDiagnostic>()).Add(diagnostic);
 
     /// <summary>Converts an offset into the source to a position, building the line table on first use.</summary>
     internal OfficeTextPosition GetPosition(int offset) {

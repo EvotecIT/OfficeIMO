@@ -40,7 +40,7 @@ public sealed class YamlMapping : YamlNode, IReadOnlyList<YamlMappingEntry> {
     private const int LinearLookupLimit = 8;
 
     /// <summary>
-    /// The entries; null for a loaded mapping until code first reaches them. While <see cref="_slots"/> is set, an entry
+    /// An indexed prefix of the entries, null until first access. While <see cref="_slots"/> is set, an entry
     /// whose objects were not created yet is empty and its key record is in the slot of the same position.
     /// </summary>
     internal YamlMappingEntry[]? _entries = Array.Empty<YamlMappingEntry>();
@@ -70,24 +70,29 @@ public sealed class YamlMapping : YamlNode, IReadOnlyList<YamlMappingEntry> {
     /// <summary>The entries with their objects, creating the objects of every entry that has none yet.</summary>
     internal YamlMappingEntry[] Entries {
         get {
-            YamlMappingEntry[] entries = Volatile.Read(ref _entries) ?? Table.CreateSlots(this);
+            YamlMappingEntry[] entries = Slots;
             if (Volatile.Read(ref _slots) is not null) Table.LoadEntries(this);
             return entries;
         }
     }
 
     /// <summary>The entry array, whose entries may still have no objects (see <see cref="IsLoaded"/>).</summary>
-    internal YamlMappingEntry[] Slots => Volatile.Read(ref _entries) ?? Table.CreateSlots(this);
+    internal YamlMappingEntry[] Slots => SlotsFor(_count - 1);
+
+    private YamlMappingEntry[] SlotsFor(int index) {
+        YamlMappingEntry[]? entries = Volatile.Read(ref _entries);
+        return entries is not null && index < entries.Length ? entries : Table.CreateSlots(this, index);
+    }
 
     /// <summary>The entry at a position, creating the objects of that entry only.</summary>
     internal YamlMappingEntry EntryAt(int index) {
-        YamlMappingEntry entry = (Volatile.Read(ref _entries) ?? Table.CreateSlots(this))[index];
+        YamlMappingEntry entry = SlotsFor(index)[index];
         return entry.Key is not null && entry.Value is not null ? entry : Table.LoadEntry(this, index);
     }
 
     /// <summary>Whether the entry at a position has its objects; entries without them are untouched source.</summary>
     internal bool IsLoaded(int index) {
-        YamlMappingEntry[] entries = Volatile.Read(ref _entries) ?? Table.CreateSlots(this);
+        YamlMappingEntry[] entries = SlotsFor(index);
         return Volatile.Read(ref _slots) is null || (entries[index].Key is not null && entries[index].Value is not null);
     }
 
@@ -386,13 +391,14 @@ public sealed class YamlMapping : YamlNode, IReadOnlyList<YamlMappingEntry> {
 
     /// <summary>Finds the entry holding a node; entries without objects cannot hold it and are not created.</summary>
     internal int IndexOfNode(YamlNode node, out bool isKey) {
-        YamlMappingEntry[] entries = Volatile.Read(ref _entries) ?? Table.CreateSlots(this);
+        YamlMappingEntry[] entries = Volatile.Read(ref _entries) ?? Array.Empty<YamlMappingEntry>();
+        int count = Math.Min(entries.Length, _count);
         int known = node._index;
-        if ((uint)known < (uint)_count) {
+        if ((uint)known < (uint)count) {
             if (ReferenceEquals(entries[known].Key, node)) { isKey = true; return known; }
             if (ReferenceEquals(entries[known].Value, node)) { isKey = false; return known; }
         }
-        for (int i = 0; i < _count; i++) {
+        for (int i = 0; i < count; i++) {
             if (ReferenceEquals(entries[i].Key, node)) { isKey = true; return i; }
             if (ReferenceEquals(entries[i].Value, node)) { isKey = false; return i; }
         }
@@ -448,6 +454,8 @@ public sealed class YamlMapping : YamlNode, IReadOnlyList<YamlMappingEntry> {
         }
 
         public static YamlKeyIndex Build(YamlMapping mapping) {
+            // The index examines every key, so allocate the full slot array once.
+            _ = mapping.Slots;
             int count = mapping._count;
             int merges = 0;
             bool collectionKeys = false;

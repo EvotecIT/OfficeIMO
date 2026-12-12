@@ -21,16 +21,17 @@ namespace OfficeIMO.Yaml;
 /// <item><description>A collection left with none of its loaded children is written whole in place of its own span.</description></item>
 /// </list>
 /// </remarks>
-internal sealed class YamlSaveWalk {
+internal ref struct YamlSaveWalk {
     private readonly YamlDocument _document;
     private readonly string _source;
-    private readonly List<YamlTextSegment> _segments = new List<YamlTextSegment>();
+    private readonly List<YamlTextSegment> _segments;
     private StringWriter? _buffer;
     private StringWriter Text => _buffer ??= new StringWriter(CultureInfo.InvariantCulture);
     private string NewLine => _document.WriterOptions.NewLine;
     private int _cursor;
 
-    public YamlSaveWalk(YamlDocument document) {
+    public YamlSaveWalk(YamlDocument document, List<YamlTextSegment>? segments = null) {
+        _segments = segments ?? new List<YamlTextSegment>();
         _document = document;
         _source = document._source;
     }
@@ -79,7 +80,8 @@ internal sealed class YamlSaveWalk {
                 return;
             }
             // Entries without objects are untouched source; the copy covers them.
-            for (int i = 0; i < mapping._count; i++) {
+            int count = Math.Min(mapping._count, Volatile.Read(ref mapping._entries)?.Length ?? 0);
+            for (int i = 0; i < count; i++) {
                 if (!mapping.IsLoaded(i)) continue;
                 YamlMappingEntry entry = mapping.EntryAt(i);
                 Visit(entry.Key);

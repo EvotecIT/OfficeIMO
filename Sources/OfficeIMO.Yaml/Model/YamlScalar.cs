@@ -16,6 +16,7 @@ public sealed class YamlScalar : YamlNode {
     internal YamlChomping _chomping;
     internal YamlTokenFlags _flags;
     internal string? _value;
+    internal bool _verbatimKey;
 
     internal YamlScalar(YamlDocumentPart part, YamlStyle style, int start, int end, int valueStart, int valueEnd, int indent, YamlChomping chomping, YamlTokenFlags flags)
         : base(part, style, start, end) {
@@ -150,7 +151,9 @@ public sealed class YamlScalar : YamlNode {
         return _valueEnd - _valueStart == 2 && source[_valueStart] == '<' && source[_valueStart + 1] == '<';
     }
 
-    private string Decode() => DecodeValue(Document!._source, _valueStart, _valueEnd, _style, _flags, _chomping, _indent);
+    private string Decode() => _verbatimKey
+        ? Document!._table!.KeyText(_valueStart, _valueEnd - _valueStart)
+        : DecodeValue(Document!._source, _valueStart, _valueEnd, _style, _flags, _chomping, _indent);
 
     /// <summary>Decodes a loaded scalar's raw text into its value.</summary>
     internal static string DecodeValue(string source, int valueStart, int valueEnd, YamlStyle style, YamlTokenFlags flags, YamlChomping chomping, int indent) {
