@@ -366,6 +366,9 @@ public sealed partial class CsvDocument : IDisposable
     public string ToString(CsvSaveOptions? options)
     {
         options = ResolveSaveOptions(options);
+#if NET8_0_OR_GREATER
+        if (CsvWriter.TryWriteInMemoryToString(this, options) is { } text) return text;
+#endif
 
         using var writer = new StringWriter();
         CsvWriter.Write(writer, this, options);

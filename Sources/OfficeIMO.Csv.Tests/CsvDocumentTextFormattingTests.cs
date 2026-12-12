@@ -43,6 +43,37 @@ public class CsvDocumentTextFormattingTests
         Assert.Equal(expected, document.ToString(options));
     }
 
+    [Fact]
+    public void ToString_Writes_Large_Uneven_Documents_Exactly()
+    {
+        // Enough text to span many write batches, with rows far longer than a batch late in the document so the
+        // output grows past the size the first rows suggest.
+        var options = new CsvSaveOptions { NewLine = "\n", Culture = CultureInfo.InvariantCulture };
+        var document = CsvDocument.Create().Header("Id", "Name", "Note");
+        var expected = new System.Text.StringBuilder("Id,Name,Note\n");
+        for (int row = 0; row < 20_000; row++)
+        {
+            string note = row % 7 == 0 ? "a,\"b\"" : row % 5_000 == 4_999 ? new string('x', 40_000) : "plain";
+            document.AddRow(row, "Customer " + row.ToString(CultureInfo.InvariantCulture), note);
+            string written = row % 7 == 0 ? "\"a,\"\"b\"\"\"" : note;
+            expected.Append(row.ToString(CultureInfo.InvariantCulture)).Append(",Customer ")
+                .Append(row.ToString(CultureInfo.InvariantCulture)).Append(',').Append(written).Append('\n');
+        }
+
+        Assert.Equal(expected.ToString(), document.ToString(options));
+    }
+
+    [Fact]
+    public void ToString_Writes_Values_That_Format_Differently_On_Each_Call_Whole()
+    {
+        var value = new GrowingValue();
+        var document = CsvDocument.Create().AddRow(value);
+
+        string text = document.ToString(new CsvSaveOptions { IncludeHeader = false, NewLine = "\n" });
+
+        Assert.Equal(new string('x', value.Calls) + "\n", text);
+    }
+
     [Theory]
     [InlineData("", "12.50")]
     [InlineData("fr-FR", "12,50")]
@@ -96,5 +127,12 @@ public class CsvDocumentTextFormattingTests
             return copied;
         }
 #endif
+    }
+
+    private sealed class GrowingValue
+    {
+        internal int Calls { get; private set; }
+
+        public override string ToString() => new string('x', ++Calls);
     }
 }
