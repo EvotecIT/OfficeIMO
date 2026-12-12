@@ -140,6 +140,27 @@ public sealed class ProjectNativeTests {
         Assert.Contains("Scheduled Start", custom.Dictionary.Values);
         Assert.Contains(custom.Properties.Values, p => p.AsString()?.Contains("zł") == true);
     }
+    [Fact]
+    public void ContainerInventorySkipsScheduleRowsAndKeepsInputLimitsAndOwnership() {
+        using var stream = File.OpenRead(Fixture("delivery.mpp"));
+        stream.Position = 13;
+        var options = ProjectLoadOptions.UntrustedDefaults;
+        options.MaxTasks = 1;
+        var info = ProjectNativeInfo.Read(stream, options);
+        Assert.Equal(13, stream.Position);
+        Assert.Equal("MPP14", info.Generation);
+        Assert.False(info.IsTemplate);
+        Assert.Contains(info.Streams, s => s.Presentation == ProjectPresentationKind.View && s.Length > 0);
+        Assert.Throws<InvalidDataException>(() => ProjectDocument.Load(stream, options));
+        using var complete = ProjectDocument.Load(stream);
+        Assert.Equal(complete.NativeInfo!.ProducerVersion, info.ProducerVersion);
+        Assert.Equal(complete.NativeInfo.Streams.Select(s => (s.Path, s.Length)), info.Streams.Select(s => (s.Path, s.Length)));
+        options.MaxInputBytes = stream.Length - 1;
+        Assert.Throws<InvalidDataException>(() => ProjectNativeInfo.Read(stream, options));
+        Assert.Throws<OperationCanceledException>(() => ProjectNativeInfo.Read(stream, cancellationToken: new CancellationToken(true)));
+        Assert.True(stream.CanRead);
+    }
+
     private static byte[] Rewrite(string stream, Action<byte[]> mutation) {
         Assert.True(OfficeCompoundFileReader.TryRead(File.ReadAllBytes(Fixture("delivery.mpp")), out OfficeCompoundFile? compound, out var error), error);
         var changed = (byte[])compound!.Streams[stream].Clone(); mutation(changed);
@@ -151,6 +172,8 @@ public sealed class ProjectNativeTests {
     public void IndependentlyProtectedInputsAreRejectedExplicitly(string name) {
         var error = Assert.Throws<NotSupportedException>(() => ProjectDocument.Load(Fixture(name, "Project2024Protection")));
         Assert.Contains("Protected MPP", error.Message);
+        using var stream = File.OpenRead(Fixture(name, "Project2024Protection"));
+        Assert.Throws<NotSupportedException>(() => ProjectNativeInfo.Read(stream));
     }
     [Fact]
     public async Task NativeAsyncPathAndStreamLifecycleRetainsBytesAndCallerOwnership() {

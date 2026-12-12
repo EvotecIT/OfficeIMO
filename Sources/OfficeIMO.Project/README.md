@@ -62,6 +62,7 @@ For a new plan, assignment calculation fills missing task flags, display IDs and
 ## What it does
 
 - **Author projects** with tasks, summaries, durations, dependencies, calendars, resources and assignments, with chainable edits and forward references.
+- **Inspect a native file** with `ProjectNativeInfo.Read(stream)` for generation, template status and storage inventory. Use `project.Inspect()` on a loaded document for task and assignment counts.
 - **Read and edit** existing Project XML, MPP and MPX files, and keep what the model doesn't change.
 - **Edit task notes** with `task.Notes` for text or `task.ReadRichNotes()` and `task.SetRichNotes(notes)` for formatted MPP14 paragraphs. Dispose the detached RTF document after use.
 - **Create native files** without a seed file, for the qualified MPP generations.

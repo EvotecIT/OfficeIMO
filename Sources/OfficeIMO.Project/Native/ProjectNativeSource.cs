@@ -5,23 +5,34 @@ namespace OfficeIMO.Project;
 
 /// <summary>Read-only native-container facts. Presence does not imply semantic or execution support.</summary>
 public sealed class ProjectNativeInfo {
+    /// <summary>Reads the MPP or MPT container and generation metadata without loading task, resource or assignment records.</summary>
+    /// <remarks>The input remains open. This checks container limits and protection, not schedule validity.</remarks>
+    public static ProjectNativeInfo Read(Stream stream, ProjectLoadOptions? options = null, CancellationToken cancellationToken = default) {
+        ArgumentNullException.ThrowIfNull(stream);
+        options ??= ProjectLoadOptions.UntrustedDefaults;
+        options.ValidateLimits();
+        cancellationToken.ThrowIfCancellationRequested();
+        byte[] bytes = OfficeStreamReader.ReadAllBytes(stream, cancellationToken, options.MaxInputBytes);
+        return ProjectNativeCodec.ReadContainer(bytes, options, cancellationToken).Info;
+    }
+
     internal ProjectNativeInfo(string? producer, OfficeCompoundFile compound) {
         ProducerVersion = producer;
         Profile = ProjectNativeProfile.Detect(compound);
         IsTemplate = compound.Streams.TryGetValue("\u0001CompObj", out var identifier)
             && OfficeOleCompoundObjectReader.ClipboardFormat(identifier) == "MSProject.MPT" + Profile.Version;
         Streams = new ReadOnlyCollection<ProjectNativeStreamInfo>(compound.Streams.OrderBy(s => s.Key, StringComparer.Ordinal)
-            .Select(s => new ProjectNativeStreamInfo(s.Key, s.Value.Length)).ToArray());
+            .Select(s => new ProjectNativeStreamInfo(s.Key, s.Value.Length, Profile)).ToArray());
         HasMacroStorage = compound.Entries.Any(e => e.Name.IndexOf("VBA", StringComparison.OrdinalIgnoreCase) >= 0 || e.Name.Equals("_VBA_PROJECT", StringComparison.OrdinalIgnoreCase));
         HasSignatureStorage = Streams.Any(s => s.Path.IndexOf("signature", StringComparison.OrdinalIgnoreCase) >= 0);
         HasEmbeddedContent = compound.Entries.Any(e => e.Name.Equals("ObjectPool", StringComparison.OrdinalIgnoreCase) || e.Name.Equals("Attachments", StringComparison.OrdinalIgnoreCase));
     }
-    /// <summary>The producer version recorded in Props14, when available.</summary>
+    /// <summary>The producer version recorded in the native header, when available.</summary>
     public string? ProducerVersion { get; }
     /// <summary>Detected native generation.</summary>
     public string Generation => Profile.Generation;
     internal ProjectNativeProfile Profile { get; }
-    /// <summary>True when the native clipboard-format identifier declares an MPT14 document template.</summary>
+    /// <summary>True when the native clipboard-format identifier declares a document template.</summary>
     public bool IsTemplate { get; }
     /// <summary>Original stream paths and lengths, without exposing mutable bytes.</summary>
     public IReadOnlyList<ProjectNativeStreamInfo> Streams { get; }
@@ -35,7 +46,24 @@ public sealed class ProjectNativeInfo {
 
 /// <summary>A native source stream's identity and bounded size.</summary>
 public sealed class ProjectNativeStreamInfo {
-    internal ProjectNativeStreamInfo(string path, int length) { Path = path; Length = length; }
+    internal ProjectNativeStreamInfo(string path, int length, ProjectNativeProfile profile) {
+        Path = path;
+        Length = length;
+        var parts = path.Split('/');
+        if (parts.Length >= 3 && parts[0] == profile.PresentationRoot) {
+            Presentation = parts[1] switch {
+                "CV_iew" => ProjectPresentationKind.View,
+                "CTable" => ProjectPresentationKind.Table,
+                "CFilter" => ProjectPresentationKind.Filter,
+                "CGrouping" => ProjectPresentationKind.Group,
+                "CDrawing" => ProjectPresentationKind.Drawing,
+                "CReport" => ProjectPresentationKind.Report,
+                _ => null
+            };
+        }
+    }
+    /// <summary>Recognized presentation storage containing this stream, if any. Does not imply editable records.</summary>
+    public ProjectPresentationKind? Presentation { get; }
     /// <summary>Compound storage path.</summary>
     public string Path { get; }
     /// <summary>Original byte count.</summary>

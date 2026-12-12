@@ -6,7 +6,8 @@ internal static partial class ProjectNativeCodec {
     internal static bool IsCompound(byte[] bytes) => bytes.Length >= 8 && bytes[0] == 0xd0 && bytes[1] == 0xcf && bytes[2] == 0x11 && bytes[3] == 0xe0
         && bytes[4] == 0xa1 && bytes[5] == 0xb1 && bytes[6] == 0x1a && bytes[7] == 0xe1;
 
-    internal static ProjectDocument Read(byte[] bytes, ProjectLoadOptions options, CancellationToken token) {
+    internal static (OfficeCompoundFile File, ProjectNativeInfo Info, Dictionary<uint, ProjectNativeValue> Properties)
+        ReadContainer(byte[] bytes, ProjectLoadOptions options, CancellationToken token) {
         token.ThrowIfCancellationRequested();
         var limits = new OfficeCompoundReadOptions(options.MaxCompoundEntries, options.MaxCompoundStreams, options.MaxInputBytes, options.MaxInputBytes);
         if (!OfficeCompoundFileReader.TryRead(bytes, limits, token, out var file, out var error) || file == null)
@@ -27,10 +28,17 @@ internal static partial class ProjectNativeCodec {
         if (!hasGeneration && profile == ProjectNativeProfile.Mpp14 || hasGeneration &&
             generation.Int32() != profile.Version && !(profile == ProjectNativeProfile.Mpp12 && generation.Int32() == 14))
             throw new NotSupportedException("The native project property generation does not match its container.");
+        var info = new ProjectNativeInfo(header.TryGetValue(0x35400010, out var producer) ? producer.Unicode() : null, file);
+        return (file, info, properties);
+    }
+
+    internal static ProjectDocument Read(byte[] bytes, ProjectLoadOptions options, CancellationToken token) {
+        var (file, info, properties) = ReadContainer(bytes, options, token);
+        var profile = info.Profile;
         var document = ProjectDocument.CreateForRead();
         document.ReadDiagnosticLimit = options.MaxDiagnostics;
         try {
-            document.NativeSource = new ProjectNativeSource(bytes, new ProjectNativeInfo(header.TryGetValue(0x35400010, out var producer) ? producer.Unicode() : null, file));
+            document.NativeSource = new ProjectNativeSource(bytes, info);
             ReadSettings(document, properties);
             if (profile == ProjectNativeProfile.Mpp14)
                 document.NativeSource.SchedulingProfileIssue = ProjectNativeSchedulingProfile.CheckProperties(properties);

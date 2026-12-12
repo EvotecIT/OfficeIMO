@@ -42,3 +42,12 @@ OfficeIMO.Project.ProjectTask.SetRichNotes(OfficeIMO.Rtf.RtfDocument! notes, Sys
 *REMOVED*OfficeIMO.Project.ProjectView.Render(OfficeIMO.Drawing.OfficeRenderingProfile! typography, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Project.ProjectViewPage!>!
 *REMOVED*OfficeIMO.Project.ProjectView.Render(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Project.ProjectViewPage!>!
 OfficeIMO.Project.ProjectView.Render(OfficeIMO.Drawing.OfficeRenderingProfile? typography = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Project.ProjectViewPage!>!
+OfficeIMO.Project.ProjectNativeStreamInfo.Presentation.get -> OfficeIMO.Project.ProjectPresentationKind?
+OfficeIMO.Project.ProjectPresentationKind
+OfficeIMO.Project.ProjectPresentationKind.Drawing = 4 -> OfficeIMO.Project.ProjectPresentationKind
+OfficeIMO.Project.ProjectPresentationKind.Filter = 2 -> OfficeIMO.Project.ProjectPresentationKind
+OfficeIMO.Project.ProjectPresentationKind.Group = 3 -> OfficeIMO.Project.ProjectPresentationKind
+OfficeIMO.Project.ProjectPresentationKind.Report = 5 -> OfficeIMO.Project.ProjectPresentationKind
+OfficeIMO.Project.ProjectPresentationKind.Table = 1 -> OfficeIMO.Project.ProjectPresentationKind
+OfficeIMO.Project.ProjectPresentationKind.View = 0 -> OfficeIMO.Project.ProjectPresentationKind
+static OfficeIMO.Project.ProjectNativeInfo.Read(System.IO.Stream! stream, OfficeIMO.Project.ProjectLoadOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Project.ProjectNativeInfo!

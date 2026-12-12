@@ -133,3 +133,13 @@ Record CPU topology, affinity, priority, power mode, SDK/runtime, input hashes, 
 `Invoke-BenchmarkSuite -Path Build/Project/project-weekly-update.benchmark.ps1 -OutputRoot <scratch-directory>` measures the managed weekly update on the flat and split producer cases. Each sample includes verifier startup, fixture load, preview, apply, strict save, independent expected-value checks, and managed reopen. It validates the saved MPP14, total assignment work, and the expected compact work record shape. Run the [application readback](#weekly-mpp14-dependency-update) to verify the Microsoft Project open and save workflow.
 
 Application readback limitations, native outcomes, and runtime boundaries are listed in [the package support matrix](../../Sources/OfficeIMO.Project/SUPPORT.md). Keep compact reproducible evidence and fixture manifests; remove superseded outputs, SDK extraction files, and scale inputs after validation.
+
+### Native container inventory
+
+Run the same inventory query through a full read and through the metadata reader on one MPP or MPT input.
+
+```powershell
+dotnet run -c Release --project Sources/OfficeIMO.Project.Verification -- native-inventory Sources/OfficeIMO.Project.Tests/Fixtures/Project2024/delivery.mpp 50
+```
+
+The runner reads the file into memory once and checks generation, producer, storage flags, stream paths, lengths, presentation kinds and stream position on every pass. After three warmups per operation, it reports elapsed time, managed allocations on the calling thread and files per second. The metadata path reads the whole compound container and skips the schedule model. Use the same input and host when comparing measurements.
