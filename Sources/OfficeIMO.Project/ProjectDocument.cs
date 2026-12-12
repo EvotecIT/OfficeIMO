@@ -115,6 +115,7 @@ public sealed partial class ProjectDocument : IDisposable {
     internal void Touch(bool schedule, bool structure = false) {
         if (Loading) return;
         EnsureMutable();
+        _appliedFormulaValues = null;
         if (_batchDepth > 0) _batchChanged = true; else Revision++;
         IsScheduleStale |= schedule; AreWorkCostTotalsStale |= schedule; StructureChanged |= structure;
     }

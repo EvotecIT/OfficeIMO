@@ -14,13 +14,14 @@ internal sealed partial class ProjectNativeWriter {
     private readonly Dictionary<uint, ProjectNativeValue> _properties;
     private readonly Dictionary<string, byte[]> _replacements = new Dictionary<string, byte[]>();
     private readonly Dictionary<string, object?> _current, _original;
+    private readonly HashSet<string> _qualifiedLookupChanges = new(StringComparer.Ordinal);
     private readonly HashSet<string> _handled = new HashSet<string>(StringComparer.Ordinal);
     private readonly HashSet<string> _changes = new HashSet<string>(StringComparer.Ordinal), _changedTrees = new HashSet<string>(StringComparer.Ordinal);
     private readonly Dictionary<string, List<string>> _keys = new Dictionary<string, List<string>>(StringComparer.Ordinal);
     private readonly List<OfficeDiagnostic> _diagnostics = new List<OfficeDiagnostic>();
     private readonly bool _new, _checkingReproduction;
     private readonly ProjectNativeProfile _profile;
-    private readonly bool _structureChanged, _scheduleChanged, _projectNameChanged, _projectGuidChanged, _taskGuidsChanged, _resourceGuidsChanged, _calendarGuidsChanged, _calendarBindingsChanged;
+    private readonly bool _structureChanged, _projectNameChanged, _projectGuidChanged, _taskGuidsChanged, _resourceGuidsChanged, _calendarGuidsChanged, _calendarBindingsChanged;
 
     private ProjectNativeWriter(ProjectDocument document, ProjectSaveOptions options, CancellationToken token, bool checkingReproduction = false) {
         _checkingReproduction = checkingReproduction;
@@ -38,10 +39,6 @@ internal sealed partial class ProjectNativeWriter {
         }
         _structureChanged = _changes.Any(k => k.EndsWith("/Uid", StringComparison.Ordinal) || k.EndsWith("/Guid", StringComparison.Ordinal) || k.EndsWith("/Parent", StringComparison.Ordinal) || k.EndsWith("/Position", StringComparison.Ordinal)
             || k.StartsWith("/Dependency", StringComparison.Ordinal) || k.EndsWith("/Task", StringComparison.Ordinal) || k.EndsWith("/Resource", StringComparison.Ordinal));
-        _scheduleChanged = _changes.Any(k => !k.StartsWith("/Project/", StringComparison.Ordinal) && !IsPlainTaskTextEdit(k)
-            && !k.EndsWith("/Name", StringComparison.Ordinal) && !k.EndsWith("/DisplayId", StringComparison.Ordinal) && !k.EndsWith("/Guid", StringComparison.Ordinal)
-            && !k.EndsWith("/Initials", StringComparison.Ordinal) && !k.EndsWith("/Group", StringComparison.Ordinal) && !k.EndsWith("/EmailAddress", StringComparison.Ordinal)
-            && !k.EndsWith("/Notes", StringComparison.Ordinal) && !k.EndsWith("/Wbs", StringComparison.Ordinal) && !k.EndsWith("/Contact", StringComparison.Ordinal));
         _projectNameChanged = _changes.Contains("/Project/Name");
         _projectGuidChanged = _changes.Contains("/Project/Guid");
         _taskGuidsChanged = _changes.Any(k => k.StartsWith("/Task[", StringComparison.Ordinal) && k.EndsWith("/Guid", StringComparison.Ordinal));
@@ -182,7 +179,10 @@ internal sealed partial class ProjectNativeWriter {
     }
     private bool Changed(string key) => _changes.Contains(key);
     private bool StructureChanged => _structureChanged;
-    private bool ScheduleChanged => _scheduleChanged;
+    private bool ScheduleChanged => _changes.Any(k => !_qualifiedLookupChanges.Contains(k) && !k.StartsWith("/Project/", StringComparison.Ordinal) && !IsPlainTaskTextEdit(k)
+            && !k.EndsWith("/Name", StringComparison.Ordinal) && !k.EndsWith("/DisplayId", StringComparison.Ordinal) && !k.EndsWith("/Guid", StringComparison.Ordinal)
+            && !k.EndsWith("/Initials", StringComparison.Ordinal) && !k.EndsWith("/Group", StringComparison.Ordinal) && !k.EndsWith("/EmailAddress", StringComparison.Ordinal)
+            && !k.EndsWith("/Notes", StringComparison.Ordinal) && !k.EndsWith("/Wbs", StringComparison.Ordinal) && !k.EndsWith("/Contact", StringComparison.Ordinal));
     private void Handle(string key) { if (_changes.Contains(key)) _handled.Add(key); }
     private void HandleTree(string prefix) { foreach (string key in Keys(prefix)) Handle(key); }
     private bool ChangedTree(string prefix) => _changedTrees.Contains(prefix);

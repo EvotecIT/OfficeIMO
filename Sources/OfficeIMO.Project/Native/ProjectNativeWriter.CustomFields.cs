@@ -19,6 +19,16 @@ internal sealed partial class ProjectNativeWriter {
 
     private void WriteCustomFields(IProjectNativeTableEditor editor, int uid, string parent, ProjectCollection<ProjectCustomFieldValue> values, bool task) {
         string prefix = parent + "/Custom";
+        bool current = true;
+        if (!_new && _profile == ProjectNativeProfile.Mpp14 && (Changed(parent + "/Name") || ChangedTree(prefix))) {
+            foreach (var stored in values) {
+                if (!_document.CustomFields.Any(d => d.Formula != null && d.FieldId == stored.FieldId) ||
+                    _document.IsAppliedFormulaValue(stored)) continue;
+                current = false;
+                Loss("PROJECT_NATIVE_FORMULA_CACHE", "This edit can leave stored formula results stale. Calculate and apply custom fields after the final edit.", parent);
+                break;
+            }
+        }
         if (!ChangedTree(prefix)) return;
         Handle(prefix + "/Count");
         var catalog = task ? ProjectCustomFieldIdentity.TaskFields : ProjectCustomFieldIdentity.ResourceFields;
@@ -26,6 +36,11 @@ internal sealed partial class ProjectNativeWriter {
         var retained = new HashSet<string>(values.Where(v => v.FieldId != null).Select(v => v.FieldId!));
         foreach (var old in Original(prefix).Where(p => p.Key.EndsWith("/FieldId", StringComparison.Ordinal))) {
             if (!(old.Value is string oldId) || retained.Contains(oldId) || !uint.TryParse(oldId, out uint id) || !catalog.Any(f => f.Id == id)) continue;
+            if (!_new && _document.CustomFields.Any(d => d.FieldId == oldId && d.Formula != null)) {
+                AddDiagnostic(ProjectDiagnostics.Create("PROJECT_NATIVE_FORMULA_CACHE", OfficeDiagnosticSeverity.Error,
+                    "Removing a stored formula result independently of its definition is unsupported.", prefix));
+                continue;
+            }
             editor.Set(uid, id, null);
         }
         for (int index = 0; index < values.Count; index++) {
@@ -35,10 +50,12 @@ internal sealed partial class ProjectNativeWriter {
             if (!written.Add(id)) { AddDiagnostic(ProjectDiagnostics.Create("PROJECT_NATIVE_CUSTOM_DUPLICATE", OfficeDiagnosticSeverity.Error, "A native scalar custom field can have only one value per entity.", path)); continue; }
             if (!_new && _document.NativeSource!.LookupFields.Contains(id)) {
                 if (ChangedTree(path) && editor is ProjectNativeTableEditor modern)
-                    WriteLookupSelection(modern, uid, id, path, value);
+                    WriteLookupSelection(modern, uid, id, path, value, task && current && field.Kind == "Text");
                 continue;
             }
-            if (!_new && ChangedTree(path) && _document.CustomFields.Any(d => d.FieldId == value.FieldId && d.Formula != null))
+            if (!_new && ChangedTree(path) && _document.CustomFields.Any(d => d.FieldId == value.FieldId && d.Formula != null) &&
+                !(_profile == ProjectNativeProfile.Mpp14 && task && field.Kind == "Text" &&
+                  _document.IsAppliedFormulaValue(value) && IsPlainTaskTextEdit(path + "/Value")))
                 continue;
             if (value.ValueId != null || value.ValueGuid != null) continue;
             Handle(path + "/FieldId"); Handle(path + "/Value");
@@ -71,7 +88,7 @@ internal sealed partial class ProjectNativeWriter {
         foreach (var old in Original(prefix).Where(p => !_current.ContainsKey(p.Key))) Handle(old.Key);
     }
 
-    private void WriteLookupSelection(ProjectNativeTableEditor editor, int uid, uint id, string path, ProjectCustomFieldValue value) {
+    private void WriteLookupSelection(ProjectNativeTableEditor editor, int uid, uint id, string path, ProjectCustomFieldValue value, bool qualified) {
         if (Changed(path + "/FieldId") || ChangedTree("/OutlineCode") || ChangedTree("/Definition") ||
             !Guid.TryParse(value.ValueGuid, out var guid) ||
             !int.TryParse(value.ValueId, NumberStyles.None, CultureInfo.InvariantCulture, out int index) ||
@@ -91,5 +108,10 @@ internal sealed partial class ProjectNativeWriter {
         Handle(path + "/Value");
         Handle(path + "/ValueId");
         Handle(path + "/ValueGuid");
+        if (qualified && _profile == ProjectNativeProfile.Mpp14) {
+            _qualifiedLookupChanges.Add(path + "/Value");
+            _qualifiedLookupChanges.Add(path + "/ValueId");
+            _qualifiedLookupChanges.Add(path + "/ValueGuid");
+        }
     }
 }

@@ -41,13 +41,34 @@ public sealed class ProjectNativeFieldMetadataTests {
             var target = table.Values.Single(v => v.Value == name);
             native.SetCustomFieldLookupValue(task, definition, target);
             Assert.Contains(native.AssessSave().Diagnostics, d => d.Code == "PROJECT_NATIVE_STORED_TOTALS");
-            native.Save(new ProjectSaveOptions { AllowLoss = true });
+            native.ApplyCustomFields(native.CalculateCustomFields());
+            native.Save();
             using var restored = ProjectDocument.Load(new MemoryStream(copy.ToArray()));
             var selected = restored.Tasks.GetByUid(1).CustomFields.Single(v => v.FieldId == definition.FieldId);
             Assert.Equal(name, selected.Value);
             Assert.Equal(target.Guid, selected.ValueGuid);
             Assert.Equal(9, restored.CustomFields.Count(f => f.Formula != null));
         }
+    }
+
+    [Fact]
+    public void RenameRequiresCurrentFormulaResultsAndWritesTheAppliedText() {
+        using var native = ProjectDocument.Load(ProjectNativeTests.Fixture("Formulas.mpp", "Project2024Formulas"));
+        var task = native.Tasks.GetByUid(1);
+        task.Name = "Build";
+        using var saved = new MemoryStream();
+        Assert.Contains(native.AssessSave().Diagnostics, d => d.Code == "PROJECT_NATIVE_FORMULA_CACHE");
+        Assert.ThrowsAny<InvalidOperationException>(() => native.Save(saved));
+        Assert.Equal(0, saved.Length);
+        native.ApplyCustomFields(native.CalculateCustomFields());
+        task.Name = "Install";
+        Assert.Throws<InvalidDataException>(() => native.Save(saved));
+        native.ApplyCustomFields(native.CalculateCustomFields());
+        native.Save(saved);
+        using var copy = ProjectDocument.Load(new MemoryStream(saved.ToArray()));
+        Assert.Equal("Install", copy.Tasks.GetByUid(1).Name);
+        Assert.Equal("INSTALL:26", copy.Tasks.GetByUid(1).CustomFields.Single(v => v.FieldId == "188743731").Value);
+        Assert.Equal("Ready", copy.Tasks.GetByUid(1).CustomFields.Single(v => v.FieldId == "188743734").Value);
     }
 
     [Fact]
