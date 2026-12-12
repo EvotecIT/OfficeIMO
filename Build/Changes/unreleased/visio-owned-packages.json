@@ -3,5 +3,5 @@
   "kind": "changed",
   "pr": 4494,
   "packages": ["OfficeIMO.Visio"],
-  "description": "Visio reads and writes packages through OfficeIMO's own package layer and no longer depends on `System.IO.Packaging`. Saved diagrams are now compressed, so they are smaller, and loading rejects ZIP entries whose length or checksum doesn't match."
+  "description": "Visio reads and writes packages through OfficeIMO's own package layer and no longer depends on `System.IO.Packaging`. Saved diagrams are now compressed, so they are smaller, and loading rejects ZIP entries whose length or checksum doesn't match. Content-types lists and relationship parts that are valid XML but break the package format now raise `InvalidDataException`; some raised `XmlException` before."
 }

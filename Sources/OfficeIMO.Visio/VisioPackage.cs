@@ -16,6 +16,8 @@ internal sealed class VisioPackage : IDisposable {
 
     private readonly OfficeOpcEditablePackage _package;
     private readonly Dictionary<string, RelationshipIndex> _relationships = new(StringComparer.Ordinal);
+    // Set only when overrides for names that differ in case disagree; a part then takes the type of its own spelling.
+    private Dictionary<string, string>? _exactContentTypes;
 
     private VisioPackage(OfficeOpcEditablePackage package) => _package = package;
 
@@ -30,7 +32,7 @@ internal sealed class VisioPackage : IDisposable {
             // Assembly looks up content types, which parses the catalog, so its size is checked first.
             result.EnsureMetadataLength(OfficeOpcEditablePackage.ContentTypesPartName);
             package.AssembleInterleavedParts(CancellationToken.None, VisioDocument.MaxPackageXmlPartBytes);
-            result.ValidateContentTypes();
+            result._exactContentTypes = VisioPackageMetadata.ReadContentTypes(package.ContentTypes);
             return result;
         } catch {
             package.Dispose();
@@ -67,7 +69,10 @@ internal sealed class VisioPackage : IDisposable {
         _package.DeletePart(name);
     }
 
-    internal string GetContentType(string name) => _package.GetContentType(name) ?? string.Empty;
+    internal string GetContentType(string name) =>
+        _exactContentTypes != null && _package.GetPartName(name) is { } stored && _exactContentTypes.TryGetValue(stored, out string? exact)
+            ? exact
+            : _package.GetContentType(name) ?? string.Empty;
 
     /// <summary>The current bytes of a part. Stored parts are decoded on demand and checked against their ZIP entry.</summary>
     internal Stream OpenRead(string name) => _package.OpenPartRead(name);
@@ -176,36 +181,19 @@ internal sealed class VisioPackage : IDisposable {
         if (_relationships.TryGetValue(key, out RelationshipIndex? index) &&
             ReferenceEquals(index.Content, _package.GetPartContentState(partName, out int version)) && index.Version == version) return index;
         EnsureMetadataLength(partName);
-        List<OfficeOpcRelationship> relationships = _package.ReadRelationships(source);
-        var byId = new Dictionary<string, OfficeOpcRelationship>(relationships.Count, StringComparer.Ordinal);
-        foreach (OfficeOpcRelationship relationship in relationships) {
-            if (relationship.Target.Length == 0 || byId.ContainsKey(relationship.Id))
-                throw new InvalidDataException("The relationship '" + relationship.Id + "' of '" + key + "' is incomplete or repeated.");
-            byId.Add(relationship.Id, relationship);
+        var relationships = new List<OfficeOpcRelationship>();
+        var byId = new Dictionary<string, OfficeOpcRelationship>(StringComparer.Ordinal);
+        // Without a content type the item is not a part, so it says nothing about the source.
+        if (PartExists(partName)) {
+            if (!VisioPackageMetadata.IsRelationshipsContentType(GetContentType(partName)))
+                throw new InvalidDataException("The Visio package part '" + partName + "' does not have the relationships content type.");
+            byId = VisioPackageMetadata.ReadRelationships(_package.GetXml(partName), partName, relationships);
         }
         // Reading parses the part, so its state is taken afterwards.
         object? content = _package.GetPartContentState(partName, out version);
         index = new RelationshipIndex(relationships, byId, content, version);
         _relationships[key] = index;
         return index;
-    }
-
-    private void ValidateContentTypes() {
-        OfficeXmlTree types = _package.ContentTypes;
-        var extensions = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        var parts = new HashSet<string>(OfficeAsciiIgnoreCaseComparer.Instance);
-        Validate("Default", "Extension", extensions);
-        Validate("Override", "PartName", parts);
-
-        void Validate(string element, string key, HashSet<string> seen) {
-            for (int node = types.FindChild(types.Root, Xml.ContentTypes, element); node != OfficeXmlTree.NoNode;
-                node = types.FindNextSibling(node, Xml.ContentTypes, element)) {
-                string? name = types.GetAttribute(node, Xml.None, key);
-                string? contentType = types.GetAttribute(node, Xml.None, "ContentType");
-                if (string.IsNullOrEmpty(name) || string.IsNullOrWhiteSpace(contentType) || !seen.Add(OfficeOpcPackage.GetPartIdentity(name!)))
-                    throw new InvalidDataException("The Visio package has an incomplete or repeated content type for '" + name + "'.");
-            }
-        }
     }
 
     private sealed class RelationshipIndex(IReadOnlyList<OfficeOpcRelationship> all, Dictionary<string, OfficeOpcRelationship> byId,
