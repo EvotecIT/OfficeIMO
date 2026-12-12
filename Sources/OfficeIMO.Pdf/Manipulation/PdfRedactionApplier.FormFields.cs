@@ -158,31 +158,35 @@ internal static partial class PdfRedactionApplier {
                 case PdfArray array: return CheckValues(array.Items, ValueHolds);
                 case PdfStream stream:
                     if (!TryDecodeContent(stream, objects, limits, out string content)) return false;
-                    bool found = TextHolds(content);
-                    if (found && takeEntities == null) return true;
-                    return TextHolds(PdfTextString.Decode(PdfEncoding.Latin1GetBytes(content))) || found;
+                    return FieldStreamHolds(content, criteria);
                 default: return false;
-            }
-        }
-
-        bool TextHolds(string text) {
-            return criteria.Any(criterion => criterion.MatchesRepresentations(Representations()));
-
-            IEnumerable<string> Representations() {
-                yield return text;
-                yield return System.Net.WebUtility.HtmlDecode(text);
-                yield return System.Net.WebUtility.HtmlDecode(XmlTag.Replace(text, string.Empty));
             }
         }
 
         // Undecodable packets can't be proven clean, so they count as holding the text.
         bool XfaHoldsSearch(PdfObject? xfa) {
             switch (xfa) {
-                case PdfStream stream: return !TryDecodeContent(stream, objects, limits, out string content) || TextHolds(content);
-                case PdfStringObj text: return TextHolds(text.Value);
+                case PdfStream stream: return !TryDecodeContent(stream, objects, limits, out string content) || FieldTextHolds(content, criteria);
+                case PdfStringObj text: return FieldTextHolds(text.Value, criteria);
                 case PdfArray array: return CheckValues(array.Items, item => PdfObjectLookup.Resolve(objects, item) is PdfStream packet && XfaHoldsSearch(packet));
                 default: return false;
             }
+        }
+    }
+
+    private static bool FieldStreamHolds(string content, PdfRedactionSearchCriteria[] criteria) {
+        bool found = FieldTextHolds(content, criteria);
+        if (found && !criteria.Any(static criterion => criterion.OnEntity != null)) return true;
+        return FieldTextHolds(PdfTextString.Decode(PdfEncoding.Latin1GetBytes(content)), criteria) || found;
+    }
+
+    private static bool FieldTextHolds(string text, PdfRedactionSearchCriteria[] criteria) {
+        return criteria.Any(criterion => criterion.MatchesRepresentations(Representations()));
+
+        IEnumerable<string> Representations() {
+            yield return text;
+            yield return System.Net.WebUtility.HtmlDecode(text);
+            yield return System.Net.WebUtility.HtmlDecode(XmlTag.Replace(text, string.Empty));
         }
     }
 
@@ -222,7 +226,7 @@ internal static partial class PdfRedactionApplier {
             PdfName name => criteria.Any(criterion => criterion.Matches(name.Name)),
             PdfArray array => array.Items.Any(Holds),
             PdfStream stream => !TryDecodeContent(stream, objects, limits, out string content) ||
-                criteria.Any(criterion => criterion.Matches(content) || criterion.Matches(PdfTextString.Decode(PdfEncoding.Latin1GetBytes(content)))),
+                FieldStreamHolds(content, criteria),
             _ => false
         };
 

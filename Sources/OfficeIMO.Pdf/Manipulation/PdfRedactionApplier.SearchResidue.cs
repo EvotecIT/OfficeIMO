@@ -218,7 +218,7 @@ internal static partial class PdfRedactionApplier {
                     } catch (FormatException) {
                         // A sniffed stream can contain arbitrary bytes rather than PDF operands.
                         // Inspect the entire payload, including valid strings after the bad token.
-                        return found || SearchTextHolds(content, criteria) || PdfRedactionVerification.ContainsSearchedPdfString(data, criteria, cancellationToken) || dictionaryMatch;
+                        return PayloadHolds(content, data, found) || dictionaryMatch;
                     }
                     return found || SearchTextHolds(cmapWords.ToString(), criteria) || dictionaryMatch;
                 }
@@ -227,8 +227,15 @@ internal static partial class PdfRedactionApplier {
                     data = ReadBytesPastRaster(stream, data, objects);
                     content = PdfEncoding.Latin1GetString(data);
                 }
-                return !fontStreams.Programs.Contains(stream) && (SearchTextHolds(content, criteria) || PdfRedactionVerification.ContainsSearchedPdfString(data, criteria, cancellationToken)) || dictionaryMatch;
+                return !fontStreams.Programs.Contains(stream) && PayloadHolds(content, data, false) || dictionaryMatch;
             default: return false;
+        }
+
+        bool PayloadHolds(string text, byte[] bytes, bool found) {
+            if (found && !CollectingEvidence()) return true;
+            found |= SearchTextHolds(text, criteria);
+            if (found && !CollectingEvidence()) return true;
+            return PdfRedactionVerification.ContainsSearchedPdfString(bytes, criteria, cancellationToken) || found;
         }
 
         bool CollectingEvidence() => criteria.Any(static criterion => criterion.OnEntity != null);

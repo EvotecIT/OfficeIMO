@@ -51,6 +51,7 @@ internal static partial class PdfRedactionPlanner {
         void AddBlock(PdfRedactionBlockCandidate block) {
             var key = (block.PageNumber, block.Bounds.Left, block.Bounds.Bottom, block.Bounds.Right, block.Bounds.Top);
             if (blockKeys.TryGetValue(key, out var existing)) {
+                existing.IncludeLayer(block);
                 if (search.EntitySearch?.Resolve(block.Label).Count > 0) existing.AddLabel(block.Label);
             } else {
                 blockKeys.Add(key, block);

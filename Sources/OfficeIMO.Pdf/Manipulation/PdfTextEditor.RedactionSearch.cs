@@ -98,16 +98,18 @@ internal static partial class PdfTextEditor {
             var visibleKeys = new HashSet<PdfContentOrderKey>(readPage.GetGlyphTextSpans(cancellationToken: search.CancellationToken)
                 .Select(static span => span.ContentOrderKey).OfType<PdfContentOrderKey>());
             foreach (PdfRedactionBlockCandidate candidate in page) {
-                // A block belongs to one layer: overlapping text in the other layer is not part of it.
-                PdfTextSpan[] layer = spans.Where(span => candidate.IsHiddenOnly ==
-                    !(span.ContentOrderKey is PdfContentOrderKey key && visibleKeys.Contains(key))).ToArray();
+                // Coincident matches share a rectangle, but each layer owns its own baselines.
+                IReadOnlyList<PdfTextSpan> Owners(PdfTextSpan span) =>
+                    span.ContentOrderKey is PdfContentOrderKey key && visibleKeys.Contains(key)
+                        ? candidate.VisibleOwners : candidate.HiddenOwners;
+                PdfTextSpan[] layer = spans.Where(span => Owners(span).Count > 0).ToArray();
                 bool Touches(PdfTextSpan span) {
                     PdfTextSpanBounds bounds = PdfTextSpanGeometry.GetRedactionBounds(span);
                     return bounds.Right > candidate.Bounds.Left && bounds.Left < candidate.Bounds.Right &&
                         bounds.Top > candidate.Bounds.Bottom && bounds.Bottom < candidate.Bounds.Top;
                 }
                 PdfTextSpan[] unmapped = layer.Where(span => !string.IsNullOrWhiteSpace(span.Text) && !CanSelectGlyphs(span, out _) && Touches(span) &&
-                    candidate.Owners.Any(owner => IsOnOwnerBaseline(owner, span.X, span.Y))).ToArray();
+                    Owners(span).Any(owner => IsOnOwnerBaseline(owner, span.X, span.Y))).ToArray();
                 if (unmapped.Length > 0) {
                     // Text with no glyph mapping can only go as a rectangle, which is safe when nothing else is in reach.
                     if (TryAddUnmappedBlock(candidate, unmapped, spans)) continue;
@@ -123,7 +125,7 @@ internal static partial class PdfTextEditor {
                         PdfTextSpanBounds bounds = PdfTextSpanGeometry.GetRedactionGlyphBounds(span, boundaries[glyph.TextStart], glyph.PaintedAdvance);
                         if (bounds.Right <= candidate.Bounds.Left || bounds.Left >= candidate.Bounds.Right ||
                             bounds.Top <= candidate.Bounds.Bottom || bounds.Bottom >= candidate.Bounds.Top ||
-                            !candidate.Owners.Any(owner => IsOnOwnerBaseline(owner, glyph.X, glyph.Y))) continue;
+                            !Owners(span).Any(owner => IsOnOwnerBaseline(owner, glyph.X, glyph.Y))) continue;
                         selected.Add(GlyphKey(page.Key, span, glyph));
                         glyphs.Add(new PdfRedactionSelectedGlyph(glyph.X, glyph.Y, glyph.EncodedBytes,
                             PdfTextSpanGeometry.GetGlyphInkBounds(span, boundaries[glyph.TextStart], glyph.PaintedAdvance)));
@@ -429,7 +431,9 @@ internal static partial class PdfTextEditor {
 /// <summary>A complete-block selection before its glyphs are resolved: the mark rectangle and the spans that own it.</summary>
 internal sealed class PdfRedactionBlockCandidate {
     internal PdfRedactionBlockCandidate(int pageNumber, PdfTextSpanBounds bounds, string label, IReadOnlyList<PdfTextSpan> owners, bool isHiddenOnly = false) {
-        PageNumber = pageNumber; Bounds = bounds; Label = label; Owners = owners; IsHiddenOnly = isHiddenOnly;
+        PageNumber = pageNumber; Bounds = bounds; Label = label;
+        if (isHiddenOnly) HiddenOwners = owners;
+        else VisibleOwners = owners;
     }
 
     internal int PageNumber { get; }
@@ -442,6 +446,12 @@ internal sealed class PdfRedactionBlockCandidate {
     internal void CombineLabels(PdfRedactionEntitySearch entities) {
         if (_labels != null) Label = entities.CombineLabels(_labels, Label);
     }
-    internal IReadOnlyList<PdfTextSpan> Owners { get; }
-    internal bool IsHiddenOnly { get; }
+    internal IReadOnlyList<PdfTextSpan> VisibleOwners { get; private set; } = Array.Empty<PdfTextSpan>();
+    internal IReadOnlyList<PdfTextSpan> HiddenOwners { get; private set; } = Array.Empty<PdfTextSpan>();
+    internal bool IsHiddenOnly => VisibleOwners.Count == 0;
+
+    internal void IncludeLayer(PdfRedactionBlockCandidate other) {
+        if (VisibleOwners.Count == 0) VisibleOwners = other.VisibleOwners;
+        if (HiddenOwners.Count == 0) HiddenOwners = other.HiddenOwners;
+    }
 }

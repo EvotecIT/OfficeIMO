@@ -6,6 +6,47 @@ namespace OfficeIMO.Tests.Pdf;
 
 public partial class PdfRedactionApplierTests {
     [Fact]
+    public void RichFieldStreamClearsEncodedEntityDuringApplication() {
+        var bytes = BuildForm("10 0 R 11 0 R", extra: new[] {
+            TextWidget(10, "/FT /Tx /T (Account) /RV 12 0 R"),
+            BuildStreamObject(12, Encoding.ASCII.GetBytes("<b>PESEL: &#52;4051401359</b>"))
+        });
+        var document = PdfDocument.Load(bytes);
+        var plan = document.Redactions.Search(new PdfRedactionSearchOptions().AddEntity("PL.PESEL"));
+        Assert.Contains(plan.Matches, match => match.Kind == PdfRedactionMatchKind.FormField);
+        var result = document.Redactions.Apply(plan);
+        Assert.True(result.Evidence.IsVerified, result.Evidence.Summary);
+        Assert.DoesNotContain("4051401359", Everything(result.Pdf), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void CoincidentVisibleAndHiddenBlocksCanBeRemovedTogether() {
+        const string content = "BT /F1 12 Tf 72 720 Td (person@example.org) Tj ET " +
+            "/OC /Layer BDC BT /F1 12 Tf 72 720 Td (person@example.org) Tj ET EMC";
+        var document = PdfDocument.Load(BuildLayeredSource(content));
+        var search = new PdfRedactionSearchOptions { ContentScope = PdfRedactionContentScope.TextAndUnderlay }.AddEntity("Email");
+        var plan = document.Redactions.Search(search);
+        Assert.Equal(PdfRedactionContentScope.TextAndUnderlay, Assert.Single(plan.Areas).ContentScope);
+        var result = document.Redactions.Apply(plan);
+        Assert.True(result.Evidence.IsVerified, result.Evidence.Summary);
+    }
+
+    [Fact]
+    public void MetadataStreamIncludesEvidenceFromLaterHexStrings() {
+        const string payload = "person@example.org (other@example.org) <504553454C3A203434303531343031333539>";
+        var source = BuildPdf(new[] {
+            "1 0 obj\n<< /Type /Catalog /Pages 2 0 R /Metadata 4 0 R >>\nendobj",
+            "2 0 obj\n<< /Type /Pages /Count 1 /Kids [3 0 R] /MediaBox [0 0 612 792] >>\nendobj",
+            "3 0 obj\n<< /Type /Page /Parent 2 0 R >>\nendobj",
+            $"4 0 obj\n<< /Type /Metadata /Subtype /XML /Length {payload.Length} >>\nstream\n{payload}\nendstream\nendobj"
+        }, 1);
+        var plan = PdfDocument.Load(source).Redactions.Search(new PdfRedactionSearchOptions().AddEntity("Email", "PL.PESEL"));
+        var area = Assert.Single(plan.Areas);
+        Assert.Contains(area.Entities, item => item.Scheme == "EMAIL");
+        Assert.Contains(area.Entities, item => item.Scheme == "PL.PESEL");
+    }
+
+    [Fact]
     public void EntityPreviewHidesImageNamesAndSignatureFields() {
         var plan = EntityPreview("/FT /Sig /T (signature@example.org)");
         Assert.True(plan.Preflight.Probe.HasSignatures);

@@ -8,20 +8,33 @@ internal static partial class PdfRedactionVerification {
 
     /// <summary>Checks literal and hex string tokens in otherwise unclassified data, reusing the verifier's escape-aware readers.</summary>
     internal static bool ContainsSearchedPdfString(byte[] data, PdfRedactionSearchCriteria[] criteria, CancellationToken cancellationToken) {
+        bool collect = criteria.Any(static criterion => criterion.OnEntity != null);
+        bool found = false;
         for (int index = 0; index < data.Length; index++) {
             if ((index & 4095) == 0) cancellationToken.ThrowIfCancellationRequested();
             if (data[index] == (byte)'(' && TryReadLiteralStringBytes(data, index, cancellationToken, out byte[] literal, out int literalEnd)) {
-                if (criteria.Any(criterion => criterion.Matches(PdfTextString.Decode(literal, cancellationToken)))) return true;
+                found |= MatchesToken(PdfTextString.Decode(literal, cancellationToken));
                 index = literalEnd;
             } else if (data[index] == (byte)'<' && (index + 1 >= data.Length || data[index + 1] != (byte)'<')) {
                 int end = FindHexStringEnd(data, index + 1, cancellationToken);
                 if (end < 0) continue;
                 string decoded = PdfTextString.Decode(ReadHexStringBytes(data, index + 1, end, cancellationToken), cancellationToken);
-                if (criteria.Any(criterion => criterion.Matches(decoded))) return true;
+                found |= MatchesToken(decoded);
                 index = end;
             }
+            if (found && !collect) return true;
         }
-        return false;
+        return found;
+
+        bool MatchesToken(string text) {
+            bool matched = false;
+            foreach (var criterion in criteria) {
+                if (!criterion.Matches(text)) continue;
+                if (!collect) return true;
+                matched = true;
+            }
+            return matched;
+        }
     }
 
     private static bool ContainsEncodedPdfMarker(byte[] pdf, string marker, bool matchCase, CancellationToken cancellationToken) {
