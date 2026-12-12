@@ -100,7 +100,10 @@ internal static partial class ProjectNativeCodec {
             var cost = record.Number(ids.Cost) / 100m;
             var duration = Duration(record, ids.Duration, ids.Format, document);
             var fixedCost = ids.FixedCost == 0 ? null : record.Number(ids.FixedCost) / 100m;
-            if (start == null && finish == null && work == null && cost == null && duration == null && fixedCost.GetValueOrDefault() == 0) continue;
+            // Slot zero has a fixed-width zero even without a baseline. Numbered slots have
+            // optional records whose presence distinguishes an explicit zero from absence.
+            if (start == null && finish == null && work == null && cost == null && duration == null &&
+                (fixedCost == null || number == 0 && fixedCost == 0m)) continue;
             var item = task.Baselines.Add();
             item.Number = number;
             item.Start = start;

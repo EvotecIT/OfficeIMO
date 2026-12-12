@@ -108,6 +108,32 @@ public sealed class ProjectNativeAuthoringTests {
     }
 
     [Fact]
+    public void FixedCostOnlyBaselinesDistinguishVariableSlotsFromTheDefaultZero() {
+        using var document = Create();
+        var task = document.Tasks.GetByUid(2);
+        task.Baselines.Remove(task.Baselines.Single());
+        foreach (int number in new[] { 0, 1, 10 }) {
+            var baseline = task.Baselines.Add();
+            baseline.Number = number;
+            baseline.FixedCost = number == 1 ? 0m : 25.75m;
+        }
+        using var output = new MemoryStream();
+        document.Save(output, Native());
+        using var reopened = ProjectDocument.Load(new MemoryStream(output.ToArray()));
+        var saved = reopened.Tasks.GetByUid(2).Baselines;
+        Assert.Equal(new decimal?[] { 25.75m, 0m, 25.75m }, saved.Select(b => b.FixedCost));
+
+        task.Baselines[0].FixedCost = 0m;
+        Assert.Contains(document.AssessSave(Native()).Diagnostics, d => d.Code == "PROJECT_NATIVE_BASELINE_EMPTY");
+        using var rejected = new MemoryStream();
+        Assert.Throws<OfficeConversionException>(() => document.Save(rejected, Native()));
+        Assert.Equal(0, rejected.Length);
+        document.Save(rejected, Native(allowLoss: true));
+        using var accepted = ProjectDocument.Load(new MemoryStream(rejected.ToArray()));
+        Assert.Equal(new int?[] { 1, 10 }, accepted.Tasks.GetByUid(2).Baselines.Select(b => b.Number));
+    }
+
+    [Fact]
     public void DurationOnlyBaselinesSurviveNativeLoadAndClone() {
         using var document = Create(); var task = document.Tasks.GetByUid(2); task.Baselines.Remove(task.Baselines.Single());
         for (int i = 0; i <= 10; i++) { var baseline = task.Baselines.Add(); baseline.Number = i; baseline.Duration = ProjectDuration.WorkingDays(i + 1); }

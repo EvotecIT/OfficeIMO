@@ -179,8 +179,8 @@ internal sealed partial class ProjectScheduler {
                 DateTime anchor = FromFinish(link) ? node.Finish : node.Start;
                 free = Math.Min(free, MinutesBetween(node, anchor, bound));
             }
-            if (node.Task.Deadline is DateTime deadline)
-                free = Math.Min(free, Math.Max(0m, MinutesBetween(node, node.Finish, deadline)));
+            if (node.Task.Deadline is DateTime deadline && deadline < horizon)
+                free = Math.Min(free, deadline <= node.Finish ? 0m : MinutesBetween(node, node.Finish, deadline));
             if (node.Task.ConstraintType is ProjectConstraintType.MustStartOn or ProjectConstraintType.MustFinishOn) free = 0;
             else if (node.Task.ConstraintType is ProjectConstraintType.StartNoLaterThan or ProjectConstraintType.FinishNoLaterThan) free = Math.Min(free, total);
             results.Add(node.Task, new ProjectTaskSchedule(node.Task.Uid, node.Start, node.Finish, node.EarlyStart, node.EarlyFinish,

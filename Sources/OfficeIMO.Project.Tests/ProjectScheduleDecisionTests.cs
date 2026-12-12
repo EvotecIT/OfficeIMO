@@ -3,6 +3,19 @@ namespace OfficeIMO.Project.Tests;
 public sealed class ProjectScheduleDecisionTests {
     private static readonly DateTime Monday = new DateTime(2026, 10, 5, 8, 0, 0);
 
+    [Fact]
+    public void DistantDeadlineDoesNotExtendCalendarSearchBeyondTheSchedule() {
+        using var project = ProjectDocument.Create().StartsOn(Monday).StandardWorkingWeek();
+        var task = project.Tasks.Add("Short");
+        task.Duration = ProjectDuration.WorkingDays(1);
+        task.Deadline = Monday.AddDays(60);
+        var result = project.CalculateSchedule(new ProjectScheduleOptions { MaxCalendarDays = 30 });
+        result.Report.ThrowIfErrors();
+        var day = Assert.Single(result.Tasks);
+        Assert.Equal(Monday.AddHours(9), day.Finish);
+        Assert.Equal(0m, day.FreeSlackMinutes);
+    }
+
     [Theory]
     [InlineData("mixed", 11)]
     [InlineData("span", 19)]
