@@ -681,7 +681,7 @@ PPMd and CAB Quantum need independently verified clean-room wire briefs as descr
 
 The [Core entity recognition guide](officeimo.entities.md) covers field validation, text recognition and masking. The [design](officeimo.entities-design.md) describes the planned document and host integrations.
 
-- [ ] Add `Test-OfficeEntity`, `Find-OfficeEntity`, `Protect-OfficeText` and `Get-OfficeEntityScheme` to PSWriteOffice, and the same validate, find and mask operations to the CLI and MCP server, with values left out of output unless requested.
+- [ ] Add entity validation, search and masking to the CLI and MCP server, with values left out of output unless requested.
 - [ ] Add an optional Reader entity processor that records findings on each chunk and can mask chunk text before it leaves the process, and let `OfficeIMO.AI` require masked chunks for remote processing and validate identifier fields it extracts.
 - [ ] Profile, validate, normalize, format and mask identifier columns in CSV and Excel through the entity schemes, with invalid values reported, never silently changed.
 - [ ] Bring entity criteria to Word, Excel and PowerPoint redaction when those formats get reviewable redaction plans.

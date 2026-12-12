@@ -2,23 +2,23 @@
   "schemaVersion": 2,
   "moduleName": "PSWriteOffice",
   "moduleVersion": "3.6.2",
-  "sourceRef": "6d338f9310135c2bac638f910d4974bba438bf16",
-  "sourceCommit": "6d338f9310135c2bac638f910d4974bba438bf16",
+  "sourceRef": "107a6ea44e8383f9ba3c7fd7efda5a7766bd2920",
+  "sourceCommit": "107a6ea44e8383f9ba3c7fd7efda5a7766bd2920",
   "normalization": "utf8-no-bom-lf",
   "producer": {
     "path": "Build/Export-WebsiteDocumentationCatalog.ps1",
     "fingerprint": {
-      "bytes": 20222,
-      "sha256": "2ba23c2d944a5cc4606094d4a314bf61231d6272dc90332aa0e6aca9fa0ede1e"
+      "bytes": 20281,
+      "sha256": "88dff1a41107a5dd4dc55d86ca60c6c123026fe5ac66573cc81309da82332a82"
     }
   },
   "sourceCatalog": {
-    "bytes": 35945,
-    "sha256": "f5a7c145a3a62ebc13389f3d18352ea326b4d86115defd28aabb935a281549ec"
+    "bytes": 36099,
+    "sha256": "677f22795a05b25392a79f7bcf397cba3158384289e154f994d0addfa28e4353"
   },
   "derivedCatalog": {
-    "bytes": 36887,
-    "sha256": "d84af7c58b0a5e2c22c18c6cd3467f25f969b60be4caf19c1a384aca56945f1f"
+    "bytes": 37041,
+    "sha256": "6fb94a5c0f843b891caf372bda638c2a61be8751a0e531b82c2cae7ccc950273"
   },
   "documentation": [
     {
@@ -73,12 +73,12 @@
       "sourcePath": "Website/content/project-docs/docs/command-families.md",
       "source": {
         "bytes": 4190,
-        "sha256": "27da6a0041509ba3d53f2374f13c183ad9224da519998d6f37193fff29c4dfe4"
+        "sha256": "4704f51b0232eb97b752b20b9a55d537de9c7086ca7e6c3c422a4807e28021e7"
       },
       "sitePath": "content/docs/pswriteoffice/command-families/index.md",
       "derived": {
         "bytes": 4190,
-        "sha256": "27da6a0041509ba3d53f2374f13c183ad9224da519998d6f37193fff29c4dfe4"
+        "sha256": "4704f51b0232eb97b752b20b9a55d537de9c7086ca7e6c3c422a4807e28021e7"
       }
     },
     {
@@ -361,12 +361,12 @@
       "sourcePath": "Website/content/project-docs/docs/overview.md",
       "source": {
         "bytes": 7319,
-        "sha256": "6ac5d1dcd579a10aa966d38ab525e1e346c1bdad0164aca5c20a99d4560ba72d"
+        "sha256": "b74adac8af61dc5367b2fd581ecc4a3ac2e2a8e0a8e2ca8425a91213b193b00c"
       },
       "sitePath": "content/docs/pswriteoffice/overview/index.md",
       "derived": {
         "bytes": 7353,
-        "sha256": "45654c7143d0afe5a0732e945e7f60ac1de6a6b90af67c592f6bdc823261309a"
+        "sha256": "54fb1f28a4af77cbc71dcff8c32b825df4f71c005dc1d9ab6f1f12022e6647c3"
       }
     },
     {

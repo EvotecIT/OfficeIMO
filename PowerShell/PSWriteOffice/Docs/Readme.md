@@ -622,6 +622,9 @@ Plans, compiles or exports Word documents to Google Docs.
 ### [Export-OfficeYaml](Export-OfficeYaml.md)
 Writes PowerShell objects to a YAML file; the file form of ConvertTo-OfficeYaml.
 
+### [Find-OfficeEntity](Find-OfficeEntity.md)
+Finds identifiers in text or the extracted text of a supported document.
+
 ### [Find-OfficeExcel](Find-OfficeExcel.md)
 Finds cells whose values match a pattern in a workbook, sheet or range.
 
@@ -660,6 +663,9 @@ Collects structural, text-integrity, and optional provider verification evidence
 
 ### [Get-OfficeEmailMigrationPlan](Get-OfficeEmailMigrationPlan.md)
 Plans an offline PST migration to a Thunderbird mailbox bundle without writing files.
+
+### [Get-OfficeEntityScheme](Get-OfficeEntityScheme.md)
+Lists registered identifier schemes and their validation rules.
 
 ### [Get-OfficeEpubChapter](Get-OfficeEpubChapter.md)
 Projects chapters to searchable PowerShell objects.
@@ -1273,6 +1279,9 @@ Adds native password encryption or editing restrictions to a document.
 ### [Protect-OfficeExcelSheet](Protect-OfficeExcelSheet.md)
 Protects a worksheet and chooses what users may still do.
 
+### [Protect-OfficeText](Protect-OfficeText.md)
+Masks recognized identifiers in each input string.
+
 ### [Publish-OfficeConfluencePage](Publish-OfficeConfluencePage.md)
 Plans, creates, or updates a Confluence Cloud page.
 
@@ -1608,6 +1617,9 @@ Validates native document structure, schema, security, accessibility or complian
 
 ### [Test-OfficeEmailMigration](Test-OfficeEmailMigration.md)
 Reopens a published mailbox bundle and verifies its contents against the migration manifest.
+
+### [Test-OfficeEntity](Test-OfficeEntity.md)
+Checks an identifier against a local scheme and reports its validation status.
 
 ### [Test-OfficeExcelTemplate](Test-OfficeExcelTemplate.md)
 Tests whether supplied values bind every template marker.
