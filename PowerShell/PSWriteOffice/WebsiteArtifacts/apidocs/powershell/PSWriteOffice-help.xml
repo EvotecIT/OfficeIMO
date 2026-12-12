@@ -190027,7 +190027,7 @@ document through the writer.</maml:para>
       </command:example>
       <command:example>
         <maml:title>Write a reformatted copy with four-space mappings.</maml:title>
-        <dev:code>Save-OfficeYaml -Document $document -Path ./out/values.yaml -WriteOptions @{ Reformat = $true; WriterOptions = [OfficeIMO.Yaml.YamlWriterOptions]@{ MappingIndent = 4 } } -PassThru</dev:code>
+        <dev:code>Save-OfficeYaml -Document $document -Path ./out/values.yaml -WriteOptions @{ Reformat = $true; MappingIndent = 4 } -PassThru</dev:code>
         <dev:remarks>
           <maml:para></maml:para>
         </dev:remarks>
@@ -223425,7 +223425,7 @@ and sequences in the layout of their new neighbors. An index equal to a sequence
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>PassThru</maml:name>
           <maml:description>
-            <maml:para>Return the node that is now at the path.</maml:para>
+            <maml:para>Return the updated node. Value uses ordered dictionaries when PowerShell properties cannot preserve every key.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
           <dev:type>
@@ -223498,7 +223498,7 @@ and sequences in the layout of their new neighbors. An index equal to a sequence
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>PassThru</maml:name>
         <maml:description>
-          <maml:para>Return the node that is now at the path.</maml:para>
+          <maml:para>Return the updated node. Value uses ordered dictionaries when PowerShell properties cannot preserve every key.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
         <dev:type>
