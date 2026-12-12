@@ -3,6 +3,7 @@ namespace OfficeIMO.Project;
 public sealed partial class ProjectCalendarException {
     internal ProjectCalendarPattern? Pattern { get; private set; }
     internal bool PatternReplaced { get; private set; }
+    internal int RetainedMirrorCount { get; private set; } = int.MaxValue;
     internal int NativeExceptionId { get; set; }
     private (TimeSpan? From, TimeSpan? To)[]? _patternTimes;
 
@@ -14,13 +15,15 @@ public sealed partial class ProjectCalendarException {
     public ProjectCalendarException SetRecurrence(ProjectRecurrenceRule rule) {
         EnsureAttached();
         ArgumentNullException.ThrowIfNull(rule);
-        if (Document.Source is { } source && !source.CanReplaceRecurrence(this))
-            throw new NotSupportedException("Changing a retained XML rule could leave conflicting legacy exception rows.");
         if (IsWorking != (WorkingTimes.Count > 0))
             throw new InvalidOperationException("Set matching working status and hours before applying a recurrence.");
         var pattern = ProjectCalendarPattern.Create(rule) ??
             throw new ArgumentException("Unsupported or incomplete calendar exception recurrence.", nameof(rule));
+        int retain = 0;
+        if (Document.Source is { } source && !source.CanReplaceRecurrence(this, pattern, out retain))
+            throw new NotSupportedException("Changing this XML rule could remove or misalign retained legacy exception rows.");
         using (Document.BeginUpdate()) {
+            RetainedMirrorCount = retain;
             FromDate = pattern.Start;
             ToDate = pattern.End;
             PatternReplaced = true;

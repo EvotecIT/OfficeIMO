@@ -54,7 +54,7 @@ internal static partial class ProjectXmlCodec {
                 // Consume only producer-supplied mirrors. The first missing row ends the scan
                 // so a distant end date cannot expand into thousands of generated records.
                 var source = calendar.Document.Source!;
-                var rows = new List<XElement>();
+                var rows = new List<(XElement Row, int Covered)>();
                 int covered = 0;
                 while (covered < item.Pattern.Count) {
                     var date = item.Pattern.Occurrence(covered);
@@ -69,7 +69,7 @@ internal static partial class ProjectXmlCodec {
                     if (!legacyByPattern.TryGetValue(dayKey, out var matches) || matches.Count == 0) break;
                     var row = matches.Dequeue();
                     covered = last + 1;
-                    rows.Add(source.Element(row)!);
+                    rows.Add((source.Element(row)!, covered));
                     mirrored.Add(row);
                 }
                 if (rows.Count != 0) {
@@ -132,8 +132,8 @@ internal static partial class ProjectXmlCodec {
             ReplaceContainer(result, "WorkingTimes", "WorkingTime", exception.WorkingTimes.Select(t => WriteWorkingTime(t, document, token, legacy: true)), DayOrder);
             return result;
         })).Concat(calendar.Exceptions.SelectMany(exception =>
-            !exception.PatternReplaced && document.Source != null && document.Source.RecurrenceMirrors.TryGetValue(exception, out var rows)
-                ? rows.Select(row => new XElement(row)) : Enumerable.Empty<XElement>())), CalendarOrder);
+            document.Source != null && document.Source.RecurrenceMirrors.TryGetValue(exception, out var rows)
+                ? rows.Take(exception.RetainedMirrorCount).Select(row => new XElement(row.Row)) : Enumerable.Empty<XElement>())), CalendarOrder);
         ReplaceContainer(node, "Exceptions", "Exception", calendar.Exceptions.Select(exception => {
             token.ThrowIfCancellationRequested();
             var result = NewNode(document, exception, "Exception");

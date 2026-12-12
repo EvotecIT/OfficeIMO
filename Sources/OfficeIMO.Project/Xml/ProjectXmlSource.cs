@@ -15,10 +15,11 @@ internal sealed class ProjectXmlSource {
     internal bool HasOpaqueStructures { get; set; }
     internal bool Capturing { get; set; }
     internal readonly HashSet<ProjectCalendarException> PartialMirrors = new();
-    internal readonly Dictionary<ProjectCalendarException, List<XElement>> RecurrenceMirrors = new();
+    internal readonly Dictionary<ProjectCalendarException, List<(XElement Row, int Covered)>> RecurrenceMirrors = new();
     internal readonly Dictionary<ProjectCalendarException, XElement> LegacyCalendarMirrors = new Dictionary<ProjectCalendarException, XElement>();
     internal readonly Dictionary<ProjectWorkingInterval, XElement> LegacyWorkingIntervals = new Dictionary<ProjectWorkingInterval, XElement>();
-    internal bool CanReplaceRecurrence(ProjectCalendarException exception) {
+    internal bool CanReplaceRecurrence(ProjectCalendarException exception, ProjectCalendarPattern next, out int retain) {
+        retain = 0;
         if (Element(exception) is not XElement source) return true;
         if (exception.Pattern == null || LegacyCalendarMirrors.ContainsKey(exception)) return false;
         if (!exception.PatternReplaced && exception.Owner is ProjectCalendar calendar &&
@@ -34,8 +35,20 @@ internal sealed class ProjectXmlSource {
                 "FromDate" or "ToDate" or "WorkingTimes" or "WorkingTime" or "FromTime" or "ToTime" or
                 "EnteredByOccurrences" or "Occurrences" or "Name" or "Type" or "Period" or "DaysOfWeek" or
                 "MonthDay" or "Month" or "MonthPosition" or "MonthItem");
-        return Plain(source) && (!RecurrenceMirrors.TryGetValue(exception, out var rows) ||
-            (exception.PatternReplaced || !PartialMirrors.Contains(exception)) && rows.All(Plain));
+        if (!Plain(source)) return false;
+        if (!RecurrenceMirrors.TryGetValue(exception, out var rows)) return true;
+        if (PartialMirrors.Contains(exception)) return false;
+        if (rows.All(row => Plain(row.Row))) return true;
+
+        // Keep annotated legacy rows only as a complete prefix, with identical dates and hours.
+        var prior = exception.Pattern;
+        if (exception.IsRotationEdited || next.Start != prior.Start || next.Type != prior.Type ||
+            next.Period != prior.Period || next.Mask != prior.Mask || next.Month != prior.Month ||
+            next.Day != prior.Day || next.Position != prior.Position || next.Item != prior.Item) return false;
+        int last = rows.FindIndex(row => row.Covered == next.Count);
+        if (last < 0 || !rows.Skip(last + 1).All(row => Plain(row.Row))) return false;
+        retain = last + 1;
+        return true;
     }
 
     internal IEnumerable<KeyValuePair<object, XElement>> Elements => _elements;

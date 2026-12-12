@@ -1,6 +1,40 @@
 namespace OfficeIMO.Project.Tests;
 
 public sealed class ProjectCalendarRotationTests {
+    [Fact]
+    public void ShortenedSeriesPreservesAnnotatedOccurrenceAndRejectsRemovingOrMovingIt() {
+        var xml = System.Xml.Linq.XDocument.Load(ProjectNativeTests.Fixture("Rotation.xml", "Project2024Rotation"));
+        var ns = xml.Root!.Name.Namespace;
+        var calendar = xml.Descendants(ns + "Calendar").Single(c => (string?)c.Element(ns + "Name") == "Rotation 6");
+        var second = calendar.Descendants(ns + "WeekDay").Where(d => (int?)d.Element(ns + "DayType") == 0).ElementAt(1);
+        System.Xml.Linq.XNamespace vendor = "urn:officeimo:calendar";
+        second.SetAttributeValue(vendor + "location", "Plant B");
+        second.Add(new System.Xml.Linq.XElement(vendor + "reason", "Maintenance"));
+        using var document = ProjectDocument.Parse(xml.ToString());
+        var exception = Assert.Single(document.Calendars.Single(c => c.Name == "Rotation 6").Exceptions);
+        var replacement = exception.GetRecurrence()!;
+        replacement.Count = 2;
+        exception.SetRecurrence(replacement);
+        long revision = document.Revision;
+        replacement.Count = 1;
+        Assert.Throws<NotSupportedException>(() => exception.SetRecurrence(replacement));
+        replacement.Count = 2;
+        replacement.Start = replacement.Start.AddDays(7);
+        Assert.Throws<NotSupportedException>(() => exception.SetRecurrence(replacement));
+        Assert.Equal(revision, document.Revision);
+
+        string saved = document.ToXml();
+        var output = System.Xml.Linq.XDocument.Parse(saved);
+        var row = Assert.Single(output.Descendants(vendor + "reason")).Parent!;
+        Assert.Equal("Maintenance", (string?)row.Element(vendor + "reason"));
+        Assert.Equal("Plant B", (string?)row.Attribute(vendor + "location"));
+        Assert.Equal("2026-10-19T00:00:00", (string?)row.Element(ns + "TimePeriod")!.Element(ns + "FromDate"));
+        using var reopened = ProjectDocument.Parse(saved);
+        var rotation = reopened.Calendars.Single(c => c.Name == "Rotation 6");
+        Assert.Equal(2, Assert.Single(rotation.Exceptions).GetRecurrence()!.Count);
+        Assert.DoesNotContain(rotation.WeekDays, day => day.Day == null);
+    }
+
     [Theory]
     [InlineData(0)]
     [InlineData(1)]
