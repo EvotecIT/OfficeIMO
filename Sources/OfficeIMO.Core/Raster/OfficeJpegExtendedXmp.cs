@@ -60,9 +60,7 @@ internal static class OfficeJpegExtendedXmp {
         var targets = new Dictionary<XElement, XElement>();
         XElement first = descriptions[0];
         if (first.GetPrefixOfNamespace(XmpNote) == null) {
-            string prefix = "xmpNote";
-            for (int suffix = 1; first.GetNamespaceOfPrefix(prefix) != null; suffix++) prefix = "xmpNote" + suffix.ToString(CultureInfo.InvariantCulture);
-            first.Add(new XAttribute(XNamespace.Xmlns + prefix, XmpNote.NamespaceName));
+            first.Add(new XAttribute(XNamespace.Xmlns + UnusedPrefix(first, "xmpNote"), XmpNote.NamespaceName));
         }
         var reference = new XAttribute(HasExtendedXmp, new string('0', GuidLength));
         first.Add(reference);
@@ -121,26 +119,27 @@ internal static class OfficeJpegExtendedXmp {
         int namespaceBudget = MaximumCopiedNamespaceCharacters;
         foreach (XElement description in extensionRdf.Elements(Rdf + "Description").ToList()) {
             token.ThrowIfCancellationRequested();
-            if (!TryCopyNamespaceDeclarations(description.Parent, description, ref namespaceBudget)) return null;
             string language = EffectiveLanguage(description);
             description.Remove();
             standardRdf.Add(description);
+            if (!TryCopyNamespaceDeclarations(extensionRdf, description, ref namespaceBudget)) return null;
             // The new parent can declare another language. An empty value says the text has none.
             if (EffectiveLanguage(description) != language) description.SetAttributeValue(XNamespace.Xml + "lang", language);
         }
         RemoveExtendedReferences(standardDocument!);
-        return Serialize(standardDocument!);
+        // Two parts within the limit can exceed it together, and the packet would then be refused when it is applied again.
+        return CountNodes(standardDocument!) > MaximumXmlNodes ? null : Serialize(standardDocument!);
     }
 
     private static void Move(Candidate candidate, XElement extendedRdf, Dictionary<XElement, XElement> targets, ref int namespaceBudget) {
         if (!targets.TryGetValue(candidate.Owner, out XElement? target)) {
             target = new XElement(Rdf + "Description", new XAttribute(Rdf + "about", candidate.Owner.Attribute(Rdf + "about")?.Value ?? string.Empty));
+            extendedRdf.Add(target);
             // Moved properties keep the language they inherit from their description.
             string language = EffectiveLanguage(candidate.Owner);
             if (language.Length != 0) target.Add(new XAttribute(XNamespace.Xml + "lang", language));
             if (!TryCopyNamespaceDeclarations(candidate.Owner, target, ref namespaceBudget))
                 throw new FormatException("The XMP has too many or too long namespace declarations for its descriptions to be written as Extended XMP.");
-            extendedRdf.Add(target);
             targets.Add(candidate.Owner, target);
         }
         if (candidate.Node is XAttribute attribute) {
@@ -153,19 +152,37 @@ internal static class OfficeJpegExtendedXmp {
         }
     }
 
-    /// <summary>Copies the namespace declarations in scope at <paramref name="source"/> onto <paramref name="target"/> so moved properties keep their prefixes.</summary>
-    private static bool TryCopyNamespaceDeclarations(XElement? source, XElement target, ref int budget) {
+    /// <summary>Gives <paramref name="target"/>, already in its new parent, the namespace declarations in scope at <paramref name="source"/>
+    /// so moved properties keep their prefixes. A prefix the new parent binds to the same namespace is not declared again.</summary>
+    private static bool TryCopyNamespaceDeclarations(XElement source, XElement target, ref int budget) {
+        var prefixes = new HashSet<string>(StringComparer.Ordinal);
         for (XElement? element = source; element != null; element = element.Parent) {
             foreach (XAttribute declaration in element.Attributes()) {
                 if (!declaration.IsNamespaceDeclaration || declaration.Name.Namespace != XNamespace.Xmlns) continue;
-                int size = declaration.Name.LocalName.Length + declaration.Value.Length + 10;
+                string prefix = declaration.Name.LocalName;
+                int size = prefix.Length + declaration.Value.Length + 10;
                 if (size > budget) return false;
                 budget -= size;
-                if (declaration.Value == Rdf.NamespaceName || declaration.Value == Meta.NamespaceName) continue;
-                if (target.Attribute(declaration.Name) == null) target.Add(new XAttribute(declaration.Name, declaration.Value));
+                // The innermost declaration of a prefix is the one in scope.
+                if (!prefixes.Add(prefix) || target.Attribute(declaration.Name) != null) continue;
+                if (target.GetNamespaceOfPrefix(prefix)?.NamespaceName != declaration.Value) target.Add(new XAttribute(declaration.Name, declaration.Value));
             }
         }
+        // rdf:about needs a prefix even when the source binds RDF only as the default namespace and "rdf" to something else.
+        if (target.GetPrefixOfNamespace(Rdf) == null) target.Add(new XAttribute(XNamespace.Xmlns + UnusedPrefix(target, "rdf"), Rdf.NamespaceName));
         return true;
+    }
+
+    private static string UnusedPrefix(XElement element, string preferred) {
+        string prefix = preferred;
+        for (int suffix = 1; element.GetNamespaceOfPrefix(prefix) != null; suffix++) prefix = preferred + suffix.ToString(CultureInfo.InvariantCulture);
+        return prefix;
+    }
+
+    private static int CountNodes(XDocument document) {
+        int count = 0;
+        foreach (XNode node in document.DescendantNodes()) count += node is XElement element ? 1 + element.Attributes().Count() : 1;
+        return count;
     }
 
     private static string EffectiveLanguage(XElement element) =>

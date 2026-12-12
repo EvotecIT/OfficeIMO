@@ -125,6 +125,44 @@ public sealed partial class ImageMetadataEvidenceTests {
         Assert.Single(read.Descendants(XName.Get("Description", "http://www.w3.org/1999/02/22-rdf-syntax-ns#")));
     }
 
+    [Theory]
+    [InlineData("r:", "xmlns:r")]
+    [InlineData("", "xmlns")]
+    public void PacketsThatBindTheRdfPrefixToAnotherNamespaceAreSplitAndJoined(string prefix, string declaration) {
+        string description = LargeXmpText();
+        byte[] source = LargeXmpSource();
+        var metadata = OfficeImageMetadata.Read(source);
+        metadata.XmpProfile = Encoding.UTF8.GetBytes("<" + prefix + "RDF " + declaration + "='http://www.w3.org/1999/02/22-rdf-syntax-ns#' xmlns:rdf='urn:custom' xmlns:dc='http://purl.org/dc/elements/1.1/'>" +
+            "<" + prefix + "Description rdf:kept='yes'><dc:source>" + description + "</dc:source></" + prefix + "Description></" + prefix + "RDF>");
+
+        byte[] written = OfficeImageMetadata.Apply(source, metadata);
+        Assert.NotEmpty(ExtendedXmpChunkOffsets(written));
+        XDocument read = XDocument.Parse(Encoding.UTF8.GetString(OfficeImageMetadata.Read(written).XmpProfile!));
+        Assert.Equal(description, read.Descendants(DublinCore + "source").Single().Value);
+        Assert.Equal("yes", read.Descendants().Attributes(XName.Get("kept", "urn:custom")).Single().Value);
+    }
+
+    [Fact]
+    public void APacketThatExceedsTheNodeLimitOnceJoinedIsRejected() {
+        // Alone the packet has 524,285 nodes, just under the limit; splitting adds a second description.
+        string items = string.Concat(Enumerable.Repeat("<rdf:li>a</rdf:li>", 262_139));
+
+        FormatException exception = Assert.Throws<FormatException>(() => ApplyXmp("<rdf:Description xmlns:p='urn:p'><p:data><rdf:Bag>" + items + "</rdf:Bag></p:data></rdf:Description>"));
+        Assert.Contains("read back", exception.Message);
+    }
+
+    [Fact]
+    public void ExtendedXmpIsNotJoinedWhenASecondStandardPacketFollowsTheScan() {
+        string description = LargeXmpText();
+        byte[] written = ApplyLargeXmp(description);
+        byte[] packet = Encoding.ASCII.GetBytes("http://ns.adobe.com/xap/1.0/\0<rdf:RDF xmlns:rdf='http://www.w3.org/1999/02/22-rdf-syntax-ns#'/>");
+        byte[] segment = new byte[] { 0xFF, 0xE1, (byte)((packet.Length + 2) >> 8), (byte)(packet.Length + 2) }.Concat(packet).ToArray();
+        // The end-of-image marker closes the file; the second packet goes between the scan data and that marker.
+        byte[] jpeg = written.Take(written.Length - 2).Concat(segment).Concat(written.Skip(written.Length - 2)).ToArray();
+
+        Assert.DoesNotContain(description, Encoding.UTF8.GetString(OfficeImageMetadata.Read(jpeg).XmpProfile!));
+    }
+
     [Fact]
     public void SplittingDoesNotMultiplyNamespaceDeclarations() {
         string declarations = string.Concat(Enumerable.Range(0, 200).Select(index => " xmlns:n" + index + "='urn:n" + index + "'"));
