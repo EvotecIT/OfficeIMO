@@ -95,13 +95,17 @@ public sealed class HtmlAbsoluteRootTests {
         Assert.All(continuation, run => Assert.True(run.X + run.TextAdvanceWidth <= 180.01D));
     }
 
-    [Fact]
-    public void BodyOverflowExtendsTheCanvasWhenItsBackgroundPropagates() {
+    [Theory]
+    [InlineData("block")]
+    [InlineData("flex")]
+    [InlineData("grid")]
+    public void BodyOverflowExtendsTheCanvasWhenItsBackgroundPropagates(string display) {
         var rendered = HtmlRenderTestDriver.Render(
             "<html style='position:absolute;left:20px;top:10px;width:100px;height:60px'>" +
-            "<body style='margin:0;width:400px;height:50px;background:red'></body></html>",
+            $"<body style='display:{display};margin:0;width:400px;height:300px;background:red'></body></html>",
             new HtmlRenderOptions { Mode = HtmlRenderMode.Continuous, ViewportWidth = 200, Margins = HtmlRenderMargins.All(0) });
         Assert.Equal(420D, rendered.Pages[0].Width, 3);
+        Assert.Equal(310D, rendered.Pages[0].Height, 3);
     }
 
     [Theory]

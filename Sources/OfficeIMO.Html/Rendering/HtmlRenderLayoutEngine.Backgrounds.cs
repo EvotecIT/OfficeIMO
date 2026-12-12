@@ -15,6 +15,14 @@ internal sealed partial class HtmlRenderLayoutEngine {
         IElement source,
         bool paintBorders = true) {
         RecordContainerWidth(source, style, width);
+        // A propagated body background leaves no rectangle to measure. Retain
+        // the final box here for every layout that paints the body.
+        if (_options.Mode == HtmlRenderMode.Continuous && ReferenceEquals(source, _surfaceRootElement)
+            && _surfaceRootStyle != null && HasDeclaredCanvasBackground(_surfaceRootStyle)
+            && source.ParentElement is { } parent && IsAbsoluteDocumentRoot(parent)) {
+            _nestedSurfaceRight = x + width + style.MarginRight;
+            _nestedSurfaceBottom = y + height + style.MarginBottom;
+        }
         // Record the finalized border box even when it has no background or border paint.
         // Descendant geometry then follows the normal overflow/effect/fragmentation path.
         if (CapturePrintLayoutBoxes && width > 0.0001D && height > 0.0001D) {
