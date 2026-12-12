@@ -252,10 +252,13 @@ internal sealed partial class CrystalReportProgram {
         var fields = _fields.ToDictionary(field => field.Name, field => field.Name, StringComparer.Ordinal);
         var types = _fields.ToDictionary(field => field.Name, field => field.ClrType, StringComparer.Ordinal);
         var execution = new ReportRecordExecution(_include, _group, _sums, _selection, _sorts, _readPassNumbers);
+        var crossTabs = BindCrossTabs();
+        bool integerMatrix = isVersionFourteen && !monthOptions && _monthGridLabels.Count == 0 && _mapAxes.Count == 0
+            && _group is null && crossTabs.Count == 1 && crossTabs[0].IsIntegerRowSum;
         return new CrystalCompiledDefinition(new ReportDataset(CrystalLayoutReader.DatasetName, fields, types, execution),
             _parameters, _parameterBindings, _computedFields, _recordSelectionUsesParameters, _printConditions, _sums, runningSums,
-            BindCrossTabs(), _chartGrids) {
-                HasTabularOnlyOptions = tabularOnlyOptions && !textRegister,
+            crossTabs, _chartGrids) {
+                HasTabularOnlyOptions = tabularOnlyOptions && !textRegister && !integerMatrix,
                 VariableCount = _declaredVariables?.Count ?? 0, IsVersionTen = isLegacyTen,
                 IsVersionEleven = isVersionEleven, IsVersionTwelve = isVersionTwelve, IsVersionFourteen = isVersionFourteen
             };

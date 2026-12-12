@@ -11,6 +11,7 @@ internal sealed record ReportCrossTabLayout(double LabelWidth, double ColumnWidt
     ReportCrossTabCellStyle RowLabel, ReportCrossTabCellStyle ColumnLabel, ReportCrossTabCellStyle Value,
     string TotalLabel, bool RepeatRowLabels, bool ShowRowTotals = true, bool ShowColumnTotals = true,
     bool AllowHorizontalContinuation = true, double CellPadding = 0) {
+    internal bool KeepOnFirstPage { get; init; }
     internal bool RowTotalsFirst { get; init; }
     internal bool ColumnTotalsFirst { get; init; }
     internal double? RowTotalWidth { get; init; }

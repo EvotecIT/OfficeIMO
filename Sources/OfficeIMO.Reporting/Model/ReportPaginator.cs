@@ -315,6 +315,11 @@ internal static partial class ReportPaginator {
             double gapAfterRows = following?.Gap ?? 0;
             double spaceAfterRows = gapAfterRows + followingBand.Height;
             int rows = matrix.RowCount(values);
+            if (matrix.Layout.KeepOnFirstPage && (!firstLogicalPage ||
+                used + matrix.HeaderHeight + rows * matrix.RowHeight + spaceAfterRows > bodyBottom + .001)) {
+                throw new ReportException("REPORT_CROSS_TAB_VERTICAL", matrix.Name,
+                    "The complete report-header matrix does not fit on the first page.");
+            }
             int start = 0;
             do {
                 cancellationToken.ThrowIfCancellationRequested();

@@ -48,6 +48,10 @@ internal sealed partial class RdlWriter {
                 "The Crystal report requires a single dataset and positioned section without drawings spanning the page body.");
         }
         var dataset = definition.Datasets[0];
+        if (section.Items.OfType<ReportCrossTabItem>().Any(item => item.Layout.KeepOnFirstPage)) {
+            throw new ReportException("RDL_EXPORT_CRYSTAL_LAYOUT", location,
+                "This matrix requires a first-page grid followed by per-record detail spacing.");
+        }
         if (dataset.Execution?.Group?.Child is not null) {
             throw new ReportException("RDL_EXPORT_CRYSTAL_LAYOUT", location, "Nested Crystal group bands require nested tablix members.");
         }

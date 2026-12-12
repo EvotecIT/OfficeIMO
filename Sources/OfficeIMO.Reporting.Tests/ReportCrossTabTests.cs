@@ -13,6 +13,59 @@ namespace OfficeIMO.Reporting.Tests;
 
 public sealed class ReportCrossTabTests {
     [Fact]
+    public void IntegerHeaderMatrixKeepsNullKeysLeadingSumsAndUnsuppressedDetailSpace() {
+        var label = new ReportCrossTabCellStyle(7, ReportTextAlignment.Left, false, default);
+        var value = new ReportCrossTabCellStyle(7, ReportTextAlignment.Right, false, default, "0.00");
+        var layout = new ReportCrossTabLayout(36, 34, 10, 10, label, label, value, "Total", RepeatRowLabels: false) {
+            RowTotalsFirst = true, ColumnTotalsFirst = true
+        };
+        var matrix = new ReportCrossTabItem(new ReportRectangle(0, 0, 104, 30), "Sales",
+            new ReportCrossTab("Records", "Code", "Product", "Amount", Floating: true), layout);
+        var header = new ReportPositionedBandItem(new ReportRectangle(0, 0, 0, 5), []);
+        var (items, height) = CrystalLayoutReader.PlaceHeaderMatrix(matrix, 35, [header], 15, 5);
+        var fields = new Dictionary<string, string> { ["Code"] = "Code", ["Product"] = "Product", ["Amount"] = "Amount" };
+        var section = new ReportSection(150, 110, 5, 5, 5, 5, height, items, new ReportPageBands([], [header], []));
+        var definition = new ReportDefinition(ReportDefinition.CrystalPositionedProfile, [new ReportDataset("Records", fields)],
+            [section], CultureInfo.InvariantCulture);
+        using var rows = new DataTable();
+        rows.Columns.Add("Code", typeof(int));
+        rows.Columns.Add("Product", typeof(string));
+        rows.Columns.Add("Amount", typeof(double));
+        rows.Rows.Add(42, "A", 4d);
+        rows.Rows.Add(DBNull.Value, "B", 8.5d);
+        rows.Rows.Add(42, "B", 2d);
+        var plan = definition.Compile(ReportOutputs.Pdf | ReportOutputs.FlowHtml | ReportOutputs.TabularXlsx);
+        ReportResult Run() {
+            var options = new ReportRunOptions();
+            options.SetData("Records", rows);
+            return plan.Prepare(options).Run();
+        }
+
+        // 40pt grid + 5pt trailing gap + 5pt page header + 3 x 15pt detail + 5pt report footer.
+        var result = Run();
+        var page = Assert.Single(result.Pages);
+        Assert.Equal(new object?[] { null, "Total", "A", "B", "Total", 14.5d, 4d, 10.5d,
+            null, 8.5d, 0d, 8.5d, 42, 6d, 4d, 2d },
+            page.Items.OfType<PlacedReportText>().Select(cell => cell.ScalarValue));
+        Assert.Equal(4, Assert.Single(result.FlowSections).Body.Count(band => band.FlowRow is not null));
+        rows.Rows.Add(42, "B", 1d);
+        var continued = Run();
+        Assert.Equal(2, continued.PageCount);
+        Assert.Empty(continued.Pages[1].Items);
+        Assert.Equal(4, Assert.Single(continued.Tables).Rows.Count);
+
+        using var rdl = new MemoryStream();
+        var blocked = Assert.Throws<OfficeConversionException>(() => RdlReport.Save(definition, rdl, OfficeConversionLossPolicy.Allow));
+        Assert.Contains(blocked.Report.Diagnostics, issue => issue.Code == "RDL_EXPORT_CRYSTAL_LAYOUT");
+        Assert.Empty(rdl.ToArray());
+        rows.Rows.Add(42, "C", 1d);
+        Assert.Equal("REPORT_CROSS_TAB_HORIZONTAL", Assert.Throws<ReportException>(() => Run()).Code);
+        rows.Rows.RemoveAt(4);
+        for (int i = 0; i < 6; i++) rows.Rows.Add(i, "A", 1d);
+        Assert.Equal("REPORT_CROSS_TAB_VERTICAL", Assert.Throws<ReportException>(() => Run()).Code);
+    }
+
+    [Fact]
     public void AnnualCrossTabGroupsDatesAndKeepsTheLeadingTotalsAndTheirWidth() {
         var appearance = new ReportTextAppearance(false, 0, null, true, false);
         var label = new ReportCrossTabCellStyle(7, ReportTextAlignment.Left, false, appearance);

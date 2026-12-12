@@ -18,6 +18,9 @@ internal sealed record CrystalCrossTabBinding(int ObjectKey, IReadOnlyList<Cryst
     internal CrystalDatabaseField ValueField => Measures[0].Field;
     internal int SummaryOrdinal => Measures[0].Ordinal;
     internal ReportCrossTabGrouping ColumnGrouping => Columns[0].Grouping;
+    internal bool IsIntegerRowSum => Definition.IsSimpleSum && RowField.Type == CrystalSavedFieldType.Int32
+        && ColumnField.Type == CrystalSavedFieldType.String && ValueField.Type == CrystalSavedFieldType.Number
+        && Rows[0].Grouping == ReportCrossTabGrouping.FieldValue && ColumnGrouping == ReportCrossTabGrouping.FieldValue;
 }
 
 internal sealed partial class CrystalReportProgram {
