@@ -1,3 +1,5 @@
+using OfficeIMO.Drawing;
+
 namespace OfficeIMO.Html;
 
 internal sealed partial class HtmlRenderLayoutEngine {
@@ -42,9 +44,47 @@ internal sealed partial class HtmlRenderLayoutEngine {
         }
     }
 
+    // A row's maximum insets bound its background, but only winning
+    // segments contribute to the clip. Equal winding unites corners.
+    private OfficeClipPath CollapsedRowBorderArea(CollapsedTableBorderLayout layout, IReadOnlyList<TableRowLayout> rows,
+        int first, int count, IReadOnlyList<double> widths, double width, double height, HtmlRenderBorderInsets half, bool rtl) {
+        var path = new List<OfficePathCommand>();
+        double x = half.Left + (rtl ? width : 0D);
+        for (int column = 0; column < widths.Count; column++) {
+            double next = x + (rtl ? -widths[column] : widths[column]);
+            AddEdge(true, first, column, half.Top, Math.Min(x, next), Math.Max(x, next));
+            AddEdge(true, first + count, column, half.Top + height, Math.Min(x, next), Math.Max(x, next));
+            x = next;
+        }
+        double y = half.Top;
+        for (int row = first; row < first + count; row++) {
+            double next = y + rows[row].Height;
+            AddEdge(false, rtl ? widths.Count : 0, row, half.Left, y, next);
+            AddEdge(false, rtl ? 0 : widths.Count, row, half.Left + width, y, next);
+            y = next;
+        }
+        return OfficeClipPath.Path(width + half.Horizontal, height + half.Vertical, path, OfficeFillRule.NonZero);
+
+        void AddEdge(bool horizontal, int edge, int segment, double center, double start, double end) {
+            CheckCancellation();
+            ChargeLayoutOperation("collapsed row border clip");
+            if (!layout.Winners.TryGetValue(new CollapsedBorderKey(horizontal, edge, segment), out var winner)) return;
+            double radius = winner.Border.LayoutWidth / 2D;
+            if (radius <= 0D) return;
+            double left = horizontal ? start : center - radius;
+            double right = horizontal ? end : center + radius;
+            double top = horizontal ? center - radius : start;
+            double bottom = horizontal ? center + radius : end;
+            path.Add(OfficePathCommand.MoveTo(left, top));
+            path.Add(OfficePathCommand.LineTo(right, top));
+            path.Add(OfficePathCommand.LineTo(right, bottom));
+            path.Add(OfficePathCommand.LineTo(left, bottom));
+            path.Add(OfficePathCommand.Close());
+        }
+    }
+
     private sealed record TableRowBackgroundLayer(
         IReadOnlyList<HtmlRenderVisual> Visuals,
         bool IsGroup,
-        bool IsHeader,
         bool IsFooter);
 }

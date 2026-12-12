@@ -93,4 +93,37 @@ public sealed class HtmlBorderAreaTests {
         Assert.Equal(255, raster.GetPixel(50, 3).R);
         Assert.Equal(0, raster.GetPixel(8, 30).R);
     }
+
+    [Theory]
+    [InlineData("tr", "blue")]
+    [InlineData("tbody", "linear-gradient(blue,blue)")]
+    public void BorderAreaFollowsIndividualCellSegments(string selector, string paint) {
+        var rendered = HtmlRenderTestDriver.Render(
+            "<style>table{border-collapse:collapse;table-layout:fixed;width:100px}td{height:60px;padding:0}" +
+            "td:first-child{border-top:hidden}" + selector + "{border-top:10px solid transparent;background:" + paint +
+            ";background-clip:border-area}</style><table><tbody><tr><td></td><td></td></tr></tbody></table>",
+            new HtmlRenderOptions { Mode = HtmlRenderMode.Continuous, ViewportWidth = 120, Margins = HtmlRenderMargins.All(0) });
+        var raster = OfficeDrawingRasterRenderer.Render(rendered.Pages[0].CreateDrawing());
+        Assert.Equal(255, raster.GetPixel(25, 7).R);
+        Assert.Equal(0, raster.GetPixel(75, 7).R);
+    }
+
+    [Fact]
+    public void RepeatedHeaderBackgroundUsesTheOriginalBorderWinner() {
+        string rows = string.Concat(Enumerable.Range(1, 16).Select(index => "<tr><td"
+            + (index == 2 ? " style='border-top:20px solid transparent'" : "")
+            + "><div>Body" + index + "</div></td></tr>"));
+        var rendered = HtmlRenderTestDriver.Render(
+            "<style>@page{size:300px 200px;margin:10px}@page:first{size:320px 190px}" +
+            "body{margin:0;font:10px/10px Arial}td,th{padding:4px;border:2px solid transparent}tr{break-inside:avoid}" +
+            "thead tr{background:blue;background-clip:border-area}div{height:20px}</style>" +
+            "<div style='height:90px'></div><table style='width:260px;table-layout:fixed;border-collapse:collapse'>" +
+            "<thead><tr><th><div>Header</div></th></tr></thead><tbody>" + rows + "</tbody></table>",
+            new HtmlRenderOptions { Mode = HtmlRenderMode.Paged });
+        var resumed = OfficeDrawingRasterRenderer.Render(rendered.Pages[1].CreateDrawing());
+        var repeated = OfficeDrawingRasterRenderer.Render(rendered.Pages[2].CreateDrawing());
+        Assert.Equal(0, resumed.GetPixel(200, 35).R);
+        Assert.Equal(255, repeated.GetPixel(200, 35).R);
+        Assert.Equal(0, repeated.GetPixel(200, 40).R);
+    }
 }

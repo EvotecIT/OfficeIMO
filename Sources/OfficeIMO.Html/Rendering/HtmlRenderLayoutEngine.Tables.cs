@@ -234,6 +234,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
             .FirstOrDefault(visual => visual.CanExtendFragmentBackground);
         int rowBackgroundStart = visuals.Count;
         var rowBackgroundLayers = new List<TableRowBackgroundLayer>();
+        var reusableHeaders = new List<TableRowBackgroundLayer>();
         double contentX = style.MarginLeft + style.BorderLeftWidth + style.PaddingLeft;
         double rowY = tableY + style.BorderTopWidth + style.PaddingTop + verticalSpacing;
         double contentPaintExtent = rowY;
@@ -254,15 +255,31 @@ internal sealed partial class HtmlRenderLayoutEngine {
             var rowVisuals = new List<HtmlRenderVisual>();
             double rowPaintX = contentX + horizontalSpacing;
             double rowPaintWidth = Math.Max(0.01D, contentWidth - horizontalSpacing * 2D);
-            void PaintRowBackground(List<HtmlRenderVisual> target, HtmlRenderBoxStyle paintStyle,
-                int count, double height, IElement element, string sourceDescription) {
-                // Grid bounds run between border centerlines. Expand to the
-                // outside edges, then inset to the inside edges for padding.
-                var half = fragmentBorders == null ? default : ResolveCollapsedTablePerimeterInsets(
-                    fragmentBorders.Winners, rowIndex, rowIndex + count, columnCount, style.Direction == "rtl");
-                var borders = new HtmlRenderBorderInsets(2D * half.Top, 2D * half.Right, 2D * half.Bottom, 2D * half.Left);
-                AddBoxBackground(target, paintStyle, rowPaintX - half.Left, rowY - half.Top,
-                    rowPaintWidth + half.Horizontal, height + half.Vertical, borders, element, sourceDescription, sourceDescription);
+            void PaintRowBackground(HtmlRenderBoxStyle paintStyle, int count, double height, IElement element, bool group) {
+                string description = HtmlRenderStyleResolver.DescribeSource(element);
+                TableRowBackgroundLayer Paint(CollapsedTableBorderLayout? layout) {
+                    var target = new List<HtmlRenderVisual>();
+                    var half = layout == null ? default : ResolveCollapsedTablePerimeterInsets(
+                        layout.Winners, rowIndex, rowIndex + count, columnCount, style.Direction == "rtl");
+                    var borders = new HtmlRenderBorderInsets(2D * half.Top, 2D * half.Right, 2D * half.Bottom, 2D * half.Left);
+                    OfficeClipPath? clip = null;
+                    if (layout != null && half.Horizontal + half.Vertical > 0D && (paintStyle.BackgroundColorClip == "border-area"
+                        || paintStyle.BackgroundImageLayers.Any(layer => layer.Clip == "border-area"))) {
+                        clip = CollapsedRowBorderArea(layout, rowLayouts, rowIndex, count, columnWidths,
+                            rowPaintWidth, height, half, style.Direction == "rtl");
+                    }
+                    AddBoxBackground(target, paintStyle, rowPaintX - half.Left, rowY - half.Top,
+                        rowPaintWidth + half.Horizontal, height + half.Vertical, borders, element, description, description, clip);
+                    return new TableRowBackgroundLayer(target, group, row.IsFooter);
+                }
+
+                TableRowBackgroundLayer current = Paint(fragmentBorders);
+                if (current.Visuals.Count > 0) rowBackgroundLayers.Add(current);
+                // A resumed body can win the header edge for this fragment only.
+                if (row.IsHeader) {
+                    var repeated = ReferenceEquals(sourceBorders, fragmentBorders) ? current : Paint(sourceBorders);
+                    if (repeated.Visuals.Count > 0) reusableHeaders.Add(repeated);
+                }
             }
 
             bool startsRowGroup = row.GroupElement != null
@@ -277,18 +294,10 @@ internal sealed partial class HtmlRenderLayoutEngine {
                     groupHeight += rowLayouts[groupRowIndex].Height;
                 }
                 groupHeight += verticalSpacing * Math.Max(0, groupRowCount - 1);
-                string groupSource = HtmlRenderStyleResolver.DescribeSource(row.GroupElement!);
-                var groupBackground = new List<HtmlRenderVisual>();
-                PaintRowBackground(groupBackground, row.GroupStyle, groupRowCount, groupHeight, row.GroupElement!, groupSource);
-                if (groupBackground.Count > 0)
-                    rowBackgroundLayers.Add(new TableRowBackgroundLayer(groupBackground, true, row.IsHeader, row.IsFooter));
+                PaintRowBackground(row.GroupStyle, groupRowCount, groupHeight, row.GroupElement!, true);
                 AddElementNamedDestination(navigationDestinations, row.GroupElement!, rowPaintX, rowY, navigationDestinations.Count);
             }
-            string rowSource = HtmlRenderStyleResolver.DescribeSource(row.Element);
-            var rowBackground = new List<HtmlRenderVisual>();
-            PaintRowBackground(rowBackground, row.Style, 1, row.Height, row.Element, rowSource);
-            if (rowBackground.Count > 0)
-                rowBackgroundLayers.Add(new TableRowBackgroundLayer(rowBackground, false, row.IsHeader, row.IsFooter));
+            PaintRowBackground(row.Style, 1, row.Height, row.Element, false);
             if (!row.Anonymous) AddElementNamedDestination(navigationDestinations, row.Element, rowPaintX, rowY, navigationDestinations.Count);
             foreach (TableCellLayout cell in row.Cells) {
                 double logicalCellX = horizontalSpacing + columnOffsets[cell.Column] + horizontalSpacing * cell.Column;
@@ -403,8 +412,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
             }
         }
         InsertTableRowBackgroundLayers(visuals, rowBackgroundLayers, rowBackgroundStart, 0D);
-        InsertTableRowBackgroundLayers(continuationVisuals,
-            rowBackgroundLayers.Where(layer => layer.IsHeader), 0, -headerStart);
+        InsertTableRowBackgroundLayers(continuationVisuals, reusableHeaders, 0, -headerStart);
         InsertTableRowBackgroundLayers(trailingVisuals,
             rowBackgroundLayers.Where(layer => layer.IsFooter), 0, -trailingStart);
         if (style.BorderCollapse == "collapse") {
