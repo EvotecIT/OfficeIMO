@@ -485,6 +485,15 @@ contacts.SetWidth(3400);
 document.Save("contacts.mdb");
 ```
 
+The same compact Jet 4 form supports inert event text. Set the binding after editing the layout. Clear all bindings on that form before changing its dimensions or captions again.
+
+```csharp
+using var database = AccessDocument.Load("designer-jet4.mdb");
+var contacts = database.Forms["BoundForm1"];
+contacts.SetEventBinding(AccessEventKind.AfterUpdate, "=Len(\"sample\")", "GroupChoice1");
+database.Save("contacts-with-binding.mdb");
+```
+
 ## Edit an existing form or report
 
 With the designer sample (ACE 14 after Access saved the embedded macro), change the heading and bind the existing text box to another local field. Saving leaves the embedded Click macro inert.

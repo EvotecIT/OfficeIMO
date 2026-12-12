@@ -68,7 +68,7 @@ namespace OfficeIMO.Access {
             var native = _mutation?.ReadProjection ?? NativeDatabase ?? throw new NotSupportedException("Load a native form or report.");
             var options = new OfficeVbaWriteOptions();
             ValidateNativeApplicationMutation(options);
-            var blob = native.GetApplicationBlob(host, compactProperty: true);
+            var blob = native.GetApplicationBlob(host, AccessNativeDatabase.CompactEdit.Property);
             var changed = edit(blob, native.MaxCatalogObjects);
             ReplaceApplicationBlob(host, native, blob, changed, operation, options, cancellation);
         }
@@ -134,7 +134,9 @@ namespace OfficeIMO.Access {
         private void EditDesignerString(AccessDesigner host, AccessNativeDatabase native, string? controlName,
             ushort code, string? expression, string operation, OfficeVbaWriteOptions options, CancellationToken cancellation, byte[]? clickMacro = null) {
             ValidateNativeApplicationMutation(options);
-            byte[] blob = native.GetApplicationBlob(host, compactProperty: code == 17);
+            var edit = code == 17 ? AccessNativeDatabase.CompactEdit.Property :
+                AccessNativeDesigner.IsEventCode(code) ? AccessNativeDatabase.CompactEdit.Event : AccessNativeDatabase.CompactEdit.None;
+            byte[] blob = native.GetApplicationBlob(host, edit);
             byte[] changed = AccessNativeDesigner.ReplaceString(blob, controlName, code, expression,
                 native.MaxCatalogObjects, native.MaxMetadataBytes, cancellation, clickMacro);
             ReplaceApplicationBlob(host, native, blob, changed, operation, options, cancellation);

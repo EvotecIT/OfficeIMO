@@ -120,7 +120,7 @@ namespace OfficeIMO.Access {
         }
 
         private static int CompactEventCode(ushort kind, byte id) {
-            if (id >= 222 && kind is 150 or 151 or 100 or 104 or 106 or 109) {
+            if (id >= 222 && kind is 150 or 151 or 100 or 104 or 106 or 109 or 111) {
                 foreach (var binding in Bindings)
                     if (binding.Id(kind) == id) return binding.Code;
             }
@@ -161,8 +161,8 @@ namespace OfficeIMO.Access {
                 : root.DescendantsAndSelf().Where(x => string.Equals(x.Name, controlName, StringComparison.OrdinalIgnoreCase)).ToArray();
             if (targets.Length != 1) throw new ArgumentException("The designer control name is missing or ambiguous.", nameof(controlName));
             AccessDesignerNode target = targets[0];
-            if (root.ExtendedCompact && (code != 17 || (target != root && target.NativeKind != 100)))
-                throw new NotSupportedException("Only explicit host and label captions can change on this compact layout.");
+            if (root.ExtendedCompact && !IsEventCode(code) && (code != 17 || (target != root && target.NativeKind != 100)))
+                throw new NotSupportedException("This compact layout supports only explicit host and label captions and inert event bindings.");
             uint id = PropertyId(target.NativeKind, code);
             if (IsCompact(bytes) && IsEventCode(code) && id is < 222 or > 252)
                 throw new NotSupportedException("This event requires an expanded designer.");

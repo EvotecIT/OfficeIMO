@@ -713,7 +713,7 @@ namespace OfficeIMO.Access.Tests {
         public void CompactDesktopCaptionsRoundTripWithoutChangingBindingsOrSiblingStreams() {
             using var document = AccessDocument.Load(Fixture("Designer/designer-jet4.mdb"));
             Assert.True(document.Capabilities.Single(c => c.Operation == "application.designer.edit").IsSupported);
-            Assert.False(document.Capabilities.Single(c => c.Operation == "application.events.write").IsSupported);
+            Assert.True(document.Capabilities.Single(c => c.Operation == "application.events.write").IsSupported);
             var original = document.ApplicationStreams.ToDictionary(s => s.Path, s => s.Payload.GetBytes());
             var form = document.Forms["BoundForm2"];
             var report = document.Reports["BoundReport"];

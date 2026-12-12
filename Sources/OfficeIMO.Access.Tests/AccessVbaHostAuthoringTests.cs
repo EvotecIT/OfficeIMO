@@ -247,16 +247,70 @@ namespace OfficeIMO.Access.Tests {
         }
 
         [Fact]
-        public void EventCapabilityRequiresMutableDecodedAceApplication() {
+        public void CompactDesktopBindingsPreserveComboSqlAndClearBackToOriginalStreams() {
+            using var document = AccessDocument.Load(Fixture("designer-jet4.mdb"));
+            var original = document.ApplicationStreams.ToDictionary(s => s.Path, s => s.Payload.GetBytes());
+            var form = document.Forms["BoundForm1"];
+            var report = document.Reports["BoundReport"];
+            using (document.BeginUpdate()) {
+                form.SetEventBinding(AccessEventKind.Open, "Temporary");
+                Assert.Contains(form.Diagnostics, d => d.Code == "access.application.compact-events");
+                Assert.Throws<NotSupportedException>(() => form.SetWidth(5000));
+            }
+            Assert.Empty(form.Definition!.EventBindings);
+            Assert.False(document.IsModified);
+            form.SetEventBinding(AccessEventKind.Open, "=Len(\"Żółć\")");
+            form.SetEventBinding(AccessEventKind.Click, "InertLabel", "Title1");
+            form.SetEventBinding(AccessEventKind.AfterUpdate, "InertText", "DisplayName1");
+            form.SetEventBinding(AccessEventKind.Click, "OldCombo", "GroupChoice1");
+            form.SetEventBinding(AccessEventKind.AfterUpdate, new string('X', 128), "GroupChoice1");
+            form.SetEventBinding(AccessEventKind.Click, "InertCombo", "GroupChoice1");
+            report.SetEventBinding(AccessEventKind.Close, "InertClose");
+            report.SetEventBinding(AccessEventKind.Click, "InertReportLabel", "Label0");
+            using var input = new MemoryStream(Save(document));
+            using var copy = AccessDocument.Load(input);
+            var savedForm = copy.Forms["BoundForm1"];
+            var savedReport = copy.Reports["BoundReport"];
+            Assert.Equal("=Len(\"Żółć\")", Assert.Single(savedForm.Definition!.EventBindings).Expression);
+            var controls = savedForm.Definition.Children.Single(n => n.Name == "Detail").Children;
+            var combo = controls.Single(n => n.Name == "GroupChoice1");
+            Assert.Equal("Table/Query", combo.RowSourceType);
+            Assert.Equal("SELECT Id, Label FROM Groups; ", combo.RowSource);
+            Assert.Equal("GroupId", combo.ControlSource);
+            Assert.Equal("InertCombo", combo.EventBindings.Single(e => e.Kind == AccessEventKind.Click).Expression);
+            Assert.Equal(new string('X', 128), combo.EventBindings.Single(e => e.Kind == AccessEventKind.AfterUpdate).Expression);
+            Assert.Equal("InertText", Assert.Single(controls.Single(n => n.Name == "DisplayName1").EventBindings).Expression);
+            Assert.Equal("InertLabel", Assert.Single(controls.Single(n => n.Name == "Title1").EventBindings).Expression);
+            Assert.Equal("InertClose", Assert.Single(savedReport.Definition!.EventBindings).Expression);
+            var label = savedReport.Definition.Children.Single(n => n.Name == "Detail").Children.Single();
+            Assert.Equal("InertReportLabel", Assert.Single(label.EventBindings).Expression);
+            Assert.Throws<NotSupportedException>(() => savedReport.SetCaption("Blocked"));
+            savedReport.SetEventBinding(AccessEventKind.Close, null);
+            savedReport.SetEventBinding(AccessEventKind.Click, null, "Label0");
+            savedForm.SetEventBinding(AccessEventKind.Open, null);
+            savedForm.SetEventBinding(AccessEventKind.Click, null, "Title1");
+            savedForm.SetEventBinding(AccessEventKind.AfterUpdate, null, "DisplayName1");
+            savedForm.SetEventBinding(AccessEventKind.Click, null, "GroupChoice1");
+            savedForm.SetEventBinding(AccessEventKind.AfterUpdate, null, "GroupChoice1");
+            Assert.Equal(original.Count, copy.ApplicationStreams.Count);
+            foreach (var stream in copy.ApplicationStreams)
+                Assert.Equal(original[stream.Path], stream.Payload.GetBytes());
+            savedForm.SetCaption("Directory");
+            Assert.Equal("Directory", savedForm.Definition.Caption);
+        }
+
+        [Fact]
+        public void EventCapabilityRequiresMutableDecodedApplication() {
             const string operation = "application.events.write";
             using AccessDocument modeled = AccessDocument.Create();
             using AccessDocument readOnly = AccessDocument.Load(Fixture("designer-ace12.accdb"), new AccessLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly });
             using AccessDocument undecoded = AccessDocument.Load(Fixture("designer-ace12.accdb"), new AccessLoadOptions { DecodeApplicationObjects = false });
             using AccessDocument headerOnly = AccessDocument.Load(Fixture("designer-ace12.accdb"), new AccessLoadOptions { DecodeCatalog = false });
             using AccessDocument jet = AccessDocument.Load(Fixture("designer-jet4.mdb"));
-            foreach (AccessDocument document in new[] { modeled, readOnly, undecoded, headerOnly, jet })
+            foreach (AccessDocument document in new[] { modeled, readOnly, undecoded, headerOnly })
                 Assert.False(document.Capabilities.Single(x => x.Operation == operation).IsSupported);
             using AccessDocument ace = AccessDocument.Load(Fixture("designer-ace12.accdb"));
+            Assert.True(jet.Capabilities.Single(x => x.Operation == operation).IsSupported);
             Assert.True(ace.Capabilities.Single(x => x.Operation == operation).IsSupported);
             ace.Forms["BoundForm1"].SetEventBinding(AccessEventKind.Open, "=Len(\"inert\")");
         }
@@ -385,7 +439,9 @@ namespace OfficeIMO.Access.Tests {
             Assert.Throws<ArgumentOutOfRangeException>(() => host.SetEventBinding(AccessEventKind.Open, "expression", options: new OfficeVbaWriteOptions { MaximumProjectBytes = 0 }));
             Assert.Equal(before, Save(document)); Assert.False(document.IsModified);
             using AccessDocument jet = AccessDocument.Load(Fixture("designer-jet4.mdb")); byte[] jetBefore = Save(jet);
-            Assert.Throws<NotSupportedException>(() => jet.Forms["BoundForm1"].SetEventBinding(AccessEventKind.Open, "expression"));
+            Assert.Throws<NotSupportedException>(() => jet.Forms["BoundForm1"].SetEventBinding(AccessEventKind.Unload, "expression"));
+            Assert.Throws<NotSupportedException>(() => jet.Forms["BoundForm1"].SetEventBinding(AccessEventKind.Change, "expression", "GroupChoice1"));
+            Assert.Throws<InvalidOperationException>(() => jet.Forms["BoundForm1"].SetEventBinding(AccessEventKind.Open, "[Event Procedure]"));
             Assert.Equal(jetBefore, Save(jet));
         }
 
