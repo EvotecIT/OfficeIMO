@@ -6,6 +6,12 @@ using OfficeIMO.Word;
 namespace OfficeIMO.Tests;
 
 public sealed class OfficeDocumentEntityTests {
+    [Fact]
+    public void CorruptDjVuTextOnOnePageMakesTheBookScanIncomplete() {
+        string path = Path.Combine(AppContext.BaseDirectory, "Fixtures", "DjVu", "reader-book.djvu");
+        Assert.True(OfficeDocument.InspectEntities(path).Truncated);
+    }
+
     [Theory]
     [InlineData(".docx")]
     [InlineData(".txt")]
