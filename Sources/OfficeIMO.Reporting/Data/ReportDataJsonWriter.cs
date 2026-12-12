@@ -43,6 +43,10 @@ internal sealed class ReportDataJsonWriter(TextWriter output, CancellationToken 
             Integer(group.StartRow);
             output.Write(",\"rowCount\":");
             Integer(group.Group.Rows.Count);
+            if (group.Group.HierarchyDepth is int depth) {
+                output.Write(",\"hierarchyDepth\":");
+                Integer(depth);
+            }
             output.Write(",\"summaries\":");
             Array(data.Summaries(group.Group), Summary);
             if (group.Group.ChildField is { } field) {

@@ -11,7 +11,7 @@ internal sealed partial class CrystalLayoutReader {
             Require(bandType == 0x008d, "Chart section");
             return ReadChart(records, source);
         }
-        Require(schema == Schema && tag is 0x00a3 or 0x00a5 or 0x009f or 0x00aa or 0x00ac or 0x00af or CrystalCrossTabRecords.OpeningTag,
+        Require(schema == Schema && tag is 0x00a3 or 0x00a5 or 0x009f or 0x00aa or 0x00ac or 0x00af or 0x00b1 or CrystalCrossTabRecords.OpeningTag,
             "Unsupported band object");
         if (tag == 0x00a3) return ReadPositionedSubreport(records, source, start, bandType);
         if (tag == CrystalCrossTabRecords.OpeningTag) {
@@ -20,7 +20,7 @@ internal sealed partial class CrystalLayoutReader {
         }
         if (tag == 0x00aa) return ReadLine(records, source, bandType, bandIndex, printAtPageBottom);
         if (tag == 0x00ac) return ReadBox(records, source, bandType, bandIndex);
-        if (tag == 0x00af) return ReadPicture(records, source, bandType);
+        if (tag is 0x00af or 0x00b1) return ReadPicture(records, source, bandType, tag == 0x00b1);
         var geometry = source.ReadRecord(0x009e, Schema);
         var (width, height) = ReadObjectSize(geometry, out bool repositorySnapshot,
             _isVersionEleven && !_subreport && tag == 0x00a5 && bandType == 0x0093
@@ -30,7 +30,8 @@ internal sealed partial class CrystalLayoutReader {
         int alignmentCode = ReadObjectFormat(records, out bool canGrow, out var visibility, supportsVisibility: true,
             validateGrowthOptions: true, supportsDisplayString: tag == 0x009f && (bandType == 0x0095 || (_isVersionFourteen && bandType == 0x008f)), allowLegacyProperties: true,
             supportsToolTip: tag == 0x009f, repositorySnapshot: repositorySnapshot,
-            allowAlternateAlignment: _isVersionFourteen && !_subreport && tag == 0x009f && bandType == 0x0099);
+            allowAlternateAlignment: _isVersionFourteen && !_subreport && tag == 0x009f && bandType == 0x0099,
+            hierarchyHeader: _currentGroup?.ParentIdField is not null && tag == 0x009f && bandType == 0x0097);
         var alignment = TextAlignment(alignmentCode);
         var border = ReadTextBorder(records);
 
@@ -410,7 +411,7 @@ internal sealed partial class CrystalLayoutReader {
             dependsOnPage: true, definition: new ReportExpressionDefinition.PageNumber(IncludeTotal: true));
     }
 
-    private ReportImageItem ReadPicture(CrystalRecordReader records, CrystalRecordReader source, ushort bandType) {
+    private ReportItem ReadPicture(CrystalRecordReader records, CrystalRecordReader source, ushort bandType, bool fromRecord) {
         var picture = source.ReadRecord(0x00ae, Schema);
         var geometry = picture.ReadRecord(0x009e, Schema);
         var repositoryKind = (_isVersionEleven && !_subreport, bandType) switch {
@@ -420,10 +421,12 @@ internal sealed partial class CrystalLayoutReader {
         };
         var (width, height) = ReadObjectSize(geometry, out bool repositorySnapshot, repositoryKind);
         var (left, top) = ReadObjectPosition(records);
-        Require(width > 0 && height > 0 && picture.Matches([0, 0, 0, 0]) && source.Matches([0, 0, 0, 0]),
+        var binding = fromRecord ? source.ReadPictureBinding(_limits.MaxTextCharacters, ref _remainingCharacters) : default;
+        Require(width > 0 && height > 0 && picture.Matches([0, 0, 0, 0]) && (fromRecord || source.Matches([0, 0, 0, 0])),
             "Embedded picture dimensions or options");
         Require(ReadObjectFormat(records, out bool canGrow, out var navigation, supportsVisibility: false,
-            repositorySnapshot: repositorySnapshot) == 0 && !canGrow, "Embedded picture alignment");
+            repositorySnapshot: repositorySnapshot, expectedTail: fromRecord ? FitToBoxObjectFormatTail : null) == 0
+            && !canGrow, "Embedded picture alignment");
         var wrapper = records.ReadRecord(0x00ed, Schema);
         var border = wrapper.ReadRecord(0x00ec, Schema);
         Require(border.Matches([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 255, 255, 255, 255,
@@ -435,6 +438,17 @@ internal sealed partial class CrystalLayoutReader {
         int scaleX = scale.ReadSignedInt32();
         int scaleY = scale.ReadSignedInt32();
         Require(scaleX > 0 && scaleY > 0 && scale.Matches(new byte[16]), "Embedded picture scaling or crop");
+        if (fromRecord) {
+            Require(_isVersionFourteen && !_subreport && bandType == 0x0097 && !repositorySnapshot
+                && _currentGroup?.ParentIdField is not null && BindRecordScope(bandType)
+                && (uint)binding.Index < (uint)_fields.Count && _fields[binding.Index].IsApplicationPicture
+                && _fields[binding.Index].Name == binding.Name && records.ReadRecord(0x00b2, Schema).Remaining == 0,
+                "Record picture binding");
+            Require(MatchesPictureScale(width, binding.Width, 1440, scaleX)
+                && MatchesPictureScale(height, binding.Height, 1440, scaleY), "Record picture frame and scaling");
+            return new CrystalRecordPicture(new ReportRectangle(left, top, width, height), binding.Name,
+                binding.Width, binding.Height, _resources.Allowance);
+        }
         var embedding = records.ReadRecord(0x00bd, Schema);
         int ordinal = embedding.ReadInt32();
         Require(ordinal > 0 && embedding.Consume([0, 0, 0, 0, 0, 1]), "Embedded picture reference");
@@ -513,6 +527,7 @@ internal sealed partial class CrystalLayoutReader {
                 var detail = _fields[field.Index];
                 Require(detail.Name == field.Name, "Conflicting qualified field name");
                 Require(detail.Type != CrystalSavedFieldType.Memo, "Native memo field layout");
+                Require(detail.Type != CrystalSavedFieldType.Picture, "Database picture in a text object");
                 if (bandType is 0x0097 or 0x0099 && detail.Type == CrystalSavedFieldType.String
                     && _currentGroup?.Field == detail.Name) {
                     return (GroupKeyExpression(field.Name), detail.Type, null);

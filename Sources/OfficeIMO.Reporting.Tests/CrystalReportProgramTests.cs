@@ -171,11 +171,13 @@ public sealed partial class CrystalReportProgramTests {
 
     private static byte[] Group(int orderOrdinal, int topGroupCount = 0, string field = GroupField, int fieldOrdinal = 0,
         byte interval = 0, byte fieldPool = 0, (string Name, int Ordinal)? groupLabel = null, string orderName = "@Group #1 Order",
-        bool compact = false, int topMode = 1) {
+        bool compact = false, int topMode = 1, (string Field, int Index)? parent = null) {
         byte[] unset = Reference(string.Empty, 0, 0xffff);
         return Record(0x00e5, Reference(field, fieldPool, fieldOrdinal), [interval, 0, 0], Name("Other"), Word(topGroupCount), Word(topMode), Name("Other"),
             Reference(groupLabel?.Name ?? "Group #1 Name", 4, groupLabel?.Ordinal ?? 0), Reference(orderName, 1, orderOrdinal),
-            Word(0xffff), new byte[10], unset, Word(0), unset, unset, new byte[13], unset, Word(0), unset, Word(0),
+            Word(0xffff), new byte[10], unset, Word(parent.HasValue ? 1 : 0),
+            parent is { } id ? Reference(id.Field, 0, id.Index) : unset,
+            parent.HasValue ? Reference(field, fieldPool, fieldOrdinal) : unset, new byte[13], unset, Word(0), unset, Word(0),
             compact ? [] : [.. Word(topGroupCount), .. new byte[9]]);
     }
 

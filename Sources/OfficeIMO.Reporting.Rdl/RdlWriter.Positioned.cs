@@ -52,6 +52,9 @@ internal sealed partial class RdlWriter {
             throw new ReportException("RDL_EXPORT_CRYSTAL_LAYOUT", location,
                 "This matrix requires a first-page grid followed by per-record detail spacing.");
         }
+        if (dataset.Execution?.Group?.ParentIdField is not null) {
+            throw new ReportException("RDL_EXPORT_CRYSTAL_LAYOUT", location, "A recursive ID hierarchy requires a recursive tablix group.");
+        }
         if (dataset.Execution?.Group?.Child is not null) {
             throw new ReportException("RDL_EXPORT_CRYSTAL_LAYOUT", location, "Nested Crystal group bands require nested tablix members.");
         }

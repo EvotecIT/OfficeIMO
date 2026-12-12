@@ -122,6 +122,18 @@ internal sealed class CrystalRecordReader {
         }
     }
 
+    internal (string Name, int Index, int Width, int Height) ReadPictureBinding(int limit, ref int remaining) {
+        string name = ReadName(limit, ref remaining);
+        int pool = ReadNarrow();
+        int index = ReadUInt16();
+        int width = ReadUInt16();
+        int height = ReadUInt16();
+        if (pool != 0 || width == 0 || height == 0 || !Matches([0, 0, 0, 1, 0, 1, 0, 0, 0, 1])) {
+            throw new ReportException("CRYSTAL_DATA_UNSUPPORTED", "Contents", "The report picture has an unsupported field binding.");
+        }
+        return (name, index, width, height);
+    }
+
     internal bool TryReadFieldObjectReference(int characterLimit, ref int remainingCharacters,
         out (string Name, int Pool, int Index) field, out int highlightCount) {
         field = (ReadName(characterLimit, ref remainingCharacters), ReadNarrow(), ReadUInt16());

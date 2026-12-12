@@ -14,6 +14,12 @@ var result = definition.Compile(ReportOutputs.TabularXlsx).Prepare(new ReportRun
 
 A saved report can reuse a numeric lower-bound filter when the file contains the matching captured parameter. Its value stays fixed for that snapshot. To change it, load the definition without saved data and pass fresh rows. A report saved with an empty data catalog also needs application rows.
 
+## Supply a hierarchy with pictures
+
+For a supported version 14 hierarchy, supply one row per instance. Use unique Int32 IDs and set the parent column to `DBNull.Value` for each root. A parent can appear later in the input. The report visits parents before children and orders siblings by ID. Missing parents and cycles stop execution.
+
+For a database picture in the group header, use `Convert.ToBase64String(bitmapBytes)` in the corresponding string column, or `DBNull.Value` for no image. Page output accepts a BMP with the physical dimensions stored in the template. Page rendering limits each encoded string to 32,767 characters and charges image bytes and pixels against the import limits remaining for that run. Data-only output keeps the original text without decoding pictures. Each export format applies its own text limits. OfficeIMO never resolves a picture field as a file path or URL.
+
 ## Supply linked child rows
 
 Set `ReportRunOptions.SubreportResolver` before calling `Prepare` for a report that needs linked child data. Use `request.CreateDataTable()` to create the requested schema and `request.Parameters` to select the rows. Preparation snapshots the returned table. Returning `null` reports missing data.

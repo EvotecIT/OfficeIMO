@@ -140,6 +140,16 @@ internal sealed class ReportScope {
     internal object? ParameterValue(string name) =>
         _state.Parameters is not null && _state.Parameters.TryGetValue(name, out var value) ? value : null;
 
+    // Prepared reports can be reused. Picture charges belong to a single execution,
+    // shared by all group and record scopes created during that run.
+    internal bool TrySpendPicture(long bytes, long pixels, long maximumBytes, long maximumPixels) {
+        if (bytes < 0 || pixels < 0 || bytes > maximumBytes - _state.PictureBytes
+            || pixels > maximumPixels - _state.PicturePixels) return false;
+        _state.PictureBytes += bytes;
+        _state.PicturePixels += pixels;
+        return true;
+    }
+
     internal void SpendWork(long work) {
         if (work > _state.RemainingWork) {
             throw new ReportException("REPORT_WORK_LIMIT", _name ?? "Report", "The report exceeds the run work limit.");
@@ -288,6 +298,8 @@ internal sealed class ReportScope {
         internal bool CaptureFlow { get; }
         internal bool OmitPageFields { get; }
         internal ReportPreparedSubreports? ChildBands { get; }
+        internal long PictureBytes { get; set; }
+        internal long PicturePixels { get; set; }
         internal int RemainingWork { get; set; }
         internal IReadOnlyDictionary<string, ReportEvaluatedRecords>? Evaluated { get; }
         internal Dictionary<DataTable, ReportReadPassValues>? ReadPassValues { get; set; }

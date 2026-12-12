@@ -17,6 +17,8 @@ internal sealed class ReportPositionedGroupItem : ReportItem {
     internal ReportPageBreak BetweenGroups => _betweenGroups;
     // A nested layout has one header and footer per level, stored outermost first.
     internal bool HasNestedBands { get; init; }
+    internal double HierarchyIndent { get; init; }
+    internal double? HierarchySeparatorContentBottom { get; init; }
     internal bool HeaderUsesFirstRecord { get; init; }
     internal bool KeepTogether { get; init; }
     internal bool RepeatHeadersOnNewPage { get; init; }
@@ -36,6 +38,44 @@ internal sealed class ReportPositionedGroupItem : ReportItem {
         _details = details;
         _footers = footers;
         _betweenGroups = betweenGroups;
+    }
+
+    private ReportBand IndentHierarchyHeader(ReportBand band, double availableWidth, double availableHeight, double indent,
+        ReportScope scope, CancellationToken token) {
+        scope.SpendWork(band.Items.Count);
+        var items = new PlacedReportItem[band.Items.Count];
+        int separator = -1;
+        double contentBottom = 0;
+        for (int i = 0; i < items.Length; i++) {
+            token.ThrowIfCancellationRequested();
+            var item = band.Items[i];
+            var box = item.Rectangle;
+            double shadow = item is PlacedReportText text ? text.Appearance.ShadowOffset : 0;
+            double width = box.Width;
+            if (item is PlacedReportRule) {
+                // A margin-to-margin separator starts at the new indent and keeps its right edge.
+                separator = i;
+                width -= indent;
+            } else {
+                contentBottom = Math.Max(contentBottom, box.Top + box.Height + shadow);
+            }
+            if (width <= 0 || box.Left + indent + width + shadow > availableWidth + .001) {
+                throw new ReportException("REPORT_GROUP_HIERARCHY", "Group header", "The indented group exceeds the available width.");
+            }
+            items[i] = item with { Rectangle = box with { Left = box.Left + indent, Width = width } };
+        }
+        double height = band.Height;
+        if (separator >= 0 && HierarchySeparatorContentBottom is double authoredBottom && contentBottom > authoredBottom) {
+            // Reserve the original gap and bottom padding when the final text field grows.
+            double shift = contentBottom - authoredBottom;
+            var rule = items[separator];
+            items[separator] = rule with { Rectangle = rule.Rectangle with { Top = rule.Rectangle.Top + shift } };
+            height = Math.Max(height, _headers[0].Rectangle.Height + shift);
+            if (height > availableHeight + .001) {
+                throw new ReportException("REPORT_BAND_OVERFLOW", "Group header", "The growing group header exceeds the available height.");
+            }
+        }
+        return band with { Items = items, Height = height };
     }
 
     internal override IEnumerable<ReportBand> Measure(ReportScope scope, double availableWidth,
@@ -62,6 +102,9 @@ internal sealed class ReportPositionedGroupItem : ReportItem {
                 var header = _headers[i];
                 var band = header.MeasureOnce(headerScope, availableWidth, availableBandHeight, cancellationToken);
                 if (band.Height == 0) continue;
+                if (group.HierarchyDepth is int depth) {
+                    band = IndentHierarchyHeader(band, availableWidth, availableBandHeight, depth * HierarchyIndent, scope, cancellationToken);
+                }
                 repeatedHeaders?.Add(band);
                 yield return band with {
                     PageBreak = pageBreak != ReportPageBreak.None ? pageBreak : band.PageBreak,

@@ -115,6 +115,7 @@ internal sealed partial class CrystalLayoutReader {
         bool defaultPrinterPaper = false;
         int detailColumnDeclarations = 0;
         ReportDetailColumns? detailColumns = null;
+        double hierarchyIndent = 0;
         int paperWidth = 0;
         int paperHeight = 0;
         int paperRectangleCount = 0;
@@ -220,8 +221,16 @@ internal sealed partial class CrystalLayoutReader {
                     Require((!_hasGroupBands || _currentGroup is not null) && (_compactGroupBands || value.Remaining == 24), "Multiple or unqualified group areas");
                     int repeatGroupHeader = value.ReadUInt16();
                     int keepTogether = value.ReadUInt16();
+                    int indent = value.ReadSignedInt32();
+                    if (_currentGroup?.ParentIdField is not null) {
+                        Require(_isVersionFourteen && !_subreport && indent >= 0 && repeatGroupHeader == 0 && keepTogether == 0,
+                            "Hierarchy group pagination");
+                        hierarchyIndent = Points(indent);
+                    } else {
+                        Require(indent == 0, "Multiple or unqualified group areas");
+                    }
                     Require(repeatGroupHeader is 0 or 1 && keepTogether is 0 or 1
-                        && value.Consume([0, 0, 0, 0, 57, 81, 7, 0]) && (_compactGroupBands ? value.Remaining == 0
+                        && value.Consume([57, 81, 7, 0]) && (_compactGroupBands ? value.Remaining == 0
                             : value.Matches([0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 255, 255])), "Multiple or unqualified group areas");
                     _keepGroupTogether = keepTogether == 1;
                     _repeatGroupHeaders = repeatGroupHeader == 1;
@@ -391,6 +400,26 @@ internal sealed partial class CrystalLayoutReader {
         Require(!_keepGroupTogether || !Bands(0x0097).Any(band => band.PageBreakBefore != ReportPageBreak.None),
             "Keep Group Together with a group section page break");
         var groupHeaders = Bands(0x0097);
+        double? separatorContentBottom = null;
+        if (_dataset.Execution?.Group?.ParentIdField is not null) {
+            Require(_groupAreaCount == 1 && groupHeaders.Count == 1 && details.Count == 0 && detailColumns is null
+                && Bands(0x0099).All(band => band.Items.Count == 0) && _betweenGroups == ReportPageBreak.None
+                && groupHeaders[0] is { HasSectionSuppression: false, PageBreakBefore: ReportPageBreak.None,
+                    RestartPageNumberAfter: false, SuppressesIfBlank: false, Background: null, BackgroundRgb: null }
+                && groupHeaders[0].Items.All(item => item is ReportTextItem or CrystalRecordPicture or ReportHorizontalRule),
+                "Hierarchy group bands");
+            var rules = groupHeaders[0].Items.OfType<ReportHorizontalRule>().ToArray();
+            if (rules.Length > 0) {
+                var rule = rules[0];
+                double bottom = groupHeaders[0].Items.Where(item => item is not ReportHorizontalRule)
+                    .Select(item => item.Rectangle.Top + item.Rectangle.Height
+                        + (item is ReportTextItem text ? text.Appearance.ShadowOffset : 0)).DefaultIfEmpty().Max();
+                Require(rules.Length == 1 && rule.Rectangle.Left == 0
+                    && Math.Abs(rule.Rectangle.Width - (width - Points((long)margins[0] + margins[1]))) <= Points(CrystalPrinterSettings.RoundingToleranceTwips)
+                    && rule.Rectangle.Top - rule.Thickness / 2 >= bottom, "Hierarchy separator bounds");
+                separatorContentBottom = bottom;
+            }
+        }
         Require(!_requiresGroupHeaderRecord || !(_repeatGroupHeaders || HasNestedBands), "Repeating or nested first-record group header");
         Require(!_repeatGroupHeaders || (_embeddedBand is null && groupHeaders.All(band => band.CanReserveHeight
             && band.PageBreakBefore == ReportPageBreak.None && !band.RestartPageNumberAfter && !band.UsesPageCount
@@ -398,6 +427,7 @@ internal sealed partial class CrystalLayoutReader {
         ReportItem detailBody = _hasGroupBands
             ? new ReportPositionedGroupItem(DatasetName, groupHeaders, details, Bands(0x0099), _betweenGroups) {
                 HeaderUsesFirstRecord = _requiresGroupHeaderRecord,
+                HierarchyIndent = hierarchyIndent, HierarchySeparatorContentBottom = separatorContentBottom,
                 KeepTogether = _keepGroupTogether, RepeatHeadersOnNewPage = _repeatGroupHeaders, HasNestedBands = HasNestedBands
             }
             : details.Count == 1 && detailColumns is null ? details[0]

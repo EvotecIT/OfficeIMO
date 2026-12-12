@@ -20,15 +20,15 @@ internal sealed partial class CrystalLayoutReader {
     private int ReadObjectFormat(CrystalRecordReader records, out bool canGrow, out ObjectVisibility visibility,
         bool supportsVisibility, byte[]? expectedTail = null, int conditionCount = 14, bool allowZeroExtension = false,
         bool validateGrowthOptions = false, bool supportsDisplayString = false, bool allowLegacyProperties = false,
-        bool supportsToolTip = false, bool repositorySnapshot = false, int sizingOption = 1, bool allowAlternateAlignment = false) =>
+        bool supportsToolTip = false, bool repositorySnapshot = false, int sizingOption = 1, bool allowAlternateAlignment = false, bool hierarchyHeader = false) =>
         ReadObjectFormatProperties(records.ReadRecord(0x00fd, Schema), out canGrow, out visibility, supportsVisibility,
             expectedTail, conditionCount, allowZeroExtension, validateGrowthOptions, supportsDisplayString,
-            allowLegacyProperties, supportsToolTip, repositorySnapshot, sizingOption, allowAlternateAlignment);
+            allowLegacyProperties, supportsToolTip, repositorySnapshot, sizingOption, allowAlternateAlignment, hierarchyHeader);
 
     private int ReadObjectFormatProperties(CrystalRecordReader wrapper, out bool canGrow, out ObjectVisibility visibility,
         bool supportsVisibility, byte[]? expectedTail, int conditionCount = 14, bool allowZeroExtension = false,
         bool validateGrowthOptions = false, bool supportsDisplayString = false, bool allowLegacyProperties = false,
-        bool supportsToolTip = false, bool repositorySnapshot = false, int sizingOption = 1, bool allowAlternateAlignment = false) {
+        bool supportsToolTip = false, bool repositorySnapshot = false, int sizingOption = 1, bool allowAlternateAlignment = false, bool hierarchyHeader = false) {
         var format = wrapper.ReadRecord(0x00fc, Schema);
         int visible = format.ReadUInt16();
         Require(visible == 1 || (supportsVisibility && visible == 0), "Suppressed object");
@@ -62,8 +62,10 @@ internal sealed partial class CrystalLayoutReader {
         if (canGrow && validateGrowthOptions) {
             fixedFooterParagraph = repositorySnapshot && visible == 1 && alignment == 1
                 && format.Matches([0, 0, 0, 1, 0, 0, 0, 1, 0, 6, 0, 0, 0, 0, 0, 0]);
-            Require(fixedFooterParagraph || format.Consume([0, 0, 0, 0, 0, 0, 0, 1, 0, 6, 0, 0, 0, 0, 0, 0])
-                && (format.Remaining == 0 || format.Matches([0, 0])), "Growing text object options");
+            bool hierarchyText = hierarchyHeader && visible == 1 && alignment == 1
+                && format.Remaining == FitToBoxObjectFormatTail.Length;
+            Require(fixedFooterParagraph || (hierarchyText ? format.Matches(FitToBoxObjectFormatTail) : format.Consume([0, 0, 0, 0, 0, 0, 0, 1, 0, 6, 0, 0, 0, 0, 0, 0])
+                && (format.Remaining == 0 || format.Matches([0, 0]))), "Growing text object options");
         }
         Require(expectedTail is null || (format.Consume(expectedTail)
             && (format.Remaining == 0 || (allowZeroExtension && format.Matches([0, 0])))), "Extended object formatting");

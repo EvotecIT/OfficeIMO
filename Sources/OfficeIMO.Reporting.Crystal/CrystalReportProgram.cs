@@ -126,6 +126,14 @@ internal sealed partial class CrystalReportProgram {
                     if (_group is null) _group = ReadGroup(record, records, token, isVersionFourteen, isVersionEleven);
                     else ReadNestedGroup(record, isVersionEleven, isVersionFourteen);
                     break;
+                case 0x00b1 when isVersionFourteen && !_isChild:
+                    record.ReadRecord(0x00ae, Schema);
+                    var picture = record.ReadPictureBinding(_limits.MaxTextCharacters, ref _remainingCharacters);
+                    Require(Resolve((picture.Name, 0, picture.Index)).IsApplicationPicture, "Application picture reference");
+                    break;
+                case 0x00b2 when isVersionFourteen && !_isChild:
+                    Require(record.Remaining == 0, "Application picture end");
+                    break;
                 case 0x0077:
                     ReadFormula(record, _formulaOrdinal++, isLegacyTen, isVersionEleven, isVersionFourteen);
                     break;
@@ -258,6 +266,14 @@ internal sealed partial class CrystalReportProgram {
         Require(!tabularOnlyOptions || (((_include is null && _selection is null) || (_compactSelectionGroup && _selection is ReportRecordSelection.TextSet))
             && _topGroupCount == 0
             && _readPassNumbers.Count == 0 && rootInvocations is null), "Unqualified record operations with tabular-only options");
+        Require(!_fields.Any(item => item.IsApplicationPicture) || _group?.ParentIdField is not null, "Application picture group");
+        if (_group?.ParentIdField is not null) {
+            Require(!_isChild && rootInvocations is null && _group.Child is null && _sorts.Count == 0
+                && _parameters.Count == 0 && _include is null && _readPassNumbers.Count == 0 && _runningSumSources.Count == 0
+                && _calculatedSummaries.Count == 0 && _sums.All(item => !item.InGroup && item.Operation == ReportSummaryOperation.Count
+                    && item.Field == _group.Field) && _chartGrids.Count == 0 && _crossTabAxes.Count == 0 && !tabularOnlyOptions,
+                "Hierarchy record operations");
+        }
         ValidateVariableDirectory();
         BindPrintConditions(token);
         var fields = _fields.ToDictionary(field => field.Name, field => field.Name, StringComparer.Ordinal);
@@ -335,12 +351,13 @@ internal sealed partial class CrystalReportProgram {
         _compactRootGroup = isVersionEleven && _deferredReportGroupName && (_nestedNameCount == 1 || integer || _mapAxes.Count != 0) && _topGroupCount == 0;
         Require(!integer || _compactRootGroup || (isVersionFourteen && _topGroupCount == 0 && _nestedNameCount == 0),
             "Integer group options");
-        ReadGroupOptions(record, _topGroupCount, compactAxis: _compactRootGroup || _compactSelectionGroup);
+        string? parent = ReadGroupOptions(record, _topGroupCount, compactAxis: _compactRootGroup || _compactSelectionGroup,
+            instance: isVersionFourteen && integer && _topGroupCount == 0 ? field : null);
         if (calculated) {
             _numericGroupSource = source;
             return new ReportRecordGroup(source.Name, StringComparer.Ordinal);
         }
-        if (integer) return IntegerGroup(source.Name);
+        if (integer) return IntegerGroup(source.Name) with { ParentIdField = parent };
         if (calendarMonth) return new ReportRecordGroup(source.Name, StringComparer.Ordinal) { IsCalendarMonth = true };
         // The observed Crystal word order ignores apostrophes and hyphens in the primary sort key.
         // Group identity continues to use the original text.
@@ -370,13 +387,23 @@ internal sealed partial class CrystalReportProgram {
         _group = _group! with { TopGroups = new ReportTopGroups(summary!.Field, _topGroupCount) };
     }
 
-    private void ReadGroupOptions(CrystalRecordReader record, int topGroupCount = 0, bool compactAxis = false) {
+    private string? ReadGroupOptions(CrystalRecordReader record, int topGroupCount = 0, bool compactAxis = false,
+        CrystalDatabaseField? instance = null) {
         Require(record.ReadUInt16() == 0xffff && record.ReadUInt16() == 0, "Alternative group order");
         for (int i = 0; i < 4; i++) Require(record.ReadUInt16() == 0, "Suppressed or custom group values");
         ReadUnset(record);
-        Require(record.ReadUInt16() == 0, "Hierarchical groups");
-        ReadUnset(record);
-        ReadUnset(record);
+        string? parent = null;
+        int hierarchy = record.ReadUInt16();
+        if (hierarchy == 1 && instance is not null) {
+            var parentId = Resolve(ReadReference(record));
+            Require(parentId.Type == CrystalSavedFieldType.Int32 && parentId != instance
+                && Resolve(ReadReference(record)) == instance, "Hierarchy parent and instance IDs");
+            parent = parentId.Name;
+        } else {
+            Require(hierarchy == 0, "Hierarchical groups");
+            ReadUnset(record);
+            ReadUnset(record);
+        }
         Require(record.ReadNarrow() == 0 && record.ReadInt32() == 0 && record.ReadInt32() == 0
             && record.ReadUInt16() == 0 && record.ReadUInt16() == 0, "Custom group ordering");
         ReadUnset(record);
@@ -385,10 +412,11 @@ internal sealed partial class CrystalReportProgram {
         record.Skip(2); // Reserved producer word.
         if (compactAxis) {
             Require(record.Remaining == 0, "Compact cross-tab axis options");
-            return;
+            return null;
         }
         Require(record.ReadUInt16() == topGroupCount && record.ReadInt32() == 0 && record.ReadInt32() == 0
             && record.ReadNarrow() == 0 && record.Remaining == 0, "Extended group options");
+        return parent;
     }
 
     private (CrystalRecordReader Formula, CrystalRecordReader Metadata, string Name,

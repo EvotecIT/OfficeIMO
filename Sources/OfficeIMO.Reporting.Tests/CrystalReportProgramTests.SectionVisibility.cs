@@ -186,7 +186,7 @@ public sealed partial class CrystalReportProgramTests {
         byte[]? pageRecords = null, bool legacyClippedFields = false, string? pageHeaderSectionName = null,
         int? pageHeaderVisibility = null, bool emptyPageHeader = false, byte[]? pageFooterObject = null, int pageFooterHeight = 400,
         byte[][]? reportFooterObjects = null, bool bottomFooterArea = false, bool hiddenFooterArea = false, byte[]? footerConditions = null,
-        byte headerInterpretation = 0, int? headerHeight = null) {
+        byte headerInterpretation = 0, int? headerHeight = null, bool suppressDetails = false) {
         var unset = Reference(string.Empty, 0, 0xffff);
         byte[] Unset(int count) => Enumerable.Range(0, count).SelectMany(_ => unset).ToArray();
         byte[] Format(byte area, bool conditional = false, bool suppressed = false, bool keepTogether = false,
@@ -210,9 +210,9 @@ public sealed partial class CrystalReportProgramTests {
             bool fieldFirst = tag == 0x0091 && pageHeaderObjectsLast;
             return [.. Record(tag, Record(0x008c, Dword(height), Word(0), Word(objectCount), sectionName is null ? [] : Name(sectionName))),
                 .. Record(0x009d), .. Format(area, conditional, suppressed,
-                    keepTogether: underlay || (tag is 0x008d or 0x0093) && suppressed,
+                    keepTogether: underlay || (tag is 0x008d or 0x0093 or 0x0095) && suppressed,
                     suppressBlankSection: suppressBlankBand || (tag == 0x0091 && suppressBlank.PageHeader) || (tag == 0x0095 && suppressBlank.Detail),
-                    printAtBottom: printAtBottom, hiddenReportHeader: tag == 0x008d && suppressed,
+                    printAtBottom: printAtBottom, hiddenReportHeader: (tag is 0x008d or 0x0095) && suppressed,
                     colorRef: underlay && underlayBackground is { } fill ? fill.ColorRef : tag == 0x008d ? reportHeaderColorRef : -1,
                     breaksBefore: breaksBefore,
                     visibilityOrdinal: tag == 0x008d ? reportHeaderVisibility ?? 8 : tag == 0x0091 ? pageHeaderVisibility ?? 8 : 8,
@@ -302,7 +302,7 @@ public sealed partial class CrystalReportProgramTests {
             .. Record(0x0086), .. Record(0x009b, [4], Word(0)),
             .. Area(4, 0x0095, detailHeight, detailObject ?? (displayedDetail is { } display
                 ? Text(display.Name, 1, display.Ordinal, display.Numeric, conditions: display.Conditions)
-                : Text("Items.Label", 0, 1, border: detailBorder, grows: growDetail, fontName: detailFont)), conditionalDetail, extraObjects: detailExtras,
+                : Text("Items.Label", 0, 1, border: detailBorder, grows: growDetail, fontName: detailFont)), conditionalDetail, extraObjects: detailExtras, suppressed: suppressDetails,
                 nextBand: linkedDetail?.Section ?? (secondDetail is { } next ? Band(4, 0x0095, next.Height,
                     Text(next.Name, next.Pool, next.Ordinal, numeric: true), next.Conditional)
                     : detailSpacer > 0 ? Band(4, 0x0095, detailSpacer, [], false) : null), areaFormat: linkedDetail?.Format),

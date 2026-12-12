@@ -53,6 +53,7 @@ internal sealed class ReportDataXmlWriter(XmlWriter output, CancellationToken to
             output.WriteAttributeString("key", Checked(group.Key, "Group key"));
             output.WriteAttributeString("startRow", XmlConvert.ToString(start));
             output.WriteAttributeString("rowCount", XmlConvert.ToString(group.Rows.Count));
+            if (group.HierarchyDepth is int depth) output.WriteAttributeString("hierarchyDepth", XmlConvert.ToString(depth));
             if (group.ChildField is { } field) output.WriteAttributeString("groupField", Checked(field, "Group field"));
             WriteSummaries(data.Summaries(group));
             if (group.ChildField is not null) WriteGroups(data, ReportDataTable.Groups(group.Children, start));

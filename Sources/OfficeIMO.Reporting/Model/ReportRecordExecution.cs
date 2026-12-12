@@ -4,6 +4,7 @@ using System.Globalization;
 namespace OfficeIMO.Reporting.Model;
 
 internal sealed record ReportRecordGroup(string Field, StringComparer Comparer, Func<string, string>? OrderKey = null) {
+    internal string? ParentIdField { get; init; }
     internal ReportRecordGroup? Child { get; init; }
     internal bool IgnoresSortPunctuation { get; init; }
     internal ReportDistinctGroupSelection? DistinctSelection { get; init; }
@@ -41,6 +42,7 @@ internal sealed record ReportRecordSummary(int Index, string Field, bool InGroup
 }
 internal sealed record ReportGroupResult(string Key, IReadOnlyList<DataRow> Rows, IReadOnlyDictionary<int, object> Summaries) {
     internal double? NumericKey { get; init; }
+    internal int? HierarchyDepth { get; init; }
     internal string? ChildField { get; init; }
     internal IReadOnlyList<ReportGroupResult> Children { get; init; } = Array.Empty<ReportGroupResult>();
 }
@@ -54,8 +56,8 @@ internal sealed record ReportEvaluatedRecords(DataTable Table, IReadOnlyList<Rep
 }
 
 /// <summary>Evaluates selection, stable group ordering and summaries over one prepared typed dataset.</summary>
-internal sealed class ReportRecordExecution {
-    private readonly record struct OrderedGroup(string Key, IEnumerable<DataRow> Rows, double? NumericKey = null);
+internal sealed partial class ReportRecordExecution {
+    private readonly record struct OrderedGroup(string Key, IEnumerable<DataRow> Rows, double? NumericKey = null, int? HierarchyDepth = null);
     private readonly Func<DataRow, ReportScope, CancellationToken, bool>? _include;
     private readonly ReportRecordGroup? _group;
     private readonly ReportRecordSummary[] _groupSummaries;
@@ -121,6 +123,7 @@ internal sealed class ReportRecordExecution {
             IReadOnlyList<DataRow>? preRankRows = null;
             if (_group is { } group) {
                 var displayGroups = group switch {
+                    { ParentIdField: { } parent } => OrderHierarchy(ordered, group.Field, parent, scope, token),
                     { NamedCurrency: { } named } => named.OrderRows(ordered, group.Field, scope, token)
                         .Select(item => new OrderedGroup(item.Key, item.Rows)),
                     { IsCalendarMonth: true } => OrderCalendarMonths(ordered, group.Field, scope, token)
@@ -201,7 +204,7 @@ internal sealed class ReportRecordExecution {
                 }
                 return new ReportGroupResult(display.Key, rows,
                     Summarize(summaries, rows, input.Columns, scope, token, percentageTotals: percentageTotals)) {
-                    NumericKey = display.NumericKey, ChildField = definition.Child?.Field,
+                    NumericKey = display.NumericKey, HierarchyDepth = display.HierarchyDepth, ChildField = definition.Child?.Field,
                     Children = children is null ? Array.Empty<ReportGroupResult>() : children
                 };
             }

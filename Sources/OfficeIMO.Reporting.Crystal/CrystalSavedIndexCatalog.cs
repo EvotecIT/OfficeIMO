@@ -562,5 +562,6 @@ internal enum CrystalSavedFieldType {
     Date = 9,
     String = 11,
     Memo = 13,
+    Picture = 14,
     DateTime = 15
 }
