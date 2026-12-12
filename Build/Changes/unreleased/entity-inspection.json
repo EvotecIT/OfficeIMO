@@ -1,0 +1,6 @@
+{
+  "pr": 4458,
+  "kind": "added",
+  "packages": ["OfficeIMO"],
+  "description": "Inspect a document for identifiers and report their kind, scheme, location and confidence without returning the values."
+}

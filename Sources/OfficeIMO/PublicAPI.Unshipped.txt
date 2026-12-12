@@ -18,3 +18,17 @@ OfficeIMO.OfficeConversionOptions.FileConflict.get -> OfficeIMO.OfficeFileConfli
 OfficeIMO.OfficeBatchOptions.FileConflict.get -> OfficeIMO.OfficeFileConflictPolicy
 OfficeIMO.OfficeBatchOptions.FileConflict.set -> void
 OfficeIMO.OfficeConversionOptions.FileConflict.set -> void
+OfficeIMO.OfficeEntityReport
+OfficeIMO.OfficeEntityReport.Findings.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.OfficeEntityFinding!>!
+OfficeIMO.OfficeEntityReport.Truncated.get -> bool
+OfficeIMO.OfficeEntityFinding
+OfficeIMO.OfficeEntityFinding.Kind.get -> string!
+OfficeIMO.OfficeEntityFinding.Scheme.get -> string!
+OfficeIMO.OfficeEntityFinding.Confidence.get -> double
+OfficeIMO.OfficeEntityFinding.ChunkIndex.get -> int
+OfficeIMO.OfficeEntityFinding.Start.get -> int
+OfficeIMO.OfficeEntityFinding.Length.get -> int
+OfficeIMO.OfficeEntityFinding.Page.get -> int?
+OfficeIMO.OfficeEntityFinding.Slide.get -> int?
+OfficeIMO.OfficeEntityFinding.BlockIndex.get -> int?
+static OfficeIMO.OfficeDocument.InspectEntities(string! path, OfficeIMO.Entities.EntityFinderOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeEntityReport!
