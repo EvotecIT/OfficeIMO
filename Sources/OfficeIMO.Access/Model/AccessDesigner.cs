@@ -5,6 +5,12 @@ namespace OfficeIMO.Access {
         internal AccessDesigner(AccessDocument document, AccessCatalogEntry catalog, string? storagePath)
             : base(document, catalog.Name, catalog, storagePath) { }
 
+        internal static bool IsDesignerDelta(AccessStorageStream stream) => stream.Payload.Length != 0 &&
+            (stream.Path.EndsWith("/BlobDelta", StringComparison.OrdinalIgnoreCase) ||
+             stream.Path.EndsWith("/DeltaBytes", StringComparison.OrdinalIgnoreCase));
+
+        internal bool HasPendingDelta => Streams.Any(IsDesignerDelta) && Definition?.IncludesDelta != true;
+
         /// <summary>Default view for a decoded form. Returns null for reports and unrecognized settings.</summary>
         public AccessFormView? DefaultView => Definition?.FormView;
 
@@ -24,8 +30,8 @@ namespace OfficeIMO.Access {
             EnsureAttached();
             if (!Document.Reports.Contains(this)) throw new InvalidOperationException("Select a report.");
             if (Document.Profile is not (AccessFormatProfile.Jet4 or AccessFormatProfile.Ace12) ||
-                Definition == null || Streams.Any(s => s.Path == StoragePath + "BlobDelta" && s.Payload.Length != 0))
-                throw new NotSupportedException("Reading margins requires a decoded Jet 4 or ACE 12 report without designer deltas.");
+                Definition == null || HasPendingDelta)
+                throw new NotSupportedException("Reading margins requires a decoded Jet 4 or ACE 12 report without unresolved designer changes.");
 
             var records = Definition.Properties.Where(p => p.NativeCode == 189 || p.NativeId == 234).Take(2).ToArray();
             if (records.Length != 1 || records[0].NativeId != 234 || records[0].NativeCode != 189 ||

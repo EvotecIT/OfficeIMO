@@ -38,22 +38,29 @@ namespace OfficeIMO.Access {
             int offset = 8, count = 0;
             bool inspectionOnly = false;
             (int Code, int Type) AdditionalProperty(ushort kind, byte id) {
-                // Compact version 19 bound forms have control defaults before the
+                // Compact version 19 forms and reports can store control defaults before the
                 // Detail section. Their property IDs are local to the node kind.
                 var record = (kind, id) switch {
-                    (150, 20) => (314, 1),
-                    (150, 28) => (373, 1),
-                    (150, 61) => (309, 2),
-                    (150, 66) => (318, 2),
-                    (150, 98) => (42, 3),
-                    (150, 101) => (161, 3),
-                    (150, 103) => (158, 3),
-                    (150, 106) => (129, 3),
-                    (150, 107) => (12, 3),
-                    (150, 160) => (319, 4),
-                    (150, 206) => (364, 8),
-                    (150, 209) => (377, 11),
-                    (150, 231) => (160, 10),
+                    (151, 2) => (143, 1),
+                    (151, 58) => (282, 2),
+                    (151, 60) => (283, 2),
+                    (151, 234) => (189, 11),
+                    (151, 235) => (190, 11),
+                    (151, 236) => (191, 11),
+                    (152, 0) => (75, 1),
+                    (150 or 151, 20) => (314, 1),
+                    (150 or 151, 28) => (373, 1),
+                    (150 or 151, 61) => (309, 2),
+                    (150 or 151, 66) => (318, 2),
+                    (150 or 151, 98) => (42, 3),
+                    (150 or 151, 101) => (161, 3),
+                    (150 or 151, 103) => (158, 3),
+                    (150 or 151, 106) => (129, 3),
+                    (150 or 151, 107) => (12, 3),
+                    (150 or 151, 160) => (319, 4),
+                    (150 or 151, 206) => (364, 8),
+                    (150 or 151, 209) => (377, 11),
+                    (150 or 151, 231) => (160, 10),
                     (100, 50) => (29, 2),
                     (100, 56) or (109, 60) or (111, 58) => (243, 2),
                     (100, 100) or (109, 105) or (111, 108) => (35, 3),
@@ -134,7 +141,12 @@ namespace OfficeIMO.Access {
                     var payload = new byte[length];
                     Buffer.BlockCopy(bytes, Take(length), payload, 0, length);
                     var property = new AccessDesignerProperty(id, (ushort)code, (uint)type, type switch {
-                        1 or 2 => 1U, 8 => 8U, 9 => 0U, 10 when code is 34 or 160 => 64U, _ => 4U
+                        1 or 2 => 1U,
+                        8 => 8U,
+                        9 => 0U,
+                        11 when code is 189 or 190 or 191 => 0U,
+                        10 when code is 34 or 160 => 64U,
+                        _ => 4U
                     }, payload, Decode((uint)type, payload), start, offset - length);
                     properties.Add(property);
                 }
@@ -142,7 +154,6 @@ namespace OfficeIMO.Access {
             try {
                 var root = Node(0);
                 if (offset != bytes.Length || root.NativeKind is not (150 or 151)) return null;
-                if (inspectionOnly && root.NativeKind != 150) return null;
                 return root;
             } catch (InvalidDataException) { return null; }
         }

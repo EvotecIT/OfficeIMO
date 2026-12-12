@@ -133,9 +133,7 @@ namespace OfficeIMO.Access {
                         enabled &= Inspection != null && AccessMode == DocumentAccessMode.ReadWrite
                             && CatalogStatus == AccessCatalogStatus.Decoded && Forms.CatalogStatus == AccessCatalogStatus.Decoded
                             && (Profile == AccessFormatProfile.Jet4 || Profile == AccessFormatProfile.Ace12 || Profile == AccessFormatProfile.Ace14)
-                            && Forms.Concat(Reports).Any(host => host.Definition is { InspectionOnly: false } && !host.Streams.Any(stream =>
-                                (stream.Path.EndsWith("/BlobDelta", StringComparison.OrdinalIgnoreCase) ||
-                                 stream.Path.EndsWith("/DeltaBytes", StringComparison.OrdinalIgnoreCase)) && stream.Payload.Length != 0));
+                            && Forms.Concat(Reports).Any(host => host.Definition is { InspectionOnly: false } && !host.HasPendingDelta);
                     if (operation.Operation == "form.preview") enabled &= Forms.CatalogStatus == AccessCatalogStatus.Decoded &&
                         (Profile is AccessFormatProfile.Jet4 or AccessFormatProfile.Ace12) && Forms.Any(f => f.HasPreviewLayout(report: false));
                     if (operation.Operation is "report.evaluate" or "report.render") {

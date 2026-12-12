@@ -57,11 +57,28 @@ namespace OfficeIMO.Access {
                     AccountMetadata(blob.Payload.Length);
                     byte[] payload = blob.Payload.GetBytes();
                     if (model is AccessMacro macro) macro.Definition = AccessNativeActionMacro.Read(payload);
-                    else if (model is AccessDesigner designer) designer.Definition = AccessNativeDesigner.Read(payload, MaxCatalogObjects, cancellation);
+                    else if (model is AccessDesigner designer) {
+                        var definition = AccessNativeDesigner.Read(payload, MaxCatalogObjects, cancellation);
+                        if (definition is { InspectionOnly: true } && designer.HasPendingDelta) {
+                            var changes = designer.Streams.Where(AccessDesigner.IsDesignerDelta).ToArray();
+                            if (changes.Length == 1 && changes[0].Path == path + "BlobDelta") {
+                                AccountMetadata(changes[0].Payload.Length);
+                                designer.Definition = AccessNativeDesigner.ReadAdditiveDelta(definition,
+                                    changes[0].Payload.GetBytes(), MaxCatalogObjects, cancellation);
+                            }
+                        } else {
+                            designer.Definition = definition;
+                        }
+                    }
                 }
                 var diagnostic = model switch {
                     AccessMacro { HasDefinition: true } => new AccessDiagnostic("access.application.action-macro-inert",
                         "Argument-free actions are read without execution. Other layouts remain preserve-only.", model.Id),
+                    AccessDesigner { Definition: { InspectionOnly: true } layout } => new AccessDiagnostic(
+                        "access.application.compact-inspection",
+                        layout.IncludesDelta
+                            ? "The compact layout includes matching additional properties. Only inspection and preservation are supported."
+                            : "The compact layout supports inspection and preservation only.", model.Id),
                     AccessDesigner { HasDefinition: true } => new AccessDiagnostic("access.application.partial-designer",
                         "The designer tree is read inertly. Unknown/default properties and incremental deltas remain preserve-only; no events, expressions or controls are instantiated.", model.Id),
                     _ => new AccessDiagnostic("access.application.preserve-only",

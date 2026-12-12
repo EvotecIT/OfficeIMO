@@ -475,6 +475,8 @@ Console.WriteLine(choice.ControlSource); // GroupId
 Console.WriteLine(choice.RowSource);     // SELECT Id, Label FROM Groups;
 ```
 
+The same sample includes `document.Reports["BoundReport"]`. Inspect its `Definition` for the page sections or use `ReadPageSettings(11908, 16840)` to read its saved margins. Compact reports with control defaults are read-only.
+
 ## Edit an existing form or report
 
 With the designer sample (ACE 14 after Access saved the embedded macro), change the heading and bind the existing text box to another local field. Saving leaves the embedded Click macro inert.
