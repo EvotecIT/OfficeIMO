@@ -104,7 +104,7 @@ namespace OfficeIMO.Access {
         /// <summary>Qualified designer property tree; null means the definition remains opaque.</summary>
         public AccessDesignerNode? Definition { get; internal set; }
 
-        /// <summary>Edits controls and adds sections on a simple inert layout. Qualified desktop Jet layouts support adding and removing static labels. The callback receives a detached layout snapshot.</summary>
+        /// <summary>Edits controls and adds sections on a simple inert layout. Qualified desktop Jet layouts support adding and removing static labels and replacing one Detail text box in place. The callback receives a detached layout snapshot.</summary>
         /// <remarks>With bound designer classes containing only supported empty or comment-only event procedures, keep event targets intact. Map each referenced field explicitly when changing tables.</remarks>
         public void EditLayout(Action<AccessDesign> edit, CancellationToken cancellationToken = default) =>
             Document.EditLayout(this, edit, cancellationToken);
@@ -135,7 +135,7 @@ namespace OfficeIMO.Access {
             Document.EditTextBoxExpression(this, controlName, expression, cancellationToken);
         }
 
-        /// <summary>Binds an existing text box to a field of the form or report's local record source.</summary>
+        /// <summary>Binds an existing text box to a field of the form or report's local record source. Desktop Jet forms with control defaults require an absent NameMap.</summary>
         public void BindTextBox(string controlName, AccessColumn field, CancellationToken cancellationToken = default) {
             if (string.IsNullOrWhiteSpace(controlName)) throw new ArgumentException("Supply a text box name.", nameof(controlName));
             if (field == null) throw new ArgumentNullException(nameof(field));

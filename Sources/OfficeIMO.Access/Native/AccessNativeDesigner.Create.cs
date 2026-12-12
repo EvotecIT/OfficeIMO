@@ -13,8 +13,12 @@ namespace OfficeIMO.Access {
 
         private static void WriteControl(BinaryWriter writer, Encoding unicode,
             Action<int, short, int, int, byte[]> property, short kind, string name, string text,
-            int left, int top, int width, int height, byte[] identity, bool compact, Action<string>? events) {
+            int left, int top, int width, int height, byte[] identity, bool compact, Action<string>? events, bool desktop = false) {
             writer.Write(kind);
+            if (desktop && kind == 109) {
+                property(55, 159, 2, 1, new byte[] { 85 }); // OverlapFlags
+                property(70, 379, 2, 1, new byte[] { 3 });  // IMESentenceMode
+            }
             property(96, 54, 3, 4, BitConverter.GetBytes((short)left));
             property(97, 141, 3, 4, BitConverter.GetBytes((short)top));
             property(98, 150, 3, 4, BitConverter.GetBytes((short)width));

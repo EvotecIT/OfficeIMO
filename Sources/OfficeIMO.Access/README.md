@@ -475,6 +475,17 @@ Console.WriteLine(choice.ControlSource); // GroupId
 Console.WriteLine(choice.RowSource);     // SELECT Id, Label FROM Groups;
 ```
 
+Use `BindTextBox` to change the field while keeping the control identity. Use `SetTextBoxExpression` for a row calculation. In the Jet 4 sample, `BoundForm2` supports these edits. `BoundForm1` has a saved `NameMap` with separate field identities, so changing a text box source is rejected.
+
+```csharp
+using var database = AccessDocument.Load("designer-jet4.mdb");
+var form = database.Forms["BoundForm2"];
+form.BindTextBox("DisplayName2", database.Tables["Contacts"].Columns["Id"]);
+database.Save("contact-id.mdb");
+form.SetTextBoxExpression("DisplayName2", AccessExpression.Parse("=[Id]+[GroupId]"));
+database.Save("contact-calculation.mdb");
+```
+
 The same sample includes `document.Reports["BoundReport"]`. Inspect its `Definition` for the page sections or use `ReadPageSettings(11908, 16840)` to read its saved margins. On these Jet 4 layouts without code-behind, events or incremental changes, use `SetCaption("Customer summary")` for the report or `SetCaption("Customer records", "Label0")` for its label. The form supports moving its bound combo box and resizing the Detail section. Set the bounds before reducing the section height so the controls always fit.
 
 ```csharp
@@ -506,6 +517,8 @@ database.Save("contacts-with-class.mdb");
 ```
 
 On compact Jet 4 desktop layouts with control defaults, use `EditLayout` to add or remove static labels in Detail or the existing report page sections. The application must have a complete reference inventory. A standard module such as the one in the designer sample blocks structural changes. Every attached class must contain only matched, empty or comment-only event procedures. Labels must fit without overlapping other controls. Removing a label with an event binding is rejected.
+
+To replace a text box with a new control identity, remove it and add its replacement in the same `EditLayout` call. For example, `form.EditLayout(l => l.RemoveControl("DisplayName2").TextBox("ContactNumber", id, 160, 750, 3100, 380))` uses the local `Id` column. This requires the single Detail text box before the combo box, no events on the removed control and no saved `NameMap`. The replacement keeps the original tab position.
 
 ```csharp
 using var database = AccessDocument.Load("contacts-with-bound-classes.mdb");

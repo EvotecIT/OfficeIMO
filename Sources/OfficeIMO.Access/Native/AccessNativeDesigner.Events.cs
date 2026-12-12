@@ -152,7 +152,7 @@ namespace OfficeIMO.Access {
             throw new NotSupportedException("This property is unsupported on the selected form, report or control.");
         }
 
-        /// <summary>Changes one qualified expanded-designer text record, copying all other records and terminators exactly.</summary>
+        /// <summary>Changes one qualified compact or expanded designer text record, copying all other records and terminators exactly.</summary>
         internal static byte[] ReplaceString(byte[] bytes, string? controlName, ushort code, string? expression,
             int maximumNodes, int maximumBytes, CancellationToken cancellation, byte[]? clickMacro = null) {
             AccessDesignerNode root = Read(bytes, maximumNodes, cancellation)
@@ -161,8 +161,10 @@ namespace OfficeIMO.Access {
                 : root.DescendantsAndSelf().Where(x => string.Equals(x.Name, controlName, StringComparison.OrdinalIgnoreCase)).ToArray();
             if (targets.Length != 1) throw new ArgumentException("The designer control name is missing or ambiguous.", nameof(controlName));
             AccessDesignerNode target = targets[0];
-            if (root.ExtendedCompact && !IsEventCode(code) && (code != 17 || (target != root && target.NativeKind != 100)))
-                throw new NotSupportedException("This compact layout supports only explicit host and label captions and inert event bindings.");
+            if (root.ExtendedCompact && !IsEventCode(code) &&
+                !(code == 17 && (target == root || target.NativeKind == 100)) &&
+                !(code == 27 && target.NativeKind == 109))
+                throw new NotSupportedException("Choose an explicit host or label caption, text box source or inert event binding.");
             uint id = PropertyId(target.NativeKind, code);
             if (IsCompact(bytes) && IsEventCode(code) && id is < 222 or > 252)
                 throw new NotSupportedException("This event requires an expanded designer.");

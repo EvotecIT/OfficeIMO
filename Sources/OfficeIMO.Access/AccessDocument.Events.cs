@@ -153,9 +153,15 @@ namespace OfficeIMO.Access {
         private void EditDesignerString(AccessDesigner host, AccessNativeDatabase native, string? controlName,
             ushort code, string? expression, string operation, OfficeVbaWriteOptions options, CancellationToken cancellation, byte[]? clickMacro = null) {
             ValidateNativeApplicationMutation(options);
-            var edit = code == 17 ? AccessNativeDatabase.CompactEdit.Property :
+            var edit = code is 17 or 27 ? AccessNativeDatabase.CompactEdit.Property :
                 AccessNativeDesigner.IsEventCode(code) ? AccessNativeDatabase.CompactEdit.Event : AccessNativeDatabase.CompactEdit.None;
             byte[] blob = GetDesignerBlob(host, native, edit, options, cancellation);
+            if (code == 27 && host.Definition is { ExtendedCompact: true } root) {
+                AccessNativeDesigner.RequireDesktopTextSource(root);
+                var layout = AccessNativeDesigner.ReadDesktopLayout(host);
+                if (!layout.Controls.Any(c => c.Kind == 109 && c.Name.Equals(controlName, StringComparison.OrdinalIgnoreCase)))
+                    throw new NotSupportedException("Choose a bound or calculated desktop text box in Detail.");
+            }
             byte[] changed = AccessNativeDesigner.ReplaceString(blob, controlName, code, expression,
                 native.MaxCatalogObjects, native.MaxMetadataBytes, cancellation, clickMacro);
             ReplaceApplicationBlob(host, native, blob, changed, operation, options, cancellation);

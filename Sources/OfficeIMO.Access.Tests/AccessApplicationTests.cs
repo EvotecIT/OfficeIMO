@@ -613,7 +613,7 @@ namespace OfficeIMO.Access.Tests {
         [Theory]
         [InlineData(1)]
         [InlineData(2)]
-        public void CompactJetFormsExposeBoundControlsAndRejectBindingChanges(int number) {
+        public void CompactJetFormsExposeBoundControlsAndProtectComboSourcesAndNameMaps(int number) {
             var path = Fixture("Designer/designer-jet4.mdb");
             using var document = AccessDocument.Load(path);
             var form = document.Forms["BoundForm" + number];
@@ -643,7 +643,12 @@ namespace OfficeIMO.Access.Tests {
                 d.Kind == "control-source" && d.TargetObjectId == document.Tables["Contacts"].Columns["GroupId"].Id);
             Assert.Contains(document.Dependencies, d => d.SourceObjectId == form.Id && d.Kind == "row-source" && d.TargetObjectId == null);
             Assert.Throws<NotSupportedException>(() => form.SetCaption("Changed", "GroupChoice" + number));
-            Assert.Throws<NotSupportedException>(() => form.BindTextBox("DisplayName" + number, document.Tables["Contacts"].Columns["Id"]));
+            var id = document.Tables["Contacts"].Columns["Id"];
+            Assert.Throws<NotSupportedException>(() => form.BindTextBox("GroupChoice" + number, id));
+            if (number == 1) {
+                Assert.Throws<NotSupportedException>(() => form.BindTextBox("DisplayName1", id));
+                Assert.Throws<NotSupportedException>(() => form.SetTextBoxExpression("DisplayName1", AccessExpression.Parse("=[Id]+1")));
+            }
             Assert.Throws<NotSupportedException>(() => form.SetControlBounds("GroupChoice" + number, 120, 720, 100, 100));
             Assert.False(document.IsModified);
             using var output = new MemoryStream();

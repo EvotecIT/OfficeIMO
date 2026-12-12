@@ -3,7 +3,7 @@ using System.Text;
 namespace OfficeIMO.Access {
     internal static partial class AccessNativeDesigner {
         // Desktop Jet stores control templates before the sections. Only the section
-        // child lists change. The printer settings, templates and existing controls
+        // child lists change. The printer settings, templates and retained controls
         // retain their original bytes, including any class and event identities.
         internal static AccessDesign ReadDesktopLayout(AccessDesigner host) {
             var root = host.Definition!;
@@ -35,6 +35,12 @@ namespace OfficeIMO.Access {
                         layout.Label(name, control.Caption, left, top, w, h, slot);
                         continue;
                     }
+                    if (root.NativeKind == 150 && control.NativeKind == 109 &&
+                        control.ControlSource is string source && source.StartsWith("=", StringComparison.Ordinal)) {
+                        RequireDesktopTextSource(root);
+                        layout.CalculatedTextBox(name, AccessExpression.Parse(source), left, top, w, h, slot);
+                        continue;
+                    }
                     var field = table.Columns.SingleOrDefault(c => c.Name == control.ControlSource);
                     if (root.NativeKind != 150 || field == null || control.NativeKind is not (109 or 111))
                         throw new NotSupportedException("Only local bound fields and static labels are qualified.");
@@ -43,8 +49,8 @@ namespace OfficeIMO.Access {
                             throw new NotSupportedException("The combo box must use a table or query source.");
                         ValidateComboSource(host.Document, control.RowSource);
                     }
-                    // Reserve the original name, binding and rectangle. No new combo
-                    // box or text box is synthesized by a desktop label edit.
+                    // Preserve the actual kind so that a combo box can never be
+                    // treated as a text box when matching the edited controls.
                     layout.Controls.Add(((short)control.NativeKind, name, null, field, left, top, w, h, slot, null));
                 }
             }
@@ -78,24 +84,49 @@ namespace OfficeIMO.Access {
             _ => throw new NotSupportedException("Unqualified desktop section.")
         };
 
-        internal static byte[] EditDesktopLabels(byte[] blob, AccessDesignerNode root, AccessDesign before,
-            AccessDesign after, int maximumBytes, int maximumNodes, CancellationToken cancellation) {
-            if (before.Source != after.Source || after.Query != null || before.View != after.View ||
-                before.PageHeaderHeight != after.PageHeaderHeight || before.PageFooterHeight != after.PageFooterHeight ||
-                after.GroupField != null || after.OrderField != null || after.FormHeaderHeight != 0 || after.ReportHeaderHeight != 0)
-                throw new NotSupportedException("Desktop label edits retain the source, view and sections.");
-            var old = before.Controls.ToDictionary(c => c.Name, StringComparer.OrdinalIgnoreCase);
-            var added = after.Controls.Where(c => !old.ContainsKey(c.Name) || after.Removed.Contains(c.Name)).ToArray();
-            foreach (var control in after.Controls) {
-                if (old.TryGetValue(control.Name, out var previous) && !after.Removed.Contains(control.Name) &&
+        internal static void RequireDesktopTextSource(AccessDesignerNode root) {
+            // Access stores table and column GUIDs separately in NameMap. Replacing
+            // ControlSource alone would leave stale references in those layouts.
+            if (root.NativeKind != 150 || root.Properties.Any(p => p.NativeId == 209 || p.NativeCode == 377))
+                throw new NotSupportedException("Desktop text box changes require a form without a saved NameMap.");
+        }
+
+        internal static byte[] EditDesktopControls(byte[] blob, AccessDesignerNode root, AccessDesign layout,
+            Action applyEdit, int maximumBytes, int maximumNodes, CancellationToken cancellation) {
+            // Snapshot immutable expressions and field identities before the callback.
+            // Re-parsing the same expression would produce a different reference.
+            var old = layout.Controls.ToDictionary(c => c.Name, StringComparer.OrdinalIgnoreCase);
+            var source = layout.Source;
+            var view = layout.View;
+            var pages = (layout.PageHeaderHeight, layout.PageFooterHeight);
+            applyEdit();
+            if (source != layout.Source || layout.Query != null || view != layout.View ||
+                pages != (layout.PageHeaderHeight, layout.PageFooterHeight) ||
+                layout.GroupField != null || layout.OrderField != null || layout.FormHeaderHeight != 0 || layout.ReportHeaderHeight != 0)
+                throw new NotSupportedException("Desktop control edits retain the source, view and sections.");
+            var added = layout.Controls.Where(c => !old.ContainsKey(c.Name) || layout.Removed.Contains(c.Name)).ToArray();
+            foreach (var control in layout.Controls) {
+                if (old.TryGetValue(control.Name, out var previous) && !layout.Removed.Contains(control.Name) &&
                     !control.Equals(previous))
                     throw new NotSupportedException("Existing desktop controls retain their original bindings.");
             }
-            foreach (var label in added) {
-                if (label.Kind != 100 || after.Controls.Any(c => c.Name != label.Name && c.Section == label.Section &&
-                    c.Left < label.Left + label.Width && label.Left < c.Left + c.Width &&
-                    c.Top < label.Top + label.Height && label.Top < c.Top + c.Height))
-                    throw new NotSupportedException("Add only nonoverlapping labels to a desktop layout.");
+            foreach (var item in added) {
+                if (item.Kind is not (100 or 109) || layout.Controls.Any(c => c.Name != item.Name && c.Section == item.Section &&
+                    c.Left < item.Left + item.Width && item.Left < c.Left + c.Width &&
+                    c.Top < item.Top + item.Height && item.Top < c.Top + c.Height))
+                    throw new NotSupportedException("Desktop edits require nonoverlapping labels or replacement text boxes.");
+            }
+            var replacements = added.Where(c => c.Kind == 109).ToArray();
+            int removedText = old.Values.Count(c => c.Kind == 109 && layout.Removed.Contains(c.Name));
+            if (removedText != 0 || replacements.Length != 0) {
+                RequireDesktopTextSource(root);
+                // The first text box has an implicit tab index. Keep it in place
+                // relative to the combo box, whose explicit index remains untouched.
+                var inputs = root.Children.Single(n => n.NativeKind == 152).Children.Where(n => n.NativeKind != 100).ToArray();
+                if (removedText != 1 || replacements.Length != 1 || replacements[0].Section != AccessSection.Detail ||
+                    inputs.Length != 2 || inputs[0].NativeKind != 109 || inputs[1].NativeKind != 111 ||
+                    inputs[1].Properties.SingleOrDefault(p => p.NativeId == 110 && p.NativeCode == 261)?.Value is not (short)1)
+                    throw new NotSupportedException("Replace the single Detail text box in the same edit to retain tab order.");
             }
 
             using var output = new MemoryStream();
@@ -110,19 +141,27 @@ namespace OfficeIMO.Access {
                     throw new NotSupportedException("Noncanonical section child count.");
                 writer.Write(blob, position, marker - position);
                 position = marker + (count > 1 ? 3 : 1);
-                int remaining = section.Children.Count(c => !after.Removed.Contains(c.Name!)) + added.Count(c => c.Section == slot);
+                int remaining = section.Children.Count(c => !layout.Removed.Contains(c.Name!)) + added.Count(c => c.Section == slot);
                 writer.Write((byte)(remaining == 0 ? 253 : remaining == 1 ? 254 : 255));
                 if (remaining > 1) writer.Write(checked((ushort)remaining));
                 foreach (var control in section.Children) {
                     int end = EndOfProperties(control);
                     if (blob[end] != 253) throw new NotSupportedException("Expected a leaf control.");
-                    if (!after.Removed.Contains(control.Name!)) writer.Write(blob, position, end + 1 - position);
-                    else if (control.NativeKind != 100 || control.EventBindings.Count != 0)
-                        throw new NotSupportedException("Only labels without event bindings can be removed.");
+                    if (!layout.Removed.Contains(control.Name!)) writer.Write(blob, position, end + 1 - position);
+                    else if (control.EventBindings.Count != 0 || control.NativeKind is not (100 or 109))
+                        throw new NotSupportedException("Removing an event target or combo box is unsupported.");
+                    else if (control.NativeKind == 109) {
+                        var box = replacements.Single();
+                        if (!control.Properties.Select(p => p.NativeId).SequenceEqual(new uint[] { 55, 70, 96, 97, 98, 99, 220, 221, 250 }) ||
+                            control.Properties[0].Value is not (byte)85 || control.Properties[1].Value is not (byte)3)
+                            throw new NotSupportedException("Unknown desktop text box properties.");
+                        WriteDesktopControl(writer, box.Kind, box.Name, box.Field?.Name ?? box.Expression!.Source,
+                            box.Left, box.Top, box.Width, box.Height);
+                    }
                     position = end + 1;
                 }
-                foreach (var label in added.Where(c => c.Section == slot)) {
-                    WriteDesktopLabel(writer, label.Name, label.Caption!, label.Left, label.Top, label.Width, label.Height);
+                foreach (var label in added.Where(c => c.Kind == 100 && c.Section == slot)) {
+                    WriteDesktopControl(writer, label.Kind, label.Name, label.Caption!, label.Left, label.Top, label.Width, label.Height);
                     if (output.Length > maximumBytes) throw new InvalidDataException("Designer exceeds MaxMetadataBytes.");
                 }
             }
@@ -139,10 +178,10 @@ namespace OfficeIMO.Access {
             return checked(last.PayloadOffset + last.Payload.Length);
         }
 
-        private static void WriteDesktopLabel(BinaryWriter writer, string name, string caption, int left, int top, int width, int height) {
+        private static void WriteDesktopControl(BinaryWriter writer, short kind, string name, string text, int left, int top, int width, int height) {
             var unicode = new UnicodeEncoding(false, false, true);
             WriteControl(writer, unicode, (id, _, _, _, value) => WriteCompactProperty(writer, id, value),
-                100, name, caption, left, top, width, height, Guid.NewGuid().ToByteArray(), true, null);
+                kind, name, text, left, top, width, height, Guid.NewGuid().ToByteArray(), true, null, desktop: true);
             writer.Write((byte)253);
         }
     }

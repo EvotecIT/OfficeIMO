@@ -27,9 +27,7 @@ namespace OfficeIMO.Access {
             }
             if (host.Definition is { ExtendedCompact: true } root) {
                 var originalBlob = native.GetApplicationBlob(host, AccessNativeDatabase.CompactEdit.Property);
-                var before = AccessNativeDesigner.ReadDesktopLayout(host);
-                ApplyEdit();
-                var updated = AccessNativeDesigner.EditDesktopLabels(originalBlob, root, before, layout,
+                var updated = AccessNativeDesigner.EditDesktopControls(originalBlob, root, layout, ApplyEdit,
                     native.MaxMetadataBytes, native.MaxCatalogObjects, cancellation);
                 ReplaceApplicationBlob(host, native, originalBlob, updated, "designer.layout", options, cancellation);
                 return;

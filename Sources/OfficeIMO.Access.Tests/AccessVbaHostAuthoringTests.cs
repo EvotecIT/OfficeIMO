@@ -247,6 +247,87 @@ namespace OfficeIMO.Access.Tests {
         }
 
         [Fact]
+        public void DesktopTextSourceEditsRetainEventTargetAndRefreshFieldReferences() {
+            using var document = AccessDocument.Load(Fixture("designer-jet4.mdb"));
+            var form = document.Forms["BoundForm2"];
+            form.CodeBehind("Private Sub DisplayName2_AfterUpdate()\r\nEnd Sub\r\n");
+            form.SetEventBinding(AccessEventKind.AfterUpdate, "[Event Procedure]", "DisplayName2");
+            var project = document.GetVbaProject();
+            project.DeleteModule("DesignerModule");
+            document.SetVbaProject(project);
+            var id = document.Tables["Contacts"].Columns["Id"];
+            AccessDesignerNode Box(AccessDesigner host) => Nodes(host.Definition!).Single(n => n.Name == "DisplayName2");
+            var before = Save(document);
+            var baseline = document.ApplicationStreams.ToDictionary(s => s.Path, s => s.Payload.GetBytes());
+            Assert.Throws<NotSupportedException>(() => form.EditLayout(l =>
+                l.RemoveControl("DisplayName2").TextBox("DisplayName2", id, 120, 720, 3000, 360)));
+            Assert.Throws<ArgumentException>(() => form.BindTextBox("DisplayName2", document.Tables["Groups"].Columns["Id"]));
+            Assert.Throws<NotSupportedException>(() => form.SetTextBoxExpression("DisplayName2", AccessExpression.Parse("=Sum([Id])")));
+            Assert.Throws<ArgumentException>(() => form.SetTextBoxExpression("DisplayName2", AccessExpression.Parse("=[Missing]*2")));
+            Assert.Equal(before, Save(document));
+
+            using (document.BeginUpdate()) {
+                form.BindTextBox("DisplayName2", id);
+                Assert.Equal("Id", Box(form).ControlSource);
+                Assert.Contains(document.Dependencies, d => d.SourceObjectId == form.Id &&
+                    d.Kind == "control-source" && d.TargetObjectId == id.Id);
+            }
+            Assert.Equal("DisplayName", Box(form).ControlSource);
+            form.SetTextBoxExpression("DisplayName2", AccessExpression.Parse("=[Id]+[GroupId]"));
+            using var copy = AccessDocument.Load(new MemoryStream(Save(document)));
+            var saved = copy.Forms["BoundForm2"];
+            Assert.Equal("=[Id]+[GroupId]", Box(saved).ControlSource);
+            Assert.Equal(AccessEventKind.AfterUpdate, Assert.Single(Box(saved).EventBindings).Kind);
+            foreach (var name in new[] { "Id", "GroupId" })
+                Assert.Contains(copy.Dependencies, d => d.SourceObjectId == saved.Id &&
+                    d.Kind == "expression-field" && d.TargetObjectId == copy.Tables["Contacts"].Columns[name].Id);
+            Assert.DoesNotContain(copy.Dependencies, d => d.SourceObjectId == saved.Id &&
+                d.TargetObjectId == copy.Tables["Contacts"].Columns["DisplayName"].Id);
+            saved.BindTextBox("DisplayName2", copy.Tables["Contacts"].Columns["DisplayName"]);
+            Assert.Equal(baseline.Count, copy.ApplicationStreams.Count);
+            foreach (var stream in copy.ApplicationStreams)
+                Assert.Equal(baseline[stream.Path], stream.Payload.GetBytes());
+        }
+
+        [Fact]
+        public void DesktopTextReplacementRetainsComboPositionAndRejectsUnresolvedReferences() {
+            using var document = AccessDocument.Load(Fixture("designer-jet4.mdb"));
+            var form = document.Forms["BoundForm2"];
+            form.CodeBehind("Private Sub GroupChoice2_AfterUpdate()\r\nEnd Sub\r\n");
+            form.SetEventBinding(AccessEventKind.AfterUpdate, "[Event Procedure]", "GroupChoice2");
+            var project = document.GetVbaProject();
+            project.DeleteModule("DesignerModule");
+            document.SetVbaProject(project);
+            var id = document.Tables["Contacts"].Columns["Id"];
+            var original = Save(document);
+            Assert.Throws<NotSupportedException>(() => document.Forms["BoundForm1"].EditLayout(l =>
+                l.RemoveControl("DisplayName1").TextBox("Identifier", id, 120, 720, 3000, 360)));
+            Assert.Throws<NotSupportedException>(() => form.EditLayout(l => l.RemoveControl("DisplayName2")));
+            Assert.Throws<NotSupportedException>(() => form.EditLayout(l => l.TextBox("Extra", id, 120, 2000, 3000, 360)));
+            Assert.Throws<NotSupportedException>(() => form.EditLayout(l =>
+                l.RemoveControl("DisplayName2").TextBox("Overlap", id, 120, 1300, 3000, 360)));
+            Assert.Equal(original, Save(document));
+
+            form.EditLayout(l => l.RemoveControl("DisplayName2").TextBox("ContactNumber", id, 160, 750, 3100, 380));
+            using var copy = AccessDocument.Load(new MemoryStream(Save(document)));
+            var saved = copy.Forms["BoundForm2"];
+            var controls = saved.Definition!.Children.Single(n => n.Name == "Detail").Children;
+            Assert.Equal(new[] { "Title2", "ContactNumber", "GroupChoice2" }, controls.Select(c => c.Name));
+            Assert.Equal("Id", controls[1].ControlSource);
+            Assert.Equal(160, controls[1].Left);
+            Assert.Equal(380, controls[1].Height);
+            saved.EditLayout(l => l.RemoveControl("ContactNumber")
+                .CalculatedTextBox("Combined", AccessExpression.Parse("=[GroupId]*2"), 120, 720, 3000, 360));
+            saved.EditLayout(l => l.Label("Notes", "Enter notes", 120, 1900, 3000, 350));
+            using var result = AccessDocument.Load(new MemoryStream(Save(copy)));
+            var detail = result.Forms["BoundForm2"].Definition!.Children.Single(n => n.Name == "Detail");
+            Assert.Equal(new[] { "Title2", "Combined", "GroupChoice2", "Notes" }, detail.Children.Select(c => c.Name));
+            Assert.Equal("=[GroupId]*2", detail.Children[1].ControlSource);
+            Assert.Equal("SELECT Id, Label FROM Groups; ", detail.Children[2].RowSource);
+            Assert.Equal("[Event Procedure]", Assert.Single(detail.Children[2].EventBindings).Expression);
+        }
+
+        [Fact]
         public void DesktopLabelsPreserveControlTemplatesClassTargetsAndQueryParameters() {
             using var document = AccessDocument.Load(Fixture("designer-jet4.mdb"));
             var form = document.Forms["BoundForm1"];
