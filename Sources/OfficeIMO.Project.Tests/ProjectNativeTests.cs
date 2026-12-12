@@ -141,6 +141,33 @@ public sealed class ProjectNativeTests {
         Assert.Contains(custom.Properties.Values, p => p.AsString()?.Contains("zł") == true);
     }
     [Fact]
+    public void NestedContentIsInertPreservedAndReportedBeforeSignedEdits() {
+        Assert.True(OfficeCompoundFileReader.TryRead(File.ReadAllBytes(Fixture("delivery.mpp")), out OfficeCompoundFile? file, out var error), error);
+        const string embedded = "ObjectPool/Item/VBA/Module1";
+        const string signed = "Macros/Signature";
+        var bytes = OfficeCompoundFileWriter.Rewrite(file!, new Dictionary<string, byte[]> {
+            [embedded] = new byte[] { 1, 2, 3 },
+            [signed] = new byte[] { 4, 5 }
+        });
+        using var source = new MemoryStream(bytes, writable: false);
+        var inventory = ProjectNativeInfo.Read(source);
+        Assert.True(inventory.HasEmbeddedContent && inventory.HasMacroStorage && inventory.HasSignatureStorage);
+        Assert.Equal(ProjectNativeContent.Embedded | ProjectNativeContent.Macro, inventory.Streams.Single(s => s.Path == embedded).Content);
+        Assert.Equal(ProjectNativeContent.Signature, inventory.Streams.Single(s => s.Path == signed).Content);
+        using var document = ProjectDocument.Load(source);
+        Assert.Equal(ProjectNativeEditProfile.Signed, document.Inspect().NativeEditProfile);
+        using var copy = new MemoryStream();
+        document.Save(copy);
+        Assert.Equal(bytes, copy.ToArray());
+        document.Tasks.GetByUid(2).Name = "Change";
+        var assessment = document.AssessSave(new ProjectSaveOptions { Format = ProjectFileFormat.Mpp14 });
+        Assert.Contains(assessment.Diagnostics, d => d.Code == "PROJECT_NATIVE_SIGNATURE_INVALIDATED");
+        using var target = new MemoryStream();
+        Assert.Throws<OfficeConversionException>(() => document.Save(target));
+        Assert.Equal(0, target.Length);
+    }
+
+    [Fact]
     public void ContainerInventorySkipsScheduleRowsAndKeepsInputLimitsAndOwnership() {
         using var stream = File.OpenRead(Fixture("delivery.mpp"));
         stream.Position = 13;

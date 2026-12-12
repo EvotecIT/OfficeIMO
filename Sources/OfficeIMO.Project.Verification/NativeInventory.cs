@@ -42,7 +42,7 @@ internal static class NativeInventory {
     private sealed class StreamComparer : IEqualityComparer<ProjectNativeStreamInfo> {
         internal static readonly StreamComparer Instance = new();
         public bool Equals(ProjectNativeStreamInfo? a, ProjectNativeStreamInfo? b) =>
-            a?.Path == b?.Path && a?.Length == b?.Length && a?.Presentation == b?.Presentation;
+            a?.Path == b?.Path && a?.Length == b?.Length && a?.Presentation == b?.Presentation && a?.Content == b?.Content;
         public int GetHashCode(ProjectNativeStreamInfo stream) => stream.Path.GetHashCode();
     }
 }

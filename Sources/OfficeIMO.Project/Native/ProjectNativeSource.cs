@@ -30,13 +30,15 @@ public sealed class ProjectNativeInfo {
         IsTemplate = compound.Streams.TryGetValue("\u0001CompObj", out var identifier)
             && OfficeOleCompoundObjectReader.ClipboardFormat(identifier) == "MSProject.MPT" + Profile.Version;
         var streams = inventoryOnly
-            ? compound.Entries.Where(e => e.ObjectType == 2 && !e.IsFallback).Select(e => (e.Path, Length: checked((int)e.Size)))
+            ? compound.Entries.Where(e => e.IsStream && !e.IsFallback).Select(e => (e.Path, Length: checked((int)e.Size)))
             : compound.Streams.Select(s => (Path: s.Key, s.Value.Length));
         Streams = new ReadOnlyCollection<ProjectNativeStreamInfo>(streams.OrderBy(e => e.Path, StringComparer.Ordinal)
             .Select(s => new ProjectNativeStreamInfo(s.Path, s.Length, Profile)).ToArray());
-        HasMacroStorage = compound.Entries.Any(e => e.Name.IndexOf("VBA", StringComparison.OrdinalIgnoreCase) >= 0 || e.Name.Equals("_VBA_PROJECT", StringComparison.OrdinalIgnoreCase));
-        HasSignatureStorage = Streams.Any(s => s.Path.IndexOf("signature", StringComparison.OrdinalIgnoreCase) >= 0);
-        HasEmbeddedContent = compound.Entries.Any(e => e.Name.Equals("ObjectPool", StringComparison.OrdinalIgnoreCase) || e.Name.Equals("Attachments", StringComparison.OrdinalIgnoreCase));
+        ProjectNativeContent content = ProjectNativeContent.None;
+        foreach (var entry in compound.Entries) content |= ProjectNativeStreamInfo.Identify(entry.Name);
+        HasMacroStorage = (content & ProjectNativeContent.Macro) != 0;
+        HasSignatureStorage = (content & ProjectNativeContent.Signature) != 0;
+        HasEmbeddedContent = (content & ProjectNativeContent.Embedded) != 0;
     }
     /// <summary>The producer version recorded in the native header, when available.</summary>
     public string? ProducerVersion { get; }
@@ -55,12 +57,26 @@ public sealed class ProjectNativeInfo {
     public bool HasEmbeddedContent { get; }
 }
 
+/// <summary>Conventional compound names detected on a stream or its ancestors. No payload is executed or authenticated.</summary>
+[Flags]
+public enum ProjectNativeContent {
+    /// <summary>No recognized marker. This does not certify the content as safe.</summary>
+    None = 0,
+    /// <summary>A VBA storage name.</summary>
+    Macro = 1,
+    /// <summary>A signature storage name.</summary>
+    Signature = 2,
+    /// <summary>An object pool or attachment storage name.</summary>
+    Embedded = 4
+}
+
 /// <summary>A native source stream's identity and bounded size.</summary>
 public sealed class ProjectNativeStreamInfo {
     internal ProjectNativeStreamInfo(string path, int length, ProjectNativeProfile profile) {
         Path = path;
         Length = length;
         var parts = path.Split('/');
+        foreach (var part in parts) Content |= Identify(part);
         if (parts.Length >= 3 && parts[0] == profile.PresentationRoot) {
             Presentation = parts[1] switch {
                 "CV_iew" => ProjectPresentationKind.View,
@@ -73,6 +89,16 @@ public sealed class ProjectNativeStreamInfo {
             };
         }
     }
+    internal static ProjectNativeContent Identify(string name) {
+        var result = ProjectNativeContent.None;
+        if (name.IndexOf("VBA", StringComparison.OrdinalIgnoreCase) >= 0) result |= ProjectNativeContent.Macro;
+        if (name.IndexOf("signature", StringComparison.OrdinalIgnoreCase) >= 0) result |= ProjectNativeContent.Signature;
+        if (name.Equals("ObjectPool", StringComparison.OrdinalIgnoreCase) || name.Equals("Attachments", StringComparison.OrdinalIgnoreCase))
+            result |= ProjectNativeContent.Embedded;
+        return result;
+    }
+    /// <summary>Inert content markers inherited from the compound path.</summary>
+    public ProjectNativeContent Content { get; }
     /// <summary>Recognized presentation storage containing this stream, if any. Does not imply editable records.</summary>
     public ProjectPresentationKind? Presentation { get; }
     /// <summary>Compound storage path.</summary>

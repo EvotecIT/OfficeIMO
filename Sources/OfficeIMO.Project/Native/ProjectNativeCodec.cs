@@ -25,7 +25,7 @@ internal static partial class ProjectNativeCodec {
             throw new InvalidDataException("Invalid Project compound directory.");
         var paths = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         foreach (var e in session.Entries) {
-            if (e.ObjectType != 2 || e.IsFallback) continue;
+            if (!e.IsStream || e.IsFallback) continue;
             if (paths.ContainsKey(e.Path)) throw new InvalidDataException("Ambiguous Project compound stream.");
             paths.Add(e.Path, e.Path);
         }
