@@ -106,6 +106,17 @@ namespace OfficeIMO.Access {
                 report.IncludesDelta ? AccessNativeDatabase.CompactEdit.AdditivePageSettings : AccessNativeDatabase.CompactEdit.Property);
         }
 
+        /// <summary>Changes the sheet orientation of an unbound desktop report with paired saved printer modes.</summary>
+        /// <remarks>Preserves the paper code, margins, grid and printer-specific data. The layout must fit the new sheet.</remarks>
+        public void SetPageOrientation(OfficePageOrientation orientation, CancellationToken cancellationToken = default) {
+            if (orientation is not (OfficePageOrientation.Portrait or OfficePageOrientation.Landscape))
+                throw new ArgumentOutOfRangeException(nameof(orientation));
+            var report = ReportForPrintSettings();
+            Document.EditGeometry(this, "designer.page-orientation", (blob, delta, _) =>
+                AccessNativeReportSettings.SetOrientation(blob, delta, report, orientation), cancellationToken,
+                AccessNativeDatabase.CompactEdit.DesktopReportGeometry);
+        }
+
         private AccessDesignerNode ReportForPrintSettings() {
             EnsureAttached();
             if (!Document.Reports.Contains(this)) throw new InvalidOperationException("Select a report.");

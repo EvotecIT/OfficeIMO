@@ -15,6 +15,67 @@ namespace OfficeIMO.Access.Tests {
                 new AccessReportColumns(2, AccessReportColumnOrder.DownThenAcross, 300, 120, width, height));
 
         [Theory]
+        [InlineData("Application/objects-jet4.mdb", true)]
+        [InlineData("Application/objects-ace12.accdb", false)]
+        public void OrientationUpdatesOnlyTheTwoPrinterHeadersAndRestoresBothStreams(string file, bool split) {
+            using var document = Load(file);
+            var host = Assert.Single(document.Reports);
+            var before = document.ApplicationStreams.ToDictionary(s => s.Path, s => s.Payload.GetBytes());
+            var original = host.ReadPageSettings();
+            host.SetPageOrientation(OfficePageOrientation.Portrait);
+            Assert.False(document.IsModified);
+            Assert.Throws<ArgumentOutOfRangeException>(() => host.SetPageOrientation((OfficePageOrientation)99));
+            Assert.Throws<InvalidOperationException>(() => document.Forms[0].SetPageOrientation(OfficePageOrientation.Landscape));
+            Assert.Throws<OperationCanceledException>(() => host.SetPageOrientation(OfficePageOrientation.Landscape,
+                new System.Threading.CancellationToken(true)));
+            using (document.BeginUpdate()) {
+                host.SetPageOrientation(OfficePageOrientation.Landscape);
+                Assert.Equal(original.Height, host.ReadPageSettings().Width);
+            }
+            Assert.False(document.IsModified);
+            Assert.Equal(original.Width, host.ReadPageSettings().Width);
+
+            host.SetPageOrientation(OfficePageOrientation.Landscape);
+            using var copy = AccessDocument.Load(new MemoryStream(Save(document)));
+            var saved = Assert.Single(copy.Reports);
+            var page = saved.ReadPageSettings();
+            Assert.Equal((16840, 11908), (page.Width, page.Height));
+            Assert.Equal(10414, saved.CreateUnboundReportPage(page).Sections.Last().Top);
+            var changes = new List<string>();
+            foreach (var stream in copy.ApplicationStreams) {
+                var old = before[stream.Path];
+                var current = stream.Payload.GetBytes();
+                Assert.Equal(old.Length, current.Length);
+                for (int i = 0; i < old.Length; i++) {
+                    if (old[i] == current[i]) continue;
+                    Assert.Equal(1, old[i]);
+                    Assert.Equal(2, current[i]);
+                    changes.Add(stream.Path);
+                }
+            }
+            Assert.Equal(2, changes.Count);
+            Assert.Equal(split ? 2 : 1, changes.Distinct().Count());
+            Assert.Equal(split, changes.Any(path => path.EndsWith("/BlobDelta", StringComparison.Ordinal)));
+            saved.SetPageOrientation(OfficePageOrientation.Portrait);
+            using var restored = AccessDocument.Load(new MemoryStream(Save(copy)));
+            Assert.Equal(before.Count, restored.ApplicationStreams.Count);
+            foreach (var stream in restored.ApplicationStreams) Assert.Equal(before[stream.Path], stream.Payload.GetBytes());
+        }
+
+        [Theory]
+        [InlineData("Application/objects-jet4.mdb")]
+        [InlineData("Application/objects-ace12.accdb")]
+        public void OrientationCannotClipTheSavedLayout(string file) {
+            using var document = Load(file);
+            var host = Assert.Single(document.Reports);
+            host.SetSectionHeight(AccessSection.Detail, 10000);
+            var before = Save(document);
+            Assert.Throws<ArgumentException>(() => host.SetPageOrientation(OfficePageOrientation.Landscape));
+            Assert.Equal(before, Save(document));
+            Assert.Equal(16840, host.ReadPageSettings().Height);
+        }
+
+        [Theory]
         [InlineData("Application/objects-jet4.mdb")]
         [InlineData("Application/objects-ace12.accdb")]
         public void DesktopReportDimensionsRespectSavedPaperAndRetainControlCoordinates(string file) {

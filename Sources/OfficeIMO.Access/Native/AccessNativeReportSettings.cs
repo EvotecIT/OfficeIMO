@@ -85,6 +85,33 @@ namespace OfficeIMO.Access {
             return record;
         }
 
+        internal static byte[] SetOrientation(byte[] blob, byte[]? delta, AccessDesignerNode report, OfficePageOrientation orientation) {
+            var paper = Read(report);
+            if (paper.Width == paper.Height)
+                throw new NotSupportedException("A square sheet has no distinct portrait and landscape geometry.");
+            var ansi = Property(report, 235, 190);
+            var unicode = Property(report, 419, 679);
+            if (ansi == null || unicode == null)
+                throw new NotSupportedException("Changing orientation requires both ANSI and Unicode printer modes.");
+
+            // Read validated both public headers and their agreement. The merged
+            // properties retain offsets relative to their original streams.
+            var result = (byte[])blob.Clone();
+            bool swap = (paper.Width > paper.Height) != (orientation == OfficePageOrientation.Landscape);
+            Apply(result, ansi, 44);
+            Apply(delta ?? result, unicode, 76);
+            return result;
+
+            void Apply(byte[] stream, AccessDesignerProperty mode, int offset) {
+                var payload = mode.Payload.GetBytes();
+                if (mode.PayloadOffset < 0 || mode.PayloadOffset > stream.Length - payload.Length ||
+                    !stream.AsSpan(mode.PayloadOffset, payload.Length).SequenceEqual(payload))
+                    throw new NotSupportedException("The saved printer mode is outside the expected report stream.");
+                // dmOrientation is a little-endian short with a validated value of 1 or 2.
+                if (swap) stream[mode.PayloadOffset + offset] = (byte)(3 - payload[offset]);
+            }
+        }
+
         private static (int Width, int Height) Paper(AccessDesignerNode report) {
             var ansi = Property(report, 235, 190);
             var unicode = Property(report, 419, 679);
