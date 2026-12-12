@@ -29,4 +29,14 @@ public sealed class HtmlTrailingEmptyPageTests {
         return HtmlRenderEngine.Execute(HtmlConversionDocument.Parse(html),
             HtmlRenderRequest.Create(HtmlRenderIntentProfile.PrintPaged, HtmlRenderEncoder.DisplayList, options)).Document;
     }
+
+    [Theory]
+    [InlineData("body{break-after:right}div+div{break-before:page}")]
+    [InlineData("div+div{break-before:left;break-after:right}")]
+    public void FinalExitDoesNotChangeTheEmptyPagesSide(string rules) {
+        var rendered = Print("<!doctype html><style>@page{size:200px;margin:10px}body{margin:0}" +
+            rules + "</style><div>A</div><div></div>");
+        Assert.Equal(new[] { "A", "" },
+            rendered.Pages.Select(page => string.Concat(page.Visuals.OfType<HtmlRenderText>().Select(run => run.Text)).Trim()));
+    }
 }
