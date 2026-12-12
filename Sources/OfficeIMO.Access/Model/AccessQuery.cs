@@ -46,6 +46,14 @@ namespace OfficeIMO.Access {
         public AccessUnion ThenBy(AccessColumn field, bool descending = false) =>
             new AccessUnion(_branches, Order.Add(First, field, descending, projected: true, append: true));
 
+        /// <summary>Orders the combined rows by a one-based position in the output projection.</summary>
+        public AccessUnion OrderByOrdinal(int ordinal, bool descending = false) =>
+            new AccessUnion(_branches, Order.AddOrdinal(First, ordinal, descending, append: false));
+
+        /// <summary>Breaks ties using another one-based position in the output projection.</summary>
+        public AccessUnion ThenByOrdinal(int ordinal, bool descending = false) =>
+            new AccessUnion(_branches, Order.AddOrdinal(First, ordinal, descending, append: true));
+
         private void CheckColumns() {
             foreach (var branch in _branches) {
                 var projection = branch.Projection;

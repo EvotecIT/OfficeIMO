@@ -2,15 +2,18 @@ namespace OfficeIMO.Access {
     // Keep column identities until serialization so a model rename updates every sort key.
     internal sealed class AccessQueryOrder {
         internal readonly struct Key {
-            internal Key(AccessColumn field, bool descending, bool projected) {
+            internal Key(AccessColumn field, bool descending, bool projected, int? ordinal) {
                 Field = field;
                 Descending = descending;
                 _projected = projected;
+                _ordinal = ordinal;
             }
             private readonly bool _projected;
+            private readonly int? _ordinal;
             internal AccessColumn Field { get; }
             internal bool Descending { get; }
-            internal string Expression => _projected ? $"[{Field.Name}]" : $"[{Field.Table.Name}].[{Field.Name}]";
+            internal string Expression => _ordinal?.ToString(System.Globalization.CultureInfo.InvariantCulture) ??
+                (_projected ? $"[{Field.Name}]" : $"[{Field.Table.Name}].[{Field.Name}]");
         }
 
         internal static readonly AccessQueryOrder Empty = new AccessQueryOrder(Array.Empty<Key>());
@@ -23,10 +26,20 @@ namespace OfficeIMO.Access {
             source.CheckSort(field);
             if (projected && !source.Columns.Contains(field))
                 throw new ArgumentException("Choose a projected field from the first UNION branch.", nameof(field));
-            var key = new Key(field, descending, projected);
+            return Add(new Key(field, descending, projected, null), append);
+        }
+
+        internal AccessQueryOrder AddOrdinal(AccessSelect source, int ordinal, bool descending, bool append) {
+            if (ordinal < 1 || ordinal > source.Columns.Length) throw new ArgumentOutOfRangeException(nameof(ordinal));
+            var field = source.Columns[ordinal - 1];
+            source.CheckSort(field);
+            return Add(new Key(field, descending, true, ordinal), append);
+        }
+
+        private AccessQueryOrder Add(Key key, bool append) {
             if (!append) return new AccessQueryOrder(new[] { key });
             if (Keys.Count == 0) throw new InvalidOperationException("Set the first sort field with OrderBy.");
-            if (Keys.Any(k => k.Field == field)) throw new ArgumentException("Sort fields must be distinct.", nameof(field));
+            if (Keys.Any(k => k.Field == key.Field)) throw new ArgumentException("Sort fields must be distinct.");
             return new AccessQueryOrder(Keys.Concat(new[] { key }).ToArray());
         }
     }

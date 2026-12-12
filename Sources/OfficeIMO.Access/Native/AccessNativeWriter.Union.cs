@@ -29,6 +29,14 @@ namespace OfficeIMO.Access {
                 query.NativeRecords.Any(r => r.Attribute == 3 && r.Flag == 1));
             var union = new AccessUnion(branches, AccessQueryOrder.Empty);
             foreach (var sort in query.NativeRecords.Where(r => r.Attribute == 11)) {
+                if (int.TryParse(sort.Expression, System.Globalization.NumberStyles.None,
+                    System.Globalization.CultureInfo.InvariantCulture, out int ordinal)) {
+                    if (ordinal < 1 || ordinal > union.First.Columns.Length ||
+                        union.Order.Keys.Any(k => k.Field == union.First.Columns[ordinal - 1])) throw Unsupported();
+                    union = union.Order.Keys.Count == 0 ? union.OrderByOrdinal(ordinal, sort.Name1 == "d")
+                        : union.ThenByOrdinal(ordinal, sort.Name1 == "d");
+                    continue;
+                }
                 var field = union.First.Columns.FirstOrDefault(c => $"[{c.Name}]" == sort.Expression);
                 if (field == null || union.Order.Keys.Any(k => k.Field == field)) throw Unsupported();
                 union = union.Order.Keys.Count == 0 ? union.OrderBy(field, sort.Name1 == "d") : union.ThenBy(field, sort.Name1 == "d");

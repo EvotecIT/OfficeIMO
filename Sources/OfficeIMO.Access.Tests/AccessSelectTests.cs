@@ -89,6 +89,38 @@ namespace OfficeIMO.Access.Tests {
         [Theory]
         [InlineData(AccessFileFormat.Mdb)]
         [InlineData(AccessFileFormat.Accdb)]
+        public void UnionOrdinalsReferToOutputPositionsAndShareFieldIdentity(AccessFileFormat format) {
+            using var model = AccessDocument.Create(new AccessCreateOptions { Format = format });
+            var fields = model.Tables.Add("Items").Columns;
+            var id = fields.Add("Id", AccessDataType.Int32);
+            var label = fields.Add("Label", AccessDataType.ShortText, 30);
+            var select = new AccessSelect(label, id);
+            var union = new AccessUnion(select, select);
+            Assert.Throws<ArgumentOutOfRangeException>(() => union.OrderByOrdinal(0));
+            Assert.Throws<ArgumentOutOfRangeException>(() => union.OrderBy(id).ThenByOrdinal(3));
+            Assert.Throws<InvalidOperationException>(() => union.ThenByOrdinal(1));
+            Assert.Throws<ArgumentException>(() => union.OrderByOrdinal(2).ThenBy(id));
+            Assert.Throws<ArgumentException>(() => union.OrderBy(label).ThenByOrdinal(1));
+            var sorted = union.OrderByOrdinal(2, descending: true).ThenBy(label);
+            var query = model.Queries.Add("Sorted", sorted);
+            model.Queries.Add("Reset", sorted.OrderByOrdinal(1));
+            label.Rename("Title");
+            Assert.EndsWith("ORDER BY 2 DESC, [Title];", query.Sql);
+            using var input = new MemoryStream();
+            model.Save(input);
+            input.Position = 0;
+            using var copy = AccessDocument.Load(input);
+            Assert.EndsWith("ORDER BY 1;", copy.Queries["Reset"].Sql);
+            Assert.Equal(query.Sql, copy.Queries["Sorted"].Sql);
+            var saved = copy.Tables["Items"].Columns;
+            var projection = new AccessSelect(saved["Title"], saved["Id"]);
+            copy.Queries["Sorted"].Replace(new AccessUnion(projection, projection).OrderBy(saved["Id"]).ThenByOrdinal(1));
+            Assert.EndsWith("ORDER BY [Id], 1;", copy.Queries["Sorted"].Sql);
+        }
+
+        [Theory]
+        [InlineData(AccessFileFormat.Mdb)]
+        [InlineData(AccessFileFormat.Accdb)]
         public void UnionSortFollowsOneProjectedOutputAcrossRenameAndReplacement(AccessFileFormat format) {
             using var model = AccessDocument.Create(new AccessCreateOptions { Format = format });
             var left = model.Tables.Add("Items").Columns;
