@@ -1,0 +1,5 @@
+{
+  "kind": "changed",
+  "packages": ["OfficeIMO.Email"],
+  "description": "Check SMTP addresses and compare contacts using international domain names. Unicode and ASCII domain spellings group together while local-part case stays significant."
+}
