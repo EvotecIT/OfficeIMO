@@ -102,6 +102,12 @@ public sealed partial class CsvRowWriter
             written = encoding.GetBytes(field, destination);
             return true;
         }
+        catch (EncoderFallbackException)
+        {
+            // The text is encoded here instead of by the writer, which would otherwise publish the rows around the missing one.
+            CsvFile.Abandon(_propertyUtf8Writer!);
+            throw;
+        }
         finally
         {
             if (rented != null) ArrayPool<char>.Shared.Return(rented);

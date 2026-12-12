@@ -9,7 +9,7 @@ namespace OfficeIMO.Jupyter.Import;
 internal static partial class JupyterDeepnoteImporter {
     private static readonly MarkdownSaveOptions LiteralTextWriter = new() {
         TextEscapingMode = MarkdownTextEscapingMode.LiteralBackslash,
-        OutputLineEnding = "\n"
+        NewLine = "\n"
     };
 
     internal static void Read(ReadOnlyMemory<byte> input, JupyterImportContext context) {

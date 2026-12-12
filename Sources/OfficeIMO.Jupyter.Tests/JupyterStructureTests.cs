@@ -30,7 +30,7 @@ public sealed class JupyterStructureTests {
 
         using JupyterDocument compatible = JupyterDocument.Load(bytes);
         Assert.Contains(compatible.Diagnostics, finding => finding.Location == "cells[0].source");
-        Assert.Throws<OfficeConversionException>(() => compatible.ToBytes(new JupyterSaveOptions { AllowLoss = true }));
+        Assert.Throws<OfficeConversionException>(() => compatible.ToBytes(new JupyterSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
         using JsonDocument saved = JsonDocument.Parse(compatible.ToBytes(new JupyterSaveOptions { PreserveMalformedSource = true }));
         Assert.Equal(42, saved.RootElement.GetProperty("cells")[0].GetProperty("source")[1].GetInt32());
     }
@@ -44,7 +44,7 @@ public sealed class JupyterStructureTests {
         }));
 
         OfficeConversionException failure = Assert.Throws<OfficeConversionException>(() =>
-            notebook.ToBytes(new JupyterSaveOptions { PreserveMalformedSource = true, AllowLoss = true }));
+            notebook.ToBytes(new JupyterSaveOptions { PreserveMalformedSource = true, LossPolicy = OfficeLossPolicy.Report }));
         Assert.Contains(failure.Report.Diagnostics, finding => finding.Location == "cells[0].outputs[0].data[\"text/plain\"]");
 
         cell.ClearOutputs();

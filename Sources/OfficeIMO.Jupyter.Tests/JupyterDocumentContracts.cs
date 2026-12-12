@@ -43,7 +43,7 @@ public sealed class JupyterDocumentContracts {
         Assert.Contains("text/plain", html.Data.Keys);
         Assert.Throws<OfficeConversionException>(() => notebook.ToBytes());
 
-        using JsonDocument output = JsonDocument.Parse(notebook.ToBytes(new JupyterSaveOptions { AllowLoss = true }));
+        using JsonDocument output = JsonDocument.Parse(notebook.ToBytes(new JupyterSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
         JsonElement root = output.RootElement;
         Assert.Equal(4, root.GetProperty("nbformat").GetInt32());
         Assert.Equal(5, root.GetProperty("nbformat_minor").GetInt32());
@@ -71,7 +71,7 @@ public sealed class JupyterDocumentContracts {
         cell.SetMetadata("language", JsonSerializer.SerializeToElement("powershell"));
         Assert.Equal("python", cell.Language);
 
-        byte[] normalized = notebook.ToBytes(new JupyterSaveOptions { AllowLoss = true });
+        byte[] normalized = notebook.ToBytes(new JupyterSaveOptions { LossPolicy = OfficeLossPolicy.Report });
         Assert.Equal("powershell", cell.Metadata["language"].GetString());
         using JupyterDocument reopened = JupyterDocument.Load(normalized);
         Assert.Equal(4, reopened.NbFormat);
@@ -161,18 +161,18 @@ public sealed class JupyterDocumentContracts {
             using var cancellation = new CancellationTokenSource();
             cancellation.Cancel();
             await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
-                legacy.SaveAsync(destination, new JupyterSaveOptions { AllowLoss = true }, cancellation.Token));
+                legacy.SaveAsync(destination, new JupyterSaveOptions { LossPolicy = OfficeLossPolicy.Report }, cancellation.Token));
             Assert.Equal("existing file", File.ReadAllText(destination));
             Assert.Single(Directory.EnumerateFiles(directory));
 
-            await legacy.SaveAsync(destination, new JupyterSaveOptions { AllowLoss = true });
+            await legacy.SaveAsync(destination, new JupyterSaveOptions { LossPolicy = OfficeLossPolicy.Report });
             using JsonDocument saved = JsonDocument.Parse(File.ReadAllBytes(destination));
             Assert.Equal(4, saved.RootElement.GetProperty("nbformat").GetInt32());
             Assert.Single(Directory.EnumerateFiles(directory));
 #if NET8_0_OR_GREATER
             if (!OperatingSystem.IsWindows()) {
                 Assert.Equal(ownerOnly, File.GetUnixFileMode(destination));
-                legacy.Save(destination, new JupyterSaveOptions { AllowLoss = true });
+                legacy.Save(destination, new JupyterSaveOptions { LossPolicy = OfficeLossPolicy.Report });
                 Assert.Equal(ownerOnly, File.GetUnixFileMode(destination));
             }
 #endif

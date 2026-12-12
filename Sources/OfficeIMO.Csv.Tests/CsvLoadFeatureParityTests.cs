@@ -567,7 +567,7 @@ public class CsvLoadFeatureParityTests
             File.WriteAllText(path, "existing");
             var document = CsvDocument.Create().Header("Name").AddRow("Alpha");
 
-            Assert.Throws<IOException>(() => document.Save(path, new CsvSaveOptions { NoClobber = true }));
+            Assert.Throws<IOException>(() => document.Save(path, new CsvSaveOptions { FileConflict = OfficeFileConflictPolicy.Fail }));
         }
         finally
         {

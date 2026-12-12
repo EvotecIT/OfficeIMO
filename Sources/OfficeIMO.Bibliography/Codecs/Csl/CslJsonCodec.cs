@@ -87,7 +87,7 @@ internal static class CslJsonCodec {
             cancellationToken.ThrowIfCancellationRequested();
             report.Add("BIBCONV121", BibliographyDiagnosticSeverity.Warning, $"Document-level {entry.Format} entry '{entry.Kind}' cannot be represented in CSL JSON.", BibliographyConversionAction.Omitted, field: entry.Name ?? entry.Kind);
         }
-        return NormalizeLineEndings(text, options.LineEnding) + options.LineEnding;
+        return NormalizeLineEndings(text, options.NewLine) + options.NewLine;
     }
 
     private static void ParseItem(JsonElement element, IList<BibliographyItem> items, BibliographyLimitGuard limits, BibliographyDiagnosticGuard diagnostics, CancellationToken cancellationToken) {

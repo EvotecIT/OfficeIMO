@@ -150,9 +150,10 @@ public sealed class InvokeOfficeNotebookCommand : AsyncPSCmdlet {
             using var session = await PowerShellJupyterSession.StartAsync(sessionOptions, CancelToken).ConfigureAwait(false);
             JupyterExecutionReport report = await session.ExecuteAsync(notebook, executionOptions, CancelToken).ConfigureAwait(false);
             if (destination != null) {
-                await OfficeFileCommit.WriteAtomicallyAsync(destination,
-                    (stream, token) => notebook.SaveAsync(stream, new JupyterSaveOptions { AllowLoss = AllowLoss.IsPresent }, token),
-                    CancelToken, NotebookCmdletPaths.ConflictPolicy(NoClobber.IsPresent)).ConfigureAwait(false);
+                await notebook.SaveAsync(destination, new JupyterSaveOptions {
+                    LossPolicy = AllowLoss.IsPresent ? OfficeLossPolicy.Report : OfficeLossPolicy.Fail,
+                    FileConflict = NoClobber.IsPresent ? OfficeFileConflictPolicy.Fail : OfficeFileConflictPolicy.Replace
+                }, CancelToken).ConfigureAwait(false);
                 _outputWritten = true;
             }
             WriteObject(report);

@@ -128,6 +128,19 @@ public sealed class OpmlDocumentTests {
         Assert.Throws<OperationCanceledException>(() => OpmlDocument.Parse("<opml version=\"2.0\"><head/><body/></opml>", cancellationToken: canceled.Token));
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void ToOpmlAppliesMaxOutputBytes(bool preserve) {
+        const string source = "<opml version=\"2.0\"><head/><body><outline text=\"hello\"/></body></opml>";
+        OpmlDocument document = OpmlDocument.Parse(source);
+        var options = new OpmlSaveOptions { PreserveUnchangedSource = preserve, MaxOutputBytes = 1 };
+        Assert.Throws<IOException>(() => document.ToOpml(options));
+        if (!preserve) return;
+        options.MaxOutputBytes = source.Length;
+        Assert.Equal(source, document.ToOpml(options));
+    }
+
     [Fact]
     public void CommentsCannotBypassTheOpmlNodeBudget() {
         string source = "<opml version=\"2.0\"><head/>" +
