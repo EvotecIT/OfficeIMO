@@ -109,6 +109,39 @@ public sealed class ProjectNativeTests {
         Assert.All(saved.Tasks.GetByUid(3).Baselines, b => Assert.Equal(456m, b.FixedCost));
     }
 
+    [Theory]
+    [InlineData("Plan.mpp")]
+    [InlineData("Slots12.mpp")]
+    public void PairedBaselineEditsRequireMatchingTotalsAndRetainEveryDatedCost(string file) {
+        using var document = ProjectDocument.Load(Fixture(file, "Project2024BaselineCost"));
+        var task = document.Tasks.GetByUid(2);
+        foreach (var baseline in task.Baselines) {
+            baseline.FixedCost += 0.25m;
+            baseline.Cost += 0.25m;
+        }
+        var options = new ProjectSaveOptions { AllowLoss = true };
+        var first = task.TimephasedData.Single(t => t.Type == 10);
+        first.Value = "112326";
+        Assert.Contains(document.AssessSave(options).Diagnostics, d => d.Code == "PROJECT_NATIVE_EDIT_UNSUPPORTED");
+        for (int i = 0; i <= 10; i++) {
+            int type = i == 0 ? 10 : 19 + (i - 1) * 6;
+            task.TimephasedData.Single(t => t.Type == type).Value = (112325 + 100 * i).ToString(System.Globalization.CultureInfo.InvariantCulture);
+        }
+        using var output = new MemoryStream();
+        var report = document.AssessSave(options);
+        document.Save(output, options);
+        Assert.Contains(report.Diagnostics, d => d.Code == "PROJECT_NATIVE_STORED_TOTALS");
+        output.Position = 0;
+        using var saved = ProjectDocument.Load(output);
+        var updated = saved.Tasks.GetByUid(2);
+        Assert.Equal(22, updated.TimephasedData.Count);
+        static string? Normalized(ProjectTimephasedValue t) => t.Value?.StartsWith("PT", StringComparison.Ordinal) == true
+            ? t.Value : decimal.Parse(t.Value!, System.Globalization.CultureInfo.InvariantCulture).ToString("G29", System.Globalization.CultureInfo.InvariantCulture);
+        Assert.Equal(task.TimephasedData.Select(t => (t.Type, t.Start, t.Finish, Normalized(t))),
+            updated.TimephasedData.Select(t => (t.Type, t.Start, t.Finish, Normalized(t))));
+        Assert.All(updated.Baselines, b => Assert.Equal(1123.25m + b.Number, b.Cost));
+    }
+
     [Fact]
     public void AllBaselineSlotsAndScalarCustomFieldsReadFromProducerRecords() {
         using var native = ProjectDocument.Load(Fixture("rich-fields.mpp", "Project2024Semantics"));

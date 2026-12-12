@@ -12,3 +12,10 @@ the project summary), one resource and three assignments. The three
 remaining-work records also count toward the native interval limit.
 Changing only the scalar totals and fixed costs retains the original
 dated cost values, even after Project opens and saves the document.
+
+For a coordinated edit, increase task 2 fixed and total baseline costs by
+0.25 in each slot. Set each matching dated cost in cents to 112325 plus
+100 times the slot number. Project 16.0.20625.20206 retained all eleven
+pairs in its native save and XML export for both input formats. On saving
+Plan.mpp it compacted the assignment metadata to three live rows followed
+by two repeated rows and a deleted slot between them.

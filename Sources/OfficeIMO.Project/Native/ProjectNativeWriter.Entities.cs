@@ -75,6 +75,7 @@ internal sealed partial class ProjectNativeWriter {
                 AddDiagnostic(ProjectDiagnostics.Create("PROJECT_NATIVE_DURATION_FORMAT", OfficeDiagnosticSeverity.Error,
                     "Native task duration, actual duration, and remaining duration share one format. Use the same unit and flags.", path));
             WriteBaselines(editor, task.Uid, path, task.Baselines, 0);
+            EditBaselineCosts(editor, task, path, task.Baselines, task.TimephasedData);
             if (_new && _profile.HasExtendedRecords && WriteBaselineCurves(editor, task, task.Baselines, task.TimephasedData))
                 HandleTree(path + "/Timephased");
             WriteCustomFields(editor, task.Uid, path, task.CustomFields, true);
@@ -140,6 +141,7 @@ internal sealed partial class ProjectNativeWriter {
                 editor is ProjectNativeTableEditor modern) WriteRates(modern, resource, path);
             WriteNotes(editor, resource, path);
             WriteBaselines(editor, resource.Uid, path, resource.Baselines, 1);
+            EditBaselineCosts(editor, resource, path, resource.Baselines, resource.TimephasedData);
             if (_new && _profile.HasExtendedRecords && WriteBaselineCurves(editor, resource, resource.Baselines, resource.TimephasedData))
                 HandleTree(path + "/Timephased");
             WriteCustomFields(editor, resource.Uid, path, resource.CustomFields, false);
@@ -214,6 +216,7 @@ internal sealed partial class ProjectNativeWriter {
             if ((_resourceGuidsChanged || Changed(path + "/Resource")) && assignment.Resource != null) Identity(editor, assignment.Uid, 0x0f40027e, EntityGuid(assignment.Resource, 2));
             WriteNotes(editor, assignment, path);
             WriteBaselines(editor, assignment.Uid, path, assignment.Baselines, 2);
+            EditBaselineCosts(editor, assignment, path, assignment.Baselines, assignment.TimephasedData);
         }
         editor.Export(_replacements);
     }

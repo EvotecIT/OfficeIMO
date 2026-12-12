@@ -3,6 +3,45 @@ namespace OfficeIMO.Project;
 internal sealed partial class ProjectNativeWriter {
     private readonly SortedSet<int> _writtenBaselineSlots = new();
 
+    // Patch only the two accumulators in a source pair already exposed by the reader.
+    // Other interval edits remain unhandled and are rejected by the native save assessment.
+    private void EditBaselineCosts(IProjectNativeTableEditor editor, ProjectEntity owner, string path,
+        ProjectCollection<ProjectBaseline> slots, ProjectCollection<ProjectTimephasedValue> values) {
+        if (_new || !_profile.HasExtendedRecords || editor is not ProjectNativeTableEditor table ||
+            !ChangedTree(path + "/Timephased") || Changed(path + "/Timephased/Count") || slots.Count > 11) return;
+        for (int i = 0; i < slots.Count; i++) {
+            var slot = slots[i];
+            string key = path + "/Baseline[" + i + "]";
+            if (slot.Number is not int number || (uint)number > 10 || Changed(key + "/Number") ||
+                !Changed(key + "/Cost") || !_original.TryGetValue(key + "/Cost", out var previous) ||
+                previous is not decimal oldCost || slot.Cost is not decimal amount ||
+                amount < 0 || amount > decimal.MaxValue / 100 || slot.Work is not ProjectWork work) continue;
+            var ids = ProjectNativeSchedulingProfile.BaselineFields(owner, number);
+            if (table.SourceValue(owner.Uid, ids.Field) is not ProjectNativeValue hours || hours.Length != 88 ||
+                table.SourceValue(owner.Uid, ids.Field + 1) is not ProjectNativeValue money ||
+                !ProjectNativeSchedulingProfile.MatchesBaseline(hours, money, work.Minutes, oldCost, owner, slot)) continue;
+            for (int j = 0; j < values.Count; j++) {
+                _token.ThrowIfCancellationRequested();
+                var item = values[j];
+                if (item.Type != ids.Cost) continue;
+                string row = path + "/Timephased[" + j + "]";
+                if (!Changed(row + "/Value") || Changed(row + "/Type") || Changed(row + "/Start") ||
+                    Changed(row + "/Finish") || Changed(row + "/Uid") || Changed(row + "/Unit") ||
+                    !decimal.TryParse(item.Value, System.Globalization.NumberStyles.AllowDecimalPoint,
+                        System.Globalization.CultureInfo.InvariantCulture, out decimal value) || value != amount * 100) continue;
+                double cents = (double)(amount * 100);
+                if (cents >= (double)decimal.MaxValue || (decimal)cents != amount * 100) continue;
+                byte[] data = money.Copy();
+                byte[] encoded = BitConverter.GetBytes(cents);
+                Buffer.BlockCopy(encoded, 0, data, data.Length - 32, 8);
+                Buffer.BlockCopy(encoded, 0, data, data.Length - 12, 8);
+                table.Set(owner.Uid, ids.Field + 1, data);
+                Handle(row + "/Value");
+                break;
+            }
+        }
+    }
+
     // All non-current intervals must be accounted for before the caller can handle the tree.
     private bool WriteBaselineCurves(IProjectNativeTableEditor editor, ProjectEntity owner,
         ProjectCollection<ProjectBaseline> slots, ProjectCollection<ProjectTimephasedValue> values) {

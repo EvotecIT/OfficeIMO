@@ -26,7 +26,7 @@ internal static partial class ProjectNativeSchedulingProfile {
             ? slot.Start <= start && slot.Finish >= finish
             : slot.Start == start && slot.Finish == finish);
 
-    // MPP14 single-span baselines have two independent variable records.
+    // MPP12 and MPP14 single-span baselines have two independent variable records.
     // Qualify both against their slot before adding either interval to the model.
     internal static void ReadBaselineCurves(ProjectDocument document, ProjectNativeTable tasks, ProjectNativeTable resources,
         ProjectNativeTable assignments, ProjectLoadOptions options, CancellationToken token) {
@@ -78,7 +78,7 @@ internal static partial class ProjectNativeSchedulingProfile {
         }
     }
 
-    private static bool MatchesBaseline(ProjectNativeValue hours, ProjectNativeValue money,
+    internal static bool MatchesBaseline(ProjectNativeValue hours, ProjectNativeValue money,
         decimal minutes, decimal cost, ProjectEntity owner, ProjectBaseline slot) {
         // Project can prefix a summary cost series with the zero-cost span of an unassigned child.
         int prefix = 0;

@@ -129,6 +129,32 @@ public sealed class ProjectNativeResaveTests {
     }
 
     [Fact]
+    public void CompactedAssignmentsIgnoreOnlyVerifiedDeletedSlots() {
+        var bytes = File.ReadAllBytes(ProjectNativeTests.Fixture("Plan.mpp", "Project2024BaselineCost"));
+        Assert.True(OfficeCompoundFileReader.TryRead(bytes, out OfficeCompoundFile? file, out var error), error);
+        const string prefix = "   114/TBkndAssn/";
+        var updates = new Dictionary<string, byte[]>();
+        foreach (var name in new[] { "FixedMeta", "Fixed2Meta" }) {
+            var metadata = (byte[])file!.Streams[prefix + name].Clone();
+            int width = (metadata.Length - 16) / 6;
+            for (int i = 0; i < 3; i++)
+                Buffer.BlockCopy(metadata, 16 + (2 * i + 1) * width, metadata, 16 + i * width, width);
+            metadata[8] = 3;
+            updates[prefix + name] = metadata;
+        }
+        using var project = ProjectDocument.Load(new MemoryStream(OfficeCompoundFileWriter.Rewrite(file!, updates)));
+        Assert.Equal(new[] { 2, 4, 6 }, project.Assignments.Select(a => a.Uid));
+        Assert.All(project.Assignments, a => Assert.Equal(11, a.Baselines.Count));
+        var secondary = updates[prefix + "Fixed2Meta"];
+        int deleted = 16 + 4 * ((secondary.Length - 16) / 6);
+        foreach (int offset in new[] { 4, 8 }) {
+            secondary[deleted + offset] ^= 1;
+            var malformed = OfficeCompoundFileWriter.Rewrite(file!, updates);
+            Assert.Throws<InvalidDataException>(() => ProjectDocument.Load(new MemoryStream(malformed)));
+            secondary[deleted + offset] ^= 1;
+        }
+    }
+    [Fact]
     public void ResavedAssignmentTableAcceptsOnlyRepeatedOffsetPairsAfterTheDeclaredRows() {
         var bytes = File.ReadAllBytes(ProjectNativeTests.Fixture("rich-fields.mpp", "Project2024Semantics"));
         Assert.True(OfficeCompoundFileReader.TryRead(bytes, out OfficeCompoundFile? file, out var error), error);
