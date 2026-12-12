@@ -110,9 +110,21 @@ public sealed class ProjectScheduleResult {
         CalculatedAssignments = calculatedAssignments;
         ExternalSources = new ReadOnlyCollection<ProjectExternalScheduleSource>((externalSources ?? Array.Empty<ProjectExternalScheduleSource>()).ToArray());
     }
+    // The applied result shares the immutable calculation, including decisions and external revision guards.
+    internal ProjectScheduleResult(ProjectScheduleResult applied) {
+        Document = applied.Document;
+        ModelRevision = Document.Revision;
+        RecalculatedActualCosts = applied.RecalculatedActualCosts;
+        Tasks = applied.Tasks;
+        Assignments = applied.Assignments;
+        CalculatedAssignments = applied.CalculatedAssignments;
+        ExternalSources = applied.ExternalSources;
+        Report = new ProjectReport(ModelRevision, applied.Report.Diagnostics);
+    }
+
     /// <summary>External projects contributing predecessor bounds. The result's task and assignment collections remain local; resource-pool analysis is a separate operation.</summary>
     public IReadOnlyList<ProjectExternalScheduleSource> ExternalSources { get; }
-    /// <summary>Revision used for calculation; applying to a different revision is rejected.</summary>
+    /// <summary>Model revision for this result. Recalculate returns the applied revision. Later changes invalidate it.</summary>
     public long ModelRevision { get; }
     /// <summary>Proposed task results, in outline order. Empty when input rules prevent calculation.</summary>
     public IReadOnlyList<ProjectTaskSchedule> Tasks { get; }

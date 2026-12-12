@@ -20,6 +20,12 @@ internal static partial class ProjectNativeSchedulingProfile {
         return (field, types.Work, types.Cost);
     }
 
+    // A summary may start with unassigned tasks before its first work interval.
+    internal static bool MatchesBaselineDates(ProjectEntity owner, ProjectBaseline slot, DateTime start, DateTime finish) =>
+        owner is ProjectResource || (owner is ProjectTask { IsSummary: true }
+            ? slot.Start <= start && slot.Finish >= finish
+            : slot.Start == start && slot.Finish == finish);
+
     // MPP14 single-span baselines have two independent variable records.
     // Qualify both against their slot before adding either interval to the model.
     internal static void ReadBaselineCurves(ProjectDocument document, ProjectNativeTable tasks, ProjectNativeTable resources,
@@ -52,8 +58,8 @@ internal static partial class ProjectNativeSchedulingProfile {
                     record.Value(types.Field + 1) is not ProjectNativeValue money) continue;
                 DateTime start = BaselineEpoch.AddTicks(hours.UInt32(44) * BaselineTick);
                 DateTime finish = BaselineEpoch.AddTicks(hours.UInt32(64) * BaselineTick);
-                if (finish <= start || owner is not ProjectResource && (slot.Start != start || slot.Finish != finish) ||
-                    !MatchesBaseline(hours, money, work.Minutes, cost)) continue;
+                if (finish <= start || !MatchesBaselineDates(owner, slot, start, finish) ||
+                    !MatchesBaseline(hours, money, work.Minutes, cost, owner, slot)) continue;
                 if (count + 2 > options.MaxTimephasedValues) throw new InvalidDataException("Project exceeds MaxTimephasedValues.");
                 count += 2;
                 Add(types.Work, ProjectXmlValue.Work(work));
@@ -73,16 +79,22 @@ internal static partial class ProjectNativeSchedulingProfile {
     }
 
     private static bool MatchesBaseline(ProjectNativeValue hours, ProjectNativeValue money,
-        decimal minutes, decimal cost) {
+        decimal minutes, decimal cost, ProjectEntity owner, ProjectBaseline slot) {
+        // Project can prefix a summary cost series with the zero-cost span of an unassigned child.
+        int prefix = 0;
+        if (money.Length == 116 && owner is ProjectTask { IsSummary: true } && slot.Start is DateTime first &&
+            (first - BaselineEpoch).Ticks == money.UInt32(32) * BaselineTick &&
+            money.UInt32(32) < money.UInt32(52) && money.UInt32(52) <= hours.UInt32(44) &&
+            money.Double(44) == 0 && money.Double(64) == 0) prefix = 40;
         if (hours.Length != 88 || hours.UInt32() != 0x00100003 || hours.UInt32(4) != 28 ||
-            money.Length != 76 || money.UInt32() != 0x00040003 || money.UInt32(4) != 16) return false;
-        if (hours.UInt32(44) != money.UInt32(32) || hours.UInt32(64) != money.UInt32(52) ||
-            hours.UInt32(84) != 0x340a75f7 || money.UInt32(72) != 0x340a75f7) return false;
+            money.Length != 76 + prefix || money.UInt32() != (prefix == 0 ? 0x00040003u : 0x00040005u) || money.UInt32(4) != 16) return false;
+        if (hours.UInt32(44) != money.UInt32(32 + prefix) || hours.UInt32(64) != money.UInt32(52 + prefix) ||
+            hours.UInt32(84) != 0x340a75f7 || money.UInt32(72 + prefix) != 0x340a75f7) return false;
         if (hours.Int32(20) <= 0 || hours.Int32(20) != hours.Int32(56) || hours.Int32(76) != 0 ||
             hours.Double(8) != (double)minutes * 1000 || hours.Double(48) != hours.Double(8) ||
-            hours.Double(68) != hours.Double(8) || money.Double(44) != money.Double(64)) return false;
+            hours.Double(68) != hours.Double(8) || money.Double(44 + prefix) != money.Double(64 + prefix)) return false;
         // Project's cost accumulator may differ from the scalar by one floating-point step.
         double expected = (double)(cost * 100);
-        return Math.Abs(money.Double(44) - expected) <= Math.Min(0.000001, expected * 1e-14);
+        return Math.Abs(money.Double(44 + prefix) - expected) <= Math.Min(0.000001, expected * 1e-14);
     }
 }

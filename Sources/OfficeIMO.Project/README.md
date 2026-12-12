@@ -57,7 +57,7 @@ closure.SetRecurrence(new ProjectRecurrenceRule {
 `GetRecurrence()` returns a detached copy. Change it and call
 `SetRecurrence(rule)` to apply the new dates to the exception.
 
-For a new plan, assignment calculation fills missing task flags, display IDs and zero dependency lags. Loading and saving keep stored schedule values. `Recalculate`, `ApplySchedule` and `CalculateSchedule` update or inspect task dates explicitly.
+For a new plan, assignment calculation fills missing task flags, display IDs and zero dependency lags. Loading and saving keep stored schedule values. Use `CalculateSchedule` to preview dates, `ApplySchedule` to accept a preview or `Recalculate` to calculate and apply in one step.
 
 ## Preview a schedule change
 
@@ -78,6 +78,26 @@ foreach (var change in preview.Changes) {
 
 The default preview calculates assignment work and costs. Pass explicit
 `ProjectScheduleOptions` to choose another profile. A missing cost stays unknown.
+
+## Capture a baseline
+
+Set an hourly rate on the delivery plan and capture the schedule returned by
+`Recalculate`. The summary starts with design on 5 October. Its 20 hours of
+assigned work and 2,500 in cost start with build on 8 October.
+
+<!-- powerforge:code source="Build/DocumentationExamples/Project/Program.cs" region="Baseline" -->
+```csharp
+engineer.StandardRate = 125m;
+var schedule = project.Recalculate(new ProjectScheduleOptions { CalculateAssignments = true });
+project.CaptureBaseline(schedule);
+project.Save("Delivery-Baseline.mpp");
+```
+<!-- /powerforge:code -->
+
+Capture uses slot zero by default. Use `baselineNumber` for slots 1–10 and
+`overwrite: true` to replace an existing slot. Capturing changes the document,
+so calculate a current result before capturing another baseline. See the
+[native support matrix](SUPPORT.md) for supported work and cost intervals.
 Check `preview.Before.Report` and `preview.After.Report` for calculation warnings.
 A preview leaves the source unchanged. To keep an edit, make it on the source
 and recalculate.

@@ -92,8 +92,10 @@ public sealed partial class ProjectDocument {
             if (!link.Lag.HasValue && !link.LagPercent.HasValue) link.Lag = ProjectDuration.WorkingDays(0);
     }
 
-    /// <summary>Calculates and explicitly applies task dates. Throws before mutation when calculation reports errors.</summary>
+    /// <summary>Calculates and applies a schedule, returning the result for the updated revision. Throws before mutation when calculation reports errors.</summary>
     public ProjectScheduleResult Recalculate(ProjectScheduleOptions? options = null, CancellationToken cancellationToken = default) {
-        var result = CalculateSchedule(options, cancellationToken); ApplySchedule(result, cancellationToken); return result;
+        var result = CalculateSchedule(options, cancellationToken);
+        ApplySchedule(result, cancellationToken);
+        return result.ModelRevision == Revision ? result : new ProjectScheduleResult(result);
     }
 }

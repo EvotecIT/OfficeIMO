@@ -28,3 +28,10 @@ foreach (var change in preview.Changes) {
     Console.WriteLine($"{change.TaskUid}  {change.FinishChange}  {change.CostChange}");
 }
 #endregion
+
+#region Baseline
+engineer.StandardRate = 125m;
+var schedule = project.Recalculate(new ProjectScheduleOptions { CalculateAssignments = true });
+project.CaptureBaseline(schedule);
+project.Save("Delivery-Baseline.mpp");
+#endregion
