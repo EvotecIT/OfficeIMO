@@ -741,11 +741,11 @@ namespace OfficeIMO.Word {
                 string? targetParagraph = index < targetParagraphs.Length ? targetParagraphs[index] : null;
                 OfficeXmlNode paragraph = cell.CreateElement(W, "p");
                 if (!string.IsNullOrEmpty(sourceParagraph)) {
-                    paragraph.Append(CreateDeletedRun(paragraph, sourceParagraph!, options));
+                    paragraph.Append(CreateDeletedRun(paragraph, sourceParagraph!, options, cellText: true));
                 }
 
                 if (!string.IsNullOrEmpty(targetParagraph)) {
-                    paragraph.Append(CreateInsertedRun(paragraph, targetParagraph!, options));
+                    paragraph.Append(CreateInsertedRun(paragraph, targetParagraph!, options, cellText: true));
                 }
 
                 cell.Append(paragraph);
@@ -849,25 +849,38 @@ namespace OfficeIMO.Word {
         }
 
         /// <summary>A <c>w:ins</c> holding a run with the text, made for <paramref name="context"/> to hold.</summary>
-        private static OfficeXmlNode CreateInsertedRun(OfficeXmlNode context, string text, WordComparisonOptions options) {
+        private static OfficeXmlNode CreateInsertedRun(OfficeXmlNode context, string text, WordComparisonOptions options, bool cellText = false) {
             OfficeXmlNode inserted = context.CreateElement(W, "ins");
             OfficeXmlNode run = inserted.CreateElement(W, "r");
             run.SetAttribute(W, "rsidR", WordHeadersAndFooters.GenerateRsid());
-            run.Append(CreateTextElement(run, "t", text));
+            AppendRevisionText(run, "t", text, cellText);
             SetRevisionAttributes(inserted, options.RevisionAuthor, options.RevisionDate ?? DateTime.Now);
             inserted.Append(run);
             return inserted;
         }
 
         /// <summary>A <c>w:del</c> holding a run with the deleted text, made for <paramref name="context"/> to hold.</summary>
-        private static OfficeXmlNode CreateDeletedRun(OfficeXmlNode context, string text, WordComparisonOptions options) {
+        private static OfficeXmlNode CreateDeletedRun(OfficeXmlNode context, string text, WordComparisonOptions options, bool cellText = false) {
             OfficeXmlNode deleted = context.CreateElement(W, "del");
             OfficeXmlNode run = deleted.CreateElement(W, "r");
             run.SetAttribute(W, "rsidDel", WordHeadersAndFooters.GenerateRsid());
-            run.Append(CreateTextElement(run, "delText", text));
+            AppendRevisionText(run, "delText", text, cellText);
             SetRevisionAttributes(deleted, options.RevisionAuthor, options.RevisionDate ?? DateTime.Now);
             deleted.Append(run);
             return deleted;
+        }
+
+        private static void AppendRevisionText(OfficeXmlNode run, string name, string text, bool cellText) {
+            // The cell snapshot represents explicit line breaks with a newline.
+            if (!cellText || text.IndexOf('\n') < 0) {
+                run.Append(CreateTextElement(run, name, text));
+                return;
+            }
+            string[] lines = text.Split('\n');
+            for (int i = 0; i < lines.Length; i++) {
+                if (i > 0) run.Append(run.CreateElement(W, "br"));
+                if (lines[i].Length > 0) run.Append(CreateTextElement(run, name, lines[i]));
+            }
         }
 
         private static OfficeXmlNode CreateTextElement(OfficeXmlNode run, string localName, string text) {

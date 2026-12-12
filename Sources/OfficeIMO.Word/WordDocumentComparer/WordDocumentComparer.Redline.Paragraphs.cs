@@ -42,8 +42,9 @@ namespace OfficeIMO.Word {
                 !HasFollowingParagraph(bodyEnd.Paragraph) && firstReplacement.HasValue &&
                 (bodyEnd.Paragraph.Child(OfficeXmlNamespaces.Math, "oMathPara").Exists ||
                  (bodyReplacements.Any(pair => sourceEntries[pair.SourceIndex!.Value] == bodyEnd &&
-                     targetEntries[pair.TargetIndex!.Value] != targetEnd) &&
-                  (HasTrailingBlank(targetEnd, bodyEnd) || (bodyReplacements.Count > 1 && sectionedText))));
+                     targetEntries[pair.TargetIndex!.Value] != targetEnd &&
+                     (HasTrailingBlank(targetEnd, bodyEnd) || (bodyReplacements.Count > 1 && sectionedText) ||
+                      targetEntries[pair.TargetIndex.Value].Paragraph.DescendantElements(W, "br").Any(br => GetBreakType(br) == "page")))));
             // A new list followed by blank paragraphs has a place for the removed
             // text, even when a floating picture follows the last source text.
             replacedTail |= bodyEnd != null && targetEnd != null && bodyEnd.Paragraph.Parent.Is(W, "body") &&
@@ -574,6 +575,30 @@ namespace OfficeIMO.Word {
         // How alike a deleted and an inserted paragraph must be for the pair to be shown as one edited paragraph.
         private const double ReplacedParagraphSimilarity = 0.5;
 
+        private static int? FindSharedHeadingPhrase(WordComparisonFinding heading,
+            List<(int SourceIndex, WordComparisonFinding Finding)> deletions) {
+            var phrases = new HashSet<(string, string)>(TitlePhrases(heading.TargetText));
+            if (phrases.Count == 0) return null;
+            int? match = null;
+            foreach (var deletion in deletions) {
+                if (!TitlePhrases(deletion.Finding.SourceText).Any(phrases.Contains)) continue;
+                if (match.HasValue) return null;
+                match = deletion.SourceIndex;
+            }
+            return match;
+
+            static IEnumerable<(string, string)> TitlePhrases(string? text) {
+                string? previous = null;
+                foreach (var token in OfficeTextTokenizer.Words(text)) {
+                    if (token.Kind == OfficeTextTokenKind.Whitespace) continue;
+                    string? current = token.Kind == OfficeTextTokenKind.Word && token.Text.Length > 1 &&
+                        char.IsUpper(token.Text[0]) ? token.Text : null;
+                    if (previous != null && current != null) yield return (previous, current);
+                    previous = current;
+                }
+            }
+        }
+
         // A new heading can combine terms from successive removed paragraphs. Anchor it to the
         // latter paragraph only when both title words occur once and in the same order.
         private static int? FindHeadingSource(WordComparisonFinding heading,
@@ -670,6 +695,19 @@ namespace OfficeIMO.Word {
                         pairedDeletions.Add(index);
                         places.Match(sourceParagraphs[index], targetParagraphs[start]);
                     }
+                }
+                // A single replacement heading can retain a phrase from a later deleted
+                // paragraph. Only pair it when the same title phrase identifies one source.
+                if (partKey == BodyPartKey && first > 0 && first + 1 == gap.Key.Gap && deletions.Count > 1 &&
+                    places.IsMatched(targetParagraphs[first - 1]) &&
+                    FindSharedHeadingPhrase(insertions[first], deletions) is int source &&
+                    !HasPicture(sourceParagraphs[source].Paragraph) && !HasPicture(targetParagraphs[first].Paragraph) &&
+                    !sourceParagraphs[source].Paragraph.Child(W, "pPr").Child(W, "sectPr").Exists &&
+                    !targetParagraphs[first].Paragraph.Child(W, "pPr").Child(W, "sectPr").Exists) {
+                    pairedInsertions.Add(first, sourceParagraphs[source]);
+                    pairedDeletions.Add(source);
+                    places.Match(sourceParagraphs[source], targetParagraphs[first]);
+                    continue;
                 }
                 for (int offset = 0; offset < deletions.Count && first + offset < gap.Key.Gap; offset++) {
                     int insertedIndex = first + offset;

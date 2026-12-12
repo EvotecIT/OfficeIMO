@@ -13,9 +13,11 @@ namespace OfficeIMO.Tests {
         [Theory]
         [InlineData("replace_body_ending_in_blank")]
         [InlineData("replace_with_sections")]
+        [InlineData("replace_with_pages")]
         [InlineData("replace_with_list")]
         [InlineData("end_with_control")]
         [InlineData("combine_heading")]
+        [InlineData("shared_heading")]
         [InlineData("heading_section")]
         [InlineData("replace_text_before_table")]
         [InlineData("replace_text_with_controls")]
@@ -41,6 +43,13 @@ namespace OfficeIMO.Tests {
                         target.AddParagraph().Edit(p => p.RemoveAllChildren());
                         target.AddParagraph().Edit(p => p.RemoveAllChildren());
                         break;
+                    case "replace_with_pages":
+                        source.AddParagraph("Some text");
+                        source.AddParagraph("Break details");
+                        target.AddParagraph("Page 1");
+                        target.AddParagraph().Edit(p => p.Append(new Run(new Break { Type = BreakValues.Page })));
+                        target.AddParagraph("Conclusion");
+                        break;
                     case "replace_with_sections":
                         source.AddParagraph("Alpha");
                         source.AddParagraph("Beta");
@@ -60,6 +69,19 @@ namespace OfficeIMO.Tests {
                         source.AddParagraph().Edit(p => p.Append(CreateRunContentControl("End", "end", "Closing")));
                         target.AddParagraph().Edit(p => p.Append(new Run(new Text("From ")),
                             CreateRunContentControl("Date", "date", "June"), new Run(new Text(" onwards"))));
+                        break;
+                    case "shared_heading":
+                        source.AddParagraph("Report 2025");
+                        source.AddParagraph("The report covers expenses");
+                        source.AddParagraph("1. Annual Operating Budget");
+                        source.AddParagraph("Retired item");
+                        source.AddParagraph("The report covers the following activities.");
+                        source.AddParagraph("Previous capital investments");
+                        source.AddParagraph("Approved projects");
+                        target.AddParagraph("Report 2025");
+                        target.AddParagraph("Revised Operating Budget Summary");
+                        target.AddParagraph("The report covers the following expenses.");
+                        target.AddParagraph("New requests and plans");
                         break;
                     case "heading_section":
                     case "combine_heading":
@@ -147,10 +169,21 @@ namespace OfficeIMO.Tests {
 
             string outputPath = Path.Combine(_directoryWithFiles, $"compare_redline_roundtrip_{scenario}_output.docx");
             WordDocumentComparer.Compare(sourcePath, targetPath, outputPath, new WordComparisonOptions { RevisionAuthor = "OfficeIMO Tests" });
+            if (scenario == "shared_heading") {
+                using var comparison = DocumentFormat.OpenXml.Packaging.WordprocessingDocument.Open(outputPath, false);
+                var unchanged = comparison.MainDocumentPart!.Document.Body!.Elements<Paragraph>().SelectMany(p => p.Elements<Run>());
+                Assert.Contains("Operating Budget", string.Concat(unchanged.Select(run => run.InnerText)));
+            }
             if (scenario == "combine_heading") {
                 using var comparison = DocumentFormat.OpenXml.Packaging.WordprocessingDocument.Open(outputPath, false);
                 var unchanged = comparison.MainDocumentPart!.Document.Body!.Elements<Paragraph>().SelectMany(p => p.Elements<Run>());
                 Assert.Contains(unchanged, run => run.InnerText == "Plans");
+            }
+            if (scenario == "replace_with_pages") {
+                using var comparison = DocumentFormat.OpenXml.Packaging.WordprocessingDocument.Open(outputPath, false);
+                Paragraph pageBreak = comparison.MainDocumentPart!.Document.Body!.Elements<Paragraph>()
+                    .Single(p => p.Descendants<Break>().Any());
+                Assert.Empty(pageBreak.Descendants<DeletedText>());
             }
             if (scenario is "replace_body_ending_in_blank" or "replace_with_list" or "replace_text_before_table" or "replace_text_with_controls") {
                 using var comparison = DocumentFormat.OpenXml.Packaging.WordprocessingDocument.Open(outputPath, false);

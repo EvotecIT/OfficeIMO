@@ -221,7 +221,7 @@ namespace OfficeIMO.Word {
                 if (targetEnd - targetIndex > sourceEnd - sourceIndex &&
                     targetIndex + 1 < targetEnd &&
                     GetTableSimilarity(sourceTables[sourceIndex], targetTables[targetIndex + 1], comparisonWorkBudget) >
-                    GetTableSimilarity(sourceTables[sourceIndex], targetTables[targetIndex], comparisonWorkBudget)) {
+                    Math.Max(MinimumTableAlignmentSimilarity, GetTableSimilarity(sourceTables[sourceIndex], targetTables[targetIndex], comparisonWorkBudget))) {
                     AddInsertedTableFinding(targetTables, targetIndex, result);
                     targetIndex++;
                     continue;
@@ -338,9 +338,33 @@ namespace OfficeIMO.Word {
             ComparisonWorkBudget comparisonWorkBudget) {
             int sourceIndex = sourceStart;
             int targetIndex = targetStart;
+            // A merged heading followed by a wider detail row can survive the removal of
+            // introductory rows. Keep that pair together even if the next detail row is blank.
+            int alignedThrough = -1;
+            if (sourceEnd - sourceStart > targetEnd - targetStart && targetStart + 1 < targetEnd &&
+                HasDescendant(targetRows[targetStart], W, "gridSpan")) {
+                int columns = RowCells(targetRows[targetStart + 1]).Count;
+                if (columns > RowCells(targetRows[targetStart]).Count) {
+                    for (int row = sourceStart; row + 1 < sourceEnd; row++) {
+                        if (RowCells(sourceRows[row + 1]).Count != columns) continue;
+                        if (RowCells(sourceRows[row]).Count == 1 && HasDescendant(sourceRows[row], W, "gridSpan")) {
+                            alignedThrough = row + 1;
+                            while (sourceIndex < row) {
+                                AddDeletedTableRowFinding(sourceRows, tableIndex, tableDocumentOrder, sourceIndex, targetIndex, result);
+                                sourceIndex++;
+                            }
+                        }
+                        break;
+                    }
+                }
+            }
 
             while (sourceIndex < sourceEnd && targetIndex < targetEnd) {
-                int betterTargetIndex = FindBetterTargetRowAlignmentIndex(
+                // Keep parallel edits together when rows retain an unchanged cell.
+                bool aligned = sourceIndex <= alignedThrough ||
+                    (sourceEnd - sourceIndex == targetEnd - targetIndex &&
+                     ShareCellAtSamePosition(sourceRows[sourceIndex], targetRows[targetIndex], options));
+                int betterTargetIndex = aligned ? targetIndex : FindBetterTargetRowAlignmentIndex(
                     sourceRows[sourceIndex],
                     sourceRowComparisonTexts[sourceIndex],
                     targetRows,
@@ -357,7 +381,7 @@ namespace OfficeIMO.Word {
                     continue;
                 }
 
-                int betterSourceIndex = FindBetterSourceRowAlignmentIndex(
+                int betterSourceIndex = aligned ? sourceIndex : FindBetterSourceRowAlignmentIndex(
                     sourceRows,
                     sourceRowComparisonTexts,
                     sourceIndex,
@@ -397,6 +421,17 @@ namespace OfficeIMO.Word {
                 AddDeletedTableRowFinding(sourceRows, tableIndex, tableDocumentOrder, sourceIndex, targetIndex, result);
                 sourceIndex++;
             }
+        }
+
+        private static bool ShareCellAtSamePosition(OfficeXmlNode source, OfficeXmlNode target, WordComparisonOptions options) {
+            List<OfficeXmlNode> left = RowCells(source);
+            List<OfficeXmlNode> right = RowCells(target);
+            if (left.Count < 2 || left.Count != right.Count) return false;
+            for (int i = 0; i < left.Count; i++) {
+                string text = GetCellText(left[i]);
+                if (!string.IsNullOrWhiteSpace(text) && AreComparisonTextEqual(text, GetCellText(right[i]), options)) return true;
+            }
+            return false;
         }
 
         // A few shared characters in a later row or cell are weak evidence of an insertion.
@@ -449,6 +484,10 @@ namespace OfficeIMO.Word {
                 sourceEnd,
                 index => GetRowAlignmentPrefilterSimilarity(sourceRows[index], sourceComparisonTexts[index], targetRow, targetComparisonText, comparisonWorkBudget),
                 comparisonWorkBudget)) {
+                // Empty cells share separators with every row. Do not shift populated data onto them.
+                if (currentSimilarity < MinimumTableAlignmentSimilarity &&
+                    sourceComparisonTexts[index].All(c => c == '|' || char.IsWhiteSpace(c)) &&
+                    targetComparisonText.Any(char.IsLetterOrDigit)) continue;
                 double similarity = GetRowSimilarity(sourceRows[index], sourceComparisonTexts[index], targetRow, targetComparisonText, comparisonWorkBudget);
                 if (similarity > bestSimilarity) {
                     bestSimilarity = similarity;

@@ -49,6 +49,59 @@ namespace OfficeIMO.Tests {
                 finding.TargetText == "Summary");
         }
 
+        [Fact]
+        public void CompareStructureKeepsTheFirstTableAndItsLineBreakWhenALaterTableOnlySharesLetters() {
+            string prefix = Path.Combine(_directoryWithFiles, "compare_table_break");
+            string source = prefix + "_source.docx", target = prefix + "_target.docx", output = prefix + "_output.docx";
+            CreateDocumentWithTables(source, CreateComparisonTable(new[] { "Annual operating costs" }));
+            Table first = CreateComparisonTable(new[] { "VAT" });
+            first.Descendants<Run>().Single().Append(new Break(), new Text("UK"));
+            CreateDocumentWithTables(target, first, CreateComparisonTable(new[] { "Admin" }));
+
+            WordComparisonResult result = WordDocumentComparer.Compare(source, target, output);
+            Assert.Contains(result.Findings, finding => finding.Scope == WordComparisonScope.Table &&
+                finding.ChangeKind == WordComparisonChangeKind.Inserted && finding.TargetText == "Admin");
+            using var accepted = WordprocessingDocument.Open(ResolveRedline(output, prefix, true), false);
+            var run = accepted.MainDocumentPart!.Document.Body!.Descendants<Table>().First().Descendants<Run>().Single();
+            Assert.Collection(run.ChildElements.Where(e => e is Text or Break),
+                e => Assert.Equal("VAT", e.InnerText), e => Assert.IsType<Break>(e), e => Assert.Equal("UK", e.InnerText));
+        }
+
+        [Fact]
+        public void CompareStructureKeepsRowsAlignedByAnUnchangedCell() {
+            string prefix = Path.Combine(_directoryWithFiles, "compare_parallel_rows");
+            string source = prefix + "_source.docx", target = prefix + "_target.docx";
+            CreateDocumentWithTables(source, CreateComparisonTable(
+                new[] { "Retired item", "North" }, new[] { "Product B", "South" }));
+            CreateDocumentWithTables(target, CreateComparisonTable(
+                new[] { "Product B revised", "North" }, new[] { "Product C", "South" }));
+
+            WordComparisonResult result = WordDocumentComparer.Compare(source, target);
+            Assert.Contains(result.Findings, finding => finding.Scope == WordComparisonScope.TableCell &&
+                finding.SourceText == "Retired item" && finding.TargetText == "Product B revised");
+            Assert.Contains(result.Findings, finding => finding.Scope == WordComparisonScope.TableCell &&
+                finding.SourceText == "Product B" && finding.TargetText == "Product C");
+        }
+
+        [Fact]
+        public void CompareStructurePairsMergedHeadingsBeforeTheirDetailRows() {
+            string prefix = Path.Combine(_directoryWithFiles, "compare_merged_headings");
+            string source = prefix + "_source.docx", target = prefix + "_target.docx";
+            Table original = CreateComparisonTable(new[] { "Preface", "Notes" }, new[] { "Expenses" },
+                new[] { "Travel", "Rate", "Total" }, new[] { "", "", "" });
+            Table edited = CreateComparisonTable(new[] { "Budget", "Year" }, new[] { "1", "2", "3" });
+            original.Elements<TableRow>().ElementAt(1).GetFirstChild<TableCell>()!.PrependChild(new TableCellProperties(new GridSpan { Val = 3 }));
+            edited.Descendants<TableCell>().First().PrependChild(new TableCellProperties(new GridSpan { Val = 2 }));
+            CreateDocumentWithTables(source, original);
+            CreateDocumentWithTables(target, edited);
+
+            WordComparisonResult result = WordDocumentComparer.Compare(source, target);
+            Assert.Contains(result.Findings, finding => finding.Scope == WordComparisonScope.TableCell &&
+                finding.SourceText == "Expenses" && finding.TargetText == "Budget");
+            Assert.Contains(result.Findings, finding => finding.Scope == WordComparisonScope.TableCell &&
+                finding.SourceText == "Travel" && finding.TargetText == "1");
+        }
+
         [Theory]
         [InlineData(true)]
         [InlineData(false)]
