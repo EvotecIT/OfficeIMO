@@ -96,7 +96,7 @@ internal sealed partial class ProjectScheduler {
                 node.Minutes = node.Allocation.Build(finish, false).Duration;
             foreach (var link in node.Out) {
                 var successor = _nodes[link.Successor];
-                DateTime bound = Lag(link, BeforeDelay(successor, ToFinish(link) ? successor.LateFinish : successor.LateStart), true, out decimal reverseLag);
+                DateTime bound = Lag(link, BeforeDelay(successor, ToFinish(link), late: true), true, out decimal reverseLag);
                 DateTime candidate = FromFinish(link) ? bound : Add(node, bound, node.Minutes);
                 if (candidate <= finish) trace?.Add(new ProjectScheduleDecision(ProjectScheduleRule.Dependency,
                     null, candidate, link.Successor.Uid, link, -reverseLag));
@@ -167,8 +167,14 @@ internal sealed partial class ProjectScheduler {
                     "The proposed finish exceeds the deadline; total float includes this target.", "/Task[UID=" + task.Uid + "]"));
         }
     }
-    private DateTime BeforeDelay(Node node, DateTime date) {
+    private DateTime BeforeDelay(Node node, bool finish, bool late) {
+        var date = finish ? (late ? node.LateFinish : node.Finish) : (late ? node.LateStart : node.Start);
         if (node.Task.LevelingDelay is not ProjectDuration delay || delay.Value <= 0 || node.Task.IsManual == true) return date;
+        // A start bound with no float must keep its original eligible start.
+        // Subtracting elapsed time from a Monday snap can land on Sunday and
+        // incorrectly grant an extra working day to the predecessor.
+        if (!finish && delay.IsElapsed && node.EarlyStart == node.LateStart && date == node.EarlyStart)
+            return node.BeforeLevelingAnchor;
         decimal minutes = delay.Minutes(ProjectXmlValue.MinutesPerUnit(delay.Unit, delay.IsElapsed, _document));
         return delay.IsElapsed ? date.Subtract(ProjectXmlValue.MinutesToSpan(minutes)) : node.Calendar.Add(date, -minutes);
     }
@@ -184,7 +190,7 @@ internal sealed partial class ProjectScheduler {
             decimal free = MinutesBetween(node, node.Finish, horizon);
             foreach (var link in node.Out) {
                 var successor = _nodes[link.Successor];
-                DateTime bound = Lag(link, BeforeDelay(successor, ToFinish(link) ? successor.Finish : successor.Start), true);
+                DateTime bound = Lag(link, BeforeDelay(successor, ToFinish(link), late: false), true);
                 DateTime anchor = FromFinish(link) ? node.Finish : node.Start;
                 free = Math.Min(free, MinutesBetween(node, anchor, bound));
             }

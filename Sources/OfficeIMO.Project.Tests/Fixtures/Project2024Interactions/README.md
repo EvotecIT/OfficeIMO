@@ -1,6 +1,6 @@
 # Summary slack, deadlines and leveling delays
 
-Microsoft Project desktop 16.0.20625.20206 saved each MPP and XML pair. These synthetic OfficeIMO schedules start on Monday 5 October 2026 at 08:00 with the standard eight-hour working day. Tasks are automatic. The repository license covers these fixtures.
+Microsoft Project desktop 16.0.20625.20206 saved each MPP and XML pair. Unless specified otherwise, these synthetic OfficeIMO schedules start on Monday 5 October 2026 at 08:00 with the standard eight-hour working day. Tasks are automatic. The repository license covers these fixtures.
 
 - **mixed** closes Wednesday 7 October. Design takes three days with a start-no-earlier-than constraint on Tuesday at 08:00. Eight one-day tasks follow it with FS+2h, SS+50%, FF-1d, SF+2d, FS-50%, FF+2h, SS-2h and SF+1d links. The first has a deadline on 12 October at 17:00. The child misses its deadline by two working hours while the summary has zero total slack.
 - **span** contains six pairs of one-day and two-day tasks. The first pair has noon deadlines on their respective finish dates. Only the first task in the second pair has a noon deadline. The third pair delays the second task until Tuesday at 08:00. The fourth pair is unconstrained. The fifth uses an internal finish-to-start link. Its first task has zero free slack but the summary has two working days. The final pair extends the second task to five days.
@@ -8,5 +8,7 @@ Microsoft Project desktop 16.0.20625.20206 saved each MPP and XML pair. These sy
 - **delay** gives six one-day tasks delays of zero and 90 minutes, one hour, two days, one day and one week. Project stores them as elapsed units. The last task starts on the following Monday.
 - **delayed-links** follows a five-day predecessor with four delayed tasks. The delays start on Monday morning after the Friday finish. Another task waits 90 minutes from a Tuesday 09:00 constraint.
 - **delay-types** uses FS, SS, FF and SF links with two days of lag and a 90-minute elapsed delay on each successor.
+- **delayfamily** starts on Thursday 8 October. Four pairs use FS, SS+1d, FF+1d and SF+2d. Each successor is eligible Friday morning, waits 30 elapsed hours and starts Monday at 08:00. All four predecessors have zero slack.
+- **delayfamily2** adds an independent five-day task to the same schedule. The first two predecessors now have 960 minutes of total slack and 480 minutes of free slack. The finish-based pairs have 660 minutes of total slack and zero free slack.
 
 Run the schedule-corpus verifier from [Build/Project](../../../../Build/Project/README.md) to compare stored dates, float, critical flags and durations against both input paths.

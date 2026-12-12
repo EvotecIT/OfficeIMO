@@ -20,6 +20,8 @@ public sealed class ProjectScheduleDecisionTests {
     [InlineData("delay", 7)]
     [InlineData("delayed-links", 7)]
     [InlineData("delay-types", 7)]
+    [InlineData("delayfamily", 9)]
+    [InlineData("delayfamily2", 10)]
     [InlineData("mixed", 11)]
     [InlineData("span", 19)]
     [InlineData("external", 13)]
