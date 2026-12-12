@@ -32,7 +32,10 @@ public sealed class WindowsSpoolerQualificationTests : IDisposable {
         Assert.NotNull(bytes);
         var page = Assert.Single(OfficeIMO.Xps.XpsDocument.Load(bytes).Pages);
         var markup = page.GetMarkup();
-        Assert.True(markup.Descendants().Count(e => e.Name.LocalName == "Path") > 5);
+        // Renderers may combine a run into one path. Check for the contours of the letters.
+        string contours = string.Concat(markup.Descendants().Where(e => e.Name.LocalName == "Path")
+            .Select(e => (string?)e.Attribute("Data")));
+        Assert.True(contours.Count(c => c is 'M' or 'm') >= 13, contours[..Math.Min(400, contours.Length)]);
         Assert.DoesNotContain(markup.Descendants(), e => e.Name.LocalName == "ImageBrush");
         Assert.Equal(595 * 96D / 72, page.Width, 2);
     }

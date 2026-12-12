@@ -10138,6 +10138,12 @@
               "pipeline": "none"
             },
             {
+              "name": "PreferDirect",
+              "type": "SwitchParameter",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
               "name": "UsePrintQueue",
               "type": "SwitchParameter",
               "mandatory": false,
@@ -10306,6 +10312,12 @@
             },
             {
               "name": "RequireEncryptedIpp",
+              "type": "SwitchParameter",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "PreferDirect",
               "type": "SwitchParameter",
               "mandatory": false,
               "pipeline": "none"
@@ -10511,6 +10523,12 @@
               "pipeline": "none"
             },
             {
+              "name": "PreferDirect",
+              "type": "SwitchParameter",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
               "name": "UsePrintQueue",
               "type": "SwitchParameter",
               "mandatory": false,
@@ -10679,6 +10697,12 @@
             },
             {
               "name": "RequireEncryptedIpp",
+              "type": "SwitchParameter",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "PreferDirect",
               "type": "SwitchParameter",
               "mandatory": false,
               "pipeline": "none"
