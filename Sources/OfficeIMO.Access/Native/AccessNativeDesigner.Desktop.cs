@@ -2,6 +2,9 @@ using System.Text;
 
 namespace OfficeIMO.Access {
     internal static partial class AccessNativeDesigner {
+        private static bool MatchesDesktopProperties(AccessDesignerNode node, params (uint, ushort)[] expected) =>
+            node.Properties.Select(p => (p.NativeId, p.NativeCode)).SequenceEqual(expected);
+
         // Desktop Jet stores control templates before the sections. Only the section
         // child lists change. The printer settings, templates and retained controls
         // retain their original bytes, including class and event identities, except for a shifted tab index.

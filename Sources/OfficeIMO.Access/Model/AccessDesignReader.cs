@@ -210,6 +210,17 @@ namespace OfficeIMO.Access {
             _ => false
         };
 
+        internal static void ValidateEmptyDesktopForm(AccessDesigner host) {
+            if (host.Document.Profile == AccessFormatProfile.Jet4) {
+                if (!host.CanEditAdditiveBaseProperties)
+                    throw new NotSupportedException("Expected a classless desktop form with an additive property tree.");
+            } else {
+                ValidateStorage(host, hasClass: false);
+                if (host.Document.Profile != AccessFormatProfile.Ace12 || host.Definition?.ExtendedCompact != false)
+                    throw new NotSupportedException("Expected an expanded ACE 12 desktop form.");
+            }
+        }
+
         private static void ValidateStorage(AccessDesigner host, bool hasClass) {
             var path = host.StoragePath;
             if (path == null || host.Streams.Count != 4) throw new NotSupportedException("Unqualified designer storage.");

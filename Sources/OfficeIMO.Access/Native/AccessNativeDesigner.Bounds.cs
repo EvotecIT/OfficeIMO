@@ -41,7 +41,7 @@ namespace OfficeIMO.Access {
             return result;
         }
 
-        internal static byte[] Resize(byte[] bytes, AccessSection? section, int size, int maximumNodes, CancellationToken cancellation, bool desktopReport) {
+        internal static byte[] Resize(byte[] bytes, AccessSection? section, int size, int maximumNodes, CancellationToken cancellation, AccessNativeDatabase.CompactEdit edit) {
             if (size is < 1 or > 31680) throw new ArgumentOutOfRangeException(section.HasValue ? "height" : "width");
             int kind = section switch {
                 null => 0,
@@ -55,6 +55,9 @@ namespace OfficeIMO.Access {
                 _ => throw new ArgumentOutOfRangeException(nameof(section))
             };
             var root = Read(bytes, maximumNodes, cancellation);
+            if (edit == AccessNativeDatabase.CompactEdit.EmptyFormSize)
+                return ResizeEmptyDesktopForm(bytes, root, section, size);
+            bool desktopReport = edit == AccessNativeDatabase.CompactEdit.DesktopReportGeometry;
             if (root?.NativeKind is not (150 or 151) || (root.NativeKind == 150 && root.FormView == null) ||
                 !desktopReport && !root.ExtendedCompact && root.Properties.Any(p => p.NativeCode is not (150 or 376 or 156 or 17) && !IsEventCode(p.NativeCode) &&
                     !(root.NativeKind == 150 && p.NativeCode == 147)))
@@ -102,6 +105,31 @@ namespace OfficeIMO.Access {
             if (section.HasValue) Set(result, target, 96, 44, size);
             else Set(result, target, 99, 150, size);
             return result;
+        }
+
+        // The Jet overlay is already validated as additive. Both dimensions must be
+        // present in the base stream so its offsets never refer to overlay bytes.
+        private static byte[] ResizeEmptyDesktopForm(byte[] bytes, AccessDesignerNode? root, AccessSection? section, int size) {
+            if (root is not { NativeKind: 150, FormView: AccessFormView.Single, RecordSource: null, Width: > 0 } ||
+                root.Children.Count != 1 || root.Children[0] is not { NativeKind: 152, Name: "Detail", Height: > 0 } detail ||
+                detail.Children.Count != 0 || root.EventBindings.Count != 0 || detail.EventBindings.Count != 0)
+                throw new NotSupportedException("Expected a single, empty desktop form without events.");
+            bool known = root.ExtendedCompact
+                ? MatchesDesktopProperties(root, (20,314), (28,373), (48,147), (61,309), (66,318), (98,42), (99,150),
+                    (101,161), (106,129), (107,12), (160,319), (206,364), (208,376), (209,377), (221,17), (231,160)) &&
+                  MatchesDesktopProperties(detail, (96,44), (223,20), (231,376))
+                : MatchesDesktopProperties(root, (20,314), (28,373), (48,147), (56,244), (61,309), (66,318), (98,42),
+                    (99,150), (101,161), (106,129), (107,12), (160,319), (206,364), (208,376), (209,377), (221,17),
+                    (231,160), (305,452), (392,560), (394,562), (397,573), (400,583), (403,593), (404,704), (407,620),
+                    (410,616), (411,623), (414,629), (416,631)) &&
+                  MatchesDesktopProperties(detail, (96,44), (223,20), (231,376), (256,476), (267,572), (268,629), (270,631), (271,617));
+            if (!known) throw new NotSupportedException("Unrecognized desktop form properties.");
+            if (section.HasValue && section != AccessSection.Detail)
+                throw new ArgumentException("The form only has a Detail section.", nameof(section));
+            var changed = (byte[])bytes.Clone();
+            if (section.HasValue) Set(changed, detail, 96, 44, size);
+            else Set(changed, root, 99, 150, size);
+            return changed;
         }
 
         private static IReadOnlyList<AccessDesignerNode> GeometrySections(AccessDesignerNode root) =>

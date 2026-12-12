@@ -292,7 +292,6 @@ namespace OfficeIMO.Access.Tests {
             Assert.Equal("Synthetic OfficeIMO form", form.Definition!.Caption);
             Assert.Equal(5952, Assert.Single(form.Definition.Children).Height);
             Assert.Throws<NotSupportedException>(() => form.SetEventBinding(AccessEventKind.Open, "=1"));
-            Assert.Throws<NotSupportedException>(() => form.SetSectionHeight(AccessSection.Detail, 6100));
             var report = document.Reports["FixtureReport"];
             byte[] Bytes(string name) => report.Streams.Single(s => s.Path == report.StoragePath + name).Payload.GetBytes();
             var original = AccessNativeDesigner.Read(Bytes("Blob"), 1000, default)!;

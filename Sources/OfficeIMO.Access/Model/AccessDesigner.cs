@@ -134,10 +134,11 @@ namespace OfficeIMO.Access {
                 ? AccessNativeDatabase.CompactEdit.DesktopReportGeometry : AccessNativeDatabase.CompactEdit.Property;
 
         private void Resize(AccessSection? section, int size, CancellationToken cancellationToken) {
-            var edit = GeometryEdit;
+            var edit = Definition is { NativeKind: 150, RecordSource: null } root &&
+                root.Properties.Any(p => p.NativeCode == 377) && root.Children.Count == 1
+                ? AccessNativeDatabase.CompactEdit.EmptyFormSize : GeometryEdit;
             Document.EditGeometry(this, section.HasValue ? "designer.height" : "designer.width", (bytes, _, limit) =>
-                AccessNativeDesigner.Resize(bytes, section, size, limit, cancellationToken,
-                    edit == AccessNativeDatabase.CompactEdit.DesktopReportGeometry), cancellationToken, edit);
+                AccessNativeDesigner.Resize(bytes, section, size, limit, cancellationToken, edit), cancellationToken, edit);
         }
 
         /// <summary>Sets the form or report width in twips. All controls must fit within the new width.</summary>

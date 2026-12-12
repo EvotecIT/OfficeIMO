@@ -1475,8 +1475,39 @@ namespace OfficeIMO.Access.Tests {
             Assert.Equal(bytes, output.ToArray());
         }
 
+        [Theory]
+        [InlineData("Application/objects-jet4.mdb")]
+        [InlineData("Application/objects-ace12.accdb")]
+        public void EmptyDesktopFormResizesWithoutChangingOtherStreams(string fixture) {
+            using var document = AccessDocument.Load(Fixture(fixture));
+            var form = document.Forms["FixtureForm"];
+            var original = form.Streams.ToDictionary(s => s.Path, s => s.Payload.GetBytes());
+            Assert.Throws<ArgumentException>(() => form.SetSectionHeight(AccessSection.FormFooter, 600));
+            Assert.Throws<ArgumentOutOfRangeException>(() => form.SetWidth(31681));
+            Assert.False(document.IsModified);
+            form.SetSectionHeight(AccessSection.Detail, 6100);
+            Assert.Equal(6100, Assert.Single(form.Definition!.Children).Height);
+            form.SetWidth(4100);
+            form.SetSectionHeight(AccessSection.Detail, 500);
+            using var output = new MemoryStream();
+            document.Save(output);
+            output.Position = 0;
+            using var reloaded = AccessDocument.Load(output);
+            var saved = reloaded.Forms["FixtureForm"];
+            Assert.Equal(4100, saved.Definition!.Width);
+            Assert.Equal(500, Assert.Single(saved.Definition.Children).Height);
+            Assert.Equal("Synthetic OfficeIMO form", saved.Definition.Caption);
+            Assert.Equal(original.Count, saved.Streams.Count);
+            foreach (var stream in saved.Streams.Where(s => s.Path != saved.StoragePath + "Blob"))
+                Assert.Equal(original[stream.Path], stream.Payload.GetBytes());
+            saved.SetSectionHeight(AccessSection.Detail, 5952);
+            saved.SetWidth(6994);
+            foreach (var stream in saved.Streams)
+                Assert.Equal(original[stream.Path], stream.Payload.GetBytes());
+        }
+
         [Fact]
-        public void ConflictingDeltaBlocksCaptionEditsAndKeepsTheOriginalFile() {
+        public void ConflictingDeltaBlocksDesignerEditsAndKeepsTheOriginalFile() {
             byte[] bytes = File.ReadAllBytes(Fixture("Application/objects-jet4.mdb"));
             using var source = AccessDocument.Load(new MemoryStream(bytes));
             var delta = source.Forms["FixtureForm"].Streams.Single(s => s.Path.EndsWith("/BlobDelta", StringComparison.Ordinal));
@@ -1495,6 +1526,8 @@ namespace OfficeIMO.Access.Tests {
             Assert.Equal(expected, form.Streams.Single(s => s.Path == delta.Path).Payload.GetBytes());
             Assert.Null(form.Definition);
             Assert.Throws<NotSupportedException>(() => form.SetCaption("Unresolved"));
+            Assert.Throws<NotSupportedException>(() => form.SetWidth(4100));
+            Assert.Throws<NotSupportedException>(() => form.SetSectionHeight(AccessSection.Detail, 500));
             var report = document.AssessSave("copy.accdb");
             Assert.Contains(report.Diagnostics, d => d.Code == "access.conversion.blocked.opaque-designer" && d.ObjectId == form.Id);
             Assert.DoesNotContain(report.Diagnostics, d => d.Code == "access.conversion.blocked.designer-delta" && d.ObjectId == form.Id);

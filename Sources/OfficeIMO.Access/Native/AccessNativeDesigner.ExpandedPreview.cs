@@ -11,27 +11,24 @@ namespace OfficeIMO.Access {
                 return false;
 
             var detail = DesktopSections(root).Single();
-            return MatchesPreviewProperties(root, (20,314), (28,373), (48,147), (61,309), (66,318), (98,42),
+            return MatchesDesktopProperties(root, (20,314), (28,373), (48,147), (61,309), (66,318), (98,42),
                        (99,150), (101,161), (103,158), (106,129), (107,12), (160,319), (206,364), (208,376),
                        (220,156), (221,17), (231,160), (305,452), (400,583)) &&
-                MatchesPreviewProperties(root.Children[0], (50,29), (56,243), (100,35), (157,8), (158,204), (222,34)) &&
-                MatchesPreviewProperties(root.Children[1], (17,358), (60,243), (61,11), (98,150), (103,52),
+                MatchesDesktopProperties(root.Children[0], (50,29), (56,243), (100,35), (157,8), (158,204), (222,34)) &&
+                MatchesDesktopProperties(root.Children[1], (17,358), (60,243), (61,11), (98,150), (103,52),
                     (105,35), (157,8), (159,204), (232,34), (259,446)) &&
-                MatchesPreviewProperties(root.Children[2], (58,243), (59,11), (101,150), (106,52), (108,35),
+                MatchesDesktopProperties(root.Children[2], (58,243), (59,11), (101,150), (106,52), (108,35),
                     (158,8), (160,204), (234,34)) &&
-                MatchesPreviewProperties(detail, (96,44), (223,20), (231,376));
+                MatchesDesktopProperties(detail, (96,44), (223,20), (231,376));
         }
-
-        private static bool MatchesPreviewProperties(AccessDesignerNode node, params (uint, ushort)[] expected) =>
-            node.Properties.Select(p => (p.NativeId, p.NativeCode)).SequenceEqual(expected);
 
         private static uint ExpandedPreviewGeometryId(AccessDesignerNode control) {
             bool supported = control.NativeKind switch {
-                100 => MatchesPreviewProperties(control, (53,159), (96,54), (97,141), (98,150), (99,44),
+                100 => MatchesDesktopProperties(control, (53,159), (96,54), (97,141), (98,150), (99,44),
                     (220,20), (221,17), (234,376)),
-                109 => MatchesPreviewProperties(control, (55,159), (70,379), (96,54), (97,141), (98,150),
+                109 => MatchesDesktopProperties(control, (55,159), (70,379), (96,54), (97,141), (98,150),
                     (99,44), (220,20), (221,27), (250,376), (299,0)),
-                111 => MatchesPreviewProperties(control, (53,159), (68,379), (99,54), (100,141), (101,150),
+                111 => MatchesDesktopProperties(control, (53,159), (68,379), (99,54), (100,141), (101,150),
                     (102,44), (110,261), (188,346), (190,376), (220,20), (221,27), (222,93), (223,91), (306,0)),
                 _ => false
             };
