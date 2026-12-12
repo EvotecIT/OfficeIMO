@@ -63,7 +63,7 @@ namespace OfficeIMO.Excel {
                 views.Append(new PivotXml.Slicer {
                     Name = viewName,
                     Cache = cacheName,
-                    Caption = string.IsNullOrWhiteSpace(options.Caption) ? columnName : options.Caption!.Trim(),
+                    Caption = string.IsNullOrWhiteSpace(options.Caption) ? Utilities.ExcelSanitizer.EncodeTableColumnName(columnName) : options.Caption!.Trim(),
                     ColumnCount = (uint)options.ItemColumns,
                     ShowCaption = options.ShowCaption,
                     LockedPosition = options.LockedPosition,
@@ -93,8 +93,8 @@ namespace OfficeIMO.Excel {
         private static uint ResolveTableSlicerColumn(SlicerTableSource table, string column, out string columnName) {
             OfficeXmlNode columns = table.Table.Child(OfficeXmlNamespaces.SpreadsheetML, "tableColumns");
             foreach (OfficeXmlNode tableColumn in columns.Children(OfficeXmlNamespaces.SpreadsheetML, "tableColumn")) {
-                if (!string.Equals(tableColumn.Attribute("name"), column, StringComparison.OrdinalIgnoreCase)) continue;
-                columnName = tableColumn.Attribute("name")!;
+                if (!string.Equals(Utilities.ExcelSanitizer.DecodeXString(tableColumn.Attribute("name") ?? string.Empty), column, StringComparison.OrdinalIgnoreCase)) continue;
+                columnName = Utilities.ExcelSanitizer.DecodeXString(tableColumn.Attribute("name") ?? string.Empty);
                 return tableColumn.UInt32Attribute("id")
                     ?? throw new InvalidDataException($"Column '{columnName}' of table '{table.Name}' has no id.");
             }
@@ -129,7 +129,7 @@ namespace OfficeIMO.Excel {
                     .Select(definedName => definedName.Attribute("name") ?? string.Empty)));
             var definition = new PivotXml.SlicerCacheDefinition {
                 Name = name,
-                SourceName = columnName
+                SourceName = Utilities.ExcelSanitizer.EncodeTableColumnName(columnName)
             };
             XNamespace x14 = PivotXml.Element.Excel2010;
             XNamespace x15 = PivotXml.Element.Excel2013;

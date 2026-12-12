@@ -200,12 +200,11 @@ namespace OfficeIMO.Excel {
                 foreach (char character in value) {
                     builder.Append(character);
                     if (character == '"') builder.Append('"');
-                    if (builder.Length >= MaximumDataValidationFormulaLength) ThrowInlineListTooLong();
+                    if (builder.Length - 1 > MaximumDataValidationFormulaLength) ThrowInlineListTooLong();
                 }
-                if (builder.Length >= MaximumDataValidationFormulaLength) ThrowInlineListTooLong();
+                if (builder.Length - 1 > MaximumDataValidationFormulaLength) ThrowInlineListTooLong();
             }
             builder.Append('"');
-            if (builder.Length > MaximumDataValidationFormulaLength) ThrowInlineListTooLong();
             return builder.ToString();
         }
 
