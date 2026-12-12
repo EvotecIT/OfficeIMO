@@ -1,6 +1,58 @@
+using OfficeIMO.Core.Internal;
+
 namespace OfficeIMO.Project.Tests;
 
 public sealed class ProjectNativeFieldMetadataTests {
+    [Fact]
+    public void SelectingANewChoiceDoesNotRenumberImportedTaskRows() {
+        var bytes = File.ReadAllBytes(ProjectNativeTests.Fixture("Formulas.mpp", "Project2024Formulas"));
+        Assert.True(OfficeCompoundFileReader.TryRead(bytes, out OfficeCompoundFile? file, out var error), error);
+        const string prefix = "   114/TBkndTask/";
+        var metadata = file!.Streams[prefix + "FixedMeta"];
+        var data = (byte[])file.Streams[prefix + "FixedData"].Clone();
+        int count = BitConverter.ToInt32(metadata, 8);
+        int width = (metadata.Length - 16) / count;
+        int offset = Enumerable.Range(0, count).Select(i => 16 + i * width)
+            .Where(i => (BitConverter.ToUInt16(metadata, i) & 6) == 0)
+            .Select(i => BitConverter.ToInt32(metadata, i + 4)).Single(i => BitConverter.ToInt32(data, i + 4) == 1);
+        BitConverter.GetBytes(7).CopyTo(data, offset);
+        var input = OfficeCompoundFileWriter.Rewrite(file, new Dictionary<string, byte[]> { [prefix + "FixedData"] = data });
+        using var native = ProjectDocument.Load(new MemoryStream(input));
+        var task = native.Tasks.GetByUid(1);
+        Assert.Equal(7, task.DisplayId);
+        var field = native.CustomFields.Single(f => f.FieldName == "Text2");
+        var choice = native.GetCustomFieldLookupTable(field)!.AddTextValue("Review");
+        native.SetCustomFieldLookupValue(task, field, choice);
+        native.ApplyCustomFields(native.CalculateCustomFields());
+        using var copy = native.Clone();
+        Assert.Equal(7, copy.Tasks.GetByUid(1).DisplayId);
+    }
+
+    [Fact]
+    public void AppendingTextChoicesKeepsOriginalRowsAndQualifiesOnlyTheLookupEdit() {
+        using var native = ProjectDocument.Load(ProjectNativeTests.Fixture("Formulas.mpp", "Project2024Formulas"));
+        var field = native.CustomFields.Single(f => f.FieldName == "Text2");
+        var table = native.GetCustomFieldLookupTable(field)!;
+        Assert.Throws<ArgumentException>(() => table.AddTextValue(" ready "));
+        var review = table.AddTextValue("Review");
+        var sent = table.AddTextValue("Sent", "Dostarczono – Łódź");
+        Assert.Equal(3, review.ValueId);
+        Assert.Equal(4, sent.ValueId);
+        Assert.NotEqual(review.Guid, sent.Guid);
+        var task = native.Tasks.GetByUid(1);
+        native.SetCustomFieldLookupValue(task, field, sent);
+        native.ApplyCustomFields(native.CalculateCustomFields());
+        using var copy = native.Clone();
+        var rows = Assert.Single(copy.OutlineCodes).Values;
+        Assert.Equal(table.Values.Select(v => (v.ValueId, v.Guid, v.Value, v.Description)),
+            rows.Select(v => (v.ValueId, v.Guid, v.Value, v.Description)));
+        var selected = copy.Tasks.GetByUid(1).CustomFields.Single(f => f.FieldId == field.FieldId);
+        Assert.Equal("Sent", selected.Value);
+        Assert.Equal(sent.Guid, selected.ValueGuid);
+        native.Tasks.Add("Unrelated structural change");
+        Assert.Contains(native.AssessSave().Diagnostics, d => d.Code == "PROJECT_NATIVE_STRUCTURAL_OPAQUE");
+    }
+
     [Fact]
     public void RenamingSelectedAndUnselectedLabelsPreservesNativeLookupIdentity() {
         using var native = ProjectDocument.Load(ProjectNativeTests.Fixture("Formulas.mpp", "Project2024Formulas"));

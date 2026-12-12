@@ -37,7 +37,7 @@ internal sealed class ProjectNativeTableEditor : IProjectNativeTableEditor {
         source.Streams.TryGetValue(_prefix + "Var2Data", out _originalVariable);
         var directory = source.Streams[_prefix + "VarMeta"];
         _variableHeader = directory.Take(24).ToArray();
-        if (profile == ProjectNativeProfile.Mpp14 && name is "Cal" or "Rsc") _appendDirectory = directory;
+        if (profile == ProjectNativeProfile.Mpp14 && name is "Cal" or "Rsc" or "OutlCode") _appendDirectory = directory;
         int count = BitConverter.ToInt32(first, 8);
         // The producer reserves a trailing bitmap byte even when the field count is divisible by eight.
         _metadataWidth = _table.MetadataWidth;

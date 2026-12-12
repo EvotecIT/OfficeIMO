@@ -102,6 +102,24 @@ Check `preview.Before.Report` and `preview.After.Report` for calculation warning
 A preview leaves the source unchanged. To keep an edit, make it on the source
 and recalculate.
 
+## Add a lookup choice
+
+For a project with an existing flat text lookup on Text2, append a choice
+and assign it to task UID 1. The table assigns the new ID and GUID.
+
+```csharp
+using var project = ProjectDocument.Load("Plan.mpp");
+var field = project.CustomFields.Single(f => f.FieldName == "Text2");
+var table = project.GetCustomFieldLookupTable(field)
+    ?? throw new InvalidOperationException("Text2 needs a lookup table.");
+var choice = table.AddTextValue("Review", "Pending approval");
+project.SetCustomFieldLookupValue(project.Tasks.GetByUid(1), field, choice);
+project.ApplyCustomFields(project.CalculateCustomFields());
+project.Save("Review.mpp");
+```
+
+See the [native support matrix](SUPPORT.md) for the MPP14 append limits.
+
 ## What it does
 
 - **Author projects** with tasks, summaries, durations, dependencies, calendars, resources and assignments, with chainable edits and forward references.

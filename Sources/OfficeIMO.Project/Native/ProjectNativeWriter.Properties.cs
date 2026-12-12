@@ -51,7 +51,7 @@ internal sealed partial class ProjectNativeWriter {
         }
         else AddDiagnostic(ProjectDiagnostics.Create("PROJECT_NATIVE_CALENDAR_REQUIRED", OfficeDiagnosticSeverity.Error, "Native output requires an explicit named base calendar.", "/Settings/Calendar"));
         if (_new && !_document.Settings.StartDate.HasValue) AddDiagnostic(ProjectDiagnostics.Create("PROJECT_NATIVE_START_REQUIRED", OfficeDiagnosticSeverity.Error, "Set an explicit project start date before creating native output.", "/Settings/StartDate"));
-        foreach (var table in new[] { ("Task", 1u), ("Rsc", 2u), ("Cal", 3u), ("Assn", 4u), ("Cons", 5u) }) {
+        foreach (var table in new[] { ("Task", 1u), ("Rsc", 2u), ("Cal", 3u), ("Assn", 4u), ("Cons", 5u), ("OutlCode", 8u) }) {
             string prefix = _profile.DataRoot + "/TBknd" + table.Item1 + "/";
             if (_profile == ProjectNativeProfile.Mpp8) {
                 if (_replacements.TryGetValue(prefix + "FixFix   0", out var rows)) {

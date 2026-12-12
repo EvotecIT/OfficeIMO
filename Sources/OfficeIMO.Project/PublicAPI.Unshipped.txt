@@ -194,3 +194,4 @@ static OfficeIMO.Project.ProjectSaveOptionsFluent.Culture(this OfficeIMO.Project
 static OfficeIMO.Project.ProjectSaveOptionsFluent.Culture(this OfficeIMO.Project.ProjectSaveOptions! projectSaveOptions, System.Globalization.CultureInfo? value) -> OfficeIMO.Project.ProjectSaveOptions!
 static OfficeIMO.Project.ProjectSaveOptionsFluent.LossPolicy(this OfficeIMO.Project.ProjectSaveOptions! projectSaveOptions, OfficeIMO.OfficeLossPolicy value) -> OfficeIMO.Project.ProjectSaveOptions!
 static OfficeIMO.Project.ProjectSaveOptionsFluent.Progress(this OfficeIMO.Project.ProjectSaveOptions! projectSaveOptions, System.IProgress<OfficeIMO.OfficeProgress!>? value) -> OfficeIMO.Project.ProjectSaveOptions!
+OfficeIMO.Project.ProjectOutlineCodeDefinition.AddTextValue(string! value, string? description = null) -> OfficeIMO.Project.ProjectOutlineCodeLookupValue!

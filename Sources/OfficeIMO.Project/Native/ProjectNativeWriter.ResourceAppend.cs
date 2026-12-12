@@ -83,15 +83,20 @@ internal sealed partial class ProjectNativeWriter {
             if (original.Length == bytes.Length && original.SequenceEqual(bytes)) continue;
             if (!stream.Key.StartsWith(_profile.DataRoot + "/TBkndRsc/", StringComparison.Ordinal) &&
                 !stream.Key.StartsWith(_profile.DataRoot + "/TBkndCal/", StringComparison.Ordinal)) return false;
-            string name = stream.Key.Substring(stream.Key.LastIndexOf('/') + 1);
-            bool fixedMeta = name is "FixedMeta" or "Fixed2Meta";
-            bool variableMeta = name == "VarMeta";
-            if (bytes.Length <= original.Length || !fixedMeta && !variableMeta && name is not ("FixedData" or "Fixed2Data" or "Var2Data")) return false;
-            for (int i = 0; i < original.Length; i++) {
-                if ((i & 65535) == 0) _token.ThrowIfCancellationRequested();
-                if (fixedMeta && i >= 8 && i < 16 || variableMeta && (i >= 8 && i < 12 || i >= 20 && i < 24)) continue;
-                if (original[i] != bytes[i]) return false;
-            }
+            if (!PreservesTablePrefix(stream.Key, original, bytes)) return false;
+        }
+        return true;
+    }
+
+    private bool PreservesTablePrefix(string key, byte[] original, byte[] bytes) {
+        string name = key.Substring(key.LastIndexOf('/') + 1);
+        bool fixedMeta = name is "FixedMeta" or "Fixed2Meta";
+        bool variableMeta = name == "VarMeta";
+        if (bytes.Length <= original.Length || !fixedMeta && !variableMeta && name is not ("FixedData" or "Fixed2Data" or "Var2Data")) return false;
+        for (int i = 0; i < original.Length; i++) {
+            if ((i & 65535) == 0) _token.ThrowIfCancellationRequested();
+            if (fixedMeta && i >= 8 && i < 16 || variableMeta && (i >= 8 && i < 12 || i >= 20 && i < 24)) continue;
+            if (original[i] != bytes[i]) return false;
         }
         return true;
     }

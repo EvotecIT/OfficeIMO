@@ -66,13 +66,13 @@ internal sealed partial class ProjectNativeWriter {
             Handle(path + "/Uid"); Handle(path + "/Parent"); Handle(path + "/Position"); Handle(path + "/IsSummary");
             int displayId = task.Uid == 0 ? 0 : ++row;
             CheckDisplayId(task.DisplayId, displayId, path, added);
-            if (_new || StructureChanged || added || Changed(path + "/DisplayId")) {
+            if (_new || EntityStructureChanged || added || Changed(path + "/DisplayId")) {
                 editor.Integer(task.Uid, 0x0b400017, displayId);
                 SortPosition(editor, task.Uid, 0x0b400479, displayId + 1);
                 editor.Integer(task.Uid, 0x0b4000f9, level); editor.Integer(task.Uid, 0x0b4000a0, task.Parent?.Uid ?? 0);
                 editor.Set(task.Uid, 0x0b40005c, new byte[] { task.IsSummary ? (byte)1 : (byte)0 });
             }
-            if (_new || StructureChanged || added || _taskGuidsChanged || _projectGuidChanged) {
+            if (_new || EntityStructureChanged || added || _taskGuidsChanged || _projectGuidChanged) {
                 var parent = task.Parent;
                 Guid parentGuid = parent != null ? EntityGuid(parent, 1) : task.Uid == 0 ? Guid.Empty
                     : _document.TaskIndex.TryGetValue(0, out var projectSummary) ? EntityGuid(projectSummary, 1) : SyntheticProjectSummaryGuid();
@@ -118,7 +118,7 @@ internal sealed partial class ProjectNativeWriter {
             CheckDisplayId(resource.DisplayId, displayId, path, added);
             if (added) { editor.Add(resource.Uid); editor.Integer(resource.Uid, 0x0c40001b, resource.Uid);
                 Identity(editor, resource.Uid, 0x0c4002d8, EntityGuid(resource, 2)); }
-            if (added || StructureChanged || Changed(path + "/DisplayId")) {
+            if (added || EntityStructureChanged || Changed(path + "/DisplayId")) {
                 editor.Integer(resource.Uid, 0x0c400000, displayId);
                 SortPosition(editor, resource.Uid, 0x0c4002da, displayId + 1);
             }

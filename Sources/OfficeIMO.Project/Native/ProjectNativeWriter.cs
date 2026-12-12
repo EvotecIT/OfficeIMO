@@ -21,7 +21,7 @@ internal sealed partial class ProjectNativeWriter {
     private readonly List<OfficeDiagnostic> _diagnostics = new List<OfficeDiagnostic>();
     private readonly bool _new, _checkingReproduction;
     private readonly ProjectNativeProfile _profile;
-    private readonly bool _structureChanged, _projectNameChanged, _projectGuidChanged, _taskGuidsChanged, _resourceGuidsChanged, _calendarGuidsChanged, _calendarBindingsChanged;
+    private readonly bool _entityStructureChanged, _structureChanged, _projectNameChanged, _projectGuidChanged, _taskGuidsChanged, _resourceGuidsChanged, _calendarGuidsChanged, _calendarBindingsChanged;
 
     private ProjectNativeWriter(ProjectDocument document, ProjectSaveOptions options, CancellationToken token, bool checkingReproduction = false) {
         _checkingReproduction = checkingReproduction;
@@ -37,8 +37,10 @@ internal sealed partial class ProjectNativeWriter {
             _changes.Add(key);
             for (int i = 1; i < key.Length; i++) if (key[i] == '/' || key[i] == '[') _changedTrees.Add(key.Substring(0, i));
         }
-        _structureChanged = _changes.Any(k => k.EndsWith("/Uid", StringComparison.Ordinal) || k.EndsWith("/Guid", StringComparison.Ordinal) || k.EndsWith("/Parent", StringComparison.Ordinal) || k.EndsWith("/Position", StringComparison.Ordinal)
-            || k.StartsWith("/Dependency", StringComparison.Ordinal) || k.EndsWith("/Task", StringComparison.Ordinal) || k.EndsWith("/Resource", StringComparison.Ordinal));
+        _structureChanged = _changes.Any(IsStructuralChange);
+        // Lookup GUIDs identify choices, never task or resource positions.
+        _entityStructureChanged = _structureChanged && _changes.Any(k =>
+            !k.StartsWith("/OutlineCode[", StringComparison.Ordinal) && IsStructuralChange(k));
         _projectNameChanged = _changes.Contains("/Project/Name");
         _projectGuidChanged = _changes.Contains("/Project/Guid");
         _taskGuidsChanged = _changes.Any(k => k.StartsWith("/Task[", StringComparison.Ordinal) && k.EndsWith("/Guid", StringComparison.Ordinal));
@@ -154,7 +156,7 @@ internal sealed partial class ProjectNativeWriter {
                 _new ? OfficeConversionLossKind.Omission : OfficeConversionLossKind.Failure));
         }
         bool appendedResource = !_new && StructureChanged && IsPreservingResourceAppend();
-        if (!_new && !wroteQualifiedLagUpdate && !appendedResource && StructureChanged) Loss("PROJECT_NATIVE_STRUCTURAL_OPAQUE", "Structural edits retain opaque presentation, calculation, and auxiliary records. References inside those records are not remapped.", "/");
+        if (!_new && !wroteQualifiedLagUpdate && !appendedResource && StructureChanged && !IsPreservingLookupAppend()) Loss("PROJECT_NATIVE_STRUCTURAL_OPAQUE", "Structural edits retain opaque presentation, calculation, and auxiliary records. References inside those records are not remapped.", "/");
         if (!_new && !wroteQualifiedLagUpdate && !appendedResource && ScheduleChanged) Loss("PROJECT_NATIVE_STORED_TOTALS", "Mapped schedule edits retain producer work/cost curves and calculated totals. Recalculate and verify them in Project.", "/");
         if (!_new && _document.NativeInfo!.HasSignatureStorage) Loss("PROJECT_NATIVE_SIGNATURE_INVALIDATED", "Changing signed native content invalidates its existing signature; the signature is not renewed.", "/");
         if (_new && !_checkingReproduction && _document.NativeSource is { CanRebuildFromModel: false } source &&
@@ -185,7 +187,10 @@ internal sealed partial class ProjectNativeWriter {
             OfficeDiagnosticSeverity.Error, "Native assessment exceeded its diagnostic budget; additional findings are omitted.", "/"));
     }
     private bool Changed(string key) => _changes.Contains(key);
+    private static bool IsStructuralChange(string k) => k.EndsWith("/Uid", StringComparison.Ordinal) || k.EndsWith("/Guid", StringComparison.Ordinal) || k.EndsWith("/Parent", StringComparison.Ordinal) || k.EndsWith("/Position", StringComparison.Ordinal)
+            || k.StartsWith("/Dependency", StringComparison.Ordinal) || k.EndsWith("/Task", StringComparison.Ordinal) || k.EndsWith("/Resource", StringComparison.Ordinal);
     private bool StructureChanged => _structureChanged;
+    private bool EntityStructureChanged => _entityStructureChanged;
     private bool ScheduleChanged => _changes.Any(k => !_qualifiedFieldChanges.Contains(k) && !k.StartsWith("/Project/", StringComparison.Ordinal) && !IsPlainTaskTextEdit(k)
             && !k.EndsWith("/Name", StringComparison.Ordinal) && !k.EndsWith("/DisplayId", StringComparison.Ordinal) && !k.EndsWith("/Guid", StringComparison.Ordinal)
             && !k.EndsWith("/Initials", StringComparison.Ordinal) && !k.EndsWith("/Group", StringComparison.Ordinal) && !k.EndsWith("/EmailAddress", StringComparison.Ordinal)
