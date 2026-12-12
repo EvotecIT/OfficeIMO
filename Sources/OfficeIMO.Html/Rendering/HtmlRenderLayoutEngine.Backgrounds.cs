@@ -101,7 +101,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         double y,
         double width,
         double height,
-        double borderWidth,
+        HtmlRenderBorderInsets borderInsets,
         IElement source,
         string diagnosticSourceDescription,
         string visualSourceDescription) {
@@ -109,8 +109,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
         int backgroundStart = visuals.Count;
         HtmlResolvedBorderRadii radii = ResolveBoxRadii(style, width, height, source, diagnosticSourceDescription);
         AddOuterBoxShadows(visuals, style, x, y, width, height, radii, source, diagnosticSourceDescription);
-        AddBoxBackgroundCore(visuals, style, x, y, width, height, HtmlRenderBorderInsets.Uniform(borderWidth), radii, HtmlRenderStyleResolver.DescribeSource(source), diagnosticSourceDescription, visualSourceDescription);
-        AddInsetBoxShadows(visuals, style, x, y, width, height, HtmlRenderBorderInsets.Uniform(borderWidth), radii, source, diagnosticSourceDescription);
+        AddBoxBackgroundCore(visuals, style, x, y, width, height, borderInsets, radii, HtmlRenderStyleResolver.DescribeSource(source), diagnosticSourceDescription, visualSourceDescription);
+        AddInsetBoxShadows(visuals, style, x, y, width, height, borderInsets, radii, source, diagnosticSourceDescription);
         foreach (HtmlRenderVisual visual in visuals.Skip(backgroundStart)) visual.PaintPhase = HtmlRenderPaintPhase.BlockBackground;
     }
 

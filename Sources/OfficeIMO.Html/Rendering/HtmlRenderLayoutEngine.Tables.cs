@@ -268,14 +268,14 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 groupHeight += verticalSpacing * Math.Max(0, groupRowCount - 1);
                 string groupSource = HtmlRenderStyleResolver.DescribeSource(row.GroupElement!);
                 var groupBackground = new List<HtmlRenderVisual>();
-                AddBoxBackground(groupBackground, row.GroupStyle, rowPaintX, rowY, rowPaintWidth, groupHeight, 0D, row.GroupElement!, groupSource, groupSource);
+                AddBoxBackground(groupBackground, row.GroupStyle, rowPaintX, rowY, rowPaintWidth, groupHeight, row.GroupStyle.BorderInsets, row.GroupElement!, groupSource, groupSource);
                 if (groupBackground.Count > 0)
                     rowBackgroundLayers.Add(new TableRowBackgroundLayer(groupBackground, true, row.IsHeader, row.IsFooter));
                 AddElementNamedDestination(navigationDestinations, row.GroupElement!, rowPaintX, rowY, navigationDestinations.Count);
             }
             string rowSource = HtmlRenderStyleResolver.DescribeSource(row.Element);
             var rowBackground = new List<HtmlRenderVisual>();
-            AddBoxBackground(rowBackground, row.Style, rowPaintX, rowY, rowPaintWidth, row.Height, 0D, row.Element, rowSource, rowSource);
+            AddBoxBackground(rowBackground, row.Style, rowPaintX, rowY, rowPaintWidth, row.Height, row.Style.BorderInsets, row.Element, rowSource, rowSource);
             if (rowBackground.Count > 0)
                 rowBackgroundLayers.Add(new TableRowBackgroundLayer(rowBackground, false, row.IsHeader, row.IsFooter));
             if (!row.Anonymous) AddElementNamedDestination(navigationDestinations, row.Element, rowPaintX, rowY, navigationDestinations.Count);
