@@ -252,6 +252,8 @@ public sealed class ProjectNativeContourTests {
         using var copy = ProjectDocument.Load(new MemoryStream(output.ToArray()));
         using var reference = ProjectDocument.Load(Fixture("mpp", name));
         Assert.Equal(6, copy.Assignments.Count);
+        foreach (var stored in copy.Assignments)
+            Assert.Equal(reference.Assignments.Single(a => a.Task!.Name == stored.Task!.Name).Cost, stored.Cost);
         Assert.Equal(ProjectNativeEditProfile.Rebuild, copy.Inspect().NativeEditProfile);
         copy.Recalculate(new ProjectScheduleOptions { CalculateAssignments = true });
         using var edited = new MemoryStream();

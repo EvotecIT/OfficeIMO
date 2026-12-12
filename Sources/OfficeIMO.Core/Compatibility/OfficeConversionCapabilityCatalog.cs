@@ -802,6 +802,10 @@ public static partial class OfficeConversionCapabilityCatalog {
     private static (OfficeConversionTextFormattingKind Kind, string Contract) GetTextFormattingContract(
         string source,
         string target) {
+        if (source == "Project" && target is "PDF" or "PPTX" or "DOCX" or "HTML" or "XLSX") {
+            return (OfficeConversionTextFormattingKind.DataOnly,
+                "Uses report or table typography for stored schedule values. Project views, fonts and text styling are omitted.");
+        }
         if (target == "AZW3") {
             return (OfficeConversionTextFormattingKind.SyntaxSubset,
                 "Preserves semantic chapter markup, supported reflowable styles, and embedded TrueType and OpenType fonts.");

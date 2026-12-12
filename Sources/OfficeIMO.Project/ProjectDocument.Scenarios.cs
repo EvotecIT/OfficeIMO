@@ -2,14 +2,20 @@ namespace OfficeIMO.Project;
 
 public sealed partial class ProjectDocument {
     private ProjectDocument CreateAnalysisCopy(CancellationToken token) {
+        ProjectDocument RestoreState(ProjectDocument document) {
+            BaselineSavedAt.CopyTo(document.BaselineSavedAt, 0);
+            document.IsScheduleStale = IsScheduleStale;
+            document.AreWorkCostTotalsStale = AreWorkCostTotalsStale;
+            return document;
+        }
         var options = new ProjectSaveOptions();
-        if (ResolveFormat(options) != ProjectFileFormat.Xml) return Clone(cancellationToken: token);
+        if (ResolveFormat(options) != ProjectFileFormat.Xml) return RestoreState(Clone(cancellationToken: token));
         var defaults = new List<int>();
         foreach (var task in AllTasks) {
             token.ThrowIfCancellationRequested();
             if (ProjectXmlCodec.RequiresRemainingDurationDefault(this, task)) defaults.Add(task.Uid);
         }
-        if (defaults.Count == 0) return Clone(cancellationToken: token);
+        if (defaults.Count == 0) return RestoreState(Clone(cancellationToken: token));
         // Undo the XML-only import default before either calculation. Refuse all other losses.
         options.Format = ProjectFileFormat.Xml;
         var report = AssessSave(options, token);
@@ -23,7 +29,7 @@ public sealed partial class ProjectDocument {
                 token.ThrowIfCancellationRequested();
                 copy.Tasks.GetByUid(uid).RemainingDuration = null;
             }
-            return copy;
+            return RestoreState(copy);
         } catch {
             copy.Dispose();
             throw;

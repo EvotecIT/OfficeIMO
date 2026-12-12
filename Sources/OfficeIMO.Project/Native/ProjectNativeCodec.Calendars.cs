@@ -107,10 +107,14 @@ internal static partial class ProjectNativeCodec {
         if (type == 6 && record.Int32(8) == 0 && period is >= 1 and <= 52) {
             int mask = record.UInt16(76);
             int span = (item.ToDate!.Value.Date - item.FromDate!.Value.Date).Days;
+            int firstDay = (int)item.FromDate.Value.DayOfWeek;
+            int cycle = 7 * period;
             count = 0;
-            for (int i = 0; i < 7; i++)
-                if ((mask & (1 << i)) != 0)
-                    count += span / (7 * period) + (i <= (int)item.ToDate.Value.DayOfWeek ? 1 : 0);
+            for (int i = 0; i < 7; i++) {
+                if ((mask & (1 << i)) == 0) continue;
+                int first = i >= firstDay ? i - firstDay : cycle + i - firstDay;
+                if (first <= span) count += 1 + (span - first) / cycle;
+            }
         }
         return item.AcceptPattern(ProjectCalendarPattern.Decode(item.FromDate!.Value, count, type, period,
             type == 6 ? record.UInt16(76) : 0, month, type is 2 or 4 ? record.Byte(offset) : 0,

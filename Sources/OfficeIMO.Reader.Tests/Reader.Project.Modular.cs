@@ -5,6 +5,21 @@ using Xunit;
 namespace OfficeIMO.Reader.Tests;
 
 public sealed class ReaderProjectTests {
+    [Fact]
+    public void MpxWithPdfMentionKeepsProjectRoutingAndSplitsTaskRowsByTextBudget() {
+        var input = new System.Text.StringBuilder("MPX,Fixture,4.0,ANSI\r\n0,See %PDF- in the export notes\r\n61,90,98,1,40\r\n");
+        for (int i = 1; i <= 20; i++)
+            input.Append($"70,{i},{i},Task {i} {new string('x', 80)},1d\r\n");
+        using var stream = new MemoryStream(System.Text.Encoding.ASCII.GetBytes(input.ToString()));
+        var options = new ReaderOptions { MaxChars = 512, DetectionMode = ReaderDetectionMode.PreferContent };
+        var result = Reader().ReadDocument(stream, "plan.mpx", options);
+        Assert.Equal(ReaderInputKind.Project, result.Kind);
+        var tasks = result.Chunks.Where(c => c.Tables!.Any(t => t.Kind == "project-tasks")).ToArray();
+        Assert.True(tasks.Length > 1);
+        Assert.All(tasks, chunk => Assert.True(chunk.Text.Length <= options.MaxChars));
+        Assert.Equal(20, tasks.Sum(c => c.Tables!.Single().Rows.Count));
+    }
+
     private static string Fixture(string file) => Path.Combine(AppContext.BaseDirectory, "Fixtures", "Project", file);
     private static OfficeDocumentReader Reader() => new OfficeDocumentReaderBuilder().AddProjectHandler().Build();
 

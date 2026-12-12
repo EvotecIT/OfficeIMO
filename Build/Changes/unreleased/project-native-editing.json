@@ -2,7 +2,7 @@
   "kind": "changed",
   "pr": 4476,
   "packages": ["OfficeIMO.Project", "PSWriteOffice"],
-  "description": "Project v4 uses shared save options and diagnostics, explicit forward-reference resolution and one custom-field value API for tasks and resources. MPP12 and MPP14 support calculated assignments, selected work contours, recurring calendar exceptions, dated rates, formatted notes on tasks, resources and assignments, and strict editing of reproducible schedules. MPP14 also supports multiple critical paths, critical slack thresholds and adding several unassigned resources in one save. Finish-based scheduling respects explicitly early tasks. MPP9 reads and writes selected actual and remaining work intervals. Recalculate and Invoke-OfficeProjectSchedule -Apply return a result for the updated schedule. Adding tasks and resources in PowerShell preserves explicit display IDs.",
+  "description": "Project v4 consolidates save options, diagnostics and custom fields, and adds native MPP editing for calculated assignments, calendar exceptions, baselines, rates and formatted notes. PowerShell preserves explicit task and resource IDs when adding rows.",
   "breaking": [
     "project/project-save-options",
     "project/project-set-methods",

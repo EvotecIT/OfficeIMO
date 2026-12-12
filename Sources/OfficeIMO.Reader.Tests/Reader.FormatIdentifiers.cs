@@ -62,7 +62,7 @@ public sealed class ReaderFormatIdentifierTests {
     [InlineData(ReaderInputKind.Fb2, 17)]
     [InlineData(ReaderInputKind.Mobi, 18)]
     [InlineData(ReaderInputKind.Comic, 16)]
-    [InlineData(ReaderInputKind.Project, 19)]
+    [InlineData(ReaderInputKind.Project, 20)]
     public void EarlierSchemasRejectNewKindsInRootsChunksAndNestedDocuments(ReaderInputKind kind, int minimumVersion) {
         string name = kind.ToString();
         for (int version = 5; version < minimumVersion; version++) {

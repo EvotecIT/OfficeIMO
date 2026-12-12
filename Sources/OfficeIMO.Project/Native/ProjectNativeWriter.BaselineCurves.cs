@@ -29,7 +29,7 @@ internal sealed partial class ProjectNativeWriter {
                     !ProjectNativeSchedulingProfile.MatchesBaselineDates(owner, slot, start, finish) ||
                     !Changed(row + "/Value") || Changed(row + "/Type") || Changed(row + "/Start") ||
                     Changed(row + "/Finish") || Changed(row + "/Uid") || Changed(row + "/Unit") ||
-                    !decimal.TryParse(item.Value, System.Globalization.NumberStyles.AllowDecimalPoint,
+                    !decimal.TryParse(item.Value, System.Globalization.NumberStyles.AllowDecimalPoint | System.Globalization.NumberStyles.AllowLeadingSign | System.Globalization.NumberStyles.AllowLeadingWhite | System.Globalization.NumberStyles.AllowTrailingWhite,
                         System.Globalization.CultureInfo.InvariantCulture, out decimal value) || value != amount * 100) continue;
                 double cents = (double)(amount * 100);
                 if (cents >= (double)decimal.MaxValue || (decimal)cents != amount * 100) continue;
@@ -52,7 +52,7 @@ internal sealed partial class ProjectNativeWriter {
         if (owner is ProjectAssignment) {
             foreach (var item in values) {
                 _token.ThrowIfCancellationRequested();
-                if (item.Type == 1) represented++;
+                if (item.Type is 1 or 2) represented++;
             }
             if (represented == values.Count) return true;
         }
@@ -97,6 +97,7 @@ internal static partial class ProjectNativeSchedulingProfile {
         try {
             var math = new ProjectCalendarMath(new[] { calendar }, 367, token);
             decimal span = math.Between(start, finish);
+            if (slot.Duration?.IsElapsed == true && span != (finish - start).Ticks / (decimal)TimeSpan.TicksPerMinute) return false;
             if (span <= 0 || !(total.Minutes == span || total.Minutes * 2 == span) ||
                 (start - BaselineEpoch).Ticks % BaselineTick != 0 || (finish - BaselineEpoch).Ticks % BaselineTick != 0 ||
                 span * 10 != decimal.Truncate(span * 10) || (decimal)(double)(amount * 100) != amount * 100) return false;

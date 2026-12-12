@@ -105,7 +105,13 @@ public sealed class ProjectNativeSchedulingProfileTests {
         var assignment = document.Assignments.Add(task, engineer, ProjectUnits.Percent(50));
         var calculate = new ProjectScheduleOptions { CalculateAssignments = true };
         document.Recalculate(calculate);
-        for (int i = 0; i <= 10; i++) document.CaptureBaseline(document.CalculateSchedule(calculate), i);
+        for (int i = 0; i <= 10; i++) {
+            if (i is 5 or 6) {
+                engineer.StandardRate = i == 5 ? 150 : rate;
+                document.Recalculate(calculate);
+            }
+            document.CaptureBaseline(document.CalculateSchedule(calculate), i);
+        }
         Assert.False(document.IsScheduleStale);
         Assert.False(document.AreWorkCostTotalsStale);
 
@@ -145,7 +151,7 @@ public sealed class ProjectNativeSchedulingProfileTests {
             for (int i = 0; i <= 10; i++) {
                 int work = i == 0 ? firstType : numberedType + (i - 1) * 6;
                 Assert.Equal("PT8H0M0S", intervals[work].Value);
-                Assert.Equal(expectedCost, intervals[work + 1].Value);
+                Assert.Equal(i == 5 ? "120000" : expectedCost, intervals[work + 1].Value);
             }
             Assert.All(intervals.Values, item => {
                 Assert.Equal(start, item.Start);

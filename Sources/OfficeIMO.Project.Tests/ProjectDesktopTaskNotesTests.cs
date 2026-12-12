@@ -286,6 +286,18 @@ public sealed class ProjectDesktopTaskNotesTests {
     [Theory]
     [InlineData(ProjectFileFormat.Xml)]
     [InlineData(ProjectFileFormat.Mpx4)]
+    public void CharacterSpacingRequiresLossConsentOnTextExport(ProjectFileFormat format) {
+        using var project = ProjectDocument.Create();
+        using var note = OfficeIMO.Rtf.RtfDocument.Create();
+        note.AddParagraph().AddText("Maple").CharacterSpacingTwips = 20;
+        project.Tasks.Add("Review").SetRichNotes(note);
+        Assert.Contains(project.AssessSave(new ProjectSaveOptions { Format = format }).Diagnostics,
+            d => d.Code == "PROJECT_NATIVE_RTF_NOTES_FORMATTING");
+    }
+
+    [Theory]
+    [InlineData(ProjectFileFormat.Xml)]
+    [InlineData(ProjectFileFormat.Mpx4)]
     public void EditedRichNoteStillReportsFormattingLossOnTextExport(ProjectFileFormat format) {
         using var project = ProjectDocument.Create();
         var task = project.Tasks.Add("Stock review");

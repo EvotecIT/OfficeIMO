@@ -95,7 +95,7 @@ internal static partial class ProjectNativeSchedulingProfile {
                         var calendar = CurveCalendar(assignment, start, finish, token);
                         if (calendar == null || calendar.Add(start, work.Minutes / units) != finish) continue;
                     }
-                    if (project2007) {
+                    else {
                         if (assignment.Task.Start is not DateTime taskStart || assignment.Task.Finish is not DateTime taskFinish ||
                             finish > taskFinish || (finish.Date - start.Date).Days >= 366) continue;
                         var calendars = ProjectCalendarMath.AssignmentCalendars(assignment);

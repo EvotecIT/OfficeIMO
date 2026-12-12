@@ -1,6 +1,20 @@
 namespace OfficeIMO.Project.Tests;
 
 public sealed class ProjectNativeAuthoringTests {
+    [Fact]
+    public void GeneratedRowsSkipReservedTaskAndResourceIds() {
+        using var plan = ProjectDocument.Create();
+        plan.Tasks.Add("Reserved").DisplayId = 2;
+        plan.Resources.AddWork("Reserved").DisplayId = 2;
+        var task = plan.Tasks.Add("Generated");
+        var resource = plan.Resources.AddWork("Generated");
+        plan.NormalizeDisplayIds(overwriteExplicit: false);
+        Assert.Equal(1, task.DisplayId);
+        Assert.Equal(1, resource.DisplayId);
+        Assert.Equal(2, plan.AllTasks.First().DisplayId);
+        Assert.Equal(2, plan.Resources.First().DisplayId);
+    }
+
     private static ProjectSaveOptions Native(ProjectFileFormat format = ProjectFileFormat.Mpp14, bool allowLoss = false) =>
         new ProjectSaveOptions { Format = format, LossPolicy = allowLoss ? OfficeLossPolicy.Report : OfficeLossPolicy.Fail };
 

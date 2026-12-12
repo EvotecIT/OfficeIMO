@@ -98,6 +98,10 @@ public sealed class ProjectWorkbenchTests {
                 model.Selected = model.Rows.Last();
                 int uid = model.Selected.Uid;
                 model.NewName = "Quality review – Łódź";
+                model.Filter = "Rev";
+                model.Filter = "Review";
+                Assert.Equal(uid, model.Selected!.Uid);
+                Assert.Equal("Quality review – Łódź", model.NewName);
                 Assert.True(model.SaveCopyCommand.CanExecute(null));
                 Capture("selected");
                 if (width == 390) {

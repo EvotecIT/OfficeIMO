@@ -37,6 +37,13 @@ public sealed partial class OfficeWorkflowRunner {
         bool nativeTarget = request.Route!.Id == "project-xml-mpp";
         if (nativeTarget != (format == ProjectFileFormat.Xml))
             throw new InvalidDataException("The schedule does not match the requested Project conversion.");
+        if ((request.UnifiedConversionOptions?.RouteOptions as OfficeWorkflowRouteOptions)?.ProjectCurrencyCode is string code) {
+            if (request.Route.Id != "project-xml" || code.Length != 3 || !code.All(c => c is >= 'A' and <= 'Z' or >= 'a' and <= 'z'))
+                throw new ArgumentException("Supply a three-letter currency code for Project XML export.");
+            if (project.Settings.CurrencyCode != null && !string.Equals(project.Settings.CurrencyCode, code, StringComparison.OrdinalIgnoreCase))
+                throw new InvalidDataException("The selected currency conflicts with the stored Project currency.");
+            project.Settings.CurrencyCode ??= code.ToUpperInvariant();
+        }
         long maximum = request.Limits.MaximumOutputBytes;
         bool strict = nativeTarget || request.UnifiedConversionOptions?.FailOnLoss == true;
         var target = ProjectTarget(request.Route.Id, request.UnifiedConversionOptions);

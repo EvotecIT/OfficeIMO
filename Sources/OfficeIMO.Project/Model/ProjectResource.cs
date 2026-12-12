@@ -38,8 +38,10 @@ public sealed partial class ProjectResource : ProjectNamedEntity, IProjectNoteOw
         }
     }
 
+    internal bool HasExplicitDisplayId => !_generatedDisplayId && DisplayId.HasValue;
+
     internal void AssignDisplayId(int id, bool overwrite) {
-        if (!overwrite && !_generatedDisplayId && DisplayId.HasValue) return;
+        if (!overwrite && HasExplicitDisplayId) return;
         Set(ref _displayId, (int?)id);
         _generatedDisplayId = true;
     }

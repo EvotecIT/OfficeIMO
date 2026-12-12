@@ -36,6 +36,16 @@ internal sealed class ProjectXmlSource {
                 "EnteredByOccurrences" or "Occurrences" or "Name" or "Type" or "Period" or "DaysOfWeek" or
                 "MonthDay" or "Month" or "MonthPosition" or "MonthItem");
         if (!Plain(source)) return false;
+        // The XML writer removes the previous selectors. Never discard an unused selector.
+        int type = exception.Pattern.Type;
+        if (source.Elements().Any(e => e.Name.LocalName switch {
+            "DaysOfWeek" => type != 6,
+            "MonthDay" => type is not (2 or 4),
+            "MonthPosition" or "MonthItem" => type is not (3 or 5),
+            "Month" => type is not (2 or 3),
+            "Period" => type is 2 or 3,
+            _ => false
+        })) return false;
         if (!RecurrenceMirrors.TryGetValue(exception, out var rows)) return true;
         if (PartialMirrors.Contains(exception)) return false;
         if (rows.All(row => Plain(row.Row))) return true;

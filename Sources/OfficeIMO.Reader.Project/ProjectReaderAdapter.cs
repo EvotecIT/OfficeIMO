@@ -5,6 +5,15 @@ using OfficeIMO.Project;
 namespace OfficeIMO.Reader.Project;
 
 internal static class ProjectReaderAdapter {
+    internal static bool RecognizesMpx(Stream stream, string? name, ReaderOptions options, CancellationToken token) {
+        if (!stream.CanSeek || !string.Equals(Path.GetExtension(name), ".mpx", StringComparison.OrdinalIgnoreCase)) return false;
+        token.ThrowIfCancellationRequested();
+        long position = stream.Position;
+        try {
+            return stream.ReadByte() == 'M' && stream.ReadByte() == 'P' && stream.ReadByte() == 'X' && stream.ReadByte() >= 0;
+        } finally { stream.Position = position; }
+    }
+
     private static ProjectLoadOptions Limits(ReaderOptions options) {
         var limits = ProjectLoadOptions.UntrustedDefaults;
         if (options.MaxInputBytes.HasValue) limits.MaxInputBytes = Math.Min(limits.MaxInputBytes, options.MaxInputBytes.Value);
@@ -33,6 +42,8 @@ internal static class ProjectReaderAdapter {
         IEnumerable<ReaderChunk> Table(string title, string[] columns, IEnumerable<string[]> source) {
             var rows = new List<IReadOnlyList<string>>(limit);
             int start = 0;
+            int header = string.Join("\t", columns).Length + Environment.NewLine.Length;
+            long characters = header;
             ReaderChunk Chunk() {
                 var location = new ReaderLocation { Path = path, BlockIndex = index, SourceBlockIndex = start };
                 var table = new ReaderTable {
@@ -49,11 +60,15 @@ internal static class ProjectReaderAdapter {
             }
             foreach (var row in source) {
                 token.ThrowIfCancellationRequested();
+                long length = row.Sum(cell => (long)cell.Length) + row.Length - 1 + Environment.NewLine.Length;
+                if (rows.Count != 0 && (rows.Count >= limit || characters + length > options.MaxChars)) {
+                    yield return Chunk();
+                    start += rows.Count;
+                    rows.Clear();
+                    characters = header;
+                }
                 rows.Add(row);
-                if (rows.Count < limit) continue;
-                yield return Chunk();
-                start += rows.Count;
-                rows.Clear();
+                characters += length;
             }
             if (rows.Count > 0) yield return Chunk();
         }

@@ -150,15 +150,17 @@ internal sealed partial class ProjectTaskAllocation {
             if (_entries[index].Assignment.Resource!.Type != ProjectResourceType.Material) continue;
             var entry = _entries[index];
             if (entry.FollowLabor) {
-                if (entry.RemainingCalendar.Between(taskStart, taskFinish) != duration)
+                var laborFinish = workIntervals.Length == 0 || _task.Type == ProjectTaskType.FixedDuration
+                    ? taskFinish : workIntervals.Max(i => i.Finish);
+                if (entry.RemainingCalendar.Between(taskStart, laborFinish) != duration)
                     throw new NotSupportedException("The material calendar does not cover the calculated working duration.");
                 decimal quantity = entry.IsFixedMaterial ? entry.Units : VariableQuantity(entry.Assignment, entry.Units, duration);
                 var intervals = new List<ProjectAssignmentInterval>();
-                Expand(entry, entry.RemainingCalendar, taskStart, taskFinish, quantity * 60m, 0m, false, intervals);
+                Expand(entry, entry.RemainingCalendar, taskStart, laborFinish, quantity * 60m, 0m, false, intervals);
                 var charges = new List<ProjectCostInterval>();
                 decimal? cost = null, actualCost = null;
-                if (costs) (cost, actualCost) = CalculateCosts(entry, intervals, taskStart, taskFinish, charges);
-                plans[index] = new ProjectAssignmentSchedule(entry.Assignment, taskStart, taskFinish, entry.Units,
+                if (costs) (cost, actualCost) = CalculateCosts(entry, intervals, taskStart, laborFinish, charges);
+                plans[index] = new ProjectAssignmentSchedule(entry.Assignment, taskStart, laborFinish, entry.Units,
                     intervals, charges, cost, actualCost, quantity);
                 intervalCount += (long)intervals.Count + charges.Count;
                 CheckCount(intervalCount);

@@ -4,6 +4,8 @@ Read Microsoft Project schedules as tables of stored values. The adapter opens
 MPP and document MPT generations 8, 9, 12 and 14 and MPX 4 with the
 [Project engine](../OfficeIMO.Project/SUPPORT.md).
 
+Install the adapter with `dotnet add package OfficeIMO.Reader.Project`.
+
 ```csharp
 using OfficeIMO.Reader;
 using OfficeIMO.Reader.Project;

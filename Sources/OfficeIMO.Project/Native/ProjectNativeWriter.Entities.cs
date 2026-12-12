@@ -164,12 +164,18 @@ internal sealed partial class ProjectNativeWriter {
         }
         editor.Export(_replacements);
     }
+    private bool _reportedLevelingDefault;
     private void WriteLevelingFlag(IProjectNativeTableEditor editor, int uid, string path, string name, uint id, bool? value, bool added) {
         string key = path + "/" + name;
         if (!editor.HasField(id)) return;
         Handle(key);
         if (!added && !Changed(key)) return;
         // A missing model value permits leveling. The native bit has no null state.
+        if (added && value == null && !_reportedLevelingDefault) {
+            _reportedLevelingDefault = true;
+            AddDiagnostic(ProjectDiagnostics.Create("PROJECT_NATIVE_LEVELING_DEFAULT", OfficeDiagnosticSeverity.Information,
+                "New tasks and resources without an explicit leveling flag use the enabled native default.", key));
+        }
         if (!added && value == null)
             Loss("PROJECT_NATIVE_LEVELING_DEFAULT", "Clearing this flag restores the enabled leveling default.", key);
         editor.Set(uid, id, new byte[] { value != false ? (byte)1 : (byte)0 });
@@ -204,12 +210,17 @@ internal sealed partial class ProjectNativeWriter {
             }
             Handle(path + "/Uid"); WriteAssignmentFields(editor, assignment.Uid, path);
             bool invalidDelay = false;
+            bool curvesReady = _new && (_profile.HasExtendedRecords
+                ? WriteBaselineCurves(editor, assignment, assignment.Baselines, assignment.TimephasedData)
+                : assignment.TimephasedData.All(t => t.Type is 1 or 2));
+            if (curvesReady && _profile.HasExtendedRecords) {
+                for (int i = 0; i < assignment.TimephasedData.Count; i++)
+                    if (assignment.TimephasedData[i].Type is not (1 or 2)) HandleTree(path + "/Timephased[" + i + "]");
+            }
             if (_new && (_profile.HasExtendedRecords || _profile == ProjectNativeProfile.Mpp9 &&
                 assignment.TimephasedData.Count == 0 && assignment.Units?.Value == 1m) &&
                 editor.HasField(ProjectNativeSchedulingProfile.RemainingWorkCurve) &&
-                (_profile.HasExtendedRecords
-                    ? WriteBaselineCurves(editor, assignment, assignment.Baselines, assignment.TimephasedData)
-                    : assignment.TimephasedData.All(t => t.Type == 1)) &&
+                curvesReady && assignment.TimephasedData.All(t => t.Type != 2) &&
                 ProjectNativeSchedulingProfile.TryEncodeRemainingWork(assignment, _profile, _token, out var curve, out invalidDelay)) {
                 editor.Set(assignment.Uid, ProjectNativeSchedulingProfile.RemainingWorkCurve, curve);
                 if (!assignment.RemainingWork.HasValue)
@@ -223,7 +234,7 @@ internal sealed partial class ProjectNativeWriter {
                 editor.HasField(ProjectNativeSchedulingProfile.RemainingWorkCurve) &&
                 editor.HasField(ProjectNativeSchedulingProfile.HasActualWorkCurve) &&
                 editor.HasField(ProjectNativeSchedulingProfile.ActualWorkCurve) &&
-                ProjectNativeSchedulingProfile.TryEncodeProgress(assignment, _profile, _token, out var completed, out var pending)) {
+                curvesReady && ProjectNativeSchedulingProfile.TryEncodeProgress(assignment, _profile, _token, out var completed, out var pending)) {
                 editor.Set(assignment.Uid, ProjectNativeSchedulingProfile.HasActualWorkCurve, new byte[] { 1 });
                 editor.Set(assignment.Uid, ProjectNativeSchedulingProfile.ActualWorkCurve, completed);
                 editor.Set(assignment.Uid, ProjectNativeSchedulingProfile.RemainingWorkCurve, pending);

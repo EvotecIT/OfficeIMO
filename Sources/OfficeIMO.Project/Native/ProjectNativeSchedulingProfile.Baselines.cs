@@ -60,6 +60,7 @@ internal static partial class ProjectNativeSchedulingProfile {
                 DateTime finish = BaselineEpoch.AddTicks(hours.UInt32(64) * BaselineTick);
                 if (finish <= start || !MatchesBaselineDates(owner, slot, start, finish) ||
                     !MatchesBaseline(hours, money, work.Minutes, cost, owner, slot)) continue;
+                if (work.Minutes > long.MaxValue / (decimal)TimeSpan.TicksPerMinute) continue;
                 if (count + 2 > options.MaxTimephasedValues) throw new InvalidDataException("Project exceeds MaxTimephasedValues.");
                 count += 2;
                 Add(types.Work, ProjectXmlValue.Work(work));
@@ -95,6 +96,8 @@ internal static partial class ProjectNativeSchedulingProfile {
             hours.Double(68) != hours.Double(8) || money.Double(44 + prefix) != money.Double(64 + prefix)) return false;
         // Project's cost accumulator may differ from the scalar by one floating-point step.
         double expected = (double)(cost * 100);
-        return Math.Abs(money.Double(44 + prefix) - expected) <= Math.Min(0.000001, expected * 1e-14);
+        double actual = money.Double(44 + prefix);
+        return Math.Abs(actual - expected) <= Math.Min(0.000001, expected * 1e-14) ||
+            expected > 0 && actual > 0 && Math.Abs(BitConverter.DoubleToInt64Bits(actual) - BitConverter.DoubleToInt64Bits(expected)) == 1;
     }
 }

@@ -53,7 +53,7 @@ internal sealed class ProjectComparisonIndex {
     internal void Note(IProjectNoteOwner task, string path, ProjectModelValues values) {
         // The native writer uses an edit counter. Independent revisions need content identity.
         values[path + "/Notes"] = task.Notes;
-        if (task.Note.Native != null && task.Notes != null) {
+        if (task.Note.Native != null && task.Notes == task.Note.Native.Text) {
             using var hash = System.Security.Cryptography.SHA256.Create();
             values[path + "/RichNotesHash"] = Convert.ToBase64String(hash.ComputeHash(task.Note.Native.CopySource()));
         }

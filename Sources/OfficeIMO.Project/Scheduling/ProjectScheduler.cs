@@ -139,7 +139,7 @@ internal sealed partial class ProjectScheduler {
                 Error("PROJECT_PROGRESS_SCHEDULING", "Progress and status-date rescheduling are not qualified by the date-only scheduling profile.", task);
             var calendars = new List<ProjectCalendar> { calendar };
             assignments.TryGetValue(task, out var assigned);
-            if (assigned != null && !_options.CalculateAssignments) {
+            if (assigned != null && !_options.CalculateAssignments && task.IgnoreResourceCalendar != true) {
                 var resourceCalendars = assigned.Select(a => a.Resource!.Calendar ?? _document.Calendar ?? calendar).Distinct().ToArray();
                 if (resourceCalendars.Length > 1) Error("PROJECT_RESOURCE_CALENDAR_SCHEDULING", "Assignments with different resource calendars require independent assignment scheduling.", task);
                 if (task.Calendar == null) calendars.Clear();

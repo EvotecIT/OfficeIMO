@@ -2,6 +2,23 @@ namespace OfficeIMO.Project.Tests;
 
 public sealed class ProjectAssignmentDelayTests {
     [Theory]
+    [InlineData(ProjectFileFormat.Mpp14)]
+    [InlineData(ProjectFileFormat.Mpp12)]
+    public void FlatIntervalsOutsideTaskDatesAreNotReportedAsPreserved(ProjectFileFormat format) {
+        using var plan = ProjectDocument.Create().StartsOn(new DateTime(2026, 10, 5, 8, 0, 0)).StandardWorkingWeek();
+        var task = plan.Tasks.Add("Install");
+        task.Duration = ProjectDuration.WorkingHours(4);
+        var owner = plan.Resources.AddWork("Owner");
+        owner.StandardRate = 100;
+        var assignment = plan.Assignments.Add(task, owner, ProjectUnits.Percent(100));
+        plan.Recalculate(new ProjectScheduleOptions { CalculateAssignments = true });
+        Assert.NotEmpty(assignment.TimephasedData);
+        task.Finish = assignment.Finish!.Value.AddHours(-1);
+        var report = plan.AssessSave(new ProjectSaveOptions { Format = format });
+        Assert.Contains(report.Diagnostics, d => d.Code == "PROJECT_NATIVE_WORK_CURVE");
+    }
+
+    [Theory]
     [InlineData("Site", ProjectFileFormat.Mpp14)]
     [InlineData("Site12", ProjectFileFormat.Mpp12)]
     public void SiteCalendarOverrideUsesTheSameWorkingTimeForCalculationAndNativeSave(string name, ProjectFileFormat format) {

@@ -81,7 +81,9 @@ internal sealed partial class ProjectNativeWriter {
             _token.ThrowIfCancellationRequested(); var record = new byte[92];
             Put(record, 0, CalendarDay(exception.FromDate)); Put(record, 2, CalendarDay(exception.ToDate));
             Buffer.BlockCopy(CalendarDayPattern(exception.IsWorking, exception.WorkingTimes), 0, record, 12, 60);
-            Put(record, 80, exception.NativeExceptionId > 0 ? exception.NativeExceptionId : checked(++lastId));
+            int id = exception.NativeExceptionId > 0 ? exception.NativeExceptionId : checked(++lastId);
+            Put(record, 80, id);
+            if (_saveState != null) _saveState.ExceptionIds[exception] = id;
             if (exception.Pattern is { } pattern) {
                 Put(record, 4, pattern.Count);
                 Put(record, 8, 1);

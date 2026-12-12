@@ -100,6 +100,7 @@ internal sealed class ProjectMpxValues {
         };
     }
     internal ProjectDuration Duration(string value, int? defaultUnit = null) {
+        value = value.Trim();
         if (_terms is { } terms && value.Length > 1) {
             int length = value.EndsWith("?", StringComparison.Ordinal) ? value.Length - 1 : value.Length;
             int first = length;

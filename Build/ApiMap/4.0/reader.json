@@ -12,7 +12,7 @@
       "title": "Project schedules in Reader",
       "action": "behavior",
       "new": ["ReaderInputKind.Project"],
-      "replacement": "Reader emits schema version 20 and reads versions 5 through 20. Update transport consumers before accepting `ReaderInputKind.Project` (36). Register `AddProjectHandler()` from `OfficeIMO.Reader.Project` for MPP, MPT and MPX, or use `OfficeIMO.Reader.All`."
+      "replacement": "Reader emits schema version 20 and reads versions 5 through 20. Update every transport consumer to accept schema 20, including readers of existing formats. Handle `ReaderInputKind.Project` (36) for schedules. Register `AddProjectHandler()` from `OfficeIMO.Reader.Project` for MPP, MPT and MPX, or use `OfficeIMO.Reader.All`."
     },
     {
       "id": "archive-handler",

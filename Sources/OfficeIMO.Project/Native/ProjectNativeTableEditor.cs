@@ -179,7 +179,7 @@ internal sealed class ProjectNativeTableEditor : IProjectNativeTableEditor {
                 ranges.Add((field.Value.Offset, bytes));
             }
         }
-        if (_originalVariable.Length > _budget) throw OfficeOutputLimit.Create("Native variable data exceeds the output budget.");
+        if (_originalVariable.Length > _budget) return false; // Try compacting unreferenced variable data.
         byte[] result = (byte[])_originalVariable.Clone();
         int end = 0;
         foreach (var range in ranges.OrderBy(r => r.Offset)) {

@@ -61,7 +61,7 @@ internal sealed partial class ProjectNativeWriter {
                 var field = catalog.FirstOrDefault(f => f.Id == id); if (field == null) continue;
                 string path = "/Definition[" + index + "]";
                 Handle(path + "/FieldId");
-                bool hasValue = _lookupFields.ContainsKey(id) || HasCustomValue(task, definition.FieldId);
+                bool hasValue = _lookupFields.ContainsKey(id) || (!_new && _document.NativeSource?.LookupFields.Contains(id) == true) || HasCustomValue(task, definition.FieldId);
                 if (definition.FieldName == null || definition.FieldName == field.Name) {
                     Handle(path + "/FieldName");
                     string? restoredName = hasValue ? field.Name : null;
@@ -101,7 +101,7 @@ internal sealed partial class ProjectNativeWriter {
             bool task = ProjectCustomFieldIdentity.TaskFields.Any(field => field.Id == id);
             var catalog = task ? ProjectCustomFieldIdentity.TaskFields : ProjectCustomFieldIdentity.ResourceFields;
             var field = catalog.FirstOrDefault(item => item.Id == id); if (field == null) continue;
-            if (_document.NativeSource?.LookupFields.Contains(id) == true) continue;
+            if (_lookupFields.ContainsKey(id) || _document.NativeSource?.LookupFields.Contains(id) == true) continue;
             string? restoredName = HasCustomValue(task, definition.FieldId) ? field.Name : null;
             if ((definition.FieldName == null || definition.FieldName == field.Name) && definition.FieldName != restoredName)
                 Loss("PROJECT_NATIVE_DEFINITION_NAME_DEFAULT", restoredName == null

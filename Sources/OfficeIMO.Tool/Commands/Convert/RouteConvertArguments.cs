@@ -9,6 +9,7 @@ internal sealed class RouteConvertArguments {
     internal const long DefaultMaxOutputBytes = 256L * 1024L * 1024L;
     internal const long DefaultMaxCharactersInPart = 10_000_000L;
 
+    internal string? ProjectCurrencyCode { get; private set; }
     internal OfficeIMO.Project.ProjectFileFormat? ProjectFormat { get; private set; }
 
     internal static OfficeIMO.Project.ProjectFileFormat? ParseProjectFormat(string value) => value.ToLowerInvariant() switch {
@@ -81,6 +82,10 @@ internal sealed class RouteConvertArguments {
                     break;
                 case "--text-only":
                     parsed.TextOnly = true;
+                    break;
+                case "--project-currency":
+                    if (parsed.ProjectCurrencyCode != null) throw new RouteConvertUsageException("Specify --project-currency only once.");
+                    parsed.ProjectCurrencyCode = NextValue(args, ref index, token);
                     break;
                 case "--project-format":
                     if (parsed.ProjectFormat.HasValue) throw new RouteConvertUsageException("Specify --project-format only once.");
@@ -207,6 +212,8 @@ internal sealed class RouteConvertArguments {
             throw new RouteConvertUsageException("No conversion route converts '" + (extension.Length == 0 ? "(none)" : extension) + "' to '"
                 + (target.Length == 0 ? "(none)" : target) + "'. Run 'officeimo convert --help' for the supported routes.");
         }
+        if (ProjectCurrencyCode != null && RouteId != "project-xml")
+            throw new RouteConvertUsageException("--project-currency requires Project XML output.");
         if (ProjectFormat.HasValue && RouteId != "project-xml-mpp")
             throw new RouteConvertUsageException("--project-format requires Project XML input and MPP output.");
         if ((EpubProfile.HasValue || EpubGrayscale) && target != ".epub")

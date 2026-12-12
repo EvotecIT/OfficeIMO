@@ -61,6 +61,14 @@ internal static class ProjectTool {
             if (native != (info.DefaultSaveFormat == ProjectFileFormat.Xml))
                 return ToolResultDocument.Failure("Check the source format", native
                     ? "Use Project XML to create MPP14." : "Use MPP, MPT or MPX to export Project XML.");
+            string code = options.Text("currency").Trim().ToUpperInvariant();
+            if (!native && (code.Length > 0 || project.Settings.CurrencyCode == null)) {
+                if (code.Length != 3 || !code.All(c => c is >= 'A' and <= 'Z'))
+                    return ToolResultDocument.Failure("Currency required", "Enter a three-letter currency code for Project XML export.");
+                if (project.Settings.CurrencyCode != null && !string.Equals(project.Settings.CurrencyCode, code, StringComparison.OrdinalIgnoreCase))
+                    return ToolResultDocument.Failure("Check the currency", "The code conflicts with the schedule currency.");
+                project.Settings.CurrencyCode ??= code;
+            }
             var save = new ProjectSaveOptions {
                 Format = native ? ProjectFileFormat.Mpp14 : ProjectFileFormat.Xml,
                 LossPolicy = native ? OfficeLossPolicy.Fail : OfficeLossPolicy.Report, MaxOutputBytes = limits.MaxInputBytes

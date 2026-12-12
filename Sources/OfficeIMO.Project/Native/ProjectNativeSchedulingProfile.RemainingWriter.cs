@@ -9,8 +9,9 @@ internal static partial class ProjectNativeSchedulingProfile {
         bool scalar = assignment.TimephasedData.Count == 0;
         if (scalar && assignment.WorkContour is not (null or ProjectWorkContour.Flat)) return false;
         if (scalar && !IsAlignedAssignment(assignment)) return false;
-        if (profile == ProjectNativeProfile.Mpp12 && (assignment.Units?.Value is not (.5m or 1m) ||
-            assignment.Task?.Start == null || assignment.Task.Finish == null || assignment.Finish > assignment.Task.Finish)) return false;
+        if (profile == ProjectNativeProfile.Mpp12 && assignment.Units?.Value is not (.5m or 1m)) return false;
+        if (profile.HasExtendedRecords && (assignment.Task?.Start == null || assignment.Task.Finish == null ||
+            assignment.Finish > assignment.Task.Finish)) return false;
         if (assignment.Task == null ||
             assignment.Resource?.Type != ProjectResourceType.Work || !IsUnstarted(assignment, scalar) ||
             assignment.Work is not ProjectWork total || total.Minutes <= 0 ||
@@ -56,7 +57,7 @@ internal static partial class ProjectNativeSchedulingProfile {
                     if (split && gap > 0) {
                         minutes += gap;
                         if (!AppendRun(runs!, minutes, cumulative, 0)) return false;
-                    } else if ((!named && !split) || gap != 0) return false;
+                    } else if (gap != 0) return false;
                 }
                 decimal working = calendar.Between(from, end);
                 decimal fraction = units;

@@ -14,6 +14,9 @@ namespace OfficeIMO.Workflows;
 public sealed partial class OfficeWorkflowRouteOptions : IOfficeConversionRouteOptions {
     /// <summary>Target generation for strict Project XML to MPP conversion. Defaults to MPP14. Accepts Mpp8, Mpp9, Mpp12 or Mpp14.</summary>
     public OfficeIMO.Project.ProjectFileFormat? ProjectFormat { get; set; }
+
+    /// <summary>Three-letter currency code for Project XML export when the source provides only a symbol.</summary>
+    public string? ProjectCurrencyCode { get; set; }
     /// <summary>RTF projection and PDF settings.</summary>
     public RtfPdfExportOptions? Rtf { get; set; }
     /// <summary>OpenDocument drawing projection and PDF settings.</summary>
@@ -50,7 +53,7 @@ public sealed partial class OfficeWorkflowRouteOptions : IOfficeConversionRouteO
     /// <inheritdoc />
     public IOfficeConversionRouteOptions Clone() {
         OfficeWorkflowRenderingOptions copy = Capture(false);
-        return CopyPairSettingsTo(new OfficeWorkflowRouteOptions { ProjectFormat = ProjectFormat, Rtf = copy.Rtf, Draw = copy.Draw, Visio = copy.Visio,
+        return CopyPairSettingsTo(new OfficeWorkflowRouteOptions { ProjectFormat = ProjectFormat, ProjectCurrencyCode = ProjectCurrencyCode, Rtf = copy.Rtf, Draw = copy.Draw, Visio = copy.Visio,
             PublisherRead = copy.PublisherRead, PublisherPdf = copy.PublisherPdf, Xps = copy.Xps,
             DjVu = copy.DjVu, Chm = copy.Chm, ChmHtml = copy.Html });
     }

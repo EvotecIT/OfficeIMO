@@ -94,13 +94,13 @@ public sealed class ProjectNativeStreamInfo {
         var parts = path.Split('/');
         foreach (var part in parts) Content |= Identify(part);
         if (parts.Length >= 3 && parts[0] == profile.PresentationRoot) {
-            Presentation = parts[1] switch {
-                "CV_iew" => ProjectPresentationKind.View,
-                "CTable" => ProjectPresentationKind.Table,
-                "CFilter" => ProjectPresentationKind.Filter,
-                "CGrouping" => ProjectPresentationKind.Group,
-                "CDrawing" => ProjectPresentationKind.Drawing,
-                "CReport" => ProjectPresentationKind.Report,
+            Presentation = parts[1].ToUpperInvariant() switch {
+                "CV_IEW" => ProjectPresentationKind.View,
+                "CTABLE" => ProjectPresentationKind.Table,
+                "CFILTER" => ProjectPresentationKind.Filter,
+                "CGROUPING" => ProjectPresentationKind.Group,
+                "CDRAWING" => ProjectPresentationKind.Drawing,
+                "CREPORT" => ProjectPresentationKind.Report,
                 _ => null
             };
         }

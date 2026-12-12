@@ -23,6 +23,9 @@ public sealed class ReaderAllOptions {
     /// <summary>Gets or sets whether the preset registers safe legacy-spreadsheet handlers. Default: true.</summary>
     public bool IncludeLegacySpreadsheet { get; set; } = true;
 
+    /// <summary>Set to false to register a custom Project handler instead of the preset.</summary>
+    public bool IncludeProject { get; set; } = true;
+
     /// <summary>Gets or sets AsciiDoc adapter options.</summary>
     public AsciiDoc.ReaderAsciiDocOptions? AsciiDoc { get; set; }
 

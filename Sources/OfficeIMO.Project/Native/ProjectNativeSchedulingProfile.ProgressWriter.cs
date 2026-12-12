@@ -34,6 +34,7 @@ internal static partial class ProjectNativeSchedulingProfile {
             int type = 2;
             foreach (var part in assignment.TimephasedData) {
                 token.ThrowIfCancellationRequested();
+                if (part.Type is not (1 or 2)) continue; // Already validated and written as baseline data.
                 if (type == 2 && cursor == stop) { type = 1; cursor = resume; }
                 if (part.Type != type || part.Uid != assignment.Uid || part.Unit is not (null or 1) ||
                     part.Start != cursor || part.Finish is not DateTime end || end <= cursor ||

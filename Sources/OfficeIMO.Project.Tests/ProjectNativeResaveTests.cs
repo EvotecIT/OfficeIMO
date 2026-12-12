@@ -31,6 +31,9 @@ public sealed class ProjectNativeResaveTests {
         resource.StandardRate = 110;
         resource.MaxUnits = ProjectUnits.Percent(100);
         Assert.Contains(project.AssessSave().Diagnostics, d => d.Code == "PROJECT_NATIVE_STRUCTURAL_OPAQUE");
+        using var output = new MemoryStream();
+        Assert.ThrowsAny<InvalidOperationException>(() => project.Save(output));
+        Assert.Empty(output.ToArray());
     }
 
     [Theory]

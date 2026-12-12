@@ -10,9 +10,28 @@ public sealed partial class ProjectDocument {
     }
 
     private void AssignDisplayIds(bool overwrite) {
+        var reserved = new HashSet<int>();
+        if (!overwrite)
+            foreach (var task in AllTasks)
+                if (task.HasExplicitDisplayId) reserved.Add(task.DisplayId!.Value);
         int displayId = 0;
-        foreach (var task in AllTasks) task.AssignDisplayId(task.Uid == 0 ? 0 : ++displayId, overwrite);
+        foreach (var task in AllTasks) {
+            if (!overwrite && task.HasExplicitDisplayId) continue;
+            task.AssignDisplayId(task.Uid == 0 ? 0 : NextId(), overwrite);
+        }
+        reserved.Clear();
+        if (!overwrite)
+            foreach (var resource in Resources)
+                if (resource.HasExplicitDisplayId) reserved.Add(resource.DisplayId!.Value);
         displayId = 0;
-        foreach (var resource in Resources) resource.AssignDisplayId(resource.Uid == 0 ? 0 : ++displayId, overwrite);
+        foreach (var resource in Resources) {
+            if (!overwrite && resource.HasExplicitDisplayId) continue;
+            resource.AssignDisplayId(resource.Uid == 0 ? 0 : NextId(), overwrite);
+        }
+
+        int NextId() {
+            do { displayId++; } while (reserved.Contains(displayId));
+            return displayId;
+        }
     }
 }

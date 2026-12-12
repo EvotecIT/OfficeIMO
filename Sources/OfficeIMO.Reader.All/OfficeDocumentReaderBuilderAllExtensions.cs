@@ -85,6 +85,7 @@ public static class OfficeDocumentReaderBuilderAllExtensions {
             .AddHandler(EpubReaderAdapter.CreateImportHandler("fb2", new[] { ".fb2", ".fb2.zip" },
                 ReaderInputKind.Fb2, Fb2Reader.MaximumInputBytes, Fb2Reader.Import, Fb2Reader.Probe))
             .AddExcelHandler(configured.Excel);
+        if (configured.IncludeProject) builder.AddProjectHandler();
         if (configured.IncludeLegacySpreadsheet) {
             builder.AddLegacySpreadsheetHandler(configured.LegacySpreadsheet, configured.Excel);
         }
@@ -107,7 +108,6 @@ public static class OfficeDocumentReaderBuilderAllExtensions {
             .AddOpenDocumentHandler(configured.OpenDocument)
             .AddPdfHandler(configured.Pdf)
             .AddPowerPointHandler(configured.PowerPoint)
-            .AddProjectHandler()
             .AddPublisherHandler(configured.Publisher)
             .AddRtfHandler(configured.Rtf)
             .AddSubtitleHandler(configured.Subtitles)

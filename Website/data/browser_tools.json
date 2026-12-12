@@ -279,6 +279,7 @@
           { "value": "xml", "label": "Project XML", "hint": "Export MPP, MPT or MPX. Review the warnings for omitted content." },
           { "value": "mpp", "label": "MPP14", "hint": "Create a schedule from Project XML. Any fidelity loss stops conversion." }
         ] },
+        { "id": "currency", "type": "text", "label": "Currency code for XML export", "placeholder": "Required for MPX, e.g. EUR", "maxLength": 3 },
         { "id": "uid", "type": "text", "label": "Task UID", "placeholder": "Optional", "maxLength": 10 },
         { "id": "name", "type": "text", "label": "New task name", "placeholder": "Optional", "maxLength": 255 }
       ],

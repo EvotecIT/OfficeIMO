@@ -3,11 +3,18 @@ using System.Text;
 
 namespace OfficeIMO.Project;
 
+/// <summary>Model changes to apply only after the native output is committed.</summary>
+internal sealed class ProjectNativeSaveState {
+    internal readonly Dictionary<IProjectNoteOwner, ProjectNativeNotes?> Notes = new();
+    internal readonly Dictionary<ProjectCalendarException, int> ExceptionIds = new();
+    internal readonly HashSet<uint> LookupFields = new();
+}
+
 /// <summary>Plans native updates against immutable source bytes and a complete typed model inventory.</summary>
 internal sealed partial class ProjectNativeWriter {
     internal const byte SyntheticProjectSummaryKind = byte.MaxValue;
     private readonly ProjectDocument _document;
-    private Dictionary<IProjectNoteOwner, ProjectNativeNotes?>? _savedNotes;
+    private ProjectNativeSaveState? _saveState;
     private readonly ProjectSaveOptions _options;
     private readonly CancellationToken _token;
     private readonly OfficeCompoundFile _file;
@@ -91,12 +98,15 @@ internal sealed partial class ProjectNativeWriter {
     }
 
     internal static (ProjectReport Report, byte[]? Bytes) Plan(ProjectDocument document, ProjectSaveOptions options, bool serialize, CancellationToken token,
-        Dictionary<IProjectNoteOwner, ProjectNativeNotes?>? savedNotes = null) {
+        ProjectNativeSaveState? saveState = null) {
         ProjectNativeWriter writer;
         try { writer = new ProjectNativeWriter(document, options, token); }
         catch (InvalidDataException exception) when (OfficeOutputLimit.Is(exception)) { return (OutputLimitReport(document), null); }
-        writer._savedNotes = savedNotes;
-        try { writer.Build(); }
+        writer._saveState = saveState;
+        try {
+            writer.Build();
+            saveState?.LookupFields.UnionWith(writer._lookupFields.Keys);
+        }
         catch (InvalidDataException exception) when (OfficeOutputLimit.Is(exception)) { writer.AddOutputLimitDiagnostic(); }
         catch (Exception ex) when (ex is ArgumentException || ex is OverflowException || ex is NotSupportedException) {
             writer.AddDiagnostic(ProjectDiagnostics.Create("PROJECT_NATIVE_VALUE_UNREPRESENTABLE", OfficeDiagnosticSeverity.Error, ex.Message, "/"));

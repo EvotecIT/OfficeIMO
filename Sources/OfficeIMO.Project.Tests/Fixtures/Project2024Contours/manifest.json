@@ -65,6 +65,56 @@
       "file": "Flat12.xml",
       "sha256": "dd1e46ffcb52cbd2bf9d1bbc6863467ff465a362fa1f8c96f13a39f24a89187a",
       "bytes": 24110
+    },
+    {
+      "file": "Contour12.mpp",
+      "sha256": "6af2392b7de00761f0acdd9201d81cc1700942c2a802c36519d40e456e66d579",
+      "bytes": 260608
+    },
+    {
+      "file": "Contour12.xml",
+      "sha256": "89f1539212e6048cfb38b201af8c794c3b9f6c2c5b83717e4a45f9106cacc5a8",
+      "bytes": 69905
+    },
+    {
+      "file": "Half12.mpp",
+      "sha256": "9a3830d669b919d79d7b906e38249d8d945777eb8b59ac082add2b3cc1825ac7",
+      "bytes": 260608
+    },
+    {
+      "file": "Half12.xml",
+      "sha256": "5459350b85f8ab6211d1b98a870cd494609a537e4f6c7561dcb6f4d4e9af063d",
+      "bytes": 69928
+    },
+    {
+      "file": "Site12.mpp",
+      "sha256": "804340b514b6f3034fe6de00f5508c32d859780c509a1bd2e18b89c4a3c4c3ce",
+      "bytes": 251392
+    },
+    {
+      "file": "Site12.xml",
+      "sha256": "7b128774882747041001661ea865d9fb2f7b09d4954a5a261d91e80535f33bfc",
+      "bytes": 26397
+    },
+    {
+      "file": "Split12.mpp",
+      "sha256": "2cd55b2f9a798ec1856590ee23fe3c2381b06003c74e4da2a92f9a306879b973",
+      "bytes": 254464
+    },
+    {
+      "file": "Split12.xml",
+      "sha256": "c49dff53e4ef9c5cfdae1b6cd68fcc371ea4497d1db5c51b5b16a411b8ad53a9",
+      "bytes": 38991
+    },
+    {
+      "file": "Staggered12.mpp",
+      "sha256": "731937271682248de953a89ff2e0341dab0d4cb522514011f2cdcc90158c3eaf",
+      "bytes": 256000
+    },
+    {
+      "file": "Staggered12.xml",
+      "sha256": "9733201e3e992acf78fdc179967e5e352b33a4e289021d238ffa2b6b28680dd6",
+      "bytes": 43917
     }
   ]
 }

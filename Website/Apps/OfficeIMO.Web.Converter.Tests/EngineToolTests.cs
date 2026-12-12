@@ -7,6 +7,18 @@ namespace OfficeIMO.Web.Converter.Tests;
 /// <summary>Runs the engine's tool handlers in-process, the same way engine-worker.js calls them in the browser.</summary>
 public sealed class EngineToolTests {
     [Fact]
+    public void MpxExportRequiresAnExplicitCurrencyAndWritesItToXml() {
+        var session = new ToolSession();
+        session.Stage(0, System.Text.Encoding.ASCII.GetBytes("MPX,Fixture,4.0,ANSI\r\n61,90,98,1,40\r\n70,1,1,Task,1d\r\n"), "task.mpx");
+        Assert.False(ProjectTool.Run(session, Options(("output", "xml"))).Ok);
+        var result = ProjectTool.Run(session, Options(("output", "xml"), ("currency", "eur")));
+        Assert.True(result.Ok, result.Verdict.Title);
+        using var xml = OfficeIMO.Project.ProjectDocument.Load(new MemoryStream(session.Artifact(0)));
+        Assert.Equal("EUR", xml.Settings.CurrencyCode);
+        Assert.Equal("Task", Assert.Single(xml.AllTasks).Name);
+    }
+
+    [Fact]
     public void ScheduleExportsReopenAndRejectAnIncompatibleTargetWithoutReusingAnArtifact() {
         var session = new ToolSession();
         byte[] source = File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "wwwroot", "samples", "delivery.mpp"));

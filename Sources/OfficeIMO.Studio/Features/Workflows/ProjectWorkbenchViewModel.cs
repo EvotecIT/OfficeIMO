@@ -60,11 +60,16 @@ public sealed partial class ProjectWorkbenchViewModel : ObservableObject, IDispo
 
     partial void OnFilterChanged(string value) => RefreshRows();
     private void RefreshRows() {
+        var previous = Selected;
+        string pendingName = NewName;
         string filter = Filter.Trim();
         Rows = _source == null ? [] : filter.Length == 0 ? _allRows :
             _allRows.Where(t => t.Name.Contains(filter, StringComparison.OrdinalIgnoreCase) ||
                 t.Uid.ToString(_text.Culture) == filter).ToArray();
-        Selected = Rows.FirstOrDefault();
+        if (previous != null && Rows.Contains(previous)) {
+            Selected = previous;
+            NewName = pendingName;
+        } else Selected = Rows.FirstOrDefault();
         OnPropertyChanged(nameof(NoMatches));
     }
 

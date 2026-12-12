@@ -172,7 +172,7 @@ public sealed partial class ProjectDocument {
         long revision = Revision; var format = options.Format;
         var assessment = AssessFormat(options, token, includeWriterPlan: false); assessment.ThrowIfErrors();
         if (options.LossPolicy == OfficeLossPolicy.Fail) assessment.ThrowIfLoss();
-        Dictionary<IProjectNoteOwner, ProjectNativeNotes?>? savedNotes = null;
+        ProjectNativeSaveState? nativeState = null;
         byte[] bytes; ProjectNativeSource? native = null; ProjectMpxSource? mpx = null;
         if (format == ProjectFileFormat.Mpx4) {
             var plan = ProjectMpxWriter.Plan(this, options, true, token);
@@ -192,8 +192,8 @@ public sealed partial class ProjectDocument {
                 if (NativeSource!.Bytes.Length > options.MaxOutputBytes) throw new InvalidDataException("Native output exceeds the configured byte limit.");
                 bytes = NativeSource.Bytes; native = NativeSource;
             } else {
-                savedNotes = new Dictionary<IProjectNoteOwner, ProjectNativeNotes?>();
-                var plan = ProjectNativeWriter.Plan(this, options, true, token, savedNotes);
+                nativeState = new ProjectNativeSaveState();
+                var plan = ProjectNativeWriter.Plan(this, options, true, token, nativeState);
                 plan.Report.ThrowIfErrors(); if (options.LossPolicy == OfficeLossPolicy.Fail) plan.Report.ThrowIfLoss();
                 bytes = plan.Bytes!;
                 if (!OfficeCompoundFileReader.TryRead(bytes, new OfficeCompoundReadOptions(int.MaxValue, int.MaxValue, bytes.Length, bytes.Length), token, out var file, out var error) || file == null)
@@ -211,6 +211,7 @@ public sealed partial class ProjectDocument {
                     HasOpaqueSubprojects = NativeSource?.HasOpaqueSubprojects == true && preparedProfile == NativeSource.Info.Profile,
                     UnrepresentedValues = RetainedLosses(assessment, plan.Report)
                 };
+                native.LookupFields.UnionWith(nativeState.LookupFields);
                 if (NativeSource != null && NativeSource.Info.Profile == preparedProfile)
                     native.LookupFields.UnionWith(NativeSource.LookupFields);
             }
@@ -222,7 +223,7 @@ public sealed partial class ProjectDocument {
         }
         token.ThrowIfCancellationRequested();
         if (Revision != revision) throw new InvalidOperationException("The project changed while serialization was in progress.");
-        return new ProjectSerialization(bytes, format, revision, native, mpx, savedNotes);
+        return new ProjectSerialization(bytes, format, revision, native, mpx, nativeState);
     }
     private static IReadOnlyList<OfficeDiagnostic> RetainedLosses(params ProjectReport[] reports) =>
         reports.SelectMany(report => report.Diagnostics).Where(d => d.LossKind != OfficeConversionLossKind.None)
@@ -233,8 +234,10 @@ public sealed partial class ProjectDocument {
         LastSavedBytes = prepared.Format == ProjectFileFormat.Xml ? prepared.Bytes : null;
         _savedRevision = prepared.Revision; _associatedFormat = prepared.Format;
         if (prepared.Native != null) NativeSource = prepared.Native;
-        if (prepared.SavedNotes != null)
-            foreach (var note in prepared.SavedNotes) note.Key.Note.Native = note.Value;
+        if (prepared.NativeState != null) {
+            foreach (var note in prepared.NativeState.Notes) note.Key.Note.Native = note.Value;
+            foreach (var pair in prepared.NativeState.ExceptionIds) pair.Key.NativeExceptionId = pair.Value;
+        }
         if (prepared.Mpx != null) MpxSource = prepared.Mpx;
     }
     private sealed class ProjectSerialization {
@@ -243,10 +246,10 @@ public sealed partial class ProjectDocument {
         internal readonly long Revision;
         internal readonly ProjectNativeSource? Native;
         internal readonly ProjectMpxSource? Mpx;
-        internal readonly Dictionary<IProjectNoteOwner, ProjectNativeNotes?>? SavedNotes;
+        internal readonly ProjectNativeSaveState? NativeState;
         internal ProjectSerialization(byte[] bytes, ProjectFileFormat format, long revision, ProjectNativeSource? native, ProjectMpxSource? mpx,
-            Dictionary<IProjectNoteOwner, ProjectNativeNotes?>? savedNotes) {
-            SavedNotes = savedNotes;
+            ProjectNativeSaveState? nativeState) {
+            NativeState = nativeState;
             Bytes = bytes; Format = format; Revision = revision; Native = native; Mpx = mpx;
         }
     }

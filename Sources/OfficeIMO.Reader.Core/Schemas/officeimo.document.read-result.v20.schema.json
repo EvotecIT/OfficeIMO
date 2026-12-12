@@ -87,7 +87,13 @@
       "type": "string"
     },
     "chunks": {
-      "$ref": "#/$defs/objectArray"
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "kind": { "$ref": "#/properties/kind" }
+        }
+      }
     },
     "metadata": {
       "$ref": "#/$defs/objectArray"

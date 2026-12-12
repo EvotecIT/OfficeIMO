@@ -239,7 +239,7 @@ internal sealed class ProjectNativeNotes {
                 || format.VerticalPosition != RtfVerticalPosition.Baseline || format.CapsStyle != RtfCapsStyle.None
                 || format.FontSize is > 0 and not 12 || (format.FontId.HasValue && format.FontId != defaultFont)
                 || format.ForegroundColorIndex is > 0 || format.HighlightColorIndex is > 0
-                || format.CharacterBackgroundColorIndex is > 0 || format.StyleId is > 0 || format.Hyperlink != null) return true;
+                || format.CharacterSpacingTwips.GetValueOrDefault() != 0 || format.CharacterBackgroundColorIndex is > 0 || format.StyleId is > 0 || format.Hyperlink != null) return true;
         }
         return false;
     }

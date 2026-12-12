@@ -4,6 +4,27 @@ using OfficeIMO.Project;
 namespace OfficeIMO.Workflows.Tests;
 
 public sealed class ProjectConversionTests {
+    [Fact]
+    public async Task ExportsMpxWithTheSelectedCurrency() {
+        var root = Directory.CreateDirectory(Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N")));
+        try {
+            string source = Path.Combine(root.FullName, "task.mpx");
+            string target = Path.Combine(root.FullName, "task.xml");
+            File.WriteAllText(source, "MPX,Fixture,4.0,ANSI\r\n61,90,98,1,40\r\n70,1,1,Task,1d\r\n", System.Text.Encoding.ASCII);
+            var result = await OfficeWorkflow.RunAsync(new OfficeWorkflowRequest {
+                Operation = OfficeWorkflowOperation.Convert, InputPath = source, OutputPath = target,
+                ConversionRouteId = "project-xml",
+                ConversionOptions = new OfficeConversionOptions {
+                    RouteOptions = new OfficeWorkflowRouteOptions { ProjectCurrencyCode = "PLN" }
+                }
+            });
+            Assert.True(result.Succeeded, result.Summary);
+            using var xml = ProjectDocument.Load(target);
+            Assert.Equal("PLN", xml.Settings.CurrencyCode);
+            Assert.Equal("Task", Assert.Single(xml.AllTasks).Name);
+        } finally { root.Delete(true); }
+    }
+
     private static Task<OfficeWorkflowResult> ConvertSchedule(string source, string destination) {
         var route = OfficeWorkflowCatalog.Find(Path.GetExtension(source), Path.GetExtension(destination), executableOnly: true);
         Assert.NotNull(route);

@@ -247,6 +247,9 @@ Sources/OfficeIMO.OpenDocument.Tests/Fixtures/Drawing/*.fodg -text
 Sources/OfficeIMO.OpenDocument.Tests/Fixtures/Drawing/*.fodp -text
 
 # Project producer files and observations are checked against exact hashes.
+Sources/OfficeIMO.Project.Tests/Fixtures/DesktopTaskNotes/*.xml -text -whitespace
+Sources/OfficeIMO.Project.Tests/Fixtures/Project2024Insertions/Master.xml -text -whitespace
+Sources/OfficeIMO.Project.Tests/Fixtures/Project2024Insertions/Predecessor.xml -text -whitespace
 Sources/OfficeIMO.Project.Tests/Fixtures/Project2024WeeklyUpdate/*.mpp -text -diff
 Sources/OfficeIMO.Project.Tests/Fixtures/Project2024WeeklyUpdate/*.xml -text -whitespace
 Sources/OfficeIMO.Project.Tests/Fixtures/Project2024WeeklyUpdate/weekly-observations.json -text -whitespace
