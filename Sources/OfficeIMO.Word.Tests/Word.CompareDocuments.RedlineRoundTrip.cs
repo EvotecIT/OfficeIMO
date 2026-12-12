@@ -12,6 +12,11 @@ namespace OfficeIMO.Tests {
         /// </summary>
         [Theory]
         [InlineData("replace_body_ending_in_blank")]
+        [InlineData("replace_with_sections")]
+        [InlineData("end_with_control")]
+        [InlineData("combine_heading")]
+        [InlineData("replace_text_before_table")]
+        [InlineData("replace_text_with_controls")]
         [InlineData("picture_kept_beside_replaced_text")]
         [InlineData("replaced_paragraph_before_kept_table")]
         [InlineData("replaced_last_paragraph_followed_by_new_one")]
@@ -25,6 +30,58 @@ namespace OfficeIMO.Tests {
             using (WordDocument source = WordDocument.Create(sourcePath))
             using (WordDocument target = WordDocument.Create(targetPath)) {
                 switch (scenario) {
+                    case "replace_with_sections":
+                        source.AddParagraph("Alpha");
+                        source.AddParagraph("Beta");
+                        source.AddParagraph("Gamma");
+                        target.AddParagraph("Introduction");
+                        target.AddParagraph("Background");
+                        target.AddParagraph("Findings");
+                        target.AddSection();
+                        target.AddParagraph("Details");
+                        target.AddParagraph("Closing");
+                        break;
+                    case "end_with_control":
+                        source.AddParagraph().Edit(p => p.Append(new Run(new Text("Due ")),
+                            CreateRunContentControl("Date", "date", "May"), new Run(new Text(" deadline"))));
+                        source.AddParagraph("Details");
+                        source.AddParagraph("");
+                        source.AddParagraph().Edit(p => p.Append(CreateRunContentControl("End", "end", "Closing")));
+                        target.AddParagraph().Edit(p => p.Append(new Run(new Text("From ")),
+                            CreateRunContentControl("Date", "date", "June"), new Run(new Text(" onwards"))));
+                        break;
+                    case "combine_heading":
+                        source.AddParagraph("Kept");
+                        source.AddParagraph("Archive/Previous/Projects/2025/Launch/notes.txt");
+                        source.AddParagraph("Archive/Previous/Projects/2025/Plans/budget.csv");
+                        source.AddParagraph("New alternatives should be reviewed, including partner proposals.");
+                        source.AddParagraph("Report available from department 0 next week.");
+                        source.AddParagraph("Report available from department 1 next week.");
+                        source.AddParagraph("");
+                        target.AddParagraph("Kept");
+                        target.AddParagraph("Draft Launch Plans Overview");
+                        target.AddParagraph("Requests must reach the office tomorrow.");
+                        target.AddParagraph("Discuss alternative solutions now.");
+                        break;
+                    case "replace_text_before_table":
+                        source.AddParagraph("Old heading");
+                        source.AddParagraph("Obsolete");
+                        source.AddParagraph("Last note");
+                        target.AddParagraph("First replacement");
+                        target.AddParagraph("Inventory");
+                        target.AddTable(1, 1).Rows[0].Cells[0].Paragraphs[0].Text = "Cell";
+                        target.AddParagraph("");
+                        break;
+                    case "replace_text_with_controls":
+                        source.AddParagraph("Old heading");
+                        source.AddParagraph("Obsolete");
+                        source.AddParagraph("");
+                        target.AddParagraph().Edit(p => p.Append(new Run(new Text("First ")),
+                            CreateRunContentControl("Title", "title", "replacement")));
+                        target.AddParagraph("Details");
+                        target.AddParagraph("");
+                        target.AddParagraph().Edit(p => p.Append(CreateRunContentControl("End", "end", "Closing")));
+                        break;
                     case "replace_body_ending_in_blank":
                         source.AddParagraph("");
                         source.AddParagraph("One");
@@ -76,7 +133,12 @@ namespace OfficeIMO.Tests {
 
             string outputPath = Path.Combine(_directoryWithFiles, $"compare_redline_roundtrip_{scenario}_output.docx");
             WordDocumentComparer.Compare(sourcePath, targetPath, outputPath, new WordComparisonOptions { RevisionAuthor = "OfficeIMO Tests" });
-            if (scenario == "replace_body_ending_in_blank") {
+            if (scenario == "combine_heading") {
+                using var comparison = DocumentFormat.OpenXml.Packaging.WordprocessingDocument.Open(outputPath, false);
+                var unchanged = comparison.MainDocumentPart!.Document.Body!.Elements<Paragraph>().SelectMany(p => p.Elements<Run>());
+                Assert.Contains(unchanged, run => run.InnerText == "Plans");
+            }
+            if (scenario is "replace_body_ending_in_blank" or "replace_text_before_table" or "replace_text_with_controls") {
                 using var comparison = DocumentFormat.OpenXml.Packaging.WordprocessingDocument.Open(outputPath, false);
                 Paragraph first = comparison.MainDocumentPart!.Document.Body!.Elements<Paragraph>().First();
                 Assert.Equal("First replacement", first.InnerText);
@@ -104,6 +166,8 @@ namespace OfficeIMO.Tests {
         [InlineData("emptyRow")]
         [InlineData("box")]
         [InlineData("control")]
+        [InlineData("changedControlSides")]
+        [InlineData("displayEquations")]
         [InlineData("equation")]
         [InlineData("rows")]
         [InlineData("linkedSuffix")]
@@ -139,6 +203,19 @@ namespace OfficeIMO.Tests {
                 } else if (scenario == "insertBox") {
                     original.AddParagraph();
                     edited.AddParagraph().AddTextBox("Caption", WordImageTextWrapping.Square);
+                } else if (scenario == "displayEquations") {
+                    foreach (string value in new[] { "x+y", "a+b", "c+d" }) {
+                        original.AddParagraph().Edit(p => p.Append(new DocumentFormat.OpenXml.Math.Paragraph(
+                            new DocumentFormat.OpenXml.Math.OfficeMath(new DocumentFormat.OpenXml.Math.Run(
+                                new DocumentFormat.OpenXml.Math.Text(value))))));
+                    }
+                    edited.AddParagraph("First");
+                    edited.AddParagraph("Second");
+                } else if (scenario == "changedControlSides") {
+                    original.AddParagraph().Edit(p => p.Append(new Run(new Text("Due ")),
+                        CreateRunContentControl("Date", "date", "May"), new Run(new Text(" deadline"))));
+                    edited.AddParagraph().Edit(p => p.Append(new Run(new Text("From ")),
+                        CreateRunContentControl("Date", "date", "June"), new Run(new Text(" onwards"))));
                 } else if (scenario is "control" or "linkedSuffix") {
                     original.AddParagraph().Edit(p => p.Append(CreateRunContentControl("Date", "date", "May"), new Run(new Text(" deadline"))));
                     edited.AddParagraph().Edit(p => {
