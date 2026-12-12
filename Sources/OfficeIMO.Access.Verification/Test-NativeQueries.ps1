@@ -110,6 +110,7 @@ function Save-AccessQueryDesign($Application, $Path, [string[]] $Names = @('Matc
     } finally { $Application.CloseCurrentDatabase() }
 }
 
+. (Join-Path $PSScriptRoot 'QueryNavigation.ps1')
 $app = $null
 try {
     $dao = New-Object -ComObject DAO.DBEngine.120
@@ -186,6 +187,7 @@ try {
                 } finally { $query.Close() }
             } finally { $db.Close() }
         }
+        $navigation = Test-QueryNavigation $app $dao $probe $added $root
         $local = Join-Path $root ($name.Replace('queries.', 'local.'))
         $db = $dao.OpenDatabase($added, $false, $true)
         try { $siblings = foreach ($key in 'LookupItem','AddedLookup') { $db.QueryDefs.Item($key).SQL } }
@@ -276,6 +278,7 @@ try {
         [ordered]@{
             remote = (Get-FileHash -LiteralPath $remote).Hash
             changed = (Get-FileHash -LiteralPath $changed).Hash
+            navigation = $navigation
             combined = (Get-FileHash -LiteralPath $combined).Hash
             unique = (Get-FileHash -LiteralPath $unique).Hash
             revised = (Get-FileHash -LiteralPath $revised).Hash

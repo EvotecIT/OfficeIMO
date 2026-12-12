@@ -250,15 +250,68 @@ namespace OfficeIMO.Access.Tests {
             Assert.Equal(final.Queries["Revised"].Id, Assert.Single(final.Dependencies).SourceObjectId);
         }
 
-        [Theory]
-        [InlineData("LocalQueries.mdb.gz")]
-        [InlineData("LocalQueries.accdb.gz")]
-        public void AccessSavedActionEditsPreservePredicateOptionsAndSiblingQueries(string fixture) {
-            using var input = new MemoryStream();
+        private static MemoryStream DesktopDatabase(string fixture) {
+            var input = new MemoryStream();
             using (var file = File.OpenRead(Path.Combine(AppContext.BaseDirectory, "Fixtures", "DesktopOracle", fixture)))
             using (var compressed = new System.IO.Compression.GZipStream(file, System.IO.Compression.CompressionMode.Decompress))
                 compressed.CopyTo(input);
             input.Position = 0;
+            return input;
+        }
+
+        [Theory]
+        [InlineData("CustomGroups.mdb.gz")]
+        [InlineData("CustomGroups.accdb.gz")]
+        public void NavigationEditsRetainAliasesAndRemoveOnlyMatchingShortcuts(string fixture) {
+            using var input = DesktopDatabase(fixture);
+            using var document = AccessDocument.Load(input);
+            var retained = document.Queries["AddedLookup"];
+            int retainedId = document.Catalog[retained.Name].NativeId;
+            int removedId = document.Catalog["LookupItem"].NativeId;
+
+            static (int Id, int Group, string? Alias, int Position)[] Links(AccessDocument db, int objectId) {
+                using var rows = db.SystemTables["MSysNavPaneGroupToObjects"].OpenDataReader();
+                var result = new List<(int, int, string?, int)>();
+                while (rows.Read()) {
+                    if ((int)rows["ObjectID"] != objectId) continue;
+                    result.Add(((int)rows["Id"], (int)rows["GroupID"], rows["Name"] as string, (int)rows["Position"]));
+                }
+                return result.OrderBy(link => link.Item1).ToArray();
+            }
+
+            var before = Links(document, retainedId);
+            Assert.Equal(2, before.Length);
+            Assert.Single(before, link => link.Alias == "Customer shortcut");
+            int defaultGroup = before.Single(link => link.Alias == null).Group;
+            Assert.Equal(2, Links(document, removedId).Length);
+            using (document.BeginUpdate()) {
+                retained.Rename("Temporary");
+                document.Queries.Remove("Temporary");
+            }
+            using var rolledBack = new MemoryStream();
+            document.Save(rolledBack);
+            Assert.Equal(input.ToArray(), rolledBack.ToArray());
+
+            retained.Rename("RenamedLookup");
+            document.Queries.Remove("LookupItem");
+            document.Queries.Add("CustomerIds", new AccessSelect(document.Tables["Customers"].Columns["CustomerId"]));
+            using var output = new MemoryStream();
+            document.Save(output);
+            output.Position = 0;
+            using var copy = AccessDocument.Load(output);
+            Assert.Equal(retainedId, copy.Catalog["RenamedLookup"].NativeId);
+            Assert.Equal(before, Links(copy, retainedId));
+            Assert.Empty(Links(copy, removedId));
+            var added = Assert.Single(Links(copy, copy.Catalog["CustomerIds"].NativeId));
+            Assert.Equal(defaultGroup, added.Group);
+            Assert.Null(added.Alias);
+        }
+
+        [Theory]
+        [InlineData("LocalQueries.mdb.gz")]
+        [InlineData("LocalQueries.accdb.gz")]
+        public void AccessSavedActionEditsPreservePredicateOptionsAndSiblingQueries(string fixture) {
+            using var input = DesktopDatabase(fixture);
             using var document = AccessDocument.Load(input);
             var fields = document.Tables["Customers"].Columns;
             var id = fields["CustomerId"];

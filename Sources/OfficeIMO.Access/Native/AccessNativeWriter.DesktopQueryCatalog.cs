@@ -17,16 +17,14 @@ namespace OfficeIMO.Access {
                 while (rows.Read(default)) {
                     if (!Equals(rows.GetValue(ordinal, default), value)) continue;
                     if (result.HasValue || required.Any(pair => !Equals(rows.GetValue(Field(pair.Name), default), pair.Value)))
-                        throw new NotSupportedException("Custom navigation entries prevent query renaming or deletion.");
+                        throw new NotSupportedException("The navigation object has an ambiguous identity, name or type.");
                     result = rows.CurrentPointer;
                 }
                 return result ?? throw new NotSupportedException("A required navigation entry is missing.");
             }
             var objects = Navigation("ObjectIDs");
             var mappings = Navigation("GroupToObjects");
-            Find(Navigation("Groups"), "Id", 3, ("GroupCategoryID", 2), ("Object Type Group", 1), ("ObjectID", 0));
-            MatchingRows(Navigation("GroupCategories"), "SelectedObjectID", id, 0);
-            MatchingRows(Navigation("Groups"), "ObjectID", id, 0);
+            var navigation = QueryNavigation.Read(Navigation("GroupCategories"), Navigation("Groups"), id);
             if (previous == null) {
                 MatchingRows(objects, "Id", id, 0);
                 MatchingRows(mappings, "ObjectID", id, 0);
@@ -39,7 +37,7 @@ namespace OfficeIMO.Access {
                 if (group < 0 || order < 0) throw new NotSupportedException("Unrecognized navigation fields.");
                 using (var rows = new AccessNativeRowCursor(mappings, default, rowLimit: database.MaxCatalogObjects))
                     while (rows.Read(default)) {
-                        if (!Equals(rows.GetValue(group, default), 3)) continue;
+                        if (!Equals(rows.GetValue(group, default), navigation.DefaultGroup)) continue;
                         if (rows.GetValue(order, default) is not int value || value < 0 || value == int.MaxValue)
                             throw new NotSupportedException("Unqualified navigation ordering.");
                         position = Math.Max(position, value + 1);
@@ -47,16 +45,16 @@ namespace OfficeIMO.Access {
                 int key = NextAutoNumber(mappings);
                 MatchingRows(mappings, "Id", key, 0);
                 var link = CatalogValues(mappings, new Dictionary<string, object?> {
-                    ["Id"] = key, ["ObjectID"] = id, ["GroupID"] = 3, ["Position"] = position, ["Icon"] = 0, ["Flags"] = 0
+                    ["Id"] = key, ["ObjectID"] = id, ["GroupID"] = navigation.DefaultGroup, ["Position"] = position, ["Icon"] = 0, ["Flags"] = 0
                 });
                 MutateApplicationRows(database, objects, new[] { item }, new HashSet<uint>());
                 MutateApplicationRows(database, mappings, new[] { link }, new HashSet<uint>());
                 return;
             }
             uint record = Find(objects, "Id", id, ("Name", previous), ("Type", 5));
-            uint mapping = Find(mappings, "ObjectID", id, ("GroupID", 3), ("Name", null), ("Flags", 0));
+            var links = navigation.FindLinks(mappings, id, removing: name == null);
             if (name == null) {
-                MutateApplicationRows(database, mappings, Array.Empty<object?[]>(), new HashSet<uint> { mapping });
+                MutateApplicationRows(database, mappings, Array.Empty<object?[]>(), links);
                 MutateApplicationRows(database, objects, Array.Empty<object?[]>(), new HashSet<uint> { record });
             } else {
                 MutateApplicationRows(database, objects, Array.Empty<object?[]>(), new HashSet<uint>(),
@@ -65,7 +63,7 @@ namespace OfficeIMO.Access {
         }
 
         // Access adds empty application groups and navigation tables on first design save.
-        // This profile is for saved SELECT edits only, never for catalog reconstruction.
+        // This profile is for saved query edits only, never for catalog reconstruction.
         private sealed class DesktopQueryCatalog {
             private const int StorageSid = 0x10000;
             private readonly HashSet<string> _groups = new HashSet<string>(ApplicationGroups, StringComparer.Ordinal);

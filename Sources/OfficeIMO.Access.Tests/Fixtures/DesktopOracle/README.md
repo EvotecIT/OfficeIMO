@@ -27,3 +27,15 @@ Run `Sources/OfficeIMO.Access.Verification/Test-NativeQueries.ps1` with fresh
 Compress the resulting `local.mdb` and `local.accdb` individually with gzip.
 Use the files whose hashes match `localEdits` in the generated `queries.json`.
 Native timestamps and predicate arguments can differ between runs.
+
+## Imported navigation groups
+
+`CustomGroups.mdb.gz` and `CustomGroups.accdb.gz` contain synthetic query
+catalogs with a navigation pane imported by Access 16.0. Two queries have
+shortcuts in the built-in Queries group and a custom group. One shortcut
+uses the alias `Customer shortcut`. The import assigns fresh navigation IDs.
+
+The same verification script exports the default pane, adds the two
+shortcuts to the exported XML and imports it with active content disabled.
+Compress `custom.mdb` and `custom.accdb` individually with gzip. Their hashes
+are recorded under `navigation.source` in `queries.json`.

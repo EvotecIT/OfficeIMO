@@ -82,7 +82,7 @@ loaded.Save("Updated.accdb");
 
 The example stores the UPDATE definition without changing customer records. Loaded files also accept `AccessAction.DeleteWhereEqual` and `AccessCrosstab`. Use `Replace` with the same query kind. When Access stores extra metadata on the UPDATE filter, keep the match field and key parameter unchanged. You can still change the assigned field and its value parameter. See the [supported query layouts](SUPPORT.md).
 
-Use `loaded.Queries.Add("AllCustomers", new AccessSelect(fields["CustomerId"], fields["LastName"]))` to add another SELECT to the same database. To remove a saved query, call `loaded.Queries.Remove("CustomerLookup")` before saving. Removal also deletes that query's permission records and default navigation entry. Renaming keeps the query's identity. Custom navigation links block both operations.
+Use `loaded.Queries.Add("AllCustomers", new AccessSelect(fields["CustomerId"], fields["LastName"]))` to add another SELECT to the same database. To remove a saved query, call `loaded.Queries.Remove("CustomerLookup")` before saving. Removal also deletes that query's permission records, default navigation entry and supported custom group shortcuts. Renaming preserves its identity and custom shortcut aliases. Remove a shortcut from the current selection before deleting its query.
 
 All saved queries must match the [supported query record layouts](SUPPORT.md). An Access 16 design save can leave an empty VBA project and navigation tables. The writer accepts the qualified empty project, checks its streams and retained permission rows byte for byte, and rejects modules, forms, reports, macros and unrecognized records. No query runs during editing or saving.
 

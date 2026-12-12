@@ -3,6 +3,7 @@ namespace OfficeIMO.Access.Verification {
         internal static bool TryRun(string[] args) {
             if (args.Length == 0) return false;
             switch ((args[0], args.Length)) {
+                case ("--edit-navigation", 3): EditNavigation(args[1], args[2]); return true;
                 case ("--add-select", 3): AddSelect(args[1], args[2]); return true;
                 case ("--add-pass-through", 3): AddPassThrough(args[1], args[2]); return true;
                 case ("--revise-pass-through", 3): RevisePassThrough(args[1], args[2]); return true;
@@ -24,6 +25,21 @@ namespace OfficeIMO.Access.Verification {
             try { action(); }
             catch (NotSupportedException) { return; }
             throw new InvalidDataException("A saved query edit with unresolved dependencies unexpectedly succeeded.");
+        }
+
+        private static void EditNavigation(string inputPath, string outputPath) {
+            using var document = AccessDocument.Load(inputPath);
+            var retained = document.Queries["AddedLookup"];
+            int id = document.Catalog[retained.Name].NativeId;
+            retained.Rename("RenamedLookup");
+            document.Queries.Remove("LookupItem");
+            var fields = document.Tables["Customers"].Columns;
+            document.Queries.Add("CustomerIds", new AccessSelect(fields["CustomerId"]));
+            document.Save(outputPath);
+            using var copy = AccessDocument.Load(outputPath);
+            if (copy.Queries.Count != 2 || copy.Queries["RenamedLookup"].Sql != retained.Sql ||
+                copy.Catalog["RenamedLookup"].NativeId != id || copy.Queries["CustomerIds"].Sql != document.Queries["CustomerIds"].Sql)
+                throw new InvalidDataException("Custom navigation edits changed saved definitions or identity.");
         }
 
         private static void AddSelect(string inputPath, string outputPath) {
