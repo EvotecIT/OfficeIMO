@@ -7,13 +7,7 @@ namespace OfficeIMO.Access {
             AccessReportSection? header, AccessReportSection? footer, CancellationToken cancellation) {
             if (GroupField != null)
                 throw new NotSupportedException("Detail columns require an ungrouped report.");
-            var detail = _sections[AccessSection.Detail];
-            int width = columns.ItemWidth ?? Definition.Width!.Value;
-            int height = columns.ItemHeight ?? detail.Height!.Value;
-            long across = (long)columns.Count * width + (long)(columns.Count - 1) * columns.ColumnSpacing;
-            if (across > settings.Width - settings.LeftMargin - settings.RightMargin || height > capacity ||
-                detail.Children.Any(c => c.Left + c.Width > width || c.Top + c.Height > height))
-                throw new ArgumentException("All columns must fit the page and each control must fit its cell.", nameof(settings));
+            var (width, height) = columns.Measure(_sections[AccessSection.Detail], Definition.Width!.Value, settings, capacity);
             return PlaceColumns(sections, settings, columns, width, height, culture, header, footer, cancellation);
         }
 

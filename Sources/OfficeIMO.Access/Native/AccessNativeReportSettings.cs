@@ -3,12 +3,8 @@ using static OfficeIMO.Access.AccessNativeBinary;
 namespace OfficeIMO.Access {
     internal static class AccessNativeReportSettings {
         internal static AccessReportPageSettings Read(AccessDesignerNode report, (int Width, int Height)? sheet = null) {
-            var margin = Property(report, 234, 189);
-            if (margin == null || margin.Payload.Length != 56)
-                throw new NotSupportedException("Expected one 56-byte PrtMip report property.");
-
             // PrtMip stores left, top, right and bottom as consecutive signed twip values.
-            byte[] data = margin.Payload.GetBytes();
+            byte[] data = PrintRecord(report).Payload.GetBytes();
             int left = I32(data, 0), top = I32(data, 4), right = I32(data, 8), bottom = I32(data, 12);
             if (left < 0 || top < 0 || right < 0 || bottom < 0)
                 throw new InvalidDataException("A saved report margin is negative.");
@@ -41,6 +37,42 @@ namespace OfficeIMO.Access {
             if (width <= 0 || height <= 0)
                 throw new InvalidDataException("The saved report item dimensions must be positive.");
             return new AccessReportColumns(count, order, horizontal, vertical, width, height);
+        }
+
+        private static AccessDesignerProperty PrintRecord(AccessDesignerNode report) {
+            var record = Property(report, 234, 189);
+            if (record == null || record.Payload.Length != 56)
+                throw new NotSupportedException("Expected one 56-byte PrtMip report property.");
+            return record;
+        }
+
+        internal static bool HasGrid(AccessDesignerNode report) => Columns(PrintRecord(report).Payload.GetBytes()) != null;
+
+        internal static void Write(byte[] blob, AccessDesignerNode report, AccessReportPageSettings settings) {
+            var record = PrintRecord(report);
+            var columns = settings.Columns;
+            var data = record.Payload.GetBytes();
+            using var writer = new BinaryWriter(new MemoryStream(blob));
+            writer.BaseStream.Position = record.PayloadOffset;
+            writer.Write(settings.LeftMargin);
+            writer.Write(settings.TopMargin);
+            writer.Write(settings.RightMargin);
+            writer.Write(settings.BottomMargin);
+            // Preserve DataOnly, reserved fields, unused item sizes and the
+            // producer's original nonzero representation of DefaultSize.
+            if (columns == null && Columns(data) == null) return;
+            if (columns?.ItemWidth is int width) {
+                writer.BaseStream.Position = record.PayloadOffset + 20;
+                writer.Write(width);
+                writer.Write(columns.ItemHeight!.Value);
+            }
+            writer.BaseStream.Position = record.PayloadOffset + 28;
+            int defaults = I32(data, 28);
+            writer.Write(columns?.ItemWidth != null ? 0 : defaults == 0 ? 1 : defaults);
+            writer.Write(columns?.Count ?? 1);
+            writer.Write(columns?.ColumnSpacing ?? I32(data, 36));
+            writer.Write(columns?.RowSpacing ?? 0);
+            writer.Write(columns?.Order == AccessReportColumnOrder.DownThenAcross ? 1954 : 1953);
         }
 
         private static AccessDesignerProperty? Property(AccessDesignerNode report, uint id, ushort code) {

@@ -1,0 +1,143 @@
+namespace OfficeIMO.Access.Tests {
+    [Collection("Shared Access application fixtures")]
+    public sealed class AccessReportPrintTests {
+        private static AccessDocument Load(string file) =>
+            AccessDocument.Load(Path.Combine(AppContext.BaseDirectory, "Fixtures", file));
+
+        private static byte[] Save(AccessDocument document) {
+            using var stream = new MemoryStream();
+            document.Save(stream);
+            return stream.ToArray();
+        }
+
+        private static AccessReportPageSettings Labels(int width = 5000, int height = 1800) =>
+            new AccessReportPageSettings(11908, 16840, 400, 480, 500, 520,
+                new AccessReportColumns(2, AccessReportColumnOrder.DownThenAcross, 300, 120, width, height));
+
+        [Theory]
+        [InlineData("Designer/designer-jet4.mdb")]
+        [InlineData("Application/objects-ace12.accdb")]
+        public void SavedLabelSheetsChangeOnlyPrintFieldsAndCanReturnToSingleColumn(string file) {
+            using var document = Load(file);
+            var report = Assert.Single(document.Reports);
+            var initial = report.ReadPageSettings();
+            var streams = document.ApplicationStreams.ToDictionary(s => s.Path, s => s.Payload.GetBytes());
+            report.SetPageSettings(initial);
+            Assert.False(document.IsModified);
+            using (document.BeginUpdate()) {
+                report.SetPageSettings(Labels());
+                Assert.Equal(2, report.ReadPageSettings().Columns!.Count);
+            }
+            Assert.Null(report.ReadPageSettings().Columns);
+            Assert.Equal(360, report.ReadPageSettings().TopMargin);
+            report.SetPageSettings(Labels());
+            using var copy = AccessDocument.Load(new MemoryStream(Save(document)));
+            var saved = Assert.Single(copy.Reports);
+            var paper = saved.ReadPageSettings();
+            Assert.Equal((11908, 16840), (paper.Width, paper.Height));
+            Assert.Equal((400, 480, 500, 520), (paper.LeftMargin, paper.TopMargin, paper.RightMargin, paper.BottomMargin));
+            var columns = Assert.IsType<AccessReportColumns>(paper.Columns);
+            Assert.Equal((2, AccessReportColumnOrder.DownThenAcross, 300, 120),
+                (columns.Count, columns.Order, columns.ColumnSpacing, columns.RowSpacing));
+            Assert.Equal(5000, columns.ItemWidth);
+            Assert.Equal(1800, columns.ItemHeight);
+            Assert.Equal(streams.Count, copy.ApplicationStreams.Count);
+            foreach (var stream in copy.ApplicationStreams) {
+                var expected = streams[stream.Path];
+                if (stream.Path == saved.StoragePath + "Blob") {
+                    // Locate the original PrtMip independently of the reader's offsets.
+                    var original = PrintBytes(360, 360, 360, 360, 0, 7200, 4320, 1, 1, 360, 0, 1953, 1, 1);
+                    var replacement = PrintBytes(400, 480, 500, 520, 0, 5000, 1800, 0, 2, 300, 120, 1954, 1, 1);
+                    int start = Assert.Single(Enumerable.Range(0, expected.Length - original.Length + 1),
+                        i => expected[i] == original[0] && expected.Skip(i).Take(original.Length).SequenceEqual(original));
+                    replacement.CopyTo(expected, start);
+                }
+                Assert.Equal(expected, stream.Payload.GetBytes());
+            }
+            saved.SetPageSettings(initial);
+            using var reset = AccessDocument.Load(new MemoryStream(Save(copy)));
+            var restored = reset.Reports[0].ReadPageSettings();
+            Assert.Null(restored.Columns);
+            Assert.Equal((360, 360, 360, 360), (restored.LeftMargin, restored.TopMargin, restored.RightMargin, restored.BottomMargin));
+        }
+
+        private static byte[] PrintBytes(params int[] values) {
+            using var bytes = new MemoryStream();
+            using var writer = new BinaryWriter(bytes);
+            foreach (int value in values) writer.Write(value);
+            return bytes.ToArray();
+        }
+
+        [Fact]
+        public void PrintEditsRejectClippingAndPreserveEventClassesAcrossChanges() {
+            using var document = Load("Designer/designer-jet4.mdb");
+            var report = document.Reports[0];
+            report.CodeBehind("Private Sub Label0_Click()\r\nEnd Sub\r\n");
+            report.SetEventBinding(AccessEventKind.Click, "[Event Procedure]", "Label0");
+            var vba = document.GetVbaProject().GetModule("Report_BoundReport").Source;
+            var before = Save(document);
+            Assert.Throws<InvalidOperationException>(() => document.Forms[0].SetPageSettings(Labels()));
+            Assert.Throws<OperationCanceledException>(() => report.SetPageSettings(Labels(), new System.Threading.CancellationToken(true)));
+            Assert.Throws<NotSupportedException>(() => report.SetPageSettings(new AccessReportPageSettings(16840, 11908, 0, 0, 0, 0)));
+            Assert.Throws<ArgumentException>(() => report.SetPageSettings(Labels(4099)));
+            Assert.Throws<ArgumentException>(() => report.SetPageSettings(Labels(height: 499)));
+            Assert.Throws<ArgumentException>(() => report.SetPageSettings(Labels(5355)));
+            Assert.Throws<ArgumentException>(() => report.SetPageSettings(new AccessReportPageSettings(11908, 16840, 3000, 0, 3000, 0)));
+            Assert.Equal(before, Save(document));
+
+            report.SetPageSettings(Labels());
+            var printed = Save(document);
+            Assert.Throws<ArgumentException>(() => report.SetControlBounds("Label0", 1001, 100, 4000, 400));
+            Assert.Throws<ArgumentException>(() => report.SetControlBounds("Label0", 100, 1401, 4000, 400));
+            Assert.Equal(printed, Save(document));
+            report.SetControlBounds("Label0", 1000, 1400, 4000, 400);
+            using var copy = AccessDocument.Load(new MemoryStream(Save(document)));
+            Assert.Equal(2, copy.Reports[0].ReadPageSettings().Columns!.Count);
+            var label = copy.Reports[0].Definition!.Children.Single(n => n.Name == "Detail").Children.Single();
+            Assert.Equal(1000, label.Left);
+            Assert.Equal("[Event Procedure]", Assert.Single(label.EventBindings).Expression);
+            Assert.Equal(vba, copy.GetVbaProject().GetModule("Report_BoundReport").Source);
+        }
+
+        [Fact]
+        public void LaterLayoutEditsRespectExplicitAndDefaultColumnDimensions() {
+            using var document = Load("Designer/designer-jet4.mdb");
+            var report = document.Reports[0];
+            report.CodeBehind("Private Sub Report_Close()\r\nEnd Sub\r\n");
+            report.SetEventBinding(AccessEventKind.Close, "[Event Procedure]");
+            var project = document.GetVbaProject();
+            project.DeleteModule("DesignerModule");
+            document.SetVbaProject(project);
+            report.SetPageSettings(Labels());
+            Assert.Throws<ArgumentException>(() => report.EditLayout(l => l.Label("Outside", "No", 5010, 700, 1000, 300)));
+            report.EditLayout(l => l.Label("Inside", "Yes", 100, 700, 1000, 300));
+            report.SetWidth(5000);
+            report.SetPageSettings(new AccessReportPageSettings(11908, 16840, 400, 480, 500, 520,
+                new AccessReportColumns(2, AccessReportColumnOrder.AcrossThenDown, columnSpacing: 300)));
+            var before = Save(document);
+            Assert.Throws<ArgumentException>(() => report.SetWidth(5355));
+            Assert.Throws<ArgumentException>(() => report.SetSectionHeight(AccessSection.Detail, 15000));
+            Assert.Equal(before, Save(document));
+            report.SetWidth(5354);
+            using var copy = AccessDocument.Load(new MemoryStream(Save(document)));
+            var saved = copy.Reports[0];
+            Assert.Equal(5354, saved.Definition!.Width);
+            var columns = Assert.IsType<AccessReportColumns>(saved.ReadPageSettings().Columns);
+            Assert.Equal((2, AccessReportColumnOrder.AcrossThenDown, 300), (columns.Count, columns.Order, columns.ColumnSpacing));
+            Assert.Null(columns.ItemWidth);
+            Assert.Null(columns.ItemHeight);
+            var detail = saved.Definition.Children.Single(n => n.Name == "Detail");
+            Assert.Equal(new[] { "Label0", "Inside" }, detail.Children.Select(c => c.Name));
+        }
+
+        [Fact]
+        public void ExistingDesignerDeltasStayReadOnly() {
+            using var document = Load("Application/objects-jet4.mdb");
+            var report = document.Reports[0];
+            Assert.Null(report.ReadPageSettings().Columns);
+            var before = Save(document);
+            Assert.Throws<NotSupportedException>(() => report.SetPageSettings(Labels()));
+            Assert.Equal(before, Save(document));
+        }
+    }
+}

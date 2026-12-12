@@ -170,6 +170,10 @@ namespace OfficeIMO.Access {
         private void ReplaceApplicationBlob(AccessApplicationObject host, AccessNativeDatabase native, byte[] blob,
             byte[] changed, string operation, OfficeVbaWriteOptions options, CancellationToken cancellation) {
             if (blob.SequenceEqual(changed)) return;
+            if (host is AccessDesigner { Definition: { NativeKind: 151 } root } &&
+                operation is "designer.width" or "designer.height" or "designer.bounds" or "designer.layout" &&
+                root.Properties.Any(p => p.NativeCode == 189))
+                AccessNativeDesigner.CheckSavedColumns(changed, native.MaxCatalogObjects, cancellation);
             long maximumBytes = Math.Min(int.MaxValue, checked(Math.Max(_inputLimit, native.Snapshot().Length) + options.MaximumProjectBytes));
             AccessNativeWriter plan;
             using (native.PreserveMutationMetadataAllowance())

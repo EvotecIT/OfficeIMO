@@ -83,6 +83,15 @@ namespace OfficeIMO.Access {
         public AccessReportPageSettings ReadPageSettings() =>
             AccessNativeReportSettings.Read(ReportForPrintSettings());
 
+        /// <summary>Updates the saved margins and Detail column layout on a qualified native report.</summary>
+        /// <remarks>Retains the saved paper size, orientation and printer. Omit columns to restore single-column printing.</remarks>
+        public void SetPageSettings(AccessReportPageSettings settings, CancellationToken cancellationToken = default) {
+            if (settings == null) throw new ArgumentNullException(nameof(settings));
+            ReportForPrintSettings();
+            Document.EditGeometry(this, "designer.page-settings", (bytes, limit) =>
+                AccessNativeDesigner.SetPageSettings(bytes, settings, limit, cancellationToken), cancellationToken);
+        }
+
         private AccessDesignerNode ReportForPrintSettings() {
             EnsureAttached();
             if (!Document.Reports.Contains(this)) throw new InvalidOperationException("Select a report.");

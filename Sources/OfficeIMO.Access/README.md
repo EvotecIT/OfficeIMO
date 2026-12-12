@@ -384,7 +384,24 @@ var pages = plan.Paginate("Items", records,
     System.Globalization.CultureInfo.InvariantCulture, new DateTime(2025, 1, 23), sheet);
 ```
 
-Use `AccessReportColumnOrder.AcrossThenDown` to fill each row first. The parameterless `report.ReadPageSettings()` also reads the saved grid. The overload accepting paper dimensions reads margins only. These settings affect pagination and leave the database unchanged.
+Use `AccessReportColumnOrder.AcrossThenDown` to fill each row first. The parameterless `report.ReadPageSettings()` also reads the saved grid. The overload accepting paper dimensions reads margins only. Supplying settings to `Paginate` leaves the database unchanged.
+
+### Save margins and columns
+
+On a Jet 4 or ACE 12 desktop report with an existing print record, paired page sections and static labels, `SetPageSettings` updates margins and columns while retaining the saved printer, paper size and orientation. For example, the Jet 4 designer sample fits two columns with explicit cell dimensions.
+
+```csharp
+using var database = AccessDocument.Load("designer-jet4.mdb");
+var report = database.Reports["BoundReport"];
+var paper = report.ReadPageSettings();
+var columns = new AccessReportColumns(2, AccessReportColumnOrder.DownThenAcross,
+    columnSpacing: 300, rowSpacing: 120, itemWidth: 5000, itemHeight: 1800);
+report.SetPageSettings(new AccessReportPageSettings(
+    paper.Width, paper.Height, 400, 480, 500, 520, columns));
+database.Save("labels.mdb");
+```
+
+Omit the columns argument to restore ordinary single-column printing. To change only the margins of a multi-column sheet, pass `paper.Columns` as the last argument. Reports with pending designer changes reject print edits.
 
 ## Evaluate a control expression
 

@@ -29,6 +29,16 @@ namespace OfficeIMO.Access {
             ItemHeight = itemHeight;
         }
 
+        internal (int Width, int Height) Measure(AccessDesignerNode detail, int reportWidth, AccessReportPageSettings settings, int capacity) {
+            int width = ItemWidth ?? reportWidth;
+            int height = ItemHeight ?? detail.Height!.Value;
+            long across = (long)Count * width + (long)(Count - 1) * ColumnSpacing;
+            if (across > settings.Width - settings.LeftMargin - settings.RightMargin || height > capacity ||
+                detail.Children.Any(c => c.Left + c.Width > width || c.Top + c.Height > height))
+                throw new ArgumentException("All columns must fit the page and each control must fit its cell.", nameof(settings));
+            return (width, height);
+        }
+
         /// <summary>Number of cells across the page.</summary>
         public int Count { get; }
         /// <summary>Record flow across the grid.</summary>
