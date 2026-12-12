@@ -336,7 +336,7 @@ The plan snapshots the layout and does not open a database or execute saved quer
 
 ### Draw report pages
 
-For a loaded report with saved margins, use `report.ReadPageSettings(width: 11908, height: 16840)` to apply them to an oriented sheet. Reports without a supported margin record require explicit margins.
+For a loaded Jet 4 or ACE 12 report, `report.ReadPageSettings()` reads the oriented sheet size and margins in twips from the file. It supports A4, US Letter, US Legal and explicit pairs of metric dimensions. No printer is needed. If only margins are available or you want a different sheet, use `report.ReadPageSettings(width: 11908, height: 16840)`. Reports without saved margins require explicit settings. Reading the sheet size is independent of whether the report supports pagination.
 
 Use the plan and records above. Specify paper dimensions and margins in twips (1,440 per inch). This example uses A4 with quarter-inch margins and returns one SVG string per page. Complete enumeration before saving the output so that a later invalid row cannot leave a partial report.
 
@@ -486,7 +486,7 @@ form.SetTextBoxExpression("DisplayName2", AccessExpression.Parse("=[Id]+[GroupId
 database.Save("contact-calculation.mdb");
 ```
 
-The same sample includes `document.Reports["BoundReport"]`. Inspect its `Definition` for the page sections or use `ReadPageSettings(11908, 16840)` to read its saved margins. On these Jet 4 layouts without code-behind, events or incremental changes, use `SetCaption("Customer summary")` for the report or `SetCaption("Customer records", "Label0")` for its label. The form supports moving its bound combo box and resizing the Detail section. Set the bounds before reducing the section height so the controls always fit.
+The same sample includes `document.Reports["BoundReport"]`. Inspect its `Definition` for the page sections or use `ReadPageSettings()` to read its saved A4 sheet size and margins. On these Jet 4 layouts without code-behind, events or incremental changes, use `SetCaption("Customer summary")` for the report or `SetCaption("Customer records", "Label0")` for its label. The form supports moving its bound combo box and resizing the Detail section. Set the bounds before reducing the section height so the controls always fit.
 
 ```csharp
 var contacts = document.Forms["BoundForm1"];

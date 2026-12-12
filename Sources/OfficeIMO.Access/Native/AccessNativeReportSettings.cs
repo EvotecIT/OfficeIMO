@@ -1,0 +1,83 @@
+using static OfficeIMO.Access.AccessNativeBinary;
+
+namespace OfficeIMO.Access {
+    internal static class AccessNativeReportSettings {
+        internal static AccessReportPageSettings Read(AccessDesignerNode report, (int Width, int Height)? sheet = null) {
+            var margin = Property(report, 234, 189);
+            if (margin == null || margin.Payload.Length != 56)
+                throw new NotSupportedException("Expected one 56-byte PrtMip report property.");
+
+            // PrtMip stores left, top, right and bottom as consecutive signed twip values.
+            byte[] data = margin.Payload.GetBytes();
+            int left = I32(data, 0), top = I32(data, 4), right = I32(data, 8), bottom = I32(data, 12);
+            if (left < 0 || top < 0 || right < 0 || bottom < 0)
+                throw new InvalidDataException("A saved report margin is negative.");
+            var (width, height) = sheet ?? Paper(report);
+            if (!sheet.HasValue && ((long)left + right >= width || (long)top + bottom >= height))
+                throw new InvalidDataException("Saved report margins leave no printable area.");
+            if ((long)left + right >= width) throw new ArgumentOutOfRangeException(nameof(width));
+            if ((long)top + bottom >= height) throw new ArgumentOutOfRangeException(nameof(height));
+            return new AccessReportPageSettings(width, height, left, top, right, bottom);
+        }
+
+        private static AccessDesignerProperty? Property(AccessDesignerNode report, uint id, ushort code) {
+            var matches = report.Properties.Where(p => p.NativeId == id || p.NativeCode == code).Take(2).ToArray();
+            if (matches.Length == 0) return null;
+            var record = matches[0];
+            if (matches.Length != 1 || record.NativeId != id || record.NativeCode != code ||
+                record.NativeType != 11 || record.NativeDefaultWidth != 0)
+                throw new NotSupportedException("Ambiguous or unsupported native report print property.");
+            return record;
+        }
+
+        private static (int Width, int Height) Paper(AccessDesignerNode report) {
+            var ansi = Property(report, 235, 190);
+            var unicode = Property(report, 419, 679);
+            if (ansi == null && unicode == null)
+                throw new NotSupportedException("No saved printer mode. Supply the oriented paper width and height in twips.");
+            var first = ansi != null ? Decode(ansi, false) : Decode(unicode!, true);
+            if (ansi != null && unicode != null && first != Decode(unicode, true))
+                throw new InvalidDataException("The saved ANSI and Unicode printer modes disagree on paper geometry.");
+            return first.Landscape ? (first.Height, first.Width) : (first.Width, first.Height);
+        }
+
+        // DEVMODEA/W from wingdi.h. Skip the device name and never interpret or load
+        // driver-private data. Only fields explicitly selected by dmFields are valid.
+        private static (int Width, int Height, bool Landscape) Decode(AccessDesignerProperty record, bool unicode) {
+            int offset = unicode ? 64 : 32;
+            int size = unicode ? 220 : 156;
+            if (record.Payload.Length < size || record.Payload.Length > size + ushort.MaxValue)
+                throw new InvalidDataException("Invalid saved printer mode length.");
+            byte[] bytes = record.Payload.GetBytes();
+            if (U16(bytes, offset + 4) != size)
+                throw new NotSupportedException("Unsupported DEVMODE header size.");
+            if (size + U16(bytes, offset + 6) != bytes.Length)
+                throw new InvalidDataException("Invalid saved printer mode extension length.");
+
+            const uint orientation = 1, paperSize = 2, paperLength = 4, paperWidth = 8;
+            uint fields = U32(bytes, offset + 8);
+            int direction = I16(bytes, offset + 12);
+            if ((fields & orientation) == 0 || direction is not (1 or 2))
+                throw new NotSupportedException("The saved printer mode has no qualified paper orientation.");
+            int paper = (fields & paperSize) == 0 ? 0 : I16(bytes, offset + 14);
+            uint dimensions = fields & (paperWidth | paperLength);
+            if (dimensions != 0) {
+                if (dimensions != (paperWidth | paperLength))
+                    throw new NotSupportedException("The saved printer mode specifies only one paper dimension.");
+                int length = I16(bytes, offset + 16), width = I16(bytes, offset + 18);
+                if (width <= 0 || length <= 0)
+                    throw new InvalidDataException("Saved paper dimensions must be positive.");
+                // DEVMODE uses tenths of a millimeter. Round each custom edge once.
+                return (Twips(width), Twips(length), direction == 2);
+            }
+            return paper switch {
+                1 => (12240, 15840, direction == 2), // US Letter
+                5 => (12240, 20160, direction == 2), // US Legal
+                9 => (11908, 16840, direction == 2), // A4 measured in Access PDF output
+                _ => throw new NotSupportedException("Supply oriented paper dimensions for this saved paper size.")
+            };
+        }
+
+        private static int Twips(int tenths) => (tenths * 1440 + 127) / 254;
+    }
+}

@@ -11,12 +11,94 @@ namespace OfficeIMO.Access.Tests {
         public void SavedMarginsPreserveCallerPaperAndRequirePrintableSpace(string file) {
             using var document = Load(file);
             var report = Assert.Single(document.Reports);
+            var saved = report.ReadPageSettings();
+            Assert.Equal((11908, 16840), (saved.Width, saved.Height));
+            Assert.Equal((360, 360, 360, 360), (saved.LeftMargin, saved.TopMargin, saved.RightMargin, saved.BottomMargin));
+            Assert.Throws<InvalidOperationException>(() => document.Forms[0].ReadPageSettings());
             var page = report.ReadPageSettings(16840, 11908);
             Assert.Equal((16840, 11908), (page.Width, page.Height));
             Assert.Equal((360, 360, 360, 360), (page.LeftMargin, page.TopMargin, page.RightMargin, page.BottomMargin));
             Assert.Throws<ArgumentOutOfRangeException>("width", () => report.ReadPageSettings(720, 1000));
             Assert.Throws<ArgumentOutOfRangeException>("height", () => report.ReadPageSettings(1000, 720));
             Assert.Throws<InvalidOperationException>(() => document.Forms[0].ReadPageSettings(1000, 1000));
+        }
+
+        [Theory]
+        [InlineData(1, 1, 12240, 15840)]
+        [InlineData(1, 2, 15840, 12240)]
+        [InlineData(5, 1, 12240, 20160)]
+        [InlineData(9, 2, 16840, 11908)]
+        public void StandardPaperUsesTheDeclaredOrientationAndIgnoresInactiveDimensions(int code, int orientation, int width, int height) {
+            using var document = Load("Application/objects-ace12.accdb");
+            var report = document.Reports[0];
+            SetModes(report, Mode(true, 3, orientation, code, 1, 1));
+            var settings = report.ReadPageSettings();
+            Assert.Equal((width, height), (settings.Width, settings.Height));
+        }
+
+        [Fact]
+        public void CustomPaperConvertsMetricEdgesOnceAndKeepsMarginsOnTheirNamedEdges() {
+            using var document = Load("Application/objects-ace12.accdb");
+            var report = document.Reports[0];
+            SetModes(report, Mode(false, 13, 2, 0, 1000, 1500), Mode(true, 13, 2, 0, 1000, 1500));
+            var root = report.Definition!;
+            var margins = new byte[56];
+            using (var writer = new BinaryWriter(new MemoryStream(margins))) {
+                foreach (int value in new[] { 200, 400, 600, 800 }) writer.Write(value);
+            }
+            report.Definition = new AccessDesignerNode(root.NativeKind, root.Properties.Select(p => p.NativeCode == 189
+                ? new AccessDesignerProperty(234, 189, 11, 0, margins, null, 0, 0) : p).ToArray(), root.Children.ToArray());
+            var page = report.ReadPageSettings();
+            Assert.Equal((8504, 5669), (page.Width, page.Height));
+            Assert.Equal((200, 400, 600, 800), (page.LeftMargin, page.TopMargin, page.RightMargin, page.BottomMargin));
+            SetModes(report, Mode(false, 13, 1, 0, 100, 100));
+            Assert.Throws<InvalidDataException>(() => report.ReadPageSettings());
+        }
+
+        [Fact]
+        public void ConflictingOrIncompletePrinterModesNeverSelectAnImplicitSheet() {
+            using var document = Load("Application/objects-ace12.accdb");
+            var report = document.Reports[0];
+            SetModes(report, Mode(false, 3, 1, 9), Mode(true, 3, 2, 9));
+            Assert.Throws<InvalidDataException>(() => report.ReadPageSettings());
+            var explicitSheet = report.ReadPageSettings(1000, 1200);
+            Assert.Equal((1000, 1200, 360), (explicitSheet.Width, explicitSheet.Height, explicitSheet.TopMargin));
+            SetModes(report);
+            Assert.Throws<NotSupportedException>(() => report.ReadPageSettings());
+            SetModes(report, Mode(false, 3, 1, 9), Mode(false, 3, 1, 9));
+            Assert.Throws<NotSupportedException>(() => report.ReadPageSettings());
+            foreach (var mode in new[] { Mode(false, 2, 1, 9), Mode(false, 3, 0, 9), Mode(false, 3, 1, 256),
+                Mode(false, 1, 1, 9), Mode(false, 5, 1, 0, 1000, 1500) }) {
+                SetModes(report, mode);
+                Assert.Throws<NotSupportedException>(() => report.ReadPageSettings());
+            }
+            SetModes(report, Mode(false, 13, 1, 0, -1, 1000));
+            Assert.Throws<InvalidDataException>(() => report.ReadPageSettings());
+            SetModes(report, Mode(false, 3, 1, 9), Mode(true, 3, 1, 9, extra: 1));
+            Assert.Throws<InvalidDataException>(() => report.ReadPageSettings());
+            SetModes(report, new AccessDesignerProperty(235, 190, 11, 0, new byte[48], null, 0, 0));
+            Assert.Throws<InvalidDataException>(() => report.ReadPageSettings());
+        }
+
+        private static void SetModes(AccessDesigner report, params AccessDesignerProperty[] modes) {
+            var root = report.Definition!;
+            var properties = root.Properties.Where(p => p.NativeCode is not (190 or 679)).Concat(modes).ToArray();
+            report.Definition = new AccessDesignerNode(root.NativeKind, properties, root.Children.ToArray());
+        }
+
+        private static AccessDesignerProperty Mode(bool unicode, int fields, int orientation, int paper,
+            int width = 0, int length = 0, int extra = 0) {
+            byte[] data = new byte[unicode ? 220 : 156];
+            using var writer = new BinaryWriter(new MemoryStream(data));
+            writer.BaseStream.Position = unicode ? 68 : 36;
+            writer.Write((ushort)data.Length);
+            writer.Write((ushort)extra);
+            writer.Write(fields);
+            writer.Write((short)orientation);
+            writer.Write((short)paper);
+            writer.Write((short)length);
+            writer.Write((short)width);
+            return new AccessDesignerProperty(unicode ? 419u : 235u, (ushort)(unicode ? 679 : 190), 11, 0, data, null, 0, 0);
         }
 
         [Fact]
@@ -113,6 +195,7 @@ namespace OfficeIMO.Access.Tests {
         [InlineData("Designer/designer-ace12.accdb")] // The stored profile is ACE 14.
         public void UnsupportedReportsNeverFallBackToPrinterDefaults(string file) {
             using var document = Load(file);
+            Assert.Throws<NotSupportedException>(() => document.Reports[0].ReadPageSettings());
             Assert.Throws<NotSupportedException>(() => document.Reports[0].ReadPageSettings(11908, 16840));
         }
     }

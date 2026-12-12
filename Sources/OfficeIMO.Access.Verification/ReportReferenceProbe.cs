@@ -7,20 +7,33 @@ namespace OfficeIMO.Access.Verification {
     internal static class ReportReferenceProbe {
         private static readonly int[] Counts = { 6, 7, 8, 9, 10, 11, 12, 13, 72, 73, 74, 75 };
 
-        internal static void VerifySavedMargins(string directory) {
+        internal static void VerifySavedSettings(string directory) {
             foreach (string extension in new[] { "mdb", "accdb" }) {
                 foreach (int count in Counts) {
                     string name = $"{count}.{extension}";
                     using var document = AccessDocument.Load(Path.Combine(directory, $"resaved-{name}"));
                     using var reference = JsonDocument.Parse(File.ReadAllText(Path.Combine(directory, $"inventory-{name}.json")));
                     var paper = reference.RootElement.GetProperty("paper");
-                    var actual = document.Reports.Single().ReadPageSettings(
-                        paper.GetProperty("Width").GetInt32(), paper.GetProperty("Height").GetInt32());
-                    if (actual.LeftMargin != paper.GetProperty("LeftMargin").GetInt32() ||
+                    var actual = document.Reports.Single().ReadPageSettings();
+                    if (actual.Width != paper.GetProperty("Width").GetInt32() ||
+                        actual.Height != paper.GetProperty("Height").GetInt32() ||
+                        actual.LeftMargin != paper.GetProperty("LeftMargin").GetInt32() ||
                         actual.TopMargin != paper.GetProperty("TopMargin").GetInt32() ||
                         actual.RightMargin != paper.GetProperty("RightMargin").GetInt32() ||
                         actual.BottomMargin != paper.GetProperty("BottomMargin").GetInt32())
-                        throw new InvalidDataException($"Saved Access margins differ from the reference sheet for {name}.");
+                        throw new InvalidDataException($"Saved Access paper size or margins differ from the reference sheet for {name}.");
+
+                    // Compare directly with every page exported by Access. The JSON
+                    // geometry above comes from the managed plan, not the native PDF.
+                    var pdf = XDocument.Load(Path.Combine(directory, $"inventory-{name}.xml"));
+                    var pages = pdf.Descendants().Where(n => n.Name.LocalName == "page").ToArray();
+                    if (pages.Length == 0 || pages.Length != reference.RootElement.GetProperty("pages").GetArrayLength())
+                        throw new InvalidDataException($"Missing or unexpected Access PDF pages for {name}.");
+                    foreach (var page in pages) {
+                        if (page.Attribute("width") is not XAttribute w || page.Attribute("height") is not XAttribute h ||
+                            Math.Round((double)w * 20) != actual.Width || Math.Round((double)h * 20) != actual.Height)
+                            throw new InvalidDataException($"Saved report dimensions differ from the Access PDF for {name}.");
+                    }
                 }
             }
         }

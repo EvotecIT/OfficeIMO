@@ -207,8 +207,8 @@ $results = foreach ($file in $files) {
         pages = $observations
     }
 }
-dotnet $probe --verify-report-margins $root
-if ($LASTEXITCODE) { throw 'Saved report margin verification failed.' }
+dotnet $probe --verify-report-settings $root
+if ($LASTEXITCODE) { throw 'Saved report paper and margin verification failed.' }
 foreach ($count in $counts) {
     $jet = $results | Where-Object { $_.database -eq "inventory-$count.mdb" }
     $ace = $results | Where-Object { $_.database -eq "inventory-$count.accdb" }
