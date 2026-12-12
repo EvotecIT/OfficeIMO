@@ -636,7 +636,7 @@ The [archive codecs and containers design](officeimo.archives-codecs-design.md) 
 - [ ] Read additional 7z branch filters. Reuse verified simple filters in xz with its own start offsets and reset rules.
 - [ ] Add 7z PPMd data coders.
 - [ ] Extend legacy RAR reading to more codec versions, methods and dictionary sizes, and additional compressed-volume layouts including padded footers and nonfinal volumes between complete members. Qualify RAR4 encryption, further encrypted RAR5 service layouts, RAR5 algorithm version 1 and explicitly bounded larger dictionaries.
-- [ ] Read ZIP PPMd and legacy Shrink, Reduce and Implode. Qualify ZIP64 prefixes with actual offsets above 4 GiB, additional split ZIP64 tail layouts and remaining descriptor variants that cross a ZIP disk seam.
+- [ ] Read ZIP PPMd and legacy Shrink, Reduce and Implode.
 - [ ] Decode CAB Quantum folders once the specification decision allows it.
 - [ ] Train Zstandard dictionaries, read and write the Zstandard seekable format, and compress with multiple threads while keeping output independent of the thread count.
 

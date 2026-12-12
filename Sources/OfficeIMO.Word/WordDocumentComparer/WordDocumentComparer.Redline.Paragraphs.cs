@@ -16,7 +16,8 @@ namespace OfficeIMO.Word {
             sourceParagraphs = GetRedlineParagraphEntries(sourceDocument);
             targetParagraphs = GetRedlineParagraphEntries(targetDocument);
             var rewrittenParagraphs = new HashSet<int>();
-            unrelatedPairs = FindUnrelatedParagraphPairs(sourceParagraphs, targetParagraphs, result, options);
+            var gaps = new ParagraphGapSimilarity(result, sourceDocument, targetDocument, sourceParagraphs, targetParagraphs);
+            unrelatedPairs = FindUnrelatedParagraphPairs(sourceParagraphs, targetParagraphs, result, options, gaps);
             HashSet<WordComparisonFinding> unrelated = unrelatedPairs;
             // Read before any paragraph is rewritten, so where a deleted paragraph goes doesn't depend on the order of the findings.
             DeletedParagraphPlaces? deletedParagraphPlaces = result.Findings.Any(finding =>
@@ -36,7 +37,7 @@ namespace OfficeIMO.Word {
                 RedlineParagraphEntry? lastEntry = part.LastOrDefault(entry => entry.Paragraph == last);
                 return lastEntry == null || deletedParagraphPlaces.IsMatched(lastEntry);
             }
-            PairReplacedParagraphs(sourceParagraphs, targetParagraphs, result, options, deletedParagraphPlaces,
+            PairReplacedParagraphs(sourceParagraphs, targetParagraphs, result, options, deletedParagraphPlaces, gaps,
                 out Dictionary<int, RedlineParagraphEntry> pairedInsertions, out HashSet<int> pairedDeletions);
             PairMovedParagraphs(sourceParagraphs, targetParagraphs, result, options, deletedParagraphPlaces, pairedInsertions, pairedDeletions,
                 out Dictionary<int, string> movedTo, out Dictionary<int, string> movedFrom);
@@ -98,6 +99,12 @@ namespace OfficeIMO.Word {
                             OfficeXmlNode insertedParagraph = targetParagraphs[insertedIndex].Paragraph;
                             if (pairedInsertions.TryGetValue(insertedIndex, out RedlineParagraphEntry? replacedParagraph)) {
                                 RewriteChangedParagraph(replacedParagraph, targetParagraphs[insertedIndex], options);
+                                // A pair has no formatting finding of its own: rejecting gives back the removed paragraph's
+                                // properties, under the same policy as formatting findings.
+                                if (options.TrackFormattingFindings && RedlineStories.IncludesScope(options, WordComparisonScope.Paragraph) &&
+                                    !SameParagraphProperties(replacedParagraph.Paragraph, insertedParagraph, options)) {
+                                    ApplyParagraphFormattingFinding(replacedParagraph.Paragraph, insertedParagraph, options);
+                                }
                             } else if (movedTo.TryGetValue(insertedIndex, out string? moveName)) {
                                 TrackMovedToParagraph(insertedParagraph, moveName, options);
                             } else {
@@ -155,6 +162,7 @@ namespace OfficeIMO.Word {
             OrderDeletedCopies(sourceParagraphs, deletedCopies);
             ApplyParagraphFormattingFindings(sourceParagraphs, targetParagraphs, result, options,
                 new HashSet<(int, int)>(unrelated.Select(finding => (finding.SourceIndex!.Value, finding.TargetIndex!.Value))), deletedParagraphPlaces);
+            TrackPairedMarkFormatting(sourceParagraphs, targetParagraphs, result, options, gaps, pairedInsertions);
             return rewrittenParagraphs;
         }
 
@@ -229,7 +237,8 @@ namespace OfficeIMO.Word {
             IReadOnlyList<RedlineParagraphEntry> sourceParagraphs,
             IReadOnlyList<RedlineParagraphEntry> targetParagraphs,
             WordComparisonResult result,
-            WordComparisonOptions options) {
+            WordComparisonOptions options,
+            ParagraphGapSimilarity gaps) {
             var pairs = new HashSet<WordComparisonFinding>();
             foreach (WordComparisonFinding finding in result.Findings) {
                 if (!ShouldTrackFinding(finding, options) || finding.Scope != WordComparisonScope.Paragraph ||
@@ -250,12 +259,92 @@ namespace OfficeIMO.Word {
                     ((HasPicture(sourceParagraphs[sourceIndex].Paragraph) || HasPicture(targetParagraphs[targetIndex].Paragraph)) &&
                      (string.IsNullOrWhiteSpace(finding.SourceText) || string.IsNullOrWhiteSpace(finding.TargetText))) ||
                     (!HasFollowingParagraph(targetParagraphs[targetIndex].Paragraph) && !HasFollowingParagraph(sourceParagraphs[sourceIndex].Paragraph)) ||
+                    gaps.PairsParagraphs(sourceIndex) ||
                     GetWordOnlySimilarity(finding.SourceText, finding.TargetText) >= UnrelatedParagraphSimilarity) {
                     continue;
                 }
                 pairs.Add(finding);
             }
             return pairs;
+        }
+
+        /// <summary>
+        /// Which changed places pair their paragraphs: a place is the paragraphs between two unchanged ones. When a place
+        /// keeps its number of paragraphs and its old and new text, taken together, share enough words, Word's compare
+        /// pairs its paragraphs one by one and marks the words that changed, even in a pair whose own words all differ.
+        /// </summary>
+        private sealed class ParagraphGapSimilarity {
+            // From this share of common words (punctuation aside) a place's paragraphs are paired.
+            private const double PairedSimilarity = 0.2;
+
+            private readonly IReadOnlyList<(int SourceStart, int SourceEnd, int TargetStart, int TargetEnd)> _gaps;
+            private readonly IReadOnlyList<RedlineParagraphEntry> _source;
+            private readonly IReadOnlyList<RedlineParagraphEntry> _target;
+            private readonly WordListNumberingResolver.StyleCatalog? _sourceLists;
+            private readonly WordListNumberingResolver.StyleCatalog? _targetLists;
+            private readonly Dictionary<int, int> _gapBySource = new();
+            private readonly Dictionary<int, bool> _paired = new();
+
+            internal ParagraphGapSimilarity(WordComparisonResult result, WordPackageView sourceDocument, WordPackageView targetDocument,
+                IReadOnlyList<RedlineParagraphEntry> source, IReadOnlyList<RedlineParagraphEntry> target) {
+                _gaps = result.ParagraphGaps;
+                _source = source;
+                _target = target;
+                _sourceLists = sourceDocument.Main is { } sourceMain ? new WordListNumberingResolver.StyleCatalog(sourceMain, NumberingRoot(sourceMain)) : null;
+                _targetLists = targetDocument.Main is { } targetMain ? new WordListNumberingResolver.StyleCatalog(targetMain, NumberingRoot(targetMain)) : null;
+                for (int gap = 0; gap < _gaps.Count; gap++) {
+                    for (int index = _gaps[gap].SourceStart; index < _gaps[gap].SourceEnd; index++) _gapBySource[index] = gap;
+                }
+            }
+
+            /// <summary>Whether the place a source paragraph belongs to pairs its paragraphs.</summary>
+            internal bool PairsParagraphs(int sourceIndex) {
+                if (!_gapBySource.TryGetValue(sourceIndex, out int gap)) return false;
+                if (_paired.TryGetValue(gap, out bool paired)) return paired;
+                (int sourceStart, int sourceEnd, int targetStart, int targetEnd) = _gaps[gap];
+                paired = sourceEnd > sourceStart && sourceEnd - sourceStart == targetEnd - targetStart && sourceEnd <= _source.Count && targetEnd <= _target.Count &&
+                    PlainText(_source, sourceStart, sourceEnd, _sourceLists) && PlainText(_target, targetStart, targetEnd, _targetLists) &&
+                    GetWordOnlySimilarity(Text(_source, sourceStart, sourceEnd), Text(_target, targetStart, targetEnd)) >= PairedSimilarity;
+                _paired.Add(gap, paired);
+                return paired;
+            }
+
+            /// <summary>
+            /// Whether a place's paragraphs are plain text side by side in one story, with no table between them or their
+            /// unchanged neighbours (a table in a content control included), and none ends a section, is a list item (directly or through its style) or holds a picture. Pairing writes the removed
+            /// paragraph into its partner, and only then gives rejecting all of the removed paragraph back, in its place.
+            /// </summary>
+            private static bool PlainText(IReadOnlyList<RedlineParagraphEntry> paragraphs, int start, int end, WordListNumberingResolver.StyleCatalog? lists) {
+                RedlineParagraphEntry first = paragraphs[start];
+                OfficeXmlNode parent = first.Paragraph.Parent;
+                for (int index = start; index < end; index++) {
+                    RedlineParagraphEntry entry = paragraphs[index];
+                    if (!string.Equals(entry.PartKey, first.PartKey, StringComparison.Ordinal) || !entry.Paragraph.Parent.Equals(parent)) return false;
+                    OfficeXmlNode properties = entry.Paragraph.Child(W, "pPr");
+                    if (properties.Child(W, "sectPr").Exists || properties.Child(W, "numPr").Exists) return false;
+                    if (lists != null && WordListNumberingResolver.TryResolve(entry.Paragraph, lists, out _)) return false;
+                    if (PictureRunContent.Any(name => entry.Paragraph.Descendants(W, name).Count > 0)) return false;
+                }
+
+                OfficeXmlNode from = Neighbour(paragraphs, start - 1, first) ?? first.Paragraph;
+                OfficeXmlNode to = Neighbour(paragraphs, end, first) ?? paragraphs[end - 1].Paragraph;
+                for (OfficeXmlNode node = from; node.Exists && !node.Equals(to); node = node.NextSibling) {
+                    if (node.Is(W, "tbl") || !node.Is(W, "p") && node.Descendants(W, "tbl").Count > 0) return false;
+                }
+                return true;
+            }
+
+            private static OfficeXmlNode? Neighbour(IReadOnlyList<RedlineParagraphEntry> paragraphs, int index, RedlineParagraphEntry first) =>
+                index >= 0 && index < paragraphs.Count && string.Equals(paragraphs[index].PartKey, first.PartKey, StringComparison.Ordinal) &&
+                paragraphs[index].Paragraph.Parent.Equals(first.Paragraph.Parent)
+                    ? paragraphs[index].Paragraph
+                    : null;
+
+            private static string Text(IReadOnlyList<RedlineParagraphEntry> paragraphs, int start, int end) {
+                var text = new System.Text.StringBuilder();
+                for (int index = start; index < end; index++) text.Append(GetParagraphText(paragraphs[index].Paragraph)).Append('\n');
+                return text.ToString();
+            }
         }
 
         // Below this share of common words (punctuation aside), an edited paragraph is shown as a new one and a removed one.
@@ -316,6 +405,7 @@ namespace OfficeIMO.Word {
             WordComparisonResult result,
             WordComparisonOptions options,
             DeletedParagraphPlaces? places,
+            ParagraphGapSimilarity gaps,
             out Dictionary<int, RedlineParagraphEntry> pairedInsertions,
             out HashSet<int> pairedDeletions) {
             pairedInsertions = new Dictionary<int, RedlineParagraphEntry>();
@@ -362,7 +452,8 @@ namespace OfficeIMO.Word {
                 List<(int SourceIndex, WordComparisonFinding Finding)> deletions = gap.Value.OrderBy(deletion => deletion.SourceIndex).ToList();
                 for (int offset = 0; offset < deletions.Count && first + offset < gap.Key.Gap; offset++) {
                     int insertedIndex = first + offset;
-                    if (GetWordSimilarity(deletions[offset].Finding.SourceText, insertions[insertedIndex].TargetText) < ReplacedParagraphSimilarity) continue;
+                    if (!gaps.PairsParagraphs(deletions[offset].SourceIndex) &&
+                        GetWordSimilarity(deletions[offset].Finding.SourceText, insertions[insertedIndex].TargetText) < ReplacedParagraphSimilarity) continue;
                     pairedInsertions.Add(insertedIndex, sourceParagraphs[deletions[offset].SourceIndex]);
                     pairedDeletions.Add(deletions[offset].SourceIndex);
                     // An earlier deletion left unpaired goes before this pair, keeping the source order on reject.
@@ -496,6 +587,40 @@ namespace OfficeIMO.Word {
                 // The previous paragraph properties can't hold the mark's formatting, so the mark records its own change.
                 if (options.CompareEffectiveFormatting && !SameProperties(MarkProperties(sourceEntry.Paragraph), MarkProperties(targetEntry.Paragraph))) {
                     ApplyParagraphMarkFormattingChange(sourceEntry.Paragraph, targetEntry.Paragraph, options);
+                }
+            }
+        }
+
+        /// <summary>
+        /// Records a removed paragraph's mark formatting on the mark of the paragraph it was paired with by its place, as
+        /// Word's compare does: the pair keeps its target's mark, and rejecting gives the removed mark's formatting back.
+        /// </summary>
+        private static void TrackPairedMarkFormatting(
+            IReadOnlyList<RedlineParagraphEntry> sourceParagraphs,
+            IReadOnlyList<RedlineParagraphEntry> targetParagraphs,
+            WordComparisonResult result,
+            WordComparisonOptions options,
+            ParagraphGapSimilarity gaps,
+            Dictionary<int, RedlineParagraphEntry> pairedInsertions) {
+            if (!options.TrackFormattingFindings || !options.CompareEffectiveFormatting || !RedlineStories.IncludesScope(options, WordComparisonScope.Paragraph)) return;
+            var pairs = new List<(OfficeXmlNode Source, OfficeXmlNode Target)>();
+            var sourceIndexes = new Dictionary<RedlineParagraphEntry, int>();
+            for (int index = 0; index < sourceParagraphs.Count; index++) sourceIndexes[sourceParagraphs[index]] = index;
+            foreach (KeyValuePair<int, RedlineParagraphEntry> pair in pairedInsertions) {
+                if (sourceIndexes.TryGetValue(pair.Value, out int sourceIndex) && gaps.PairsParagraphs(sourceIndex)) {
+                    pairs.Add((pair.Value.Paragraph, targetParagraphs[pair.Key].Paragraph));
+                }
+            }
+            foreach (WordComparisonFinding finding in result.Findings) {
+                if (finding.Scope == WordComparisonScope.Paragraph && finding.ChangeKind == WordComparisonChangeKind.Modified && IsParagraphTextRedlineFinding(finding) &&
+                    finding.SourceIndex is int sourceIndex && sourceIndex >= 0 && sourceIndex < sourceParagraphs.Count &&
+                    finding.TargetIndex is int targetIndex && targetIndex >= 0 && targetIndex < targetParagraphs.Count && gaps.PairsParagraphs(sourceIndex)) {
+                    pairs.Add((sourceParagraphs[sourceIndex].Paragraph, targetParagraphs[targetIndex].Paragraph));
+                }
+            }
+            foreach ((OfficeXmlNode source, OfficeXmlNode target) in pairs) {
+                if (target.IsAttached && !SameProperties(MarkProperties(source), MarkProperties(target))) {
+                    ApplyParagraphMarkFormattingChange(source, target, options);
                 }
             }
         }

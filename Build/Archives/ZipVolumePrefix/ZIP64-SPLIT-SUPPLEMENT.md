@@ -8,7 +8,7 @@ Use [PKWARE APPNOTE 6.3.10](https://pkware.cachefly.net/webdocs/casestudies/APPN
 
 The tested archive has five ordered physical disks. The fixed ZIP64 EOCD, locator and classic EOCD are consecutive on the final disk. The ZIP64 tail starts at the same disk-local position as the native baseline. The new case sets all six legacy disk, count, size and offset mirror fields to their all-ones sentinels. Use the extended values to establish the physical disks and exact counts. A non-sentinel classic field still has to agree. The small archive demonstrates replacement encoding, including a masked current disk, with all represented values small.
 
-ZIP64 EOCD starting on a prior disk, a ZIP64 EOCD crossing a true disk seam, and a split classic EOCD or locator remain unqualified. Existing prior-disk and crossing EOCD controls are already on record and declined by the available native readers. APPNOTE requires the locator and classic EOCD to reside on the same physical disk.
+The generated layouts below also exercise a ZIP64 EOCD on a previous disk or across the boundary. A split classic EOCD or locator remains unsupported. APPNOTE requires the locator and classic EOCD to reside on the same physical disk.
 
 ## ZIP64 member disk and offset substitutions
 
@@ -20,7 +20,7 @@ The direct tools checked offset-only, start-disk-only and combined substitutions
 
 Unchanged native Deflate payload crosses several disks. Each authored descriptor begins on disk 3 and ends on disk 4, cut eight bytes after descriptor start. The new layouts are unsigned classic (12 bytes), signed ZIP64 (24) and unsigned ZIP64 (20). The existing signed classic positive is the separate 16-byte reference. Width is driven by the member layout. The ZIP64 forms carry both local size sentinels and a ZIP64 local pair of zero placeholders, plus both central size sentinels backed by the exact uncompressed and compressed values. Classic has neither. The end record remains classic in each descriptor example, regardless of descriptor width.
 
-The descriptor starts exactly at the bounded compressed payload's end. Validate CRC, compressed and expanded sizes, and the permitted next-record boundary. Treat the optional signature as an encoding choice. Require exactly one matching interpretation under the owning member reader. A seam between descriptor bytes creates no additional record. The local header stays entirely within one physical disk. The tested shapes leave other ZIP64 size-sentinel mixes, padded descriptor gaps, actual sizes beyond 4 GiB, and CRC-equals-signature on a true seam unqualified.
+The descriptor starts exactly at the bounded compressed payload's end. Validate CRC, compressed and expanded sizes, and the permitted next-record boundary. Treat the optional signature as an encoding choice. Require exactly one matching interpretation under the owning member reader. A seam between descriptor bytes creates no additional record. The local header stays entirely within one physical disk. The generated cases below extend the size combinations and cover CRC values equal to the signature. A byte of padding between the split wide descriptor and the directory fails the exact boundary check, even with a matching CRC and sizes.
 
 ## Version 1 extensible sector framing
 
@@ -52,3 +52,41 @@ The late payload is 6,642 bytes with SHA-256
 The wrong-disk control fails the complete test. For the new descriptor shapes,
 the independent observer also checked the eight-byte first fragment, exact
 descriptor width, central start, Deflate completion and member CRC.
+
+## Generated layouts
+
+[ZIP64 volume tests](../../../Sources/OfficeIMO.Archives.Tests/ZipVolumePrefixTests.Zip64.cs)
+reuse the Info-ZIP 3.0 payload and change only metadata and part boundaries.
+The six-disk examples leave 0, 17 or 56 bytes of the fixed ZIP64 end record
+before the locator on the last disk. Each end record counts central headers on
+its own starting disk. In all three cases OfficeIMO reads the original
+327,680 bytes and rejects a locator pointing at the wrong disk. 7-Zip 26.06
+extracts the original bytes with 56 bytes on the final disk. It reports
+`E_NOTIMPL` for the two earlier starts. These two cases have structural
+and payload checks only.
+
+For the signed and unsigned wide descriptors, replace just one central
+size with its classic value and shorten the extra field and directory
+accordingly. 7-Zip 26.06 extracts both with the original SHA-256 above.
+Stored controls cover a CRC of `0x08074b50` cut after two bytes, with and
+without a preceding signature. Separate empty Stored cases declare ZIP64
+sizes in just one of the local and central headers.
+
+Set `OFFICEIMO_RUN_LARGE_ARCHIVE_TESTS=1` and select
+`ReadsPrefixedZip64MemberBeyondFourGiB` to generate both large inputs.
+A 193-byte passive prefix precedes a Stored member of 4,294,967,297 zero bytes
+and the original 7-Zip Deflate stream for `late.bin`. The latter local
+header, directory and ZIP64 end record all start beyond 4 GiB.
+The reader snapshots each input, so allow temporary space for the source
+and its copy. The test verifies both CRCs and checks the later member by SHA-256.
+
+With the same switch, `ReadsZip64DescriptorSplitInsideASizeAboveFourGiB`
+puts the low and high halves of the compressed size on different disks.
+The unsigned descriptor records 4,294,967,297 for both sizes and CRC-32
+`41d912ff`. 7-Zip 26.06 verified the complete two-disk archive.
+
+On macOS, Info-ZIP UnZip 6.00 and 7-Zip 26.06 verified both members
+and extracted the original 6,642 bytes with prefix-inclusive offsets.
+With uniformly relative offsets, UnZip warned about prepended bytes,
+verified both members and returned the same content with exit code 1.
+7-Zip declined that layout.

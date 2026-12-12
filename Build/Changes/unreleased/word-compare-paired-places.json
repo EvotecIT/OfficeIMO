@@ -1,0 +1,6 @@
+{
+  "kind": "changed",
+  "packages": ["OfficeIMO.Word"],
+  "description": "Word redlines show the paragraphs of a changed place as edited paragraphs, with their changed words marked, when the place keeps its paragraph count and its old and new text share enough words, as Word's compare does.",
+  "pr": 4407
+}
