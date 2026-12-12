@@ -48,8 +48,8 @@ internal sealed partial class ProjectNativeWriter {
             }
             int level = task.Uid == 0 ? 0 : task.Parent == null ? 1 : levels[task.Parent] + 1; levels[task] = level;
             WriteTaskFields(editor, task.Uid, path);
-            if (_new && _profile == ProjectNativeProfile.Mpp14 && task.TotalSlackMinutes == 0 &&
-                ProjectNativeSchedulingProfile.HasZeroSlackDates(task))
+            if (_new && _profile == ProjectNativeProfile.Mpp14 && task.TotalSlackMinutes.HasValue &&
+                task.TotalSlackMinutes == ProjectNativeSchedulingProfile.DerivedTotalSlack(task, _token))
                 Handle(path + "/TotalSlackMinutes");
             WriteTaskNotes(editor, task, path);
             if (task.IsNull != true) Handle(path + "/IsNull");

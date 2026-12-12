@@ -99,7 +99,7 @@ internal static partial class ProjectNativeCodec {
             if (profile == ProjectNativeProfile.Mpp14 && document.NativeSource.CreatedByOfficeIMO) {
                 document.Settings.ExternallyEdited = false;
                 foreach (var task in document.AllTasks)
-                    if (ProjectNativeSchedulingProfile.HasZeroSlackDates(task)) task.TotalSlackMinutes ??= 0;
+                    task.TotalSlackMinutes ??= ProjectNativeSchedulingProfile.DerivedTotalSlack(task, token);
             }
             if ((long)document.TaskIndex.Count + document.ResourceIndex.Count + document.CalendarIndex.Count + document.AssignmentIndex.Count > options.MaxEntities)
                 throw new InvalidDataException("Native combined entity budget exceeded.");

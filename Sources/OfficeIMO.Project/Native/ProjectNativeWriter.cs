@@ -71,7 +71,7 @@ internal sealed partial class ProjectNativeWriter {
         var source = document.NativeSource!;
         if (!source.CreatedByOfficeIMO || source.Info.IsTemplate || source.Bytes.Length > 4 * 1024 * 1024 ||
             !source.HasSyntheticSummary || document.Assignments.Count == 0 ||
-            document.Assignments.Any(a => a.TimephasedData.Count != 1 || a.TimephasedData[0].Type != 1 ||
+            document.Assignments.Any(a => a.TimephasedData.Count is < 1 or > 23 || a.TimephasedData.Count(t => t.Type == 1) != 1 ||
                 a.ActualWork?.Minutes > 0) || document.ReadDiagnostics.Any(d => d.LossKind != OfficeConversionLossKind.None)) return false;
         try {
             var options = new ProjectSaveOptions { Format = ProjectFileFormat.Mpp14, MaxOutputBytes = source.Bytes.Length };

@@ -1,11 +1,25 @@
 namespace OfficeIMO.Project;
 
 internal static partial class ProjectNativeSchedulingProfile {
-    internal static bool HasZeroSlackDates(ProjectTask task) =>
-        task.EarlyStart.HasValue && task.EarlyStart == task.LateStart &&
-        task.EarlyFinish.HasValue && task.EarlyFinish == task.LateFinish &&
-        task.Start == task.EarlyStart && task.Finish == task.EarlyFinish &&
-        task.FreeSlackMinutes == 0 && task.IsCritical == true;
+    // MPP14 stores free slack and both date pairs, without a separate total slack scalar.
+    internal static decimal? DerivedTotalSlack(ProjectTask task, CancellationToken token) {
+        if (task.EarlyStart is not DateTime start || task.EarlyFinish is not DateTime finish ||
+            task.LateStart is not DateTime lateStart || task.LateFinish is not DateTime lateFinish ||
+            task.Start != start || task.Finish != finish) return null;
+        if (start == lateStart && finish == lateFinish && task.FreeSlackMinutes == 0 && task.IsCritical == true) return 0;
+        if (task.IsSummary || task.IsManual == true || task.IsCritical != false || task.Deadline != null ||
+            task.Duration?.IsElapsed != false || task.FreeSlackMinutes is not decimal free || free <= 0 ||
+            lateStart <= start || lateFinish <= finish || lateStart - start > TimeSpan.FromDays(31) ||
+            lateFinish - finish > TimeSpan.FromDays(31) || task.Document.Calendar is not ProjectCalendar calendar ||
+            task.Calendar != null && task.Calendar != calendar || calendar.BaseCalendar != null ||
+            calendar.WorkWeeks.Count != 0 || calendar.Exceptions.Count != 0) return null;
+        try {
+            var math = new ProjectCalendarMath(new[] { calendar }, 33, token);
+            return math.Between(start, lateStart) == free && math.Between(finish, lateFinish) == free ? free : null;
+        } catch (Exception ex) when (ex is ArgumentException or InvalidOperationException or OverflowException) {
+            return null;
+        }
+    }
 
     // The producer stores a single summary for a flat assignment. Check all redundant
     // values against the model before exposing one compact remaining-work interval.

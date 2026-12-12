@@ -33,6 +33,22 @@ public sealed class ProjectNativeSchedulingProfileTests {
         Check(saved.Resources.GetByUid(engineer.Uid).TimephasedData, 7, 20);
         Check(saved.Assignments.GetByUid(assignment.Uid).TimephasedData, 4, 16);
 
+        var review = saved.Tasks.Add("Review");
+        review.Duration = ProjectDuration.WorkingDays(1);
+        saved.Recalculate(calculate);
+        Assert.Equal(480m, review.TotalSlackMinutes);
+        review.TotalSlackMinutes = 479;
+        Assert.True(saved.AssessSave(save).HasLoss);
+        review.TotalSlackMinutes = 480;
+        using var edited = new MemoryStream();
+        saved.Save(edited, save);
+        edited.Position = 0;
+        using var reopened = ProjectDocument.Load(edited);
+        Assert.Equal(480m, reopened.Tasks.GetByUid(review.Uid).TotalSlackMinutes);
+        Check(reopened.Tasks.GetByUid(task.Uid).TimephasedData, 9, 18);
+        Check(reopened.Resources.GetByUid(engineer.Uid).TimephasedData, 7, 20);
+        Check(reopened.Assignments.GetByUid(assignment.Uid).TimephasedData, 4, 16);
+
         void Check(IEnumerable<ProjectTimephasedValue> values, int firstType, int numberedType) {
             var intervals = values.Where(t => t.Type > 3).ToDictionary(t => t.Type!.Value);
             Assert.Equal(22, intervals.Count);
