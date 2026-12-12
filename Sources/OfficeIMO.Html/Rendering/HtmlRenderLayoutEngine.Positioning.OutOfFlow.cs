@@ -209,6 +209,10 @@ internal sealed partial class HtmlRenderLayoutEngine {
         double requestOriginX = hasRect ? rect!.X : 0D;
         double requestOriginY = hasRect ? rect!.Y : 0D;
         PositionedLayer layer = request.Resolve(this, requestWidth, requestHeight);
+        // Inline reflow restarts the fragment at zero. Absolute offsets still
+        // refer to the unfragmented root, including paint crossing a page edge.
+        if (_absoluteRootConsumedHeight > 0D && ReferenceEquals(request.ContainingBlock, _document.DocumentElement)
+            && !request.IsViewportFixed) originY -= _absoluteRootConsumedHeight;
         IReadOnlyList<HtmlRenderVisual> clipEnvelopes = ResolveLocalFixedAncestorClips(request, containingWidth, containingHeight, originX, originY);
         bool followsColumnStaticPosition = _columnContentDepth > 0 && request.Style.Position == "absolute"
             && IsAutoInset(request.Style.Top) && IsAutoInset(request.Style.Bottom);
@@ -373,7 +377,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
 
     private PositionedLayer LayoutPositionedElement(PositionedElementRequest request, double containingWidth, double containingHeight,
         IElement? continuationTarget = null, int continuationCharacters = 0) {
-        using var pageBoundaries = new DescendantPageBoundaryScope(this, retainsPageBoundaries: false);
+        using var pageBoundaries = new DescendantPageBoundaryScope(this,
+            retainsPageBoundaries: ReferenceEquals(request.Element, _document.DocumentElement));
         HtmlRenderBoxStyle parentStyle = request.ParentStyle;
         HtmlRenderBoxStyle style = request.Style.Clone();
         if (request.IsViewportFixed) {

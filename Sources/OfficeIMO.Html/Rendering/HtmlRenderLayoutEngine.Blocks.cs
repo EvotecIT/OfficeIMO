@@ -457,6 +457,14 @@ internal sealed partial class HtmlRenderLayoutEngine {
             visuals.Add(new HtmlRenderShape(geometry, style.MarginLeft, style.MarginTop, visuals.Count, source: interactionSource));
         }
         double contentX = style.MarginLeft + style.BorderLeftWidth + style.PaddingLeft;
+        // A propagated body background leaves no painted rectangle for the scroll bounds.
+        if (_options.Mode == HtmlRenderMode.Continuous && ReferenceEquals(element, _surfaceRootElement)
+            && _surfaceRootStyle != null && HasDeclaredCanvasBackground(_surfaceRootStyle)
+            && element.ParentElement != null && _registeredAbsoluteElements.Contains(element.ParentElement)
+            && ReferenceEquals(element.ParentElement, _document.DocumentElement)) {
+            _nestedSurfaceRight = style.MarginLeft + boxWidth + style.MarginRight;
+        }
+        if (_nestedSurfaceRight > 0D && ReferenceEquals(element, _document.DocumentElement)) _nestedSurfaceRight += contentX;
         double contentY = style.MarginTop + style.BorderTopWidth + style.PaddingTop
             + ResolveButtonChildContentOffset(element, style, boxHeight, contentHeight);
         AppendBlockPositionedVisuals(

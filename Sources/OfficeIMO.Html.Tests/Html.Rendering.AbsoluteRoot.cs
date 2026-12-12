@@ -37,7 +37,7 @@ public sealed class HtmlAbsoluteRootTests {
     public void AbsoluteChildOfStaticBodyUsesDocumentRootOrigin() {
         var rendered = HtmlRenderTestDriver.Render(
             "<html style='position:absolute;left:20px;top:10px;width:100px;height:60px'><body style='margin:0'>" +
-            "<div style='position:absolute;left:0;top:0;width:10px;height:10px;background:blue'></div></body></html>",
+            "<span style='position:absolute;left:0;top:0;width:10px;height:10px;background:blue'></span></body></html>",
             new HtmlRenderOptions { Mode = HtmlRenderMode.Continuous, ViewportWidth = 200, ViewportHeight = 150, Margins = HtmlRenderMargins.All(0) });
         var raster = OfficeDrawingRasterRenderer.Render(rendered.Pages[0].CreateDrawing());
         Assert.Equal(0, raster.GetPixel(25, 15).R);
@@ -61,11 +61,37 @@ public sealed class HtmlAbsoluteRootTests {
         string words = string.Join(" ", Enumerable.Range(1, 80).Select(i => $"word{i}"));
         var rendered = HtmlRenderTestDriver.Render(
             "<style>@page{size:180px 100px;margin:0}@page:first{size:300px 100px}" +
-            "html{position:absolute;left:0;right:0;top:0}body{margin:0;font:12px/20px Arial}</style>" + words,
+            "html{position:absolute;left:0;right:0;top:0}body{margin:0;font:12px/20px Arial}</style>" +
+            "<span style='position:absolute;left:0;top:0;width:10px;height:10px;background:blue'></span>" +
+            "<span style='position:absolute;left:0;top:120px;width:10px;height:10px;background:blue'></span>" + words,
             new HtmlRenderOptions { Mode = HtmlRenderMode.Paged, Margins = HtmlRenderMargins.All(0) });
+        Assert.Equal(0, OfficeDrawingRasterRenderer.Render(rendered.Pages[0].CreateDrawing()).GetPixel(1, 1).R);
+        var second = OfficeDrawingRasterRenderer.Render(rendered.Pages[1].CreateDrawing());
+        Assert.Equal(255, second.GetPixel(1, 1).R);
+        Assert.Equal(0, second.GetPixel(1, 21).R);
         Assert.Contains("word80", rendered.Text);
         var continuation = rendered.Pages.Skip(1).SelectMany(page => page.Visuals.OfType<HtmlRenderText>()).ToList();
         Assert.NotEmpty(continuation);
         Assert.All(continuation, run => Assert.True(run.X + run.TextAdvanceWidth <= 180.01D));
+    }
+
+    [Fact]
+    public void BodyOverflowExtendsTheCanvasWhenItsBackgroundPropagates() {
+        var rendered = HtmlRenderTestDriver.Render(
+            "<html style='position:absolute;left:20px;top:10px;width:100px;height:60px'>" +
+            "<body style='margin:0;width:400px;height:50px;background:red'></body></html>",
+            new HtmlRenderOptions { Mode = HtmlRenderMode.Continuous, ViewportWidth = 200, Margins = HtmlRenderMargins.All(0) });
+        Assert.Equal(420D, rendered.Pages[0].Width, 3);
+    }
+
+    [Fact]
+    public void AbsoluteRootKeepsTheLeadingMarginAfterAPageBreak() {
+        var rendered = HtmlRenderTestDriver.Render(
+            "<style>@page{size:100px;margin:0}html{position:absolute;left:0;top:0;width:100px}body{margin:0}</style>" +
+            "<div style='height:20px;margin-bottom:30px'></div><div style='margin-top:10px;break-before:page;height:20px;background:blue'></div>",
+            new HtmlRenderOptions { Mode = HtmlRenderMode.Paged, Margins = HtmlRenderMargins.All(0) });
+        var raster = OfficeDrawingRasterRenderer.Render(rendered.Pages[1].CreateDrawing());
+        Assert.Equal(255, raster.GetPixel(5, 5).R);
+        Assert.Equal(0, raster.GetPixel(5, 15).R);
     }
 }

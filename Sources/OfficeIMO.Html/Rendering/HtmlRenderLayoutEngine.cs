@@ -514,6 +514,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         _pagedFlexAlignedInRelayout = false;
         _surfaceRootElement = null;
         _surfaceRootStyle = null;
+        _nestedSurfaceRight = 0D;
         _viewportOverflowElement = null;
         _viewportOverflowStyle = null;
         _paintOrder = 0;
@@ -596,7 +597,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
                     ReferenceEquals(placement.Block.OwnerElement, _surfaceRootElement)
                         && _surfaceRootStyle != null && HasDeclaredCanvasBackground(_surfaceRootStyle)
                         ? placement.Block.Width : 0D));
-            width = Math.Max(width, maximumRight);
+            width = Math.Max(width, Math.Max(maximumRight, _options.Margins.Left + _nestedSurfaceRight));
         }
 
         double height = y + _options.Margins.Bottom;
@@ -848,13 +849,14 @@ internal sealed partial class HtmlRenderLayoutEngine {
         HtmlRenderFlowBlock source,
         HtmlCssPageGeometry geometry,
         HtmlInlineBreakProgress continuation,
+        double consumedHeight,
         out HtmlRenderFlowBlock reflowed) {
         reflowed = source;
         if (source.OwnerElement == null || continuation.OwnerElement == null) return false;
         if (ReferenceEquals(source.OwnerElement, _document.DocumentElement) && _registeredAbsoluteElements.Contains(source.OwnerElement)
             && ContainsElementOrSelf(source.OwnerElement, continuation.OwnerElement)) {
             reflowed = LayoutAbsoluteDocumentRoot(source.OwnerElement, ResolveRootStyle(source.OwnerElement, geometry.ContentWidth),
-                geometry.ContentWidth, continuation.OwnerElement, continuation.LogicalCharacters);
+                geometry.ContentWidth, continuation.OwnerElement, continuation.LogicalCharacters, consumedHeight);
             return true;
         }
         IElement root = _document.Body ?? _document.DocumentElement ?? source.OwnerElement;
