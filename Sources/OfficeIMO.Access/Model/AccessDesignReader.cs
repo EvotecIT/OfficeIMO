@@ -118,7 +118,7 @@ namespace OfficeIMO.Access {
 
             AccessColumn RequireField(string name) {
                 if (table == null) throw new NotSupportedException("Missing local table.");
-                var column = table.Columns.SingleOrDefault(c => c.Name.Equals(name, StringComparison.OrdinalIgnoreCase))
+                var column = layout.FindField(name)
                     ?? throw new NotSupportedException($"Unresolved field [{name}] on {table.Name}.");
                 return column;
             }

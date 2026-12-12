@@ -109,7 +109,7 @@ namespace OfficeIMO.Access {
                     if (control.Section != section) continue;
                     object? value = control.Caption;
                     if (control.Expression != null) value = control.Expression.Evaluate(context!);
-                    else if (control.Field != null) value = context!.Resolve(control.Field.Name);
+                    else if (control.Field != null) value = context!.Resolve(layout.OutputName(control.Field));
                     string? text = value == null || control.Kind == 106 ? null :
                         AccessControlDrawing.DisplayText(value, context?.Culture ?? CultureInfo.InvariantCulture, control.Field != null);
                     remainingText -= text?.Length ?? 0;

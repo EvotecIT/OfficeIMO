@@ -85,12 +85,12 @@ namespace OfficeIMO.Access {
                 if (layout.GroupFooterHeight.HasValue) Property(2, 176, 1, 1, Array.Empty<byte>());
                 if (layout.KeepTogether != AccessGroupKeepTogether.None)
                     Property(48, 75, 2, 1, new byte[] { (byte)layout.KeepTogether });
-                Property(220, 27, 12, 4, unicode.GetBytes(layout.GroupField.Name));
+                Property(220, 27, 12, 4, unicode.GetBytes(layout.OutputName(layout.GroupField)));
                 Marker(253);
             }
             if (layout.OrderField != null) {
                 writer.Write((short)159); // Sort-only level, no header or footer.
-                Property(220, 27, 12, 4, unicode.GetBytes(layout.OrderField.Name));
+                Property(220, 27, 12, 4, unicode.GetBytes(layout.OutputName(layout.OrderField)));
                 Marker(253);
             }
             if (reportSections) Section(153, "ReportHeader", AccessSection.ReportHeader, layout.ReportHeaderHeight);
@@ -123,7 +123,7 @@ namespace OfficeIMO.Access {
                 writer.Write((ushort)controls.Length);
                 foreach (var control in controls) {
                     WriteControl(writer, unicode, Property, control.Kind, control.Name,
-                        control.Field?.Name ?? control.Expression?.Source ?? control.Caption!,
+                        control.Field != null ? layout.OutputName(control.Field) : control.Expression?.Source ?? control.Caption!,
                         control.Left, control.Top, control.Width, control.Height, Identity("control:" + control.Name),
                         compact, Events);
                     Marker(253);
@@ -158,7 +158,7 @@ namespace OfficeIMO.Access {
                 types.Write((byte)30);
                 types.Write((short)0);
                 types.Write(++ordinal);
-                types.Write(Encoding.ASCII.GetBytes(column.Name + "\0\0"));
+                types.Write(Encoding.ASCII.GetBytes(layout.OutputName(column) + "\0\0"));
             }
             if (layout.GroupField != null) SectionType(157, "GroupHeader0");
             if (layout.GroupFooterHeight.HasValue) SectionType(158, "GroupFooter1");

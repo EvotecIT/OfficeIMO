@@ -47,9 +47,12 @@ namespace OfficeIMO.Access {
         internal AccessTable? Source { get; private set; }
         internal AccessQueryDefinition? Query { get; private set; }
         internal string? RecordSource => Query?.Name ?? Source?.Name;
-        private AccessColumn[]? _projection;
-        internal IReadOnlyList<AccessColumn> ProjectedFields => _projection != null ? _projection
+        private AccessRecordProjection? _projection;
+        internal IReadOnlyList<AccessColumn> ProjectedFields => _projection != null ? _projection.Columns
             : Source != null ? Source.Columns : Array.Empty<AccessColumn>();
+        internal string OutputName(AccessColumn field) => _projection?.OutputName(field) ?? field.Name;
+        internal AccessColumn? FindField(string name) => _projection != null ? _projection.Find(name) :
+            Source?.Columns.SingleOrDefault(c => c.Name.Equals(name, StringComparison.OrdinalIgnoreCase));
 
         /// <summary>Creates a layout with one Detail section.</summary>
         public AccessDesign(string caption, int width = 8640, int detailHeight = 2880) {
@@ -126,19 +129,19 @@ namespace OfficeIMO.Access {
                 throw new ArgumentException("Use a single-line expression beginning with '='.", nameof(expression));
         }
 
-        internal static IReadOnlyList<AccessColumn> ResolveFields(AccessDocument document, string? name) {
+        internal static AccessRecordProjection ResolveFields(AccessDocument document, string? name) {
             var table = document.Tables.SingleOrDefault(t => t.Name.Equals(name, StringComparison.OrdinalIgnoreCase));
             var query = document.Queries.SingleOrDefault(q => q.Name.Equals(name, StringComparison.OrdinalIgnoreCase));
-            if (table != null && !table.IsLinked && query == null) return table.Columns;
+            if (table != null && !table.IsLinked && query == null) return new AccessRecordProjection(table.Columns);
             if (table == null && query != null) return AccessNativeWriter.RequireRecordProjection(document, query);
             throw new NotSupportedException("Use a local table, single-table SELECT or multi-branch UNION as the record source.");
         }
 
-        internal static void ValidateCalculationFields(AccessExpression expression, IReadOnlyList<AccessColumn> fields, string name) {
+        internal static void ValidateCalculationFields(AccessExpression expression, AccessRecordProjection fields, string name) {
             foreach (string reference in expression.Fields.Concat(expression.AggregateFields)) {
-                ValidateName(reference);
-                var column = fields.SingleOrDefault(c => c.Name.Equals(reference, StringComparison.OrdinalIgnoreCase));
+                var column = fields.Find(reference);
                 if (column == null) throw new ArgumentException($"Unknown field '{reference}' in {name}.");
+                ValidateOutputName(reference, column);
                 if (!expression.AcceptsField(reference, column.DataType))
                     throw new NotSupportedException($"Unsupported use of {column.DataType} field '{reference}'. Use Count, First or Last for text fields. Date/Time also supports Min and Max.");
             }
@@ -286,6 +289,12 @@ namespace OfficeIMO.Access {
                 throw new ArgumentException("Supply 1 to 255 text characters without nulls.", nameof(caption));
         }
 
+        internal static void ValidateOutputName(string name, AccessColumn column) {
+            // TypeInfo stores ASCII names. Preserve spaces in a query alias but
+            // never substitute a lossy encoding for an unsupported identifier.
+            ValidateName(name.Equals(column.Name, StringComparison.OrdinalIgnoreCase) ? name : name.Replace(' ', '_'));
+        }
+
         internal static void ValidateName(string name) {
             AccessNamedObject.ValidateName(name);
             if (name.Any(c => !(c >= 'A' && c <= 'Z' || c >= 'a' && c <= 'z' || c >= '0' && c <= '9' || c == '_')))
@@ -339,13 +348,14 @@ namespace OfficeIMO.Access {
 
         internal Dictionary<string, AccessDataType> RequiredFields() {
             var fields = new Dictionary<string, AccessDataType>(StringComparer.OrdinalIgnoreCase);
-            if (GroupField != null) fields[GroupField.Name] = GroupField.DataType;
-            if (OrderField != null) fields[OrderField.Name] = OrderField.DataType;
+            if (GroupField != null) fields[OutputName(GroupField)] = GroupField.DataType;
+            if (OrderField != null) fields[OutputName(OrderField)] = OrderField.DataType;
             foreach (var control in Controls) {
-                if (control.Field != null) fields[control.Field.Name] = control.Field.DataType;
+                if (control.Field != null) fields[OutputName(control.Field)] = control.Field.DataType;
                 if (control.Expression is not AccessExpression expression) continue;
                 foreach (string reference in expression.Fields.Concat(expression.AggregateFields))
-                    fields[reference] = Source!.Columns[reference].DataType;
+                    fields[reference] = FindField(reference)?.DataType ??
+                        throw new ArgumentException($"Unknown field [{reference}] in {control.Name}.");
             }
             return fields;
         }
@@ -366,10 +376,10 @@ namespace OfficeIMO.Access {
                 if (Query.Document != document || !document.Queries.Contains(Query))
                     throw new ArgumentException("Bind to a saved query in this database.");
                 var projection = AccessNativeWriter.RequireRecordProjection(document, Query);
-                if (!projection.SequenceEqual(ProjectedFields))
+                if (_projection == null || !projection.Matches(_projection))
                     throw new InvalidOperationException("The saved query projection changed. Rebuild the design.");
             }
-            if (Controls.Any(c => Reserved(c.Name)) || ProjectedFields.Any(c => Reserved(c.Name)))
+            if (Controls.Any(c => Reserved(c.Name)) || ProjectedFields.Any(c => Reserved(OutputName(c))))
                 throw new ArgumentException("Control and field names must differ from section names.");
             if (Source == null) {
                 if (Controls.Any(c => c.Expression != null)) throw new InvalidOperationException("Bind a local table, SELECT or UNION for calculated controls.");
@@ -381,17 +391,19 @@ namespace OfficeIMO.Access {
             ValidateName(Source.Name);
             if (Source.Document != document || !document.Tables.Contains(Source) || Source.IsLinked)
                 throw new ArgumentException("Bind to a local table in this database.");
-            foreach (var column in ProjectedFields) {
-                ValidateName(column.Name);
-                if (Controls.Any(c => c.Name.Equals(column.Name, StringComparison.OrdinalIgnoreCase)))
+            var fields = _projection ?? new AccessRecordProjection(Source.Columns);
+            foreach (var column in fields.Columns) {
+                string output = fields.OutputName(column);
+                ValidateOutputName(output, column);
+                if (Controls.Any(c => c.Name.Equals(output, StringComparison.OrdinalIgnoreCase)))
                     throw new ArgumentException("Control names and record source fields must be distinct.");
             }
             foreach (var control in Controls) {
                 if (control.Expression is AccessExpression expression)
-                    ValidateCalculationFields(expression, ProjectedFields, control.Name);
+                    ValidateCalculationFields(expression, fields, control.Name);
                 if (control.Field is not AccessColumn field) continue;
                 field.EnsureAttached();
-                ValidateName(field.Name);
+                fields.OutputName(field);
                 if (control.Kind == 106) {
                     if (field.Table != Source || field.DataType != AccessDataType.Boolean)
                         throw new NotSupportedException("Bind a Yes/No field from the same table.");
@@ -400,11 +412,8 @@ namespace OfficeIMO.Access {
                 if (field.Table != Source || !SupportsTextBox(field.DataType))
                     throw new NotSupportedException("Bind an integer, Double, Short Text, Date/Time or Currency field from the same table.");
             }
-            if (Query != null) {
-                var names = new HashSet<string>(ProjectedFields.Select(c => c.Name), StringComparer.OrdinalIgnoreCase);
-                foreach (string field in RequiredFields().Keys)
-                    if (!names.Contains(field)) throw new ArgumentException($"Query '{Query.Name}' does not project [{field}].");
-            }
+            if (GroupField != null) fields.OutputName(GroupField);
+            if (OrderField != null) fields.OutputName(OrderField);
         }
     }
 }

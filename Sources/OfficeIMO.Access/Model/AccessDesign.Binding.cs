@@ -10,12 +10,12 @@ namespace OfficeIMO.Access {
         }
 
         /// <summary>Uses a saved SELECT or UNION. Its first projection must retain the layout’s source table
-        /// and expose every referenced field. Supply the query results explicitly.</summary>
+        /// and expose every referenced field. Bind controls by column identity and supply values under their query output names.</summary>
         public AccessDesign Bind(AccessQueryDefinition query) {
             if (query == null) throw new ArgumentNullException(nameof(query));
             query.EnsureAttached();
             var projection = AccessNativeWriter.RequireRecordProjection(query.Document, query);
-            UseTable(projection[0].Table);
+            UseTable(projection.Columns[0].Table);
             Query = query;
             _projection = projection;
             return this;
@@ -49,10 +49,10 @@ namespace OfficeIMO.Access {
             if (query == null) throw new ArgumentNullException(nameof(query));
             query.EnsureAttached();
             var projection = AccessNativeWriter.RequireRecordProjection(query.Document, query);
-            return MapSource(projection[0].Table, query, projection, fieldMap);
+            return MapSource(projection.Columns[0].Table, query, projection, fieldMap);
         }
 
-        private AccessDesign MapSource(AccessTable table, AccessQueryDefinition? query, AccessColumn[]? projection,
+        private AccessDesign MapSource(AccessTable table, AccessQueryDefinition? query, AccessRecordProjection? projection,
             IReadOnlyDictionary<AccessColumn, AccessColumn> fieldMap) {
             if (fieldMap == null) throw new ArgumentNullException(nameof(fieldMap));
             if (Source == null) throw new InvalidOperationException("Bind the original record source before mapping fields.");
@@ -70,15 +70,16 @@ namespace OfficeIMO.Access {
             foreach (var pair in fieldMap) {
                 var from = pair.Key;
                 var to = pair.Value;
-                if (from == null || to == null || !ProjectedFields.Contains(from) || !required.ContainsKey(from.Name) ||
+                if (from == null || to == null || !ProjectedFields.Contains(from) || !required.ContainsKey(OutputName(from)) ||
                     to.Table != table || (projection != null && !projection.Contains(to)) ||
                     from.DataType != to.DataType || !targets.Add(to))
                     throw new ArgumentException("Use required source columns and distinct projected targets of matching types.", nameof(fieldMap));
                 from.EnsureAttached();
                 to.EnsureAttached();
-                ValidateName(to.Name);
+                var output = projection?.OutputName(to) ?? to.Name;
+                ValidateOutputName(output, to);
                 columns.Add(from, to);
-                names.Add(from.Name, to.Name);
+                names.Add(OutputName(from), output);
             }
 
             // Stage all replacements before changing the layout. Parsing a longer

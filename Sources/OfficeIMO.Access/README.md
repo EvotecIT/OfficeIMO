@@ -100,7 +100,7 @@ var allCodes = new AccessUnion(currentCodes, new AccessSelect(archivedCode), all
 database.Queries.Add("AllCodes", allCodes);
 ```
 
-For a plain alias use `new AccessSelect(code).As(code, "Output Code")`. Choose a name distinct from source fields, other aliases and parameters. The calculation accepts one addition, subtraction or multiplication of the selected Int32 field by a nonnegative Int32 constant. Write the field in brackets without spaces around the operator. SELECT sorting uses the source field. UNION sorting uses the first branch’s output name. Form and report bindings currently require unchanged output names.
+For a plain alias use `new AccessSelect(code).As(code, "Output Code")`. Choose a name distinct from source fields, other aliases and parameters. The calculation accepts one addition, subtraction or multiplication of the selected Int32 field by a nonnegative Int32 constant. Write the field in brackets without spaces around the operator. SELECT sorting uses the source field. UNION sorting uses the first branch’s output name. For a form or report, bind the original column and supply the result under its alias. See [saved query bindings](#bind-a-report-to-a-saved-query).
 
 Use `new AccessUnion(first, second, all: true)` to combine two unordered projections and retain duplicate rows. Append another projection with `.Union(third, all: true)`. Each step has its own duplicate policy. All projections must have matching scalar types and no parameters. Omit `all` for distinct rows. To sort the combined output, call `new AccessUnion(first, second).OrderBy(item, descending: true)` with a projected column from `first`. The branches stay unordered. Both `AccessSelect` and `AccessUnion` support `.OrderBy(item).ThenBy(id, descending: true)` to break ties. For a UNION, `.OrderByOrdinal(2, descending: true).ThenByOrdinal(1)` sorts by the second output column and breaks ties with the first. Positions start at one and can be mixed with named keys. Each output column can appear only once. Calling `OrderBy` or `OrderByOrdinal` again replaces the previous ordering. On a loaded database, `Replace` can swap the two branches or change duplicate handling. `Dependencies` lists each distinct source table once.
 
@@ -302,21 +302,23 @@ foreach (var section in listing.Evaluate("RegionalItems", results,
 
 When `listing.IsQuery` is true, supply the results for `listing.RecordSource`. The caller handles parameters and filtering. The same binding works for a form with one supplied result row. See [saved query bindings](SUPPORT.md#saved-query-bindings).
 
-For a UNION, use the first projection’s column names for controls and supplied rows. The following report displays both current and archived items as `Item`. Each branch must project matching field types in the same order.
+When a field has an alias, pass its original column to `TextBox`, `CheckBox`, `GroupBy` or `OrderBy`. Use the alias in bracketed control expressions and supplied rows. A result from a calculated query column already contains the calculation. The preview displays that value directly.
+
+For a UNION, use the first projection’s columns for controls and its output names for supplied rows. The following report displays current and archived items under the alias `Product name`. Each branch must project matching field types in the same order.
 
 ```csharp
 using var model = AccessDocument.Create();
 var current = model.Tables.Add("Stock").Columns.Add("Item", AccessDataType.ShortText, 80);
 var archived = model.Tables.Add("Archive").Columns.Add("Description", AccessDataType.ShortText, 80);
 var legacy = model.Tables.Add("Legacy").Columns.Add("OldName", AccessDataType.ShortText, 80);
-var sources = new AccessUnion(new AccessSelect(current), new AccessSelect(archived), all: true)
+var sources = new AccessUnion(new AccessSelect(current).As(current, "Product name"), new AccessSelect(archived), all: true)
     .Union(new AccessSelect(legacy), all: true);
 model.Queries.Add("Inventory", sources);
 using var database = model.BuildApplication();
 var layout = new AccessDesign("Items").Bind(database.Queries["Inventory"])
     .TextBox("Product", database.Tables["Stock"].Columns["Item"], 0, 0, 2400, 360);
 var inventory = database.Reports.Add("Combined", layout).PrepareReport();
-var rows = new[] { new AccessRowValues { ["Item"] = "Pear" }, new AccessRowValues { ["Item"] = "Apple" } };
+var rows = new[] { new AccessRowValues { ["Product name"] = "Pear" }, new AccessRowValues { ["Product name"] = "Apple" } };
 foreach (var section in inventory.Evaluate("Inventory", rows,
     System.Globalization.CultureInfo.InvariantCulture, new DateTime(2025, 1, 23)))
     Console.WriteLine(section.Values["Product"]);

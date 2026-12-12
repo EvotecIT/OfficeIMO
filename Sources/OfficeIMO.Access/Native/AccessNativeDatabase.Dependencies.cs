@@ -3,8 +3,12 @@ namespace OfficeIMO.Access {
         internal void LoadDependencies() {
             List<AccessDependency> dependencies = new List<AccessDependency>();
             AccessNamedObject[] rowSources = _document.Tables.Cast<AccessNamedObject>().Concat(_document.Queries).ToArray();
-            void Add(Guid source, string kind, string reference, AccessNamedObject[]? targets = null) {
-                AccessNamedObject[] matches = (targets ?? rowSources).Where(x => StringComparer.OrdinalIgnoreCase.Equals(x.Name, reference)).ToArray();
+            void Add(Guid source, string kind, string reference, AccessRecordProjection? fields = null) {
+                if (fields != null) {
+                    dependencies.Add(new AccessDependency(source, kind, reference, fields.Find(reference)?.Id));
+                    return;
+                }
+                AccessNamedObject[] matches = rowSources.Where(x => StringComparer.OrdinalIgnoreCase.Equals(x.Name, reference)).ToArray();
                 dependencies.Add(new AccessDependency(source, kind, reference, matches.Length == 1 ? matches[0].Id : (Guid?)null));
             }
             foreach (var query in _document.Queries) {
@@ -18,13 +22,13 @@ namespace OfficeIMO.Access {
                     // SQL outside the typed grammar cannot establish table dependencies.
                 }
             }
-            var projections = new Dictionary<string, AccessNamedObject[]>(StringComparer.OrdinalIgnoreCase);
-            AccessNamedObject[] Fields(string name) {
+            var projections = new Dictionary<string, AccessRecordProjection>(StringComparer.OrdinalIgnoreCase);
+            AccessRecordProjection Fields(string name) {
                 if (projections.TryGetValue(name, out var cached)) return cached;
                 var matches = rowSources.Where(s => s.Name.Equals(name, StringComparison.OrdinalIgnoreCase)).Take(2).ToArray();
-                var result = Array.Empty<AccessNamedObject>();
+                var result = AccessRecordProjection.Empty;
                 if (matches.Length == 1 && matches[0] is AccessTable table)
-                    result = table.Columns.Cast<AccessNamedObject>().ToArray();
+                    result = new AccessRecordProjection(table.Columns);
                 if (matches.Length == 1 && matches[0] is AccessQueryDefinition query) {
                     try {
                         result = AccessNativeWriter.RequireRecordProjection(_document, query);
@@ -39,7 +43,7 @@ namespace OfficeIMO.Access {
                 if (obj.Definition == null) continue;
                 string? recordSource = obj.Definition.RecordSource;
                 if (recordSource != null) Add(obj.Id, "record-source", recordSource);
-                var columns = recordSource == null ? Array.Empty<AccessNamedObject>() : Fields(recordSource);
+                var columns = recordSource == null ? AccessRecordProjection.Empty : Fields(recordSource);
                 foreach (AccessDesignerNode node in obj.Definition.DescendantsAndSelf()) {
                     if (node.GroupSource != null) Add(obj.Id, "group-source", node.GroupSource, columns);
                     else if (node.OrderSource != null) Add(obj.Id, "order-source", node.OrderSource, columns);

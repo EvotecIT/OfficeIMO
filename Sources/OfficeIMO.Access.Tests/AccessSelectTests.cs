@@ -184,7 +184,7 @@ namespace OfficeIMO.Access.Tests {
         [Theory]
         [InlineData(AccessFileFormat.Mdb)]
         [InlineData(AccessFileFormat.Accdb)]
-        public void AliasedOutputsFollowFieldIdentityAndDoNotBecomeDesignerFields(AccessFileFormat format) {
+        public void AliasedOutputsFollowFieldIdentityAcrossRenameAndReplacement(AccessFileFormat format) {
             using var model = AccessDocument.Create(new AccessCreateOptions { Format = format });
             var items = model.Tables.Add("Items");
             var code = items.Columns.Add("Code", AccessDataType.Int32);
@@ -220,8 +220,6 @@ namespace OfficeIMO.Access.Tests {
             var listing = copy.Queries["Listing"];
             Assert.Equal(sql, combined.Sql);
             Assert.Equal(model.Queries["Listing"].Sql, listing.Sql);
-            Assert.Throws<NotSupportedException>(() => new AccessDesign("Example").Bind(combined));
-            Assert.Throws<NotSupportedException>(() => new AccessDesign("Example").Bind(listing));
             var field = copy.Tables["Items"].Columns["RefId"];
             var first = new AccessSelect(field).As(field, "Number");
             using (copy.BeginUpdate()) {

@@ -2,12 +2,10 @@ namespace OfficeIMO.Access {
     internal sealed partial class AccessNativeWriter {
         // UNION output names come from the first projection. RequireCanonicalUnion
         // validates both sources and their positional types before exposing any fields.
-        internal static AccessColumn[] RequireRecordProjection(AccessDocument document, AccessQueryDefinition query) {
+        internal static AccessRecordProjection RequireRecordProjection(AccessDocument document, AccessQueryDefinition query) {
             var projection = query.NativeFlags == 0x80 ? RequireCanonicalUnion(document, query).First
                 : RequireCanonicalSelect(document, query);
-            if (projection.HasAliases)
-                throw new NotSupportedException("Designer bindings require unchanged output field names.");
-            return projection.Columns;
+            return new AccessRecordProjection(projection.Columns, projection);
         }
 
         // Layout edits never regenerate queries. Accept the desktop spelling of a

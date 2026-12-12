@@ -137,13 +137,16 @@ namespace OfficeIMO.Access {
                 if (Reports.Contains(host) && host.Definition?.Children.Any(section => section.NativeKind == 154 &&
                     section.Children.Any(c => string.Equals(c.Name, controlName, StringComparison.OrdinalIgnoreCase))) == true)
                     throw new NotSupportedException("Use an aggregate expression in the report footer.");
+                var fields = AccessDesign.ResolveFields(this, host.Definition?.RecordSource);
                 if (field.Document != this || !Tables.Contains(field.Table) || field.Table.IsLinked ||
-                    !AccessDesign.ResolveFields(this, host.Definition?.RecordSource).Contains(field) ||
+                    !fields.Contains(field) ||
                     field.Name.StartsWith("=", StringComparison.Ordinal) ||
                     !AccessDesign.SupportsTextBox(field.DataType) ||
                     (Profile == AccessFormatProfile.Ace14 && field.DataType is not
                         (AccessDataType.ShortText or AccessDataType.Int32 or AccessDataType.AutoNumber)))
                     throw new ArgumentException("Choose a supported local text box field in the record source.", nameof(field));
+                text = fields.OutputName(field);
+                if (text != field.Name) AccessDesign.ValidateOutputName(text, field);
             }
             var native = _mutation?.ReadProjection ?? NativeDatabase ?? throw new NotSupportedException("Load a native form or report.");
             EditDesignerString(host, native, controlName, (ushort)(field == null ? 17 : 27), text,

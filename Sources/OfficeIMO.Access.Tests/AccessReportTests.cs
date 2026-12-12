@@ -367,6 +367,64 @@ namespace OfficeIMO.Access.Tests {
         [Theory]
         [InlineData(AccessFileFormat.Mdb)]
         [InlineData(AccessFileFormat.Accdb)]
+        public void AliasedQueriesBindControlsAndCalculationsByOutputNameAndKeepSourceIdentity(AccessFileFormat format) {
+            using var model = AccessDocument.Create(new AccessCreateOptions { Format = format });
+            var stock = model.Tables.Add("Stock").Columns;
+            var units = stock.Add("Units", AccessDataType.Int32);
+            var batch = stock.Add("Batch", AccessDataType.Int32);
+            var first = new AccessSelect(units, batch).As(units, "Units sold", AccessExpression.Parse("=[Units]+1"))
+                .As(batch, "Lot");
+            model.Queries.Add("Listing", first);
+            model.Queries.Add("Combined", new AccessUnion(first, new AccessSelect(units, batch), true).OrderBy(batch));
+            model.Queries.Add("Unsafe", new AccessSelect(batch).As(batch, "Łódź"));
+            using var app = model.BuildApplication();
+            var fields = app.Tables["Stock"].Columns;
+            var listing = app.Queries["Listing"];
+            Assert.Throws<ArgumentException>(() => app.Forms.Add("Bad", new AccessDesign("Items").Bind(listing)
+                .TextBox("Lot", fields["Units"], 0, 0, 1200, 360)));
+            Assert.Throws<ArgumentException>(() => app.Forms.Add("Bad", new AccessDesign("Items").Bind(app.Queries["Unsafe"])
+                .TextBox("Number", fields["Batch"], 0, 0, 1200, 360)));
+            var form = app.Forms.Add("Entry", new AccessDesign("Items").Bind(listing)
+                .TextBox("Quantity", fields["Batch"], 0, 0, 1200, 360));
+            form.BindTextBox("Quantity", fields["Units"]);
+            Assert.Throws<ArgumentException>(() => form.SetTextBoxExpression("Quantity", AccessExpression.Parse("=[Units]*2")));
+            var report = app.Reports.Add("Summary", new AccessDesign("Items").Bind(app.Queries["Combined"])
+                .GroupBy(fields["Batch"], 420, 420).OrderBy(fields["Units"])
+                .TextBox("Quantity", fields["Units"], 0, 0, 1200, 360)
+                .CalculatedTextBox("Total", AccessExpression.Parse("=Sum([Units sold])"), 0, 0, 1200, 360, AccessSection.GroupFooter));
+            report.EditLayout(d => d.CalculatedTextBox("Pairs", AccessExpression.Parse("=[Units sold]*2"), 1600, 0, 1200, 360));
+            using var stream = new MemoryStream();
+            app.Save(stream);
+            using var copy = AccessDocument.Load(stream);
+            var saved = copy.Reports["Summary"];
+            var columns = copy.Tables["Stock"].Columns;
+            var plan = saved.PrepareReport();
+            Assert.Equal("Lot", plan.GroupField);
+            Assert.Equal("Units sold", plan.OrderField);
+            Assert.Equal(2, plan.RequiredFields.Count);
+            Assert.Equal(AccessDataType.Int32, plan.RequiredFields["Units sold"]);
+            foreach (var kind in new[] { "expression-field", "control-source", "order-source" })
+                Assert.Contains(copy.Dependencies, d => d.SourceObjectId == saved.Id && d.Kind == kind &&
+                    d.Reference == "Units sold" && d.TargetObjectId == columns["Units"].Id);
+            var row = new AccessRowValues { ["Lot"] = 2, ["Units sold"] = 7 };
+            var result = plan.Evaluate("Combined", new[] { row, row }, Culture, Clock).ToArray();
+            Assert.Equal(7, result[1].Values["Quantity"]);
+            Assert.Equal(14, result[2].Values["Pairs"]);
+            Assert.Equal(14d, result.Last().Values["Total"]);
+            var entry = copy.Forms["Entry"];
+            Assert.NotEmpty(entry.CreateFormPreview("Listing", row, Culture, Clock).Elements);
+            Assert.Throws<KeyNotFoundException>(() => entry.CreateFormPreview("Listing",
+                new AccessRowValues { ["Units"] = 7 }, Culture, Clock));
+            var map = columns.ToDictionary(c => c, c => c);
+            saved.EditLayout(d => d.Bind(copy.Tables["Stock"], map));
+            Assert.Equal("Units", saved.PrepareReport().OrderField);
+            saved.EditLayout(d => d.Bind(copy.Queries["Listing"], map));
+            Assert.Equal(7d, saved.PrepareReport().Evaluate("Listing", new[] { row }, Culture, Clock).Last().Values["Total"]);
+        }
+
+        [Theory]
+        [InlineData(AccessFileFormat.Mdb)]
+        [InlineData(AccessFileFormat.Accdb)]
         public void RebindingMapsControlAndExpressionIdentitiesWithoutChangingQuotedText(AccessFileFormat format) {
             using var model = AccessDocument.Create(new AccessCreateOptions { Format = format });
             var stock = model.Tables.Add("Stock").Columns;
@@ -490,6 +548,27 @@ namespace OfficeIMO.Access.Tests {
             var entry = reopened.Forms["Entry"];
             Assert.Throws<ArgumentException>(() => entry.CreateFormPreview("Stock", rows[0], Culture, Clock));
             Assert.NotNull(entry.CreateFormPreview("SelectedStock", rows[0], Culture, Clock));
+        }
+
+        [Fact]
+        public void SwitchingAliasesRequiresMappingCalculatedReferencesEvenOnTheSameTable() {
+            using var model = AccessDocument.Create();
+            var id = model.Tables.Add("Stock").Columns.Add("Id", AccessDataType.Int32);
+            model.Queries.Add("Listing", new AccessSelect(id).As(id, "Item number"));
+            model.Queries.Add("Revision", new AccessSelect(id).As(id, "New number"));
+            using var app = model.BuildApplication();
+            var field = app.Tables["Stock"].Columns["Id"];
+            var design = new AccessDesign("Items").Bind(app.Queries["Listing"])
+                .CalculatedTextBox("Next", AccessExpression.Parse("=[Item number]+1"), 0, 0, 1200, 360);
+            var report = app.Reports.Add("Summary", design);
+            var revision = app.Queries["Revision"];
+            Assert.Throws<ArgumentException>(() => report.EditLayout(d => d.Bind(revision)));
+            Assert.Equal("Item number", Assert.Single(report.PrepareReport().RequiredFields).Key);
+            report.EditLayout(d => d.Bind(revision, new Dictionary<AccessColumn, AccessColumn> { [field] = field }));
+            var plan = report.PrepareReport();
+            Assert.Equal("New number", Assert.Single(plan.RequiredFields).Key);
+            var row = new AccessRowValues { ["New number"] = 8 };
+            Assert.Equal(9, Assert.Single(plan.Evaluate("Revision", new[] { row }, Culture, Clock)).Values["Next"]);
         }
 
         [Fact]
