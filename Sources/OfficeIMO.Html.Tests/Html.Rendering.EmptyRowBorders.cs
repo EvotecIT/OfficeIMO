@@ -36,4 +36,15 @@ public sealed class HtmlEmptyRowBorderTests {
             Assert.Equal(expected.GetPixel(37, y), raster.GetPixel(37, y));
         }
     }
+
+    [Fact]
+    public void DoubleHorizontalRulesKeepTheGapAtTheEdges() {
+        var rendered = HtmlRenderTestDriver.Render(
+            "<style>table{border-collapse:collapse}td{padding:0;border:10px solid black;border-style:double solid;width:20px;height:10px}</style>" +
+            "<table><tr><td></td></tr><tr style='height:10px'></tr><tr><td></td></tr></table>",
+            new HtmlRenderOptions { Mode = HtmlRenderMode.Continuous, ViewportWidth = 100, Margins = HtmlRenderMargins.All(0) });
+        var raster = OfficeDrawingRasterRenderer.Render(rendered.Pages[0].CreateDrawing());
+        Assert.Equal(255, raster.GetPixel(2, 26).R);
+        Assert.Equal(255, raster.GetPixel(37, 26).R);
+    }
 }

@@ -82,6 +82,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
             for (int column = Math.Max(0, boundary - 1); column <= Math.Min(boundary, columnWidths.Count - 1); column++) {
                 if (!winners.TryGetValue(new CollapsedBorderKey(true, row, column), out var top)
                     || !winners.TryGetValue(new CollapsedBorderKey(true, row + 1, column), out var bottom)
+                    || top.Border.Style != "solid" || bottom.Border.Style != "solid"
                     || !top.Border.IsPainted || !bottom.Border.IsPainted
                     || top.Border.Width + bottom.Border.Width < 2D * rows[row].Height) return 0D;
             }
