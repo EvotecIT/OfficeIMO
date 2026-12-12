@@ -17,7 +17,7 @@ internal sealed class OfficePackageSignatureBackup {
         var visited = new HashSet<string>(OfficeAsciiIgnoreCaseComparer.Instance);
         var pending = new Queue<string>();
         foreach (OfficeOpcRelationship relationship in package.ReadRelationships(null)) {
-            if (relationship.Type != OfficeOpcRelationshipTypes.DigitalSignatureOrigin) continue;
+            if (!IsOrigin(relationship)) continue;
             backup._origins.Add(relationship);
             Enqueue(null, relationship);
         }
@@ -53,19 +53,21 @@ internal sealed class OfficePackageSignatureBackup {
                 package.SetOverride(name, contentType);
         }
 
-        if (_origins.Any(origin => !package.HasRelationshipId(null, origin.Id))) {
+        // The save can give a removed origin's id to a part it adds, so an id alone doesn't show that the origin is still there.
+        HashSet<string> present = new(package.ReadRelationships(null).Where(IsOrigin).Select(relationship => relationship.Id), StringComparer.Ordinal);
+        if (_origins.Any(origin => !present.Contains(origin.Id))) {
             // A package can have several origins and a save removes the first, so they go back in their original order.
             OfficeXmlTree relationships = package.GetRelationships(null);
-            foreach (OfficeOpcRelationship origin in _origins) {
-                int node = relationships.FindChild(relationships.Root, OfficeXmlNamespaces.PackageRelationships, "Relationship");
-                while (node != OfficeXmlTree.NoNode) {
-                    int next = relationships.FindNextSibling(node, OfficeXmlNamespaces.PackageRelationships, "Relationship");
-                    if (relationships.GetAttribute(node, OfficeXmlNamespaces.None, "Id") == origin.Id) relationships.Remove(node);
-                    node = next;
-                }
+            int node = relationships.FindChild(relationships.Root, OfficeXmlNamespaces.PackageRelationships, "Relationship");
+            while (node != OfficeXmlTree.NoNode) {
+                int next = relationships.FindNextSibling(node, OfficeXmlNamespaces.PackageRelationships, "Relationship");
+                string? id = relationships.GetAttribute(node, OfficeXmlNamespaces.None, "Id");
+                if (id != null && present.Contains(id) && _origins.Any(origin => origin.Id == id)) relationships.Remove(node);
+                node = next;
             }
             foreach (OfficeOpcRelationship origin in _origins)
-                package.AddRelationship(null, origin.Type, origin.Target, origin.IsExternal, origin.Id);
+                package.AddRelationship(null, origin.Type, origin.Target, origin.IsExternal,
+                    package.HasRelationshipId(null, origin.Id) ? null : origin.Id);
         }
 
         if (_applicationSignature is { } signature && FindApplicationProperties(package) is { } application &&
@@ -79,6 +81,8 @@ internal sealed class OfficePackageSignatureBackup {
                 : application.FindChild(application.Root, OfficeXmlNamespaces.ExtendedProperties, _applicationSignatureFollower));
         }
     }
+
+    private static bool IsOrigin(OfficeOpcRelationship relationship) => relationship.Type == OfficeOpcRelationshipTypes.DigitalSignatureOrigin;
 
     private void AddPart(OfficeOpcEditablePackage package, string name) {
         if (package.PartExists(name)) _parts.Add((package.GetPartName(name)!, package.GetContentType(name), package.ReadPartBytesForSave(name)));

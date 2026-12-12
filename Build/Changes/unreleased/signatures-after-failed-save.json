@@ -1,5 +1,6 @@
 {
   "kind": "fixed",
   "packages": ["OfficeIMO.Word", "OfficeIMO.Excel", "OfficeIMO.PowerPoint"],
-  "description": "A save that removes invalidated signatures and then fails or is cancelled leaves the signatures in the open document, so the next save still applies its signature policy. Successful saves remove them as before."
+  "description": "A save that removes invalidated signatures and then fails or is cancelled leaves the signatures in the open document, so the next save still applies its signature policy. Successful saves remove them as before.",
+  "pr": 4470
 }
