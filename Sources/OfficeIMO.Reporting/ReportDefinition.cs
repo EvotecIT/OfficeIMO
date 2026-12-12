@@ -137,6 +137,7 @@ public sealed class ReportDefinition {
         left.Code == right.Code && left.Location == right.Location && left.Message == right.Message;
 
     private IEnumerable<OfficeDiagnostic> DescribePresentationLoss(ReportOutputs outputs) {
+        if ((outputs & PresentationOutputs) == 0) yield break;
         foreach (var section in _sections) {
             foreach (var chart in SectionCharts(section)) yield return chart.Diagnostic;
             if (section.TextAlignmentDiagnostic is { } alignment) yield return alignment;

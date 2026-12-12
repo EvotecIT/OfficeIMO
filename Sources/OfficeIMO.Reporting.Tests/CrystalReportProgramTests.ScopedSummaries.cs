@@ -173,9 +173,12 @@ public sealed partial class CrystalReportProgramTests {
         rows.Rows.Add("East", 22);
         var options = new ReportRunOptions { Culture = CultureInfo.InvariantCulture };
         options.SetData("Records", rows);
-        var plan = report.Compile(ReportOutputs.Pdf, OfficeConversionLossPolicy.Allow);
+        var plan = report.Compile(ReportOutputs.Pdf | ReportOutputs.TabularXlsx, OfficeConversionLossPolicy.Allow);
         Assert.Equal(diagnostic, Assert.Single(plan.Diagnostics).Code);
-        var page = Assert.Single(plan.Prepare(options).Run().Pages);
+        var result = plan.Prepare(options).Run();
+        Assert.Equal(diagnostic, Assert.Single(result.LossesFor(ReportOutputs.Pdf)).Code);
+        Assert.Empty(result.LossesFor(ReportOutputs.TabularXlsx));
+        var page = Assert.Single(result.Pages);
         var label = Assert.Single(page.Items.OfType<PlacedReportText>());
         Assert.Equal(("1.70", ReportTextAlignment.Center), (label.Value, label.Alignment));
         using var rdl = new MemoryStream();
