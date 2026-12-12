@@ -12,6 +12,11 @@ public static partial class OfficeVisioVisualConversionExtensions {
 
     private static void ApplySurface(VisioShape shape, VisualArtifactInterchangeNode node, OfficeVisioVisualConversionReport report) {
         var parts = node.Topology!.SurfacePaths;
+        var width = node.Width!.Value;
+        var height = node.Height!.Value;
+        shape.PreservedGeometrySections.Clear();
+        foreach (var part in parts)
+            shape.PreservedGeometrySections.Add(SurfaceSection(part, shape.PreservedGeometrySections.Count, width, height));
         if (node.Topology.Opacity == 0 || node.Topology.SurfaceOpacity == 0) {
             shape.FillPattern = shape.LinePattern = 0;
             if (node.Topology.Opacity == 0) shape.Text = string.Empty;
@@ -19,8 +24,6 @@ public static partial class OfficeVisioVisualConversionExtensions {
         }
         var fill = parts.FirstOrDefault(HasFill)?.Fill;
         var pen = parts.FirstOrDefault(HasStroke);
-        var width = node.Width!.Value;
-        var height = node.Height!.Value;
         shape.FillPattern = fill.HasValue ? 1 : 0;
         shape.LinePattern = pen == null ? 0 : 1;
         if (fill is { } f) shape.FillColor = OfficeColor.FromRgb(f.R, f.G, f.B);
@@ -28,9 +31,6 @@ public static partial class OfficeVisioVisualConversionExtensions {
             shape.LineColor = OfficeColor.FromRgb(stroke.R, stroke.G, stroke.B);
             shape.LineWeight = pen.StrokeWidth * shape.Width.ToInches() / width;
         }
-        shape.PreservedGeometrySections.Clear();
-        foreach (var part in parts)
-            shape.PreservedGeometrySections.Add(SurfaceSection(part, shape.PreservedGeometrySections.Count, width, height));
         if (node.Topology.Opacity < 1 || node.Topology.SurfaceOpacity < 1 ||
             parts.Any(p => HasFill(p) && (!p.Fill.Equals(fill) || p.Fill?.A != 255) ||
             HasStroke(p) && (!p.Stroke.Equals(pen?.Stroke) || p.Stroke?.A != 255 ||

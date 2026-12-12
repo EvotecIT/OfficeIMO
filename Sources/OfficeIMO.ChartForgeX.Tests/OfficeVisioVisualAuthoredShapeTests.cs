@@ -111,6 +111,10 @@ public sealed partial class OfficeVisioVisualIntegrationTests {
         Assert.Equal(0, shape.FillPattern);
         Assert.Equal(0, shape.LinePattern);
         Assert.Equal(text, shape.Text ?? string.Empty);
+        using var package = new System.IO.Compression.ZipArchive(new MemoryStream(result.Document.ToBytes()));
+        using var stream = package.GetEntry("visio/pages/page1.xml")!.Open();
+        var rows = XDocument.Load(stream).Descendants().Where(e => (string?)e.Attribute("T") == "RelMoveTo");
+        Assert.Contains(rows, row => row.Elements().Any(cell => (string?)cell.Attribute("N") == "X" && (string?)cell.Attribute("V") == "0.05"));
     }
 
     [Fact]
