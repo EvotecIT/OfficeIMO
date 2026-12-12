@@ -340,8 +340,8 @@ public sealed class IppPrinterDeliveryTests {
             DocumentFormats = ["image/pwg-raster", "application/pdf"], PwgRasterTypes = PdfAndRaster.PwgRasterTypes,
             PwgRasterResolutions = [new(600, 600, IppResolutionUnits.DotsPerInch)]
         };
-        var sheets = Sheets(OfficeLength.Points(60), OfficeLength.Points(8000), 1, PdfPrintColorMode.Grayscale);
-        var plan = Plan(sheets, PdfPrintContentKind.Vector, new PdfPrintDeliveryOptions { PrinterName = "p", MaximumRasterDpi = 72 }, printer);
+        var sheets = Sheets(OfficeLength.Points(60), OfficeLength.Points(8000), 1, PrintColorMode.Grayscale);
+        var plan = Plan(sheets, PrintContentKind.Vector, new PrintDeliveryOptions { PrinterName = "p", MaximumRasterDpi = 72 }, printer);
         Assert.Equal(IppDocumentKind.RasterPdf, plan.Kind);
     }
 

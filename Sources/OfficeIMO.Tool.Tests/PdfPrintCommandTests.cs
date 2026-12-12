@@ -21,6 +21,8 @@ public sealed class PdfPrintCommandTests {
             using (var preflight = JsonDocument.Parse(output.ToString())) {
                 Assert.Equal(1, preflight.RootElement.GetProperty("printedSides").GetInt32());
                 Assert.Equal("Capabilities", preflight.RootElement.GetProperty("validation").GetString());
+                Assert.Equal(JsonValueKind.Null, preflight.RootElement.GetProperty("physicalSheets").ValueKind);
+                Assert.Equal(JsonValueKind.Null, preflight.RootElement.GetProperty("printableAreaPoints").ValueKind);
             }
             output.GetStringBuilder().Clear();
             int code = await WorkflowPrintCommand.RunAsync(["print", path, "--printer", "Test queue", "--copies", "2", "--duplex", "long", "--dpi", "72",
