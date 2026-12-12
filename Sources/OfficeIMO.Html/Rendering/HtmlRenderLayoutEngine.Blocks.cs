@@ -574,16 +574,33 @@ internal sealed partial class HtmlRenderLayoutEngine {
             Math.Max(contentHeight, sourceContentHeight ?? 0D),
             outerHeight, contentYForBreaks, contentBreakOffsets, continuationBreakProgress);
         if (trailingBoxKeep.HasValue) contentAvoidBreakRanges.Add(trailingBoxKeep.Value);
+        // The positioned body paints from the root padding edge. Convert its
+        // breaks to content coordinates before the root adds its own offset.
+        if (IsAbsoluteDocumentRoot(element) && style.OverflowY == "visible" && _positionedBodyLayer is { } bodyLayer) {
+            HtmlRenderFlowBlock body = bodyLayer.Block;
+            double dy = bodyLayer.Y - contentYForBreaks;
+            double dx = bodyLayer.X - contentX;
+            contentBreakOffsets.AddRange(body.BreakOffsets.Where(offset => offset > 0D).Select(offset => offset + dy));
+            forcedBreaks.AddRange(body.ForcedBreaks.Select(item => item.Translate(dy)));
+            lineBreakGroups.AddRange(body.LineBreakGroups.Select(group => group.Translate(dy)));
+            contentSafeBreakRanges.AddRange(body.SafeBreakRanges.Select(range => range.Translate(dy)));
+            contentAvoidBreakRanges.AddRange(body.AvoidBreakRanges.Select(range => range.Translate(dy)));
+            if (body.AvoidBreakInsideScope != HtmlFragmentationScope.None)
+                contentAvoidBreakRanges.Add(new HtmlRenderAvoidBreakRange(dy + body.PagedSourceEntryGap,
+                    dy + body.Height, Scope: body.AvoidBreakInsideScope));
+            continuationGroups.AddRange(body.ContinuationGroups.Select(group => group.Translate(dx, dy)));
+            trailingGroups.AddRange(body.TrailingGroups.Select(group => group.Translate(dx, dy)));
+            // Keep the remaining page available beyond the root box. Atomic
+            // paint is excluded from these opportunities below.
+            double bottom = bodyLayer.Y + body.PagedPaintExtent;
+            if (bottom > pagedPaintExtent + 0.0001D) {
+                contentSafeBreakRanges.Add(new HtmlRenderBreakRange(pagedPaintExtent - contentYForBreaks, bottom - contentYForBreaks));
+                pagedPaintExtent = bottom;
+            }
+        }
         IEnumerable<double> breakOffsets = contentBreakOffsets.Select(offset => contentYForBreaks + offset)
             .Concat(new[] { outerHeight });
         IEnumerable<HtmlRenderBreakRange> safeBreakRanges = contentSafeBreakRanges.Select(range => range.Translate(contentYForBreaks));
-        // The end of the root box must not force a short page while its
-        // positioned body continues. Exclude atomic paint below as usual.
-        if (IsAbsoluteDocumentRoot(element) && style.OverflowY == "visible"
-            && _positionedBodyPaintBottom > pagedPaintExtent + 0.0001D) {
-            safeBreakRanges = safeBreakRanges.Concat(new[] { new HtmlRenderBreakRange(pagedPaintExtent, _positionedBodyPaintBottom) });
-            pagedPaintExtent = _positionedBodyPaintBottom;
-        }
         bool hasPagedFloats = _options.Mode == HtmlRenderMode.Paged && contentFloats.HasFloats;
         if (pagedPaintExtent > outerHeight + 0.0001D || hasPagedFloats) {
             IReadOnlyList<(double Top, double Bottom)> atomicRanges = CollectAtomicParallelVisualRanges(visuals);

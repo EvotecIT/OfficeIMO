@@ -224,7 +224,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
         // Preserve the body's page range without making it part of normal flow.
         if (_options.Mode == HtmlRenderMode.Paged && ReferenceEquals(request.Element, _document.Body)
             && request.Style.Position == "absolute" && IsAbsoluteDocumentRoot(request.ContainingBlock)) {
-            _positionedBodyPaintBottom = originY + requestOriginY + layer.Y + layer.Block.PagedPaintExtent;
+            _positionedBodyLayer = new FlowPaintLayer(layer.Block, originX + requestOriginX + layer.X,
+                originY + requestOriginY + layer.Y, request.SourceOrder);
         }
         IReadOnlyList<HtmlRenderVisual> clipEnvelopes = ResolveLocalFixedAncestorClips(request, containingWidth, containingHeight, originX, originY);
         bool followsColumnStaticPosition = _columnContentDepth > 0 && request.Style.Position == "absolute"

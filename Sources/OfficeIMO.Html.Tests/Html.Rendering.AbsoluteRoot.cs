@@ -261,4 +261,23 @@ public sealed class HtmlAbsoluteRootTests {
             new HtmlRenderOptions { Mode = HtmlRenderMode.Paged });
         Assert.Equal(expectedY, Assert.Single(rendered.Pages[2].Visuals.OfType<HtmlRenderText>(), text => text.Text == "Tail").Y, 3);
     }
+
+    [Theory]
+    [InlineData(20, "break-before:page")]
+    [InlineData(40, "break-inside:avoid;orphans:1;widows:1")]
+    [InlineData(40, "orphans:2;widows:2")]
+    [InlineData(20, "break-before:page", "height:400px;padding-top:10px")]
+    public void PositionedBodyPreservesParagraphBreaks(int leadHeight, string rule, string rootStyle = "") {
+        var rendered = HtmlRenderTestDriver.Render(
+            "<style>@page{size:200px 100px;margin:0}html,body{position:absolute;left:0;width:200px;margin:0}" +
+            "html{top:5px;" + rootStyle + "}body{top:15px;height:300px;font:14px/20px Arial}p{margin:0;" + rule + "}</style>" +
+            "<div style='height:" + leadHeight + "px'>Lead</div><p>One<br>Two<br>Three</p>",
+            new HtmlRenderOptions { Mode = HtmlRenderMode.Paged, Margins = HtmlRenderMargins.All(0) });
+        var first = rendered.Pages[0].Visuals.OfType<HtmlRenderText>();
+        Assert.Equal(20D, Assert.Single(first, text => text.Text == "Lead").Y, 3);
+        Assert.DoesNotContain(first, text => text.Text == "One");
+        var second = rendered.Pages[1].Visuals.OfType<HtmlRenderText>();
+        Assert.Equal(0D, Assert.Single(second, text => text.Text == "One").Y, 3);
+        Assert.Equal(40D, Assert.Single(second, text => text.Text == "Three").Y, 3);
+    }
 }
