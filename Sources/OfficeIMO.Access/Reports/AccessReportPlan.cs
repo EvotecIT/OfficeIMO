@@ -89,7 +89,9 @@ namespace OfficeIMO.Access {
         // native precision, including time-of-day and the fourth Currency digit.
         private static int CompareKeys(object? current, object? previous) =>
             current == null ? (previous == null ? 0 : -1) :
-            previous == null ? 1 : ((IComparable)current).CompareTo(previous);
+            previous == null ? 1 :
+            current is DateTime date ? AccessExpression.CompareDates(date, (DateTime)previous) :
+            ((IComparable)current).CompareTo(previous);
 
         private AccessReportSection EvaluateSection(AccessSection section, AccessExpressionContext row, object? key,
             AccessAggregateScope? scope, CancellationToken cancellation) {

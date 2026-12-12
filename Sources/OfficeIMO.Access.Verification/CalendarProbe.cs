@@ -11,6 +11,7 @@ namespace OfficeIMO.Access.Verification {
                 for (int offset = -7; offset <= 6; offset++) {
                     rows.Add(new AccessRowValues {
                         ["RecordedAt"] = boundary.AddDays(offset).AddHours(-1),
+                        ["Historic"] = new DateTime(1899, 12, 29).AddHours(offset + 7),
                         ["Baseline"] = boundary
                     });
                 }
@@ -19,6 +20,7 @@ namespace OfficeIMO.Access.Verification {
                 using var model = AccessDocument.Create(new AccessCreateOptions { Format = format });
                 var table = model.Tables.Add("CalendarSamples");
                 table.Columns.Add("RecordedAt", AccessDataType.DateTime);
+                table.Columns.Add("Historic", AccessDataType.DateTime);
                 table.Columns.Add("Baseline", AccessDataType.DateTime);
                 foreach (var row in rows) table.AppendRow(row);
                 model.Save(Path.Combine(directory, format == AccessFileFormat.Mdb ? "calendar.mdb" : "calendar.accdb"));
@@ -40,6 +42,14 @@ namespace OfficeIMO.Access.Verification {
                     expressions.Add($"=DatePart(\"ww\",[RecordedAt],{day},{rule})");
                 }
             }
+            foreach (string op in new[] { "=", "<>", "<", ">", "<=", ">=" }) {
+                expressions.Add($"=IIf([RecordedAt]{op}[Baseline],1,0)");
+                expressions.Add($"=IIf([Historic]{op}DateAdd(\"h\",6,DateSerial(1899,12,29)),1,0)");
+            }
+            expressions.Add("=IIf(DateValue([RecordedAt])=DateValue([Baseline]),1,0)");
+            expressions.Add("=IIf(TimeValue([Historic])<TimeSerial(6,0,0),1,0)");
+            expressions.Add("=Day(DateValue([Historic]))");
+            expressions.Add("=Hour(TimeValue([Historic]))");
             var parsed = expressions.Select(AccessExpression.Parse).ToArray();
             var results = rows.Select(row => {
                 var context = new AccessExpressionContext(CultureInfo.InvariantCulture, new DateTime(2024, 1, 1), row);

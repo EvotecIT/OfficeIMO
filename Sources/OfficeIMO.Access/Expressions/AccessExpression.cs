@@ -60,11 +60,13 @@ namespace OfficeIMO.Access {
             left = NumericOperand(left);
             right = NumericOperand(right);
             int order;
-            if (left is int or decimal && right is int or decimal)
+            if (left is DateTime first && right is DateTime second)
+                order = CompareDates(RequireDate(first), RequireDate(second));
+            else if (left is int or decimal && right is int or decimal)
                 order = Amount(left).CompareTo(Amount(right));
             else if (left is int or double && right is int or double)
                 order = (left is double a ? a : (int)left).CompareTo(right is double b ? b : (int)right);
-            else throw new NotSupportedException("Compare integers with either Currency or Double values.");
+            else throw new NotSupportedException("Compare two dates or compatible numeric values.");
             return comparison switch {
                 AccessComparison.Equal => order == 0,
                 AccessComparison.NotEqual => order != 0,
@@ -187,6 +189,8 @@ namespace OfficeIMO.Access {
                     };
                 };
                 case ("FORMAT", 2): return c => FormatValue(args[0](c), args[1](c), c.Culture);
+                case ("DATEVALUE", 1): return c => Unary(args[0](c), (DateTime date) => RequireDate(date).Date);
+                case ("TIMEVALUE", 1): return c => Unary(args[0](c), (DateTime date) => AutomationEpoch + RequireDate(date).TimeOfDay);
                 case ("DATESERIAL", 3): return c => DateSerial(args[0](c), args[1](c), args[2](c));
                 case ("TIMESERIAL", 3): return c => TimeSerial(args[0](c), args[1](c), args[2](c));
                 case ("DATEADD", 3): return c => DateAdd(args[0](c), args[1](c), args[2](c));

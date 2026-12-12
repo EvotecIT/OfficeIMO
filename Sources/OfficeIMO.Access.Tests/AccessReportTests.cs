@@ -90,6 +90,38 @@ namespace OfficeIMO.Access.Tests {
         [Theory]
         [InlineData(AccessFileFormat.Mdb)]
         [InlineData(AccessFileFormat.Accdb)]
+        public void HistoricalReportsOrderByNativeSerialAndCompareClockTimesSeparately(AccessFileFormat format) {
+            using var model = AccessDocument.Create(new AccessCreateOptions { Format = format });
+            model.Tables.Add("Samples").Columns.Add("RecordedAt", AccessDataType.DateTime);
+            using var app = model.BuildApplication();
+            var design = new AccessDesign("Readings", 4800, 420)
+                .OrderBy(app.Tables["Samples"].Columns["RecordedAt"])
+                .CalculatedTextBox("Day", AccessExpression.Parse("=DateValue([RecordedAt])"), 0, 0, 2000, 360)
+                .CalculatedTextBox("Early", AccessExpression.Parse("=IIf(TimeValue([RecordedAt])<TimeSerial(7,0,0),1,0)"), 2300, 0, 2000, 360)
+                .ReportSections(420, 420)
+                .CalculatedTextBox("Low", AccessExpression.Parse("=Min([RecordedAt])"), 0, 0, 2000, 360, AccessSection.ReportFooter)
+                .CalculatedTextBox("High", AccessExpression.Parse("=Max([RecordedAt])"), 2300, 0, 2000, 360, AccessSection.ReportFooter);
+            app.Reports.Add("History", design);
+            using var buffer = new MemoryStream();
+            app.Save(buffer);
+            buffer.Position = 0;
+            using var copy = AccessDocument.Load(buffer);
+            var plan = copy.Reports["History"].PrepareReport();
+            var date = new DateTime(1899, 12, 29);
+            var rows = new[] { 8, 6, 0 }.Select(h => new AccessRowValues { ["RecordedAt"] = date.AddHours(h) }).ToArray();
+            var sections = plan.Evaluate("Samples", rows, Culture, Clock).ToArray();
+            var details = sections.Where(s => s.Section == AccessSection.Detail).ToArray();
+            Assert.Equal(new object?[] { 0, 1, 1 }, details.Select(s => s.Values["Early"]));
+            Assert.All(details, d => Assert.Equal(date, d.Values["Day"]));
+            var totals = sections.Single(s => s.Section == AccessSection.ReportFooter).Values;
+            Assert.Equal(date.AddHours(8), totals["Low"]);
+            Assert.Equal(date, totals["High"]);
+            Assert.Throws<ArgumentException>(() => plan.Evaluate("Samples", Enumerable.Reverse(rows), Culture, Clock).ToArray());
+        }
+
+        [Theory]
+        [InlineData(AccessFileFormat.Mdb)]
+        [InlineData(AccessFileFormat.Accdb)]
         public void DatedReportRetainsTimeOfDayAndCountsNonNullValues(AccessFileFormat format) {
             using var model = AccessDocument.Create(new AccessCreateOptions { Format = format });
             var stock = model.Tables.Add("Stock");

@@ -248,8 +248,8 @@ namespace OfficeIMO.Access {
                     Numeric = false;
                     if (value is DateTime date && date.Kind == DateTimeKind.Unspecified) {
                         DateCount++;
-                        if (date < Earliest) Earliest = date;
-                        if (date > Latest) Latest = date;
+                        if (DateCount == 1 || AccessExpression.CompareDates(date, Earliest) < 0) Earliest = date;
+                        if (DateCount == 1 || AccessExpression.CompareDates(date, Latest) > 0) Latest = date;
                     }
                     return;
                 }

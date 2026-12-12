@@ -441,6 +441,8 @@ The [expression profile](SUPPORT.md#scalar-control-expressions) lists supported 
 
 Use `=Format(Sum([Amount]),"Currency")` for a report total or `=Format([ReceivedOn],"General Date")` for a timestamp. Use `=Format([InStock],"Yes/No")` for English or Polish availability labels. Named formats use the culture supplied to the evaluation context. The [expression support matrix](SUPPORT.md#scalar-control-expressions) lists the available masks.
 
+Use `=DateValue([ReceivedOn])=Date()` to compare calendar days or `=TimeValue([ReceivedOn])<TimeSerial(9,0,0)` to identify arrivals before 9 AM. Supply typed `DateTime` values. When ordering historical report rows, use Access serial order. For example, on 29 December 1899, 08:00 sorts before 06:00. Extracting the time with `TimeValue` gives ordinary clock order.
+
 To show a due date one month after receipt, supply an unspecified local `DateTime` for `ReceivedOn`. Adding a month to January 31 clips the result to the last day of February. `DateDiff` counts calendar boundaries, so two timestamps a minute apart can span a day. For weekly reports, `=DateDiff("ww",[Opened],[Closed],2)` counts Mondays crossed. Use `=DateDiff("w",[Opened],[Closed])` to count complete seven-day spans between dates. `=Weekday([Opened],2)` numbers Monday as day 1. To label calendar weeks, use `=DatePart("ww",[Opened],2,2)`. Weeks begin on Monday and the first week contains at least four days of the new year. A date at the end of December can therefore fall in week 1.
 
 ```csharp
@@ -471,7 +473,7 @@ var closing = AccessExpression.Parse("=Last([Units])").Evaluate(footer); // -2
 var spread = AccessExpression.Parse("=StDevP([Units])").Evaluate(footer); // 3.5
 ```
 
-`First` and `Last` use the supplied row order and preserve Null at either end of a group or report. `Count(*)` includes the row containing Null. An aggregate without a supplied scope fails. An explicitly empty scope returns zero counts and Null for the other summaries. Use `=Min([RecordedAt])` and `=Max([RecordedAt])` for the earliest and latest Date/Time values, including the time of day. Pass wall-clock values with `DateTimeKind.Unspecified`. In reports, `=Count([ItemName])` skips Null text and `=Count([InStock])` counts both Yes and No.
+`First` and `Last` use the supplied row order and preserve Null at either end of a group or report. `Count(*)` includes the row containing Null. An aggregate without a supplied scope fails. An explicitly empty scope returns zero counts and Null for the other summaries. Use `=Min([RecordedAt])` and `=Max([RecordedAt])` for the lowest and highest Date/Time values in Access serial order, including the time of day. Pass wall-clock values with `DateTimeKind.Unspecified`. In reports, `=Count([ItemName])` skips Null text and `=Count([InStock])` counts both Yes and No.
 
 Use `Var` and `StDev` for a sample, or `VarP` and `StDevP` for the whole population. All four skip Null. With one value the sample functions return Null. The population functions return zero except for possible Single rounding residuals. Like Access, these calculations can lose precision when large values are close together.
 

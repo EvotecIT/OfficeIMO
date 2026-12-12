@@ -17,6 +17,7 @@ namespace OfficeIMO.Access.Verification {
             byte?[] zones = { 255, 0, null, 0, 1, 0 };
             short?[] shifts = { short.MaxValue, 0, null, -1, short.MinValue, 0 };
             for (int i = 0; i < rows.Length; i++) {
+                rows[i]["Historic"] = new DateTime(1899, 12, 29).AddHours(i * 3);
                 rows[i]["Reading"] = readings[i];
                 rows[i]["Distance"] = distances[i];
                 rows[i]["ZoneId"] = zones[i];
@@ -27,6 +28,7 @@ namespace OfficeIMO.Access.Verification {
                 using var model = AccessDocument.Create(new AccessCreateOptions { Format = format });
                 var table = model.Tables.Add("Samples");
                 table.Columns.Add("LineId", AccessDataType.AutoNumber);
+                table.Columns.Add("Historic", AccessDataType.DateTime);
                 table.Columns.Add("RecordedAt", AccessDataType.DateTime);
                 table.Columns.Add("Price", AccessDataType.Currency);
                 table.Columns.Add("Reading", AccessDataType.Single);
@@ -41,6 +43,8 @@ namespace OfficeIMO.Access.Verification {
                     .OrderBy(fields[sort])
                     .Label("Heading", "Batch", 0, 0, 1800, 360, AccessSection.GroupHeader)
                     .TextBox("LineNumber", fields["LineId"], 0, 0, 1200, 360);
+                app.Reports.Add("ByHistoric", Layout("Historic", "LineId"));
+                app.Reports.Add("ByHistoricDetail", Layout("Price", "Historic"));
                 app.Reports.Add("ByTime", Layout("RecordedAt", "Price"));
                 app.Reports.Add("ByPrice", Layout("Price", "RecordedAt"));
                 app.Reports.Add("ByNumber", Layout("Price", "LineId"));
@@ -54,7 +58,9 @@ namespace OfficeIMO.Access.Verification {
                 using var loaded = AccessDocument.Load(file);
                 foreach (var report in loaded.Reports) {
                     var plan = report.PrepareReport();
-                    var ordered = rows.OrderBy(r => r[plan.GroupField!]).ThenBy(r => r[plan.OrderField!]);
+                    object? Key(AccessRowValues row, string field) =>
+                        row[field] is DateTime date ? date.ToOADate() : row[field];
+                    var ordered = rows.OrderBy(r => Key(r, plan.GroupField!)).ThenBy(r => Key(r, plan.OrderField!));
                     var sections = plan.Evaluate("Samples", ordered, CultureInfo.InvariantCulture, time);
                     var lines = sections.Select(s => s.Section == AccessSection.GroupHeader ? 0 : (int)s.Values["LineNumber"]!);
                     File.WriteAllText($"{file}.{report.Name}.json", JsonSerializer.Serialize(lines));

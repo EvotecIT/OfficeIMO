@@ -1,5 +1,15 @@
 namespace OfficeIMO.Access {
     public sealed partial class AccessExpression {
+        private static readonly DateTime AutomationEpoch = new(1899, 12, 30);
+
+        // A negative OLE date subtracts the fractional part of the day. Compare
+        // whole days first and retain sub-millisecond precision for supplied values.
+        internal static int CompareDates(DateTime left, DateTime right) {
+            int day = left.Date.CompareTo(right.Date);
+            if (day != 0) return day;
+            return left < AutomationEpoch ? right.CompareTo(left) : left.CompareTo(right);
+        }
+
         private static DateTime DateSerial(object? year, object? month, object? day) {
             if (year is not int y || y is < 1000 or > 9999 || month is not int m || m is < short.MinValue or > short.MaxValue ||
                 day is not int d || d is < short.MinValue or > short.MaxValue)
@@ -12,7 +22,7 @@ namespace OfficeIMO.Access {
             if (hour is not int h || h is < 0 or > short.MaxValue || minute is not int m || m is < 0 or > short.MaxValue ||
                 second is not int s || s is < 0 or > short.MaxValue)
                 throw new NotSupportedException("TimeSerial requires nonnegative Int16 components.");
-            return new DateTime(1899, 12, 30).AddSeconds(h * 3600 + m * 60 + s);
+            return AutomationEpoch.AddSeconds(h * 3600 + m * 60 + s);
         }
 
         private static DateTime RequireDate(DateTime value) => value.Year >= 100 ? value :

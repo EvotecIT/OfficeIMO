@@ -318,6 +318,23 @@ namespace OfficeIMO.Access.Tests {
         }
 
         [Fact]
+        public void DateComparisonsRespectTheEpochAndDoNotCoerceStringsOrNumbers() {
+            var day = new DateTime(1899, 12, 29);
+            var values = new AccessRowValues { ["Earlier"] = day, ["Later"] = day.AddTicks(1), ["Missing"] = null };
+            var input = new AccessExpressionContext(CultureInfo.InvariantCulture, Clock, values);
+            object? Read(string source) => AccessExpression.Parse(source).Evaluate(input);
+            Assert.Equal(true, Read("=[Earlier]>[Later]"));
+            Assert.Equal(true, Read("=[Later]<DateSerial(1899,12,30)"));
+            Assert.Equal(true, Read("=TimeValue([Earlier])<TimeValue([Later])"));
+            Assert.Equal(true, Read("=DateValue([Earlier])=DateValue([Later])"));
+            Assert.Equal(false, Read("=Date()>Now()"));
+            Assert.Null(Read("=DateValue([Missing])"));
+            Assert.Null(Read("=TimeValue([Missing])<=Now()"));
+            Assert.Throws<NotSupportedException>(() => Read("=Date()=0"));
+            Assert.Throws<NotSupportedException>(() => Read("=DateValue(\"01/02/2024\")"));
+        }
+
+        [Fact]
         public void StatisticsDistinguishSamplesFromPopulationsAndSkipNulls() {
             object? Statistic(string function, params object?[] values) {
                 var rows = values.Select(value => new AccessRowValues { ["X"] = value });

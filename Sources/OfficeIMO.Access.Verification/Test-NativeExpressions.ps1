@@ -199,6 +199,14 @@ try {
                 'DatePart("ww",[RecordedAt],{0},{1})' -f $day,$rule
             }
         }
+        foreach ($op in '=','<>','<','>','<=','>=') {
+            'IIf([RecordedAt]{0}[Baseline],1,0)' -f $op
+            'IIf([Historic]{0}DateAdd("h",6,DateSerial(1899,12,29)),1,0)' -f $op
+        }
+        'IIf(DateValue([RecordedAt])=DateValue([Baseline]),1,0)'
+        'IIf(TimeValue([Historic])<TimeSerial(6,0,0),1,0)'
+        'Day(DateValue([Historic]))'
+        'Hour(TimeValue([Historic]))'
     )
     $calendar = Get-Content -LiteralPath (Join-Path $root 'calendar.json') -Raw | ConvertFrom-Json
     $checks = foreach ($name in 'calendar.mdb','calendar.accdb') {
@@ -232,6 +240,8 @@ try {
         $database = Open-AccessFixture $dao (Join-Path $root $name)
         try {
             $layouts = [ordered]@{
+                ByHistoric = 'Historic', 'LineId'
+                ByHistoricDetail = 'Price', 'Historic'
                 ByTime = 'RecordedAt', 'Price'
                 ByPrice = 'Price', 'RecordedAt'
                 ByNumber = 'Price', 'LineId'
