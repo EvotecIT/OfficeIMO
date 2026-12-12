@@ -178,6 +178,8 @@ namespace OfficeIMO.Word {
                         exception);
                 }
 
+                // The visual fallback and an embedded source are written outside the checked save.
+                OfficeBoundedDocumentSave.EnsureWithinLimit(new FileInfo(stagingPath).Length, options.SaveOptions ?? new WordSaveOptions());
                 bool replacesExistingFile = File.Exists(paths.Destination);
                 try {
                     cancellationToken.ThrowIfCancellationRequested();

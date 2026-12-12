@@ -325,12 +325,12 @@ namespace OfficeIMO.Excel {
 
         private static void ReplaceTargetFile(string temporaryPath, string targetPath, ExcelSaveOptions? options) {
             EnsureWithinOutputLimit(new FileInfo(temporaryPath).Length, options);
-            OfficeFileCommit.CommitTemporaryFile(temporaryPath, targetPath, SaveConflictPolicy(options));
+            OfficeFileCommit.CommitTemporaryFile(temporaryPath, targetPath, SaveConflictPolicy(options, targetPath));
         }
 
         // FileConflict and MaxOutputBytes apply to every path save, whichever writer produced the package.
-        private static OfficeFileCommit.ConflictPolicy SaveConflictPolicy(ExcelSaveOptions? options) =>
-            OfficeFileCommit.ForSave(options?.FileConflict ?? OfficeFileConflictPolicy.Replace, nameof(ExcelSaveOptions.FileConflict));
+        private static OfficeFileCommit.ConflictPolicy SaveConflictPolicy(ExcelSaveOptions? options, string path) =>
+            OfficeFileCommit.ForSave(options?.FileConflict ?? OfficeFileConflictPolicy.Replace, nameof(ExcelSaveOptions.FileConflict), path);
 
         private static void EnsureWithinOutputLimit(long byteCount, ExcelSaveOptions? options) =>
             OfficeBoundedDocumentSave.EnsureWithinLimit(byteCount, options ?? DefaultSaveOptions);
@@ -430,13 +430,13 @@ namespace OfficeIMO.Excel {
 
         private static void CommitPreparedPackageToFile(string targetPath, byte[] finalizedBytes, ExcelSaveOptions? options) {
             EnsureWithinOutputLimit(finalizedBytes.LongLength, options);
-            OfficeFileCommit.WriteAllBytes(targetPath, finalizedBytes, SaveConflictPolicy(options));
+            OfficeFileCommit.WriteAllBytes(targetPath, finalizedBytes, SaveConflictPolicy(options, targetPath));
         }
 
         private static Task CommitPreparedPackageToFileAsync(string targetPath, byte[] finalizedBytes, ExcelSaveOptions? options,
             CancellationToken cancellationToken) {
             EnsureWithinOutputLimit(finalizedBytes.LongLength, options);
-            return OfficeFileCommit.WriteAllBytesAsync(targetPath, finalizedBytes, SaveConflictPolicy(options), cancellationToken);
+            return OfficeFileCommit.WriteAllBytesAsync(targetPath, finalizedBytes, SaveConflictPolicy(options, targetPath), cancellationToken);
         }
 
         private void TryRestoreDocumentState(SavePayload payload) {

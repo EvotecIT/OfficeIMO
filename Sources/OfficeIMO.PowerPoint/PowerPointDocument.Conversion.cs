@@ -152,6 +152,8 @@ public sealed partial class PowerPointDocument {
                     exception);
             }
 
+            // An embedded source is attached after the save checked its own output.
+            OfficeBoundedDocumentSave.EnsureWithinLimit(new FileInfo(stagingPath).Length, options.SaveOptions ?? DefaultSaveOptions);
             bool replacesExistingFile = File.Exists(paths.Destination);
             try {
                 cancellationToken.ThrowIfCancellationRequested();

@@ -42,6 +42,8 @@ namespace OfficeIMO.Excel {
             ExcelSaveOptions transitional = options.Clone();
             transitional.StrictOpenXml = false;
             transitional.Password = null;
+            // Translating changes the size, so MaxOutputBytes is checked on the Strict package.
+            transitional.MaxOutputBytes = long.MaxValue;
             byte[] package;
             using (var stage = new MemoryStream()) {
                 _stagingStrictSave = true;

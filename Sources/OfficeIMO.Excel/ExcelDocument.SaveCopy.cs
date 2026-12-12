@@ -8,6 +8,7 @@ namespace OfficeIMO.Excel {
         public void SaveCopy(string filePath, ExcelSaveOptions? options = null) {
             ArgumentException.ThrowIfNullOrWhiteSpace(filePath);
             options = CopyForSave(options);
+            SaveConflictPolicy(options, filePath);
 
             EnsureEarlyBiffOutputPath(filePath);
             ExcelFileFormat format = GetSaveCopyFormat(filePath);
@@ -25,6 +26,7 @@ namespace OfficeIMO.Excel {
             CancellationToken cancellationToken = default) {
             ArgumentException.ThrowIfNullOrWhiteSpace(filePath);
             options = CopyForSave(options);
+            SaveConflictPolicy(options, filePath);
             EnsureEarlyBiffOutputPath(filePath);
             ExcelFileFormat format = GetSaveCopyFormat(filePath);
             EnsureDestinationFileWritable(filePath);

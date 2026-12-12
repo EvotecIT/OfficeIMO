@@ -335,6 +335,29 @@ public sealed class PowerPointConversionTests {
         Assert.Null(package.DigitalSignatureOriginPart);
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Save_RefusesAnExistingFileBeforeRemovingSignatures(bool copy) {
+        using var files = new ConversionFiles();
+        string source = files.Path("signed.pptx");
+        string existing = files.Path("existing.pptx");
+        CreateTextPresentation(source);
+        AddSyntheticSignature(source);
+        File.WriteAllText(existing, "Another creator's file");
+        var options = new PowerPointSaveOptions {
+            FileConflict = OfficeFileConflictPolicy.Fail,
+            SignatureMutationPolicy = OfficeSignatureMutationPolicy.RemoveInvalidatedSignatures
+        };
+        using PowerPointDocument presentation = PowerPointDocument.Load(source);
+        presentation.Slides[0].AddTextBox("Edited");
+
+        Assert.ThrowsAny<IOException>(() => { if (copy) presentation.SaveCopy(existing, options); else presentation.Save(existing, options); });
+        await Assert.ThrowsAnyAsync<IOException>(() => copy ? presentation.SaveCopyAsync(existing, options) : presentation.SaveAsync(existing, options));
+        Assert.True(presentation.InspectSignatures().HasSignatureMetadata);
+        Assert.Equal("Another creator's file", File.ReadAllText(existing));
+    }
+
     private static void CreateTextPresentation(string path) {
         using PowerPointDocument presentation = PowerPointDocument.Create(path);
         presentation.AddSlide(PowerPointSlideLayoutType.Blank).AddTextBox("Conversion contract");

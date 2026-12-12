@@ -353,6 +353,7 @@ namespace OfficeIMO.Excel {
         private bool TryWriteDeferredPackageToStream(Stream destination, ExcelSaveOptions? options) {
             if (!TryPrepareDeferredSave(options, null, CancellationToken.None, out byte[] bytes, out int save)) return false;
             try {
+                EnsureWithinOutputLimit(bytes.LongLength, options);
                 PrepareDestinationStreamForWrite(destination);
                 destination.Write(bytes, 0, bytes.Length);
                 try { destination.Flush(); } catch (NotSupportedException) { }
@@ -370,6 +371,7 @@ namespace OfficeIMO.Excel {
             if (!TryPrepareDeferredSave(options, null, cancellationToken, out byte[] bytes, out int save)) return false;
             try {
                 cancellationToken.ThrowIfCancellationRequested();
+                EnsureWithinOutputLimit(bytes.LongLength, options);
                 PrepareDestinationStreamForWrite(destination);
                 await destination.WriteAsync(bytes, 0, bytes.Length, cancellationToken).ConfigureAwait(false);
                 try { await destination.FlushAsync(cancellationToken).ConfigureAwait(false); } catch (NotSupportedException) { }

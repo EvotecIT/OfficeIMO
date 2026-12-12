@@ -306,8 +306,7 @@ namespace OfficeIMO.Excel {
 
         private static void EnsureNativeLegacyXlsCommitAllowed(string path, byte[] xlsBytes, ExcelSaveOptions? options) {
             EnsureWithinOutputLimit(xlsBytes.LongLength, options);
-            if (SaveConflictPolicy(options) == OfficeFileCommit.ConflictPolicy.FailIfExists && File.Exists(path))
-                throw new IOException($"Destination file '{Path.GetFullPath(path)}' already exists.");
+            SaveConflictPolicy(options, path);
         }
 
         private bool TrySaveNativeLegacyXlsToFile(string path, ExcelSaveOptions? options, CancellationToken cancellationToken = default) {

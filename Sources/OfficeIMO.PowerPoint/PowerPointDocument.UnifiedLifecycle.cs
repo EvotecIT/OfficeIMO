@@ -81,13 +81,20 @@ public sealed partial class PowerPointDocument {
     private static readonly PowerPointSaveOptions DefaultSaveOptions = new();
 
     private static void CommitSavedBytes(string path, byte[] bytes, PowerPointSaveOptions? options) =>
-        OfficeFileCommit.WriteAllBytes(path, CheckOutputLimit(bytes, options), SaveConflictPolicy(options));
+        OfficeFileCommit.WriteAllBytes(path, CheckOutputLimit(bytes, options), SaveConflictPolicy(options, path));
 
     private static Task CommitSavedBytesAsync(string path, byte[] bytes, PowerPointSaveOptions? options, CancellationToken cancellationToken) =>
-        OfficeFileCommit.WriteAllBytesAsync(path, CheckOutputLimit(bytes, options), SaveConflictPolicy(options), cancellationToken);
+        OfficeFileCommit.WriteAllBytesAsync(path, CheckOutputLimit(bytes, options), SaveConflictPolicy(options, path), cancellationToken);
 
-    private static OfficeFileCommit.ConflictPolicy SaveConflictPolicy(PowerPointSaveOptions? options) =>
-        OfficeFileCommit.ForSave(options?.FileConflict ?? OfficeFileConflictPolicy.Replace, nameof(PowerPointSaveOptions.FileConflict));
+    private static OfficeFileCommit.ConflictPolicy SaveConflictPolicy(PowerPointSaveOptions? options, string path) =>
+        OfficeFileCommit.ForSave(options?.FileConflict ?? OfficeFileConflictPolicy.Replace, nameof(PowerPointSaveOptions.FileConflict), path);
+
+    /// <summary>The checked copy one save works on, so a caller can reuse or change its options while the save runs.</summary>
+    private static PowerPointSaveOptions? CopyForSave(PowerPointSaveOptions? options) {
+        PowerPointSaveOptions? copy = options?.Clone();
+        copy?.Validate();
+        return copy;
+    }
 
     private void EnsureWritableForSave() {
         ThrowIfDisposed();
@@ -147,7 +154,7 @@ public sealed partial class PowerPointDocument {
 
     /// <summary>Saves the native presentation to a caller-owned stream.</summary>
     public void Save(Stream destination, PowerPointSaveOptions? options = null) {
-        options?.Validate();
+        options = CopyForSave(options);
         EnsureWritableForSave();
         OfficeStreamWriter.WriteAllBytes(destination, ToBytes(options));
         RecordSavedSecurity(options, IsLegacyBinaryFormat(options?.Format ?? PowerPointFileFormat.Pptx));
@@ -159,6 +166,7 @@ public sealed partial class PowerPointDocument {
     /// <summary>Saves the native presentation asynchronously to a caller-owned stream.</summary>
     public async Task SaveAsync(Stream destination, PowerPointSaveOptions? options, CancellationToken cancellationToken = default) {
         cancellationToken.ThrowIfCancellationRequested();
+        options = CopyForSave(options);
         EnsureWritableForSave();
         byte[] bytes = ToBytes(options);
         await OfficeStreamWriter.WriteAllBytesAsync(destination, bytes, cancellationToken).ConfigureAwait(false);

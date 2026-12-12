@@ -233,6 +233,7 @@ public partial class ExcelDocument {
                     else if (ChecksStreamingTemporaryBudget(_options.SaveOptions)) CheckStreamingTemporaryBudget(packagePath, _options.SaveOptions);
                 }
                 if (!_failed && _stagedDestination != null) {
+                    EnsureWithinWriterLimit(new FileInfo(_stagedPath!).Length, _options);
                     if (_stagedDestination.CanSeek) PrepareDestinationStreamForWrite(_stagedDestination);
                     using var completed = File.OpenRead(_stagedPath!);
                     completed.CopyTo(_stagedDestination);

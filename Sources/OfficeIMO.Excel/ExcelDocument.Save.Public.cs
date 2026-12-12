@@ -88,6 +88,7 @@ namespace OfficeIMO.Excel {
 
         private void SaveFileCore(string? filePath, ExcelSaveOptions? options) {
             options = CopyForSave(options);
+            if ((string.IsNullOrEmpty(filePath) ? FilePath : filePath) is { Length: > 0 } known) SaveConflictPolicy(options, known);
             BeginSave();
             if (string.IsNullOrEmpty(filePath) && string.IsNullOrEmpty(FilePath)) {
                 if (_sourceStream != null) {
@@ -265,6 +266,7 @@ namespace OfficeIMO.Excel {
         /// <returns>A task representing the asynchronous operation.</returns>
         private async Task SaveFileAsyncCore(string? filePath, ExcelSaveOptions? options, CancellationToken cancellationToken) {
             options = CopyForSave(options);
+            if ((string.IsNullOrEmpty(filePath) ? FilePath : filePath) is { Length: > 0 } known) SaveConflictPolicy(options, known);
             BeginSave();
             if (string.IsNullOrEmpty(filePath) && string.IsNullOrEmpty(FilePath)) {
                 if (_sourceStream != null) {
@@ -416,8 +418,6 @@ namespace OfficeIMO.Excel {
             }
         }
 
-        // The direct package writers bound their writes to a seekable destination, and a prepared package is checked before writing. A forward-only one cannot be, so its writes are counted,
-        // whichever package writer produces them.
         /// <summary>The checked copy one save works on, so a caller can reuse or change its options while the save runs.</summary>
         private static ExcelSaveOptions? CopyForSave(ExcelSaveOptions? options) {
             ExcelSaveOptions? copy = options?.Clone();
@@ -425,6 +425,8 @@ namespace OfficeIMO.Excel {
             return copy;
         }
 
+        // The direct package writers bound their writes to a seekable destination, and a prepared package is checked before
+        // writing. A forward-only one cannot be, so its writes are counted, whichever package writer produces them.
         private static Stream LimitForwardOnlyOutput(Stream destination, ExcelSaveOptions? options) =>
             destination.CanSeek
                 ? destination

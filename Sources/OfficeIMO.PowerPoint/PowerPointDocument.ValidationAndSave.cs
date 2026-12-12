@@ -41,7 +41,8 @@ namespace OfficeIMO.PowerPoint {
         public void Save(string filePath, PowerPointSaveOptions? options) {
             ArgumentNullException.ThrowIfNull(filePath);
             ArgumentException.ThrowIfNullOrWhiteSpace(filePath);
-            options?.Validate();
+            options = CopyForSave(options);
+            SaveConflictPolicy(options, filePath);
             EnsureDestinationFileWritable(filePath);
             byte[] packageBytes = CreateUnifiedBytesForPath(filePath, options);
             CommitSavedBytes(filePath, packageBytes, options);
@@ -59,7 +60,8 @@ namespace OfficeIMO.PowerPoint {
         public void SaveCopy(string filePath, PowerPointSaveOptions? options) {
             ArgumentNullException.ThrowIfNull(filePath);
             ArgumentException.ThrowIfNullOrWhiteSpace(filePath);
-            options?.Validate();
+            options = CopyForSave(options);
+            SaveConflictPolicy(options, filePath);
             EnsureDestinationFileWritable(filePath);
             CommitSavedBytes(filePath, CreateUnifiedBytesForPath(filePath, options), options);
             _discardChangesOnDispose = false;
@@ -74,7 +76,8 @@ namespace OfficeIMO.PowerPoint {
             CancellationToken cancellationToken = default) {
             ArgumentNullException.ThrowIfNull(filePath);
             ArgumentException.ThrowIfNullOrWhiteSpace(filePath);
-            options?.Validate();
+            options = CopyForSave(options);
+            SaveConflictPolicy(options, filePath);
             EnsureDestinationFileWritable(filePath);
             cancellationToken.ThrowIfCancellationRequested();
             byte[] packageBytes = CreateUnifiedBytesForPath(filePath, options);
@@ -142,7 +145,8 @@ namespace OfficeIMO.PowerPoint {
             CancellationToken cancellationToken = default) {
             ArgumentNullException.ThrowIfNull(filePath);
             ArgumentException.ThrowIfNullOrWhiteSpace(filePath);
-            options?.Validate();
+            options = CopyForSave(options);
+            SaveConflictPolicy(options, filePath);
             EnsureDestinationFileWritable(filePath);
             cancellationToken.ThrowIfCancellationRequested();
             byte[] packageBytes = CreateUnifiedBytesForPath(filePath, options);

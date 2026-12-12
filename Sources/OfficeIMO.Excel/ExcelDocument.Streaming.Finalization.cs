@@ -41,6 +41,7 @@ public partial class ExcelDocument {
             document.Save(encrypted, save);
         }
         CheckStreamingTemporaryBudget(encrypted.Length, save);
+        EnsureWithinWriterLimit(encrypted.Length, options);
         if (destination.CanSeek) PrepareDestinationStreamForWrite(destination);
         encrypted.Position = 0;
         encrypted.CopyTo(destination);

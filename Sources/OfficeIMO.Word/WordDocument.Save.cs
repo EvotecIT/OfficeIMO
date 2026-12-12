@@ -353,25 +353,16 @@ namespace OfficeIMO.Word {
                 if (options != null) OfficeBoundedDocumentSave.EnsureWithinLimit(legacy.Length, options);
                 return legacy;
             }
+            EnsureDestinationFileWritable(path);
             string? typePath = password == null || alignEncryptedType ? path : null;
             byte[] bytes = CreateOwnedBytes(typePath, options, operation);
-            EnsureDestinationFileWritable(path);
             if (password != null) bytes = OfficeEncryption.EncryptPackage(bytes, password);
             if (options != null) OfficeBoundedDocumentSave.EnsureWithinLimit(bytes.Length, options);
             return bytes;
         }
 
-        private static OfficeFileCommit.ConflictPolicy ConflictPolicy(WordSaveOptions options) =>
-            OfficeFileCommit.ForSave(options.FileConflict, nameof(WordSaveOptions.FileConflict));
-
-        // Serializing can remove invalidated signatures from this document, so a known conflict is rejected first.
-        // The commit still fails safely if another writer creates the file in between.
-        private static OfficeFileCommit.ConflictPolicy ResolvePathConflict(string path, WordSaveOptions options) {
-            OfficeFileCommit.ConflictPolicy conflict = ConflictPolicy(options);
-            if (conflict == OfficeFileCommit.ConflictPolicy.FailIfExists && File.Exists(path))
-                throw new IOException($"Destination file '{Path.GetFullPath(path)}' already exists.");
-            return conflict;
-        }
+        private static OfficeFileCommit.ConflictPolicy ResolvePathConflict(string path, WordSaveOptions options) =>
+            OfficeFileCommit.ForSave(options.FileConflict, nameof(WordSaveOptions.FileConflict), path);
 
         /// <summary>Writes the document as binary DOC, after applying the signature policy to a signed package.</summary>
         private byte[] CreateLegacyDocBytes(WordSaveOptions? options, bool isTemplate, string operation) {

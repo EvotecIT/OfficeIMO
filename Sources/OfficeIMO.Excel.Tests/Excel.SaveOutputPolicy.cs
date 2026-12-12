@@ -47,7 +47,11 @@ namespace OfficeIMO.Tests {
         [InlineData(ExcelFileFormat.Xlsb, false, true)]
         [InlineData(ExcelFileFormat.Xls, false, false)]
         [InlineData(ExcelFileFormat.Xls, false, true)]
-        public async Task SeekableNativeSave_NeverHoldsMoreThanMaxOutputBytes(ExcelFileFormat format, bool unchanged, bool asynchronous) {
+        [InlineData(ExcelFileFormat.Xlsx, false, false)]
+        [InlineData(ExcelFileFormat.Xlsx, false, true)]
+        [InlineData(ExcelFileFormat.Xlsx, true, false)]
+        [InlineData(ExcelFileFormat.Xlsx, true, true)]
+        public async Task SeekableSave_NeverHoldsMoreThanMaxOutputBytes(ExcelFileFormat format, bool unchanged, bool asynchronous) {
             using var created = ExcelDocument.Create();
             created.AddSheet("Data").Cell(1, 1).Value("Bounded");
             using ExcelDocument document = unchanged ? ExcelDocument.Load(new MemoryStream(created.ToBytes(format))) : created;
@@ -57,6 +61,11 @@ namespace OfficeIMO.Tests {
             if (asynchronous) await Assert.ThrowsAnyAsync<IOException>(() => document.SaveAsync(output, options));
             else Assert.ThrowsAny<IOException>(() => document.Save(output, options));
             Assert.InRange(output.Length, 0, 64);
+            options.MaxOutputBytes = long.MaxValue;
+            document.Save(output, options);
+            using ExcelDocument reopened = ExcelDocument.Load(new MemoryStream(output.ToArray()));
+            Assert.True(reopened.Sheets[0].TryGetCellText(1, 1, out string text));
+            Assert.Equal("Bounded", text);
         }
 
         [Fact]
@@ -80,6 +89,18 @@ namespace OfficeIMO.Tests {
             };
             Assert.ThrowsAny<IOException>(() => ExcelDocument.Convert(source, destination, options));
             Assert.False(File.Exists(destination));
+        }
+
+        [Fact]
+        public void EncryptedRowWriter_AppliesItsOwnLimitToAStream() {
+            using var output = new MemoryStream();
+            var options = new ExcelWriterOptions { MaxOutputBytes = 4096, SaveOptions = new ExcelSaveOptions { Password = "secret" } };
+            Assert.ThrowsAny<IOException>(() => {
+                using var writer = ExcelDocument.CreateWriter(output, options, leaveOpen: true);
+                writer.WriteTable("Data", Enumerable.Range(0, 5000), new[] { "Name", "Id" },
+                    (row, index) => row.Write("Row " + index).Write(index));
+            });
+            Assert.Equal(0, output.Length);
         }
 
         [Fact]

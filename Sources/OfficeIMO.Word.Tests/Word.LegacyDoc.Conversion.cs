@@ -524,6 +524,11 @@ namespace OfficeIMO.Tests {
                 finding => finding.Code == "word-source-carrier-not-embedded"
                     && finding.CompatibilityState == OfficeCompatibilityState.Dropped);
 
+            options.SaveOptions = new WordSaveOptions { MaxOutputBytes = 64 };
+            Assert.ThrowsAny<IOException>(() => WordDocument.Convert(sourcePath, visualPath, options));
+            Assert.False(File.Exists(visualPath));
+            options.SaveOptions = null;
+
             WordDocumentConversionResult converted = WordDocument.Convert(sourcePath, visualPath, options);
 
             Assert.Equal(
