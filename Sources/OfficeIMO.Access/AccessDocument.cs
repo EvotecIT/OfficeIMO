@@ -141,7 +141,9 @@ namespace OfficeIMO.Access {
                     if (operation.Operation is "report.evaluate" or "report.render") {
                         reportAvailable ??= Reports.CatalogStatus == AccessCatalogStatus.Decoded &&
                             (Profile is AccessFormatProfile.Jet4 or AccessFormatProfile.Ace12) && Reports.Any(r => r.HasPreviewLayout(report: true));
-                        enabled &= reportAvailable.Value;
+                        enabled &= reportAvailable.Value || (operation.Operation == "report.render" &&
+                            Reports.CatalogStatus == AccessCatalogStatus.Decoded && (Profile is AccessFormatProfile.Jet4 or AccessFormatProfile.Ace12) &&
+                            Reports.Any(r => r.HasUnboundReportLayout()));
                     }
                     if (operation.Operation == "vba.inspect") enabled &= VbaProject.CatalogStatus == AccessCatalogStatus.Decoded;
                     if (operation.Operation == "vba.edit") enabled &= Inspection != null && AccessMode == DocumentAccessMode.ReadWrite

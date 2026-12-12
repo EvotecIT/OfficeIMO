@@ -1,12 +1,30 @@
 namespace OfficeIMO.Access {
     internal static class AccessDesignReader {
-        private enum Purpose { Edit, Report, Form }
+        private enum Purpose { Edit, Report, Form, UnboundReport }
 
         internal static AccessDesign ReadForPreview(AccessDesigner host, AccessComboBoxLookup? lookup = null) {
             if (host.Definition is { ExtendedCompact: true })
                 return AccessNativeDesigner.ReadDesktopPreview(host, lookup);
             if (lookup != null) throw new ArgumentException("The form has no supported combo box.", nameof(lookup));
             return Read(host, new Dictionary<AccessSection, AccessDesignerNode>(), Purpose.Form);
+        }
+
+        internal static Dictionary<AccessSection, AccessDesignerNode> ReadUnboundReport(AccessDesigner host) {
+            var sections = new Dictionary<AccessSection, AccessDesignerNode>();
+            if (host.Definition is not { NativeKind: 151, RecordSource: null, Width: > 0 } root ||
+                root.Properties.Any(p => p.NativeCode == 156))
+                throw new NotSupportedException("Choose a decoded report without a record source.");
+            if (root.ExtendedCompact) {
+                if (!host.CanEditAdditiveBaseProperties)
+                    throw new NotSupportedException("Expected a classless desktop report with an additive property tree.");
+                AccessNativeDesigner.ReadDesktopReportSections(root, sections);
+            } else {
+                Read(host, sections, Purpose.UnboundReport);
+            }
+            if (sections.Keys.Any(k => k is not (AccessSection.PageHeader or AccessSection.Detail or AccessSection.PageFooter)) ||
+                sections.Values.SelectMany(n => n.Children).Any(n => n.NativeKind != 100 || n.Caption == null))
+                throw new NotSupportedException("Use static labels in Detail and optional page sections.");
+            return sections;
         }
 
         internal static AccessDesign ReadForEditing(AccessDesigner host, HashSet<string>? handlers) =>
@@ -150,7 +168,7 @@ namespace OfficeIMO.Access {
                     if (control.NativeKind == 100 && control.Caption != null) {
                         Check(control, 54, 141, 150, 44, 20, 17, 376);
                         layout.Label(name, control.Caption, x, y, w, h, section.Key);
-                    } else if (purpose != Purpose.Report && control.NativeKind == 104 && control.Caption != null) {
+                    } else if (purpose is Purpose.Form or Purpose.Edit && control.NativeKind == 104 && control.Caption != null) {
                         Check(control, 54, 141, 150, 44, 20, 17, 376);
                         layout.Button(name, control.Caption, x, y, w, h, section.Key);
                     } else if (control.NativeKind == 106 && control.ControlSource is string flag) {

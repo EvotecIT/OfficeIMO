@@ -6,7 +6,7 @@ namespace OfficeIMO.Access {
         // choice on each run so downstream exporters need no document-wide override.
         private static readonly OfficeTextFeatureSettings ReportFeatures = OfficeTextFeatureSettings.Default.With("kern", 0);
 
-        /// <summary>Draws the supplied-data page in points, with clipped text and inert check boxes. Defaults to Arial 8.</summary>
+        /// <summary>Draws the page in points, with clipped text and inert check boxes. Uses DefaultFont unless overridden.</summary>
         public OfficeDrawing CreateDrawing(OfficeFontInfo? font = null, CancellationToken cancellationToken = default) {
             cancellationToken.ThrowIfCancellationRequested();
             const double twips = 20;
@@ -14,7 +14,7 @@ namespace OfficeIMO.Access {
             var paper = OfficeShape.Rectangle(drawing.Width, drawing.Height);
             paper.FillColor = OfficeColor.White;
             drawing.AddShape(paper, 0, 0);
-            font ??= new OfficeFontInfo("Arial", 8);
+            font ??= DefaultFont;
             int remaining = 1000000;
             foreach (var placement in Sections) {
                 var section = placement.Content;
@@ -56,7 +56,7 @@ namespace OfficeIMO.Access {
                         ? Math.Min(inset + 105 / twips, width / 2)
                         : inset;
                     var content = new OfficeDrawing(width, height);
-                    content.AddStyledText(text, 0, 0, width, height, font, OfficeColor.FromRgb(0, 0, 0),
+                    content.AddStyledText(text, 0, 0, width, height, font, _textColor,
                         alignRight ? OfficeTextAlignment.Right : OfficeTextAlignment.Left, null, OfficeTextVerticalAlignment.Top,
                         rotationDegrees: 0, rotationCenterX: null, rotationCenterY: null, wrapText: false, shrinkToFit: false,
                         stackedText: false, flipHorizontal: false, flipVertical: false,

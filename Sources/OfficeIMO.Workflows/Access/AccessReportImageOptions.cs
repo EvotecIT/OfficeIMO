@@ -7,7 +7,7 @@ public sealed class AccessReportImageOptions : OfficeImageExportOptions {
     /// <summary>Starts with PNG output and rejects lossy substitutions by default.</summary>
     public AccessReportImageOptions() => LossPolicy = OfficeLossPolicy.Fail;
 
-    /// <summary>Regular face used for 8-point report text. Register the face in the scoped Fonts collection.</summary>
+    /// <summary>Regular face used at each page’s default text size. Register the face in the scoped Fonts collection.</summary>
     public string FontFamily { get; set; } = "Arial";
 
     /// <inheritdoc />

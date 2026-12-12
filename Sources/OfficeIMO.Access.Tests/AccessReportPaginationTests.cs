@@ -9,6 +9,52 @@ namespace OfficeIMO.Access.Tests {
         private static readonly CultureInfo Culture = CultureInfo.InvariantCulture;
         private static readonly DateTime Clock = new(2025, 1, 23);
 
+        [Fact]
+        public void DesktopStaticReportUsesSavedGeometryAndLabelStyleWithoutFetchingRows() {
+            using var db = AccessDocument.Load(Path.Combine(AppContext.BaseDirectory, "Fixtures", "Application", "objects-jet4.mdb"));
+            var report = db.Reports["FixtureReport"];
+            Assert.True(db.Capabilities.Single(c => c.Operation == "report.render").IsSupported);
+            Assert.False(db.Capabilities.Single(c => c.Operation == "report.evaluate").IsSupported);
+            var paper = report.ReadPageSettings();
+            var page = report.CreateUnboundReportPage(paper);
+            Assert.Equal(new[] { AccessSection.PageHeader, AccessSection.Detail, AccessSection.PageFooter },
+                page.Sections.Select(p => p.Content.Section));
+            Assert.Equal(new[] { 360, 1494, 15346 }, page.Sections.Select(p => p.Top));
+            Assert.Equal("Aptos", page.DefaultFont.FamilyName);
+            Assert.Equal(11, page.DefaultFont.Size);
+            var svg = XDocument.Parse(OfficeDrawingSvgExporter.ToSvg(page.CreateDrawing()));
+            var label = Assert.Single(svg.Descendants(XName.Get("text", "http://www.w3.org/2000/svg")));
+            Assert.Equal("Synthetic report output", label.Value);
+            Assert.Equal("#2D7FCF", label.Attribute("fill")!.Value);
+            Assert.False(db.IsModified);
+            report.SetCaption("Revised", "Label0");
+            Assert.Equal("Synthetic report output", page.Sections[1].Content.Values["Label0"]);
+            Assert.Equal("Revised", report.CreateUnboundReportPage(paper).Sections[1].Content.Values["Label0"]);
+        }
+
+        [Theory]
+        [InlineData(AccessFileFormat.Mdb)]
+        [InlineData(AccessFileFormat.Accdb)]
+        public void UnboundLabelsFitOnePageAndRejectDataOrEventDependencies(AccessFileFormat format) {
+            using var schema = AccessDocument.Create(new AccessCreateOptions { Format = format });
+            schema.Tables.Add("Items").Columns.Add("Units", AccessDataType.Int32);
+            using var app = schema.BuildApplication();
+            var report = app.Reports.Add("Notice", new AccessDesign("Notice", 2400, 420)
+                .Label("Message", "Closed", 0, 0, 1200, 360));
+            var paper = new AccessReportPageSettings(2600, 620, 100, 100, 100, 100);
+            var detail = Assert.Single(report.CreateUnboundReportPage(paper).Sections);
+            Assert.Equal(100, detail.Top);
+            Assert.Equal("Closed", detail.Content.Values["Message"]);
+            Assert.Throws<ArgumentException>(() => report.CreateUnboundReportPage(
+                new AccessReportPageSettings(2600, 619, 100, 100, 100, 100)));
+            Assert.Throws<OperationCanceledException>(() => report.CreateUnboundReportPage(paper, new CancellationToken(true)));
+            var bound = app.Reports.Add("Stock", new AccessDesign("Stock", 2400, 420)
+                .TextBox("UnitCount", app.Tables["Items"].Columns["Units"], 0, 0, 1200, 360));
+            Assert.Throws<NotSupportedException>(() => bound.CreateUnboundReportPage(paper));
+            report.SetEventBinding(AccessEventKind.Open, "=Len(1)");
+            Assert.Throws<NotSupportedException>(() => report.CreateUnboundReportPage(paper));
+        }
+
         private static AccessReportPlan Plan(bool headings, bool totals, int controlHeight = 360) {
             using var schema = AccessDocument.Create();
             schema.Tables.Add("Items").Columns.Add("Units", AccessDataType.Int32);

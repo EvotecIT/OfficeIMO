@@ -57,7 +57,7 @@ public static partial class AccessReportWorkflow {
         if (pages.Count == 0) throw new ArgumentException("Supply at least one report page.", nameof(pages));
         return OfficeImageExportAdapter.CreateOperation(pages, options, (page, number, effective, token) => {
             if (page == null) throw new ArgumentException("Supply non-null report pages.", nameof(pages));
-            var drawing = page.CreateDrawing(new OfficeFontInfo(effective.FontFamily, 8), token);
+            var drawing = page.CreateDrawing(page.DefaultFont.WithFamilyName(effective.FontFamily), token);
             return drawing.ToImage(effective, token).WithIdentity("Page " + number.ToString(CultureInfo.InvariantCulture), "Access");
         });
     }

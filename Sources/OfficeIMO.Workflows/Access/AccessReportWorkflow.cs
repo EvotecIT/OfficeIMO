@@ -22,13 +22,12 @@ public static partial class AccessReportWorkflow {
         // Match the nominal advances used by AccessReportPage.CreateDrawing.
         var options = new PdfCreateOptions { TextKerning = false, MaxGeneratedPages = maxPages }
             .RegisterFontFamily(PdfStandardFont.Helvetica, font);
-        var face = new OfficeFontInfo(font.FamilyName, 8);
         var zero = OfficeLength.Points(0);
         var document = PdfDocument.Create(options);
         try {
             document.Compose(pdf => {
                 foreach (var page in CheckedPages(pages, maxPages, cancellationToken)) {
-                    var drawing = page.CreateDrawing(face, cancellationToken);
+                    var drawing = page.CreateDrawing(page.DefaultFont.WithFamilyName(font.FamilyName), cancellationToken);
                     var width = OfficeLength.Points(drawing.Width);
                     var height = OfficeLength.Points(drawing.Height);
                     pdf.Page(sheet => sheet.Size(width, height).Margin(zero)

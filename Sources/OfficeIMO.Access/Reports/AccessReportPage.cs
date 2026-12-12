@@ -1,4 +1,5 @@
 using System.Globalization;
+using OfficeIMO.Drawing;
 
 namespace OfficeIMO.Access {
     /// <summary>Explicit paper dimensions and printable margins in twips (1,440 per inch).</summary>
@@ -59,12 +60,20 @@ namespace OfficeIMO.Access {
     /// <summary>A fixed-height report page with all sections in print order.</summary>
     public sealed partial class AccessReportPage {
         private readonly CultureInfo _culture;
-        internal AccessReportPage(int number, AccessReportPageSettings settings, CultureInfo culture, List<AccessReportPlacement> sections) {
+        internal AccessReportPage(int number, AccessReportPageSettings settings, CultureInfo culture, List<AccessReportPlacement> sections,
+            OfficeFontInfo? defaultFont = null, OfficeColor? textColor = null) {
+            DefaultFont = defaultFont ?? new OfficeFontInfo("Arial", 8);
+            _textColor = textColor ?? OfficeColor.FromRgb(0, 0, 0);
             _culture = culture;
             Number = number;
             Settings = settings;
             Sections = sections.AsReadOnly();
         }
+
+        private readonly OfficeColor _textColor;
+
+        /// <summary>Default face and size for this page, including the desktop label template when present.</summary>
+        public OfficeFontInfo DefaultFont { get; }
 
         /// <summary>One-based page number.</summary>
         public int Number { get; }

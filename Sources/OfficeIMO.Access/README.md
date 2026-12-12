@@ -289,6 +289,19 @@ var inventory = list.CreateContinuousFormPreview("Batches", supplied,
     System.Globalization.CultureInfo.InvariantCulture, new DateTime(2025, 1, 23), currentRecordIndex: 1);
 ```
 
+## Render an unbound report
+
+Use `CreateUnboundReportPage` for a static report with labels in Detail and optional page sections. The method places Detail once. Supply paper geometry explicitly or read the saved printer settings from a supported report.
+
+```csharp
+using var database = AccessDocument.Load("objects-jet4.mdb");
+var report = database.Reports["FixtureReport"];
+var page = report.CreateUnboundReportPage(report.ReadPageSettings());
+var drawing = page.CreateDrawing();
+```
+
+The page retains the labels and placement from the time of the call. A later caption edit appears on the next page you create. Use `PrepareReport` for a report that requires records.
+
 ## Bind a report to a saved query
 
 Add the projection to the model before calling `BuildApplication()`. Bind the layout to the saved query in the returned database. Use the table columns selected by the query to define controls.

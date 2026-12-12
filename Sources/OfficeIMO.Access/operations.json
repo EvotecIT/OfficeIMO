@@ -164,7 +164,7 @@
     {
       "operation": "report.render",
       "supported": true,
-      "boundary": "Paginate simple fixed-height Jet 4 and ACE 12 reports on explicit paper geometry with optional whole-group or first-detail page breaks and create OfficeDrawing pages for SVG and PNG output. Requires supplied rows. ReadPageSettings combines saved PrtMip margins with oriented A2 through A6, common US paper sizes or paired metric dimensions from the saved printer mode. Ungrouped reports also support saved or explicit fixed-size Detail columns across then down or down then across. Callers can supply sheet dimensions instead. No printer selection, interactive controls or direct PDF export."
+      "boundary": "Paginate simple fixed-height Jet 4 and ACE 12 reports on explicit paper geometry with optional whole-group or first-detail page breaks and create OfficeDrawing pages for SVG and PNG output. Bound reports require supplied rows. CreateUnboundReportPage places static labels in Detail and optional page sections, including qualified classless Jet 4 desktop reports with additive properties. ReadPageSettings combines saved PrtMip margins with oriented A2 through A6, common US paper sizes or paired metric dimensions from the saved printer mode. Ungrouped reports also support saved or explicit fixed-size Detail columns across then down or down then across. Callers can supply sheet dimensions instead. No printer selection, interactive controls or direct PDF export."
     }
   ]
 }

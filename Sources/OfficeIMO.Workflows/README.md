@@ -66,7 +66,7 @@ The directory must be new. The result maps generated names to the stored file me
 
 ### Export an Access report
 
-`AccessReportWorkflow.CreatePdf` and `ToFixedHtml` take [paginated Access report pages](../OfficeIMO.Access/README.md) in the order you supply them. Each page keeps its paper dimensions and margins. For PDF, supply a regular TrueType font that you have permission to embed. HTML uses inline SVG and the viewer’s local Arial font. Printing at the intended size requires a browser that supports named CSS pages. The fixed layout uses 8-point text.
+`AccessReportWorkflow.CreatePdf` and `ToFixedHtml` take [paginated Access report pages](../OfficeIMO.Access/README.md) in the order you supply them. Each page keeps its paper dimensions and margins. For PDF, supply a regular TrueType font that you have permission to embed. HTML uses inline SVG and requests the page’s default font on the viewer’s system. Printing at the intended size requires a browser that supports named CSS pages. PDF and image output use the supplied face at each page’s default point size.
 
 ```csharp
 using OfficeIMO.Access;
