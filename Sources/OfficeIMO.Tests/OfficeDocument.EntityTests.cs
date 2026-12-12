@@ -71,6 +71,22 @@ public sealed class OfficeDocumentEntityTests {
     }
 
     [Fact]
+    public void UnreadablePdfAttachmentMakesTheScanIncomplete() {
+        string path = Path.Combine(Path.GetTempPath(), Path.GetRandomFileName() + ".pdf");
+        try {
+            var pdf = PdfDocument.Create(new PdfCreateOptions().AddEmbeddedFile("broken.docx",
+                new byte[] { 0x50, 0x4b, 3, 4, 0 }, "application/vnd.openxmlformats-officedocument.wordprocessingml.document"));
+            pdf.AddParagraph("Cover");
+            pdf.Save(path);
+            var report = OfficeDocument.InspectEntities(path);
+            Assert.True(report.Truncated);
+            Assert.Empty(report.Findings);
+        } finally {
+            File.Delete(path);
+        }
+    }
+
+    [Fact]
     public void LimitedSearchDoesNotClaimCompleteCoverage() {
         string path = Path.Combine(Path.GetTempPath(), Path.GetRandomFileName() + ".txt");
         try {
