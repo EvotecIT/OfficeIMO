@@ -89,3 +89,7 @@ Word output passes `text-align` from `body`, and from a `div` around a list, to 
 - `HtmlPdfExportOptions` reads fonts, the resource policy, text fallbacks and shaping from `PdfOptions`; its own `ResourcePolicy` and embedded `FontFamily` are removed. Register an embedded family with `PdfOptions.RegisterNamedFontFamily` and select it with `PdfOptions.FontFamily`.
 - The default resource policy is `PdfResourcePolicy.CreateDefault()`, which lets installed fonts named in the page's CSS be embedded.
 - `PdfHtmlExportOptions` drops its document output forwarders; `MaxOutputCharacters`, `MaxAnnotationMatchWork` and `SharedPageReadingOrder` replace the old names.
+
+## System font fallback setting
+
+`AllowSystemFontFallback` → `SystemFontFallback`. The setting is inherited, so the same rename applies to `HtmlPdfExportOptions`, `EmailImageExportOptions` and `EpubImageExportOptions`, and the generated fluent method follows the property name.

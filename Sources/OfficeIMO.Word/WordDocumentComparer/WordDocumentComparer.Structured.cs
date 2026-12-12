@@ -221,7 +221,7 @@ namespace OfficeIMO.Word {
                 if (targetEnd - targetIndex > sourceEnd - sourceIndex &&
                     targetIndex + 1 < targetEnd &&
                     GetTableSimilarity(sourceTables[sourceIndex], targetTables[targetIndex + 1], comparisonWorkBudget) >
-                    GetTableSimilarity(sourceTables[sourceIndex], targetTables[targetIndex], comparisonWorkBudget)) {
+                    Math.Max(MinimumTableAlignmentSimilarity, GetTableSimilarity(sourceTables[sourceIndex], targetTables[targetIndex], comparisonWorkBudget))) {
                     AddInsertedTableFinding(targetTables, targetIndex, result);
                     targetIndex++;
                     continue;
@@ -244,6 +244,7 @@ namespace OfficeIMO.Word {
                     continue;
                 }
 
+                result.ModifiedTableSources[targetIndex] = sourceIndex;
                 AnalyzeTable(sourceTables[sourceIndex], targetTables[targetIndex], targetIndex, targetTables[targetIndex].DocumentOrder, result, options, comparisonWorkBudget);
                 sourceIndex++;
                 targetIndex++;
@@ -338,8 +339,32 @@ namespace OfficeIMO.Word {
             ComparisonWorkBudget comparisonWorkBudget) {
             int sourceIndex = sourceStart;
             int targetIndex = targetStart;
+            int firstDetail = -1;
+            // A merged heading followed by a wider detail row can survive the removal of
+            // introductory rows. Let the usual text matching choose between similar sections.
+            if (sourceEnd - sourceStart > targetEnd - targetStart && targetStart + 1 < targetEnd &&
+                HasDescendant(targetRows[targetStart], W, "gridSpan") &&
+                GetWordOnlySimilarity(sourceRowComparisonTexts[sourceStart], targetRowComparisonTexts[targetStart]) == 0) {
+                int columns = RowCells(targetRows[targetStart + 1]).Count;
+                if (columns > RowCells(targetRows[targetStart]).Count) {
+                    for (int row = sourceStart; row + 1 < sourceEnd; row++) {
+                        if (RowCells(sourceRows[row + 1]).Count != columns) continue;
+                        if (row > sourceStart && RowCells(sourceRows[row]).Count == 1 && HasDescendant(sourceRows[row], W, "gridSpan")) {
+                            firstDetail = row + 1;
+                            while (sourceIndex < row) {
+                                AddDeletedTableRowFinding(sourceRows, tableIndex, tableDocumentOrder, sourceIndex, targetIndex, result);
+                                sourceIndex++;
+                            }
+                        }
+                        break;
+                    }
+                }
+            }
 
             while (sourceIndex < sourceEnd && targetIndex < targetEnd) {
+                // Keep parallel edits together when rows retain an unchanged cell.
+                bool aligned = sourceEnd - sourceIndex == targetEnd - targetIndex &&
+                    ShareCellAtSamePosition(sourceRows[sourceIndex], targetRows[targetIndex], options);
                 int betterTargetIndex = FindBetterTargetRowAlignmentIndex(
                     sourceRows[sourceIndex],
                     sourceRowComparisonTexts[sourceIndex],
@@ -348,7 +373,8 @@ namespace OfficeIMO.Word {
                     targetIndex,
                     targetEnd,
                     comparisonWorkBudget);
-                if (betterTargetIndex > targetIndex) {
+                if (betterTargetIndex > targetIndex && (!aligned ||
+                    StrongerRowMatch(sourceRowComparisonTexts[sourceIndex], targetRowComparisonTexts[targetIndex], targetRowComparisonTexts[betterTargetIndex]))) {
                     while (targetIndex < betterTargetIndex) {
                         AddInsertedTableRowFinding(targetRows, tableIndex, tableDocumentOrder, targetIndex, result);
                         targetIndex++;
@@ -365,7 +391,9 @@ namespace OfficeIMO.Word {
                     targetRows[targetIndex],
                     targetRowComparisonTexts[targetIndex],
                     comparisonWorkBudget);
-                if (betterSourceIndex > sourceIndex) {
+                if (betterSourceIndex > sourceIndex && (!aligned ||
+                    StrongerRowMatch(targetRowComparisonTexts[targetIndex], sourceRowComparisonTexts[sourceIndex], sourceRowComparisonTexts[betterSourceIndex])) &&
+                    (sourceIndex != firstDetail || !IsBlankRowText(sourceRowComparisonTexts[betterSourceIndex]))) {
                     while (sourceIndex < betterSourceIndex) {
                         AddDeletedTableRowFinding(sourceRows, tableIndex, tableDocumentOrder, sourceIndex, targetIndex, result);
                         sourceIndex++;
@@ -399,6 +427,29 @@ namespace OfficeIMO.Word {
             }
         }
 
+        // A repeated key can survive a row insertion or deletion. Override a positional
+        // match only when the alternative retains most of the row's words.
+        private static bool StrongerRowMatch(string row, string current, string alternative) {
+            double similarity = GetWordOnlySimilarity(row, alternative);
+            return similarity >= 0.75 && similarity > GetWordOnlySimilarity(row, current);
+        }
+
+        private static bool ShareCellAtSamePosition(OfficeXmlNode source, OfficeXmlNode target, WordComparisonOptions options) {
+            List<OfficeXmlNode> left = RowCells(source);
+            List<OfficeXmlNode> right = RowCells(target);
+            if (left.Count < 2 || left.Count != right.Count) return false;
+            for (int i = 0; i < left.Count; i++) {
+                string text = GetCellText(left[i]);
+                if (!string.IsNullOrWhiteSpace(text) && AreComparisonTextEqual(text, GetCellText(right[i]), options)) return true;
+            }
+            return false;
+        }
+
+        // A few shared characters in a later row or cell are weak evidence of an insertion.
+        // Keep a plausible row pairing unless the alternative shares at least a quarter of
+        // its text. A row with no match can still move to a compatible grid.
+        private const double MinimumTableAlignmentSimilarity = 0.25;
+
         private static int FindBetterTargetRowAlignmentIndex(
             OfficeXmlNode sourceRow,
             string sourceComparisonText,
@@ -423,8 +474,11 @@ namespace OfficeIMO.Word {
                 }
             }
 
-            return bestSimilarity > currentSimilarity ? bestIndex : targetStart;
+            return bestSimilarity > currentSimilarity && (currentSimilarity == 0 || bestSimilarity >= MinimumTableAlignmentSimilarity)
+                ? bestIndex : targetStart;
         }
+
+        private static bool IsBlankRowText(string text) => text.All(c => c == '|' || char.IsWhiteSpace(c));
 
         private static int FindBetterSourceRowAlignmentIndex(
             IReadOnlyList<OfficeXmlNode> sourceRows,
@@ -443,6 +497,10 @@ namespace OfficeIMO.Word {
                 sourceEnd,
                 index => GetRowAlignmentPrefilterSimilarity(sourceRows[index], sourceComparisonTexts[index], targetRow, targetComparisonText, comparisonWorkBudget),
                 comparisonWorkBudget)) {
+                // Empty cells share separators with every row. Do not shift populated data onto them.
+                if (currentSimilarity < MinimumTableAlignmentSimilarity &&
+                    IsBlankRowText(sourceComparisonTexts[index]) &&
+                    targetComparisonText.Any(char.IsLetterOrDigit)) continue;
                 double similarity = GetRowSimilarity(sourceRows[index], sourceComparisonTexts[index], targetRow, targetComparisonText, comparisonWorkBudget);
                 if (similarity > bestSimilarity) {
                     bestSimilarity = similarity;
@@ -450,7 +508,8 @@ namespace OfficeIMO.Word {
                 }
             }
 
-            return bestSimilarity > currentSimilarity ? bestIndex : sourceStart;
+            return bestSimilarity > currentSimilarity && (currentSimilarity == 0 || bestSimilarity >= MinimumTableAlignmentSimilarity)
+                ? bestIndex : sourceStart;
         }
 
         private static void AddInsertedTableRowFinding(IReadOnlyList<OfficeXmlNode> targetRows, int tableIndex, int tableDocumentOrder, int rowIndex, WordComparisonResult result) {
@@ -542,7 +601,7 @@ namespace OfficeIMO.Word {
                 if (targetEnd - targetIndex > sourceEnd - sourceIndex &&
                     targetIndex + 1 < targetEnd &&
                     GetCellSimilarity(sourceCellComparisonTexts[sourceIndex], targetCellComparisonTexts[targetIndex + 1], comparisonWorkBudget) >
-                    GetCellSimilarity(sourceCellComparisonTexts[sourceIndex], targetCellComparisonTexts[targetIndex], comparisonWorkBudget)) {
+                    Math.Max(MinimumTableAlignmentSimilarity, GetCellSimilarity(sourceCellComparisonTexts[sourceIndex], targetCellComparisonTexts[targetIndex], comparisonWorkBudget))) {
                     AddInsertedTableCellFinding(targetCells, tableIndex, tableDocumentOrder, targetRowIndex, targetIndex, result);
                     targetIndex++;
                     continue;
@@ -574,7 +633,7 @@ namespace OfficeIMO.Word {
                         targetIndex,
                         sourceText,
                         targetText,
-                        AreComparisonTextEqual(sourceText, targetText, options) ? "Table cell structure changed." : "Table cell text changed."),
+                        AreComparisonTextEqual(sourceText, targetText, options) ? "Table cell structure changed." : "Table cell text changed.") { ModifiedCellSourceRow = sourceRowIndex },
                         GetTableChildDocumentOrder(tableDocumentOrder, targetCells[targetIndex]));
                 } else {
                     AnalyzeCellFormatting(sourceCells[sourceIndex], targetCells[targetIndex], sourcePart, targetPart, tableIndex, tableDocumentOrder, targetRowIndex, sourceIndex, targetIndex, result, options);

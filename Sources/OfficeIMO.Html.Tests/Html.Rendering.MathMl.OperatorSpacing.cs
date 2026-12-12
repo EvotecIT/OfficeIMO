@@ -13,7 +13,7 @@ public sealed partial class HtmlRenderingTests {
         const string markup = "<math xmlns='http://www.w3.org/1998/Math/MathML' aria-label='spaced x equals two' "
             + "style='font:20px SpacingMath'><mrow><mtext>x</mtext><mo form='infix' lspace='4px' rspace='0'>=</mo><mn>2</mn></mrow></math>";
         var options = new HtmlPdfExportOptions { PageSize = new OfficePageSize(global::OfficeIMO.OfficeLength.Inches(3D), global::OfficeIMO.OfficeLength.Inches(2D)), HonorCssPageRules = false,
-            Margins = HtmlRenderMargins.All(0D), AllowSystemFontFallback = false };
+            Margins = HtmlRenderMargins.All(0D), SystemFontFallback = false };
         options.Fonts.Add("SpacingMath", ManagedTextShapingTestAssets.CreateFont('x', '=', '2'));
         var result = HtmlConversionDocument.Parse(markup).ToPdf(
             HtmlRenderRequest.Create(HtmlRenderIntentProfile.PrintPaged, HtmlRenderEncoder.Pdf, options));

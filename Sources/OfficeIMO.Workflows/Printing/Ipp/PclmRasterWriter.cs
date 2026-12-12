@@ -20,7 +20,7 @@ internal sealed class PclmRasterWriter : RasterDocumentWriter {
     /// <param name="stripHeight">Rows per image strip, from pclm-strip-height-preferred.</param>
     public PclmRasterWriter(Stream output, int stripHeight) : base(output, 0) {
         if (stripHeight is < 1 or > 4096) throw new ArgumentOutOfRangeException(nameof(stripHeight));
-        _stripHeight = stripHeight;
+        _stripHeight = Math.Min(128, stripHeight);
     }
 
     /// <summary>Compresses the page into strips: a small header of six big-endian integers, then each strip's length and zlib data.</summary>
@@ -39,7 +39,7 @@ internal sealed class PclmRasterWriter : RasterDocumentWriter {
         for (int strip = 0; strip < strips; strip++) {
             int rows = Math.Min(_stripHeight, page.Height - strip * _stripHeight);
             var raw = new byte[rows * stride];
-            Buffer.BlockCopy(page.Pixels, strip * _stripHeight * stride, raw, 0, raw.Length);
+            for (int row = 0; row < rows; row++) page.CopyRow(strip * _stripHeight + row, raw, row * stride);
             byte[] compressed = OfficeZlibCodec.Compress(raw);
             Write(compressed.Length);
             encoded.Write(compressed, 0, compressed.Length);

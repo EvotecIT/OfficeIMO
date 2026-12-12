@@ -13,7 +13,7 @@ public sealed class HtmlImageFontCoverageTests {
         const string html = "<p dir='rtl'>ܫܠܡ</p>";
         HtmlConversionDocument document = HtmlConversionDocument.Parse(html);
         var options = new HtmlPdfExportOptions {
-            AllowSystemFontFallback = false,
+            SystemFontFallback = false,
             LossPolicy = OfficeLossPolicy.Report,
             PdfOptions = { ResourcePolicy = PdfCore.PdfResourcePolicy.CreatePortableDeterministic() }
         };
@@ -41,7 +41,7 @@ public sealed class HtmlImageFontCoverageTests {
             + (styled ? "<span style='color:red'>" + text + " </span><span>" + text + "</span>" : text) + "</p>");
         var provider = new LayoutOnlyShapingProvider();
         var options = new HtmlPdfExportOptions {
-            AllowSystemFontFallback = false,
+            SystemFontFallback = false,
             LossPolicy = OfficeLossPolicy.Fail,
             TextShapingProvider = provider,
             TextShapingLanguage = "syr",
@@ -83,7 +83,7 @@ public sealed class HtmlImageFontCoverageTests {
             + (styled ? "<span style='color:red'>" + text + " </span><span>" + text + "</span>" : text) + "</p>");
         var provider = new ManagedTextShapingTestAssets.RecordingProvider();
         var options = new HtmlPdfExportOptions {
-            AllowSystemFontFallback = false,
+            SystemFontFallback = false,
             LossPolicy = OfficeLossPolicy.Fail,
             TextShapingProvider = provider,
             TextShapingLanguage = "syr",
@@ -118,7 +118,7 @@ public sealed class HtmlImageFontCoverageTests {
             "<style>@page{size:160px 60px;margin:0}body{margin:0}p{margin:0;font:20px Primary;white-space:pre-wrap}</style><p>"
             + text + "</p>");
         var options = new HtmlPdfExportOptions {
-            AllowSystemFontFallback = false,
+            SystemFontFallback = false,
             LossPolicy = OfficeLossPolicy.Fail,
             PdfOptions = { ResourcePolicy = PdfCore.PdfResourcePolicy.CreatePortableDeterministic() }
         };
@@ -145,7 +145,7 @@ public sealed class HtmlImageFontCoverageTests {
         string html = "<p style='font-family:Primary;white-space:pre-wrap'>A" + separator + "B</p>";
         HtmlConversionDocument document = HtmlConversionDocument.Parse(html);
         var options = new HtmlPdfExportOptions {
-            AllowSystemFontFallback = false,
+            SystemFontFallback = false,
             LossPolicy = OfficeLossPolicy.Fail,
             PdfOptions = { ResourcePolicy = PdfCore.PdfResourcePolicy.CreatePortableDeterministic() }
         };

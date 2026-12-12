@@ -83,7 +83,7 @@ public sealed partial class HtmlRenderingTests {
         provider = new LanguageAdvanceTextShapingProvider(font);
         var options = new HtmlRenderOptions {
             Mode = HtmlRenderMode.Continuous, ViewportWidth = 400D, ViewportHeight = 300D,
-            Margins = HtmlRenderMargins.All(0D), AllowSystemFontFallback = false,
+            Margins = HtmlRenderMargins.All(0D), SystemFontFallback = false,
             DefaultFontFamily = ManagedTextShapingTestAssets.FamilyName,
             TextShapingProvider = provider, TextShapingLanguage = globalLanguage
         };

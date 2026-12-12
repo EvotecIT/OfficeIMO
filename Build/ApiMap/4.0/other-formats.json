@@ -572,6 +572,15 @@
       }
     },
     {
+      "id": "djvu-render-options-clone",
+      "title": "Copying DjVu render options",
+      "action": "behavior",
+      "old": [
+        "DjVuRenderOptions.Clone"
+      ],
+      "replacement": "`Clone()` copies the settings without checking them. Out-of-range values throw when `DjVuPage.Render` starts, as before."
+    },
+    {
       "id": "opendocument-save-options-base",
       "title": "`OdfSaveOptions`",
       "action": "change",

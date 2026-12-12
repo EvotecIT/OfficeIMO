@@ -152,7 +152,7 @@ public sealed partial class HtmlRenderingTests {
         byte[] font = File.ReadAllBytes(Path.Combine(RepositoryTestPaths.Find(), "Website", "Apps",
             "OfficeIMO.Web.Converter", "Assets", "Fonts", "NotoSansArabic-Regular.ttf"));
         var options = new HtmlRenderOptions { ViewportWidth = 200D, Margins = HtmlRenderMargins.All(0D),
-            AllowSystemFontFallback = false };
+            SystemFontFallback = false };
         options.Fonts.Add("Generated Arabic Fixture", font);
         options.Fonts.Add("Arial", ManagedTextShapingTestAssets.CreateFontWithDistinctGlyphs('H', 'o', 's', 't'));
         HtmlRenderDocument rendered = HtmlRenderTestDriver.Render(html, options);
@@ -179,7 +179,7 @@ public sealed partial class HtmlRenderingTests {
             + "p::before{content:'Aא';font-family:Scoped;font-size:20px;display:" + display + "}"
             + "</style><p>Host</p>";
         HtmlRenderDocument rendered = HtmlRenderTestDriver.Render(html, new HtmlRenderOptions {
-            ViewportWidth = 200D, Margins = HtmlRenderMargins.All(0D), AllowSystemFontFallback = false
+            ViewportWidth = 200D, Margins = HtmlRenderMargins.All(0D), SystemFontFallback = false
         });
         HtmlRenderText[] text = EnumerateRenderVisuals(rendered.Pages[0].Scene).OfType<HtmlRenderText>()
             .Where(t => t.Source == "p::before").ToArray();

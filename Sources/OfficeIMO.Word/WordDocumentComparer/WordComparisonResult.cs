@@ -67,6 +67,9 @@ namespace OfficeIMO.Word {
         // Index in the original target rows before inserting any deleted copies.
         internal int? DeletedRowTargetIndex { get; set; }
 
+        // A modified cell reports its target location. Its source row may precede or follow that location.
+        internal int? ModifiedCellSourceRow { get; set; }
+
         // A cell deletion reports its source location. Keep the paired row even when row findings are filtered out.
         internal int? DeletedCellTargetRow { get; set; }
 
@@ -198,6 +201,9 @@ namespace OfficeIMO.Word {
         /// holds the changed, inserted and deleted paragraphs of one place.
         /// </summary>
         internal List<(int SourceStart, int SourceEnd, int TargetStart, int TargetEnd)> ParagraphGaps { get; } = new();
+
+        // The target table index in a cell finding can shift when a whole table is inserted or removed.
+        internal Dictionary<int, int> ModifiedTableSources { get; } = new();
 
         internal void AddLimitation(WordComparisonLimitation limitation) {
             if (_limitations.Any(existing => string.Equals(existing.Code, limitation.Code, StringComparison.Ordinal))) return;

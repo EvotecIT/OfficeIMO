@@ -210,6 +210,10 @@ var options = new Fa3InvoiceWriteOptions(Fa3InvoiceKind.TaxInvoice, createdAt, n
 var options = new Fa3InvoiceWriteOptions { Kind = Fa3InvoiceKind.TaxInvoice, CreatedAt = createdAt };
 ```
 
+## Copying DjVu render options
+
+`Clone()` copies the settings without checking them. Out-of-range values throw when `DjVuPage.Render` starts, as before.
+
 ## `OdfSaveOptions`
 
 `OdfSaveOptions` derives from `OfficeOutputOptions` and has a public `Clone()` that also copies `Encryption`. Path saves honour `FileConflict` (`Replace` by default, `Fail` refuses an existing file), every save checks `MaxOutputBytes` (1 GiB by default), and `Culture` and `Progress` are rejected. `Encryption` stays null unless the output should be encrypted.

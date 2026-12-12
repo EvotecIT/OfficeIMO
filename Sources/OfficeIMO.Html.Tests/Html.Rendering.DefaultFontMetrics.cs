@@ -131,7 +131,7 @@ public sealed partial class HtmlRenderingTests {
         var options = new HtmlRenderOptions {
             Mode = HtmlRenderMode.Paged,
             DefaultFontFamily = "Unselected",
-            AllowSystemFontFallback = false,
+            SystemFontFallback = false,
             Margins = HtmlRenderMargins.All(0D)
         };
         if (withFont) options.Fonts.Add("Unselected", ManagedTextShapingTestAssets.CreateFontWithLineBoxMetrics(

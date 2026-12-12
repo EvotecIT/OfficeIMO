@@ -64,7 +64,7 @@ namespace OfficeIMO.Word {
         }
 
         // The control pass owns the control's value, but not text outside it.
-        private static void TrackRemovedRunsBesideControl(OfficeXmlNode source, OfficeXmlNode target, WordComparisonOptions options) {
+        private static void TrackRunsBesideControl(OfficeXmlNode source, OfficeXmlNode target, WordComparisonOptions options) {
             if (source.IsNone || ChildrenW(source, "sdt").Count != 1 || ChildrenW(target, "sdt").Count != 1) return;
             OfficeXmlNode control = target.Child(W, "sdt");
             List<OfficeXmlNode> children = source.Children().ToList();
@@ -78,8 +78,23 @@ namespace OfficeIMO.Word {
             List<OfficeXmlNode> edited = target.Children().ToList();
             int editedSplit = edited.IndexOf(control);
             static bool HasRuns(OfficeXmlNode node) => node.Is(W, "r") || HasDescendant(node, W, "r");
-            if (!edited.Take(editedSplit).Any(HasRuns)) InsertRemoved(children.Take(split), control);
-            if (!edited.Skip(editedSplit + 1).Any(HasRuns)) InsertRemoved(children.Skip(split + 1), control.NextSibling);
+            void TrackSide(IEnumerable<OfficeXmlNode> original, IEnumerable<OfficeXmlNode> replacement, OfficeXmlNode before) {
+                var oldRuns = original.Where(HasRuns).ToList();
+                var newRuns = replacement.Where(HasRuns).ToList();
+                if (newRuns.Count == 0) {
+                    InsertRemoved(oldRuns, before);
+                    return;
+                }
+                if (!oldRuns.Concat(newRuns).All(run => run.Is(W, "r") &&
+                    run.Children().ToList().All(child => child.Is(W, "rPr") || child.Is(W, "t")))) return;
+                if (AreComparisonTextEqual(string.Concat(oldRuns.Select(run => GetRunText(run))),
+                    string.Concat(newRuns.Select(run => GetRunText(run))), options)) return;
+                // Keep removed runs against their control on either side.
+                InsertRemoved(oldRuns, before);
+                WrapUntrackedRuns(target, "ins", options, options.RevisionDate ?? DateTime.Now, newRuns.Contains);
+            }
+            TrackSide(children.Take(split), edited.Take(editedSplit), control);
+            TrackSide(children.Skip(split + 1), edited.Skip(editedSplit + 1), control.NextSibling);
         }
 
         private static bool TryApplyDeletedContentControlFinding(
