@@ -29,7 +29,8 @@ namespace OfficeIMO.Access {
                 "yyyy" => date.AddYears(n),
                 "q" => date.AddMonths(checked(3 * n)),
                 "m" => date.AddMonths(n),
-                "d" or "y" => date.AddDays(n),
+                "d" or "y" or "w" => date.AddDays(n),
+                "ww" => date.AddDays(7L * n),
                 "h" => date.AddHours(n),
                 "n" => date.AddMinutes(n),
                 "s" => date.AddSeconds(n),
@@ -37,22 +38,42 @@ namespace OfficeIMO.Access {
             });
         }
 
-        private static int? DateDiff(object? interval, object? start, object? end) {
+        private static int FirstDay(object? value) => value is int day && day is >= 1 and <= 7
+            ? day - 1
+            : throw new NotSupportedException("Choose a first day from 1 (Sunday) to 7 (Saturday).");
+
+        private static int WeekOffset(DateTime date, int firstDay) => ((int)date.DayOfWeek + 7 - firstDay) % 7;
+
+        private static int? Weekday(object? value, object? firstDay) {
+            if (value == null) return null;
+            if (value is not DateTime date) throw new NotSupportedException("Weekday requires a date.");
+            return WeekOffset(RequireDate(date), FirstDay(firstDay)) + 1;
+        }
+
+        private static int? DateDiff(object? interval, object? start, object? end, object? firstDay) {
             if (start == null || end == null) return null;
             if (start is not DateTime first || end is not DateTime last)
                 throw new NotSupportedException("DateDiff requires two dates.");
+            RequireDate(first);
+            RequireDate(last);
+            int day = FirstDay(firstDay);
+            // "w" counts whole seven-day spans between dates. "ww" counts
+            // boundaries at the chosen weekday, even across a change of year.
+            if (string.Equals(interval as string, "w", StringComparison.OrdinalIgnoreCase))
+                return (last.Date - first.Date).Days / 7;
             // Count crossed calendar boundaries, including for negative differences.
             long Index(DateTime value) => (interval as string)?.ToLowerInvariant() switch {
                 "yyyy" => value.Year,
                 "q" => value.Year * 4 + (value.Month - 1) / 3,
                 "m" => value.Year * 12 + value.Month - 1,
                 "d" or "y" => value.Ticks / TimeSpan.TicksPerDay,
+                "ww" => (value.Ticks / TimeSpan.TicksPerDay - WeekOffset(value, day)) / 7,
                 "h" => value.Ticks / TimeSpan.TicksPerHour,
                 "n" => value.Ticks / TimeSpan.TicksPerMinute,
                 "s" => value.Ticks / TimeSpan.TicksPerSecond,
                 _ => throw new NotSupportedException("Unsupported DateDiff interval.")
             };
-            return checked((int)(Index(RequireDate(last)) - Index(RequireDate(first))));
+            return checked((int)(Index(last) - Index(first)));
         }
 
         private static string FormatValue(object? value, object? format, CultureInfo culture) {

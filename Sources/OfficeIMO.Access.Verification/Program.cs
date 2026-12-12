@@ -110,7 +110,17 @@ if (args.Length == 2 && args[0] == "--expression-values") {
         @"=Minute(TimeSerial(13,5,10))",
         @"=Second(TimeSerial(13,5,10))",
         @"=DateAdd(""d"",1,Null)",
-        @"=DateDiff(""d"",Null,DateSerial(2024,1,1))"
+        @"=DateDiff(""d"",Null,DateSerial(2024,1,1))",
+        @"=Weekday(DateSerial(2024,1,7))",
+        @"=Weekday(DateSerial(2024,1,7),2)",
+        @"=Weekday(Null)",
+        @"=DateDiff(""w"",DateSerial(2024,1,1),DateSerial(2023,12,26))",
+        @"=DateDiff(""w"",DateSerial(2024,1,8),DateSerial(2023,12,31))",
+        @"=DateDiff(""ww"",DateSerial(2024,1,7),DateSerial(2024,1,8))",
+        @"=DateDiff(""ww"",DateSerial(2024,1,7),DateSerial(2024,1,8),2)",
+        @"=DateDiff(""ww"",DateSerial(2024,1,1),DateSerial(2023,12,31),2)",
+        @"=Day(DateAdd(""w"",1,DateSerial(2024,1,5)))",
+        @"=Day(DateAdd(""ww"",-1,DateSerial(2024,3,7)))"
     };
     File.WriteAllText(args[1], JsonSerializer.Serialize(expressions.Select(source =>
         AccessExpression.Parse(source).Evaluate(context)).ToArray()));

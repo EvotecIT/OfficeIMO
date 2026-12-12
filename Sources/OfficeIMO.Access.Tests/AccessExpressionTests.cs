@@ -49,6 +49,16 @@ namespace OfficeIMO.Access.Tests {
         [InlineData(@"=DateDiff(""q"",DateSerial(2024,4,1),Date())", -1)]
         [InlineData(@"=DateDiff(""d"",Null,Date())", null)]
         [InlineData(@"=DateAdd(""m"",1,Null)", null)]
+        [InlineData(@"=Weekday(DateSerial(2024,1,7))", 1)]
+        [InlineData(@"=Weekday(DateSerial(2024,1,7),2)", 7)]
+        [InlineData(@"=Weekday(Null)", null)]
+        [InlineData(@"=DateDiff(""w"",DateSerial(2024,1,1),DateSerial(2023,12,26))", 0)]
+        [InlineData(@"=DateDiff(""w"",DateSerial(2024,1,8),DateSerial(2023,12,31))", -1)]
+        [InlineData(@"=DateDiff(""ww"",DateSerial(2024,1,7),DateSerial(2024,1,8))", 0)]
+        [InlineData(@"=DateDiff(""ww"",DateSerial(2024,1,7),DateSerial(2024,1,8),2)", 1)]
+        [InlineData(@"=DateDiff(""ww"",DateSerial(2024,1,1),DateSerial(2023,12,31),2)", -1)]
+        [InlineData(@"=Day(DateAdd(""w"",1,DateSerial(2024,1,5)))", 6)]
+        [InlineData(@"=Day(DateAdd(""ww"",-1,DateSerial(2024,3,7)))", 29)]
         [InlineData(@"=Format(Null,""0.00"")", "")]
         [InlineData(@"=Format(12,""00000"")", "00012")]
         [InlineData(@"=Format(1,""0.00%"")", "100.00%")]
@@ -61,7 +71,8 @@ namespace OfficeIMO.Access.Tests {
         [Fact]
         public void UnsupportedDateCoercionsAndFormatMasksAreRejected() {
             foreach (var input in new[] { "=DateSerial(24,1,1)", "=TimeSerial(-1,0,0)",
-                @"=DateAdd(""ww"",1,Date())", @"=DateDiff(""m"",1,Date())", @"=Format(Date(),""Long Date"")" })
+                @"=DateAdd(""week"",1,Date())", "=Weekday(Date(),0)", "=Weekday(Date(),8)",
+                @"=DateDiff(""ww"",Date(),Date(),Null)", @"=DateDiff(""m"",1,Date())", @"=Format(Date(),""Long Date"")" })
                 Assert.Throws<NotSupportedException>(() => AccessExpression.Parse(input).Evaluate(Context));
             Assert.Throws<OverflowException>(() => AccessExpression.Parse(@"=DateDiff(""s"",DateSerial(1900,1,1),Date())").Evaluate(Context));
         }
