@@ -1,7 +1,7 @@
 namespace OfficeIMO.Workflows;
 
 /// <summary>Position of a source page within its print-sheet slot, including cropped overflow.</summary>
-public enum PdfPrintAlignment {
+public enum PrintAlignment {
     /// <summary>Centered horizontally and vertically.</summary>
     Center,
     /// <summary>Top left.</summary>
@@ -23,7 +23,7 @@ public enum PdfPrintAlignment {
 }
 
 /// <summary>Filter applied to selected original source-page numbers before sheet assembly.</summary>
-public enum PdfPrintPageSubset {
+public enum PrintPageSubset {
     /// <summary>Retain every selected source page.</summary>
     All,
     /// <summary>Retain selected odd-numbered source pages.</summary>
@@ -33,7 +33,7 @@ public enum PdfPrintPageSubset {
 }
 
 /// <summary>Color treatment of prepared print pixels, independent of driver color capabilities.</summary>
-public enum PdfPrintColorMode {
+public enum PrintColorMode {
     /// <summary>Retain source colors; final device output depends on the printer.</summary>
     Color,
     /// <summary>Convert reviewed and delivered sheet pixels to grayscale.</summary>
