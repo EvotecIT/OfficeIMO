@@ -397,7 +397,8 @@ internal static class PdfInspector {
         cancellationToken.ThrowIfCancellationRequested();
         bool canRewrite = canRead && rewriteBlockers.Count == 0;
         return new PdfDocumentPreflight(probe, info, canRead, canRewrite, diagnostics.AsReadOnly(), readBlockers.AsReadOnly(), rewriteBlockers.AsReadOnly(), effectiveOptions.PermissionPolicy, readDocumentException) {
-            HasCompressedRedactionStructures = readDocument is not null && PdfSyntax.HasCompressedRedactionStructures(readDocument),
+            CompressedRedactionStructuresProof = new Lazy<bool>(() => readDocument is not null &&
+                PdfSyntax.HasCompressedRedactionStructures(readDocument), LazyThreadSafetyMode.PublicationOnly),
             // A plan keeps its preflight beyond this call, so the proofs own no caller token and never cache a failure.
             RedactionNavigationProof = new Lazy<bool>(() => readDocument is not null &&
                 PdfRedactionNavigation.CanPreserve(readDocument, CancellationToken.None), LazyThreadSafetyMode.PublicationOnly),
