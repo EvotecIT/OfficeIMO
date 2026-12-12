@@ -553,8 +553,14 @@ On compact Jet 4 desktop layouts with control defaults, use `EditLayout` to add 
 
 To replace a text box with a new control identity, remove it and add its replacement in the same `EditLayout` call. For example, `form.EditLayout(l => l.RemoveControl("DisplayName2").TextBox("ContactNumber", id, 160, 750, 3100, 380))` uses the local `Id` column. This requires the single Detail text box before the combo box, no events on the removed control and no saved `NameMap`. The replacement keeps the original tab position.
 
+You can also remove the text box and add one later. The combo box becomes the first input after removal. Adding a bound or calculated text box places it before the combo box and restores the original tab order. The combo box keeps its identity, row source and events.
+
 ```csharp
 using var database = AccessDocument.Load("contacts-with-bound-classes.mdb");
+var form = database.Forms["BoundForm2"];
+form.EditLayout(layout => layout.RemoveControl("DisplayName2"));
+form.EditLayout(layout => layout.CalculatedTextBox(
+    "NextNumber", AccessExpression.Parse("=[Id]+1"), 120, 720, 3000, 360));
 database.Forms["BoundForm1"].EditLayout(layout =>
     layout.Label("Notes", "Enter notes", 120, 1900, 3000, 350));
 database.Save("contacts-with-notes.mdb");

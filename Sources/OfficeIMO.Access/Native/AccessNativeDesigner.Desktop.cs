@@ -4,7 +4,7 @@ namespace OfficeIMO.Access {
     internal static partial class AccessNativeDesigner {
         // Desktop Jet stores control templates before the sections. Only the section
         // child lists change. The printer settings, templates and retained controls
-        // retain their original bytes, including any class and event identities.
+        // retain their original bytes, including class and event identities, except for a shifted tab index.
         internal static AccessDesign ReadDesktopLayout(AccessDesigner host) {
             var root = host.Definition!;
             var sections = GeometrySections(root);
@@ -114,19 +114,22 @@ namespace OfficeIMO.Access {
                 if (item.Kind is not (100 or 109) || layout.Controls.Any(c => c.Name != item.Name && c.Section == item.Section &&
                     c.Left < item.Left + item.Width && item.Left < c.Left + c.Width &&
                     c.Top < item.Top + item.Height && item.Top < c.Top + c.Height))
-                    throw new NotSupportedException("Desktop edits require nonoverlapping labels or replacement text boxes.");
+                    throw new NotSupportedException("Desktop edits require nonoverlapping labels or text boxes.");
             }
             var replacements = added.Where(c => c.Kind == 109).ToArray();
             int removedText = old.Values.Count(c => c.Kind == 109 && layout.Removed.Contains(c.Name));
             if (removedText != 0 || replacements.Length != 0) {
                 RequireDesktopTextSource(root);
-                // The first text box has an implicit tab index. Keep it in place
-                // relative to the combo box, whose explicit index remains untouched.
+                // Only the leading input slot is editable. The combo box is
+                // always last, with index zero omitted in the compact encoding.
                 var inputs = root.Children.Single(n => n.NativeKind == 152).Children.Where(n => n.NativeKind != 100).ToArray();
-                if (removedText != 1 || replacements.Length != 1 || replacements[0].Section != AccessSection.Detail ||
-                    inputs.Length != 2 || inputs[0].NativeKind != 109 || inputs[1].NativeKind != 111 ||
-                    inputs[1].Properties.SingleOrDefault(p => p.NativeId == 110 && p.NativeCode == 261)?.Value is not (short)1)
-                    throw new NotSupportedException("Replace the single Detail text box in the same edit to retain tab order.");
+                if (removedText > 1 || replacements.Length > 1 || replacements.Any(c => c.Section != AccessSection.Detail) ||
+                    inputs.Length != removedText + 1 || inputs[removedText].NativeKind != 111 ||
+                    (removedText == 1 && inputs[0].NativeKind != 109))
+                    throw new NotSupportedException("Only a single Detail text box before the combo box is supported.");
+                var index = inputs[removedText].Properties.SingleOrDefault(p => p.NativeId == 110);
+                if (removedText == 0 ? index != null : index?.Value is not (short)1)
+                    throw new NotSupportedException("The combo box has an unexpected tab index.");
             }
 
             using var output = new MemoryStream();
@@ -147,16 +150,17 @@ namespace OfficeIMO.Access {
                 foreach (var control in section.Children) {
                     int end = EndOfProperties(control);
                     if (blob[end] != 253) throw new NotSupportedException("Expected a leaf control.");
-                    if (!layout.Removed.Contains(control.Name!)) writer.Write(blob, position, end + 1 - position);
+                    if (control.NativeKind == 111 && !layout.Removed.Contains(control.Name!) && removedText != replacements.Length) {
+                        if (removedText == 0) WriteBox();
+                        WriteShiftedCombo(writer, blob, control, position, end + 1, removedText == 0);
+                    } else if (!layout.Removed.Contains(control.Name!)) writer.Write(blob, position, end + 1 - position);
                     else if (control.EventBindings.Count != 0 || control.NativeKind is not (100 or 109))
                         throw new NotSupportedException("Removing an event target or combo box is unsupported.");
                     else if (control.NativeKind == 109) {
-                        var box = replacements.Single();
                         if (!control.Properties.Select(p => p.NativeId).SequenceEqual(new uint[] { 55, 70, 96, 97, 98, 99, 220, 221, 250 }) ||
                             control.Properties[0].Value is not (byte)85 || control.Properties[1].Value is not (byte)3)
                             throw new NotSupportedException("Unknown desktop text box properties.");
-                        WriteDesktopControl(writer, box.Kind, box.Name, box.Field?.Name ?? box.Expression!.Source,
-                            box.Left, box.Top, box.Width, box.Height);
+                        if (replacements.Length != 0) WriteBox();
                     }
                     position = end + 1;
                 }
@@ -171,6 +175,28 @@ namespace OfficeIMO.Access {
             if (ReadCompact(result, maximumNodes, cancellation) == null)
                 throw new InvalidDataException("The edited compact designer could not be decoded.");
             return result;
+
+            void WriteBox() {
+                var box = replacements.Single();
+                WriteDesktopControl(writer, box.Kind, box.Name, box.Field?.Name ?? box.Expression!.Source,
+                    box.Left, box.Top, box.Width, box.Height);
+            }
+        }
+
+        private static void WriteShiftedCombo(BinaryWriter writer, byte[] blob, AccessDesignerNode combo,
+            int start, int end, bool second) {
+            // Compact properties are strictly ordered. Copy both sides of
+            // TabIndex verbatim, including the identity, row source and events.
+            var next = combo.Properties.First(p => p.NativeId >= 110);
+            writer.Write(blob, start, next.RecordOffset - start);
+            int resume = next.RecordOffset;
+            if (second) {
+                writer.Write((byte)110);
+                writer.Write((short)1);
+            } else {
+                resume = next.PayloadOffset + next.Payload.Length;
+            }
+            writer.Write(blob, resume, end - resume);
         }
 
         private static int EndOfProperties(AccessDesignerNode node) {

@@ -302,7 +302,8 @@ namespace OfficeIMO.Access.Tests {
             var original = Save(document);
             Assert.Throws<NotSupportedException>(() => document.Forms["BoundForm1"].EditLayout(l =>
                 l.RemoveControl("DisplayName1").TextBox("Identifier", id, 120, 720, 3000, 360)));
-            Assert.Throws<NotSupportedException>(() => form.EditLayout(l => l.RemoveControl("DisplayName2")));
+            Assert.Throws<NotSupportedException>(() => form.EditLayout(l => l.RemoveControl("DisplayName2")
+                .TextBox("FirstBox", id, 120, 720, 3000, 360).TextBox("SecondBox", id, 120, 2000, 3000, 360)));
             Assert.Throws<NotSupportedException>(() => form.EditLayout(l => l.TextBox("Extra", id, 120, 2000, 3000, 360)));
             Assert.Throws<NotSupportedException>(() => form.EditLayout(l =>
                 l.RemoveControl("DisplayName2").TextBox("Overlap", id, 120, 1300, 3000, 360)));
@@ -325,6 +326,53 @@ namespace OfficeIMO.Access.Tests {
             Assert.Equal("=[GroupId]*2", detail.Children[1].ControlSource);
             Assert.Equal("SELECT Id, Label FROM Groups; ", detail.Children[2].RowSource);
             Assert.Equal("[Event Procedure]", Assert.Single(detail.Children[2].EventBindings).Expression);
+        }
+
+        [Fact]
+        public void DesktopTextRemovalAndReinsertionShiftOnlyTheRetainedComboTabIndex() {
+            using var document = AccessDocument.Load(Fixture("designer-jet4.mdb"));
+            var form = document.Forms["BoundForm2"];
+            form.CodeBehind("Private Sub GroupChoice2_AfterUpdate()\r\nEnd Sub\r\n");
+            form.SetEventBinding(AccessEventKind.AfterUpdate, "[Event Procedure]", "GroupChoice2");
+            var project = document.GetVbaProject();
+            project.DeleteModule("DesignerModule");
+            document.SetVbaProject(project);
+            var baseline = document.ApplicationStreams.ToDictionary(s => s.Path, s => s.Payload.GetBytes());
+            AccessDesignerNode Combo(AccessDesigner host) => Nodes(host.Definition!).Single(n => n.Name == "GroupChoice2");
+            byte[] Identity(AccessDesignerNode control) => control.Properties.Single(p => p.NativeCode == 376).Payload.GetBytes();
+            var identity = Identity(Combo(form));
+            void CheckRetained(AccessDocument copy, bool second) {
+                var combo = Combo(copy.Forms["BoundForm2"]);
+                Assert.Equal(identity, Identity(combo));
+                Assert.Equal("GroupId", combo.ControlSource);
+                Assert.Equal("SELECT Id, Label FROM Groups; ", combo.RowSource);
+                Assert.Equal("[Event Procedure]", Assert.Single(combo.EventBindings).Expression);
+                var index = combo.Properties.SingleOrDefault(p => p.NativeCode == 261);
+                if (second) Assert.Equal((short)1, index!.Value);
+                else Assert.Null(index);
+                Assert.Equal(baseline.Count, copy.ApplicationStreams.Count);
+                foreach (var stream in copy.ApplicationStreams)
+                    if (stream.Path != form.StoragePath + "Blob")
+                        Assert.Equal(baseline[stream.Path], stream.Payload.GetBytes());
+            }
+
+            var before = Save(document);
+            using (document.BeginUpdate()) {
+                form.EditLayout(l => l.RemoveControl("DisplayName2"));
+                CheckRetained(document, false);
+            }
+            Assert.Equal(before, Save(document));
+            form.EditLayout(l => l.RemoveControl("DisplayName2").RemoveControl("Title2"));
+            using var removed = AccessDocument.Load(new MemoryStream(Save(document)));
+            CheckRetained(removed, false);
+            var single = removed.Forms["BoundForm2"];
+            Assert.Equal("GroupChoice2", Assert.Single(single.Definition!.Children.Single(n => n.Name == "Detail").Children).Name);
+            single.EditLayout(l => l.CalculatedTextBox("Number", AccessExpression.Parse("=[Id]+1"), 120, 720, 3000, 360));
+            using var restored = AccessDocument.Load(new MemoryStream(Save(removed)));
+            CheckRetained(restored, true);
+            var detail = restored.Forms["BoundForm2"].Definition!.Children.Single(n => n.Name == "Detail");
+            Assert.Equal(new[] { "Number", "GroupChoice2" }, detail.Children.Select(n => n.Name));
+            Assert.Equal("=[Id]+1", detail.Children[0].ControlSource);
         }
 
         [Fact]

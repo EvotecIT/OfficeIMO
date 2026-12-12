@@ -107,7 +107,7 @@ namespace OfficeIMO.Access {
         /// <summary>Qualified designer property tree; null means the definition remains opaque.</summary>
         public AccessDesignerNode? Definition { get; internal set; }
 
-        /// <summary>Edits controls and adds sections on a simple inert layout. Qualified desktop Jet layouts support adding and removing static labels and replacing one Detail text box in place. The callback receives a detached layout snapshot.</summary>
+        /// <summary>Edits controls and adds sections on a simple inert layout. Qualified desktop Jet layouts support static label edits and insertion, removal or replacement of one Detail text box before a combo box. The callback receives a detached layout snapshot.</summary>
         /// <remarks>With bound designer classes containing only supported empty or comment-only event procedures, keep event targets intact. Map each referenced field explicitly when changing tables.</remarks>
         public void EditLayout(Action<AccessDesign> edit, CancellationToken cancellationToken = default) =>
             Document.EditLayout(this, edit, cancellationToken);
