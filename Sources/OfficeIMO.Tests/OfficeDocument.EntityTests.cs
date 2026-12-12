@@ -87,6 +87,23 @@ public sealed class OfficeDocumentEntityTests {
     }
 
     [Fact]
+    public void DroppedNotebookCellMakesAnEmptySearchIncomplete() {
+        string path = Path.Combine(Path.GetTempPath(), Path.GetRandomFileName() + ".ipynb");
+        try {
+            string source = new string(' ', 1_000_000) + "confidential@example.org";
+            var cell = new { cell_type = "markdown", metadata = new { }, source };
+            File.WriteAllText(path, JsonSerializer.Serialize(new {
+                nbformat = 4, nbformat_minor = 4, metadata = new { }, cells = new[] { cell }
+            }));
+            var report = OfficeDocument.InspectEntities(path);
+            Assert.Empty(report.Findings);
+            Assert.True(report.Truncated);
+        } finally {
+            File.Delete(path);
+        }
+    }
+
+    [Fact]
     public void LimitedSearchDoesNotClaimCompleteCoverage() {
         string path = Path.Combine(Path.GetTempPath(), Path.GetRandomFileName() + ".txt");
         try {

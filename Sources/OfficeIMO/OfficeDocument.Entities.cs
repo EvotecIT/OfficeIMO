@@ -29,7 +29,8 @@ public static partial class OfficeDocument {
         return document.Diagnostics.Any(d => d.Category == OfficeDocumentDiagnosticCategory.Limit ||
             d.Severity == OfficeDocumentDiagnosticSeverity.Error ||
             (document.Kind == ReaderInputKind.Pdf && d.Code == "reader-warning" && d.Location?.SourceBlockKind == "attachment") ||
-            d.Code is "content-truncated" or "archive-content-omitted" or "unsupported-content" or "parse-failed" or "read-failed") ||
+            d.Code is "content-truncated" or "notebook-content-truncated" or "archive-content-omitted" or
+                "unsupported-content" or "parse-failed" or "read-failed") ||
             document.Metadata.Any(m => string.Equals(m.Name, "SelectionLimitReached", StringComparison.OrdinalIgnoreCase) &&
                 string.Equals(m.Value, "True", StringComparison.OrdinalIgnoreCase)) ||
             document.NestedDocuments.Any(nested => HasIncompleteProjection(nested.Document, cancellationToken));
