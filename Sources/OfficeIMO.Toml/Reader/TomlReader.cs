@@ -497,6 +497,10 @@ public sealed partial class TomlReader : IDisposable {
                 _state = State.ContainerItem;
                 return;
         }
+        ScanAtom(s, start);
+    }
+
+    private void ScanAtom(ReadOnlySpan<char> s, int start) {
         int end = start;
         while (end < s.Length && TomlScalars.IsAtomChar(s[end])) end++;
         if (end == start) throw Error(TomlErrorCodes.InvalidValue, "Expected a value.", start);

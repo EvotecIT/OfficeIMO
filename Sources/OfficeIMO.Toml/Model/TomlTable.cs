@@ -279,7 +279,7 @@ public sealed class TomlTable : TomlNode, IReadOnlyCollection<KeyValuePair<strin
             return true;
         }
 #endif
-        if (IndexOf(key) >= 0) return false;
+        if (_count != 0 && IndexOf(key) >= 0) return false;
         AddEntry(key, node);
         return true;
     }

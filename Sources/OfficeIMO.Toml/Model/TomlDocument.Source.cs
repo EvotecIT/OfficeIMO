@@ -23,7 +23,10 @@ public sealed partial class TomlDocument {
     internal ReadOnlySpan<char> SourceSlice(int start, int length) {
         object storage = _sourceStorage;
         if (storage is string text) return text.AsSpan(start, length);
-        var chunks = (string[])storage;
+        return ChunkSlice((string[])storage, start, length);
+    }
+
+    private ReadOnlySpan<char> ChunkSlice(string[] chunks, int start, int length) {
         int index = start / SourceChunk;
         int offset = start % SourceChunk;
         string first = chunks[index];

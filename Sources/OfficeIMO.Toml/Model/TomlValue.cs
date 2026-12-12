@@ -31,6 +31,11 @@ public sealed class TomlValue : TomlNode {
         get {
             object current = _value;
             if (current is not TomlDocument source) return current;
+            // Slice the content directly. A quote alone crossing a chunk boundary
+            // should not force the entire scalar into a temporary string.
+            if (_kind == TomlNodeKind.String && (_style == TomlStringStyle.Literal || (_state & TomlNodeState.UnescapedBasic) != 0)) {
+                return _value = TomlStringCache.Get(source.SourceSlice(_start + 1, _end - _start - 2));
+            }
             return _value = Decode(source.SourceSlice(_start, _end - _start));
         }
     }
@@ -38,7 +43,7 @@ public sealed class TomlValue : TomlNode {
     private object Decode(ReadOnlySpan<char> raw) {
         switch (_kind) {
             case TomlNodeKind.String:
-                return TomlScalars.Decode(raw, (_state & TomlNodeState.UnescapedBasic) != 0 ? TomlStringStyle.Literal : _style);
+                return TomlScalars.Decode(raw, _style);
             case TomlNodeKind.Integer:
                 TomlScalars.TryParseInteger(raw, out long integer, out _, out _);
                 return integer;

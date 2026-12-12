@@ -36,6 +36,21 @@ public class TomlLoadingTests {
         Assert.Equal((TomlErrorCodes.DuplicateKey, 131, 1), (duplicate.Code, duplicate.Line, duplicate.Column));
     }
 
+    [Theory]
+    [InlineData("'", "")]
+    [InlineData("\"", "content")]
+    [InlineData("'", "Łódź")]
+    public void Utf8StringQuotesCanFallOnEitherSideOfAChunkBoundary(string quote, string value) {
+        const string key = "\nx = ";
+        foreach (int quoteOffset in new[] { 32767, value.Length == 0 ? 32768 : 32768 - value.Length - 1 }) {
+            string input = "#" + new string('a', quoteOffset - key.Length - 1) + key +
+                quote + value + quote + "\n#" + new string('z', 16000);
+            using var document = TomlDocument.ParseUtf8(Encoding.UTF8.GetBytes(input));
+            Assert.Equal(value, document.Root["x"].AsString());
+            Assert.Equal(input, document.ToString());
+        }
+    }
+
     [Fact]
     public async Task LargeUtf8PreservesSplitSurrogatesLongValuesAndEditsAcrossLoads() {
         // Put a surrogate pair across a 32K boundary and the next scalar across several more.

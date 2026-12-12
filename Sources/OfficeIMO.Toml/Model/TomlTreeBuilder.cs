@@ -163,14 +163,17 @@ internal sealed class TomlTreeBuilder {
     private int Place(TomlTable owner, Frame frame, TomlNode node) {
         TomlTable table = owner;
         int depth = frame.Depth;
-        if (_path.Count != 0) table = ResolveDottedPath(table, ref depth);
+        if (_path.Count == 0) {
+            node._keyStart = _keyOffset;
+        } else {
+            node._keyStart = _path[0].Offset;
+            table = ResolveDottedPath(table, ref depth);
+            _path.Clear();
+        }
         string last = _key!;
         if (!table.TryAddEntry(last, node)) throw Error(TomlErrorCodes.DuplicateKey, "The key '" + last + "' is already defined.", _keyOffset);
-        depth = CheckDepth(depth, _keyOffset);
-        node._keyStart = _path.Count == 0 ? _keyOffset : _path[0].Offset;
         _key = null;
-        if (_path.Count != 0) _path.Clear();
-        return depth;
+        return CheckDepth(depth, _keyOffset);
     }
 
     private TomlTable ResolveDottedPath(TomlTable table, ref int depth) {
