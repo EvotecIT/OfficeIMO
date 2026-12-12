@@ -153,8 +153,9 @@ internal sealed partial class ProjectNativeWriter {
                 "This modeled value has no qualified native writer. It cannot be represented by this operation.", key,
                 _new ? OfficeConversionLossKind.Omission : OfficeConversionLossKind.Failure));
         }
-        if (!_new && !wroteQualifiedLagUpdate && StructureChanged) Loss("PROJECT_NATIVE_STRUCTURAL_OPAQUE", "Structural edits retain opaque presentation, calculation, and auxiliary records. References inside those records are not remapped.", "/");
-        if (!_new && !wroteQualifiedLagUpdate && ScheduleChanged) Loss("PROJECT_NATIVE_STORED_TOTALS", "Mapped schedule edits retain producer work/cost curves and calculated totals. Recalculate and verify them in Project.", "/");
+        bool appendedResource = !_new && StructureChanged && IsPreservingResourceAppend();
+        if (!_new && !wroteQualifiedLagUpdate && !appendedResource && StructureChanged) Loss("PROJECT_NATIVE_STRUCTURAL_OPAQUE", "Structural edits retain opaque presentation, calculation, and auxiliary records. References inside those records are not remapped.", "/");
+        if (!_new && !wroteQualifiedLagUpdate && !appendedResource && ScheduleChanged) Loss("PROJECT_NATIVE_STORED_TOTALS", "Mapped schedule edits retain producer work/cost curves and calculated totals. Recalculate and verify them in Project.", "/");
         if (!_new && _document.NativeInfo!.HasSignatureStorage) Loss("PROJECT_NATIVE_SIGNATURE_INVALIDATED", "Changing signed native content invalidates its existing signature; the signature is not renewed.", "/");
         if (_new && !_checkingReproduction && _document.NativeSource is { CanRebuildFromModel: false } source &&
             (!source.ReproducedFromDisk || _profile != source.Info.Profile))

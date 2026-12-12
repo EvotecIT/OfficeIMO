@@ -12,7 +12,7 @@ internal sealed class ProjectNativeTableEditor : IProjectNativeTableEditor {
     private readonly MemoryStream _fixed = new MemoryStream(), _secondary = new MemoryStream();
     private readonly Dictionary<int, Dictionary<uint, byte[]>> _variable = new Dictionary<int, Dictionary<uint, byte[]>>();
     private readonly byte[] _fixedHeader, _secondaryHeader, _variableHeader;
-    private readonly byte[]? _originalVariable;
+    private readonly byte[]? _originalVariable, _appendDirectory;
     private readonly int _metadataWidth, _secondaryMetadataWidth, _dataWidth, _secondaryDataWidth;
     private readonly long _budget;
     private readonly CancellationToken _token;
@@ -35,7 +35,9 @@ internal sealed class ProjectNativeTableEditor : IProjectNativeTableEditor {
         _hasSecondaryStorage = storedSecond != null;
         _fixedHeader = first.Take(16).ToArray(); _secondaryHeader = second.Take(16).ToArray();
         source.Streams.TryGetValue(_prefix + "Var2Data", out _originalVariable);
-        _variableHeader = source.Streams[_prefix + "VarMeta"].Take(24).ToArray();
+        var directory = source.Streams[_prefix + "VarMeta"];
+        _variableHeader = directory.Take(24).ToArray();
+        if (profile == ProjectNativeProfile.Mpp14 && name is "Cal" or "Rsc") _appendDirectory = directory;
         int count = BitConverter.ToInt32(first, 8);
         // The producer reserves a trailing bitmap byte even when the field count is divisible by eight.
         _metadataWidth = _table.MetadataWidth;
@@ -190,11 +192,39 @@ internal sealed class ProjectNativeTableEditor : IProjectNativeTableEditor {
         return true;
     }
 
+    // Keep source offsets and producer ordering when a new resource or calendar
+    // follows the last live row. Repacking the old values can break opaque references.
+    private bool CanAppendVariable() {
+        if (_appendDirectory == null || _originalVariable == null || _deletedRows.Count != 0 ||
+            _rows.Count != _sourceRecords.Count + 1 || _sourceRecords.Count == 0 ||
+            _appendDirectory.Length < 24 || BitConverter.ToInt32(_appendDirectory, 20) != _originalVariable.Length)
+            return false;
+        int last = _sourceRecords.Keys.Max();
+        if (_rows.Keys.Max() <= last || _variable.Keys.Any(id => id <= last && !_table.Variable.ContainsKey(id))) return false;
+        int count = 0;
+        foreach (var row in _table.Variable) {
+            _token.ThrowIfCancellationRequested();
+            if (row.Key > last || !_variable.TryGetValue(row.Key, out var current) || current.Count != row.Value.Count) return false;
+            foreach (var field in row.Value) {
+                if (!current.TryGetValue(field.Key, out var bytes) || bytes.Length != field.Value.Length) return false;
+                for (int i = 0; i < bytes.Length; i++) {
+                    if ((i & 65535) == 0) _token.ThrowIfCancellationRequested();
+                    if (bytes[i] != field.Value.Byte(i)) return false;
+                }
+                count++;
+            }
+        }
+        return count == BitConverter.ToInt32(_appendDirectory, 8) && _appendDirectory.Length == 24L + count * 12L;
+    }
+
     private void RebuildVariable(Dictionary<string, byte[]> replacements) {
         using var variable = new MemoryStream(); using var metadata = new MemoryStream();
-        Append(metadata, _variableHeader);
-        int count = 0;
+        bool append = CanAppendVariable();
+        Append(metadata, append ? _appendDirectory! : _variableHeader);
+        if (append) Append(variable, _originalVariable!);
+        int count = append ? BitConverter.ToInt32(_variableHeader, 8) : 0;
         foreach (var row in _variable.OrderBy(pair => pair.Key)) {
+            if (append && _table.Variable.ContainsKey(row.Key)) continue;
             _token.ThrowIfCancellationRequested();
             if (_rows.TryGetValue(row.Key, out int index)) {
                 int limit = _profile == ProjectNativeProfile.Mpp9 ? byte.MaxValue : ushort.MaxValue;

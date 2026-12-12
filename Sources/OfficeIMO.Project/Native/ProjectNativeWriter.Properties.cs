@@ -45,7 +45,8 @@ internal sealed partial class ProjectNativeWriter {
         foreach (int slot in _writtenBaselineSlots)
             props.Set(0x02401395u + (uint)slot, 4, Date(_document.BaselineSavedAt[slot]!.Value));
         if (_document.Calendar != null && _document.Calendar.IsBaseCalendar == true && !string.IsNullOrWhiteSpace(_document.Calendar.Name)) {
-            props.Set(0x0240000e, 0, Text(_document.Calendar.Name ?? string.Empty));
+            if (_new || Changed("/Settings/Calendar") || Changed(Path(_document.Calendar, "Calendar") + "/Name"))
+                props.Set(0x0240000e, 0, Text(_document.Calendar.Name ?? string.Empty));
             if (_profile.HasExtendedRecords) props.Set(0x024013c2, 0, EntityGuid(_document.Calendar, 5).ToByteArray());
         }
         else AddDiagnostic(ProjectDiagnostics.Create("PROJECT_NATIVE_CALENDAR_REQUIRED", OfficeDiagnosticSeverity.Error, "Native output requires an explicit named base calendar.", "/Settings/Calendar"));

@@ -4,6 +4,55 @@ namespace OfficeIMO.Project.Tests;
 
 public sealed class ProjectNativeResaveTests {
     [Theory]
+    [InlineData("Project2024Contours", "Staggered.mpp", 3, 8)]
+    [InlineData("Project2024", "delivery.mpp", 2, 3)]
+    public void AppendingAnUnassignedResourceKeepsExistingRowsAndPresentationStreams(string fixture, string name, int displayId, int assignments) {
+        var bytes = File.ReadAllBytes(ProjectNativeTests.Fixture(name, fixture));
+        Assert.True(OfficeCompoundFileReader.TryRead(bytes, out OfficeCompoundFile? original, out var error), error);
+        using var source = ProjectDocument.Load(new MemoryStream(bytes));
+        var resource = source.Resources.AddWork("Inspector");
+        resource.Calendar = source.Calendars.Add(resource.Name!, source.Calendar);
+        resource.StandardRate = 110;
+        resource.MaxUnits = ProjectUnits.Percent(100);
+        using var output = new MemoryStream();
+        source.Save(output);
+        Assert.True(OfficeCompoundFileReader.TryRead(output.ToArray(), out OfficeCompoundFile? saved, out error), error);
+        foreach (var pair in original!.Streams) {
+            var next = saved!.Streams[pair.Key];
+            if (pair.Key == "   114/Props") continue;
+            if (pair.Key.StartsWith("   114/TBkndRsc/", StringComparison.Ordinal) ||
+                pair.Key.StartsWith("   114/TBkndCal/", StringComparison.Ordinal)) {
+                int header = pair.Key.EndsWith("VarMeta", StringComparison.Ordinal) ? 24 :
+                    pair.Key.EndsWith("Meta", StringComparison.Ordinal) ? 16 : 0;
+                Assert.Equal(pair.Value.Skip(header), next.Take(pair.Value.Length).Skip(header));
+            } else Assert.Equal(pair.Value, next);
+        }
+        output.Position = 0;
+        using var copy = ProjectDocument.Load(output);
+        var added = copy.Resources.GetByUid(resource.Uid);
+        Assert.Equal(displayId, added.DisplayId);
+        Assert.Equal(110m, added.StandardRate);
+        Assert.Same(copy.Calendar, added.Calendar!.BaseCalendar);
+        Assert.Equal(assignments, copy.Assignments.Count);
+        Assert.Equal(source.Assignments.Select(a => (a.Uid, a.Task?.Uid, a.Resource?.Uid, a.Work, a.Cost)),
+            copy.Assignments.Select(a => (a.Uid, a.Task?.Uid, a.Resource?.Uid, a.Work, a.Cost)));
+
+        var nextResource = copy.Resources.AddWork("Verifier");
+        nextResource.Calendar = copy.Calendars.Add("Verifier", copy.Calendar);
+        nextResource.StandardRate = 145;
+        nextResource.MaxUnits = ProjectUnits.Percent(100);
+        copy.Resources.GetByUid(1).StandardRate = 150;
+        Assert.Contains(copy.AssessSave().Diagnostics, d => d.Code == "PROJECT_NATIVE_STRUCTURAL_OPAQUE");
+        copy.Resources.GetByUid(1).StandardRate = 125;
+        using var second = new MemoryStream();
+        copy.Save(second);
+        second.Position = 0;
+        using var reopened = ProjectDocument.Load(second);
+        Assert.Equal("Verifier", reopened.Resources.GetByUid(nextResource.Uid).Calendar!.Name);
+        Assert.Equal(assignments, reopened.Assignments.Count);
+    }
+
+    [Theory]
     [InlineData(false)]
     [InlineData(true)]
     public void PaddedAndPackedAliasOffsetsSurviveAResize(bool packed) {
