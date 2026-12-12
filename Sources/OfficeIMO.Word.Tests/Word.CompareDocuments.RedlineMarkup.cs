@@ -3039,6 +3039,45 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
+        public void CompareRedlineKeepsUnchangedWordsAndRunStylesInACell() {
+            string prefix = Path.Combine(_directoryWithFiles, "compare_cell_word_replacement");
+            string source = prefix + "_source.docx", target = prefix + "_target.docx", output = prefix + "_output.docx";
+            WriteCell(source, "annual");
+            WriteCell(target, "monthly");
+
+            WordDocumentComparer.Compare(source, target, output);
+
+            using (var result = WordprocessingDocument.Open(output, false)) {
+                var cell = result.MainDocumentPart!.Document.Body!.Descendants<TableCell>().Last();
+                var inserted = Assert.Single(cell.Descendants<InsertedRun>());
+                var deleted = Assert.Single(cell.Descendants<DeletedRun>());
+                Assert.Equal("monthly", inserted.InnerText);
+                Assert.Equal("annual", deleted.InnerText);
+                Assert.Single(inserted.Descendants<Italic>());
+                Assert.Single(deleted.Descendants<Italic>());
+                var label = cell.Elements<Paragraph>().Single().Elements<Run>().First();
+                Assert.Equal("Billing ", label.InnerText);
+                Assert.NotNull(label.RunProperties?.Bold);
+            }
+            foreach (bool accept in new[] { true, false }) {
+                using var package = WordprocessingDocument.Open(ResolveRedline(output, prefix, accept), false);
+                var cell = package.MainDocumentPart!.Document.Body!.Descendants<TableCell>().Last();
+                Assert.Equal(accept ? "Billing monthly plan" : "Billing annual plan", cell.InnerText);
+            }
+
+            static void WriteCell(string path, string interval) {
+                using WordDocument document = WordDocument.Create(path);
+                var cells = document.AddTable(1, 2).Rows[0].Cells;
+                cells[0].Paragraphs[0].Text = "Account";
+                var paragraph = cells[1].Paragraphs[0];
+                paragraph.AddText("Billing ").Bold = true;
+                paragraph.AddText(interval).Italic = true;
+                paragraph.AddText(" plan");
+                document.Save();
+            }
+        }
+
+        [Fact]
         public void CompareStructureRedlineKeepsCellCommentsWithTheirRows() {
             string sourcePath = Path.Combine(_directoryWithFiles, "compare_redline_cell_comments_source.docx");
             using (WordDocument document = WordDocument.Create(sourcePath)) {

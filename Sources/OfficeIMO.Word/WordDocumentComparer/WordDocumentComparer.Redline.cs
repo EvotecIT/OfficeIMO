@@ -292,13 +292,16 @@ namespace OfficeIMO.Word {
                         }
 
                         if (cellIndex >= 0 && cellIndex < cells.Count) {
-                            RewriteCellWithTrackedText(cells[cellIndex], finding.SourceText, finding.TargetText, options);
-                            if (finding.ModifiedCellSourceRow is int sourceRow && finding.SourceIndex is int sourceCell &&
-                                result.ModifiedTableSources.TryGetValue(tableIndex, out int sourceTable) && sourceTable < sourceTables.Count &&
-                                finding.SourceText != null && finding.SourceText.Contains(CellParagraphSeparator) &&
-                                !string.IsNullOrEmpty(finding.TargetText) && !finding.TargetText!.Contains(CellParagraphSeparator)) {
-                                KeepDeletedCellParagraphs(sourceTables[sourceTable], sourceRow, sourceCell,
-                                    finding.SourceText, cells[cellIndex], targetDocument, options);
+                            OfficeXmlNode cell = cells[cellIndex];
+                            if (!TryTrackCellWords(sourceTables, tableIndex, cell, finding, result, options)) {
+                                RewriteCellWithTrackedText(cells[cellIndex], finding.SourceText, finding.TargetText, options);
+                                if (finding.ModifiedCellSourceRow is int sourceRow && finding.SourceIndex is int sourceCell &&
+                                    result.ModifiedTableSources.TryGetValue(tableIndex, out int sourceTable) && sourceTable < sourceTables.Count &&
+                                    finding.SourceText != null && finding.SourceText.Contains(CellParagraphSeparator) &&
+                                    !string.IsNullOrEmpty(finding.TargetText) && !finding.TargetText!.Contains(CellParagraphSeparator)) {
+                                    KeepDeletedCellParagraphs(sourceTables[sourceTable], sourceRow, sourceCell,
+                                        finding.SourceText, cells[cellIndex], targetDocument, options);
+                                }
                             }
                             RemoveEmptyWordColorAttributes(targetTables[tableIndex].Table);
                             rewrittenCells.Add(cellKey);
@@ -629,6 +632,39 @@ namespace OfficeIMO.Word {
                     entries.Add(new RedlineTableEntry(partKey, container, ordered.Element, localIndex));
                     localIndex++;
                 }
+            }
+        }
+
+        // A single text paragraph can use the same word comparison as the body. Keep
+        // the target's paragraph and runs instead of replacing all its text and formatting.
+        private static bool TryTrackCellWords(IReadOnlyList<RedlineTableEntry> sources, int tableIndex, OfficeXmlNode target,
+            WordComparisonFinding finding, WordComparisonResult result, WordComparisonOptions options) {
+            if (finding.ModifiedCellSourceRow is not int rowIndex || finding.SourceIndex is not int cellIndex ||
+                !result.ModifiedTableSources.TryGetValue(tableIndex, out int sourceIndex) || sourceIndex < 0 || sourceIndex >= sources.Count ||
+                string.IsNullOrEmpty(finding.SourceText) || string.IsNullOrEmpty(finding.TargetText) || finding.SourceText == finding.TargetText ||
+                !PlainParagraph(target, finding.TargetText!, out OfficeXmlNode edited)) return false;
+
+            var rows = TableRows(sources[sourceIndex].Table);
+            if (rowIndex < 0 || rowIndex >= rows.Count) return false;
+            var cells = RowCells(rows[rowIndex]);
+            return cellIndex >= 0 && cellIndex < cells.Count &&
+                PlainParagraph(cells[cellIndex], finding.SourceText!, out OfficeXmlNode original) &&
+                TryRewriteParagraphWithWordDiff(original, edited, options);
+
+            static bool PlainParagraph(OfficeXmlNode cell, string text, out OfficeXmlNode paragraph) {
+                paragraph = cell.Child(W, "p");
+                if (paragraph.IsNone) return false;
+                foreach (OfficeXmlNode block in cell.Children()) {
+                    if (block != paragraph && !block.Is(W, "tcPr")) return false;
+                }
+                foreach (OfficeXmlNode run in paragraph.Children()) {
+                    if (run.Is(W, "pPr")) continue;
+                    if (!run.Is(W, "r")) return false;
+                    foreach (OfficeXmlNode child in run.Children()) {
+                        if (!child.Is(W, "rPr") && !child.Is(W, "t")) return false;
+                    }
+                }
+                return GetParagraphText(paragraph) == text;
             }
         }
 
