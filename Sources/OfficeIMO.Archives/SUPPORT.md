@@ -230,9 +230,10 @@ Unix modes can be restored on Linux and macOS.
 
 The [7-Zip producer fixtures](../OfficeIMO.Archives.Tests/Fixtures/IndependentSevenZip/manifest.json)
 cover plain and encoded headers, solid LZMA and LZMA2, Delta and Copy.
-The [branch-filter fixture replay](../../Build/Archives/SevenZipBranchFilters/README.md) covers x86 overlap,
-ARM64 and RISC-V start offsets, instructions crossing member and compression chunk boundaries,
-and byte comparisons for all eight simple filters.
+The [branch-filter fixture replay](../../Build/Archives/SevenZipBranchFilters/README.md) compares
+x86, ARM and ARM64 bytes and covers instructions crossing member and compression chunk boundaries.
+[SolidCopyMatchesProducerBytesAcrossAMemberSplit](../OfficeIMO.Archives.Tests/SevenZipBranchFilterTests.cs)
+compares all eight simple filters against 7-Zip output across a member boundary.
 The [split and prepended archive replay](../../Build/Archives/SevenZipEnvelope/README.md)
 covers seams in the signature, input offsets, packed data and encoded metadata.
 The [Deflate fixture replay](../../Build/Archives/SevenZipDeflate/README.md) covers solid substream boundaries,
