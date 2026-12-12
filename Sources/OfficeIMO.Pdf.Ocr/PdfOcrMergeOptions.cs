@@ -83,7 +83,7 @@ public sealed class PdfOcrMergeOptions {
     public int MaxNativeTextOverlapIntersectionsPerWord { get; set; } = 10_000;
     /// <summary>Maximum characters retained in one merged native/OCR text result.</summary>
     public int MaxMergedTextCharactersPerPage { get; set; } = 8 * 1024 * 1024;
-    /// <summary>Copies these options without checking them. Recognition checks them when it starts.</summary>
+    /// <summary>Copies these options without checking them. <see cref="Validate"/> checks them, and recognition calls it when it starts.</summary>
     public PdfOcrMergeOptions Clone() {
         return new PdfOcrMergeOptions {
             AwaitProviderSettlement = AwaitProviderSettlement,
@@ -143,7 +143,8 @@ public sealed class PdfOcrMergeOptions {
         return pages;
     }
 
-    internal void Validate() {
+    /// <summary>Checks every setting and throws for the first one that recognition cannot use.</summary>
+    public void Validate() {
         ScanProcessing?.Validate();
         Perspective?.Validate();
         ArgumentNullException.ThrowIfNull(Regions);

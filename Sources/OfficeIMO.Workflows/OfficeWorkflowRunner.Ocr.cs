@@ -27,7 +27,7 @@ public sealed partial class OfficeWorkflowRunner {
             var policy = request.FileConflict;
             var limits = request.Limits.CloneAndValidate();
             var options = request.Ocr.Clone();
-            ArgumentNullException.ThrowIfNull(options.ReadOptions);
+            options.Validate();
             var selector = request.PageSelector;
             if (selector is not null && options.ReadOptions.PageSelection is not null)
                 throw new ArgumentException("Choose a page selector or an absolute OCR selection, not both.");
