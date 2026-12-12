@@ -2175,6 +2175,24 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
+        public void CompareStructureRestoresDeletedCellsAroundANestedTable() {
+            string prefix = Path.Combine(_directoryWithFiles, "compare_deleted_cells_nested_table");
+            string source = prefix + "_source.docx", target = prefix + "_target.docx", output = prefix + "_output.docx";
+            var original = CreateComparisonTable(new[] { "D", "A", "P", "B", "X", "C" });
+            original.Descendants<TableCell>().ElementAt(2).Append(CreateComparisonTable(new[] { "Nested" }), new Paragraph());
+            CreateDocumentWithTables(source, original);
+            CreateDocumentWithTables(target, CreateComparisonTable(new[] { "A", "B", "C" }));
+
+            WordDocumentComparer.Compare(source, target, output);
+
+            using var rejected = WordprocessingDocument.Open(ResolveRedline(output, prefix, false), false);
+            var cells = rejected.MainDocumentPart!.Document.Body!.Elements<Table>().Single()
+                .Elements<TableRow>().Single().Elements<TableCell>().ToList();
+            Assert.Equal(new[] { "D", "A", "PNested", "B", "X", "C" }, cells.Select(cell => cell.InnerText));
+            Assert.Equal("Nested", Assert.Single(cells[2].Elements<Table>()).InnerText);
+        }
+
+        [Fact]
         public void CompareStructureRejectsEditedCellsInOrderAfterAnEmptyCellIsRemoved() {
             string prefix = Path.Combine(_directoryWithFiles, "compare_row_without_empty_label");
             string source = prefix + "_source.docx", target = prefix + "_target.docx", output = prefix + "_output.docx";

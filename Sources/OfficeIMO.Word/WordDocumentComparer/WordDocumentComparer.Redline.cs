@@ -319,7 +319,9 @@ namespace OfficeIMO.Word {
                             int targetCellIndex = finding.DeletedCellTargetIndex + placed;
                             List<OfficeXmlNode> sourceCells = RowCells(sourceRows[rowIndex]);
                             string deletedCellKey = CreateTableCellKey(tableIndex, targetRowIndex, targetCellIndex) + "/deleted/" + rowIndex.ToString(System.Globalization.CultureInfo.InvariantCulture) + "/" + cellIndex.ToString(System.Globalization.CultureInfo.InvariantCulture);
-                            if (rewrittenCells.Contains(deletedCellKey) || nestedTableParentCellKeys.Contains(CreateTableCellKey(tableIndex, targetRowIndex, finding.DeletedCellTargetIndex))) {
+                            // A deletion creates a new cell, so it cannot overwrite a nested table at
+                            // this gap. Restore the parent text first so the table pass can find it.
+                            if (rewrittenCells.Contains(deletedCellKey)) {
                                 break;
                             }
 
