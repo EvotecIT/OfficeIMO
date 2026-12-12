@@ -1,5 +1,4 @@
 using System.Globalization;
-using System.IO.Packaging;
 using System.Text;
 using System.Xml;
 using System.Xml.Linq;
@@ -106,7 +105,7 @@ namespace OfficeIMO.Visio {
             return effectiveMasters.TryGetValue(shape.Id, out VisioMaster? master) ? master : null;
         }
 
-        private static void WriteRawMasterRelationships(Package package, PackagePart masterPart, VisioMaster master, int masterPartNumber) {
+        private static void WriteRawMasterRelationships(VisioPackage package, VisioPackagePart masterPart, VisioMaster master, int masterPartNumber) {
             for (int i = 0; i < master.RawMasterRelationships.Count; i++) {
                 VisioAssets.MasterRelationshipContent relationship = master.RawMasterRelationships[i];
                 if (string.IsNullOrWhiteSpace(relationship.Id) || string.IsNullOrWhiteSpace(relationship.Type) || string.IsNullOrWhiteSpace(relationship.Target)) {
@@ -114,7 +113,7 @@ namespace OfficeIMO.Visio {
                 }
 
                 if (relationship.IsExternal || relationship.Data == null || relationship.Data.Length == 0) {
-                    masterPart.CreateRelationship(new Uri(relationship.Target, UriKind.RelativeOrAbsolute), TargetMode.External, relationship.Type, relationship.Id);
+                    masterPart.CreateRelationship(relationship.Type, relationship.Target!, relationship.Id, external: true);
                     continue;
                 }
 
@@ -124,14 +123,14 @@ namespace OfficeIMO.Visio {
                 }
 
                 string mediaName = $"officeimo-master{masterPartNumber}-rel{i + 1}{extension}";
-                Uri mediaUri = new($"/visio/media/{mediaName}", UriKind.Relative);
-                if (!package.PartExists(mediaUri)) {
-                    PackagePart mediaPart = package.CreatePart(mediaUri, string.IsNullOrWhiteSpace(relationship.ContentType) ? "application/octet-stream" : relationship.ContentType);
-                    using Stream mediaStream = mediaPart.GetStream(FileMode.Create, FileAccess.Write);
+                string mediaPartName = "/visio/media/" + mediaName;
+                if (!package.PartExists(mediaPartName)) {
+                    VisioPackagePart mediaPart = package.CreatePart(mediaPartName, string.IsNullOrWhiteSpace(relationship.ContentType) ? "application/octet-stream" : relationship.ContentType);
+                    using Stream mediaStream = mediaPart.OpenWrite();
                     mediaStream.Write(relationship.Data, 0, relationship.Data.Length);
                 }
 
-                masterPart.CreateRelationship(new Uri("../media/" + mediaName, UriKind.Relative), TargetMode.Internal, relationship.Type, relationship.Id);
+                masterPart.CreateRelationship(relationship.Type, "../media/" + mediaName, relationship.Id);
             }
         }
 

@@ -104,6 +104,33 @@ internal sealed partial class OfficeOpcEditablePackage : IDisposable {
         }
     }
 
+    /// <summary>
+    /// Replaces parts stored as interleaved pieces with the logical parts they make up, within
+    /// the default package size limits. A package without pieces is left as it is.
+    /// </summary>
+    /// <exception cref="InvalidDataException">The pieces of a part are incomplete, ambiguous or too large.</exception>
+    internal void AssembleInterleavedParts(CancellationToken cancellationToken) {
+        string[] pieces = PartNames.Where(OfficeOpcPieceAssembler.HasPieceSuffix).ToArray();
+        if (pieces.Length == 0) return;
+        var policy = new OfficePackageSecurityOptions();
+        long remaining = policy.MaxTotalUncompressedBytes;
+        var physical = new Dictionary<string, byte[]>(StringComparer.OrdinalIgnoreCase);
+        foreach (string piece in pieces) {
+            cancellationToken.ThrowIfCancellationRequested();
+            if (!TryGetStoredLength(piece, out long length) || length > Math.Min(remaining, policy.MaxPartUncompressedBytes)) {
+                throw new InvalidDataException("Interleaved package content exceeds the package size limit.");
+            }
+            physical.Add(piece, ReadPartBytes(piece));
+            remaining -= length;
+        }
+        Dictionary<string, byte[]> logical = OfficeOpcPieceAssembler.Assemble(physical, checked((int)policy.MaxPartUncompressedBytes), cancellationToken);
+        foreach (string name in logical.Keys) {
+            if (PartExists(name)) throw new InvalidDataException("OPC part has both atomic and interleaved storage.");
+        }
+        foreach (KeyValuePair<string, byte[]> part in logical) CreateBinaryPart(part.Key, null, part.Value);
+        foreach (string piece in pieces) DeletePart(piece);
+    }
+
     /// <summary>Creates an empty package with a content-types catalog that knows XML and relationship parts.</summary>
     internal static OfficeOpcEditablePackage Create(DateTime? modified = null) {
         var package = new OfficeOpcEditablePackage(null, modified ?? DateTime.Now);

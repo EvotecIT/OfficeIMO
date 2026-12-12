@@ -1067,41 +1067,30 @@ public sealed class PackageDependencyGuardrailTests {
     // reference or a NuGet dependency.
     [Fact]
     public void PackableProjects_DoNotDependOnTheOpenXmlSdk() =>
-        AssertPackableProjectsDoNotReach("the Open XML SDK", IsOpenXmlSdkPackage, allowedOwner: null);
+        AssertPackableProjectsDoNotReach("the Open XML SDK", IsOpenXmlSdkPackage);
 
-    // Visio still reads and writes its packages through System.IO.Packaging; no other package may take it up.
     [Fact]
-    public void PackableProjects_DoNotDependOnSystemIOPackagingOutsideVisio() =>
+    public void PackableProjects_DoNotDependOnSystemIOPackaging() =>
         AssertPackableProjectsDoNotReach("System.IO.Packaging",
-            static id => id.Equals("System.IO.Packaging", StringComparison.OrdinalIgnoreCase),
-            allowedOwner: "Sources/OfficeIMO.Visio/OfficeIMO.Visio.csproj");
+            static id => id.Equals("System.IO.Packaging", StringComparison.OrdinalIgnoreCase));
 
     /// <summary>
     /// Fails when a packable project references a matching package, directly or through a project reference, or
-    /// resolves one in its restored assets. Only <paramref name="allowedOwner"/> may reference it, and projects that
-    /// reference that owner may resolve it.
+    /// resolves one in its restored assets.
     /// </summary>
-    private static void AssertPackableProjectsDoNotReach(string description, Func<string, bool> isPackage, string? allowedOwner) {
+    private static void AssertPackableProjectsDoNotReach(string description, Func<string, bool> isPackage) {
         string[] packable = EnumerateProjectFiles()
             .Where(static path => !IsNonProductionProject(path) && !IsBuildOrWebsiteProject(path) && IsPackable(path))
             .ToArray();
         Assert.NotEmpty(packable);
-        string? owner = allowedOwner == null ? null : GetRepositoryPath(allowedOwner);
-        if (owner != null) Assert.True(File.Exists(owner), "Project file is missing: " + owner);
 
         var violations = new List<string>();
         foreach (string project in packable) {
-            bool reachesOwner = false;
             foreach (string reached in ProjectClosure(project)) {
-                if (owner != null && string.Equals(Path.GetFullPath(reached), Path.GetFullPath(owner), StringComparison.OrdinalIgnoreCase)) {
-                    reachesOwner = true;
-                    continue;
-                }
                 foreach (string package in GetPackageReferences(reached).Where(isPackage)) {
                     violations.Add(GetRepositoryRelativePath(project) + " -> " + GetRepositoryRelativePath(reached) + " references " + package);
                 }
             }
-            if (reachesOwner) continue;
             // A restored project lists every package it resolves, so a NuGet dependency that brings the package in shows up here.
             string assets = Path.Combine(Path.GetDirectoryName(project)!, "obj", "project.assets.json");
             if (!File.Exists(assets)) continue;

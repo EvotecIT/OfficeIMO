@@ -1,4 +1,3 @@
-using System.IO.Packaging;
 using System.Xml;
 using System.Xml.Linq;
 using OfficeIMO.Provenance;
@@ -43,13 +42,13 @@ public partial class VisioDocument {
             throw new NotSupportedException("The filename extension is not an OfficeIMO-owned Visio Open XML format.");
         }
         using var stream = new MemoryStream(data, writable: false);
-        using Package package = Package.Open(stream, FileMode.Open, FileAccess.Read);
-        PackageRelationship[] relationships = package.GetRelationshipsByType(DocumentRelationship).ToArray();
-        if (relationships.Length != 1 || relationships[0].TargetMode != TargetMode.Internal) {
+        using VisioPackage package = VisioPackage.Open(stream);
+        OfficeOpcRelationship[] relationships = package.GetRelationships(null, DocumentRelationship).ToArray();
+        if (relationships.Length != 1 || relationships[0].IsExternal) {
             throw new InvalidDataException("The package is not a supported Visio document.");
         }
-        Uri documentUri = PackUriHelper.ResolvePartUri(relationships[0].SourceUri, relationships[0].TargetUri);
-        if (!package.PartExists(documentUri) || !VisioPackageFormat.TryFromContentType(package.GetPart(documentUri).ContentType, out VisioPackageType actualType)) {
+        string documentName = VisioPackage.GetTargetName(relationships[0]);
+        if (!package.PartExists(documentName) || !VisioPackageFormat.TryFromContentType(package.GetPart(documentName).ContentType, out VisioPackageType actualType)) {
             throw new InvalidDataException("The package is not a supported Visio document.");
         }
         if (actualType != expectedType) {
@@ -63,19 +62,19 @@ public partial class VisioDocument {
 
     private static bool HasRelationshipOwnedApplicationSignatureMetadata(byte[] data, OfficeProvenanceOptions limits) {
         using var stream = new MemoryStream(data, writable: false);
-        using Package package = Package.Open(stream, FileMode.Open, FileAccess.Read);
-        var inspected = new HashSet<Uri>();
-        foreach (PackageRelationship relationship in package.GetRelationshipsByType(ExtendedPropertiesRelationship)) {
-            if (relationship.TargetMode != TargetMode.Internal) continue;
-            Uri partUri = PackUriHelper.ResolvePartUri(relationship.SourceUri, relationship.TargetUri);
-            if (!inspected.Add(partUri) || !package.PartExists(partUri)) continue;
-            PackagePart part = package.GetPart(partUri);
+        using VisioPackage package = VisioPackage.Open(stream);
+        var inspected = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (OfficeOpcRelationship relationship in package.GetRelationships(null, ExtendedPropertiesRelationship)) {
+            if (relationship.IsExternal) continue;
+            string partName = VisioPackage.GetTargetName(relationship);
+            if (!inspected.Add(partName) || !package.PartExists(partName)) continue;
+            VisioPackagePart part = package.GetPart(partName);
             if (!string.Equals(part.ContentType, ExtendedPropertiesContentType, StringComparison.OrdinalIgnoreCase)) {
                 throw new InvalidDataException("A Visio extended-properties relationship targets a part with an unexpected content type.");
             }
-            using Stream input = part.GetStream(FileMode.Open, FileAccess.Read);
+            using Stream input = part.OpenRead();
             byte[] xml = ReadBoundedXml(input, limits);
-            // System.IO.Packaging can surface an owned but empty extended-properties part.
+            // Some writers leave an owned but empty extended-properties part.
             // It carries no DigSig evidence and must not make unrelated native signatures
             // impossible to remove.
             if (xml.Length == 0) continue;
@@ -92,57 +91,57 @@ public partial class VisioDocument {
 
     private static OfficeProvenanceSignatureStripResult StripPackageSignatures(byte[] data, OfficeProvenanceRemovalOptions options) {
         OfficeProvenanceOptions limits = options.Limits;
-        using var stream = new OfficeProvenanceBoundedMemoryStream(options.EffectiveMaxIntermediateBytes, data.Length);
-        stream.Write(data, 0, data.Length);
-        stream.Position = 0;
+        long maximumBytes = options.EffectiveMaxIntermediateBytes;
+        if (data.LongLength > maximumBytes)
+            throw OfficeProvenanceLimitException.CreateOutput($"The rewritten asset exceeds the configured output limit of {maximumBytes} bytes.");
+        using var input = new MemoryStream(data, writable: false);
+        using var output = new OfficeProvenanceBoundedMemoryStream(maximumBytes, data.Length);
         bool hadSignatures = false;
-        using (Package package = Package.Open(stream, FileMode.Open, FileAccess.ReadWrite)) {
-            PackageRelationship[] origins = package.GetRelationshipsByType(SignatureOriginRelationship).ToArray();
-            var originParts = new List<PackagePart>();
-            var signatureParts = new List<PackagePart>();
-            foreach (PackageRelationship relationship in origins) {
+        using (VisioPackage package = VisioPackage.Open(input)) {
+            OfficeOpcRelationship[] origins = package.GetRelationships(null, SignatureOriginRelationship).ToArray();
+            var signatureParts = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            foreach (OfficeOpcRelationship relationship in origins) {
                 hadSignatures = true;
-                if (relationship.TargetMode == TargetMode.External) continue;
-                Uri originUri = PackUriHelper.ResolvePartUri(relationship.SourceUri, relationship.TargetUri);
-                if (package.PartExists(originUri)) {
-                    PackagePart origin = package.GetPart(originUri);
+                if (relationship.IsExternal) continue;
+                string originName = VisioPackage.GetTargetName(relationship);
+                if (package.PartExists(originName)) {
+                    VisioPackagePart origin = package.GetPart(originName);
                     if (!string.Equals(origin.ContentType, SignatureOriginContentType, StringComparison.OrdinalIgnoreCase)) {
                         throw new InvalidDataException("A Visio signature-origin relationship targets a part with an unexpected content type.");
                     }
-                    originParts.Add(origin);
-                    ValidateRelationshipNodeBudget(package, origin.Uri, limits);
-                    foreach (PackageRelationship signature in origin.GetRelationshipsByType(SignaturePartRelationship).ToArray()) {
-                        if (signature.TargetMode == TargetMode.External) continue;
-                        Uri signatureUri = PackUriHelper.ResolvePartUri(origin.Uri, signature.TargetUri);
-                        if (!package.PartExists(signatureUri)) continue;
-                        PackagePart signaturePart = package.GetPart(signatureUri);
+                    signatureParts.Add(origin.Name);
+                    ValidateRelationshipNodeBudget(package, origin.Name, limits);
+                    foreach (OfficeOpcRelationship signature in origin.GetRelationships(SignaturePartRelationship).ToArray()) {
+                        if (signature.IsExternal) continue;
+                        string signatureName = VisioPackage.GetTargetName(signature);
+                        if (!package.PartExists(signatureName)) continue;
+                        VisioPackagePart signaturePart = package.GetPart(signatureName);
                         if (!string.Equals(signaturePart.ContentType, SignaturePartContentType, StringComparison.OrdinalIgnoreCase)) {
                             throw new InvalidDataException("A Visio signature relationship targets a part with an unexpected content type.");
                         }
-                        signatureParts.Add(signaturePart);
+                        signatureParts.Add(signaturePart.Name);
                     }
                 }
             }
-            foreach (PackagePart signaturePart in signatureParts.Distinct()) package.DeletePart(signaturePart.Uri);
-            foreach (PackagePart originPart in originParts.Distinct()) package.DeletePart(originPart.Uri);
-            foreach (PackageRelationship relationship in origins) {
-                package.DeleteRelationship(relationship.Id);
+            foreach (string name in signatureParts) package.DeletePart(name);
+            foreach (OfficeOpcRelationship relationship in origins) {
+                package.DeleteRelationship(null, relationship.Id);
             }
 
-            var appPropertiesUris = new HashSet<Uri>();
-            foreach (PackageRelationship relationship in package.GetRelationshipsByType(ExtendedPropertiesRelationship)) {
-                if (relationship.TargetMode != TargetMode.Internal) continue;
-                appPropertiesUris.Add(PackUriHelper.ResolvePartUri(relationship.SourceUri, relationship.TargetUri));
+            var appPropertiesNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            foreach (OfficeOpcRelationship relationship in package.GetRelationships(null, ExtendedPropertiesRelationship)) {
+                if (relationship.IsExternal) continue;
+                appPropertiesNames.Add(VisioPackage.GetTargetName(relationship));
             }
-            foreach (Uri appPropertiesUri in appPropertiesUris) {
-                if (!package.PartExists(appPropertiesUri)) continue;
-                PackagePart appProperties = package.GetPart(appPropertiesUri);
+            foreach (string appPropertiesName in appPropertiesNames) {
+                if (!package.PartExists(appPropertiesName)) continue;
+                VisioPackagePart appProperties = package.GetPart(appPropertiesName);
                 if (!string.Equals(appProperties.ContentType, ExtendedPropertiesContentType, StringComparison.OrdinalIgnoreCase)) {
                     throw new InvalidDataException("A Visio extended-properties relationship targets a part with an unexpected content type.");
                 }
                 XDocument? document = null;
-                using (Stream input = appProperties.GetStream(FileMode.Open, FileAccess.Read)) {
-                    byte[] xml = ReadBoundedXml(input, limits);
+                using (Stream appInput = appProperties.OpenRead()) {
+                    byte[] xml = ReadBoundedXml(appInput, limits);
                     if (xml.Length != 0) {
                         OfficeProvenanceXml.ValidateMaterializedNodeBudget(xml, limits, "Visio app metadata");
                         using var xmlInput = new MemoryStream(xml, writable: false);
@@ -155,19 +154,20 @@ public partial class VisioDocument {
                 if (digitalSignatures.Length != 0) {
                     hadSignatures = true;
                     foreach (XElement element in digitalSignatures) element.Remove();
-                    using Stream output = appProperties.GetStream(FileMode.Create, FileAccess.Write);
-                    document!.Save(output, SaveOptions.DisableFormatting);
+                    using Stream appOutput = appProperties.OpenWrite();
+                    document!.Save(appOutput, SaveOptions.DisableFormatting);
                 }
             }
+            if (!hadSignatures) return new OfficeProvenanceSignatureStripResult(data, hadSignatures: false);
+            package.Save(output);
         }
-        return new OfficeProvenanceSignatureStripResult(stream.ToArray(), hadSignatures);
+        return new OfficeProvenanceSignatureStripResult(output.ToArray(), hadSignatures: true);
     }
 
-    private static void ValidateRelationshipNodeBudget(Package package, Uri sourcePartUri, OfficeProvenanceOptions limits) {
-        Uri relationshipPartUri = PackUriHelper.GetRelationshipPartUri(sourcePartUri);
-        if (!package.PartExists(relationshipPartUri)) return;
-        PackagePart relationshipPart = package.GetPart(relationshipPartUri);
-        using Stream input = relationshipPart.GetStream(FileMode.Open, FileAccess.Read);
+    private static void ValidateRelationshipNodeBudget(VisioPackage package, string sourcePartName, OfficeProvenanceOptions limits) {
+        string relationshipPartName = OfficeOpcPartNames.GetRelationshipsPartName(sourcePartName);
+        if (!package.PartExists(relationshipPartName)) return;
+        using Stream input = package.OpenRead(relationshipPartName);
         byte[] xml = ReadBoundedXml(input, limits);
         OfficeProvenanceXml.ValidateMaterializedNodeBudget(xml, limits, "Visio signature relationships");
     }

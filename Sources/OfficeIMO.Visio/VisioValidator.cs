@@ -1,4 +1,3 @@
-using System.IO.Packaging;
 using System.IO.Compression;
 using System.Xml.Linq;
 using System.Xml;
@@ -74,7 +73,8 @@ namespace OfficeIMO.Visio {
                 issues.Add("Missing Override for /visio/pages/page1.xml -> application/vnd.ms-visio.page+xml.");
             }
 
-            using Package pkg = Package.Open(vsdxPath, FileMode.Open, FileAccess.Read, FileShare.Read);
+            using FileStream source = new(vsdxPath, FileMode.Open, FileAccess.Read, FileShare.Read);
+            using VisioPackage pkg = VisioPackage.Open(source);
 
             if (TryLoadPackageXml(pkg, "/_rels/.rels", "relationship", issues, out XDocument? rootRels)) {
                 XElement? docRel = rootRels.Root!.Elements(pr + "Relationship").FirstOrDefault(r => RelationshipTargetMatches(r, "/visio/document.xml"));
@@ -149,10 +149,9 @@ namespace OfficeIMO.Visio {
                         continue;
                     }
 
-                    Uri partUri = PackUriHelper.ResolvePartUri(new Uri("/visio/pages/pages.xml", UriKind.Relative), new Uri(target, UriKind.Relative));
-                    string partName = partUri.ToString();
+                    string partName = OfficeOpcPartNames.ResolveRelationshipTarget("/visio/pages/_rels/pages.xml.rels", target) ?? target!;
 
-                    if (!pkg.PartExists(partUri)) {
+                    if (!pkg.PartExists(partName)) {
                         issues.Add($"Page {pageLabel}: Target part '{partName}' referenced by relationship '{rid}' is missing.");
                     } else if (processedPageParts.Add(partName) && TryLoadPackageXml(pkg, partName, "Visio", issues, out XDocument? pageXml)) {
                         string? badId = pageXml
@@ -204,16 +203,15 @@ namespace OfficeIMO.Visio {
             }
         }
 
-        private static bool TryLoadPackageXml(Package pkg, string partName, string partKind, List<string> issues, out XDocument document) {
+        private static bool TryLoadPackageXml(VisioPackage pkg, string partName, string partKind, List<string> issues, out XDocument document) {
             document = null!;
-            Uri partUri = new(partName, UriKind.Relative);
-            if (!pkg.PartExists(partUri)) {
+            if (!pkg.PartExists(partName)) {
                 issues.Add($"Missing required Visio {partKind} part '{partName}'.");
                 return false;
             }
 
             try {
-                using Stream stream = pkg.GetPart(partUri).GetStream();
+                using Stream stream = pkg.GetPart(partName).OpenRead();
                 using XmlReader reader = XmlReader.Create(stream, SecureXmlReaderSettings);
                 document = XDocument.Load(reader);
                 return true;
