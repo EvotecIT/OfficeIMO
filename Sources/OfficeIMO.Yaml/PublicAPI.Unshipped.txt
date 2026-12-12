@@ -1,1 +1,2 @@
 #nullable enable
+OfficeIMO.Yaml.YamlNode.Descendants<TNode>() -> System.Collections.Generic.IEnumerable<TNode!>!

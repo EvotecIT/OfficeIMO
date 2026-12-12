@@ -247,6 +247,7 @@ internal static class YamlScalarFormat {
                 if (!flow && !key && CanBeBlock(text)) return requested;
                 break;
             default:
+                if (flow && !key && text.Length != 0 && text[0] == ':') return ChooseNotPlain(text, flow, key, quote);
                 if (CanBePlain(text, flow, key) && !IsSchemaAmbiguous(text)) return YamlStyle.Plain;
                 return ChooseNotPlain(text, flow, key, quote);
         }

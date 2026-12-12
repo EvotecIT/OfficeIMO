@@ -27,6 +27,8 @@ The Event content column compares only kinds, values, tags, anchors and alias na
 
 Each adapter decodes bytes with YAML byte order mark and null-pattern detection and re-encodes saved text the same way, because both libraries read text rather than bytes. JSON loading uses each library's tree loader with one shared YAML 1.2 core-schema scalar resolver, so the JSON column compares structure loading rather than resolver choices. The SharpYaml syntax tree row reports only round-trips: the library documents it as reproducing its source text, and it has no event or value view.
 
+The conformance command returns a failure for strict engine discrepancies or an independent reader that still disagrees after reformatting. The report shows the original byte-preserving edit separately. For YamlDotNet and SharpYaml, the retry uses `YamlSaveOptions.Reformat` and compares both readers with the edited data before reformatting. It never rewrites the fixture. To include Python, install PyYAML and ruamel.yaml in a virtual environment and add `--python <path-to-venv-python>`. The runner invokes the interpreter in isolated UTF-8 mode. Both modules must be available and must agree on every applicable output without a reformat retry.
+
 ## Throughput workloads
 
 ```sh
@@ -44,7 +46,7 @@ Five benchmark classes cover the document operations, each with YamlDotNet as th
 
 VYaml runs in the parse and load classes only. It reads UTF-8, so each input is encoded once during setup. Its load lane is dynamic deserialization into dictionaries, lists and resolved scalars, because VYaml has no representation tree; setup checks those values against YamlDotNet. VYaml resolves the plain scalar `infinity` in one corpus file as a float, which the YAML 1.2 core schema reads as a string, so its `ManySmallFiles` load fails validation and is not timed.
 
-OneYaml runs in the load, load-and-save and edit-and-save classes. It has no public event parser or event emitter, so it has no parse or emit lane. Its load lane is untyped deserialization of every document from UTF-8 bytes, checked against YamlDotNet like VYaml's; its save lanes parse and write its lossless `YamlDocument`. It has no load-and-save lane because it has no document model, and no emit lane because its emitter writes values rather than replaying parser events with their anchors and tags.
+OneYaml runs in the load, load-and-save and edit-and-save classes. It has no public event parser or event emitter, so it has no parse or emit lane. Its load lane is untyped deserialization of every document from UTF-8 bytes, checked against YamlDotNet like VYaml's; its save lanes parse and write its lossless `YamlDocument`. Both lossless implementations dispose their documents inside the operation, returning rented buffers. Earlier runs that omitted OfficeIMO disposal overstate allocations for a caller using `using`.
 
 Every class runs these workloads:
 

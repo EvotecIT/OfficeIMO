@@ -42,7 +42,7 @@ public sealed class OfficeIMOYamlConformanceEngine : IYamlConformanceEngine {
 
     /// <inheritdoc />
     public IReadOnlyList<YamlConformanceNode> Load(byte[] yaml) {
-        YamlDocument document = YamlDocument.Load(new MemoryStream(yaml, writable: false), _loadOptions);
+        using YamlDocument document = YamlDocument.Load(new MemoryStream(yaml, writable: false), _loadOptions);
         var documents = new List<YamlConformanceNode>(document.Documents.Count);
         foreach (YamlDocumentPart part in document.Documents) documents.Add(ToConformance(part.Root));
         return documents;
@@ -53,7 +53,7 @@ public sealed class OfficeIMOYamlConformanceEngine : IYamlConformanceEngine {
     /// valid syntax, and a lossless editor must open files that repeat a key.
     /// </summary>
     public byte[] RoundTrip(byte[] yaml) {
-        YamlDocument document = YamlDocument.Load(new MemoryStream(yaml, writable: false), _roundTripOptions);
+        using YamlDocument document = YamlDocument.Load(new MemoryStream(yaml, writable: false), _roundTripOptions);
         var output = new MemoryStream();
         document.Save(output);
         return output.ToArray();

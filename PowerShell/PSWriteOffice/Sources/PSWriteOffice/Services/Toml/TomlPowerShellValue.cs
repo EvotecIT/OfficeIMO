@@ -29,7 +29,11 @@ internal static class TomlPowerShellValue {
                 }
 
                 var result = new PSObject();
-                foreach (KeyValuePair<string, TomlNode> entry in table) result.Properties.Add(new PSNoteProperty(entry.Key, FromToml(entry.Value, false)));
+                foreach (KeyValuePair<string, TomlNode> entry in table) {
+                    if (entry.Key.Length == 0 || result.Properties[entry.Key] != null)
+                        throw new InvalidDataException("A TOML key is empty or collides with another PowerShell property. Use -AsHashtable to preserve all keys.");
+                    result.Properties.Add(new PSNoteProperty(entry.Key, FromToml(entry.Value, false)));
+                }
                 return result;
             case TomlTableArray tables:
                 var rows = new object?[tables.Count];
@@ -41,9 +45,9 @@ internal static class TomlPowerShellValue {
                 return items;
             case TomlValue value when value.Value is TomlDateTime dateTime:
                 return dateTime.Kind switch {
-                    TomlDateTimeKind.OffsetDateTime => dateTime.ToDateTimeOffset(),
+                    TomlDateTimeKind.OffsetDateTime => value.TryGetValue<DateTimeOffset>(out var offset) ? offset : dateTime,
                     TomlDateTimeKind.LocalTime => dateTime.ToTimeOfDay(),
-                    _ => dateTime.ToDateTime()
+                    _ => value.TryGetValue<DateTime>(out var local) ? local : dateTime
                 };
             case TomlValue value:
                 return value.Value;

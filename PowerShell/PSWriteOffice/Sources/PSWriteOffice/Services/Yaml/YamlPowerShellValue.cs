@@ -6,6 +6,10 @@ using OfficeIMO.Yaml;
 
 namespace PSWriteOffice.Services.Yaml;
 
+internal sealed class YamlKeyConversionException : Exception {
+    internal YamlKeyConversionException(string message) : base(message) { }
+}
+
 /// <summary>
 /// Moves values between PowerShell and the YAML serializer. Reading walks the serializer's untyped result
 /// (dictionaries in file order, lists and schema-resolved scalars); writing projects PowerShell objects to the
@@ -27,8 +31,8 @@ internal static class YamlPowerShellValue {
                 var result = new PSObject();
                 foreach (DictionaryEntry entry in dictionary) {
                     string name = Convert.ToString(entry.Key, CultureInfo.InvariantCulture) ?? string.Empty;
-                    // A repeated name can only come from keys that differ in type but print alike; the last one wins.
-                    result.Properties.Remove(name);
+                    if (name.Length == 0 || result.Properties[name] != null)
+                        throw new YamlKeyConversionException("A YAML key is empty or collides with another PowerShell property. Use -AsHashtable to preserve all keys.");
                     result.Properties.Add(new PSNoteProperty(name, FromYaml(entry.Value, false)));
                 }
                 return result;
