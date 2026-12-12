@@ -1,0 +1,138 @@
+using System.Data;
+using System.IO.Compression;
+using System.Text;
+using System.Xml.Linq;
+using OfficeIMO.Core.Internal;
+using OfficeIMO.Reporting.Crystal;
+using OfficeIMO.Reporting.Excel;
+
+namespace OfficeIMO.Reporting.Tests;
+
+public sealed partial class CrystalReportProgramTests {
+    [Fact]
+    public void NestedTextGroupsSeparateEqualChildKeysAndKeepAbsoluteRowRangesAndTotals() {
+        var definition = NestedGroups();
+        Assert.Equal("CRYSTAL_PRINT_UNSUPPORTED", Assert.Throws<ReportException>(() => definition.Compile(ReportOutputs.Pdf)).Code);
+        using var rows = new DataTable();
+        rows.Columns.Add(GroupField, typeof(string));
+        rows.Columns.Add("Accounts.Team", typeof(string));
+        rows.Columns.Add("Accounts.Agent", typeof(string));
+        rows.Columns.Add("Accounts.Amount", typeof(double));
+        rows.Rows.Add("West", "Alpha", "C", 41d);
+        rows.Rows.Add("East", "Beta", "A", 31d);
+        rows.Rows.Add("East", "Alpha", "B", 21d);
+        rows.Rows.Add("East", "Alpha", "A", 11d);
+        rows.Rows.Add("East", "Alpha", "A", 12d);
+        var options = new ReportRunOptions();
+        options.SetData("Records", rows);
+        var result = definition.Compile(ReportOutputs.DataXml | ReportOutputs.DataJson | ReportOutputs.TabularXlsx).Prepare(options).Run();
+        using var xml = new MemoryStream();
+        result.SaveAsDataXml(xml);
+        xml.Position = 0;
+        var dataset = XDocument.Load(xml).Descendants("Dataset").Single();
+        Assert.Equal(116d, Total(dataset));
+        Assert.Equal(GroupField, (string?)dataset.Attribute("groupField"));
+        var regions = dataset.Element("Groups")!.Elements("Group").ToArray();
+        Assert.Equal(new[] { ("East", 0, 4, 75d), ("West", 4, 1, 41d) }, regions.Select(Read));
+        var teams = regions.SelectMany(region => region.Element("Groups")!.Elements("Group")).ToArray();
+        Assert.Equal(new[] { ("Alpha", 0, 3, 44d), ("Beta", 3, 1, 31d), ("Alpha", 4, 1, 41d) }, teams.Select(Read));
+        Assert.Equal(new[] { ("A", 0, 2, 23d), ("B", 2, 1, 21d), ("A", 3, 1, 31d), ("C", 4, 1, 41d) },
+            teams.SelectMany(team => team.Element("Groups")!.Elements("Group")).Select(Read));
+        using var json = new MemoryStream();
+        result.SaveAsDataJson(json);
+        var text = Encoding.UTF8.GetString(json.ToArray());
+        Assert.Contains("\"groupField\":\"Accounts.Team\",\"groups\":[{\"key\":\"Alpha\",\"startRow\":4,\"rowCount\":1", text);
+        Assert.Contains("\"groupField\":\"Accounts.Agent\",\"groups\":[{\"key\":\"A\",\"startRow\":0,\"rowCount\":2", text);
+        using var xlsx = new MemoryStream();
+        result.SaveAsTabularXlsx(xlsx);
+        using var package = new ZipArchive(xlsx, ZipArchiveMode.Read);
+        using var sheet = package.GetEntry("xl/worksheets/sheet1.xml")!.Open();
+        XNamespace ns = "http://schemas.openxmlformats.org/spreadsheetml/2006/main";
+        Assert.Equal(new[] { "11", "12", "21", "31", "41" }, XDocument.Load(sheet).Descendants(ns + "c")
+            .Where(cell => ((string?)cell.Attribute("r"))?.StartsWith("D", StringComparison.Ordinal) == true)
+            .Skip(1).Select(cell => (string?)cell.Element(ns + "v")));
+
+        static double Total(XElement item) => (double)item.Element("Summaries")!.Elements("Summary").Single();
+        static (string, int, int, double) Read(XElement item) => ((string)item.Attribute("key")!,
+            (int)item.Attribute("startRow")!, (int)item.Attribute("rowCount")!, Total(item));
+    }
+
+    [Theory]
+    [InlineData(1, 3, 2)]
+    [InlineData(3, 4, 2)]
+    [InlineData(3, 3, 1)]
+    public void NestedTextGroupsCheckOrderOrdinalSummaryScopeAndLabel(int orderOrdinal, int summaryLevel, int labelOrdinal) {
+        var issue = Assert.Throws<ReportException>(() => NestedGroups(orderOrdinal, summaryLevel, labelOrdinal));
+        Assert.Equal("CRYSTAL_DATA_UNSUPPORTED", issue.Code);
+    }
+
+    [Fact]
+    public void NestedTextGroupsSumCalculatedCurrencyWithoutFloatingPointConversion() {
+        var definition = NestedCurrencyReport();
+        using var rows = new DataTable();
+        rows.Columns.Add(GroupField, typeof(string));
+        rows.Columns.Add("Accounts.Team", typeof(string));
+        rows.Columns.Add("Accounts.Price", typeof(decimal));
+        rows.Columns.Add("Accounts.Units", typeof(int));
+        rows.Rows.Add("A", "One", 0.0001m, 3);
+        rows.Rows.Add("A", "Two", 0.0032m, 2);
+        rows.Rows.Add("B", "One", -0.0011m, 2);
+        var options = new ReportRunOptions();
+        options.SetData("Records", rows);
+        var plan = definition.Compile(ReportOutputs.DataXml);
+        using var xml = new MemoryStream();
+        plan.Prepare(options).Run().SaveAsDataXml(xml);
+        xml.Position = 0;
+        var totals = XDocument.Load(xml).Descendants("Summary").ToArray();
+        Assert.Equal(new[] { 0.0067m, 0.0003m, 0.0064m, -0.0022m, -0.0022m, 0.0045m },
+            totals.Where(item => (string?)item.Attribute("field") == "@Extended").Select(item => (decimal)item));
+        Assert.Equal(new[] { 5d, 3d, 2d, 2d, 2d, 7d },
+            totals.Where(item => (string?)item.Attribute("field") == "Accounts.Units").Select(item => (double)item));
+        rows.Clear();
+        rows.Rows.Add("A", "One", 922337203685477.5807m, 1);
+        rows.Rows.Add("A", "Two", 0.0001m, 1);
+        Assert.Equal("REPORT_SUM_RANGE", Assert.Throws<ReportException>(() => plan.Prepare(options).Run()).Code);
+        rows.Rows[1][2] = DBNull.Value;
+        Assert.Equal("REPORT_SUM_TYPE", Assert.Throws<ReportException>(() => plan.Prepare(options).Run()).Code);
+    }
+
+    private static ReportDefinition NestedCurrencyReport() {
+        byte[] settings = Record(0x0160, [0, 1, 2, 0, 0, 0, 1, 0, 1, 0, 2, .. new byte[5],
+            1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, .. new byte[9], 1, 0, 1]);
+        byte[] teamOrder = Formula("Group #2 Order", 5, "if IsNull ({Accounts.Team})\r\nthen 2\r\nelse 2",
+            [6, 0, 8, 0, 0, 0, 1, 0, 0, 0, 0, 8], Reference("Accounts.Team", 0, 1), [0, 0, 1, .. new byte[16]]);
+        byte[] Label(byte level) => Record(0x0079, Record(0x0071, Dword(1), Word(11), Word(255), Dword(1), [0], Dword(0x1fffe)),
+            Word(0), [level, 0, 0, 0, 1, 0]);
+        byte[] contents = [
+            .. Definition(Record(0x0064, Word(11), new byte[3]), groupLayout: [], groupName: [.. Label(0), .. Label(1)], reportOptions: settings),
+            .. Field("Team", CrystalSavedFieldType.String), .. Field("Price", CrystalSavedFieldType.Currency),
+            .. Field("Units", CrystalSavedFieldType.Int32), .. teamOrder,
+            .. Calculated("Extended", "{Accounts.Price} * {Accounts.Units}", CrystalSavedFieldType.Currency, false, true,
+                [Reference("Accounts.Price", 0, 2), Reference("Accounts.Units", 0, 3)]),
+            .. new[] { 0, 1, 2 }.SelectMany(level => NativeRecordSummary(0, "Accounts.Units", 3, 6, 8, level)),
+            .. new[] { 0, 1, 2 }.SelectMany(level => NativeRecordSummary(0, "@Extended", 7, 7, 8, level, 1)),
+            .. Group(1, compact: true), .. Record(0x00e6),
+            .. Group(6, field: "Accounts.Team", fieldOrdinal: 1, groupLabel: ("Group #2 Name", 1),
+                orderName: "@Group #2 Order", compact: true), .. Record(0x00e6)
+        ];
+        using var native = new MemoryStream(OfficeCompoundFileWriter.Write([new OfficeCompoundStream("Contents", DefinitionStream(contents))]));
+        return CrystalReportImport.LoadReport(native, [], useSavedData: false, 360).Definition;
+    }
+
+    private static ReportDefinition NestedGroups(int orderOrdinal = 3, int summaryLevel = 3, int labelOrdinal = 2) {
+        string[] fields = [GroupField, "Accounts.Team", "Accounts.Agent"];
+        var orders = fields.SelectMany((field, i) => Formula($"Group #{i + 1} Order", 5,
+            "if IsNull ({" + field + "})\r\nthen 2\r\nelse 2", [6, 0, 8, 0, 0, 0, 1, 0, 0, 0, 0, 8],
+            Reference(field, 0, i), [0, 0, 1, .. new byte[16]])).ToArray();
+        var labels = fields.SelectMany((_, i) => Record(0x0079,
+            Record(0x0071, [0, 0, 0, 1, 0, 11], Word(41), Dword(1), [0, 0, 0], Word(82)),
+            Word(0), [(byte)i, 0, 0, 0, 1, 0])).ToArray();
+        var groups = fields.SelectMany((field, i) => Group(i == 2 ? orderOrdinal : i + 1, field: field, fieldOrdinal: i,
+            groupLabel: ($"Group #{i + 1} Name", i == 2 ? labelOrdinal : i), orderName: $"@Group #{i + 1} Order")
+            .Concat(Record(0x00e6))).ToArray();
+        return ReadGroupCaption(inHeader: true, producerMajor: 14, groupOrder: orders, groupName: labels, groupRecords: groups,
+            extraProgram: [.. Field("Team", CrystalSavedFieldType.String), .. Field("Agent", CrystalSavedFieldType.String),
+                .. Field("Amount", CrystalSavedFieldType.Number),
+                .. new[] { summaryLevel, 2, 1, 0 }.SelectMany(level => NativeRecordSummary(0, "Accounts.Amount", 3, 6, 8, level))]);
+    }
+}

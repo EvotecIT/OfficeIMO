@@ -143,7 +143,7 @@ public sealed partial class CrystalReportProgramTests {
 
     private static byte[] Definition(byte[] printer, int orderOrdinal = 1, string text = "'Account''s \"name\"'",
         byte[]? selectionAttributes = null, byte[]? recordSelection = null, int topGroupCount = 0, byte[]? groupLayout = null,
-        byte[]? groupSelection = null, byte[]? groupOrder = null, byte[]? groupName = null) => [
+        byte[]? groupSelection = null, byte[]? groupOrder = null, byte[]? groupName = null, byte[]? reportOptions = null) => [
         .. printer,
         .. Record(0x016d, new byte[32]),
         .. Record(0x0073, Record(0x0072, Record(0x0071, Name("Region"), [(byte)CrystalSavedFieldType.String]))),
@@ -156,7 +156,7 @@ public sealed partial class CrystalReportProgramTests {
         .. groupLayout ?? [.. Group(orderOrdinal, topGroupCount), .. Record(0x00e6)],
         .. groupName ?? Record(0x0079, Record(0x0071, [0, 0, 0, 1, 0, 11], Word(12), Dword(1), [0, 0, 0], Word(24)),
             Word(0), [0, 0, 0, 0, 1, 0]),
-        .. Record(0x0160, [0, 1, 2, 0, 0], Word(0), Word(0),
+        .. reportOptions ?? Record(0x0160, [0, 1, 2, 0, 0], Word(0), Word(0),
             [0, 2, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 1, 0, 0, 0, 0]),
         .. Formula("Saved Data Selection", 23, flags: selectionAttributes)
     ];
@@ -169,12 +169,13 @@ public sealed partial class CrystalReportProgramTests {
     }
 
     private static byte[] Group(int orderOrdinal, int topGroupCount = 0, string field = GroupField, int fieldOrdinal = 0,
-        byte interval = 0, byte fieldPool = 0, (string Name, int Ordinal)? groupLabel = null, string orderName = "@Group #1 Order") {
+        byte interval = 0, byte fieldPool = 0, (string Name, int Ordinal)? groupLabel = null, string orderName = "@Group #1 Order",
+        bool compact = false) {
         byte[] unset = Reference(string.Empty, 0, 0xffff);
         return Record(0x00e5, Reference(field, fieldPool, fieldOrdinal), [interval, 0, 0], Name("Other"), Word(topGroupCount), Word(1), Name("Other"),
             Reference(groupLabel?.Name ?? "Group #1 Name", 4, groupLabel?.Ordinal ?? 0), Reference(orderName, 1, orderOrdinal),
             Word(0xffff), new byte[10], unset, Word(0), unset, unset, new byte[13], unset, Word(0), unset, Word(0),
-            Word(topGroupCount), new byte[9]);
+            compact ? [] : [.. Word(topGroupCount), .. new byte[9]]);
     }
 
     private static byte[] TextFormula(string name, string expression, int length) =>

@@ -70,6 +70,7 @@ internal sealed partial class CrystalLayoutReader {
         _crossTabs = compiled.CrossTabs;
         _chartGrids = compiled.ChartGrids;
         _runningSums = compiled.RunningSums;
+        Require(_dataset.Execution?.Group?.Child is null, "Nested group print sections");
         Require(!compiled.HasTabularOnlyOptions, "Report options qualified only for unfiltered record output");
         _resources = resources;
         _limits = limits;

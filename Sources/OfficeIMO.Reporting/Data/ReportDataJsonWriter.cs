@@ -29,7 +29,14 @@ internal sealed class ReportDataJsonWriter(TextWriter output, CancellationToken 
         output.Write(",\"groupField\":");
         Text(data.Evaluation?.GroupField);
         output.Write(",\"groups\":");
-        Array(data.Groups(), group => {
+        Groups(data, data.Groups());
+        output.Write(",\"summaries\":");
+        Array(data.Summaries(), Summary);
+        output.Write('}');
+    }
+
+    private void Groups(ReportDataTable data, IEnumerable<(Model.ReportGroupResult Group, int StartRow)> groups) {
+        Array(groups, group => {
             output.Write("{\"key\":");
             Text(group.Group.Key);
             output.Write(",\"startRow\":");
@@ -38,11 +45,14 @@ internal sealed class ReportDataJsonWriter(TextWriter output, CancellationToken 
             Integer(group.Group.Rows.Count);
             output.Write(",\"summaries\":");
             Array(data.Summaries(group.Group), Summary);
+            if (group.Group.ChildField is { } field) {
+                output.Write(",\"groupField\":");
+                Text(field);
+                output.Write(",\"groups\":");
+                Groups(data, ReportDataTable.Groups(group.Group.Children, group.StartRow));
+            }
             output.Write('}');
         });
-        output.Write(",\"summaries\":");
-        Array(data.Summaries(), Summary);
-        output.Write('}');
     }
 
     private void Column(DataColumn column) {

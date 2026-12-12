@@ -4,6 +4,7 @@ using System.Globalization;
 namespace OfficeIMO.Reporting.Model;
 
 internal sealed record ReportRecordGroup(string Field, StringComparer Comparer, Func<string, string>? OrderKey = null) {
+    internal ReportRecordGroup? Child { get; init; }
     internal bool IgnoresSortPunctuation { get; init; }
     internal ReportTopGroups? TopGroups { get; init; }
     internal ReportNamedCurrencyGroups? NamedCurrency { get; init; }
@@ -24,12 +25,16 @@ internal abstract record ReportRecordSelection(string Field) {
 internal enum ReportSummaryOperation { Sum, Average, SampleStandardDeviation, Maximum, Minimum, Count, DistinctCount }
 
 internal sealed record ReportRecordSummary(int Index, string Field, bool InGroup, ReportSummaryOperation Operation = ReportSummaryOperation.Sum) {
+    internal int GroupLevel { get; init; } = InGroup ? 1 : 0;
+    internal bool SumCalculatedCurrency { get; init; }
     internal bool SumIntegerAsNumber { get; init; }
     internal ReportExpression? Calculation { get; init; }
     internal bool AsPercentageOfReport { get; init; }
 }
 internal sealed record ReportGroupResult(string Key, IReadOnlyList<DataRow> Rows, IReadOnlyDictionary<int, object> Summaries) {
     internal double? NumericKey { get; init; }
+    internal string? ChildField { get; init; }
+    internal IReadOnlyList<ReportGroupResult> Children { get; init; } = Array.Empty<ReportGroupResult>();
 }
 internal sealed record ReportEvaluatedRecords(DataTable Table, IReadOnlyList<ReportGroupResult> Groups,
     IReadOnlyDictionary<int, object> Summaries) {
@@ -46,6 +51,7 @@ internal sealed class ReportRecordExecution {
     private readonly Func<DataRow, ReportScope, CancellationToken, bool>? _include;
     private readonly ReportRecordGroup? _group;
     private readonly ReportRecordSummary[] _groupSummaries;
+    private readonly Dictionary<int, ReportRecordSummary[]>? _nestedSummaries;
     private readonly ReportRecordSummary[] _reportSummaries;
     private readonly ReportRecordSummary[] _summaryDefinitions;
     private readonly ReportReadPassNumber[] _readPassNumbers;
@@ -64,7 +70,11 @@ internal sealed class ReportRecordExecution {
         _include = include;
         _group = group;
         _summaryDefinitions = summaries.ToArray();
-        _groupSummaries = _summaryDefinitions.Where(summary => summary.InGroup).ToArray();
+        _groupSummaries = _summaryDefinitions.Where(summary => summary.GroupLevel == 1).ToArray();
+        if (group?.Child is not null) {
+            _nestedSummaries = _summaryDefinitions.Where(summary => summary.GroupLevel > 1)
+                .GroupBy(summary => summary.GroupLevel).ToDictionary(level => level.Key, level => level.ToArray());
+        }
         _reportSummaries = _summaryDefinitions.Where(summary => !summary.InGroup).ToArray();
         _percentageFields = _groupSummaries.Where(summary => summary.AsPercentageOfReport).Select(summary => summary.Field)
             .Distinct(StringComparer.Ordinal).ToArray();
@@ -112,15 +122,7 @@ internal sealed class ReportRecordExecution {
                 };
                 foreach (var display in displayGroups) {
                     token.ThrowIfCancellationRequested();
-                    var rows = new List<DataRow>();
-                    foreach (var row in display.Rows) {
-                        token.ThrowIfCancellationRequested();
-                        rows.Add(ImportSelected(row));
-                    }
-                    groups.Add(new ReportGroupResult(display.Key, rows,
-                        Summarize(_groupSummaries, rows, input.Columns, scope, token, percentageTotals: percentageTotals)) {
-                        NumericKey = display.NumericKey
-                    });
+                    groups.Add(EvaluateGroup(display, group, 1, _groupSummaries));
                 }
             } else {
                 foreach (var row in ordered) {
@@ -141,6 +143,36 @@ internal sealed class ReportRecordExecution {
                 PreRankRows = preRankRows,
                 PreRankReadPassValues = preRankRows is null ? null : sourceValues
             };
+
+            ReportGroupResult EvaluateGroup(OrderedGroup display, ReportRecordGroup definition, int level,
+                ReportRecordSummary[] summaries) {
+                var rows = new List<DataRow>();
+                List<ReportGroupResult>? children = null;
+                if (definition.Child is { } child) {
+                    children = new List<ReportGroupResult>();
+                    var childSums = _nestedSummaries!.TryGetValue(level + 1, out var found)
+                        ? found : Array.Empty<ReportRecordSummary>();
+                    // Only text groups without ranking can be nested. Keep equal keys in different parents separate.
+                    var members = display.Rows as IReadOnlyList<DataRow> ?? display.Rows.ToArray();
+                    foreach (var subgroup in OrderGroupsByText(members, child, scope, token, out _)) {
+                        token.ThrowIfCancellationRequested();
+                        var evaluated = EvaluateGroup(new OrderedGroup(subgroup.Key, subgroup), child, level + 1, childSums);
+                        scope.SpendWork(evaluated.Rows.Count);
+                        rows.AddRange(evaluated.Rows);
+                        children.Add(evaluated);
+                    }
+                } else {
+                    foreach (var row in display.Rows) {
+                        token.ThrowIfCancellationRequested();
+                        rows.Add(ImportSelected(row));
+                    }
+                }
+                return new ReportGroupResult(display.Key, rows,
+                    Summarize(summaries, rows, input.Columns, scope, token, percentageTotals: percentageTotals)) {
+                    NumericKey = display.NumericKey, ChildField = definition.Child?.Field,
+                    Children = children is null ? Array.Empty<ReportGroupResult>() : children
+                };
+            }
 
             DataRow ImportSelected(DataRow row) {
                 result.ImportRow(row);
@@ -262,8 +294,10 @@ internal sealed class ReportRecordExecution {
                 var inputRows = summary.Calculation is null ? rows : calculationRows ?? rows;
                 value = ReportRecordAggregates.Evaluate(summary, inputRows, scope, token);
             } else if (summary.Calculation is { } calculation) {
-                value = (object?)ReportNumericSum.CalculatedNumber(calculationRows ?? rows, calculation, scope, summary.Field, token)
-                    ?? DBNull.Value;
+                value = summary.SumCalculatedCurrency
+                    ? ReportNumericSum.CalculatedCurrency(calculationRows ?? rows, calculation, scope, summary.Field, token)
+                    : (object?)ReportNumericSum.CalculatedNumber(calculationRows ?? rows, calculation, scope, summary.Field, token)
+                        ?? DBNull.Value;
             } else {
                 scope.SpendWork(rows.Count + 1L);
                 value = SumValues(rows, summary.Field, columns[summary.Field]?.DataType == typeof(double), token);

@@ -291,7 +291,9 @@ internal sealed partial class CrystalReportProgram {
             _group = _group! with { NumericKey = input.Expression! };
         }
         foreach (var (summary, inputOrdinal) in _calculatedSummaries) {
-            var calculation = BindSummableFormula(summary.Field, inputOrdinal);
+            var calculation = BindSummableFormula(summary.Field, inputOrdinal, currency: summary.SumCalculatedCurrency);
+            Require(!summary.SumCalculatedCurrency || !readPassDependencies.Contains(inputOrdinal),
+                "Read-pass Currency sum");
             _sums.Add(summary with { Calculation = calculation.Expression! });
         }
         BindChartGrids((name, ordinal) => {
@@ -304,9 +306,10 @@ internal sealed partial class CrystalReportProgram {
         return Enumerable.Range(0, _runningSumSources.Count).Select(BindRunningSum).ToArray();
 
         CrystalComputedField BindSummableFormula(string name, int ordinal, string reason = "Unresolved calculated summary operand",
-            bool allowMissingField = false) {
+            bool allowMissingField = false, bool currency = false) {
             var input = Bind(ordinal);
-            Require(StringComparer.Ordinal.Equals(name, "@" + input.Name) && input.Type == CrystalSavedFieldType.Number
+            var expected = currency ? CrystalSavedFieldType.Currency : CrystalSavedFieldType.Number;
+            Require(StringComparer.Ordinal.Equals(name, "@" + input.Name) && input.Type == expected
                 && !summaryDependencies.Contains(ordinal), reason);
             if (input.MissingField is { } missing) {
                 if (!allowMissingField || missing.PrintUsage != CrystalDeclarativeFormula.PrintFields.None) {

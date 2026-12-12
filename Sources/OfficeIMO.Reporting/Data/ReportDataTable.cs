@@ -29,8 +29,11 @@ internal readonly record struct ReportDataTable(DataTable Table, ReportEvaluated
 
     internal IEnumerable<(ReportGroupResult Group, int StartRow)> Groups() {
         if (Evaluation is null) yield break;
-        int start = 0;
-        foreach (var group in Evaluation.Groups) {
+        foreach (var item in Groups(Evaluation.Groups, 0)) yield return item;
+    }
+
+    internal static IEnumerable<(ReportGroupResult Group, int StartRow)> Groups(IReadOnlyList<ReportGroupResult> groups, int start) {
+        foreach (var group in groups) {
             yield return (group, start);
             start += group.Rows.Count;
         }

@@ -16,6 +16,26 @@ internal struct ReportNumericSum {
     internal static double? CalculatedNumber(IReadOnlyList<DataRow> rows, ReportExpression input, ReportScope scope,
         string name, CancellationToken token) => SumNumbers(rows, row => input.Evaluate(scope.WithRecord(row), token), scope, name, token);
 
+    internal static decimal CalculatedCurrency(IReadOnlyList<DataRow> rows, ReportExpression input, ReportScope scope,
+        string name, CancellationToken token) {
+        scope.SpendWork(rows.Count + 1L);
+        decimal sum = 0m;
+        foreach (var row in rows) {
+            token.ThrowIfCancellationRequested();
+            if (input.Evaluate(scope.WithRecord(row), token) is not decimal amount) {
+                throw new ReportException("REPORT_SUM_TYPE", name, "The calculated Currency summary requires a non-null amount.");
+            }
+            if (amount is < -922337203685477.5808m or > 922337203685477.5807m || decimal.Round(amount, 4) != amount) {
+                throw new ReportException("REPORT_SUM_RANGE", name, "The amount exceeds the four-place Currency range.");
+            }
+            sum += amount;
+            if (sum is < -922337203685477.5808m or > 922337203685477.5807m) {
+                throw new ReportException("REPORT_SUM_RANGE", name, "The calculated summary exceeds the four-place Currency range.");
+            }
+        }
+        return sum;
+    }
+
     internal static double? FieldNumber(IReadOnlyList<DataRow> rows, string field, ReportScope scope, CancellationToken token) =>
         SumNumbers(rows, row => ReportScope.Field(row, field), scope, field, token);
 
