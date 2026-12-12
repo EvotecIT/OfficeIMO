@@ -6,7 +6,7 @@
 | Pages | Data page v1 and v2, dictionary pages, page CRC when present | Data page v1 and optional dictionary pages |
 | Plain | PLAIN | PLAIN |
 | Levels and dictionary | RLE/bit-packed hybrid, legacy BIT_PACKED levels, RLE_DICTIONARY, PLAIN_DICTIONARY | RLE/bit-packed hybrid levels and RLE_DICTIONARY indices; when a dictionary fills its page, the rest of the chunk is written PLAIN |
-| Delta | DELTA_BINARY_PACKED, DELTA_LENGTH_BYTE_ARRAY, DELTA_BYTE_ARRAY | DELTA_BINARY_PACKED for INT32 and INT64 columns when smaller than PLAIN (`UseDeltaEncoding`) |
+| Delta | DELTA_BINARY_PACKED, DELTA_LENGTH_BYTE_ARRAY, DELTA_BYTE_ARRAY | DELTA_BINARY_PACKED for INT32 and INT64 columns when smaller than PLAIN (`DeltaEncoding`) |
 | Byte stream split | INT32, INT64, FLOAT, DOUBLE and FIXED_LEN_BYTE_ARRAY | |
 | Compression | UNCOMPRESSED, SNAPPY, GZIP, ZSTD, LZ4_RAW | UNCOMPRESSED, SNAPPY, GZIP, ZSTD |
 | Scalars | Boolean, signed and unsigned 8/16/32/64-bit integers, single, double, UTF-8 string and variable/fixed binary | Same |

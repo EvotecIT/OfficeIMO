@@ -66,7 +66,9 @@ public sealed partial class IWorkRuntimeWorkload {
             CancellationProcessedBytes = stream.RequestedProcessedBytes;
             CancellationTotalIoBytes = stream.ProcessedBytes;
             CancellationLatencyMs = Stopwatch.GetElapsedTime(stream.RequestedAt, observed).TotalMilliseconds;
-            if (operation == "CancelDuringNativeCopy" && stream.Length != 65_536)
+            // The writer owns its chunk size; the copy must stop after the write that requested cancellation, with data left.
+            if (operation == "CancelDuringNativeCopy"
+                && (stream.Length != stream.RequestedProcessedBytes || stream.Length >= NativeCopyInputBytes))
                 throw new InvalidDataException("Native copying continued beyond its first cancelled chunk.");
         }
     }

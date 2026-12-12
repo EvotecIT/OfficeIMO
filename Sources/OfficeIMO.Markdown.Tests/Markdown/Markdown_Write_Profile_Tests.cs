@@ -642,7 +642,7 @@ HTML text
         var normalizedOk = false;
         var originalOk = false;
 
-        var options = new MarkdownSaveOptions { OutputLineEnding = "\n" };
+        var options = new MarkdownSaveOptions { NewLine = "\n" };
         options.BlockRenderExtensions.Add(MarkdownBlockMarkdownRenderExtension.CreateContextual(
             "quote-source-aware",
             typeof(QuoteBlock),
@@ -680,7 +680,7 @@ HTML text
         MarkdownSourceSlice originalSlice = default;
         var originalOk = false;
 
-        var options = new MarkdownSaveOptions { OutputLineEnding = "\n" };
+        var options = new MarkdownSaveOptions { NewLine = "\n" };
         options.SyntaxBlockRenderExtensions.Add(MarkdownSyntaxBlockMarkdownRenderExtension.CreateContextual(
             "quote-syntax-source-aware",
             MarkdownSyntaxKind.Quote,
@@ -708,7 +708,7 @@ HTML text
         MarkdownSourceSlice sourceSlice = default;
         var sourceOk = false;
 
-        var options = new MarkdownSaveOptions { OutputLineEnding = "\n" };
+        var options = new MarkdownSaveOptions { NewLine = "\n" };
         options.InlineRenderExtensions.Add(MarkdownInlineMarkdownRenderExtension.CreateContextual(
             "code-type",
             typeof(CodeSpanInline),
@@ -788,7 +788,7 @@ HTML text
         const string markdown = "> Alpha\r\n> Beta\r\n\r\nTail\r\n";
         var document = OfficeIMO.Markdown.MarkdownReader.ParseWithSyntaxTree(markdown, new MarkdownLoadOptions { PreserveTrivia = true }).Document;
 
-        var options = new MarkdownSaveOptions { OutputLineEnding = "\n" };
+        var options = new MarkdownSaveOptions { NewLine = "\n" };
         options.SyntaxBlockRenderExtensions.Add(MarkdownSyntaxBlockMarkdownRenderExtension.CreateContextual(
             "nested-paragraph-syntax-markdown",
             MarkdownSyntaxKind.Paragraph,
@@ -808,7 +808,7 @@ HTML text
         const string markdown = "> Alpha\r\n> Beta\r\n\r\nTail\r\n";
         var document = OfficeIMO.Markdown.MarkdownReader.ParseWithSyntaxTree(markdown, new MarkdownLoadOptions { PreserveTrivia = true }).Document;
 
-        var options = new MarkdownSaveOptions { OutputLineEnding = "\n" };
+        var options = new MarkdownSaveOptions { NewLine = "\n" };
         options.BlockRenderExtensions.Add(MarkdownBlockMarkdownRenderExtension.CreateContextual(
             "nested-paragraph-type-markdown",
             typeof(ParagraphBlock),
@@ -868,7 +868,7 @@ HTML text
         const string markdown = "> Alpha\r\n> Beta\r\n\r\nTail\r\n";
         var document = OfficeIMO.Markdown.MarkdownReader.ParseWithSyntaxTree(markdown, new MarkdownLoadOptions { PreserveTrivia = true }).Document;
 
-        var options = new MarkdownSaveOptions { OutputLineEnding = "\n" };
+        var options = new MarkdownSaveOptions { NewLine = "\n" };
         options.SyntaxBlockRenderExtensions.Add(MarkdownSyntaxBlockMarkdownRenderExtension.CreateContextual(
             "context-child-paragraph-markdown",
             MarkdownSyntaxKind.Paragraph,
@@ -920,7 +920,7 @@ HTML text
         var document = MarkdownDocument.Create();
         document.Add(new CustomContainerBlock("outer", new IMarkdownBlock[] { new CustomContainerBlock("inner", new IMarkdownBlock[] { new ParagraphBlock(new InlineSequence().Text("hello")) }) }));
 
-        var written = document.ToMarkdown(new MarkdownSaveOptions { OutputLineEnding = "\n" }).TrimEnd();
+        var written = document.ToMarkdown(new MarkdownSaveOptions { NewLine = "\n" }).TrimEnd();
 
         Assert.Equal(":::: outer\n::: inner\nhello\n:::\n::::", written);
 
@@ -948,7 +948,7 @@ HTML text
         var document = MarkdownDocument.Create();
         document.Add(new CustomContainerBlock("outer", new IMarkdownBlock[] { list }));
 
-        var written = document.ToMarkdown(new MarkdownSaveOptions { OutputLineEnding = "\n" }).TrimEnd();
+        var written = document.ToMarkdown(new MarkdownSaveOptions { NewLine = "\n" }).TrimEnd();
 
         Assert.Equal(":::: outer\n- item\n  ::: inner\n  hello\n  :::\n::::", written);
 
@@ -975,7 +975,7 @@ HTML text
 
         using var document = MarkdownDocument.Create();
         document.Add(list);
-        var written = document.ToMarkdown(new MarkdownSaveOptions { OutputLineEnding = "\n" })
+        var written = document.ToMarkdown(new MarkdownSaveOptions { NewLine = "\n" })
             .TrimEnd();
 
         Assert.Equal("- Formula:\n\n  Unsupported Word content: equation\n- \\[ref\\]&#58; https://example.com", written);
@@ -1060,7 +1060,7 @@ HTML text
         var closingMarkerOk = false;
         var titleOk = false;
 
-        var options = new MarkdownSaveOptions { OutputLineEnding = "\n" };
+        var options = new MarkdownSaveOptions { NewLine = "\n" };
         options.BlockRenderExtensions.Add(MarkdownBlockMarkdownRenderExtension.CreateContextual(
             "callout-token-source-markdown",
             typeof(CalloutBlock),
@@ -1176,7 +1176,7 @@ HTML text
         MarkdownOriginalSourceSliceFailureReason markdownReason = MarkdownOriginalSourceSliceFailureReason.None;
         MarkdownOriginalSourceSliceFailureReason htmlReason = MarkdownOriginalSourceSliceFailureReason.None;
 
-        var writeOptions = new MarkdownSaveOptions { OutputLineEnding = "\n" };
+        var writeOptions = new MarkdownSaveOptions { NewLine = "\n" };
         writeOptions.BlockRenderExtensions.Add(MarkdownBlockMarkdownRenderExtension.CreateContextual(
             "quote-original-failure-markdown",
             typeof(QuoteBlock),
@@ -1211,7 +1211,7 @@ HTML text
         MarkdownOriginalSourceSliceFailureReason markdownReason = MarkdownOriginalSourceSliceFailureReason.None;
         MarkdownOriginalSourceSliceFailureReason htmlReason = MarkdownOriginalSourceSliceFailureReason.None;
 
-        var writeOptions = new MarkdownSaveOptions { OutputLineEnding = "\n" };
+        var writeOptions = new MarkdownSaveOptions { NewLine = "\n" };
         writeOptions.InlineRenderExtensions.Add(MarkdownInlineMarkdownRenderExtension.CreateContextual(
             "code-original-failure-markdown",
             typeof(CodeSpanInline),
@@ -1248,7 +1248,7 @@ HTML text
         var targetOk = false;
         var titleOk = false;
 
-        var options = new MarkdownSaveOptions { OutputLineEnding = "\n" };
+        var options = new MarkdownSaveOptions { NewLine = "\n" };
         options.SyntaxInlineRenderExtensions.Add(MarkdownSyntaxInlineMarkdownRenderExtension.CreateContextual(
             "link-token-source-markdown",
             MarkdownSyntaxKind.InlineLink,

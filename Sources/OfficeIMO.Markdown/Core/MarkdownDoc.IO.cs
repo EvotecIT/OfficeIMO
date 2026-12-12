@@ -86,8 +86,8 @@ public partial class MarkdownDocument : IDisposable {
 
     /// <summary>Encodes the native document with the selected writer and encoding.</summary>
     public byte[] ToBytes(MarkdownSaveOptions? options = null, CancellationToken cancellationToken = default) {
-        EnsureNativeSaveAllowed(options);
-        return (options?.Encoding ?? Utf8WithoutBom).GetBytes(ToMarkdown(options, cancellationToken));
+        options = MarkdownSaveOptions.Snapshot(options);
+        return OfficeOutputBytes.Check(Encode(options, cancellationToken), options);
     }
 
     /// <summary>Saves to the associated path.</summary>
@@ -98,13 +98,16 @@ public partial class MarkdownDocument : IDisposable {
     /// <summary>Atomically saves the native document and associates its path.</summary>
     public void Save(string path, MarkdownSaveOptions? options = null) {
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
-        OfficeFileCommit.WriteAllBytes(path, ToBytes(options));
+        options = MarkdownSaveOptions.Snapshot(options);
+        OfficeOutputBytes.ToPath(path, Encode(options, CancellationToken.None), options);
         _filePath = Path.GetFullPath(path);
     }
 
     /// <summary>Writes native Markdown to a caller-owned stream.</summary>
-    public void Save(Stream stream, MarkdownSaveOptions? options = null) =>
-        OfficeStreamWriter.WriteAllBytes(stream, ToBytes(options));
+    public void Save(Stream stream, MarkdownSaveOptions? options = null) {
+        options = MarkdownSaveOptions.Snapshot(options);
+        OfficeOutputBytes.ToStream(stream, Encode(options, CancellationToken.None), options);
+    }
 
     /// <summary>Asynchronously saves to the associated path.</summary>
     public Task SaveAsync(CancellationToken cancellationToken = default) =>
@@ -114,16 +117,20 @@ public partial class MarkdownDocument : IDisposable {
     public async Task SaveAsync(string path, MarkdownSaveOptions? options = null,
         CancellationToken cancellationToken = default) {
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
-        await OfficeFileCommit.WriteAllBytesAsync(path, ToBytes(options, cancellationToken), cancellationToken: cancellationToken).ConfigureAwait(false);
+        options = MarkdownSaveOptions.Snapshot(options);
+        await OfficeOutputBytes.ToPathAsync(path, Encode(options, cancellationToken), options, cancellationToken).ConfigureAwait(false);
         _filePath = Path.GetFullPath(path);
     }
 
     /// <summary>Asynchronously writes native Markdown to a caller-owned stream.</summary>
-    public Task SaveAsync(Stream stream, MarkdownSaveOptions? options = null, CancellationToken cancellationToken = default) =>
-        OfficeStreamWriter.WriteAllBytesAsync(stream, ToBytes(options, cancellationToken), cancellationToken);
+    public Task SaveAsync(Stream stream, MarkdownSaveOptions? options = null, CancellationToken cancellationToken = default) {
+        options = MarkdownSaveOptions.Snapshot(options);
+        return OfficeOutputBytes.ToStreamAsync(stream, Encode(options, cancellationToken), options, cancellationToken);
+    }
 
-    private void EnsureNativeSaveAllowed(MarkdownSaveOptions? options) {
-        if (options?.AllowLoss != true) AssessNativeSave(options).ThrowIfLoss();
+    private byte[] Encode(MarkdownSaveOptions options, CancellationToken cancellationToken) {
+        if (options.LossPolicy == OfficeLossPolicy.Fail) AssessNativeSave(options).ThrowIfLoss();
+        return OfficeOutputBytes.Encode(ToMarkdown(options, cancellationToken), options.Encoding ?? Utf8WithoutBom, options, "Markdown");
     }
 
     internal OfficeConversionReport AssessNativeSave(MarkdownSaveOptions? options) {

@@ -91,8 +91,7 @@ public static partial class Fa3InvoiceWriter {
         CheckLines(invoice.Lines, "Lines", options, Text, Error, Optional, Money);
         if (invoice.Lines.Count == 0 && options.Kind == Fa3InvoiceKind.TaxInvoice) Error("Lines", "An ordinary invoice requires billed lines.");
         if (options.Order != null) {
-            var orderInvoice = new Invoice { Currency = invoice.Currency ?? string.Empty };
-            foreach (InvoiceLine line in options.Order.Lines) orderInvoice.Lines.Add(line);
+            Invoice orderInvoice = options.Order.ToInvoice(invoice.Currency ?? string.Empty);
             try { new InvoiceModelLimits().Check(orderInvoice); }
             catch (Exception exception) when (exception is InvalidDataException or XmlException) { Error("Order", exception.Message); }
             Money("Order.Total", options.Order.Total);

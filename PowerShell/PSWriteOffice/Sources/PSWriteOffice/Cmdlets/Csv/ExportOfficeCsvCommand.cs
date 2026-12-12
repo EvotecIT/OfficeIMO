@@ -86,6 +86,10 @@ public sealed partial class ExportOfficeCsvCommand : PSCmdlet
     [Parameter]
     public Encoding? Encoding { get; set; }
 
+    /// <summary>What happens to a character the encoding cannot represent. Fail (the default) stops the export; Report writes the encoding's replacement character, unless the encoding itself is set up to throw.</summary>
+    [Parameter]
+    public OfficeLossPolicy LossPolicy { get; set; } = OfficeLossPolicy.Fail;
+
     /// <summary>Compression used when writing the CSV file.</summary>
     [Parameter]
     public CsvCompressionType CompressionType { get; set; } = CsvCompressionType.Auto;
@@ -483,13 +487,14 @@ public sealed partial class ExportOfficeCsvCommand : PSCmdlet
             IncludeHeader = includeHeader ?? !NoHeader.IsPresent,
             Culture = Culture ?? CultureInfo.InvariantCulture,
             Encoding = Encoding,
+            LossPolicy = LossPolicy,
             CompressionType = CompressionType,
             CompressionLevel = CompressionLevel,
             FormulaInjectionPolicy = FormulaInjectionPolicy,
             QuoteMode = UseQuotes,
             // PowerShell's -UseQuotes Never writes fields unchanged; the engine rejects ambiguous fields by default.
             WriteUnquotedFieldsLiterally = UseQuotes == CsvQuoteMode.Never,
-            QuoteFields = QuoteFields,
+            QuoteFields = new List<string>(QuoteFields ?? Array.Empty<string>()),
             QuoteCharacter = QuoteCharacter,
             EscapeCharacter = EscapeCharacter
         };
@@ -550,6 +555,10 @@ public sealed partial class ExportOfficeCsvCommand : PSCmdlet
         options.Encoding = encoding;
         return CsvRowWriter.CreateFile(_resolvedPath!, options, append: appendToContent, bufferSize: StreamWriterBufferSize);
     }
+
+    // A new file appears at its path only when its writer closes, so an open writer is judged by its settings.
+    private bool StreamingWriterCompresses() =>
+        CsvRowWriter.ResolveCompression(CompressionType, _resolvedPath!) != CsvCompressionType.None;
 
     private static bool IsCompressedAppendTarget(CsvCompressionType requestedCompressionType, string path)
     {

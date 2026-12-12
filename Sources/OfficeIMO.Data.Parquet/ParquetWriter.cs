@@ -1,3 +1,4 @@
+using OfficeIMO.Core.Internal;
 using System.Data.Common;
 
 namespace OfficeIMO.Data.Parquet;
@@ -46,17 +47,10 @@ internal sealed class ParquetWriter {
         ArgumentNullException.ThrowIfNull(fields);
         if (!destination.CanWrite || (destination.CanSeek && (destination.Position != 0 || destination.Length != 0)))
             throw new ArgumentException("Parquet writing requires an empty, writable stream at its beginning.", nameof(destination));
-        options = options == null ? new ParquetWriteOptions() : new ParquetWriteOptions {
-            RowsPerGroup = options.RowsPerGroup, RowGroupBytes = options.RowGroupBytes, Compression = options.Compression,
-            UseDictionary = options.UseDictionary, UseDeltaEncoding = options.UseDeltaEncoding,
-            MaxPageBytes = options.MaxPageBytes, MaxBufferedBytes = options.MaxBufferedBytes, MaxRowGroups = options.MaxRowGroups,
-            MaxFooterBytes = options.MaxFooterBytes, MaxMetadataItems = options.MaxMetadataItems
-        };
-        if (options.RowsPerGroup <= 0 || options.RowGroupBytes <= 0 || options.MaxPageBytes <= 0 || options.MaxBufferedBytes <= 0
-            || options.MaxRowGroups <= 0 || options.MaxFooterBytes <= 0 || options.MaxMetadataItems <= 0 || !Enum.IsDefined(typeof(ParquetCompression), options.Compression))
-            throw new ArgumentOutOfRangeException(nameof(options));
+        ParquetWriteOptions settings = ParquetWriteOptions.Snapshot(options);
+        destination = new OfficeLimitedWriteStream(destination, settings.MaxOutputBytes, leaveOpen: true);
 
-        var writer = new ParquetWriter(destination, fields.Select(field => field.Writable()).ToArray(), options, token);
+        var writer = new ParquetWriter(destination, fields.Select(field => field.Writable()).ToArray(), settings, token);
         writer.Emit(Footer.Magic);
         return writer;
     }
@@ -119,7 +113,7 @@ internal sealed class ParquetWriter {
         long? dictionaryOffset = null;
         // Integer columns try delta first, so a dictionary must beat both PLAIN and delta to be used.
         long delta = DeltaLength(chunk);
-        ChunkDictionary? dictionary = _options.UseDictionary && chunk.Physical != 0
+        ChunkDictionary? dictionary = _options.DictionaryEncoding && chunk.Physical != 0
             ? ChunkDictionary.Build(chunk, _options.MaxPageBytes, delta, _dictionary, _active) : null;
         if (dictionary != null) {
             dictionaryOffset = _position;
@@ -201,7 +195,7 @@ internal sealed class ParquetWriter {
     // can cost more than PLAIN. The encoded chunk stays in _delta for a single-page chunk to reuse.
     private long DeltaLength(ColumnBuffer chunk) {
         // Only plain integer columns: some widely used readers reject delta-encoded dates, times, timestamps and decimals.
-        if (!_options.UseDeltaEncoding || chunk.Leaf.Field.Type is not (ParquetType.Int32 or ParquetType.Int64) || chunk.Count == 0) return long.MaxValue;
+        if (!_options.DeltaEncoding || chunk.Leaf.Field.Type is not (ParquetType.Int32 or ParquetType.Int64) || chunk.Count == 0) return long.MaxValue;
         bool int32 = chunk.Physical == 1;
         _delta.SetLength(0);
         Encodings.WriteDelta(_delta, Numbers(chunk, 0, chunk.Count), chunk.Count, int32);

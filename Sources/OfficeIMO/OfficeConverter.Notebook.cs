@@ -24,7 +24,7 @@ public static partial class OfficeConverter {
                 return await SaveNotebookPdfAsync(source, output, settings, token, title).ConfigureAwait(false);
             }
             if (settings.FailOnLoss) imported.ThrowIfLoss();
-            await source.SaveAsync(output, new JupyterSaveOptions { AllowLoss = true }, token).ConfigureAwait(false);
+            await source.SaveAsync(output, new JupyterSaveOptions { LossPolicy = OfficeLossPolicy.Report }, token).ConfigureAwait(false);
             return imported.Report;
         }
 

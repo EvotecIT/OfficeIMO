@@ -1,3 +1,5 @@
+using OfficeIMO.Core.Internal;
+
 namespace OfficeIMO.Markdown;
 
 public partial class MarkdownDocument {
@@ -10,7 +12,9 @@ public partial class MarkdownDocument {
     /// <summary>Renders Markdown with cooperative cancellation between blocks, inline nodes and writer extensions.</summary>
     public string ToMarkdown(MarkdownSaveOptions? options, CancellationToken cancellationToken) {
         cancellationToken.ThrowIfCancellationRequested();
-        options ??= MarkdownSaveOptions.CreateOfficeIMOProfile();
+        // Writer extensions receive the options, so they work on a copy.
+        options = options?.Clone() ?? MarkdownSaveOptions.CreateOfficeIMOProfile();
+        options.Validate();
         var (blocks, headingCatalog) = GetBlocksAndHeadingSlugs(cancellationToken: cancellationToken);
         var context = new MarkdownWriteContext(this, blocks, options, headingCatalog, cancellationToken);
         using var _ctx = MarkdownRenderContext.Push(context);
@@ -29,8 +33,8 @@ public partial class MarkdownDocument {
             if (i < blocks.Count - 1) sb.AppendLine();
         }
         string markdown = MarkdownStringBuilderCache.GetDocumentStringAndRelease(sb);
-        if (options.OutputLineEnding != null) markdown = NormalizeLineEndings(markdown, options.OutputLineEnding);
+        if (options.NewLine != null) markdown = NormalizeLineEndings(markdown, options.NewLine);
         cancellationToken.ThrowIfCancellationRequested();
-        return markdown;
+        return OfficeOutputBytes.Check(markdown, options.Encoding, options);
     }
 }

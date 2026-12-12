@@ -43,6 +43,24 @@ public class Fa3InvoiceWriterTests {
         options.Order = Fa3Order.CorrectionDifferences(10, 8.33m, rows, new decimal?[] { -0.11m, -0.02m, -0.01m });
         Assert.Contains(Fa3InvoiceWriter.Inspect(invoice, options), diagnostic => diagnostic.Location == "Order.Total");
     }
+
+    [Fact]
+    public void CloneKeepsItsOwnOrderLinesAndDifferenceDeclarations() {
+        var line = new InvoiceLine { Id = "1", Name = "Difference", Quantity = -1, UnitPrice = 1m };
+        line.AllowancesAndCharges.Add(new InvoiceAllowanceCharge { Amount = 2m });
+        Fa3InvoiceWriteOptions options = Fa3InvoiceFixture.Options(Fa3InvoiceKind.AdvanceCorrection);
+        options.Order = Fa3Order.CorrectionDifferences(10, 9, new[] { line }, new decimal?[] { -0.19m });
+
+        Fa3Order copy = options.Clone().Order!;
+        line.UnitPrice = 5m;
+        line.Tax.Rate = 5m;
+        line.AllowancesAndCharges[0].Amount = 7m;
+
+        InvoiceLine copied = Assert.Single(copy.Lines);
+        Assert.Equal((1m, (decimal?)null, 2m), (copied.UnitPrice, copied.Tax.Rate, copied.AllowancesAndCharges[0].Amount));
+        Assert.Equal((9m, (decimal?)10m, (decimal?)-0.19m), (copy.Total, copy.PreviousTotal, copy.DifferenceTaxAmounts![0]));
+    }
+
     [Fact]
     public void NationalScalarDictionariesMatchThePinnedSchemaEnumerations() {
         string directory = Path.Combine(AppContext.BaseDirectory, "Fixtures", "FA3", "Schemas");

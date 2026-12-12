@@ -20,7 +20,7 @@ internal static class BrowserCsvVectorContract {
             Encoding = new UTF8Encoding(vector.TryGetProperty("bom", out JsonElement bom) && bom.GetBoolean()),
             Culture = CultureInfo.InvariantCulture,
             DateTimeFormat = "yyyy-MM-dd'T'HH:mm:ss.fff'Z'",
-            UseUtc = true,
+            ConvertToUtc = true,
             FormulaInjectionPolicy = vector.TryGetProperty("formulaInjectionProtection", out JsonElement protect) && !protect.GetBoolean()
                 ? CsvFormulaInjectionPolicy.Preserve : CsvFormulaInjectionPolicy.Escape
         };
