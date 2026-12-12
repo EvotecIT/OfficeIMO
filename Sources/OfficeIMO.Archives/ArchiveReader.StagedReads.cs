@@ -32,7 +32,7 @@ public sealed partial class ArchiveReader {
             cancellationToken.ThrowIfCancellationRequested();
             if (plan.Entries.Count == 0) return new ArchiveReadBatch(new List<ArchiveReadMember>(), 0, 0, 0);
 
-            long decodedBefore = _readBytes, workBefore = DecompressionWorkBytes;
+            long decodedBefore = _readBytes, workBefore = MemberReadWork;
             var spool = new ArchiveBatchSpool(plan.Entries, cancellationToken);
             try {
                 IReadOnlyList<ArchiveEntry> verifiedEntries = plan.Entries;
@@ -54,7 +54,7 @@ public sealed partial class ArchiveReader {
                 List<ArchiveReadMember> members = spool.Complete(verifiedEntries, cancellationToken);
                 cancellationToken.ThrowIfCancellationRequested();
                 long decoded = _tar != null ? plan.DecodedBytes : _readBytes - decodedBefore;
-                return new ArchiveReadBatch(members, selectedBytes, decoded, DecompressionWorkBytes - workBefore, spool);
+                return new ArchiveReadBatch(members, selectedBytes, decoded, MemberReadWork - workBefore, spool);
             } catch { spool.Dispose(); throw; }
         }
     }
