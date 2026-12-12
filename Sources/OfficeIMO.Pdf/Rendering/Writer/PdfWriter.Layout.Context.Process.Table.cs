@@ -109,10 +109,11 @@ internal static partial class PdfWriter {
             // A positioned table in a header or footer cannot move to another page; like Word,
             // it may run past the page edge, where the page clips it.
             bool unboundedRunningFloat = isRunningContent && style.Position != null;
-            // A margin-anchored table taller than the text area runs past the bottom margin, as a Word frame does,
-            // so the page bounds it instead.
+            // A margin-anchored single row taller than the text area, such as a Word frame, runs past the bottom
+            // margin, so the page bounds it instead. Tables with more rows split at the margin.
             bool pageBounded = style.Position?.VerticalAnchor == PdfTableAnchor.Page ||
-                style.Position?.VerticalAnchor == PdfTableAnchor.Margin && remainingRowHeights[0] > GetFullPageContentHeight() + .001D;
+                style.Position?.VerticalAnchor == PdfTableAnchor.Margin && rowHeights.Length == 1 &&
+                remainingRowHeights[0] > GetFullPageContentHeight() + .001D;
             double TableBaseBottom() => unboundedRunningFloat ? -currentOpts.PageHeight.ToPoints()
                 : pageBounded ? 0
                 : style.Position?.VerticalAnchor == PdfTableAnchor.Margin ? FootnoteBodyBottom - GetRunningFooterRoom() : FootnoteBodyBottom;
