@@ -86,7 +86,9 @@ public sealed class ZstandardDictionary {
         cancellationToken.ThrowIfCancellationRequested();
         foreach (byte[] sample in samples) {
             cancellationToken.ThrowIfCancellationRequested();
-            list.Add(sample ?? throw new ArgumentException("A sample is null.", nameof(samples)));
+            if (sample == null) throw new ArgumentException("A sample is null.", nameof(samples));
+            // An empty sample has nothing to learn from.
+            if (sample.Length > 0) list.Add(sample);
         }
         byte[] bytes = ZstandardDictionaryTrainer.Train(list, maxSize, id, ArchiveCompressionLevel.Default, cancellationToken);
         cancellationToken.ThrowIfCancellationRequested();
