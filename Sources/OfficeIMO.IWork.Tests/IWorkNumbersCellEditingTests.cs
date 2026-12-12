@@ -134,5 +134,5 @@ public sealed class IWorkNumbersCellEditingTests {
     private static IWorkSourceDocument Source() => IWorkSourceDocument.Load(Fixture("numbers-created-edited-v14.5.numbers"));
     private static string Fixture(string name) => Path.Combine(AppContext.BaseDirectory, "Documents", "IWorkCorpus", "native-exports", name);
     private static IWorkTable[] Tables(IWorkSourceDocument source) => source.ReadNumbers().Sheets.SelectMany(sheet => sheet.Tables).ToArray();
-    private static IWorkNativeSaveOptions AcceptCaches() => new() { AllowUnassessedVisualCaches = true };
+    private static IWorkNativeSaveOptions AcceptCaches() => new() { LossPolicy = OfficeLossPolicy.Report };
 }

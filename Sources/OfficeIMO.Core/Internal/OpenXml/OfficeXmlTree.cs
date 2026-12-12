@@ -105,8 +105,51 @@ internal sealed partial class OfficeXmlTree {
     internal static OfficeXmlTree Parse(byte[] data, int length, OfficeXmlNamespaces.Table namespaces, bool processMarkupCompatibility = false, Func<string, bool>? supportsCompatibilityNamespace = null) {
         var reader = new OfficeXmlPullReader(data, length, namespaces, processMarkupCompatibility,
             supportsCompatibilityNamespace: supportsCompatibilityNamespace);
-        // About one element per 40 bytes and one attribute per element in typical PresentationML.
-        return new OfficeXmlTree(namespaces, reader, length / 40 + 8, length / 40 + 8);
+        EstimateCapacity(data, length, out int nodes, out int attributes);
+        return new OfficeXmlTree(namespaces, reader, nodes, attributes);
+    }
+
+    /// <summary>
+    /// Sizes the node and attribute storage from the markup, so a large part does not grow its arrays while it parses
+    /// and leave each smaller copy behind. Every element and text node starts at or after a '&lt;' of its own or its
+    /// neighbour, and every attribute has an '='. Text may hold '=' too, so the attribute estimate is capped at a few
+    /// per tag and grows past that when needed. Comments and CDATA sections may hold any number of either, so they are
+    /// left out, and malformed input cannot ask for more nodes than the shortest element, <c>&lt;a/&gt;</c>, allows.
+    /// </summary>
+    private static void EstimateCapacity(byte[] data, int length, out int nodes, out int attributes) {
+        long tags = 0, equals = 0;
+        int position = 0;
+        while (position < length) {
+            int section = IndexOf(data, position, length, SectionStart);
+            int end = section < 0 ? length : section;
+            tags += Count(data, position, end, (byte)'<');
+            equals += Count(data, position, end, (byte)'=');
+            if (section < 0) break;
+            byte[]? terminator = StartsWith(data, section, length, CommentStart) ? CommentEnd
+                : StartsWith(data, section, length, CDataStart) ? CDataEnd : null;
+            tags++;
+            position = section + SectionStart.Length;
+            if (terminator == null) continue;
+            int close = IndexOf(data, position, length, terminator);
+            if (close < 0) break;
+            position = close + terminator.Length;
+        }
+        nodes = (int)Math.Min(tags, length / 4) + 8;
+        attributes = (int)Math.Min(equals + 8L, nodes * 2L);
+    }
+
+    private static readonly byte[] SectionStart = { (byte)'<', (byte)'!' };
+    private static readonly byte[] CommentStart = { (byte)'<', (byte)'!', (byte)'-', (byte)'-' };
+    private static readonly byte[] CommentEnd = { (byte)'-', (byte)'-', (byte)'>' };
+    private static readonly byte[] CDataStart = { (byte)'<', (byte)'!', (byte)'[', (byte)'C', (byte)'D', (byte)'A', (byte)'T', (byte)'A', (byte)'[' };
+    private static readonly byte[] CDataEnd = { (byte)']', (byte)']', (byte)'>' };
+
+    private static bool StartsWith(byte[] data, int start, int end, byte[] value) =>
+        new ReadOnlySpan<byte>(data, start, end - start).StartsWith(value);
+
+    private static int IndexOf(byte[] data, int start, int end, byte[] value) {
+        int index = new ReadOnlySpan<byte>(data, start, end - start).IndexOf(value);
+        return index < 0 ? index : start + index;
     }
 
     /// <summary>
@@ -116,19 +159,16 @@ internal sealed partial class OfficeXmlTree {
     /// </summary>
     internal static OfficeXmlTree ParsePooled(byte[] data, int length, OfficeXmlNamespaces.Table namespaces) {
         var reader = new OfficeXmlPullReader(data, length, namespaces, processMarkupCompatibility: false);
-        // Every element and text node starts at or after a '<' of its own or its neighbour, and every attribute has an '='.
-        // Text may hold '=' too, so the attribute estimate is capped at a few per tag and grows past that when needed.
-        int nodes = Count(data, length, (byte)'<') + 8;
-        int attributes = (int)Math.Min(Count(data, length, (byte)'=') + 8L, nodes * 2L);
+        EstimateCapacity(data, length, out int nodes, out int attributes);
         return new OfficeXmlTree(namespaces, reader, nodes, attributes, pooled: true);
     }
 
-    private static int Count(byte[] data, int length, byte value) {
+    private static int Count(byte[] data, int start, int end, byte value) {
 #if NET8_0_OR_GREATER
-        return System.MemoryExtensions.Count(new ReadOnlySpan<byte>(data, 0, length), value);
+        return System.MemoryExtensions.Count(new ReadOnlySpan<byte>(data, start, end - start), value);
 #else
         int count = 0;
-        for (int index = 0; index < length; index++) {
+        for (int index = start; index < end; index++) {
             if (data[index] == value) count++;
         }
         return count;

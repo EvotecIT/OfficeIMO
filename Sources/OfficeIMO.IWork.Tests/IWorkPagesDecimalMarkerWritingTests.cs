@@ -53,7 +53,7 @@ public sealed class IWorkPagesDecimalMarkerWritingTests {
         var body = source.ReadPages().Body;
         var edit = source.BeginEdit();
         edit.SetPagesBodyParagraphText(body.SourceIdentity!, 2, "ROOT SEVEN");
-        byte[] changed = edit.ToBytes(new() { AllowUnassessedVisualCaches = true });
+        byte[] changed = edit.ToBytes(new() { LossPolicy = OfficeLossPolicy.Report });
         Check(IWorkSourceDocument.Load(changed), changed);
         Assert.Equal("Root seven", body.Paragraphs[1].Text);
         Assert.Equal("ROOT SEVEN", IWorkSourceDocument.Load(changed).ReadPages().Body.Paragraphs[1].Text);

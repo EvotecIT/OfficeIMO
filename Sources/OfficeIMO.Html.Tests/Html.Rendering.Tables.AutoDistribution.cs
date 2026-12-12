@@ -157,7 +157,7 @@ public sealed partial class HtmlRenderingTests {
             ViewportWidth = 800D,
             Margins = HtmlRenderMargins.All(0D),
             DefaultFontFamily = "AutoWitness",
-            AllowSystemFontFallback = false,
+            SystemFontFallback = false,
             UserAgentStyles = HtmlRenderUserAgentStyleMode.Browser
         };
         options.Fonts.Add("AutoWitness", File.ReadAllBytes(Path.Combine(RepositoryTestPaths.Find(),

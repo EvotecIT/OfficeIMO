@@ -9,8 +9,7 @@ internal static class OneNoteSectionWriter {
 
     private static byte[] Write(OneNoteSection section, OneNoteSaveOptions? options, OneNoteExternalFileSink? externalFiles) {
         ArgumentNullException.ThrowIfNull(section);
-        OneNoteSaveOptions effective = options ?? new OneNoteSaveOptions();
-        OneNoteWriterValidation.ValidateSectionOptions(effective);
+        OneNoteSaveOptions effective = OneNoteSaveOptions.Snapshot(options);
         OneNoteWriteGraph graph = new OneNoteWriteGraphBuilder(
             effective.MaxOutputBytes,
             effective.PreserveUnknownData,
@@ -34,24 +33,25 @@ internal static class OneNoteSectionWriter {
         ArgumentNullException.ThrowIfNull(destination);
         if (!destination.CanWrite) throw new ArgumentException("The destination stream must be writable.", nameof(destination));
         byte[] data = Write(section, options);
-        destination.Write(data, 0, data.Length);
+        OfficeStreamWriter.WriteAllBytes(destination, data);
     }
 
     /// <summary>
-    /// Serializes a section to a file, replacing an existing file. Payloads at or above
+    /// Serializes a section to a file; an existing file is handled by <see cref="OfficeOutputOptions.FileConflict"/>. Payloads at or above
     /// <see cref="OneNoteSaveOptions.ExternalFileMinimumBytes"/> are written to the section's onefiles folder first.
     /// </summary>
     public static void Write(OneNoteSection section, string path, OneNoteSaveOptions? options = null) {
         ArgumentNullException.ThrowIfNull(path);
         if (path.Length == 0) throw new ArgumentException("Path cannot be empty.", nameof(path));
-        long? externalMinimum = options?.ExternalFileMinimumBytes;
+        OneNoteSaveOptions settings = OneNoteSaveOptions.Snapshot(options);
+        long? externalMinimum = settings.ExternalFileMinimumBytes;
         OneNoteExternalFileSink? externalFiles = externalMinimum.HasValue ? new OneNoteExternalFileSink(externalMinimum.Value) : null;
-        byte[] data = Write(section, options, externalFiles);
+        byte[] data = Write(section, settings, externalFiles);
         string fullPath = Path.GetFullPath(path);
         string folder = OneNoteExternalFiles.FolderFor(fullPath);
         if (externalFiles != null && RenameChangedFiles(section, folder, externalFiles)) {
             externalFiles = new OneNoteExternalFileSink(externalMinimum!.Value);
-            data = Write(section, options, externalFiles);
+            data = Write(section, settings, externalFiles);
         }
         if (externalFiles != null && externalFiles.Files.Count > 0) {
             Directory.CreateDirectory(folder);
@@ -60,7 +60,7 @@ internal static class OneNoteSectionWriter {
                 OfficeFileCommit.WriteAtomically(Path.Combine(folder, file.Key), stream => stream.Write(bytes, 0, bytes.Length));
             }
         }
-        OfficeFileCommit.WriteAtomically(fullPath, stream => stream.Write(data, 0, data.Length));
+        OfficeFileCommit.WriteAtomically(fullPath, stream => stream.Write(data, 0, data.Length), default, settings.ConflictPolicy());
     }
 
     /// <summary>

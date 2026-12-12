@@ -39,6 +39,7 @@ public sealed class PdfPowerPointExportOptions : OfficeOutputOptions {
     /// <summary>Default <see cref="OfficeImageExportOptions.Scale"/> of <see cref="PageImages"/>: 1.5, which renders at 144 DPI.</summary>
     public const double DefaultPageImageScale = 1.5D;
 
+    private OfficeIMO.Pdf.PdfLoadOptions _readOptions = new();
     private OfficeIMO.Pdf.PdfImageExportOptions _pageImages = CreateDefaultPageImages();
     private OfficeIMO.Pdf.PdfLogicalTableContinuationOptions _tableContinuation = new OfficeIMO.Pdf.PdfLogicalTableContinuationOptions() {
         // Imports keep repeated body rows and merge every compatible continuation unless asked otherwise.
@@ -53,11 +54,14 @@ public sealed class PdfPowerPointExportOptions : OfficeOutputOptions {
     public PowerPointPdfImportMode Mode { get; set; } = PowerPointPdfImportMode.Auto;
 
     /// <summary>
-    /// Semantic read settings. The page selection also controls visual and hybrid imports. Null reads with the opened
-    /// document's own load settings, including the password it was opened with.
+    /// Semantic read settings (page selection, pipeline and profile) used when importing an opened document. The page selection
+    /// also controls visual and hybrid imports. Pages are parsed with the settings the document was opened with.
     /// When importing an already reconstructed logical result, only its page selection is applied.
     /// </summary>
-    public OfficeIMO.Pdf.PdfLoadOptions? ReadOptions { get; set; }
+    public OfficeIMO.Pdf.PdfLoadOptions ReadOptions {
+        get => _readOptions;
+        set => _readOptions = value ?? throw new ArgumentNullException(nameof(value));
+    }
 
     /// <summary>
     /// Raster settings for the rendered pages of visual and hybrid imports, including the fonts and text shaper used when the
@@ -187,7 +191,7 @@ public sealed class PdfPowerPointExportOptions : OfficeOutputOptions {
     protected override OfficeOutputOptions CloneCore() {
         var copy = new PdfPowerPointExportOptions {
             Mode = Mode,
-            ReadOptions = ReadOptions?.Clone(),
+            ReadOptions = ReadOptions.Clone(),
             PageImages = PageImages.Clone(),
             MaxPages = MaxPages,
             MaxEditableObjectsPerPage = MaxEditableObjectsPerPage,

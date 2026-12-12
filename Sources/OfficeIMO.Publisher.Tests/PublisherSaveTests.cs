@@ -24,12 +24,12 @@ public sealed class PublisherSaveTests {
         var blocked = Assert.IsType<PublisherSaveReport>(refused.Report);
         Assert.True(blocked.HasLoss); Assert.False(blocked.HasErrors);
         Assert.False(blocked.IsExactSourceCopy); Assert.True(blocked.OutputByteCount > 0);
-        byte[] acceptedBytes = document.ToBytes(new PublisherSaveOptions { AllowLoss = true });
+        byte[] acceptedBytes = document.ToBytes(new PublisherSaveOptions { LossPolicy = OfficeLossPolicy.Report });
         PublisherShape shape = Assert.Single(PublisherDocument.Load(acceptedBytes).Pages[0].Shapes);
         Assert.Equal((36D, 48D, 120D, 84D), (shape.X, shape.Y, shape.Width, shape.Height));
         Assert.Same(original, document.SourceReadReport);
         Assert.Throws<OfficeConversionException>(() => document.ToBytes());
-        Assert.Equal(acceptedBytes, document.ToBytes(new PublisherSaveOptions { AllowLoss = true }));
+        Assert.Equal(acceptedBytes, document.ToBytes(new PublisherSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
     }
 
     [Theory]
@@ -38,7 +38,7 @@ public sealed class PublisherSaveTests {
     public void Loss_acceptance_never_enables_source_free_or_unsupported_topology_writing(bool sourceFree) {
         PublisherDocument document = sourceFree ? PublisherDocument.Create(OfficeLength.Points(612), OfficeLength.Points(792)) : PublisherDocument.Load(Source());
         if (!sourceFree) document.AddPage();
-        var error = Assert.Throws<OfficeConversionException>(() => document.ToBytes(new PublisherSaveOptions { AllowLoss = true }));
+        var error = Assert.Throws<OfficeConversionException>(() => document.ToBytes(new PublisherSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
         var report = Assert.IsType<PublisherSaveReport>(error.Report);
         Assert.True(report.HasErrors); Assert.True(report.HasLoss);
         Assert.Equal(0, report.OutputByteCount);
@@ -47,16 +47,16 @@ public sealed class PublisherSaveTests {
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task File_saving_preserves_conflicts_by_default_and_explicitly_replaces_complete_output(bool asynchronous) {
+    public async Task File_saving_replaces_complete_output_by_default_and_preserves_conflicts_on_request(bool asynchronous) {
         string path = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N") + ".PUB");
         byte[] sentinel = { 9, 8, 7 };
         byte[] source = Source();
         PublisherDocument document = PublisherDocument.Load(source);
         try {
             File.WriteAllBytes(path, sentinel);
-            await Assert.ThrowsAsync<IOException>(() => SaveFile(document, path, asynchronous));
+            await Assert.ThrowsAsync<IOException>(() => SaveFile(document, path, asynchronous, new PublisherSaveOptions { FileConflict = OfficeFileConflictPolicy.Fail }));
             Assert.Equal(sentinel, File.ReadAllBytes(path));
-            PublisherSaveReport report = await SaveFile(document, path, asynchronous, new PublisherSaveOptions { FileConflict = OfficeFileConflictPolicy.Replace });
+            PublisherSaveReport report = await SaveFile(document, path, asynchronous);
             Assert.True(report.IsExactSourceCopy); Assert.Equal(source, File.ReadAllBytes(path));
             File.Delete(path);
             await SaveFile(document, path, asynchronous);
@@ -98,7 +98,7 @@ public sealed class PublisherSaveTests {
         if (failure == "unsupported") document.AddPage();
         var settings = new PublisherSaveOptions { FileConflict = OfficeFileConflictPolicy.Replace,
             MaxOutputBytes = failure == "limit" ? 1 : 64L * 1024 * 1024,
-            AllowLoss = failure == "unsupported" };
+            LossPolicy = failure == "unsupported" ? OfficeLossPolicy.Report : OfficeLossPolicy.Fail };
         CancellationToken token = new CancellationToken(failure == "cancellation");
         Type expected = failure == "limit" ? typeof(InvalidDataException) : failure == "cancellation" ? typeof(OperationCanceledException) : typeof(OfficeConversionException);
         string path = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N") + ".pub");
@@ -119,10 +119,10 @@ public sealed class PublisherSaveTests {
         var settings = new PublisherSaveOptions();
         PublisherSaveOptions clone = settings.Clone(); clone.MaxOutputBytes = 1;
         Assert.Equal(64L * 1024 * 1024, settings.MaxOutputBytes);
-        settings.MaxOutputBytes = 0; Assert.Throws<ArgumentOutOfRangeException>(() => settings.Clone());
-        settings.MaxOutputBytes = (long)int.MaxValue + 1; Assert.Throws<ArgumentOutOfRangeException>(() => settings.Clone());
+        settings.MaxOutputBytes = 0; Assert.Throws<ArgumentOutOfRangeException>(() => settings.Validate());
+        settings.MaxOutputBytes = (long)int.MaxValue + 1; Assert.Throws<ArgumentOutOfRangeException>(() => settings.Validate());
         settings.MaxOutputBytes = 1; settings.FileConflict = (OfficeFileConflictPolicy)99;
-        Assert.Throws<ArgumentOutOfRangeException>(() => settings.Clone());
+        Assert.Throws<ArgumentOutOfRangeException>(() => settings.Validate());
         PublisherDocument document = PublisherDocument.Load(Source());
         Assert.Throws<ArgumentException>(() => document.Save("publication.pdf"));
         Assert.Throws<ArgumentNullException>(() => document.Save((string)null!));

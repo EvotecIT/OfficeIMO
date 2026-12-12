@@ -26,7 +26,7 @@ public sealed class PublisherNativeTableTextWritingTests {
         }
         PublisherTable expected = document.Pages[0].Tables.Single();
         Assert.Throws<OfficeConversionException>(() => document.ToBytes());
-        byte[] output = document.ToBytes(new PublisherSaveOptions { AllowLoss = true });
+        byte[] output = document.ToBytes(new PublisherSaveOptions { LossPolicy = OfficeLossPolicy.Report });
         PublisherDocument reopened = PublisherDocument.Load(output);
         PublisherTable actual = reopened.Pages[0].Tables.Single();
         Assert.Equal((original.Id, original.StoryId, original.PageId, original.X, original.Y, original.Width, original.Height),
@@ -61,7 +61,7 @@ public sealed class PublisherNativeTableTextWritingTests {
         PublisherTable table = document.Pages[0].Tables.Single();
         document.ReplaceTableCellParagraphs(table.Id, 0, 0, Replace(table.Cells[0].Paragraphs[0], "Changed item"));
         OfficeConversionException error = Assert.Throws<OfficeConversionException>(() => document.ToBytes(
-            new PublisherSaveOptions { AllowLoss = true }));
+            new PublisherSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
         Assert.Contains(error.Report.Diagnostics, item => item.LossKind == OfficeConversionLossKind.Failure);
         Assert.Equal("Changed item", document.Pages[0].Tables[0].Cells[0].Text);
     }

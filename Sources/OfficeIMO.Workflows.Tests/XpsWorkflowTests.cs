@@ -222,6 +222,7 @@ public sealed class XpsWorkflowTests {
         Assert.Equal(100, copied.MaxPathCommands); Assert.Equal("original", copied.PdfOptions.Encryption!.UserPassword);
         Assert.Null(options.ForRoute("txt-pdf").RouteOptions);
         Assert.Throws<ArgumentException>(() => OfficeWorkflowRenderingOptions.Capture(options).Snapshot(OfficeWorkflowCatalog.FindExecutable("txt-pdf")!));
+        Assert.Throws<ArgumentException>(() => OfficeWorkflowRenderingOptions.Capture(new OfficeConversionOptions { SourceFormat = OfficeDocumentFormat.Unknown }));
     }
 
     private static XpsDocument Create(XpsFormat format) {

@@ -32,7 +32,17 @@ public sealed class WebArticleEpubOptions {
     /// <remarks>Use the default client for untrusted URLs. For custom clients, disable automatic redirects and avoid credentials shared across origins.</remarks>
     public HttpClient? HttpClient { get; set; }
 
-    internal WebArticleEpubOptions Snapshot() => new WebArticleEpubOptions {
-        Title = Title, Creator = Creator, Language = Language, Web = Web.CloneValidated(), HttpClient = HttpClient
-    };
+    // An unchecked copy for options clones; Snapshot checks the values when a capture starts.
+    internal WebArticleEpubOptions Copy() {
+        var copy = (WebArticleEpubOptions)MemberwiseClone();
+        copy.Web = Web?.Clone()!;
+        return copy;
+    }
+
+    internal WebArticleEpubOptions Snapshot() {
+        ArgumentNullException.ThrowIfNull(Web);
+        WebArticleEpubOptions copy = Copy();
+        copy.Web = Web.CloneValidated();
+        return copy;
+    }
 }

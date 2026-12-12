@@ -37,7 +37,7 @@ public sealed class PublisherFontMetricsTests {
         });
         Assert.Contains(imported ? "V0-" : "Scoped font gyjp", pdf.Pages[0].ExtractText());
         Assert.Equal(stories, document.TextStories.Select(story => story.Text));
-        if (source != null) Assert.Equal(source, document.ToBytes(new PublisherSaveOptions { AllowLoss = true }));
+        if (source != null) Assert.Equal(source, document.ToBytes(new PublisherSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
         // Returned drawing snapshots are independently mutable too.
         drawing.Fonts.AddAlias("Snapshot alias", "Arial");
         Assert.Single(document.Pages[0].CreateDrawing().Fonts.Faces);

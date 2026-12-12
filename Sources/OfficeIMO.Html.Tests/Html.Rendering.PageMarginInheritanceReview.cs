@@ -105,7 +105,7 @@ public sealed partial class HtmlRenderingTests {
             HtmlRenderOptions options = PageMarginTypographyOptions();
             options.UserAgentStyles = HtmlRenderUserAgentStyleMode.Document;
             options.DefaultFontFamily = "system-ui";
-            options.AllowSystemFontFallback = true;
+            options.SystemFontFallback = true;
             return HtmlRenderEngine.Render(HtmlConversionDocument.Parse(
                 "<style>html,body,p{font:20px Pinned;margin:0}p::before{font-family:"
                 + family + ";content:'A'}</style><p>Body</p>"), options);
