@@ -57,7 +57,7 @@ internal sealed partial class CrystalSavedIndexCatalog {
                 throw new OfficeInspectionResourceLimitException("crystal-saved-data", nameof(limits.MaxItems), limits.MaxItems);
             }
             var field = ReadField(record, definitions, limits.MaxTextCharacters, ref remainingCharacters, fields.Count, memoFields, ref sequential);
-            if (field.Type == CrystalSavedFieldType.Memo) memoFields++;
+            if (field.Type is CrystalSavedFieldType.Memo or CrystalSavedFieldType.Picture) memoFields++;
             if (!names.Add(field.Name) || (fields.Count != 0 && fields[fields.Count - 1].Offset >= field.Offset)) {
                 throw new InvalidDataException("Crystal saved fields have duplicate names or overlapping offsets.");
             }
@@ -70,6 +70,9 @@ internal sealed partial class CrystalSavedIndexCatalog {
         }
         if (memoFields > 0 && (!sequential || memoFields > 2 || fields.Count != definitions.Count)) {
             throw new NotSupportedException("The saved memo profile requires one or two memo fields and sequential field declarations.");
+        }
+        if (fields.Any(field => field.IsApplicationPicture)) {
+            ValidateSavedPicture(definition, fields, memoFields, limits, cancellationToken);
         }
         return ReadBatches(structure, fields, definition, limits, cancellationToken, memoFields);
     }
@@ -137,7 +140,7 @@ internal sealed partial class CrystalSavedIndexCatalog {
         int characterLimit, ref int remainingCharacters, int position, int memoFields, ref bool sequential) {
         var (name, pool, index, inlineOrdinal, offset) = ReadFieldHeader(record, characterLimit, ref remainingCharacters);
         sequential &= index == position;
-        if (pool != 0 || index >= definitions.Count || inlineOrdinal != (definitions[index].Type == CrystalSavedFieldType.Memo
+        if (pool != 0 || index >= definitions.Count || inlineOrdinal != (definitions[index].Type is CrystalSavedFieldType.Memo or CrystalSavedFieldType.Picture
                 ? ushort.MaxValue : index - memoFields)) {
             throw new NotSupportedException("The Crystal saved-data catalog contains a non-inline database field.");
         }
@@ -248,11 +251,23 @@ internal sealed partial class CrystalSavedIndexCatalog {
         if (fields.Count > 8 && fields[0].Offset != presenceBytes) {
             throw new NotSupportedException("The Crystal saved record has an unqualified field-presence bitmap width.");
         }
-        var (streamId, batchBytes, batchCount, formulaDirectory, memoDirectory) = ReadBatchDirectory(structure, formulaWidth, memoFields);
-        if (memoDirectory is not null && (count < 1 || count > MemoCapacity(memoFields) || fields[0].Offset != presenceBytes)) {
-            throw new NotSupportedException("The saved memo profile requires a single row batch with a standard presence bitmap.");
+        bool picture = fields.Any(field => field.IsApplicationPicture);
+        var last = fields[fields.Count - 1];
+        if (picture && (last.Offset + last.FixedStringWidth + sizeof(int) != width
+            || fields[11].Offset + sizeof(int) != last.Offset)) {
+            throw new InvalidDataException("Invalid saved picture record width.");
         }
-        if (count < 1 || batchCount != (count + 999L) / 1000) {
+        // Wide picture rows split at one MiB of unpacked records. The on-disk
+        // batch header still records the normal capacity of 1,000 rows.
+        int capacity = picture ? Math.Min(1000, 1048576 / width) : 1000;
+        int expectedBatches = (int)((count + (long)capacity - 1) / capacity);
+        var (streamId, batchBytes, batchCount, formulaDirectory, memoDirectory) =
+            ReadBatchDirectory(structure, formulaWidth, memoFields, picture ? expectedBatches : 1);
+        if (picture && formulaDirectory is not null) throw new NotSupportedException("Saved pictures with a formula cache are unsupported.");
+        if (memoDirectory is not null && (count < 1 || count > MemoCapacity(memoFields) || fields[0].Offset != presenceBytes)) {
+            throw new NotSupportedException("The saved memo profile requires a single lookup batch with a standard presence bitmap.");
+        }
+        if (count < 1 || batchCount != expectedBatches) {
             throw new InvalidDataException("The declared count of Crystal index batches disagrees with the saved row count.");
         }
 
@@ -268,7 +283,7 @@ internal sealed partial class CrystalSavedIndexCatalog {
             int packedWidth = record.ReadInt32();
             int offset = record.ReadInt32();
             int length = record.ReadInt32();
-            if (rows != Math.Min(1000, count - rowPosition) || offset != bytePosition || length < 1
+            if (rows != Math.Min(capacity, count - rowPosition) || offset != bytePosition || length < 1
                 || length > batchBytes - bytePosition || packedWidth < presenceBytes || packedWidth > width) {
                 throw new InvalidDataException("The Crystal saved index has invalid batch bounds or column metadata.");
             }
@@ -321,7 +336,7 @@ internal sealed partial class CrystalSavedIndexCatalog {
     }
 
     private static (int StreamId, int Length, int Count, FormulaCacheDirectory? Formula, MemoDirectory? Memo) ReadBatchDirectory(
-        CrystalRecordReader structure, int formulaWidth, int memoFields) {
+        CrystalRecordReader structure, int formulaWidth, int memoFields, int rowBatches) {
         structure.Skip(12);
         int streamId = structure.ReadInt32();
         int primaryType = structure.ReadUInt16();
@@ -344,7 +359,7 @@ internal sealed partial class CrystalSavedIndexCatalog {
         int memoCount = structure.ReadUInt16();
         int otherCount = structure.ReadUInt16();
         if (memoFields != 0) {
-            if (count != 2 || streamId <= 0 || memoStream <= 0 || memoStream == streamId || memoLength <= 0
+            if (count != rowBatches + 1 || streamId <= 0 || memoStream <= 0 || memoStream == streamId || memoLength <= 0
                 || memoCount != 0 || otherCount != 1 || otherStream != 0 || !unusedSpans || reserved != 0
                 || primaryStart != 0 || formulaStart != 0
                 || (primaryType, memoType, formulaType, otherType) != (0x0900, 0x0900, 0x0900, 0x0900)
@@ -353,7 +368,7 @@ internal sealed partial class CrystalSavedIndexCatalog {
                         || formulaStream == streamId || formulaStream == memoStream)) {
                 throw new NotSupportedException("Unsupported Crystal memo stream directory.");
             }
-            return (streamId, length, 1, formulaCount == 0 ? null : new FormulaCacheDirectory(formulaStream, formulaWidth, formulaLength),
+            return (streamId, length, rowBatches, formulaCount == 0 ? null : new FormulaCacheDirectory(formulaStream, formulaWidth, formulaLength),
                 new MemoDirectory(memoStream, memoLength));
         }
         if (formulaCount == 0 && memoCount == 0 && otherCount == 0) {
@@ -536,8 +551,11 @@ internal sealed partial class CrystalSavedIndexCatalog {
 
     internal sealed class Field : CrystalDatabaseField {
         internal Field(string name, int offset, int declarationIndex, CrystalSavedFieldType type, int fixedStringWidth,
-            bool requiresSavedStringBoundary) : base(name, type, fixedStringWidth, requiresSavedStringBoundary) =>
-            (Offset, DeclarationIndex) = (offset, declarationIndex);
+            bool requiresSavedStringBoundary) : base(name, type, fixedStringWidth, requiresSavedStringBoundary) {
+            Offset = offset;
+            DeclarationIndex = declarationIndex;
+            IsApplicationPicture = type == CrystalSavedFieldType.Picture;
+        }
         internal int Offset { get; }
         internal int DeclarationIndex { get; }
     }

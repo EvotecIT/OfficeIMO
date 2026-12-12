@@ -52,6 +52,9 @@ internal static partial class CrystalSavedIndex {
             int lastPresenceByte = catalog.PresenceBytes - 1;
             int usedBitsInLastByte = catalog.Fields.Count - lastPresenceByte * 8;
             int? mirroredCurrencyField = null;
+            bool picture = catalog.Fields.Any(field => field.IsApplicationPicture);
+            object[]? memos = null;
+            int memoIndex = 0;
             for (int batchOrdinal = 0; batchOrdinal < catalog.Batches.Count; batchOrdinal++) {
                 cancellationToken.ThrowIfCancellationRequested();
                 var batch = catalog.Batches[batchOrdinal];
@@ -66,10 +69,14 @@ internal static partial class CrystalSavedIndex {
                 }
                 int expectedExtraPresence = mirroredCurrencyField.HasValue ? 1 : 0;
                 var layout = GetLayout(catalog, batch, mirroredCurrencyField.HasValue);
-                var memos = catalog.Memo is { } memo
-                    ? ReadMemos(stream, memoStream, memo, catalog.Fields, formatKey, ref remainingBytes, limits.MaxResourceBytes,
-                        ref remainingCharacters, limits.MaxTextCharacters, cancellationToken) : null;
-                int memoIndex = 0;
+                if (catalog.Memo is { } memo && batchOrdinal == 0) {
+                    // One lookup covers all row batches. Resume at the next row batch
+                    // after decoding the lookup once, and retain the global entry index.
+                    if (catalog.Batches.Count > 1) stream.Position = memo.Lookup.Offset;
+                    memos = ReadMemos(stream, memoStream, memo, catalog.Fields, formatKey, ref remainingBytes, limits.MaxResourceBytes,
+                        ref remainingCharacters, limits.MaxTextCharacters, limits.MaxImagePixels, cancellationToken);
+                    if (catalog.Batches.Count > 1) stream.Position = catalog.Batches[1].Offset;
+                }
                 for (int row = 0; row < batch.Rows; row++) {
                     cancellationToken.ThrowIfCancellationRequested();
                     int start = headerLength + row * batch.Width;
@@ -88,12 +95,15 @@ internal static partial class CrystalSavedIndex {
                             throw new NotSupportedException("The Crystal saved Currency mirror does not match its projected field.");
                         }
                     }
+                    if (picture && ReadInt32(logical, start + batch.Width - sizeof(int)) != table.Rows.Count) {
+                        throw new InvalidDataException("A saved picture record has an inconsistent row ordinal.");
+                    }
                     var values = new object[layout.Length];
                     for (int column = 0; column < layout.Length; column++) {
                         var slot = layout[column];
                         int offset = start + slot.Offset;
                         bool present = (logical[start + column / 8] & (1 << (column % 8))) != 0;
-                        if (slot.Type == CrystalSavedFieldType.Memo) {
+                        if (slot.Type is CrystalSavedFieldType.Memo or CrystalSavedFieldType.Picture) {
                             object value = memos![memoIndex++];
                             if (present == (value is DBNull) || ReadInt32(logical, offset) != 0) {
                                 throw new InvalidDataException("The saved memo and row presence or locator disagree.");
@@ -174,9 +184,13 @@ internal static partial class CrystalSavedIndex {
             int end;
             if (field.Type == CrystalSavedFieldType.String) {
                 int uncompressedBoundary = batch.Columns[triple];
-                if (hasCurrencyMirror && (field.FixedStringWidth == 0 || uncompressedBoundary != start + field.FixedStringWidth
-                    || batch.Columns[triple + 1] != catalog.RecordWidth - compactedBytes - uncompressedBoundary)) {
+                bool matches = field.FixedStringWidth > 0 && uncompressedBoundary == start + field.FixedStringWidth
+                    && batch.Columns[triple + 1] == catalog.RecordWidth - compactedBytes - uncompressedBoundary;
+                if (hasCurrencyMirror && !matches) {
                     throw new NotSupportedException("The Crystal saved Currency mirror string directory disagrees with its declared field boundaries.");
+                }
+                if (field.FixedStringWidth > 0 && !matches) {
+                    throw new InvalidDataException("A saved string boundary disagrees with its fixed declaration.");
                 }
                 end = batch.Columns[triple + 2];
                 triple += 3;
@@ -188,7 +202,7 @@ internal static partial class CrystalSavedIndex {
             } else {
                 end = start + (field.Type switch {
                     CrystalSavedFieldType.Int16 => 2,
-                    CrystalSavedFieldType.Int32 or CrystalSavedFieldType.Date or CrystalSavedFieldType.Memo => 4,
+                    CrystalSavedFieldType.Int32 or CrystalSavedFieldType.Date or CrystalSavedFieldType.Memo or CrystalSavedFieldType.Picture => 4,
                     _ => 8
                 });
             }
@@ -200,6 +214,9 @@ internal static partial class CrystalSavedIndex {
         }
         if (catalog.RecordWidth - compactedBytes != batch.Width) {
             throw new InvalidDataException("The compacted Crystal field widths disagree with the saved batch stride.");
+        }
+        if (catalog.Fields.Any(field => field.IsApplicationPicture) && priorEnd + sizeof(int) != batch.Width) {
+            throw new InvalidDataException("The saved picture record has an invalid packed tail.");
         }
         if (hasCurrencyMirror && priorEnd + CrystalSavedIndexCatalog.CurrencyMirrorTailWidth != batch.Width) {
             throw new NotSupportedException("The Crystal saved Currency mirror has an unqualified packed offset.");

@@ -84,6 +84,7 @@ internal sealed partial class CrystalReportProgram {
         bool reportOptions = false;
         byte[]? savedOptions = null;
         bool tabularOnlyOptions = false;
+        bool thumbnail = false;
         bool monthOptions = false;
         bool xiSelectionOptions = false;
         bool isVersionTwelve = false;
@@ -128,7 +129,8 @@ internal sealed partial class CrystalReportProgram {
                     break;
                 case 0x00b1 when isVersionFourteen && !_isChild:
                     record.ReadRecord(0x00ae, Schema);
-                    var picture = record.ReadPictureBinding(_limits.MaxTextCharacters, ref _remainingCharacters);
+                    var picture = record.ReadPictureBinding(_limits.MaxTextCharacters, ref _remainingCharacters, allowThumbnail: true);
+                    thumbnail = picture.Thumbnail;
                     Require(Resolve((picture.Name, 0, picture.Index)).IsApplicationPicture, "Application picture reference");
                     break;
                 case 0x00b2 when isVersionFourteen && !_isChild:
@@ -266,7 +268,17 @@ internal sealed partial class CrystalReportProgram {
         Require(!tabularOnlyOptions || (((_include is null && _selection is null) || (_compactSelectionGroup && _selection is ReportRecordSelection.TextSet))
             && _topGroupCount == 0
             && _readPassNumbers.Count == 0 && rootInvocations is null), "Unqualified record operations with tabular-only options");
-        Require(!_fields.Any(item => item.IsApplicationPicture) || _group?.ParentIdField is not null, "Application picture group");
+        Require(thumbnail || (!_usesThumbnailVisibility && !_sums.Any(item => item.GroupLevel > 1
+            && item.Operation is ReportSummaryOperation.Average or ReportSummaryOperation.Count)),
+            "Thumbnail report conditions and summaries");
+        if (thumbnail) {
+            Require(tabularOnlyOptions && _group?.Child?.Child is { Child: null } && _group.ParentIdField is null
+                && _fields.Count == 13 && _fields[11].IsApplicationPicture && _group.Child.IsCalendarWeek == false
+                && _parameters.Count == 0 && _selection is null && _include is null && !_isChild && rootInvocations is null
+                && _chartGrids.Count == 0 && _crossTabAxes.Count == 0 && _mapAxes.Count == 0, "Tabular picture groups");
+        } else {
+            Require(!_fields.Any(item => item.IsApplicationPicture) || _group?.ParentIdField is not null, "Application picture group");
+        }
         if (_group?.ParentIdField is not null) {
             Require(!_isChild && rootInvocations is null && _group.Child is null && _sorts.Count == 0
                 && _parameters.Count == 0 && _include is null && _readPassNumbers.Count == 0 && _runningSumSources.Count == 0
@@ -744,12 +756,12 @@ internal sealed partial class CrystalReportProgram {
         bool xiCurrencyAggregate = isVersionEleven && kind == 1 && level == 1 && type == CrystalSavedFieldType.Currency
             && operationKind is ReportSummaryOperation.Count or ReportSummaryOperation.Average;
         bool isCrossTab = kind == 0 && level is > 0 and <= byte.MaxValue;
-        bool nestedSum = isVersionFourteen && kind == 1 && level is >= 2 and <= MaxTextGroupLevels
-            && (operation == 0 && field?.Type == CrystalSavedFieldType.Number
-                || operationKind == ReportSummaryOperation.DistinctCount && field?.Type == CrystalSavedFieldType.Int32);
+        bool nestedSummary = isVersionFourteen && kind == 1 && level is >= 2 and <= MaxTextGroupLevels
+            && (operationKind is ReportSummaryOperation.Sum or ReportSummaryOperation.Average && field?.Type == CrystalSavedFieldType.Number
+                || operationKind is ReportSummaryOperation.Count or ReportSummaryOperation.DistinctCount && field?.Type == CrystalSavedFieldType.Int32);
         bool xiIntegerSum = isVersionEleven && kind == 1 && level <= 2 && operation == 0 && type == CrystalSavedFieldType.Int32
             && metadata.Remaining == 17 && metadata.PeekByte(5) == (byte)CrystalSavedFieldType.Number;
-        bool isRecordScope = nestedSum || xiIntegerSum || xiCurrencySum || (kind == 1 && level is 0 or 1);
+        bool isRecordScope = nestedSummary || xiIntegerSum || xiCurrencySum || (kind == 1 && level is 0 or 1);
         bool isCount = operationKind is ReportSummaryOperation.Count or ReportSummaryOperation.DistinctCount;
         Require(operationKind switch {
             ReportSummaryOperation.Sum => type is CrystalSavedFieldType.Number or CrystalSavedFieldType.Currency or CrystalSavedFieldType.Int32,

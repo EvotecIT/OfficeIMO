@@ -12,7 +12,8 @@ internal class CrystalDatabaseField {
     internal CrystalSavedFieldType Type { get; }
     internal int FixedStringWidth { get; }
     internal bool RequiresSavedStringBoundary { get; }
-    internal bool IsApplicationPicture { get; private init; }
+    internal bool IsApplicationPicture { get; init; }
+    internal bool IsThumbnail { get; private init; }
     internal bool IsSingleCharacter => FixedStringWidth == 4;
 #if NET8_0_OR_GREATER
     [DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicFields | DynamicallyAccessedMemberTypes.PublicProperties)]
@@ -64,7 +65,7 @@ internal class CrystalDatabaseField {
         // A fixed UTF-16 slot declares a character capacity including the terminator and its byte width.
         if (bytes == characters * sizeof(char)) return (bytes, false);
         // The capped declaration can describe more text than the 512-byte inline saved slot. Confirm it in the batch.
-        return characters == 255 && bytes is 512 or 1002 or 10002 ? (512, true) : (0, false);
+        return characters == 255 && bytes is 512 or 1002 or 1602 or 10002 ? (512, true) : (0, false);
     }
 
     internal static IReadOnlyList<CrystalDatabaseField> ReadPushedFields(byte[] definition, OfficeLegacyImportLimits limits,
@@ -76,6 +77,7 @@ internal class CrystalDatabaseField {
         bool hasSubreport = false;
         CrystalRecordReader? group = null;
         int? pictureIndex = null;
+        bool thumbnail = false;
         while (records.Remaining != 0) {
             token.ThrowIfCancellationRequested();
             var record = records.ReadRecord(out ushort tag, out ushort? schema);
@@ -88,10 +90,11 @@ internal class CrystalDatabaseField {
                     break;
                 case 0x00b1 when schema == 0x0700:
                     record.ReadRecord(0x00ae, 0x0700);
-                    var picture = record.ReadPictureBinding(limits.MaxTextCharacters, ref remainingCharacters);
+                    var picture = record.ReadPictureBinding(limits.MaxTextCharacters, ref remainingCharacters, allowThumbnail: true);
                     Bind(picture.Name, 0, picture.Index);
                     if (pictureIndex.HasValue || declared[picture.Index].Type != CrystalSavedFieldType.Picture) throw FieldBindingUnsupported();
                     pictureIndex = picture.Index;
+                    thumbnail = picture.Thumbnail;
                     break;
                 case 0x009f:
                     if (schema != 0x0700) throw FieldBindingUnsupported();
@@ -154,7 +157,9 @@ internal class CrystalDatabaseField {
         if (names.Length == 0 || names.Any(name => name is null)
             || names.Distinct(StringComparer.Ordinal).Count() != names.Length) throw FieldBindingUnsupported();
         return declared.Select((field, index) => new CrystalDatabaseField(names[index]!, field.Type,
-            field.FixedStringWidth, field.RequiresSavedStringBoundary) { IsApplicationPicture = index == pictureIndex }).ToArray();
+            field.FixedStringWidth, field.RequiresSavedStringBoundary) {
+                IsApplicationPicture = index == pictureIndex, IsThumbnail = thumbnail && index == pictureIndex
+            }).ToArray();
 
         void ReadHierarchyBindings(CrystalRecordReader record) {
             // The parent ID can be used exclusively in the hierarchy. Only inspect the
