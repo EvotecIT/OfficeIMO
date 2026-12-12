@@ -9,7 +9,8 @@ public sealed partial class OfficeVisioVisualIntegrationTests {
     [InlineData(true, false, false)]
     [InlineData(true, true, true)]
     [InlineData(false, false, false)]
-    public void ConnectorsStayGluedToGroupShellsOnReload(bool includeGroups, bool nativeGroups, bool resolved) {
+    [InlineData(true, false, false, true)]
+    public void ConnectorsStayGluedToGroupShellsOnReload(bool includeGroups, bool nativeGroups, bool resolved, bool reflow = false) {
         var envelope = PlacementEnvelope();
         foreach (var node in envelope.Nodes) {
             node.GroupId = node.Id + "-container";
@@ -30,7 +31,7 @@ public sealed partial class OfficeVisioVisualIntegrationTests {
             edge.ResolvedRoute.Add(new VisualArtifactInterchangePoint { X = 580, Y = 450 });
         }
         var result = envelope.ToOfficeVisio(new OfficeVisioVisualOptions {
-            LayoutMode = OfficeVisioVisualLayoutMode.Preserve, IncludeGroups = includeGroups,
+            LayoutMode = reflow ? OfficeVisioVisualLayoutMode.Reflow : OfficeVisioVisualLayoutMode.Preserve, IncludeGroups = includeGroups,
             UseNativeShapeGroups = nativeGroups, PixelsPerInch = 100
         });
         var page = Assert.Single(VisioDocument.Load(new MemoryStream(result.Document.ToBytes())).Pages);
@@ -42,6 +43,14 @@ public sealed partial class OfficeVisioVisualIntegrationTests {
         if (resolved) {
             Assert.Equal(2.4, connector.FromConnectionPoint!.X, 6);
             Assert.Equal(.95, connector.FromConnectionPoint.Y, 6);
+        }
+        if (reflow) {
+            var saved = connector.Waypoints.Select(point => (point.X, point.Y)).ToArray();
+            connector.RouteOrthogonal();
+            for (var index = 0; index < saved.Length; index++) {
+                Assert.Equal(connector.Waypoints[index].X, saved[index].X, 6);
+                Assert.Equal(connector.Waypoints[index].Y, saved[index].Y, 6);
+            }
         }
         if (!includeGroups) Assert.Equal(0, connector.From!.LinePattern);
     }

@@ -45,17 +45,26 @@ public static partial class OfficeVisioVisualConversionExtensions {
             replacements.Add(anchor, group);
             if (preserve) foreach (var point in anchor.ConnectionPoints) group.ConnectionPoints.Add(point);
         }
+        int routeIndex = 0;
         foreach (var connector in page.Connectors) {
+            // Keep the graph builder's lane spacing when moving a terminal to its real group.
+            double offset = (routeIndex++ % 7) * 0.05D;
+            bool moved = false;
             if (connector.From != null && replacements.TryGetValue(connector.From, out var from)) {
+                moved = true;
                 var point = connector.FromConnectionPoint;
                 page.ReconnectConnectorStart(connector, from);
                 if (preserve) connector.FromConnectionPoint = point;
             }
             if (connector.To != null && replacements.TryGetValue(connector.To, out var to)) {
+                moved = true;
                 var point = connector.ToConnectionPoint;
                 page.ReconnectConnectorEnd(connector, to);
                 if (preserve) connector.ToConnectionPoint = point;
             }
+            if (!moved || preserve) continue;
+            if (ReferenceEquals(connector.From, connector.To)) connector.RouteSelfLoop(clearance: 0.35D + offset);
+            else if (connector.Kind == ConnectorKind.RightAngle) connector.RouteOrthogonal(offset: offset);
         }
         foreach (var anchor in replacements.Keys) page.Shapes.Remove(anchor);
     }
