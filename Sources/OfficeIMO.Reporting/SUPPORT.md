@@ -35,7 +35,11 @@ Use `SourceSha256` for exact file identity. Compare `DefinitionFingerprint` only
 
 The [RegionalSales fixture](../OfficeIMO.Reporting.Tests/Fixtures/RegionalSales.provenance.json) uses three synthetic rows. Microsoft ReportViewer 150.1652.0 and the OfficeIMO consumer produced one 612 × 792 point page, North 37.5, South 7.5 and grand total 45.0. The producer workbook and OfficeIMO layout workbook contain those same six nonempty cells including labels. Tabular XLSX preserves the three input rows.
 
-The [Windows qualification scripts](../../Build/Reporting/README.md) exercise 23 variants of that fixture against ReportViewer 15.0.1652.0. On Windows, .NET 10, .NET Framework 4.7.2 and x64 NativeAOT agreed with ReportViewer on page count, first-page dimensions and nonempty XLSX values in worksheet order for all 23. The 21 single-page cases matched per-page PDF text with a maximum measured word-origin difference of 2.91 points. These cases share one report design.
+The [Windows qualification scripts](../../Build/Reporting/README.md) exercise 23 variants of that fixture against ReportViewer 15.0.1652.0. On Windows, .NET 10, .NET Framework 4.7.2 and x64 NativeAOT agreed with ReportViewer on page count, dimensions on every page and nonempty XLSX values in worksheet order for all 23. The 21 single-page cases matched per-page PDF text with a maximum measured word-origin difference of 1.89 points. These cases share one report design.
+
+The default RDL PDF profile uses black text. Simple single-line ASCII text uses Helvetica when the composed lines fit. A run requiring Unicode, wrapping or a tighter box keeps the document font for the report. PNG rendering can use the document font if a compatible standard face is unavailable.
+
+Across the 27 pages per runtime, the median fraction of differing painted pixels was 8.0%. The largest difference was on the last page of a 40-group case. Poppler rendered both PDFs at 72 dpi. The comparison counts a difference above 16 of 255 in any RGB channel, among pixels that are nonwhite in either render. Poppler reported unavailable display fonts for Symbol and ArialUnicode. The figures depend on the renderer and installed fonts.
 
 Both 40-group scenarios produce three pages and a total of 820. ReportViewer repeats a boundary value in extracted PDF text for the default case. In the KeepTogether variant it splits group 38 across pages. OfficeIMO keeps that group together. OfficeIMO writes three page worksheets where ReportViewer writes one. The suite flags both PDF differences.
 
@@ -50,12 +54,17 @@ A private Windows corpus contains 280 unique inputs, including a historical subs
 | Operation | All 280 | Historical 79 |
 | --- | ---: | ---: |
 | Root formula inventory | 278 | 79 |
-| Load an executable definition for application binding | 213 | 72 |
-| Compile PDF and tabular XLSX together under the strict policy | 113 | 34 |
+| Root parameter inventory | 264 | 76 |
+| Load an executable definition for application binding | 215 | 73 |
+| Compile PDF and tabular XLSX together under the strict policy | 119 | 38 |
 | Export saved data through the report to tabular XLSX | 170 | 52 |
-| Render saved data to PDF under the strict policy | 89 | 22 |
+| Render saved data to PDF under the strict policy | 93 | 25 |
 | Extract unfiltered root rows to XLSX | 196 | 53 |
 
-A total of 238 inputs supported either definition loading or raw extraction, including 73 historical inputs. A definition can compile without saved data. Raw extraction can succeed when a report cannot run. Neither proves native layout equivalence. The raw workbook checks compare row counts against the extracted snapshot, including 159,436 rows across the 196 files.
+A total of 239 inputs supported either definition loading or raw extraction, including 73 historical inputs. A definition can compile without saved data. Raw extraction can succeed when a report cannot run. Neither proves native layout equivalence. The raw workbook checks compare row counts against the extracted snapshot, including 159,436 rows across the 196 files.
+
+The root parameter inventory returned 247 declarations across 85 reports with parameters. It agreed with all 215 loaded definitions. Two additional strict compilation cases used application data for execution checks. The weekly report selected three of four supplied rows and printed both Sunday headings across the year boundary. The Basic calculation doubled 150,000 and left 149,999 unchanged.
+
+Of the 96 loaded definitions that did not compile for both outputs, 19 first reported a printer font substitution, ten had an unresolved compact printer option and ten lacked a valid paper size. A further 12 required an approximation for chart presentation. These are first diagnostics. Resolving one can reveal another.
 
 The [external consumer](../../Build/Reporting/Consumer) exercises the installed packages. The [reporting roadmap](../../Docs/ROADMAP.md#paginated-reports-and-crystal-reports) tracks remaining qualification.
