@@ -39,7 +39,10 @@ internal ref partial struct YamlScanner {
     [MethodImpl(MethodImplOptions.NoInlining)]
     private ref YamlToken PeekAhead() {
         YamlScanContext c = _c;
-        while (NeedMoreTokens()) FetchNextToken();
+        while (NeedMoreTokens(out int level)) {
+            if (level < c.FlowLevel) ScanNestedKey(level);
+            else FetchNextToken();
+        }
         return ref c.Tokens[c.TokenHead];
     }
 
@@ -53,8 +56,9 @@ internal ref partial struct YamlScanner {
         if (c.TokenCount == 0) c.TokenHead = 0;
     }
 
-    private bool NeedMoreTokens() {
+    private bool NeedMoreTokens(out int level) {
         YamlScanContext c = _c;
+        level = c.FlowLevel;
         if (c.TokenCount == 0) return !c.StreamEndProduced;
         if (c.StreamEndProduced) {
             c.ReadyCount = c.TokenCount;
@@ -68,10 +72,21 @@ internal ref partial struct YamlScanner {
         for (int i = 0; i <= c.FlowLevel; i++) {
             if (!keys[i].Possible) continue;
             c.ReadyCount = keys[i].TokenNumber - c.TokensParsed;
+            level = i;
             return c.ReadyCount == 0;
         }
         c.ReadyCount = c.TokenCount;
         return false;
+    }
+
+    private void ScanNestedKey(int level) {
+        YamlScanContext c = _c;
+        int line = c.Line, oldest = c.StaleOldest;
+        // Only a line break or the length limit can expire an outer key inside a flow collection.
+        do {
+            FetchNextToken();
+        } while (c.FlowLevel > level && c.Line == line &&
+            c.Base + c.Pos - oldest <= MaxImplicitKeyLength && !c.StreamEndProduced);
     }
 
     private void Enqueue(in YamlToken token) {
@@ -242,6 +257,21 @@ internal ref partial struct YamlScanner {
         if (--c.CancelCountdown <= 0) {
             c.CancelCountdown = YamlScanContext.CancelInterval;
             c.Cancellation.ThrowIfCancellationRequested();
+        }
+
+        // Flow punctuation and values often follow another token directly or after one space.
+        // Leave comments, tabs, indentation, key expiry and buffer boundaries to the general path.
+        int pos = c.Pos;
+        if (c.FlowLevel > 0 && c.Column > 0 && c.LastLine == c.Line && pos + 1 < _text.Length) {
+            if (_text[pos] == ' ') pos++;
+            int offset = c.Base + pos;
+            if (_text[pos] > ' ' && _text[pos] != '#' &&
+                c.StaleLine == c.Line && offset - c.StaleOldest <= MaxImplicitKeyLength) {
+                Advance(pos - c.Pos);
+                c.TabBefore = false;
+                c.StaleCheckedAt = offset;
+                return true;
+            }
         }
 
         if (c.FlowLevel == 0 || c.Column == 0 || c.Pos >= _text.Length || _text[c.Pos] <= ' ' || _text[c.Pos] == '#') {

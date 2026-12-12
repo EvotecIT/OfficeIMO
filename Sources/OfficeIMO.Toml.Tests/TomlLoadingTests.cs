@@ -6,6 +6,24 @@ namespace OfficeIMO.Toml.Tests;
 // Loading contracts outside toml-test: limits, cancellation, encodings and the codes and positions of errors.
 public class TomlLoadingTests {
     [Fact]
+    public void WideTableKeepsDistinctKeysAndReportsQuotedDuplicatesAfterGrowth() {
+        var input = new StringBuilder("[deps]\n");
+        for (int i = 0; i < 128; i++) input.Append($"pkg{i} = 'value{i}'\n");
+        input.Append("Pkg0 = 'other'\n");
+        using var document = TomlDocument.Parse(input.ToString());
+        var table = document.Root["deps"].AsTable();
+        Assert.Equal("value0", table["pkg0"].AsString());
+        Assert.Equal("other", table["Pkg0"].AsString());
+        Assert.True(table.Remove("pkg0"));
+        Assert.Equal("value127", table["pkg127"].AsString());
+        table.Add("pkg0", "new");
+        Assert.Equal("new", table["pkg0"].AsString());
+
+        var duplicate = Assert.Throws<TomlException>(() => TomlDocument.Parse(input + "'pkg0' = 'again'\n"));
+        Assert.Equal((TomlErrorCodes.DuplicateKey, 131, 1), (duplicate.Code, duplicate.Line, duplicate.Column));
+    }
+
+    [Fact]
     public async Task LargeUtf8PreservesSplitSurrogatesLongValuesAndEditsAcrossLoads() {
         // Put a surrogate pair across a 32K boundary and the next scalar across several more.
         const string prefix = "title = '";

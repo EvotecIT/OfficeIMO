@@ -9,6 +9,17 @@ namespace OfficeIMO.Yaml.Tests;
 public class YamlReaderInputTests {
     private static readonly Lazy<YamlTestSuite> Suite = new(() => YamlTestSuite.Load());
 
+    [Fact]
+    public void NestedFlowKeysAndLongValuesMatchAcrossRefills() {
+        string text = "[{a: [b, c]}: value, {x: [1, # note\n  2], y: '" + new string('z', 1100) + "'}]";
+        var options = new YamlReaderOptions { IncludeComments = true };
+        string expected = YamlTextTestHelpers.Events(new YamlReader(text, options));
+        foreach (int chunk in new[] { 1, 7, 64 }) {
+            string actual = YamlTextTestHelpers.Events(new YamlReader(new TrickleReader(text, chunk), options));
+            Assert.Equal(expected, actual);
+        }
+    }
+
     // Every suite case read one character per refill: each token straddles refills at every possible offset.
     [Fact]
     public void ReadingOneCharacterPerRefillMatchesInMemoryReading() {

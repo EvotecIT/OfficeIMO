@@ -177,9 +177,8 @@ internal sealed class TomlTreeBuilder {
             table = created;
         }
         string last = _key!;
-        if (table.IndexOf(last) >= 0) throw Error(TomlErrorCodes.DuplicateKey, "The key '" + last + "' is already defined.", _keyOffset);
+        if (!table.TryAddEntry(last, node)) throw Error(TomlErrorCodes.DuplicateKey, "The key '" + last + "' is already defined.", _keyOffset);
         depth = CheckDepth(depth, _keyOffset);
-        table.AddEntry(last, node);
         node._keyStart = _path.Count == 0 ? _keyOffset : _path[0].Offset;
         _key = null;
         if (_path.Count != 0) _path.Clear();
