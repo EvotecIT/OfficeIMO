@@ -23,7 +23,7 @@ public class YamlReaderInputTests {
 
     [Fact]
     public void AdjacentQuotedKeysAndNestedFlowPairsKeepTheirBoundariesAcrossRefills() {
-        const string input = "[{\"a\":1, 'it''s': [\"x:y\", 2], \"empty\":}, # next\n {\"b\": {\"c\":3}}, [a,b]: 4]\n";
+        const string input = "[{\"a\":1, 'it''s': [\"x:y\", 2], \"empty\":}, # next\n {\"b\": {\"c\":3, \"d\": \"x:y\", e: &n true, f: *n, g: !!str 01}}, [a,b]: 4]\n";
         var options = new YamlReaderOptions { IncludeComments = true };
         string expected = YamlTextTestHelpers.Events(new YamlReader(input, options));
         foreach (int chunk in new[] { 1, 2, 5, 11 }) {
@@ -31,7 +31,7 @@ public class YamlReaderInputTests {
         }
 
         using var document = YamlDocument.Parse(input);
-        Assert.Equal(new[] { "a", "1", "it's", "x:y", "2", "empty", "", "b", "c", "3", "a", "b", "4" },
+        Assert.Equal(new[] { "a", "1", "it's", "x:y", "2", "empty", "", "b", "c", "3", "d", "x:y", "e", "true", "f", "g", "01", "a", "b", "4" },
             document.Documents[0].Root.Descendants<YamlScalar>().Select(s => s.Value));
         Assert.Equal(input, document.ToString());
     }

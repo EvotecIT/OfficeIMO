@@ -426,16 +426,16 @@ internal ref partial struct YamlScanner {
     }
 
     /// <summary>
-    /// Fetches the value of a block mapping entry after its ':' for a parser expecting one, with the token queue empty.
+    /// Fetches the value of a mapping entry after its ':' for a parser expecting one, with the token queue empty.
     /// A plain or quoted scalar on the indicator's line is taken as consumed and returned, as fetching and consuming it through the
     /// queue would leave the scanner: no implicit key is possible after the indicator, so nothing waits on the next
     /// token. Otherwise the token is queued as <see cref="FetchNextToken"/> queues it and the method returns false.
     /// </summary>
-    public bool TryFetchBlockValue(out YamlToken scalar) {
+    public bool TryFetchMappingValue(out YamlToken scalar) {
         YamlScanContext c = _c;
         scalar = default;
         if (!StartToken()) return false;
-        if (c.TokenCount != 0 || c.FlowLevel != 0 || c.SimpleKeyAllowed || c.LastLine != c.Line) {
+        if (c.TokenCount != 0 || c.SimpleKeyAllowed || c.LastLine != c.Line) {
             DispatchToken();
             return false;
         }
@@ -448,7 +448,7 @@ internal ref partial struct YamlScanner {
             c.InDocument = true;
             c.AdjacentValue = false;
             scalar = ScanAnchor(YamlTokenKind.Alias);
-        } else if (StartsBlockPlain()) {
+        } else if (c.FlowLevel == 0 ? StartsBlockPlain() : YamlChars.IsAlphanumeric(ch)) {
             c.InDocument = true;
             c.AdjacentValue = false;
             scalar = ScanPlainScalar();
