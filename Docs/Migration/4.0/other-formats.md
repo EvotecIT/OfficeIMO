@@ -34,7 +34,7 @@ Use `document.Tables[tableName].EditRows(edits)` followed by `document.Save(dest
 
 ## Access designers and macros
 
-Use `AccessDesigner` for items in `document.Forms` and `document.Reports`. Read `designer.Definition` and call `designer.SetEventBinding(...)` or `designer.CodeBehind(...)` on that type. Use `AccessMacro` for items in `document.Macros` and read `macro.Definition?.Actions`. Use the common `AccessApplicationObject` base for catalog identity and native streams. Recompile callers that use the typed collections.
+Use `AccessDesigner` for items in `document.Forms` and `document.Reports`. Read `designer.Definition` and call `designer.SetEventBinding(...)` or `designer.CodeBehind(...)` on that type. Use `AccessMacro` for items in `document.Macros` and read `macro.Definition?.Actions`. Use the common `AccessApplicationObject` base for catalog identity and native streams. Recompile callers that use the typed collections. For table data macros, use `AccessDataMacroInfo.EventKind` to identify a recognized event and `NativePropertyName` for the exact stored key. `Event` now returns `BeforeChange` and `BeforeDelete` for the native keys `ValidateUpdate` and `ValidateDelete`.
 
 ## Access associated saves
 

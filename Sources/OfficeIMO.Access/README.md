@@ -349,15 +349,19 @@ Use the same parsed expressions when evaluating the scope. Aggregate arguments a
 
 ## Define a table data macro
 
-In an ACE 14 application, set an AfterInsert, AfterUpdate or AfterDelete definition on a local table. The definition stays inert. Access can execute it later when someone inserts a record with active content enabled. OfficeIMO refuses offline row edits to tables with data macros.
+In an ACE 14 application, set a BeforeChange, BeforeDelete, AfterInsert, AfterUpdate or AfterDelete definition on a local table. OfficeIMO stores the definition without running it. Access can execute it later when someone changes records with active content enabled. OfficeIMO refuses offline row edits to tables with data macros.
 
 ```csharp
 using var database = AccessDocument.Load("inventory.accdb");
+database.Tables["Groups"].SetDataMacro(AccessDataMacroEvent.BeforeChange,
+    AccessDataMacroStatement.Comment("Review incoming group values"));
 database.Tables["Groups"].SetDataMacro(AccessDataMacroEvent.AfterInsert,
     AccessDataMacroStatement.Comment("Initialize the batch size"),
     AccessDataMacroStatement.SetLocalVariable("BatchSize", 12));
 database.Save("groups.accdb");
 ```
+
+Read `database.DataMacros` to inspect definitions. `EventKind` identifies the table event and `NativePropertyName` preserves its storage key. An unrecognized key has no typed event. A missing `Body` means the statements or XML could not be qualified for editing.
 
 Read `database.DataMacros` for the event, table and exact XML. `Body` exposes typed statements for the supported layout. Other definitions remain opaque to editing.
 

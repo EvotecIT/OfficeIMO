@@ -1,16 +1,22 @@
 namespace OfficeIMO.Access {
     /// <summary>An inert table data-macro definition with native provenance and exact XML source.</summary>
     public sealed class AccessDataMacroInfo {
-        internal AccessDataMacroInfo(AccessCatalogEntry source, string eventName, string xml, string[] statements, AccessDataMacroStatement[]? body) {
+        internal AccessDataMacroInfo(AccessCatalogEntry source, string propertyName, string xml, string[] statements, AccessDataMacroStatement[]? body) {
             Body = body == null ? null : Array.AsReadOnly(body);
-            CatalogEntry = source; Event = eventName; Xml = xml; Statements = Array.AsReadOnly(statements);
+            NativePropertyName = propertyName;
+            EventKind = AccessNativeDataMacro.EventKind(propertyName);
+            CatalogEntry = source; Xml = xml; Statements = Array.AsReadOnly(statements);
         }
         /// <summary>Typed statements for a qualified table event definition. Other layouts retain their original XML.</summary>
         public IReadOnlyList<AccessDataMacroStatement>? Body { get; }
         /// <summary>Source table catalog entry; its NativePayloads retain the exact MR2 macro map.</summary>
         public AccessCatalogEntry CatalogEntry { get; }
-        /// <summary>Stored event/property name. Named/event macros are never invoked.</summary>
-        public string Event { get; }
+        /// <summary>Table event identified by the native property, or null for an unrecognized property.</summary>
+        public AccessDataMacroEvent? EventKind { get; }
+        /// <summary>Access event name, or the original property name when unknown.</summary>
+        public string Event => EventKind?.ToString() ?? NativePropertyName;
+        /// <summary>Exact property key in the table's native macro map.</summary>
+        public string NativePropertyName { get; }
         /// <summary>Exact decoded macro XML. External entities and DTDs are prohibited during inspection.</summary>
         public string Xml { get; }
         /// <summary>Command element names in stored order, without expression/action evaluation.</summary>

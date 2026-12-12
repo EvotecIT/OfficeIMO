@@ -8,19 +8,18 @@ namespace OfficeIMO.Access {
                 || table.IsSystem || table.IsLinked || !Tables.Contains(table) || table.NativeDefinitionPage == null)
                 throw new NotSupportedException("Load a complete ACE 14 application and choose a local table.");
             var entry = Catalog.Single(e => e.NativeType == 1 && e.NativeId == table.NativeDefinitionPage);
-            string eventName = tableEvent.ToString();
-            if (!AccessNativeDataMacro.Supported(eventName)) throw new ArgumentOutOfRangeException(nameof(tableEvent));
+            string propertyName = AccessNativeDataMacro.PropertyName(tableEvent);
             var existing = DataMacros.Where(m => m.CatalogEntry == entry).ToArray();
-            if (existing.Any(m => !AccessNativeDataMacro.Supported(m.Event)))
+            if (existing.Any(m => m.EventKind == null))
                 throw new NotSupportedException("The table has other, unqualified macro events.");
-            var prior = existing.SingleOrDefault(m => m.Event == eventName);
+            var prior = existing.SingleOrDefault(m => m.EventKind == tableEvent);
             if (prior != null && prior.Body == null)
                 throw new NotSupportedException("The selected definition contains unqualified statements.");
-            var definitions = existing.Select(m => (m.Event, m.Xml)).ToList();
+            var definitions = existing.Select(m => (m.NativePropertyName, m.Xml)).ToList();
             byte[]? expected = definitions.Count == 0 ? null : AccessNativeDataMacro.Map(definitions, native.MaxMetadataBytes);
-            string xml = AccessNativeDataMacro.Write(eventName, statements);
-            if (prior == null) definitions.Add((eventName, xml));
-            else definitions[Array.IndexOf(existing, prior)] = (eventName, xml);
+            string xml = AccessNativeDataMacro.Write(tableEvent.ToString(), statements);
+            if (prior == null) definitions.Add((propertyName, xml));
+            else definitions[Array.IndexOf(existing, prior)] = (propertyName, xml);
             byte[] payload = AccessNativeDataMacro.Map(definitions, native.MaxMetadataBytes);
             ValidateSourceIdentity(default);
             var options = new OfficeVbaWriteOptions();
@@ -31,14 +30,14 @@ namespace OfficeIMO.Access {
                 plan = AccessNativeWriter.BuildDataMacro(native, entry.NativeId, expected, payload, limit);
             using var candidate = OpenCandidate(plan, limit, default);
             var result = candidate.DataMacros.Where(m => m.CatalogEntry.NativeId == entry.NativeId).ToArray();
-            var next = result.Single(m => m.Event == eventName);
-            if (!definitions.SequenceEqual(result.Select(m => (m.Event, m.Xml))) || next.Body == null ||
+            var next = result.Single(m => m.EventKind == tableEvent);
+            if (!definitions.SequenceEqual(result.Select(m => (m.NativePropertyName, m.Xml))) || next.Body == null ||
                 candidate.DataMacros.Count != DataMacros.Count + (prior == null ? 1 : 0))
                 throw new InvalidDataException("The candidate did not retain the requested table data macro.");
             var previous = DataMacros;
             var oldRecord = entry.NativeRecord;
             var oldPayloads = entry.NativePayloads;
-            var updated = new AccessDataMacroInfo(entry, next.Event, next.Xml, next.Statements.ToArray(), next.Body.ToArray());
+            var updated = new AccessDataMacroInfo(entry, next.NativePropertyName, next.Xml, next.Statements.ToArray(), next.Body.ToArray());
             var macros = Array.AsReadOnly((prior == null ? previous.Concat(new[] { updated }) :
                 previous.Select(m => m == prior ? updated : m)).ToArray());
             InstallSchema(candidate, plan, table.Id, "table.data-macro", () => {

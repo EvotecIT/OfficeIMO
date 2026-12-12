@@ -8,7 +8,11 @@ namespace OfficeIMO.Access {
         /// <summary>After a record is updated.</summary>
         AfterUpdate,
         /// <summary>After a record is deleted.</summary>
-        AfterDelete
+        AfterDelete,
+        /// <summary>Before a record is inserted or updated.</summary>
+        BeforeChange,
+        /// <summary>Before a record is deleted.</summary>
+        BeforeDelete
     }
 
     /// <summary>One inert statement in a table data macro.</summary>

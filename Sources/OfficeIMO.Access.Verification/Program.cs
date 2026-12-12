@@ -398,7 +398,9 @@ if (args.Length == 2 && args[0] == "--verify-data-macros") {
     using var document = AccessDocument.Load(args[1]);
     var events = document.DataMacros.Where(m => m.CatalogEntry == document.Catalog["Groups"]).ToDictionary(m => m.Event);
     var macro = events["AfterInsert"];
-    if (events.Count != 3 || events["AfterUpdate"].Body?.Single().CommentText != "Keep update" ||
+    if (events.Count != 5 || events["BeforeChange"].Body?.Single().VariableName != "NewSize" ||
+        events["BeforeChange"].Body?.Single().Value != 42 || events["BeforeDelete"].Body?.Single().CommentText != "Keep before delete" ||
+        events["AfterUpdate"].Body?.Single().CommentText != "Keep update" ||
         events["AfterDelete"].Body?.Single().CommentText != "Keep delete")
         throw new InvalidDataException("The Access-imported table events changed.");
     if (macro.Event != "AfterInsert" || macro.Body?.Count != 2 || macro.Body[0].CommentText != "Synthetic group" ||
@@ -409,6 +411,8 @@ if (args.Length == 2 && args[0] == "--verify-data-macros") {
 
 if (args.Length == 3 && args[0] == "--edit-table-events") {
     using var document = AccessDocument.Load(args[1]);
+    document.Tables["Groups"].SetDataMacro(AccessDataMacroEvent.BeforeChange,
+        AccessDataMacroStatement.SetLocalVariable("NewSize", 57));
     document.Tables["Groups"].SetDataMacro(AccessDataMacroEvent.AfterInsert,
         AccessDataMacroStatement.SetLocalVariable("BatchSize", 24));
     document.Save(args[2]);
@@ -418,6 +422,8 @@ if (args.Length == 3 && args[0] == "--edit-table-events") {
 if (args.Length == 3 && args[0] == "--data-macros") {
     using var document = AccessDocument.Load(args[1]);
     document.Tables["Contacts"].SetDataMacro(AccessDataMacroEvent.AfterInsert, AccessDataMacroStatement.Comment("Edited synthetic definition"));
+    document.Tables["Groups"].SetDataMacro(AccessDataMacroEvent.BeforeDelete, AccessDataMacroStatement.Comment("Keep before delete"));
+    document.Tables["Groups"].SetDataMacro(AccessDataMacroEvent.BeforeChange, AccessDataMacroStatement.SetLocalVariable("NewSize", 42));
     document.Tables["Groups"].SetDataMacro(AccessDataMacroEvent.AfterUpdate, AccessDataMacroStatement.Comment("Keep update"));
     document.Tables["Groups"].SetDataMacro(AccessDataMacroEvent.AfterDelete, AccessDataMacroStatement.Comment("Keep delete"));
     document.Tables["Groups"].SetDataMacro(AccessDataMacroEvent.AfterInsert, AccessDataMacroStatement.Comment("Synthetic group"),

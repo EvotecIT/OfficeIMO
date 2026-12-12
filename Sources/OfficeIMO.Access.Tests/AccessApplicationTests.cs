@@ -830,6 +830,8 @@ namespace OfficeIMO.Access.Tests {
             groups.SetDataMacro(AccessDataMacroEvent.AfterUpdate, comment);
             groups.SetDataMacro(AccessDataMacroEvent.AfterInsert, comment);
             groups.SetDataMacro(AccessDataMacroEvent.AfterDelete, comment);
+            groups.SetDataMacro(AccessDataMacroEvent.BeforeChange, AccessDataMacroStatement.SetLocalVariable("Units", 3));
+            groups.SetDataMacro(AccessDataMacroEvent.BeforeDelete, comment);
             var events = document.DataMacros.Where(m => m.CatalogEntry.Name == "Groups").ToArray();
             Assert.Throws<ArgumentOutOfRangeException>(() => groups.SetDataMacro((AccessDataMacroEvent)999, comment));
             groups.SetDataMacro(AccessDataMacroEvent.AfterInsert, AccessDataMacroStatement.SetLocalVariable("BatchSize", 24));
@@ -837,10 +839,38 @@ namespace OfficeIMO.Access.Tests {
             document.Save(stream);
             using var reopened = AccessDocument.Load(stream);
             var saved = reopened.DataMacros.Where(m => m.CatalogEntry.Name == "Groups").ToArray();
-            Assert.Equal(new[] { "AfterUpdate", "AfterInsert", "AfterDelete" }, saved.Select(m => m.Event));
+            Assert.Equal(new[] { "AfterUpdate", "AfterInsert", "AfterDelete", "BeforeChange", "BeforeDelete" },
+                saved.Select(m => m.Event));
+            Assert.Equal(AccessDataMacroEvent.BeforeChange, saved[3].EventKind);
+            Assert.Equal("ValidateUpdate", saved[3].NativePropertyName);
+            Assert.Equal(3, Assert.Single(saved[3].Body!).Value);
+            Assert.Equal(AccessDataMacroEvent.BeforeDelete, saved[4].EventKind);
+            Assert.Equal("ValidateDelete", saved[4].NativePropertyName);
+            Assert.Equal(comment.CommentText, Assert.Single(saved[4].Body!).CommentText);
             Assert.Equal(events[0].Xml, saved[0].Xml);
             Assert.Equal(events[2].Xml, saved[2].Xml);
             Assert.Equal(24, Assert.Single(saved[1].Body!).Value);
+        }
+
+        [Fact]
+        public void ConflictingTableEventAndXmlRemainOpaqueAndCannotBeOverwritten() {
+            using var source = AccessDocument.Load(Fixture("Designer/designer-ace12.accdb"));
+            var comment = AccessDataMacroStatement.Comment("Retain this definition");
+            source.Tables["Groups"].SetDataMacro(AccessDataMacroEvent.BeforeChange, comment);
+            using var buffer = new MemoryStream();
+            source.Save(buffer);
+            var bytes = buffer.ToArray();
+            var encoding = System.Text.Encoding.Unicode;
+            int offset = FindUniquePayload(bytes, encoding.GetBytes("Event=\"BeforeChange\""));
+            encoding.GetBytes("Event=\"BeforeDelete\"").CopyTo(bytes, offset);
+            using var document = AccessDocument.Load(new MemoryStream(bytes));
+            var conflict = document.DataMacros.Single(m => m.CatalogEntry.Name == "Groups");
+            Assert.Equal(AccessDataMacroEvent.BeforeChange, conflict.EventKind);
+            Assert.Null(conflict.Body);
+            Assert.Throws<NotSupportedException>(() => document.Tables["Groups"].SetDataMacro(AccessDataMacroEvent.BeforeChange, comment));
+            using var output = new MemoryStream();
+            document.Save(output);
+            Assert.Equal(bytes, output.ToArray());
         }
 
         [Fact]

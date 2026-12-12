@@ -27,10 +27,26 @@ namespace OfficeIMO.Access {
             return xml.ToString();
         }
 
-        internal static bool Supported(string name) => name is "AfterInsert" or "AfterUpdate" or "AfterDelete";
+        // The pre-write events use different names in the MR2 property map and XML.
+        internal static AccessDataMacroEvent? EventKind(string property) => property switch {
+            "AfterInsert" => AccessDataMacroEvent.AfterInsert,
+            "AfterUpdate" => AccessDataMacroEvent.AfterUpdate,
+            "AfterDelete" => AccessDataMacroEvent.AfterDelete,
+            "ValidateUpdate" => AccessDataMacroEvent.BeforeChange,
+            "ValidateDelete" => AccessDataMacroEvent.BeforeDelete,
+            _ => null
+        };
 
-        internal static AccessDataMacroStatement[]? Read(string eventName, XElement root, string xml) {
-            if (!Supported(eventName)) return null;
+        internal static string PropertyName(AccessDataMacroEvent tableEvent) => tableEvent switch {
+            AccessDataMacroEvent.BeforeChange => "ValidateUpdate",
+            AccessDataMacroEvent.BeforeDelete => "ValidateDelete",
+            AccessDataMacroEvent.AfterInsert or AccessDataMacroEvent.AfterUpdate or AccessDataMacroEvent.AfterDelete => tableEvent.ToString(),
+            _ => throw new ArgumentOutOfRangeException(nameof(tableEvent))
+        };
+
+        internal static AccessDataMacroStatement[]? Read(string propertyName, XElement root, string xml) {
+            if (EventKind(propertyName) is not AccessDataMacroEvent kind) return null;
+            string eventName = kind.ToString();
             var statements = new List<AccessDataMacroStatement>();
             var body = root.Element(Schema + "Statements");
             if (body == null) return null;
@@ -51,10 +67,10 @@ namespace OfficeIMO.Access {
         }
 
         // A wide MR2 property map refers to names by ordinal. Keep the producer's order.
-        internal static byte[] Map(IReadOnlyList<(string Event, string Xml)> definitions, int maximumBytes) {
+        internal static byte[] Map(IReadOnlyList<(string Property, string Xml)> definitions, int maximumBytes) {
             int names = 6, values = 16;
             foreach (var item in definitions) {
-                names = checked(names + 2 + Encoding.Unicode.GetByteCount(item.Event));
+                names = checked(names + 2 + Encoding.Unicode.GetByteCount(item.Property));
                 values = checked(values + 12 + Encoding.Unicode.GetByteCount(item.Xml));
             }
             if (4L + names + values > maximumBytes) throw new InvalidDataException("Data macros exceed MaxMetadataBytes.");
@@ -64,7 +80,7 @@ namespace OfficeIMO.Access {
             writer.Write(names);
             writer.Write((ushort)128);
             foreach (var item in definitions) {
-                byte[] name = Encoding.Unicode.GetBytes(item.Event);
+                byte[] name = Encoding.Unicode.GetBytes(item.Property);
                 writer.Write(checked((ushort)name.Length));
                 writer.Write(name);
             }
