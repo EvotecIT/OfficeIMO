@@ -64,14 +64,15 @@ public class CsvDocumentTextFormattingTests
     }
 
     [Fact]
-    public void ToString_Writes_Values_That_Format_Differently_On_Each_Call_Whole()
+    public void ToString_Formats_Custom_Values_Once()
     {
         var value = new GrowingValue();
         var document = CsvDocument.Create().AddRow(value);
 
         string text = document.ToString(new CsvSaveOptions { IncludeHeader = false, NewLine = "\n" });
 
-        Assert.Equal(new string('x', value.Calls) + "\n", text);
+        Assert.Equal("x\n", text);
+        Assert.Equal(1, value.Calls);
     }
 
     [Theory]

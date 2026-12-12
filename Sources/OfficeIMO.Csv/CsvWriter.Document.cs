@@ -83,7 +83,7 @@ internal static partial class CsvWriter
         if (options.UsesCustomQuoting || document.InMemoryRows is not { } rows) return null;
         var delimiterText = GetDelimiterText(options);
         var quoteFields = CreateQuoteFieldSet(options.QuoteFields);
-        if (!UsesDefaultRecordText(options, delimiterText, quoteFields)) return null;
+        if (!UsesDefaultRecordText(options, delimiterText, quoteFields) || !HasOnlyRepeatableValues(rows)) return null;
 
         var text = new InMemoryText(document, rows, options, GetDelimiterChar(options), delimiterText, quoteFields);
         long length = 0;
@@ -110,6 +110,21 @@ internal static partial class CsvWriter
         {
             return null;
         }
+    }
+
+    /// <summary>
+    /// The two passes format every value twice, so they are used only when every value is a type whose text is the
+    /// same each time; a custom <see cref="object.ToString"/> is left to the general writer, which formats it once.
+    /// </summary>
+    private static bool HasOnlyRepeatableValues(List<CsvRow> rows)
+    {
+        foreach (CsvRow row in rows)
+            foreach (object? value in row.Values)
+                if (value is not (null or string or bool or char or byte or sbyte or short or ushort or int or uint or long or ulong
+                    or float or double or decimal or DateTime or DateTimeOffset or TimeSpan or Guid or Enum
+                    or DateOnly or TimeOnly))
+                    return false;
+        return true;
     }
 
     private sealed class InMemoryText(CsvDocument document, List<CsvRow> rows, CsvSaveOptions options, char delimiter, string delimiterText, HashSet<string>? quoteFields)
