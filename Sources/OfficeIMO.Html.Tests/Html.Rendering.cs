@@ -3160,7 +3160,7 @@ public sealed partial class HtmlRenderingTests {
         Assert.Equal(new[] { "eno", "owt", "ruof" }, lines.Select(line => PhysicalPaintedUnicode(line).Trim()));
         Assert.Equal(new[] { "one", "two", "four" }, rendered.Text.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
         byte[] pdf = (document.ToPdf(new HtmlPdfExportOptions {
-            AllowSystemFontFallback = false,
+            SystemFontFallback = false,
             PdfOptions = { ResourcePolicy = PdfCore.PdfResourcePolicy.CreatePortableDeterministic() }
         })).ToBytes();
         string extracted = PdfCore.PdfDocument.Load(new System.IO.MemoryStream(pdf)).ExtractText();

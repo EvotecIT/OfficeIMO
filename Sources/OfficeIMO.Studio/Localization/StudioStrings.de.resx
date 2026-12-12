@@ -7467,6 +7467,15 @@ Option 2</value>
   <data name="Conversion.Route.accdb-mdb.KnownLimitations" xml:space="preserve">
     <value>Schließen Sie zuerst die Datenbank. Nur unterstützte Tabellen können konvertiert werden. Anwendungsobjekte, geschützte Datenbanken und drohender Datenverlust verhindern die Konvertierung. Wählen Sie eine neue Datei.</value>
   </data>
+  <data name="PrintPreview.Partial" xml:space="preserve">
+    <value>Die Vorschau zeigt die ersten {0} von {1} Seiten. Alle {1} Seiten werden gedruckt.</value>
+  </data>
+  <data name="PrintPreview.Ignored" xml:space="preserve">
+    <value>Der Drucker hat diese Einstellungen ignoriert oder geändert: {0}.</value>
+  </data>
+  <data name="PrintPreview.Submitted" xml:space="preserve">
+    <value>Vom Drucker angenommen</value>
+  </data>
   <data name="Commands.InspectReport.Title" xml:space="preserve">
     <value>Bericht prüfen</value>
   </data>

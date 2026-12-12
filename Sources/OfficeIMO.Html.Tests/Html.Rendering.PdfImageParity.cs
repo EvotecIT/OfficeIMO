@@ -18,7 +18,7 @@ public sealed partial class HtmlRenderingTests {
     [InlineData(OfficeImageExportFormat.Svg)]
     public void HtmlImages_DefaultPagesAreIdenticalToPdfPages(OfficeImageExportFormat format) {
         var document = HtmlConversionDocument.Parse(PagedImageHtml);
-        var options = new HtmlRenderOptions { AllowSystemFontFallback = false };
+        var options = new HtmlRenderOptions { SystemFontFallback = false };
         var actual = document.ToImages(options.WithFormat(format));
         var expected = document.ConvertToPdfWithEvidence(new HtmlPdfExportOptions(options)).ToImages(
             new PdfImageExportOptions { Format = format });
@@ -37,7 +37,7 @@ public sealed partial class HtmlRenderingTests {
     [InlineData(144D, 240, 180)]
     public async Task HtmlImages_SelectionAndAsyncStreamingUseTheSamePdfScene(double dpi, int width, int height) {
         var document = HtmlConversionDocument.Parse(PagedImageHtml + "<p style='break-before:page'>Third page</p>");
-        var options = new HtmlRenderOptions { AllowSystemFontFallback = false, Scale = dpi / HtmlRenderOptions.CssPixelsPerInch };
+        var options = new HtmlRenderOptions { SystemFontFallback = false, Scale = dpi / HtmlRenderOptions.CssPixelsPerInch };
         var all = document.ToImages(options.WithFormat(OfficeImageExportFormat.Png));
         var pdfPages = document.ConvertToPdfWithEvidence(new HtmlPdfExportOptions(options)).ToImages(
             new PdfImageExportOptions { Format = OfficeImageExportFormat.Png, Scale = dpi / 96D });
@@ -98,7 +98,7 @@ public sealed partial class HtmlRenderingTests {
         var document = HtmlConversionDocument.Parse(PagedImageHtml);
         var request = HtmlRenderRequest.Create(HtmlRenderIntentProfile.ScreenFullPage,
             HtmlRenderEncoder.Png, HtmlPdfExportOptions.ForImageExport(new HtmlRenderOptions {
-                ViewportWidth = 240D, Margins = HtmlRenderMargins.All(0D), AllowSystemFontFallback = false
+                ViewportWidth = 240D, Margins = HtmlRenderMargins.All(0D), SystemFontFallback = false
             }));
         var actual = Assert.Single(document.ToImages(request));
         var continuous = request.Options;

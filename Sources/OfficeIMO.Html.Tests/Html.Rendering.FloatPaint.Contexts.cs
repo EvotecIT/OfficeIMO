@@ -23,7 +23,7 @@ public sealed partial class HtmlRenderingTests {
             + "<table id='content'><tr><td>Visible cell</td></tr></table></div>"
             + (clippedSemanticWrappers ? "</section></main>" : "</div></div>");
         HtmlRenderOptions options = TableIntrinsicOptions();
-        options.AllowSystemFontFallback = false;
+        options.SystemFontFallback = false;
         options.ViewportWidth = 320D;
         options.ViewportHeight = 300D;
         options.PageSize = new OfficePageSize(global::OfficeIMO.OfficeLength.Inches(320D / HtmlRenderOptions.CssPixelsPerInch),
@@ -65,7 +65,7 @@ public sealed partial class HtmlRenderingTests {
             + "<tr><td>ROW01</td></tr><tr><td>ROW02</td></tr>"
             + "<tr><td>ROW03</td></tr><tr><td>ROW04</td></tr></table></div>";
         HtmlRenderOptions options = TableIntrinsicOptions();
-        options.AllowSystemFontFallback = false;
+        options.SystemFontFallback = false;
         options.ViewportWidth = 816D;
         options.ViewportHeight = 900D;
         options.Margins = HtmlRenderMargins.All(48D);

@@ -106,7 +106,7 @@ internal sealed class RasterJobStream : Stream {
         } else {
             var blank = new byte[checked(_lastWidth * _lastHeight * BytesPerPixel)];
             for (int i = 0; i < blank.Length; i++) blank[i] = 0xFF;
-            page = Encode(index, blank, _lastWidth, _lastHeight, null);
+            page = Encode(index, blank, _lastWidth, _lastHeight, null, _token);
         }
         _lastWidth = page.Width;
         _lastHeight = page.Height;
@@ -127,13 +127,14 @@ internal sealed class RasterJobStream : Stream {
         int sheet = _pages[index]!.Value;
         (bool mirrorRows, bool reverseRows) = Transform(index);
         OfficeRasterImage raster = _job.RenderRaster(sheet + 1, (double)_plan.RasterDpi / _plan.RasterScale, _job.MaximumPixelsPerImage, token).Raster;
-        byte[] pixels = DevicePixels(raster, BytesPerPixel, mirrorRows, reverseRows, _plan.RasterScale, out int width, out int height, token, _plan.LandscapeFeed);
-        return Encode(index, pixels, width, height, _plan.MediaNames.Count > sheet ? _plan.MediaNames[sheet] : null);
+        byte[] pixels = DevicePixels(raster, BytesPerPixel, mirrorRows, reverseRows, out int width, out int height, token, _plan.LandscapeFeed);
+        return Encode(index, pixels, width, height, _plan.MediaNames.Count > sheet ? _plan.MediaNames[sheet] : null, token);
     }
 
-    private EncodedPage Encode(int index, byte[] pixels, int width, int height, string? mediaName) {
+    private EncodedPage Encode(int index, byte[] pixels, int width, int height, string? mediaName, CancellationToken token) {
         (bool mirrorRows, bool reverseRows) = Transform(index);
-        byte[] encoded = _writer.EncodePage(new RasterPage(width, height, _plan.RasterDpi, _plan.RasterDpi, _plan.ColorSpace, pixels) {
+        byte[] encoded = _writer.EncodePage(new RasterPage(width, height, _plan.RasterDpi, _plan.RasterDpi, _plan.ColorSpace, pixels,
+            _plan.RasterScale, _job.MaximumPixelsPerImage, token) {
             PageSizeName = mediaName, MediaType = _plan.MediaType, Duplex = _plan.Duplex, Tumble = _plan.Tumble, PrintQuality = _plan.PrintQuality,
             CrossFeedTransform = mirrorRows ? -1 : 1, FeedTransform = reverseRows ? -1 : 1
         });
@@ -150,11 +151,11 @@ internal sealed class RasterJobStream : Stream {
 
     /// <summary>
     /// Converts rendered RGBA pixels to device rows: composited on white, landscape sheets turned to the portrait feed direction
-    /// (content top along the left edge, as orientation-requested landscape prints it), then the back-side mirroring applied, and
-    /// each pixel repeated <paramref name="scale"/> times along both edges. With <paramref name="landscapeFeed"/> the media is fed long edge
+    /// (content top along the left edge, as orientation-requested landscape prints it), then the back-side mirroring applied.
+    /// Device scaling is performed by the encoder. With <paramref name="landscapeFeed"/> the media is fed long edge
     /// first, so portrait sheets are turned to landscape instead.
     /// </summary>
-    internal static byte[] DevicePixels(OfficeRasterImage raster, int bytesPerPixel, bool mirrorRows, bool reverseRows, int scale,
+    internal static byte[] DevicePixels(OfficeRasterImage raster, int bytesPerPixel, bool mirrorRows, bool reverseRows,
         out int width, out int height, CancellationToken token, bool landscapeFeed = false) {
         int sourceWidth = raster.Width, sourceHeight = raster.Height;
         bool rotate = landscapeFeed ? sourceWidth < sourceHeight : sourceWidth > sourceHeight;
@@ -183,22 +184,7 @@ internal sealed class RasterJobStream : Stream {
                 }
             }
         }
-        if (scale <= 1) return output;
-        int smallWidth = width, smallHeight = height;
-        width = checked(smallWidth * scale);
-        height = checked(smallHeight * scale);
-        int smallStride = smallWidth * bytesPerPixel, stride = width * bytesPerPixel;
-        var enlarged = new byte[checked(stride * height)];
-        for (int y = 0; y < smallHeight; y++) {
-            if ((y & 63) == 0) token.ThrowIfCancellationRequested();
-            int row = y * scale * stride;
-            for (int x = 0, to = row; x < smallWidth; x++) {
-                int from = y * smallStride + x * bytesPerPixel;
-                for (int repeat = 0; repeat < scale; repeat++, to += bytesPerPixel) Buffer.BlockCopy(output, from, enlarged, to, bytesPerPixel);
-            }
-            for (int repeat = 1; repeat < scale; repeat++) Buffer.BlockCopy(enlarged, row, enlarged, row + repeat * stride, stride);
-        }
-        return enlarged;
+        return output;
     }
 
     private sealed record EncodedPage(byte[] Bytes, int Width, int Height);

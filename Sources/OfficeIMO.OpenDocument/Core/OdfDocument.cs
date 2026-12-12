@@ -81,12 +81,13 @@ public abstract partial class OdfDocument {
         return Save(_sourcePath!, options);
     }
 
-    /// <summary>Saves to a path and returns the serialized bytes with entry-level diagnostics.</summary>
+    /// <summary>Saves to a path and returns the serialized bytes with entry-level diagnostics. An existing file is handled by <see cref="OfficeOutputOptions.FileConflict"/>.</summary>
     public OdfSaveResult Save(string path, OdfSaveOptions? options = null) {
         EnsurePath(path);
         string fullPath = Path.GetFullPath(path);
-        byte[] bytes = Render(options, out OdfSaveReport report, out OdfPackage output);
-        OfficeFileCommit.WriteAllBytes(fullPath, bytes);
+        OdfSaveOptions settings = OdfSaveOptions.Snapshot(options);
+        byte[] bytes = Render(settings, out OdfSaveReport report, out OdfPackage output);
+        OfficeFileCommit.WriteAllBytes(fullPath, bytes, ConflictPolicy(settings));
         _sourcePath = fullPath;
         CompleteSave(output);
         return new OdfSaveResult(bytes, report);
@@ -96,8 +97,9 @@ public abstract partial class OdfDocument {
     public OdfSaveResult SaveCopy(string path, OdfSaveOptions? options = null) {
         EnsurePath(path);
         string fullPath = Path.GetFullPath(path);
-        byte[] bytes = Render(options, out OdfSaveReport report);
-        OfficeFileCommit.WriteAllBytes(fullPath, bytes);
+        OdfSaveOptions settings = OdfSaveOptions.Snapshot(options);
+        byte[] bytes = Render(settings, out OdfSaveReport report);
+        OfficeFileCommit.WriteAllBytes(fullPath, bytes, ConflictPolicy(settings));
         return new OdfSaveResult(bytes, report);
     }
 
@@ -125,8 +127,9 @@ public abstract partial class OdfDocument {
     public async Task<OdfSaveResult> SaveAsync(string path, OdfSaveOptions? options = null, CancellationToken cancellationToken = default) {
         EnsurePath(path);
         string fullPath = Path.GetFullPath(path);
-        byte[] bytes = Render(options, out OdfSaveReport report, out OdfPackage output);
-        await OfficeFileCommit.WriteAllBytesAsync(fullPath, bytes, cancellationToken: cancellationToken).ConfigureAwait(false);
+        OdfSaveOptions settings = OdfSaveOptions.Snapshot(options);
+        byte[] bytes = Render(settings, out OdfSaveReport report, out OdfPackage output);
+        await OfficeFileCommit.WriteAllBytesAsync(fullPath, bytes, ConflictPolicy(settings), cancellationToken).ConfigureAwait(false);
         _sourcePath = fullPath;
         CompleteSave(output);
         return new OdfSaveResult(bytes, report);
@@ -136,8 +139,9 @@ public abstract partial class OdfDocument {
     public async Task<OdfSaveResult> SaveCopyAsync(string path, OdfSaveOptions? options = null, CancellationToken cancellationToken = default) {
         EnsurePath(path);
         string fullPath = Path.GetFullPath(path);
-        byte[] bytes = Render(options, out OdfSaveReport report);
-        await OfficeFileCommit.WriteAllBytesAsync(fullPath, bytes, cancellationToken: cancellationToken).ConfigureAwait(false);
+        OdfSaveOptions settings = OdfSaveOptions.Snapshot(options);
+        byte[] bytes = Render(settings, out OdfSaveReport report);
+        await OfficeFileCommit.WriteAllBytesAsync(fullPath, bytes, ConflictPolicy(settings), cancellationToken).ConfigureAwait(false);
         return new OdfSaveResult(bytes, report);
     }
 
@@ -208,13 +212,18 @@ public abstract partial class OdfDocument {
     private byte[] Render(OdfSaveOptions? options, out OdfSaveReport report) => Render(options, out report, out _);
 
     private byte[] Render(OdfSaveOptions? options, out OdfSaveReport report, out OdfPackage output) {
-        OdfCompatibilityProfile profile = options?.CompatibilityProfile ?? OdfCompatibilityProfile.Odf14;
+        OdfSaveOptions settings = OdfSaveOptions.Snapshot(options);
+        OdfCompatibilityProfile profile = settings.CompatibilityProfile;
         EnsureFirstPageStoriesAreSupported(profile);
         output = Package.CloneForSerialization(profile);
-        byte[] bytes = output.Write(options);
+        byte[] bytes = output.Write(settings);
         report = output.CreateSaveReport();
+        OfficeBoundedDocumentSave.EnsureWithinLimit(bytes.LongLength, settings);
         return bytes;
     }
+
+    private static OfficeFileCommit.ConflictPolicy ConflictPolicy(OdfSaveOptions settings) =>
+        OfficeFileCommit.ForSave(settings.FileConflict, nameof(OdfSaveOptions.FileConflict));
 
     private void EnsureFirstPageStoriesAreSupported(OdfCompatibilityProfile profile) {
         if (Kind == OdfDocumentKind.Text &&

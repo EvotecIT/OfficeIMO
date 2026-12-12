@@ -78,7 +78,7 @@ public sealed class PublisherMasterPairAuthoringTests {
         Assert.Equal(sides, document.MasterPages.Select(page => page.MasterSide));
         PublisherTextFrame frame = document.MasterPages[1].TextFrames[0];
         document.SetTextFrameBounds(frame.Id, OfficeLength.Points(frame.X + 6), OfficeLength.Points(frame.Y + 12), OfficeLength.Points(frame.Width), OfficeLength.Points(frame.Height));
-        PublisherDocument reopened = PublisherDocument.Load(document.ToBytes(new PublisherSaveOptions { AllowLoss = true }));
+        PublisherDocument reopened = PublisherDocument.Load(document.ToBytes(new PublisherSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
         Assert.Equal(sides, reopened.MasterPages.Select(page => page.MasterSide));
         Assert.Equal(document.Pages.Select(page => page.MasterPageId), reopened.Pages.Select(page => page.MasterPageId));
         Assert.Equal(frame.X + 6, reopened.MasterPages[1].TextFrames[0].X);

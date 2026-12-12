@@ -3663,6 +3663,9 @@ Option 2</value>
   <data name="Conversion.Route.accdb-mdb.Label" xml:space="preserve"><value>ACCDB → MDB</value></data>
   <data name="Conversion.Route.accdb-mdb.Description" xml:space="preserve"><value>Convert Access tables from ACE 12 to Jet 4.</value></data>
   <data name="Conversion.Route.accdb-mdb.KnownLimitations" xml:space="preserve"><value>Close the database first. Only supported tables can be converted. Application objects, protection and data loss block conversion. Choose a new file.</value></data>
+  <data name="PrintPreview.Partial" xml:space="preserve"><value>Preview shows the first {0} of {1} sides. All {1} will print.</value></data>
+  <data name="PrintPreview.Ignored" xml:space="preserve"><value>The printer ignored or changed these settings: {0}.</value></data>
+  <data name="PrintPreview.Submitted" xml:space="preserve"><value>Accepted by printer</value></data>
   <data name="Commands.InspectReport.Title" xml:space="preserve"><value>Inspect report</value></data>
   <data name="Commands.InspectReport.Description" xml:space="preserve"><value>Check a local RPT, RDL or RDLC definition without running the report.</value></data>
   <data name="Report.Compiled" xml:space="preserve"><value>Definition compiled</value></data>

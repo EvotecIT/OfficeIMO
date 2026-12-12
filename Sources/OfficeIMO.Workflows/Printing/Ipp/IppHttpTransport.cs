@@ -61,7 +61,7 @@ internal sealed class IppHttpTransport : IDisposable {
             using HttpResponseMessage response = await _client.SendAsync(message, HttpCompletionOption.ResponseHeadersRead, token).ConfigureAwait(false);
             int status = (int)response.StatusCode;
             if (status is >= 300 and < 400) {
-                throw new IppException($"The printer at {HttpUri} redirected the request to '{response.Headers.Location}'. Redirects are refused; use the printer's own URI.", definitive: true);
+                throw new IppException($"The printer at {HttpUri} redirected the request to '{response.Headers.Location}'. Redirects are refused; use the printer's own URI.", definitive: false);
             }
             if (response.RequestMessage?.RequestUri is { } answered && answered != HttpUri) {
                 // A caller-supplied handler followed a redirect; the answer is not from the requested printer.

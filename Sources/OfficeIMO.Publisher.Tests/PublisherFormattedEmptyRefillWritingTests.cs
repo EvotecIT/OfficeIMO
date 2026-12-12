@@ -21,7 +21,7 @@ public sealed class PublisherFormattedEmptyRefillWritingTests {
                 PublisherTable t = document.Pages[0].Tables.Single();
                 document.ReplaceTableCellParagraphs(t.Id, 0, 0, t.Cells[0].Paragraphs.Take(3).ToArray());
             } else document.ReplaceStoryParagraphs(document.TextStories[0].Id, document.TextStories[0].Paragraphs.Take(3).ToArray());
-            source = document.ToBytes(new PublisherSaveOptions { AllowLoss = true });
+            source = document.ToBytes(new PublisherSaveOptions { LossPolicy = OfficeLossPolicy.Report });
             original = PublisherDocument.Load(source); document = PublisherDocument.Load(source);
         }
         int page = operation == "equivalent" ? 8 : 0, selected = page == 8 ? 0 : 1;
@@ -38,7 +38,7 @@ public sealed class PublisherFormattedEmptyRefillWritingTests {
         };
         if (cells) document.ReplaceTableCellParagraphs(table!.Id, 0, 0, requested);
         else document.ReplaceStoryParagraphs(story.Id, requested);
-        byte[] output = document.ToBytes(new PublisherSaveOptions { AllowLoss = true });
+        byte[] output = document.ToBytes(new PublisherSaveOptions { LossPolicy = OfficeLossPolicy.Report });
         PublisherDocument saved = PublisherDocument.Load(output);
         var actual = cells ? saved.Pages[page].Tables.Single().Cells[0].Paragraphs : saved.TextStories.Single(s => s.Id == story.Id).Paragraphs;
         Assert.Equal(requested.Length, actual.Count);
@@ -86,7 +86,7 @@ public sealed class PublisherFormattedEmptyRefillWritingTests {
         var runs = new[] { Run("Changed ", 0), Run("typing", 1) };
         if (!opaque) runs = runs.Select(r => r.WithLanguageId(null)).ToArray();
         document.ReplaceStoryParagraphs(story.Id, new[] { Copy(story.Paragraphs[0], runs), story.Paragraphs[2] });
-        Assert.Throws<OfficeConversionException>(() => document.ToBytes(new PublisherSaveOptions { AllowLoss = true }));
+        Assert.Throws<OfficeConversionException>(() => document.ToBytes(new PublisherSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
     }
 
     private static OfficeRichTextRun Run(string text, int i) => new OfficeRichTextRun(text, i % 2 == 0 ? 12 : 14,

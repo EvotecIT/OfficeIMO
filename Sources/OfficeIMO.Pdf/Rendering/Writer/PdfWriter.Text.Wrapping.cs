@@ -93,6 +93,8 @@ internal static partial class PdfWriter {
         double currentMinimumWidth = 0;
         PdfNamedFontFace? currentRunNamedFont = null;
         PdfStandardFont currentRunFont = baseFont;
+        double currentRunScriptLineBoxSize = 0D;
+        double CurrentRunLineBoxSize(double size) => ResolveScriptLineBoxSize(size, currentRunScriptLineBoxSize, lineSpacing);
         double RunLineHeight(double size) => !currentRunContributesDescent ? 0D
             : lineSpacing?.FixedFontLeading.HasValue == true
                 ? lineSpacing.GetFixedFontAdvance(size, IsFixedPitchFont(currentRunFont, currentRunNamedFont, options))
@@ -677,6 +679,8 @@ internal static partial class PdfWriter {
                 ? resolvedNamedFont
                 : null;
             double runFontSize = (run.FontSize?.ToPoints()) ?? fontSize;
+            currentRunScriptLineBoxSize = run.ScriptLineBoxSize;
+            double runLineBoxSize = CurrentRunLineBoxSize(runFontSize);
             bool whitespaceFootnote = run.InlineElement == null && run.FootnoteReference != null && text.All(character => character is ' ' or '\t' or '\n');
             if (whitespaceFootnote) {
                 // Defer invisible associations until wrapping is complete so an anchor
@@ -684,25 +688,25 @@ internal static partial class PdfWriter {
                 invisibleFootnoteAnchors ??= new List<(List<RichSeg> Line, RichSeg Anchor, RichSeg? SpaceStyle)>();
                 invisibleFootnoteAnchors.Add((lines[lines.Count - 1], new RichSeg(string.Empty, bold, italic, underline, strike,
                     color, backgroundColor, uri, destinationName, contents, fontForRun, runFontSize, baseline, 0D,
-                    namedFont: currentRunNamedFont, footnoteReference: run.FootnoteReference, baselineShift: run.BaselineShift), null));
+                    namedFont: currentRunNamedFont, footnoteReference: run.FootnoteReference, baselineShift: run.BaselineShift, scriptLineBoxSize: run.ScriptLineBoxSize), null));
             }
             currentRunDecorationTextRise += ResolveFontLineAlignmentRise(fontForRun, currentRunNamedFont,
                 currentRunDecorationFontSize, options, lineSpacing);
             currentRunContributesDescent = run.ContributesLineBoxDescent;
             bool usesSourceTextMetrics = UsesInlineRunTextMetrics(run.InlineElement);
             currentRunIsInline = run.InlineElement != null && !usesSourceTextMetrics;
-            GetRichRunLineMetrics(fontForRun, currentRunNamedFont, runFontSize, baseline, options, lineSpacing,
+            GetRichRunLineMetrics(fontForRun, currentRunNamedFont, runLineBoxSize, baseline, options, lineSpacing,
                 out currentRunAscent, out currentRunDescent);
             if (!currentRunContributesDescent) currentRunDescent = 0D;
             if (run.IsLineBoxStrut) {
                 // An empty numbered paragraph still has its body-font paragraph
                 // mark. It contributes metrics without adding ink or text advance.
-                PrepareLineFrame(RunLineHeight(runFontSize));
+                PrepareLineFrame(RunLineHeight(runLineBoxSize));
                 lines[lines.Count - 1].Add(new RichSeg(string.Empty, bold, italic, false, false,
                     null, null, null, null, null, fontForRun, runFontSize, baseline, 0D,
                     namedFont: currentRunNamedFont, contributesLineBoxDescent: currentRunContributesDescent,
-                    isLineBoxStrut: true, formField: run.FormField, layoutAnchor: run.LayoutAnchor, baselineShift: run.BaselineShift));
-                RegisterLineHeight(runFontSize);
+                    isLineBoxStrut: true, formField: run.FormField, layoutAnchor: run.LayoutAnchor, baselineShift: run.BaselineShift, scriptLineBoxSize: run.ScriptLineBoxSize));
+                RegisterLineHeight(runLineBoxSize);
                 continue;
             }
             double spaceW = text.IndexOfAny(SoftLineSplitChars) >= 0
@@ -722,7 +726,7 @@ internal static partial class PdfWriter {
                 textDirection: run.TextDirection, leadingUnderlineStyle: currentRunUnderlineStyle,
                 leadingDecorationColor: currentRunUnderlineColor, leadingDecorationFontSize: currentRunDecorationFontSize,
                 leadingDecorationTextRise: currentRunDecorationTextRise,
-                horizontalTextScaling: currentRunHorizontalTextScaling, characterSpacing: currentRunCharacterSpacing, contributesLineBoxDescent: currentRunContributesDescent, formField: currentTextRun?.FormField, layoutAnchor: currentTextRun?.LayoutAnchor, baselineShift: currentTextRun?.BaselineShift ?? 0D,
+                horizontalTextScaling: currentRunHorizontalTextScaling, characterSpacing: currentRunCharacterSpacing, contributesLineBoxDescent: currentRunContributesDescent, formField: currentTextRun?.FormField, layoutAnchor: currentTextRun?.LayoutAnchor, baselineShift: currentTextRun?.BaselineShift ?? 0D, scriptLineBoxSize: currentTextRun?.ScriptLineBoxSize ?? 0D,
                 footnoteReference: whitespaceFootnote ? run.FootnoteReference : null, leadingIsOrdinarySpace: true) : null;
             if (whitespaceFootnote && currentSpaceStyle != null) {
                 int index = invisibleFootnoteAnchors!.Count - 1;
@@ -739,7 +743,7 @@ internal static partial class PdfWriter {
                     if (inlineElement is PdfInlineFormWidget widget)
                         GetInlineFormWidgetLineMetrics(widget, baseFont,
                             fontSize, options, lineSpacing, out currentRunAscent, out currentRunDescent);
-                    inlineHeight = RunLineHeight(runFontSize);
+                    inlineHeight = RunLineHeight(runLineBoxSize);
                 } else {
                     currentRunAscent = Math.Max(0D, inlineElement.BaselineOffset.ToPoints() + inlineElement.Height.ToPoints());
                     currentRunDescent = Math.Max(0D, -inlineElement.BaselineOffset.ToPoints());
@@ -826,7 +830,7 @@ internal static partial class PdfWriter {
                     underlineStyle: underlineStyle,
                     strikeStyle: strikeStyle,
                     decorationColor: currentRunDecorationColor,
-                    featureSettings: currentRunFeatureSettings, horizontalTextScaling: currentRunHorizontalTextScaling, characterSpacing: currentRunCharacterSpacing, contributesLineBoxDescent: currentRunContributesDescent, formField: currentTextRun?.FormField, layoutAnchor: currentTextRun?.LayoutAnchor, baselineShift: currentTextRun?.BaselineShift ?? 0D, footnoteReference: currentTextRun?.FootnoteReference,
+                    featureSettings: currentRunFeatureSettings, horizontalTextScaling: currentRunHorizontalTextScaling, characterSpacing: currentRunCharacterSpacing, contributesLineBoxDescent: currentRunContributesDescent, formField: currentTextRun?.FormField, layoutAnchor: currentTextRun?.LayoutAnchor, baselineShift: currentTextRun?.BaselineShift ?? 0D, scriptLineBoxSize: currentTextRun?.ScriptLineBoxSize ?? 0D, footnoteReference: currentTextRun?.FootnoteReference,
                     leadingTabStop: pendingLeadingIsTab ? pendingLeadingTabStop : null,
                     leadingUnderlineStyle: leadingAdvance > 0D ? pendingLeadingUnderlineStyle : OfficeIMO.Drawing.OfficeTextDecorationStyle.None,
                     leadingDecorationColor: pendingLeadingDecorationColor,
@@ -835,7 +839,7 @@ internal static partial class PdfWriter {
                     leadingIsTab: pendingLeadingIsTab, leadingTabAlignment: pendingLeadingTabAlignment, leadingSpaceCount: pendingLeadingSpaceCount, leadingIsOrdinarySpace: pendingLeadingIsOrdinarySpace).WithSourceTabRun(
                         pendingLeadingIsTab ? pendingTabSourceStyle?.SourceTabRun : null));
                 lineWidth += inlineAndLeadingWidth;
-                if (usesSourceTextMetrics) RegisterLineHeight(runFontSize);
+                if (usesSourceTextMetrics) RegisterLineHeight(runLineBoxSize);
                 else RegisterLineMetrics();
                 ResetPendingLeading();
                 continue;
@@ -940,7 +944,7 @@ internal static partial class PdfWriter {
                             // effectively zero width. Flow spaces cannot create capacity.
                             if (!preformattedWhitespace && CurrentMaxWidth() <= 0.001D) break;
                             StartNewLine();
-                            PrepareLineFrame(RunLineHeight(runFontSize));
+                            PrepareLineFrame(RunLineHeight(runLineBoxSize));
                             // Flow separators that overflow a completed line do
                             // not become indentation on its continuation.
                             if (!preformattedWhitespace) break;
@@ -953,7 +957,7 @@ internal static partial class PdfWriter {
                         double sourceAdvance = Math.Min(available, pendingLeadingAdvance);
                         double advance = sourceAdvance;
                         AppendRetainedSpaceFragments(ref advance, clipped: true);
-                        RegisterLineHeight(runFontSize);
+                        RegisterLineHeight(runLineBoxSize);
                         pendingLeadingAdvance -= sourceAdvance;
                         if (!preformattedWhitespace) break;
                     }
@@ -1067,7 +1071,7 @@ internal static partial class PdfWriter {
                         cancellationToken.ThrowIfCancellationRequested();
                         int take = 0;
                         double chunkW = 0;
-                        PrepareLineFrame(RunLineHeight(runFontSize));
+                        PrepareLineFrame(RunLineHeight(runLineBoxSize));
                         currentMaxWidth = CurrentMaxWidth();
                         double availableChunkWidth = currentMaxWidth - lineWidth;
                         while (pos + take < token.Length) {
@@ -1115,8 +1119,8 @@ internal static partial class PdfWriter {
 
                         string chunk = token.Substring(pos, take);
                         double measuredChunkWidth = MeasureRichText(chunk, fontForRun, currentRunNamedFont, runFontSize, baseline, options, currentRunFeatureSettings, currentRunHorizontalTextScaling, currentRunCharacterSpacing);
-                        lastLine.Add(new RichSeg(chunk, bold, italic, underline, strike, color, backgroundColor, uri, destinationName, contents, fontForRun, runFontSize, baseline, measuredChunkWidth, namedFont: currentRunNamedFont, underlineStyle: underlineStyle, strikeStyle: strikeStyle, decorationColor: currentRunDecorationColor, featureSettings: currentRunFeatureSettings, horizontalTextScaling: currentRunHorizontalTextScaling, characterSpacing: currentRunCharacterSpacing, contributesLineBoxDescent: currentRunContributesDescent, formField: currentTextRun?.FormField, layoutAnchor: currentTextRun?.LayoutAnchor, baselineShift: currentTextRun?.BaselineShift ?? 0D, footnoteReference: currentTextRun?.FootnoteReference));
-                        RegisterLineHeight(runFontSize);
+                        lastLine.Add(new RichSeg(chunk, bold, italic, underline, strike, color, backgroundColor, uri, destinationName, contents, fontForRun, runFontSize, baseline, measuredChunkWidth, namedFont: currentRunNamedFont, underlineStyle: underlineStyle, strikeStyle: strikeStyle, decorationColor: currentRunDecorationColor, featureSettings: currentRunFeatureSettings, horizontalTextScaling: currentRunHorizontalTextScaling, characterSpacing: currentRunCharacterSpacing, contributesLineBoxDescent: currentRunContributesDescent, formField: currentTextRun?.FormField, layoutAnchor: currentTextRun?.LayoutAnchor, baselineShift: currentTextRun?.BaselineShift ?? 0D, scriptLineBoxSize: currentTextRun?.ScriptLineBoxSize ?? 0D, footnoteReference: currentTextRun?.FootnoteReference));
+                        RegisterLineHeight(runLineBoxSize);
                         lineWidth += chunkW;
                         pos += take;
                         if (pos < token.Length) { StartNewLine(); lastLine = lines[lines.Count - 1]; }
@@ -1159,14 +1163,14 @@ internal static partial class PdfWriter {
                         out string splitHead, out double splitHeadWidth, out int splitConsumed, cancellationToken)) {
                     bool splitLeadingSpace = pendingLeadingSeparator && lineWidth != 0D;
                     double splitLeadingAdvance = splitLeadingSpace ? pendingLeadingAdvance : 0D;
-                    lastLine.Add(new RichSeg(splitHead, bold, italic, underline, strike, color, backgroundColor, uri, destinationName, contents, fontForRun, runFontSize, baseline, splitHeadWidth, splitLeadingSpace, splitLeadingAdvance, pendingLeadingIsExpandable, PdfTabLeaderStyle.None, namedFont: currentRunNamedFont, underlineStyle: underlineStyle, strikeStyle: strikeStyle, decorationColor: currentRunDecorationColor, featureSettings: currentRunFeatureSettings, horizontalTextScaling: currentRunHorizontalTextScaling, characterSpacing: currentRunCharacterSpacing, contributesLineBoxDescent: currentRunContributesDescent, formField: currentTextRun?.FormField, layoutAnchor: currentTextRun?.LayoutAnchor, baselineShift: currentTextRun?.BaselineShift ?? 0D, footnoteReference: currentTextRun?.FootnoteReference, leadingUnderlineStyle: splitLeadingSpace ? pendingLeadingUnderlineStyle : OfficeIMO.Drawing.OfficeTextDecorationStyle.None, leadingDecorationColor: pendingLeadingDecorationColor, leadingDecorationFontSize: pendingLeadingDecorationFontSize, leadingDecorationTextRise: pendingLeadingDecorationTextRise, leadingSpaceCount: pendingLeadingSpaceCount, leadingIsOrdinarySpace: splitLeadingSpace && pendingLeadingIsOrdinarySpace));
-                    RegisterLineHeight(runFontSize);
+                    lastLine.Add(new RichSeg(splitHead, bold, italic, underline, strike, color, backgroundColor, uri, destinationName, contents, fontForRun, runFontSize, baseline, splitHeadWidth, splitLeadingSpace, splitLeadingAdvance, pendingLeadingIsExpandable, PdfTabLeaderStyle.None, namedFont: currentRunNamedFont, underlineStyle: underlineStyle, strikeStyle: strikeStyle, decorationColor: currentRunDecorationColor, featureSettings: currentRunFeatureSettings, horizontalTextScaling: currentRunHorizontalTextScaling, characterSpacing: currentRunCharacterSpacing, contributesLineBoxDescent: currentRunContributesDescent, formField: currentTextRun?.FormField, layoutAnchor: currentTextRun?.LayoutAnchor, baselineShift: currentTextRun?.BaselineShift ?? 0D, scriptLineBoxSize: currentTextRun?.ScriptLineBoxSize ?? 0D, footnoteReference: currentTextRun?.FootnoteReference, leadingUnderlineStyle: splitLeadingSpace ? pendingLeadingUnderlineStyle : OfficeIMO.Drawing.OfficeTextDecorationStyle.None, leadingDecorationColor: pendingLeadingDecorationColor, leadingDecorationFontSize: pendingLeadingDecorationFontSize, leadingDecorationTextRise: pendingLeadingDecorationTextRise, leadingSpaceCount: pendingLeadingSpaceCount, leadingIsOrdinarySpace: splitLeadingSpace && pendingLeadingIsOrdinarySpace));
+                    RegisterLineHeight(runLineBoxSize);
                     lineWidth += splitHeadWidth + splitLeadingAdvance;
                     ResetPendingLeading();
                     StartNewLine();
                     token = token.Substring(splitConsumed);
                     tokenW = MeasureRichText(token, fontForRun, currentRunNamedFont, runFontSize, baseline, options, currentRunFeatureSettings, currentRunHorizontalTextScaling, currentRunCharacterSpacing);
-                    PrepareLineFrame(RunLineHeight(runFontSize), tokenW);
+                    PrepareLineFrame(RunLineHeight(runLineBoxSize), tokenW);
                     lastLine = lines[lines.Count - 1];
                     needed = tokenW;
                     currentMaxWidth = CurrentMaxWidth();
@@ -1212,9 +1216,9 @@ internal static partial class PdfWriter {
                         leadingAdvance = 0D;
                         segmentLeader = PdfTabLeaderStyle.None;
                     }
-                    lines[lines.Count - 1].Add(new RichSeg(token, bold, italic, underline, strike, color, backgroundColor, uri, destinationName, contents, fontForRun, runFontSize, baseline, tokenW, needsLeadingSpace, leadingAdvance, pendingLeadingIsExpandable, segmentLeader, namedFont: currentRunNamedFont, underlineStyle: underlineStyle, strikeStyle: strikeStyle, decorationColor: currentRunDecorationColor, featureSettings: currentRunFeatureSettings, horizontalTextScaling: currentRunHorizontalTextScaling, characterSpacing: currentRunCharacterSpacing, contributesLineBoxDescent: currentRunContributesDescent, formField: currentTextRun?.FormField, layoutAnchor: currentTextRun?.LayoutAnchor, baselineShift: currentTextRun?.BaselineShift ?? 0D, footnoteReference: currentTextRun?.FootnoteReference, leadingTabStop: pendingLeadingIsTab ? pendingLeadingTabStop : null, leadingUnderlineStyle: needsLeadingSpace ? pendingLeadingUnderlineStyle : OfficeIMO.Drawing.OfficeTextDecorationStyle.None, leadingDecorationColor: pendingLeadingDecorationColor, leadingDecorationFontSize: pendingLeadingDecorationFontSize, leadingDecorationTextRise: pendingLeadingDecorationTextRise, leadingIsTab: pendingLeadingIsTab, leadingTabAlignment: pendingLeadingTabAlignment, leadingSpaceCount: pendingLeadingSpaceCount, leadingIsOrdinarySpace: pendingLeadingIsOrdinarySpace).WithSourceTabRun(
+                    lines[lines.Count - 1].Add(new RichSeg(token, bold, italic, underline, strike, color, backgroundColor, uri, destinationName, contents, fontForRun, runFontSize, baseline, tokenW, needsLeadingSpace, leadingAdvance, pendingLeadingIsExpandable, segmentLeader, namedFont: currentRunNamedFont, underlineStyle: underlineStyle, strikeStyle: strikeStyle, decorationColor: currentRunDecorationColor, featureSettings: currentRunFeatureSettings, horizontalTextScaling: currentRunHorizontalTextScaling, characterSpacing: currentRunCharacterSpacing, contributesLineBoxDescent: currentRunContributesDescent, formField: currentTextRun?.FormField, layoutAnchor: currentTextRun?.LayoutAnchor, baselineShift: currentTextRun?.BaselineShift ?? 0D, scriptLineBoxSize: currentTextRun?.ScriptLineBoxSize ?? 0D, footnoteReference: currentTextRun?.FootnoteReference, leadingTabStop: pendingLeadingIsTab ? pendingLeadingTabStop : null, leadingUnderlineStyle: needsLeadingSpace ? pendingLeadingUnderlineStyle : OfficeIMO.Drawing.OfficeTextDecorationStyle.None, leadingDecorationColor: pendingLeadingDecorationColor, leadingDecorationFontSize: pendingLeadingDecorationFontSize, leadingDecorationTextRise: pendingLeadingDecorationTextRise, leadingIsTab: pendingLeadingIsTab, leadingTabAlignment: pendingLeadingTabAlignment, leadingSpaceCount: pendingLeadingSpaceCount, leadingIsOrdinarySpace: pendingLeadingIsOrdinarySpace).WithSourceTabRun(
                         pendingLeadingIsTab ? pendingTabSourceStyle?.SourceTabRun : null));
-                    RegisterLineHeight(runFontSize);
+                    RegisterLineHeight(runLineBoxSize);
                     lineWidth += segmentWidth;
                     ResetPendingLeading();
                 }
@@ -1222,8 +1226,8 @@ internal static partial class PdfWriter {
                     oversizedWordContinuation = false;
                     // The break's own font sizes and frames only a line it leaves empty.
                     if (!lines[lines.Count - 1].Any(IsLineTextSegment)) {
-                        PrepareLineFrame(RunLineHeight(runFontSize));
-                        RegisterLineHeight(runFontSize);
+                        PrepareLineFrame(RunLineHeight(runLineBoxSize));
+                        RegisterLineHeight(runLineBoxSize);
                     }
                     MarkCurrentLineHardBreak(CreateRichLineBreakSegment(run, fontForRun, runFontSize, currentRunNamedFont));
                     StartNewLine(forceRow: true);
@@ -1313,10 +1317,10 @@ internal static partial class PdfWriter {
 
             for (int chunkIndex = 0; chunkIndex < chunks.Count; chunkIndex++) {
                 PdfTextTokenChunk chunk = chunks[chunkIndex];
-                PrepareLineFrame(RunLineHeight(runFontSize), chunk.Width);
+                PrepareLineFrame(RunLineHeight(CurrentRunLineBoxSize(runFontSize)), chunk.Width);
                 double boundaryAdvance = MeasureLongTokenBoundary(chunk.Text);
-                lines[lines.Count - 1].Add(new RichSeg(chunk.Text, bold, italic, underline, strike, color, backgroundColor, uri, destinationName, contents, font, runFontSize, baseline, chunk.Width, namedFont: currentRunNamedFont, underlineStyle: underlineStyle, strikeStyle: strikeStyle, decorationColor: currentRunDecorationColor, featureSettings: currentRunFeatureSettings, horizontalTextScaling: currentRunHorizontalTextScaling, characterSpacing: currentRunCharacterSpacing, contributesLineBoxDescent: currentRunContributesDescent, formField: currentTextRun?.FormField, layoutAnchor: currentTextRun?.LayoutAnchor, baselineShift: currentTextRun?.BaselineShift ?? 0D, footnoteReference: currentTextRun?.FootnoteReference));
-                RegisterLineHeight(runFontSize);
+                lines[lines.Count - 1].Add(new RichSeg(chunk.Text, bold, italic, underline, strike, color, backgroundColor, uri, destinationName, contents, font, runFontSize, baseline, chunk.Width, namedFont: currentRunNamedFont, underlineStyle: underlineStyle, strikeStyle: strikeStyle, decorationColor: currentRunDecorationColor, featureSettings: currentRunFeatureSettings, horizontalTextScaling: currentRunHorizontalTextScaling, characterSpacing: currentRunCharacterSpacing, contributesLineBoxDescent: currentRunContributesDescent, formField: currentTextRun?.FormField, layoutAnchor: currentTextRun?.LayoutAnchor, baselineShift: currentTextRun?.BaselineShift ?? 0D, scriptLineBoxSize: currentTextRun?.ScriptLineBoxSize ?? 0D, footnoteReference: currentTextRun?.FootnoteReference));
+                RegisterLineHeight(CurrentRunLineBoxSize(runFontSize));
                 lineWidth += chunk.Width + boundaryAdvance;
                 if (chunkIndex + 1 < chunks.Count) {
                     StartNewLine();
@@ -1352,10 +1356,10 @@ internal static partial class PdfWriter {
                 PdfTextTokenChunk planned = plannedChunks[chunkIndex];
                 string selectedText = planned.Text;
                 double measuredWidth = MeasureRichText(selectedText, font, currentRunNamedFont, runFontSize, baseline, options, currentRunFeatureSettings, currentRunHorizontalTextScaling, currentRunCharacterSpacing);
-                PrepareLineFrame(RunLineHeight(runFontSize), measuredWidth);
+                PrepareLineFrame(RunLineHeight(CurrentRunLineBoxSize(runFontSize)), measuredWidth);
                 double boundaryAdvance = MeasureLongTokenBoundary(selectedText);
-                lines[lines.Count - 1].Add(new RichSeg(selectedText, bold, italic, underline, strike, color, backgroundColor, uri, destinationName, contents, font, runFontSize, baseline, measuredWidth, namedFont: currentRunNamedFont, underlineStyle: underlineStyle, strikeStyle: strikeStyle, decorationColor: currentRunDecorationColor, featureSettings: currentRunFeatureSettings, horizontalTextScaling: currentRunHorizontalTextScaling, characterSpacing: currentRunCharacterSpacing, contributesLineBoxDescent: currentRunContributesDescent, formField: currentTextRun?.FormField, layoutAnchor: currentTextRun?.LayoutAnchor, baselineShift: currentTextRun?.BaselineShift ?? 0D, footnoteReference: currentTextRun?.FootnoteReference));
-                RegisterLineHeight(runFontSize);
+                lines[lines.Count - 1].Add(new RichSeg(selectedText, bold, italic, underline, strike, color, backgroundColor, uri, destinationName, contents, font, runFontSize, baseline, measuredWidth, namedFont: currentRunNamedFont, underlineStyle: underlineStyle, strikeStyle: strikeStyle, decorationColor: currentRunDecorationColor, featureSettings: currentRunFeatureSettings, horizontalTextScaling: currentRunHorizontalTextScaling, characterSpacing: currentRunCharacterSpacing, contributesLineBoxDescent: currentRunContributesDescent, formField: currentTextRun?.FormField, layoutAnchor: currentTextRun?.LayoutAnchor, baselineShift: currentTextRun?.BaselineShift ?? 0D, scriptLineBoxSize: currentTextRun?.ScriptLineBoxSize ?? 0D, footnoteReference: currentTextRun?.FootnoteReference));
+                RegisterLineHeight(CurrentRunLineBoxSize(runFontSize));
                 lineWidth += measuredWidth + boundaryAdvance;
                 if (chunkIndex < plannedChunks.Count - 1) {
                     StartNewLine();
@@ -1456,10 +1460,10 @@ internal static partial class PdfWriter {
             for (int chunkIndex = 0; chunkIndex < plannedChunks.Count; chunkIndex++) {
                 (string selectedText, double selectedWidth) = plannedChunks[chunkIndex];
                 double measuredWidth = MeasureRichText(selectedText, font, currentRunNamedFont, runFontSize, baseline, options, currentRunFeatureSettings, currentRunHorizontalTextScaling, currentRunCharacterSpacing);
-                PrepareLineFrame(RunLineHeight(runFontSize), measuredWidth);
+                PrepareLineFrame(RunLineHeight(CurrentRunLineBoxSize(runFontSize)), measuredWidth);
                 double boundaryAdvance = MeasureLongTokenBoundary(selectedText);
-                lines[lines.Count - 1].Add(new RichSeg(selectedText, bold, italic, underline, strike, color, backgroundColor, uri, destinationName, contents, font, runFontSize, baseline, measuredWidth, namedFont: currentRunNamedFont, underlineStyle: underlineStyle, strikeStyle: strikeStyle, decorationColor: currentRunDecorationColor, featureSettings: currentRunFeatureSettings, horizontalTextScaling: currentRunHorizontalTextScaling, characterSpacing: currentRunCharacterSpacing, contributesLineBoxDescent: currentRunContributesDescent, formField: currentTextRun?.FormField, layoutAnchor: currentTextRun?.LayoutAnchor, baselineShift: currentTextRun?.BaselineShift ?? 0D, footnoteReference: currentTextRun?.FootnoteReference));
-                RegisterLineHeight(runFontSize);
+                lines[lines.Count - 1].Add(new RichSeg(selectedText, bold, italic, underline, strike, color, backgroundColor, uri, destinationName, contents, font, runFontSize, baseline, measuredWidth, namedFont: currentRunNamedFont, underlineStyle: underlineStyle, strikeStyle: strikeStyle, decorationColor: currentRunDecorationColor, featureSettings: currentRunFeatureSettings, horizontalTextScaling: currentRunHorizontalTextScaling, characterSpacing: currentRunCharacterSpacing, contributesLineBoxDescent: currentRunContributesDescent, formField: currentTextRun?.FormField, layoutAnchor: currentTextRun?.LayoutAnchor, baselineShift: currentTextRun?.BaselineShift ?? 0D, scriptLineBoxSize: currentTextRun?.ScriptLineBoxSize ?? 0D, footnoteReference: currentTextRun?.FootnoteReference));
+                RegisterLineHeight(CurrentRunLineBoxSize(runFontSize));
                 lineWidth += measuredWidth + boundaryAdvance;
                 if (chunkIndex < plannedChunks.Count - 1) {
                     StartNewLine();
@@ -1642,10 +1646,10 @@ internal static partial class PdfWriter {
             long continuationWork = Math.Max(4096L, 64L * token.Length);
             PdfTextTokenChunk chunk = chunks[0];
             for (int chunkIndex = 0; consumed < token.Length; chunkIndex++) {
-                PrepareLineFrame(RunLineHeight(runFontSize), chunk.Width);
+                PrepareLineFrame(RunLineHeight(CurrentRunLineBoxSize(runFontSize)), chunk.Width);
                 double boundaryAdvance = MeasureLongTokenBoundary(chunk.Text);
-                lines[lines.Count - 1].Add(new RichSeg(chunk.Text, bold, italic, underline, strike, color, backgroundColor, uri, destinationName, contents, font, runFontSize, baseline, chunk.Width, namedFont: currentRunNamedFont, underlineStyle: underlineStyle, strikeStyle: strikeStyle, decorationColor: currentRunDecorationColor, featureSettings: currentRunFeatureSettings, horizontalTextScaling: currentRunHorizontalTextScaling, characterSpacing: currentRunCharacterSpacing, contributesLineBoxDescent: currentRunContributesDescent, formField: currentTextRun?.FormField, layoutAnchor: currentTextRun?.LayoutAnchor, baselineShift: currentTextRun?.BaselineShift ?? 0D, footnoteReference: currentTextRun?.FootnoteReference));
-                RegisterLineHeight(runFontSize);
+                lines[lines.Count - 1].Add(new RichSeg(chunk.Text, bold, italic, underline, strike, color, backgroundColor, uri, destinationName, contents, font, runFontSize, baseline, chunk.Width, namedFont: currentRunNamedFont, underlineStyle: underlineStyle, strikeStyle: strikeStyle, decorationColor: currentRunDecorationColor, featureSettings: currentRunFeatureSettings, horizontalTextScaling: currentRunHorizontalTextScaling, characterSpacing: currentRunCharacterSpacing, contributesLineBoxDescent: currentRunContributesDescent, formField: currentTextRun?.FormField, layoutAnchor: currentTextRun?.LayoutAnchor, baselineShift: currentTextRun?.BaselineShift ?? 0D, scriptLineBoxSize: currentTextRun?.ScriptLineBoxSize ?? 0D, footnoteReference: currentTextRun?.FootnoteReference));
+                RegisterLineHeight(CurrentRunLineBoxSize(runFontSize));
                 lineWidth += chunk.Width + boundaryAdvance;
                 consumed += chunk.Text.Length;
                 if (consumed == token.Length) break;
@@ -1666,7 +1670,7 @@ internal static partial class PdfWriter {
                     throw new System.IO.InvalidDataException("PDF text layout exceeds the Unicode token work limit.");
                 string firstUnit = token.Substring(consumed, length);
                 double firstUnitWidth = MeasurePart(firstUnit);
-                PrepareLineFrame(RunLineHeight(runFontSize), firstUnitWidth);
+                PrepareLineFrame(RunLineHeight(CurrentRunLineBoxSize(runFontSize)), firstUnitWidth);
                 if (nextBreakpoint == opportunities.Length) {
                     chunk = new PdfTextTokenChunk(firstUnit, firstUnitWidth);
                     continue;

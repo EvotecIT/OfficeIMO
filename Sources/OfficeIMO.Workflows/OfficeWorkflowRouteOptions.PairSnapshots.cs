@@ -65,7 +65,7 @@ public sealed partial class OfficeWorkflowRouteOptions {
 
     private static OfficeIMO.Rtf.RtfLoadOptions? Snapshot(OfficeIMO.Rtf.RtfLoadOptions? value) => value == null ? null : new OfficeIMO.Rtf.RtfLoadOptions {
             DeferBinaryPayloads = value.DeferBinaryPayloads,
-            Limits = value.Limits.Clone(),
+            Limits = value.Limits?.Clone()!,
             ReadEmbeddedObjects = value.ReadEmbeddedObjects,
             ReadFileReferences = value.ReadFileReferences,
             HyperlinkPolicy = value.HyperlinkPolicy,
@@ -94,13 +94,7 @@ public sealed partial class OfficeWorkflowRouteOptions {
             MaxXmlDepth = value.MaxXmlDepth
     };
 
-    private static OfficeIMO.OpenDocument.OdfSaveOptions? Snapshot(OfficeIMO.OpenDocument.OdfSaveOptions? value) => value == null ? null : new OfficeIMO.OpenDocument.OdfSaveOptions {
-            CompatibilityProfile = value.CompatibilityProfile,
-            SignatureHandling = value.SignatureHandling,
-            Encryption = value.Encryption == null ? null : new OfficeIMO.OpenDocument.OdfEncryptionOptions { Password = value.Encryption.Password, IterationCount = value.Encryption.IterationCount },
-            EncryptionHandling = value.EncryptionHandling,
-            Deterministic = value.Deterministic
-    };
+    private static OfficeIMO.OpenDocument.OdfSaveOptions? Snapshot(OfficeIMO.OpenDocument.OdfSaveOptions? value) => value?.Clone();
 
     private static OfficeIMO.OneNote.OneNoteLoadOptions? Snapshot(OfficeIMO.OneNote.OneNoteLoadOptions? value) => value == null ? null : new OfficeIMO.OneNote.OneNoteLoadOptions {
             MaxInputBytes = value.MaxInputBytes,
@@ -123,17 +117,7 @@ public sealed partial class OfficeWorkflowRouteOptions {
             PreserveUnknownData = value.PreserveUnknownData
     };
 
-    private static OfficeIMO.OneNote.OneNoteSaveOptions? Snapshot(OfficeIMO.OneNote.OneNoteSaveOptions? value) => value == null ? null : new OfficeIMO.OneNote.OneNoteSaveOptions {
-            StorageFormat = value.StorageFormat,
-            MaxOutputBytes = value.MaxOutputBytes,
-            MaxInkPathValues = value.MaxInkPathValues,
-            ValidateRoundTrip = value.ValidateRoundTrip,
-            MaxPackageEntries = value.MaxPackageEntries,
-            MaxSectionGroupDepth = value.MaxSectionGroupDepth,
-            MaxPageRelationshipDepth = value.MaxPageRelationshipDepth,
-            MaxContentDepth = value.MaxContentDepth,
-            PreserveUnknownData = value.PreserveUnknownData
-    };
+    private static OfficeIMO.OneNote.OneNoteSaveOptions? Snapshot(OfficeIMO.OneNote.OneNoteSaveOptions? value) => value?.Clone();
     internal static OfficeIMO.OneNote.OneNoteNotebookReaderOptions? Snapshot(OfficeIMO.OneNote.OneNoteNotebookReaderOptions? value) =>
         value == null ? null : new OfficeIMO.OneNote.OneNoteNotebookReaderOptions {
             OneNoteOptions = Snapshot(value.OneNoteOptions)!,

@@ -60,7 +60,7 @@ public sealed partial class HtmlRenderingTests {
             " LEFTאבג123١٢٣".Select(character => (int)character).Distinct()
                 .ToDictionary(scalar => scalar, _ => (ushort)500), new[] { 32 });
         var options = new HtmlPdfExportOptions {
-            AllowSystemFontFallback = false,
+            SystemFontFallback = false,
             LossPolicy = OfficeLossPolicy.Report,
             PdfOptions = { ResourcePolicy = PdfCore.PdfResourcePolicy.CreatePortableDeterministic() }
         }.WithEmbeddedFontFamily(new PdfCore.PdfEmbeddedFontFamily(ManagedTextShapingTestAssets.FamilyName, font));
