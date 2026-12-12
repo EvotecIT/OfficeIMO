@@ -74,6 +74,24 @@ public partial class Word {
         Assert.Equal(InlineLineBoxPitch + offset, baselines[1] - baselines[2], 3);
     }
 
+    // A larger line set only in raised text, resized from the font's script metrics, still advances by the line
+    // box of its stated size, so the next line clears it: 15.6 pt for the 10 pt line plus 37.44 pt
+    // (1.3 x 24 pt x 1.2) for the raised line.
+    [Fact]
+    public void SaveAsPdf_LargerLineOfOnlyRaisedTextAdvancesByItsStatedSize() {
+        using WordDocument document = CreateInlineLineBoxDocument(out WordParagraph paragraph);
+        paragraph.AddText("Beta").FontSize(global::OfficeIMO.OfficeLength.Points(24)).VerticalTextAlignment(WordVerticalTextPosition.Superscript);
+        WordParagraph next = document.AddParagraph("Delta");
+        next.LineSpacing = global::OfficeIMO.Word.WordLineSpacing.Multiple(1.2D);
+        next.LineSpacingBefore = global::OfficeIMO.OfficeLength.Zero; next.LineSpacingAfter = global::OfficeIMO.OfficeLength.Zero;
+        byte[] font = ManagedTextShapingTestAssets.CreateFontWithLineBoxMetrics(800, -500, 0, 500, Enumerable.Range(32, 95).ToArray());
+        ManagedTextShapingTestAssets.WithScriptMetrics(font, subscriptSize: 600, subscriptOffset: 50, superscriptSize: 600, superscriptOffset: 300);
+
+        double[] baselines = ReadInlineLineBoxBaselines(document, font);
+
+        Assert.Equal(InlineLineBoxPitch + 37.44D, baselines[0] - baselines[2], 2);
+    }
+
     // A taller inline picture raises its line; multiple spacing keeps its leading below the baseline.
     // Word also lays the picture out with the bottom effect extent it records, here 0.5 pt.
     [Theory]

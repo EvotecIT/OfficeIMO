@@ -98,10 +98,8 @@ internal static partial class PdfWriter {
                 inlineAscent = Math.Max(inlineAscent, inline.BaselineOffset.ToPoints() + inline.Height.ToPoints());
                 descent = Math.Max(descent, -inline.BaselineOffset.ToPoints());
             } else {
-                // Imported script text was resized before layout; its line box still uses the stated size.
-                double lineBoxSize = spacing?.FontLineBoxMultiplier != null && segment.ScriptLineBoxSize > 0D
-                    ? segment.ScriptLineBoxSize : segment.FontSize;
-                GetRichRunLineMetrics(segment.Font, segment.NamedFont, lineBoxSize, segment.Baseline,
+                GetRichRunLineMetrics(segment.Font, segment.NamedFont,
+                    ResolveScriptLineBoxSize(segment.FontSize, segment.ScriptLineBoxSize, spacing), segment.Baseline,
                     options, spacing, out double runAscent, out double runDescent);
                 ascent = Math.Max(ascent, runAscent);
                 if (segment.ContributesLineBoxDescent) {
@@ -124,6 +122,11 @@ internal static partial class PdfWriter {
             smallestTextSize >= fontSize * 0.85D && smallestTextSize != double.MaxValue) ascent = Math.Max(ascent, fallbackAscent);
         return ascent;
     }
+
+    // Imported script text is resized before layout; under font line-box spacing its line box, and so the
+    // line's baseline and advance, still follow the stated size.
+    private static double ResolveScriptLineBoxSize(double fontSize, double scriptLineBoxSize, PdfLineSpacing? spacing) =>
+        spacing?.FontLineBoxMultiplier != null && scriptLineBoxSize > 0D ? scriptLineBoxSize : fontSize;
 
     private static void GetRichRunLineMetrics(PdfStandardFont font, PdfNamedFontFace? namedFont,
         double fontSize, PdfTextBaseline baseline, PdfCreateOptions? options, PdfLineSpacing? spacing,

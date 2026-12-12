@@ -135,10 +135,12 @@ internal static partial class PdfWriter {
             if (!dashBreaksOnly || position > 0 && position <= token.Length && IsLineEndDash(token[position - 1])) candidates[position] = false;
         }
         if (dashBreaksOnly) {
-            // Word also breaks after a hyphen that follows a letter or digit when a digit comes next
-            // (2023-|2024, 059-608-|123), where the Unicode rules keep the number together.
+            // Word also breaks after a hyphen between a letter or digit and a following digit (2023-|2024,
+            // 059-608-|123), where the Unicode rules keep the number together. Joiners and combining marks
+            // after the hyphen are not digits, so they keep their no-break rules.
             for (int index = 1; index < token.Length - 1; index++) {
-                if (IsHyphenCharacter(token[index]) && token[index] != '\u2011' && char.IsLetterOrDigit(token[index - 1]))
+                if (IsHyphenCharacter(token[index]) && token[index] != '\u2011' && char.IsLetterOrDigit(token[index - 1]) &&
+                    char.IsDigit(token[index + 1]))
                     candidates[index + 1] = false;
             }
         }
