@@ -283,14 +283,22 @@ internal sealed partial class HtmlRenderLayoutEngine {
                     && !item.IsAfter && !item.Projected && IsForcedPageBreak(item.Target)
                     && Math.Abs(item.Offset - block.Height) <= 0.0001D)
                 : null;
-            HtmlPageBreakTarget breakAfter = lastBlock ? finalEntry?.Target ?? HtmlPageBreakTarget.None : ResolveRootBreakAfter(block);
+            HtmlPageBreakTarget breakAfter = lastBlock ? HtmlPageBreakTarget.None : ResolveRootBreakAfter(block);
+            if (finalEntry != null) {
+                // A sibling exit can require a side on this same boundary.
+                // The empty box's own exit has a different identity.
+                var entries = HtmlRenderForcedBreakBoundaryIndex.Of(block.ForcedBreaks, finalEntry.Boundary, out int inspected);
+                finalEntry = FoldForcedPageBoundary(block.ForcedBreaks, entries[0], block.ForcedBreaks.Count, out int folded);
+                ChargeLayoutOperations((long)inspected + folded, "terminal page boundary");
+                breakAfter = finalEntry.Target;
+            }
             if (breakAfter != HtmlPageBreakTarget.None) {
                 // Resolve both sides of this sibling boundary before inserting
                 // parity pages. A following Left must not inherit blank pages
                 // already inserted for the preceding sibling's Right.
                 if (!lastBlock) breakAfter = CombineForcedPageTargets(breakAfter, ResolveRootBreakBefore(blocks[index + 1]));
                 CommitPage(pages, visuals, pageGeometry, currentPageName);
-                if (finalEntry != null) currentPageName = ResolvePageNameAt(block.ForcedBreaks, block.Height, currentPageName, finalEntry.Boundary);
+                if (finalEntry is { ChangesPageName: true }) currentPageName = finalEntry.PageName;
                 BeginPage(currentPageName);
                 EnsurePageSide(breakAfter, pages, ref visuals, ref y, ref pageGeometry, currentPageName);
                 pageWidth = pageGeometry.Width;

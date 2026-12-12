@@ -39,4 +39,12 @@ public sealed class HtmlTrailingEmptyPageTests {
         Assert.Equal(new[] { "A", "" },
             rendered.Pages.Select(page => string.Concat(page.Visuals.OfType<HtmlRenderText>().Select(run => run.Text)).Trim()));
     }
+
+    [Fact]
+    public void FinalEntryRetainsThePrecedingSiblingsPageSide() {
+        var rendered = Print("<!doctype html><style>@page{size:200px;margin:10px}body{margin:0}</style>" +
+            "<div style='break-after:right'>A</div><div style='break-before:page'></div>");
+        Assert.Equal(new[] { "A", "", "" },
+            rendered.Pages.Select(page => string.Concat(page.Visuals.OfType<HtmlRenderText>().Select(run => run.Text)).Trim()));
+    }
 }
