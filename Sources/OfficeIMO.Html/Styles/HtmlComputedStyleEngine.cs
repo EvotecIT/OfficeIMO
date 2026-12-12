@@ -15,7 +15,6 @@ public static partial class HtmlComputedStyleEngine {
         "border-spacing",
         "color",
         "direction",
-        "unicode-bidi",
         "font-family",
         "font-size",
         "font-stretch",
@@ -173,6 +172,7 @@ public static partial class HtmlComputedStyleEngine {
         "counter-reset",
         "counter-set",
         "cursor",
+        "unicode-bidi",
         "direction",
         "display",
         "font",
@@ -632,7 +632,9 @@ public static partial class HtmlComputedStyleEngine {
                 -1,
                 source: OfficeIMO.Html.Css.HtmlCssCascadeSourceKind.PresentationalHint);
         }
-        if (string.Equals(element.TagName, "bdi", StringComparison.OrdinalIgnoreCase)) {
+        if (string.Equals(element.TagName, "bdi", StringComparison.OrdinalIgnoreCase)
+            || string.Equals(directionAttribute, "auto", StringComparison.OrdinalIgnoreCase)
+                && !string.Equals(element.TagName, "bdo", StringComparison.OrdinalIgnoreCase)) {
             properties["unicode-bidi"] = new CascadedProperty("isolate", false, Specificity.PresentationalHint, -1,
                 source: OfficeIMO.Html.Css.HtmlCssCascadeSourceKind.PresentationalHint);
         } else if (string.Equals(element.TagName, "bdo", StringComparison.OrdinalIgnoreCase)) {
