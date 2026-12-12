@@ -47,7 +47,7 @@ public sealed class PublisherLanguageWritingTests {
             document.ReplaceStoryParagraphs(id, story.Paragraphs.Select(paragraph => new OfficeRichTextParagraph(
                 paragraph.Runs.Select(run => run.WithLanguageId(language)).ToArray(), paragraph.Alignment,
                 paragraph.LineHeight, paragraph.Margins, paragraph.Indent, paragraph.LineHeightFactor).WithTabStops(paragraph.TabStops)).ToArray());
-            byte[] output = document.ToBytes(new PublisherSaveOptions { AllowLoss = true });
+            byte[] output = document.ToBytes(new PublisherSaveOptions { LossPolicy = OfficeLossPolicy.Report });
             PublisherNativeWritingTests.AssertPreservedStorage(source, output, "Quill/QuillSub/CONTENTS");
             Assert.Equal(OpaqueCharacterFields(source), OpaqueCharacterFields(output));
             document = PublisherDocument.Load(output);
@@ -80,7 +80,7 @@ public sealed class PublisherLanguageWritingTests {
         document.ReplaceStoryParagraphs(story.Id, story.Paragraphs.Select(paragraph => new OfficeRichTextParagraph(
             paragraph.Runs.Select(run => run.WithLanguageId(1036)).ToArray(), paragraph.Alignment, paragraph.LineHeight,
             paragraph.Margins, paragraph.Indent, paragraph.LineHeightFactor).WithTabStops(paragraph.TabStops)).ToArray());
-        Assert.Throws<OfficeConversionException>(() => document.ToBytes(new PublisherSaveOptions { AllowLoss = true }));
+        Assert.Throws<OfficeConversionException>(() => document.ToBytes(new PublisherSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
     }
 
     [Theory]
@@ -104,7 +104,7 @@ public sealed class PublisherLanguageWritingTests {
         Assert.NotEmpty(requested);
         if (cells) document.ReplaceTableCellParagraphs(table!.Id, 0, 0, requested);
         else document.ReplaceStoryParagraphs(story.Id, requested);
-        PublisherDocument saved = PublisherDocument.Load(document.ToBytes(new PublisherSaveOptions { AllowLoss = true }));
+        PublisherDocument saved = PublisherDocument.Load(document.ToBytes(new PublisherSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
         var actual = cells ? saved.Pages[0].Tables.Single().Cells[0].Paragraphs : saved.TextStories[0].Paragraphs;
         Assert.Equal(requested.Select(paragraph => string.Concat(paragraph.Runs.Select(run => run.Text))),
             actual.Select(paragraph => string.Concat(paragraph.Runs.Select(run => run.Text))));
@@ -120,7 +120,7 @@ public sealed class PublisherLanguageWritingTests {
         if (!cells) {
             PublisherTextStory emptySource = document.TextStories[0];
             document.ReplaceStoryParagraphs(emptySource.Id, new[] { emptySource.Paragraphs[0] });
-            document = PublisherDocument.Load(document.ToBytes(new PublisherSaveOptions { AllowLoss = true }));
+            document = PublisherDocument.Load(document.ToBytes(new PublisherSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
         }
         PublisherTable? table = cells ? document.Pages.SelectMany(page => page.Tables).First(item =>
             item.Cells.Any(cell => cell.Paragraphs.Count == 1 && cell.Paragraphs[0].Runs.All(run => run.Text.Length == 0))) : null;
@@ -132,7 +132,7 @@ public sealed class PublisherLanguageWritingTests {
             original.Alignment, original.LineHeight, original.Margins, original.Indent, original.LineHeightFactor).WithTabStops(original.TabStops);
         if (cells) document.ReplaceTableCellParagraphs(table!.Id, cell!.RowIndex, cell.ColumnIndex, new[] { typed, typed });
         else document.ReplaceStoryParagraphs(story.Id, new[] { typed, typed });
-        PublisherDocument saved = PublisherDocument.Load(document.ToBytes(new PublisherSaveOptions { AllowLoss = true }));
+        PublisherDocument saved = PublisherDocument.Load(document.ToBytes(new PublisherSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
         var actual = cells ? saved.Pages.SelectMany(page => page.Tables).Single(value => value.Id == table!.Id)
             .Cells.Single(value => value.RowIndex == cell!.RowIndex && value.ColumnIndex == cell.ColumnIndex).Paragraphs : saved.TextStories.Single(value => value.Id == story.Id).Paragraphs;
         Assert.Equal(2, actual.Count);

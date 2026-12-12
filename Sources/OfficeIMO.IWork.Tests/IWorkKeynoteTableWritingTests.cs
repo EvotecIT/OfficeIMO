@@ -117,7 +117,7 @@ public sealed class IWorkKeynoteTableWritingTests {
             case "count": limits.MaxTables = 1; break;
             case "empty-grid": limits.MaxTableCells = 7; break;
             case "text": limits.MaxTextCharacters = 14; break;
-            case "package": limits.MaxPackageBytes = 200; break;
+            case "package": limits.MaxOutputBytes = 200; break;
         }
         byte[] sentinel = { 9, 8, 7 }; using var stream = new MemoryStream(); stream.Write(sentinel);
         Assert.Throws<InvalidDataException>(() => document.Save(stream, limits)); Assert.Equal(sentinel, stream.ToArray());
@@ -125,7 +125,7 @@ public sealed class IWorkKeynoteTableWritingTests {
         Directory.CreateDirectory(directory);
         try {
             string path = Path.Combine(directory, "existing.key"); File.WriteAllBytes(path, sentinel);
-            Assert.Throws<InvalidDataException>(() => document.Save(path, overwrite: true, options: limits));
+            Assert.Throws<InvalidDataException>(() => document.Save(path, options: limits));
             Assert.Equal(sentinel, File.ReadAllBytes(path)); Assert.Single(Directory.GetFiles(directory));
         } finally { Directory.Delete(directory, recursive: true); }
     }

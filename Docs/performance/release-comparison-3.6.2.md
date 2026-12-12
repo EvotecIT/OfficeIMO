@@ -29,7 +29,9 @@ overload `Add-OfficeWordTable` uses. Both sides merge PDFs in one call:
 - Peak memory is the maximum resident set size of a fresh process running the lane
   three times (`loop`, under `/usr/bin/time -l`), so it includes the runtime and
   JIT. Each lane ran in five fresh processes per side; the table shows the
-  median and the range.
+  median and the range. The three lanes the peak-memory change touches ran
+  again in seven interleaved pairs of processes, 3.6.2 then 4.0, after that
+  change.
 - `master` at `f4f52a13fe` was measured with the same runner for the lanes this
   change touches, to show what each change did.
 - PSWriteOffice ran under PowerShell 7.6.6. Each workflow ran in its own process
@@ -137,28 +139,26 @@ intervals don't overlap, or allocates 1% or more.
 
 ### Peak resident memory
 
-Only the lanes where 4.0 peaks higher are listed. Every other large lane peaks
-lower, for example Excel open-edit-save 1,377 → 231 MiB, Word create at 1,500
-pages 169 → 131 MiB and CSV write 127 → 106 MiB.
+The three lanes that peaked higher on 4.0 in the first run, and the two that
+are level. Every other large lane peaks lower, for example Excel open-edit-save
+1,377 → 231 MiB, Word create at 1,500 pages 169 → 131 MiB and CSV write
+127 → 106 MiB.
 
-| Scenario | 3.6.2 MiB | 4.0 MiB | Ratio |
-|---|---:|---:|---:|
-| ConversionLarge.ExcelToPdf | 477 (463–479) | 550 (493–581) | **1.15×** ⚠ |
-| Excel.Write100k | 187 (185–209) | 206 (206–206) | **1.10×** ⚠ |
-| PdfLarge.GenerateLarge | 169 (164–170) | 178 (177–180) | **1.06×** ⚠ |
-| PdfLarge.ExtractTextLarge | 92 (91–93) | 94 (89–95) | 1.02× |
-| ConversionLarge.WordLargeToPdf | 399 (384–405) | 404 (396–413) | 1.01× |
+| Scenario | 3.6.2 MiB | `master` MiB | 4.0 MiB | Ratio |
+|---|---:|---:|---:|---:|
+| ConversionLarge.ExcelToPdf | 478 (452–483) | 503 | 430 (398–443) | 0.90× |
+| Excel.Write100k | 206 (183–206) | 200 | 175 (175–182) | 0.85× |
+| PdfLarge.GenerateLarge | 171 (162–178) | 178 | 155 (152–159) | 0.91× |
+| PdfLarge.ExtractTextLarge | 92 (91–93) | | 94 (89–95) | 1.02× |
+| ConversionLarge.WordLargeToPdf | 399 (384–404) | | 404 (396–413) | 1.01× |
 
-The last two overlap in range and are level.
+`master` is the median of five processes before the peak-memory change. The
+last two lanes overlap in range and are level.
 
 ## Regressions
 
-Every lane is faster on 4.0 or level, and every lane allocates the same or less.
-The remaining regression is peak resident memory on three large lanes: Excel to
-PDF (1.15×), Excel write at 100,000 rows (1.10×) and PDF generation at 430 pages
-(1.06×). The same three lanes are 0.69×, 0.75× and 0.53× of 3.6.2's time and
-allocate 0.72×, 0.78× and 0.40× as much. None of the changes in this comparison
-touch them; they are open.
+None. Every lane is faster on 4.0 or level, every lane allocates the same or
+less, and every large lane peaks lower or level.
 
 ## Changes since the first run
 
@@ -188,6 +188,27 @@ touch them; they are open.
   writer if a value formats differently on the second pass. It now takes
   33.8 ms (0.83×) and allocates 48.4 against 60.2 MB, and the process peaks at
   106 MiB against 127 MiB on both 3.6.2 and `master`.
+
+- **Peak memory** was higher on 4.0 for Excel to PDF (1.15×), Excel write at
+  100,000 rows (1.10×) and PDF generation at 430 pages (1.06×).
+  - The in-memory Excel package doubled one buffer as it grew and then copied
+    it. It now grows in pooled one-megabyte chunks.
+  - Parsed XML parts sized their node storage from a guess of one node per 40
+    bytes and grew it while parsing; they now count the markup first.
+  - Converting a sheet to PDF parsed the whole worksheet three times: to check
+    for pivot tables, to read the header and footer, and for the grid. It skips
+    the pivot check when the workbook has none, and the header, footer, page
+    setup, print options and page breaks are read from the worksheet with its
+    rows cut out.
+  - Each PDF text run carried three nullable colors and about a dozen rarely
+    used members. They now live in holders made only when a run uses them, so
+    a plain run is about half the size.
+
+  Over seven interleaved pairs the three lanes peak at 0.90×,
+  0.85× and 0.91× of 3.6.2. Excel to PDF takes 2,134 against 2,545 ms and
+  allocates 780 against 1,283 MB per operation; Excel write takes 128 against
+  233 ms with 47 against 112 MB; PDF generation takes 1,277 against 1,457 ms
+  with 256 against 637 MB.
 
 ## Not regressions
 

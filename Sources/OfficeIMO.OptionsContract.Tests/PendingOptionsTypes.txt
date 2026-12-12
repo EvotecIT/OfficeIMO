@@ -47,10 +47,6 @@ OfficeIMO.Html.HtmlRtfExportOptions
 OfficeIMO.Html.Pdf.HtmlPdfExportOptions
 OfficeIMO.Html.RtfHtmlExportOptions
 OfficeIMO.IWork.IWorkConversionOptions
-OfficeIMO.IWork.IWorkKeynoteSaveOptions
-OfficeIMO.IWork.IWorkNativeSaveOptions
-OfficeIMO.IWork.IWorkNumbersSaveOptions
-OfficeIMO.IWork.IWorkPagesSaveOptions
 OfficeIMO.Invoicing.Fa3InvoiceWriteOptions
 OfficeIMO.Jupyter.Html.JupyterHtmlExportOptions
 OfficeIMO.Jupyter.JupyterSaveOptions
@@ -69,8 +65,6 @@ OfficeIMO.OneNote.Html.HtmlOneNoteExportOptions
 OfficeIMO.OneNote.Html.OneNoteHtmlExportOptions
 OfficeIMO.OneNote.Html.OneNoteVisualHtmlExportOptions
 OfficeIMO.OneNote.Markdown.OneNoteMarkdownExportOptions
-OfficeIMO.OneNote.OneNoteSaveOptions
-OfficeIMO.OpenDocument.OdfSaveOptions
 OfficeIMO.Opml.OpmlConversionOptions
 OfficeIMO.Opml.OpmlSaveOptions
 OfficeIMO.Pdf.Excel.PdfExcelExportOptions
@@ -81,7 +75,6 @@ OfficeIMO.PowerPoint.Html.PowerPointHtmlExportOptions
 OfficeIMO.PowerPoint.IWork.KeynotePowerPointExportOptions
 OfficeIMO.PowerPoint.OpenDocument.PowerPointOpenDocumentConversionOptions
 OfficeIMO.Project.ProjectSaveOptions
-OfficeIMO.Publisher.PublisherSaveOptions
 OfficeIMO.Rtf.Markdown.MarkdownRtfExportOptions
 OfficeIMO.Rtf.Markdown.RtfMarkdownExportOptions
 OfficeIMO.Rtf.RtfSaveOptions

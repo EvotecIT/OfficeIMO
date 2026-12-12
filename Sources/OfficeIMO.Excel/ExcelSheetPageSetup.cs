@@ -32,13 +32,13 @@ namespace OfficeIMO.Excel {
             ExcelPageSetupGeometry.TryResolvePageSize(paperSize, out pageSize);
 
         private T ReadSetup<T>(Func<OfficeXmlNode, T> read) =>
-            _sheet.ReadWorksheetObject(worksheet => read(worksheet.Child(Spreadsheet, "pageSetup")));
+            _sheet.ReadWorksheetObject(worksheet => read(worksheet.Child(Spreadsheet, "pageSetup")), readsCells: false);
 
         private uint? ReadFitDimension(string name) =>
             _sheet.ReadWorksheetObject(worksheet =>
                 worksheet.Child(Spreadsheet, "sheetPr").Child(Spreadsheet, "pageSetUpPr").BooleanAttribute("fitToPage") == true
                     ? worksheet.Child(Spreadsheet, "pageSetup").UInt32Attribute(name) ?? 1U
-                    : (uint?)null);
+                    : (uint?)null, readsCells: false);
 
         /// <summary>Page orientation; null when the worksheet does not store one (Excel prints portrait).</summary>
         public OfficePageOrientation? Orientation {
@@ -116,7 +116,7 @@ namespace OfficeIMO.Excel {
                 Header = OfficeLength.Inches(margins.DoubleAttribute("header") ?? 0D),
                 Footer = OfficeLength.Inches(margins.DoubleAttribute("footer") ?? 0D)
             };
-        });
+        }, readsCells: false);
 
         /// <summary>Sets physical page margins. Omitted header and footer margins are 0.3 inches.</summary>
         [PowerForge.Fluent.FluentMutator]
@@ -241,7 +241,7 @@ namespace OfficeIMO.Excel {
         }
 
         private bool? ReadHeaderFooterFlag(string name) =>
-            _sheet.ReadWorksheetObject(worksheet => worksheet.Child(Spreadsheet, "headerFooter").BooleanAttribute(name));
+            _sheet.ReadWorksheetObject(worksheet => worksheet.Child(Spreadsheet, "headerFooter").BooleanAttribute(name), readsCells: false);
     }
 
     internal enum ExcelHeaderFooterKind {

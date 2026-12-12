@@ -110,7 +110,7 @@ namespace OfficeIMO.Excel {
                     First: footer.BooleanAttribute("differentFirst") ?? false,
                     OddEven: footer.BooleanAttribute("differentOddEven") ?? false,
                     HasPicture: !worksheet.Child(WorksheetMarkup, "legacyDrawingHF").IsNone);
-            });
+            }, readsCells: false);
             var (hl, hc, hr) = ParseHeaderFooterSections(metadata.OddHeader ?? string.Empty);
             var (fl, fc, fr) = ParseHeaderFooterSections(metadata.OddFooter ?? string.Empty);
             var (fhl, fhc, fhr) = ParseHeaderFooterSections(metadata.FirstHeader ?? string.Empty);
