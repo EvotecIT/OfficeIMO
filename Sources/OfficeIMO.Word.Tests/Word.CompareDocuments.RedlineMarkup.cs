@@ -1093,9 +1093,11 @@ namespace OfficeIMO.Tests {
             Assert.Equal(BodyBlocks(target), BodyBlocks(ResolveRedline(output, prefix, true)));
         }
 
-        [Fact]
-        public void CompareStructureRedlineKeepsExplicitSizeWhenMatchingLocalizedStyles() {
-            string prefix = Path.Combine(_directoryWithFiles, "compare_localized_style_size");
+        [Theory]
+        [InlineData(false)]
+        [InlineData(true)]
+        public void CompareStructureRedlineKeepsExplicitSizeWhenMatchingLocalizedStyles(bool complexScript) {
+            string prefix = Path.Combine(_directoryWithFiles, $"compare_localized_style_size_{complexScript}");
             string source = prefix + "_source.docx", target = prefix + "_target.docx", output = prefix + "_output.docx";
             foreach (string path in new[] { source, target }) {
                 using (var document = WordDocument.Create(path)) {
@@ -1106,7 +1108,10 @@ namespace OfficeIMO.Tests {
                 var styles = package.MainDocumentPart!.StyleDefinitionsPart!.Styles!;
                 styles.RemoveAllChildren<DocDefaults>();
                 var defaults = new RunPropertiesBaseStyle(new RunFonts { Ascii = "Arial" });
-                if (path == target) defaults.Append(new FontSize { Val = "22" });
+                if (path == target) {
+                    if (complexScript) defaults.Append(new FontSizeComplexScript { Val = "22" });
+                    else defaults.Append(new FontSize { Val = "22" });
+                }
                 styles.PrependChild(new DocDefaults(new RunPropertiesDefault(defaults)));
             }
             LocalizeDefaultStyleId(source);
@@ -1115,7 +1120,9 @@ namespace OfficeIMO.Tests {
             using var redline = WordprocessingDocument.Open(output, false);
             var properties = redline.MainDocumentPart!.StyleDefinitionsPart!.Styles!.GetFirstChild<DocDefaults>()!
                 .RunPropertiesDefault!.RunPropertiesBaseStyle!;
-            Assert.Equal("22", properties.GetFirstChild<FontSize>()?.Val?.Value);
+            Assert.Equal("22", complexScript
+                ? properties.GetFirstChild<FontSizeComplexScript>()?.Val?.Value
+                : properties.GetFirstChild<FontSize>()?.Val?.Value);
         }
 
         private static void LocalizeDefaultStyleId(string path) {

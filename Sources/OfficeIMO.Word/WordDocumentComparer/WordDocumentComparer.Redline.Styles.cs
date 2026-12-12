@@ -148,7 +148,9 @@ namespace OfficeIMO.Word {
             if (original.Attribute(W, "styleId") != edited.Attribute(W, "styleId")) {
                 var sourceRun = sourceStyles.Child(W, "docDefaults").Child(W, "rPrDefault").Child(W, "rPr");
                 var targetRun = targetStyles.Child(W, "docDefaults").Child(W, "rPrDefault").Child(W, "rPr");
-                if (sourceRun.Exists && sourceRun.Child(W, "sz").IsNone && targetRun.Child(W, "sz").Exists) return false;
+                if (sourceRun.Exists && (LosesSize("sz") || LosesSize("szCs"))) return false;
+
+                bool LosesSize(string name) => sourceRun.Child(W, name).IsNone && targetRun.Child(W, name).Exists;
             }
             return true;
 

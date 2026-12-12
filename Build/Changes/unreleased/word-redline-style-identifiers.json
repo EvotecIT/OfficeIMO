@@ -1,5 +1,6 @@
 {
   "kind": "fixed",
   "packages": ["OfficeIMO.Word"],
-  "description": "Word comparisons preserve the original document defaults when equivalent default paragraph styles have different local identifiers."
+  "description": "Word comparisons preserve the original document defaults when equivalent default paragraph styles have different local identifiers.",
+  "pr": 4489
 }
