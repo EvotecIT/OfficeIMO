@@ -45,6 +45,16 @@
       "file": "Site.xml",
       "sha256": "d2cb06438084cb6d824e2ba5639b446da120926e6f16289330646cb78de071ab",
       "bytes": 26395
+    },
+    {
+      "file": "Half.mpp",
+      "sha256": "69b1d2dfa73f9af560dd9658e0fb95738c3b8035ec05e5a5564efda5b82c8cfc",
+      "bytes": 247808
+    },
+    {
+      "file": "Half.xml",
+      "sha256": "48a709e8cca3a26c09eefcede245dfd33bb54f740de464e60dc747de08272dcf",
+      "bytes": 69926
     }
   ]
 }

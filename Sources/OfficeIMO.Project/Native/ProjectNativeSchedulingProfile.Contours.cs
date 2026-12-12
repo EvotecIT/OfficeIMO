@@ -1,17 +1,17 @@
 namespace OfficeIMO.Project;
 
 internal static partial class ProjectNativeSchedulingProfile {
-    private static (decimal End, decimal Work, decimal Weight)[] ContourSegments(ProjectWorkContour contour, decimal work) {
+    private static (decimal End, decimal Work, decimal Weight)[] ContourSegments(ProjectWorkContour contour, decimal work, decimal units) {
         var weights = ProjectTaskAllocation.ContourWeights(contour);
-        decimal step = work / weights.Sum();
+        decimal step = work / (weights.Sum() * units);
         decimal cumulative = 0;
         var segments = new List<(decimal, decimal, decimal)>(weights.Length);
         for (int i = 0; i < weights.Length;) {
             decimal weight = weights[i];
             int first = i++;
             while (i < weights.Length && weights[i] == weight) i++;
-            cumulative += (i - first) * step * weight;
-            segments.Add((i * step, cumulative, weight));
+            cumulative += (i - first) * step * weight * units;
+            segments.Add((i * step, cumulative, weight * units));
         }
         return segments.ToArray();
     }
@@ -28,7 +28,7 @@ internal static partial class ProjectNativeSchedulingProfile {
     // MPP14 merges adjacent tenths with equal allocation. Check every cumulative
     // value and clock boundary before exposing any of the compact periods.
     private static bool TryReadNamedContour(ProjectAssignment assignment, ProjectNativeValue curve,
-        DateTime start, DateTime finish, decimal work, CancellationToken token, out ProjectWorkContour contour,
+        DateTime start, DateTime finish, decimal work, decimal units, CancellationToken token, out ProjectWorkContour contour,
         out (ProjectWorkingRange Range, decimal Work)[] intervals) {
         contour = default;
         intervals = Array.Empty<(ProjectWorkingRange, decimal)>();
@@ -37,10 +37,10 @@ internal static partial class ProjectNativeSchedulingProfile {
             curve.UInt32(32) != 0 || curve.UInt32(36) != 0 || curve.UInt32(40) != 0)
             return false;
         contour = (ProjectWorkContour)curve.UInt32(28);
-        var segments = ContourSegments(contour, work);
+        var segments = ContourSegments(contour, work, units);
         if (segments.Length != curve.UInt16() || segments[segments.Length - 1].Work != work) return false;
         decimal span = segments[segments.Length - 1].End;
-        if (!HasCurveHeader(curve, span, work, contour: (uint)contour)) return false;
+        if (!HasCurveHeader(curve, span, work, units, (uint)contour)) return false;
         var calendar = CurveCalendar(assignment, start, finish, token);
         if (calendar == null || calendar.Between(start, finish) != span) return false;
         intervals = new (ProjectWorkingRange, decimal)[curve.UInt16()];

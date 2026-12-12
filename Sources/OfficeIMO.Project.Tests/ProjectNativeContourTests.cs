@@ -3,7 +3,7 @@ using OfficeIMO.Core.Internal;
 namespace OfficeIMO.Project.Tests;
 
 public sealed class ProjectNativeContourTests {
-    private static string Fixture(string extension) => ProjectNativeTests.Fixture("Contour." + extension, "Project2024Contours");
+    private static string Fixture(string extension, string name = "Contour") => ProjectNativeTests.Fixture(name + "." + extension, "Project2024Contours");
 
     [Fact]
     public void InterruptedWorkPreservesEachGapAndHalfTimeAllocation() {
@@ -67,11 +67,13 @@ public sealed class ProjectNativeContourTests {
         }
     }
 
-    [Fact]
-    public void NamedContoursKeepProducerWorkAndSpansWithoutExpandingDays() {
-        var path = Fixture("mpp");
+    [Theory]
+    [InlineData("Contour", 100)]
+    [InlineData("Half", 50)]
+    public void NamedContoursKeepProducerWorkAndSpansWithoutExpandingDays(string name, int percent) {
+        var path = Fixture("mpp", name);
         using var native = ProjectDocument.Load(path);
-        using var xml = ProjectDocument.Load(Fixture("xml"));
+        using var xml = ProjectDocument.Load(Fixture("xml", name));
         Assert.Equal(8, native.Assignments.Count);
         foreach (var expected in xml.Assignments) {
             var assignment = native.Assignments.GetByUid(expected.Uid);
@@ -90,7 +92,7 @@ public sealed class ProjectNativeContourTests {
                 intervals.Sum(t => System.Xml.XmlConvert.ToTimeSpan(t.Value!).Ticks));
         }
         var back = native.Assignments.GetByUid(4).TimephasedData;
-        Assert.Equal(new[] { 40d, 60d, 100d, 400d, 600d, 1200d },
+        Assert.Equal(new[] { 40d, 60d, 100d, 400d, 600d, 1200d }.Select(minutes => minutes * percent / 100),
             back.Select(t => System.Xml.XmlConvert.ToTimeSpan(t.Value!).TotalMinutes));
         Assert.Equal(new DateTime(2026, 10, 5, 15, 40, 0), back.First().Finish);
         using var output = new MemoryStream();
@@ -98,23 +100,25 @@ public sealed class ProjectNativeContourTests {
         Assert.Equal(File.ReadAllBytes(path), output.ToArray());
     }
 
-    [Fact]
-    public void CalculatedContoursWriteTheProducerAllocationAndExactCost() {
+    [Theory]
+    [InlineData("Contour", 100)]
+    [InlineData("Half", 50)]
+    public void CalculatedContoursWriteTheProducerAllocationAndExactCost(string name, int percent) {
         using var project = ProjectDocument.Create().StartsOn(new DateTime(2026, 10, 5, 8, 0, 0)).StandardWorkingWeek();
         var engineer = project.Resources.AddWork("Engineer");
         engineer.StandardRate = 125;
         for (int id = 1; id <= 6; id++) {
             var task = project.Tasks.Add("Contour " + id);
             task.Duration = ProjectDuration.WorkingDays(5);
-            project.Assignments.Add(task, engineer, ProjectUnits.Percent(100)).WorkContour = (ProjectWorkContour)id;
+            project.Assignments.Add(task, engineer, ProjectUnits.Percent(percent)).WorkContour = (ProjectWorkContour)id;
         }
         project.Recalculate(new ProjectScheduleOptions { CalculateAssignments = true });
-        Assert.All(project.Assignments, a => Assert.Equal(5000m, a.Cost));
+        Assert.All(project.Assignments, a => Assert.Equal(50m * percent, a.Cost));
         var options = new ProjectSaveOptions { Format = ProjectFileFormat.Mpp14 };
         using var output = new MemoryStream();
         project.Save(output, options);
         using var copy = ProjectDocument.Load(new MemoryStream(output.ToArray()));
-        using var reference = ProjectDocument.Load(Fixture("mpp"));
+        using var reference = ProjectDocument.Load(Fixture("mpp", name));
         Assert.Equal(6, copy.Assignments.Count);
         Assert.Equal(ProjectNativeEditProfile.Rebuild, copy.Inspect().NativeEditProfile);
         copy.Recalculate(new ProjectScheduleOptions { CalculateAssignments = true });

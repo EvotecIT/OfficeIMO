@@ -31,9 +31,9 @@ internal static partial class ProjectNativeSchedulingProfile {
             bool named = !split && contour != ProjectWorkContour.Flat;
             if (split && (units is not (1m or .5m) || assignment.Task.Start != start || assignment.Task.Finish != finish))
                 return false;
-            if (named && (units != 1m || (int)contour is < 1 or > 6 ||
+            if (named && (units is not (1m or .5m) || (int)contour is < 1 or > 6 ||
                 assignment.Task.Start != start || assignment.Task.Finish != finish)) return false;
-            var segments = named ? ContourSegments(contour, total.Minutes) : null;
+            var segments = named ? ContourSegments(contour, total.Minutes, units) : null;
             if (segments != null && segments[segments.Length - 1].Work != total.Minutes) return false;
             var runs = split ? new List<(decimal End, decimal Work, decimal Weight)>(7) : null;
             decimal cumulative = 0;

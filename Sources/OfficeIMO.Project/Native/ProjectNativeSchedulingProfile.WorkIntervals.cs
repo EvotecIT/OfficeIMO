@@ -75,7 +75,7 @@ internal static partial class ProjectNativeSchedulingProfile {
                 } else if (IsFlatCurve(curve, work.Minutes / units, work.Minutes, units)) {
                     contour = ProjectWorkContour.Flat;
                     intervals = null;
-                } else if (units != 1m || assignment.DelayMinutes > 0 || !TryReadNamedContour(assignment, curve, start, finish, work.Minutes, token,
+                } else if (units is not (1m or .5m) || assignment.DelayMinutes > 0 || !TryReadNamedContour(assignment, curve, start, finish, work.Minutes, units, token,
                     out contour, out intervals)) continue;
             } catch (Exception ex) when (ex is InvalidDataException or OverflowException or InvalidOperationException or NotSupportedException or ArgumentException) {
                 // Optional records outside the bounded layout remain in the native source.
