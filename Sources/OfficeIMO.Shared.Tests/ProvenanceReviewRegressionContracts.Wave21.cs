@@ -20,7 +20,19 @@ public sealed partial class ProvenanceReviewRegressionContracts {
         Assert.True(result.WasChanged);
         Assert.True(result.WasReserialized);
         Assert.Empty(result.After.Evidence);
-        Assert.Equal((byte)0x3B, result.ToArray()[result.ToArray().Length - 1]);
+        byte[] output = result.ToArray();
+        Assert.Equal((byte)0x3B, output[output.Length - 1]);
+        // The cleaned packet is written in the standard raw layout, not in the source's sub-blocks.
+        int identifier = IndexOf(output, Encoding.ASCII.GetBytes("XMP DataXMP"));
+        Assert.True(identifier > 0);
+        Assert.Equal((byte)'<', output[identifier + 11]);
+    }
+
+    private static int IndexOf(byte[] data, byte[] pattern) {
+        for (int index = 0; index <= data.Length - pattern.Length; index++) {
+            if (data.AsSpan(index, pattern.Length).SequenceEqual(pattern)) return index;
+        }
+        return -1;
     }
 
     private static byte[] CreateGifWithSubBlockedXmp(byte[] packet) {

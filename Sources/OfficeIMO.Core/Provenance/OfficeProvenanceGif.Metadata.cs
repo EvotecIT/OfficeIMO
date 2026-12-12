@@ -66,7 +66,7 @@ internal static partial class OfficeProvenanceGif {
                     bool omitted = false;
                     if (!TryReadXmpApplicationData(input, payload, OfficeExifProfileCodec.MaximumProfileBytes,
                         ref entryCount, maximumEntries, token, ref nextRawTrailer, out byte[] packet,
-                        out int extensionEnd, out _, out _, maximumRetainedProfileBytes, _ => omitted = true)) throw new FormatException("Malformed GIF XMP application data.");
+                        out int extensionEnd, out _, maximumRetainedProfileBytes, _ => omitted = true)) throw new FormatException("Malformed GIF XMP application data.");
                     if (profileObserver == null && readXmp == null) { output?.AddRetainedBytes(packet.LongLength); readXmp = packet; }
                     profileObserver?.Invoke(OfficeImageMetadataProfileKinds.Xmp, omitted ? null : packet, start);
                     cursor = extensionEnd;
