@@ -11,6 +11,47 @@ using OfficeIMO.Studio.Infrastructure;
 namespace OfficeIMO.Studio.Tests;
 
 public sealed class ProjectWorkbenchTests {
+    [Fact]
+    public async Task CancelledProviderReadKeepsPendingRenameAndPublishesOnlyToALocalCopy() {
+        using var session = TestAppBuilder.StartSession();
+        await session.Dispatch(async () => {
+            var services = ((App)Application.Current!).Services;
+            using var plan = ProjectDocument.Create().StandardWorkingWeek().StartsOn(new DateTime(2026, 10, 5, 8, 0, 0));
+            var task = plan.Tasks.Add("Prepare");
+            task.Duration = ProjectDuration.WorkingDays(1);
+            plan.Recalculate(new ProjectScheduleOptions { CalculateAssignments = true });
+            using var bytes = new MemoryStream();
+            plan.Save(bytes, new ProjectSaveOptions { Format = ProjectFileFormat.Mpp14 });
+            var file = new TestStorageFile("content://officeimo/schedules/input", bytes.ToArray(), "Schedule.mpp");
+            string source = await services.Storage.RegisterAsync(file.Item, default);
+            var target = new TestStorageFile("content://officeimo/schedules/output", [1, 2, 3], "Existing.mpp");
+            var dialogs = new Dialogs(source, await services.Storage.RegisterAsync(target.Item, default));
+            using var model = new ProjectWorkbenchViewModel(() => dialogs, services.Storage, new Guard { Allowed = true }, services.Localizer);
+            await model.OpenCommand.ExecuteAsync(null);
+            Assert.True(model.Loaded, model.Diagnostics);
+            model.NewName = "Check – Łódź";
+            file.BeforeRead = () => model.CancelCommand.Execute(null);
+            await model.OpenCommand.ExecuteAsync(null);
+            Assert.Equal(2, file.Reads);
+            Assert.Equal(file.Reads, file.ClosedReads);
+            Assert.False(model.IsBusy);
+            Assert.Equal("Check – Łódź", model.NewName);
+            Assert.Equal("Prepare", model.Selected!.Name);
+            await model.SaveCopyCommand.ExecuteAsync(null);
+            Assert.Equal(services.Localizer.Get("Project.LocalCopy"), model.Diagnostics);
+            Assert.Equal(0, target.Writes);
+            Assert.Equal(new byte[] { 1, 2, 3 }, target.Bytes);
+            dialogs.Save = Path.Combine(Directory.CreateDirectory(services.Paths.Root).FullName, "Copy.mpp");
+            await model.SaveCopyCommand.ExecuteAsync(null);
+            Assert.True(File.Exists(dialogs.Save), model.Diagnostics);
+            using var saved = ProjectDocument.Load(dialogs.Save);
+            Assert.Equal("Check – Łódź", saved.Tasks.GetByUid(task.Uid).Name);
+            Assert.Equal(0, file.Writes);
+            Assert.Equal(bytes.ToArray(), file.Bytes);
+            return true;
+        }, CancellationToken.None);
+    }
+
     [Theory]
     [InlineData(1200, 780, false)]
     [InlineData(800, 600, true)]
