@@ -396,7 +396,19 @@ namespace OfficeIMO.Word {
                     // Word also rejects a drawing nested in a text box.
                     if (index < 0 || index >= targetParagraphs.Count || HasAncestorW(targetParagraphs[index], "txbxContent") ||
                         IsInTextOnlyContentControl(targetParagraphs[index])) continue;
-                    targetParagraphs[index].Append(deleted);
+                    OfficeXmlNode paragraph = targetParagraphs[index];
+                    if (index > targetParagraphIndex && HasAncestorW(targetParagraphs[targetParagraphIndex], "txbxContent")) {
+                        // Moving forward out of a text box puts the gap before the next
+                        // paragraph's text. Keep pictures sharing that gap in source order.
+                        if (insertedBeforeImageAnchors.TryGetValue(paragraph, out OfficeXmlNode prior) && prior.IsAttached) {
+                            insertedBeforeImageAnchors[paragraph] = prior.InsertAfterSelf(deleted);
+                        } else {
+                            var content = paragraph.Children().ToList().FirstOrDefault(child => !child.Is(W, "pPr"));
+                            insertedBeforeImageAnchors[paragraph] = paragraph.InsertBefore(deleted, content);
+                        }
+                    } else {
+                        paragraph.Append(deleted);
+                    }
                     return true;
                 }
             }

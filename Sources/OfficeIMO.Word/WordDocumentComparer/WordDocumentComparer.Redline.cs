@@ -317,9 +317,10 @@ namespace OfficeIMO.Word {
                             // actually inserted into this row shift the original target gap.
                             placedCells.TryGetValue(targetRow, out int placed);
                             int targetCellIndex = finding.DeletedCellTargetIndex + placed;
-                            // Empty slots give no ordering information. Keep the original column
-                            // when the gap moved past nothing but blank cells.
+                            // A vertical merge continues a cell from the preceding row. Only
+                            // skip those continuations, since a matched blank anchors the gap.
                             while (targetCellIndex > cellIndex && targetCellIndex <= targetCells.Count &&
+                                   GetMergeShapeValue(targetCells[targetCellIndex - 1].Child(W, "tcPr").Child(W, "vMerge")) == "continue" &&
                                    string.IsNullOrEmpty(GetOpenXmlCellText(targetCells[targetCellIndex - 1]))) {
                                 targetCellIndex--;
                             }

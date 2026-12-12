@@ -1640,11 +1640,16 @@ namespace OfficeIMO.Tests {
             string output = Path.Combine(_directoryWithFiles, "deleted_picture_box_result.docx");
             using (WordDocument document = WordDocument.Create(source)) {
                 document.AddParagraph("Before");
-                document.AddParagraph().AddImage(Path.Combine(_directoryWithImages, "EvotecLogo.png"), OfficeIMO.OfficeLength.Pixels(80), OfficeIMO.OfficeLength.Pixels(40));
+                var illustrated = document.AddParagraph();
+                illustrated.AddImage(Path.Combine(_directoryWithImages, "EvotecLogo.png"), OfficeIMO.OfficeLength.Pixels(80), OfficeIMO.OfficeLength.Pixels(40));
+                illustrated.Text("After");
+                document.AddParagraph("TailSource");
                 document.Save();
             }
             using (WordDocument document = WordDocument.Create(target)) {
                 document.AddParagraph("Before").AddTextBox("Caption", WordImageTextWrapping.Square);
+                document.AddParagraph("After");
+                document.AddParagraph("TailTarget");
                 document.Save();
             }
 
@@ -1656,6 +1661,8 @@ namespace OfficeIMO.Tests {
             using WordDocument redline = WordDocument.Load(output, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly });
             Body body = WordPartXml.Body(redline);
             DeletedRun picture = Assert.Single(body.Descendants<DeletedRun>(), run => run.Descendants<DocumentFormat.OpenXml.Wordprocessing.Drawing>().Any());
+            var after = body.Elements<Paragraph>().Single(p => p.InnerText == "After");
+            Assert.Same(picture, after.Elements().First(e => e is DeletedRun or Run));
             Assert.DoesNotContain(picture.Ancestors(), node => node.LocalName == "txbxContent");
         }
 
@@ -2094,6 +2101,23 @@ namespace OfficeIMO.Tests {
 
             var errors = redline.ValidateDocument();
             Assert.True(errors.Count == 0, FormatValidationErrors(errors));
+        }
+
+        [Fact]
+        public void CompareStructureKeepsTheMatchedBlankBeforeADeletedCell() {
+            string prefix = Path.Combine(_directoryWithFiles, "compare_matched_blank");
+            string source = prefix + "_source.docx", target = prefix + "_target.docx", output = prefix + "_output.docx";
+            CreateDocumentWithTables(source, CreateComparisonTable(new[] { "A", "", "D", "Z" }));
+            CreateDocumentWithTables(target, CreateComparisonTable(new[] { "X", "A", "", "Z" }));
+
+            WordDocumentComparer.Compare(source, target, output, new WordComparisonOptions {
+                OutputMode = WordComparisonOutputMode.TrackedChanges,
+                IncludedScopes = new HashSet<WordComparisonScope> { WordComparisonScope.TableCell }
+            });
+
+            using var rejected = WordprocessingDocument.Open(ResolveRedline(output, prefix, false), false);
+            var cells = rejected.MainDocumentPart!.Document.Body!.Descendants<TableCell>();
+            Assert.Equal(new[] { "A", "", "D", "Z" }, cells.Select(c => c.InnerText).SkipWhile(text => text != "A"));
         }
 
         [Fact]
