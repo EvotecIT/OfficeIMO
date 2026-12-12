@@ -601,5 +601,53 @@ static OfficeIMO.Excel.ExcelImageExportOptionsFluent.MaxTotalSourceImageBytes(th
 static OfficeIMO.Excel.ExcelImageExportOptionsFluent.PageBreaks(this OfficeIMO.Excel.ExcelImageExportOptions! excelImageExportOptions, OfficeIMO.Excel.ExcelImageExportPageBreaks value) -> OfficeIMO.Excel.ExcelImageExportOptions!
 static OfficeIMO.Excel.ExcelImageExportOptionsFluent.Progress(this OfficeIMO.Excel.ExcelImageExportOptions! excelImageExportOptions, System.IProgress<OfficeIMO.OfficeProgress!>? value) -> OfficeIMO.Excel.ExcelImageExportOptions!
 static OfficeIMO.Excel.ExcelImageExportOptionsFluent.Scope(this OfficeIMO.Excel.ExcelImageExportOptions! excelImageExportOptions, OfficeIMO.Excel.ExcelImageExportScope value) -> OfficeIMO.Excel.ExcelImageExportOptions!
+*REMOVED*OfficeIMO.Excel.ExcelSaveOptions.Validate.get -> bool
+*REMOVED*static OfficeIMO.Excel.ExcelSaveOptions.Default.get -> OfficeIMO.Excel.ExcelSaveOptions!
+*REMOVED*static OfficeIMO.Excel.ExcelSaveOptionsFluent.DisableFastPackageWriter(this OfficeIMO.Excel.ExcelSaveOptions! excelSaveOptions, bool value = true) -> OfficeIMO.Excel.ExcelSaveOptions!
+*REMOVED*OfficeIMO.Excel.ExcelSaveOptions.DisableFastPackageWriter.get -> bool
+*REMOVED*OfficeIMO.Excel.ExcelSaveOptions.Validate.set -> void
+*REMOVED*OfficeIMO.Excel.ExcelSaveOptions.AllowLoss.get -> bool
+*REMOVED*OfficeIMO.Excel.ExcelSaveOptions.DisableFastPackageWriter.set -> void
+*REMOVED*static OfficeIMO.Excel.ExcelSaveOptionsFluent.AllowLoss(this OfficeIMO.Excel.ExcelSaveOptions! excelSaveOptions, bool value = true) -> OfficeIMO.Excel.ExcelSaveOptions!
+*REMOVED*OfficeIMO.Excel.ExcelSaveOptions.AllowLoss.set -> void
+*REMOVED*static OfficeIMO.Excel.ExcelSaveOptionsFluent.Validate(this OfficeIMO.Excel.ExcelSaveOptions! excelSaveOptions, bool value = true) -> OfficeIMO.Excel.ExcelSaveOptions!
+OfficeIMO.Excel.ExcelSaveOptions.FastPackageWriter.set -> void
+static OfficeIMO.Excel.ExcelSaveOptionsFluent.Culture(this OfficeIMO.Excel.ExcelSaveOptions! excelSaveOptions, System.Globalization.CultureInfo? value) -> OfficeIMO.Excel.ExcelSaveOptions!
+OfficeIMO.Excel.ExcelSaveOptions.ValidatePackage.get -> bool
+OfficeIMO.Excel.ExcelSaveOptions.ValidatePackage.set -> void
+static OfficeIMO.Excel.ExcelSaveOptionsFluent.MaxOutputBytes(this OfficeIMO.Excel.ExcelSaveOptions! excelSaveOptions, long value) -> OfficeIMO.Excel.ExcelSaveOptions!
+static OfficeIMO.Excel.ExcelSaveOptionsFluent.Progress(this OfficeIMO.Excel.ExcelSaveOptions! excelSaveOptions, System.IProgress<OfficeIMO.OfficeProgress!>? value) -> OfficeIMO.Excel.ExcelSaveOptions!
+static OfficeIMO.Excel.ExcelSaveOptionsFluent.FileConflict(this OfficeIMO.Excel.ExcelSaveOptions! excelSaveOptions, OfficeIMO.OfficeFileConflictPolicy value) -> OfficeIMO.Excel.ExcelSaveOptions!
+static OfficeIMO.Excel.ExcelSaveOptionsFluent.FastPackageWriter(this OfficeIMO.Excel.ExcelSaveOptions! excelSaveOptions, bool value = true) -> OfficeIMO.Excel.ExcelSaveOptions!
+static OfficeIMO.Excel.ExcelSaveOptionsFluent.LossPolicy(this OfficeIMO.Excel.ExcelSaveOptions! excelSaveOptions, OfficeIMO.OfficeLossPolicy value) -> OfficeIMO.Excel.ExcelSaveOptions!
+static OfficeIMO.Excel.ExcelSaveOptionsFluent.Culture(this OfficeIMO.Excel.ExcelSaveOptions! excelSaveOptions, System.Action<System.Globalization.CultureInfo!>! configure) -> OfficeIMO.Excel.ExcelSaveOptions!
+static OfficeIMO.Excel.ExcelSaveOptionsFluent.ValidatePackage(this OfficeIMO.Excel.ExcelSaveOptions! excelSaveOptions, bool value = true) -> OfficeIMO.Excel.ExcelSaveOptions!
+OfficeIMO.Excel.ExcelSaveOptions.FastPackageWriter.get -> bool
+*REMOVED*OfficeIMO.Excel.ExcelWriterOptions.NoClobber.set -> void
+*REMOVED*OfficeIMO.Excel.ExcelWriterOptions.UseSharedStrings.get -> bool
+*REMOVED*OfficeIMO.Excel.ExcelWriterOptions.UseCellValueNumberFormats.get -> bool
+*REMOVED*OfficeIMO.Excel.ExcelWriterOptions.UseCellValueNumberFormats.set -> void
+*REMOVED*static OfficeIMO.Excel.ExcelWriterOptionsFluent.UseSharedStrings(this OfficeIMO.Excel.ExcelWriterOptions! excelWriterOptions, bool value = true) -> OfficeIMO.Excel.ExcelWriterOptions!
+*REMOVED*OfficeIMO.Excel.ExcelWriterOptions.UseSharedStrings.set -> void
+*REMOVED*OfficeIMO.Excel.ExcelWriterOptions.NoClobber.get -> bool
+*REMOVED*static OfficeIMO.Excel.ExcelWriterOptionsFluent.SaveOptions(this OfficeIMO.Excel.ExcelWriterOptions! excelWriterOptions, OfficeIMO.Excel.ExcelSaveOptions? value) -> OfficeIMO.Excel.ExcelWriterOptions!
+*REMOVED*OfficeIMO.Excel.ExcelWriterOptions.SaveOptions.get -> OfficeIMO.Excel.ExcelSaveOptions?
+*REMOVED*static OfficeIMO.Excel.ExcelWriterOptionsFluent.NoClobber(this OfficeIMO.Excel.ExcelWriterOptions! excelWriterOptions, bool value = true) -> OfficeIMO.Excel.ExcelWriterOptions!
+*REMOVED*static OfficeIMO.Excel.ExcelWriterOptionsFluent.UseCellValueNumberFormats(this OfficeIMO.Excel.ExcelWriterOptions! excelWriterOptions, bool value = true) -> OfficeIMO.Excel.ExcelWriterOptions!
+static OfficeIMO.Excel.ExcelWriterOptionsFluent.Progress(this OfficeIMO.Excel.ExcelWriterOptions! excelWriterOptions, System.IProgress<OfficeIMO.OfficeProgress!>? value) -> OfficeIMO.Excel.ExcelWriterOptions!
+OfficeIMO.Excel.ExcelWriterOptions.Clone() -> OfficeIMO.Excel.ExcelWriterOptions!
+OfficeIMO.Excel.ExcelWriterOptions.SaveOptions.get -> OfficeIMO.Excel.ExcelSaveOptions!
+static OfficeIMO.Excel.ExcelWriterOptionsFluent.MaxOutputBytes(this OfficeIMO.Excel.ExcelWriterOptions! excelWriterOptions, long value) -> OfficeIMO.Excel.ExcelWriterOptions!
+OfficeIMO.Excel.ExcelWriterOptions.CellValueNumberFormats.get -> bool
+OfficeIMO.Excel.ExcelWriterOptions.CellValueNumberFormats.set -> void
+static OfficeIMO.Excel.ExcelWriterOptionsFluent.LossPolicy(this OfficeIMO.Excel.ExcelWriterOptions! excelWriterOptions, OfficeIMO.OfficeLossPolicy value) -> OfficeIMO.Excel.ExcelWriterOptions!
+OfficeIMO.Excel.ExcelWriterOptions.SharedStrings.get -> bool
+static OfficeIMO.Excel.ExcelWriterOptionsFluent.Culture(this OfficeIMO.Excel.ExcelWriterOptions! excelWriterOptions, System.Globalization.CultureInfo? value) -> OfficeIMO.Excel.ExcelWriterOptions!
+static OfficeIMO.Excel.ExcelWriterOptionsFluent.Culture(this OfficeIMO.Excel.ExcelWriterOptions! excelWriterOptions, System.Action<System.Globalization.CultureInfo!>! configure) -> OfficeIMO.Excel.ExcelWriterOptions!
+static OfficeIMO.Excel.ExcelWriterOptionsFluent.SaveOptions(this OfficeIMO.Excel.ExcelWriterOptions! excelWriterOptions, OfficeIMO.Excel.ExcelSaveOptions! value) -> OfficeIMO.Excel.ExcelWriterOptions!
+OfficeIMO.Excel.ExcelWriterOptions.SharedStrings.set -> void
+static OfficeIMO.Excel.ExcelWriterOptionsFluent.FileConflict(this OfficeIMO.Excel.ExcelWriterOptions! excelWriterOptions, OfficeIMO.OfficeFileConflictPolicy value) -> OfficeIMO.Excel.ExcelWriterOptions!
+static OfficeIMO.Excel.ExcelWriterOptionsFluent.CellValueNumberFormats(this OfficeIMO.Excel.ExcelWriterOptions! excelWriterOptions, bool value = true) -> OfficeIMO.Excel.ExcelWriterOptions!
+static OfficeIMO.Excel.ExcelWriterOptionsFluent.SharedStrings(this OfficeIMO.Excel.ExcelWriterOptions! excelWriterOptions, bool value = true) -> OfficeIMO.Excel.ExcelWriterOptions!
 static OfficeIMO.Excel.ExcelWaterfallChartOptionsFluent.IncludeTotal(this OfficeIMO.Excel.ExcelWaterfallChartOptions! excelWaterfallChartOptions, bool value = true) -> OfficeIMO.Excel.ExcelWaterfallChartOptions!
 static OfficeIMO.Excel.ExcelWaterfallChartOptionsFluent.TotalLabel(this OfficeIMO.Excel.ExcelWaterfallChartOptions! excelWaterfallChartOptions, string! value) -> OfficeIMO.Excel.ExcelWaterfallChartOptions!

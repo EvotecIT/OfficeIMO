@@ -27,7 +27,7 @@ namespace OfficeIMO.PowerPoint.GoogleSlides {
     }
 
     /// <summary>Destination, fidelity, and replacement choices for Slides export.</summary>
-    public sealed class GoogleSlidesSaveOptions {
+    public sealed class GoogleSlidesSaveOptions : OfficeOutputOptions {
         /// <summary>Gets or sets the presentation title; blank uses the source title or <c>Presentation</c>.</summary>
         public string? Title { get; set; }
         /// <summary>Gets or sets Drive folder, shared-drive, and existing-file targeting information.</summary>
@@ -41,6 +41,49 @@ namespace OfficeIMO.PowerPoint.GoogleSlides {
         public GoogleSlidesReplaceOptions Replace { get; set; } = new GoogleSlidesReplaceOptions();
         /// <summary>Gets or sets the policy checked against the export's fidelity report before mutation.</summary>
         public GoogleWorkspaceFidelityPolicy FidelityPolicy { get; set; } = new GoogleWorkspaceFidelityPolicy();
+
+        /// <summary>Creates an independent copy of the export settings.</summary>
+        public GoogleSlidesSaveOptions Clone() => (GoogleSlidesSaveOptions)CloneCore();
+
+        /// <summary>The validated copy one export works on.</summary>
+        internal static GoogleSlidesSaveOptions CreateEffective(GoogleSlidesSaveOptions? options) {
+            GoogleSlidesSaveOptions effective = options?.Clone() ?? new GoogleSlidesSaveOptions();
+            effective.Validate();
+            return effective;
+        }
+
+        /// <inheritdoc />
+        protected override OfficeOutputOptions CloneCore() {
+            if (Location == null || Replace == null || FidelityPolicy == null)
+                throw new ArgumentException("Google Slides export option groups cannot be null.");
+            var copy = (GoogleSlidesSaveOptions)MemberwiseClone();
+            CopyOutputOptionsTo(copy);
+            copy.Location = new GoogleDriveFileLocation {
+                DriveId = Location.DriveId, FolderId = Location.FolderId,
+                ExistingFileId = Location.ExistingFileId, SharedDriveAware = Location.SharedDriveAware
+            };
+            copy.Replace = new GoogleSlidesReplaceOptions { ConflictMode = Replace.ConflictMode, ExpectedRevisionId = Replace.ExpectedRevisionId };
+            copy.FidelityPolicy = new GoogleWorkspaceFidelityPolicy { PreflightMode = FidelityPolicy.PreflightMode };
+            foreach (string code in FidelityPolicy.AcceptedDiagnosticCodes) copy.FidelityPolicy.AcceptedDiagnosticCodes.Add(code);
+            return copy;
+        }
+
+        /// <summary>
+        /// Rejects the local output settings: <see cref="Location"/>, <see cref="TemplatePresentationId"/> and <see cref="Replace"/>
+        /// pick the target, and <see cref="FidelityPolicy"/> decides what happens to unsupported content.
+        /// </summary>
+        protected override void ValidateCore() {
+            RejectLocalOutputSettings("Google Slides export");
+            if (Location == null || Replace == null || FidelityPolicy == null)
+                throw new ArgumentException("Google Slides export option groups cannot be null.");
+            RequireDefined(ComplexSlides, nameof(ComplexSlides));
+            RequireDefined(Replace.ConflictMode, nameof(Replace));
+            RequireDefined(FidelityPolicy.PreflightMode, nameof(FidelityPolicy));
+        }
+
+        private static void RequireDefined<T>(T value, string name) where T : struct, Enum {
+            if (!Enum.IsDefined(typeof(T), value)) throw new ArgumentOutOfRangeException(name, value, "The value is not a defined " + typeof(T).Name + ".");
+        }
     }
 
     /// <summary>Controls how a Google presentation is loaded into OfficeIMO.</summary>

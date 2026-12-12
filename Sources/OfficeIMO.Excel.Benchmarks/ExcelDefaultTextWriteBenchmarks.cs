@@ -35,7 +35,7 @@ public class ExcelDefaultTextWriteBenchmarks {
         var destination1 = stream;
 
         var writeOptions1 = new ExcelWriterOptions {
-            UseSharedStrings = false,
+            SharedStrings = false,
             CreateTable = false
         };
 

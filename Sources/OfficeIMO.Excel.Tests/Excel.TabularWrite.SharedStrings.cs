@@ -15,7 +15,7 @@ namespace OfficeIMO.Tests {
             int enumerations = 0;
             int callbacks = 0;
             var options = new ExcelWriterOptions {
-                UseSharedStrings = sharedStrings,
+                SharedStrings = sharedStrings,
                 RequireStreaming = true,
                 IncludeCellReferences = false,
                 DateSystem = ExcelDateSystem.NineteenFour
@@ -51,7 +51,7 @@ namespace OfficeIMO.Tests {
             Assert.Equal(text.Length, result.RowCount);
             Assert.Equal(1, enumerations);
             Assert.Equal(text.Length, callbacks);
-            Assert.Equal(sharedStrings, options.UseSharedStrings);
+            Assert.Equal(sharedStrings, options.SharedStrings);
 
             using (var package = SpreadsheetDocument.Open(output, false)) {
                 SharedStringTable? table = package.WorkbookPart!.SharedStringTablePart?.SharedStringTable;
@@ -87,7 +87,7 @@ namespace OfficeIMO.Tests {
             var destination1 = output;
 
             var writeOptions1 = new ExcelWriterOptions {
-                UseSharedStrings = false,
+                SharedStrings = false,
                 CreateTable = false
             };
 
@@ -110,7 +110,7 @@ namespace OfficeIMO.Tests {
             Assert.Throws<ArgumentException>(() => {
                 var destination2 = output;
                 var writeOptions2 = new ExcelWriterOptions {
-                    UseSharedStrings = false
+                    SharedStrings = false
                 };
                 using (var workbookWriter2 = ExcelDocument.CreateWriter(destination2, writeOptions2, leaveOpen: true)) {
                     return workbookWriter2.WriteTable(writeOptions2.SheetName, new[] { new string('x', 32_768) }, ["Text"], static (writer, value) => writer.Write((object)value));

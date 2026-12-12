@@ -9,6 +9,7 @@ namespace OfficeIMO.Tests {
         [InlineData("stream")]
         [InlineData("cancelled")]
         [InlineData("encrypted")]
+        [InlineData("limit")]
         public async Task FailedSave_KeepsTheSignaturesItWasAskedToRemove(string save) {
             byte[] signed = CreateSignedPresentation();
             using PowerPointDocument document = PowerPointDocument.Load(new MemoryStream(signed));
@@ -22,6 +23,12 @@ namespace OfficeIMO.Tests {
                     break;
                 case "cancelled":
                     await Assert.ThrowsAsync<OperationCanceledException>(() => document.SaveAsync(new RejectingStream(new OperationCanceledException()), remove));
+                    break;
+                case "limit":
+                    remove.MaxOutputBytes = 1;
+                    Assert.Throws<IOException>(() => document.ToBytes(remove));
+                    Assert.Throws<IOException>(() => document.Save(new MemoryStream(), remove));
+                    remove.MaxOutputBytes = long.MaxValue;
                     break;
                 case "encrypted":
                     remove.Password = "password";

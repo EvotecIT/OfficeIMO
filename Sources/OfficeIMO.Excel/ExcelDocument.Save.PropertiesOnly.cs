@@ -18,10 +18,10 @@ namespace OfficeIMO.Excel {
         private bool TryWritePropertiesOnlyPackage(Stream destination, ExcelSaveOptions? options) {
             byte[]? source = _propertiesOnlySourceBytes;
             if (source == null
-                || options?.DisableFastPackageWriter == true
+                || options?.FastPackageWriter == false
                 || options?.SafePreflight == true
                 || options?.SafeRepairDefinedNames == true
-                || options?.Validate == true
+                || options?.ValidatePackage == true
                 || HasCalculationSaveWork(options)
                 || HasMaterializedSignatureOrigin()) {
                 return false;

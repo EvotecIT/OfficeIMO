@@ -97,7 +97,7 @@ public sealed class ExcelNativeAuthoringIntegrationTests {
             CreateTable = true, IncludeHeaders = headers, TableStyle = ExcelTableStyle.None, AutoFit = true,
             ColumnFormat = new ExcelColumnFormatPlan().AddFormat("Amount", "0.000"),
             DocumentProperties = new Dictionary<string, object?> { ["Author"] = "Owner", ["Title"] = "Native export", ["Company"] = "Example", ["Created"] = new DateTime(2025, 1, 2, 0, 0, 0, DateTimeKind.Utc) },
-            SaveOptions = new ExcelSaveOptions { Validate = true }
+            SaveOptions = new ExcelSaveOptions { ValidatePackage = true }
         };
         ExcelDataSetImportResult result;
         using (var workbook = ExcelDocument.CreateWriter(output, options, leaveOpen: true)) {
@@ -155,7 +155,7 @@ public sealed class ExcelNativeAuthoringIntegrationTests {
         string path = Path.Combine(directory, "existing.xlsx");
         File.WriteAllText(path, "sentinel");
         try {
-            Assert.Throws<IOException>(() => ExcelDocument.CreateWriter(path, new ExcelWriterOptions { NoClobber = true }));
+            Assert.Throws<IOException>(() => ExcelDocument.CreateWriter(path, new ExcelWriterOptions { FileConflict = OfficeFileConflictPolicy.Fail }));
             using var cancellation = new CancellationTokenSource();
             using (var workbook = ExcelDocument.CreateWriter(path)) {
                 using var rows = workbook.BeginTable("Data", cancellation.Token);
@@ -217,7 +217,7 @@ public sealed class ExcelNativeAuthoringIntegrationTests {
         Directory.CreateDirectory(directory);
         string path = Path.Combine(directory, "new.xlsx");
         try {
-            var workbook = ExcelDocument.CreateWriter(format, path, new ExcelWriterOptions { NoClobber = true });
+            var workbook = ExcelDocument.CreateWriter(format, path, new ExcelWriterOptions { FileConflict = OfficeFileConflictPolicy.Fail });
             using (var rows = workbook.BeginTable("Data")) {
                 rows.WriteRow(new[] { "Id" }, new object?[] { 7 });
                 rows.Complete();
@@ -266,7 +266,7 @@ public sealed class ExcelNativeAuthoringIntegrationTests {
     [Fact]
     public void ExplicitPasswordPolicyUsesTheNativeSaveOwnerAndItsCapturedOptions() {
         using var output = new MemoryStream();
-        var save = new ExcelSaveOptions { Password = "synthetic-writer-password", Validate = true };
+        var save = new ExcelSaveOptions { Password = "synthetic-writer-password", ValidatePackage = true };
         using (var workbook = ExcelDocument.CreateWriter(output, new ExcelWriterOptions { SaveOptions = save }, leaveOpen: true)) {
             save.Password = "changed after writer creation";
             using var rows = workbook.BeginTable("Protected");

@@ -40,7 +40,7 @@ namespace OfficeIMO.Tests {
             Assert.False(reader.NextResult());
 
             using ExcelDocument standard = CreateDirectDateDocument(rows, dateSystem, dataTable);
-            byte[] standardBytes = standard.ToBytes(new ExcelSaveOptions { Format = format,  DisableFastPackageWriter = true, XlsbUseSharedStrings = format == ExcelFileFormat.Xlsb ? sharedStrings : null });
+            byte[] standardBytes = standard.ToBytes(new ExcelSaveOptions { Format = format,  FastPackageWriter = false, XlsbUseSharedStrings = format == ExcelFileFormat.Xlsb ? sharedStrings : null });
             using ExcelDocument loaded = ExcelDocument.Load(new MemoryStream(bytes, writable: false));
             using ExcelDocument loadedStandard = ExcelDocument.Load(new MemoryStream(standardBytes, writable: false));
             Assert.Equal(dateSystem, loaded.DateSystem);

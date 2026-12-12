@@ -30,7 +30,7 @@ namespace OfficeIMO.Excel {
             byte[]? package = TrySplicePackage(options);
             if (package == null) return false;
 
-            CommitPreparedPackageToFile(targetPath, package);
+            CommitPreparedPackageToFile(targetPath, package, options);
             MarkPackageClean(package);
             FilePath = targetPath;
             LastSaveDiagnostics = ExcelSaveDiagnostics.Standard(fallbackReason);
@@ -40,7 +40,7 @@ namespace OfficeIMO.Excel {
         private byte[]? TrySplicePackage(ExcelSaveOptions? options) {
             byte[]? source = _packageBaselineBytes;
             if (source == null
-                || options?.DisableFastPackageWriter == true
+                || options?.FastPackageWriter == false
                 || HasMaterializedSignatureOrigin()
                 || HasLoadedCarriageReturnParts()) {
                 return null;

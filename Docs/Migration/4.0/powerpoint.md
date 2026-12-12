@@ -90,3 +90,19 @@ new PowerPointPdfExportOptions { IncludeHiddenSlides = true, IncludeSpeakerNotes
 // After
 new PowerPointPdfExportOptions { Content = (PowerPointPdfContent.Default | PowerPointPdfContent.HiddenSlides) & ~PowerPointPdfContent.SpeakerNotes }
 ```
+
+## `PowerPointSaveOptions`
+
+`PowerPointSaveOptions` derives from `OfficeOutputOptions`, defaults to `LossPolicy = Fail` and has a public `Clone()`: `AllowLoss = true` → `LossPolicy = OfficeLossPolicy.Report`. Path saves honour `FileConflict`, every save and `ToBytes` check `MaxOutputBytes`, and `Culture` and `Progress` are rejected.
+
+```csharp
+// Before
+deck.Save(path, new PowerPointSaveOptions { AllowLoss = true });
+
+// After
+deck.Save(path, new PowerPointSaveOptions { LossPolicy = OfficeLossPolicy.Report });
+```
+
+## `GoogleSlidesSaveOptions`
+
+`GoogleSlidesSaveOptions` derives from `OfficeOutputOptions` and has a public `Clone()`. `Location`, `TemplatePresentationId` and `Replace` still pick the target and `FidelityPolicy` still decides what happens to unsupported content, so the export rejects a non-default `FileConflict`, `MaxOutputBytes`, `LossPolicy`, `Culture` or `Progress`.

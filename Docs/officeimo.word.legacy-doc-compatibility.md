@@ -39,20 +39,21 @@ Supported page-count, date/time, document-property, `FILENAME` and `STYLEREF` fi
 
 Declared field tables retain supported field locks in body and header/footer stories. The inverse field-code/result display preference (`fDiffer`) has no projected view-state equivalent and reports `doc-field-display-approximation`; the instruction and cache remain available under an explicit loss policy. Private and OLE-backed field-result states also report unsupported field state. Files without declared field tables retain the existing text-carrier import behavior without asserting a known lock state. The older lock grammar is source-qualified for versions 101 and 104; an independently produced locked Word 6/95 fixture remains unqualified.
 
-`EQ` fields, including equations displayed inside hyperlinks, retain their source instructions and cached runs. Their native Word appearance is unqualified across regional settings: a fraction argument delimiter accepted on one system can display an error on another. Import reports `doc-word69-equation-appearance-unqualified` at the source character position, so saving requires `AllowLoss = true`. Import does not rewrite the equation instruction to match the target locale.
+`EQ` fields, including equations displayed inside hyperlinks, retain their source instructions and cached runs. Their native Word appearance is unqualified across regional settings: a fraction argument delimiter accepted on one system can display an error on another. Import reports `doc-word69-equation-appearance-unqualified` at the source character position, so saving requires `LossPolicy = OfficeLossPolicy.Report`. Import does not rewrite the equation instruction to match the target locale.
 
     using OfficeIMO.Word;
 
     using WordDocument document = WordDocument.Load("archive.doc");
     document.Save("editable.docx");
 
-Save to a separate DOCX path. Word 6/95 sources have no associated save path and binary DOC output is unavailable for those documents. Review `LegacyDocUnsupportedFeatures` before conversion. Strict DOCX saving blocks when the reader reports lost content, including pictures, embedded objects, unqualified note content or settings, comments, text boxes, legacy numbering, unsupported formatting, or text that uses another font code page. Set `WordSaveOptions.AllowLoss` to `true` only when those reported losses are acceptable.
+Save to a separate DOCX path. Word 6/95 sources have no associated save path and binary DOC output is unavailable for those documents. Review `LegacyDocUnsupportedFeatures` before conversion. Strict DOCX saving blocks when the reader reports lost content, including pictures, embedded objects, unqualified note content or settings, comments, text boxes, legacy numbering, unsupported formatting, or text that uses another font code page. Set `WordSaveOptions.LossPolicy` to `OfficeLossPolicy.Report` only when those reported losses are acceptable.
 
 ## Normal API
 
 Use `WordDocument` for modern DOCX and Word 97–2003 binary DOC:
 
 ```csharp
+using OfficeIMO;
 using OfficeIMO.Word;
 
 using WordDocument document = WordDocument.Load("input.doc");
@@ -60,7 +61,7 @@ Console.WriteLine(document.SourceFormat); // WordFileFormat.Doc
 
 document.Save("output.docx");
 document.Save("copy.doc", new WordSaveOptions {
-    AllowLoss = true
+    LossPolicy = OfficeLossPolicy.Report
 });
 
 byte[] docx = document.ToBytes();
@@ -96,7 +97,7 @@ The normal load/save contract is:
 - output is staged and committed atomically, so a failed save does not expose a partial file;
 - cross-family OLE input, such as XLS passed to Word, is rejected with a format-specific error.
 
-Call `report.ThrowIfLoss()` before saving when any reported import loss must block output. Set `AllowLoss = true` on `WordSaveOptions` only after reviewing and accepting the reported legacy features.
+Call `report.ThrowIfLoss()` before saving when any reported import loss must block output. Set `LossPolicy = OfficeLossPolicy.Report` on `WordSaveOptions` only after reviewing and accepting the reported legacy features.
 
 ## DOC import capability
 
@@ -135,7 +136,7 @@ SECTIONPAGES fields remain editable through native import and save in the body, 
 
 Word 97–2003 native saving retains supported field caches as separate formatted runs, including basic tracked insertions and deletions and bookmark offsets within the result. Nonempty `PAGE` and `NUMPAGES` caches retain their stored text and instruction switches. Imported `PAGE` results use editable fields whose cached text is exposed through `Paragraph.Text`; import does not replace that text with an empty page-number run or calculate the current page. `AddPageNumber` authors fields through the normal field API.
 
-Native writing retains an empty cache for supported non-count fields, including note fields and equations; absent `PAGE`, `NUMPAGES` and `SECTIONPAGES` caches use the existing placeholder `1`. Native import has a narrower profile: supported non-count fields and `PAGE`/`NUMPAGES` with empty results, either after a separator or without a result separator, are not yet projected as editable fields. This includes `HYPERLINK` targets or anchors without cached display text. Main, header/footer, footnote, endnote, readable comment and readable body-textbox sources report `doc-field-empty-result-unprojected` with the instruction, story and source positions; strict saving blocks their omission unless `AllowLoss` is explicit. Empty `SECTIONPAGES` remains editable and uses its existing placeholder. Unreadable comments/body textboxes and header/footer textboxes retain their whole-story loss reports. Native writing support does not qualify an empty-cache import round trip.
+Native writing retains an empty cache for supported non-count fields, including note fields and equations; absent `PAGE`, `NUMPAGES` and `SECTIONPAGES` caches use the existing placeholder `1`. Native import has a narrower profile: supported non-count fields and `PAGE`/`NUMPAGES` with empty results, either after a separator or without a result separator, are not yet projected as editable fields. This includes `HYPERLINK` targets or anchors without cached display text. Main, header/footer, footnote, endnote, readable comment and readable body-textbox sources report `doc-field-empty-result-unprojected` with the instruction, story and source positions; strict saving blocks their omission unless `LossPolicy` is `Report`. Empty `SECTIONPAGES` remains editable and uses its existing placeholder. Unreadable comments/body textboxes and header/footer textboxes retain their whole-story loss reports. Native writing support does not qualify an empty-cache import round trip.
 
 Supported field locks survive native import, DOCX save/reopen and native resave across body paragraphs, tables, headers, footers, footnotes and endnotes. Locking prevents recalculation; import and save do not evaluate the field. Native cache edit-history flags receive an informational disposition and are not interpreted as a DOCX invalidation (`dirty`) flag. Native saving retains the stored instruction and cache for newly authored fields; it does not evaluate or preserve a per-field DOCX update request. Malformed or mismatched declared field tables report a strict loss rather than assuming the field is unlocked.
 

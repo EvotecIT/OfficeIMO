@@ -13,7 +13,7 @@ public partial class Excel {
         var output = new RowFailureDestination();
         var actual = Assert.Throws<FormatException>(() => {
             using var writer = ExcelDocument.CreateWriter(format, output, new ExcelWriterOptions {
-                AutoFit = autoFit, CreateTable = false, UseSharedStrings = false
+                AutoFit = autoFit, CreateTable = false, SharedStrings = false
             });
             writer.WriteTable("Data", new[] { 42 }, new[] { "Id", "Value" }, (row, item) => {
                 row.Write(item);

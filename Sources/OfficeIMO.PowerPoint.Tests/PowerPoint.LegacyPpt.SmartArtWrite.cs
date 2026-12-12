@@ -50,7 +50,7 @@ namespace OfficeIMO.Tests {
                 Assert.Equal(LegacyPptFeature.SmartArt, finding.Feature);
                 Assert.Throws<NotSupportedException>(() => source.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt }));
                 bytes = source.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt,
-                        LossPolicy = OfficeConversionLossPolicy.Allow
+                        LossPolicy = OfficeLossPolicy.Report
                     });
             }
 

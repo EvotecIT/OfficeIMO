@@ -3,7 +3,9 @@ namespace OfficeIMO.Excel {
     /// Configures package-native tabular Excel exports.
     /// </summary>
     [PowerForge.Fluent.Fluent]
-    public sealed class ExcelWriterOptions {
+    public sealed class ExcelWriterOptions : OfficeOutputOptions {
+        private ExcelSaveOptions _saveOptions = new();
+
         /// <summary>
         /// Rejects settings that require materializing the source rows before writing.
         /// For data readers, disable shared strings and automatic sizing.
@@ -30,9 +32,6 @@ namespace OfficeIMO.Excel {
         /// <summary>Freezes columns through the first exported column.</summary>
         public bool FreezeFirstColumn { get; set; }
 
-        /// <summary>Rejects an existing file before consuming rows and atomically refuses a destination created during export.</summary>
-        public bool NoClobber { get; set; }
-
         /// <summary>Native header-based number formats resolved against the final table schema.</summary>
         public ExcelColumnFormatPlan? ColumnFormat { get; set; }
 
@@ -42,8 +41,14 @@ namespace OfficeIMO.Excel {
         /// <summary>Supplied core or application document properties, including the Author and Application aliases.</summary>
         public IReadOnlyDictionary<string, object?>? DocumentProperties { get; set; }
 
-        /// <summary>Final native save policy. Formula evaluation, validation and encryption may require a resource-limited finalization phase after bounded row ingestion.</summary>
-        public ExcelSaveOptions? SaveOptions { get; set; }
+        /// <summary>
+        /// Final native save policy. Formula evaluation, validation, encryption and the other save passes run in a
+        /// resource-limited finalization phase after bounded row ingestion; the default policy writes the rows directly.
+        /// </summary>
+        public ExcelSaveOptions SaveOptions {
+            get => _saveOptions;
+            set => _saveOptions = value ?? throw new ArgumentNullException(nameof(value));
+        }
 
         /// <summary>Optional first-column emphasis on a streamed table.</summary>
         public bool ShowFirstColumn { get; set; }
@@ -76,7 +81,7 @@ namespace OfficeIMO.Excel {
         public bool AutoFit { get; set; }
 
         /// <summary>Uses the workbook's CellValue date and time number formats.</summary>
-        public bool UseCellValueNumberFormats { get; set; }
+        public bool CellValueNumberFormats { get; set; }
 
         /// <summary>
         /// Writes explicit row and cell references, as Excel does. Turning it off roughly halves the package and
@@ -90,7 +95,7 @@ namespace OfficeIMO.Excel {
         /// 255 characters as inline labels and longer text to the shared-string table, which holds all
         /// text when this is true.
         /// </summary>
-        public bool UseSharedStrings { get; set; }
+        public bool SharedStrings { get; set; }
 
         /// <summary>Excel date system used for temporal values.</summary>
         public ExcelDateSystem DateSystem { get; set; } = ExcelDateSystem.NineteenHundred;
@@ -121,5 +126,41 @@ namespace OfficeIMO.Excel {
         public IReadOnlyDictionary<int, string>? ColumnStyles { get; set; }
 
         internal ExcelTabularStylePlan? StylePlan { get; set; }
+
+        /// <summary>Creates an independent copy, including the nested save options, column formats, styles and the supplied dictionaries.</summary>
+        public ExcelWriterOptions Clone() => (ExcelWriterOptions)CloneCore();
+
+        /// <inheritdoc />
+        protected override OfficeOutputOptions CloneCore() {
+            var copy = (ExcelWriterOptions)MemberwiseClone();
+            CopyOutputOptionsTo(copy);
+            copy._saveOptions = _saveOptions.Clone();
+            copy.DocumentProperties = DocumentProperties?.ToDictionary(item => item.Key, item => item.Value, StringComparer.Ordinal);
+            copy.Styles = Styles?.ToDictionary(item => item.Key, item => item.Value?.Copy()!, StringComparer.Ordinal);
+            copy.ColumnFormat = ColumnFormat?.Copy();
+            copy.ColumnStyles = ColumnStyles?.ToDictionary(item => item.Key, item => item.Value);
+            return copy;
+        }
+
+        /// <inheritdoc />
+        protected override void ValidateCore() {
+            RejectCulture("Excel writer");
+            if (Progress != null) throw new ArgumentException("The Excel writer reports no progress, so Progress must stay null.", nameof(Progress));
+            if (string.IsNullOrWhiteSpace(SheetName)) throw new ArgumentException("SheetName must not be empty.", nameof(SheetName));
+            if (string.IsNullOrWhiteSpace(Address)) throw new ArgumentException("Address must not be empty.", nameof(Address));
+            var (row, column) = ExcelA1.ParseCellRef(Address);
+            if (row < 1 || row > ExcelA1.MaxRows || column < 1 || column > ExcelA1.MaxColumns)
+                throw new ArgumentOutOfRangeException(nameof(Address), Address, "Address must be a cell reference inside the worksheet, such as A1.");
+            if (!Enum.IsDefined(typeof(ExcelTableStyle), TableStyle)) throw new ArgumentOutOfRangeException(nameof(TableStyle));
+            if (!Enum.IsDefined(typeof(ExcelDateSystem), DateSystem)) throw new ArgumentOutOfRangeException(nameof(DateSystem));
+            if (!Enum.IsDefined(typeof(ExcelDateTimeOffsetWriteMode), DateTimeOffsetWriteMode))
+                throw new ArgumentOutOfRangeException(nameof(DateTimeOffsetWriteMode));
+            _saveOptions.Validate();
+            foreach (KeyValuePair<string, ExcelStyleDefinition> style in Styles ?? new Dictionary<string, ExcelStyleDefinition>()) {
+                if (style.Value == null) throw new ArgumentException($"The style '{style.Key}' has no definition.", nameof(Styles));
+                style.Value.Snapshot();
+            }
+            ExcelTabularStylePlan.ValidateSelections(this);
+        }
     }
 }

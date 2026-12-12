@@ -474,7 +474,7 @@ namespace OfficeIMO.Tests {
             Assert.False(File.Exists(blockedPath));
 
             document.Save(allowedPath, new WordSaveOptions {
-                LossPolicy = OfficeConversionLossPolicy.Allow
+                LossPolicy = OfficeLossPolicy.Report
             });
 
             using WordDocument saved = WordDocument.Load(allowedPath);
@@ -523,6 +523,11 @@ namespace OfficeIMO.Tests {
             Assert.Contains(preflight.NativeDiagnostics,
                 finding => finding.Code == "word-source-carrier-not-embedded"
                     && finding.CompatibilityState == OfficeCompatibilityState.Dropped);
+
+            options.SaveOptions = new WordSaveOptions { MaxOutputBytes = 64 };
+            Assert.ThrowsAny<IOException>(() => WordDocument.Convert(sourcePath, visualPath, options));
+            Assert.False(File.Exists(visualPath));
+            options.SaveOptions = null;
 
             WordDocumentConversionResult converted = WordDocument.Convert(sourcePath, visualPath, options);
 
@@ -620,6 +625,12 @@ namespace OfficeIMO.Tests {
                 }));
 
             Assert.Contains("password", error.Message, StringComparison.OrdinalIgnoreCase);
+            Assert.ThrowsAny<ArgumentException>(() =>
+                WordDocument.Convert(sourcePath, destinationPath, new WordDocumentConversionOptions {
+                    CompatibilityMode = mode,
+                    VisualFallbackRenderer = document => document.ToImages(),
+                    SaveOptions = new WordSaveOptions { Culture = System.Globalization.CultureInfo.InvariantCulture }
+                }));
             Assert.False(File.Exists(destinationPath));
         }
 

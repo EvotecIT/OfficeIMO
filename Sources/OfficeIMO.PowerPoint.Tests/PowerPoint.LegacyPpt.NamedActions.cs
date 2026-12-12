@@ -81,7 +81,7 @@ namespace OfficeIMO.Tests {
             Assert.Throws<NotSupportedException>(() =>
                 projected.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt }));
             Assert.Equal(bytes, projected.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt,
-                    LossPolicy = OfficeConversionLossPolicy.Allow
+                    LossPolicy = OfficeLossPolicy.Report
                 }));
         }
 

@@ -28,7 +28,7 @@ namespace OfficeIMO.Tests {
             dataSet.Tables.Add(table);
             using ExcelDocument document = ExcelDocument.Create();
             document.InsertDataSet(dataSet, createTables: false, includeAutoFilter: false);
-            var options = new ExcelSaveOptions { XlsbUseSharedStrings = sharedStrings, DisableFastPackageWriter = standardWriter };
+            var options = new ExcelSaveOptions { XlsbUseSharedStrings = sharedStrings, FastPackageWriter = !standardWriter };
             using var destination = new MemoryStream();
 
             await document.SaveAsync(destination, ExcelFileFormat.Xlsb, options);
@@ -220,7 +220,7 @@ namespace OfficeIMO.Tests {
                     sheet.Cell(1, 1).Bold();
                     sheet.Cell(5, 1).Formula("\"Alpha\"");
                 }
-                document.Save(path, new ExcelSaveOptions { XlsbUseSharedStrings = true, DisableFastPackageWriter = standardWriter });
+                document.Save(path, new ExcelSaveOptions { XlsbUseSharedStrings = true, FastPackageWriter = !standardWriter });
                 AssertWorkbookOpensViaExcelComWhenAvailable(path,
                     "The XLSB shared-string table must be readable by desktop Excel.",
                     new Dictionary<string, string> { ["A1"] = "Text", ["A2"] = "Alpha", ["A3"] = "Alpha", ["A4"] = "alpha" });

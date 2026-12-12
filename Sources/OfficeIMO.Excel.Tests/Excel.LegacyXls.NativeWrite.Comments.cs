@@ -80,7 +80,7 @@ namespace OfficeIMO.Tests {
                     third.Cell(2, 2).Value("Third value");
                     third.SetLegacyComment(2, 2, "Third comment", "Reviewer", visible: true, anchor: null);
 
-                    document.Save(xlsOutputPath, new ExcelSaveOptions { DisableFastPackageWriter = true });
+                    document.Save(xlsOutputPath, new ExcelSaveOptions { FastPackageWriter = false });
                 }
 
                 AssertWorkbookOpensViaExcelComWhenAvailable(

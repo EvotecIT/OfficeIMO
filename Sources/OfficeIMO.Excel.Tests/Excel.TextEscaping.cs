@@ -27,7 +27,7 @@ public class ExcelTextEscapingTests {
             sheet.MarkRequiresSavePreparation();
 
             Exception? error = Record.Exception(() => document.Save(stream,
-                new ExcelSaveOptions { DisableFastPackageWriter = standardWriter }));
+                new ExcelSaveOptions { FastPackageWriter = !standardWriter }));
             Assert.True(error is ArgumentException or System.Xml.XmlException, error?.ToString() ?? "Invalid XML was written.");
         }
     }
@@ -97,7 +97,7 @@ public class ExcelTextEscapingTests {
             cells["C1"].ValueType = ExcelCellValueType.String;
             cells["C1"].ValueText = value;
             sheet.MarkRequiresSavePreparation();
-            document.Save(stream, new ExcelSaveOptions { DisableFastPackageWriter = standardWriter });
+            document.Save(stream, new ExcelSaveOptions { FastPackageWriter = !standardWriter });
             Assert.Equal(standardWriter ? ExcelSavePackageWriter.StandardPackage : ExcelSavePackageWriter.SimplePackage,
                 document.LastSaveDiagnostics.Writer);
         }
@@ -198,7 +198,7 @@ public class ExcelTextEscapingTests {
                     .SetInnerText("Sheet" + index + "\r\nLine\rEnd");
                 sheet.MarkRequiresSavePreparation();
             }
-            document.Save(stream, new ExcelSaveOptions { DisableFastPackageWriter = true });
+            document.Save(stream, new ExcelSaveOptions { FastPackageWriter = false });
             Assert.Equal(ExcelSavePackageWriter.StandardPackage, document.LastSaveDiagnostics.Writer);
         }
 
@@ -227,7 +227,7 @@ public class ExcelTextEscapingTests {
         using (var created = ExcelDocument.Create(new MemoryStream())) {
             created.AddSheet("Changed").Cell(1, 1).Value("before");
             created.AddSheet("Untouched").Cell(1, 1).Value("raw");
-            created.Save(source, new ExcelSaveOptions { DisableFastPackageWriter = true });
+            created.Save(source, new ExcelSaveOptions { FastPackageWriter = false });
         }
 
         source.Position = 0;
@@ -260,7 +260,7 @@ public class ExcelTextEscapingTests {
         using var source = new MemoryStream();
         using (var created = ExcelDocument.Create(new MemoryStream())) {
             created.AddSheet("Text").Cell(1, 1).Value(value);
-            created.Save(source, new ExcelSaveOptions { DisableFastPackageWriter = true });
+            created.Save(source, new ExcelSaveOptions { FastPackageWriter = false });
         }
 
         source.Position = 0;
@@ -276,7 +276,7 @@ public class ExcelTextEscapingTests {
         using var document = ExcelDocument.Load(source);
         using var output = new MemoryStream();
         document.Save(output, new ExcelSaveOptions {
-            DisableFastPackageWriter = true,
+            FastPackageWriter = false,
             SafePreflight = true
         });
 

@@ -45,7 +45,7 @@ namespace OfficeIMO.Tests {
                 }
                 sheet.SetDynamicArrayFormula("G1", formula);
                 Assert.Equal(1, document.Calculate());
-                document.Save(new ExcelSaveOptions { Validate = true });
+                document.Save(new ExcelSaveOptions { ValidatePackage = true });
             }
 
             using var actualDocument = ExcelDocumentReader.Open(path);

@@ -129,7 +129,7 @@ public partial class Excel {
         using var output = new MemoryStream();
         ExcelDataSetImportResult result;
         using (var writer = ExcelDocument.CreateWriter(output, new ExcelWriterOptions {
-            IncludeHeaders = headers, CreateTable = false, UseSharedStrings = false
+            IncludeHeaders = headers, CreateTable = false, SharedStrings = false
         }, leaveOpen: true)) {
             result = writer.WriteTable("Written", data);
         }

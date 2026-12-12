@@ -99,7 +99,7 @@ namespace OfficeIMO.Word {
                         using var packageStream = new MemoryStream();
                         // An internal package transition that only enforces read-only access; the caller has not asked
                         // for a lossy export, so the public loss gate must not block it.
-                        document.Save(packageStream, WordFileFormat.Docx, new WordSaveOptions { AllowLoss = true });
+                        document.Save(packageStream, WordFileFormat.Docx, new WordSaveOptions { LossPolicy = OfficeLossPolicy.Report });
                         document.Dispose();
                         document = LoadProjectedLegacyDocPackage(packageStream.ToArray(), readOnly: true);
                     }

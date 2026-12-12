@@ -171,7 +171,7 @@ public partial class Excel {
         Assert.Same(document, project.Document);
         Assert.EndsWith("vbaProject.bin", project.PartUri, StringComparison.Ordinal);
         using var savedPackage = new MemoryStream();
-        document.Save(savedPackage, new ExcelSaveOptions { DisableFastPackageWriter = true });
+        document.Save(savedPackage, new ExcelSaveOptions { FastPackageWriter = false });
         Assert.Equal(new byte[] { 1, 2, 3 }, project.ToBytes());
         using var reopened = ExcelDocument.Load(new MemoryStream(savedPackage.ToArray(), writable: false));
         Assert.Equal(new byte[] { 1, 2, 3 }, reopened.ExtractMacros());

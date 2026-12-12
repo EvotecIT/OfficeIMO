@@ -9,13 +9,13 @@ namespace OfficeIMO.Excel.GoogleSheets {
         /// <summary>Inspects source features and fidelity risks without contacting Google.</summary>
         public GoogleSheetsTranslationPlan BuildPlan(ExcelDocument document, GoogleSheetsSaveOptions? options = null) {
             ArgumentNullException.ThrowIfNull(document);
-            return GoogleSheetsPlanBuilder.Build(document, options ?? new GoogleSheetsSaveOptions());
+            return GoogleSheetsPlanBuilder.Build(document, GoogleSheetsSaveOptions.CreateEffective(options));
         }
 
         /// <summary>Compiles source content into provider-neutral Sheets requests without contacting Google.</summary>
         public GoogleSheetsBatch BuildBatch(ExcelDocument document, GoogleSheetsSaveOptions? options = null) {
             ArgumentNullException.ThrowIfNull(document);
-            return GoogleSheetsBatchCompiler.Build(document, options ?? new GoogleSheetsSaveOptions());
+            return GoogleSheetsBatchCompiler.Build(document, GoogleSheetsSaveOptions.CreateEffective(options));
         }
 
         /// <summary>Creates or replaces a Google spreadsheet after fidelity and replacement preflight.</summary>
@@ -28,7 +28,7 @@ namespace OfficeIMO.Excel.GoogleSheets {
             ArgumentNullException.ThrowIfNull(document);
             ArgumentNullException.ThrowIfNull(session);
 
-            var effectiveOptions = options ?? new GoogleSheetsSaveOptions();
+            var effectiveOptions = GoogleSheetsSaveOptions.CreateEffective(options);
             ValidateExecutionOptions(effectiveOptions.Execution);
             var batch = BuildBatch(document, effectiveOptions);
             GoogleWorkspacePreflight.Validate(batch.Report, effectiveOptions.FidelityPolicy);

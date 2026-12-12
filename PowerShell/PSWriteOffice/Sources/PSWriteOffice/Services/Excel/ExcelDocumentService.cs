@@ -151,8 +151,8 @@ internal static partial class ExcelDocumentService
         {
             SafePreflight = safePreflight,
             SafeRepairDefinedNames = safeRepairDefinedNames,
-            Validate = validateOpenXml,
-            DisableFastPackageWriter = disableFastPackageWriter,
+            ValidatePackage = validateOpenXml,
+            FastPackageWriter = !disableFastPackageWriter,
             EvaluateFormulasBeforeSave = evaluateFormulas,
             ClearCachedFormulaResultsBeforeSave = clearCachedFormulaResults,
             MarkFormulasDirtyBeforeSave = markFormulasDirty,

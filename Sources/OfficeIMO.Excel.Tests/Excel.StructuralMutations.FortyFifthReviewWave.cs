@@ -125,7 +125,7 @@ namespace OfficeIMO.Tests {
             Assert.Throws<OperationCanceledException>(() =>
                 ExcelDocument.ThrowIfOpenXmlValidationFails(
                     path,
-                    new ExcelSaveOptions { Validate = true },
+                    new ExcelSaveOptions { ValidatePackage = true },
                     cancellation.Token));
         }
 

@@ -30,14 +30,16 @@ public partial class ExcelDocument {
         EnsureEarlyBiffOutputStream(destination, format);
         BeginSave();
         var prepared = BuildEncryptedBinaryWorkbook(format, password, saveOptions);
-        WriteEncryptedWorkbookToStream(destination, prepared.Bytes);
+        WriteEncryptedWorkbookToStream(destination, prepared.Bytes, saveOptions);
         AdoptEncryptedBinaryState(prepared);
         LastSaveDiagnostics = ExcelSaveDiagnostics.Standard("Encrypted output uses the selected native workbook encoder.");
         signatures.Complete();
     }
 
     /// <summary>Disables plaintext copyback before the first encrypted destination mutation, including failing writes or flushes.</summary>
-    private void WriteEncryptedWorkbookToStream(Stream destination, byte[] encrypted) {
+    private void WriteEncryptedWorkbookToStream(Stream destination, byte[] encrypted, ExcelSaveOptions? options) {
+        // Encryption grows the package, so the encrypted bytes are what MaxOutputBytes bounds.
+        EnsureWithinOutputLimit(encrypted.LongLength, options);
         DisableImplicitPersistenceAfterEncryptedSave(destination);
         PrepareDestinationStreamForWrite(destination);
         destination.Write(encrypted, 0, encrypted.Length);
@@ -51,7 +53,7 @@ public partial class ExcelDocument {
         if (format == null) return false;
         EnsureDestinationFileWritable(path); EnsureDirectoryWritable(path);
         var prepared = BuildEncryptedBinaryWorkbook(format.Value, password, options);
-        CommitPreparedPackageToFile(path, prepared.Bytes);
+        CommitPreparedPackageToFile(path, prepared.Bytes, options);
         FilePath = path;
         DisableImplicitPersistenceAfterEncryptedSave();
         AdoptEncryptedBinaryState(prepared);

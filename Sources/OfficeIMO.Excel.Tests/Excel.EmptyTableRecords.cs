@@ -17,7 +17,7 @@ namespace OfficeIMO.Tests {
                 using var source = EmptyTableRecordSource();
                 using var reader = source.CreateDataReader();
                 using var writer = ExcelDocument.CreateWriter(path, new ExcelWriterOptions {
-                    CreateTable = true, TableName = "Records", UseSharedStrings = false
+                    CreateTable = true, TableName = "Records", SharedStrings = false
                 });
                 writer.WriteTable("Data", reader);
             } else {

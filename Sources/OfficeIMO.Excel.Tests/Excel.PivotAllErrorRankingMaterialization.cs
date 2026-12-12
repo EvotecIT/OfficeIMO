@@ -89,7 +89,7 @@ namespace OfficeIMO.Tests
                 Assert.Equal(actualRange, result.OutputRange);
                 Assert.True(result.Mutation.PackageIsValid, string.Join(Environment.NewLine, result.Mutation.Diagnostics.Select(d => d.Message)));
                 Assert.Equal(expected[expected.GetLength(0) - 1, 1], source.GetPivotData("AllErrorPivot", "Metric").Value);
-                document.Save(new ExcelSaveOptions { Validate = true });
+                document.Save(new ExcelSaveOptions { ValidatePackage = true });
             }
 
             using (var reopened = ExcelDocument.Load(output))

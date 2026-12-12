@@ -30,7 +30,7 @@ public class ExcelXStringPersistenceTests {
         using var saved = new MemoryStream();
         if (route == "Inline" || route == "Utf8") {
             using var writer = ExcelDocument.CreateWriter(saved, new ExcelWriterOptions {
-                IncludeHeaders = false, CreateTable = false, UseSharedStrings = false
+                IncludeHeaders = false, CreateTable = false, SharedStrings = false
             }, leaveOpen: true);
             writer.WriteTable("Text", Literals, new[] { "Value" }, (row, item) => {
 #if NET8_0_OR_GREATER
@@ -47,7 +47,7 @@ public class ExcelXStringPersistenceTests {
                 else sheet.Cell(index + 1, 1).Value(Literals[index].Value);
                 Assert.Equal(Literals[index].Value, sheet.Cell(index + 1, 1).GetValue<string>());
             }
-            document.Save(saved, new ExcelSaveOptions { DisableFastPackageWriter = route == "Standard" });
+            document.Save(saved, new ExcelSaveOptions { FastPackageWriter = !(route == "Standard") });
         }
         byte[] bytes = saved.ToArray();
         using (var package = SpreadsheetDocument.Open(new MemoryStream(bytes), false)) {
@@ -137,7 +137,7 @@ public class ExcelXStringPersistenceTests {
         sheet.Cell(4097, 1).Value("_x0041_");
         Assert.Equal("_x0041_", sheet.Cell(4097, 1).GetValue<string>());
         using var source = new MemoryStream();
-        document.Save(source, new ExcelSaveOptions { DisableFastPackageWriter = true });
+        document.Save(source, new ExcelSaveOptions { FastPackageWriter = false });
         using (var package = SpreadsheetDocument.Open(new MemoryStream(source.ToArray()), false)) {
             var cell = package.WorkbookPart!.WorksheetParts.Single().Worksheet.Descendants<Cell>().Single(item => item.CellReference!.Value == "A4097");
             Assert.Equal(CellValues.String, cell.DataType!.Value);
@@ -206,7 +206,7 @@ public class ExcelXStringPersistenceTests {
         }
 
         using var saved = new MemoryStream();
-        document.Save(saved, new ExcelSaveOptions { DisableFastPackageWriter = standardWriter });
+        document.Save(saved, new ExcelSaveOptions { FastPackageWriter = !standardWriter });
         using (var package = SpreadsheetDocument.Open(new MemoryStream(saved.ToArray()), false)) {
             var cells = package.WorkbookPart!.WorksheetParts.Single().Worksheet.Descendants<Cell>()
                 .Where(cell => cell.CellReference?.Value == "D1" || cell.CellReference?.Value == "E1").ToArray();

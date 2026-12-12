@@ -319,7 +319,7 @@ namespace OfficeIMO.Tests {
                     finding.Code == "ppt-write-preserved-external-link");
                 Assert.False(preflight.CanWrite);
                 savedBytes = imported.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt,
-                        LossPolicy = OfficeConversionLossPolicy.Allow
+                        LossPolicy = OfficeLossPolicy.Report
                     });
             }
 
@@ -360,7 +360,7 @@ namespace OfficeIMO.Tests {
                     finding.Code == "ppt-write-preserved-external-link");
                 Assert.False(preflight.CanWrite);
                 savedBytes = imported.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt,
-                        LossPolicy = OfficeConversionLossPolicy.Allow
+                        LossPolicy = OfficeLossPolicy.Report
                     });
             }
 
@@ -405,7 +405,7 @@ namespace OfficeIMO.Tests {
                     finding.Code == "ppt-write-preserved-external-link");
                 Assert.False(preflight.CanWrite);
                 savedBytes = imported.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt,
-                        LossPolicy = OfficeConversionLossPolicy.Allow
+                        LossPolicy = OfficeLossPolicy.Report
                     });
             }
 

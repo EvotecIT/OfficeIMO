@@ -119,7 +119,7 @@ namespace OfficeIMO.Tests {
             Assert.Throws<NotSupportedException>(() =>
                 projected.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt }));
             Assert.Equal(binary, projected.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt,
-                    LossPolicy = OfficeConversionLossPolicy.Allow
+                    LossPolicy = OfficeLossPolicy.Report
                 }));
         }
 
@@ -212,7 +212,7 @@ namespace OfficeIMO.Tests {
             Assert.Throws<NotSupportedException>(() =>
                 projected.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt }));
             Assert.Equal(binary, projected.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt,
-                    LossPolicy = OfficeConversionLossPolicy.Allow
+                    LossPolicy = OfficeLossPolicy.Report
                 }));
         }
 
@@ -355,7 +355,7 @@ namespace OfficeIMO.Tests {
                     finding.Code == "ppt-write-preserved-ole");
                 Assert.False(preflight.CanWrite);
                 savedBytes = imported.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt,
-                        LossPolicy = OfficeConversionLossPolicy.Allow
+                        LossPolicy = OfficeLossPolicy.Report
                     });
             }
 
@@ -653,13 +653,13 @@ namespace OfficeIMO.Tests {
                 Assert.Throws<NotSupportedException>(() =>
                     imported.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt }));
                 Assert.Equal(sourceBytes, imported.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt,
-                        LossPolicy = OfficeConversionLossPolicy.Allow
+                        LossPolicy = OfficeLossPolicy.Report
                     }));
                 PowerPointOleObject ole = Assert.Single(
                     imported.Slides[0].OleObjects);
                 ole.Left+= OfficeIMO.OfficeLength.Emus(15875L);
                 savedBytes = imported.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt,
-                        LossPolicy = OfficeConversionLossPolicy.Allow
+                        LossPolicy = OfficeLossPolicy.Report
                     });
             }
 

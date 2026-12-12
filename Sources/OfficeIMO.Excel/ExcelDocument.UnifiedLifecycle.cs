@@ -137,7 +137,7 @@ public partial class ExcelDocument {
         using var stage = new MemoryStream();
         SaveEncrypted(stage, password, format, options);
         cancellationToken.ThrowIfCancellationRequested();
-        await OfficeFileCommit.WriteAllBytesAsync(path, stage.ToArray(), cancellationToken: cancellationToken).ConfigureAwait(false);
+        await CommitPreparedPackageToFileAsync(path, stage.ToArray(), options, cancellationToken).ConfigureAwait(false);
         FilePath = path;
         _loadedPassword = password;
         DisableImplicitPersistenceAfterEncryptedSave();

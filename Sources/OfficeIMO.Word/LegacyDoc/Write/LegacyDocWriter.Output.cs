@@ -13,7 +13,7 @@ namespace OfficeIMO.Word.LegacyDoc.Write {
             using var palette = new LegacyDocPaletteProjection();
             byte[] bytes = WriteDocumentCore(document, options, isTemplate, out int sectionCount);
             report = palette.CreateReport(document, sectionCount, timer.Elapsed);
-            if (options?.AllowLoss != true) report.ThrowIfLoss();
+            if (options?.AcceptsLoss != true) report.ThrowIfLoss();
             return bytes;
         }
 

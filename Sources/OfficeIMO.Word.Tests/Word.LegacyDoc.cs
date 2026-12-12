@@ -12384,7 +12384,7 @@ namespace OfficeIMO.Tests {
             Assert.Single(document.Paragraphs).Text = "Edited compound body";
 
             using var output = new MemoryStream();
-            document.Save(output,new OfficeIMO.Word.WordSaveOptions{                LossPolicy = OfficeConversionLossPolicy.Allow
+            document.Save(output,new OfficeIMO.Word.WordSaveOptions{                LossPolicy = OfficeLossPolicy.Report
 ,Format=WordFileFormat.Doc});
             byte[] savedBytes = output.ToArray();
 
@@ -12411,14 +12411,14 @@ namespace OfficeIMO.Tests {
             using var blockedOutput = new MemoryStream(new byte[] { 9, 8, 7 }, writable: true);
 
             NotSupportedException exception = Assert.Throws<NotSupportedException>(() =>
-                document.Save(blockedOutput,new OfficeIMO.Word.WordSaveOptions{                    LossPolicy = OfficeConversionLossPolicy.Allow
+                document.Save(blockedOutput,new OfficeIMO.Word.WordSaveOptions{                    LossPolicy = OfficeLossPolicy.Report
 ,Format=WordFileFormat.Doc}));
 
             Assert.Contains(nameof(WordSaveOptions.SignatureMutationPolicy), exception.Message);
             Assert.Equal(new byte[] { 9, 8, 7 }, blockedOutput.ToArray());
 
             using var allowedOutput = new MemoryStream();
-            document.Save(allowedOutput,new OfficeIMO.Word.WordSaveOptions{                LossPolicy = OfficeConversionLossPolicy.Allow,                SignatureMutationPolicy = OfficeSignatureMutationPolicy.PreserveSignatureMarkup
+            document.Save(allowedOutput,new OfficeIMO.Word.WordSaveOptions{                LossPolicy = OfficeLossPolicy.Report,                SignatureMutationPolicy = OfficeSignatureMutationPolicy.PreserveSignatureMarkup
 ,Format=WordFileFormat.Doc});
             Assert.Equal(signaturePayload, ReadCompoundStream(allowedOutput.ToArray(), "_signatures"));
         }

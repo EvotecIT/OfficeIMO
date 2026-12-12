@@ -21,7 +21,7 @@ namespace OfficeIMO.Tests {
                 document["Report"].Name = "Renamed";
                 GC.Collect();
                 GC.WaitForPendingFinalizers();
-                var options = new ExcelSaveOptions { DisableFastPackageWriter = standardWriter };
+                var options = new ExcelSaveOptions { FastPackageWriter = !standardWriter };
                 if (route == "failure") {
                     string blocked = Path.Combine(directory, "blocked.xlsx");
                     Directory.CreateDirectory(blocked);

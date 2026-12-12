@@ -240,7 +240,7 @@ namespace OfficeIMO.Tests {
                 Assert.Throws<NotSupportedException>(() =>
                     imported.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt }));
                 appendedBytes = imported.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt,
-                        LossPolicy = OfficeConversionLossPolicy.Allow
+                        LossPolicy = OfficeLossPolicy.Report
                     });
             }
             LegacyPptDocument withAppended = LegacyPptDocument.Load(
@@ -264,7 +264,7 @@ namespace OfficeIMO.Tests {
                 Assert.Throws<NotSupportedException>(() =>
                     imported.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt }));
                 removedBytes = imported.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt,
-                        LossPolicy = OfficeConversionLossPolicy.Allow
+                        LossPolicy = OfficeLossPolicy.Report
                     });
             }
             LegacyPptDocument removed = LegacyPptDocument.Load(removedBytes);

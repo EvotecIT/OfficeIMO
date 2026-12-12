@@ -206,6 +206,38 @@
         "before": "new PowerPointPdfExportOptions { IncludeHiddenSlides = true, IncludeSpeakerNotes = false }",
         "after": "new PowerPointPdfExportOptions { Content = (PowerPointPdfContent.Default | PowerPointPdfContent.HiddenSlides) & ~PowerPointPdfContent.SpeakerNotes }"
       }
+    },
+    {
+      "id": "powerpoint-save-options-base",
+      "title": "`PowerPointSaveOptions`",
+      "action": "change",
+      "old": [
+        "PowerPointSaveOptions.AllowLoss"
+      ],
+      "new": [
+        "OfficeOutputOptions.LossPolicy",
+        "OfficeOutputOptions.FileConflict",
+        "OfficeOutputOptions.MaxOutputBytes"
+      ],
+      "replacement": "`PowerPointSaveOptions` derives from `OfficeOutputOptions`, defaults to `LossPolicy = Fail` and has a public `Clone()`: `AllowLoss = true` → `LossPolicy = OfficeLossPolicy.Report`. Path saves honour `FileConflict`, every save and `ToBytes` check `MaxOutputBytes`, and `Culture` and `Progress` are rejected.",
+      "example": {
+        "language": "csharp",
+        "before": "deck.Save(path, new PowerPointSaveOptions { AllowLoss = true });",
+        "after": "deck.Save(path, new PowerPointSaveOptions { LossPolicy = OfficeLossPolicy.Report });"
+      }
+    },
+    {
+      "id": "google-slides-save-options-base",
+      "title": "`GoogleSlidesSaveOptions`",
+      "action": "change",
+      "old": [
+        "GoogleSlidesSaveOptions"
+      ],
+      "new": [
+        "OfficeOutputOptions",
+        "GoogleSlidesSaveOptions.Clone"
+      ],
+      "replacement": "`GoogleSlidesSaveOptions` derives from `OfficeOutputOptions` and has a public `Clone()`. `Location`, `TemplatePresentationId` and `Replace` still pick the target and `FidelityPolicy` still decides what happens to unsupported content, so the export rejects a non-default `FileConflict`, `MaxOutputBytes`, `LossPolicy`, `Culture` or `Progress`."
     }
   ]
 }

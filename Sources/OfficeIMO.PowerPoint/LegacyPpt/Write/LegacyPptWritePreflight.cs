@@ -415,43 +415,43 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                 findings.Add(new LegacyPptWriteFinding(
                     LegacyPptFeature.VbaProjects,
                     "ppt-write-preserved-vba",
-                    "The edited binary presentation will preserve an imported VBA project. Set LossPolicy to Allow only when retaining that active content is intentional."));
+                    "The edited binary presentation will preserve an imported VBA project. Set LossPolicy to Report only when retaining that active content is intentional."));
             }
             if (presentation.LegacyPptHasEmbeddedOleContent) {
                 findings.Add(new LegacyPptWriteFinding(
                     LegacyPptFeature.EmbeddedOle,
                     "ppt-write-preserved-ole",
-                    "The edited binary presentation will preserve imported embedded OLE content. Set LossPolicy to Allow only when retaining that active content is intentional."));
+                    "The edited binary presentation will preserve imported embedded OLE content. Set LossPolicy to Report only when retaining that active content is intentional."));
             }
             if (presentation.LegacyPptHasLinkedOleContent) {
                 findings.Add(new LegacyPptWriteFinding(
                     LegacyPptFeature.LinkedOle,
                     "ppt-write-preserved-linked-ole",
-                    "The edited binary presentation will preserve imported linked OLE content. Set LossPolicy to Allow only when retaining that external content is intentional."));
+                    "The edited binary presentation will preserve imported linked OLE content. Set LossPolicy to Report only when retaining that external content is intentional."));
             }
             if (presentation.LegacyPptHasActiveXContent) {
                 findings.Add(new LegacyPptWriteFinding(
                     LegacyPptFeature.ActiveX,
                     "ppt-write-preserved-activex",
-                    "The edited binary presentation will preserve imported ActiveX content. Set LossPolicy to Allow only when retaining that active content is intentional."));
+                    "The edited binary presentation will preserve imported ActiveX content. Set LossPolicy to Report only when retaining that active content is intentional."));
             }
             if (presentation.LegacyPptWillPreserveRunProgramContent) {
                 findings.Add(new LegacyPptWriteFinding(
                     LegacyPptFeature.Actions,
                     "ppt-write-preserved-run-program",
-                    "The edited binary presentation will preserve a run-program action. Set LossPolicy to Allow only when retaining that active action is intentional."));
+                    "The edited binary presentation will preserve a run-program action. Set LossPolicy to Report only when retaining that active action is intentional."));
             }
             if (presentation.LegacyPptWillPreserveExternalHyperlinkContent) {
                 findings.Add(new LegacyPptWriteFinding(
                     LegacyPptFeature.Hyperlinks,
                     "ppt-write-preserved-external-link",
-                    "The edited binary presentation will preserve an external hyperlink. Set LossPolicy to Allow only when retaining that external target is intentional."));
+                    "The edited binary presentation will preserve an external hyperlink. Set LossPolicy to Report only when retaining that external target is intentional."));
             }
             if (presentation.LegacyPptHasExternalMediaContent) {
                 findings.Add(new LegacyPptWriteFinding(
                     LegacyPptFeature.LinkedMedia,
                     "ppt-write-preserved-external-media",
-                    "The edited binary presentation will preserve externally linked media. Set LossPolicy to Allow only when retaining that external target is intentional."));
+                    "The edited binary presentation will preserve externally linked media. Set LossPolicy to Report only when retaining that external target is intentional."));
             }
         }
 
@@ -645,11 +645,11 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
             || HasDescendant(shape.XmlElement, LegacyPptXml.A, "hlinkMouseOver");
 
         internal static void ThrowIfBlocked(LegacyPptWritePreflightReport report, PowerPointSaveOptions? options) {
-            if (!report.HasConversionLoss || options?.LossPolicy == OfficeConversionLossPolicy.Allow) return;
+            if (!report.HasConversionLoss || options?.ConversionLossPolicy == OfficeConversionLossPolicy.Allow) return;
             string details = string.Join("; ", report.Findings.Take(8));
             throw new NotSupportedException(
                 "Native PPT/POT/PPS saving is blocked because known content cannot be encoded without loss. "
-                + details + " Set PowerPointSaveOptions.LossPolicy to Allow only when that loss is intentional.");
+                + details + " Set PowerPointSaveOptions.LossPolicy to Report only when that loss is intentional.");
         }
     }
 }

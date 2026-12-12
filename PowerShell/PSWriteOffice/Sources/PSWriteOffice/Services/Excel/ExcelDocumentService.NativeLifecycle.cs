@@ -16,7 +16,7 @@ internal static partial class ExcelDocumentService {
     internal static ExcelSaveOptions NativeSaveOptions(ExcelSaveOptions? source, bool? allowLoss,
         SecureString? password, bool passwordBound) {
         var options = source?.Clone() ?? new ExcelSaveOptions();
-        if (allowLoss.HasValue) options.AllowLoss = allowLoss.Value;
+        if (allowLoss.HasValue) options.LossPolicy = allowLoss.Value ? OfficeLossPolicy.Report : OfficeLossPolicy.Fail;
         if (passwordBound) options.Password = password.ToPlainText();
         return options;
     }

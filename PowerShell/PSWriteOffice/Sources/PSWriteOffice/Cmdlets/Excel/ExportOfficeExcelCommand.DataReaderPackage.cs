@@ -28,7 +28,7 @@ public sealed partial class ExportOfficeExcelCommand
             TableStyle = style,
             IncludeAutoFilter = !NoAutoFilter.IsPresent,
             IncludeCellReferences = false,
-            UseSharedStrings = false,
+            SharedStrings = false,
             DateSystem = DateSystem ?? ExcelDateSystem.NineteenHundred,
             DateTimeOffsetWriteMode = DateTimeOffsetMode
         };

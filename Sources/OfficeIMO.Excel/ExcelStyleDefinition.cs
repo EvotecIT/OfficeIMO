@@ -80,6 +80,9 @@ namespace OfficeIMO.Excel {
             return normalizedName;
         }
 
+        // An unchecked copy for options clones; Snapshot checks the values when a writer starts.
+        internal ExcelStyleDefinition Copy() => (ExcelStyleDefinition)MemberwiseClone();
+
         internal ExcelStyleDefinition Snapshot() {
             ValidateEnum(Underline, nameof(Underline));
             ValidateEnum(HorizontalAlignment, nameof(HorizontalAlignment));

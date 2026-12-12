@@ -18,7 +18,8 @@ public sealed partial class WordDocumentWriter : IDisposable {
     private readonly bool _leaveOpen;
     private readonly string? _finalPath;
     private readonly string? _temporaryPath;
-    private readonly bool _noClobber;
+    private readonly OfficeFileCommit.ConflictPolicy _conflict;
+    private readonly Stream _output;
     private readonly CompressionLevel _compression;
     private readonly int _maximumResources;
     private OfficeOpcStreamingArchive? _archive;
@@ -29,15 +30,16 @@ public sealed partial class WordDocumentWriter : IDisposable {
     private int _busy;
 
     internal WordDocumentWriter(Stream destination, WordWriterOptions options, bool leaveOpen,
-        string? finalPath = null, string? temporaryPath = null) {
+        OfficeFileCommit.ConflictPolicy conflict, string? finalPath = null, string? temporaryPath = null) {
         _destination = destination;
+        _output = new OfficeLimitedWriteStream(destination, options.MaxOutputBytes, leaveOpen: true);
         _leaveOpen = leaveOpen;
         _finalPath = finalPath;
         _temporaryPath = temporaryPath;
-        _noClobber = options.NoClobber;
+        _conflict = conflict;
         _compression = options.CompressionLevel;
-        _maximumResources = options.MaximumResources;
-        _archive = new OfficeOpcStreamingArchive(destination);
+        _maximumResources = options.MaxResources;
+        _archive = new OfficeOpcStreamingArchive(_output);
         try {
             _body = _archive.OpenXml(MainPart, _compression);
             _body.WriteStartElement("w", "document", W);
@@ -47,12 +49,6 @@ public sealed partial class WordDocumentWriter : IDisposable {
             ClosePackage();
             throw;
         }
-    }
-
-    internal static void ValidateOptions(WordWriterOptions options) {
-        if (options.MaximumResources <= 0) throw new ArgumentOutOfRangeException(nameof(options.MaximumResources));
-        if (!Enum.IsDefined(typeof(CompressionLevel), options.CompressionLevel))
-            throw new ArgumentOutOfRangeException(nameof(options.CompressionLevel));
     }
 
     /// <summary>Completes the final section and publishes the package.</summary>
@@ -75,8 +71,7 @@ public sealed partial class WordDocumentWriter : IDisposable {
             cancellationToken.ThrowIfCancellationRequested();
             if (_temporaryPath != null) {
                 _destination.Dispose();
-                OfficeFileCommit.CommitTemporaryFileAtomically(_temporaryPath, _finalPath!, _noClobber
-                    ? OfficeFileCommit.ConflictPolicy.FailIfExists : OfficeFileCommit.ConflictPolicy.Replace);
+                OfficeFileCommit.CommitTemporaryFileAtomically(_temporaryPath, _finalPath!, _conflict);
             }
             _completed = true;
         } catch {

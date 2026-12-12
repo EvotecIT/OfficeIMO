@@ -113,7 +113,7 @@ public sealed class ExcelSaveCopyEncryptionTests {
 
             await Copy(document, destination, new ExcelSaveOptions {
                 Password = encrypted ? Password : null,
-                DisableFastPackageWriter = !encrypted
+                FastPackageWriter = encrypted
             }, asynchronous);
 
             if (encrypted) AssertEncrypted(destination, Password, 42d);

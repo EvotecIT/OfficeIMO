@@ -171,7 +171,7 @@ namespace OfficeIMO.Tests {
 
                     ws.Save();
                 })) {
-                    edited.Save(savePath, new ExcelSaveOptions { DisableFastPackageWriter = true, SafePreflight = true });
+                    edited.Save(savePath, new ExcelSaveOptions { FastPackageWriter = false, SafePreflight = true });
                 }
             }
 
@@ -1359,7 +1359,7 @@ namespace OfficeIMO.Tests {
             }
 
             using (var doc = ExcelDocument.Load(path)) {
-                doc.Save(savePath, new ExcelSaveOptions { DisableFastPackageWriter = true, SafePreflight = true });
+                doc.Save(savePath, new ExcelSaveOptions { FastPackageWriter = false, SafePreflight = true });
             }
 
             using (var package = SpreadsheetDocument.Open(savePath, false)) {
@@ -1398,7 +1398,7 @@ namespace OfficeIMO.Tests {
             }
 
             using (var doc = ExcelDocument.Load(path)) {
-                doc.Save(savePath, new ExcelSaveOptions { DisableFastPackageWriter = true, SafePreflight = true });
+                doc.Save(savePath, new ExcelSaveOptions { FastPackageWriter = false, SafePreflight = true });
             }
 
             using (var package = SpreadsheetDocument.Open(savePath, false)) {

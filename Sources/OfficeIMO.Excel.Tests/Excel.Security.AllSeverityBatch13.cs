@@ -26,7 +26,7 @@ public sealed class ExcelAllSeverityBatch13SecurityTests
 
         InvalidDataException exception = Assert.Throws<InvalidDataException>(() =>
             document.Save(destination, new ExcelSaveOptions {
-                DisableFastPackageWriter = true,
+                FastPackageWriter = false,
                 MaxInMemoryPackageBytes = 64
             }));
 

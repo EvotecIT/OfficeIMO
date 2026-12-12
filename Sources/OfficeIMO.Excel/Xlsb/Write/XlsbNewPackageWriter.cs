@@ -1,3 +1,4 @@
+using OfficeIMO.Core.Internal;
 using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.Excel.OpenXml;
 using OfficeIMO.Excel.Xlsb.Projection;
@@ -167,7 +168,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             }
 
             cancellationToken.ThrowIfCancellationRequested();
-            if (pooledSnapshot && destination is MemoryStream memory && memory.Capacity < package.Length) {
+            if (pooledSnapshot && (destination is OfficeLimitedWriteStream limited ? limited.Inner : destination) is MemoryStream memory && memory.Capacity < package.Length) {
                 memory.Capacity = checked((int)package.Length);
             }
             if (destination.CanSeek) destination.Seek(0, SeekOrigin.Begin);

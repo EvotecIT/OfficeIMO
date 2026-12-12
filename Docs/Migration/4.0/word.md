@@ -346,3 +346,24 @@ document.SaveAsPdf(path, new WordPdfExportOptions { FontFamily = "Arial", Title 
 // After
 document.SaveAsPdf(path, new WordPdfExportOptions { PdfOptions = { FontFamily = "Arial", Metadata = { Title = "Report" } } });
 ```
+
+## `WordSaveOptions` and `WordWriterOptions`
+
+- `WordSaveOptions` derives from `OfficeOutputOptions` and defaults to `LossPolicy = Fail`, as `AllowLoss = false` did: `AllowLoss = true` → `LossPolicy = OfficeLossPolicy.Report`. `WordSaveOptions.Default` is gone; pass `null` or `new WordSaveOptions()`.
+- Path saves honour `FileConflict` (`Fail` refuses an existing file), and every save checks `MaxOutputBytes`. `Culture` and `Progress` are rejected.
+- `WordWriterOptions` derives from `OfficeOutputOptions`: `NoClobber = true` → `FileConflict = OfficeFileConflictPolicy.Fail`, `MaximumResources` → `MaxResources`. The writer stops once the package passes `MaxOutputBytes`.
+- Both types have a public `Clone()`.
+
+```csharp
+// Before
+document.Save(path, new WordSaveOptions { AllowLoss = true });
+using var writer = WordDocument.CreateWriter(path, new WordWriterOptions { NoClobber = true });
+
+// After
+document.Save(path, new WordSaveOptions { LossPolicy = OfficeLossPolicy.Report });
+using var writer = WordDocument.CreateWriter(path, new WordWriterOptions { FileConflict = OfficeFileConflictPolicy.Fail });
+```
+
+## `GoogleDocsSaveOptions`
+
+`GoogleDocsSaveOptions` derives from `OfficeOutputOptions`. `Location` and `Replace` still pick the target and `FidelityPolicy` still decides what happens to unsupported content, so the export rejects a non-default `FileConflict`, `MaxOutputBytes`, `LossPolicy`, `Culture` or `Progress`. Exports work on a validated copy of the options.

@@ -31,7 +31,7 @@ Describe 'Excel workbook replacement' {
             Export-OfficeExcel -Path $path -Sheet Original
 
         [pscustomobject] @{ Name = 'replacement'; Amount = 19 } |
-            Export-OfficeExcel -Path $path -Sheet Data -SaveOptions @{ Validate = $true }
+            Export-OfficeExcel -Path $path -Sheet Data -SaveOptions @{ ValidatePackage = $true }
 
         $rows = @(Import-OfficeExcel -Path $path -Sheet Data)
         $rows.Count | Should -Be 1

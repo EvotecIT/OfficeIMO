@@ -12,7 +12,7 @@ namespace OfficeIMO.Excel {
                 if (!IsPackageDeferred || _xlsbDeferredBaseline == null || !ReferenceEquals(_deferredPackageBytes, _xlsbDeferredBaseline)
                     || _xlsbOriginalPackageBytes == null || _xlsbAdvancedWorkbook == null
                     || _packagePropertiesDirty || _customDocumentPropertiesDirty || HasXlsbTransformSaveWork(options)
-                    || options?.DisableFastPackageWriter == true || HasCalculationSaveWork(options)) return false;
+                    || options?.FastPackageWriter == false || HasCalculationSaveWork(options)) return false;
 
                 cancellationToken.ThrowIfCancellationRequested();
                 var taken = TakeDeferredEdits();

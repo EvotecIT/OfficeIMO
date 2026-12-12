@@ -13,14 +13,14 @@ namespace OfficeIMO.PowerPoint.GoogleSlides {
         /// <remarks>Unlike <see cref="BuildBatch"/>, this does not render whole-slide fallback images. It may still read source picture and background image bytes.</remarks>
         public GoogleSlidesTranslationPlan BuildPlan(PowerPointDocument presentation, GoogleSlidesSaveOptions? options = null) {
             ArgumentNullException.ThrowIfNull(presentation);
-            return GoogleSlidesBatchCompiler.BuildPlan(presentation, options ?? new GoogleSlidesSaveOptions());
+            return GoogleSlidesBatchCompiler.BuildPlan(presentation, GoogleSlidesSaveOptions.CreateEffective(options));
         }
 
         /// <summary>Prepares a Slides batch, including image bytes for complex-slide raster fallbacks.</summary>
         /// <remarks>This does not contact Google but can render source slides locally.</remarks>
         public GoogleSlidesBatch BuildBatch(PowerPointDocument presentation, GoogleSlidesSaveOptions? options = null) {
             ArgumentNullException.ThrowIfNull(presentation);
-            return GoogleSlidesBatchCompiler.Build(presentation, options ?? new GoogleSlidesSaveOptions());
+            return GoogleSlidesBatchCompiler.Build(presentation, GoogleSlidesSaveOptions.CreateEffective(options));
         }
 
         /// <summary>Creates, copies a template, or replaces a Google presentation and returns its remote reference.</summary>
@@ -28,7 +28,7 @@ namespace OfficeIMO.PowerPoint.GoogleSlides {
         public async Task<GooglePresentationReference> ExportAsync(PowerPointDocument presentation, GoogleWorkspaceSession session, GoogleSlidesSaveOptions? options = null, CancellationToken cancellationToken = default) {
             ArgumentNullException.ThrowIfNull(presentation);
             ArgumentNullException.ThrowIfNull(session);
-            GoogleSlidesSaveOptions effective = options ?? new GoogleSlidesSaveOptions();
+            GoogleSlidesSaveOptions effective = GoogleSlidesSaveOptions.CreateEffective(options);
             GoogleSlidesBatch batch = BuildBatch(presentation, effective);
             GoogleWorkspacePreflight.Validate(batch.Plan.Report, effective.FidelityPolicy);
             GoogleDriveFileLocation location = session.ResolveLocationDefaults(effective.Location);

@@ -396,7 +396,7 @@ namespace OfficeIMO.Tests {
                     sheet.Cell(row, 1).Value(row - 1);
                 }
 
-                document.Save(path, new ExcelSaveOptions { DisableFastPackageWriter = true });
+                document.Save(path, new ExcelSaveOptions { FastPackageWriter = false });
 
                 Assert.NotEqual(ExcelSavePackageWriter.NativeBinaryDirectPackage, document.LastSaveDiagnostics.Writer);
                 AssertWorkbookOpensViaExcelComWhenAvailable(
@@ -422,7 +422,7 @@ namespace OfficeIMO.Tests {
             sheet.RowHeight(65, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(21d)));
             sheet.Cell(100, 1).Value("Last");
 
-            byte[] workbook = document.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xls,  DisableFastPackageWriter = true });
+            byte[] workbook = document.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xls,  FastPackageWriter = false });
 
             AssertBiffIndexMatchesDimensions(
                 workbook,
@@ -449,7 +449,7 @@ namespace OfficeIMO.Tests {
             sheet.ColumnWidth(1, ExcelColumnWidth.Characters(18d));
             sheet.RowHeight(65, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(21d)));
 
-            byte[] workbook = document.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xls,  DisableFastPackageWriter = true });
+            byte[] workbook = document.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xls,  FastPackageWriter = false });
 
             AssertBiffIndexMatchesDimensions(
                 workbook,

@@ -7,7 +7,7 @@ public partial class ExcelReaderGeneratedBenchmarks {
     internal static byte[] WriteOfficeIMO(ExcelFileFormat format, int rowCount, bool escapedNames = false) {
         using var output = new MemoryStream();
         using (var writer = ExcelDocument.CreateWriter(format, output,
-            new ExcelWriterOptions { IncludeCellReferences = false, UseSharedStrings = false }, leaveOpen: true)) {
+            new ExcelWriterOptions { IncludeCellReferences = false, SharedStrings = false }, leaveOpen: true)) {
             writer.WriteTable("Data", Generate(rowCount, escapedNames), Headers,
                 static (row, value) => row.Write(value.Name).Write(value.Id).Write(value.CreatedOn).Write(value.Amount));
         }
@@ -22,7 +22,7 @@ public partial class ExcelReaderGeneratedBenchmarks {
         using var output = new MemoryStream();
         using (var writer = ExcelDocument.CreateWriter(format, output, new ExcelWriterOptions {
             IncludeCellReferences = format == ExcelFileFormat.Xlsx,
-            UseSharedStrings = format == ExcelFileFormat.Xls
+            SharedStrings = format == ExcelFileFormat.Xls
         }, leaveOpen: true)) {
             writer.WriteTable("Data", Generate(rowCount), Headers,
                 static (row, value) => row.Write(value.Name).Write(value.Id).Write(value.CreatedOn).Write(value.Amount));

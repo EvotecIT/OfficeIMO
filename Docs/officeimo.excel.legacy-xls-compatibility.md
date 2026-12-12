@@ -9,6 +9,7 @@ This document is the current capability contract.
 Use the same `ExcelDocument` surface for both formats:
 
 ```csharp
+using OfficeIMO;
 using OfficeIMO.Excel;
 
 using ExcelDocument workbook = ExcelDocument.Load("input.xls");
@@ -16,7 +17,7 @@ Console.WriteLine(workbook.SourceFormat); // ExcelFileFormat.Xls
 
 workbook.Save("output.xlsx");
 workbook.Save("copy.xls", new ExcelSaveOptions {
-    AllowLoss = true
+    LossPolicy = OfficeLossPolicy.Report
 });
 
 byte[] xlsx = workbook.ToBytes();
@@ -50,7 +51,7 @@ The defaults are conservative:
 - output is staged and atomically committed;
 - cross-family OLE input, such as DOC passed to Excel, is rejected clearly.
 
-Set `AllowLoss = true` only for reviewed, intentional loss. The same policy exists on conversion and save options.
+Set `LossPolicy = OfficeLossPolicy.Report` on `ExcelSaveOptions`, or `LossPolicy = OfficeConversionLossPolicy.Allow` on `ExcelDocumentConversionOptions`, only for reviewed, intentional loss.
 
 ## XLS import capability
 
