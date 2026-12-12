@@ -63,18 +63,17 @@ internal static partial class ProjectNativeCodec {
             var item = calendar.Exceptions.Add();
             item.FromDate = new DateTime(1983, 12, 31).AddDays(pattern.UInt16(offset));
             item.ToDate = new DateTime(1983, 12, 31).AddDays(pattern.UInt16(offset + 2) + 1).AddMinutes(-1);
-            bool modern = calendar.Document.NativeInfo.Profile.Version == 14;
-            // MPP14 stores occurrence count and entry mode before the 60-byte day.
+            // MPP12 and MPP14 store occurrence count and entry mode before the 60-byte day.
             // Earlier OfficeIMO output put a nonempty day directly after the dates.
             bool oldLayout = pattern.UInt16(offset + 6) != 0 && pattern.Int32(offset + 8) > 1;
-            var times = ReadWorkingTimes(pattern.Slice(offset + (modern && !oldLayout ? 12 : 4), 60));
+            var times = ReadWorkingTimes(pattern.Slice(offset + (oldLayout ? 4 : 12), 60));
             item.IsWorking = times.Length != 0;
             foreach (var time in times) { var interval = item.WorkingTimes.Add(); interval.From = time.From; interval.To = time.To; }
             int labelLength = pattern.Int32(offset + 88);
             item.Name = pattern.Slice(checked(offset + 92), labelLength).Unicode();
             int recurrence = pattern.Int32(offset + 72);
-            if (modern) item.NativeExceptionId = pattern.Int32(offset + 80);
-            if (recurrence != 1 && !(modern && ReadCalendarRecurrence(item, pattern.Slice(offset, 92), recurrence))) {
+            item.NativeExceptionId = pattern.Int32(offset + 80);
+            if (recurrence != 1 && !ReadCalendarRecurrence(item, pattern.Slice(offset, 92), recurrence)) {
                 calendar.HasUnqualifiedNativeRecurrence = true;
                 Warn(calendar.Document, "PROJECT_NATIVE_CALENDAR_METADATA", "Recurring native calendar exceptions remain unqualified for calculation; the date span and source bytes are retained.", "/Calendar[UID=" + calendar.Uid + "]");
             }

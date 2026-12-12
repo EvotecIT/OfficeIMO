@@ -8,7 +8,7 @@ internal sealed partial class ProjectNativeWriter {
         if (_new) for (int i = 0; i < 4; i++) editor.AddReserved(i);
         Removed(editor, "Calendar", _document.CalendarIndex.Keys);
         int lastId = 0;
-        if (_profile.Version == 14) {
+        if (_profile.HasExtendedRecords) {
             foreach (var exception in _document.Calendars.SelectMany(c => c.Exceptions)) {
                 _token.ThrowIfCancellationRequested();
                 lastId = Math.Max(lastId, exception.NativeExceptionId);
@@ -43,7 +43,7 @@ internal sealed partial class ProjectNativeWriter {
             if (added || _calendarBindingsChanged || _resourceGuidsChanged) Identity(editor, calendar.Uid, 0x0d40001c, owner == null ? Guid.Empty : EntityGuid(owner, 2));
             bool patternChanged = ChangedTree(path + "/Day") || ChangedTree(path + "/Exception") || ChangedTree(path + "/Week");
             if (!added && !patternChanged && !(_profile.Version <= 9 && (HasWorkWeeks(calendar) || CalendarProjectionChanged(calendar)))) continue;
-            if (calendar.HasUnqualifiedNativeRecurrence || calendar.Exceptions.Any(e => e.Pattern != null ? _profile.Version != 14 || e.IsRotationEdited : e.HasUnqualifiedRecurrence)) {
+            if (calendar.HasUnqualifiedNativeRecurrence || calendar.Exceptions.Any(e => e.Pattern != null ? !_profile.HasExtendedRecords || e.IsRotationEdited : e.HasUnqualifiedRecurrence)) {
                 AddDiagnostic(ProjectDiagnostics.Create("PROJECT_NATIVE_CALENDAR_RECURRENCE", OfficeDiagnosticSeverity.Error,
                     "This calendar contains unmodeled recurring exceptions. Its working pattern cannot be replaced safely.", path)); continue;
             }
@@ -80,9 +80,8 @@ internal sealed partial class ProjectNativeWriter {
         foreach (var exception in calendar.Exceptions) {
             _token.ThrowIfCancellationRequested(); var record = new byte[92];
             Put(record, 0, CalendarDay(exception.FromDate)); Put(record, 2, CalendarDay(exception.ToDate));
-            Buffer.BlockCopy(CalendarDayPattern(exception.IsWorking, exception.WorkingTimes), 0, record, _profile.Version == 14 ? 12 : 4, 60);
-            if (_profile.Version == 14)
-                Put(record, 80, exception.NativeExceptionId > 0 ? exception.NativeExceptionId : checked(++lastId));
+            Buffer.BlockCopy(CalendarDayPattern(exception.IsWorking, exception.WorkingTimes), 0, record, 12, 60);
+            Put(record, 80, exception.NativeExceptionId > 0 ? exception.NativeExceptionId : checked(++lastId));
             if (exception.Pattern is { } pattern) {
                 Put(record, 4, pattern.Count);
                 Put(record, 8, 1);

@@ -1,5 +1,13 @@
 # Calendar rotation
 
+The Rotation12, Shift12, Months12, Ends12 and Boundary12 pairs use the same
+inputs as their namesakes below. Microsoft Project 16.0.20625.20206 saved
+each in Project 2007 format and exported its XML. A strict new MPP12 file
+and a renamed shift in the Project-authored file both retained six Monday
+and Wednesday shifts every three weeks after Project saved and reopened them.
+The 12-day task started at 10:00 on 5 October and finished at noon on
+22 October 2026.
+
 Microsoft Project Professional 16.0.20625.20206 saved this synthetic plan as
 MPP14 and MSPDI. The two tasks start from a project start of 5 October 2026
 at 08:00. Each has 5,760 minutes of work time on a copy of Standard.

@@ -55,10 +55,12 @@ public sealed class ProjectCalendarRotationTests {
     }
 
     [Theory]
-    [InlineData("mpp")]
-    [InlineData("xml")]
-    public void ShortMonthsUseTheLastDayOnlyForRulesThatRequestIt(string extension) {
-        using var project = ProjectDocument.Load(ProjectNativeTests.Fixture("Ends." + extension, "Project2024Rotation"));
+    [InlineData("Ends.mpp")]
+    [InlineData("Ends12.mpp")]
+    [InlineData("Ends.xml")]
+    [InlineData("Ends12.xml")]
+    public void ShortMonthsUseTheLastDayOnlyForRulesThatRequestIt(string file) {
+        using var project = ProjectDocument.Load(ProjectNativeTests.Fixture(file, "Project2024Rotation"));
         var monthly = project.Calendars.Single(c => c.Name == "Rotation 4");
         var yearly = project.Calendars.Single(c => c.Name == "Rotation 2");
         var start = new DateTime(2026, 10, 5, 8, 0, 0);
@@ -95,10 +97,12 @@ public sealed class ProjectCalendarRotationTests {
     }
 
     [Theory]
-    [InlineData("mpp")]
-    [InlineData("xml")]
-    public void MonthlyAndYearlyExceptionsFollowProjectThroughTheFirstYear(string extension) {
-        using var project = ProjectDocument.Load(ProjectNativeTests.Fixture("Months." + extension, "Project2024Rotation"));
+    [InlineData("Months.mpp")]
+    [InlineData("Months12.mpp")]
+    [InlineData("Months.xml")]
+    [InlineData("Months12.xml")]
+    public void MonthlyAndYearlyExceptionsFollowProjectThroughTheFirstYear(string file) {
+        using var project = ProjectDocument.Load(ProjectNativeTests.Fixture(file, "Project2024Rotation"));
         foreach (var (type, finish) in new[] { (4, 16), (2, 12), (5, 17), (3, 15) }) {
             var calendar = project.Calendars.Single(c => c.Name == "Rotation " + type);
             Assert.DoesNotContain(calendar.WeekDays, d => d.Day == null);
@@ -140,10 +144,12 @@ public sealed class ProjectCalendarRotationTests {
     }
 
     [Theory]
-    [InlineData("mpp")]
-    [InlineData("xml")]
-    public void AlternateMondayClosureKeepsTheInterveningMondayAvailable(string extension) {
-        var path = ProjectNativeTests.Fixture("Rotation." + extension, "Project2024Rotation");
+    [InlineData("Rotation.mpp")]
+    [InlineData("Rotation12.mpp")]
+    [InlineData("Rotation.xml")]
+    [InlineData("Rotation12.xml")]
+    public void AlternateMondayClosureKeepsTheInterveningMondayAvailable(string file) {
+        var path = ProjectNativeTests.Fixture(file, "Project2024Rotation");
         using var document = ProjectDocument.Load(path);
         var calendar = document.Calendars.Single(item => item.Name == "Rotation 6");
         var closure = Assert.Single(calendar.Exceptions);
@@ -184,6 +190,8 @@ public sealed class ProjectCalendarRotationTests {
     }
 
     [Theory]
+    [InlineData("Shift12.mpp", "Rotation 6", 22)]
+    [InlineData("Shift12.xml", "Rotation 6", 22)]
     [InlineData("Shift.mpp", "Rotation 6", 22)]
     [InlineData("Shift.xml", "Rotation 6", 22)]
     [InlineData("Daily.mpp", "Rotation 1", 26)]
@@ -208,6 +216,7 @@ public sealed class ProjectCalendarRotationTests {
     }
 
     [Theory]
+    [InlineData(ProjectFileFormat.Mpp12)]
     [InlineData(ProjectFileFormat.Mpp14)]
     [InlineData(ProjectFileFormat.Xml)]
     public void AuthoredWeeklyRuleSurvivesStrictSave(ProjectFileFormat format) {
@@ -272,10 +281,12 @@ public sealed class ProjectCalendarRotationTests {
     }
 
     [Theory]
-    [InlineData("xml")]
-    [InlineData("mpp")]
-    public void WeeklyExceptionsRespectPartialSundayWeeksAndAdjacentMirrors(string extension) {
-        using var document = ProjectDocument.Load(ProjectNativeTests.Fixture("Boundary." + extension, "Project2024Rotation"));
+    [InlineData("Boundary.xml")]
+    [InlineData("Boundary12.xml")]
+    [InlineData("Boundary.mpp")]
+    [InlineData("Boundary12.mpp")]
+    public void WeeklyExceptionsRespectPartialSundayWeeksAndAdjacentMirrors(string file) {
+        using var document = ProjectDocument.Load(ProjectNativeTests.Fixture(file, "Project2024Rotation"));
         var start = new DateTime(2026, 10, 5, 8, 0, 0);
         for (int i = 0; i < 6; i++) {
             var calendar = document.Calendars.Single(item => item.Name == "Boundary " + i);
@@ -292,7 +303,7 @@ public sealed class ProjectCalendarRotationTests {
             }
         }
         using var saved = new MemoryStream();
-        document.Save(saved, new ProjectSaveOptions { AllowLoss = extension == "mpp" });
+        document.Save(saved, new ProjectSaveOptions { AllowLoss = file.EndsWith(".mpp", StringComparison.Ordinal) });
         saved.Position = 0;
         using var restored = ProjectDocument.Load(saved);
         var changed = restored.Calendars.Single(c => c.Name == "Boundary 0");
