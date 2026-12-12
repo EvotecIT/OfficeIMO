@@ -65,6 +65,19 @@ namespace OfficeIMO.Excel {
         private OfficeXmlNode FindApplicationSignatureMarkup() => GetMaterializedPropertiesPart(ExcelPartKind.ApplicationProperties)
             .Root.Child(OfficeXmlNamespaces.ExtendedProperties, "DigSig");
 
+        private OfficeSignatureSaveGuard? _signatureGuard;
+
+        /// <summary>Puts back the signatures a save removed when that save fails or is cancelled.</summary>
+        private OfficeSignatureSaveGuard SignatureGuard => _signatureGuard ??= new OfficeSignatureSaveGuard(backup => {
+            // A failed save can leave no open package behind; the save error matters more than the signatures then.
+            if (_packageValue == null && _deferredWorkbook == null) return;
+            backup.Restore(Package.Opc);
+            // The package no longer matches bytes that a writer recorded before the save failed.
+            _packageContentTypesKnownNormalized = false;
+            _simplePackageContentKnown = false;
+            MarkPackageDirty();
+        });
+
         private void ApplySignatureMutationPolicy(ExcelSaveOptions? options) {
             // A package clone exposes only what the live package does, so it is built only when there is something to report.
             if (!HasMaterializedSignatureOrigin() && FindApplicationSignatureMarkup().IsNone) {
@@ -86,6 +99,7 @@ namespace OfficeIMO.Excel {
                 return;
             }
 
+            SignatureGuard.Capture(Package.Opc);
             RemoveMaterializedPackageSignatureOrigin();
             ExcelPartRef applicationProperties = GetMaterializedPropertiesPart(ExcelPartKind.ApplicationProperties);
             OfficeXmlNode signature = applicationProperties.Root.Child(OfficeXmlNamespaces.ExtendedProperties, "DigSig");

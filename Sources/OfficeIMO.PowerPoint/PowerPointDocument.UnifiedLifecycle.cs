@@ -1,4 +1,5 @@
 using OfficeIMO.Core.Internal;
+using OfficeIMO.Core.Internal.OpenXml;
 
 namespace OfficeIMO.PowerPoint;
 
@@ -54,6 +55,13 @@ public sealed partial class PowerPointDocument {
     /// <summary>Encodes the native presentation using one save options bag.</summary>
     /// <remarks>A read-only Open XML presentation is captured through an independent native copy. Saving the read-only document remains forbidden.</remarks>
     public byte[] ToBytes(PowerPointSaveOptions? options = null) {
+        using OfficeSignatureSaveGuard.Scope signatures = SignatureGuard.Begin();
+        byte[] bytes = EncodeWithOptions(options);
+        signatures.Complete();
+        return bytes;
+    }
+
+    private byte[] EncodeWithOptions(PowerPointSaveOptions? options) {
         if (AccessMode == DocumentAccessMode.ReadOnly && _legacyPptPackage == null)
             return CaptureReadOnlyPackage(options);
         PowerPointFileFormat format = options?.Format ?? PowerPointFileFormat.Pptx;
@@ -125,22 +133,26 @@ public sealed partial class PowerPointDocument {
 
     /// <summary>Saves the native presentation to a caller-owned stream.</summary>
     public void Save(Stream destination, PowerPointSaveOptions? options = null) {
+        using OfficeSignatureSaveGuard.Scope signatures = SignatureGuard.Begin();
         EnsureWritableForSave();
         OfficeStreamWriter.WriteAllBytes(destination, ToBytes(options));
         RecordSavedSecurity(options, IsLegacyBinaryFormat(options?.Format ?? PowerPointFileFormat.Pptx));
         _discardChangesOnDispose = false;
+        signatures.Complete();
     }
     /// <summary>Saves the native presentation asynchronously to a caller-owned stream.</summary>
     public Task SaveAsync(Stream destination, CancellationToken cancellationToken = default) =>
         SaveAsync(destination, options: null, cancellationToken);
     /// <summary>Saves the native presentation asynchronously to a caller-owned stream.</summary>
     public async Task SaveAsync(Stream destination, PowerPointSaveOptions? options, CancellationToken cancellationToken = default) {
+        using OfficeSignatureSaveGuard.Scope signatures = SignatureGuard.Begin();
         cancellationToken.ThrowIfCancellationRequested();
         EnsureWritableForSave();
         byte[] bytes = ToBytes(options);
         await OfficeStreamWriter.WriteAllBytesAsync(destination, bytes, cancellationToken).ConfigureAwait(false);
         RecordSavedSecurity(options, IsLegacyBinaryFormat(options?.Format ?? PowerPointFileFormat.Pptx));
         _discardChangesOnDispose = false;
+        signatures.Complete();
     }
     /// <summary>Saves pending changes to the associated destination using native output options.</summary>
     public void Save(PowerPointSaveOptions options) {

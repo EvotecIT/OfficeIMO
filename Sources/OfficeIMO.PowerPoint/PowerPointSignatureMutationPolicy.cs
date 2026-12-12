@@ -84,6 +84,19 @@ namespace OfficeIMO.PowerPoint {
             return LastSignatureReport;
         }
 
+        private OfficeSignatureSaveGuard? _signatureGuard;
+        private PowerPointSignatureReport? _signatureReportBeforeRemoval;
+
+        /// <summary>Puts back the signatures a save removed when that save fails or is cancelled.</summary>
+        private OfficeSignatureSaveGuard SignatureGuard => _signatureGuard ??= new OfficeSignatureSaveGuard(backup => {
+            // A binary presentation keeps its signatures until it is written, so only the recorded action goes back.
+            LastSignatureReport = _signatureReportBeforeRemoval;
+            if (EditablePackage is not { } package) return;
+            backup.Restore(package);
+            InvalidatePackageRelationships();
+            MarkPackageEdited();
+        });
+
         private void ApplySignatureMutationPolicy(PowerPointSaveOptions? options) {
             OfficeSignatureMutationPolicy policy = options?.SignatureMutationPolicy
                 ?? OfficeSignatureMutationPolicy.BlockSave;
@@ -99,6 +112,7 @@ namespace OfficeIMO.PowerPoint {
             } else if (policy == OfficeSignatureMutationPolicy.RemoveInvalidatedSignatures) {
                 OfficeOpcEditablePackage editable = EditablePackage
                     ?? throw new InvalidOperationException("The presentation does not have an editable package.");
+                if (SignatureGuard.Capture(editable)) _signatureReportBeforeRemoval = LastSignatureReport;
                 RemoveOwnedSignatureCarriers(editable);
                 action = PowerPointSignatureMutationAction.Removed;
             } else {

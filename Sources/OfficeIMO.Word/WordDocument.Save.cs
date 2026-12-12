@@ -16,6 +16,7 @@ namespace OfficeIMO.Word {
         }
 
         private void SaveFileCore(string? filePath, WordSaveOptions? options) {
+            using OfficeSignatureSaveGuard.Scope signatures = SignatureGuard.Begin();
             if (FileOpenAccess == FileAccess.Read) {
                 throw new InvalidOperationException("Document is read only, and cannot be saved.");
             }
@@ -25,6 +26,7 @@ namespace OfficeIMO.Word {
             OfficeFileCommit.WriteAllBytes(target, bytes);
             FilePath = target;
             _loadedPassword = password;
+            signatures.Complete();
         }
 
         /// <summary>
@@ -34,6 +36,7 @@ namespace OfficeIMO.Word {
         /// <param name="password">Password used to encrypt the document package.</param>
         /// <param name="saveOptions">Optional save policy settings.</param>
         internal void SaveEncrypted(string filePath, string password, WordSaveOptions? saveOptions = null) {
+            using OfficeSignatureSaveGuard.Scope signatures = SignatureGuard.Begin();
             ArgumentNullException.ThrowIfNull(password);
             ArgumentException.ThrowIfNullOrWhiteSpace(filePath);
             string target = filePath;
@@ -43,6 +46,7 @@ namespace OfficeIMO.Word {
             byte[] encryptedBytes = OfficeEncryption.EncryptPackage(packageBytes, password);
             OfficeFileCommit.WriteAllBytes(target, encryptedBytes);
             FilePath = target;
+            signatures.Complete();
         }
 
         /// <summary>
@@ -61,11 +65,13 @@ namespace OfficeIMO.Word {
         /// <param name="password">Password used to encrypt the document package.</param>
         /// <param name="saveOptions">Optional save policy settings.</param>
         internal void SaveEncrypted(Stream destination, string password, WordSaveOptions? saveOptions) {
+            using OfficeSignatureSaveGuard.Scope signatures = SignatureGuard.Begin();
             ArgumentNullException.ThrowIfNull(destination);
             ArgumentNullException.ThrowIfNull(password);
             EnsureSeparateXmlDestination(destination);
             byte[] packageBytes = ToWordBytes(WordFileFormat.Docx, saveOptions);
             OfficeEncryption.EncryptPackageToStream(packageBytes, password, destination);
+            signatures.Complete();
         }
 
         /// <summary>
@@ -109,11 +115,13 @@ namespace OfficeIMO.Word {
         // Docs. NormalizeTablesForOnline() applies it on request.
 
         private void SaveCopyCore(string filePath, WordSaveOptions? options) {
+            using OfficeSignatureSaveGuard.Scope signatures = SignatureGuard.Begin();
             if (FileOpenAccess == FileAccess.Read) {
                 throw new InvalidOperationException("Document is read only, and cannot be saved.");
             }
             ArgumentException.ThrowIfNullOrEmpty(filePath);
             OfficeFileCommit.WriteAllBytes(filePath, CreatePathBytes(filePath, options, "SaveCopy", out _));
+            signatures.Complete();
         }
 
         /// <summary>Saves an independent copy without changing this document's associated destination.</summary>
@@ -128,6 +136,7 @@ namespace OfficeIMO.Word {
             string filePath,
             WordSaveOptions? options = null,
             CancellationToken cancellationToken = default) {
+            using OfficeSignatureSaveGuard.Scope signatures = SignatureGuard.Begin();
             ArgumentException.ThrowIfNullOrWhiteSpace(filePath);
 
             if (FileOpenAccess == FileAccess.Read) {
@@ -137,6 +146,7 @@ namespace OfficeIMO.Word {
             cancellationToken.ThrowIfCancellationRequested();
             byte[] bytes = CreatePathBytes(filePath, options, "SaveCopyAsync", out _, alignEncryptedType: true);
             await OfficeFileCommit.WriteAllBytesAsync(filePath, bytes, cancellationToken: cancellationToken).ConfigureAwait(false);
+            signatures.Complete();
         }
 
         /// <summary>Encodes the document in the selected physical format.</summary>
@@ -148,15 +158,18 @@ namespace OfficeIMO.Word {
 
 
         private byte[] ToWordBytes(WordFileFormat format, WordSaveOptions? options) {
+            using OfficeSignatureSaveGuard.Scope signatures = SignatureGuard.Begin();
             EnsureSupportedWordSaveFormat(format);
             if (FileOpenAccess == FileAccess.Read) {
                 throw new InvalidOperationException("Document is read only, and cannot be saved.");
             }
 
             // Callers can change the returned bytes. Keep the package buffer private.
-            return format == WordFileFormat.Doc
+            byte[] output = format == WordFileFormat.Doc
                 ? CreateLegacyDocBytes(options, isTemplate: false, "ToBytes")
                 : (byte[])CreateOwnedBytes(null, options, "ToBytes").Clone();
+            signatures.Complete();
+            return output;
         }
 
         /// <summary>
@@ -166,12 +179,14 @@ namespace OfficeIMO.Word {
         /// <param name="options">Optional save policy settings.</param>
         /// <param name="cancellationToken">Cancellation token.</param>
         private async Task SaveFileAsyncCore(string? filePath, WordSaveOptions? options, CancellationToken cancellationToken) {
+            using OfficeSignatureSaveGuard.Scope signatures = SignatureGuard.Begin();
             if (FileOpenAccess == FileAccess.Read) {
                 throw new InvalidOperationException("Document is read only, and cannot be saved.");
             }
 
             if (string.IsNullOrEmpty(filePath) && string.IsNullOrEmpty(FilePath) && OriginalStream != null) {
                 await SaveAsync(OriginalStream, WordFileFormat.Docx, options, cancellationToken).ConfigureAwait(false);
+                signatures.Complete();
                 return;
             }
 
@@ -182,6 +197,7 @@ namespace OfficeIMO.Word {
             await OfficeFileCommit.WriteAllBytesAsync(target, bytes, cancellationToken: cancellationToken).ConfigureAwait(false);
             FilePath = target;
             _loadedPassword = password;
+            signatures.Complete();
         }
 
         /// <summary>
@@ -249,6 +265,7 @@ namespace OfficeIMO.Word {
         /// <param name="format">Physical DOCX or DOC format.</param>
         /// <param name="options">Optional save policy settings.</param>
         internal void Save(Stream outputStream, WordFileFormat format, WordSaveOptions? options = null) {
+            using OfficeSignatureSaveGuard.Scope signatures = SignatureGuard.Begin();
             EnsureSupportedWordSaveFormat(format);
             ArgumentNullException.ThrowIfNull(outputStream);
             EnsureSeparateXmlDestination(outputStream);
@@ -263,12 +280,14 @@ namespace OfficeIMO.Word {
             if (ResolveSavePassword(options) is string password) {
                 if (format != WordFileFormat.Docx) throw new NotSupportedException("Password-protected DOC output is not supported.");
                 SaveEncrypted(outputStream, password, options);
+                signatures.Complete();
                 return;
             }
             byte[] bytes = format == WordFileFormat.Doc
                 ? CreateLegacyDocBytes(options, isTemplate: false, "Save")
                 : CreateOwnedBytes(null, options, "Save");
             OfficeStreamWriter.WriteAllBytes(outputStream, bytes);
+            signatures.Complete();
         }
 
         /// <summary>Asynchronously saves the document to a stream as DOCX.</summary>
@@ -296,6 +315,7 @@ namespace OfficeIMO.Word {
             WordFileFormat format,
             WordSaveOptions? options = null,
             CancellationToken cancellationToken = default) {
+            using OfficeSignatureSaveGuard.Scope signatures = SignatureGuard.Begin();
             EnsureSupportedWordSaveFormat(format);
             ArgumentNullException.ThrowIfNull(outputStream);
             EnsureSeparateXmlDestination(outputStream);
@@ -312,6 +332,7 @@ namespace OfficeIMO.Word {
                 if (password != null) bytes = OfficeEncryption.EncryptPackage(bytes, password);
             }
             await OfficeStreamWriter.WriteAllBytesAsync(outputStream, bytes, cancellationToken).ConfigureAwait(false);
+            signatures.Complete();
         }
 
         private static void EnsureSupportedWordSaveFormat(WordFileFormat format) {
@@ -386,11 +407,26 @@ namespace OfficeIMO.Word {
 
         private void RemovePackageSignatures() {
             WordPackageModel model = Model;
+            SignatureGuard.Capture(model.Package);
             using OfficeOpcEditablePackage.Edit edit = model.Package.BeginEdit();
             WordPackageSignatureMarkup.Remove(model.Package, firstOriginOnly: true);
             if (model.HasApplicationSignatureMetadata) ApplicationProperties.HasDigitalSignatureMetadata = false;
             edit.Commit();
             // Only the first chain goes; the flags follow what the package still holds, so a remaining chain keeps the save policy.
+            RefreshSignatureFlags(model);
+        }
+
+        private OfficeSignatureSaveGuard? _signatureGuard;
+
+        /// <summary>Puts back the signatures a save removed when that save fails or is cancelled.</summary>
+        private OfficeSignatureSaveGuard SignatureGuard => _signatureGuard ??= new OfficeSignatureSaveGuard(backup => {
+            WordPackageModel model = Model;
+            backup.Restore(model.Package);
+            model.HasApplicationSignatureMetadata = ApplicationProperties.HasDigitalSignatureMetadata;
+            RefreshSignatureFlags(model);
+        });
+
+        private static void RefreshSignatureFlags(WordPackageModel model) {
             model.HasPackageSignatureMarkup = WordPackageSignatureMarkup.HasOrigin(model.Package);
             model.AdvertisesXmlSignatures = model.Package.DeclaresContentType(OfficeOpcContentTypes.DigitalSignatureXmlSignature);
             model.MarkChanged();
