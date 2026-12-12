@@ -1,0 +1,57 @@
+using System.Text.Json;
+using OfficeIMO.Entities;
+using OfficeIMO.Word;
+
+namespace OfficeIMO.Tests;
+
+public sealed class OfficeDocumentEntityTests {
+    [Theory]
+    [InlineData(".docx")]
+    [InlineData(".txt")]
+    public void InspectionLocatesMailboxesWithoutDisclosingDocumentContent(string extension) {
+        string root = Directory.CreateTempSubdirectory().FullName;
+        try {
+            string path = Path.Combine(root, "private-source" + extension);
+            const string address = "confidential@example.org";
+            const string text = "PrivateContext " + address + " https://example.org";
+            if (extension == ".docx") {
+                using var document = WordDocument.Create(path);
+                document.AddParagraph(text);
+                document.Save();
+            } else {
+                File.WriteAllText(path, text);
+            }
+            byte[] original = File.ReadAllBytes(path);
+            var options = new EntityFinderOptions { Kinds = { EntityKind.Email } };
+            var report = OfficeDocument.InspectEntities(path, options);
+            Assert.False(report.Truncated);
+            var finding = Assert.Single(report.Findings);
+            Assert.Equal(EntityKind.Email.ToString(), finding.Kind);
+            Assert.Equal(InternetSchemes.Email.Id, finding.Scheme);
+            Assert.InRange(finding.Confidence, options.MinimumConfidence, 1d);
+            var chunk = OfficeDocument.Inspect(path).Content!.Chunks[finding.ChunkIndex];
+            Assert.Equal(address, chunk.Text.Substring(finding.Start, finding.Length));
+            string json = JsonSerializer.Serialize(report);
+            foreach (string secret in new[] { "confidential", "example.org", "PrivateContext", "private-source" }) {
+                Assert.DoesNotContain(secret, json, StringComparison.OrdinalIgnoreCase);
+            }
+            Assert.Equal(original, File.ReadAllBytes(path));
+        } finally {
+            Directory.Delete(root, true);
+        }
+    }
+
+    [Fact]
+    public void LimitedSearchDoesNotClaimCompleteCoverage() {
+        string path = Path.Combine(Path.GetTempPath(), Path.GetRandomFileName() + ".txt");
+        try {
+            File.WriteAllText(path, "Contact confidential@example.org");
+            var report = OfficeDocument.InspectEntities(path, new EntityFinderOptions { MaxInputCharacters = 5 });
+            Assert.True(report.Truncated);
+            Assert.Empty(report.Findings);
+            Assert.ThrowsAny<OperationCanceledException>(() => OfficeDocument.InspectEntities(path, cancellationToken: new CancellationToken(true)));
+        } finally {
+            File.Delete(path);
+        }
+    }
+}
