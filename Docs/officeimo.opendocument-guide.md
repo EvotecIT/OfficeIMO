@@ -183,7 +183,7 @@ drawing.Save("workflow.odg");
 drawing.SaveFlatXml("workflow.fodg");
 ```
 
-Run, hyperlink, and field edits retain surrounding native syntax, list numbering declarations, shape geometry, and document metadata. List items expose their direct paragraphs and nested lists. `OdfTextListItem.AddList` creates a nested list through level ten; `StartValue` sets a nonnegative numbering restart. Page-number, page-count, date, and time fields expose cached display text and fixed state. Page-number/count fields also expose native numbering properties; native applications can refresh dynamic values. Other field kinds, bookmarks, annotations, and unknown inline content remain preserved as XML. Hyperlink targets are never fetched. `InlineNodes` contains snapshot text with live typed editing wrappers; read it again after edits. `ToXml()` returns detached inspection copies.
+Run, hyperlink, and field edits retain surrounding native syntax, list numbering declarations, shape geometry, and document metadata. List items expose their direct paragraphs and nested lists. `OdfTextListItem.AddList` creates a nested list through level ten; `StartValue` sets a nonnegative numbering restart. Page-number, page-count, date, time and document property fields expose cached display text and fixed state. Page-number/count fields also expose native numbering properties; native applications can refresh dynamic values. Other field kinds, bookmarks, annotations, and unknown inline content remain preserved as XML. Hyperlink targets are never fetched. `InlineNodes` contains snapshot text with live typed editing wrappers; read it again after edits. `ToXml()` returns detached inspection copies.
 
 Assigning shape `Text` replaces all paragraph/list content with plain paragraphs. Assigning paragraph, run, or hyperlink `Text` replaces that element's children, including nested formatting and fields. Use a child wrapper to limit replacement to that portion. Paragraph/list editing is available on text-bearing shapes, text-box frames and image captions; groups and opaque frames reject it. Shape text and inline snapshots use the shared limit of 16,777,216 decoded UTF-16 characters. Text traversal and decoding allow 128 descended containers and 100,000 visited elements or nodes per traversal. A list and its item count as separate containers. Rejected case transforms retain the original XML.
 
@@ -277,6 +277,20 @@ document.ClonePage(0, "Review");
 var scene = document.Pages[1].ToDrawing(
     OdfConversionLossPolicy.ThrowOnSkippedOrUnsupported);
 ```
+
+Document property fields use the same paragraph API. For example,
+`paragraph.AddField(OdfTextFieldKind.Title, "Saved title")` stores a native field
+with a cached label. Projection reads `Properties.Title`, `Subject`, `Description`
+and `Creator` for the Title, Subject, Description and InitialCreator fields.
+After import the properties belong to the destination document. Fixed fields keep
+their saved text. A missing property leaves the cached text in place and produces
+an unsupported mapping. Review cached values before sharing a copied page.
+
+The four fields passed ODF 1.4 schema validation in ODG and FODG. In separate
+single-field files, LibreOffice Draw 26.8.3.1 reopened Title but replaced its
+cached text with a space on save. It could not load Subject, Description or
+InitialCreator in either format. Use ordinary text for these values when the
+drawing must reopen in that version.
 
 Projection resolves dynamic page numbers in the rendered page's current logical
 order, including shared masters, groups, captions, cloned/reordered pages and
