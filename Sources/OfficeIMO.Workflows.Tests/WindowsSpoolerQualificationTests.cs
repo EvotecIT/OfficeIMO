@@ -23,6 +23,38 @@ public sealed class WindowsSpoolerQualificationTests : IDisposable {
         try { Directory.Delete(_folder, recursive: true); } catch (IOException) { } catch (UnauthorizedAccessException) { }
     }
 
+    [Fact]
+    public void TextRemainsVectorGeometryInTheWindowsPackage() {
+        using var document = PdfDocument.Create(d => d.Page(p => p.Size(PdfPageSizes.A4)
+            .Content(c => c.Item(i => i.Paragraph(text => text.AddText("Vector test 123"))))));
+        var job = PrintJob.Create(document, new PrintPlanRequest { InputPath = "text.pdf" });
+        var bytes = job.ComposeXps(72, default);
+        Assert.NotNull(bytes);
+        var page = Assert.Single(OfficeIMO.Xps.XpsDocument.Load(bytes).Pages);
+        var markup = page.GetMarkup();
+        Assert.True(markup.Descendants().Count(e => e.Name.LocalName == "Path") > 5);
+        Assert.DoesNotContain(markup.Descendants(), e => e.Name.LocalName == "ImageBrush");
+        Assert.Equal(595 * 96D / 72, page.Width, 2);
+    }
+
+    [WindowsPrintQualificationFact]
+    public async Task VectorQueueDeliversOutlinesThroughThePrintDocumentPackageTarget() {
+        var service = new PrintService();
+        string output = Path.Combine(_folder, "vector.pdf");
+        using var document = PdfDocument.Create(d => d.Page(p => p.Size(PdfPageSizes.A4)
+            .Content(c => c.Item(i => i.Paragraph(text => text.AddText("Vector test 123"))))));
+        var job = PrintJob.Create(document, new PrintPlanRequest { InputPath = "text.pdf" });
+        var receipt = await service.SubmitAsync(job, new PrintDeliveryOptions {
+            PrinterName = PdfQueue, DocumentName = "OfficeIMO vector", OutputFilePath = output, MaximumRasterDpi = 72
+        });
+        Assert.True(receipt.UsedXps);
+        Assert.True(uint.TryParse(receipt.JobId, out _));
+        AssertPage(Assert.Single(await ReadPagesAsync(output)), 595, 842);
+        using var printed = PdfDocument.Load(output);
+        Assert.Empty(printed.Images.Extract());
+        Assert.True(PdfReadDocument.Open(File.ReadAllBytes(output)).Pages[0].ToDrawing().Elements.Count > 1);
+    }
+
     [WindowsPrintQualificationFact]
     public async Task FilePrinterIsDiscoveredWithItsDriverMediaAndState() {
         var service = new PrintService();

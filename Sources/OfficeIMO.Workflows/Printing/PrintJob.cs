@@ -26,7 +26,7 @@ public sealed class PrintJobOptions {
 
 /// <summary>Print content composed from a sheet plan, detached from later source-file or workspace changes.</summary>
 /// <remarks>Preview and every printer transport use the same content. Transports that cannot send PDF rasterize it, rendering a few sheets at once on separate cores.</remarks>
-public sealed class PrintJob {
+public sealed partial class PrintJob {
     private readonly byte[] _content;
     // Each render uses a document no other thread is using; idle ones are kept so later sheets reuse their parsed state.
     private readonly Stack<PdfDocument> _idleDocuments = new();

@@ -121,6 +121,8 @@ public sealed class PrintDeliveryOptions {
 /// <remarks>Acceptance does not prove that paper or a virtual-printer file has finished printing. Pass <see cref="PrinterName"/> and <see cref="JobId"/>
 /// to <see cref="IPrintService.GetJobAsync"/> to follow the job.</remarks>
 public sealed record PrintSubmission(string PrinterName, string JobId, int SheetCount, int Copies, string? OutputFilePath) {
+    /// <summary>Windows accepted an XPS package through the queue.</summary>
+    public bool UsedXps { get; init; }
     /// <summary>Local staging cleanup problem after acceptance; the receipt remains valid and the job must not be resubmitted.</summary>
     public string? CleanupWarning { get; init; }
     /// <summary>Requested job attributes, such as <c>sides</c> or <c>media</c>, that the printer ignored, substituted or does not support.</summary>

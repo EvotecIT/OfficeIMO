@@ -145,6 +145,27 @@ internal static partial class WindowsPdfPrinter {
                 inspect(effectiveDuplex, area);
                 return null;
             }
+            // The one validated job ticket applies to every page. Mixed media and software copies
+            // keep their per-page GDI settings and duplex separators.
+            if (driverCopies == options.Copies && sheets.All(sheet => SamePaper(sheet.PaperSize, currentPaper))) {
+                tickets ??= PrintTicketProvider.TryOpen(printer.Name);
+                if (tickets != null) {
+                    var current = new byte[modeBytes];
+                    Marshal.Copy(mode, current, 0, modeBytes);
+                    byte[]? package = null, ticket = null;
+                    try {
+                        ticket = tickets.DevModeToTicket(current);
+                        package = job.ComposeXps(options.MaximumRasterDpi, token);
+                    } catch (Exception error) when (error is COMException or InvalidDataException or NotSupportedException or InvalidOperationException or ArgumentException) {
+                        // Only preparation failed. No native job exists yet.
+                        package = null;
+                    }
+                    if (package != null && ticket != null) {
+                        using var target = new XpsTarget();
+                        if (target.Send(job, options, package, ticket, output, token) is { } submission) return submission;
+                    }
+                }
+            }
             if (Native.SetAbortProc(dc, abort) <= 0) throw GdiFailure("SetAbortProc");
             token.ThrowIfCancellationRequested();
             var info = new Native.DocInfo { Size = Marshal.SizeOf<Native.DocInfo>(), DocumentName = options.DocumentName, Output = output };
@@ -186,19 +207,7 @@ internal static partial class WindowsPdfPrinter {
                     IntPtr reset = Native.ResetDC(dc, mode);
                     if (reset == IntPtr.Zero) throw GdiFailure("ResetDC");
                     dc = reset;
-                    if (inspect != null) {
-                int Cap(int key) => Native.GetDeviceCaps(dc, key);
-                double x = 72d / Cap(LogPixelsX), y = 72d / Cap(LogPixelsY);
-                var area = new PrintArea(Cap(PhysicalOffsetX) * x, Cap(PhysicalOffsetY) * y, Cap(8) * x, Cap(10) * y);
-                foreach (var paper in sheets.Select(sheet => sheet.PaperSize).Distinct().Skip(1)) {
-                    token.ThrowIfCancellationRequested();
-                    ConfigureMode(mode, driverDefaults, printerHandle, printer.Name, Request(paper, driverCopies));
-                    if (selections.Count > 0) VerifyTicket(tickets!, mode, modeBytes, selections);
-                }
-                inspect(effectiveDuplex, area);
-                return null;
-            }
-            if (Native.SetAbortProc(dc, abort) <= 0) throw GdiFailure("SetAbortProc");
+                    if (Native.SetAbortProc(dc, abort) <= 0) throw GdiFailure("SetAbortProc");
                     ValidatePaper(dc, device);
                     currentPaper = device;
                 }
