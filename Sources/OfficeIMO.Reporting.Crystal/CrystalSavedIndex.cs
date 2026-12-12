@@ -254,8 +254,11 @@ internal static partial class CrystalSavedIndex {
                 const int firstManagedDay = 1721425;
                 long days = (long)julianDay - firstManagedDay;
                 int seconds = slot.Type == CrystalSavedFieldType.DateTime ? ReadInt32(bytes, offset + 4) : 0;
-                if (days < 0 || days > DateTime.MaxValue.Ticks / TimeSpan.TicksPerDay || seconds is < 0 or >= 86400) {
-                    throw new NotSupportedException("The Crystal saved date or seconds since midnight are outside the supported range.");
+                if (days < 0 || days > DateTime.MaxValue.Ticks / TimeSpan.TicksPerDay) {
+                    throw new NotSupportedException("The Crystal saved date is outside the qualified date-only value profile.");
+                }
+                if (seconds is < 0 or >= 86400) {
+                    throw new NotSupportedException("The Crystal saved time is outside the supported range of seconds since midnight.");
                 }
                 return new DateTime(days * TimeSpan.TicksPerDay + seconds * TimeSpan.TicksPerSecond, DateTimeKind.Unspecified);
             case CrystalSavedFieldType.String:

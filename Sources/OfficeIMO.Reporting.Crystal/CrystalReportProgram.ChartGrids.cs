@@ -16,7 +16,8 @@ internal sealed partial class CrystalReportProgram {
 
     private void ReadProgramChart(CrystalRecordReader opening, CrystalRecordReader records, bool isVersionTwelve, bool isVersionFourteen) {
         int offset = opening.Position;
-        var (crossTabKey, detailGrid) = CrystalChartRecords.Read(opening, records, allowDetailGrid: isVersionFourteen, versionTwelve: isVersionTwelve);
+        var (crossTabKey, detailGrid) = CrystalChartRecords.Read(opening, records, allowDetailGrid: isVersionFourteen,
+            versionTwelve: isVersionTwelve, allowMonthGrid: _monthGridLabels.Count != 0);
         if (crossTabKey is int crossTab) _crossTabChartKeys.Add(crossTab);
         if (detailGrid is null) return;
 

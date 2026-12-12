@@ -170,9 +170,7 @@ public static partial class CrystalReportImport {
         // when there is no such capture. Query inputs take the mandatory validation path.
         bool displayPair = useSavedData && invocation is null && rootInvocations is null
             && !compiled.CommandUsesParameters && !compiled.RecordSelectionUsesParameters
-            && CrystalSavedReportParameters.IsDisplayPair(compiled.Parameters)
-            && MatchesSavedCatalogSlot(FindDefinitionStreamPath(compound, "DataSourceManager", indexed: true), catalog!.StreamId, 2)
-            && FindDefinitionStreamPath(compound, "ReportParametersStream", indexed: true) is not null;
+            && CrystalSavedReportParameters.IsDisplayPair(compiled.Parameters);
         if (useSavedData && (compiled.CommandUsesParameters || capturedSelection || displayPair)) {
             if (invocation is not null) {
                 throw CrystalSavedReportParameters.Unsupported("The embedded report's saved command parameters have no qualified capture.");
@@ -314,11 +312,14 @@ public static partial class CrystalReportImport {
         IReadOnlyList<CrystalSubreportInvocation>? rootInvocations, bool displayPair) {
         try {
             string? catalog = FindDefinitionStreamPath(compound, "DataSourceManager", indexed: true);
-            bool singleCommandProfile = !displayPair && MatchesSavedCatalogSlot(catalog, savedRowsId, 2);
+            bool twoSlotCatalog = MatchesSavedCatalogSlot(catalog, savedRowsId, 2);
+            if (displayPair && !twoSlotCatalog) return (compiled.Parameters, 0);
+            bool singleCommandProfile = !displayPair && twoSlotCatalog;
             if (!displayPair && !singleCommandProfile && !MatchesSavedCatalogSlot(catalog, savedRowsId, 3)) {
                 throw CrystalSavedReportParameters.Unsupported("The saved catalog and record stream do not use the qualified root profile.");
             }
             string? capture = FindDefinitionStreamPath(compound, "ReportParametersStream", indexed: true);
+            if (displayPair && capture is null) return (compiled.Parameters, 0);
             if (!string.Equals(capture, "ReportParametersStream 0l", StringComparison.OrdinalIgnoreCase)) {
                 throw CrystalSavedReportParameters.Unsupported("The file must contain one root saved parameter stream.");
             }

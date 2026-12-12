@@ -87,6 +87,24 @@ public sealed partial class CrystalReportProgramTests {
         Assert.Equal("CRYSTAL_DATA_UNSUPPORTED", Assert.Throws<ReportException>(() => CrystalReportImport.Load(native)).Code);
     }
 
+    [Fact]
+    public void SingleSummaryInAnOrdinaryChartDoesNotDeclareAMonthlyGroup() {
+        var definition = Compile([
+            .. Definition(Record(0x0064, Word(14), new byte[3])),
+            .. Record(0x00b4, Record(0x00b3, Record(0x00ae)), new byte[4]),
+            .. Record(0x00be), .. Record(0x00fd), .. Record(0x00ed), .. Record(0x0009),
+            .. Record(0x0128), .. Record(0x011c, [0, 0, 0], Word(1)),
+            .. Record(0x0126, Dword(1), Dword(1), Dword(1), Word(1), new byte[8], Word(1), Word(0), Word(0xffff)),
+            .. Record(0x007f, Record(0x007e, Record(0x0071, Dword(1), Word(3), Word(4), Dword(1), [0], Dword(4)),
+                [6, 0, 0, 0], Reference(GroupField, 0, 0), Reference("", 0, 0xffff), new byte[4]), Word(2), Word(0)),
+            .. Group(1), .. Record(0x00e6),
+            .. Record(0x013f, Word(0)), .. Record(0x0140), .. Record(0x013f, Word(0)), .. Record(0x0140),
+            .. Record(0x0127), .. Record(0x011d), .. Record(0x0121, [1]), .. Record(0x0129), .. Record(0x00b5)
+        ]);
+        Assert.Equal(GroupField, definition.Dataset.Execution?.Group?.Field);
+        Assert.Empty(definition.ChartGrids);
+    }
+
     private static MemoryStream MonthlyReport(string mutation = "") {
         byte[] parameter = Record(0x007a,
             Record(0x0071, Name("Amount"), [6, 0, 8, 0, 0, 0, 1, 0, 0, 0, 0, 8]),
