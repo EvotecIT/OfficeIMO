@@ -27,6 +27,7 @@ namespace OfficeIMO.Access {
                 yield return Row(3, flag: (short)(union.All ? 1 : 3));
                 yield return Row(5, 1, alias: "X7YZ_____1", expression: union.Left.Sql.TrimEnd(';') + " ");
                 yield return Row(5, 2, alias: "X7YZ_____2", expression: union.Right.Sql.TrimEnd(';'));
+                if (union.Sort != null) yield return Row(11, name: union.Descending ? "d" : null, expression: union.SortExpression);
                 yield return Row(255);
                 yield break;
             }

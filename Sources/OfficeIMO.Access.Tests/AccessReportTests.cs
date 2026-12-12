@@ -252,7 +252,8 @@ namespace OfficeIMO.Access.Tests {
             var archive = schema.Tables.Add("Archive");
             var description = archive.Columns.Add("Description", AccessDataType.ShortText, 80);
             var amount = archive.Columns.Add("Amount", AccessDataType.Int32);
-            schema.Queries.Add("Inventory", new AccessUnion(new AccessSelect(item, units), new AccessSelect(description, amount), all));
+            var inventory = new AccessUnion(new AccessSelect(item, units), new AccessSelect(description, amount), all);
+            schema.Queries.Add("Inventory", all ? inventory.OrderBy(item, descending: true) : inventory);
             using var app = schema.BuildApplication();
             var fields = app.Tables["Stock"].Columns;
             AccessDesign Layout() => new AccessDesign("Items").Bind(app.Queries["Inventory"])

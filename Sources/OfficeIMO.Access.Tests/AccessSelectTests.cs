@@ -39,6 +39,53 @@ namespace OfficeIMO.Access.Tests {
         [Theory]
         [InlineData(AccessFileFormat.Mdb)]
         [InlineData(AccessFileFormat.Accdb)]
+        public void UnionSortFollowsOneProjectedOutputAcrossRenameAndReplacement(AccessFileFormat format) {
+            using var model = AccessDocument.Create(new AccessCreateOptions { Format = format });
+            var left = model.Tables.Add("Items").Columns;
+            var key = left.Add("Id", AccessDataType.Int32);
+            var label = left.Add("Label", AccessDataType.ShortText, 30);
+            var hidden = left.Add("Hidden", AccessDataType.Int32);
+            var right = model.Tables.Add("Archive").Columns;
+            var other = right.Add("Id", AccessDataType.Int32);
+            var title = right.Add("Title", AccessDataType.ShortText, 30);
+            var union = new AccessUnion(new AccessSelect(key, label), new AccessSelect(other, title), all: true);
+            Assert.Throws<ArgumentException>(() => union.OrderBy(other));
+            Assert.Throws<ArgumentException>(() => union.OrderBy(hidden));
+            var sorted = union.OrderBy(label, descending: true);
+            var query = model.Queries.Add("ByName", sorted);
+            model.Queries.Add("Unordered", union);
+            label.Rename("Item name");
+            Assert.EndsWith("ORDER BY [Item name] DESC;", query.Sql);
+            using var input = new MemoryStream();
+            model.Save(input);
+            input.Position = 0;
+            using var copy = AccessDocument.Load(input);
+            var saved = copy.Queries["ByName"];
+            Assert.Equal(query.Sql, saved.Sql);
+            Assert.DoesNotContain("ORDER BY", copy.Queries["Unordered"].Sql);
+            var fields = copy.Tables["Items"].Columns;
+            var archived = copy.Tables["Archive"].Columns;
+            var revision = new AccessUnion(new AccessSelect(fields["Id"], fields["Item name"]),
+                new AccessSelect(archived["Id"], archived["Title"]));
+            using (copy.BeginUpdate()) {
+                saved.Replace(revision);
+                Assert.DoesNotContain("ORDER BY", saved.Sql);
+            }
+            Assert.Equal(query.Sql, saved.Sql);
+            saved.Replace(revision.OrderBy(fields["Id"]));
+            using var output = new MemoryStream();
+            copy.Save(output);
+            output.Position = 0;
+            using var result = AccessDocument.Load(output);
+            Assert.EndsWith("ORDER BY [Id];", result.Queries["ByName"].Sql);
+            Assert.DoesNotContain("UNION ALL", result.Queries["ByName"].Sql);
+            result.Queries.Remove("ByName");
+            Assert.Equal("Unordered", Assert.Single(result.Queries).Name);
+        }
+
+        [Theory]
+        [InlineData(AccessFileFormat.Mdb)]
+        [InlineData(AccessFileFormat.Accdb)]
         public void LoadedUnionTracksDistinctSourcesAndRestoresBranchOrderOnRollback(AccessFileFormat format) {
             using var model = AccessDocument.Create(new AccessCreateOptions { Format = format });
             foreach (var name in new[] { "East West", "North", "South" }) {

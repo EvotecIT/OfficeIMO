@@ -8,6 +8,8 @@ namespace OfficeIMO.Access.Verification {
                 case ("--add-pass-through", 3): AddPassThrough(args[1], args[2]); return true;
                 case ("--revise-pass-through", 3): RevisePassThrough(args[1], args[2]); return true;
                 case ("--verify-pass-through", 2): VerifyPassThrough(args[1]); return true;
+                case ("--ordered-union", 2): OrderedUnion(args[1], false); return true;
+                case ("--replace-ordered-union", 2): OrderedUnion(args[1], true); return true;
                 case ("--add-union", 3): AddUnion(args[1], args[2]); return true;
                 case ("--revise-union", 3): ReviseUnion(args[1], args[2]); return true;
                 case ("--verify-union", 2): VerifyUnion(args[1]); return true;
@@ -98,6 +100,28 @@ namespace OfficeIMO.Access.Verification {
                 throw new InvalidDataException("Pass-through SQL or dependencies changed on design save.");
             document.Queries.Remove(query.Name);
             document.Queries["UniqueIds"].Rename("RenamedUnion");
+        }
+
+        private static void OrderedUnion(string directory, bool replace) {
+            foreach (string extension in new[] { "mdb", "accdb" }) {
+                using var document = replace
+                    ? AccessDocument.Load(Path.Combine(directory, "producer." + extension))
+                    : AccessDocument.Create(new AccessCreateOptions { Format = extension == "mdb" ? AccessFileFormat.Mdb : AccessFileFormat.Accdb });
+                if (!replace) {
+                    document.Tables.Add("Items").Columns.Add("Item label", AccessDataType.ShortText, 40);
+                    document.Tables.Add("Archive").Columns.Add("Title", AccessDataType.ShortText, 40);
+                }
+                var item = document.Tables["Items"].Columns["Item label"];
+                var title = document.Tables["Archive"].Columns["Title"];
+                var union = new AccessUnion(new AccessSelect(item), new AccessSelect(title), all: !replace);
+                if (replace) {
+                    document.Queries["NativeOrder"].Replace(union.OrderBy(item, descending: true));
+                    document.Queries["ByTitle"].Replace(union.OrderBy(item));
+                } else {
+                    document.Queries.Add("ByTitle", union.OrderBy(item, descending: true));
+                }
+                document.Save(Path.Combine(directory, (replace ? "replaced." : "native.") + extension));
+            }
         }
 
         private static void AddUnion(string inputPath, string outputPath) {

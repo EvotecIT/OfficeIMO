@@ -86,7 +86,7 @@ Use `loaded.Queries.Add("AllCustomers", new AccessSelect(fields["CustomerId"], f
 
 All saved queries must match the [supported query record layouts](SUPPORT.md). An Access 16 design save can leave an empty VBA project and navigation tables. The writer accepts the qualified empty project, checks its streams and retained permission rows byte for byte, and rejects modules, forms, reports, macros and unrecognized records. No query runs during editing or saving.
 
-Use `new AccessUnion(first, second, all: true)` to combine two unordered projections and retain duplicate rows. Both projections must have matching scalar types and no parameters. Omit `all` for distinct rows. On a loaded database, `Replace` can swap the two branches or change duplicate handling. `Dependencies` lists each distinct source table once.
+Use `new AccessUnion(first, second, all: true)` to combine two unordered projections and retain duplicate rows. Both projections must have matching scalar types and no parameters. Omit `all` for distinct rows. To sort the combined output, call `new AccessUnion(first, second).OrderBy(item, descending: true)` with a projected column from `first`. The two branches stay unordered. On a loaded database, `Replace` can swap the two branches or change duplicate handling. `Dependencies` lists each distinct source table once.
 
 Use these definitions with the same table to save actions and a count crosstab. Saving an action leaves the records untouched.
 

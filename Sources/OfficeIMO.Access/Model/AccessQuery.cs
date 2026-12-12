@@ -16,6 +16,8 @@ namespace OfficeIMO.Access {
         internal readonly AccessSelect Left;
         internal readonly AccessSelect Right;
         internal readonly bool All;
+        internal readonly AccessColumn? Sort;
+        internal readonly bool Descending;
 
         /// <summary>Combines distinct rows by default. Set all to retain duplicates.</summary>
         public AccessUnion(AccessSelect left, AccessSelect right, bool all = false) {
@@ -27,6 +29,20 @@ namespace OfficeIMO.Access {
             CheckColumns();
         }
 
+        private AccessUnion(AccessUnion source, AccessColumn field, bool descending)
+            : this(source.Left, source.Right, source.All) {
+            Sort = field;
+            Descending = descending;
+        }
+
+        /// <summary>Orders the combined rows by one output field from the first projection.</summary>
+        public AccessUnion OrderBy(AccessColumn field, bool descending = false) {
+            Left.CheckSort(field);
+            if (!Left.Columns.Contains(field))
+                throw new ArgumentException("Choose a projected field from the first UNION branch.", nameof(field));
+            return new AccessUnion(this, field, descending);
+        }
+
         private void CheckColumns() {
             if (!Left.Columns.Select(c => c.DataType).SequenceEqual(Right.Columns.Select(c => c.DataType)) ||
                 Left.Columns.Any(c => c.DataType is AccessDataType.Binary or AccessDataType.LongText))
@@ -36,12 +52,15 @@ namespace OfficeIMO.Access {
         internal override void Validate(AccessDocument document) {
             Left.Validate(document);
             Right.Validate(document);
+            if (Sort != null) Left.CheckSort(Sort);
             CheckColumns();
         }
 
         internal override int Flags => 0x80;
         internal override bool References(AccessTable table) => Left.References(table) || Right.References(table);
         internal override bool References(AccessColumn field) => Left.References(field) || Right.References(field);
-        internal override string Sql => Left.Sql.TrimEnd(';') + (All ? "\nUNION ALL\n" : "\nUNION\n") + Right.Sql;
+        internal string? SortExpression => Sort == null ? null : $"[{Sort.Name}]";
+        internal override string Sql => Left.Sql.TrimEnd(';') + (All ? "\nUNION ALL\n" : "\nUNION\n") + Right.Sql.TrimEnd(';') +
+            (Sort == null ? "" : "\nORDER BY " + SortExpression + (Descending ? " DESC" : "")) + ";";
     }
 }

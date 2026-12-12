@@ -38,7 +38,7 @@ namespace OfficeIMO.Access {
             return new AccessSelect(Columns, Filters, field, descending);
         }
 
-        private void CheckSort(AccessColumn field) {
+        internal void CheckSort(AccessColumn field) {
             CheckField(field);
             if (field.DataType is not (AccessDataType.Int32 or AccessDataType.AutoNumber or AccessDataType.ShortText))
                 throw new NotSupportedException("Sort by an integer key or Short Text field.");
