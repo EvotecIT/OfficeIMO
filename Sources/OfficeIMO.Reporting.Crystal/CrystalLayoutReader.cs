@@ -296,7 +296,10 @@ internal sealed partial class CrystalLayoutReader {
                         item is ReportGroupedChartItem { ChartType: OfficeChartType.Pie or OfficeChartType.Doughnut }));
             unassessedPrinterOption = standardPageSetup && !_subreport && _crossTabs.Count == 0
                 && paperRectangleCount == 1 && recordedPrinter.HasUnassessedCompactOption(pageSetup!, _isVersionTwelve, _isVersionFourteen);
-            Require(unassessedPrinterOption || recordedPrinter.MatchesPageSetupTail(pageSetup!, allowAlternateDefaultForm),
+            bool ungroupedForm = _isVersionFourteen && !_subreport && standardPageSetup && paperRectangleCount == 1
+                && _dataset.Execution?.Group is null && !_hasGroupBands && _crossTabs.Count == 0
+                && _chartGrids.Count == 0 && _positionedSubreports is null && detailColumns is null;
+            Require(unassessedPrinterOption || recordedPrinter.MatchesPageSetupTail(pageSetup!, allowAlternateDefaultForm, ungroupedForm),
                 "Printer page setup options");
         }
         Require(margins.Length == 4 && width > Points((long)margins[0] + margins[1])

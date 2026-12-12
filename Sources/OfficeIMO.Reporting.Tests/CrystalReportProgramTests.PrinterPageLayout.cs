@@ -9,6 +9,18 @@ namespace OfficeIMO.Reporting.Tests;
 
 public sealed partial class CrystalReportProgramTests {
     [Fact]
+    public void UngroupedDefaultFormRequiresTheCompletePortraitA4Record() {
+        var printer = new CrystalPrinterSettings(1, 9, "crPaperSizeDefault", HasCompatibleDeviceOptions: true, UsesDeviceFonts: false);
+        byte[] setup = CompactPortraitPageSetup(2);
+        setup[13] = 0;
+        Assert.False(printer.MatchesPageSetupTail(new CrystalRecordReader(setup)));
+        Assert.True(printer.MatchesPageSetupTail(new CrystalRecordReader(setup), allowUngroupedDefaultForm: true));
+        Assert.False((printer with { Orientation = 2 }).MatchesPageSetupTail(new CrystalRecordReader(setup), allowUngroupedDefaultForm: true));
+        setup[19] = 1;
+        Assert.False(printer.MatchesPageSetupTail(new CrystalRecordReader(setup), allowUngroupedDefaultForm: true));
+    }
+
+    [Fact]
     public void CrystalCalendarPrinterQualifiesOnlyTheObservedPortraitDefaultFormVariant() {
         var printer = new CrystalPrinterSettings(1, 9, "crPaperSizeDefault", HasCompatibleDeviceOptions: true, UsesDeviceFonts: false);
         byte[] normal = CompactPortraitPageSetup(2);

@@ -105,8 +105,12 @@ internal readonly record struct CrystalPrinterSettings(int Orientation, int Pape
         return true;
     }
 
-    internal bool MatchesPageSetupTail(CrystalRecordReader setup, bool allowAlternateDefaultForm = false) {
+    internal bool MatchesPageSetupTail(CrystalRecordReader setup, bool allowAlternateDefaultForm = false,
+        bool allowUngroupedDefaultForm = false) {
         if (FormName == DefaultFormName) {
+            if (allowUngroupedDefaultForm && Orientation == 1 && PaperSize == A4
+                && setup.Remaining == UngroupedPageSetupTail.Length && setup.PeekByte(23) == 3)
+                return setup.Matches(UngroupedPageSetupTail);
             bool alternateForm = allowAlternateDefaultForm && Orientation == 1 && PaperSize == A4
                 && setup.Remaining == DefaultFormPageSetupTail.Length && setup.PeekByte(19) == 1;
             return setup.Matches(alternateForm ? AlternateDefaultFormPageSetupTail : DefaultFormPageSetupTail);
@@ -189,6 +193,7 @@ internal readonly record struct CrystalPrinterSettings(int Orientation, int Pape
             1, 0, 1, 0, 0, 0, 0
         ];
 
+    private static readonly byte[] UngroupedPageSetupTail = CreateDefaultFormPageSetupTail(option: 3);
     private static readonly byte[] WeeklyPageSetupTail = CreateDefaultFormPageSetupTail(option: 5);
     private static readonly byte[] DefaultFormPageSetupTail = CreateDefaultFormPageSetupTail();
     private static readonly byte[] AlternateDefaultFormPageSetupTail = CreateDefaultFormPageSetupTail(alternate: true);
