@@ -18,11 +18,11 @@ internal static partial class ProjectNativeSchedulingProfile {
             assignment.ActualFinish != (remaining.Minutes == 0 ? finish : (DateTime?)null) ||
             task.ActualFinish != assignment.ActualFinish || (assignment.OvertimeWork?.Minutes ?? 0m) != 0 ||
             (assignment.ActualOvertimeWork?.Minutes ?? 0m) != 0) return false;
-        var resource = assignment.Resource.Calendar ?? assignment.Document.Calendar;
-        if (resource == null) return false;
+        var calendars = ProjectCalendarMath.AssignmentCalendars(assignment);
+        if (calendars.Length == 0) return false;
         decimal units = assignment.Units.Value.Value;
         try {
-            var calendar = new ProjectCalendarMath(task.Calendar == null ? new[] { resource } : new[] { resource, task.Calendar }, 367, token);
+            var calendar = new ProjectCalendarMath(calendars, 367, token);
             if (calendar.Snap(start, true) != start || calendar.Between(start, finish) * units != work.Minutes) return false;
             var stop = calendar.Add(start, actual.Minutes / units);
             var resume = remaining.Minutes == 0 ? stop : calendar.Snap(stop, true);

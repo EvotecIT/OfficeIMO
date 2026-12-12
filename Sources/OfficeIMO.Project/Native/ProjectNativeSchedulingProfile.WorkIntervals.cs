@@ -19,8 +19,8 @@ internal static partial class ProjectNativeSchedulingProfile {
         if (task.IsSummary || task.IsManual == true || task.IsCritical != false || task.Deadline != null ||
             task.Duration?.IsElapsed != false || task.FreeSlackMinutes is not decimal free || free <= 0 ||
             lateStart <= start || lateFinish <= finish || lateStart - start > TimeSpan.FromDays(31) ||
-            lateFinish - finish > TimeSpan.FromDays(31) || task.Document.Calendar is not ProjectCalendar calendar ||
-            task.Calendar != null && task.Calendar != calendar || calendar.BaseCalendar != null ||
+            lateFinish - finish > TimeSpan.FromDays(31) || (task.Calendar ?? task.Document.Calendar) is not ProjectCalendar calendar ||
+            calendar.BaseCalendar != null ||
             calendar.WorkWeeks.Count != 0 || calendar.Exceptions.Count != 0) return null;
         try {
             var math = new ProjectCalendarMath(new[] { calendar }, 33, token);

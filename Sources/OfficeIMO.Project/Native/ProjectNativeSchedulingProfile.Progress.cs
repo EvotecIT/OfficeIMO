@@ -9,8 +9,8 @@ internal static partial class ProjectNativeSchedulingProfile {
         actualEnd = default;
         resume = null;
         var task = assignment.Task!;
-        var resource = assignment.Resource!.Calendar ?? assignment.Document.Calendar;
-        if (resource == null || (finish.Date - start.Date).Days >= 366 || units is not (1m or .5m) ||
+        var calendars = ProjectCalendarMath.AssignmentCalendars(assignment);
+        if (calendars.Length == 0 || (finish.Date - start.Date).Days >= 366 || units is not (1m or .5m) ||
             task.Start != start || task.Finish != finish || task.ActualStart != start ||
             assignment.ActualWork is not ProjectWork actual || assignment.RemainingWork is not ProjectWork remaining ||
             remaining.Minutes < 0 || actual.Minutes + remaining.Minutes != work ||
@@ -26,7 +26,7 @@ internal static partial class ProjectNativeSchedulingProfile {
                 record.Value(ActualWorkCurve) is not ProjectNativeValue completed ||
                 record.Value(RemainingWorkCurve) is not ProjectNativeValue pending ||
                 !IsFlatActual(completed, actual.Minutes, units) || !IsFlatRemainder(pending, remaining.Minutes, units)) return false;
-            var calendar = new ProjectCalendarMath(task.Calendar == null ? new[] { resource } : new[] { resource, task.Calendar }, 367, token);
+            var calendar = new ProjectCalendarMath(calendars, 367, token);
             if (calendar.Snap(start, true) != start || calendar.Between(start, finish) * units != work) return false;
             actualEnd = calendar.Add(start, actual.Minutes / units);
             if (assignment.Stop != actualEnd || task.Stop != actualEnd) return false;

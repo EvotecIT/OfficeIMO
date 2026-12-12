@@ -40,8 +40,16 @@ internal sealed partial class ProjectScheduler {
             _token.ThrowIfCancellationRequested();
             if (task.TimephasedData.Any(v => !v.Type.HasValue))
                 Error("PROJECT_TIMEPHASED_TYPE_REQUIRED", "Task timephased records require an explicit type before calculation.", task);
-            if (!_options.CalculateAssignments && task.IgnoreResourceCalendar == true)
-                Error("PROJECT_TASK_SCHEDULING_PROFILE", "Ignoring resource calendars requires independent assignment calculation.", task);
+            if (!_options.CalculateAssignments && task.IgnoreResourceCalendar == true) {
+                string location = "/Task[UID=" + task.Uid + "]/IgnoreResourceCalendar";
+                if (!_options.RequireQualifiedNativeInput && _document.NativeSource is { CanRecalculate: false } imported &&
+                    imported.Snapshot.TryGetValue(location, out var stored) && stored is true) {
+                    _diagnostics.Add(ProjectDiagnostics.Create("PROJECT_NATIVE_RESOURCE_CALENDAR_PROFILE", OfficeDiagnosticSeverity.Warning,
+                        "The native date projection uses the task calendar without recalculating individual assignments.", location));
+                } else {
+                    Error("PROJECT_TASK_SCHEDULING_PROFILE", "Ignoring resource calendars requires independent assignment calculation.", task);
+                }
+            }
             if (task.LevelingDelay?.Value > 0 && _document.Settings.ScheduleFromStart == false)
                 Error("PROJECT_LEVELING_BACKWARD", "Preserved leveling delays require forward scheduling; clear them explicitly before scheduling backward.", task);
             var source = _document.Source?.Element(task);

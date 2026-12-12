@@ -14,11 +14,10 @@ internal static partial class ProjectNativeSchedulingProfile {
             assignment.Start is not DateTime start || assignment.Finish is not DateTime finish ||
             finish <= start || (finish.Date - start.Date).Days >= 366) return false;
 
-        var resource = assignment.Resource.Calendar ?? assignment.Document.Calendar;
-        if (resource == null) return false;
+        var calendars = ProjectCalendarMath.AssignmentCalendars(assignment);
+        if (calendars.Length == 0) return false;
         try {
-            var calendar = new ProjectCalendarMath(assignment.Task.Calendar == null ? new[] { resource }
-                : new[] { resource, assignment.Task.Calendar }, 367, token);
+            var calendar = new ProjectCalendarMath(calendars, 367, token);
             var contour = assignment.WorkContour ?? ProjectWorkContour.Flat;
             if (assignment.Task.Start is DateTime taskStart) {
                 decimal delay = assignment.DelayMinutes ?? 0m;

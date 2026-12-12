@@ -2,6 +2,46 @@ namespace OfficeIMO.Project.Tests;
 
 public sealed class ProjectAssignmentDelayTests {
     [Fact]
+    public void SiteCalendarOverrideUsesTheSameWorkingTimeForCalculationAndNativeSave() {
+        using var native = ProjectDocument.Load(ProjectNativeTests.Fixture("Site.mpp", "Project2024Contours"));
+        using var xml = ProjectDocument.Load(ProjectNativeTests.Fixture("Site.xml", "Project2024Contours"));
+        using var plan = ProjectDocument.Create().StartsOn(new DateTime(2026, 10, 5, 8, 0, 0)).StandardWorkingWeek();
+        var engineer = plan.Resources.AddWork("Engineer");
+        engineer.StandardRate = 125;
+        engineer.Calendar = plan.Calendars.Add("Engineer", plan.Calendar);
+        var away = engineer.Calendar.Exceptions.Add();
+        away.Name = "Out of office";
+        away.FromDate = new DateTime(2026, 10, 6);
+        away.ToDate = new DateTime(2026, 10, 6, 23, 59, 0);
+        away.IsWorking = false;
+        var site = plan.Calendars.AddStandardWorkingWeek("Site");
+        foreach (bool ignore in new[] { false, true }) {
+            var task = plan.Tasks.Add("Site " + ignore);
+            task.Duration = ProjectDuration.WorkingDays(3);
+            task.Calendar = site;
+            task.IgnoreResourceCalendar = ignore;
+            plan.Assignments.Add(task, engineer, ProjectUnits.Percent(100));
+        }
+        var options = new ProjectScheduleOptions { CalculateAssignments = true };
+        plan.Recalculate(options);
+        using var output = new MemoryStream();
+        plan.Save(output, new ProjectSaveOptions { Format = ProjectFileFormat.Mpp14 });
+        using var copy = ProjectDocument.Load(new MemoryStream(output.ToArray()));
+        copy.Recalculate(options);
+        foreach (int uid in new[] { 1, 2 }) {
+            var expected = xml.Tasks.GetByUid(uid);
+            foreach (var document in new[] { native, copy }) {
+                var task = document.Tasks.GetByUid(uid);
+                Assert.Equal(expected.IgnoreResourceCalendar, task.IgnoreResourceCalendar);
+                Assert.Equal(expected.Finish, task.Finish);
+                Assert.Equal(expected.Work, task.Work);
+                Assert.Equal(expected.FreeSlackMinutes, task.FreeSlackMinutes);
+            }
+        }
+        Assert.Equal(480m, copy.Tasks.GetByUid(2).TotalSlackMinutes);
+    }
+
+    [Fact]
     public void PairedAssignmentsKeepIndividualWorkingDelaysThroughCalculationAndMpp14() {
         using var native = ProjectDocument.Load(ProjectNativeTests.Fixture("Staggered.mpp", "Project2024Contours"));
         using var xml = ProjectDocument.Load(ProjectNativeTests.Fixture("Staggered.xml", "Project2024Contours"));

@@ -60,6 +60,7 @@ internal sealed partial class ProjectNativeWriter {
         Field(editor, uid, path, "Deadline", 0x0b400000u | 0x1b5, Kind.Date, 1);
         Field(editor, uid, path, "ConstraintDate", 0x0b400000u | 0x12, Kind.Date, 1);
         if (_profile == ProjectNativeProfile.Mpp14) {
+            Field(editor, uid, path, "IgnoreResourceCalendar", ProjectNativeSchedulingProfile.IgnoreResourceCalendar, Kind.Boolean);
             Field(editor, uid, path, "IsManual", 0x0b400000u | 0x500, Kind.Boolean, 1);
             Field(editor, uid, path, "IsActive", 0x0b400000u | 0x4ff, Kind.Boolean, 1);
         } else {

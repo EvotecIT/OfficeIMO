@@ -35,6 +35,16 @@
       "file": "Staggered.xml",
       "sha256": "1a886e3f9040540f1ad1f885bc5342d5af9d9d2d0fbd18e30d7f1c232682c3ff",
       "bytes": 43915
+    },
+    {
+      "file": "Site.mpp",
+      "sha256": "7f2f42b1c2b9063101ebe5a16082baf380afef5d3fd6a799a6e288f72c0b0618",
+      "bytes": 238080
+    },
+    {
+      "file": "Site.xml",
+      "sha256": "d2cb06438084cb6d824e2ba5639b446da120926e6f16289330646cb78de071ab",
+      "bytes": 26395
     }
   ]
 }

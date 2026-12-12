@@ -25,6 +25,18 @@ public sealed partial class ProjectCalendar {
 
 /// <summary>One calculation's bounded calendar intersection, shared by duration, dependency, and resource analysis.</summary>
 internal sealed class ProjectCalendarMath {
+    internal static ProjectCalendar[] AssignmentCalendars(ProjectAssignment assignment) {
+        var task = assignment.Task!;
+        var fallback = assignment.Document.Calendar ?? task.Calendar;
+        if (task.IgnoreResourceCalendar == true) {
+            var selected = task.Calendar ?? fallback;
+            return selected == null ? Array.Empty<ProjectCalendar>() : new[] { selected };
+        }
+        var resource = assignment.Resource?.Calendar ?? fallback;
+        if (resource == null) return Array.Empty<ProjectCalendar>();
+        return task.Calendar == null || task.Calendar == resource ? new[] { resource } : new[] { resource, task.Calendar };
+    }
+
     private readonly ProjectCalendar[] _calendars;
     private readonly int _maxDays;
     private readonly CancellationToken _token;

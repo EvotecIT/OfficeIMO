@@ -273,6 +273,9 @@ public sealed class ProjectNativeSchedulingProfileTests {
 
         projection.Report.ThrowIfErrors();
         Assert.Contains(projection.Tasks, task => task.TaskUid == 3);
+        Assert.True(native.Tasks.GetByUid(3).IgnoreResourceCalendar);
+        Assert.Contains(projection.Report.Diagnostics, item => item.Code == "PROJECT_NATIVE_RESOURCE_CALENDAR_PROFILE"
+            && item.Severity == OfficeDiagnosticSeverity.Warning && item.Location == "/Task[UID=3]/IgnoreResourceCalendar");
         Assert.Contains(strict.Report.Diagnostics, item => item.Code == "PROJECT_NATIVE_RESOURCE_CALENDAR_PROFILE"
             && item.Severity == OfficeDiagnosticSeverity.Error && item.Location == "/Task[UID=3]/IgnoreResourceCalendar");
         Assert.Empty(strict.Tasks);

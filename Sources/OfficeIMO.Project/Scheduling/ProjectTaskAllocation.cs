@@ -62,13 +62,7 @@ internal sealed partial class ProjectTaskAllocation {
         _entries = assignments.Select(a => {
             token.ThrowIfCancellationRequested();
             if (a.Resource == null) throw new InvalidOperationException("Resolve every assignment resource before calculating work and costs.");
-            var selected = new List<ProjectCalendar>();
-            if (task.IgnoreResourceCalendar == true) selected.Add(task.Calendar ?? projectCalendar);
-            else {
-                selected.Add(a.Resource.Calendar ?? projectCalendar);
-                if (task.Calendar != null) selected.Add(task.Calendar);
-            }
-            var entry = new Entry { Assignment = a, Calendar = calendar(selected), Resource = new ProjectResourceTimeline(a.Resource),
+            var entry = new Entry { Assignment = a, Calendar = calendar(ProjectCalendarMath.AssignmentCalendars(a)), Resource = new ProjectResourceTimeline(a.Resource),
                 Units = a.Units?.Value ?? a.Resource.MaxUnits?.Value ?? 1m };
             Prepare(entry, work.Length > 0, redistribute && a.Resource.Type == ProjectResourceType.Work ? ProjectTimeUnits.MultiplyDivideMinutes(remaining!.Value, entry.Units, totalUnits) : (decimal?)null);
             entry.RemainingCalendar = splits == null || splits.Count == 0 ? entry.Calendar : entry.Calendar.Excluding(splits);

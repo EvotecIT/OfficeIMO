@@ -19,10 +19,9 @@ internal static partial class ProjectNativeSchedulingProfile {
     private static ProjectCalendarMath? CurveCalendar(ProjectAssignment assignment, DateTime start, DateTime finish, CancellationToken token) {
         if ((finish.Date - start.Date).Days >= 366 || assignment.Task!.Start != start || assignment.Task.Finish != finish)
             return null;
-        var resource = assignment.Resource!.Calendar ?? assignment.Document.Calendar;
-        if (resource == null) return null;
-        var calendar = new ProjectCalendarMath(assignment.Task.Calendar == null ? new[] { resource }
-            : new[] { resource, assignment.Task.Calendar }, 367, token);
+        var calendars = ProjectCalendarMath.AssignmentCalendars(assignment);
+        if (calendars.Length == 0) return null;
+        var calendar = new ProjectCalendarMath(calendars, 367, token);
         return calendar.Snap(start, true) == start ? calendar : null;
     }
 

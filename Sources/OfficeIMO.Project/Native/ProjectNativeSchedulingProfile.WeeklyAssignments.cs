@@ -32,10 +32,9 @@ internal static partial class ProjectNativeSchedulingProfile {
             var record = table.Records.Single(r => r.Uid == work.Uid);
             if (!HasQualifiedWorkMetadata(record) || record.Value(RemainingWorkCurve) is not ProjectNativeValue curve)
                 return false;
-            var resourceCalendar = work.Resource!.Calendar ?? document.Calendar;
-            if (resourceCalendar == null) return false;
-            var calendar = new ProjectCalendarMath(work.Task.Calendar == null ? new[] { resourceCalendar }
-                : new[] { resourceCalendar, work.Task.Calendar }, 367, token);
+            var calendars = ProjectCalendarMath.AssignmentCalendars(work);
+            if (calendars.Length == 0) return false;
+            var calendar = new ProjectCalendarMath(calendars, 367, token);
             decimal span = calendar.Between(start, finish);
             if (span <= 0 || calendar.Snap(start, true) != start || calendar.Add(start, span) != finish)
                 return false;

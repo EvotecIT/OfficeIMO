@@ -13,3 +13,7 @@ Four automatic five-day tasks start on the same Monday with the same engineer. T
 ## Staggered pair
 
 Four two-day tasks start on the same Monday with the engineer at 100% and a reviewer at 50% costing 100 per hour. Set the reviewer assignment delay to zero, 90, 480 and 600 working minutes in sequence. Each task has 16 hours of engineering and eight hours of review. The third review starts Tuesday at 08:00 after a full working day of delay.
+
+## Site pair
+
+The engineer has a nonworking exception on Tuesday 6 October. Two three-day tasks starting Monday 5 October use a separate Site calendar copied from Standard and the same engineer at 100%. The second task ignores the resource calendar and finishes on Wednesday. The first finishes on Thursday.

@@ -20,6 +20,8 @@ internal static partial class ProjectNativeCodec {
             if (ordered.Count >= options.MaxTasks) throw new InvalidDataException("Native task budget exceeded.");
             var task = new ProjectTask(document, record.Uid) {
                 LevelingDelay = delay,
+                IgnoreResourceCalendar = document.NativeInfo.Profile == ProjectNativeProfile.Mpp14
+                    ? record.Boolean(ProjectNativeSchedulingProfile.IgnoreResourceCalendar) : null,
                 DisplayId = record.Integer(0x0b400017), Name = record.Text(0x0b40000e),
                 Wbs = record.Text(0x0b400010), Contact = record.Text(0x0b400070), IsNull = false,
                 PhysicalPercentComplete = record.Integer(0x0b40045f),
