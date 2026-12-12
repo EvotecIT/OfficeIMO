@@ -19,6 +19,10 @@ namespace OfficeIMO.Tests {
                 Assert.Equal("legacy-doc-write-supported", supported.DiagnosticCode);
                 Assert.True(supported.EncodedByteCount > 0);
                 Assert.Same(supported, supported.EnsureSupported());
+
+                LegacyDocWriteAssessment limited = supportedDocument.AssessLegacyDocWrite(new WordSaveOptions { MaxOutputBytes = 64 });
+                Assert.False(limited.IsSupported);
+                Assert.Equal("legacy-doc-write-output-limit", limited.DiagnosticCode);
             }
 
             byte[] unsupportedBytes = LegacyDocTestBuilder.CreateSimpleDocWithUnsupportedFeatureStorage("Preserve-only body");

@@ -24,6 +24,8 @@ public sealed partial class PowerPointDocument {
         PowerPointDocumentConversionOptions? options = null,
         CancellationToken cancellationToken = default) {
         options ??= new PowerPointDocumentConversionOptions();
+        // Every branch takes these settings, so unsupported ones are refused before the source is read.
+        options.SaveOptions?.Validate();
         OfficeFileConversion.Paths paths = OfficeFileConversion.ValidatePaths(
             sourcePath,
             destinationPath,

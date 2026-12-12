@@ -28,6 +28,7 @@ namespace OfficeIMO.Tests {
                 case "limit":
                     remove.MaxOutputBytes = 1;
                     Assert.Throws<IOException>(() => document.ToBytes(remove));
+                    Assert.Throws<IOException>(() => document.ExportFlatOpc(remove));
                     Assert.Throws<IOException>(() => document.Save(new MemoryStream(), remove));
                     remove.MaxOutputBytes = long.MaxValue;
                     break;
