@@ -32,6 +32,20 @@ public sealed partial class ImageMetadataEvidenceTests {
     }
 
     [Fact]
+    public void GifKeepsUnchangedLegacyEncodedXmpWhenOtherMetadataIsApplied() {
+        byte[] legacy = Encoding.ASCII.GetBytes("<?xml version='1.0' encoding='ISO-8859-1'?><x:xmpmeta xmlns:x='adobe:ns:meta/' title='Caf#'/>");
+        legacy[Array.IndexOf(legacy, (byte)'#')] = 0xE9;
+        byte[] source = ReviewGif(ReviewGifApplication("XMP DataXMP", legacy, rawXmp: true));
+        OfficeImageMetadata metadata = OfficeImageMetadata.Read(source);
+        Assert.Equal(legacy, metadata.XmpProfile);
+
+        byte[] output = OfficeImageMetadata.Apply(source, metadata);
+
+        Assert.Equal(legacy, OfficeImageMetadata.Read(output).XmpProfile);
+        Assert.Throws<FormatException>(() => OfficeImageMetadata.Apply(ReviewGif(), metadata));
+    }
+
+    [Fact]
     public void GifRejectsXmpItCouldNotReadBack() {
         var metadata = OfficeImageMetadata.Read(ReviewGif());
         metadata.XmpProfile = Encoding.Unicode.GetPreamble().Concat(Encoding.Unicode.GetBytes("<x:xmpmeta xmlns:x='adobe:ns:meta/'/>")).ToArray();

@@ -325,17 +325,23 @@ internal static partial class OfficeProvenanceGif {
         // Accept the raw fallback only for a well-formed packet, and leave the walker's state unchanged otherwise.
         int fallbackEntryCount = entryCount;
         int fallbackTrailer = nextRawTrailer;
+        // Retain nothing until the packet is known to be valid, so rejected candidates cost no copy.
         if (!TryReadRawXmpApplicationData(
                 data, payloadOffset, maximumPacketBytes, ref fallbackEntryCount, maximumEntries, cancellationToken, ref fallbackTrailer,
-                out byte[] fallbackPacket, out int fallbackEnd, out int fallbackStart, maximumRetainedPacketBytes, omittedPacket) ||
+                out _, out int fallbackEnd, out int fallbackStart, maximumRetainedPacketBytes: -1) ||
             !IsWellFormedRawXmp(data, payloadOffset, fallbackStart - payloadOffset, maximumPacketBytes, maximumEntries, cancellationToken)) {
             // The trailer position depends only on the data, so keep it even when the candidate is rejected.
             nextRawTrailer = fallbackTrailer;
             return false;
         }
+        int fallbackLength = fallbackStart - payloadOffset;
+        if (fallbackLength > maximumRetainedPacketBytes) omittedPacket?.Invoke(fallbackLength);
+        else {
+            packet = new byte[fallbackLength];
+            Buffer.BlockCopy(data, payloadOffset, packet, 0, fallbackLength);
+        }
         entryCount = fallbackEntryCount;
         nextRawTrailer = fallbackTrailer;
-        packet = fallbackPacket;
         extensionEnd = fallbackEnd;
         trailerStart = fallbackStart;
         return true;
