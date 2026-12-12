@@ -67,4 +67,15 @@ public sealed class HtmlBorderAreaTests {
         var raster = OfficeDrawingRasterRenderer.Render(rendered.Pages[0].CreateDrawing());
         Assert.Equal(0, raster.GetPixel(50, 5).R);
     }
+
+    [Fact]
+    public void OuterShadowDoesNotFillTheBorderAreaInterior() {
+        var rendered = HtmlRenderTestDriver.Render(
+            "<div style='width:40px;height:40px;background:blue;border:10px solid transparent;" +
+            "background-clip:border-area;box-shadow:0px 0px 0px 0px black'></div>",
+            new HtmlRenderOptions { Mode = HtmlRenderMode.Continuous, ViewportWidth = 100, Margins = HtmlRenderMargins.All(0) });
+        var raster = OfficeDrawingRasterRenderer.Render(rendered.Pages[0].CreateDrawing());
+        Assert.Equal(0, raster.GetPixel(5, 25).R);
+        Assert.Equal(255, raster.GetPixel(25, 25).R);
+    }
 }
