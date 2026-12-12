@@ -6,6 +6,13 @@
   "packages": ["OfficeIMO.Project"],
   "entries": [
     {
+      "id": "project-preview-snapshot",
+      "title": "Schedule previews",
+      "action": "change",
+      "old": ["ProjectDependencyLagSchedule"],
+      "replacement": "Use `ProjectScheduleSnapshot` for the before and after results of `PreviewDependencyLag` and `PreviewScenario`. The native milestone lag preview still omits costs."
+    },
+    {
       "id": "project-view-render",
       "title": "Project view rendering",
       "action": "change",

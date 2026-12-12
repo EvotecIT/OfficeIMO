@@ -59,6 +59,29 @@ closure.SetRecurrence(new ProjectRecurrenceRule {
 
 For a new plan, assignment calculation fills missing task flags, display IDs and zero dependency lags. Loading and saving keep stored schedule values. `Recalculate`, `ApplySchedule` and `CalculateSchedule` update or inspect task dates explicitly.
 
+## Preview a schedule change
+
+Try a two-day lag between design and build in the delivery example. The callback
+edits a temporary copy. Each change includes the original and proposed task
+results, even when several tasks share a name.
+
+<!-- powerforge:code source="Build/DocumentationExamples/Project/Program.cs" region="Scenario" -->
+```csharp
+var preview = project.PreviewScenario(copy => {
+    copy.Dependencies[0].Lag = ProjectDuration.WorkingDays(2);
+});
+foreach (var change in preview.Changes) {
+    Console.WriteLine($"{change.TaskUid}  {change.FinishChange}  {change.CostChange}");
+}
+```
+<!-- /powerforge:code -->
+
+The default preview calculates assignment work and costs. Pass explicit
+`ProjectScheduleOptions` to choose another profile. A missing cost stays unknown.
+Check `preview.Before.Report` and `preview.After.Report` for calculation warnings.
+A preview leaves the source unchanged. To keep an edit, make it on the source
+and recalculate.
+
 ## What it does
 
 - **Author projects** with tasks, summaries, durations, dependencies, calendars, resources and assignments, with chainable edits and forward references.

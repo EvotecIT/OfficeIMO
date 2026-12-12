@@ -82,6 +82,15 @@ Assignment-enabled application refreshes resource cost, actual cost, and remaini
 
 ### Advanced calculation profile
 
+`PreviewScenario` calculates both passes on one temporary clone using the same options.
+It matches tasks by UID, rejects UID reuse, and reports changes to dates, duration,
+summary status, float, criticality, work and cost. Additions and deletions have one
+missing side. Summary costs already include children. The source must support
+strict cloning except for the reversible XML remaining-duration default for new
+tasks. Unresolved local references and calculation errors stop the comparison.
+The caller owns any external resolver and must supply consistent data in both passes.
+Native projections have the same limits as `CalculateSchedule`.
+
 Microsoft Project build **16.0.20326.20132** produced the synthetic XML fixtures in `Project2024Advanced`. They cover differing calendars, effort-driven changes, progress, rates/material usage, contours, splits, leveling, custom fields, outline codes, recurrence, and linked projects. The fixture manifest identifies the producer and each file. Application reopens additionally exercise authored/edited assignment schedules, lookup/outline values, and applied interruptions. These observations qualify the named combinations; native record decoding remains subject to the separate native matrix.
 
 | Area | Supported calculation | Boundary |

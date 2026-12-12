@@ -19,3 +19,12 @@ project.Validate().ThrowIfErrors();
 project.Save("Delivery.xml");
 project.Save("Delivery.mpp");
 #endregion
+
+#region Scenario
+var preview = project.PreviewScenario(copy => {
+    copy.Dependencies[0].Lag = ProjectDuration.WorkingDays(2);
+});
+foreach (var change in preview.Changes) {
+    Console.WriteLine($"{change.TaskUid}  {change.FinishChange}  {change.CostChange}");
+}
+#endregion

@@ -1,0 +1,66 @@
+namespace OfficeIMO.Project;
+
+public sealed partial class ProjectDocument {
+    private ProjectDocument CreateScenarioCopy(CancellationToken token) {
+        var options = new ProjectSaveOptions();
+        if (ResolveFormat(options) != ProjectFileFormat.Xml) return Clone(cancellationToken: token);
+        var defaults = new List<int>();
+        foreach (var task in AllTasks) {
+            token.ThrowIfCancellationRequested();
+            if (ProjectXmlCodec.RequiresRemainingDurationDefault(this, task)) defaults.Add(task.Uid);
+        }
+        if (defaults.Count == 0) return Clone(cancellationToken: token);
+        // Undo the XML-only import default before either calculation. Refuse all other losses.
+        options.Format = ProjectFileFormat.Xml;
+        var report = AssessSave(options, token);
+        report.ThrowIfErrors();
+        if (report.Diagnostics.Any(d => d.LossKind != OfficeConversionLossKind.None && d.Code != "PROJECT_XML_REMAINING_DURATION_DEFAULT"))
+            report.ThrowIfLoss();
+        options.AllowLoss = true;
+        var copy = Clone(options, token);
+        try {
+            foreach (int uid in defaults) {
+                token.ThrowIfCancellationRequested();
+                copy.Tasks.GetByUid(uid).RemainingDuration = null;
+            }
+            return copy;
+        } catch {
+            copy.Dispose();
+            throw;
+        }
+    }
+
+    /// <summary>
+    /// Compares schedules before and after an edit on a detached copy. The callback
+    /// runs synchronously and must finish its updates before returning. Both passes calculate
+    /// assignments by default. Supply schedule options to select another calculation profile.
+    /// </summary>
+    public ProjectScenarioResult PreviewScenario(Action<ProjectDocument> edit, ProjectScheduleOptions? options = null,
+        CancellationToken cancellationToken = default) {
+        if (edit == null) throw new ArgumentNullException(nameof(edit));
+        cancellationToken.ThrowIfCancellationRequested();
+        EnsureNotDisposed();
+        long revision = Revision;
+        var settings = options?.Snapshot() ?? new ProjectScheduleOptions { CalculateAssignments = true };
+        using var scenario = CreateScenarioCopy(cancellationToken);
+        var before = scenario.CalculateSchedule(settings, cancellationToken);
+        before.Report.ThrowIfErrors();
+        var identities = scenario.AllTasks.ToDictionary(t => t.Uid);
+        cancellationToken.ThrowIfCancellationRequested();
+        edit(scenario);
+        cancellationToken.ThrowIfCancellationRequested();
+        if (scenario.HasPendingReferences)
+            throw new InvalidOperationException("Resolve pending scenario references before comparison.");
+        foreach (var task in scenario.AllTasks) {
+            cancellationToken.ThrowIfCancellationRequested();
+            if (identities.TryGetValue(task.Uid, out var previous) && previous != task)
+                throw new InvalidOperationException("A scenario cannot reuse a deleted task UID.");
+        }
+        var after = scenario.CalculateSchedule(settings, cancellationToken);
+        after.Report.ThrowIfErrors();
+        EnsureNotDisposed();
+        if (Revision != revision || HasActiveUpdate || HasPendingReferences)
+            throw new InvalidOperationException("The source project changed during the scenario.");
+        return new ProjectScenarioResult(revision, before, after, cancellationToken);
+    }
+}

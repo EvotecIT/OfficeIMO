@@ -51,3 +51,27 @@ OfficeIMO.Project.ProjectPresentationKind.Report = 5 -> OfficeIMO.Project.Projec
 OfficeIMO.Project.ProjectPresentationKind.Table = 1 -> OfficeIMO.Project.ProjectPresentationKind
 OfficeIMO.Project.ProjectPresentationKind.View = 0 -> OfficeIMO.Project.ProjectPresentationKind
 static OfficeIMO.Project.ProjectNativeInfo.Read(System.IO.Stream! stream, OfficeIMO.Project.ProjectLoadOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Project.ProjectNativeInfo!
+*REMOVED*OfficeIMO.Project.ProjectDependencyLagImpactResult.After.get -> OfficeIMO.Project.ProjectDependencyLagSchedule!
+*REMOVED*OfficeIMO.Project.ProjectDependencyLagImpactResult.Before.get -> OfficeIMO.Project.ProjectDependencyLagSchedule!
+*REMOVED*OfficeIMO.Project.ProjectDependencyLagSchedule
+*REMOVED*OfficeIMO.Project.ProjectDependencyLagSchedule.Assignments.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Project.ProjectAssignmentSchedule!>!
+*REMOVED*OfficeIMO.Project.ProjectDependencyLagSchedule.Report.get -> OfficeIMO.Project.ProjectReport!
+*REMOVED*OfficeIMO.Project.ProjectDependencyLagSchedule.Tasks.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Project.ProjectTaskSchedule!>!
+OfficeIMO.Project.ProjectDependencyLagImpactResult.After.get -> OfficeIMO.Project.ProjectScheduleSnapshot!
+OfficeIMO.Project.ProjectDependencyLagImpactResult.Before.get -> OfficeIMO.Project.ProjectScheduleSnapshot!
+OfficeIMO.Project.ProjectDocument.PreviewScenario(System.Action<OfficeIMO.Project.ProjectDocument!>! edit, OfficeIMO.Project.ProjectScheduleOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Project.ProjectScenarioResult!
+OfficeIMO.Project.ProjectScenarioResult
+OfficeIMO.Project.ProjectScenarioResult.After.get -> OfficeIMO.Project.ProjectScheduleSnapshot!
+OfficeIMO.Project.ProjectScenarioResult.Before.get -> OfficeIMO.Project.ProjectScheduleSnapshot!
+OfficeIMO.Project.ProjectScenarioResult.Changes.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Project.ProjectTaskImpact!>!
+OfficeIMO.Project.ProjectScenarioResult.ModelRevision.get -> long
+OfficeIMO.Project.ProjectScheduleSnapshot
+OfficeIMO.Project.ProjectScheduleSnapshot.Assignments.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Project.ProjectAssignmentSchedule!>!
+OfficeIMO.Project.ProjectScheduleSnapshot.Report.get -> OfficeIMO.Project.ProjectReport!
+OfficeIMO.Project.ProjectScheduleSnapshot.Tasks.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Project.ProjectTaskSchedule!>!
+OfficeIMO.Project.ProjectTaskImpact
+OfficeIMO.Project.ProjectTaskImpact.After.get -> OfficeIMO.Project.ProjectTaskSchedule?
+OfficeIMO.Project.ProjectTaskImpact.Before.get -> OfficeIMO.Project.ProjectTaskSchedule?
+OfficeIMO.Project.ProjectTaskImpact.CostChange.get -> decimal?
+OfficeIMO.Project.ProjectTaskImpact.FinishChange.get -> System.TimeSpan?
+OfficeIMO.Project.ProjectTaskImpact.TaskUid.get -> int

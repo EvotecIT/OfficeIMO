@@ -4,6 +4,10 @@
 
 Changes from OfficeIMO 3.6.2 for `OfficeIMO.Project`. [All 4.0 changes](README.md)
 
+## Schedule previews
+
+Use `ProjectScheduleSnapshot` for the before and after results of `PreviewDependencyLag` and `PreviewScenario`. The native milestone lag preview still omits costs.
+
 ## Project view rendering
 
 Use `view.Render(cancellationToken: token)` when passing only a cancellation token. Use `view.Render()` for the managed profile or `view.Render(profile, token)` for a specific profile.
