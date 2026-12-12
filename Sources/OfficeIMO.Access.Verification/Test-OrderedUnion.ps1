@@ -22,7 +22,7 @@ function Test-UnionDefinition($Database, $Name, $Expected) {
         if ($query.Type -ne 128 -or $query.Parameters.Count -ne 0 -or $sql -cne $Expected) {
             throw "Unexpected UNION definition for $Name ($sql)."
         }
-        return $sql
+        return [ordered]@{ file = [IO.Path]::GetFileName($Database.Name); name = $Name; sql = $sql }
     } finally { $query.Close() }
 }
 
@@ -38,6 +38,22 @@ try {
             Test-UnionDefinition $db 'ByTitle' "$first UNION ALL $second ORDER BY [Item label] DESC;"
         } finally { $db.Close() }
 
+        # DAO must also be able to extend a new catalog before any desktop initialization.
+        foreach ($kind in 'native','application') {
+            $path = Join-Path $root "$kind.$extension"
+            $db = Open-AccessFixture $dao $path -Writable -Exclusive
+            try {
+                $query = $db.CreateQueryDef('AddedByDao', "$first UNION ALL $second ORDER BY [Item label];")
+                $query.Close()
+            } finally { $db.Close() }
+            $db = Open-AccessFixture $dao $path
+            try {
+                if ($db.QueryDefs.Count -ne 2) { throw 'DAO did not persist both definitions.' }
+                Test-UnionDefinition $db 'ByTitle' "$first UNION ALL $second ORDER BY [Item label] DESC;"
+                Test-UnionDefinition $db 'AddedByDao' "$first UNION ALL $second ORDER BY [Item label];"
+            } finally { $db.Close() }
+        }
+
         # Produce a separate independent catalog with the same two projections.
         $version = if ($extension -eq 'mdb') { 64 } else { 128 }
         $db = $dao.CreateDatabase((Join-Path $root "producer.$extension"), ';LANGID=0x0409;CP=1252;COUNTRY=0', $version)
@@ -52,6 +68,8 @@ try {
         } finally { $db.Close() }
     }
 
+    dotnet $probe --verify-dao-union $root
+    if ($LASTEXITCODE) { throw 'Reopening DAO additions in OfficeIMO failed.' }
     dotnet $probe --replace-ordered-union $root
     if ($LASTEXITCODE) { throw 'Replacing DAO and managed definitions failed.' }
     $reopened = foreach ($extension in 'mdb','accdb') {
@@ -62,7 +80,7 @@ try {
             Test-UnionDefinition $db 'NativeOrder' "$first UNION $second ORDER BY [Item label] DESC;"
         } finally { $db.Close() }
     }
-    [ordered]@{ dao = $dao.Version; original = $observations; replaced = $reopened } |
+    [ordered]@{ dao = $dao.Version; definitions = $observations; replaced = $reopened } |
         ConvertTo-Json | Set-Content -LiteralPath (Join-Path $root 'ordered.json') -Encoding utf8
 } finally {
     [Runtime.InteropServices.Marshal]::FinalReleaseComObject($dao) | Out-Null

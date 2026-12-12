@@ -6,7 +6,7 @@ namespace OfficeIMO.Access {
             // Access updates the application store with ordinary table and field permissions.
             bool system = table.Name != "MSysAccessStorage" && table.Name.StartsWith("MSys", StringComparison.Ordinal);
             writer.Write(0); writer.Write(1625); writer.Write(table.Rows.Length); writer.Write(table.AutoNumberLast); writer.Write(1);
-            writer.Write(0); writer.Write(0L); writer.Write((byte)(system ? 0x53 : 0x4e));
+            writer.Write(0); writer.Write(0L); writer.Write((byte)(system && table.Name != "MSysComplexColumns" ? 0x53 : 0x4e));
             writer.Write((short)table.Columns.Length); writer.Write((short)table.Columns.Count(c => c.Variable)); writer.Write((short)table.Columns.Length);
             Index[] physicalIndexes = PhysicalIndexes(table);
             writer.Write(table.Indexes.Count); writer.Write(physicalIndexes.Length); writer.Write(table.MapPointers[0]); writer.Write(table.MapPointers[1]);

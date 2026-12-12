@@ -1,7 +1,7 @@
 using System.Text;
 namespace OfficeIMO.Access {
     internal sealed partial class AccessNativeWriter {
-        private static object?[][] PermissionRows(IEnumerable<int> tableIds, IEnumerable<int> relationshipIds, int storage = 0) {
+        private static object?[][] PermissionRows(IEnumerable<int> tableIds, IEnumerable<int> relationshipIds, int storage = 0, int complexColumns = 0) {
             object?[] Permission(int id, int sid, int rights, bool inherited = false) => new object?[] { id, new byte[] { (byte)sid, (byte)(sid >> 8) }, rights, inherited };
             List<object?[]> rows = new List<object?[]> {
                 // Plain built-in IDs observed by decoding two independently produced synthetic databases.
@@ -12,6 +12,10 @@ namespace OfficeIMO.Access {
                 Permission(4,0x0102,20),Permission(5,0x0102,20),Permission(2,0x0102,20),
                 Permission(0x0f000001,0x0102,1048319,true),Permission(0x0f000003,0x0102,1048575,true),
             };
+            if (complexColumns != 0 && storage == 0) {
+                rows.Add(Permission(complexColumns, 0x0103, 393216));
+                rows.Add(Permission(complexColumns, 0x0102, 20));
+            }
             if (storage != 0) {
                 rows.Add(Permission(storage, 0x0103, 1048575));
                 rows.Add(Permission(storage, 0x0102, 1048575));
@@ -41,6 +45,14 @@ namespace OfficeIMO.Access {
                 CatalogRow(2,0x0f000001,"MSysObjects",1), CatalogRow(3,0x0f000001,"MSysACEs",1),
                 CatalogRow(4,0x0f000001,"MSysQueries",1), CatalogRow(5,0x0f000001,"MSysRelationships",1)
             };
+            int complexColumns = 0;
+            if (document.Format == AccessFileFormat.Accdb) {
+                complexColumns = Allocate();
+                var metadata = CatalogRow(complexColumns, 0x0f000001, "MSysComplexColumns", 1);
+                metadata[6] = null;
+                catalogRows.Add(metadata);
+                CreateComplexColumns(complexColumns);
+            }
             for (int i=0;i<catalogRows.Count;i++) catalogRows[i][7]=int.MinValue;
             var properties = document.Properties.ToDictionary(x => x.Key, x => x.Value);
             if (application) properties.Add("AccessVersion", "09.50");
@@ -76,7 +88,7 @@ namespace OfficeIMO.Access {
                 queryRows.AddRange(QueryRows(firstQuery + i, model));
             }
             AddSystem(new Table(2,"MSysObjects",catalogColumns,catalogRows.ToArray()),new[] { new Index("ParentIdName",new[]{1,2},129),new Index("Id",new[]{0},129,1) });
-            AddSystem(new Table(3, "MSysACEs", new[] { new Column("ObjectId",4,4), new Column("SID",9,510,true) { IsSystemSid = true }, new Column("ACM",4,4), new Column("FInheritable",1,1) }, PermissionRows(users.Select(user => user.DefinitionPage).Concat(Enumerable.Range(firstQuery, document.Queries.Count)), Enumerable.Range(firstRelationship, relationships.Length), storage)), new[] {new Index("ObjectId",new[]{0},136)});
+            AddSystem(new Table(3, "MSysACEs", new[] { new Column("ObjectId",4,4), new Column("SID",9,510,true) { IsSystemSid = true }, new Column("ACM",4,4), new Column("FInheritable",1,1) }, PermissionRows(users.Select(user => user.DefinitionPage).Concat(Enumerable.Range(firstQuery, document.Queries.Count)), Enumerable.Range(firstRelationship, relationships.Length), storage, complexColumns)), new[] {new Index("ObjectId",new[]{0},136)});
             AddSystem(new Table(4, "MSysQueries", new[] { new Column("ObjectId",4,4), new Column("Attribute",2,1), new Column("Order",9,510,true), new Column("Name1",10,510,true), new Column("Name2",10,510,true), new Column("Expression",12,0,true), new Column("Flag",3,2), new Column("LvExtra",4,4) }, queryRows.ToArray()), new[] {new Index("ObjectIdAttribute",new[]{0,1,2},129,1)});
             AddSystem(new Table(5, "MSysRelationships", new[] { new Column("szRelationship",10,510,true), new Column("grbit",4,4), new Column("ccolumn",4,4), new Column("icolumn",4,4), new Column("szObject",10,510,true), new Column("szColumn",10,510,true), new Column("szReferencedObject",10,510,true), new Column("szReferencedColumn",10,510,true) }, relationships), new[] {new Index("szRelationship",new[]{0},130),new Index("szObject",new[]{4},130),new Index("szReferencedObject",new[]{6},130)});
             byte[] mask=SidMask(_pages[0]);
@@ -85,6 +97,23 @@ namespace OfficeIMO.Access {
                     row[c]=sid.Select((value,i)=>(byte)(value^mask[i])).ToArray();
             }
         }
+        // ACE consults the complex column catalog when adding a QueryDef, even
+        // when all modeled fields are scalar. An empty table declares no bindings.
+        private void CreateComplexColumns(int definition) {
+            var columns = new[] {
+                new Column("ColumnName", 10, 510, true),
+                new Column("ComplexTypeObjectID", 4, 4),
+                new Column("FlatTableID", 4, 4),
+                new Column("ConceptualTableID", 4, 4),
+                new Column("ComplexID", 4, 4) { AutoNumber = true }
+            };
+            AddSystem(new Table(definition, "MSysComplexColumns", columns, Array.Empty<object?[]>()), new[] {
+                new Index("IdxID", new[] { 4 }, 139, 1),
+                new Index("IdxConceptualTableID", new[] { 3 }, 138),
+                new Index("IdxFlatTableID", new[] { 2 }, 138)
+            });
+        }
+
         private void AddSystem(Table table, Index[] indexes) {
             table.MapPage=Allocate();
             foreach(Index index in indexes) { index.RootPage=Allocate(); table.Indexes.Add(index); }

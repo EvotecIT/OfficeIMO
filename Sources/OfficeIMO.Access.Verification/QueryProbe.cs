@@ -8,6 +8,7 @@ namespace OfficeIMO.Access.Verification {
                 case ("--add-pass-through", 3): AddPassThrough(args[1], args[2]); return true;
                 case ("--revise-pass-through", 3): RevisePassThrough(args[1], args[2]); return true;
                 case ("--verify-pass-through", 2): VerifyPassThrough(args[1]); return true;
+                case ("--verify-dao-union", 2): VerifyDaoUnion(args[1]); return true;
                 case ("--ordered-union", 2): OrderedUnion(args[1], false); return true;
                 case ("--replace-ordered-union", 2): OrderedUnion(args[1], true); return true;
                 case ("--add-union", 3): AddUnion(args[1], args[2]); return true;
@@ -102,6 +103,18 @@ namespace OfficeIMO.Access.Verification {
             document.Queries["UniqueIds"].Rename("RenamedUnion");
         }
 
+        private static void VerifyDaoUnion(string directory) {
+            foreach (string extension in new[] { "mdb", "accdb" }) {
+                foreach (string kind in new[] { "native", "application" }) {
+                    using var database = AccessDocument.Load(Path.Combine(directory, $"{kind}.{extension}"));
+                    if (database.Queries.Count != 2 || database.Tables.Count != 2 ||
+                        !database.Queries["ByTitle"].Sql.EndsWith("ORDER BY [Item label] DESC;", StringComparison.Ordinal) ||
+                        !database.Queries["AddedByDao"].Sql.EndsWith("ORDER BY [Item label];", StringComparison.Ordinal))
+                        throw new InvalidDataException($"Missing or changed definitions in {kind}.{extension} after DAO save.");
+                }
+            }
+        }
+
         private static void OrderedUnion(string directory, bool replace) {
             foreach (string extension in new[] { "mdb", "accdb" }) {
                 using var document = replace
@@ -119,6 +132,8 @@ namespace OfficeIMO.Access.Verification {
                     document.Queries["ByTitle"].Replace(union.OrderBy(item));
                 } else {
                     document.Queries.Add("ByTitle", union.OrderBy(item, descending: true));
+                    using var application = document.BuildApplication();
+                    application.Save(Path.Combine(directory, "application." + extension));
                 }
                 document.Save(Path.Combine(directory, (replace ? "replaced." : "native.") + extension));
             }
