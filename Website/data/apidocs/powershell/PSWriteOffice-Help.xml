@@ -111049,12 +111049,12 @@ and item limit match the original migration.</maml:para>
     <command:returnValues>
       <command:returnValue>
         <dev:type>
-          <maml:name>OfficeIMO.Workflows.PdfPrinterInfo</maml:name>
+          <maml:name>OfficeIMO.Workflows.PrinterInfo</maml:name>
         </dev:type>
       </command:returnValue>
       <command:returnValue>
         <dev:type>
-          <maml:name>OfficeIMO.Workflows.PdfPrinterStatus</maml:name>
+          <maml:name>OfficeIMO.Workflows.PrinterStatus</maml:name>
         </dev:type>
       </command:returnValue>
     </command:returnValues>
@@ -111190,7 +111190,7 @@ and item limit match the original migration.</maml:para>
     <command:returnValues>
       <command:returnValue>
         <dev:type>
-          <maml:name>OfficeIMO.Workflows.PdfPrinterCapabilities</maml:name>
+          <maml:name>OfficeIMO.Workflows.PrinterCapabilities</maml:name>
         </dev:type>
       </command:returnValue>
     </command:returnValues>
@@ -111387,7 +111387,7 @@ and item limit match the original migration.</maml:para>
     <command:returnValues>
       <command:returnValue>
         <dev:type>
-          <maml:name>OfficeIMO.Workflows.PdfPrintJobStatus</maml:name>
+          <maml:name>OfficeIMO.Workflows.PrintJobSnapshot</maml:name>
         </dev:type>
       </command:returnValue>
     </command:returnValues>
@@ -190145,6 +190145,30 @@ document through the writer.</maml:para>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>RequireEncryptedIpp</maml:name>
+          <maml:description>
+            <maml:para>Reject explicit unencrypted IPP addresses.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>RequireExactSettings</maml:name>
+          <maml:description>
+            <maml:para>Reject unsupported settings instead of accepting substitutions.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>ScaleMode</maml:name>
           <maml:description>
             <maml:para>Scaling of source pages.</maml:para>
@@ -190511,6 +190535,30 @@ document through the writer.</maml:para>
           <maml:name>RasterizeGrayscale</maml:name>
           <maml:description>
             <maml:para>With Grayscale, always send gray raster sheets, so the printout matches the preview pixel for pixel. Slower than letting the printer convert vector PDF. Windows queues always receive raster sheets.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>RequireEncryptedIpp</maml:name>
+          <maml:description>
+            <maml:para>Reject explicit unencrypted IPP addresses.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>RequireExactSettings</maml:name>
+          <maml:description>
+            <maml:para>Reject unsupported settings instead of accepting substitutions.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
           <dev:type>
@@ -190907,6 +190955,30 @@ document through the writer.</maml:para>
         <dev:defaultValue>None</dev:defaultValue>
       </command:parameter>
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>RequireEncryptedIpp</maml:name>
+        <maml:description>
+          <maml:para>Reject explicit unencrypted IPP addresses.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+        <dev:type>
+          <maml:name>SwitchParameter</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>RequireExactSettings</maml:name>
+        <maml:description>
+          <maml:para>Reject unsupported settings instead of accepting substitutions.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+        <dev:type>
+          <maml:name>SwitchParameter</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>ScaleMode</maml:name>
         <maml:description>
           <maml:para>Scaling of source pages.</maml:para>
@@ -190958,7 +191030,7 @@ document through the writer.</maml:para>
     <command:returnValues>
       <command:returnValue>
         <dev:type>
-          <maml:name>OfficeIMO.Workflows.PdfPrintSubmission</maml:name>
+          <maml:name>OfficeIMO.Workflows.PrintSubmission</maml:name>
         </dev:type>
       </command:returnValue>
     </command:returnValues>
@@ -223500,7 +223572,7 @@ signature and preservation policies. Only the selected files are written; other 
     <command:returnValues>
       <command:returnValue>
         <dev:type>
-          <maml:name>OfficeIMO.Workflows.PdfPrintJobStatus</maml:name>
+          <maml:name>OfficeIMO.Workflows.PrintJobSnapshot</maml:name>
         </dev:type>
       </command:returnValue>
     </command:returnValues>
@@ -224491,6 +224563,1195 @@ signature and preservation policies. Only the selected files are written; other 
             }</dev:code>
         <dev:remarks>
           <maml:para>Writes a Markdown binding report for review and stops before generating the monthly reports if any marker is unbound.</maml:para>
+        </dev:remarks>
+      </command:example>
+    </command:examples>
+    <command:relatedLinks />
+  </command:command>
+  <command:command xmlns:maml="http://schemas.microsoft.com/maml/2004/10" xmlns:dev="http://schemas.microsoft.com/maml/dev/2004/10" xmlns:MSHelp="http://msdn.microsoft.com/mshelp" xmlns:command="http://schemas.microsoft.com/maml/dev/command/2004/10">
+    <command:details>
+      <command:name>Test-OfficePrintJob</command:name>
+      <command:verb>Test</command:verb>
+      <command:noun>OfficePrintJob</command:noun>
+      <maml:description>
+        <maml:para>Checks printer settings and estimates physical sheets without submitting the document. Requires PowerShell 7.6 or newer.</maml:para>
+      </maml:description>
+    </command:details>
+    <maml:description>
+      <maml:para>Checks printer settings and estimates physical sheets without submitting the document. Requires PowerShell 7.6 or newer.</maml:para>
+    </maml:description>
+    <command:syntax>
+      <command:syntaxItem parameterSetName="Path">
+        <maml:name>Test-OfficePrintJob</maml:name>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>Borderless</maml:name>
+          <maml:description>
+            <maml:para>Print to the paper edges. IPP printers that report zero margins accept it, and Windows drivers whose print ticket offers borderless pages.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>Copies</maml:name>
+          <maml:description>
+            <maml:para>Copies submitted to the queue.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">Int32</command:parameterValue>
+          <dev:type>
+            <maml:name>Int32</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>Credential</maml:name>
+          <maml:description>
+            <maml:para>User name and password for printers that ask for HTTP Basic or Digest authentication. Basic is sent only over ipps:// or to the CUPS scheduler on this computer.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">PSCredential</command:parameterValue>
+          <dev:type>
+            <maml:name>PSCredential</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>Dpi</maml:name>
+          <maml:description>
+            <maml:para>Highest resolution used when sheets are rasterized for delivery.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">Double</command:parameterValue>
+          <dev:type>
+            <maml:name>Double</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>Duplex</maml:name>
+          <maml:description>
+            <maml:para>Duplex setting.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
+          <command:parameterValueGroup>
+            <command:parameterValue required="false" variableLength="false">PrinterDefault</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">SingleSided</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">LongEdge</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">ShortEdge</command:parameterValue>
+          </command:parameterValueGroup>
+          <dev:type>
+            <maml:name>String</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>Finishing</maml:name>
+          <maml:description>
+            <maml:para>Finishing operations such as Staple, StapleTopLeft, Punch or FoldHalf. Get-OfficePrinterCapability lists those the printer offers, including those a Windows driver offers through its print ticket.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">String[]</command:parameterValue>
+          <command:parameterValueGroup>
+            <command:parameterValue required="false" variableLength="false">Staple</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Punch</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">SaddleStitch</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Fold</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">StapleTopLeft</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">StapleBottomLeft</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">StapleTopRight</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">StapleBottomRight</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">StapleDualLeft</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">StapleDualTop</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">StapleDualRight</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">StapleDualBottom</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">PunchDualLeft</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">PunchDualTop</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">PunchDualRight</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">PunchDualBottom</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">PunchTripleLeft</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">PunchTripleTop</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">PunchTripleRight</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">PunchTripleBottom</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">PunchQuadLeft</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">PunchQuadTop</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">PunchQuadRight</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">PunchQuadBottom</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">FoldHalf</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">FoldLetter</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">FoldZ</command:parameterValue>
+          </command:parameterValueGroup>
+          <dev:type>
+            <maml:name>String[]</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>Grayscale</maml:name>
+          <maml:description>
+            <maml:para>Print in grayscale, regardless of the device's color support. IPP printers and CUPS queues reached over IPP that list monochrome printing receive the vector PDF and convert it to gray themselves; others receive gray raster sheets.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>Margin</maml:name>
+          <maml:description>
+            <maml:para>Printable margin in points.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">OfficeLength</command:parameterValue>
+          <dev:type>
+            <maml:name>OfficeLength</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>MediaTypeId</maml:name>
+          <maml:description>
+            <maml:para>Media type identifier from Get-OfficePrinterCapability, such as photographic-glossy on IPP printers or a driver media code on Windows.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
+          <dev:type>
+            <maml:name>String</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>Orientation</maml:name>
+          <maml:description>
+            <maml:para>Paper orientation. When omitted, each sheet takes the orientation that places its pages largest, so two-up and six-up sheets of portrait pages print in landscape.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">OfficePageOrientation</command:parameterValue>
+          <command:parameterValueGroup>
+            <command:parameterValue required="false" variableLength="false">Portrait</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Landscape</command:parameterValue>
+          </command:parameterValueGroup>
+          <dev:type>
+            <maml:name>OfficePageOrientation</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="OutputFilePath">
+          <maml:name>OutputPath</maml:name>
+          <maml:description>
+            <maml:para>New destination file for a Windows file printer.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
+          <dev:type>
+            <maml:name>String</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="Pages">
+          <maml:name>Page</maml:name>
+          <maml:description>
+            <maml:para>Page selection such as 1-3,last.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">OfficePageSelector</command:parameterValue>
+          <dev:type>
+            <maml:name>OfficePageSelector</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>PagesPerSheet</maml:name>
+          <maml:description>
+            <maml:para>Source pages per sheet, in row-major order.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">Int32</command:parameterValue>
+          <command:parameterValueGroup>
+            <command:parameterValue required="false" variableLength="false">1</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">2</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">4</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">6</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">9</command:parameterValue>
+          </command:parameterValueGroup>
+          <dev:type>
+            <maml:name>Int32</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>PageSubset</maml:name>
+          <maml:description>
+            <maml:para>Keep all selected pages, or only odd or even original page numbers.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
+          <command:parameterValueGroup>
+            <command:parameterValue required="false" variableLength="false">All</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Odd</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Even</command:parameterValue>
+          </command:parameterValueGroup>
+          <dev:type>
+            <maml:name>String</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>PaperSize</maml:name>
+          <maml:description>
+            <maml:para>Paper size. Defaults to the printer's default media, or A4 when the printer reports none.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">OfficePageSize</command:parameterValue>
+          <dev:type>
+            <maml:name>OfficePageSize</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>PaperSourceId</maml:name>
+          <maml:description>
+            <maml:para>Paper source identifier reported by Get-OfficePrinterCapability.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
+          <dev:type>
+            <maml:name>String</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>Password</maml:name>
+          <maml:description>
+            <maml:para>Password for an encrypted PDF; printing permissions remain enforced.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SecureString</command:parameterValue>
+          <dev:type>
+            <maml:name>SecureString</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="true" variableLength="true" globbing="true" pipelineInput="False" position="0" aliases="none">
+          <maml:name>Path</maml:name>
+          <maml:description>
+            <maml:para>Local document to print: PDF or any format OfficeIMO converts to PDF.</maml:para>
+          </maml:description>
+          <command:parameterValue required="true" variableLength="false">String[]</command:parameterValue>
+          <dev:type>
+            <maml:name>String[]</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>PrinterName</maml:name>
+          <maml:description>
+            <maml:para>Installed queue from Get-OfficePrinter, or an ipp:// or ipps:// printer URI.</maml:para>
+          </maml:description>
+          <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
+          <dev:type>
+            <maml:name>String</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>Quality</maml:name>
+          <maml:description>
+            <maml:para>Print quality the printer should use.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
+          <command:parameterValueGroup>
+            <command:parameterValue required="false" variableLength="false">PrinterDefault</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Draft</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Normal</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">High</command:parameterValue>
+          </command:parameterValueGroup>
+          <dev:type>
+            <maml:name>String</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>RasterizeGrayscale</maml:name>
+          <maml:description>
+            <maml:para>With Grayscale, always send gray raster sheets, so the printout matches the preview pixel for pixel. Slower than letting the printer convert vector PDF. Windows queues always receive raster sheets.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>RequireEncryptedIpp</maml:name>
+          <maml:description>
+            <maml:para>Reject explicit unencrypted IPP addresses.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>RequireExactSettings</maml:name>
+          <maml:description>
+            <maml:para>Reject unsupported settings instead of accepting substitutions.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>ScaleMode</maml:name>
+          <maml:description>
+            <maml:para>Scaling of source pages.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
+          <command:parameterValueGroup>
+            <command:parameterValue required="false" variableLength="false">Fit</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">ActualSize</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Fill</command:parameterValue>
+          </command:parameterValueGroup>
+          <dev:type>
+            <maml:name>String</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>TrustedCertificateFingerprint</maml:name>
+          <maml:description>
+            <maml:para>SHA-256 fingerprints of self-signed ipps:// printer certificates to trust, as shown in the error for an untrusted certificate.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">String[]</command:parameterValue>
+          <dev:type>
+            <maml:name>String[]</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>UsePrintQueue</maml:name>
+          <maml:description>
+            <maml:para>Print through the Windows queue and its driver even when the queue's printer accepts PDF over IPP. Other printers ignore it.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+      </command:syntaxItem>
+      <command:syntaxItem parameterSetName="LiteralPath">
+        <maml:name>Test-OfficePrintJob</maml:name>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>Borderless</maml:name>
+          <maml:description>
+            <maml:para>Print to the paper edges. IPP printers that report zero margins accept it, and Windows drivers whose print ticket offers borderless pages.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>Copies</maml:name>
+          <maml:description>
+            <maml:para>Copies submitted to the queue.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">Int32</command:parameterValue>
+          <dev:type>
+            <maml:name>Int32</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>Credential</maml:name>
+          <maml:description>
+            <maml:para>User name and password for printers that ask for HTTP Basic or Digest authentication. Basic is sent only over ipps:// or to the CUPS scheduler on this computer.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">PSCredential</command:parameterValue>
+          <dev:type>
+            <maml:name>PSCredential</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>Dpi</maml:name>
+          <maml:description>
+            <maml:para>Highest resolution used when sheets are rasterized for delivery.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">Double</command:parameterValue>
+          <dev:type>
+            <maml:name>Double</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>Duplex</maml:name>
+          <maml:description>
+            <maml:para>Duplex setting.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
+          <command:parameterValueGroup>
+            <command:parameterValue required="false" variableLength="false">PrinterDefault</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">SingleSided</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">LongEdge</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">ShortEdge</command:parameterValue>
+          </command:parameterValueGroup>
+          <dev:type>
+            <maml:name>String</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>Finishing</maml:name>
+          <maml:description>
+            <maml:para>Finishing operations such as Staple, StapleTopLeft, Punch or FoldHalf. Get-OfficePrinterCapability lists those the printer offers, including those a Windows driver offers through its print ticket.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">String[]</command:parameterValue>
+          <command:parameterValueGroup>
+            <command:parameterValue required="false" variableLength="false">Staple</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Punch</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">SaddleStitch</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Fold</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">StapleTopLeft</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">StapleBottomLeft</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">StapleTopRight</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">StapleBottomRight</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">StapleDualLeft</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">StapleDualTop</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">StapleDualRight</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">StapleDualBottom</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">PunchDualLeft</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">PunchDualTop</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">PunchDualRight</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">PunchDualBottom</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">PunchTripleLeft</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">PunchTripleTop</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">PunchTripleRight</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">PunchTripleBottom</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">PunchQuadLeft</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">PunchQuadTop</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">PunchQuadRight</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">PunchQuadBottom</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">FoldHalf</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">FoldLetter</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">FoldZ</command:parameterValue>
+          </command:parameterValueGroup>
+          <dev:type>
+            <maml:name>String[]</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>Grayscale</maml:name>
+          <maml:description>
+            <maml:para>Print in grayscale, regardless of the device's color support. IPP printers and CUPS queues reached over IPP that list monochrome printing receive the vector PDF and convert it to gray themselves; others receive gray raster sheets.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="true" variableLength="true" globbing="false" pipelineInput="True (ByPropertyName)" position="named" aliases="FullName,PSPath">
+          <maml:name>LiteralPath</maml:name>
+          <maml:description>
+            <maml:para>Literal document paths, including FileInfo.FullName.</maml:para>
+          </maml:description>
+          <command:parameterValue required="true" variableLength="false">String[]</command:parameterValue>
+          <dev:type>
+            <maml:name>String[]</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>Margin</maml:name>
+          <maml:description>
+            <maml:para>Printable margin in points.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">OfficeLength</command:parameterValue>
+          <dev:type>
+            <maml:name>OfficeLength</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>MediaTypeId</maml:name>
+          <maml:description>
+            <maml:para>Media type identifier from Get-OfficePrinterCapability, such as photographic-glossy on IPP printers or a driver media code on Windows.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
+          <dev:type>
+            <maml:name>String</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>Orientation</maml:name>
+          <maml:description>
+            <maml:para>Paper orientation. When omitted, each sheet takes the orientation that places its pages largest, so two-up and six-up sheets of portrait pages print in landscape.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">OfficePageOrientation</command:parameterValue>
+          <command:parameterValueGroup>
+            <command:parameterValue required="false" variableLength="false">Portrait</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Landscape</command:parameterValue>
+          </command:parameterValueGroup>
+          <dev:type>
+            <maml:name>OfficePageOrientation</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="OutputFilePath">
+          <maml:name>OutputPath</maml:name>
+          <maml:description>
+            <maml:para>New destination file for a Windows file printer.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
+          <dev:type>
+            <maml:name>String</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="Pages">
+          <maml:name>Page</maml:name>
+          <maml:description>
+            <maml:para>Page selection such as 1-3,last.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">OfficePageSelector</command:parameterValue>
+          <dev:type>
+            <maml:name>OfficePageSelector</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>PagesPerSheet</maml:name>
+          <maml:description>
+            <maml:para>Source pages per sheet, in row-major order.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">Int32</command:parameterValue>
+          <command:parameterValueGroup>
+            <command:parameterValue required="false" variableLength="false">1</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">2</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">4</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">6</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">9</command:parameterValue>
+          </command:parameterValueGroup>
+          <dev:type>
+            <maml:name>Int32</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>PageSubset</maml:name>
+          <maml:description>
+            <maml:para>Keep all selected pages, or only odd or even original page numbers.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
+          <command:parameterValueGroup>
+            <command:parameterValue required="false" variableLength="false">All</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Odd</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Even</command:parameterValue>
+          </command:parameterValueGroup>
+          <dev:type>
+            <maml:name>String</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>PaperSize</maml:name>
+          <maml:description>
+            <maml:para>Paper size. Defaults to the printer's default media, or A4 when the printer reports none.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">OfficePageSize</command:parameterValue>
+          <dev:type>
+            <maml:name>OfficePageSize</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>PaperSourceId</maml:name>
+          <maml:description>
+            <maml:para>Paper source identifier reported by Get-OfficePrinterCapability.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
+          <dev:type>
+            <maml:name>String</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>Password</maml:name>
+          <maml:description>
+            <maml:para>Password for an encrypted PDF; printing permissions remain enforced.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SecureString</command:parameterValue>
+          <dev:type>
+            <maml:name>SecureString</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>PrinterName</maml:name>
+          <maml:description>
+            <maml:para>Installed queue from Get-OfficePrinter, or an ipp:// or ipps:// printer URI.</maml:para>
+          </maml:description>
+          <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
+          <dev:type>
+            <maml:name>String</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>Quality</maml:name>
+          <maml:description>
+            <maml:para>Print quality the printer should use.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
+          <command:parameterValueGroup>
+            <command:parameterValue required="false" variableLength="false">PrinterDefault</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Draft</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Normal</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">High</command:parameterValue>
+          </command:parameterValueGroup>
+          <dev:type>
+            <maml:name>String</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>RasterizeGrayscale</maml:name>
+          <maml:description>
+            <maml:para>With Grayscale, always send gray raster sheets, so the printout matches the preview pixel for pixel. Slower than letting the printer convert vector PDF. Windows queues always receive raster sheets.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>RequireEncryptedIpp</maml:name>
+          <maml:description>
+            <maml:para>Reject explicit unencrypted IPP addresses.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>RequireExactSettings</maml:name>
+          <maml:description>
+            <maml:para>Reject unsupported settings instead of accepting substitutions.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>ScaleMode</maml:name>
+          <maml:description>
+            <maml:para>Scaling of source pages.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
+          <command:parameterValueGroup>
+            <command:parameterValue required="false" variableLength="false">Fit</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">ActualSize</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Fill</command:parameterValue>
+          </command:parameterValueGroup>
+          <dev:type>
+            <maml:name>String</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>TrustedCertificateFingerprint</maml:name>
+          <maml:description>
+            <maml:para>SHA-256 fingerprints of self-signed ipps:// printer certificates to trust, as shown in the error for an untrusted certificate.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">String[]</command:parameterValue>
+          <dev:type>
+            <maml:name>String[]</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>UsePrintQueue</maml:name>
+          <maml:description>
+            <maml:para>Print through the Windows queue and its driver even when the queue's printer accepts PDF over IPP. Other printers ignore it.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+      </command:syntaxItem>
+    </command:syntax>
+    <command:parameters>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>Borderless</maml:name>
+        <maml:description>
+          <maml:para>Print to the paper edges. IPP printers that report zero margins accept it, and Windows drivers whose print ticket offers borderless pages.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+        <dev:type>
+          <maml:name>SwitchParameter</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>Copies</maml:name>
+        <maml:description>
+          <maml:para>Copies submitted to the queue.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">Int32</command:parameterValue>
+        <dev:type>
+          <maml:name>Int32</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>Credential</maml:name>
+        <maml:description>
+          <maml:para>User name and password for printers that ask for HTTP Basic or Digest authentication. Basic is sent only over ipps:// or to the CUPS scheduler on this computer.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">PSCredential</command:parameterValue>
+        <dev:type>
+          <maml:name>PSCredential</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>Dpi</maml:name>
+        <maml:description>
+          <maml:para>Highest resolution used when sheets are rasterized for delivery.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">Double</command:parameterValue>
+        <dev:type>
+          <maml:name>Double</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>Duplex</maml:name>
+        <maml:description>
+          <maml:para>Duplex setting.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
+        <command:parameterValueGroup>
+          <command:parameterValue required="false" variableLength="false">PrinterDefault</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">SingleSided</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">LongEdge</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">ShortEdge</command:parameterValue>
+        </command:parameterValueGroup>
+        <dev:type>
+          <maml:name>String</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>Finishing</maml:name>
+        <maml:description>
+          <maml:para>Finishing operations such as Staple, StapleTopLeft, Punch or FoldHalf. Get-OfficePrinterCapability lists those the printer offers, including those a Windows driver offers through its print ticket.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">String[]</command:parameterValue>
+        <command:parameterValueGroup>
+          <command:parameterValue required="false" variableLength="false">Staple</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Punch</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">SaddleStitch</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Fold</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">StapleTopLeft</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">StapleBottomLeft</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">StapleTopRight</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">StapleBottomRight</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">StapleDualLeft</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">StapleDualTop</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">StapleDualRight</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">StapleDualBottom</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">PunchDualLeft</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">PunchDualTop</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">PunchDualRight</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">PunchDualBottom</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">PunchTripleLeft</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">PunchTripleTop</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">PunchTripleRight</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">PunchTripleBottom</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">PunchQuadLeft</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">PunchQuadTop</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">PunchQuadRight</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">PunchQuadBottom</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">FoldHalf</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">FoldLetter</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">FoldZ</command:parameterValue>
+        </command:parameterValueGroup>
+        <dev:type>
+          <maml:name>String[]</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>Grayscale</maml:name>
+        <maml:description>
+          <maml:para>Print in grayscale, regardless of the device's color support. IPP printers and CUPS queues reached over IPP that list monochrome printing receive the vector PDF and convert it to gray themselves; others receive gray raster sheets.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+        <dev:type>
+          <maml:name>SwitchParameter</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="true" variableLength="true" globbing="false" pipelineInput="True (ByPropertyName)" position="named" aliases="FullName,PSPath">
+        <maml:name>LiteralPath</maml:name>
+        <maml:description>
+          <maml:para>Literal document paths, including FileInfo.FullName.</maml:para>
+        </maml:description>
+        <command:parameterValue required="true" variableLength="false">String[]</command:parameterValue>
+        <dev:type>
+          <maml:name>String[]</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>Margin</maml:name>
+        <maml:description>
+          <maml:para>Printable margin in points.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">OfficeLength</command:parameterValue>
+        <dev:type>
+          <maml:name>OfficeLength</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>MediaTypeId</maml:name>
+        <maml:description>
+          <maml:para>Media type identifier from Get-OfficePrinterCapability, such as photographic-glossy on IPP printers or a driver media code on Windows.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
+        <dev:type>
+          <maml:name>String</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>Orientation</maml:name>
+        <maml:description>
+          <maml:para>Paper orientation. When omitted, each sheet takes the orientation that places its pages largest, so two-up and six-up sheets of portrait pages print in landscape.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">OfficePageOrientation</command:parameterValue>
+        <command:parameterValueGroup>
+          <command:parameterValue required="false" variableLength="false">Portrait</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Landscape</command:parameterValue>
+        </command:parameterValueGroup>
+        <dev:type>
+          <maml:name>OfficePageOrientation</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="OutputFilePath">
+        <maml:name>OutputPath</maml:name>
+        <maml:description>
+          <maml:para>New destination file for a Windows file printer.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
+        <dev:type>
+          <maml:name>String</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="Pages">
+        <maml:name>Page</maml:name>
+        <maml:description>
+          <maml:para>Page selection such as 1-3,last.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">OfficePageSelector</command:parameterValue>
+        <dev:type>
+          <maml:name>OfficePageSelector</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>PagesPerSheet</maml:name>
+        <maml:description>
+          <maml:para>Source pages per sheet, in row-major order.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">Int32</command:parameterValue>
+        <command:parameterValueGroup>
+          <command:parameterValue required="false" variableLength="false">1</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">2</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">4</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">6</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">9</command:parameterValue>
+        </command:parameterValueGroup>
+        <dev:type>
+          <maml:name>Int32</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>PageSubset</maml:name>
+        <maml:description>
+          <maml:para>Keep all selected pages, or only odd or even original page numbers.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
+        <command:parameterValueGroup>
+          <command:parameterValue required="false" variableLength="false">All</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Odd</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Even</command:parameterValue>
+        </command:parameterValueGroup>
+        <dev:type>
+          <maml:name>String</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>PaperSize</maml:name>
+        <maml:description>
+          <maml:para>Paper size. Defaults to the printer's default media, or A4 when the printer reports none.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">OfficePageSize</command:parameterValue>
+        <dev:type>
+          <maml:name>OfficePageSize</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>PaperSourceId</maml:name>
+        <maml:description>
+          <maml:para>Paper source identifier reported by Get-OfficePrinterCapability.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
+        <dev:type>
+          <maml:name>String</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>Password</maml:name>
+        <maml:description>
+          <maml:para>Password for an encrypted PDF; printing permissions remain enforced.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">SecureString</command:parameterValue>
+        <dev:type>
+          <maml:name>SecureString</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="true" variableLength="true" globbing="true" pipelineInput="False" position="0" aliases="none">
+        <maml:name>Path</maml:name>
+        <maml:description>
+          <maml:para>Local document to print: PDF or any format OfficeIMO converts to PDF.</maml:para>
+        </maml:description>
+        <command:parameterValue required="true" variableLength="false">String[]</command:parameterValue>
+        <dev:type>
+          <maml:name>String[]</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>PrinterName</maml:name>
+        <maml:description>
+          <maml:para>Installed queue from Get-OfficePrinter, or an ipp:// or ipps:// printer URI.</maml:para>
+        </maml:description>
+        <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
+        <dev:type>
+          <maml:name>String</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>Quality</maml:name>
+        <maml:description>
+          <maml:para>Print quality the printer should use.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
+        <command:parameterValueGroup>
+          <command:parameterValue required="false" variableLength="false">PrinterDefault</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Draft</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Normal</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">High</command:parameterValue>
+        </command:parameterValueGroup>
+        <dev:type>
+          <maml:name>String</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>RasterizeGrayscale</maml:name>
+        <maml:description>
+          <maml:para>With Grayscale, always send gray raster sheets, so the printout matches the preview pixel for pixel. Slower than letting the printer convert vector PDF. Windows queues always receive raster sheets.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+        <dev:type>
+          <maml:name>SwitchParameter</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>RequireEncryptedIpp</maml:name>
+        <maml:description>
+          <maml:para>Reject explicit unencrypted IPP addresses.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+        <dev:type>
+          <maml:name>SwitchParameter</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>RequireExactSettings</maml:name>
+        <maml:description>
+          <maml:para>Reject unsupported settings instead of accepting substitutions.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+        <dev:type>
+          <maml:name>SwitchParameter</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>ScaleMode</maml:name>
+        <maml:description>
+          <maml:para>Scaling of source pages.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
+        <command:parameterValueGroup>
+          <command:parameterValue required="false" variableLength="false">Fit</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">ActualSize</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Fill</command:parameterValue>
+        </command:parameterValueGroup>
+        <dev:type>
+          <maml:name>String</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>TrustedCertificateFingerprint</maml:name>
+        <maml:description>
+          <maml:para>SHA-256 fingerprints of self-signed ipps:// printer certificates to trust, as shown in the error for an untrusted certificate.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">String[]</command:parameterValue>
+        <dev:type>
+          <maml:name>String[]</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>UsePrintQueue</maml:name>
+        <maml:description>
+          <maml:para>Print through the Windows queue and its driver even when the queue's printer accepts PDF over IPP. Other printers ignore it.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+        <dev:type>
+          <maml:name>SwitchParameter</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+    </command:parameters>
+    <command:inputTypes>
+      <command:inputType>
+        <dev:type>
+          <maml:name>System.String[]</maml:name>
+        </dev:type>
+      </command:inputType>
+    </command:inputTypes>
+    <command:returnValues>
+      <command:returnValue>
+        <dev:type>
+          <maml:name>OfficeIMO.Workflows.PrintPreflight</maml:name>
+        </dev:type>
+      </command:returnValue>
+    </command:returnValues>
+    <maml:alertSet>
+      <maml:alert>
+        <maml:para></maml:para>
+      </maml:alert>
+    </maml:alertSet>
+    <command:examples>
+      <command:example>
+        <maml:title>Check duplex support for a document.</maml:title>
+        <maml:introduction>
+          <maml:para>PS&gt; </maml:para>
+        </maml:introduction>
+        <dev:code>Test-OfficePrintJob -Path .\Report.pdf -PrinterName 'Office printer' -Duplex LongEdge</dev:code>
+        <dev:remarks>
+          <maml:para></maml:para>
         </dev:remarks>
       </command:example>
     </command:examples>
