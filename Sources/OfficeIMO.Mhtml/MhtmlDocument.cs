@@ -321,6 +321,9 @@ public sealed partial class MhtmlDocument {
             : new HtmlResolvedResource(resource.EncodedContent, resource.ContentTypeWithParameters));
     }
 
+    private static string DecodeContentId(string source) =>
+        Uri.UnescapeDataString(RemoveUriFragment(source).Substring("cid:".Length)).Trim().Trim('<', '>');
+
     private MhtmlResource? FindResource(string sourceValue, Uri uri) {
         string source = sourceValue.Trim();
         int fragmentIndex = source.IndexOf('#');
@@ -328,8 +331,7 @@ public sealed partial class MhtmlDocument {
         var retrievalUriBuilder = new UriBuilder(uri) { Fragment = string.Empty };
         Uri retrievalUri = retrievalUriBuilder.Uri;
         if (uri.Scheme.Equals("cid", StringComparison.OrdinalIgnoreCase)) {
-            string contentId = Uri.UnescapeDataString(retrievalSource.Substring("cid:".Length))
-                .Trim().Trim('<', '>');
+            string contentId = DecodeContentId(retrievalUri.AbsoluteUri);
             MhtmlResource? byContentId = _resources.FirstOrDefault(resource => string.Equals(
                 resource.ContentId, contentId, StringComparison.OrdinalIgnoreCase));
             if (byContentId != null) return byContentId;
@@ -377,10 +379,11 @@ public sealed partial class MhtmlDocument {
         HtmlConversionDocumentOptions options = source?.Clone() ?? new HtmlConversionDocumentOptions();
         options.BaseUri ??= baseUri;
         HtmlUrlPolicy resourcePolicy = options.ResourceUrlPolicy.Clone();
+        var contentIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         var archiveUris = new HashSet<string>(HtmlResourceIdentityComparer.Instance);
         foreach (MhtmlResource resource in resources) {
             if (!string.IsNullOrWhiteSpace(resource.ContentId)) {
-                AddArchiveUri(archiveUris, "cid:" + resource.ContentId, baseUri);
+                contentIds.Add(resource.ContentId!);
             }
             AddArchiveUri(archiveUris, resource.ContentLocation, baseUri);
         }
@@ -398,8 +401,9 @@ public sealed partial class MhtmlDocument {
                 return transformed;
             }
 
-            bool archiveOnlyScheme = uri.Scheme.Equals("cid", StringComparison.OrdinalIgnoreCase)
-                || baseUri.IsFile && uri.IsFile
+            bool isCid = uri.Scheme.Equals("cid", StringComparison.OrdinalIgnoreCase);
+            if (isCid && contentIds.Contains(DecodeContentId(uri.AbsoluteUri))) return transformed;
+            bool archiveOnlyScheme = isCid || baseUri.IsFile && uri.IsFile
                 || (!baseUri.Scheme.Equals(Uri.UriSchemeHttp, StringComparison.OrdinalIgnoreCase)
                     && !baseUri.Scheme.Equals(Uri.UriSchemeHttps, StringComparison.OrdinalIgnoreCase)
                     && !baseUri.Scheme.Equals("data", StringComparison.OrdinalIgnoreCase)
