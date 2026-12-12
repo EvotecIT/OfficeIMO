@@ -2,6 +2,7 @@ using OfficeIMO.Drawing;
 
 using OfficeIMO.OpenXml.Internal;
 using OfficeIMO.Word.OpenXml;
+using OfficeIMO.Core.Internal;
 
 namespace OfficeIMO.Word {
     // Represents an image contained in a WordDocument and provides
@@ -37,7 +38,7 @@ namespace OfficeIMO.Word {
             FilePath = fileName;
             shape ??= OfficePresetShapeType.Rectangle;
             compressionQuality ??= WordImageCompressionQuality.Print;
-            var bytes = Convert.FromBase64String(base64String);
+            var bytes = OfficeBase64.FromBase64String(base64String);
             using var ms = new MemoryStream(bytes);
             AddImage(document, paragraph, ms, fileName, width, height, shape.Value, compressionQuality.Value, description, wrapImage);
         }

@@ -479,7 +479,7 @@ internal sealed partial class ExcelStylesheet {
 
         OfficeXmlNode element = context.CreateElement(Spreadsheet, name);
         element.SetAttribute(color.Attribute, color.Value);
-        double tint = Math.Round(property.ColorTintShade.GetValueOrDefault() / 32767D, 5, MidpointRounding.AwayFromZero);
+        double tint = OfficeRounding.Round(property.ColorTintShade.GetValueOrDefault() / 32767D, 5, MidpointRounding.AwayFromZero);
         if (Math.Abs(tint) > double.Epsilon) element.SetDoubleAttribute("tint", tint);
         return element;
     }

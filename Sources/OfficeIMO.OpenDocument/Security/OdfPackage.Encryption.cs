@@ -1,3 +1,5 @@
+using OfficeIMO.Core.Internal;
+
 namespace OfficeIMO.OpenDocument;
 
 internal sealed partial class OdfPackage {
@@ -237,7 +239,7 @@ internal sealed partial class OdfPackage {
         if (value.Length > maxEncodedLength) {
             throw InvalidMetadata($"Encrypted ODF manifest:{localName} exceeds its encoded-length limit.", entryPath);
         }
-        try { return Convert.FromBase64String(value); }
+        try { return OfficeBase64.FromBase64String(value); }
         catch (FormatException ex) { throw InvalidMetadata($"Encrypted ODF manifest:{localName} is not valid base64.", entryPath, ex); }
     }
 

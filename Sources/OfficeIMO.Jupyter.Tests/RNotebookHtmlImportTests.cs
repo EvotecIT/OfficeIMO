@@ -37,6 +37,19 @@ public sealed class RNotebookHtmlImportTests {
     }
 
     [Fact]
+    public void SavedImagesUseStandardBase64WhenTheSourceHasUnusedBits() {
+        const string ending = "ErkJggg==";
+        string input = File.ReadAllText(JupyterMarkupImportTests.Fixture("r-saved-results.nb.html"));
+        Assert.Contains(ending, input, StringComparison.Ordinal);
+        using JupyterDocument notebook = JupyterImporter.Load(
+            Encoding.UTF8.GetBytes(input.Replace(ending, "ErkJggh==")), JupyterImportFormat.RNotebookHtml).Value;
+
+        JupyterOutput image = Assert.Single(notebook.Cells.SelectMany(cell => cell.Outputs),
+            output => output.Data.ContainsKey("image/png"));
+        Assert.EndsWith(ending, image.Data["image/png"].GetString(), StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void ReportsSavedTableResourcesAndUnsupportedElementsRemovedBySanitization() {
         const string nestedOutput = """
             <td>42<img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGP4z8DwHwAFAAH/iZk9HQAAAABJRU5ErkJggg==">

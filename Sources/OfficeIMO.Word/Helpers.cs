@@ -185,7 +185,7 @@ namespace OfficeIMO.Word {
         /// <returns></returns>
         internal static double ConvertTwipsToCentimeters(int twipsValue) {
             double centimeters = twipsValue / 567.0;
-            return Math.Round(centimeters, 2);
+            return OfficeRounding.Round(centimeters, 2);
         }
 
         /// <summary>
@@ -195,7 +195,7 @@ namespace OfficeIMO.Word {
         /// <returns></returns>
         internal static double ConvertTwipsToCentimeters(UInt32 twipsValue) {
             double centimeters = twipsValue / 567.0;
-            return Math.Round(centimeters, 2);
+            return OfficeRounding.Round(centimeters, 2);
         }
 
         /// <summary>
@@ -264,7 +264,7 @@ namespace OfficeIMO.Word {
         /// <returns>Points value.</returns>
         internal static double ConvertTwipsToPoints(int twipsValue) {
             double points = twipsValue / 20.0;
-            return Math.Round(points, 2);
+            return OfficeRounding.Round(points, 2);
         }
 
         /// <summary>
@@ -274,7 +274,7 @@ namespace OfficeIMO.Word {
         /// <returns>Points value.</returns>
         internal static double ConvertTwipsToPoints(UInt32 twipsValue) {
             double points = twipsValue / 20.0;
-            return Math.Round(points, 2);
+            return OfficeRounding.Round(points, 2);
         }
 
         /// <summary>

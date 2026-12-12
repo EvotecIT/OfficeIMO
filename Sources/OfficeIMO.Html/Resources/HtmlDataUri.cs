@@ -1,4 +1,5 @@
 using System.Text;
+using OfficeIMO.Core.Internal;
 
 namespace OfficeIMO.Html;
 
@@ -61,7 +62,7 @@ public sealed class HtmlDataUri {
             return DecodePercentEncodedBytes(Data);
         }
 
-        return Convert.FromBase64String(NormalizedBase64Payload);
+        return OfficeBase64.FromBase64String(NormalizedBase64Payload);
     }
 
     /// <summary>Attempts to decode the payload as bytes.</summary>

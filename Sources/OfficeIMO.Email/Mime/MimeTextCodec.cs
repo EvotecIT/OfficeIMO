@@ -337,12 +337,12 @@ internal static class MimeTextCodec {
         string compact = RemoveWhiteSpace(value);
         if (compact.Length == 0) return Array.Empty<byte>();
         try {
-            return Convert.FromBase64String(compact);
+            return OfficeBase64.FromBase64String(compact);
         } catch (FormatException) {
             int remainder = compact.Length % 4;
             if (remainder != 0) compact = compact.PadRight(compact.Length + (4 - remainder), '=');
             try {
-                byte[] recovered = Convert.FromBase64String(compact);
+                byte[] recovered = OfficeBase64.FromBase64String(compact);
                 diagnostics.Add(new EmailDiagnostic("EMAIL_MIME_BASE64_PADDING_RECOVERED",
                     "Missing Base64 padding was recovered.", EmailDiagnosticSeverity.Warning, location));
                 return recovered;

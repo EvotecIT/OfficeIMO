@@ -3,6 +3,7 @@ using System.Net;
 using System.Text;
 using System.Text.Json;
 using OfficeIMO.Drawing;
+using OfficeIMO.Core.Internal;
 
 namespace OfficeIMO.Jupyter.Import;
 
@@ -99,13 +100,13 @@ internal static partial class JupyterZeppelinImporter {
         // Built-in Zeppelin renderers store base64 image bytes with no MIME declaration.
         byte[] bytes;
         try {
-            bytes = Convert.FromBase64String(payload);
+            bytes = OfficeBase64.FromBase64String(payload);
         } catch (FormatException) {
             return null;
         }
         return OfficeImageReader.TryIdentifyByContent(bytes, fileName: null, out OfficeImageInfo info) &&
             info.MimeType is "image/png" or "image/jpeg"
-            ? Display(info.MimeType, payload)
+            ? Display(info.MimeType, Convert.ToBase64String(bytes))
             : null;
     }
 

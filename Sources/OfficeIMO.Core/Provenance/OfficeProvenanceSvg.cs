@@ -4,6 +4,7 @@ using System.Buffers;
 using System.Text;
 using System.Xml;
 using System.Xml.Linq;
+using OfficeIMO.Core.Internal;
 
 namespace OfficeIMO.Provenance;
 
@@ -158,7 +159,7 @@ internal static class OfficeProvenanceSvg {
             throw OfficeProvenanceLimitException.Create("The SVG provenance manifest exceeds the configured manifest limit.");
         }
         try {
-            byte[] manifest = Convert.FromBase64String(value);
+            byte[] manifest = OfficeBase64.FromBase64String(value);
             manifestLength = manifest.Length;
             if (manifest.LongLength > maximumBytes) {
                 throw OfficeProvenanceLimitException.Create("The SVG provenance manifest exceeds the configured manifest limit.");
@@ -191,7 +192,7 @@ internal static class OfficeProvenanceSvg {
         int maximumDecodedLength = checked((value.Length / 4) * 3 + 3);
         byte[] manifest = ArrayPool<byte>.Shared.Rent(maximumDecodedLength);
         try {
-            if (!Convert.TryFromBase64Chars(value, manifest, out manifestLength)) return false;
+            if (!OfficeBase64.TryFromBase64Chars(value, manifest, out manifestLength)) return false;
             if (manifestLength > maximumBytes) {
                 throw OfficeProvenanceLimitException.Create("The SVG provenance manifest exceeds the configured manifest limit.");
             }

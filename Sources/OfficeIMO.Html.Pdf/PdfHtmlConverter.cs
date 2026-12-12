@@ -1378,7 +1378,7 @@ public static partial class PdfHtmlConverterExtensions {
     }
 
     private static string Points(double value) {
-        return Math.Round(value, 3).ToString("0.###", CultureInfo.InvariantCulture) + "pt";
+        return OfficeRounding.Round(value, 3).ToString("0.###", CultureInfo.InvariantCulture) + "pt";
     }
 
     private static string FormatMatrix(PdfCore.PdfImagePlacement placement) {

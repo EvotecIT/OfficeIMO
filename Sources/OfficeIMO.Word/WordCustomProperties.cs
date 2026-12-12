@@ -133,7 +133,7 @@ namespace OfficeIMO.Word {
             if (node.ChildText(Variant, "r8") is string r8) return new WordCustomProperty(ReadDouble(r8));
             if (node.ChildText(Variant, "i8") is string i8) return new WordCustomProperty(long.Parse(i8, CultureInfo.CurrentCulture));
             if ((node.ChildText(Variant, "blob") ?? node.ChildText(Variant, "oblob")) is string blob) {
-                return new WordCustomProperty(Convert.FromBase64String(blob));
+                return new WordCustomProperty(OfficeBase64.FromBase64String(blob));
             }
             if (node.Child(Variant, "vector") is { Exists: true } vector) {
                 return WordCustomProperty.FromVector(Encoding.UTF8.GetString(vector.OuterXml()));
@@ -157,7 +157,7 @@ namespace OfficeIMO.Word {
                 case WordCustomPropertyType.Binary:
                     byte[] bytes = value is byte[] binary
                         ? binary
-                        : Convert.FromBase64String(Convert.ToString(value, CultureInfo.InvariantCulture) ?? string.Empty);
+                        : OfficeBase64.FromBase64String(Convert.ToString(value, CultureInfo.InvariantCulture) ?? string.Empty);
                     return ("blob", Convert.ToBase64String(bytes));
                 case WordCustomPropertyType.YesNo when value is bool boolean:
                     return ("bool", XmlConvert.ToString(boolean));
