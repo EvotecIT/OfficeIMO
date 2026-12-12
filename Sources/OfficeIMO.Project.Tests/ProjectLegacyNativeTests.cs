@@ -4,7 +4,7 @@ namespace OfficeIMO.Project.Tests;
 
 public sealed class ProjectLegacyNativeTests {
     private static ProjectSaveOptions Native(ProjectFileFormat format, bool allow = false) => new ProjectSaveOptions {
-        Format = format, AllowLoss = allow
+        Format = format, LossPolicy = allow ? OfficeLossPolicy.Report : OfficeLossPolicy.Fail
     };
 
     [Fact]

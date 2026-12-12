@@ -3,7 +3,7 @@ using OfficeIMO.Core.Internal;
 namespace OfficeIMO.Project.Tests;
 
 public sealed class ProjectNativeSaveTests {
-    private static ProjectSaveOptions Allow(ProjectFileFormat format = ProjectFileFormat.Mpp14) => new ProjectSaveOptions { Format = format, AllowLoss = true };
+    private static ProjectSaveOptions Allow(ProjectFileFormat format = ProjectFileFormat.Mpp14) => new ProjectSaveOptions { Format = format, LossPolicy = OfficeLossPolicy.Report };
 
     [Fact]
     public void ScalarGrowthPreservesUnrelatedCompoundStreamsAndRichTaskContent() {

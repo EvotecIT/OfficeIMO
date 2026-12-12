@@ -46,7 +46,7 @@ public sealed class ProjectNativeRateTests {
             Assert.ThrowsAny<InvalidOperationException>(() => project.Save(new MemoryStream()));
         }
         using var saved = new MemoryStream();
-        project.Save(saved, new ProjectSaveOptions { Format = format, AllowLoss = true });
+        project.Save(saved, new ProjectSaveOptions { Format = format, LossPolicy = OfficeLossPolicy.Report });
         if (extension == "mpp") {
             var original = File.ReadAllBytes(ProjectNativeTests.Fixture(name + ".mpp", "Project2024Rates"));
             Assert.True(OfficeCompoundFileReader.TryRead(original, out OfficeCompoundFile? before, out _));
@@ -93,7 +93,7 @@ public sealed class ProjectNativeRateTests {
         rates[9].To = boundary;
         Assert.Contains(project.AssessSave().Diagnostics, d => d.Code == "PROJECT_WORK_COST_STALE");
         using var output = new MemoryStream();
-        project.Save(output, new ProjectSaveOptions { AllowLoss = true });
+        project.Save(output, new ProjectSaveOptions { LossPolicy = OfficeLossPolicy.Report });
         output.Position = 0;
         using var copy = ProjectDocument.Load(output);
         var saved = copy.Resources.GetByUid(1).Rates;
@@ -138,7 +138,7 @@ public sealed class ProjectNativeRateTests {
         Assert.Empty(target.Rates);
         SetRates(target);
         using var destination = new MemoryStream();
-        Assert.Throws<InvalidDataException>(() => plan.Save(destination, new ProjectSaveOptions { AllowLoss = true }));
+        Assert.Throws<InvalidDataException>(() => plan.Save(destination, new ProjectSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
         Assert.Equal(0, destination.Length);
     }
 }

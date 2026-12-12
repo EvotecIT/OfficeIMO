@@ -111,29 +111,42 @@ public enum ProjectMpxEncoding {
 
 /// <summary>Serialization format, fidelity, output bounds, and file conflict policy.</summary>
 [PowerForge.Fluent.Fluent]
-public sealed class ProjectSaveOptions {
+public sealed class ProjectSaveOptions : OfficeOutputOptions {
+    /// <summary>Blocks lossy saves by default and limits output to 128 MiB.</summary>
+    public ProjectSaveOptions() {
+        LossPolicy = OfficeLossPolicy.Fail;
+        MaxOutputBytes = 128L * 1024 * 1024;
+    }
+
+    /// <summary>Creates an independent copy without validating it.</summary>
+    public ProjectSaveOptions Clone() => (ProjectSaveOptions)CloneCore();
+
+    /// <inheritdoc />
+    protected override OfficeOutputOptions CloneCore() {
+        var copy = (ProjectSaveOptions)MemberwiseClone();
+        CopyOutputOptionsTo(copy);
+        return copy;
+    }
+
     /// <summary>Target format. Explicit values must agree with a path's extension.</summary>
     public ProjectFileFormat Format { get; set; } = ProjectFileFormat.Automatic;
     /// <summary>MPX character mapping. Null retains an MPX source declaration; new MPX output uses Windows 1252. Unrepresentable characters are rejected.</summary>
     public ProjectMpxEncoding? MpxEncoding { get; set; }
     /// <summary>MPX field separator. Null retains the source separator or uses a comma for new output. Rewrites reject +, -, ., % and ? because these conflict with dependency syntax.</summary>
     public char? MpxSeparator { get; set; }
-    /// <summary>Allows a save when modeled edits may invalidate unmodeled source content. Default: false, which blocks it.</summary>
-    public bool AllowLoss { get; set; }
-    /// <summary>Existing-file behavior. Associated saves replace by default through the shared atomic writer.</summary>
-    public OfficeFileConflictPolicy FileConflict { get; set; } = OfficeFileConflictPolicy.Replace;
     /// <summary>Returns original bytes when no edits were made.</summary>
     public bool PreserveUnchangedBytes { get; set; } = true;
     /// <summary>Indents newly serialized XML.</summary>
     public bool Indent { get; set; } = true;
-    /// <summary>Maximum serialized output bytes.</summary>
-    public long MaxOutputBytes { get; set; } = 128L * 1024 * 1024;
-    internal void Validate() {
+    /// <inheritdoc />
+    protected override void ValidateCore() {
+        RejectCulture("Project");
+        if (Progress != null) throw new ArgumentException("Project saves do not report progress.", nameof(Progress));
         if (MpxEncoding.HasValue && !Enum.IsDefined(typeof(ProjectMpxEncoding), MpxEncoding.Value)) throw new ArgumentOutOfRangeException(nameof(MpxEncoding));
         if (MpxSeparator.HasValue && (MpxSeparator.Value < 33 || MpxSeparator.Value > 126 || char.IsLetterOrDigit(MpxSeparator.Value) || MpxSeparator.Value == '"'))
             throw new ArgumentOutOfRangeException(nameof(MpxSeparator));
         OfficeIMO.Core.Internal.OfficeFileCommit.ForSave(FileConflict, nameof(FileConflict));
         if (!Enum.IsDefined(typeof(ProjectFileFormat), Format) ||
-            MaxOutputBytes < 1 || MaxOutputBytes > int.MaxValue) throw new ArgumentOutOfRangeException(nameof(ProjectSaveOptions));
+            MaxOutputBytes > int.MaxValue) throw new ArgumentOutOfRangeException(nameof(ProjectSaveOptions));
     }
 }

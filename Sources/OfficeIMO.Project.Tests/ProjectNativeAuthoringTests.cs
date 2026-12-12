@@ -2,7 +2,7 @@ namespace OfficeIMO.Project.Tests;
 
 public sealed class ProjectNativeAuthoringTests {
     private static ProjectSaveOptions Native(ProjectFileFormat format = ProjectFileFormat.Mpp14, bool allowLoss = false) =>
-        new ProjectSaveOptions { Format = format, AllowLoss = allowLoss };
+        new ProjectSaveOptions { Format = format, LossPolicy = allowLoss ? OfficeLossPolicy.Report : OfficeLossPolicy.Fail };
 
     [Fact]
     public async Task GlobalTemplateFileStreamCannotBeReadOrReplacedAsADocument() {

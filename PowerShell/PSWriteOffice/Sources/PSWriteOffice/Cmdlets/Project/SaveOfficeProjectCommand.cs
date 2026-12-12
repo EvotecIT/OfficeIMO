@@ -47,7 +47,7 @@ public sealed class SaveOfficeProjectCommand : PSCmdlet {
         if (!ShouldProcess(path ?? "Associated Project destination", "Save project")) return;
         var options = new ProjectSaveOptions {
             Format = Format,
-            AllowLoss = AllowLoss.IsPresent,
+            LossPolicy = AllowLoss.IsPresent ? OfficeLossPolicy.Report : OfficeLossPolicy.Fail,
             FileConflict = Force.IsPresent ? OfficeFileConflictPolicy.Replace : OfficeFileConflictPolicy.Fail
         };
         var report = path == null ? Document.AssessSave(options) : Document.AssessSave(path, options);

@@ -15,7 +15,7 @@ internal static class ProjectConversionProof {
             using (var authored = MpxLifecycleProof.Create()) {
                 // A one-owner resource calendar is supported by every adopted native generation.
                 authored.Resources[0].Calendar = authored.Calendars.Add("Engineer", authored.Calendar);
-                var options = new ProjectSaveOptions { Format = source, AllowLoss = true };
+                var options = new ProjectSaveOptions { Format = source, LossPolicy = OfficeLossPolicy.Report };
                 authored.AssessSave(options).ThrowIfErrors(); authored.Save(sourcePath, options);
             }
             foreach (var target in formats) {
@@ -26,7 +26,7 @@ internal static class ProjectConversionProof {
                     var names = document.AllTasks.ToDictionary(t => t.Uid, t => t.Name);
                     var parents = document.AllTasks.ToDictionary(t => t.Uid, t => t.Parent?.Uid);
                     var assignments = document.Assignments.ToDictionary(a => (a.Task!.Uid, a.Resource!.Uid), a => (a.Work, a.Cost));
-                    var options = new ProjectSaveOptions { Format = target, AllowLoss = true };
+                    var options = new ProjectSaveOptions { Format = target, LossPolicy = OfficeLossPolicy.Report };
                     var report = document.AssessSave(path, options); report.ThrowIfErrors(); document.Save(path, options);
                     using var reopened = ProjectDocument.Load(path);
                     var actualTasks = reopened.AllTasks.ToArray();

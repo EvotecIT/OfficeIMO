@@ -165,7 +165,7 @@ public sealed class ProjectWorkbenchTests {
             var task = plan.Tasks.Add("Install");
             task.Duration = ProjectDuration.WorkingDays(2);
             plan.Recalculate(new ProjectScheduleOptions { CalculateAssignments = true });
-            plan.Save(source, new ProjectSaveOptions { Format = format, AllowLoss = true });
+            plan.Save(source, new ProjectSaveOptions { Format = format, LossPolicy = OfficeLossPolicy.Report });
             var original = File.ReadAllBytes(source);
             var dialogs = new Dialogs(source, target);
             var guard = new Guard();

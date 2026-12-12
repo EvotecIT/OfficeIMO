@@ -11,11 +11,11 @@ public sealed class ProjectSerializationReviewTests {
         if (sourceFormat == ProjectFileFormat.Mpx4) {
             var task = document.Tasks.Add("Task"); task.DisplayId = 1;
         }
-        var allowSource = new ProjectSaveOptions { Format = sourceFormat, AllowLoss = true };
+        var allowSource = new ProjectSaveOptions { Format = sourceFormat, LossPolicy = OfficeLossPolicy.Report };
         using var source = new MemoryStream(); document.Save(source, allowSource);
         Assert.NotEmpty(source.ToArray());
 
-        var allowXml = new ProjectSaveOptions { Format = ProjectFileFormat.Xml, AllowLoss = true };
+        var allowXml = new ProjectSaveOptions { Format = ProjectFileFormat.Xml, LossPolicy = OfficeLossPolicy.Report };
         string xml = document.ToXml(allowXml);
         Assert.Equal("Project", System.Xml.Linq.XDocument.Parse(xml).Root!.Name.LocalName);
 
@@ -30,7 +30,7 @@ public sealed class ProjectSerializationReviewTests {
     public void RetainedMpxSourceKeepsRootConversionLosses() {
         const string xml = "<Project xmlns=\"http://schemas.microsoft.com/project\" xmlns:x=\"urn:fixture\"><x:Opaque>value</x:Opaque></Project>";
         using var document = ProjectDocument.Parse(xml);
-        var allow = new ProjectSaveOptions { Format = ProjectFileFormat.Mpx4, AllowLoss = true };
+        var allow = new ProjectSaveOptions { Format = ProjectFileFormat.Mpx4, LossPolicy = OfficeLossPolicy.Report };
         using var output = new MemoryStream(); document.Save(output, allow);
 
         var strict = new ProjectSaveOptions { Format = ProjectFileFormat.Mpx4 };
@@ -45,7 +45,7 @@ public sealed class ProjectSerializationReviewTests {
         using var seed = ProjectNativeAuthoringTests.Create(); using var source = new MemoryStream();
         seed.Save(source, new ProjectSaveOptions { Format = ProjectFileFormat.Mpp14 });
         using var document = ProjectDocument.Load(new MemoryStream(source.ToArray()));
-        var allow = new ProjectSaveOptions { Format = ProjectFileFormat.Mpp8, AllowLoss = true };
+        var allow = new ProjectSaveOptions { Format = ProjectFileFormat.Mpp8, LossPolicy = OfficeLossPolicy.Report };
         using var converted = new MemoryStream(); document.Save(converted, allow);
 
         var strict = new ProjectSaveOptions { Format = ProjectFileFormat.Mpp8 };
@@ -79,7 +79,7 @@ public sealed class ProjectSerializationReviewTests {
             + "30,Fixture,,,Standard\r\n61,90,1\r\n70,1,Task\r\n" + sourceRecord + "\r\n";
         using var document = ProjectDocument.Load(new MemoryStream(Encoding.ASCII.GetBytes(mpx)));
         document.Settings.StartDate = new DateTime(2026, 10, 5, 8, 0, 0);
-        var allow = new ProjectSaveOptions { Format = ProjectFileFormat.Mpp14, AllowLoss = true };
+        var allow = new ProjectSaveOptions { Format = ProjectFileFormat.Mpp14, LossPolicy = OfficeLossPolicy.Report };
         using var converted = new MemoryStream(); document.Save(converted, allow);
 
         var strict = new ProjectSaveOptions { Format = ProjectFileFormat.Mpp14 };
@@ -110,7 +110,7 @@ public sealed class ProjectSerializationReviewTests {
         Assert.Equal(OfficeConversionLossKind.Approximation, diagnostic.LossKind);
         Assert.ThrowsAny<InvalidOperationException>(() => document.Save(new MemoryStream(), strict));
 
-        var allow = new ProjectSaveOptions { Format = ProjectFileFormat.Xml, AllowLoss = true };
+        var allow = new ProjectSaveOptions { Format = ProjectFileFormat.Xml, LossPolicy = OfficeLossPolicy.Report };
         using var output = new MemoryStream(); document.Save(output, allow);
         using var reopened = ProjectDocument.Load(new MemoryStream(output.ToArray()));
         Assert.Equal(1, reopened.Tasks.Single().DisplayId);
@@ -135,7 +135,7 @@ public sealed class ProjectSerializationReviewTests {
         var report = document.AssessSave(new ProjectSaveOptions { Format = ProjectFileFormat.Xml });
         Assert.Contains(report.Diagnostics, item => item.Code == "PROJECT_XML_TASK_ROWS" && item.Location == "/Task[UID=2]/DisplayId");
         Assert.Contains(report.Diagnostics, item => item.Code == "PROJECT_XML_TASK_ROWS" && item.Location == "/Task[UID=1]/DisplayId");
-        var allow = new ProjectSaveOptions { Format = ProjectFileFormat.Xml, AllowLoss = true };
+        var allow = new ProjectSaveOptions { Format = ProjectFileFormat.Xml, LossPolicy = OfficeLossPolicy.Report };
         using var output = new MemoryStream(); document.Save(output, allow);
         using var reopened = ProjectDocument.Load(new MemoryStream(output.ToArray()));
         Assert.Equal(new[] { 2, 1 }, reopened.Tasks.Select(item => item.Uid));
@@ -155,7 +155,7 @@ public sealed class ProjectSerializationReviewTests {
         using var rejected = new MemoryStream();
         Assert.ThrowsAny<InvalidOperationException>(() => document.Save(rejected, strict)); Assert.Equal(0, rejected.Length);
 
-        var allow = new ProjectSaveOptions { Format = ProjectFileFormat.Xml, AllowLoss = true };
+        var allow = new ProjectSaveOptions { Format = ProjectFileFormat.Xml, LossPolicy = OfficeLossPolicy.Report };
         using var output = new MemoryStream(); document.Save(output, allow);
         using var reopened = ProjectDocument.Load(new MemoryStream(output.ToArray()));
         Assert.Equal(task.Duration, reopened.Tasks.GetByUid(task.Uid).RemainingDuration);

@@ -39,7 +39,7 @@ public class ModelContracts {
         phase.Children.Add("Design").Alias("design").Duration(ProjectDuration.WorkingDays(3));
         phase.Children.Add("Build").Alias("build").Duration(ProjectDuration.WorkingDays(5)).After("design").Assign("engineer", ProjectUnits.Percent(50));
         fluent.ResolveReferences();
-        var allowXml = new ProjectSaveOptions { AllowLoss = true };
+        var allowXml = new ProjectSaveOptions { LossPolicy = OfficeLossPolicy.Report };
         Assert.Equal(normal.ToXml(allowXml), fluent.ToXml(allowXml));
         fluent.Tasks.GetByUid(build.Uid).Notes = "Mixed normal/fluent edit";
         using var copy = ProjectDocument.Parse(fluent.ToXml(allowXml));
@@ -80,7 +80,7 @@ public class ModelContracts {
         fluent.Resources.AddWork("Draft").Name("Steel").Material("t");
         fluent.Resources.AddWork("Engineer").MaxUnits(ProjectUnits.Percent(50)).Calendar(fluentCalendar);
 
-        var allowXml = new ProjectSaveOptions { AllowLoss = true };
+        var allowXml = new ProjectSaveOptions { LossPolicy = OfficeLossPolicy.Report };
         Assert.Equal(normal.ToXml(allowXml), fluent.ToXml(allowXml));
         Assert.Same(fluentCalendar, fluent.Tasks.Single(t => t.Name == "Build").Calendar);
     }
@@ -155,7 +155,7 @@ public class ModelContracts {
         using var document = ProjectDocument.Load(path);
         document.Tasks.GetByUid(2).Assign("engineer");
         using var output = new MemoryStream();
-        var options = new ProjectSaveOptions { AllowLoss = true };
+        var options = new ProjectSaveOptions { LossPolicy = OfficeLossPolicy.Report };
         Assert.Throws<InvalidDataException>(() => document.Save(output, options));
         Assert.Equal(0, output.Length);
         Assert.True(document.IsModified);

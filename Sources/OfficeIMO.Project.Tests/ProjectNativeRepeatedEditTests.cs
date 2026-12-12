@@ -74,7 +74,7 @@ public class ProjectNativeRepeatedEditTests {
     }
     private static byte[] Save(ProjectDocument document, ProjectFileFormat format) {
         using var output = new MemoryStream();
-        document.Save(output, new ProjectSaveOptions { Format = format, AllowLoss = true });
+        document.Save(output, new ProjectSaveOptions { Format = format, LossPolicy = OfficeLossPolicy.Report });
         return output.ToArray();
     }
 }

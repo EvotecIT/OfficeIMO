@@ -127,6 +127,12 @@ MPP14 supports selected flat, interrupted and named contours. MPP12 supports uns
 - [Project guide](https://github.com/EvotecIT/OfficeIMO/blob/master/Docs/officeimo.project-guide.md) and the [operation matrix](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Project/SUPPORT.md).
 - PowerShell: [PSWriteOffice](https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/README.MD) (`Export-OfficeProjectReport`).
 
+## Save policy
+
+Project blocks lossy saves by default. Call `project.AssessSave(path, options)` to check the destination format and inspect `Diagnostics` before writing. If the reported losses are acceptable, set `options.LossPolicy` to `OfficeLossPolicy.Report` from the `OfficeIMO` namespace and pass those options to `project.Save(path, options)`. Errors still block output.
+
+`ProjectSaveOptions` defaults to a 128 MiB output limit and replaces an existing destination file. Set `MaxOutputBytes` and `FileConflict` to change those defaults. Leave `Culture` and `Progress` unset.
+
 ## Targets and dependencies
 
 - Targets: `netstandard2.0` and `net10.0`, plus `net472` on Windows.

@@ -4,6 +4,18 @@
 
 Changes from OfficeIMO 3.6.2 for `OfficeIMO.Project`. [All 4.0 changes](README.md)
 
+## Project save loss policy
+
+Use OfficeLossPolicy from the OfficeIMO namespace. Replace AllowLoss = true with LossPolicy = OfficeLossPolicy.Report and AllowLoss = false with the default OfficeLossPolicy.Fail. Replace .AllowLoss() with .LossPolicy(OfficeLossPolicy.Report). AssessSave returns diagnostics before a save. Errors still prevent writing. FileConflict and MaxOutputBytes are inherited and keep their defaults of Replace and 128 MiB. Recompile existing consumers.
+
+```csharp
+// Before
+var options = new ProjectSaveOptions { AllowLoss = true };
+
+// After
+var options = new ProjectSaveOptions { LossPolicy = OfficeLossPolicy.Report };
+```
+
 ## Project `Set...` methods
 
 Use the property name for fluent task and resource updates. For example, write `task.Name("Build").Duration(ProjectDuration.WorkingDays(5)).Notes("Estimate").Alias("build")`. `calendar.SetWorkingDay(...)`, `workWeek.SetWorkingDay(...)`, `document.SetCustomFieldLookupValue(...)` and `document.SetOutlineCodeValue(...)` keep their names.

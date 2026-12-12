@@ -90,7 +90,7 @@ public sealed class ProjectConversionTests {
             project.Settings.StartDate = new DateTime(2026, 10, 5, 8, 0, 0);
             project.Calendar = project.Calendars.AddStandardWorkingWeek();
             project.Tasks.Add("Template");
-            project.Save(template, new ProjectSaveOptions { Format = ProjectFileFormat.Mpt14, AllowLoss = true });
+            project.Save(template, new ProjectSaveOptions { Format = ProjectFileFormat.Mpt14, LossPolicy = OfficeLossPolicy.Report });
             var bytes = File.ReadAllBytes(template);
             async Task<OfficeWorkflowResult> ConvertTemplate(string name) =>
                 await OfficeWorkflow.RunAsync(new OfficeWorkflowRequest {

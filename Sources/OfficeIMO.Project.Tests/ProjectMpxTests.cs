@@ -35,7 +35,7 @@ public sealed class ProjectMpxTests {
 
 
     private static ProjectDocument Read(string text) => ProjectDocument.Load(new MemoryStream(Encoding.ASCII.GetBytes(text)));
-    private static ProjectSaveOptions Options(bool allow = true) => new ProjectSaveOptions { Format = ProjectFileFormat.Mpx4, AllowLoss = allow };
+    private static ProjectSaveOptions Options(bool allow = true) => new ProjectSaveOptions { Format = ProjectFileFormat.Mpx4, LossPolicy = allow ? OfficeLossPolicy.Report : OfficeLossPolicy.Fail };
 
     [Fact]
     public void AmbiguousLocalizedDurationWithoutALanguageDeclarationIsRejected() {

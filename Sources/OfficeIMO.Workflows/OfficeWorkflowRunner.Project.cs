@@ -56,7 +56,7 @@ public sealed partial class OfficeWorkflowRunner {
         var options = new ProjectSaveOptions {
             Format = target,
             MaxOutputBytes = Math.Min(maximum, int.MaxValue),
-            AllowLoss = !nativeTarget
+            LossPolicy = nativeTarget ? OfficeLossPolicy.Fail : OfficeLossPolicy.Report
         };
         var assessment = project.AssessSave(options, token);
         var evidence = new OfficeConversionReport(format.ToString(), options.Format.ToString(),

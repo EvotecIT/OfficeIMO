@@ -428,7 +428,7 @@ public sealed class ProjectSchedulingTests {
         document.Resources.AddWork("Engineer").Calendar = derived;
         Assert.Contains(document.Validate().Diagnostics, diagnostic => diagnostic.Code == "PROJECT_TASK_CALENDAR_KIND"
             && diagnostic.Severity == OfficeDiagnosticSeverity.Error);
-        var options = new ProjectSaveOptions { Format = ProjectFileFormat.Mpp14, AllowLoss = true };
+        var options = new ProjectSaveOptions { Format = ProjectFileFormat.Mpp14, LossPolicy = OfficeLossPolicy.Report };
         Assert.Contains(document.AssessSave(options).Diagnostics, diagnostic => diagnostic.Code == "PROJECT_TASK_CALENDAR_KIND");
         Assert.Throws<InvalidDataException>(() => document.Save(new MemoryStream(), options));
     }

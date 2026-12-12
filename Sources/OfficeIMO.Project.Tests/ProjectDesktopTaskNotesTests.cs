@@ -86,7 +86,7 @@ public sealed class ProjectDesktopTaskNotesTests {
         using var output = new MemoryStream();
         document.Save(output);
         Assert.Equal(File.ReadAllBytes(path), output.ToArray());
-        using var xml = ProjectDocument.Parse(document.ToXml(new ProjectSaveOptions { AllowLoss = true }));
+        using var xml = ProjectDocument.Parse(document.ToXml(new ProjectSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
         Assert.Null(xml.Tasks.GetByUid(1).Notes);
     }
 
@@ -222,7 +222,7 @@ public sealed class ProjectDesktopTaskNotesTests {
         var findings = new List<OfficeDiagnostic>();
         ProjectNativeNotes.AssessPlainText(project, findings, default);
         Assert.Equal("PROJECT_NATIVE_RTF_NOTES_FORMATTING", Assert.Single(findings).Code);
-        using var converted = ProjectDocument.Parse(project.ToXml(new ProjectSaveOptions { AllowLoss = true }));
+        using var converted = ProjectDocument.Parse(project.ToXml(new ProjectSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
         Assert.Equal(expected, Assert.Single(converted.AllTasks).Notes);
     }
 
@@ -260,14 +260,14 @@ public sealed class ProjectDesktopTaskNotesTests {
         Assert.Equal(expected, native.AllTasks.Single(task => task.Uid == 2).Notes);
         Assert.Null(native.AllTasks.Single(task => task.Uid == 1).Notes);
 
-        using var xml = ProjectDocument.Parse(native.ToXml(new ProjectSaveOptions { AllowLoss = true }));
+        using var xml = ProjectDocument.Parse(native.ToXml(new ProjectSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
         Assert.Equal(expected, xml.AllTasks.Single(task => task.Uid == 2).Notes);
 
         var notes = native.AllTasks.Single(task => task.Uid == 2);
         Assert.Equal(expected, Assert.Single(notes.ReadRichNotes()!.Paragraphs).ToPlainText());
 
         using var legacyStream = new MemoryStream();
-        native.Save(legacyStream, new ProjectSaveOptions { Format = ProjectFileFormat.Mpp12, AllowLoss = true });
+        native.Save(legacyStream, new ProjectSaveOptions { Format = ProjectFileFormat.Mpp12, LossPolicy = OfficeLossPolicy.Report });
         legacyStream.Position = 0;
         using var mpp12 = ProjectDocument.Load(legacyStream);
         Assert.Equal(expected, mpp12.AllTasks.Single(task => task.Uid == 2).Notes);
@@ -277,7 +277,7 @@ public sealed class ProjectDesktopTaskNotesTests {
         foreach (var unassigned in native.Assignments.Where(assignment => assignment.Resource == null).ToArray())
             native.Assignments.Remove(unassigned);
         using var stream = new MemoryStream();
-        native.Save(stream, new ProjectSaveOptions { Format = ProjectFileFormat.Mpx4, AllowLoss = true });
+        native.Save(stream, new ProjectSaveOptions { Format = ProjectFileFormat.Mpx4, LossPolicy = OfficeLossPolicy.Report });
         stream.Position = 0;
         using var mpx = ProjectDocument.Load(stream);
         Assert.Equal(expected, mpx.AllTasks.Single(task => task.Uid == 2).Notes);

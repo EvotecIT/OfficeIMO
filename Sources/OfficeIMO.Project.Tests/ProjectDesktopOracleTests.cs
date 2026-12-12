@@ -23,7 +23,7 @@ public sealed class ProjectDesktopOracleTests {
             diagnostic => diagnostic.Code == "PROJECT_NATIVE_RTF_NOTES_FORMATTING"
                 && diagnostic.Location == "/Task[UID=2]/Notes" && diagnostic.LossKind != OfficeConversionLossKind.None);
 
-        using var converted = ProjectDocument.Parse(native.ToXml(new ProjectSaveOptions { AllowLoss = true }));
+        using var converted = ProjectDocument.Parse(native.ToXml(new ProjectSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
         AssertWorkshop(converted);
         Assert.Equal(ProjectFileFormat.Xml, converted.Inspect().DefaultSaveFormat);
         Assert.Null(converted.Inspect().NativeEditProfile);

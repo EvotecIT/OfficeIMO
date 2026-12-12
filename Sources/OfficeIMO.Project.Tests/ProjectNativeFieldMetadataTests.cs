@@ -169,7 +169,7 @@ public sealed class ProjectNativeFieldMetadataTests {
         using var saved = new MemoryStream();
         Assert.ThrowsAny<InvalidOperationException>(() => native.Save(saved));
         Assert.Equal(0, saved.Length);
-        native.Save(saved, new ProjectSaveOptions { AllowLoss = true });
+        native.Save(saved, new ProjectSaveOptions { LossPolicy = OfficeLossPolicy.Report });
         saved.Position = 0;
         using var restored = ProjectDocument.Load(saved);
         Assert.Equal(native.CustomFields.Select(f => f.Formula), restored.CustomFields.Select(f => f.Formula));

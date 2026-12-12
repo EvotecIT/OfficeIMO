@@ -41,7 +41,7 @@ public sealed class ProjectNativeProgressTests {
     [InlineData(ProjectFileFormat.Mpt9)]
     public void Project2000PartialProgressRequiresFullUnitsAndPositiveRemainingWork(ProjectFileFormat format) {
         using var export = ProjectDocument.Load(ProjectNativeTests.Fixture("Progress.xml", "Project2024Progress"));
-        var options = new ProjectSaveOptions { Format = format, AllowLoss = true };
+        var options = new ProjectSaveOptions { Format = format, LossPolicy = OfficeLossPolicy.Report };
         var report = export.AssessSave(options);
         using var output = new MemoryStream();
         export.Save(output, options);
@@ -81,7 +81,7 @@ public sealed class ProjectNativeProgressTests {
     public void CreatedNativePlanPreservesProgressAndReportsInconsistentWork(string name, ProjectFileFormat format) {
         using var export = ProjectDocument.Load(ProjectNativeTests.Fixture(name + ".xml", "Project2024Progress"));
         using var output = new MemoryStream();
-        export.Save(output, new ProjectSaveOptions { Format = format, AllowLoss = true });
+        export.Save(output, new ProjectSaveOptions { Format = format, LossPolicy = OfficeLossPolicy.Report });
         output.Position = 0;
         using var plan = ProjectDocument.Load(output);
         Assert.Equal(6, plan.Assignments.Count);

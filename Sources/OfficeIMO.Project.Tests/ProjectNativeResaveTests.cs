@@ -116,7 +116,7 @@ public sealed class ProjectNativeResaveTests {
         Assert.Equal(bytes, same.ToArray());
         project.CustomFields.Single(d => d.FieldId == "188743732").Alias = "Planned start – Łódź";
         using var output = new MemoryStream();
-        project.Save(output, new ProjectSaveOptions { AllowLoss = true });
+        project.Save(output, new ProjectSaveOptions { LossPolicy = OfficeLossPolicy.Report });
         using var edited = ProjectDocument.Load(new MemoryStream(output.ToArray()));
         Check(edited, "Planned start – Łódź");
 

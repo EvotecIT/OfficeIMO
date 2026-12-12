@@ -130,7 +130,7 @@ public sealed class ProjectCalendarRotationTests {
             rule.Count = 2;
             Assert.Equal(4, exception.GetRecurrence()!.Count);
         }
-        var options = new ProjectSaveOptions { AllowLoss = true };
+        var options = new ProjectSaveOptions { LossPolicy = OfficeLossPolicy.Report };
         using var native = project.Clone(options);
         using var xml = ProjectDocument.Parse(project.ToXml(options));
         foreach (var document in new[] { native, xml }) {
@@ -183,7 +183,7 @@ public sealed class ProjectCalendarRotationTests {
         Assert.Equal(480m, calendar.WorkingMinutesBetween(first.AddDays(9), first.AddDays(10)));
         Assert.Empty(calendar.GetWorkingIntervals(first.AddDays(21)));
         Assert.Equal(new DateTime(2026, 10, 22, 17, 0, 0), calendar.AddWorkingMinutes(first.AddHours(8), 12 * 480));
-        using var converted = ProjectDocument.Parse(document.ToXml(new ProjectSaveOptions { AllowLoss = true }));
+        using var converted = ProjectDocument.Parse(document.ToXml(new ProjectSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
         var restored = converted.Calendars.Single(item => item.Name == "Rotation 6");
         Assert.Empty(restored.GetWorkingIntervals(first.AddDays(44)));
         Assert.Equal(480m, restored.WorkingMinutesBetween(first.AddDays(65), first.AddDays(66)));
@@ -273,7 +273,7 @@ public sealed class ProjectCalendarRotationTests {
     [Fact]
     public void NativeWeeklyClosureKeepsItsIntervalInXmlWithoutLegacyDayRows() {
         using var native = ProjectDocument.Load(ProjectNativeTests.Fixture("Rotation.mpp", "Project2024Rotation"));
-        using var xml = ProjectDocument.Parse(native.ToXml(new ProjectSaveOptions { AllowLoss = true }));
+        using var xml = ProjectDocument.Parse(native.ToXml(new ProjectSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
         var calendar = xml.Calendars.Single(item => item.Name == "Rotation 6");
         Assert.Equal(2, Assert.Single(calendar.Exceptions).GetRecurrence()!.Interval);
         Assert.Empty(calendar.GetWorkingIntervals(new DateTime(2026, 10, 19)));
@@ -303,7 +303,7 @@ public sealed class ProjectCalendarRotationTests {
             }
         }
         using var saved = new MemoryStream();
-        document.Save(saved, new ProjectSaveOptions { AllowLoss = file.EndsWith(".mpp", StringComparison.Ordinal) });
+        document.Save(saved, new ProjectSaveOptions { LossPolicy = file.EndsWith(".mpp", StringComparison.Ordinal) ? OfficeLossPolicy.Report : OfficeLossPolicy.Fail });
         saved.Position = 0;
         using var restored = ProjectDocument.Load(saved);
         var changed = restored.Calendars.Single(c => c.Name == "Boundary 0");

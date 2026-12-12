@@ -49,7 +49,7 @@ public sealed class ReaderProjectTests {
         project.Calendar = project.Calendars.AddStandardWorkingWeek();
         project.Tasks.Add("Inventory").Duration = ProjectDuration.WorkingDays(1);
         using var output = new MemoryStream();
-        project.Save(output, new ProjectSaveOptions { Format = format, AllowLoss = true });
+        project.Save(output, new ProjectSaveOptions { Format = format, LossPolicy = OfficeLossPolicy.Report });
         byte[] bytes = output.ToArray();
         var reader = Reader();
         if (format != ProjectFileFormat.Mpx4) {

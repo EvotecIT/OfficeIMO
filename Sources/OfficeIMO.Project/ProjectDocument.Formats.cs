@@ -61,15 +61,19 @@ public sealed partial class ProjectDocument {
         if (string.Equals(path.Substring(Math.Max(path.LastIndexOf('/'), path.LastIndexOf('\\')) + 1).TrimEnd(' ', '.'), "Global.mpt", StringComparison.OrdinalIgnoreCase))
             throw new NotSupportedException("Global.mpt is an application-wide store, not a qualified document template.");
     }
-    private static ProjectSaveOptions WithFormat(ProjectSaveOptions options, ProjectFileFormat format, bool? preserveBytes = null) => new ProjectSaveOptions {
-        Format = format, MpxEncoding = options.MpxEncoding, MpxSeparator = options.MpxSeparator, Indent = options.Indent, AllowLoss = options.AllowLoss, FileConflict = options.FileConflict,
-        MaxOutputBytes = options.MaxOutputBytes, PreserveUnchangedBytes = preserveBytes ?? options.PreserveUnchangedBytes
-    };
+    private ProjectSaveOptions PrepareSave(ProjectSaveOptions? options, string? path = null) {
+        var copy = options?.Clone() ?? new ProjectSaveOptions();
+        copy.Format = ResolveFormat(copy, path);
+        if (copy.Format == ProjectFileFormat.Xml && (NativeSource != null || MpxSource != null))
+            copy.PreserveUnchangedBytes = false;
+        return copy;
+    }
 
     private bool CanRetainNative(ProjectSaveOptions options, ProjectFileFormat format) => NativeSource != null && NativeSource.ModelRevision == Revision && !_batchChanged
         && options.PreserveUnchangedBytes && format != ProjectFileFormat.Xml && format == NativeInfo!.Profile.Format(NativeInfo.IsTemplate);
 
-    private ProjectReport AssessFormat(ProjectSaveOptions options, ProjectFileFormat format, CancellationToken token, bool includeWriterPlan = true) {
+    private ProjectReport AssessFormat(ProjectSaveOptions options, CancellationToken token, bool includeWriterPlan = true) {
+        var format = options.Format;
         token.ThrowIfCancellationRequested();
         if (HasPendingReferences) return Validate(token);
         if (CanRetainNative(options, format)) {
@@ -93,8 +97,7 @@ public sealed partial class ProjectDocument {
             }
         }
         if (includeWriterPlan && format == ProjectFileFormat.Xml && !diagnostics.Any(d => d.Severity == OfficeDiagnosticSeverity.Error)
-            && !ProjectXmlCodec.IsWithinOutputLimit(this, WithFormat(options, format,
-                NativeSource != null || MpxSource != null ? false : (bool?)null), token))
+            && !ProjectXmlCodec.IsWithinOutputLimit(this, options, token))
             diagnostics.Add(XmlOutputLimitDiagnostic());
         if ((NativeSource != null || Source != null) && (format == ProjectFileFormat.Mpx4 ||
             (format == ProjectFileFormat.Xml && NativeSource != null) ||
@@ -111,12 +114,12 @@ public sealed partial class ProjectDocument {
         if (format == ProjectFileFormat.Mpx4) {
             diagnostics.RemoveAll(d => d.Code == "PROJECT_OPAQUE_REFERENCES");
             if (includeWriterPlan && !diagnostics.Any(d => d.Severity == OfficeDiagnosticSeverity.Error))
-                diagnostics.AddRange(ProjectMpxWriter.Plan(this, WithFormat(options, format), false, token).Report.Diagnostics);
+                diagnostics.AddRange(ProjectMpxWriter.Plan(this, options, false, token).Report.Diagnostics);
         } else if (IsNativeFormat(format)) {
             diagnostics.RemoveAll(d => d.Code == "PROJECT_OPAQUE_REFERENCES");
             if (MpxSource != null) diagnostics.AddRange(MpxSource.Unmodeled.Select(d => ProjectDiagnostics.Create("PROJECT_MPX_CONVERSION_LOSS", OfficeDiagnosticSeverity.Warning, d.Message + " This source content is omitted during conversion.", d.Location, OfficeConversionLossKind.Omission)));
             if (includeWriterPlan && !diagnostics.Any(d => d.Severity == OfficeDiagnosticSeverity.Error))
-                diagnostics.AddRange(ProjectNativeWriter.Plan(this, WithFormat(options, format), false, token).Report.Diagnostics);
+                diagnostics.AddRange(ProjectNativeWriter.Plan(this, options, false, token).Report.Diagnostics);
         } else if (NativeSource is { CanRebuildFromModel: false }) {
             if (Settings.CurrencyCode == null) diagnostics.Add(ProjectDiagnostics.Create("PROJECT_CURRENCY_CODE", OfficeDiagnosticSeverity.Error,
                 "Set a currency code before converting this native project to MSPDI.", "/Project/CurrencyCode"));

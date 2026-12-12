@@ -8,6 +8,8 @@ using OfficeIMO.Web.Converter.Models;
 namespace OfficeIMO.Web.Converter.Engine;
 
 internal static class ProjectTool {
+    internal static bool SupportsOutput(string format) => format is "tasks" or "xml" or "mpp" or "gantt";
+
     internal static ToolResultDocument Run(ToolSession session, ToolOptions options) {
         session.ReplaceArtifacts();
         var input = session.Input();
@@ -15,7 +17,7 @@ internal static class ProjectTool {
         string name = options.Text("name").Trim();
         bool edit = uidText.Length != 0 || name.Length != 0;
         string format = options.Text("output", "tasks");
-        if (format is not ("tasks" or "xml" or "mpp" or "gantt"))
+        if (!SupportsOutput(format))
             return ToolResultDocument.Failure("Unknown format", "Choose a download format.");
         if (edit && format != "tasks")
             return ToolResultDocument.Failure("Choose one operation", "Clear the rename fields to export, or choose the task list to rename a task.");
@@ -61,7 +63,7 @@ internal static class ProjectTool {
                     ? "Use Project XML to create MPP14." : "Use MPP, MPT or MPX to export Project XML.");
             var save = new ProjectSaveOptions {
                 Format = native ? ProjectFileFormat.Mpp14 : ProjectFileFormat.Xml,
-                AllowLoss = !native, MaxOutputBytes = limits.MaxInputBytes
+                LossPolicy = native ? OfficeLossPolicy.Fail : OfficeLossPolicy.Report, MaxOutputBytes = limits.MaxInputBytes
             };
             var assessment = project.AssessSave(save);
             if (assessment.HasErrors || (native && (assessment.HasLoss || info.ReadDiagnostics.Any(d => d.LossKind != OfficeConversionLossKind.None)))) {

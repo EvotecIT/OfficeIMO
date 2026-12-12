@@ -92,7 +92,7 @@ public class LifecycleContracts {
         using var document = ProjectDocument.Load(associatedStream);
         document.Tasks[0].Name = "Independent copy";
         using var copy = new MemoryStream(); await document.SaveAsync(copy, new ProjectSaveOptions {
-            Format = ProjectFileFormat.Mpx4, AllowLoss = true
+            Format = ProjectFileFormat.Mpx4, LossPolicy = OfficeLossPolicy.Report
         });
         Assert.True(document.IsModified);
         document.Tasks[0].Name = "Associated stream";

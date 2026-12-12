@@ -6,6 +6,29 @@ public sealed class ProjectNativeTests {
     internal static string Fixture(string name, string folder = "Project2024") => Path.Combine(AppContext.BaseDirectory, "Fixtures", folder, name);
 
     [Fact]
+    public void SharedSaveOptionsKeepStrictDefaultsAndRejectUnsupportedSettingsBeforeWriting() {
+        using var project = ProjectDocument.Load(Fixture("delivery.mpp"));
+        var options = new ProjectSaveOptions();
+        Assert.Equal(OfficeLossPolicy.Fail, options.LossPolicy);
+        Assert.Equal(128L * 1024 * 1024, options.MaxOutputBytes);
+        var copy = options.Clone();
+        copy.LossPolicy = OfficeLossPolicy.Report;
+        copy.Culture = System.Globalization.CultureInfo.InvariantCulture;
+        using var destination = new MemoryStream();
+        Assert.Throws<ArgumentException>(() => project.Save(destination, copy));
+        copy.Culture = null;
+        copy.Progress = new Progress<OfficeProgress>();
+        Assert.Throws<ArgumentException>(() => project.AssessSave(copy));
+        copy.Progress = null;
+        copy.LossPolicy = (OfficeLossPolicy)999;
+        Assert.Throws<ArgumentOutOfRangeException>(() => project.Save(destination, copy));
+        Assert.Empty(destination.ToArray());
+        project.Save(destination, options);
+        Assert.Equal(ProjectFileFormat.Automatic, options.Format);
+        Assert.Equal(OfficeLossPolicy.Fail, options.LossPolicy);
+        Assert.Equal(File.ReadAllBytes(Fixture("delivery.mpp")), destination.ToArray());
+    }
+    [Fact]
     public void SharedScheduleReportPreservesNativeWarningAndErrorSeverity() {
         using var document = ProjectDocument.Load(Fixture("delivery.mpp"));
 
@@ -61,9 +84,9 @@ public sealed class ProjectNativeTests {
         using var document = ProjectDocument.Load(Fixture("delivery.mpp"));
         document.Tasks.GetByUid(3).Notes = "Invalid\0note";
         using var target = new MemoryStream(new byte[16], true);
-        Assert.Throws<InvalidDataException>(() => document.Save(target, new ProjectSaveOptions { AllowLoss = allowLoss }));
+        Assert.Throws<InvalidDataException>(() => document.Save(target, new ProjectSaveOptions { LossPolicy = allowLoss ? OfficeLossPolicy.Report : OfficeLossPolicy.Fail }));
         Assert.Equal(new byte[16], target.ToArray());
-        Assert.Throws<InvalidDataException>(() => document.Clone(new ProjectSaveOptions { AllowLoss = allowLoss }));
+        Assert.Throws<InvalidDataException>(() => document.Clone(new ProjectSaveOptions { LossPolicy = allowLoss ? OfficeLossPolicy.Report : OfficeLossPolicy.Fail }));
         Assert.Throws<InvalidDataException>(() => document.ToXml());
     }
     [Fact]
@@ -96,7 +119,7 @@ public sealed class ProjectNativeTests {
             baseline.Cost += 0.25m;
         }
         using var output = new MemoryStream();
-        document.Save(output, new ProjectSaveOptions { AllowLoss = true });
+        document.Save(output, new ProjectSaveOptions { LossPolicy = OfficeLossPolicy.Report });
         output.Position = 0;
         using var saved = ProjectDocument.Load(output);
         var updated = saved.Tasks.GetByUid(2);
@@ -119,7 +142,7 @@ public sealed class ProjectNativeTests {
             baseline.FixedCost += 0.25m;
             baseline.Cost += 0.25m;
         }
-        var options = new ProjectSaveOptions { AllowLoss = true };
+        var options = new ProjectSaveOptions { LossPolicy = OfficeLossPolicy.Report };
         var first = task.TimephasedData.Single(t => t.Type == 10);
         first.Value = "112326";
         Assert.Contains(document.AssessSave(options).Diagnostics, d => d.Code == "PROJECT_NATIVE_EDIT_UNSUPPORTED");

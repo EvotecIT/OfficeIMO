@@ -37,7 +37,7 @@ public sealed class ProjectScenarioTests {
     [Fact]
     public void ComparesCriticalityDatesAndCostsWithoutChangingTheSource() {
         using var project = Create();
-        var original = project.ToXml(new ProjectSaveOptions { AllowLoss = true });
+        var original = project.ToXml(new ProjectSaveOptions { LossPolicy = OfficeLossPolicy.Report });
         long revision = project.Revision;
         int first = project.Tasks[0].Uid, second = project.Tasks[1].Uid;
         var preview = project.PreviewScenario(copy => {
@@ -62,7 +62,7 @@ public sealed class ProjectScenarioTests {
         Assert.Equal(Monday.AddDays(4), finish.After.Start);
         Assert.Equal(TimeSpan.FromDays(3), finish.FinishChange);
         Assert.Equal(revision, project.Revision);
-        Assert.Equal(original, project.ToXml(new ProjectSaveOptions { AllowLoss = true }));
+        Assert.Equal(original, project.ToXml(new ProjectSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
         Assert.Empty(project.PreviewScenario(_ => { }).Changes);
     }
 
@@ -119,7 +119,7 @@ public sealed class ProjectScenarioTests {
     [Fact]
     public void ErrorsAndCancellationDiscardTheWorkingCopy() {
         using var project = Create();
-        string original = project.ToXml(new ProjectSaveOptions { AllowLoss = true });
+        string original = project.ToXml(new ProjectSaveOptions { LossPolicy = OfficeLossPolicy.Report });
         using var cancellation = new CancellationTokenSource();
         Assert.ThrowsAny<OperationCanceledException>(() => project.PreviewScenario(copy => {
             copy.Tasks[0].Name = "Changed";
@@ -128,6 +128,6 @@ public sealed class ProjectScenarioTests {
         Assert.Throws<InvalidDataException>(() => project.PreviewScenario(copy => {
             copy.Dependencies.Add(copy.Tasks[1], copy.Tasks[0]);
         }));
-        Assert.Equal(original, project.ToXml(new ProjectSaveOptions { AllowLoss = true }));
+        Assert.Equal(original, project.ToXml(new ProjectSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
     }
 }

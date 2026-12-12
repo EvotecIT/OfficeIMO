@@ -23,7 +23,7 @@ public sealed class ProjectNativeBoundaryClosureTests {
         Assert.All(report.Diagnostics.Where(item => item.Code == "PROJECT_NATIVE_WORK_WEEK_FLATTENED"),
             item => Assert.Equal(OfficeConversionLossKind.Omission, item.LossKind));
         Assert.ThrowsAny<InvalidOperationException>(() => document.Save(new MemoryStream(),
-            new ProjectSaveOptions { Format = format, AllowLoss = false }));
+            new ProjectSaveOptions { Format = format, LossPolicy = OfficeLossPolicy.Fail }));
     }
 
     [Fact]
@@ -622,7 +622,7 @@ public sealed class ProjectNativeBoundaryClosureTests {
         using var document = ProjectDocument.Load(new MemoryStream(corrupt));
         Assert.Empty(document.Assignments); Assert.NotEmpty(document.AllTasks); Assert.NotEmpty(document.Resources);
         using var xml = new MemoryStream();
-        document.Save(xml, new ProjectSaveOptions { Format = ProjectFileFormat.Xml, AllowLoss = true });
+        document.Save(xml, new ProjectSaveOptions { Format = ProjectFileFormat.Xml, LossPolicy = OfficeLossPolicy.Report });
         using var reopened = ProjectDocument.Load(new MemoryStream(xml.ToArray())); Assert.Empty(reopened.Assignments);
     }
 
@@ -648,7 +648,7 @@ public sealed class ProjectNativeBoundaryClosureTests {
         byte[] corrupt = RewriteFixedUid(source.ToArray(), "Cons", 0x18, 0x0e400000);
         using var document = ProjectDocument.Load(new MemoryStream(corrupt)); Assert.Empty(document.Dependencies);
         using var xml = new MemoryStream();
-        document.Save(xml, new ProjectSaveOptions { Format = ProjectFileFormat.Xml, AllowLoss = true });
+        document.Save(xml, new ProjectSaveOptions { Format = ProjectFileFormat.Xml, LossPolicy = OfficeLossPolicy.Report });
         using var reopened = ProjectDocument.Load(new MemoryStream(xml.ToArray())); Assert.Empty(reopened.Dependencies);
     }
 
@@ -671,7 +671,7 @@ public sealed class ProjectNativeBoundaryClosureTests {
         using var document = ProjectDocument.Load(new MemoryStream(source));
         Assert.Null(document.Settings.ScheduleFromStart);
         Assert.DoesNotContain("ScheduleFromStart", document.ToXml(new ProjectSaveOptions {
-            Format = ProjectFileFormat.Xml, AllowLoss = true
+            Format = ProjectFileFormat.Xml, LossPolicy = OfficeLossPolicy.Report
         }));
         document.Tasks.First(task => task.Uid > 0).Name = "Edited without direction";
         using var output = new MemoryStream(); document.Save(output, Native(ProjectFileFormat.Mpp14));
@@ -692,7 +692,7 @@ public sealed class ProjectNativeBoundaryClosureTests {
         using var document = ProjectDocument.Load(new MemoryStream(source));
         Assert.Null(document.Settings.DefaultStartTime);
         Assert.Null(document.Settings.DefaultFinishTime);
-        string xml = document.ToXml(new ProjectSaveOptions { Format = ProjectFileFormat.Xml, AllowLoss = true });
+        string xml = document.ToXml(new ProjectSaveOptions { Format = ProjectFileFormat.Xml, LossPolicy = OfficeLossPolicy.Report });
         Assert.DoesNotContain("DefaultStartTime", xml);
         Assert.DoesNotContain("DefaultFinishTime", xml);
         document.Tasks.First(task => task.Uid > 0).Name = "Edited without default clocks";
@@ -719,7 +719,7 @@ public sealed class ProjectNativeBoundaryClosureTests {
     }
 
     private static ProjectSaveOptions Native(ProjectFileFormat format) => new() {
-        Format = format, AllowLoss = true
+        Format = format, LossPolicy = OfficeLossPolicy.Report
     };
 
     private static ProjectDocument ExplicitSummary() {

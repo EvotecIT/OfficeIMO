@@ -6,6 +6,18 @@
   "packages": ["OfficeIMO.Project"],
   "entries": [
     {
+      "id": "project-save-options",
+      "title": "Project save loss policy",
+      "action": "change",
+      "old": ["ProjectSaveOptions.AllowLoss", "ProjectSaveOptionsFluent.AllowLoss"],
+      "replacement": "Use OfficeLossPolicy from the OfficeIMO namespace. Replace AllowLoss = true with LossPolicy = OfficeLossPolicy.Report and AllowLoss = false with the default OfficeLossPolicy.Fail. Replace .AllowLoss() with .LossPolicy(OfficeLossPolicy.Report). AssessSave returns diagnostics before a save. Errors still prevent writing. FileConflict and MaxOutputBytes are inherited and keep their defaults of Replace and 128 MiB. Recompile existing consumers.",
+      "example": {
+        "language": "csharp",
+        "before": "var options = new ProjectSaveOptions { AllowLoss = true };",
+        "after": "var options = new ProjectSaveOptions { LossPolicy = OfficeLossPolicy.Report };"
+      }
+    },
+    {
       "id": "project-set-methods",
       "title": "Project `Set...` methods",
       "action": "rename",

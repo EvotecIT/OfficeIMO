@@ -34,7 +34,7 @@ public class SchemaContracts {
         else link.Lag = new ProjectDuration((decimal)value, ProjectDurationUnit.Minute);
         Assert.Contains(document.Validate().Diagnostics, d => d.Code == "PROJECT_LAG_PRECISION" && d.LossKind != OfficeConversionLossKind.None);
         Assert.ThrowsAny<InvalidOperationException>(() => document.ToXml());
-        var xml = XDocument.Parse(document.ToXml(new ProjectSaveOptions { AllowLoss = true }));
+        var xml = XDocument.Parse(document.ToXml(new ProjectSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
         Assert.Equal(expected, xml.Descendants(XName.Get("LinkLag", XmlContracts.Ns)).Single().Value);
     }
 
