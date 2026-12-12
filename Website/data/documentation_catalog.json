@@ -9,7 +9,7 @@
     "validationProjectCount": 105,
     "apiReferenceCount": 171,
     "conceptualPageCount": 245,
-    "conceptualWordCount": 156284
+    "conceptualWordCount": 156381
   },
   "categories": [
     {
@@ -369,7 +369,7 @@
       "description": "Managed inspection, verification and extraction for ZIP, 7z, RAR5, CAB, MSI, ar, cpio, TAR, gzip, Zstandard, xz, lzip, LZ4 and bzip2. Deterministic ZIP, Copy or LZMA2 7z, MSZIP or LZX CAB, ar, cpio, TAR, gzip, Zstandard, LZ4 and bzip2 creation, with ZIP AES support and ZIP editing.",
       "kind": "package",
       "projectPath": "Sources/OfficeIMO.Archives/OfficeIMO.Archives.csproj",
-      "sourceFileCount": 256,
+      "sourceFileCount": 257,
       "referencingTestProjectCount": 4,
       "docsUrl": "/docs/archives/",
       "apiUrl": "/api/archives/",
@@ -459,7 +459,7 @@
       "description": "Optional typed bridge from ChartForgeX visual artifacts to OfficeIMO Word, Excel, PowerPoint, PDF, drawing, and editable Visio surfaces.",
       "kind": "package",
       "projectPath": "Sources/OfficeIMO.ChartForgeX/OfficeIMO.ChartForgeX.csproj",
-      "sourceFileCount": 32,
+      "sourceFileCount": 33,
       "referencingTestProjectCount": 3,
       "docsUrl": "/docs/foundations/",
       "apiUrl": "/api/chart-forge-x/",
