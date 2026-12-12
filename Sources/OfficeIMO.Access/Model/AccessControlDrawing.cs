@@ -6,9 +6,7 @@ namespace OfficeIMO.Access {
         // A bound text box uses the field's display defaults. This is separate
         // from expression coercion, which still requires explicit date formatting.
         internal static string DisplayText(object value, CultureInfo culture, bool bound) => value switch {
-            DateTime date when date.TimeOfDay == TimeSpan.Zero => date.ToString("d", culture),
-            DateTime date when date.Date == new DateTime(1899, 12, 30) => date.ToString("T", culture),
-            DateTime date => date.ToString("G", culture),
+            DateTime date => AccessExpression.GeneralDate(date, culture),
             decimal amount when bound => amount.ToString("C", culture),
             _ => AccessExpression.Text(value, culture)
         };

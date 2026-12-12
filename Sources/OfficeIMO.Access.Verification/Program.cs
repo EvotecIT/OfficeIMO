@@ -40,6 +40,7 @@ if (args.Length == 2 && args[0] == "--aggregate-values") {
         new AccessRowValues { ["GroupId"] = 4, ["Units"] = null, ["Price"] = -0.0003m, ["Factor"] = 0.5m }
     };
     for (int i = 0; i < rows.Length; i++) {
+        rows[i]["SampleId"] = i + 1;
         rows[i]["RecordedAt"] = i switch {
             0 => new DateTime(2024, 2, 29, 17, 15, 30),
             1 => new DateTime(2024, 2, 29, 8, 30, 45),
@@ -53,6 +54,7 @@ if (args.Length == 2 && args[0] == "--aggregate-values") {
     foreach (var format in new[] { AccessFileFormat.Mdb, AccessFileFormat.Accdb }) {
         using var model = AccessDocument.Create(new AccessCreateOptions { Format = format });
         var table = model.Tables.Add("Samples");
+        table.Columns.Add("SampleId", AccessDataType.Int32);
         table.Columns.Add("RecordedAt", AccessDataType.DateTime);
         table.Columns.Add("ItemName", AccessDataType.ShortText, 40);
         table.Columns.Add("InStock", AccessDataType.Boolean);
@@ -64,6 +66,7 @@ if (args.Length == 2 && args[0] == "--aggregate-values") {
         foreach (var row in rows) table.AppendRow(row);
         model.Save(Path.Combine(args[1], format == AccessFileFormat.Mdb ? "samples.mdb" : "samples.accdb"));
     }
+    OfficeIMO.Access.Verification.FormatProbe.Create(args[1], rows);
     OfficeIMO.Access.Verification.ReportOrderingProbe.Create(args[1]);
     OfficeIMO.Access.Verification.CalendarProbe.Create(args[1]);
     var expressions = new[] {

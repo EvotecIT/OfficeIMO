@@ -1,0 +1,22 @@
+using System.Globalization;
+using System.Text.Json;
+
+namespace OfficeIMO.Access.Verification {
+    internal static class FormatProbe {
+        internal static void Create(string directory, AccessRowValues[] rows) {
+            var expressions = new List<AccessExpression>();
+            foreach (string field in new[] { "Distance", "Price", "InStock", "Units" })
+                foreach (string mask in new[] { "Fixed", "Standard", "Percent", "Scientific", "Currency" })
+                    expressions.Add(AccessExpression.Parse($@"=Format([{field}],""{mask}"")"));
+            foreach (string source in new[] { "[RecordedAt]", "TimeSerial(0,0,0)", "TimeSerial(13,15,0)" })
+                foreach (string mask in new[] { "General Date", "Short Date", "Long Time", "Short Time" })
+                    expressions.Add(AccessExpression.Parse($@"=Format({source},""{mask}"")"));
+            expressions.Add(AccessExpression.Parse(@"=Format(1125*1000,""Standard"")"));
+            var results = rows.Select(row => {
+                var context = new AccessExpressionContext(CultureInfo.CurrentCulture, new DateTime(2024, 12, 23), row);
+                return expressions.Select(expression => expression.Evaluate(context)).ToArray();
+            }).ToArray();
+            File.WriteAllText(Path.Combine(directory, "formats.json"), JsonSerializer.Serialize(results));
+        }
+    }
+}

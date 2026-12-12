@@ -134,6 +134,45 @@ try {
     }
     $observations | ConvertTo-Json -Depth 4 | Set-Content -LiteralPath (Join-Path $root 'dao.json') -Encoding utf8
 
+    # Compare named formats with fixed DAO expressions, including a zero time.
+    $formats = Get-Content -LiteralPath (Join-Path $root 'formats.json') -Raw | ConvertFrom-Json
+    $projections = @(
+        foreach ($field in 'Distance','Price','InStock','Units') {
+            foreach ($mask in 'Fixed','Standard','Percent','Scientific','Currency') {
+                "Format([$field],'$mask')"
+            }
+        }
+        foreach ($source in '[RecordedAt]','TimeSerial(0,0,0)','TimeSerial(13,15,0)') {
+            foreach ($mask in 'General Date','Short Date','Long Time','Short Time') {
+                "Format($source,'$mask')"
+            }
+        }
+        "Format(1125*1000,'Standard')"
+    )
+    $formatChecks = foreach ($name in 'samples.mdb','samples.accdb') {
+        $database = Open-AccessFixture $dao (Join-Path $root $name)
+        try {
+            $cursor = $database.OpenRecordset("SELECT $($projections -join ',') FROM Samples ORDER BY SampleId", 4)
+            try {
+                $index = 0
+                while (!$cursor.EOF) {
+                    if ($formats[$index].Count -ne $cursor.Fields.Count) { throw 'Unexpected format count.' }
+                    for ($i = 0; $i -lt $projections.Count; $i++) {
+                        $native = $cursor.Fields.Item($i).Value
+                        if ($native -isnot [string] -or ![string]::Equals($native, $formats[$index][$i], [StringComparison]::Ordinal)) {
+                            throw "$name row $index $($projections[$i]) DAO '$native' vs managed '$($formats[$index][$i])'"
+                        }
+                    }
+                    $index++
+                    $cursor.MoveNext()
+                }
+                if (!$index -or $index -ne $formats.Count) { throw 'Incomplete format comparison.' }
+                [ordered]@{ file = $name; culture = (Get-Culture).Name; rows = $index; values = $index * $projections.Count }
+            } finally { $cursor.Close() }
+        } finally { $database.Close() }
+    }
+    $formatChecks | ConvertTo-Json | Set-Content -LiteralPath (Join-Path $root 'formats-dao.json') -Encoding utf8
+
     # Build every SQL expression locally. The managed probe supplies only expected integers.
     $columns = @(
         'Weekday([RecordedAt])', 'DatePart("ww",[RecordedAt])',

@@ -1,5 +1,3 @@
-using System.Globalization;
-
 namespace OfficeIMO.Access {
     public sealed partial class AccessExpression {
         private static DateTime DateSerial(object? year, object? month, object? day) {
@@ -112,35 +110,6 @@ namespace OfficeIMO.Access {
                 _ => throw new NotSupportedException("Unsupported DateDiff interval.")
             };
             return checked((int)(Index(last) - Index(first)));
-        }
-
-        private static string FormatValue(object? value, object? format, CultureInfo culture) {
-            if (format is not string pattern || pattern.Length > 32)
-                throw new NotSupportedException("Supply a supported Access format string.");
-            string? dateFormat = pattern.ToLowerInvariant() switch {
-                "yyyy-mm-dd" => "yyyy-MM-dd",
-                "dd.mm.yyyy" => "dd.MM.yyyy",
-                "yyyy-mm-dd hh:nn:ss" or "yyyy-mm-dd hh:mm:ss" => "yyyy-MM-dd HH:mm:ss",
-                "hh:nn:ss" or "hh:mm:ss" => "HH:mm:ss",
-                "hh:nn" or "hh:mm" => "HH:mm",
-                _ => null
-            };
-            if (dateFormat != null) {
-                if (value == null) return "";
-                if (value is DateTime date) return RequireDate(date).ToString(dateFormat, CultureInfo.InvariantCulture);
-                throw new NotSupportedException("This format requires a date.");
-            }
-            if (pattern is "0" or "0.0" or "0.00" or "0.000" or "0.0000" or "#,##0" or "#,##0.00" or "0%" or "0.00%" ||
-                (pattern.Length is >= 2 and <= 10 && pattern.All(c => c == '0'))) {
-                return value switch {
-                    null => "",
-                    int number => number.ToString(pattern, culture),
-                    double number => number.ToString(pattern, culture),
-                    decimal amount => amount.ToString(pattern, culture),
-                    _ => throw new NotSupportedException("This format requires a number.")
-                };
-            }
-            throw new NotSupportedException("Unsupported Access format string.");
         }
     }
 }

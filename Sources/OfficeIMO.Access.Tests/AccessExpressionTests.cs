@@ -103,6 +103,42 @@ namespace OfficeIMO.Access.Tests {
             Assert.Equal(expected, AccessExpression.Parse(source).Evaluate(Context));
 
         [Fact]
+        public void NamedFormatsUseCapturedCultureAndAccessRounding() {
+            var culture = (CultureInfo)CultureInfo.InvariantCulture.Clone();
+            culture.NumberFormat.NumberDecimalSeparator = ",";
+            culture.NumberFormat.NumberGroupSeparator = "_";
+            culture.NumberFormat.CurrencySymbol = "USD";
+            culture.NumberFormat.CurrencyDecimalDigits = 2;
+            culture.NumberFormat.CurrencyPositivePattern = 0;
+            culture.DateTimeFormat.ShortDatePattern = "dd.MM.yyyy";
+            culture.DateTimeFormat.LongTimePattern = "HH:mm:ss";
+            var context = new AccessExpressionContext(culture, Clock,
+                new AccessRowValues { ["Value"] = 1.125d, ["Small"] = -0.0001m });
+            culture.NumberFormat.NumberDecimalSeparator = ".";
+            culture.DateTimeFormat.ShortDatePattern = "yyyy-MM-dd";
+            object? Display(string input, string mask) =>
+                AccessExpression.Parse($@"=Format({input},""{mask}"")").Evaluate(context);
+            Assert.Equal("1,13", Display("[Value]", "fiXed"));
+            Assert.Equal("-1,13", Display("-[Value]", "Fixed"));
+            Assert.Equal("0,00", Display("[Small]", "Fixed"));
+            Assert.Equal("USD1.13", Display("[Value]", "Currency"));
+            Assert.Equal("12_345,00", Display("12345", "Standard"));
+            Assert.Equal("1234500,00%", Display("12345", "Percent"));
+            Assert.Equal("-1,00E-04", Display("[Small]", "Scientific"));
+            Assert.Equal("-1,00", Display("True", "Fixed"));
+            Assert.Equal("29.02.2024 15:30:45", Display("Now()", "General Date"));
+            Assert.Equal("29.02.2024", Display("Date()", "General Date"));
+            Assert.Equal("00:00:00", Display("TimeSerial(0,0,0)", "General Date"));
+            Assert.Equal("30.12.1899", Display("TimeSerial(0,0,0)", "Short Date"));
+            Assert.Equal("15:30", Display("Now()", "Short Time"));
+            Assert.Equal("15:30:45", Display("Now()", "Long Time"));
+            Assert.Equal("", Display("Null", "Short Date"));
+            Assert.Equal("", Display("Null", "Currency"));
+            Assert.Throws<NotSupportedException>(() => Display("12345", "Short Date"));
+            Assert.Throws<NotSupportedException>(() => Display("Date()", "Fixed"));
+        }
+
+        [Fact]
         public void UnsupportedDateCoercionsAndFormatMasksAreRejected() {
             foreach (var input in new[] { "=DateSerial(24,1,1)", "=TimeSerial(-1,0,0)",
                 @"=DateAdd(""week"",1,Date())", "=Weekday(Date(),0)", "=Weekday(Date(),8)",

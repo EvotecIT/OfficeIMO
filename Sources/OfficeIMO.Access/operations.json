@@ -149,7 +149,7 @@
     {
       "operation": "expression.evaluate",
       "supported": true,
-      "boundary": "Explicit evaluation of bounded control expressions with numeric comparisons, Gregorian date parts, explicit week rules, supplied fields, parameters, culture, clock and optional group or report summaries including Date/Time ranges, non-null field counts, signed Yes/No totals, finite Double calculations and checked integer and Currency expressions. No SQL, VBA, host calls or automatic document evaluation."
+      "boundary": "Explicit evaluation of bounded control expressions with numeric comparisons, named numeric and date display formats, Gregorian date parts, explicit week rules, supplied fields, parameters, culture, clock and optional group or report summaries including Date/Time ranges, non-null field counts, signed Yes/No totals, finite Double calculations and checked integer and Currency expressions. No SQL, VBA, host calls or automatic document evaluation."
     },
     {
       "operation": "form.preview",
