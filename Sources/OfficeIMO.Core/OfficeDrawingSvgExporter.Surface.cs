@@ -236,6 +236,7 @@ public static partial class OfficeDrawingSvgExporter {
             cancellationToken.ThrowIfCancellationRequested();
             offset += Encoding.UTF8.GetBytes(chunk.Span, bytes.AsSpan(offset));
         }
+        cancellationToken.ThrowIfCancellationRequested();
         encoded = bytes;
         return true;
     }

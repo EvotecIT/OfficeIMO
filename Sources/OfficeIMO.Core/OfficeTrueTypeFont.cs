@@ -985,7 +985,8 @@ public sealed partial class OfficeTrueTypeFont : IOfficeBoundedFontProgram, IOff
         }
 
         // One scratch list per thread holds the placed points of the contour being flattened.
-        List<GlyphPoint> points = t_contourPoints ??= new List<GlyphPoint>();
+        List<GlyphPoint> points = t_contourPoints ?? new List<GlyphPoint>();
+        t_contourPoints = null;
         var start = 0;
         for (var c = 0; c < endPts.Length; c++) {
             var end = endPts[c];
@@ -998,7 +999,7 @@ public sealed partial class OfficeTrueTypeFont : IOfficeBoundedFontProgram, IOff
             AddFlattenedContour(points, contours, ref expandedPointCount, maximumPointCount);
             start = end + 1;
         }
-        if (points.Capacity > MaximumRetainedContourPoints) t_contourPoints = null;
+        if (points.Capacity <= MaximumRetainedContourPoints) t_contourPoints = points;
     }
 
     private const int MaximumRetainedContourPoints = 4096;
@@ -1256,7 +1257,9 @@ public sealed partial class OfficeTrueTypeFont : IOfficeBoundedFontProgram, IOff
         int maximumPointCount) {
         if (source.Count == 0) return;
         // Flattened curves have an unknown point count, so they grow in a reused buffer and are kept at their exact size.
-        List<OfficePoint> result = t_flattenedContour ??= new List<OfficePoint>(256);
+        // The buffer goes back only after a completed contour of ordinary size, so a rejected outline leaves nothing behind.
+        List<OfficePoint> result = t_flattenedContour ?? new List<OfficePoint>(256);
+        t_flattenedContour = null;
         result.Clear();
         var last = source[source.Count - 1];
         var first = source[0];
@@ -1281,7 +1284,7 @@ public sealed partial class OfficeTrueTypeFont : IOfficeBoundedFontProgram, IOff
         }
 
         if (result.Count >= 3) contours.Add(new List<OfficePoint>(result));
-        if (result.Capacity > MaximumRetainedContourPoints) t_flattenedContour = null;
+        if (result.Capacity <= MaximumRetainedContourPoints) t_flattenedContour = result;
     }
 
     [ThreadStatic]
