@@ -8,6 +8,9 @@ namespace OfficeIMO.Tests.Markup;
 
 public sealed class OfficeMarkupWordChartTests {
     [Theory]
+    [InlineData("line", OfficeChartType.Line)]
+    [InlineData("area", OfficeChartType.Area)]
+    [InlineData("bar", OfficeChartType.BarClustered)]
     [InlineData("pie", OfficeChartType.Pie)]
     [InlineData("doughnut", OfficeChartType.Doughnut)]
     [InlineData("donut", OfficeChartType.Doughnut)]

@@ -18,9 +18,9 @@ namespace OfficeIMO.Excel {
 #pragma warning restore RS0026, RS0027
             ArgumentNullException.ThrowIfNull(data);
             if (IsCalculatedChartType(chartKind)) {
-                OfficeSeries source = SingleCalculatedSeries(chartKind, data.Series);
+                OfficeSeries source = SingleCalculatedSeries(chartKind, data.Series, series => series.RenderKind);
                 return AddCalculatedChart(chartKind, data.Categories, source.Values,
-                    source.Color.HasValue ? _excelDocument.ResolveColor(source.Color.Value)?.ToArgbHex() : null, options);
+                    source.Color.HasValue ? _excelDocument.ResolveColor(source.Color.Value)?.ToArgbHex() : null, options, source.ShowInLegend);
             }
             ExcelChartData excelData = ToExcelChartData(data, chartKind);
             var placement = options as ExcelChartOptions;

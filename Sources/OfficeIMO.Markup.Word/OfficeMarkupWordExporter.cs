@@ -267,7 +267,8 @@ internal sealed class OfficeMarkupWordExporter {
     }
 
     private static void AddChart(WordExportContext context, OfficeMarkupChartBlock chart) {
-        if (chart.Data.Count <= 1) {
+        var data = chart.Data.Count > 1 ? ParseChartData(chart) : null;
+        if (data == null || data.Series.Count == 0) {
             if (context.Options.IncludeUnsupportedBlocksAsText) {
                 context.AddParagraph($"Chart: {chart.Title ?? chart.ChartType}");
             }
@@ -275,47 +276,22 @@ internal sealed class OfficeMarkupWordExporter {
             return;
         }
 
-        var data = ParseChartData(chart);
-        var wordChart = context.Document.AddChart(
-            chart.Title ?? string.Empty,            roundedCorners: false,            width: OfficeIMO.OfficeLength.Pixels(GetInt(chart.Attributes, "width") ?? GetInt(chart.Attributes, "w") ?? context.Options.DefaultChartWidthPixels),            height: OfficeIMO.OfficeLength.Pixels(GetInt(chart.Attributes, "height") ?? GetInt(chart.Attributes, "h") ?? context.Options.DefaultChartHeightPixels));
-
-        switch (Normalize(chart.ChartType)) {
-            case "line":
-                wordChart.AddCategories(data.Categories);
-                for (var index = 0; index < data.Series.Count; index++) {
-                    wordChart.AddLine(data.Series[index].Name, data.Series[index].Values, ChartColors[index % ChartColors.Length]);
-                }
-
-                break;
-            case "area":
-                wordChart.AddCategories(data.Categories);
-                for (var index = 0; index < data.Series.Count; index++) {
-                    wordChart.AddArea(data.Series[index].Name, data.Series[index].Values, ChartColors[index % ChartColors.Length]);
-                }
-
-                break;
-            case "pie":
-            case "doughnut":
-            case "donut":
-                var firstSeries = data.Series.FirstOrDefault();
-                if (firstSeries != null) {
-                    for (var index = 0; index < data.Categories.Count && index < firstSeries.Values.Count; index++) {
-                        if (Normalize(chart.ChartType) == "pie")
-                            wordChart.AddPie(data.Categories[index], firstSeries.Values[index]);
-                        else
-                            wordChart.AddDoughnut(data.Categories[index], firstSeries.Values[index]);
-                    }
-                }
-
-                break;
-            default:
-                wordChart.AddCategories(data.Categories);
-                for (var index = 0; index < data.Series.Count; index++) {
-                    wordChart.AddBar(data.Series[index].Name, data.Series[index].Values, ChartColors[index % ChartColors.Length]);
-                }
-
-                break;
-        }
+        OfficeChartType type = Normalize(chart.ChartType) switch {
+            "line" => OfficeChartType.Line,
+            "area" => OfficeChartType.Area,
+            "pie" => OfficeChartType.Pie,
+            "doughnut" or "donut" => OfficeChartType.Doughnut,
+            _ => OfficeChartType.BarClustered
+        };
+        // Pie and doughnut slices take their colors from the theme, and only the first column is drawn.
+        bool slices = type is OfficeChartType.Pie or OfficeChartType.Doughnut;
+        var series = data.Series.Take(slices ? 1 : data.Series.Count).Select((item, index) =>
+            new OfficeSeries(item.Name, item.Values, null, slices ? null : ChartColors[index % ChartColors.Length]));
+        context.Document.AddChart(type, new OfficeChartData(data.Categories, series), new WordChartOptions {
+            Title = chart.Title,
+            Width = OfficeIMO.OfficeLength.Pixels(GetInt(chart.Attributes, "width") ?? GetInt(chart.Attributes, "w") ?? context.Options.DefaultChartWidthPixels),
+            Height = OfficeIMO.OfficeLength.Pixels(GetInt(chart.Attributes, "height") ?? GetInt(chart.Attributes, "h") ?? context.Options.DefaultChartHeightPixels)
+        });
     }
 
     private static WordParagraphStyles HeadingStyle(int level) =>

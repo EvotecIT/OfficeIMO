@@ -44,6 +44,7 @@ namespace OfficeIMO.Word {
         /// <param name="category">Category label.</param>
         /// <param name="value">Data value for the slice.</param>
         /// <returns>The current <see cref="WordChart"/> instance.</returns>
+        /// <exception cref="NotSupportedException">The chart has another family, or its values come from a workbook; change those with <see cref="Data"/>.</exception>
         public WordChart AddPie<T>(string category, T value) {
             RejectPieAppendToDoughnut();
             // if value is a list we need to throw as not supported
@@ -64,6 +65,7 @@ namespace OfficeIMO.Word {
         /// <param name="category">Category label.</param>
         /// <param name="value">Data value for the slice.</param>
         /// <returns>The current <see cref="WordChart"/> instance.</returns>
+        /// <exception cref="NotSupportedException">The chart has another family, or its values come from a workbook; change those with <see cref="Data"/>.</exception>
         public WordChart AddPie3D<T>(string category, T value) {
             RejectPieAppendToDoughnut();
             if (!(value is int || value is double || value is float)) {
@@ -272,7 +274,6 @@ namespace OfficeIMO.Word {
         public WordChart SetPieSliceColor(uint index, OfficeIMO.OfficeColor color) {
             OfficeXmlNode series = InitializePieChartSeries();
             if (series.IsNone) return this;
-            OfficeXmlNode before = series.Child(NsC, "cat");
             OfficeXmlNode dataPoint = default;
             foreach (OfficeXmlNode candidate in series.Children(NsC, "dPt")) {
                 OfficeXmlNode pointIndex = candidate.Child(NsC, "idx");
@@ -284,7 +285,7 @@ namespace OfficeIMO.Word {
             if (dataPoint.IsNone) {
                 dataPoint = NewC(series, "dPt");
                 AddC(dataPoint, "idx", index);
-                dataPoint = series.InsertBefore(dataPoint, before);
+                dataPoint = series.InsertOrdered(dataPoint, CPieSerView.Order);
             }
             OfficeXmlNode shapeProperties = dataPoint.Child(NsC, "spPr");
             if (shapeProperties.IsNone) {
@@ -429,13 +430,15 @@ namespace OfficeIMO.Word {
             EnsureChartExistsPie();
             OfficeXmlNode series = InitializePieChartSeries();
             OfficeXmlNode categories = series.IsNone ? default : series.Child(NsC, "cat");
+            // Charts with a workbook keep their categories in the reference's cache; others hold them as a literal.
             OfficeXmlNode catAxis = categories.IsNone ? default : categories.Child(NsC, "strLit");
+            if (catAxis.IsNone) catAxis = categories.IsNone ? default : categories.Child(NsC, "strRef").Child(NsC, "strCache");
             if (series.IsNone || catAxis.IsNone) return this;
 
             var map = OutcomeColors(overrides);
 
             int idxPal = 0;
-            // The literal's own points; a point in vendor markup is not a slice.
+            // The category points; a point in vendor markup is not a slice.
             List<OfficeXmlNode> found = catAxis.Children(NsC, "pt").ToList();
             var points = new (uint Index, string Name)[found.Count];
             for (int i = 0; i < found.Count; i++) points[i] = (found[i].UIntAttr("idx") ?? 0U, found[i].ChildText(NsC, "v") ?? string.Empty);

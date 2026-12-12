@@ -101,6 +101,46 @@ public sealed class WordChartFamilyTests {
             parent.ChildElements.SingleOrDefault(element => element.LocalName == name)?.GetAttribute("val", "").Value;
     }
 
+    [Fact]
+    public void ThreeDimensionalPie_KeepsSliceOffsetsWhenItsDataChanges() {
+        using WordDocument document = WordDocument.Create();
+        var series = new OfficeSeries("Share", Numbers(0, 0)).WithPointExplosions(new[] { 20, 0, 0 });
+        document.AddChart(OfficeChartType.Pie3D, new OfficeChartData(Categories, new[] { series }));
+
+        using WordDocument reopened = Reload(document);
+        reopened.Charts.Single().Data(OfficeChartType.Pie3D, Data(new[] { "Share" }, 10));
+
+        using WordprocessingDocument saved = WordPackageXml.OpenSaved(reopened);
+        C.PieChartSeries updated = saved.MainDocumentPart!.ChartParts.Single().ChartSpace!.Descendants<C.PieChartSeries>().Single();
+        Assert.Contains(updated.Descendants<C.Explosion>(), explosion => explosion.Val?.Value == 20U);
+        Assert.Equal(Values(0, 10), CachedValues(updated));
+    }
+
+    [Fact]
+    public void ThreeDimensionalColumns_KeepShapeAndAxesWhenOfficeWroteAPlaceholderSeriesAxis() {
+        using WordDocument document = WordDocument.Create();
+        document.AddChart(OfficeChartType.Column3DClustered, Data(new[] { "Low", "High" }, 0));
+        using var stream = new MemoryStream();
+        document.Save(stream);
+        using (WordprocessingDocument package = WordprocessingDocument.Open(stream, true)) {
+            C.Bar3DChart bars = package.MainDocumentPart!.ChartParts.Single().ChartSpace!.Descendants<C.Bar3DChart>().Single();
+            bars.GetFirstChild<C.Shape>()!.Val = C.ShapeValues.Cylinder;
+            bars.Elements<C.AxisId>().Last().InsertAfterSelf(new C.AxisId { Val = 0U });
+        }
+        stream.Position = 0;
+
+        using WordDocument reopened = WordDocument.Load(stream);
+        reopened.Charts.Single().Data(OfficeChartType.Column3DClustered, Data(new[] { "Low", "High" }, 10));
+
+        using WordprocessingDocument saved = WordPackageXml.OpenSaved(reopened);
+        C.PlotArea plot = saved.MainDocumentPart!.ChartParts.Single().ChartSpace!.Descendants<C.PlotArea>().Single();
+        C.Bar3DChart updated = plot.GetFirstChild<C.Bar3DChart>()!;
+        Assert.Equal(C.ShapeValues.Cylinder, updated.GetFirstChild<C.Shape>()!.Val!.Value);
+        Assert.Equal(new[] { plot.GetFirstChild<C.CategoryAxis>()!.AxisId!.Val!.Value, plot.GetFirstChild<C.ValueAxis>()!.AxisId!.Val!.Value },
+            updated.Elements<C.AxisId>().Select(id => id.Val!.Value));
+        Assert.Empty(new DocumentFormat.OpenXml.Validation.OpenXmlValidator(FileFormatVersions.Microsoft365).Validate(saved));
+    }
+
     [Theory]
     [InlineData(OfficeChartType.Funnel, "funnel", "cx2")]
     [InlineData(OfficeChartType.Waterfall, "waterfall", "cx1")]

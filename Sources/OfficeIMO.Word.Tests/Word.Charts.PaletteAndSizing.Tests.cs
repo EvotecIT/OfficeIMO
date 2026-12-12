@@ -7,15 +7,23 @@ using OfficeIMO.TestSupport.OpenXml;
 
 namespace OfficeIMO.Tests {
     public partial class Word {
-        [Fact]
-        public void Test_PiePalette_SemanticOutcomes() {
-            var filePath = Path.Combine(_directoryWithFiles, "Chart.Pie.SemanticPalette.docx");
+        [Theory]
+        [InlineData(false)]
+        [InlineData(true)]
+        public void Test_PiePalette_SemanticOutcomes(bool workbookData) {
+            var filePath = Path.Combine(_directoryWithFiles, $"Chart.Pie.SemanticPalette.{workbookData}.docx");
 
             using (var doc = WordDocument.Create(filePath)) {
-                var pie = doc.AddEmptyChart("Rules outcome",false,OfficeIMO.OfficeLength.Pixels(600),OfficeIMO.OfficeLength.Pixels(320));
-                pie.AddPie("Passed", 42);
-                pie.AddPie("Failed", 30);
-                pie.AddPie("Skipped", 5);
+                WordChart pie;
+                if (workbookData) {
+                    pie = doc.AddChart(OfficeChartType.Pie, new OfficeIMO.Drawing.OfficeChartData(new[] { "Passed", "Failed", "Skipped" },
+                        new[] { new OfficeIMO.Drawing.OfficeSeries("Rules", new[] { 42d, 30d, 5d }) }));
+                } else {
+                    pie = doc.AddEmptyChart("Rules outcome",false,OfficeIMO.OfficeLength.Pixels(600),OfficeIMO.OfficeLength.Pixels(320));
+                    pie.AddPie("Passed", 42);
+                    pie.AddPie("Failed", 30);
+                    pie.AddPie("Skipped", 5);
+                }
                 pie.AddLegend(OfficeChartLegendPosition.Right);
 
                 pie.ApplyPalette(WordChart.WordChartPalette.Professional, semanticOutcomes: true, applyToPies: true, applyToSeries: false)

@@ -21,6 +21,13 @@ namespace OfficeIMO.OpenXml.Internal {
             _ => kind
         };
 
+        // One sequence covers the four 3-D groups: each uses a subset of these children in this order.
+        private static readonly OfficeXmlChildOrder ThreeDLayerOrder = CreateThreeDLayerOrder(
+            "barDir", "grouping", "varyColors", "ser", "dLbls", "dropLines", "gapWidth", "gapDepth", "shape", "axId", "extLst");
+
+        private static OfficeXmlChildOrder CreateThreeDLayerOrder(params string[] names) =>
+            new(names.Select(_ => NsC).ToArray(), names);
+
         // Rewrites the single flat layer of a new plot area as its 3-D counterpart.
         private static void Convert3DLayer(OfficeXmlNode plotArea) {
             OfficeXmlNode flat = GetSharedNativeChartLayers(plotArea).First();

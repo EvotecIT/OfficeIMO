@@ -197,6 +197,40 @@ namespace OfficeIMO.Tests {
             Assert.EndsWith("112233", funnelInfo.Data.Series[1].SeriesColorArgb);
             Assert.Throws<ArgumentException>(() => sheet.AddChart(OfficeChartType.Pareto, new OfficeChartData(stages.Categories,
                 new[] { stages.Series[0], stages.Series[0] })));
+
+            foreach (OfficeChartType type in new[] { OfficeChartType.Histogram, OfficeChartType.Pareto }) {
+                Assert.True(sheet.AddChart(type, stages).TryGetSnapshot(out ExcelChartInfo info));
+                Assert.EndsWith("112233", info.Data.Series[0].SeriesColorArgb);
+            }
+        }
+
+        [Theory]
+        [InlineData(OfficeChartType.Funnel, 3)]
+        [InlineData(OfficeChartType.Pareto, 2)]
+        [InlineData(OfficeChartType.Waterfall, 4)]
+        public void Test_CalculatedCharts_HideTheLegendEntriesOfAHiddenSeries(OfficeChartType type, int seriesCount) {
+            using var stream = new MemoryStream();
+            using (ExcelDocument document = ExcelDocument.Create(new MemoryStream())) {
+                document.AddSheet("Dashboard").AddChart(type, new OfficeChartData(new[] { "Won", "Leads" },
+                    new[] { new OfficeSeries("Deals", new[] { 2d, 10d }, null, null, null, showMarkers: true, showInLegend: false) }));
+                document.Save(stream);
+            }
+            stream.Position = 0;
+            using DocumentFormat.OpenXml.Packaging.SpreadsheetDocument saved = DocumentFormat.OpenXml.Packaging.SpreadsheetDocument.Open(stream, false);
+            C.Legend legend = saved.WorkbookPart!.WorksheetParts.Single().DrawingsPart!.ChartParts.Single().ChartSpace!.Descendants<C.Legend>().Single();
+            Assert.Equal(Enumerable.Range(0, seriesCount).Select(index => (uint)index),
+                legend.Elements<C.LegendEntry>().Where(entry => entry.GetFirstChild<C.Delete>()?.Val?.Value == true).Select(entry => entry.Index!.Val!.Value));
+        }
+
+        [Fact]
+        public void Test_CalculatedCharts_RejectASeriesOfAnotherType() {
+            using ExcelDocument document = ExcelDocument.Create(new MemoryStream());
+            ExcelSheet sheet = document.AddSheet("Dashboard");
+            Assert.Throws<NotSupportedException>(() => sheet.AddChart(OfficeChartType.Funnel,
+                new ExcelChartData(new[] { "A" }, new[] { new ExcelChartSeries("S", new[] { 1d }, OfficeChartType.Line) })));
+            Assert.Throws<NotSupportedException>(() => sheet.AddChart(OfficeChartType.Funnel,
+                new OfficeChartData(new[] { "A" }, new[] { new OfficeSeries("S", new[] { 1d }, null, null, null, showMarkers: true, renderKind: OfficeChartType.Line) })));
+            Assert.Empty(sheet.Charts);
         }
 
         [Fact]

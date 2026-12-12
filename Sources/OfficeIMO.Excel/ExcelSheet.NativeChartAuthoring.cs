@@ -11,7 +11,7 @@ public partial class ExcelSheet {
     public ExcelChart AddChart(OfficeChartType type, ExcelChartData data, OfficeChartOptions? options = null) {
         ArgumentNullException.ThrowIfNull(data);
         if (IsCalculatedChartType(type)) {
-            ExcelChartSeries source = SingleCalculatedSeries(type, data.Series);
+            ExcelChartSeries source = SingleCalculatedSeries(type, data.Series, series => series.ChartType);
             return AddCalculatedChart(type, data.Categories, source.Values, source.SeriesColorArgb, options);
         }
         var native = options as ExcelChartOptions;

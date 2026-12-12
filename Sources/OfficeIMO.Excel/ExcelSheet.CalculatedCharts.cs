@@ -6,12 +6,16 @@ namespace OfficeIMO.Excel {
         private static bool IsCalculatedChartType(OfficeChartType type) =>
             type is OfficeChartType.Histogram or OfficeChartType.Pareto or OfficeChartType.Funnel or OfficeChartType.Waterfall;
 
-        private static T SingleCalculatedSeries<T>(OfficeChartType type, IReadOnlyList<T> series) => series.Count == 1
-            ? series[0]
-            : throw new ArgumentException($"A {type.ToString().ToLowerInvariant()} chart is calculated from exactly one series.", nameof(series));
+        private static T SingleCalculatedSeries<T>(OfficeChartType type, IReadOnlyList<T> series, Func<T, OfficeChartType?> seriesType) {
+            if (series.Count != 1)
+                throw new ArgumentException($"A {type.ToString().ToLowerInvariant()} chart is calculated from exactly one series.", nameof(series));
+            if (seriesType(series[0]) is { } own && own != type)
+                throw new NotSupportedException($"{type} charts cannot be mixed with other chart types, but the series asks for {own}.");
+            return series[0];
+        }
 
         private ExcelChart AddCalculatedChart(OfficeChartType type, IReadOnlyList<string> categories, IReadOnlyList<double> values,
-            string? seriesColorArgb, OfficeChartOptions? options) {
+            string? seriesColorArgb, OfficeChartOptions? options, bool showInLegend = true) {
             ExcelChartOptions native = options as ExcelChartOptions ?? new ExcelChartOptions();
             OfficeLength width = options?.Width ?? OfficeLength.Pixels(
                 type is OfficeChartType.Pareto or OfficeChartType.Waterfall ? 720 : 640);
@@ -19,9 +23,9 @@ namespace OfficeIMO.Excel {
             string title = options?.Title ?? type.ToString();
             return PlaceChart(() => type switch {
                 OfficeChartType.Histogram => AddHistogramChart(values, native, title, width, height, seriesColorArgb ?? "4F46E5"),
-                OfficeChartType.Pareto => AddParetoChart(categories, values, native, title, width, height, seriesColorArgb ?? "4F46E5"),
-                OfficeChartType.Funnel => AddFunnelChart(categories, values, native, title, width, height, seriesColorArgb ?? "0EA5E9"),
-                _ => AddWaterfallChart(categories, values, native, title, width, height)
+                OfficeChartType.Pareto => AddParetoChart(categories, values, native, title, width, height, seriesColorArgb ?? "4F46E5", showInLegend),
+                OfficeChartType.Funnel => AddFunnelChart(categories, values, native, title, width, height, seriesColorArgb ?? "0EA5E9", showInLegend),
+                _ => AddWaterfallChart(categories, values, native, title, width, height, showInLegend)
             }, options);
         }
 
@@ -101,6 +105,7 @@ namespace OfficeIMO.Excel {
 
             var data = new ExcelChartData(categories, new[] { new ExcelChartSeries("Frequency", counts, seriesColorArgb: seriesColorArgb) });
             ExcelChart chart = AddChart(data, options.Row, options.Column, width, height, OfficeChartType.ColumnClustered, title);
+            chart.ApplyAuthoredSeriesStyles(data.Series);
             return chart.HideLegend()
                 .SetCategoryAxisTitle("Bin")
                 .SetValueAxisTitle("Frequency")
@@ -122,7 +127,7 @@ namespace OfficeIMO.Excel {
         }
 
         private ExcelChart AddParetoChart(IReadOnlyList<string> categories, IReadOnlyList<double> values, ExcelChartOptions options, string title,
-            OfficeLength width, OfficeLength height, string seriesColorArgb) {
+            OfficeLength width, OfficeLength height, string seriesColorArgb, bool showInLegend) {
             List<(string Category, double Value)> points = MaterializeCategoryChartValues(categories, values, nameof(values), allowNegative: false)
                 .OrderByDescending(point => point.Value)
                 .ThenBy(point => point.Category, StringComparer.OrdinalIgnoreCase)
@@ -150,7 +155,9 @@ namespace OfficeIMO.Excel {
                     new ExcelChartSeries("Cumulative %", cumulative, OfficeChartType.Line, OfficeChartAxisGroup.Secondary, "F59E0B")
                 });
             ExcelChart chart = AddChart(data, options.Row, options.Column, width, height, OfficeChartType.ColumnClustered, title);
-            return chart.Legend(OfficeChartLegendPosition.Bottom)
+            chart.Legend(OfficeChartLegendPosition.Bottom);
+            chart.ApplyAuthoredSeriesStyles(data.Series, new[] { showInLegend, showInLegend });
+            return chart
                 .SetSeriesLineColor(1, OfficeColor.Parse("F59E0B"), OfficeLength.Points(2))
                 .SetSeriesMarker(1, OfficeChartMarkerShape.Circle, size: OfficeLength.Points(6), fillColor: OfficeColor.Parse("F59E0B"), lineColor: OfficeColor.Parse("F59E0B"))
                 .SetValueAxisNumberFormat("0%", sourceLinked: false, OfficeChartAxisGroup.Secondary)
@@ -159,7 +166,7 @@ namespace OfficeIMO.Excel {
         }
 
         private ExcelChart AddFunnelChart(IReadOnlyList<string> categories, IReadOnlyList<double> values, ExcelChartOptions options, string title,
-            OfficeLength width, OfficeLength height, string seriesColorArgb) {
+            OfficeLength width, OfficeLength height, string seriesColorArgb, bool showInLegend) {
             IEnumerable<(string Category, double Value)> source = MaterializeCategoryChartValues(categories, values, nameof(values), allowNegative: false);
             List<(string Category, double Value)> points = (options.Funnel.SortDescending
                 ? source.OrderByDescending(point => point.Value).ThenBy(point => point.Category, StringComparer.OrdinalIgnoreCase)
@@ -179,7 +186,7 @@ namespace OfficeIMO.Excel {
                     new ExcelChartSeries("Right spacer", spacer)
                 });
             ExcelChart chart = AddChart(data, options.Row, options.Column, width, height, OfficeChartType.BarStacked, title);
-            chart.ApplyAuthoredSeriesStyles(data.Series, new[] { false, true, false });
+            chart.ApplyAuthoredSeriesStyles(data.Series, new[] { false, showInLegend, false });
             return chart.SetSeriesNoFill(0)
                 .SetSeriesNoFill(2)
                 .SetSeriesDataLabels(1, showValue: true, position: OfficeChartDataLabelPosition.Center, numberFormat: "#,##0.###############")
@@ -188,7 +195,7 @@ namespace OfficeIMO.Excel {
         }
 
         private ExcelChart AddWaterfallChart(IReadOnlyList<string> categories, IReadOnlyList<double> changes, ExcelChartOptions options, string title,
-            OfficeLength width, OfficeLength height) {
+            OfficeLength width, OfficeLength height, bool showInLegend) {
             bool includeTotal = options.Waterfall.IncludeTotal;
             string totalLabel = options.Waterfall.TotalLabel;
             List<(string Category, double Value)> points = MaterializeCategoryChartValues(categories, changes, nameof(changes), allowNegative: true);
@@ -237,10 +244,10 @@ namespace OfficeIMO.Excel {
                 new ExcelChartSeries("Increase", increases, seriesColorArgb: "16A34A"),
                 new ExcelChartSeries("Decrease", decreases, seriesColorArgb: "DC2626")
             };
-            var visibleSeriesStyles = new List<bool> { false, true, true };
+            var visibleSeriesStyles = new List<bool> { false, showInLegend, showInLegend };
             if (includeTotal) {
                 series.Add(new ExcelChartSeries("Total", totals, seriesColorArgb: "2563EB"));
-                visibleSeriesStyles.Add(true);
+                visibleSeriesStyles.Add(showInLegend);
             }
 
             var data = new ExcelChartData(chartCategories, series);

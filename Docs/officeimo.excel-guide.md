@@ -1456,6 +1456,7 @@ references, and sources beyond the format-resolution work bounds report
 
 ```csharp
 using OfficeIMO;
+using OfficeIMO.Drawing;
 using OfficeIMO.Excel;
 using OfficeIMO.Excel.Reports;
 
