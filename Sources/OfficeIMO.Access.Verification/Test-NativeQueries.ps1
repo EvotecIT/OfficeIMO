@@ -145,7 +145,25 @@ try {
                 }
             } finally { $db.Close() }
         }
+        $added = Join-Path $root ($name.Replace('queries.', 'added.'))
+        dotnet $probe --add-select $catalog $added
+        if ($LASTEXITCODE) { throw 'Adding a saved SELECT failed.' }
+        foreach ($phase in 'initial','reopened') {
+            if ($phase -eq 'reopened') { Save-AccessQueryDesign $app $added @('AddedLookup') }
+            $db = $dao.OpenDatabase($added, $false, $true)
+            try {
+                $query = $db.QueryDefs.Item('AddedLookup')
+                try {
+                    $sql = ($query.SQL -replace '\s+', ' ').Trim()
+                    if ($db.QueryDefs.Count -ne 2 -or $query.Parameters.Count -ne 1 -or $query.Parameters.Item(0).Type -ne 4 -or
+                        $sql -cne 'PARAMETERS CustomerKey Long; SELECT [Customers].[CustomerId], [Customers].[Last Name] FROM Customers WHERE [Customers].[CustomerId] = [CustomerKey] ORDER BY [Customers].[Last Name];') {
+                        throw "Unexpected new SELECT in $phase $sql"
+                    }
+                } finally { $query.Close() }
+            } finally { $db.Close() }
+        }
         [ordered]@{
+            added = (Get-FileHash -LiteralPath $added).Hash
             catalog = (Get-FileHash -LiteralPath $catalog).Hash
             database = $name
             sql = $after

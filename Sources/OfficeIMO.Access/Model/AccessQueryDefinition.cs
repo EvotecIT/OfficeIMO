@@ -33,11 +33,13 @@ namespace OfficeIMO.Access {
                 throw new NotSupportedException("Unparsed SQL may depend on this query.");
         }
 
-        /// <summary>Adds a typed query to a new database.</summary>
+        /// <summary>Adds a modeled query or a local SELECT to a qualified loaded database.</summary>
         public AccessQueryDefinition Add(string name, AccessQuery definition) {
             if (definition == null) throw new ArgumentNullException(nameof(definition));
             ValidateQueryName(name);
             definition.Validate(Document);
+            if (Document.CatalogStatus != AccessCatalogStatus.Modeled)
+                return Document.AddNativeQuery(name, definition);
             var query = new AccessQueryDefinition(Document, name, definition.Sql) {
                 Model = definition,
                 NativeFlags = definition.Flags,

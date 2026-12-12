@@ -1,6 +1,6 @@
 namespace OfficeIMO.Access {
     internal sealed partial class AccessNativeWriter {
-        internal void ChangeQueryNavigation(AccessNativeDatabase database, int id, string previous, string? name) {
+        internal void ChangeQueryNavigation(AccessNativeDatabase database, int id, string? previous, string? name) {
             AccessNativeTable Navigation(string suffix) {
                 string table = "MSysNavPane" + suffix;
                 return database.Definition(database.Document.SystemTables[table].NativeDefinitionPage!.Value, table, default);
@@ -24,11 +24,37 @@ namespace OfficeIMO.Access {
             }
             var objects = Navigation("ObjectIDs");
             var mappings = Navigation("GroupToObjects");
-            uint record = Find(objects, "Id", id, ("Name", previous), ("Type", 5));
             Find(Navigation("Groups"), "Id", 3, ("GroupCategoryID", 2), ("Object Type Group", 1), ("ObjectID", 0));
-            uint mapping = Find(mappings, "ObjectID", id, ("GroupID", 3), ("Name", null), ("Flags", 0));
             MatchingRows(Navigation("GroupCategories"), "SelectedObjectID", id, 0);
             MatchingRows(Navigation("Groups"), "ObjectID", id, 0);
+            if (previous == null) {
+                MatchingRows(objects, "Id", id, 0);
+                MatchingRows(mappings, "ObjectID", id, 0);
+                var item = CatalogValues(objects, new Dictionary<string, object?> {
+                    ["Id"] = id, ["Name"] = name, ["Type"] = 5
+                });
+                int position = 0;
+                int group = mappings.Columns.FindIndex(c => c.Name == "GroupID");
+                int order = mappings.Columns.FindIndex(c => c.Name == "Position");
+                if (group < 0 || order < 0) throw new NotSupportedException("Unrecognized navigation fields.");
+                using (var rows = new AccessNativeRowCursor(mappings, default, rowLimit: database.MaxCatalogObjects))
+                    while (rows.Read(default)) {
+                        if (!Equals(rows.GetValue(group, default), 3)) continue;
+                        if (rows.GetValue(order, default) is not int value || value < 0 || value == int.MaxValue)
+                            throw new NotSupportedException("Unqualified navigation ordering.");
+                        position = Math.Max(position, value + 1);
+                    }
+                int key = NextAutoNumber(mappings);
+                MatchingRows(mappings, "Id", key, 0);
+                var link = CatalogValues(mappings, new Dictionary<string, object?> {
+                    ["Id"] = key, ["ObjectID"] = id, ["GroupID"] = 3, ["Position"] = position, ["Icon"] = 0, ["Flags"] = 0
+                });
+                MutateApplicationRows(database, objects, new[] { item }, new HashSet<uint>());
+                MutateApplicationRows(database, mappings, new[] { link }, new HashSet<uint>());
+                return;
+            }
+            uint record = Find(objects, "Id", id, ("Name", previous), ("Type", 5));
+            uint mapping = Find(mappings, "ObjectID", id, ("GroupID", 3), ("Name", null), ("Flags", 0));
             if (name == null) {
                 MutateApplicationRows(database, mappings, Array.Empty<object?[]>(), new HashSet<uint> { mapping });
                 MutateApplicationRows(database, objects, Array.Empty<object?[]>(), new HashSet<uint> { record });
@@ -39,7 +65,7 @@ namespace OfficeIMO.Access {
         }
 
         // Access adds empty application groups and navigation tables on first design save.
-        // This profile is for editing existing SELECT rows only, never for catalog reconstruction.
+        // This profile is for saved SELECT edits only, never for catalog reconstruction.
         private sealed class DesktopQueryCatalog {
             private const int StorageSid = 0x10000;
             private readonly HashSet<string> _groups = new HashSet<string>(ApplicationGroups, StringComparer.Ordinal);

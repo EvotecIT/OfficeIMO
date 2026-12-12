@@ -207,6 +207,42 @@ namespace OfficeIMO.Access.Tests {
             Assert.Equal(final.Queries["Revised"].Id, Assert.Single(final.Dependencies).SourceObjectId);
         }
 
+        [Theory]
+        [InlineData(AccessFileFormat.Mdb)]
+        [InlineData(AccessFileFormat.Accdb)]
+        public void AddFirstNativeSelectAndRestoreAnUncommittedAddition(AccessFileFormat format) {
+            using var model = AccessDocument.Create(new AccessCreateOptions { Format = format });
+            model.Tables.Add("Items").Columns.Add("KeyId", AccessDataType.Int32);
+            using var input = new MemoryStream();
+            model.Save(input);
+            using var document = AccessDocument.Load(input);
+            var id = document.Tables["Items"].Columns["KeyId"];
+            var select = new AccessSelect(id).WhereEqual(id, "FilterId");
+            AccessQueryDefinition discarded;
+            using (document.BeginUpdate()) {
+                discarded = document.Queries.Add("Discard", select);
+                Assert.Equal(discarded.Id, Assert.Single(document.Dependencies).SourceObjectId);
+            }
+            Assert.Empty(document.Queries);
+            Assert.Empty(document.Dependencies);
+            Assert.Throws<InvalidOperationException>(() => discarded.Rename("Detached"));
+            Assert.Throws<NotSupportedException>(() => document.Queries.Add("Raw", "SELECT 1"));
+            Assert.Throws<NotSupportedException>(() => document.Queries.Add("Action", AccessAction.DeleteWhereEqual(id, "FilterId")));
+            var first = document.Queries.Add("FirstLookup", select);
+            var second = document.Queries.Add("SecondLookup", new AccessSelect(id));
+            Assert.NotEqual(document.Catalog[first.Name].NativeId, document.Catalog[second.Name].NativeId);
+            first.Rename("ActiveLookup");
+            document.Queries.Remove(second.Name);
+            using var output = new MemoryStream();
+            document.Save(output);
+            using var reopened = AccessDocument.Load(output);
+            var saved = Assert.Single(reopened.Queries);
+            Assert.Equal("ActiveLookup", saved.Name);
+            Assert.Equal("FilterId", Assert.Single(saved.Parameters).Name);
+            Assert.Equal(first.Sql, saved.Sql);
+            Assert.Equal(reopened.Tables["Items"].Id, Assert.Single(reopened.Dependencies).TargetObjectId);
+        }
+
         [Fact]
         public void NativeReplacementRefusesUnparsedSiblingSql() {
             using var model = AccessDocument.Create();

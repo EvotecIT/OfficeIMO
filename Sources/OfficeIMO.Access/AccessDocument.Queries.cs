@@ -13,6 +13,44 @@ namespace OfficeIMO.Access {
             return ApplicationStreams.All(s => expected.Remove(s.Path)) && expected.Count == 0;
         }
 
+        internal AccessQueryDefinition AddNativeQuery(string name, AccessQuery definition) {
+            EnsureMutationAllowed();
+            if (definition is not AccessSelect select)
+                throw new NotSupportedException("Only local SELECTs can be added to a loaded database.");
+            int last = Catalog.Where(e => e.NativeId < 0).Select(e => e.NativeId).DefaultIfEmpty().Max();
+            int id = last == 0 ? int.MinValue : last + 1;
+            if (id >= 0) throw new NotSupportedException("The catalog has exhausted the query identifier range.");
+            AccessQueryDefinition? added = null;
+            EditSavedQuery(null, (writer, source) => {
+                writer.AddSelect(source, id, name, select);
+                if (ApplicationStreams.Count != 0) writer.ChangeQueryNavigation(source, id, null, name);
+            }, (candidate, writer) => {
+                var result = candidate.Queries[name];
+                var entry = CopyCatalogEntry(candidate.Catalog.Single(e => e.NativeId == id));
+                if (entry.NativeType != 5 || entry.Name != name || result.Sql != select.Sql ||
+                    candidate.Queries.Count != Queries.Count + 1)
+                    throw new InvalidDataException("The new saved SELECT failed native verification.");
+                var query = new AccessQueryDefinition(this, name, result.Sql, result.NativeRecords.ToArray()) {
+                    NativeFlags = result.NativeFlags, Parameters = result.Parameters
+                };
+                var previous = Dependencies;
+                var dependency = new AccessDependency(query.Id, "query-table", select.Source.Name, select.Source.Id);
+                var updated = Array.AsReadOnly(previous.Concat(new[] { dependency }).ToArray());
+                InstallSchema(candidate, writer, query.Id, "query.add", () => {
+                    Queries.Items.Add(query);
+                    Catalog.Items.Add(entry);
+                    Dependencies = updated;
+                }, () => {
+                    Queries.Items.Remove(query);
+                    Catalog.Items.Remove(entry);
+                    query.Attached = entry.Attached = false;
+                    Dependencies = previous;
+                });
+                added = query;
+            }, addedId: id);
+            return added!;
+        }
+
         internal void ReplaceNativeQuery(AccessQueryDefinition query, AccessQuery definition) {
             EnsureMutationAllowed();
             if (definition is not AccessSelect select)
@@ -24,7 +62,7 @@ namespace OfficeIMO.Access {
         }
 
         private void EditSavedQuery(int? removedId, Action<AccessNativeWriter, AccessNativeDatabase> edit,
-            Action<AccessDocument, AccessNativeWriter> install) {
+            Action<AccessDocument, AccessNativeWriter> install, int? addedId = null) {
             var source = RequireCatalogEdit(allowSelects: true);
             ValidateSourceIdentity(default);
             long limit = new AccessSaveOptions().MaxOutputBytes;
@@ -45,7 +83,9 @@ namespace OfficeIMO.Access {
                         throw new InvalidDataException("The saved SELECT changed an application stream.");
                 }
             }
-            AccessNativeWriter.VerifyQueryPermissions(source, candidate.NativeDatabase!, removedId);
+            // The same comparison excludes the two grants on the larger side for either add or removal.
+            if (addedId.HasValue) AccessNativeWriter.VerifyQueryPermissions(candidate.NativeDatabase!, source, addedId);
+            else AccessNativeWriter.VerifyQueryPermissions(source, candidate.NativeDatabase!, removedId);
             install(candidate, writer);
         }
 

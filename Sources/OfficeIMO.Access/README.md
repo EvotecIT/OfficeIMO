@@ -78,7 +78,7 @@ loaded.Queries["ById"].Rename("CustomerLookup");
 loaded.Save("Updated.accdb");
 ```
 
-To remove a saved query, call `loaded.Queries.Remove("CustomerLookup")` before saving. Removal also deletes that query's permission records and default navigation entry. Renaming keeps the query's identity. Custom navigation links block both operations.
+Use `loaded.Queries.Add("AllCustomers", new AccessSelect(fields["CustomerId"], fields["LastName"]))` to add another SELECT to the same database. To remove a saved query, call `loaded.Queries.Remove("CustomerLookup")` before saving. Removal also deletes that query's permission records and default navigation entry. Renaming keeps the query's identity. Custom navigation links block both operations.
 
 All saved queries must match the [supported SELECT record layout](SUPPORT.md). An Access 16 design save can leave an empty VBA project and navigation tables. The writer accepts the qualified empty project, checks its streams and retained permission rows byte for byte, and rejects modules, forms, reports, macros and unrecognized records. No query runs during editing or saving.
 

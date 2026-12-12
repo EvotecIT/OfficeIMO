@@ -58,6 +58,12 @@ namespace OfficeIMO.Access {
             if (after.Read(default)) throw new InvalidDataException("The saved query added an access-control record.");
         }
 
+        internal void AddSelect(AccessNativeDatabase database, int id, string name, AccessSelect select) {
+            ValidateName(name);
+            AddCatalogEntries(database, new List<(int, string, byte[]?)> { (id, name, null) }, objectType: 5);
+            ReplaceSelect(database, id, select, 0);
+        }
+
         internal void ReplaceSelect(AccessNativeDatabase database, int id, AccessSelect? select, int expectedCount) {
             var table = database.Definition(4, "MSysQueries", default);
             if (!table.Columns.Select(c => c.Name).SequenceEqual(new[] {

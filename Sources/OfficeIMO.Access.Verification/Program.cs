@@ -263,6 +263,41 @@ if (args.Length == 3 && args[0] == "--edit-designer") {
     return;
 }
 
+if (args.Length == 3 && args[0] == "--add-select") {
+    using var document = AccessDocument.Load(args[1]);
+    var fields = document.Tables["Customers"].Columns;
+    var added = document.Queries.Add("AddedLookup", new AccessSelect(fields["CustomerId"], fields["Last Name"])
+        .WhereEqual(fields["CustomerId"], "CustomerKey").OrderBy(fields["Last Name"]));
+    int id = document.Catalog[added.Name].NativeId;
+    document.Save(args[2]);
+    using var copy = AccessDocument.Load(args[2]);
+    if (copy.Queries.Count != 2 || copy.Queries[added.Name].Sql != added.Sql || copy.Catalog[added.Name].NativeId != id ||
+        copy.Queries["LookupItem"].Sql != document.Queries["LookupItem"].Sql)
+        throw new InvalidDataException("A saved SELECT changed on reopen.");
+    using (var grants = copy.SystemTables["MSysACEs"].OpenDataReader()) {
+        int count = 0;
+        while (grants.Read()) {
+            if ((int)grants.GetValue(0)! != id) continue;
+            if ((int)grants.GetValue(2)! != 1048319 || (bool)grants.GetValue(3)!)
+                throw new InvalidDataException("Unexpected grant on the new desktop query.");
+            count++;
+        }
+        if (count != 2) throw new InvalidDataException("Missing desktop query grants.");
+    }
+    foreach (string table in new[] { "MSysNavPaneObjectIDs", "MSysNavPaneGroupToObjects" }) {
+        using var rows = copy.SystemTables[table].OpenDataReader();
+        int seen = 0;
+        while (rows.Read()) {
+            if ((int)rows.GetValue(table == "MSysNavPaneGroupToObjects" ? 1 : 0)! != id) continue;
+            if (table == "MSysNavPaneObjectIDs" ? (string?)rows.GetValue(1) != added.Name : (int)rows.GetValue(2)! != 3)
+                throw new InvalidDataException("Invalid query navigation entry.");
+            seen++;
+        }
+        if (seen != 1) throw new InvalidDataException($"Missing or duplicate entry in {table}.");
+    }
+    return;
+}
+
 if (args.Length == 3 && args[0] == "--change-query-catalog") {
     using var document = AccessDocument.Load(args[1]);
     var query = document.Queries["MatchCustomer"];

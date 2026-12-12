@@ -28,6 +28,7 @@ namespace OfficeIMO.Access {
             var modeledRelations = new HashSet<string>(document.Relationships.Select(r => r.Name), StringComparer.OrdinalIgnoreCase);
             var desktop = allowSelects && document.ApplicationStreams.Count != 0 ? new DesktopQueryCatalog() : null;
             var selects = new HashSet<string>(StringComparer.Ordinal);
+            var desktopQueries = new HashSet<int>();
             if (allowSelects) foreach (var query in document.Queries) {
                 RequireCanonicalSelect(document, query);
                 if (!selects.Add(query.Name)) throw new NotSupportedException("Duplicate saved query name.");
@@ -40,7 +41,10 @@ namespace OfficeIMO.Access {
                 if (entry.NativeType == 1 && entry.Flags == 0 && owner == 0x103 && entry.NativeParentId == 0x0f000001 &&
                     modeledTables.TryGetValue(entry.Name, out int page) && page == entry.NativeId) tables.Add(page);
                 else if (entry.NativeType == 5 && entry.Flags == 0 && owner == 0x103 && entry.NativeParentId == 0x0f000001 &&
-                    selects.Remove(entry.Name)) tables.Add(entry.NativeId);
+                    selects.Remove(entry.Name)) {
+                    tables.Add(entry.NativeId);
+                    if (desktop != null) desktopQueries.Add(entry.NativeId);
+                }
                 else if (entry.NativeType == 8 && entry.Flags == 0 && owner == 0x103 && entry.NativeParentId == 0x0f000003 &&
                     modeledRelations.Remove(entry.Name)) relations.Add(entry.NativeId);
                 else if (entry.Flags == int.MinValue && owner is 0x103 or 0x302 && required.TryGetValue(entry.Name, out var identity) &&
@@ -76,7 +80,12 @@ namespace OfficeIMO.Access {
             while (rows.Read(token)) {
                 if (Value("SID") is not byte[] sid) throw new InvalidDataException("A permission principal is unavailable.");
                 int principal = desktop != null && sid.Length == 102 ? desktop.StoragePrincipal(sid) : Principal(sid);
-                if (!expected.Remove(((int)Value("ObjectId"), principal, (int)Value("ACM"), (bool)Value("FInheritable"))))
+                int id = (int)Value("ObjectId");
+                int rights = (int)Value("ACM");
+                // A query created before the first desktop save retains the original owner grant.
+                // Accept either observed grant exactly once for this principal and query only.
+                if (principal == 0x103 && rights == 1048319 && desktopQueries.Contains(id)) rights = 983294;
+                if (!expected.Remove((id, principal, rights, (bool)Value("FInheritable"))))
                     throw new NotSupportedException("Custom database permissions cannot be reproduced in a new catalog.");
             }
             if (expected.Count != 0) throw new NotSupportedException("The default database permissions are incomplete.");
