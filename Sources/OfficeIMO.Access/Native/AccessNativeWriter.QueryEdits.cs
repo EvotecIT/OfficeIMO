@@ -27,15 +27,32 @@ namespace OfficeIMO.Access {
             var sort = records.FirstOrDefault(r => r.Attribute == 11);
             if (sort != null) select = select.OrderBy(Field(sort.Expression), sort.Name1 == "d");
             var expected = QueryRows(0, select).OrderBy(r => (byte)r[1]!).ToArray();
-            if (expected.Length != records.Count || select.Sql != query.Sql) throw Unsupported();
+            // Access 16 adds Text(255) and explicit zero extras on design save.
+            // Compare each native argument below, including the complete predicate.
+            if (expected.Length != records.Count) throw Unsupported();
             int index = 0;
             foreach (var record in records.OrderBy(r => r.Attribute)) {
                 var row = expected[index++];
                 if (record.Attribute != (byte)row[1]! || record.GetOrderBytes() is not byte[] order ||
                     !order.SequenceEqual((byte[])row[2]!) || record.Name1 != (string?)row[3] ||
                     record.Name2 != (string?)row[4] || record.Expression != (string?)row[5] ||
-                    record.Flag != (short?)row[6] || record.Extra != null) throw Unsupported();
+                    record.Flag != (short?)row[6]) throw Unsupported();
+                if (record.Extra != null && !(record.Extra == 0 && record.Attribute is 2 or 5 or 6 or 8 or 11) &&
+                    !(record.Extra == 255 && record.Attribute == 2 && record.Flag == 10)) throw Unsupported();
             }
+        }
+
+        internal static void VerifyQueryPermissions(AccessNativeDatabase source, AccessNativeDatabase candidate) {
+            using var before = new AccessNativeRowCursor(source.Definition(3, "MSysACEs", default), default,
+                rowLimit: (long)source.MaxCatalogObjects * 16);
+            using var after = new AccessNativeRowCursor(candidate.Definition(3, "MSysACEs", default), default,
+                rowLimit: (long)candidate.MaxCatalogObjects * 16);
+            while (before.Read(default)) {
+                if (!after.Read(default) || before.CurrentPointer != after.CurrentPointer ||
+                    !before.Current.NativeBytes().SequenceEqual(after.Current.NativeBytes()))
+                    throw new InvalidDataException("The saved query changed an access-control record.");
+            }
+            if (after.Read(default)) throw new InvalidDataException("The saved query added an access-control record.");
         }
 
         internal void ReplaceSelect(AccessNativeDatabase database, int id, AccessSelect select, int expectedCount) {

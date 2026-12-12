@@ -263,6 +263,23 @@ if (args.Length == 3 && args[0] == "--edit-designer") {
     return;
 }
 
+if (args.Length == 3 && args[0] == "--replace-resaved-select") {
+    using var document = AccessDocument.Load(args[1]);
+    var query = document.Queries["MatchCustomer"];
+    if (document.ApplicationStreams.Count == 0 || !query.Sql.Contains("[FilterName] Text(255)", StringComparison.Ordinal))
+        throw new InvalidDataException("The input does not contain the Access-resaved query.");
+    var field = document.Tables["Other"].Columns["ItemId"];
+    query.Replace(new AccessSelect(field).WhereEqual(field, "LookupId"));
+    document.Save(args[2]);
+    using var reopened = AccessDocument.Load(args[2]);
+    if (reopened.Queries[query.Name].Sql != query.Sql ||
+        reopened.ApplicationStreams.Count != document.ApplicationStreams.Count ||
+        document.ApplicationStreams.Any(stream => !stream.Payload.GetBytes().SequenceEqual(
+            reopened.ApplicationStreams.Single(other => other.Path == stream.Path).Payload.GetBytes())))
+        throw new InvalidDataException("Edited query or retained streams differ on reopen.");
+    return;
+}
+
 if (args.Length == 2 && args[0] == "--check-queries") {
     using var document = AccessDocument.Load(args[1]);
     var query = document.Queries["MatchCustomer"];

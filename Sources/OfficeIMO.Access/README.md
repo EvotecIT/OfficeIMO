@@ -77,7 +77,7 @@ loaded.Queries["ById"].Replace(new AccessSelect(fields["LastName"], fields["Cust
 loaded.Save("Updated.accdb");
 ```
 
-All saved queries must match the [supported SELECT record layout](SUPPORT.md). Application objects, unrecognized query records and custom permissions block the operation. No query runs during editing or saving.
+All saved queries must match the [supported SELECT record layout](SUPPORT.md). An Access 16 design save can leave an empty VBA project and navigation tables. The writer accepts the qualified empty project, checks its streams and permission rows byte for byte, and rejects modules, forms, reports, macros and unrecognized records. No query runs during editing or saving.
 
 Use `new AccessUnion(first, second, all: true)` to combine two unordered projections and retain duplicate rows. Both projections must have matching scalar types and no parameters. Omit `all` for distinct rows.
 

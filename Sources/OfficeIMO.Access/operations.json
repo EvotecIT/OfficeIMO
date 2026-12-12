@@ -34,7 +34,7 @@
     {
       "operation": "native.query.replace",
       "supported": true,
-      "boundary": "Replace a saved SELECT in a fully loaded local Jet 4 or ACE 12 table catalog with built-in permissions and canonical single-table SELECT records only. Preserves query identity and other definitions. No SQL or VBA execution."
+      "boundary": "Replace a saved SELECT in a fully loaded local Jet 4 or ACE 12 table catalog with qualified single-table SELECT records and permission layouts, including the Access 16 empty desktop project. Preserves query identity and other definitions. No SQL or VBA execution."
     },
     {
       "operation": "native.query.records.read",

@@ -26,6 +26,7 @@ namespace OfficeIMO.Access {
             var ids = new HashSet<int>();
             var modeledTables = document.Tables.Where(t => t.NativeDefinitionPage != null).ToDictionary(t => t.Name, t => t.NativeDefinitionPage!.Value);
             var modeledRelations = new HashSet<string>(document.Relationships.Select(r => r.Name), StringComparer.OrdinalIgnoreCase);
+            var desktop = allowSelects && document.ApplicationStreams.Count != 0 ? new DesktopQueryCatalog() : null;
             var selects = new HashSet<string>(StringComparer.Ordinal);
             if (allowSelects) foreach (var query in document.Queries) {
                 RequireCanonicalSelect(document, query);
@@ -49,7 +50,8 @@ namespace OfficeIMO.Access {
                     entry.NativeParentId == 0x0f000001 && entry.Flags < 0 && AceSupportTables.Contains(entry.Name) &&
                     document.SystemTables[entry.Name].RowCount == 0)
                     support.Add(entry.NativeId);
-                else throw new NotSupportedException("The operation requires a table-only catalog with built-in owners.");
+                else if (desktop == null || owner != 0x103 || !desktop.Accept(entry))
+                    throw new NotSupportedException("The operation requires a qualified local catalog with built-in owners.");
             }
             if (required.Count != 0 || selects.Count != 0 || tables.Count != modeledTables.Count + (allowSelects ? document.Queries.Count : 0) ||
                 modeledRelations.Count != 0 || document.SystemTables["MSysQueries"].RowCount !=
@@ -61,16 +63,20 @@ namespace OfficeIMO.Access {
                 byte[] sid = (byte[])row[1]!;
                 expected.Add(((int)row[0]!, sid[0] | (sid[1] << 8), (int)row[2]!, (bool)row[3]!));
             }
-            foreach (int id in support) {
+            // The Access desktop profile omits ACE complex support table grants.
+            if (desktop == null) foreach (int id in support) {
                 expected.Add((id, 0x103, 393216, false));
                 expected.Add((id, 0x102, 20, false));
             }
+            desktop?.AddPermissions(expected);
             var permissions = source.Definition(document.SystemTables["MSysACEs"].NativeDefinitionPage!.Value, "MSysACEs", token);
             using var rows = new AccessNativeRowCursor(permissions, token, rowLimit: (long)source.MaxCatalogObjects * 16);
             object Value(string name) => rows.GetValue(permissions.Columns.FindIndex(c => c.Name == name), token)
                 ?? throw new InvalidDataException("A permission record is incomplete.");
             while (rows.Read(token)) {
-                if (!expected.Remove(((int)Value("ObjectId"), Principal(Value("SID") as byte[]), (int)Value("ACM"), (bool)Value("FInheritable"))))
+                if (Value("SID") is not byte[] sid) throw new InvalidDataException("A permission principal is unavailable.");
+                int principal = desktop != null && sid.Length == 102 ? desktop.StoragePrincipal(sid) : Principal(sid);
+                if (!expected.Remove(((int)Value("ObjectId"), principal, (int)Value("ACM"), (bool)Value("FInheritable"))))
                     throw new NotSupportedException("Custom database permissions cannot be reproduced in a new catalog.");
             }
             if (expected.Count != 0) throw new NotSupportedException("The default database permissions are incomplete.");

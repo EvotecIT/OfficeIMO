@@ -60,6 +60,32 @@ function Test-CustomerSelect($Database) {
     } finally { $query.Close() }
 }
 
+function Test-ResavedSelect($Database, $Sibling) {
+    $query = $Database.QueryDefs.Item('MatchCustomer')
+    try {
+        $sql = ($query.SQL -replace '\s+', ' ').Trim()
+        if (!$sql.EndsWith('SELECT [Other].[ItemId] FROM Other WHERE [Other].[ItemId] = [LookupId];') -or
+            $query.Parameters.Count -ne 1 -or $query.Parameters.Item(0).Name -cne 'LookupId' -or
+            $query.Parameters.Item(0).Type -ne 4 -or $Database.QueryDefs.Item('AllCustomers').SQL -cne $Sibling) {
+            throw "Unexpected desktop query replacement $sql"
+        }
+    } finally { $query.Close() }
+}
+
+function Save-AccessQueryDesign($Application, $Path, [string[]] $Names = @('MatchCustomer')) {
+    $Application.OpenCurrentDatabase($Path, $true)
+    try {
+        $Application.SaveAsText(1, 'MatchCustomer', "$Path.txt")
+        $db = $Application.CurrentDb()
+        try {
+            foreach ($key in $Names) {
+                $query = $db.QueryDefs.Item($key)
+                try { $query.SQL = $query.SQL } finally { $query.Close() }
+            }
+        } finally { $db.Close() }
+    } finally { $Application.CloseCurrentDatabase() }
+}
+
 $app = $null
 try {
     $dao = New-Object -ComObject DAO.DBEngine.120
@@ -70,17 +96,7 @@ try {
         $path = Join-Path $root $name
         $db = $dao.OpenDatabase($path, $false, $true)
         try { $before = Test-QueryDefinitions $db } finally { $db.Close() }
-        $app.OpenCurrentDatabase($path, $true)
-        try {
-            $app.SaveAsText(1, 'MatchCustomer', "$path.txt")
-            $db = $app.CurrentDb()
-            try {
-                foreach ($key in 'MatchCustomer','Combined','UniqueIds','RemoveById','ChangeById','ByName','RemoteQuery') {
-                    $query = $db.QueryDefs.Item($key)
-                    try { $query.SQL = $query.SQL } finally { $query.Close() }
-                }
-            } finally { $db.Close() }
-        } finally { $app.CloseCurrentDatabase() }
+        Save-AccessQueryDesign $app $path @("MatchCustomer","Combined","UniqueIds","RemoveById","ChangeById","ByName","RemoteQuery")
         $db = $dao.OpenDatabase($path, $false, $true)
         try { $after = Test-QueryDefinitions $db } finally { $db.Close() }
         if ($before -cne $after) { throw 'Access changed the saved query.' }
@@ -98,22 +114,27 @@ try {
                 }
             } finally { $other.Close() }
         } finally { $db.Close() }
-        $app.OpenCurrentDatabase($edited, $true)
-        try {
-            $app.SaveAsText(1, 'MatchCustomer', "$edited.txt")
-            $db = $app.CurrentDb()
-            try {
-                $query = $db.QueryDefs.Item('MatchCustomer')
-                try { $query.SQL = $query.SQL } finally { $query.Close() }
-            } finally { $db.Close() }
-        } finally { $app.CloseCurrentDatabase() }
+        Save-AccessQueryDesign $app $edited
         $db = $dao.OpenDatabase($edited, $false, $true)
         try {
             if ((Test-CustomerSelect $db) -cne $before -or $db.QueryDefs.Item('AllCustomers').SQL -cne $sibling) {
                 throw 'Replacement or sibling changed after Access saved the query.'
             }
         } finally { $db.Close() }
-        [ordered]@{ database = $name; sql = $after; replacement = (Get-FileHash -LiteralPath $edited).Hash }
+        $desktop = Join-Path $root ($name.Replace('queries.', 'desktop.'))
+        dotnet $probe --replace-resaved-select $edited $desktop
+        if ($LASTEXITCODE) { throw 'Editing an Access-resaved SELECT failed.' }
+        $db = $dao.OpenDatabase($desktop, $false, $true)
+        try { Test-ResavedSelect $db $sibling } finally { $db.Close() }
+        Save-AccessQueryDesign $app $desktop
+        $db = $dao.OpenDatabase($desktop, $false, $true)
+        try { Test-ResavedSelect $db $sibling } finally { $db.Close() }
+        [ordered]@{
+            database = $name
+            sql = $after
+            replacement = (Get-FileHash -LiteralPath $edited).Hash
+            desktop = (Get-FileHash -LiteralPath $desktop).Hash
+        }
     }
     [ordered]@{
         accessVersion = $app.Version
