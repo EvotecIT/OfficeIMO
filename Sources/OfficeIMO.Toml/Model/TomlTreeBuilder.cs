@@ -46,7 +46,7 @@ internal sealed class TomlTreeBuilder {
                     break;
                 case TomlTokenType.Key:
                     if (_key != null) _path.Add((_key, _keyOffset));
-                    _key = reader.GetString();
+                    _key = ReadKey(reader, frame.Container);
                     _keyOffset = reader.TokenStartOffset;
                     break;
                 case TomlTokenType.EndArray:
@@ -70,6 +70,18 @@ internal sealed class TomlTreeBuilder {
                     break;
             }
         }
+    }
+
+    // Inline tables often repeat the same keys in order. The reusable buffer
+    // still contains the previous row beyond the current table's populated prefix.
+    // Reuse only an exact bare-key match. Placement still checks duplicates.
+    private static string ReadKey(TomlReader reader, TomlNode container) {
+        if (container is TomlTable table && table._tableKind == TomlTableKind.Inline &&
+            table._count < table._nodes.Length && table._nodes[table._count]?._key is string previous &&
+            reader.StringStyle == TomlStringStyle.Bare && reader.ValueSpan.SequenceEqual(previous.AsSpan())) {
+            return previous;
+        }
+        return reader.GetString();
     }
 
     private Frame AddValue(TomlReader reader, TomlTokenType type, Frame frame) {
@@ -98,10 +110,7 @@ internal sealed class TomlTreeBuilder {
     private static TomlNode[] Exact(Frame frame, TomlNode[] items, int count) {
         // Adding past the buffer replaced it with a larger array; keep that one for the next container.
         if (items.Length > frame.Buffer.Length) frame.Buffer = items;
-        if (count == 0) return Array.Empty<TomlNode>();
-        var exact = new TomlNode[count];
-        Array.Copy(items, exact, count);
-        return exact;
+        return items.AsSpan(0, count).ToArray();
     }
 
     private Frame NewFrame() {
@@ -124,6 +133,7 @@ internal sealed class TomlTreeBuilder {
                 var value = new TomlValue(_document, KindOf(type));
                 if (type == TomlTokenType.String) {
                     value._style = reader.StringStyle;
+                    if (reader.IsUnescapedBasic) value._state |= TomlNodeState.UnescapedBasic;
                 } else if (type == TomlTokenType.Integer) {
                     ReadOnlySpan<char> raw = reader.ValueSpan;
                     if (raw.Length > 2 && raw[0] == '0') value._base = raw[1] == 'x' ? TomlIntegerBase.Hexadecimal : raw[1] == 'o' ? TomlIntegerBase.Octal : raw[1] == 'b' ? TomlIntegerBase.Binary : TomlIntegerBase.Decimal;

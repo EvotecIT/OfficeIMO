@@ -38,7 +38,7 @@ public sealed class TomlValue : TomlNode {
     private object Decode(ReadOnlySpan<char> raw) {
         switch (_kind) {
             case TomlNodeKind.String:
-                return TomlScalars.Decode(raw, _style);
+                return TomlScalars.Decode(raw, (_state & TomlNodeState.UnescapedBasic) != 0 ? TomlStringStyle.Literal : _style);
             case TomlNodeKind.Integer:
                 TomlScalars.TryParseInteger(raw, out long integer, out _, out _);
                 return integer;

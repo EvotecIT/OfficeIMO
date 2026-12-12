@@ -29,6 +29,22 @@ public class TomlBoundedInputTests {
         Assert.Equal(text, doc.ToString());
     }
 
+    [Fact]
+    public void RepeatedInlineTablesDecodeEachKeyAndStringWithItsOwnEscapes() {
+        const string text = "rows = [{key = \"plain\"}, {key = \"a\\tb\"}, {\"k\\u0065y\" = \"a\\\\b\"}, {Key = \"last\"}]\n";
+        using var doc = TomlDocument.Parse(text);
+        Assert.Equal("last", Assert.IsType<TomlValue>(doc.Select("rows[3].Key")).Value);
+        Assert.Null(doc.Select("rows[3].key"));
+        Assert.Equal("a\\b", Assert.IsType<TomlValue>(doc.Select("rows[2].key")).Value);
+        Assert.Equal("a\tb", Assert.IsType<TomlValue>(doc.Select("rows[1].key")).Value);
+        var plain = Assert.IsType<TomlValue>(doc.Select("rows[0].key"));
+        Assert.Equal("plain", plain.Value);
+        Assert.Equal(TomlStringStyle.Basic, plain.StringStyle);
+        Assert.Equal(text, doc.ToString());
+        var duplicate = Assert.Throws<TomlException>(() => TomlDocument.Parse("rows = [{key = 1}, {key = 2, \"k\\u0065y\" = 3}]"));
+        Assert.Equal(TomlErrorCodes.DuplicateKey, duplicate.Code);
+    }
+
     [Theory]
     [InlineData(1)]
     [InlineData(4)]

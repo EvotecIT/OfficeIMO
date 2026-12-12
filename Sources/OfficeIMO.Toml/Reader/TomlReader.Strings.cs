@@ -22,8 +22,15 @@ public sealed partial class TomlReader {
     }
 #endif
 
+    private bool _basicHasEscapes;
+
+    // Validation already inspected every character. A basic string without
+    // escapes can use the literal decoder while retaining its original style.
+    internal bool IsUnescapedBasic => _style == TomlStringStyle.Basic && !_basicHasEscapes;
+
     /// <summary>Scans a single-line basic string starting at its opening quote.</summary>
     private void ScanBasic(ReadOnlySpan<char> s, int start) {
+        _basicHasEscapes = false;
         int i = start + 1;
         while (true) {
 #if NET8_0_OR_GREATER
@@ -33,6 +40,7 @@ public sealed partial class TomlReader {
             char ch = s[i];
             if (ch == '"') break;
             if (ch == '\\') {
+                _basicHasEscapes = true;
                 int length = TomlScalars.EscapeLength(s, i);
                 if (length == 0) throw Error(TomlErrorCodes.InvalidEscape, "The escape sequence is not valid.", i);
                 i += length;

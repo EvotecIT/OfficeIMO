@@ -166,7 +166,7 @@ public sealed partial class TomlReader : IDisposable {
     public string GetString() {
         ReadOnlySpan<char> raw = ValueSpan;
         return _tokenType switch {
-            TomlTokenType.Key or TomlTokenType.String => TomlScalars.Decode(raw, _style),
+            TomlTokenType.Key or TomlTokenType.String => TomlScalars.Decode(raw, IsUnescapedBasic ? TomlStringStyle.Literal : _style),
             TomlTokenType.Comment => raw.Slice(1).ToString(),
             _ => throw WrongToken("a key, string or comment")
         };
