@@ -88,6 +88,13 @@ CREATE TABLE A06Contacts (
     Occurred DATETIME, Flag YESNO, Token GUID, SingleValue SINGLE, DoubleValue DOUBLE
 )
 '@, 128)
+        $database.Execute('CREATE TABLE LegacyItems (Id LONG CONSTRAINT LegacyKey PRIMARY KEY, Code TEXT(20), Label TEXT(40))', 128)
+        $database.Execute('CREATE INDEX ByLegacyCode ON LegacyItems (Code)', 128)
+        $database.Execute("INSERT INTO LegacyItems (Id, Code, Label) VALUES (1,'A-1','Before')", 128)
+        $database.Execute('CREATE TABLE SimpleItems (Id LONG CONSTRAINT ItemKey PRIMARY KEY, Code TEXT(20), Label TEXT(40))', 128)
+        $database.Execute('CREATE INDEX ByCode ON SimpleItems (Code DESC)', 128)
+        $database.Execute("INSERT INTO SimpleItems (Id, Code, Label) VALUES (1,'A','Before')", 128)
+        $database.Execute("INSERT INTO SimpleItems (Id, Code, Label) VALUES (2,'Z','Other')", 128)
         $database.Execute('CREATE UNIQUE INDEX UX_A06Name ON A06Contacts (StableName)', 128)
         $database.Execute('CREATE INDEX IX_A06Composite ON A06Contacts (GroupNo DESC, SortValue ASC)', 128)
         $database.Execute("INSERT INTO A06Contacts (Id, StableName, GroupNo, SortValue, Tiny, Small, Balance, Flag) VALUES (10, 'Alpha', 1, 7, 1, -7, 0.1, False)", 128)

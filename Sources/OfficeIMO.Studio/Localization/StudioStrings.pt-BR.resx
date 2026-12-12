@@ -7449,6 +7449,24 @@ Opção 2</value>
   <data name="Commands.Provenance.Description" xml:space="preserve">
     <value>Avalie os registros de origem compatíveis e as descobertas Unicode, revise a remoção dos portadores selecionados e exporte um relatório.</value>
   </data>
+  <data name="Conversion.Route.mdb-accdb.Label" xml:space="preserve">
+    <value>MDB → ACCDB</value>
+  </data>
+  <data name="Conversion.Route.mdb-accdb.Description" xml:space="preserve">
+    <value>Converter tabelas do Access de Jet 4 para ACE 12.</value>
+  </data>
+  <data name="Conversion.Route.mdb-accdb.KnownLimitations" xml:space="preserve">
+    <value>Feche o banco de dados primeiro. Só é possível converter tabelas compatíveis. Objetos de aplicativo, proteção e risco de perda de dados impedem a conversão. Escolha um novo arquivo.</value>
+  </data>
+  <data name="Conversion.Route.accdb-mdb.Label" xml:space="preserve">
+    <value>ACCDB → MDB</value>
+  </data>
+  <data name="Conversion.Route.accdb-mdb.Description" xml:space="preserve">
+    <value>Converter tabelas do Access de ACE 12 para Jet 4.</value>
+  </data>
+  <data name="Conversion.Route.accdb-mdb.KnownLimitations" xml:space="preserve">
+    <value>Feche o banco de dados primeiro. Só é possível converter tabelas compatíveis. Objetos de aplicativo, proteção e risco de perda de dados impedem a conversão. Escolha um novo arquivo.</value>
+  </data>
   <data name="PrintPreview.Partial" xml:space="preserve">
     <value>A visualização mostra as primeiras {0} de {1} faces. Todas as {1} serão impressas.</value>
   </data>

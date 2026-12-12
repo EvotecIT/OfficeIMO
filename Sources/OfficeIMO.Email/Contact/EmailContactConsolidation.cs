@@ -11,7 +11,7 @@ public static class EmailContactConsolidation {
         ArgumentNullException.ThrowIfNull(sources);
         var policy = options ?? new EmailContactReviewOptions();
         var cards = new List<(string Id, ContentLineComponent Card)>();
-        var parents = new List<int>(); var identities = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+        var parents = new List<int>(); var identities = new Dictionary<string, int>(StringComparer.Ordinal);
         var ids = new HashSet<string>(StringComparer.Ordinal); var diagnostics = new List<EmailDiagnostic>();
         long bytes = 0;
         foreach (EmailContactSource source in sources) {
@@ -101,8 +101,7 @@ public static class EmailContactConsolidation {
         foreach (EmailAddress address in addresses) {
             if (string.IsNullOrWhiteSpace(address.Address) ||
                 string.IsNullOrWhiteSpace(OfflineAddressBookIdentityIndex.NormalizeValue(address.Address!))) continue;
-            string? direct = EmailSmtpAddress.Normalize(address);
-            if (direct != null) yield return "smtp:" + direct;
+            if (address.TryGetSmtpComparisonKey(out string? direct)) yield return "smtp:" + direct;
             if (directory == null) continue;
             OfflineAddressBookIdentityResolution result;
             try {
@@ -116,8 +115,7 @@ public static class EmailContactConsolidation {
             }
             if (result.Candidate?.IsAuthoritativeAddress == true && !result.Candidate.IsDistributionList && result.IndexIsComplete) {
                 yield return "directory:" + result.Candidate.Reference.Id;
-                string? smtp = EmailSmtpAddress.Normalize(result.Candidate.ToEmailAddress());
-                if (smtp != null) yield return "smtp:" + smtp;
+                if (result.Candidate.ToEmailAddress().TryGetSmtpComparisonKey(out string? smtp)) yield return "smtp:" + smtp;
             } else if (result.Status == OfflineAddressBookIdentityResolutionStatus.Ambiguous || !result.IndexIsComplete) {
                 diagnostics.Add(new EmailDiagnostic("EMAIL_CONTACT_IDENTITY_UNRESOLVED",
                     "The offline identity is ambiguous or the directory index is incomplete; no directory match was used.",

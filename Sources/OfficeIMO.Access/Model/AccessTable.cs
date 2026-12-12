@@ -48,16 +48,19 @@ namespace OfficeIMO.Access {
     /// <summary>A typed table in a document model.</summary>
     public sealed class AccessTable : AccessNamedObject {
         internal readonly List<Dictionary<string, object?>> Rows = new List<Dictionary<string, object?>>();
-        internal AccessNativeTable? NativeTable;
+        internal int? NativeDefinitionPage;
         internal AccessTable(AccessDocument document, string name) : base(document, name) {
             Columns = new AccessColumnCollection(this); Indexes = new AccessIndexCollection(this);
         }
+        /// <summary>Renames this table when no stored dependency must be rewritten.</summary>
+        public void Rename(string name) => Document.ChangeTable(this, ValidateName(name));
+
         /// <summary>Field definitions in ordinal order.</summary>
         public AccessColumnCollection Columns { get; }
         /// <summary>Typed index definitions.</summary>
         public AccessIndexCollection Indexes { get; }
         /// <summary>Number of modeled rows, without reading any native table.</summary>
-        public long RowCount { get { EnsureAttached(); if (IsLinked) throw new NotSupportedException("Linked-table row counts require a separately authorized provider; targets are never resolved by the document codec."); return Document.ResolveNativeReadTable(NativeTable)?.RowCount ?? Rows.Count; } }
+        public long RowCount { get { EnsureAttached(); if (IsLinked) throw new NotSupportedException("Linked-table row counts require a separately authorized provider; targets are never resolved by the document codec."); return Document.ResolveNativeReadTable(this)?.RowCount ?? Rows.Count; } }
         /// <summary>Whether this is a system or hidden table kept outside the user-table collection.</summary>
         public bool IsSystem { get; internal set; }
         /// <summary>Whether this definition refers to an external table whose target is never opened.</summary>
@@ -70,7 +73,7 @@ namespace OfficeIMO.Access {
         public AccessOpaqueValue? NativeProperties { get; internal set; }
         /// <summary>Appends validated values to the model, retaining omitted fields separately from explicit nulls.</summary>
         public void AppendRow(AccessRowValues values) {
-            EnsureAttached(); Document.EnsureMutable();
+            EnsureAttached(); Document.EnsureMutable(this);
             ArgumentNullException.ThrowIfNull(values);
             Dictionary<string, object?> row = new Dictionary<string, object?>(StringComparer.OrdinalIgnoreCase);
             foreach (KeyValuePair<string, object?> pair in values) {
@@ -81,6 +84,13 @@ namespace OfficeIMO.Access {
             Rows.Add(row); Document.Changed(() => Rows.RemoveAt(Rows.Count - 1), Id, "row.append");
         }
         internal static object? CopyValue(object? value) => value is byte[] bytes ? (byte[])bytes.Clone() : value;
+        /// <summary>Applies keyed changes to a loaded local table. Save the document explicitly to persist them.</summary>
+        /// <remarks>Use BeginUpdate to group related tables. Within a scope, each key can occur once per table.
+        /// The complete set is checked at commit, so parents and children may be edited in either order.</remarks>
+        public void EditRows(IEnumerable<AccessRowEdit> edits, CancellationToken cancellationToken = default) {
+            EnsureAttached();
+            Document.EditRows(this, edits, cancellationToken);
+        }
         /// <summary>Opens a forward-only reader over modeled rows. Its lease blocks edits until disposal.</summary>
         public AccessDataReader OpenDataReader(CancellationToken cancellationToken = default) {
             EnsureAttached(); cancellationToken.ThrowIfCancellationRequested();
@@ -93,6 +103,9 @@ namespace OfficeIMO.Access {
     public sealed class AccessColumnCollection : AccessObjectCollection<AccessColumn> {
         private readonly AccessTable _table;
         internal AccessColumnCollection(AccessTable table) : base(table.Document) { _table = table; }
+        /// <summary>Removes the field and its values if no retained object depends on it.</summary>
+        public void Remove(string name) => Document.ChangeColumn(this[name], null, null);
+
         /// <summary>Adds a sequential AutoNumber field whose first omitted value is seed. The model retains omission; native creation allocates values.</summary>
         public AccessColumn AddAutoNumber(string name, int seed = 1) {
             ArgumentOutOfRangeException.ThrowIfLessThan(seed, 1);
@@ -105,16 +118,24 @@ namespace OfficeIMO.Access {
             ArgumentOutOfRangeException.ThrowIfGreaterThan(scale, precision);
             AccessColumn column = Add(name, AccessDataType.Decimal); column.Precision = precision; column.Scale = scale; return column;
         }
-        /// <summary>Adds a typed column before rows have been appended. ShortText defaults to 255 characters.</summary>
+        /// <summary>Adds a column. Existing records receive null, or false for Yes/No. ShortText defaults to 255 characters.</summary>
         public AccessColumn Add(string name, AccessDataType type, int? maxLength = null) {
-            _table.EnsureAttached(); Document.EnsureMutable();
-            if (_table.Rows.Count != 0) throw new InvalidOperationException("Define columns before appending rows.");
+            _table.EnsureAttached();
             if (Items.Count == 255) throw new InvalidOperationException("An Access table cannot declare more than 255 columns.");
-            AccessColumn column = new AccessColumn(_table, name, type, maxLength); AddItem(column); return column;
+            AccessColumn column = new AccessColumn(_table, name, type, maxLength);
+            if (_table.NativeDefinitionPage != null) Document.AddNativeColumn(column);
+            else {
+                AddItem(column, _table);
+                if (type == AccessDataType.Boolean && _table.Rows.Count != 0) {
+                    foreach (var row in _table.Rows) row.Add(name, false);
+                    Document.Changed(() => { foreach (var row in _table.Rows) row.Remove(name); }, column.Id);
+                }
+            }
+            return column;
         }
     }
 
-    /// <summary>A typed column with immutable definition in the foundation slice.</summary>
+    /// <summary>A typed column with its field rules and native metadata.</summary>
     public sealed class AccessColumn : AccessNamedObject {
         // The declared native text type remains available while reader metadata describes the opaque returned value.
         internal bool HasOpaqueTextValues { get; set; }
@@ -127,9 +148,15 @@ namespace OfficeIMO.Access {
         /// <summary>Owning table.</summary>
         public AccessTable Table { get; }
         /// <summary>Declared field type.</summary>
-        public AccessDataType DataType { get; }
+        public AccessDataType DataType { get; internal set; }
+        /// <summary>Renames this field when the document can account for its references.</summary>
+        public void Rename(string name) => Document.ChangeColumn(this, ValidateName(name), null);
+
+        /// <summary>Widens an integer or Single, or resizes Short Text when all stored values fit.</summary>
+        public void ChangeType(AccessDataType type, int? maxLength = null) =>
+            Document.ChangeColumn(this, Name, new AccessColumn(Table, Name, type, maxLength));
         /// <summary>Maximum text length, or null for other types.</summary>
-        public int? MaxLength { get; }
+        public int? MaxLength { get; internal set; }
         /// <summary>Whether the native field allocates an engine-generated integer or GUID. Reading does not allocate new values.</summary>
         public bool IsAutoNumber { get; internal set; }
         /// <summary>Initial sequential seed for an authored AutoNumber field. Null for loaded native fields whose initial seed has not been decoded.</summary>
@@ -148,6 +175,23 @@ namespace OfficeIMO.Access {
         public int? Scale { get; internal set; }
         /// <summary>Persisted field properties, including required/default/validation and lookup metadata. Expressions remain inert.</summary>
         public IReadOnlyDictionary<string, object?> Properties { get; internal set; } = new System.Collections.ObjectModel.ReadOnlyDictionary<string, object?>(new Dictionary<string, object?>());
+        /// <summary>Whether the field requires a non-null value. Key and AutoNumber constraints apply separately.</summary>
+        public bool IsRequired {
+            get => Properties.TryGetValue("Required", out var value) && value is true;
+            set => Document.SetFieldRule(this, "Required", value);
+        }
+
+        /// <summary>Whether text may be empty. Text fields in new table models allow empty values by default. Added native fields inherit the engine default of false.</summary>
+        public bool AllowZeroLength {
+            get => DataType is AccessDataType.ShortText or AccessDataType.LongText &&
+                (Properties.TryGetValue("AllowZeroLength", out var value) ? value is true : Table.NativeDefinitionPage == null);
+            set {
+                if (DataType is not (AccessDataType.ShortText or AccessDataType.LongText))
+                    throw new InvalidOperationException("Only a text field can permit empty strings.");
+                Document.SetFieldRule(this, "AllowZeroLength", value);
+            }
+        }
+
         internal void ValidateValue(object? value) {
             if (value == null) return;
             bool valid = DataType switch {
