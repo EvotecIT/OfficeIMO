@@ -96,6 +96,34 @@ Describe 'YAML document commands' {
         }
     }
 
+    It 'returns case-sensitive keys from an edit and preserves both in the document' {
+        $document = Open-OfficeYaml -Text 'items: {}'
+        try {
+            $values = [System.Collections.Specialized.OrderedDictionary]::new()
+            $values.Add('Foo', 1)
+            $values.Add('foo', 2)
+            $result = Set-OfficeYamlNode -Document $document -Select items -Value $values -PassThru -ErrorAction Stop
+            $result.Value['Foo'] | Should -Be 1
+            $result.Value['foo'] | Should -Be 2
+            (Get-OfficeYamlNode -Document $document -Select 'items.Foo','items.foo').Value | Should -Be @(1, 2)
+        } finally {
+            Close-OfficeYaml -Document $document
+        }
+    }
+
+    It 'reports a root key collision and continues to the next document' {
+        $document = Open-OfficeYaml -Text (Join-YamlLines "`n" @('Foo: 1', 'foo: 2', '---', 'kind: Service'))
+        try {
+            $nodes = @(Get-OfficeYamlNode -Document $document -ErrorAction SilentlyContinue -ErrorVariable collisions)
+            $collisions[0].FullyQualifiedErrorId | Should -Match '^yaml-key-conversion'
+            $nodes.Count | Should -Be 1
+            $nodes[0].Path | Should -Be '$[1]'
+            $nodes[0].Value.kind | Should -Be 'Service'
+        } finally {
+            Close-OfficeYaml -Document $document
+        }
+    }
+
     It 'reports node values with 1-based positions and addresses documents of a stream' {
         $document = Open-OfficeYaml -Text (Join-YamlLines "`n" @('kind: Service', 'spec:', '  port: 80', '---', 'kind: Deployment'))
         try {
