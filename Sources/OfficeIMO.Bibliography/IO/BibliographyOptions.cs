@@ -59,7 +59,7 @@ public sealed class BibliographyWriteOptions : OfficeOutputOptions {
 
     /// <inheritdoc />
     protected override OfficeOutputOptions CloneCore() {
-        var copy = new BibliographyWriteOptions { Format = Format, Mode = Mode, NewLine = NewLine, Encoding = Encoding };
+        var copy = new BibliographyWriteOptions { Format = Format, Mode = Mode, NewLine = NewLine, Encoding = Encoding is { IsReadOnly: false } ? (Encoding)Encoding.Clone() : Encoding };
         CopyOutputOptionsTo(copy);
         return copy;
     }

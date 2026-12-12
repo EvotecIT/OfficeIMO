@@ -25,7 +25,7 @@ public sealed partial class CsvRowWriter : IDisposable
         bool append = false,
         int bufferSize = 256 * 1024)
     {
-        options ??= CsvProfiles.CreateDefaultSaveOptions(path);
+        options = CsvSaveOptions.Snapshot(options ?? CsvProfiles.CreateDefaultSaveOptions(path));
         return new CsvRowWriter(CsvFile.CreateTextWriter(path, options, append, bufferSize), options);
     }
 

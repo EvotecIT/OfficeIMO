@@ -13,20 +13,27 @@ internal static class OfficeOutputBytes {
         return bytes;
     }
 
-    internal static void ToPath(string path, byte[] bytes, OfficeOutputOptions options, CancellationToken cancellationToken = default) {
+    /// <summary>Commits <paramref name="bytes"/> to <paramref name="path"/>. With <paramref name="requireAtomicReplacement"/> an
+    /// existing destination is never moved aside; a file system without atomic replacement fails the save instead.</summary>
+    internal static void ToPath(string path, byte[] bytes, OfficeOutputOptions options, CancellationToken cancellationToken = default,
+        bool requireAtomicReplacement = false) {
         ArgumentNullException.ThrowIfNull(path);
         OfficeFileCommit.ConflictPolicy policy = OfficeFileCommit.ForSave(options.FileConflict, nameof(OfficeOutputOptions.FileConflict));
         Check(bytes, options);
         cancellationToken.ThrowIfCancellationRequested();
-        OfficeFileCommit.Write(path, stream => stream.Write(bytes, 0, bytes.Length), cancellationToken, policy);
+        if (requireAtomicReplacement) OfficeFileCommit.WriteAtomically(path, stream => stream.Write(bytes, 0, bytes.Length), cancellationToken, policy);
+        else OfficeFileCommit.Write(path, stream => stream.Write(bytes, 0, bytes.Length), cancellationToken, policy);
     }
 
-    internal static Task ToPathAsync(string path, byte[] bytes, OfficeOutputOptions options, CancellationToken cancellationToken = default) {
+    internal static Task ToPathAsync(string path, byte[] bytes, OfficeOutputOptions options, CancellationToken cancellationToken = default,
+        bool requireAtomicReplacement = false) {
         ArgumentNullException.ThrowIfNull(path);
         OfficeFileCommit.ConflictPolicy policy = OfficeFileCommit.ForSave(options.FileConflict, nameof(OfficeOutputOptions.FileConflict));
         Check(bytes, options);
         cancellationToken.ThrowIfCancellationRequested();
-        return OfficeFileCommit.WriteAllBytesAsync(path, bytes, policy, cancellationToken);
+        return requireAtomicReplacement
+            ? OfficeFileCommit.WriteAtomicallyAsync(path, (stream, token) => stream.WriteAsync(bytes, 0, bytes.Length, token), cancellationToken, policy)
+            : OfficeFileCommit.WriteAllBytesAsync(path, bytes, policy, cancellationToken);
     }
 
     internal static void ToStream(Stream destination, byte[] bytes, OfficeOutputOptions options) {

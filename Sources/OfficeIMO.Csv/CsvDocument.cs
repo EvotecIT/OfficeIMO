@@ -226,7 +226,7 @@ public sealed partial class CsvDocument : IDisposable
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
         ArgumentNullException.ThrowIfNull(reader);
 
-        options ??= CsvProfiles.CreateDefaultSaveOptions(path);
+        options = CsvSaveOptions.Snapshot(options ?? CsvProfiles.CreateDefaultSaveOptions(path));
         cancellationToken.ThrowIfCancellationRequested();
         WritePath(path, options, writer => WriteDataReaderCore(writer, reader, options, cancellationToken));
     }
@@ -292,7 +292,7 @@ public sealed partial class CsvDocument : IDisposable
 
         ArgumentNullException.ThrowIfNull(items);
 
-        options ??= CsvProfiles.CreateDefaultSaveOptions(path);
+        options = CsvSaveOptions.Snapshot(options ?? CsvProfiles.CreateDefaultSaveOptions(path));
         WritePath(path, options, writer => WriteObjects(writer, items, options));
     }
 

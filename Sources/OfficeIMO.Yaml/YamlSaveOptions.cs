@@ -82,8 +82,20 @@ public sealed class YamlSaveOptions : OfficeOutputOptions {
     protected override void ValidateCore() {
         RejectCulture("YAML");
         if (Progress != null) throw new ArgumentException("YAML saves report no progress, so Progress must stay null.", nameof(Progress));
-        // Range and combination checks run on the resolved layout, which also holds the inferred values.
-        ResolveLayout(YamlWriterOptions.Default).Validate();
+        // Each set value is checked here; the indent and dash-offset combination is checked against the layout a reformat
+        // resolves from the document, because an unset value comes from the inferred layout.
+        CheckRange(MappingIndent, 1, 9, nameof(MappingIndent));
+        CheckRange(SequenceIndent, 2, 10, nameof(SequenceIndent));
+        CheckRange(SequenceDashOffset, 0, 8, nameof(SequenceDashOffset));
+        if (SequenceIndent is int indent && SequenceDashOffset is int offset && indent < offset + 2)
+            throw new ArgumentException("SequenceIndent (" + indent + ") must be at least SequenceDashOffset (" + offset + ") + 2.", nameof(SequenceIndent));
+        if (NewLine is not (null or "\n" or "\r\n")) throw new ArgumentException("The line break must be \"\\n\" or \"\\r\\n\".", nameof(NewLine));
+        Layout?.Validate();
+    }
+
+    private static void CheckRange(int? value, int min, int max, string name) {
+        if (value is int set && (set < min || set > max))
+            throw new ArgumentOutOfRangeException(name, set, name + " must be between " + min + " and " + max + ".");
     }
 
     /// <summary>The layout a reformat writes: <see cref="Layout"/>, or <paramref name="inferred"/> with the set values applied.</summary>

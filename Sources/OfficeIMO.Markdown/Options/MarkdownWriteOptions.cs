@@ -153,7 +153,7 @@ public sealed class MarkdownSaveOptions : OfficeOutputOptions {
     /// <inheritdoc />
     protected override OfficeOutputOptions CloneCore() {
         var clone = new MarkdownSaveOptions {
-            Encoding = Encoding,
+            Encoding = Encoding is { IsReadOnly: false } ? (Encoding)Encoding.Clone() : Encoding,
             ImageRenderingMode = ImageRenderingMode,
             TextEscapingMode = TextEscapingMode,
             FrontMatterRendering = FrontMatterRendering,

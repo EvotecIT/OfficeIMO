@@ -16,7 +16,8 @@
     "OfficeIMO.Bibliography",
     "OfficeIMO.Invoicing"
   ],
-  "description": "Markdown, AsciiDoc, LaTeX, Jupyter, EPUB, DocBook, OPML, TOML, YAML, CSV, Parquet, bibliography and FA(3) writer options derive from `OfficeOutputOptions` and have a public `Clone()`. Path saves honour `FileConflict` and every save checks `MaxOutputBytes`. `LineEnding` and `OutputLineEnding` are `NewLine`, `AllowLoss` and `FailOnLoss` are `LossPolicy`, the AsciiDoc and LaTeX `encoding` parameters move into the options, and CSV saves of a loaded document keep its delimiter, culture and encoding unless the options set them. Parquet and FA(3) gain path writes.",
+  "description": "Markdown, AsciiDoc, LaTeX, Jupyter, EPUB, DocBook, OPML, TOML, YAML, CSV, Parquet, bibliography and FA(3) writer options now share `OfficeOutputOptions`, so every save checks `FileConflict` and `MaxOutputBytes` and the options have a public `Clone()`. Parquet and FA(3) gain path writes, and the renamed settings are listed in the upgrade guide.",
+  "pr": 4441,
   "breaking": [
     "markdown/markdown-save-options-base",
     "csv/csv-save-options-base",

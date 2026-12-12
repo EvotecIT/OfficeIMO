@@ -39,13 +39,35 @@ internal static partial class CsvFile
             UTF8Encoding => new UTF8Encoding(encoderShouldEmitUTF8Identifier: false),
             UnicodeEncoding => new UnicodeEncoding(bigEndian: encoding.CodePage == 1201, byteOrderMark: false),
             UTF32Encoding => new UTF32Encoding(bigEndian: encoding.CodePage == 12001, byteOrderMark: false),
-            _ => encoding
+            _ => null!
         };
-        if (ReferenceEquals(withoutPreamble, encoding)) return encoding;
+        if (withoutPreamble is null) return new NoPreambleEncoding(encoding);
         withoutPreamble = (Encoding)withoutPreamble.Clone();
         withoutPreamble.EncoderFallback = encoding.EncoderFallback;
         withoutPreamble.DecoderFallback = encoding.DecoderFallback;
         return withoutPreamble;
+    }
+
+    // Any other encoding keeps its conversions and only drops the preamble.
+    private sealed class NoPreambleEncoding : Encoding
+    {
+        private readonly Encoding _inner;
+        internal NoPreambleEncoding(Encoding inner) : base(inner.CodePage, inner.EncoderFallback, inner.DecoderFallback) => _inner = inner;
+        public override byte[] GetPreamble() => Array.Empty<byte>();
+#if NET8_0_OR_GREATER
+        public override ReadOnlySpan<byte> Preamble => default;
+#endif
+        public override string WebName => _inner.WebName;
+        public override int GetByteCount(char[] chars, int index, int count) => _inner.GetByteCount(chars, index, count);
+        public override int GetBytes(char[] chars, int charIndex, int charCount, byte[] bytes, int byteIndex) =>
+            _inner.GetBytes(chars, charIndex, charCount, bytes, byteIndex);
+        public override int GetCharCount(byte[] bytes, int index, int count) => _inner.GetCharCount(bytes, index, count);
+        public override int GetChars(byte[] bytes, int byteIndex, int byteCount, char[] chars, int charIndex) =>
+            _inner.GetChars(bytes, byteIndex, byteCount, chars, charIndex);
+        public override int GetMaxByteCount(int charCount) => _inner.GetMaxByteCount(charCount);
+        public override int GetMaxCharCount(int byteCount) => _inner.GetMaxCharCount(byteCount);
+        public override Encoder GetEncoder() => _inner.GetEncoder();
+        public override Decoder GetDecoder() => _inner.GetDecoder();
     }
 
     private static bool EndsWith(byte[] bytes, byte[] suffix)

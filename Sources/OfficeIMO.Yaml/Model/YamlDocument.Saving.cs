@@ -141,7 +141,11 @@ public sealed partial class YamlDocument {
     /// one range covering the whole source; a reformat writes everything through the emitter.
     /// </summary>
     internal List<YamlTextSegment> CollectSegments(YamlSaveOptions? options) {
-        if (options?.Reformat == true) return Reformat(options.ResolveLayout(WriterOptions), options.QuoteStyle);
+        if (options?.Reformat == true) {
+            YamlWriterOptions layout = options.ResolveLayout(WriterOptions);
+            layout.Validate();
+            return Reformat(layout, options.QuoteStyle);
+        }
         if (!_partsDirty) {
             var whole = new List<YamlTextSegment>(1);
             if (_source.Length > 0) whole.Add(new YamlTextSegment(_source, 0, _source.Length));

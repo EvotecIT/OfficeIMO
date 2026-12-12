@@ -130,6 +130,26 @@ public class CsvSaveApiTests
     }
 
     [Fact]
+    public void RenameConflictPolicyIsRejectedBeforeTheFileIsTouched()
+    {
+        string path = Path.Combine(Path.GetTempPath(), "OfficeIMO.Csv.Rename." + Guid.NewGuid().ToString("N") + ".csv");
+        try
+        {
+            File.WriteAllText(path, "existing");
+            var document = CsvDocument.Parse("a,b\n1,2");
+
+            Assert.Throws<ArgumentException>(() => document.Save(path, new CsvSaveOptions { FileConflict = OfficeFileConflictPolicy.Rename }));
+            Assert.Throws<ArgumentException>(() => new CsvSaveOptions { EscapeMode = CsvEscapeMode.Backslash }.Validate());
+
+            Assert.Equal("existing", File.ReadAllText(path));
+        }
+        finally
+        {
+            if (File.Exists(path)) File.Delete(path);
+        }
+    }
+
+    [Fact]
     public void CreateTextWriter_NoClobberClaimsDestinationAtomically()
     {
         string path = Path.Combine(Path.GetTempPath(), "OfficeIMO.Csv.NoClobber." + Guid.NewGuid().ToString("N") + ".csv");

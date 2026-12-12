@@ -44,8 +44,9 @@ public sealed class ParquetReadOptions {
 
 /// <summary>Controls row grouping, encoding and output limits.</summary>
 /// <remarks>
-/// <see cref="OfficeOutputOptions.LossPolicy"/> defaults to <see cref="OfficeLossPolicy.Fail"/>, as on every save; Parquet output
-/// keeps every value, so it has nothing to block. <see cref="OfficeOutputOptions.FileConflict"/> applies to path writes and
+/// <see cref="OfficeOutputOptions.LossPolicy"/> defaults to <see cref="OfficeLossPolicy.Fail"/>, as on every save. Parquet stores
+/// each value at the precision its column declares: a <see cref="DateTime"/> or <see cref="TimeSpan"/> is truncated to the column's
+/// unit (microseconds for a default timestamp column), and the loss policy does not block that. <see cref="OfficeOutputOptions.FileConflict"/> applies to path writes and
 /// <see cref="OfficeOutputOptions.MaxOutputBytes"/> limits the bytes written. Parquet values are not culture-formatted and the
 /// writer reports no progress, so <see cref="OfficeOutputOptions.Culture"/> and <see cref="OfficeOutputOptions.Progress"/> must
 /// stay null.

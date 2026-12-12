@@ -195,7 +195,7 @@ public sealed partial class CsvDocument
         {
             CsvSaveOptions resolved = CsvSaveOptions.Snapshot(options);
             // Unset dialect settings keep the dialect the document was loaded or created with.
-            if (resolved.Delimiter is null && resolved.DelimiterText is null)
+            if (resolved.Delimiter is null && string.IsNullOrEmpty(resolved.DelimiterText))
             {
                 resolved.Delimiter = _delimiter;
                 resolved.DelimiterText = _delimiterText;

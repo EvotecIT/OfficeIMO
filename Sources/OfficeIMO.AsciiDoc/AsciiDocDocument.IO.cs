@@ -47,7 +47,7 @@ public sealed partial class AsciiDocDocument {
     public void Save(string path, AsciiDocWriterOptions? options = null) {
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
         options = AsciiDocWriterOptions.Snapshot(options);
-        OfficeOutputBytes.ToPath(path, Encode(options), options);
+        OfficeOutputBytes.ToPath(path, Encode(options), options, requireAtomicReplacement: true);
     }
 
     /// <summary>Writes the current document text to a caller-owned stream.</summary>
@@ -61,7 +61,7 @@ public sealed partial class AsciiDocDocument {
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
         cancellationToken.ThrowIfCancellationRequested();
         options = AsciiDocWriterOptions.Snapshot(options);
-        return OfficeOutputBytes.ToPathAsync(path, Encode(options), options, cancellationToken);
+        return OfficeOutputBytes.ToPathAsync(path, Encode(options), options, cancellationToken, requireAtomicReplacement: true);
     }
 
     /// <summary>Asynchronously writes the current document text to a caller-owned stream.</summary>

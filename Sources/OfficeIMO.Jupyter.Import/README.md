@@ -4,6 +4,7 @@ Import notebook source and saved results into the editable Jupyter model.
 Select the input profile explicitly when opening a path, stream, or bytes.
 
 ```csharp
+using OfficeIMO;
 using OfficeIMO.Jupyter;
 using OfficeIMO.Jupyter.Import;
 

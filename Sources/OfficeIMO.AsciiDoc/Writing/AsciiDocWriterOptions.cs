@@ -44,7 +44,7 @@ public sealed class AsciiDocWriterOptions : OfficeOutputOptions {
         var copy = new AsciiDocWriterOptions {
             Mode = Mode,
             NewLine = NewLine,
-            Encoding = Encoding
+            Encoding = Encoding is { IsReadOnly: false } ? (Encoding)Encoding.Clone() : Encoding
         };
         CopyOutputOptionsTo(copy);
         return copy;

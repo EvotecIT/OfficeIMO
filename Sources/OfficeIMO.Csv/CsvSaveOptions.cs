@@ -1,3 +1,4 @@
+using OfficeIMO.Core.Internal;
 using System.Globalization;
 using System.IO.Compression;
 using System.Text;
@@ -15,7 +16,8 @@ namespace OfficeIMO.Csv;
 /// output keeps every field, so it has nothing to block. <see cref="OfficeOutputOptions.FileConflict"/> applies to path saves
 /// that replace the file; <see cref="Append"/> adds to an existing file instead, and with
 /// <see cref="OfficeFileConflictPolicy.Fail"/> it requires a new file. <see cref="OfficeOutputOptions.MaxOutputBytes"/> limits
-/// the bytes written. CSV writing reports no progress, so <see cref="OfficeOutputOptions.Progress"/> must stay null.</para>
+/// the bytes written to a path or stream; a caller-supplied <see cref="TextWriter"/> receives characters, so its output is the
+/// caller's to bound. <see cref="OfficeFileConflictPolicy.Rename"/> is not supported. CSV writing reports no progress, so <see cref="OfficeOutputOptions.Progress"/> must stay null.</para>
 /// </remarks>
 public sealed class CsvSaveOptions : OfficeOutputOptions
 {
@@ -163,6 +165,8 @@ public sealed class CsvSaveOptions : OfficeOutputOptions
     {
         var clone = (CsvSaveOptions)MemberwiseClone();
         clone.QuoteFields = QuoteFields is null ? null! : new List<string>(QuoteFields);
+        if (Culture is { IsReadOnly: false }) clone.Culture = (CultureInfo)Culture.Clone();
+        if (Encoding is { IsReadOnly: false }) clone.Encoding = (Encoding)Encoding.Clone();
         return clone;
     }
 
@@ -172,6 +176,9 @@ public sealed class CsvSaveOptions : OfficeOutputOptions
         if (NewLine is null) throw new ArgumentException("NewLine cannot be null.", nameof(NewLine));
         if (QuoteFields is null) throw new ArgumentException("QuoteFields cannot be null; clear it instead.", nameof(QuoteFields));
         if (Progress != null) throw new ArgumentException("CSV writing reports no progress, so Progress must stay null.", nameof(Progress));
+        _ = OfficeFileCommit.ForSave(FileConflict, nameof(FileConflict));
+        if (!Enum.IsDefined(typeof(CsvQuoteMode), QuoteMode)) throw new ArgumentOutOfRangeException(nameof(QuoteMode));
+        _ = ResolvedQuoteMode;
     }
 
     /// <summary>The validated copy one save or writer works on.</summary>

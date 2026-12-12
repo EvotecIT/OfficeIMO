@@ -137,7 +137,9 @@ internal static partial class CsvFile
             : options.CompressionType;
         EnsureCompressionSupported(compressionType);
         EnsureCompressionLevelSupported(compressionType, options.CompressionLevel);
-        var encoding = EncodingAt(destination, options.Encoding ?? new UTF8Encoding(encoderShouldEmitUTF8Identifier: false));
+        var encoding = options.Encoding ?? new UTF8Encoding(encoderShouldEmitUTF8Identifier: false);
+        // A compressed member starts its own text, so it keeps the preamble wherever it begins.
+        if (compressionType == CsvCompressionType.None) encoding = EncodingAt(destination, encoding);
         // The limited stream never closes the destination when leaveOpen is set; it closes it otherwise.
         Stream limited = new OfficeLimitedWriteStream(destination, options.MaxOutputBytes, leaveOpen);
         Stream output = WrapWriteStream(limited, compressionType, options.CompressionLevel, leaveOpen: false);
@@ -236,7 +238,7 @@ internal static partial class CsvFile
 
         var fileStream = new FileStream(path, FileMode.CreateNew, FileAccess.Write, FileShare.Read,
             bufferSize, FileOptions.SequentialScan);
-        return WrapWriteStream(new OfficeLimitedWriteStream(fileStream, options.MaxOutputBytes, leaveOpen: false), compressionType, options.CompressionLevel);
+        return WrapOwnedWriteStream(fileStream, compressionType, options.CompressionLevel, options.MaxOutputBytes);
     }
 
     private static Stream CreateWriteStream(string path, CsvCompressionType compressionType, CompressionLevel compressionLevel, bool append, int bufferSize, long maxOutputBytes)
@@ -250,7 +252,20 @@ internal static partial class CsvFile
 
         var mode = append ? FileMode.Append : FileMode.Create;
         var fileStream = new FileStream(path, mode, FileAccess.Write, FileShare.Read, bufferSize, FileOptions.SequentialScan);
-        return WrapWriteStream(new OfficeLimitedWriteStream(fileStream, maxOutputBytes, leaveOpen: false), compressionType, compressionLevel);
+        return WrapOwnedWriteStream(fileStream, compressionType, compressionLevel, maxOutputBytes);
+    }
+
+    private static Stream WrapOwnedWriteStream(FileStream fileStream, CsvCompressionType compressionType, CompressionLevel compressionLevel, long maxOutputBytes)
+    {
+        try
+        {
+            return WrapWriteStream(new OfficeLimitedWriteStream(fileStream, maxOutputBytes, leaveOpen: false), compressionType, compressionLevel);
+        }
+        catch
+        {
+            fileStream.Dispose();
+            throw;
+        }
     }
 
     private static Stream WrapReadStream(Stream stream, CsvCompressionType compressionType, bool leaveOpen,

@@ -77,6 +77,8 @@ public sealed class YamlWriter : IDisposable {
     /// <see cref="CompleteBuffered"/>, <see cref="YamlCharBuffer.Flush"/> and <see cref="ReturnBuffered"/>.
     /// </summary>
     internal static YamlWriter RentStreamed(Stream stream, YamlWriterOptions options, int lengthHint) {
+        // The pooled buffer writes straight to its stream, so the output limit wraps the caller's stream here.
+        stream = new OfficeLimitedWriteStream(stream, options.MaxOutputBytes, leaveOpen: true);
         YamlWriter? writer = t_streamed;
         if (writer is null) return new YamlWriter(new YamlCharBuffer(stream, lengthHint), options);
         t_streamed = null;

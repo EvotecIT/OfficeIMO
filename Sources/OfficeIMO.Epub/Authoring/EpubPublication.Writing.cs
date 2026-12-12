@@ -145,7 +145,7 @@ public sealed partial class EpubPublication {
         string fullPath = Path.GetFullPath(path);
         EpubWriteResult result = Write(options, cancellationToken);
         cancellationToken.ThrowIfCancellationRequested();
-        OfficeOutputBytes.ToPath(fullPath, result.Bytes, options, cancellationToken);
+        OfficeOutputBytes.ToPath(fullPath, result.Bytes, options, cancellationToken, requireAtomicReplacement: true);
         FilePath = fullPath;
         return result.Report;
     }
@@ -163,7 +163,7 @@ public sealed partial class EpubPublication {
         EpubSaveOptions.ValidateReaderOutputPath(path, options.ReaderProfile, options.GrayscaleImages);
         string fullPath = Path.GetFullPath(path);
         EpubWriteResult result = Write(options, cancellationToken);
-        await OfficeOutputBytes.ToPathAsync(fullPath, result.Bytes, options, cancellationToken).ConfigureAwait(false);
+        await OfficeOutputBytes.ToPathAsync(fullPath, result.Bytes, options, cancellationToken, requireAtomicReplacement: true).ConfigureAwait(false);
         FilePath = fullPath;
         return result.Report;
     }

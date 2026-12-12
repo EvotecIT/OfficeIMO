@@ -18,6 +18,24 @@ public class YamlDocumentLimitTests {
     }
 
     [Fact]
+    public void SerializerStreamOutputStopsAtTheWriterLimit() {
+        var options = new YamlSerializerOptions { WriterOptions = new YamlWriterOptions { MaxOutputBytes = 16 } };
+        var values = new Dictionary<string, string> { ["first"] = new string('a', 64), ["second"] = "b" };
+        for (int attempt = 0; attempt < 2; attempt++) {
+            // The second attempt reuses this thread's pooled stream writer.
+            Assert.Throws<IOException>(() => YamlSerializer.Serialize(new MemoryStream(), values, options));
+        }
+    }
+
+    [Fact]
+    public void PartialLayoutOverridesAreCheckedAgainstTheInferredLayout() {
+        using YamlDocument document = YamlDocument.Parse("key:\n  - item\n");
+        string output = document.ToString(new YamlSaveOptions { Reformat = true, SequenceDashOffset = 2 });
+        Assert.Equal("key:\n  - item\n", output.Replace("\r\n", "\n"));
+        Assert.Throws<ArgumentException>(() => document.ToString(new YamlSaveOptions { Reformat = true, SequenceIndent = 2, SequenceDashOffset = 2 }));
+    }
+
+    [Fact]
     public void AliasBombFailsWhileLoadingWithoutExpanding() {
         YamlLimitExceededException error = Assert.Throws<YamlLimitExceededException>(() => YamlDocument.Parse(BillionLaughs()));
         Assert.Equal(nameof(YamlLoadOptions.MaxAliasExpansion), error.LimitName);
