@@ -235,7 +235,7 @@ Use `RemoveGrouping()`, `RemoveReportSections()` or `RemovePageSections()` to re
 
 Use `OfficeIMO.Drawing` from the existing Core dependency. The drawing shows one Detail section in points, along with any form header and footer. Supply a record for the bound table, SELECT or UNION, a culture and a fixed local clock. The preview never fetches a record or invokes a button.
 
-On Jet 4 and ACE 12, bind a text box directly to a Short Text, Byte, Int16, Int32, AutoNumber, Double, Date/Time or Currency column in a form or report. Double values retain their full precision during evaluation and display up to 15 significant digits. The drawing uses the supplied culture for dates, times and currency symbols. Values on 30 December 1899 display as times, including midnight. Midnight on any other day displays as a date. Other timestamps show both parts. Report evaluation keeps the original DateTime and decimal values, including all four fractional digits of Currency.
+On Jet 4 and ACE 12, bind a text box directly to a Short Text, Byte, Int16, Int32, AutoNumber, Single, Double, Date/Time or Currency column in a form or report. Supply Single values as `float` and Double values as `double`. Direct bindings retain their precision during evaluation and display up to 7 and 15 significant digits respectively. The drawing uses the supplied culture for dates, times and currency symbols. Values on 30 December 1899 display as times, including midnight. Midnight on any other day displays as a date. Other timestamps show both parts. Report evaluation keeps the original DateTime and decimal values, including all four fractional digits of Currency.
 
 ```csharp
 var fields = database.Tables["Batches"].Columns;
@@ -330,7 +330,7 @@ Supply the final query result. The evaluator preserves supplied duplicates for e
 
 For the grouped report above, supply rows ordered by `GroupId`, then `Units`, with nulls first. `OrderBy` stores a native detail sort level. Without it, Access can rearrange rows with the same group key. The streaming evaluator checks the supplied order and leaves sorting to the caller. The plan checks the report before reading any data. Each section exposes its layout in twips and values keyed by control name.
 
-Group and detail sort keys can be Byte, Int16, Int32, AutoNumber, Double, Date/Time or Currency. For example, `.GroupBy(fields["RecordedAt"], 420).OrderBy(fields["Price"])` groups by exact timestamp and sorts prices within each group. `section.GroupKey` returns an `int` (including widened Byte and Int16), `double`, `DateTime`, `decimal` or null. Use `plan.RequiredFields` to check the declared types.
+Group and detail sort keys can be Byte, Int16, Int32, AutoNumber, Single, Double, Date/Time or Currency. For example, `.GroupBy(fields["RecordedAt"], 420).OrderBy(fields["Price"])` groups by exact timestamp and sorts prices within each group. `section.GroupKey` returns an `int` (including widened Byte and Int16), `double`, `DateTime`, `decimal` or null. Use `plan.RequiredFields` to check the declared types.
 
 ```csharp
 var plan = database.Reports["GroupedItems"].PrepareReport();
@@ -473,7 +473,7 @@ var spread = AccessExpression.Parse("=StDevP([Units])").Evaluate(footer); // 3.5
 
 `First` and `Last` use the supplied row order and preserve Null at either end of a group or report. `Count(*)` includes the row containing Null. An aggregate without a supplied scope fails. An explicitly empty scope returns zero counts and Null for the other summaries. Use `=Min([RecordedAt])` and `=Max([RecordedAt])` for the earliest and latest Date/Time values, including the time of day. Pass wall-clock values with `DateTimeKind.Unspecified`. In reports, `=Count([ItemName])` skips Null text and `=Count([InStock])` counts both Yes and No.
 
-Use `Var` and `StDev` for a sample, or `VarP` and `StDevP` for the whole population. All four skip Null. With one value the sample functions return Null and the population functions return zero. Like Access, these calculations can lose precision when large values are close together.
+Use `Var` and `StDev` for a sample, or `VarP` and `StDevP` for the whole population. All four skip Null. With one value the sample functions return Null. The population functions return zero except for possible Single rounding residuals. Like Access, these calculations can lose precision when large values are close together.
 
 For a Yes/No field, use `=-Sum([InStock])` to count checked records and `=Sum(-[InStock]*[Units])` to total their units. Arithmetic treats Yes as -1 and No as 0. Supply Boolean values for the field so a detail expression such as `=IIf([InStock],"Ready","Missing")` can use it directly.
 
@@ -492,7 +492,7 @@ var inputs = new AccessExpressionContext(
 var invoiceTotal = amount.Evaluate(inputs); // 90.2503m
 ```
 
-Use the same parsed expressions when evaluating the scope. Aggregate arguments accept checked integer, finite Double and Currency arithmetic. For example, `=Sum([Distance]*[Units])` accepts a Double measurement and an integer quantity. Supply Double values consistently for a floating-point column. Addition, subtraction and multiplication cannot mix Double and Currency. Supply Currency as decimal values with up to four fractional digits. A missing field or overflow fails the operation. Null results are skipped.
+Use the same parsed expressions when evaluating the scope. Aggregate arguments accept checked integer, finite Single and Double, and Currency arithmetic. For example, `=Sum([Distance]*[Units])` accepts a Double measurement and an integer quantity. Supply Double values consistently for a floating-point column. Addition, subtraction and multiplication cannot mix Double and Currency. Supply Currency as decimal values with up to four fractional digits. A missing field or overflow fails the operation. Null results are skipped.
 
 ## Define a table data macro
 

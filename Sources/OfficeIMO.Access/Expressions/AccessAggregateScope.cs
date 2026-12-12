@@ -108,7 +108,10 @@ namespace OfficeIMO.Access {
             if (!summaries.TryGetValue(field, out var summary))
                 throw new KeyNotFoundException($"The supplied scope has no aggregate field [{field}].");
             if (function == "COUNT") return summary.Count;
-            if (function is "FIRST" or "LAST") return summary.Endpoint(function == "FIRST");
+            if (function is "FIRST" or "LAST") {
+                var endpoint = summary.Endpoint(function == "FIRST");
+                return calculated && endpoint is float single ? (double)single : endpoint;
+            }
             if (summary.Count == 0) return null;
             if (summary.DateCount == summary.Count) return function switch {
                 "MIN" => summary.Earliest,
@@ -116,15 +119,22 @@ namespace OfficeIMO.Access {
                 _ => throw new NotSupportedException("Date/Time fields support Count, Min and Max.")
             };
             if (!summary.Numeric) throw new NotSupportedException("Use numeric values for Sum, Avg, variance and standard deviation, and numeric or Date/Time values for Min and Max.");
-            if (summary.DoubleCount != 0 && summary.DoubleCount != summary.Count)
-                throw new NotSupportedException("Supply consistent Double values for a floating-point aggregate.");
+            if ((summary.DoubleCount != 0 && summary.DoubleCount != summary.Count) ||
+                (summary.SingleCount != 0 && summary.SingleCount != summary.Count))
+                throw new NotSupportedException("Supply consistent Single or Double values for a floating-point aggregate.");
             if (function is "VAR" or "VARP" or "STDEV" or "STDEVP") {
                 bool sample = function is "VAR" or "STDEV";
-                if (summary.Count == 1) return sample ? null : 0d;
+                // DAO squares a Single before widening it. Even one observation
+                // can leave a small residual against the square of the Double sum.
+                if (summary.Count == 1 && (sample || summary.SingleCount == 0)) return sample ? null : 0d;
                 double variance = summary.Variance(sample);
                 return function is "STDEV" or "STDEVP" ? Math.Sqrt(variance) : variance;
             }
             if (summary.DoubleCount != 0) {
+                if (!calculated && summary.SingleCount != 0) {
+                    if (function == "MIN") return (float)summary.DoubleMinimum;
+                    if (function == "MAX") return (float)summary.DoubleMaximum;
+                }
                 return function switch {
                     "SUM" => AccessExpression.Finite(summary.DoubleTotal),
                     "AVG" => AccessExpression.Finite(summary.DoubleTotal / summary.Count),
@@ -156,6 +166,7 @@ namespace OfficeIMO.Access {
             internal DateTime Earliest = DateTime.MaxValue;
             internal DateTime Latest = DateTime.MinValue;
             internal bool Currency;
+            internal int SingleCount;
             internal int DoubleCount;
             internal double DoubleTotal;
             internal double DoubleMinimum = double.MaxValue;
@@ -204,7 +215,7 @@ namespace OfficeIMO.Access {
                     byte b => (int)b,
                     short n => (int)n,
                     bool flag => flag ? -1 : 0,
-                    int or double or decimal => value,
+                    int or float or double or decimal => value,
                     string text when text.Length <= AccessExpressionContext.MaximumText => text,
                     DateTime date when date.Kind == DateTimeKind.Unspecified => date,
                     _ => Unsupported
@@ -215,12 +226,19 @@ namespace OfficeIMO.Access {
                 }
                 if (value is null or DBNull) return;
                 Count++;
-                if (value is double real) {
-                    AccessExpression.Finite(real);
+                if (value is double or float) {
+                    double real;
+                    if (value is float single) {
+                        real = AccessExpression.FiniteSingle(single);
+                        SingleCount++;
+                        _squares += (float)(single * single);
+                    } else {
+                        real = AccessExpression.Finite((double)value);
+                        _squares += real * real;
+                    }
                     DoubleCount++;
                     // Sum can overflow without invalidating Count, Min or Max.
                     DoubleTotal += real;
-                    _squares += real * real;
                     DoubleMinimum = Math.Min(DoubleMinimum, real);
                     DoubleMaximum = Math.Max(DoubleMaximum, real);
                     return;

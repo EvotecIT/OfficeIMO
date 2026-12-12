@@ -12,10 +12,12 @@ namespace OfficeIMO.Access.Verification {
                 Row(1, later, 1.0001m), Row(2, time, 1.0002m), Row(3, null, null),
                 Row(4, time, 1.0001m), Row(5, later, null), Row(6, time, -0.0001m)
             };
+            float?[] readings = { 1.0000001f, 1f, null, 1f, -0.75f, 0f };
             double?[] distances = { 1.000000000000001, 1, null, 1, -0.75, 0 };
             byte?[] zones = { 255, 0, null, 0, 1, 0 };
             short?[] shifts = { short.MaxValue, 0, null, -1, short.MinValue, 0 };
             for (int i = 0; i < rows.Length; i++) {
+                rows[i]["Reading"] = readings[i];
                 rows[i]["Distance"] = distances[i];
                 rows[i]["ZoneId"] = zones[i];
                 rows[i]["ShiftId"] = shifts[i];
@@ -27,6 +29,7 @@ namespace OfficeIMO.Access.Verification {
                 table.Columns.Add("LineId", AccessDataType.AutoNumber);
                 table.Columns.Add("RecordedAt", AccessDataType.DateTime);
                 table.Columns.Add("Price", AccessDataType.Currency);
+                table.Columns.Add("Reading", AccessDataType.Single);
                 table.Columns.Add("Distance", AccessDataType.Double);
                 table.Columns.Add("ZoneId", AccessDataType.Byte);
                 table.Columns.Add("ShiftId", AccessDataType.Int16);
@@ -41,6 +44,8 @@ namespace OfficeIMO.Access.Verification {
                 app.Reports.Add("ByTime", Layout("RecordedAt", "Price"));
                 app.Reports.Add("ByPrice", Layout("Price", "RecordedAt"));
                 app.Reports.Add("ByNumber", Layout("Price", "LineId"));
+                app.Reports.Add("ByReading", Layout("Reading", "LineId"));
+                app.Reports.Add("ByReadingDetail", Layout("Price", "Reading"));
                 app.Reports.Add("ByDistance", Layout("Distance", "ShiftId"));
                 app.Reports.Add("ByShift", Layout("ShiftId", "Distance"));
                 app.Reports.Add("ByZone", Layout("ZoneId", "LineId"));

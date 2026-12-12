@@ -19,6 +19,7 @@ namespace OfficeIMO.Access {
             bool state = value switch {
                 bool flag => flag,
                 int integer => integer != 0,
+                float single => single != 0,
                 double number => number != 0,
                 decimal amount => amount != 0,
                 _ => throw new NotSupportedException("This format requires a Boolean or numeric value.")
@@ -85,6 +86,7 @@ namespace OfficeIMO.Access {
                 return value switch {
                     null => "",
                     int number => number.ToString(pattern, culture),
+                    float single => single.ToString(pattern, culture),
                     double number => number.ToString(pattern, culture),
                     decimal amount => amount.ToString(pattern, culture),
                     _ => throw new NotSupportedException("This format requires a number.")

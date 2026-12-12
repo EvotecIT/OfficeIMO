@@ -14,7 +14,7 @@ namespace OfficeIMO.Access {
 
         internal bool AcceptsField(string name, AccessDataType type) => type switch {
             AccessDataType.Byte or AccessDataType.Int16 or AccessDataType.Int32 or AccessDataType.AutoNumber
-                or AccessDataType.Currency or AccessDataType.Double or AccessDataType.Boolean => true,
+                or AccessDataType.Currency or AccessDataType.Single or AccessDataType.Double or AccessDataType.Boolean => true,
             AccessDataType.DateTime => !_numericFields.Contains(name),
             AccessDataType.ShortText => !Fields.Contains(name, StringComparer.OrdinalIgnoreCase)
                 && !_numericFields.Contains(name) && !_orderedFields.Contains(name),
@@ -49,7 +49,11 @@ namespace OfficeIMO.Access {
 
         // A Yes/No field remains Boolean in a condition. Only numeric operations
         // use Access's signed representation, where True is all bits set.
-        internal static object NumericOperand(object value) => value is bool flag ? (flag ? -1 : 0) : value;
+        internal static object NumericOperand(object value) => value switch {
+            bool flag => flag ? -1 : 0,
+            float single => (double)single,
+            _ => value
+        };
 
         private static bool? Compare(AccessComparison comparison, object? left, object? right) {
             if (left == null || right == null) return null;
@@ -100,6 +104,15 @@ namespace OfficeIMO.Access {
                 return prefix + suffix;
             }
             if (left == null || right == null) return null;
+            // Keep Single intermediates at their declared precision until a wider
+            // operand enters the expression. DAO widens calculated output fields.
+            if (left is float x32 && right is float y32 && op is '+' or '-' or '*' or '/')
+                return FiniteSingle(op switch {
+                    '+' => x32 + y32,
+                    '-' => x32 - y32,
+                    '*' => x32 * y32,
+                    _ => y32 == 0 ? throw new DivideByZeroException() : x32 / y32
+                });
             left = NumericOperand(left);
             right = NumericOperand(right);
             if (op == '/') {
@@ -141,6 +154,9 @@ namespace OfficeIMO.Access {
             };
         }
 
+        internal static float FiniteSingle(float value) => float.IsInfinity(value) || float.IsNaN(value)
+            ? throw new OverflowException("A Single value or calculation exceeded the finite numeric range.") : value;
+
         internal static double Finite(double value) => double.IsInfinity(value) || double.IsNaN(value)
             ? throw new OverflowException("A Double value or calculation exceeded the finite numeric range.") : value;
 
@@ -148,6 +164,7 @@ namespace OfficeIMO.Access {
             null => "",
             string text => text,
             int number => number.ToString(culture),
+            float single => single.ToString("G7", culture),
             double number => number.ToString("G15", culture),
             decimal amount => amount.ToString("0.####", culture),
             bool flag => flag ? "-1" : "0",

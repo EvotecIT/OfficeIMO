@@ -100,9 +100,9 @@ try {
         try {
             $index = 0
             foreach ($filter in '', ' WHERE GroupId = 1', ' WHERE GroupId = 2', ' WHERE GroupId = 3', ' WHERE GroupId = 4') {
-                $cursor = $database.OpenRecordset("SELECT Count(*), Count(Units), Sum(Units), Min(Units), Max(Units), Avg(Units), Count(Units*GroupId), Sum(Units*GroupId), Min(Units+GroupId), Max(Units-GroupId), Avg((Units+2)*GroupId), Count(Price), Sum(Price), Min(Price), Max(Price), Avg(Price), Sum(Units*Price), Avg(Units*Price), Sum(Factor*Price), Min(Factor*Price), Max(Price+Units), Count(RecordedAt), Min(RecordedAt), Max(RecordedAt), Count(ItemName), Count(InStock), Sum(InStock), Avg(InStock), Min(InStock), Max(InStock), Sum(-InStock), Sum(-InStock*Units), Count(Distance), Sum(Distance), Min(Distance), Max(Distance), Avg(Distance), Sum(Distance*Units), Avg(Distance+GroupId), First(ItemName), Last(ItemName), First(InStock), Last(InStock), First(RecordedAt), Last(RecordedAt), First(Distance), Last(Distance), First(Units), Last(Units), First(Price), Last(Price), First(Units*Price), Last(Units*Price), Sum(Units/3), Avg(Price/Factor), Min(Units\3), Max(Units Mod 3), First(InStock/2), Avg(Distance Mod 3), Sum(Units\GroupId), First((Units/2) Mod 3), Min(Price/GroupId), Max(Price/(Distance+3)), First(Units Mod 3\2), First(Units\2*3), Last(Distance/3), Var(Units), VarP(Units), StDev(Units), StDevP(Units), Var(Price), VarP(Price), StDev(Price), StDevP(Price), Var(Distance), VarP(Distance), StDev(Distance), StDevP(Distance), Var(InStock), StDevP(InStock), Var(Units/3), StDev(Units*Price), Var(Units+900000000), VarP(Units+1000000000) FROM Samples$filter", 4)
+                $cursor = $database.OpenRecordset("SELECT Count(*), Count(Units), Sum(Units), Min(Units), Max(Units), Avg(Units), Count(Units*GroupId), Sum(Units*GroupId), Min(Units+GroupId), Max(Units-GroupId), Avg((Units+2)*GroupId), Count(Price), Sum(Price), Min(Price), Max(Price), Avg(Price), Sum(Units*Price), Avg(Units*Price), Sum(Factor*Price), Min(Factor*Price), Max(Price+Units), Count(RecordedAt), Min(RecordedAt), Max(RecordedAt), Count(ItemName), Count(InStock), Sum(InStock), Avg(InStock), Min(InStock), Max(InStock), Sum(-InStock), Sum(-InStock*Units), Count(Distance), Sum(Distance), Min(Distance), Max(Distance), Avg(Distance), Sum(Distance*Units), Avg(Distance+GroupId), First(ItemName), Last(ItemName), First(InStock), Last(InStock), First(RecordedAt), Last(RecordedAt), First(Distance), Last(Distance), First(Units), Last(Units), First(Price), Last(Price), First(Units*Price), Last(Units*Price), Sum(Units/3), Avg(Price/Factor), Min(Units\3), Max(Units Mod 3), First(InStock/2), Avg(Distance Mod 3), Sum(Units\GroupId), First((Units/2) Mod 3), Min(Price/GroupId), Max(Price/(Distance+3)), First(Units Mod 3\2), First(Units\2*3), Last(Distance/3), Var(Units), VarP(Units), StDev(Units), StDevP(Units), Var(Price), VarP(Price), StDev(Price), StDevP(Price), Var(Distance), VarP(Distance), StDev(Distance), StDevP(Distance), Var(InStock), StDevP(InStock), Var(Units/3), StDev(Units*Price), Var(Units+900000000), VarP(Units+1000000000), Min(Reading), Max(Reading), First(Reading), Last(Reading), Sum(Reading), Avg(Reading), Var(Reading), StDevP(Reading), Sum(Reading*Reading), Min(Reading*Reading), First(Reading*Reading), Var(Reading*Reading), Sum(Reading*3), Avg(Reading/3) FROM Samples$filter", 4)
                 try {
-                    if ($cursor.EOF -or $cursor.Fields.Count -ne 84) { throw 'Missing aggregate values.' }
+                    if ($cursor.EOF -or $cursor.Fields.Count -ne 98) { throw 'Missing aggregate values.' }
                     for ($i = 0; $i -lt $cursor.Fields.Count; $i++) {
                         $item = $expected[$index++]
                         $value = $cursor.Fields.Item($i).Value
@@ -111,6 +111,8 @@ try {
                         # Windows PowerShell reads JSON fractions as Decimal. Compare the exact Double bits.
                         $matchesValue = if ($type -eq 'Double') {
                             [BitConverter]::DoubleToInt64Bits($value).ToString('X16') -ceq $item.bits
+                        } elseif ($type -eq 'Single') {
+                            [BitConverter]::ToInt32([BitConverter]::GetBytes([single]$value), 0).ToString('X8') -ceq $item.bits
                         } elseif ($type -eq 'DateTime') {
                             $value.Ticks -eq ([datetime]$item.value).Ticks
                         } elseif ($type -eq 'String') {
@@ -233,6 +235,8 @@ try {
                 ByTime = 'RecordedAt', 'Price'
                 ByPrice = 'Price', 'RecordedAt'
                 ByNumber = 'Price', 'LineId'
+                ByReading = 'Reading', 'LineId'
+                ByReadingDetail = 'Price', 'Reading'
                 ByDistance = 'Distance', 'ShiftId'
                 ByShift = 'ShiftId', 'Distance'
                 ByZone = 'ZoneId', 'LineId'

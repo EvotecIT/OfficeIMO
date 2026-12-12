@@ -60,6 +60,7 @@ if (args.Length == 2 && args[0] == "--aggregate-values") {
         };
         rows[i]["ItemName"] = i % 2 == 0 ? "Paper" : null;
         rows[i]["InStock"] = i % 2 == 0;
+        rows[i]["Reading"] = i switch { 0 => 1.1f, 1 => 2.4f, 4 => 3.8f, _ => (float?)null };
         rows[i]["Distance"] = i switch { 0 => 1.1d, 1 => -0.75d, 4 => 2048.0625d, 5 => 0d, _ => (double?)null };
     }
     foreach (var format in new[] { AccessFileFormat.Mdb, AccessFileFormat.Accdb }) {
@@ -74,6 +75,7 @@ if (args.Length == 2 && args[0] == "--aggregate-values") {
         table.Columns.Add("Price", AccessDataType.Currency);
         table.Columns.Add("Factor", AccessDataType.Currency);
         table.Columns.Add("Distance", AccessDataType.Double);
+        table.Columns.Add("Reading", AccessDataType.Single);
         foreach (var row in rows) table.AppendRow(row);
         model.Save(Path.Combine(args[1], format == AccessFileFormat.Mdb ? "samples.mdb" : "samples.accdb"));
     }
@@ -108,7 +110,11 @@ if (args.Length == 2 && args[0] == "--aggregate-values") {
         "=Var([Price])", "=VarP([Price])", "=StDev([Price])", "=StDevP([Price])",
         "=Var([Distance])", "=VarP([Distance])", "=StDev([Distance])", "=StDevP([Distance])",
         "=Var([InStock])", "=StDevP([InStock])", "=Var([Units]/3)", "=StDev([Units]*[Price])",
-        "=Var([Units]+900000000)", "=VarP([Units]+1000000000)"
+        "=Var([Units]+900000000)", "=VarP([Units]+1000000000)",
+        "=Min([Reading])", "=Max([Reading])", "=First([Reading])", "=Last([Reading])",
+        "=Sum([Reading])", "=Avg([Reading])", "=Var([Reading])", "=StDevP([Reading])",
+        "=Sum([Reading]*[Reading])", "=Min([Reading]*[Reading])", "=First([Reading]*[Reading])",
+        "=Var([Reading]*[Reading])", "=Sum([Reading]*3)", "=Avg([Reading]/3)"
     }
         .Select(AccessExpression.Parse).ToArray();
     var results = new List<object>();
@@ -118,7 +124,8 @@ if (args.Length == 2 && args[0] == "--aggregate-values") {
         foreach (var expression in expressions) {
             var value = expression.Evaluate(context);
             results.Add(new { group, expression = expression.Source, type = value?.GetType().Name, value,
-                bits = value is double d ? BitConverter.DoubleToInt64Bits(d).ToString("X16") : null });
+                bits = value is double d ? BitConverter.DoubleToInt64Bits(d).ToString("X16") :
+                    value is float f ? BitConverter.SingleToInt32Bits(f).ToString("X8") : null });
         }
     }
     File.WriteAllText(Path.Combine(args[1], "aggregates.json"), JsonSerializer.Serialize(results));

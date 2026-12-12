@@ -114,7 +114,7 @@ namespace OfficeIMO.Access {
                         AccessControlDrawing.DisplayText(value, context?.Culture ?? CultureInfo.InvariantCulture, control.Field != null);
                     remainingText -= text?.Length ?? 0;
                     if (remainingText < 0) throw new InvalidOperationException("The form preview exceeds one million text characters.");
-                    values.Enqueue((text, value is int or double or decimal or DateTime, value is true));
+                    values.Enqueue((text, value is int or float or double or decimal or DateTime, value is true));
                 }
             }
 

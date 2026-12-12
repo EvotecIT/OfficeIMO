@@ -58,6 +58,43 @@ namespace OfficeIMO.Access.Tests {
         [Theory]
         [InlineData(AccessFileFormat.Mdb)]
         [InlineData(AccessFileFormat.Accdb)]
+        public void SingleBindingsKeepTheirTypeThroughNativeReportsAndFormPreviews(AccessFileFormat format) {
+            using var model = AccessDocument.Create(new AccessCreateOptions { Format = format });
+            model.Tables.Add("Samples").Columns.Add("Reading", AccessDataType.Single);
+            using var app = model.BuildApplication();
+            var field = app.Tables["Samples"].Columns["Reading"];
+            var layout = new AccessDesign("Readings", 7200, 420)
+                .TextBox("Measured", field, 0, 0, 2400, 360)
+                .CalculatedTextBox("Scaled", AccessExpression.Parse("=[Reading]*3"), 2600, 0, 3600, 360);
+            app.Forms.Add("Entry", layout);
+            app.Reports.Add("Listing", layout.ReportSections(420, 420)
+                .CalculatedTextBox("Least", AccessExpression.Parse("=Min([Reading])"), 0, 0, 2400, 360, AccessSection.ReportFooter)
+                .CalculatedTextBox("Spread", AccessExpression.Parse("=StDevP([Reading])"), 2600, 0, 3600, 360, AccessSection.ReportFooter));
+            using var stream = new MemoryStream();
+            app.Save(stream);
+            stream.Position = 0;
+            using var copy = AccessDocument.Load(stream);
+            var plan = copy.Reports["Listing"].PrepareReport();
+            var row = new AccessRowValues { ["Reading"] = 3.8f };
+            var culture = CultureInfo.InvariantCulture;
+            var sections = plan.Evaluate("Samples", new[] { row }, culture, Clock).ToArray();
+            var detail = sections.Single(s => s.Section == AccessSection.Detail).Values;
+            Assert.Equal(3.8f, Assert.IsType<float>(detail["Measured"]));
+            Assert.Equal((double)3.8f * 3, Assert.IsType<double>(detail["Scaled"]));
+            var totals = sections.Single(s => s.Section == AccessSection.ReportFooter).Values;
+            Assert.Equal(3.8f, Assert.IsType<float>(totals["Least"]));
+            Assert.Equal(0.0002392079874463053d, Assert.IsType<double>(totals["Spread"]));
+            var preview = copy.Forms["Entry"].CreateFormPreview("Samples", row, culture, Clock);
+            Assert.Contains(">3.8</text>", OfficeDrawingSvgExporter.ToSvg(preview));
+            row["Reading"] = 3.8d;
+            Assert.Throws<ArgumentException>(() => plan.Evaluate("Samples", new[] { row }, culture, Clock).ToArray());
+            row["Reading"] = float.PositiveInfinity;
+            Assert.Throws<OverflowException>(() => copy.Forms["Entry"].CreateFormPreview("Samples", row, culture, Clock));
+        }
+
+        [Theory]
+        [InlineData(AccessFileFormat.Mdb)]
+        [InlineData(AccessFileFormat.Accdb)]
         public void DirectDateAndCurrencyBindingsFormatOnlyWhenDrawing(AccessFileFormat format) {
             using var schema = AccessDocument.Create(new AccessCreateOptions { Format = format });
             var table = schema.Tables.Add("Items");

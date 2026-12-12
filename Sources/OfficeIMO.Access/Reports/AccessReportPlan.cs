@@ -119,7 +119,7 @@ namespace OfficeIMO.Access {
         public AccessSection Section { get; }
         /// <summary>Section height and control positions in twips.</summary>
         public AccessDesignerNode Layout { get; }
-        /// <summary>Grouping value (Int32 including widened Byte and Int16, Double, Decimal or DateTime), null for the null group or an ungrouped report. See <see cref="AccessReportPlan.RequiredFields"/> for the declared field type.</summary>
+        /// <summary>Grouping value (Int32 including widened Byte and Int16, Single, Double, Decimal or DateTime), null for the null group or an ungrouped report. See <see cref="AccessReportPlan.RequiredFields"/> for the declared field type.</summary>
         public object? GroupKey { get; }
         /// <summary>Static captions, bound values and expression results before display formatting.</summary>
         public IReadOnlyDictionary<string, object?> Values { get; }

@@ -41,7 +41,7 @@ namespace OfficeIMO.Access {
                     if (text.Length == 0) continue;
                     remaining -= text.Length;
                     if (remaining < 0) throw new InvalidOperationException("The report drawing exceeds one million text characters.");
-                    bool alignRight = value is int or double or decimal or DateTime && (section.Section != AccessSection.Detail || bound);
+                    bool alignRight = value is int or float or double or decimal or DateTime && (section.Section != AccessSection.Detail || bound);
                     double inset = Math.Min(0.5, width / 4);
                     // Access 16 reserves another 105 twips at the right of a bound
                     // Currency value, including zero and negative values (Arial 8).
