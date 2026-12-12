@@ -92,7 +92,7 @@ public sealed partial class HtmlRenderingTests {
         HtmlRenderDocument rendered = HtmlRenderTestDriver.Render(html, new HtmlRenderOptions {
             Mode = HtmlRenderMode.Continuous, ViewportWidth = 120D, ViewportHeight = 1000D,
             Margins = HtmlRenderMargins.All(0D), UserAgentStyles = HtmlRenderUserAgentStyleMode.Browser,
-            AllowSystemFontFallback = false
+            SystemFontFallback = false
         });
         HtmlRenderPage page = Assert.Single(rendered.Pages);
         Assert.Equal(1040D, NegativeFlowShape(rendered, "div#after").Y, 6);
@@ -152,6 +152,6 @@ public sealed partial class HtmlRenderingTests {
                 Mode = mode, ViewportWidth = 700D, ViewportHeight = 140D,
                 PageSize = new OfficePageSize(global::OfficeIMO.OfficeLength.Inches(700D / 96D), global::OfficeIMO.OfficeLength.Inches(100D / 96D)),
                 Margins = HtmlRenderMargins.All(0D), HonorCssPageRules = false,
-                UserAgentStyles = defaults, AllowSystemFontFallback = false
+                UserAgentStyles = defaults, SystemFontFallback = false
             });
 }

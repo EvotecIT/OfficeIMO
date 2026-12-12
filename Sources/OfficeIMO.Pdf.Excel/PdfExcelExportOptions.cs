@@ -44,17 +44,21 @@ namespace OfficeIMO.Pdf.Excel {
         SuppressRepeatedBodyHeaderRows = false,
         MinConfidence = 0D
     };
+        private OfficeIMO.Pdf.PdfLoadOptions _readOptions = new();
         private CultureInfo _numericCulture = CultureInfo.InvariantCulture;
 
         /// <summary>Cancellation observed at table, row, and column-analysis boundaries. Set on the call's copy.</summary>
         internal CancellationToken CancellationToken { get; set; }
 
         /// <summary>
-        /// Semantic-read settings, including the page selection, used when importing an opened <see cref="OfficeIMO.Pdf.PdfDocument"/>.
-        /// Null reads with the document's own load settings, including the password it was opened with. This setting is
-        /// ignored when the source is already an <see cref="OfficeIMO.Pdf.PdfDocumentReadResult"/>.
+        /// Semantic-read settings (page selection, pipeline and profile) used when importing an opened <see cref="OfficeIMO.Pdf.PdfDocument"/>.
+        /// Pages are parsed with the settings the document was opened with. This setting is ignored when the source is already an
+        /// <see cref="OfficeIMO.Pdf.PdfDocumentReadResult"/>.
         /// </summary>
-        public OfficeIMO.Pdf.PdfLoadOptions? ReadOptions { get; set; }
+        public OfficeIMO.Pdf.PdfLoadOptions ReadOptions {
+            get => _readOptions;
+            set => _readOptions = value ?? throw new ArgumentNullException(nameof(value));
+        }
 
         /// <summary>Maximum body rows to import per detected table. Null imports all rows; a value must be positive.</summary>
         public int? MaxRows { get; set; }
@@ -146,7 +150,7 @@ namespace OfficeIMO.Pdf.Excel {
         /// <inheritdoc />
         protected override OfficeOutputOptions CloneCore() {
             var copy = new PdfExcelExportOptions {
-                ReadOptions = ReadOptions?.Clone(),
+                ReadOptions = ReadOptions.Clone(),
                 MaxRows = MaxRows,
                 SheetNamePrefix = SheetNamePrefix,
                 TableNamePrefix = TableNamePrefix,

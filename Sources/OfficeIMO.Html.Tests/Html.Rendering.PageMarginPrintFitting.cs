@@ -67,7 +67,7 @@ public sealed partial class HtmlRenderingTests {
             Enumerable.Range(32, 95).ToDictionary(scalar => scalar, _ => (ushort)500));
         var options = new HtmlPdfExportOptions {
             PageSize = new OfficePageSize(global::OfficeIMO.OfficeLength.Inches(400D / 96D), global::OfficeIMO.OfficeLength.Inches(400D / 96D)), Margins = HtmlRenderMargins.All(0D),
-            ViewportWidth = 400D, ViewportHeight = 400D, AllowSystemFontFallback = false,
+            ViewportWidth = 400D, ViewportHeight = 400D, SystemFontFallback = false,
             DefaultFontFamily = family, 
             UserAgentStyles = HtmlRenderUserAgentStyleMode.Browser
         }.WithEmbeddedFontFamily(new PdfEmbeddedFontFamily(family, font));

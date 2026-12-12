@@ -23,6 +23,15 @@ public partial class Word {
         Assert.True(head.BoundingBox.Bottom > tail.BoundingBox.Top, "The rest of the compound starts the next line.");
     }
 
+    [Fact]
+    public void SaveAsPdf_WrapsANumberAfterItsHyphen() {
+        // Word breaks after a hyphen between digits too, where the Unicode rules keep the number together.
+        var words = ReadCompoundWordLine("0596-81234455667");
+        var head = Assert.Single(words, word => word.Text == "0596-");
+        var tail = Assert.Single(words, word => word.Text == "81234455667");
+        Assert.True(head.BoundingBox.Bottom > tail.BoundingBox.Top, "The rest of the number starts the next line.");
+    }
+
     private static List<UglyToad.PdfPig.Content.Word> ReadCompoundWordLine(string compound) {
         // Courier advances 7.2 pt at 12 pt, so a Letter or A4 line holds 62 to 65 characters: the 53-character
         // prefix leaves room for the first 8 characters of the compound but not for all 16.

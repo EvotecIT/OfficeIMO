@@ -85,6 +85,7 @@ public sealed class IppPrintClientTests {
     }
 
     [Theory]
+    [InlineData(HttpStatusCode.SeeOther, true)]
     [InlineData(HttpStatusCode.BadGateway, true)]
     [InlineData(HttpStatusCode.ServiceUnavailable, true)]
     [InlineData(HttpStatusCode.InternalServerError, true)]

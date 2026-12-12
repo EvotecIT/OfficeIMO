@@ -125,7 +125,7 @@ internal sealed class IppPrintClient : IDisposable {
         IppMessage response;
         try {
             response = await SendAsync(request, document, started, cancellationToken).ConfigureAwait(false);
-        } catch (Exception error) when (started.BodyStarted && (error is OperationCanceledException || error is IppException { IsDefinitiveRejection: false })) {
+        } catch (Exception error) when (started.BodyStarted && error is not IppException { IsDefinitiveRejection: true }) {
             throw new PdfPrintDeliveryException(null, error);
         }
         IppAttributeGroup? job = response.FirstGroup(IppGroupTag.Job);
@@ -339,7 +339,7 @@ internal static class IppAttributeMapper {
         int? maxCopies = printer["copies-supported"]?.Values.Where(v => v.Tag == IppValueTag.RangeOfInteger).Select(v => (int?)v.Second).FirstOrDefault();
         return new IppPrinterCapabilities {
             MakeAndModel = Text(printer["printer-make-and-model"]),
-            State = EnumValue<IppPrinterState>(printer["printer-state"]) ?? IppPrinterState.Idle,
+            State = EnumValue<IppPrinterState>(printer["printer-state"]) ?? IppPrinterState.Unknown,
             StateReasons = Strings(printer["printer-state-reasons"]).Where(reason => reason != "none").ToArray(),
             StateMessage = Text(printer["printer-state-message"]),
             DocumentFormats = Strings(printer["document-format-supported"]),
@@ -418,7 +418,7 @@ internal static class IppAttributeMapper {
 
     public static IppJobInfo Job(IppAttributeGroup job, int id) {
         int? state = job["job-state"]?.First is { Tag: IppValueTag.Enum } value ? value.Integer : null;
-        return new IppJobInfo(id, state is >= 3 and <= 9 ? (IppJobState)state.Value : IppJobState.Pending) {
+        return new IppJobInfo(id, state is >= 3 and <= 9 ? (IppJobState)state.Value : IppJobState.Unknown) {
             Uri = Text(job["job-uri"]),
             StateReasons = Strings(job["job-state-reasons"]).Where(reason => reason != "none").ToArray(),
             StateMessage = Text(job["job-state-message"]),

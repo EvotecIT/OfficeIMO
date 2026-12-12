@@ -1291,7 +1291,8 @@ namespace OfficeIMO.Word.Pdf {
                 JustifyExplicitLineBreaks = paragraphStyle.JustifyExplicitLineBreaks,
                 JustifyLastLine = paragraphStyle.JustifyLastLine,
                 AlignJustifiedRemainderRight = paragraphStyle.AlignJustifiedRemainderRight,
-                FontSize = global::OfficeIMO.OfficeLength.Points(ResolveNativeParagraphEffectiveFontSize(paragraph, nativeDefaults, styleDefaults)),
+                // Like body text, the line box follows the sizes of the visible runs, not the style's size.
+                FontSize = paragraphStyle.FontSize,
                 LineHeight = paragraphStyle.LineHeight ?? nativeDefaults.ParagraphLineHeight,
                 LineSpacing = paragraphStyle.LineSpacing,
                 SpacingBefore = paragraphStyle.SpacingBefore,

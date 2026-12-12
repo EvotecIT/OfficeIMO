@@ -6,6 +6,28 @@ namespace OfficeIMO.ChartForgeX.Markdown.Tests;
 
 public sealed class DrawioJunctionOfficeTests {
     [Fact]
+    public void DatabaseStencilRetainsItsCapAndCaptionAfterSave() {
+        var result = DrawioDocument.Parse("""
+            <mxGraphModel><root><mxCell id="0"/><mxCell id="1" parent="0"/>
+            <mxCell id="data" vertex="1" parent="1" value="Data" style="shape=mxgraph.flowchart.database;fontSize=16;fontStyle=3;fontColor=#123456;">
+              <mxGeometry width="150" height="100"/></mxCell>
+            </root></mxGraphModel>
+            """).Pages[0].Render(new DrawioRenderOptions { RequireLossless = true });
+        var conversion = result.Topology.ToInterchangeEnvelope().ToOfficeVisio(
+            new OfficeVisioVisualOptions { LayoutMode = OfficeVisioVisualLayoutMode.Preserve });
+        var reopened = VisioDocument.Load(new MemoryStream(conversion.Document.ToBytes()));
+        var shape = Assert.Single(Assert.Single(reopened.Pages).Shapes, item => item.Text == "Data");
+        Assert.Equal(12, shape.TextStyle!.Size!.Value, 5);
+        Assert.True(shape.TextStyle.Bold);
+        Assert.True(shape.TextStyle.Italic);
+        Assert.Equal(OfficeColor.FromRgb(18, 52, 86), shape.TextStyle.Color);
+        using var package = new System.IO.Compression.ZipArchive(new MemoryStream(reopened.ToBytes()));
+        using var stream = package.GetEntry("visio/pages/page1.xml")!.Open();
+        var curves = System.Xml.Linq.XDocument.Load(stream).Descendants().Where(e => (string?)e.Attribute("T") == "RelCubBezTo");
+        Assert.Equal(3, curves.Count());
+    }
+
+    [Fact]
     public void BranchKeepsItsInvisibleAnchorAndIndependentCaptionsAfterSave() {
         var options = new DrawioRenderOptions { RequireLossless = true };
         options.StencilLibraries.Add(DrawioStencilLibrary.Parse("""

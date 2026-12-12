@@ -28,14 +28,11 @@ public sealed class DjVuRenderOptions {
     /// </summary>
     public TimeSpan RenderTimeout { get; set; } = System.Threading.Timeout.InfiniteTimeSpan;
 
-    /// <summary>Creates an independent, validated settings snapshot.</summary>
-    public DjVuRenderOptions Clone() => Snapshot();
-
-    // A pure copy for owners that clone without validating; Snapshot adds the checks.
-    internal DjVuRenderOptions Copy() => (DjVuRenderOptions)MemberwiseClone();
+    /// <summary>Creates an independent copy. Values are checked when an operation starts, not here.</summary>
+    public DjVuRenderOptions Clone() => (DjVuRenderOptions)MemberwiseClone();
 
     internal DjVuRenderOptions Snapshot() {
-        var copy = Copy();
+        var copy = Clone();
         if (copy.Dpi.HasValue && (copy.Dpi.Value < 1 || copy.Dpi.Value > 6000)) throw new ArgumentOutOfRangeException(nameof(Dpi));
         if (copy.Gamma < 0.3 || copy.Gamma > 5 || double.IsNaN(copy.Gamma)) throw new ArgumentOutOfRangeException(nameof(Gamma));
         if (copy.MaxPixels <= 0 || copy.MaxPixels > 50_000_000) throw new ArgumentOutOfRangeException(nameof(MaxPixels));

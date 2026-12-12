@@ -443,14 +443,14 @@ namespace OfficeIMO.Excel {
                 return false;
             }
 
-            string content = specifier.Substring(1, specifier.Length - 2).Trim();
+            string content = specifier.Substring(1, specifier.Length - 2);
             if (content.Length == 0) {
                 reference = new FormulaStructuredTableReference("#Data", false, null, null);
                 return true;
             }
 
             if (content[0] == '@') {
-                return TryParseStructuredCurrentRowColumns(content.Substring(1).Trim(), out reference);
+                return TryParseStructuredCurrentRowColumns(CurrentRowColumnText(content), out reference);
             }
 
             if (content[0] != '[') {
@@ -533,6 +533,12 @@ namespace OfficeIMO.Excel {
                     && string.Equals(second, "#Totals", StringComparison.OrdinalIgnoreCase));
         }
 
+        private static string CurrentRowColumnText(string content) {
+            // Spaces belong to bare column names. Only trim around a nested bracketed section.
+            string columns = content.Substring(1);
+            return columns.TrimStart().StartsWith("[", StringComparison.Ordinal) ? columns.Trim() : columns;
+        }
+
         private static bool TryParseStructuredCurrentRowColumns(
             string value,
             out FormulaStructuredTableReference reference) {
@@ -591,7 +597,7 @@ namespace OfficeIMO.Excel {
                     return false;
                 }
 
-                string section = value.Substring(index + 1, end - index - 1).Trim();
+                string section = value.Substring(index + 1, end - index - 1);
                 if (section.Length == 0 || ContainsUnescapedStructuredReferenceBracket(section)) {
                     return false;
                 }

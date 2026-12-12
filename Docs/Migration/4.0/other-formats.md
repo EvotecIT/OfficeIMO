@@ -156,6 +156,10 @@ Reader projection, or pass `--assets` to extract assets separately.
 - Invoices: `InvoicePdfLayoutOptions.MaxGeneratedPages` and `MaxOutputBytes` are removed; set `PdfCreateOptions.MaxGeneratedPages` and `MaxGeneratedOutputBytes`, which default to 100 pages and 32 MiB for invoices. Rendering no longer forces multilingual font fallbacks.
 - `PdfEpubOptions`: `OcrLanguage` and `OcrDpi` → `OcrOptions` (`PdfOcrMergeOptions`); `MaximumPages` → `MaxPages`.
 
+## Copying DjVu render options
+
+`Clone()` copies the settings without checking them. Out-of-range values throw when `DjVuPage.Render` starts, as before.
+
 ## `OdfSaveOptions`
 
 `OdfSaveOptions` derives from `OfficeOutputOptions` and has a public `Clone()` that also copies `Encryption`. Path saves honour `FileConflict` (`Replace` by default, `Fail` refuses an existing file), every save checks `MaxOutputBytes` (1 GiB by default), and `Culture` and `Progress` are rejected. `Encryption` stays null unless the output should be encrypted.

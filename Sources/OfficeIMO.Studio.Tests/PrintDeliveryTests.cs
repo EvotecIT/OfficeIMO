@@ -223,7 +223,7 @@ public sealed class PrintDeliveryTests {
     }
 
     [Fact]
-    public async Task AcceptedPrintWithCleanupWarningRemainsCompleted() {
+    public async Task AcceptedPrintReportsSubstitutionsAndCleanupWarnings() {
         using var session = TestAppBuilder.StartSession();
         await session.Dispatch(async () => {
             var printer = new RecordingPrinter { CleanupWarning = "Could not remove private print staging." };
@@ -234,7 +234,9 @@ public sealed class PrintDeliveryTests {
             await model.PrintCommand.ExecuteAsync(null);
             Assert.StartsWith("Printer accepted job test-7", model.Status);
             Assert.Contains(printer.CleanupWarning, model.Status);
-            Assert.Equal("Completed", history.Entries[0].Status);
+            Assert.Contains("sides", model.Status);
+            Assert.Equal("Accepted by printer", history.Entries[0].Status);
+            Assert.True(history.Entries[0].HasNotes);
             return true;
         }, default);
     }
@@ -269,16 +271,32 @@ public sealed class PrintDeliveryTests {
         }, default);
     }
 
+    [Fact]
+    public async Task PreviewBudgetDoesNotTruncateSubmittedJob() {
+        using var session = TestAppBuilder.StartSession();
+        await session.Dispatch(async () => {
+            var printer = new RecordingPrinter();
+            using var model = Create(printer, new StudioJobHistory(StudioLocalization.Current), pages: 101);
+            await model.RefreshPrintersCommand.ExecuteAsync(null);
+            await model.BuildPreviewCommand.ExecuteAsync(null);
+            Assert.True(model.CanPrint, model.Status);
+            Assert.Equal(100, model.Sheets.Count);
+            await model.PrintCommand.ExecuteAsync(null);
+            Assert.Equal(101, printer.Document!.Plan.Sheets.Count);
+            return true;
+        }, default);
+    }
+
     private static double SheetDpi(PdfPrintJob job) {
         using Stream content = job.OpenContent();
         return PdfDocument.Load(content).Images.Extract().Single().Width * 72D / job.Plan.Sheets[0].PaperSize.Width.ToPoints();
     }
 
-    private static PrintPreviewViewModel Create(RecordingPrinter printer, StudioJobHistory history, Action? read = null) =>
+    private static PrintPreviewViewModel Create(RecordingPrinter printer, StudioJobHistory history, Action? read = null, int pages = 3) =>
         new(_ => Task.FromResult<string?>(null), null, readSnapshot: (_, _) => {
             read?.Invoke();
             return Task.FromResult(PdfDocument.Create(document => {
-                for (int index = 1; index <= 3; index++) {
+                for (int index = 1; index <= pages; index++) {
                     int number = index;
                     document.Page(page => page.Size(global::OfficeIMO.OfficeLength.Points(200), global::OfficeIMO.OfficeLength.Points(300)).Content(content =>
                         content.Item(item => item.Paragraph(paragraph => paragraph.AddText("Reviewed page " + number)))));
@@ -319,7 +337,7 @@ public sealed class PrintDeliveryTests {
                 try { await Task.Delay(Timeout.Infinite, cancellationToken); }
                 catch (OperationCanceledException error) { throw new PdfPrintDeliveryException("test-7", error); }
             }
-            return new(options.PrinterName, "test-7", document.Plan.Sheets.Count, options.Copies, null) { CleanupWarning = CleanupWarning };
+            return new(options.PrinterName, "test-7", document.Plan.Sheets.Count, options.Copies, null) { CleanupWarning = CleanupWarning, IgnoredAttributes = ["sides"] };
         }
     }
 }

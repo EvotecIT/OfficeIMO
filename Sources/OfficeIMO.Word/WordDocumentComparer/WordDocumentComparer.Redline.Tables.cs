@@ -20,8 +20,9 @@ namespace OfficeIMO.Word {
                 // Even an untracked deletion is absent from the target and cannot anchor a paragraph.
                 if (!inserted) allDeletedTables.Add(table);
                 if (!ShouldTrackFinding(finding, options)) continue;
-                // The outer table's text excludes its nested tables.
-                if (!HasTrackedText(finding) && (!options.TrackTextFindings || !HasDescendant(table, W, "tbl"))) continue;
+                // An inserted table needs row revisions even when no cell contains text.
+                // The outer table's text also excludes its nested tables.
+                if (!HasTrackedText(finding) && (!options.TrackTextFindings || (!inserted && !HasDescendant(table, W, "tbl")))) continue;
                 if ((inserted ? insertedTables : deletedSourceTables).Add(table)) changes.Add((finding.ChangeKind, index));
             }
             // A whole outer table carries its nested tables in their original cells.
@@ -179,7 +180,7 @@ namespace OfficeIMO.Word {
             TableRows(table).All(CanRebuildDeletedRow);
 
         private static bool CanRebuildDeletedRow(OfficeXmlNode row) =>
-            row.Children().ToList().All(child => child.NamespaceId == W && child.LocalName is "tblPrEx" or "trPr" or "tc" or "customXml" or "sdt") &&
+            row.Children().ToList().All(child => child.NamespaceId == W && child.LocalName is "tblPrEx" or "trPr" or "tc" or "customXml" or "sdt" or "bookmarkStart" or "bookmarkEnd") &&
             RowCells(row).All(cell => cell.Children().ToList().All(content => (content.NamespaceId == W && content.LocalName is "tcPr" or "p") ||
                 (content.Is(W, "tbl") && CanRebuildDeletedRows(content))));
 

@@ -191,15 +191,15 @@ public sealed partial class PrintPreviewViewModel : ObservableObject, IDisposabl
                 ColorMode = SelectedColor.Value,
                 MarginLeft = MarginLeft, MarginTop = MarginTop, MarginRight = MarginRight, MarginBottom = MarginBottom
             };
-            PdfDocument document = await _readSnapshot(request.InputPath, operation.Token).ConfigureAwait(true);
+            using PdfDocument document = await _readSnapshot(request.InputPath, operation.Token).ConfigureAwait(true);
             ProgressFraction = 0.2D;
             Status = T("Status.Rendering");
             using IDisposable? permit = _jobHistory is null ? null : await _jobHistory.EnterAsync(operation.Token).ConfigureAwait(true);
             // Sources that cannot print as vector content are rasterized at the selected print resolution.
-            var jobOptions = new PdfPrintJobOptions { MaximumSheets = MaximumPreviewPages, RasterContentDpi = PrintDpi };
+            var jobOptions = new PdfPrintJobOptions { RasterContentDpi = PrintDpi };
             PdfPrintJob job = await Task.Run(() => PdfPrintJob.Create(document, request, jobOptions, operation.Token), operation.Token).ConfigureAwait(true);
             // Thumbnails render the job content that delivery sends, at roughly twice the display width.
-            var rendered = await Task.Run(() => job.Plan.Sheets.Select(sheet => {
+            var rendered = await Task.Run(() => job.Plan.Sheets.Take(MaximumPreviewPages).Select(sheet => {
                 double dpi = Math.Clamp(PrintPreviewSheetViewModel.MaximumPreviewWidth * 2 * 72 / sheet.PaperSize.Width.ToPoints(), 36D, 300D);
                 return (Sheet: sheet, Image: job.RenderSheet(sheet.SheetNumber, dpi, operation.Token));
             }).ToArray(), operation.Token).ConfigureAwait(true);
@@ -214,6 +214,8 @@ public sealed partial class PrintPreviewViewModel : ObservableObject, IDisposabl
             OnPropertyChanged(nameof(HasPreview));
             Summary = _localizer.Format("PrintPreview.Summary", plan.SelectedPages.Count, plan.Sheets.Count);
             SetRenderingNotices(job.Diagnostics.Concat(rendered.SelectMany(item => item.Image.Diagnostics)).Distinct().ToArray());
+            if (rendered.Length < plan.Sheets.Count)
+                Summary += " " + _localizer.Format("PrintPreview.Partial", rendered.Length, plan.Sheets.Count);
             Status = T("Status.Completed");
             ProgressFraction = 1D;
         } catch (OperationCanceledException) when (operation.IsCancellationRequested) {
@@ -234,6 +236,7 @@ public sealed partial class PrintPreviewViewModel : ObservableObject, IDisposabl
     private void Cancel() => _cancellation?.Cancel();
 
     private void ClearPreview() {
+        if (_preparedPrint != null) Summary = T("Summary.None");
         _preparedPrint = null;
         foreach (PrintPreviewSheetViewModel sheet in Sheets) sheet.Dispose();
         Sheets.Clear();

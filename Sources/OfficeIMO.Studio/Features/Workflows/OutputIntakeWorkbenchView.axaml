@@ -139,7 +139,7 @@
         <Grid Grid.Row="0" Margin="24,12">
           <StackPanel VerticalAlignment="Center" Spacing="{StaticResource StudioSpaceSM}">
             <TextBlock Text="{loc:Loc OutputIntakeWorkbench.SheetPreview}" Classes="sectionTitle" />
-            <TextBlock Text="{Binding OutputWorkbench.PrintPreview.Summary}" Classes="muted" FontSize="{StaticResource StudioSecondaryFontSize}" />
+            <TextBlock Text="{Binding OutputWorkbench.PrintPreview.Summary}" TextWrapping="Wrap" Classes="muted" FontSize="{StaticResource StudioSecondaryFontSize}" />
             <TextBlock Text="{Binding OutputWorkbench.PrintPreview.Status}" Classes="muted" FontSize="{StaticResource StudioSecondaryFontSize}" TextWrapping="Wrap" />
             <StackPanel Spacing="{StaticResource StudioSpaceXS}" IsVisible="{Binding OutputWorkbench.PrintPreview.HasRenderingNotices}">
               <TextBlock Text="{loc:Loc PdfPage.RenderingNotes}" FontWeight="SemiBold" FontSize="{StaticResource StudioSecondaryFontSize}" />

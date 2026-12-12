@@ -29,14 +29,10 @@ public sealed class OfficeRasterEncodingOptions {
     /// <summary>WebP compression mode, quality, and density settings.</summary>
     public OfficeWebpEncodeOptions Webp { get; set; } = new OfficeWebpEncodeOptions { WritePhysicalResolution = true };
 
-    /// <summary>Creates an independent copy of these settings.</summary>
+    /// <summary>Creates an independent copy of these settings. Encoding checks them.</summary>
     public OfficeRasterEncodingOptions Clone() {
-        OfficePngEncodeOptions png = Png ?? throw new InvalidOperationException("PNG encoding options cannot be null.");
-        OfficeJpegEncodeOptions jpeg = Jpeg ?? throw new InvalidOperationException("JPEG encoding options cannot be null.");
-        OfficeTiffEncodeOptions tiff = Tiff ?? throw new InvalidOperationException("TIFF encoding options cannot be null.");
-        OfficeWebpEncodeOptions webp = Webp ?? throw new InvalidOperationException("WebP encoding options cannot be null.");
         var clone = new OfficeRasterEncodingOptions {
-            Png = new OfficePngEncodeOptions {
+            Png = Png is not { } png ? null! : new OfficePngEncodeOptions {
                 Compression = png.Compression,
                 Effort = png.Effort,
                 RequireRgbColorSpace = png.RequireRgbColorSpace,
@@ -45,7 +41,7 @@ public sealed class OfficeRasterEncodingOptions {
                 DpiY = png.DpiY,
                 WritePhysicalResolution = png.WritePhysicalResolution
             },
-            Jpeg = new OfficeJpegEncodeOptions {
+            Jpeg = Jpeg is not { } jpeg ? null! : new OfficeJpegEncodeOptions {
                 Quality = jpeg.Quality,
                 Subsampling = jpeg.Subsampling,
                 Progressive = jpeg.Progressive,
@@ -57,7 +53,7 @@ public sealed class OfficeRasterEncodingOptions {
                 DpiY = jpeg.DpiY,
                 RetainedManagedBytes = jpeg.RetainedManagedBytes
             },
-            Tiff = new OfficeTiffEncodeOptions {
+            Tiff = Tiff is not { } tiff ? null! : new OfficeTiffEncodeOptions {
                 Compression = tiff.Compression,
                 Predictor = tiff.Predictor,
                 DpiX = tiff.DpiX,
@@ -65,7 +61,7 @@ public sealed class OfficeRasterEncodingOptions {
                 Resolution = tiff.Resolution,
                 WriteResolution = tiff.WriteResolution
             },
-            Webp = new OfficeWebpEncodeOptions {
+            Webp = Webp is not { } webp ? null! : new OfficeWebpEncodeOptions {
                 Mode = webp.Mode,
                 Effort = webp.Effort,
                 Quality = webp.Quality,
@@ -82,6 +78,15 @@ public sealed class OfficeRasterEncodingOptions {
         return clone;
     }
 
+    /// <summary>The checked copy one encoding works on.</summary>
+    internal OfficeRasterEncodingOptions Snapshot() {
+        if (Png == null) throw new InvalidOperationException("PNG encoding options cannot be null.");
+        if (Jpeg == null) throw new InvalidOperationException("JPEG encoding options cannot be null.");
+        if (Tiff == null) throw new InvalidOperationException("TIFF encoding options cannot be null.");
+        if (Webp == null) throw new InvalidOperationException("WebP encoding options cannot be null.");
+        return Clone();
+    }
+
     internal OfficeRasterEncodingOptions Resolve(
         OfficeImageExportFormat format,
         double scaleRatio = 1D) {
@@ -92,7 +97,7 @@ public sealed class OfficeRasterEncodingOptions {
             throw new ArgumentOutOfRangeException(nameof(scaleRatio));
         }
 
-        OfficeRasterEncodingOptions resolved = Clone();
+        OfficeRasterEncodingOptions resolved = Snapshot();
         OfficeImageResolution? resolution = Resolution;
         if (resolution != null && resolution.Unit == OfficeImageResolutionUnit.AspectRatio &&
             format != OfficeImageExportFormat.Tiff && resolved.WriteResolutionMetadata) {

@@ -491,10 +491,6 @@ Static render profiles and bounded conversion jobs are part of the [HTML package
 - [ ] Complete opt-in supported-platform static timing and resource evidence using comparable current/control workloads. Preserve failed measurements and keep host-dependent evidence separate from ordinary correctness CI. Broader accessibility, unfamiliar-page and runtime criteria remain outside the selected static publication contract; selecting that smaller boundary does not complete the wider goals.
 - [ ] Decide the scripted-runtime route before porting any runtime code to `master`. Upstream Jint's browser host would replace the worker and the AngleSharp, AngleSharp.Js and Jint forks once a Jint 5 release publishes it; until then the parked runtime stays on `feature/html-engine`. Static work develops on `master` through short-lived branches.
 
-### OfficeIMO.Html rendering gaps from selected reftests
-
-- [ ] Paint [backgrounds clipped to the border area](../Build/HtmlWptReftests/REPRODUCTIONS.md#background-clipped-to-the-border-area), including a gradient behind a transparent border.
-
 ### Planned PR boundaries
 
 “Extraction candidate” means the implementation has supporting evidence and a plausible standalone owner; it is not a claim that a current-master PR has passed CI or review. Rebuild and validate the extracted graph, since integration-branch test results cannot establish that omitted prerequisites are unnecessary.
@@ -636,7 +632,11 @@ PPMd and CAB Quantum need independently verified clean-room wire briefs as descr
 
 ## Email artifacts and archives
 
-- [ ] Qualify the external lanes in the [email interoperability runner](../Build/Email/README.md) against pinned, licensed, independently produced fixtures and named classic Outlook versions. Record producer versions, source hashes, expected semantics and host coverage for MSGReader/MimeKit corpora, Outlook exchange and PST operations, real S/MIME artifacts, and caller-owned PST/OST read/conversion. Keep private content and certificate material out of published evidence, and distinguish disabled lanes from qualified producers.
+- [ ] Complete [external email interoperability evidence](../Build/Email/README.md). Record the host, producer build, fixture license or permission, source hashes and expected and observed results for each operation. Keep private content and certificate material out of reports.
+  - Run the complete pinned MSGReader EML/MSG and MimeKit MIME/TNEF/mbox collections and retain per-file semantic results. The catalog hashes cover selected samples only.
+  - Record classic Outlook for Windows builds that reopen rewritten MSG items and mount, read and detach generated PSTs, with scan results. Native fixture creation alone covers neither operation.
+  - Confirm the license and producing Outlook build for real signed, encrypted and signed-then-encrypted EML and MSG samples. Retain host-specific verification and decryption results for the pinned artifacts.
+  - Verify bounded reads and conversion to new PSTs separately for caller-owned PST and OST stores. Record expected item and attachment content, semantic comparisons and unchanged source hashes locally. Publish only sanitized coverage.
 
 - [ ] Extend the [qualified native Apple workflows](officeimo.email-support-matrix.md#interoperability-evidence) to native contact groups and additional producer versions. Qualify membership/custom-property retention without assuming that standard vCard groups survive Contacts import; retain the observed producer omissions, versions and hashes.
 - [ ] Extend the [bounded partial EMLX recovery contract](../Sources/OfficeIMO.Email/README.md#apple-mail-and-outlook-for-mac) to additional independently identified Apple Mail storage layouts and transfer encodings. Qualify each producer and retain explicit incomplete-content reporting.

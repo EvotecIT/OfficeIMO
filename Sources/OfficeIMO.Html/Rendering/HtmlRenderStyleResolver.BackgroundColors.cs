@@ -51,7 +51,7 @@ internal sealed partial class HtmlRenderStyleResolver {
         IReadOnlyList<string> clips = HtmlRenderCssValues.SplitTopLevelCommas(computed.GetValue("background-clip"));
         (_, string fallback) = ExtractBackgroundBoxes(shorthand);
         string value = GetLayerValue(clips, Math.Max(0, imageLayers - 1), fallback, "border-box").Trim().ToLowerInvariant();
-        supported = value is "border-box" or "padding-box" or "content-box";
+        supported = value is "border-box" or "padding-box" or "content-box" or "border-area";
         return HtmlRenderBackgroundLayer.NormalizeBox(value, "border-box");
     }
 }
