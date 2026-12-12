@@ -104,7 +104,7 @@ Start with these types: [`PowerPointDocument`](/api/powerpoint/officeimo-powerpo
 | Edit and organize | [`Update-OfficePowerPointText`](/api/powershell/update-officepowerpointtext/) | Replaces text in the selected slide or document, including tables by default. |
 | Convert, export and publish | [`Export-OfficePowerPoint`](/api/powershell/export-officepowerpoint/) | Exports objects as a designed presentation with editable tables and optional charts. |
 | Settings for other commands | [`New-OfficePowerPointHtmlOptions`](/api/powershell/new-officepowerpointhtmloptions/) | Creates native PowerPoint-to-HTML settings for Convert-OfficeDocument. |
-| Settings for other commands | [`New-OfficePowerPointImageOptions`](/api/powershell/new-officepowerpointimageoptions/) | Creates discoverable slide selection and rendering settings for Export-OfficeDocumentImage. |
+| Settings for other commands | [`New-OfficePowerPointImageOptions`](/api/powershell/new-officepowerpointimageoptions/) | Creates discoverable slide rendering settings for Export-OfficeDocumentImage. |
 | Settings for other commands | [`New-OfficePowerPointInspectionOptions`](/api/powershell/new-officepowerpointinspectionoptions/) | Chooses native presentation inspection reports without changing a document. |
 | Settings for other commands | [`New-OfficePowerPointOpenDocumentOptions`](/api/powershell/new-officepowerpointopendocumentoptions/) | Creates PowerPoint/OpenDocument conversion settings. |
 | Settings for other commands | [`New-OfficePowerPointPdfOptions`](/api/powershell/new-officepowerpointpdfoptions/) | Creates native PowerPoint-to-PDF options for Convert-OfficeDocument. |

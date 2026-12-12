@@ -5,6 +5,8 @@ using System.Text.Json;
 using System.Xml.Linq;
 using OfficeIMO.Access;
 using OfficeIMO.Tool.Commands.Access;
+using OfficeIMO.Tool.Agent;
+using OfficeIMO.Workflows;
 using Xunit;
 
 namespace OfficeIMO.Tool.Tests;
@@ -146,7 +148,210 @@ public sealed class AccessCommandTests {
         Assert.Equal("added", changes["2"]);
     }
 
+    [Fact]
+    public async Task AgentReadsInventoryAndConvertsInBothDirectionsInsideAuthorizedRootsOnly() {
+        using var files = new WorkFiles();
+        var service = new OfficeImoAgentService(new AgentPathPolicy([files.DirectoryPath]));
+        string input = files.PathFor("inventory.accdb");
+        string mdb = files.PathFor("stage.mdb");
+        string copy = files.PathFor("converted.accdb");
+        CreateInventory(input, (1, "Śląsk"));
+        var result = await service.InspectAsync(input);
+        Assert.Equal("Access", result.Kind, ignoreCase: true);
+        Assert.DoesNotContain("Śląsk", AgentJson.Serialize(result));
+        await Assert.ThrowsAsync<UnauthorizedAccessException>(() => service.ConvertAsync(input,
+            Path.Combine(files.DirectoryPath, "..", "forbidden.mdb"), "mdb"));
+        var converted = await service.ConvertAsync(input, mdb, "mdb");
+        Assert.True(converted.Workflow?.Status == OfficeWorkflowStatus.Completed, converted.Workflow?.Summary);
+        Assert.Equal(new FileInfo(mdb).Length, converted.LengthBytes);
+        var back = await service.ConvertAsync(mdb, copy, "accdb");
+        Assert.True(back.Workflow?.Status == OfficeWorkflowStatus.Completed, back.Workflow?.Summary);
+        using var document = AccessDocument.Load(copy);
+        Assert.Equal(AccessFormatProfile.Ace12, document.Profile);
+        using var rows = document.Tables["Items"].OpenDataReader();
+        Assert.True(rows.Read());
+        Assert.Equal("Śląsk", rows.GetString(1));
+        string denied = files.PathFor("denied.mdb");
+        File.WriteAllText(Path.ChangeExtension(input, ".laccdb"), "locked");
+        var locked = await service.ConvertAsync(input, denied, "mdb");
+        Assert.NotEqual(OfficeWorkflowStatus.Completed, locked.Workflow!.Status);
+        Assert.False(File.Exists(denied));
+    }
+
+    [Fact]
+    public async Task EditValidatesTheEntireBatchAndPublishesOnlyAfterAnExactPreview() {
+        using var files = new WorkFiles();
+        string source = files.PathFor("inventory.accdb"), copy = files.PathFor("edited.accdb");
+        string changes = files.PathFor("changes.json");
+        CreateInventory(source, (1, "Original"), (2, "Remove"));
+        byte[] before = File.ReadAllBytes(source);
+        const string json = """
+            [{"table":"Items","operation":"update","key":1,"values":{"Name":"Gdańsk"}},
+             {"table":"Items","operation":"delete","key":2},
+             {"table":"Items","operation":"insert","key":3,"values":{"Name":"New"}}]
+            """;
+        await File.WriteAllTextAsync(changes, json);
+        var plan = await RunAsync("edit", source, "--changes", changes, "--output", copy, "--dry-run");
+        Assert.True(plan.ExitCode == 0, plan.Error);
+        Assert.False(File.Exists(copy));
+        Assert.DoesNotContain("Gdańsk", plan.Output);
+        var agent = new OfficeImoAgentService(new AgentPathPolicy([files.DirectoryPath]));
+        var preview = await agent.EditAccessAsync(source, copy, json, null, default);
+        Assert.False(preview.Result.Written);
+        Assert.False(File.Exists(copy));
+        await Assert.ThrowsAsync<AgentUsageException>(() => agent.EditAccessAsync(source, copy,
+            json.Replace("New", "Altered"), preview.PreviewToken, default));
+        Assert.False(File.Exists(copy));
+        var lockFile = Path.ChangeExtension(copy, ".laccdb");
+        File.WriteAllText(lockFile, "locked");
+        await Assert.ThrowsAsync<AgentUsageException>(() => agent.EditAccessAsync(source, copy, json, preview.PreviewToken, default));
+        Assert.False(File.Exists(copy));
+        File.Delete(lockFile);
+        var committed = await agent.EditAccessAsync(source, copy, json, preview.PreviewToken, default);
+        Assert.True(committed.Result.Written);
+        Assert.Equal(1, committed.Result.Deletes);
+        Assert.Equal(before, File.ReadAllBytes(source));
+        var csv = files.PathFor("cities.csv");
+        var exported = await agent.ExportAccessAsync(copy, csv, "Items", null, 2, default);
+        Assert.Equal(2, exported.RowsWritten);
+        string text = File.ReadAllText(csv);
+        Assert.Contains("Gdańsk", text);
+        Assert.Contains("New", text);
+        Assert.DoesNotContain("Remove", text);
+        Assert.Contains("rowsWritten", AgentJson.Serialize(exported));
+        await Assert.ThrowsAsync<AgentUsageException>(() => agent.EditAccessAsync(source, copy, json, preview.PreviewToken, default));
+        string cli = files.PathFor("cli.accdb");
+        var saved = await RunAsync("edit", source, "--changes", changes, "--output", cli);
+        Assert.True(saved.ExitCode == 0, saved.Error);
+        var duplicate = await RunAsync("edit", source, "--changes", changes, "--output", cli);
+        Assert.Equal((int)OfficeImoToolExitCode.OutputFailed, duplicate.ExitCode);
+        using var output = AccessDocument.Load(cli);
+        Assert.Equal(2, output.Tables["Items"].RowCount);
+    }
+
+    [Fact]
+    public async Task DuplicatePropertiesAndInvalidKeysCannotPublishAPartialCopy() {
+        using var files = new WorkFiles();
+        string input = files.PathFor("items.accdb"), copy = files.PathFor("edited.accdb");
+        CreateInventory(input, (1, "Keep"));
+        var agent = new OfficeImoAgentService(new AgentPathPolicy([files.DirectoryPath]));
+        foreach (var json in new[] {
+            """[{"table":"Items","operation":"delete","key":2,"key":1}]""",
+            """[{"table":"Items","operation":"delete","key":1},{"table":"Items","operation":"delete","key":99}]""",
+            """[{"table":"Items","operation":"delete","key":1,"cascade":true}]"""
+        }) {
+            await Assert.ThrowsAsync<AgentUsageException>(() => agent.EditAccessAsync(input, copy, json, null, default));
+            Assert.False(File.Exists(copy));
+        }
+        var values = files.PathFor("attachments.accdb");
+        File.Copy(Fixture("values-ace.accdb"), values);
+        string folder = files.PathFor("extracted");
+        var attachments = await agent.ExportAccessAsync(values, folder, "Structured", "Files", 100, default);
+        Assert.True(attachments.AttachmentsWritten > 0);
+        Assert.Equal(attachments.AttachmentsWritten, Directory.GetFiles(folder).Length);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task LocalStreamConversionsRespectSourceAndDestinationLocks(bool lockSource) {
+        using var files = new WorkFiles();
+        string source = files.PathFor("inventory.accdb"), target = files.PathFor("result.mdb");
+        CreateInventory(source, (1, "Original"));
+        var sidecar = files.PathFor(lockSource ? "inventory.laccdb" : "result.ldb");
+        File.WriteAllText(sidecar, "open");
+        var runner = new OfficeWorkflowRunner();
+        Task<OfficeWorkflowResult> ConvertAsync() => runner.RunAsync(new() {
+            Operation = OfficeWorkflowOperation.Convert, ConversionRouteId = "accdb-mdb",
+            InputPath = source, OutputPath = target, FileConflict = OfficeFileConflictPolicy.Fail,
+            InputStream = new("inventory.accdb", _ => Task.FromResult<Stream>(File.OpenRead(source)))
+        });
+        Assert.Equal(OfficeWorkflowStatus.Failed, (await ConvertAsync()).Status);
+        Assert.False(File.Exists(target));
+        File.Delete(sidecar);
+        var completed = await ConvertAsync();
+        Assert.True(completed.Status == OfficeWorkflowStatus.Completed, completed.Summary);
+        using var database = AccessDocument.Load(target);
+        Assert.Equal(1, database.Tables["Items"].RowCount);
+    }
+
+    [Theory]
+    [InlineData("Amount", "1e-29")]
+    [InlineData("Amount", "1.00000000000000000000000000000000001")]
+    [InlineData("When", "\"2025-01-01T12:00:00.00000001\"")]
+    public async Task TimestampOrDecimalRoundingCannotPassEditPreviewOrWrite(string field, string token) {
+        using var files = new WorkFiles();
+        string source = files.PathFor("prices.accdb"), copy = files.PathFor("copy.accdb");
+        using (var document = AccessDocument.Create()) {
+            var prices = document.Tables.Add("Prices");
+            prices.Columns.Add("Id", AccessDataType.Int32);
+            prices.Columns.Add("Amount", AccessDataType.Currency);
+            prices.Columns.Add("When", AccessDataType.DateTime);
+            prices.Indexes.AddPrimaryKey("PK_Prices", "Id");
+            prices.AppendRow(new AccessRowValues { ["Id"] = 1, ["Amount"] = 12m });
+            document.Save(source);
+        }
+        var agent = new OfficeImoAgentService(new AgentPathPolicy([files.DirectoryPath]));
+        string json = $$$"""[{"table":"Prices","operation":"update","key":1,"values":{"{{{field}}}":{{{token}}}}}]""";
+        string changes = files.PathFor("edits.json");
+        await File.WriteAllTextAsync(changes, json);
+        Assert.NotEqual(0, (await RunAsync("edit", source, "--changes", changes, "--output", copy)).ExitCode);
+        Assert.False(File.Exists(copy));
+        await Assert.ThrowsAsync<AgentUsageException>(() => agent.EditAccessAsync(source, copy, json, null, default));
+        string valid = """[{"table":"Prices","operation":"update","key":1,"values":{"Amount":125e-2,"When":"2025-01-01T12:00:00"}}]""";
+        var preview = await agent.EditAccessAsync(source, copy, valid, null, default);
+        Assert.True((await agent.EditAccessAsync(source, copy, valid, preview.PreviewToken, default)).Result.Written);
+        using var output = AccessDocument.Load(copy);
+        using var rows = output.Tables["Prices"].OpenDataReader();
+        Assert.True(rows.Read());
+        Assert.Equal(1.25m, rows.GetDecimal(1));
+        Assert.Equal(new DateTime(2025, 1, 1, 12, 0, 0), rows.GetDateTime(2));
+    }
+
     private static string Fixture(string name) => Path.Combine(AppContext.BaseDirectory, "Fixtures", "Access", name);
+
+    [Fact]
+    public async Task ConvertAssessesThenWritesANewDatabaseAndRefusesReplacement() {
+        using var files = new WorkFiles();
+        var input = files.PathFor("inventory.accdb");
+        var output = files.PathFor("inventory.mdb");
+        CreateInventory(input, (1, "Śląsk"));
+        var original = File.ReadAllBytes(input);
+        var plan = await RunAsync("convert", input, "--output", output, "--dry-run");
+        Assert.Equal((int)OfficeImoToolExitCode.Success, plan.ExitCode);
+        using var assessment = JsonDocument.Parse(plan.Output);
+        Assert.True(assessment.RootElement.GetProperty("supported").GetBoolean());
+        Assert.False(assessment.RootElement.GetProperty("written").GetBoolean());
+        Assert.False(File.Exists(output));
+        var save = await RunAsync("convert", input, "--output", output);
+        Assert.Equal((int)OfficeImoToolExitCode.Success, save.ExitCode);
+        using var report = JsonDocument.Parse(save.Output);
+        Assert.True(report.RootElement.GetProperty("written").GetBoolean());
+        Assert.False(report.RootElement.GetProperty("hasLoss").GetBoolean());
+        using var database = AccessDocument.Load(output);
+        Assert.Equal(AccessFormatProfile.Jet4, database.Profile);
+        using var rows = database.Tables["Items"].OpenDataReader();
+        Assert.True(rows.Read());
+        Assert.Equal("Śląsk", rows["Name"]);
+        await File.WriteAllBytesAsync(output, [42]);
+        var conflict = await RunAsync("convert", input, "--output", output, "--allow-loss");
+        Assert.Equal((int)OfficeImoToolExitCode.OutputFailed, conflict.ExitCode);
+        Assert.Equal(new byte[] { 42 }, File.ReadAllBytes(output));
+        Assert.Equal(original, File.ReadAllBytes(input));
+    }
+
+    [Fact]
+    public async Task ConversionReportsUnsupportedApplicationStorageWithoutOutputEvenWithLossEnabled() {
+        using var files = new WorkFiles();
+        var output = files.PathFor("unsupported.mdb");
+        var blocked = await RunAsync("convert", Fixture("objects-ace12.accdb"), "--output", output, "--allow-loss");
+        Assert.Equal((int)OfficeImoToolExitCode.UnsupportedInput, blocked.ExitCode);
+        using var report = JsonDocument.Parse(blocked.Output);
+        Assert.False(report.RootElement.GetProperty("supported").GetBoolean());
+        Assert.False(report.RootElement.GetProperty("written").GetBoolean());
+        Assert.NotEmpty(report.RootElement.GetProperty("diagnostics").EnumerateArray());
+        Assert.False(File.Exists(output));
+    }
 
     private static void CreateInventory(string path, params (int Id, string Name)[] rows) {
         using AccessDocument document = AccessDocument.Create();

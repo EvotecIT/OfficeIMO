@@ -11,7 +11,7 @@ Appends PowerShell objects or dictionaries using the declared field types.
 ## SYNTAX
 ### Table (Default)
 ```powershell
-Add-OfficeAccessRow [-InputObject] <psobject[]> [-Table <AccessTable>] [-PassThru] [<CommonParameters>]
+Add-OfficeAccessRow [-InputObject] <psobject[]> [-Table <AccessTable>] [-Key <Int32>] [-PassThru] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -43,6 +43,22 @@ Accept pipeline input: True (ByValue)
 Accept wildcard characters: False
 ```
 
+### -Key
+Explicit Int32 primary key for an insertion into a loaded database. Omit the key field from InputObject.
+
+```yaml
+Type: Int32
+Parameter Sets: Table
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
 ### -PassThru
 Return the created or changed object.
 
@@ -60,7 +76,7 @@ Accept wildcard characters: False
 ```
 
 ### -Table
-Destination table in a newly created model.
+Local destination table. For a loaded table supply Key.
 
 ```yaml
 Type: AccessTable
