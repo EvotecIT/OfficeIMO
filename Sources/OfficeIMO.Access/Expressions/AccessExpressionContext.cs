@@ -56,7 +56,12 @@ namespace OfficeIMO.Access {
         internal void ValidateRow(IReadOnlyDictionary<string, AccessDataType> fields, int count, string argument) {
             foreach (var field in fields) {
                 var value = Resolve(field.Key);
-                if (value != null && (field.Value == AccessDataType.ShortText ? value is not string : value is not int))
+                if (value != null && !(field.Value switch {
+                    AccessDataType.ShortText => value is string,
+                    AccessDataType.DateTime => value is DateTime,
+                    AccessDataType.Int32 or AccessDataType.AutoNumber => value is int,
+                    _ => false
+                }))
                     throw new ArgumentException($"Incompatible value for [{field.Key}] at row {count}.", argument);
             }
         }

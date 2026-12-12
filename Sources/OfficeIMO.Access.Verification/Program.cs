@@ -69,7 +69,25 @@ if (args.Length == 2 && args[0] == "--expression-values") {
         @"=Len(Trim([Title]))", @"=Null & ""x""", @"=Null & Null", @"=True & ""!""",
         @"=Null + 5", @"=Len(Null)", @"=1 + 2 * 3", @"=Year(Date())",
         @"=Format(Date(),""yyyy-mm-dd"")", @"=Format([Units],""0.00"")",
-        @"=IIf([Units]>[Minimum],Trim([Title]),""none"")"
+        @"=IIf([Units]>[Minimum],Trim([Title]),""none"")",
+        @"=Format(-12345,""#,##0.00"")",
+        @"=Format(0,""#,##0"")",
+        @"=Format(125,""00000"")",
+        @"=Format(1,""0.00%"")",
+        @"=Len(Format(Null,""0.00""))",
+        @"=Format(DateSerial(2024,3,0),""dd.mm.yyyy"")",
+        @"=Format(TimeSerial(12,65,75),""hh:nn:ss"")",
+        @"=Format(DateAdd(""m"",1,DateSerial(2024,1,31)),""yyyy-mm-dd"")",
+        @"=Format(DateAdd(""s"",-1,DateSerial(2024,3,1)),""yyyy-mm-dd hh:nn:ss"")",
+        @"=DateDiff(""h"",DateAdd(""n"",-1,DateSerial(2024,3,1)),DateSerial(2024,3,1))",
+        @"=DateDiff(""q"",DateSerial(2024,4,1),DateSerial(2024,3,31))",
+        @"=DateDiff(""d"",DateSerial(2024,2,28),DateSerial(2024,3,1))",
+        @"=DateDiff(""m"",DateSerial(2023,12,31),DateSerial(2024,2,1))",
+        @"=Hour(TimeSerial(13,5,10))",
+        @"=Minute(TimeSerial(13,5,10))",
+        @"=Second(TimeSerial(13,5,10))",
+        @"=DateAdd(""d"",1,Null)",
+        @"=DateDiff(""d"",Null,DateSerial(2024,1,1))"
     };
     File.WriteAllText(args[1], JsonSerializer.Serialize(expressions.Select(source =>
         AccessExpression.Parse(source).Evaluate(context)).ToArray()));
@@ -291,7 +309,9 @@ if (args.Length == 3 && args[0] is "--create-designers" or "--new-application") 
             .PageSections(480, 420)
             .Label("DropPage", "Header", 120, 10, 1200, 340, AccessSection.PageHeader)
             .Label("DropGroup", "Group", 120, 10, 1200, 340, AccessSection.GroupHeader)
-            .TextBox("KeptItem", field, 100, 100, 2400, 360));
+            .TextBox("KeptItem", field, 100, 100, 2400, 360)
+            .CalculatedTextBox("DueDate", AccessExpression.Parse(@"=Format(DateAdd(""m"",1,[ReceivedOn]),""yyyy-mm-dd"")"),
+                2700, 100, 2400, 360));
         plain.EditLayout(d => d.RemoveGrouping().RemovePageSections().Bind(document.Queries["ItemList"]));
         summary.EditLayout(reportDesign => reportDesign.RemoveControl("TemporaryButton").GroupBy(document.Tables["Batches"].Columns["GroupId"], 480, 390)
             .CalculatedTextBox("GroupTotal", AccessExpression.Parse("=Count(*)"), 2800, 20, 2400, 360, AccessSection.GroupFooter)

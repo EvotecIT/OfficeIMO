@@ -97,12 +97,14 @@ namespace OfficeIMO.Access {
                         _ => throw new NotSupportedException("IIf requires a Boolean or Null condition.")
                     };
                 };
-                case ("FORMAT", 2): return c => (args[0](c), args[1](c)) switch {
-                    (DateTime date, "yyyy-mm-dd") => date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
-                    (int number, "0.00") => number.ToString("0.00", c.Culture),
-                    (double number, "0.00") => number.ToString("0.00", c.Culture),
-                    _ => throw new NotSupportedException("Format requires a date with yyyy-mm-dd or a number with 0.00.")
-                };
+                case ("FORMAT", 2): return c => FormatValue(args[0](c), args[1](c), c.Culture);
+                case ("DATESERIAL", 3): return c => DateSerial(args[0](c), args[1](c), args[2](c));
+                case ("TIMESERIAL", 3): return c => TimeSerial(args[0](c), args[1](c), args[2](c));
+                case ("DATEADD", 3): return c => DateAdd(args[0](c), args[1](c), args[2](c));
+                case ("DATEDIFF", 3): return c => DateDiff(args[0](c), args[1](c), args[2](c));
+                case ("HOUR", 1): return c => Unary(args[0](c), (DateTime date) => date.Hour);
+                case ("MINUTE", 1): return c => Unary(args[0](c), (DateTime date) => date.Minute);
+                case ("SECOND", 1): return c => Unary(args[0](c), (DateTime date) => date.Second);
                 case ("LEN", 1): return c => Unary(args[0](c), (string text) => text.Length);
                 case ("TRIM", 1): return c => Unary(args[0](c), (string text) => text.Trim(' '));
                 case ("YEAR", 1): return c => Unary(args[0](c), (DateTime date) => date.Year);

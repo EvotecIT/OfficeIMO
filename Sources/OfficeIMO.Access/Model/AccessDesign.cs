@@ -115,8 +115,10 @@ namespace OfficeIMO.Access {
                 ValidateName(reference);
                 var column = fields.SingleOrDefault(c => c.Name.Equals(reference, StringComparison.OrdinalIgnoreCase));
                 if (column == null) throw new ArgumentException($"Unknown field '{reference}' in {name}.");
+                if (column.DataType == AccessDataType.DateTime &&
+                    !expression.AggregateFields.Contains(reference, StringComparer.OrdinalIgnoreCase)) continue;
                 if (column.DataType is not (AccessDataType.Int32 or AccessDataType.AutoNumber))
-                    throw new NotSupportedException("Calculated controls support integer and AutoNumber fields.");
+                    throw new NotSupportedException("Use integer or AutoNumber fields for aggregates. Scalar calculations also accept Date/Time fields.");
             }
         }
 

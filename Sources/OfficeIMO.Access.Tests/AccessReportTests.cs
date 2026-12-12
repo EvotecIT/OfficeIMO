@@ -89,6 +89,37 @@ namespace OfficeIMO.Access.Tests {
             Assert.False(report.PrepareReport().IsQuery);
         }
 
+        [Theory]
+        [InlineData(AccessFileFormat.Mdb)]
+        [InlineData(AccessFileFormat.Accdb)]
+        public void DateCalculationsUseTypedProjectedValuesAndRejectImplicitConversions(AccessFileFormat format) {
+            using var schema = AccessDocument.Create(new AccessCreateOptions { Format = format });
+            var stock = schema.Tables.Add("Stock");
+            var date = stock.Columns.Add("ReceivedOn", AccessDataType.DateTime);
+            var batch = stock.Columns.Add("BatchId", AccessDataType.Int32);
+            schema.Queries.Add("ItemList", new AccessSelect(date, batch));
+            using var app = schema.BuildApplication();
+            var design = new AccessDesign("Items").Bind(app.Queries["ItemList"])
+                .CalculatedTextBox("DueDate", AccessExpression.Parse(@"=Format(DateAdd(""m"",1,[ReceivedOn]),""yyyy-mm-dd"")"),
+                    0, 0, 2400, 360);
+            app.Reports.Add("Listing", design);
+            design.GroupBy(app.Tables["Stock"].Columns["BatchId"], 480, 480)
+                .CalculatedTextBox("BadTotal", AccessExpression.Parse("=Sum([ReceivedOn])"), 0, 0, 900, 360, AccessSection.GroupFooter);
+            Assert.Throws<NotSupportedException>(() => app.Reports.Add("Bad", design));
+            using var stream = new MemoryStream();
+            app.Save(stream);
+            stream.Position = 0;
+            using var reopened = AccessDocument.Load(stream);
+            var plan = reopened.Reports["Listing"].PrepareReport();
+            Assert.Equal(AccessDataType.DateTime, plan.RequiredFields["ReceivedOn"]);
+            object? Due(object? value) => Assert.Single(plan.Evaluate("ItemList",
+                new[] { new AccessRowValues { ["ReceivedOn"] = value } }, Culture, Clock)).Values["DueDate"];
+            Assert.Equal("2024-02-29", Due(new DateTime(2024, 1, 31)));
+            Assert.Equal("", Due(null));
+            Assert.Throws<ArgumentException>(() => Due(45292));
+            Assert.Throws<NotSupportedException>(() => Due(DateTime.SpecifyKind(Clock, DateTimeKind.Utc)));
+        }
+
         private static AccessRowValues Row(int? batch, int? units) =>
             new() { ["batch"] = batch, ["Units"] = units, ["Item"] = "Długopis" };
 

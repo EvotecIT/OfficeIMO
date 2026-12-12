@@ -250,6 +250,17 @@ var label = expression.Evaluate(context); // Paper (15)
 
 The [expression profile](SUPPORT.md#scalar-control-expressions) lists supported functions, value types and limits. Loading and saving never evaluate expressions. Evaluation has no connection to Access, a query provider, VBA or the current system clock.
 
+To show a due date one month after receipt, supply an unspecified local `DateTime` for `ReceivedOn`. Adding a month to January 31 clips the result to the last day of February. `DateDiff` counts calendar boundaries, so two timestamps a minute apart can span a day.
+
+```csharp
+var due = AccessExpression.Parse(@"=Format(DateAdd(""m"",1,[ReceivedOn]),""yyyy-mm-dd"")");
+var inputs = new AccessExpressionContext(
+    System.Globalization.CultureInfo.InvariantCulture,
+    new DateTime(2024, 2, 1),
+    fields: new AccessRowValues { ["ReceivedOn"] = new DateTime(2024, 1, 31) });
+Console.WriteLine(due.Evaluate(inputs)); // 2024-02-29
+```
+
 For a group footer, supply only that group's rows. For a report footer, pass the entire dataset. Each scope reads its rows once and retains summaries.
 
 ```csharp

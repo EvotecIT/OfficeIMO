@@ -35,10 +35,30 @@ namespace OfficeIMO.Access.Tests {
         [InlineData(@"=10-3-2", 5)]
         [InlineData(@"=Year(Date()) + Month(Now()) + Day(Date())", 2055)]
         [InlineData(@"=Format(Date(), ""yyyy-mm-dd"")", "2024-02-29")]
+        [InlineData(@"=Format(DateAdd(""yyyy"",1,Date()),""yyyy-mm-dd"")", "2025-02-28")]
+        [InlineData(@"=Format(DateSerial(2024,3,0),""dd.mm.yyyy"")", "29.02.2024")]
+        [InlineData(@"=Format(TimeSerial(12,65,75),""hh:nn:ss"")", "13:06:15")]
+        [InlineData(@"=Format(DateAdd(""s"",-1,Date()),""yyyy-mm-dd hh:nn:ss"")", "2024-02-28 23:59:59")]
+        [InlineData(@"=DateDiff(""h"",DateAdd(""n"",-1,Date()),Date())", 1)]
+        [InlineData(@"=DateDiff(""q"",DateSerial(2024,4,1),Date())", -1)]
+        [InlineData(@"=DateDiff(""d"",Null,Date())", null)]
+        [InlineData(@"=DateAdd(""m"",1,Null)", null)]
+        [InlineData(@"=Format(Null,""0.00"")", "")]
+        [InlineData(@"=Format(12,""00000"")", "00012")]
+        [InlineData(@"=Format(1,""0.00%"")", "100.00%")]
+        [InlineData(@"=Hour(Now())*3600+Minute(Now())*60+Second(Now())", 55845)]
         [InlineData(@"=True & ""!""", "-1!")]
         [InlineData(@"=""say """"hello""""""", "say \"hello\"")]
         public void ExplicitEvaluationPreservesAccessValues(string source, object? expected) =>
             Assert.Equal(expected, AccessExpression.Parse(source).Evaluate(Context));
+
+        [Fact]
+        public void UnsupportedDateCoercionsAndFormatMasksAreRejected() {
+            foreach (var input in new[] { "=DateSerial(24,1,1)", "=TimeSerial(-1,0,0)",
+                @"=DateAdd(""ww"",1,Date())", @"=DateDiff(""m"",1,Date())", @"=Format(Date(),""Long Date"")" })
+                Assert.Throws<NotSupportedException>(() => AccessExpression.Parse(input).Evaluate(Context));
+            Assert.Throws<OverflowException>(() => AccessExpression.Parse(@"=DateDiff(""s"",DateSerial(1900,1,1),Date())").Evaluate(Context));
+        }
 
         [Fact]
         public void MissingFieldsAreDistinctFromNullAndBothConditionalBranchesAreChecked() {

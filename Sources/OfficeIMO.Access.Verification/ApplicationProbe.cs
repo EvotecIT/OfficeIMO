@@ -13,11 +13,12 @@ namespace OfficeIMO.Access.Verification {
             var group = batches.Columns.Add("GroupId", AccessDataType.Int32);
             var item = batches.Columns.Add("Item", AccessDataType.ShortText, 120);
             batches.Columns.Add("Units", AccessDataType.Int32);
+            var received = batches.Columns.Add("ReceivedOn", AccessDataType.DateTime);
             batches.Indexes.AddPrimaryKey("BatchKey", "BatchId");
-            batches.AppendRow(new AccessRowValues { ["BatchId"] = 11, ["GroupId"] = 1, ["Item"] = "Pear", ["Units"] = 12 });
+            batches.AppendRow(new AccessRowValues { ["BatchId"] = 11, ["GroupId"] = 1, ["Item"] = "Pear", ["Units"] = 12, ["ReceivedOn"] = new DateTime(2024, 1, 31) });
             model.Relationships.Add("GroupBatches", id, group);
             model.Queries.Add("StockByBatch", new AccessSelect(batch, item).WhereEqual(batch, "MatchId"));
-            model.Queries.Add("ItemList", new AccessSelect(item, batch));
+            model.Queries.Add("ItemList", new AccessSelect(item, batch, received));
             return model.BuildApplication();
         }
     }

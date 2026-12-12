@@ -22,7 +22,25 @@ $constants = @(
     'Len(Trim("  Stock  "))', 'Null & "x"', 'Null & Null', 'True & "!"',
     'Null + 5', 'Len(Null)', '1 + 2 * 3', 'Year(#12/23/2024#)',
     'Format(#12/23/2024#,"yyyy-mm-dd")', 'Format(125,"0.00")',
-    'IIf(125>120,Trim("  Stock  "),"none")'
+    'IIf(125>120,Trim("  Stock  "),"none")',
+    'Format(-12345,"#,##0.00")',
+    'Format(0,"#,##0")',
+    'Format(125,"00000")',
+    'Format(1,"0.00%")',
+    'Len(Format(Null,"0.00"))',
+    'Format(DateSerial(2024,3,0),"dd.mm.yyyy")',
+    'Format(TimeSerial(12,65,75),"hh:nn:ss")',
+    'Format(DateAdd("m",1,DateSerial(2024,1,31)),"yyyy-mm-dd")',
+    'Format(DateAdd("s",-1,DateSerial(2024,3,1)),"yyyy-mm-dd hh:nn:ss")',
+    'DateDiff("h",DateAdd("n",-1,DateSerial(2024,3,1)),DateSerial(2024,3,1))',
+    'DateDiff("q",DateSerial(2024,4,1),DateSerial(2024,3,31))',
+    'DateDiff("d",DateSerial(2024,2,28),DateSerial(2024,3,1))',
+    'DateDiff("m",DateSerial(2023,12,31),DateSerial(2024,2,1))',
+    'Hour(TimeSerial(13,5,10))',
+    'Minute(TimeSerial(13,5,10))',
+    'Second(TimeSerial(13,5,10))',
+    'DateAdd("d",1,Null)',
+    'DateDiff("d",Null,DateSerial(2024,1,1))'
 )
 $app = New-Object -ComObject Access.Application
 try {

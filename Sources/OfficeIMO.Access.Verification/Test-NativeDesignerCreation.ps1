@@ -33,6 +33,7 @@ function Test-ApplicationData([string] $File) {
             $rows = $database.OpenRecordset('Batches',1)
             try {
                 if ($rows.RecordCount -ne 1 -or $rows.Fields.Item('BatchId').Value -ne 11 -or
+                    $rows.Fields.Item('ReceivedOn').Value -ne [DateTime]::new(2024,1,31) -or
                     $rows.Fields.Item('Item').Value -cne 'Pear' -or $rows.Fields.Item('Units').Value -ne 12) {
                     throw 'Authored table data changed.'
                 }
@@ -71,6 +72,7 @@ foreach ($extension in 'mdb','accdb') {
                     $app.DoCmd.OpenReport('PlainReport', 1)
                     try {
                         if ($app.Reports.Item('PlainReport').RecordSource -cne 'ItemList' -or
+                            $app.Reports.Item('PlainReport').Controls.Item('DueDate').ControlSource -cne '=Format(DateAdd("m",1,[ReceivedOn]),"yyyy-mm-dd")' -or
                             $app.Reports.Item('PlainReport').Controls.Item('KeptItem').ControlSource -cne 'Item') {
                             throw "PlainReport field changed in $phase."
                         }
