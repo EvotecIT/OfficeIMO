@@ -47,9 +47,14 @@ internal sealed partial class CrystalReportProgram {
                 references, null, false, false, input.Text));
             return true;
         }
+        // A numeric Local with the dependency flag can be a string character loop.
+        // Leave that profile to the loop reader, which checks its exact binding and attributes.
         bool declarativeValue = isVersionFourteen && first.Kind == TokenKind.Word &&
             (CrystalFormulaTokens.IsTextFunction(first.Text)
-                || (IsWord(first, "Local") && metadata.Remaining == 12 && metadata.PeekByte(0) == (byte)CrystalSavedFieldType.String));
+                || (IsWord(first, "Local") && metadata.Remaining == 12
+                    && (metadata.PeekByte(0) == (byte)CrystalSavedFieldType.String
+                        || (metadata.PeekByte(0) == (byte)CrystalSavedFieldType.Number && formula.Remaining == 19
+                            && formula.PeekByte(10) == 0 && formula.PeekByte(12) == 0))));
         if (first.Kind == TokenKind.String && references.Length == 0) {
             var next = tokens.Read();
             if (next.Kind == TokenKind.End) {
@@ -499,7 +504,7 @@ internal sealed partial class CrystalReportProgram {
                 operands.Add(symbol, operand);
                 return operand;
             }, pending.UsesCurrentDate, pending.CapturesPrintNumber ? BindNumberCapture : null, basicSyntax: pending.IsBasicSyntax,
-                allowTextFunctions: isVersionFourteen && !pending.IsBasicSyntax);
+                allowVersionFourteenFunctions: isVersionFourteen && !pending.IsBasicSyntax);
             // A constant expression can retain the original database binding. Validate the
             // serialized name and slot even though the expression reads no field at runtime.
             if (references.Count == 1 && operands.Count == 0 && !expression.RequiresDetailRows

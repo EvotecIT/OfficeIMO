@@ -17,6 +17,7 @@ internal sealed class ReportPositionedGroupItem : ReportItem {
     internal ReportPageBreak BetweenGroups => _betweenGroups;
     // A nested layout has one header and footer per level, stored outermost first.
     internal bool HasNestedBands { get; init; }
+    internal bool HeaderUsesFirstRecord { get; init; }
     internal bool KeepTogether { get; init; }
     internal bool RepeatHeadersOnNewPage { get; init; }
 
@@ -54,11 +55,12 @@ internal sealed class ReportPositionedGroupItem : ReportItem {
         IEnumerable<ReportBand> MeasureGroup(ReportGroupResult group, ReportPageBreak pageBreak, int level) {
             cancellationToken.ThrowIfCancellationRequested();
             var groupScope = scope.ForGroup(group);
+            var headerScope = HeaderUsesFirstRecord ? groupScope.WithRecord(group.Rows.FirstOrDefault()) : groupScope;
             List<ReportBand>? repeatedHeaders = RepeatHeadersOnNewPage && _details.Count != 0 ? new() : null;
             int endHeader = HasNestedBands ? level + 1 : _headers.Count;
             for (int i = level; i < endHeader; i++) {
                 var header = _headers[i];
-                var band = header.MeasureOnce(groupScope, availableWidth, availableBandHeight, cancellationToken);
+                var band = header.MeasureOnce(headerScope, availableWidth, availableBandHeight, cancellationToken);
                 if (band.Height == 0) continue;
                 repeatedHeaders?.Add(band);
                 yield return band with {

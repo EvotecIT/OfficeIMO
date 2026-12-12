@@ -15,7 +15,9 @@ internal sealed partial class CrystalLayoutReader {
         int boxOptions = source.ReadUInt16();
         bool groupHeaderBox = bandType == 0x0097 && bandIndex == 0 && boxOptions == 0xffff;
         bool opaquePageHeaderBox = _isVersionFourteen && !_subreport && bandType == 0x0091 && boxOptions == 0xffff;
-        bool opaqueHeaderBox = groupHeaderBox || opaquePageHeaderBox;
+        bool opaqueReportHeader = _isVersionFourteen && !_subreport && bandType == 0x008d && boxOptions == 0xffff
+            && endSection == bandIndex;
+        bool opaqueHeaderBox = groupHeaderBox || opaquePageHeaderBox || opaqueReportHeader;
         bool outlinedFooterBox = bandType == 0x0093 && boxOptions == 0xffff;
         bool headerBox = bandType == 0x008d && boxOptions == 1 && endSection == bandIndex;
         bool footerOutline = _isVersionFourteen && bandType == 0x008f && boxOptions == 1;
@@ -24,7 +26,7 @@ internal sealed partial class CrystalLayoutReader {
             && drawing.Matches([0, 0]) && (opaqueHeaderBox || outlinedFooterBox || spanningHeaderBox || boxOptions == 1),
             "Box coordinates or options");
 
-        bool inBand = groupHeaderBox || outlinedFooterBox || headerBox || footerOutline || bandType == 0x0091;
+        bool inBand = opaqueReportHeader || groupHeaderBox || outlinedFooterBox || headerBox || footerOutline || bandType == 0x0091;
         // The older unfilled spanning frame uses report header, page header, details and report footer.
         Require(inBand || spanningHeaderBox || (bandType == 0x008d && endSection == 3), "Box section reference");
         Require(ReadObjectFormat(records, out bool canGrow, opaqueHeaderBox ? FitToBoxObjectFormatTail : AnchoredObjectFormatTail,
@@ -39,7 +41,7 @@ internal sealed partial class CrystalLayoutReader {
             bool roundedHeaderOutline = headerBox && border.PeekByte(0) != 0;
             item = ReadBoxAppearance(border, bounds, opaqueHeaderBox, outlinedFooterBox || roundedHeaderOutline || footerOutline || legacyPageHeader,
                 roundedHeaderOutline, transparentOutline: legacyPageHeader || footerOutline);
-            Require(!opaquePageHeaderBox || item is ReportFilledBox { CornerRadius: 0 }, "Opaque page-header box rounding");
+            Require(!(opaquePageHeaderBox || opaqueReportHeader) || item is ReportFilledBox { CornerRadius: 0 }, "Opaque page-header box rounding");
             RegisterInBandDrawing(bandType, bandIndex, endSection, right);
         } else if (spanningHeaderBox) {
             Require(endSection > bandIndex && endSection < _authoredBandCounts[0x008d], "Spanning report-header box section reference");

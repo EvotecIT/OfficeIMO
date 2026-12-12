@@ -46,6 +46,7 @@ internal sealed partial class CrystalLayoutReader {
     private bool _usesPrintCounterColor;
     private bool _printCounterInSuppressedObjects;
     private bool _requiresPageHeaderRecord;
+    private bool _requiresGroupHeaderRecord;
     private bool _requiresPageFooterRecord;
     private bool _requiresReportFooterRecord;
     private double _inBandDrawingRight;
@@ -375,11 +376,13 @@ internal sealed partial class CrystalLayoutReader {
         Require(!_keepGroupTogether || !Bands(0x0097).Any(band => band.PageBreakBefore != ReportPageBreak.None),
             "Keep Group Together with a group section page break");
         var groupHeaders = Bands(0x0097);
+        Require(!_requiresGroupHeaderRecord || !(_repeatGroupHeaders || HasNestedBands), "Repeating or nested first-record group header");
         Require(!_repeatGroupHeaders || (_embeddedBand is null && groupHeaders.All(band => band.CanReserveHeight
             && band.PageBreakBefore == ReportPageBreak.None && !band.RestartPageNumberAfter && !band.UsesPageCount
             && !band.Items.OfType<ReportTextItem>().Any(item => item.UsesPageScope))), "Repeating group header layout");
         ReportItem detailBody = _hasGroupBands
             ? new ReportPositionedGroupItem(DatasetName, groupHeaders, details, Bands(0x0099), _betweenGroups) {
+                HeaderUsesFirstRecord = _requiresGroupHeaderRecord,
                 KeepTogether = _keepGroupTogether, RepeatHeadersOnNewPage = _repeatGroupHeaders, HasNestedBands = HasNestedBands
             }
             : details.Count == 1 && detailColumns is null ? details[0]
@@ -454,6 +457,10 @@ internal sealed partial class CrystalLayoutReader {
 
     private bool HasSectionSuppression(int tag) => Bands((ushort)tag).Any(band => band.HasSectionSuppression || band.SuppressesIfBlank);
 
+    private bool IsIntegerFieldGroup => _isVersionFourteen && !_subreport
+        && _dataset.Execution?.Group is { NumericKey: CrystalStaticExpression, Child: null } group
+        && _dataset.FieldTypes is { } fields && fields.TryGetValue(group.Field, out var type) && type == typeof(int);
+
     private bool BindRecordScope(ushort bandType) {
         switch (bandType) {
             case 0x008d:
@@ -462,6 +469,9 @@ internal sealed partial class CrystalLayoutReader {
                 return true;
             case 0x008f:
                 _requiresReportFooterRecord = true;
+                return true;
+            case 0x0097 when IsIntegerFieldGroup && !_repeatGroupHeaders:
+                _requiresGroupHeaderRecord = true;
                 return true;
             case 0x0093:
                 _requiresPageFooterRecord = true;

@@ -42,9 +42,9 @@ internal sealed partial class CrystalDeclarativeFormula(string source, CrystalDe
     internal static CrystalDeclarativeFormula Compile(string name, string source, CrystalSavedFieldType type,
         Func<string, ReferenceKind, Operand> resolve, bool declaresCurrentDate = false,
         Action<PrintNumberCapture>? bindNumberCapture = null, bool basicSyntax = false,
-        Func<ReportSummaryOperation, string, string?, Operand>? resolveSummary = null, bool allowTextFunctions = false) =>
+        Func<ReportSummaryOperation, string, string?, Operand>? resolveSummary = null, bool allowVersionFourteenFunctions = false) =>
         new(source, new Parser(name, source, resolve, bindNumberCapture: bindNumberCapture, basicSyntax: basicSyntax,
-            resolveSummary: resolveSummary, allowTextFunctions: allowTextFunctions)
+            resolveSummary: resolveSummary, allowVersionFourteenFunctions: allowVersionFourteenFunctions)
             .Compile(type, declaresCurrentDate));
 
     internal override object? Evaluate(ReportScope scope, CancellationToken cancellationToken) {
@@ -88,7 +88,7 @@ internal sealed partial class CrystalDeclarativeFormula(string source, CrystalDe
         private readonly Action<PrintNumberCapture>? _bindNumberCapture;
         private readonly Func<ReportSummaryOperation, string, string?, Operand>? _resolveSummary;
         private readonly bool _basicSyntax;
-        private readonly bool _allowTextFunctions;
+        private readonly bool _allowVersionFourteenFunctions;
         private readonly List<Token> _lookahead = new();
         private int _tokenIndex;
         private bool _expectsNumber;
@@ -96,8 +96,8 @@ internal sealed partial class CrystalDeclarativeFormula(string source, CrystalDe
 
         internal Parser(string name, string source, Func<string, ReferenceKind, Operand> resolve, CrystalPrintProperty? printProperty = null,
             CrystalSavedFieldType? currentFieldType = null, Action<PrintNumberCapture>? bindNumberCapture = null, bool basicSyntax = false,
-            Func<ReportSummaryOperation, string, string?, Operand>? resolveSummary = null, bool allowTextFunctions = false) {
-            _allowTextFunctions = allowTextFunctions;
+            Func<ReportSummaryOperation, string, string?, Operand>? resolveSummary = null, bool allowVersionFourteenFunctions = false) {
+            _allowVersionFourteenFunctions = allowVersionFourteenFunctions;
             _name = name;
             _tokens = new CrystalFormulaTokens(source, name, basicSyntax);
             _resolve = resolve;
@@ -111,9 +111,15 @@ internal sealed partial class CrystalDeclarativeFormula(string source, CrystalDe
 
         internal Operand Compile(CrystalSavedFieldType type, bool declaresCurrentDate) {
             _expectsNumber = type == CrystalSavedFieldType.Number && !_basicSyntax && _printProperty is null;
-            var value = _basicSyntax ? ReadBasicFormula(type)
-                : _allowTextFunctions && type == CrystalSavedFieldType.String && Take(TokenKind.Word, "Local") ? ReadLocalText()
-                : type == CrystalSavedFieldType.Boolean ? ReadBoolean() : ReadValue(0);
+            Operand value;
+            if (_basicSyntax) {
+                value = ReadBasicFormula(type);
+            } else if (_allowVersionFourteenFunctions && type is CrystalSavedFieldType.String or CrystalSavedFieldType.Number
+                && Take(TokenKind.Word, "Local")) {
+                value = type == CrystalSavedFieldType.String ? ReadLocalText() : ReadLocalNumbers();
+            } else {
+                value = type == CrystalSavedFieldType.Boolean ? ReadBoolean() : ReadValue(0);
+            }
             if (_expectsNumber && value.Type == CrystalSavedFieldType.Currency) value = CurrencyNumber(value);
             if (!_basicSyntax && _printProperty is null && TokenAt(0).Text.Equals("ToText", StringComparison.OrdinalIgnoreCase))
                 Take(TokenKind.Symbol, ";");
@@ -194,7 +200,11 @@ internal sealed partial class CrystalDeclarativeFormula(string source, CrystalDe
         }
 
         private Operand ReadPrimary(int depth) {
-            if (_allowTextFunctions && _current.Kind == TokenKind.Word
+            if (_current.Kind == TokenKind.Word && _numberLocals is not null && _numberLocals.TryGetValue(_current.Text, out var slot)) {
+                Advance();
+                return new Operand(CrystalSavedFieldType.Number, false, (scope, _) => scope.FormulaNumbers![slot]);
+            }
+            if (_allowVersionFourteenFunctions && _current.Kind == TokenKind.Word
                 && CrystalFormulaTokens.IsTextFunction(_current.Text)) return ReadTextFunction(depth);
             if (Take(TokenKind.Word, "True")) return Constant(CrystalSavedFieldType.Boolean, true);
             if (Take(TokenKind.Word, "False")) return Constant(CrystalSavedFieldType.Boolean, false);
@@ -358,7 +368,7 @@ internal sealed partial class CrystalDeclarativeFormula(string source, CrystalDe
                 return NumberAsText(input, 2);
             }
 
-            if (IsDateType(input.Type)) return ReadMonthText(input);
+            if (IsDateType(input.Type)) return ReadFormattedDate(input);
             Expect(TokenKind.Symbol, ",");
             if (_current.Kind == TokenKind.Integer) {
                 int places = ReadInteger();

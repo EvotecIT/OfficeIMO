@@ -52,8 +52,17 @@ internal sealed partial class CrystalDeclarativeFormula {
                     "Supply the print date to evaluate Crystal CurrentDate."), Definition: new ReportExpressionDefinition.CurrentDate());
         }
 
-        private Operand ReadMonthText(Operand input) {
+        private Operand ReadFormattedDate(Operand input) {
             Expect(TokenKind.Symbol, ",");
+            if (_allowVersionFourteenFunctions && input.Type == CrystalSavedFieldType.Date && _current.Kind == TokenKind.String
+                && _current.Text == "yyyy-MM-dd") {
+                Advance();
+                Expect(TokenKind.Symbol, ")");
+                return new Operand(CrystalSavedFieldType.String, input.RequiresDetailRows,
+                    (scope, token) => input.Value(scope, token) is DateTime value
+                        ? value.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture) : null,
+                    input.Depth + 1, input.PrintUsage);
+            }
             Require(_current.Kind == TokenKind.String && _current.Text == ReportExpressionDefinition.MonthText.Format,
                 "The ToText date format requires the qualified month and year mask.");
             Advance();

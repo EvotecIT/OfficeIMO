@@ -308,7 +308,7 @@ internal sealed partial class CrystalReportProgram {
         int interval = record.ReadNarrow();
         bool calendarMonth = isVersionFourteen && interval == 4 && (field?.Type == CrystalSavedFieldType.Date
             || (field?.Type == CrystalSavedFieldType.DateTime && _monthGridLabels.Count != 0));
-        bool integer = isVersionEleven && !_isChild && field?.Type == CrystalSavedFieldType.Int32;
+        bool integer = (isVersionEleven || isVersionFourteen) && !_isChild && field?.Type == CrystalSavedFieldType.Int32;
         Require(calendarMonth || ((calculated || integer || field?.Type == CrystalSavedFieldType.String) && interval == 0),
             "Unqualified group key type or group intervals");
         int direction = record.ReadNarrow();
@@ -322,7 +322,8 @@ internal sealed partial class CrystalReportProgram {
         ReadString(record);
         ReadReportGroupReferences(record);
         _compactRootGroup = isVersionEleven && _deferredReportGroupName && (_nestedNameCount == 1 || integer || _mapAxes.Count != 0) && _topGroupCount == 0;
-        Require(!integer || _compactRootGroup, "XI integer group options");
+        Require(!integer || _compactRootGroup || (isVersionFourteen && _topGroupCount == 0 && _nestedNameCount == 0),
+            "Integer group options");
         ReadGroupOptions(record, _topGroupCount, compactAxis: _compactRootGroup || _compactSelectionGroup);
         if (calculated) {
             _numericGroupSource = source;
