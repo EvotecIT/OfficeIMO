@@ -627,6 +627,17 @@ To replace a text box with a new control identity, remove it and add its replace
 
 You can also remove the text box and add one later. The combo box becomes the first input after removal. Adding a bound or calculated text box places it before the combo box and restores the original tab order. The combo box keeps its identity, row source and events. On a qualified form without a saved `NameMap`, `form.EditLayout(l => l.RemoveControl("GroupChoice2"))` removes the trailing combo box if it has no events. You can still add, replace or remove the single text box afterward.
 
+Use `ComboBox` inside `EditLayout` to fill the empty lookup slot. The first field stores the selected value. The next two fields provide the key and label from a local lookup table. The form stores the lookup without executing the query.
+
+```csharp
+var contacts = document.Tables["Contacts"].Columns;
+var groups = document.Tables["Groups"].Columns;
+form.EditLayout(layout => layout.ComboBox("ChooseGroup", contacts["GroupId"],
+    groups["Id"], groups["Label"], 120, 1320, 3000, 360));
+```
+
+To replace an event-free combo box in one edit, call `RemoveControl` before `ComboBox` in the same callback. The new control receives a new identity. Use `SetComboBoxRowSource` to keep the existing identity and event bindings.
+
 ```csharp
 using var database = AccessDocument.Load("contacts-with-bound-classes.mdb");
 var form = database.Forms["BoundForm2"];

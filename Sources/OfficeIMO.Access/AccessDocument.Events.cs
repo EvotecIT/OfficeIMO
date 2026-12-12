@@ -161,18 +161,11 @@ namespace OfficeIMO.Access {
             if (!host.CanEditCompactProperties || host.Definition is not { NativeKind: 150 } root)
                 throw new NotSupportedException("Choose a compact Jet form with control defaults and no pending changes.");
             AccessNativeDesigner.RequireDesktopTextSource(root);
-            valueField.EnsureAttached();
-            displayField.EnsureAttached();
-            var table = valueField.Table;
-            if (table != displayField.Table || !Tables.Contains(table) || table.IsLinked || table.IsSystem ||
-                valueField.DataType is not (AccessDataType.Int32 or AccessDataType.AutoNumber) ||
-                displayField.DataType != AccessDataType.ShortText)
-                throw new ArgumentException("Choose a local integer key and Short Text label from the same table.");
+            var sql = AccessNativeDesigner.ComboSource(this, valueField, displayField);
             var layout = AccessNativeDesigner.ReadDesktopLayout(host);
             if (!layout.Controls.Any(c => c.Kind == 111 && c.Name.Equals(controlName, StringComparison.OrdinalIgnoreCase)
                 && c.Field?.DataType == AccessDataType.Int32))
                 throw new NotSupportedException("Choose a combo box bound to an Int32 field.");
-            var sql = AccessNativeDesigner.ComboSource(this, valueField, displayField);
             var native = _mutation?.ReadProjection ?? NativeDatabase ?? throw new NotSupportedException("Load a native form.");
             EditDesignerString(host, native, controlName, 91, sql, "designer.combo-source", new OfficeVbaWriteOptions(), cancellation);
         }

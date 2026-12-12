@@ -44,6 +44,9 @@ namespace OfficeIMO.Access {
         internal readonly List<(short Kind, string Name, string? Caption, AccessColumn? Field, int Left, int Top, int Width, int Height, AccessSection Section, AccessExpression? Expression)> Controls = new();
         internal readonly HashSet<string> Removed = new(StringComparer.OrdinalIgnoreCase);
 
+        internal bool DesktopForm { get; set; }
+        internal string? AddedComboSource { get; private set; }
+
         internal AccessTable? Source { get; private set; }
         internal AccessQueryDefinition? Query { get; private set; }
         internal string? RecordSource => Query?.Name ?? Source?.Name;
@@ -87,6 +90,7 @@ namespace OfficeIMO.Access {
             int index = Controls.FindIndex(c => c.Name.Equals(name, StringComparison.OrdinalIgnoreCase));
             if (index < 0) throw new ArgumentException("Choose an existing control.", nameof(name));
             Removed.Add(Controls[index].Name);
+            if (Controls[index].Kind == 111) AddedComboSource = null;
             Controls.RemoveAt(index);
             return this;
         }
@@ -104,6 +108,24 @@ namespace OfficeIMO.Access {
         }
 
         internal static bool SupportsTextBox(AccessDataType type) => type == AccessDataType.ShortText || IsReportKey(type);
+
+        /// <summary>Adds a two-column lookup to the Detail section during EditLayout on a qualified compact Jet form.</summary>
+        /// <remarks>Bind an Int32 field to a local Int32 or AutoNumber key and Short Text label.
+        /// The form supports one trailing combo box. The lookup is stored without executing SQL.</remarks>
+        public AccessDesign ComboBox(string name, AccessColumn field, AccessColumn valueField, AccessColumn displayField,
+            int left, int top, int width, int height) {
+            if (field == null) throw new ArgumentNullException(nameof(field));
+            if (valueField == null) throw new ArgumentNullException(nameof(valueField));
+            if (displayField == null) throw new ArgumentNullException(nameof(displayField));
+            if (!DesktopForm || Source == null || Controls.Any(c => c.Kind == 111))
+                throw new NotSupportedException("Choose a compact Jet form with an available combo box slot.");
+            if (field.Table != Source || field.DataType != AccessDataType.Int32)
+                throw new ArgumentException("Bind an Int32 field from the form's local table.", nameof(field));
+            string sql = AccessNativeDesigner.ComboSource(field.Document, valueField, displayField);
+            Add(111, name, null, field, left, top, width, height, AccessSection.Detail);
+            AddedComboSource = sql;
+            return this;
+        }
 
         /// <summary>Bind a text box to an integer, Single, Double, Short Text, Date/Time or Currency field in the record source.</summary>
         public AccessDesign TextBox(string name, AccessColumn field, int left, int top, int width, int height, AccessSection section = AccessSection.Detail) =>
@@ -335,7 +357,7 @@ namespace OfficeIMO.Access {
                 throw new ArgumentException("Choose a unique control name.", nameof(name));
             if (Controls.Count >= 754) throw new NotSupportedException("The designer control limit was reached.");
             ValidateBounds(Width, sectionHeight, left, top, width, height);
-            if (kind is not (106 or 109)) ValidateCaption(caption!);
+            if (kind is not (106 or 109 or 111)) ValidateCaption(caption!);
             if (field != null) {
                 field.EnsureAttached();
                 UseTable(field.Table);

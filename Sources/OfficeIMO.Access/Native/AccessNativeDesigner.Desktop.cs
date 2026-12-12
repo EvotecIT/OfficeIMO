@@ -59,6 +59,13 @@ namespace OfficeIMO.Access {
         }
 
         internal static string ComboSource(AccessDocument document, AccessColumn value, AccessColumn display) {
+            value.EnsureAttached();
+            display.EnsureAttached();
+            var table = value.Table;
+            if (table != display.Table || !document.Tables.Contains(table) || table.IsLinked || table.IsSystem ||
+                value.DataType is not (AccessDataType.Int32 or AccessDataType.AutoNumber) ||
+                display.DataType != AccessDataType.ShortText)
+                throw new ArgumentException("Choose a local integer key and Short Text label from the same table.");
             AccessDesign.ValidateName(value.Name);
             AccessDesign.ValidateName(display.Name);
             AccessDesign.ValidateName(value.Table.Name);
@@ -109,10 +116,12 @@ namespace OfficeIMO.Access {
             // Snapshot immutable expressions and field identities before the callback.
             // Re-parsing the same expression would produce a different reference.
             var old = layout.Controls.ToDictionary(c => c.Name, StringComparer.OrdinalIgnoreCase);
+            layout.DesktopForm = root.NativeKind == 150;
             var source = layout.Source;
             var view = layout.View;
             var pages = (layout.PageHeaderHeight, layout.PageFooterHeight);
-            applyEdit();
+            try { applyEdit(); }
+            finally { layout.DesktopForm = false; }
             if (source != layout.Source || layout.Query != null || view != layout.View ||
                 pages != (layout.PageHeaderHeight, layout.PageFooterHeight) ||
                 layout.GroupField != null || layout.OrderField != null || layout.FormHeaderHeight != 0 || layout.ReportHeaderHeight != 0)
@@ -124,16 +133,17 @@ namespace OfficeIMO.Access {
                     throw new NotSupportedException("Existing desktop controls retain their original bindings.");
             }
             foreach (var item in added) {
-                if (item.Kind is not (100 or 109) || layout.Controls.Any(c => c.Name != item.Name && c.Section == item.Section &&
+                if (item.Kind is not (100 or 109 or 111) || layout.Controls.Any(c => c.Name != item.Name && c.Section == item.Section &&
                     c.Left < item.Left + item.Width && item.Left < c.Left + c.Width &&
                     c.Top < item.Top + item.Height && item.Top < c.Top + c.Height))
-                    throw new NotSupportedException("Desktop edits require nonoverlapping labels or text boxes.");
+                    throw new NotSupportedException("Desktop edits require nonoverlapping labels, text boxes or combo boxes.");
             }
             var replacements = added.Where(c => c.Kind == 109).ToArray();
             int removedText = old.Values.Count(c => c.Kind == 109 && layout.Removed.Contains(c.Name));
             bool removeCombo = old.Values.Any(c => c.Kind == 111 && layout.Removed.Contains(c.Name));
+            var newCombo = added.SingleOrDefault(c => c.Kind == 111);
             bool appendText = false;
-            if (removeCombo || removedText != 0 || replacements.Length != 0) {
+            if (newCombo.Kind == 111 || removeCombo || removedText != 0 || replacements.Length != 0) {
                 RequireDesktopTextSource(root);
                 var inputs = root.Children.Single(n => n.NativeKind == 152).Children.Where(n => n.NativeKind != 100).ToArray();
                 int textCount = inputs.FirstOrDefault()?.NativeKind == 109 ? 1 : 0;
@@ -187,6 +197,9 @@ namespace OfficeIMO.Access {
                     position = end + 1;
                 }
                 if (appendText && slot == AccessSection.Detail) WriteBox();
+                if (newCombo.Kind == 111 && slot == AccessSection.Detail)
+                    WriteDesktopCombo(writer, newCombo.Name, newCombo.Field!.Name, layout.AddedComboSource!,
+                        newCombo.Left, newCombo.Top, newCombo.Width, newCombo.Height, layout.Controls.Any(c => c.Kind == 109));
                 foreach (var label in added.Where(c => c.Kind == 100 && c.Section == slot)) {
                     WriteDesktopControl(writer, label.Kind, label.Name, label.Caption!, label.Left, label.Top, label.Width, label.Height);
                     if (output.Length > maximumBytes) throw new InvalidDataException("Designer exceeds MaxMetadataBytes.");
@@ -225,6 +238,28 @@ namespace OfficeIMO.Access {
         private static int EndOfProperties(AccessDesignerNode node) {
             var last = node.Properties.Last();
             return checked(last.PayloadOffset + last.Payload.Length);
+        }
+
+        private static void WriteDesktopCombo(BinaryWriter writer, string name, string field, string sql,
+            int left, int top, int width, int height, bool second) {
+            var unicode = new UnicodeEncoding(false, false, true);
+            void Number(int id, int value) => WriteCompactProperty(writer, id, BitConverter.GetBytes(checked((short)value)));
+            writer.Write((short)111);
+            WriteCompactProperty(writer, 53, new byte[] { 85 }); // OverlapFlags
+            WriteCompactProperty(writer, 68, new byte[] { 3 });  // IMESentenceMode
+            Number(99, left);
+            Number(100, top);
+            Number(101, width);
+            Number(102, height);
+            if (second) Number(110, 1);
+            // ColumnInfo and the control GUID precede the usual variable-length text records.
+            WriteCompactProperty(writer, 188, unicode.GetBytes("\"\";\"\";\"4\";\"4\""), variableLength: true);
+            WriteCompactProperty(writer, 190, Guid.NewGuid().ToByteArray(), variableLength: true);
+            WriteCompactProperty(writer, 220, unicode.GetBytes(name));
+            WriteCompactProperty(writer, 221, unicode.GetBytes(field));
+            WriteCompactProperty(writer, 222, unicode.GetBytes("Table/Query"));
+            WriteCompactProperty(writer, 223, unicode.GetBytes(sql));
+            writer.Write((byte)253);
         }
 
         private static void WriteDesktopControl(BinaryWriter writer, short kind, string name, string text, int left, int top, int width, int height) {

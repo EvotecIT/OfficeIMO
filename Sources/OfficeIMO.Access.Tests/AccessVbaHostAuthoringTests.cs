@@ -374,6 +374,49 @@ namespace OfficeIMO.Access.Tests {
         }
 
         [Fact]
+        public void CompactFormComboInsertionPreservesTheClassAndUsesTheRemainingTabSlot() {
+            using var document = AccessDocument.Load(Fixture("designer-jet4.mdb"));
+            var form = document.Forms["BoundForm2"];
+            form.CodeBehind("Private Sub Title2_Click()\r\nEnd Sub\r\n");
+            form.SetEventBinding(AccessEventKind.Click, "[Event Procedure]", "Title2");
+            var project = document.GetVbaProject();
+            project.DeleteModule("DesignerModule");
+            document.SetVbaProject(project);
+            var baseline = document.ApplicationStreams.ToDictionary(s => s.Path, s => s.Payload.GetBytes());
+            var contacts = document.Tables["Contacts"].Columns;
+            var groups = document.Tables["Groups"].Columns;
+            AccessDesign AddLookup(AccessDesign layout) => layout.ComboBox("ChooseGroup", contacts["GroupId"],
+                groups["Id"], groups["Label"], 120, 1320, 3000, 360);
+            var original = Save(document);
+            Assert.Throws<NotSupportedException>(() => form.EditLayout(l => AddLookup(l)));
+            Assert.Throws<ArgumentException>(() => form.EditLayout(l => l.RemoveControl("GroupChoice2")
+                .ComboBox("Wrong", contacts["DisplayName"], groups["Id"], groups["Label"], 120, 1320, 3000, 360)));
+            Assert.Throws<ArgumentException>(() => form.EditLayout(l => l.RemoveControl("GroupChoice2")
+                .ComboBox("Wrong", contacts["GroupId"], groups["Id"], contacts["DisplayName"], 120, 1320, 3000, 360)));
+            using (document.BeginUpdate()) {
+                form.EditLayout(l => AddLookup(l.RemoveControl("GroupChoice2").RemoveControl("DisplayName2")));
+                var only = Nodes(form.Definition!).Single(n => n.Name == "ChooseGroup");
+                Assert.DoesNotContain(only.Properties, p => p.NativeCode == 261);
+            }
+            Assert.Equal(original, Save(document));
+
+            form.EditLayout(l => l.RemoveControl("GroupChoice2"));
+            form.EditLayout(l => AddLookup(l));
+            using var copy = AccessDocument.Load(new MemoryStream(Save(document)));
+            var saved = copy.Forms["BoundForm2"];
+            var combo = Nodes(saved.Definition!).Single(n => n.Name == "ChooseGroup");
+            Assert.Equal("GroupId", combo.ControlSource);
+            Assert.Equal("SELECT [Id], [Label] FROM [Groups]; ", combo.RowSource);
+            Assert.Equal((short)1, combo.Properties.Single(p => p.NativeCode == 261).Value);
+            Assert.Equal(baseline.Count, copy.ApplicationStreams.Count);
+            foreach (var stream in copy.ApplicationStreams)
+                if (stream.Path != form.StoragePath + "Blob")
+                    Assert.Equal(baseline[stream.Path], stream.Payload.GetBytes());
+            saved.EditLayout(l => l.RemoveControl("ChooseGroup"));
+            Assert.DoesNotContain(Nodes(saved.Definition!), n => n.Name == "ChooseGroup");
+        }
+
+        [Fact]
         public void RemovingAComboWithoutEventsPreservesTheClassAndTheRemainingInputSlot() {
             using var document = AccessDocument.Load(Fixture("designer-jet4.mdb"));
             var form = document.Forms["BoundForm2"];

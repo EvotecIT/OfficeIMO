@@ -35,6 +35,8 @@ namespace OfficeIMO.Access {
 
         internal static (byte[] Blob, byte[] TypeInfo) Create(bool report, AccessDesign layout, bool compact,
             LayoutState? state = null) {
+            if (layout.Controls.Any(c => c.Kind == 111))
+                throw new NotSupportedException("Combo boxes require a compact desktop form with control defaults.");
             byte[] Identity(string key) => state != null && state.Identities.TryGetValue(key, out var value)
                 ? value : Guid.NewGuid().ToByteArray();
             var unicode = new UnicodeEncoding(false, false, true);

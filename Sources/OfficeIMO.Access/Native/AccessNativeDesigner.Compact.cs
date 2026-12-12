@@ -6,9 +6,9 @@ namespace OfficeIMO.Access {
         private static bool IsCompact(byte[] bytes) => bytes.Length >= 10 && U16(bytes, 0) == 19 &&
             U16(bytes, 2) == 19 && U32(bytes, 4) == 0;
 
-        private static void WriteCompactProperty(BinaryWriter writer, int id, byte[] payload) {
+        private static void WriteCompactProperty(BinaryWriter writer, int id, byte[] payload, bool variableLength = false) {
             writer.Write(checked((byte)id));
-            if (id >= 206) {
+            if (variableLength || id >= 206) {
                 if (payload.Length < 255) writer.Write((byte)payload.Length);
                 else {
                     writer.Write((byte)255);
