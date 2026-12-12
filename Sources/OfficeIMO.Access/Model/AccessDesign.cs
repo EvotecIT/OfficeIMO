@@ -1,7 +1,15 @@
 namespace OfficeIMO.Access {
+    /// <summary>Section that owns a control and its relative position.</summary>
+    public enum AccessSection {
+        /// <summary>Repeats for each record.</summary>
+        Detail,
+        /// <summary>Precedes the records of each report group.</summary>
+        GroupHeader
+    }
+
     /// <summary>A form or report layout. All measurements are in twips (1,440 per inch).</summary>
     public sealed class AccessDesign {
-        internal readonly List<(short Kind, string Name, string? Caption, AccessColumn? Field, int Left, int Top, int Width, int Height)> Controls = new();
+        internal readonly List<(short Kind, string Name, string? Caption, AccessColumn? Field, int Left, int Top, int Width, int Height, AccessSection Section)> Controls = new();
         internal AccessTable? Source { get; private set; }
 
         /// <summary>Creates a layout with one Detail section.</summary>
@@ -21,17 +29,17 @@ namespace OfficeIMO.Access {
         /// <summary>Detail section height in twips.</summary>
         public int DetailHeight { get; }
 
-        /// <summary>Add a static label to the Detail section.</summary>
-        public AccessDesign Label(string name, string caption, int left, int top, int width, int height) =>
-            Add(100, name, caption, null, left, top, width, height);
+        /// <summary>Add a static label to a section.</summary>
+        public AccessDesign Label(string name, string caption, int left, int top, int width, int height, AccessSection section = AccessSection.Detail) =>
+            Add(100, name, caption, null, left, top, width, height, section);
 
         /// <summary>Bind a text box to a field. All bound fields must belong to the same local table.</summary>
-        public AccessDesign TextBox(string name, AccessColumn field, int left, int top, int width, int height) =>
-            Add(109, name, null, field ?? throw new ArgumentNullException(nameof(field)), left, top, width, height);
+        public AccessDesign TextBox(string name, AccessColumn field, int left, int top, int width, int height, AccessSection section = AccessSection.Detail) =>
+            Add(109, name, null, field ?? throw new ArgumentNullException(nameof(field)), left, top, width, height, section);
 
         /// <summary>Add a command button without an event handler.</summary>
-        public AccessDesign Button(string name, string caption, int left, int top, int width, int height) =>
-            Add(104, name, caption, null, left, top, width, height);
+        public AccessDesign Button(string name, string caption, int left, int top, int width, int height, AccessSection section = AccessSection.Detail) =>
+            Add(104, name, caption, null, left, top, width, height, section);
 
         internal AccessColumn? GroupField { get; private set; }
         internal int GroupHeight { get; private set; }
@@ -62,22 +70,28 @@ namespace OfficeIMO.Access {
         }
 
         private AccessDesign Add(short kind, string name, string? caption, AccessColumn? field,
-            int left, int top, int width, int height) {
+            int left, int top, int width, int height, AccessSection section) {
+            int sectionHeight = section switch {
+                AccessSection.Detail => DetailHeight,
+                AccessSection.GroupHeader when GroupField != null => GroupHeight,
+                AccessSection.GroupHeader => throw new InvalidOperationException("Call GroupBy before adding group header controls."),
+                _ => throw new ArgumentOutOfRangeException(nameof(section))
+            };
             ValidateName(name);
             if (name.Equals("Detail", StringComparison.OrdinalIgnoreCase) || Controls.Any(c => name.Equals(c.Name, StringComparison.OrdinalIgnoreCase)))
                 throw new ArgumentException("Choose a unique control name.", nameof(name));
             if (Controls.Count >= 754) throw new NotSupportedException("The designer control limit was reached.");
             if (left < 0 || left >= Width) throw new ArgumentOutOfRangeException(nameof(left));
-            if (top < 0 || top >= DetailHeight) throw new ArgumentOutOfRangeException(nameof(top));
+            if (top < 0 || top >= sectionHeight) throw new ArgumentOutOfRangeException(nameof(top));
             if (width < 1 || width > Width - left) throw new ArgumentOutOfRangeException(nameof(width));
-            if (height < 1 || height > DetailHeight - top) throw new ArgumentOutOfRangeException(nameof(height));
+            if (height < 1 || height > sectionHeight - top) throw new ArgumentOutOfRangeException(nameof(height));
             if (field == null) ValidateCaption(caption!);
             else {
                 field.EnsureAttached();
                 if (Source != null && Source != field.Table) throw new ArgumentException("Bind to one table.", nameof(field));
                 Source = field.Table;
             }
-            Controls.Add((kind, name, caption, field, left, top, width, height));
+            Controls.Add((kind, name, caption, field, left, top, width, height, section));
             return this;
         }
 

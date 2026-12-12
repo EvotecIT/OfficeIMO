@@ -105,7 +105,16 @@ database.Forms.Add("ItemsForm", layout);
 database.Save("Directory.accdb");
 ```
 
-To group a report on a local Int32 field, add `layout.GroupBy(database.Tables["Batches"].Columns["GroupId"], headerHeight: 480)` before calling `Reports.Add`. Use a separate layout for the form. The group header is empty and the controls stay in Detail.
+For a table with an Int32 `GroupId` column, use a separate report layout to display the group number once per group. Positions are relative to each section.
+
+```csharp
+var group = database.Tables["Batches"].Columns["GroupId"];
+var grouped = new AccessDesign("Items by group")
+    .GroupBy(group, headerHeight: 480)
+    .TextBox("GroupNumber", group, 200, 20, 2000, 400, AccessSection.GroupHeader)
+    .TextBox("ItemText", item, 200, 20, 2800, 360);
+database.Reports.Add("GroupedItems", grouped);
+```
 
 Each addition takes a snapshot of the layout. Later changes to the layout leave the saved report definition unchanged.
 

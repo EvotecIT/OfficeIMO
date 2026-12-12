@@ -21,7 +21,13 @@ namespace OfficeIMO.Access.Tests {
             Assert.NotSame(id, field);
             application.Forms.Add("Inventory", new AccessDesign("Items", 7200, 1440)
                 .TextBox("ItemId", field, 100, 120, 1100, 360));
-            var grouped = new AccessDesign("Items by ID").GroupBy(field, 480);
+            var grouped = new AccessDesign("Items by ID");
+            Assert.Throws<InvalidOperationException>(() => grouped.Label("Title", "Item", 20, 20, 900, 260, AccessSection.GroupHeader));
+            grouped.GroupBy(field, 480)
+                .TextBox("Number", field, 20, 20, 900, 260, AccessSection.GroupHeader)
+                .Label("Title", "Item", 20, 640, 900, 260);
+            Assert.Throws<ArgumentOutOfRangeException>(() => grouped.Label("Outside", "Item", 20, 640, 900, 260, AccessSection.GroupHeader));
+            Assert.Throws<ArgumentException>(() => grouped.Label("Number", "Duplicate", 20, 20, 900, 260));
             Assert.Throws<ArgumentException>(() => application.Forms.Add("Invalid", grouped));
             Assert.Throws<InvalidOperationException>(() => grouped.GroupBy(field, 240));
             application.Reports.Add("ByItem", grouped);
@@ -36,7 +42,10 @@ namespace OfficeIMO.Access.Tests {
             Assert.Equal("ById", Assert.Single(reopened.Queries).Name);
             var sections = reopened.Reports["ByItem"].Definition!.Children;
             Assert.Equal("Id", sections.Single(n => n.GroupSource != null).GroupSource);
-            Assert.Equal(480, sections.Single(n => n.Name == "GroupHeader0").Height);
+            var header = sections.Single(n => n.Name == "GroupHeader0");
+            Assert.Equal(480, header.Height);
+            Assert.Equal("Id", Assert.Single(header.Children).ControlSource);
+            Assert.Equal("Title", Assert.Single(sections.Single(n => n.Name == "Detail").Children).Name);
             Assert.Contains(reopened.Dependencies, d => d.Kind == "group-source" && d.TargetObjectId == reopened.Tables["Items"].Columns["Id"].Id);
             Assert.Equal("Id", reopened.Forms["Inventory"].Definition!.Children.Single().Children.Single().ControlSource);
             Assert.Single(reopened.Macros["Review"].ActionMacro!.Actions, AccessMacroAction.StopMacro);

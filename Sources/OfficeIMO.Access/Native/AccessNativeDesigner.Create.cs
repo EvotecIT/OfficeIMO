@@ -42,17 +42,22 @@ namespace OfficeIMO.Access {
                 Property(96, 44, 3, 4, BitConverter.GetBytes((short)layout.GroupHeight));
                 Property(223, 20, 10, 4, unicode.GetBytes("GroupHeader0"));
                 Property(231, 376, 9, 0, Guid.NewGuid().ToByteArray());
-                Marker(253);
+                Controls(AccessSection.GroupHeader);
             } else Marker(254);
             writer.Write((short)152);
             Property(96, 44, 3, 4, BitConverter.GetBytes(checked((short)layout.DetailHeight)));
             Property(223, 20, 10, 4, unicode.GetBytes("Detail"));
             Property(231, 376, 9, 0, Guid.NewGuid().ToByteArray());
-            if (layout.Controls.Count == 0) Marker(253);
-            else {
+            Controls(AccessSection.Detail);
+            void Controls(AccessSection section) {
+                var controls = layout.Controls.Where(c => c.Section == section).ToArray();
+                if (controls.Length == 0) {
+                    Marker(253);
+                    return;
+                }
                 Marker(255);
-                writer.Write((ushort)layout.Controls.Count);
-                foreach (var control in layout.Controls) {
+                writer.Write((ushort)controls.Length);
+                foreach (var control in controls) {
                     writer.Write(control.Kind);
                     Property(96, 54, 3, 4, BitConverter.GetBytes((short)control.Left));
                     Property(97, 141, 3, 4, BitConverter.GetBytes((short)control.Top));

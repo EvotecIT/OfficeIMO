@@ -150,7 +150,8 @@ if (args.Length == 2 && args[0] is "--verify-created-designers" or "--verify-new
         !controls.Single(x => x.Name == "ItemText").EventBindings.Any(x => x.Name == "AfterUpdate" && x.Expression == "StopReview") ||
         !report.EventBindings.Any(x => x.Name == "Open" && x.Expression == "StopReview") ||
         form.RecordSource != "Batches" || report.RecordSource != "Batches" ||
-        (args[0] == "--verify-new-application" && !report.Children.Any(n => n.GroupSource == "GroupId")) ||
+        (args[0] == "--verify-new-application" && (!report.Children.Any(n => n.GroupSource == "GroupId") ||
+            !report.Children.Any(n => n.Name == "GroupHeader0" && n.Children.Any(c => c.Name == "GroupNumber" && c.ControlSource == "GroupId")))) ||
         controls.Single(x => x.Name == "Done").Caption != "Complete" ||
         controls.Single(x => x.Name == "ItemText").ControlSource != "Item" ||
         report.Children.Single(x => x.Name == "Detail").Children.Single(x => x.Name == "ReportItem").ControlSource != "Units")
@@ -168,7 +169,8 @@ if (args.Length == 3 && args[0] is "--create-designers" or "--new-application") 
     var layout = new AccessDesign("Directory summary", 8100, 1800)
         .Label("Heading", "Item", 200, 200, 1200, 400)
         .TextBox("ReportItem", field, 1500, 200, 3000, 400);
-    if (args[0] == "--new-application") layout.GroupBy(document.Tables["Batches"].Columns["GroupId"], 480);
+    if (args[0] == "--new-application") layout.GroupBy(document.Tables["Batches"].Columns["GroupId"], 480)
+        .TextBox("GroupNumber", document.Tables["Batches"].Columns["GroupId"], 200, 20, 2000, 400, AccessSection.GroupHeader);
     document.Reports.Add("DirectoryReport", layout);
     var form = document.Forms["DirectoryForm"];
     document.Macros.Add("StopReview", AccessMacroAction.StopMacro);
