@@ -73,6 +73,12 @@ namespace OfficeIMO.Access {
                 cancellation.ThrowIfCancellationRequested();
                 byte[] page = new byte[PageSize];
                 Buffer.BlockCopy(snapshot, position, page, 0, PageSize);
+                // Earlier output duplicated the global free bitmap into the secondary record.
+                // Scalar edits can retain page 1 verbatim, so repair that exact layout here too.
+                if (position == PageSize && page[0] == 1 && I32(page, 4) == 1 && AccessNativeBinary.U16(page, 12) == 2 &&
+                    AccessNativeBinary.U16(page, 14) == PageSize - 69 && AccessNativeBinary.U16(page, 16) == PageSize - 138 &&
+                    page.Skip(PageSize - 69).SequenceEqual(page.Skip(PageSize - 138).Take(69)))
+                    Array.Clear(page, PageSize - 138, 69);
                 writer._pages.Add(page);
             }
             return writer;
