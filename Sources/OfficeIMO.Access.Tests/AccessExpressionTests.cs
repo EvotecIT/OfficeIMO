@@ -139,11 +139,48 @@ namespace OfficeIMO.Access.Tests {
         }
 
         [Fact]
+        public void NamedDateFormatsUseStandaloneMonthsAndTwelveHourMediumTime() {
+            var culture = new CultureInfo("pl-PL", false);
+            culture.DateTimeFormat.LongDatePattern = "dddd, d MMMM yyyy";
+            var context = new AccessExpressionContext(culture, Clock);
+            object? Display(string input, string mask) =>
+                AccessExpression.Parse($@"=Format({input},""{mask}"")").Evaluate(context);
+            Assert.Equal("czwartek, 29 luty 2024", Display("Date()", "Long Date"));
+            Assert.Equal("04-maj-24", Display("DateSerial(2024,5,4)", "Medium Date"));
+            Assert.Equal("03:30 PM", Display("Now()", "Medium Time"));
+            Assert.Equal("12:00 AM", Display("Date()", "Medium Time"));
+            Assert.Equal("", Display("Null", "Long Date"));
+            Assert.Throws<NotSupportedException>(() => Display("1", "Medium Time"));
+        }
+
+        [Theory]
+        [InlineData("pl-PL", "Tak", "Nie", "Prawda", "Fałsz", "Wł", "Wył")]
+        [InlineData("en-US", "Yes", "No", "True", "False", "On", "Off")]
+        [InlineData("", "Yes", "No", "True", "False", "On", "Off")]
+        public void BooleanFormatsUseTheExplicitCultureAndNonzeroNumericValues(
+            string language, string yes, string no, string positive, string negative, string on, string off) {
+            var context = new AccessExpressionContext(new CultureInfo(language), Clock,
+                new AccessRowValues { ["Small"] = 0.0001m, ["Zero"] = 0d });
+            object? Display(string input, string mask) =>
+                AccessExpression.Parse($@"=Format({input},""{mask}"")").Evaluate(context);
+            Assert.Equal(yes, Display("-2", "yEs/No"));
+            Assert.Equal(no, Display("[Zero]", "Yes/No"));
+            Assert.Equal(positive, Display("True", "True/False"));
+            Assert.Equal(negative, Display("False", "True/False"));
+            Assert.Equal(on, Display("[Small]", "On/Off"));
+            Assert.Equal(off, Display("0", "On/Off"));
+            Assert.Equal("", Display("Null", "On/Off"));
+            Assert.Throws<NotSupportedException>(() => Display("Date()", "On/Off"));
+            Assert.Throws<NotSupportedException>(() => AccessExpression.Parse(@"=Format(True,""Yes/No"")")
+                .Evaluate(new AccessExpressionContext(new CultureInfo("fr-FR"), Clock)));
+        }
+
+        [Fact]
         public void UnsupportedDateCoercionsAndFormatMasksAreRejected() {
             foreach (var input in new[] { "=DateSerial(24,1,1)", "=TimeSerial(-1,0,0)",
                 @"=DateAdd(""week"",1,Date())", "=Weekday(Date(),0)", "=Weekday(Date(),8)",
                 @"=DatePart(""ww"",Date(),2,0)", @"=DatePart(""ww"",Date(),2,4)", @"=DatePart(""q"",1)",
-                @"=DateDiff(""ww"",Date(),Date(),1,4)", @"=DateDiff(""ww"",Date(),Date(),Null)", @"=DateDiff(""m"",1,Date())", @"=Format(Date(),""Long Date"")" })
+                @"=DateDiff(""ww"",Date(),Date(),1,4)", @"=DateDiff(""ww"",Date(),Date(),Null)", @"=DateDiff(""m"",1,Date())", @"=Format(Date(),""Custom Date"")" })
                 Assert.Throws<NotSupportedException>(() => AccessExpression.Parse(input).Evaluate(Context));
             Assert.Throws<OverflowException>(() => AccessExpression.Parse(@"=DateDiff(""s"",DateSerial(1900,1,1),Date())").Evaluate(Context));
         }

@@ -143,8 +143,15 @@ try {
             }
         }
         foreach ($source in '[RecordedAt]','TimeSerial(0,0,0)','TimeSerial(13,15,0)') {
-            foreach ($mask in 'General Date','Short Date','Long Time','Short Time') {
+            foreach ($mask in 'General Date','Short Date','Medium Date','Long Date','Long Time','Medium Time','Short Time') {
                 "Format($source,'$mask')"
+            }
+        }
+        if ((Get-Culture).TwoLetterISOLanguageName -in 'pl','en') {
+            foreach ($field in 'Distance','Price','InStock','Units') {
+                foreach ($mask in 'Yes/No','True/False','On/Off') {
+                    "Format([$field],'$mask')"
+                }
             }
         }
         "Format(1125*1000,'Standard')"

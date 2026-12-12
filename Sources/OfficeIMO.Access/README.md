@@ -390,7 +390,7 @@ var label = expression.Evaluate(context); // Paper (15)
 
 The [expression profile](SUPPORT.md#scalar-control-expressions) lists supported functions, value types and limits. Loading and saving never evaluate expressions. Evaluation has no connection to Access, a query provider, VBA or the current system clock.
 
-Use `=Format(Sum([Amount]),"Currency")` for a report total or `=Format([ReceivedOn],"General Date")` for a timestamp. Named formats use the culture supplied to the evaluation context. The [expression support matrix](SUPPORT.md#scalar-control-expressions) lists the available masks.
+Use `=Format(Sum([Amount]),"Currency")` for a report total or `=Format([ReceivedOn],"General Date")` for a timestamp. Use `=Format([InStock],"Yes/No")` for English or Polish availability labels. Named formats use the culture supplied to the evaluation context. The [expression support matrix](SUPPORT.md#scalar-control-expressions) lists the available masks.
 
 To show a due date one month after receipt, supply an unspecified local `DateTime` for `ReceivedOn`. Adding a month to January 31 clips the result to the last day of February. `DateDiff` counts calendar boundaries, so two timestamps a minute apart can span a day. For weekly reports, `=DateDiff("ww",[Opened],[Closed],2)` counts Mondays crossed. Use `=DateDiff("w",[Opened],[Closed])` to count complete seven-day spans between dates. `=Weekday([Opened],2)` numbers Monday as day 1. To label calendar weeks, use `=DatePart("ww",[Opened],2,2)`. Weeks begin on Monday and the first week contains at least four days of the new year. A date at the end of December can therefore fall in week 1.
 

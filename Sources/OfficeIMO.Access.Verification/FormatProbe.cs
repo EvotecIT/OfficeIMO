@@ -9,8 +9,12 @@ namespace OfficeIMO.Access.Verification {
                 foreach (string mask in new[] { "Fixed", "Standard", "Percent", "Scientific", "Currency" })
                     expressions.Add(AccessExpression.Parse($@"=Format([{field}],""{mask}"")"));
             foreach (string source in new[] { "[RecordedAt]", "TimeSerial(0,0,0)", "TimeSerial(13,15,0)" })
-                foreach (string mask in new[] { "General Date", "Short Date", "Long Time", "Short Time" })
+                foreach (string mask in new[] { "General Date", "Short Date", "Medium Date", "Long Date", "Long Time", "Medium Time", "Short Time" })
                     expressions.Add(AccessExpression.Parse($@"=Format({source},""{mask}"")"));
+            if (CultureInfo.CurrentCulture.TwoLetterISOLanguageName is "pl" or "en")
+                foreach (string field in new[] { "Distance", "Price", "InStock", "Units" })
+                    foreach (string mask in new[] { "Yes/No", "True/False", "On/Off" })
+                        expressions.Add(AccessExpression.Parse($@"=Format([{field}],""{mask}"")"));
             expressions.Add(AccessExpression.Parse(@"=Format(1125*1000,""Standard"")"));
             var results = rows.Select(row => {
                 var context = new AccessExpressionContext(CultureInfo.CurrentCulture, new DateTime(2024, 12, 23), row);
