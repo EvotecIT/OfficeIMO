@@ -210,6 +210,56 @@ namespace OfficeIMO.Access.Tests {
         [Theory]
         [InlineData(AccessFileFormat.Mdb)]
         [InlineData(AccessFileFormat.Accdb)]
+        public void ChangeLocalQueryDefinitionsWithoutRunningThem(AccessFileFormat format) {
+            using var model = AccessDocument.Create(new AccessCreateOptions { Format = format });
+            var items = model.Tables.Add("Items");
+            items.Columns.Add("KeyId", AccessDataType.Int32);
+            items.Columns.Add("Title", AccessDataType.ShortText);
+            items.AppendRow(new AccessRowValues { ["KeyId"] = 1, ["Title"] = "Original" });
+            model.Tables.Add("Other").Columns.Add("KeyId", AccessDataType.Int32);
+            using var input = new MemoryStream();
+            model.Save(input);
+            using var document = AccessDocument.Load(input);
+            var id = document.Tables["Items"].Columns["KeyId"];
+            var label = document.Tables["Items"].Columns["Title"];
+            var other = document.Tables["Other"].Columns["KeyId"];
+            var change = document.Queries.Add("Change", AccessAction.UpdateWhereEqual(id, "OldKey", label, "OldTitle"));
+            var remove = document.Queries.Add("DeleteRow", AccessAction.DeleteWhereEqual(other, "OldKey"));
+            var pivot = document.Queries.Add("Totals", new AccessCrosstab(label, id, label));
+            int nativeId = document.Catalog["Change"].NativeId;
+            using (document.BeginUpdate()) {
+                remove.Replace(AccessAction.DeleteWhereEqual(id, "InputKey"));
+                document.Queries.Remove("Totals");
+                change.Rename("Temporary");
+            }
+            Assert.Same(pivot, document.Queries["Totals"]);
+            Assert.Equal("OldKey", Assert.Single(remove.Parameters).Name);
+            Assert.Equal("Change", change.Name);
+            Assert.Throws<NotSupportedException>(() => change.Replace(AccessAction.DeleteWhereEqual(id, "InputKey")));
+            change.Replace(AccessAction.UpdateWhereEqual(id, "InputKey", label, "InputTitle"));
+            change.Rename("EditTitle");
+            remove.Replace(AccessAction.DeleteWhereEqual(id, "InputKey"));
+            pivot.Replace(new AccessCrosstab(label, id, id));
+            Assert.All(document.Dependencies.Where(d => d.Kind == "query-table"),
+                d => Assert.Equal(document.Tables["Items"].Id, d.TargetObjectId));
+            using var output = new MemoryStream();
+            document.Save(output);
+            using var copy = AccessDocument.Load(output);
+            Assert.Equal(nativeId, copy.Catalog["EditTitle"].NativeId);
+            Assert.Equal(new[] { "InputKey", "InputTitle" }, copy.Queries["EditTitle"].Parameters.Select(p => p.Name));
+            Assert.Equal(remove.Sql, copy.Queries["DeleteRow"].Sql);
+            Assert.Contains("Count([KeyId])", copy.Queries["Totals"].Sql);
+            copy.Queries.Remove("DeleteRow");
+            Assert.Equal(2, copy.Queries.Count);
+            using var rows = copy.Tables["Items"].OpenDataReader();
+            Assert.True(rows.Read());
+            Assert.Equal("Original", rows["Title"]);
+            Assert.False(rows.Read());
+        }
+
+        [Theory]
+        [InlineData(AccessFileFormat.Mdb)]
+        [InlineData(AccessFileFormat.Accdb)]
         public void AddFirstNativeSelectAndRestoreAnUncommittedAddition(AccessFileFormat format) {
             using var model = AccessDocument.Create(new AccessCreateOptions { Format = format });
             model.Tables.Add("Items").Columns.Add("KeyId", AccessDataType.Int32);
@@ -227,7 +277,7 @@ namespace OfficeIMO.Access.Tests {
             Assert.Empty(document.Dependencies);
             Assert.Throws<InvalidOperationException>(() => discarded.Rename("Detached"));
             Assert.Throws<NotSupportedException>(() => document.Queries.Add("Raw", "SELECT 1"));
-            Assert.Throws<NotSupportedException>(() => document.Queries.Add("Action", AccessAction.DeleteWhereEqual(id, "FilterId")));
+            Assert.Throws<NotSupportedException>(() => document.Queries.Add("Combined", new AccessUnion(new AccessSelect(id), new AccessSelect(id))));
             var first = document.Queries.Add("FirstLookup", select);
             var second = document.Queries.Add("SecondLookup", new AccessSelect(id));
             Assert.NotEqual(document.Catalog[first.Name].NativeId, document.Catalog[second.Name].NativeId);

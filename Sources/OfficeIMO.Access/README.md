@@ -66,7 +66,7 @@ database.Queries.Add("ById", projection.WhereEqual(id, "MatchId").OrderBy(name))
 database.Save("Customers.accdb");
 ```
 
-While the database is still a new model, use `database.Queries["ById"].Replace(projection.OrderBy(id))` to change the query and its parameters. Call `Rename("CustomerList")` on the same query or `database.Queries.Remove("ById")` to discard the original. A `BeginUpdate()` scope rolls back all three operations if disposed without committing. For a local Jet 4 or ACE 12 database containing only tables, relationships and supported SELECT definitions, use fields from the reopened document to replace a query.
+While the database is still a new model, use `database.Queries["ById"].Replace(projection.OrderBy(id))` to change the query and its parameters. Call `Rename("CustomerList")` on the same query or `database.Queries.Remove("ById")` to discard the original. A `BeginUpdate()` scope rolls back all three operations if disposed without committing. For a local Jet 4 or ACE 12 database containing only tables, relationships and supported single-table queries, use fields from the reopened document to replace a query.
 
 ```csharp
 using var loaded = AccessDocument.Load("Customers.accdb");
@@ -75,8 +75,12 @@ loaded.Queries["ById"].Replace(new AccessSelect(fields["LastName"], fields["Cust
     .WhereEqual(fields["CustomerId"], "MatchId")
     .OrderBy(fields["LastName"], descending: true));
 loaded.Queries["ById"].Rename("CustomerLookup");
+loaded.Queries.Add("ChangeName", AccessAction.UpdateWhereEqual(
+    fields["CustomerId"], "MatchId", fields["LastName"], "NewName"));
 loaded.Save("Updated.accdb");
 ```
+
+The example stores the UPDATE definition without changing customer records. Loaded files also accept `AccessAction.DeleteWhereEqual` and `AccessCrosstab`. Use `Replace` with the same query kind. An Access design save can add native records that prevent further edits. See the [supported query layouts](SUPPORT.md).
 
 Use `loaded.Queries.Add("AllCustomers", new AccessSelect(fields["CustomerId"], fields["LastName"]))` to add another SELECT to the same database. To remove a saved query, call `loaded.Queries.Remove("CustomerLookup")` before saving. Removal also deletes that query's permission records and default navigation entry. Renaming keeps the query's identity. Custom navigation links block both operations.
 

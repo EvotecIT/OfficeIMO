@@ -13,28 +13,44 @@ namespace OfficeIMO.Access {
             return ApplicationStreams.All(s => expected.Remove(s.Path)) && expected.Count == 0;
         }
 
+        private bool SupportsLocalQueryEdits() {
+            if (!SupportsCatalogEdit(allowLocalQueries: true)) return false;
+            try {
+                foreach (var query in Queries) AccessNativeWriter.RequireLocalQuery(this, query);
+                return true;
+            } catch (Exception ex) when (ex is NotSupportedException or ArgumentException or InvalidOperationException) {
+                return false;
+            }
+        }
+
+        private static AccessTable LocalQuerySource(AccessQuery definition) => definition switch {
+            AccessSelect select => select.Source,
+            AccessAction action => action.Match.Table,
+            AccessCrosstab crosstab => crosstab.Row.Table,
+            _ => throw new NotSupportedException("Choose a single-table SELECT, UPDATE, DELETE or crosstab.")
+        };
+
         internal AccessQueryDefinition AddNativeQuery(string name, AccessQuery definition) {
             EnsureMutationAllowed();
-            if (definition is not AccessSelect select)
-                throw new NotSupportedException("Only local SELECTs can be added to a loaded database.");
+            var table = LocalQuerySource(definition);
             int last = Catalog.Where(e => e.NativeId < 0).Select(e => e.NativeId).DefaultIfEmpty().Max();
             int id = last == 0 ? int.MinValue : last + 1;
             if (id >= 0) throw new NotSupportedException("The catalog has exhausted the query identifier range.");
             AccessQueryDefinition? added = null;
             EditSavedQuery(null, (writer, source) => {
-                writer.AddSelect(source, id, name, select);
+                writer.AddSavedQuery(source, id, name, definition);
                 if (ApplicationStreams.Count != 0) writer.ChangeQueryNavigation(source, id, null, name);
             }, (candidate, writer) => {
                 var result = candidate.Queries[name];
                 var entry = CopyCatalogEntry(candidate.Catalog.Single(e => e.NativeId == id));
-                if (entry.NativeType != 5 || entry.Name != name || result.Sql != select.Sql ||
+                if (entry.NativeType != 5 || entry.Name != name || result.NativeFlags != definition.Flags || result.Sql != definition.Sql ||
                     candidate.Queries.Count != Queries.Count + 1)
-                    throw new InvalidDataException("The new saved SELECT failed native verification.");
+                    throw new InvalidDataException("The new saved query failed native verification.");
                 var query = new AccessQueryDefinition(this, name, result.Sql, result.NativeRecords.ToArray()) {
                     NativeFlags = result.NativeFlags, Parameters = result.Parameters
                 };
                 var previous = Dependencies;
-                var dependency = new AccessDependency(query.Id, "query-table", select.Source.Name, select.Source.Id);
+                var dependency = new AccessDependency(query.Id, "query-table", table.Name, table.Id);
                 var updated = Array.AsReadOnly(previous.Concat(new[] { dependency }).ToArray());
                 InstallSchema(candidate, writer, query.Id, "query.add", () => {
                     Queries.Items.Add(query);
@@ -53,34 +69,35 @@ namespace OfficeIMO.Access {
 
         internal void ReplaceNativeQuery(AccessQueryDefinition query, AccessQuery definition) {
             EnsureMutationAllowed();
-            if (definition is not AccessSelect select)
-                throw new NotSupportedException("Only local SELECT definitions can replace a loaded query.");
-            select.Validate(this);
+            if (definition.Flags != query.NativeFlags)
+                throw new NotSupportedException("Replace a loaded query with the same query kind.");
+            definition.Validate(this);
+            var table = LocalQuerySource(definition);
             int id = Catalog.Single(e => e.NativeType == 5 && e.Name == query.Name).NativeId;
-            EditSavedQuery(null, (writer, source) => writer.ReplaceSelect(source, id, select, query.NativeRecords.Count),
-                (candidate, writer) => ApplyReplacement(query, select, candidate, writer));
+            EditSavedQuery(null, (writer, source) => writer.ReplaceQueryRows(source, id, definition, query.NativeRecords.Count),
+                (candidate, writer) => ApplyReplacement(query, table, definition, candidate, writer));
         }
 
         private void EditSavedQuery(int? removedId, Action<AccessNativeWriter, AccessNativeDatabase> edit,
             Action<AccessDocument, AccessNativeWriter> install, int? addedId = null) {
-            var source = RequireCatalogEdit(allowSelects: true);
+            var source = RequireCatalogEdit(allowLocalQueries: true);
             ValidateSourceIdentity(default);
             long limit = new AccessSaveOptions().MaxOutputBytes;
             CheckRecoveryBudget(limit);
             using var allowance = source.PreserveMutationMetadataAllowance();
-            AccessNativeWriter.RequireTableCatalog(this, source, default, allowSelects: true);
+            AccessNativeWriter.RequireTableCatalog(this, source, default, allowLocalQueries: true);
             var writer = AccessNativeWriter.StartTableEdit(source, limit, default);
             edit(writer, source);
             CheckRecoveryBudget(limit, checked(2 * writer.Length));
             using var candidate = OpenCandidate(writer, limit, default);
-            AccessNativeWriter.RequireTableCatalog(candidate, candidate.NativeDatabase!, default, allowSelects: true);
+            AccessNativeWriter.RequireTableCatalog(candidate, candidate.NativeDatabase!, default, allowLocalQueries: true);
             if (ApplicationStreams.Count != 0) {
                 if (!candidate.HasBlankDesktopProject())
-                    throw new InvalidDataException("The saved SELECT changed application storage.");
+                    throw new InvalidDataException("The saved query changed application storage.");
                 foreach (var stream in ApplicationStreams) {
                     var copy = candidate.ApplicationStreams.Single(s => s.Path == stream.Path);
                     if (copy.NativeId != stream.NativeId || !copy.Payload.GetBytes().SequenceEqual(stream.Payload.GetBytes()))
-                        throw new InvalidDataException("The saved SELECT changed an application stream.");
+                        throw new InvalidDataException("The saved query changed an application stream.");
                 }
             }
             // The same comparison excludes the two grants on the larger side for either add or removal.
@@ -89,13 +106,13 @@ namespace OfficeIMO.Access {
             install(candidate, writer);
         }
 
-        private void ApplyReplacement(AccessQueryDefinition query, AccessSelect select, AccessDocument candidate, AccessNativeWriter writer) {
+        private void ApplyReplacement(AccessQueryDefinition query, AccessTable table, AccessQuery definition, AccessDocument candidate, AccessNativeWriter writer) {
             var result = candidate.Queries[query.Name];
-            if (result.Sql != select.Sql || candidate.Queries.Count != Queries.Count)
-                throw new InvalidDataException("The saved SELECT failed native verification.");
+            if (result.NativeFlags != definition.Flags || result.Sql != definition.Sql || candidate.Queries.Count != Queries.Count)
+                throw new InvalidDataException("The saved query failed native verification.");
             var dependencies = Dependencies;
             var updated = Array.AsReadOnly(dependencies.Select(d => d.SourceObjectId == query.Id && d.Kind == "query-table"
-                ? new AccessDependency(query.Id, d.Kind, select.Source.Name, select.Source.Id) : d).ToArray());
+                ? new AccessDependency(query.Id, d.Kind, table.Name, table.Id) : d).ToArray());
             Action? restore = null;
             InstallSchema(candidate, writer, query.Id, "query.replace", () => {
                 restore = query.PrepareNativeReplacement(result);
@@ -119,7 +136,7 @@ namespace OfficeIMO.Access {
             var dependencies = Dependencies;
             EditSavedQuery(name == null ? id : null, (writer, source) => {
                 if (ApplicationStreams.Count != 0) writer.ChangeQueryNavigation(source, id, previousName, name);
-                if (name == null) writer.ReplaceSelect(source, id, null, query.NativeRecords.Count);
+                if (name == null) writer.ReplaceQueryRows(source, id, null, query.NativeRecords.Count);
                 writer.ChangeCatalogEntry(source, id, name);
             }, (candidate, writer) => {
                 if (name != null) {

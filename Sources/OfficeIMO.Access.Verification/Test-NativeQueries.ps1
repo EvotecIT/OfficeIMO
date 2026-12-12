@@ -15,7 +15,7 @@ $probe = Join-Path $build 'bin/OfficeIMO.Access.Verification/release/OfficeIMO.A
 dotnet $probe --create-queries $root
 if ($LASTEXITCODE) { throw 'Synthetic query creation failed.' }
 
-function Test-QueryDefinitions($Database) {
+function Test-QueryDefinitions($Database, [switch]$LocalEdits) {
     foreach ($item in $Database.QueryDefs) {
         if ($item.Name -in 'InitialLookup','Obsolete') { throw "Stale query $($item.Name)." }
     }
@@ -25,6 +25,10 @@ function Test-QueryDefinitions($Database) {
         ByName = @(16, 'TRANSFORM Count([CustomerId]) SELECT [Last Name] FROM Customers GROUP BY [Last Name] PIVOT [CustomerId];')
         RemoteQuery = @(112, 'SELECT 1 AS Example')
     }
+    if ($LocalEdits) {
+        $definitions.Remove('RemoteQuery')
+        if ($Database.QueryDefs.Count -ne 5) { throw 'Unexpected local catalog size.' }
+    }
     foreach ($key in $definitions.Keys) {
         $definition = $Database.QueryDefs.Item($key)
         try {
@@ -32,10 +36,26 @@ function Test-QueryDefinitions($Database) {
             if ($definition.Type -ne $definitions[$key][0] -or !$sql.EndsWith($definitions[$key][1])) {
                 throw "Unexpected saved definition for $key $sql"
             }
+            if ($LocalEdits) {
+                $expected = switch ($key) {
+                    'ChangeById' { 'MatchId=4,NewName=10' }
+                    'RemoveById' { 'MatchId=4' }
+                    'ByName' { '' }
+                }
+                $parameters = foreach ($parameter in $definition.Parameters) { "$($parameter.Name)=$($parameter.Type)" }
+                if (($parameters -join ',') -cne $expected) { throw "Unexpected parameters for $key." }
+            }
             if ($key -eq 'RemoteQuery' -and ($definition.Connect -cne 'ODBC;' -or !$definition.ReturnsRecords)) {
                 throw 'Expected an unconfigured record-returning ODBC query.'
             }
         } finally { $definition.Close() }
+    }
+    if ($LocalEdits) {
+        foreach ($key in 'LookupItem','AddedLookup') {
+            $sibling = $Database.QueryDefs.Item($key)
+            try { $sibling.SQL } finally { $sibling.Close() }
+        }
+        return
     }
     foreach ($key in 'Combined','UniqueIds') {
         $union = $Database.QueryDefs.Item($key)
@@ -162,7 +182,23 @@ try {
                 } finally { $query.Close() }
             } finally { $db.Close() }
         }
+        $local = Join-Path $root ($name.Replace('queries.', 'local.'))
+        $db = $dao.OpenDatabase($added, $false, $true)
+        try { $siblings = foreach ($key in 'LookupItem','AddedLookup') { $db.QueryDefs.Item($key).SQL } }
+        finally { $db.Close() }
+        dotnet $probe --edit-local-queries $added $local
+        if ($LASTEXITCODE) { throw 'Editing local query definitions failed.' }
+        $db = $dao.OpenDatabase($local, $false, $true)
+        try { $initial = Test-QueryDefinitions $db -LocalEdits } finally { $db.Close() }
+        Save-AccessQueryDesign $app $local @('ChangeById','RemoveById','ByName')
+        $db = $dao.OpenDatabase($local, $false, $true)
+        try { $resaved = Test-QueryDefinitions $db -LocalEdits } finally { $db.Close() }
+        if (($initial -join [char]0) -cne ($siblings -join [char]0) -or
+            ($resaved -join [char]0) -cne ($siblings -join [char]0)) { throw 'A sibling SELECT changed.' }
+        dotnet $probe --verify-local-queries $local
+        if ($LASTEXITCODE) { throw 'Reading Access-resaved local queries failed.' }
         [ordered]@{
+            localEdits = (Get-FileHash -LiteralPath $local).Hash
             added = (Get-FileHash -LiteralPath $added).Hash
             catalog = (Get-FileHash -LiteralPath $catalog).Hash
             database = $name

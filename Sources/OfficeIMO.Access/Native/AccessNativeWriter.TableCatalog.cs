@@ -26,7 +26,7 @@ namespace OfficeIMO.Access {
         }
 
         private void AddCatalogEntries(AccessNativeDatabase database, List<(int Id, string Name, byte[]? Properties)> entries,
-            short objectType) {
+            short objectType, int flags = 0) {
             bool relationship = objectType == 8;
             // DAO creates desktop queries with the inheritable owner rights of the Tables container.
             int ownerRights = objectType == 5 && database.Document.ApplicationStreams.Count != 0 ? 1048319 : 983294;
@@ -39,7 +39,7 @@ namespace OfficeIMO.Access {
             foreach (var entry in entries) {
                 records.Add(CatalogValues(objects, new Dictionary<string, object?> {
                     ["Id"] = entry.Id, ["Name"] = entry.Name, ["ParentId"] = relationship ? 0x0f000003 : 0x0f000001,
-                    ["Type"] = objectType, ["Flags"] = 0, ["Owner"] = Principal(0x103),
+                    ["Type"] = objectType, ["Flags"] = flags, ["Owner"] = Principal(0x103),
                     ["DateCreate"] = timestamp, ["DateUpdate"] = timestamp, ["LvProp"] = entry.Properties
                 }));
                 foreach (int sid in new[] { 0x103, 0x102 }) {

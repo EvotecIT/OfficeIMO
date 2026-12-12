@@ -26,7 +26,47 @@ namespace OfficeIMO.Access {
             }
             var sort = records.FirstOrDefault(r => r.Attribute == 11);
             if (sort != null) select = select.OrderBy(Field(sort.Expression), sort.Name1 == "d");
-            var expected = QueryRows(0, select).OrderBy(r => (byte)r[1]!).ToArray();
+            VerifyRecords(query, select);
+            return select;
+        }
+
+        internal static void RequireLocalQuery(AccessDocument document, AccessQueryDefinition query) {
+            if (query.NativeFlags == 0) {
+                RequireCanonicalSelect(document, query);
+                return;
+            }
+            NotSupportedException Unsupported() => new NotSupportedException($"Query '{query.Name}' is not a qualified local definition.");
+            var records = query.NativeRecords;
+            if (!query.HasSql || records.Count > 9) throw Unsupported();
+            var source = records.FirstOrDefault(r => r.Attribute == 5)?.Name1;
+            var table = document.Tables.FirstOrDefault(t => t.Name == source);
+            if (table == null || table.IsLinked || table.IsSystem) throw Unsupported();
+            AccessColumn Field(string? expression) =>
+                table.Columns.FirstOrDefault(c => expression == $"[{c.Name}]") ?? throw Unsupported();
+            var columns = records.Where(r => r.Attribute == 6).ToArray();
+            AccessQuery model;
+            if (query.NativeFlags == 0x10 && columns.Length == 3) {
+                var count = table.Columns.FirstOrDefault(c => columns[0].Expression == $"Count([{c.Name}])") ?? throw Unsupported();
+                model = new AccessCrosstab(Field(columns[1].Expression), Field(columns[2].Expression), count);
+            } else if (query.NativeFlags is 0x20 or 0x30 && query.Parameters.Count == (query.NativeFlags == 0x20 ? 1 : 2)) {
+                string key = query.Parameters[0].Name;
+                var where = records.FirstOrDefault(r => r.Attribute == 8)?.Expression;
+                var match = table.Columns.FirstOrDefault(c => where == $"[{table.Name}].[{c.Name}] = [{key}]") ?? throw Unsupported();
+                if (query.NativeFlags == 0x20) model = AccessAction.DeleteWhereEqual(match, key);
+                else {
+                    if (columns.Length != 1) throw Unsupported();
+                    var target = table.Columns.FirstOrDefault(c => c.Name == columns[0].Name2) ?? throw Unsupported();
+                    model = AccessAction.UpdateWhereEqual(match, key, target, query.Parameters[1].Name);
+                }
+            } else throw Unsupported();
+            model.Validate(document);
+            VerifyRecords(query, model);
+        }
+
+        private static void VerifyRecords(AccessQueryDefinition query, AccessQuery model) {
+            NotSupportedException Unsupported() => new NotSupportedException($"Query '{query.Name}' has unqualified native attributes.");
+            var records = query.NativeRecords;
+            var expected = QueryRows(0, model).OrderBy(r => (byte)r[1]!).ToArray();
             // Access 16 adds Text(255) and explicit zero extras on design save.
             // Compare each native argument below, including the complete predicate.
             if (expected.Length != records.Count) throw Unsupported();
@@ -37,10 +77,10 @@ namespace OfficeIMO.Access {
                     !order.SequenceEqual((byte[])row[2]!) || record.Name1 != (string?)row[3] ||
                     record.Name2 != (string?)row[4] || record.Expression != (string?)row[5] ||
                     record.Flag != (short?)row[6]) throw Unsupported();
+                if (record.Extra != null && model is not AccessSelect) throw Unsupported();
                 if (record.Extra != null && !(record.Extra == 0 && record.Attribute is 2 or 5 or 6 or 8 or 11) &&
                     !(record.Extra == 255 && record.Attribute == 2 && record.Flag == 10)) throw Unsupported();
             }
-            return select;
         }
 
         internal static void VerifyQueryPermissions(AccessNativeDatabase source, AccessNativeDatabase candidate, int? removedId) {
@@ -59,13 +99,13 @@ namespace OfficeIMO.Access {
             if (after.Read(default)) throw new InvalidDataException("The saved query added an access-control record.");
         }
 
-        internal void AddSelect(AccessNativeDatabase database, int id, string name, AccessSelect select) {
+        internal void AddSavedQuery(AccessNativeDatabase database, int id, string name, AccessQuery definition) {
             ValidateName(name);
-            AddCatalogEntries(database, new List<(int, string, byte[]?)> { (id, name, null) }, objectType: 5);
-            ReplaceSelect(database, id, select, 0);
+            AddCatalogEntries(database, new List<(int, string, byte[]?)> { (id, name, null) }, objectType: 5, flags: definition.Flags);
+            ReplaceQueryRows(database, id, definition, 0);
         }
 
-        internal void ReplaceSelect(AccessNativeDatabase database, int id, AccessSelect? select, int expectedCount) {
+        internal void ReplaceQueryRows(AccessNativeDatabase database, int id, AccessQuery? definition, int expectedCount) {
             var table = database.Definition(4, "MSysQueries", default);
             if (!table.Columns.Select(c => c.Name).SequenceEqual(new[] {
                 "ObjectId", "Attribute", "Order", "Name1", "Name2", "Expression", "Flag", "LvExtra" }) ||
@@ -76,7 +116,7 @@ namespace OfficeIMO.Access {
                 while (rows.Read(default))
                     if (rows.GetValue(0, default) is int owner && owner == id) removals.Add(rows.CurrentPointer);
             if (removals.Count != expectedCount) throw new InvalidDataException("Saved query rows changed.");
-            MutateApplicationRows(database, table, select == null ? Array.Empty<object?[]>() : QueryRows(id, select).ToArray(), removals);
+            MutateApplicationRows(database, table, definition == null ? Array.Empty<object?[]>() : QueryRows(id, definition).ToArray(), removals);
         }
     }
 }

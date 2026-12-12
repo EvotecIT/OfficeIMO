@@ -34,7 +34,7 @@
     {
       "operation": "native.query.edit",
       "supported": true,
-      "boundary": "Add, replace, rename or remove a saved SELECT in a fully loaded local Jet 4 or ACE 12 table catalog with qualified single-table SELECT records and permission layouts, including the Access 16 empty desktop project. Replacement and renaming preserve identity. Removal drops the associated grants and default navigation references. No SQL or VBA execution."
+      "boundary": "Add, replace within the same kind, rename or remove a saved SELECT, parameterized UPDATE or DELETE, or Count crosstab in a fully loaded local Jet 4 or ACE 12 table catalog with qualified single-table records and permission layouts, including the Access 16 empty desktop project. Replacement and renaming preserve identity. Removal drops the associated grants and default navigation references. No SQL or VBA execution."
     },
     {
       "operation": "native.query.records.read",

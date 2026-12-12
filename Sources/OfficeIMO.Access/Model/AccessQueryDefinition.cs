@@ -10,7 +10,7 @@ namespace OfficeIMO.Access {
                 throw new ArgumentException("Tables and saved queries share a namespace.", nameof(name));
         }
 
-        /// <summary>Removes a modeled query or a qualified native SELECT when no unparsed query might reference it.</summary>
+        /// <summary>Removes a modeled query or a qualified native local query when no unparsed query might reference it.</summary>
         public void Remove(string name) {
             var query = this[name];
             if (Document.CatalogStatus != AccessCatalogStatus.Modeled) {
@@ -33,7 +33,7 @@ namespace OfficeIMO.Access {
                 throw new NotSupportedException("Unparsed SQL may depend on this query.");
         }
 
-        /// <summary>Adds a modeled query or a local SELECT to a qualified loaded database.</summary>
+        /// <summary>Adds a modeled query or a single-table SELECT, UPDATE, DELETE or Count crosstab to a qualified loaded database.</summary>
         public AccessQueryDefinition Add(string name, AccessQuery definition) {
             if (definition == null) throw new ArgumentNullException(nameof(definition));
             ValidateQueryName(name);
@@ -63,7 +63,7 @@ namespace OfficeIMO.Access {
         private string? _sql;
         internal AccessQueryDefinition(AccessDocument document, string name, string sql) : this(document, name, sql ?? throw new ArgumentNullException(nameof(sql)), Array.Empty<AccessQueryRecord>()) { }
         internal AccessQueryDefinition(AccessDocument document, string name, string? sql, AccessQueryRecord[] records) : base(document, name) { _sql = sql; NativeRecords = Array.AsReadOnly(records); }
-        /// <summary>Renames a modeled query or a qualified native SELECT. No SQL or VBA text is rewritten.</summary>
+        /// <summary>Renames a modeled query or a qualified native local query. No SQL or VBA text is rewritten.</summary>
         public void Rename(string name) {
             EnsureAttached();
             Document.Queries.ValidateQueryName(name, this);
@@ -94,7 +94,7 @@ namespace OfficeIMO.Access {
             };
         }
 
-        /// <summary>Replaces a modeled definition or a qualified native SELECT, preserving the query name and identity.</summary>
+        /// <summary>Replaces a modeled definition or a qualified native local query of the same kind, preserving the query name and identity.</summary>
         public void Replace(AccessQuery definition) {
             EnsureAttached();
             if (definition == null) throw new ArgumentNullException(nameof(definition));

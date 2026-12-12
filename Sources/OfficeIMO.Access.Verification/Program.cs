@@ -505,6 +505,40 @@ if (args.Length == 3 && args[0] == "--add-select") {
     return;
 }
 
+if (args.Length == 2 && args[0] == "--verify-local-queries") {
+    using var document = AccessDocument.Load(args[1]);
+    if (document.Queries.Count != 5 ||
+        !document.Queries["ChangeById"].Sql.Contains("SET [Last Name] = [NewName]", StringComparison.Ordinal) ||
+        !document.Queries["RemoveById"].Sql.Contains("DELETE FROM [Customers]", StringComparison.Ordinal) ||
+        !document.Queries["ByName"].Sql.Contains("GROUP BY [Last Name]\nPIVOT [CustomerId]", StringComparison.Ordinal))
+        throw new InvalidDataException("Local definitions changed on design save.");
+    if (document.Queries["ChangeById"].NativeRecords.Any(r => r.Attribute == 8 && r.Extra != null)) {
+        if (document.Capabilities.Single(c => c.Operation == "native.query.edit").IsSupported)
+            throw new InvalidDataException("Unexpected support for additional predicate metadata.");
+        ExpectUnsupported(() => document.Queries["ChangeById"].Rename("Rejected"));
+        if (document.ChangeJournal.Count != 0) throw new InvalidDataException("Unsupported query edit changed the catalog.");
+    }
+    return;
+}
+
+if (args.Length == 3 && args[0] == "--edit-local-queries") {
+    using var document = AccessDocument.Load(args[1]);
+    var fields = document.Tables["Customers"].Columns;
+    var id = fields["CustomerId"];
+    var name = fields["Last Name"];
+    var update = document.Queries.Add("OldName", AccessAction.UpdateWhereEqual(id, "OldKey", name, "OldValue"));
+    var delete = document.Queries.Add("RemoveById", AccessAction.DeleteWhereEqual(id, "OldKey"));
+    var pivot = document.Queries.Add("ByName", new AccessCrosstab(name, id, name));
+    document.Queries.Add("Discard", AccessAction.DeleteWhereEqual(id, "OldKey"));
+    document.Queries.Remove("Discard");
+    update.Rename("ChangeById");
+    update.Replace(AccessAction.UpdateWhereEqual(id, "MatchId", name, "NewName"));
+    delete.Replace(AccessAction.DeleteWhereEqual(id, "MatchId"));
+    pivot.Replace(new AccessCrosstab(name, id, id));
+    document.Save(args[2]);
+    return;
+}
+
 if (args.Length == 3 && args[0] == "--change-query-catalog") {
     using var document = AccessDocument.Load(args[1]);
     var query = document.Queries["MatchCustomer"];
