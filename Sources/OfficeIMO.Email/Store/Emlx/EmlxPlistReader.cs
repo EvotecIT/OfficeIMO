@@ -1,5 +1,6 @@
 using System.Xml;
 using System.Xml.Linq;
+using OfficeIMO.Core.Internal;
 
 namespace OfficeIMO.Email.Store;
 
@@ -92,7 +93,7 @@ internal static class EmlxPlistReader {
             throw new FormatException("An EMLX property-list date is invalid.");
         }
         if (string.Equals(name, "data", StringComparison.OrdinalIgnoreCase)) {
-            try { return Convert.FromBase64String(element.Value); }
+            try { return OfficeBase64.FromBase64String(element.Value); }
             catch (FormatException) { throw new FormatException("An EMLX property-list data value is invalid base64."); }
         }
         if (string.Equals(name, "string", StringComparison.OrdinalIgnoreCase)) return element.Value;

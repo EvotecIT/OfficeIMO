@@ -36,7 +36,7 @@ internal static partial class PdfWriter {
                 if (cffProgram != null && cffProgram.TryGetGlyphId(char.ConvertToUtf32(scalar, 0), out int glyphId) && glyphId > 0)
                     glyph = cffProgram.EncodeTextAsGlyphHex(scalar);
                 double exactWidth = width ?? space.AdvanceWidth1000.GetValueOrDefault();
-                double roundedWidth = Math.Round(exactWidth, 9);
+                double roundedWidth = OfficeRounding.Round(exactWidth, 9);
                 var key = (scalar, roundedWidth > 0 ? roundedWidth : exactWidth, glyph);
                 if (!_codes.TryGetValue(key, out var mapped)) {
                     if (Banks.Count == 0 || Banks[Banks.Count - 1].Scalars.Count == 255 || (cff && Banks[Banks.Count - 1].Codes.Contains(glyph!)))

@@ -1,4 +1,5 @@
 using Microsoft.Win32.SafeHandles;
+using OfficeIMO.Core.Internal;
 using System.Runtime.InteropServices;
 using System.Text;
 
@@ -46,6 +47,7 @@ namespace OfficeIMO.Internal {
                 if (!GetUnixMetadata(handle).IsRegularFile) {
                     throw new InvalidDataException("The filesystem entry is not a regular file.");
                 }
+                OfficeUnixFile.RestoreBlockingMode(handle);
                 return new FileStream(handle, FileAccess.Read, bufferSize, isAsync: false);
             } catch {
                 handle.Dispose();

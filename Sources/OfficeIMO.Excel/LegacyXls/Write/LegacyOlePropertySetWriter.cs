@@ -104,7 +104,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             return value switch {
                 null => Array.Empty<byte>(),
                 byte[] bytes => (byte[])bytes.Clone(),
-                _ => Convert.FromBase64String(Convert.ToString(value, CultureInfo.InvariantCulture) ?? string.Empty)
+                _ => OfficeBase64.FromBase64String(Convert.ToString(value, CultureInfo.InvariantCulture) ?? string.Empty)
             };
         }
     }

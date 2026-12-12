@@ -2,6 +2,7 @@ using System.Text.Json;
 using OfficeIMO.Drawing;
 using OfficeIMO.Html;
 using OfficeIMO.Html.Dom;
+using OfficeIMO.Core.Internal;
 
 namespace OfficeIMO.Jupyter.Import;
 
@@ -27,7 +28,7 @@ internal static partial class RNotebookHtmlImporter {
         }
         if (encoded.Length > (MaxImageBytes + 2L) / 3L * 4L) return null;
         try {
-            byte[] bytes = Convert.FromBase64String(encoded);
+            byte[] bytes = OfficeBase64.FromBase64String(encoded);
             if (bytes.Length > MaxImageBytes
                 || !OfficeImageReader.TryIdentifyByContent(bytes, null, out OfficeImageInfo image)
                 || image.Width < 1 || image.Height < 1 || (long)image.Width * image.Height > 16_000_000

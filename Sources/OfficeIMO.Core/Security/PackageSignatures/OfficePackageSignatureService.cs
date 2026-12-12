@@ -372,7 +372,7 @@ internal static partial class OfficePackageSignatureService {
             if (OfficePackageBase64.ExceedsDecodedByteLimit(value, options.MaxCertificateBytes)) {
                 throw new InvalidDataException("An embedded signer certificate exceeds the configured byte limit.");
             }
-            byte[] encoded = Convert.FromBase64String(value);
+            byte[] encoded = OfficeBase64.FromBase64String(value);
             if (encoded.LongLength > options.MaxCertificateBytes) {
                 throw new InvalidDataException("An embedded signer certificate exceeds the configured byte limit.");
             }

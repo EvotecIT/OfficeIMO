@@ -2,6 +2,7 @@ using System.Data;
 using System.Data.Common;
 using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
+using OfficeIMO.Core.Internal;
 
 namespace OfficeIMO.Data;
 
@@ -605,7 +606,7 @@ internal static class DataValueConverter {
             else if (targetType == typeof(DateTimeOffset)) result = DateTimeOffset.Parse(text, culture, DateTimeStyles.None);
             else if (targetType == typeof(TimeSpan) && TimeSpan.TryParseExact(text, "c", CultureInfo.InvariantCulture, out TimeSpan invariantTimeSpan)) result = invariantTimeSpan;
             else if (targetType == typeof(TimeSpan)) result = TimeSpan.Parse(text, culture);
-            else if (targetType == typeof(byte[])) result = Convert.FromBase64String(text);
+            else if (targetType == typeof(byte[])) result = OfficeBase64.FromBase64String(text);
 #if NET6_0_OR_GREATER
             else if (targetType == typeof(DateOnly) && dateTimeFormats is { Count: > 0 } &&
                      DateOnly.TryParseExact(text, dateTimeFormats as string[] ?? dateTimeFormats.ToArray(), culture, DateTimeStyles.None, out DateOnly formattedDateOnly)) result = formattedDateOnly;

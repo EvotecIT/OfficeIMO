@@ -1,6 +1,7 @@
 using System.Xml.Linq;
 using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.Word.OpenXml;
+using OfficeIMO.Core.Internal;
 
 namespace OfficeIMO.Word;
 
@@ -118,7 +119,7 @@ internal sealed partial class WordMl2003Projection {
                     if (decodedLength > _resourcePolicy.MaxPartUncompressedBytes || decodedLength > _remainingReconstructionBytes)
                         throw new InvalidDataException("WordML 2003 exceeds the decoded image resource limit.");
                     byte[] bytes;
-                    try { bytes = Convert.FromBase64String(encoded); }
+                    try { bytes = OfficeBase64.FromBase64String(encoded); }
                     catch (FormatException error) { throw new InvalidDataException("WordML 2003 contains an invalid image payload.", error); }
                     if (bytes.LongLength > _resourcePolicy.MaxPartUncompressedBytes || bytes.LongLength > _remainingReconstructionBytes)
                         throw new InvalidDataException("WordML 2003 exceeds the decoded image resource limit.");

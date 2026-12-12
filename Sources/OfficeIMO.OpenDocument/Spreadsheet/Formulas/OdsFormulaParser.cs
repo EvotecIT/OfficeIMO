@@ -209,7 +209,7 @@ internal sealed partial class OdsFormulaParser {
                 int digits = arguments.Count == 2 ? checked((int)RequireNumber(arguments[1].RequireScalar())) : 0;
                 digits = Math.Max(-15, Math.Min(15, digits));
                 double roundValue = RequireNumber(arguments[0].RequireScalar());
-                if (digits >= 0) return Number(Math.Round(roundValue, digits, MidpointRounding.AwayFromZero));
+                if (digits >= 0) return Number(OfficeRounding.Round(roundValue, digits, MidpointRounding.AwayFromZero));
                 double scale = Math.Pow(10D, -digits);
                 return Number(Math.Round(roundValue / scale, 0, MidpointRounding.AwayFromZero) * scale);
             case "POWER":

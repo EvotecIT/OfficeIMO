@@ -59,6 +59,10 @@ jobs:
         with:
           global-json-file: global.json
       - uses: ./.github/actions/nuget-cache
+      # The Word tests render Chinese text; without these fonts the PDF export reports a loss.
+      - name: Install multilingual fixture fonts
+        if: matrix.project == 'OfficeIMO.Word.Tests'
+        uses: ./.github/actions/fixture-fonts
       - name: Install the .NET ${{ inputs.channel || '11.0' }} runtime
         run: |
           curl -sSL https://dot.net/v1/dotnet-install.sh -o "$RUNNER_TEMP/dotnet-install.sh"

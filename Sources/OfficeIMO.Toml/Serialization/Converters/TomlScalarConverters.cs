@@ -1,4 +1,5 @@
 using System.Numerics;
+using OfficeIMO.Core.Internal;
 
 namespace OfficeIMO.Toml;
 
@@ -295,7 +296,7 @@ internal static class TomlTextConverters {
 
     public static readonly TomlTextConverter<byte[]> Base64 = new TomlTextConverter<byte[]>(static (string text, out byte[] bytes) => {
         try {
-            bytes = Convert.FromBase64String(text);
+            bytes = OfficeBase64.FromBase64String(text);
             return true;
         } catch (FormatException) {
             bytes = null!;

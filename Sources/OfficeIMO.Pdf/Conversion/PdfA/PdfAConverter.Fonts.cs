@@ -327,7 +327,7 @@ internal sealed partial class PdfAConverter {
                     int unicode = ResourceResolver.TryDecodeStandardGlyphName(glyphNames[code]!, out string? text) && text is { Length: > 0 } ? char.ConvertToUtf32(text, 0) : 0;
                     width = ExpectedWidth(font, null, code, unicode, standardFont) ?? program.GetExactGlyphWidth1000(glyph);
                 }
-                widths.Items.Add(new PdfNumber(Math.Round(width, 3)));
+                widths.Items.Add(new PdfNumber(OfficeRounding.Round(width, 3)));
             }
             font.Items["FirstChar"] = new PdfNumber(first);
             font.Items["LastChar"] = new PdfNumber(last);

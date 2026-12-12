@@ -385,7 +385,7 @@ namespace OfficeIMO.Excel {
                 if (AreFormulaNumbersEqual(sorted[index], number)) {
                     result = index / denominator;
                     if (significance.HasValue) {
-                        result = Math.Round(result, significance.Value, MidpointRounding.AwayFromZero);
+                        result = OfficeRounding.Round(result, significance.Value, MidpointRounding.AwayFromZero);
                     }
 
                     return IsFinite(result);
@@ -402,7 +402,7 @@ namespace OfficeIMO.Excel {
                 double fraction = (number - lower) / (upper - lower);
                 result = (index + fraction) / denominator;
                 if (significance.HasValue) {
-                    result = Math.Round(result, significance.Value, MidpointRounding.AwayFromZero);
+                    result = OfficeRounding.Round(result, significance.Value, MidpointRounding.AwayFromZero);
                 }
 
                 return IsFinite(result);
@@ -423,7 +423,7 @@ namespace OfficeIMO.Excel {
                 if (AreFormulaNumbersEqual(sorted[index], number)) {
                     result = (index + 1d) / denominator;
                     if (significance.HasValue) {
-                        result = Math.Round(result, significance.Value, MidpointRounding.AwayFromZero);
+                        result = OfficeRounding.Round(result, significance.Value, MidpointRounding.AwayFromZero);
                     }
 
                     return IsFinite(result);
@@ -440,7 +440,7 @@ namespace OfficeIMO.Excel {
                 double fraction = (number - lower) / (upper - lower);
                 result = (index + 1d + fraction) / denominator;
                 if (significance.HasValue) {
-                    result = Math.Round(result, significance.Value, MidpointRounding.AwayFromZero);
+                    result = OfficeRounding.Round(result, significance.Value, MidpointRounding.AwayFromZero);
                 }
 
                 return IsFinite(result);

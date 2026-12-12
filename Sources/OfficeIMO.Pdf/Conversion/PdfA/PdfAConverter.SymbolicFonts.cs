@@ -158,7 +158,7 @@ internal sealed partial class PdfAConverter {
                 double width = glyphs.TryGetValue(code, out int glyph)
                     ? PdfStandardFontWidths.TryGetSymbolicWidth1000(dingbats, glyphNames[code]!, out int standardWidth) ? standardWidth : program.GetExactGlyphWidth1000(glyph)
                     : 0D;
-                widths.Items.Add(new PdfNumber(Math.Round(width, 3)));
+                widths.Items.Add(new PdfNumber(OfficeRounding.Round(width, 3)));
             }
             font.Items["FirstChar"] = new PdfNumber(first);
             font.Items["LastChar"] = new PdfNumber(last);

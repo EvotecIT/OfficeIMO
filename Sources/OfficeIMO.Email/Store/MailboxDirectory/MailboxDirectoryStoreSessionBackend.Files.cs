@@ -1,4 +1,5 @@
 using Microsoft.Win32.SafeHandles;
+using OfficeIMO.Core.Internal;
 using System.Runtime.InteropServices;
 using System.Text;
 
@@ -54,6 +55,7 @@ internal sealed partial class MailboxDirectoryStoreSessionBackend {
 
         var handle = new SafeFileHandle(new IntPtr(descriptor), ownsHandle: true);
         try {
+            OfficeUnixFile.RestoreBlockingMode(handle);
             stream = new FileStream(handle, FileAccess.Read, bufferSize, isAsync: false);
             return true;
         } catch {

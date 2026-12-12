@@ -152,7 +152,7 @@ internal static partial class PdfTextEditor {
     private static PdfRegionText BuildRegionText(PdfTextSpan[] spans) {
         if (spans.Length == 0) return new PdfRegionText(string.Empty, Array.Empty<PdfTextSpan>(), PdfStandardFont.Helvetica, null, 12D, global::OfficeIMO.OfficeColor.Black, 0D, 0D, 0D);
         PdfTextSpan dominant = spans
-            .GroupBy(static span => new SpanStyleKey(span.BaseFont ?? span.FontResource, Math.Round(EffectiveFontSize(span), 2), Math.Round(span.RotationDegrees, 2), span.Color))
+            .GroupBy(static span => new SpanStyleKey(span.BaseFont ?? span.FontResource, OfficeRounding.Round(EffectiveFontSize(span), 2), OfficeRounding.Round(span.RotationDegrees, 2), span.Color))
             .OrderByDescending(static group => group.Sum(static span => Math.Max(1, span.Text.Length)))
             .First()
             .First();
@@ -723,7 +723,7 @@ internal static partial class PdfTextEditor {
         private int PageNumber { get; }
         private double Rotation { get; }
         private bool IsTextRenderingMode3 { get; }
-        internal static RewriteLineKey Create(PositionedRewrite rewrite) => new RewriteLineKey(rewrite.PageNumber, Math.Round(rewrite.Source.RotationDegrees, 1), rewrite.Source.TextRenderingMode == 3);
+        internal static RewriteLineKey Create(PositionedRewrite rewrite) => new RewriteLineKey(rewrite.PageNumber, OfficeRounding.Round(rewrite.Source.RotationDegrees, 1), rewrite.Source.TextRenderingMode == 3);
         public bool Equals(RewriteLineKey other) => PageNumber == other.PageNumber && Rotation.Equals(other.Rotation) && IsTextRenderingMode3 == other.IsTextRenderingMode3;
         public override bool Equals(object? obj) => obj is RewriteLineKey other && Equals(other);
         public override int GetHashCode() { unchecked { return ((PageNumber * 397) ^ Rotation.GetHashCode()) * 397 ^ IsTextRenderingMode3.GetHashCode(); } }

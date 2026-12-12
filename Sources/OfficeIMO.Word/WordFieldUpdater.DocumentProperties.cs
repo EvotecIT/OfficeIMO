@@ -67,7 +67,7 @@ internal static partial class WordFieldUpdater {
             "r4" or "r8" => OfficeRoundTripText.ParseDouble(text, NumberStyles.Float | NumberStyles.AllowThousands, CultureInfo.InvariantCulture),
             "lpwstr" => text,
             "bool" => bool.Parse(text),
-            "blob" or "oblob" => string.IsNullOrEmpty(text) ? Array.Empty<byte>() : Convert.FromBase64String(text),
+            "blob" or "oblob" => string.IsNullOrEmpty(text) ? Array.Empty<byte>() : OfficeBase64.FromBase64String(text),
             "vector" => Encoding.UTF8.GetString(value.OuterXml()),
             _ => null
         };
