@@ -158,15 +158,21 @@ internal static partial class PdfRedactionApplier {
                 case PdfArray array: return CheckValues(array.Items, ValueHolds);
                 case PdfStream stream:
                     if (!TryDecodeContent(stream, objects, limits, out string content)) return false;
-                    return TextHolds(content) || TextHolds(PdfTextString.Decode(PdfEncoding.Latin1GetBytes(content)));
+                    bool found = TextHolds(content);
+                    if (found && takeEntities == null) return true;
+                    return TextHolds(PdfTextString.Decode(PdfEncoding.Latin1GetBytes(content))) || found;
                 default: return false;
             }
         }
 
         bool TextHolds(string text) {
-            string plain = System.Net.WebUtility.HtmlDecode(text);
-            string withoutTags = XmlTag.Replace(text, string.Empty);
-            return criteria.Any(criterion => criterion.Matches(text) || criterion.Matches(plain) || criterion.Matches(System.Net.WebUtility.HtmlDecode(withoutTags)));
+            return criteria.Any(criterion => criterion.MatchesRepresentations(Representations()));
+
+            IEnumerable<string> Representations() {
+                yield return text;
+                yield return System.Net.WebUtility.HtmlDecode(text);
+                yield return System.Net.WebUtility.HtmlDecode(XmlTag.Replace(text, string.Empty));
+            }
         }
 
         // Undecodable packets can't be proven clean, so they count as holding the text.

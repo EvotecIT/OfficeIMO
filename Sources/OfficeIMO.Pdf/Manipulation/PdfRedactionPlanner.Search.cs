@@ -47,9 +47,13 @@ internal static partial class PdfRedactionPlanner {
         StringComparison comparison = search.MatchCase ? StringComparison.Ordinal : StringComparison.OrdinalIgnoreCase;
         var areas = new List<PdfRedactionArea>(); var keys = new HashSet<string>(StringComparer.Ordinal);
         var blocks = new List<PdfRedactionBlockCandidate>();
-        var blockKeys = new HashSet<(int, double, double, double, double)>();
+        var blockKeys = new Dictionary<(int, double, double, double, double), PdfRedactionBlockCandidate>();
         void AddBlock(PdfRedactionBlockCandidate block) {
-            if (blockKeys.Add((block.PageNumber, block.Bounds.Left, block.Bounds.Bottom, block.Bounds.Right, block.Bounds.Top))) {
+            var key = (block.PageNumber, block.Bounds.Left, block.Bounds.Bottom, block.Bounds.Right, block.Bounds.Top);
+            if (blockKeys.TryGetValue(key, out var existing)) {
+                if (search.EntitySearch?.Resolve(block.Label).Count > 0) existing.AddLabel(block.Label);
+            } else {
+                blockKeys.Add(key, block);
                 if (blocks.Count >= search.MaxCandidates) throw new InvalidOperationException("Redaction search exceeded the configured candidate limit.");
                 blocks.Add(block);
             }
@@ -109,6 +113,9 @@ internal static partial class PdfRedactionPlanner {
         foreach (PdfRedactionBlockCandidate hidden in PdfTextEditor.FindHiddenLayerBlockCandidates(pdf, search, expressions, readOptions, workBudget)) AddBlock(hidden);
         IReadOnlyList<PdfDiagnosticFinding> selectionFindings = Array.Empty<PdfDiagnosticFinding>();
         if (blocks.Count > 0) {
+            if (search.EntitySearch != null) {
+                foreach (var block in blocks) block.CombineLabels(search.EntitySearch);
+            }
             foreach (PdfRedactionArea area in PdfTextEditor.SelectBlockGlyphs(pdf, blocks, search, readOptions, workBudget, out selectionFindings)) {
                 AddArea(areas, keys, area, search.MaxCandidates, area.ContentScope);
             }

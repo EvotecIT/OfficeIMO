@@ -53,6 +53,17 @@ internal sealed class PdfRedactionSearchCriteria {
         return matches.Count > 0;
     }
 
+    internal bool MatchesRepresentations(IEnumerable<string> representations) {
+        if (OnEntity == null) return representations.Any(Matches);
+
+        // A raw match does not account for identifiers found only after decoding the same holder.
+        bool found = false;
+        foreach (var text in representations.Distinct(StringComparer.Ordinal)) {
+            found |= Matches(text);
+        }
+        return found;
+    }
+
     internal bool Matches(string text) =>
         OnEntity != null && MatchesEntity(text) ||
         _literals.Any(literal => PdfTextSearchNormalization.Contains(text, literal, _comparison)) ||

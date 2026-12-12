@@ -43,6 +43,18 @@ public partial class PdfRedactionApplierTests {
         Assert.Equal("EMAIL", Assert.Single(area.Entities).Scheme);
     }
 
+    [Fact]
+    public void HiddenLineRetainsAllEntitySchemesWhenSelectionsCoincide() {
+        const string content = "BT /F1 12 Tf 72 720 Td (Public) Tj ET " +
+            "/OC /Layer BDC BT /F1 12 Tf 72 400 Td (person@example.org PESEL: 44051401359) Tj ET EMC";
+        var document = PdfDocument.Load(BuildLayeredSource(content));
+        var search = new PdfRedactionSearchOptions().AddLiteral("person").AddEntity("Email", "PL.PESEL");
+        var area = Assert.Single(document.Redactions.Search(search).Areas);
+        Assert.Equal(PdfRedactionContentScope.TextOnly, area.ContentScope);
+        Assert.Contains(area.Entities, item => item.Scheme == "EMAIL");
+        Assert.Contains(area.Entities, item => item.Scheme == "PL.PESEL");
+    }
+
     [Theory]
     [InlineData(false)]
     [InlineData(true)]

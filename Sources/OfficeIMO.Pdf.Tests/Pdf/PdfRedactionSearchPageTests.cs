@@ -5,6 +5,16 @@ namespace OfficeIMO.Tests.Pdf;
 
 public sealed class PdfRedactionSearchPageTests {
     [Fact]
+    public void MetadataCollectsRawAndDecodedEntityEvidence() {
+        var document = PdfDocument.Create().Paragraph(p => p.AddText("Public"))
+            .UpdateProperties(title: "<a>person@example.org</a><b> PESEL: &#52;4051401359</b>");
+        var plan = document.Redactions.Search(new PdfRedactionSearchOptions().AddEntity("Email", "PL.PESEL"));
+        var findings = plan.Areas.SelectMany(area => area.Entities);
+        Assert.Contains(findings, item => item.Scheme == "EMAIL");
+        Assert.Contains(findings, item => item.Scheme == "PL.PESEL");
+    }
+
+    [Fact]
     public void EntityEvidenceIncludesEverySchemeAndOmitsSourceMetadata() {
         var document = PdfDocument.Create().Paragraph(p => p.AddText("PESEL: 44051401359  person@example.org"));
         var search = new PdfRedactionSearchOptions().AddEntity("PL.PESEL", "Email");

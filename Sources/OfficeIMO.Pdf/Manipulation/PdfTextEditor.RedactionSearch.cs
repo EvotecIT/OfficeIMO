@@ -285,14 +285,7 @@ internal static partial class PdfTextEditor {
                 MatchedGlyphDraft first = group.First();
                 // A rectangle shared with a visible match still needs its mark.
                 bool hiddenOnly = group.All(static draft => draft.IsHiddenOnly);
-                string label = first.Label;
-                if (search.EntitySearch is { } entities) {
-                    var evidence = group.SelectMany(draft => draft.Labels)
-                        .SelectMany(entities.Resolve)
-                        .GroupBy(item => (item.Scheme, item.Confidence))
-                        .Select(items => items.First()).ToArray();
-                    if (evidence.Length > 0) label = entities.Register(evidence);
-                }
+                string label = search.EntitySearch?.CombineLabels(group.SelectMany(draft => draft.Labels), first.Label) ?? first.Label;
                 return new PdfRedactionArea(first.Page, first.Left, first.Bottom, first.Right - first.Left, first.Top - first.Bottom, label,
                     hiddenOnly ? PdfRedactionContentScope.TextOnly : search.ContentScope)
                     .WithGlyphSelection(new PdfRedactionGlyphSelection(group.SelectMany(static draft => draft.Glyphs), hiddenOnly));
@@ -441,7 +434,14 @@ internal sealed class PdfRedactionBlockCandidate {
 
     internal int PageNumber { get; }
     internal PdfTextSpanBounds Bounds { get; }
-    internal string Label { get; }
+    internal string Label { get; private set; }
+    private List<string>? _labels;
+
+    internal void AddLabel(string label) => (_labels ??= new List<string> { Label }).Add(label);
+
+    internal void CombineLabels(PdfRedactionEntitySearch entities) {
+        if (_labels != null) Label = entities.CombineLabels(_labels, Label);
+    }
     internal IReadOnlyList<PdfTextSpan> Owners { get; }
     internal bool IsHiddenOnly { get; }
 }

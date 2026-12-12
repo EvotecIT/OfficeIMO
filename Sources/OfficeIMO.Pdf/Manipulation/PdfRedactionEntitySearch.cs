@@ -38,6 +38,13 @@ internal sealed class PdfRedactionEntitySearch {
         return key;
     }
 
+    internal string CombineLabels(IEnumerable<string> labels, string fallback) {
+        var evidence = labels.SelectMany(Resolve)
+            .GroupBy(item => (item.Scheme, item.Confidence))
+            .Select(items => items.First()).ToArray();
+        return evidence.Length == 0 ? fallback : Register(evidence);
+    }
+
     internal IReadOnlyList<PdfRedactionEntity> Resolve(string? label) =>
         label != null && _selections.TryGetValue(label, out var selection) ? selection : Array.Empty<PdfRedactionEntity>();
 }

@@ -163,15 +163,20 @@ internal static partial class PdfRedactionApplier {
     }
 
     private static bool SearchTextHolds(string text, PdfRedactionSearchCriteria[] criteria) {
-        byte[] bytes = PdfEncoding.Latin1GetBytes(text);
-        string decoded = PdfTextString.Decode(bytes);
-        string utf8 = Encoding.UTF8.GetString(bytes);
-        bool hasNull = bytes.Any(static value => value == 0);
-        string utf16 = hasNull ? Encoding.Unicode.GetString(bytes) : string.Empty;
-        string utf16BigEndian = hasNull ? Encoding.BigEndianUnicode.GetString(bytes) : string.Empty;
-        return criteria.Any(criterion => criterion.Matches(text) || criterion.Matches(decoded) || criterion.Matches(utf8) ||
-            criterion.Matches(utf16) || criterion.Matches(utf16BigEndian) ||
-            criterion.Matches(System.Net.WebUtility.HtmlDecode(XmlTag.Replace(utf8, string.Empty))));
+        return criteria.Any(criterion => criterion.MatchesRepresentations(Representations()));
+
+        IEnumerable<string> Representations() {
+            yield return text;
+            byte[] bytes = PdfEncoding.Latin1GetBytes(text);
+            yield return PdfTextString.Decode(bytes);
+            string utf8 = Encoding.UTF8.GetString(bytes);
+            yield return utf8;
+            if (bytes.Any(static value => value == 0)) {
+                yield return Encoding.Unicode.GetString(bytes);
+                yield return Encoding.BigEndianUnicode.GetString(bytes);
+            }
+            yield return System.Net.WebUtility.HtmlDecode(XmlTag.Replace(utf8, string.Empty));
+        }
     }
 
     /// <summary>Checks data recursively, resolving references only when explicitly reached, with stream decoding bounded by the reader limits.</summary>
