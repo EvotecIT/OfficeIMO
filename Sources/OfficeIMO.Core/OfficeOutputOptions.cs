@@ -74,6 +74,22 @@ public abstract class OfficeOutputOptions {
         if (Culture != null) throw new ArgumentException(format + " output has no culture-dependent values, so Culture must stay null.", nameof(Culture));
     }
 
+    /// <summary>
+    /// Rejects the file and stream settings on a target that writes no local output, such as a remote document service
+    /// whose own options pick the destination and decide what happens to unsupported content.
+    /// </summary>
+    protected void RejectLocalOutputSettings(string target) {
+        if (FileConflict != OfficeFileConflictPolicy.Replace)
+            throw new ArgumentException(target + " writes no local file, so FileConflict must stay Replace.", nameof(FileConflict));
+        if (MaxOutputBytes != DefaultMaxOutputBytes)
+            throw new ArgumentException(target + " writes no local output, so MaxOutputBytes must keep its default.", nameof(MaxOutputBytes));
+        if (LossPolicy != OfficeLossPolicy.Report)
+            throw new ArgumentException(target + " reports unsupported content through its fidelity policy, so LossPolicy must stay Report.", nameof(LossPolicy));
+        if (Progress != null)
+            throw new ArgumentException(target + " reports no progress, so Progress must stay null.", nameof(Progress));
+        RejectCulture(target);
+    }
+
     /// <summary>The independent copy an entry point works on.</summary>
     internal OfficeOutputOptions CloneOutputOptions() => CloneCore();
 }

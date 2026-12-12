@@ -23,7 +23,7 @@ public partial class Word {
 
         document.FootNotes[0].Paragraphs!.Single(run => run.Text == "bold").Text("editable bold");
         using var output = new MemoryStream();
-        document.Save(output, new WordSaveOptions { AllowLoss = true });
+        document.Save(output, new WordSaveOptions { LossPolicy = OfficeLossPolicy.Report });
         output.Position = 0;
         using WordDocument reopened = WordDocument.Load(output);
         AssertOpenOfficeWord69Notes(reopened, oracle.RootElement, edited: true);

@@ -80,7 +80,7 @@ public class ExcelTextFormattingTests {
 
             var definition = new ExcelStyleDefinition { FontSize = global::OfficeIMO.OfficeLength.Centimeters(0.635), Bold = true };
             var options = new ExcelWriterOptions {
-                UseSharedStrings = false, CreateTable = false,
+                SharedStrings = false, CreateTable = false,
                 Styles = new Dictionary<string, ExcelStyleDefinition> { ["Physical"] = definition },
                 DefaultRowStyle = "Physical"
             };

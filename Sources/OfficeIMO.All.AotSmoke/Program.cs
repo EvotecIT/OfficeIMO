@@ -111,7 +111,7 @@ if (arrowBatch.Length != 1 || arrowBatch.Schema.FieldsList.Count != 2) {
 
 using var excelSourceStream = new System.IO.MemoryStream();
 using (var writer = ExcelDocument.CreateWriter(excelSourceStream, new ExcelWriterOptions {
-    IncludeCellReferences = false, UseSharedStrings = false
+    IncludeCellReferences = false, SharedStrings = false
 }, leaveOpen: true)) {
     writer.WriteTable("Data", new[] {
         new AotExcelRow { Id = 1, Name = "Ada" },
@@ -127,7 +127,7 @@ using var excelSourceReader = ExcelDocument.OpenReader(
     });
 using var excelStream = new System.IO.MemoryStream();
 using (var writer = ExcelDocument.CreateWriter(excelStream, new ExcelWriterOptions {
-    IncludeCellReferences = false, UseSharedStrings = false
+    IncludeCellReferences = false, SharedStrings = false
 }, leaveOpen: true)) {
     writer.WriteTable("Data", excelSourceReader);
 }

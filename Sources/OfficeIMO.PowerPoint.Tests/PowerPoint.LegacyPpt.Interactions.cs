@@ -289,7 +289,7 @@ namespace OfficeIMO.Tests {
                 Assert.Throws<NotSupportedException>(() =>
                     imported.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt }));
                 savedBytes = imported.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt,
-                        LossPolicy = OfficeConversionLossPolicy.Allow
+                        LossPolicy = OfficeLossPolicy.Report
                     });
             }
 
@@ -325,7 +325,7 @@ namespace OfficeIMO.Tests {
                 Assert.Throws<NotSupportedException>(() =>
                     imported.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt }));
                 savedBytes = imported.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt,
-                        LossPolicy = OfficeConversionLossPolicy.Allow
+                        LossPolicy = OfficeLossPolicy.Report
                     });
             }
 
@@ -357,7 +357,7 @@ namespace OfficeIMO.Tests {
                     finding.Code == "ppt-write-preserved-external-link");
                 Assert.False(report.CanWrite);
                 editedBytes = imported.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt,
-                        LossPolicy = OfficeConversionLossPolicy.Allow
+                        LossPolicy = OfficeLossPolicy.Report
                     });
             }
             LegacyPptDocument edited = LegacyPptDocument.Load(editedBytes);
@@ -376,7 +376,7 @@ namespace OfficeIMO.Tests {
                 importedSlide.PartRef.MarkEdited();
                 Assert.False(imported.AnalyzeLegacyPptWrite().CanWrite);
                 removedBytes = imported.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt,
-                        LossPolicy = OfficeConversionLossPolicy.Allow
+                        LossPolicy = OfficeLossPolicy.Report
                     });
             }
             LegacyPptDocument removed = LegacyPptDocument.Load(removedBytes);
@@ -426,7 +426,7 @@ namespace OfficeIMO.Tests {
                 AddShapeHyperlink(slide, shape, secondTarget, mouseOver: false);
                 Assert.False(imported.AnalyzeLegacyPptWrite().CanWrite);
                 editedBytes = imported.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt,
-                        LossPolicy = OfficeConversionLossPolicy.Allow
+                        LossPolicy = OfficeLossPolicy.Report
                     });
             }
             LegacyPptDocument edited = LegacyPptDocument.Load(editedBytes);
@@ -489,7 +489,7 @@ namespace OfficeIMO.Tests {
                 SetLinkedText(shape, relationshipId, linkFirstRun: true);
                 Assert.False(imported.AnalyzeLegacyPptWrite().CanWrite);
                 movedBytes = imported.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt,
-                        LossPolicy = OfficeConversionLossPolicy.Allow
+                        LossPolicy = OfficeLossPolicy.Report
                     });
             }
             LegacyPptDocument moved = LegacyPptDocument.Load(movedBytes);
@@ -542,7 +542,7 @@ namespace OfficeIMO.Tests {
                 Assert.Throws<NotSupportedException>(() =>
                     imported.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt }));
                 savedBytes = imported.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt,
-                        LossPolicy = OfficeConversionLossPolicy.Allow
+                        LossPolicy = OfficeLossPolicy.Report
                     });
             }
 

@@ -66,7 +66,7 @@ public sealed class ExcelLegacyAuxiliaryEncryptionTests {
         using var document = ExcelDocument.Load(new MemoryStream(AddAuxiliaryStreams(revision ? valid : broken, revision ? broken : valid, false)));
         using var output = new MemoryStream(); output.WriteByte(42);
         Assert.Throws<InvalidDataException>(() => document.SaveEncrypted(output, "test-password", ExcelFileFormat.Xls,
-            new ExcelSaveOptions { LossPolicy = OfficeConversionLossPolicy.Allow }));
+            new ExcelSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
         Assert.Equal(new byte[] { 42 }, output.ToArray());
     }
 

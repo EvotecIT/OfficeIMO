@@ -371,7 +371,7 @@ namespace OfficeIMO.Tests
                 Assert.Single(results);
                 Assert.True(results[0].Applied);
                 Assert.Equal(2, results[0].ColumnIndex);
-                document.Save(filePath, new ExcelSaveOptions { DisableFastPackageWriter = true });
+                document.Save(filePath, new ExcelSaveOptions { FastPackageWriter = false });
             }
 
             using SpreadsheetDocument spreadsheet = SpreadsheetDocument.Open(filePath, false);
@@ -401,7 +401,7 @@ namespace OfficeIMO.Tests
                 Assert.Single(results);
                 Assert.True(results[0].Applied);
                 Assert.Equal(2, results[0].ColumnIndex);
-                document.Save(filePath, new ExcelSaveOptions { DisableFastPackageWriter = true });
+                document.Save(filePath, new ExcelSaveOptions { FastPackageWriter = false });
             }
 
             using SpreadsheetDocument spreadsheet = SpreadsheetDocument.Open(filePath, false);
