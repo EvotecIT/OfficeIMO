@@ -81,6 +81,15 @@ namespace OfficeIMO.Word {
             PairMovedParagraphs(sourceParagraphs, targetParagraphs, result, options, deletedParagraphPlaces, pairedInsertions, pairedDeletions,
                 out Dictionary<int, string> movedTo, out Dictionary<int, string> movedFrom);
 
+            // A group of shapes can be split again by the image pass. Only rely
+            // on a copied caption when one text box owns the entire story's text-box content.
+            bool? singleBodyBox = null;
+            bool IsOnlyBodyBox(OfficeXmlNode paragraph) {
+                if (!paragraph.Parent.Is(W, "txbxContent") || !OutsideTextBoxesOf(paragraph, default).Parent.Is(W, "body")) return false;
+                return singleBodyBox ??= BodyOf(sourceDocument.Main).DescendantElements(W, "txbxContent")
+                    .Where(box => box.AncestorOrSelf(Mc, "Fallback").IsNone).Take(2).Count() == 1;
+            }
+            var rewrittenDrawingHolders = new Dictionary<OfficeXmlNode, OfficeXmlNode>();
             bool replacedDrawingPage = TrackReplacedDrawingPage(sourceDocument, targetDocument, targetEntries, result, options,
                 rewrittenParagraphs, deletedCopies);
             foreach (WordComparisonFinding finding in result.Findings) {
@@ -105,6 +114,11 @@ namespace OfficeIMO.Word {
                             if (IsContentControlParagraph(target) &&
                                 (!IsNewParagraphHoldingControls(target) || source.IsNone || IsContentControlParagraph(source))) {
                                 TrackRunsBesideControl(source, target, options);
+                                break;
+                            }
+                            if (target.Parent.Is(W, "body") && IsOnlyBodyBox(source) && CopiedWithTextBox(source, deletedCopies, rewrittenDrawingHolders)) {
+                                TrackInsertedParagraph(target, finding.TargetText, options);
+                                rewrittenParagraphs.Add(modifiedIndex);
                                 break;
                             }
                             if (TrackReplacedTextBox(source, target, options, trackedTextBoxNodes)) {
@@ -147,6 +161,7 @@ namespace OfficeIMO.Word {
                                 modifiedSourceIndex >= 0 &&
                                 modifiedSourceIndex < sourceParagraphs.Count) {
                                 RewriteChangedParagraph(sourceParagraphs[modifiedSourceIndex], targetParagraphs[modifiedIndex], options);
+                                if (HasDescendant(source, W, "txbxContent")) rewrittenDrawingHolders[source] = modifiedParagraph;
                             } else {
                                 RewriteParagraphWithTrackedText(modifiedParagraph, finding.SourceText, finding.TargetText, options);
                             }
@@ -186,6 +201,7 @@ namespace OfficeIMO.Word {
                             !HasAncestorW(sourceParagraphs[sourceIndex].Paragraph, "sdt")) {
                             if (pairedDeletions.Contains(sourceIndex)) break;
                             RedlineParagraphEntry sourceEntry = sourceParagraphs[sourceIndex];
+                            if (IsOnlyBodyBox(sourceEntry.Paragraph) && CopiedWithTextBox(sourceEntry.Paragraph, deletedCopies, rewrittenDrawingHolders)) break;
                             int targetLocalIndex = deletedParagraphPlaces!.Find(sourceEntry);
                             movedFrom.TryGetValue(sourceIndex, out string? movedFromName);
                             OfficeXmlNode copy = InsertDeletedParagraph(targetDocument, targetParagraphs, sourceEntry, targetLocalIndex, finding.SourceText!, options, movedFromName,
@@ -368,6 +384,18 @@ namespace OfficeIMO.Word {
             // This pass replaces only direct body paragraphs. The table pass handles cells.
             static bool HasWrappedParagraphs(OfficeXmlNode container) =>
                 container.Children().ToList().Any(child => !child.Is(W, "p") && !child.Is(W, "tbl") && HasDescendant(child, W, "p"));
+        }
+
+        // A deleted paragraph can contain both ordinary text and a drawing. Its
+        // copy already holds the text box paragraphs, including the fallback.
+        private static bool CopiedWithTextBox(OfficeXmlNode paragraph, Dictionary<OfficeXmlNode, OfficeXmlNode> deletedCopies,
+            Dictionary<OfficeXmlNode, OfficeXmlNode> rewrittenDrawingHolders) {
+            OfficeXmlNode holder = OutsideTextBoxesOf(paragraph, default);
+            if (!deletedCopies.TryGetValue(holder, out var copy) && !rewrittenDrawingHolders.TryGetValue(holder, out copy)) return false;
+            string caption = string.Concat(DescendantsW(paragraph, "t").Select(text => text.InnerText));
+            return caption.Length != 0 && copy.DescendantElements(W, "txbxContent").Any(box =>
+                ChildrenW(box, "p").Any(inner => string.Equals(caption,
+                    string.Concat(DescendantsW(inner, "delText").Select(text => text.InnerText)), StringComparison.Ordinal)));
         }
 
         // A one-paragraph text box compared with body text belongs to its drawing run.
