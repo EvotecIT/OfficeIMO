@@ -6,6 +6,7 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot 'Open-AccessFixture.ps1')
 if ($env:OS -ne 'Windows_NT') {
     throw 'Independent indexed row-edit qualification requires Windows DAO and Microsoft Access.'
 }

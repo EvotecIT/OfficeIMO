@@ -4,6 +4,7 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot 'Open-AccessFixture.ps1')
 if ($env:OS -ne 'Windows_NT') { throw 'Independent conversion verification needs Windows Access and DAO.' }
 function Add-CompanyAndReadId($Database) {
     $Database.Execute("INSERT INTO Companies (Title) VALUES ('Access')", 128)
@@ -84,7 +85,7 @@ try {
         foreach ($path in @($source, $output)) {
             $copy = Join-Path $root ('dao-' + [IO.Path]::GetFileName($path))
             Copy-Item -LiteralPath $path -Destination $copy
-            $db = $dao.OpenDatabase($copy, $true, $false)
+            $db = Open-AccessFixture $dao $copy -Writable -Exclusive
             try {
                 if ((Add-CompanyAndReadId $db) -ne 3) { throw 'The stored AutoNumber counter changed.' }
             } finally {
@@ -129,7 +130,7 @@ try {
                 [Runtime.InteropServices.Marshal]::FinalReleaseComObject($db) | Out-Null
             }
         } finally { $app.CloseCurrentDatabase() }
-        $db = $dao.OpenDatabase($resaved, $false, $true)
+        $db = Open-AccessFixture $dao $resaved
         try {
             $orders = $db.OpenRecordset('Orders', 1)
             try {

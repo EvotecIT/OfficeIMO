@@ -1,5 +1,6 @@
 ﻿param([Parameter(Mandatory)][string] $OutputDirectory)
 $ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot 'Open-AccessFixture.ps1')
 $root = [IO.Path]::GetFullPath($OutputDirectory)
 if (Test-Path -LiteralPath $root) { throw 'Use a fresh output directory.' }
 New-Item -ItemType Directory -Path $root | Out-Null
@@ -19,7 +20,7 @@ try {
             $connection=New-Object -ComObject ADODB.Connection
             try { $connection.Open('Provider=Microsoft.ACE.OLEDB.16.0;Data Source='+$path); $connection.Execute('ALTER TABLE Scalars ADD Precise DECIMAL(28,9)') | Out-Null }
             finally { $connection.Close(); [Runtime.InteropServices.Marshal]::FinalReleaseComObject($connection) | Out-Null }
-            $db=$engine.OpenDatabase($path,$false,$false)
+            $db=Open-AccessFixture $engine $path -Writable
             $table = $db.TableDefs.Item('Scalars')
             try {
                 $label = $table.Fields.Item('Label'); $label.AllowZeroLength = $true
@@ -74,7 +75,7 @@ try {
                 } finally { $rs.Close(); [Runtime.InteropServices.Marshal]::FinalReleaseComObject($rs) | Out-Null }
             }
             $db.Close(); [Runtime.InteropServices.Marshal]::FinalReleaseComObject($db) | Out-Null; $db=$null
-            $db=$engine.OpenDatabase($path,$false,$true)
+            $db=Open-AccessFixture $engine $path
             $observations=@()
             foreach ($name in @('Scalars','Fragmented','ParentKeys','ChildKeys')) {
                 $table=$db.TableDefs.Item($name)

@@ -5,6 +5,7 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot 'Open-AccessFixture.ps1')
 if ($env:OS -ne 'Windows_NT') { throw 'Independent expression verification requires Windows Access.' }
 $root = [IO.Path]::GetFullPath($OutputDirectory)
 if (Test-Path -LiteralPath $root) { throw 'Use a fresh output directory.' }
@@ -85,7 +86,7 @@ $expected = Get-Content -LiteralPath (Join-Path $root 'aggregates.json') -Raw | 
 $dao = New-Object -ComObject DAO.DBEngine.120
 try {
     $observations = foreach ($name in 'samples.mdb','samples.accdb') {
-        $database = $dao.OpenDatabase((Join-Path $root $name), $false, $true)
+        $database = Open-AccessFixture $dao (Join-Path $root $name)
         try {
             $index = 0
             foreach ($filter in '', ' WHERE GroupId = 1', ' WHERE GroupId = 2', ' WHERE GroupId = 3', ' WHERE GroupId = 4') {
@@ -119,7 +120,7 @@ try {
 
     # Compare detail IDs and group boundaries (zero markers) with fixed DAO projections.
     $orders = foreach ($name in 'order.mdb','order.accdb') {
-        $database = $dao.OpenDatabase((Join-Path $root $name), $false, $true)
+        $database = Open-AccessFixture $dao (Join-Path $root $name)
         try {
             foreach ($report in 'ByTime','ByPrice','ByNumber') {
                 $sql = if ($report -eq 'ByTime') {

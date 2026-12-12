@@ -5,6 +5,7 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot 'Open-AccessFixture.ps1')
 if ($env:OS -ne 'Windows_NT') { throw 'Independent designer verification needs Windows Access and DAO.' }
 $root = [IO.Path]::GetFullPath($OutputDirectory)
 if (Test-Path -LiteralPath $root) { throw 'Use a fresh directory for synthetic designer evidence.' }
@@ -16,7 +17,7 @@ $probe = Join-Path $build 'bin/OfficeIMO.Access.Verification/release/OfficeIMO.A
 function Test-ApplicationData([string] $File) {
     $engine = New-Object -ComObject DAO.DBEngine.120
     try {
-        $database = $engine.OpenDatabase($File,$false,$true)
+        $database = Open-AccessFixture $engine $File
         try {
             $relation = $database.Relations.Item('GroupBatches')
             if ($relation.Table -cne 'Groups' -or $relation.ForeignTable -cne 'Batches' -or

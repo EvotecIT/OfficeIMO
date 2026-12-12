@@ -4,6 +4,7 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot 'Open-AccessFixture.ps1')
 if ($env:OS -ne 'Windows_NT') {
     throw 'Independent row-edit qualification requires Windows DAO and Microsoft Access.'
 }
@@ -11,7 +12,7 @@ if ($env:OS -ne 'Windows_NT') {
 . (Join-Path $PSScriptRoot 'NativeRowEditOracle.Common.ps1')
 
 function Get-NativeRows($Engine, [string] $Path, [object[]] $Expected, [int[]] $AbsentKeys) {
-    $database = $Engine.OpenDatabase($Path, $false, $true)
+    $database = Open-AccessFixture $Engine $Path
     try {
         $rows = $database.OpenRecordset('A06Contacts', 1)
         try {
@@ -57,7 +58,7 @@ function Get-NativeRows($Engine, [string] $Path, [object[]] $Expected, [int[]] $
 }
 
 function Test-OrderKeys($Engine, [string] $Path, [int] $InsertedId, [switch] $Resaved) {
-    $db = $Engine.OpenDatabase($Path, $false, $true)
+    $db = Open-AccessFixture $Engine $Path
     try {
         $relation = $db.Relations.Item('OrderContact')
         if ($relation.Table -ne 'A06Contacts' -or $relation.ForeignTable -ne 'A06Orders' -or ($relation.Attributes -band 2)) {
@@ -167,7 +168,7 @@ function Test-ActiveDaoWriter($Engine, [string] $ProbeAssembly, [string] $Source
             throw "The row edit consumer did not load the source before opening the DAO writer. $details"
         }
 
-        $database = $Engine.OpenDatabase($Source, $false, $false)
+        $database = Open-AccessFixture $Engine $Source -Writable
         $workspace = $Engine.Workspaces.Item(0)
         try {
             if (-not $database.Updatable -or -not (Test-Path -LiteralPath $lockPath)) {
@@ -248,7 +249,7 @@ try {
 
         $path = Join-Path $inputs $file
         Copy-Item -LiteralPath $fixture -Destination $path
-        $database = $engine.OpenDatabase($path, $true, $false)
+        $database = Open-AccessFixture $engine $path -Writable -Exclusive
         try {
             $database.Execute("CREATE TABLE [A06Contacts] ([Id] $($profile.KeyType) CONSTRAINT [PK_A06Contacts] PRIMARY KEY, [DisplayName] TEXT(50), [RankValue] LONG)", 128)
             foreach ($row in $originalRows) {

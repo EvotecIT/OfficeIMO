@@ -4,6 +4,7 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot 'Open-AccessFixture.ps1')
 if ($env:OS -ne 'Windows_NT') { throw 'Independent query verification needs Windows Access and DAO.' }
 $root = [IO.Path]::GetFullPath($OutputDirectory)
 if (Test-Path -LiteralPath $root) { throw 'Use a fresh directory for synthetic query evidence.' }
@@ -119,16 +120,16 @@ try {
     if ([int]$app.AutomationSecurity -ne 3) { throw 'Access automation security unavailable.' }
     $results = foreach ($name in 'queries.mdb','queries.accdb') {
         $path = Join-Path $root $name
-        $db = $dao.OpenDatabase($path, $false, $true)
+        $db = Open-AccessFixture $dao $path
         try { $before = Test-QueryDefinitions $db } finally { $db.Close() }
         Save-AccessQueryDesign $app $path @("MatchCustomer","Combined","UniqueIds","RemoveById","ChangeById","ByName","RemoteQuery")
-        $db = $dao.OpenDatabase($path, $false, $true)
+        $db = Open-AccessFixture $dao $path
         try { $after = Test-QueryDefinitions $db } finally { $db.Close() }
         if ($before -cne $after) { throw 'Access changed the saved query.' }
         dotnet $probe --check-queries $path
         if ($LASTEXITCODE) { throw 'Native query readback failed.' }
         $edited = Join-Path $root ($name.Replace('queries.', 'replaced.'))
-        $db = $dao.OpenDatabase($edited, $false, $true)
+        $db = Open-AccessFixture $dao $edited
         try {
             if ((Test-CustomerSelect $db) -cne $before) { throw 'Replacement differs from the original SELECT.' }
             $other = $db.QueryDefs.Item('AllCustomers')
@@ -140,7 +141,7 @@ try {
             } finally { $other.Close() }
         } finally { $db.Close() }
         Save-AccessQueryDesign $app $edited
-        $db = $dao.OpenDatabase($edited, $false, $true)
+        $db = Open-AccessFixture $dao $edited
         try {
             if ((Test-CustomerSelect $db) -cne $before -or $db.QueryDefs.Item('AllCustomers').SQL -cne $sibling) {
                 throw 'Replacement or sibling changed after Access saved the query.'
@@ -149,17 +150,17 @@ try {
         $desktop = Join-Path $root ($name.Replace('queries.', 'desktop.'))
         dotnet $probe --replace-resaved-select $edited $desktop
         if ($LASTEXITCODE) { throw 'Editing an Access-resaved SELECT failed.' }
-        $db = $dao.OpenDatabase($desktop, $false, $true)
+        $db = Open-AccessFixture $dao $desktop
         try { Test-ResavedSelect $db $sibling } finally { $db.Close() }
         Save-AccessQueryDesign $app $desktop
-        $db = $dao.OpenDatabase($desktop, $false, $true)
+        $db = Open-AccessFixture $dao $desktop
         try { Test-ResavedSelect $db $sibling } finally { $db.Close() }
         $catalog = Join-Path $root ($name.Replace('queries.', 'catalog.'))
         dotnet $probe --change-query-catalog $desktop $catalog
         if ($LASTEXITCODE) { throw 'Changing the saved query catalog failed.' }
         foreach ($phase in 'initial','reopened') {
             if ($phase -eq 'reopened') { Save-AccessQueryDesign $app $catalog @('LookupItem') }
-            $db = $dao.OpenDatabase($catalog, $false, $true)
+            $db = Open-AccessFixture $dao $catalog
             try {
                 if ($db.QueryDefs.Count -ne 1 -or $db.QueryDefs.Item(0).Name -cne 'LookupItem') {
                     throw "Stale or missing query in $phase."
@@ -175,7 +176,7 @@ try {
         if ($LASTEXITCODE) { throw 'Adding a saved SELECT failed.' }
         foreach ($phase in 'initial','reopened') {
             if ($phase -eq 'reopened') { Save-AccessQueryDesign $app $added @('AddedLookup') }
-            $db = $dao.OpenDatabase($added, $false, $true)
+            $db = Open-AccessFixture $dao $added
             try {
                 $query = $db.QueryDefs.Item('AddedLookup')
                 try {
@@ -189,7 +190,7 @@ try {
         }
         $navigation = Test-QueryNavigation $app $dao $probe $added $root
         $local = Join-Path $root ($name.Replace('queries.', 'local.'))
-        $db = $dao.OpenDatabase($added, $false, $true)
+        $db = Open-AccessFixture $dao $added
         try { $siblings = foreach ($key in 'LookupItem','AddedLookup') { $db.QueryDefs.Item($key).SQL } }
         finally { $db.Close() }
         $combined = Join-Path $root ($name.Replace('queries.', 'combined.'))
@@ -208,7 +209,7 @@ try {
             }
             foreach ($phase in 'initial','reopened') {
                 if ($phase -eq 'reopened') { Save-AccessQueryDesign $app $unionPath @($key) }
-                $db = $dao.OpenDatabase($unionPath, $false, $true)
+                $db = Open-AccessFixture $dao $unionPath
                 try {
                     $query = $db.QueryDefs.Item($key)
                     try {
@@ -240,7 +241,7 @@ try {
             }
             foreach ($phase in 'initial','reopened') {
                 if ($phase -eq 'reopened') { Save-AccessQueryDesign $app $remotePath @($key) }
-                $db = $dao.OpenDatabase($remotePath, $false, $true)
+                $db = Open-AccessFixture $dao $remotePath
                 try {
                     $query = $db.QueryDefs.Item($key)
                     try {
@@ -259,10 +260,10 @@ try {
         if ($LASTEXITCODE) { throw 'Checking the revised pass-through definition failed.' }
         dotnet $probe --edit-local-queries $added $local
         if ($LASTEXITCODE) { throw 'Editing local query definitions failed.' }
-        $db = $dao.OpenDatabase($local, $false, $true)
+        $db = Open-AccessFixture $dao $local
         try { $initial = Test-QueryDefinitions $db -LocalEdits } finally { $db.Close() }
         Save-AccessQueryDesign $app $local @('ChangeById','RemoveById','ByName')
-        $db = $dao.OpenDatabase($local, $false, $true)
+        $db = Open-AccessFixture $dao $local
         try { $resaved = Test-QueryDefinitions $db -LocalEdits } finally { $db.Close() }
         if (($initial -join [char]0) -cne ($siblings -join [char]0) -or
             ($resaved -join [char]0) -cne ($siblings -join [char]0)) { throw 'A sibling SELECT changed.' }
@@ -271,7 +272,7 @@ try {
         if ($LASTEXITCODE) { throw 'Editing Access-resaved local queries failed.' }
         foreach ($phase in 'initial','reopened') {
             if ($phase -eq 'reopened') { Save-AccessQueryDesign $app $revised @('ChangeById','RemoveById') }
-            $db = $dao.OpenDatabase($revised, $false, $true)
+            $db = Open-AccessFixture $dao $revised
             try { $afterEdit = Test-QueryDefinitions $db -LocalEdits -Revised } finally { $db.Close() }
             if (($afterEdit -join [char]0) -cne ($siblings -join [char]0)) { throw "Sibling SELECT changed in $phase." }
         }

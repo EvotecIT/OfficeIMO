@@ -59,7 +59,7 @@ function Test-QueryNavigation($Application, $Dao, $Probe, $Added, $Root) {
         $pane.SelectSingleNode("MSysNavPaneGroupToObjects[Name='Customer shortcut']").OuterXml -cne $shortcut.OuterXml) {
         throw 'Access navigation membership or alias changed unexpectedly.'
     }
-    $db = $Dao.OpenDatabase($output, $false, $true)
+    $db = Open-AccessFixture $Dao $output
     try {
         if ($db.QueryDefs.Count -ne 2 -or $db.QueryDefs.Item('RenamedLookup').Parameters.Item(0).Name -cne 'CustomerKey' -or
             ($db.QueryDefs.Item('CustomerIds').SQL -replace '\s+', ' ').Trim() -cne 'SELECT [Customers].[CustomerId] FROM Customers;') {

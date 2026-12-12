@@ -1,5 +1,6 @@
 param([Parameter(Mandatory)][string] $OutputDirectory)
 $ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot 'Open-AccessFixture.ps1')
 if ($env:OS -ne 'Windows_NT') { throw 'This independent oracle requires Windows and an installed DAO engine.' }
 $root = [IO.Path]::GetFullPath($OutputDirectory)
 if (Test-Path -LiteralPath $root) { throw 'Use a fresh output directory; this oracle never replaces existing databases.' }
@@ -39,13 +40,13 @@ try {
             $passwordRequired = $null
             if ($probe.Password) {
                 $unprotected = $null
-                try { $unprotected = $engine.OpenDatabase($path, $false, $true); $passwordRequired = $false }
+                try { $unprotected = Open-AccessFixture $engine $path; $passwordRequired = $false }
                 catch { $passwordRequired = $true }
                 finally { if ($unprotected) { $unprotected.Close(); [Runtime.InteropServices.Marshal]::FinalReleaseComObject($unprotected) | Out-Null } }
                 if (-not $passwordRequired) { throw 'Synthetic protected fixture opened without its password.' }
             }
             $connect = if ($probe.Password) { ';PWD=Fixture123' } else { '' }
-            $db = $engine.OpenDatabase($path, $false, $true, $connect)
+            $db = Open-AccessFixture $engine $path -Connect $connect
             $observedTable = $db.TableDefs.Item('Probe')
             try {
                 $observedField = $observedTable.Fields.Item('Value')

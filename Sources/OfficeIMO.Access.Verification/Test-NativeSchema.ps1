@@ -4,6 +4,7 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot 'Open-AccessFixture.ps1')
 if ($env:OS -ne 'Windows_NT') { throw 'Independent schema verification needs Windows Access and DAO.' }
 $root = [IO.Path]::GetFullPath($OutputDirectory)
 if (Test-Path -LiteralPath $root) { throw 'Use a fresh directory for synthetic schema evidence.' }
@@ -35,7 +36,7 @@ try {
         $hash = (Get-FileHash -LiteralPath $source).Hash
         dotnet $probe --edit-schema $source $output
         if ($LASTEXITCODE -or (Get-FileHash -LiteralPath $source).Hash -cne $hash) { throw 'Schema edit failed or modified the input.' }
-        $db = $dao.OpenDatabase($output, $false, $true)
+        $db = Open-AccessFixture $dao $output
         try {
             if ($db.TableDefs | Where-Object { $_.Name -in @('Obsolete', 'Inventory') }) { throw 'A retired table name remains.' }
             $relation = $db.Relations.Item('CompanyProducts')
