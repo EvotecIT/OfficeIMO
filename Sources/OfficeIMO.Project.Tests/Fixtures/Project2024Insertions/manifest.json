@@ -1,0 +1,20 @@
+{
+  "producer": "Microsoft Project",
+  "version": "16.0",
+  "build": "16.0.20625.20206",
+  "provenance": "Synthetic OfficeIMO parent project with two local insertions.",
+  "redistribution": "MIT repository license. Microsoft Project is not redistributed.",
+  "formatFamily": "MPP14 and Project XML SaveVersion 14",
+  "files": [
+    {
+      "file": "Master.mpp",
+      "sha256": "27da58c3086197453ae666d67bada7f01b92b650880c67db38f4ed81d0c163f9",
+      "bytes": 238592
+    },
+    {
+      "file": "Master.xml",
+      "sha256": "0cfe2b0a27d0fa0ec9590a46671b50939c14490f744bb76b97ff6ecb9dfff665",
+      "bytes": 26780
+    }
+  ]
+}

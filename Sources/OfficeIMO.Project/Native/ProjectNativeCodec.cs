@@ -79,6 +79,7 @@ internal static partial class ProjectNativeCodec {
             ReadCalendars(document, calendarTable, properties, options, token);
             var taskTable = Table(file, profile, properties, "Task", 0x14, options, nativeBudget, token);
             ReadTasks(document, taskTable, fields, options, token);
+            if (profile == ProjectNativeProfile.Mpp14) ReadSubprojects(document, taskTable, properties, token);
             var resourceTable = Table(file, profile, properties, "Rsc", 0x15, options, nativeBudget, token);
             ReadResources(document, resourceTable, fields, options, nativeBudget, token);
             bool inspectWeeklyAssignments = profile == ProjectNativeProfile.Mpp14 && !document.NativeSource.Info.IsTemplate

@@ -32,6 +32,9 @@ public sealed partial class ProjectTask : ProjectNamedEntity, IProjectNoteOwner 
     public ProjectTask? Parent { get; internal set; }
     /// <summary>True for a summary task, including an imported summary with no modeled children.</summary>
     public bool IsSummary => Children.Count != 0 || SourceSummary;
+    /// <summary>Inserted schedule reference when decoded from the source. Its tasks remain external.</summary>
+    [PowerForge.Fluent.NoFluent]
+    public ProjectSubprojectReference? Subproject { get; internal set; }
     internal bool SourceSummary { get; set; }
     internal int? SourceOutlineLevel { get; set; }
     /// <summary>Moves this task and its children, retaining identities and relationships.</summary>

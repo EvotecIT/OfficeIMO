@@ -30,6 +30,8 @@ internal sealed partial class ProjectScheduler {
         } else if (_document.NativeSource is { CanRecalculate: false } native) {
             if (_options.CalculateAssignments)
                 Error("PROJECT_NATIVE_ASSIGNMENT_PROFILE", "Independent assignment calculation requires typed timephased and rate inputs; opaque native assignment profiles cannot be calculated.");
+            if (native.HasOpaqueSubprojects)
+                Error("PROJECT_SUBPROJECT_SCHEDULING", "The source contains unresolved subproject records. Calculate the complete schedule in its producer.");
             if (_options.RequireQualifiedNativeInput)
                 CheckNativeDateProfile(native);
             else
@@ -52,6 +54,10 @@ internal sealed partial class ProjectScheduler {
             }
             if (task.LevelingDelay?.Value > 0 && _document.Settings.ScheduleFromStart == false)
                 Error("PROJECT_LEVELING_BACKWARD", "Preserved leveling delays require forward scheduling; clear them explicitly before scheduling backward.", task);
+            if (task.Subproject != null) {
+                Error("PROJECT_SUBPROJECT_SCHEDULING", "An inserted schedule cannot be calculated from the parent task alone.", task);
+                continue;
+            }
             var source = _document.Source?.Element(task);
             if (source == null) continue;
             if (Enabled(source, "ExternalTask") || Enabled(source, "IsSubproject") ||

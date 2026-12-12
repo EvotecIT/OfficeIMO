@@ -4,9 +4,9 @@ namespace OfficeIMO.Project;
 internal static partial class ProjectNativeSchedulingProfile {
     internal const uint CriticalSlackLimit = 0x02400014;
     internal const uint MultipleCriticalPaths = 0x02400039;
-    private const uint SubprojectCount = 0x02400084;
-    private const uint SubprojectData = 0x024000a2;
-    private const uint SubprojectTaskCount = 0x024000a4;
+    internal const uint SubprojectCount = 0x02400084;
+    internal const uint SubprojectData = 0x024000a2;
+    internal const uint SubprojectTaskCount = 0x024000a4;
     internal const uint TaskLevelingDelay = 0x0b400014;
     internal const uint TaskLevelingDelayFormat = 0x0b4000b2;
 
@@ -26,8 +26,7 @@ internal static partial class ProjectNativeSchedulingProfile {
         if (Get(CriticalSlackLimit) is ProjectNativeValue limit && (limit.Length != 4 || !SupportsCriticalLimit(limit.Int32())) ||
             Get(MultipleCriticalPaths) is ProjectNativeValue paths && (paths.Length != 2 || paths.UInt16() > 1))
             return Issue("PROJECT_NATIVE_CRITICAL_PATH_PROFILE", "Native critical paths require a threshold of zero to two days and a valid multiple-path flag.", "/Project/Settings");
-        if (IsNonDefault(Get(SubprojectCount), 4) || IsNonDefault(Get(SubprojectTaskCount), 4)
-            || Get(SubprojectData) is ProjectNativeValue subprojects && !IsEmptySubprojectCatalog(subprojects))
+        if (HasSubprojects(properties))
             return Issue("PROJECT_NATIVE_SUBPROJECT_PROFILE", "The native subproject catalog is outside the empty profile.", "/Project/Subprojects");
         return null;
 
@@ -73,6 +72,11 @@ internal static partial class ProjectNativeSchedulingProfile {
 
     private static string TaskLocation(ProjectNativeRecord task) => "/Task[UID=" + task.Uid + "]";
     private static string AssignmentLocation(ProjectNativeRecord assignment) => "/Assignment[UID=" + assignment.Uid + "]";
+
+    internal static bool HasSubprojects(Dictionary<uint, ProjectNativeValue> properties) =>
+        properties.TryGetValue(SubprojectCount, out var count) && IsNonDefault(count, 4) ||
+        properties.TryGetValue(SubprojectTaskCount, out var tasks) && IsNonDefault(tasks, 4) ||
+        properties.TryGetValue(SubprojectData, out var data) && !IsEmptySubprojectCatalog(data);
 
     // The Project 2024 producer fixtures store a four-word empty catalog even when there are no subprojects.
     private static bool IsEmptySubprojectCatalog(ProjectNativeValue value) =>

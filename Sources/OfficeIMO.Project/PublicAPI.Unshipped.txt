@@ -176,3 +176,7 @@ OfficeIMO.Project.ProjectResource.SetRichNotes(OfficeIMO.Rtf.RtfDocument! notes,
 OfficeIMO.Project.ProjectSettings.MultipleCriticalPaths.get -> bool?
 OfficeIMO.Project.ProjectSettings.MultipleCriticalPaths.set -> void
 static OfficeIMO.Project.ProjectSettingsFluent.MultipleCriticalPaths(this OfficeIMO.Project.ProjectSettings! projectSettings, bool? value = true) -> OfficeIMO.Project.ProjectSettings!
+OfficeIMO.Project.ProjectSubprojectReference
+OfficeIMO.Project.ProjectSubprojectReference.IsReadOnly.get -> bool?
+OfficeIMO.Project.ProjectSubprojectReference.Name.get -> string!
+OfficeIMO.Project.ProjectTask.Subproject.get -> OfficeIMO.Project.ProjectSubprojectReference?

@@ -92,6 +92,18 @@ public sealed partial class ProjectDocument {
             && !ProjectXmlCodec.IsWithinOutputLimit(this, WithFormat(options, format,
                 NativeSource != null || MpxSource != null ? false : (bool?)null), token))
             diagnostics.Add(XmlOutputLimitDiagnostic());
+        if ((NativeSource != null || Source != null) && (format == ProjectFileFormat.Mpx4 ||
+            (format == ProjectFileFormat.Xml && NativeSource != null) ||
+            (IsNativeFormat(format) && NativeInfo?.Profile != ProjectNativeProfile.ForFormat(format)))) {
+            if (NativeSource?.HasOpaqueSubprojects == true)
+                diagnostics.Add(ProjectDiagnostics.Create("PROJECT_NATIVE_SUBPROJECT_LOSS", OfficeDiagnosticSeverity.Warning,
+                    "Unresolved subproject records are omitted during conversion.", "/Project/Subprojects", OfficeConversionLossKind.Omission));
+            foreach (var task in AllTasks) {
+                token.ThrowIfCancellationRequested();
+                if (task.Subproject != null) diagnostics.Add(ProjectDiagnostics.Create("PROJECT_SUBPROJECT_LOSS", OfficeDiagnosticSeverity.Warning,
+                    "Conversion omits the inserted schedule link and its read-only state.", $"/Task[UID={task.Uid}]/Subproject", OfficeConversionLossKind.Omission));
+            }
+        }
         if (format == ProjectFileFormat.Mpx4) {
             diagnostics.RemoveAll(d => d.Code == "PROJECT_OPAQUE_REFERENCES");
             if (includeWriterPlan && !diagnostics.Any(d => d.Severity == OfficeDiagnosticSeverity.Error))

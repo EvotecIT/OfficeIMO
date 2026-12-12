@@ -16,6 +16,10 @@ internal sealed class ProjectComparisonIndex {
         foreach (var pair in Owners) {
             token.ThrowIfCancellationRequested();
             Values.Add(pair.Key + "/Exists", true);
+            if (pair.Value is ProjectTask { Subproject: { } link }) {
+                Values[pair.Key + "/Subproject/Name"] = link.Name;
+                Values[pair.Key + "/Subproject/IsReadOnly"] = link.IsReadOnly;
+            }
             // MSPDI emits -1 for a base calendar without a parent.
             if (pair.Value is ProjectCalendar { IsBaseCalendar: true, BaseCalendar: null, SourceBaseCalendarUid: -1 })
                 Values.Remove(pair.Key + "/BaseCalendar");

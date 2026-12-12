@@ -41,6 +41,8 @@ internal static partial class ProjectXmlCodec {
             if (document.TaskIndex.ContainsKey(task.Uid)) throw new InvalidDataException("Duplicate task UID " + task.Uid);
             Attach(document, task, element);
             ReadFields(task, element, document, ProjectXmlFields.Task);
+            if ((bool?)element.Element(ns + "IsSubproject") == true && element.Element(ns + "SubprojectName") is XElement name)
+                task.Subproject = new ProjectSubprojectReference(name.Value, (bool?)element.Element(ns + "IsSubprojectReadOnly"));
             task.SourceSummary = (bool?)element.Element(ns + "Summary") ?? false;
             task.SourceOutlineLevel = (int?)element.Element(ns + "OutlineLevel");
             int level = task.SourceOutlineLevel ?? (task.Uid == 0 ? 0 : 1);

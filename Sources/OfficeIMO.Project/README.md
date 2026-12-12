@@ -107,6 +107,7 @@ and recalculate.
 - **Author projects** with tasks, summaries, durations, dependencies, calendars, resources and assignments, with chainable edits and forward references.
 - **Inspect a native file** with `ProjectNativeInfo.Read(stream)` for generation, template status and storage inventory. Use `project.Inspect()` on a loaded document for task and assignment counts.
 - **Read and edit** existing Project XML, MPP and MPX files, and keep what the model doesn't change.
+- **Inspect inserted projects** with `task.Subproject?.Name` and `task.Subproject?.IsReadOnly`. The stored name can contain an untrusted path. Loading the parent never opens a linked schedule.
 - **Edit task, resource and assignment notes** with `task.Notes` for text or `task.ReadRichNotes()` and `task.SetRichNotes(notes)` for formatted MPP12 and MPP14 paragraphs. Dispose the detached RTF document after use.
 - **Create native files** without a seed file, for the qualified MPP generations.
 - **Calculate** task dates, float, work, cost and resource capacity, and inspect assignment totals.
