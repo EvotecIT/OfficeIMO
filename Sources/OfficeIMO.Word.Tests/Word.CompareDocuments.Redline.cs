@@ -1282,6 +1282,25 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
+        public void CompareKeepsAControlInARemovedRowWhenItsDrawingIsExcluded() {
+            string prefix = Path.Combine(_directoryWithFiles, "compare_row_control_without_image");
+            string source = prefix + "_source.docx", target = prefix + "_target.docx", output = prefix + "_output.docx";
+            Table table = CreateComparisonTable(new[] { "Owner" }, new[] { "Status" });
+            var content = new TextBoxContent(new Paragraph(CreateRunContentControl("Status", "Status", "Pending")));
+            var shape = new V.Shape(new V.TextBox(content)) { Id = "StatusBox", Style = "width:120pt;height:72pt" };
+            table.Elements<TableRow>().Last().Descendants<Paragraph>().Single().Append(new Run(new Picture(shape)));
+            CreateDocumentWithTables(source, table);
+            CreateDocumentWithTables(target, CreateComparisonTable(new[] { "Owner" }));
+
+            WordDocumentComparer.Compare(source, target, output, new WordComparisonOptions { CompareImages = false });
+
+            using var rejected = WordprocessingDocument.Open(ResolveRedline(output, prefix, false), false);
+            var body = rejected.MainDocumentPart!.Document.Body!;
+            Assert.Equal("Pending", Assert.Single(body.Descendants<SdtRun>()).InnerText);
+            Assert.Empty(body.Descendants<TextBoxContent>());
+        }
+
+        [Fact]
         public void CompareRestoresCellControlOnlyInItsDeletedRow() {
             string prefix = Path.Combine(_directoryWithFiles, "compare_deleted_row_control");
             string source = prefix + "_source.docx", target = prefix + "_target.docx", output = prefix + "_output.docx";

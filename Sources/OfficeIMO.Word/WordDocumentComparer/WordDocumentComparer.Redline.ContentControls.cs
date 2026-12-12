@@ -147,7 +147,10 @@ namespace OfficeIMO.Word {
             // A deleted row or table can bring its controls back with their original
             // cells. Wait for placement before adding a separate copy of the control.
             OfficeXmlNode row = AncestorW(sourceControls[sourceIndex].ContentControl, "tr");
-            if (row.Exists && deletedKind != SdtKind.Block) rowControls.Add((row, Insert));
+            // With image tracking off the rebuilt row omits the drawing, even
+            // when its text box contains a separately tracked control.
+            bool omittedDrawing = !RedlineStories.TracksImages(options) && HasAncestorW(sourceControls[sourceIndex].ContentControl, "txbxContent");
+            if (row.Exists && deletedKind != SdtKind.Block && !omittedDrawing) rowControls.Add((row, Insert));
             else Insert();
             return true;
 
