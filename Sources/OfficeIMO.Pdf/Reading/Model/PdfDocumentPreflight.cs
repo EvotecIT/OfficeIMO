@@ -23,8 +23,12 @@ public sealed partial class PdfDocumentPreflight {
     internal Lazy<bool>? RedactionNavigationProof { get; set; }
     internal bool CanPreserveRedactionNavigation => RedactionNavigationProof?.Value == true;
 
-    /// <summary>Actual typed streams, including escaped type names, rather than raw marker spellings.</summary>
-    internal bool HasCompressedRedactionStructures { get; set; }
+    /// <summary>
+    /// Redaction-only proof of actual typed streams, including escaped type names, rather than raw marker spellings.
+    /// Lazy because the check reads every object, which other operations do not need.
+    /// </summary>
+    internal Lazy<bool>? CompressedRedactionStructuresProof { get; set; }
+    internal bool HasCompressedRedactionStructures => CompressedRedactionStructuresProof?.Value == true;
 
     internal PdfDocumentPreflight(
         PdfDocumentProbe probe,

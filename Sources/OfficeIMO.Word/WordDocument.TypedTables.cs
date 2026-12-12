@@ -15,12 +15,9 @@ public partial class WordDocument {
         if (rowCount == 0) throw new ArgumentException("A headerless table requires at least one row.", nameof(rows));
         var table = CreateOptionsTable(rowCount, data.Headers.Length, options);
         int offset = headers ? 1 : 0;
-        if (headers) {
-            for (int column = 0; column < data.Headers.Length; column++) GetOrCreateParagraph(table, 0, column).Text = data.Headers[column];
-        }
-        for (int row = 0; row < data.Rows.Count; row++)
-            for (int column = 0; column < data.Headers.Length; column++)
-                GetOrCreateParagraph(table, row + offset, column).Text = OfficeIMO.OfficeRoundTripNumberText.FormatObject(data.Rows[row][column], CultureInfo.CurrentCulture) ?? string.Empty;
+        if (headers) SetCellTexts(table, 0, 1, data.Headers.Length, (_, column) => data.Headers[column]);
+        SetCellTexts(table, offset, data.Rows.Count, data.Headers.Length,
+            (row, column) => OfficeIMO.OfficeRoundTripNumberText.FormatObject(data.Rows[row][column], CultureInfo.CurrentCulture) ?? string.Empty);
         ApplyTableAlignments(table, options);
         return table;
     }
@@ -33,9 +30,8 @@ public partial class WordDocument {
         int rows = values.GetLength(0), columns = values.GetLength(1);
         if (rows == 0 || columns == 0) throw new ArgumentException("A table matrix requires at least one row and column.", nameof(values));
         var table = CreateOptionsTable(rows, columns, options);
-        for (int row = 0; row < rows; row++)
-            for (int column = 0; column < columns; column++)
-                GetOrCreateParagraph(table, row, column).Text = OfficeIMO.OfficeRoundTripNumberText.FormatObject(values[row, column], CultureInfo.CurrentCulture) ?? string.Empty;
+        SetCellTexts(table, 0, rows, columns,
+            (row, column) => OfficeIMO.OfficeRoundTripNumberText.FormatObject(values[row, column], CultureInfo.CurrentCulture) ?? string.Empty);
         ApplyTableAlignments(table, options);
         return table;
     }
