@@ -838,6 +838,32 @@ namespace OfficeIMO.Tests {
             }
         }
 
+        [Fact]
+        public void CompareRedlineKeepsTheFinalBlankAfterADeletedTable() {
+            string prefix = Path.Combine(_directoryWithFiles, "compare_table_ending");
+            string source = prefix + "_source.docx", target = prefix + "_target.docx", output = prefix + "_output.docx";
+            using (WordDocument original = WordDocument.Create(source))
+            using (WordDocument edited = WordDocument.Create(target)) {
+                original.AddTable(1, 1).Rows[0].Cells[0].Paragraphs[0].Text = "Old schedule";
+                original.AddParagraph();
+                edited.AddParagraph();
+                edited.AddParagraph("New schedule");
+                edited.AddParagraph();
+                original.Save();
+                edited.Save();
+            }
+
+            WordDocumentComparer.Compare(source, target, output);
+
+            using (var result = DocumentFormat.OpenXml.Packaging.WordprocessingDocument.Open(output, false)) {
+                var blocks = result.MainDocumentPart!.Document.Body!.ChildElements
+                    .Where(block => block is Paragraph or Table && block.InnerText.Length > 0);
+                Assert.Equal(new[] { "New schedule", "Old schedule" }, blocks.Select(block => block.InnerText));
+            }
+            Assert.Equal(BodyBlocks(target), BodyBlocks(ResolveRedline(output, prefix, true)));
+            Assert.Equal(BodyBlocks(source), BodyBlocks(ResolveRedline(output, prefix, false)));
+        }
+
         // Each body paragraph as its text and picture count, and each table as "table".
         [Fact]
         public void CompareRedlineKeepsDeletedTablesTogetherAcrossBlankSeparators() {
