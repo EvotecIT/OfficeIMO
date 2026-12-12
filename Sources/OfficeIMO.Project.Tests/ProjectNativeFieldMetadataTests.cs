@@ -4,6 +4,26 @@ namespace OfficeIMO.Project.Tests;
 
 public sealed class ProjectNativeFieldMetadataTests {
     [Fact]
+    public void AppendingToNonAdjacentListsPreservesOtherRowsAndSelections() {
+        using var native = ProjectDocument.Load(ProjectNativeTests.Fixture("Choices.mpp", "Project2024Formulas"));
+        var task = native.Tasks.GetByUid(1);
+        foreach (var field in native.CustomFields.Where(f => f.FieldName is "Text7" or "Text25")) {
+            var entry = field.GetLookupTable()!.AddTextValue("Sent " + field.FieldName, "Approved");
+            native.SetCustomFieldLookupValue(task, field, entry);
+        }
+        using var copy = native.Clone();
+        var values = copy.Tasks.GetByUid(1).CustomFields;
+        Assert.Equal(62, copy.OutlineCodes.Sum(t => t.Values.Count));
+        foreach (var field in native.CustomFields) {
+            var original = field.GetLookupTable()!.Values;
+            var saved = copy.CustomFields.Single(f => f.FieldId == field.FieldId).GetLookupTable()!.Values;
+            Assert.Equal(original.Select(v => (v.ValueId, v.Guid, v.Value, v.Description)),
+                saved.Select(v => (v.ValueId, v.Guid, v.Value, v.Description)));
+            Assert.Equal(original.Last().Guid, values.Single(v => v.FieldId == field.FieldId).ValueGuid);
+        }
+    }
+
+    [Fact]
     public void CreatingTextTablesInReverseOrderPreservesEachFieldsOwnChoices() {
         using var project = ProjectDocument.Create().StartsOn(new DateTime(2026, 10, 5, 8, 0, 0)).StandardWorkingWeek();
         var task = project.Tasks.Add("Prepare");
