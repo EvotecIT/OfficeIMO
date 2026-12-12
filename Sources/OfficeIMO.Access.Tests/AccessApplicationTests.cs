@@ -4,6 +4,37 @@ namespace OfficeIMO.Access.Tests {
     [Collection("Shared Access application fixtures")]
     public sealed class AccessApplicationTests {
         [Theory]
+        [InlineData(AccessFileFormat.Mdb)]
+        [InlineData(AccessFileFormat.Accdb)]
+        public void BuildApplicationIsolatesTheSchemaAndKeepsBoundObjects(AccessFileFormat format) {
+            using var model = AccessDocument.Create(new AccessCreateOptions { Format = format, DatabaseTitle = "Inventory" });
+            var items = model.Tables.Add("Items");
+            var id = items.Columns.Add("Id", AccessDataType.Int32);
+            model.Queries.Add("ById", new AccessSelect(id).WhereEqual(id, "MatchId"));
+            using (model.BeginUpdate()) {
+                Assert.Throws<InvalidOperationException>(() => model.BuildApplication());
+            }
+            Assert.Throws<OperationCanceledException>(() => model.BuildApplication(new System.Threading.CancellationToken(true)));
+            using var application = model.BuildApplication();
+            Assert.Throws<InvalidOperationException>(() => application.BuildApplication());
+            var field = application.Tables["Items"].Columns["Id"];
+            Assert.NotSame(id, field);
+            application.Forms.Add("Inventory", new AccessDesign("Items", 7200, 1440)
+                .TextBox("ItemId", field, 100, 120, 1100, 360));
+            application.Macros.Add("Review", AccessMacroAction.StopMacro);
+            Assert.Empty(model.Forms);
+            Assert.Empty(model.Macros);
+            using var stream = new MemoryStream();
+            application.Save(stream);
+            using var reopened = AccessDocument.Load(stream);
+            Assert.Equal(format, reopened.Format);
+            Assert.Equal("Inventory", reopened.Properties["AppTitle"]);
+            Assert.Equal("ById", Assert.Single(reopened.Queries).Name);
+            Assert.Equal("Id", reopened.Forms["Inventory"].Definition!.Children.Single().Children.Single().ControlSource);
+            Assert.Single(reopened.Macros["Review"].ActionMacro!.Actions, AccessMacroAction.StopMacro);
+        }
+
+        [Theory]
         [InlineData("Application/objects-jet4.mdb", "copy.accdb")]
         [InlineData("Application/objects-ace12.accdb", "copy.mdb")]
         public void ConversionReportsIndependentApplicationBlockersEvenWithLossAllowed(string file, string destination) {

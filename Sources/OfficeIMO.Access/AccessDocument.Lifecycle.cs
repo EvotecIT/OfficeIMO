@@ -14,6 +14,20 @@ namespace OfficeIMO.Access {
             document.CodePage = 1252; document.SortOrder = 1033;
             return document;
         }
+        /// <summary>Builds a separate editable native application from a new table and query model, entirely in memory.</summary>
+        /// <remarks>Resolve fields from the returned document before binding controls. The original model remains unchanged.</remarks>
+        public AccessDocument BuildApplication(CancellationToken cancellationToken = default) {
+            EnsureNotDisposed();
+            cancellationToken.ThrowIfCancellationRequested();
+            if (Inspection != null || HasActiveUpdate)
+                throw new InvalidOperationException("Complete the new model before building an application.");
+            var options = new AccessLoadOptions();
+            var plan = AccessNativeWriter.Build(this, options.MaxInputBytes, cancellationToken, application: true);
+            using var output = new OfficeBoundedMemoryStream(options.MaxInputBytes);
+            plan.Write(output, cancellationToken);
+            return FromBytes(output.ToArray(), options, cancellationToken);
+        }
+
         /// <summary>Creates a model associated with a validated path; no directory or file is created.</summary>
         public static AccessDocument Create(string path, AccessCreateOptions? options = null) {
             AccessDocument document = Create(options);

@@ -1,6 +1,6 @@
 namespace OfficeIMO.Access {
     internal sealed partial class AccessNativeWriter {
-        private void Initialize(AccessDocument document, bool preserveStoredEmptyText) {
+        private void Initialize(AccessDocument document, bool preserveStoredEmptyText, bool application) {
             if (document.Inspection != null || document.Queries.Any(query => query.Model == null)) throw new NotSupportedException("Native creation accepts new table models and typed query definitions. Use AccessPassThrough for unconfigured ODBC text.");
             for (int i = 0; i < 6; i++) Allocate();
             _pages[0] = Header(document.Format == AccessFileFormat.Accdb, document.CreatedAt);
@@ -25,7 +25,7 @@ namespace OfficeIMO.Access {
                 foreach (object?[] row in child.Rows) if (row[cc] != null && !parentKeys.Contains(Convert.ToBase64String(Key(child, childLink, row)))) throw new InvalidDataException("A modeled row violates the enforced relationship.");
                 relations.Add(new object?[] { relationship.Name, relationship.NativeFlags, 1, 0, child.Name, relationship.Child.Name, parent.Name, relationship.Parent.Name });
             }
-            CreateSystemTables(document, users, relations.ToArray());
+            CreateSystemTables(document, users, relations.ToArray(), application);
             _tables.AddRange(users);
             foreach (Table table in _tables) WriteTable(table);
             WriteGlobalMap();

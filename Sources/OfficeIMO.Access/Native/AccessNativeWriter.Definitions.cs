@@ -3,8 +3,10 @@ namespace OfficeIMO.Access {
     internal sealed partial class AccessNativeWriter {
         private byte[] DefinitionBody(Table table) {
             using MemoryStream content = new MemoryStream(); using BinaryWriter writer = new BinaryWriter(content, AccessNativeBinary.Unicode, true);
+            // Access updates the application store with ordinary table and field permissions.
+            bool system = table.Name != "MSysAccessStorage" && table.Name.StartsWith("MSys", StringComparison.Ordinal);
             writer.Write(0); writer.Write(1625); writer.Write(table.Rows.Length); writer.Write(table.AutoNumberLast); writer.Write(1);
-            writer.Write(0); writer.Write(0L); writer.Write((byte)(table.Name.StartsWith("MSys", StringComparison.Ordinal) ? 0x53 : 0x4e));
+            writer.Write(0); writer.Write(0L); writer.Write((byte)(system ? 0x53 : 0x4e));
             writer.Write((short)table.Columns.Length); writer.Write((short)table.Columns.Count(c => c.Variable)); writer.Write((short)table.Columns.Length);
             Index[] physicalIndexes = PhysicalIndexes(table);
             writer.Write(table.Indexes.Count); writer.Write(physicalIndexes.Length); writer.Write(table.MapPointers[0]); writer.Write(table.MapPointers[1]);
@@ -17,7 +19,7 @@ namespace OfficeIMO.Access {
                 if (column.Variable) variable++; else if (column.Type != 1) fixedOffset += column.Size;
             }
             foreach (var block in blocks)
-                WriteColumnDefinition(writer, block.Column, block.Number, block.Variable, block.Fixed, table.Name.StartsWith("MSys", StringComparison.Ordinal));
+                WriteColumnDefinition(writer, block.Column, block.Number, block.Variable, block.Fixed, system);
             foreach ((Column Column, int Number, int Variable, int Fixed) block in blocks) { byte[] name = AccessNativeBinary.Unicode.GetBytes(block.Column.Name); writer.Write((short)name.Length); writer.Write(name); }
             for (int i = 0; i < physicalIndexes.Length; i++) {
                 WritePhysicalIndex(writer, physicalIndexes[i], table.MapPointers[i + 2]);

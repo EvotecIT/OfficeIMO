@@ -1,6 +1,7 @@
 param(
     [Parameter(Mandatory)][string] $OutputDirectory,
-    [Parameter(Mandatory)][string] $ArtifactsDirectory
+    [Parameter(Mandatory)][string] $ArtifactsDirectory,
+    [switch] $NewApplication
 )
 
 $ErrorActionPreference = 'Stop'
@@ -12,11 +13,43 @@ $build = [IO.Path]::GetFullPath($ArtifactsDirectory)
 dotnet build (Join-Path $PSScriptRoot 'OfficeIMO.Access.Verification.csproj') -c Release --artifacts-path $build
 if ($LASTEXITCODE) { throw 'The verification consumer build failed.' }
 $probe = Join-Path $build 'bin/OfficeIMO.Access.Verification/release/OfficeIMO.Access.Verification.dll'
+function Test-ApplicationData([string] $File) {
+    $engine = New-Object -ComObject DAO.DBEngine.120
+    try {
+        $database = $engine.OpenDatabase($File,$false,$true)
+        try {
+            $relation = $database.Relations.Item('GroupBatches')
+            if ($relation.Table -cne 'Groups' -or $relation.ForeignTable -cne 'Batches' -or
+                $relation.Fields.Item(0).Name -cne 'Id' -or $relation.Fields.Item(0).ForeignName -cne 'GroupId') {
+                throw 'The relationship no longer points to the authored fields.'
+            }
+            $query = $database.QueryDefs.Item('StockByBatch')
+            try {
+                if ($query.Parameters.Count -ne 1 -or $query.Parameters.Item(0).Name -cne 'MatchId' -or
+                    $query.Parameters.Item(0).Type -ne 4 -or !$query.SQL.Contains('[Batches].[BatchId] = [MatchId]')) {
+                    throw 'The saved parameter query changed.'
+                }
+            } finally { $query.Close() }
+            $rows = $database.OpenRecordset('Batches',1)
+            try {
+                if ($rows.RecordCount -ne 1 -or $rows.Fields.Item('BatchId').Value -ne 11 -or
+                    $rows.Fields.Item('Item').Value -cne 'Pear' -or $rows.Fields.Item('Units').Value -ne 12) {
+                    throw 'Authored table data changed.'
+                }
+            } finally { $rows.Close() }
+        } finally { $database.Close() }
+    } finally { [void][Runtime.InteropServices.Marshal]::FinalReleaseComObject($engine) }
+}
 foreach ($extension in 'mdb','accdb') {
     $inputPath = Join-Path $PSScriptRoot "../OfficeIMO.Access.Tests/Fixtures/DesktopOracle/Batches.$extension"
     $path = Join-Path $root "bound.$extension"
-    dotnet $probe --create-designers $inputPath $path
+    if ($NewApplication) {
+        dotnet $probe --new-application $extension $path
+    } else {
+        dotnet $probe --create-designers $inputPath $path
+    }
     if ($LASTEXITCODE) { throw 'Designer creation failed.' }
+    if ($NewApplication) { Test-ApplicationData $path }
     $hash = (Get-FileHash -LiteralPath $path).Hash
     $app = $null
     try {
@@ -71,10 +104,12 @@ foreach ($extension in 'mdb','accdb') {
                 }
             } finally { $app.CloseCurrentDatabase() }
         }
+        if ($NewApplication) { Test-ApplicationData $path }
         dotnet $probe --verify-created-designers $path
         if ($LASTEXITCODE) { throw 'Reading Access-resaved definitions failed.' }
         [ordered]@{
             accessVersion = $app.Version
+            newApplication = [bool]$NewApplication
             macroAutomationSecurity = $app.AutomationSecurity
             writerSha256 = (Get-FileHash -LiteralPath (Join-Path (Split-Path $probe) 'OfficeIMO.Access.dll')).Hash
             nativeSha256 = $hash

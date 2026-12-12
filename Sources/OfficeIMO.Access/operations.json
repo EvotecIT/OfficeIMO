@@ -92,6 +92,11 @@
       "boundary": "General designer changes are unqualified. Use application.designer.create for a Detail section. Code-behind uses vba.edit; selected inert event edits use application.events.write."
     },
     {
+      "operation": "application.create",
+      "supported": true,
+      "boundary": "Build an independent editable Jet 4 or ACE 12 application from a new relational model with optional typed saved queries."
+    },
+    {
       "operation": "application.macro.create",
       "supported": true,
       "boundary": "Add a standalone non-automatic macro in a loaded Jet 4 or ACE 12 application with a qualified directory and permission profile."

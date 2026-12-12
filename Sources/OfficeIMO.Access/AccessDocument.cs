@@ -98,6 +98,8 @@ namespace OfficeIMO.Access {
                     if (operation.Operation == "model.edit") enabled &= CatalogStatus == AccessCatalogStatus.Modeled && AccessMode == DocumentAccessMode.ReadWrite;
                     if (operation.Operation == "model.rows.read") enabled &= CatalogStatus != AccessCatalogStatus.NotDecoded;
                     if (operation.Operation == "native.catalog.read" || operation.Operation == "native.rows.read" || operation.Operation == "native.query.records.read") enabled &= CatalogStatus == AccessCatalogStatus.Decoded;
+                    if (operation.Operation == "application.create") enabled &= CatalogStatus == AccessCatalogStatus.Modeled
+                        && !HasActiveUpdate && Queries.All(query => query.Model != null);
                     if (operation.Operation == "native.create") enabled &= CatalogStatus == AccessCatalogStatus.Modeled;
                     if (operation.Operation is "native.convert" or "native.tables.edit") enabled &= AccessMode == DocumentAccessMode.ReadWrite
                         && Profile is AccessFormatProfile.Jet4 or AccessFormatProfile.Ace12

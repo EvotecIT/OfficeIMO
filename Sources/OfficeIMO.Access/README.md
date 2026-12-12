@@ -82,10 +82,18 @@ The pass-through definition stores SQL with an unconfigured ODBC connection. Kee
 
 ## Create a bound form and report
 
-Load a Jet 4 or ACE 12 application containing the local `Batches` table. Dimensions and positions use twips (1,440 per inch). Each bound text box takes an `AccessColumn` from the same table. The button has no event handler.
+Start with a new relational model or load a Jet 4 or ACE 12 application containing the local `Batches` table. `BuildApplication()` creates a separate editable database in memory from the model's tables, relationships and typed queries. Finish schema changes first and use fields from the returned database for bindings.
 
 ```csharp
-using var database = AccessDocument.Load("Batches.accdb");
+using var model = AccessDocument.Create();
+var batches = model.Tables.Add("Batches");
+batches.Columns.Add("Item", AccessDataType.ShortText, 120);
+using var database = model.BuildApplication();
+```
+
+For an existing file, use `using var database = AccessDocument.Load("Batches.accdb");` instead. Dimensions and positions use twips (1,440 per inch). Each bound text box takes an `AccessColumn` from the same table. The button has no event handler.
+
+```csharp
 var item = database.Tables["Batches"].Columns["Item"];
 var layout = new AccessDesign("Batch items", width: 7200, detailHeight: 1440)
     .Label("Title", "Item name", 100, 120, 1100, 360)

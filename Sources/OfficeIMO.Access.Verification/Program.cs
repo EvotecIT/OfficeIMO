@@ -157,8 +157,8 @@ if (args.Length == 2 && args[0] == "--verify-created-designers") {
     return;
 }
 
-if (args.Length == 3 && args[0] == "--create-designers") {
-    using var document = AccessDocument.Load(args[1]);
+if (args.Length == 3 && args[0] is "--create-designers" or "--new-application") {
+    using var document = args[0] == "--new-application" ? OfficeIMO.Access.Verification.ApplicationProbe.Create(args[1]) : AccessDocument.Load(args[1]);
     var field = document.Tables["Batches"].Columns["Item"];
     document.Forms.Add("DirectoryForm", new AccessDesign("Customer directory", 7200, 1440)
         .Label("Title", "Item name", 100, 120, 1100, 360)
