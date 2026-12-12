@@ -13,7 +13,7 @@ public static partial class WordDocumentService {
 
     /// <summary>Creates native save policy while retaining loaded encryption when Password was omitted.</summary>
     internal static WordSaveOptions NativeSaveOptions(bool allowLoss, SecureString? password, bool passwordBound) {
-        var options = new WordSaveOptions { AllowLoss = allowLoss };
+        var options = new WordSaveOptions { LossPolicy = allowLoss ? OfficeLossPolicy.Report : OfficeLossPolicy.Fail };
         if (passwordBound) options.Password = password.ToPlainText();
         return options;
     }

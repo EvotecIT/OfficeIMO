@@ -75,7 +75,7 @@ public partial class Excel {
 
         // Write the workbook once before the native save needs its preservation baseline.
         Assert.NotEmpty(document.ToBytes());
-        byte[] saved = document.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xls, AllowLoss = true });
+        byte[] saved = document.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xls, LossPolicy = OfficeLossPolicy.Report });
         using var reopened = ExcelDocument.Load(new MemoryStream(saved));
         Assert.True(reopened.Sheets[0].TryGetCellText(1, 1, out string? text));
         Assert.Equal("73", text);

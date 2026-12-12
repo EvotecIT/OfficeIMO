@@ -2337,7 +2337,7 @@ Q4,320,150
 
             result.Document.SaveAsExcel(path, saveOptions: new ExcelSaveOptions {
                 SafePreflight = true,
-                Validate = true,
+                ValidatePackage = true,
                 SafeRepairDefinedNames = true
             });
 

@@ -16,13 +16,13 @@ namespace OfficeIMO.Word.GoogleDocs {
         /// <summary>Inspects source features and fidelity risks without contacting Google.</summary>
         public GoogleDocsTranslationPlan BuildPlan(WordDocument document, GoogleDocsSaveOptions? options = null) {
             ArgumentNullException.ThrowIfNull(document);
-            return GoogleDocsPlanBuilder.Build(document, options ?? new GoogleDocsSaveOptions());
+            return GoogleDocsPlanBuilder.Build(document, GoogleDocsSaveOptions.CreateEffective(options));
         }
 
         /// <summary>Compiles a Word snapshot into provider-neutral Docs requests without contacting Google.</summary>
         public GoogleDocsBatch BuildBatch(WordDocument document, GoogleDocsSaveOptions? options = null) {
             ArgumentNullException.ThrowIfNull(document);
-            return GoogleDocsBatchCompiler.Build(document, options ?? new GoogleDocsSaveOptions());
+            return GoogleDocsBatchCompiler.Build(document, GoogleDocsSaveOptions.CreateEffective(options));
         }
 
         /// <summary>Creates or replaces a Google document after fidelity and revision preflight.</summary>
@@ -35,7 +35,7 @@ namespace OfficeIMO.Word.GoogleDocs {
             ArgumentNullException.ThrowIfNull(document);
             ArgumentNullException.ThrowIfNull(session);
 
-            var effectiveOptions = options ?? new GoogleDocsSaveOptions();
+            var effectiveOptions = GoogleDocsSaveOptions.CreateEffective(options);
             GoogleDocsBatch batch;
             try {
                 batch = GoogleDocsBatchCompiler.Build(

@@ -6567,7 +6567,7 @@ namespace OfficeIMO.Tests
                 CreateTable = true,
                 TableName = "ReaderTable",
                 IncludeCellReferences = false,
-                UseSharedStrings = false
+                SharedStrings = false
             };
 
             using (var workbookWriter1 = ExcelDocument.CreateWriter(destination1, writeOptions1, leaveOpen: true)) {

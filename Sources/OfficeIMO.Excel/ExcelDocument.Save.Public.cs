@@ -94,6 +94,8 @@ namespace OfficeIMO.Excel {
         }
 
         private void SaveFileCore(string? filePath, ExcelSaveOptions? options) {
+            options = CopyForSave(options);
+            if ((string.IsNullOrEmpty(filePath) ? FilePath : filePath) is { Length: > 0 } known) SaveConflictPolicy(options, known);
             BeginSave();
             if (string.IsNullOrEmpty(filePath) && string.IsNullOrEmpty(FilePath)) {
                 if (_sourceStream != null) {
@@ -188,7 +190,7 @@ namespace OfficeIMO.Excel {
             try {
                 var finalizedBytes = FinalizePackageBytes(payload, options);
                 ThrowIfOpenXmlValidationFails(finalizedBytes, options);
-                CommitPreparedPackageToFile(path, finalizedBytes);
+                CommitPreparedPackageToFile(path, finalizedBytes, options);
                 ReloadFromBytes(finalizedBytes);
                 FilePath = path;
                 LastSaveDiagnostics = ExcelSaveDiagnostics.Standard(extendedPackageSkipReason ?? fastPackageSkipReason);
@@ -236,7 +238,7 @@ namespace OfficeIMO.Excel {
                 var finalizedBytes = FinalizePackageBytes(payload, saveOptions);
                 ThrowIfOpenXmlValidationFails(finalizedBytes, saveOptions);
                 var encryptedBytes = OfficeEncryption.EncryptPackage(finalizedBytes, password);
-                CommitPreparedPackageToFile(path, encryptedBytes);
+                CommitPreparedPackageToFile(path, encryptedBytes, saveOptions);
                 ReloadFromBytes(finalizedBytes);
                 FilePath = path;
                 DisableImplicitPersistenceAfterEncryptedSave();
@@ -275,6 +277,8 @@ namespace OfficeIMO.Excel {
         /// <param name="cancellationToken">Cancellation token.</param>
         /// <returns>A task representing the asynchronous operation.</returns>
         private async Task SaveFileAsyncCore(string? filePath, ExcelSaveOptions? options, CancellationToken cancellationToken) {
+            options = CopyForSave(options);
+            if ((string.IsNullOrEmpty(filePath) ? FilePath : filePath) is { Length: > 0 } known) SaveConflictPolicy(options, known);
             BeginSave();
             if (string.IsNullOrEmpty(filePath) && string.IsNullOrEmpty(FilePath)) {
                 if (_sourceStream != null) {
@@ -369,7 +373,7 @@ namespace OfficeIMO.Excel {
             try {
                 var finalizedBytes = FinalizePackageBytes(payload, options);
                 ThrowIfOpenXmlValidationFails(finalizedBytes, options);
-                await CommitPreparedPackageToFileAsync(target, finalizedBytes, cancellationToken).ConfigureAwait(false);
+                await CommitPreparedPackageToFileAsync(target, finalizedBytes, options, cancellationToken).ConfigureAwait(false);
                 ReloadFromBytes(finalizedBytes);
                 FilePath = target;
                 LastSaveDiagnostics = ExcelSaveDiagnostics.Standard(extendedPackageSkipReason ?? fastPackageSkipReason);
@@ -406,6 +410,7 @@ namespace OfficeIMO.Excel {
         /// <param name="options">Optional save behaviors (safe defined-name repair, post-save Open XML validation).</param>
         public void Save(Stream destination, ExcelSaveOptions? options) {
             using OfficeSignatureSaveGuard.Scope signatures = SignatureGuard.Begin();
+            options = CopyForSave(options);
             if (SavesStrict(options)) SaveStrictToStream(destination, options ?? new ExcelSaveOptions());
             else if (ResolveSavePassword(options) is string password) SaveEncrypted(destination, password, options?.Format ?? ExcelFileFormat.Xlsx, options);
             else Save(destination, options?.Format ?? ExcelFileFormat.Xlsx, options);
@@ -419,9 +424,32 @@ namespace OfficeIMO.Excel {
         internal void Save(Stream destination, ExcelFileFormat format, ExcelSaveOptions? options = null) {
             using OfficeSignatureSaveGuard.Scope signatures = SignatureGuard.Begin();
             SaveToStreamCore(destination, format, options);
-            if (destination.CanSeek) destination.Seek(0, SeekOrigin.Begin);
+            if (destination.CanSeek) {
+                EnsureWithinOutputLimit(destination.Length, options);
+                destination.Seek(0, SeekOrigin.Begin);
+            }
             signatures.Complete();
         }
+
+        /// <summary>The checked copy one save works on, so a caller can reuse or change its options while the save runs.</summary>
+        private static ExcelSaveOptions? CopyForSave(ExcelSaveOptions? options) {
+            ExcelSaveOptions? copy = options?.Clone();
+            copy?.Validate();
+            return copy;
+        }
+
+        // The direct package writers bound their writes to a seekable destination, and a prepared package is checked before
+        // writing. A forward-only one cannot be, so its writes are counted, whichever package writer produces them.
+        private static Stream LimitForwardOnlyOutput(Stream destination, ExcelSaveOptions? options) =>
+            destination.CanSeek
+                ? destination
+                : new OfficeLimitedWriteStream(destination, (options ?? DefaultSaveOptions).MaxOutputBytes, leaveOpen: true);
+
+        /// <summary>Bounds what the native binary writers put into a seekable destination, which the limited stream keeps seekable.</summary>
+        private static Stream LimitNativeOutput(Stream destination, ExcelSaveOptions? options) =>
+            destination is OfficeLimitedWriteStream
+                ? destination
+                : new OfficeLimitedWriteStream(destination, (options ?? DefaultSaveOptions).MaxOutputBytes, leaveOpen: true, seekable: true);
 
         private void SaveToStreamCore(Stream destination, ExcelFileFormat format, ExcelSaveOptions? options) {
             ArgumentNullException.ThrowIfNull(destination);
@@ -434,6 +462,7 @@ namespace OfficeIMO.Excel {
                 preserveLinkedVbaProject: format == ExcelFileFormat.Xls,
                 preserveNativeRecords: format == ExcelFileFormat.Xls);
 
+            destination = LimitForwardOnlyOutput(destination, options);
             if (OfficeIMO.Core.Internal.OfficeRuntime.IsNetFramework && !destination.CanSeek) {
                 SaveNonSeekableFrameworkDestination(destination, format, options);
                 return;
@@ -441,6 +470,7 @@ namespace OfficeIMO.Excel {
 
             if (format == ExcelFileFormat.Xlsb
                 && TryPrepareOwnedXlsbCreation(destination, options, CancellationToken.None, out ArraySegment<byte> native)) {
+                EnsureWithinOutputLimit(native.Count, options);
                 destination.Write(native.Array!, native.Offset, native.Count);
                 destination.Flush();
                 LastSaveDiagnostics = ExcelSaveDiagnostics.NativeBinaryDirectPackage();
@@ -448,7 +478,7 @@ namespace OfficeIMO.Excel {
             }
 
             OpenDeferredPackageForBinaryTarget(format is ExcelFileFormat.Xls or ExcelFileFormat.Xlsb, format == ExcelFileFormat.Xlsb);
-            if (TrySaveUnchangedXlsbToStream(destination, format, options)) {
+            if (TrySaveUnchangedXlsbToStream(LimitNativeOutput(destination, options), format, options)) {
                 return;
             }
 
@@ -544,7 +574,7 @@ namespace OfficeIMO.Excel {
 
             if (CanUseUnchangedPackageFastPath(saveOptions) && _unchangedPackageBytes != null) {
                 ThrowIfPackageMaterializationExceedsLimit(_unchangedPackageBytes.LongLength, saveOptions);
-                WriteEncryptedWorkbookToStream(destination, OfficeEncryption.EncryptPackage(_unchangedPackageBytes, password));
+                WriteEncryptedWorkbookToStream(destination, OfficeEncryption.EncryptPackage(_unchangedPackageBytes, password), saveOptions);
                 LastSaveDiagnostics = ExcelSaveDiagnostics.UnchangedPackage();
                 signatures.Complete();
                 return;
@@ -554,7 +584,7 @@ namespace OfficeIMO.Excel {
             try {
                 var finalizedBytes = FinalizePackageBytes(payload, saveOptions);
                 ThrowIfOpenXmlValidationFails(finalizedBytes, saveOptions);
-                WriteEncryptedWorkbookToStream(destination, OfficeEncryption.EncryptPackage(finalizedBytes, password));
+                WriteEncryptedWorkbookToStream(destination, OfficeEncryption.EncryptPackage(finalizedBytes, password), saveOptions);
                 LastSaveDiagnostics = ExcelSaveDiagnostics.Standard("Encrypted saves use the standard package finalization path.");
             } catch {
                 TryRestoreDocumentState(payload);
@@ -580,6 +610,7 @@ namespace OfficeIMO.Excel {
         /// <param name="cancellationToken">Cancels the asynchronous save work.</param>
         public async Task SaveAsync(Stream destination, ExcelSaveOptions? options, CancellationToken cancellationToken = default) {
             using OfficeSignatureSaveGuard.Scope signatures = SignatureGuard.Begin();
+            options = CopyForSave(options);
             await SaveToStreamAsync(destination, options, cancellationToken).ConfigureAwait(false);
             signatures.Complete();
         }
@@ -611,7 +642,10 @@ namespace OfficeIMO.Excel {
         internal async Task SaveAsync(Stream destination, ExcelFileFormat format, ExcelSaveOptions? options = null, CancellationToken cancellationToken = default) {
             using OfficeSignatureSaveGuard.Scope signatures = SignatureGuard.Begin();
             await SaveToStreamAsyncCore(destination, format, options, cancellationToken).ConfigureAwait(false);
-            if (destination.CanSeek) destination.Seek(0, SeekOrigin.Begin);
+            if (destination.CanSeek) {
+                EnsureWithinOutputLimit(destination.Length, options);
+                destination.Seek(0, SeekOrigin.Begin);
+            }
             signatures.Complete();
         }
 
@@ -626,6 +660,7 @@ namespace OfficeIMO.Excel {
                 preserveLinkedVbaProject: format == ExcelFileFormat.Xls,
                 preserveNativeRecords: format == ExcelFileFormat.Xls);
 
+            destination = LimitForwardOnlyOutput(destination, options);
             if (OfficeIMO.Core.Internal.OfficeRuntime.IsNetFramework && !destination.CanSeek) {
                 await SaveNonSeekableFrameworkDestinationAsync(destination, format, options, cancellationToken).ConfigureAwait(false);
                 return;
@@ -633,6 +668,7 @@ namespace OfficeIMO.Excel {
 
             if (format == ExcelFileFormat.Xlsb
                 && TryPrepareOwnedXlsbCreation(destination, options, cancellationToken, out ArraySegment<byte> native)) {
+                EnsureWithinOutputLimit(native.Count, options);
                 await destination.WriteAsync(native.Array!, native.Offset, native.Count, cancellationToken).ConfigureAwait(false);
                 await destination.FlushAsync(cancellationToken).ConfigureAwait(false);
                 LastSaveDiagnostics = ExcelSaveDiagnostics.NativeBinaryDirectPackage();
@@ -640,7 +676,7 @@ namespace OfficeIMO.Excel {
             }
 
             OpenDeferredPackageForBinaryTarget(format is ExcelFileFormat.Xls or ExcelFileFormat.Xlsb, format == ExcelFileFormat.Xlsb);
-            if (await TrySaveUnchangedXlsbToStreamAsync(destination, format, options, cancellationToken).ConfigureAwait(false)) {
+            if (await TrySaveUnchangedXlsbToStreamAsync(LimitNativeOutput(destination, options), format, options, cancellationToken).ConfigureAwait(false)) {
                 return;
             }
 
@@ -732,6 +768,8 @@ namespace OfficeIMO.Excel {
                 ResolveTemporaryPackageLimit(options),
                 leaveOpen: true);
             SaveToStreamCore(staging, format, options);
+            // The staged package is complete, so its length is the output size.
+            EnsureWithinOutputLimit(staging.Length, options);
             staging.Position = 0L;
             staging.CopyTo(destination, 81920);
             destination.Flush();
@@ -752,6 +790,8 @@ namespace OfficeIMO.Excel {
                 ResolveTemporaryPackageLimit(options),
                 leaveOpen: true);
             await SaveToStreamAsyncCore(staging, format, options, cancellationToken).ConfigureAwait(false);
+            // The staged package is complete, so its length is the output size.
+            EnsureWithinOutputLimit(staging.Length, options);
             staging.Position = 0L;
             await staging.CopyToAsync(destination, 81920, cancellationToken).ConfigureAwait(false);
             await destination.FlushAsync(cancellationToken).ConfigureAwait(false);

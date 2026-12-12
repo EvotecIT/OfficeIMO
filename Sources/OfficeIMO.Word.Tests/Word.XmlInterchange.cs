@@ -112,6 +112,17 @@ public sealed class WordXmlInterchangeTests {
     }
 
     [Fact]
+    public void FlatOpcExportAppliesTheSaveOptions() {
+        using WordDocument document = WordDocument.Create();
+        document.AddParagraph("Limited export");
+        int length = document.ExportFlatOpc().Length;
+
+        Assert.Throws<IOException>(() => document.ExportFlatOpc(new WordSaveOptions { MaxOutputBytes = length - 1 }));
+        Assert.Equal(length, document.ExportFlatOpc(new WordSaveOptions { MaxOutputBytes = length }).Length);
+        Assert.Throws<ArgumentException>(() => document.ExportFlatOpc(new WordSaveOptions { Culture = System.Globalization.CultureInfo.InvariantCulture }));
+    }
+
+    [Fact]
     public void FlatOpcPreservesInheritedMarkupCompatibilityPrefixAndRelativeMainPartTarget() {
         string xml = FlatOpc()
             .Replace("xmlPackage\">", "xmlPackage\" xmlns:w14=\"http://schemas.microsoft.com/office/word/2010/wordml\">")

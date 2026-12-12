@@ -1056,6 +1056,33 @@ namespace OfficeIMO.Tests {
             }
         }
 
+        [Theory]
+        [InlineData(WordFileFormat.FlatOpc)]
+        [InlineData(WordFileFormat.WordMl2003)]
+        public void SaveOptions_RejectFormatsASaveCannotWrite(WordFileFormat format) =>
+            Assert.Throws<ArgumentOutOfRangeException>(() => new WordSaveOptions { Format = format }.Validate());
+
+        [Fact]
+        public void SaveToAReadOnlyFile_KeepsSignaturesInTheOpenDocument() {
+            string source = Path.Combine(_directoryWithFiles, Guid.NewGuid() + ".docx");
+            string target = Path.Combine(_directoryWithFiles, Guid.NewGuid() + ".docx");
+            using (WordDocument document = WordDocument.Create(source)) {
+                document.AddParagraph("Signed");
+                document.Save();
+            }
+            AddDigitalSignatureMetadata(source, CreateSignatureXml());
+            File.WriteAllText(target, "Another file");
+            File.SetAttributes(target, FileAttributes.ReadOnly);
+            try {
+                using WordDocument document = WordDocument.Load(source);
+                document.AddParagraph("Edited");
+                Assert.Throws<IOException>(() => document.SaveCopy(target, new WordSaveOptions { SignatureMutationPolicy = OfficeSignatureMutationPolicy.RemoveInvalidatedSignatures }));
+                Assert.True(document.InspectSignatures().HasSignatures);
+            } finally {
+                File.SetAttributes(target, FileAttributes.Normal);
+            }
+        }
+
         [Fact]
         public void Test_DigitalSignature_SaveRemovesInvalidatedSignatures() {
             string filePath = Path.Combine(_directoryWithFiles, "WordDigitalSignatureSaveRemoved.docx");

@@ -2070,15 +2070,6 @@
       "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Project/ExportOfficeProjectReportCommand.cs#L22"
     },
     {
-      "name": "Export-OfficeReport",
-      "kind": "Cmdlet",
-      "synopsis": "Renders a local RDL or RDLC with JSON bindings to a new PDF or paginated XLSX file.",
-      "aliases": [],
-      "sourcePath": "Sources/PSWriteOffice/Cmdlets/Reader/ExportOfficeReportCommand.cs",
-      "sourceLine": 15,
-      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Reader/ExportOfficeReportCommand.cs#L15"
-    },
-    {
       "name": "Export-OfficeToml",
       "kind": "Cmdlet",
       "synopsis": "Writes PowerShell objects to a TOML file; the file form of ConvertTo-OfficeToml.",
@@ -2680,15 +2671,6 @@
       "sourcePath": "Sources/PSWriteOffice/Cmdlets/Project/GetOfficeProjectViewCommand.cs",
       "sourceLine": 15,
       "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Project/GetOfficeProjectViewCommand.cs#L15"
-    },
-    {
-      "name": "Get-OfficeReportInfo",
-      "kind": "Cmdlet",
-      "synopsis": "Checks report definitions and returns compilation codes without running queries or reading saved rows.",
-      "aliases": [],
-      "sourcePath": "Sources/PSWriteOffice/Cmdlets/Reader/GetOfficeReportInfoCommand.cs",
-      "sourceLine": 15,
-      "sourceUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Reader/GetOfficeReportInfoCommand.cs#L15"
     },
     {
       "name": "Get-OfficeTomlNode",

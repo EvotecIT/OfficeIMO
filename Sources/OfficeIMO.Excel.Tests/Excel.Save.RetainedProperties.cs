@@ -16,7 +16,7 @@ namespace OfficeIMO.Tests {
             document.AddSheet("Report").Cell(1, 1).Value("Data");
             var properties = document.Properties;
             properties.Title = "Before save";
-            var options = new ExcelSaveOptions { DisableFastPackageWriter = standardWriter };
+            var options = new ExcelSaveOptions { FastPackageWriter = !standardWriter };
             SaveRetainedMetadataFixture(document, stream, options, fileSave);
 
             properties.Title = "After save";
@@ -38,7 +38,7 @@ namespace OfficeIMO.Tests {
             document.AddSheet("Report").Cell(1, 1).Value("Data");
             ExcelApplicationProperties properties = document.ApplicationProperties;
             properties.Company = "Before save";
-            var options = new ExcelSaveOptions { DisableFastPackageWriter = standardWriter };
+            var options = new ExcelSaveOptions { FastPackageWriter = !standardWriter };
             SaveRetainedMetadataFixture(document, stream, options, fileSave);
 
             properties.Company = "After save";
@@ -65,7 +65,7 @@ namespace OfficeIMO.Tests {
             document.AddSheet("Report").Cell(1, 1).Value("Data");
             var property = new ExcelCustomProperty("Before save");
             document.SetCustomDocumentProperty("Review", property);
-            var options = new ExcelSaveOptions { DisableFastPackageWriter = standardWriter };
+            var options = new ExcelSaveOptions { FastPackageWriter = !standardWriter };
             SaveRetainedMetadataFixture(document, stream, options, fileSave);
 
             property.Value = "After save";

@@ -126,7 +126,7 @@ public sealed class WordMlPropertyContextTests {
         Assert.True(report.HasLoss);
         Assert.Contains(report.Diagnostics, diagnostic => diagnostic.Code == "WORDML2003_OMITTED" && diagnostic.Location == (Word + omitted).ToString());
         if (omitted == "sectPr") Assert.Single(report.Diagnostics);
-        using var bytes = new MemoryStream(document.ToBytes(new WordSaveOptions { AllowLoss = true }));
+        using var bytes = new MemoryStream(document.ToBytes(new WordSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
         using WordprocessingDocument saved = WordprocessingDocument.Open(bytes, false);
         Assert.Empty(new OpenXmlValidator(FileFormatVersions.Microsoft365).Validate(saved));
         Assert.Equal("Retained", saved.MainDocumentPart!.Document.InnerText);

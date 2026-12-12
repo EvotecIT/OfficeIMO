@@ -32,7 +32,6 @@ namespace OfficeIMO.Excel.ReaderComparison.Benchmarks {
             var destination1 = stream;
 
             var writeOptions1 = new ExcelWriterOptions {
-                UseSharedStrings = false,
                 CreateTable = false
             };
 
@@ -79,7 +78,6 @@ namespace OfficeIMO.Excel.ReaderComparison.Benchmarks {
             var destination2 = stream;
 
             var writeOptions2 = new ExcelWriterOptions {
-                UseSharedStrings = false,
                 CreateTable = false
             };
 

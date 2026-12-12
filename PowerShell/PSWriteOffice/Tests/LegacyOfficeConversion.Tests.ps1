@@ -106,7 +106,7 @@ Describe 'Legacy Office conversion cmdlets' {
         $sourceHash = (Get-FileHash -LiteralPath $source).Hash
         $destination = Join-Path $TestDrive 'biff4.xlsx'
         $saveOptions = New-OfficeExcelSaveOptions
-        $saveOptions.AllowLoss = $true
+        $saveOptions.LossPolicy = 'Report'
 
         $report = Convert-OfficeDocument -LiteralPath $source -OutputPath $destination -Options $saveOptions -ErrorAction Stop
         $report.OutputPath | Should -Be $destination

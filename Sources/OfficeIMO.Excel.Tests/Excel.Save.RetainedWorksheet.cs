@@ -19,7 +19,7 @@ namespace OfficeIMO.Tests {
             sheet.Cell(2, 1).Value(123.45).NumberFormat("0.00");
             sheet.Cell(2, 1).Bold();
             sheet.Cell(2, 1).HorizontalAlignment(ExcelHorizontalAlignment.Right);
-            var options = new ExcelSaveOptions { DisableFastPackageWriter = standardWriter, Validate = true };
+            var options = new ExcelSaveOptions { FastPackageWriter = !standardWriter, ValidatePackage = true };
             document.Save(stream, options);
 
             // Keep the original handle and another alias alive across another package replacement.

@@ -287,6 +287,42 @@ new ExcelPdfExportOptions { UseWorksheetPrintAreas = false, UseWorksheetImages =
 new ExcelPdfExportOptions { WorksheetFeatures = ExcelPdfWorksheetFeatures.All & ~(ExcelPdfWorksheetFeatures.PrintAreas | ExcelPdfWorksheetFeatures.Images) }
 ```
 
+## `ExcelSaveOptions`
+
+- `ExcelSaveOptions` derives from `OfficeOutputOptions` and defaults to `LossPolicy = Fail`: `AllowLoss = true` → `LossPolicy = OfficeLossPolicy.Report`.
+- The `Validate` switch is `ValidatePackage`, because `Validate()` is now the method that checks the options.
+- `DisableFastPackageWriter = true` → `FastPackageWriter = false`.
+- `ExcelSaveOptions.Default` is gone; pass `null` or `new ExcelSaveOptions()`.
+- Path saves and `SaveCopy` honour `FileConflict`, and every save checks `MaxOutputBytes` next to the existing `MaxInMemoryPackageBytes` and `MaxTemporaryPackageBytes` limits. `Culture` and `Progress` are rejected.
+
+```csharp
+// Before
+workbook.Save(path, new ExcelSaveOptions { AllowLoss = true, Validate = true, DisableFastPackageWriter = true });
+
+// After
+workbook.Save(path, new ExcelSaveOptions { LossPolicy = OfficeLossPolicy.Report, ValidatePackage = true, FastPackageWriter = false });
+```
+
+## `ExcelWriterOptions`
+
+- `ExcelWriterOptions` derives from `OfficeOutputOptions` and has a public `Clone()`.
+- `NoClobber = true` → `FileConflict = OfficeFileConflictPolicy.Fail`. A stream destination no longer rejects it; there is no file to keep.
+- `UseSharedStrings` → `SharedStrings`, `UseCellValueNumberFormats` → `CellValueNumberFormats`.
+- `SaveOptions` is never null. The default policy writes rows straight to the destination as `null` did; a policy that needs a save pass (validation, encryption, formula evaluation, a binary format and the like) still runs after the rows are written.
+- A row writer over a stream stops once the package passes `MaxOutputBytes`; one writing to a path checks the completed file and fails before publishing it.
+
+```csharp
+// Before
+ExcelDocument.CreateWriter(path, new ExcelWriterOptions { NoClobber = true, UseSharedStrings = false });
+
+// After
+ExcelDocument.CreateWriter(path, new ExcelWriterOptions { FileConflict = OfficeFileConflictPolicy.Fail, SharedStrings = false });
+```
+
+## `GoogleSheetsSaveOptions`
+
+`GoogleSheetsSaveOptions` derives from `OfficeOutputOptions`. `Location` and `Replace` still pick the target, `FidelityPolicy` still decides what happens to unsupported content and `Execution.Progress` still reports progress, so the export rejects a non-default `FileConflict`, `MaxOutputBytes`, `LossPolicy`, `Culture` or `Progress`. Exports work on a validated copy of the options.
+
 ## Null values clear individual Excel cells
 
 Passing `null` or `DBNull.Value` to `sheet.Cell(row, column).Value(...)` clears the cell. Excel treats it as blank for `ISBLANK` and excludes it from `COUNTA`. Pass `string.Empty` to keep the previous empty-text behavior.

@@ -12,7 +12,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         reflowed = block;
         if (block.OwnerElement == null || block.Height <= remainingHeight + 0.0001D
             || remainingHeight <= 0.0001D || pageHeight <= 0D || HasInternalForcedBreak(block)) return false;
-        IElement root = _document.Body ?? _document.DocumentElement ?? block.OwnerElement;
+        IElement root = PaginationRoot(block.OwnerElement);
         bool isRoot = ReferenceEquals(block.OwnerElement, root);
         if (!isRoot && !ReferenceEquals(block.OwnerElement.ParentElement, root)) return false;
         HtmlRenderBoxStyle rootStyle = ResolveRootStyle(root, geometry.ContentWidth);
