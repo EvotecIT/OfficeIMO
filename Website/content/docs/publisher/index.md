@@ -77,14 +77,14 @@ var page = publication.Pages[0];
 publication.SetPageObjectOrder(page.Id, page.ObjectIds.Reverse().ToArray());
 
 PublisherSaveReport report = publication.Save("flyer-reordered.pub",
-    new PublisherSaveOptions { AllowLoss = true });
+    new PublisherSaveOptions { LossPolicy = OfficeLossPolicy.Report });
 foreach (var diagnostic in report.Diagnostics)
     Console.WriteLine($"{diagnostic.Code}: {diagnostic.Message}");
 ```
 
 Saving an unchanged publication produces a byte-exact copy of the source. Supported edits include page object order, frame, shape and picture bounds, existing solid paint, frame columns and insets, story text and paragraph formatting, picture replacement with PNG or JPEG, existing table cell text, and assigning existing masters. Edits outside the documented profiles refuse native output instead of writing a damaged file.
 
-The default loss policy blocks edited output; set `AllowLoss = true` to accept the reported fidelity. File saves require a `.pub` extension and refuse to overwrite unless `FileConflict` is set to `Replace`.
+The default loss policy blocks edited output; set `LossPolicy = OfficeLossPolicy.Report` to accept the reported fidelity. File saves require a `.pub` extension and replace an existing file unless `FileConflict` is set to `Fail`.
 
 ## Author a publication in memory
 

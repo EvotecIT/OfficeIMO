@@ -1,4 +1,5 @@
 using System.Security.Cryptography;
+using OfficeIMO;
 using OfficeIMO.IWork;
 using OfficeIMO.Word;
 using OfficeIMO.Word.IWork;
@@ -11,7 +12,7 @@ internal static class NativePagesDecimalTextSmoke {
         edit.SetPagesBodyParagraphText(id, 3, "Child two");
         edit.SetPagesBodyParagraphText(id, 4, "Grandchild six");
         edit.SetPagesBodyParagraphText(id, 12, "Updated grandchild six");
-        var options = new IWorkNativeSaveOptions { AllowUnassessedVisualCaches = true };
+        var options = new IWorkNativeSaveOptions { LossPolicy = OfficeLossPolicy.Report };
         byte[] output = edit.ToBytes(out var report, options);
         Require(Convert.ToHexString(SHA256.HashData(output))
             == "8E20D81E90F339CE7E7ACBC63D89A76F9B17CB8B656D9433F656865BE3D76AB7"

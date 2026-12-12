@@ -32,7 +32,7 @@ public sealed class PublisherTableBorderImagePreservationTests {
         PublisherDocument document = PublisherDocument.Load(input, options);
         Assert.Equal(image, Assert.Single(document.Images).GetBytes());
         PublisherTableBorderTopologyTests.Apply(document, "TableBorderTopology");
-        byte[] saved = document.ToBytes(new PublisherSaveOptions { AllowLoss = true });
+        byte[] saved = document.ToBytes(new PublisherSaveOptions { LossPolicy = OfficeLossPolicy.Report });
         PublisherDocument reopened = PublisherDocument.Load(saved, options);
         Assert.Equal(image, Assert.Single(reopened.Images).GetBytes());
         Assert.Equal(PublisherTableBorderTopologyTests.Coverage(document.Pages[0].Tables[0]), PublisherTableBorderTopologyTests.Coverage(reopened.Pages[0].Tables[0]));

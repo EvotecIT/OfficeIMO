@@ -15,7 +15,7 @@ public sealed class PublisherZeroParagraphWritingTests {
         byte[] source = File.ReadAllBytes(PublisherNativeTests.Fixture(fixture));
         var original = PublisherDocument.Load(source); var d = PublisherDocument.Load(source); uint id = d.TextStories[0].Id;
         d.ReplaceStoryParagraphs(id, Array.Empty<OfficeRichTextParagraph>()); var snapshot = d.Pages[0].TextFrames[0];
-        byte[] savedBytes = d.ToBytes(new PublisherSaveOptions { AllowLoss = true }, out PublisherSaveReport saveReport);
+        byte[] savedBytes = d.ToBytes(new PublisherSaveOptions { LossPolicy = OfficeLossPolicy.Report }, out PublisherSaveReport saveReport);
         var diagnostic = Assert.Single(saveReport.Diagnostics, x => x.Code == "PUB_NATIVE_EMPTY_STORY_PARAGRAPH");
         Assert.Equal(OfficeConversionLossKind.Approximation, diagnostic.LossKind);
         Assert.False(saveReport.HasErrors); Assert.True(saveReport.HasLoss);
@@ -27,12 +27,12 @@ public sealed class PublisherZeroParagraphWritingTests {
         Assert.Equal(Definition(original, source, id, "FDPC"), Definition(saved, savedBytes, id, "FDPC"));
         foreach (var neighbor in original.TextStories.Where(s => s.Id != id)) Assert.Equal(neighbor.Text, saved.TextStories.Single(s => s.Id == neighbor.Id).Text);
         if (fixture != "native-cleared-text.pub") PublisherNativeWritingTests.AssertPreservedStorage(source, savedBytes, "Quill/QuillSub/CONTENTS");
-        Assert.Equal(savedBytes, saved.ToBytes()); Assert.Equal(savedBytes, d.ToBytes(new PublisherSaveOptions { AllowLoss = true }));
+        Assert.Equal(savedBytes, saved.ToBytes()); Assert.Equal(savedBytes, d.ToBytes(new PublisherSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
         if (fixture == "native-cleared-text.pub") { Assert.True(saveReport.IsExactSourceCopy); Assert.Equal(source, savedBytes); }
         var refill = new OfficeRichTextParagraph(new[] { new OfficeRichTextRun("Refilled after native clear", 12, OfficeColor.Blue, fontFamily: "Arial") },
             paragraph.Alignment, paragraph.LineHeight, paragraph.Margins, paragraph.Indent, paragraph.LineHeightFactor).WithTabStops(paragraph.TabStops);
         saved.ReplaceStoryParagraphs(id, new[] { refill });
-        var reloaded = PublisherDocument.Load(saved.ToBytes(new PublisherSaveOptions { AllowLoss = true }));
+        var reloaded = PublisherDocument.Load(saved.ToBytes(new PublisherSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
         Assert.True(PublisherTextComparison.ParagraphEqual(refill, Assert.Single(reloaded.TextStories.Single(s => s.Id == id).Paragraphs)));
     }
 
@@ -53,7 +53,7 @@ public sealed class PublisherZeroParagraphWritingTests {
         var d = PublisherDocument.Load(PublisherNativeTests.Fixture("NativeComparison/TextLabelFitting/native-textlabelfitting.pub"));
         var story = d.TextStories[0]; Assert.Contains(story.Paragraphs, p => p.Label != null);
         d.ReplaceStoryParagraphs(story.Id, Array.Empty<OfficeRichTextParagraph>());
-        var error = Assert.Throws<OfficeConversionException>(() => d.ToBytes(new PublisherSaveOptions { AllowLoss = true }));
+        var error = Assert.Throws<OfficeConversionException>(() => d.ToBytes(new PublisherSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
         Assert.True(Assert.IsType<PublisherSaveReport>(error.Report).HasErrors);
         Assert.DoesNotContain(error.Report.Diagnostics, x => x.Code == "PUB_NATIVE_EMPTY_STORY_PARAGRAPH");
     }
