@@ -198,6 +198,44 @@ namespace OfficeIMO.Access.Tests {
 
         private static string Fixture(string name) => Path.Combine(AppContext.BaseDirectory, "Fixtures", name);
 
+        [Fact]
+        public void DesktopParameterProjectionKeepsNativeQueryAndEvaluatesOnlySuppliedRows() {
+            using var source = AccessDocument.Load(Fixture("Designer/designer-jet4.mdb"));
+            var query = source.Queries["ContactQuery"];
+            var original = query.NativeRecords.Select(r => r.NativeBytes.GetBytes()).ToArray();
+            source.Reports.Add("Listing", new AccessDesign("Example", 7200, 420).Bind(query)
+                .TextBox("Person", source.Tables["Contacts"].Columns["DisplayName"], 0, 0, 3500, 360));
+            using var stream = new MemoryStream();
+            source.Save(stream);
+            stream.Position = 0;
+            using var copy = AccessDocument.Load(stream);
+            var saved = copy.Queries["ContactQuery"];
+            Assert.Equal(original, saved.NativeRecords.Select(r => r.NativeBytes.GetBytes()).ToArray());
+            var plan = copy.Reports["Listing"].PrepareReport();
+            Assert.True(plan.IsQuery);
+            var rows = new[] { new AccessRowValues { ["DisplayName"] = "Supplied name" } };
+            var detail = plan.Evaluate("ContactQuery", rows, System.Globalization.CultureInfo.InvariantCulture,
+                new DateTime(2026, 1, 1)).Single(s => s.Section == AccessSection.Detail);
+            Assert.Equal("Supplied name", detail.Values["Person"]);
+        }
+
+        [Theory]
+        [InlineData("jet4.mdb")]
+        [InlineData("ace12.accdb")]
+        public void DaoProjectionRequiresAnExactParameterPredicate(string file) {
+            var bytes = File.ReadAllBytes(Fixture(file));
+            using var source = AccessDocument.Load(new MemoryStream(bytes));
+            new AccessDesign("Example").Bind(source.Queries["ContactsByGroup"]);
+            var predicate = System.Text.Encoding.ASCII.GetBytes("GroupId = selectedGroup");
+            int start = FindUniquePayload(bytes, predicate);
+            bytes[start + Array.IndexOf(predicate, (byte)'=')] = (byte)'>';
+            using var changed = AccessDocument.Load(new MemoryStream(bytes));
+            var query = changed.Queries["ContactsByGroup"];
+            Assert.Contains("GroupId > selectedGroup", query.Sql);
+            Assert.Throws<NotSupportedException>(() => new AccessDesign("Example").Bind(query));
+            Assert.False(changed.IsModified);
+        }
+
         [Theory]
         [InlineData("Application/objects-jet4.mdb")]
         [InlineData("Application/objects-ace12.accdb")]

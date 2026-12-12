@@ -159,7 +159,7 @@
     {
       "operation": "report.evaluate",
       "supported": true,
-      "boundary": "Stream report, group and detail sections with separate group and grand totals from explicit caller rows for table, saved SELECT or multi-branch UNION reports, including Boolean check box values and ascending group and detail keys. No event or query execution or pagination."
+      "boundary": "Stream report, group and detail sections with separate group and grand totals from explicit caller rows for table, saved SELECT (including simple DAO parameter projections) or multi-branch UNION reports, including Boolean check box values and ascending group and detail keys. No event or query execution or pagination."
     },
     {
       "operation": "report.render",

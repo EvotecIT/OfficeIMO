@@ -3,23 +3,26 @@ namespace OfficeIMO.Access {
         // UNION output names come from the first projection. RequireCanonicalUnion
         // validates both sources and their positional types before exposing any fields.
         internal static AccessRecordProjection RequireRecordProjection(AccessDocument document, AccessQueryDefinition query) {
-            var projection = query.NativeFlags == 0x80 ? RequireCanonicalUnion(document, query).First
-                : RequireCanonicalSelect(document, query);
+            var projection = query.NativeFlags switch {
+                0x80 => RequireCanonicalUnion(document, query).First,
+                0 when query.Parameters.Count == 1 &&
+                    query.NativeRecords.FirstOrDefault(r => r.Attribute == 6)?.Expression is { Length: > 0 } output &&
+                    char.IsLetter(output[0]) => RequireParameterProjection(document, query),
+                _ => RequireCanonicalSelect(document, query)
+            };
             return new AccessRecordProjection(projection.Columns, projection);
         }
 
-        // Layout edits never regenerate queries. Accept the desktop spelling of a
-        // single-table parameter SELECT only after comparing every native row.
-        internal static void ValidateLayoutQuery(AccessDocument document, AccessQueryDefinition query) {
+        // Resolve simple unqualified fields from DAO and desktop Access without
+        // making these producer-specific SQL layouts eligible for query rewriting.
+        private static AccessSelect RequireParameterProjection(AccessDocument document, AccessQueryDefinition query) {
             var records = query.NativeRecords;
-            if (query.NativeFlags != 0 || query.Parameters.Count != 1 ||
-                !query.Parameters[0].Name.StartsWith("[", StringComparison.Ordinal)) {
-                RequireRecordProjection(document, query);
-                return;
-            }
             NotSupportedException Unsupported() => new NotSupportedException($"Query '{query.Name}' has unresolved references.");
             var name = query.Parameters[0].Name;
-            if (!query.HasSql || records.Count > 260 || name.Length < 3 || name[name.Length - 1] != ']') throw Unsupported();
+            bool bracketed = name.StartsWith("[", StringComparison.Ordinal);
+            if (!query.HasSql || records.Count > 261 || (bracketed && (name.Length < 3 || name[name.Length - 1] != ']')))
+                throw Unsupported();
+            var parameter = bracketed ? name.Substring(1, name.Length - 2) : name;
             var source = records.FirstOrDefault(r => r.Attribute == 5)?.Name1;
             var table = document.Tables.SingleOrDefault(t => t.Name == source);
             if (table == null || table.IsLinked || table.IsSystem) throw Unsupported();
@@ -30,11 +33,16 @@ namespace OfficeIMO.Access {
             }
             var fields = records.Where(r => r.Attribute == 6).Select(r => Field(r.Expression)).ToArray();
             var predicate = records.FirstOrDefault(r => r.Attribute == 8)?.Expression;
-            if (fields.Length == 0 || predicate == null || !predicate.EndsWith("=" + name, StringComparison.Ordinal))
+            var suffix = (bracketed ? "=" : " = ") + name;
+            if (fields.Length == 0 || predicate == null || !predicate.EndsWith(suffix, StringComparison.Ordinal))
                 throw Unsupported();
-            var match = Field(predicate.Substring(0, predicate.Length - name.Length - 1));
-            var model = new AccessSelect(fields).WhereEqual(match, name.Substring(1, name.Length - 2));
+            var match = Field(predicate.Substring(0, predicate.Length - suffix.Length));
+            var model = new AccessSelect(fields).WhereEqual(match, parameter);
+            if (records.FirstOrDefault(r => r.Attribute == 11) is AccessQueryRecord sort)
+                model = model.OrderBy(Field(sort.Expression));
+            model.Validate(document);
             VerifyRecords(query, model, desktopMatch: match);
+            return model;
         }
 
         private static AccessSelect? QualifiedWildcard(AccessTable table, string? expression) {
@@ -155,12 +163,17 @@ namespace OfficeIMO.Access {
             var expected = QueryRows(0, model, desktopDelete).OrderBy(r => (byte)r[1]!).ToArray();
             if (desktopMatch != null) {
                 var select = (AccessSelect)model;
+                bool bracketed = query.Parameters.Single().Name.StartsWith("[", StringComparison.Ordinal);
                 int output = 0;
                 foreach (var row in expected) {
                     switch ((byte)row[1]!) {
-                        case 2: row[3] = "[" + row[3] + "]"; break;
+                        case 2 when bracketed: row[3] = "[" + row[3] + "]"; break;
                         case 6: row[5] = select.Columns[output++].Name; break;
-                        case 8: row[5] = desktopMatch.Name + "=[" + select.Parameters.Single().Name + "]"; break;
+                        case 8:
+                            var parameter = select.Parameters.Single().Name;
+                            row[5] = desktopMatch.Name + (bracketed ? "=[" + parameter + "]" : " = " + parameter);
+                            break;
+                        case 11: row[5] = select.Order.Keys.Single().Field.Name; break;
                     }
                 }
             }

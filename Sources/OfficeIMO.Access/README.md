@@ -300,7 +300,7 @@ foreach (var section in listing.Evaluate("RegionalItems", results,
     Console.WriteLine(section.Values["Product"]);
 ```
 
-When `listing.IsQuery` is true, supply the results for `listing.RecordSource`. The caller handles parameters and filtering. The same binding works for a form with one supplied result row. See [saved query bindings](SUPPORT.md#saved-query-bindings).
+When `listing.IsQuery` is true, supply the results for `listing.RecordSource`. The caller handles parameters and filtering. For example, a saved `SELECT Id, DisplayName FROM Contacts WHERE Id=[pId]` with a declared Long parameter accepts supplied results under `Id` and `DisplayName`. The same binding works for a form with one supplied result row. See [saved query bindings](SUPPORT.md#saved-query-bindings).
 
 When a field has an alias, pass its original column to `TextBox`, `CheckBox`, `GroupBy` or `OrderBy`. Use the alias in bracketed control expressions and supplied rows. A result from a calculated query column already contains the calculation. The preview displays that value directly.
 

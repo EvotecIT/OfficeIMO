@@ -75,8 +75,7 @@ namespace OfficeIMO.Access {
                 throw new NotSupportedException("Layout editing requires all modules to be bound designer classes.");
             foreach (var query in Queries) {
                 cancellation.ThrowIfCancellationRequested();
-                if (host.Definition is { ExtendedCompact: true }) AccessNativeWriter.ValidateLayoutQuery(this, query);
-                else AccessNativeWriter.RequireRecordProjection(this, query);
+                AccessNativeWriter.RequireRecordProjection(this, query);
             }
             AccessDesign? layout = null;
             foreach (var designer in Forms.Concat(Reports)) {
