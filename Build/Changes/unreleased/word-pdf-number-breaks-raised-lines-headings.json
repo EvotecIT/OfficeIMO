@@ -5,5 +5,6 @@
     "OfficeIMO.Word.Pdf",
     "OfficeIMO.Pdf"
   ],
-  "description": "Word to PDF conversion breaks numbers such as 2023-2024 after their hyphens, as Word does. A line set only in superscript or subscript text keeps the baseline of plain text, and headings whose text is smaller than their style take their line height from that text."
+  "description": "Word to PDF conversion breaks numbers such as 2023-2024 after their hyphens, as Word does. A line set only in superscript or subscript text keeps the baseline of plain text, and headings whose text is smaller than their style take their line height from that text.",
+  "pr": 4437
 }
