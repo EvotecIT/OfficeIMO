@@ -468,11 +468,6 @@ internal sealed partial class HtmlRenderLayoutEngine {
 
         double contentY = style.MarginTop + style.BorderTopWidth + style.PaddingTop
             + ResolveButtonChildContentOffset(element, style, boxHeight, contentHeight);
-        if (ReferenceEquals(element, _document.DocumentElement)
-            && (_surfaceRootElement == null || !_registeredAbsoluteElements.Contains(_surfaceRootElement))) {
-            if (_nestedSurfaceRight > 0D) _nestedSurfaceRight += contentX;
-            if (_nestedSurfaceBottom > 0D) _nestedSurfaceBottom += contentY;
-        }
         double positionedHeight = Math.Max(0.01D, boxHeight - style.BorderTopWidth - style.BorderBottomWidth);
         // Restore the consumed part of an auto-height containing block before
         // resolving bottom and percentage insets in document coordinates.

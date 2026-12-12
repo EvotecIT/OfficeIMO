@@ -63,8 +63,24 @@ internal sealed partial class HtmlRenderLayoutEngine {
         if (continuationTarget == null) {
             _absoluteRootPaddingOrigin = layer.Y + style.MarginTop + style.BorderTopWidth;
         }
-        if (_nestedSurfaceBottom > 0D) _nestedSurfaceBottom += layer.Y;
-        if (_nestedSurfaceRight > 0D) _nestedSurfaceRight += layer.X;
+        // A propagated body has no background rectangle to measure. Its flow
+        // placement is relative to the root content box in block, flex and grid
+        // layout. Positioned bodies already include their padding-edge origin.
+        if (_nestedSurfaceRight > 0D || _nestedSurfaceBottom > 0D) {
+            double x = layer.X;
+            double y = layer.Y;
+            if (_surfaceRootElement is { } body && !_registeredAbsoluteElements.Contains(body)) {
+                x += style.MarginLeft + style.BorderLeftWidth + style.PaddingLeft;
+                y += style.MarginTop + style.BorderTopWidth + style.PaddingTop;
+                if (_normalFlowPlacements.TryGetValue(body, out NormalFlowPlacement? placement)
+                    && ReferenceEquals(placement.Parent, html)) {
+                    x += placement.X;
+                    y += placement.Y;
+                }
+            }
+            if (_nestedSurfaceRight > 0D) _nestedSurfaceRight += x;
+            if (_nestedSurfaceBottom > 0D) _nestedSurfaceBottom += y;
+        }
         // Shift fragment boundaries, repeated groups and breaks with the paint.
         HtmlRenderFlowBlock block = continuationTarget == null ? layer.Block.AdjustLeadingFlowSpace(-layer.Y) : layer.Block;
         return block.WithVisuals(block.Visuals.Select((visual, index) => visual.Translate(layer.X, 0D, index)),

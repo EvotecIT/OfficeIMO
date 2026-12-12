@@ -104,6 +104,22 @@ public sealed class HtmlAbsoluteRootTests {
         Assert.Equal(420D, rendered.Pages[0].Width, 3);
     }
 
+    [Theory]
+    [InlineData("display:block", "", 440, 330)]
+    [InlineData("display:flex", "position:absolute;left:0;top:0", 430, 320)]
+    [InlineData("display:flex", "flex:none", 440, 330)]
+    [InlineData("display:flex;flex-direction:column", "flex:none", 440, 330)]
+    [InlineData("display:grid;grid-template-columns:30px 70px;grid-template-rows:20px 40px", "grid-column:2;grid-row:2", 470, 350)]
+    public void PropagatedBodyBoundsIncludeRootDecorationsAndItemPlacement(string layout, string item, int right, int bottom) {
+        var rendered = HtmlRenderTestDriver.Render(
+            "<html style='position:absolute;left:20px;top:10px;width:100px;height:60px;" +
+            $"border:10px solid black;padding:10px;{layout}'>" +
+            $"<body style='margin:0;width:400px;height:300px;background:red;{item}'></body></html>",
+            new HtmlRenderOptions { Mode = HtmlRenderMode.Continuous, ViewportWidth = 200, Margins = HtmlRenderMargins.All(0) });
+        Assert.Equal(right, rendered.Pages[0].Width, 3);
+        Assert.Equal(bottom, rendered.Pages[0].Height, 3);
+    }
+
     [Fact]
     public void AbsoluteRootKeepsTheLeadingMarginAfterAPageBreak() {
         var rendered = HtmlRenderTestDriver.Render(
