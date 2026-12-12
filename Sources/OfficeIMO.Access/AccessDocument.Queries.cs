@@ -138,9 +138,11 @@ namespace OfficeIMO.Access {
             if (result.NativeFlags != definition.Flags || !result.HasSql || candidate.Queries.Count != Queries.Count)
                 throw new InvalidDataException("The saved query failed native verification.");
             AccessNativeWriter.VerifyRecords(result, definition);
-            if (definition is AccessAction && !query.Parameters.Select(p => AccessQueryParameter.IsDelimited(p.Name))
-                .SequenceEqual(result.Parameters.Select(p => AccessQueryParameter.IsDelimited(p.Name))))
-                throw new InvalidDataException("The saved action query changed its parameter delimiters.");
+            for (int i = 0; i < result.Parameters.Count; i++) {
+                bool delimited = i < query.Parameters.Count && AccessQueryParameter.IsDelimited(query.Parameters[i].Name);
+                if (AccessQueryParameter.IsDelimited(result.Parameters[i].Name) != delimited)
+                    throw new InvalidDataException("The saved query changed its parameter delimiters.");
+            }
             if (rebuild) {
                 if (result.NativeRecords.Any(r => r.Extra != null))
                     throw new InvalidDataException("The saved UPDATE retained metadata from the previous table.");

@@ -1,6 +1,6 @@
 namespace OfficeIMO.Access {
     internal sealed partial class AccessNativeWriter {
-        private static IEnumerable<object?[]> QueryRows(int id, AccessQuery model, bool desktopDelete = false) {
+        private static IEnumerable<object?[]> QueryRows(int id, AccessQuery model, bool desktopDelete = false, AccessQueryDefinition? source = null) {
             // Access numbers each attribute group independently, in big-endian order.
             object?[] Row(byte attribute, int ordinal = 1, string? name = null, string? expression = null, short? flag = null, string? alias = null) =>
                 new object?[] { id, attribute, new byte[] { 0, 0, (byte)(ordinal >> 8), (byte)ordinal }, name, alias, expression, flag, null };
@@ -38,8 +38,14 @@ namespace OfficeIMO.Access {
                 yield break;
             }
             int ordinal = 0;
-            foreach (var parameter in model.Parameters)
-                yield return Row(2, ++ordinal, parameter.Name, flag: (short)parameter.NativeType);
+            foreach (var parameter in model.Parameters) {
+                // DAO stores the declaration style independently at each position.
+                // New parameters use simple names. References are already delimited.
+                var name = source != null && ordinal < source.Parameters.Count &&
+                    AccessQueryParameter.IsDelimited(source.Parameters[ordinal].Name)
+                    ? "[" + parameter.Name + "]" : parameter.Name;
+                yield return Row(2, ++ordinal, name, flag: (short)parameter.NativeType);
+            }
             if (model is AccessAction action) {
                 yield return Row(1, flag: (short)(action.Target == null ? 5 : 4));
                 if (desktopDelete) yield return Row(3, flag: 1);

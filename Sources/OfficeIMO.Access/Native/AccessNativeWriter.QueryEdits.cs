@@ -19,10 +19,10 @@ namespace OfficeIMO.Access {
             var records = query.NativeRecords;
             NotSupportedException Unsupported() => new NotSupportedException($"Query '{query.Name}' has unresolved references.");
             var name = query.Parameters[0].Name;
-            bool bracketed = name.StartsWith("[", StringComparison.Ordinal);
-            if (!query.HasSql || records.Count > 261 || (bracketed && (name.Length < 3 || name[name.Length - 1] != ']')))
+            bool bracketed = AccessQueryParameter.IsDelimited(name);
+            if (!query.HasSql || records.Count > 261 || (name.StartsWith("[", StringComparison.Ordinal) && !bracketed))
                 throw Unsupported();
-            var parameter = bracketed ? name.Substring(1, name.Length - 2) : name;
+            var parameter = query.Parameters[0].IdentifierName;
             var source = records.FirstOrDefault(r => r.Attribute == 5)?.Name1;
             var table = document.Tables.SingleOrDefault(t => t.Name == source);
             if (table == null || table.IsLinked || table.IsSystem) throw Unsupported();
@@ -101,10 +101,10 @@ namespace OfficeIMO.Access {
             int offset = 0;
             foreach (var parameter in query.Parameters) {
                 if (predicate == null || offset >= predicate.Length) throw Unsupported();
-                string suffix = " = [" + parameter.Name + "]";
+                string suffix = " = [" + parameter.IdentifierName + "]";
                 int end = predicate.IndexOf(suffix, offset, StringComparison.Ordinal);
                 if (end < 0) throw Unsupported();
-                select = select.WhereEqual(Field(predicate.Substring(offset, end - offset)), parameter.Name);
+                select = select.WhereEqual(Field(predicate.Substring(offset, end - offset)), parameter.IdentifierName);
                 offset = end + suffix.Length + " AND ".Length;
             }
             foreach (var sort in records.Where(r => r.Attribute == 11)) {
@@ -153,33 +153,18 @@ namespace OfficeIMO.Access {
             VerifyRecords(query, model);
         }
 
-        // Preserve the declaration style independently for each parameter. References
-        // in predicates and assignments already carry one pair of delimiters.
-        private static void ApplyActionParameterNames(AccessQueryDefinition source, IEnumerable<object?[]> rows) {
-            foreach (var row in rows) {
-                if ((byte)row[1]! != 2) continue;
-                int index = ((byte[])row[2]!)[3] - 1;
-                if (index >= source.Parameters.Count)
-                    throw new NotSupportedException("Missing action query parameter.");
-                if (AccessQueryParameter.IsDelimited(source.Parameters[index].Name))
-                    row[3] = "[" + row[3] + "]";
-            }
-        }
-
         internal static void VerifyRecords(AccessQueryDefinition query, AccessQuery model, AccessColumn? desktopMatch = null) {
             NotSupportedException Unsupported() => new NotSupportedException($"Query '{query.Name}' has unqualified native attributes.");
             var records = query.NativeRecords;
             bool desktopDelete = model is AccessAction { Target: null } && records.Any(r => r.Attribute == 3);
             bool desktopUpdate = model is AccessAction { Target: not null } && records.Any(r => r.Attribute == 8 && r.Extra != null);
-            var expected = QueryRows(0, model, desktopDelete).OrderBy(r => (byte)r[1]!).ToArray();
-            if (model is AccessAction) ApplyActionParameterNames(query, expected);
+            var expected = QueryRows(0, model, desktopDelete, query).OrderBy(r => (byte)r[1]!).ToArray();
             if (desktopMatch != null) {
                 var select = (AccessSelect)model;
-                bool bracketed = query.Parameters.Single().Name.StartsWith("[", StringComparison.Ordinal);
+                bool bracketed = AccessQueryParameter.IsDelimited(query.Parameters.Single().Name);
                 int output = 0;
                 foreach (var row in expected) {
                     switch ((byte)row[1]!) {
-                        case 2 when bracketed: row[3] = "[" + row[3] + "]"; break;
                         case 6: row[5] = select.Columns[output++].Name; break;
                         case 8:
                             var parameter = select.Parameters.Single().Name;
@@ -310,8 +295,7 @@ namespace OfficeIMO.Access {
             }
             if (count != expectedCount) throw new InvalidDataException("Saved query rows changed.");
             var additions = definition == null ? Array.Empty<object?[]>() :
-                QueryRows(id, definition).Where(row => Replace((byte)row[1]!, (byte[])row[2]!)).ToArray();
-            if (definition is AccessAction && previous != null) ApplyActionParameterNames(previous, additions);
+                QueryRows(id, definition, source: previous).Where(row => Replace((byte)row[1]!, (byte[])row[2]!)).ToArray();
             if (desktopUpdate) {
                 foreach (var row in additions) {
                     if ((byte)row[1]! == 8) row[7] = predicateExtra;

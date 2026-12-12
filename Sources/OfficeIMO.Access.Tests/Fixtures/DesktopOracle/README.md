@@ -45,6 +45,27 @@ PARAMETERS [MatchId] Long;
 DELETE FROM [Customers] WHERE [Customers].[CustomerId] = [MatchId];
 ```
 
+## Delimited SELECT parameters
+
+For each `DelimitedSelect` fixture, decompress the matching `LocalQueries`
+file. Use DAO 16 to assign these definitions to `AddedLookup` and `ByName`
+respectively through `QueryDef.SQL`. For ACCDB, remove the brackets around
+`PickPrice` in the declaration only. Close the database and compress it with gzip.
+
+```sql
+PARAMETERS [InputId] Long;
+SELECT [Customers].[CustomerId], [Customers].[Price]
+FROM [Customers] WHERE [Customers].[CustomerId] = [InputId];
+```
+
+```sql
+PARAMETERS [PickId] Long, [PickPrice] Currency;
+SELECT [Customers].[CustomerId], [Customers].[Last Name] AS ContactName, [Customers].[Price]
+FROM [Customers]
+WHERE [Customers].[CustomerId] = [PickId] AND [Customers].[Price] = [PickPrice]
+ORDER BY [Customers].[Last Name];
+```
+
 ## Imported navigation groups
 
 `CustomGroups.mdb.gz` and `CustomGroups.accdb.gz` contain synthetic query

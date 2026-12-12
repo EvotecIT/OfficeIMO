@@ -711,6 +711,64 @@ namespace OfficeIMO.Access.Tests {
             Assert.Equal("PARAMETERS [InputId] Long;\nDELETE FROM [Customers]\nWHERE [Customers].[CustomerId] = [InputId];", removed.Sql);
         }
 
+        [Theory]
+        [InlineData("DelimitedSelect.mdb.gz", "[PickPrice]")]
+        [InlineData("DelimitedSelect.accdb.gz", "PickPrice")]
+        public void DaoSelectBindsAliasesToSuppliedFormAndReportRows(string fixture, string priceParameter) {
+            using var input = DesktopDatabase(fixture);
+            using var database = AccessDocument.Load(input);
+            var query = database.Queries["ByName"];
+            var original = query.NativeRecords.Select(r => r.NativeBytes.GetBytes()).ToArray();
+            var fields = database.Tables["Customers"].Columns;
+            AccessDesign Layout() => new AccessDesign("Example", 5000, 450).Bind(query)
+                .TextBox("Person", fields["Last Name"], 0, 0, 1800, 360)
+                .CalculatedTextBox("Twice", AccessExpression.Parse("=[Price]*2"), 2000, 0, 1200, 360);
+            database.Forms.Add("Entry", Layout());
+            database.Reports.Add("Listing", Layout());
+            using var output = new MemoryStream();
+            database.Save(output);
+            output.Position = 0;
+            using var copy = AccessDocument.Load(output);
+            var saved = copy.Queries["ByName"];
+            Assert.Equal(new[] { "[PickId]", priceParameter }, saved.Parameters.Select(p => p.Name));
+            Assert.Equal(original, saved.NativeRecords.Select(r => r.NativeBytes.GetBytes()).ToArray());
+            var clock = new DateTime(2026, 1, 1);
+            var culture = System.Globalization.CultureInfo.InvariantCulture;
+            var rows = new[] { new AccessRowValues { ["ContactName"] = "Pear", ["Price"] = 4m, ["CustomerId"] = 100 } };
+            var plan = copy.Reports["Listing"].PrepareReport();
+            var detail = Assert.Single(plan.Evaluate("ByName", rows, culture, clock));
+            Assert.Equal("Pear", detail.Values["Person"]);
+            Assert.Equal(8m, detail.Values["Twice"]);
+            var drawing = copy.Forms["Entry"].CreateFormPreview("ByName", rows[0], culture, clock);
+            var svg = System.Xml.Linq.XDocument.Parse(OfficeIMO.Drawing.OfficeDrawingSvgExporter.ToSvg(drawing));
+            Assert.Equal(new[] { "Pear", "8" }, svg.Descendants(System.Xml.Linq.XName.Get("text", "http://www.w3.org/2000/svg")).Select(t => t.Value));
+            rows[0] = new AccessRowValues { ["Last Name"] = "Pear", ["Price"] = 4m, ["CustomerId"] = 100 };
+            Assert.Throws<KeyNotFoundException>(() => plan.Evaluate("ByName", rows, culture, clock).ToArray());
+        }
+
+        [Theory]
+        [InlineData("DelimitedSelect.mdb.gz")]
+        [InlineData("DelimitedSelect.accdb.gz")]
+        public void ReplacingSelectRetainsDelimitersByPositionAndAcceptsChangedParameterCounts(string fixture) {
+            using var input = DesktopDatabase(fixture);
+            using var database = AccessDocument.Load(input);
+            var fields = database.Tables["Customers"].Columns;
+            database.Queries["AddedLookup"].Replace(new AccessSelect(fields["CustomerId"], fields["Price"])
+                .WhereEqual(fields["Price"], "FloorPrice").WhereEqual(fields["CustomerId"], "FilterId"));
+            database.Queries["ByName"].Replace(new AccessSelect(fields["Last Name"], fields["Price"])
+                .As(fields["Last Name"], "Label").WhereEqual(fields["CustomerId"], "LookupId"));
+            using var output = new MemoryStream();
+            database.Save(output);
+            output.Position = 0;
+            using var copy = AccessDocument.Load(output);
+            var expanded = copy.Queries["AddedLookup"];
+            Assert.Equal(new[] { "[FloorPrice]", "FilterId" }, expanded.Parameters.Select(p => p.Name));
+            Assert.Contains("WHERE [Customers].[Price] = [FloorPrice] AND [Customers].[CustomerId] = [FilterId]", expanded.Sql);
+            var shortened = copy.Queries["ByName"];
+            Assert.Equal("[LookupId]", Assert.Single(shortened.Parameters).Name);
+            Assert.Contains("WHERE [Customers].[CustomerId] = [LookupId]", shortened.Sql);
+        }
+
         public static IEnumerable<object[]> DesktopUpdateTypes() {
             var types = new[] { AccessDataType.Int32, AccessDataType.ShortText, AccessDataType.Currency, AccessDataType.DateTime };
             foreach (var fixture in new[] { "LocalQueries.mdb.gz", "LocalQueries.accdb.gz" })
