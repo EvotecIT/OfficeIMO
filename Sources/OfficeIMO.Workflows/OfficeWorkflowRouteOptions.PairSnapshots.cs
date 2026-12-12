@@ -65,7 +65,7 @@ public sealed partial class OfficeWorkflowRouteOptions {
 
     private static OfficeIMO.Rtf.RtfLoadOptions? Snapshot(OfficeIMO.Rtf.RtfLoadOptions? value) => value == null ? null : new OfficeIMO.Rtf.RtfLoadOptions {
             DeferBinaryPayloads = value.DeferBinaryPayloads,
-            Limits = value.Limits.Clone(),
+            Limits = value.Limits?.Clone()!,
             ReadEmbeddedObjects = value.ReadEmbeddedObjects,
             ReadFileReferences = value.ReadFileReferences,
             HyperlinkPolicy = value.HyperlinkPolicy,

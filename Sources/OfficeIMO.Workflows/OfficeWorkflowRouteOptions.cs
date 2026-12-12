@@ -37,7 +37,13 @@ public sealed partial class OfficeWorkflowRouteOptions : IOfficeConversionRouteO
     }.Clone();
 
     /// <inheritdoc />
-    public IOfficeConversionRouteOptions Snapshot() => Clone();
+    public IOfficeConversionRouteOptions Snapshot() {
+        var copy = (OfficeWorkflowRouteOptions)Clone();
+        copy.EpubManuscript = EpubManuscript?.Snapshot();
+        copy.WebArticleEpub = WebArticleEpub?.Snapshot();
+        copy.MarkdownPowerPoint = MarkdownPowerPoint?.Snapshot();
+        return copy;
+    }
 
     /// <inheritdoc />
     public IOfficeConversionRouteOptions Clone() {

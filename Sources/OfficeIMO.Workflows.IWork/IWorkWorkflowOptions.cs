@@ -42,6 +42,8 @@ public sealed class IWorkWorkflowOptions : IOfficeConversionRouteOptions {
         if (NumbersPdfOptions == null) throw new ArgumentException("Numbers PDF options cannot be null.");
         if (KeynotePdfOptions == null) throw new ArgumentException("Keynote PDF options cannot be null.");
         IWorkWorkflowOptions snapshot = Clone();
+        snapshot.ReadOptions = ReadOptions.Snapshot();
+        snapshot.ConversionOptions = ConversionOptions.Snapshot();
         if (snapshot.PagesPdfOptions.PdfOptions?.Encryption != null
             || snapshot.NumbersPdfOptions.PdfOptions?.Encryption != null
             || snapshot.KeynotePdfOptions.PdfOptions?.Encryption != null)

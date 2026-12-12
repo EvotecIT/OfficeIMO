@@ -41,7 +41,7 @@ public sealed partial class PublisherDocument : IDisposable {
     /// <summary>Loads bounded native publication bytes. Unsupported generations and malformed records are rejected.</summary>
     public static PublisherDocument Load(byte[] bytes, PublisherLoadOptions? options = null, CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(bytes);
-        PublisherLoadOptions operation = (options ?? new PublisherLoadOptions()).Clone();
+        PublisherLoadOptions operation = (options ?? new PublisherLoadOptions()).Snapshot();
         cancellationToken.ThrowIfCancellationRequested();
         if (bytes.Length > operation.Limits.MaxInputBytes) throw new InvalidDataException("Publisher input byte limit exceeded.");
         var compoundOptions = new OfficeCompoundReadOptions(maxDirectoryEntries: operation.Limits.MaxRecords,
@@ -53,7 +53,7 @@ public sealed partial class PublisherDocument : IDisposable {
     }
     /// <summary>Reads from the current position to EOF, leaving the caller's stream open. Non-seekable streams are supported.</summary>
     public static PublisherDocument Load(Stream stream, PublisherLoadOptions? options = null, CancellationToken cancellationToken = default) {
-        PublisherLoadOptions operation = (options ?? new PublisherLoadOptions()).Clone();
+        PublisherLoadOptions operation = (options ?? new PublisherLoadOptions()).Snapshot();
         return Load(OfficeLegacyImportBuffer.ReadAll(stream, operation.Limits, cancellationToken), operation, cancellationToken);
     }
 
@@ -70,7 +70,7 @@ public sealed partial class PublisherDocument : IDisposable {
 
     /// <summary>Asynchronously reads bounded native bytes from the current position to EOF, then parses and projects them. Caller-owned and non-seekable streams remain open.</summary>
     public static async Task<PublisherDocument> LoadAsync(Stream stream, PublisherLoadOptions? options = null, CancellationToken cancellationToken = default) {
-        PublisherLoadOptions operation = (options ?? new PublisherLoadOptions()).Clone();
+        PublisherLoadOptions operation = (options ?? new PublisherLoadOptions()).Snapshot();
         byte[] bytes;
         try {
             bytes = await OfficeStreamReader.ReadRemainingBytesAsync(stream, cancellationToken, operation.Limits.MaxInputBytes).ConfigureAwait(false);

@@ -186,7 +186,7 @@ public sealed partial class OfficeWorkflowRouteOptions {
 
     private OfficeWorkflowRouteOptions CopyPairSettingsTo(OfficeWorkflowRouteOptions copy) {
         copy.EpubManuscript = EpubManuscript?.Clone();
-        copy.WebArticleEpub = WebArticleEpub?.Snapshot();
+        copy.WebArticleEpub = WebArticleEpub?.Copy();
         copy.MarkdownPowerPoint = MarkdownPowerPoint?.Clone();
         copy.MarkdownLoad = MarkdownLoad?.Clone();
         copy.ExcelHtml = ExcelHtml?.Clone();
