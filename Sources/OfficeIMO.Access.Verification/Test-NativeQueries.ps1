@@ -1,0 +1,69 @@
+param(
+    [Parameter(Mandatory)][string] $OutputDirectory,
+    [Parameter(Mandatory)][string] $ArtifactsDirectory
+)
+
+$ErrorActionPreference = 'Stop'
+if ($env:OS -ne 'Windows_NT') { throw 'Independent query verification needs Windows Access and DAO.' }
+$root = [IO.Path]::GetFullPath($OutputDirectory)
+if (Test-Path -LiteralPath $root) { throw 'Use a fresh directory for synthetic query evidence.' }
+New-Item -ItemType Directory -Path $root | Out-Null
+$build = [IO.Path]::GetFullPath($ArtifactsDirectory)
+dotnet build (Join-Path $PSScriptRoot 'OfficeIMO.Access.Verification.csproj') -c Release --artifacts-path $build
+if ($LASTEXITCODE) { throw 'The verification consumer build failed.' }
+$probe = Join-Path $build 'bin/OfficeIMO.Access.Verification/release/OfficeIMO.Access.Verification.dll'
+dotnet $probe --create-queries $root
+if ($LASTEXITCODE) { throw 'Synthetic query creation failed.' }
+
+function Test-QueryDefinitions($Database) {
+    $query = $Database.QueryDefs.Item('MatchCustomer')
+    try {
+        $parameters = foreach ($parameter in $query.Parameters) { "$($parameter.Name)=$($parameter.Type)" }
+        if (($parameters -join ',') -cne 'FilterId=4,FilterName=10,FilterDate=8,FilterPrice=5') { throw 'Parameter mismatch.' }
+        $sql = ($query.SQL -replace '\s+', ' ').Trim()
+        $expected = 'SELECT [Customers].[Last Name], [Customers].[CustomerId] FROM Customers WHERE [Customers].[CustomerId] = [FilterId] AND [Customers].[Last Name] = [FilterName] AND [Customers].[CreatedOn] = [FilterDate] AND [Customers].[Price] = [FilterPrice] ORDER BY [Customers].[Last Name] DESC;'
+        if (!$sql.EndsWith($expected)) { throw "Unexpected query definition $sql" }
+        $sql
+    } finally { $query.Close() }
+}
+
+$app = $null
+try {
+    $dao = New-Object -ComObject DAO.DBEngine.120
+    $app = New-Object -ComObject Access.Application
+    $app.AutomationSecurity = 3
+    if ([int]$app.AutomationSecurity -ne 3) { throw 'Access automation security unavailable.' }
+    $results = foreach ($name in 'queries.mdb','queries.accdb') {
+        $path = Join-Path $root $name
+        $db = $dao.OpenDatabase($path, $false, $true)
+        try { $before = Test-QueryDefinitions $db } finally { $db.Close() }
+        $app.OpenCurrentDatabase($path, $true)
+        try {
+            $app.SaveAsText(1, 'MatchCustomer', "$path.txt")
+            $db = $app.CurrentDb()
+            try {
+                $query = $db.QueryDefs.Item('MatchCustomer')
+                try { $query.SQL = $query.SQL } finally { $query.Close() }
+            } finally { $db.Close() }
+        } finally { $app.CloseCurrentDatabase() }
+        $db = $dao.OpenDatabase($path, $false, $true)
+        try { $after = Test-QueryDefinitions $db } finally { $db.Close() }
+        if ($before -cne $after) { throw 'Access changed the saved query.' }
+        dotnet $probe --check-queries $path
+        if ($LASTEXITCODE) { throw 'Native query readback failed.' }
+        [ordered]@{ database = $name; sql = $after }
+    }
+    [ordered]@{
+        accessVersion = $app.Version
+        daoVersion = $dao.Version
+        macroAutomationSecurity = $app.AutomationSecurity
+        writerSha256 = (Get-FileHash -LiteralPath (Join-Path (Split-Path $probe) 'OfficeIMO.Access.dll')).Hash
+        cases = @($results)
+    } | ConvertTo-Json -Depth 10 | Set-Content -LiteralPath (Join-Path $root 'queries.json') -Encoding utf8
+} finally {
+    if ($app) {
+        $app.Quit(2)
+        [Runtime.InteropServices.Marshal]::FinalReleaseComObject($app) | Out-Null
+    }
+    if ($dao) { [Runtime.InteropServices.Marshal]::FinalReleaseComObject($dao) | Out-Null }
+}

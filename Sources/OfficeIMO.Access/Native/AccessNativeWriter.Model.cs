@@ -1,7 +1,7 @@
 namespace OfficeIMO.Access {
     internal sealed partial class AccessNativeWriter {
         private void Initialize(AccessDocument document, bool preserveStoredEmptyText) {
-            if (document.Inspection != null || document.Queries.Count != 0) throw new NotSupportedException("Native creation accepts new table models; existing files and saved query authoring require separate codecs.");
+            if (document.Inspection != null || document.Queries.Any(query => query.Select == null)) throw new NotSupportedException("Native creation accepts new table models and typed selects. Raw SQL cannot be written.");
             for (int i = 0; i < 6; i++) Allocate();
             _pages[0] = Header(document.Format == AccessFileFormat.Accdb, document.CreatedAt);
             List<Table> users = document.Tables.Select(model => CreateTable(model, preserveStoredEmptyText)).ToList();

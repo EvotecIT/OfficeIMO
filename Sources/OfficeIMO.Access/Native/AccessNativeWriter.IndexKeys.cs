@@ -19,6 +19,11 @@ namespace OfficeIMO.Access {
                     case 2: key[position++] = (byte)value; break;
                     case 3: BigEndian(key, position, (ushort)(unchecked((ushort)(short)value) ^ 0x8000), 2); position += 2; break;
                     case 4: BigEndian(key, position, unchecked((uint)(int)value) ^ 0x80000000); position += 4; break;
+                    case 9: // Four-byte MSysQueries order, padded to eight bytes with a trailing length.
+                        Buffer.BlockCopy((byte[])value, 0, key, position, 4);
+                        position += 8;
+                        key[position++] = 4;
+                        break;
                     case 10: WriteTextKey((string)value, key, ref position); break;
                 }
             }
@@ -30,6 +35,7 @@ namespace OfficeIMO.Access {
                 case 2: return 1;
                 case 3: return 2;
                 case 4: return 4;
+                case 9 when column.Name == "Order" && value is byte[] { Length: 4 }: return 9;
                 case 10: return TextKeyLength((string)value);
                 default: throw new NotSupportedException("Native index creation currently qualifies Byte, Int16, Int32/AutoNumber and bounded text keys.");
             }

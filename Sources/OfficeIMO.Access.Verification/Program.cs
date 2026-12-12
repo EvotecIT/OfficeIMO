@@ -131,6 +131,34 @@ if (args.Length == 3 && args[0] == "--edit-rows") {
     return;
 }
 
+if (args.Length == 2 && args[0] == "--check-queries") {
+    using var document = AccessDocument.Load(args[1]);
+    var query = document.Queries["MatchCustomer"];
+    if (!query.Sql.EndsWith("ORDER BY [Customers].[Last Name] DESC;", StringComparison.Ordinal) ||
+        !query.Sql.Contains("[FilterName] Text(255)", StringComparison.Ordinal) ||
+        !query.Parameters.Select(p => p.NativeType).SequenceEqual(new[] { 4, 10, 8, 5 }) ||
+        !document.Queries["AllCustomers"].Sql.EndsWith("ORDER BY [Customers].[CustomerId];", StringComparison.Ordinal))
+        throw new InvalidDataException("Access resave changed the saved query.");
+    return;
+}
+if (args.Length == 2 && args[0] == "--create-queries") {
+    foreach (var format in new[] { AccessFileFormat.Mdb, AccessFileFormat.Accdb }) {
+        using var document = AccessDocument.Create(new AccessCreateOptions { Format = format });
+        var table = document.Tables.Add("Clients");
+        var id = table.Columns.Add("CustomerId", AccessDataType.Int32);
+        var name = table.Columns.Add("Surname", AccessDataType.ShortText);
+        var date = table.Columns.Add("CreatedOn", AccessDataType.DateTime);
+        var price = table.Columns.Add("Price", AccessDataType.Currency);
+        var select = new AccessSelect(name, id);
+        document.Queries.Add("MatchCustomer", select.WhereEqual(id, "FilterId").WhereEqual(name, "FilterName")
+            .WhereEqual(date, "FilterDate").WhereEqual(price, "FilterPrice").OrderBy(name, descending: true));
+        document.Queries.Add("AllCustomers", select.OrderBy(id));
+        name.Rename("Last Name");
+        table.Rename("Customers");
+        document.Save(Path.Combine(args[1], format == AccessFileFormat.Mdb ? "queries.mdb" : "queries.accdb"));
+    }
+    return;
+}
 if (args.Length == 2 && args[0] == "--create") {
     OfficeIMO.Access.Verification.CreationProbe.Generate(args[1]);
     Console.WriteLine("Public model creation and native decode passed. Run independent creation qualification."); return;

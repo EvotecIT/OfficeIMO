@@ -1,0 +1,64 @@
+namespace OfficeIMO.Access.Tests {
+    public sealed class AccessSelectTests {
+        [Theory]
+        [InlineData(AccessFileFormat.Mdb)]
+        [InlineData(AccessFileFormat.Accdb)]
+        public void TypedQueryPreservesParameterAndProjectionOrder(AccessFileFormat format) {
+            using var document = AccessDocument.Create(new AccessCreateOptions { Format = format });
+            var table = document.Tables.Add("Customers");
+            var id = table.Columns.Add("CustomerId", AccessDataType.Int32);
+            var name = table.Columns.Add("Last Name", AccessDataType.ShortText);
+            var projection = new AccessSelect(name, id);
+            var query = document.Queries.Add("MatchCustomer", projection.WhereEqual(id, "FilterId")
+                .WhereEqual(name, "FilterName").OrderBy(name, descending: true));
+            document.Queries.Add("AllCustomers", projection);
+            Assert.Throws<NotSupportedException>(() => table.Columns.Remove("Last Name"));
+            Assert.Throws<NotSupportedException>(() => document.Tables.Remove("Customers"));
+            Assert.Throws<NotSupportedException>(() => name.Rename("filtername"));
+            Assert.Throws<ArgumentException>(() => table.Columns.Add("FilterId", AccessDataType.Int32));
+            using (document.BeginUpdate()) {
+                name.Rename("Surname");
+                table.Rename("Clients");
+                Assert.Contains("[Clients].[Surname]", query.Sql);
+            }
+            Assert.Contains("[Customers].[Last Name]", query.Sql);
+            using var stream = new MemoryStream();
+            document.Save(stream);
+            stream.Position = 0;
+            using var reopened = AccessDocument.Load(stream);
+            Assert.Equal("SELECT [Customers].[Last Name], [Customers].[CustomerId]\nFROM [Customers];",
+                reopened.Queries["AllCustomers"].Sql);
+            var saved = reopened.Queries["MatchCustomer"];
+            Assert.Equal(query.Sql, saved.Sql);
+            Assert.EndsWith("ORDER BY [Customers].[Last Name] DESC;", saved.Sql);
+            Assert.Equal(new[] { "FilterId", "FilterName" }, saved.Parameters.Select(p => p.Name));
+            Assert.Equal(new[] { AccessDataType.Int32, AccessDataType.ShortText }, saved.Parameters.Select(p => p.DataType));
+            Assert.Contains(reopened.Dependencies, d => d.TargetObjectId == reopened.Tables["Customers"].Id);
+        }
+
+        [Fact]
+        public void InvalidBindingsLeaveNoQuery() {
+            using var document = AccessDocument.Create();
+            using var foreign = AccessDocument.Create();
+            var id = document.Tables.Add("Items").Columns.Add("Id", AccessDataType.Int32);
+            var other = foreign.Tables.Add("Items").Columns.Add("Id", AccessDataType.Int32);
+            var select = new AccessSelect(id);
+            var small = id.Table.Columns.Add("Small", AccessDataType.Int16);
+            AccessSelect stale;
+            using (document.BeginUpdate()) {
+                small.ChangeType(AccessDataType.Int32);
+                stale = select.OrderBy(small);
+            }
+            Assert.Throws<NotSupportedException>(() => document.Queries.Add("Stale", stale));
+            var blob = id.Table.Columns.Add("Blob", AccessDataType.Binary);
+            Assert.Throws<NotSupportedException>(() => select.OrderBy(blob));
+            Assert.Throws<ArgumentException>(() => select.OrderBy(other));
+            Assert.Throws<ArgumentException>(() => document.Queries.Add("Q", new AccessSelect(other)));
+            Assert.Throws<ArgumentException>(() => document.Queries.Add("items", select));
+            Assert.Throws<ArgumentException>(() => select.WhereEqual(id, "ID"));
+            Assert.Throws<ArgumentException>(() => select.WhereEqual(id, "p").WhereEqual(id, "P"));
+            Assert.Throws<ArgumentException>(() => select.WhereEqual(id, "p] OR True"));
+            Assert.Empty(document.Queries);
+        }
+    }
+}

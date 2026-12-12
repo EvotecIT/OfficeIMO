@@ -50,6 +50,22 @@ database.Save("Contacts.accdb");
 
 The [Access guide](https://github.com/EvotecIT/OfficeIMO/blob/master/Docs/officeimo.access-guide.md) shows each of these with examples.
 
+## Save a parameter query
+
+Bind the projection and filter to columns in a new database. Each call to `WhereEqual` or `OrderBy` returns a new definition, so you can reuse the projection. Saving leaves the query inert.
+
+```csharp
+using OfficeIMO.Access;
+
+using var database = AccessDocument.Create();
+var customers = database.Tables.Add("Customers");
+var id = customers.Columns.Add("CustomerId", AccessDataType.Int32);
+var name = customers.Columns.Add("LastName", AccessDataType.ShortText);
+var projection = new AccessSelect(id, name);
+database.Queries.Add("ById", projection.WhereEqual(id, "MatchId").OrderBy(name));
+database.Save("Customers.accdb");
+```
+
 ## Limits
 
 File operations keep SQL, VBA, macros, and linked tables inert. The roadmap tracks an optional Access provider for DbaClientX. Reading, preservation, editing, creation and conversion are qualified separately in the [operation matrix](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Access/SUPPORT.md), and the [Access design](https://github.com/EvotecIT/OfficeIMO/blob/master/Docs/officeimo.access-design.md) explains the model.

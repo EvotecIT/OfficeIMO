@@ -122,6 +122,8 @@ namespace OfficeIMO.Access {
         public AccessColumn Add(string name, AccessDataType type, int? maxLength = null) {
             _table.EnsureAttached();
             if (Items.Count == 255) throw new InvalidOperationException("An Access table cannot declare more than 255 columns.");
+            if (Document.Queries.Any(q => q.Select != null && q.Select.Source == _table && q.Select.HasParameter(name)))
+                throw new ArgumentException("This field would shadow a query parameter.", nameof(name));
             AccessColumn column = new AccessColumn(_table, name, type, maxLength);
             if (_table.NativeDefinitionPage != null) Document.AddNativeColumn(column);
             else AddItem(column, _table);
