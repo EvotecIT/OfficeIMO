@@ -5,7 +5,7 @@ namespace OfficeIMO.Toml;
 /// may be defined and extended by headers, dotted keys and inline tables. It is iterative, so deep input cannot
 /// overflow the stack.
 /// </summary>
-internal sealed class TomlTreeBuilder {
+internal ref struct TomlTreeBuilder {
     private readonly TomlDocument _document;
     private readonly TomlLoadOptions _options;
     private readonly List<Frame> _frames = new List<Frame>();
