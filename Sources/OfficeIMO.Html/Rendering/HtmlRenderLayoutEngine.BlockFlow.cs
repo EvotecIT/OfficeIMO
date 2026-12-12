@@ -270,7 +270,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
                             pageBoundary?.Shift(flowHeight - anticipatedMarginAdjustment),
                             activeFloats?.Count > 0 && !EstablishesFloatContainingBlock(childStyle) ? activeFloats.Select(item => item.Shift(
                                 -childStyle.MarginLeft - childStyle.BorderLeftWidth - childStyle.PaddingLeft,
-                                -flowHeight - childStyle.MarginTop - childStyle.BorderTopWidth - childStyle.PaddingTop)).ToArray() : null,
+                                -flowHeight + anticipatedMarginAdjustment - childStyle.MarginTop - childStyle.BorderTopWidth - childStyle.PaddingTop)).ToArray() : null,
                             childFloats, floatContext.At(width, 0D, flowHeight - anticipatedMarginAdjustment));
                     }
                     HtmlRenderFlowBlock childBlock = LayoutPlacedChild();

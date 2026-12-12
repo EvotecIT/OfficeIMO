@@ -158,4 +158,16 @@ public sealed class HtmlBlockFloatTests {
         }
     }
 
+
+    [Fact]
+    public void ClearedDescendantUsesTheCorrectedFloatExclusionOrigin() {
+        var rendered = HtmlRenderTestDriver.Render(
+            "<style>@page{size:120px 100px;margin:0}</style><div style='padding-top:1px'><div style='float:left;width:40px;height:30px'></div>" +
+            "<div style='clear:left;margin-top:100px'><div style='margin-top:-90px;padding-top:1px;height:40px'>" +
+            "<div style='display:flow-root;width:100px;height:10px;background:blue'></div></div></div><div style='float:left;width:20px;height:60px'></div><div style='height:100px'></div></div>",
+            new HtmlRenderOptions { Mode = HtmlRenderMode.Paged, ViewportWidth = 120, ViewportHeight = 100, Margins = HtmlRenderMargins.All(0) });
+        var raster = OfficeDrawingRasterRenderer.Render(rendered.Pages[0].CreateDrawing());
+        Assert.Equal(0, raster.GetPixel(70, 35).R);
+        Assert.Equal(255, raster.GetPixel(70, 55).R);
+    }
 }
