@@ -14,7 +14,7 @@ public sealed class PublisherNativeFrameLayoutTests {
         Assert.Equal(7.2, last.ColumnSpacing, 6);
 
         document.SetTextFrameLayout(first.Id, 2, OfficeLength.Points(0), first.Padding, first.VerticalAlignment);
-        PublisherDocument reopened = PublisherDocument.Load(document.ToBytes(new PublisherSaveOptions { AllowLoss = true }));
+        PublisherDocument reopened = PublisherDocument.Load(document.ToBytes(new PublisherSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
         PublisherTextFrame actual = Assert.Single(reopened.Pages[0].TextFrames);
         Assert.Equal(2, actual.ColumnCount);
         Assert.Equal(0, actual.ColumnSpacing);
@@ -47,7 +47,7 @@ public sealed class PublisherNativeFrameLayoutTests {
         foreach (var value in expected)
             document.SetTextFrameLayout(value.Id, value.Columns, OfficeLength.Points(value.Spacing), value.Padding, value.Alignment);
         Assert.Throws<OfficeConversionException>(() => document.ToBytes());
-        byte[] candidate = document.ToBytes(new PublisherSaveOptions { AllowLoss = true });
+        byte[] candidate = document.ToBytes(new PublisherSaveOptions { LossPolicy = OfficeLossPolicy.Report });
         PublisherDocument reopened = PublisherDocument.Load(candidate);
         Assert.Equal(document.TextStories.Select(story => (story.Id, story.Text)), reopened.TextStories.Select(story => (story.Id, story.Text)));
         Assert.Equal(document.Pages.Select(page => (page.Id, page.MasterPageId)), reopened.Pages.Select(page => (page.Id, page.MasterPageId)));
@@ -66,7 +66,7 @@ public sealed class PublisherNativeFrameLayoutTests {
         Assert.Equal(source, File.ReadAllBytes(PublisherNativeTests.Fixture($"NativeComparison/{fixture}")));
         foreach (PublisherTextFrame original in frames)
             reopened.SetTextFrameLayout(original.Id, original.ColumnCount, OfficeLength.Points(original.ColumnSpacing), original.Padding, original.VerticalAlignment);
-        PublisherDocument reset = PublisherDocument.Load(reopened.ToBytes(new PublisherSaveOptions { AllowLoss = true }));
+        PublisherDocument reset = PublisherDocument.Load(reopened.ToBytes(new PublisherSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
         foreach (PublisherTextFrame original in frames) {
             PublisherTextFrame frame = reset.Pages.Concat(reset.MasterPages).SelectMany(page => page.TextFrames).Single(item => item.Id == original.Id);
             Assert.Equal(original.ColumnCount, frame.ColumnCount); Assert.Equal(original.ColumnSpacing, frame.ColumnSpacing);

@@ -6,7 +6,7 @@ namespace OfficeIMO.OneNote;
 public static class OneNotePackageWriter {
     /// <summary>Serializes a complete notebook to a new <c>.onepkg</c> byte array.</summary>
     public static byte[] Write(OneNoteNotebook notebook, OneNoteSaveOptions? options = null) {
-        OneNoteSaveOptions effective = options ?? new OneNoteSaveOptions();
+        OneNoteSaveOptions effective = OneNoteSaveOptions.Snapshot(options);
         OneNoteNotebookSerializationPlan plan = OneNoteNotebookSerializationPlan.Create(notebook, effective);
         byte[] data = OneNoteCabinetArchiveWriter.Write(plan.Entries, effective.MaxOutputBytes, effective.PackageCompression);
         if (effective.ValidateRoundTrip) {
@@ -36,14 +36,15 @@ public static class OneNotePackageWriter {
         ArgumentNullException.ThrowIfNull(destination);
         if (!destination.CanWrite) throw new ArgumentException("The destination stream must be writable.", nameof(destination));
         byte[] data = Write(notebook, options);
-        destination.Write(data, 0, data.Length);
+        OfficeStreamWriter.WriteAllBytes(destination, data);
     }
 
     /// <summary>Serializes a complete notebook to a <c>.onepkg</c> file.</summary>
     public static void Write(OneNoteNotebook notebook, string path, OneNoteSaveOptions? options = null) {
         ArgumentNullException.ThrowIfNull(path);
-        byte[] data = Write(notebook, options);
+        OneNoteSaveOptions settings = OneNoteSaveOptions.Snapshot(options);
+        byte[] data = Write(notebook, settings);
         string fullPath = Path.GetFullPath(path);
-        OfficeFileCommit.WriteAtomically(fullPath, stream => stream.Write(data, 0, data.Length));
+        OfficeFileCommit.WriteAtomically(fullPath, stream => stream.Write(data, 0, data.Length), default, settings.ConflictPolicy());
     }
 }

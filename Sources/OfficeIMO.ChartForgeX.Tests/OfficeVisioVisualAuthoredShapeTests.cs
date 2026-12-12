@@ -9,6 +9,34 @@ using Xunit;
 namespace OfficeIMO.ChartForgeX.Tests;
 
 public sealed partial class OfficeVisioVisualIntegrationTests {
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void CaptionPlacementAndConnectorPaintSurviveEditableExport(bool textOverride) {
+        var envelope = PlacementEnvelope();
+        var caption = envelope.Nodes[0];
+        caption.Topology!.Shape = TopologyNodeShape.TextBlock;
+        caption.Extensions["drawio.align"] = "right";
+        caption.Extensions["drawio.verticalAlign"] = "bottom";
+        var edge = envelope.Edges[0];
+        edge.Label = "Read";
+        edge.LabelColor = "#123456";
+        edge.Topology!.StrokeWidth = 4;
+        if (textOverride) edge.Topology.TextStyle = new global::ChartForgeX.Typography.TextStyleOverride {
+            Color = ChartColor.FromHex("#cc0033")
+        };
+        var result = envelope.ToOfficeVisio(new OfficeVisioVisualOptions {
+            LayoutMode = OfficeVisioVisualLayoutMode.Preserve, PixelsPerInch = 120
+        });
+        var page = Assert.Single(VisioDocument.Load(new MemoryStream(result.Document.ToBytes())).Pages);
+        var text = Assert.Single(page.Shapes, item => item.Id == "api").TextStyle;
+        Assert.Equal(OfficeAlignment.Right, text?.HorizontalAlignment);
+        Assert.Equal(VisioTextVerticalAlignment.Bottom, text?.VerticalAlignment);
+        var connector = Assert.Single(page.Connectors);
+        Assert.Equal(4d / 120, connector.LineWeight, 6);
+        Assert.Equal(textOverride ? OfficeColor.FromRgb(204, 0, 51) : OfficeColor.FromRgb(18, 52, 86), connector.TextStyle?.Color);
+    }
+
     [Fact]
     public void TransparentConnectionPointStaysGluedWithoutVisibleInk() {
         var envelope = PlacementEnvelope();

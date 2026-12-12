@@ -106,7 +106,7 @@ public static partial class OfficeVisioVisualConversionExtensions {
             bool resolvedRoute = preserve && edge.ResolvedRoute.Count >= 2;
             bool resolvedLabel = preserve && edge.ResolvedLabelBounds.HasValue;
             if ((!preserve && topology.Waypoints.Count > 0) || topology.DashPattern.Count > 0 || topology.SourceMarker.HasValue || topology.TargetMarker.HasValue ||
-                topology.StrokeWidth.HasValue || topology.Opacity.HasValue || topology.IsMuted || topology.RoutingPriority != 0 || topology.RouteLane.HasValue ||
+                topology.StrokeWidth == 0 || topology.Opacity.HasValue || topology.IsMuted || topology.RoutingPriority != 0 || topology.RouteLane.HasValue ||
                 (!resolvedLabel && (topology.LabelOffsetX != 0D || topology.LabelOffsetY != 0D || topology.LabelAnchor != null || topology.LabelAnchorNodeId != null)) ||
                 topology.LayoutInference != TopologyEdgeLayoutInference.None || topology.PreferredLength.HasValue || topology.MinimumRankSpan != 0 ||
                 topology.Routing == TopologyEdgeRouting.Curved || (!resolvedRoute && topology.Routing == TopologyEdgeRouting.ObstacleAvoidingOrthogonal) ||

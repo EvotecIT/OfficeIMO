@@ -142,25 +142,26 @@ public sealed partial class IWorkPagesDocument {
     /// <summary>Encodes a deterministic native Pages package without a template or native application.</summary>
     /// <remarks>At least one body block is required. No font files are embedded; native fonts and pagination apply.</remarks>
     public byte[] ToBytes(IWorkPagesSaveOptions? options = null, CancellationToken cancellationToken = default) =>
-        IWorkPagesPackageWriter.Write(this, (options ?? new IWorkPagesSaveOptions()).Snapshot(), cancellationToken);
+        IWorkPagesPackageWriter.Write(this, IWorkPagesSaveOptions.Snapshot(options), cancellationToken);
 
-    /// <summary>Writes a completed package at the stream's current position and leaves the stream open.</summary>
+    /// <summary>Writes a completed package and leaves the stream open; a seekable stream's previous contents are replaced.</summary>
     /// <remarks>Encoding finishes before writing; cancellation or I/O failure while copying can leave partial stream data.</remarks>
     public void Save(Stream destination, IWorkPagesSaveOptions? options = null, CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(destination);
         if (!destination.CanWrite) throw new ArgumentException("The destination stream must be writable.", nameof(destination));
-        IWorkNativePackageWriter.Copy(ToBytes(options, cancellationToken), destination, cancellationToken);
+        OfficeStreamWriter.WriteAllBytesWithCancellation(destination, ToBytes(options, cancellationToken), cancellationToken);
     }
 
-    /// <summary>Atomically saves a native package, rejecting an existing file unless overwrite is enabled.</summary>
+    /// <summary>Atomically saves a native package; an existing file is handled by <see cref="OfficeOutputOptions.FileConflict"/>.</summary>
     /// <remarks>Validation and encoding finish before staging. Cancellation or failed staging preserves the existing destination.</remarks>
-    public void Save(string path, bool overwrite = false, IWorkPagesSaveOptions? options = null,
+    public void Save(string path, IWorkPagesSaveOptions? options = null,
         CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(path);
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
-        byte[] bytes = ToBytes(options, cancellationToken);
+        IWorkPagesSaveOptions settings = IWorkPagesSaveOptions.Snapshot(options);
+        byte[] bytes = ToBytes(settings, cancellationToken);
         OfficeFileCommit.WriteAtomically(path, stream => IWorkNativePackageWriter.Copy(bytes, stream, cancellationToken),
-            cancellationToken, overwrite ? OfficeFileCommit.ConflictPolicy.Replace : OfficeFileCommit.ConflictPolicy.FailIfExists);
+            cancellationToken, settings.ConflictPolicy());
         FilePath = Path.GetFullPath(path);
     }
 }

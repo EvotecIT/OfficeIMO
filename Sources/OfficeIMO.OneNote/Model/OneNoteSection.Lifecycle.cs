@@ -27,7 +27,7 @@ public sealed partial class OneNoteSection {
     public void Save(OneNoteSaveOptions? options = null) =>
         Save(FilePath ?? throw new InvalidOperationException("The section has no associated path. Save to a path first."), options);
 
-    /// <summary>Writes a native section at the caller stream's current position and leaves it open.</summary>
+    /// <summary>Writes a native section and leaves the stream open; a seekable stream's previous contents are replaced.</summary>
     public void Save(Stream destination, OneNoteSaveOptions? options = null) => OneNoteSectionWriter.Write(this, destination, options);
 
     /// <summary>Completes this managed section's lifetime; no source file or caller stream is retained.</summary>

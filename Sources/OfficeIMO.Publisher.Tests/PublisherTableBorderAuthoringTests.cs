@@ -55,7 +55,7 @@ public sealed class PublisherTableBorderAuthoringTests {
         else if (operation == 1) document.SetTableBorderStyle(id, 0, 0, 1, 0, null);
         else document.SetTableBorderStyle(id, 0, 0, 0, 2, black);
         Assert.Equal(operation == 0 ? 7 : operation == 1 ? 5 : 6, document.Pages[0].Tables[0].BorderSegments.Count);
-        byte[] saved = document.ToBytes(new PublisherSaveOptions { AllowLoss = true });
+        byte[] saved = document.ToBytes(new PublisherSaveOptions { LossPolicy = OfficeLossPolicy.Report });
         PublisherNativeWritingTests.AssertPreservedStorage(source, saved, "Escher/EscherStm");
         PublisherTable reopened = PublisherDocument.Load(saved).Pages[0].Tables[0];
         Assert.Equal(PublisherTableBorderTopologyTests.Coverage(document.Pages[0].Tables[0]), PublisherTableBorderTopologyTests.Coverage(reopened));

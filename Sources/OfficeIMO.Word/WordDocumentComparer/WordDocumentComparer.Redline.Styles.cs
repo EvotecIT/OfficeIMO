@@ -56,6 +56,9 @@ namespace OfficeIMO.Word {
             if (sourceTheme != null && targetTheme != null && sourceTheme.Root.Exists && targetTheme.Root.Exists &&
                 sourceTheme.Root.NamespaceUri == targetTheme.Root.NamespaceUri && sourceTheme.Root.LocalName == targetTheme.Root.LocalName) {
                 targetTheme.ReplaceContent(sourceTheme.ReadBytes());
+                if (sourceTheme.Relationships.Count > 0) {
+                    RedlineStories.CopyStoryRelationships(targetTheme.Root, sourceTheme, targetTheme);
+                }
             }
         }
 
