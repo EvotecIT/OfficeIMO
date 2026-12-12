@@ -25,7 +25,7 @@ internal static class HtmlRenderTestDriver {
 
     private static HtmlRenderOptions PortableOptions(HtmlRenderOptions? options) {
         HtmlRenderOptions result = options?.Clone() ?? new() { Mode = HtmlRenderMode.Continuous };
-        result.AllowSystemFontFallback = false;
+        result.SystemFontFallback = false;
         return result;
     }
 

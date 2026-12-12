@@ -23,6 +23,7 @@ public static class OfficeDocumentReaderBuilderEmailExtensions {
         bool replaceExisting = false) {
         ArgumentNullException.ThrowIfNull(builder);
         ReaderEmailOptions configured = EmailArtifactReaderAdapter.Clone(options);
+        if (!Enum.IsDefined(typeof(EmailConcealedTextPolicy), configured.ConcealedTextPolicy)) throw new ArgumentOutOfRangeException(nameof(options), configured.ConcealedTextPolicy, "Choose a supported concealed text policy.");
         builder.AddHandler(new ReaderHandlerRegistration {
             Origin = ReaderHandlerOrigin.OfficeIMO,
             Id = HandlerId,

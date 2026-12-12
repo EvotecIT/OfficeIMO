@@ -15,7 +15,7 @@ internal sealed class IWorkDirectoryPackageSnapshot {
 
     internal IWorkDirectoryPackageSnapshot(string path, IWorkLoadOptions options, long maximumTransportBytes) {
         _path = System.IO.Path.GetFullPath(path).TrimEnd(System.IO.Path.DirectorySeparatorChar, System.IO.Path.AltDirectorySeparatorChar);
-        _options = options.Clone();
+        _options = options.Snapshot();
         _maximumTransportBytes = maximumTransportBytes;
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maximumTransportBytes);
         using var handle = OfficePathIdentity.OpenDirectoryForIdentity(_path, out _);

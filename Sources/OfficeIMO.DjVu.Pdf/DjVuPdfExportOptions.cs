@@ -64,7 +64,7 @@ public sealed class DjVuPdfExportOptions : OfficeOutputOptions {
         var copy = new DjVuPdfExportOptions {
             PageNumbers = PageNumbers == null ? null : Array.AsReadOnly(PageNumbers.ToArray()),
             IncludeText = IncludeText,
-            RenderOptions = RenderOptions.Copy(),
+            RenderOptions = RenderOptions.Clone(),
             PdfOptions = PdfOptions.Clone(),
             OcrEngine = OcrEngine,
             OcrOptions = OcrOptions.Clone(),

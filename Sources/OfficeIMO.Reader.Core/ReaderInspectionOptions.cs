@@ -23,6 +23,8 @@ public sealed class ReaderInspectionOptions {
     /// <summary>Maximum retained inspection metadata characters, including names, values and attributes. Default: one million.</summary>
     public long MaxCharacters { get; set; } = 1_000_000;
 
+    internal ReaderInspectionOptions Copy() => (ReaderInspectionOptions)MemberwiseClone();
+
     internal ReaderInspectionOptions CloneValidated() {
         ArgumentOutOfRangeException.ThrowIfLessThan(MaxRecords, 1);
         ArgumentOutOfRangeException.ThrowIfLessThan(MaxCharacters, 1);

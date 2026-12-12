@@ -245,7 +245,7 @@ public sealed partial class HtmlRenderingTests {
         var options = new HtmlRenderOptions {
             Mode = HtmlRenderMode.Paged, HonorCssPageRules = true,
             ViewportWidth = 800D, ViewportHeight = 900D,
-            AllowSystemFontFallback = false, DefaultFontFamily = ManagedTextShapingTestAssets.FamilyName,
+            SystemFontFallback = false, DefaultFontFamily = ManagedTextShapingTestAssets.FamilyName,
             UserAgentStyles = HtmlRenderUserAgentStyleMode.Browser, MaxLayoutOperations = budget,
             TextShapingProvider = configuredProvider ? OfficeManagedTextShapingProvider.Instance : null
         };

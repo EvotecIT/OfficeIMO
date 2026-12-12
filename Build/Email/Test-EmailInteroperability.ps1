@@ -90,6 +90,7 @@ $sdk = & dotnet --version
 if ($LASTEXITCODE -ne 0) { throw 'The dotnet SDK is unavailable.' }
 $results = [Collections.Generic.List[object]]::new()
 $failed = $false
+$verifiedInputs = [ordered] @{}
 
 foreach ($entry in $lanes.GetEnumerator()) {
     $name = [string] $entry.Key
@@ -124,7 +125,22 @@ foreach ($entry in $lanes.GetEnumerator()) {
             'ScanPst' { 'OFFICEIMO_EMAIL_STORE_SCANPST_INTEROP' }
             'ScanPstLarge' { 'OFFICEIMO_EMAIL_STORE_SCANPST_LARGE_INTEROP' }
         }
+        $checkCorpus = $name -in 'MsgReader', 'MimeKit'
+        if ($checkCorpus) {
+            $previousCorpus = $env:OFFICEIMO_EMAIL_CORPUS_ROOT
+            $previousFallback = $env:EVOTEC_GITHUB_ROOT
+        }
         try {
+            if ($checkCorpus) {
+                $catalogPath = Join-Path $repoRoot 'Sources/OfficeIMO.Email.Tests/Corpora/producer-corpora.json'
+                $catalog = Get-Content -LiteralPath $catalogPath -Raw | ConvertFrom-Json
+                $sources = @($catalog.sources | Where-Object id -eq $name)
+                if ($sources.Count -ne 1) { throw 'Expected one producer in the catalog.' }
+                $env:OFFICEIMO_EMAIL_CORPUS_ROOT = & "$PSScriptRoot/Test-EmailCorpusRevision.ps1" -Source $sources[0]
+                # Do not let the test host silently fall back to another checkout.
+                $env:EVOTEC_GITHUB_ROOT = $null
+                $verifiedInputs[$name] = $sources[0].revision
+            }
             if ($scanOptIn) {
                 $previousScanOptIn = [Environment]::GetEnvironmentVariable($scanOptIn)
                 $previousScanOutput = $env:OFFICEIMO_EMAIL_STORE_SCANPST_OUTPUT
@@ -134,6 +150,10 @@ foreach ($entry in $lanes.GetEnumerator()) {
             & dotnet @arguments
             $row.exitCode = $LASTEXITCODE
         } finally {
+            if ($checkCorpus) {
+                $env:OFFICEIMO_EMAIL_CORPUS_ROOT = $previousCorpus
+                $env:EVOTEC_GITHUB_ROOT = $previousFallback
+            }
             if ($scanOptIn) {
                 [Environment]::SetEnvironmentVariable($scanOptIn, $previousScanOptIn)
                 $env:OFFICEIMO_EMAIL_STORE_SCANPST_OUTPUT = $previousScanOutput
@@ -195,6 +215,25 @@ $report = [ordered] @{
 }
 $json = $report | ConvertTo-Json -Depth 8
 [IO.File]::WriteAllText((Join-Path $output 'qualification.json'), $json,
+    [Text.UTF8Encoding]::new($false))
+# Only export fixed identifiers, host metadata and outcomes. Local diagnostics,
+# test output, profile names and caller-supplied paths stay in the local report.
+$outcomes = [ordered] @{}
+foreach ($result in $results) { $outcomes[$result.lane] = $result.status }
+$coverage = [ordered] @{
+    schemaVersion = 1
+    sourceCommit = $report.sourceCommit
+    sourceModified = $report.sourceModified
+    platform = $(if ($IsMacOS) { 'macOS' } elseif ($IsLinux) { 'Linux' }
+        elseif ([Environment]::OSVersion.Platform -eq 'Win32NT') { 'Windows' }
+        else { [Environment]::OSVersion.Platform.ToString() })
+    osVersion = [Environment]::OSVersion.Version.ToString()
+    framework = $Framework
+    status = $report.status
+    inputRevisions = $verifiedInputs
+    lanes = $outcomes
+}
+[IO.File]::WriteAllText((Join-Path $output 'coverage.json'), ($coverage | ConvertTo-Json -Depth 4),
     [Text.UTF8Encoding]::new($false))
 Write-Host "Email qualification report: $(Join-Path $output 'qualification.json')"
 if ($failed) { throw 'One or more requested email qualification lanes failed.' }
