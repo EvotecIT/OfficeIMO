@@ -1,5 +1,6 @@
 {
   "kind": "fixed",
+  "pr": 4467,
   "packages": ["OfficeIMO.Word"],
   "description": "Rejecting edits to a table row restores deleted cell text in its original order when nearby cells were edited or left empty. Deleted pictures stay outside text boxes when the nearest paragraph is inside one."
 }
