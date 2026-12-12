@@ -463,14 +463,24 @@ internal sealed partial class HtmlRenderLayoutEngine {
             && element.ParentElement != null && _registeredAbsoluteElements.Contains(element.ParentElement)
             && ReferenceEquals(element.ParentElement, _document.DocumentElement)) {
             _nestedSurfaceRight = style.MarginLeft + boxWidth + style.MarginRight;
+            _nestedSurfaceBottom = style.MarginTop + boxHeight + style.MarginBottom;
         }
-        if (_nestedSurfaceRight > 0D && ReferenceEquals(element, _document.DocumentElement)) _nestedSurfaceRight += contentX;
+
         double contentY = style.MarginTop + style.BorderTopWidth + style.PaddingTop
             + ResolveButtonChildContentOffset(element, style, boxHeight, contentHeight);
+        if (ReferenceEquals(element, _document.DocumentElement)) {
+            if (_nestedSurfaceRight > 0D) _nestedSurfaceRight += contentX;
+            if (_nestedSurfaceBottom > 0D) _nestedSurfaceBottom += contentY;
+        }
+        double positionedHeight = Math.Max(0.01D, boxHeight - style.BorderTopWidth - style.BorderBottomWidth);
+        // Restore the consumed part of an auto-height containing block before
+        // resolving bottom and percentage insets in document coordinates.
+        if (ReferenceEquals(element, _document.DocumentElement) && !style.ExplicitHeight.HasValue)
+            positionedHeight += _absoluteRootConsumedHeight;
         AppendBlockPositionedVisuals(
             element,
             Math.Max(1D, boxWidth - style.BorderLeftWidth - style.BorderRightWidth),
-            Math.Max(0.01D, boxHeight - style.BorderTopWidth - style.BorderBottomWidth),
+            positionedHeight,
             style.MarginLeft + style.BorderLeftWidth,
             style.MarginTop + style.BorderTopWidth,
             PositionedPaintBand.Negative,
@@ -487,7 +497,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
             AppendBlockPositionedVisuals(
                 element,
                 Math.Max(1D, boxWidth - style.BorderLeftWidth - style.BorderRightWidth),
-                Math.Max(0.01D, boxHeight - style.BorderTopWidth - style.BorderBottomWidth),
+                positionedHeight,
                 style.MarginLeft + style.BorderLeftWidth,
                 style.MarginTop + style.BorderTopWidth,
                 PositionedPaintBand.NonNegative,

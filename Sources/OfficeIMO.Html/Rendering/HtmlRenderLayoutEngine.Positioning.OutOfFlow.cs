@@ -402,6 +402,10 @@ internal sealed partial class HtmlRenderLayoutEngine {
             double targetBoxHeight = Math.Max(0.01D, targetOuterHeight - style.MarginTop - style.MarginBottom);
             style.ExplicitHeight = style.BorderBox ? targetBoxHeight : Math.Max(0.01D, targetBoxHeight - style.VerticalInsets);
         }
+        // The absolute root still establishes a formatting context when
+        // normal flow lays out its children inside the positioned layer.
+        if (ReferenceEquals(request.Element, _document.DocumentElement) && style.Display == "block")
+            style.Display = "flow-root";
         style.Position = "static";
         style.ZIndex = "auto";
         HtmlRenderFlowBlock block = LayoutElementWithoutEditableRegionMarker(

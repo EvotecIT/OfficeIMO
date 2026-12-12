@@ -32,24 +32,30 @@ internal sealed partial class HtmlRenderLayoutEngine {
 
     private double _absoluteRootInitialY;
     private double _absoluteRootConsumedHeight;
+    private double _absoluteRootPaddingOrigin;
     private double _nestedSurfaceRight;
+    private double _nestedSurfaceBottom;
 
     private HtmlRenderFlowBlock LayoutAbsoluteDocumentRoot(IElement html, HtmlRenderBoxStyle style, double width,
         IElement? continuationTarget = null, int continuationCharacters = 0, double consumedHeight = 0D) {
         _registeredAbsoluteElements.Add(html);
         var request = new PositionedElementRequest(html, html, html, RootBoxStyle(html, style), style,
             0, 0, 0, null, Array.Empty<PositionedArtifactBoundary>(), Array.Empty<FlattenedSemanticBoundary>());
-        _nestedSurfaceRight = 0D;
+        _nestedSurfaceRight = _nestedSurfaceBottom = 0D;
         // The first fragment includes the root inset. Descendant positions
         // are relative to the root and must exclude that inset exactly once.
-        _absoluteRootConsumedHeight = continuationTarget == null ? 0D : consumedHeight - _absoluteRootInitialY;
+        _absoluteRootConsumedHeight = continuationTarget == null ? 0D : consumedHeight - _absoluteRootPaddingOrigin;
         PositionedLayer layer;
         try {
             layer = LayoutPositionedElement(request, width, _activePageGeometry.ContentHeight, continuationTarget, continuationCharacters);
         } finally {
             _absoluteRootConsumedHeight = 0D;
         }
-        if (continuationTarget == null) _absoluteRootInitialY = layer.Y;
+        if (continuationTarget == null) {
+            _absoluteRootInitialY = layer.Y;
+            _absoluteRootPaddingOrigin = layer.Y + style.MarginTop + style.BorderTopWidth;
+        }
+        if (_nestedSurfaceBottom > 0D) _nestedSurfaceBottom += layer.Y;
         if (_nestedSurfaceRight > 0D) _nestedSurfaceRight += layer.X;
         // Shift fragment boundaries, repeated groups and breaks with the paint.
         HtmlRenderFlowBlock block = continuationTarget == null ? layer.Block.AdjustLeadingFlowSpace(-layer.Y) : layer.Block;

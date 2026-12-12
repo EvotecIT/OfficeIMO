@@ -514,7 +514,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         _pagedFlexAlignedInRelayout = false;
         _surfaceRootElement = null;
         _surfaceRootStyle = null;
-        _nestedSurfaceRight = 0D;
+        _nestedSurfaceRight = _nestedSurfaceBottom = 0D;
         _viewportOverflowElement = null;
         _viewportOverflowStyle = null;
         _paintOrder = 0;
@@ -604,6 +604,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         if (_options.ClipContinuousSurfaceToViewport) {
             height = _options.ViewportHeight ?? throw new InvalidOperationException("A bounded viewport requires an explicit height.");
         } else {
+            height = Math.Max(height, _options.Margins.Top + _nestedSurfaceBottom + _options.Margins.Bottom);
             // A negative margin can move the final flow cursor above an earlier
             // painted tail. Size the full-page surface from that retained paint
             // as well, respecting the same clipping owner as positioned content.
