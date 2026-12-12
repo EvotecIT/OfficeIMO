@@ -84,6 +84,23 @@ public sealed class OfficeImageExportResult {
             : new List<OfficeImageExportDiagnostic>(diagnostics).AsReadOnly();
     }
 
+    /// <summary>
+    /// Wraps bytes that one of our encoders just produced. They are kept without a copy, so the caller must not change them,
+    /// and only the raster header is read back. The public constructor decodes the payload because its bytes can come from anywhere.
+    /// </summary>
+    internal static OfficeImageExportResult FromEncoder(OfficeImageExportFormat format, int width, int height, byte[] bytes,
+        string? name, string? source, IReadOnlyList<OfficeImageExportDiagnostic>? diagnostics) {
+        OfficeImageInfo? header = null;
+        if (format.IsRaster()) {
+            if (!OfficeImageReader.TryIdentifyByContent(bytes, format.GetFileExtension(), out header) ||
+                header.Format != format.GetContainerFormat() || header.Width != width || header.Height != height) {
+                throw new System.InvalidOperationException("The encoded " + format + " image does not match its declared format and dimensions.");
+            }
+        }
+        return new OfficeImageExportResult(format, width, height, bytes, name, source, diagnostics, savedPath: null,
+            validateAndClone: false, dpiX: header?.DpiX, dpiY: header?.DpiY);
+    }
+
     /// <summary>Output image format.</summary>
     public OfficeImageExportFormat Format { get; }
 

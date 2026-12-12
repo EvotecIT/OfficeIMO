@@ -51,6 +51,17 @@ public static partial class OfficeDrawingSvgExporter {
         IOfficeRasterImageCodec? imageCodec,
         string? resourceIdPrefix,
         CancellationToken cancellationToken,
+        int? maximumCharacters) =>
+        FinishSvg(BuildSvg(drawing, scale, sizeUnit, imageCodec, resourceIdPrefix, cancellationToken, maximumCharacters),
+            drawing, resourceIdPrefix, cancellationToken, maximumCharacters);
+
+    private static StringBuilder BuildSvg(
+        OfficeDrawing drawing,
+        double scale,
+        OfficeSvgSizeUnit sizeUnit,
+        IOfficeRasterImageCodec? imageCodec,
+        string? resourceIdPrefix,
+        CancellationToken cancellationToken,
         int? maximumCharacters, long maximumRasterPixels = OfficeImageExportOptions.DefaultMaxRasterPixels,
         ICollection<OfficeImageExportDiagnostic>? diagnosticSink = null, string? diagnosticSource = null) {
         ArgumentNullException.ThrowIfNull(drawing);
@@ -101,8 +112,12 @@ public static partial class OfficeDrawingSvgExporter {
         }
         builder.Append("</svg>");
         cancellationToken.ThrowIfCancellationRequested();
-        string svg = builder.ToString();
-        svg = ScopeEmbeddedFontFamilies(svg, drawing.Fonts, idPrefix, cancellationToken);
+        return builder;
+    }
+
+    private static string FinishSvg(StringBuilder builder, OfficeDrawing drawing, string? resourceIdPrefix,
+        CancellationToken cancellationToken, int? maximumCharacters) {
+        string svg = ScopeEmbeddedFontFamilies(builder.ToString(), drawing.Fonts, ValidateResourceIdPrefix(resourceIdPrefix), cancellationToken);
         if (maximumCharacters.HasValue && svg.Length > maximumCharacters.Value)
             throw new ArgumentOutOfRangeException(nameof(maximumCharacters), "The encoded SVG exceeds its configured character ceiling.");
         cancellationToken.ThrowIfCancellationRequested();
@@ -168,7 +183,7 @@ public static partial class OfficeDrawingSvgExporter {
             : (int)maximumUtf8Bytes;
         string svg;
         try {
-            svg = ToSvgCore(
+            StringBuilder builder = BuildSvg(
                 drawing,
                 scale,
                 sizeUnit,
@@ -176,6 +191,10 @@ public static partial class OfficeDrawingSvgExporter {
                 resourceIdPrefix,
                 cancellationToken,
                 maximumCharacters, maximumRasterPixels, diagnosticSink, diagnosticSource);
+#if NET8_0_OR_GREATER
+            if (TryEncodeUtf8(builder, drawing.Fonts, maximumUtf8Bytes, cancellationToken, out byte[]? encoded)) return encoded;
+#endif
+            svg = FinishSvg(builder, drawing, resourceIdPrefix, cancellationToken, maximumCharacters);
         } catch (ArgumentOutOfRangeException) {
             throw new OfficeImageExportBatchLimitException(
                 nameof(OfficeImageExportOptions.MaxOutputBytes),
@@ -194,6 +213,56 @@ public static partial class OfficeDrawingSvgExporter {
         cancellationToken.ThrowIfCancellationRequested();
         return bytes;
     }
+
+#if NET8_0_OR_GREATER
+    // A page of outlines is megabytes of markup. Encoding the builder directly avoids holding it a second time as a string.
+    // Markup that names an embedded font family, or splits a surrogate pair between chunks, takes the string route.
+    private static bool TryEncodeUtf8(StringBuilder builder, OfficeFontFaceCollection fonts, long maximumUtf8Bytes,
+        CancellationToken cancellationToken, [System.Diagnostics.CodeAnalysis.NotNullWhen(true)] out byte[]? encoded) {
+        encoded = null;
+        if (fonts.Faces.Count > 0 && Contains(builder, "font-family")) return false;
+        long byteCount = 0L;
+        foreach (ReadOnlyMemory<char> chunk in builder.GetChunks()) {
+            cancellationToken.ThrowIfCancellationRequested();
+            if (chunk.Length > 0 && char.IsHighSurrogate(chunk.Span[chunk.Length - 1])) return false;
+            byteCount += Encoding.UTF8.GetByteCount(chunk.Span);
+        }
+        if (byteCount > maximumUtf8Bytes) {
+            throw new OfficeImageExportBatchLimitException(nameof(OfficeImageExportOptions.MaxOutputBytes), byteCount, maximumUtf8Bytes);
+        }
+        var bytes = new byte[checked((int)byteCount)];
+        int offset = 0;
+        foreach (ReadOnlyMemory<char> chunk in builder.GetChunks()) {
+            cancellationToken.ThrowIfCancellationRequested();
+            offset += Encoding.UTF8.GetBytes(chunk.Span, bytes.AsSpan(offset));
+        }
+        encoded = bytes;
+        return true;
+    }
+
+    private static bool Contains(StringBuilder builder, string value) {
+        int overlap = value.Length - 1;
+        Span<char> seam = stackalloc char[overlap * 2];
+        int carried = 0;
+        foreach (ReadOnlyMemory<char> chunk in builder.GetChunks()) {
+            ReadOnlySpan<char> span = chunk.Span;
+            if (span.IndexOf(value.AsSpan(), StringComparison.Ordinal) >= 0) return true;
+            int lead = Math.Min(overlap, span.Length);
+            span.Slice(0, lead).CopyTo(seam.Slice(carried));
+            int length = carried + lead;
+            if (((ReadOnlySpan<char>)seam.Slice(0, length)).IndexOf(value.AsSpan(), StringComparison.Ordinal) >= 0) return true;
+            if (span.Length >= overlap) {
+                span.Slice(span.Length - overlap).CopyTo(seam);
+                carried = overlap;
+            } else {
+                int keep = Math.Min(overlap, length);
+                seam.Slice(length - keep, keep).CopyTo(seam);
+                carried = keep;
+            }
+        }
+        return false;
+    }
+#endif
 
     private static long GetUtf8ByteCount(
         string value,

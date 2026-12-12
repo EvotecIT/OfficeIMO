@@ -175,7 +175,7 @@ public sealed partial class PdfReadPage {
         var activeSoftMasks = pageContentBudget.ActiveSoftMasks;
         ReplayDrawingElements(drawing, pageElements, actualTextScopes, (destination, source) => {
             cancellationToken.ThrowIfCancellationRequested();
-            PdfPageDrawingElement element = source.WithEffect(
+            PdfPageDrawingElement element = effects.Count == 0 ? source : source.WithEffect(
                 source.Effect.OverlayOn(ResolveDrawingEffect(
                     effects,
                     source.PaintOrder,
@@ -244,6 +244,7 @@ public sealed partial class PdfReadPage {
         PageContentBudget pageContentBudget,
         CancellationToken cancellationToken) {
         List<PdfPageDrawingElement>? expanded = null;
+        Action<int> chargeCharacters = pageContentBudget.ChargePositionedTextWorkCharacters;
         for (int index = 0; index < elements.Count; index++) {
             cancellationToken.ThrowIfCancellationRequested();
             PdfPageDrawingElement element = elements[index];
@@ -255,7 +256,7 @@ public sealed partial class PdfReadPage {
                 continue;
             }
             List<PdfTextSpan>? glyphs = PdfPaintedGlyphRuns.SplitAlternateGlyphRun(span, program,
-                pageContentBudget.ChargePositionedTextWorkCharacters, cancellationToken);
+                chargeCharacters, cancellationToken);
             if (glyphs == null) {
                 expanded?.Add(element);
                 continue;
@@ -485,12 +486,14 @@ public sealed partial class PdfReadPage {
                 PdfPageDrawingElement.FromGroup(group, transform, paintOrder, contentOrderKey, elements.Count).WithEffect(effect)),
             scaleStrokeWidthWithTransform: true,
             cancellationToken: cancellationToken);
+        elements.Capacity = Math.Max(elements.Capacity, elements.Count + primitives.Count);
         for (int i = 0; i < primitives.Count; i++) {
             elements.Add(PdfPageDrawingElement.FromPrimitive(primitives[i], elements.Count));
         }
 
         IReadOnlyList<PdfTextSpan> spans = GetVisualTextSpans(pageHeight, pageTransform, textOutputBudget, pageContentBudget,
             cancellationCheck: cancellationToken.ThrowIfCancellationRequested, onCompletedDrawingActualText: actualTextScopes.Add);
+        elements.Capacity = Math.Max(elements.Capacity, elements.Count + spans.Count);
         for (int i = 0; i < spans.Count; i++) {
             if (renderedType3PaintOrders.Contains(spans[i].PaintOrder, spans[i].ContentOrderKey)) continue;
             elements.Add(PdfPageDrawingElement.FromText(spans[i], elements.Count));
@@ -3930,13 +3933,16 @@ public sealed partial class PdfReadPage {
         Group
     }
 
-    // Elements carry a whole visual primitive, so the page's lists sort and replay references instead of copying them.
+    // Elements are references, so the page's lists sort and replay without copying. The large visual primitive is held
+    // apart because most elements of a page are text.
     private sealed class PdfPageDrawingElement {
+        private readonly System.Runtime.CompilerServices.StrongBox<PdfPageVisualPrimitive>? _primitive;
+
         private PdfPageDrawingElement(
             PdfPageDrawingElementKind kind,
             double paintOrder,
             int sequence,
-            PdfPageVisualPrimitive primitive,
+            System.Runtime.CompilerServices.StrongBox<PdfPageVisualPrimitive>? primitive,
             PdfTextSpan? textSpan,
             PdfImagePlacement? imagePlacement,
             PdfExtractedImage? image,
@@ -3947,7 +3953,7 @@ public sealed partial class PdfReadPage {
             Kind = kind;
             PaintOrder = paintOrder;
             Sequence = sequence;
-            Primitive = primitive;
+            _primitive = primitive;
             TextSpan = textSpan;
             ImagePlacement = imagePlacement;
             Image = image;
@@ -3958,19 +3964,19 @@ public sealed partial class PdfReadPage {
         }
 
         public static PdfPageDrawingElement FromPrimitive(PdfPageVisualPrimitive primitive, int sequence) =>
-            new PdfPageDrawingElement(PdfPageDrawingElementKind.Primitive, primitive.PaintOrder, sequence, primitive, null, null, null, null, OfficeTransform.Identity, null, PdfPageDrawingEffect.Default);
+            new PdfPageDrawingElement(PdfPageDrawingElementKind.Primitive, primitive.PaintOrder, sequence, new(primitive), null, null, null, null, OfficeTransform.Identity, null, PdfPageDrawingEffect.Default);
 
         public static PdfPageDrawingElement FromText(PdfTextSpan textSpan, int sequence) =>
-            new PdfPageDrawingElement(PdfPageDrawingElementKind.Text, textSpan.PaintOrder, sequence, default, textSpan, null, null, null, OfficeTransform.Identity, null, PdfPageDrawingEffect.Default);
+            new PdfPageDrawingElement(PdfPageDrawingElementKind.Text, textSpan.PaintOrder, sequence, null, textSpan, null, null, null, OfficeTransform.Identity, null, PdfPageDrawingEffect.Default);
 
         public static PdfPageDrawingElement FromImage(PdfImagePlacement imagePlacement, PdfExtractedImage image, int sequence) =>
-            new PdfPageDrawingElement(PdfPageDrawingElementKind.Image, imagePlacement.PaintOrder, sequence, default, null, imagePlacement, image, null, OfficeTransform.Identity, null, PdfPageDrawingEffect.Default);
+            new PdfPageDrawingElement(PdfPageDrawingElementKind.Image, imagePlacement.PaintOrder, sequence, null, null, imagePlacement, image, null, OfficeTransform.Identity, null, PdfPageDrawingEffect.Default);
 
         public static PdfPageDrawingElement FromGroup(OfficeDrawing groupDrawing, double paintOrder, PdfContentOrderKey? contentOrderKey, int sequence) =>
             FromGroup(groupDrawing, OfficeTransform.Identity, paintOrder, contentOrderKey, sequence);
 
         public static PdfPageDrawingElement FromGroup(OfficeDrawing groupDrawing, OfficeTransform transform, double paintOrder, PdfContentOrderKey? contentOrderKey, int sequence) =>
-            new PdfPageDrawingElement(PdfPageDrawingElementKind.Group, paintOrder, sequence, default, null, null, null, groupDrawing, transform, contentOrderKey, PdfPageDrawingEffect.Default);
+            new PdfPageDrawingElement(PdfPageDrawingElementKind.Group, paintOrder, sequence, null, null, null, null, groupDrawing, transform, contentOrderKey, PdfPageDrawingEffect.Default);
 
         public PdfPageDrawingElementKind Kind { get; }
 
@@ -3978,7 +3984,8 @@ public sealed partial class PdfReadPage {
 
         public int Sequence { get; }
 
-        public PdfPageVisualPrimitive Primitive { get; }
+        /// <summary>The painted shape of a primitive element.</summary>
+        public PdfPageVisualPrimitive Primitive => _primitive!.Value;
 
         public PdfTextSpan? TextSpan { get; }
 
@@ -4003,7 +4010,7 @@ public sealed partial class PdfReadPage {
         };
 
         public PdfPageDrawingElement WithEffect(PdfPageDrawingEffect effect) =>
-            new PdfPageDrawingElement(Kind, PaintOrder, Sequence, Primitive, TextSpan, ImagePlacement, Image, GroupDrawing, GroupTransform, GroupContentOrderKey, effect);
+            new PdfPageDrawingElement(Kind, PaintOrder, Sequence, _primitive, TextSpan, ImagePlacement, Image, GroupDrawing, GroupTransform, GroupContentOrderKey, effect);
     }
 
 }

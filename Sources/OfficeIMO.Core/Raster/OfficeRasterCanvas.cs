@@ -56,10 +56,11 @@ internal sealed partial class OfficeRasterCanvas {
         string? textShapingLanguage = null,
         ICollection<OfficeImageExportDiagnostic>? diagnosticSink = null,
         string? diagnosticSource = null,
-        System.Threading.CancellationToken cancellationToken = default) {
+        System.Threading.CancellationToken cancellationToken = default,
+        bool shareFonts = false) {
         _image = image ?? throw new ArgumentNullException(nameof(image));
         _font = font ?? DefaultFont.Value;
-        _fonts = fonts?.Clone();
+        _fonts = shareFonts ? fonts : fonts?.Clone();
         _textShapingProvider = textShapingProvider;
         _textShapingLanguage = NormalizeTextShapingLanguage(textShapingLanguage);
         _diagnosticSink = diagnosticSink;

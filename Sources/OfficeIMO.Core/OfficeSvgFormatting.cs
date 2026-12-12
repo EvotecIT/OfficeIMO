@@ -44,8 +44,12 @@ public static partial class OfficeSvgFormatting {
             return string.Empty;
         }
 
-        var escaped = new StringBuilder(value!.Length);
-        for (int index = 0; index < value.Length; index++) {
+        int first = 0;
+        while (first < value!.Length && IsPlainSvgCharacter(value[first])) first++;
+        if (first == value.Length) return value;
+
+        var escaped = new StringBuilder(value.Length + 16).Append(value, 0, first);
+        for (int index = first; index < value.Length; index++) {
             char character = value[index];
             switch (character) {
                 case '&': escaped.Append("&amp;"); break;
@@ -69,6 +73,9 @@ public static partial class OfficeSvgFormatting {
         }
         return escaped.ToString();
     }
+
+    private static bool IsPlainSvgCharacter(char character) =>
+        character is >= ' ' and <= '\ud7ff' and not ('&' or '<' or '>' or '"');
 
     /// <summary>
     /// Converts an Office color to a CSS RGB hex color for SVG paint attributes.

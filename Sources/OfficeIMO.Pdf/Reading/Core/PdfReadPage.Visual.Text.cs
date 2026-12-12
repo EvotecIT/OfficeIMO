@@ -217,7 +217,7 @@ public sealed partial class PdfReadPage {
         IReadOnlyList<double> characterAdvances = span.CharacterAdvances!;
         var measuredGlyphs = new System.Collections.Generic.Dictionary<(string Text, double Advance),
             (string Text, (double Left, double Top, double Right, double Bottom) Paint)>();
-        var metrics = OfficeDrawingTextLayout.CreateMetrics(drawing, cancellationToken);
+        var metrics = OfficeDrawingTextLayout.CreateMetrics(drawing, cancellationToken, shareFonts: true);
         // A path can contain thousands of commands. Retain it once for the run,
         // rather than cloning and rasterizing it separately for every glyph.
         OfficeDrawing? clippedGlyphDrawing = null;
@@ -313,7 +313,7 @@ public sealed partial class PdfReadPage {
     private static (double Left, double Top, double Right, double Bottom) GetTextPaintBounds(OfficeDrawing drawing, PdfTextSpan span,
         (double X, double Y, double Width, double Height) frame, double baseline, PageContentBudget pageContentBudget) {
         pageContentBudget.ChargePositionedTextWorkCharacters(span.Text.Length);
-        return MeasureTextPaintBounds(OfficeDrawingTextLayout.CreateMetrics(drawing, pageContentBudget.CancellationToken),
+        return MeasureTextPaintBounds(OfficeDrawingTextLayout.CreateMetrics(drawing, pageContentBudget.CancellationToken, shareFonts: true),
             span.Text, span, frame, baseline, span.Advance);
     }
 

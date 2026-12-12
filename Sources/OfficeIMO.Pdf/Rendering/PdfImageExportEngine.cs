@@ -663,6 +663,6 @@ internal static class PdfImageExportEngine {
         internal IReadOnlyList<PdfRenderCapabilityDiagnostic> CapabilityDiagnostics { get; }
 
         internal OfficeImageExportResult ToResult(OfficeImageExportFormat format) =>
-            new(format, Width, Height, Bytes, Name, Source, Diagnostics);
+            OfficeImageExportResult.FromEncoder(format, Width, Height, Bytes, Name, Source, Diagnostics);
     }
 }
