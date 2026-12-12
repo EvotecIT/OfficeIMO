@@ -61,11 +61,20 @@ public sealed partial class PdfTextRun {
     /// <summary>Optional registered embedded font family for this run. This does not consume a standard-font compatibility slot; <see cref="StandardFont"/> remains the fallback when the family is unavailable.</summary>
     public string? FontFamily { get; private set; }
     /// <summary>Optional hyperlink URI associated with this run.</summary>
-    public string? LinkUri { get; }
+    public string? LinkUri {
+        get => _rare?.LinkUri;
+        private set { if (_rare != null || value != null) EditRare().LinkUri = value; }
+    }
     /// <summary>Optional named destination associated with this run.</summary>
-    public string? LinkDestinationName { get; }
+    public string? LinkDestinationName {
+        get => _rare?.LinkDestinationName;
+        private set { if (_rare != null || value != null) EditRare().LinkDestinationName = value; }
+    }
     /// <summary>Optional hyperlink annotation contents, used by readers as link metadata.</summary>
-    public string? LinkContents { get; }
+    public string? LinkContents {
+        get => _rare?.LinkContents;
+        private set { if (_rare != null || value != null) EditRare().LinkContents = value; }
+    }
     /// <summary>Baseline placement for this run.</summary>
     public PdfTextBaseline Baseline { get; private set; }
     /// <summary>Leader fill used when this run represents a paragraph tab.</summary>
@@ -73,10 +82,40 @@ public sealed partial class PdfTextRun {
     /// <summary>Alignment used when this run represents a paragraph tab.</summary>
     public PdfTabAlignment TabAlignment { get; }
     /// <summary>Optional inline visual carried by this run instead of text.</summary>
-    public PdfInlineElement? InlineElement { get; }
+    public PdfInlineElement? InlineElement {
+        get => _rare?.InlineElement;
+        private set { if (_rare != null || value != null) EditRare().InlineElement = value; }
+    }
     /// <summary>Optional OpenType feature selections for this run.</summary>
     public OfficeIMO.Drawing.OfficeTextFeatureSettings FeatureSettings { get; private set; }
-    internal double HorizontalOffset { get; private set; }
+    internal double HorizontalOffset {
+        get => _rare?.HorizontalOffset ?? 0D;
+        private set { if (_rare != null || value != 0D) EditRare().HorizontalOffset = value; }
+    }
+
+    // Links, inline objects, fields, anchors and spacing are rare, so a run carries them in one holder made only when
+    // one is set. Runs are copied with MemberwiseClone, so a run copies the holder before it changes it.
+    private RareMembers? _rare;
+
+    private RareMembers EditRare() => _rare = _rare?.Copy() ?? new RareMembers();
+
+    private sealed class RareMembers {
+        internal string? LinkUri;
+        internal string? LinkDestinationName;
+        internal string? LinkContents;
+        internal string? LayoutAnchor;
+        internal PdfInlineElement? InlineElement;
+        internal PdfInlineFormField? FormField;
+        internal PdfEmbeddedFontFallbackCandidate? PlannedFontFallback;
+        internal PdfFootnoteDefinition? FootnoteReference;
+        internal (double Fraction, double Offset)? RelativeTabStop;
+        internal double HorizontalTextScaling = 100D;
+        internal double BaselineShift;
+        internal double HorizontalOffset;
+        internal global::OfficeIMO.OfficeLength CharacterSpacing;
+
+        internal RareMembers Copy() => (RareMembers)MemberwiseClone();
+    }
     internal OfficeIMO.Drawing.OfficeTextDirection TextDirection { get; private set; }
 
     /// <summary>Create a new run with the specified styles and tab alignment.</summary>
