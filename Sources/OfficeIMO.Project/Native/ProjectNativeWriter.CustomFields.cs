@@ -59,7 +59,7 @@ internal sealed partial class ProjectNativeWriter {
             if (!uint.TryParse(value.FieldId, NumberStyles.None, CultureInfo.InvariantCulture, out uint id)) continue;
             var field = catalog.FirstOrDefault(f => f.Id == id); if (field == null) continue;
             if (!written.Add(id)) { AddDiagnostic(ProjectDiagnostics.Create("PROJECT_NATIVE_CUSTOM_DUPLICATE", OfficeDiagnosticSeverity.Error, "A native scalar custom field can have only one value per entity.", path)); continue; }
-            if (_new ? id == _lookupFieldId : _document.NativeSource!.LookupFields.Contains(id)) {
+            if (_new ? _lookupFields.ContainsKey(id) : _document.NativeSource!.LookupFields.Contains(id)) {
                 if (ChangedTree(path) && editor is ProjectNativeTableEditor modern)
                     WriteLookupSelection(modern, uid, id, prefix, path, value, task && current && field.Kind == "Text");
                 continue;

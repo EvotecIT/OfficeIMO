@@ -61,7 +61,7 @@ internal sealed partial class ProjectNativeWriter {
                 var field = catalog.FirstOrDefault(f => f.Id == id); if (field == null) continue;
                 string path = "/Definition[" + index + "]";
                 Handle(path + "/FieldId");
-                bool hasValue = id == _lookupFieldId || HasCustomValue(task, definition.FieldId);
+                bool hasValue = _lookupFields.ContainsKey(id) || HasCustomValue(task, definition.FieldId);
                 if (definition.FieldName == null || definition.FieldName == field.Name) {
                     Handle(path + "/FieldName");
                     string? restoredName = hasValue ? field.Name : null;
@@ -84,7 +84,7 @@ internal sealed partial class ProjectNativeWriter {
             }
             using var buffer = new OfficeIMO.Core.Internal.OfficeBoundedMemoryStream(_options.MaxOutputBytes); using var writer = new BinaryWriter(buffer);
             ProjectNativeAliases.Write(writer, records, _token);
-            if (task && _lookupFieldId != 0) trailer = LookupTrailer(_lookupFieldId, _lookupAssignmentId);
+            if (task && _lookupFields.Count != 0) trailer = LookupTrailer(false);
             writer.Write(trailer); props.Set(0x04400001, 0, buffer.ToArray());
             if (source == null && task) props.Set(0x04400000, 2, new byte[2]);
             _replacements[stream] = props.Serialize(_options.MaxOutputBytes, _token);

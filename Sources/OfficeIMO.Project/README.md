@@ -120,7 +120,7 @@ project.Save("Review.mpp");
 
 When defining a new field, use `var field = project.AddTaskTextLookup(2, "State");`
 and add choices with `field.GetLookupTable()!.AddTextValue("Review")`.
-New MPP14 files support one restricted list on Text1 or Text2.
+New MPP14 files support separate restricted lists on Text1 through Text30.
 See the [native support matrix](SUPPORT.md) for the MPP14 append limits.
 
 ## What it does

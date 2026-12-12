@@ -4,6 +4,34 @@ namespace OfficeIMO.Project.Tests;
 
 public sealed class ProjectNativeFieldMetadataTests {
     [Fact]
+    public void CreatingTextTablesInReverseOrderPreservesEachFieldsOwnChoices() {
+        using var project = ProjectDocument.Create().StartsOn(new DateTime(2026, 10, 5, 8, 0, 0)).StandardWorkingWeek();
+        var task = project.Tasks.Add("Prepare");
+        task.Duration = ProjectDuration.WorkingDays(1);
+        for (int i = 30; i > 0; i--) {
+            var field = project.AddTaskTextLookup(i, "State " + i);
+            var table = field.GetLookupTable()!;
+            var accepted = table.AddTextValue("Accepted " + i, "Work can begin");
+            table.AddTextValue("Waiting " + i, "Needs review");
+            project.SetCustomFieldLookupValue(task, field, accepted);
+        }
+        project.Recalculate(new ProjectScheduleOptions { CalculateAssignments = true });
+        using var copy = project.Clone(new ProjectSaveOptions { Format = ProjectFileFormat.Mpp14 });
+        Assert.Equal(30, copy.OutlineCodes.Count);
+        Assert.Equal(60, copy.OutlineCodes.SelectMany(t => t.Values).Select(v => v.ValueId).Distinct().Count());
+        foreach (var expected in project.CustomFields) {
+            var field = copy.CustomFields.Single(f => f.FieldId == expected.FieldId);
+            Assert.Equal((expected.FieldName, expected.Alias, expected.LookupTableGuid),
+                (field.FieldName, field.Alias, field.LookupTableGuid));
+            var choices = expected.GetLookupTable()!.Values;
+            Assert.Equal(choices.Select(v => (v.ValueId, v.Guid, v.Value, v.Description)),
+                field.GetLookupTable()!.Values.Select(v => (v.ValueId, v.Guid, v.Value, v.Description)));
+            var stored = copy.Tasks.GetByUid(task.Uid).CustomFields.Single(v => v.FieldId == field.FieldId);
+            Assert.Equal((choices[0].Guid, choices[0].Value), (stored.ValueGuid, stored.Value));
+        }
+    }
+
+    [Fact]
     public void ThirtyTaskTextTablesMatchDesktopExportAndKeepSeparateSelections() {
         string path = ProjectNativeTests.Fixture("Choices.mpp", "Project2024Formulas");
         using var native = ProjectDocument.Load(path);

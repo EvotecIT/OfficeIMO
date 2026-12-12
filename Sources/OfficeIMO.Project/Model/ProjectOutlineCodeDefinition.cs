@@ -29,6 +29,11 @@ public sealed class ProjectOutlineCodeDefinition : ProjectObject {
                 throw new ArgumentException("The table already contains this label.", nameof(value));
             last = Math.Max(last, id);
         }
+        // Project's native lookup records use a document-wide value ID.
+        foreach (var table in Document.OutlineCodes) {
+            if (ReferenceEquals(table, this)) continue;
+            foreach (var other in table.Values) last = Math.Max(last, other.ValueId ?? 0);
+        }
         int next = checked(last + 1);
         var row = Values.Add();
         row.ValueId = next;

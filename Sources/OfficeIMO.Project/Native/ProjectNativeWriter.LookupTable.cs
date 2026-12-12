@@ -16,7 +16,7 @@ internal sealed partial class ProjectNativeWriter {
             _document.OutlineCodes.Count != 1) return;
         var table = _document.OutlineCodes[0];
         if (Changed("/OutlineCode[0]/Value/Count")) {
-            AppendLookupValues(table);
+            AppendLookupValues();
             return;
         }
         var edits = new Dictionary<string, (int Id, uint Field, string Text)>(StringComparer.Ordinal);
@@ -44,35 +44,42 @@ internal sealed partial class ProjectNativeWriter {
         _wroteLookupTable = true;
     }
 
-    private void AppendLookupValues(ProjectOutlineCodeDefinition table) {
-        const string prefix = "/OutlineCode[0]/Value";
+    private void AppendLookupValues() {
         int first = 0;
+        var allowed = new HashSet<string>(StringComparer.Ordinal);
         if (!_new) {
-            if (!_original.TryGetValue(prefix + "/Count", out var count) || count is not int originalCount || originalCount < 1) return;
+            if (!_original.TryGetValue("/OutlineCode[0]/Value/Count", out var count) || count is not int originalCount || originalCount < 1) return;
             first = originalCount;
+        } else allowed.Add("/OutlineCode/Count");
+        var rows = new SortedDictionary<int, (ProjectOutlineCodeLookupValue Row, Guid Owner, int Position)>();
+        var identities = new HashSet<Guid> { Guid.Empty, DefaultLookupOwner };
+        for (int index = 0; index < _document.OutlineCodes.Count; index++) {
+            var table = _document.OutlineCodes[index];
+            if (table.Values.Count <= first || !Guid.TryParse(table.Guid, out var owner) || !identities.Add(owner)) return;
+            string prefix = "/OutlineCode[" + index.ToString(CultureInfo.InvariantCulture) + "]/";
+            if (_new) {
+                foreach (string field in new[] { "Guid", "LeafOnly", "AllLevelsRequired", "OnlyTableValuesAllowed",
+                    "Mask/Count", "Mask[0]/Level", "Mask[0]/Length", "Mask[0]/Type", "Mask[0]/Separator" })
+                    allowed.Add(prefix + field);
+            }
+            allowed.Add(prefix + "Value/Count");
+            var labels = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            for (int i = 0; i < table.Values.Count; i++) {
+                _token.ThrowIfCancellationRequested();
+                var row = table.Values[i];
+                if (row.ValueId is not int id || id <= 0 || (!_new && id != i + 1) || rows.ContainsKey(id) ||
+                    !Guid.TryParse(row.Guid, out var guid) || !identities.Add(guid) ||
+                    string.IsNullOrWhiteSpace(row.Value) || !labels.Add(row.Value!.Trim())) return;
+                if (i < first) continue;
+                if (row.Type != 21 || row.ParentValueId != 0 || row.Value.Length > 255 || row.Value.Any(char.IsControl) ||
+                    row.Description is { Length: 0 or > 255 } || row.Description?.Any(char.IsControl) == true) return;
+                rows.Add(id, (row, owner, i + 1));
+                string path = prefix + "Value[" + i.ToString(CultureInfo.InvariantCulture) + "]/";
+                foreach (string field in new[] { "ValueId", "Guid", "ParentValueId", "Type", "Value", "Description" })
+                    allowed.Add(path + field);
+            }
         }
-        if (table.Values.Count <= first || !Guid.TryParse(table.Guid, out var owner)) return;
-        var labels = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        var identities = new HashSet<Guid> { Guid.Empty, owner };
-        var allowed = new HashSet<string>(StringComparer.Ordinal) { prefix + "/Count" };
-        for (int i = 0; i < table.Values.Count; i++) {
-            _token.ThrowIfCancellationRequested();
-            var row = table.Values[i];
-            if (row.ValueId != i + 1 || !Guid.TryParse(row.Guid, out var guid) || !identities.Add(guid) ||
-                string.IsNullOrWhiteSpace(row.Value) || !labels.Add(row.Value!.Trim())) return;
-            if (i < first) continue;
-            if (row.Type != 21 || row.ParentValueId != 0 || row.Value.Length > 255 || row.Value.Any(char.IsControl) ||
-                row.Description is { Length: 0 or > 255 } || row.Description?.Any(char.IsControl) == true) return;
-            string path = prefix + "[" + i.ToString(CultureInfo.InvariantCulture) + "]/";
-            foreach (string field in new[] { "ValueId", "Guid", "ParentValueId", "Type", "Value", "Description" })
-                allowed.Add(path + field);
-        }
-        if (_new) {
-            foreach (string field in new[] { "Guid", "LeafOnly", "AllLevelsRequired", "OnlyTableValuesAllowed",
-                "Mask/Count", "Mask[0]/Level", "Mask[0]/Length", "Mask[0]/Type", "Mask[0]/Separator" })
-                allowed.Add("/OutlineCode[0]/" + field);
-            allowed.Add("/OutlineCode/Count");
-        }
+        if (_new && rows.Keys.Last() != rows.Count) return;
         if (_changes.Any(k => k.StartsWith("/OutlineCode", StringComparison.Ordinal) && !allowed.Contains(k))) return;
         using var editor = Editor("OutlCode", 0x19, 0x16400000);
         if (_new) {
@@ -88,10 +95,10 @@ internal sealed partial class ProjectNativeWriter {
             editor.Set(0, 0x16400019, DefaultLookupOwner.ToByteArray());
         }
         if (!editor.Contains(0) || editor.Uids.Count() != first + 1 || editor.Uids.Any(id => id < 0 || id > first)) return;
-        for (int i = first; i < table.Values.Count; i++) {
+        foreach (var item in rows) {
             _token.ThrowIfCancellationRequested();
-            int id = i + 1;
-            var row = table.Values[i];
+            int id = item.Key;
+            var row = item.Value.Row;
             editor.Add(id);
             editor.Integer(id, 0x16400000, id);
             editor.Integer(id, 0x16400001, id);
@@ -100,8 +107,8 @@ internal sealed partial class ProjectNativeWriter {
             editor.Set(id, 0x16400013, Guid.Parse(row.Guid!).ToByteArray());
             editor.Integer(id, 0x16400015, 21);
             editor.Set(id, 0x16400016, Text(row.Value!));
-            editor.Set(id, 0x16400017, BitConverter.GetBytes((double)id));
-            editor.Set(id, 0x16400019, owner.ToByteArray());
+            editor.Set(id, 0x16400017, BitConverter.GetBytes((double)item.Value.Position));
+            editor.Set(id, 0x16400019, item.Value.Owner.ToByteArray());
             if (row.Description != null) editor.Set(id, 0x16400008, Text(row.Description));
         }
         editor.Export(_replacements);
