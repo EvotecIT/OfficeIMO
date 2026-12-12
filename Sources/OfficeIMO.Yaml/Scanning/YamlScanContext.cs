@@ -37,6 +37,9 @@ internal sealed class YamlScanContext {
     public int TokenHead;
     public int TokenCount;
     public int TokensParsed;
+    // Tokens before the earliest unresolved implicit key cannot be changed by
+    // lookahead. Drain this prefix without rescanning the flow stack on each peek.
+    public int ReadyCount;
 
     // End of the last token with a source span (absolute offset; zero-based line and column).
     public int LastEnd;

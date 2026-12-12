@@ -21,6 +21,21 @@ public class YamlReaderInputTests {
         }
     }
 
+    [Fact]
+    public void AdjacentQuotedKeysAndNestedFlowPairsKeepTheirBoundariesAcrossRefills() {
+        const string input = "[{\"a\":1, 'it''s': [\"x:y\", 2], \"empty\":}, # next\n {\"b\": {\"c\":3}}, [a,b]: 4]\n";
+        var options = new YamlReaderOptions { IncludeComments = true };
+        string expected = YamlTextTestHelpers.Events(new YamlReader(input, options));
+        foreach (int chunk in new[] { 1, 2, 5, 11 }) {
+            Assert.Equal(expected, YamlTextTestHelpers.Events(new YamlReader(new TrickleReader(input, chunk), options)));
+        }
+
+        using var document = YamlDocument.Parse(input);
+        Assert.Equal(new[] { "a", "1", "it's", "x:y", "2", "empty", "", "b", "c", "3", "a", "b", "4" },
+            document.Documents[0].Root.Descendants<YamlScalar>().Select(s => s.Value));
+        Assert.Equal(input, document.ToString());
+    }
+
     // A long stream forces the window to compact between events and to grow while one scalar is longer than the buffer.
     [Fact]
     public void LargeStreamCompactsAndGrowsTheWindowWithoutChangingEvents() {

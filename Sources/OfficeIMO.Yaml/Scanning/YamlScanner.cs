@@ -32,15 +32,7 @@ internal ref partial struct YamlScanner {
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public ref YamlToken Peek() {
         YamlScanContext c = _c;
-        // The common case answers NeedMoreTokens inline: a queued token in block context that the one implicit-key
-        // candidate does not wait on. Without a candidate nothing can go stale; with one, it must already have been
-        // checked at this position, because a stale required key is an error.
-        if (c.TokenCount > 0 && c.FlowLevel == 0) {
-            ref YamlSimpleKey key = ref c.SimpleKeys[0];
-            if (c.StreamEndProduced || !key.Possible || (key.TokenNumber != c.TokensParsed && c.StaleCheckedAt == c.Base + c.Pos)) {
-                return ref c.Tokens[c.TokenHead];
-            }
-        }
+        if (c.ReadyCount > 0) return ref c.Tokens[c.TokenHead];
         return ref PeekAhead();
     }
 
@@ -56,6 +48,7 @@ internal ref partial struct YamlScanner {
         YamlScanContext c = _c;
         c.TokenHead++;
         c.TokenCount--;
+        c.ReadyCount--;
         c.TokensParsed++;
         if (c.TokenCount == 0) c.TokenHead = 0;
     }
@@ -63,15 +56,21 @@ internal ref partial struct YamlScanner {
     private bool NeedMoreTokens() {
         YamlScanContext c = _c;
         if (c.TokenCount == 0) return !c.StreamEndProduced;
-        if (c.StreamEndProduced) return false;
+        if (c.StreamEndProduced) {
+            c.ReadyCount = c.TokenCount;
+            return false;
+        }
         // The parser peeks several times per token; candidates go stale only when the position moves.
         if (c.Base + c.Pos != c.StaleCheckedAt) StaleSimpleKeys();
         // A level's candidate was saved before the next level opened, so token numbers grow with the level and the
         // lowest candidate is the only one that can wait on the head token.
         YamlSimpleKey[] keys = c.SimpleKeys;
         for (int i = 0; i <= c.FlowLevel; i++) {
-            if (keys[i].Possible) return keys[i].TokenNumber == c.TokensParsed;
+            if (!keys[i].Possible) continue;
+            c.ReadyCount = keys[i].TokenNumber - c.TokensParsed;
+            return c.ReadyCount == 0;
         }
+        c.ReadyCount = c.TokenCount;
         return false;
     }
 
@@ -245,7 +244,11 @@ internal ref partial struct YamlScanner {
             c.Cancellation.ThrowIfCancellationRequested();
         }
 
-        ScanToNextToken();
+        if (c.FlowLevel == 0 || c.Column == 0 || c.Pos >= _text.Length || _text[c.Pos] <= ' ' || _text[c.Pos] == '#') {
+            ScanToNextToken();
+        } else {
+            c.TabBefore = false;
+        }
         // In block context with no implicit-key candidate there is nothing to go stale, and nothing to close unless the
         // line is indented less than the open collection.
         if (c.FlowLevel > 0 || c.SimpleKeys[0].Possible) {
@@ -1062,6 +1065,21 @@ internal ref partial struct YamlScanner {
         SaveSimpleKey();
         c.SimpleKeyAllowed = false;
         YamlToken token = ScanFlowScalar(single);
+        // In flow style a colon immediately after a quoted key is always an
+        // indicator. Emit the pair in order rather than shifting a queued scalar.
+        if (c.FlowLevel > 0 && c.Pos < _text.Length && _text[c.Pos] == ':' &&
+            token.StartLine == token.EndLine && token.End - token.Start <= MaxImplicitKeyLength &&
+            c.CancelCountdown > 1) {
+            ref YamlSimpleKey key = ref c.SimpleKeys[c.FlowLevel];
+            if (key.Possible && key.Offset == token.Start) {
+                key.Possible = false;
+                Enqueue(ZeroWidth(YamlTokenKind.Key, key.Offset, key.Line, key.Column));
+                Finish(ref token);
+                c.CancelCountdown--;
+                FetchValue();
+                return;
+            }
+        }
         c.AdjacentValue = true;
         Finish(ref token);
     }
