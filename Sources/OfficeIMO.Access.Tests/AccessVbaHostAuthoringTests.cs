@@ -329,6 +329,51 @@ namespace OfficeIMO.Access.Tests {
         }
 
         [Fact]
+        public void DesktopLookupChangePreservesBoundFieldIdentityEventsAndClass() {
+            using var database = AccessDocument.Load(Fixture("designer-jet4.mdb"));
+            var form = database.Forms["BoundForm2"];
+            form.CodeBehind("Private Sub GroupChoice2_AfterUpdate()\r\nEnd Sub\r\n");
+            form.SetEventBinding(AccessEventKind.AfterUpdate, "[Event Procedure]", "GroupChoice2");
+            var project = database.GetVbaProject();
+            project.DeleteModule("DesignerModule");
+            database.SetVbaProject(project);
+            var fields = database.Tables["Contacts"].Columns;
+            var id = fields["Id"];
+            var label = fields["DisplayName"];
+            var original = Save(database);
+            var streams = database.ApplicationStreams.ToDictionary(s => s.Path, s => s.Payload.GetBytes());
+            AccessDesignerNode Choice(AccessDesigner host) => Nodes(host.Definition!).Single(n => n.Name == "GroupChoice2");
+            var identity = Choice(form).Properties.Single(p => p.NativeCode == 376).Payload.GetBytes();
+            Assert.Throws<NotSupportedException>(() => database.Forms["BoundForm1"].SetComboBoxRowSource("GroupChoice1", id, label));
+            Assert.Throws<NotSupportedException>(() => form.SetComboBoxRowSource("DisplayName2", id, label));
+            Assert.Throws<ArgumentException>(() => form.SetComboBoxRowSource("GroupChoice2", label, id));
+            Assert.Throws<ArgumentException>(() => form.SetComboBoxRowSource("GroupChoice2", database.Tables["Groups"].Columns["Id"], label));
+            using (database.BeginUpdate()) {
+                form.SetComboBoxRowSource("GroupChoice2", id, label);
+                Assert.Equal("SELECT [Id], [DisplayName] FROM [Contacts]; ", Choice(form).RowSource);
+            }
+            Assert.Equal(original, Save(database));
+
+            form.SetComboBoxRowSource("GroupChoice2", id, label);
+            using var copy = AccessDocument.Load(new MemoryStream(Save(database)));
+            var saved = copy.Forms["BoundForm2"];
+            var choice = Choice(saved);
+            Assert.Equal("SELECT [Id], [DisplayName] FROM [Contacts]; ", choice.RowSource);
+            Assert.Equal("Table/Query", choice.RowSourceType);
+            Assert.Equal("GroupId", choice.ControlSource);
+            Assert.Equal(identity, choice.Properties.Single(p => p.NativeCode == 376).Payload.GetBytes());
+            Assert.Equal("[Event Procedure]", Assert.Single(choice.EventBindings).Expression);
+            Assert.Equal(streams.Count, copy.ApplicationStreams.Count);
+            foreach (var stream in copy.ApplicationStreams)
+                if (stream.Path != saved.StoragePath + "Blob")
+                    Assert.Equal(streams[stream.Path], stream.Payload.GetBytes());
+
+            var groups = copy.Tables["Groups"].Columns;
+            saved.SetComboBoxRowSource("GroupChoice2", groups["Id"], groups["Label"]);
+            Assert.Equal("SELECT [Id], [Label] FROM [Groups]; ", Choice(saved).RowSource);
+        }
+
+        [Fact]
         public void RemovingAComboWithoutEventsPreservesTheClassAndTheRemainingInputSlot() {
             using var document = AccessDocument.Load(Fixture("designer-jet4.mdb"));
             var form = document.Forms["BoundForm2"];

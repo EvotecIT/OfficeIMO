@@ -138,6 +138,17 @@ namespace OfficeIMO.Access {
             Document.EditTextBoxExpression(this, controlName, expression, cancellationToken);
         }
 
+        /// <summary>Changes the two-column lookup of a compact Jet form combo box without changing its bound field.</summary>
+        /// <remarks>Choose a local Int32 or AutoNumber key and a Short Text display field from the same table.
+        /// The row source is stored without running a query.</remarks>
+        public void SetComboBoxRowSource(string controlName, AccessColumn valueField, AccessColumn displayField,
+            CancellationToken cancellationToken = default) {
+            if (string.IsNullOrWhiteSpace(controlName)) throw new ArgumentException("Supply a combo box name.", nameof(controlName));
+            if (valueField == null) throw new ArgumentNullException(nameof(valueField));
+            if (displayField == null) throw new ArgumentNullException(nameof(displayField));
+            Document.EditComboBoxRowSource(this, controlName, valueField, displayField, cancellationToken);
+        }
+
         /// <summary>Binds an existing text box to a field of the form or report's local record source. Desktop Jet forms with control defaults require an absent NameMap.</summary>
         public void BindTextBox(string controlName, AccessColumn field, CancellationToken cancellationToken = default) {
             if (string.IsNullOrWhiteSpace(controlName)) throw new ArgumentException("Supply a text box name.", nameof(controlName));

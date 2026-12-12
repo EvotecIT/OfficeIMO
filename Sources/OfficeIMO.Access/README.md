@@ -559,6 +559,15 @@ Console.WriteLine(choice.ControlSource); // GroupId
 Console.WriteLine(choice.RowSource);     // SELECT Id, Label FROM Groups;
 ```
 
+Use `SetComboBoxRowSource` on `BoundForm2` to change the lookup while retaining its `GroupId` binding and events. Choose an Int32 or AutoNumber value field and a Short Text display field on one local table. The method writes the two-column SELECT without running it.
+
+```csharp
+using var lookup = AccessDocument.Load("designer-jet4.mdb");
+var columns = lookup.Tables["Contacts"].Columns;
+lookup.Forms["BoundForm2"].SetComboBoxRowSource("GroupChoice2", columns["Id"], columns["DisplayName"]);
+lookup.Save("contact-lookup.mdb");
+```
+
 Use `BindTextBox` to change the field while keeping the control identity. Use `SetTextBoxExpression` for a row calculation. In the Jet 4 sample, `BoundForm2` supports these edits. `BoundForm1` has a saved `NameMap` with separate field identities, so changing a text box source is rejected.
 
 ```csharp

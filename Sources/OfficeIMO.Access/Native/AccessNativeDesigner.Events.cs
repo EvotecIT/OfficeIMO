@@ -143,6 +143,7 @@ namespace OfficeIMO.Access {
         }
 
         internal static uint PropertyId(ushort kind, ushort code) {
+            if ((kind, code) == (111, 91)) return 223;
             if ((kind, code) is (150 or 151 or 100 or 104, 17) or (109, 27)) return 221;
             foreach (var binding in Bindings) {
                 if (binding.Code != code) continue;
@@ -163,13 +164,14 @@ namespace OfficeIMO.Access {
             AccessDesignerNode target = targets[0];
             if (root.ExtendedCompact && !IsEventCode(code) &&
                 !(code == 17 && (target == root || target.NativeKind == 100)) &&
-                !(code == 27 && target.NativeKind == 109))
-                throw new NotSupportedException("Choose an explicit host or label caption, text box source or inert event binding.");
+                !(code == 27 && target.NativeKind == 109) &&
+                !(code == 91 && target.NativeKind == 111))
+                throw new NotSupportedException("Choose an explicit host or label caption, text box source, combo box row source or inert event binding.");
             uint id = PropertyId(target.NativeKind, code);
             if (IsCompact(bytes) && IsEventCode(code) && id is < 222 or > 252)
                 throw new NotSupportedException("This event requires an expanded designer.");
             AccessDesignerProperty[] existing = target.Properties.Where(x => x.NativeCode == code).ToArray();
-            if (code is 17 or 27 && (existing.Length != 1 || existing[0].Value is not string))
+            if (code is 17 or 27 or 91 && (existing.Length != 1 || existing[0].Value is not string))
                 throw new NotSupportedException("This operation requires an existing explicit text property.");
             if (target.Properties.Any(x => x.NativeId == id && x.NativeCode != code))
                 throw new NotSupportedException("A different native property occupies the requested identity.");

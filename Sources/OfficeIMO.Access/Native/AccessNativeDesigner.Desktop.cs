@@ -58,6 +58,15 @@ namespace OfficeIMO.Access {
             return layout;
         }
 
+        internal static string ComboSource(AccessDocument document, AccessColumn value, AccessColumn display) {
+            AccessDesign.ValidateName(value.Name);
+            AccessDesign.ValidateName(display.Name);
+            AccessDesign.ValidateName(value.Table.Name);
+            string sql = $"SELECT [{value.Name}], [{display.Name}] FROM [{value.Table.Name}]; ";
+            ValidateComboSource(document, sql);
+            return sql;
+        }
+
         private static void ValidateComboSource(AccessDocument document, string? sql) {
             // Accept only a plain SELECT of local columns. No expressions, parameters,
             // forms references, external names or SQL execution.
@@ -67,12 +76,16 @@ namespace OfficeIMO.Access {
             bool Plain(string text) => text.Length != 0 && char.IsLetter(text[0]) &&
                 text.All(c => char.IsLetterOrDigit(c) || c == '_');
             if (words.Length == 5 && words[0] == "SELECT" && words[1].EndsWith(",", StringComparison.Ordinal) &&
-                words[3] == "FROM" && Plain(words[4])) {
-                var table = document.Tables.SingleOrDefault(t => t.Name == words[4]);
-                var first = words[1].Substring(0, words[1].Length - 1);
-                if (table != null && !table.IsLinked && !table.IsSystem && Plain(first) && Plain(words[2]) &&
+                words[3] == "FROM") {
+                string Unquote(string token) => token.Length > 2 && token[0] == '[' && token[token.Length - 1] == ']'
+                    ? token.Substring(1, token.Length - 2) : token;
+                var name = Unquote(words[4]);
+                var first = Unquote(words[1].Substring(0, words[1].Length - 1));
+                var second = Unquote(words[2]);
+                var table = document.Tables.SingleOrDefault(t => t.Name == name);
+                if (table != null && !table.IsLinked && !table.IsSystem && Plain(name) && Plain(first) && Plain(second) &&
                     !document.Queries.Any(q => q.Name.Equals(table.Name, StringComparison.OrdinalIgnoreCase)) &&
-                    table.Columns.Any(c => c.Name == first) && table.Columns.Any(c => c.Name == words[2])) return;
+                    table.Columns.Any(c => c.Name == first) && table.Columns.Any(c => c.Name == second)) return;
             }
             throw new NotSupportedException("The combo box must select two plain fields from a local table.");
         }
