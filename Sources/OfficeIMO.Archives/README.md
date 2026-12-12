@@ -386,7 +386,7 @@ using (var target = File.Create("notes"))
     ArchiveCodec.Decompress(source, target);
 ```
 
-The xz reader reads concatenated xz streams with stream padding. A block can use up to three Delta, x86, ARM or ARM64 filters before LZMA2. It verifies CRC-32, CRC-64 or SHA-256 block checks on the restored bytes and checks declared block sizes, the index and the footer. PowerPC, IA-64, ARM Thumb, SPARC and RISC-V filters raise `NotSupportedException`. The lzip reader reads concatenated lzip members and verifies each member's CRC-32, data size and member size. It rejects data after the last member.
+The xz reader reads concatenated xz streams with stream padding. A block can use up to three Delta, x86, PowerPC, IA-64, ARM, ARM Thumb, SPARC, ARM64 or RISC-V filters before LZMA2. It verifies CRC-32, CRC-64 or SHA-256 block checks on the restored bytes and checks declared block sizes, the index and the footer. The lzip reader reads concatenated lzip members and verifies each member's CRC-32, data size and member size. It rejects data after the last member.
 
 Both readers stream the decoded payload through a sliding dictionary and fixed working buffers. The XZ reader also keeps per-block records and buffers the index for verification. `MaxWindowBytes` defaults to 64 MiB, which fits `xz -9` and `lzip -9`. The output is limited by the smaller of `MaxEntryBytes` and `MaxExpandedBytes`. `MaxDecompressionWorkBytes` covers decoded bytes, each block or member, and each xz inverse filter pass. Malformed input raises `ArchiveCorruptionException` with the byte offset. Output is written as it is decoded, so a failure can leave partial output in the destination.
 
@@ -532,8 +532,12 @@ await using (ArchiveWriter sevenZip = ArchiveWriter.Create("docs.7z", ArchiveFor
 
 The 7z writer records directories, empty files, UTF-16 names, UTC times
 and CRC-32 for nonempty members. `Stored` and one independent stream per
-nonempty file are the defaults. Set `SevenZipArchiveWriterOptions.Solid`
-to group nonempty files in one folder of up to 256 MiB with either `Stored` or
+nonempty file are the defaults. For machine code, set
+`SevenZipArchiveWriterOptions.BranchFilter` to the matching instruction set,
+for example `ArchiveBranchFilter.RiscV`. The filter runs before Copy, LZMA or
+LZMA2 and starts at zero in each folder. A solid folder shares one filter
+across all its members. Set `SevenZipArchiveWriterOptions.Solid`
+to group nonempty files in one folder of up to 256 MiB with `Stored`, `Lzma` or
 `Lzma2`. LZMA2 stores chunks when compression would make them larger.
 Use `ArchiveFormat.TarLz4` for .tar.lz4, `ArchiveFormat.TarXz` for .tar.xz,
 `ArchiveFormat.TarLzip` for .tar.lz and `ArchiveFormat.TarBrotli` for .tar.br. An empty .tar.xz still contains the
