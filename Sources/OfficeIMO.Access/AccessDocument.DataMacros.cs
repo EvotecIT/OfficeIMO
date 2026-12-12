@@ -19,14 +19,19 @@ namespace OfficeIMO.Access {
             byte[]? expected = definitions.Count == 0 ? null : AccessNativeDataMacro.Map(definitions, native.MaxMetadataBytes);
             string xml = AccessNativeDataMacro.Write(tableEvent.ToString(), statements);
             if (prior?.Body != null && !Compatible(prior.Body))
-                throw new NotSupportedException("The selected definition contains an unresolved or unsupported field comparison.");
+                throw new NotSupportedException("The selected definition contains an unresolved or unsupported field reference.");
             if (!Compatible(statements))
-                throw new ArgumentException("Choose compatible local fields for all data macro conditions.", nameof(statements));
+                throw new ArgumentException("Choose compatible local fields for all data macro conditions and assignments.", nameof(statements));
 
             AccessDataType? FieldType(string name) =>
                 table.Columns.SingleOrDefault(c => c.Name.Equals(name, StringComparison.OrdinalIgnoreCase))?.DataType;
             static bool IntegerField(AccessDataType? type) => type is AccessDataType.Int32 or AccessDataType.AutoNumber;
             bool Compatible(IEnumerable<AccessDataMacroStatement> body) {
+                foreach (var assignment in body.OfType<AccessDataMacroFieldAssignment>()) {
+                    var sourceType = FieldType(assignment.FieldName);
+                    if (!IntegerField(sourceType) && sourceType is not (AccessDataType.Boolean or AccessDataType.ShortText))
+                        return false;
+                }
                 foreach (var condition in body.OfType<AccessDataMacroCondition>()) {
                     var type = FieldType(condition.FieldName);
                     bool compatible = condition switch {

@@ -1172,6 +1172,43 @@ namespace OfficeIMO.Access.Tests {
             Assert.Equal(int.MinValue, condition.Value);
         }
 
+        [Theory]
+        [InlineData(AccessDataMacroEvent.BeforeChange)]
+        [InlineData(AccessDataMacroEvent.BeforeDelete)]
+        public void FieldAssignmentsBindToTheEventTableAndStayDistinctFromQuotedText(AccessDataMacroEvent tableEvent) {
+            using var source = AccessDocument.Load(Fixture("Designer/designer-ace12.accdb"));
+            var contacts = source.Tables["Contacts"];
+            var assignment = AccessDataMacroStatement.SetLocalVariableFromField("CurrentId", "Id");
+            var branch = AccessDataMacroStatement.IfNull("GroupId", assignment);
+            Assert.Throws<ArgumentException>(() => AccessDataMacroStatement.SetLocalVariableFromField("Var", "Id]+[GroupId"));
+            Assert.Throws<ArgumentException>(() => contacts.SetDataMacro(AccessDataMacroEvent.AfterDelete, assignment));
+            Assert.Throws<ArgumentException>(() => contacts.SetDataMacro(tableEvent, branch.Else(
+                AccessDataMacroStatement.SetLocalVariableFromField("Title", "Missing"))));
+            Assert.False(source.IsModified);
+
+            contacts.SetDataMacro(tableEvent, AccessDataMacroStatement.SetLocalVariable("Literal", "[Id]"),
+                branch.Else(AccessDataMacroStatement.SetLocalVariableFromField("Title", "DisplayName")));
+            using var buffer = new MemoryStream();
+            source.Save(buffer);
+            using var copy = AccessDocument.Load(buffer);
+            var macro = copy.DataMacros.Single(m => m.EventKind == tableEvent && m.CatalogEntry == copy.Catalog["Contacts"]);
+            Assert.Contains(">CurrentId</Argument><Argument Name=\"Value\">[Id]</Argument>", macro.Xml);
+            Assert.Equal("[Id]", Assert.IsType<AccessDataMacroAssignment<string>>(macro.Body![0]).Value);
+            var test = Assert.IsType<AccessDataMacroNullCheck>(macro.Body[1]);
+            var field = Assert.IsType<AccessDataMacroFieldAssignment>(Assert.Single(test.Statements));
+            Assert.Equal("CurrentId", field.VariableName);
+            Assert.Equal("Id", field.FieldName);
+            Assert.Equal("DisplayName", Assert.IsType<AccessDataMacroFieldAssignment>(Assert.Single(test.ElseStatements)).FieldName);
+
+            var bytes = buffer.ToArray();
+            var unicode = System.Text.Encoding.Unicode;
+            int offset = FindUniquePayload(bytes, unicode.GetBytes(">[DisplayName]</Argument>"));
+            unicode.GetBytes(">[UnknownName]</Argument>").CopyTo(bytes, offset);
+            using var unresolved = AccessDocument.Load(new MemoryStream(bytes));
+            Assert.Throws<NotSupportedException>(() => unresolved.Tables["Contacts"].SetDataMacro(tableEvent, assignment));
+            Assert.False(unresolved.IsModified);
+        }
+
         [Fact]
         public void LocalAssignmentsPreserveLiteralTypesAndRejectExpressionEdits() {
             using var source = AccessDocument.Load(Fixture("Designer/designer-ace12.accdb"));

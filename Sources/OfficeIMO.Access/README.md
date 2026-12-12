@@ -579,7 +579,9 @@ database.Tables["Groups"].SetDataMacro(AccessDataMacroEvent.AfterInsert,
 database.Save("groups.accdb");
 ```
 
-SetLocalVariable stores an integer, Boolean or single-line text literal of up to 255 UTF-16 code units. A string such as "True" or "=Now()" remains quoted text. Read `database.DataMacros` to inspect definitions. `EventKind` identifies the table event and `NativePropertyName` preserves its storage key. An unrecognized key has no typed event. A missing `Body` means the statements or XML could not be qualified for editing.
+`SetLocalVariableFromField("CurrentId", "Id")` binds the variable to the local field `[Id]` in a BeforeChange or BeforeDelete definition. Use `SetLocalVariable("CurrentId", "[Id]")` to assign the literal text instead. OfficeIMO only stores the definition.
+
+`SetLocalVariable` stores an integer, Boolean or single-line text literal of up to 255 UTF-16 code units. A string such as "True" or "=Now()" remains quoted text. Read `database.DataMacros` to inspect definitions. `EventKind` identifies the table event and `NativePropertyName` preserves its storage key. An unrecognized key has no typed event. A missing `Body` means the statements or XML could not be qualified for editing.
 
 For a Yes/No field, use `AccessDataMacroStatement.If("Active", AccessComparison.Equal, false, error)` with a statement such as `AccessDataMacroStatement.RaiseError(5103, "Inactive group")`. A quoted `"False"` is a Short Text value and cannot replace a Boolean.
 

@@ -41,6 +41,12 @@ namespace OfficeIMO.Access {
         public static AccessDataMacroAssignment<string> SetLocalVariable(string name, string value) =>
             new(Variable(name), TextLiteral(value));
 
+        /// <summary>Store a local field reference as the value of a variable in BeforeChange or BeforeDelete.</summary>
+        public static AccessDataMacroFieldAssignment SetLocalVariableFromField(string name, string fieldName) {
+            AccessDesign.ValidateName(fieldName);
+            return new AccessDataMacroFieldAssignment(Variable(name), fieldName);
+        }
+
         private static string Variable(string name) {
             AccessDesign.ValidateName(name);
             if (!char.IsLetter(name[0])) throw new ArgumentException("Start the variable name with a letter.", nameof(name));
@@ -116,6 +122,19 @@ namespace OfficeIMO.Access {
         internal AccessDataMacroComment(string text) => Text = text;
         /// <summary>Comment text.</summary>
         public string Text { get; }
+    }
+
+    /// <summary>A SetLocalVar action referencing a field of the event's table.</summary>
+    public sealed class AccessDataMacroFieldAssignment : AccessDataMacroStatement {
+        internal AccessDataMacroFieldAssignment(string name, string fieldName) {
+            VariableName = name;
+            FieldName = fieldName;
+        }
+
+        /// <summary>Local variable name.</summary>
+        public string VariableName { get; }
+        /// <summary>Local source field, without brackets.</summary>
+        public string FieldName { get; }
     }
 
     /// <summary>A SetLocalVar action with a typed literal value.</summary>

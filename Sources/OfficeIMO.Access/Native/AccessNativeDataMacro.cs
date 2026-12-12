@@ -13,8 +13,8 @@ namespace OfficeIMO.Access {
                 AccessDataMacroStatement.CountStatements(statements) > AccessDataMacroStatement.MaximumStatements)
                 throw new ArgumentException("Supply one to 32 data macro statements including conditional bodies.", nameof(statements));
             if (eventName is not ("BeforeChange" or "BeforeDelete") &&
-                statements.Any(s => s is AccessDataMacroCondition or AccessDataMacroError))
-                throw new ArgumentException("Validation rules require BeforeChange or BeforeDelete.", nameof(statements));
+                statements.Any(s => s is AccessDataMacroCondition or AccessDataMacroError or AccessDataMacroFieldAssignment))
+                throw new ArgumentException("Validation rules and field assignments require BeforeChange or BeforeDelete.", nameof(statements));
             var root = new XElement(Schema + "DataMacro", new XAttribute("Event", eventName), Body(statements));
             // The canonical comparison on load must also work across operating systems.
             var xml = new StringBuilder("<?xml version=\"1.0\" encoding=\"UTF-16\" standalone=\"no\"?>\r\n");
@@ -31,6 +31,7 @@ namespace OfficeIMO.Access {
 
         private static XElement WriteStatement(AccessDataMacroStatement statement) => statement switch {
             AccessDataMacroComment comment => new XElement(Schema + "Comment", comment.Text),
+            AccessDataMacroFieldAssignment field => Assignment(field.VariableName, "[" + field.FieldName + "]"),
             AccessDataMacroAssignment<int> number => Assignment(number.VariableName, number.Value.ToString(CultureInfo.InvariantCulture)),
             AccessDataMacroAssignment<bool> flag => Assignment(flag.VariableName, flag.Value ? "True" : "False"),
             AccessDataMacroAssignment<string> text => Assignment(text.VariableName, Quote(text.Value)),
@@ -43,9 +44,9 @@ namespace OfficeIMO.Access {
             _ => throw new ArgumentException("Unsupported data macro statement.", nameof(statement))
         };
 
-        private static XElement Assignment(string name, string literal) =>
+        private static XElement Assignment(string name, string expression) =>
             new XElement(Schema + "Action", new XAttribute("Name", "SetLocalVar"),
-                Argument("Name", name), Argument("Value", literal));
+                Argument("Name", name), Argument("Value", expression));
 
         private static string Quote(string value) => '"' + value.Replace("\"", "\"\"") + '"';
 
@@ -142,6 +143,8 @@ namespace OfficeIMO.Access {
                         if (Integer(literal, out int number)) statements.Add(AccessDataMacroStatement.SetLocalVariable(name, number));
                         else if (literal is "True" or "False") statements.Add(AccessDataMacroStatement.SetLocalVariable(name, literal == "True"));
                         else if (ReadText(literal) is string text) statements.Add(AccessDataMacroStatement.SetLocalVariable(name, text));
+                        else if (literal.Length > 2 && literal[0] == '[' && literal[literal.Length - 1] == ']')
+                            statements.Add(AccessDataMacroStatement.SetLocalVariableFromField(name, literal.Substring(1, literal.Length - 2)));
                         else return null;
                     } else if (action == "RaiseError" && args.Length is 1 or 2 && Integer(args[0].Value, out int error))
                         statements.Add(AccessDataMacroStatement.RaiseError(error, args.Length == 2 ? args[1].Value : null));
