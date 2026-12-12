@@ -32,7 +32,7 @@ public sealed record PrintJobSnapshot(string PrinterName, string JobId, PrintJob
     /// <summary>Human-readable status text from the printer or spooler.</summary>
     public string? StateMessage { get; init; }
     /// <summary>The printer's own state when the job was read, such as <c>media-empty</c> while the job waits; set by
-    /// <see cref="PrintServiceExtensions.WatchJobAsync"/>, otherwise null.</summary>
+    /// <c>WatchJobAsync</c>, otherwise null.</summary>
     public PrinterStatus? Printer { get; init; }
     /// <summary>True for canceled, aborted, completed and removed jobs, whose state no longer changes.</summary>
     public bool IsTerminal => State is PrintJobState.Canceled or PrintJobState.Aborted or PrintJobState.Completed or PrintJobState.Removed;
@@ -59,7 +59,7 @@ public static partial class PrintServiceExtensions {
 
     /// <summary>
     /// Follows a submitted job: yields its first status, then each change of the job or of the printer it waits on, and ends after the
-    /// terminal status. It polls like <see cref="WaitForJobAsync"/> and reads the printer's state with each poll, so a job held up by
+    /// terminal status. It polls like <c>WaitForJobAsync</c> and reads the printer's state with each poll, so a job held up by
     /// <c>media-empty</c> or a paused queue shows why in <see cref="PrintJobSnapshot.Printer"/>.
     /// </summary>
     /// <param name="printers">Printer service the job was submitted through.</param>

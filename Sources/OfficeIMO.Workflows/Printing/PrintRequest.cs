@@ -4,7 +4,7 @@ namespace OfficeIMO.Workflows;
 
 /// <summary>A document of any format the conversion catalog can turn into PDF, with its sheet layout and delivery options.</summary>
 [PowerForge.Fluent.Fluent]
-public sealed class PrintRequest {
+public sealed partial class PrintRequest {
     /// <summary>Sheet layout. <see cref="PrintPlanRequest.InputPath"/> names the document; <see cref="PrintPlanRequest.PdfPassword"/> applies only to PDF input.</summary>
     public required PrintPlanRequest Layout { get; set; }
     /// <summary>Printer, copies, duplex and the other delivery settings.</summary>
@@ -63,28 +63,19 @@ public static partial class PrintServiceExtensions {
         PrintPlanRequest layout = request.Layout ?? throw new ArgumentException("A layout is required.", nameof(request));
         PrintDeliveryOptions delivery = request.Delivery?.Snapshot() ?? throw new ArgumentException("Delivery options are required.", nameof(request));
         if (layout.InputPath == null || string.IsNullOrWhiteSpace(layout.InputPath)) throw new ArgumentException("A document path is required.", nameof(request));
-        string input = Path.GetFullPath(layout.InputPath);
-        bool isPdf = string.Equals(Path.GetExtension(input), ".pdf", StringComparison.OrdinalIgnoreCase);
-        if (!isPdf && layout.PdfPassword is not null) throw new ArgumentException("PdfPassword applies only to PDF input.", nameof(request));
-
-        OfficeConversionReport? conversion = null;
-        PdfDocument document;
-        if (isPdf) {
-            document = await PdfDocument.LoadAsync(input, new PdfLoadOptions { Password = layout.PdfPassword, PermissionPolicy = layout.PermissionPolicy },
-                cancellationToken).ConfigureAwait(false);
-        } else {
-            OfficeWorkflow.RegisterConversions();
-            using var pdf = new MemoryStream();
-            conversion = await OfficeConverter.ConvertAsync(input, pdf, OfficeDocumentFormat.Pdf, request.Conversion, cancellationToken).ConfigureAwait(false);
-            pdf.Position = 0;
-            document = await PdfDocument.LoadAsync(pdf, null, cancellationToken).ConfigureAwait(false);
-        }
-        using (document) {
-            PdfPageSize paper = layout.PaperSize;
-            if (request.UsePrinterPaper && (await printers.GetCapabilitiesAsync(delivery.PrinterName, cancellationToken).ConfigureAwait(false)).DefaultMedia?.Size is { } printerPaper)
-                paper = printerPaper;
-            PrintJob job = PrintJob.Create(document, Copy(layout, input, paper), request.JobOptions, cancellationToken);
+        cancellationToken.ThrowIfCancellationRequested();
+        string input = request.Input?.Identity ?? Path.GetFullPath(layout.InputPath);
+        var plan = Copy(layout, input, layout.PaperSize);
+        var options = request.JobOptions?.Snapshot() ?? new PrintJobOptions();
+        bool usePrinterPaper = request.UsePrinterPaper;
+        var (document, conversion) = await request.OpenInputAsync(plan, options, cancellationToken).ConfigureAwait(false);
+        try {
+            if (usePrinterPaper && (await printers.GetCapabilitiesAsync(delivery.PrinterName, cancellationToken).ConfigureAwait(false)).DefaultMedia?.Size is { } printerPaper)
+                plan.PaperSize = printerPaper;
+            PrintJob job = PrintJob.Create(document, plan, options, cancellationToken);
             return new PreparedPrint(printers, job, delivery, conversion);
+        } finally {
+            if (request.Input?.Document == null) document.Dispose();
         }
     }
 

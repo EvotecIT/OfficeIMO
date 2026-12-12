@@ -2254,7 +2254,7 @@ Applications that keep documents open can set `PublicationGuard` on `OfficeWorkf
 ## Print a document
 
 
-Print any document the conversion catalog can turn into PDF in one call. A PDF goes straight through; other formats are converted in memory first:
+Print a PDF, JPEG, PNG or any document the conversion catalog can turn into PDF. A single image becomes one source page before the usual layout, margins and scaling apply.
 
 ```csharp
 using OfficeIMO.Workflows;
@@ -2340,7 +2340,11 @@ Create the service with `new PrintService(new PrintServiceOptions { Credentials 
 
 ### Follow and cancel jobs
 
-`PrintSubmission` is a queue acceptance receipt, not confirmation of physical delivery. Pass its `PrinterName` and `JobId` to `GetJobAsync`, `CancelJobAsync` or the `WaitForJobAsync` extension, which polls until the job is terminal or throws `TimeoutException`. Every transport reports the same `PrintJobState` values with the printer's reasons and message: IPP printers and CUPS queues answer Get-Job-Attributes and Cancel-Job, and Windows reads the spooler's `GetJob` status and deletes jobs through `SetJob`. `Removed` means the queue no longer reports the job: it finished and was purged, was deleted, or never existed. Cancelling a finished job returns its state instead of failing.
+Stream requests read during preparation. Seekable inputs start at zero and return to their original position. Forward-only inputs are consumed once. Keep the stream or live document open and unchanged until `PrepareAsync` completes. The prepared job owns its content, and the caller retains ownership of the source. Set `Layout.PdfPassword` for encrypted files and streams. A live PDF uses the permissions it was opened with. Open Word, Excel and PowerPoint documents use their native PDF exporters, the matching format options on `Conversion` and `FailOnLoss`. No save is required.
+
+`MaximumContentBytes` limits the composed job and the bytes buffered from input streams, text and image files. The conversion and image import limits can further restrict input size. `MaximumPixelsPerImage` also applies to the source JPEG or PNG before import.
+
+`PrintSubmission` is a queue acceptance receipt, not confirmation of physical delivery. Pass the receipt directly to `GetJobAsync`, `WatchJobAsync`, `CancelJobAsync` or `WaitForJobAsync`, which polls until the job is terminal or throws `TimeoutException`. Every transport reports the same `PrintJobState` values with the printer's reasons and message: IPP printers and CUPS queues answer Get-Job-Attributes and Cancel-Job, and Windows reads the spooler's `GetJob` status and deletes jobs through `SetJob`. `Removed` means the queue no longer reports the job: it finished and was purged, was deleted, or never existed. Cancelling a finished job returns its state instead of failing.
 
 `WatchJobAsync` streams the same statuses, yielding each change until the job is terminal, and attaches the printer's state to each one in `PrintJobSnapshot.Printer`, so a job held up by an empty tray or a paused queue shows why. `GetPrinterStatusAsync(printerName)` returns a `PrinterStatus` (idle, processing or stopped, with IPP `printer-state-reasons` keywords such as `media-empty` or `paused`, the printer's message and whether it accepts jobs) from IPP printers, CUPS queues and the Windows spooler alike; `WatchPrinterAsync` streams its changes until canceled.
 

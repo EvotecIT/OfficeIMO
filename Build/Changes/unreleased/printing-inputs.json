@@ -1,0 +1,5 @@
+{
+  "kind": "added",
+  "packages": ["OfficeIMO.Workflows", "OfficeIMO.Tool", "PSWriteOffice"],
+  "description": "Print PNG and JPEG files from .NET, the CLI and PowerShell. In .NET, prepare documents from streams, plain text or open PDF, Word, Excel and PowerPoint documents, find the default printer and track or cancel jobs using the submission receipt."
+}
