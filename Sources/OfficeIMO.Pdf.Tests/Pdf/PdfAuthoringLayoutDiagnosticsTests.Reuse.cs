@@ -32,7 +32,7 @@ public sealed partial class PdfAuthoringLayoutDiagnosticsTests {
                         var item = items[i];
                         child.Text(item.Text, global::OfficeIMO.OfficeLength.Points(item.X), global::OfficeIMO.OfficeLength.Points(item.Y), global::OfficeIMO.OfficeLength.Points(90), global::OfficeIMO.OfficeLength.Points(28), fontSize: global::OfficeIMO.OfficeLength.Points(item.Size));
                     }
-                }))).ToBytes(options:new global::OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
+                }))).ToBytes(options:new global::OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
             return (bytes, report.Warnings.Select(warning => System.Text.Json.JsonSerializer.Serialize(warning)).ToArray());
         }
 
@@ -71,7 +71,7 @@ public sealed partial class PdfAuthoringLayoutDiagnosticsTests {
                     child.Text(new[] { PdfTextRun.Create("AAAA", fontSize: global::OfficeIMO.OfficeLength.Points(9)).Bold() }, global::OfficeIMO.OfficeLength.Points(28), global::OfficeIMO.OfficeLength.Points(40), global::OfficeIMO.OfficeLength.Points(80), global::OfficeIMO.OfficeLength.Points(18));
                     child.Text(new[] { PdfTextRun.Create("AAAA", fontSize: global::OfficeIMO.OfficeLength.Points(18)) }, global::OfficeIMO.OfficeLength.Points(28), global::OfficeIMO.OfficeLength.Points(52), global::OfficeIMO.OfficeLength.Points(80), global::OfficeIMO.OfficeLength.Points(28));
                     child.Text("AAAA", global::OfficeIMO.OfficeLength.Points(120), global::OfficeIMO.OfficeLength.Points(28), global::OfficeIMO.OfficeLength.Points(80), global::OfficeIMO.OfficeLength.Points(18));
-                }))).ToBytes(options:new global::OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
+                }))).ToBytes(options:new global::OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
         }
 
         Assert.Equal(Render(false), Render(true));

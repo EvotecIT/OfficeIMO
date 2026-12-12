@@ -58,9 +58,9 @@ public partial class Word {
         using WordDocument document = WordDocument.Load(new MemoryStream(source.ToBytes()));
         string original = WordPartXml.Document(document).OuterXml + LoadedNoteTableNotes(document, endnote).OuterXml + WordPartXml.Styles(document).OuterXml;
         WordPdfExportOptions options = FootnoteDiagnosticOptions();
-        options.PdfOptions = new PdfCreateOptions().RegisterNamedFontFamily(new PdfEmbeddedFontFamily(
+        options.PdfOptions = (new PdfCreateOptions().RegisterNamedFontFamily(new PdfEmbeddedFontFamily(
             ManagedTextShapingTestAssets.FamilyName,
-            ManagedTextShapingTestAssets.CreateFontWithDistinctGlyphs(Enumerable.Range(32, 95).ToArray())));
+            ManagedTextShapingTestAssets.CreateFontWithDistinctGlyphs(Enumerable.Range(32, 95).ToArray())))).KeepingResourcesOf(options.PdfOptions);
         PdfDocumentConversionResult result = document.ConvertToPdfWithEvidence(options);
         for (int serialization = 0; serialization < 2; serialization++) {
             byte[] bytes = result.ToBytes();
@@ -173,7 +173,7 @@ public partial class Word {
         WordPdfExportOptions options = FootnoteDiagnosticOptions();
         options.PageSize = new PdfPageSize(OfficeIMO.OfficeLength.Points(360D),OfficeIMO.OfficeLength.Points(260D));
         options.Margins = PdfPageMargins.Uniform(OfficeIMO.OfficeLength.Points(30D));
-        options.PdfOptions = new PdfCreateOptions { TaggedStructureMode = PdfTaggedStructureMode.CatalogMarkers };
+        options.PdfOptions = (new PdfCreateOptions { TaggedStructureMode = PdfTaggedStructureMode.CatalogMarkers }).KeepingResourcesOf(options.PdfOptions);
         PdfDocumentConversionResult result = document.ConvertToPdfWithEvidence(options);
         for (int serialization = 0; serialization < 2; serialization++) {
             byte[] bytes = result.ToBytes();

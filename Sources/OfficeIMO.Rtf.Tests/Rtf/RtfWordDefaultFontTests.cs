@@ -105,7 +105,6 @@ public sealed class RtfWordDefaultFontTests {
     }
 
     private static WordPdfExportOptions PortableOptions() => new() {
-        ResourcePolicy = PdfCore.PdfResourcePolicy.CreatePortableDeterministic(),
-        TextFallbacks = PdfCore.PdfTextFallbackFeatures.None
-    };
+            PdfOptions = new PdfCore.PdfCreateOptions { ResourcePolicy = PdfCore.PdfResourcePolicy.CreatePortableDeterministic(), TextFallbacks = PdfCore.PdfTextFallbackFeatures.None }
+        };
 }

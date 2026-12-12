@@ -59,7 +59,7 @@ public static class PdfOcrRedactionExtensions {
         ArgumentNullException.ThrowIfNull(engine);
         ArgumentNullException.ThrowIfNull(search);
         if (search.RegexTimeout <= TimeSpan.Zero) throw new ArgumentOutOfRangeException(nameof(search), "Regex timeout must be positive.");
-        if (search.MaximumCandidates <= 0) throw new ArgumentOutOfRangeException(nameof(search), "Maximum candidates must be positive.");
+        if (search.MaxCandidates <= 0) throw new ArgumentOutOfRangeException(nameof(search), "Maximum candidates must be positive.");
         if (search.LiteralText.Count == 0 && search.RegularExpressions.Count == 0) {
             throw new ArgumentException("OCR redaction search requires at least one literal or regular-expression criterion.", nameof(search));
         }
@@ -86,14 +86,14 @@ public static class PdfOcrRedactionExtensions {
                         effectiveCancellation.ThrowIfCancellationRequested();
                         int found = map.Text.IndexOf(literal, start, search.MatchCase ? StringComparison.Ordinal : StringComparison.OrdinalIgnoreCase);
                         if (found < 0) break;
-                        AddCandidate(candidates, map, found, literal.Length, page, logicalPage, "literal:" + literalIndex, search.MaximumCandidates);
+                        AddCandidate(candidates, map, found, literal.Length, page, logicalPage, "literal:" + literalIndex, search.MaxCandidates);
                         start = found + Math.Max(1, literal.Length);
                     }
                 }
                 for (int expressionIndex = 0; expressionIndex < expressions.Length; expressionIndex++) {
                     foreach (Match match in expressions[expressionIndex].Matches(map.Text)) {
                         effectiveCancellation.ThrowIfCancellationRequested();
-                        if (match.Length > 0) AddCandidate(candidates, map, match.Index, match.Length, page, logicalPage, "regex:" + expressionIndex, search.MaximumCandidates);
+                        if (match.Length > 0) AddCandidate(candidates, map, match.Index, match.Length, page, logicalPage, "regex:" + expressionIndex, search.MaxCandidates);
                     }
                 }
             }

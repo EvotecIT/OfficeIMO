@@ -292,7 +292,7 @@ public partial class Word {
         string sectionProperties = "", string? headerXml = null, string? footnotesXml = null) {
         using WordDocument document = LoadSilentOmissionDocument(bodyXml, sectionProperties, headerXml, footnotesXml);
         using var output = document.ToPdf(null, out report);
-        using PdfPigDocument pdf = PdfPigDocument.Open(output.ToBytes(new PdfSaveOptions { AllowLoss = true }));
+        using PdfPigDocument pdf = PdfPigDocument.Open(output.ToBytes(new PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }));
         return string.Concat(pdf.GetPage(1).GetWords().Select(word => word.Text));
     }
 

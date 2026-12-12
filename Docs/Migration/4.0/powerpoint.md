@@ -75,3 +75,18 @@ File conversions through `OfficeConverter` and `PowerPointDocument` now apply ev
 - `SlideNumbers` → `PageSelector`; a hidden slide named by the selector renders.
 - `IncludeSlideBackground = false` → `Content = PowerPointSlideImageContent.Shapes`; `IncludeSlideContent = false` → `Content = Background`; `Include{Pictures,AutoShapes,SmartArt,TextBoxes,Tables,Charts} = false` → `Content = Visible & ~flag`; `IncludeHiddenShapes` and `IncludeHiddenSlides` → the `HiddenShapes` and `HiddenSlides` flags.
 - `MaxGroupShapeDepth = -1` → `null` (the default is 32).
+
+## PowerPoint to PDF options
+
+- `IncludePictures`, `IncludeAutoShapes`, `IncludeTextBoxes`, `IncludeSlideBackgrounds`, `IncludeTables`, `IncludeCharts`, `IncludeSmartArt`, `IncludeSpeakerNotes`, `IncludeHiddenSlides` and `IncludeHiddenShapes` → `Content`, a `PowerPointPdfContent` flags value (`Default` leaves out hidden slides and shapes; `All` includes them).
+- `MaxGroupShapeDepth` is `int?`; the embedded image limits are `MaxEmbeddedImageBytes` and `MaxTotalEmbeddedImageBytes`.
+- `HandoutSlidesPerPage` is checked by `Validate()` and at export, not by the setter.
+- Font, resource, fallback and metadata settings → `PdfOptions`, as for Word.
+
+```csharp
+// Before
+new PowerPointPdfExportOptions { IncludeHiddenSlides = true, IncludeSpeakerNotes = false }
+
+// After
+new PowerPointPdfExportOptions { Content = (PowerPointPdfContent.Default | PowerPointPdfContent.HiddenSlides) & ~PowerPointPdfContent.SpeakerNotes }
+```

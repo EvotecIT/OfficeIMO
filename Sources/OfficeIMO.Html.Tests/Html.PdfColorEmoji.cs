@@ -61,9 +61,8 @@ public sealed class HtmlPdfColorEmojiTests {
         var options = new PdfCore.PdfCreateOptions { IncludeStandardFontToUnicodeMaps = true, DefaultFont = PdfCore.PdfStandardFont.Helvetica }
             .EmbedStandardFont(PdfCore.PdfStandardFont.Helvetica, ManagedTextShapingTestAssets.CreateBitmapColorFont(0x1F600, sbix: false));
 
-        byte[] pdf = MarkdownDocument.Parse(Text).ToPdf(new MarkdownPdfExportOptions {
-            PdfOptions = options, TextFallbacks = PdfCore.PdfTextFallbackFeatures.None, ShowPageNumbers = false
-        }).ToBytes();
+        options.TextFallbacks = PdfCore.PdfTextFallbackFeatures.None;
+        byte[] pdf = MarkdownDocument.Parse(Text).ToPdf(new MarkdownPdfExportOptions { PdfOptions = options }).ToBytes();
 
         Assert.Contains(Text, PdfCore.PdfReadDocument.Open(pdf).ExtractText(), StringComparison.Ordinal);
         Assert.True(CountRed(pdf) > 0, "The PNG glyph is painted.");

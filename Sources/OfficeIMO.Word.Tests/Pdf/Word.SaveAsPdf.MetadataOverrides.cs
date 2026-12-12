@@ -17,10 +17,7 @@ namespace OfficeIMO.Tests {
                 document.AddParagraph("Test");
                 document.Save();
                 var options = new WordPdfExportOptions {
-                    Title = "Override Title",
-                    Author = "Override Author",
-                    Subject = "Override Subject",
-                    Keywords = "override1, override2"
+                    PdfOptions = { Metadata = { Title = "Override Title", Author = "Override Author", Subject = "Override Subject", Keywords = "override1, override2" } }
                 };
                 document.SaveAsPdf(pdfPath, options);
             }

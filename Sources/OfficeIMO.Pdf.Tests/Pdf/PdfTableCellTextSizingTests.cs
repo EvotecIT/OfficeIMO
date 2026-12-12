@@ -84,7 +84,7 @@ public sealed class PdfTableCellTextSizingTests {
         });
         if (canvas) document.Canvas(surface => surface.Table(rows, global::OfficeIMO.OfficeLength.Points(20), global::OfficeIMO.OfficeLength.Points(20), global::OfficeIMO.OfficeLength.Points(190), global::OfficeIMO.OfficeLength.Points(40), style));
         else document.Table(rows, style: style);
-        using PdfPigDocument pdf = PdfPigDocument.Open(document.ToBytes(options:new global::OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
+        using PdfPigDocument pdf = PdfPigDocument.Open(document.ToBytes(options:new global::OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
         var words = pdf.GetPage(1).GetWords().ToArray();
         var targets = words.Where(word => word.Text == "ShrinkTarget").OrderBy(word => word.BoundingBox.Left).ToArray();
         Assert.Equal(2, targets.Length);

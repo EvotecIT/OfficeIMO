@@ -41,7 +41,7 @@ public sealed class PdfVisualPageImportTests {
     public void VisualPagesPreserveSelectedPageOrderGeometryAndRenderedImages() {
         PdfCore.PdfDocument source = Create();
         var options = new PdfWordExportOptions {
-            Mode = WordPdfImportMode.VisualPages, Dpi = 72,
+            Mode = WordPdfImportMode.VisualPages, PageImages = { Scale = 0.75 },
             ReadOptions = new PdfCore.PdfLoadOptions { PageSelection = PdfCore.PdfPageSelection.From(2, 1) }
         };
         PdfWordConversionResult result = source.ConvertToWordWithEvidence(options);
@@ -79,7 +79,7 @@ public sealed class PdfVisualPageImportTests {
         Assert.Single(sourceInfo.Outlines);
         Assert.Equal(2, sourceInfo.Outlines[0].PageNumber);
         var options = PdfWordExportOptions.CreateVisualPages();
-        options.Dpi = 72;
+        options.PageImages.Scale = 0.75;
         options.ReadOptions = new PdfCore.PdfLoadOptions {
             PageSelection = PdfCore.PdfPageSelection.From(1)
         };
@@ -96,7 +96,7 @@ public sealed class PdfVisualPageImportTests {
     [InlineData(false)] [InlineData(true)]
     public async Task StreamSaveOverloadsHonorVisualPageModeAndLeaveStreamOpen(bool asynchronous) {
         PdfCore.PdfDocument source = Create();
-        var options = PdfWordExportOptions.CreateVisualPages(); options.Dpi = 72;
+        var options = PdfWordExportOptions.CreateVisualPages(); options.PageImages.Scale = 0.75;
         using var output = new MemoryStream();
         if (asynchronous) await source.SaveAsWordAsync(output, options); else source.SaveAsWord(output, options);
         Assert.True(output.CanWrite);
@@ -109,7 +109,7 @@ public sealed class PdfVisualPageImportTests {
     [Fact]
     public void VisualWordRoundTripRetainsPageCountSizesAndFullPageImagePlacement() {
         PdfCore.PdfDocument source = Create();
-        using OfficeWordDocument word = source.ToWord(new PdfWordExportOptions { Mode = WordPdfImportMode.VisualPages, Dpi = 72 });
+        using OfficeWordDocument word = source.ToWord(new PdfWordExportOptions { Mode = WordPdfImportMode.VisualPages, PageImages = { Scale = 0.75 } });
         using var serialized = new MemoryStream(word.ToBytes());
         using OfficeWordDocument reopened = OfficeWordDocument.Load(serialized);
         PdfCore.PdfDocument result = PdfCore.PdfDocument.Load(new System.IO.MemoryStream(reopened.ToPdf().ToBytes()));
@@ -168,6 +168,64 @@ public sealed class PdfVisualPageImportTests {
         PdfCore.PdfDocument source = Create();
         Assert.Throws<NotSupportedException>(() => (source.Read().ConvertToWordWithEvidence(PdfWordExportOptions.CreateVisualPages())).Value);
         Assert.Throws<ArgumentOutOfRangeException>(() => source.ToWord(new PdfWordExportOptions { Mode = (WordPdfImportMode)99 }));
+    }
+
+    [Theory]
+    [InlineData(WordPdfImportMode.EditableContent)] [InlineData(WordPdfImportMode.VisualPages)]
+    public void PageLimitAppliesToEveryImportMode(WordPdfImportMode mode) {
+        PdfCore.PdfDocument source = Create();
+
+        Assert.Throws<InvalidOperationException>(() => source.ToWord(new PdfWordExportOptions { Mode = mode, MaxPages = 1 }));
+        using OfficeWordDocument word = source.ToWord(new PdfWordExportOptions {
+            Mode = mode, MaxPages = 1,
+            ReadOptions = new PdfCore.PdfLoadOptions { PageSelection = PdfCore.PdfPageSelection.From(2) }
+        });
+        Assert.Single(word.Sections);
+    }
+
+    [Fact]
+    public void EditableImportClampsTheFigureDensityInsteadOfRejectingIt() {
+        PdfCore.PdfDocument source = Create();
+        var options = new PdfWordExportOptions { PageImages = { Scale = 4 } };
+
+        using (OfficeWordDocument editable = source.ToWord(options)) Assert.NotEmpty(editable.Paragraphs);
+        options.Mode = WordPdfImportMode.VisualPages;
+        options.PageImages.Scale = 0.5;
+        using OfficeWordDocument word = source.ToWord(options);
+        Assert.Equal(2, word.Sections.Count);
+    }
+
+    [Fact]
+    public void SavesHonorFileConflictAndTheOutputByteLimit() {
+        PdfCore.PdfDocument source = Create();
+        string path = Path.Combine(Path.GetTempPath(), "officeimo-pdf-word-" + Guid.NewGuid().ToString("N") + ".docx");
+        try {
+            File.WriteAllBytes(path, new byte[] { 1, 2, 3 });
+            Assert.Throws<OfficeConversionException>(() =>
+                source.SaveAsWord(path, new PdfWordExportOptions { FileConflict = OfficeFileConflictPolicy.Fail }));
+            Assert.Equal(new byte[] { 1, 2, 3 }, File.ReadAllBytes(path));
+
+            using var output = new MemoryStream();
+            Assert.Throws<OfficeConversionException>(() =>
+                source.SaveAsWord(output, new PdfWordExportOptions { MaxOutputBytes = 1024 }));
+            Assert.Equal(0, output.Length);
+
+            using var reused = new MemoryStream();
+            reused.Write(new byte[1_000_000], 0, 1_000_000);
+            source.SaveAsWord(reused);
+            Assert.Equal(0, reused.Position);
+            Assert.True(reused.Length < 1_000_000);
+
+            string docPath = Path.ChangeExtension(path, ".doc");
+            try {
+                source.SaveAsWord(docPath);
+                Assert.Equal(new byte[] { 0xD0, 0xCF, 0x11, 0xE0 }, File.ReadAllBytes(docPath).Take(4).ToArray());
+            } finally {
+                File.Delete(docPath);
+            }
+        } finally {
+            File.Delete(path);
+        }
     }
 
     private static PdfCore.PdfDocument Create() => PdfCore.PdfDocument.Create(compose => {

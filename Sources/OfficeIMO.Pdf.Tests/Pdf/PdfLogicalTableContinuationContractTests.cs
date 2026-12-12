@@ -61,7 +61,7 @@ public sealed class PdfLogicalTableContinuationContractTests {
         PdfDocumentReadResult document = PdfDocumentReadResult.Load(BuildMultiPageTablePdf());
 
         Assert.Throws<ArgumentOutOfRangeException>(() => document.GetTableContinuationGroups(
-            new PdfLogicalTableContinuationOptions { MinimumConfidence = double.NaN }));
+            new PdfLogicalTableContinuationOptions { MinConfidence = double.NaN }));
     }
 
     [Fact]

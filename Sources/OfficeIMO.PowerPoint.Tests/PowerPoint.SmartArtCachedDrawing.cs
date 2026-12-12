@@ -135,8 +135,7 @@ public sealed class PowerPointSmartArtCachedDrawingTests {
         if (embeddedFont) pdfOptions.FontFamily(new PdfEmbeddedFontFamily("SmartArtFixture",
             OfficeIMO.TestAssets.PdfTestFontAssets.LoadBundledOpenTypeCffFont()));
         PdfDocumentConversionResult result = reopened.ConvertToPdfWithEvidence(new PowerPointPdfExportOptions {
-            PdfOptions = pdfOptions,
-            ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic()
+            PdfOptions = (pdfOptions).With(configured => { configured.ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic(); })
         });
         Assert.DoesNotContain(result.Warnings, warning => warning.Code == "unsupported-smartart");
         using var pdf = UglyToad.PdfPig.PdfDocument.Open(result.ToBytes());

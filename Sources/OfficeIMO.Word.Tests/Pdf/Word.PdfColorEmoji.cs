@@ -43,7 +43,8 @@ public sealed class WordPdfColorEmojiTests {
             ManagedTextShapingTestAssets.CreateBitmapColorFont(0x1F600, sbix)));
 
         byte[] pdf = document.ToPdf(new WordPdfExportOptions {
-            IncludePageNumbers = false, PdfOptions = options, ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic()
+            IncludePageNumbers = false,
+            PdfOptions = (options).With(configured => { configured.ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic(); })
         }).ToBytes();
 
         // Headers and footers are pagination artifacts, which text extraction leaves out; the page text keeps them.

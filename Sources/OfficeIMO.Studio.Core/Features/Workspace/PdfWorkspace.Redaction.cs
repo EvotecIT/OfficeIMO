@@ -46,7 +46,7 @@ internal sealed partial class PdfWorkspace {
         PdfDocument snapshot = CreateDocumentSnapshot();
         return Task.Run<IReadOnlyList<PdfRedactionCandidate>>(() => {
             var search = new PdfRedactionSearchOptions {
-                MatchCase = matchCase, MaximumCandidates = 2000,
+                MatchCase = matchCase, MaxCandidates = 2000,
                 TextSelection = textSelection, ContentScope = contentScope,
                 RegexTimeout = TimeSpan.FromMilliseconds(250),
                 RegexOptions = System.Text.RegularExpressions.RegexOptions.CultureInvariant |

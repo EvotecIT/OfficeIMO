@@ -30,7 +30,7 @@ public sealed class PdfTableCellOrientationTests {
         var document = PdfDocument.Create(options);
         if (inColumn) document.Row(row => row.PercentColumn(100, column => column.Table(cells, style: style)));
         else document.Table(cells, style: style);
-        byte[] bytes = document.ToBytes(options:new global::OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
+        byte[] bytes = document.ToBytes(options:new global::OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
         using PdfPigDocument pdf = PdfPigDocument.Open(bytes);
         var page = Assert.Single(pdf.GetPages());
         Assert.Contains(page.Letters, letter => letter.Value == "I");
@@ -68,7 +68,7 @@ public sealed class PdfTableCellOrientationTests {
         var document = PdfDocument.Create(options);
         if (inColumn) document.Row(row => row.PercentColumn(100, column => column.Table(cells, style: style)));
         else document.Table(cells, style: style);
-        byte[] bytes = document.ToBytes(options:new global::OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
+        byte[] bytes = document.ToBytes(options:new global::OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
         using PdfPigDocument pdf = PdfPigDocument.Open(bytes);
         var page = Assert.Single(pdf.GetPages());
         Assert.Equal("ABCDEFGH", string.Concat(page.Letters.Where(letter => !string.IsNullOrWhiteSpace(letter.Value)).Select(letter => letter.Value)));
@@ -99,7 +99,7 @@ public sealed class PdfTableCellOrientationTests {
         var document = PdfDocument.Create(options);
         if (inColumn) document.Row(row => row.PercentColumn(100, column => column.Table(cells, style: style)));
         else document.Table(cells, style: style);
-        byte[] bytes = document.ToBytes(options:new global::OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
+        byte[] bytes = document.ToBytes(options:new global::OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
         var link = Assert.Single(PdfInspector.Inspect(bytes).GetAnnotationsBySubtype("Link"));
         Assert.InRange(link.X2 - link.X1, 9, 20);
         using PdfPigDocument pdf = PdfPigDocument.Open(bytes);

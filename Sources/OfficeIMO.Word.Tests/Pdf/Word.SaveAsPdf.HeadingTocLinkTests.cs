@@ -349,8 +349,9 @@ namespace OfficeIMO.Tests {
             WordPartXml.EditTheme(document, theme => theme.ThemeElements!.FontScheme!
                 .MinorFont!.LatinFont!.Typeface = "Times New Roman");
             using var pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions {
-                IncludePageNumbers = false, ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic()
-            }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
+                IncludePageNumbers = false,
+                PdfOptions = { ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic() }
+            }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }));
             Assert.All(pdf.GetPage(1).Letters, letter => Assert.Contains("Times", letter.FontName, StringComparison.OrdinalIgnoreCase));
         }
 
@@ -414,8 +415,7 @@ namespace OfficeIMO.Tests {
                 BindingFlags.NonPublic | BindingFlags.Static)!;
 
             var saveOptions = new WordPdfExportOptions {
-                ResourcePolicy = PdfResourcePolicy.CreateTrustedHost(),
-                TextFallbacks = PdfTextFallbackFeatures.Default
+                PdfOptions = { ResourcePolicy = PdfResourcePolicy.CreateTrustedHost(), TextFallbacks = PdfTextFallbackFeatures.Default }
             };
             PdfCreateOptions pdfOptions = Assert.IsType<PdfCreateOptions>(createOptions.Invoke(null, new object[] {
                 document,
@@ -443,7 +443,7 @@ namespace OfficeIMO.Tests {
             heading.LineSpacingBefore = global::OfficeIMO.OfficeLength.Points(12D);
             heading.LineSpacingAfter = global::OfficeIMO.OfficeLength.Points(3D);
             heading.LineSpacing = global::OfficeIMO.Word.WordLineSpacing.Exact(global::OfficeIMO.OfficeLength.Points(36D));
-            using PdfPigDocument pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
+            using PdfPigDocument pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }));
             var letters = pdf.GetPage(1).Letters;
             Assert.All(letters, letter => Assert.Equal(30D, letter.FontSize, 3));
             double[] baselines = letters.Select(letter => letter.StartBaseLine.Y).Distinct().ToArray();

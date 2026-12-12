@@ -50,7 +50,7 @@ public sealed class WordPdfRunSpacingReviewTests {
         WordParagraph mixed = document.PageSetup.Header.AddParagraph("{page}");
         mixed.Spacing = OfficeLength.Emus((long)(20) * 635);
         mixed.Edit(p => p.Append(new SimpleField(new Run(new Text("888"))) { Instruction = " PAGE " }));
-        using var pdf = PdfPigDocument.Open(document.ToPdf(Options()).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
+        using var pdf = PdfPigDocument.Open(document.ToPdf(Options()).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }));
         string text = pdf.GetPage(1).Text;
         Assert.Contains("{page}", text, StringComparison.Ordinal);
         Assert.Contains("{pages}", text, StringComparison.Ordinal);
@@ -66,7 +66,7 @@ public sealed class WordPdfRunSpacingReviewTests {
         document.PageSetup.Header.AddParagraph("Styled label").Spacing = OfficeLength.Emus((long)(20) * 635);
         WordParagraph count = document.PageSetup.Header.AddParagraph();
         count.Edit(p => p.Append(new SimpleField(new Run(new Text("888"))) { Instruction = " NUMPAGES " }));
-        using var pdf = PdfPigDocument.Open(document.ToPdf(Options()).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
+        using var pdf = PdfPigDocument.Open(document.ToPdf(Options()).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }));
         Assert.DoesNotContain("{documentpages}", pdf.GetPage(1).Text, StringComparison.Ordinal);
         Assert.Equal(1, pdf.GetPage(1).Letters.Count(letter => letter.Value == "1"));
         Assert.Empty(document.ValidateDocument());
@@ -155,7 +155,7 @@ public sealed class WordPdfRunSpacingReviewTests {
         paragraph.Edit(p => p.ParagraphProperties!.ParagraphStyleId = new ParagraphStyleId { Val = "MarkerSpacing" });
         if (route == "inline") paragraph.PageBreakBefore = true;
         Assert.Empty(document.ValidateDocument());
-        using var pdf = PdfPigDocument.Open(document.ToPdf(Options()).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
+        using var pdf = PdfPigDocument.Open(document.ToPdf(Options()).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }));
         return pdf.GetPages().SelectMany(page => page.Letters).ToArray();
     }
 
@@ -174,14 +174,15 @@ public sealed class WordPdfRunSpacingReviewTests {
             p.Append(new Run(new RunProperties(new RunFonts { Ascii = "Arial", HighAnsi = "Arial" },
                 new FontSize { Val = "24" }), new Text("X")));
         });
-        using var pdf = PdfPigDocument.Open(document.ToPdf(Options()).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
+        using var pdf = PdfPigDocument.Open(document.ToPdf(Options()).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }));
         var letters = pdf.GetPage(1).Letters;
         Assert.Equal(1, letters.Count(letter => letter.Value == "1"));
         Assert.DoesNotContain(letters, letter => letter.Value == "8");
         return letters.Single(letter => letter.Value == "X").StartBaseLine.X;
     }
 
-    private static WordPdfExportOptions Options() => new() {
-        IncludePageNumbers = false, ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic()
+    private static WordPdfExportOptions Options() => new WordPdfExportOptions {
+        IncludePageNumbers = false,
+        PdfOptions = { ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic() }
     };
 }

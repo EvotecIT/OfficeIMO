@@ -53,7 +53,7 @@ internal static partial class PdfOcr {
                 prepared.ProviderDiagnostics.AddRange(projected.ProviderDiagnostics);
                 OcrOrientationResult? orientation = detection.Orientation;
                 if (orientation != null && orientation.ClockwiseRotationDegrees is 0 or 90 or 180 or 270 &&
-                    IsFinite(orientation.Confidence) && orientation.Confidence >= options.MinimumOrientationConfidence && orientation.Confidence <= 1D) {
+                    IsFinite(orientation.Confidence) && orientation.Confidence >= options.MinOrientationConfidence && orientation.Confidence <= 1D) {
                     detectedTurns = orientation.ClockwiseRotationDegrees / 90;
                     prepared.Diagnostics.Add("ocr-orientation: Accepted provider clockwise correction " + orientation.ClockwiseRotationDegrees + " degrees.");
                 } else {

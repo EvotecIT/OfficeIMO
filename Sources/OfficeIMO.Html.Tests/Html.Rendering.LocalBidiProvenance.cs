@@ -61,10 +61,9 @@ public sealed partial class HtmlRenderingTests {
                 .ToDictionary(scalar => scalar, _ => (ushort)500), new[] { 32 });
         var options = new HtmlPdfExportOptions {
             AllowSystemFontFallback = false,
-            ResourcePolicy = PdfCore.PdfResourcePolicy.CreatePortableDeterministic(),
             LossPolicy = OfficeLossPolicy.Report,
-            FontFamily = new PdfCore.PdfEmbeddedFontFamily(ManagedTextShapingTestAssets.FamilyName, font)
-        };
+            PdfOptions = { ResourcePolicy = PdfCore.PdfResourcePolicy.CreatePortableDeterministic() }
+        }.WithEmbeddedFontFamily(new PdfCore.PdfEmbeddedFontFamily(ManagedTextShapingTestAssets.FamilyName, font));
         options.Fonts.Add(ManagedTextShapingTestAssets.FamilyName, font);
         return options;
     }

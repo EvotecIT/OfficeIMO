@@ -119,7 +119,7 @@ internal static class HtmlStaticBudgetRunner {
         PdfResourcePolicy resourcePolicy = PdfResourcePolicy.CreateDefault();
         resourcePolicy.AllowRemoteResourceResolution = true;
         var options = new HtmlPdfExportOptions {
-            ResourcePolicy = resourcePolicy,
+            PdfOptions = { ResourcePolicy = resourcePolicy },
             ResourceResolver = async (_, cancellationToken) => {
                 started.TrySetResult(true);
                 await Task.Delay(Timeout.InfiniteTimeSpan, cancellationToken).ConfigureAwait(false);

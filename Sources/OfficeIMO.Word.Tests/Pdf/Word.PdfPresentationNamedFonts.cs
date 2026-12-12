@@ -34,11 +34,11 @@ public partial class Word {
             options.PdfOptions.PageSetup.Header.Show = true;
             options.PdfOptions.PageSetup.Header.Format = "HEADER";
         }
-        var baselineOptions = new WordPdfExportOptions { ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic() };
-        if (explicitBody) baselineOptions.PdfOptions = new PdfCreateOptions { DefaultFont = PdfStandardFont.Courier };
+        var baselineOptions = new WordPdfExportOptions { PdfOptions = { ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic() } };
+        if (explicitBody) baselineOptions.PdfOptions = new PdfCreateOptions { DefaultFont = PdfStandardFont.Courier }.KeepingResourcesOf(baselineOptions.PdfOptions);
         string source = WordPartXml.Document(document).OuterXml;
-        using var baseline = PdfPigDocument.Open(document.ToPdf(baselineOptions).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
-        using var actual = PdfPigDocument.Open(document.ToPdf(options).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
+        using var baseline = PdfPigDocument.Open(document.ToPdf(baselineOptions).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }));
+        using var actual = PdfPigDocument.Open(document.ToPdf(options).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }));
         var expected = Assert.Single(baseline.GetPage(1).GetWords(), word => word.Text == "BODY").Letters;
         var body = Assert.Single(actual.GetPage(1).GetWords(), word => word.Text == "BODY").Letters;
         Assert.All(body, letter => {
@@ -61,7 +61,7 @@ public partial class Word {
         document.Settings.FontFamily = "Times New Roman";
         document.Settings.FontSize = global::OfficeIMO.OfficeLength.Points(18);
         document.AddParagraph("BODY");
-        using var pdf = PdfPigDocument.Open(document.ToPdf(CreateNamedPresentationOptions(profile)).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
+        using var pdf = PdfPigDocument.Open(document.ToPdf(CreateNamedPresentationOptions(profile)).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }));
         Assert.All(pdf.GetPage(1).Letters, letter => {
             Assert.Contains("Times", letter.FontName, StringComparison.Ordinal);
             Assert.Equal(18D, letter.PointSize, 3);
@@ -69,9 +69,9 @@ public partial class Word {
     }
 
     private static WordPdfExportOptions CreateNamedPresentationOptions(bool profile) {
-        var options = new WordPdfExportOptions { ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic() };
+        var options = new WordPdfExportOptions { PdfOptions = { ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic() } };
         if (profile) options.RenderingProfile(new OfficeRenderingProfile("shaping-only"));
-        else options.PdfOptions = new PdfCreateOptions();
+        else options.PdfOptions = new PdfCreateOptions().KeepingResourcesOf(options.PdfOptions);
         options.PdfOptions!.RegisterNamedFontFamily(new PdfEmbeddedFontFamily(ManagedTextShapingTestAssets.FamilyName,
             ManagedTextShapingTestAssets.CreateFontWithDistinctGlyphs(Enumerable.Range(32, 95).ToArray())));
         return options;

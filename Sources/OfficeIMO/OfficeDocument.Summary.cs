@@ -82,9 +82,14 @@ public static partial class OfficeDocument {
             result.IsEncrypted = false;
     }
 
+    // The reader's load options are used only when the caller set them; inspection otherwise keeps each check's own
+    // limits, which are strict for untrusted input.
+    private static PdfLoadOptions? AssignedPdfLoadOptions(OfficeIMO.Reader.Pdf.ReaderPdfOptions? options) =>
+        options is { LoadOptionsAssigned: true } ? options.LoadOptions : null;
+
     private static PdfLoadOptions SummaryPdfOptions(OfficeInspectOptions settings, long? maximum = null) =>
-        (settings.Formats.Pdf?.ReadOptions ?? settings.Formats.Pdf?.LoadOptions ?? PdfLoadOptions.UntrustedDefaults)
-        .Clone(maximum, settings.Reader.OpenPassword ?? settings.Formats.Pdf?.Password);
+        (AssignedPdfLoadOptions(settings.Formats.Pdf) ?? PdfLoadOptions.UntrustedDefaults)
+        .Clone(maximum, settings.Reader.OpenPassword);
 
     private static void ApplyPdfSummary(OfficeDocumentInfo result, PdfDocumentPreflight preflight, OfficeInspectOptions settings) {
         result.Format = ReaderInputKind.Pdf;

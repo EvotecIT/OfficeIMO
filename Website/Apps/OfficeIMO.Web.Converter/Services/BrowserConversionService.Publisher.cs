@@ -15,9 +15,8 @@ public sealed partial class BrowserConversionService {
         };
         PublisherDocument publication = PublisherDocument.Load(file.Bytes, loadOptions);
         PdfCreateOptions pdfOptions = BrowserPortablePdfProfile.CreateOptions(profile);
-        pdfOptions.MaxGeneratedOutputBytes = BrowserPdfPolicy.MaxOutputBytes;
         PdfDocumentConversionResult conversion = publication.ConvertToPdfWithEvidence(
-            new PublisherPdfExportOptions { PdfOptions = pdfOptions }, default);
+            new PublisherPdfExportOptions { PdfOptions = pdfOptions, MaxOutputBytes = BrowserPdfPolicy.MaxOutputBytes }, default);
         using PdfDocument document = conversion.Value;
 
         // The browser report has one warning list. Include the source stage so a recovered page

@@ -52,9 +52,9 @@ public partial class Word {
             }
         };
         using WordDocument? explicitDocument = mode == "override" ? CreateExplicitRunningStoryControl(document) : null;
-        using var explicitPdf = explicitDocument == null ? null : PdfPigDocument.Open(explicitDocument.ToPdf(options).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
+        using var explicitPdf = explicitDocument == null ? null : PdfPigDocument.Open(explicitDocument.ToPdf(options).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }));
         for (int repeat = 0; repeat < 2; repeat++) {
-            using var pdf = PdfPigDocument.Open(document.ToPdf(options).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
+            using var pdf = PdfPigDocument.Open(document.ToPdf(options).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }));
             Assert.Equal(mode == "continuous" ? 1 : 3, pdf.NumberOfPages);
             Assert.Contains("S1", pdf.GetPage(1).Text);
             Assert.Contains("S2A", pdf.GetPage(mode == "continuous" ? 1 : 2).Text);
@@ -100,7 +100,7 @@ public partial class Word {
     public void SaveAsPdf_InheritedEvenRunningStoryUsesRestartedPageNumber(bool footer, int start) {
         using WordDocument document = CreateInheritedRunningStoryControl(footer, "even", "fields");
         WordPartXml.EditSectionProperties(document.Sections[1], properties => properties.AddChild(new W.PageNumberType { Start = start }, true));
-        using var pdf = PdfPigDocument.Open(document.ToPdf(EmptyRunningOptions()).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
+        using var pdf = PdfPigDocument.Open(document.ToPdf(EmptyRunningOptions()).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }));
         Assert.Equal(start % 2 == 0 ? 3 : 4, pdf.NumberOfPages);
         int secondPage = pdf.NumberOfPages - 1;
         for (int index = 0; index < 2; index++) {

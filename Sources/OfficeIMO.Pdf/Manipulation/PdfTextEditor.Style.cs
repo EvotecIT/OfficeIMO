@@ -49,8 +49,8 @@ internal static partial class PdfTextEditor {
             throw new NotSupportedException("The replacement text exceeds the selected region's baseline extent under the RejectOverflow width policy.");
         }
         double fittedSize = style.FontSize * availableWidth / widestLine;
-        if (fittedSize + 0.001D < options.MinimumFontSize) {
-            throw new NotSupportedException("The replacement text cannot fit the selected region without reducing the font below MinimumFontSize.");
+        if (fittedSize + 0.001D < options.MinFontSize) {
+            throw new NotSupportedException("The replacement text cannot fit the selected region without reducing the font below MinFontSize.");
         }
         warning = "The replacement font size was reduced from " + style.FontSize.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture) + " to " + fittedSize.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture) + " points to fit the selected region.";
         return style.WithFontSize(fittedSize);

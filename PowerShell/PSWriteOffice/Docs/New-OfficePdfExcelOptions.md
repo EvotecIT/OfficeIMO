@@ -11,7 +11,7 @@ Creates discoverable PDF-table-to-Excel reconstruction settings.
 ## SYNTAX
 ### Default (Default)
 ```powershell
-New-OfficePdfExcelOptions [-MaxRows <Int32>] [-SheetNamePrefix <string>] [-TableNamePrefix <string>] [-TableStyle <ExcelTableStyle>] [-NoAutoFilter] [-NoAutoFit] [-NoNumericConversion] [-NoBooleanConversion] [-NoDateTimeConversion] [-NoPercentageConversion] [-Culture <cultureinfo>] [-NoPageContinuationMerge] [-KeepRepeatedHeaderRows] [-MaximumContinuationSegments <Int32>] [-ContinuationGeometryTolerance <OfficeLength>] [-EmptyWorkbookSheetName <string>] [<CommonParameters>]
+New-OfficePdfExcelOptions [-MaxRows <Int32>] [-SheetNamePrefix <string>] [-TableNamePrefix <string>] [-TableStyle <ExcelTableStyle>] [-NoAutoFilter] [-NoAutoFit] [-TypedColumns <PdfExcelTypedColumns>] [-Culture <cultureinfo>] [-NoPageContinuationMerge] [-KeepRepeatedHeaderRows] [-MaximumContinuationSegments <Int32>] [-ContinuationGeometryTolerance <OfficeLength>] [-EmptyWorkbookSheetName <string>] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -28,7 +28,7 @@ Convert-OfficeDocument -Path ./Tables.pdf -To Excel -OutputPath ./Tables.xlsx -O
 
 ### EXAMPLE 2
 ```powershell
-$options = New-OfficePdfExcelOptions -NoNumericConversion -NoDateTimeConversion -NoAutoFit
+$options = New-OfficePdfExcelOptions -TypedColumns None -NoAutoFit
 Convert-OfficeDocument -Path ./Tables.pdf -To Excel -OutputPath ./Text.xlsx -Options $options
 ```
 
@@ -116,7 +116,7 @@ Accept wildcard characters: False
 ```
 
 ### -MaxRows
-Maximum body rows imported per detected table; zero means unlimited.
+Maximum body rows imported per detected table; omit to import all rows.
 
 ```yaml
 Type: Int32
@@ -163,72 +163,8 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
-### -NoBooleanConversion
-Keep boolean-looking values as text.
-
-```yaml
-Type: SwitchParameter
-Parameter Sets: Default
-Aliases: None
-Possible values:
-
-Required: False
-Position: named
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
-### -NoDateTimeConversion
-Keep date-looking values as text.
-
-```yaml
-Type: SwitchParameter
-Parameter Sets: Default
-Aliases: None
-Possible values:
-
-Required: False
-Position: named
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
-### -NoNumericConversion
-Keep numeric-looking values as text.
-
-```yaml
-Type: SwitchParameter
-Parameter Sets: Default
-Aliases: None
-Possible values:
-
-Required: False
-Position: named
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
 ### -NoPageContinuationMerge
 Keep table segments on separate worksheets instead of merging across pages.
-
-```yaml
-Type: SwitchParameter
-Parameter Sets: Default
-Aliases: None
-Possible values:
-
-Required: False
-Position: named
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
-### -NoPercentageConversion
-Keep percentage values as text.
 
 ```yaml
 Type: SwitchParameter
@@ -283,6 +219,22 @@ Type: ExcelTableStyle
 Parameter Sets: Default
 Aliases: None
 Possible values: TableStyleLight1, TableStyleLight2, TableStyleLight3, TableStyleLight4, TableStyleLight5, TableStyleLight6, TableStyleLight7, TableStyleLight8, TableStyleLight9, TableStyleLight10, TableStyleLight11, TableStyleLight12, TableStyleLight13, TableStyleLight14, TableStyleLight15, TableStyleLight16, TableStyleLight17, TableStyleLight18, TableStyleLight19, TableStyleLight20, TableStyleLight21, TableStyleMedium1, TableStyleMedium2, TableStyleMedium3, TableStyleMedium4, TableStyleMedium5, TableStyleMedium6, TableStyleMedium7, TableStyleMedium8, TableStyleMedium9, TableStyleMedium10, TableStyleMedium11, TableStyleMedium12, TableStyleMedium13, TableStyleMedium14, TableStyleMedium15, TableStyleMedium16, TableStyleMedium17, TableStyleMedium18, TableStyleMedium19, TableStyleMedium20, TableStyleMedium21, TableStyleMedium22, TableStyleMedium23, TableStyleMedium24, TableStyleMedium25, TableStyleMedium26, TableStyleMedium27, TableStyleMedium28, TableStyleDark1, TableStyleDark2, TableStyleDark3, TableStyleDark4, TableStyleDark5, TableStyleDark6, TableStyleDark7, TableStyleDark8, TableStyleDark9, TableStyleDark10, TableStyleDark11, None
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -TypedColumns
+Column kinds written as typed cells: Numbers, Booleans, DatesAndTimes, Percentages, All (default) or None to keep every value as text.
+
+```yaml
+Type: PdfExcelTypedColumns
+Parameter Sets: Default
+Aliases: None
+Possible values: None, Numbers, Booleans, DatesAndTimes, Percentages, All
 
 Required: False
 Position: named

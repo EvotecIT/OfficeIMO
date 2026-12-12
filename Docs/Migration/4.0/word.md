@@ -313,3 +313,17 @@ Word, and the ODT, RTF, MHTML and XPS exporters that share it:
 - `GetEstimatedImagePageCount` → `GetEstimatedPageCount`; `CreateVisualSnapshots` has one overload.
 - Streaming variants: `ToImages(consumer, options, cancellationToken)` and `ToImagesAsync(asyncConsumer, options, cancellationToken)`.
 - ODT, ODS, ODP, RTF, MHTML and XPS drop their format-first overloads; `XpsPage.ToImage(format, ...)` → `ToImage(options, cancellationToken)`.
+
+## Word to PDF options
+
+- `FontFamily`, `ResourcePolicy`, `TextFallbacks`, `Title`, `Author`, `Subject` and `Keywords` → `PdfOptions.FontFamily`, `PdfOptions.ResourcePolicy`, `PdfOptions.TextFallbacks` and `PdfOptions.Metadata`.
+- `PdfOptions` is never null.
+- `DateTimeFieldUpdateOptions` → `DateTimeFields` (`WordDateTimeFieldMode`) and `CurrentDateTime`.
+
+```csharp
+// Before
+document.SaveAsPdf(path, new WordPdfExportOptions { FontFamily = "Arial", Title = "Report" });
+
+// After
+document.SaveAsPdf(path, new WordPdfExportOptions { PdfOptions = { FontFamily = "Arial", Metadata = { Title = "Report" } } });
+```

@@ -143,7 +143,7 @@ public sealed class OfficeDocumentSummaryTests {
             using (var document = PdfDocument.Create(new PdfCreateOptions()
                 .Encryption(new PdfStandardEncryptionOptions("synthetic-open")))) {
                 document.Compose(builder => builder.Content(content => content.Paragraph("Protected inspection")));
-                document.Save(path, new PdfSaveOptions { AllowLoss = true });
+                document.Save(path, new PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
             }
             byte[] original = File.ReadAllBytes(path);
             OfficeDocumentInfo locked = OfficeDocument.Inspect(path, Summary(detailed: true));

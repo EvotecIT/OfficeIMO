@@ -6,19 +6,18 @@ namespace OfficeIMO.Tests;
 
 public sealed partial class HtmlRenderingTests {
     [Fact]
-    public void HtmlPdf_DefaultFontPolicyRetainsLibrarySelectionAndCallerOverrides() {
+    public void HtmlPdf_DefaultFontPolicyUsesTheSharedDefaultAndCallerOverrides() {
         var options = new HtmlPdfExportOptions();
-        Assert.True(options.ResourcePolicy.AllowSystemFontEmbedding);
-        Assert.False(options.ResourcePolicy.AllowDocumentFontEmbedding);
-        Assert.False(options.ResourcePolicy.AllowLocalFileAccess);
-        Assert.False(options.ResourcePolicy.AllowRemoteResourceResolution);
-        Assert.True(options.ResourcePolicy.AllowDataUris);
-        Assert.True(options.ResourcePolicy.AllowEmbeddedPackageResources);
-        Assert.False(options.Clone().ResourcePolicy.AllowDocumentFontEmbedding);
+        Assert.True(options.PdfOptions.ResourcePolicy.AllowSystemFontEmbedding);
+        Assert.True(options.PdfOptions.ResourcePolicy.AllowDocumentFontEmbedding);
+        Assert.False(options.PdfOptions.ResourcePolicy.AllowLocalFileAccess);
+        Assert.False(options.PdfOptions.ResourcePolicy.AllowRemoteResourceResolution);
+        Assert.True(options.PdfOptions.ResourcePolicy.AllowDataUris);
+        Assert.True(options.PdfOptions.ResourcePolicy.AllowEmbeddedPackageResources);
 
-        options.ResourcePolicy.AllowDocumentFontEmbedding = true;
-        Assert.True(options.Clone().ResourcePolicy.AllowDocumentFontEmbedding);
-        Assert.False(new HtmlPdfExportOptions().ResourcePolicy.AllowDocumentFontEmbedding);
+        options.PdfOptions.ResourcePolicy.AllowDocumentFontEmbedding = false;
+        Assert.False(options.Clone().PdfOptions.ResourcePolicy.AllowDocumentFontEmbedding);
+        Assert.True(new HtmlPdfExportOptions().PdfOptions.ResourcePolicy.AllowDocumentFontEmbedding);
     }
 
     [Fact]
@@ -48,6 +47,7 @@ public sealed partial class HtmlRenderingTests {
             string.Concat(Enumerable.Repeat("<span>Text</span>", 50)) + "</div>";
         HtmlConversionDocument document = HtmlConversionDocument.Parse(html);
         var options = new HtmlPdfExportOptions { MaxLayoutOperations = 100_000 };
+        options.PdfOptions.ResourcePolicy.AllowDocumentFontEmbedding = false;
 
         HtmlDomLimitException error = Assert.Throws<HtmlDomLimitException>(() =>
             HtmlPdfRenderedConverter.Convert(document, options));

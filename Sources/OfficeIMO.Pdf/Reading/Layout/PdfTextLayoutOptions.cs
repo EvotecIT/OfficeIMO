@@ -46,7 +46,29 @@ public sealed class PdfTextLayoutOptions {
     /// <summary>Threshold as a fraction of previous span's average glyph advance to insert a space. Default: 0.60.</summary>
     public double GapGlyphFactor { get; set; } = 0.60;
 
-    internal TextLayoutEngine.Options ToEngineOptions() => new TextLayoutEngine.Options {
+    // Checked when the layout runs: BinWidth divides page widths, and the rest scale distances, so each must be finite.
+    internal TextLayoutEngine.Options ToEngineOptions() {
+        RequireFinite(MarginLeft.ToPoints(), nameof(MarginLeft), allowZero: true);
+        RequireFinite(MarginRight.ToPoints(), nameof(MarginRight), allowZero: true);
+        RequireFinite(BinWidth.ToPoints(), nameof(BinWidth), allowZero: false);
+        RequireFinite(MinGutterWidth.ToPoints(), nameof(MinGutterWidth), allowZero: true);
+        RequireFinite(LineMergeToleranceEm, nameof(LineMergeToleranceEm), allowZero: true);
+        RequireFinite(LineMergeMax.ToPoints(), nameof(LineMergeMax), allowZero: true);
+        RequireFinite(IgnoreHeaderHeight.ToPoints(), nameof(IgnoreHeaderHeight), allowZero: true);
+        RequireFinite(IgnoreFooterHeight.ToPoints(), nameof(IgnoreFooterHeight), allowZero: true);
+        RequireFinite(GapSpaceThresholdEm, nameof(GapSpaceThresholdEm), allowZero: true);
+        RequireFinite(GapGlyphFactor, nameof(GapGlyphFactor), allowZero: true);
+        if (ReadingDirection is < PdfReadingDirection.Auto or > PdfReadingDirection.RightToLeft) throw new ArgumentOutOfRangeException(nameof(ReadingDirection));
+        return CreateEngineOptions();
+    }
+
+    private static void RequireFinite(double value, string name, bool allowZero) {
+        if (double.IsNaN(value) || double.IsInfinity(value) || value < 0 || (!allowZero && value == 0)) {
+            throw new ArgumentOutOfRangeException(name, allowZero ? "The value must be zero or a positive finite number." : "The value must be a positive finite number.");
+        }
+    }
+
+    private TextLayoutEngine.Options CreateEngineOptions() => new TextLayoutEngine.Options {
         MarginLeft = this.MarginLeft.ToPoints(),
         MarginRight = this.MarginRight.ToPoints(),
         BinWidth = this.BinWidth.ToPoints(),

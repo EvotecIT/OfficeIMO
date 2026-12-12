@@ -62,19 +62,19 @@ public sealed class PdfOptimizationOptions : IPdfOperationCancellation {
     public bool Linearize { get; set; }
 
     /// <summary>Maximum decoded image bytes considered for semantic image deduplication.</summary>
-    public int MaximumDecodedImageBytes { get; set; } = 64 * 1024 * 1024;
+    public int MaxDecodedImageBytes { get; set; } = 64 * 1024 * 1024;
 
     /// <summary>Maximum aggregate decoded image bytes inspected for semantic deduplication.</summary>
-    public long MaximumTotalDecodedImageBytes { get; set; } = 256L * 1024L * 1024L;
+    public long MaxTotalDecodedImageBytes { get; set; } = 256L * 1024L * 1024L;
 
     /// <summary>Optional maximum bytes retained and emitted for the optimized artifact.</summary>
-    public long? MaximumOutputBytes { get; set; }
+    public long? MaxOutputBytes { get; set; }
 
     /// <summary>Return the original PDF bytes when the optimized output would not be smaller.</summary>
     public bool KeepOriginalWhenNotSmaller { get; set; } = true;
 
     /// <summary>Minimum unfiltered stream size considered for compression.</summary>
-    public int MinimumStreamCompressionBytes { get; set; } = 128;
+    public int MinStreamCompressionBytes { get; set; } = 128;
 
     /// <summary>Creates a stable option set for a named profile.</summary>
     public static PdfOptimizationOptions Create(PdfOptimizationProfile profile) {
@@ -106,12 +106,12 @@ public sealed class PdfOptimizationOptions : IPdfOperationCancellation {
             UseObjectStreams = UseObjectStreams,
             XrefFormat = XrefFormat,
             Linearize = Linearize,
-            MaximumDecodedImageBytes = MaximumDecodedImageBytes,
-            MaximumTotalDecodedImageBytes = MaximumTotalDecodedImageBytes,
-            MaximumOutputBytes = MaximumOutputBytes,
+            MaxDecodedImageBytes = MaxDecodedImageBytes,
+            MaxTotalDecodedImageBytes = MaxTotalDecodedImageBytes,
+            MaxOutputBytes = MaxOutputBytes,
             Profile = Profile,
             KeepOriginalWhenNotSmaller = KeepOriginalWhenNotSmaller,
-            MinimumStreamCompressionBytes = MinimumStreamCompressionBytes
+            MinStreamCompressionBytes = MinStreamCompressionBytes
         };
     }
 }

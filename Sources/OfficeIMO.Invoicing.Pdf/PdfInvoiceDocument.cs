@@ -4,6 +4,12 @@ namespace OfficeIMO.Invoicing.Pdf;
 
 /// <summary>Captures a typed invoice once for visible PDF content and its embedded CII attachment.</summary>
 public sealed partial class PdfInvoiceDocument {
+    /// <summary>Generated page limit used when <see cref="PdfCreateOptions.MaxGeneratedPages"/> is not set: 100.</summary>
+    public const int DefaultMaxGeneratedPages = 100;
+
+    /// <summary>Generated output limit used when <see cref="PdfCreateOptions.MaxGeneratedOutputBytes"/> is not set: 32 MiB.</summary>
+    public const long DefaultMaxGeneratedOutputBytes = 32L * 1024 * 1024;
+
     private readonly byte[] _xml;
     private readonly Invoice _invoice;
     private readonly PdfInvoiceAmounts _amounts;
@@ -59,24 +65,24 @@ public sealed partial class PdfInvoiceDocument {
     /// A PDF/UA-1 compliance profile without identification metadata configures PDF/UA-1 alongside the invoice carrier.
     /// Supply embedded fonts through the PDF options. Validate the exact output with PDF/A and invoice validators before claiming compliance.
     /// </summary>
-    /// <param name="options">PDF creation settings; the invoice layout limits still apply.</param>
+    /// <param name="options">PDF creation settings, including the generated page and output byte limits. The invoice layout input limits still apply.</param>
     /// <param name="embedInvoiceXml">
     /// True attaches the CII XML as a Factur-X/ZUGFeRD hybrid invoice. False creates a presentation-only PDF,
     /// which rejects options that carry Factur-X/ZUGFeRD metadata, compliance settings or a <c>factur-x.xml</c> attachment.
     /// </param>
     /// <param name="cancellationToken">Token used to cancel composition.</param>
-    /// <returns>The composed document. Its output size is bounded by <see cref="InvoicePdfLayoutOptions.MaxOutputBytes"/>.</returns>
+    /// <returns>The composed document. Its output size is bounded by <see cref="PdfCreateOptions.MaxGeneratedOutputBytes"/>, or <see cref="DefaultMaxGeneratedOutputBytes"/> when that is not set.</returns>
     public PdfDocument ToPdf(PdfCreateOptions? options = null, bool embedInvoiceXml = true,
         System.Threading.CancellationToken cancellationToken = default) =>
         ComposePdf(options, embedInvoiceXml, cancellationToken);
 
     /// <summary>Composes the captured invoice as a PDF and writes it to a file.</summary>
     /// <param name="path">Destination file path.</param>
-    /// <param name="options">PDF creation settings; the invoice layout limits still apply.</param>
+    /// <param name="options">PDF creation settings, including the generated page and output byte limits. The invoice layout input limits still apply.</param>
     /// <param name="embedInvoiceXml">True attaches the CII XML as a Factur-X/ZUGFeRD hybrid invoice; false creates a presentation-only PDF.</param>
     /// <param name="cancellationToken">Token used to cancel composition.</param>
     /// <returns>The conversion report with the written page count and any rendering findings.</returns>
-    /// <exception cref="InvalidDataException">The PDF exceeds <see cref="InvoicePdfLayoutOptions.MaxOutputBytes"/>.</exception>
+    /// <exception cref="InvalidDataException">The invoice exceeds an input limit of <see cref="InvoicePdfLayoutOptions"/>.</exception>
     public OfficeConversionReport SaveAsPdf(string path, PdfCreateOptions? options = null, bool embedInvoiceXml = true,
         System.Threading.CancellationToken cancellationToken = default) {
         if (string.IsNullOrWhiteSpace(path)) throw new ArgumentException("A destination path is required.", nameof(path));
@@ -88,11 +94,11 @@ public sealed partial class PdfInvoiceDocument {
 
     /// <summary>Composes the captured invoice as a PDF and writes it to a caller-owned stream.</summary>
     /// <param name="stream">Writable destination stream; it is left open.</param>
-    /// <param name="options">PDF creation settings; the invoice layout limits still apply.</param>
+    /// <param name="options">PDF creation settings, including the generated page and output byte limits. The invoice layout input limits still apply.</param>
     /// <param name="embedInvoiceXml">True attaches the CII XML as a Factur-X/ZUGFeRD hybrid invoice; false creates a presentation-only PDF.</param>
     /// <param name="cancellationToken">Token used to cancel composition.</param>
     /// <returns>The conversion report with the written page count and any rendering findings.</returns>
-    /// <exception cref="InvalidDataException">The PDF exceeds <see cref="InvoicePdfLayoutOptions.MaxOutputBytes"/>.</exception>
+    /// <exception cref="InvalidDataException">The invoice exceeds an input limit of <see cref="InvoicePdfLayoutOptions"/>.</exception>
     public OfficeConversionReport SaveAsPdf(Stream stream, PdfCreateOptions? options = null, bool embedInvoiceXml = true,
         System.Threading.CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(stream);
@@ -110,8 +116,6 @@ public sealed partial class PdfInvoiceDocument {
         PdfDocument document = ComposePdf(options, embedInvoiceXml, cancellationToken);
         byte[] pdf = document.SerializeBytes(cancellationToken, out pageCount);
         warnings = scope.Report.Warnings.ToArray();
-        if (pdf.Length > _layout.MaxOutputBytes)
-            throw new InvalidDataException("Invoice PDF exceeds the configured output byte limit.");
         return pdf;
     }
 
@@ -139,9 +143,12 @@ public sealed partial class PdfInvoiceDocument {
                 nameof(options));
         }
         PdfCreateOptions configured = options?.Clone() ?? new PdfCreateOptions();
-        configured.MaxGeneratedPages = Math.Min(configured.MaxGeneratedPages ?? int.MaxValue, _layout.MaxGeneratedPages);
-        configured.MaxGeneratedOutputBytes = Math.Min(configured.MaxGeneratedOutputBytes ?? long.MaxValue, _layout.MaxOutputBytes);
-        configured.TextFallbacks(PdfTextFallbackFeatures.MultilingualFonts);
+        // An invoice is small: unless the caller sets limits, composition stops at 100 pages and 32 MiB.
+        configured.MaxGeneratedPages ??= DefaultMaxGeneratedPages;
+        configured.MaxGeneratedOutputBytes ??= DefaultMaxGeneratedOutputBytes;
+        // The caller's fallback groups apply when host fonts may be embedded; the default set covers multilingual labels.
+        if (configured.TextFallbacks != PdfTextFallbackFeatures.None && configured.ResourcePolicy.AllowSystemFontEmbedding)
+            configured.UseTextFallbacks(configured.TextFallbacks);
         if (configured.TextShapingProvider == null) configured.UseManagedTextShaping();
         if (embedInvoiceXml) {
             const string supportedProfiles = "Hybrid invoices support only PDF/A-3a, PDF/A-3b and PDF/A-3u, optionally with PDF/UA-1.";

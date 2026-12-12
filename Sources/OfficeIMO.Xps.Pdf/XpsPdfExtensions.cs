@@ -5,35 +5,38 @@ namespace OfficeIMO.Xps;
 /// <summary>Thin PDF export over the native XPS reader and existing PDF drawing engine.</summary>
 public static partial class XpsPdfExtensions {
     internal static PdfDocumentConversionResult ConvertToPdfWithEvidence(this XpsDocument document, XpsPdfExportOptions? options,
+        CancellationToken cancellationToken) =>
+        Convert(document, XpsPdfExportOptions.CreateEffective(options), cancellationToken);
+
+    // Entry points pass the validated snapshot from XpsPdfExportOptions.CreateEffective.
+    private static PdfDocumentConversionResult Convert(XpsDocument document, XpsPdfExportOptions options,
         CancellationToken cancellationToken) {
         ArgumentNullException.ThrowIfNull(document);
         cancellationToken.ThrowIfCancellationRequested();
-        var snapshot = (options ?? new XpsPdfExportOptions()).Clone();
-        if (snapshot.MaximumSvgCharacters < 1) throw new ArgumentOutOfRangeException(nameof(options), "MaximumSvgCharacters must be positive.");
-        if (snapshot.MaximumPathCommands < 1) throw new ArgumentOutOfRangeException(nameof(options), "MaximumPathCommands must be positive.");
         var report = new PdfConversionReport();
-        PdfCreateOptions pdfOptions = snapshot.PdfOptions?.Clone() ?? new PdfCreateOptions();
+        PdfCreateOptions pdfOptions = options.CreatePdfSnapshot();
         pdfOptions.ReportDiagnosticsTo(report, "OfficeIMO.Xps.Pdf");
-        snapshot.PdfOptions = pdfOptions;
-        return new PdfDocumentConversionResult(CreatePdf(document, snapshot, cancellationToken), report);
+        return new PdfDocumentConversionResult(CreatePdf(document, options, pdfOptions, cancellationToken), report);
     }
 
-    private static PdfDocument CreatePdf(XpsDocument document, XpsPdfExportOptions options, CancellationToken cancellationToken) {
+    private static PdfDocument CreatePdf(XpsDocument document, XpsPdfExportOptions options, PdfCreateOptions pdfOptions, CancellationToken cancellationToken) {
         if (document.Pages.Count == 0) throw new InvalidOperationException("PDF export requires at least one page.");
         var navigation = new XpsPdfNavigation(document, cancellationToken);
-        var structure = options.PreserveLogicalStructure ? new XpsPdfLogicalStructure(document, cancellationToken) : null;
-        var pdf = PdfDocument.CreateForImportedLayout(options.PdfOptions);
-        if (structure?.HasNativeStructure == true) pdf.TaggedStructure(PdfTaggedStructureMode.CatalogMarkers);
+        // CatalogMarkers maps authored structure when the source has it; a source without structure stays untagged,
+        // and None keeps paint and markup-order text.
+        var structure = pdfOptions.TaggedStructureMode == PdfTaggedStructureMode.CatalogMarkers ? new XpsPdfLogicalStructure(document, cancellationToken) : null;
+        pdfOptions.TaggedStructureMode = structure?.HasNativeStructure == true ? PdfTaggedStructureMode.CatalogMarkers : PdfTaggedStructureMode.None;
+        var pdf = PdfDocument.CreateForImportedLayout(pdfOptions);
         long projectedSvgCharacters = 0, projectedPathCommands = 0;
         pdf.Compose(builder => {
             for (int pageIndex = 0; pageIndex < document.Pages.Count; pageIndex++) {
                 var page = document.Pages[pageIndex];
                 cancellationToken.ThrowIfCancellationRequested();
                 var projection = new XpsSvgConverter(page, cancellationToken, explicitPageLinks: true, nativeDrawing: true).Convert(false);
-                if (projection.Svg.Length > options.MaximumSvgCharacters - projectedSvgCharacters)
-                    throw new InvalidDataException("XPS PDF projection exceeds MaximumSvgCharacters.");
-                if (projection.PathCommands > options.MaximumPathCommands - projectedPathCommands)
-                    throw new InvalidDataException("XPS PDF projection exceeds MaximumPathCommands.");
+                if (projection.Svg.Length > options.MaxSvgCharacters - projectedSvgCharacters)
+                    throw new InvalidDataException("XPS PDF projection exceeds MaxSvgCharacters.");
+                if (projection.PathCommands > options.MaxPathCommands - projectedPathCommands)
+                    throw new InvalidDataException("XPS PDF projection exceeds MaxPathCommands.");
                 projectedSvgCharacters += projection.Svg.Length;
                 projectedPathCommands += projection.PathCommands;
                 var drawing = XpsPage.ImportDrawing(navigation.MapLinks(projection.Svg, pageIndex, cancellationToken), cancellationToken, structure?.HasNativeStructure == true);

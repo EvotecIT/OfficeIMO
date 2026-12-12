@@ -34,8 +34,8 @@ public sealed class HtmlThemeCanvasTests {
             }
             using WordDocument reopened = WordDocument.Load(new MemoryStream(bytes));
             using PdfCore.PdfDocument pdfModel = reopened.ToPdf(new WordPdfExportOptions {
-                ResourcePolicy = PdfCore.PdfResourcePolicy.CreatePortableDeterministic(), TextFallbacks = PdfCore.PdfTextFallbackFeatures.None
-            });
+            PdfOptions = new PdfCore.PdfCreateOptions { ResourcePolicy = PdfCore.PdfResourcePolicy.CreatePortableDeterministic(), TextFallbacks = PdfCore.PdfTextFallbackFeatures.None }
+        });
             using PdfPigDocument pdf = PdfPigDocument.Open(pdfModel.ToBytes());
             var page = pdf.GetPage(1);
             Assert.Equal("CANVAS", string.Concat(page.Letters.Select(letter => letter.Value)));

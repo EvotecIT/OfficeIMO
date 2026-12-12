@@ -40,7 +40,7 @@ public sealed class WordSharedPageLayoutTests {
             Assert.Equal(expected[index].Height, actual[index].Height);
             Assert.Equal(expected[index].Bytes, actual[index].Bytes);
         }
-        using var pdf = new MemoryStream(document.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
+        using var pdf = new MemoryStream(document.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }));
         var read = PdfReadDocument.Open(pdf);
         var snapshots = document.CreateVisualSnapshots();
         Assert.Equal(read.Pages.Count, document.GetEstimatedPageCount());
@@ -118,7 +118,7 @@ public sealed class WordSharedPageLayoutTests {
     [Fact]
     public void LayoutOptionsCannotCarryTheImageOptionsLossOrChartSettings() {
         using WordDocument document = CreateDocument();
-        Assert.Throws<ArgumentException>(() => document.ToImage(new WordImageExportOptions { LayoutOptions = new WordPdfExportOptions { FailOnLoss = true } }));
+        Assert.Throws<ArgumentException>(() => document.ToImage(new WordImageExportOptions { LayoutOptions = new WordPdfExportOptions { LossPolicy = OfficeLossPolicy.Fail } }));
         var charts = new WordPdfExportOptions();
         charts.ChartRendering.Fidelity = OfficeChartFidelity.BestEffort;
         Assert.Throws<ArgumentException>(() => document.ToImage(new WordImageExportOptions { LayoutOptions = charts }));
@@ -129,7 +129,7 @@ public sealed class WordSharedPageLayoutTests {
     public void SharedLayoutHonorsConversionSettingsAndClonesThem() {
         using WordDocument document = CreateDocument();
         var options = new WordImageExportOptions {
-            LayoutOptions = new WordPdfExportOptions { PageSize = new OfficeIMO.Pdf.PdfPageSize(OfficeIMO.OfficeLength.Points(400),OfficeIMO.OfficeLength.Points(500)), ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic() }
+            LayoutOptions = new WordPdfExportOptions { PageSize = new OfficeIMO.Pdf.PdfPageSize(OfficeIMO.OfficeLength.Points(400),OfficeIMO.OfficeLength.Points(500)), PdfOptions = { ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic() } }
         };
         WordImageExportOptions clone = options.Clone();
         options.LayoutOptions.PageSize = new OfficeIMO.Pdf.PdfPageSize(OfficeIMO.OfficeLength.Points(700),OfficeIMO.OfficeLength.Points(800));

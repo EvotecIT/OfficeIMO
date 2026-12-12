@@ -18,7 +18,7 @@ public partial class Excel {
             sheet.PageSetup.Footer.Left.Text = "FooterLeft";
             document.Save();
             bytes = document.ToPdf(new ExcelPdfExportOptions { IncludeSheetHeadings = false })
-                .ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
+                .ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report });
         }
 
         using PdfPigDocument pdf = PdfPigDocument.Open(new MemoryStream(bytes));
@@ -53,7 +53,7 @@ public partial class Excel {
             sheet.Cell(1, 1).Value("Wide column text that ends past the right margin of a portrait letter page in this export test case");
             document.Save();
             bytes = document.ToPdf(new ExcelPdfExportOptions { IncludeSheetHeadings = false })
-                .ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
+                .ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report });
         }
 
         using PdfPigDocument pdf = PdfPigDocument.Open(new MemoryStream(bytes));

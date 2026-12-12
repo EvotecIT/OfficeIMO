@@ -66,9 +66,9 @@ public static partial class OfficeDocument {
                 if (settings.IncludeContent) result.Content = presentation.ReadDocument(result.Source, settings.Reader, settings.Formats.PowerPoint, cancellationToken);
                 break;
             case PdfDocument pdf:
-                ApplyPdfSummary(result, pdf.Preflight(settings.Formats.Pdf?.ReadOptions ?? settings.Formats.Pdf?.LoadOptions, cancellationToken), settings);
+                ApplyPdfSummary(result, pdf.Preflight(AssignedPdfLoadOptions(settings.Formats.Pdf), cancellationToken), settings);
                 if (settings.IncludeContent && result.PdfPreflight!.CanReadLogicalObjects)
-                    result.Content = OfficeIMO.Reader.Pdf.PdfDocumentReaderExtensions.ReadDocument(pdf.Read(settings.Formats.Pdf?.ReadOptions, cancellationToken),
+                    result.Content = OfficeIMO.Reader.Pdf.PdfDocumentReaderExtensions.ReadDocument(pdf.Read(AssignedPdfLoadOptions(settings.Formats.Pdf), cancellationToken),
                         result.Source, settings.Reader, settings.Formats.Pdf, cancellationToken);
                 break;
             case VisioDocument visio:

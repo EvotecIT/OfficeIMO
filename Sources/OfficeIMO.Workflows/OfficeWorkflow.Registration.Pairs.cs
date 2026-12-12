@@ -36,7 +36,7 @@ public static partial class OfficeWorkflow {
                     await ConvertManuscriptAzw3Async(source, destination, options, settings, cancellationToken).ConfigureAwait(false),
                 "csv-xlsx" or "xlsx-csv" => await ConvertExcelCsvAsync(source, destination, options, cancellationToken).ConfigureAwait(false),
                 "pdf-epub" => await PdfEpubConversion.ConvertAsync(source, destination, options,
-                    settings.PdfEpub ?? new PdfEpubOptions(), cancellationToken).ConfigureAwait(false),
+                    settings.PdfEpub, cancellationToken).ConfigureAwait(false),
                 "pdf-markdown" => await ConvertPdfMarkdownAsync(source, destination, options, settings, cancellationToken).ConfigureAwait(false),
                 "asciidoc-markdown" or "markdown-asciidoc" or "latex-markdown" or "markdown-latex" or "asciidoc-pdf" or "latex-pdf" =>
                     await ConvertTextAsync(source, destination, options, settings, cancellationToken).ConfigureAwait(false),
@@ -97,9 +97,9 @@ public static partial class OfficeWorkflow {
             return Id switch {
                 "asciidoc-pdf" => settings.AsciiDocPdf?.MarkdownOptions.PdfOptions,
                 "latex-pdf" => settings.LatexPdf?.MarkdownOptions.PdfOptions,
-                "odt-pdf" => settings.OdtPdf?.PdfOptions?.PdfOptions,
-                "ods-pdf" => settings.OdsPdf?.PdfOptions?.PdfOptions,
-                "odp-pdf" => settings.OdpPdf?.PdfOptions?.PdfOptions,
+                "odt-pdf" => settings.OdtPdf?.WordPdfOptions.PdfOptions,
+                "ods-pdf" => settings.OdsPdf?.ExcelPdfOptions.PdfOptions,
+                "odp-pdf" => settings.OdpPdf?.PowerPointPdfOptions.PdfOptions,
                 "onenote-pdf" => settings.OneNoteVisualPdf?.PdfOptions ?? settings.OneNotePdf?.MarkdownOptions.PdfOptions,
                 _ => null
             };

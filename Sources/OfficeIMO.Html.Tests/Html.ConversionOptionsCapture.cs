@@ -15,11 +15,11 @@ public sealed class HtmlConversionOptionsCaptureTests {
         using var cancellation = new CancellationTokenSource(TimeSpan.FromSeconds(15));
         var options = new HtmlPdfExportOptions {
             LossPolicy = OfficeLossPolicy.Fail,
-            ResourcePolicy = new OfficeIMO.Pdf.PdfResourcePolicy { AllowRemoteResourceResolution = true },
             ResourceResolver = (_, _) => {
                 entered.TrySetResult(true);
                 return release.Task;
-            }
+            },
+            PdfOptions = { ResourcePolicy = new OfficeIMO.Pdf.PdfResourcePolicy { AllowRemoteResourceResolution = true } }
         };
         HtmlConversionDocument source = HtmlConversionDocument.Parse(
             "<link rel='stylesheet' href='https://example.test/missing.css'><p>Retained body</p>");

@@ -110,10 +110,10 @@ namespace OfficeIMO.Core.Internal {
                 uint directoryStart = ReadUInt32(header, 48);
                 uint firstDifat = ReadUInt32(header, 68);
                 int difatSectorCount = checked((int)ReadUInt32(header, 72));
-                if (fatSectorCount < 0 || fatSectorCount > physicalSectorCount || difatSectorCount < 0 ||
-                    difatSectorCount > physicalSectorCount) {
-                    throw new InvalidDataException("Compound allocation table counts exceed the file size.");
-                }
+                if (fatSectorCount < 0 || fatSectorCount > physicalSectorCount)
+                    throw Corrupt(FatSectorsField, "Compound allocation table counts exceed the file size.");
+                if (difatSectorCount < 0 || difatSectorCount > physicalSectorCount)
+                    throw Corrupt(DifatSectorsField, "Compound allocation table counts exceed the file size.");
 
                 List<uint> fatSectorIds = ReadFatSectorIds(stream, basePosition, header, sectorSize,
                     physicalSectorCount, firstDifat, difatSectorCount,
@@ -144,55 +144,62 @@ namespace OfficeIMO.Core.Internal {
             var visitedFatSectors = new HashSet<uint>();
             for (int index = 0; index < 109 && result.Count < fatSectorCount; index++) {
                 cancellationToken.ThrowIfCancellationRequested();
-                AddFatSector(ReadUInt32(header, 76 + index * 4), physicalSectorCount, visitedFatSectors, result);
+                AddFatSector(ReadUInt32(header, HeaderDifatField + index * 4), physicalSectorCount, visitedFatSectors, result,
+                    HeaderDifatField + index * 4);
             }
 
             uint nextDifat = firstDifat;
+            long pointer = DifatStartField;
             var visitedDifatSectors = new HashSet<uint>();
             int entriesPerDifatSector = sectorSize / 4 - 1;
             for (int index = 0; index < difatSectorCount && nextDifat != EndOfChain &&
                 result.Count < fatSectorCount; index++) {
                 cancellationToken.ThrowIfCancellationRequested();
                 if (nextDifat >= physicalSectorCount || !visitedDifatSectors.Add(nextDifat)) {
-                    throw new InvalidDataException("Invalid compound DIFAT sector chain.");
+                    throw Corrupt(pointer, "Invalid compound DIFAT sector chain.");
                 }
                 byte[] difat = ReadSector(stream, basePosition, nextDifat,
                     sectorSize, physicalSectorCount, cancellationToken);
+                long start = SectorStart(nextDifat, sectorSize);
                 for (int entry = 0; entry < entriesPerDifatSector && result.Count < fatSectorCount; entry++) {
                     cancellationToken.ThrowIfCancellationRequested();
-                    AddFatSector(ReadUInt32(difat, entry * 4), physicalSectorCount, visitedFatSectors, result);
+                    AddFatSector(ReadUInt32(difat, entry * 4), physicalSectorCount, visitedFatSectors, result, start + entry * 4);
                 }
                 nextDifat = ReadUInt32(difat, entriesPerDifatSector * 4);
+                pointer = start + entriesPerDifatSector * 4;
             }
 
             if (result.Count != fatSectorCount) {
-                throw new InvalidDataException("The DIFAT does not reference the declared FAT sector count.");
+                throw Corrupt(FatSectorsField, "The DIFAT does not reference the declared FAT sector count.");
             }
             return result;
         }
 
         private static void AddFatSector(uint sector, int physicalSectorCount, ISet<uint> visited,
-            ICollection<uint> result) {
+            ICollection<uint> result, long offset) {
             if (sector == FreeSect) return;
             if (sector >= physicalSectorCount || !visited.Add(sector)) {
-                throw new InvalidDataException("Invalid or duplicate FAT sector reference.");
+                throw Corrupt(offset, "Invalid or duplicate FAT sector reference.");
             }
             result.Add(sector);
         }
 
         private static byte[] ReadDirectoryStream(Stream stream, long basePosition, uint directoryStart,
             int sectorSize, int physicalSectorCount, IReadOnlyList<uint> fatSectorIds,
-            int maxDirectoryEntries, CancellationToken cancellationToken, bool preserveResourceLimits = false) {
+            int maxDirectoryEntries, CancellationToken cancellationToken, bool preserveResourceLimits = false,
+            List<uint>? chain = null) {
             long maximumBytes = checked((long)maxDirectoryEntries * DirectoryEntrySize);
             using (var output = new MemoryStream()) {
                 uint sector = directoryStart;
+                long pointer = DirectoryStartField;
                 var visited = new HashSet<uint>();
                 var fatCache = new Dictionary<uint, byte[]>();
                 while (sector != EndOfChain && sector != FreeSect) {
                     cancellationToken.ThrowIfCancellationRequested();
                     if (sector >= physicalSectorCount || !visited.Add(sector)) {
-                        throw new InvalidDataException("Invalid compound directory sector chain.");
+                        throw Corrupt(pointer, "Invalid compound directory sector chain.");
                     }
+                    chain?.Add(sector);
                     if (output.Length > maximumBytes - sectorSize) {
                         throw AdmissionFailure("MaxDirectoryEntries", output.Length / DirectoryEntrySize + sectorSize / DirectoryEntrySize,
                             maxDirectoryEntries, preserveResourceLimits, $"Compound directory entry count exceeds {maxDirectoryEntries}.");
@@ -200,6 +207,7 @@ namespace OfficeIMO.Core.Internal {
                     byte[] directorySector = ReadSector(stream, basePosition, sector, sectorSize,
                         physicalSectorCount, cancellationToken);
                     output.Write(directorySector, 0, directorySector.Length);
+                    pointer = FatEntryOffset(sector, sectorSize, fatSectorIds);
                     sector = ReadFatEntry(stream, basePosition, sector, sectorSize, physicalSectorCount,
                         fatSectorIds, fatCache, cancellationToken);
                 }
@@ -215,7 +223,7 @@ namespace OfficeIMO.Core.Internal {
             int entriesPerSector = sectorSize / 4;
             int fatSectorIndex = checked((int)(sector / entriesPerSector));
             if (fatSectorIndex >= fatSectorIds.Count) {
-                throw new InvalidDataException("The FAT does not contain the requested sector entry.");
+                throw Corrupt(FatSectorsField, "The FAT does not contain the requested sector entry.");
             }
             uint fatSectorId = fatSectorIds[fatSectorIndex];
             if (!cache.TryGetValue(fatSectorId, out byte[]? fatSector)) {

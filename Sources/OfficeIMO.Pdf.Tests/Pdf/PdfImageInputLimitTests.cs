@@ -9,7 +9,7 @@ public class PdfImageInputLimitTests {
         byte[] image = PdfPngTestImages.CreateRgbPng(25, 50, 75);
         using var stream = new ChunkedNonSeekableStream(image, maximumChunkSize: 3);
         PdfDocument document = PdfDocument.Load(BuildPdf());
-        var options = new PdfImageStampOptions { MaximumEncodedImageBytes = 16 };
+        var options = new PdfImageStampOptions { MaxEncodedImageBytes = 16 };
 
         Assert.Throws<InvalidDataException>(() => document.Stamp.Image(stream, options));
         Assert.InRange(stream.BytesRead, 17, 19);
@@ -28,7 +28,7 @@ public class PdfImageInputLimitTests {
     public void ImageStampBoundsCallerBytesBeforeMutation() {
         byte[] image = PdfPngTestImages.CreateRgbPng(25, 50, 75);
         PdfDocument document = PdfDocument.Load(BuildPdf());
-        var options = new PdfImageStampOptions { MaximumEncodedImageBytes = image.Length - 1L };
+        var options = new PdfImageStampOptions { MaxEncodedImageBytes = image.Length - 1L };
 
         Assert.Throws<InvalidDataException>(() => document.Stamp.Image(image, options));
         Assert.Empty(document.Images.Extract());
@@ -41,7 +41,7 @@ public class PdfImageInputLimitTests {
         Buffer.BlockCopy(image, 0, prefixed, 7, image.Length);
         using var stream = new MemoryStream(prefixed);
         stream.Position = 7;
-        var options = new PdfImageStampOptions { MaximumEncodedImageBytes = image.Length };
+        var options = new PdfImageStampOptions { MaxEncodedImageBytes = image.Length };
 
         PdfDocument stamped = PdfDocument.Load(BuildPdf()).Stamp.Image(stream, options);
 

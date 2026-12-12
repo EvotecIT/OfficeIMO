@@ -88,7 +88,7 @@ left: OfficeIMO.OfficeLength.Centimeters(2),top: OfficeIMO.OfficeLength.Centimet
                 document.AddParagraph("Hello World");
                 document.Save();
 
-                byte[] pdfBytes = document.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
+                byte[] pdfBytes = document.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
                 File.WriteAllBytes(pdfPath, pdfBytes);
             }
         }

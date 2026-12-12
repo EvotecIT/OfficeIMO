@@ -133,14 +133,14 @@ internal static class BrowserPortablePdfProfile {
     internal static HtmlPdfExportOptions CreateHtmlOptions(BrowserPdfProfile profile) {
         FontPackData data = Data.Value;
         FallbackFontData? fallback = Fallback;
+        PdfCreateOptions pdfOptions = CreateOptions(profile);
+        pdfOptions.FontFamily = data.DefaultPdfFontFamily.FamilyName;
+        pdfOptions.ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic();
         return new HtmlPdfExportOptions {
             DefaultFontFamily = fallback != null ? DefaultLayoutFontFamilies : DefaultFontFamily,
             Fonts = CreateLayoutFonts(data, fallback),
-            PdfOptions = CreateOptions(profile),
-            FontFamily = data.DefaultPdfFontFamily,
-            TextShapingMode = PdfTextShapingMode.LatinLigatures,
-            TextShapingProvider = OfficeHarfBuzzTextShapingProvider.Instance,
-            ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic()
+            PdfOptions = pdfOptions,
+            TextShapingProvider = OfficeHarfBuzzTextShapingProvider.Instance
         };
     }
 

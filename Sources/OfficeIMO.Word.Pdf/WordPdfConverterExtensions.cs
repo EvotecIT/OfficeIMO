@@ -12,10 +12,15 @@ namespace OfficeIMO.Word.Pdf {
         /// Converts the specified <see cref="WordDocument"/> to a PDF document and returns conversion diagnostics with it.
         /// </summary>
         internal static PdfCore.PdfDocumentConversionResult ConvertToPdfWithEvidence(this WordDocument document, WordPdfExportOptions? options = null, CancellationToken cancellationToken = default) {
-        cancellationToken.ThrowIfCancellationRequested();
+            cancellationToken.ThrowIfCancellationRequested();
             ArgumentNullException.ThrowIfNull(document);
+            return ConvertEffective(document, WordPdfExportOptions.CreateEffective(options), cancellationToken);
+        }
 
-            WordPdfExportOptions operation = (options ?? new WordPdfExportOptions()).CloneForConversion();
+        /// <summary>Converts with options already copied and validated by <see cref="WordPdfExportOptions.CreateEffective"/>.</summary>
+        private static PdfCore.PdfDocumentConversionResult ConvertEffective(WordDocument document, WordPdfExportOptions operation, CancellationToken cancellationToken) {
+            cancellationToken.ThrowIfCancellationRequested();
+            ArgumentNullException.ThrowIfNull(document);
             operation.CancellationToken = cancellationToken;
             operation.CancellationToken.ThrowIfCancellationRequested();
             EnsureNativeParagraphBudget(document, operation);
@@ -25,8 +30,8 @@ namespace OfficeIMO.Word.Pdf {
             snapshot.FilePath = document.FilePath;
             document = snapshot;
             try {
-                if (operation.DateTimeFieldUpdateOptions != null) {
-                    snapshot.UpdateFields(operation.DateTimeFieldUpdateOptions);
+                if (operation.DateTimeFields == WordDateTimeFieldMode.Refresh) {
+                    snapshot.UpdateFields(new WordFieldUpdateOptions { CurrentDateTime = operation.CurrentDateTime, DateTimeFieldsOnly = true });
                     operation.CancellationToken.ThrowIfCancellationRequested();
                 }
                 PdfCore.PdfDocument pdf;
@@ -74,7 +79,6 @@ namespace OfficeIMO.Word.Pdf {
         /// <summary>Refuses a main story with more paragraphs than the export limit before any layout work or snapshot.</summary>
         private static void EnsureNativeParagraphBudget(WordDocument document, WordPdfExportOptions options) {
             int limit = options.MaxParagraphs;
-            ArgumentOutOfRangeException.ThrowIfNegativeOrZero(limit, nameof(WordPdfExportOptions.MaxParagraphs));
             long count = 0;
             foreach (OfficeXmlNode _ in document.DocumentNode().Descendants(WordXml.W, "p")) {
                 if (++count > limit) {

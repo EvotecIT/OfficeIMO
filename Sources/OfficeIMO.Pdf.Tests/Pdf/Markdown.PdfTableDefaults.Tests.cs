@@ -14,9 +14,9 @@ public class MarkdownPdfTableDefaultsTests {
     public void TablePresentationIsOptInAndAuthoredAlignmentIsPreserved(bool? applyTheme) {
         const string markdown = "| Default | Authored |\n| --- | ---: |\n| 12 | 12 |\n| 3456 | 3456 |\n";
         var options = new MarkdownPdfExportOptions {
-            ResourcePolicy = PdfCore.PdfResourcePolicy.CreatePortableDeterministic()
+            PdfOptions = { ResourcePolicy = PdfCore.PdfResourcePolicy.CreatePortableDeterministic() }
         };
-        if (applyTheme.HasValue) options.ApplyDefaultTheme = applyTheme.Value;
+        if (applyTheme == true) options.Theme = MarkdownVisualTheme.Default();
 
         using var document = MarkdownDocument.Parse(markdown).ToPdf(options);
         byte[] bytes = document.ToBytes();
@@ -37,8 +37,8 @@ public class MarkdownPdfTableDefaultsTests {
     public void ExplicitNumericAlignmentPolicyIsRetained() {
         const string markdown = "| Qty |\n| --- |\n| 12 |\n| 3456 |\n";
         var options = new MarkdownPdfExportOptions {
-            ResourcePolicy = PdfCore.PdfResourcePolicy.CreatePortableDeterministic(),
-            Style = new MarkdownPdfStyle { TableStyle = new PdfCore.PdfTableStyle { RightAlignNumeric = true } }
+            Style = new MarkdownPdfStyle { TableStyle = new PdfCore.PdfTableStyle { RightAlignNumeric = true } },
+            PdfOptions = { ResourcePolicy = PdfCore.PdfResourcePolicy.CreatePortableDeterministic() }
         };
 
         using var document = MarkdownDocument.Parse(markdown).ToPdf(options);
