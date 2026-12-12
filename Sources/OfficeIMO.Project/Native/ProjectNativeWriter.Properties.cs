@@ -26,6 +26,10 @@ internal sealed partial class ProjectNativeWriter {
         Property("/Settings/StartDate", 0x02400002, 4, Date); Property("/Settings/FinishDate", 0x02400003, 4, Date);
         Property("/Settings/StatusDate", 0x0240003e, 4, Date);
         Property("/Settings/ScheduleFromStart", 0x02400004, 2, value => BitConverter.GetBytes((short)((bool)value ? 1 : 0)));
+        if (_profile == ProjectNativeProfile.Mpp14)
+            Property("/Settings/MultipleCriticalPaths", ProjectNativeSchedulingProfile.MultipleCriticalPaths, 2,
+                value => BitConverter.GetBytes((short)((bool)value ? 1 : 0)));
+        else if (_new && _document.Settings.MultipleCriticalPaths == false) Handle("/Settings/MultipleCriticalPaths");
         int? threshold = _document.Settings.CriticalSlackLimitDays;
         if (_profile == ProjectNativeProfile.Mpp14 &&
             (!threshold.HasValue || ProjectNativeSchedulingProfile.SupportsCriticalLimit(threshold.Value)))

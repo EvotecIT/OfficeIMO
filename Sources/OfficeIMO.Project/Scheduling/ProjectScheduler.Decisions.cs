@@ -1,7 +1,8 @@
 namespace OfficeIMO.Project;
 
 internal sealed partial class ProjectScheduler {
-    private bool UsesLateDates(Node node) => _document.Settings.ScheduleFromStart == false ||
+    private bool UsesLateDates(Node node) =>
+        _document.Settings.ScheduleFromStart == false && node.Task.ConstraintType != ProjectConstraintType.AsSoonAsPossible ||
         node.Task.ConstraintType == ProjectConstraintType.AsLateAsPossible;
 
     private List<ProjectScheduleDecision>? Trace(Node node, bool late) =>

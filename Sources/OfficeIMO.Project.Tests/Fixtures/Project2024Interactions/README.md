@@ -14,3 +14,11 @@ Microsoft Project desktop 16.0.20625.20206 saved each MPP and XML pair. Unless s
 Run the schedule-corpus verifier from [Build/Project](../../../../Build/Project/README.md) to compare stored dates, float, critical flags and durations against both input paths.
 
 - **Limit1** and **Limit2** use three parallel automatic tasks starting at 08:00 on Monday 5 October 2026. Durations are one, two and three days. With multiple critical paths disabled, the one-day threshold marks the second and third tasks critical. The two-day threshold marks all three. Free and total slack remain 960, 480 and 0 minutes.
+
+## Multiple critical paths
+
+**Branches** starts on Monday 5 October 2026 with automatic tasks of one, two and three days and a fourth one-day predecessor called Short (UID 6). Check follows task 1. Review follows tasks 1, 2 and 6. With multiple critical paths enabled, Check finishes on Tuesday with zero slack and Short retains 480 minutes. The independently created MPP14 reopened in Project with the same task flags and total slack.
+
+**PathDeadline** gives Check a Wednesday deadline and Review a Tuesday deadline. **Future** moves the Check deadline to Friday, beyond the Wednesday project finish. Both exports retain 480 minutes of slack on Check and zero on Review.
+
+The remaining cases schedule from a Wednesday 7 October finish. **Reverse** and **BackFalse** keep the six tasks explicitly as soon as possible. **BackDefault** and **BackSingle** set them as late as possible. Reverse and BackDefault enable multiple critical paths. BackFalse and BackSingle disable them. Compare Check on Tuesday or Wednesday and the separation between the actual, early and late dates of Short.

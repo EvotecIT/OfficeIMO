@@ -117,6 +117,7 @@ internal sealed partial class ProjectMpxWriter {
     private void Settings() {
         var s = _document.Settings;
         // MPX has no stored threshold. A zero value is equivalent to the default on reopen.
+        if (s.MultipleCriticalPaths == false) Handle("/Settings/MultipleCriticalPaths");
         if (s.CriticalSlackLimitDays == 0) Handle("/Settings/CriticalSlackLimitDays");
         if (s.CurrencyDigits > 2) throw new NotSupportedException("MPX supports at most two currency decimal digits.");
         if (s.CurrencySymbol != null && ProjectMpxValues.Empty(s.CurrencySymbol))

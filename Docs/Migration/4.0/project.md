@@ -45,6 +45,10 @@ var definition = project.CustomFields.Single(f => f.FieldId == "188743731");
 project.SetCustomFieldValue(task, definition, "Engineering");
 ```
 
+## Task dates in finish-based schedules
+
+When scheduling from the finish, an explicit `ProjectConstraintType.AsSoonAsPossible` now selects early dates. For tasks intended to use late dates, set `AsLateAsPossible` or leave the constraint unset. Recalculate before comparing slack. Check `Settings.MultipleCriticalPaths` and `Settings.CriticalSlackLimitDays` on imported XML or MPP14 schedules because these settings affect which tasks are critical.
+
 ## Defaults on newly calculated schedules
 
 When applying an assignment calculation to a new plan, OfficeIMO fills missing display IDs in outline and resource order, sets absent task and resource flags to their scheduling defaults and assigns zero working-day lag where neither a duration nor a percentage was specified. Set explicit values before recalculation if your plan requires different values. Loaded documents retain their original missing values. Recompile calls to `NormalizeDisplayIds()` for its new optional parameter. Pass `overwriteExplicit: false` to preserve explicit IDs when adding rows. The PowerShell task and resource add commands use this mode. Call `$project.NormalizeDisplayIds()` to renumber the whole document intentionally.

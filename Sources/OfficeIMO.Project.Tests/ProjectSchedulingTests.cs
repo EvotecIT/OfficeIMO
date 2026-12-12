@@ -13,6 +13,64 @@ public sealed class ProjectSchedulingTests {
         return document;
     }
     [Theory]
+    [InlineData("Branches", true)]
+    [InlineData("PathDeadline", true)]
+    [InlineData("Future", true)]
+    [InlineData("Reverse", true)]
+    [InlineData("BackDefault", true)]
+    [InlineData("BackSingle", false)]
+    [InlineData("BackFalse", false)]
+    public void PathBoundariesAndSchedulingPreferencesMatchProject(string fixture, bool multiple) {
+        string FileName(string extension) => ProjectNativeTests.Fixture(fixture + extension, "Project2024Interactions");
+        using var xml = ProjectDocument.Load(FileName(".xml"));
+        using var native = ProjectDocument.Load(FileName(".mpp"));
+        foreach (var source in new[] { xml, native }) {
+            Assert.Equal(multiple, source.Settings.MultipleCriticalPaths);
+            var result = source.CalculateSchedule(new ProjectScheduleOptions { RequireQualifiedNativeInput = true });
+            result.Report.ThrowIfErrors();
+            var leaves = result.Tasks.Where(t => t.TaskUid > 0).ToArray();
+            Assert.Equal(6, leaves.Length);
+            foreach (var row in leaves) {
+                var expected = xml.Tasks.GetByUid(row.TaskUid);
+                Assert.Equal(expected.Start, row.Start);
+                Assert.Equal(expected.Finish, row.Finish);
+                Assert.Equal(expected.EarlyStart, row.EarlyStart);
+                Assert.Equal(expected.EarlyFinish, row.EarlyFinish);
+                Assert.Equal(expected.LateStart, row.LateStart);
+                Assert.Equal(expected.LateFinish, row.LateFinish);
+                Assert.Equal(expected.FreeSlackMinutes, row.FreeSlackMinutes);
+                Assert.Equal(expected.TotalSlackMinutes, row.TotalSlackMinutes);
+                Assert.Equal(expected.IsCritical, row.IsCritical);
+            }
+            Assert.False(source.IsModified);
+        }
+    }
+
+    [Fact]
+    public void MultiplePathsSurviveStrictNativeAndXmlSaveAndInvalidateOlderResults() {
+        using var project = Standard();
+        var shortTask = project.Tasks.Add("Short");
+        shortTask.Duration = ProjectDuration.WorkingDays(1);
+        project.Tasks.Add("Long").Duration = ProjectDuration.WorkingDays(3);
+        var original = project.CalculateSchedule();
+        Assert.Equal(960m, original.Tasks.Single(t => t.TaskUid == shortTask.Uid).TotalSlackMinutes);
+        project.Settings.MultipleCriticalPaths = true;
+        Assert.Throws<InvalidOperationException>(() => project.ApplySchedule(original));
+        project.Recalculate(new ProjectScheduleOptions { CalculateAssignments = true });
+        using var xml = ProjectDocument.Parse(project.ToXml());
+        Assert.True(xml.Settings.MultipleCriticalPaths);
+        using var output = new MemoryStream();
+        project.Save(output, new ProjectSaveOptions { Format = ProjectFileFormat.Mpp14 });
+        output.Position = 0;
+        using var reopened = ProjectDocument.Load(output);
+        Assert.True(reopened.Settings.MultipleCriticalPaths);
+        Assert.True(reopened.Tasks.GetByUid(shortTask.Uid).IsCritical);
+        Assert.Equal(0m, reopened.Tasks.GetByUid(shortTask.Uid).TotalSlackMinutes);
+        Assert.Contains(project.AssessSave(new ProjectSaveOptions { Format = ProjectFileFormat.Mpx4 }).Diagnostics,
+            d => d.Location == "/Settings/MultipleCriticalPaths" && d.LossKind != OfficeConversionLossKind.None);
+    }
+
+    [Theory]
     [InlineData(1)]
     [InlineData(2)]
     public void NativeCriticalLimitIncludesPositiveSlackAndAllowsAnExplicitZero(int days) {

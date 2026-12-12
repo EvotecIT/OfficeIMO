@@ -173,3 +173,6 @@ OfficeIMO.Project.ProjectAssignment.ReadRichNotes(System.Threading.CancellationT
 OfficeIMO.Project.ProjectAssignment.SetRichNotes(OfficeIMO.Rtf.RtfDocument! notes, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> void
 OfficeIMO.Project.ProjectResource.ReadRichNotes(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Rtf.RtfDocument?
 OfficeIMO.Project.ProjectResource.SetRichNotes(OfficeIMO.Rtf.RtfDocument! notes, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> void
+OfficeIMO.Project.ProjectSettings.MultipleCriticalPaths.get -> bool?
+OfficeIMO.Project.ProjectSettings.MultipleCriticalPaths.set -> void
+static OfficeIMO.Project.ProjectSettingsFluent.MultipleCriticalPaths(this OfficeIMO.Project.ProjectSettings! projectSettings, bool? value = true) -> OfficeIMO.Project.ProjectSettings!

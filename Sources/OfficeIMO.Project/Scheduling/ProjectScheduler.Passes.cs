@@ -14,10 +14,14 @@ internal sealed partial class ProjectScheduler {
                 if (node.Allocation != null) node.Minutes = node.Allocation.Build(node.EarlyAnchor, true).Duration;
                 continue;
             }
-            DateTime start = Snap(node, origin, true);
+            // In a finish-scheduled plan with separate paths, a late root starts
+            // its own forward pass at the bound established by the backward pass.
+            DateTime boundary = _document.Settings.ScheduleFromStart == false && _document.Settings.MultipleCriticalPaths == true &&
+                node.In.Count == 0 && UsesLateDates(node) ? node.LateStart : origin;
+            DateTime start = Snap(node, boundary, true);
             if (node.In.Count == 0) {
-                trace?.Add(new ProjectScheduleDecision(ProjectScheduleRule.ProjectBoundary, origin, null));
-                if (start != origin) trace?.Add(new ProjectScheduleDecision(ProjectScheduleRule.Calendar, start, null));
+                trace?.Add(new ProjectScheduleDecision(ProjectScheduleRule.ProjectBoundary, boundary, null));
+                if (start != boundary) trace?.Add(new ProjectScheduleDecision(ProjectScheduleRule.Calendar, start, null));
             }
             bool hasDependencyBound = false;
             foreach (var link in node.In) {
@@ -65,8 +69,17 @@ internal sealed partial class ProjectScheduler {
                 var allocation = node.Allocation.Build(node.EarlyStart, true);
                 node.EarlyStart = allocation.Start; node.EarlyFinish = allocation.Finish; node.Minutes = allocation.Duration;
             }
+            // An explicitly early terminal task acquires its own finish after
+            // the backward pass. Its predecessors keep their original late bounds.
+            if (_document.Settings.ScheduleFromStart == false && IsPathEnd(node) &&
+                !UsesLateDates(node) && !task.Deadline.HasValue) {
+                node.LateStart = node.EarlyStart;
+                node.LateFinish = node.EarlyFinish;
+            }
         }
     }
+    private bool IsPathEnd(Node node) => _document.Settings.MultipleCriticalPaths == true && node.Out.Count == 0;
+
     private void Backward(DateTime horizon) {
         ProjectCalendarMath.Local(horizon);
         foreach (var node in _order.AsEnumerable().Reverse()) {
@@ -84,11 +97,13 @@ internal sealed partial class ProjectScheduler {
                 node.LateStart = node.EarlyStart; node.LateFinish = node.EarlyFinish; node.LateAnchor = node.EarlyAnchor;
                 continue;
             }
-            DateTime finish = Snap(node, horizon, false);
-            trace?.Add(new ProjectScheduleDecision(ProjectScheduleRule.ProjectBoundary, null, horizon));
-            if (finish != horizon) trace?.Add(new ProjectScheduleDecision(ProjectScheduleRule.Calendar, null, finish));
+            bool pathEnd = IsPathEnd(node) && _document.Settings.ScheduleFromStart != false;
+            DateTime boundary = pathEnd && !task.Deadline.HasValue ? node.EarlyFinish : horizon;
+            DateTime finish = Snap(node, boundary, false);
+            trace?.Add(new ProjectScheduleDecision(ProjectScheduleRule.ProjectBoundary, null, boundary));
+            if (finish != boundary) trace?.Add(new ProjectScheduleDecision(ProjectScheduleRule.Calendar, null, finish));
             if (task.Deadline.HasValue && task.Deadline.Value <= finish) {
-                finish = task.Deadline.Value;
+                finish = pathEnd && task.Deadline.Value < node.EarlyFinish ? node.EarlyFinish : task.Deadline.Value;
                 trace?.Add(new ProjectScheduleDecision(ProjectScheduleRule.Deadline, null, finish));
             }
             // Percentage lags need assignment-derived effort duration before predecessor inversion.
@@ -183,11 +198,11 @@ internal sealed partial class ProjectScheduler {
         var results = new Dictionary<ProjectTask, ProjectTaskSchedule>();
         foreach (var node in _order) {
             _token.ThrowIfCancellationRequested();
-            decimal total = node.Task.ConstraintType == ProjectConstraintType.AsLateAsPossible ? 0m : MinutesBetween(node, node.EarlyStart, node.LateStart);
+            decimal total = _document.Settings.ScheduleFromStart != false && node.Task.ConstraintType == ProjectConstraintType.AsLateAsPossible ? 0m : MinutesBetween(node, node.EarlyStart, node.LateStart);
             if (node.Allocation != null) node.Plan = node.Allocation.Build(node.PlanAnchor, true, true);
             if (node.Plan != null && (node.Plan.Start != node.Start || node.Plan.Finish != node.Finish))
                 Error("PROJECT_ASSIGNMENT_BOUND_CONFLICT", "Final assignment intervals differ from the task boundaries established by scheduling.", node.Task);
-            decimal free = MinutesBetween(node, node.Finish, horizon);
+            decimal free = IsPathEnd(node) && !node.Task.Deadline.HasValue ? 0m : MinutesBetween(node, node.Finish, horizon);
             foreach (var link in node.Out) {
                 var successor = _nodes[link.Successor];
                 DateTime bound = Lag(link, BeforeDelay(successor, ToFinish(link), late: false), true);

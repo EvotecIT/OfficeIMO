@@ -92,6 +92,12 @@
       }
     },
     {
+      "id": "project-path-dates",
+      "title": "Task dates in finish-based schedules",
+      "action": "change",
+      "replacement": "When scheduling from the finish, an explicit `ProjectConstraintType.AsSoonAsPossible` now selects early dates. For tasks intended to use late dates, set `AsLateAsPossible` or leave the constraint unset. Recalculate before comparing slack. Check `Settings.MultipleCriticalPaths` and `Settings.CriticalSlackLimitDays` on imported XML or MPP14 schedules because these settings affect which tasks are critical."
+    },
+    {
       "id": "project-calculated-defaults",
       "title": "Defaults on newly calculated schedules",
       "action": "change",
