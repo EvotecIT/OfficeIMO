@@ -61,7 +61,7 @@ public static partial class Fb2Reader {
             return omitted;
         }
 
-        private void ApplyFormatting(XElement source, XElement target) {
+        private XElement ApplyFormatting(XElement source, XElement target) {
             var properties = new Dictionary<string, string>();
             if (source.Name == Fb + "style") {
                 string name = (string?)source.Attribute("name") ?? "";
@@ -78,17 +78,27 @@ public static partial class Fb2Reader {
                 }
                 if (omitted) Report("FB2_STYLE_OMITTED", "Some inline formatting was omitted.", source.Name.LocalName + "/@style");
             }
+            // The static book exports keep semantic markup but discard CSS. Nest combined
+            // styles and leave the anchor and language on the outer element.
+            XElement content = target;
             if (target.Name.LocalName == "span" && source.Name == Fb + "style") {
-                if (properties.TryGetValue("font-weight", out var weight) && weight is "bold" or "700") {
-                    target.Name = "strong";
-                    properties.Remove("font-weight");
-                } else if (properties.TryGetValue("font-style", out var slant) && slant == "italic") {
-                    target.Name = "em";
-                    properties.Remove("font-style");
+                void Emphasize(string property, string tag) {
+                    if (content.Name.LocalName == "span") content.Name = tag;
+                    else {
+                        var inner = new XElement(tag);
+                        content.Add(inner);
+                        content = inner;
+                    }
+                    properties.Remove(property);
                 }
+                if (properties.TryGetValue("font-weight", out var weight) && weight is "bold" or "700")
+                    Emphasize("font-weight", "strong");
+                if (properties.TryGetValue("font-style", out var slant) && slant == "italic")
+                    Emphasize("font-style", "em");
             }
             if (properties.Count > 0)
                 target.SetAttributeValue("style", string.Join("; ", properties.Select(pair => pair.Key + ": " + pair.Value)));
+            return content;
         }
     }
 }

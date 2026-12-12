@@ -325,7 +325,7 @@ public sealed partial class OfficeWorkflowRunnerTests {
         string output = Path.Combine(scope.Path, "ridge." + extension);
         await File.WriteAllTextAsync(input, """
             <FictionBook xmlns="http://www.gribuser.ru/xml/fictionbook/2.0" xmlns:l="http://www.w3.org/1999/xlink">
-              <stylesheet type="text/css">.marker { font-weight: bold; }</stylesheet>
+              <stylesheet type="text/css">.marker { font-weight: bold; font-style: italic; }</stylesheet>
               <description><title-info><book-title>North ridge</book-title><lang>en</lang></title-info></description>
               <body><section><title><p>Approach</p></title><section><title><p>Pass</p></title>
                 <p><style name="marker">Snow line</style> <a type="note" l:href="#n">1</a><image l:href="#marker" alt="Trail marker"/></p>
@@ -339,6 +339,8 @@ public sealed partial class OfficeWorkflowRunnerTests {
         if (extension == "docx") {
             using WordDocument document = WordDocument.Load(output);
             Assert.Equal("North ridge", document.Properties.Title);
+            Assert.Contains(document.Paragraphs.SelectMany(paragraph => paragraph.GetRuns()),
+                run => run.Text.Contains("Snow line") && run.Bold && run.Italic);
             Assert.Single(document.Images);
             text = string.Join(" ", document.Paragraphs.Select(paragraph => paragraph.Text));
         } else {
@@ -347,6 +349,8 @@ public sealed partial class OfficeWorkflowRunnerTests {
         }
         Assert.Contains("Pass", text);
         Assert.Contains("Snow line", text);
+        if (extension == "html") Assert.Contains("<strong><em>Snow line</em></strong>", text);
+        if (extension == "md") Assert.Contains("***Snow line***", text);
         Assert.Contains("Measured in May", text);
     }
 

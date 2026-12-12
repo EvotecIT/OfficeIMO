@@ -132,7 +132,7 @@ public static partial class Fb2Reader {
                         target.SetAttributeValue(span, Ordinal(count));
             }
 
-            ProjectAttributes(source, target);
+            XElement content = ProjectAttributes(source, target);
             if (name == "title") {
                 bool previousParagraph = false;
                 foreach (XNode child in source.Nodes()) {
@@ -142,13 +142,13 @@ public static partial class Fb2Reader {
                     previousParagraph |= paragraph;
                 }
             } else if (tag != "br") {
-                target.Add(source.Nodes().Select(child => Render(child, body, level + (name == "section" ? 1 : 0))));
+                content.Add(source.Nodes().Select(child => Render(child, body, level + (name == "section" ? 1 : 0))));
             }
             return target;
         }
 
-        private void ProjectAttributes(XElement source, XElement target) {
-            if (source.Name == Fb + "style" || source.Attribute("style") != null) ApplyFormatting(source, target);
+        private XElement ProjectAttributes(XElement source, XElement target) {
+            XElement content = source.Name == Fb + "style" || source.Attribute("style") != null ? ApplyFormatting(source, target) : target;
             foreach (XAttribute attribute in source.Attributes()) {
                 token.ThrowIfCancellationRequested();
                 if (attribute.IsNamespaceDeclaration || target.Attribute(attribute.Name) != null ||
@@ -162,6 +162,7 @@ public static partial class Fb2Reader {
                     continue;
                 Report("FB2_ATTRIBUTE_OMITTED", "A FictionBook attribute is outside the EPUB projection.", location);
             }
+            return content;
         }
     }
 }
