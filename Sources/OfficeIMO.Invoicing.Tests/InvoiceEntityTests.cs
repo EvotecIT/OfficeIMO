@@ -1,6 +1,18 @@
 namespace OfficeIMO.Invoicing.Tests;
 
 public class InvoiceEntityTests {
+    [Theory]
+    [InlineData("GB", "GD001")]
+    [InlineData("GB", "HA500")]
+    [InlineData("FR", "DE303265043")]
+    public void NationalVatLettersCanLookLikeACountryPrefix(string country, string identifier) {
+        var invoice = InvoiceFixture.Create();
+        invoice.Seller.Address.CountryCode = country;
+        invoice.Seller.TaxRegistrations[0].Identifier = identifier;
+        Assert.DoesNotContain(InvoiceModelValidator.Validate(invoice).Diagnostics,
+            d => d.Location == "Seller.TaxRegistrations[0].Identifier");
+    }
+
     [Fact]
     public void ModelReportsInvalidAndUnknownSchemesWithoutRewritingValues() {
         var invoice = InvoiceFixture.Create();

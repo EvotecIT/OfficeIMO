@@ -28,13 +28,17 @@ public static partial class InvoiceModelValidator {
     private static EntityScheme? RegistrationScheme(InvoiceTaxRegistration registration, string? country) {
         string id = registration.SchemeId;
         if (registration.Kind == InvoiceTaxRegistrationKind.Vat) {
-            // The issuing country may differ from the postal address.
             string value = registration.Identifier;
-            bool prefixed = value.Length >= 2 && char.IsLetter(value[0]) && char.IsLetter(value[1]);
-            string? prefix = prefixed ? value.Substring(0, 2) : country;
-            if (prefix?.Length != 2) return null;
-            if (!prefixed && prefix.Equals("GR", StringComparison.OrdinalIgnoreCase)) prefix = "EL";
-            id = prefix.Equals("GB", StringComparison.OrdinalIgnoreCase) ? "GB.VAT" : "EU.VAT." + prefix;
+            var national = VatScheme(string.Equals(country, "GR", StringComparison.OrdinalIgnoreCase) ? "EL" : country);
+            if (value.Length < 2 || !char.IsLetter(value[0]) || !char.IsLetter(value[1])) return national;
+
+            // A French national key can itself look like an issuer prefix. UK GD and HA
+            // numbers also begin with letters. Let the schemes decide ambiguous cases.
+            var issuer = VatScheme(value.Substring(0, 2));
+            if (national == null || issuer == national || issuer?.IsValid(value) == true) return issuer;
+            var status = national.Validate(value).Status;
+            return status is EntityValidationStatus.Valid or EntityValidationStatus.NotAllocated or EntityValidationStatus.InvalidCheckDigit
+                ? national : issuer;
         } else if (id.Equals("NIP", StringComparison.OrdinalIgnoreCase)) {
             return PolandSchemes.Nip;
         } else if (registration.Kind == InvoiceTaxRegistrationKind.Fiscal && id == InvoiceTaxRegistration.TaxScheme) {
@@ -49,6 +53,12 @@ public static partial class InvoiceModelValidator {
         }
         return EntityCatalog.Default.TryGetScheme(id, out var scheme) && scheme != null &&
             (scheme.Kind == EntityKind.TaxId || scheme.Kind == EntityKind.VatId) ? scheme : null;
+    }
+
+    private static EntityScheme? VatScheme(string? prefix) {
+        if (prefix?.Length != 2) return null;
+        string id = prefix.Equals("GB", StringComparison.OrdinalIgnoreCase) ? "GB.VAT" : "EU.VAT." + prefix;
+        return EntityCatalog.Default.TryGetScheme(id, out var scheme) ? scheme : null;
     }
 
     internal static void CheckProvider(InvoicePayment payment, string path, InvoiceDiagnosticBuffer diagnostics) {
