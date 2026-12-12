@@ -533,7 +533,7 @@ namespace OfficeIMO.Word {
 
         // A display equation has no ordinary paragraph text. It can end up paired with the
         // final inserted equation, leaving the rest of the deleted section after the story end.
-        private static void AlignDeletedEquationBlock(OfficeXmlNode container, WordComparisonOptions options) {
+        private static void AlignDeletedEquationBlock(OfficeXmlNode container, IReadOnlyDictionary<OfficeXmlNode, OfficeXmlNode> mergedParagraphs, WordComparisonOptions options) {
             if (!container.Is(W, "body")) return;
             var tail = container.LastChild;
             if (tail.Is(W, "sectPr")) tail = tail.PreviousSibling;
@@ -576,7 +576,19 @@ namespace OfficeIMO.Word {
                 if (node.Child(OfficeXmlNamespaces.Math, "oMathPara").Exists) TrackInsertedParagraphContent(node, options);
             }
 
-            // Move only deleted content. The inserted equation keeps the final, untracked
+            // Rejection restores the original equation at the caption. Carry its previous
+            // paragraph properties there while keeping both inserted paragraphs formatted as edited.
+            var equationProperties = first.Child(W, "pPr");
+            var change = equationProperties.Child(W, "pPrChange");
+            var previous = change.Exists ? change.Child(W, "pPr") : equationProperties;
+            var captionProperties = anchor.Child(W, "pPr");
+            captionProperties.RemoveChildren(W, "pPrChange");
+            if (!SameProperties(Without(previous, "rPr", "sectPr"), Without(captionProperties, "rPr", "sectPr"))) {
+                SetPropertyChild(captionProperties, CreatePropertiesChange(captionProperties, "pPrChange", previous, options), order: null);
+            }
+            if (change.Exists) change.Remove();
+
+            // The inserted equation keeps the final, untracked
             // paragraph mark, and the deleted block ends with the inserted paragraph break.
             var deletion = first.Child(W, "del");
             deletion.Remove();
@@ -584,6 +596,12 @@ namespace OfficeIMO.Word {
             var insertedMark = Mark(anchor, "ins");
             insertedMark.Remove();
             MoveMark(first, anchor);
+            if (mergedParagraphs.TryGetValue(first, out var insertedEquation)) {
+                var editedProperties = Without(insertedEquation.Child(W, "pPr"), "pPrChange");
+                editedProperties.Child(W, "rPr").RemoveChildren(W, "del");
+                equationProperties.Remove();
+                first.InsertBefore(editedProperties, first.FirstChild);
+            }
             MoveMark(tail, unmarked);
             tail.Child(W, "pPr").Child(W, "rPr").Append(insertedMark);
             var before = anchor.NextSibling;
@@ -613,12 +631,12 @@ namespace OfficeIMO.Word {
         /// deleted paragraph after it, as Word's compare writes it. Accepting gives the same text, and rejecting gives the
         /// original back without the empty paragraph the deleted mark would otherwise leave.
         /// </summary>
-        private static void MergeInsertedTextIntoFollowingDeletedParagraphs(OfficeXmlNode container) {
-            if (container.IsNone) return;
-            // A paragraph that took the text keeps it: the text moves once, into the paragraph right after it.
-            var merged = new HashSet<OfficeXmlNode>();
+        private static Dictionary<OfficeXmlNode, OfficeXmlNode> MergeInsertedTextIntoFollowingDeletedParagraphs(OfficeXmlNode container) {
+            // Remember the inserted paragraph so its formatting survives a later split.
+            var merged = new Dictionary<OfficeXmlNode, OfficeXmlNode>();
+            if (container.IsNone) return merged;
             foreach (OfficeXmlNode paragraph in container.Children(W, "p").ToList()) {
-                if (!paragraph.IsAttached || merged.Contains(paragraph) || !HasDeletedMark(paragraph)) continue;
+                if (!paragraph.IsAttached || merged.ContainsKey(paragraph) || !HasDeletedMark(paragraph)) continue;
                 // Markers that hold no content (bookmarks, comment ranges and references, proofing marks) move with the inserted text.
                 List<OfficeXmlNode> content = paragraph.Children().ToList().Where(child => !child.Is(W, "pPr")).ToList();
                 if (!content.Any(IsInserted) || !content.All(child => IsInserted(child) || IsEmptyMarker(child))) continue;
@@ -630,8 +648,9 @@ namespace OfficeIMO.Word {
                     next.InsertBefore(child, reference);
                 }
                 paragraph.Remove();
-                merged.Add(next);
+                merged.Add(next, paragraph);
             }
+            return merged;
 
             static bool IsInserted(OfficeXmlNode child) {
                 if (child.Is(W, "ins")) return true;

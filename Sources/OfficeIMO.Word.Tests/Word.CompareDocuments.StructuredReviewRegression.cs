@@ -73,8 +73,23 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
-        public void CompareStructureRestoresParagraphsWhenACellIsCondensedAfterARowDeletion() {
-            string prefix = Path.Combine(_directoryWithFiles, "compare_condensed_cell");
+        public void CompareStructurePairsEditedRowsSharingARepeatedKey() {
+            string prefix = Path.Combine(_directoryWithFiles, "compare_repeated_row_key");
+            string source = prefix + "_source.docx", target = prefix + "_target.docx";
+            CreateDocumentWithTables(source, CreateComparisonTable(new[] { "K", "Alpha item" }, new[] { "K", "Beta original" }));
+            CreateDocumentWithTables(target, CreateComparisonTable(new[] { "K", "Beta original edited" }, new[] { "K", "Gamma" }));
+
+            WordComparisonResult result = WordDocumentComparer.Compare(source, target);
+
+            Assert.Contains(result.Findings, f => f.Scope == WordComparisonScope.TableCell &&
+                f.SourceText == "Beta original" && f.TargetText == "Beta original edited");
+        }
+
+        [Theory]
+        [InlineData(false)]
+        [InlineData(true)]
+        public void CompareStructureRestoresParagraphsWhenACellIsCondensedAfterARowDeletion(bool withPicture) {
+            string prefix = Path.Combine(_directoryWithFiles, "compare_condensed_cell_" + withPicture);
             string source = prefix + "_source.docx", target = prefix + "_target.docx", output = prefix + "_output.docx";
             Table original = CreateComparisonTable(new[] { "Obsolete", "Introduction" }, new[] { "Standard commercial terms and conditions", "Initial fee" });
             TableCell details = original.Descendants<TableCell>().Last();
@@ -86,12 +101,22 @@ namespace OfficeIMO.Tests {
             summary.PrependChild(new BookmarkStart { Name = "Terms", Id = "37" });
             summary.Append(new BookmarkEnd { Id = "37" });
             CreateDocumentWithTables(target, replacement);
+            if (withPicture) {
+                using var package = WordprocessingDocument.Open(target, true);
+                var main = package.MainDocumentPart!;
+                var image = main.AddImagePart(ImagePartType.Png);
+                using var stream = File.OpenRead(Path.Combine(_directoryWithImages, "EvotecLogo.png"));
+                image.FeedData(stream);
+                main.Document.Body!.Descendants<TableCell>().Last().GetFirstChild<Paragraph>()!
+                    .Append(new Run(CreateInlineDrawing(main.GetIdOfPart(image), 914400L, 457200L, 1U, "Terms")));
+            }
 
             WordDocumentComparer.Compare(source, target, output);
 
             using var accepted = WordprocessingDocument.Open(ResolveRedline(output, prefix, true), false);
             var revised = accepted.MainDocumentPart!.Document.Body!.Descendants<TableCell>().Last();
             Assert.Equal(new[] { "See contract" }, revised.Elements<Paragraph>().Select(p => p.InnerText));
+            if (withPicture) Assert.NotEmpty(revised.GetFirstChild<Paragraph>()!.Descendants<DW.Inline>());
             var content = revised.Descendants().Where(e => e is BookmarkStart or Text or BookmarkEnd);
             Assert.Collection(content, e => Assert.IsType<BookmarkStart>(e),
                 e => Assert.Equal("See contract", e.InnerText), e => Assert.IsType<BookmarkEnd>(e));

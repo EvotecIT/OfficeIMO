@@ -260,7 +260,7 @@ namespace OfficeIMO.Tests {
             string source = prefix + "_source.docx", target = prefix + "_target.docx", output = prefix + "_output.docx";
             using (WordDocument original = WordDocument.Create(source)) {
                 original.AddParagraph("Rate old fraction:");
-                Equation(original, "q");
+                Equation(original, "q", centered: true);
                 original.AddParagraph("Old tax");
                 Equation(original, "r");
                 original.AddParagraph("Closing remarks");
@@ -284,14 +284,18 @@ namespace OfficeIMO.Tests {
             Assert.Equal(Paragraphs(target), Paragraphs(ResolveRedline(output, prefix, true)));
             Assert.Equal(Paragraphs(source), Paragraphs(ResolveRedline(output, prefix, false)));
 
-            static void Equation(WordDocument doc, string value) =>
-                doc.AddParagraph().Edit(p => p.Append(new DocumentFormat.OpenXml.Math.Paragraph(
-                    new DocumentFormat.OpenXml.Math.OfficeMath(new DocumentFormat.OpenXml.Math.Run(
-                        new DocumentFormat.OpenXml.Math.Text(value))))));
+            static void Equation(WordDocument doc, string value, bool centered = false) =>
+                doc.AddParagraph().Edit(p => {
+                    if (centered) p.ParagraphProperties = new ParagraphProperties(new Justification { Val = JustificationValues.Center });
+                    p.Append(new DocumentFormat.OpenXml.Math.Paragraph(
+                        new DocumentFormat.OpenXml.Math.OfficeMath(new DocumentFormat.OpenXml.Math.Run(
+                            new DocumentFormat.OpenXml.Math.Text(value)))));
+                });
 
-            static string[] Paragraphs(string path) {
+            static (string Text, JustificationValues? Alignment)[] Paragraphs(string path) {
                 using var package = DocumentFormat.OpenXml.Packaging.WordprocessingDocument.Open(path, false);
-                return package.MainDocumentPart!.Document.Body!.Elements<Paragraph>().Select(p => p.InnerText).ToArray();
+                return package.MainDocumentPart!.Document.Body!.Elements<Paragraph>()
+                    .Select(p => (p.InnerText, p.ParagraphProperties?.Justification?.Val?.Value)).ToArray();
             }
         }
 

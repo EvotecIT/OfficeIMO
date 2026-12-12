@@ -365,7 +365,7 @@ namespace OfficeIMO.Word {
                 // Keep parallel edits together when rows retain an unchanged cell.
                 bool aligned = sourceEnd - sourceIndex == targetEnd - targetIndex &&
                     ShareCellAtSamePosition(sourceRows[sourceIndex], targetRows[targetIndex], options);
-                int betterTargetIndex = aligned ? targetIndex : FindBetterTargetRowAlignmentIndex(
+                int betterTargetIndex = FindBetterTargetRowAlignmentIndex(
                     sourceRows[sourceIndex],
                     sourceRowComparisonTexts[sourceIndex],
                     targetRows,
@@ -373,7 +373,8 @@ namespace OfficeIMO.Word {
                     targetIndex,
                     targetEnd,
                     comparisonWorkBudget);
-                if (betterTargetIndex > targetIndex) {
+                if (betterTargetIndex > targetIndex && (!aligned ||
+                    StrongerRowMatch(sourceRowComparisonTexts[sourceIndex], targetRowComparisonTexts[targetIndex], targetRowComparisonTexts[betterTargetIndex]))) {
                     while (targetIndex < betterTargetIndex) {
                         AddInsertedTableRowFinding(targetRows, tableIndex, tableDocumentOrder, targetIndex, result);
                         targetIndex++;
@@ -382,7 +383,7 @@ namespace OfficeIMO.Word {
                     continue;
                 }
 
-                int betterSourceIndex = aligned ? sourceIndex : FindBetterSourceRowAlignmentIndex(
+                int betterSourceIndex = FindBetterSourceRowAlignmentIndex(
                     sourceRows,
                     sourceRowComparisonTexts,
                     sourceIndex,
@@ -390,7 +391,8 @@ namespace OfficeIMO.Word {
                     targetRows[targetIndex],
                     targetRowComparisonTexts[targetIndex],
                     comparisonWorkBudget);
-                if (betterSourceIndex > sourceIndex &&
+                if (betterSourceIndex > sourceIndex && (!aligned ||
+                    StrongerRowMatch(targetRowComparisonTexts[targetIndex], sourceRowComparisonTexts[sourceIndex], sourceRowComparisonTexts[betterSourceIndex])) &&
                     (sourceIndex != firstDetail || !IsBlankRowText(sourceRowComparisonTexts[betterSourceIndex]))) {
                     while (sourceIndex < betterSourceIndex) {
                         AddDeletedTableRowFinding(sourceRows, tableIndex, tableDocumentOrder, sourceIndex, targetIndex, result);
@@ -423,6 +425,13 @@ namespace OfficeIMO.Word {
                 AddDeletedTableRowFinding(sourceRows, tableIndex, tableDocumentOrder, sourceIndex, targetIndex, result);
                 sourceIndex++;
             }
+        }
+
+        // A repeated key can survive a row insertion or deletion. Override a positional
+        // match only when the alternative retains most of the row's words.
+        private static bool StrongerRowMatch(string row, string current, string alternative) {
+            double similarity = GetWordOnlySimilarity(row, alternative);
+            return similarity >= 0.75 && similarity > GetWordOnlySimilarity(row, current);
         }
 
         private static bool ShareCellAtSamePosition(OfficeXmlNode source, OfficeXmlNode target, WordComparisonOptions options) {

@@ -163,8 +163,8 @@ namespace OfficeIMO.Word {
             }
             // Every story the paragraphs were compared in: the body, and headers, footers and notes still in place.
             foreach (OfficeXmlNode container in targetParagraphs.Select(entry => entry.Container).Distinct().Where(container => container.IsAttached).ToList()) {
-                MergeInsertedTextIntoFollowingDeletedParagraphs(container);
-                AlignDeletedEquationBlock(container, options);
+                var mergedParagraphs = MergeInsertedTextIntoFollowingDeletedParagraphs(container);
+                AlignDeletedEquationBlock(container, mergedParagraphs, options);
                 SeparateFloatingShapesFromRemovedTables(container, options);
             }
             bool sameDefaultParagraphStyle = HaveSameDefaultParagraphStyle(source, target);
@@ -654,6 +654,10 @@ namespace OfficeIMO.Word {
                     }
                 }
             }
+            // When several paragraphs collapse into one, the inline objects belong
+            // beside the replacement text. A new paragraph would leave an extra break.
+            bool inlineObjects = objectRuns.Count > 0 && sourceText != null && sourceText.Contains(CellParagraphSeparator) &&
+                !string.IsNullOrEmpty(targetText) && !targetText!.Contains(CellParagraphSeparator) && ChildrenW(cell, "p").Count == 1;
             RemoveAllChildren(cell);
             if (!properties.IsNone) {
                 cell.Append(properties);
@@ -661,7 +665,7 @@ namespace OfficeIMO.Word {
 
             AppendCellTrackedParagraphs(cell, sourceText, targetText, options);
             if (objectRuns.Count > 0) {
-                OfficeXmlNode objectParagraph = cell.CreateElement(W, "p");
+                OfficeXmlNode objectParagraph = inlineObjects ? cell.Children(W, "p").Last() : cell.CreateElement(W, "p");
                 // An inserted or deleted cell takes its objects with it, so they carry the same revision.
                 OfficeXmlNode container = objectParagraph;
                 if (sourceText == null || targetText == null) {
@@ -679,7 +683,7 @@ namespace OfficeIMO.Word {
                     tracked.Append(run);
                     container.Append(tracked);
                 }
-                cell.Append(objectParagraph);
+                if (!inlineObjects) cell.Append(objectParagraph);
             }
             EnsureCellHasParagraph(cell);
             List<OfficeXmlNode> paragraphs = cell.Children(W, "p").ToList();
