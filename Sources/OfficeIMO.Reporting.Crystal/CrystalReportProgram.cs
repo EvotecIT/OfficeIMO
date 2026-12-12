@@ -680,7 +680,8 @@ internal sealed partial class CrystalReportProgram {
             ReportSummaryOperation.DistinctCount => field is not null && type == CrystalSavedFieldType.Int32 && isRecordScope,
             _ => field is not null && type == CrystalSavedFieldType.Number && isRecordScope
         }, "Summary operand type or scope");
-        Require(!asPercentage || (type == CrystalSavedFieldType.Currency && kind == 1 && level == 1),
+        Require(!asPercentage || (operationKind == ReportSummaryOperation.Sum && !xiCurrencySum
+            && type == CrystalSavedFieldType.Currency && kind == 1 && level == 1),
             "Percentage summary field or scope");
         bool sumIntegerAsNumber = xiIntegerSum || (isVersionFourteen && isRecordScope && operationKind == ReportSummaryOperation.Sum
             && type == CrystalSavedFieldType.Int32 && metadata.Remaining == 17 && metadata.PeekByte(5) == (byte)CrystalSavedFieldType.Number);

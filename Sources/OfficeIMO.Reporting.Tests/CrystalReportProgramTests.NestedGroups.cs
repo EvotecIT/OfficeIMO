@@ -140,6 +140,24 @@ public sealed partial class CrystalReportProgramTests {
             definition.Compile(ReportOutputs.DataXml).Prepare(options).Run()).Code);
     }
 
+    [Theory]
+    [InlineData(6, 4, 4)]
+    [InlineData(1, 6, 8)]
+    public void XiCurrencyAggregatesCannotLabelRawCountsOrAveragesAsPercentages(byte operation, int type, int width) {
+        byte[] summary = Record(0x007f,
+            Record(0x007e, Record(0x0071, Dword(1), Word(type), Word(width), Dword(1), [0], Dword(width)),
+                [operation, 0, 0, 0], Reference("Accounts.Price", 0, 1), Reference(string.Empty, 0, 0xffff),
+                [0, 1, 0, 0, 0, 0]), Word(1), Word(1));
+        byte[] source = [
+            .. Definition(Record(0x0064, Word(11), new byte[3]), groupLayout: [], groupName: DeferredLabel(0),
+                regionType: CrystalSavedFieldType.Int32),
+            .. Field("Price", CrystalSavedFieldType.Currency), .. summary, .. Group(1, compact: true), .. Record(0x00e6)
+        ];
+        var issue = Assert.Throws<ReportException>(() => Compile(source));
+        Assert.Equal("CRYSTAL_DATA_UNSUPPORTED", issue.Code);
+        Assert.Contains("Percentage summary", issue.Message);
+    }
+
     private static ReportDefinition XiIntegerReport() {
         byte[] teamOrder = Formula("Group #2 Order", 5, "if IsNull ({Accounts.Team})\r\nthen 2\r\nelse 2",
             [6, 0, 8, 0, 0, 0, 1, 0, 0, 0, 0, 8], Reference("Accounts.Team", 0, 1), [0, 0, 1, .. new byte[16]]);
