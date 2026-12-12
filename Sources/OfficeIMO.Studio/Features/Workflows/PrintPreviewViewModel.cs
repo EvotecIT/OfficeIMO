@@ -231,8 +231,8 @@ public sealed partial class PrintPreviewViewModel : ObservableObject, IDisposabl
     private void Cancel() => _cancellation?.Cancel();
 
     private void ClearPreview() {
+        if (_preparedPrint != null) Summary = T("Summary.None");
         _preparedPrint = null;
-        Summary = T("Summary.None");
         SideCount = SideNumber = 1;
         NavigationError = string.Empty;
         ResetCheck();
