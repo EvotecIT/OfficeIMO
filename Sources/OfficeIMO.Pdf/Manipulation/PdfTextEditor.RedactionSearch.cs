@@ -348,6 +348,7 @@ internal static partial class PdfTextEditor {
                     if (draftKeys.TryGetValue(key, out MatchedGlyphDraft? existing)) {
                         // Coincident glyphs share one rectangle, and each of them still has to go.
                         existing.Glyphs.AddRange(coveredGlyphs);
+                        existing.IsHiddenOnly &= hiddenOnly;
                         if (search.EntitySearch?.Resolve(label).Count > 0) existing.AddLabel(label);
                         continue;
                     }
@@ -391,7 +392,7 @@ internal static partial class PdfTextEditor {
             Page = page; Left = left; Bottom = bottom; Right = right; Top = top; Label = label; IsHiddenOnly = isHiddenOnly;
         }
 
-        internal bool IsHiddenOnly { get; }
+        internal bool IsHiddenOnly { get; set; }
 
         internal int Page { get; }
         internal double Left { get; private set; }

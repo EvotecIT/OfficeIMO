@@ -29,6 +29,20 @@ public partial class PdfRedactionApplierTests {
         Assert.Contains(Assert.Single(plan.Areas).Entities, item => item.Scheme == "EMAIL");
     }
 
+    [Fact]
+    public void VisibleEntityKeepsUnderlayScopeWhenTheHiddenLiteralMatchesFirst() {
+        const string content = "BT /F1 12 Tf 72 720 Td (person@example.org) Tj ET " +
+            "/OC /Layer BDC BT /F1 12 Tf 72 720 Td (personexample.org@) Tj ET EMC";
+        var document = PdfDocument.Load(BuildLayeredSource(content));
+        var search = new PdfRedactionSearchOptions {
+            TextSelection = PdfRedactionTextSelection.MatchedGlyphs,
+            ContentScope = PdfRedactionContentScope.TextAndUnderlay
+        }.AddLiteral("personexample.org@").AddEntity("Email");
+        var area = Assert.Single(document.Redactions.Search(search).Areas);
+        Assert.Equal(PdfRedactionContentScope.TextAndUnderlay, area.ContentScope);
+        Assert.Equal("EMAIL", Assert.Single(area.Entities).Scheme);
+    }
+
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
