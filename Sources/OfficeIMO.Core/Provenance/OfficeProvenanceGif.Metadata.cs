@@ -96,10 +96,12 @@ internal static partial class OfficeProvenanceGif {
         output.WriteByte(0xFF);
         output.WriteByte(11);
         output.Write(Encoding.ASCII.GetBytes(identifier), 0, 11);
-        WriteSubBlocks(output, profile);
         if (xmpTrailer) {
+            output.Write(profile, 0, profile.Length);
             output.WriteByte(1);
             for (int value = 255; value >= 0; value--) output.WriteByte((byte)value);
+        } else {
+            WriteSubBlocks(output, profile);
         }
         output.WriteByte(0);
     }

@@ -1,0 +1,8 @@
+{
+  "$schema": "../changes.schema.json",
+  "kind": "fixed",
+  "packages": [
+    "OfficeIMO.Core"
+  ],
+  "description": "GIF XMP metadata is now written as a continuous UTF-8 packet without additional sub-block length bytes, as specified by Adobe."
+}
