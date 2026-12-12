@@ -111,7 +111,7 @@ internal sealed class RouteConvertArguments {
                     parsed.HasDiagramOptions = true;
                     long pages = ParsePositiveLong(NextValue(args, ref index, token), token);
                     if (pages > int.MaxValue) throw new RouteConvertUsageException("The diagram page limit exceeds the supported range.");
-                    parsed.Diagram.MaximumPages = (int)pages;
+                    parsed.Diagram.PdfOptions.MaxGeneratedPages = (int)pages;
                     break;
                 case "--diagram-layers":
                     parsed.HasDiagramOptions = true;

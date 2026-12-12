@@ -27,6 +27,9 @@ internal static class Validation {
                 ("WordLarge.CreateLarge", () => Docx(WordWorkloads.CreateLarge())),
                 ("WordLarge.OpenAndReadAllLarge", () => WordWorkloads.ReadAll(Fixtures.WordLarge).ToString()),
                 ("Conversion.WordToPdf", () => PdfText(ConversionWorkloads.WordToPdf())),
+                ("Conversion.ExcelToPdf", () => PdfText(ConversionWorkloads.ExcelToPdf())),
+                ("Conversion.HtmlToMarkdown", () => Lines(ConversionWorkloads.HtmlToMarkdown())),
+                ("ConversionLarge.WordLargeToPdf", () => PdfText(ConversionWorkloads.WordToPdf(Fixtures.WordLarge))),
                 ("Conversion.WordToMarkdown", () => Lines(ConversionWorkloads.WordToMarkdown())),
                 ("Conversion.MarkdownToWord", () => Docx(ConversionWorkloads.MarkdownToWord())),
                 ("Conversion.WordToHtml", () => Tags(ConversionWorkloads.WordToHtml())),
@@ -43,6 +46,12 @@ internal static class Validation {
                 ("PowerPointLarge.OpenAndReadAllLarge", () => PowerPointWorkloads.ReadAll(Fixtures.PowerPointLarge).ToString()),
                 ("Pdf.Generate", () => PdfText(PdfWorkloads.Generate())),
                 ("Pdf.ExtractText", () => Words(PdfWorkloads.ExtractText())),
+                ("Pdf.ExtractMarkdown", () => Lines(PdfWorkloads.ExtractMarkdown())),
+                ("Pdf.ExtractTables", () => PdfWorkloads.ExtractTables().ToString()),
+                ("Pdf.MergeTwo", () => PdfText(PdfWorkloads.Merge(2))),
+                ("Pdf.MergeFive", () => PdfText(PdfWorkloads.Merge(Content.MergeCopies))),
+                ("PdfLarge.GenerateLarge", () => PdfText(PdfWorkloads.Generate(Content.LargePdfSections))),
+                ("PdfLarge.ExtractTextLarge", () => Words(PdfWorkloads.ExtractText(Fixtures.PdfLarge))),
                 ("Reader.ReadWord", () => ReaderWorkloads.Read(Fixtures.WordReport).ToString()),
                 ("Reader.ReadExcel", () => ReaderWorkloads.Read(Fixtures.Excel10k).ToString()),
                 ("Reader.ReadPowerPoint", () => ReaderWorkloads.Read(Fixtures.PowerPointDeck).ToString()),
@@ -105,7 +114,10 @@ internal static class Validation {
         return PowerPointWorkloads.ReadAll(path).ToString();
     }
 
-    private static string PdfText(byte[] bytes) => Words(PdfDocument.Load(new MemoryStream(bytes, writable: false)).ExtractText());
+    private static string PdfText(byte[] bytes) {
+        PdfDocument document = PdfDocument.Load(new MemoryStream(bytes, writable: false));
+        return "pages=" + document.Pages.Count + " " + Words(document.ExtractText());
+    }
 
     private static string Words(string text) {
         int contoso = CountOf(text, "Contoso");

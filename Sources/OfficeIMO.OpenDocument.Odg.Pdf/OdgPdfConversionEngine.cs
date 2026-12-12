@@ -4,17 +4,22 @@ using OfficeIMO.Pdf;
 namespace OfficeIMO.OpenDocument.Odg.Pdf;
 
 internal static class OdgPdfConversionEngine {
-    internal static PdfDocumentConversionResult Convert(OdgDocument source, OdgPdfExportOptions? options, CancellationToken token) {
+    // Entry points pass the validated snapshot from OdgPdfExportOptions.CreateEffective. LossPolicy.Fail stops at the first
+    // skipped or unsupported drawing feature with OdfConversionLossException; Report keeps projecting and reports the loss.
+    internal static PdfDocumentConversionResult Convert(OdgDocument source, OdgPdfExportOptions operation, CancellationToken token) {
         ArgumentNullException.ThrowIfNull(source);
         token.ThrowIfCancellationRequested();
-        OdgPdfExportOptions operation = (options ?? new OdgPdfExportOptions()).Snapshot();
         var pdfReport = new PdfConversionReport();
-        PdfCreateOptions pdfOptions = operation.PdfOptions ?? new PdfCreateOptions();
+        PdfCreateOptions pdfOptions = operation.CreatePdfSnapshot();
         pdfOptions.ReportDiagnosticsTo(pdfReport, "OfficeIMO.OpenDocument.Odg.Pdf");
         var profile = new OfficeRenderingProfile("odg-pdf",
             textShapingProvider: pdfOptions.TextShapingProvider, textShapingLanguage: pdfOptions.Language);
-        OdfConversionResult<IReadOnlyList<OfficeDrawing>> projected = source.ToDrawings(operation.LossPolicy, operation.ForPrint,
-            operation.MaximumPages, token, operation.DateTimeFields, profile, PdfWriter.CreateDrawingTextMetrics(pdfOptions, token));
+        // Each drawing page becomes one PDF page, so the generated page limit (1,000 unless set) is checked before any page
+        // is projected.
+        OdfConversionResult<IReadOnlyList<OfficeDrawing>> projected = source.ToDrawings(
+            operation.LossPolicy == OfficeLossPolicy.Fail ? OdfConversionLossPolicy.ThrowOnSkippedOrUnsupported : OdfConversionLossPolicy.ReportOnly,
+            operation.ForPrint,
+            pdfOptions.MaxGeneratedPages ?? OdgPdfExportOptions.DefaultMaxGeneratedPages, token, operation.DateTimeFields, profile, PdfWriter.CreateDrawingTextMetrics(pdfOptions, token));
         PdfDocument pdf = PdfDocument.CreateForImportedLayout(pdfOptions);
         foreach (OfficeDrawing drawing in projected.Value) {
             token.ThrowIfCancellationRequested();

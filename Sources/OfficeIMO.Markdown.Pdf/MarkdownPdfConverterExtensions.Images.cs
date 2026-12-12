@@ -218,7 +218,7 @@ public static partial class MarkdownPdfConverterExtensions {
         }
 
         if (IsDataUri(path)) {
-            if (!options.ResourcePolicy.AllowDataUris) {
+            if (!options.PdfOptions.ResourcePolicy.AllowDataUris) {
                 warningCode = "DataUriImageDisabled";
                 warningMessage = "Data URI images are disabled by the PDF resource policy.";
                 return false;
@@ -227,7 +227,7 @@ public static partial class MarkdownPdfConverterExtensions {
         }
 
         if (TryCreateRemoteImageUri(path, out Uri? remoteUri)) {
-            if (!options.ResourcePolicy.AllowRemoteResourceResolution) {
+            if (!options.PdfOptions.ResourcePolicy.AllowRemoteResourceResolution) {
                 warningCode = "RemoteImageDisabled";
                 warningMessage = "Remote Markdown images are disabled by the PDF resource policy.";
                 return false;
@@ -235,7 +235,7 @@ public static partial class MarkdownPdfConverterExtensions {
             return TryReadRemoteImageBytes(remoteUri!, options, out bytes, out sourceName, out warningCode, out warningMessage);
         }
 
-        if (!options.ResourcePolicy.AllowLocalFileAccess) {
+        if (!options.PdfOptions.ResourcePolicy.AllowLocalFileAccess) {
             warningCode = "LocalImageDisabled";
             warningMessage = "Local Markdown images are disabled by the PDF resource policy.";
             return false;
@@ -372,7 +372,7 @@ public static partial class MarkdownPdfConverterExtensions {
             return false;
         }
 
-        if (resolvedBytes.Length > options.MaximumRemoteImageBytes) {
+        if (resolvedBytes.Length > options.MaxRemoteImageBytes) {
             warningCode = "ImageTooLarge";
             warningMessage = "The resolved Markdown remote image exceeds the configured maximum byte length.";
             return false;
@@ -415,7 +415,7 @@ public static partial class MarkdownPdfConverterExtensions {
 
         string compactPayload = RemoveAsciiWhitespace(payload);
         long estimatedBytes = compactPayload.Length * 3L / 4L;
-        if (estimatedBytes > options.MaximumDataUriImageBytes + 2L) {
+        if (estimatedBytes > options.MaxDataUriImageBytes + 2L) {
             warningCode = "ImageTooLarge";
             warningMessage = "The decoded Markdown data URI image exceeds the configured maximum byte length.";
             return false;
@@ -427,7 +427,7 @@ public static partial class MarkdownPdfConverterExtensions {
             return false;
         }
 
-        if (bytes.Length > options.MaximumDataUriImageBytes) {
+        if (bytes.Length > options.MaxDataUriImageBytes) {
             bytes = Array.Empty<byte>();
             warningCode = "ImageTooLarge";
             warningMessage = "The decoded Markdown data URI image exceeds the configured maximum byte length.";

@@ -41,9 +41,20 @@ public static partial class ComicReader {
 
     internal static bool IsCbt(string? name) => name?.EndsWith(".cbt", StringComparison.OrdinalIgnoreCase) == true;
 
+    private static bool IsHiddenMember(string path) {
+        foreach (string segment in path.Split('/', '\\')) {
+            if (segment == "." || segment == "..") continue;
+            if (segment.StartsWith(".", StringComparison.Ordinal) ||
+                segment.Equals("__MACOSX", StringComparison.OrdinalIgnoreCase)) return true;
+        }
+        return false;
+    }
+
+    private static bool IsPageCandidate(string path) =>
+        OfficeImageReader.IsKnownImageExtension(path) && !IsHiddenMember(path);
+
     internal static bool SelectArchiveMember(string path, List<string> omitted, bool reportHiddenMembers) {
-        bool hidden = path.StartsWith("__MACOSX/", StringComparison.OrdinalIgnoreCase) ||
-            Path.GetFileName(path).StartsWith(".", StringComparison.Ordinal);
+        bool hidden = IsHiddenMember(path);
         if (!hidden && (IsComicInfo(path) || OfficeImageReader.IsKnownImageExtension(path))) return true;
         if (!hidden || reportHiddenMembers) omitted.Add(path);
         return false;
@@ -63,7 +74,7 @@ public static partial class ComicReader {
         long? position = source.CanSeek ? source.Position : null;
         try {
             return ArchiveFormatReader.ListTar(source, ArchiveOptions(maximumInputBytes), token).Any(entry =>
-                entry.Kind == ArchiveEntryKind.File && OfficeImageReader.IsKnownImageExtension(entry.Name));
+                entry.Kind == ArchiveEntryKind.File && IsPageCandidate(entry.Name));
         } catch (Exception error) when (error is InvalidDataException or NotSupportedException or IOException) {
             return false;
         } finally {

@@ -21,6 +21,8 @@ The handler emits:
 - slide-aligned ODP chunks with tables and optional speaker notes;
 - page-aligned ODG/FODG chunks with shape text, including nested groups in paint order. Drawing warnings identify hidden-layer text inclusion and the bounds of the chunk profile.
 
+ODT cells retain paragraphs, headings, list items, sections and nested tables in document order. Nested cells use tabs and nested rows use line feeds inside the parent cell. The parent table reports truncation at any level. The adapter limits ODT extraction to 32 table levels and 100,000 logical cells across tables, including repeated rows, repeated cells and rectangular padding in outer tables. Each level respects the selected row limit (200 by default) and the 256-column cap.
+
 `ReaderOptions.MaxTableRows` bounds table extraction, and `MaxChars` splits oversized paragraph, table, sheet, and slide text using the shared Reader chunker. The Reader normalizes `MaxChars` to at least 256. Split segments preserve source locations and all extracted text; structured table metadata appears on the first segment and remains bounded separately by the row and column limits. Markdown tables may span segments.
 
 Pass `ReaderOpenDocumentOptions` to `AddOpenDocumentHandler(...)` to select `SheetName`, `A1Range`, `HeadersInFirstRow`, and `IncludeSpeakerNotes`. ODS extraction caps a sheet at 256 columns. Set `ReaderOptions.OpenPassword` to read supported encrypted ODF packages.

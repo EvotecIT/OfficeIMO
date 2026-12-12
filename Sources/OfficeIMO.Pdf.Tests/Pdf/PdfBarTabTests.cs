@@ -346,7 +346,7 @@ public sealed class PdfBarTabTests {
             PdfTableCell[][] rows = { new[] { cell } };
             if (route == "canvas") content.Canvas(canvas => canvas.Table(rows, global::OfficeIMO.OfficeLength.Points(30), global::OfficeIMO.OfficeLength.Points(30), global::OfficeIMO.OfficeLength.Points(60), global::OfficeIMO.OfficeLength.Points(36), table));
             else content.Table(rows, style: table);
-        }), Options()).ToBytes(options:new global::OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
+        }), Options()).ToBytes(options:new global::OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
 
         using var actual = PdfPigDocument.Open(bytes);
         PdfPigPage page = Assert.Single(actual.GetPages());

@@ -30,6 +30,12 @@ public sealed class OptionsContractTests {
         "OfficeIMO.Drawing.OfficeMathRenderOptions"
     };
 
+    // Values whose absence means "off" rather than a settings group with defaults: encryption needs a password, so there is
+    // no meaningful default instance. Null on a new options object is the documented default for these.
+    private static readonly HashSet<string> OptionalValues = new(StringComparer.Ordinal) {
+        "OfficeIMO.Pdf.PdfStandardEncryptionOptions"
+    };
+
     [Fact]
     public void ShippedLibrariesAreReferenced() {
         string root = RepositoryRoot();
@@ -118,7 +124,8 @@ public sealed class OptionsContractTests {
                 return violations;
             }
             foreach (PropertyInfo property in PublicProperties(type)) {
-                if (IsReadable(property) && IsNestedOptions(property.PropertyType) && property.GetValue(instance) == null) {
+                if (IsReadable(property) && IsNestedOptions(property.PropertyType) && !OptionalValues.Contains(property.PropertyType.FullName!)
+                    && property.GetValue(instance) == null) {
                     violations.Add(property.Name + " is null on a new instance");
                 }
             }

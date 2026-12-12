@@ -9,7 +9,7 @@ namespace OfficeIMO.Excel.Pdf {
             ExcelPdfExportOptions options,
             IReadOnlyList<WorksheetPdfExportPlan> plans) {
             if (options.WorksheetLayout != ExcelPdfWorksheetLayoutMode.WorksheetCanvas ||
-                !options.UseWorksheetColumnWidths ||
+                !options.Uses(ExcelPdfWorksheetFeatures.ColumnWidths) ||
                 document.GetWorkbookDefaultFontInfo() is not OfficeFontInfo defaultFont ||
                 !pdfOptions.TryResolveNamedFontFace(defaultFont.FamilyName, defaultFont.IsBold, defaultFont.IsItalic,
                     out PdfCore.PdfNamedFontFace face, allowSubstitution: false)) return;

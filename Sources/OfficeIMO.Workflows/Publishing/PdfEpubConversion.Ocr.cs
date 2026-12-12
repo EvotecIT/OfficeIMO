@@ -16,15 +16,12 @@ internal static partial class PdfEpubConversion {
         int[] requested = eligible == null ? needsOcr : needsOcr.Where(page =>
             eligible.Any(range => page >= range.FirstPage && page <= range.LastPage)).ToArray();
         if (requested.Length > 0 && options.OcrEngine is { } engine) {
-            var settings = new PdfOcrMergeOptions {
-                ReadOptions = uniqueLoad,
-                Language = options.OcrLanguage,
-                SourceName = sourceName,
-                ReconstructLayout = true,
-                Dpi = options.OcrDpi,
-                MaxPages = options.MaximumPages,
-                Regions = requested.Select(page => new PdfOcrPageRegion(page, 0, 0, 1, 1)).ToArray()
-            };
+            PdfOcrMergeOptions settings = options.OcrOptions.Clone();
+            settings.ReadOptions = uniqueLoad;
+            settings.SourceName = sourceName;
+            settings.ReconstructLayout = true;
+            settings.MaxPages = options.MaxPages;
+            settings.Regions = requested.Select(page => new PdfOcrPageRegion(page, 0, 0, 1, 1)).ToArray();
             PdfOcrMergeResult recognized = await document.ReadWithOcrAsync(engine, settings, token).ConfigureAwait(false);
             logical = recognized.Document;
             foreach (PdfOcrPageMergeResult page in recognized.Pages) {

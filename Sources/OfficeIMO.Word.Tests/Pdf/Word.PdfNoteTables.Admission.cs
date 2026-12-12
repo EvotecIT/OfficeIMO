@@ -93,7 +93,7 @@ public partial class Word {
         string NotesXml() => endnote ? WordPartXml.Endnotes(document)!.OuterXml : WordPartXml.Footnotes(document)!.OuterXml;
         string original = NotesXml();
         WordPdfExportOptions options = FootnoteDiagnosticOptions();
-        options.PdfOptions = new PdfCreateOptions { TaggedStructureMode = PdfTaggedStructureMode.CatalogMarkers };
+        options.PdfOptions = (new PdfCreateOptions { TaggedStructureMode = PdfTaggedStructureMode.CatalogMarkers }).KeepingResourcesOf(options.PdfOptions);
         PdfDocumentConversionResult result = document.ConvertToPdfWithEvidence(options);
         for (int serialization = 0; serialization < 2; serialization++) {
             byte[] bytes = result.ToBytes();

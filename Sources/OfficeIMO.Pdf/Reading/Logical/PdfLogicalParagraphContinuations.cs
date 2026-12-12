@@ -13,27 +13,27 @@ public sealed class PdfLogicalParagraphContinuationOptions {
     public bool RejoinSoftHyphens { get; init; }
 
     /// <summary>Maximum adjacent page segments in one recovered paragraph. Default: 16.</summary>
-    public int MaximumSegmentsPerParagraph { get; init; } = 16;
+    public int MaxSegmentsPerParagraph { get; init; } = 16;
 
     /// <summary>Maximum horizontal geometry difference in visual PDF points. Default: 24.</summary>
     public OfficeLength GeometryTolerance { get; init; } = OfficeLength.Points(24D);
 
     /// <summary>Minimum normalized continuation confidence required for a merge. Default: 0.75.</summary>
-    public double MinimumConfidence { get; init; } = 0.75D;
+    public double MinConfidence { get; init; } = 0.75D;
 
     internal static PdfLogicalParagraphContinuationOptions Resolve(PdfLogicalParagraphContinuationOptions? options) {
         PdfLogicalParagraphContinuationOptions effective = options ?? new PdfLogicalParagraphContinuationOptions();
-        if (effective.MaximumSegmentsPerParagraph <= 0) {
-            throw new ArgumentOutOfRangeException(nameof(options), effective.MaximumSegmentsPerParagraph, "Maximum paragraph segments must be positive.");
+        if (effective.MaxSegmentsPerParagraph <= 0) {
+            throw new ArgumentOutOfRangeException(nameof(options), effective.MaxSegmentsPerParagraph, "Maximum paragraph segments must be positive.");
         }
         if (effective.GeometryTolerance.ToEmus() < 0) {
             throw new ArgumentOutOfRangeException(nameof(options), effective.GeometryTolerance, "Paragraph geometry tolerance must be nonnegative.");
         }
-        if (double.IsNaN(effective.MinimumConfidence) ||
-            double.IsInfinity(effective.MinimumConfidence) ||
-            effective.MinimumConfidence < 0D ||
-            effective.MinimumConfidence > 1D) {
-            throw new ArgumentOutOfRangeException(nameof(options), effective.MinimumConfidence, "Paragraph continuation confidence must be between zero and one.");
+        if (double.IsNaN(effective.MinConfidence) ||
+            double.IsInfinity(effective.MinConfidence) ||
+            effective.MinConfidence < 0D ||
+            effective.MinConfidence > 1D) {
+            throw new ArgumentOutOfRangeException(nameof(options), effective.MinConfidence, "Paragraph continuation confidence must be between zero and one.");
         }
         return effective;
     }
@@ -120,7 +120,7 @@ internal static class PdfLogicalParagraphContinuations {
                 PdfLogicalParagraph paragraph = page.Paragraphs[paragraphIndex];
                 if (current.Count > 0 &&
                     effective.MergePageContinuations &&
-                    current.Count < effective.MaximumSegmentsPerParagraph &&
+                    current.Count < effective.MaxSegmentsPerParagraph &&
                     TryContinue(
                         document,
                         current.Last!,
@@ -195,7 +195,7 @@ internal static class PdfLogicalParagraphContinuations {
         if (Math.Abs(previousBounds.Left - currentBounds.Left) <= options.GeometryTolerance.ToPoints() * 0.5D) confidence += 0.05D;
         if (fontDifference <= 0.5D) confidence += 0.05D;
         confidence = Math.Min(1D, confidence);
-        if (confidence < options.MinimumConfidence) return false;
+        if (confidence < options.MinConfidence) return false;
 
         boundary = new ContinuationBoundary(confidence, evidence, rejoinSoftHyphen);
         return true;

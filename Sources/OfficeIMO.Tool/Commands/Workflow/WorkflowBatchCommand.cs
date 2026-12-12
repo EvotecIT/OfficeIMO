@@ -89,7 +89,7 @@ internal static class WorkflowBatchCommand {
                 case "--maximum-output-bytes": settings.MaximumOutputBytes = Bytes(value, option); break;
                 case "--maximum-xml-characters-in-part": settings.MaximumXmlCharactersInPart = Bytes(value, option); break;
                 case "--diagram-max-pages":
-                    (diagram ??= new()).MaximumPages = Number(value, option, int.MaxValue);
+                    (diagram ??= new()).PdfOptions.MaxGeneratedPages = Number(value, option, int.MaxValue);
                     break;
                 case "--diagram-layers":
                     (diagram ??= new()).ForPrint = value switch {

@@ -134,7 +134,7 @@ public sealed class WordPdfJustificationPolicyTests {
             IncludePageNumbers = false,
             PageSize = new PdfPageSize(OfficeIMO.OfficeLength.Points(300),OfficeIMO.OfficeLength.Points(320)),
             Margins = PdfPageMargins.Uniform(OfficeIMO.OfficeLength.Points(30)),
-            FontFamily = "Helvetica"
+            PdfOptions = { FontFamily = "Helvetica" }
         }).ToBytes();
         Assert.Equal(body, WordPartXml.Document(document).OuterXml);
         Assert.Equal(settings, WordPartXml.Settings(document)!.OuterXml);

@@ -8,8 +8,8 @@ internal static partial class RtfPdfConverter {
         PdfCore.PdfCreateOptions pdfOptions,
         RtfPdfExportOptions options) {
         bool allowSystemFontEmbedding =
-            options.ResourcePolicy.AllowSystemFontEmbedding &&
-            options.ResourcePolicy.AllowDocumentFontEmbedding;
+            options.PdfOptions.ResourcePolicy.AllowSystemFontEmbedding &&
+            options.PdfOptions.ResourcePolicy.AllowDocumentFontEmbedding;
         bool systemFontBudgetReported = false;
         var fontSlots = new Dictionary<int, PdfFontBinding>();
         var familySlots = new Dictionary<string, PdfFontBinding>(StringComparer.OrdinalIgnoreCase);
@@ -50,6 +50,24 @@ internal static partial class RtfPdfConverter {
                 unresolvedFamilies.Add(defaultFamily);
                 ReportUnavailableFont(defaultFamily);
             }
+        } else if (!string.IsNullOrWhiteSpace(pdfOptions.FontFamily) && !pdfOptions.HasExplicitDefaultFont) {
+            // The caller's body font applies only when the RTF names no default font of its own.
+            string callerFamily = pdfOptions.FontFamily!.Trim();
+            if (TryRegisterDocumentFont(
+                callerFamily,
+                pdfOptions,
+                registeredFontSlots,
+                ResolveSystemFontPermission(callerFamily, allowSystemFontEmbedding &&
+                    !pdfOptions.HasNamedFontFamily(OfficeIMO.Drawing.OfficeFontFamilyParser.Quote(callerFamily)), options,
+                    systemFontFamilies, ref systemFontBudgetReported),
+                options,
+                out PdfFontBinding callerSlot)) {
+                pdfOptions.ApplyInheritedFontFamily(callerSlot.Font);
+                familySlots[callerFamily] = callerSlot;
+            } else {
+                unresolvedFamilies.Add(callerFamily);
+                ReportUnavailableFont(callerFamily);
+            }
         }
 
         foreach (RtfFont font in document.Fonts) {
@@ -81,13 +99,13 @@ internal static partial class RtfPdfConverter {
             }
         }
 
-        PdfCore.PdfTextFallbackFeatures fallbacks = PdfCore.PdfTextDiagnostics.ResolveRequiredFallbackFeatures(options.TextFallbacks, new[] { requiredText });
+        PdfCore.PdfTextFallbackFeatures fallbacks = PdfCore.PdfTextDiagnostics.ResolveRequiredFallbackFeatures(options.PdfOptions.TextFallbacks, new[] { requiredText });
         if (fallbacks != PdfCore.PdfTextFallbackFeatures.None) {
             // Preserve authored and caller font slots; installed fallback faces only
             // supply scalars missing from those faces under the host resource policy.
             foreach (PdfFontBinding binding in fontSlots.Values) registeredFontSlots.Add(binding.Font);
             pdfOptions.UseTextFallbacks(fallbacks, registeredFontSlots,
-                options.ResourcePolicy.AllowSystemFontEmbedding, preserveConfiguredFontSlots: true, requiredText: requiredText);
+                options.PdfOptions.ResourcePolicy.AllowSystemFontEmbedding, preserveConfiguredFontSlots: true, requiredText: requiredText);
         }
         return fontSlots;
 
@@ -125,7 +143,7 @@ internal static partial class RtfPdfConverter {
         ref bool budgetReported) {
         if (!allowSystemFontEmbedding) return false;
         if (systemFontFamilies.Contains(familyName)) return true;
-        if (systemFontFamilies.Count < options.MaximumSystemFontFamilies) {
+        if (systemFontFamilies.Count < options.MaxSystemFontFamilies) {
             systemFontFamilies.Add(familyName);
             return true;
         }
@@ -138,7 +156,7 @@ internal static partial class RtfPdfConverter {
                 "The RTF font-family resolution budget was exhausted; remaining families use dependency-free PDF fallbacks.",
                 RtfConversionAction.Substituted,
                 new Dictionary<string, string> {
-                    ["maximumSystemFontFamilies"] = options.MaximumSystemFontFamilies.ToString(System.Globalization.CultureInfo.InvariantCulture)
+                    ["maximumSystemFontFamilies"] = options.MaxSystemFontFamilies.ToString(System.Globalization.CultureInfo.InvariantCulture)
                 });
         }
         return false;
@@ -153,7 +171,7 @@ internal static partial class RtfPdfConverter {
         var numbering = new RtfListNumbering(document);
         // Detached notes and references omitted by the body projection do not
         // consume resources needed by visible text. Markers remain body text.
-        var referencedNotes = options.IncludeNotes ? new HashSet<RtfNote>() : null;
+        var referencedNotes = options.Includes(RtfPdfContent.Notes) ? new HashSet<RtfNote>() : null;
         if (document.Settings.DefaultFontId.HasValue) {
             fontIds.Add(document.Settings.DefaultFontId.Value);
         }
@@ -178,7 +196,7 @@ internal static partial class RtfPdfConverter {
             }
         }
 
-        if (options.IncludeHeaderFooters) {
+        if (options.Includes(RtfPdfContent.HeaderFooters)) {
             var stories = new HashSet<RtfHeaderFooter>();
             if (document.Sections.Count == 0) {
                 CollectStories(document.PageSetup, document.HeaderFooters);
@@ -237,7 +255,7 @@ internal static partial class RtfPdfConverter {
             if (block is RtfParagraph paragraph) {
                 CollectReferencedFontIds(document, paragraph, options, fontIds, text, numbering, referencedNotes,
                     splitBodyParagraph: !inTableCell);
-            } else if (block is RtfTable table && options.IncludeTables) {
+            } else if (block is RtfTable table && options.Includes(RtfPdfContent.Tables)) {
                 if (inTableCell) {
                     // Nested tables paint plain text in the default family;
                     // source run fonts and note bodies are not projected.
@@ -285,7 +303,7 @@ internal static partial class RtfPdfConverter {
                 case RtfRun source:
                     RtfRun run = document.Styles.Count > 0 || source.UseDefaultCharacterFormatting
                         ? document.GetRunFormatting(paragraph, source) : source;
-                    if (run.Hidden && !options.IncludeHiddenText) continue;
+                    if (run.Hidden && !options.Includes(RtfPdfContent.HiddenText)) continue;
                     if (!string.IsNullOrEmpty(run.Text)) {
                         if (run.FontId.HasValue) fontIds.Add(run.FontId.Value);
                         text.Add(run.Text!);
@@ -303,7 +321,7 @@ internal static partial class RtfPdfConverter {
                     string generatedText = generated.ToPlainText();
                     if (generatedText.Length > 0) {
                         RtfRun generatedRun = GetParagraphCharacterDefaults(document, paragraph, generatedText);
-                        if (!generatedRun.Hidden || options.IncludeHiddenText) {
+                        if (!generatedRun.Hidden || options.Includes(RtfPdfContent.HiddenText)) {
                             if (generatedRun.FontId.HasValue) fontIds.Add(generatedRun.FontId.Value);
                             text.Add(generatedText);
                             runs.Add(new PdfCore.PdfTextRun(generatedText, fontSize: generatedRun.FontSize.HasValue

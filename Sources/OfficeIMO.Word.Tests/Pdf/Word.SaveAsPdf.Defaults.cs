@@ -13,25 +13,28 @@ namespace OfficeIMO.Tests {
         public void SaveAsPdf_DefaultsEmbedDocumentFontsWithoutAllowingArbitraryResourceReads() {
             var options = new WordPdfExportOptions();
 
-            Assert.True(options.ResourcePolicy.AllowSystemFontEmbedding);
-            Assert.True(options.ResourcePolicy.AllowDocumentFontEmbedding);
-            Assert.False(options.ResourcePolicy.AllowLocalFileAccess);
-            Assert.False(options.ResourcePolicy.AllowRemoteResourceResolution);
+            Assert.True(options.PdfOptions.ResourcePolicy.AllowSystemFontEmbedding);
+            Assert.True(options.PdfOptions.ResourcePolicy.AllowDocumentFontEmbedding);
+            Assert.False(options.PdfOptions.ResourcePolicy.AllowLocalFileAccess);
+            Assert.False(options.PdfOptions.ResourcePolicy.AllowRemoteResourceResolution);
         }
 
         [Fact]
         public void SaveAsPdf_InvalidRenderingProfileDoesNotCreatePdfOptions() {
             var options = new WordPdfExportOptions();
+            OfficeIMO.Pdf.PdfCreateOptions original = options.PdfOptions;
 
             Assert.Throws<ArgumentNullException>(
                 () => options.RenderingProfile(null!));
-            Assert.Null(options.PdfOptions);
+            Assert.Same(original, options.PdfOptions);
+            Assert.False(options.HasExplicitPdfFontConfiguration);
 
             Assert.Throws<ArgumentOutOfRangeException>(
                 () => options.RenderingProfile(
                     new OfficeRenderingProfile("invalid-mode"),
                     (OfficeRenderingProfileApplyMode)999));
-            Assert.Null(options.PdfOptions);
+            Assert.Same(original, options.PdfOptions);
+            Assert.False(options.HasExplicitPdfFontConfiguration);
         }
 
         [Fact]

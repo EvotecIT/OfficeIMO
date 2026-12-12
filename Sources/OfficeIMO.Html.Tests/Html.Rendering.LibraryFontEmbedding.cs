@@ -15,8 +15,8 @@ public sealed partial class HtmlRenderingTests {
                 .Any(name => PdfCore.PdfEmbeddedFontFamily.TryFromSystem(name, out _))) return;
         var options = new HtmlPdfExportOptions {
             Margins = HtmlRenderMargins.All(0),
-            ResourcePolicy = portable ? PdfCore.PdfResourcePolicy.CreatePortableDeterministic()
-                : PdfCore.PdfResourcePolicy.CreateLibraryFontDefault()
+            PdfOptions = { ResourcePolicy = portable ? PdfCore.PdfResourcePolicy.CreatePortableDeterministic()
+                : PdfCore.PdfResourcePolicy.CreateLibraryFontDefault() }
         };
         if (optOut) options.PdfOptions.EmbedDefaultFonts = false;
         HtmlPdfRenderResult result = HtmlPdfRenderedConverter.Convert(

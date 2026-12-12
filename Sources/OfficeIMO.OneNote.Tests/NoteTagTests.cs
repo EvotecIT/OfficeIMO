@@ -68,7 +68,7 @@ public sealed class NoteTagTests {
     [Fact]
     public void SemanticPdfWritesTagsAsTextWhenNoFontCoversTheirSymbol() {
         var options = new OneNotePdfExportOptions();
-        options.MarkdownOptions.TextFallbacks = PdfTextFallbackFeatures.None;
+        options.MarkdownOptions.PdfOptions.TextFallbacks = PdfTextFallbackFeatures.None;
 
         string text = PdfSectionText(options);
 
@@ -79,7 +79,7 @@ public sealed class NoteTagTests {
     [Fact]
     public void SemanticPdfKeepsTagSymbolsAFontCovers() {
         var options = new OneNotePdfExportOptions();
-        options.MarkdownOptions.TextFallbacks = PdfTextFallbackFeatures.None;
+        options.MarkdownOptions.PdfOptions.TextFallbacks = PdfTextFallbackFeatures.None;
         options.MarkdownOptions.PdfOptions = new PdfCreateOptions().RegisterEmbeddedFontFallbacks(new PdfEmbeddedFontFallbackSet(new[] {
             new PdfEmbeddedFontFallbackCandidate("Noto Emoji", File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "Typography", "NotoEmoji-VariableFont_wght.ttf")))
         }));

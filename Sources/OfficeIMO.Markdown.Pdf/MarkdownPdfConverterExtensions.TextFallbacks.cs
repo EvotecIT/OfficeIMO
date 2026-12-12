@@ -6,17 +6,18 @@ namespace OfficeIMO.Markdown.Pdf;
 // First-party Markdown to PDF conversion helpers.
 public static partial class MarkdownPdfConverterExtensions {
     private static void ApplyMarkdownTextFallbackOptions(PdfCore.PdfCreateOptions pdfOptions, MarkdownPdfExportOptions options, MarkdownDocument document, bool hasResolvedSourceTheme) {
-        bool hasCallerPdfOptions = options.PdfOptions != null;
-        bool hasExplicitFontFamily = !string.IsNullOrWhiteSpace(options.FontFamily);
+        // Font settings the caller made on the PDF options keep their document font slots.
+        bool hasCallerFontConfiguration = pdfOptions.HasDocumentFontConfiguration;
+        bool hasExplicitFontFamily = !string.IsNullOrWhiteSpace(pdfOptions.FontFamily);
         if (hasExplicitFontFamily) {
-            pdfOptions.TryUseOfficeFontFamily(options.FontFamily, options.ResourcePolicy.AllowSystemFontEmbedding);
+            pdfOptions.TryUseOfficeFontFamily(pdfOptions.FontFamily, pdfOptions.ResourcePolicy.AllowSystemFontEmbedding);
         }
 
-        if (options.TextFallbacks == PdfCore.PdfTextFallbackFeatures.None) {
+        if (pdfOptions.TextFallbacks == PdfCore.PdfTextFallbackFeatures.None) {
             return;
         }
 
-        PdfCore.PdfTextFallbackFeatures fallbackFeatures = options.TextFallbacks;
+        PdfCore.PdfTextFallbackFeatures fallbackFeatures = pdfOptions.TextFallbacks;
         fallbackFeatures = PdfCore.PdfTextDiagnostics.ResolveRequiredFallbackFeatures(
             fallbackFeatures,
             EnumerateMarkdownFallbackText(document, options));
@@ -24,7 +25,7 @@ public static partial class MarkdownPdfConverterExtensions {
             return;
         }
 
-        bool preserveDocumentFontSlots = hasCallerPdfOptions || hasExplicitFontFamily || hasResolvedSourceTheme;
+        bool preserveDocumentFontSlots = hasCallerFontConfiguration || hasExplicitFontFamily || hasResolvedSourceTheme;
         bool usesCodeFont = MarkdownDocumentUsesCodeFont(document);
         if (!usesCodeFont) {
             fallbackFeatures &= ~PdfCore.PdfTextFallbackFeatures.MonospaceFont;
@@ -40,7 +41,7 @@ public static partial class MarkdownPdfConverterExtensions {
             pdfOptions.UseTextFallbacks(
                 documentAndMonospaceFallbacks,
                 CreateMarkdownReservedFontSlots(pdfOptions, preserveDocumentFontSlots, reserveCourier: false),
-                options.ResourcePolicy.AllowSystemFontEmbedding,
+                pdfOptions.ResourcePolicy.AllowSystemFontEmbedding,
                 preserveDocumentFontSlots);
         }
 
@@ -50,7 +51,7 @@ public static partial class MarkdownPdfConverterExtensions {
             pdfOptions.UseTextFallbacks(
                 runFallbacks,
                 CreateMarkdownReservedFontSlots(pdfOptions, preserveDocumentFontSlots, reserveCourier: usesCodeFont),
-                options.ResourcePolicy.AllowSystemFontEmbedding,
+                pdfOptions.ResourcePolicy.AllowSystemFontEmbedding,
                 preserveDocumentFontSlots);
         }
     }

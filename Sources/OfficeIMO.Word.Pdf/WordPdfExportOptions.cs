@@ -5,11 +5,15 @@ namespace OfficeIMO.Word.Pdf {
     /// <summary>
     /// Options controlling first-party OfficeIMO PDF export.
     /// </summary>
+    /// <remarks>
+    /// PDF writer settings, including the body font, the host-resource policy, text fallbacks, document metadata and the
+    /// page theme, live on <see cref="PdfOptions"/>. <see cref="OfficeOutputOptions.LossPolicy"/> is the only loss switch
+    /// and <see cref="OfficeOutputOptions.MaxOutputBytes"/> the only output byte limit. Word to PDF formats no
+    /// culture-dependent values and reports no progress, so <see cref="OfficeOutputOptions.Culture"/> and
+    /// <see cref="OfficeOutputOptions.Progress"/> must stay null.
+    /// </remarks>
     [PowerForge.Fluent.Fluent]
-    public sealed class WordPdfExportOptions {
-        /// <summary>Blocks output when conversion reports fidelity loss.</summary>
-        public bool FailOnLoss { get; set; }
-
+    public sealed class WordPdfExportOptions : OfficeOutputOptions {
         private global::OfficeIMO.OfficeChartRenderOptions _chartRendering = new global::OfficeIMO.OfficeChartRenderOptions();
 
         /// <summary>How native charts are drawn, including what happens to formatting the chart renderer cannot reproduce exactly.</summary>
@@ -24,17 +28,19 @@ namespace OfficeIMO.Word.Pdf {
         /// <summary>Writes page labels, including layout page-number labels, so field pagination can read displayed page numbers. Labels do not change the layout.</summary>
         internal bool IncludeLayoutPageLabels { get; set; }
 
-        /// <summary>Maximum images collected from one Word paragraph during PDF export.</summary>
-        public int MaxImagesPerParagraph { get; set; } = 1_000;
+        /// <summary>Default maximum images collected from one paragraph (1,000).</summary>
+        public const int DefaultMaxImagesPerParagraph = 1_000;
+
+        /// <summary>Maximum images collected from one Word paragraph during PDF export. Must be positive.</summary>
+        public int MaxImagesPerParagraph { get; set; } = DefaultMaxImagesPerParagraph;
 
         /// <summary>Default maximum paragraphs in the main document story (1,000,000).</summary>
         public const int DefaultMaxParagraphs = 1_000_000;
 
-        /// <summary>Maximum paragraphs in the main document story, table cells included. A larger document is refused before conversion starts.</summary>
+        /// <summary>Maximum paragraphs in the main document story, table cells included. A larger document is refused before conversion starts. Must be positive.</summary>
         public int MaxParagraphs { get; set; } = DefaultMaxParagraphs;
 
-        private PdfCore.PdfResourcePolicy _resourcePolicy = PdfCore.PdfResourcePolicy.CreateDefault();
-        private PdfCore.PdfCreateOptions? _pdfOptions;
+        private PdfCore.PdfCreateOptions _pdfOptions = new PdfCore.PdfCreateOptions();
         private bool _pdfOptionsCreatedByRenderingProfile;
         private long? _renderingProfileFontConfigurationState;
         private long? _renderingProfileFontAssignmentVersion;
@@ -42,12 +48,18 @@ namespace OfficeIMO.Word.Pdf {
         private long? _renderingProfileOwnedFontAssignmentVersion;
         private long? _renderingProfileDefaultFontSizeAssignmentVersion;
         /// <summary>
-        /// PDF creation options passed to the first-party PDF engine. The options are cloned before export.
+        /// PDF writer settings. <see cref="PdfCore.PdfCreateOptions.FontFamily"/> is the body font used instead of the
+        /// document's own, and it also sets headers and footers unless their own font is set;
+        /// <see cref="PdfCore.PdfCreateOptions.ResourcePolicy"/> decides whether installed fonts may be embedded, so a policy
+        /// that forbids them also turns <see cref="PdfCore.PdfCreateOptions.EmbedDefaultFonts"/> off for the conversion;
+        /// <see cref="PdfCore.PdfCreateOptions.Metadata"/> replaces the Word document properties it sets. Page styling is
+        /// neutral unless <see cref="PdfCore.PdfCreateOptions.Theme"/> is set. Set <see cref="OfficeOutputOptions.MaxOutputBytes"/>
+        /// instead of <see cref="PdfCore.PdfCreateOptions.MaxGeneratedOutputBytes"/>. The options are copied before export.
         /// </summary>
-        public PdfCore.PdfCreateOptions? PdfOptions {
+        public PdfCore.PdfCreateOptions PdfOptions {
             get => _pdfOptions;
             set {
-                _pdfOptions = value;
+                _pdfOptions = value ?? throw new ArgumentNullException(nameof(value));
                 _pdfOptionsCreatedByRenderingProfile = false;
                 _renderingProfileFontConfigurationState = null;
                 _renderingProfileFontAssignmentVersion = null;
@@ -58,8 +70,7 @@ namespace OfficeIMO.Word.Pdf {
         }
 
         internal bool HasExplicitPdfFontConfiguration =>
-            _pdfOptions != null
-            && _pdfOptions.HasDocumentFontConfiguration
+            _pdfOptions.HasDocumentFontConfiguration
             && (!_renderingProfileFontConfigurationState.HasValue
                 || _pdfOptions.FontConfigurationState
                     != _renderingProfileFontConfigurationState.Value
@@ -69,39 +80,28 @@ namespace OfficeIMO.Word.Pdf {
 
         // The nested PDF page setup applies when the Word-level PageSize or Margins are not set.
         internal PdfCore.PdfPageSize? EffectivePageSize =>
-            PageSize ?? (_pdfOptions?.HasExplicitPageSize == true ? _pdfOptions.PageSetup.Size : null);
+            PageSize ?? (_pdfOptions.HasExplicitPageSize ? _pdfOptions.PageSetup.Size : null);
 
         internal PdfCore.PdfPageMargins? EffectiveMargins =>
-            Margins ?? (_pdfOptions?.HasExplicitMargins == true ? _pdfOptions.PageSetup.Margins.ToPdfPageMargins() : null);
+            Margins ?? (_pdfOptions.HasExplicitMargins ? _pdfOptions.PageSetup.Margins.ToPdfPageMargins() : null);
 
         internal bool HasExplicitPdfDefaultFontSizeConfiguration =>
-            _pdfOptions != null
-            && _pdfOptions.DefaultFontSizeAssignmentVersion
+            _pdfOptions.DefaultFontSizeAssignmentVersion
                 != (_renderingProfileDefaultFontSizeAssignmentVersion ?? 0L);
 
         /// <summary>
-        /// Optional Word-style font family used as the first-party PDF default font. When the resource policy allows system fonts, an installed family is embedded; otherwise it maps to the nearest PDF standard font.
+        /// Whether DATE and TIME fields keep their cached results or are refreshed before conversion. Defaults to
+        /// <see cref="WordDateTimeFieldMode.Cached"/>. Other field results are unchanged. The refresh applies to the rendered
+        /// copy; the source <see cref="WordDocument"/> keeps its cached results.
         /// </summary>
-        public string? FontFamily { get; set; }
-
-        /// <summary>Host-resource policy. Balanced conversion embeds installed document fonts and uses installed substitutes for missing Office families. Local files and remote resources are disabled. Use <see cref="PdfCore.PdfResourcePolicy.CreatePortableDeterministic"/> for host-independent conversion.</summary>
-        public PdfCore.PdfResourcePolicy ResourcePolicy {
-            get => _resourcePolicy;
-            set => _resourcePolicy = value ?? throw new ArgumentNullException(nameof(value));
-        }
+        public WordDateTimeFieldMode DateTimeFields { get; set; }
 
         /// <summary>
-        /// Built-in generated-text fallback groups applied by the Word PDF converter when system font embedding is allowed.
-        /// Defaults to the recommended preset, but no host font files are embedded unless <see cref="ResourcePolicy"/> allows them.
+        /// Date and time that refreshed DATE and TIME fields show when <see cref="DateTimeFields"/> is
+        /// <see cref="WordDateTimeFieldMode.Refresh"/>. Null uses the current local date and time. Must stay null with
+        /// <see cref="WordDateTimeFieldMode.Cached"/>.
         /// </summary>
-        public PdfCore.PdfTextFallbackFeatures TextFallbacks { get; set; } = PdfCore.PdfTextFallbackFeatures.Default;
-
-        /// <summary>
-        /// Optional DATE and TIME field refresh before PDF conversion. When null, cached Word field results are used.
-        /// Other field results remain unchanged. The refresh applies to the rendered copy; the source
-        /// <see cref="WordDocument"/> keeps its cached results. Set <see cref="WordFieldUpdateOptions.CurrentDateTime"/> for a fixed value.
-        /// </summary>
-        public WordFieldUpdateOptions? DateTimeFieldUpdateOptions { get; set; }
+        public DateTime? CurrentDateTime { get; set; }
 
         /// <summary>
         /// Optional page size in PDF points. The supplied geometry is preserved unless <see cref="Orientation"/> is also set.
@@ -127,26 +127,6 @@ namespace OfficeIMO.Word.Pdf {
         /// Fallback orientation when the source section has no landscape orientation and no export override applies.
         /// </summary>
         public OfficePageOrientation? FallbackOrientation { get; set; }
-
-        /// <summary>
-        /// Optional PDF title that overrides the Word document title.
-        /// </summary>
-        public string? Title { get; set; }
-
-        /// <summary>
-        /// Optional PDF author that overrides the Word document author.
-        /// </summary>
-        public string? Author { get; set; }
-
-        /// <summary>
-        /// Optional PDF subject that overrides the Word document subject.
-        /// </summary>
-        public string? Subject { get; set; }
-
-        /// <summary>
-        /// Optional PDF keywords that override the Word document keywords.
-        /// </summary>
-        public string? Keywords { get; set; }
 
         internal List<PdfExportWarning> Warnings { get; } = new List<PdfExportWarning>();
 
@@ -199,24 +179,24 @@ namespace OfficeIMO.Word.Pdf {
                 throw new ArgumentOutOfRangeException(nameof(mode));
             }
 
-            bool createdPdfOptions = _pdfOptions == null;
+            // The default PDF settings count as created by the first profile while nothing has configured their fonts.
+            bool createdPdfOptions = !_pdfOptionsCreatedByRenderingProfile
+                && !_pdfOptions.HasDocumentFontConfiguration
+                && _pdfOptions.DefaultFontSizeAssignmentVersion == 0L;
             bool profileOwnsCurrentFontConfiguration =
-                _pdfOptions != null
-                && _renderingProfileOwnedFontConfigurationState.HasValue
+                _renderingProfileOwnedFontConfigurationState.HasValue
                 && _pdfOptions.FontConfigurationState
                     == _renderingProfileOwnedFontConfigurationState.Value
                 && _renderingProfileOwnedFontAssignmentVersion.HasValue
                 && _pdfOptions.FontConfigurationAssignmentVersion
                     == _renderingProfileOwnedFontAssignmentVersion.Value;
             bool profileOwnsCurrentDefaultFontSize =
-                _pdfOptions != null
-                && _renderingProfileDefaultFontSizeAssignmentVersion.HasValue
+                _renderingProfileDefaultFontSizeAssignmentVersion.HasValue
                 && _pdfOptions.DefaultFontSizeAssignmentVersion
                     == _renderingProfileDefaultFontSizeAssignmentVersion.Value;
-            PdfCore.PdfCreateOptions target = _pdfOptions ?? PdfCore.PdfCreateOptions.CreateNeutralOptions();
+            PdfCore.PdfCreateOptions target = _pdfOptions;
             target.UseRenderingProfile(profile, mode);
             if (createdPdfOptions) {
-                _pdfOptions = target;
                 _pdfOptionsCreatedByRenderingProfile = true;
             }
             _renderingProfileFontConfigurationState =
@@ -278,53 +258,73 @@ namespace OfficeIMO.Word.Pdf {
             return this;
         }
 
-        /// <summary>Creates an independent copy of renderer settings, including PDF options.</summary>
-        public WordPdfExportOptions Clone() {
-            var copy = CloneForConversion();
-            copy._pdfOptions = PdfOptions?.Clone();
-            return copy;
-        }
+        /// <summary>Creates an independent copy of these settings, including the PDF options. Never validates.</summary>
+        public WordPdfExportOptions Clone() => (WordPdfExportOptions)CloneCore();
 
-        internal WordPdfExportOptions CloneForConversion() {
+        /// <inheritdoc />
+        protected override OfficeOutputOptions CloneCore() {
             var clone = new WordPdfExportOptions {
-                FailOnLoss = FailOnLoss,
-                CancellationToken = CancellationToken,
+                ChartRendering = ChartRendering.Clone(),
                 IncludeLayoutPageLabels = IncludeLayoutPageLabels,
                 MaxImagesPerParagraph = MaxImagesPerParagraph,
                 MaxParagraphs = MaxParagraphs,
-                PdfOptions = PdfOptions?.CreateDocumentSnapshot(useThemeDefaults: false),
-                FontFamily = FontFamily,
-                ResourcePolicy = ResourcePolicy.Clone(),
-                TextFallbacks = TextFallbacks,
-                DateTimeFieldUpdateOptions = DateTimeFieldUpdateOptions == null ? null : new WordFieldUpdateOptions { CurrentDateTime = DateTimeFieldUpdateOptions.CurrentDateTime, DateTimeFieldsOnly = true },
+                DateTimeFields = DateTimeFields,
+                CurrentDateTime = CurrentDateTime,
                 PageSize = PageSize,
                 Margins = Margins,
                 Orientation = Orientation,
                 FallbackPageSize = FallbackPageSize,
                 FallbackOrientation = FallbackOrientation,
-                Title = Title,
-                Author = Author,
-                Subject = Subject,
-                Keywords = Keywords,
                 IncludePageNumbers = IncludePageNumbers,
                 PageNumberFormat = PageNumberFormat,
                 DefaultTableBorders = DefaultTableBorders,
-                Markup = Markup,
-                ChartRendering = ChartRendering.Clone()
+                Markup = Markup
             };
-            clone._pdfOptionsCreatedByRenderingProfile =
-                _pdfOptionsCreatedByRenderingProfile;
-            clone._renderingProfileFontConfigurationState =
-                _renderingProfileFontConfigurationState;
-            clone._renderingProfileFontAssignmentVersion =
-                _renderingProfileFontAssignmentVersion;
-            clone._renderingProfileOwnedFontConfigurationState =
-                _renderingProfileOwnedFontConfigurationState;
-            clone._renderingProfileOwnedFontAssignmentVersion =
-                _renderingProfileOwnedFontAssignmentVersion;
-            clone._renderingProfileDefaultFontSizeAssignmentVersion =
-                _renderingProfileDefaultFontSizeAssignmentVersion;
+            CopyOutputOptionsTo(clone);
+            // The setter would forget what the rendering profile owns of the PDF settings, so the fields move directly.
+            clone._pdfOptions = _pdfOptions.Clone();
+            clone._pdfOptionsCreatedByRenderingProfile = _pdfOptionsCreatedByRenderingProfile;
+            clone._renderingProfileFontConfigurationState = _renderingProfileFontConfigurationState;
+            clone._renderingProfileFontAssignmentVersion = _renderingProfileFontAssignmentVersion;
+            clone._renderingProfileOwnedFontConfigurationState = _renderingProfileOwnedFontConfigurationState;
+            clone._renderingProfileOwnedFontAssignmentVersion = _renderingProfileOwnedFontAssignmentVersion;
+            clone._renderingProfileDefaultFontSizeAssignmentVersion = _renderingProfileDefaultFontSizeAssignmentVersion;
             return clone;
+        }
+
+        /// <summary>A copy of a running conversion's settings with its cancellation but its own, empty diagnostics.</summary>
+        internal WordPdfExportOptions CloneForProjection() {
+            WordPdfExportOptions clone = Clone();
+            clone.CancellationToken = CancellationToken;
+            return clone;
+        }
+
+        /// <inheritdoc />
+        protected override void ValidateCore() {
+            RejectCulture("Word to PDF");
+            if (Progress != null) throw new ArgumentException("Word to PDF reports no progress, so Progress must stay null.", nameof(Progress));
+            if (MaxImagesPerParagraph < 1) throw new ArgumentOutOfRangeException(nameof(MaxImagesPerParagraph), "The image limit must be positive.");
+            if (MaxParagraphs < 1) throw new ArgumentOutOfRangeException(nameof(MaxParagraphs), "The paragraph limit must be positive.");
+            if (!Enum.IsDefined(typeof(WordDateTimeFieldMode), DateTimeFields)) throw new ArgumentOutOfRangeException(nameof(DateTimeFields));
+            if (CurrentDateTime.HasValue && DateTimeFields != WordDateTimeFieldMode.Refresh) {
+                throw new ArgumentException("CurrentDateTime applies only when DateTimeFields is Refresh.", nameof(CurrentDateTime));
+            }
+            if (!Enum.IsDefined(typeof(WordPdfMarkupView), Markup)) throw new ArgumentOutOfRangeException(nameof(Markup));
+            if (_pdfOptions.MaxGeneratedOutputBytes.HasValue) {
+                throw new ArgumentException("Set MaxOutputBytes on WordPdfExportOptions instead of PdfOptions.MaxGeneratedOutputBytes.", nameof(PdfOptions));
+            }
+        }
+
+        /// <summary>
+        /// The validated copy one conversion works on: the PDF settings become a conversion snapshot (neutral unless a
+        /// theme is set) limited to <see cref="OfficeOutputOptions.MaxOutputBytes"/>, and per-call state starts empty.
+        /// </summary>
+        internal static WordPdfExportOptions CreateEffective(WordPdfExportOptions? options) {
+            WordPdfExportOptions effective = (options ?? new WordPdfExportOptions()).Clone();
+            effective.Validate();
+            effective._pdfOptions = PdfCore.PdfCreateOptions.CreateConversionSnapshot(effective._pdfOptions);
+            effective._pdfOptions.MaxGeneratedOutputBytes = effective.MaxOutputBytes;
+            return effective;
         }
     }
 }

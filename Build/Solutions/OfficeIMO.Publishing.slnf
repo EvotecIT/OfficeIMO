@@ -31,6 +31,7 @@
       "Sources\\OfficeIMO.Fb2.Tests\\OfficeIMO.Fb2.Tests.csproj",
       "Sources\\OfficeIMO.Mobi\\OfficeIMO.Mobi.csproj",
       "Sources\\OfficeIMO.Mobi.Tests\\OfficeIMO.Mobi.Tests.csproj",
+      "Sources\\OfficeIMO.Epub.Tests\\OfficeIMO.Epub.Tests.csproj",
       "Sources\\OfficeIMO.Epub\\OfficeIMO.Epub.csproj",
       "Sources\\OfficeIMO.Excel\\OfficeIMO.Excel.csproj",
       "Sources\\OfficeIMO.Html.AngleSharp\\OfficeIMO.Html.AngleSharp.csproj",

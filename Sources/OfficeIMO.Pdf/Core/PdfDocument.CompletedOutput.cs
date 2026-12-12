@@ -24,10 +24,10 @@ public sealed partial class PdfDocument {
         return bytes.Length > 0;
     }
 
-    private bool TryPublishCompletedOutput(PdfSaveOptions? options, out byte[] bytes) {
+    private bool TryPublishCompletedOutput(PdfSaveOptions options, out byte[] bytes) {
         bytes = Array.Empty<byte>();
-        if (options?.Encryption != null || Interlocked.Exchange(ref _completedOutput, null) is not { } completed) return false;
-        if (options?.AllowLoss != true) PdfConversionEvidence.CreateReport("Pdf", new[] { completed.Diagnostics }).ThrowIfLoss();
+        if (options.Encryption != null || Interlocked.Exchange(ref _completedOutput, null) is not { } completed) return false;
+        if (!options.AcceptsLoss) PdfConversionEvidence.CreateReport("Pdf", new[] { completed.Diagnostics }).ThrowIfLoss();
         bytes = completed.Bytes;
         return true;
     }

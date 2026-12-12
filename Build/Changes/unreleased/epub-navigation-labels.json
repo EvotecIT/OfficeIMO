@@ -1,0 +1,8 @@
+{
+  "kind": "fixed",
+  "packages": [
+    "OfficeIMO.Epub"
+  ],
+  "description": "EPUB navigation keeps image alternative text in chapter labels.",
+  "pr": 4419
+}

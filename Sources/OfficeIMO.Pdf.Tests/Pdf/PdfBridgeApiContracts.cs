@@ -31,14 +31,12 @@ public sealed class PdfBridgeApiContracts {
         Assert.Throws<PdfReadLimitException>(() =>
             document.ToExcel(new PdfExcelExportOptions { ReadOptions = readOptions }));
         Assert.Throws<PdfReadLimitException>(() =>
-            document.ToRtf(new PdfRtfExportOptions { ReadOptions = readOptions }));
-        Assert.Throws<PdfReadLimitException>(() =>
             document.ToHtml(new PdfHtmlExportOptions { ReadOptions = readOptions }));
         Assert.Throws<PdfReadLimitException>(() =>
             document.ToPowerPoint(new PdfPowerPointExportOptions { ReadOptions = readOptions }));
         using var stream = new MemoryStream(pdf, writable: false);
         ReaderAdmissionLimitException error = Assert.Throws<ReaderAdmissionLimitException>(() =>
-            PdfReaderAdapter.ReadDocument(stream, pdfOptions: new ReaderPdfOptions { ReadOptions = readOptions }));
+            PdfReaderAdapter.ReadDocument(stream, pdfOptions: new ReaderPdfOptions { LoadOptions = readOptions }));
         Assert.Equal(PdfReadLimitKind.Pages, Assert.IsType<PdfReadLimitException>(error.InnerException).Kind);
         Assert.Equal(1, error.Maximum); Assert.Equal(2, error.Actual);
     }

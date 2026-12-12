@@ -5,26 +5,15 @@ using OfficeIMO.Pdf;
 namespace OfficeIMO.PowerPoint.Pdf;
 
 public static partial class PowerPointPdfConverterExtensions {
-    private const double MinimumLayoutPagePoints = 216D;
 
-    private static PdfCore.PdfCreateOptions CreatePdfOptions(PptCore.PowerPointDocument presentation, PowerPointPdfExportOptions options) {
-        PdfCore.PdfCreateOptions pdfOptions = options.PdfOptions?.Clone() ?? PdfCore.PdfCreateOptions.CreateNeutralOptions();
+    internal static PdfCore.PdfCreateOptions CreatePdfOptions(PptCore.PowerPointDocument presentation, PowerPointPdfExportOptions options) {
+        PdfCore.PdfCreateOptions pdfOptions = options.PdfOptions.Clone();
         pdfOptions.UseContentStreamCompressionByDefault();
         pdfOptions.ReportDiagnosticsTo(options.Report, "OfficeIMO.PowerPoint.Pdf");
 
-        // Notes and handout pages lay out within the page, so an explicit PdfOptions page size applies to them.
-        // Slide pages are the slide itself and the layouts place their own margins, so explicit values would be ignored.
-        bool explicitPageSize = options.PdfOptions?.HasExplicitPageSize == true;
-        if (options.PdfOptions?.HasExplicitMargins == true)
-            throw new ArgumentException("PowerPoint PDF pages place their own margins; PdfOptions margins are not supported.", nameof(options));
-        if (explicitPageSize && options.PageLayout == PowerPointPdfPageLayout.Slides)
-            throw new ArgumentException("Slide pages take the presentation's slide size; set a PdfOptions page size only for notes or handout pages.", nameof(options));
-        if (explicitPageSize) {
-            // The notes and handout layouts reserve fixed margins and gutters; below three inches nothing fits inside them.
-            PdfCore.PdfPageSize requested = options.PdfOptions!.PageSetup.Size;
-            if (requested.Width.ToPoints() < MinimumLayoutPagePoints || requested.Height.ToPoints() < MinimumLayoutPagePoints)
-                throw new ArgumentException("Notes and handout pages must be at least 3 by 3 inches.", nameof(options));
-        } else {
+        // Notes and handout pages lay out within the page, so an explicit PdfOptions page size applies to them; validation
+        // has already refused a page size for slide pages and any margins.
+        if (!options.PdfOptions.HasExplicitPageSize) {
             pdfOptions.PageSetup.Size = options.PageLayout switch {
                 PowerPointPdfPageLayout.NotesPages => new PdfCore.PdfPageSize(OfficeIMO.OfficeLength.Points(612D), OfficeIMO.OfficeLength.Points(792D)),
                 PowerPointPdfPageLayout.Handouts => new PdfCore.PdfPageSize(OfficeIMO.OfficeLength.Points(792D), OfficeIMO.OfficeLength.Points(612D)),
@@ -33,15 +22,15 @@ public static partial class PowerPointPdfConverterExtensions {
         }
         pdfOptions.PageSetup.Margins(PdfCore.PdfPageMargins.Uniform(OfficeIMO.OfficeLength.Points(0)));
         bool preserveConfiguredFontSlots = options.HasExplicitPdfFontConfiguration;
-        if (!string.IsNullOrWhiteSpace(options.FontFamily) &&
-            TryApplyPdfFontFamily(options.FontFamily, pdfOptions, options.ResourcePolicy.AllowSystemFontEmbedding)) {
+        if (!string.IsNullOrWhiteSpace(options.PdfOptions.FontFamily) &&
+            TryApplyPdfFontFamily(options.PdfOptions.FontFamily, pdfOptions, options.PdfOptions.ResourcePolicy.AllowSystemFontEmbedding)) {
             preserveConfiguredFontSlots = true;
         }
 
         HashSet<PdfCore.PdfStandardFont> registeredFontSlots = RegisterPresentationFonts(pdfOptions, presentation, options, preserveConfiguredFontSlots);
         ApplyTextFallbacks(pdfOptions, options, preserveConfiguredFontSlots, registeredFontSlots, presentation);
         // Standard slots still without a font file take the theme fallback font, embedded, before slide text is measured.
-        if (options.ResourcePolicy.AllowSystemFontEmbedding) pdfOptions.ApplyDefaultFontEmbedding(standardMetrics: true);
+        if (options.PdfOptions.ResourcePolicy.AllowSystemFontEmbedding) pdfOptions.ApplyDefaultFontEmbedding(standardMetrics: true);
         else pdfOptions.EmbedDefaultFonts = false;
         return pdfOptions;
     }
@@ -52,12 +41,12 @@ public static partial class PowerPointPdfConverterExtensions {
         bool preserveConfiguredFontSlots,
         IEnumerable<PdfCore.PdfStandardFont> reservedFontSlots,
         PptCore.PowerPointDocument presentation) {
-        if (!options.ResourcePolicy.AllowSystemFontEmbedding ||
-            options.TextFallbacks == PdfCore.PdfTextFallbackFeatures.None) {
+        if (!options.PdfOptions.ResourcePolicy.AllowSystemFontEmbedding ||
+            options.PdfOptions.TextFallbacks == PdfCore.PdfTextFallbackFeatures.None) {
             return;
         }
 
-        PdfCore.PdfTextFallbackFeatures fallbackFeatures = options.TextFallbacks;
+        PdfCore.PdfTextFallbackFeatures fallbackFeatures = options.PdfOptions.TextFallbacks;
         if (!PresentationRequiresConservativeTextFallbacks(presentation, options)) {
             fallbackFeatures = PdfCore.PdfTextDiagnostics.ResolveRequiredFallbackFeatures(
                 fallbackFeatures,
@@ -74,7 +63,7 @@ public static partial class PowerPointPdfConverterExtensions {
         pdfOptions.UseTextFallbacks(
             fallbackFeatures,
             reservedFontSlots,
-            options.ResourcePolicy.AllowSystemFontEmbedding,
+            options.PdfOptions.ResourcePolicy.AllowSystemFontEmbedding,
             preserveConfiguredFontSlots);
     }
 
@@ -102,18 +91,18 @@ public static partial class PowerPointPdfConverterExtensions {
         PowerPointPdfExportOptions options,
         int groupDepth) {
         foreach (PptCore.PowerPointShape shape in shapes) {
-            if (shape.Hidden && !options.IncludeHiddenShapes) {
+            if (shape.Hidden && !options.Includes(PowerPointPdfContent.HiddenShapes)) {
                 continue;
             }
 
-            if ((options.IncludeCharts && shape is PptCore.PowerPointChart) ||
-                (options.IncludeSmartArt && shape is PptCore.PowerPointSmartArt)) {
+            if ((options.Includes(PowerPointPdfContent.Charts) && shape is PptCore.PowerPointChart) ||
+                (options.Includes(PowerPointPdfContent.SmartArt) && shape is PptCore.PowerPointSmartArt)) {
                 return true;
             }
 
             if (shape is PptCore.PowerPointGroupShape groupShape &&
                 groupShape.OwnerSlide != null &&
-                (options.MaxGroupShapeDepth < 0 || groupDepth < options.MaxGroupShapeDepth) &&
+                options.AllowsGroupDepth(groupDepth) &&
                 ContainsPresentationConservativeFallbackShape(
                     groupShape.OwnerSlide.GetGroupChildren(groupShape),
                     options,
@@ -147,7 +136,7 @@ public static partial class PowerPointPdfConverterExtensions {
                 }
             }
 
-            if (options.IncludeSpeakerNotes && slide.Notes.TryGetText(out string notes)) {
+            if (options.Includes(PowerPointPdfContent.SpeakerNotes) && slide.Notes.TryGetText(out string notes)) {
                 yield return notes;
             }
         }
@@ -196,27 +185,27 @@ public static partial class PowerPointPdfConverterExtensions {
         IReadOnlyList<PptCore.PowerPointShape> shapes,
         PowerPointPdfExportOptions options,
         int groupDepth) {
-        if (!string.IsNullOrWhiteSpace(options.FontFamily)) {
+        if (!string.IsNullOrWhiteSpace(options.PdfOptions.FontFamily)) {
             return false;
         }
 
         foreach (PptCore.PowerPointShape shape in shapes) {
-            if (shape.Hidden && !options.IncludeHiddenShapes) {
+            if (shape.Hidden && !options.Includes(PowerPointPdfContent.HiddenShapes)) {
                 continue;
             }
-            if (options.IncludeTextBoxes &&
+            if (options.Includes(PowerPointPdfContent.TextBoxes) &&
                 shape is PptCore.PowerPointTextBox textBox &&
                 TextBoxUsesPresentationThemeFont(textBox)) {
                     return true;
             }
-            if (options.IncludeTables &&
+            if (options.Includes(PowerPointPdfContent.Tables) &&
                 shape is PptCore.PowerPointTable table &&
                 TableUsesPresentationThemeFont(table)) {
                     return true;
             }
             if (shape is PptCore.PowerPointGroupShape groupShape &&
                 groupShape.OwnerSlide != null &&
-                (options.MaxGroupShapeDepth < 0 || groupDepth < options.MaxGroupShapeDepth) &&
+                options.AllowsGroupDepth(groupDepth) &&
                 ContainsPresentationThemeFontUsage(
                     groupShape.OwnerSlide.GetGroupChildren(groupShape),
                     options,
@@ -309,7 +298,7 @@ public static partial class PowerPointPdfConverterExtensions {
     }
 
     private static void RegisterPresentationShapeFonts(PptCore.PowerPointShape shape, int slideNumber, double pageWidth, double pageHeight, PdfCore.PdfCreateOptions pdfOptions, HashSet<string> registeredFamilies, HashSet<PdfCore.PdfStandardFont> registeredFontSlots, PowerPointPdfExportOptions options, int groupDepth) {
-        if (shape.Hidden && !options.IncludeHiddenShapes) {
+        if (shape.Hidden && !options.Includes(PowerPointPdfContent.HiddenShapes)) {
             return;
         }
 
@@ -320,20 +309,20 @@ public static partial class PowerPointPdfConverterExtensions {
         }
 
         if (shape is PptCore.PowerPointTextBox textBox) {
-            if (options.IncludeTextBoxes) {
+            if (options.Includes(PowerPointPdfContent.TextBoxes)) {
                 RegisterPresentationTextBoxFonts(textBox, slideNumber, pdfOptions, registeredFamilies, registeredFontSlots, options);
             }
             return;
         }
 
         if (shape is PptCore.PowerPointTable table) {
-            if (options.IncludeTables) {
+            if (options.Includes(PowerPointPdfContent.Tables)) {
                 RegisterPresentationTableFonts(table, slideNumber, pdfOptions, registeredFamilies, registeredFontSlots, options);
             }
             return;
         }
 
-        if (options.IncludeSmartArt && shape is PptCore.PowerPointSmartArt smartArt &&
+        if (options.Includes(PowerPointPdfContent.SmartArt) && shape is PptCore.PowerPointSmartArt smartArt &&
             smartArt.TryCreateCachedDrawing(out PptCore.PowerPointGroupShape cached, out _)) {
             // Cached SmartArt is rendered as ordinary text shapes. Discover the same
             // families before the PDF measurer is created, including theme defaults.
@@ -345,7 +334,7 @@ public static partial class PowerPointPdfConverterExtensions {
         }
 
         if (shape is PptCore.PowerPointGroupShape groupShape && groupShape.OwnerSlide != null) {
-            if (options.MaxGroupShapeDepth < 0 || groupDepth < options.MaxGroupShapeDepth) {
+            if (options.AllowsGroupDepth(groupDepth)) {
                 RegisterPresentationShapesFonts(groupShape.OwnerSlide.GetGroupChildren(groupShape), slideNumber, pageWidth, pageHeight, pdfOptions, registeredFamilies, registeredFontSlots, options, groupDepth + 1);
             }
         }
@@ -441,8 +430,8 @@ public static partial class PowerPointPdfConverterExtensions {
                 return;
             }
 
-            bool embedSystemFont = options.ResourcePolicy.AllowSystemFontEmbedding &&
-                options.ResourcePolicy.AllowDocumentFontEmbedding;
+            bool embedSystemFont = options.PdfOptions.ResourcePolicy.AllowSystemFontEmbedding &&
+                options.PdfOptions.ResourcePolicy.AllowDocumentFontEmbedding;
             if (embedSystemFont && pdfOptions.TryRegisterNamedOfficeFontFamily(trimmedFamilyName, out _)) {
                 return;
             }

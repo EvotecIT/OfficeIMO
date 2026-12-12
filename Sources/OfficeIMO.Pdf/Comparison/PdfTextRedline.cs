@@ -40,7 +40,7 @@ public static class PdfTextRedline {
         OfficeDiffResult<OfficeTextToken> diff = OfficeDiff.CompareTokens(oldText.Tokens, newText.Tokens, diffOptions, cancellationToken);
         OfficeChangeSet draft = OfficeChangeSet.FromTextDiff(diff, new OfficeChangeSetOptions {
             DetectMoves = options.DetectMoves,
-            MinimumMoveLength = options.MinimumMoveLength
+            MinimumMoveLength = options.MinMoveLength
         });
 
         var changes = new List<OfficeChange>(draft.Changes.Count);
@@ -199,7 +199,7 @@ public sealed class PdfTextRedlineOptions {
     public bool DetectMoves { get; set; } = true;
 
     /// <summary>Shortest moved text, in characters, reported as a move. The default is 12.</summary>
-    public int MinimumMoveLength { get; set; } = 12;
+    public int MinMoveLength { get; set; } = 12;
 
     /// <summary>Maximum comparison steps before the remaining text is reported as deleted and inserted (see <see cref="OfficeChangeSet.IsComplete"/>). The default is 50,000,000.</summary>
     public long MaxWorkUnits { get; set; } = 50_000_000;
@@ -246,7 +246,7 @@ public sealed class PdfTextRedlineOptions {
     internal PdfTextRedlineOptions Clone() => (PdfTextRedlineOptions)MemberwiseClone();
 
     internal void Validate() {
-        if (MinimumMoveLength < 1) throw new ArgumentOutOfRangeException(nameof(MinimumMoveLength));
+        if (MinMoveLength < 1) throw new ArgumentOutOfRangeException(nameof(MinMoveLength));
         if (MaxAnnotatedChanges < 0) throw new ArgumentOutOfRangeException(nameof(MaxAnnotatedChanges));
         if (MaxNoteLength < 1) throw new ArgumentOutOfRangeException(nameof(MaxNoteLength));
         if (Timeout is TimeSpan timeout && timeout < TimeSpan.Zero) throw new ArgumentOutOfRangeException(nameof(Timeout));

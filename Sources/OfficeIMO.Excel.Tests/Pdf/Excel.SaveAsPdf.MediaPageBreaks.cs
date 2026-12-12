@@ -33,7 +33,7 @@ public partial class Excel {
             IncludeSheetHeadings = false, HeaderRowCount = 0,
             PageSize = new PdfCore.PdfPageSize(OfficeLength.Points(2000), OfficeLength.Points(800)), Margins = PdfCore.PdfPageMargins.Uniform(OfficeLength.Points(20))
         });
-        using PdfPigDocument pdf = PdfPigDocument.Open(converted.ToBytes(new PdfCore.PdfSaveOptions { AllowLoss = true }));
+        using PdfPigDocument pdf = PdfPigDocument.Open(converted.ToBytes(new PdfCore.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }));
         Assert.Equal(2, pdf.NumberOfPages);
         Assert.Contains("FirstChart", pdf.GetPage(1).Text);
         Assert.DoesNotContain("SecondChart", pdf.GetPage(1).Text);
@@ -56,7 +56,7 @@ public partial class Excel {
             IncludeSheetHeadings = false, HeaderRowCount = 0,
             PageSize = new PdfCore.PdfPageSize(OfficeLength.Points(2000), OfficeLength.Points(800)), Margins = PdfCore.PdfPageMargins.Uniform(OfficeLength.Points(20))
         });
-        using PdfPigDocument pdf = PdfPigDocument.Open(converted.ToBytes(new PdfCore.PdfSaveOptions { AllowLoss = true }));
+        using PdfPigDocument pdf = PdfPigDocument.Open(converted.ToBytes(new PdfCore.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }));
         Assert.Equal(1, pdf.NumberOfPages);
         Assert.Contains("CompactChart", pdf.GetPage(1).Text);
         Assert.Contains("Anchor", pdf.GetPage(1).Text);
@@ -84,7 +84,7 @@ public partial class Excel {
             IncludeSheetHeadings = false, HeaderRowCount = 0,
             PageSize = new PdfCore.PdfPageSize(OfficeLength.Points(titles ? 2000 : 500), OfficeLength.Points(800)), Margins = PdfCore.PdfPageMargins.Uniform(OfficeLength.Points(20))
         });
-        using PdfPigDocument pdf = PdfPigDocument.Open(converted.ToBytes(new PdfCore.PdfSaveOptions { AllowLoss = true }));
+        using PdfPigDocument pdf = PdfPigDocument.Open(converted.ToBytes(new PdfCore.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }));
         string[] expected = order == ExcelPageOrder.OverThenDown
             ? new[] { "TopLeft", "TopRight", "BottomLeft", "BottomRight" }
             : new[] { "TopLeft", "BottomLeft", "TopRight", "BottomRight" };

@@ -4,6 +4,34 @@ namespace OfficeIMO.Archives.Tests;
 
 public sealed class CabArchiveWriterTests {
     [Fact]
+    public void LzxPreservesTreesAcrossStoredFramesAndMemberBoundaries() {
+        byte[] first = Enumerable.Repeat((byte)0xe8, 32000).ToArray();
+        byte[] second = new byte[65536 + 769];
+        new Random(42).NextBytes(second);
+        Array.Clear(second, 33536, 32768);
+        using var output = new MemoryStream();
+        using (var writer = ArchiveWriter.Create(output, ArchiveFormat.Cab,
+            new ArchiveWriterOptions { CabCompression = ArchiveCompression.Lzx }, leaveOpen: true)) {
+            writer.Add(ArchiveWriteEntry.File("first", first));
+            writer.Add(ArchiveWriteEntry.File("second", second));
+            writer.Finish();
+        }
+
+        byte[] cabinet = output.ToArray();
+        using var sha256 = SHA256.Create();
+        Assert.Equal("b76a0841a0691bf7f69d48f7a54b20dbc17151a20cc69897be25f86f9dbe904d",
+            BitConverter.ToString(sha256.ComputeHash(cabinet)).Replace("-", "").ToLowerInvariant());
+        Assert.Equal(0x0f03, Read16(cabinet, 42));
+        Assert.True(cabinet.Length < first.Length + second.Length - 32768);
+        output.Position = 0;
+        using var archive = ArchiveReader.Open(output);
+        using var a = archive.OpenRead(0);
+        Assert.Equal(first, Read(a));
+        using var b = archive.OpenRead(1);
+        Assert.Equal(second, Read(b));
+    }
+
+    [Fact]
     public void WritesOneMsZipFolderAcrossFileBoundariesAndNonseekableStreams() {
         byte[] first = Enumerable.Repeat((byte)'a', 32_000).ToArray();
         byte[] second = ArchiveDeflateEncoderTests.Sample("random").Take(97_111).ToArray();

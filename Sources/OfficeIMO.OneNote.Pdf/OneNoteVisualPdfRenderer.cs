@@ -11,11 +11,13 @@ internal static class OneNoteVisualPdfRenderer {
     internal static PdfCore.PdfDocumentConversionResult Render(
         string sourceName,
         IReadOnlyList<OneNotePageReference> pages,
-        OneNoteVisualPdfExportOptions? options,
+        OneNoteVisualPdfExportOptions options,
         CancellationToken cancellationToken = default) {
         cancellationToken.ThrowIfCancellationRequested();
-        OneNoteVisualPdfExportOptions effective = options?.Clone() ?? new OneNoteVisualPdfExportOptions();
-        effective.Validate();
+        // The renderer adds fonts and a rendering profile to the PDF options, so it works on its own copy.
+        OneNoteVisualPdfExportOptions effective = options.Clone();
+        effective.PdfOptions = PdfCore.PdfCreateOptions.CreateConversionSnapshot(effective.PdfOptions);
+        effective.PdfOptions.MaxGeneratedOutputBytes = effective.MaxOutputBytes;
         effective.PdfOptions.UseContentStreamCompressionByDefault();
         var report = new PdfCore.PdfConversionReport();
         List<PageSnapshot> snapshots = CreateSnapshots(pages, effective, textSubstitution: null, cancellationToken);
@@ -34,8 +36,8 @@ internal static class OneNoteVisualPdfRenderer {
         // with those characters replaced by a covered compatibility form or a visible missing-glyph mark.
         var substitutions = new SortedDictionary<string, string>(StringComparer.Ordinal);
         if (effective.PdfOptions.HasUncoveredDrawingText(snapshots.Select(snapshot => snapshot.Drawing), cancellationToken)) {
-            PdfCore.PdfCreateOptions pdfOptions = effective.PdfOptions;
-            snapshots = CreateSnapshots(pages, effective, (text, font) => pdfOptions.SubstituteUncoveredDrawingText(
+            PdfCore.PdfCreateOptions substitutionOptions = effective.PdfOptions;
+            snapshots = CreateSnapshots(pages, effective, (text, font) => substitutionOptions.SubstituteUncoveredDrawingText(
                 text, font.FamilyName, font.IsBold, font.IsItalic, (original, replacement) => substitutions[original] = replacement), cancellationToken);
         }
         foreach (PageSnapshot snapshot in snapshots) AddDiagnostics(snapshot.Reference, snapshot.Diagnostics, report);
@@ -50,8 +52,13 @@ internal static class OneNoteVisualPdfRenderer {
         }
         List<OfficeDrawing> drawings = snapshots.Select(snapshot => snapshot.Drawing).ToList();
         effective.PdfOptions.ReportDiagnosticsTo(report, "OfficeIMO.OneNote.Pdf");
-        string title = string.IsNullOrWhiteSpace(effective.Title) ? sourceName : effective.Title!;
-        PdfCore.PdfDocument document = PdfCore.PdfDocument.CreateForImportedLayout(effective.PdfOptions).Meta(title, effective.Author, effective.Subject, effective.Keywords);
+        PdfCore.PdfCreateOptions pdfOptions = effective.PdfOptions;
+        // A theme on the PDF options is opt-in; without one the pages stay neutral.
+        PdfCore.PdfDocument document = pdfOptions.Theme != null
+            ? PdfCore.PdfDocument.Create(pdfOptions)
+            : PdfCore.PdfDocument.CreateForImportedLayout(pdfOptions);
+        // Metadata values on the PDF options are already set; the notebook or section name is the title fallback.
+        if (string.IsNullOrWhiteSpace(pdfOptions.Metadata.Title)) document.Meta(sourceName, null, null, null);
         var origin = global::OfficeIMO.OfficeLength.Points(0D);
         foreach (OfficeDrawing drawing in drawings) {
             cancellationToken.ThrowIfCancellationRequested();

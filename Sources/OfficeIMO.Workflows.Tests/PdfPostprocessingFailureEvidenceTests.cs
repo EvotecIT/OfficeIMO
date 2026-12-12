@@ -39,7 +39,7 @@ public sealed class PdfPostprocessingFailureEvidenceTests {
                 var pdf = new PdfCreateOptions();
                 if (encrypted) pdf.Encryption(new PdfStandardEncryptionOptions("reader") { OwnerPassword = "owner" });
                 return new() {
-                    CompressPdfOutput = compressed,                    PlainText = extension == ".txt" ? new PdfTextImportOptions { PdfOptions = pdf } : null,                    Word = extension == ".docx" ? new WordPdfExportOptions { PdfOptions = pdf, ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic() } : null
+                    CompressPdfOutput = compressed,                    PlainText = extension == ".txt" ? new PdfTextImportOptions { PdfOptions = pdf } : null,                    Word = extension == ".docx" ? new WordPdfExportOptions { PdfOptions = Portable(pdf) } : null
 ,RouteOptions = new OfficeIMO.Workflows.OfficeWorkflowRouteOptions { Draw = extension == ".odg" ? new OdgPdfExportOptions { PdfOptions = pdf } : null, Visio = extension == ".vdx" ? new VisioPdfExportOptions { Mode = VisioPdfProjectionMode.DiagramPages, PdfOptions = pdf } : null }                };
             }
             async Task<OfficeWorkflowResult> Run(bool compressed, bool encrypted, long limit) => await runner.RunAsync(new() {
@@ -85,5 +85,11 @@ public sealed class PdfPostprocessingFailureEvidenceTests {
             Assert.Equal(sentinel, File.ReadAllBytes(output));
             Assert.Empty(Directory.GetFiles(root, ".*.tmp"));
         } finally { Directory.Delete(root, true); }
+    }
+
+    private static PdfCreateOptions Portable(PdfCreateOptions options) {
+        PdfCreateOptions copy = options.Clone();
+        copy.ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic();
+        return copy;
     }
 }

@@ -1,0 +1,26 @@
+{
+  "source": "native-exports/harbor-v16/flow.pages",
+  "sourceSha256": "4a5785f0b9032ae31387e966449d2b9d7777700feaba63ef6da09bc6835c9978",
+  "producer": "Pages 16.0",
+  "buildHistory": [
+    "docx",
+    "M16.0-7052.0.68-2"
+  ],
+  "license": "MIT (OfficeIMO authored content)",
+  "origin": "Pages created a 48-row table. Its Word export placed it in a floating frame. The same table XML was moved into the body of that file, then Pages imported the flowing table, saved the native source and exported Word. The retained native copy excludes unused preset fills and a bullet image. Pages reopened it for the PDF.",
+  "artifacts": [
+    {
+      "path": "native-exports/harbor-v16/flow.docx",
+      "sha256": "7d237d41d4f62dcb75dd7e15d7b50348d600e135bb46db39c5576361f6ae1e57"
+    },
+    {
+      "path": "native-exports/harbor-v16/flow.pdf",
+      "sha256": "f5874e6cb8617504d99e61f13c560ff0757ad17f428958073c0ad7cdcceb11d7"
+    }
+  ],
+  "fonts": [
+    "TimesNewRomanPSMT",
+    "HelveticaNeue"
+  ],
+  "comparison": "Explicit partial conversion. Native pages end at rows 29 and 48. Pages reimported the DOCX with taller rows and an extra gap below the heading. Pages end at 21, 43 and 48. Both columns remain 180 points wide."
+}

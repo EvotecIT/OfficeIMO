@@ -54,7 +54,7 @@ public sealed class PowerPointNativeTextLayoutTests {
             && span.FontSize == 13D && !span.IsItalic);
         Assert.Contains(snapshot.TextSpans, span => span.Text.IndexOf("beta", StringComparison.Ordinal) >= 0
             && span.FontSize == 13D && span.IsItalic);
-        byte[] bytes = presentation.ToPdf(new PowerPointPdfExportOptions().RenderingProfile(profile)).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
+        byte[] bytes = presentation.ToPdf(new PowerPointPdfExportOptions().RenderingProfile(profile)).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report });
         using var pdf = UglyToad.PdfPig.PdfDocument.Open(bytes);
         var page = pdf.GetPage(1);
         var letters = page.Letters;
@@ -96,7 +96,7 @@ public sealed class PowerPointNativeTextLayoutTests {
         }
 
         var options = new PowerPointPdfExportOptions {
-            ResourcePolicy = PdfCore.PdfResourcePolicy.CreatePortableDeterministic()
+            PdfOptions = { ResourcePolicy = PdfCore.PdfResourcePolicy.CreatePortableDeterministic() }
         }.RenderingProfile(new OfficeRenderingProfile("inherited-text-preflight", fonts));
         PdfCore.PdfDocumentConversionResult result = presentation.ConvertToPdfWithEvidence(options);
 

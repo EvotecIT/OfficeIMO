@@ -22,15 +22,6 @@ namespace OfficeIMO.Pdf.Word {
                 return false;
             }
 
-            if (double.IsNaN(options.EditablePageMarginPoints) ||
-                double.IsInfinity(options.EditablePageMarginPoints) ||
-                options.EditablePageMarginPoints < 0D) {
-                throw new ArgumentOutOfRangeException(
-                    nameof(options.EditablePageMarginPoints),
-                    options.EditablePageMarginPoints,
-                    "Editable page margin must be finite and nonnegative.");
-            }
-
             double maximumMargin = Math.Max(0D, (Math.Min(pageWidth, pageHeight) - 1D) / 2D);
             double margin = Math.Min(options.EditablePageMarginPoints, maximumMargin);
             section.PageSetup.Size.Orientation = pageWidth > pageHeight

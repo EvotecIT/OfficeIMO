@@ -70,8 +70,8 @@ public class PdfOfficeDefaultFontPolicyTests {
     [Fact]
     public void BalancedDefaults_AllowInstalledDocumentFontsWithoutGrantingFileOrNetworkAccess() {
         foreach (PdfResourcePolicy policy in new[] {
-            PdfResourcePolicy.CreateDefault(), new WordPdfExportOptions().ResourcePolicy,
-            new PowerPointPdfExportOptions().ResourcePolicy
+            PdfResourcePolicy.CreateDefault(), new WordPdfExportOptions().PdfOptions.ResourcePolicy,
+            new PowerPointPdfExportOptions().PdfOptions.ResourcePolicy
         }) {
             Assert.True(policy.AllowSystemFontEmbedding);
             Assert.True(policy.AllowDocumentFontEmbedding);
@@ -88,7 +88,7 @@ public class PdfOfficeDefaultFontPolicyTests {
         using WordDocument word = WordDocument.Create();
         word.Settings.FontFamily = "Arial";
         word.AddParagraph("Arial proof").FontFamily = "Arial";
-        PdfDocumentConversionResult wordResult = word.ConvertToPdfWithEvidence(new WordPdfExportOptions { ResourcePolicy = policy });
+        PdfDocumentConversionResult wordResult = word.ConvertToPdfWithEvidence(new WordPdfExportOptions { PdfOptions = new PdfCreateOptions { ResourcePolicy = policy } });
         AssertFontSelection(wordResult.ToBytes(), wordResult.Report, portable);
 
         using var stream = new MemoryStream();
@@ -96,7 +96,7 @@ public class PdfOfficeDefaultFontPolicyTests {
         PowerPointTextBox text = presentation.AddSlide().AddTextBox("Arial proof",global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(300),global::OfficeIMO.OfficeLength.Points(60));
         text.FontFamily = "Arial";
         text.FontSize = global::OfficeIMO.OfficeLength.Points(16);
-        PdfDocumentConversionResult slidesResult = presentation.ConvertToPdfWithEvidence(new PowerPointPdfExportOptions { ResourcePolicy = policy });
+        PdfDocumentConversionResult slidesResult = presentation.ConvertToPdfWithEvidence(new PowerPointPdfExportOptions { PdfOptions = new PdfCreateOptions { ResourcePolicy = policy } });
         AssertFontSelection(slidesResult.ToBytes(), slidesResult.Report, portable);
     }
 

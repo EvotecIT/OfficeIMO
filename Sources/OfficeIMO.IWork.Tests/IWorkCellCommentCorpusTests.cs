@@ -1,3 +1,5 @@
+using S = DocumentFormat.OpenXml.Spreadsheet;
+using DocumentFormat.OpenXml.Packaging;
 using System.Security.Cryptography;
 using System.Text.Json;
 using OfficeIMO.Excel;
@@ -15,6 +17,11 @@ public sealed class IWorkCellCommentCorpusTests {
         using var manifest = JsonDocument.Parse(File.ReadAllText(Path.Combine(root, "native-roots.json")));
         Assert.Equal(manifest.RootElement.GetProperty("sourceSha256").GetString(),
             Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(path))).ToLowerInvariant());
+        string applePath = Path.Combine(root, "apple-roots-v16.xlsx");
+        Assert.Equal("a5a7a86a2b3ff457ebeb6489cb4d21554c19bb43fec53d97cfce9b41b4bd516b",
+            Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(applePath))).ToLowerInvariant());
+        using var apple = SpreadsheetDocument.Open(applePath, false);
+        var workbook = apple.WorkbookPart!;
         using var result = IWorkSourceDocument.Load(path, IWorkDocumentKind.Numbers).ToExcel(new IWorkConversionOptions { AllowPartialEditableReconstruction = true, NormalizeWorksheetNames = true });
         Assert.False(result.IsVisualFallback, string.Join("\n", result.Report.Diagnostics.Select(d => d.Code + ": " + d.Message)));
         using var saved = new MemoryStream(); result.Value.Save(saved); saved.Position = 0;
@@ -43,6 +50,16 @@ public sealed class IWorkCellCommentCorpusTests {
             var destination = Assert.Single(reopened.Sheets.Single(s => s.Name == destinationName).GetThreadedComments(),
                 c => c.CellReference == ExcelA1.CellReference(row, column));
             Assert.Equal(comment.Text, destination.Text); Assert.Equal(comment.Author, destination.Author);
+            var sheet = Assert.Single(workbook.Workbook!.Sheets!.Elements<S.Sheet>(),
+                item => item.Name!.Value == sourceSheet + " - " + sourceTable);
+            var part = (WorksheetPart)workbook.GetPartById(sheet.Id!);
+            var notes = part.WorksheetCommentsPart!.Comments!;
+            // Numbers inserts a title row and prefixes the note with its author.
+            var note = Assert.Single(notes.Descendants<S.Comment>(),
+                item => item.Reference!.Value == ExcelA1.CellReference(row + 1, column));
+            string author = notes.Descendants<S.Author>().ElementAt((int)note.AuthorId!.Value).InnerText;
+            Assert.Equal(destination.Author, author);
+            Assert.Equal(author + ":\n" + destination.Text, note.InnerText);
             Assert.Null(destination.ParentId);
             Assert.Equal(comment.CreationDateUtc, destination.Date);
 

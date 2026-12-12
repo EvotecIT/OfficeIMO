@@ -37,7 +37,7 @@ namespace OfficeIMO.Excel.Pdf {
                             CopyMergeAnchorVisual(source.ConditionalFills.Icons, icons!, region, localRow, localColumn);
                         }
                         if (hyperlinks != null) hyperlinks[localRow, localColumn] = source.Hyperlinks![region.Row, region.Column];
-                        if (styles != null || viewport != null && options.UseWorksheetCellStyles) {
+                        if (styles != null || viewport != null && options.Uses(ExcelPdfWorksheetFeatures.CellStyles)) {
                             styles ??= new ExcelCellStyleInfo?[rows.Count, columns.Count];
                             ExcelCellStyleInfo originalStyle = source.Styles?[region.Row, region.Column] ?? new ExcelCellStyleInfo();
                             ExcelCellStyleInfo fragmentStyle = originalStyle.CopyWithBorder(

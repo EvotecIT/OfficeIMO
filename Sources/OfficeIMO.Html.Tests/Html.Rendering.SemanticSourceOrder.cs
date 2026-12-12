@@ -235,7 +235,7 @@ public sealed partial class HtmlRenderingTests {
         byte[] hebrew = ManagedTextShapingTestAssets.CreateFont(0x05D0);
         var options = new HtmlPdfExportOptions {
             AutoFitWidePrintContent = false,
-            ResourcePolicy = PdfCore.PdfResourcePolicy.CreatePortableDeterministic()
+            PdfOptions = { ResourcePolicy = PdfCore.PdfResourcePolicy.CreatePortableDeterministic() }
         };
         options.Fonts.Add("Source Hebrew", hebrew);
         options.PdfOptions.RegisterNamedFontFamily(new PdfCore.PdfEmbeddedFontFamily("Source Hebrew", hebrew));

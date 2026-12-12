@@ -243,8 +243,8 @@ public partial class PdfUnderstandingPipelineTests {
 
     private static void AssertConsumerTextOccursOnce(PdfDocumentReadResult result, bool sharedOrder, params string[] values) {
         string reader = string.Join(" ", PdfReaderAdapter.ReadDocument(result).Blocks.Select(static block => block.Text));
-        string html = result.ToHtml(new PdfHtmlExportOptions { UseSharedPageReadingOrder = sharedOrder });
-        using OfficeIMO.Word.WordDocument word = (result.ConvertToWordWithEvidence(new PdfWordExportOptions { UseSharedPageReadingOrder = sharedOrder })).Value;
+        string html = result.ToHtml(new PdfHtmlExportOptions { SharedPageReadingOrder = sharedOrder });
+        using OfficeIMO.Word.WordDocument word = (result.ConvertToWordWithEvidence(new PdfWordExportOptions { ReadingOrder = sharedOrder ? PdfWordReadingOrder.Logical : PdfWordReadingOrder.TopToBottom })).Value;
         string wordText = ReadWordBody(word);
         foreach (string value in values) {
             // Table content is represented in Reader tables, not duplicated in document blocks.

@@ -9,7 +9,7 @@ internal static partial class RtfPdfConverter {
         RtfPageSetup setup = document.GetPageSetup(section);
         ApplyPageSetup(document, setup, requested);
         // Do not emit the document-wide skipped-story diagnostic a second time.
-        if (options.IncludeHeaderFooters) {
+        if (options.Includes(RtfPdfContent.HeaderFooters)) {
             ApplyHeaderFooters(document, setup, requested, options, document.GetEffectiveHeaderFooters(section));
         }
         var differences = new List<string>();

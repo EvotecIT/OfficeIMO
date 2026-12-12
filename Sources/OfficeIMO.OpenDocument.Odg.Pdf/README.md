@@ -28,7 +28,7 @@ destination unchanged. It uses no external application at runtime.
 `OfficeConversionReport`. Set `FailOnLoss` (or a strict `LossPolicy`) to reject
 reported loss before the destination is written.
 Cancellation is checked between pages and shapes and during PDF saving.
-Loading uses `OdfLoadOptions`; `OdgPdfExportOptions.MaximumPages` bounds conversion
+Loading uses `OdfLoadOptions`; `OdgPdfExportOptions.PdfOptions.MaxGeneratedPages` bounds conversion
 to 1,000 pages by default. An empty drawing is rejected.
 
 ## Install

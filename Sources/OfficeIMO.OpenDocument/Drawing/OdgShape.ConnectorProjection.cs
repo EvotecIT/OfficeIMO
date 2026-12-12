@@ -5,7 +5,7 @@ public sealed partial class OdgShape {
     // continue to resolve saved XML; no temporary source mutation is required.
     private IReadOnlyDictionary<XElement, OdfRect>? _projectionBounds;
 
-    internal OdfRect AttachmentBounds => _projectionBounds != null &&
+    internal OdfRect AttachmentBounds => IsGroup ? GroupAttachmentBounds() : _projectionBounds != null &&
         _projectionBounds.TryGetValue(Element, out OdfRect bounds) ? bounds : Bounds;
 
     internal OdgShape WithProjectionBounds(IReadOnlyDictionary<XElement, OdfRect> bounds) =>

@@ -43,7 +43,7 @@ public partial class Word {
         });
         document.Save();
         string sourceXml = WordPartXml.Document(document).OuterXml;
-        byte[] bytes = document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
+        byte[] bytes = document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report });
         Assert.Equal(sourceXml, WordPartXml.Document(document).OuterXml);
         using PdfPigDocument pdf = PdfPigDocument.Open(bytes);
         Assert.Single(pdf.GetPages().SelectMany(page => page.GetImages()));

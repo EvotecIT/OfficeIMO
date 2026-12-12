@@ -15,12 +15,11 @@ public sealed class IWorkWorkflowOptions : IOfficeConversionRouteOptions {
     public WordPdfExportOptions PagesPdfOptions { get; set; } = new();
     /// <summary>Numbers PDF layout and font options. Sheet/row selection and print-area clipping are rejected.</summary>
     public ExcelPdfExportOptions NumbersPdfOptions { get; set; } = new() {
-        RespectWorkbookSheetVisibility = false, RespectWorksheetHiddenRowsAndColumns = false,
-        UseWorksheetPrintAreas = false
+        WorksheetFeatures = ExcelPdfWorksheetFeatures.All & ~(ExcelPdfWorksheetFeatures.SheetVisibility | ExcelPdfWorksheetFeatures.HiddenRowsAndColumns | ExcelPdfWorksheetFeatures.PrintAreas)
     };
     /// <summary>Keynote PDF layout and font options. Both layouts render every slide.</summary>
     /// <remarks>Select notes pages to include speaker notes, or explicitly disable speaker notes to publish slide pages without them.</remarks>
-    public PowerPointPdfExportOptions KeynotePdfOptions { get; set; } = new() { IncludeHiddenSlides = true };
+    public PowerPointPdfExportOptions KeynotePdfOptions { get; set; } = new() { Content = PowerPointPdfContent.Default | PowerPointPdfContent.HiddenSlides };
 
     /// <summary>Validates and copies all mutable options for one request.</summary>
     /// <exception cref="NotSupportedException">Registered PDF options request encryption. Use the PDF protection workflow after conversion.</exception>

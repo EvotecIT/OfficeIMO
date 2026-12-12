@@ -13,10 +13,9 @@ public sealed partial class HtmlRenderingTests {
         byte[] regular = File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "Fonts", "Carlito-Regular.ttf"));
         byte[] bold = File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "Fonts", "Carlito-Bold.ttf"));
         var options = new HtmlPdfExportOptions {
-            FontFamily = new PdfCore.PdfEmbeddedFontFamily("Carlito", regular, bold),
             AllowSystemFontFallback = false,
-            ResourcePolicy = PdfCore.PdfResourcePolicy.CreatePortableDeterministic()
-        };
+            PdfOptions = { ResourcePolicy = PdfCore.PdfResourcePolicy.CreatePortableDeterministic() }
+        }.WithEmbeddedFontFamily(new PdfCore.PdfEmbeddedFontFamily("Carlito", regular, bold));
         options.PdfOptions.RegisterNamedFontFamily(new PdfCore.PdfEmbeddedFontFamily("Arial", regular, bold));
         const string heading = "Ελληνικά";
         const string body = "Zażółć gęślą jaźń · Русский · Čeština";
@@ -58,7 +57,7 @@ public sealed partial class HtmlRenderingTests {
         HtmlConversionDocument document = HtmlConversionDocument.Parse(html);
         HtmlPdfRenderResult automatic = HtmlPdfRenderedConverter.Convert(document, new HtmlPdfExportOptions());
         HtmlPdfRenderResult explicitFont = HtmlPdfRenderedConverter.Convert(document,
-            new HtmlPdfExportOptions { FontFamily = family });
+            new HtmlPdfExportOptions { }.WithEmbeddedFontFamily(family));
         HtmlRenderText MarginText(HtmlPdfRenderResult result) => Assert.Single(
             result.RenderResult!.Document.Pages[pageIndex].Visuals.OfType<HtmlRenderText>(),
             text => text.SemanticRole == "page-margin");
@@ -304,7 +303,7 @@ public sealed partial class HtmlRenderingTests {
             + "p{font-family:'Scoped Web','" + installedFamily + "';font-size:20px}</style>"
             + "<p>AΩ</p>";
         var options = new HtmlPdfExportOptions {
-            TextFallbacks = PdfCore.PdfTextFallbackFeatures.None
+            PdfOptions = { TextFallbacks = PdfCore.PdfTextFallbackFeatures.None }
         };
         options.ResourcePolicy.AllowDocumentFontEmbedding = true;
 
@@ -321,8 +320,8 @@ public sealed partial class HtmlRenderingTests {
         byte[] latin = ManagedTextShapingTestAssets.CreateFontWithDistinctGlyphs('A');
         byte[] greek = ManagedTextShapingTestAssets.CreateFontWithDistinctGlyphs('Ω');
         var options = new HtmlPdfExportOptions {
-            TextFallbacks = PdfCore.PdfTextFallbackFeatures.None,
-            Margins = HtmlRenderMargins.All(0D)
+            Margins = HtmlRenderMargins.All(0D),
+            PdfOptions = { TextFallbacks = PdfCore.PdfTextFallbackFeatures.None }
         };
         options.ResourcePolicy.AllowDocumentFontEmbedding = true;
         options.PdfOptions.RegisterNamedFontFamily(new PdfCore.PdfEmbeddedFontFamily("LatinOnly", latin));

@@ -76,3 +76,7 @@ shape.AddToLayer("Data");
 - `ToSvg` and `ToSvgAsync` → `ToImage` with `Format = Svg`; `PageIndex` and `PageCount` → `PageSelector`, by number or page name.
 - `RenderText`, `RenderConnectorLabels` and `RenderStencilArtwork` → `Content`; `FontFilePath`, `FontFaceName` and `FontCollectionIndex` → `Fonts`.
 - Reader and projection `SvgOptions` with `PngOptions` → `PreviewImageOptions`.
+
+## Visio PDF options
+
+`VisioPdfExportOptions.Mode` defaults to `DiagramPages`; the nested drawing and projection options are never null. Set `LossPolicy` on the outer options: setting `FailOnLoss` on the nested options throws.

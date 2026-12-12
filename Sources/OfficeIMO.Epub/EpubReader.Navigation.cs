@@ -130,6 +130,13 @@ internal static partial class EpubReader {
         }
     }
 
+    private static string NavigationText(XNode node) {
+        if (node is XText text) return text.Value;
+        if (node is XElement image && IsXhtmlName(image, "img"))
+            return GetUnqualifiedAttribute(image, "alt") ?? string.Empty;
+        return string.Empty;
+    }
+
     private static IReadOnlyList<EpubNavigationItem> ParseHtmlNavigationList(
         XElement list,
         string navPath,
@@ -148,7 +155,7 @@ internal static partial class EpubReader {
             XElement? labelElement = anchor ?? listItem.Elements().FirstOrDefault(element => IsXhtmlName(element, "span"));
             string label = labelElement == null
                 ? NormalizeWhitespace(string.Concat(listItem.Nodes().OfType<XText>().Select(static text => text.Value)))
-                : NormalizeWhitespace(labelElement.Value);
+                : NormalizeWhitespace(string.Concat(labelElement.DescendantNodes().Select(NavigationText)));
             string? href = anchor == null ? null : NullIfWhiteSpace(GetUnqualifiedAttribute(anchor, "href"));
             string? target = null;
             string? fragment = null;

@@ -46,14 +46,14 @@ public sealed partial class HtmlRenderingTests {
             "<body><p>Responsive report</p><img width='12' height='12' src='data:image/png;base64," + raster + "'></body></html>");
         var options = new HtmlPdfExportOptions {
             ViewportWidth = viewportWidth,
-            ResourcePolicy = OfficeIMO.Pdf.PdfResourcePolicy.CreateTrustedHost(),
             ResourceResolver = (request, cancellationToken) => {
                 cancellationToken.ThrowIfCancellationRequested();
                 resourceCalls++;
                 Assert.Equal(HtmlResourceKind.Stylesheet, request.Kind);
                 return Task.FromResult<HtmlResolvedResource?>(new HtmlResolvedResource(
                     Encoding.UTF8.GetBytes("@media screen and (min-width:700px) {img {display:none}}"), "text/css"));
-            }
+            },
+            PdfOptions = { ResourcePolicy = OfficeIMO.Pdf.PdfResourcePolicy.CreateTrustedHost() }
         };
         HtmlPdfRenderRequestResult rendered = await source.ToPdfAsync(
             HtmlRenderRequest.Create(HtmlRenderIntentProfile.ScreenSnapshotPaged, HtmlRenderEncoder.Pdf, options));

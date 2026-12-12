@@ -115,6 +115,6 @@ public sealed class PdfExplicitLineSpacingTests {
             fontSize: style.FontSize, lineSpacing: style.LineSpacing) });
         var tableStyle = PdfTableStyles.Minimal(); tableStyle.HeaderRowCount = 0;
         tableStyle.CellPaddingX = global::OfficeIMO.OfficeLength.Points(0); tableStyle.CellPaddingY = global::OfficeIMO.OfficeLength.Points(0);
-        return PdfDocument.Create(Options()).Table(new[] { new[] { cell } }, style: tableStyle).ToBytes(options:new global::OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
+        return PdfDocument.Create(Options()).Table(new[] { new[] { cell } }, style: tableStyle).ToBytes(options:new global::OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
     }
 }

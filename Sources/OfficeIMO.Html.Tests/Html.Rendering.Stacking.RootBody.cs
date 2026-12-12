@@ -15,7 +15,7 @@ public sealed partial class HtmlRenderingTests {
             + "</span><span style='position:relative;z-index:1;font-family:MissingIcon'>" + second + "</span></p>";
         byte[] pdf = (HtmlConversionDocument.Parse(html).ToPdf(new HtmlPdfExportOptions {
             AutoFitWidePrintContent = false,
-            ResourcePolicy = OfficeIMO.Pdf.PdfResourcePolicy.CreatePortableDeterministic()
+            PdfOptions = { ResourcePolicy = OfficeIMO.Pdf.PdfResourcePolicy.CreatePortableDeterministic() }
         })).ToBytes();
         string text = OfficeIMO.Pdf.PdfDocument.Load(new System.IO.MemoryStream(pdf)).ExtractText();
         Assert.Contains(expected, text);

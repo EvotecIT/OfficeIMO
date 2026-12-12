@@ -449,7 +449,7 @@ public sealed partial class PdfWorkspaceTests {
             using PdfWorkspace workspace = await PdfWorkspace.OpenAsync(source, CancellationToken.None);
             await workspace.ApplyBatesNumberingAsync(new PdfBatesNumberingOptions {
                 StartNumber = 42,
-                MinimumDigits = 4,
+                MinDigits = 4,
                 Prefix = "CASE-",
                 Position = PdfBatesPosition.BottomCenter
             }, CancellationToken.None);

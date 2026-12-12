@@ -1,3 +1,4 @@
+using OfficeIMO.Archives.SevenZip;
 using OfficeIMO.Drawing;
 
 namespace OfficeIMO.Archives;
@@ -12,13 +13,13 @@ internal static class SevenZipWriterHeader {
     internal readonly record struct Encryption(byte[] Properties, long LogicalSize);
 
     internal static MemoryStream Create(IReadOnlyList<Member> members, SevenZipCompressionMethod method,
-        SevenZip.LzmaArchiveEncoder? encoder, SolidFolder? solidFolder, CancellationToken token) {
+        SevenZip.LzmaArchiveEncoder? encoder, SolidFolder? solidFolder, ArchiveBranchFilter filter, CancellationToken token) {
         var output = new MemoryStream();
         try {
             using var writer = new BinaryWriter(output, System.Text.Encoding.UTF8, leaveOpen: true);
             writer.Write((byte)0x01); // Header
             Member[] packed = members.Where(member => member.Size != 0).ToArray();
-            if (packed.Length != 0) WriteStreams(writer, packed, method, encoder, solidFolder, token);
+            if (packed.Length != 0) WriteStreams(writer, packed, method, encoder, solidFolder, filter, token);
             if (members.Count != 0) WriteFiles(writer, members, token);
             writer.Write((byte)0); // End
             return output;
@@ -74,7 +75,8 @@ internal static class SevenZipWriterHeader {
     }
 
     private static void WriteStreams(BinaryWriter writer, IReadOnlyList<Member> packed, SevenZipCompressionMethod method,
-        SevenZip.LzmaArchiveEncoder? encoder, SolidFolder? solidFolder, CancellationToken token) {
+        SevenZip.LzmaArchiveEncoder? encoder, SolidFolder? solidFolder, ArchiveBranchFilter filter, CancellationToken token) {
+        bool filtered = filter != ArchiveBranchFilter.None;
         int folderCount = solidFolder.HasValue ? 1 : packed.Count;
         writer.Write((byte)0x04); // MainStreamsInfo
         writer.Write((byte)0x06); // PackInfo
@@ -96,7 +98,7 @@ internal static class SevenZipWriterHeader {
         writer.Write((byte)0); // Inline folder descriptors
         for (int index = 0; index < folderCount; index++) {
             Encryption? aes = solidFolder.HasValue ? solidFolder.Value.Aes : packed[index].Aes;
-            writer.Write((byte)(aes.HasValue ? 2 : 1));
+            writer.Write((byte)((aes.HasValue ? 2 : 1) + (filtered ? 1 : 0)));
             if (aes is Encryption encryption) WriteAesCoder(writer, encryption);
             if (method == SevenZipCompressionMethod.Lzma2) {
                 writer.Write((byte)0x21); // One-byte method ID and one property field.
@@ -109,15 +111,20 @@ internal static class SevenZipWriterHeader {
                 writer.Write((byte)1); // One-byte method ID, one input and one output.
                 writer.Write((byte)0); // Copy
             }
+            if (filtered) SevenZipBranchFilter.Write(writer, filter);
             if (aes.HasValue) WriteAesBindPair(writer);
+            if (filtered) {
+                writer.Write((byte)(aes.HasValue ? 2 : 1));
+                writer.Write((byte)(aes.HasValue ? 1 : 0));
+            }
         }
         writer.Write((byte)0x0c); // CodersUnPackSize
         if (solidFolder is SolidFolder folder) {
-            WriteUnpackSize(writer, folder.Size, folder.Aes);
+            WriteUnpackSize(writer, folder.Size, folder.Aes, filtered);
             WriteDefinedDigests(writer);
             writer.Write(folder.Crc);
         } else {
-            foreach (Member member in packed) WriteUnpackSize(writer, member.Size, member.Aes);
+            foreach (Member member in packed) WriteUnpackSize(writer, member.Size, member.Aes, filtered);
             WriteDefinedDigests(writer);
             foreach (Member member in packed) writer.Write(member.Crc);
         }
@@ -169,8 +176,9 @@ internal static class SevenZipWriterHeader {
     }
 
     /// <summary>Writes coder output sizes in coder order: the unpadded AES output first, then the folder's decoded size.</summary>
-    private static void WriteUnpackSize(BinaryWriter writer, long size, Encryption? aes) {
+    private static void WriteUnpackSize(BinaryWriter writer, long size, Encryption? aes, bool filtered = false) {
         if (aes is Encryption encryption) WriteNumber(writer, encryption.LogicalSize);
+        if (filtered) WriteNumber(writer, size);
         WriteNumber(writer, size);
     }
 

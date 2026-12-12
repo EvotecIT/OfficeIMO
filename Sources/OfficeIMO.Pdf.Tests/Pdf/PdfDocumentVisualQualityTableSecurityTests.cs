@@ -109,7 +109,7 @@ public partial class PdfDocumentVisualQualityTests {
             document.Table(rows, style: style);
         }
 
-        byte[] bytes = document.ToBytes(options:new global::OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
+        byte[] bytes = document.ToBytes(options:new global::OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
         using PdfPigDocument pdf = PdfPigDocument.Open(bytes);
         string text = string.Concat(pdf.GetPages().Select(page => page.Text));
 
@@ -154,7 +154,7 @@ public partial class PdfDocumentVisualQualityTests {
             document.Table(rows, style: style);
         }
 
-        PdfLinkAnnotation link = Assert.Single(PdfInspector.Inspect(document.ToBytes(options:new global::OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true })).LinkAnnotations, annotation => annotation.Uri == uri);
+        PdfLinkAnnotation link = Assert.Single(PdfInspector.Inspect(document.ToBytes(options:new global::OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report })).LinkAnnotations, annotation => annotation.Uri == uri);
 
         Assert.InRange(link.X1, 29.5D, 31D);
         Assert.InRange(link.X2, 30D, 112.5D);
@@ -198,7 +198,7 @@ public partial class PdfDocumentVisualQualityTests {
             document.Table(rows, style: style);
         }
 
-        OfficeRasterImage raster = OfficeDrawingRasterRenderer.Render(PdfPageImageRenderer.RenderPage(document.ToBytes(options:new global::OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true })));
+        OfficeRasterImage raster = OfficeDrawingRasterRenderer.Render(PdfPageImageRenderer.RenderPage(document.ToBytes(options:new global::OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report })));
         bool paintedInAdjacentCell = false;
         for (int y = 28; y < 55 && !paintedInAdjacentCell; y++) {
             for (int x = 96; x < 145; x++) {

@@ -18,10 +18,11 @@ public sealed partial class OfficeWorkflowRunner {
         OdgDocument source = flat ? OdgDocument.LoadFlatXml(stream, loadOptions) : OdgDocument.Load(stream, loadOptions);
         var options = settings.Draw ?? new OdgPdfExportOptions();
         int pageCount = source.Pages.Count;
+        int maximumPages = options.PdfOptions.MaxGeneratedPages ?? OdgPdfExportOptions.DefaultMaxGeneratedPages;
         var facts = new Dictionary<string, string> {
             ["sourceFormat"] = flat ? "FODG" : "ODG",
             ["sourcePages"] = pageCount.ToString(CultureInfo.InvariantCulture),
-            ["maximumPages"] = options.MaximumPages.ToString(CultureInfo.InvariantCulture),
+            ["maximumPages"] = maximumPages.ToString(CultureInfo.InvariantCulture),
             ["layerVisibility"] = options.ForPrint ? "print" : "screen",
             ["pagePolicy"] = "source-dimensions"
         };
@@ -33,7 +34,7 @@ public sealed partial class OfficeWorkflowRunner {
             return (bytes, evidence);
         } catch (OdfConversionLossException exception) {
             throw new WorkflowConversionFailureException(exception, new OfficeWorkflowConversionEvidence(exception.Report, facts));
-        } catch (InvalidOperationException exception) when (conversion == null && pageCount > options.MaximumPages) {
+        } catch (InvalidOperationException exception) when (conversion == null && pageCount > maximumPages) {
             // Page admission failed before the converter could produce a report.
             throw new WorkflowConversionFailureException(exception, new OfficeWorkflowConversionEvidence(Array.Empty<OfficeConversionReport>(), facts));
         } catch (Exception exception) when (conversion != null && exception is not WorkflowConversionFailureException and not OperationCanceledException

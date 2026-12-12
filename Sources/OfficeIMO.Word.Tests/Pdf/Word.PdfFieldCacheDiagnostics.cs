@@ -371,8 +371,8 @@ public partial class Word {
         }
     }
 
-    private static WordPdfExportOptions FieldCacheDiagnosticOptions() => new() {
+    private static WordPdfExportOptions FieldCacheDiagnosticOptions() => new WordPdfExportOptions {
         IncludePageNumbers = false,
-        ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic()
+        PdfOptions = { ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic() }
     };
 }

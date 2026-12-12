@@ -167,7 +167,7 @@ internal static partial class PdfStaticFormRecognizer {
                     _ => 0.72D
                 };
                 confidence *= GetLabelConfidence(labelMatch.Confidence, labelMatch.IsOcr);
-                if (confidence < effective.MinimumConfidence) {
+                if (confidence < effective.MinConfidence) {
                     AddDiagnostic("low-confidence", pageNumber, "A visual field candidate was below the selected confidence threshold.");
                     continue;
                 }

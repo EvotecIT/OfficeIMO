@@ -60,7 +60,7 @@ public sealed class SaveOfficePdfCommand : OfficeCmdlet {
         }
         destination = ResolveOutputPath(destination!);
         var options = new PdfSaveOptions {
-            AllowLoss = AllowLoss.IsPresent,
+            LossPolicy = AllowLoss.IsPresent ? OfficeIMO.OfficeLossPolicy.Report : OfficeIMO.OfficeLossPolicy.Fail,
             Encryption = PdfCommandUtilities.CreateEncryption(Password, OwnerPassword, Permission,
                 MyInvocation.BoundParameters.ContainsKey(nameof(Permission)))
         };

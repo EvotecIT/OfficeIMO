@@ -38,10 +38,11 @@ public class PdfInvoiceDocumentTests {
 
     [Fact]
     public void InvoicePdfRenderingEnforcesOutputByteLimit() {
-        PdfInvoiceDocument snapshot = PdfInvoiceDocument.Create(InvoiceFixture.Create(), Contract(),
-            new InvoicePdfLayoutOptions { MaxOutputBytes = 128 });
+        PdfInvoiceDocument snapshot = PdfInvoiceDocument.Create(InvoiceFixture.Create(), Contract());
+        PdfCreateOptions limited = Options();
+        limited.MaxGeneratedOutputBytes = 128;
 
-        Assert.Throws<InvalidDataException>(() => snapshot.SaveAsPdf(Stream.Null, Options()));
+        Assert.Throws<InvalidDataException>(() => snapshot.SaveAsPdf(Stream.Null, limited));
     }
 
     [Fact]
