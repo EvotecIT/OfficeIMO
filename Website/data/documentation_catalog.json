@@ -9,7 +9,7 @@
     "validationProjectCount": 106,
     "apiReferenceCount": 171,
     "conceptualPageCount": 247,
-    "conceptualWordCount": 157637
+    "conceptualWordCount": 157786
   },
   "categories": [
     {
@@ -267,7 +267,7 @@
       "description": "Document conversion and resumable batches over the OfficeIMO format libraries.",
       "kind": "package",
       "projectPath": "Sources/OfficeIMO/OfficeIMO.csproj",
-      "sourceFileCount": 77,
+      "sourceFileCount": 78,
       "referencingTestProjectCount": 3,
       "docsUrl": "/docs/capabilities/packages/",
       "apiUrl": "/api/officeimo/",
@@ -621,7 +621,7 @@
       "description": "Shared document, security, drawing, color, image, and font primitives for OfficeIMO projects.",
       "kind": "package",
       "projectPath": "Sources/OfficeIMO.Core/OfficeIMO.Core.csproj",
-      "sourceFileCount": 1572,
+      "sourceFileCount": 1573,
       "referencingTestProjectCount": 14,
       "docsUrl": "/docs/capabilities/packages/",
       "apiUrl": "/api/core/",
