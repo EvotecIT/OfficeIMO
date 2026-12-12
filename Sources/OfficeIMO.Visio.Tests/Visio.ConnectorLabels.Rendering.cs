@@ -68,8 +68,8 @@ public sealed class VisioConnectorLabelRenderingTests {
             Scale = 100D / 96D,
             ResolveConnectorLabelOverlaps = true
         }));
-        XElement background = Assert.Single(svg.Descendants(Svg + "rect")
-            .Where(rect => (string?)rect.Attribute("data-officeimo-connector-label-background") == "true"));
+        XElement background = Assert.Single(svg.Descendants(Svg + "rect"),
+            rect => (string?)rect.Attribute("data-officeimo-connector-label-background") == "true");
 
         Assert.Equal("true", (string?)background.Attribute("data-officeimo-label-adjusted"));
         double labelLeft = double.Parse(background.Attribute("x")!.Value, CultureInfo.InvariantCulture);
@@ -102,8 +102,8 @@ public sealed class VisioConnectorLabelRenderingTests {
             Scale = pixelsPerInch / 96D,
             ResolveConnectorLabelOverlaps = resolveOverlaps
         }));
-        XElement background = Assert.Single(svg.Descendants(Svg + "rect")
-            .Where(rect => (string?)rect.Attribute("data-officeimo-connector-label-background") == "true"));
+        XElement background = Assert.Single(svg.Descendants(Svg + "rect"),
+            rect => (string?)rect.Attribute("data-officeimo-connector-label-background") == "true");
         double Read(string name) => double.Parse(background.Attribute(name)!.Value, CultureInfo.InvariantCulture);
         Assert.Equal(expectedX, Read("x") + Read("width") / 2, 3);
         Assert.Equal(expectedY, Read("y") + Read("height") / 2, 3);

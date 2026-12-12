@@ -42,13 +42,14 @@ namespace OfficeIMO.Visio {
                     Element.SetAttributeValue("Err", null);
                 }
                 Element.SetAttributeValue("F", value);
+                ValueAssigned = true;
             }
         }
 
         /// <summary>Gets or sets the native unit token.</summary>
         public string? Unit {
             get => (string?)Element.Attribute("U");
-            set => Element.SetAttributeValue("U", value);
+            set { Element.SetAttributeValue("U", value); ValueAssigned = true; }
         }
 
         /// <summary>Gets the producer error token, when present.</summary>
@@ -62,6 +63,7 @@ namespace OfficeIMO.Visio {
 
         internal VisioShapeSheetRow(XElement element) {
             Element = new XElement(element);
+            OriginalIdentity = VisioNativeCellMetadata.Step(Element);
             _cells = Element.Elements(VisioShapeSheetSection.VisioNamespace + "Cell")
                 .Select(cell => new VisioShapeSheetCell(cell)).ToList();
         }
@@ -75,6 +77,8 @@ namespace OfficeIMO.Visio {
         }
 
         internal XElement Element { get; }
+
+        internal string? OriginalIdentity { get; }
 
         /// <summary>Gets or sets the universal row name.</summary>
         public string? Name {
@@ -195,10 +199,18 @@ namespace OfficeIMO.Visio {
         }
 
         internal IEnumerable<string> AssignedValueAddresses() {
-            foreach (VisioShapeSheetRow row in _rows)
-                foreach (VisioShapeSheetCell cell in row.Cells.Where(cell => cell.ValueAssigned))
-                    yield return string.Join("/", VisioNativeCellMetadata.Step(Element),
-                        VisioNativeCellMetadata.Step(row.Element), VisioNativeCellMetadata.Step(cell.Element));
+            string section = VisioNativeCellMetadata.Step(Element);
+            foreach (VisioShapeSheetRow row in _rows) {
+                string identity = VisioNativeCellMetadata.Step(row.Element);
+                bool replaced = identity != row.OriginalIdentity;
+                foreach (VisioShapeSheetCell cell in row.Cells) {
+                    if (!replaced && !cell.ValueAssigned) continue;
+                    string name = VisioNativeCellMetadata.Step(cell.Element);
+                    yield return string.Join("/", section, identity, name);
+                    if (replaced && row.OriginalIdentity != null)
+                        yield return string.Join("/", section, row.OriginalIdentity, name);
+                }
+            }
         }
     }
 }
