@@ -22,8 +22,14 @@ namespace OfficeIMO.Access {
             void ValidateConditions(IEnumerable<AccessDataMacroStatement> body) {
                 foreach (var condition in body.OfType<AccessDataMacroCondition>()) {
                     var column = table.Columns.SingleOrDefault(c => c.Name.Equals(condition.FieldName, StringComparison.OrdinalIgnoreCase));
-                    if (column?.DataType is not (AccessDataType.Int32 or AccessDataType.AutoNumber))
-                        throw new ArgumentException("Choose a local Int32 or AutoNumber field for the condition.", nameof(statements));
+                    bool compatible = condition switch {
+                        AccessDataMacroComparison<int> => column?.DataType is AccessDataType.Int32 or AccessDataType.AutoNumber,
+                        AccessDataMacroComparison<string> => column?.DataType == AccessDataType.ShortText,
+                        AccessDataMacroNullCheck => column?.DataType is AccessDataType.Int32 or AccessDataType.AutoNumber or AccessDataType.ShortText,
+                        _ => false
+                    };
+                    if (!compatible)
+                        throw new ArgumentException("Choose a compatible local field for the condition on " + condition.FieldName + ".", nameof(statements));
                     ValidateConditions(condition.Statements);
                     ValidateConditions(condition.ElseStatements);
                 }

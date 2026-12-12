@@ -495,14 +495,14 @@ if (args.Length == 2 && args[0] == "--verify-data-macros") {
     var macro = events["AfterInsert"];
     if (events.Count != 5 || events["BeforeChange"].Body is not { Count: 2 } change ||
         change[0] is not AccessDataMacroAssignment { VariableName: "NewSize", Value: 42 } ||
-        change[1] is not AccessDataMacroCondition { FieldName: "Id", Comparison: AccessComparison.Equal, Value: 7 } rule ||
+        change[1] is not AccessDataMacroComparison<int> { FieldName: "Id", Comparison: AccessComparison.Equal, Value: 7 } rule ||
         rule.Statements.Single() is not AccessDataMacroError { Number: 5101, Description: "Group & item must match." } ||
-        rule.ElseStatements.Single() is not AccessDataMacroCondition { FieldName: "Id", Comparison: AccessComparison.LessThan, Value: 0 } nested ||
+        rule.ElseStatements.Single() is not AccessDataMacroComparison<int> { FieldName: "Id", Comparison: AccessComparison.LessThan, Value: 0 } nested ||
         nested.Statements.Single() is not AccessDataMacroError { Number: 5110 } ||
         nested.ElseStatements.Single() is not AccessDataMacroAssignment { VariableName: "Fallback", Value: 17 } ||
         events["BeforeDelete"].Body is not { Count: 6 } delete ||
-        !delete.Cast<AccessDataMacroCondition>().Select(c => c.Comparison).SequenceEqual(Enum.GetValues<AccessComparison>()) ||
-        delete.Cast<AccessDataMacroCondition>().Any(c => c.Statements.Single() is not AccessDataMacroError { Number: 5102, Description: null }) ||
+        !delete.Cast<AccessDataMacroComparison<int>>().Select(c => c.Comparison).SequenceEqual(Enum.GetValues<AccessComparison>()) ||
+        delete.Cast<AccessDataMacroComparison<int>>().Any(c => c.Statements.Single() is not AccessDataMacroError { Number: 5102, Description: null }) ||
         events["AfterUpdate"].Body?.Single() is not AccessDataMacroComment { Text: "Keep update" } ||
         events["AfterDelete"].Body?.Single() is not AccessDataMacroComment { Text: "Keep delete" })
         throw new InvalidDataException("The Access-imported table events changed.");

@@ -493,7 +493,18 @@ database.Save("groups.accdb");
 
 Read `database.DataMacros` to inspect definitions. `EventKind` identifies the table event and `NativePropertyName` preserves its storage key. An unrecognized key has no typed event. A missing `Body` means the statements or XML could not be qualified for editing.
 
-Use `If` with a local Int32 or AutoNumber field and an `AccessComparison` operator. The comparison uses the field on the left and the constant on the right. `RaiseError` stores an integer error number and an optional literal description. The example describes a validation error for nonpositive IDs and different batch sizes for the two positive ranges. To inspect the definition, match each statement in `Body` against `AccessDataMacroCondition`, `AccessDataMacroError`, `AccessDataMacroAssignment` or `AccessDataMacroComment`. A condition exposes its true branch through `Statements` and its optional false branch through `ElseStatements`. Calling `Else` returns a new condition. Each event accepts up to eight levels of nesting and 32 statements in total, including conditions and both branches.
+Use `IfNull` to distinguish a missing value from an empty string. This example requires a local Short Text field named `Label`. A text comparison accepts `Equal` or `NotEqual` and a single-line literal of up to 255 characters. The writer quotes the literal and escapes embedded double quotes.
+
+```csharp
+using var database = AccessDocument.Load("inventory.accdb");
+var missing = AccessDataMacroStatement.RaiseError(5102, "Supply a group label.");
+database.Tables["Groups"].SetDataMacro(AccessDataMacroEvent.BeforeChange,
+    AccessDataMacroStatement.IfNull("Label", missing)
+        .Else(AccessDataMacroStatement.If("Label", AccessComparison.Equal, "", missing)));
+database.Save("required-label.accdb");
+```
+
+Use `If` with a local Int32 or AutoNumber field and an `AccessComparison` operator. The comparison uses the field on the left and the constant on the right. `RaiseError` stores an integer error number and an optional literal description. The first example describes a validation error for nonpositive IDs and different batch sizes for the two positive ranges. To inspect the definition, match each statement in `Body` against `AccessDataMacroCondition`, `AccessDataMacroError`, `AccessDataMacroAssignment` or `AccessDataMacroComment`. Match `AccessDataMacroComparison<int>` or `AccessDataMacroComparison<string>` to read the operator and typed literal, or `AccessDataMacroNullCheck` for a Null test. A condition exposes its true branch through `Statements` and its optional false branch through `ElseStatements`. Calling `Else` returns a new condition. Each event accepts up to eight levels of nesting and 32 statements in total, including conditions and both branches.
 
 ## Inspect a bound form
 

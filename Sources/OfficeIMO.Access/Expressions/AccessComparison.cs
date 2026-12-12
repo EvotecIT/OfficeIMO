@@ -1,5 +1,5 @@
 namespace OfficeIMO.Access {
-    /// <summary>A numeric comparison in an Access expression or table validation rule.</summary>
+    /// <summary>A comparison in an Access expression or table validation rule. Short Text validation supports Equal and NotEqual.</summary>
     public enum AccessComparison {
         /// <summary>Equal to.</summary>
         Equal,

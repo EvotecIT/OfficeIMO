@@ -1042,9 +1042,55 @@ namespace OfficeIMO.Access.Tests {
             using var reopened = AccessDocument.Load(buffer);
             var definition = reopened.DataMacros.Single(m => m.EventKind == AccessDataMacroEvent.BeforeDelete);
             Assert.Contains("<Condition>[Id]" + symbol + "-2147483648</Condition>", definition.Xml);
-            var condition = Assert.IsType<AccessDataMacroCondition>(Assert.Single(definition.Body!));
+            var condition = Assert.IsType<AccessDataMacroComparison<int>>(Assert.Single(definition.Body!));
             Assert.Equal(comparison, condition.Comparison);
             Assert.Equal(int.MinValue, condition.Value);
+        }
+
+        [Fact]
+        public void TableValidationDistinguishesNullEmptyAndQuotedTextWithoutEvaluatingIt() {
+            using var source = AccessDocument.Load(Fixture("Designer/designer-ace12.accdb"));
+            var table = source.Tables["Groups"];
+            var error = AccessDataMacroStatement.RaiseError(5102, "Supply a label");
+            const string literal = "=A & <B> \"Łódź\"";
+            var validation = AccessDataMacroStatement.IfNull("Label", error)
+                .Else(AccessDataMacroStatement.If("Label", AccessComparison.Equal, string.Empty, error)
+                    .Else(AccessDataMacroStatement.If("Label", AccessComparison.NotEqual, literal,
+                        AccessDataMacroStatement.Comment("Different label"))));
+            Assert.Throws<ArgumentException>(() => table.SetDataMacro(AccessDataMacroEvent.AfterInsert, validation));
+            Assert.Throws<ArgumentException>(() => table.SetDataMacro(AccessDataMacroEvent.BeforeChange,
+                AccessDataMacroStatement.IfNull("Id", error).Else(AccessDataMacroStatement.IfNull("Missing", error))));
+            Assert.Throws<ArgumentException>(() => table.SetDataMacro(AccessDataMacroEvent.BeforeChange,
+                AccessDataMacroStatement.If("Id", AccessComparison.Equal, "1", error)));
+            Assert.Throws<ArgumentOutOfRangeException>(() =>
+                AccessDataMacroStatement.If("Label", AccessComparison.GreaterThan, "1", error));
+            Assert.Throws<ArgumentException>(() =>
+                AccessDataMacroStatement.If("Label", AccessComparison.Equal, new string('x', 256), error));
+            Assert.False(source.IsModified);
+            table.SetDataMacro(AccessDataMacroEvent.BeforeChange, validation);
+            using var buffer = new MemoryStream();
+            source.Save(buffer);
+            using var copy = AccessDocument.Load(buffer);
+            var macro = copy.DataMacros.Single(m => m.EventKind == AccessDataMacroEvent.BeforeChange);
+            Assert.Contains("<Condition>IsNull([Label])</Condition>", macro.Xml);
+            Assert.Contains("<Condition>[Label]&lt;&gt;\"=A &amp; &lt;B&gt; \"\"Łódź\"\"\"</Condition>", macro.Xml);
+            var missing = Assert.IsType<AccessDataMacroNullCheck>(Assert.Single(macro.Body!));
+            Assert.Equal("Label", missing.FieldName);
+            Assert.Equal(5102, Assert.IsType<AccessDataMacroError>(Assert.Single(missing.Statements)).Number);
+            var empty = Assert.IsType<AccessDataMacroComparison<string>>(Assert.Single(missing.ElseStatements));
+            Assert.Equal(string.Empty, empty.Value);
+            var text = Assert.IsType<AccessDataMacroComparison<string>>(Assert.Single(empty.ElseStatements));
+            Assert.Equal(AccessComparison.NotEqual, text.Comparison);
+            Assert.Equal(literal, text.Value);
+
+            // An unescaped quote would turn the literal into an expression.
+            var bytes = buffer.ToArray();
+            int offset = FindUniquePayload(bytes, System.Text.Encoding.Unicode.GetBytes("=A &amp;"));
+            bytes[offset + 2] = (byte)'\"';
+            using var unknown = AccessDocument.Load(new MemoryStream(bytes));
+            Assert.Null(unknown.DataMacros.Single(m => m.EventKind == AccessDataMacroEvent.BeforeChange).Body);
+            Assert.Throws<NotSupportedException>(() =>
+                unknown.Tables["Groups"].SetDataMacro(AccessDataMacroEvent.BeforeChange, validation));
         }
 
         [Fact]
@@ -1077,11 +1123,11 @@ namespace OfficeIMO.Access.Tests {
             using var copy = AccessDocument.Load(stream);
             var body = copy.DataMacros.Single(m => m.EventKind == AccessDataMacroEvent.BeforeDelete).Body!;
             Assert.Equal(16, body.Count);
-            var nested = Assert.IsType<AccessDataMacroCondition>(body.Last());
+            var nested = Assert.IsType<AccessDataMacroComparison<int>>(body.Last());
             for (int i = 8; i >= 1; i--) {
                 Assert.Equal(i, nested.Value);
                 Assert.Equal("End", Assert.IsType<AccessDataMacroComment>(Assert.Single(nested.Statements)).Text);
-                if (i > 1) nested = Assert.IsType<AccessDataMacroCondition>(Assert.Single(nested.ElseStatements));
+                if (i > 1) nested = Assert.IsType<AccessDataMacroComparison<int>>(Assert.Single(nested.ElseStatements));
             }
             Assert.Equal(7, Assert.IsType<AccessDataMacroAssignment>(Assert.Single(nested.ElseStatements)).Value);
         }
@@ -1110,7 +1156,7 @@ namespace OfficeIMO.Access.Tests {
             stream.Position = 0;
             using var reopened = AccessDocument.Load(stream);
             var definition = reopened.DataMacros.Single(m => m.EventKind == AccessDataMacroEvent.BeforeChange);
-            var condition = Assert.IsType<AccessDataMacroCondition>(Assert.Single(definition.Body!));
+            var condition = Assert.IsType<AccessDataMacroComparison<int>>(Assert.Single(definition.Body!));
             Assert.Equal("Id", condition.FieldName);
             Assert.Equal(AccessComparison.Equal, condition.Comparison);
             Assert.Equal(-7, condition.Value);

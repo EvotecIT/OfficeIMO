@@ -36,12 +36,41 @@ namespace OfficeIMO.Access {
             AccessDataMacroError error => new XElement(Schema + "Action", new XAttribute("Name", "RaiseError"),
                 Argument("Number", error.Number), error.Description == null ? null : Argument("Description", error.Description)),
             AccessDataMacroCondition condition => new XElement(Schema + "ConditionalBlock", new XElement(Schema + "If",
-                new XElement(Schema + "Condition", "[" + condition.FieldName + "]" + AccessComparisonSyntax.Symbol(condition.Comparison) +
-                    condition.Value.ToString(CultureInfo.InvariantCulture)),
+                new XElement(Schema + "Condition", Test(condition)),
                 Body(condition.Statements)),
                 condition.ElseStatements.Count == 0 ? null : new XElement(Schema + "Else", Body(condition.ElseStatements))),
             _ => throw new ArgumentException("Unsupported data macro statement.", nameof(statement))
         };
+
+        private static string Test(AccessDataMacroCondition condition) {
+            string field = "[" + condition.FieldName + "]";
+            return condition switch {
+                AccessDataMacroNullCheck => "IsNull(" + field + ")",
+                AccessDataMacroComparison<int> number => field + AccessComparisonSyntax.Symbol(number.Comparison) +
+                    number.Value.ToString(CultureInfo.InvariantCulture),
+                AccessDataMacroComparison<string> text => field + AccessComparisonSyntax.Symbol(text.Comparison) +
+                    '"' + text.Value.Replace("\"", "\"\"") + '"',
+                _ => throw new ArgumentException("Unsupported data macro condition.", nameof(condition))
+            };
+        }
+
+        private static AccessDataMacroCondition? ReadTest(string test, AccessDataMacroStatement[] children) {
+            if (test.StartsWith("IsNull([", StringComparison.Ordinal) && test.EndsWith("])", StringComparison.Ordinal) &&
+                test.Length > 10)
+                return AccessDataMacroStatement.IfNull(test.Substring(8, test.Length - 10), children);
+            if (!test.StartsWith("[", StringComparison.Ordinal)) return null;
+            int end = test.IndexOf(']');
+            int position = end + 1;
+            if (end < 2 || !AccessComparisonSyntax.TryRead(test, ref position, out var comparison)) return null;
+            var field = test.Substring(1, end - 1);
+            var literal = test.Substring(position);
+            if (Integer(literal, out int number)) return AccessDataMacroStatement.If(field, comparison, number, children);
+            if (literal.Length < 2 || literal.Length > 512 || literal[0] != '"' || literal[literal.Length - 1] != '"') return null;
+            // Accept only doubled interior quotes. The complete XML must also round-trip exactly.
+            var value = literal.Substring(1, literal.Length - 2).Replace("\"\"", "\"");
+            var result = AccessDataMacroStatement.If(field, comparison, value, children);
+            return Test(result) == test ? result : null;
+        }
 
         // The pre-write events use different names in the MR2 property map and XML.
         internal static AccessDataMacroEvent? EventKind(string property) => property switch {
@@ -80,14 +109,9 @@ namespace OfficeIMO.Access {
                 } else if (depth < AccessDataMacroStatement.MaximumDepth && node.Name == Schema + "ConditionalBlock") {
                     var branch = node.Element(Schema + "If");
                     string? test = branch?.Element(Schema + "Condition")?.Value;
-                    if (test == null || !test.StartsWith("[", StringComparison.Ordinal)) return null;
-                    int end = test.IndexOf(']');
-                    int position = end + 1;
-                    if (end < 2 || !AccessComparisonSyntax.TryRead(test, ref position, out var comparison) ||
-                        !Integer(test.Substring(position), out int value)) return null;
+                    if (test == null) return null;
                     var children = ReadBody(branch!.Element(Schema + "Statements"), depth + 1, ref remaining);
-                    if (children == null) return null;
-                    var condition = AccessDataMacroStatement.If(test.Substring(1, end - 1), comparison, value, children);
+                    if (children == null || ReadTest(test, children) is not AccessDataMacroCondition condition) return null;
                     if (node.Element(Schema + "Else") is XElement otherwise) {
                         var alternative = ReadBody(otherwise.Element(Schema + "Statements"), depth + 1, ref remaining);
                         if (alternative == null) return null;
@@ -110,7 +134,7 @@ namespace OfficeIMO.Access {
         private static bool Integer(string text, out int value) =>
             int.TryParse(text, NumberStyles.Integer, CultureInfo.InvariantCulture, out value);
 
-        // A wide MR2        // A wide MR2 property map refers to names by ordinal. Keep the producer's order.
+        // A wide MR2 property map refers to names by ordinal. Keep the producer's order.
         internal static byte[] Map(IReadOnlyList<(string Property, string Xml)> definitions, int maximumBytes) {
             int names = 6, values = 16;
             foreach (var item in definitions) {

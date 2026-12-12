@@ -50,12 +50,30 @@ namespace OfficeIMO.Access {
         }
 
         /// <summary>Store a comparison of a local integer field with a constant and its true branch.</summary>
-        public static AccessDataMacroCondition If(string fieldName, AccessComparison comparison, int value,
+        public static AccessDataMacroComparison<int> If(string fieldName, AccessComparison comparison, int value,
             params AccessDataMacroStatement[] statements) {
             AccessDesign.ValidateName(fieldName);
             AccessComparisonSyntax.Symbol(comparison);
-            return new AccessDataMacroCondition(fieldName, comparison, value, AccessDataMacroCondition.Branch(statements),
-                Array.Empty<AccessDataMacroStatement>());
+            return new AccessDataMacroComparison<int>(fieldName, comparison, value, AccessDataMacroCondition.Branch(statements));
+        }
+
+        /// <summary>Compare a local Short Text field with a literal using equality or inequality.</summary>
+        public static AccessDataMacroComparison<string> If(string fieldName, AccessComparison comparison, string value,
+            params AccessDataMacroStatement[] statements) {
+            AccessDesign.ValidateName(fieldName);
+            if (comparison is not (AccessComparison.Equal or AccessComparison.NotEqual))
+                throw new ArgumentOutOfRangeException(nameof(comparison));
+            if (value == null) throw new ArgumentNullException(nameof(value));
+            if (value.Length > 255 || value.Any(char.IsControl))
+                throw new ArgumentException("Supply at most 255 characters on one line.", nameof(value));
+            return new AccessDataMacroComparison<string>(fieldName, comparison, XmlConvert.VerifyXmlChars(value),
+                AccessDataMacroCondition.Branch(statements));
+        }
+
+        /// <summary>Test whether a local field contains Null, distinct from an empty string.</summary>
+        public static AccessDataMacroNullCheck IfNull(string fieldName, params AccessDataMacroStatement[] statements) {
+            AccessDesign.ValidateName(fieldName);
+            return new AccessDataMacroNullCheck(fieldName, AccessDataMacroCondition.Branch(statements));
         }
     }
 
@@ -84,16 +102,15 @@ namespace OfficeIMO.Access {
         public string? Description { get; }
     }
 
-    /// <summary>A conditional block comparing a field to a literal integer.</summary>
-    public sealed class AccessDataMacroCondition : AccessDataMacroStatement {
+    /// <summary>A conditional block testing a local field.</summary>
+    public abstract class AccessDataMacroCondition : AccessDataMacroStatement {
         internal int StatementCount { get; }
         private int Depth { get; }
 
-        internal AccessDataMacroCondition(string fieldName, AccessComparison comparison, int value,
-            IReadOnlyList<AccessDataMacroStatement> statements, IReadOnlyList<AccessDataMacroStatement> otherwise) {
+        internal AccessDataMacroCondition(string fieldName, IReadOnlyList<AccessDataMacroStatement> statements,
+            IReadOnlyList<AccessDataMacroStatement>? otherwise) {
+            otherwise ??= Array.Empty<AccessDataMacroStatement>();
             FieldName = fieldName;
-            Comparison = comparison;
-            Value = value;
             Statements = statements;
             ElseStatements = otherwise;
             // Cache both limits so sharing subtrees cannot cause unbounded traversal.
@@ -113,17 +130,41 @@ namespace OfficeIMO.Access {
         /// <summary>Returns a new condition with a false branch, leaving this condition unchanged.</summary>
         public AccessDataMacroCondition Else(params AccessDataMacroStatement[] statements) {
             if (ElseStatements.Count != 0) throw new InvalidOperationException("The condition already has an Else branch.");
-            return new AccessDataMacroCondition(FieldName, Comparison, Value, Statements, Branch(statements));
+            return WithElse(Branch(statements));
         }
         /// <summary>Local field name.</summary>
         public string FieldName { get; }
-        /// <summary>Comparison applied to the field and the integer constant.</summary>
-        public AccessComparison Comparison { get; }
-        /// <summary>Integer on the right of the comparison.</summary>
-        public int Value { get; }
+        internal abstract AccessDataMacroCondition WithElse(IReadOnlyList<AccessDataMacroStatement> otherwise);
         /// <summary>Ordered statements inside the If block.</summary>
         public IReadOnlyList<AccessDataMacroStatement> Statements { get; }
         /// <summary>Ordered statements in the Else branch, empty when absent.</summary>
         public IReadOnlyList<AccessDataMacroStatement> ElseStatements { get; }
+    }
+
+    /// <summary>A local field compared with an integer or text literal.</summary>
+    public sealed class AccessDataMacroComparison<T> : AccessDataMacroCondition {
+        internal AccessDataMacroComparison(string fieldName, AccessComparison comparison, T value,
+            IReadOnlyList<AccessDataMacroStatement> statements, IReadOnlyList<AccessDataMacroStatement>? otherwise = null)
+            : base(fieldName, statements, otherwise) {
+            Comparison = comparison;
+            Value = value;
+        }
+
+        /// <summary>Operator applied to the field and literal.</summary>
+        public AccessComparison Comparison { get; }
+        /// <summary>Literal on the right of the comparison.</summary>
+        public T Value { get; }
+
+        internal override AccessDataMacroCondition WithElse(IReadOnlyList<AccessDataMacroStatement> otherwise) =>
+            new AccessDataMacroComparison<T>(FieldName, Comparison, Value, Statements, otherwise);
+    }
+
+    /// <summary>An IsNull test on a local field.</summary>
+    public sealed class AccessDataMacroNullCheck : AccessDataMacroCondition {
+        internal AccessDataMacroNullCheck(string fieldName, IReadOnlyList<AccessDataMacroStatement> statements,
+            IReadOnlyList<AccessDataMacroStatement>? otherwise = null) : base(fieldName, statements, otherwise) { }
+
+        internal override AccessDataMacroCondition WithElse(IReadOnlyList<AccessDataMacroStatement> otherwise) =>
+            new AccessDataMacroNullCheck(FieldName, Statements, otherwise);
     }
 }
