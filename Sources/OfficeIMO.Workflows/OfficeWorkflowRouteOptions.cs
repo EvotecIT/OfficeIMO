@@ -37,7 +37,10 @@ public sealed partial class OfficeWorkflowRouteOptions : IOfficeConversionRouteO
     }.Clone();
 
     /// <inheritdoc />
-    public IOfficeConversionRouteOptions Snapshot() {
+    public IOfficeConversionRouteOptions Snapshot() => Clone();
+
+    /// <inheritdoc />
+    public IOfficeConversionRouteOptions Clone() {
         OfficeWorkflowRenderingOptions copy = Capture(false);
         return CopyPairSettingsTo(new OfficeWorkflowRouteOptions { Rtf = copy.Rtf, Draw = copy.Draw, Visio = copy.Visio,
             PublisherRead = copy.PublisherRead, PublisherPdf = copy.PublisherPdf, Xps = copy.Xps,

@@ -20,6 +20,8 @@ public sealed partial class IWorkWorkflowTests {
         if (kind == "pages") settings.PagesPdfOptions.PdfOptions = pdf;
         else if (kind == "numbers") settings.NumbersPdfOptions.PdfOptions = pdf;
         else settings.KeynotePdfOptions.PdfOptions = pdf;
+        // Copying the settings never checks them; the run rejects them at its validate stage.
+        Assert.IsType<IWorkWorkflowOptions>(new OfficeConversionOptions { RouteOptions = settings }.Clone().RouteOptions);
         OfficeWorkflowRequest request = files.Request(route);
         request.RouteOptions = settings;
         request.ConversionOptions = new() { CompressPdfOutput = compress };
