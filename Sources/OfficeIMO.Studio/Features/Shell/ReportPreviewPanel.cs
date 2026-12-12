@@ -27,6 +27,7 @@ internal sealed class ReportPreviewPanel : StackPanel, IDisposable {
     private readonly string _definition;
     private readonly IStudioLocalizer _localizer;
     private readonly IStudioFileDialogs _dialogs;
+    private readonly IOfficePublicationGuard _publicationGuard;
     private readonly ReportOutputs _outputs;
     private readonly Button _previous;
     private readonly Button _next;
@@ -35,7 +36,9 @@ internal sealed class ReportPreviewPanel : StackPanel, IDisposable {
     private int _page;
     private bool _disposed;
 
-    internal ReportPreviewPanel(string path, OfficeReportInspection inspection, IStudioLocalizer localizer, IStudioFileDialogs dialogs) {
+    internal ReportPreviewPanel(string path, OfficeReportInspection inspection, IStudioLocalizer localizer, IStudioFileDialogs dialogs,
+        IOfficePublicationGuard publicationGuard) {
+        _publicationGuard = publicationGuard;
         _definition = path;
         _localizer = localizer;
         _dialogs = dialogs;
@@ -134,7 +137,7 @@ internal sealed class ReportPreviewPanel : StackPanel, IDisposable {
         var path = OfficeStorageIdentity.GetLocalPath(file) ?? throw new IOException(_localizer.Get("Provenance.Status.SelectFile"));
         if (!string.Equals(System.IO.Path.GetExtension(path), "." + extension, StringComparison.OrdinalIgnoreCase))
             throw new IOException(_localizer.Get("Provenance.Status.SelectFile"));
-        await Task.Run(() => OfficeReportExport.SaveAsync(snapshot, path, cancellationToken: token), token).ConfigureAwait(true);
+        await Task.Run(() => OfficeReportExport.SaveAsync(snapshot, path, _publicationGuard, token), token).ConfigureAwait(true);
         if (!_disposed) _status.Text = System.IO.Path.GetFileName(path);
     }
 

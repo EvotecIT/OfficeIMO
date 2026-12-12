@@ -8,11 +8,13 @@ using OfficeIMO.Workflows;
 
 namespace OfficeIMO.Studio.Features.Shell;
 
-internal sealed class ReportInspectionDialog(string path, OfficeReportInspection report, IStudioLocalizer localizer, IStudioFileDialogs dialogs)
-    : StudioDialogWindow(new ReportInspectionContent(path, report, localizer, dialogs));
+internal sealed class ReportInspectionDialog(string path, OfficeReportInspection report, IStudioLocalizer localizer, IStudioFileDialogs dialogs,
+        IOfficePublicationGuard publicationGuard)
+    : StudioDialogWindow(new ReportInspectionContent(path, report, localizer, dialogs, publicationGuard));
 
 internal sealed class ReportInspectionContent : StudioDialogContent {
-    internal ReportInspectionContent(string path, OfficeReportInspection report, IStudioLocalizer localizer, IStudioFileDialogs dialogs) {
+    internal ReportInspectionContent(string path, OfficeReportInspection report, IStudioLocalizer localizer, IStudioFileDialogs dialogs,
+        IOfficePublicationGuard publicationGuard) {
         string name = System.IO.Path.GetFileName(path);
         Title = localizer.Get("Commands.InspectReport.Title");
         Width = 580;
@@ -52,7 +54,7 @@ internal sealed class ReportInspectionContent : StudioDialogContent {
             report.OutputCodes.TryGetValue("Png", out string? preview) && preview == "REPORT_ESTATE_DEFINITION_COMPILED") {
             Width = 740;
             Height = 680;
-            var execution = new ReportPreviewPanel(path, report, localizer, dialogs);
+            var execution = new ReportPreviewPanel(path, report, localizer, dialogs, publicationGuard);
             Closed += (_, _) => execution.Dispose();
             panel.Children.Add(execution);
         }

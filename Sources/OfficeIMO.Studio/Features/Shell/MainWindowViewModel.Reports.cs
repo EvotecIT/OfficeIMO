@@ -6,7 +6,7 @@ using OfficeIMO.Workflows;
 namespace OfficeIMO.Studio.Features.Shell;
 
 public sealed partial class MainWindowViewModel {
-    internal Func<string, OfficeReportInspection, Task>? ShowReportInspection { get; set; }
+    internal Func<string, OfficeReportInspection, IOfficePublicationGuard, Task>? ShowReportInspection { get; set; }
 
     [RelayCommand]
     private async Task InspectReportAsync(CancellationToken cancellationToken) {
@@ -22,7 +22,7 @@ public sealed partial class MainWindowViewModel {
             var report = await Task.Run(() => OfficeReportInspection.Inspect(path, cancellationToken), cancellationToken)
                 .ConfigureAwait(true);
             if (!_disposed && !cancellationToken.IsCancellationRequested)
-                await show(path, report).ConfigureAwait(true);
+                await show(path, report, _publicationGuard).ConfigureAwait(true);
         } catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested) {
         } catch (Exception error) {
             ErrorMessage = StudioMessages.Describe(error);

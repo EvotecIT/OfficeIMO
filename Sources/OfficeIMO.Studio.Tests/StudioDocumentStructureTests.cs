@@ -45,6 +45,12 @@ public sealed class StudioDocumentStructureTests {
                     dialog.UpdateLayout();
                     Assert.Contains(dialog.GetVisualDescendants().OfType<Image>(), image => image.Source != null);
                     File.Delete(files.OpenFile);
+                    files.SaveFile = Path.Combine(services.Paths.WorkflowRecoveryRoot, $"{Guid.NewGuid():N}.pdf");
+                    Directory.CreateDirectory(services.Paths.WorkflowRecoveryRoot);
+                    ReportButton("ReportSavepdf").RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
+                    await TextEditingReviewTests.WaitUntilAsync(() => ReportButton("ReportSavepdf").IsEffectivelyEnabled);
+                    Assert.False(File.Exists(files.SaveFile));
+
                     files.SaveFile = Path.Combine(directory.FullName, "sales.pdf");
                     ReportButton("ReportSavepdf").RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
                     await TextEditingReviewTests.WaitUntilAsync(() => File.Exists(files.SaveFile));
