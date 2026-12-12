@@ -1,7 +1,7 @@
 namespace OfficeIMO.Project;
 
 internal static partial class ProjectNativeSchedulingProfile {
-    // MPP14 stores free slack and both date pairs, without a separate total slack scalar.
+    // MPP12 and MPP14 store free slack and both date pairs, without a separate total slack scalar.
     internal static decimal? DerivedTotalSlack(ProjectTask task, CancellationToken token) {
         if (task.EarlyStart is not DateTime start || task.EarlyFinish is not DateTime finish ||
             task.LateStart is not DateTime lateStart || task.LateFinish is not DateTime lateFinish ||
@@ -30,10 +30,17 @@ internal static partial class ProjectNativeSchedulingProfile {
         }
     }
 
+    internal static bool IsMpp12FlatAssignment(ProjectAssignment assignment) =>
+        assignment.Units?.Value is .5m or 1m && assignment.WorkContour is null or ProjectWorkContour.Flat &&
+        assignment.DelayMinutes is null or 0 && IsUnstarted(assignment) &&
+        assignment.Start is DateTime start && assignment.Finish is DateTime finish &&
+        assignment.Task?.Start == start && assignment.Task.Finish == finish && (finish.Date - start.Date).Days < 366;
+
     // The producer stores a single summary for a flat assignment. Check all redundant
     // values against the model before exposing one compact remaining-work interval.
     internal static void ReadWorkIntervals(ProjectDocument document, ProjectNativeTable table,
         ProjectLoadOptions options, CancellationToken token) {
+        bool flatOnly = document.NativeInfo!.Profile == ProjectNativeProfile.Mpp12;
         int count = 0;
         foreach (var record in table.Records) {
             token.ThrowIfCancellationRequested();
@@ -44,6 +51,7 @@ internal static partial class ProjectNativeSchedulingProfile {
                 assignment.Start is not DateTime start || assignment.Finish is not DateTime finish || finish <= start)
                 continue;
 
+            if (flatOnly && !IsMpp12FlatAssignment(assignment)) continue;
             if (assignment.ActualWork?.Minutes > 0) {
                 if (!TryReadProgress(assignment, record, start, finish, work.Minutes, units, token, out var end, out var resume)) continue;
                 int needed = resume.HasValue ? 2 : 1;
@@ -65,7 +73,7 @@ internal static partial class ProjectNativeSchedulingProfile {
             try {
                 if (!HasQualifiedWorkMetadata(record, allowWorkingDelay: assignment.DelayMinutes > 0) || record.Boolean(AssignmentContourFlag) is not bool split ||
                     record.Value(RemainingWorkCurve) is not ProjectNativeValue curve) continue;
-                if (assignment.DelayMinutes > 0 && split) continue;
+                if (split && (flatOnly || assignment.DelayMinutes > 0)) continue;
                 if (split) {
                     var calendar = CurveCalendar(assignment, start, finish, token);
                     if (calendar == null || units is not (1m or .5m) ||
@@ -73,9 +81,13 @@ internal static partial class ProjectNativeSchedulingProfile {
                         intervals[intervals.Length - 1].Range.Finish != finish) continue;
                     contour = ProjectWorkContour.Custom;
                 } else if (IsFlatCurve(curve, work.Minutes / units, work.Minutes, units)) {
+                    if (flatOnly) {
+                        var calendar = CurveCalendar(assignment, start, finish, token);
+                        if (calendar == null || calendar.Add(start, work.Minutes / units) != finish) continue;
+                    }
                     contour = ProjectWorkContour.Flat;
                     intervals = null;
-                } else if (units is not (1m or .5m) || assignment.DelayMinutes > 0 || !TryReadNamedContour(assignment, curve, start, finish, work.Minutes, units, token,
+                } else if (flatOnly || units is not (1m or .5m) || assignment.DelayMinutes > 0 || !TryReadNamedContour(assignment, curve, start, finish, work.Minutes, units, token,
                     out contour, out intervals)) continue;
             } catch (Exception ex) when (ex is InvalidDataException or OverflowException or InvalidOperationException or NotSupportedException or ArgumentException) {
                 // Optional records outside the bounded layout remain in the native source.

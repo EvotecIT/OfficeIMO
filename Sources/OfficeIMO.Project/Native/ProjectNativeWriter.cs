@@ -135,9 +135,9 @@ internal sealed partial class ProjectNativeWriter {
             if (!present) Handle(location);
             else if (sourceLoss || !Changed(location) && !ChangedTree(location)) AddDiagnostic(prior);
         }
-        // Project exports a newly authored MPP14 as ProjectExternallyEdited=0.
+        // Project exports a newly authored MPP12 or MPP14 as ProjectExternallyEdited=0.
         // A true XML import flag has no corresponding native field.
-        if (_new && _profile == ProjectNativeProfile.Mpp14 && _document.Settings.ExternallyEdited == false)
+        if (_new && _profile.HasExtendedRecords && _document.Settings.ExternallyEdited == false)
             Handle("/Settings/ExternallyEdited");
         foreach (string key in _changes) {
             _token.ThrowIfCancellationRequested();

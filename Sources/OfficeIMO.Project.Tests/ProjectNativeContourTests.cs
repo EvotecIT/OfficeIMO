@@ -6,6 +6,49 @@ public sealed class ProjectNativeContourTests {
     private static string Fixture(string extension, string name = "Contour") => ProjectNativeTests.Fixture(name + "." + extension, "Project2024Contours");
 
     [Fact]
+    public void Project2007FlatAssignmentsKeepTheProducerWorkAndScheduleOnStrictCreation() {
+        var path = Fixture("mpp", "Flat12");
+        using var source = ProjectDocument.Load(path);
+        using var xml = ProjectDocument.Load(Fixture("xml", "Flat12"));
+        Assert.Throws<InvalidDataException>(() => ProjectDocument.Load(path, new ProjectLoadOptions { MaxTimephasedValues = 1 }));
+        using var project = ProjectDocument.Create().StartsOn(new DateTime(2026, 10, 5, 8, 0, 0)).StandardWorkingWeek();
+        var engineer = project.Resources.AddWork("Engineer");
+        engineer.StandardRate = 125;
+        foreach (int percent in new[] { 50, 100 }) {
+            var task = project.Tasks.Add("Flat " + percent);
+            task.Duration = ProjectDuration.WorkingDays(5);
+            project.Assignments.Add(task, engineer, ProjectUnits.Percent(percent));
+        }
+        project.Recalculate(new ProjectScheduleOptions { CalculateAssignments = true });
+        var options = new ProjectSaveOptions { Format = ProjectFileFormat.Mpp12 };
+        using var output = new MemoryStream();
+        project.Save(output, options);
+        output.Position = 0;
+        using var copy = ProjectDocument.Load(output);
+        Assert.False(copy.Settings.ExternallyEdited);
+        Assert.Equal(2, copy.Assignments.Count);
+        foreach (var assignment in copy.Assignments) {
+            var original = source.Assignments.Single(a => a.Task!.Name == assignment.Task!.Name);
+            var expected = xml.Assignments.GetByUid(original.Uid);
+            Assert.Equal(expected.Work, assignment.Work);
+            Assert.Equal(expected.Cost, assignment.Cost);
+            Assert.Equal(expected.Units, assignment.Units);
+            Assert.Equal(expected.Task!.TotalSlackMinutes, assignment.Task!.TotalSlackMinutes);
+            Assert.Equal(0, assignment.PercentWorkComplete);
+            var stored = Assert.Single(original.TimephasedData);
+            var interval = Assert.Single(assignment.TimephasedData);
+            Assert.Equal((stored.Start, stored.Finish, stored.Value), (interval.Start, interval.Finish, interval.Value));
+            Assert.Equal(expected.Start, interval.Start);
+            Assert.Equal(expected.Finish, interval.Finish);
+            Assert.Equal(expected.TimephasedData.Where(t => t.Type == 1).Sum(t => System.Xml.XmlConvert.ToTimeSpan(t.Value!).Ticks),
+                System.Xml.XmlConvert.ToTimeSpan(interval.Value!).Ticks);
+        }
+        project.Assignments.First().WorkContour = ProjectWorkContour.FrontLoaded;
+        Assert.Contains(project.AssessSave(options).Diagnostics, d => d.Code == "PROJECT_NATIVE_FIELD_LOSS" &&
+            d.Location!.EndsWith("/WorkContour", StringComparison.Ordinal));
+    }
+
+    [Fact]
     public void InterruptedWorkPreservesEachGapAndHalfTimeAllocation() {
         var path = ProjectNativeTests.Fixture("Split.mpp", "Project2024Contours");
         using var native = ProjectDocument.Load(path, new ProjectLoadOptions { MaxTimephasedValues = 12 });

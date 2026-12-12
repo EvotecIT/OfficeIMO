@@ -88,7 +88,7 @@ internal static partial class ProjectNativeCodec {
             ReadDependencies(document, Table(file, profile, properties, "Cons", 0x18, options, nativeBudget, token), token);
             if (inspectWeeklyAssignments)
                 document.NativeSource.WeeklyAssignmentProfileQualified = ProjectNativeSchedulingProfile.ReadWeeklyAssignments(document, assignmentTable, options, token);
-            if (profile == ProjectNativeProfile.Mpp14 && !document.NativeSource.WeeklyAssignmentProfileQualified)
+            if (profile.HasExtendedRecords && !document.NativeSource.WeeklyAssignmentProfileQualified)
                 ProjectNativeSchedulingProfile.ReadWorkIntervals(document, assignmentTable, options, token);
             if (profile == ProjectNativeProfile.Mpp14) {
                 for (int i = 0; i < document.BaselineSavedAt.Length; i++)
@@ -96,7 +96,7 @@ internal static partial class ProjectNativeCodec {
                         document.BaselineSavedAt[i] = saved.Date();
                 ProjectNativeSchedulingProfile.ReadBaselineCurves(document, taskTable, resourceTable, assignmentTable, options, token);
             }
-            if (profile == ProjectNativeProfile.Mpp14 && document.NativeSource.CreatedByOfficeIMO) {
+            if (profile.HasExtendedRecords && document.NativeSource.CreatedByOfficeIMO) {
                 document.Settings.ExternallyEdited = false;
                 foreach (var task in document.AllTasks)
                     task.TotalSlackMinutes ??= ProjectNativeSchedulingProfile.DerivedTotalSlack(task, token);

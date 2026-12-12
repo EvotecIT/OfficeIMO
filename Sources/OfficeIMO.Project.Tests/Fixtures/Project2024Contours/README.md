@@ -19,3 +19,13 @@ Four two-day tasks start on the same Monday with the engineer at 100% and a revi
 ## Site pair
 
 The engineer has a nonworking exception on Tuesday 6 October. Two three-day tasks starting Monday 5 October use a separate Site calendar copied from Standard and the same engineer at 100%. The second task ignores the resource calendar and finishes on Wednesday. The first finishes on Thursday.
+
+## Flat12 pair
+
+Project exported Flat12.mpp in Project 2007 format and Flat12.xml from the
+same schedule. Two automatic five-day tasks start on 5 October 2026 at 08:00.
+Assign Engineer at 125 per hour to the first at 50% and to the second at
+100%. Both finish on Friday at 17:00. The MPP has one compact remaining-work
+record per assignment. The XML has five daily values per assignment.
+After Project reopened and saved the newly calculated OfficeIMO file, all
+ten work values and their boundaries matched the reference export.

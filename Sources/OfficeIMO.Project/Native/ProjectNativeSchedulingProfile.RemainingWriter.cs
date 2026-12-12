@@ -1,7 +1,7 @@
 namespace OfficeIMO.Project;
 
 internal static partial class ProjectNativeSchedulingProfile {
-    // MPP14 stores flat work as one summary, even when the schedule contains a
+    // MPP12 and MPP14 store flat work as one summary, even when the schedule contains a
     // separate interval for every shift. A zero interval must be nonworking time.
     internal static bool TryEncodeRemainingWork(ProjectAssignment assignment, CancellationToken token, out byte[] bytes, out bool invalidDelay) {
         invalidDelay = false;

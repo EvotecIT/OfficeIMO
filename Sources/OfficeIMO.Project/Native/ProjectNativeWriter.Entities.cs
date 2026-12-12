@@ -48,7 +48,7 @@ internal sealed partial class ProjectNativeWriter {
             }
             int level = task.Uid == 0 ? 0 : task.Parent == null ? 1 : levels[task.Parent] + 1; levels[task] = level;
             WriteTaskFields(editor, task.Uid, path);
-            if (_new && _profile == ProjectNativeProfile.Mpp14 && task.TotalSlackMinutes.HasValue &&
+            if (_new && _profile.HasExtendedRecords && task.TotalSlackMinutes.HasValue &&
                 task.TotalSlackMinutes == ProjectNativeSchedulingProfile.DerivedTotalSlack(task, _token))
                 Handle(path + "/TotalSlackMinutes");
             WriteNotes(editor, task, path);
@@ -171,8 +171,10 @@ internal sealed partial class ProjectNativeWriter {
             }
             Handle(path + "/Uid"); WriteAssignmentFields(editor, assignment.Uid, path);
             bool invalidDelay = false;
-            if (_new && _profile == ProjectNativeProfile.Mpp14 && editor.HasField(ProjectNativeSchedulingProfile.RemainingWorkCurve) &&
-                WriteBaselineCurves(editor, assignment, assignment.Baselines, assignment.TimephasedData) &&
+            if (_new && _profile.HasExtendedRecords && editor.HasField(ProjectNativeSchedulingProfile.RemainingWorkCurve) &&
+                (_profile == ProjectNativeProfile.Mpp14
+                    ? WriteBaselineCurves(editor, assignment, assignment.Baselines, assignment.TimephasedData)
+                    : ProjectNativeSchedulingProfile.IsMpp12FlatAssignment(assignment) && assignment.TimephasedData.All(t => t.Type == 1)) &&
                 ProjectNativeSchedulingProfile.TryEncodeRemainingWork(assignment, _token, out var curve, out invalidDelay)) {
                 editor.Set(assignment.Uid, ProjectNativeSchedulingProfile.RemainingWorkCurve, curve);
                 if (assignment.WorkContour == ProjectWorkContour.Custom)
