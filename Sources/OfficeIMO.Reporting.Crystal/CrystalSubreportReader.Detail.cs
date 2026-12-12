@@ -26,11 +26,15 @@ internal sealed partial class CrystalSubreportReader {
         }
     }
 
-    private int ReadLinkedVisibility(CrystalRecordReader wrapper, ReportBandKind band) {
+    private int ReadLinkedVisibility(CrystalRecordReader wrapper, ReportBandKind band, bool fieldSelection = false) {
         var properties = wrapper.ReadRecord(0x00fe, Schema);
         bool footer = band == ReportBandKind.ReportFooter;
-        Require(properties.Matches([(byte)(footer ? 2 : 4), 0, (byte)(footer ? 0 : 1), 0, 1, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1,
+        Require(properties.Matches([(byte)(footer ? 2 : 4), 0, (byte)(footer ? 0 : 1), 0, 1, 0, fieldSelection ? (byte)1 : (byte)0, 0, 1, 0, 0, 0, 0, 0, 1,
             .. new byte[8], 255, 255, 255, 255, 0, 1, .. new byte[9], 1, .. new byte[14]]), "Linked subreport section attributes");
+        if (fieldSelection) {
+            RequireUnsetDetailReferences(wrapper, 14);
+            return -1;
+        }
         var condition = ReadDetailReference(wrapper);
         Require(condition.Name == "@Section_Visibility" && condition.Pool == 1, "Linked subreport visibility reference");
         RequireUnsetDetailReferences(wrapper, 13);
@@ -45,16 +49,18 @@ internal sealed partial class CrystalSubreportReader {
         RequireUnsetDetailReferences(wrapper, 14);
     }
 
-    private void ValidateLinkedObject(CrystalRecordReader format, CrystalRecordReader border, ReportBandKind band) {
-        Require(MatchesGrowingChildFormat(format.ReadRecord(0x00fc, Schema), band), "Linked child object format");
+    private void ValidateLinkedObject(CrystalRecordReader format, CrystalRecordReader border, ReportBandKind band, bool fieldSelection) {
+        Require(MatchesGrowingChildFormat(format.ReadRecord(0x00fc, Schema), band, fieldSelection), "Linked child object format");
         RequireUnsetDetailReferences(format, 14);
         border.ReadRecord(0x00ec, Schema);
         RequireUnsetDetailReferences(border, 11);
     }
 
-    internal static bool MatchesGrowingChildFormat(CrystalRecordReader properties, ReportBandKind band) =>
-        properties.Matches([0, 1, 1, 6, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0,
-            1, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 6, .. new byte[band == ReportBandKind.Detail ? 8 : 6]]);
+    internal static bool MatchesGrowingChildFormat(CrystalRecordReader properties, ReportBandKind band, bool fieldSelection = false) =>
+        properties.Consume([0, 1, 1, 6, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0,
+            1, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 6, .. new byte[band == ReportBandKind.Detail ? 8 : 6]])
+        && (fieldSelection ? properties.Matches([0, 1, 0, 0, 0, 1, 0, 0, 0, 11, .. System.Text.Encoding.ASCII.GetBytes("Fit to box"), 0])
+            : properties.Remaining == 0);
 
     private void RequireUnsetDetailReferences(CrystalRecordReader wrapper, int count) {
         for (int i = 0; i < count; i++) {

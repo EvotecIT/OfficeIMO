@@ -544,6 +544,14 @@ internal sealed partial class CrystalLayoutReader {
                 if (calculation.Expression is not { } expression) {
                     throw Unsupported(calculation.UnavailableReason ?? "Unqualified or empty calculated field.");
                 }
+                if (expression is CrystalSharedNumberExpression shared) {
+                    Require(bandType == (shared.Role switch {
+                        SharedNumberRole.Reset => 0x008d,
+                        SharedNumberRole.Total => 0x008f,
+                        _ => 0x0095
+                    }), "Shared number section");
+                    return (expression, calculation.Type, null);
+                }
                 Require(calculation.Type != CrystalSavedFieldType.Boolean, "Native Boolean field display");
                 Require(expression is not CrystalDeclarativeFormula { UsesAdjacentRecords: true } || bandType == 0x0095,
                     "Adjacent-record formula outside detail");

@@ -43,7 +43,8 @@ internal static class CrystalParameterReader {
         IReadOnlyDictionary<int, CrystalSubreportLink>? parameterLinks, ReportBandKind? childBand, bool isChild, bool isVersionFourteen) {
         var declaration = ReadDeclaration(record, fields, limits, ref remainingCharacters, ref remainingItems,
             out bool usesCommandBinding, allowLinkedProfile: parameterLinks is not null, childBand: childBand, isChild: isChild,
-            allowModernOptional: isVersionFourteen && !isChild, allowProcedure: isVersionFourteen && !isChild);
+            allowModernOptional: isVersionFourteen && !isChild, allowProcedure: isVersionFourteen && !isChild,
+            fieldSelection: isVersionFourteen && parameterLinks is { Count: 1 } && parameterLinks.Values.Single().SelectionField.HasValue);
         if (parameterLinks is not null) {
             Require(parameterLinks.TryGetValue(declaration.Identifier, out var link) && link.ParameterName == declaration.Parameter.Name &&
                 link.ParameterType is (CrystalSavedFieldType.Number or CrystalSavedFieldType.String) &&
@@ -57,7 +58,7 @@ internal static class CrystalParameterReader {
     internal static (int Identifier, ReportParameter Parameter, string? RetainedAlias) ReadDeclaration(CrystalRecordReader record,
         IReadOnlyList<CrystalDatabaseField> fields, OfficeLegacyImportLimits limits, ref int remainingCharacters,
         ref int remainingItems, out bool usesCommandBinding, bool allowLinkedProfile, ReportBandKind? childBand, bool isChild,
-        bool allowModernOptional = false, bool lookupByDeclaration = false, int inventoryMajor = 0, bool allowProcedure = false) {
+        bool allowModernOptional = false, bool lookupByDeclaration = false, int inventoryMajor = 0, bool allowProcedure = false, bool fieldSelection = false) {
         var metadata = record.ReadRecord(0x0071, 0x0700);
         string name = metadata.ReadName(limits.MaxTextCharacters, ref remainingCharacters);
         int type = metadata.ReadNarrow();
@@ -75,7 +76,7 @@ internal static class CrystalParameterReader {
 
         int identifier = record.ReadUInt16();
         string promptLabel = record.ReadName(limits.MaxTextCharacters, ref remainingCharacters);
-        Require(record.ReadUInt16() == 0, "Parameter prompt options");
+        Require(record.ReadUInt16() == (fieldSelection ? 1 : 0), "Parameter prompt options");
         string lookup = record.ReadName(limits.MaxTextCharacters, ref remainingCharacters);
         int lookupPool = record.ReadNarrow();
         int lookupIndex = record.ReadUInt16();
@@ -144,7 +145,11 @@ internal static class CrystalParameterReader {
         bool suggestions = inventoryMajor is 11 or 12 && type == 6 && commandBinding == 0 && rootCommand && promptLabel.Length > 0
             && choiceCount > 0 && record.Remaining >= 16 && record.PeekByte(3) == 0;
         bool qualifiedSettings;
-        if (procedure) {
+        if (fieldSelection) {
+            qualifiedSettings = isChild && childBand == ReportBandKind.Detail && type == 6 && commandBinding == 0
+                && lookup.Length == 0 && choiceCount == 0 && promptLabel.Length > 0
+                && record.Consume([0, 1, 0, 0, 0, 0, 0, 1, .. new byte[7], 1]);
+        } else if (procedure) {
             qualifiedSettings = commandBinding == 2 && rootCommand && promptLabel.Length == 0 && !boundedCommand
                 && !isOptional && choiceCount == 0 && record.Consume([0, 1, 0, 0, 0, 0, 0, 1, .. new byte[8]]);
         } else if (modernScalar) {

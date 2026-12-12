@@ -186,7 +186,7 @@ public sealed partial class CrystalReportProgramTests {
         byte[]? pageRecords = null, bool legacyClippedFields = false, string? pageHeaderSectionName = null,
         int? pageHeaderVisibility = null, bool emptyPageHeader = false, byte[]? pageFooterObject = null, int pageFooterHeight = 400,
         byte[][]? reportFooterObjects = null, bool bottomFooterArea = false, bool hiddenFooterArea = false, byte[]? footerConditions = null,
-        byte headerInterpretation = 0, int? headerHeight = null, bool suppressDetails = false) {
+        byte headerInterpretation = 0, int? headerHeight = null, bool suppressDetails = false, byte[]? selectedChild = null) {
         var unset = Reference(string.Empty, 0, 0xffff);
         byte[] Unset(int count) => Enumerable.Range(0, count).SelectMany(_ => unset).ToArray();
         byte[] Format(byte area, bool conditional = false, bool suppressed = false, bool keepTogether = false,
@@ -233,10 +233,10 @@ public sealed partial class CrystalReportProgramTests {
         }
         byte[] Text(string field, byte pool, int ordinal, bool numeric = false, (string Group, string Decimal)? separators = null,
             byte[]? conditions = null, (int Color, byte[] Sides)? border = null, bool grows = false, int? height = null,
-            string fontName = "Arial", byte interpretation = 0) => [
-            .. Record(0x009f, Record(0x009e, Dword(5000), Dword(height ?? (conditions is null ? 250 : 400)), new byte[8], Name(string.Empty), Dword(-1),
+            string fontName = "Arial", byte interpretation = 0, int width = 5000, int top = 0) => [
+            .. Record(0x009f, Record(0x009e, Dword(width), Dword(height ?? (conditions is null ? 250 : 400)), new byte[8], Name(string.Empty), Dword(-1),
                 Record(0x0151), Record(0x0165), Name(string.Empty)), Reference(field, pool, ordinal), new byte[6], Word(ordinal), [pool]),
-            .. Record(0x00be, Word(0), Word(0)),
+            .. Record(0x00be, Word(0), Word(top)),
             .. Record(0x00fd, Record(0x00fc, Word(1), [1, 6], Word(1), Word(0), Word(grows ? 1 : 0), Name(string.Empty), Name(string.Empty),
                 Word(0), Name(string.Empty), grows || legacyClippedFields ? [0, 0, 0, 0, 0, 0, 0, 1, 0, 6, 0, 0, 0, 0, 0, 0] : []),
                 conditions ?? Unset(legacyClippedFields ? 11 : 14)),
@@ -283,7 +283,7 @@ public sealed partial class CrystalReportProgramTests {
                     printAtBottom: printReportFooterAtBottom && another.BottomFirst)
                 : reportFooterObjects is not null ? Area(2, 0x008f, reportFooterHeight, [], extraObjects: reportFooterObjects)
                 : includeReportFooter ? Area(2, 0x008f, reportFooterHeight,
-                    reportFooterObject ?? Text(footerName, footerPool, footerIndex, numericFurniture, conditions: footerConditions, height: firstReportFooterTextHeight),
+                    reportFooterObject ?? Text(footerName, footerPool, footerIndex, numericFurniture || selectedChild is not null, conditions: footerConditions, height: firstReportFooterTextHeight),
                     printAtBottom: printReportFooterAtBottom, sectionBreak: reportFooterSectionBreak) : Area(2)),
             .. Record(0x0083),
             .. Record(0x0084), .. Record(0x009b, [1], Word(0)),
@@ -300,12 +300,13 @@ public sealed partial class CrystalReportProgramTests {
                 pageFooterObject ?? (pageFooterName is null ? [] : Text(pageFooterName, pageFooterPool, pageFooterIndex, numericFurniture)),
                 conditional: conditionalPageFooter, background: pageFooterBackground, suppressed: hidePageFooter)), .. Record(0x0085),
             .. Record(0x0086), .. Record(0x009b, [4], Word(0)),
-            .. Area(4, 0x0095, detailHeight, detailObject ?? (displayedDetail is { } display
+            .. (selectedChild is null ? Area(4, 0x0095, detailHeight, detailObject ?? (displayedDetail is { } display
                 ? Text(display.Name, 1, display.Ordinal, display.Numeric, conditions: display.Conditions)
                 : Text("Items.Label", 0, 1, border: detailBorder, grows: growDetail, fontName: detailFont)), conditionalDetail, extraObjects: detailExtras, suppressed: suppressDetails,
                 nextBand: linkedDetail?.Section ?? (secondDetail is { } next ? Band(4, 0x0095, next.Height,
                     Text(next.Name, next.Pool, next.Ordinal, numeric: true), next.Conditional)
-                    : detailSpacer > 0 ? Band(4, 0x0095, detailSpacer, [], false) : null), areaFormat: linkedDetail?.Format),
+                    : detailSpacer > 0 ? Band(4, 0x0095, detailSpacer, [], false) : null), areaFormat: linkedDetail?.Format)
+                : SelectedDetailSection(Text("Items.Label", 0, 1, width: 2400), Text("Items.Note", 0, 2, width: 2400, top: 300), selectedChild)),
             .. Area(4), .. Record(0x0087)
         ];
     }

@@ -23,6 +23,7 @@ internal abstract record ReportRecordSelection(string Field) {
     internal sealed record TextEquals(string Name, string Value) : ReportRecordSelection(Name);
     internal sealed record TextEqualsParameter(string Name, string Parameter) : ReportRecordSelection(Name);
     internal sealed record TextContainsPatternParameter(string Name, string Parameter) : ReportRecordSelection(Name);
+    internal sealed record LinkedIntegerEquals(string Name, string Parameter) : ReportRecordSelection(Name);
     internal sealed record NumberAtLeastParameter(string Name, string Parameter) : ReportRecordSelection(Name);
     internal sealed record TextSet(string Name, IReadOnlyList<string> Values, string? AmountField, decimal Minimum)
         : ReportRecordSelection(Name);

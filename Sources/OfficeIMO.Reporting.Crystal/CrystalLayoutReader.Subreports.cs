@@ -3,6 +3,29 @@ using OfficeIMO.Reporting.Model;
 namespace OfficeIMO.Reporting.Crystal;
 
 internal sealed partial class CrystalLayoutReader {
+    private void ValidateSharedNumberLayout() {
+        var details = Bands(0x0095);
+        Require(details.Count == 1 && !details[0].HasSectionSuppression && !details[0].SuppressesIfBlank,
+            "Shared number detail visibility");
+        if (_subreport) {
+            Require(_embeddedBand == ReportBandKind.Detail && HasSingleUse(details[0], SharedNumberRole.Add),
+                "Linked running value placement");
+        } else {
+            var headers = Bands(0x008d);
+            var footers = Bands(0x008f);
+            Require(headers.Count == 1 && footers.Count == 1 && HasSingleUse(headers[0], SharedNumberRole.Reset)
+                && HasSingleUse(footers[0], SharedNumberRole.Total)
+                && details[0].Items.OfType<ReportSubreportItem>().Count() == 1, "Shared number reset and total placement");
+        }
+
+        static bool HasSingleUse(ReportPositionedBandItem band, SharedNumberRole role) {
+            if (band.HasSectionSuppression || band.SuppressesIfBlank) return false;
+            var uses = band.Items.OfType<ReportTextItem>()
+                .Where(text => text.Runs.OfType<CrystalSharedNumberExpression>().Any(run => run.Role == role)).ToArray();
+            return uses.Length == 1 && uses[0].Runs.Count == 1 && !uses[0].HasTextConditions && uses[0].DisplayText is null;
+        }
+    }
+
     private ReportSubreportItem ReadPositionedSubreport(CrystalRecordReader records, CrystalRecordReader source, int start,
         ushort bandType) {
         var band = bandType switch {
@@ -45,7 +68,7 @@ internal sealed partial class CrystalLayoutReader {
         int verticalBorders = border.ReadUInt16();
         int topBorder = border.ReadNarrow();
         int bottomBorder = border.ReadNarrow();
-        bool frame = legacyPageHeader && verticalBorders == 0x0101 && topBorder == 1 && bottomBorder == 1;
+        bool frame = (legacyPageHeader || (_sharedNumber && band == ReportBandKind.Detail)) && verticalBorders == 0x0101 && topBorder == 1 && bottomBorder == 1;
         Require((frame || verticalBorders == 0) && topBorder is 0 or 1 && bottomBorder is 0 or 1 && border.Consume(new byte[6]),
             "Linked object border and fill");
         int color = border.ReadInt32();

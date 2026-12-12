@@ -4,7 +4,8 @@ namespace OfficeIMO.Reporting.Model;
 
 /// <summary>Holds the prepared placements for the evaluated parent records.</summary>
 internal sealed class ReportPreparedSubreports(IEnumerable<ReportSubreportSite> sites, DataTable? detailTable,
-    IReadOnlyDictionary<(ReportSubreportSite Site, DataRow? Row), ReportBand> bands) {
+    IReadOnlyDictionary<(ReportSubreportSite Site, DataRow? Row), ReportBand> bands, double? linkedTotal = null) {
+    internal double? LinkedTotal { get; } = linkedTotal;
     private readonly HashSet<ReportSubreportSite> _sites = new(sites);
 
     internal bool TryGetBand(ReportSubreportSite site, DataRow? row, out ReportBand? band) {

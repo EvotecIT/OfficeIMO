@@ -30,6 +30,8 @@ Set `ReportRunOptions.SubreportResolver` before calling `Prepare` for a report t
 
 For a page header linked only to report parameters, preparation makes one request per placement. The same snapshot repeats on every page. Both `PageNumber` and `DetailRowIndex` are null. A detail placement receives a separate request for each visible invocation with the zero-based parent row index.
 
+A version 14 detail link can pass an integer parent key to a numeric child parameter. For the supported shared total, the report header resets a shared number to zero. Each child selects matching rows and adds one numeric field per row. The parent footer prints the final value. Return finite, non-null amounts for matching rows. A child with no matches leaves the total unchanged. Reusing the prepared report reuses the same child rows and running values.
+
 ## Inspect parameters, formulas and stored data
 
 `ReadParameters` returns the declared root inputs in order, including their CLR value types and support for optional, multiple or range values. Use the declared name for binding even when the prompt caption adds a space. Check `RestrictsToChoices` before treating suggested values as the only valid inputs. The inventory can inspect a report with unsupported formulas. It does not read saved parameter values or validate the selection logic. An unsupported declaration fails the inventory.

@@ -195,6 +195,9 @@ public static partial class CrystalReportImport {
         var savedChildren = new Dictionary<int, DataTable>();
         int childPrintBytes = 0;
         try {
+            if (compiled.LinkedSumField is not null && !embeddedPlacement) {
+                throw new ReportException("CRYSTAL_PRINT_UNSUPPORTED", "Contents", "The shared total requires its parent report.");
+            }
             if (rootInvocations?.FirstOrDefault(item => item.Links.Count == 0 && (linkedData is not null
                 || item.IsOnDemand || item.Site.Band is not (ReportBandKind.ReportHeader or ReportBandKind.PageHeader or ReportBandKind.ReportFooter))) is { } unlinked) {
                 string kind = unlinked.IsOnDemand ? "on-demand subreport" : "unlinked subreport";
@@ -237,7 +240,7 @@ public static partial class CrystalReportImport {
                 ? ReadIndex(compound, catalog!, decodedBytes + resources.BytesRead + childPrintBytes, formatKey!, settings, cancellationToken, prefix)
                 : null;
             return new CrystalReportCompilation(definition, saved, compiled.RecordSelectionUsesParameters, compiled.CommandUsesParameters,
-                resources.BytesRead + childPrintBytes);
+                resources.BytesRead + childPrintBytes, compiled.SharedNumber, compiled.LinkedSumField);
         } catch {
             DisposeSavedChildren();
             throw;
@@ -268,7 +271,7 @@ public static partial class CrystalReportImport {
             }
         }
 
-        ReportDefinition CompilePositionedChild(CrystalSubreportInvocation child, ReportDataset? input, ReportSection parentSection) {
+        (ReportDefinition Definition, string? SumField) CompilePositionedChild(CrystalSubreportInvocation child, ReportDataset? input, ReportSection parentSection) {
             int beforeChild = bytesBeforePrint + resources.BytesRead + childPrintBytes;
             bool childUsesSavedData = input is null && useSavedData;
             try {
@@ -295,7 +298,12 @@ public static partial class CrystalReportImport {
                 childPrintBytes += childDecodedBytes - beforeChild + result.PrintResourceBytes + childSavedBytes;
                 // A child that cannot print blocks the parent's presentation; the parent keeps its tabular compile.
                 if (result.Definition.PrintDiagnostic is { } blocked) throw blocked;
-                return result.Definition;
+                if (!string.Equals(compiled.SharedNumber, result.SharedNumber, StringComparison.OrdinalIgnoreCase)
+                    || (compiled.SharedNumber is not null) != (result.LinkedSumField is not null)) {
+                    throw new ReportException("CRYSTAL_PRINT_UNSUPPORTED", child.Site.ObjectName,
+                        "The child and parent must use the same shared number.");
+                }
+                return (result.Definition, result.LinkedSumField);
             } catch (OfficeDecompressionSizeLimitException exception) {
                 throw new OfficeInspectionResourceLimitException("crystal-subreport-definition",
                     nameof(settings.MaxResourceBytes), settings.MaxResourceBytes, exception);
@@ -307,7 +315,7 @@ public static partial class CrystalReportImport {
     }
 
     private readonly record struct CrystalReportCompilation(ReportDefinition Definition, DataTable? SavedData,
-        bool RecordSelectionUsesParameters, bool CommandUsesParameters, int PrintResourceBytes);
+        bool RecordSelectionUsesParameters, bool CommandUsesParameters, int PrintResourceBytes, string? SharedNumber, string? LinkedSumField);
 
     private static (IReadOnlyList<ReportParameter> Parameters, int Length) ReadCapturedParameters(
         OfficeCompoundFileReader.ReadSession compound, CrystalCompiledDefinition compiled, byte[]? formatKey,

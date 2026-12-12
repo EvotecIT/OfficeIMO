@@ -69,6 +69,14 @@ internal sealed class ReportScope {
     internal object? CurrentFieldValue { get; private init; }
     internal int RemainingWork => _state.RemainingWork;
 
+    internal double LinkedTotal => _state.ChildBands?.LinkedTotal ??
+        throw new ReportException("REPORT_SUBREPORT_SCOPE", "Report", "The linked total was not prepared.");
+
+    internal double LinkedRunningValue => Rows.Count == 1 && _state.LinkedValues?.TryGetValue(Rows[0], out double value) == true
+        ? value : throw new ReportException("REPORT_SUBREPORT_SCOPE", "Detail", "The linked running value requires a selected child row.");
+
+    internal void BindLinkedValues(IReadOnlyDictionary<DataRow, double> values) => _state.LinkedValues = values;
+
     internal ReportBand? ChildBand(ReportSubreportSite site) {
         var row = site.Band == ReportBandKind.Detail && Rows.Count == 1 ? Rows[0] : null;
         if (_state.ChildBands is { } bands && bands.TryGetBand(site, row, out var band)) return band;
@@ -298,6 +306,7 @@ internal sealed class ReportScope {
         internal bool CaptureFlow { get; }
         internal bool OmitPageFields { get; }
         internal ReportPreparedSubreports? ChildBands { get; }
+        internal IReadOnlyDictionary<DataRow, double>? LinkedValues { get; set; }
         internal long PictureBytes { get; set; }
         internal long PicturePixels { get; set; }
         internal int RemainingWork { get; set; }

@@ -70,6 +70,7 @@ internal sealed partial class CrystalLayoutReader {
         _fields = fields;
         _dataset = compiled.Dataset;
         _procedureGroups = compiled.HasProcedureGroups;
+        _sharedNumber = compiled.SharedNumber is not null;
         _parameters = compiled.Parameters;
         _computedFields = compiled.ComputedFields;
         _sqlDayDifferences = compiled.SqlDayDifferences;
@@ -103,6 +104,7 @@ internal sealed partial class CrystalLayoutReader {
         new CrystalLayoutReader(fields, compiled, resources, limits, cancellationToken, subreport, positionedSubreports, embeddedBand)
             .ReadLayout(data, defaultMarginTwips, usePortablePrinterFonts, compiled.VariableCount, defaultPaperTwips);
 
+    private readonly bool _sharedNumber;
     private bool _substitutesDeviceFonts;
 
     private ReportDefinition ReadLayout(byte[] data, int defaultMarginTwips, bool usePortablePrinterFonts, int variableCount,
@@ -325,7 +327,7 @@ internal sealed partial class CrystalLayoutReader {
                 && paperRectangleCount == 1 && recordedPrinter.HasUnassessedCompactOption(pageSetup!, _isVersionTwelve, _isVersionFourteen);
             bool ungroupedForm = _isVersionFourteen && !_subreport && standardPageSetup && paperRectangleCount == 1
                 && _dataset.Execution?.Group is null && !_hasGroupBands && _crossTabs.Count == 0
-                && _chartGrids.Count == 0 && _positionedSubreports is null && detailColumns is null;
+                && _chartGrids.Count == 0 && (_positionedSubreports is null || _sharedNumber) && detailColumns is null;
             Require(physicalLandscape || unassessedPrinterOption || recordedPrinter.MatchesPageSetupTail(pageSetup!, allowAlternateDefaultForm, ungroupedForm),
                 "Printer page setup options");
         }
@@ -355,6 +357,7 @@ internal sealed partial class CrystalLayoutReader {
             return MakeCrossTabLayout(width, height, margins, rightMarginOverlap, letterPageRectangleSetup);
         }
         var details = Bands(0x0095);
+        if (_sharedNumber) ValidateSharedNumberLayout();
         Require(_authoredBandCounts.TryGetValue(0x0095, out int authoredDetails) && authoredDetails > 0, "Missing or empty detail area");
         // Each group footer advances the page's last record even when its text is suppressed.
         bool footerOnlyGroups = _hasGroupBands && Bands(0x0097).Count == 0 && Bands(0x0099).Count == 1

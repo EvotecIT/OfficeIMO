@@ -172,6 +172,9 @@ internal sealed partial class CrystalLayoutReader {
             // Only a drawing ending in the same authored band can be omitted with it.
             RegisterInBandDrawing(bandType, bandIndex, drawing.ReadUInt16(), right: 0);
         }
+        // Hidden text can contain direct or embedded assignments. Its print-time
+        // side effects are outside the single shared-number placement profile.
+        Require(!_sharedNumber || startTag is not (0x009f or 0x00a5), "Hidden shared number fields");
         if (_printCounterOrdinal is int counter && startTag == 0x009f) {
             source.ReadRecord(0x009e, Schema);
             _printCounterInSuppressedObjects |= !source.TryReadFieldObjectReference(_limits.MaxTextCharacters,

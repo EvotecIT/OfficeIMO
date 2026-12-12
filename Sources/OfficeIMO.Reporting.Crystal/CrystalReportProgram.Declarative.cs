@@ -18,7 +18,7 @@ internal sealed partial class CrystalReportProgram {
     private string? _printCounterVariable;
     private HashSet<string>? _declaredVariables;
     private bool _hasPrintNumberCapture;
-    private bool HasReportVariables => _printCounterVariable is not null || _readPassVariables.Count != 0
+    private bool HasReportVariables => _sharedNumber is not null || _printCounterVariable is not null || _readPassVariables.Count != 0
         || _hasPrintNumberCapture || _basicPrintVariables.Count != 0 || _textTemporaries.Count != 0;
 
     private bool ReadDeclarativeFormula(int ordinal, string name, string originalSource,
@@ -241,7 +241,7 @@ internal sealed partial class CrystalReportProgram {
             var variable = records.ReadRecord(0x0118, Schema);
             string name = ReadString(variable);
             byte type = _textTemporaries.Contains(name) ? (byte)7 : (byte)1;
-            Require(declared.Add(name) && variable.Matches([type, 1]), VariableBindingDiagnostic);
+            Require(declared.Add(name) && variable.Matches([type, _sharedNumber is null ? (byte)1 : (byte)0]), VariableBindingDiagnostic);
         }
         Require(records.ReadRecord(0x0117, Schema).Remaining == 0, VariableBindingDiagnostic);
         _declaredVariables = declared;
@@ -258,6 +258,7 @@ internal sealed partial class CrystalReportProgram {
         foreach (string temporary in _printNumberTemporaries) Require(expected.Add(temporary), VariableBindingDiagnostic);
         foreach (string variable in _basicPrintVariables) Require(expected.Add(variable), VariableBindingDiagnostic);
         foreach (string variable in _textTemporaries) Require(expected.Add(variable), VariableBindingDiagnostic);
+        if (_sharedNumber is not null) Require(expected.Count == 0 && expected.Add(_sharedNumber), VariableBindingDiagnostic);
         Require(expected.SetEquals(_declaredVariables), VariableBindingDiagnostic);
     }
 
