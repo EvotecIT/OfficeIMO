@@ -5,6 +5,7 @@ namespace OfficeIMO.Reporting.Model;
 internal sealed record ReportTableRow(double Height, IReadOnlyList<ReportItem> Cells);
 
 internal sealed record ReportRowGroup(string? Name, ReportExpression? Key, IReadOnlyList<ReportRowGroup> Children) {
+    internal bool KeepTogether { get; init; }
     internal bool IsGroup => Name is not null;
 
     internal IEnumerable<IReadOnlyList<string>> LeafScopes(IReadOnlyList<string> containingScopes) {
@@ -98,11 +99,29 @@ internal sealed class ReportTableItem : ReportItem {
             yield break;
         }
 
+        // Preserve the individual flow rows and measure each expression once. Once a group
+        // outgrows a whole page, release its prefix and let ordinary row pagination resume.
+        List<ReportBand>? pending = member.KeepTogether ? new() : null;
+        double height = 0;
         foreach (var child in member.Children) {
             foreach (var row in MeasureMember(child, scope, rowIndex, availableBandHeight, cancellationToken)) {
+                if (pending != null) {
+                    scope.SpendWork(1);
+                    height += row.Height;
+                    if (height <= availableBandHeight + .001) {
+                        pending.Add(row);
+                        continue;
+                    }
+                    foreach (var previous in pending) yield return previous;
+                    pending = null;
+                }
                 yield return row;
             }
             rowIndex += LeafCount(child);
+        }
+        if (pending is { Count: > 0 }) {
+            yield return pending[0] with { KeepHeight = height };
+            for (int i = 1; i < pending.Count; i++) yield return pending[i];
         }
     }
 

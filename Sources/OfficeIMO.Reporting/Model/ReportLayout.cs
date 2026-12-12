@@ -109,6 +109,7 @@ internal sealed record ReportBandContinuation(string Location, IReadOnlyList<Rep
 
 internal sealed record ReportBand(double Height, IReadOnlyList<PlacedReportItem> Items,
     ReportPageBreak PageBreak = ReportPageBreak.None, IReadOnlyList<ReportBandAnchor>? Anchors = null) {
+    internal double KeepHeight { get; init; }
     internal ReportFlowTableRow? FlowRow { get; init; }
     internal DataRow? Record { get; init; }
     internal ReportBandContinuation? Continuation { get; init; }

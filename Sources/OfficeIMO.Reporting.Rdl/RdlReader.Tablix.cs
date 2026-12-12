@@ -98,7 +98,7 @@ internal sealed partial class RdlReader {
     }
 
     private ReportRowGroup ReadMember(XElement member, string dataset) {
-        Only(member, "Group", "TablixMembers");
+        Only(member, "Group", "TablixMembers", "KeepTogether");
         XElement? group = Optional(member, "Group");
         ReportExpression? key = null;
         if (group is not null) {
@@ -112,6 +112,8 @@ internal sealed partial class RdlReader {
         IReadOnlyList<ReportRowGroup> children = Optional(member, "TablixMembers") is { } collection
             ? ReadMemberCollection(collection, dataset)
             : Array.Empty<ReportRowGroup>();
-        return new ReportRowGroup(group is null ? null : RegisterScope(group), key, children);
+        bool keep = HasTrueValue(member, "KeepTogether");
+        if (keep && group is null) throw Unsupported(member);
+        return new ReportRowGroup(group is null ? null : RegisterScope(group), key, children) { KeepTogether = keep };
     }
 }

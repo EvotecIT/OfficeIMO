@@ -85,6 +85,7 @@ internal static partial class ReportDefinitionSerializer {
                 "rectangle": { "$ref": "#/$defs/rectangle" },
                 "name": { "type": ["string", "null"] },
                 "fontSize": { "$ref": "#/$defs/length" },
+                "canGrow": { "type": "boolean" },
                 "alignment": { "enum": ["Left", "Right", "NumericRight", "Center"] },
                 "runs": { "type": "array", "items": { "$ref": "#/$defs/expression" } }
               }
@@ -107,6 +108,7 @@ internal static partial class ReportDefinitionSerializer {
               "properties": {
                 "name": { "type": ["string", "null"], "minLength": 1 },
                 "key": { "anyOf": [{ "type": "null" }, { "$ref": "#/$defs/expression" }] },
+                "keepTogether": { "type": "boolean" },
                 "children": { "type": "array", "items": { "$ref": "#/$defs/member" } }
               }
             },

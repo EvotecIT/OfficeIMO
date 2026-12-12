@@ -21,13 +21,14 @@ internal static partial class ReportDefinitionSerializer {
 
         JsonData Member(ReportRowGroup member) => Object(("name", NullableText(member.Name)),
             ("key", member.Key is null ? JsonData.CreateNull() : Expression(member.Key)),
+            ("keepTogether", JsonData.CreateBoolean(member.KeepTogether)),
             ("children", Array(member.Children, Member)));
 
         JsonData Item(ReportItem item) => item switch {
             ReportTextItem text when !text.HasExtendedFormatting => Object(
                 ("kind", Text("text")), ("rectangle", WriteRectangle(text.Rectangle)), ("name", NullableText(text.Name)),
                 ("fontSize", Number(text.FontSize)), ("alignment", Text(text.Alignment.ToString())),
-                ("runs", Array(text.Runs, Expression))),
+                ("canGrow", JsonData.CreateBoolean(text.Grows)), ("runs", Array(text.Runs, Expression))),
             ReportTableItem table => Object(("kind", Text("table")), ("rectangle", WriteRectangle(table.Rectangle)),
                 ("name", Text(table.Name)), ("dataset", NullableText(table.Dataset)), ("columns", Array(table.Columns, Number)),
                 ("members", Array(table.Members, Member)), ("rows", Array(table.Rows, row =>

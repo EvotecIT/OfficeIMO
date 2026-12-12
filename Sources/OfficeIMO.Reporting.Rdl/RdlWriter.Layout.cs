@@ -50,6 +50,7 @@ internal sealed partial class RdlWriter {
             new XElement(_ns + "Style", Size("FontSize", text.FontSize, name, positive: true))));
         return new XElement(_ns + "Textbox", new XAttribute("Name", name),
             new XElement(_ns + "Paragraphs", new XElement(_ns + "Paragraph", new XElement(_ns + "TextRuns", runs))),
+            text.Grows ? new XElement(_ns + "CanGrow", true) : null,
             WriteRectangle(text.Rectangle, name));
     }
 
@@ -75,7 +76,8 @@ internal sealed partial class RdlWriter {
         return new XElement(_ns + "TablixMember",
             member.Name is null ? null : new XElement(_ns + "Group", new XAttribute("Name", member.Name),
                 member.Key is null ? null : new XElement(_ns + "GroupExpressions", WriteExpression("GroupExpression", member.Key, member.Name))),
-            member.Children.Count == 0 ? null : WriteMembers(member.Children));
+            member.Children.Count == 0 ? null : WriteMembers(member.Children),
+            member.KeepTogether ? new XElement(_ns + "KeepTogether", "true") : null);
     }
 
     private XElement[] WriteRectangle(ReportRectangle rectangle, string location) => new[] {

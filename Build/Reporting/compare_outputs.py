@@ -34,16 +34,21 @@ def cells(path):
         strings = []
         if "xl/sharedStrings.xml" in book.namelist():
             strings = ["".join(item.itertext()) for item in ET.fromstring(book.read("xl/sharedStrings.xml"))]
-        sheet = ET.fromstring(book.read("xl/worksheets/sheet1.xml"))
         values = []
-        for cell in sheet.iterfind(".//{*}c"):
-            value = cell.findtext("{*}v")
-            if cell.get("t") == "s":
-                value = strings[int(value)]
-            elif cell.get("t") == "inlineStr":
-                value = "".join(cell.find("{*}is").itertext())
-            if value:
-                values.append(value)
+        relationships = ET.fromstring(book.read("xl/_rels/workbook.xml.rels"))
+        targets = {link.get("Id"): link.get("Target") for link in relationships}
+        workbook = ET.fromstring(book.read("xl/workbook.xml"))
+        for entry in workbook.iterfind("./{*}sheets/{*}sheet"):
+            target = targets[entry.get("{http://schemas.openxmlformats.org/officeDocument/2006/relationships}id")]
+            sheet = ET.fromstring(book.read(target[1:] if target.startswith("/") else "xl/" + target))
+            for cell in sheet.iterfind(".//{*}c"):
+                value = cell.findtext("{*}v")
+                if cell.get("t") == "s":
+                    value = strings[int(value)]
+                elif cell.get("t") == "inlineStr":
+                    value = "".join(cell.find("{*}is").itertext())
+                if value:
+                    values.append(value)
         return values
 
 

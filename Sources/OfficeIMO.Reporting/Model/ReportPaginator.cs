@@ -166,7 +166,8 @@ internal static partial class ReportPaginator {
             double samePageGap = 0) {
             scope.SpendWork(1);
             bool breakBefore = band.PageBreak != ReportPageBreak.None && !TrySkipBreakOnBlankPage(band);
-            if (horizontalPage > 1 || breakBefore || used + samePageGap + band.Height > bodyBottom + 0.001) {
+            double required = Math.Max(band.Height, band.KeepHeight);
+            if (horizontalPage > 1 || breakBefore || used + samePageGap + required > bodyBottom + 0.001) {
                 double remaining = bodyBottom - used;
                 bool firstPageMayHaveLessSpace = firstLogicalPage && (measureHeaderPerPage || bodyCapacity > remaining + .001);
                 bool alreadyOnEmptyPage = band.Continuation is { } parts && horizontalPage == 1 && !breakBefore

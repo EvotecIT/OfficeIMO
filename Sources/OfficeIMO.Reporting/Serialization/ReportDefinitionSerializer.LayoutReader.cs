@@ -40,7 +40,9 @@ internal static partial class ReportDefinitionSerializer {
                 var runs = Property(value, "runs").Items.Select(run => Expression(run, scope)).ToArray();
                 return new ReportTextItem(rectangle, runs, Measure(value, "fontSize"),
                     (ReportTextAlignment)Enum.Parse(typeof(ReportTextAlignment), String(value, "alignment")),
-                    name: OptionalString(value, "name"));
+                    name: OptionalString(value, "name")) {
+                        Grows = value.TryGetProperty("canGrow", out var grow) && grow.GetBoolean()
+                    };
             }
 
             return ReadTable(value, rectangle, scope, nested);
@@ -86,8 +88,10 @@ internal static partial class ReportDefinitionSerializer {
                 throw Invalid("Table", "A static table member cannot declare a group key.");
             }
 
+            bool keep = value.TryGetProperty("keepTogether", out var together) && together.GetBoolean();
+            if (keep && name is null) throw Invalid("Table", "Only dynamic groups can request KeepTogether.");
             return new ReportRowGroup(name, key.Kind == JsonDataKind.Null ? null : Expression(key, keyScope, allowConstant: false),
-                Property(value, "children").Items.Select(child => ReadMember(child, keyScope)).ToArray());
+                Property(value, "children").Items.Select(child => ReadMember(child, keyScope)).ToArray()) { KeepTogether = keep };
         }
 
         private ReportExpression Expression(JsonData value, ReportExpressionScope scope, bool allowConstant = true) {

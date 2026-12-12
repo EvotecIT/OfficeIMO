@@ -11,15 +11,21 @@ using OfficeIMO.Reporting.Rdl;
 using OfficeIMO.Reporting.Rtf;
 using OfficeIMO.Reporting.Word;
 
+if (args.Length == 3 && args[0] == "--scenarios") {
+    ReferenceScenarios.Render(args[1], args[2]);
+    return;
+}
+
 if (args.Length is < 1 or > 2) throw new ArgumentException("Expected output folder and optional saved order summary RPT.");
 string output = Directory.CreateDirectory(args[0]).FullName;
 string sales = Path.Combine(output, "RegionalSales");
 string fixture = Path.Combine(AppContext.BaseDirectory, "RegionalSales.rdlc");
 var definition = RdlReport.Load(fixture);
-using var rows = definition.CreateDataTable("Sales");
-rows.Rows.Add("North", 10m);
-rows.Rows.Add("South", 7.5m);
-rows.Rows.Add("North", 27.5m);
+using var rows = definition.CreateDataTable("Sales", new[] {
+    new { Region = "North", Amount = 10m },
+    new { Region = "South", Amount = 7.5m },
+    new { Region = "North", Amount = 27.5m }
+});
 var options = new ReportRunOptions { Culture = CultureInfo.GetCultureInfo("en-US") };
 options.SetData("Sales", rows);
 var plan = definition.Compile(ReportOutputs.Pdf | ReportOutputs.TabularXlsx | ReportOutputs.Csv |

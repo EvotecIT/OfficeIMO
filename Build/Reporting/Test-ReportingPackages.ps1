@@ -13,6 +13,7 @@ param(
     [Parameter(Mandatory)][string] $WorkPath,
     [string] $DependencySource = 'https://api.nuget.org/v3/index.json',
     [string] $OrderSummary,
+    [string] $ReferenceDirectory,
     [switch] $Native
 )
 $ErrorActionPreference = 'Stop'
@@ -60,11 +61,17 @@ dotnet build $project -c Release @properties
 $inputs = @()
 if ($OrderSummary) { $inputs = @((Resolve-Path -LiteralPath $OrderSummary).Path) }
 dotnet "$consumer/bin/Release/net10.0/Consumer.dll" "$work/net10" @inputs
+if ($ReferenceDirectory) {
+    $reference = (Resolve-Path -LiteralPath $ReferenceDirectory).Path
+    dotnet "$consumer/bin/Release/net10.0/Consumer.dll" --scenarios $reference "$work/scenarios/net10"
+}
 if ($IsWindows) {
     & "$consumer/bin/Release/net472/Consumer.exe" "$work/net472" @inputs
+    if ($ReferenceDirectory) { & "$consumer/bin/Release/net472/Consumer.exe" --scenarios $reference "$work/scenarios/net472" }
 }
 if ($Native) {
     if (!$IsWindows) { throw 'The packaged native smoke targets Windows x64.' }
     dotnet publish $project -c Release -f net10.0 -r win-x64 @properties -p:TargetFrameworks=net10.0 -p:PublishAot=true -p:RuntimeFrameworkVersion=10.0.16 -p:TrimmerSingleWarn=false -o "$work/native"
     & "$work/native/Consumer.exe" "$work/win-x64" @inputs
+    if ($ReferenceDirectory) { & "$work/native/Consumer.exe" --scenarios $reference "$work/scenarios/win-x64" }
 }

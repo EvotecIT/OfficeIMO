@@ -84,7 +84,7 @@ internal sealed partial class ReportTextItem : ReportItem {
     internal bool UsesPageCount => _runs.Any(run => run.DependsOnPageCount) || _conditions?.Suppress?.DependsOnPageCount == true
         || _conditions?.TextColor?.DependsOnPageCount == true || DisplayText?.DependsOnPageCount == true;
     internal ReportCurrencyHighlights? CurrencyHighlights { get; }
-    internal bool HasExtendedFormatting => _bold || _numberFormat is not null || _runFormats is not null || GregorianDate || SuppressZeroDisplay || Grows || _decoration != default
+    internal bool HasExtendedFormatting => _bold || _numberFormat is not null || _runFormats is not null || GregorianDate || SuppressZeroDisplay || _decoration != default
         || _isFieldHeading || _appearance != default || HasOpaqueConditionalAppearance || HasTextConditions
         || CurrencyHighlights is not null || _clipOverflow || TruncateWrappedLines || DisplayText is not null || ToolTip is not null
         || Hyperlink is not null || IsRepositorySnapshot;

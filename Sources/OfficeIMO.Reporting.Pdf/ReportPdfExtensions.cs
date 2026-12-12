@@ -53,6 +53,9 @@ public static partial class ReportPdfExtensions {
         cancellationToken.ThrowIfCancellationRequested();
         var options = new PdfCreateOptions();
         if (useStandardFonts) options.EmbedDefaultFonts = false;
+        if (!useStandardFonts && pages.Any(page => page.Items.OfType<PlacedReportText>().Any(item => item.Value.Any(ch => ch > 255)))) {
+            options.TextFallbacks(PdfTextFallbackFeatures.DocumentFont);
+        }
 
         return PdfDocument.Create(document => {
             foreach (var page in pages) {

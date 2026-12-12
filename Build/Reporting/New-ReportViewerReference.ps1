@@ -7,6 +7,8 @@ Run in Windows PowerShell with a trusted local ReportViewer installation. The sc
 the pinned fixture and writes into a new directory. No report supplied by a caller is executed.
 .PARAMETER AssemblyDirectory
 Directory containing the WinForms ReportViewer assemblies and Microsoft.SqlServer.Types.dll.
+.PARAMETER Suite
+Generate all built-in aggregate, scope and paper scenarios alongside the base reference.
 .PARAMETER OutputDirectory
 New directory to receive the exports and producer hashes.
 .EXAMPLE
@@ -15,7 +17,8 @@ powershell.exe -NoProfile -File ./Build/Reporting/New-ReportViewerReference.ps1 
 [CmdletBinding()]
 param(
     [Parameter(Mandatory)][string] $AssemblyDirectory,
-    [Parameter(Mandatory)][string] $OutputDirectory
+    [Parameter(Mandatory)][string] $OutputDirectory,
+    [switch] $Suite
 )
 $ErrorActionPreference = 'Stop'
 if ($PSVersionTable.PSEdition -ne 'Desktop') {
@@ -62,6 +65,10 @@ try {
     }
     $records | ConvertTo-Json | Set-Content -LiteralPath (Join-Path $folder 'producer.json') -Encoding UTF8
     $records
+    if ($Suite) {
+        . "$PSScriptRoot/ReportViewerScenarios.ps1"
+        Write-ReportViewerScenarios -Folder $folder -Template ([IO.File]::ReadAllText($viewer.ReportPath)) -Version $version
+    }
 } finally {
     $thread.CurrentCulture = $previousCulture
     $thread.CurrentUICulture = $previousUi
