@@ -1122,6 +1122,46 @@ namespace OfficeIMO.Access.Tests {
         }
 
         [Fact]
+        public void RemovingTableEventsPreservesSiblingsAndRestoresAnAbsentCatalogField() {
+            using var document = AccessDocument.Load(Fixture("Designer/designer-ace12.accdb"));
+            var contacts = document.Tables["Contacts"];
+            var original = Assert.Single(document.DataMacros);
+            var baseline = document.Catalog["Contacts"].NativePayloads["LvExtra"].GetBytes();
+            Assert.Throws<KeyNotFoundException>(() => contacts.RemoveDataMacro(AccessDataMacroEvent.BeforeDelete));
+            Assert.Throws<ArgumentNullException>(() => contacts.SetDataMacro(AccessDataMacroEvent.AfterInsert, null!));
+            Assert.False(document.IsModified);
+            using (document.BeginUpdate()) {
+                contacts.RemoveDataMacro(AccessDataMacroEvent.AfterInsert);
+                Assert.Empty(document.DataMacros);
+                Assert.False(document.Catalog["Contacts"].NativePayloads.ContainsKey("LvExtra"));
+            }
+            Assert.Same(original, Assert.Single(document.DataMacros));
+            Assert.Equal(baseline, document.Catalog["Contacts"].NativePayloads["LvExtra"].GetBytes());
+            contacts.SetDataMacro(AccessDataMacroEvent.BeforeChange, AccessDataMacroStatement.Comment("Remove this"));
+            contacts.SetDataMacro(AccessDataMacroEvent.AfterDelete, AccessDataMacroStatement.Comment("Retain this"));
+            var retained = document.DataMacros.Last();
+            contacts.RemoveDataMacro(AccessDataMacroEvent.BeforeChange);
+            Assert.Same(original, document.DataMacros[0]);
+            Assert.Same(retained, document.DataMacros[1]);
+            using var output = new MemoryStream();
+            document.Save(output);
+            output.Position = 0;
+            using var copy = AccessDocument.Load(output);
+            Assert.Equal(new[] { original.Xml, retained.Xml }, copy.DataMacros.Select(m => m.Xml));
+            copy.Tables["Contacts"].RemoveDataMacro(AccessDataMacroEvent.AfterDelete);
+            Assert.Equal(baseline, copy.Catalog["Contacts"].NativePayloads["LvExtra"].GetBytes());
+            copy.Tables["Contacts"].RemoveDataMacro(AccessDataMacroEvent.AfterInsert);
+            using var cleared = new MemoryStream();
+            copy.Save(cleared);
+            cleared.Position = 0;
+            using var reopened = AccessDocument.Load(cleared);
+            Assert.Empty(reopened.DataMacros);
+            Assert.False(reopened.Catalog["Contacts"].NativePayloads.ContainsKey("LvExtra"));
+            reopened.Tables["Contacts"].SetDataMacro(AccessDataMacroEvent.AfterUpdate, AccessDataMacroStatement.Comment("New"));
+            Assert.Equal("AfterUpdate", Assert.Single(reopened.DataMacros).Event);
+        }
+
+        [Fact]
         public void TableEventEditsRetainTheirSiblingsAndNativeOrder() {
             using var document = AccessDocument.Load(Fixture("Designer/designer-ace12.accdb"));
             var groups = document.Tables["Groups"];
@@ -1578,6 +1618,7 @@ namespace OfficeIMO.Access.Tests {
             Assert.Contains("<Xomment>", original.Xml);
             Assert.Throws<NotSupportedException>(() => document.Tables["Contacts"].SetDataMacro(AccessDataMacroEvent.AfterInsert,
                 AccessDataMacroStatement.Comment("Cannot replace an unknown statement")));
+            Assert.Throws<NotSupportedException>(() => document.Tables["Contacts"].RemoveDataMacro(AccessDataMacroEvent.AfterInsert));
             using var output = new MemoryStream();
             document.Save(output);
             Assert.Equal(bytes, output.ToArray());
@@ -1600,6 +1641,7 @@ namespace OfficeIMO.Access.Tests {
             Assert.Empty(document.DataMacros);
             Assert.Throws<NotSupportedException>(() => document.Tables["Contacts"].SetDataMacro(AccessDataMacroEvent.AfterInsert,
                 AccessDataMacroStatement.Comment("Cannot replace unrecognized content")));
+            Assert.Throws<NotSupportedException>(() => document.Tables["Contacts"].RemoveDataMacro(AccessDataMacroEvent.AfterInsert));
             Assert.Contains(document.Diagnostics, x => x.Code == "access.data-macro.opaque");
             Assert.Equal(macroPayload, document.Catalog["Contacts"].NativePayloads["LvExtra"].GetBytes());
             Assert.True(document.Tables["Contacts"].RowCount > 0);

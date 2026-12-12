@@ -1,6 +1,14 @@
 namespace OfficeIMO.Access {
     public sealed partial class AccessDocument {
         internal void SetDataMacro(AccessTable table, AccessDataMacroEvent tableEvent, AccessDataMacroStatement[] statements) {
+            if (statements == null) throw new ArgumentNullException(nameof(statements));
+            ChangeDataMacro(table, tableEvent, statements);
+        }
+
+        internal void RemoveDataMacro(AccessTable table, AccessDataMacroEvent tableEvent) =>
+            ChangeDataMacro(table, tableEvent, null);
+
+        private void ChangeDataMacro(AccessTable table, AccessDataMacroEvent tableEvent, AccessDataMacroStatement[]? statements) {
             EnsureMutationAllowed();
             table.EnsureAttached();
             var native = _mutation?.ReadProjection ?? NativeDatabase;
@@ -17,11 +25,14 @@ namespace OfficeIMO.Access {
                 throw new NotSupportedException("The selected definition contains unqualified statements.");
             var definitions = existing.Select(m => (m.NativePropertyName, m.Xml)).ToList();
             byte[]? expected = definitions.Count == 0 ? null : AccessNativeDataMacro.Map(definitions, native.MaxMetadataBytes);
-            string xml = AccessNativeDataMacro.Write(tableEvent.ToString(), statements);
+            if (statements == null && prior == null) {
+                if (entry.NativePayloads.ContainsKey("LvExtra") &&
+                    (expected == null || !entry.NativePayloads["LvExtra"].GetBytes().SequenceEqual(expected)))
+                    throw new NotSupportedException("The stored macro map contains other or unqualified properties.");
+                throw new KeyNotFoundException($"Table '{table.Name}' has no {tableEvent} definition.");
+            }
             if (prior?.Body != null && !Compatible(prior.Body))
                 throw new NotSupportedException("The selected definition contains an unresolved or unsupported field reference.");
-            if (!Compatible(statements))
-                throw new ArgumentException("Choose compatible local fields for all data macro conditions and assignments.", nameof(statements));
 
             AccessDataType? FieldType(string name) =>
                 table.Columns.SingleOrDefault(c => c.Name.Equals(name, StringComparison.OrdinalIgnoreCase) && !c.IsCalculated)?.DataType;
@@ -54,9 +65,16 @@ namespace OfficeIMO.Access {
                 }
                 return true;
             }
-            if (prior == null) definitions.Add((propertyName, xml));
-            else definitions[Array.IndexOf(existing, prior)] = (propertyName, xml);
-            byte[] payload = AccessNativeDataMacro.Map(definitions, native.MaxMetadataBytes);
+            if (statements == null) {
+                definitions.RemoveAt(Array.IndexOf(existing, prior!));
+            } else {
+                string xml = AccessNativeDataMacro.Write(tableEvent.ToString(), statements);
+                if (!Compatible(statements))
+                    throw new ArgumentException("Choose compatible local fields for all data macro conditions and assignments.", nameof(statements));
+                if (prior == null) definitions.Add((propertyName, xml));
+                else definitions[Array.IndexOf(existing, prior)] = (propertyName, xml);
+            }
+            byte[]? payload = definitions.Count == 0 ? null : AccessNativeDataMacro.Map(definitions, native.MaxMetadataBytes);
             ValidateSourceIdentity(default);
             var options = new OfficeVbaWriteOptions();
             ValidateNativeApplicationMutation(options);
@@ -66,20 +84,28 @@ namespace OfficeIMO.Access {
                 plan = AccessNativeWriter.BuildDataMacro(native, entry.NativeId, expected, payload, limit);
             using var candidate = OpenCandidate(plan, limit, default);
             var result = candidate.DataMacros.Where(m => m.CatalogEntry.NativeId == entry.NativeId).ToArray();
-            var next = result.Single(m => m.EventKind == tableEvent);
-            if (!definitions.SequenceEqual(result.Select(m => (m.NativePropertyName, m.Xml))) || next.Body == null ||
-                candidate.DataMacros.Count != DataMacros.Count + (prior == null ? 1 : 0))
+            var nextEntry = candidate.Catalog.Single(e => e.NativeType == 1 && e.NativeId == entry.NativeId);
+            var next = result.SingleOrDefault(m => m.EventKind == tableEvent);
+            if (!definitions.SequenceEqual(result.Select(m => (m.NativePropertyName, m.Xml))) ||
+                (statements == null ? next != null : next?.Body == null) ||
+                nextEntry.NativePayloads.ContainsKey("LvExtra") != (payload != null) ||
+                candidate.DataMacros.Count != DataMacros.Count - existing.Length + definitions.Count)
                 throw new InvalidDataException("The candidate did not retain the requested table data macro.");
             var previous = DataMacros;
             var oldRecord = entry.NativeRecord;
             var oldPayloads = entry.NativePayloads;
-            var updated = new AccessDataMacroInfo(entry, next.NativePropertyName, next.Xml, next.Statements.ToArray(), next.Body.ToArray());
-            var macros = Array.AsReadOnly((prior == null ? previous.Concat(new[] { updated }) :
-                previous.Select(m => m == prior ? updated : m)).ToArray());
+            IEnumerable<AccessDataMacroInfo> changes;
+            if (next == null) {
+                changes = previous.Where(m => m != prior);
+            } else {
+                var updated = new AccessDataMacroInfo(entry, next.NativePropertyName, next.Xml, next.Statements.ToArray(), next.Body!.ToArray());
+                changes = prior == null ? previous.Concat(new[] { updated }) : previous.Select(m => m == prior ? updated : m);
+            }
+            var macros = Array.AsReadOnly(changes.ToArray());
             InstallSchema(candidate, plan, table.Id, "table.data-macro", () => {
                 DataMacros = macros;
-                entry.NativeRecord = next.CatalogEntry.NativeRecord;
-                entry.NativePayloads = next.CatalogEntry.NativePayloads;
+                entry.NativeRecord = nextEntry.NativeRecord;
+                entry.NativePayloads = nextEntry.NativePayloads;
             }, () => {
                 DataMacros = previous;
                 entry.NativeRecord = oldRecord;

@@ -9,7 +9,7 @@ namespace OfficeIMO.Access {
                 var catalog = database.Definition(2, "MSysObjects", _cancellation);
                 uint record = MatchingRows(catalog, "Id", original.DefinitionPage, 1).Single();
                 var properties = catalog.Columns.Single(c => c.Name == "LvProp");
-                ReplaceBinaryValues(catalog, properties, new Dictionary<uint, byte[]> { [record] = map }, initialize: true);
+                ReplaceBinaryValues(catalog, properties, new Dictionary<uint, byte[]> { [record] = map }, BinaryEdit.Set);
             }
             WriteMutationGlobalMaps(database);
         }

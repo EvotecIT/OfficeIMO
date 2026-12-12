@@ -56,6 +56,10 @@ namespace OfficeIMO.Access {
         public void SetDataMacro(AccessDataMacroEvent tableEvent, params AccessDataMacroStatement[] statements) =>
             Document.SetDataMacro(this, tableEvent, statements);
 
+        /// <summary>Removes one qualified ACE 14 table event without invoking it. Other events retain their order and XML.</summary>
+        /// <exception cref="KeyNotFoundException">The table has no definition for this event.</exception>
+        public void RemoveDataMacro(AccessDataMacroEvent tableEvent) => Document.RemoveDataMacro(this, tableEvent);
+
         /// <summary>Renames this table when no stored dependency must be rewritten.</summary>
         public void Rename(string name) => Document.ChangeTable(this, ValidateName(name));
 

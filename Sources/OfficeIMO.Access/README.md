@@ -601,6 +601,16 @@ database.Tables["Groups"].SetDataMacro(AccessDataMacroEvent.AfterInsert,
 database.Save("groups.accdb");
 ```
 
+To remove only the AfterInsert definition from this example, load the saved file and select the table event.
+
+```csharp
+using var edited = AccessDocument.Load("groups.accdb");
+edited.Tables["Groups"].RemoveDataMacro(AccessDataMacroEvent.AfterInsert);
+edited.Save("groups-with-validation.accdb");
+```
+
+The BeforeChange definition stays in place. A missing event raises `KeyNotFoundException`. OfficeIMO refuses to remove a definition it cannot interpret. Removing the last event clears the table's macro reference. Older payload bytes may remain in unused storage.
+
 `SetLocalVariableFromField("CurrentId", "Id")` binds the variable to the local field `[Id]` in a BeforeChange or BeforeDelete definition. Use `SetLocalVariable("CurrentId", "[Id]")` to assign the literal text instead. OfficeIMO only stores the definition.
 
 `SetLocalVariable` stores an integer, Boolean or single-line text literal of up to 255 UTF-16 code units. A string such as "True" or "=Now()" remains quoted text. Read `database.DataMacros` to inspect definitions. `EventKind` identifies the table event and `NativePropertyName` preserves its storage key. An unrecognized key has no typed event. A missing `Body` means the statements or XML could not be qualified for editing.

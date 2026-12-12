@@ -1,7 +1,7 @@
 namespace OfficeIMO.Access {
     internal sealed partial class AccessNativeWriter {
         internal static AccessNativeWriter BuildDataMacro(AccessNativeDatabase database, int tableId, byte[]? expected,
-            byte[] payload, long maximumBytes) {
+            byte[]? payload, long maximumBytes) {
             var catalog = database.Definition(2, "MSysObjects", default);
             int id = catalog.Columns.FindIndex(c => c.Name == "Id");
             int extra = catalog.Columns.FindIndex(c => c.Name == "LvExtra");
@@ -14,11 +14,11 @@ namespace OfficeIMO.Access {
                 var stored = (byte[]?)cursor.GetValue(extra, default);
                 if (stored == null ? expected != null : expected == null || !stored.SequenceEqual(expected))
                     throw new NotSupportedException("The stored macro map contains other or unqualified properties.");
-                replacements.Add(cursor.CurrentPointer, payload);
+                replacements.Add(cursor.CurrentPointer, payload ?? Array.Empty<byte>());
             }
             if (replacements.Count != 1) throw new InvalidDataException("A table must have exactly one native catalog entry.");
             var writer = CopySnapshot(database, maximumBytes, default);
-            writer.ReplaceBinaryValues(catalog, catalog.Columns[extra], replacements, initialize: true);
+            writer.ReplaceBinaryValues(catalog, catalog.Columns[extra], replacements, payload == null ? BinaryEdit.Clear : BinaryEdit.Set);
             return writer;
         }
     }
