@@ -14,7 +14,7 @@ namespace PSWriteOffice.Cmdlets.Archive;
 /// <example><summary>Train on sample records, then compress and decompress a record with the dictionary.</summary>
 /// <code>$dictionary = New-OfficeZstandardDictionary -Path ./samples/*.json -DestinationPath ./records.dict
 /// $bytes = ConvertTo-OfficeCompressedData -LiteralPath ./record.json -DestinationPath ./record.json.zst -Method Zstandard -ZstandardDictionary $dictionary
-/// ConvertFrom-OfficeCompressedData -LiteralPath ./record.json.zst -DestinationPath ./record.json -ZstandardDictionary ./records.dict</code></example>
+/// ConvertFrom-OfficeCompressedData -LiteralPath ./record.json.zst -DestinationPath ./record.restored.json -ZstandardDictionary ./records.dict</code></example>
 [Cmdlet(VerbsCommon.New, "OfficeZstandardDictionary")]
 [OutputType(typeof(ZstandardDictionary))]
 public sealed class NewOfficeZstandardDictionaryCommand : OfficeCmdlet {

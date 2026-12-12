@@ -154,7 +154,8 @@ internal sealed partial class ZstandardBlockEncoder {
                 candidate = slot - origin;
                 slot = input + origin;
                 int repeated = input + 1 - rep;
-                if (repeated >= 0 && Load32(source, repeated) == (uint)(word >> 8)) {
+                // A dictionary's repeat offset can reach past the window, which the decoder allows only before output fills it.
+                if (rep < window && repeated >= 0 && Load32(source, repeated) == (uint)(word >> 8)) {
                     matchStart = input + 1;
                     candidate = repeated;
                     break;
@@ -209,7 +210,8 @@ internal sealed partial class ZstandardBlockEncoder {
                 int shortCandidate = shortSlot - origin;
                 longSlot = shortSlot = input + origin;
                 int repeated = input + 1 - rep;
-                if (repeated >= 0 && Load32(source, repeated) == (uint)(word >> 8)) {
+                // A dictionary's repeat offset can reach past the window, which the decoder allows only before output fills it.
+                if (rep < window && repeated >= 0 && Load32(source, repeated) == (uint)(word >> 8)) {
                     matchStart = input + 1;
                     candidate = repeated;
                     known = MinimumMatch;
@@ -314,7 +316,7 @@ internal sealed partial class ZstandardBlockEncoder {
         uint prefix = Load32(source, input);
         distance = 0;
         int repeated = input - rep;
-        if (repeated >= 0 && Load32(source, repeated) == prefix) {
+        if (rep < _window && repeated >= 0 && Load32(source, repeated) == prefix) {
             best = MinimumMatch + CommonLength(source, repeated + MinimumMatch, input + MinimumMatch, end);
             distance = rep;
             if (best >= nice) return best;

@@ -94,6 +94,31 @@ public sealed class ZstandardDictionaryTrainingTests {
     }
 
     /// <summary>JSON records with a shared shape and varying values, like log lines or API responses.</summary>
+    [Fact]
+    public void ADictionaryRepeatOffsetBeyondTheWindowIsNotUsedOnceOutputPassesIt() {
+        // The trained dictionary's tables, then repeat offsets whose first reaches back past Fastest's 64 KiB window.
+        ZstandardDictionary source = ZstandardDictionary.Train(Records(200, seed: 9), maxSize: 2048);
+        byte[] trained = source.ToArray();
+        int tables = trained.Length - source.ContentLength - 12;
+        var content = new byte[65537];
+        new Random(10).NextBytes(content);
+        byte[] dictionaryBytes = trained.Take(tables).Concat(BitConverter.GetBytes(65537)).Concat(BitConverter.GetBytes(4))
+            .Concat(BitConverter.GetBytes(8)).Concat(content).ToArray();
+        ZstandardDictionary dictionary = ZstandardDictionary.Load(dictionaryBytes);
+
+        // The first block is one run, so the repeat offsets reach the second block, where a match at 65537 has left the window.
+        byte[] input = Enumerable.Repeat((byte)'A', 65536).Append((byte)'X').Concat(Enumerable.Repeat((byte)'A', 100)).ToArray();
+        byte[] compressed = Compress(input, dictionary, ArchiveCompressionLevel.Fastest);
+        Assert.Equal(input, Decompress(compressed, dictionary));
+    }
+
+    [Fact]
+    public void TrainingOnSamplesWithNoLiteralsStillGivesADictionary() {
+        var samples = Enumerable.Range(0, 8).Select(index => new[] { (byte)index }).ToList();
+        ZstandardDictionary dictionary = ZstandardDictionary.Train(samples, maxSize: 1024);
+        Assert.Equal(dictionary.ToArray(), ZstandardDictionary.Load(dictionary.ToArray()).ToArray());
+    }
+
     internal static List<byte[]> Records(int count, int seed) {
         var random = new Random(seed);
         string[] names = { "alice", "bob", "carol", "dave", "erin", "frank", "grace", "heidi" };

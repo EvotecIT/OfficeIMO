@@ -72,7 +72,11 @@ internal sealed partial class ZstandardBlockEncoder {
             for (int symbol = 0; symbol < smoothed.Length; symbol++) frequencies[symbol] = (smoothed[symbol] >> shift) + 1;
             if (BuildLiteralTree(frequencies) is { } tree) return tree;
         }
-        return BuildLiteralTree(Enumerable.Repeat(1, counts.Length).ToArray())!;
+        // Equal counts, as when the samples left no literals, give every symbol the same weight, which the compressed
+        // description can't express. Counts falling from 256 to 1 give several code lengths and a description that fits.
+        var fallback = new int[counts.Length];
+        for (int symbol = 0; symbol < fallback.Length; symbol++) fallback[symbol] = fallback.Length - symbol;
+        return BuildLiteralTree(fallback) ?? throw new InvalidOperationException("No describable literal tree was found.");
     }
 
     private static void WriteTable(MemoryStream output, int[] counts, int log) {

@@ -70,8 +70,9 @@ public sealed class ZstandardDictionary {
     /// <param name="id">The dictionary ID, which frames record so readers can tell dictionaries apart. Null, the default,
     /// derives one from the content in the range RFC 8878 leaves for private use, 32,768 and up.</param>
     /// <param name="cancellationToken">Cancels training.</param>
-    /// <remarks>The result depends only on the samples, their order and the arguments. Training keeps the samples and
-    /// about four bytes per sample byte in memory, and compresses the samples a few times to choose the content.</remarks>
+    /// <remarks>The result depends only on the samples, their order and the arguments. Training keeps the samples in memory
+    /// with an index of their 8-byte strings: up to about 16 bytes per sample byte while it chooses the content, and more
+    /// while the index is built when most strings are distinct. It compresses the samples a few times to choose the content.</remarks>
     /// <exception cref="ArgumentException">The samples hold fewer than 8 bytes, or more than 2 GiB together.</exception>
     /// <exception cref="ArgumentOutOfRangeException"><paramref name="maxSize"/> is out of range or <paramref name="id"/> is zero.</exception>
     public static ZstandardDictionary Train(IEnumerable<byte[]> samples, int maxSize = 110 * 1024, uint? id = null,

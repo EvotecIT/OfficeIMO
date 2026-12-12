@@ -27,7 +27,7 @@ path in place of the dictionary.
 ```powershell
 $dictionary = New-OfficeZstandardDictionary -Path ./samples/*.json -DestinationPath ./records.dict
 $bytes = ConvertTo-OfficeCompressedData -LiteralPath ./record.json -DestinationPath ./record.json.zst -Method Zstandard -ZstandardDictionary $dictionary
-ConvertFrom-OfficeCompressedData -LiteralPath ./record.json.zst -DestinationPath ./record.json -ZstandardDictionary ./records.dict
+ConvertFrom-OfficeCompressedData -LiteralPath ./record.json.zst -DestinationPath ./record.restored.json -ZstandardDictionary ./records.dict
 ```
 
 
