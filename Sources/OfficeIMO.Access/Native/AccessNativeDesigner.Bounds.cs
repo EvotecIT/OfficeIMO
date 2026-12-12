@@ -6,10 +6,10 @@ namespace OfficeIMO.Access {
             var root = Read(bytes, maximumNodes, cancellation);
             if (root?.NativeKind is not (150 or 151) || root.Width is not int sectionWidth || sectionWidth is < 1 or > 31680)
                 throw new NotSupportedException("The designer requires an explicit width.");
-            var matches = root.Children.Where(s => s.NativeKind is 152 or 157)
+            var matches = root.Children.Where(s => s.NativeKind is 152 or 155 or 156 or 157)
                 .SelectMany(section => section.Children.Select(control => (section, control)))
                 .Where(x => string.Equals(x.control.Name, controlName, StringComparison.OrdinalIgnoreCase)).ToArray();
-            if (matches.Length != 1) throw new ArgumentException("Choose a unique control in Detail or a group header.", nameof(controlName));
+            if (matches.Length != 1) throw new ArgumentException("Choose a unique control in an editable section.", nameof(controlName));
             var (owner, target) = matches[0];
             RequireSimpleControl(target);
             if (owner.Height is not int sectionHeight || sectionHeight is < 1 or > 31680)
@@ -31,16 +31,20 @@ namespace OfficeIMO.Access {
                 null => 0,
                 AccessSection.Detail => 152,
                 AccessSection.GroupHeader => 157,
+                AccessSection.PageHeader => 155,
+                AccessSection.PageFooter => 156,
                 _ => throw new ArgumentOutOfRangeException(nameof(section))
             };
             var root = Read(bytes, maximumNodes, cancellation);
             if (root?.NativeKind is not (150 or 151) || root.Properties.Any(p => p.NativeCode is not (150 or 376 or 156 or 17 or 77)))
                 throw new NotSupportedException("Resizing requires a simple form or report.");
-            bool grouped = root.NativeKind == 151 && root.Children.Select(n => n.NativeKind).SequenceEqual(new ushort[] { 159, 157, 152 });
-            if (!grouped && (root.Children.Count != 1 || root.Children[0].NativeKind != 152))
-                throw new NotSupportedException("Only a Detail section and one report group header are supported.");
-            if (!grouped && section == AccessSection.GroupHeader)
-                throw new ArgumentException("The designer has no group header.", nameof(section));
+            var kinds = root.Children.Select(n => n.NativeKind).ToArray();
+            bool Matches(params ushort[] expected) => kinds.SequenceEqual(expected);
+            if (!Matches(152) && (root.NativeKind != 151 ||
+                !(Matches(159, 157, 152) || Matches(155, 152, 156) || Matches(159, 155, 157, 152, 156))))
+                throw new NotSupportedException("The section layout is unsupported.");
+            if (section.HasValue && !kinds.Contains((ushort)kind))
+                throw new ArgumentException("The designer has no such section.", nameof(section));
 
             var target = section.HasValue ? root.Children.Single(n => n.NativeKind == kind) : root;
             foreach (var owner in root.Children.Where(n => n.NativeKind != 159 && (!section.HasValue || n == target))) {

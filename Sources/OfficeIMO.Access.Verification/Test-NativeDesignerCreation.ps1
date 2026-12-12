@@ -90,6 +90,10 @@ foreach ($extension in 'mdb','accdb') {
                                 $obj.Controls.Item('Done').ControlType -ne 104) { throw "Unexpected form in $phase." }
                         } else {
                             if ($NewApplication -and ($obj.GroupLevel(0).ControlSource -cne 'GroupId' -or
+                                $obj.Section(3).Height -ne 540 -or $obj.Section(4).Height -ne 420 -or
+                                $obj.Section(3).Controls.Item('PageTitle').Caption -cne 'Batch summary' -or
+                                $obj.Section(4).Controls.Item('PageNote').Caption -cne 'Internal' -or
+                                $obj.Section(4).Controls.Item('PageNote').Left -ne 170 -or
                                 !$obj.GroupLevel(0).GroupHeader -or $obj.Section(5).Height -ne 600 -or
                                 $obj.Section(5).Controls.Item('GroupNumber').Top -ne 30 -or
                                 $obj.Section(5).Controls.Item('GroupNumber').ControlSource -cne 'GroupId' )) {

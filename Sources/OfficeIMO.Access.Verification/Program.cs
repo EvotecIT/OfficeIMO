@@ -151,6 +151,8 @@ if (args.Length == 2 && args[0] is "--verify-created-designers" or "--verify-new
         !report.EventBindings.Any(x => x.Name == "Open" && x.Expression == "StopReview") ||
         form.RecordSource != "Batches" || report.RecordSource != "Batches" ||
         (args[0] == "--verify-new-application" && (!report.Children.Any(n => n.GroupSource == "GroupId") ||
+            !report.Children.Any(n => n.Name == "PageHeaderSection" && n.Height == 540 && n.Children.Any(c => c.Caption == "Batch summary")) ||
+            !report.Children.Any(n => n.Name == "PageFooterSection" && n.Height == 420 && n.Children.Any(c => c.Caption == "Internal")) ||
             !report.Children.Any(n => n.Name == "GroupHeader0" && n.Children.Any(c => c.Name == "GroupNumber" && c.ControlSource == "GroupId")))) ||
         controls.Single(x => x.Name == "Done").Caption != "Complete" ||
         controls.Single(x => x.Name == "ItemText").ControlSource != "Item" ||
@@ -170,6 +172,9 @@ if (args.Length == 3 && args[0] is "--create-designers" or "--new-application") 
         .Label("Heading", "Item", 200, 200, 1200, 400)
         .TextBox("ReportItem", field, 1500, 200, 3000, 400);
     if (args[0] == "--new-application") layout.GroupBy(document.Tables["Batches"].Columns["GroupId"], 480)
+        .PageSections(480, 420)
+        .Label("PageTitle", "Batch summary", 120, 20, 2200, 360, AccessSection.PageHeader)
+        .Label("PageNote", "Internal", 140, 30, 1800, 270, AccessSection.PageFooter)
         .TextBox("GroupNumber", document.Tables["Batches"].Columns["GroupId"], 200, 20, 2000, 400, AccessSection.GroupHeader);
     document.Reports.Add("DirectoryReport", layout);
     var form = document.Forms["DirectoryForm"];
@@ -184,8 +189,11 @@ if (args.Length == 3 && args[0] is "--create-designers" or "--new-application") 
     form.SetWidth(6900);
     document.Reports["DirectoryReport"].SetWidth(7800);
     document.Reports["DirectoryReport"].SetSectionHeight(AccessSection.Detail, 1650);
-    if (args[0] == "--new-application")
+    if (args[0] == "--new-application") {
         document.Reports["DirectoryReport"].SetSectionHeight(AccessSection.GroupHeader, 600);
+        document.Reports["DirectoryReport"].SetSectionHeight(AccessSection.PageHeader, 540);
+        document.Reports["DirectoryReport"].SetControlBounds("PageNote", 170, 40, 1820, 280);
+    }
     document.Reports["DirectoryReport"].SetControlBounds("ReportItem", 1700, 250, 3200, 420);
     if (args[0] == "--new-application")
         document.Reports["DirectoryReport"].SetControlBounds("GroupNumber", 240, 30, 2100, 390);

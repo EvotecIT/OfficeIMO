@@ -42,7 +42,8 @@ namespace OfficeIMO.Access {
             var objects = report ? Reports : Forms;
             if (objects.Any(m => m.Name.Equals(name, StringComparison.OrdinalIgnoreCase)))
                 throw new ArgumentException("Choose a unique object name.", nameof(name));
-            if (!report && layout.GroupField != null) throw new ArgumentException("Grouping requires a report.", nameof(layout));
+            if (!report && (layout.GroupField != null || layout.PageHeaderHeight > 0))
+                throw new ArgumentException("Group and page sections require a report.", nameof(layout));
             layout.Validate(this);
             if (objects.CatalogStatus != AccessCatalogStatus.Decoded || Profile is not (AccessFormatProfile.Jet4 or AccessFormatProfile.Ace12))
                 throw new NotSupportedException("Load a Jet 4 or ACE 12 application with a decoded catalog.");

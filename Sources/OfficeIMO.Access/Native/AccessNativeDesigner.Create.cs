@@ -30,25 +30,31 @@ namespace OfficeIMO.Access {
             Property(208, 376, 9, 0, Guid.NewGuid().ToByteArray());
             if (layout.Source != null) Property(220, 156, 12, 4, unicode.GetBytes(layout.Source.Name));
             Property(221, 17, 12, 4, unicode.GetBytes(layout.Caption));
+            bool pages = layout.PageHeaderHeight > 0;
+            int sectionCount = 1 + (pages ? 2 : 0) + (layout.GroupField != null ? 1 : 0);
+            int childCount = sectionCount + (layout.GroupField != null ? 1 : 0);
+            Marker(childCount == 1 ? (byte)254 : (byte)255);
+            if (childCount > 1) writer.Write((ushort)childCount);
             if (layout.GroupField != null) {
-                Marker(255);
-                writer.Write((ushort)3);
                 writer.Write((short)159); // Group level
                 Property(1, 175, 1, 1, Array.Empty<byte>());
                 Property(220, 27, 12, 4, unicode.GetBytes(layout.GroupField.Name));
                 Marker(253);
-                writer.Write((short)157); // Group header
-                Property(0, 75, 1, 1, Array.Empty<byte>());
-                Property(96, 44, 3, 4, BitConverter.GetBytes((short)layout.GroupHeight));
-                Property(223, 20, 10, 4, unicode.GetBytes("GroupHeader0"));
+            }
+            if (pages) Section(155, "PageHeaderSection", AccessSection.PageHeader, layout.PageHeaderHeight);
+            if (layout.GroupField != null) Section(157, "GroupHeader0", AccessSection.GroupHeader, layout.GroupHeight);
+            Section(152, "Detail", AccessSection.Detail, layout.DetailHeight);
+            if (pages) Section(156, "PageFooterSection", AccessSection.PageFooter, layout.PageFooterHeight);
+
+            void Section(short kind, string name, AccessSection section, int height) {
+                writer.Write(kind);
+                if (section == AccessSection.GroupHeader) Property(0, 75, 1, 1, Array.Empty<byte>());
+                Property(96, 44, 3, 4, BitConverter.GetBytes(checked((short)height)));
+                Property(223, 20, 10, 4, unicode.GetBytes(name));
                 Property(231, 376, 9, 0, Guid.NewGuid().ToByteArray());
-                Controls(AccessSection.GroupHeader);
-            } else Marker(254);
-            writer.Write((short)152);
-            Property(96, 44, 3, 4, BitConverter.GetBytes(checked((short)layout.DetailHeight)));
-            Property(223, 20, 10, 4, unicode.GetBytes("Detail"));
-            Property(231, 376, 9, 0, Guid.NewGuid().ToByteArray());
-            Controls(AccessSection.Detail);
+                Controls(section);
+            }
+
             void Controls(AccessSection section) {
                 var controls = layout.Controls.Where(c => c.Section == section).ToArray();
                 if (controls.Length == 0) {
@@ -78,7 +84,7 @@ namespace OfficeIMO.Access {
             types.Write(0xaccdeaf7u);
             types.Write(report ? 407 : 150);
             types.Write(-1);
-            types.Write((layout.GroupField == null ? 1 : 2) + layout.Controls.Count + (layout.Source?.Columns.Count ?? 0));
+            types.Write(sectionCount + layout.Controls.Count + (layout.Source?.Columns.Count ?? 0));
             types.Write(Guid.NewGuid().ToByteArray());
             types.Write((byte)152);
             types.Write((byte)(report ? 25 : 24));
@@ -102,12 +108,17 @@ namespace OfficeIMO.Access {
                 types.Write(++ordinal);
                 types.Write(Encoding.ASCII.GetBytes(column.Name + "\0\0"));
             }
-            if (layout.GroupField != null) {
-                types.Write((byte)157);
+            if (layout.GroupField != null) SectionType(157, "GroupHeader0");
+            if (pages) {
+                SectionType(155, "PageHeaderSection");
+                SectionType(156, "PageFooterSection");
+            }
+            void SectionType(byte kind, string name) {
+                types.Write(kind);
                 types.Write((byte)25);
                 types.Write((short)0);
                 types.Write(++ordinal);
-                types.Write(Encoding.ASCII.GetBytes("GroupHeader0\0\0"));
+                types.Write(Encoding.ASCII.GetBytes(name + "\0\0"));
             }
             types.Flush();
             return (blob.ToArray(), info.ToArray());

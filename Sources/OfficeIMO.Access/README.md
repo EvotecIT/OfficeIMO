@@ -116,6 +116,9 @@ For a table with an Int32 `GroupId` column, use a separate report layout to disp
 ```csharp
 var group = database.Tables["Batches"].Columns["GroupId"];
 var grouped = new AccessDesign("Items by group")
+    .PageSections(headerHeight: 480, footerHeight: 360)
+    .Label("PageTitle", "Inventory", 100, 20, 2000, 400, AccessSection.PageHeader)
+    .Label("PageNote", "Internal", 100, 20, 1800, 300, AccessSection.PageFooter)
     .GroupBy(group, headerHeight: 480)
     .TextBox("GroupNumber", group, 200, 20, 2000, 400, AccessSection.GroupHeader)
     .TextBox("ItemText", item, 200, 20, 2800, 360);

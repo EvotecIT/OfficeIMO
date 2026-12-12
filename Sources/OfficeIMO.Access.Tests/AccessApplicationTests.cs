@@ -68,6 +68,39 @@ namespace OfficeIMO.Access.Tests {
         }
 
         [Theory]
+        [InlineData(AccessFileFormat.Mdb)]
+        [InlineData(AccessFileFormat.Accdb)]
+        public void ReportPageSectionsRetainTheirOwnBoundsAndLabels(AccessFileFormat format) {
+            using var model = AccessDocument.Create(new AccessCreateOptions { Format = format });
+            var field = model.Tables.Add("Items").Columns.Add("Id", AccessDataType.Int32);
+            using var database = model.BuildApplication();
+            var design = new AccessDesign("Items").PageSections(500, 300)
+                .Label("Title", "Summary", 40, 100, 1000, 400, AccessSection.PageHeader)
+                .Label("Notice", "Internal", 80, 10, 800, 200, AccessSection.PageFooter);
+            Assert.Throws<ArgumentException>(() => database.Forms.Add("Invalid", design));
+            Assert.Throws<NotSupportedException>(() => design.TextBox("Field", field, 0, 0, 40, 40, AccessSection.PageHeader));
+            Assert.Throws<ArgumentException>(() => database.Reports.Add("Invalid",
+                new AccessDesign("Test").Label("PageFooterSection", "Conflict", 0, 0, 100, 100).PageSections(100, 100)));
+            var report = database.Reports.Add("Summary", design);
+            Assert.Throws<ArgumentOutOfRangeException>(() => report.SetWidth(1039));
+            Assert.Throws<ArgumentOutOfRangeException>(() => report.SetSectionHeight(AccessSection.PageHeader, 499));
+            Assert.Throws<ArgumentOutOfRangeException>(() => report.SetControlBounds("Notice", 0, 101, 800, 200));
+            report.SetSectionHeight(AccessSection.PageFooter, 420);
+            report.SetControlBounds("Notice", 0, 220, 800, 200);
+            report.SetCaption("Private", "Notice");
+            using var stream = new MemoryStream();
+            database.Save(stream);
+            using var reopened = AccessDocument.Load(stream);
+            var sections = reopened.Reports["Summary"].Definition!.Children;
+            Assert.Equal("Summary", Assert.Single(sections.Single(n => n.Name == "PageHeaderSection").Children).Caption);
+            var footer = sections.Single(n => n.Name == "PageFooterSection");
+            Assert.Equal(420, footer.Height);
+            var notice = Assert.Single(footer.Children);
+            Assert.Equal(220, notice.Top);
+            Assert.Equal("Private", notice.Caption);
+        }
+
+        [Theory]
         [InlineData("Application/objects-jet4.mdb", "copy.accdb")]
         [InlineData("Application/objects-ace12.accdb", "copy.mdb")]
         public void ConversionReportsIndependentApplicationBlockersEvenWithLossAllowed(string file, string destination) {

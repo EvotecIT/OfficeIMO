@@ -4,7 +4,11 @@ namespace OfficeIMO.Access {
         /// <summary>Repeats for each record.</summary>
         Detail,
         /// <summary>Precedes the records of each report group.</summary>
-        GroupHeader
+        GroupHeader,
+        /// <summary>Appears at the top of each report page.</summary>
+        PageHeader,
+        /// <summary>Appears at the bottom of each report page.</summary>
+        PageFooter
     }
 
     /// <summary>A form or report layout. All measurements are in twips (1,440 per inch).</summary>
@@ -41,6 +45,19 @@ namespace OfficeIMO.Access {
         public AccessDesign Button(string name, string caption, int left, int top, int width, int height, AccessSection section = AccessSection.Detail) =>
             Add(104, name, caption, null, left, top, width, height, section);
 
+        internal int PageHeaderHeight { get; private set; }
+        internal int PageFooterHeight { get; private set; }
+
+        /// <summary>Add a report page header and footer with heights in twips.</summary>
+        public AccessDesign PageSections(int headerHeight, int footerHeight) {
+            if (headerHeight is < 1 or > 31680) throw new ArgumentOutOfRangeException(nameof(headerHeight));
+            if (footerHeight is < 1 or > 31680) throw new ArgumentOutOfRangeException(nameof(footerHeight));
+            if (PageHeaderHeight != 0) throw new InvalidOperationException("Page sections already exist.");
+            PageHeaderHeight = headerHeight;
+            PageFooterHeight = footerHeight;
+            return this;
+        }
+
         internal AccessColumn? GroupField { get; private set; }
         internal int GroupHeight { get; private set; }
 
@@ -73,10 +90,15 @@ namespace OfficeIMO.Access {
             int left, int top, int width, int height, AccessSection section) {
             int sectionHeight = section switch {
                 AccessSection.Detail => DetailHeight,
+                AccessSection.PageHeader when PageHeaderHeight > 0 => PageHeaderHeight,
+                AccessSection.PageFooter when PageFooterHeight > 0 => PageFooterHeight,
+                AccessSection.PageHeader or AccessSection.PageFooter => throw new InvalidOperationException("Call PageSections before adding page controls."),
                 AccessSection.GroupHeader when GroupField != null => GroupHeight,
                 AccessSection.GroupHeader => throw new InvalidOperationException("Call GroupBy before adding group header controls."),
                 _ => throw new ArgumentOutOfRangeException(nameof(section))
             };
+            if (section is AccessSection.PageHeader or AccessSection.PageFooter && kind != 100)
+                throw new NotSupportedException("Page sections support static labels.");
             ValidateName(name);
             if (name.Equals("Detail", StringComparison.OrdinalIgnoreCase) || Controls.Any(c => name.Equals(c.Name, StringComparison.OrdinalIgnoreCase)))
                 throw new ArgumentException("Choose a unique control name.", nameof(name));
@@ -100,12 +122,15 @@ namespace OfficeIMO.Access {
         }
 
         internal void Validate(AccessDocument document) {
+            bool Reserved(string name) => name.Equals("Detail", StringComparison.OrdinalIgnoreCase)
+                || (GroupField != null && name.Equals("GroupHeader0", StringComparison.OrdinalIgnoreCase))
+                || (PageHeaderHeight > 0 && (name.Equals("PageHeaderSection", StringComparison.OrdinalIgnoreCase)
+                    || name.Equals("PageFooterSection", StringComparison.OrdinalIgnoreCase)));
+            if (Controls.Any(c => Reserved(c.Name)) || Source?.Columns.Any(c => Reserved(c.Name)) == true)
+                throw new ArgumentException("Control and field names must differ from section names.");
             if (Source == null) return;
             Source.EnsureAttached();
             GroupField?.EnsureAttached();
-            if (GroupField != null && (Controls.Any(c => c.Name.Equals("GroupHeader0", StringComparison.OrdinalIgnoreCase))
-                || Source.Columns.Any(c => c.Name.Equals("GroupHeader0", StringComparison.OrdinalIgnoreCase))))
-                throw new ArgumentException("GroupHeader0 is reserved for the report section.");
             ValidateName(Source.Name);
             if (Source.Document != document || !document.Tables.Contains(Source) || Source.IsLinked)
                 throw new ArgumentException("Bind to a local table in this database.");
