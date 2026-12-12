@@ -14,7 +14,7 @@ internal static partial class HtmlPdfRenderedConverter {
         OfficeFontFaceCollection fonts,
         HtmlPdfExportOptions options, HtmlResourceSession resources, HtmlDiagnosticReport diagnostics,
         CancellationToken cancellationToken) {
-        if (options.LibrarySelectedDefaultFontFamily != null || options.FontFamily != null
+        if (options.LibrarySelectedDefaultFontFamily != null || options.ConfiguredFontFamily != null
             || !options.AllowSystemFontFallback
             || !options.ResourcePolicy.AllowSystemFontEmbedding || options.ResourcePolicy.AllowDocumentFontEmbedding
             || options.PdfOptions.HasEmbeddedStandardFontFamily(PdfCore.PdfStandardFont.Helvetica)

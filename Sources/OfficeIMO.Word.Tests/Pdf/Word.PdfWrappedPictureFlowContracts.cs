@@ -227,7 +227,7 @@ public sealed class WordPdfWrappedPictureFlowContractTests {
         var pdf = new PdfCreateOptions();
         pdf.RegisterNamedFontFamily(new PdfEmbeddedFontFamily(ManagedTextShapingTestAssets.FamilyName,
             ManagedTextShapingTestAssets.CreateFontWithUniformAdvance(1000, 500, Enumerable.Range(32, 95).ToArray())));
-        return new WordPdfExportOptions { IncludePageNumbers = false, ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic(), PdfOptions = pdf };
+        return new WordPdfExportOptions { IncludePageNumbers = false, PdfOptions = (pdf).With(configured => { configured.ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic(); }) };
     }
 
     private static int TokenPage(PdfPigDocument pdf, string token) => Assert.Single(pdf.GetPages(), page => page.GetWords().Any(word => word.Text == token)).Number;

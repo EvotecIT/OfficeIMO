@@ -28,8 +28,8 @@ public sealed class DrawPdfTextFittingFontTests {
         string[] before = XmlState(source); var result = source.ConvertToPdfWithEvidence(null, default);
         Assert.True(IsClipped(Assert.IsType<OdfConversionReport>(Assert.Single(result.SourceConversionReports))));
         Assert.Throws<OdfConversionLossException>(() => source.ToPdf(new OdgPdfExportOptions {
-            LossPolicy = OdfConversionLossPolicy.ThrowOnSkippedOrUnsupported
-        }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
+            LossPolicy = OfficeLossPolicy.Fail
+        }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
         Assert.Equal(before, XmlState(source));
     }
 
@@ -49,9 +49,9 @@ public sealed class DrawPdfTextFittingFontTests {
         Assert.Equal(wide, IsClipped(report));
         string rendered = PdfDocument.Load(new System.IO.MemoryStream(result.ToBytes())).ExtractText();
         Assert.Equal(!wide, rendered.Contains(OdfTextFittingTestFonts.Body));
-        options.LossPolicy = OdfConversionLossPolicy.ThrowOnSkippedOrUnsupported;
+        options.LossPolicy = OfficeLossPolicy.Fail;
         if (wide) Assert.Throws<OdfConversionLossException>(() => source.ToPdf(options, out _));
-        else Assert.Contains(OdfTextFittingTestFonts.Body, PdfDocument.Load(new System.IO.MemoryStream(source.ToPdf(options).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }))).ExtractText());
+        else Assert.Contains(OdfTextFittingTestFonts.Body, PdfDocument.Load(new System.IO.MemoryStream(source.ToPdf(Reported(options)).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }))).ExtractText());
         Assert.Equal(before, XmlState(source));
     }
 
@@ -87,9 +87,9 @@ public sealed class DrawPdfTextFittingFontTests {
             new PdfEmbeddedFontFamily(OdfTextFittingTestFonts.Family, OdfTextFittingTestFonts.Create(wide))) };
         string[] before = XmlState(source); var result = source.ConvertToPdfWithEvidence(options, default);
         Assert.Equal(wide, IsClipped(Assert.IsType<OdfConversionReport>(Assert.Single(result.SourceConversionReports))));
-        options.LossPolicy = OdfConversionLossPolicy.ThrowOnSkippedOrUnsupported;
-        if (wide) Assert.Throws<OdfConversionLossException>(() => source.ToPdf(options).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
-        else Assert.Equal(OdfTextFittingTestFonts.Body, string.Concat(PdfDocument.Load(new System.IO.MemoryStream(source.ToPdf(options).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }))).ExtractText().Where(c => !char.IsWhiteSpace(c))));
+        options.LossPolicy = OfficeLossPolicy.Fail;
+        if (wide) Assert.Throws<OdfConversionLossException>(() => source.ToPdf(options).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
+        else Assert.Equal(OdfTextFittingTestFonts.Body, string.Concat(PdfDocument.Load(new System.IO.MemoryStream(source.ToPdf(Reported(options)).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }))).ExtractText().Where(c => !char.IsWhiteSpace(c))));
         Assert.Equal(before, XmlState(source));
     }
 
@@ -101,7 +101,7 @@ public sealed class DrawPdfTextFittingFontTests {
         shape.AutoGrowHeight = true; shape.AutoGrowWidth = false;
         shape.FillColor = OdfColor.Parse("#e0f0ff"); shape.StrokeColor = OdfColor.Parse("#204060");
         var options = new OdgPdfExportOptions {
-            LossPolicy = OdfConversionLossPolicy.ThrowOnSkippedOrUnsupported,
+            LossPolicy = OfficeLossPolicy.Fail,
             PdfOptions = new PdfCreateOptions().RegisterNamedFontFamily(new PdfEmbeddedFontFamily(
                 OdfTextFittingTestFonts.Family, OdfTextFittingTestFonts.Create(wide)))
         };
@@ -135,11 +135,18 @@ public sealed class DrawPdfTextFittingFontTests {
         string[] before = XmlState(source);
         var result = source.ConvertToPdfWithEvidence(options, default);
         Assert.Equal(wide, IsClipped(Assert.IsType<OdfConversionReport>(Assert.Single(result.SourceConversionReports))));
-        options.LossPolicy = OdfConversionLossPolicy.ThrowOnSkippedOrUnsupported;
-        if (wide) Assert.Throws<OdfConversionLossException>(() => source.ToPdf(options).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
-        else Assert.Equal(OdfTextFittingTestFonts.Body, string.Concat(PdfDocument.Load(new System.IO.MemoryStream(source.ToPdf(options).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true })))
+        options.LossPolicy = OfficeLossPolicy.Fail;
+        if (wide) Assert.Throws<OdfConversionLossException>(() => source.ToPdf(options).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
+        else Assert.Equal(OdfTextFittingTestFonts.Body, string.Concat(PdfDocument.Load(new System.IO.MemoryStream(source.ToPdf(Reported(options)).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report })))
             .ExtractText().Where(c => !char.IsWhiteSpace(c))));
         Assert.Equal(before, XmlState(source));
+    }
+
+    // Strict mode fails on any reported loss; the unclipped branches check the rendered text, so they keep reporting.
+    private static OdgPdfExportOptions Reported(OdgPdfExportOptions options) {
+        OdgPdfExportOptions copy = options.Clone();
+        copy.LossPolicy = OfficeLossPolicy.Report;
+        return copy;
     }
 
     private sealed class CancellingProvider(CancellationTokenSource source) : IOfficeTextShapingProvider {

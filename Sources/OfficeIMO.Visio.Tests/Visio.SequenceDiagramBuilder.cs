@@ -283,6 +283,7 @@ namespace OfficeIMO.Tests {
             Assert.Equal("true", partitionLabel.GetUserCellValue("OfficeIMO.SequenceFragmentOperandDivider"));
             Assert.Equal(2, partitionDivider.LinePattern);
             Assert.Equal(EndArrow.None, partitionDivider.EndArrow);
+            Assert.NotNull(partitionDivider.From);
             Assert.True(partitionDivider.From.PinY.ToInches() > partitionLabel.PinY.ToInches());
             Assert.Contains("Sequence Fragments", guardLabel.LayerNames);
             Assert.Contains("Sequence Fragments", partitionLabel.LayerNames);

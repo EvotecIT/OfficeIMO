@@ -157,7 +157,7 @@ public partial class Word {
             "fillcolor=\"#4472c4\" stroked=\"f\" coordsize=\"100,100\" path=\"m0,50 wa0,0,100,100,0,50,100,50 qy50,100 x e\"/></w:pict></w:r></w:p>" +
             "</w:sdtContent></w:sdt><w:p><w:r><w:t>After VML arc cover</w:t></w:r></w:p>");
 
-        byte[] bytes = document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false }).ToBytes(new PdfSaveOptions { AllowLoss = true });
+        byte[] bytes = document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false }).ToBytes(new PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report });
         string pageContent = ReadPdfPageContent(bytes);
         // The clockwise arc from the left edge to the right edge passes through the top centre as a curve end point.
         Assert.Contains("72 684 m", pageContent, StringComparison.Ordinal);
@@ -173,7 +173,7 @@ public partial class Word {
             "<w:p><w:r><w:pict><v:shape id=\"NativeCoverArcPath\" style=\"position:absolute;left:72;top:72;width:120;height:72\" " +
             "fillcolor=\"#4472c4\" stroked=\"f\" coordsize=\"100,100\" path=\"" + path + "\"/></w:pict></w:r></w:p>" +
             "</w:sdtContent></w:sdt><w:p><w:r><w:t>After VML arc cover</w:t></w:r></w:p>");
-        byte[] bytes = document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false }).ToBytes(new PdfSaveOptions { AllowLoss = true });
+        byte[] bytes = document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false }).ToBytes(new PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report });
         return ReadPdfPageContent(bytes);
     }
 

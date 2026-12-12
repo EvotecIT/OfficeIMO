@@ -65,7 +65,7 @@ namespace OfficeIMO.Tests {
                 document.Properties.Keywords = "native, keyword";
                 document.AddParagraph("Native metadata font");
                 document.Save();
-                document.SaveAsPdf(pdfPath, new WordPdfExportOptions { FontFamily = "Times New Roman" });
+                document.SaveAsPdf(pdfPath, new WordPdfExportOptions { PdfOptions = { FontFamily = "Times New Roman" } });
             }
 
             using (PdfPigDocument pdf = PdfPigDocument.Open(pdfPath)) {

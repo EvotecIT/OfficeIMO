@@ -1,9 +1,13 @@
 using System.Diagnostics;
+using System.Text;
+using OfficeIMO.Core.Internal;
 using OfficeIMO.Pdf;
 
 namespace OfficeIMO.Html.Pdf;
 
 public static partial class PdfHtmlConverterExtensions {
+    private static readonly Encoding HtmlUtf8 = new UTF8Encoding(false);
+
     /// <summary>Renders a PDF as HTML.</summary>
     public static string ToHtml(this PdfDocument document, PdfHtmlExportOptions? options = null,
         CancellationToken cancellationToken = default) => document.ToHtml(options, out _, cancellationToken);
@@ -11,76 +15,104 @@ public static partial class PdfHtmlConverterExtensions {
     /// <summary>Renders a PDF as HTML and returns its completed fidelity findings.</summary>
     public static string ToHtml(this PdfDocument document, PdfHtmlExportOptions? options,
         out OfficeConversionReport report, CancellationToken cancellationToken = default) {
+        PdfHtmlExportOptions effective = CreateEffective(options);
         var timer = Stopwatch.StartNew();
-        PdfHtmlConversionResult result = document.ToHtmlResult(options, cancellationToken);
-        report = CompleteHtml(result, options, timer.Elapsed);
+        PdfHtmlConversionResult result = document.ToHtmlResult(effective, cancellationToken);
+        report = CompleteHtml(result, effective, timer.Elapsed);
         return result.Value;
     }
 
     /// <summary>Returns HTML and its completed fidelity findings together.</summary>
     public static async Task<OfficeConversionResult<string>> ToHtmlAsync(this PdfDocument document,
         PdfHtmlExportOptions? options = null, CancellationToken cancellationToken = default) {
-        options = (options ?? new PdfHtmlExportOptions()).CloneForConversion();
+        PdfHtmlExportOptions effective = CreateEffective(options);
         return await Task.Run(() => {
-            string value = document.ToHtml(options, out OfficeConversionReport report, cancellationToken);
+            string value = document.ToHtml(effective, out OfficeConversionReport report, cancellationToken);
             cancellationToken.ThrowIfCancellationRequested();
             return new OfficeConversionResult<string>(value, report);
         }, cancellationToken).ConfigureAwait(false);
     }
 
-    private static OfficeConversionReport CompleteHtml(PdfHtmlConversionResult result, PdfHtmlExportOptions? options,
+    private static PdfHtmlExportOptions CreateEffective(PdfHtmlExportOptions? options) {
+        PdfHtmlExportOptions effective = (options ?? new PdfHtmlExportOptions()).Clone();
+        effective.Validate();
+        return effective;
+    }
+
+    private static OfficeConversionReport CompleteHtml(PdfHtmlConversionResult result, PdfHtmlExportOptions options,
         TimeSpan elapsed, string? path = null) {
         OfficeConversionReport report = PdfConversionEvidence.CreateReport("Pdf", new OfficeConversionReport[] { result.Report },
             path == null ? null : Path.GetFullPath(path), elapsed, result.Summary.RenderedPageCount, "Html");
-        if (options?.FailOnLoss == true) report.ThrowIfLoss();
+        if (options.LossPolicy == OfficeLossPolicy.Fail) report.ThrowIfLoss();
         return report;
+    }
+
+    private static byte[] EncodeHtml(string html, PdfHtmlExportOptions options) {
+        byte[] bytes = HtmlUtf8.GetBytes(html);
+        if (bytes.LongLength > options.MaxOutputBytes) {
+            throw new InvalidDataException("The HTML output is " + bytes.LongLength.ToString(System.Globalization.CultureInfo.InvariantCulture)
+                + " bytes, more than MaxOutputBytes (" + options.MaxOutputBytes.ToString(System.Globalization.CultureInfo.InvariantCulture) + ") allows.");
+        }
+        return bytes;
     }
 
     /// <summary>Writes UTF-8 HTML to a file and returns its completed conversion findings.</summary>
     public static OfficeConversionReport SaveAsHtml(this PdfDocument document, string path,
         PdfHtmlExportOptions? options = null, CancellationToken cancellationToken = default) {
-        options = (options ?? new PdfHtmlExportOptions()).CloneForConversion();
+        PdfHtmlExportOptions effective = CreateEffective(options);
+        string fullPath = Path.GetFullPath(path);
+        OfficeFileCommit.ConflictPolicy conflict = OfficeFileCommit.ForSave(effective.FileConflict, nameof(options));
         var timer = Stopwatch.StartNew();
-        PdfHtmlConversionResult result = document.ToHtmlResult(options, cancellationToken);
-        OfficeConversionReport report = CompleteHtml(result, options, timer.Elapsed, path);
+        PdfHtmlConversionResult result = document.ToHtmlResult(effective, cancellationToken);
+        OfficeConversionReport report = CompleteHtml(result, effective, timer.Elapsed, path);
         cancellationToken.ThrowIfCancellationRequested();
-        global::OfficeIMO.Core.Internal.OfficeConversionFailures.Run(report, () => HtmlTextIO.Write(path, result.Value));
+        byte[] bytes = EncodeHtml(result.Value, effective);
+        OfficeConversionFailures.Run(report, () => OfficeFileCommit.WriteAllBytes(fullPath, bytes, conflict));
         return new OfficeConversionReport("Pdf", "Html", report.OutputPath, report.ItemsWritten, timer.Elapsed, report.Diagnostics);
     }
 
     /// <summary>Writes UTF-8 HTML to a file and returns its completed conversion findings.</summary>
     public static async Task<OfficeConversionReport> SaveAsHtmlAsync(this PdfDocument document, string path,
         PdfHtmlExportOptions? options = null, CancellationToken cancellationToken = default) {
-        options = (options ?? new PdfHtmlExportOptions()).CloneForConversion();
+        PdfHtmlExportOptions effective = CreateEffective(options);
+        string fullPath = Path.GetFullPath(path);
+        OfficeFileCommit.ConflictPolicy conflict = OfficeFileCommit.ForSave(effective.FileConflict, nameof(options));
         var timer = Stopwatch.StartNew();
-        PdfHtmlConversionResult result = await Task.Run(() => document.ToHtmlResult(options, cancellationToken), cancellationToken).ConfigureAwait(false);
-        OfficeConversionReport report = CompleteHtml(result, options, timer.Elapsed, path);
+        PdfHtmlConversionResult result = await Task.Run(() => document.ToHtmlResult(effective, cancellationToken), cancellationToken).ConfigureAwait(false);
+        OfficeConversionReport report = CompleteHtml(result, effective, timer.Elapsed, path);
         cancellationToken.ThrowIfCancellationRequested();
-        await global::OfficeIMO.Core.Internal.OfficeConversionFailures.RunAsync(report, () => HtmlTextIO.WriteAsync(path, result.Value, cancellationToken)).ConfigureAwait(false);
+        byte[] bytes = EncodeHtml(result.Value, effective);
+        await OfficeConversionFailures.RunAsync(report,
+            () => OfficeFileCommit.WriteAllBytesAsync(fullPath, bytes, conflict, cancellationToken)).ConfigureAwait(false);
         return new OfficeConversionReport("Pdf", "Html", report.OutputPath, report.ItemsWritten, timer.Elapsed, report.Diagnostics);
     }
 
     /// <summary>Writes UTF-8 HTML to a caller-owned stream and returns its completed conversion findings.</summary>
     public static OfficeConversionReport SaveAsHtml(this PdfDocument document, Stream stream,
         PdfHtmlExportOptions? options = null, CancellationToken cancellationToken = default) {
-        options = (options ?? new PdfHtmlExportOptions()).CloneForConversion();
+        ArgumentNullException.ThrowIfNull(stream);
+        PdfHtmlExportOptions effective = CreateEffective(options);
         var timer = Stopwatch.StartNew();
-        PdfHtmlConversionResult result = document.ToHtmlResult(options, cancellationToken);
-        OfficeConversionReport report = CompleteHtml(result, options, timer.Elapsed, null);
+        PdfHtmlConversionResult result = document.ToHtmlResult(effective, cancellationToken);
+        OfficeConversionReport report = CompleteHtml(result, effective, timer.Elapsed, null);
         cancellationToken.ThrowIfCancellationRequested();
-        global::OfficeIMO.Core.Internal.OfficeConversionFailures.Run(report, () => HtmlTextIO.Write(stream, result.Value));
+        byte[] bytes = EncodeHtml(result.Value, effective);
+        OfficeConversionFailures.Run(report, () => OfficeStreamWriter.WriteAllBytes(stream, bytes));
         return new OfficeConversionReport("Pdf", "Html", report.OutputPath, report.ItemsWritten, timer.Elapsed, report.Diagnostics);
     }
 
     /// <summary>Writes UTF-8 HTML to a caller-owned stream and returns its completed conversion findings.</summary>
     public static async Task<OfficeConversionReport> SaveAsHtmlAsync(this PdfDocument document, Stream stream,
         PdfHtmlExportOptions? options = null, CancellationToken cancellationToken = default) {
-        options = (options ?? new PdfHtmlExportOptions()).CloneForConversion();
+        ArgumentNullException.ThrowIfNull(stream);
+        PdfHtmlExportOptions effective = CreateEffective(options);
         var timer = Stopwatch.StartNew();
-        PdfHtmlConversionResult result = await Task.Run(() => document.ToHtmlResult(options, cancellationToken), cancellationToken).ConfigureAwait(false);
-        OfficeConversionReport report = CompleteHtml(result, options, timer.Elapsed, null);
+        PdfHtmlConversionResult result = await Task.Run(() => document.ToHtmlResult(effective, cancellationToken), cancellationToken).ConfigureAwait(false);
+        OfficeConversionReport report = CompleteHtml(result, effective, timer.Elapsed, null);
         cancellationToken.ThrowIfCancellationRequested();
-        await global::OfficeIMO.Core.Internal.OfficeConversionFailures.RunAsync(report, () => HtmlTextIO.WriteAsync(stream, result.Value, cancellationToken)).ConfigureAwait(false);
+        byte[] bytes = EncodeHtml(result.Value, effective);
+        await OfficeConversionFailures.RunAsync(report,
+            () => OfficeStreamWriter.WriteAllBytesAsync(stream, bytes, cancellationToken)).ConfigureAwait(false);
         return new OfficeConversionReport("Pdf", "Html", report.OutputPath, report.ItemsWritten, timer.Elapsed, report.Diagnostics);
     }
 }

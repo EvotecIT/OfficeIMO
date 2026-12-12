@@ -20,7 +20,7 @@ public partial class Excel {
 
         byte[] bytes = document.ToPdf(new ExcelPdfExportOptions {
             IncludeSheetHeadings = false, HeaderRowCount = 0, WorksheetLayout = layout
-        }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
+        }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report });
         PdfCore.PdfDocumentReadResult logical = PdfCore.PdfDocumentReadResult.Load(bytes);
         PdfCore.PdfNamedDestination destination = Assert.Single(logical.NamedDestinations,
             item => item.Name.EndsWith("-a1", StringComparison.Ordinal));
@@ -62,7 +62,7 @@ public partial class Excel {
         sheet.PageSetup.PrintArea = "A1,C1,E1";
         byte[] bytes = document.ToPdf(new ExcelPdfExportOptions {
             IncludeSheetHeadings = false, HeaderRowCount = 0, WorksheetLayout = layout
-        }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
+        }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report });
         using PdfPigDocument pdf = PdfPigDocument.Open(bytes);
         Assert.Equal(3, pdf.NumberOfPages);
         Assert.Contains("FirstHeader", pdf.GetPage(1).Text);
@@ -113,7 +113,7 @@ public partial class Excel {
         Assert.Equal(2, reopened.Sheets[0].PageSetup.PrintAreas.Count);
         byte[] bytes = reopened.ToPdf(new ExcelPdfExportOptions {
             IncludeSheetHeadings = false, HeaderRowCount = 0, WorksheetLayout = layout
-        }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
+        }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report });
         using PdfPigDocument pdf = PdfPigDocument.Open(bytes);
         Assert.Equal(2, pdf.NumberOfPages);
         string first = pdf.GetPage(1).Text;
@@ -144,7 +144,7 @@ public partial class Excel {
         sheet.PageSetup.PrintArea = rows ? "2:2,4:4" : "B:B,D:D";
         byte[] bytes = document.ToPdf(new ExcelPdfExportOptions {
             IncludeSheetHeadings = false, HeaderRowCount = 0, WorksheetLayout = layout
-        }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
+        }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report });
         using PdfPigDocument pdf = PdfPigDocument.Open(bytes);
         Assert.Equal(2, pdf.NumberOfPages);
         Assert.Contains("FirstArea", pdf.GetPage(1).Text);

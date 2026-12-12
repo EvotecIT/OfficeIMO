@@ -95,9 +95,9 @@ claim conformance without passing external validator evidence.
         byte[] input = await ReadInputAsync(arguments.InputPath!, standardInput, arguments.MaxInputBytes, cancellationToken).ConfigureAwait(false);
         var options = new HtmlPdfExportOptions {
             MaxPages = arguments.MaxPages,
-            Scale = arguments.Scale,
-            ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic()
+            Scale = arguments.Scale
         };
+        options.PdfOptions.ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic();
         if (arguments.ViewportWidth.HasValue) options.ViewportWidth = arguments.ViewportWidth.Value;
         if (arguments.ViewportHeight.HasValue) options.ViewportHeight = arguments.ViewportHeight.Value;
         if (arguments.BaseUri != null) options.BaseUri = new Uri(arguments.BaseUri, UriKind.Absolute);
@@ -191,9 +191,8 @@ claim conformance without passing external validator evidence.
         CancellationToken cancellationToken) {
         byte[] input = await ReadInputAsync(arguments.InputPath!, standardInput, arguments.MaxInputBytes, cancellationToken).ConfigureAwait(false);
         HtmlRenderRequest template = HtmlRenderRequest.Create(arguments.RenderProfile, arguments.RenderEncoder);
-        var options = new HtmlPdfExportOptions(template.Options) {
-            ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic()
-        };
+        var options = new HtmlPdfExportOptions(template.Options);
+        options.PdfOptions.ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic();
         options.MaxPages = arguments.MaxPages;
         options.Scale = arguments.Scale;
         if (arguments.ViewportWidth.HasValue) options.ViewportWidth = arguments.ViewportWidth.Value;
@@ -323,12 +322,8 @@ claim conformance without passing external validator evidence.
         byte[]? italic,
         byte[]? boldItalic) {
         ConfigureRenderFontFamily(options, familyName, regular, bold, italic, boldItalic);
-        options.FontFamily = new PdfEmbeddedFontFamily(
-            familyName,
-            regular,
-            bold,
-            italic,
-            boldItalic);
+        options.PdfOptions.RegisterNamedFontFamily(new PdfEmbeddedFontFamily(familyName, regular, bold, italic, boldItalic));
+        options.PdfOptions.FontFamily = familyName;
     }
 
     private static void ConfigureRenderFontFamily(

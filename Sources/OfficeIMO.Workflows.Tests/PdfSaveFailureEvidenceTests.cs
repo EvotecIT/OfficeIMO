@@ -29,9 +29,9 @@ public sealed class PdfSaveFailureEvidenceTests {
             File.WriteAllBytes(output, destination);
             // Portable hosts can deliberately disable font discovery and generated fallbacks.
             var options = new OfficeConversionOptions();
-            if (extension == ".docx") options.Word = new() { TextFallbacks = PdfTextFallbackFeatures.None, ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic() };
-            else if (extension == ".xlsx") options.Excel = new() { TextFallbacks = PdfTextFallbackFeatures.None, ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic() };
-            else if (extension == ".pptx") options.PowerPoint = new() { TextFallbacks = PdfTextFallbackFeatures.None, ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic() };
+            if (extension == ".docx") options.Word = new() { PdfOptions = { TextFallbacks = PdfTextFallbackFeatures.None, ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic() } };
+            else if (extension == ".xlsx") options.Excel = new() { PdfOptions = { TextFallbacks = PdfTextFallbackFeatures.None, ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic() } };
+            else if (extension == ".pptx") options.PowerPoint = new() { PdfOptions = { TextFallbacks = PdfTextFallbackFeatures.None, ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic() } };
             else options.RouteOptions = new OfficeWorkflowRouteOptions {
                 Draw = new() { PdfOptions = new() { EmbedDefaultFonts = false } }
             };

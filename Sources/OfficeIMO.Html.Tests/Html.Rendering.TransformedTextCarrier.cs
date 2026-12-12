@@ -20,8 +20,12 @@ public sealed partial class HtmlRenderingTests {
             + content + "<p style='margin-top:130px'>SiblingMarker</p>";
         HtmlPdfRenderRequestResult result = HtmlConversionDocument.Parse(html).ToPdf(
             HtmlRenderRequest.Create(HtmlRenderIntentProfile.PrintPaged, HtmlRenderEncoder.Pdf,
-                new HtmlPdfExportOptions { ViewportWidth = 400D, ViewportHeight = 400D,
-                    Margins = HtmlRenderMargins.All(0D), ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic() }));
+                new HtmlPdfExportOptions {
+                    ViewportWidth = 400D,
+                    ViewportHeight = 400D,
+                    Margins = HtmlRenderMargins.All(0D),
+                    PdfOptions = { ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic() }
+                }));
         PdfReadPage page = Assert.Single(PdfReadDocument.Open(result.ToBytes()).Pages);
         PdfTextSpan carrier = Assert.Single(page.GetTextSpans(), span => span.Text.Contains("TransformCarrierMarker", StringComparison.Ordinal));
         AssertCarrierWithinPhysicalPage(page, carrier);
@@ -55,8 +59,12 @@ public sealed partial class HtmlRenderingTests {
     private static PdfReadDocument RenderTransformedCarrier(string html) => PdfReadDocument.Open(
         HtmlConversionDocument.Parse(html).ToPdf(
             HtmlRenderRequest.Create(HtmlRenderIntentProfile.PrintPaged, HtmlRenderEncoder.Pdf,
-                new HtmlPdfExportOptions { ViewportWidth = 400D, ViewportHeight = 400D,
-                    Margins = HtmlRenderMargins.All(0D), ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic() })).ToBytes());
+                new HtmlPdfExportOptions {
+                    ViewportWidth = 400D,
+                    ViewportHeight = 400D,
+                    Margins = HtmlRenderMargins.All(0D),
+                    PdfOptions = { ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic() }
+                })).ToBytes());
 
     private static void AssertCarrierWithinPhysicalPage(PdfReadPage page, PdfTextSpan carrier) {
         var size = page.GetPageSize();

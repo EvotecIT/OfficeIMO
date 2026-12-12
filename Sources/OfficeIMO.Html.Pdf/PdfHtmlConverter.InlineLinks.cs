@@ -33,7 +33,7 @@ public static partial class PdfHtmlConverterExtensions {
         internal static SemanticInlineLinks? Create(PdfCore.PdfLogicalPage page, PdfHtmlExportOptions options) {
             if (!options.IncludeLinkAnnotations) return null;
             List<PdfCore.PdfLogicalLinkAnnotation> candidates = page.Links.Where(IsSemanticAnchor).ToList();
-            return candidates.Count == 0 ? null : new SemanticInlineLinks(candidates, options.MaximumAnnotationMatchWork);
+            return candidates.Count == 0 ? null : new SemanticInlineLinks(candidates, options.MaxAnnotationMatchWork);
         }
 
         internal List<PdfCore.PdfLogicalInlineSegment>? Place(string text, IReadOnlyList<PdfCore.PdfLogicalTextBlock> lines, string? listMarker) {

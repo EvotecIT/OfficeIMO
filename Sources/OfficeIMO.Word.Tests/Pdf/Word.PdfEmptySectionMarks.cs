@@ -41,9 +41,9 @@ public partial class Word {
         source.AddHyperLink("Go to second target", "SecondEmptyTarget");
         using WordDocument document = WordDocument.Load(new MemoryStream(source.ToBytes()));
         string xml = WordPartXml.Document(document).OuterXml;
-        using PdfDocument model = document.ToPdf(new WordPdfExportOptions { ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic() }, out OfficeConversionReport report);
+        using PdfDocument model = document.ToPdf(new WordPdfExportOptions { PdfOptions = { ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic() } }, out OfficeConversionReport report);
         Assert.DoesNotContain(report.Diagnostics, diagnostic => diagnostic.Code.StartsWith("native-bookmark-target", StringComparison.Ordinal));
-        byte[] bytes = model.ToBytes(new PdfSaveOptions { AllowLoss = true });
+        byte[] bytes = model.ToBytes(new PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report });
         using var pdf = PdfPigDocument.Open(bytes);
         var logical = PdfDocumentReadResult.Load(bytes);
         var destination = Assert.Single(logical.NamedDestinations, d => d.Name == "EmptySectionTarget");
@@ -91,9 +91,9 @@ public partial class Word {
         }
         AddLine(reference, "A").AddBreak(WordBreakType.Page);
         AddLine(reference, "B");
-        var options = new WordPdfExportOptions { ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic() };
-        using var actual = PdfPigDocument.Open(document.ToPdf(options).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
-        using var expected = PdfPigDocument.Open(reference.ToPdf(options).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
+        var options = new WordPdfExportOptions { PdfOptions = { ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic() } };
+        using var actual = PdfPigDocument.Open(document.ToPdf(options).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }));
+        using var expected = PdfPigDocument.Open(reference.ToPdf(options).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }));
         Assert.Equal(2, actual.NumberOfPages);
         for (int page = 1; page <= 2; page++) Assert.Equal(
             expected.GetPage(page).Letters.Select(letter => (letter.Value, letter.StartBaseLine)),

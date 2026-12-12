@@ -54,10 +54,15 @@ public sealed partial class IWorkBoundaryTests {
             Assert.Equal(destination.Id, Assert.Single(cellAnchor.Descendants<DocumentFormat.OpenXml.Wordprocessing.CommentReference>()).Id?.Value);
         } else {
             using var source = CommentPackage(kind);
-            Assert.True(ConvertUnitReport(source, kind, visual: false).IsPartialEditableReconstruction);
+            var report = ConvertUnitReport(source, kind, visual: false);
+            Assert.True(report.IsPartialEditableReconstruction);
+            var omission = Assert.Single(report.CellFidelityIssues, issue => issue.CommentOmitted);
+            Assert.Equal(10ul, omission.TableIdentity!.RecordIdentifier);
+            Assert.Equal((1, 1), (omission.Row, omission.Column));
             using var strict = CommentPackage(kind);
             IWorkSourceDocument strictSource = IWorkSourceDocument.Load(strict, kind);
             using var result = strictSource.ToPowerPoint(options:new IWorkConversionOptions { RequireCompleteVisualCoverage = false }); Assert.True(result.IsVisualFallback);
+            Assert.DoesNotContain(result.Report.CellFidelityIssues, issue => issue.CommentOmitted);
         }
     }
 
@@ -69,8 +74,12 @@ public sealed partial class IWorkBoundaryTests {
     [InlineData(4)] // Replies are not flattened into a root-only comment.
     [InlineData(5)] // Invalid timestamp is not replaced with the conversion time.
     [InlineData(6)] // Duplicate text does not choose the last value.
+    [InlineData(7)] // Wrong wire type in selected metadata.
+    [InlineData(8)] // Ambiguous selected metadata.
     public void Unqualified_selected_comments_keep_values_and_precise_reference_or_declaration_evidence(int fault) {
-        byte[] entry = Message(VarintField(1, 1), ReferenceField(10, fault == 2 ? 999ul : 14ul));
+        byte[] entry = Message(VarintField(1, 1),
+            fault == 7 ? BytesField(2, Message()) : fault == 8 ? Message(VarintField(2, 1), VarintField(2, 2)) : Message(),
+            ReferenceField(10, fault == 2 ? 999ul : 14ul));
         byte[] comment = Message(StringField(1, "Review this\nplease "),
             BytesField(2, Message(DoubleField(1, fault == 5 ? double.NaN : 42d))),
             ReferenceField(3, fault == 3 ? 999ul : 15ul), fault == 4 ? ReferenceField(4, 999) : Message(),
@@ -90,7 +99,7 @@ public sealed partial class IWorkBoundaryTests {
             Assert.Equal(fault == 0 ? "4/19" : fault == 2 ? "3[1]/10" : "3", issue.FieldPath);
         } else {
             Assert.Empty(projection.SourceReferenceIssues);
-            Assert.Contains(projection.SourceDeclarationIssues, issue => issue.FieldPath == (fault == 1 ? "3[2]/1" : fault == 4 ? "4" : fault == 5 ? "2" : "1"));
+            Assert.Contains(projection.SourceDeclarationIssues, issue => issue.FieldPath == (fault == 1 ? "3[2]/1" : fault == 4 ? "4" : fault == 5 ? "2" : fault >= 7 ? "3[1]/2" : "1"));
         }
     }
 
@@ -191,6 +200,21 @@ public sealed partial class IWorkBoundaryTests {
         Assert.Equal(2, tables.Length);
         Assert.Equal(2, tables.Select(t => Assert.Single(t.Descendants<DocumentFormat.OpenXml.Wordprocessing.CommentReference>()).Id!.Value).Distinct().Count());
         Assert.Empty(new DocumentFormat.OpenXml.Validation.OpenXmlValidator(DocumentFormat.OpenXml.FileFormatVersions.Office2019).Validate(artifact));
+    }
+
+    [Fact]
+    public void Unselected_comment_payload_does_not_add_losses_to_a_readable_root() {
+        using var package = TableDependencyPackage(IWorkDocumentKind.Numbers, ReferenceField(19, 13),
+            cellPayload: CommentCell(false), additionalRecords: Message(
+                ArchiveRecord(13, 6005, Message(VarintField(1, 10),
+                    BytesField(3, Message(VarintField(1, 1), ReferenceField(10, 14))),
+                    BytesField(3, Message(VarintField(1, 2), ReferenceField(10, 999), VarintField(99, 1))))),
+                ArchiveRecord(14, 3056, Message(StringField(1, "Selected"), BytesField(2, Message(DoubleField(1, 42d))), ReferenceField(3, 15))),
+                ArchiveRecord(15, 212, StringField(1, "Reviewer"))));
+        var projection = IWorkSourceDocument.Load(package).ReadNumbers();
+        Assert.Equal("Selected", projection.Sheets[0].Tables[0].Cells[0].Comment!.Text);
+        Assert.Empty(projection.SourceDeclarationIssues);
+        Assert.Empty(projection.SourceReferenceIssues);
     }
 
     private static MemoryStream CommentPackage(IWorkDocumentKind kind, bool empty = false, bool repeatModel = false,

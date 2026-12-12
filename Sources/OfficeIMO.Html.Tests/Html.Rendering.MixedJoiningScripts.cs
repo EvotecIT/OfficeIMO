@@ -16,7 +16,7 @@ public sealed partial class HtmlRenderingTests {
             + "<p dir='rtl'><span>עברית </span><span style='color:red'>" + logical + "</span></p>";
         var options = new HtmlPdfExportOptions {
             AllowSystemFontFallback = false,
-            ResourcePolicy = OfficeIMO.Pdf.PdfResourcePolicy.CreatePortableDeterministic()
+            PdfOptions = { ResourcePolicy = OfficeIMO.Pdf.PdfResourcePolicy.CreatePortableDeterministic() }
         };
         byte[] fontData = ManagedTextShapingTestAssets.CreateFontWithDistinctGlyphs(
             (logical + OfficeArabicTextShaper.Shape(logical)).Select(character => (int)character).ToArray());

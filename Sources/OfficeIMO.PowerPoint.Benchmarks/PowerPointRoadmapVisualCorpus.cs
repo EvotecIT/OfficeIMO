@@ -133,7 +133,7 @@ internal static class PowerPointRoadmapVisualCorpus {
                 $"slide-{index + 1:00}.svg"), vectors[index].Bytes);
         }
 
-        byte[] pdf = reopened.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
+        byte[] pdf = reopened.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
         ValidatePdf(pdf, reopened.Slides.Count);
         File.WriteAllBytes(Path.Combine(root,
             "powerpoint-roadmap-visual-corpus.pdf"), pdf);

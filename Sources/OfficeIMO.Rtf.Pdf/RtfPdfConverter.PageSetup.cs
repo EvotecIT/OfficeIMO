@@ -4,15 +4,17 @@ namespace OfficeIMO.Rtf.Pdf;
 
 internal static partial class RtfPdfConverter {
     private static void ApplyMetadata(RtfDocument document, PdfCore.PdfDocument pdf, RtfPdfExportOptions options) {
-        if (!options.IncludeMetadata) {
+        if (!options.Includes(RtfPdfContent.Metadata)) {
             return;
         }
 
+        // Values set on PdfOptions.Metadata already seeded the document and replace the RTF's own.
+        PdfCore.PdfDocumentMetadata configured = options.PdfOptions.Metadata;
         pdf.Meta(
-            title: document.Properties.Title,
-            author: document.Properties.Author,
-            subject: document.Properties.Subject,
-            keywords: document.Properties.Keywords);
+            title: configured.Title == null ? document.Properties.Title : null,
+            author: configured.Author == null ? document.Properties.Author : null,
+            subject: configured.Subject == null ? document.Properties.Subject : null,
+            keywords: configured.Keywords == null ? document.Properties.Keywords : null);
     }
 
     private static void ApplyPageSetup(RtfDocument document, RtfPageSetup setup, PdfCore.PdfCreateOptions options) {
@@ -89,7 +91,7 @@ internal static partial class RtfPdfConverter {
             return;
         }
 
-        if (!saveOptions.IncludeHeaderFooters) {
+        if (!saveOptions.Includes(RtfPdfContent.HeaderFooters)) {
             AddConversionWarning(
                 saveOptions,
                 "HeaderFooterSkipped",
@@ -145,7 +147,7 @@ internal static partial class RtfPdfConverter {
 
     private static void ApplySectionHeaderFooters(RtfDocument document, RtfSection section, PdfCore.PdfPageBuilder page,
         PdfCore.PdfDocument pdf, RtfPdfExportOptions options, PdfRenderState state) {
-        if (!options.IncludeHeaderFooters) return;
+        if (!options.Includes(RtfPdfContent.HeaderFooters)) return;
         IReadOnlyList<RtfHeaderFooter> declarations = document.GetEffectiveHeaderFooters(section);
         if (declarations.Count == 0) return;
         RtfPageSetup setup = document.GetPageSetup(section);

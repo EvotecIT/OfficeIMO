@@ -11,11 +11,11 @@ internal static partial class Html {
         byte[] boldFont, PdfComplianceProfile profile = PdfComplianceProfile.PdfUa1) {
         var options = new HtmlPdfExportOptions {
             DefaultFontFamily = "Helvetica",
-            ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic(),
             PdfOptions = new PdfCreateOptions().PdfUa(profile, "en")
                 .EmbedStandardFont(PdfStandardFont.Helvetica, regularFont, "Carlito")
                 .EmbedStandardFont(PdfStandardFont.HelveticaBold, boldFont, "Carlito Bold")
         };
+        options.PdfOptions.ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic();
         options.Fonts.Add("Helvetica", regularFont).Add("Helvetica", boldFont, OfficeFontStyle.Bold);
         HtmlPdfRenderRequestResult result = HtmlConversionDocument.Parse(html).ToPdf(
             HtmlRenderRequest.Create(HtmlRenderIntentProfile.PrintPaged, HtmlRenderEncoder.Pdf, options));

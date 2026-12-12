@@ -536,8 +536,7 @@ namespace OfficeIMO.Word.Pdf {
             List<PdfCore.PdfTableCellFormField>? formFields = null;
             List<PdfCore.PdfTableCellImage>? images = null;
             var inlineImages = new Dictionary<OfficeXmlNode, PdfCore.PdfTextRun>();
-            int imageLimit = options?.MaxImagesPerParagraph ?? 1_000;
-            ArgumentOutOfRangeException.ThrowIfNegativeOrZero(imageLimit, nameof(WordPdfExportOptions.MaxImagesPerParagraph));
+            int imageLimit = options?.MaxImagesPerParagraph ?? WordPdfExportOptions.DefaultMaxImagesPerParagraph;
             foreach (WordParagraph paragraph in EnumerateNativeTableCellParagraphs(cell)) {
                 int imageCount = 0;
                 OfficeXmlNode paragraphElement = paragraph.Node();
@@ -886,8 +885,7 @@ namespace OfficeIMO.Word.Pdf {
 
         private static bool RenderNativeParagraphImages(INativePdfFlow pdf, WordParagraph paragraph, IReadOnlyList<WordParagraph> runs, global::OfficeIMO.OfficeAlignment align, WordPdfExportOptions? options, PdfCore.PdfParagraphStyle anchorStyle, int groupedImageCount, NativeObjectParagraphSpacing? paragraphSpacing, IReadOnlyDictionary<OfficeXmlNode, PdfCore.PdfTextRun>? inlineImages = null, WordSection? anchorSection = null,
             bool runningStory = false) {
-            int imageLimit = options?.MaxImagesPerParagraph ?? 1_000;
-            ArgumentOutOfRangeException.ThrowIfNegativeOrZero(imageLimit, nameof(WordPdfExportOptions.MaxImagesPerParagraph));
+            int imageLimit = options?.MaxImagesPerParagraph ?? WordPdfExportOptions.DefaultMaxImagesPerParagraph;
             OfficeXmlNode paragraphNode = paragraph.Node();
             var positions = paragraphNode.DescendantElements().Select((element, index) => (element, index))
                 .ToDictionary(pair => pair.element, pair => pair.index);

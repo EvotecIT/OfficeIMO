@@ -250,12 +250,14 @@ namespace OfficeIMO.Word.Pdf {
         }
 
         private static double GetNativeHeaderOffset(WordPdfExportOptions? options, double headerMarginExpansion) {
-            double configuredOffset = options?.PdfOptions?.PageSetup.Header.Offset.ToPoints() ?? NativeHeaderFooterDefaultOffset;
+            double configuredOffset = options?.PdfOptions.PageSetup.Header.Offset.ToPoints() ?? NativeHeaderFooterDefaultOffset;
             return configuredOffset + headerMarginExpansion;
         }
 
         private static double GetNativeFooterOffset(WordPdfExportOptions? options) {
-            return options?.PdfOptions?.PageSetup.Footer.Offset.ToPoints() ?? NativeFooterDefaultOffset;
+            // The PDF settings' own default offset (18 pt) means "not set"; Word's footer default sits lower.
+            double? configured = options?.PdfOptions.PageSetup.Footer.Offset.ToPoints();
+            return configured.HasValue && configured.Value != PdfDefaultRunningOffset ? configured.Value : NativeFooterDefaultOffset;
         }
 
         private static void AddNativeHeaderImages(PdfCore.PdfHeaderBuilder header, IReadOnlyList<NativeHeaderFooterImage> images, string variant) {

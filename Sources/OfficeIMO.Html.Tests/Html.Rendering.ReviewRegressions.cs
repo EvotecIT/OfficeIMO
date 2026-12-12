@@ -244,7 +244,7 @@ public sealed partial class HtmlRenderingTests {
         const string html = "<p style='font-family:sans-serif'>SansSerifMarker</p>";
 
         byte[] pdf = (OfficeIMO.Html.HtmlConversionDocument.Parse(html).ToPdf(new HtmlPdfExportOptions {
-            ResourcePolicy = PdfCore.PdfResourcePolicy.CreatePortableDeterministic()
+            PdfOptions = { ResourcePolicy = PdfCore.PdfResourcePolicy.CreatePortableDeterministic() }
         })).ToBytes();
         string rawPdf = Encoding.ASCII.GetString(pdf);
 

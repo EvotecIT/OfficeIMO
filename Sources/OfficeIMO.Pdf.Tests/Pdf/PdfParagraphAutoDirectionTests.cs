@@ -46,7 +46,7 @@ public class PdfParagraphAutoDirectionTests {
         paragraph.AddLineBreak();
         paragraph.AddText("AAAA");
 
-        using var pdf = UglyToad.PdfPig.PdfDocument.Open(document.ToBytes(new PdfSaveOptions { AllowLoss = true }));
+        using var pdf = UglyToad.PdfPig.PdfDocument.Open(document.ToBytes(new PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
         var lines = pdf.GetPage(1).Letters.Where(static letter => !string.IsNullOrWhiteSpace(letter.Value))
             .GroupBy(static letter => Math.Round(letter.StartBaseLine.Y, 2)).ToArray();
         Assert.Equal(2, lines.Length);
@@ -73,7 +73,7 @@ public class PdfParagraphAutoDirectionTests {
         }
         var document = PdfDocument.Create(options);
         document.AddParagraph(logical).WithBaseDirection(OfficeTextDirection.RightToLeft);
-        byte[] bytes = document.ToBytes(new PdfSaveOptions { AllowLoss = true });
+        byte[] bytes = document.ToBytes(new PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
 
         using var pdf = UglyToad.PdfPig.PdfDocument.Open(bytes);
         string painted = string.Concat(pdf.GetPage(1).Letters
@@ -91,7 +91,7 @@ public class PdfParagraphAutoDirectionTests {
         PdfParagraph paragraph = document.AddParagraph().WithBaseDirection(OfficeTextDirection.RightToLeft);
         paragraph.AddText(first).SetBold();
         paragraph.AddText(second);
-        byte[] bytes = document.ToBytes(new PdfSaveOptions { AllowLoss = true });
+        byte[] bytes = document.ToBytes(new PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
 
         using var pdf = UglyToad.PdfPig.PdfDocument.Open(bytes);
         string painted = string.Concat(pdf.GetPage(1).Letters
@@ -106,7 +106,7 @@ public class PdfParagraphAutoDirectionTests {
             ManagedTextShapingTestAssets.CreateFontWithDistinctGlyphs(' ', '!', '1', '2', '3', 0x05D0, 0x05D1)));
         var document = PdfDocument.Create(options);
         document.AddParagraph("אב 123!");
-        byte[] bytes = document.ToBytes(new PdfSaveOptions { AllowLoss = true });
+        byte[] bytes = document.ToBytes(new PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
 
         using var pdf = UglyToad.PdfPig.PdfDocument.Open(bytes);
         string painted = string.Concat(pdf.GetPage(1).Letters.Where(static letter => !string.IsNullOrWhiteSpace(letter.Value))
@@ -122,7 +122,7 @@ public class PdfParagraphAutoDirectionTests {
         var options = new PdfCreateOptions().FontFamily(new PdfEmbeddedFontFamily("Directional Figures", font));
         var document = PdfDocument.Create(options);
         document.AddParagraph("123)").WithBaseDirection(OfficeTextDirection.RightToLeft);
-        byte[] bytes = document.ToBytes(new PdfSaveOptions { AllowLoss = true });
+        byte[] bytes = document.ToBytes(new PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
 
         using var pdf = UglyToad.PdfPig.PdfDocument.Open(bytes);
         double right = options.PageWidth.ToPoints() - options.MarginRight.ToPoints();
@@ -137,7 +137,7 @@ public class PdfParagraphAutoDirectionTests {
         });
         var document = PdfDocument.Create(new PdfCreateOptions().FontFamily(new PdfEmbeddedFontFamily("Directional Figures", font)));
         document.AddParagraph(")").WithBaseDirection(OfficeTextDirection.RightToLeft);
-        byte[] bytes = document.ToBytes(new PdfSaveOptions { AllowLoss = true });
+        byte[] bytes = document.ToBytes(new PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
 
         Assert.Equal(")", PdfDocument.Load(bytes).ExtractText().Trim());
     }
@@ -152,7 +152,7 @@ public class PdfParagraphAutoDirectionTests {
         };
         var document = PdfDocument.Create(options);
         document.AddParagraph("A 123! BBBB").WithBaseDirection(OfficeTextDirection.RightToLeft);
-        byte[] bytes = document.ToBytes(new PdfSaveOptions { AllowLoss = true });
+        byte[] bytes = document.ToBytes(new PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
 
         using var pdf = UglyToad.PdfPig.PdfDocument.Open(bytes);
         var lines = pdf.GetPage(1).Letters.Where(static letter => !string.IsNullOrWhiteSpace(letter.Value))
@@ -170,7 +170,7 @@ public class PdfParagraphAutoDirectionTests {
         PdfCreateOptions options = CreateOptions();
         byte[] bytes = PdfDocument.Create(options)
             .Paragraph(p => { p.AddText("AAAA"); p.AddLineBreak(); p.AddText(Hebrew); })
-            .ToBytes(new PdfSaveOptions { AllowLoss = true });
+            .ToBytes(new PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
 
         using var pdf = UglyToad.PdfPig.PdfDocument.Open(bytes);
         Letter[] hebrew = pdf.GetPage(1).Letters.Where(static letter => letter.Value.Length > 0 && letter.Value[0] >= 0x05D0).ToArray();
@@ -186,7 +186,7 @@ public class PdfParagraphAutoDirectionTests {
         PdfDocument document = PdfDocument.Create(options);
         document.AddParagraph(text);
 
-        using var pdf = UglyToad.PdfPig.PdfDocument.Open(document.ToBytes(new PdfSaveOptions { AllowLoss = true }));
+        using var pdf = UglyToad.PdfPig.PdfDocument.Open(document.ToBytes(new PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
         Assert.True(pdf.NumberOfPages > 1);
         double right = options.PageWidth.ToPoints() - options.MarginRight.ToPoints();
         Letter[] continuation = pdf.GetPage(2).Letters.Where(static letter => !string.IsNullOrWhiteSpace(letter.Value)).ToArray();
@@ -201,7 +201,7 @@ public class PdfParagraphAutoDirectionTests {
         PdfFootnoteDefinition note = document.Content.DefineFootnote(body => body.Paragraph(text));
         document.Content.Paragraph(body => body.AddRuns(new[] { PdfTextRun.Create("A").WithFootnoteReference(note) }));
 
-        using var pdf = UglyToad.PdfPig.PdfDocument.Open(document.ToBytes(new PdfSaveOptions { AllowLoss = true }));
+        using var pdf = UglyToad.PdfPig.PdfDocument.Open(document.ToBytes(new PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
         Assert.True(pdf.NumberOfPages > 1);
         double right = options.PageWidth.ToPoints() - options.MarginRight.ToPoints();
         Letter[] continuation = pdf.GetPage(pdf.NumberOfPages).Letters.Where(static letter => !string.IsNullOrWhiteSpace(letter.Value)).ToArray();
@@ -214,10 +214,10 @@ public class PdfParagraphAutoDirectionTests {
         PdfCreateOptions options = CreateOptions();
         PdfDocument document = PdfDocument.Create(options);
         PdfParagraph paragraph = document.AddParagraph("  ");
-        document.ToBytes(new PdfSaveOptions { AllowLoss = true });
+        document.ToBytes(new PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
         paragraph.AddText(Hebrew);
 
-        using var pdf = UglyToad.PdfPig.PdfDocument.Open(document.ToBytes(new PdfSaveOptions { AllowLoss = true }));
+        using var pdf = UglyToad.PdfPig.PdfDocument.Open(document.ToBytes(new PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
         Letter[] letters = pdf.GetPage(1).Letters.Where(static letter => !string.IsNullOrWhiteSpace(letter.Value)).ToArray();
         Assert.NotEmpty(letters);
         Assert.True(letters.Min(static letter => letter.StartBaseLine.X) > options.MarginLeft.ToPoints() + 100D);
@@ -237,7 +237,7 @@ public class PdfParagraphAutoDirectionTests {
         if (align.HasValue) document.AddParagraph(text, align.Value);
         else document.AddParagraph(text);
 
-        using var pdf = UglyToad.PdfPig.PdfDocument.Open(document.ToBytes(new PdfSaveOptions { AllowLoss = true }));
+        using var pdf = UglyToad.PdfPig.PdfDocument.Open(document.ToBytes(new PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
         Letter[] letters = pdf.GetPage(1).Letters.Where(static letter => !string.IsNullOrWhiteSpace(letter.Value)).ToArray();
         Assert.NotEmpty(letters);
         return (letters, options.MarginLeft.ToPoints(), options.PageWidth.ToPoints() - options.MarginRight.ToPoints());

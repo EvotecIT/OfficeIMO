@@ -44,7 +44,7 @@ public sealed partial class PdfDocumentStamper {
     public PdfDocument Image(byte[] imageBytes, PdfImageStampOptions? options, PdfLoadOptions? readOptions, System.Threading.CancellationToken cancellationToken = default) {
         options = PdfOperationCancellation.Bind(options, createWhenNull: true, cancellationToken);
         Guard.NotNull(imageBytes, nameof(imageBytes));
-        PdfImageInput.EnsureWithinLimit(imageBytes.LongLength, (options ?? new PdfImageStampOptions()).MaximumEncodedImageBytes);
+        PdfImageInput.EnsureWithinLimit(imageBytes.LongLength, (options ?? new PdfImageStampOptions()).MaxEncodedImageBytes);
         return _document.ApplyMutation(input => PdfStamper.StampImage(input, imageBytes, options, readOptions ?? _document.ReadOptions), readOptions, cancellationToken: options?.CancellationToken ?? default);
     }
 
@@ -67,7 +67,7 @@ public sealed partial class PdfDocumentStamper {
     /// <summary>Creates a new PDF with an image stream stamped using explicit target read options.</summary>
     public PdfDocument Image(Stream imageStream, PdfImageStampOptions? options, PdfLoadOptions? readOptions, System.Threading.CancellationToken cancellationToken = default) {
         options = PdfOperationCancellation.Bind(options, createWhenNull: true, cancellationToken);
-        return Image(PdfImageInput.ReadRemainingStream(imageStream, (options ?? new PdfImageStampOptions()).MaximumEncodedImageBytes, options?.CancellationToken ?? default), options, readOptions, cancellationToken: cancellationToken);
+        return Image(PdfImageInput.ReadRemainingStream(imageStream, (options ?? new PdfImageStampOptions()).MaxEncodedImageBytes, options?.CancellationToken ?? default), options, readOptions, cancellationToken: cancellationToken);
     }
 
     /// <summary>

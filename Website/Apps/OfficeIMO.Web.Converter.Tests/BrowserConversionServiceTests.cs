@@ -190,7 +190,7 @@ public sealed class BrowserConversionServiceTests {
             Assert.Contains(aliasFallbackRuns, run => run.FamilyName == BrowserPortablePdfProfile.ArabicFallbackFontFamily);
             Assert.Contains(aliasFallbackRuns, run => run.FamilyName == BrowserPortablePdfProfile.SymbolFallbackFontFamily);
         }
-        Assert.Equal(BrowserPortablePdfProfile.DefaultFontFamily, options.FontFamily?.FamilyName);
+        Assert.Equal(BrowserPortablePdfProfile.DefaultFontFamily, options.PdfOptions.FontFamily);
     }
 
     [Fact]
@@ -198,9 +198,9 @@ public sealed class BrowserConversionServiceTests {
         var first = BrowserPortablePdfProfile.CreateHtmlOptions(BrowserPdfProfileCatalog.Faithful);
         var second = BrowserPortablePdfProfile.CreateHtmlOptions(BrowserPdfProfileCatalog.Accessible);
 
-        PdfEmbeddedFontFamily defaultFamily = Assert.IsType<PdfEmbeddedFontFamily>(first.FontFamily);
-        Assert.Same(defaultFamily, second.FontFamily);
-        Assert.Same(defaultFamily, first.PdfOptions.NamedFontFamilies[BrowserPortablePdfProfile.DefaultFontFamily]);
+        Assert.Equal(BrowserPortablePdfProfile.DefaultFontFamily, first.PdfOptions.FontFamily);
+        Assert.Equal(BrowserPortablePdfProfile.DefaultFontFamily, second.PdfOptions.FontFamily);
+        PdfEmbeddedFontFamily defaultFamily = first.PdfOptions.NamedFontFamilies[BrowserPortablePdfProfile.DefaultFontFamily];
         Assert.Same(defaultFamily, second.PdfOptions.NamedFontFamilies[BrowserPortablePdfProfile.DefaultFontFamily]);
         Assert.Same(
             first.PdfOptions.NamedFontFamilies[BrowserPortablePdfProfile.JapaneseFallbackFontFamily],

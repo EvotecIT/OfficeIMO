@@ -107,7 +107,7 @@ public partial class PdfStaticFormRecognizerTests {
             "/Resources << /Font << /F1 << /Type /Font /Subtype /Type1 /BaseFont /Helvetica >> >> >> ");
         PdfDocument document = PdfDocument.Load(source);
         PdfStaticFormFieldProposal original = Assert.Single(document.Forms.RecognizeStaticLayout().Proposals);
-        var options = new PdfStaticFormRecognitionOptions { MinimumConfidence = original.Confidence - 0.01D };
+        var options = new PdfStaticFormRecognitionOptions { MinConfidence = original.Confidence - 0.01D };
         var duplicate = new[] { new PdfStaticFormTextEvidence(1, "Name", 10D, 69D, 43D, 87D, ocrConfidence) };
         PdfStaticFormFieldProposal repeated = Assert.Single(document.Forms.RecognizeStaticLayout(options, duplicate).Proposals);
         Assert.Equal(original.Confidence, repeated.Confidence, 10);

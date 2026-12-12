@@ -93,7 +93,7 @@ public sealed partial class OfficeWorkflowRunner {
                     diagnostics,
                     cancellationToken);
                 using (var measurement = new OfficeWorkflowBoundedCountingStream(remainingOutputBytes)) {
-                    await normalized.SaveAsync(measurement, new PdfSaveOptions { AllowLoss = true }, cancellationToken).ConfigureAwait(false);
+                    await normalized.SaveAsync(measurement, new PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }, cancellationToken).ConfigureAwait(false);
                     normalizedBytes = checked(normalizedBytes + measurement.Length);
                 }
                 documents.Add(normalized);
@@ -124,7 +124,7 @@ public sealed partial class OfficeWorkflowRunner {
                 outputStream,
                 validated.Limits.MaximumOutputBytes,
                 leaveOpen: false)) {
-                await merged.SaveAsync(boundedOutput, new PdfSaveOptions { AllowLoss = true }, cancellationToken).ConfigureAwait(false);
+                await merged.SaveAsync(boundedOutput, new PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }, cancellationToken).ConfigureAwait(false);
             }
             cancellationToken.ThrowIfCancellationRequested();
             long stagedOutputBytes = new FileInfo(stagingPath).Length;

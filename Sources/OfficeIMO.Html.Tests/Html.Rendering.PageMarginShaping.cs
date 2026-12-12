@@ -260,10 +260,12 @@ public sealed partial class HtmlRenderingTests {
             ? "Sources/OfficeIMO.Drawing.Tests/TestAssets/SourceSansPro-Regular.otf"
             : "Website/Apps/OfficeIMO.Web.Converter/Assets/Fonts/NotoSansArabic-Regular.ttf"));
         var options = new HtmlPdfExportOptions {
-            Mode = HtmlRenderMode.Paged, HonorCssPageRules = true, AllowSystemFontFallback = false,
-            DefaultFontFamily = "Typography", FontFamily = new PdfCore.PdfEmbeddedFontFamily("Typography", data),
-            ResourcePolicy = PdfCore.PdfResourcePolicy.CreatePortableDeterministic()
-        };
+            Mode = HtmlRenderMode.Paged,
+            HonorCssPageRules = true,
+            AllowSystemFontFallback = false,
+            DefaultFontFamily = "Typography",
+            PdfOptions = { ResourcePolicy = PdfCore.PdfResourcePolicy.CreatePortableDeterministic() }
+        }.WithEmbeddedFontFamily(new PdfCore.PdfEmbeddedFontFamily("Typography", data));
         options.Fonts.Add("Typography", data);
         return options;
     }

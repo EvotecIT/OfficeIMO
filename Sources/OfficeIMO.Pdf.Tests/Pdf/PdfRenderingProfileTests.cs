@@ -2020,7 +2020,7 @@ public sealed class PdfRenderingProfileTests {
     }
 
     [Fact]
-    public void OfficePdfAdaptersRejectInvalidProfilesWithoutCreatingPdfOptions() {
+    public void OfficePdfAdaptersRejectInvalidProfilesWithoutChangingPdfFonts() {
         var excel = new OfficeIMO.Excel.Pdf.ExcelPdfExportOptions();
         var word = new OfficeIMO.Word.Pdf.WordPdfExportOptions();
         var profile = new OfficeRenderingProfile("invalid-mode");
@@ -2029,12 +2029,12 @@ public sealed class PdfRenderingProfileTests {
         Assert.Throws<ArgumentNullException>(() => excel.RenderingProfile(null!));
         Assert.Throws<ArgumentOutOfRangeException>(() =>
             excel.RenderingProfile(profile, invalidMode));
-        Assert.Null(excel.PdfOptions);
+        Assert.Empty(excel.PdfOptions.NamedFontFamilies);
 
         Assert.Throws<ArgumentNullException>(() => word.RenderingProfile(null!));
         Assert.Throws<ArgumentOutOfRangeException>(() =>
             word.RenderingProfile(profile, invalidMode));
-        Assert.Null(word.PdfOptions);
+        Assert.Empty(word.PdfOptions.NamedFontFamilies);
     }
 
     [Fact]
@@ -2088,7 +2088,7 @@ public sealed class PdfRenderingProfileTests {
 
         byte[] worksheetSized = (OfficeIMO.Excel.Pdf.ExcelPdfConverterExtensions.ToPdf(
             workbook,
-            options)).ToBytes(options:new global::OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
+            options)).ToBytes(options:new global::OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
         using (var pdf = UglyToad.PdfPig.PdfDocument.Open(worksheetSized)) {
             UglyToad.PdfPig.Content.Page page = pdf.GetPage(1);
             Assert.InRange((double)page.Width, 841D, 843D);
@@ -2098,7 +2098,7 @@ public sealed class PdfRenderingProfileTests {
         options.PdfOptions!.PageSetup.Size = new PdfPageSize(OfficeIMO.OfficeLength.Points(300),OfficeIMO.OfficeLength.Points(400));
         byte[] explicitlySized = (OfficeIMO.Excel.Pdf.ExcelPdfConverterExtensions.ToPdf(
             workbook,
-            options)).ToBytes(options:new global::OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
+            options)).ToBytes(options:new global::OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
         using var explicitPdf = UglyToad.PdfPig.PdfDocument.Open(explicitlySized);
         UglyToad.PdfPig.Content.Page explicitPage = explicitPdf.GetPage(1);
         Assert.InRange((double)explicitPage.Width, 299.9D, 300.1D);
@@ -2191,7 +2191,7 @@ public sealed class PdfRenderingProfileTests {
         options.PdfOptions!.PageSetup.Size = new PdfPageSize(OfficeIMO.OfficeLength.Points(612),OfficeIMO.OfficeLength.Points(792));
         byte[] explicitlySized = (OfficeIMO.Excel.Pdf.ExcelPdfConverterExtensions.ToPdf(
             workbook,
-            options)).ToBytes(options:new global::OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
+            options)).ToBytes(options:new global::OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
 
         using var pdf = UglyToad.PdfPig.PdfDocument.Open(explicitlySized);
         UglyToad.PdfPig.Content.Page page = pdf.GetPage(1);
@@ -2217,7 +2217,7 @@ public sealed class PdfRenderingProfileTests {
             excel.AddSheet("Profile").Cell(1, 1).Value("Excel profile proof");
             excelPdf = (OfficeIMO.Excel.Pdf.ExcelPdfConverterExtensions.ToPdf(
                 excel,
-                new OfficeIMO.Excel.Pdf.ExcelPdfExportOptions().RenderingProfile(profile))).ToBytes(options:new global::OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
+                new OfficeIMO.Excel.Pdf.ExcelPdfExportOptions().RenderingProfile(profile))).ToBytes(options:new global::OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
         }
 
         byte[] powerPointPdf;
@@ -2228,7 +2228,7 @@ public sealed class PdfRenderingProfileTests {
             powerPointPdf = (OfficeIMO.PowerPoint.Pdf.PowerPointPdfConverterExtensions.ToPdf(
                 powerPoint,
                 new OfficeIMO.PowerPoint.Pdf.PowerPointPdfExportOptions()
-                    .RenderingProfile(profile))).ToBytes(options:new global::OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
+                    .RenderingProfile(profile))).ToBytes(options:new global::OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
         }
 
         Assert.Contains("Word profile proof", PdfReadDocument.Open(wordPdf).ExtractText());
@@ -2362,7 +2362,7 @@ public sealed class PdfRenderingProfileTests {
     }
 
     [Fact]
-    public void RejectedProfileDoesNotCreateAdapterPdfOptions() {
+    public void RejectedProfileLeavesAdapterPdfFontsUnchanged() {
         var fonts = new OfficeFontFaceCollection();
         for (int index = 0; index <= PdfCreateOptions.MaximumNamedFontFamilies; index++) {
             fonts.Add(
@@ -2391,13 +2391,13 @@ public sealed class PdfRenderingProfileTests {
                         break;
                 }
             });
-            Assert.Null(adapter switch {
+            Assert.Empty(adapter switch {
                 OfficeIMO.Word.Pdf.WordPdfExportOptions word =>
-                    word.PdfOptions,
+                    word.PdfOptions.NamedFontFamilies,
                 OfficeIMO.Excel.Pdf.ExcelPdfExportOptions excel =>
-                    excel.PdfOptions,
+                    excel.PdfOptions.NamedFontFamilies,
                 OfficeIMO.PowerPoint.Pdf.PowerPointPdfExportOptions powerPoint =>
-                    powerPoint.PdfOptions,
+                    powerPoint.PdfOptions.NamedFontFamilies,
                 _ => throw new InvalidOperationException()
             });
         }
@@ -2413,7 +2413,7 @@ public sealed class PdfRenderingProfileTests {
                 "The PDF adapter font-configuration state was not found."));
 
     [Fact]
-    public void PowerPointFailedProfileDoesNotCreatePdfOptions() {
+    public void PowerPointFailedProfileLeavesPdfFontsUnchanged() {
         var fonts = new OfficeFontFaceCollection();
         for (int index = 0; index <= PdfCreateOptions.MaximumNamedFontFamilies; index++) {
             fonts.Add(
@@ -2427,7 +2427,7 @@ public sealed class PdfRenderingProfileTests {
                 "too-many-families",
                 fonts)));
 
-        Assert.Null(options.PdfOptions);
+        Assert.Empty(options.PdfOptions.NamedFontFamilies);
         Assert.False(options.HasExplicitPdfFontConfiguration);
     }
 
@@ -2445,7 +2445,7 @@ public sealed class PdfRenderingProfileTests {
             OfficeRenderingProfileApplyMode.Replace);
 
         Assert.False(options.HasExplicitPdfFontConfiguration);
-        Assert.False(options.CloneForConversion().HasExplicitPdfFontConfiguration);
+        Assert.False(options.Clone().HasExplicitPdfFontConfiguration);
     }
 
     [Fact]
@@ -2463,7 +2463,7 @@ public sealed class PdfRenderingProfileTests {
             OfficeRenderingProfileApplyMode.Replace);
 
         Assert.True(options.HasExplicitPdfFontConfiguration);
-        Assert.True(options.CloneForConversion().HasExplicitPdfFontConfiguration);
+        Assert.True(options.Clone().HasExplicitPdfFontConfiguration);
         Assert.Empty(options.PdfOptions!.NamedFontFamilies);
     }
 
@@ -2482,7 +2482,7 @@ public sealed class PdfRenderingProfileTests {
             OfficeRenderingProfileApplyMode.Replace);
 
         Assert.True(options.HasExplicitPdfFontConfiguration);
-        Assert.True(options.CloneForConversion().HasExplicitPdfFontConfiguration);
+        Assert.True(options.Clone().HasExplicitPdfFontConfiguration);
         Assert.Empty(options.PdfOptions!.NamedFontFamilies);
         Assert.Equal(PdfStandardFont.Courier, options.PdfOptions.DefaultFont);
     }
@@ -2499,7 +2499,7 @@ public sealed class PdfRenderingProfileTests {
             OfficeRenderingProfileApplyMode.Replace);
 
         Assert.True(options.HasExplicitPdfFontConfiguration);
-        Assert.True(options.CloneForConversion().HasExplicitPdfFontConfiguration);
+        Assert.True(options.Clone().HasExplicitPdfFontConfiguration);
         Assert.Equal(13, options.PdfOptions.DefaultFontSize.ToPoints());
     }
 
@@ -2557,7 +2557,7 @@ public sealed class PdfRenderingProfileTests {
 
         Assert.False(options.HasExplicitPdfDefaultFontSizeConfiguration);
         Assert.False(
-            options.CloneForConversion()
+            options.Clone()
                 .HasExplicitPdfDefaultFontSizeConfiguration);
         using var parsed = UglyToad.PdfPig.PdfDocument.Open(pdf);
         double pointSize = Assert.Single(
@@ -2568,7 +2568,7 @@ public sealed class PdfRenderingProfileTests {
         options.PdfOptions!.DefaultFontSize = global::OfficeIMO.OfficeLength.Points(13D);
         Assert.True(options.HasExplicitPdfDefaultFontSizeConfiguration);
         Assert.True(
-            options.CloneForConversion()
+            options.Clone()
                 .HasExplicitPdfDefaultFontSizeConfiguration);
     }
 

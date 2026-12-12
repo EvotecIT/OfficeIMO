@@ -131,7 +131,7 @@ public partial class Word {
     private static PdfPigDocument RenderFloatingEdgePdf(WordDocument document) {
         using WordDocument loaded = WordDocument.Load(new MemoryStream(document.ToBytes(WordFileFormat.Docx)));
         return PdfPigDocument.Open(loaded.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false })
-            .ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
+            .ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }));
     }
 
     private static UglyToad.PdfPig.Content.Word FindFloatingEdgeWord(PdfPigDocument pdf, string token) =>

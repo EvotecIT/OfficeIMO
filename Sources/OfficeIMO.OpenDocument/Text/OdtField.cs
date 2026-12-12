@@ -75,10 +75,12 @@ public sealed class OdtField {
 
     internal static bool TryGetKind(XName name, out OdtFieldKind kind) {
         bool found = OdfTextField.TryGetKind(name, out OdfTextFieldKind nativeKind);
-        kind = (OdtFieldKind)nativeKind; return found;
+        kind = (OdtFieldKind)nativeKind;
+        return found && Enum.IsDefined(typeof(OdtFieldKind), kind);
     }
 
     internal static XElement CreateElement(OdtFieldKind kind, string? displayText) {
+        if (!Enum.IsDefined(typeof(OdtFieldKind), kind)) throw new ArgumentOutOfRangeException(nameof(kind));
         return OdfTextField.Create((OdfTextFieldKind)kind, displayText);
     }
     private XElement EnsureMaterialized() {

@@ -188,7 +188,7 @@ public sealed class WordPdfReportedTabTests {
             IncludePageNumbers = false,
             PageSize = new PdfPageSize(OfficeIMO.OfficeLength.Points(612),OfficeIMO.OfficeLength.Points(792)),
             Margins = PdfPageMargins.Uniform(OfficeIMO.OfficeLength.Points(72)),
-            FontFamily = "Helvetica"
+            PdfOptions = { FontFamily = "Helvetica" }
         }).ToBytes();
         Assert.Equal("%PDF", System.Text.Encoding.ASCII.GetString(bytes, 0, 4));
         Assert.Equal(before, ReportedTabSnapshot(document));

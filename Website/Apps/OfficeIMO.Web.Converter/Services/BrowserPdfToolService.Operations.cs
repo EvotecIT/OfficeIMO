@@ -94,9 +94,9 @@ internal sealed partial class BrowserPdfToolService {
             entries = source.ExtractAssetsTo(path => archive.CreateEntry(path, CompressionLevel.Fastest).Open(),
                 new PdfAssetExtractionOptions {
                     CompositeSoftMasks = !request.PreserveImageFormat,
-                    MaximumPages = BrowserPdfPolicy.MaxPages,
-                    MaximumOutputBytes = BrowserPdfPolicy.MaxAssetSerializedBytes,
-                    MaximumInspectionWork = BrowserPdfPolicy.MaxAssetInspectionWork
+                    MaxPages = BrowserPdfPolicy.MaxPages,
+                    MaxOutputBytes = BrowserPdfPolicy.MaxAssetSerializedBytes,
+                    MaxInspectionWork = BrowserPdfPolicy.MaxAssetInspectionWork
                 }, CancellationToken.None);
         }
 

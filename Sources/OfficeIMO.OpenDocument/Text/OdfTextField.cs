@@ -9,7 +9,15 @@ public enum OdfTextFieldKind {
     /// <summary>Date.</summary>
     Date,
     /// <summary>Time.</summary>
-    Time
+    Time,
+    /// <summary>Document title.</summary>
+    Title,
+    /// <summary>Document subject.</summary>
+    Subject,
+    /// <summary>Document description.</summary>
+    Description,
+    /// <summary>Document initial-creator.</summary>
+    InitialCreator
 }
 
 /// <summary>A basic native field. Other field kinds remain preserved as opaque inline XML.</summary>
@@ -39,13 +47,22 @@ public sealed partial class OdfTextField {
         else if (name == OdfNamespaces.Text + "page-count") kind = OdfTextFieldKind.PageCount;
         else if (name == OdfNamespaces.Text + "date") kind = OdfTextFieldKind.Date;
         else if (name == OdfNamespaces.Text + "time") kind = OdfTextFieldKind.Time;
+        else if (name == OdfNamespaces.Text + "title") kind = OdfTextFieldKind.Title;
+        else if (name == OdfNamespaces.Text + "subject") kind = OdfTextFieldKind.Subject;
+        else if (name == OdfNamespaces.Text + "description") kind = OdfTextFieldKind.Description;
+        else if (name == OdfNamespaces.Text + "initial-creator") kind = OdfTextFieldKind.InitialCreator;
         else { kind = default; return false; }
         return true;
     }
     internal static XElement Create(OdfTextFieldKind kind, string? text) {
         string token = kind switch {
             OdfTextFieldKind.PageNumber => "page-number", OdfTextFieldKind.PageCount => "page-count",
-            OdfTextFieldKind.Date => "date", OdfTextFieldKind.Time => "time", _ => throw new ArgumentOutOfRangeException(nameof(kind))
+            OdfTextFieldKind.Date => "date", OdfTextFieldKind.Time => "time",
+            OdfTextFieldKind.Title => "title",
+            OdfTextFieldKind.Subject => "subject",
+            OdfTextFieldKind.Description => "description",
+            OdfTextFieldKind.InitialCreator => "initial-creator",
+            _ => throw new ArgumentOutOfRangeException(nameof(kind))
         };
         return new XElement(OdfNamespaces.Text + token, text ?? string.Empty);
     }

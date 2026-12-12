@@ -3,16 +3,16 @@ using PdfCore = OfficeIMO.Pdf;
 namespace OfficeIMO.Rtf.Pdf;
 
 internal static partial class RtfPdfConverter {
-    internal static PdfCore.PdfDocument Convert(RtfDocument document, RtfPdfExportOptions? options) {
+    // Takes the validated snapshot from RtfPdfExportOptions.CreateEffective; its PdfOptions stay as the caller set them,
+    // while page setup and fonts are applied to a working copy.
+    internal static PdfCore.PdfDocument Convert(RtfDocument document, RtfPdfExportOptions normalized) {
         ArgumentNullException.ThrowIfNull(document);
 
         RtfTableTraversalGuard.ValidateDocument(document);
-        RtfPdfExportOptions normalized = options ?? new RtfPdfExportOptions();
-        normalized.PdfOptions = normalized.PdfOptions?.CreateDocumentSnapshot(useThemeDefaults: false);
         foreach (RtfConversionDiagnostic diagnostic in document.GetStyleConversionDiagnostics().NativeDiagnostics) {
             AddConversionWarning(normalized, diagnostic.Code, diagnostic.SourcePath ?? "Styles", diagnostic.Message, diagnostic.Action);
         }
-        PdfCore.PdfCreateOptions pdfOptions = normalized.PdfOptions ?? PdfCore.PdfCreateOptions.CreateNeutralOptions();
+        PdfCore.PdfCreateOptions pdfOptions = normalized.PdfOptions.Clone();
         // RTF leaves pair kerning disabled unless a run supplies a positive threshold.
         pdfOptions.TextKerning = false;
         if (!pdfOptions.HasExplicitTextWhitespaceConfiguration) {
@@ -24,7 +24,7 @@ internal static partial class RtfPdfConverter {
             document,
             pdfOptions,
             normalized);
-        if (normalized.ResourcePolicy.AllowSystemFontEmbedding) {
+        if (pdfOptions.ResourcePolicy.AllowSystemFontEmbedding) {
             pdfOptions.ApplyDefaultFontEmbedding(standardMetrics: true);
         } else {
             pdfOptions.EmbedDefaultFonts = false;
@@ -127,7 +127,7 @@ internal static partial class RtfPdfConverter {
                 state.PreviousBodyParagraph = paragraph;
                 RenderParagraph(document, paragraph, pdf, options, state);
                 break;
-            case RtfTable table when options.IncludeTables:
+            case RtfTable table when options.Includes(RtfPdfContent.Tables):
                 RenderTable(document, table, pdf, options, state);
                 break;
             case RtfTable:

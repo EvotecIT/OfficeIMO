@@ -138,7 +138,7 @@ namespace OfficeIMO.Examples.PowerPoint {
             presentation.SaveAsPdf(handoutPath, new PowerPointPdfExportOptions {
                 PageLayout = PowerPointPdfPageLayout.Handouts,
                 HandoutSlidesPerPage = 3,
-                IncludeSpeakerNotes = true
+                Content = PowerPointPdfContent.Default
             });
             var htmlOptions = new PowerPointHtmlExportOptions {
                 Profile = OfficeHtmlConversionProfile.PowerPointVisualReview

@@ -22,9 +22,9 @@ public sealed class HtmlPdfExportOptions : HtmlRenderOptions, IHtmlPrintRenderOp
     private int _maxOutlinedTextCharactersPerRun = 16_384;
     private int _maxOutlinedTextPathCommands = 1_000_000;
     private double? _printLayoutWidthCssPixels;
-    private PdfCore.PdfResourcePolicy _resourcePolicy = PdfCore.PdfResourcePolicy.CreateLibraryFontDefault();
     private PdfCore.PdfCreateOptions _documentOptions = new PdfCore.PdfCreateOptions {
-        CompressContentStreams = true
+        CompressContentStreams = true,
+        TextShapingMode = PdfCore.PdfTextShapingMode.LatinLigatures
     }.EnableTaggedPdfCatalogMarkers();
 
     internal HtmlRenderResourceResolver? EmbeddedPackageResourceResolver { get; set; }
@@ -37,6 +37,8 @@ public sealed class HtmlPdfExportOptions : HtmlRenderOptions, IHtmlPrintRenderOp
     internal DrawingCore.OfficePageSize? PrintOutputPageSize { get; set; }
     // One approved library-selected face snapshot supplies both layout and PDF paint.
     internal PdfCore.PdfEmbeddedFontFamily? LibrarySelectedDefaultFontFamily { get; set; }
+    // The PDF size limit of a PDF-encoder request; image encoders keep their own byte budget.
+    internal long? PdfOutputByteLimit { get; set; }
     /// <summary>Creates direct paged HTML-to-PDF options using the standard defaults.</summary>
     public HtmlPdfExportOptions() {
         Mode = HtmlRenderMode.Paged;
@@ -57,17 +59,6 @@ public sealed class HtmlPdfExportOptions : HtmlRenderOptions, IHtmlPrintRenderOp
             UrlPolicy = HtmlUrlPolicy.Intersect(UrlPolicy, HtmlUrlPolicy.CreateHyperlinkProfile());
         }
     }
-
-    /// <summary>OfficeIMO-managed font fallback groups used by generated PDF text.</summary>
-    public PdfCore.PdfTextFallbackFeatures TextFallbacks { get; set; } =
-        PdfCore.PdfTextFallbackFeatures.Default |
-        PdfCore.PdfTextFallbackFeatures.MultilingualFonts;
-
-    /// <summary>Dependency-free shaping mode used by generated PDF text.</summary>
-    public PdfCore.PdfTextShapingMode TextShapingMode { get; set; } = PdfCore.PdfTextShapingMode.LatinLigatures;
-
-    /// <summary>Optional caller-supplied embedded font family used by generated PDF text.</summary>
-    public PdfCore.PdfEmbeddedFontFamily? FontFamily { get; set; }
 
     /// <summary>
     /// Converts supported standard HTML inputs, text areas, and selects into interactive AcroForm fields.
@@ -101,11 +92,7 @@ public sealed class HtmlPdfExportOptions : HtmlRenderOptions, IHtmlPrintRenderOp
     /// </summary>
     public double? PrintLayoutWidthCssPixels {
         get => _printLayoutWidthCssPixels;
-        set {
-            if (value.HasValue && (value.Value <= 0D || double.IsNaN(value.Value) || double.IsInfinity(value.Value)))
-                throw new ArgumentOutOfRangeException(nameof(value));
-            _printLayoutWidthCssPixels = value;
-        }
+        set => _printLayoutWidthCssPixels = value;
     }
 
     /// <summary>
@@ -114,10 +101,7 @@ public sealed class HtmlPdfExportOptions : HtmlRenderOptions, IHtmlPrintRenderOp
     /// </summary>
     public int MaxOutlinedTextCharactersPerRun {
         get => _maxOutlinedTextCharactersPerRun;
-        set {
-            ArgumentOutOfRangeException.ThrowIfNegativeOrZero(value);
-            _maxOutlinedTextCharactersPerRun = value;
-        }
+        set => _maxOutlinedTextCharactersPerRun = value;
     }
 
     /// <summary>
@@ -125,35 +109,31 @@ public sealed class HtmlPdfExportOptions : HtmlRenderOptions, IHtmlPrintRenderOp
     /// </summary>
     public int MaxOutlinedTextPathCommands {
         get => _maxOutlinedTextPathCommands;
-        set {
-            ArgumentOutOfRangeException.ThrowIfNegativeOrZero(value);
-            _maxOutlinedTextPathCommands = value;
-        }
+        set => _maxOutlinedTextPathCommands = value;
     }
 
     /// <summary>
-    /// PDF writer settings used for the generated document, including file version,
-    /// forward-only serialization, tagging, compliance groundwork, and output intents.
+    /// PDF writer settings used for the generated document: file version, tagging, compliance groundwork, output intents,
+    /// encryption, metadata, the host-resource policy (<see cref="PdfCore.PdfCreateOptions.ResourcePolicy"/>), font
+    /// fallbacks, text shaping and the body font (<see cref="PdfCore.PdfCreateOptions.FontFamily"/>).
     /// </summary>
     /// <remarks>
-    /// Conversion snapshots this value. HTML-specific font and shaping properties are
-    /// then applied as explicit adapter overrides.
+    /// Conversion works on a snapshot of this value. Pages take their size and margins from
+    /// <see cref="HtmlRenderOptions.PageSize"/> and <see cref="HtmlRenderOptions.Margins"/>, so page size and margins set
+    /// here are rejected. <see cref="HtmlRenderOptions.DefaultFontFamily"/> stays the CSS family list used for layout.
+    /// To embed a caller-supplied font for default text, register it with
+    /// <see cref="PdfCore.PdfCreateOptions.RegisterNamedFontFamily"/> and set <see cref="PdfCore.PdfCreateOptions.FontFamily"/>
+    /// to its name; a name that is not registered is rejected.
+    /// Metadata values set here replace the HTML document's own title, author, subject and keywords.
+    /// When <c>PdfOptions.TextShapingProvider</c> is set it is used for both layout and PDF text;
+    /// otherwise the inherited <c>TextShapingProvider</c> is. Limit the PDF size with
+    /// <see cref="OfficeOutputOptions.MaxOutputBytes"/>, not <see cref="PdfCore.PdfCreateOptions.MaxGeneratedOutputBytes"/>.
+    /// The default instance uses the balanced shared <see cref="PdfCore.PdfResourcePolicy.CreateDefault"/> policy and
+    /// Latin ligature shaping.
     /// </remarks>
     public PdfCore.PdfCreateOptions PdfOptions {
         get => _documentOptions;
         set => _documentOptions = value ?? throw new ArgumentNullException(nameof(value));
-    }
-
-    /// <summary>Optional host-provided shaping seam used with caller-supplied or resolved embedded fonts.</summary>
-    public new DrawingCore.IOfficeTextShapingProvider? TextShapingProvider {
-        get => base.TextShapingProvider;
-        set => base.TextShapingProvider = value;
-    }
-
-    /// <summary>Host-resource policy. Defaults to library-selected installed fonts and bounded in-source resources; document-selected host fonts, local files and remote reads are disabled.</summary>
-    public PdfCore.PdfResourcePolicy ResourcePolicy {
-        get => _resourcePolicy;
-        set => _resourcePolicy = value ?? throw new ArgumentNullException(nameof(value));
     }
 
     /// <summary>Creates an independent options snapshot, including nested PDF and resource options.</summary>
@@ -162,13 +142,55 @@ public sealed class HtmlPdfExportOptions : HtmlRenderOptions, IHtmlPrintRenderOp
     /// <inheritdoc />
     protected override OfficeOutputOptions CloneCore() => new HtmlPdfExportOptions(this);
 
+    /// <inheritdoc />
+    protected override void ValidateCore() {
+        base.ValidateCore();
+        if (_printLayoutWidthCssPixels.HasValue && (_printLayoutWidthCssPixels.Value <= 0D
+            || double.IsNaN(_printLayoutWidthCssPixels.Value) || double.IsInfinity(_printLayoutWidthCssPixels.Value))) {
+            throw new ArgumentOutOfRangeException(nameof(PrintLayoutWidthCssPixels), "PrintLayoutWidthCssPixels must be a positive finite width.");
+        }
+        if (_maxOutlinedTextCharactersPerRun <= 0) {
+            throw new ArgumentOutOfRangeException(nameof(MaxOutlinedTextCharactersPerRun), "MaxOutlinedTextCharactersPerRun must be positive.");
+        }
+        if (_maxOutlinedTextPathCommands <= 0) {
+            throw new ArgumentOutOfRangeException(nameof(MaxOutlinedTextPathCommands), "MaxOutlinedTextPathCommands must be positive.");
+        }
+        if (PdfOptions.HasExplicitPageSize || PdfOptions.HasExplicitMargins) {
+            throw new ArgumentException("HTML-to-PDF pages use the PageSize and Margins of the HTML options; PdfOptions page size and margins are not supported.", nameof(PdfOptions));
+        }
+        if (PdfOptions.FontFamily is { Length: > 0 } fontFamily && !PdfOptions.NamedFontFamilies.ContainsKey(fontFamily)) {
+            throw new ArgumentException("PdfOptions.FontFamily '" + fontFamily + "' is not registered. Register the font with PdfOptions.RegisterNamedFontFamily, or set DefaultFontFamily to use an installed font.", nameof(PdfOptions));
+        }
+        if (PdfOptions.MaxGeneratedOutputBytes != null) {
+            throw new ArgumentException("Set MaxOutputBytes on HtmlPdfExportOptions instead of PdfOptions.MaxGeneratedOutputBytes.", nameof(PdfOptions));
+        }
+    }
+
+    // The host-resource policy, fallbacks and shaping mode belong to PdfOptions; conversion code reads them here.
+    internal PdfCore.PdfResourcePolicy ResourcePolicy => PdfOptions.ResourcePolicy;
+    internal PdfCore.PdfTextFallbackFeatures TextFallbacks => PdfOptions.TextFallbacks;
+    internal PdfCore.PdfTextShapingMode TextShapingMode => PdfOptions.TextShapingMode;
+
+    /// <summary>The embedded family registered under <see cref="PdfCore.PdfCreateOptions.FontFamily"/>, if any.</summary>
+    internal PdfCore.PdfEmbeddedFontFamily? ConfiguredFontFamily =>
+        PdfOptions.FontFamily is { Length: > 0 } name && PdfOptions.NamedFontFamilies.TryGetValue(name, out PdfCore.PdfEmbeddedFontFamily? family)
+            ? family
+            : null;
+
+    /// <summary>The validated copy one conversion works on.</summary>
+    internal static HtmlPdfExportOptions CreateEffective(HtmlPdfExportOptions? options) {
+        HtmlPdfExportOptions effective = (options ?? new HtmlPdfExportOptions()).Clone();
+        effective.Validate();
+        return effective;
+    }
+
     /// <summary>Gets a snapshot of the active HTML resource policy.</summary>
     public HtmlPdfResourcePolicySummary ResourcePolicySummary => HtmlPdfResourcePolicySummary.From(this);
 
     /// <summary>
     /// Creates options for PNG, JPEG, TIFF, WebP or SVG render requests from shared render options.
     /// Text is measured and painted through the PDF engine, while the URL and resource policy of
-    /// <paramref name="source"/> stays authoritative instead of <see cref="ResourcePolicy"/>.
+    /// <paramref name="source"/> stays authoritative instead of the resource policy on <see cref="PdfOptions"/>.
     /// PDF-capable options are returned unchanged.
     /// </summary>
     /// <param name="source">Shared render options, or null for the defaults.</param>
@@ -223,10 +245,8 @@ public sealed class HtmlPdfExportOptions : HtmlRenderOptions, IHtmlPrintRenderOp
 
     private void CopyPdfSettingsFrom(HtmlPdfExportOptions source) {
         PreservesHtmlResourcePolicy = source.PreservesHtmlResourcePolicy;
-        TextFallbacks = source.TextFallbacks;
-        TextShapingMode = source.TextShapingMode;
-        FontFamily = source.FontFamily;
         LibrarySelectedDefaultFontFamily = source.LibrarySelectedDefaultFontFamily;
+        PdfOutputByteLimit = source.PdfOutputByteLimit;
         InteractiveFormControls = source.InteractiveFormControls;
         MathMlSourceModificationDate = source.MathMlSourceModificationDate;
         PrintLayoutWidthCssPixels = source.PrintLayoutWidthCssPixels;
@@ -235,8 +255,6 @@ public sealed class HtmlPdfExportOptions : HtmlRenderOptions, IHtmlPrintRenderOp
         MaxOutlinedTextCharactersPerRun = source.MaxOutlinedTextCharactersPerRun;
         MaxOutlinedTextPathCommands = source.MaxOutlinedTextPathCommands;
         PdfOptions = source.PdfOptions.Clone();
-        TextShapingProvider = source.TextShapingProvider;
-        ResourcePolicy = source.ResourcePolicy.Clone();
         EmbeddedPackageResourceResolver = source.EmbeddedPackageResourceResolver;
         EmbeddedPackageHostResourceUrlPolicy = source.EmbeddedPackageHostResourceUrlPolicy?.Clone();
         EmbeddedPackageConfiguredResourceResolver = source.EmbeddedPackageConfiguredResourceResolver;

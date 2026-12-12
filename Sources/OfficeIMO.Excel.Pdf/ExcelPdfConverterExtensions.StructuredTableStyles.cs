@@ -14,7 +14,7 @@ namespace OfficeIMO.Excel.Pdf {
                 }
 
                 ExcelBuiltInTableStylePalette? palette = null;
-                if (options.UseWorksheetCellStyles && !ExcelBuiltInTableStylePaletteResolver.TryCreate(
+                if (options.Uses(ExcelPdfWorksheetFeatures.CellStyles) && !ExcelBuiltInTableStylePaletteResolver.TryCreate(
                         document,
                         table.StyleName,
                         out palette)) {
@@ -41,7 +41,7 @@ namespace OfficeIMO.Excel.Pdf {
                     palette));
             }
 
-            if (options.UseWorksheetCellStyles) AddPivotTableVisuals(document, sheetName, visuals);
+            if (options.Uses(ExcelPdfWorksheetFeatures.CellStyles)) AddPivotTableVisuals(document, sheetName, visuals);
             return visuals;
         }
 

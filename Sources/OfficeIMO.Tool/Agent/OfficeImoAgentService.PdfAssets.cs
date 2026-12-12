@@ -18,8 +18,8 @@ internal sealed partial class OfficeImoAgentService {
         };
         var extractionOptions = new PdfAssetExtractionOptions {
             CompositeSoftMasks = compositeSoftMasks,
-            MaximumPages = settings.MaximumPages,
-            MaximumOutputBytes = settings.MaximumOutputBytes
+            MaxPages = settings.MaximumPages,
+            MaxOutputBytes = settings.MaximumOutputBytes
         };
 
         IReadOnlyList<string> files = PdfAssetOutput.WriteDirectory(destination, create => {

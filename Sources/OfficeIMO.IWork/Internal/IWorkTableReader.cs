@@ -440,7 +440,8 @@ internal static partial class IWorkTableReader {
                     int encodedOffset = offsets[column * 2] | offsets[column * 2 + 1] << 8;
                     if (encodedOffset == ushort.MaxValue) continue;
                     int offset = hasWideOffsets ? checked(encodedOffset * 4) : encodedOffset;
-                    IWorkTableCell cell = DecodeCell(buffer, offset, cellLimits[offset],
+                    if (!cellLimits.TryGetValue(offset, out int limit)) continue;
+                    IWorkTableCell cell = DecodeCell(buffer, offset, limit,
                         checked((int)zeroBasedRow + 1), column + 1,
                         strings, richStrings, formulas, numberFormats, cellStyles, textStyles, source.Options, projectionBudget, comments,
                         formulaRichStringIdentifiers, nonFormulaRichStringIdentifiers);

@@ -7,12 +7,9 @@ internal static partial class PdfWordConverter {
     internal static PdfWordConversionResult ConvertVisualPages(PdfCore.PdfDocument source, PdfWordExportOptions options) {
         var token = options.CancellationToken;
         token.ThrowIfCancellationRequested();
-        var renderOptions = new PdfCore.PdfImageExportOptions {
-            Scale = options.Dpi / 96D, PageSelector = options.ReadOptions?.PageSelection?.ToPageSelector(),
-            MaxOutputs = options.MaxPages, MaxRasterPixels = options.MaxPixelsPerPage,
-            RasterOverflowBehavior = global::OfficeIMO.Drawing.OfficeRasterOverflowBehavior.Throw,
-            MaxOutputBytesPerPage = options.MaxOutputBytesPerPage, MaxOutputBytes = options.MaxTotalOutputBytes
-        };
+        PdfCore.PdfImageExportOptions renderOptions = options.PageImages.Clone();
+        renderOptions.PageSelector = options.ReadOptions?.PageSelection?.ToPageSelector();
+        renderOptions.MaxOutputs = options.MaxPages;
         var pages = source.Render.Pages(renderOptions, token);
         if (pages.Count == 0) throw new InvalidOperationException("Select at least one PDF page for visual Word conversion.");
         WordDocument target = WordDocument.Create();
@@ -116,7 +113,7 @@ internal static partial class PdfWordConverter {
                 paragraph.LineSpacingBefore = paragraph.LineSpacingAfter = global::OfficeIMO.OfficeLength.Zero;
                 paragraph.LineSpacing = WordLineSpacing.Exact(global::OfficeIMO.OfficeLength.Points(1));
                 using var stream = new MemoryStream(bytes, writable: false);
-                WordImage image = paragraph.AddImage(stream, "page-" + page.PageNumber + ".png", OfficeIMO.OfficeLength.Pixels(width * 96D / 72D), OfficeIMO.OfficeLength.Pixels(height * 96D / 72D), options: new OfficeIMO.Word.WordImageOptions { Wrapping = WordImageTextWrapping.InFrontOfText, AltText = "PDF page " + page.PageNumber });
+                WordImage image = paragraph.AddImage(stream, "page-" + page.PageNumber + (page.Format == OfficeImageExportFormat.Jpeg ? ".jpg" : ".png"), OfficeIMO.OfficeLength.Pixels(width * 96D / 72D), OfficeIMO.OfficeLength.Pixels(height * 96D / 72D), options: new OfficeIMO.Word.WordImageOptions { Wrapping = WordImageTextWrapping.InFrontOfText, AltText = "PDF page " + page.PageNumber });
                 image.HorizontalPositionRelativeFrom = WordHorizontalRelativePosition.Page;
                 image.VerticalPositionRelativeFrom = WordVerticalRelativePosition.Page;
                 image.HorizontalPositionOffset = image.VerticalPositionOffset = OfficeLength.Zero;

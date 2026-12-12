@@ -56,7 +56,7 @@ public sealed partial class HtmlRenderingTests {
     [Fact]
     public void HtmlMathMlPdf_PortablePolicyRetainsExplicitInMemoryMathematicalFace() {
         var options = new HtmlPdfExportOptions {
-            ResourcePolicy = OfficeIMO.Pdf.PdfResourcePolicy.CreatePortableDeterministic()
+            PdfOptions = { ResourcePolicy = OfficeIMO.Pdf.PdfResourcePolicy.CreatePortableDeterministic() }
         };
         options.Fonts.Add("math", ManagedTextShapingTestAssets.CreateFont('x'));
         HtmlPdfRenderResult result = HtmlPdfRenderedConverter.Convert(

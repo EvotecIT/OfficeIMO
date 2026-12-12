@@ -124,11 +124,10 @@ public sealed class HtmlPortableBrowserFontProfile {
         var options = new HtmlPdfExportOptions {
             DefaultFontFamily = DefaultLayoutFontFamilies,
             PdfOptions = CreatePdfOptions(textShapingProvider),
-            FontFamily = _defaultPdfFontFamily,
-            TextShapingMode = PdfTextShapingMode.LatinLigatures,
-            TextShapingProvider = textShapingProvider,
-            ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic()
+            TextShapingProvider = textShapingProvider
         };
+        options.PdfOptions.FontFamily = _defaultPdfFontFamily.FamilyName;
+        options.PdfOptions.ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic();
         options.UseRenderingProfile(FontPack.CreateRenderingProfile(textShapingProvider));
         options.DefaultFontFamily = DefaultLayoutFontFamilies;
         return options;

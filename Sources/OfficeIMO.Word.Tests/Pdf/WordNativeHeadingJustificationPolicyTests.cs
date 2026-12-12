@@ -52,8 +52,10 @@ public sealed class WordNativeHeadingJustificationPolicyTests {
             string authoredDocument = WordPartXml.Document(document).OuterXml;
             string authoredStyles = WordPartXml.Styles(document).OuterXml;
             byte[] bytes = document.ConvertToPdfWithEvidence(new WordPdfExportOptions {
-                IncludePageNumbers = false, PageSize = new PdfPageSize(OfficeIMO.OfficeLength.Points(300D),OfficeIMO.OfficeLength.Points(300D)),
-                Margins = PdfPageMargins.Uniform(OfficeIMO.OfficeLength.Points(30D)), FontFamily = "Helvetica"
+                IncludePageNumbers = false,
+                PageSize = new PdfPageSize(OfficeIMO.OfficeLength.Points(300D),OfficeIMO.OfficeLength.Points(300D)),
+                Margins = PdfPageMargins.Uniform(OfficeIMO.OfficeLength.Points(30D)),
+                PdfOptions = { FontFamily = "Helvetica" }
             }).ToBytes();
             Assert.Equal(authoredDocument, WordPartXml.Document(document).OuterXml);
             Assert.Equal(authoredStyles, WordPartXml.Styles(document).OuterXml);
@@ -114,8 +116,12 @@ public sealed class WordNativeHeadingJustificationPolicyTests {
         if (scenario == "both-break") target.Edit(p => p.Append(new W.Run(new W.Break()), Run("Short final words")));
         Assert.Empty(document.ValidateDocument());
         string authored = WordPartXml.Document(document).OuterXml;
-        byte[] bytes = document.ConvertToPdfWithEvidence(new WordPdfExportOptions { IncludePageNumbers = false,
-            PageSize = new PdfPageSize(OfficeIMO.OfficeLength.Points(300D),OfficeIMO.OfficeLength.Points(300D)), Margins = PdfPageMargins.Uniform(OfficeIMO.OfficeLength.Points(30D)), FontFamily = "Helvetica" }).ToBytes();
+        byte[] bytes = document.ConvertToPdfWithEvidence(new WordPdfExportOptions {
+            IncludePageNumbers = false,
+            PageSize = new PdfPageSize(OfficeIMO.OfficeLength.Points(300D),OfficeIMO.OfficeLength.Points(300D)),
+            Margins = PdfPageMargins.Uniform(OfficeIMO.OfficeLength.Points(30D)),
+            PdfOptions = { FontFamily = "Helvetica" }
+        }).ToBytes();
         Assert.Equal(authored, WordPartXml.Document(document).OuterXml);
         RetainEvidence(bytes, "heading-policy-" + scenario + "-" + (heading ? "heading" : "body") + "-" + (left ? "left" : "source"));
         using var pdf = PdfPigDocument.Open(bytes);

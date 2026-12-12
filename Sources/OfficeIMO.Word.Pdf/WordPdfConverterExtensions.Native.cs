@@ -16,6 +16,8 @@ namespace OfficeIMO.Word.Pdf {
         private const double NativeMinimumBodyHeight = 72D;
         private const double NativeHeaderFooterDefaultOffset = 18D;
         private const double NativeFooterDefaultOffset = 20D;
+        // Header and footer offset of new PDF settings; a different value is the caller's own.
+        private const double PdfDefaultRunningOffset = 18D;
 
         // OOXML auto line spacing is expressed in 240ths of Word's single-line
         // box. Resolve that box from the effective font instead of applying the
@@ -217,9 +219,9 @@ namespace OfficeIMO.Word.Pdf {
                     nativeFontMap,
                     listMarkers))
                 .Meta(
-                    title: options?.Title ?? properties.Title,
-                    author: options?.Author ?? properties.Creator,
-                    subject: options?.Subject ?? properties.Subject,
+                    title: options?.PdfOptions.Metadata.Title ?? properties.Title,
+                    author: options?.PdfOptions.Metadata.Author ?? properties.Creator,
+                    subject: options?.PdfOptions.Metadata.Subject ?? properties.Subject,
                     keywords: BuildNativeKeywords(options, properties));
 
             Dictionary<WordParagraph, (int Level, int Index)> listIndices = WordDocumentTraversal.BuildListIndices(document);

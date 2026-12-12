@@ -42,7 +42,7 @@ public sealed class WordPdfUnknownParagraphMarkupTests {
         wrapped?.Edit(paragraph => paragraph.AppendChild(Wrapper()));
 
         PdfDocumentConversionResult result = document.ConvertToPdfWithEvidence(new WordPdfExportOptions {
-            ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic()
+            PdfOptions = { ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic() }
         });
         return PdfReadDocument.Open(result.ToBytes(), new PdfLoadOptions { IncludeArtifactText = true }).ExtractText();
     }

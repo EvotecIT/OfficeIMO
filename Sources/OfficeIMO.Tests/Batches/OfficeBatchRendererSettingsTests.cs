@@ -15,8 +15,10 @@ public sealed class OfficeBatchRendererSettingsTests {
             var renderer = new WordPdfExportOptions {
                 PageSize = new PdfPageSize(OfficeLength.Points(500), OfficeLength.Points(700)),
                 Margins = new PdfPageMargins(OfficeLength.Points(30), OfficeLength.Points(40), OfficeLength.Points(50), OfficeLength.Points(60)),
-                Title = "Saved renderer", IncludePageNumbers = true, PageNumberFormat = "Page {PAGE}",
-                ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic()
+                IncludePageNumbers = true, PageNumberFormat = "Page {PAGE}",
+                PdfOptions = new PdfCreateOptions {
+                    Metadata = new PdfDocumentMetadata { Title = "Saved renderer" }, ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic()
+                }
             };
             new OfficeBatchOptions { InputPaths = [input], OutputDirectory = output, ConversionOptions = new() { Word = renderer } }.Save(path);
             var restored = OfficeBatchOptions.Load(path);
@@ -27,8 +29,8 @@ public sealed class OfficeBatchRendererSettingsTests {
             Assert.Equal(60, actual.Margins.Value.Bottom.ToPoints());
             Assert.True(actual.IncludePageNumbers);
             Assert.Equal("Page {PAGE}", actual.PageNumberFormat);
-            Assert.False(actual.ResourcePolicy.AllowSystemFontEmbedding);
-            Assert.False(actual.ResourcePolicy.AllowRemoteResourceResolution);
+            Assert.False(actual.PdfOptions.ResourcePolicy.AllowSystemFontEmbedding);
+            Assert.False(actual.PdfOptions.ResourcePolicy.AllowRemoteResourceResolution);
             var report = await OfficeConverter.ConvertAsync(restored);
             Assert.Equal(1, report.Summary.Completed);
             string pdfPath = Assert.Single(report.Items).OutputPath!;

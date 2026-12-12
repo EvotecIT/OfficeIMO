@@ -10,7 +10,8 @@ public sealed class IWorkConversionReport : OfficeConversionReport {
         IReadOnlyList<IWorkFormulaCellStatus>? formulaCells = null,
         IReadOnlyList<IWorkSourceReferenceIssue>? sourceReferenceIssues = null,
         IReadOnlyList<IWorkSourceDeclarationIssue>? sourceDeclarationIssues = null,
-        IReadOnlyList<IWorkSourceCellIssue>? sourceCellIssues = null) {
+        IReadOnlyList<IWorkSourceCellIssue>? sourceCellIssues = null,
+        IReadOnlyList<IWorkCellFidelityIssue>? cellFidelityIssues = null) {
         SourceKind = sourceKind;
         ProjectionKind = projectionKind;
         BuildVersions = Array.AsReadOnly(buildVersions.ToArray());
@@ -27,6 +28,7 @@ public sealed class IWorkConversionReport : OfficeConversionReport {
         FormulaSummary = new IWorkFormulaSummary(FormulaCells);
         SourceReferenceIssues = Array.AsReadOnly((sourceReferenceIssues ?? Array.Empty<IWorkSourceReferenceIssue>()).ToArray());
         SourceDeclarationIssues = Array.AsReadOnly((sourceDeclarationIssues ?? Array.Empty<IWorkSourceDeclarationIssue>()).ToArray());
+        CellFidelityIssues = Array.AsReadOnly((cellFidelityIssues ?? Array.Empty<IWorkCellFidelityIssue>()).ToArray());
         SourceCellIssues = Array.AsReadOnly((sourceCellIssues ?? Array.Empty<IWorkSourceCellIssue>()).ToArray());
         var fidelityDiagnostics = new List<OfficeDiagnostic>();
         foreach (IWorkDiagnostic diagnostic in NativeDiagnostics) {
@@ -130,6 +132,9 @@ public sealed class IWorkConversionReport : OfficeConversionReport {
     public IReadOnlyList<IWorkSourceDeclarationIssue> SourceDeclarationIssues { get; }
     /// <summary>Gets decoding failures for materialized selected cells, including visual fallback. Native error markers, inactive tables and unmaterialized storage are excluded. The inventory is bounded by the source-wide materialized-cell limit and does not establish destination cell outcomes.</summary>
     public IReadOnlyList<IWorkSourceCellIssue> SourceCellIssues { get; }
+    /// <summary>Gets identified source cells with unsupported selectors, unresolved style fields, omitted comments or approximate numeric values.
+    /// Absence does not establish complete fidelity.</summary>
+    public IReadOnlyList<IWorkCellFidelityIssue> CellFidelityIssues { get; }
     /// <summary>Gets source expression and cache assessments for declared formula cells, including supported headers in undecoded cells and visual fallback. These do not establish destination formula preservation or cache freshness.</summary>
     public IReadOnlyList<IWorkFormulaCellStatus> FormulaCells { get; }
     /// <summary>Gets aggregate source expression/cache assessment, including unassessed declared formulas. Unknown headers and inactive table records are excluded.</summary>

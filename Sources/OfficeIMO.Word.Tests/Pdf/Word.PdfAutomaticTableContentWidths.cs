@@ -47,9 +47,8 @@ public partial class Word {
         }
         using var pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions {
             IncludePageNumbers = false,
-            ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic(),
-            PdfOptions = new PdfCreateOptions { DefaultFont = PdfStandardFont.Courier }
-        }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
+            PdfOptions = new PdfCreateOptions { DefaultFont = PdfStandardFont.Courier, ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic() }
+        }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }));
         var letters = pdf.GetPage(1).Letters;
         var alpha = Assert.Single(letters, x => x.Value == "A");
         var bravo = Assert.Single(letters, x => x.Value == "B");
