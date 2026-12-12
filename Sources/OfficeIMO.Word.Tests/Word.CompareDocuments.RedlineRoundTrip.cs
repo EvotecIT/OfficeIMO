@@ -12,6 +12,7 @@ namespace OfficeIMO.Tests {
         /// </summary>
         [Theory]
         [InlineData("replace_body_ending_in_blank")]
+        [InlineData("replace_entire_text")]
         [InlineData("replace_with_sections")]
         [InlineData("replace_with_pages")]
         [InlineData("remove_opening_picture")]
@@ -147,6 +148,13 @@ namespace OfficeIMO.Tests {
                         target.AddParagraph("");
                         target.AddParagraph().Edit(p => p.Append(CreateRunContentControl("End", "end", "Closing")));
                         break;
+                    case "replace_entire_text":
+                        source.AddParagraph("Product list");
+                        source.AddParagraph("Engine temperature");
+                        source.AddParagraph("Brake pressure");
+                        target.AddParagraph("Library collection");
+                        target.AddParagraph("The publisher has provided copies for review by students.");
+                        break;
                     case "replace_body_ending_in_blank":
                         source.AddParagraph("");
                         source.AddParagraph("One");
@@ -198,6 +206,14 @@ namespace OfficeIMO.Tests {
 
             string outputPath = Path.Combine(_directoryWithFiles, $"compare_redline_roundtrip_{scenario}_output.docx");
             WordDocumentComparer.Compare(sourcePath, targetPath, outputPath, new WordComparisonOptions { RevisionAuthor = "OfficeIMO Tests" });
+            if (scenario == "replace_entire_text") {
+                using var comparison = DocumentFormat.OpenXml.Packaging.WordprocessingDocument.Open(outputPath, false);
+                var paragraphs = comparison.MainDocumentPart!.Document.Body!.Elements<Paragraph>().ToList();
+                Assert.Equal("Library collection", paragraphs[0].InnerText);
+                Assert.Equal("The publisher has provided copies for review by students.",
+                    string.Concat(paragraphs[1].Descendants<InsertedRun>().Select(run => run.InnerText)));
+                Assert.Equal("Product list", string.Concat(paragraphs[1].Descendants<DeletedText>().Select(text => text.Text)));
+            }
             if (scenario == "shared_heading") {
                 using var comparison = DocumentFormat.OpenXml.Packaging.WordprocessingDocument.Open(outputPath, false);
                 var unchanged = comparison.MainDocumentPart!.Document.Body!.Elements<Paragraph>().SelectMany(p => p.Elements<Run>());
