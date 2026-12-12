@@ -44,6 +44,12 @@ namespace OfficeIMO.Word {
                  (bodyReplacements.Any(pair => sourceEntries[pair.SourceIndex!.Value] == bodyEnd &&
                      targetEntries[pair.TargetIndex!.Value] != targetEnd) &&
                   (HasTrailingBlank(targetEnd, bodyEnd) || (bodyReplacements.Count > 1 && sectionedText))));
+            // A new list followed by blank paragraphs has a place for the removed
+            // text, even when a floating picture follows the last source text.
+            replacedTail |= bodyEnd != null && targetEnd != null && bodyEnd.Paragraph.Parent.Is(W, "body") &&
+                HasTrailingBlank(targetEnd, bodyEnd) &&
+                bodyReplacements.Any(pair => targetEntries[pair.TargetIndex!.Value] == targetEnd) &&
+                bodyReplacements.Any(pair => targetEntries[pair.TargetIndex!.Value].Paragraph.Child(W, "pPr").Child(W, "numPr").Exists);
             bool replacedBlock = firstReplacement is > 0 && bodyEnd != null && bodyEnd.Paragraph.Parent.Is(W, "body") &&
                 IsEmptyBodyParagraph(bodyEnd) && !HasFollowingParagraph(bodyEnd.Paragraph) &&
                 sourceEntries[firstReplacement.Value].Paragraph.PreviousSibling.Is(W, "p") &&

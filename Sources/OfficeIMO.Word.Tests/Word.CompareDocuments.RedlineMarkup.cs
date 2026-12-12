@@ -973,6 +973,49 @@ namespace OfficeIMO.Tests {
             }
         }
 
+        [Fact]
+        public void CompareStructureRedlinePreservesSpacingOfInsertedListItems() {
+            string prefix = Path.Combine(_directoryWithFiles, "compare_inserted_list_spacing");
+            string source = prefix + "_source.docx", target = prefix + "_target.docx", output = prefix + "_output.docx";
+            foreach (string path in new[] { source, target }) {
+                using (WordDocument document = WordDocument.Create(path)) {
+                    document.AddParagraph("Introduction");
+                    if (path == target) {
+                        var list = document.AddList(WordListStyle.Bulleted);
+                        list.AddItem("First");
+                        list.AddItem("Second");
+                    }
+                    document.AddParagraph("Conclusion");
+                    document.Save();
+                }
+                using var package = WordprocessingDocument.Open(path, true);
+                var main = package.MainDocumentPart!;
+                var styles = main.StyleDefinitionsPart!.Styles!;
+                styles.RemoveAllChildren<DocDefaults>();
+                if (path == source) {
+                    styles.PrependChild(new DocDefaults(new ParagraphPropertiesDefault(new ParagraphPropertiesBaseStyle(
+                        new SpacingBetweenLines { After = "160", Line = "278", LineRule = LineSpacingRuleValues.Auto }))));
+                } else {
+                    var second = main.Document.Body!.Elements<Paragraph>().Single(p => p.InnerText == "Second");
+                    second.ParagraphProperties!.SpacingBetweenLines = new SpacingBetweenLines { After = "80", Line = "300" };
+                }
+            }
+
+            WordDocumentComparer.Compare(source, target, output);
+            using (var redline = WordprocessingDocument.Open(output, false)) {
+                var main = redline.MainDocumentPart!;
+                SpacingBetweenLines Spacing(string text) => Assert.IsType<SpacingBetweenLines>(
+                    main.Document.Body!.Elements<Paragraph>().Single(p => p.InnerText == text).ParagraphProperties?.SpacingBetweenLines);
+                Assert.Equal(("0", "240", LineSpacingRuleValues.Auto), (Spacing("First").After!.Value, Spacing("First").Line!.Value, Spacing("First").LineRule!.Value));
+                Assert.Equal(("80", "300"), (Spacing("Second").After!.Value, Spacing("Second").Line!.Value));
+                Assert.Equal("160", main.StyleDefinitionsPart!.Styles!.GetFirstChild<DocDefaults>()!
+                    .ParagraphPropertiesDefault!.ParagraphPropertiesBaseStyle!.SpacingBetweenLines!.After!.Value);
+            }
+            AssertValidRedline(output);
+            Assert.Equal(BodyBlocks(source), BodyBlocks(ResolveRedline(output, prefix, false)));
+            Assert.Equal(BodyBlocks(target), BodyBlocks(ResolveRedline(output, prefix, true)));
+        }
+
         [Theory]
         [InlineData("same")]
         [InlineData("listed")]

@@ -13,6 +13,7 @@ namespace OfficeIMO.Tests {
         [Theory]
         [InlineData("replace_body_ending_in_blank")]
         [InlineData("replace_with_sections")]
+        [InlineData("replace_with_list")]
         [InlineData("end_with_control")]
         [InlineData("combine_heading")]
         [InlineData("replace_text_before_table")]
@@ -30,6 +31,15 @@ namespace OfficeIMO.Tests {
             using (WordDocument source = WordDocument.Create(sourcePath))
             using (WordDocument target = WordDocument.Create(targetPath)) {
                 switch (scenario) {
+                    case "replace_with_list":
+                        for (int index = 0; index < 8; index++) source.AddParagraph("Retired policy");
+                        var list = target.AddList(WordListStyle.Bulleted);
+                        list.AddItem("First replacement");
+                        list.AddItem("Second replacement");
+                        list.AddItem("Third replacement");
+                        target.AddParagraph().Edit(p => p.RemoveAllChildren());
+                        target.AddParagraph().Edit(p => p.RemoveAllChildren());
+                        break;
                     case "replace_with_sections":
                         source.AddParagraph("Alpha");
                         source.AddParagraph("Beta");
@@ -138,7 +148,7 @@ namespace OfficeIMO.Tests {
                 var unchanged = comparison.MainDocumentPart!.Document.Body!.Elements<Paragraph>().SelectMany(p => p.Elements<Run>());
                 Assert.Contains(unchanged, run => run.InnerText == "Plans");
             }
-            if (scenario is "replace_body_ending_in_blank" or "replace_text_before_table" or "replace_text_with_controls") {
+            if (scenario is "replace_body_ending_in_blank" or "replace_with_list" or "replace_text_before_table" or "replace_text_with_controls") {
                 using var comparison = DocumentFormat.OpenXml.Packaging.WordprocessingDocument.Open(outputPath, false);
                 Paragraph first = comparison.MainDocumentPart!.Document.Body!.Elements<Paragraph>().First();
                 Assert.Equal("First replacement", first.InnerText);
