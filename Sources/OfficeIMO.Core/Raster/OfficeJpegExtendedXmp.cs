@@ -1,0 +1,200 @@
+using System.Text;
+using System.Xml;
+using System.Xml.Linq;
+using OfficeIMO.Provenance;
+
+namespace OfficeIMO.Drawing;
+
+/// <summary>Splits and joins XMP that is larger than one JPEG APP1 segment (Adobe XMP Specification Part 3, 1.1.3.1, Extended XMP).</summary>
+internal static class OfficeJpegExtendedXmp {
+    /// <summary>The largest standard packet that fits in one APP1 segment after the 29-byte XMP namespace prefix.</summary>
+    internal const int MaximumStandardPacketBytes = 65533 - 29;
+    /// <summary>The largest extended-XMP chunk the specification allows in one APP1 segment.</summary>
+    internal const int MaximumChunkBytes = 65400;
+    internal const int GuidLength = 32;
+
+    private static readonly XNamespace Rdf = "http://www.w3.org/1999/02/22-rdf-syntax-ns#";
+    private static readonly XNamespace Meta = "adobe:ns:meta/";
+    private static readonly XNamespace XmpNote = "http://ns.adobe.com/xmp/note/";
+    private static readonly XName HasExtendedXmp = XmpNote + "HasExtendedXMP";
+    private static readonly byte[] HasExtendedXmpText = Encoding.ASCII.GetBytes("HasExtendedXMP");
+
+    /// <summary>Returns the standard packet to write and, when it would not fit in one segment, the extended serialization and its GUID.</summary>
+    /// <remarks>Whole top-level RDF properties move to the extended document, largest first, until the standard packet fits.
+    /// A stale <c>xmpNote:HasExtendedXMP</c> reference is dropped because replacing XMP also replaces any extended segments.</remarks>
+    internal static byte[] Split(byte[] packet, CancellationToken token, out byte[]? extended, out string? guid) {
+        extended = null; guid = null;
+        bool fits = packet.Length <= MaximumStandardPacketBytes;
+        if (fits && IndexOf(packet, HasExtendedXmpText) < 0) return packet;
+        XDocument? document = Load(packet, token);
+        XElement? rdf = document == null ? null : FindRdf(document);
+        if (document == null || rdf == null) {
+            if (fits) return packet;
+            throw new FormatException("XMP larger than one JPEG segment must be a well-formed RDF packet so it can be written as Extended XMP.");
+        }
+        RemoveExtendedReferences(document);
+        byte[] standard = Serialize(document);
+        if (standard.Length <= MaximumStandardPacketBytes) return standard;
+
+        List<XElement> descriptions = rdf.Elements(Rdf + "Description").ToList();
+        if (descriptions.Count == 0) throw new FormatException("XMP larger than one JPEG segment has no rdf:Description properties to move to Extended XMP.");
+        var candidates = new List<Candidate>();
+        foreach (XElement description in descriptions) {
+            foreach (XAttribute attribute in description.Attributes()) {
+                if (IsPropertyAttribute(attribute)) candidates.Add(new Candidate(attribute, description, Encoding.UTF8.GetByteCount(attribute.Value) + attribute.Name.LocalName.Length + 16L));
+            }
+            foreach (XElement property in description.Elements()) candidates.Add(new Candidate(property, description, Encoding.UTF8.GetByteCount(property.ToString(SaveOptions.DisableFormatting))));
+        }
+        // Stable sort: largest first, document order among equal sizes.
+        candidates = candidates.Select((candidate, index) => (candidate, index)).OrderByDescending(item => item.candidate.Size).ThenBy(item => item.index).Select(item => item.candidate).ToList();
+
+        var extendedRdf = new XElement(Rdf + "RDF", new XAttribute(XNamespace.Xmlns + "rdf", Rdf.NamespaceName));
+        var extendedRoot = new XElement(Meta + "xmpmeta", new XAttribute(XNamespace.Xmlns + "x", Meta.NamespaceName), extendedRdf);
+        var targets = new Dictionary<XElement, XElement>();
+        XElement first = descriptions[0];
+        if (first.GetPrefixOfNamespace(XmpNote) == null) first.Add(new XAttribute(XNamespace.Xmlns + "xmpNote", XmpNote.NamespaceName));
+        var reference = new XAttribute(HasExtendedXmp, new string('0', GuidLength));
+        first.Add(reference);
+
+        long excess = standard.Length + 96L - MaximumStandardPacketBytes;
+        int next = 0;
+        while (true) {
+            while (excess > 0 && next < candidates.Count) {
+                token.ThrowIfCancellationRequested();
+                Candidate candidate = candidates[next++];
+                Move(candidate, extendedRdf, targets);
+                excess -= candidate.Size;
+            }
+            standard = Serialize(document);
+            if (standard.Length <= MaximumStandardPacketBytes) break;
+            if (next == candidates.Count) throw new FormatException("The XMP parts that must stay in the standard JPEG packet exceed one segment.");
+            excess = standard.Length - MaximumStandardPacketBytes;
+        }
+
+        extended = Serialize(new XDocument(extendedRoot));
+        guid = OfficeProvenanceJpegXmp.ComputeGuid(extended);
+        reference.Value = guid;
+        standard = Serialize(document);
+        if (standard.Length > MaximumStandardPacketBytes) throw new FormatException("The standard JPEG XMP packet exceeds one segment.");
+        return standard;
+    }
+
+    /// <summary>Reads the standard and extended XMP of a JPEG and joins them into one packet, or returns null when the extended set is absent or invalid.</summary>
+    /// <remarks>The extended portion is joined only when exactly one standard packet references exactly one extended serialization,
+    /// all chunks agree on GUID and full length, offsets are contiguous and the MD5 digest matches the GUID.</remarks>
+    internal static byte[]? ReadJoined(byte[] jpeg, CancellationToken token) {
+        var options = new OfficeProvenanceOptions { MaxAssetBytes = OfficeExifProfileCodec.MaximumProfileBytes, CancellationToken = token };
+        byte[]? standard = null, extension = null;
+        int standards = 0, extensions = 0;
+        bool valid = true;
+        try {
+            OfficeProvenanceJpegXmp.ProcessImage(jpeg, 2, 0, options, null, null, null, (packet, location, structurallyValid) => {
+                valid &= structurallyValid;
+                if (location.Contains("/APP1-ExtendedXMP@")) { extensions++; extension = packet; } else { standards++; standard = packet; }
+            });
+        } catch (InvalidDataException) {
+            return null;
+        }
+        if (!valid || standards != 1 || extensions != 1) return null;
+        return Join(standard!, extension!, token);
+    }
+
+    private static byte[]? Join(byte[] standard, byte[] extension, CancellationToken token) {
+        XDocument? standardDocument = Load(standard, token), extensionDocument = Load(extension, token);
+        XElement? standardRdf = standardDocument == null ? null : FindRdf(standardDocument);
+        XElement? extensionRdf = extensionDocument == null ? null : FindRdf(extensionDocument);
+        if (standardRdf == null || extensionRdf == null) return null;
+        foreach (XElement description in extensionRdf.Elements(Rdf + "Description").ToList()) {
+            token.ThrowIfCancellationRequested();
+            CopyNamespaceDeclarations(description.Parent, description);
+            description.Remove();
+            standardRdf.Add(description);
+        }
+        RemoveExtendedReferences(standardDocument!);
+        byte[] joined = Serialize(standardDocument!);
+        return joined.Length > OfficeExifProfileCodec.MaximumProfileBytes ? null : joined;
+    }
+
+    private static void Move(Candidate candidate, XElement extendedRdf, Dictionary<XElement, XElement> targets) {
+        if (!targets.TryGetValue(candidate.Owner, out XElement? target)) {
+            target = new XElement(Rdf + "Description", new XAttribute(Rdf + "about", candidate.Owner.Attribute(Rdf + "about")?.Value ?? string.Empty));
+            CopyNamespaceDeclarations(candidate.Owner, target);
+            extendedRdf.Add(target);
+            targets.Add(candidate.Owner, target);
+        }
+        if (candidate.Node is XAttribute attribute) {
+            attribute.Remove();
+            target.Add(new XAttribute(attribute.Name, attribute.Value));
+        } else {
+            var element = (XElement)candidate.Node;
+            element.Remove();
+            target.Add(element);
+        }
+    }
+
+    /// <summary>Copies the namespace declarations in scope at <paramref name="source"/> onto <paramref name="target"/> so moved properties keep their prefixes.</summary>
+    private static void CopyNamespaceDeclarations(XElement? source, XElement target) {
+        for (XElement? element = source; element != null; element = element.Parent) {
+            foreach (XAttribute declaration in element.Attributes()) {
+                if (!declaration.IsNamespaceDeclaration || declaration.Name.Namespace != XNamespace.Xmlns) continue;
+                if (declaration.Value == Rdf.NamespaceName || declaration.Value == Meta.NamespaceName) continue;
+                if (target.Attribute(declaration.Name) == null) target.Add(new XAttribute(declaration.Name, declaration.Value));
+            }
+        }
+    }
+
+    private static bool IsPropertyAttribute(XAttribute attribute) =>
+        !attribute.IsNamespaceDeclaration && attribute.Name.Namespace != XNamespace.None &&
+        attribute.Name.Namespace != Rdf && attribute.Name.Namespace != XNamespace.Xml;
+
+    private static void RemoveExtendedReferences(XDocument document) {
+        foreach (XAttribute attribute in document.Descendants().Attributes(HasExtendedXmp).ToList()) attribute.Remove();
+        foreach (XElement element in document.Descendants(HasExtendedXmp).ToList()) element.Remove();
+    }
+
+    private static XElement? FindRdf(XDocument document) {
+        XElement? rdf = null;
+        foreach (XElement element in document.Descendants(Rdf + "RDF")) {
+            if (rdf != null) return null;
+            rdf = element;
+        }
+        return rdf;
+    }
+
+    private static XDocument? Load(byte[] packet, CancellationToken token) {
+        var options = new OfficeProvenanceOptions { MaxAssetBytes = OfficeExifProfileCodec.MaximumProfileBytes, CancellationToken = token };
+        try {
+            return OfficeProvenanceXml.TryLoadDocument(packet, options, out XDocument? document) ? document : null;
+        } catch (InvalidDataException) {
+            return null;
+        }
+    }
+
+    private static byte[] Serialize(XDocument document) {
+        using var stream = new MemoryStream();
+        var settings = new XmlWriterSettings {
+            Encoding = new UTF8Encoding(false),
+            Indent = false,
+            OmitXmlDeclaration = document.Declaration == null,
+            NewLineHandling = NewLineHandling.None
+        };
+        using (XmlWriter writer = XmlWriter.Create(stream, settings)) document.Save(writer);
+        return stream.ToArray();
+    }
+
+    private static int IndexOf(byte[] data, byte[] value) {
+        for (int index = 0; index <= data.Length - value.Length; index++) {
+            int matched = 0;
+            while (matched < value.Length && data[index + matched] == value[matched]) matched++;
+            if (matched == value.Length) return index;
+        }
+        return -1;
+    }
+
+    private sealed class Candidate {
+        internal Candidate(XObject node, XElement owner, long size) { Node = node; Owner = owner; Size = size; }
+        internal XObject Node { get; }
+        internal XElement Owner { get; }
+        internal long Size { get; }
+    }
+}

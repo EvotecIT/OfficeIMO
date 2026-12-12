@@ -166,6 +166,8 @@ public sealed partial class OfficeImageMetadata {
         if (snapshot.Xmp != null) {
             int skip = info.Format == OfficeImageFormat.Jpeg && StartsWith(snapshot.Xmp, JpegXmpPrefix) ? JpegXmpPrefix.Length : 0;
             var xmp = new byte[snapshot.Xmp.Length - skip]; Buffer.BlockCopy(snapshot.Xmp, skip, xmp, 0, xmp.Length); metadata.XmpProfile = xmp;
+            // Extended XMP is joined back only when its GUID, MD5 digest, length and chunk offsets all agree.
+            if (info.Format == OfficeImageFormat.Jpeg && snapshot.HasExtendedJpegXmp) metadata._xmp = OfficeJpegExtendedXmp.ReadJoined(encodedBytes, cancellationToken) ?? metadata._xmp;
         }
         if (snapshot.PhysicalDpiX.HasValue && snapshot.PhysicalDpiY.HasValue) metadata._resolution = new OfficeImageResolution(snapshot.PhysicalDpiX.Value, snapshot.PhysicalDpiY.Value);
         if (info.Format == OfficeImageFormat.Jpeg) metadata.IptcProfile = ReadJpegIptc(encodedBytes, cancellationToken);
