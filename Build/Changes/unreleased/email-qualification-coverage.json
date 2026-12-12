@@ -1,0 +1,5 @@
+{
+  "kind": "added",
+  "packages": ["OfficeIMO.Email"],
+  "description": "Email interoperability checks require the catalog revisions of MSGReader and MimeKit when those samples are selected. They write host and test coverage to `coverage.json` without local paths or test diagnostics."
+}
