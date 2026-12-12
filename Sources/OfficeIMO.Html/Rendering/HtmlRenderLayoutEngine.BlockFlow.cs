@@ -305,10 +305,6 @@ internal sealed partial class HtmlRenderLayoutEngine {
                             childBlock = LayoutPlacedChild();
                         }
                     }
-                    if (carriesContinuation) {
-                        continuationTarget = null;
-                        continuationLogicalCharacters = 0;
-                    }
                     double marginAdjustment = 0D;
                     if (childBlock.HasCollapsibleMargins && adjoiningMargins.Count > 0) {
                         adjoiningMargins.Add(childBlock.CollapsibleMarginTopGroup);
@@ -323,7 +319,16 @@ internal sealed partial class HtmlRenderLayoutEngine {
                         if (borderTop < clearanceBottom.Value) {
                             marginAdjustment -= clearanceBottom.Value - borderTop;
                             adjoiningMargins.Clear();
+                            // Recompute line widths at the cleared origin as well
+                            // as moving the finished border and its descendants.
+                            anticipatedMarginAdjustment = marginAdjustment;
+                            childFloats?.Clear();
+                            childBlock = LayoutPlacedChild();
                         }
+                    }
+                    if (carriesContinuation) {
+                        continuationTarget = null;
+                        continuationLogicalCharacters = 0;
                     }
                     childBlock = childBlock.AdjustLeadingFlowSpace(marginAdjustment);
                     if (childFloats != null) {
